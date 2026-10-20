@@ -1,0 +1,50 @@
+#!/bin/sh
+# 커밋 메시지 형식 검사 — 규칙 원본: docs/conventions.md 2장
+# 형식: 타입: 내용 (ID)   예) feat: 제외 키워드 우선 매칭 (FR-MATCH-01.1)
+
+msg_file="$1"
+subject=$(sed -n '1p' "$msg_file" | tr -d '\r')
+
+# git이 자동으로 만드는 메시지는 통과
+case "$subject" in
+  Merge\ *|Revert\ *|fixup!\ *|squash!\ *|amend!\ *) exit 0 ;;
+esac
+
+fail() {
+  echo ""
+  echo "✗ 커밋 메시지 형식이 맞지 않습니다: $1"
+  echo "  입력: $subject"
+  echo ""
+  echo "  형식: 타입: 내용 (ID)"
+  echo "  예)   feat: 제외 키워드 우선 매칭 (FR-MATCH-01.1)"
+  echo "        test: 실패 테스트 작성 (FR-MATCH-01.1)"
+  echo "        fix: 마감 당일 공고 누락 수정 (BUG-23)"
+  echo "        chore: 커밋 훅 추가"
+  echo "  규칙: docs/conventions.md 2장"
+  echo ""
+  exit 1
+}
+
+id_re='\((FR-[A-Z]+-[0-9]+(\.[0-9]+)?|NFR-[0-9]+|BUG-[0-9]+)\)$'
+
+if ! printf '%s' "$subject" | grep -Eq '^(feat|fix|test|refactor|docs|chore|style): .+'; then
+  fail "타입이 없거나 잘못됐습니다 (feat, fix, test, refactor, docs, chore, style)"
+fi
+
+case "$subject" in
+  feat:*|fix:*|test:*|refactor:*)
+    printf '%s' "$subject" | grep -Eq "$id_re" || fail "feat/fix/test/refactor는 끝에 (FR-…) 또는 (BUG-…) ID가 필요합니다"
+    ;;
+esac
+
+# 72자 제한 (한글도 한 글자로 센다)
+len=$(printf '%s' "$subject" | LC_ALL=C.UTF-8 awk '{ print length($0) }' 2>/dev/null || printf '%s' "$subject" | wc -m)
+if [ "${len:-0}" -gt 72 ]; then
+  fail "제목이 72자를 넘습니다 (${len}자)"
+fi
+
+case "$subject" in
+  *.) fail "제목 끝에 마침표를 쓰지 않습니다" ;;
+esac
+
+exit 0

@@ -1,0 +1,9 @@
+
+# 타입: 무엇을 했는지 (ID)
+#   feat: 제외 키워드 우선 매칭 (FR-MATCH-01.1)
+#   test: 실패 테스트 작성 (FR-MATCH-01.1)
+#   fix: 마감 당일 공고 누락 수정 (BUG-23)
+#   chore: 커밋 훅 추가
+# 타입: feat fix test refactor (ID 필수) / docs chore style (ID 선택)
+# 72자 이내, 끝에 마침표 없음. 본문은 한 줄 띄우고 "왜"를 적기.
+# 규칙: docs/conventions.md

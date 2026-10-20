@@ -30,11 +30,12 @@ SSAFY 관통 프로젝트(2인 팀: 방지은 백엔드, 김예진 프론트엔�
 1. **작업 전**: 관련 노션 문서(기획서, 요구사항, ERD, API 명세)를 먼저 읽고 그 기준대로 구현한다. 레포 `docs/`에 옮겨진 문서가 있으면 그것을 우선한다.
 2. **구현**: 요구사항 ID 하나 단위로 작게 작업한다. 이 폴더에서 코드를 작성·실행한다.
 3. **작업 후 노션 기록** (사용자가 끄라고 하지 않는 한 기본으로 한다):
-   - 의미 있는 작업 단위가 끝나면 **AI 작업 로그**에 날짜 · 요구사항 ID · 한 일 · 결과를 추가한다.
+   - **AI 작업 로그**는 PR을 올릴 때 `/pr`이 한 줄만 쓴다 (날짜 · ID · PR 링크 · 테스트 결과 · 리뷰 판정). 다른 스킬은 쓰지 않는다. 스킬 없이 한 큰 작업(하네스 변경 등)은 끝날 때 한 줄 쓴다.
    - 결정된 사항(기술 스택, 구조, 규칙 변경)은 해당 단계 문서에 반영한다.
    - 버그·막힌 지점을 해결하면 **개발 단계 문서**에 트러블슈팅(문제 → 원인 → 해결)으로 남긴다.
    - 새 문서는 "관통 PJT 문서" DB에 `유형`·`단계`·`상태`를 채워서 만든다.
 4. 노션은 팀 공유 공간이다. **기존 내용(특히 팀원이 쓴 내용)은 지우거나 덮어쓰지 말고 추가**한다. 구조를 바꾸거나 삭제가 필요하면 먼저 물어본다.
+5. **규칙·하네스의 원본은 레포**(`CLAUDE.md`, `docs/conventions.md`, `.claude/`)다. 노션에는 사람이 보는 요약·사용법·결정·기록만 두고, 규칙 전문은 복사하지 않고 GitHub 파일 링크로 건다. 무엇을 어디에 기록하는지는 `docs/conventions.md` 8장.
 
 ## 의사결정 규칙 (필수, 예외 없음)
 
@@ -72,20 +73,24 @@ SSAFY 관통 프로젝트(2인 팀: 방지은 백엔드, 김예진 프론트엔�
 |---|---|---|
 | `/req` | 팀이 정한 FR 하나 → 세부 요구사항·수용 기준 | requirements-analyst |
 | `/issue` | 세부 요구사항 → GitHub 이슈 | github-manager |
-| `/tdd` | 세부 요구사항 하나를 TDD로 구현 | spec-planner, test-writer, implementer, refactorer, reviewer |
+| `/tdd` | 세부 요구사항 하나를 TDD로 구현 (케이스 표는 지휘자가 직접) | test-writer, implementer, reviewer (+ refactorer는 필요할 때만) |
 | `/pr` | 브랜치 푸시 + PR | reviewer(필요 시), github-manager |
 | `/fix` | 버그 원인 조사 → 재현 테스트 → 수정 → 리뷰 | bug-investigator, test-writer, implementer, reviewer, github-manager |
 | `/sample-api` | 조달청 API 호출 → `docs/samples/` 저장 (`scripts/fetch-api-sample.ps1`) | - |
 | `/troubleshoot` | 해결한 문제를 노션 「개발」 트러블슈팅 기록에 추가 | - |
 
 - 조달청 API 키는 레포 루트 `.env`의 `DATA_GO_KR_SERVICE_KEY`(Decoding 키). Claude는 `.env`를 읽지 않고, 키는 `scripts/fetch-api-sample.ps1`만 쓴다. `.env` 형식: `DATA_GO_KR_SERVICE_KEY=<본인 Decoding 키>` 한 줄.
-- 버그 ID는 `BUG-<이슈번호>`. 브랜치 `fix/<이슈번호>-<설명>`, Red 커밋 `test: 버그 재현 테스트 (BUG-n)`.
+- ID·커밋·브랜치 형식은 `docs/conventions.md` (예: 버그 `BUG-23`, Red 커밋 `test: 버그 재현 테스트 (BUG-23)`).
 
 **요구사항 결정은 사람(팀)이 한다.** Claude는 요구사항을 새로 만들지 않는다.
 - 상위 요구사항(`FR-영역-번호`, 우선순위·차수·담당)은 팀이 노션 「기획·요구사항」(https://app.notion.com/p/3fe8db061a05815495dcc1626238cf29)에 정한다.
 - `/req <FR-ID>`: 그 요구사항 하나를 사용자와 대화하며 세부 요구사항(`FR-MATCH-01.1`, `.2` …)으로 쪼개고 수용 기준을 확정한다. 세부 하나 = TDD 한 사이클.
 - 수용 기준은 테스트로 옮길 수 있게 쓴다. 정해지지 않은 것은 스스로 정하지 않고 질문한다.
-- 원본은 노션, 사본은 `docs/requirements.md`.
+- **어디가 원본인가** (맞춰야 할 곳을 줄이기 위해 하나씩만 둔다):
+  - 상위 FR(팀 결정) → 노션 「기획·요구사항」 표
+  - 세부 요구사항·수용 기준 → 레포 `docs/requirements.md` (에이전트가 읽는 곳, 버전 관리됨)
+  - 작업 단위·진행 상태 → GitHub 이슈 (`docs/requirements.md`에서 만들고 번호만 역으로 적는다)
+  - 노션에는 세부 내용을 복사하지 않고, 상위 FR 표에 "세부 n개 · 이슈 링크 · docs 링크" 요약만 단다.
 
 **GitHub (`/issue`, `/pr`)**: `github-manager`가 `gh` CLI로 처리한다.
 - 세부 요구사항 1개 = 이슈 1개, 상위 요구사항 = 부모 이슈. 브랜치 `feature/<이슈번호>-fr-match-01-1`, PR 본문에 `Closes #번호`.
@@ -98,11 +103,11 @@ SSAFY 관통 프로젝트(2인 팀: 방지은 백엔드, 김예진 프론트엔�
 | 단계 | 에이전트 (`.claude/agents/`) | 하는 일 |
 |---|---|---|
 | 세분화 | `requirements-analyst` | 팀이 정한 FR 하나 → 세부 요구사항·수용 기준 초안, 점검 (`/req`) |
-| 0. 계획 | `spec-planner` | 완료 기준 + 테스트 케이스 목록 (✋ 사용자 승인) |
+| 0. 케이스 표 | (지휘자 직접) | 수용 기준 → 테스트 케이스 표 (✋ 사용자 승인) |
 | 1. Red | `test-writer` | 실패하는 테스트만 작성 (✋ 사용자 승인 → 테스트만 커밋) |
 | 2. Green | `implementer` | 통과시키는 최소 구현. 테스트 수정 금지 |
-| 3. Refactor | `refactorer` | 동작 유지한 채 구조 개선 |
-| 4. 리뷰 | `reviewer` | Red 커밋 이후 테스트 변조 검사 + 요구사항·규칙 판정 |
+| 3. 리뷰 | `reviewer` | Red 커밋 이후 테스트 변조 검사 + 요구사항·규칙 판정 + 리팩터링 제안 |
+| (선택) Refactor | `refactorer` | reviewer 제안을 사용자가 적용하기로 했을 때만. 동작 유지한 채 구조 개선 |
 | GitHub | `github-manager` | 이슈 생성 (`/issue`, `/fix`), 브랜치 푸시·PR 생성 (`/pr`) |
 | 버그 조사 | `bug-investigator` | 버그 원인 조사, 재현 테스트·수정 방향 제안 (`/fix`). 코드 수정 금지 |
 
@@ -111,6 +116,8 @@ SSAFY 관통 프로젝트(2인 팀: 방지은 백엔드, 김예진 프론트엔�
 - 현재 시각에 의존하는 로직은 시계를 주입받아 고정 시각으로 테스트한다 (KST 기준).
 - 화면(프론트)은 TDD 대신 컴포넌트·API 연동 단위 테스트를 가볍게 둔다.
 
+- **다음 단계 (스택 확정 후)**: 말로 지키는 규칙을 자동 확인 장치로 옮긴다 — ① Red 커밋 이후 테스트 파일 변경을 막는 훅/스크립트 ② 파일 수정 후 테스트·린트 자동 실행 훅 ③ main 브랜치에서의 `git push` 차단 훅.
+
 테스트 위치·실행 명령 (기술 스택 확정 후 채운다):
 - 백엔드 테스트 경로: (확정 후, 예: `backend/src/test/**`)
 - 프론트 테스트 경로: (확정 후, 예: `frontend/**/*.test.*`)
@@ -118,7 +125,7 @@ SSAFY 관통 프로젝트(2인 팀: 방지은 백엔드, 김예진 프론트엔�
 
 ## 코드 규칙 (안, 기술 스택 확정 시 확정)
 
-원본: 노션 「하네스 설계」의 루트 CLAUDE.md 템플릿. 스택이 정해지면 구체화하고 "(안)"을 뗀다.
+이 파일이 원본이다. 스택이 정해지면 구체화하고 "(안)"을 뗀다.
 - 계층: Controller → Service → Repository. 외부 API(조달청) 호출은 별도 Client로 분리한다.
 - 공통 응답 형식 `{ success, data, error }`.
 - 금액은 정수(원 단위). 계산 로직에는 단위 테스트 필수.
@@ -130,9 +137,10 @@ SSAFY 관통 프로젝트(2인 팀: 방지은 백엔드, 김예진 프론트엔�
 
 - **레포**: 관리(이슈·PR·리뷰)는 GitHub https://github.com/SarahBang0/ssafy_project (원격 `origin`), **최종 제출만 SSAFY GitLab**에 올린다. GitLab은 제출 시점에 원격을 따로 추가해 push한다 (이슈·PR 이력은 GitHub에 남는다).
 
-- 브랜치: `feature/<이슈번호>-<세부 ID 소문자, 점은 하이픈>` (예: `feature/12-fr-match-01-1`), 버그는 `fix/<이슈번호>-<설명>`.
-- 커밋: `타입: 내용 (FR-ID 또는 BUG-n)` · 타입은 feat, fix, refactor, docs, test, chore. Red 단계 커밋은 `test: 실패 테스트 작성 (FR-ID)` / `test: 버그 재현 테스트 (BUG-n)`.
-- main/develop에 직접 커밋·푸시하지 않는다. 머지는 PR 리뷰 후 사람이 한다.
+- **커밋·브랜치·이슈·PR·라벨·기록 위치 규칙은 `docs/conventions.md`가 원본이다.** 커밋·이슈·PR을 만들기 전에 반드시 따른다.
+- 요약: 커밋 `타입: 내용 (ID)` (feat/fix/test/refactor는 ID 필수) · 브랜치 `feature/<이슈>-fr-match-01-1`, `fix/<이슈>-설명` · 이슈·PR 제목 `[FR-MATCH-01.1] …`, `[BUG] …`.
+- 커밋 메시지는 `.githooks/commit-msg`가 자동 검사한다. 막히면 형식을 고쳐서 다시 커밋하고, `--no-verify`로 우회하지 않는다.
+- main(develop을 쓰게 되면 develop 포함)에 직접 커밋·푸시하지 않는다. 머지는 PR 리뷰 후 사람이 한다.
 
 ## 프로젝트 기준 (요약, 원본은 「지침·컨텍스트」)
 
