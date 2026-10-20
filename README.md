@@ -1,0 +1,74 @@
+# 공공입찰 알리미
+
+나라장터(조달청) 공공데이터로 입찰 공고를 모아, 회사가 저장한 조건에 맞는 공고만 보여 주는 웹 서비스.
+SSAFY 관통 프로젝트 · 방지은(백엔드) · 김예진(프론트엔드)
+
+- 팀 문서(기획·요구사항·회의록): 노션 「관통 프로젝트 팀 공유 페이지」
+- Claude Code 사용법: 노션 「에이전트 개발 워크플로 가이드」
+- 관리는 이 GitHub 레포, 최종 제출은 SSAFY GitLab
+
+> 아직 기술 스택이 정해지지 않아 코드는 없고, Claude Code 하네스(개발 규칙·자동화)만 있다.
+
+## 처음 클론했다면
+
+```bash
+git config core.hooksPath .githooks       # 커밋 메시지 형식 자동 검사
+git config commit.template .gitmessage    # 커밋 양식 안내
+gh auth login && gh auth setup-git        # GitHub CLI 로그인 (/issue, /pr 용)
+```
+레포 루트에 `.env`를 만들고 `DATA_GO_KR_SERVICE_KEY=<본인 Decoding 키>` 한 줄을 넣는다 (커밋되지 않음).
+그다음 레포 루트에서 `claude`를 실행한다.
+
+## 파일별 역할
+
+### 규칙 (사람과 Claude가 함께 따르는 것)
+| 파일 | 역할 |
+|---|---|
+| `CLAUDE.md` | Claude가 매번 자동으로 읽는 프로젝트 규칙. 작업 방식, 의사결정 규칙(대안 3개 + 추천), 워크플로, 코드·Git 규칙, 노션 링크 |
+| `docs/conventions.md` | 커밋·브랜치·이슈·PR·라벨·기록 위치 규칙의 원본 |
+| `docs/requirements.md` | 세부 요구사항과 수용 기준 (`/req`가 만든다. 아직 없음) |
+| `docs/samples/` | 조달청 API 실제 응답 샘플. 에이전트는 API 필드를 여기서만 확인한다 (`/sample-api`가 만든다. 아직 없음) |
+
+### 스킬: `/이름`으로 실행하는 작업 순서 (`.claude/commands/`)
+| 파일 | 입력 | 하는 일 |
+|---|---|---|
+| `req.md` | `/req FR-MATCH-01` | 팀이 정한 요구사항 하나를 대화하며 세부 요구사항으로 쪼개고 수용 기준 확정 |
+| `issue.md` | `/issue FR-MATCH-01` | 세부 요구사항을 GitHub 이슈로 생성 |
+| `tdd.md` | `/tdd FR-MATCH-01.1` | 테스트 케이스 표 → 실패 테스트 → 구현 → 리뷰 |
+| `pr.md` | `/pr FR-MATCH-01.1` | 테스트 재확인 → (승인 후) push → PR → 노션 작업 로그 |
+| `fix.md` | `/fix 증상` | 버그 원인 조사 → 재현 테스트 → 수정 → 리뷰 |
+| `sample-api.md` | `/sample-api 설명` | 조달청 API를 호출해 응답 샘플 저장 |
+| `troubleshoot.md` | `/troubleshoot` | 해결한 문제를 노션 트러블슈팅 기록에 정리 |
+
+### 에이전트: 스킬 안에서 한 가지 일만 하는 별도 Claude (`.claude/agents/`)
+| 파일 | 하는 일 | 못 하는 것 |
+|---|---|---|
+| `requirements-analyst.md` | 요구사항 하나를 TDD 크기로 쪼개고 질문 찾기 | 요구사항 새로 만들기 |
+| `test-writer.md` | 실패하는 테스트만 작성 | 기능 코드 작성 |
+| `implementer.md` | 테스트를 통과하는 최소 구현 | 테스트 수정 |
+| `reviewer.md` | 변경분만 보고 채점, 테스트 변조 검사 | 코드 수정 |
+| `refactorer.md` | (선택) 리뷰어 제안을 적용하기로 했을 때만 구조 정리 | 동작·테스트 변경 |
+| `bug-investigator.md` | 버그 원인 조사 | 코드 수정, 추측으로 단정 |
+| `github-manager.md` | 이슈·PR 초안 → 승인된 것만 올리기 | 머지, 이슈 닫기, 승인 없는 push |
+
+### 자동 장치
+| 파일 | 역할 |
+|---|---|
+| `.claude/settings.json` | Claude 권한: `.env` 읽기 차단, main·force push 차단, 모든 push에 확인 창 |
+| `.githooks/commit-msg` | 커밋 메시지가 `타입: 내용 (ID)` 형식이 아니면 커밋을 막는다 |
+| `.gitmessage` | `git commit` 할 때 보이는 커밋 양식 안내 |
+| `.gitignore` | `.env`, 개인 설정 파일이 커밋되지 않게 한다 |
+| `.gitattributes` | 줄바꿈을 LF로 통일해 OS가 달라도 diff가 깨지지 않게 한다 |
+| `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` | 이슈(요구사항·버그)와 PR 양식 |
+| `scripts/fetch-api-sample.ps1` | `/sample-api`가 쓰는 API 호출 스크립트. 키는 `.env`에서 읽고 화면·파일에는 가린다 |
+
+## 하네스 상태
+
+| 단계 | 내용 | 상태 |
+|---|---|---|
+| 1. 스택과 무관한 뼈대 | 위 파일 전부 | 완료 |
+| 2. 스택 확정 후 | 테스트 실행 명령, 테스트·린트 자동 실행 훅, Red 이후 테스트 변경 차단 훅, backend/frontend `CLAUDE.md` | 대기 |
+| 3. 실제 사용 검증 | 첫 기능 하나를 `/req` → `/pr`까지 실행하고, 막힌 곳을 하네스에 반영 | 대기 |
+
+- 재검토 예정: `refactorer.md`, `.gitmessage`는 첫 기능 3개를 만든 뒤 실제로 쓰였는지 보고 유지·삭제를 정한다 (2026-10-20 결정).
+- 결정 대기: PR 머지 방식, develop 브랜치 사용 여부.
