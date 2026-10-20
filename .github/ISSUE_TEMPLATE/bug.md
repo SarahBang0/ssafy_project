@@ -2,7 +2,7 @@
 name: 버그
 about: 재현 테스트부터 작성해 고칠 버그
 title: "[BUG] "
-labels: bug
+labels: "종류: 버그"
 ---
 
 ## 증상
