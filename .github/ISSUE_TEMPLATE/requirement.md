@@ -2,7 +2,7 @@
 name: 세부 요구사항
 about: TDD 한 사이클로 구현할 세부 요구사항
 title: "[FR-XXX-00.0] "
-labels: tdd
+labels: "종류: TDD"
 ---
 
 ## 상위 요구사항

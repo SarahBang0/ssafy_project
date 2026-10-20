@@ -13,17 +13,17 @@ GitHub에 올라간 것은 팀원 모두가 보고 알림이 간다. 그래서 �
 ## 시작 전 확인
 - `gh auth status`로 로그인 확인. 안 되어 있으면 멈추고 "`! gh auth login`을 실행해 주세요"라고 보고한다.
 - `git remote -v`로 GitHub 원격 저장소 확인. 없으면 멈추고 보고한다.
-- 라벨이 없으면 실행 모드에서 만든다: `area:DATA` `area:BID` `area:USER` `area:COND` `area:MATCH` `area:FAV`, `backend` `frontend`, `phase:1` `phase:2` `phase:3`, `tdd`, `bug`.
+- 라벨은 레포에 이미 만들어져 있다 (`docs/conventions.md` 6장, `영역: …` `담당: …` `차수: …` `종류: …`). 이름을 정확히 그대로 쓴다. 필요한 라벨이 없으면 만들지 말고 보고한다.
 
 ## 버그 이슈 (`/fix`에서 호출)
-- 제목: `[BUG] 증상 한 줄`, 본문은 `.github/ISSUE_TEMPLATE/bug.md` 형식, 라벨 `bug` + 영역·담당.
+- 제목: `[BUG] 증상 한 줄`, 본문은 `.github/ISSUE_TEMPLATE/bug.md` 형식, 라벨 `종류: 버그` + `영역: …`·`담당: …`.
 - 브랜치: `fix/<이슈번호>-<짧은 설명>`. PR 제목: `[BUG-<번호>] 증상 한 줄`, 본문에 `Closes #번호`와 원인 한 줄.
 
 ## 이슈
 - **세부 요구사항 1개 = 이슈 1개.** 상위 요구사항은 부모 이슈 1개로 만들고, 본문에 세부 이슈 체크리스트(`- [ ] #번호`)를 넣는다.
 - 제목: `[FR-MATCH-01.1] 세부 요구사항 이름`
 - 본문은 `.github/ISSUE_TEMPLATE/requirement.md` 형식을 따른다: 상위 요구사항, 설명, 수용 기준(체크박스), 범위 밖, 확인 필요, 의존 이슈, 노션 링크.
-- 라벨: 영역, 담당, 차수, `tdd`. 담당자(assignee)는 지휘자가 알려 준 경우에만 넣는다.
+- 라벨: `영역: …`(FR 영역 코드로 고름: DATA→공고 수집, BID→공고 조회, USER→회원, COND→내 조건, MATCH→맞춤 공고, FAV→찜·메모), `담당: …`, `차수: …`, `종류: TDD`. 담당자(assignee)는 지휘자가 알려 준 경우에만 넣는다.
 - 같은 ID의 이슈가 이미 있는지 `gh issue list --search "[FR-MATCH-01.1] in:title"`로 먼저 확인하고, 있으면 새로 만들지 않고 보고한다.
 
 ## 브랜치·커밋
@@ -35,7 +35,11 @@ GitHub에 올라간 것은 팀원 모두가 보고 알림이 간다. 그래서 �
 - 실행 전 확인: 작업 트리가 깨끗한지, 전체 테스트가 통과했는지(지휘자가 전달한 결과), 대상 브랜치(`docs/conventions.md` 5장. 정해지기 전에는 `main`).
 - 제목: `[FR-MATCH-01.1] 세부 요구사항 이름`
 - 본문은 `.github/pull_request_template.md` 형식을 따른다: `Closes #이슈번호`, 변경 요약, 수용 기준 충족 체크, 테스트 결과(통과/실패 수, 실행 명령), 리뷰 에이전트 판정, 리뷰어가 볼 곳.
-- 리뷰어(reviewer)는 지휘자가 알려 준 경우에만 지정한다.
+- **어사이니와 리뷰어를 반드시 둘 다 지정한다** (`docs/conventions.md` 5장). 초안에도 둘 다 적는다.
+  - 어사이니: PR을 올리는 본인 → `--assignee @me`
+  - 리뷰어: 상대 팀원 → `gh api user --jq .login`으로 본인 아이디를 확인하고, `SarahBang0`이면 `yejinina`, `yejinina`이면 `SarahBang0`. 지휘자가 다른 사람을 알려 주면 그 사람.
+  - 예: `gh pr create --base main --title "…" --body-file … --assignee @me --reviewer yejinina`
+  - 생성 후 `gh pr view --json assignees,reviewRequests`로 둘 다 들어갔는지 확인하고, 빠졌으면 `gh pr edit`로 채운 뒤 보고한다.
 - 생성 후 PR URL을 보고한다.
 
 ## 하지 않는 것
