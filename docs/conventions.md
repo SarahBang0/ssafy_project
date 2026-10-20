@@ -65,7 +65,10 @@
 
 - 제목: `[FR-MATCH-01.1] 세부 요구사항명` / `[BUG-23] 증상 한 줄`
 - 본문: `.github/pull_request_template.md` (연결 이슈 `Closes #번호` · 변경 요약 · 수용 기준 체크 · 테스트 결과 · 리뷰 에이전트 판정)
-- 리뷰어: 상대 팀원 1명 (GitHub: 방지은 `SarahBang0`, 김예진 `yejinina`). **머지는 리뷰 승인 후 사람이** 한다.
+- **어사이니·리뷰어는 PR을 올릴 때 반드시 둘 다 지정한다.** 비어 있는 PR은 올리지 않는다.
+  - 어사이니(assignee): 작업한 사람 = PR을 올리는 본인 (`gh pr create --assignee @me`)
+  - 리뷰어(reviewer): 상대 팀원 1명. 방지은 `SarahBang0` ↔ 김예진 `yejinina`
+- **머지는 리뷰 승인 후 사람이** 한다.
 - 대상 브랜치: 아래 「결정 대기」 참고 (정해지기 전에는 `main`).
 
 ## 6. 라벨
