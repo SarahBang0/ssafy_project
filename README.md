@@ -19,6 +19,13 @@ gh auth login && gh auth setup-git        # GitHub CLI 로그인 (/issue, /pr �
 레포 루트에 `.env`를 만들고 `DATA_GO_KR_SERVICE_KEY=<본인 Decoding 키>` 한 줄을 넣는다 (커밋되지 않음).
 그다음 레포 루트에서 `claude`를 실행한다.
 
+- **Windows**: 훅(`.githooks/`, `.claude/hooks/`)은 `sh` 스크립트라 **Git for Windows(Git Bash)**가 설치돼 있어야 한다. Claude Code도 Git Bash가 있으면 훅을 Git Bash로 실행한다.
+- **하네스가 바뀐 PR을 받은 뒤에는 Claude Code를 다시 켠다.** 훅 설정(`.claude/settings.json`)은 시작할 때 읽는다.
+
+## 작업 범위 (요약)
+
+**지금 작업은 브랜치 이름이 정한다.** `feature/12-fr-data-04-1`이면 FR-DATA-04.1 하나만 한다. 작업 중에 다른 버그·개선·기능이 보이면 고치지 않고 `docs/backlog.md`에 한 줄 적는다. 다른 ID로 커밋하면 커밋 훅이 막는다. 전체 규칙: `CLAUDE.md` 「작업 범위 규칙」
+
 ## 파일별 역할
 
 ### 규칙 (사람과 Claude가 함께 따르는 것)
@@ -45,9 +52,9 @@ gh auth login && gh auth setup-git        # GitHub CLI 로그인 (/issue, /pr �
 | 파일 | 하는 일 | 못 하는 것 |
 |---|---|---|
 | `requirements-analyst.md` | 요구사항 하나를 TDD 크기로 쪼개고 질문 찾기 | 요구사항 새로 만들기 |
-| `test-writer.md` | 실패하는 테스트만 작성 | 기능 코드 작성 |
-| `implementer.md` | 테스트를 통과하는 최소 구현 | 테스트 수정 |
-| `reviewer.md` | 변경분만 보고 채점, 테스트 변조 검사 | 코드 수정 |
+| `test-writer.md` | 실패하는 테스트만 작성 | 기능 코드 작성, 케이스 표 밖·다른 ID 테스트 작성 |
+| `implementer.md` | 테스트를 통과하는 최소 구현 | 테스트 수정, 범위 밖 수정·확장 설계 (발견하면 보고만) |
+| `reviewer.md` | 변경분만 보고 채점, 테스트 변조 검사, 범위 밖 변경 검사 | 코드 수정 |
 | `refactorer.md` | (선택) 리뷰어 제안을 적용하기로 했을 때만 구조 정리 | 동작·테스트 변경 |
 | `bug-investigator.md` | 버그 원인 조사 | 코드 수정, 추측으로 단정 |
 | `github-manager.md` | 이슈·PR 초안 → 승인된 것만 올리기 | 머지, 이슈 닫기, 승인 없는 push |
@@ -61,7 +68,7 @@ gh auth login && gh auth setup-git        # GitHub CLI 로그인 (/issue, /pr �
 | `.githooks/commit-msg` | 커밋 메시지가 `타입: 내용 (ID)` 형식이 아니거나, `feature/`·`fix/` 브랜치에서 커밋 ID가 브랜치의 작업 ID와 다르면 커밋을 막는다 |
 | `.gitmessage` | `git commit` 할 때 보이는 커밋 양식 안내 |
 | `.gitignore` | `.env`, 개인 설정 파일이 커밋되지 않게 한다 |
-| `.gitattributes` | 줄바꿈을 LF로 통일해 OS가 달라도 diff가 깨지지 않게 한다 |
+| `.gitattributes` | 줄바꿈을 LF로 통일해 OS가 달라도 diff가 깨지지 않게 한다. `docs/backlog.md`는 두 사람이 동시에 줄을 추가해도 머지 충돌이 나지 않게 한다 (union merge) |
 | `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` | 이슈(요구사항·버그)와 PR 양식 |
 | `scripts/fetch-api-sample.ps1` | `/sample-api`가 쓰는 API 호출 스크립트. 키는 `.env`에서 읽고 화면·파일에는 가린다 |
 
@@ -70,6 +77,7 @@ gh auth login && gh auth setup-git        # GitHub CLI 로그인 (/issue, /pr �
 | 단계 | 내용 | 상태 |
 |---|---|---|
 | 1. 스택과 무관한 뼈대 | 위 파일 전부 | 완료 |
+| 1-1. 점검·정비 (2026-11-06) | 노션 링크 수정, push 차단 훅, 커밋 훅 버그 2개(Mac에서 꺼짐, 한글 길이), 영역 라벨 제거, 작업 범위 장치(규칙·backlog·작업 알림·커밋 ID 검사·리뷰 범위 검사) | 완료 (PR #2) |
 | 2. 스택 확정 후 | 테스트 실행 명령, 테스트·린트 자동 실행 훅, Red 이후 테스트 변경 차단 훅, backend/frontend `CLAUDE.md` | 대기 |
 | 3. 실제 사용 검증 | 첫 기능 하나를 `/req` → `/pr`까지 실행하고, 막힌 곳을 하네스에 반영 | 대기 |
 
