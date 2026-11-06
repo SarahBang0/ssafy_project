@@ -28,6 +28,7 @@ gh auth login && gh auth setup-git        # GitHub CLI 로그인 (/issue, /pr �
 | `docs/conventions.md` | 커밋·브랜치·이슈·PR·라벨·기록 위치 규칙의 원본 |
 | `docs/requirements.md` | 세부 요구사항과 수용 기준 (`/req`가 만든다. 아직 없음) |
 | `docs/samples/` | 조달청 API 실제 응답 샘플. 에이전트는 API 필드를 여기서만 확인한다 (`/sample-api`가 만든다. 아직 없음) |
+| `docs/backlog.md` | 작업 중 발견했지만 지금 작업 범위가 아니라 손대지 않은 것 (버그·개선·기능). 줄을 추가만 하고, 팀이 보고 FR·버그 이슈로 올리거나 버린다 |
 
 ### 스킬: `/이름`으로 실행하는 작업 순서 (`.claude/commands/`)
 | 파일 | 입력 | 하는 일 |
@@ -56,7 +57,8 @@ gh auth login && gh auth setup-git        # GitHub CLI 로그인 (/issue, /pr �
 |---|---|
 | `.claude/settings.json` | Claude 권한: `.env` 읽기 차단, 모든 push에 확인 창, 아래 push 차단 훅 연결 |
 | `.claude/hooks/guard-push.sh` | main·develop 대상 push, 강제·삭제 push, main/develop 브랜치에서의 push를 막는다 (패턴 차단이 못 잡는 `git push -u origin main`, `HEAD:main`, 인자 없는 `git push`까지) |
-| `.githooks/commit-msg` | 커밋 메시지가 `타입: 내용 (ID)` 형식이 아니면 커밋을 막는다 |
+| `.claude/hooks/task-reminder.sh` | 메시지마다 브랜치 이름에서 지금 작업 ID를 읽어 Claude에게 범위를 알려 준다 (`feature/12-fr-data-04-1` → FR-DATA-04.1) |
+| `.githooks/commit-msg` | 커밋 메시지가 `타입: 내용 (ID)` 형식이 아니거나, `feature/`·`fix/` 브랜치에서 커밋 ID가 브랜치의 작업 ID와 다르면 커밋을 막는다 |
 | `.gitmessage` | `git commit` 할 때 보이는 커밋 양식 안내 |
 | `.gitignore` | `.env`, 개인 설정 파일이 커밋되지 않게 한다 |
 | `.gitattributes` | 줄바꿈을 LF로 통일해 OS가 달라도 diff가 깨지지 않게 한다 |

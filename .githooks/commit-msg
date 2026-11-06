@@ -49,4 +49,32 @@ case "$subject" in
   *.) fail "제목 끝에 마침표를 쓰지 않습니다" ;;
 esac
 
+# 작업 범위 검사: feature/·fix/ 브랜치에서는 커밋 ID가 브랜치의 작업 ID와 같아야 한다.
+# 규칙 원본: CLAUDE.md 「작업 범위 규칙」, docs/conventions.md 3장 (브랜치 이름 형식)
+#   feature/12-fr-data-04-1 → FR-DATA-04.1   ·   fix/23-deadline-today → BUG-23
+branch=$(git symbolic-ref --quiet --short HEAD 2>/dev/null)
+expected=$(printf '%s' "$branch" | sed -n -E 's#^feature/[0-9]+-fr-([a-z]+)-([0-9]+)-([0-9]+)$#FR-\1-\2.\3#p; s#^feature/[0-9]+-fr-([a-z]+)-([0-9]+)$#FR-\1-\2#p')
+# 영역 코드를 대문자로 (sed의 \U는 맥 BSD sed에 없어서 tr을 쓴다)
+expected=$(printf '%s' "$expected" | tr 'a-z' 'A-Z')
+[ -z "$expected" ] && expected=$(printf '%s' "$branch" | sed -n -E 's#^fix/([0-9]+)-.*#BUG-\1#p')
+
+if [ -n "$expected" ]; then
+  actual=$(printf '%s' "$subject" | sed -n -E 's/.*\(([A-Z]+-[A-Z0-9.-]+)\)$/\1/p')
+  scope_fail() {
+    echo ""
+    echo "✗ 작업 범위 밖 커밋입니다: 이 브랜치($branch)의 작업은 $expected 입니다"
+    echo "  입력: $subject"
+    echo ""
+    echo "  - 이 작업의 커밋이면 끝을 ($expected)로 고친다"
+    echo "  - 다른 작업의 변경이면 이 브랜치에 커밋하지 말고 docs/backlog.md에 적는다"
+    echo "  규칙: CLAUDE.md 「작업 범위 규칙」"
+    echo ""
+    exit 1
+  }
+  case "$subject" in
+    feat:*|fix:*|test:*|refactor:*) [ "$actual" = "$expected" ] || scope_fail ;;
+    *) [ -z "$actual" ] || [ "$actual" = "$expected" ] || scope_fail ;;
+  esac
+fi
+
 exit 0
