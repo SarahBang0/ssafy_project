@@ -38,7 +38,9 @@ case "$subject" in
 esac
 
 # 72자 제한 (한글도 한 글자로 센다)
-len=$(printf '%s' "$subject" | LC_ALL=C.UTF-8 awk '{ print length($0) }' 2>/dev/null || printf '%s' "$subject" | wc -m)
+# awk의 length()는 구현(mawk 등)에 따라 바이트를 세서 한글 1자를 3자로 계산한다.
+# UTF-8 이어지는 바이트(0x80~0xBF)를 지우고 남은 바이트 수를 세면 OS·awk와 상관없이 글자 수가 된다.
+len=$(printf '%s' "$subject" | LC_ALL=C tr -d '\200-\277' | wc -c | tr -d ' ')
 if [ "${len:-0}" -gt 72 ]; then
   fail "제목이 72자를 넘습니다 (${len}자)"
 fi
