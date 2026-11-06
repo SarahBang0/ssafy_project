@@ -19,5 +19,18 @@
       "PowerShell(git push --force*)",
       "PowerShell(git push -f*)"
     ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-push.sh\""
+          }
+        ]
+      }
+    ]
   }
 }

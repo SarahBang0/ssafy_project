@@ -54,7 +54,8 @@ gh auth login && gh auth setup-git        # GitHub CLI 로그인 (/issue, /pr �
 ### 자동 장치
 | 파일 | 역할 |
 |---|---|
-| `.claude/settings.json` | Claude 권한: `.env` 읽기 차단, main·force push 차단, 모든 push에 확인 창 |
+| `.claude/settings.json` | Claude 권한: `.env` 읽기 차단, 모든 push에 확인 창, 아래 push 차단 훅 연결 |
+| `.claude/hooks/guard-push.sh` | main·develop 대상 push, 강제·삭제 push, main/develop 브랜치에서의 push를 막는다 (패턴 차단이 못 잡는 `git push -u origin main`, `HEAD:main`, 인자 없는 `git push`까지) |
 | `.githooks/commit-msg` | 커밋 메시지가 `타입: 내용 (ID)` 형식이 아니면 커밋을 막는다 |
 | `.gitmessage` | `git commit` 할 때 보이는 커밋 양식 안내 |
 | `.gitignore` | `.env`, 개인 설정 파일이 커밋되지 않게 한다 |
