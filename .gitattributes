@@ -3,3 +3,5 @@
 # Windows PowerShell 스크립트는 CRLF
 *.ps1 text eol=crlf
 *.bat text eol=crlf
+# 범위 밖 발견 목록은 두 사람이 줄을 추가만 하므로 머지 충돌 없이 양쪽 줄을 모두 남긴다
+docs/backlog.md merge=union
