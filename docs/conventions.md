@@ -42,12 +42,14 @@
 
 | 브랜치 | 용도 |
 |---|---|
-| `main` | 배포·제출용. 직접 커밋·push 금지 |
+| `main` | 제출·배포용. 차수가 끝날 때 `develop → main` PR로만 올리고 태그(`v1.0`, `v2.0`)를 단다. 직접 커밋·push 금지 |
+| `develop` | 통합 브랜치. 작업 브랜치는 `develop`에서 만들고 PR도 `develop`으로 보낸다. 직접 커밋·push 금지 |
 | `feature/<이슈번호>-<세부 ID 소문자, 점은 하이픈>` | 기능. 예: `feature/12-fr-match-01-1` |
 | `fix/<이슈번호>-<짧은-설명>` | 버그. 예: `fix/23-deadline-today` |
 | `chore/<짧은-설명>` | 설정·하네스. 예: `chore/commit-hook` |
 
 - 한 브랜치 = 이슈 하나 = PR 하나.
+- 브랜치 보호: GitHub 보호 규칙은 쓰지 않는다. main·develop 직접 push 금지는 팀 약속과 Claude 훅(`guard-push.sh`)으로 지킨다 (2026-11-24 결정).
 - **push는 확인 후에만.** Claude는 push 전에 브랜치·커밋 목록을 보여 주고 승인을 받는다 (`git push`마다 확인 창이 뜬다).
 
 ## 4. 이슈
@@ -69,8 +71,8 @@
 - **어사이니·리뷰어는 PR을 올릴 때 반드시 둘 다 지정한다.** 비어 있는 PR은 올리지 않는다.
   - 어사이니(assignee): 작업한 사람 = PR을 올리는 본인 (`gh pr create --assignee @me`)
   - 리뷰어(reviewer): 상대 팀원 1명. 방지은 `SarahBang0` ↔ 김예진 `yejinina`
-- **머지는 리뷰 승인 후 사람이** 한다.
-- 대상 브랜치: 아래 「결정 대기」 참고 (정해지기 전에는 `main`).
+- **머지는 리뷰 승인 후 사람이** 한다. 방식은 **Merge commit**이다 (squash·rebase 쓰지 않음). TDD의 Red → Green 커밋을 이력에 남기기 위해서다 (2026-11-24 결정).
+- 대상 브랜치: `develop`. 차수 끝 릴리스 PR만 `develop → main`.
 
 ## 6. 라벨
 
@@ -110,7 +112,3 @@ git config commit.template .gitmessage
 | 오래 가는 결정 (스택·구조) | 노션 해당 문서 (대안·선택·이유) | 결정한 사람 |
 
 - 같은 내용을 두 곳에 복사하지 않는다. 다른 곳에서는 **링크**만 건다.
-
-## 결정 대기
-
-- **PR 머지 방식**과 **develop 브랜치 사용 여부**는 아직 정하지 않았다. 정해지면 3·5장을 고친다.
