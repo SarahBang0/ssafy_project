@@ -12,13 +12,14 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 | 🗃️ 문서 DB 「관통 PJT 문서」 | https://app.notion.com/p/64f2eb265c47446f830ee92e739dc831 |
 | 📌 지침·컨텍스트 (프로젝트 기준) | https://app.notion.com/p/3fe8db061a0581bc8f07df0c5e152a0c |
 | 🧪 에이전트 개발 워크플로 가이드 | https://app.notion.com/p/3ff8db061a0581888bb3d993640b8d63 |
-| 🏗️ AI 개발 기록 (변경 이력·작업 로그) | https://app.notion.com/p/3fe8db061a05817e9bd9d2900c8f8aed |
+| 🏗️ AI 개발 기록 (하네스 요약) | https://app.notion.com/p/3fe8db061a05817e9bd9d2900c8f8aed |
 | 🌿 Git·협업 가이드 | https://app.notion.com/p/3fe8db061a0581918908db37877c237d |
 | 🎯 작업 현황 (상위 FR·할 일의 원본) | https://app.notion.com/p/4108db061a0581978419e30fb4ad442f |
+| 🗓️ WBS·일정 (`/now`가 읽음) | https://app.notion.com/p/3fe8db061a0581259c1bf251f71763da |
 | 📋 기획·요구사항 (강사님 필수 매핑) | https://app.notion.com/p/3fe8db061a05815495dcc1626238cf29 |
 | 📄 기획서(MVP) | https://app.notion.com/p/3fe8db061a0581c48217f67e1126a8e3 |
 | 🔑 API 확인 기록 | https://app.notion.com/p/3fe8db061a058107a028d003f2ead2b5 |
-| ⑤ 개발 (트러블슈팅 기록) | https://app.notion.com/p/3fe8db061a058190a312e45c9a17afbb |
+| ⑤ 개발 (기술 스택) | https://app.notion.com/p/3fe8db061a058190a312e45c9a17afbb |
 
 문서 DB data source: `collection://65f820c4-f5cc-475d-ab41-bd8b09889ba8`. 속성:
 - `문서`(제목) · `유형`(단계 문서/가이드/기록) · `단계`(0. 기준 ~ 7. 발표, 공통) · `순서` · `설명`
@@ -31,13 +32,11 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 
 1. **작업 전**: 관련 노션 문서(기획서·요구사항·ERD·API 명세)를 먼저 읽는다. 레포 `docs/`에 있으면 그것이 우선.
 2. **구현**: 요구사항 ID 하나 단위로 작게 작업한다.
-3. **작업 후 노션 기록** (사용자가 끄라고 하지 않는 한 기본):
-   - AI 작업 로그는 `/pr`만 쓴다: 「AI 개발 기록」 📓 표에 PR당 한 행.
-     항목: 날짜 · 작업자 · 요구사항 ID · 요청 요약 · 결과 · 직접 고친 점/문제 · 하네스 반영.
-   - 스킬 없이 한 큰 작업(하네스 변경 등)은 끝날 때 한 줄 쓴다.
-   - 결정된 사항(기술 스택·구조·규칙 변경)은 해당 단계 문서에 반영한다.
-   - 해결한 버그·막힌 지점은 「개발」 트러블슈팅(문제 → 원인 → 해결)으로 남긴다.
-   - 새 문서는 「관통 PJT 문서」 DB에 `카테고리`·`유형`·`단계`·`상태`를 채워 만든다.
+3. **작업 후 기록** (끄라고 하지 않는 한 기본). 구현 기록은 레포 `docs/log/`, 노션은 큰 흐름만:
+   - 작업 로그 `docs/log/work-log.md`: `/pr`이 PR당 한 행. 스킬 없이 한 큰 작업도 끝날 때 한 행.
+   - 하네스 변경 이유 `docs/log/harness-changelog.md` · 트러블슈팅 `docs/log/troubleshooting.md`.
+   - 노션: 결정(스택·구조·규칙)은 해당 문서와 「회의록·의사결정」, 일정·상태는 「작업 현황」.
+   - 새 노션 문서는 「관통 PJT 문서」 DB에 `카테고리`·`유형`·`단계`·`상태`를 채워 만든다.
 4. 노션은 팀 공유 공간이다. 기존 내용은 **지우거나 덮어쓰지 말고 추가**하고, 구조 변경·삭제는 먼저 묻는다.
 5. **규칙·하네스의 원본은 레포**(`CLAUDE.md`, `docs/conventions.md`, `.claude/`)다.
    노션에는 요약·사용법·결정·기록만 두고, 규칙 전문 대신 GitHub 파일 링크를 건다.
@@ -93,20 +92,26 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 ## 요구사항 정리 → TDD (에이전트 역할 분담)
 
 ```
-기능: (팀) FR 결정 → /req FR-ID → /issue FR-ID → /tdd FR-ID.n → /pr FR-ID.n
+기능: (팀) FR 결정 → /req FR-ID → /issue FR-ID → /tdd FR-ID.n [--fast] → /pr FR-ID.n
+화면: /req → /issue → /ui FR-ID.n (체크리스트 → 구현 → 컴포넌트 테스트 → 리뷰) → /pr
 버그: /fix 증상 또는 #이슈 (원인 조사 → 재현 테스트 → 수정 → 리뷰) → /pr BUG-n
-보조: /sample-api (조달청 API 응답 샘플 저장) · /troubleshoot (트러블슈팅 노션 기록)
+보조: /sample-api (조달청 API 응답 샘플 저장) · /troubleshoot (트러블슈팅 기록)
+관리: /now (오늘 할 일·다음 행동) · /decide (결정 대기 처리) · /doctor (환경 점검)
 ```
 
 | 스킬 (`.claude/commands/`) | 하는 일 | 부르는 에이전트 |
 |---|---|---|
 | `/req` | 팀이 정한 FR 하나 → 세부 요구사항·수용 기준 | requirements-analyst |
 | `/issue` | 세부 요구사항 → GitHub 이슈 | github-manager |
-| `/tdd` | 세부 요구사항 하나를 TDD로 구현 (케이스 표는 지휘자 직접) | test-writer, implementer, reviewer |
+| `/tdd` | 서버 로직 하나를 TDD로 구현. `--fast`면 케이스 표만 승인 | test-writer, implementer, reviewer |
+| `/ui` | 화면 하나를 체크리스트로 구현 (프론트) | implementer, reviewer (프론트 모드) |
 | `/pr` | 브랜치 푸시 + PR | reviewer(필요 시), github-manager |
 | `/fix` | 원인 조사 → 재현 테스트 → 수정 → 리뷰 | bug-investigator, TDD 3종, github-manager |
 | `/sample-api` | 조달청 API 호출 → `docs/samples/` 저장 | - |
-| `/troubleshoot` | 해결한 문제를 노션 「개발」 트러블슈팅 기록에 추가 | - |
+| `/troubleshoot` | 해결한 문제를 `docs/log/troubleshooting.md`에 추가 | - |
+| `/now` | 할 일·기한 지남·결정 대기·PR 상태 요약 + 다음 행동 (읽기 전용) | - |
+| `/decide` | 결정 대기를 4개씩 대안표로 묻고 노션에 기록 | - |
+| `/doctor` | git·훅·gh·.env·노션·브랜치 환경 점검 | - |
 
 - 조달청 API 키: 레포 루트 `.env`의 `DATA_GO_KR_SERVICE_KEY=<본인 Decoding 키>` 한 줄.
   Claude는 `.env`를 읽지 않는다. 키는 `scripts/fetch-api-sample.ps1`만 쓴다.
@@ -135,7 +140,7 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 |---|---|---|
 | 세분화 | `requirements-analyst` | FR 하나 → 세부 요구사항·수용 기준 초안, 점검 (`/req`) |
 | 0. 케이스 표 | (지휘자 직접) | 수용 기준 → 테스트 케이스 표 (✋ 사용자 승인) |
-| 1. Red | `test-writer` | 실패하는 테스트만 작성 (✋ 사용자 승인 → 테스트만 커밋) |
+| 1. Red | `test-writer` | 실패하는 테스트만 작성 (✋ 승인 → 테스트+빈 껍데기 커밋) |
 | 2. Green | `implementer` | 통과시키는 최소 구현. 테스트 수정 금지 |
 | 3. 리뷰 | `reviewer` | Red 이후 테스트 변조 검사 + 요구사항·규칙 판정 + 리팩터링 제안 |
 | (선택) Refactor | `refactorer` | 사용자가 리뷰 제안을 적용하기로 했을 때만. 동작 유지 |
@@ -149,26 +154,18 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 - 다음 단계: ① Red 이후 테스트 변경 차단 훅 ② 파일 수정 후 테스트·린트 자동 실행 훅.
   (main·develop push 차단 훅은 `.claude/hooks/guard-push.sh`로 완료)
 
-테스트 위치·실행 명령 (프로젝트 셋업 후 채운다. 도구: 백 JUnit 5·AssertJ·Mockito, 프론트 Vitest):
-- 테스트 경로: (확정 후, 예: `backend/src/test/**`, `frontend/**/*.test.*`)
-- 실행 명령: (확정 후, 예: `./gradlew test`, `npm test`)
+테스트 위치·실행 명령: `backend/CLAUDE.md`·`frontend/CLAUDE.md` 「테스트」 (셋업 후 채운다).
 
 ## 코드 규칙
 
-이 파일이 원본이다. 스택·구조는 2026-11-24 결정 (대안·이유는 노션 「회의록·의사결정」).
-- 백엔드: Spring Boot (JDK 17) + MyBatis + MySQL + Spring Security(JWT). API 문서는 Swagger.
-- 프론트: Vue 3 + Vue Router + Pinia + Axios. 레포는 모노레포 `backend/` · `frontend/`.
-- 백엔드 패키지: 도메인별(`bid/`, `user/`, `match/` …) 안에 controller·service·mapper.
-  공통(응답·예외·설정·조달청 Client)은 `global/`.
-- 계층: Controller → Service → Mapper. 외부 API(조달청) 호출은 별도 Client로 분리한다.
-- 공통 응답 형식 `{ success, data, error }`.
-- API 날짜·시간: ISO 8601 + 시간대 (`2026-11-24T09:00:00+09:00`). 날짜만이면 `2026-11-24`.
-- 인증 토큰: Access는 프론트 메모리(Pinia), Refresh는 HttpOnly 쿠키 (JWT 필수 여부 확인 대기).
-- 금액은 정수(원 단위). 계산 로직에는 단위 테스트 필수.
-- 실시간이 아닌 데이터는 기준 시각을 함께 내려준다. 시간은 KST 기준.
-- 수집은 upsert, 실패 재시도, 수집 로그 기록.
-- 포맷·린트: 백 Spotless, 프론트 Prettier + ESLint, 공통 `.editorconfig` (셋업 때 추가).
-- CI: GitHub Actions로 PR마다 백 테스트 + 프론트 빌드·린트 (셋업 때 추가).
+이 파일은 **공통만** 둔다. 스택별 규칙은 `backend/CLAUDE.md`, `frontend/CLAUDE.md`에 있고,
+그 폴더를 작업할 때 함께 따른다. 스택·구조는 2026-11-24 결정 (대안·이유는 노션 「회의록·의사결정」).
+- 스택: 백 Spring Boot (JDK 17) + MyBatis + MySQL / 프론트 Vue 3 + Pinia. 모노레포 `backend/` · `frontend/`.
+- 백·프론트 약속: 응답 `{ success, data, error }` · 날짜 ISO 8601 + `+09:00` · 토큰은 Access 메모리 +
+  Refresh HttpOnly 쿠키 (JWT 필수 여부 확인 대기). 바꾸려면 두 사람이 합의하고 양쪽 파일을 함께 고친다.
+  백엔드는 CORS `allowCredentials`를 켜고, Refresh 쿠키의 Path·SameSite를 프론트와 맞춘다.
+- 실시간이 아닌 데이터는 기준 시각을 함께 내려주고 화면에 표시한다. 시간은 KST.
+- CI: GitHub Actions로 PR마다 백 테스트 + 프론트 빌드·린트 (셋업 때 추가). 공통 `.editorconfig`.
 - 새 라이브러리 추가는 먼저 묻는다 (「의사결정 규칙」 형식).
 
 ## Git 규칙
@@ -195,5 +192,5 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 
 ## 아직 정해지지 않은 것
 
-- 셋업 후 확정: 빌드 도구(Gradle/Maven), backend/frontend별 `CLAUDE.md`, 테스트 실행 명령, 자동 훅.
+- 셋업 후 확정: 빌드 도구(Gradle/Maven), 테스트 경로·실행 명령(backend·frontend `CLAUDE.md`), 자동 훅.
 - 하네스는 첫 FR 하나를 `/req` → `/pr`까지 시범 운행한 뒤, 막힌 단계를 근거로 줄인다 (2026-11-24).
