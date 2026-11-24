@@ -16,3 +16,4 @@
 | 2026-11-24 | chore/claude-md-notion-cleanup | (처리) 위 "노션 → 레포 docs 이전 PR" 중 하네스의 노션 참조 정리 완료. 노션에만 있는 문서(지침·기획서 v4·일정·API 확인 기록) 옮기기와 머지 규칙 2줄은 남음 | 설계 | 일부 처리 |
 | 2026-11-24 | chore/claude-md-notion-cleanup | `CLAUDE.md` "JWT 필수 여부 확인 대기"와 `backend/CLAUDE.md`·`features.md` FR-USER-02(JWT로 확정)가 어긋남. 강사님 확인 항목인지 정할 것 | 설계 | |
 | 2026-11-24 | chore/claude-md-notion-cleanup | (처리) 노션 유효 문서 옮기기: API 확인 기록 → `docs/api-notes.md`, 지침·컨텍스트 → `docs/project-guide.md` (D-11). 기획서는 `features.md`가 대신. 설계·API 명세는 위치 결정 대기 | 설계 | 처리 |
+| 2026-11-24 | chore/claude-md-notion-cleanup | (처리) "JWT 필수 여부 확인 대기" 문구 삭제. JWT는 FR-USER-02로 확정 (지은 결정) | 설계 | 처리 |
