@@ -12,7 +12,7 @@ argument-hint: 증상 한 줄 또는 GitHub 이슈 번호 (예: "마감 당일 �
 - 아래 항목을 채운다. 비어 있는 항목은 사용자에게 묻는다:
   증상 / 재현 방법 / 기대 동작 / 실제 동작 / 에러 로그 / 관련 요구사항 ID(있으면)
 - GitHub 이슈가 없으면 `github-manager`(초안 모드 → ✋ 승인 → 실행 모드)로 `.github/ISSUE_TEMPLATE/bug.md` 형식의 이슈를 만들지 묻는다.
-- main/develop이면 `fix/<이슈번호>-<짧은설명>` 브랜치를 만든다.
+- main/develop이면 최신 `develop`에서 `fix/<이슈번호>-<짧은설명>` 브랜치를 만든다.
 
 ## 1. 원인 조사: `bug-investigator`
 - 정리한 버그 내용을 전달한다.

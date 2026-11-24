@@ -7,17 +7,24 @@ SSAFY 관통 프로젝트 · 방지은(백엔드) · 김예진(프론트엔드)
 - Claude Code 사용법: 노션 「에이전트 개발 워크플로 가이드」
 - 관리는 이 GitHub 레포, 최종 제출은 SSAFY GitLab
 
-> 아직 기술 스택이 정해지지 않아 코드는 없고, Claude Code 하네스(개발 규칙·자동화)만 있다.
+> 기술 스택(Spring Boot + MyBatis + MySQL / Vue 3)은 정해졌고, 아직 코드는 없이 Claude Code 하네스(개발 규칙·자동화)만 있다.
 
 ## 처음 클론했다면
 
 ```bash
+git switch develop                        # 작업 기준 브랜치 (기본 브랜치)
+git config user.name "<GitHub 아이디>"     # 커밋 작성자 (이 레포에만)
+git config user.email "<GitHub 이메일>"
 git config core.hooksPath .githooks       # 커밋 메시지 형식 자동 검사
 git config commit.template .gitmessage    # 커밋 양식 안내
-gh auth login && gh auth setup-git        # GitHub CLI 로그인 (/issue, /pr 용)
+winget install --id GitHub.cli -e         # GitHub CLI 설치 (Windows). 설치 후 새 터미널에서 아래 실행
+gh auth login -h github.com -p https -w && gh auth setup-git   # 로그인 (/issue, /pr 용)
 ```
 레포 루트에 `.env`를 만들고 `DATA_GO_KR_SERVICE_KEY=<본인 Decoding 키>` 한 줄을 넣는다 (커밋되지 않음).
-그다음 레포 루트에서 `claude`를 실행한다.
+그다음 레포 루트에서 `claude`를 실행한다. 처음 실행할 때 폴더 신뢰 확인에 동의해야 훅이 켜진다.
+
+- **노션 연결**: `/req`·`/pr`·`/troubleshoot`은 노션을 읽고 쓴다. 본인 claude.ai 계정에 Notion 커넥터를 연결하고,
+  팀 워크스페이스 「관통 프로젝트 팀 공유 페이지」에 접근 권한이 있어야 한다.
 
 - **Windows**: 훅(`.githooks/`, `.claude/hooks/`)은 `sh` 스크립트라 **Git for Windows(Git Bash)**가 설치돼 있어야 한다. Claude Code도 Git Bash가 있으면 훅을 Git Bash로 실행한다.
 - **하네스가 바뀐 PR을 받은 뒤에는 Claude Code를 다시 켠다.** 훅 설정(`.claude/settings.json`)은 시작할 때 읽는다.
@@ -82,4 +89,4 @@ gh auth login && gh auth setup-git        # GitHub CLI 로그인 (/issue, /pr �
 | 3. 실제 사용 검증 | 첫 기능 하나를 `/req` → `/pr`까지 실행하고, 막힌 곳을 하네스에 반영 | 대기 |
 
 - 재검토 예정: `refactorer.md`, `.gitmessage`는 첫 기능 3개를 만든 뒤 실제로 쓰였는지 보고 유지·삭제를 정한다 (2026-10-20 결정).
-- 결정 대기: PR 머지 방식, develop 브랜치 사용 여부.
+- 2026-11-24 결정: PR은 `develop` 대상, merge commit으로 머지. 하네스는 첫 FR 시범 운행 후 줄인다.
