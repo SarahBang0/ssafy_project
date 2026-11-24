@@ -8,7 +8,6 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 
 | 무엇 | 파일 |
 |---|---|
-| **지금 상황·다음 할 일·결정 대기 (세션 시작 시 먼저)** | `docs/status.md` · 날짜별 일지 `docs/log/daily/` |
 | 프로젝트 기준 (강사님 조건·데이터·설계 원칙) | `docs/project-guide.md` |
 | 기능·차수·우선순위·일정 (상위 FR 원본) | `docs/features.md` |
 | 세부 요구사항·수용 기준 | `docs/requirements.md` |

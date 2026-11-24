@@ -22,3 +22,7 @@
 | 2026-11-24 | chore/claude-md-notion-cleanup | (처리) JWT 결정을 `decisions.md` D-13으로 기록 (PR #9 리뷰 5번) | 설계 | 처리 |
 | 2026-11-24 | chore/claude-md-notion-cleanup | (처리) "360px 규칙을 1차부터 지킬지" → 반응형으로 결정 (D-14) | 설계 | 처리 |
 | 2026-11-24 | chore/claude-md-notion-cleanup | **결정 대기**: Orca로 Claude·Codex를 함께 쓸지 (대안: 단계적 전환[AGENTS.md 원본·push 차단 git 훅·Codex는 구현만] / 한 번에 전부 / 1차 뒤 검토). 지은이 "정해야 하는 일로 남겨 둠" | 설계 | |
+| 2026-11-25 | chore/daily-log | **결정 대기**: backlog에서 처리된 줄을 어떻게 알아볼지. 지금은 `(처리) "…"` 줄만 붙고 원래 줄 `처리` 칸은 비어 `/now`·`/decide`가 끝난 항목도 대기로 보여 준다 (대안: `(처리)` 줄과 짝 맞추기[추천, 추가만 유지] / 원래 줄 칸만 고치기 허용[충돌] / 처리된 줄을 가끔 `docs/log/`로 옮기는 정리 PR) | 설계 | |
+| 2026-11-25 | chore/daily-log | 머지 규칙 PR에 같이: 두 PR이 같은 결정 번호(D-xx)를 쓰면 먼저 머지된 쪽이 번호를 갖고 나중 PR이 다음 번호로 바꾼다 (11/24 D-11 겹침) | 개선 | |
+| 2026-11-25 | chore/daily-log | `/pr` 7단계 빠진 날 찾기(`git log --all --author=<git user.name>`)가 클라우드 세션 커밋(작성자 `Claude`, UTC)을 못 찾는다. "내가 올린 PR이 있는 날"(`gh pr list --author @me --state all --json createdAt` → KST 날짜)로 바꾼다 (PR #8 리뷰) | 개선 | |
+| 2026-11-25 | chore/daily-log | 사람별 설정 파일 `.claude/people/<GitHub ID>.md` + 세션 시작 훅이 자기 파일만 넣어 줌 (답변 형식 같은 개인 취향, 예진 담당) | 기능 | |
