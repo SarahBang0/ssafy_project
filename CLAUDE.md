@@ -162,6 +162,7 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 - 스택: 백 Spring Boot (JDK 17) + MyBatis + MySQL / 프론트 Vue 3 + Pinia. 모노레포 `backend/` · `frontend/`.
 - 백·프론트 약속: 응답 `{ success, data, error }` · 날짜 ISO 8601 + `+09:00` · 토큰은 Access 메모리 +
   Refresh HttpOnly 쿠키 (JWT 필수 여부 확인 대기). 바꾸려면 두 사람이 합의하고 양쪽 파일을 함께 고친다.
+  백엔드는 CORS `allowCredentials`를 켜고, Refresh 쿠키의 Path·SameSite를 프론트와 맞춘다.
 - 실시간이 아닌 데이터는 기준 시각을 함께 내려주고 화면에 표시한다. 시간은 KST.
 - CI: GitHub Actions로 PR마다 백 테스트 + 프론트 빌드·린트 (셋업 때 추가). 공통 `.editorconfig`.
 - 새 라이브러리 추가는 먼저 묻는다 (「의사결정 규칙」 형식).

@@ -28,5 +28,7 @@ argument-hint: 문제 한 줄 또는 BUG ID (비우면 이번 대화에서 해�
 
 ## 3. 기록
 - `docs/log/troubleshooting.md` **맨 아래에** 승인된 기록을 추가한다. 다른 사람이 쓴 기록은 건드리지 않는다.
-- 현재 브랜치에 커밋할지 묻는다: `docs: 트러블슈팅 기록 (<ID>)` (ID가 없으면 생략).
+- 커밋은 해결한 작업의 브랜치(`feature/`·`fix/`)에서 해 그 PR에 함께 넣는다: `docs: 트러블슈팅 기록 (<ID>)` (ID가 없으면 생략).
+  지금이 main·develop이면 커밋하지 않고 멈춘다.
+  이미 머지된 작업이면 최신 develop에서 `chore/troubleshoot-<짧은-설명>` 브랜치를 만들지 묻는다.
 - 보고: 추가한 제목.
