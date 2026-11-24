@@ -18,6 +18,7 @@ git config user.email "<GitHub 이메일>"
 git config core.hooksPath .githooks       # 커밋 메시지 형식 자동 검사
 git config commit.template .gitmessage    # 커밋 양식 안내
 winget install --id GitHub.cli -e         # GitHub CLI 설치 (Windows). 설치 후 새 터미널에서 아래 실행
+brew install gh                           # GitHub CLI 설치 (Mac)
 gh auth login -h github.com -p https -w && gh auth setup-git   # 로그인 (/issue, /pr 용)
 ```
 레포 루트에 `.env`를 만들고 `DATA_GO_KR_SERVICE_KEY=<본인 Decoding 키>` 한 줄을 넣는다 (커밋되지 않음).
@@ -39,10 +40,12 @@ gh auth login -h github.com -p https -w && gh auth setup-git   # 로그인 (/iss
 | 파일 | 역할 |
 |---|---|
 | `CLAUDE.md` | Claude가 매번 자동으로 읽는 프로젝트 규칙. 작업 방식, 의사결정 규칙(대안 3개 + 추천), 워크플로, 코드·Git 규칙, 노션 링크 |
+| `backend/CLAUDE.md` · `frontend/CLAUDE.md` | 스택별 규칙 (구조·코드·테스트). 그 폴더를 작업할 때 루트 규칙과 함께 읽힌다 |
 | `docs/conventions.md` | 커밋·브랜치·이슈·PR·라벨·기록 위치 규칙의 원본 |
 | `docs/requirements.md` | 세부 요구사항과 수용 기준 (`/req`가 만든다. 아직 없음) |
 | `docs/samples/` | 조달청 API 실제 응답 샘플. 에이전트는 API 필드를 여기서만 확인한다 (`/sample-api`가 만든다. 아직 없음) |
 | `docs/backlog.md` | 작업 중 발견했지만 지금 작업 범위가 아니라 손대지 않은 것 (버그·개선·기능). 줄을 추가만 하고, 팀이 보고 FR·버그 이슈로 올리거나 버린다 |
+| `docs/log/` | 구현 기록: `work-log.md`(PR당 한 행, `/pr`) · `harness-changelog.md`(하네스 변경 이유) · `troubleshooting.md`(`/troubleshoot`). 행 추가만 한다 |
 
 ### 스킬: `/이름`으로 실행하는 작업 순서 (`.claude/commands/`)
 | 파일 | 입력 | 하는 일 |

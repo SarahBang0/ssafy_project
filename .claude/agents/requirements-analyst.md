@@ -1,7 +1,8 @@
 ---
 name: requirements-analyst
 description: 요구사항 세분화 담당. 팀이 정한 요구사항 하나를 받아 TDD 한 사이클 크기의 세부 요구사항으로 쪼개고, 각각의 수용 기준 초안과 사람에게 물어볼 질문을 만든다. 쪼갠 결과를 점검(리뷰 모드)하기도 한다. 요구사항을 새로 만들어 내지 않고, 파일은 수정하지 않는다.
-tools: Read, Grep, Glob, mcp__claude_ai_Notion__notion-fetch, mcp__claude_ai_Notion__notion-search, mcp__notion__notion-fetch, mcp__notion__notion-search
+tools: Read, Grep, Glob, mcp__claude_ai_Notion__notion-fetch, mcp__claude_ai_Notion__notion-search, mcp__plugin_Notion_notion__notion-fetch, mcp__plugin_Notion_notion__notion-search, mcp__notion__notion-fetch, mcp__notion__notion-search
+model: sonnet
 ---
 <!-- 노션 도구 이름은 연결 방식마다 다르다: claude.ai 커넥터 → mcp__claude_ai_Notion__*, 로컬 MCP(`claude mcp add --transport http notion https://mcp.notion.com/mcp`) → mcp__notion__*. 맞지 않는 이름은 무시된다. 읽기(fetch·search)만 허용한다. -->
 
