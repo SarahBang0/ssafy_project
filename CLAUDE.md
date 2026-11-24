@@ -14,7 +14,8 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 | 🧪 에이전트 개발 워크플로 가이드 | https://app.notion.com/p/3ff8db061a0581888bb3d993640b8d63 |
 | 🏗️ AI 개발 기록 (변경 이력·작업 로그) | https://app.notion.com/p/3fe8db061a05817e9bd9d2900c8f8aed |
 | 🌿 Git·협업 가이드 | https://app.notion.com/p/3fe8db061a0581918908db37877c237d |
-| 📋 기획·요구사항 (FR 표 원본) | https://app.notion.com/p/3fe8db061a05815495dcc1626238cf29 |
+| 🎯 작업 현황 (상위 FR·할 일의 원본) | https://app.notion.com/p/4108db061a0581978419e30fb4ad442f |
+| 📋 기획·요구사항 (강사님 필수 매핑) | https://app.notion.com/p/3fe8db061a05815495dcc1626238cf29 |
 | 📄 기획서(MVP) | https://app.notion.com/p/3fe8db061a0581c48217f67e1126a8e3 |
 | 🔑 API 확인 기록 | https://app.notion.com/p/3fe8db061a058107a028d003f2ead2b5 |
 | ⑤ 개발 (트러블슈팅 기록) | https://app.notion.com/p/3fe8db061a058190a312e45c9a17afbb |
@@ -112,15 +113,15 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 - ID·커밋·브랜치 형식은 `docs/conventions.md` (예: `BUG-23`, `test: 버그 재현 테스트 (BUG-23)`).
 
 **요구사항 결정은 사람(팀)이 한다.** Claude는 요구사항을 새로 만들지 않는다.
-- 상위 FR(`FR-영역-번호`, 우선순위·차수·담당)은 팀이 노션 「기획·요구사항」에 정한다.
+- 상위 FR(`FR-영역-번호`, 우선순위·차수·담당)은 팀이 노션 「작업 현황」 DB에 정한다.
 - `/req <FR-ID>`: 사용자와 대화하며 세부 요구사항(`FR-MATCH-01.1` …)으로 쪼개고 수용 기준을 확정한다.
   세부 하나 = TDD 한 사이클.
 - 수용 기준은 테스트로 옮길 수 있게 쓴다. 정해지지 않은 것은 스스로 정하지 않고 묻는다.
 - **원본은 하나씩만** 둔다:
-  - 상위 FR(팀 결정) → 노션 「기획·요구사항」 표
+  - 상위 FR(팀 결정) → 노션 「작업 현황」 DB (종류: 기능 요구사항)
   - 세부 요구사항·수용 기준 → 레포 `docs/requirements.md` (에이전트가 읽는 곳)
   - 작업 단위·진행 상태 → GitHub 이슈 (`docs/requirements.md`에는 이슈 번호만 적는다)
-  - 노션 상위 FR 표에는 "세부 n개 · 이슈 링크 · docs 링크" 요약만 단다.
+  - 노션 상위 FR 행에는 "세부 n개 · 이슈 링크 · docs 링크" 요약만 단다.
 
 **GitHub (`/issue`, `/pr`)**: `github-manager`가 `gh` CLI로 처리한다.
 - 세부 요구사항 1개 = 이슈 1개, 상위 요구사항 = 부모 이슈. PR 본문에 `Closes #번호`.

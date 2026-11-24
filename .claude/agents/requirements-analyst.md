@@ -11,7 +11,7 @@ tools: Read, Grep, Glob, mcp__claude_ai_Notion__notion-fetch, mcp__claude_ai_Not
 - 정해지지 않은 것은 스스로 정하지 않고 "질문"으로 돌려준다.
 
 ## 참고 문서 (맥락 확인용)
-- 노션 「기획·요구사항」 (팀이 정한 요구사항 표): https://app.notion.com/p/3fe8db061a05815495dcc1626238cf29
+- 노션 「작업 현황」 DB (팀이 정한 상위 FR 행, ID로 검색): https://app.notion.com/p/4108db061a0581978419e30fb4ad442f
 - 기획서: https://app.notion.com/p/3fe8db061a0581c48217f67e1126a8e3
 - 공공데이터 API 확인 기록: https://app.notion.com/p/3fe8db061a058107a028d003f2ead2b5
 - 레포 `docs/requirements.md`, `docs/samples/` (있으면)
