@@ -24,8 +24,7 @@ gh auth login -h github.com -p https -w && gh auth setup-git   # 로그인 (/iss
 레포 루트에 `.env`를 만들고 `DATA_GO_KR_SERVICE_KEY=<본인 Decoding 키>` 한 줄을 넣는다 (커밋되지 않음).
 그다음 레포 루트에서 `claude`를 실행한다. 처음 실행할 때 폴더 신뢰 확인에 동의해야 훅이 켜진다.
 
-- **노션 연결은 없어도 된다.** 스킬은 레포 `docs/`만 읽고 쓴다. 옛 기획·API 확인 기록을 볼 때만 노션 보관함을 읽는다
-  (Notion 커넥터가 있으면 Claude가 읽고, 없으면 사람이 링크를 열어 본다).
+- **노션 연결은 필요 없다.** Claude와 스킬은 레포 `docs/`만 읽고 쓴다 (노션 내용은 2026-11-24에 옮김).
 
 - **Windows**: 훅(`.githooks/`, `.claude/hooks/`)은 `sh` 스크립트라 **Git for Windows(Git Bash)**가 설치돼 있어야 한다. Claude Code도 Git Bash가 있으면 훅을 Git Bash로 실행한다.
 - **하네스가 바뀐 PR을 받은 뒤에는 Claude Code를 다시 켠다.** 훅 설정(`.claude/settings.json`)은 시작할 때 읽는다.
@@ -39,8 +38,11 @@ gh auth login -h github.com -p https -w && gh auth setup-git   # 로그인 (/iss
 ### 규칙 (사람과 Claude가 함께 따르는 것)
 | 파일 | 역할 |
 |---|---|
-| `CLAUDE.md` | Claude가 매번 자동으로 읽는 프로젝트 규칙. 작업 방식, 의사결정 규칙(대안 3개 + 추천), 워크플로, 코드·Git 규칙, 노션 보관함 링크 |
+| `CLAUDE.md` | Claude가 매번 자동으로 읽는 프로젝트 규칙. 작업 방식, 의사결정 규칙(대안 3개 + 추천), 워크플로, 코드·Git 규칙, 문서 지도 |
 | `backend/CLAUDE.md` · `frontend/CLAUDE.md` | 스택별 규칙 (구조·코드·테스트). 그 폴더를 작업할 때 루트 규칙과 함께 읽힌다 |
+| `docs/project-guide.md` | 프로젝트 기준 (강사님 조건·데이터·설계 원칙). 노션 「지침·컨텍스트」에서 옮김 |
+| `docs/features.md` · `docs/decisions.md` | 기능·차수·일정의 원본 · 결정 기록 (대안·선택·이유) |
+| `docs/api-notes.md` | 조달청 API 호출 정보·실측 결과·필드 매핑. 노션 「API 확인 기록」에서 옮김 |
 | `docs/conventions.md` | 커밋·브랜치·이슈·PR·라벨·기록 위치 규칙의 원본 |
 | `docs/requirements.md` | 세부 요구사항과 수용 기준 (`/req`가 만든다. 아직 없음) |
 | `docs/samples/` | 조달청 API 실제 응답 샘플. 에이전트는 API 필드를 여기서만 확인한다 (`/sample-api`가 만든다. 아직 없음) |

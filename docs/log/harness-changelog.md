@@ -26,3 +26,4 @@
 | 2026-11-24 | `CLAUDE.md` 「의사결정 규칙」: 모든 답변 끝에 `## 정할 것` 섹션 | 결정할 것이 답변 중간에 흩어져 사용자가 놓침 (지은 요청) | 방지은 (Claude) |
 | 2026-11-24 | 「정할 것」 섹션도 항목마다 대안 3개 + 장단점 + 추천·이유 | 선택지·추천만 한 줄로 쓰면 비교해서 고르기 어려움 (지은 요청) | 방지은 (Claude) |
 | 2026-11-24 | 하네스의 노션 참조 정리: `/now`·`/decide`·`/req`·`/issue`·`/doctor`·`/ui`·`/sample-api`, analyst·github-manager, 이슈 템플릿, conventions 1·8장, README를 `docs/features.md`·`decisions.md` 기준으로. `features.md` 1차 목표의 "사전규격 연결"(D-09와 충돌) 수정 | D-01 뒤에도 스킬이 노션에 쓰려다 실패, `/now`가 지운 「노션 연결」 표를 참조 | 방지은 (Claude) |
+| 2026-11-24 | 노션 API 확인 기록·지침을 `docs/api-notes.md`·`docs/project-guide.md`로 옮기고, `CLAUDE.md` 「문서 지도」 + "노션은 보지 않는다". 에이전트·스킬 근거를 레포 md로 (D-11) | 예진 PC에서는 노션을 못 읽어 `/sample-api` 등이 근거를 못 찾음 | 방지은 (Claude) |
