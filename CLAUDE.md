@@ -2,48 +2,38 @@
 
 SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔드).
 나라장터(조달청) 공공데이터 API로 입찰 공고를 모아, 회사 조건에 맞는 공고만 보여 주는 웹 서비스.
-- 구현은 이 레포에서 한다. 기록·결정·문서는 노션 「관통 프로젝트 팀 공유 페이지」에 남긴다.
+- 구현·기록·결정·문서는 모두 이 레포에 둔다. 노션은 2026-11-24부터 쓰지 않는다 (D-01).
 
-## 노션 연결
+## 문서 지도 (작업 근거는 레포 md만 본다)
 
-| 용도 | 페이지 |
+| 무엇 | 파일 |
 |---|---|
-| 🏠 메인 (팀 공유 페이지) | https://app.notion.com/p/3fe8db061a0581998b71f9936c8d0f53 |
-| 🗃️ 문서 DB 「관통 PJT 문서」 | https://app.notion.com/p/64f2eb265c47446f830ee92e739dc831 |
-| 📌 지침·컨텍스트 (프로젝트 기준) | https://app.notion.com/p/3fe8db061a0581bc8f07df0c5e152a0c |
-| 🧪 에이전트 개발 워크플로 가이드 | https://app.notion.com/p/3ff8db061a0581888bb3d993640b8d63 |
-| 🏗️ AI 개발 기록 (하네스 요약) | https://app.notion.com/p/3fe8db061a05817e9bd9d2900c8f8aed |
-| 🌿 Git·협업 가이드 | https://app.notion.com/p/3fe8db061a0581918908db37877c237d |
-| 🎯 작업 현황 (상위 FR·할 일의 원본) | https://app.notion.com/p/4108db061a0581978419e30fb4ad442f |
-| 🗓️ WBS·일정 (`/now`가 읽음) | https://app.notion.com/p/3fe8db061a0581259c1bf251f71763da |
-| 📋 기획·요구사항 (강사님 필수 매핑) | https://app.notion.com/p/3fe8db061a05815495dcc1626238cf29 |
-| 📄 기획서(MVP) | https://app.notion.com/p/3fe8db061a0581c48217f67e1126a8e3 |
-| 🔑 API 확인 기록 | https://app.notion.com/p/3fe8db061a058107a028d003f2ead2b5 |
-| ⑤ 개발 (기술 스택) | https://app.notion.com/p/3fe8db061a058190a312e45c9a17afbb |
+| 프로젝트 기준 (강사님 조건·데이터·설계 원칙) | `docs/project-guide.md` |
+| 기능·차수·우선순위·일정 (상위 FR 원본) | `docs/features.md` |
+| 세부 요구사항·수용 기준 | `docs/requirements.md` |
+| 결정 (대안·선택·이유) | `docs/decisions.md` |
+| 조달청 API 호출 정보·실측 결과·필드 | `docs/api-notes.md` · 응답 샘플 `docs/samples/` |
+| 커밋·브랜치·이슈·PR·기록 위치 규칙 | `docs/conventions.md` |
 
-문서 DB data source: `collection://65f820c4-f5cc-475d-ab41-bd8b09889ba8`. 속성:
-- `문서`(제목) · `유형`(단계 문서/가이드/기록) · `단계`(0. 기준 ~ 7. 발표, 공통) · `순서` · `설명`
-- `상태`(진행 전/진행 중/작성 필요/완료)
-- `카테고리`(📌 기준·시작 / 💡 기획 / 🧩 설계 / 💻 개발 / 🤖 협업·AI 개발 / 🚀 배포·발표 / 🗓️ 일정·회의)
-- 메인은 `카테고리`로 묶어 보여 준다. 새 문서는 **반드시 `카테고리`를 채운다** (비우면 안 보인다).
-- 노션 문서는 DB 안에 만든다. 다른 페이지의 하위 페이지로 숨기지 않는다.
+- **노션은 보지 않는다.** 필요한 내용은 위 파일로 옮겼다 (D-01). 노션에 쓰지도 않는다.
+- 아직 레포에 없는 것: 화면 설계·API 명세 (위치는 `docs/features.md` 8장에서 정할 것).
+  정해지기 전에는 화면 설계·API 응답 모양을 **사람에게 받는다** (노션 보관함: https://app.notion.com/p/3fe8db061a0581998b71f9936c8d0f53).
+- 노션을 보라는 지시가 남아 있으면 따르지 말고 `docs/backlog.md`에 적는다.
 
 ## 작업 방식
 
-1. **작업 전**: 관련 노션 문서(기획서·요구사항·ERD·API 명세)를 먼저 읽는다. 레포 `docs/`에 있으면 그것이 우선.
+1. **작업 전**: 「문서 지도」에서 관련 파일을 먼저 읽는다. 문서에 없는 사실은 추측하지 않고 묻는다.
 2. **구현**: 요구사항 ID 하나 단위로 작게 작업한다.
-3. **작업 후 기록** (끄라고 하지 않는 한 기본). 구현 기록은 레포 `docs/log/`, 노션은 큰 흐름만:
+3. **작업 후 기록** (끄라고 하지 않는 한 기본). 모두 레포에 남긴다:
    - 작업 로그 `docs/log/work-log.md`: 작업자마다 하루 한 행. `/pr`이 그날 마지막 PR에 넣는다.
    - 하네스 변경 이유 `docs/log/harness-changelog.md` · 트러블슈팅 `docs/log/troubleshooting.md`.
-   - 노션: 결정(스택·구조·규칙)은 해당 문서와 「회의록·의사결정」, 일정·상태는 「작업 현황」.
-   - 새 노션 문서는 「관통 PJT 문서」 DB에 `카테고리`·`유형`·`단계`·`상태`를 채워 만든다.
-4. 노션은 팀 공유 공간이다. 기존 내용은 **지우거나 덮어쓰지 말고 추가**하고, 구조 변경·삭제는 먼저 묻는다.
+   - 결정(범위·스택·구조·규칙) `docs/decisions.md` · 기능·차수·일정 `docs/features.md`.
+   - 진행 상태는 GitHub 이슈·PR. 범위 밖 발견은 `docs/backlog.md`.
+4. 기록 파일(`docs/log/`·`backlog.md`·`decisions.md`)은 **추가만** 한다. 기존 기록(표의 행·결정 항목)은 고치지 않는다.
 5. **규칙·하네스의 원본은 레포**(`CLAUDE.md`, `docs/conventions.md`, `.claude/`)다.
-   노션에는 요약·사용법·결정·기록만 두고, 규칙 전문 대신 GitHub 파일 링크를 건다.
    무엇을 어디에 기록하는지는 `docs/conventions.md` 8장.
 6. **지침 파일은 각각 200줄 이하**로 유지한다.
    대상: `CLAUDE.md`(하위 포함), `docs/conventions.md`, `.claude/agents/*.md`, `.claude/commands/*.md`.
-   `CLAUDE.md`는 한 줄을 100자 내외로 간결하게 쓴다. 길어지면 문장을 나누거나 줄인다.
    200줄을 넘을 것 같으면 덧붙이지 말고, 줄이거나 나누는 방법을 「의사결정 규칙」으로 묻는다.
 
 ## 작업 범위 규칙 (필수, 예외 없음)
@@ -87,7 +77,7 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 
 - AskUserQuestion도 선택지 3개 이상, 설명에 장단점, 추천안은 첫 번째에 "(추천)"으로 표시한다.
 - 서브에이전트도 결정 지점에서 스스로 정하지 않고, 이 형식으로 정리해 지휘자에게 돌려준다.
-- 오래 영향을 주는 결정(스택·구조·규칙)은 노션이나 `docs/decisions.md`에 대안·선택·이유와 함께 기록한다.
+- 오래 영향을 주는 결정(스택·구조·규칙)은 `docs/decisions.md`에 대안·선택·이유와 함께 기록한다.
 
 ## 요구사항 정리 → TDD (에이전트 역할 분담)
 
@@ -110,23 +100,23 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 | `/sample-api` | 조달청 API 호출 → `docs/samples/` 저장 | - |
 | `/troubleshoot` | 해결한 문제를 `docs/log/troubleshooting.md`에 추가 | - |
 | `/now` | 할 일·기한 지남·결정 대기·PR 상태 요약 + 다음 행동 (읽기 전용) | - |
-| `/decide` | 결정 대기를 4개씩 대안표로 묻고 노션에 기록 | - |
-| `/doctor` | git·훅·gh·.env·노션·브랜치 환경 점검 | - |
+| `/decide` | 결정 대기를 4개씩 대안표로 묻고 기록 | - |
+| `/doctor` | git·훅·gh·.env·브랜치 환경 점검 | - |
 
 - 조달청 API 키: 레포 루트 `.env`의 `DATA_GO_KR_SERVICE_KEY=<본인 Decoding 키>` 한 줄.
   Claude는 `.env`를 읽지 않는다. 키는 `scripts/fetch-api-sample.ps1`만 쓴다.
 - ID·커밋·브랜치 형식은 `docs/conventions.md` (예: `BUG-23`, `test: 버그 재현 테스트 (BUG-23)`).
 
 **요구사항 결정은 사람(팀)이 한다.** Claude는 요구사항을 새로 만들지 않는다.
-- 상위 FR(`FR-영역-번호`, 우선순위·차수·담당)은 팀이 노션 「작업 현황」 DB에 정한다.
+- 상위 FR(`FR-영역-번호`, 우선순위·차수·담당)은 팀이 `docs/features.md`에 정한다 (D-07).
 - `/req <FR-ID>`: 사용자와 대화하며 세부 요구사항(`FR-MATCH-01.1` …)으로 쪼개고 수용 기준을 확정한다.
   세부 하나 = TDD 한 사이클.
 - 수용 기준은 테스트로 옮길 수 있게 쓴다. 정해지지 않은 것은 스스로 정하지 않고 묻는다.
 - **원본은 하나씩만** 둔다:
-  - 상위 FR(팀 결정) → 노션 「작업 현황」 DB (종류: 기능 요구사항)
+  - 상위 FR(팀 결정)·차수·우선순위 → `docs/features.md`
   - 세부 요구사항·수용 기준 → 레포 `docs/requirements.md` (에이전트가 읽는 곳)
   - 작업 단위·진행 상태 → GitHub 이슈 (`docs/requirements.md`에는 이슈 번호만 적는다)
-  - 노션 상위 FR 행에는 "세부 n개 · 이슈 링크 · docs 링크" 요약만 단다.
+  - 결정 이유 → `docs/decisions.md`
 
 **GitHub (`/issue`, `/pr`)**: `github-manager`가 `gh` CLI로 처리한다.
 - 세부 요구사항 1개 = 이슈 1개, 상위 요구사항 = 부모 이슈. PR 본문에 `Closes #번호`.
@@ -159,10 +149,11 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 ## 코드 규칙
 
 이 파일은 **공통만** 둔다. 스택별 규칙은 `backend/CLAUDE.md`, `frontend/CLAUDE.md`에 있고,
-그 폴더를 작업할 때 함께 따른다. 스택·구조는 2026-11-24 결정 (대안·이유는 노션 「회의록·의사결정」).
+그 폴더를 작업할 때 함께 따른다. 스택·구조는 2026-11-24 결정
+(그 전 대안·이유는 노션 보관함 「회의록·의사결정」).
 - 스택: 백 Spring Boot (JDK 17) + MyBatis + MySQL / 프론트 Vue 3 + Pinia. 모노레포 `backend/` · `frontend/`.
 - 백·프론트 약속: 응답 `{ success, data, error }` · 날짜 ISO 8601 + `+09:00` · 토큰은 Access 메모리 +
-  Refresh HttpOnly 쿠키 (JWT 필수 여부 확인 대기). 바꾸려면 두 사람이 합의하고 양쪽 파일을 함께 고친다.
+  Refresh HttpOnly 쿠키 (JWT). 바꾸려면 두 사람이 합의하고 양쪽 파일을 함께 고친다.
   백엔드는 CORS `allowCredentials`를 켜고, Refresh 쿠키의 Path·SameSite를 프론트와 맞춘다.
 - 실시간이 아닌 데이터는 기준 시각을 함께 내려주고 화면에 표시한다. 시간은 KST.
 - CI: GitHub Actions로 PR마다 백 테스트 + 프론트 빌드·린트 (셋업 때 추가). 공통 `.editorconfig`.
@@ -183,7 +174,7 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 - main·develop 대상 push, 강제 push, main/develop 브랜치에서의 push는 `guard-push.sh` 훅이 막는다.
   막히면 우회하지 말고 작업 브랜치로 옮긴다.
 
-## 프로젝트 기준 (요약, 원본은 「지침·컨텍스트」)
+## 프로젝트 기준 (요약, 전문은 `docs/project-guide.md`)
 
 - 핵심 데이터는 공공데이터 API, 크롤링 금지. API 사실은 실제 응답으로 확인하고, 전에는 "(확인 필요)" 표시.
 - 실시간이 아닌 데이터는 화면에 기준일 표시.
