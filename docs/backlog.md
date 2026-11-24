@@ -10,4 +10,5 @@
 |---|---|---|---|---|
 | 2026-11-24 | chore/harness-stage2 | 노션 원본 워크스페이스·Claude 연결 결정 (예진은 게스트라 옛 워크스페이스 연결 불가, 새 워크스페이스는 11/27 14:51부터 블록 생성 불가). 정해지면 레포 노션 링크·`requirements-analyst` 도구 목록·README 노션 안내를 맞춘다 (PR #4 리뷰 1번) | 설계 | |
 | 2026-11-24 | chore/harness-stage2 | `frontend/CLAUDE.md` "360px 폭 가로 스크롤 없음" 규칙을 1차부터 지킬지 회의에서 결정 (PR #4 리뷰 7번) | 설계 | |
+| 2026-11-24 | chore/skills-now-decide-doctor | `/doctor`의 노션 해결 안내(claude.ai 커넥터)가 게스트(예진)에게 통하지 않음. 노션 원본 결정 후 맞춘다 (PR #5 리뷰 2번) | 개선 | |
 | 2026-11-24 | - (chore/features-doc) | `docs/features.md`의 `OPS-01·02`(배포·통합 테스트) 영역 코드 `OPS`가 `docs/conventions.md` 영역 코드 목록에 없다 (노션 v2에서 옮겨 온 ID) | 설계 | |

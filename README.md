@@ -52,11 +52,15 @@ gh auth login -h github.com -p https -w && gh auth setup-git   # 로그인 (/iss
 |---|---|---|
 | `req.md` | `/req FR-MATCH-01` | 팀이 정한 요구사항 하나를 대화하며 세부 요구사항으로 쪼개고 수용 기준 확정 |
 | `issue.md` | `/issue FR-MATCH-01` | 세부 요구사항을 GitHub 이슈로 생성 |
-| `tdd.md` | `/tdd FR-MATCH-01.1` | 테스트 케이스 표 → 실패 테스트 → 구현 → 리뷰 |
-| `pr.md` | `/pr FR-MATCH-01.1` | 테스트 재확인 → (승인 후) push → PR → 노션 작업 로그 |
+| `tdd.md` | `/tdd FR-MATCH-01.1 [--fast]` | 테스트 케이스 표 → 실패 테스트 → 구현 → 리뷰 (`--fast`: 케이스 표만 승인) |
+| `ui.md` | `/ui FR-BID-02.3` | 화면 체크리스트 → 구현 → 컴포넌트 테스트 → 리뷰 (프론트) |
+| `pr.md` | `/pr FR-MATCH-01.1` | 테스트 재확인 → 작업 로그(`docs/log/`) → (승인 후) push → PR |
 | `fix.md` | `/fix 증상` | 버그 원인 조사 → 재현 테스트 → 수정 → 리뷰 |
 | `sample-api.md` | `/sample-api 설명` | 조달청 API를 호출해 응답 샘플 저장 |
-| `troubleshoot.md` | `/troubleshoot` | 해결한 문제를 노션 트러블슈팅 기록에 정리 |
+| `troubleshoot.md` | `/troubleshoot` | 해결한 문제를 `docs/log/troubleshooting.md`에 정리 |
+| `now.md` | `/now [이름]` | 오늘·이번 주 할 일, 기한 지남, 결정 대기, PR 상태 + 다음 행동 |
+| `decide.md` | `/decide [주제]` | 결정 대기를 4개씩 대안표로 묻고 노션에 기록 |
+| `doctor.md` | `/doctor` | 이 PC 개발 환경 점검 (git·훅·gh·.env·노션·브랜치) |
 
 ### 에이전트: 스킬 안에서 한 가지 일만 하는 별도 Claude (`.claude/agents/`)
 | 파일 | 하는 일 | 못 하는 것 |

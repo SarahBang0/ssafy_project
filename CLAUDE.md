@@ -15,6 +15,7 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 | 🏗️ AI 개발 기록 (하네스 요약) | https://app.notion.com/p/3fe8db061a05817e9bd9d2900c8f8aed |
 | 🌿 Git·협업 가이드 | https://app.notion.com/p/3fe8db061a0581918908db37877c237d |
 | 🎯 작업 현황 (상위 FR·할 일의 원본) | https://app.notion.com/p/4108db061a0581978419e30fb4ad442f |
+| 🗓️ WBS·일정 (`/now`가 읽음) | https://app.notion.com/p/3fe8db061a0581259c1bf251f71763da |
 | 📋 기획·요구사항 (강사님 필수 매핑) | https://app.notion.com/p/3fe8db061a05815495dcc1626238cf29 |
 | 📄 기획서(MVP) | https://app.notion.com/p/3fe8db061a0581c48217f67e1126a8e3 |
 | 🔑 API 확인 기록 | https://app.notion.com/p/3fe8db061a058107a028d003f2ead2b5 |
@@ -95,6 +96,7 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 화면: /req → /issue → /ui FR-ID.n (체크리스트 → 구현 → 컴포넌트 테스트 → 리뷰) → /pr
 버그: /fix 증상 또는 #이슈 (원인 조사 → 재현 테스트 → 수정 → 리뷰) → /pr BUG-n
 보조: /sample-api (조달청 API 응답 샘플 저장) · /troubleshoot (트러블슈팅 기록)
+관리: /now (오늘 할 일·다음 행동) · /decide (결정 대기 처리) · /doctor (환경 점검)
 ```
 
 | 스킬 (`.claude/commands/`) | 하는 일 | 부르는 에이전트 |
@@ -107,6 +109,9 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 | `/fix` | 원인 조사 → 재현 테스트 → 수정 → 리뷰 | bug-investigator, TDD 3종, github-manager |
 | `/sample-api` | 조달청 API 호출 → `docs/samples/` 저장 | - |
 | `/troubleshoot` | 해결한 문제를 `docs/log/troubleshooting.md`에 추가 | - |
+| `/now` | 할 일·기한 지남·결정 대기·PR 상태 요약 + 다음 행동 (읽기 전용) | - |
+| `/decide` | 결정 대기를 4개씩 대안표로 묻고 노션에 기록 | - |
+| `/doctor` | git·훅·gh·.env·노션·브랜치 환경 점검 | - |
 
 - 조달청 API 키: 레포 루트 `.env`의 `DATA_GO_KR_SERVICE_KEY=<본인 Decoding 키>` 한 줄.
   Claude는 `.env`를 읽지 않는다. 키는 `scripts/fetch-api-sample.ps1`만 쓴다.
