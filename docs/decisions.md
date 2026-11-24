@@ -80,4 +80,5 @@
 - 이유: PR마다 기록 커밋이 번거롭다. 두 PR이 같은 표에 동시에 줄을 넣으면 GitHub에서 충돌한다
   (`merge=union`을 GitHub가 무시, `docs/log/troubleshooting.md` 2026-11-24). B는 매일 리뷰·머지할 PR이 하나씩 는다.
 - 대가: 한 행에 ID가 여러 개라 요구사항별 기록은 GitHub PR에서 본다.
+  충돌은 줄 뿐 없어지지 않는다. 같은 날 둘이 각자 마지막 PR에 행을 넣으면 여전히 날 수 있고, 로컬에서 develop을 머지해 푼다.
 - 영향: `/pr` 7단계, `CLAUDE.md`·`conventions.md`·`README.md`·`work-log.md`의 작업 로그 설명.
