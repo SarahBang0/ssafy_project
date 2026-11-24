@@ -149,26 +149,17 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 - 다음 단계: ① Red 이후 테스트 변경 차단 훅 ② 파일 수정 후 테스트·린트 자동 실행 훅.
   (main·develop push 차단 훅은 `.claude/hooks/guard-push.sh`로 완료)
 
-테스트 위치·실행 명령 (프로젝트 셋업 후 채운다. 도구: 백 JUnit 5·AssertJ·Mockito, 프론트 Vitest):
-- 테스트 경로: (확정 후, 예: `backend/src/test/**`, `frontend/**/*.test.*`)
-- 실행 명령: (확정 후, 예: `./gradlew test`, `npm test`)
+테스트 위치·실행 명령: `backend/CLAUDE.md`·`frontend/CLAUDE.md` 「테스트」 (셋업 후 채운다).
 
 ## 코드 규칙
 
-이 파일이 원본이다. 스택·구조는 2026-11-24 결정 (대안·이유는 노션 「회의록·의사결정」).
-- 백엔드: Spring Boot (JDK 17) + MyBatis + MySQL + Spring Security(JWT). API 문서는 Swagger.
-- 프론트: Vue 3 + Vue Router + Pinia + Axios. 레포는 모노레포 `backend/` · `frontend/`.
-- 백엔드 패키지: 도메인별(`bid/`, `user/`, `match/` …) 안에 controller·service·mapper.
-  공통(응답·예외·설정·조달청 Client)은 `global/`.
-- 계층: Controller → Service → Mapper. 외부 API(조달청) 호출은 별도 Client로 분리한다.
-- 공통 응답 형식 `{ success, data, error }`.
-- API 날짜·시간: ISO 8601 + 시간대 (`2026-11-24T09:00:00+09:00`). 날짜만이면 `2026-11-24`.
-- 인증 토큰: Access는 프론트 메모리(Pinia), Refresh는 HttpOnly 쿠키 (JWT 필수 여부 확인 대기).
-- 금액은 정수(원 단위). 계산 로직에는 단위 테스트 필수.
-- 실시간이 아닌 데이터는 기준 시각을 함께 내려준다. 시간은 KST 기준.
-- 수집은 upsert, 실패 재시도, 수집 로그 기록.
-- 포맷·린트: 백 Spotless, 프론트 Prettier + ESLint, 공통 `.editorconfig` (셋업 때 추가).
-- CI: GitHub Actions로 PR마다 백 테스트 + 프론트 빌드·린트 (셋업 때 추가).
+이 파일은 **공통만** 둔다. 스택별 규칙은 `backend/CLAUDE.md`, `frontend/CLAUDE.md`에 있고,
+그 폴더를 작업할 때 함께 따른다. 스택·구조는 2026-11-24 결정 (대안·이유는 노션 「회의록·의사결정」).
+- 스택: 백 Spring Boot (JDK 17) + MyBatis + MySQL / 프론트 Vue 3 + Pinia. 모노레포 `backend/` · `frontend/`.
+- 백·프론트 약속: 응답 `{ success, data, error }` · 날짜 ISO 8601 + `+09:00` · 토큰은 Access 메모리 +
+  Refresh HttpOnly 쿠키 (JWT 필수 여부 확인 대기). 바꾸려면 두 사람이 합의하고 양쪽 파일을 함께 고친다.
+- 실시간이 아닌 데이터는 기준 시각을 함께 내려주고 화면에 표시한다. 시간은 KST.
+- CI: GitHub Actions로 PR마다 백 테스트 + 프론트 빌드·린트 (셋업 때 추가). 공통 `.editorconfig`.
 - 새 라이브러리 추가는 먼저 묻는다 (「의사결정 규칙」 형식).
 
 ## Git 규칙
@@ -195,5 +186,5 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 
 ## 아직 정해지지 않은 것
 
-- 셋업 후 확정: 빌드 도구(Gradle/Maven), backend/frontend별 `CLAUDE.md`, 테스트 실행 명령, 자동 훅.
+- 셋업 후 확정: 빌드 도구(Gradle/Maven), 테스트 경로·실행 명령(backend·frontend `CLAUDE.md`), 자동 훅.
 - 하네스는 첫 FR 하나를 `/req` → `/pr`까지 시범 운행한 뒤, 막힌 단계를 근거로 줄인다 (2026-11-24).
