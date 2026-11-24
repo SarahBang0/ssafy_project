@@ -15,6 +15,7 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 | 🏗️ AI 개발 기록 (하네스 요약) | https://app.notion.com/p/3fe8db061a05817e9bd9d2900c8f8aed |
 | 🌿 Git·협업 가이드 | https://app.notion.com/p/3fe8db061a0581918908db37877c237d |
 | 🎯 작업 현황 (상위 FR·할 일의 원본) | https://app.notion.com/p/4108db061a0581978419e30fb4ad442f |
+| 🗓️ WBS·일정 (`/now`가 읽음) | https://app.notion.com/p/3fe8db061a0581259c1bf251f71763da |
 | 📋 기획·요구사항 (강사님 필수 매핑) | https://app.notion.com/p/3fe8db061a05815495dcc1626238cf29 |
 | 📄 기획서(MVP) | https://app.notion.com/p/3fe8db061a0581c48217f67e1126a8e3 |
 | 🔑 API 확인 기록 | https://app.notion.com/p/3fe8db061a058107a028d003f2ead2b5 |

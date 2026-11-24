@@ -23,7 +23,7 @@ argument-hint: (없음)
 ## 2. 보고
 - 위 표를 `✅ / ❌ / ⚠️` 결과로 보여 준다. ❌·⚠️ 행에는 고치는 명령을 한 줄씩 붙인다. 예:
   - 커밋 훅 꺼짐 → `git config core.hooksPath .githooks`
-  - gh 없음 → `winget install --id GitHub.cli -e` 후 새 터미널에서 `gh auth login -h github.com -p https -w`
+  - gh 없음 → `winget install --id GitHub.cli -e`(Windows) 또는 `brew install gh`(Mac) 후 새 터미널에서 `gh auth login -h github.com -p https -w`
   - 노션에 연결 안 됨 → claude.ai 설정 → 커넥터 → Notion 연결 (노션 쓰기가 안 되면 `/req`·`/issue`의 노션 단계만 건너뛴다)
 - 마지막 줄: `▶ 다음 추천: <가장 먼저 고칠 것>` (커밋 훅 > git 사용자 > gh > 나머지 순).
 - 로컬 git 설정(`git config ...`, `git branch -d`)은 사용자가 "고쳐 줘"라고 하면 바로 실행해도 된다. 그 밖의 것은 묻는다.
