@@ -45,7 +45,7 @@ gh auth login -h github.com -p https -w && gh auth setup-git   # 로그인 (/iss
 | `docs/requirements.md` | 세부 요구사항과 수용 기준 (`/req`가 만든다. 아직 없음) |
 | `docs/samples/` | 조달청 API 실제 응답 샘플. 에이전트는 API 필드를 여기서만 확인한다 (`/sample-api`가 만든다. 아직 없음) |
 | `docs/backlog.md` | 작업 중 발견했지만 지금 작업 범위가 아니라 손대지 않은 것 (버그·개선·기능). 줄을 추가만 하고, 팀이 보고 FR·버그 이슈로 올리거나 버린다 |
-| `docs/log/` | 구현 기록: `work-log.md`(PR당 한 행, `/pr`) · `harness-changelog.md`(하네스 변경 이유) · `troubleshooting.md`(`/troubleshoot`). 행 추가만 한다 |
+| `docs/log/` | 구현 기록: `work-log.md`(작업자마다 하루 한 행, 그날 마지막 `/pr`) · `harness-changelog.md`(하네스 변경 이유) · `troubleshooting.md`(`/troubleshoot`). 행 추가만 한다 |
 
 ### 스킬: `/이름`으로 실행하는 작업 순서 (`.claude/commands/`)
 | 파일 | 입력 | 하는 일 |
@@ -54,7 +54,7 @@ gh auth login -h github.com -p https -w && gh auth setup-git   # 로그인 (/iss
 | `issue.md` | `/issue FR-MATCH-01` | 세부 요구사항을 GitHub 이슈로 생성 |
 | `tdd.md` | `/tdd FR-MATCH-01.1 [--fast]` | 테스트 케이스 표 → 실패 테스트 → 구현 → 리뷰 (`--fast`: 케이스 표만 승인) |
 | `ui.md` | `/ui FR-BID-02.3` | 화면 체크리스트 → 구현 → 컴포넌트 테스트 → 리뷰 (프론트) |
-| `pr.md` | `/pr FR-MATCH-01.1` | 테스트 재확인 → 작업 로그(`docs/log/`) → (승인 후) push → PR |
+| `pr.md` | `/pr FR-MATCH-01.1` | 테스트 재확인 → (오늘 마지막 PR이면) 작업 로그 → (승인 후) push → PR |
 | `fix.md` | `/fix 증상` | 버그 원인 조사 → 재현 테스트 → 수정 → 리뷰 |
 | `sample-api.md` | `/sample-api 설명` | 조달청 API를 호출해 응답 샘플 저장 |
 | `troubleshoot.md` | `/troubleshoot` | 해결한 문제를 `docs/log/troubleshooting.md`에 정리 |
