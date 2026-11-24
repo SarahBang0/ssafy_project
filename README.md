@@ -18,6 +18,7 @@ git config user.email "<GitHub 이메일>"
 git config core.hooksPath .githooks       # 커밋 메시지 형식 자동 검사
 git config commit.template .gitmessage    # 커밋 양식 안내
 winget install --id GitHub.cli -e         # GitHub CLI 설치 (Windows). 설치 후 새 터미널에서 아래 실행
+brew install gh                           # GitHub CLI 설치 (Mac)
 gh auth login -h github.com -p https -w && gh auth setup-git   # 로그인 (/issue, /pr 용)
 ```
 레포 루트에 `.env`를 만들고 `DATA_GO_KR_SERVICE_KEY=<본인 Decoding 키>` 한 줄을 넣는다 (커밋되지 않음).
