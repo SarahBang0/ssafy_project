@@ -25,4 +25,4 @@ FR-XXX-00 요구사항명 (부모 이슈 #)
 - 먼저 끝나야 하는 이슈: #
 
 ## 참고
-- 노션 「작업 현황」 (상위 FR 원본): https://app.notion.com/p/4108db061a0581978419e30fb4ad442f
+- 상위 FR 원본: `docs/features.md` · 세부 요구사항: `docs/requirements.md`

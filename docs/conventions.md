@@ -1,18 +1,18 @@
 # 기록 컨벤션
 
-커밋·브랜치·이슈·PR·라벨·노션 기록 규칙의 **원본**이다. Claude와 팀원 모두 이 파일을 따른다.
+커밋·브랜치·이슈·PR·라벨·기록 위치 규칙의 **원본**이다. Claude와 팀원 모두 이 파일을 따른다.
 바꿀 때는 이 파일을 고치는 PR을 올리고 서로 확인한다.
 
 ## 1. ID
 
 | 종류 | 형식 | 예 | 정하는 곳 |
 |---|---|---|---|
-| 상위 요구사항 | `FR-영역-번호` | `FR-MATCH-01` | 팀 → 노션 「작업 현황」 DB |
+| 상위 요구사항 | `FR-영역-번호` | `FR-MATCH-01` | 팀 → `docs/features.md` |
 | 세부 요구사항 | `FR-영역-번호.n` | `FR-MATCH-01.1` | `/req` → `docs/requirements.md` |
-| 비기능 요구사항 | `NFR-번호` | `NFR-02` | 팀 → 노션 「작업 현황」 DB |
+| 비기능 요구사항 | `NFR-번호` | `NFR-02` | 팀 → `docs/features.md` |
 | 버그 | `BUG-이슈번호` | `BUG-23` | `/fix` → GitHub 이슈 |
 
-영역 코드는 노션 「작업 현황」 DB의 FR 행이 원본이다 (v2 기준: `DATA` 수집 · `ADMIN` 관리 · `BID` 공고 조회 · `USER` 회원·프로필·내 조건 · `MATCH` 맞춤 · `WATCH` 찜·메모 · `PLAN` 입찰 준비 보드 · `BOARD` 게시판 · `FOLLOW` 팔로우 · `REVIEW` 기관 리뷰 · `NOTI` 알림 · `AI`).
+영역 코드는 `docs/features.md`의 FR 행이 원본이다 (v2 기준: `DATA` 수집 · `ADMIN` 관리 · `BID` 공고 조회 · `USER` 회원·프로필·내 조건 · `MATCH` 맞춤 · `WATCH` 찜·메모 · `PLAN` 입찰 준비 보드 · `BOARD` 게시판 · `FOLLOW` 팔로우 · `REVIEW` 기관 리뷰 · `NOTI` 알림 · `AI`).
 영역은 **라벨로 만들지 않는다.** 이슈·PR 제목의 ID로 거른다 (예: GitHub 검색 `FR-WATCH in:title`). 새 영역이 생겨도 이 파일과 라벨을 고칠 필요가 없다.
 
 ## 2. 커밋 메시지
@@ -101,7 +101,7 @@ git config commit.template .gitmessage
 
 | 무엇 | 어디 (원본) | 누가·언제 |
 |---|---|---|
-| 상위 요구사항 FR | 노션 「작업 현황」 DB | 팀 |
+| 상위 요구사항 FR·차수·일정 | `docs/features.md` | 팀 |
 | 세부 요구사항·수용 기준 | `docs/requirements.md` | `/req` |
 | 작업 단위·진행 상태 | GitHub 이슈 | `/issue`, `/fix` |
 | 코드 변경 이유 | 커밋·PR | 모두 |
@@ -110,6 +110,6 @@ git config commit.template .gitmessage
 | AI 작업 로그 | `docs/log/work-log.md` (PR당 한 행) | `/pr` |
 | 트러블슈팅 | `docs/log/troubleshooting.md` | `/troubleshoot` |
 | 범위 밖 발견 (지금 안 하는 일) | `docs/backlog.md` (줄 추가만) | 발견한 사람·`/tdd`·`/fix` |
-| 오래 가는 결정 (스택·구조) | 노션 해당 문서 (대안·선택·이유) | 결정한 사람 |
+| 오래 가는 결정 (범위·스택·구조·규칙) | `docs/decisions.md` (추가만, 대안·선택·이유) | 결정한 사람·`/decide` |
 
 - 같은 내용을 두 곳에 복사하지 않는다. 다른 곳에서는 **링크**만 건다.

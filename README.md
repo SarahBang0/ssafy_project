@@ -3,8 +3,8 @@
 나라장터(조달청) 공공데이터로 입찰 공고를 모아, 회사가 저장한 조건에 맞는 공고만 보여 주는 웹 서비스.
 SSAFY 관통 프로젝트 · 방지은(백엔드) · 김예진(프론트엔드)
 
-- 팀 문서(기획·요구사항·회의록): 노션 「관통 프로젝트 팀 공유 페이지」
-- Claude Code 사용법: 노션 「에이전트 개발 워크플로 가이드」
+- 기능·범위 `docs/features.md` · 결정 `docs/decisions.md` · 규칙 `CLAUDE.md`, `docs/conventions.md`
+- 노션 「관통 프로젝트 팀 공유 페이지」는 2026-11-24부터 읽기 전용 보관함이다 (D-01)
 - 관리는 이 GitHub 레포, 최종 제출은 SSAFY GitLab
 
 > 기술 스택(Spring Boot + MyBatis + MySQL / Vue 3)은 정해졌고, 아직 코드는 없이 Claude Code 하네스(개발 규칙·자동화)만 있다.
@@ -24,8 +24,8 @@ gh auth login -h github.com -p https -w && gh auth setup-git   # 로그인 (/iss
 레포 루트에 `.env`를 만들고 `DATA_GO_KR_SERVICE_KEY=<본인 Decoding 키>` 한 줄을 넣는다 (커밋되지 않음).
 그다음 레포 루트에서 `claude`를 실행한다. 처음 실행할 때 폴더 신뢰 확인에 동의해야 훅이 켜진다.
 
-- **노션 연결**: `/req`·`/pr`·`/troubleshoot`은 노션을 읽고 쓴다. 본인 claude.ai 계정에 Notion 커넥터를 연결하고,
-  팀 워크스페이스 「관통 프로젝트 팀 공유 페이지」에 접근 권한이 있어야 한다.
+- **노션 연결은 없어도 된다.** 스킬은 레포 `docs/`만 읽고 쓴다. 옛 기획·API 확인 기록을 볼 때만 노션 보관함을 읽는다
+  (Notion 커넥터가 있으면 Claude가 읽고, 없으면 사람이 링크를 열어 본다).
 
 - **Windows**: 훅(`.githooks/`, `.claude/hooks/`)은 `sh` 스크립트라 **Git for Windows(Git Bash)**가 설치돼 있어야 한다. Claude Code도 Git Bash가 있으면 훅을 Git Bash로 실행한다.
 - **하네스가 바뀐 PR을 받은 뒤에는 Claude Code를 다시 켠다.** 훅 설정(`.claude/settings.json`)은 시작할 때 읽는다.
@@ -39,7 +39,7 @@ gh auth login -h github.com -p https -w && gh auth setup-git   # 로그인 (/iss
 ### 규칙 (사람과 Claude가 함께 따르는 것)
 | 파일 | 역할 |
 |---|---|
-| `CLAUDE.md` | Claude가 매번 자동으로 읽는 프로젝트 규칙. 작업 방식, 의사결정 규칙(대안 3개 + 추천), 워크플로, 코드·Git 규칙, 노션 링크 |
+| `CLAUDE.md` | Claude가 매번 자동으로 읽는 프로젝트 규칙. 작업 방식, 의사결정 규칙(대안 3개 + 추천), 워크플로, 코드·Git 규칙, 노션 보관함 링크 |
 | `backend/CLAUDE.md` · `frontend/CLAUDE.md` | 스택별 규칙 (구조·코드·테스트). 그 폴더를 작업할 때 루트 규칙과 함께 읽힌다 |
 | `docs/conventions.md` | 커밋·브랜치·이슈·PR·라벨·기록 위치 규칙의 원본 |
 | `docs/requirements.md` | 세부 요구사항과 수용 기준 (`/req`가 만든다. 아직 없음) |
@@ -59,8 +59,8 @@ gh auth login -h github.com -p https -w && gh auth setup-git   # 로그인 (/iss
 | `sample-api.md` | `/sample-api 설명` | 조달청 API를 호출해 응답 샘플 저장 |
 | `troubleshoot.md` | `/troubleshoot` | 해결한 문제를 `docs/log/troubleshooting.md`에 정리 |
 | `now.md` | `/now [이름]` | 오늘·이번 주 할 일, 기한 지남, 결정 대기, PR 상태 + 다음 행동 |
-| `decide.md` | `/decide [주제]` | 결정 대기를 4개씩 대안표로 묻고 노션에 기록 |
-| `doctor.md` | `/doctor` | 이 PC 개발 환경 점검 (git·훅·gh·.env·노션·브랜치) |
+| `decide.md` | `/decide [주제]` | 결정 대기를 4개씩 대안표로 묻고 `docs/decisions.md`에 기록 |
+| `doctor.md` | `/doctor` | 이 PC 개발 환경 점검 (git·훅·gh·.env·브랜치) |
 
 ### 에이전트: 스킬 안에서 한 가지 일만 하는 별도 Claude (`.claude/agents/`)
 | 파일 | 하는 일 | 못 하는 것 |

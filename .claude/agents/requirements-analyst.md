@@ -12,10 +12,9 @@ model: sonnet
 - 정해지지 않은 것은 스스로 정하지 않고 "질문"으로 돌려준다.
 
 ## 참고 문서 (맥락 확인용)
-- 노션 「작업 현황」 DB (팀이 정한 상위 FR 행, ID로 검색): https://app.notion.com/p/4108db061a0581978419e30fb4ad442f
-- 기획서: https://app.notion.com/p/3fe8db061a0581c48217f67e1126a8e3
-- 공공데이터 API 확인 기록: https://app.notion.com/p/3fe8db061a058107a028d003f2ead2b5
-- 레포 `docs/requirements.md`, `docs/samples/` (있으면)
+- 레포 `docs/features.md`(팀이 정한 상위 FR 원본, ID로 검색) · `docs/decisions.md` · `docs/requirements.md` · `docs/samples/`(있으면)
+- 노션 보관함 (읽기 전용, 2026-11-24 이전 자료): 기획서 https://app.notion.com/p/3fe8db061a0581c48217f67e1126a8e3 ,
+  공공데이터 API 확인 기록 https://app.notion.com/p/3fe8db061a058107a028d003f2ead2b5
 
 ## 쪼개는 기준
 1. **세부 요구사항 하나 = 동작 하나 = TDD 한 사이클** (테스트 5~10개, 반나절~하루 작업).

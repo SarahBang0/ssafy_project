@@ -57,4 +57,4 @@ argument-hint: 세부 요구사항 ID [--fast] (예: FR-MATCH-01.1, FR-MATCH-01.
 - 에이전트들이 보고한 "범위 밖 발견"을 `docs/backlog.md`에 한 줄씩 추가하고 목록을 보여 준다. 이번 작업에서 처리하지 않는다.
 - 커밋 메시지 제안: `feat: <내용> (<FR-ID>)`. 사용자가 코드를 이해했다고 확인한 뒤 커밋한다.
 - 막혔다가 해결한 게 있으면 `/troubleshoot`로 기록할지 묻는다.
-- PR을 올릴지 묻는다 → `/pr <FR-ID>` (reviewer 판정을 넘긴다). 노션 작업 로그는 `/pr`에서 한 번만 쓴다.
+- PR을 올릴지 묻는다 → `/pr <FR-ID>` (reviewer 판정을 넘긴다). 작업 로그(`docs/log/work-log.md`)는 `/pr`에서 한 번만 쓴다.

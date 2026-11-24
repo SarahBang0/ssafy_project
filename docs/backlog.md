@@ -3,7 +3,7 @@
 작업 중에 발견했지만 **지금 작업(현재 브랜치의 ID) 범위가 아니라서 손대지 않은 것**을 적는다. CLAUDE.md 「작업 범위 규칙」 2번.
 
 - Claude와 사람 모두 여기에 **한 줄씩 추가만** 한다. 지금 작업 중에 이 목록의 일을 처리하지 않는다.
-- 팀이 주기적으로 보고 `처리` 칸을 채운다: 새 FR로 올림(노션 「작업 현황」) · 버그 이슈로 올림(`/fix`) · 버림.
+- 팀이 주기적으로 보고 `처리` 칸을 채운다: 새 FR로 올림(`docs/features.md`) · 버그 이슈로 올림(`/fix`) · 버림.
 - 두 사람이 동시에 줄을 추가해도 충돌하지 않게 `.gitattributes`에서 `merge=union`으로 설정했다. 그래서 **기존 줄은 고치지 말고 새 줄만 추가**한다 (처리 결과도 새 줄로).
 
 | 날짜 | 발견한 작업 ID | 내용 | 종류 (버그/개선/기능/설계) | 처리 |
@@ -13,3 +13,5 @@
 | 2026-11-24 | chore/skills-now-decide-doctor | `/doctor`의 노션 해결 안내(claude.ai 커넥터)가 게스트(예진)에게 통하지 않음. 노션 원본 결정 후 맞춘다 (PR #5 리뷰 2번) | 개선 | |
 | 2026-11-24 | - (chore/features-doc) | `docs/features.md`의 `OPS-01·02`(배포·통합 테스트) 영역 코드 `OPS`가 `docs/conventions.md` 영역 코드 목록에 없다 (노션 v2에서 옮겨 온 ID) | 설계 | |
 | 2026-11-24 | - (chore/decisions-d08) | 노션 → 레포 docs 이전 PR: 하네스의 노션 참조(`CLAUDE.md` 노션 표, `/req`·`/now`·`/decide`·`/doctor`, `requirements-analyst`, 이슈 템플릿)를 `docs/features.md`·`decisions.md`로 바꾸고, 노션에만 있는 유효 문서(지침·컨텍스트, 기획서 v4, 일정, API 확인 기록)를 옮긴다. 같이: `CLAUDE.md`에 "Claude는 PR·develop·main 머지를 하지 않는다", `conventions.md`에 "backlog·log 충돌은 로컬에서 develop을 머지하면 union으로 풀린다" (PR #7 리뷰 4번) | 설계 | |
+| 2026-11-24 | chore/claude-md-notion-cleanup | (처리) 위 "노션 → 레포 docs 이전 PR" 중 하네스의 노션 참조 정리 완료. 노션에만 있는 문서(지침·기획서 v4·일정·API 확인 기록) 옮기기와 머지 규칙 2줄은 남음 | 설계 | 일부 처리 |
+| 2026-11-24 | chore/claude-md-notion-cleanup | `CLAUDE.md` "JWT 필수 여부 확인 대기"와 `backend/CLAUDE.md`·`features.md` FR-USER-02(JWT로 확정)가 어긋남. 강사님 확인 항목인지 정할 것 | 설계 | |

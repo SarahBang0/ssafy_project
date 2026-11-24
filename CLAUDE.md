@@ -15,8 +15,7 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 | 📄 기획서(MVP) | https://app.notion.com/p/3fe8db061a0581c48217f67e1126a8e3 |
 | 🔑 API 확인 기록 | https://app.notion.com/p/3fe8db061a058107a028d003f2ead2b5 |
 
-- 스킬·에이전트·이슈 템플릿에 노션 참조가 아직 남아 있다 (`docs/backlog.md`, 따로 정리).
-  이 파일·`docs/decisions.md` D-01과 다르면 이쪽을 따르고, 노션에 쓰는 단계는 건너뛴다.
+- 노션은 **읽기만** 한다. 노션에 쓰라는 지시가 남아 있으면 따르지 말고 `docs/backlog.md`에 적는다.
 
 ## 작업 방식
 
