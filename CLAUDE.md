@@ -12,13 +12,13 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 | 🗃️ 문서 DB 「관통 PJT 문서」 | https://app.notion.com/p/64f2eb265c47446f830ee92e739dc831 |
 | 📌 지침·컨텍스트 (프로젝트 기준) | https://app.notion.com/p/3fe8db061a0581bc8f07df0c5e152a0c |
 | 🧪 에이전트 개발 워크플로 가이드 | https://app.notion.com/p/3ff8db061a0581888bb3d993640b8d63 |
-| 🏗️ AI 개발 기록 (변경 이력·작업 로그) | https://app.notion.com/p/3fe8db061a05817e9bd9d2900c8f8aed |
+| 🏗️ AI 개발 기록 (하네스 요약) | https://app.notion.com/p/3fe8db061a05817e9bd9d2900c8f8aed |
 | 🌿 Git·협업 가이드 | https://app.notion.com/p/3fe8db061a0581918908db37877c237d |
 | 🎯 작업 현황 (상위 FR·할 일의 원본) | https://app.notion.com/p/4108db061a0581978419e30fb4ad442f |
 | 📋 기획·요구사항 (강사님 필수 매핑) | https://app.notion.com/p/3fe8db061a05815495dcc1626238cf29 |
 | 📄 기획서(MVP) | https://app.notion.com/p/3fe8db061a0581c48217f67e1126a8e3 |
 | 🔑 API 확인 기록 | https://app.notion.com/p/3fe8db061a058107a028d003f2ead2b5 |
-| ⑤ 개발 (트러블슈팅 기록) | https://app.notion.com/p/3fe8db061a058190a312e45c9a17afbb |
+| ⑤ 개발 (기술 스택) | https://app.notion.com/p/3fe8db061a058190a312e45c9a17afbb |
 
 문서 DB data source: `collection://65f820c4-f5cc-475d-ab41-bd8b09889ba8`. 속성:
 - `문서`(제목) · `유형`(단계 문서/가이드/기록) · `단계`(0. 기준 ~ 7. 발표, 공통) · `순서` · `설명`
@@ -31,13 +31,11 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 
 1. **작업 전**: 관련 노션 문서(기획서·요구사항·ERD·API 명세)를 먼저 읽는다. 레포 `docs/`에 있으면 그것이 우선.
 2. **구현**: 요구사항 ID 하나 단위로 작게 작업한다.
-3. **작업 후 노션 기록** (사용자가 끄라고 하지 않는 한 기본):
-   - AI 작업 로그는 `/pr`만 쓴다: 「AI 개발 기록」 📓 표에 PR당 한 행.
-     항목: 날짜 · 작업자 · 요구사항 ID · 요청 요약 · 결과 · 직접 고친 점/문제 · 하네스 반영.
-   - 스킬 없이 한 큰 작업(하네스 변경 등)은 끝날 때 한 줄 쓴다.
-   - 결정된 사항(기술 스택·구조·규칙 변경)은 해당 단계 문서에 반영한다.
-   - 해결한 버그·막힌 지점은 「개발」 트러블슈팅(문제 → 원인 → 해결)으로 남긴다.
-   - 새 문서는 「관통 PJT 문서」 DB에 `카테고리`·`유형`·`단계`·`상태`를 채워 만든다.
+3. **작업 후 기록** (끄라고 하지 않는 한 기본). 구현 기록은 레포 `docs/log/`, 노션은 큰 흐름만:
+   - 작업 로그 `docs/log/work-log.md`: `/pr`이 PR당 한 행. 스킬 없이 한 큰 작업도 끝날 때 한 행.
+   - 하네스 변경 이유 `docs/log/harness-changelog.md` · 트러블슈팅 `docs/log/troubleshooting.md`.
+   - 노션: 결정(스택·구조·규칙)은 해당 문서와 「회의록·의사결정」, 일정·상태는 「작업 현황」.
+   - 새 노션 문서는 「관통 PJT 문서」 DB에 `카테고리`·`유형`·`단계`·`상태`를 채워 만든다.
 4. 노션은 팀 공유 공간이다. 기존 내용은 **지우거나 덮어쓰지 말고 추가**하고, 구조 변경·삭제는 먼저 묻는다.
 5. **규칙·하네스의 원본은 레포**(`CLAUDE.md`, `docs/conventions.md`, `.claude/`)다.
    노션에는 요약·사용법·결정·기록만 두고, 규칙 전문 대신 GitHub 파일 링크를 건다.
@@ -95,7 +93,7 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 ```
 기능: (팀) FR 결정 → /req FR-ID → /issue FR-ID → /tdd FR-ID.n → /pr FR-ID.n
 버그: /fix 증상 또는 #이슈 (원인 조사 → 재현 테스트 → 수정 → 리뷰) → /pr BUG-n
-보조: /sample-api (조달청 API 응답 샘플 저장) · /troubleshoot (트러블슈팅 노션 기록)
+보조: /sample-api (조달청 API 응답 샘플 저장) · /troubleshoot (트러블슈팅 기록)
 ```
 
 | 스킬 (`.claude/commands/`) | 하는 일 | 부르는 에이전트 |
@@ -106,7 +104,7 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 | `/pr` | 브랜치 푸시 + PR | reviewer(필요 시), github-manager |
 | `/fix` | 원인 조사 → 재현 테스트 → 수정 → 리뷰 | bug-investigator, TDD 3종, github-manager |
 | `/sample-api` | 조달청 API 호출 → `docs/samples/` 저장 | - |
-| `/troubleshoot` | 해결한 문제를 노션 「개발」 트러블슈팅 기록에 추가 | - |
+| `/troubleshoot` | 해결한 문제를 `docs/log/troubleshooting.md`에 추가 | - |
 
 - 조달청 API 키: 레포 루트 `.env`의 `DATA_GO_KR_SERVICE_KEY=<본인 Decoding 키>` 한 줄.
   Claude는 `.env`를 읽지 않는다. 키는 `scripts/fetch-api-sample.ps1`만 쓴다.
@@ -135,7 +133,7 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 |---|---|---|
 | 세분화 | `requirements-analyst` | FR 하나 → 세부 요구사항·수용 기준 초안, 점검 (`/req`) |
 | 0. 케이스 표 | (지휘자 직접) | 수용 기준 → 테스트 케이스 표 (✋ 사용자 승인) |
-| 1. Red | `test-writer` | 실패하는 테스트만 작성 (✋ 사용자 승인 → 테스트만 커밋) |
+| 1. Red | `test-writer` | 실패하는 테스트만 작성 (✋ 승인 → 테스트+빈 껍데기 커밋) |
 | 2. Green | `implementer` | 통과시키는 최소 구현. 테스트 수정 금지 |
 | 3. 리뷰 | `reviewer` | Red 이후 테스트 변조 검사 + 요구사항·규칙 판정 + 리팩터링 제안 |
 | (선택) Refactor | `refactorer` | 사용자가 리뷰 제안을 적용하기로 했을 때만. 동작 유지 |

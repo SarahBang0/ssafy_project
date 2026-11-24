@@ -105,9 +105,9 @@ git config commit.template .gitmessage
 | 작업 단위·진행 상태 | GitHub 이슈 | `/issue`, `/fix` |
 | 코드 변경 이유 | 커밋·PR | 모두 |
 | 규칙·컨벤션·하네스 | 레포 (`CLAUDE.md`, 이 파일, `.claude/`) | PR로 변경 |
-| 하네스 변경 이유 | 노션 「AI 개발 기록」 📝 변경 이력 | 하네스를 바꾼 사람 |
-| AI 작업 로그 | 노션 「AI 개발 기록」 📓 AI 작업 로그 표 (PR당 한 줄) | `/pr` |
-| 트러블슈팅 | 노션 「개발」 🔧 트러블슈팅 기록 | `/troubleshoot` |
+| 하네스 변경 이유 | `docs/log/harness-changelog.md` (행 추가만) | 하네스를 바꾼 사람 |
+| AI 작업 로그 | `docs/log/work-log.md` (PR당 한 행) | `/pr` |
+| 트러블슈팅 | `docs/log/troubleshooting.md` | `/troubleshoot` |
 | 범위 밖 발견 (지금 안 하는 일) | `docs/backlog.md` (줄 추가만) | 발견한 사람·`/tdd`·`/fix` |
 | 오래 가는 결정 (스택·구조) | 노션 해당 문서 (대안·선택·이유) | 결정한 사람 |
 

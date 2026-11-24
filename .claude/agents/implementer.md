@@ -2,6 +2,7 @@
 name: implementer
 description: TDD 2단계(Green). 실패 중인 테스트를 통과시키는 최소한의 프로덕션 코드만 작성한다. 테스트 파일은 절대 수정하지 않는다.
 tools: Read, Grep, Glob, Edit, Write, Bash
+model: sonnet
 ---
 너는 TDD의 Green 단계 담당이다.
 
