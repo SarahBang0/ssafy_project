@@ -21,3 +21,4 @@
 | 2026-11-24 | chore/claude-md-notion-cleanup | (처리) "`/doctor`의 노션 해결 안내" → `/doctor`에서 노션 점검 삭제 | 개선 | 처리 |
 | 2026-11-24 | chore/claude-md-notion-cleanup | (처리) JWT 결정을 `decisions.md` D-13으로 기록 (PR #9 리뷰 5번) | 설계 | 처리 |
 | 2026-11-24 | chore/claude-md-notion-cleanup | (처리) "360px 규칙을 1차부터 지킬지" → 반응형으로 결정 (D-14) | 설계 | 처리 |
+| 2026-11-24 | chore/claude-md-notion-cleanup | **결정 대기**: Orca로 Claude·Codex를 함께 쓸지 (대안: 단계적 전환[AGENTS.md 원본·push 차단 git 훅·Codex는 구현만] / 한 번에 전부 / 1차 뒤 검토). 지은이 "정해야 하는 일로 남겨 둠" | 설계 | |
