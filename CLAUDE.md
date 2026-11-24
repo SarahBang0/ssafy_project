@@ -25,7 +25,7 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 1. **작업 전**: 「문서 지도」에서 관련 파일을 먼저 읽는다. 문서에 없는 사실은 추측하지 않고 묻는다.
 2. **구현**: 요구사항 ID 하나 단위로 작게 작업한다.
 3. **작업 후 기록** (끄라고 하지 않는 한 기본). 모두 레포에 남긴다:
-   - 작업 로그 `docs/log/work-log.md`: `/pr`이 PR당 한 행. 스킬 없이 한 큰 작업도 끝날 때 한 행.
+   - 작업 로그 `docs/log/work-log.md`: 작업자마다 하루 한 행. `/pr`이 그날 마지막 PR에 넣는다.
    - 하네스 변경 이유 `docs/log/harness-changelog.md` · 트러블슈팅 `docs/log/troubleshooting.md`.
    - 결정(범위·스택·구조·규칙) `docs/decisions.md` · 기능·차수·일정 `docs/features.md`.
    - 진행 상태는 GitHub 이슈·PR. 범위 밖 발견은 `docs/backlog.md`.
