@@ -91,7 +91,8 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 ## 요구사항 정리 → TDD (에이전트 역할 분담)
 
 ```
-기능: (팀) FR 결정 → /req FR-ID → /issue FR-ID → /tdd FR-ID.n → /pr FR-ID.n
+기능: (팀) FR 결정 → /req FR-ID → /issue FR-ID → /tdd FR-ID.n [--fast] → /pr FR-ID.n
+화면: /req → /issue → /ui FR-ID.n (체크리스트 → 구현 → 컴포넌트 테스트 → 리뷰) → /pr
 버그: /fix 증상 또는 #이슈 (원인 조사 → 재현 테스트 → 수정 → 리뷰) → /pr BUG-n
 보조: /sample-api (조달청 API 응답 샘플 저장) · /troubleshoot (트러블슈팅 기록)
 ```
@@ -100,7 +101,8 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 |---|---|---|
 | `/req` | 팀이 정한 FR 하나 → 세부 요구사항·수용 기준 | requirements-analyst |
 | `/issue` | 세부 요구사항 → GitHub 이슈 | github-manager |
-| `/tdd` | 세부 요구사항 하나를 TDD로 구현 (케이스 표는 지휘자 직접) | test-writer, implementer, reviewer |
+| `/tdd` | 서버 로직 하나를 TDD로 구현. `--fast`면 케이스 표만 승인 | test-writer, implementer, reviewer |
+| `/ui` | 화면 하나를 체크리스트로 구현 (프론트) | implementer, reviewer (프론트 모드) |
 | `/pr` | 브랜치 푸시 + PR | reviewer(필요 시), github-manager |
 | `/fix` | 원인 조사 → 재현 테스트 → 수정 → 리뷰 | bug-investigator, TDD 3종, github-manager |
 | `/sample-api` | 조달청 API 호출 → `docs/samples/` 저장 | - |
