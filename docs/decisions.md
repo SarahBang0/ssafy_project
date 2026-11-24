@@ -97,3 +97,9 @@
 - 이유: 강사님 필수 1번(로그인·로그아웃)과 백·프론트 분리 구조에 맞고, Swagger에서 토큰을 넣어 호출할 수 있다.
   Access를 메모리에만 두고 Refresh를 HttpOnly 쿠키에 두면 XSS로 토큰이 읽히는 위험을 줄인다. B는 서버 상태 관리가 늘고, C는 만료 전 탈취 위험이 크다.
 - 영향: `CLAUDE.md` 백·프론트 약속의 "JWT 필수 여부 확인 대기" 삭제. `backend/CLAUDE.md`(Spring Security JWT), `frontend/CLAUDE.md`(재발급·`withCredentials`), `features.md` FR-USER-02와 일치.
+
+## D-14 화면은 반응형: PC 웹 기준 + 360px까지 (2026-11-24)
+- 대안: **A. 반응형 (PC 웹 기준, 360px 폭에서도 가로 스크롤 없음)** / B. PC 웹만 (휴대폰 대응 안 함, PR #9 리뷰 4번 제안) / C. 1차는 PC만, 2차에 반응형
+- 선택: **A**. 결정: 팀 (방지은 전달, PR #9 리뷰 4번에 대한 답)
+- 이유: (정리 필요: 팀이 반응형을 고른 이유를 덧붙인다)
+- 영향: `features.md` NFR-02와 8장 체크, `frontend/CLAUDE.md` 반응형 문구. `/ui` 체크리스트의 360px 항목은 그대로 둔다.
