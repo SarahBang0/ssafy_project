@@ -12,3 +12,4 @@
 | 2026-11-24 | chore/harness-stage2 | `frontend/CLAUDE.md` "360px 폭 가로 스크롤 없음" 규칙을 1차부터 지킬지 회의에서 결정 (PR #4 리뷰 7번) | 설계 | |
 | 2026-11-24 | chore/skills-now-decide-doctor | `/doctor`의 노션 해결 안내(claude.ai 커넥터)가 게스트(예진)에게 통하지 않음. 노션 원본 결정 후 맞춘다 (PR #5 리뷰 2번) | 개선 | |
 | 2026-11-24 | - (chore/features-doc) | `docs/features.md`의 `OPS-01·02`(배포·통합 테스트) 영역 코드 `OPS`가 `docs/conventions.md` 영역 코드 목록에 없다 (노션 v2에서 옮겨 온 ID) | 설계 | |
+| 2026-11-24 | - (chore/decisions-d08) | 노션 → 레포 docs 이전 PR: 하네스의 노션 참조(`CLAUDE.md` 노션 표, `/req`·`/now`·`/decide`·`/doctor`, `requirements-analyst`, 이슈 템플릿)를 `docs/features.md`·`decisions.md`로 바꾸고, 노션에만 있는 유효 문서(지침·컨텍스트, 기획서 v4, 일정, API 확인 기록)를 옮긴다. 같이: `CLAUDE.md`에 "Claude는 PR·develop·main 머지를 하지 않는다", `conventions.md`에 "backlog·log 충돌은 로컬에서 develop을 머지하면 union으로 풀린다" (PR #7 리뷰 4번) | 설계 | |
