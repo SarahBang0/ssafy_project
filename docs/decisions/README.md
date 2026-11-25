@@ -31,3 +31,4 @@
 | [D-17](D-17.md) | 개인 취향은 사람별 설정 파일(`.claude/people/`) + 세션 시작 훅 | 협업 |  |
 | [D-18](D-18.md) | 백엔드 셋업: Gradle · Boot 3.5.16 · H2 테스트 · Lombok · `com.ssafy.bidalarm` | 기술 | |
 | [D-19](D-19.md) | 의사결정 표는 오래 영향을 주는 결정에만 | 협업 | |
+| [D-20](D-20.md) | 프론트 셋업: JavaScript · Vuetify 3 · Vue Test Utils · npm | 기술 | |
