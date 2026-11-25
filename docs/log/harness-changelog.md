@@ -30,3 +30,4 @@
 | 2026-11-24 | 작업 로그: PR당 한 행 → 작업자마다 하루 한 행 (그날 마지막 PR에, `/pr` 7단계) | PR마다 기록 커밋이 번거롭고, 두 PR이 같은 표에 동시에 줄을 넣으면 GitHub에서 충돌한다 (`merge=union` 무시, 트러블슈팅 11/24). 하루 한 행은 충돌을 줄인다 (없애지는 못함). D-11 | 김예진 (Claude) |
 | 2026-11-24 | develop(PR #8) 머지 충돌 해결, D-14 반응형 결정 반영 (`features.md` NFR-02, `frontend/CLAUDE.md`) | PR #8·#9가 같은 줄과 D-11 번호를 함께 써 충돌. 리뷰 4번(PC 웹만)과 팀 결정(반응형)이 달라 결정으로 남김 | 방지은 (Claude) |
 | 2026-11-24 | 공용 `docs/status.md`·날짜별 공용 일지는 두지 않는다. 지금 상황은 `/now`, 그날 한 일은 `work-log.md` 한 행 (D-15). `status.md`의 결정 대기·할 일은 backlog로 옮김 | 둘이 같은 파일을 통째로 다시 쓰면 충돌·덮어쓰기, 진행 상태 원본이 GitHub와 둘 (PR #7 handoff 지적과 같음) | 방지은 (Claude) |
+| 2026-11-25 | `docs/decisions.md` → `docs/decisions/D-xx.md`(결정 하나당 파일) + 목록 `README.md`. `/decide` 3장과 문서 경로 수정, 목록은 `merge=union` (D-16) | 한 파일이 하루 만에 113줄, 둘이 끝에 추가하면 충돌·번호 겹침 | 방지은 (Claude) |

@@ -11,7 +11,7 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 | 프로젝트 기준 (강사님 조건·데이터·설계 원칙) | `docs/project-guide.md` |
 | 기능·차수·우선순위·일정 (상위 FR 원본) | `docs/features.md` |
 | 세부 요구사항·수용 기준 | `docs/requirements.md` |
-| 결정 (대안·선택·이유) | `docs/decisions.md` |
+| 결정 (대안·선택·이유) | `docs/decisions/` (결정 하나당 파일, 목록 `README.md`) |
 | 조달청 API 호출 정보·실측 결과·필드 | `docs/api-notes.md` · 응답 샘플 `docs/samples/` |
 | 커밋·브랜치·이슈·PR·기록 위치 규칙 | `docs/conventions.md` |
 
@@ -27,9 +27,9 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 3. **작업 후 기록** (끄라고 하지 않는 한 기본). 모두 레포에 남긴다:
    - 작업 로그 `docs/log/work-log.md`: 작업자마다 하루 한 행. `/pr`이 그날 마지막 PR에 넣는다.
    - 하네스 변경 이유 `docs/log/harness-changelog.md` · 트러블슈팅 `docs/log/troubleshooting.md`.
-   - 결정(범위·스택·구조·규칙) `docs/decisions.md` · 기능·차수·일정 `docs/features.md`.
+   - 결정(범위·스택·구조·규칙) `docs/decisions/` · 기능·차수·일정 `docs/features.md`.
    - 진행 상태는 GitHub 이슈·PR. 범위 밖 발견은 `docs/backlog.md`.
-4. 기록 파일(`docs/log/`·`backlog.md`·`decisions.md`)은 **추가만** 한다. 기존 기록(표의 행·결정 항목)은 고치지 않는다.
+4. 기록 파일(`docs/log/`·`backlog.md`·`docs/decisions/`)은 **추가만** 한다. 기존 기록(표의 행·결정 항목)은 고치지 않는다.
 5. **규칙·하네스의 원본은 레포**(`CLAUDE.md`, `docs/conventions.md`, `.claude/`)다.
    무엇을 어디에 기록하는지는 `docs/conventions.md` 8장.
 6. **지침 파일은 각각 200줄 이하**로 유지한다.
@@ -77,7 +77,7 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 
 - AskUserQuestion도 선택지 3개 이상, 설명에 장단점, 추천안은 첫 번째에 "(추천)"으로 표시한다.
 - 서브에이전트도 결정 지점에서 스스로 정하지 않고, 이 형식으로 정리해 지휘자에게 돌려준다.
-- 오래 영향을 주는 결정(스택·구조·규칙)은 `docs/decisions.md`에 대안·선택·이유와 함께 기록한다.
+- 오래 영향을 주는 결정(스택·구조·규칙)은 `docs/decisions/`에 파일 하나로 대안·선택·이유와 함께 기록한다.
 
 ## 요구사항 정리 → TDD (에이전트 역할 분담)
 
@@ -116,7 +116,7 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
   - 상위 FR(팀 결정)·차수·우선순위 → `docs/features.md`
   - 세부 요구사항·수용 기준 → 레포 `docs/requirements.md` (에이전트가 읽는 곳)
   - 작업 단위·진행 상태 → GitHub 이슈 (`docs/requirements.md`에는 이슈 번호만 적는다)
-  - 결정 이유 → `docs/decisions.md`
+  - 결정 이유 → `docs/decisions/`
 
 **GitHub (`/issue`, `/pr`)**: `github-manager`가 `gh` CLI로 처리한다.
 - 세부 요구사항 1개 = 이슈 1개, 상위 요구사항 = 부모 이슈. PR 본문에 `Closes #번호`.
