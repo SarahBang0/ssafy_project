@@ -27,3 +27,4 @@
 | 2026-11-25 | chore/daily-log | `/pr` 7단계 빠진 날 찾기(`git log --all --author=<git user.name>`)가 클라우드 세션 커밋(작성자 `Claude`, UTC)을 못 찾는다. "내가 올린 PR이 있는 날"(`gh pr list --author @me --state all --json createdAt` → KST 날짜)로 바꾼다 (PR #8 리뷰) | 개선 | |
 | 2026-11-25 | chore/daily-log | 사람별 설정 파일 `.claude/people/<GitHub ID>.md` + 세션 시작 훅이 자기 파일만 넣어 줌 (답변 형식 같은 개인 취향, 예진 담당) | 기능 | |
 | 2026-11-25 | chore/decisions-split | (처리) "결정 번호(D-xx)가 겹치면 먼저 머지된 쪽이 번호를 갖는다" → `docs/decisions/README.md` 규칙에 넣음 (D-16) | 개선 | 처리 |
+| 2026-11-25 | chore/daily-log | 머지 규칙 PR에 같이: D-15 "대가" — `status.md`에 두던 자유 메모(함정·다른 PC에서 이어 가는 법)를 `troubleshooting.md`·`conventions.md`·README로 옮긴다. 다른 PC에서 이어 가기는 `git fetch` → `/now` 한 줄로 안내 (PR #10 리뷰 2번) | 개선 | |
