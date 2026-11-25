@@ -14,10 +14,11 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 | 결정 (대안·선택·이유) | `docs/decisions/` (결정 하나당 파일, 목록 `README.md`) |
 | 조달청 API 호출 정보·실측 결과·필드 | `docs/api-notes.md` · 응답 샘플 `docs/samples/` |
 | 커밋·브랜치·이슈·PR·기록 위치 규칙 | `docs/conventions.md` |
+| 제출 산출물 (WBS·ERD·화면 설계·API 명세 등) | `docs/산출물/` (화면 `06`, API `07`, 목록 `README.md`) |
 
 - **노션은 보지 않는다.** 필요한 내용은 위 파일로 옮겼다 (D-01). 노션에 쓰지도 않는다.
-- 아직 레포에 없는 것: 화면 설계·API 명세 (위치는 `docs/features.md` 8장에서 정할 것).
-  정해지기 전에는 화면 설계·API 응답 모양을 **사람에게 받는다** (노션 보관함: https://app.notion.com/p/3fe8db061a0581998b71f9936c8d0f53).
+- 화면 설계·API 명세는 `docs/산출물/` 06·07이다 (D-23). 화면·API 응답 모양이 비어 있으면
+  추측하지 않고 **사람에게 받는다** (노션 보관함: https://app.notion.com/p/3fe8db061a0581998b71f9936c8d0f53).
 - 노션을 보라는 지시가 남아 있으면 따르지 말고 `docs/backlog.md`에 적는다.
 
 ## 작업 방식

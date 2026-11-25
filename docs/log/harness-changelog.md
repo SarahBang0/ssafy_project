@@ -36,3 +36,4 @@
 | 2026-11-25 | 프론트 Vite 셋업에 맞춰 `frontend/CLAUDE.md` 빈칸(스택·실행 명령·구조·테스트 위치·실행 명령·Vuetify 등록·포맷) 채움 (D-20) | 셋업 전이라 테스트 명령이 비어 `/ui`가 컴포넌트 테스트를 못 돌림 | 김예진 (Claude) |
 | 2026-11-25 | `backend/CLAUDE.md` 「구조」에 API 경로 규칙(`/api/...`, Controller `@RequestMapping`) 추가 (D-22, #17) | 프론트 Vite 프록시가 `/api`만 백엔드로 넘겨, 첫 API 전에 경로를 맞춰야 함 | 방지은 (Claude) |
 | 2026-11-25 | CI `.github/workflows/ci.yml` (PR·develop push마다 백 `test spotlessCheck` + 프론트 `npm ci`·`check`·`test`·`build`), 프론트 `npm run check`(검사만), 루트 `.editorconfig`, chore 이슈 규칙 (`conventions.md` 4장, D-21) (#16) | 리뷰어가 PR마다 직접 빌드해야 했고, PC마다 JDK·에디터 설정이 달라 사람이 실패를 찾음(#13 JDK 26). 할 일이 한 사람의 대화에만 있어 `/now`에 안 보임 | 김예진 (Claude) |
+| 2026-11-25 | `docs/산출물/` 추가(명세서 1.6 산출물 01~10, 노션 WBS·설계·기획서·발표 내용 옮김). 화면 설계·API 명세 위치를 06·07로 정해 `CLAUDE.md` 문서 지도·`/ui` 0단계를 고침 (D-23) | 개발할 때 WBS·화면·API를 참고할 곳이 없고, `/ui`가 설계 문서 위치를 기다림 | 방지은 (Claude) |
