@@ -31,3 +31,8 @@
 | 2026-11-25 | chore/decisions-split | **하네스 동결** (방지은): #10·#11 머지 뒤 하네스·문서 PR은 멈추고 1차 준비(빌드 도구 → 셋업 → `/sample-api` → `/req FR-DATA-01`)로 간다. 새 규칙은 여기에 한 줄만 적고, 첫 FR을 `/req` → `/pr`까지 돌린 뒤 막힌 단계를 근거로 줄인다 | 설계 | |
 | 2026-11-25 | chore/decisions-split | 첫 `/req` 때: 세부 요구사항을 한 파일 대신 영역별 파일 `docs/requirements/<영역>.md`(예: `DATA.md`)로 만든다. `/req`·`/tdd`·`/ui`·reviewer·`CLAUDE.md` 문서 지도의 `docs/requirements.md` 경로를 함께 바꾼다. `features.md`는 전체 표라 한 파일 유지 (방지은) | 설계 | |
 | 2026-11-25 | chore/personal-settings | (처리) 사람별 설정 파일 + 세션 시작 훅 → `.claude/people/` + `.claude/hooks/personal.sh` (D-17). PC마다 다른 git 이름은 파일 첫 줄 이름 목록으로 맞춘다. 지은 파일은 지은이 만든다 | 기능 | 처리 |
+| 2026-11-25 | chore/frontend-setup | 백·프론트 셋업(#13·프론트 PR) 머지 뒤: CI(GitHub Actions)로 PR마다 백 `./gradlew test spotlessCheck` + 프론트 `npm test`·`npm run build`·린트 확인. 루트 `.editorconfig`도 같이 (루트 `CLAUDE.md` 「코드 규칙」 "셋업 때 추가"). 프론트 `npm run lint`는 자동 수정이라 CI용 검사 명령이 따로 필요 | 기능 | |
+| 2026-11-25 | chore/frontend-setup | 루트 `CLAUDE.md` 「아직 정해지지 않은 것」의 "테스트 경로·실행 명령(backend·frontend)" 줄을 두 셋업 머지 뒤 정리 (#13도 같은 줄을 고쳐서 이 PR에서는 건드리지 않음) | 개선 | |
+| 2026-11-25 | chore/ci | (처리) CI + 루트 `.editorconfig` → `.github/workflows/ci.yml`, 프론트 검사 전용 `npm run check` (#16) | 기능 | 처리 |
+| 2026-11-25 | chore/ci | (처리) 루트 `CLAUDE.md` 「아직 정해지지 않은 것」 테스트 명령 줄 정리 → 셋업 끝남, 자동 훅만 남김 (#16) | 개선 | 처리 |
+| 2026-11-25 | chore/ci | CI가 ❌이면 머지 버튼을 막는 브랜치 보호(필수 검사)는 레포 관리자(지은)만 켤 수 있다. CI가 몇 번 안정적으로 돈 뒤 켤지 정한다 | 설계 | |

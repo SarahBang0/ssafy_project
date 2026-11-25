@@ -5,11 +5,16 @@
 화면 작업은 `/ui <ID>`로 한다 (화면 체크리스트 → 구현 → 컴포넌트 테스트 → 리뷰).
 
 ## 스택
-- Vue 3 · Vue Router · Pinia · Axios
-- 빌드 도구·실행 명령: (셋업 후)
+- Vue 3 (JavaScript) · Vue Router · Pinia · Axios · Vuetify 3 + Material Design Icons (D-20)
+- 빌드 도구: Vite. npm, Node `^22.18` 또는 `>=24.12` (`package.json` engines).
+- 실행: `cd frontend && npm install` 뒤 `npm run dev` (http://localhost:5173). `/api` 요청은 `localhost:8080`으로 프록시된다.
+- 빌드: `npm run build` (결과 `frontend/dist/`)
 
-## 구조 (안, 셋업 때 확정)
-- 화면 `views/` · 재사용 컴포넌트 `components/` · API 호출 `api/` · 상태 `stores/` · 라우트 `router/`
+## 구조
+- `src/` 아래 화면 `views/` · 재사용 컴포넌트 `components/` · API 호출 `api/` · 상태 `stores/` · 라우트 `router/` · Vuetify 설정 `plugins/vuetify.js`
+- Axios 인스턴스는 `api/http.js` 하나 (`baseURL: '/api'`, `withCredentials: true`). 각 API 모듈은 이것만 쓴다 (호출 경로는 `/bids`처럼 `/api` 없이, D-22).
+- 화면 배치는 Vuetify 그리드(`v-row`·`v-col`)로 한다. 360px는 `cols="12"`, PC는 `md`·`lg` 값으로 나눈다.
+  Vuetify 컴포넌트는 자동 import라 따로 import하지 않는다 (`vite-plugin-vuetify`).
 
 ## 규칙
 - API 호출은 `api/` 모듈에서만 한다. 컴포넌트에서 Axios를 직접 부르지 않는다.
@@ -27,8 +32,10 @@
   모양이 없으면 추측하지 말고 멈춰서 백엔드와 모양부터 정한다 (정한 모양은 API 명세에 기록).
 
 ## 테스트
-- 도구: Vitest (컴포넌트 테스트 도구는 셋업 때 확인)
-- 위치: (셋업 후 채운다, 예: `frontend/src/**/*.test.*`)
-- 실행: (셋업 후 채운다, 예: `npm run test`)
+- 도구: Vitest + Vue Test Utils (jsdom) (D-20)
+- 위치: 테스트할 파일 옆 `__tests__/<이름>.spec.js` (예: `src/__tests__/App.spec.js`)
+- 실행: `cd frontend && npm test` (한 번 실행). 고치면서 계속 돌리려면 `npm run test:unit`.
+- Vuetify는 `vitest.setup.js`가 모든 `mount`에 등록한다. 테스트마다 넣지 않는다.
 - 꼭 테스트할 것: 컴포넌트의 로딩·빈·에러 상태, `api/` 모듈(요청 형식·에러 처리), 라우터 가드(비로그인).
-- 포맷·린트: Prettier + ESLint
+- 포맷·린트: Prettier + ESLint(+ oxlint). 커밋 전 `npm run format` → `npm run lint` (둘 다 자동 수정).
+  검사만 하려면 `npm run check` (CI가 쓰는 명령. 고치지 않고 문제가 있으면 실패).
