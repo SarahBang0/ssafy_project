@@ -38,3 +38,4 @@
 - Vuetify는 `vitest.setup.js`가 모든 `mount`에 등록한다. 테스트마다 넣지 않는다.
 - 꼭 테스트할 것: 컴포넌트의 로딩·빈·에러 상태, `api/` 모듈(요청 형식·에러 처리), 라우터 가드(비로그인).
 - 포맷·린트: Prettier + ESLint(+ oxlint). 커밋 전 `npm run format` → `npm run lint` (둘 다 자동 수정).
+  검사만 하려면 `npm run check` (CI가 쓰는 명령. 고치지 않고 문제가 있으면 실패).
