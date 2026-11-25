@@ -82,6 +82,8 @@ gh auth login -h github.com -p https -w && gh auth setup-git   # 로그인 (/iss
 | `.claude/hooks/guard-push.sh` | main·develop 대상 push, 강제·삭제 push, main/develop 브랜치에서의 push를 막는다 (패턴 차단이 못 잡는 `git push -u origin main`, `HEAD:main`, 인자 없는 `git push`까지) |
 | `.claude/hooks/task-reminder.sh` | 메시지마다 브랜치 이름에서 지금 작업 ID를 읽어 Claude에게 범위를 알려 준다 (`feature/12-fr-data-04-1` → FR-DATA-04.1) |
 | `.claude/hooks/personal.sh` | 세션 시작 때 `git config user.name`이 첫 줄 이름 목록에 있는 `.claude/people/<GitHub ID>.md`만 Claude에게 넣는다 (개인 취향, D-17) |
+| `.github/workflows/ci.yml` | CI: PR마다 GitHub의 깨끗한 컴퓨터에서 백(테스트·포맷)과 프론트(린트·포맷 검사·테스트·빌드)를 돌려 PR에 ✅/❌를 붙인다 |
+| `.editorconfig` | Mac·Windows 에디터의 줄바꿈·들여쓰기를 맞춘다 |
 | `.githooks/commit-msg` | 커밋 메시지가 `타입: 내용 (ID)` 형식이 아니거나, `feature/`·`fix/` 브랜치에서 커밋 ID가 브랜치의 작업 ID와 다르면 커밋을 막는다 |
 | `.gitmessage` | `git commit` 할 때 보이는 커밋 양식 안내 |
 | `.gitignore` | `.env`, 개인 설정 파일이 커밋되지 않게 한다 |
