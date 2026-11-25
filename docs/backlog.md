@@ -29,3 +29,5 @@
 | 2026-11-25 | chore/decisions-split | (처리) "결정 번호(D-xx)가 겹치면 먼저 머지된 쪽이 번호를 갖는다" → `docs/decisions/README.md` 규칙에 넣음 (D-16) | 개선 | 처리 |
 | 2026-11-25 | chore/daily-log | 머지 규칙 PR에 같이: D-15 "대가" — `status.md`에 두던 자유 메모(함정·다른 PC에서 이어 가는 법)를 `troubleshooting.md`·`conventions.md`·README로 옮긴다. 다른 PC에서 이어 가기는 `git fetch` → `/now` 한 줄로 안내 (PR #10 리뷰 2번) | 개선 | |
 | 2026-11-25 | chore/personal-settings | (처리) 사람별 설정 파일 + 세션 시작 훅 → `.claude/people/` + `.claude/hooks/personal.sh` (D-17). PC마다 다른 git 이름은 파일 첫 줄 이름 목록으로 맞춘다. 지은 파일은 지은이 만든다 | 기능 | 처리 |
+| 2026-11-25 | chore/frontend-setup | 백·프론트 셋업(#13·프론트 PR) 머지 뒤: CI(GitHub Actions)로 PR마다 백 `./gradlew test spotlessCheck` + 프론트 `npm test`·`npm run build`·린트 확인. 루트 `.editorconfig`도 같이 (루트 `CLAUDE.md` 「코드 규칙」 "셋업 때 추가"). 프론트 `npm run lint`는 자동 수정이라 CI용 검사 명령이 따로 필요 | 기능 | |
+| 2026-11-25 | chore/frontend-setup | 루트 `CLAUDE.md` 「아직 정해지지 않은 것」의 "테스트 경로·실행 명령(backend·frontend)" 줄을 두 셋업 머지 뒤 정리 (#13도 같은 줄을 고쳐서 이 PR에서는 건드리지 않음) | 개선 | |

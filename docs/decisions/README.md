@@ -29,3 +29,4 @@
 | [D-15](D-15.md) | 공용 `status.md`·날짜별 공용 일지는 두지 않는다 | 협업 |  |
 | [D-16](D-16.md) | 결정 기록은 결정 하나당 파일 하나 | 협업 | |
 | [D-17](D-17.md) | 개인 취향은 사람별 설정 파일(`.claude/people/`) + 세션 시작 훅 | 협업 |  |
+| [D-20](D-20.md) | 프론트 셋업: JavaScript · Vuetify 3 · Vue Test Utils · npm | 기술 | |
