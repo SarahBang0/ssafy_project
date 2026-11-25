@@ -30,3 +30,4 @@
 | 2026-11-25 | chore/daily-log | 머지 규칙 PR에 같이: D-15 "대가" — `status.md`에 두던 자유 메모(함정·다른 PC에서 이어 가는 법)를 `troubleshooting.md`·`conventions.md`·README로 옮긴다. 다른 PC에서 이어 가기는 `git fetch` → `/now` 한 줄로 안내 (PR #10 리뷰 2번) | 개선 | |
 | 2026-11-25 | chore/decisions-split | **하네스 동결** (방지은): #10·#11 머지 뒤 하네스·문서 PR은 멈추고 1차 준비(빌드 도구 → 셋업 → `/sample-api` → `/req FR-DATA-01`)로 간다. 새 규칙은 여기에 한 줄만 적고, 첫 FR을 `/req` → `/pr`까지 돌린 뒤 막힌 단계를 근거로 줄인다 | 설계 | |
 | 2026-11-25 | chore/decisions-split | 첫 `/req` 때: 세부 요구사항을 한 파일 대신 영역별 파일 `docs/requirements/<영역>.md`(예: `DATA.md`)로 만든다. `/req`·`/tdd`·`/ui`·reviewer·`CLAUDE.md` 문서 지도의 `docs/requirements.md` 경로를 함께 바꾼다. `features.md`는 전체 표라 한 파일 유지 (방지은) | 설계 | |
+| 2026-11-25 | chore/personal-settings | (처리) 사람별 설정 파일 + 세션 시작 훅 → `.claude/people/` + `.claude/hooks/personal.sh` (D-17). PC마다 다른 git 이름은 파일 첫 줄 이름 목록으로 맞춘다. 지은 파일은 지은이 만든다 | 기능 | 처리 |

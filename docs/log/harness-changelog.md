@@ -32,3 +32,4 @@
 | 2026-11-24 | 공용 `docs/status.md`·날짜별 공용 일지는 두지 않는다. 지금 상황은 `/now`, 그날 한 일은 `work-log.md` 한 행 (D-15). `status.md`의 결정 대기·할 일은 backlog로 옮김 | 둘이 같은 파일을 통째로 다시 쓰면 충돌·덮어쓰기, 진행 상태 원본이 GitHub와 둘 (PR #7 handoff 지적과 같음) | 방지은 (Claude) |
 | 2026-11-25 | `docs/decisions.md` → `docs/decisions/D-xx.md`(결정 하나당 파일) + 목록 `README.md`. `/decide` 3장과 문서 경로 수정, 목록은 `merge=union` (D-16) | 한 파일이 하루 만에 113줄, 둘이 끝에 추가하면 충돌·번호 겹침 | 방지은 (Claude) |
 | 2026-11-25 | 백엔드 Gradle 셋업에 맞춰 `backend/CLAUDE.md` 빈칸(빌드 도구·mapper 위치·테스트 명령·Spotless·Lombok 규칙) 채움 (D-18). 의사결정 표를 오래 가는 결정에만 (D-19) | 셋업 전이라 테스트 명령이 비어 `/tdd`를 못 돌림. 작은 선택까지 표로 물어 결정 대기가 쌓임 | 방지은 (Claude) |
+| 2026-11-25 | 세션 시작 훅 `personal.sh` + 사람별 설정 `.claude/people/<GitHub ID>.md`. 첫 줄 이름 목록에 `git config user.name`이 있는 파일만 Claude에게 넣고, 없으면 그 이름을 알려 준다. 예진 파일(답변 끝 할 일 표, 리뷰 코멘트 초안 먼저) (D-17) | 개인 취향이 팀 `CLAUDE.md`에 있으면 상대 Claude에도 적용돼 끝 정리가 두 번 붙음(PR #9), PC 메모리에만 두면 다른 PC에서 빠짐. 같은 사람도 PC마다 git 이름이 달라 파일 이름만으로는 못 찾음 | 김예진 (Claude) |

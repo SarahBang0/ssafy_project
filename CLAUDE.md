@@ -32,6 +32,8 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 4. 기록 파일(`docs/log/`·`backlog.md`·`docs/decisions/`)은 **추가만** 한다. 기존 기록(표의 행·결정 항목)은 고치지 않는다.
 5. **규칙·하네스의 원본은 레포**(`CLAUDE.md`, `docs/conventions.md`, `.claude/`)다.
    무엇을 어디에 기록하는지는 `docs/conventions.md` 8장.
+   개인 취향(답변 형식 등)은 팀 규칙에 넣지 않고 `.claude/people/<GitHub ID>.md`에 둔다.
+   세션 시작 훅이 git user.name으로 자기 파일만 넣어 준다. 첫 줄은 `<!-- names: PC별 git 이름들 -->` (D-17).
 6. **지침 파일은 각각 200줄 이하**로 유지한다.
    대상: `CLAUDE.md`(하위 포함), `docs/conventions.md`, `.claude/agents/*.md`, `.claude/commands/*.md`.
    200줄을 넘을 것 같으면 덧붙이지 말고, 줄이거나 나누는 방법을 「의사결정 규칙」으로 묻는다.
