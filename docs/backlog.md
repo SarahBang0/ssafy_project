@@ -36,3 +36,4 @@
 | 2026-11-25 | chore/ci | (처리) CI + 루트 `.editorconfig` → `.github/workflows/ci.yml`, 프론트 검사 전용 `npm run check` (#16) | 기능 | 처리 |
 | 2026-11-25 | chore/ci | (처리) 루트 `CLAUDE.md` 「아직 정해지지 않은 것」 테스트 명령 줄 정리 → 셋업 끝남, 자동 훅만 남김 (#16) | 개선 | 처리 |
 | 2026-11-25 | chore/ci | CI가 ❌이면 머지 버튼을 막는 브랜치 보호(필수 검사)는 레포 관리자(지은)만 켤 수 있다. CI가 몇 번 안정적으로 돈 뒤 켤지 정한다 | 설계 | |
+| 2026-11-25 | chore/api-samples | 루트 `CLAUDE.md`·`/sample-api` 안내는 "`.env`에 Decoding 키"인데, "일반 인증키" 하나만 보이는 계정도 있다 (`api-notes.md` 6장). 문구를 "Decoding 키 (하나만 보이면 그 일반 인증키)"로 맞출지 (PR #20 리뷰) | 개선 | |
