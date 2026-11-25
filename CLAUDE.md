@@ -148,7 +148,7 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 - 다음 단계: ① Red 이후 테스트 변경 차단 훅 ② 파일 수정 후 테스트·린트 자동 실행 훅.
   (main·develop push 차단 훅은 `.claude/hooks/guard-push.sh`로 완료)
 
-테스트 위치·실행 명령: `backend/CLAUDE.md`·`frontend/CLAUDE.md` 「테스트」 (셋업 후 채운다).
+테스트 위치·실행 명령: `backend/CLAUDE.md`·`frontend/CLAUDE.md` 「테스트」.
 
 ## 코드 규칙
 

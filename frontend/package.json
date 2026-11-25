@@ -13,7 +13,7 @@
     "lint:oxlint": "oxlint . --fix",
     "lint:eslint": "eslint . --fix --cache",
     "format": "prettier --write --experimental-cli src/",
-    "check": "oxlint . && eslint . && prettier --check --experimental-cli src/"
+    "check": "oxlint . --deny-warnings && eslint . --max-warnings 0 && prettier --check --experimental-cli src/"
   },
   "dependencies": {
     "@mdi/font": "^7.4.47",
