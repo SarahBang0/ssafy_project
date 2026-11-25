@@ -40,7 +40,7 @@
 | 공고 상세 | GET | `/api/bids/{bidNo}` | — | BID-03 |
 | 회사 프로필 ✏️ | GET / PUT | `/api/companies/me` | ✅ (수정은 대표) | USER-03 |
 | 회사 조건 ✏️ | GET / PUT | `/api/companies/me/conditions` | ✅ (수정은 대표) | USER-04 |
-| 맞춤 목록 (사전규격 포함) ✏️ | GET | `/api/bids/recommended?page=&size=` | ✅ | MATCH-01 |
+| 맞춤 목록 (사전규격 포함) ✏️ | GET | `/api/bids/recommended?page=&size=` → `data: { preSpecs(최대 5), items, page, size, totalCount, collectedAt }` (D-27) | ✅ | MATCH-01 |
 | 찜 / 해제 ✏️ | POST / DELETE | `/api/watches/{bidNo}` · 사전규격 찜 경로 (정할 것) | ✅ | WATCH-01 |
 | 메모 | PATCH | `/api/watches/{bidNo}/memo` | ✅ | WATCH-02 |
 | 내 찜 목록 | GET | `/api/watches?sort=closeAt` | ✅ | WATCH-03 |
