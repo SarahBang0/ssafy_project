@@ -7,6 +7,7 @@
 ## 규칙
 
 - 모든 경로는 `/api/...`로 시작하고, Controller `@RequestMapping("/api/<도메인>")`에 쓴다 (D-22).
+- 아래 표의 URL은 **서버 경로**다. 프론트 `api/` 모듈은 `baseURL: '/api'`라 `/bids`처럼 `/api`를 빼고 호출한다 (D-22).
 - 리소스는 복수형 명사. 목록 페이징은 `page`, `size`, `sort`로 통일.
 - 공통 응답 `{ success, data, error }`. 날짜는 ISO 8601 + `+09:00` (`CLAUDE.md` 백·프론트 약속).
 - 인증: JWT. Access는 메모리, Refresh는 HttpOnly 쿠키 (D-13).
@@ -81,3 +82,7 @@
 - [ ] 1차 행마다 요청·응답 필드 채우기 (화면 설계서와 함께)
 - [ ] 에러 코드 목록 (예: `BID_NOT_FOUND`, `UNAUTHORIZED`)
 - [ ] `agencyCode`가 API에 있는지 확인 (없으면 내부 id) — 5회차 DDL의 "(확인 필요)"
+- [ ] 목록 응답 모양 (안: `data: { items, page, size, totalCount }`, 예진 제안) — 검색·맞춤·찜·게시판·알림 목록이 같은 페이지 컴포넌트를 쓴다
+- [ ] 수집 기준 시각 필드 이름 (안: `collectedAt`, 예진 제안) — 공공데이터 화면의 "○시 기준" (NFR-04)
+- [ ] Refresh 쿠키 Path (안: `/api/auth`, 예진 제안) — `/api/auth/refresh`로 좁히면 로그아웃 요청에 쿠키가 안 가서 토큰을 못 지운다 (`CLAUDE.md` 백·프론트 약속)
+- [ ] `{bidNo}` 경로 (안: 공고번호만 받고 응답은 최신 차수, 예진 제안) — 03-ERD "현재 공고 = MAX(차수)", 화면 주소 `/bids/:bidNo`

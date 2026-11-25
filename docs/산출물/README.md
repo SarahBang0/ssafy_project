@@ -30,4 +30,4 @@
 ## 제출
 
 - 파일 이름: `Final_[주제명]_지역_반_성명1_성명2.zip` → lab.ssafy.com
-- `README.md` 또는 Word·PPT로 정리해 올린다. 제출 전에 `ssafy-submit-check` 스킬로 점검한다.
+- `README.md` 또는 Word·PPT로 정리해 올린다.
