@@ -11,7 +11,10 @@
 - 리소스는 복수형 명사. 목록 페이징은 `page`, `size`, `sort`로 통일.
 - 공통 응답 `{ success, data, error }`. 날짜는 ISO 8601 + `+09:00` (`CLAUDE.md` 백·프론트 약속).
 - 인증: JWT. Access는 메모리, Refresh는 HttpOnly 쿠키 (D-13).
-- 실시간이 아닌 데이터는 수집 기준 시각을 함께 내려 준다.
+- 실시간이 아닌 데이터는 수집 기준 시각을 함께 내려 준다: 공공데이터 응답(홈·검색·상세·맞춤)의 `data`에 `collectedAt` (마지막 성공 수집 끝 시각, D-24 2번).
+- 목록 응답은 `data: { items, page, size, totalCount }` (D-24 1번). 공공데이터 목록이면 `collectedAt`도 함께.
+- Refresh 쿠키 Path는 `/api/auth` (재발급·로그아웃 둘 다 쿠키가 가야 한다, D-24 3번).
+- `{bidNo}`는 공고번호만 받고 최신 차수로 응답한다. 응답에 차수 `bidNoticeOrd`를 넣는다 (D-24 4번).
 
 ```json
 { "success": true, "data": { }, "error": null }
@@ -82,7 +85,7 @@
 - [ ] 1차 행마다 요청·응답 필드 채우기 (화면 설계서와 함께)
 - [ ] 에러 코드 목록 (예: `BID_NOT_FOUND`, `UNAUTHORIZED`)
 - [ ] `agencyCode`가 API에 있는지 확인 (없으면 내부 id) — 5회차 DDL의 "(확인 필요)"
-- [ ] 목록 응답 모양 (안: `data: { items, page, size, totalCount }`, 예진 제안) — 검색·맞춤·찜·게시판·알림 목록이 같은 페이지 컴포넌트를 쓴다
-- [ ] 수집 기준 시각 필드 이름 (안: `collectedAt`, 예진 제안) — 공공데이터 화면의 "○시 기준" (NFR-04)
-- [ ] Refresh 쿠키 Path (안: `/api/auth`, 예진 제안) — `/api/auth/refresh`로 좁히면 로그아웃 요청에 쿠키가 안 가서 토큰을 못 지운다 (`CLAUDE.md` 백·프론트 약속)
-- [ ] `{bidNo}` 경로 (안: 공고번호만 받고 응답은 최신 차수, 예진 제안) — 03-ERD "현재 공고 = MAX(차수)", 화면 주소 `/bids/:bidNo`
+- [x] 목록 응답 모양 → D-24 1번 (안: `data: { items, page, size, totalCount }`, 예진 제안) — 검색·맞춤·찜·게시판·알림 목록이 같은 페이지 컴포넌트를 쓴다
+- [x] 수집 기준 시각 필드 이름 → D-24 2번 (안: `collectedAt`, 예진 제안) — 공공데이터 화면의 "○시 기준" (NFR-04)
+- [x] Refresh 쿠키 Path → D-24 3번 (안: `/api/auth`, 예진 제안) — `/api/auth/refresh`로 좁히면 로그아웃 요청에 쿠키가 안 가서 토큰을 못 지운다 (`CLAUDE.md` 백·프론트 약속)
+- [x] `{bidNo}` 경로 → D-24 4번 (안: 공고번호만 받고 응답은 최신 차수, 예진 제안) — 03-ERD "현재 공고 = MAX(차수)", 화면 주소 `/bids/:bidNo`

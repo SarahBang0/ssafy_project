@@ -41,7 +41,7 @@ gh auth login -h github.com -p https -w && gh auth setup-git   # 로그인 (/iss
 | `CLAUDE.md` | Claude가 매번 자동으로 읽는 프로젝트 규칙. 작업 방식, 의사결정 규칙(대안 3개 + 추천), 워크플로, 코드·Git 규칙, 문서 지도 |
 | `backend/CLAUDE.md` · `frontend/CLAUDE.md` | 스택별 규칙 (구조·코드·테스트). 그 폴더를 작업할 때 루트 규칙과 함께 읽힌다 |
 | `docs/project-guide.md` | 프로젝트 기준 (강사님 조건·데이터·설계 원칙). 노션 「지침·컨텍스트」에서 옮김 |
-| `docs/features.md` · `docs/decisions/` | 기능·차수·일정의 원본 · 결정 기록 (결정 하나당 파일 `D-xx.md`, 목록 `README.md`) |
+| `docs/features.md` · `docs/decisions/` | 기능·차수·일정의 원본 · 결정 기록 (결정 파일 `D-xx.md`, 같은 주제는 파일 하나 D-25, 목록 `README.md`) |
 | `docs/api-notes.md` | 조달청 API 호출 정보·실측 결과·필드 매핑. 노션 「API 확인 기록」에서 옮김 |
 | `docs/conventions.md` | 커밋·브랜치·이슈·PR·라벨·기록 위치 규칙의 원본 |
 | `docs/requirements.md` | 세부 요구사항과 수용 기준 (`/req`가 만든다. 아직 없음) |
