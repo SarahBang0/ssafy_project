@@ -13,6 +13,7 @@
 - 인증: JWT. Access는 메모리, Refresh는 HttpOnly 쿠키 (D-13).
 - 실시간이 아닌 데이터는 수집 기준 시각을 함께 내려 준다: 공공데이터 응답(홈·검색·상세·맞춤)의 `data`에 `collectedAt` (마지막 성공 수집 끝 시각, D-24 2번).
 - 목록 응답은 `data: { items, page, size, totalCount }` (D-24 1번). 공공데이터 목록이면 `collectedAt`도 함께.
+- `page`는 **1부터** 센다 (D-28 1번). `size` 기본 20.
 - Refresh 쿠키 Path는 `/api/auth` (재발급·로그아웃 둘 다 쿠키가 가야 한다, D-24 3번).
 - `{bidNo}`는 공고번호만 받고 최신 차수로 응답한다. 응답에 차수 `bidNoticeOrd`를 넣는다 (D-24 4번).
 
@@ -53,6 +54,75 @@
 
 수집은 API가 아니라 스케줄러(배치)로 돈다.
 
+## 1차 응답 필드
+
+화면 목 데이터의 기준이다 (D-26 2번: 회사·조건·맞춤 화면은 이 필드로 12/2 전에 목을 만든다). 정한 이유는 D-28.
+금액은 원 단위 정수(`number`), 날짜·시각은 ISO 8601 + `+09:00`, 값이 없으면 `null`.
+찜·보드 필드는 예진이 채운다 (D-26).
+
+### 공고 카드 `BidSummary` (홈·검색·맞춤·찜 목록 공통, D-28 2번)
+
+| 필드 | 타입 | 뜻 |
+|---|---|---|
+| `bidNoticeNo` | string | 공고번호 (`/bids/:bidNo`) |
+| `bidNoticeOrd` | string | 최신 차수 (`"000"`, `"001"` …) |
+| `title` | string | 공고명 |
+| `demandAgencyName` | string | 수요기관명 |
+| `estimatedPrice` | number \| null | 추정가격 |
+| `budgetAmount` | number \| null | 배정예산 |
+| `closeAt` | string \| null | 입찰마감. 입찰마감이 비면 개찰일시 (FR-DATA-04) |
+| `noticeKind` | string | 등록공고 / 변경공고 / 재공고 / 취소공고 |
+| `isNegotiation` | boolean | 협상에 의한 계약 여부 (낙찰방법코드로 판별) |
+| `watched` | boolean | 우리 회사가 찜했는지. 비로그인이면 `false` (공개 API는 선택 인증) |
+| `score` | number | **맞춤 목록에만**. 점수 계산 규칙은 MATCH-01 `/req` |
+
+### 사전규격 카드 `PreSpecSummary` (맞춤 목록 `preSpecs`, D-27)
+
+| 필드 | 타입 | 뜻 (원천 필드) |
+|---|---|---|
+| `preSpecNo` | string | 사전규격등록번호 (`bfSpecRgstNo`) |
+| `title` | string | 사업명 (`prdctClsfcNoNm`) |
+| `demandAgencyName` | string | 수요기관명 (`rlDminsttNm`) |
+| `budgetAmount` | number \| null | 배정예산 (`asignBdgtAmt`) |
+| `opinionCloseAt` | string \| null | 의견 등록 마감 (`opninRgstClseDt`) |
+| `registeredAt` | string | 등록일시 (`rgstDt`) |
+| `attachmentUrl` | string \| null | 사전규격서 내려받기 (`specDocFileUrl1`). 없으면 `null` → 버튼 없음 |
+| `watched` | boolean | 우리 회사가 찜했는지 |
+
+### 회사 프로필 `GET·PUT /api/companies/me` (USER-03, D-28 3번)
+
+| 필드 | 타입 | 뜻 |
+|---|---|---|
+| `id` | number | 회사 id (GET만) |
+| `name` | string | 회사명 (필수) |
+| `businessNo` | string \| null | 사업자번호 (선택) |
+| `region` | string \| null | 소재 지역. 시·도 17개 중 하나, 조달청 표기 그대로 (예: `광주광역시`) |
+| `industry` | string \| null | 업종 (화면 표시용 글) |
+| `licenses` | `{ code, name }[]` | 보유 면허. 조달청 면허제한(`lcnsLmtNm` "이름/코드")과 같은 코드 |
+
+PUT 요청은 `id`를 뺀 같은 모양. 대표만 수정할 수 있고 구성원은 403 (D-08). 수정 버튼을 보일지는 로그인·내 정보 응답의 역할로 정한다 (USER-02·05).
+
+### 회사 조건 `GET·PUT /api/companies/me/conditions` (USER-04, D-28 4번)
+
+| 필드 | 타입 | 뜻 |
+|---|---|---|
+| `includeKeywords` | string[] | 관심 키워드 |
+| `excludeKeywords` | string[] | 제외 키워드 |
+| `budgetMin` | number \| null | 예산 하한 |
+| `budgetMax` | number \| null | 예산 상한 |
+| `categories` | string[] | 관심 분류. 공공조달 **중분류 이름** (앞뒤 공백 제거) |
+| `negotiationOnly` | boolean | 협상계약만 보기 |
+
+PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사 모두의 맞춤 목록이 바로 바뀐다 (FR-USER-04).
+
+### 맞춤 목록 `GET /api/bids/recommended?page=&size=` (MATCH-01)
+
+```json
+{ "preSpecs": [PreSpecSummary], "items": [BidSummary + score], "page": 1, "size": 20, "totalCount": 0, "collectedAt": "2026-12-03T10:00:00+09:00" }
+```
+- `preSpecs`는 점수순 최대 5개, `page`가 1일 때만 채우고 그 뒤는 `[]` (D-27 3번). `items`는 점수순.
+- 조건이 비었을 때 무엇을 주는지는 MATCH-01 `/req` (06 맞춤 목록 행).
+
 ## 2차 API
 
 | 기능 | Method | URL | 인증 | FR |
@@ -82,7 +152,9 @@
 
 ## 할 일
 
-- [ ] 1차 행마다 요청·응답 필드 채우기 (화면 설계서와 함께)
+- [ ] 1차 행마다 요청·응답 필드 채우기 (화면 설계서와 함께). 회사·조건·맞춤·공고 카드는 「1차 응답 필드」에 채움 (D-28). 찜·보드는 예진 (D-26)
+- [ ] 공고 상세(`GET /api/bids/{bidNo}`) 응답에 로그인했으면 찜 여부·메모 포함 (선택 인증, #32 리뷰). 목록은 공고 카드 `watched`로 해결
+- [ ] 관심 분류(중분류)·면허 코드 선택지를 어디서 줄지 (목록 API 또는 고정 목록, D-28)
 - [ ] 에러 코드 목록 (예: `BID_NOT_FOUND`, `UNAUTHORIZED`)
 - [ ] `agencyCode`가 API에 있는지 확인 (없으면 내부 id) — 5회차 DDL의 "(확인 필요)"
 - [x] 목록 응답 모양 → D-24 1번 (안: `data: { items, page, size, totalCount }`, 예진 제안) — 검색·맞춤·찜·게시판·알림 목록이 같은 페이지 컴포넌트를 쓴다
