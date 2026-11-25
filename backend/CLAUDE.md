@@ -13,7 +13,7 @@
 - 패키지: 도메인별(`bid/`, `user/`, `company/`, `match/`, `watch/` …) 안에 `controller`·`service`·`mapper`·`dto`.
 - 공통(응답·예외·설정·보안·조달청 Client)은 `global/`.
 - 계층: Controller → Service → Mapper. Controller에는 로직을 두지 않는다.
-- API 경로는 모두 `/api/...`로 시작한다 (예: `/api/bids`, `/api/auth/login`). Controller에 `@RequestMapping("/api/<도메인>")` (D-21).
+- API 경로는 모두 `/api/...`로 시작한다 (예: `/api/bids`, `/api/auth/login`). Controller에 `@RequestMapping("/api/<도메인>")` (D-22).
 - 조달청 API 호출은 Client 하나로만 한다. Service가 직접 HTTP를 부르지 않는다.
 - SQL은 MyBatis mapper XML에 둔다: `src/main/resources/mapper/<도메인>/*.xml`.
 
