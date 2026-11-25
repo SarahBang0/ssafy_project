@@ -12,7 +12,7 @@
 
 ## 구조
 - `src/` 아래 화면 `views/` · 재사용 컴포넌트 `components/` · API 호출 `api/` · 상태 `stores/` · 라우트 `router/` · Vuetify 설정 `plugins/vuetify.js`
-- Axios 인스턴스는 `api/http.js` 하나 (`baseURL: '/api'`, `withCredentials: true`). 각 API 모듈은 이것만 쓴다.
+- Axios 인스턴스는 `api/http.js` 하나 (`baseURL: '/api'`, `withCredentials: true`). 각 API 모듈은 이것만 쓴다 (호출 경로는 `/bids`처럼 `/api` 없이, D-22).
 - 화면 배치는 Vuetify 그리드(`v-row`·`v-col`)로 한다. 360px는 `cols="12"`, PC는 `md`·`lg` 값으로 나눈다.
   Vuetify 컴포넌트는 자동 import라 따로 import하지 않는다 (`vite-plugin-vuetify`).
 
