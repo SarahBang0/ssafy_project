@@ -12,7 +12,7 @@
 
 ## 구조
 - `src/` 아래 화면 `views/` · 재사용 컴포넌트 `components/` · API 호출 `api/` · 상태 `stores/` · 라우트 `router/` · Vuetify 설정 `plugins/vuetify.js`
-- Axios 인스턴스는 `api/http.js` 하나 (`baseURL: '/api'`, `withCredentials: true`). 각 API 모듈은 이것만 쓴다.
+- Axios 인스턴스는 `api/http.js` 하나 (`baseURL: '/api'`, `withCredentials: true`). 각 API 모듈은 이것만 쓴다 (호출 경로는 `/bids`처럼 `/api` 없이, D-22).
 - 화면 배치는 Vuetify 그리드(`v-row`·`v-col`)로 한다. 360px는 `cols="12"`, PC는 `md`·`lg` 값으로 나눈다.
   Vuetify 컴포넌트는 자동 import라 따로 import하지 않는다 (`vite-plugin-vuetify`).
 
@@ -28,7 +28,7 @@
 - 모든 화면에 로딩·빈 데이터·에러 상태를 둔다.
 - 공공데이터 화면은 "○시 기준" 수집 시각을 표시한다. 날짜는 ISO 8601로 받아 KST로 보여 준다.
 - 반응형으로 만든다: PC 웹 기준 레이아웃, 360px 폭에서도 가로 스크롤 없이 주요 화면을 쓸 수 있게 한다 (D-14).
-- API 명세(Swagger, 위치가 정해지기 전에는 사람에게 받은 응답 모양)에 응답 모양이 있으면 그대로 목을 만들고 "API 연결 전"으로 표시한다.
+- API 명세(설계 단계는 `docs/산출물/07-REST-API-명세서.md`, 구현부터는 Swagger)에 응답 모양이 있으면 그대로 목을 만들고 "API 연결 전"으로 표시한다.
   모양이 없으면 추측하지 말고 멈춰서 백엔드와 모양부터 정한다 (정한 모양은 API 명세에 기록).
 
 ## 테스트
