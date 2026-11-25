@@ -38,3 +38,4 @@
 | 2026-11-25 | chore/ci | CI가 ❌이면 머지 버튼을 막는 브랜치 보호(필수 검사)는 레포 관리자(지은)만 켤 수 있다. CI가 몇 번 안정적으로 돈 뒤 켤지 정한다 | 설계 | |
 | 2026-11-25 | chore/ci | 위 브랜치 보호 줄 보충: 11/24 결정 "GitHub 보호 규칙은 쓰지 않는다"(`conventions.md` 3장)와 부딪히므로, 켜려면 새 D-xx로 바꾼다 (PR #21 리뷰 5번) | 설계 | |
 | 2026-11-25 | chore/api-samples | 루트 `CLAUDE.md`·`/sample-api` 안내는 "`.env`에 Decoding 키"인데, "일반 인증키" 하나만 보이는 계정도 있다 (`api-notes.md` 6장). 문구를 "Decoding 키 (하나만 보이면 그 일반 인증키)"로 맞출지 (PR #20 리뷰) | 개선 | |
+| 2026-11-25 | chore/screen-list | 배포(OPS-01): 프론트 라우터가 history 모드(`createWebHistory`)라 `/bids/123` 같은 주소에서 새로고침하면 서버가 `index.html`을 돌려줘야 한다 (안 하면 404). 배포 서버 설정에 넣을 것 | 설계 | |
