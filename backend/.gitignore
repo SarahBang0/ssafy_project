@@ -1,0 +1,8 @@
+# Gradle·빌드 결과
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+# IDE
+out/
+bin/
+*.iml
