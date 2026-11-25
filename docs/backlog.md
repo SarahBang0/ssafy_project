@@ -28,3 +28,5 @@
 | 2026-11-25 | chore/daily-log | 사람별 설정 파일 `.claude/people/<GitHub ID>.md` + 세션 시작 훅이 자기 파일만 넣어 줌 (답변 형식 같은 개인 취향, 예진 담당) | 기능 | |
 | 2026-11-25 | chore/decisions-split | (처리) "결정 번호(D-xx)가 겹치면 먼저 머지된 쪽이 번호를 갖는다" → `docs/decisions/README.md` 규칙에 넣음 (D-16) | 개선 | 처리 |
 | 2026-11-25 | chore/daily-log | 머지 규칙 PR에 같이: D-15 "대가" — `status.md`에 두던 자유 메모(함정·다른 PC에서 이어 가는 법)를 `troubleshooting.md`·`conventions.md`·README로 옮긴다. 다른 PC에서 이어 가기는 `git fetch` → `/now` 한 줄로 안내 (PR #10 리뷰 2번) | 개선 | |
+| 2026-11-25 | chore/decisions-split | **하네스 동결** (방지은): #10·#11 머지 뒤 하네스·문서 PR은 멈추고 1차 준비(빌드 도구 → 셋업 → `/sample-api` → `/req FR-DATA-01`)로 간다. 새 규칙은 여기에 한 줄만 적고, 첫 FR을 `/req` → `/pr`까지 돌린 뒤 막힌 단계를 근거로 줄인다 | 설계 | |
+| 2026-11-25 | chore/decisions-split | 첫 `/req` 때: 세부 요구사항을 한 파일 대신 영역별 파일 `docs/requirements/<영역>.md`(예: `DATA.md`)로 만든다. `/req`·`/tdd`·`/ui`·reviewer·`CLAUDE.md` 문서 지도의 `docs/requirements.md` 경로를 함께 바꾼다. `features.md`는 전체 표라 한 파일 유지 (방지은) | 설계 | |
