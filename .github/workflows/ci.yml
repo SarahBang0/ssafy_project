@@ -15,9 +15,10 @@ permissions:
   contents: read
 
 # 같은 PR에 새로 push하면 이전 검사는 취소한다 (무료 사용 시간 아끼기).
-# develop push는 취소하지 않는다: 머지가 연달아 일어나도 머지 커밋마다 끝까지 검사한다.
+# develop push는 실행마다 그룹이 달라(run_id) 서로 취소하지 않는다: 머지가 연달아 일어나도 머지 커밋마다 끝까지 검사한다.
+# (그룹이 같으면 GitHub는 대기 중인 실행을 하나만 남기고 이전 대기분을 취소한다)
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
