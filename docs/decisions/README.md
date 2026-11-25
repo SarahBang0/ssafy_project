@@ -34,3 +34,4 @@
 | [D-20](D-20.md) | 프론트 셋업: JavaScript · Vuetify 3 · Vue Test Utils · npm | 기술 | |
 | [D-21](D-21.md) | 기능이 아닌 할 일(chore)도 GitHub 이슈로 관리 | 협업 | |
 | [D-23](D-23.md) | 제출 산출물은 `docs/산출물/`에 번호 붙여 하나당 md 하나 | 협업 | |
+| [D-22](D-22.md) | 백엔드 API 경로는 모두 `/api/...`로 시작 | 기술 | |
