@@ -7,3 +7,5 @@
 docs/backlog.md merge=union
 # 기록 파일(docs/log/)도 두 사람이 행 추가만 하므로 같은 방식으로 합친다
 docs/log/*.md merge=union
+# 결정 목록도 두 사람이 줄을 추가만 한다 (각 결정은 파일이 달라 충돌하지 않는다)
+docs/decisions/README.md merge=union

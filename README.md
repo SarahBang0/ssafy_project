@@ -3,7 +3,7 @@
 나라장터(조달청) 공공데이터로 입찰 공고를 모아, 회사가 저장한 조건에 맞는 공고만 보여 주는 웹 서비스.
 SSAFY 관통 프로젝트 · 방지은(백엔드) · 김예진(프론트엔드)
 
-- 기능·범위 `docs/features.md` · 결정 `docs/decisions.md` · 규칙 `CLAUDE.md`, `docs/conventions.md`
+- 기능·범위 `docs/features.md` · 결정 `docs/decisions/` · 규칙 `CLAUDE.md`, `docs/conventions.md`
 - 노션 「관통 프로젝트 팀 공유 페이지」는 2026-11-24부터 읽기 전용 보관함이다 (D-01)
 - 관리는 이 GitHub 레포, 최종 제출은 SSAFY GitLab
 
@@ -41,7 +41,7 @@ gh auth login -h github.com -p https -w && gh auth setup-git   # 로그인 (/iss
 | `CLAUDE.md` | Claude가 매번 자동으로 읽는 프로젝트 규칙. 작업 방식, 의사결정 규칙(대안 3개 + 추천), 워크플로, 코드·Git 규칙, 문서 지도 |
 | `backend/CLAUDE.md` · `frontend/CLAUDE.md` | 스택별 규칙 (구조·코드·테스트). 그 폴더를 작업할 때 루트 규칙과 함께 읽힌다 |
 | `docs/project-guide.md` | 프로젝트 기준 (강사님 조건·데이터·설계 원칙). 노션 「지침·컨텍스트」에서 옮김 |
-| `docs/features.md` · `docs/decisions.md` | 기능·차수·일정의 원본 · 결정 기록 (대안·선택·이유) |
+| `docs/features.md` · `docs/decisions/` | 기능·차수·일정의 원본 · 결정 기록 (결정 하나당 파일 `D-xx.md`, 목록 `README.md`) |
 | `docs/api-notes.md` | 조달청 API 호출 정보·실측 결과·필드 매핑. 노션 「API 확인 기록」에서 옮김 |
 | `docs/conventions.md` | 커밋·브랜치·이슈·PR·라벨·기록 위치 규칙의 원본 |
 | `docs/requirements.md` | 세부 요구사항과 수용 기준 (`/req`가 만든다. 아직 없음) |
@@ -61,7 +61,7 @@ gh auth login -h github.com -p https -w && gh auth setup-git   # 로그인 (/iss
 | `sample-api.md` | `/sample-api 설명` | 조달청 API를 호출해 응답 샘플 저장 |
 | `troubleshoot.md` | `/troubleshoot` | 해결한 문제를 `docs/log/troubleshooting.md`에 정리 |
 | `now.md` | `/now [이름]` | 오늘·이번 주 할 일, 기한 지남, 결정 대기, PR 상태 + 다음 행동 |
-| `decide.md` | `/decide [주제]` | 결정 대기를 4개씩 대안표로 묻고 `docs/decisions.md`에 기록 |
+| `decide.md` | `/decide [주제]` | 결정 대기를 4개씩 대안표로 묻고 `docs/decisions/`에 기록 |
 | `doctor.md` | `/doctor` | 이 PC 개발 환경 점검 (git·훅·gh·.env·브랜치) |
 
 ### 에이전트: 스킬 안에서 한 가지 일만 하는 별도 Claude (`.claude/agents/`)

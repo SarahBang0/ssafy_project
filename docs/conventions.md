@@ -112,6 +112,6 @@ git config commit.template .gitmessage
 | AI 작업 로그 | `docs/log/work-log.md` (작업자마다 하루 한 행, 그날 마지막 PR에) | `/pr` |
 | 트러블슈팅 | `docs/log/troubleshooting.md` | `/troubleshoot` |
 | 범위 밖 발견 (지금 안 하는 일) | `docs/backlog.md` (줄 추가만) | 발견한 사람·`/tdd`·`/fix` |
-| 오래 가는 결정 (범위·스택·구조·규칙) | `docs/decisions.md` (추가만, 대안·선택·이유) | 결정한 사람·`/decide` |
+| 오래 가는 결정 (범위·스택·구조·규칙) | `docs/decisions/D-xx.md` (결정 하나당 파일, 목록 `README.md`에 한 줄. 추가만) | 결정한 사람·`/decide` |
 
 - 같은 내용을 두 곳에 복사하지 않는다. 다른 곳에서는 **링크**만 건다.

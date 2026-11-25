@@ -26,3 +26,4 @@
 | 2026-11-25 | chore/daily-log | 머지 규칙 PR에 같이: 두 PR이 같은 결정 번호(D-xx)를 쓰면 먼저 머지된 쪽이 번호를 갖고 나중 PR이 다음 번호로 바꾼다 (11/24 D-11 겹침) | 개선 | |
 | 2026-11-25 | chore/daily-log | `/pr` 7단계 빠진 날 찾기(`git log --all --author=<git user.name>`)가 클라우드 세션 커밋(작성자 `Claude`, UTC)을 못 찾는다. "내가 올린 PR이 있는 날"(`gh pr list --author @me --state all --json createdAt` → KST 날짜)로 바꾼다 (PR #8 리뷰) | 개선 | |
 | 2026-11-25 | chore/daily-log | 사람별 설정 파일 `.claude/people/<GitHub ID>.md` + 세션 시작 훅이 자기 파일만 넣어 줌 (답변 형식 같은 개인 취향, 예진 담당) | 기능 | |
+| 2026-11-25 | chore/decisions-split | (처리) "결정 번호(D-xx)가 겹치면 먼저 머지된 쪽이 번호를 갖는다" → `docs/decisions/README.md` 규칙에 넣음 (D-16) | 개선 | 처리 |

@@ -9,7 +9,7 @@ argument-hint: 요구사항 ID 또는 설명 (예: FR-MATCH-01, "내 조건으�
 
 ## 1. 대상 확인
 - 대상이 비어 있으면 어떤 요구사항을 다룰지 묻고 멈춘다. 요구사항 목록을 새로 만들자고 제안하지 않는다.
-- `docs/features.md`(상위 FR 원본)와 `docs/requirements.md`에서 대상을 찾는다. 관련 결정은 `docs/decisions.md`에서 본다.
+- `docs/features.md`(상위 FR 원본)와 `docs/requirements.md`에서 대상을 찾는다. 관련 결정은 `docs/decisions/README.md` 목록에서 찾아 본다.
   - 찾으면 팀이 정한 내용(설명·우선순위·차수·담당)을 그대로 요약해 보여 준다.
   - 없으면 사용자에게 이 요구사항의 의도와 범위를 2~3문장으로 설명해 달라고 한다. 들은 내용을 그대로 쓴다.
 - ✋ "이 요구사항을 이 범위로 쪼개면 될까요?"로 확인받는다.
