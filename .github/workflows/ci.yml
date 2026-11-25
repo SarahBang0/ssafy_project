@@ -14,10 +14,11 @@ on:
 permissions:
   contents: read
 
-# 같은 PR에 새로 push하면 이전 검사는 취소한다 (무료 사용 시간 아끼기)
+# 같은 PR에 새로 push하면 이전 검사는 취소한다 (무료 사용 시간 아끼기).
+# develop push는 취소하지 않는다: 머지가 연달아 일어나도 머지 커밋마다 끝까지 검사한다.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # 백엔드와 프론트는 서로 다른 컴퓨터에서 동시에 돈다

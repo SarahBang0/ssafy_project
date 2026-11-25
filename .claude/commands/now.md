@@ -11,6 +11,7 @@ argument-hint: (선택) 사람 이름 (예: 지은, 예진). 비우면 두 사�
 - `docs/features.md` 0장(차수·기간)으로 지금 단계와 남은 날을, 3·4장으로 그 차수의 FR·담당을 본다.
 - 결정·확인 대기: `docs/features.md` 8장의 `- [ ]` 항목, `docs/backlog.md`의 종류 `설계`이면서 `처리`가 빈 줄.
 - GitHub 이슈: `gh issue list --state open --json number,title,assignees,labels` (담당·차수 라벨).
+  제목 끝 `(~MM/DD)`는 그 이슈의 기한이다 (D-21). 기한 지남·오늘 기한 판단에 같이 쓴다.
 - Git·GitHub:
   - 현재 브랜치, 커밋 안 된 변경, `develop` 대비 앞선 커밋 수 (`git fetch -q` 후)
   - 내 열린 PR `gh pr list --author @me`, 내가 리뷰할 PR `gh pr list --search "review-requested:@me"`
