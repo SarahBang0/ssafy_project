@@ -5,22 +5,24 @@
 서버 로직은 `/tdd`(빠르게는 `/tdd <ID> --fast`), 버그는 `/fix`로 한다.
 
 ## 스택
-- Spring Boot (JDK 17) · MyBatis · MySQL · Spring Security(JWT) · Swagger(springdoc-openapi)
-- 빌드 도구: (셋업 후, Gradle/Maven)
+- Spring Boot 3.5 (JDK 17) · MyBatis · MySQL · Spring Security(JWT) · Swagger(springdoc-openapi) · Lombok (D-18)
+- 빌드 도구: Gradle (Wrapper `backend/gradlew`). 기본 패키지 `com.ssafy.bidalarm`.
+- Spring Security·JWT 라이브러리는 아직 넣지 않았다. 인증 기능(FR-USER-02)을 만들 때 추가한다.
 
 ## 구조
 - 패키지: 도메인별(`bid/`, `user/`, `company/`, `match/`, `watch/` …) 안에 `controller`·`service`·`mapper`·`dto`.
 - 공통(응답·예외·설정·보안·조달청 Client)은 `global/`.
 - 계층: Controller → Service → Mapper. Controller에는 로직을 두지 않는다.
 - 조달청 API 호출은 Client 하나로만 한다. Service가 직접 HTTP를 부르지 않는다.
-- SQL은 MyBatis mapper XML에 둔다 (위치: 셋업 후).
+- SQL은 MyBatis mapper XML에 둔다: `src/main/resources/mapper/<도메인>/*.xml`.
 
 ## 규칙
 - 응답 `{ success, data, error }`. 에러 코드는 `대상_이유` (예: `BID_NOT_FOUND`). 예외는 공통 처리기에서 변환한다.
 - 금액은 정수(원, `long`). 금액·통계 계산에는 단위 테스트 필수.
 - 시간은 KST. 현재 시각은 `Clock`을 주입받는다. API 날짜는 ISO 8601 + `+09:00`.
 - 수집: (공고번호, 차수)로 upsert, 실패 3회 재시도, 수집 로그 기록. 공공 API 필드는 `docs/samples/` 근거만.
-- 비밀값은 환경변수로만 읽는다. `.env`·`application-secret.yml`은 커밋하지 않는다.
+- Lombok은 `@Getter`·`@RequiredArgsConstructor`·`@Builder`까지만. `@Data`·`@Setter`는 쓰지 않는다. DTO는 `record`도 된다.
+- 비밀값은 환경변수로만 읽는다 (DB는 `DB_URL`·`DB_USERNAME`·`DB_PASSWORD`). `.env`·`application-secret.yml`은 커밋하지 않는다.
 - 모든 API는 Swagger에 요약·예시를 단다. 인증이 필요한 API는 Swagger에서 JWT를 넣어 호출할 수 있게 한다.
 
 ## AI 기능 (2차)
@@ -30,7 +32,9 @@
 
 ## 테스트
 - 도구: JUnit 5 · AssertJ · Mockito
-- 위치: (셋업 후 채운다, 예: `backend/src/test/java/**`)
-- 실행: (셋업 후 채운다, 예: `./gradlew test`)
+- 위치: `backend/src/test/java/com/ssafy/bidalarm/**` (설정 `src/test/resources/application.yml`)
+- 실행: `cd backend && ./gradlew test` (Windows `gradlew.bat test`). 한 클래스만: `./gradlew test --tests '*클래스이름'`
+- JDK 17~24 필요 (권장 17). Gradle 8.14.3은 JDK 25 이상에서 안 돈다. 더 높은 JDK만 있으면 17을 깔고 Gradle이 17을 쓰게 한다 (`JAVA_HOME`).
+- 테스트 DB: H2 MySQL 호환 모드 (D-18). MySQL 전용 문법(upsert 등)이 H2와 다르면 그 테스트만 Testcontainers로 옮긴다.
 - 꼭 테스트할 것: 금액·통계 계산(정상·경계·예외), 수집·정제(빈 응답·중복·형식 오류), 권한(비로그인·남의 데이터 수정).
-- 포맷: Spotless (셋업 때 추가).
+- 포맷: Spotless + google-java-format. 커밋 전 `./gradlew spotlessApply`, 확인은 `./gradlew spotlessCheck`.
