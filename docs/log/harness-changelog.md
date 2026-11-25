@@ -31,3 +31,4 @@
 | 2026-11-24 | develop(PR #8) 머지 충돌 해결, D-14 반응형 결정 반영 (`features.md` NFR-02, `frontend/CLAUDE.md`) | PR #8·#9가 같은 줄과 D-11 번호를 함께 써 충돌. 리뷰 4번(PC 웹만)과 팀 결정(반응형)이 달라 결정으로 남김 | 방지은 (Claude) |
 | 2026-11-24 | 공용 `docs/status.md`·날짜별 공용 일지는 두지 않는다. 지금 상황은 `/now`, 그날 한 일은 `work-log.md` 한 행 (D-15). `status.md`의 결정 대기·할 일은 backlog로 옮김 | 둘이 같은 파일을 통째로 다시 쓰면 충돌·덮어쓰기, 진행 상태 원본이 GitHub와 둘 (PR #7 handoff 지적과 같음) | 방지은 (Claude) |
 | 2026-11-25 | `docs/decisions.md` → `docs/decisions/D-xx.md`(결정 하나당 파일) + 목록 `README.md`. `/decide` 3장과 문서 경로 수정, 목록은 `merge=union` (D-16) | 한 파일이 하루 만에 113줄, 둘이 끝에 추가하면 충돌·번호 겹침 | 방지은 (Claude) |
+| 2026-11-25 | 백엔드 Gradle 셋업에 맞춰 `backend/CLAUDE.md` 빈칸(빌드 도구·mapper 위치·테스트 명령·Spotless·Lombok 규칙) 채움 (D-18). 의사결정 표를 오래 가는 결정에만 (D-19) | 셋업 전이라 테스트 명령이 비어 `/tdd`를 못 돌림. 작은 선택까지 표로 물어 결정 대기가 쌓임 | 방지은 (Claude) |
