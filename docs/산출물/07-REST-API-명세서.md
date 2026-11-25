@@ -14,6 +14,7 @@
 - 실시간이 아닌 데이터는 수집 기준 시각을 함께 내려 준다: 공공데이터 응답(홈·검색·상세·맞춤)의 `data`에 `collectedAt` (마지막 성공 수집 끝 시각, D-24 2번).
 - 목록 응답은 `data: { items, page, size, totalCount }` (D-24 1번). 공공데이터 목록이면 `collectedAt`도 함께.
 - `page`는 **1부터** 센다 (D-28 1번). `size` 기본 20.
+- 표의 인증 `—`는 비로그인도 된다는 뜻이다. 홈·검색·상세는 **선택 인증**이라 로그인했으면 공고 카드에 `watched`를 채운다 (D-28 2번).
 - Refresh 쿠키 Path는 `/api/auth` (재발급·로그아웃 둘 다 쿠키가 가야 한다, D-24 3번).
 - `{bidNo}`는 공고번호만 받고 최신 차수로 응답한다. 응답에 차수 `bidNoticeOrd`를 넣는다 (D-24 4번).
 
@@ -70,8 +71,8 @@
 | `demandAgencyName` | string | 수요기관명 |
 | `estimatedPrice` | number \| null | 추정가격 |
 | `budgetAmount` | number \| null | 배정예산 |
-| `closeAt` | string \| null | 입찰마감. 입찰마감이 비면 개찰일시 (FR-DATA-04) |
-| `noticeKind` | string | 등록공고 / 변경공고 / 재공고 / 취소공고 |
+| `closeAt` | string \| null | 입찰마감. 입찰마감이 비면 개찰일시 (FR-DATA-04). 취소공고에도 대체할지는 FR-DATA-02·04 `/req` |
+| `noticeKind` | string | 공고종류 `ntceKindNm` 그대로 (등록공고·변경공고·취소공고 등). 재공고는 이 값이 아니라 `reNtceYn`으로 판별하므로(`api-notes.md` 6장) 카드에 재공고 표시가 필요하면 FR-DATA-02 `/req`에서 필드를 정한다 |
 | `isNegotiation` | boolean | 협상에 의한 계약 여부 (낙찰방법코드로 판별) |
 | `watched` | boolean | 우리 회사가 찜했는지. 비로그인이면 `false` (공개 API는 선택 인증) |
 | `score` | number | **맞춤 목록에만**. 점수 계산 규칙은 MATCH-01 `/req` |
@@ -96,9 +97,9 @@
 | `id` | number | 회사 id (GET만) |
 | `name` | string | 회사명 (필수) |
 | `businessNo` | string \| null | 사업자번호 (선택) |
-| `region` | string \| null | 소재 지역. 시·도 17개 중 하나, 조달청 표기 그대로 (예: `광주광역시`) |
+| `region` | string \| null | 소재 지역. 시·도 하나, 조달청 참가가능지역(`prtcptPsblRgnNm`) 표기 그대로 (예: `광주광역시`). 선택지 목록은 실제 값으로 (확인 필요) |
 | `industry` | string \| null | 업종 (화면 표시용 글) |
-| `licenses` | `{ code, name }[]` | 보유 면허. 조달청 면허제한(`lcnsLmtNm` "이름/코드")과 같은 코드 |
+| `licenses` | `{ code, name }[]` | 보유 면허. 조달청 면허제한(`lcnsLmtNm` "이름/코드")과 같은 코드. 면허제한 응답 샘플이 아직 없어 코드 형식은 (확인 필요) |
 
 PUT 요청은 `id`를 뺀 같은 모양. 대표만 수정할 수 있고 구성원은 403 (D-08). 수정 버튼을 보일지는 로그인·내 정보 응답의 역할로 정한다 (USER-02·05).
 
