@@ -19,6 +19,7 @@
 
 ## 규칙
 - 응답 `{ success, data, error }`. 에러 코드는 `대상_이유` (예: `BID_NOT_FOUND`). 예외는 공통 처리기에서 변환한다.
+- 목록은 `data: { items, page, size, totalCount }`, 공공데이터 응답(홈·검색·상세·맞춤)은 `data`에 `collectedAt`(마지막 성공 수집 끝, +09:00). Refresh 쿠키 Path `/api/auth`. `/api/bids/{bidNo}`는 최신 차수로 응답 (D-24).
 - 금액은 정수(원, `long`). 금액·통계 계산에는 단위 테스트 필수.
 - 시간은 KST. 현재 시각은 `Clock`을 주입받는다. API 날짜는 ISO 8601 + `+09:00`.
 - 수집: (공고번호, 차수)로 upsert, 실패 3회 재시도, 수집 로그 기록. 공공 API 필드는 `docs/samples/` 근거만.
