@@ -28,3 +28,4 @@
 | 2026-11-25 | chore/daily-log | 사람별 설정 파일 `.claude/people/<GitHub ID>.md` + 세션 시작 훅이 자기 파일만 넣어 줌 (답변 형식 같은 개인 취향, 예진 담당) | 기능 | |
 | 2026-11-25 | chore/decisions-split | (처리) "결정 번호(D-xx)가 겹치면 먼저 머지된 쪽이 번호를 갖는다" → `docs/decisions/README.md` 규칙에 넣음 (D-16) | 개선 | 처리 |
 | 2026-11-25 | chore/daily-log | 머지 규칙 PR에 같이: D-15 "대가" — `status.md`에 두던 자유 메모(함정·다른 PC에서 이어 가는 법)를 `troubleshooting.md`·`conventions.md`·README로 옮긴다. 다른 PC에서 이어 가기는 `git fetch` → `/now` 한 줄로 안내 (PR #10 리뷰 2번) | 개선 | |
+| 2026-11-25 | chore/personal-settings | (처리) 사람별 설정 파일 + 세션 시작 훅 → `.claude/people/` + `.claude/hooks/personal.sh` (D-17). PC마다 다른 git 이름은 파일 첫 줄 이름 목록으로 맞춘다. 지은 파일은 지은이 만든다 | 기능 | 처리 |
