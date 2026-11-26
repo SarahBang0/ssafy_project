@@ -153,7 +153,7 @@ CREATE TABLE IF NOT EXISTS pre_spec (
     KEY idx_pre_spec_opinion_close_at (opinion_close_at)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
--- ───────── 사용자 파생: 찜·입찰 과정 보드 (D-30). 칼럼은 예진 확인 대기 (D-30 3번) ─────────
+-- ───────── 사용자 파생: 찜·입찰 과정 보드 (D-30). 칼럼은 예진 확인함 (PR #37 리뷰) ─────────
 
 -- 찜 한 건 = 한 행 = 보드 카드 한 장. bid_no·pre_spec_no 중 하나 이상 (D-30 2번). 1차에 둘 다 채우는 것은 서비스 코드가 막는다.
 CREATE TABLE IF NOT EXISTS watch (
@@ -161,7 +161,8 @@ CREATE TABLE IF NOT EXISTS watch (
     company_id  BIGINT        NOT NULL,
     bid_no      VARCHAR(20)   NULL,
     pre_spec_no VARCHAR(20)   NULL,
-    status      VARCHAR(10)   NOT NULL COMMENT '보드 단계 PRE_SPEC 사전규격 / NOTICE 공고 / PREP 준비 / BID 투찰 / RESULT 결과, 포기는 GAVE_UP (D-30 4·5번)',
+    status      VARCHAR(10)   NOT NULL COMMENT '보드 단계 PRE_SPEC 사전규격 / NOTICE 공고 / PREP 준비 / BID 투찰 / RESULT 결과 (D-30 4번)',
+    gave_up_at  DATETIME      NULL COMMENT '포기한 시각. NULL이면 보드에 보임, 되돌리면 NULL (D-30 5번, PR #37 리뷰)',
     memo        VARCHAR(2000) NULL COMMENT 'FR-WATCH-02',
     created_by  BIGINT        NOT NULL,
     updated_by  BIGINT        NOT NULL,
@@ -176,7 +177,7 @@ CREATE TABLE IF NOT EXISTS watch (
     CONSTRAINT fk_watch_created_by FOREIGN KEY (created_by) REFERENCES member (id),
     CONSTRAINT fk_watch_updated_by FOREIGN KEY (updated_by) REFERENCES member (id),
     CONSTRAINT ck_watch_target CHECK (bid_no IS NOT NULL OR pre_spec_no IS NOT NULL),
-    CONSTRAINT ck_watch_status CHECK (status IN ('PRE_SPEC', 'NOTICE', 'PREP', 'BID', 'RESULT', 'GAVE_UP'))
+    CONSTRAINT ck_watch_status CHECK (status IN ('PRE_SPEC', 'NOTICE', 'PREP', 'BID', 'RESULT'))
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
 CREATE TABLE IF NOT EXISTS plan_checklist_item (
