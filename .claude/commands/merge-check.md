@@ -22,7 +22,10 @@ argument-hint: (선택) PR 번호. 비우면 열린 PR 전부
 - develop과: `git --attr-source=$E merge-tree --write-tree --name-only origin/develop <브랜치>`
   - 종료 코드 0 = 충돌 없음, 1 = 충돌. 충돌이면 첫 줄(트리 ID) 다음부터 빈 줄 전까지가 충돌 파일이다.
   - `--attr-source`를 모른다는 오류가 나면 git 버전을 올려야 한다고 알리고 멈춘다.
-- PR끼리 둘씩: 같은 명령에 `<A> <B>`. 하나가 먼저 머지되면 다른 하나가 충돌하는지 본다 (근사치).
+- PR끼리 (A를 먼저 머지한 뒤 B): A가 develop에 들어간 상태를 만들어 B를 시험한다. 참조는 안 바꾸고 개체만 만든다.
+  `T=$(git --attr-source=$E merge-tree --write-tree origin/develop <A> | head -1)` →
+  `C=$(git commit-tree $T -p origin/develop -p <A> -m sim)` → `git --attr-source=$E merge-tree --write-tree --name-only $C <B>`
+  (`merge-tree <A> <B>`는 둘의 공통 조상 기준이라 실제 순서와 다를 수 있다.) A가 develop과 충돌하면 "A를 푼 뒤 다시"로 표시한다.
 - 충돌이면 `--attr-source` 없이 한 번 더 돌려, develop을 받아 로컬 merge하면(union) 풀리는지 표시한다.
 
 ## 3. 결정 번호
