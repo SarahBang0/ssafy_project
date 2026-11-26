@@ -4,14 +4,30 @@
 - 제출물: ERD 이미지(ERDCloud) + `Schema.sql`. DDL은 `Schema.sql`이 원본이고, 이 파일은 구조와 결정만 적는다.
 - `docs/features.md` 7장: 노션 v2의 테이블 표는 11/24 결정 **전** 기준이라 이 파일에서 다시 맞춘다.
 
-> ⚠ **기준 DDL은 설계 때 정한다** (04-WBS 3.2 ERD 확장, 11/25~26): 5회차 DDL(10개 테이블)과 노션 v2 테이블 목록의 이름·구조가 다르다. 아래 「다른 점」 참고.
+> **1차 DDL: [`backend/src/main/resources/schema.sql`](../../backend/src/main/resources/schema.sql)** (D-32). 아래 「1차 테이블」이 그 요약이고, 「다른 점」은 D-32·D-30으로 정했다. 2차 테이블은 그 차수 때 추가한다.
 
 ## ERD 규칙
 
 - 테이블 3종: **공공데이터**(원천 ID 그대로, upsert 키 명시, 수집 시각) · **계산·집계**(계산 시각, 다시 계산 가능) · **사용자 파생**(생성·수정 시각, 작성자 FK)
 - 금액은 정수(BIGINT, 원). 실수형 금지. 날짜·시각은 DATETIME(KST). 빈 값은 NULL.
-- 시계열은 (대상 ID, 날짜) 인덱스. 이름은 snake_case. DB `bid_alarm`, utf8mb4.
+- 시계열은 (대상 ID, 날짜) 인덱스. 이름은 snake_case. DB `bidalarm`(`application.yml`), utf8mb4.
 - 모든 FK는 `CREATE TABLE` 안에 둔다 (순환 참조·ALTER 없음 → ERD 도구 임포트 결과가 SQL과 같다).
+
+## 1차 테이블 (D-32, 13개)
+
+| 구분 | 테이블 | 역할 | 키 |
+|---|---|---|---|
+| 사용자 파생 | `company` | 회사 프로필 + 회사 조건(예산 범위·협상만) | |
+| 사용자 파생 | `member` | 회원. 로그인 ID = 이메일, role OWNER/MEMBER, status ACTIVE/INACTIVE | UK email |
+| 사용자 파생 | `refresh_token` | Refresh 토큰 해시·만료 (D-13). 로그아웃하면 삭제 | UK token_hash |
+| 사용자 파생 | `company_license` · `company_keyword` · `company_category` | 보유 면허 `{code,name}` · 포함/제외 키워드 · 관심 중분류 이름 (D-28) | UK (company, …) |
+| 공공데이터 | `bid` | 공고번호. 찜이 붙는 기준 | PK bid_no |
+| 공공데이터 | `bid_notice` | 차수마다 한 행. 기관 코드·이름, 분류번호·대·중분류명은 칼럼 (D-32 3·6번), `raw_json` | UK (bid_no, bid_ord) |
+| 공공데이터 | `bid_attachment` | 첨부 1~10 | UK (notice_id, seq) |
+| 공공데이터 | `pre_spec` | 사전규격. `bid_notice_nos`가 있으면 맞춤에서 숨김 (D-27), `raw_json` | PK pre_spec_no |
+| 사용자 파생 | `watch` | 찜 = 보드 카드. bid_no·pre_spec_no 중 하나 이상 (CHECK), status 5칸 + 포기 시각 `gave_up_at` (D-30, PR #37 리뷰) | UK (company, bid_no), (company, pre_spec_no) |
+| 사용자 파생 | `plan_checklist_item` | 준비 체크리스트 (FR-PLAN-02) | FK watch |
+| 운영 | `collect_log` | 수집 이력. job_type BID/PRE_SPEC, 다음 구간 = 마지막 SUCCESS range_end | |
 
 ## 5회차 DDL (MVP 10개, 2026-10-29)
 
@@ -50,12 +66,13 @@
 | 알림 | `notification` (UK 회원·대상·종류) | 계산 | 2 |
 | AI 요약 | (Should) `ai_summary` | 계산 | 2 |
 
-## 다른 점 (결정 대기)
+## 다른 점 → 정함
 
-| 항목 | 5회차 DDL | 노션 v2 · 레포 |
-|---|---|---|
-| 공고 | `bid` + `bid_notice` | `bid_notice`만 |
-| 분류 | `bid_category` | `procurement_class` |
-| 찜·보드 | `bid_prep` (status INTERESTED…DROPPED) | `watch` (status = 보드 단계). 보드 단계는 사전규격 → 공고 → 준비 → 투찰 → 결과 (D-04) |
-| 찜 대상 | 공고번호만 | 공고번호 또는 사전규격번호 (D-04) |
-| 로그인 ID | `login_id` + `email` | 이메일 (FR-USER-01) |
+| 항목 | 5회차 DDL | 노션 v2 · 레포 | 정한 것 |
+|---|---|---|---|
+| 공고 | `bid` + `bid_notice` | `bid_notice`만 | `bid` + `bid_notice` (D-32 2번) |
+| 분류 | `bid_category` | `procurement_class` | 테이블 없이 `bid_notice` 칼럼 (D-32 3번) |
+| 기관 | `agency` | - | 1차는 `bid_notice` 코드·이름 칼럼, 테이블은 2차 기관 리뷰 때 (D-32 6번) |
+| 찜·보드 | `bid_prep` (status INTERESTED…DROPPED) | `watch` (status = 보드 단계) | `watch` (D-30) |
+| 찜 대상 | 공고번호만 | 공고번호 또는 사전규격번호 (D-04) | 두 FK 칼럼 중 하나 이상 (D-30) |
+| 로그인 ID | `login_id` + `email` | 이메일 (FR-USER-01) | 이메일만 (D-32 5번) |
