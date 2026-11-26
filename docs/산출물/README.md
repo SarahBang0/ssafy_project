@@ -24,7 +24,7 @@
 | 발표 자료 (PPT/PDF) | [10-발표-자료](10-발표-자료.md) | PPT/PDF는 따로 | 목차·시연 |
 | Back-End 소스 | `backend/` | | 셋업 완료 (D-18) |
 | Front-End 소스 | `frontend/` | | 셋업 완료 (D-20) |
-| DB Schema.sql | `backend/src/main/resources/schema.sql` (D-33) | 03-ERD | 1차 초안 (2차 테이블은 2차 때) |
+| DB Schema.sql | `backend/src/main/resources/schema.sql` (D-32) | 03-ERD | 1차 초안 (2차 테이블은 2차 때) |
 | 활용 데이터 셋 | `docs/samples/` (조달청 응답 샘플) | | 진행 중 |
 
 ## 제출
