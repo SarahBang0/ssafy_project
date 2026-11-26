@@ -39,3 +39,6 @@
 | 2026-11-25 | chore/ci | 위 브랜치 보호 줄 보충: 11/24 결정 "GitHub 보호 규칙은 쓰지 않는다"(`conventions.md` 3장)와 부딪히므로, 켜려면 새 D-xx로 바꾼다 (PR #21 리뷰 5번) | 설계 | |
 | 2026-11-25 | chore/api-samples | 루트 `CLAUDE.md`·`/sample-api` 안내는 "`.env`에 Decoding 키"인데, "일반 인증키" 하나만 보이는 계정도 있다 (`api-notes.md` 6장). 문구를 "Decoding 키 (하나만 보이면 그 일반 인증키)"로 맞출지 (PR #20 리뷰) | 개선 | |
 | 2026-11-25 | chore/screen-list | 배포(OPS-01): 프론트 라우터가 history 모드(`createWebHistory`)라 `/bids/123` 같은 주소에서 새로고침하면 서버가 `index.html`을 돌려줘야 한다 (안 하면 404). 배포 서버 설정에 넣을 것 | 설계 | |
+| 2026-11-26 | chore/schema-sql | `watch` CHECK는 D-30 2번대로 "`bid_no`·`pre_spec_no` 중 하나만"이다. 2차 DATA-10에서 사전규격 찜 행에 `bid_no`를 같이 채우려면 CHECK를 "적어도 하나"로 바꿔야 한다 (D-30 7번과 함께 `/req`) | 설계 | |
+| 2026-11-26 | chore/schema-sql | `member.email`이 UK라 탈퇴(INACTIVE)한 이메일로 다시 가입할 수 없다. 허용할지는 FR-USER-01·05 `/req` | 설계 | |
+| 2026-11-26 | chore/schema-sql | `schema.sql`이 H2(테스트)에서 도는지 이 PC에서 확인 못 함 (JDK 17 없음). PR CI로 확인하고, 실패하면 H2 MySQL 모드 문법 차이를 고친다 | 개선 | |
