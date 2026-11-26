@@ -108,6 +108,7 @@ git config commit.template .gitmessage
 | 프로젝트 기준 | `docs/project-guide.md` | 팀 |
 | 조달청 API 사실 (호출 정보·실측·필드) | `docs/api-notes.md` (실측은 날짜와 함께 추가) · 샘플 `docs/samples/` | `/sample-api` |
 | 작업 단위·진행 상태 | GitHub 이슈 | `/issue`, `/fix` |
+| WBS 상태 칸 (머지된 결과만: 진행 n/m·완료) | `docs/산출물/04-WBS.md` (D-29) | `/pr` (그 PR 안에서) |
 | 코드 변경 이유 | 커밋·PR | 모두 |
 | 규칙·컨벤션·하네스 | 레포 (`CLAUDE.md`, 이 파일, `.claude/`) | PR로 변경 |
 | 하네스 변경 이유 | `docs/log/harness-changelog.md` (행 추가만) | 하네스를 바꾼 사람 |
