@@ -153,7 +153,7 @@ CREATE TABLE IF NOT EXISTS pre_spec (
     KEY idx_pre_spec_opinion_close_at (opinion_close_at)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
--- ───────── 사용자 파생: 찜·입찰 과정 보드 (D-30) ─────────
+-- ───────── 사용자 파생: 찜·입찰 과정 보드 (D-30). 칼럼은 예진 확인 대기 (D-30 3번) ─────────
 
 -- 찜 한 건 = 한 행 = 보드 카드 한 장. bid_no·pre_spec_no 중 하나 이상 (D-30 2번). 1차에 둘 다 채우는 것은 서비스 코드가 막는다.
 CREATE TABLE IF NOT EXISTS watch (
