@@ -155,7 +155,7 @@ CREATE TABLE IF NOT EXISTS pre_spec (
 
 -- ───────── 사용자 파생: 찜·입찰 과정 보드 (D-30) ─────────
 
--- 찜 한 건 = 한 행 = 보드 카드 한 장. bid_no·pre_spec_no 중 하나만 채운다 (D-30 2번).
+-- 찜 한 건 = 한 행 = 보드 카드 한 장. bid_no·pre_spec_no 중 하나 이상 (D-30 2번). 1차에 둘 다 채우는 것은 서비스 코드가 막는다.
 CREATE TABLE IF NOT EXISTS watch (
     id          BIGINT        NOT NULL AUTO_INCREMENT,
     company_id  BIGINT        NOT NULL,
@@ -175,8 +175,7 @@ CREATE TABLE IF NOT EXISTS watch (
     CONSTRAINT fk_watch_pre_spec FOREIGN KEY (pre_spec_no) REFERENCES pre_spec (pre_spec_no),
     CONSTRAINT fk_watch_created_by FOREIGN KEY (created_by) REFERENCES member (id),
     CONSTRAINT fk_watch_updated_by FOREIGN KEY (updated_by) REFERENCES member (id),
-    CONSTRAINT ck_watch_target CHECK ((bid_no IS NULL AND pre_spec_no IS NOT NULL)
-                                   OR (bid_no IS NOT NULL AND pre_spec_no IS NULL)),
+    CONSTRAINT ck_watch_target CHECK (bid_no IS NOT NULL OR pre_spec_no IS NOT NULL),
     CONSTRAINT ck_watch_status CHECK (status IN ('PRE_SPEC', 'NOTICE', 'PREP', 'BID', 'RESULT', 'GAVE_UP'))
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 

@@ -25,7 +25,7 @@
 | 공공데이터 | `bid_notice` | 차수마다 한 행. 기관 코드·이름, 분류번호·대·중분류명은 칼럼 (D-32 3·6번), `raw_json` | UK (bid_no, bid_ord) |
 | 공공데이터 | `bid_attachment` | 첨부 1~10 | UK (notice_id, seq) |
 | 공공데이터 | `pre_spec` | 사전규격. `bid_notice_nos`가 있으면 맞춤에서 숨김 (D-27), `raw_json` | PK pre_spec_no |
-| 사용자 파생 | `watch` | 찜 = 보드 카드. bid_no·pre_spec_no 중 하나 (CHECK), status 5칸 + GAVE_UP (D-30) | UK (company, bid_no), (company, pre_spec_no) |
+| 사용자 파생 | `watch` | 찜 = 보드 카드. bid_no·pre_spec_no 중 하나 이상 (CHECK), status 5칸 + GAVE_UP (D-30) | UK (company, bid_no), (company, pre_spec_no) |
 | 사용자 파생 | `plan_checklist_item` | 준비 체크리스트 (FR-PLAN-02) | FK watch |
 | 운영 | `collect_log` | 수집 이력. job_type BID/PRE_SPEC, 다음 구간 = 마지막 SUCCESS range_end | |
 
@@ -74,5 +74,5 @@
 | 분류 | `bid_category` | `procurement_class` | 테이블 없이 `bid_notice` 칼럼 (D-32 3번) |
 | 기관 | `agency` | - | 1차는 `bid_notice` 코드·이름 칼럼, 테이블은 2차 기관 리뷰 때 (D-32 6번) |
 | 찜·보드 | `bid_prep` (status INTERESTED…DROPPED) | `watch` (status = 보드 단계) | `watch` (D-30) |
-| 찜 대상 | 공고번호만 | 공고번호 또는 사전규격번호 (D-04) | 두 FK 칼럼 중 하나 (D-30) |
+| 찜 대상 | 공고번호만 | 공고번호 또는 사전규격번호 (D-04) | 두 FK 칼럼 중 하나 이상 (D-30) |
 | 로그인 ID | `login_id` + `email` | 이메일 (FR-USER-01) | 이메일만 (D-32 5번) |
