@@ -90,7 +90,7 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 화면: /req → /issue → /ui FR-ID.n (체크리스트 → 구현 → 컴포넌트 테스트 → 리뷰) → /pr
 버그: /fix 증상 또는 #이슈 (원인 조사 → 재현 테스트 → 수정 → 리뷰) → /pr BUG-n
 보조: /sample-api (조달청 API 응답 샘플 저장) · /troubleshoot (트러블슈팅 기록)
-관리: /now (오늘 할 일·다음 행동) · /decide (결정 대기 처리) · /doctor (환경 점검)
+관리: /now (오늘 할 일·다음 행동) · /decide (결정 대기 처리) · /doctor (환경 점검) · /merge-check (PR 충돌·결정 번호 미리 보기)
 ```
 
 | 스킬 (`.claude/commands/`) | 하는 일 | 부르는 에이전트 |
@@ -106,6 +106,7 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 | `/now` | 할 일·기한 지남·결정 대기·PR 상태 요약 + 다음 행동 (읽기 전용) | - |
 | `/decide` | 결정 대기를 4개씩 대안표로 묻고 기록 | - |
 | `/doctor` | git·훅·gh·.env·브랜치 환경 점검 | - |
+| `/merge-check` | 열린 PR을 develop·서로와 GitHub 방식으로 시험 머지 → 충돌 파일·결정 번호 겹침·추천 머지 순서 (읽기 전용) | - |
 
 - 조달청 API 키: 레포 루트 `.env`의 `DATA_GO_KR_SERVICE_KEY=<본인 Decoding 키>` 한 줄.
   Claude는 `.env`를 읽지 않는다. 키는 `scripts/fetch-api-sample.ps1`만 쓴다.
