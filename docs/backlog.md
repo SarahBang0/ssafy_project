@@ -42,3 +42,4 @@
 | 2026-11-26 | chore/schema-sql | `member.email`이 UK라 탈퇴(INACTIVE)한 이메일로 다시 가입할 수 없다. 허용할지는 FR-USER-01·05 `/req` | 설계 | |
 | 2026-11-26 | chore/schema-sql | `schema.sql`이 H2(테스트)에서 도는지 이 PC에서 확인 못 함 (JDK 17 없음). PR CI로 확인하고, 실패하면 H2 MySQL 모드 문법 차이를 고친다 | 개선 | |
 | 2026-11-26 | chore/schema-sql | 공고 목록·검색에서 `bid_no`별 MAX(`bid_ord`)로 최신 차수를 거르는 쿼리를 단순하게 할지 (`bid.latest_notice_id` 또는 `bid_notice.is_latest`, PR #37 예진 제안). 5회차 결정("현재 차수 칼럼은 두지 않는다")·FK 순환 금지와 부딪혀 DATA-02 `/req` 때 실제 쿼리를 보고 정한다 | 설계 | |
+| 2026-11-26 | chore/dummy-data | (처리) 위 "`schema.sql`이 H2에서 도는지 확인 못 함" → PR #37 CI 백엔드 테스트(`BidAlarmApplicationTests`가 H2에 schema.sql 실행) 통과로 확인 | 개선 | 처리 |
