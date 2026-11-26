@@ -10,4 +10,4 @@ D-34는 번호를 **고를 때** 열린 PR을 본다. 그런데 고른 뒤 PR을
 - 대가: 두 사람이 거의 같은 순간에 PR을 열면 여전히 겹칠 수 있다 (그때는 D-34대로 나중에 머지되는 쪽이 바꾼다).
 
 ## 영향
-`.claude/commands/pr.md` 6b, `docs/decisions/README.md` 규칙 한 줄.
+`.claude/commands/pr.md` 6b, `docs/decisions/README.md` 규칙 한 줄, `.claude/commands/decide.md` 3장 참조 한 줄.
