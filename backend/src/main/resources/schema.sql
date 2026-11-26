@@ -1,4 +1,4 @@
--- 공공입찰 알리미 1차 스키마 (D-32). 구조·결정은 docs/산출물/03-ERD.md, 이 파일이 DDL 원본이다.
+-- 공공입찰 알리미 1차 스키마 (D-33). 구조·결정은 docs/산출물/03-ERD.md, 이 파일이 DDL 원본이다.
 -- MySQL 8.4 (DB bidalarm = application.yml, utf8mb4) + 테스트 H2 MySQL 모드가 같이 읽는다. 2차 테이블은 그 차수 때 추가한다.
 -- 규칙: 금액 BIGINT(원) · 시각 DATETIME(KST) · 빈 값 NULL · 모든 FK는 CREATE TABLE 안 · 상태값은 VARCHAR + CHECK.
 -- 운영 DB는 이 파일을 직접 실행한다 (Spring은 내장 DB(H2)에만 자동 실행). 기존 테이블은 지우지 않는다.
@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS company (
 CREATE TABLE IF NOT EXISTS member (
     id            BIGINT       NOT NULL AUTO_INCREMENT,
     company_id    BIGINT       NOT NULL,
-    email         VARCHAR(100) NOT NULL COMMENT '로그인 ID (D-32 5번)',
+    email         VARCHAR(100) NOT NULL COMMENT '로그인 ID (D-33 5번)',
     password_hash VARCHAR(100) NOT NULL COMMENT 'BCrypt',
     name          VARCHAR(50)  NOT NULL,
     role          VARCHAR(10)  NOT NULL COMMENT 'OWNER 대표 / MEMBER 구성원 (D-08)',
@@ -95,7 +95,7 @@ CREATE TABLE IF NOT EXISTS bid_notice (
     is_renotice        BOOLEAN      NULL COMMENT 'reNtceYn',
     prev_bid_no        VARCHAR(20)  NULL COMMENT 'befBidBbancNo 재공고의 이전 공고번호 (수집 전일 수 있어 FK 없음)',
     title              VARCHAR(300) NOT NULL COMMENT 'bidNtceNm',
-    demand_agency_code VARCHAR(20)  NULL COMMENT 'dminsttCd (기관 테이블은 2차, D-32 6번)',
+    demand_agency_code VARCHAR(20)  NULL COMMENT 'dminsttCd (기관 테이블은 2차, D-33 6번)',
     demand_agency_name VARCHAR(100) NULL COMMENT 'dminsttNm',
     notice_agency_code VARCHAR(20)  NULL COMMENT 'ntceInsttCd',
     notice_agency_name VARCHAR(100) NULL COMMENT 'ntceInsttNm',
@@ -108,7 +108,7 @@ CREATE TABLE IF NOT EXISTS bid_notice (
     contract_method    VARCHAR(100) NULL COMMENT 'cntrctCnclsMthdNm',
     award_method_code  VARCHAR(10)  NULL COMMENT 'sucsfbidMthdCd. 협상계약 판별',
     award_method_name  VARCHAR(200) NULL COMMENT 'sucsfbidMthdNm',
-    category_no        VARCHAR(20)  NULL COMMENT 'pubPrcrmntClsfcNo (분류 테이블 없음, D-32 3번)',
+    category_no        VARCHAR(20)  NULL COMMENT 'pubPrcrmntClsfcNo (분류 테이블 없음, D-33 3번)',
     category_name      VARCHAR(100) NULL COMMENT 'pubPrcrmntClsfcNm 세부분류',
     category_lrg_name  VARCHAR(100) NULL COMMENT 'pubPrcrmntLrgClsfcNm 대분류',
     category_mid_name  VARCHAR(100) NULL COMMENT 'pubPrcrmntMidClsfcNm 중분류. 관심 분류와 비교',
