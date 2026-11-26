@@ -43,3 +43,7 @@
 | 2026-11-26 | chore/schema-sql | `schema.sql`이 H2(테스트)에서 도는지 이 PC에서 확인 못 함 (JDK 17 없음). PR CI로 확인하고, 실패하면 H2 MySQL 모드 문법 차이를 고친다 | 개선 | |
 | 2026-11-26 | chore/schema-sql | 공고 목록·검색에서 `bid_no`별 MAX(`bid_ord`)로 최신 차수를 거르는 쿼리를 단순하게 할지 (`bid.latest_notice_id` 또는 `bid_notice.is_latest`, PR #37 예진 제안). 5회차 결정("현재 차수 칼럼은 두지 않는다")·FK 순환 금지와 부딪혀 DATA-02 `/req` 때 실제 쿼리를 보고 정한다 | 설계 | |
 | 2026-11-26 | chore/dummy-data | (처리) 위 "`schema.sql`이 H2에서 도는지 확인 못 함" → PR #37 CI 백엔드 테스트(`BidAlarmApplicationTests`가 H2에 schema.sql 실행) 통과로 확인 | 개선 | 처리 |
+| 2026-11-26 | chore/pr-decision-recheck | `.claude/hooks/guard-push.sh`가 명령 안 `cd`·`git -C`가 아니라 세션 작업 폴더의 브랜치로 판단한다. 메인 폴더가 develop이면 git worktree의 chore 브랜치 push도 막혀 사람이 `!`로 push해야 했다 (11/26). 대상 브랜치를 명령에서 읽도록 고칠지 정한다 | 개선 | |
+| 2026-11-26 | chore/pr-decision-recheck | 07 `BidSummary.demandAgencyName`을 `string \| null`로 (수요기관이 빈 공고가 있을 수 있음), 공고 상세 응답에 `watched`·`memo` (PR #41 리뷰에서 지은이 맡음, BID-03 상세 때) | 설계 | |
+| 2026-11-26 | chore/pr-decision-recheck | 제출용 ERD 이미지(ERDCloud)가 아직 없다. WBS 3.2는 `schema.sql`·03-ERD로 완료 표시했고 이미지는 마무리(7.x) 때 만든다 | 개선 | |
+| 2026-11-26 | chore/pr-decision-recheck | (선택) Windows mysql 기본 cp949로 한글 INSERT가 ERROR 1366 → `--default-character-set=utf8mb4`로 해결한 일을 `/troubleshoot`로 기록할지 (D-36) | 개선 | |
