@@ -10,7 +10,7 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 |---|---|
 | 프로젝트 기준 (강사님 조건·데이터·설계 원칙) | `docs/project-guide.md` |
 | 기능·차수·우선순위·일정 (상위 FR 원본) | `docs/features.md` |
-| 세부 요구사항·수용 기준 | `docs/requirements.md` |
+| 세부 요구사항·수용 기준 | `docs/requirements/<영역>.md` (예: `FR-DATA-01` → `DATA.md`) |
 | 결정 (대안·선택·이유) | `docs/decisions/` (결정 파일, 같은 주제는 묶음 D-25, 목록 `README.md`) |
 | 조달청 API 호출 정보·실측 결과·필드 | `docs/api-notes.md` · 응답 샘플 `docs/samples/` |
 | 커밋·브랜치·이슈·PR·기록 위치 규칙 | `docs/conventions.md` |
@@ -42,7 +42,7 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 ## 작업 범위 규칙 (필수, 예외 없음)
 
 **지금 작업은 브랜치 이름이 정한다.** 메시지마다 훅이 현재 작업을 알려 준다.
-- `feature/12-fr-data-04-1` → `FR-DATA-04.1` 하나. 범위는 `docs/requirements.md`의 그 수용 기준까지.
+- `feature/12-fr-data-04-1` → `FR-DATA-04.1` 하나. 범위는 `docs/requirements/<영역>.md`의 그 수용 기준까지.
 - `fix/23-…` → `BUG-23` 하나.
 
 1. **한 번에 ID 하나만.** 다른 ID의 코드·테스트·설정은 열어 보기만 하고 고치지 않는다.
@@ -119,8 +119,8 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 - 수용 기준은 테스트로 옮길 수 있게 쓴다. 정해지지 않은 것은 스스로 정하지 않고 묻는다.
 - **원본은 하나씩만** 둔다:
   - 상위 FR(팀 결정)·차수·우선순위 → `docs/features.md`
-  - 세부 요구사항·수용 기준 → 레포 `docs/requirements.md` (에이전트가 읽는 곳)
-  - 작업 단위·진행 상태 → GitHub 이슈 (`docs/requirements.md`에는 이슈 번호만 적는다)
+  - 세부 요구사항·수용 기준 → 레포 `docs/requirements/<영역>.md` (에이전트가 읽는 곳)
+  - 작업 단위·진행 상태 → GitHub 이슈 (`docs/requirements/<영역>.md`에는 이슈 번호만 적는다)
   - 결정 이유 → `docs/decisions/`
 
 **GitHub (`/issue`, `/pr`)**: `github-manager`가 `gh` CLI로 처리한다.
@@ -163,6 +163,7 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 - 실시간이 아닌 데이터는 기준 시각을 함께 내려주고 화면에 표시한다. 시간은 KST.
 - CI: `.github/workflows/ci.yml`이 PR마다 백(테스트·포맷)과 프론트(린트·포맷 검사·테스트·빌드)를 돌린다.
   ❌이면 머지하지 않는다. 공통 에디터 설정은 루트 `.editorconfig`.
+- PR 알림: `.github/workflows/mm-notify.yml`이 PR 열림·리뷰·머지·상대 댓글·충돌을 MM 팀 채널로 보낸다. 그 일을 한 사람의 웹훅으로 (Secret `JIEUN_`·`YEJIN_MM_WEBHOOK_URL`, 없으면 `MM_WEBHOOK_URL`, D-41·D-42).
 - 새 라이브러리 추가는 먼저 묻는다 (「의사결정 규칙」 형식).
 
 ## Git 규칙
@@ -177,7 +178,7 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 - 커밋 메시지는 `.githooks/commit-msg`가 검사한다. 막히면 고쳐서 다시 커밋한다. `--no-verify` 금지.
 - **push는 절대 혼자 하지 않는다.** 브랜치·커밋 목록을 보여 주고 명시적 승인을 받은 뒤에만 한다.
   승인은 그 push 한 번에만 해당한다. 모든 `git push`는 확인 창이 뜬다(`.claude/settings.json`).
-- main·develop 대상 push, 강제 push, main/develop 브랜치에서의 push는 `guard-push.sh` 훅이 막는다.
+- main·develop 대상 push, 강제 push, main/develop 브랜치에서 올릴 브랜치를 적지 않은 push는 `guard-push.sh` 훅이 막는다 (`git -C` 포함, D-40).
   막히면 우회하지 말고 작업 브랜치로 옮긴다.
 
 ## 프로젝트 기준 (요약, 전문은 `docs/project-guide.md`)

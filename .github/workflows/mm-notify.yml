@@ -1,0 +1,134 @@
+# MM 알림: PR 상황을 Mattermost 팀 채널로 한 줄씩 보낸다 (D-41).
+# 알리는 것
+#   - PR 열림(Draft는 해제될 때) · 리뷰 승인·변경 요청 · 머지
+#   - PR 작성자가 아닌 사람의 댓글·코멘트 리뷰 (자기 PR에 단 Claude 답글은 빼서 채널이 시끄럽지 않게)
+#   - develop에 머지가 들어온 직후 충돌 상태가 된 열린 PR (Draft 빼고. 안 풀면 다음 머지 때 다시 알림)
+# 보내는 웹훅 = 그 일을 한 사람의 MM 웹훅 (그 사람 이름으로 글이 올라간다, D-42):
+#   SarahBang0 → Secret `JIEUN_MM_WEBHOOK_URL` · yejinina → `YEJIN_MM_WEBHOOK_URL` · 그 밖(봇 등)·비어 있으면 → `MM_WEBHOOK_URL`
+#   충돌 알림은 그 머지를 한 사람의 웹훅으로 보낸다.
+# 웹훅 URL은 저장소 Secret에만 둔다 (Settings → Secrets and variables → Actions). 파일에 쓰지 않는다.
+# GitHub 웹훅에 MM 주소를 바로 넣으면 안 된다: MM 수신 웹훅은 {"text": …} 형식만 받는다.
+# 댓글(issue_comment)·push 이벤트는 기본 브랜치(develop)에 있는 이 파일로 돈다.
+
+name: MM 알림
+
+on:
+  pull_request:
+    types: [opened, ready_for_review, closed]
+  pull_request_review:
+    types: [submitted]
+  issue_comment:
+    types: [created]
+  push:
+    branches: [develop]
+
+# 기본은 권한 없음. 충돌 확인만 PR 목록을 읽는다 (아래 conflicts 잡)
+permissions: {}
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    # 알릴 경우만 돈다
+    if: >-
+      (github.event_name == 'pull_request' && (
+        (github.event.action == 'opened' && !github.event.pull_request.draft) ||
+        github.event.action == 'ready_for_review' ||
+        (github.event.action == 'closed' && github.event.pull_request.merged)
+      )) ||
+      (github.event_name == 'pull_request_review' && (
+        github.event.review.state == 'approved' ||
+        github.event.review.state == 'changes_requested' ||
+        (github.event.review.state == 'commented' && github.event.review.user.login != github.event.pull_request.user.login)
+      )) ||
+      (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
+        github.event.comment.user.login != github.event.issue.user.login &&
+        github.event.comment.user.type != 'Bot')
+    steps:
+      - name: MM으로 보내기
+        # PR 제목 같은 값은 모두 환경변수로 넘긴다. 스크립트에 ${{ }}로 바로 넣으면 제목에 든 글자가 명령으로 실행될 수 있다.
+        env:
+          MM_WEBHOOK_URL: ${{ secrets.MM_WEBHOOK_URL }}
+          JIEUN_MM_WEBHOOK_URL: ${{ secrets.JIEUN_MM_WEBHOOK_URL }}
+          YEJIN_MM_WEBHOOK_URL: ${{ secrets.YEJIN_MM_WEBHOOK_URL }}
+          EVENT: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+          REVIEW_STATE: ${{ github.event.review.state }}
+          NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+          TITLE: ${{ github.event.pull_request.title || github.event.issue.title }}
+          URL: ${{ github.event.comment.html_url || github.event.review.html_url || github.event.pull_request.html_url }}
+          AUTHOR: ${{ github.event.pull_request.user.login || github.event.issue.user.login }}
+          ACTOR: ${{ github.actor }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+          REVIEWERS: ${{ join(github.event.pull_request.requested_reviewers.*.login, ', ') }}
+        run: |
+          # 그 일을 한 사람(ACTOR)의 웹훅. 짝이 없거나 비어 있으면 기본 웹훅
+          case "$ACTOR" in
+            SarahBang0) HOOK="$JIEUN_MM_WEBHOOK_URL" ;;
+            yejinina)   HOOK="$YEJIN_MM_WEBHOOK_URL" ;;
+            *)          HOOK="" ;;
+          esac
+          [ -n "$HOOK" ] || HOOK="$MM_WEBHOOK_URL"
+          if [ -z "$HOOK" ]; then
+            echo "보낼 웹훅 Secret이 없어 알림을 건너뜁니다."
+            exit 0
+          fi
+          case "$EVENT:$ACTION:$REVIEW_STATE" in
+            pull_request:closed:*)                   head="🔀 머지 → $BASE"; who="$ACTOR" ;;
+            pull_request:*)                          head="🆕 리뷰 요청"; who="$AUTHOR" ;;
+            pull_request_review:*:approved)          head="✅ 승인"; who="$ACTOR" ;;
+            pull_request_review:*:changes_requested) head="✏️ 변경 요청"; who="$ACTOR" ;;
+            pull_request_review:*)                   head="💬 리뷰 코멘트"; who="$ACTOR" ;;
+            *)                                       head="💬 댓글"; who="$ACTOR" ;;
+          esac
+          TEXT="$head · [#$NUMBER $TITLE]($URL) · $who"
+          if [ "$EVENT" = "pull_request" ] && [ "$ACTION" != "closed" ] && [ -n "$REVIEWERS" ]; then
+            TEXT="$TEXT → 리뷰어 $REVIEWERS"
+          fi
+          export TEXT
+          python3 -c 'import json, os; print(json.dumps({"text": os.environ["TEXT"]}))' \
+            | curl -sS --fail -X POST -H 'Content-Type: application/json' --data-binary @- "$HOOK"
+
+  conflicts:
+    # develop에 머지(push)가 들어오면, 열린 PR 중 충돌 상태가 된 것을 작성자와 함께 알린다
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    steps:
+      - name: 충돌 PR 찾아 MM으로 보내기
+        env:
+          MM_WEBHOOK_URL: ${{ secrets.MM_WEBHOOK_URL }}
+          JIEUN_MM_WEBHOOK_URL: ${{ secrets.JIEUN_MM_WEBHOOK_URL }}
+          YEJIN_MM_WEBHOOK_URL: ${{ secrets.YEJIN_MM_WEBHOOK_URL }}
+          ACTOR: ${{ github.actor }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ -z "$MM_WEBHOOK_URL$JIEUN_MM_WEBHOOK_URL$YEJIN_MM_WEBHOOK_URL" ]; then
+            echo "보낼 웹훅 Secret이 없어 알림을 건너뜁니다."
+            exit 0
+          fi
+          # 머지 직후에는 GitHub가 충돌 여부를 계산 중(UNKNOWN)이라 잠깐 기다렸다가 다시 묻는다 (최대 약 1분 20초)
+          sleep 20
+          for i in 1 2 3 4; do
+            gh pr list --repo "$REPO" --state open --limit 50 --json number,title,url,author,isDraft,mergeable > prs.json
+            unknown=$(python3 -c 'import json; print(sum(p["mergeable"] == "UNKNOWN" for p in json.load(open("prs.json", encoding="utf-8"))))')
+            [ "$unknown" = "0" ] && break
+            sleep 15
+          done
+          python3 - <<'EOF'
+          import json, os, urllib.request
+          # 그 머지를 한 사람(ACTOR)의 웹훅. 짝이 없거나 비어 있으면 기본 웹훅
+          hook = {"SarahBang0": os.environ.get("JIEUN_MM_WEBHOOK_URL"), "yejinina": os.environ.get("YEJIN_MM_WEBHOOK_URL")}.get(os.environ["ACTOR"]) or os.environ.get("MM_WEBHOOK_URL")
+          if not hook:
+              print("보낼 웹훅이 없어 알림을 건너뜁니다.")
+              raise SystemExit(0)
+          for p in json.load(open("prs.json", encoding="utf-8")):
+              if p["mergeable"] != "CONFLICTING" or p["isDraft"]:
+                  continue
+              text = f"⚠️ 충돌 · [#{p['number']} {p['title']}]({p['url']}) · {p['author']['login']} — develop을 받아 풀어 주세요"
+              req = urllib.request.Request(hook, data=json.dumps({"text": text}).encode(),
+                                           headers={"Content-Type": "application/json"}, method="POST")
+              urllib.request.urlopen(req, timeout=10).read()
+              print("보냄:", p["number"])
+          EOF

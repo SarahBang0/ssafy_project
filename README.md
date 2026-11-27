@@ -44,7 +44,7 @@ gh auth login -h github.com -p https -w && gh auth setup-git   # 로그인 (/iss
 | `docs/features.md` · `docs/decisions/` | 기능·차수·일정의 원본 · 결정 기록 (결정 파일 `D-xx.md`, 같은 주제는 파일 하나 D-25, 목록 `README.md`) |
 | `docs/api-notes.md` | 조달청 API 호출 정보·실측 결과·필드 매핑. 노션 「API 확인 기록」에서 옮김 |
 | `docs/conventions.md` | 커밋·브랜치·이슈·PR·라벨·기록 위치 규칙의 원본 |
-| `docs/requirements.md` | 세부 요구사항과 수용 기준 (`/req`가 만든다. 아직 없음) |
+| `docs/requirements/<영역>.md` | 영역별 세부 요구사항과 수용 기준 (`/req`가 만든다. 예: `DATA.md`) |
 | `docs/samples/` | 조달청 API 실제 응답 샘플. 에이전트는 API 필드를 여기서만 확인한다 (`/sample-api`가 만든다. 아직 없음) |
 | `docs/backlog.md` | 작업 중 발견했지만 지금 작업 범위가 아니라 손대지 않은 것 (버그·개선·기능). 줄을 추가만 하고, 팀이 보고 FR·버그 이슈로 올리거나 버린다 |
 | `docs/log/` | 구현 기록: `work-log.md`(작업자마다 하루 한 행, 그날 마지막 `/pr`) · `harness-changelog.md`(하네스 변경 이유) · `troubleshooting.md`(`/troubleshoot`). 행 추가만 한다 |
