@@ -51,3 +51,4 @@
 | 2026-11-26 | chore/req-fr-data-01 | 수집 스케줄러 겹침 실행 방지(이전 회차가 2시간 넘게 돌 때). 지금은 Spring 기본 단일 스레드 스케줄러가 막아 FR-DATA-01.6 수용 기준에서 뺌 | 개선 | |
 | 2026-11-26 | chore/req-fr-data-01 | 첨부 `bid_attachment` 저장을 어느 FR에서 할지 `features.md`에 없다 (테이블은 `schema.sql`에 있음). 예진과 정한다 | 설계 | |
 | 2026-11-27 | chore/req-fr-data-01 | (처리) 위 11/25 "세부 요구사항을 영역별 파일 `docs/requirements/<영역>.md`로" → `DATA.md` 첫 파일, 하네스·문서 14개 파일(23곳)의 `docs/requirements.md` 경로를 `docs/requirements/<영역>.md`로 바꿈. `task-reminder.sh`는 브랜치 ID에서 영역을 읽음 | 설계 | 처리 |
+| 2026-11-27 | chore/decide-features-8 | (처리) 위 11/25 "배포(OPS-01): history 모드 새로고침 404" → EC2 한 대 + Nginx `try_files`로 (D-39 1번). 설정은 OPS-01 `/req` | 설계 | 처리 |
