@@ -43,11 +43,13 @@
 | 회사 프로필 ✏️ | GET / PUT | `/api/companies/me` | ✅ (수정은 대표) | USER-03 |
 | 회사 조건 ✏️ | GET / PUT | `/api/companies/me/conditions` | ✅ (수정은 대표) | USER-04 |
 | 맞춤 목록 (사전규격 포함) ✏️ | GET | `/api/bids/recommended?page=&size=` → `data: { preSpecs(최대 5, 첫 페이지만·나머지 `[]`), items, page, size, totalCount, collectedAt }` (D-27) | ✅ | MATCH-01 |
-| 찜 / 해제 ✏️ | POST / DELETE | `/api/watches/{bidNo}` · 사전규격 찜 경로 (정할 것) | ✅ | WATCH-01 |
-| 메모 | PATCH | `/api/watches/{bidNo}/memo` | ✅ | WATCH-02 |
-| 내 찜 목록 | GET | `/api/watches?sort=closeAt` | ✅ | WATCH-03 |
-| 보드 ✏️ | GET | `/api/plans` | ✅ | PLAN-01 |
+| 공고 찜 / 해제 ✏️ | POST / DELETE | `/api/watches/{bidNo}` | ✅ | WATCH-01 |
+| 사전규격 찜 / 해제 ✏️ | POST / DELETE | `/api/watches/pre-specs/{preSpecNo}` (D-30 2번, D-37 1번) | ✅ | WATCH-01 |
+| 메모 | PATCH | `/api/watches/{bidNo}/memo` · `/api/watches/pre-specs/{preSpecNo}/memo` (D-37 1번) | ✅ | WATCH-02 |
+| 내 찜 목록 ✏️ | GET | `/api/watches?sort=closeAt&page=&size=` (공고·사전규격 찜을 한 목록, D-37 2번) | ✅ | WATCH-03 |
+| 보드 ✏️ | GET | `/api/plans` (페이지 없음, D-37 4번) | ✅ | PLAN-01 |
 | 단계 변경 ✏️ | PATCH | `/api/plans/{watchId}/stage` | ✅ | PLAN-01 |
+| 포기 / 되돌리기 ✏️ | POST / DELETE | `/api/plans/{watchId}/give-up` (D-30 5번, D-37 3번) | ✅ | PLAN-01 |
 | 체크리스트 | GET / POST | `/api/plans/{watchId}/checklist` | ✅ | PLAN-02 |
 | 체크 항목 수정·삭제 | PATCH / DELETE | `/api/checklist-items/{itemId}` | ✅ | PLAN-02 |
 | 사전규격 목록·상세 ✏️ | (정할 것) | | — | DATA-09 |
@@ -59,7 +61,7 @@
 
 화면 목 데이터의 기준이다 (D-26 2번: 회사·조건·맞춤 화면은 이 필드로 12/2 전에 목을 만든다). 정한 이유는 D-28.
 금액은 원 단위 정수(`number`), 날짜·시각은 ISO 8601 + `+09:00`, 값이 없으면 `null`.
-찜·보드 필드는 예진이 채운다 (D-26).
+찜·보드 필드는 예진이 채운다 (D-26) → 아래 「찜·보드」 (D-37).
 
 ### 공고 카드 `BidSummary` (홈·검색·맞춤·찜 목록 공통, D-28 2번)
 
@@ -124,6 +126,78 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 - `preSpecs`는 점수순 최대 5개, `page`가 1일 때만 채우고 그 뒤는 `[]` (D-27 3번). `items`는 점수순.
 - 조건이 비었을 때 무엇을 주는지는 MATCH-01 `/req` (06 맞춤 목록 행).
 
+### 찜·보드 (WATCH-01~03, PLAN-01·02, D-30·D-37)
+
+- 찜은 **회사 단위**다. 같은 회사 구성원은 누구나 찜·메모·단계 변경을 할 수 있다 (1차는 모두 대표). 다른 회사의 `watchId`·`itemId`면 404 `WATCH_NOT_FOUND` (있는지도 알리지 않는다).
+- `stage`는 보드 단계 (DB `watch.status`): `PRE_SPEC` 사전규격 · `NOTICE` 공고 · `PREP` 준비 · `BID` 투찰 · `RESULT` 결과 (D-30 4번). `targetType`은 `BID` 공고 찜 · `PRE_SPEC` 사전규격 찜.
+- `closeAt`은 공고 찜이면 입찰마감(`BidSummary.closeAt`), 사전규격 찜이면 의견 마감(`opinionCloseAt`)이다. `closed`(마감 지남)는 서버 시계(KST)로 계산한다 (시계 주입, D-26 TDD). D-day 글자는 프론트가 `closeAt`으로 만든다 (공고 카드와 같다).
+- 공공데이터가 들어 있는 목록이라 내 찜 목록·보드 응답에도 `collectedAt`을 넣는다 (D-24 2번, NFR-04).
+
+**찜·메모** (대상별 경로 두 벌, D-37 1번)
+
+| 요청 | 응답 `data` | 규칙 |
+|---|---|---|
+| `POST /api/watches/{bidNo}` | `{ watchId, stage: "NOTICE" }` | 처음이면 201, 이미 찜했으면 200으로 같은 값 (토글을 두 번 눌러도 오류 없음). 공고가 없으면 404 `BID_NOT_FOUND`. 찜하면 기본 체크리스트 4개(서류 확인·제안서·가격 결정·투찰)를 만든다 (제안, PLAN-02 `/req` 때 확인) |
+| `POST /api/watches/pre-specs/{preSpecNo}` | `{ watchId, stage: "PRE_SPEC" }` | 위와 같다. 사전규격이 없으면 404 `PRE_SPEC_NOT_FOUND` |
+| `DELETE` (위 두 경로) | `null` | 체크리스트도 함께 지운다 (FK `ON DELETE CASCADE`). 찜하지 않았어도 성공 (멱등) |
+| `PATCH …/memo` (위 두 경로 + `/memo`) | `{ watchId, memo }` | 요청 `{ "memo": "…" }`. `null`이나 빈 문자열이면 메모를 지운다. 최대 2000자. 찜하지 않았으면 404 `WATCH_NOT_FOUND` |
+
+**내 찜 목록** `GET /api/watches?sort=closeAt&page=&size=` → `data: { items: [WatchItem], page, size, totalCount, collectedAt }` (D-37 2번)
+
+| 필드 | 타입 | 뜻 |
+|---|---|---|
+| `watchId` | number | 되돌리기·보드로 가기에 쓴다 |
+| `targetType` | string | `BID` / `PRE_SPEC` |
+| `bid` | `BidSummary` \| null | 공고 찜이면 공고 카드 (`watched`는 늘 `true`, `score` 없음) |
+| `preSpec` | `PreSpecSummary` \| null | 사전규격 찜이면 사전규격 카드 |
+| `memo` | string \| null | 메모 (FR-WATCH-02) |
+| `stage` | string | 보드 단계 |
+| `gaveUpAt` | string \| null | 포기한 시각. 있으면 "포기" 표시 + 되돌리기 (D-30 5번) |
+| `closeAt` | string \| null | 정렬 기준 (위 공통 규칙) |
+| `closed` | boolean | 마감 지남 |
+| `canceled` | boolean | 취소공고 (공고 찜만. 사전규격 찜은 `false`) |
+
+- 마감순: `closeAt` 오름차순, `null`은 맨 뒤. 마감 지난 찜·포기한 찜도 숨기지 않고 표시한다 (FR-WATCH-03, D-30 5번).
+
+**보드** `GET /api/plans` → `data: { items: [PlanCard], collectedAt }` (D-37 4번)
+
+| 필드 | 타입 | 뜻 |
+|---|---|---|
+| `watchId` | number | 카드 열기·옮기기·포기에 쓴다 |
+| `stage` | string | 놓일 칸 |
+| `targetType` | string | `BID` / `PRE_SPEC` |
+| `bidNoticeNo` | string \| null | 공고 찜이면 공고번호 (`/bids/:bidNo`) |
+| `preSpecNo` | string \| null | 사전규격 찜이면 사전규격번호 |
+| `title` | string | 공고명 또는 사업명 |
+| `demandAgencyName` | string \| null | 수요기관명 |
+| `closeAt` | string \| null | 입찰마감 또는 의견 마감 (카드의 "의견 D-1") |
+| `closed` | boolean | 마감 지남 |
+| `canceled` | boolean | 취소공고 |
+| `checklistDone` | number | 완료한 항목 수 |
+| `checklistTotal` | number | 전체 항목 수. 진행률 = 완료/전체 (FR-PLAN-02) |
+
+- 포기한 카드는 빼고 전부 준다. **페이지 없음**: 보드는 한 화면에 다 보여야 해서 D-24 1번 목록 모양의 예외다. 칸 안 순서는 `closeAt` 오름차순, `null`은 맨 뒤.
+
+**단계 변경·포기** (D-37 3번)
+
+| 요청 | 응답 `data` | 규칙 |
+|---|---|---|
+| `PATCH /api/plans/{watchId}/stage` | `{ watchId, stage }` | 요청 `{ "stage": "PREP" }`. 5칸 어디로든 옮길 수 있다. 포기한 카드면 409 `WATCH_GAVE_UP` (제안, PLAN-01 `/req` 때 확인) |
+| `POST /api/plans/{watchId}/give-up` | `{ watchId, gaveUpAt }` | `gave_up_at`에 지금 시각. 이미 포기했으면 그대로 (멱등) |
+| `DELETE /api/plans/{watchId}/give-up` | `{ watchId, stage, gaveUpAt: null }` | 되돌리기. `gave_up_at`만 NULL로 바꿔 원래 칸으로 돌아간다 (D-30 추가) |
+
+**체크리스트** — 항목 `ChecklistItem`: `{ itemId, title, done, sortOrder }`
+
+| 요청 | 응답 `data` | 규칙 |
+|---|---|---|
+| `GET /api/plans/{watchId}/checklist` | `{ items: [ChecklistItem] }` | `sortOrder` 순 |
+| `POST /api/plans/{watchId}/checklist` | `ChecklistItem` (201) | 요청 `{ "title": "…" }` (1~100자). 맨 뒤에 붙는다 |
+| `PATCH /api/checklist-items/{itemId}` | `ChecklistItem` | 요청 `{ "title"?, "done"? }` |
+| `DELETE /api/checklist-items/{itemId}` | `null` | 기본 항목도 지울 수 있다 (제안, PLAN-02 `/req` 때 확인) |
+
+**공고 상세의 찜 필드** (아래 「할 일」 2번): `GET /api/bids/{bidNo}` 응답에 `watched` (boolean)·`memo` (string \| null)를 넣는다.
+로그인하지 않았거나 찜하지 않았으면 `false`·`null`. 메모 저장은 `PATCH /api/watches/{bidNo}/memo`라 상세에 `watchId`는 필요 없다 (D-37 1번). 상세 응답의 나머지 필드는 지은.
+
 ## 2차 API
 
 | 기능 | Method | URL | 인증 | FR |
@@ -153,10 +227,10 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 
 ## 할 일
 
-- [ ] 1차 행마다 요청·응답 필드 채우기 (화면 설계서와 함께). 회사·조건·맞춤·공고 카드는 「1차 응답 필드」에 채움 (D-28). 찜·보드는 예진 (D-26)
-- [ ] 공고 상세(`GET /api/bids/{bidNo}`) 응답에 로그인했으면 찜 여부·메모 포함 (선택 인증, PR #32 리뷰). 목록은 공고 카드 `watched`로 해결
+- [ ] 1차 행마다 요청·응답 필드 채우기 (화면 설계서와 함께). 회사·조건·맞춤·공고 카드는 「1차 응답 필드」에 채움 (D-28). 찜·보드는 「찜·보드」에 채움 (예진, D-37). 남은 것: 회원·인증·홈·검색·상세
+- [x] 공고 상세(`GET /api/bids/{bidNo}`) 응답에 로그인했으면 찜 여부·메모 포함 (선택 인증, PR #32 리뷰). 목록은 공고 카드 `watched`로 해결 → `watched`·`memo` 두 필드 (「찜·보드」, D-37)
 - [ ] 관심 분류(중분류)·면허 코드 선택지를 어디서 줄지 (목록 API 또는 고정 목록, D-28)
-- [ ] 에러 코드 목록 (예: `BID_NOT_FOUND`, `UNAUTHORIZED`)
+- [ ] 에러 코드 목록 (예: `BID_NOT_FOUND`, `UNAUTHORIZED`). 찜·보드가 쓰는 것: `PRE_SPEC_NOT_FOUND`·`WATCH_NOT_FOUND`·`WATCH_GAVE_UP` (D-37)
 - [ ] `agencyCode`가 API에 있는지 확인 (없으면 내부 id) — 5회차 DDL의 "(확인 필요)"
 - [x] 목록 응답 모양 → D-24 1번 (안: `data: { items, page, size, totalCount }`, 예진 제안) — 검색·맞춤·찜·게시판·알림 목록이 같은 페이지 컴포넌트를 쓴다
 - [x] 수집 기준 시각 필드 이름 → D-24 2번 (안: `collectedAt`, 예진 제안) — 공공데이터 화면의 "○시 기준" (NFR-04)
