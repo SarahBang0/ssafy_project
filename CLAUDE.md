@@ -11,7 +11,7 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 | 프로젝트 기준 (강사님 조건·데이터·설계 원칙) | `docs/project-guide.md` |
 | 기능·차수·우선순위·일정 (상위 FR 원본) | `docs/features.md` |
 | 세부 요구사항·수용 기준 | `docs/requirements/<영역>.md` (예: `FR-DATA-01` → `DATA.md`) |
-| 결정 (대안·선택·이유) | `docs/decisions/` (결정 파일, 같은 주제는 묶음 D-25, 목록 `README.md`) |
+| 결정 (대안·선택·이유) | `docs/decisions/` (결정 파일, 같은 주제는 묶음 D-25, 파일 이름이 목록 D-43) |
 | 조달청 API 호출 정보·실측 결과·필드 | `docs/api-notes.md` · 응답 샘플 `docs/samples/` |
 | 커밋·브랜치·이슈·PR·기록 위치 규칙 | `docs/conventions.md` |
 | 제출 산출물 (WBS·ERD·화면 설계·API 명세 등) | `docs/산출물/` (화면 `06`, API `07`, 목록 `README.md`) |
@@ -27,9 +27,9 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 2. **구현**: 요구사항 ID 하나 단위로 작게 작업한다.
 3. **작업 후 기록** (끄라고 하지 않는 한 기본). 모두 레포에 남긴다:
    - 작업 로그 `docs/log/work-log.md`: 작업자마다 하루 한 행. `/pr`이 그날 마지막 PR에 넣는다.
-   - 하네스 변경 이유 `docs/log/harness-changelog.md` · 트러블슈팅 `docs/log/troubleshooting.md`.
+   - 하네스 변경 이유 `docs/log/harness-changelog.md` (하네스 수정은 김예진, D-43) · 트러블슈팅 `docs/log/troubleshooting.md`.
    - 결정(범위·스택·구조·규칙) `docs/decisions/` · 기능·차수·일정 `docs/features.md`.
-   - 진행 상태는 GitHub 이슈·PR. WBS 상태 칸은 `/pr`이 같은 PR에서 고친다 (D-29). 범위 밖 발견은 `docs/backlog.md`.
+   - 진행 상태는 GitHub 이슈·PR. WBS 상태 칸은 `/pr`이 같은 PR에서 고친다 (D-29). 범위 밖 발견은 `docs/backlog.md`의 내 절 (D-43).
 4. 기록 파일(`docs/log/`·`backlog.md`·`docs/decisions/`)은 **추가만** 한다. 기존 기록(표의 행·결정 항목)은 고치지 않는다.
 5. **규칙·하네스의 원본은 레포**(`CLAUDE.md`, `docs/conventions.md`, `.claude/`)다.
    무엇을 어디에 기록하는지는 `docs/conventions.md` 8장.
@@ -47,7 +47,7 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 
 1. **한 번에 ID 하나만.** 다른 ID의 코드·테스트·설정은 열어 보기만 하고 고치지 않는다.
 2. **범위 밖을 발견하면 멈춘다.** 버그·리팩터링 거리·더 좋은 설계·다음 기능도 고치지 않는다.
-   `docs/backlog.md`에 한 줄 적고, 사용자에게 한 줄로 보고한 뒤 원래 작업으로 돌아간다.
+   `docs/backlog.md`의 내 절 맨 아래에 한 줄 적고 (D-43), 사용자에게 한 줄로 보고한 뒤 원래 작업으로 돌아간다.
 3. **확장 설계 금지.** 수용 기준에 없는 일반화·미래 대비 구조·추가 옵션·새 라이브러리를 넣지 않는다.
    "나중에 필요할 것 같다"는 backlog로 보낸다.
 4. **지금 작업을 끝내기 전에 다른 작업을 시작하지 않는다.** 실패 중인 테스트·미완 리뷰부터 마친다.

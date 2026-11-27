@@ -4,7 +4,12 @@
 
 - Claude와 사람 모두 여기에 **한 줄씩 추가만** 한다. 지금 작업 중에 이 목록의 일을 처리하지 않는다.
 - 팀이 주기적으로 보고 `처리` 칸을 채운다: 새 FR로 올림(`docs/features.md`) · 버그 이슈로 올림(`/fix`) · 버림.
-- 두 사람이 동시에 줄을 추가해도 충돌하지 않게 `.gitattributes`에서 `merge=union`으로 설정했다. 그래서 **기존 줄은 고치지 말고 새 줄만 추가**한다 (처리 결과도 새 줄로).
+- **11/28부터는 맨 아래 사람별 절(「김예진」·「방지은」) 중 내 절의 표 맨 아래에만 쓴다** (D-43). 절이 다르면 두 사람 PR이 동시에 열려도 충돌하지 않는다.
+  GitHub는 `.gitattributes`의 `merge=union`을 무시해서, 표 하나의 맨 끝에 같이 쓰면 충돌한다 (`docs/log/troubleshooting.md` 11/24).
+- **기존 줄은 고치지 말고 새 줄만 추가**한다. 처리 결과도 새 줄로, **처리한 사람의 절**에 쓴다 (예: 「(처리) 지은 11/25 "…" → …」).
+- 내 절은 git 사용자 이름으로 정한다 (`.claude/people/<GitHub ID>.md` 첫 줄 이름 목록, D-17). 못 찾으면 쓰기 전에 묻는다.
+
+## 11/27까지 (함께 쓴 표)
 
 | 날짜 | 발견한 작업 ID | 내용 | 종류 (버그/개선/기능/설계) | 처리 |
 |---|---|---|---|---|
@@ -54,3 +59,13 @@
 | 2026-11-27 | chore/guard-push-explicit-branch | (처리) 11/26 "`guard-push.sh`가 worktree의 chore 브랜치 push도 막는다"(PR #53 줄) → 브랜치를 적은 push는 3번 규칙 제외, `git -C` 우회도 막음 (D-40) | 개선 | 처리 |
 | 2026-11-27 | - (chore/work-log-1127) | 프론트 `npm ci` 때 moderate 취약점 5개 (`npm audit`): 모두 devDependency `@vue/test-utils` → `js-beautify` → `editorconfig`·`glob` → `minimatch` 경로 (glob AbortSignal 우회, minimatch DoS). 테스트 도구라 배포 화면에는 안 들어간다. 고치려면 `npm audit fix --force`(@vue/test-utils 버전 변경). 고칠지·언제 할지 정한다 | 개선 | |
 | 2026-11-27 | - (PR #58 D-40) | push 차단 훅이 명령 전체 글자를 보므로, `gh pr comment` heredoc 본문이나 `printf`로 쓰는 글자에 `git push origin heads/develop` 같은 예시가 있으면 push가 아닌데도 막는다 (11/27 #58 답글·이 backlog 줄이 막힘, 내용을 파일로 빼서 우회). 막는 쪽 오탐이라 위험은 없음. 고칠지(따옴표·heredoc 안은 보지 않기) 정한다 | 개선 | |
+
+## 김예진
+
+| 날짜 | 발견한 작업 ID | 내용 | 종류 (버그/개선/기능/설계) | 처리 |
+|---|---|---|---|---|
+
+## 방지은
+
+| 날짜 | 발견한 작업 ID | 내용 | 종류 (버그/개선/기능/설계) | 처리 |
+|---|---|---|---|---|

@@ -29,7 +29,7 @@ argument-hint: (선택) PR 번호. 비우면 열린 PR 전부
 - 충돌이면 `--attr-source` 없이 한 번 더 돌려, develop을 받아 로컬 merge하면(union) 풀리는지 표시한다.
 
 ## 3. 결정 번호
-- develop 목록의 마지막 번호: `docs/decisions/README.md` 표에서 가장 큰 `D-xx`.
+- develop의 마지막 번호: `docs/decisions/D-*.md` 파일 이름에서 가장 큰 `D-xx` (목록 표는 D-43 줄에서 멈춤, D-43).
 - 브랜치마다 새로 추가한 결정: `git diff --name-only --diff-filter=A origin/develop...<브랜치> -- docs/decisions`
 - 두 브랜치가 같은 번호를 쓰거나 develop에 이미 있는 번호를 쓰면 🔴 겹침.
 - 다음 빈 번호 = develop 목록·열린 PR·안 올린 브랜치가 쓰는 번호 중 가장 큰 것 + 1.
@@ -41,9 +41,9 @@ argument-hint: (선택) PR 번호. 비우면 열린 PR 전부
 2. 🔢 **결정 번호**: 번호 · 쓰는 PR(브랜치) · 상태 · 다음 빈 번호
 3. ➡️ **추천 머지 순서**: 순서 · PR · 이유
    - 충돌 없는 것 먼저. 다른 PR이 가리키는 결정(D-xx)을 가진 PR을 먼저.
-   - 기록 파일(`docs/decisions/README.md`·`docs/log/*`)만 겹치면 결정 번호 순서로.
+   - 기록 파일(`docs/log/*`·`docs/backlog.md`)만 겹치면 결정 번호 순서로.
    - 나중에 머지되는 PR이 할 일: develop을 받아 merge하면 union이 풀지만 내 줄이 위에 온다.
-     결정 목록은 번호 순서로 손으로 맞춘다.
+     develop 줄 다음에 내 줄이 오게 손으로 맞춘다.
 - 충돌·겹침이 없으면 "충돌 없음" 한 줄만 쓴다.
 
 ## 5. 다음 행동

@@ -111,11 +111,11 @@ git config commit.template .gitmessage
 | WBS 상태 칸 (머지된 결과만: 진행 n/m·완료) | `docs/산출물/04-WBS.md` (D-29) | `/pr` (그 PR 안에서) |
 | 코드 변경 이유 | 커밋·PR | 모두 |
 | 규칙·컨벤션·하네스 | 레포 (`CLAUDE.md`, 이 파일, `.claude/`) | PR로 변경 |
-| 하네스 변경 이유 | `docs/log/harness-changelog.md` (행 추가만) | 하네스를 바꾼 사람 |
+| 하네스 변경 이유 | `docs/log/harness-changelog.md` (행 추가만) | 김예진 (하네스 담당, D-43) |
 | AI 작업 로그 | `docs/log/work-log.md` (작업자마다 하루 한 행, 그날 마지막 PR에) | `/pr` |
 | 트러블슈팅 | `docs/log/troubleshooting.md` | `/troubleshoot` |
-| 범위 밖 발견 (지금 안 하는 일) | `docs/backlog.md` (줄 추가만) | 발견한 사람·`/tdd`·`/fix` |
-| 오래 가는 결정 (범위·스택·구조·규칙) | `docs/decisions/D-xx-짧은-제목.md` (같은 주제는 파일 하나 D-25, 이름·번호 D-34. 목록 `README.md`에 한 줄. 추가만) | 결정한 사람·`/decide` |
+| 범위 밖 발견 (지금 안 하는 일) | `docs/backlog.md` (한 파일 안 사람별 절, 내 절 맨 아래에 줄 추가만 D-43) | 발견한 사람·`/tdd`·`/fix`·`/ui` |
+| 오래 가는 결정 (범위·스택·구조·규칙) | `docs/decisions/D-xx-짧은-제목.md` (같은 주제는 파일 하나 D-25, 이름·번호 D-34·D-43. 목록 `README.md`는 D-43 줄에서 멈춤, 파일 이름이 목록. 추가만) | 결정한 사람·`/decide` |
 | 개인 취향 (답변 형식 등, 팀 규칙 아님) | `.claude/people/<GitHub ID>.md` (첫 줄 git 이름 목록, D-17) | 각자 자기 파일만 |
 
 - 같은 내용을 두 곳에 복사하지 않는다. 다른 곳에서는 **링크**만 건다.
