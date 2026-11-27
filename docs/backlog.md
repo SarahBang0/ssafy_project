@@ -43,3 +43,4 @@
 | 2026-11-26 | chore/schema-sql | `schema.sql`이 H2(테스트)에서 도는지 이 PC에서 확인 못 함 (JDK 17 없음). PR CI로 확인하고, 실패하면 H2 MySQL 모드 문법 차이를 고친다 | 개선 | |
 | 2026-11-26 | chore/schema-sql | 공고 목록·검색에서 `bid_no`별 MAX(`bid_ord`)로 최신 차수를 거르는 쿼리를 단순하게 할지 (`bid.latest_notice_id` 또는 `bid_notice.is_latest`, PR #37 예진 제안). 5회차 결정("현재 차수 칼럼은 두지 않는다")·FK 순환 금지와 부딪혀 DATA-02 `/req` 때 실제 쿼리를 보고 정한다 | 설계 | |
 | 2026-11-26 | chore/dummy-data | (처리) 위 "`schema.sql`이 H2에서 도는지 확인 못 함" → PR #37 CI 백엔드 테스트(`BidAlarmApplicationTests`가 H2에 schema.sql 실행) 통과로 확인 | 개선 | 처리 |
+| 2026-11-27 | - (chore/work-log-1127) | 프론트 `npm ci` 때 moderate 취약점 5개 (`npm audit`): 모두 devDependency `@vue/test-utils` → `js-beautify` → `editorconfig`·`glob` → `minimatch` 경로 (glob AbortSignal 우회, minimatch DoS). 테스트 도구라 배포 화면에는 안 들어간다. 고치려면 `npm audit fix --force`(@vue/test-utils 버전 변경). 고칠지·언제 할지 정한다 | 개선 | |
