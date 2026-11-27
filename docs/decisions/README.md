@@ -53,3 +53,4 @@
 | [D-31](D-31-와이어프레임-형식.md) | 와이어프레임: Figma 원본 + PNG를 레포에 · 저충실도 + 디자인 시안 2장 · 1차 11개 PC + 360px 3개 · Claude 초안 → 예진 다듬기 | 협업 | |
 | [D-41](D-41-MM-PR-알림.md) | PR 상황을 Mattermost 팀 채널로 알린다: GitHub Actions · 열림·리뷰·머지·상대 댓글·충돌 | 협업 | |
 | [D-42](D-42-MM-사람별-웹훅.md) | MM 알림은 그 일을 한 사람의 웹훅으로 보낸다 (`JIEUN_`·`YEJIN_MM_WEBHOOK_URL`, 없으면 `MM_WEBHOOK_URL`) | 협업 | |
+| [D-40](D-40-push-훅-브랜치-명시.md) | push 차단 훅: 브랜치를 적은 push는 세션 폴더 브랜치를 보지 않는다 · `git -C` 우회를 막는다 | 협업 | |

@@ -178,7 +178,7 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 - 커밋 메시지는 `.githooks/commit-msg`가 검사한다. 막히면 고쳐서 다시 커밋한다. `--no-verify` 금지.
 - **push는 절대 혼자 하지 않는다.** 브랜치·커밋 목록을 보여 주고 명시적 승인을 받은 뒤에만 한다.
   승인은 그 push 한 번에만 해당한다. 모든 `git push`는 확인 창이 뜬다(`.claude/settings.json`).
-- main·develop 대상 push, 강제 push, main/develop 브랜치에서의 push는 `guard-push.sh` 훅이 막는다.
+- main·develop 대상 push, 강제 push, main/develop 브랜치에서 올릴 브랜치를 적지 않은 push는 `guard-push.sh` 훅이 막는다 (`git -C` 포함, D-40).
   막히면 우회하지 말고 작업 브랜치로 옮긴다.
 
 ## 프로젝트 기준 (요약, 전문은 `docs/project-guide.md`)
