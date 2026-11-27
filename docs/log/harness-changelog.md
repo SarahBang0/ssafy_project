@@ -48,3 +48,4 @@
 | 2026-11-26 | `/ui` 0단계에 "그 화면의 와이어프레임 PNG(`docs/산출물/06-와이어프레임/`)가 있으면 열어서 배치를 본다" 한 줄 (D-31, #19) | `/ui`가 06 표의 글만 읽고 와이어프레임 이미지는 보지 않아, 배치가 그림과 다르게 구현되고 360px 확인(👀)에서야 드러난다 | 김예진 (Claude) |
 | 2026-11-27 | `.github/workflows/mm-notify.yml`: PR 열림(Draft 해제 포함)·리뷰 승인·변경 요청·머지, 작성자가 아닌 사람의 댓글·코멘트 리뷰, develop 머지 직후 충돌 PR을 MM 팀 채널로 한 줄씩. 웹훅 URL은 Secret `MM_WEBHOOK_URL`. `CLAUDE.md` 한 줄 (D-41) | 리뷰 부탁·승인·머지·충돌을 매번 말로 전했다 (11/27 하루 PR 7개, 머지 직후 충돌 4번) | 방지은 (Claude) |
 | 2026-11-27 | `task-reminder.sh`: BUG 브랜치는 "이슈 #n의 수용 기준까지"로 알림 (FR 브랜치는 그대로 `docs/requirements/<영역>.md`) | 버그의 수용 기준은 요구사항 파일이 아니라 이슈에 있는데 `docs/requirements/<영역>.md`를 가리켰다 (#52 예진 리뷰 5번) | 방지은 (Claude) |
+| 2026-11-27 | `mm-notify.yml`: 이벤트를 일으킨 사람의 웹훅으로 보냄 (SarahBang0 → `JIEUN_MM_WEBHOOK_URL`, yejinina → `YEJIN_MM_WEBHOOK_URL`, 없으면 `MM_WEBHOOK_URL`). 충돌 알림은 머지한 사람의 웹훅. `CLAUDE.md` 한 줄 (D-42) | 채널 하나에서 각자가 한 일은 그 사람 이름으로 올라가게 (지은 요청). D-41은 웹훅 하나라 모두 한 사람 이름으로 올라갔다 | 방지은 (Claude) |
