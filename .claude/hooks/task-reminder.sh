@@ -11,10 +11,12 @@ branch=$(git -C "$dir" symbolic-ref --quiet --short HEAD 2>/dev/null) || exit 0
 
 id=$(printf '%s' "$branch" | sed -n -E 's#^feature/[0-9]+-fr-([a-z]+)-([0-9]+)-([0-9]+)$#FR-\1-\2.\3#p; s#^feature/[0-9]+-fr-([a-z]+)-([0-9]+)$#FR-\1-\2#p' | tr 'a-z' 'A-Z')
 [ -z "$id" ] && id=$(printf '%s' "$branch" | sed -n -E 's#^fix/([0-9]+)-.*#BUG-\1#p')
+area=$(printf '%s' "$id" | sed -n -E 's#^FR-([A-Z]+)-.*#\1#p')
+req="docs/requirements/${area:-<영역>}.md"
 issue=$(printf '%s' "$branch" | sed -n -E 's#^(feature|fix)/([0-9]+)-.*#\2#p')
 
 if [ -n "$id" ]; then
-  echo "작업 범위 알림: 지금 작업은 $id 하나다 (브랜치 $branch, 이슈 #$issue). 범위는 docs/requirements.md의 $id 수용 기준까지. 다른 ID의 코드·테스트를 고치거나 수용 기준에 없는 확장 설계를 하지 않는다. 범위 밖을 발견하면 docs/backlog.md에 한 줄 적고 보고만 한다. 사용자가 다른 일을 시키면 $id가 어느 단계에서 멈추는지 먼저 알린다. (CLAUDE.md 「작업 범위 규칙」)"
+  echo "작업 범위 알림: 지금 작업은 $id 하나다 (브랜치 $branch, 이슈 #$issue). 범위는 $req의 $id 수용 기준까지. 다른 ID의 코드·테스트를 고치거나 수용 기준에 없는 확장 설계를 하지 않는다. 범위 밖을 발견하면 docs/backlog.md에 한 줄 적고 보고만 한다. 사용자가 다른 일을 시키면 $id가 어느 단계에서 멈추는지 먼저 알린다. (CLAUDE.md 「작업 범위 규칙」)"
 else
   case "$branch" in
     main|develop)

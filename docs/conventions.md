@@ -8,7 +8,7 @@
 | 종류 | 형식 | 예 | 정하는 곳 |
 |---|---|---|---|
 | 상위 요구사항 | `FR-영역-번호` | `FR-MATCH-01` | 팀 → `docs/features.md` |
-| 세부 요구사항 | `FR-영역-번호.n` | `FR-MATCH-01.1` | `/req` → `docs/requirements.md` |
+| 세부 요구사항 | `FR-영역-번호.n` | `FR-MATCH-01.1` | `/req` → `docs/requirements/<영역>.md` |
 | 비기능 요구사항 | `NFR-번호` | `NFR-02` | 팀 → `docs/features.md` |
 | 버그 | `BUG-이슈번호` | `BUG-23` | `/fix` → GitHub 이슈 |
 
@@ -104,7 +104,7 @@ git config commit.template .gitmessage
 | 무엇 | 어디 (원본) | 누가·언제 |
 |---|---|---|
 | 상위 요구사항 FR·차수·일정 | `docs/features.md` | 팀 |
-| 세부 요구사항·수용 기준 | `docs/requirements.md` | `/req` |
+| 세부 요구사항·수용 기준 | `docs/requirements/<영역>.md` | `/req` |
 | 프로젝트 기준 | `docs/project-guide.md` | 팀 |
 | 조달청 API 사실 (호출 정보·실측·필드) | `docs/api-notes.md` (실측은 날짜와 함께 추가) · 샘플 `docs/samples/` | `/sample-api` |
 | 작업 단위·진행 상태 | GitHub 이슈 | `/issue`, `/fix` |
