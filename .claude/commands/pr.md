@@ -4,7 +4,7 @@ argument-hint: 세부 요구사항 ID 또는 BUG ID (예: FR-MATCH-01.1, BUG-23)
 ---
 대상: $ARGUMENTS
 
-1. 대상 ID와 이슈 번호를 확인한다 (인자 → 브랜치 이름 → `docs/requirements.md`의 `#번호` 순서).
+1. 대상 ID와 이슈 번호를 확인한다 (인자 → 브랜치 이름 → `docs/requirements/<영역>.md`의 `#번호` 순서).
 2. 커밋되지 않은 변경이 있으면 보여 주고, 사용자가 코드를 이해했는지 확인한 뒤 커밋한다. 이해가 안 된 부분이 있으면 설명부터 한다.
 3. 전체 테스트를 실행한다. 실패가 있으면 PR을 만들지 않고 보고한다.
 4. 이번 `/tdd`의 reviewer 판정이 있으면 가져온다. 없으면 `reviewer`를 한 번 돌린다 (Red 커밋은 `git log --grep "^test: .*(<ID>)"`로 찾는다. 커밋 형식: `test: 실패 테스트 작성 (<ID>)`).
@@ -13,11 +13,15 @@ argument-hint: 세부 요구사항 ID 또는 BUG ID (예: FR-MATCH-01.1, BUG-23)
 6a. WBS 상태 (D-29): `docs/산출물/04-WBS.md`에서 이 PR이 해당하는 행을 찾아 상태 칸을 고치고 커밋한다 (`docs: WBS 상태`).
    - 행 찾기: FR ID면 FR 칸에 그 FR이 있는 행 (`DATA-01~04`·`USER-01·02` 같은 묶음은 풀어서 비교).
      ID가 없는 PR(chore·docs·fix)은 해당 WBS 코드를 사용자에게 묻는다 (없으면 건너뜀).
-   - 값: 그 행 FR들의 세부 요구사항(`docs/requirements.md`, 백·프론트 모두) 전체 m, 머지된 것 + 이 PR = n → `진행 n/m`.
+   - 값: 그 행 FR들의 세부 요구사항(`docs/requirements/<영역>.md`, 백·프론트 모두) 전체 m, 머지된 것 + 이 PR = n → `진행 n/m`.
      n = m이면 `완료 MM/DD`(오늘), 기간 끝보다 늦으면 `완료 MM/DD (기한 MM/DD)`. FR 없는 행은 사용자가 끝났다고 하면 `완료`.
      그 행에 아직 세부로 안 쪼갠 FR이 있으면 m을 모르므로 `완료`를 쓰지 않고 사용자에게 묻는다.
    - 「큰 틀」: 그 단계 첫 작업이 반영되면 `진행 중`, 모두 완료면 `완료`. 하위 작업이 없는 단계(기획 등)는 사람이 고친다.
    - 먼저 머지된 PR과 이 행이 충돌하면 develop을 받아 n을 다시 센다. 바꾼 행은 8단계 초안에 같이 보여 준다.
+6b. 결정 번호 다시 확인 (D-38): 이 브랜치가 추가하는 `docs/decisions/D-xx-*.md`의 번호를 PR 만들기 직전에 다시 본다.
+   다른 열린 PR(`gh pr list --state open --json number,headRefName,files`의 `docs/decisions/D-*`, 이 브랜치의 PR은 뺀다)이나 develop에 같은 번호가 있으면,
+   develop 목록 마지막 번호와 다른 열린 PR 번호 중 가장 큰 것 + 1로 바꾼다. 바꿀 곳은 레포 전체에서 `D-a`를 찾아(`git grep`) 이 브랜치가 넣은 것만
+   (파일 이름·목록 줄·본문·주석·변경 이력 등). 커밋 `chore: 결정 번호 D-a → D-b`. 바꾼 사실은 8단계 초안에 보여 준다.
 7. 작업 로그 (작업자마다 하루 한 행): `docs/log/work-log.md` 표 **맨 아래에** 추가하고 커밋한다 (`docs: 작업 로그`). 기존 행은 고치지 않는다.
    - 먼저 내 커밋이 있는데(`git log --all --author=<git user.name>`) 내 행이 없는 지난 날짜가 있으면 그날 행부터 넣는다.
    - 오늘이 마지막 PR인지 묻고, 맞으면 오늘 행도 넣는다.

@@ -10,7 +10,7 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 |---|---|
 | 프로젝트 기준 (강사님 조건·데이터·설계 원칙) | `docs/project-guide.md` |
 | 기능·차수·우선순위·일정 (상위 FR 원본) | `docs/features.md` |
-| 세부 요구사항·수용 기준 | `docs/requirements.md` |
+| 세부 요구사항·수용 기준 | `docs/requirements/<영역>.md` (예: `FR-DATA-01` → `DATA.md`) |
 | 결정 (대안·선택·이유) | `docs/decisions/` (결정 파일, 같은 주제는 묶음 D-25, 목록 `README.md`) |
 | 조달청 API 호출 정보·실측 결과·필드 | `docs/api-notes.md` · 응답 샘플 `docs/samples/` |
 | 커밋·브랜치·이슈·PR·기록 위치 규칙 | `docs/conventions.md` |
@@ -42,7 +42,7 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 ## 작업 범위 규칙 (필수, 예외 없음)
 
 **지금 작업은 브랜치 이름이 정한다.** 메시지마다 훅이 현재 작업을 알려 준다.
-- `feature/12-fr-data-04-1` → `FR-DATA-04.1` 하나. 범위는 `docs/requirements.md`의 그 수용 기준까지.
+- `feature/12-fr-data-04-1` → `FR-DATA-04.1` 하나. 범위는 `docs/requirements/<영역>.md`의 그 수용 기준까지.
 - `fix/23-…` → `BUG-23` 하나.
 
 1. **한 번에 ID 하나만.** 다른 ID의 코드·테스트·설정은 열어 보기만 하고 고치지 않는다.
@@ -119,8 +119,8 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 - 수용 기준은 테스트로 옮길 수 있게 쓴다. 정해지지 않은 것은 스스로 정하지 않고 묻는다.
 - **원본은 하나씩만** 둔다:
   - 상위 FR(팀 결정)·차수·우선순위 → `docs/features.md`
-  - 세부 요구사항·수용 기준 → 레포 `docs/requirements.md` (에이전트가 읽는 곳)
-  - 작업 단위·진행 상태 → GitHub 이슈 (`docs/requirements.md`에는 이슈 번호만 적는다)
+  - 세부 요구사항·수용 기준 → 레포 `docs/requirements/<영역>.md` (에이전트가 읽는 곳)
+  - 작업 단위·진행 상태 → GitHub 이슈 (`docs/requirements/<영역>.md`에는 이슈 번호만 적는다)
   - 결정 이유 → `docs/decisions/`
 
 **GitHub (`/issue`, `/pr`)**: `github-manager`가 `gh` CLI로 처리한다.
