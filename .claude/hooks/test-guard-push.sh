@@ -75,5 +75,10 @@ check 0 'git push origin chore/x 2>&1'
 check 0 'git commit -m "push 차단 훅 (develop)"'
 check 0 'git --no-pager log --oneline -3'
 check 0 'git push origin "chore/x" && git status'
+# PR #58 예진 두 번째 리뷰: $가 든 인자·heads/ 접두어 (세션 폴더 develop)
+check 2 'git push -u origin $(git branch --show-current)'
+check 2 'B=develop; git push origin $B'
+check 2 'git push origin heads/develop'
+check 0 'git push origin heads-up/x'
 echo "pass=$pass fail=$fail"
 rm -rf "$tmp"

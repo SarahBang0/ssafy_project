@@ -79,8 +79,8 @@ check_args() {
       -*) continue ;;
       +*) block "+refspec 강제 push ($shown)" ;;
     esac
-    # 2) 대상 브랜치가 main/develop (origin main, HEAD:main, refs/heads/main)
-    dst=${a##*:}; dst=${dst#refs/heads/}
+    # 2) 대상 브랜치가 main/develop (origin main, HEAD:main, refs/heads/main, heads/main: git은 heads/x를 refs/heads/x로 읽는다)
+    dst=${a##*:}; dst=${dst#refs/}; dst=${dst#heads/}
     case "$dst" in
       main|develop) block "대상 브랜치가 main/develop ($shown)" ;;
     esac
@@ -88,7 +88,7 @@ check_args() {
     n=$((n + 1))
     [ "$n" -ge 2 ] || continue
     case "$a" in
-      *HEAD*|@) head=1 ;;
+      *HEAD*|@|*'$'*) head=1 ;;   # HEAD·$( )·$변수는 실제 브랜치를 몰라 지금 브랜치로 본다
       *) named=1 ;;
     esac
   done
