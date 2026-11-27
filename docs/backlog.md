@@ -52,3 +52,5 @@
 | 2026-11-27 | chore/req-fr-data-01 | (처리) 위 11/25 "세부 요구사항을 영역별 파일 `docs/requirements/<영역>.md`로" → `DATA.md` 첫 파일, 하네스·문서 14개 파일(23곳)의 `docs/requirements.md` 경로를 `docs/requirements/<영역>.md`로 바꿈. `task-reminder.sh`는 브랜치 ID에서 영역을 읽음 | 설계 | 처리 |
 | 2026-11-27 | chore/decide-features-8 | (처리) 위 11/25 "배포(OPS-01): history 모드 새로고침 404" → EC2 한 대 + Nginx `try_files`로 (D-39 1번). 설정은 OPS-01 `/req` | 설계 | 처리 |
 | 2026-11-27 | chore/guard-push-explicit-branch | (처리) 11/26 "`guard-push.sh`가 worktree의 chore 브랜치 push도 막는다"(PR #53 줄) → 브랜치를 적은 push는 3번 규칙 제외, `git -C` 우회도 막음 (D-40) | 개선 | 처리 |
+| 2026-11-27 | - (chore/work-log-1127) | 프론트 `npm ci` 때 moderate 취약점 5개 (`npm audit`): 모두 devDependency `@vue/test-utils` → `js-beautify` → `editorconfig`·`glob` → `minimatch` 경로 (glob AbortSignal 우회, minimatch DoS). 테스트 도구라 배포 화면에는 안 들어간다. 고치려면 `npm audit fix --force`(@vue/test-utils 버전 변경). 고칠지·언제 할지 정한다 | 개선 | |
+| 2026-11-27 | - (PR #58 D-40) | push 차단 훅이 명령 전체 글자를 보므로, `gh pr comment` heredoc 본문이나 `printf`로 쓰는 글자에 `git push origin heads/develop` 같은 예시가 있으면 push가 아닌데도 막는다 (11/27 #58 답글·이 backlog 줄이 막힘, 내용을 파일로 빼서 우회). 막는 쪽 오탐이라 위험은 없음. 고칠지(따옴표·heredoc 안은 보지 않기) 정한다 | 개선 | |
