@@ -1,0 +1,61 @@
+# MM 알림: PR 상황을 Mattermost 팀 채널로 한 줄씩 보낸다 (D-41).
+# 알리는 것: PR 열림(Draft는 해제될 때) · 리뷰 승인·변경 요청 · 머지. 댓글·CI 결과는 보내지 않는다.
+# 웹훅 URL은 저장소 Secret `MM_WEBHOOK_URL`에만 둔다 (Settings → Secrets and variables → Actions). 파일에 쓰지 않는다.
+# GitHub 웹훅에 MM 주소를 바로 넣으면 안 된다: MM 수신 웹훅은 {"text": …} 형식만 받는다.
+
+name: MM 알림
+
+on:
+  pull_request:
+    types: [opened, ready_for_review, closed]
+  pull_request_review:
+    types: [submitted]
+
+# 이 워크플로는 레포를 읽을 일도 없다 (이벤트 정보만 쓴다)
+permissions: {}
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    # 알릴 경우만 돈다: 열림(Draft 아님)·Draft 해제 / 머지(닫기만 한 건 빼고) / 리뷰 승인·변경 요청(코멘트만 한 리뷰는 빼고)
+    if: >-
+      (github.event_name == 'pull_request' && (
+        (github.event.action == 'opened' && !github.event.pull_request.draft) ||
+        github.event.action == 'ready_for_review' ||
+        (github.event.action == 'closed' && github.event.pull_request.merged)
+      )) ||
+      (github.event_name == 'pull_request_review' &&
+        (github.event.review.state == 'approved' || github.event.review.state == 'changes_requested'))
+    steps:
+      - name: MM으로 보내기
+        # PR 제목 같은 값은 모두 환경변수로 넘긴다. 스크립트에 ${{ }}로 바로 넣으면 제목에 든 글자가 명령으로 실행될 수 있다.
+        env:
+          MM_WEBHOOK_URL: ${{ secrets.MM_WEBHOOK_URL }}
+          EVENT: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+          REVIEW_STATE: ${{ github.event.review.state }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          TITLE: ${{ github.event.pull_request.title }}
+          URL: ${{ github.event.pull_request.html_url }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          ACTOR: ${{ github.actor }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+          REVIEWERS: ${{ join(github.event.pull_request.requested_reviewers.*.login, ', ') }}
+        run: |
+          if [ -z "$MM_WEBHOOK_URL" ]; then
+            echo "Secret MM_WEBHOOK_URL이 없어 알림을 건너뜁니다."
+            exit 0
+          fi
+          case "$EVENT:$ACTION:$REVIEW_STATE" in
+            pull_request:closed:*)          head="🔀 머지 → $BASE"; who="$ACTOR" ;;
+            pull_request:*)                 head="🆕 리뷰 요청"; who="$AUTHOR" ;;
+            pull_request_review:*:approved) head="✅ 승인"; who="$ACTOR" ;;
+            *)                              head="✏️ 변경 요청"; who="$ACTOR" ;;
+          esac
+          TEXT="$head · [#$NUMBER $TITLE]($URL) · $who"
+          if [ "$EVENT" = "pull_request" ] && [ "$ACTION" != "closed" ] && [ -n "$REVIEWERS" ]; then
+            TEXT="$TEXT → 리뷰어 $REVIEWERS"
+          fi
+          export TEXT
+          python3 -c 'import json, os; print(json.dumps({"text": os.environ["TEXT"]}))' \
+            | curl -sS --fail -X POST -H 'Content-Type: application/json' --data-binary @- "$MM_WEBHOOK_URL"
