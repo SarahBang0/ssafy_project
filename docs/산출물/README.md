@@ -12,7 +12,7 @@
 
 | 명세서 항목 | 파일·위치 | 원본 | 상태 |
 |---|---|---|---|
-| 요구사항 정의서 | [01-요구사항-정의서](01-요구사항-정의서.md) | `docs/features.md` · `docs/requirements.md` | 링크 (제출 때 양식 변환) |
+| 요구사항 정의서 | [01-요구사항-정의서](01-요구사항-정의서.md) | `docs/features.md` · `docs/requirements/<영역>.md` | 링크 (제출 때 양식 변환) |
 | Use-Case Diagram | [02-유스케이스-다이어그램](02-유스케이스-다이어그램.md) | 이 파일 | 초안 |
 | ER Diagram | [03-ERD](03-ERD.md) | 이 파일 (DDL은 `Schema.sql`) | 초안 |
 | WBS | [04-WBS](04-WBS.md) | 이 파일 | 초안 |

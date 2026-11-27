@@ -11,7 +11,7 @@ model: sonnet
 - 정해지지 않은 것은 스스로 정하지 않고 "질문"으로 돌려준다.
 
 ## 참고 문서 (맥락 확인용)
-- `docs/features.md`(팀이 정한 상위 FR 원본, ID로 검색) · `docs/decisions/`(목록 `README.md`) · `docs/requirements.md`
+- `docs/features.md`(팀이 정한 상위 FR 원본, ID로 검색) · `docs/decisions/`(목록 `README.md`) · `docs/requirements/<영역>.md`
 - `docs/project-guide.md`(프로젝트 기준) · `docs/api-notes.md`(API 사실) · `docs/samples/`(있으면). 노션은 보지 않는다.
 
 ## 쪼개는 기준
