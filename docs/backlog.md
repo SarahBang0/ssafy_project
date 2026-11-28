@@ -54,3 +54,5 @@
 | 2026-11-27 | chore/guard-push-explicit-branch | (처리) 11/26 "`guard-push.sh`가 worktree의 chore 브랜치 push도 막는다"(PR #53 줄) → 브랜치를 적은 push는 3번 규칙 제외, `git -C` 우회도 막음 (D-40) | 개선 | 처리 |
 | 2026-11-27 | - (chore/work-log-1127) | 프론트 `npm ci` 때 moderate 취약점 5개 (`npm audit`): 모두 devDependency `@vue/test-utils` → `js-beautify` → `editorconfig`·`glob` → `minimatch` 경로 (glob AbortSignal 우회, minimatch DoS). 테스트 도구라 배포 화면에는 안 들어간다. 고치려면 `npm audit fix --force`(@vue/test-utils 버전 변경). 고칠지·언제 할지 정한다 | 개선 | |
 | 2026-11-27 | - (PR #58 D-40) | push 차단 훅이 명령 전체 글자를 보므로, `gh pr comment` heredoc 본문이나 `printf`로 쓰는 글자에 `git push origin heads/develop` 같은 예시가 있으면 push가 아닌데도 막는다 (11/27 #58 답글·이 backlog 줄이 막힘, 내용을 파일로 빼서 우회). 막는 쪽 오탐이라 위험은 없음. 고칠지(따옴표·heredoc 안은 보지 않기) 정한다 | 개선 | |
+| 2026-11-28 | FR-DATA-02 | 재공고(새 공고번호 + `befBidBbancNo`)와 이전 공고의 연결·"재공고" 표시가 어느 FR에도 없다. 목록·상세 화면(BID-01~03)이나 API 응답(07 `noticeKind`)에서 다룰지 정할 것 | 기능 | |
+| 2026-11-28 | FR-DATA-02 | (처리) 11/26 "최신 차수 쿼리를 칼럼(`latest_notice_id`/`is_latest`)으로 단순하게 할지" → 칼럼 없이 `MAX(bid_ord)` 서브쿼리 조각 하나로 (DATA.md FR-DATA-02 「정한 것」 3번). 느리면 측정 뒤 다시 | 설계 | 처리 |
