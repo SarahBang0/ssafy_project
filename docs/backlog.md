@@ -54,3 +54,6 @@
 | 2026-11-27 | chore/guard-push-explicit-branch | (처리) 11/26 "`guard-push.sh`가 worktree의 chore 브랜치 push도 막는다"(PR #53 줄) → 브랜치를 적은 push는 3번 규칙 제외, `git -C` 우회도 막음 (D-40) | 개선 | 처리 |
 | 2026-11-27 | - (chore/work-log-1127) | 프론트 `npm ci` 때 moderate 취약점 5개 (`npm audit`): 모두 devDependency `@vue/test-utils` → `js-beautify` → `editorconfig`·`glob` → `minimatch` 경로 (glob AbortSignal 우회, minimatch DoS). 테스트 도구라 배포 화면에는 안 들어간다. 고치려면 `npm audit fix --force`(@vue/test-utils 버전 변경). 고칠지·언제 할지 정한다 | 개선 | |
 | 2026-11-27 | - (PR #58 D-40) | push 차단 훅이 명령 전체 글자를 보므로, `gh pr comment` heredoc 본문이나 `printf`로 쓰는 글자에 `git push origin heads/develop` 같은 예시가 있으면 push가 아닌데도 막는다 (11/27 #58 답글·이 backlog 줄이 막힘, 내용을 파일로 빼서 우회). 막는 쪽 오탐이라 위험은 없음. 고칠지(따옴표·heredoc 안은 보지 않기) 정한다 | 개선 | |
+| 2026-11-28 | FR-DATA-04 | 금액 `"1"`(추정가격·배정예산 모두 1원, R26BK01774739 미공개로 보임)·`"0"`은 정제에서 그대로 저장한다. 예산 필터·통계에서 거를지 FR-BID-02·FR-MATCH-01 때 정할 것 | 설계 | |
+| 2026-11-28 | FR-DATA-04 | 입찰마감·개찰일시가 모두 없는 공고는 `close_at` NULL로 저장된다 (실측 0건). 목록·D-day·마감 임박에서 어떻게 보일지 FR-BID-01·02 때 정할 것 | 설계 | |
+| 2026-11-28 | FR-DATA-04 | 정제는 칼럼 길이(`title` 300자, 기관명 100자 등)를 넘어도 자르지 않는다 (실측 0건). 넘으면 01.4 저장이 DB 오류로 회차 실패 → 실제로 생기면 정할 것 | 개선 | |
