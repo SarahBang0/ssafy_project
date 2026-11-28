@@ -41,6 +41,7 @@
 - (끝 − 시작)이 정확히 31일이면 그대로, 31일 + 1분이면 끝 = 시작 + 31일.
 - 요청 파라미터 문자열은 `YYYYMMDDHHMM`이다 (2026-11-26 11:30 → `202611261130`).
 - 테스트는 KST 고정 시각. 시스템 시각을 직접 읽지 않는다.
+- 주입한 `Clock`의 시간대가 KST가 아니어도(예: UTC 서버) KST로 계산한다. Clock = 2026-11-26T05:00:30Z(UTC), 마지막 성공 끝 12:00(KST) → 11:30 ~ 14:00(KST) (2026-11-28 `/tdd` 케이스 표 검토에서 추가, 방지은).
 
 ### FR-DATA-01.2 조달청 Client: 요청·응답
 - 요청: 오퍼레이션 `getBidPblancListInfoServc`, `inqryDiv=1`, `type=json`, `numOfRows`, `pageNo`, `inqryBgnDt`, `inqryEndDt`, `ServiceKey` (`api-notes.md` 4장).
