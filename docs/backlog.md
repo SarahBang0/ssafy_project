@@ -57,3 +57,4 @@
 | 2026-11-28 | FR-DATA-01.2 | `G2bClientConfig`가 타임아웃(연결 5초·응답 30초)을 실제 HTTP 연결에 적용하는지 테스트가 없다 (케이스 11은 `defaults()` 값만 확인). FR-DATA-01.5 통합 테스트에서 다룰지 | 개선 | |
 | 2026-11-28 | FR-DATA-01.2 | 컴파일 때 deprecated API 경고: `G2bBidClient`의 `JsonNode.fields()`, 테스트의 `MockRestServiceServer` 사용. 동작 영향 없음 | 개선 | |
 | 2026-11-28 | FR-DATA-01.2 | 조달청 기본 주소·타임아웃이 `application.yml`·`G2bClientConfig` `@Value`·`G2bClientProperties.defaults()` 세 곳에 중복 (테스트 리소스 yml이 main yml을 가려서). `@ConfigurationProperties` 등으로 한 곳에 모을지 (reviewer 제안) | 설계 | |
+| 2026-11-28 | FR-DATA-01.3 | 끝 페이지까지 받기에 쪽 수 상한이 없다. `totalCount`가 비정상적으로 크면 일일 한도(1,000건)를 다 쓸 수 있다 (31일 상한으로 실측 12,438건 = 13쪽이라 지금은 두지 않음). FR-DATA-05 한도 처리 때 같이 볼지 | 개선 | |
