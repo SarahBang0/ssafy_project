@@ -52,6 +52,14 @@
 - `items`가 없거나 비어 있으면 빈 목록, 1건이 객체로 와도 1건 목록 (모양은 확인 필요, 가짜 JSON으로 테스트).
 - 서비스키는 환경변수 `DATA_GO_KR_SERVICE_KEY`로만 읽는다 (정한 것 14번). 없거나 비어 있으면 호출 전에 설정 예외. 키 값은 로그·예외 메시지에 넣지 않는다.
 - 테스트는 HTTP를 실제로 부르지 않는다 (샘플·가짜 응답).
+- 2026-11-28 `/tdd` 빈틈 질문에서 정함 (방지은):
+  - 호출은 Spring `RestClient`, 테스트는 spring-test 가짜 서버(`MockRestServiceServer`). 새 라이브러리 없음.
+  - 입력: `inqryBgnDt`·`inqryEndDt`(`YYYYMMDDHHMM` 문자열, 01.1 `CollectRange`가 만든 값을 01.5가 넘김), `pageNo`, `numOfRows`.
+  - 공고 한 건 = 모든 필드를 받은 그대로 담은 Map(문자열, `null`은 `null`) + 그 한 건의 원문 JSON 문자열(`bid_notice.raw_json`용).
+  - 빈 목록으로 보는 `items`: 없음 · `[]` · `""` · `null`.
+  - 포털 관문 에러가 XML(`OpenAPI_ServiceResponse`)로 오면 `returnReasonCode`를 읽어 `resultCode`와 같은 코드 있는 예외로 낸다 (22 구분). 그 밖의 JSON 아닌 본문은 호출 예외. XML 모양은 (확인 필요), 가짜 XML로 테스트.
+  - 키를 넣지 않는 범위: 던지는 예외 메시지와 붙인 원인 예외(cause) 메시지 모두.
+  - 주소는 `application.yml` 설정값(기본 `https://apis.data.go.kr/1230000/ad/BidPublicInfoService`). 타임아웃은 연결 5초 · 응답 30초 (설정값).
 
 ### FR-DATA-01.3 끝 페이지까지 받기
 - `numOfRows=999`로 1쪽을 요청한다. 쪽 수 = 1쪽 `totalCount` ÷ 999 올림. 이후 쪽의 `totalCount`는 보지 않는다.
