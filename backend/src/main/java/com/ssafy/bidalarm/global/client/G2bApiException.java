@@ -16,6 +16,6 @@ public class G2bApiException extends RuntimeException {
 
   /** 일일 한도 초과(22)인지. */
   public boolean isQuotaExceeded() {
-    throw new UnsupportedOperationException("FR-DATA-01.2 미구현");
+    return "22".equals(code);
   }
 }

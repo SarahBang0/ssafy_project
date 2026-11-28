@@ -10,6 +10,12 @@ spring:
   jackson:
     time-zone: Asia/Seoul
 
+g2b:
+  base-url: https://apis.data.go.kr/1230000/ad/BidPublicInfoService
+  connect-timeout: 5s
+  read-timeout: 30s
+  service-key: ${DATA_GO_KR_SERVICE_KEY:}
+
 mybatis:
   mapper-locations: classpath:mapper/**/*.xml
   configuration:

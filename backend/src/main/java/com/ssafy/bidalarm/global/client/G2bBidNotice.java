@@ -6,10 +6,10 @@ import java.util.Map;
 public record G2bBidNotice(Map<String, String> fields, String rawJson) {
 
   public String bidNtceNo() {
-    throw new UnsupportedOperationException("FR-DATA-01.2 미구현");
+    return fields.get("bidNtceNo");
   }
 
   public String bidNtceOrd() {
-    throw new UnsupportedOperationException("FR-DATA-01.2 미구현");
+    return fields.get("bidNtceOrd");
   }
 }
