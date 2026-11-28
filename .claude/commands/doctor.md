@@ -17,7 +17,7 @@ argument-hint: (없음)
 | 브랜치 | `git fetch -q`, 현재 브랜치, `git rev-list --count develop..origin/develop` | 로컬 develop이 최신 |
 | 남은 브랜치 | `git branch --merged develop` (main·develop 제외) | 없음 (있으면 `git branch -d`) |
 | 원격 기본 | `git symbolic-ref refs/remotes/origin/HEAD` | `origin/develop` (아니면 `git remote set-head origin -a`) |
-| 셋업 후 | `java -version`, `node -v` (backend·frontend 폴더가 있을 때만) | JDK 17, Node LTS |
+| 셋업 후 | `java -version`, `"$JAVA_HOME/bin/java" -version`, `node -v` (backend·frontend 폴더가 있을 때만) | JDK 17~24 (권장 17), Node LTS. 25 이상이면 ⚠️ + `backend/CLAUDE.md` 「테스트」의 JDK 17 지정 명령 |
 
 ## 2. 보고
 - 위 표를 `✅ / ❌ / ⚠️` 결과로 보여 준다. ❌·⚠️ 행에는 고치는 명령을 한 줄씩 붙인다. 예:
