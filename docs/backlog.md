@@ -87,3 +87,5 @@
 | 2026-11-30 | FR-DATA-04.2 | `CleanedBidNotice`의 `Boolean isRenotice` 칸 이름이 01.4 저장(MyBatis `#{isRenotice}`·`is_renotice`)에서 제대로 매핑되는지 01.4 케이스에서 확인 (#70 reviewer 제안) | 개선 | |
 | 2026-11-30 | FR-DATA-01.4 | upsert의 `VALUES(칼럼)`은 MySQL 8.0.20부터 deprecated (동작·경고만). `INSERT … AS new … UPDATE col = new.col` 문법으로 옮길지는 H2 MySQL 모드 지원을 확인한 뒤 정한다 (#48 reviewer 제안) | 개선 | |
 | 2026-11-30 | FR-DATA-01.4 | (처리) 11/30 "`CleanedBidNotice`의 `Boolean isRenotice` 칸 이름이 01.4 저장에서 제대로 매핑되는지" (FR-DATA-04.2 줄) → 01.4 케이스 1이 `is_renotice` true 저장을 확인해 풀림 (#84 예진 리뷰) | 개선 | 처리 |
+| 2026-11-30 | #90 | FR ID가 없는 백엔드 공통 코드(공통 응답·예외, `global/`)를 만들 브랜치 종류가 `conventions.md` 3장에 없다. `chore/`는 「설정·하네스」라 훅이 「기능 코드는 고치지 않는다」고 알리고, `feature/`는 커밋 훅이 FR ID를 요구한다. 이번에는 `chore/90-common-response` + `chore: … (#90)`로 했다. 규칙을 정할지는 하네스 담당(김예진, D-43) | 설계 | |
+| 2026-11-30 | #90 | `GlobalExceptionHandler`가 Spring 상태 오류를 `HttpStatus.valueOf(…)`로 바꾸는데, 표준에 없는 상태 코드가 오면 `IllegalArgumentException`이 난다 (현실적으로 드묾). `HttpStatus.resolve` 폴백으로 바꿀지 (#90 reviewer 제안) | 개선 | |
