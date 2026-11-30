@@ -192,6 +192,7 @@
 
 ### FR-DATA-02.1 최신 차수 규칙
 - 테스트는 H2에 `bid`·`bid_notice` 행을 직접 넣는다 (01.4·04 없이). SQL은 `src/main/resources/mapper/bid/`.
+- 매퍼는 `bid/mapper/BidNoticeMapper` + `mapper/bid/BidNoticeMapper.xml`. 행은 `bid_notice` 칸 전부(`raw_json` 뺌)를 담고 `status`는 enum `ACTIVE`/`CANCELED` (`/tdd` 2026-11-30).
 - 공고번호로 한 행 (상세용): 입력 `bidNo`, 출력 최신 차수 행(`status` 포함) 또는 없음.
   - R26BK01774687에 `'000'`·`'001'`·`'002'`가 있으면 `'002'`가 나온다 (100건 샘플에 실제로 있는 세 행).
   - 차수가 하나뿐(R26BK01773383 `'000'`)이면 그 행이 나온다. 없는 공고번호는 없음이다.
@@ -199,7 +200,8 @@
   - 최신이 취소인 공고(`'000'`·`'001'`·`'002'`, 002가 CANCELED)는 `'002'` 행을 CANCELED 그대로 돌려준다.
   - `'009'`·`'010'`이 있으면 `'010'`이다. 다른 공고번호의 차수는 섞이지 않는다.
   - `'001'` CANCELED + `'002'` ACTIVE이면 최신은 `'002'`이고 ACTIVE다 (정한 것 8번).
-- 목록용 쿼리 조각: 쓰는 쪽 WHERE에 AND로 붙이는 "최신 차수만" 조건. 테스트는 조각을 붙인 테스트 전용 매퍼(`src/test/resources`)로 한다 (목록 API는 FR-BID-02).
+  - `bidNo`가 null·`''`·공백뿐이면 없음이다 (예외 없음, 입력 검사는 FR-BID-03).
+- 목록용 쿼리 조각: 쓰는 쪽 WHERE에 AND로 붙이는 "최신 차수만" 조건. 쓰는 쪽이 `bid_notice` 별칭을 `<property name="alias">`로 넘긴다. 테스트는 조각을 붙인 테스트 전용 매퍼(`src/test/resources`)로 한다 (목록 API는 FR-BID-02).
   - 공고번호 3개 중 하나가 `'001'`·`'002'`를 가지면 결과는 3행이고 그 공고는 `'002'`뿐이다. 한 공고번호가 두 번 나오지 않는다.
   - 최신이 CANCELED인 공고도 결과에 있고 `status`가 담긴다 (조각은 `status`로 거르지 않는다).
   - 쓰는 쪽이 `status = 'ACTIVE'`를 붙여도, 최신 `'002'`가 CANCELED면 이전 `'001'`(ACTIVE)이 대신 나오지 않는다.
