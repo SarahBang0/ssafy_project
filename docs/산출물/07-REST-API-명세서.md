@@ -33,7 +33,7 @@
 | 이메일 중복 확인 | GET | `/api/auth/email-check?email=` | — | USER-01 |
 | 로그인 | POST | `/api/auth/login` | — | USER-02 |
 | 토큰 재발급 | POST | `/api/auth/refresh` | Refresh | USER-02 |
-| 로그아웃 | POST | `/api/auth/logout` | ✅ | USER-02 |
+| 로그아웃 | POST | `/api/auth/logout` | Refresh | USER-02 |
 | 내 정보 조회·수정 | GET / PATCH | `/api/members/me` | ✅ | USER-05 |
 | 비밀번호 변경 | PATCH | `/api/members/me/password` | ✅ | USER-05 |
 | 탈퇴 | DELETE | `/api/members/me` | ✅ | USER-05 |
@@ -106,6 +106,27 @@
 | `registeredAt` | string | 등록일시 (`rgstDt`) |
 | `attachmentUrl` | string \| null | 사전규격서 내려받기 (`specDocFileUrl1`). 없으면 `null` → 버튼 없음 |
 | `watched` | boolean | 우리 회사가 찜했는지 |
+
+### 로그인·재발급·로그아웃 `POST /api/auth/login·refresh·logout` (USER-02)
+
+세부·수용 기준은 `docs/requirements/USER.md` FR-USER-02.
+
+- 로그인 요청 `{ email, password }`. 이메일은 앞뒤 공백을 빼고 소문자로 비교한다 (가입 USER-01도 같은 규칙으로 저장).
+- 로그인·재발급 성공 응답 `data`는 같은 모양이다.
+
+| 필드 | 타입 | 뜻 |
+|---|---|---|
+| `accessToken` | string | Access JWT, 30분. 프론트는 메모리(Pinia)에만 둔다 (D-13) |
+| `member.id` | number | 회원 id |
+| `member.name` | string | 이름 |
+| `member.email` | string | 이메일 (소문자) |
+| `member.role` | `OWNER` \| `MEMBER` | 대표·구성원 (D-08) |
+| `member.companyId` | number | 회사 id |
+| `member.companyName` | string | 회사명 (헤더 표시) |
+
+- Refresh(14일)는 본문에 없고 HttpOnly 쿠키로만 오간다 (Path `/api/auth`). 로그인 때 붙고, 재발급은 쿠키를 바꾸지 않고, 로그아웃은 Max-Age 0으로 지운다.
+- 로그아웃은 Refresh 쿠키만으로 된다 (Access 필요 없음). 쿠키가 없거나 이미 지워졌어도 200, `data: null`.
+- 에러: 로그인 실패(없는 이메일·틀린 비밀번호·탈퇴) 401 `INVALID_CREDENTIALS` · 빈 값·이메일 형식 400 입력 오류 (코드 이름은 5.1.3a) · 재발급 실패와 보호 API 인증 실패 401 `UNAUTHORIZED`.
 
 ### 회사 프로필 `GET·PUT /api/companies/me` (USER-03, D-28 3번)
 
@@ -242,10 +263,10 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 
 ## 할 일
 
-- [ ] 1차 행마다 요청·응답 필드 채우기 (화면 설계서와 함께). 회사·조건·맞춤·공고 카드는 「1차 응답 필드」에 채움 (D-28). 찜·보드는 「찜·보드」에 채움 (예진, D-37). 남은 것: 회원·인증·검색·상세 (홈은 D-51)
+- [ ] 1차 행마다 요청·응답 필드 채우기 (화면 설계서와 함께). 회사·조건·맞춤·공고 카드는 「1차 응답 필드」에 채움 (D-28). 찜·보드는 「찜·보드」에 채움 (예진, D-37). 인증은 「로그인·재발급·로그아웃」에 채움 (USER-02). 남은 것: 회원·검색·상세 (홈은 D-51)
 - [x] 공고 상세(`GET /api/bids/{bidNo}`) 응답에 로그인했으면 찜 여부·메모 포함 (선택 인증, PR #32 리뷰). 목록은 공고 카드 `watched`로 해결 → `watched`·`memo` 두 필드 (「찜·보드」, D-37)
 - [ ] 관심 분류(중분류)·면허 코드 선택지를 어디서 줄지 (목록 API 또는 고정 목록, D-28)
-- [ ] 에러 코드 목록 (예: `BID_NOT_FOUND`, `UNAUTHORIZED`). 찜·보드가 쓰는 것: `PRE_SPEC_NOT_FOUND`·`WATCH_NOT_FOUND`·`WATCH_GAVE_UP` (D-37)
+- [ ] 에러 코드 목록 (예: `BID_NOT_FOUND`, `UNAUTHORIZED`). 찜·보드가 쓰는 것: `PRE_SPEC_NOT_FOUND`·`WATCH_NOT_FOUND`·`WATCH_GAVE_UP` (D-37). 인증이 쓰는 것: `INVALID_CREDENTIALS`·`UNAUTHORIZED` (USER-02)
 - [ ] `agencyCode`가 API에 있는지 확인 (없으면 내부 id) — 5회차 DDL의 "(확인 필요)"
 - [x] 목록 응답 모양 → D-24 1번 (안: `data: { items, page, size, totalCount }`, 예진 제안) — 검색·맞춤·찜·게시판·알림 목록이 같은 페이지 컴포넌트를 쓴다
 - [x] 수집 기준 시각 필드 이름 → D-24 2번 (안: `collectedAt`, 예진 제안) — 공공데이터 화면의 "○시 기준" (NFR-04)
