@@ -107,4 +107,6 @@
 | 2026-11-30 | FR-BID-03 | (처리) 11/30 "소문자 공고번호(`r26bk…`)가 MySQL·H2에서 다르다" → 상세는 서버가 대문자로 바꿔 찾는다 (FR-BID-03.1, D-54 2번). 찜 `POST /api/watches/{bidNo}`(WATCH-01)도 같은 기준이 필요해 예진에게 알린다 | 설계 | 처리 |
 | 2026-11-30 | FR-BID-03 | 11/30 "로그인했을 때 `watched` 채우기" 줄에 상세도 더한다: 상세 `watched`는 항상 `false`, `memo`는 항상 `null` (BID.md FR-BID-03 「정한 것」 12번). 채우는 FR은 아직 없다 | 기능 | |
 | 2026-11-30 | FR-BID-03 | `bid_attachment` 테이블·03-ERD·`db/dummy-data.sql`의 첨부 행이 1차에서 쓰이지 않는다. 03-ERD·`schema.sql` 한 줄 정리는 FR-BID-03.5에서, 테이블을 지울지는 2차 전에 정한다 | 설계 | |
+| 2026-11-30 | FR-DATA-01.6 | `BidCollectSchedulerTest` 1번이 cron 문자열을 리터럴로 비교하고 2~4번은 테스트 안 `CRON` 상수를 쓴다. 같은 값이 두 번 있어 상수 하나로 합칠 것 (#50 reviewer 제안, Red 뒤라 이번엔 안 고침) | 개선 | |
+| 2026-11-30 | FR-DATA-01.6 | 이 PC에서 JVM attach가 멈추면 Mockito(inline) 자기 attach에서 테스트가 끝없이 기다린다. `build.gradle` test에 mockito-core를 `-javaagent`로 넣으면 attach 없이 돈다 (Mockito 5 권장 방식). 팀 빌드 설정이라 넣을지 정할 것 | 설계 | |
 | 2026-11-30 | FR-DATA-03.1 | `InitialLoadRangeCalculator`와 01.1 `CollectRangeCalculator`가 `KST` 상수(`ZoneId.of("Asia/Seoul")`)와 「KST 지금, 초 버림」 계산을 각각 둔다. 시각 계산이 더 늘면 한곳(예: 공통 시각 도우미)으로 모을지 정할 것 (#115 reviewer 제안) | 개선 | |
