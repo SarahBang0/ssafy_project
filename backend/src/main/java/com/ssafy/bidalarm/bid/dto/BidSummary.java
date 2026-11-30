@@ -1,5 +1,6 @@
 package com.ssafy.bidalarm.bid.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.ssafy.bidalarm.bid.domain.BidNotice;
 import java.time.LocalDateTime;
 
@@ -13,7 +14,7 @@ public record BidSummary(
     Long budgetAmount,
     LocalDateTime closeAt,
     String noticeKind,
-    boolean isNegotiation,
+    @JsonProperty("isNegotiation") boolean isNegotiation,
     boolean watched) {
 
   /** 협상에 의한 계약 낙찰방법 코드. FR-BID-02도 쓴다. */
