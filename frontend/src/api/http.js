@@ -1,10 +1,45 @@
 import axios from 'axios'
 
+import ApiError from './ApiError'
+
 // API 호출은 api/ 모듈에서만 이 인스턴스로 한다 (frontend/CLAUDE.md).
-// 응답 { success, data, error } 처리·401 재발급 인터셉터는 로그인 기능(FR-USER-02)에서 붙인다.
+// 401 재발급 인터셉터는 로그인 기능(FR-USER-02)에서 붙인다.
 const http = axios.create({
   baseURL: '/api',
   withCredentials: true,
 })
+
+// 응답 { success, data, error } 처리는 여기 한 곳에서 한다.
+// 성공이면 호출 결과가 data 자체, 실패면 ApiError를 던진다. 화면 안내(토스트 등)는 호출한 쪽이 정한다.
+http.interceptors.response.use(
+  (response) => {
+    const body = response.data
+    if (body?.success === true) {
+      return body.data
+    }
+    // 2xx인데 success가 false이거나 공통 응답 모양이 아닌 경우
+    throw toApiError(response, body)
+  },
+  (error) => {
+    if (!error.response) {
+      throw new ApiError({
+        code: 'NETWORK_ERROR',
+        message: '네트워크 연결을 확인해 주세요.',
+        cause: error,
+      })
+    }
+    throw toApiError(error.response, error.response.data, error)
+  },
+)
+
+function toApiError(response, body, cause) {
+  const serverError = body?.error
+  return new ApiError({
+    code: serverError?.code ?? 'UNKNOWN_ERROR',
+    message: serverError?.message ?? '알 수 없는 오류가 발생했어요.',
+    status: response.status,
+    cause: cause ?? response,
+  })
+}
 
 export default http

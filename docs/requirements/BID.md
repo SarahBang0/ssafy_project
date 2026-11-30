@@ -143,6 +143,7 @@
   - `2026-12-03T10:00:00+09:00` → 「12월 3일 10:00 기준」.
   - `2026-12-03T00:05:00Z` → 「12월 3일 09:05 기준」.
   - null → null.
+- 코드 자리: `src/utils/dateText.js`의 `formatDday(closeAt, now)`·`formatDeadline(closeAt, now)`·`formatCollectedAt(collectedAt)`. 테스트는 같은 케이스를 실행 환경 시간대 UTC·Asia/Seoul 두 번 돌린다 (`process.env.TZ`, `/tdd` 2026-11-30).
 
 ### FR-BID-01.7 금액 글자 (순수 함수)
 - 입력은 추정가격·배정예산(number 또는 null), 출력은 금액 줄 글자.
@@ -152,6 +153,7 @@
 - 모양:
   - 123,456,789 → 「1억 2,345만원」, 100,009,999 → 「1억원」(「1억 0만원」이 아님), 99,999,999 → 「9,999만원」.
   - 10,000 → 「1만원」, 9,999 → 「9,999원」, 1,200,000,000,000 → 「12,000억원」.
+- 코드 자리: `src/utils/moneyText.js`의 `formatPrice(estimatedPrice, budgetAmount)`(고르기 + 이름)·`formatWon(amount)`(모양) (`/tdd` 2026-11-30, 01.6과 같은 결정).
 
 ### FR-BID-01.8 공고 카드 컴포넌트
 - 속성 `bid`(07 `BidSummary` 하나)와 `now`(현재 시각, 없으면 지금)를 받는다.
