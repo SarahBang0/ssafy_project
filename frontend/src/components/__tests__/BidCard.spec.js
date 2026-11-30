@@ -77,6 +77,23 @@ describe('BidCard', () => {
     expect(chips).toContain(expected)
   })
 
+  // 마감 임박 = D-3 이내 (BID.md FR-BID-01 정한 것 2번). 홈 「마감 임박」 기준이 바뀌면 여기도 바뀐다.
+  it.each([
+    ['2026-12-03T17:00:00+09:00', 'D-day', 'bg-error'],
+    ['2026-12-06T10:00:00+09:00', 'D-3', 'bg-error'],
+    ['2026-12-07T10:00:00+09:00', 'D-4', 'text-primary'],
+    ['2026-12-03T09:59:00+09:00', '마감', 'text-grey'],
+  ])(
+    '마감 %s이면 「%s」 배지에 %s 클래스가 붙는다 (D-3 이내만 빨강)',
+    (closeAt, label, colorClass) => {
+      const wrapper = mountCard({ closeAt })
+
+      const ddayChip = wrapper.findAll('.v-chip')[0]
+      expect(ddayChip.text()).toBe(label)
+      expect(ddayChip.classes()).toContain(colorClass)
+    },
+  )
+
   it('closeAt이 null이면 D-day 배지는 없고 「마감일 미정」이 보인다', () => {
     const wrapper = mountCard({ closeAt: null })
 
