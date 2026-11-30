@@ -209,8 +209,9 @@ class BidSearchReaderSortTest {
     insert25Mixed();
     // 마감 전(12/04, 12/05) 오름차순 -> 지난 것(12/03, 12/02) 내림차순 -> NULL, 같으면 공고번호 오름차순
     List<String> expected =
-        nos(2, 6, 14, 18, 22, 1, 9, 13, 17, 21, 3, 7, 11, 19, 23, 4, 8, 12, 16, 24, 5, 10, 15,
-            20, 25);
+        nos(
+            2, 6, 14, 18, 22, 1, 9, 13, 17, 21, 3, 7, 11, 19, 23, 4, 8, 12, 16, 24, 5, 10, 15, 20,
+            25);
 
     List<String> whole = onePage(BidSort.CLOSE_AT);
     List<String> joined = pagesJoined(BidSort.CLOSE_AT);
@@ -224,8 +225,9 @@ class BidSearchReaderSortTest {
     insert25Mixed();
     // 30M -> 20M -> 10M -> 금액 없음, 같으면 공고번호 오름차순
     List<String> expected =
-        nos(2, 5, 11, 14, 17, 23, 1, 7, 10, 13, 19, 22, 25, 3, 6, 9, 15, 18, 21, 4, 8, 12, 16,
-            20, 24);
+        nos(
+            2, 5, 11, 14, 17, 23, 1, 7, 10, 13, 19, 22, 25, 3, 6, 9, 15, 18, 21, 4, 8, 12, 16, 20,
+            24);
 
     List<String> whole = onePage(BidSort.PRICE);
     List<String> joined = pagesJoined(BidSort.PRICE);
