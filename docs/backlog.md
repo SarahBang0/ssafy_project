@@ -93,4 +93,5 @@
 | 2026-11-30 | FR-BID-01 | 홈·검색·상세는 07에서 선택 인증인데, 로그인했을 때 카드 `watched`를 채우는 일이 어느 FR에도 없다. 홈은 일단 항상 `false` (BID.md 「정한 것」 10번). FR-USER-02(JWT)·FR-WATCH-01 뒤 어느 FR 몫인지 정할 것 | 기능 | |
 | 2026-11-30 | #90 | 입력 오류 목록의 `MissingRequestValueException`에 자식 `MissingPathVariableException`(Spring 기본 500, 서버 매핑 실수)도 들어가 400 `INVALID_INPUT`이 된다. 지금은 경로 변수를 쓰는 곳이 없음. 경로 변수 API가 생기면 500으로 둘지 다시 본다 (#96 리뷰 세션 참고) | 개선 | |
 | 2026-11-30 | FR-DATA-03 | `db/dummy-data.sql`의 `collect_log` id 9001(BID·SUCCESS·`range_end=NOW()`, D-36 화면 기준 시각용)이 있으면 초기 적재(03)가 건너뛴다. 시연 DB를 실데이터로 채울 때 9001을 지우는 절차를 OPS-01(배포)에 넣거나, 더미에서 이 행을 뺄지 정한다 (#119 예진 리뷰 1번) | 설계 | |
+| 2026-11-30 | FR-DATA-01.5 | `BidCollectRound`에서 SUCCESS 행 INSERT(`insertBidSuccess`)는 try 밖이라, 이것만 실패하면 구간을 담은 ERROR 로그 없이 예외만 나간다 (데이터는 저장됐고 다음 회차가 같은 구간을 다시 받아 upsert로 안전). 운영 추적용으로 INSERT 실패도 구간 로그를 남길지 FR-DATA-05에서 본다 (#49 reviewer 제안) | 개선 | |
 | 2026-11-30 | FR-BID-01.4 | 카드 변환 `BidSummary.from(BidNotice)`가 dto에서 domain을 import한다 (#120 리뷰 선택 제안). 변환이 하나뿐이라 두었다. FR-BID-02에서 변환이 늘면 서비스나 별도 매퍼로 옮길지 정할 것 | 설계 | |
