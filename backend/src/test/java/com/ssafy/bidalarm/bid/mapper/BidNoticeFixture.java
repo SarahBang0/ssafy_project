@@ -1,0 +1,54 @@
+package com.ssafy.bidalarm.bid.mapper;
+
+import javax.sql.DataSource;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+/** 매퍼 테스트용 INSERT 도우미 (bid·bid_notice). */
+class BidNoticeFixture {
+
+  private final JdbcTemplate jdbc;
+
+  BidNoticeFixture(DataSource dataSource) {
+    this.jdbc = new JdbcTemplate(dataSource);
+  }
+
+  /** 차수 한 행을 넣는다. 공고(bid)가 없으면 같이 만든다. */
+  void insert(String bidNo, String bidOrd, String status) {
+    ensureBid(bidNo);
+    jdbc.update(
+        "INSERT INTO bid_notice (bid_no, bid_ord, status, title, raw_json, collected_at)"
+            + " VALUES (?, ?, ?, ?, '{}', '2026-11-28 10:00:00')",
+        bidNo,
+        bidOrd,
+        status,
+        "제목 " + bidNo + "-" + bidOrd);
+  }
+
+  /** 칸 값을 지정해서 넣는다 (케이스 1). */
+  void insertFull(
+      String bidNo,
+      String bidOrd,
+      String title,
+      long estimatedPrice,
+      long budgetAmount,
+      String closeAt) {
+    ensureBid(bidNo);
+    jdbc.update(
+        "INSERT INTO bid_notice (bid_no, bid_ord, status, title, estimated_price, budget_amount,"
+            + " close_at, raw_json, collected_at) VALUES (?, ?, 'ACTIVE', ?, ?, ?, ?, '{}',"
+            + " '2026-11-28 10:00:00')",
+        bidNo,
+        bidOrd,
+        title,
+        estimatedPrice,
+        budgetAmount,
+        closeAt);
+  }
+
+  private void ensureBid(String bidNo) {
+    jdbc.update(
+        "INSERT INTO bid (bid_no) SELECT ? WHERE NOT EXISTS (SELECT 1 FROM bid WHERE bid_no = ?)",
+        bidNo,
+        bidNo);
+  }
+}
