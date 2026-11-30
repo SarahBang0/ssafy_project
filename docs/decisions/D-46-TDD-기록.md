@@ -16,3 +16,5 @@
 
 ## 영향
 `.claude/commands/tdd.md` 1·5단계 한 줄씩, `.claude/commands/pr.md` 6단계, 루트 `CLAUDE.md` 문서 지도 한 행, `docs/conventions.md` 8장 한 행, `docs/log/harness-changelog.md` 한 행, `docs/backlog.md` 한 줄. 지난 4개 기록(01.1·01.2·01.3·04.1)은 이 PR에 함께 넣는다. D-43 1번대로 결정 목록 `README.md`에는 줄을 더하지 않는다.
+
+→ 예진 확인 (11/30 기록): #78 리뷰(11/28 승인)에서 동의. 위 「(팀원 확인 대기)」는 이 줄로 끝났다.
