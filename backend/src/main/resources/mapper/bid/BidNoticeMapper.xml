@@ -55,4 +55,9 @@
       category_lrg_name = VALUES(category_lrg_name), category_mid_name = VALUES(category_mid_name),
       detail_url = VALUES(detail_url), raw_json = VALUES(raw_json), collected_at = VALUES(collected_at)
   </insert>
+
+  <!-- 껍데기 (FR-DATA-02.2 Red): 아무 행도 바꾸지 않는다. -->
+  <update id="markCanceledNotices">
+    UPDATE bid_notice SET status = status WHERE 1 = 0
+  </update>
 </mapper>
