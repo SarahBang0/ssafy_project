@@ -1,5 +1,5 @@
 # FR-DATA-01.5 한 회차 실행: 마지막 성공 읽기 → 구간 계산 → 받기 → 저장 → 성공 기록
-이슈 #49 · PR (미정) · 수용 기준 [DATA.md 「FR-DATA-01.5」](../../requirements/DATA.md) · 커밋 수용 기준 94be2d9 (+ #119 3줄) / Red 8aba075 (+ 705c909 시각 비교) / Green 42fd7ba · `--fast`
+이슈 #49 · PR #126 · 수용 기준 [DATA.md 「FR-DATA-01.5」](../../requirements/DATA.md) · 커밋 수용 기준 94be2d9 (+ #119 3줄) / Red 8aba075 (+ 705c909 시각 비교) / Green 42fd7ba · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-11-30)
 | 질문 | 대안 | 고른 것 | 이유 |
