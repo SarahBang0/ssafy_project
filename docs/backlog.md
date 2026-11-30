@@ -91,3 +91,4 @@
 | 2026-11-30 | #90 | `GlobalExceptionHandler`가 Spring 상태 오류를 `HttpStatus.valueOf(…)`로 바꾸는데, 표준에 없는 상태 코드가 오면 `IllegalArgumentException`이 난다 (현실적으로 드묾). `HttpStatus.resolve` 폴백으로 바꿀지 (#90 reviewer 제안) | 개선 | |
 | 2026-11-30 | FR-BID-01 | (처리) 11/28 "`close_at` NULL 공고가 목록·D-day·마감 임박에서 어떻게 보일지" → 홈은 마감 임박에서 빼고 오늘 올라온 공고에는 `closeAt: null`로 넣는다 (BID.md FR-BID-01 「정한 것」 7번). 검색·D-day 글자는 FR-BID-02·예진 화면 `/req` | 설계 | 처리 |
 | 2026-11-30 | FR-BID-01 | 홈·검색·상세는 07에서 선택 인증인데, 로그인했을 때 카드 `watched`를 채우는 일이 어느 FR에도 없다. 홈은 일단 항상 `false` (BID.md 「정한 것」 10번). FR-USER-02(JWT)·FR-WATCH-01 뒤 어느 FR 몫인지 정할 것 | 기능 | |
+| 2026-11-30 | FR-BID-01.4 | 카드 변환 `BidSummary.from(BidNotice)`가 dto에서 domain을 import한다 (#120 리뷰 선택 제안). 변환이 하나뿐이라 두었다. FR-BID-02에서 변환이 늘면 서비스나 별도 매퍼로 옮길지 정할 것 | 설계 | |
