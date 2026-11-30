@@ -95,3 +95,5 @@
 | 2026-11-30 | FR-DATA-03 | `db/dummy-data.sql`의 `collect_log` id 9001(BID·SUCCESS·`range_end=NOW()`, D-36 화면 기준 시각용)이 있으면 초기 적재(03)가 건너뛴다. 시연 DB를 실데이터로 채울 때 9001을 지우는 절차를 OPS-01(배포)에 넣거나, 더미에서 이 행을 뺄지 정한다 (#119 예진 리뷰 1번) | 설계 | |
 | 2026-11-30 | FR-DATA-01.5 | `BidCollectRound`에서 SUCCESS 행 INSERT(`insertBidSuccess`)는 try 밖이라, 이것만 실패하면 구간을 담은 ERROR 로그 없이 예외만 나간다 (데이터는 저장됐고 다음 회차가 같은 구간을 다시 받아 upsert로 안전). 운영 추적용으로 INSERT 실패도 구간 로그를 남길지 FR-DATA-05에서 본다 (#49 reviewer 제안) | 개선 | |
 | 2026-11-30 | FR-BID-01.4 | 카드 변환 `BidSummary.from(BidNotice)`가 dto에서 domain을 import한다 (#120 리뷰 선택 제안). 변환이 하나뿐이라 두었다. FR-BID-02에서 변환이 늘면 서비스나 별도 매퍼로 옮길지 정할 것 | 설계 | |
+| 2026-11-30 | FR-DATA-01.6 | `BidCollectSchedulerTest` 1번이 cron 문자열을 리터럴로 비교하고 2~4번은 테스트 안 `CRON` 상수를 쓴다. 같은 값이 두 번 있어 상수 하나로 합칠 것 (#50 reviewer 제안, Red 뒤라 이번엔 안 고침) | 개선 | |
+| 2026-11-30 | FR-DATA-01.6 | 이 PC에서 JVM attach가 멈추면 Mockito(inline) 자기 attach에서 테스트가 끝없이 기다린다. `build.gradle` test에 mockito-core를 `-javaagent`로 넣으면 attach 없이 돈다 (Mockito 5 권장 방식). 팀 빌드 설정이라 넣을지 정할 것 | 설계 | |
