@@ -1,5 +1,5 @@
 # FR-BID-03.2 상세 객체 변환 `BidDetail`
-이슈 #137 · PR (미정) · 수용 기준 [BID.md 「FR-BID-03.2」](../../requirements/BID.md) · 커밋 수용 기준 084f4c3 / Red 96acf93 (+ e75c8b0 서식만) / Green deb31dd · `--fast`
+이슈 #137 · PR #173 · 수용 기준 [BID.md 「FR-BID-03.2」](../../requirements/BID.md) · 커밋 수용 기준 084f4c3 / Red 96acf93 (+ e75c8b0 서식만) / Green deb31dd · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 새로 물을 빈틈 없음. 필드·값·NULL·1원·직찰·취소·원문 링크·`watched`/`memo`는 수용 기준과 「정한 것」 6~12번이 정함. 구조만 작은 선택으로 알림.
