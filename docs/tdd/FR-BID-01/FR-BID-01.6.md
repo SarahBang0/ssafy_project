@@ -1,5 +1,5 @@
 # FR-BID-01.6 날짜 글자 (순수 함수)
-이슈 #106 · PR (미정) · 수용 기준 [BID.md 「FR-BID-01.6」](../../requirements/BID.md) · 커밋 수용 기준 (미정) / Red (미정) / Green (미정)
+이슈 #106 · PR (미정) · 수용 기준 [BID.md 「FR-BID-01.6」](../../requirements/BID.md) · 커밋 수용 기준 944bb4b / Red beb4e9b / Green dec1854
 
 ## 빈틈 질문 (케이스 표 전, 2026-11-30)
 | 질문 | 대안 | 고른 것 | 이유 |
@@ -23,5 +23,8 @@
 | 11 | 정상 | 기준 시각 `2026-12-03T10:00:00+09:00` / `2026-12-03T00:05:00Z` | 「12월 3일 10:00 기준」 / 「12월 3일 09:05 기준」 |
 | 12 | 예외 | 기준 시각 null | null |
 
-## 결과
-(미정)
+## 결과 (2026-11-30)
+- 테스트: `src/utils/__tests__/dateText.spec.js` 케이스 17개(묶음 펼침) × 실행 환경 시간대 UTC·Asia/Seoul + 시간대 확인 2개 = 36개 통과. 전체 37개 통과.
+- 구현: `Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hourCycle: 'h23' })`의 `formatToParts`로 KST 연·월·일·시·분·요일만 뽑는다. D-day는 KST 연·월·일로 만든 UTC 자정끼리 뺀다. 지역 시각 메서드(`getDate` 등)는 쓰지 않는다.
+- 리뷰: 통과 (고칠 것 없음). Red 이후 테스트 변경 없음. 바깥 `TZ=Pacific/Kiritimati`·`America/Los_Angeles`에서도 36/36.
+- 수용 기준 밖 경계 (리뷰 「확인 필요」, 고치지 않음): 잘못된 `now`는 RangeError (호출부는 늘 `new Date()`) · 숫자·Date 입력도 받음 · 시간대 없는 `'2026-12-05'`는 UTC 자정으로 읽힘 (서버는 늘 `+09:00`) · 요일 글자는 ICU에 기댐 (Node 24에서 「목」 확인) · 1ms 경계는 코드상 맞고 테스트는 1분 단위까지.
