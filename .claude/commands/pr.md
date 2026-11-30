@@ -9,7 +9,7 @@ argument-hint: 세부 요구사항 ID 또는 BUG ID (예: FR-MATCH-01.1, BUG-23)
 3. 전체 테스트를 실행한다. 실패가 있으면 PR을 만들지 않고 보고한다.
 4. 이번 `/tdd`의 reviewer 판정이 있으면 가져온다. 없으면 `reviewer`를 한 번 돌린다 (Red 커밋은 `git log --grep "^test: .*(<ID>)"`로 찾는다. 커밋 형식: `test: 실패 테스트 작성 (<ID>)`).
 5. 어사이니(본인)와 리뷰어(상대 팀원)를 정한다. 기본값: 어사이니 `@me`, 리뷰어는 상대 팀원(`SarahBang0` ↔ `yejinina`). 기본값을 보여 주고 바꿀지 묻는다. **둘 중 하나라도 비어 있으면 PR을 만들지 않는다.**
-6. `github-manager` **초안 모드** → PR 제목·본문·대상 브랜치를 받는다.
+6. `github-manager` **초안 모드** → PR 제목·본문·대상 브랜치를 받는다. `/tdd` 작업이면 본문에 TDD 기록 파일(`docs/tdd/…`) 링크를 넣는다 (D-46).
 6a. WBS 상태 (D-29): `docs/산출물/04-WBS.md`에서 이 PR이 해당하는 행을 찾아 상태 칸을 고치고 커밋한다 (`docs: WBS 상태`).
    - 행 찾기: FR ID면 FR 칸에 그 FR이 있는 행 (`DATA-01~04`·`USER-01·02` 같은 묶음은 풀어서 비교).
      ID가 없는 PR(chore·docs·fix)은 해당 WBS 코드를 사용자에게 묻는다 (없으면 건너뜀).
