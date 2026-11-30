@@ -22,3 +22,4 @@
 ## 결과
 테스트 10/10 통과 (전체 235) · 리뷰 ✅ 반려 0 · Red에서 2·3·4(다음 실행 시각, 테스트 안 `CRON` 상수)·8(켜면 빈 있음)은 껍데기에서도 통과 (리뷰어: 1번이 애너테이션 값을 같은 문자열로 묶어 허용) · Red 다시 확인 때 껍데기에서 애너테이션을 뺌 (지은 선택) · 리팩터링 제안 1건: 테스트 1번 문자열과 `CRON` 상수 중복 → backlog · 범위 밖 없음 · 막힌 것: 이 PC에서 JVM attach가 멈춰 Mockito 테스트가 끝나지 않음 → `JAVA_TOOL_OPTIONS=-javaagent:<mockito-core jar>`로 우회 (레포 변경 없음)
 리뷰 반영 (#143 예진 11/30): 스케줄러 catch에 WARN 한 줄(예외 메시지만, DB 쪽 예외도 기록) + DATA.md 01.6 줄 고침(83d3012, 로그는 테스트하지 않음) · PR 번호 #143 · develop 받음(backlog 01.6 두 줄을 develop 줄 뒤로).
+리뷰 선택 반영 (#143 예진 11/30): 꺼짐 테스트 2개에 `doesNotHaveBean(BidScheduleConfig.class)` 추가 (Red 뒤 테스트 변경, 검증을 엄격하게, 지은 승인).

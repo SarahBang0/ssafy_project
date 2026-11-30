@@ -113,6 +113,7 @@ class BidCollectSchedulerTest {
     runner.run(
         context -> {
           assertThat(context).doesNotHaveBean(BidCollectScheduler.class);
+          assertThat(context).doesNotHaveBean(BidScheduleConfig.class);
         });
   }
 
@@ -120,7 +121,11 @@ class BidCollectSchedulerTest {
   void enabled가_false면_스케줄러_빈이_없다() {
     runner
         .withPropertyValues("collect.schedule.enabled=false")
-        .run(context -> assertThat(context).doesNotHaveBean(BidCollectScheduler.class));
+        .run(
+            context -> {
+              assertThat(context).doesNotHaveBean(BidCollectScheduler.class);
+              assertThat(context).doesNotHaveBean(BidScheduleConfig.class);
+            });
   }
 
   @Test
