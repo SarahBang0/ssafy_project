@@ -303,6 +303,7 @@
 
 ### FR-BID-02.1 기본 목록
 - 입력: 지금(KST)·`includeClosed`·`page`·`size`. 출력: 전체 건수 + 카드용 행(최신 차수). H2에 `bid`·`bid_notice`를 직접 넣는다. 예시는 고정 시계 2026-12-03 10:00 KST.
+- 조건은 `BidSearchCondition` 한 클래스(기본값 `includeClosed=false`·`page=1`·`size=20`, setter)이고, 02.2~02.5는 칸만 더한다. 테스트는 서비스 `BidSearchReader.read(조건)`을 고정 시계로 부른다 (매퍼 인자가 늘어도 02.1 테스트는 그대로). 결과는 `BidSearchResult(totalCount, items)`. `page`·`size` 값 검사는 02.7.
 - 한 공고번호에 `'000'`·`'001'`이 있으면 `'001'` 행이 한 번만 나온다.
 - 최신 차수가 CANCELED면 나오지 않고 이전 차수가 대신 나오지도 않는다.
 - `includeClosed=false`: `close_at` 12/03 09:59:59는 나오지 않고, 10:00:00(= now)과 NULL은 나온다. `includeClosed=true`: 09:59:59도 나오고 취소는 여전히 나오지 않는다.

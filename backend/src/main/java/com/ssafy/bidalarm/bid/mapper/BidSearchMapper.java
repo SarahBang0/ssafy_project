@@ -1,0 +1,20 @@
+package com.ssafy.bidalarm.bid.mapper;
+
+import com.ssafy.bidalarm.bid.domain.BidNotice;
+import java.time.LocalDateTime;
+import java.util.List;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+/** 공고 목록 검색. FR-BID-02.1 */
+@Mapper
+public interface BidSearchMapper {
+
+  long count(@Param("includeClosed") boolean includeClosed, @Param("now") LocalDateTime now);
+
+  List<BidNotice> find(
+      @Param("includeClosed") boolean includeClosed,
+      @Param("now") LocalDateTime now,
+      @Param("limit") int limit,
+      @Param("offset") long offset);
+}

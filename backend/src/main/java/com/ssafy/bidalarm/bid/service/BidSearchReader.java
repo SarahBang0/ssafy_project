@@ -1,0 +1,28 @@
+package com.ssafy.bidalarm.bid.service;
+
+import com.ssafy.bidalarm.bid.mapper.BidSearchMapper;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import org.springframework.stereotype.Service;
+
+/** 공고 목록 검색. FR-BID-02.1 */
+@Service
+public class BidSearchReader {
+
+  private final Clock clock;
+  private final BidSearchMapper mapper;
+
+  public BidSearchReader(Clock clock, BidSearchMapper mapper) {
+    this.clock = clock;
+    this.mapper = mapper;
+  }
+
+  public BidSearchResult read(BidSearchCondition condition) {
+    LocalDateTime now = LocalDateTime.now(clock.withZone(TodayBidReader.KST));
+    long offset = ((long) condition.getPage() - 1) * condition.getSize();
+    boolean includeClosed = condition.isIncludeClosed();
+    return new BidSearchResult(
+        mapper.count(includeClosed, now),
+        mapper.find(includeClosed, now, condition.getSize(), offset));
+  }
+}
