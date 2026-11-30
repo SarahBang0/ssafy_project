@@ -1,5 +1,6 @@
 package com.ssafy.bidalarm.bid.dto;
 
+import com.ssafy.bidalarm.bid.domain.BidNotice;
 import java.time.LocalDateTime;
 
 /** 공고 카드 한 장. FR-BID-01.4 */
@@ -13,4 +14,22 @@ public record BidSummary(
     LocalDateTime closeAt,
     String noticeKind,
     boolean isNegotiation,
-    boolean watched) {}
+    boolean watched) {
+
+  /** 협상에 의한 계약 낙찰방법 코드. FR-BID-02도 쓴다. */
+  public static final String NEGOTIATION_CODE = "낙030005";
+
+  public static BidSummary from(BidNotice n) {
+    return new BidSummary(
+        n.getBidNo(),
+        n.getBidOrd(),
+        n.getTitle(),
+        n.getDemandAgencyName(),
+        n.getEstimatedPrice(),
+        n.getBudgetAmount(),
+        n.getCloseAt(),
+        n.getNoticeKind(),
+        NEGOTIATION_CODE.equals(n.getAwardMethodCode()),
+        false);
+  }
+}

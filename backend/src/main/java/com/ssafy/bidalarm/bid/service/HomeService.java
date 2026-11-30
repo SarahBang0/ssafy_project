@@ -1,6 +1,8 @@
 package com.ssafy.bidalarm.bid.service;
 
+import com.ssafy.bidalarm.bid.dto.BidSummary;
 import com.ssafy.bidalarm.bid.dto.HomeResponse;
+import com.ssafy.bidalarm.bid.dto.HomeSectionResponse;
 import com.ssafy.bidalarm.bid.mapper.CollectLogMapper;
 import org.springframework.stereotype.Service;
 
@@ -8,12 +10,30 @@ import org.springframework.stereotype.Service;
 @Service
 public class HomeService {
 
+  static final int SECTION_LIMIT = 6;
+
+  private final CollectLogMapper collectLogMapper;
+  private final TodayBidReader todayBidReader;
+  private final ClosingSoonBidReader closingSoonBidReader;
+
   public HomeService(
       CollectLogMapper collectLogMapper,
       TodayBidReader todayBidReader,
-      ClosingSoonBidReader closingSoonBidReader) {}
+      ClosingSoonBidReader closingSoonBidReader) {
+    this.collectLogMapper = collectLogMapper;
+    this.todayBidReader = todayBidReader;
+    this.closingSoonBidReader = closingSoonBidReader;
+  }
 
   public HomeResponse getHome() {
-    return null;
+    return new HomeResponse(
+        collectLogMapper.findLastBidSuccessEnd().orElse(null),
+        toResponse(closingSoonBidReader.read(SECTION_LIMIT)),
+        toResponse(todayBidReader.read(SECTION_LIMIT)));
+  }
+
+  private static HomeSectionResponse toResponse(HomeSection section) {
+    return new HomeSectionResponse(
+        section.totalCount(), section.items().stream().map(BidSummary::from).toList());
   }
 }
