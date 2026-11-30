@@ -1,7 +1,11 @@
 package com.ssafy.bidalarm.bid.service;
 
+import com.ssafy.bidalarm.bid.domain.BidNotice;
+import com.ssafy.bidalarm.bid.dto.BidAttachment;
 import com.ssafy.bidalarm.bid.dto.BidDetail;
 import com.ssafy.bidalarm.bid.mapper.CollectLogMapper;
+import java.time.LocalDateTime;
+import java.util.List;
 import org.springframework.stereotype.Service;
 
 /** 공고 상세 응답 조립. FR-BID-03.3 */
@@ -22,6 +26,9 @@ public class BidDetailService {
   }
 
   public BidDetail getDetail(String bidNo) {
-    throw new UnsupportedOperationException("FR-BID-03.3 미구현");
+    BidNotice notice = finder.find(bidNo);
+    List<BidAttachment> attachments = attachmentReader.read(notice);
+    LocalDateTime collectedAt = collectLogMapper.findLastBidSuccessEnd().orElse(null);
+    return BidDetail.from(notice, attachments, collectedAt);
   }
 }
