@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.bid.mapper.HomeBidMapper">
+
+  <!-- 빈 껍데기: 항상 0건. -->
+  <select id="countToday" resultType="long">
+    SELECT COUNT(*) FROM bid_notice bn WHERE 1 = 0
+  </select>
+
+  <select id="findToday" resultType="com.ssafy.bidalarm.bid.domain.BidNotice">
+    SELECT bn.id, bn.bid_no, bn.bid_ord, bn.status, bn.title, bn.noticed_at, bn.close_at
+    FROM bid_notice bn
+    WHERE 1 = 0
+  </select>
+</mapper>
