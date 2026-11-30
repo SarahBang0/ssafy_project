@@ -212,6 +212,7 @@
 - 케이스 표는 10개 안팎으로 만든다.
 
 ### FR-DATA-02.2 취소공고 차수를 CANCELED로 반영
+- 2026-11-30 `/tdd` 빈틈 질문에서 정함 (방지은): `BidNoticeMapper.markCanceledNotices()` → 바꾼 행 수 (UPDATE 한 문장, 서비스 없음, 01.5가 부름). 테스트는 `@MybatisTest` + `BidNoticeFixture` (02.1과 같은 방식).
 - 입력 없음, 출력은 바꾼 행 수. H2 통합 테스트.
 - (R26BK01766517, `'002'`, `notice_kind` `'취소공고'`, ACTIVE) → CANCELED. (R26BK01771003, `'001'`, `'취소공고'`)도 같다.
 - 변경공고(R26BK01774687 `'002'`)·등록공고·`notice_kind` `'재공고'`·재공고인데 종류가 `'등록공고'`인 R26BK01774266·`notice_kind` NULL 행은 ACTIVE로 남는다.

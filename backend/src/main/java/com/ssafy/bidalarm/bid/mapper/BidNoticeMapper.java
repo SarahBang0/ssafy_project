@@ -19,4 +19,7 @@ public interface BidNoticeMapper {
   /** (공고번호, 차수)로 넣거나 갱신한다. 갱신 때 status는 건드리지 않는다. FR-DATA-01.4 */
   void upsertNotice(
       @Param("notice") CleanedBidNotice notice, @Param("collectedAt") LocalDateTime collectedAt);
+
+  /** notice_kind가 '취소공고'인 행의 status를 CANCELED로 바꾼다. 바뀐 행 수. FR-DATA-02.2 */
+  int markCanceledNotices();
 }
