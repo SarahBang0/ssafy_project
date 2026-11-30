@@ -274,7 +274,7 @@ class BidNoticeSaverTest {
     SaveResult result = saver.save(list);
 
     assertThat(result).isEqualTo(new SaveResult(7, 1));
-    assertThat(output.getAll()).containsPattern("(?s)WARN.*\\b7\\b");
+    assertThat(output.getAll()).contains("WARN").contains("목록 순번 7");
   }
 
   // ---- 8 ----
