@@ -1,5 +1,5 @@
 # FR-DATA-01.4 받은 공고를 (공고번호, 차수)로 중복 없이 저장 (upsert)
-이슈 #48 · PR (미정, #83 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-01.4」](../../requirements/DATA.md) · 커밋 수용 기준 fe47efd·ffd0c7e / Red 1352f0f (+ b8d9d18 정리) / Green 64074a8
+이슈 #48 · PR #84 (#83 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-01.4」](../../requirements/DATA.md) · 커밋 수용 기준 fe47efd·ffd0c7e / Red 1352f0f (+ b8d9d18 정리) / Green 64074a8
 
 ## 빈틈 질문 (케이스 표 전, 2026-11-30)
 | 질문 | 대안 | 고른 것 | 이유 |
