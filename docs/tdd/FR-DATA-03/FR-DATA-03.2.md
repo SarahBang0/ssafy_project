@@ -1,5 +1,5 @@
 # FR-DATA-03.2 전체 실행: 구간마다 적재하고 모두 성공하면 SUCCESS(BID) 한 행
-이슈 #116 · PR (미정) (#144 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-03.2」](../../requirements/DATA.md) · 커밋 수용 기준 956bef2 / Red 36bd7f1 / Green 67459e6 · `--fast`
+이슈 #116 · PR #147 (#144 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-03.2」](../../requirements/DATA.md) · 커밋 수용 기준 956bef2 / Red 36bd7f1 / Green 67459e6 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-11-30)
 | 질문 | 대안 | 고른 것 | 이유 |
