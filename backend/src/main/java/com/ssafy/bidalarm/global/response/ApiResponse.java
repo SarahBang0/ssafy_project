@@ -6,10 +6,14 @@ import com.ssafy.bidalarm.global.exception.ErrorCode;
 public record ApiResponse<T>(boolean success, T data, ErrorBody error) {
 
   public static <T> ApiResponse<T> ok(T data) {
-    throw new UnsupportedOperationException("미구현");
+    return new ApiResponse<>(true, data, null);
   }
 
   public static <T> ApiResponse<T> fail(ErrorCode errorCode, String message) {
-    throw new UnsupportedOperationException("미구현");
+    return fail(errorCode.name(), message);
+  }
+
+  public static <T> ApiResponse<T> fail(String code, String message) {
+    return new ApiResponse<>(false, null, new ErrorBody(code, message));
   }
 }
