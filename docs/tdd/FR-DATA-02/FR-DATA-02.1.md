@@ -1,5 +1,5 @@
 # FR-DATA-02.1 최신 차수 규칙: 공고번호로 최신 차수 한 행 · 목록용 쿼리 조각
-이슈 #75 · PR (미정) · 수용 기준 [DATA.md 「FR-DATA-02.1」](../../requirements/DATA.md) · 커밋 수용 기준 8951e49 / Red 9aa1f05 / Green f40dc86
+이슈 #75 · PR #81 · 수용 기준 [DATA.md 「FR-DATA-02.1」](../../requirements/DATA.md) · 커밋 수용 기준 8951e49 / Red 9aa1f05 / Green f40dc86
 
 ## 빈틈 질문 (케이스 표 전, 2026-11-30)
 | 질문 | 대안 | 고른 것 | 이유 |
