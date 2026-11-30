@@ -12,6 +12,7 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import javax.sql.DataSource;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -82,6 +83,13 @@ class BidNoticeSaverTest {
     jdbc.update("DELETE FROM bid_notice");
     jdbc.update("DELETE FROM bid");
     clock.setKst(T1);
+  }
+
+  /** 이 테스트는 커밋하므로, 같은 H2를 쓰는 다른 테스트 클래스에 행을 남기지 않는다. */
+  @AfterEach
+  void tearDown() {
+    jdbc.update("DELETE FROM bid_notice");
+    jdbc.update("DELETE FROM bid");
   }
 
   // ---- 도우미 ----
