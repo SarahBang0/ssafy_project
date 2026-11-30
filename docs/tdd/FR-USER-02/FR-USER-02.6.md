@@ -1,5 +1,5 @@
 # FR-USER-02.6 인증 스토어 + 앱 시작 복구
-이슈 #101 · PR (미정, #113 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-02.6」](../../requirements/USER.md) · 커밋 수용 기준 (미정) / Red (미정) / Green (미정)
+이슈 #101 · PR (미정, #113 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-02.6」](../../requirements/USER.md) · 커밋 수용 기준 337f7a1 / Red e10370b (케이스 6 수정 5e6d213) / Green 034e169
 
 ## 빈틈 질문 (케이스 표 전, 2026-11-30)
 | 질문 | 대안 | 고른 것 | 이유 |
@@ -26,4 +26,4 @@
 - 기존 테스트(App·AppLayout·AppHeader spec)는 실제 라우터를 쓰는데 pinia가 없어 복구 가드에서 깨진다. 테스트는 고치지 않고 `vitest.setup.js`에서 테스트마다 새 pinia + 실제 네트워크 막기로 푼다.
 
 ## 결과
-(미정)
+테스트 29/29 통과 (새 12) · 리뷰 ✅ 반려 0 · 선택 2건: `restore()` 주석(「같은 Promise」→「그 재발급을 기다린다」) 적용, `.catch(clear)`가 `setLogin` 안 오류도 비로그인으로 처리하는 것은 의도대로 둠 · 범위 밖: reviewer 확인 필요 2건(재호출·복구 중 로그인) → backlog 김예진 절 · 막힌 것 2개: Pinia 액션이 반환 Promise를 호출마다 감쌈(케이스 6 수정), 실제 라우터를 쓰는 기존 테스트에 pinia가 없음(`vitest.setup.js`) → 위 「Red 뒤 바꾼 것」
