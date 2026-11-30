@@ -116,6 +116,7 @@ git config commit.template .gitmessage
 | AI 작업 로그 | `docs/log/work-log.md` (작업자마다 하루 한 행, 그날 마지막 PR에) | `/pr` |
 | 트러블슈팅 | `docs/log/troubleshooting.md` | `/troubleshoot` |
 | 범위 밖 발견 (지금 안 하는 일) | `docs/backlog.md` (한 파일 안 사람별 절, 내 절 맨 아래에 줄 추가만 D-43) | 발견한 사람·`/tdd`·`/fix`·`/ui` |
+| 조사 자료 (시장·레퍼런스, 결정 전 근거) | `docs/research/YYYY-MM-DD-주제.md` (맨 위에 상태·조사자, 출처 링크, D-50) | 조사한 사람 |
 | 오래 가는 결정 (범위·스택·구조·규칙) | `docs/decisions/D-xx-짧은-제목.md` (같은 주제는 파일 하나 D-25, 이름·번호 D-34·D-43. 목록 `README.md`는 D-43 줄에서 멈춤, 파일 이름이 목록. 추가만) | 결정한 사람·`/decide` |
 | 개인 취향 (답변 형식 등, 팀 규칙 아님) | `.claude/people/<GitHub ID>.md` (첫 줄 git 이름 목록, D-17) | 각자 자기 파일만 |
 
