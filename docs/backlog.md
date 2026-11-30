@@ -84,3 +84,8 @@
 |---|---|---|---|---|
 | 2026-11-30 | FR-DATA-02.1 | 공고 검색(FR-BID-02)에서 최신 차수가 취소인 공고를 숨길지 「취소됨」으로 보여 줄지 정해지지 않았다 (`features.md`·06·와이어프레임에 없음). 조각은 둘 다 된다. FR-BID-02 `/req` 때 정한다 (#81 예진 리뷰) | 설계 | |
 | 2026-11-30 | FR-DATA-02.1 | MySQL `utf8mb4` 기본 정렬은 대소문자를 구분하지 않아 소문자 공고번호(`r26bk…`)도 행이 나오지만 H2 테스트에서는 안 나온다. 공고번호 입력 검사(FR-BID-03)에서 정할 때 참고 (#81 예진 리뷰) | 설계 | |
+| 2026-11-30 | FR-DATA-04.2 | `CleanedBidNotice`의 `Boolean isRenotice` 칸 이름이 01.4 저장(MyBatis `#{isRenotice}`·`is_renotice`)에서 제대로 매핑되는지 01.4 케이스에서 확인 (#70 reviewer 제안) | 개선 | |
+| 2026-11-30 | FR-DATA-01.4 | upsert의 `VALUES(칼럼)`은 MySQL 8.0.20부터 deprecated (동작·경고만). `INSERT … AS new … UPDATE col = new.col` 문법으로 옮길지는 H2 MySQL 모드 지원을 확인한 뒤 정한다 (#48 reviewer 제안) | 개선 | |
+| 2026-11-30 | FR-DATA-01.4 | (처리) 11/30 "`CleanedBidNotice`의 `Boolean isRenotice` 칸 이름이 01.4 저장에서 제대로 매핑되는지" (FR-DATA-04.2 줄) → 01.4 케이스 1이 `is_renotice` true 저장을 확인해 풀림 (#84 예진 리뷰) | 개선 | 처리 |
+| 2026-11-30 | FR-BID-01 | (처리) 11/28 "`close_at` NULL 공고가 목록·D-day·마감 임박에서 어떻게 보일지" → 홈은 마감 임박에서 빼고 오늘 올라온 공고에는 `closeAt: null`로 넣는다 (BID.md FR-BID-01 「정한 것」 7번). 검색·D-day 글자는 FR-BID-02·예진 화면 `/req` | 설계 | 처리 |
+| 2026-11-30 | FR-BID-01 | 홈·검색·상세는 07에서 선택 인증인데, 로그인했을 때 카드 `watched`를 채우는 일이 어느 FR에도 없다. 홈은 일단 항상 `false` (BID.md 「정한 것」 10번). FR-USER-02(JWT)·FR-WATCH-01 뒤 어느 FR 몫인지 정할 것 | 기능 | |

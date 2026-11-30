@@ -79,6 +79,21 @@
 | `watched` | boolean | 우리 회사가 찜했는지. 비로그인이면 `false` (공개 API는 선택 인증) |
 | `score` | number | **맞춤 목록에만**. 점수 계산 규칙은 MATCH-01 `/req` |
 
+### 홈 `GET /api/home` (BID-01, D-51)
+
+비로그인 공개 (선택 인증). 목록 모양(D-24 2번)의 예외: 구역이 둘이고 `page`·`size`가 없다.
+
+| 필드 | 타입 | 뜻 |
+|---|---|---|
+| `collectedAt` | string \| null | 마지막 성공 수집 끝 시각 (D-24 2번). 성공 수집이 없으면 `null`, 나머지는 정상 |
+| `closingSoon.totalCount` | number | 마감 임박(KST 날짜 D-day~D-3, 마감 정각까지) 전체 건수. 상한과 무관 |
+| `closingSoon.items` | `BidSummary[]` | 마감 가까운 순 최대 6개 |
+| `today.totalCount` | number | 오늘(KST) 처음 올라온 공고(첫 차수 공고일시 기준) 전체 건수. 화면 「오늘 올라온 공고 N건」 |
+| `today.items` | `BidSummary[]` | 최신순 최대 6개 |
+
+- 두 구역 모두 최신 차수가 취소공고인 것과 이미 마감된 것은 뺀다. 마감이 없는 공고(`closeAt: null`)는 `today`에만 들어간다. 한 공고가 두 구역에 모두 들어갈 수 있다. 자세한 경계는 `docs/requirements/BID.md` FR-BID-01.
+- `items[].watched`는 지금은 항상 `false` (로그인 시 채우기는 backlog). `score`는 없다.
+
 ### 사전규격 카드 `PreSpecSummary` (맞춤 목록 `preSpecs`, D-27)
 
 | 필드 | 타입 | 뜻 (원천 필드) |
@@ -248,7 +263,7 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 
 ## 할 일
 
-- [ ] 1차 행마다 요청·응답 필드 채우기 (화면 설계서와 함께). 회사·조건·맞춤·공고 카드는 「1차 응답 필드」에 채움 (D-28). 찜·보드는 「찜·보드」에 채움 (예진, D-37). 인증은 「로그인·재발급·로그아웃」에 채움 (USER-02). 남은 것: 회원·홈·검색·상세
+- [ ] 1차 행마다 요청·응답 필드 채우기 (화면 설계서와 함께). 회사·조건·맞춤·공고 카드는 「1차 응답 필드」에 채움 (D-28). 찜·보드는 「찜·보드」에 채움 (예진, D-37). 인증은 「로그인·재발급·로그아웃」에 채움 (USER-02). 남은 것: 회원·검색·상세 (홈은 D-51)
 - [x] 공고 상세(`GET /api/bids/{bidNo}`) 응답에 로그인했으면 찜 여부·메모 포함 (선택 인증, PR #32 리뷰). 목록은 공고 카드 `watched`로 해결 → `watched`·`memo` 두 필드 (「찜·보드」, D-37)
 - [ ] 관심 분류(중분류)·면허 코드 선택지를 어디서 줄지 (목록 API 또는 고정 목록, D-28)
 - [ ] 에러 코드 목록 (예: `BID_NOT_FOUND`, `UNAUTHORIZED`). 찜·보드가 쓰는 것: `PRE_SPEC_NOT_FOUND`·`WATCH_NOT_FOUND`·`WATCH_GAVE_UP` (D-37). 인증이 쓰는 것: `INVALID_CREDENTIALS`·`UNAUTHORIZED` (USER-02)

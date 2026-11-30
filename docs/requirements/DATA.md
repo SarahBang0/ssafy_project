@@ -72,6 +72,8 @@
 - 중간 쪽에서 예외가 나면 그다음 쪽은 부르지 않는다. 예외는 같은 객체 그대로라 한도 초과(22) 구분이 남는다. 쪽 수 상한은 두지 않는다 (31일 상한으로 실측 13쪽, backlog) (2026-11-28 `/tdd` 빈틈 질문, 방지은).
 
 ### FR-DATA-01.4 중복 없이 저장 (upsert)
+- 2026-11-30 `/tdd` 빈틈 질문에서 정함 (방지은): `bid/service/BidNoticeSaver.save(List<CleanedBidNotice>)` (`@Transactional`) → 저장 건수·건너뛴 건수. SQL은 `bid` `INSERT IGNORE` + `bid_notice` `INSERT … ON DUPLICATE KEY UPDATE` (`BidNoticeMapper`). 롤백은 `@SpringBootTest`에서 일부러 DB 예외(NOT NULL 위반)를 내서 확인한다.
+- Red 검토에서 정함 (2026-11-30, 방지은): 현재 시각은 `global/config/ClockConfig`의 `Clock` 빈(KST)으로 주입한다. WARN의 목록 순번은 1부터 센다.
 - 새 (공고번호, 차수): `bid`에 공고번호가 없으면 먼저 만들고 `bid_notice`에 한 행을 넣는다 (D-32). 새 행의 `status`는 기본값 ACTIVE.
 - 같은 (공고번호, 차수)가 있으면 행을 더 만들지 않고 원문·정제 칼럼·`collected_at`을 갱신한다. `status`는 그대로 둔다.
 - 같은 공고번호의 다른 차수는 `bid_notice` 새 행이고 `bid`는 늘지 않는다.
@@ -145,6 +147,7 @@
 - 2026-11-28 `/tdd` 빈틈 질문에서 정함 (방지은): 위치는 `global/parse` (공고·사전규격 공용). 공백은 유니코드 공백 모두(`strip`: 탭·줄바꿈·전각 공백 `　` 포함). 금액은 strip 뒤 0~9 숫자만 있을 때만 변환(`"007"` → 7), `"+100"`·Long 범위를 넘는 값은 NULL. 날짜는 달력에 없는 날(`"2026-02-30 00:00:00"`)도 NULL.
 
 ### FR-DATA-04.2 공고 한 건 조립
+- 2026-11-30 `/tdd` 빈틈 질문에서 정함 (방지은): `bid/service/BidNoticeCleaner`의 `clean(G2bBidNotice)` → 새 record `bid/domain/CleanedBidNotice` (`bid_notice` 칼럼 중 `id`·`status`·`collected_at`을 뺀 값 + `raw_json`, `hasRequired()`). 입력의 `fields`·`rawJson`이 null인 경우는 01.2가 만들지 않으므로 명세에 없음.
 - 매핑 (`schema.sql` 칼럼 코멘트 기준, 값은 04.1로 변환): `bid_no`←`bidNtceNo`, `bid_ord`←`bidNtceOrd`, `notice_kind`←`ntceKindNm`(분류하지 않고 그대로), `is_renotice`←`reNtceYn`(정한 것 7번), `prev_bid_no`←`befBidBbancNo`, `title`←`bidNtceNm`, `demand_agency_code`·`_name`←`dminsttCd`·`dminsttNm`, `notice_agency_code`·`_name`←`ntceInsttCd`·`ntceInsttNm`, `estimated_price`←`presmptPrce`, `budget_amount`←`asignBdgtAmt`, `noticed_at`←`bidNtceDt`, `close_at`←`bidClseDt`(정한 것 6번), `open_at`←`opengDt`, `registered_at`←`rgstDt`, `contract_method`←`cntrctCnclsMthdNm`, `award_method_code`·`_name`←`sucsfbidMthdCd`·`sucsfbidMthdNm`, `category_no`·`category_name`←`pubPrcrmntClsfcNo`·`pubPrcrmntClsfcNm`, `category_lrg_name`←`pubPrcrmntLrgClsfcNm`, `category_mid_name`←`pubPrcrmntMidClsfcNm`, `detail_url`←`bidNtceDtlUrl`. 칼럼이 없는 필드(`infoBizYn`·`VAT` 등)는 매핑하지 않는다.
 - 샘플 `R26BK01736987` 차수 000: `bid_no` `R26BK01736987`, `bid_ord` `000`, `estimated_price` 1401818182, `budget_amount` 1553562760, `noticed_at` 2026-09-21T08:26:45, `close_at` 2026-10-20T10:00:00, `open_at` 2026-10-20T11:00:00, `award_method_code` `낙030005`, `is_renotice` false, `prev_bid_no` NULL. 나머지 칼럼은 샘플 JSON에서 읽어 trim한 값과 같다.
 - 같은 공고 차수 001(변경공고): `close_at` 2026-11-11T10:00:00, `registered_at` 2026-10-16T11:26:20.
@@ -209,6 +212,7 @@
 - 케이스 표는 10개 안팎으로 만든다.
 
 ### FR-DATA-02.2 취소공고 차수를 CANCELED로 반영
+- 2026-11-30 `/tdd` 빈틈 질문에서 정함 (방지은): `BidNoticeMapper.markCanceledNotices()` → 바꾼 행 수 (UPDATE 한 문장, 서비스 없음, 01.5가 부름). 테스트는 `@MybatisTest` + `BidNoticeFixture` (02.1과 같은 방식).
 - 입력 없음, 출력은 바꾼 행 수. H2 통합 테스트.
 - (R26BK01766517, `'002'`, `notice_kind` `'취소공고'`, ACTIVE) → CANCELED. (R26BK01771003, `'001'`, `'취소공고'`)도 같다.
 - 변경공고(R26BK01774687 `'002'`)·등록공고·`notice_kind` `'재공고'`·재공고인데 종류가 `'등록공고'`인 R26BK01774266·`notice_kind` NULL 행은 ACTIVE로 남는다.
