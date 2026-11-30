@@ -95,3 +95,10 @@
 - 시도한 방법: `JAVA_HOME`을 JDK 17로 바꿔 `spotlessApply` → 같은 오류 (`spotlessInternalRegisterDependencies UP-TO-DATE`). JDK 21로 → 같은 오류. `./gradlew --stop`으로 데몬만 끄기 → 같은 오류.
 - 해결: JDK 17을 지정하고 `./gradlew spotlessApply --rerun-tasks --no-daemon`으로 캐시를 무시하고 한 번 다시 준비하자 `BUILD SUCCESSFUL`. 이후에는 JDK 17로만 돌리면 된다. 명령은 `backend/CLAUDE.md` 「테스트」, 점검은 `/doctor`에 넣었다 (D-45 PR).
 - 배운 점 / 수치 변화: 포맷 검사 실패 파일 5개 → 0개. "도구 버전이 실행 환경에 따라 처음 한 번 정해져 캐시된다"는 것과, 에러가 모든 파일에서 같으면 코드보다 환경을 먼저 의심해야 한다는 것. 예진 님 PC도 기본 JDK가 25면 처음에 같은 증상이 난다.
+
+## Mockito 테스트가 끝나지 않고 멈추던 문제 → JVM attach 고장으로 확인하고 Mockito를 `-javaagent`로 미리 띄워 우회 (2026-11-30, 방지은, FR-DATA-01.6)
+- 문제 상황: FR-DATA-01.6 Red를 다시 확인하려고 `./gradlew test`를 돌리자 600초가 넘어도 끝나지 않았다. 테스트 파일 하나만 돌려도 480초·300초 제한에 걸렸고 결과 XML도 새로 생기지 않아, Red 확인·커밋이 1시간 넘게 막혔다. 남은 메모리가 1.7GB여서 처음에는 메모리 부족으로 보았다.
+- 원인: Mockito(5.17, inline mock maker)는 테스트 시작 때 ByteBuddy 보조 프로세스(`net.bytebuddy.agent.Attacher`)로 자기 JVM에 agent를 붙인다(attach). 이 PC에서 attach가 멈춰 있었다. 근거: 실행마다 Attacher 프로세스가 새로 떠서 멈춰 있었고(17:58에 뜬 것이 계속 남음), 같은 attach를 쓰는 `jstack`도 테스트 프로세스에 붙지 못하고 멈췄으며, 남은 메모리가 2.7GB로 늘어도 똑같이 멈췄다. attach가 왜 멈췄는지는 확인 필요 (재부팅 뒤 다시 볼 것).
+- 시도한 방법: ① `./gradlew --stop`으로 데몬 정리 후 다시 실행 → 멈춤 ② `--no-daemon` → 데몬이 사라졌다는 오류 ③ 멈춘 Attacher 프로세스 종료 → 다음 실행에서 새 Attacher가 떠서 또 멈춤 ④ `-Djdk.attach.allowAttachSelf=true`(보조 프로세스 없이 직접 attach) → attach 자체가 고장이라 멈춤.
+- 해결: `JAVA_TOOL_OPTIONS=-javaagent:<mockito-core-5.17.0.jar>`로 Mockito를 JVM 시작 때 agent로 함께 띄워 attach가 필요 없게 했다. 레포는 바꾸지 않았고, 팀 빌드(`build.gradle` test `jvmArgs`, Mockito 5 권장 방식)에 넣을지는 backlog에 남겼다. Red bd36c29, Green 4b88dea (#50).
+- 배운 점 / 수치 변화: 테스트 파일 하나 실행 300초 넘게 안 끝남 → 11초, 전체 600초 넘게 안 끝남 → 235개 통과. "멈춤 = 메모리 부족"으로 단정하지 말고 어디서 기다리는지(남은 프로세스·스레드)를 먼저 본다. 같은 방식을 쓰는 진단 도구(`jstack`)까지 멈추면 공통 기능(attach)이 원인이다.
