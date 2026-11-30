@@ -1,6 +1,6 @@
 # 하네스 변경 이력
 
-하네스(`CLAUDE.md`, `.claude/`, `docs/conventions.md`, 훅)를 바꿀 때 한 행. **왜**(어떤 실수를 막으려고)를 쓴다.
+하네스(`CLAUDE.md`, `.claude/`, `docs/conventions.md`, 훅)를 바꿀 때 한 행. **왜**(어떤 실수를 막으려고)를 쓴다. 하네스 수정은 김예진이 맡는다 (D-43).
 행 추가만 한다 (`merge=union`). 2026-11-24 이전 기록은 노션 「AI 개발 기록」에서 옮겨 왔다.
 
 | 날짜 | 무엇을 | 왜 (어떤 실수를 막으려고) | 담당 |
@@ -54,3 +54,4 @@
 | 2026-11-28 | `/pr` 9단계·`/issue` 5단계: 승인 뒤 push·PR·이슈 생성은 지휘자가 직접 (D-45), github-manager는 초안만. `backend/CLAUDE.md` 「테스트」: 기본 JDK 25면 `JAVA_HOME` 17 지정·spotless `--rerun-tasks`. `/doctor`: `JAVA_HOME` JDK 버전 점검 | 에이전트의 PR 생성이 자동 권한 검사에 막힌 것, JDK 25에서 spotless가 모든 파일 `NoSuchMethodError`로 깨져 에이전트마다 경로를 알려 줘야 했던 것 | 방지은 (Claude) |
 | 2026-11-28 | `/req` 3장·`/tdd` 1단계·`CLAUDE.md`: 빈틈(경계·빈 값·시간대·형식·실패)을 사람에게 질문하며 구체화, 정할 것은 AskUserQuestion으로 바로 고름, 정한 것은 수용 기준에 반영 (D-44) | 케이스 표를 한 번에 승인받아 빈틈이 구현 뒤에 드러나는 것 (FR-DATA-01.1에서 Clock 시간대 빈틈 발견) | 방지은 (Claude) |
 | 2026-11-30 | `/doctor` Gradle JDK 점검: `org.gradle.java.home` → `JAVA_HOME`(비면 건너뜀) → `java` 순으로 보고, 25 이상이면 `~/.gradle/gradle.properties` 한 줄 안내. `backend/CLAUDE.md` 「테스트」: `org.gradle.java.home` 권장, macOS·Windows JDK 17 경로 예시 (D-45) | `JAVA_HOME`이 비면 `/doctor`가 `/bin/java`를 찾다 실패했고, macOS 경로 예시가 없었다. `org.gradle.java.home`이면 에이전트가 돌리는 Gradle도 따로 알려 주지 않아도 17을 쓴다 (#72 예진 리뷰) | 방지은 (Claude) |
+| 2026-11-27 | 결정 목록 `README.md`를 D-43 줄에서 멈추고 번호는 폴더 파일 이름으로 (`/decide`·`/pr` 6b·`/merge-check`·`/req`·requirements-analyst). backlog를 한 파일 안 사람별 절로 (`/tdd`·`/fix`·`/ui`·`/now`·`/decide`·implementer·reviewer·`task-reminder.sh`). 하네스 담당 예진. `CLAUDE.md`·`README.md`·`conventions.md`·`.gitattributes` 설명 (D-43) | GitHub가 `merge=union`을 무시해 맨 끝에 줄을 붙이는 기록 파일이 동시에 열린 PR끼리 충돌했다 (11/24~27 61번: 결정 목록 26·변경 이력 19·backlog 9). 11/27 하루 develop 머지 15번 | 김예진 (Claude) |

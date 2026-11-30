@@ -31,7 +31,7 @@ gh auth login -h github.com -p https -w && gh auth setup-git   # 로그인 (/iss
 
 ## 작업 범위 (요약)
 
-**지금 작업은 브랜치 이름이 정한다.** `feature/12-fr-data-04-1`이면 FR-DATA-04.1 하나만 한다. 작업 중에 다른 버그·개선·기능이 보이면 고치지 않고 `docs/backlog.md`에 한 줄 적는다. 다른 ID로 커밋하면 커밋 훅이 막는다. 전체 규칙: `CLAUDE.md` 「작업 범위 규칙」
+**지금 작업은 브랜치 이름이 정한다.** `feature/12-fr-data-04-1`이면 FR-DATA-04.1 하나만 한다. 작업 중에 다른 버그·개선·기능이 보이면 고치지 않고 `docs/backlog.md`의 내 절에 한 줄 적는다. 다른 ID로 커밋하면 커밋 훅이 막는다. 전체 규칙: `CLAUDE.md` 「작업 범위 규칙」
 
 ## 파일별 역할
 
@@ -41,13 +41,13 @@ gh auth login -h github.com -p https -w && gh auth setup-git   # 로그인 (/iss
 | `CLAUDE.md` | Claude가 매번 자동으로 읽는 프로젝트 규칙. 작업 방식, 의사결정 규칙(대안 3개 + 추천), 워크플로, 코드·Git 규칙, 문서 지도 |
 | `backend/CLAUDE.md` · `frontend/CLAUDE.md` | 스택별 규칙 (구조·코드·테스트). 그 폴더를 작업할 때 루트 규칙과 함께 읽힌다 |
 | `docs/project-guide.md` | 프로젝트 기준 (강사님 조건·데이터·설계 원칙). 노션 「지침·컨텍스트」에서 옮김 |
-| `docs/features.md` · `docs/decisions/` | 기능·차수·일정의 원본 · 결정 기록 (결정 파일 `D-xx.md`, 같은 주제는 파일 하나 D-25, 목록 `README.md`) |
+| `docs/features.md` · `docs/decisions/` | 기능·차수·일정의 원본 · 결정 기록 (결정 파일 `D-xx.md`, 같은 주제는 파일 하나 D-25, 파일 이름이 목록 D-43) |
 | `docs/api-notes.md` | 조달청 API 호출 정보·실측 결과·필드 매핑. 노션 「API 확인 기록」에서 옮김 |
 | `docs/conventions.md` | 커밋·브랜치·이슈·PR·라벨·기록 위치 규칙의 원본 |
 | `docs/requirements/<영역>.md` | 영역별 세부 요구사항과 수용 기준 (`/req`가 만든다. 예: `DATA.md`) |
 | `docs/samples/` | 조달청 API 실제 응답 샘플. 에이전트는 API 필드를 여기서만 확인한다 (`/sample-api`가 만든다. 아직 없음) |
-| `docs/backlog.md` | 작업 중 발견했지만 지금 작업 범위가 아니라 손대지 않은 것 (버그·개선·기능). 줄을 추가만 하고, 팀이 보고 FR·버그 이슈로 올리거나 버린다 |
-| `docs/log/` | 구현 기록: `work-log.md`(작업자마다 하루 한 행, 그날 마지막 `/pr`) · `harness-changelog.md`(하네스 변경 이유) · `troubleshooting.md`(`/troubleshoot`). 행 추가만 한다 |
+| `docs/backlog.md` | 작업 중 발견했지만 지금 작업 범위가 아니라 손대지 않은 것 (버그·개선·기능). 한 파일 안에서 사람별 절 맨 아래에 줄을 추가만 하고 (D-43), 팀이 보고 FR·버그 이슈로 올리거나 버린다 |
+| `docs/log/` | 구현 기록: `work-log.md`(작업자마다 하루 한 행, 그날 마지막 `/pr`) · `harness-changelog.md`(하네스 변경 이유, 하네스 수정은 김예진 D-43) · `troubleshooting.md`(`/troubleshoot`). 행 추가만 한다 |
 
 ### 스킬: `/이름`으로 실행하는 작업 순서 (`.claude/commands/`)
 | 파일 | 입력 | 하는 일 |
@@ -87,7 +87,7 @@ gh auth login -h github.com -p https -w && gh auth setup-git   # 로그인 (/iss
 | `.githooks/commit-msg` | 커밋 메시지가 `타입: 내용 (ID)` 형식이 아니거나, `feature/`·`fix/` 브랜치에서 커밋 ID가 브랜치의 작업 ID와 다르면 커밋을 막는다 |
 | `.gitmessage` | `git commit` 할 때 보이는 커밋 양식 안내 |
 | `.gitignore` | `.env`, 개인 설정 파일이 커밋되지 않게 한다 |
-| `.gitattributes` | 줄바꿈을 LF로 통일해 OS가 달라도 diff가 깨지지 않게 한다. `docs/backlog.md`는 두 사람이 동시에 줄을 추가해도 머지 충돌이 나지 않게 한다 (union merge) |
+| `.gitattributes` | 줄바꿈을 LF로 통일해 OS가 달라도 diff가 깨지지 않게 한다. 기록 파일(`docs/backlog.md`·`docs/log/`·결정 목록)은 로컬 머지에서 양쪽 줄을 모두 남긴다 (union merge). GitHub 머지 판정은 이 설정을 무시한다 (D-43) |
 | `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` | 이슈(요구사항·버그)와 PR 양식 |
 | `scripts/fetch-api-sample.ps1` | `/sample-api`가 쓰는 API 호출 스크립트. 키는 `.env`에서 읽고 화면·파일에는 가린다 |
 
