@@ -1,5 +1,5 @@
 # FR-USER-02.8 라우터 가드
-이슈 #102 · PR (미정, #121 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-02.8」](../../requirements/USER.md) · 커밋 수용 기준 8c2bdb5 / Red 884d8b3 / Green eab788c
+이슈 #102 · PR #122 (#121 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-02.8」](../../requirements/USER.md) · 커밋 수용 기준 8c2bdb5 / Red 884d8b3 / Green eab788c
 
 ## 빈틈 질문 (케이스 표 전, 2026-11-30)
 | 질문 | 대안 | 고른 것 | 이유 |
