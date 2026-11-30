@@ -1,5 +1,5 @@
 # FR-BID-01.5 `GET /api/home`
-이슈 #91 · PR (미정) · 수용 기준 [BID.md 「FR-BID-01.5」](../../requirements/BID.md) · 커밋 수용 기준 bea244e / Red c4fb901 / 테스트 수정 699cb2f / Green 26404f7 · `--fast`
+이슈 #91 · PR #123 · 수용 기준 [BID.md 「FR-BID-01.5」](../../requirements/BID.md) · 커밋 수용 기준 bea244e / Red c4fb901 / 테스트 수정 699cb2f / Green 26404f7 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-11-30)
 | 질문 | 대안 | 고른 것 | 이유 |
