@@ -29,6 +29,25 @@ public record BidDetail(
 
   public static BidDetail from(
       BidNotice notice, List<BidAttachment> attachments, LocalDateTime collectedAt) {
-    throw new UnsupportedOperationException("FR-BID-03.2 미구현");
+    return new BidDetail(
+        notice.getBidNo(),
+        notice.getBidOrd(),
+        notice.getTitle(),
+        notice.getStatus() == null ? null : notice.getStatus().name(),
+        notice.getNoticeKind(),
+        notice.getDemandAgencyName(),
+        notice.getNoticeAgencyName(),
+        notice.getEstimatedPrice(),
+        notice.getBudgetAmount(),
+        notice.getCloseAt(),
+        notice.getOpenAt(),
+        notice.getContractMethod(),
+        notice.getAwardMethodName(),
+        BidSummary.NEGOTIATION_CODE.equals(notice.getAwardMethodCode()),
+        notice.getDetailUrl(),
+        attachments,
+        collectedAt,
+        false,
+        null);
   }
 }
