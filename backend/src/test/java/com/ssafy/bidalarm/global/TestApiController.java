@@ -4,12 +4,14 @@ import com.ssafy.bidalarm.global.exception.BusinessException;
 import com.ssafy.bidalarm.global.exception.ErrorCode;
 import com.ssafy.bidalarm.global.response.ApiResponse;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import java.time.LocalDateTime;
 import java.util.Map;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -61,6 +63,16 @@ class TestApiController {
   @GetMapping("/required")
   ApiResponse<Object> required(@RequestParam("q") String q) {
     return ApiResponse.ok(q);
+  }
+
+  @GetMapping("/page")
+  ApiResponse<Object> page(@RequestParam("page") @Min(1) int page) {
+    return ApiResponse.ok(page);
+  }
+
+  @GetMapping("/header")
+  ApiResponse<Object> header(@RequestHeader("X-Test") String h) {
+    return ApiResponse.ok(h);
   }
 
   @GetMapping("/date")

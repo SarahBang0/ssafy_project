@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -47,6 +48,7 @@ class SpringErrorResponseTest {
     mockMvc
         .perform(delete("/test/ok"))
         .andExpect(status().isMethodNotAllowed())
+        .andExpect(header().exists("Allow"))
         .andExpect(jsonPath("$.success").value(false))
         .andExpect(jsonPath("$.data").value(nullValue()))
         .andExpect(jsonPath("$.error.code").value("METHOD_NOT_ALLOWED"))

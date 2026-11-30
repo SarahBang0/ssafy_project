@@ -83,7 +83,7 @@ class CommonResponseTest {
 
     assertThat(result.getResponse().getContentAsString(StandardCharsets.UTF_8))
         .doesNotContain("내부 비밀");
-    assertThat(output.getAll()).contains("ERROR");
+    assertThat(output.getAll()).contains("처리되지 않은 예외");
   }
 
   @Test
@@ -130,5 +130,23 @@ class CommonResponseTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.at").value("2026-11-30T14:00:00+09:00"))
         .andExpect(jsonPath("$.data.none").value(nullValue()));
+  }
+
+  @Test
+  void 컨트롤러_파라미터_제약을_어기면_400_INVALID_INPUT이다() throws Exception {
+    mockMvc
+        .perform(get("/test/page").param("page", "0"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.success").value(false))
+        .andExpect(jsonPath("$.error.code").value("INVALID_INPUT"));
+  }
+
+  @Test
+  void 필수_요청_헤더가_없으면_400_INVALID_INPUT이다() throws Exception {
+    mockMvc
+        .perform(get("/test/header"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.success").value(false))
+        .andExpect(jsonPath("$.error.code").value("INVALID_INPUT"));
   }
 }
