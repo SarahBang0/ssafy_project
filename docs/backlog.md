@@ -86,3 +86,4 @@
 | 2026-11-30 | FR-DATA-02.1 | MySQL `utf8mb4` 기본 정렬은 대소문자를 구분하지 않아 소문자 공고번호(`r26bk…`)도 행이 나오지만 H2 테스트에서는 안 나온다. 공고번호 입력 검사(FR-BID-03)에서 정할 때 참고 (#81 예진 리뷰) | 설계 | |
 | 2026-11-30 | FR-DATA-04.2 | `CleanedBidNotice`의 `Boolean isRenotice` 칸 이름이 01.4 저장(MyBatis `#{isRenotice}`·`is_renotice`)에서 제대로 매핑되는지 01.4 케이스에서 확인 (#70 reviewer 제안) | 개선 | |
 | 2026-11-30 | FR-DATA-01.4 | upsert의 `VALUES(칼럼)`은 MySQL 8.0.20부터 deprecated (동작·경고만). `INSERT … AS new … UPDATE col = new.col` 문법으로 옮길지는 H2 MySQL 모드 지원을 확인한 뒤 정한다 (#48 reviewer 제안) | 개선 | |
+| 2026-11-30 | FR-DATA-01.4 | (처리) 11/30 "`CleanedBidNotice`의 `Boolean isRenotice` 칸 이름이 01.4 저장에서 제대로 매핑되는지" (FR-DATA-04.2 줄) → 01.4 케이스 1이 `is_renotice` true 저장을 확인해 풀림 (#84 예진 리뷰) | 개선 | 처리 |
