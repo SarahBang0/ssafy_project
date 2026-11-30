@@ -16,10 +16,14 @@
 | 3 | 정상 | `setLogin` 뒤 | 브라우저 저장소 확인 | localStorage·sessionStorage·`document.cookie`에 아무것도 없다 (메모리만) |
 | 4 | 정상 | `refresh` 목이 `{ accessToken, member }`를 줌 | `restore()` | 스토어가 채워지고 `isLoggedIn` true |
 | 5 | 예외 | `refresh` 목이 `ApiError` 401 `UNAUTHORIZED` / `NETWORK_ERROR` / 500 `INTERNAL_ERROR` | `restore()` | 예외 없이 끝나고 비로그인, 아무것도 던지거나 띄우지 않는다 |
-| 6 | 경계 | `restore()`를 동시에 두 번, 끝난 뒤 한 번 더 | | `refresh`는 1번만 (같은 Promise) |
+| 6 | 경계 | `restore()`를 동시에 두 번, 끝난 뒤 한 번 더 | | `refresh`는 1번만. 재발급 중에 부른 두 번째 `restore()`도 재발급이 끝나야 끝난다 (2026-11-30 Red 뒤 수정, 아래) |
 | 7 | 정상 | `api/auth.js` `refresh()` (HTTP는 가짜 adapter) | 호출 | `POST /auth/refresh`, 본문 없음, `timeout` 5000, 결과는 공통 응답에서 꺼낸 `data` |
 | 8 | 정상 | `refresh` 목이 끝나지 않은 상태 | 첫 라우터 이동 `push('/')` | 재발급이 끝나기 전엔 이동이 끝나지 않고 끝나면 `/`. 두 번째 이동(`/abc`)에도 `refresh`는 1번 |
 | 9 | 정상 | `refresh` 성공, 테스트가 뒤에 가드를 하나 더 등록 | 첫 이동 | 뒤 가드가 볼 때 이미 `isLoggedIn` true |
+
+### Red 뒤 바꾼 것 (2026-11-30, 김예진 승인)
+- 케이스 6: 「두 번 불러도 **같은 Promise**(`toBe`)」 → 「`refresh` 1번 + 재발급 중에 부른 `restore()`도 재발급이 끝나야 끝난다」. Pinia가 액션의 반환 Promise를 호출마다 새로 감싸서(`pinia.js` 액션 래퍼) `toBe`는 액션으로 만족할 수 없다. 꼭 지킬 것(재발급 한 번, 첫 이동이 결과를 기다림)은 그대로 확인한다.
+- 기존 테스트(App·AppLayout·AppHeader spec)는 실제 라우터를 쓰는데 pinia가 없어 복구 가드에서 깨진다. 테스트는 고치지 않고 `vitest.setup.js`에서 테스트마다 새 pinia + 실제 네트워크 막기로 푼다.
 
 ## 결과
 (미정)

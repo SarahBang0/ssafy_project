@@ -100,19 +100,30 @@ describe('useAuthStore', () => {
     },
   )
 
-  it('[6] restore를 연달아·끝난 뒤에 다시 불러도 refresh는 1번이고 같은 Promise다', async () => {
-    vi.mocked(refresh).mockResolvedValue(loginResult)
+  it('[6] restore를 연달아·끝난 뒤에 다시 불러도 refresh는 1번이고, 재발급 중에 부른 restore도 재발급이 끝나야 끝난다', async () => {
+    let resolveRefresh
+    vi.mocked(refresh).mockReturnValue(
+      new Promise((resolve) => {
+        resolveRefresh = resolve
+      }),
+    )
     const store = useAuthStore()
 
+    let secondDone = false
     const first = store.restore()
-    const second = store.restore()
-    await Promise.all([first, second])
-    const third = store.restore()
-    await third
-
+    const second = store.restore().then(() => {
+      secondDone = true
+    })
+    await new Promise((resolve) => setTimeout(resolve))
     expect(first).toBeInstanceOf(Promise)
-    expect(second).toBe(first)
-    expect(third).toBe(first)
+    expect(secondDone).toBe(false)
+
+    resolveRefresh(loginResult)
+    await Promise.all([first, second])
+    expect(secondDone).toBe(true)
+    expect(store.isLoggedIn).toBe(true)
+
+    await store.restore()
     expect(refresh).toHaveBeenCalledTimes(1)
   })
 })
