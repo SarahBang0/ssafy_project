@@ -88,3 +88,10 @@
 - 면접 꼬리 질문:
   - 캐시가 왜 브랜치마다 따로인가? → 한 PR의 캐시가 다른 브랜치를 오염시키지 않게 하는 격리다.
     그래서 기준 브랜치(develop)에서 캐시를 먼저 만들어 두면 PR들이 같이 쓴다.
+
+## 기본 JDK 25에서 포맷 검사(spotless)가 모든 파일 `NoSuchMethodError`로 깨진 문제 → JDK 17 지정 + `--rerun-tasks`로 캐시를 버려 해결 (2026-11-28, 방지은, FR-DATA-01.1)
+- 문제 상황: FR-DATA-01.1 Red 단계에서 `./gradlew spotlessApply`가 새 파일뿐 아니라 원래 있던 `BidAlarmApplication.java`까지 5개 파일 모두 `google-java-format(java.lang.NoSuchMethodError) 'java.util.Queue com.sun.tools.javac.util.Log$DeferredDiagnosticHandler.getDiagnostics()'`로 실패했다. 포맷을 못 맞춰 CI `spotlessCheck`를 통과할 수 없는 상태였다. 테스트(`./gradlew test`)는 돌았다.
+- 원인: PC의 `JAVA_HOME`이 JDK 25(`jdk-25.0.5.8-hotspot`)였다. 프로젝트 기준과 CI는 JDK 17이다. Spotless는 처음 실행할 때 돌고 있는 JDK에 맞는 google-java-format 버전을 고르는데, 그때 JDK 25용 버전이 골라져 Gradle 캐시에 "준비됨(UP-TO-DATE)"으로 남았다. 그 뒤 JDK를 바꿔도 캐시된 버전을 그대로 써서 같은 오류가 났다.
+- 시도한 방법: `JAVA_HOME`을 JDK 17로 바꿔 `spotlessApply` → 같은 오류 (`spotlessInternalRegisterDependencies UP-TO-DATE`). JDK 21로 → 같은 오류. `./gradlew --stop`으로 데몬만 끄기 → 같은 오류.
+- 해결: JDK 17을 지정하고 `./gradlew spotlessApply --rerun-tasks --no-daemon`으로 캐시를 무시하고 한 번 다시 준비하자 `BUILD SUCCESSFUL`. 이후에는 JDK 17로만 돌리면 된다. 명령은 `backend/CLAUDE.md` 「테스트」, 점검은 `/doctor`에 넣었다 (D-45 PR).
+- 배운 점 / 수치 변화: 포맷 검사 실패 파일 5개 → 0개. "도구 버전이 실행 환경에 따라 처음 한 번 정해져 캐시된다"는 것과, 에러가 모든 파일에서 같으면 코드보다 환경을 먼저 의심해야 한다는 것. 예진 님 PC도 기본 JDK가 25면 처음에 같은 증상이 난다.
