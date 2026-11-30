@@ -103,6 +103,7 @@
 - 스케줄러는 01.5 한 회차를 부르기만 한다.
 - 한 회차가 예외로 끝나도 다음 시각에 다시 실행된다.
 - 개발·테스트 프로필에서는 기본으로 꺼져 있다.
+- 2026-11-30 `/tdd` 빈틈 질문에서 정함 (방지은): 켜고 끄기는 설정 플래그 `collect.schedule.enabled`(기본 `false`, 배포에서 환경변수로 `true`)이고 꺼지면 스케줄러 빈이 없다. 한 회차 예외는 스케줄러가 잡아 WARN 한 줄(예외 메시지만)을 남기고 끝낸다 (01.5가 로그 없이 던지는 DB 쪽 예외도 남기고, 스택은 01.5 ERROR와 겹치지 않게, #143 예진 리뷰 1번). `@EnableScheduling`은 같은 설정 아래에서만 켠다.
 
 ### 범위 밖
 - 새 차수·취소 상태·최신 차수 조회 → FR-DATA-02 · 3개월 초기 적재 → FR-DATA-03 · 정제 → FR-DATA-04
@@ -258,6 +259,7 @@
 9. 코드: 받기·정제·저장·취소 반영은 01.5의 `BidRangeIngestor`를 그대로 부른다. SUCCESS 행은 01.5가 `CollectLogMapper`에 둔 INSERT를 쓴다.
 
 ### FR-DATA-03.1 적재 구간 계산
+- 코드: 새 클래스 `bid/service/InitialLoadRangeCalculator`(시계 주입). 01.1 `CollectRangeCalculator`는 바꾸지 않는다 (`/tdd` 2026-11-30 지은).
 - 입력: 주입한 `Clock`. 출력: 오래된 것부터 정렬된 `CollectRange` 목록 (3개).
 - 현재 2026-11-30 14:00:30(KST) → 2026-08-30 14:00~09-30 14:00, 09-30 14:00~10-30 14:00, 10-30 14:00~11-30 14:00.
 - 현재 2026-11-30 14:00:00이면 위와 같은 3구간 (초 버림 결과가 같다).
@@ -269,6 +271,7 @@
 - 시계가 UTC여도 KST로 계산한다 (01.1과 같음). 파라미터 문자열은 `CollectRange`가 `YYYYMMDDHHMM`으로 만든다.
 
 ### FR-DATA-03.2 전체 실행
+- 코드: 새 서비스 `bid/service/InitialBidLoader`(결과는 01.5 `IngestResult`로 합계), 03.1 계산기 빈은 새 `bid/config/InitialLoadConfig`. 구간 실패는 그 구간을 담은 ERROR 로그 뒤 같은 예외를 다시 던진다 (`/tdd` 2026-11-30 지은).
 - 이력 없음(`findLastBidSuccessEnd()`가 비어 있음): 03.1의 구간을 오래된 것부터 `BidRangeIngestor`로 하나씩 적재하고, 모두 성공하면 `collect_log`에 한 행 — `job_type`='BID', `status`='SUCCESS', `range_start` = 첫 구간 시작, `range_end` = 마지막 구간 끝, `started_at` = 실행 시작 시각, `finished_at`·`error_*` NULL.
 - 그 뒤 `findLastBidSuccessEnd()`는 마지막 구간 끝을 돌려준다 (정기 수집의 시작점).
 - 두 번째 구간에서 예외가 나면 세 번째 구간은 부르지 않고, SUCCESS 행이 없고, 첫 구간 데이터는 남는다. 예외는 밖으로 던진다.
