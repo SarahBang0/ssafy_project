@@ -1,5 +1,5 @@
 # FR-BID-01.4 홈 응답 조립
-이슈 #89 · PR (미정) · 수용 기준 [BID.md 「FR-BID-01.4」](../../requirements/BID.md) · 커밋 수용 기준 831ed12 / Red f1c72c9 / Green c964f4e
+이슈 #89 · PR #120 · 수용 기준 [BID.md 「FR-BID-01.4」](../../requirements/BID.md) · 커밋 수용 기준 831ed12 / Red f1c72c9 / Green c964f4e
 
 ## 빈틈 질문 (케이스 표 전, 2026-11-30)
 | 질문 | 대안 | 고른 것 | 이유 |
