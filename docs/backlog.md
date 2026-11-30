@@ -67,6 +67,8 @@
 | 2026-11-28 | FR-DATA-01.2 | 컴파일 때 deprecated API 경고: `G2bBidClient`의 `JsonNode.fields()`, 테스트의 `MockRestServiceServer` 사용. 동작 영향 없음 | 개선 | |
 | 2026-11-28 | FR-DATA-01.2 | 조달청 기본 주소·타임아웃이 `application.yml`·`G2bClientConfig` `@Value`·`G2bClientProperties.defaults()` 세 곳에 중복 (테스트 리소스 yml이 main yml을 가려서). `@ConfigurationProperties` 등으로 한 곳에 모을지 (reviewer 제안) | 설계 | |
 | 2026-11-28 | FR-DATA-01.3 | 끝 페이지까지 받기에 쪽 수 상한이 없다. `totalCount`가 비정상적으로 크면 일일 한도(1,000건)를 다 쓸 수 있다 (31일 상한으로 실측 12,438건 = 13쪽이라 지금은 두지 않음). FR-DATA-05 한도 처리 때 같이 볼지 | 개선 | |
+| 2026-11-28 | FR-DATA-02 | 재공고(새 공고번호 + `befBidBbancNo`)와 이전 공고의 연결·"재공고" 표시가 어느 FR에도 없다. 목록·상세 화면(BID-01~03)이나 API 응답(07 `noticeKind`)에서 다룰지 정할 것 | 기능 | |
+| 2026-11-28 | FR-DATA-02 | (처리) 11/26 "최신 차수 쿼리를 칼럼(`latest_notice_id`/`is_latest`)으로 단순하게 할지" → 칼럼 없이 `MAX(bid_ord)` 서브쿼리 조각 하나로 (DATA.md FR-DATA-02 「정한 것」 3번). 느리면 측정 뒤 다시 | 설계 | 처리 |
 | 2026-11-28 | - (chore/work-log-1128) | (처리) 11/24 "Orca로 Claude·Codex를 함께 쓸지" → 전환하지 않음 (D-47, 지은 "이번 프로젝트에는 규모가 작다") | 설계 | 처리 |
 | 2026-11-28 | FR-DATA-01.2 | 포털이 한도 초과(22)를 HTTP 200이 아닌 상태 코드와 XML로 주면, 지금 Client는 상태 코드에서 먼저 코드 없는 호출 예외로 가서 22를 구분하지 못한다 (확인 필요: 실제 22 응답의 상태 코드). FR-DATA-05 `/req` 때 다룰 것 | 버그 | |
 | 2026-11-30 | FR-DATA-01.2 | 인증키 검사가 `isEmpty()`라 공백뿐인 키(`" "`)는 통과해 조달청 에러로 돌아온다 (`G2bBidClient` 39줄). `isBlank()`면 설정 예외로 바로 알 수 있다 (#66 예진 리뷰, 선택 제안). 바꿀 때 테스트 한 개 추가 | 개선 | |
