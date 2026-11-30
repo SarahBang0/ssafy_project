@@ -191,8 +191,7 @@ class BidDetailTest {
   @Test
   void 취소_공고는_status가_CANCELED이고_마감일시는_개찰일시다() throws IOException {
     // Given
-    BidNotice notice =
-        toNotice(cleaned(DAY_100, "R26BK01766517", "002"), BidStatus.CANCELED);
+    BidNotice notice = toNotice(cleaned(DAY_100, "R26BK01766517", "002"), BidStatus.CANCELED);
 
     // When
     BidDetail d = BidDetail.from(notice, List.of(), null);
