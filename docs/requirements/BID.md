@@ -123,7 +123,7 @@
 - Authorization 헤더 없이 200, `{ "success": true, "data": {…}, "error": null }`.
 - `collectedAt`·카드 `closeAt` JSON은 `2026-12-03T17:00:00+09:00` 모양이다 (01.4에서 옮김, #96 `JacksonConfig`).
 - `data` 키 이름과 `null` 처리가 정한 것 11번(합의된 모양)과 같다. 카드 `items[0]`의 키가 정확히 `bidNoticeNo`, `bidNoticeOrd`, `title`, `demandAgencyName`, `estimatedPrice`, `budgetAmount`, `closeAt`, `noticeKind`, `isNegotiation`, `watched`다 (`isNegotiation`이 `negotiation`으로 바뀌지 않는다).
-- 서비스가 예외를 던지면 `success: false`, `data: null`, `error`에 `code`·`message`가 있다. 코드 이름과 HTTP 상태는 공통 예외 선행 이슈가 정한다.
+- 서비스가 예외를 던지면 `success: false`, `data: null`, `error`에 `code`·`message`가 있다. 모르는 예외는 500, `error.code` `INTERNAL_ERROR` (D-52, #96 `GlobalExceptionHandler`, `/tdd` 2026-11-30). 값이 null인 칸도 키는 빠지지 않는다.
 - 리뷰에서 확인 (수용 기준 아님): 컨트롤러에 로직이 없다, Swagger에 요약과 응답 예시가 있다.
 
 ### FR-BID-01.6 날짜 글자 (순수 함수)
