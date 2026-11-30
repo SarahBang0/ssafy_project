@@ -18,3 +18,5 @@
 
 ## 영향
 `.claude/commands/pr.md` 9단계, `.claude/commands/issue.md` 5단계, `.claude/agents/github-manager.md` 실행 모드 설명, `docs/log/harness-changelog.md` 한 행. D-43 1번대로 결정 목록 `README.md`에는 줄을 더하지 않는다.
+
+→ 예진 확인 (11/30 기록): #72 리뷰(11/28 승인)에서 동의. 위 「(팀원 확인 대기)」는 이 줄로 끝났다. 「영향」 보충: #72는 `.claude/commands/doctor.md`(JDK 17 점검)·`backend/CLAUDE.md`(JDK 17 안내)·`docs/log/troubleshooting.md`도 바꿨다 (#72 머지가 지은 재리뷰 댓글보다 먼저 되어 빠짐).
