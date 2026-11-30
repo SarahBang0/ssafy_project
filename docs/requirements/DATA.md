@@ -141,6 +141,7 @@
 - 시스템 기본 시간대를 UTC로 바꿔도 결과가 같다 (테스트에서 `TimeZone.setDefault`로 확인).
 - 어떤 문자열이 와도 예외를 던지지 않는다.
 - 케이스 표는 같은 규칙을 묶어(파라미터 테스트) 10개 안팎으로 만든다.
+- 2026-11-28 `/tdd` 빈틈 질문에서 정함 (방지은): 위치는 `global/parse` (공고·사전규격 공용). 공백은 유니코드 공백 모두(`strip`: 탭·줄바꿈·전각 공백 `　` 포함). 금액은 strip 뒤 0~9 숫자만 있을 때만 변환(`"007"` → 7), `"+100"`·Long 범위를 넘는 값은 NULL. 날짜는 달력에 없는 날(`"2026-02-30 00:00:00"`)도 NULL.
 
 ### FR-DATA-04.2 공고 한 건 조립
 - 매핑 (`schema.sql` 칼럼 코멘트 기준, 값은 04.1로 변환): `bid_no`←`bidNtceNo`, `bid_ord`←`bidNtceOrd`, `notice_kind`←`ntceKindNm`(분류하지 않고 그대로), `is_renotice`←`reNtceYn`(정한 것 7번), `prev_bid_no`←`befBidBbancNo`, `title`←`bidNtceNm`, `demand_agency_code`·`_name`←`dminsttCd`·`dminsttNm`, `notice_agency_code`·`_name`←`ntceInsttCd`·`ntceInsttNm`, `estimated_price`←`presmptPrce`, `budget_amount`←`asignBdgtAmt`, `noticed_at`←`bidNtceDt`, `close_at`←`bidClseDt`(정한 것 6번), `open_at`←`opengDt`, `registered_at`←`rgstDt`, `contract_method`←`cntrctCnclsMthdNm`, `award_method_code`·`_name`←`sucsfbidMthdCd`·`sucsfbidMthdNm`, `category_no`·`category_name`←`pubPrcrmntClsfcNo`·`pubPrcrmntClsfcNm`, `category_lrg_name`←`pubPrcrmntLrgClsfcNm`, `category_mid_name`←`pubPrcrmntMidClsfcNm`, `detail_url`←`bidNtceDtlUrl`. 칼럼이 없는 필드(`infoBizYn`·`VAT` 등)는 매핑하지 않는다.
