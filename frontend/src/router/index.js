@@ -9,8 +9,18 @@ export async function waitForAuthRestore() {
   await useAuthStore().restore()
 }
 
-// 보호 화면·로그인 화면 판단 가드 (FR-USER-02.8). 껍데기: 아직 아무것도 판단하지 않는다.
-export function requireAuth() {
+const GUEST_ONLY_PATHS = ['/login', '/signup']
+
+// 비로그인은 보호 화면에서 로그인으로, 로그인한 사람은 로그인·가입에서 맞춤 목록으로 보낸다 (FR-USER-02.8).
+// redirect가 내부 경로인지는 02.9가 본다.
+export function requireAuth(to) {
+  const auth = useAuthStore()
+  if (!auth.isLoggedIn && to.meta.requiresAuth) {
+    return { path: '/login', query: { redirect: to.fullPath } }
+  }
+  if (auth.isLoggedIn && GUEST_ONLY_PATHS.includes(to.path)) {
+    return { path: '/recommended' }
+  }
   return true
 }
 
