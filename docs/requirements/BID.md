@@ -307,3 +307,91 @@
 - 07 `BidSummary`의 `demandAgencyName`·`noticeKind` 타입(NULL 가능)은 02.7에서 07 검색 절을 쓸 때 함께 고친다.
 - 예진 정한 것 19번의 "이 판단은 화면이 한다"는 이제 서버(필터·정렬)와 화면(금액 줄)이 같은 규칙을 각각 쓰는 것으로 바뀐다. 예진이 19번 문구를 갱신할지 정한다. 와이어프레임 02 카드(추정·배정 두 금액·공고번호)와 19번(금액 하나)도 예진 `/req FR-BID-02`에서 맞춘다.
 - 홈 정한 것 12번의 "다른 협상 코드는 FR-BID-02에서 확인"은 위 적재 뒤 확인으로 넘긴다.
+
+## FR-BID-03 공고 상세
+
+상위: `features.md` 3-A (Must, 백·프론트, 화면 9). 완료 기준: 원문 링크가 나라장터 해당 공고로 열린다. `/req` 2026-11-30 방지은. **백엔드 세부만** 정했다 (D-51 2번). 프론트 세부는 예진이 `/req FR-BID-03`로 이어서 정한다 (번호는 03.6부터). 질문 15개 모두 추천안 (아래 「정한 것」, 결정 D-54).
+
+| ID | 세부 요구사항 | 담당 | 의존 | 크기 | 이슈 |
+|---|---|---|---|---|---|
+| FR-BID-03.1 | 상세 조회: 공고번호 정리·검사(400) → 최신 차수 한 행, 없으면 404 `BID_NOT_FOUND` | 백 | FR-DATA-02.1 | S | |
+| FR-BID-03.2 | 상세 객체 `BidDetail` 변환: 필드 · null 유지 · `status` · `isNegotiation` · 원문 링크 | 백 | 03.1 | M | |
+| FR-BID-03.3 | 상세 응답 조립: `collectedAt` · 첨부 이음새(`BidAttachmentReader` 빈 몸체) | 백 | 03.1·03.2, FR-BID-01.1 | S | |
+| FR-BID-03.4 | `GET /api/bids/{bidNo}`: 비로그인 200 · 공통 응답 · 400/404 · 키 모양 | 백 | 03.3 | M | |
+| FR-BID-03.5 | 첨부 목록: 최신 차수 `raw_json`의 `ntceSpecDocUrl1~10`·`ntceSpecFileNm1~10` | 백 | 03.3 (`BidAttachmentReader` 뼈대) | M | |
+
+구현 순서: 03.1 → 03.2 → 03.3 → 03.4 → 03.5. 첨부를 맨 뒤에 두어 상세 API를 먼저 연다. 03.4 머지 뒤 03.5 전까지 `attachments`는 `[]`이다 (PR 본문에만 적고, 07에는 최종 모양을 적는다).
+
+### 정한 것 (2026-11-30)
+1. 시간·시계는 FR-BID-01 「정한 것」 1번과 같다. 상세는 지금 시각을 쓰지 않는다 (마감 지남·D-day는 화면이 `closeAt`으로 계산).
+2. 최신 차수 한 행만 보여 준다 (D-24 4번). 최신 차수가 CANCELED여도 숨기지 않고 `status`로 알린다 (06 54행 「취소됨」). 마감이 지난 공고도 나온다.
+3. 공고번호 입력은 서비스(03.1)가 정리·검사한다: `strip()`(전각 공백 포함) → 비었으면 400 → 20자(칼럼 `VARCHAR(20)`) 초과면 400 → `toUpperCase(Locale.ROOT)` → 조회. 형식(`R26BK…`)은 검사하지 않는다. 컨트롤러는 경로 값을 가공 없이 넘긴다. 그래서 02.7과 달리 400이어도 서비스가 불린다 (컨트롤러 검사는 공백 정리 전 길이로 판정해 이 규칙과 어긋난다).
+4. 소문자 공고번호는 대문자로 바꿔 찾는다 (MySQL·H2 결과를 같게, backlog 11/30의 답). 응답 `bidNoticeNo`는 DB 값이다. 찜 `POST /api/watches/{bidNo}`도 같은 기준이 필요하다 (예진 WATCH-01에 알림).
+5. 없는 공고는 404 `BID_NOT_FOUND` (D-52 1번, `ErrorCode`에 한 줄 추가는 03.1). 잘못된 입력은 400 `INVALID_INPUT`.
+6. 응답은 `BidSummary`와 따로 만든 평평한 record `BidDetail`이다. 카드와 같은 필드는 같은 이름·타입을 쓴다. 홈·검색 응답은 건드리지 않는다.
+7. 필드는 와이어프레임 03·features 3-A 범위만: `bidNoticeNo`, `bidNoticeOrd`, `title`, `status`, `noticeKind`, `demandAgencyName`, `noticeAgencyName`, `estimatedPrice`, `budgetAmount`, `closeAt`, `openAt`, `contractMethod`, `awardMethodName`, `isNegotiation`, `detailUrl`, `attachments`, `collectedAt`, `watched`, `memo`. 공고일시·분류·기관 코드·재공고(`isRenotice`·`prevBidNo`)는 넣지 않는다.
+8. `status`는 문자열 `"ACTIVE"`/`"CANCELED"` (`BidStatus`와 같은 값).
+9. 금액은 원본 그대로 (1원·0원 포함, 01.4와 같음). 두 칸을 어떻게 보일지는 화면이 정한다.
+10. D-day는 서버가 주지 않는다. `closeAt`만 주고 글자는 예진 01.6 함수가 만든다.
+11. 원문 링크 `detailUrl` = DB `detail_url`(API `bidNtceDtlUrl`) 그대로, NULL이면 `null`. 서버가 주소를 조립하지 않는다. 자동 테스트는 주소 앞부분과 `bidPbancNo`·`bidPbancOrd`가 응답 공고번호·차수와 같은지까지 보고, 실제로 열리는지는 시연 전에 사람이 R26BK01736987 `'001'`로 한 번 확인해 03.2 TDD 기록에 적는다.
+12. `watched`는 항상 `false`, `memo`는 항상 `null`, 키는 항상 있다 (홈 정한 것 10번과 같음). 로그인 시 채우기는 backlog 11/30.
+13. `collectedAt` = `CollectLogMapper.findLastBidSuccessEnd()` (D-24 2번, `bid_notice.collected_at`이 아님). 없으면 `null`.
+14. 첨부는 `bid_attachment` 테이블이 아니라 최신 차수 `raw_json`의 `ntceSpecDocUrlN`·`ntceSpecFileNmN`(N = 1~10)에서 읽는다 (새 저장 FR 없음, backlog 11/26의 답). `seq`(N) 순서, `[{ fileName, url }]`. URL이 비었거나 공백뿐이면 건너뛰고, 파일명만 비면 `fileName: null`. 앞뒤 공백은 `G2bValues` 규칙으로 정리한다.
+15. 첨부 키가 없으면 `[]`, `raw_json`이 깨졌으면 `[]` + 공고번호·차수가 든 WARN 로그 (상세는 200). `attachments`는 항상 배열이다 (`null` 아님).
+16. `BidDetail.from(공고, 첨부, 기준 시각)`이 한 번에 만든다. `watched`·`memo` 기본값은 03.2가 정한다. 03.3은 기준 시각 조회·첨부 reader 호출·`from` 호출만 한다.
+17. 첨부 이음새: 03.3이 `BidAttachmentReader`를 빈 몸체(`List.of()`)로 만들고, 03.3 테스트는 가짜 reader로 "준 목록을 그대로 담는다"만 본다. 03.5는 그 몸체와 매퍼 조회(추가만)·새 픽스처 메서드만 더하고 03.1~03.4의 코드·테스트는 고치지 않는다.
+
+### FR-BID-03.1 상세 조회·입력 정리·404
+- 입력: 경로에서 온 문자열 그대로. 출력: 최신 차수 `BidNotice`(`status` 포함). H2 + `BidNoticeFixture`, 매퍼는 02.1 `findLatestByBidNo` 그대로.
+- R26BK01736987에 `'000'`·`'001'`이 있으면 `'001'` 행이 나온다. 차수 하나뿐인 R26BK01773383은 그 행이 나온다.
+- 없는 번호 `R26BK00000000`은 `BID_NOT_FOUND`이고 `ErrorCode`의 HTTP 상태는 404다.
+- 최신 `'002'`가 CANCELED인 R26BK01766517은 예외 없이 `status` CANCELED로 나온다. 마감이 지난 공고도 나온다.
+- 소문자 `r26bk01773383`은 매퍼에 `R26BK01773383`이 넘어가고 결과 `bidNo`는 DB 값이다.
+- `" R26BK01773383 "`(일반 공백)·`"　R26BK01773383　"`(전각 공백)은 정리한 뒤 찾는다.
+- null·`""`·`"   "`는 `INVALID_INPUT`이고 매퍼를 부르지 않는다. 정리 후 20자는 통과, 21자는 `INVALID_INPUT`. 앞뒤 공백 포함 22자여도 정리 후 20자면 통과한다.
+
+### FR-BID-03.2 상세 객체 변환 `BidDetail`
+- 입력: 최신 차수 `BidNotice`, 첨부 목록, 기준 시각. 출력: `BidDetail`(정한 것 7번 필드).
+- R26BK01736987 `'001'` → 차수 `001`, `closeAt` 2026-11-11T10:00, `estimatedPrice` 1401818182(Long), `budgetAmount` 1553562760, `contractMethod` `일반경쟁`, `awardMethodName` `협상에의한계약-협상에 의한 낙찰자 결정(SW사업)`, `status` `"ACTIVE"`.
+- `isNegotiation`은 `낙030005`면 true, `낙030002`·NULL이면 false (`BidSummary.NEGOTIATION_CODE`를 그대로 씀). R26BK01774739의 추정·배정 1원은 1 그대로다.
+- 기관명·계약방법·낙찰방법·개찰일시·마감·공고종류·원문이 NULL이면 값만 `null`이다.
+- 직찰 R26BK01774551은 `closeAt`·`openAt`이 모두 2026-11-04T14:30 (FR-DATA-04 정한 것 6번 결과 그대로). 취소 R26BK01766517 `'002'`는 `status` `"CANCELED"`, `closeAt`은 개찰일시 2026-10-23T18:00 그대로.
+- 원문 링크: 샘플 JSON → `BidNoticeCleaner.clean` → 변환한 R26BK01736987 `'001'`의 `detailUrl`이 `https://www.g2b.go.kr/link/PNPE027_01/single/`로 시작하고 `bidPbancNo=R26BK01736987`·`bidPbancOrd=001`을 담는다. `detail_url` NULL이면 `null`.
+- 받은 첨부 목록·기준 시각을 그대로 담고(기준 시각 없으면 `null`), `watched` false·`memo` null이다. `isNegotiation`에 `@JsonProperty("isNegotiation")`가 있다 (직렬화 확인은 03.4).
+
+### FR-BID-03.3 상세 응답 조립
+- 서비스 단위 테스트 (03.1 조회·`BidAttachmentReader`·`CollectLogMapper` 가짜).
+- 기준 시각 2026-12-03T10:00이면 `collectedAt`이 그 값이다. 성공 수집이 없으면 `collectedAt`만 `null`이고 나머지는 정상.
+- 가짜 reader가 준 첨부 2개가 `attachments`에 순서대로 담긴다. 실제 `BidAttachmentReader`는 이 세부에서 빈 몸체다 (정한 것 17번).
+- 03.1이 던진 `BID_NOT_FOUND`·`INVALID_INPUT`은 감싸지 않고 그대로 올라가고, 이때 reader·`CollectLogMapper`는 부르지 않는다. 찜·회원 조회는 없다.
+
+### FR-BID-03.4 `GET /api/bids/{bidNo}`
+- 경로 `/api/bids/{bidNo}` (D-22, 07). MockMvc 컨트롤러 테스트 (서비스는 가짜).
+- Authorization 헤더 없이 200 + `{ success: true, data, error: null }`. 경로 값은 가공 없이 서비스로 넘어간다 (`/api/bids/%20r26bk01773383%20` → `" r26bk01773383 "`).
+- `data` 키가 정한 것 7번 필드와 정확히 같고 null 값도 키가 남는다 (`isNegotiation`·`status`·`watched`·`memo`·`attachments` 포함). `closeAt`·`openAt`·`collectedAt`은 `2026-11-11T10:00:00+09:00` 모양.
+- 서비스가 `BID_NOT_FOUND`면 404·`success:false`·`data:null`·`error.code` `BID_NOT_FOUND`. `INVALID_INPUT`이면 400 (서비스는 불렸다, 정한 것 3번). 그 밖의 예외는 500 `INTERNAL_ERROR`.
+- `/api/bids`(검색)는 상세로 가지 않는다.
+- 리뷰에서 확인 (수용 기준 아님): 컨트롤러에 로직이 없다, Swagger에 요약·응답 예시(400·404 포함)가 있다, 07에 「공고 상세 `GET /api/bids/{bidNo}`」 절(필드 표·`status` 값·대문자 규칙·400/404)을 추가하고 17행 "로그인했으면 `watched`를 채운다"·234~235행·266행·`BID_NOT_FOUND` 404를 맞췄다.
+
+### FR-BID-03.5 첨부 목록 (`raw_json`)
+- 입력: 최신 차수 행. 출력: `[{ fileName, url }]`. 매퍼 조회는 추가만 하고(02.1은 `raw_json`을 일부러 뺐다), 픽스처는 새 메서드로 실제 JSON을 넣는다.
+- 먼저 H2에 넣은 `raw_json`이 JSON 객체로 읽히는지 확인한다. 문자열로 두 번 감싸져 읽히면 멈추고 묻는다.
+- R26BK01774551의 1~3번이 순서대로 나온다. 첫 항목 파일명 `입찰공고(입찰2026-248) 2027 차세대보안리더양성 교육 시설 운영관리.hwp`, URL `…downloadFile.do?bidPbancNo=R26BK01774551&bidPbancOrd=000&fileType=&fileSeq=1&prcmBsneSeCd=03`.
+- R26BK01736987은 최신 `'001'`의 첨부만 나온다 (`'000'` 것이 섞이지 않는다).
+- 첨부 키가 하나도 없으면 `[]`. 4~10번 칸만 있어도 순서대로 나오고 11번은 읽지 않는다.
+- URL이 빈 칸·공백뿐이면 건너뛰고, URL만 있고 파일명이 비면 `fileName: null`. 앞뒤 공백은 정리한다.
+- `raw_json`이 깨졌으면 `[]`와 공고번호·차수가 든 WARN 로그 (`OutputCaptureExtension`, 새 라이브러리 없음).
+- 리뷰에서 확인: 03-ERD·`schema.sql`의 `bid_attachment`에 "1차 상세는 쓰지 않는다" 한 줄 (테이블은 지우지 않는다).
+
+### 범위 밖
+- 화면 전부(금액 두 칸 표시·D-day·취소 표시·첨부 문구·원문 버튼·찜·메모 영역) → 예진 `/req FR-BID-03` (03.6부터)
+- `bid_attachment` 저장·읽기, 첨부 파일 내려받기, 첨부 URL 형식 검사
+- 서버 D-day, 표시 금액, 재공고 필드, 이전 차수·변경 내역(BID-05), 지원 가능 배지(BID-06), 사전규격 먼저 공개(DATA-10), AI(AI-01)
+- 로그인했을 때 `watched`·`memo` 채우기 (backlog 11/30), 찜 API의 같은 공고번호 정리
+- 상세 응답 캐시, 공고번호 형식 검사
+
+### 확인 필요
+- 공고번호 형식이 13자 `R26BK…` 하나인지 — FR-DATA-03 적재 뒤 `SELECT DISTINCT LENGTH(bid_no)`로 확인 (지금은 20자만 검사).
+- 협상 코드가 `'낙030005'` 하나인지 — FR-BID-02 확인 필요와 같이 본다.
+- `ErrorCode.BID_NOT_FOUND`는 예진 찜(WATCH-01) PR도 추가한다. 먼저 머지된 쪽이 만들고 나중 쪽이 쓴다.
+- 06 54행(상세)에 와이어프레임 03의 낙찰방법·개찰일시·공고종류·첨부·「협상」 태그가 없다 — 예진 `/req FR-BID-03`에서 맞춘다.
