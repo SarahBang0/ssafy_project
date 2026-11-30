@@ -58,6 +58,20 @@ class BidNoticeFixture {
         closeAt);
   }
 
+  /** 공고일시·마감일시를 지정해서 넣는다 (FR-BID-01.2). 시각은 null 가능. */
+  void insertTimed(String bidNo, String bidOrd, String status, String noticedAt, String closeAt) {
+    ensureBid(bidNo);
+    jdbc.update(
+        "INSERT INTO bid_notice (bid_no, bid_ord, status, title, noticed_at, close_at, raw_json,"
+            + " collected_at) VALUES (?, ?, ?, ?, ?, ?, '{}', '2026-11-28 10:00:00')",
+        bidNo,
+        bidOrd,
+        status,
+        "제목 " + bidNo + "-" + bidOrd,
+        noticedAt,
+        closeAt);
+  }
+
   private void ensureBid(String bidNo) {
     jdbc.update(
         "INSERT INTO bid (bid_no) SELECT ? WHERE NOT EXISTS (SELECT 1 FROM bid WHERE bid_no = ?)",

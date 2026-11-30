@@ -9,4 +9,9 @@
     LIMIT 1
   </select>
 
+  <insert id="insertBidSuccess">
+    INSERT INTO collect_log (job_type, status, range_start, range_end, started_at)
+    VALUES ('BID', 'SUCCESS', #{rangeStart}, #{rangeEnd}, #{startedAt})
+  </insert>
+
 </mapper>
