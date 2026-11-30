@@ -56,8 +56,9 @@
       detail_url = VALUES(detail_url), raw_json = VALUES(raw_json), collected_at = VALUES(collected_at)
   </insert>
 
-  <!-- 껍데기 (FR-DATA-02.2 Red): 아무 행도 바꾸지 않는다. -->
+  <!-- FR-DATA-02.2: 취소공고 차수의 ACTIVE 행만 CANCELED로. 되돌리기 없음, 반복해도 같음. -->
   <update id="markCanceledNotices">
-    UPDATE bid_notice SET status = status WHERE 1 = 0
+    UPDATE bid_notice SET status = 'CANCELED'
+    WHERE notice_kind = '취소공고' AND status = 'ACTIVE'
   </update>
 </mapper>
