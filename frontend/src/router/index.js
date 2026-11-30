@@ -9,6 +9,11 @@ export async function waitForAuthRestore() {
   await useAuthStore().restore()
 }
 
+// 보호 화면·로그인 화면 판단 가드 (FR-USER-02.8). 껍데기: 아직 아무것도 판단하지 않는다.
+export function requireAuth() {
+  return true
+}
+
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
@@ -20,5 +25,6 @@ const router = createRouter({
 
 // 다른 가드보다 먼저 등록해야 한다
 router.beforeEach(waitForAuthRestore)
+router.beforeEach(requireAuth)
 
 export default router
