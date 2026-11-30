@@ -259,6 +259,7 @@
 9. 코드: 받기·정제·저장·취소 반영은 01.5의 `BidRangeIngestor`를 그대로 부른다. SUCCESS 행은 01.5가 `CollectLogMapper`에 둔 INSERT를 쓴다.
 
 ### FR-DATA-03.1 적재 구간 계산
+- 코드: 새 클래스 `bid/service/InitialLoadRangeCalculator`(시계 주입). 01.1 `CollectRangeCalculator`는 바꾸지 않는다 (`/tdd` 2026-11-30 지은).
 - 입력: 주입한 `Clock`. 출력: 오래된 것부터 정렬된 `CollectRange` 목록 (3개).
 - 현재 2026-11-30 14:00:30(KST) → 2026-08-30 14:00~09-30 14:00, 09-30 14:00~10-30 14:00, 10-30 14:00~11-30 14:00.
 - 현재 2026-11-30 14:00:00이면 위와 같은 3구간 (초 버림 결과가 같다).
