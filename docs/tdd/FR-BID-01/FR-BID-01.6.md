@@ -1,5 +1,5 @@
 # FR-BID-01.6 날짜 글자 (순수 함수)
-이슈 #106 · PR (미정) · 수용 기준 [BID.md 「FR-BID-01.6」](../../requirements/BID.md) · 커밋 수용 기준 944bb4b / Red beb4e9b / Green dec1854
+이슈 #106 · PR #124 · 수용 기준 [BID.md 「FR-BID-01.6」](../../requirements/BID.md) · 커밋 수용 기준 944bb4b / Red beb4e9b / Green dec1854
 
 ## 빈틈 질문 (케이스 표 전, 2026-11-30)
 | 질문 | 대안 | 고른 것 | 이유 |
