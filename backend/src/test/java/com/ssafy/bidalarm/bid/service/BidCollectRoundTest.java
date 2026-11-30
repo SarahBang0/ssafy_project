@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 import com.ssafy.bidalarm.bid.mapper.BidNoticeMapper;
 import com.ssafy.bidalarm.global.client.G2bApiException;
 import com.ssafy.bidalarm.global.client.G2bBidClient;
+import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -150,8 +151,10 @@ class BidCollectRoundTest {
     Map<String, Object> row = rows.get(0);
     assertThat(row.get("JOB_TYPE")).isEqualTo("BID");
     assertThat(row.get("STATUS")).isEqualTo("SUCCESS");
-    assertThat(row.get("RANGE_START").toString()).startsWith("2026-11-30T11:30");
-    assertThat(row.get("STARTED_AT").toString()).startsWith("2026-11-30T14:00");
+    assertThat(((Timestamp) row.get("RANGE_START")).toLocalDateTime())
+        .isEqualTo(LocalDateTime.of(2026, 11, 30, 11, 30));
+    assertThat(((Timestamp) row.get("STARTED_AT")).toLocalDateTime())
+        .isEqualTo(LocalDateTime.of(2026, 11, 30, 14, 0));
     assertThat(row.get("FINISHED_AT")).isNull();
     assertThat(count("collect_log")).isEqualTo(2);
   }
