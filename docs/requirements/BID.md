@@ -78,6 +78,7 @@
 - BID SUCCESS 행의 `range_end`가 10:00·08:00이면 10:00이 나온다 (넣은 순서·id와 무관).
 - `job_type`이 PRE_SPEC이거나 `status`가 FAILED·RUNNING인 행은 `range_end`가 더 늦어도 무시한다.
 - BID SUCCESS 행이 없거나 테이블이 비어 있으면 없음이다 (예외 없음).
+- 쿼리는 `bid/mapper/CollectLogMapper.findLastBidSuccessEnd()` (BID 고정, `Optional<LocalDateTime>`). FR-DATA-01.5의 "마지막 성공 끝"도 이 메서드를 쓴다 (`/tdd` 2026-11-30).
 
 ### FR-BID-01.2 오늘 올라온 공고 조회
 - 입력: 기준 시각(지금·오늘 0시·내일 0시, 정한 것 1번), 상한. 출력: 전체 건수 + 카드용 행 목록(최신 차수 행). H2에 `bid`·`bid_notice` 행을 직접 넣는다. 아래 예시는 고정 시계 2026-12-03 10:00 KST.
