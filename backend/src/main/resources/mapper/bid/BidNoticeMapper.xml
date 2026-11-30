@@ -21,7 +21,8 @@
   </select>
 
   <insert id="insertBidIgnore">
-    INSERT IGNORE INTO bid (bid_no) VALUES (#{bidNo})
+    <!-- 중복 키만 넘어간다 (INSERT IGNORE는 길이 초과 같은 다른 오류도 경고로 바꿔서 쓰지 않는다). -->
+    INSERT INTO bid (bid_no) VALUES (#{bidNo}) ON DUPLICATE KEY UPDATE bid_no = bid_no
   </insert>
 
   <!-- status는 INSERT·UPDATE 목록 모두에서 뺀다 (새 행은 기본값 ACTIVE, 기존 행은 유지). -->
