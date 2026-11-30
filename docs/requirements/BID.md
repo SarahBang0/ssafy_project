@@ -139,6 +139,7 @@
   - `2026-12-03T10:00:00+09:00` → 「12월 3일 10:00 기준」.
   - `2026-12-03T00:05:00Z` → 「12월 3일 09:05 기준」.
   - null → null.
+- 코드 자리: `src/utils/dateText.js`의 `formatDday(closeAt, now)`·`formatDeadline(closeAt, now)`·`formatCollectedAt(collectedAt)`. 테스트는 같은 케이스를 실행 환경 시간대 UTC·Asia/Seoul 두 번 돌린다 (`process.env.TZ`, `/tdd` 2026-11-30).
 
 ### FR-BID-01.7 금액 글자 (순수 함수)
 - 입력은 추정가격·배정예산(number 또는 null), 출력은 금액 줄 글자.
