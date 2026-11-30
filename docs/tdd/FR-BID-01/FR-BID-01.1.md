@@ -1,5 +1,5 @@
 # FR-BID-01.1 수집 기준 시각(collectedAt) 조회
-이슈 #86 · PR (미정) · 수용 기준 [BID.md 「FR-BID-01.1」](../../requirements/BID.md) · 커밋 수용 기준 7e25c67 / Red 1f6d635 / Green c60370f
+이슈 #86 · PR #98 · 수용 기준 [BID.md 「FR-BID-01.1」](../../requirements/BID.md) · 커밋 수용 기준 7e25c67 / Red 1f6d635 / Green c60370f
 
 ## 빈틈 질문 (케이스 표 전, 2026-11-30)
 | 질문 | 대안 | 고른 것 | 이유 |
