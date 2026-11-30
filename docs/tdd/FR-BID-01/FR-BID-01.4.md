@@ -1,5 +1,5 @@
 # FR-BID-01.4 홈 응답 조립
-이슈 #89 · PR (미정) · 수용 기준 [BID.md 「FR-BID-01.4」](../../requirements/BID.md) · 커밋 수용 기준 (미정) / Red (미정) / Green (미정)
+이슈 #89 · PR (미정) · 수용 기준 [BID.md 「FR-BID-01.4」](../../requirements/BID.md) · 커밋 수용 기준 831ed12 / Red f1c72c9 / Green c964f4e
 
 ## 빈틈 질문 (케이스 표 전, 2026-11-30)
 | 질문 | 대안 | 고른 것 | 이유 |
@@ -23,4 +23,4 @@
 | 9 | 경계 | 같은 공고가 두 조회 결과에 모두 | 〃 | 두 구역에 모두 담김 |
 
 ## 결과
-(미정)
+테스트 10개 통과 (케이스 1을 값·필드 수 두 테스트로 나눔, 전체 208, JDK 17 spotlessCheck 통과) · 리뷰 ✅ 반려 0 · 리팩터링 제안(카드 변환을 서비스·매퍼로)은 변환이 하나뿐이라 미적용, FR-BID-02에서 다시 봄 · 범위 밖 없음. 협상 코드는 `BidSummary.NEGOTIATION_CODE`, 상한은 `HomeService.SECTION_LIMIT`. Mockito `LENIENT`(기본값 스텁을 `@BeforeEach`에 둠).
