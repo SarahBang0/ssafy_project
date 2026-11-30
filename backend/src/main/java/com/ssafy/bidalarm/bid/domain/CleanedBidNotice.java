@@ -32,6 +32,6 @@ public record CleanedBidNotice(
 
   /** 필수값(공고번호·차수·공고명)이 모두 있는가. */
   public boolean hasRequired() {
-    return false; // 껍데기: 미구현
+    return bidNo != null && bidOrd != null && title != null;
   }
 }
