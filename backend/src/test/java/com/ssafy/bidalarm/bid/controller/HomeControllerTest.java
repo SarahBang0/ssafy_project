@@ -1,6 +1,7 @@
 package com.ssafy.bidalarm.bid.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -125,17 +126,17 @@ class HomeControllerTest {
     mockMvc
         .perform(get("/api/home"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.data.collectedAt").exists())
+        .andExpect(jsonPath("$.data").value(hasKey("collectedAt")))
         .andExpect(jsonPath("$.data.collectedAt").value(nullValue()))
-        .andExpect(jsonPath("$.data.today.items[0].demandAgencyName").exists())
+        .andExpect(jsonPath("$.data.today.items[0]").value(hasKey("demandAgencyName")))
         .andExpect(jsonPath("$.data.today.items[0].demandAgencyName").value(nullValue()))
-        .andExpect(jsonPath("$.data.today.items[0].noticeKind").exists())
+        .andExpect(jsonPath("$.data.today.items[0]").value(hasKey("noticeKind")))
         .andExpect(jsonPath("$.data.today.items[0].noticeKind").value(nullValue()))
-        .andExpect(jsonPath("$.data.today.items[0].closeAt").exists())
+        .andExpect(jsonPath("$.data.today.items[0]").value(hasKey("closeAt")))
         .andExpect(jsonPath("$.data.today.items[0].closeAt").value(nullValue()))
-        .andExpect(jsonPath("$.data.today.items[0].estimatedPrice").exists())
+        .andExpect(jsonPath("$.data.today.items[0]").value(hasKey("estimatedPrice")))
         .andExpect(jsonPath("$.data.today.items[0].estimatedPrice").value(nullValue()))
-        .andExpect(jsonPath("$.data.today.items[0].budgetAmount").exists())
+        .andExpect(jsonPath("$.data.today.items[0]").value(hasKey("budgetAmount")))
         .andExpect(jsonPath("$.data.today.items[0].budgetAmount").value(nullValue()));
   }
 
