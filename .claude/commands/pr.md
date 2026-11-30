@@ -22,6 +22,7 @@ argument-hint: 세부 요구사항 ID 또는 BUG ID (예: FR-MATCH-01.1, BUG-23)
    다른 열린 PR(`gh pr list --state open --json number,headRefName,files`의 `docs/decisions/D-*`, 이 브랜치의 PR은 뺀다)이나 develop에 같은 번호가 있으면,
    develop의 `docs/decisions/D-*.md` 파일 이름 중 가장 큰 번호와 다른 열린 PR 번호 중 가장 큰 것 + 1로 바꾼다 (D-43). 바꿀 곳은 레포 전체에서 `D-a`를 찾아(`git grep`) 이 브랜치가 넣은 것만
    (파일 이름·본문·주석·변경 이력 등). 커밋 `chore: 결정 번호 D-a → D-b`. 바꾼 사실은 8단계 초안에 보여 준다.
+6c. 라벨: 닫는 이슈(`Closes #번호`)의 `담당`·`차수` 라벨을 PR에도 붙인다 (`gh pr create --label …`, 8단계 초안에 보여 준다). 닫는 이슈가 없으면 붙이지 않는다.
 7. 작업 로그 (작업자마다 하루 한 행): `docs/log/work-log.md` 표 **맨 아래에** 추가하고 커밋한다 (`docs: 작업 로그`). 기존 행은 고치지 않는다.
    - 먼저 내 커밋이 있는데(`git log --all --author=<git user.name>`) 내 행이 없는 지난 날짜가 있으면 그날 행부터 넣는다.
    - 오늘이 마지막 PR인지 묻고, 맞으면 오늘 행도 넣는다.

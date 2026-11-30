@@ -47,6 +47,7 @@
 | `feature/<이슈번호>-<세부 ID 소문자, 점은 하이픈>` | 기능. 예: `feature/12-fr-match-01-1` |
 | `fix/<이슈번호>-<짧은-설명>` | 버그. 예: `fix/23-deadline-today` |
 | `chore/<짧은-설명>` | 설정·하네스. 예: `chore/commit-hook` |
+| `chore/<이슈번호>-<짧은-설명>` | 이슈가 있는 chore (FR 없는 공통 코드 등). 예: `chore/100-common-layout`. 커밋은 `chore: … (#100)` (D-53) |
 
 - 한 브랜치 = 이슈 하나 = PR 하나.
 - 머지되면 GitHub 브랜치는 자동 삭제된다 (2026-11-24 설정). 로컬은 `git switch develop` → `git pull` → `git fetch --prune` → `git branch -d <브랜치>`로 정리한다.
