@@ -19,7 +19,8 @@
 
 ## 규칙
 - API 호출은 `api/` 모듈에서만 한다. 컴포넌트에서 Axios를 직접 부르지 않는다.
-- 응답 `{ success, data, error }` 처리와 에러 안내는 Axios 인터셉터 한 곳에서 한다.
+- 응답 `{ success, data, error }` 처리는 Axios 인터셉터(`api/http.js`) 한 곳에서 한다. 성공이면 `data`만 돌려주고(`null`도 성공), 실패면 `ApiError`(`code`·`message`·`status`)를 던진다.
+  토스트 같은 공통 안내는 띄우지 않는다. 사용자에게 보일 문구는 각 화면이 정한다 (서버 `message`는 개발자용, `BID.md` 정한 것 30번).
 - 인증: Access 토큰은 Pinia(메모리)에만 둔다. Refresh는 HttpOnly 쿠키라 JS에서 읽지 않는다.
   401이면 재발급을 한 번 시도하고, 실패하면 로그인 화면으로 보낸다.
   앱 시작 시(라우터 가드보다 먼저) 재발급을 호출해 Access를 복구한다. 새로고침해도 로그인이 유지돼야 한다.
