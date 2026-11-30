@@ -85,3 +85,4 @@
 | 2026-11-30 | FR-DATA-02.1 | 공고 검색(FR-BID-02)에서 최신 차수가 취소인 공고를 숨길지 「취소됨」으로 보여 줄지 정해지지 않았다 (`features.md`·06·와이어프레임에 없음). 조각은 둘 다 된다. FR-BID-02 `/req` 때 정한다 (#81 예진 리뷰) | 설계 | |
 | 2026-11-30 | FR-DATA-02.1 | MySQL `utf8mb4` 기본 정렬은 대소문자를 구분하지 않아 소문자 공고번호(`r26bk…`)도 행이 나오지만 H2 테스트에서는 안 나온다. 공고번호 입력 검사(FR-BID-03)에서 정할 때 참고 (#81 예진 리뷰) | 설계 | |
 | 2026-11-30 | FR-DATA-04.2 | `CleanedBidNotice`의 `Boolean isRenotice` 칸 이름이 01.4 저장(MyBatis `#{isRenotice}`·`is_renotice`)에서 제대로 매핑되는지 01.4 케이스에서 확인 (#70 reviewer 제안) | 개선 | |
+| 2026-11-30 | FR-DATA-01.4 | upsert의 `VALUES(칼럼)`은 MySQL 8.0.20부터 deprecated (동작·경고만). `INSERT … AS new … UPDATE col = new.col` 문법으로 옮길지는 H2 MySQL 모드 지원을 확인한 뒤 정한다 (#48 reviewer 제안) | 개선 | |
