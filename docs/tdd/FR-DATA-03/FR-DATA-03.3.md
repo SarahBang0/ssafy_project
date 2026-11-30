@@ -1,5 +1,5 @@
 # FR-DATA-03.3 실행 방법: 설정을 켜면 앱 시작 때 한 번
-이슈 #117 · PR (미정) (#147 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-03.3」](../../requirements/DATA.md) · 커밋 수용 기준 ffa5c47 / Red f8bd67e / Green a267169 · `--fast`
+이슈 #117 · PR #155 (#147 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-03.3」](../../requirements/DATA.md) · 커밋 수용 기준 ffa5c47 / Red f8bd67e / Green a267169 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-11-30)
 | 질문 | 대안 | 고른 것 | 이유 |
