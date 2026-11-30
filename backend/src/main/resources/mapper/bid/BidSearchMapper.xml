@@ -15,6 +15,12 @@
     </if>
   </sql>
 
+  <sql id="displayPrice">
+    CASE WHEN bn.estimated_price &gt; 1 THEN bn.estimated_price
+         WHEN bn.budget_amount &gt; 1 THEN bn.budget_amount
+         ELSE NULL END
+  </sql>
+
   <select id="count" resultType="long">
     SELECT COUNT(*)
     <include refid="searchFrom"/>
@@ -30,7 +36,20 @@
       bn.category_mid_name, bn.detail_url, bn.collected_at
     <include refid="searchFrom"/>
     <include refid="searchWhere"/>
-    ORDER BY (f.noticed_at IS NULL) ASC, f.noticed_at DESC, bn.bid_no ASC
+    <choose>
+      <when test="sort.name() == 'CLOSE_AT'">
+        ORDER BY CASE WHEN bn.close_at IS NULL THEN 2 WHEN bn.close_at &gt;= #{now} THEN 0 ELSE 1 END ASC,
+          CASE WHEN bn.close_at &gt;= #{now} THEN bn.close_at END ASC,
+          CASE WHEN bn.close_at &lt; #{now} THEN bn.close_at END DESC,
+          bn.bid_no ASC
+      </when>
+      <when test="sort.name() == 'PRICE'">
+        ORDER BY (<include refid="displayPrice"/>) IS NULL ASC, (<include refid="displayPrice"/>) DESC, bn.bid_no ASC
+      </when>
+      <otherwise>
+        ORDER BY (f.noticed_at IS NULL) ASC, f.noticed_at DESC, bn.bid_no ASC
+      </otherwise>
+    </choose>
     LIMIT #{limit} OFFSET #{offset}
   </select>
 </mapper>
