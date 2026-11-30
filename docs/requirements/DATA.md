@@ -41,6 +41,7 @@
 - (끝 − 시작)이 정확히 31일이면 그대로, 31일 + 1분이면 끝 = 시작 + 31일.
 - 요청 파라미터 문자열은 `YYYYMMDDHHMM`이다 (2026-11-26 11:30 → `202611261130`).
 - 테스트는 KST 고정 시각. 시스템 시각을 직접 읽지 않는다.
+- 주입한 `Clock`의 시간대가 KST가 아니어도(예: UTC 서버) KST로 계산한다. Clock = 2026-11-26T05:00:30Z(UTC), 마지막 성공 끝 12:00(KST) → 11:30 ~ 14:00(KST) (2026-11-28 `/tdd` 케이스 표 검토에서 추가, 방지은).
 
 ### FR-DATA-01.2 조달청 Client: 요청·응답
 - 요청: 오퍼레이션 `getBidPblancListInfoServc`, `inqryDiv=1`, `type=json`, `numOfRows`, `pageNo`, `inqryBgnDt`, `inqryEndDt`, `ServiceKey` (`api-notes.md` 4장).
@@ -52,6 +53,15 @@
 - `items`가 없거나 비어 있으면 빈 목록, 1건이 객체로 와도 1건 목록 (모양은 확인 필요, 가짜 JSON으로 테스트).
 - 서비스키는 환경변수 `DATA_GO_KR_SERVICE_KEY`로만 읽는다 (정한 것 14번). 없거나 비어 있으면 호출 전에 설정 예외. 키 값은 로그·예외 메시지에 넣지 않는다.
 - 테스트는 HTTP를 실제로 부르지 않는다 (샘플·가짜 응답).
+- 2026-11-28 `/tdd` 빈틈 질문에서 정함 (방지은):
+  - 호출은 Spring `RestClient`, 테스트는 spring-test 가짜 서버(`MockRestServiceServer`). 새 라이브러리 없음.
+  - 입력: `inqryBgnDt`·`inqryEndDt`(`YYYYMMDDHHMM` 문자열, 01.1 `CollectRange`가 만든 값을 01.5가 넘김), `pageNo`, `numOfRows`.
+  - 공고 한 건 = 모든 필드를 받은 그대로 담은 Map(문자열, `null`은 `null`) + 그 한 건의 원문 JSON 문자열(`bid_notice.raw_json`용).
+  - 빈 목록으로 보는 `items`: 없음 · `[]` · `""` · `null`.
+  - 포털 관문 에러가 XML(`OpenAPI_ServiceResponse`)로 오면 `returnReasonCode`를 읽어 `resultCode`와 같은 코드 있는 예외로 낸다 (22 구분). 그 밖의 JSON 아닌 본문은 호출 예외. XML 모양은 (확인 필요), 가짜 XML로 테스트.
+  - 키를 넣지 않는 범위: 던지는 예외 메시지와 붙인 원인 예외(cause) 메시지 모두.
+  - `header.resultCode`가 `00`이 아니면 `body`가 없어도 코드 있는 예외다. `body`가 없어 호출 예외가 되는 것은 `resultCode`가 `00`일 때만이다 (Red 검토에서 정함).
+  - 주소는 `application.yml` 설정값(기본 `https://apis.data.go.kr/1230000/ad/BidPublicInfoService`). 타임아웃은 연결 5초 · 응답 30초 (설정값).
 
 ### FR-DATA-01.3 끝 페이지까지 받기
 - `numOfRows=999`로 1쪽을 요청한다. 쪽 수 = 1쪽 `totalCount` ÷ 999 올림. 이후 쪽의 `totalCount`는 보지 않는다.
@@ -59,6 +69,7 @@
 - 중간 쪽에서 예외가 나면 받은 쪽을 버리고 예외를 그대로 던진다.
 - 중간 쪽이 빈 목록이어도 정한 쪽 수까지 부르고 받은 것만 합친다.
 - 결과에 호출 횟수(`callCount`)가 있다 (일일 한도 1,000건).
+- 중간 쪽에서 예외가 나면 그다음 쪽은 부르지 않는다. 예외는 같은 객체 그대로라 한도 초과(22) 구분이 남는다. 쪽 수 상한은 두지 않는다 (31일 상한으로 실측 13쪽, backlog) (2026-11-28 `/tdd` 빈틈 질문, 방지은).
 
 ### FR-DATA-01.4 중복 없이 저장 (upsert)
 - 새 (공고번호, 차수): `bid`에 공고번호가 없으면 먼저 만들고 `bid_notice`에 한 행을 넣는다 (D-32). 새 행의 `status`는 기본값 ACTIVE.
