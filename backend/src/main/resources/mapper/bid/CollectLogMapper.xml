@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.bid.mapper.CollectLogMapper">
+
+  <!-- Red 단계 빈 껍데기: 아직 구현 전이라 항상 빈 결과 -->
+  <select id="findLastBidSuccessEnd" resultType="java.time.LocalDateTime">
+    SELECT range_end FROM collect_log WHERE 1 = 0
+  </select>
+
+</mapper>
