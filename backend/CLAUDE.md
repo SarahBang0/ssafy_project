@@ -36,8 +36,10 @@
 - 도구: JUnit 5 · AssertJ · Mockito
 - 위치: `backend/src/test/java/com/ssafy/bidalarm/**` (설정 `src/test/resources/application.yml`)
 - 실행: `cd backend && ./gradlew test` (Windows `gradlew.bat test`). 한 클래스만: `./gradlew test --tests '*클래스이름'`
-- JDK 17~24 필요 (권장 17). Gradle 8.14.3은 JDK 25 이상에서 안 돈다. 더 높은 JDK만 있으면 17을 깔고 Gradle이 17을 쓰게 한다 (`JAVA_HOME`).
-  - 기본 JDK가 25면 명령마다 앞에 `export JAVA_HOME="<JDK 17 경로>";`를 붙인다 (Claude·에이전트도). 에이전트에 일을 맡길 때 이 명령을 프롬프트에 넣는다.
+- JDK 17~24 필요 (권장 17). Gradle 8.14.3은 JDK 25 이상에서 안 돈다. 더 높은 JDK만 있으면 17을 깔고 Gradle이 17을 쓰게 한다.
+  - 권장: PC마다 한 번 `~/.gradle/gradle.properties`에 `org.gradle.java.home=<JDK 17 경로>` 한 줄. `JAVA_HOME`이 비거나 기본 JDK가 25여도 Claude·에이전트가 돌리는 Gradle까지 17을 쓴다. 경로 구분자는 `/` (Windows도).
+  - 그 줄이 없고 기본 JDK가 25 이상이면 명령마다 앞에 `export JAVA_HOME="<JDK 17 경로>";`를 붙인다 (Claude·에이전트도). 에이전트에 일을 맡길 때 이 명령을 프롬프트에 넣는다.
+  - `<JDK 17 경로>` 예: macOS `$(/usr/libexec/java_home -v 17)` (`export`에서만. Homebrew `openjdk@17`은 안 잡힐 수 있어 `/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home`), Windows `C:/Program Files/Eclipse Adoptium/jdk-17.0.17.10-hotspot`.
   - `spotlessApply`·`spotlessCheck`가 모든 파일에서 `NoSuchMethodError … DeferredDiagnosticHandler.getDiagnostics()`로 깨지면, JDK 17로 `./gradlew spotlessApply --rerun-tasks --no-daemon`을 한 번 돌린다. JDK 25로 처음 돌 때 고른 포맷 도구 버전이 캐시에 남아서다 (`docs/log/troubleshooting.md` 11/28).
 - 테스트 DB: H2 MySQL 호환 모드 (D-18). MySQL 전용 문법(upsert 등)이 H2와 다르면 그 테스트만 Testcontainers로 옮긴다.
 - 꼭 테스트할 것: 금액·통계 계산(정상·경계·예외), 수집·정제(빈 응답·중복·형식 오류), 권한(비로그인·남의 데이터 수정).

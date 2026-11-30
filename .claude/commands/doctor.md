@@ -17,11 +17,14 @@ argument-hint: (없음)
 | 브랜치 | `git fetch -q`, 현재 브랜치, `git rev-list --count develop..origin/develop` | 로컬 develop이 최신 |
 | 남은 브랜치 | `git branch --merged develop` (main·develop 제외) | 없음 (있으면 `git branch -d`) |
 | 원격 기본 | `git symbolic-ref refs/remotes/origin/HEAD` | `origin/develop` (아니면 `git remote set-head origin -a`) |
-| 셋업 후 | `java -version`, `"$JAVA_HOME/bin/java" -version`, `node -v` (backend·frontend 폴더가 있을 때만) | JDK 17~24 (권장 17), Node LTS. 25 이상이면 ⚠️ + `backend/CLAUDE.md` 「테스트」의 JDK 17 지정 명령 |
+| Gradle JDK | (backend 폴더가 있을 때만) ① `~/.gradle/gradle.properties`의 `org.gradle.java.home` 값 → 있으면 `"<값>/bin/java" -version` ② 없으면 `JAVA_HOME`이 비지 않았을 때만 `"$JAVA_HOME/bin/java" -version` ③ 둘 다 없으면 `java -version`. Gradle도 이 순서로 JDK를 고른다 | 고른 JDK가 17~24 (권장 17). `JAVA_HOME`이 비면 실패로 보지 않고 다음 순서로 넘어간다. 25 이상이면 ⚠️ + `backend/CLAUDE.md` 「테스트」의 JDK 17 지정 방법 |
+| Node | `node -v` (frontend 폴더가 있을 때만) | Node LTS |
 
 ## 2. 보고
 - 위 표를 `✅ / ❌ / ⚠️` 결과로 보여 준다. ❌·⚠️ 행에는 고치는 명령을 한 줄씩 붙인다. 예:
   - 커밋 훅 꺼짐 → `git config core.hooksPath .githooks`
   - gh 없음 → `winget install --id GitHub.cli -e`(Windows) 또는 `brew install gh`(Mac) 후 새 터미널에서 `gh auth login -h github.com -p https -w`
+  - Gradle JDK가 25 이상 → JDK 17 경로를 찾아 `~/.gradle/gradle.properties`에 `org.gradle.java.home=<JDK 17 경로>` 한 줄 (사람 PC 설정이라 묻고 쓴다).
+    찾기: macOS `/usr/libexec/java_home -v 17` (Homebrew `openjdk@17`은 안 잡힐 수 있어 `/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home`도 본다), Windows `C:\Program Files\Eclipse Adoptium\jdk-17*`
 - 마지막 줄: `▶ 다음 추천: <가장 먼저 고칠 것>` (커밋 훅 > git 사용자 > gh > 나머지 순).
 - 로컬 git 설정(`git config ...`, `git branch -d`)은 사용자가 "고쳐 줘"라고 하면 바로 실행해도 된다. 그 밖의 것은 묻는다.
