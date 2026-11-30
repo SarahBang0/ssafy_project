@@ -55,5 +55,9 @@
 | 2026-11-27 | - (chore/work-log-1127) | 프론트 `npm ci` 때 moderate 취약점 5개 (`npm audit`): 모두 devDependency `@vue/test-utils` → `js-beautify` → `editorconfig`·`glob` → `minimatch` 경로 (glob AbortSignal 우회, minimatch DoS). 테스트 도구라 배포 화면에는 안 들어간다. 고치려면 `npm audit fix --force`(@vue/test-utils 버전 변경). 고칠지·언제 할지 정한다 | 개선 | |
 | 2026-11-27 | - (PR #58 D-40) | push 차단 훅이 명령 전체 글자를 보므로, `gh pr comment` heredoc 본문이나 `printf`로 쓰는 글자에 `git push origin heads/develop` 같은 예시가 있으면 push가 아닌데도 막는다 (11/27 #58 답글·이 backlog 줄이 막힘, 내용을 파일로 빼서 우회). 막는 쪽 오탐이라 위험은 없음. 고칠지(따옴표·heredoc 안은 보지 않기) 정한다 | 개선 | |
 | 2026-11-28 | - (chore/tdd-records) | TDD 기록(D-46) 형식을 `/ui`(화면 체크리스트·컴포넌트 테스트)·`/fix`(증상·원인·재현 테스트)에도 넓힐지는 각 스킬을 처음 쓸 때 정할 것 | 개선 | |
+| 2026-11-28 | FR-DATA-01.2 | `G2bClientConfig`가 타임아웃(연결 5초·응답 30초)을 실제 HTTP 연결에 적용하는지 테스트가 없다 (케이스 11은 `defaults()` 값만 확인). FR-DATA-01.5 통합 테스트에서 다룰지 | 개선 | |
+| 2026-11-28 | FR-DATA-01.2 | 컴파일 때 deprecated API 경고: `G2bBidClient`의 `JsonNode.fields()`, 테스트의 `MockRestServiceServer` 사용. 동작 영향 없음 | 개선 | |
+| 2026-11-28 | FR-DATA-01.2 | 조달청 기본 주소·타임아웃이 `application.yml`·`G2bClientConfig` `@Value`·`G2bClientProperties.defaults()` 세 곳에 중복 (테스트 리소스 yml이 main yml을 가려서). `@ConfigurationProperties` 등으로 한 곳에 모을지 (reviewer 제안) | 설계 | |
 | 2026-11-28 | - (chore/work-log-1128) | (처리) 11/24 "Orca로 Claude·Codex를 함께 쓸지" → 전환하지 않음 (D-47, 지은 "이번 프로젝트에는 규모가 작다") | 설계 | 처리 |
 | 2026-11-28 | FR-DATA-01.2 | 포털이 한도 초과(22)를 HTTP 200이 아닌 상태 코드와 XML로 주면, 지금 Client는 상태 코드에서 먼저 코드 없는 호출 예외로 가서 22를 구분하지 못한다 (확인 필요: 실제 22 응답의 상태 코드). FR-DATA-05 `/req` 때 다룰 것 | 버그 | |
+| 2026-11-30 | FR-DATA-01.2 | 인증키 검사가 `isEmpty()`라 공백뿐인 키(`" "`)는 통과해 조달청 에러로 돌아온다 (`G2bBidClient` 39줄). `isBlank()`면 설정 예외로 바로 알 수 있다 (#66 예진 리뷰, 선택 제안). 바꿀 때 테스트 한 개 추가 | 개선 | |
