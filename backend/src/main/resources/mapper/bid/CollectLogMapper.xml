@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.bid.mapper.CollectLogMapper">
+
+  <select id="findLastBidSuccessEnd" resultType="java.time.LocalDateTime">
+    SELECT range_end FROM collect_log
+    WHERE job_type = 'BID' AND status = 'SUCCESS'
+    ORDER BY range_end DESC
+    LIMIT 1
+  </select>
+
+</mapper>
