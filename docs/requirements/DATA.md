@@ -41,6 +41,7 @@
 - (끝 − 시작)이 정확히 31일이면 그대로, 31일 + 1분이면 끝 = 시작 + 31일.
 - 요청 파라미터 문자열은 `YYYYMMDDHHMM`이다 (2026-11-26 11:30 → `202611261130`).
 - 테스트는 KST 고정 시각. 시스템 시각을 직접 읽지 않는다.
+- 주입한 `Clock`의 시간대가 KST가 아니어도(예: UTC 서버) KST로 계산한다. Clock = 2026-11-26T05:00:30Z(UTC), 마지막 성공 끝 12:00(KST) → 11:30 ~ 14:00(KST) (2026-11-28 `/tdd` 케이스 표 검토에서 추가, 방지은).
 
 ### FR-DATA-01.2 조달청 Client: 요청·응답
 - 요청: 오퍼레이션 `getBidPblancListInfoServc`, `inqryDiv=1`, `type=json`, `numOfRows`, `pageNo`, `inqryBgnDt`, `inqryEndDt`, `ServiceKey` (`api-notes.md` 4장).
@@ -52,6 +53,15 @@
 - `items`가 없거나 비어 있으면 빈 목록, 1건이 객체로 와도 1건 목록 (모양은 확인 필요, 가짜 JSON으로 테스트).
 - 서비스키는 환경변수 `DATA_GO_KR_SERVICE_KEY`로만 읽는다 (정한 것 14번). 없거나 비어 있으면 호출 전에 설정 예외. 키 값은 로그·예외 메시지에 넣지 않는다.
 - 테스트는 HTTP를 실제로 부르지 않는다 (샘플·가짜 응답).
+- 2026-11-28 `/tdd` 빈틈 질문에서 정함 (방지은):
+  - 호출은 Spring `RestClient`, 테스트는 spring-test 가짜 서버(`MockRestServiceServer`). 새 라이브러리 없음.
+  - 입력: `inqryBgnDt`·`inqryEndDt`(`YYYYMMDDHHMM` 문자열, 01.1 `CollectRange`가 만든 값을 01.5가 넘김), `pageNo`, `numOfRows`.
+  - 공고 한 건 = 모든 필드를 받은 그대로 담은 Map(문자열, `null`은 `null`) + 그 한 건의 원문 JSON 문자열(`bid_notice.raw_json`용).
+  - 빈 목록으로 보는 `items`: 없음 · `[]` · `""` · `null`.
+  - 포털 관문 에러가 XML(`OpenAPI_ServiceResponse`)로 오면 `returnReasonCode`를 읽어 `resultCode`와 같은 코드 있는 예외로 낸다 (22 구분). 그 밖의 JSON 아닌 본문은 호출 예외. XML 모양은 (확인 필요), 가짜 XML로 테스트.
+  - 키를 넣지 않는 범위: 던지는 예외 메시지와 붙인 원인 예외(cause) 메시지 모두.
+  - `header.resultCode`가 `00`이 아니면 `body`가 없어도 코드 있는 예외다. `body`가 없어 호출 예외가 되는 것은 `resultCode`가 `00`일 때만이다 (Red 검토에서 정함).
+  - 주소는 `application.yml` 설정값(기본 `https://apis.data.go.kr/1230000/ad/BidPublicInfoService`). 타임아웃은 연결 5초 · 응답 30초 (설정값).
 
 ### FR-DATA-01.3 끝 페이지까지 받기
 - `numOfRows=999`로 1쪽을 요청한다. 쪽 수 = 1쪽 `totalCount` ÷ 999 올림. 이후 쪽의 `totalCount`는 보지 않는다.
@@ -59,6 +69,7 @@
 - 중간 쪽에서 예외가 나면 받은 쪽을 버리고 예외를 그대로 던진다.
 - 중간 쪽이 빈 목록이어도 정한 쪽 수까지 부르고 받은 것만 합친다.
 - 결과에 호출 횟수(`callCount`)가 있다 (일일 한도 1,000건).
+- 중간 쪽에서 예외가 나면 그다음 쪽은 부르지 않는다. 예외는 같은 객체 그대로라 한도 초과(22) 구분이 남는다. 쪽 수 상한은 두지 않는다 (31일 상한으로 실측 13쪽, backlog) (2026-11-28 `/tdd` 빈틈 질문, 방지은).
 
 ### FR-DATA-01.4 중복 없이 저장 (upsert)
 - 새 (공고번호, 차수): `bid`에 공고번호가 없으면 먼저 만들고 `bid_notice`에 한 행을 넣는다 (D-32). 새 행의 `status`는 기본값 ACTIVE.
@@ -100,6 +111,62 @@
 - upsert 문법이 H2(MySQL 모드)에서 도는지 (안 되면 01.4만 Testcontainers, `backend/CLAUDE.md`)
 - 첨부 `bid_attachment` 저장이 어느 FR 몫인지 (`features.md`에 없음, 팀이 정함)
 - 조달청 등록 지연이 30분을 넘으면 누락될 수 있는지 (겹침 가정)
+
+## FR-DATA-04 데이터 정제 (#68)
+
+상위: `features.md` 3-A (Must, 백, 필수 7). `/req` 2026-11-28 방지은. 범위: **용역 공고 한 건 → `bid_notice` 칼럼 값**. 사전규격 정제는 FR-DATA-09.
+입력은 FR-DATA-01.2의 공고 한 건(필드를 받은 그대로 담은 문자열 값 Map + 원문 JSON 문자열, PR #66). 출력은 FR-DATA-01.4가 저장만 하면 되는 값 (FR-DATA-01 「정한 것」 3번).
+
+| ID | 세부 요구사항 | 담당 | 의존 | 크기 | 이슈 |
+|---|---|---|---|---|---|
+| FR-DATA-04.1 | 값 변환: 문자열 정리 · 금액 → `Long`(원) · 날짜 → `LocalDateTime` | 백 | - | M | #69 |
+| FR-DATA-04.2 | 공고 한 건을 `bid_notice` 칼럼 값으로 조립 (마감 대체 · 매핑 · 필수값) | 백 | 04.1, 01.2 출력 타입 | M | #70 |
+
+구현 순서: 04.1 → 04.2 → FR-DATA-01.4
+
+### 정한 것 (2026-11-28)
+1. 칼럼 범위: `bid_notice` 칼럼만. `status`는 01.4가 기본 ACTIVE로 저장하고 취소 반영은 FR-DATA-02. `collected_at`은 01.4. 첨부(`bid_attachment`)는 맡을 FR이 없어 범위 밖 (FR-DATA-01 「확인 필요」).
+2. 공백: **모든 문자열 값의 앞뒤 공백을 지우고, 비거나 공백뿐이면 NULL**. 중간 공백은 그대로. `features.md`의 "분류명 공백 제거"를 앞뒤 trim으로, 범위는 모든 문자열로 넓혀 해석한다 (실측: 대분류 끝·공고명 앞에도 공백, `api-notes.md` 132행). 원문은 `raw_json`에 남는다.
+3. 변환 실패: 날짜·금액을 바꿀 수 없으면 **그 칸만 NULL**이고 정제는 성공한다 (형식이 틀린·없는 날짜, 숫자가 아니거나 소수·음수·쉼표가 있는 금액). 필수값은 공고번호·차수·공고명 3개뿐이다 (FR-DATA-01 「정한 것」 9번).
+4. 금액 `"1"`(R26BK01774739, 미공개로 보임)·`"0"`은 그대로 저장한다. 걸러 낼지는 검색·맞춤 몫 (backlog).
+5. 마감 대체는 공고 종류와 상관없이 한다 (취소공고 포함). `api-notes.md` 134행의 제안(취소는 대체 안 함)은 따르지 않는다: 정제가 종류를 보지 않아 FR-DATA-02와 엮이지 않고, 취소 숨김은 02의 `status`로 한다.
+6. 입찰마감은 **변환한 값이 NULL이면** 개찰일시로 대체한다 (원문이 비었든 모양이 틀렸든). 둘 다 없으면 `close_at` NULL이고 공고는 저장한다. 마감 없는 공고의 화면 표시는 backlog.
+7. `reNtceYn`: trim 뒤 정확히 `"Y"` → true, `"N"` → false, 그 밖(빈 값·소문자 등) → NULL.
+8. 칼럼 길이(`title` 300자 등)를 넘어도 자르지 않는다. 실제로 생기면 정한다 (backlog).
+9. 시간대 변환은 하지 않는다: 원문 날짜를 KST 벽시계 시각 그대로 `LocalDateTime`으로 (DB DATETIME도 KST).
+
+### FR-DATA-04.1 값 변환
+- 문자열: `""` → NULL, `"  "` → NULL, null(키 없음) → NULL, `" 폐기물 처리 "` → `"폐기물 처리"`, `"ICT 서비스"`는 그대로 (중간 공백 유지).
+- 금액 (`Long`, NULL 가능): `"1401818182"` → 1401818182 (int 범위 초과), `" 77663000 "` → 77663000, `""`·null → NULL (0이 아님), `"1"` → 1, `"0"` → 0, `"abc"`·`"1000.5"`·`"-5"`·`"1,000"` → NULL.
+- 날짜 (`LocalDateTime`, NULL 가능): `"2026-10-20 10:00:00"` → 2026-10-20T10:00:00, `"2026-10-21 18:00"` → 2026-10-21T18:00:00 (초 없는 형식, `api-notes.md` 124행 근거. 매핑하는 날짜 칸에는 아직 없음), `""`·null → NULL, `"20261020"`·`"abc"`·`"2026-13-40 00:00:00"` → NULL.
+- 시스템 기본 시간대를 UTC로 바꿔도 결과가 같다 (테스트에서 `TimeZone.setDefault`로 확인).
+- 어떤 문자열이 와도 예외를 던지지 않는다.
+- 케이스 표는 같은 규칙을 묶어(파라미터 테스트) 10개 안팎으로 만든다.
+
+### FR-DATA-04.2 공고 한 건 조립
+- 매핑 (`schema.sql` 칼럼 코멘트 기준, 값은 04.1로 변환): `bid_no`←`bidNtceNo`, `bid_ord`←`bidNtceOrd`, `notice_kind`←`ntceKindNm`(분류하지 않고 그대로), `is_renotice`←`reNtceYn`(정한 것 7번), `prev_bid_no`←`befBidBbancNo`, `title`←`bidNtceNm`, `demand_agency_code`·`_name`←`dminsttCd`·`dminsttNm`, `notice_agency_code`·`_name`←`ntceInsttCd`·`ntceInsttNm`, `estimated_price`←`presmptPrce`, `budget_amount`←`asignBdgtAmt`, `noticed_at`←`bidNtceDt`, `close_at`←`bidClseDt`(정한 것 6번), `open_at`←`opengDt`, `registered_at`←`rgstDt`, `contract_method`←`cntrctCnclsMthdNm`, `award_method_code`·`_name`←`sucsfbidMthdCd`·`sucsfbidMthdNm`, `category_no`·`category_name`←`pubPrcrmntClsfcNo`·`pubPrcrmntClsfcNm`, `category_lrg_name`←`pubPrcrmntLrgClsfcNm`, `category_mid_name`←`pubPrcrmntMidClsfcNm`, `detail_url`←`bidNtceDtlUrl`. 칼럼이 없는 필드(`infoBizYn`·`VAT` 등)는 매핑하지 않는다.
+- 샘플 `R26BK01736987` 차수 000: `bid_no` `R26BK01736987`, `bid_ord` `000`, `estimated_price` 1401818182, `budget_amount` 1553562760, `noticed_at` 2026-09-21T08:26:45, `close_at` 2026-10-20T10:00:00, `open_at` 2026-10-20T11:00:00, `award_method_code` `낙030005`, `is_renotice` false, `prev_bid_no` NULL. 나머지 칼럼은 샘플 JSON에서 읽어 trim한 값과 같다.
+- 같은 공고 차수 001(변경공고): `close_at` 2026-11-11T10:00:00, `registered_at` 2026-10-16T11:26:20.
+- 직찰 `R26BK01774551` (`bidClseDt` `""`): `close_at` = `open_at` = 2026-11-04T14:30:00. 취소공고 `R26BK01766517` 차수 002 (`bidClseDt` `""`): `close_at` = `open_at` = 2026-10-23T18:00:00.
+- 합성 입력: `bidClseDt` `"abc"`, `opengDt` 있음 → `close_at` = `open_at`. 둘 다 비면 `close_at`·`open_at` NULL, 조립은 성공.
+- 재공고 `R26BK01774187` (`reNtceYn` `Y`): `is_renotice` true, `prev_bid_no` `R26BK01752222`.
+- 필수값(공고번호·차수·공고명) 중 하나라도 trim 뒤 NULL이면 결과의 필수값 확인 메서드(예: `hasRequired()`)가 false다. 공고명이 `""`·`"  "`인 경우 포함. 예외는 던지지 않는다 (건너뛰고 WARN은 01.4).
+- 필수값 밖 칸이 NULL이거나 키가 없어도 조립은 성공하고 그 칼럼만 NULL이다.
+- `raw_json`은 입력 원문 JSON 문자열과 같다 (equals, 빈 문자열·공백도 원문 그대로).
+- 칼럼 길이를 넘는 값(예: 301자 공고명)도 자르지 않고 그대로 담는다.
+- 샘플 100건(`getBidPblancListInfoServc__20261016-day-100.json`) 전부 예외 없이 조립되고, `bidClseDt`가 빈 15건은 `close_at`이 `open_at`과 같다.
+- 케이스 표는 매핑을 필드마다 나누지 않고 예시 공고의 칼럼 전체 비교로 묶어 10개 안팎으로 만든다.
+
+### 범위 밖
+- `status`·취소 반영 → FR-DATA-02 · `collected_at`·DB 저장·필수값 없는 공고 건너뛰기와 WARN → FR-DATA-01.4 · 사전규격 정제 → FR-DATA-09 (04.1 변환을 가져다 쓴다)
+- 첨부 `bid_attachment` 정제·저장 (맡을 FR 없음)
+- 금액 1원·0원 공고를 예산 필터·통계에서 거르기 (BID-02·MATCH-01, backlog)
+- 마감·개찰이 모두 없는 공고의 화면 표시 (backlog) · 칼럼 길이 초과 (backlog)
+- 키워드 매칭용 정규화(대소문자·중간 공백) → FR-MATCH
+
+### 확인 필요
+- 초 없는 날짜 형식이 매핑하는 칸에도 오는지 (지금까지 `bidQlfctRgstDt`에서만 봄)
+- 쉼표가 든 금액(`"1,000"`)이 실제로 오는지 (샘플에 없음, 오면 NULL)
 
 ## FR-DATA-02 정정·재공고·취소 반영 (#74)
 

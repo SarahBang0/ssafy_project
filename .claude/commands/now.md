@@ -9,13 +9,13 @@ argument-hint: (선택) 사람 이름 (예: 지은, 예진). 비우면 두 사�
 ## 1. 모으기 (서로 관계없으면 한 번에 병렬로)
 - 오늘 날짜를 KST로 확인한다 (`date`).
 - `docs/features.md` 0장(차수·기간)으로 지금 단계와 남은 날을, 3·4장으로 그 차수의 FR·담당을 본다.
-- 결정·확인 대기: `docs/features.md` 8장의 `- [ ]` 항목, `docs/backlog.md`의 종류 `설계`이면서 `처리`가 빈 줄.
+- 결정·확인 대기: `docs/features.md` 8장의 `- [ ]` 항목, `docs/backlog.md`(옛 표·사람별 절 모두)의 종류 `설계`이면서 `처리`가 빈 줄.
 - GitHub 이슈: `gh issue list --state open --json number,title,assignees,labels` (담당·차수 라벨).
   제목 끝 `(~MM/DD)`는 그 이슈의 기한이다 (D-21). 기한 지남·오늘 기한 판단에 같이 쓴다.
 - Git·GitHub:
   - 현재 브랜치, 커밋 안 된 변경, `develop` 대비 앞선 커밋 수 (`git fetch -q` 후)
   - 내 열린 PR `gh pr list --author @me`, 내가 리뷰할 PR `gh pr list --search "review-requested:@me"`
-- `docs/backlog.md`에서 `처리` 칸이 빈 줄 수.
+- `docs/backlog.md`(옛 표·사람별 절 모두)에서 `처리` 칸이 빈 줄 수.
 - WBS (`docs/산출물/04-WBS.md`): 기간 끝이 오늘 이전인데 상태가 `완료`가 아닌 행은 🔴 기한 지남 (「큰 틀」 행은 빼고 하위 작업으로 본다), 오늘·이번 주 기간인 행은 📅에 넣는다.
   머지된 PR의 작업인데 WBS 상태가 비어 있으면 어긋남으로 알린다 (D-29).
 - `gh`에 연결되지 않으면 그 부분만 "연결 안 됨 (`/doctor`로 확인)"으로 표시하고 나머지를 보여 준다.
