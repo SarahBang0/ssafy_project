@@ -1,0 +1,186 @@
+package com.ssafy.bidalarm.bid.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.ssafy.bidalarm.global.client.G2bApiException;
+import com.ssafy.bidalarm.global.client.G2bBidClient;
+import com.ssafy.bidalarm.global.client.G2bBidNotice;
+import com.ssafy.bidalarm.global.client.G2bBidPage;
+import com.ssafy.bidalarm.global.client.G2bCallException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class BidListCollectorTest {
+
+  private static final String BGN = "202611250000";
+  private static final String END = "202611252359";
+  private static final int ROWS = 999;
+
+  private G2bBidClient client;
+  private BidListCollector collector;
+
+  @BeforeEach
+  void setUp() {
+    client = mock(G2bBidClient.class);
+    collector = new BidListCollector(client);
+  }
+
+  private static List<G2bBidNotice> notices(String prefix, int count) {
+    List<G2bBidNotice> list = new ArrayList<>();
+    for (int i = 0; i < count; i++) {
+      String no = prefix + "-" + i;
+      list.add(new G2bBidNotice(Map.of("bidNtceNo", no, "bidNtceOrd", "000"), "{}"));
+    }
+    return list;
+  }
+
+  private void givenPage(int pageNo, int totalCount, List<G2bBidNotice> items) {
+    when(client.fetchPage(BGN, END, pageNo, ROWS))
+        .thenReturn(new G2bBidPage("00", totalCount, pageNo, ROWS, items));
+  }
+
+  /** totalCount만큼 공고를 999건씩 나눠 1쪽부터 응답하게 한다. */
+  private void givenTotal(int totalCount) {
+    int pages = Math.max(1, (totalCount + ROWS - 1) / ROWS);
+    for (int p = 1; p <= pages; p++) {
+      int size = Math.min(ROWS, totalCount - (p - 1) * ROWS);
+      givenPage(p, totalCount, notices("p" + p, Math.max(size, 0)));
+    }
+  }
+
+  @Test
+  void 총건수가_557이면_1번만_호출하고_공고_557건을_돌려준다() {
+    givenTotal(557);
+
+    CollectedBids result = collector.collect(BGN, END);
+
+    verify(client, times(1)).fetchPage(BGN, END, 1, 999);
+    assertThat(result.items()).hasSize(557);
+    assertThat(result.callCount()).isEqualTo(1);
+  }
+
+  @Test
+  void 총건수가_0이어도_1번_호출하고_빈_목록을_돌려준다() {
+    givenPage(1, 0, List.of());
+
+    CollectedBids result = collector.collect(BGN, END);
+
+    verify(client, times(1)).fetchPage(BGN, END, 1, 999);
+    assertThat(result.items()).isEmpty();
+    assertThat(result.callCount()).isEqualTo(1);
+  }
+
+  @Test
+  void 총건수가_999이면_1번_호출한다() {
+    givenTotal(999);
+
+    CollectedBids result = collector.collect(BGN, END);
+
+    verify(client, times(1)).fetchPage(eq(BGN), eq(END), anyInt(), eq(999));
+    assertThat(result.callCount()).isEqualTo(1);
+  }
+
+  @Test
+  void 총건수가_1000이면_1쪽과_2쪽_2번_호출한다() {
+    givenTotal(1000);
+
+    CollectedBids result = collector.collect(BGN, END);
+
+    verify(client).fetchPage(BGN, END, 1, 999);
+    verify(client).fetchPage(BGN, END, 2, 999);
+    verify(client, times(2)).fetchPage(eq(BGN), eq(END), anyInt(), eq(999));
+    assertThat(result.callCount()).isEqualTo(2);
+  }
+
+  @Test
+  void 총건수가_1998이면_2번_호출한다() {
+    givenTotal(1998);
+
+    CollectedBids result = collector.collect(BGN, END);
+
+    verify(client).fetchPage(BGN, END, 1, 999);
+    verify(client).fetchPage(BGN, END, 2, 999);
+    verify(client, times(2)).fetchPage(eq(BGN), eq(END), anyInt(), eq(999));
+    assertThat(result.callCount()).isEqualTo(2);
+  }
+
+  @Test
+  void 총건수가_2000이면_3번_호출하고_공고_2000건을_쪽_순서대로_합친다() {
+    givenPage(1, 2000, notices("p1", 999));
+    givenPage(2, 2000, notices("p2", 999));
+    givenPage(3, 2000, notices("p3", 2));
+
+    CollectedBids result = collector.collect(BGN, END);
+
+    verify(client, times(3)).fetchPage(eq(BGN), eq(END), anyInt(), eq(999));
+    assertThat(result.items()).hasSize(2000);
+    assertThat(result.items().get(0).bidNtceNo()).isEqualTo("p1-0");
+    assertThat(result.items().get(998).bidNtceNo()).isEqualTo("p1-998");
+    assertThat(result.items().get(999).bidNtceNo()).isEqualTo("p2-0");
+    assertThat(result.items().get(1997).bidNtceNo()).isEqualTo("p2-998");
+    assertThat(result.items().get(1998).bidNtceNo()).isEqualTo("p3-0");
+    assertThat(result.items().get(1999).bidNtceNo()).isEqualTo("p3-1");
+    assertThat(result.callCount()).isEqualTo(3);
+  }
+
+  @Test
+  void 쪽수는_1쪽_totalCount로만_정하고_뒤_쪽의_totalCount는_무시한다() {
+    givenPage(1, 2000, notices("p1", 999));
+    givenPage(2, 5000, notices("p2", 999));
+    givenPage(3, 5000, notices("p3", 2));
+
+    CollectedBids result = collector.collect(BGN, END);
+
+    verify(client, times(3)).fetchPage(eq(BGN), eq(END), anyInt(), eq(999));
+    verify(client, never()).fetchPage(anyString(), anyString(), eq(4), anyInt());
+    assertThat(result.callCount()).isEqualTo(3);
+  }
+
+  @Test
+  void 중간_쪽이_비어_있어도_끝_쪽까지_호출하고_받은_공고만_합친다() {
+    givenPage(1, 2000, notices("p1", 999));
+    givenPage(2, 2000, List.of());
+    givenPage(3, 2000, notices("p3", 2));
+
+    CollectedBids result = collector.collect(BGN, END);
+
+    verify(client, times(3)).fetchPage(eq(BGN), eq(END), anyInt(), eq(999));
+    assertThat(result.items()).hasSize(999 + 2);
+    assertThat(result.callCount()).isEqualTo(3);
+  }
+
+  @Test
+  void 중간_쪽에서_호출_예외가_나면_같은_예외를_던지고_다음_쪽은_부르지_않는다() {
+    G2bCallException failure = new G2bCallException("타임아웃", null);
+    givenPage(1, 2000, notices("p1", 999));
+    when(client.fetchPage(BGN, END, 2, ROWS)).thenThrow(failure);
+
+    assertThatThrownBy(() -> collector.collect(BGN, END)).isSameAs(failure);
+
+    verify(client, never()).fetchPage(BGN, END, 3, ROWS);
+  }
+
+  @Test
+  void 중간_쪽에서_한도초과_22가_나면_같은_예외를_던지고_한도초과_표시를_유지한다() {
+    G2bApiException quota = new G2bApiException("22", "LIMITED NUMBER OF SERVICE REQUESTS EXCEEDS");
+    givenPage(1, 2000, notices("p1", 999));
+    when(client.fetchPage(BGN, END, 2, ROWS)).thenThrow(quota);
+
+    assertThatThrownBy(() -> collector.collect(BGN, END))
+        .isSameAs(quota)
+        .isInstanceOfSatisfying(
+            G2bApiException.class, e -> assertThat(e.isQuotaExceeded()).isTrue());
+  }
+}
