@@ -1,5 +1,5 @@
 # FR-BID-03.3 상세 응답 조립
-이슈 #138 · PR (미정, #170·#173 위에 쌓음) · 수용 기준 [BID.md 「FR-BID-03.3」](../../requirements/BID.md) · 커밋 수용 기준 9299586 / Red 1d0ba91 / Green ecf46ad · `--fast`
+이슈 #138 · PR #175 (#170·#173 위에 쌓음) · 수용 기준 [BID.md 「FR-BID-03.3」](../../requirements/BID.md) · 커밋 수용 기준 9299586 / Red 1d0ba91 / Green ecf46ad · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 새로 물을 빈틈 없음. 기준 시각(`findLastBidSuccessEnd`, 없으면 null)·첨부 그대로·03.1 예외 그대로·찜/회원 조회 없음은 수용 기준과 「정한 것」 13·16·17번이 정함. 구조만 작은 선택으로 알림.
