@@ -9,6 +9,7 @@ FR이 없는 공통 코드(백 공통 응답 #90, 프론트 공통 레이아웃 
 - 이유: 이미 만든 두 브랜치와 같아서 바로 맞는다. 커밋 훅(`.githooks/commit-msg`)은 `feature/`·`fix/`에서만 작업 ID를 검사하므로 고칠 것이 없다. 브랜치 이름으로 이슈를 찾을 수 있다. B는 `feature/`에서 FR ID를 기대하는 커밋 훅과 `CLAUDE.md` 「작업 범위 규칙」을 함께 고쳐야 한다. C는 두 브랜치가 규칙과 어긋난 채 남고, 다음에도 사람마다 다르게 짓는다. D도 같은 문제가 다음 chore(12/1~)에서 되풀이된다.
 - 정한 것: 이슈가 없는 chore(설정·하네스·기록 PR)는 지금처럼 `chore/<짧은-설명>`이다. 이슈가 있는 chore의 커밋 끝 ID는 `(#번호)`로 하고, 커밋 훅이 검사하지 않는다.
 - 대가: `chore`가 설정·하네스와 공통 코드를 함께 뜻한다. 공통 코드인지는 이슈 제목과 라벨(`담당`)로 구분한다.
+- 대가: 이슈가 있는 chore는 테스트·구현 커밋도 모두 `chore: … (#번호)`라 `test:`/`feat:`로 Red·Green을 나누던 구분이 커밋 목록에서 사라진다. 「Red 뒤 테스트 변경」 검사는 TDD 기록에 적은 Red 커밋 해시로 한다 (#113 리뷰 2번).
 
 ## 영향
-`docs/conventions.md` 3장 표 한 행 · `docs/log/harness-changelog.md` 한 행. D-43 1번대로 결정 목록 `README.md`에는 줄을 더하지 않는다.
+`docs/conventions.md` 3장 표 한 행 · `.claude/hooks/task-reminder.sh`의 `chore/<이슈번호>-…` 알림 문구 (#113 리뷰 1번) · `docs/log/harness-changelog.md` 두 행. D-43 1번대로 결정 목록 `README.md`에는 줄을 더하지 않는다.
