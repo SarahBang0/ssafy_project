@@ -10,6 +10,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class TodayBidReader {
 
+  static final ZoneId KST = ZoneId.of("Asia/Seoul");
+
   private final Clock clock;
   private final HomeBidMapper mapper;
 
@@ -19,7 +21,7 @@ public class TodayBidReader {
   }
 
   public HomeSection read(int limit) {
-    LocalDateTime now = LocalDateTime.now(clock.withZone(ZoneId.of("Asia/Seoul")));
+    LocalDateTime now = LocalDateTime.now(clock.withZone(KST));
     LocalDateTime todayStart = now.toLocalDate().atStartOfDay();
     LocalDateTime tomorrowStart = todayStart.plusDays(1);
     return new HomeSection(
