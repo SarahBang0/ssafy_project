@@ -1,12 +1,52 @@
 package com.ssafy.bidalarm.bid.service;
 
+import com.ssafy.bidalarm.bid.mapper.CollectLogMapper;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 /** 한 회차 실행 (FR-DATA-01.5). */
 @Service
 public class BidCollectRound {
 
+  private static final Logger log = LoggerFactory.getLogger(BidCollectRound.class);
+
+  private final Clock clock;
+  private final CollectLogMapper collectLogMapper;
+  private final CollectRangeCalculator calculator;
+  private final BidRangeIngestor ingestor;
+
+  public BidCollectRound(
+      Clock clock,
+      CollectLogMapper collectLogMapper,
+      CollectRangeCalculator calculator,
+      BidRangeIngestor ingestor) {
+    this.clock = clock;
+    this.collectLogMapper = collectLogMapper;
+    this.calculator = calculator;
+    this.ingestor = ingestor;
+  }
+
   public void runOnce() {
-    throw new UnsupportedOperationException("FR-DATA-01.5 미구현");
+    LocalDateTime startedAt = LocalDateTime.now(clock);
+    CollectRange range = calculator.calculate(collectLogMapper.findLastBidSuccessEnd());
+    if (!range.shouldCollect()) {
+      if (range.skipReason() == CollectRange.SkipReason.NO_HISTORY) {
+        log.warn("BID 수집 성공 이력이 없어 이번 회차를 건너뜀 (최초 시작 시각 필요)");
+      } else {
+        log.info("수집할 구간이 없어 이번 회차를 건너뜀");
+      }
+      return;
+    }
+    try {
+      IngestResult result = ingestor.ingest(range);
+      log.info("BID 수집 완료: {}~{} {}", range.startParam(), range.endParam(), result);
+    } catch (RuntimeException e) {
+      log.error("BID 수집 실패: 구간 {}~{}", range.startParam(), range.endParam(), e);
+      throw e;
+    }
+    collectLogMapper.insertBidSuccess(range.start(), range.end(), startedAt);
   }
 }
