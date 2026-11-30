@@ -1,6 +1,8 @@
 package com.ssafy.bidalarm.bid.scheduler;
 
 import com.ssafy.bidalarm.bid.service.InitialBidLoader;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -11,6 +13,8 @@ import org.springframework.stereotype.Component;
 @ConditionalOnProperty(name = "collect.initial-load.enabled", havingValue = "true")
 public class InitialLoadRunner implements ApplicationRunner {
 
+  private static final Logger log = LoggerFactory.getLogger(InitialLoadRunner.class);
+
   private final InitialBidLoader loader;
 
   public InitialLoadRunner(InitialBidLoader loader) {
@@ -18,5 +22,11 @@ public class InitialLoadRunner implements ApplicationRunner {
   }
 
   @Override
-  public void run(ApplicationArguments args) {}
+  public void run(ApplicationArguments args) {
+    try {
+      loader.load();
+    } catch (RuntimeException e) {
+      log.error("초기 적재 실패, 앱은 계속 시작합니다 (설정을 켠 채 재기동하면 다시 시도): {}", e.toString());
+    }
+  }
 }
