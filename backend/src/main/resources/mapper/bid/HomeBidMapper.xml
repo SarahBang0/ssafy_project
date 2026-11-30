@@ -31,4 +31,23 @@
     ORDER BY f.noticed_at DESC, bn.bid_no ASC
     LIMIT #{limit}
   </select>
+
+  <sql id="closingSoonWhere">
+    FROM bid_notice bn
+    WHERE <include refid="com.ssafy.bidalarm.bid.mapper.BidNoticeMapper.latestOrdOnly"><property name="alias" value="bn"/></include>
+      AND bn.status = 'ACTIVE'
+      AND bn.close_at &gt;= #{now} AND bn.close_at &lt; #{endExclusive}
+  </sql>
+
+  <select id="countClosingSoon" resultType="long">
+    SELECT COUNT(*)
+    <include refid="closingSoonWhere"/>
+  </select>
+
+  <select id="findClosingSoon" resultType="com.ssafy.bidalarm.bid.domain.BidNotice">
+    SELECT <include refid="noticeColumns"/>
+    <include refid="closingSoonWhere"/>
+    ORDER BY bn.close_at ASC, bn.bid_no ASC
+    LIMIT #{limit}
+  </select>
 </mapper>
