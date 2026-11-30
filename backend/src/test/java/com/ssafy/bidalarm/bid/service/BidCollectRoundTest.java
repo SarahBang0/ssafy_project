@@ -223,7 +223,7 @@ class BidCollectRoundTest {
 
   // 7
   @Test
-  void 취소_반영이_실패하면_저장된_공고는_남고_SUCCESS는_없고_예외를_다시_던진다() {
+  void 취소_반영이_실패하면_저장된_공고는_남고_SUCCESS는_없고_예외를_다시_던진다(CapturedOutput output) {
     // Given
     insertLog("BID", "SUCCESS", LocalDateTime.of(2026, 11, 30, 12, 0));
     RuntimeException failure = new IllegalStateException("취소 반영 실패");
@@ -233,6 +233,7 @@ class BidCollectRoundTest {
     assertThatThrownBy(() -> round.runOnce()).isSameAs(failure);
     assertThat(count("bid_notice")).isEqualTo(10);
     assertThat(count("collect_log")).isEqualTo(1);
+    assertThat(output.getAll()).contains("ERROR").contains("202611301130");
   }
 
   // 8a
