@@ -72,6 +72,8 @@
 - 중간 쪽에서 예외가 나면 그다음 쪽은 부르지 않는다. 예외는 같은 객체 그대로라 한도 초과(22) 구분이 남는다. 쪽 수 상한은 두지 않는다 (31일 상한으로 실측 13쪽, backlog) (2026-11-28 `/tdd` 빈틈 질문, 방지은).
 
 ### FR-DATA-01.4 중복 없이 저장 (upsert)
+- 2026-11-30 `/tdd` 빈틈 질문에서 정함 (방지은): `bid/service/BidNoticeSaver.save(List<CleanedBidNotice>)` (`@Transactional`) → 저장 건수·건너뛴 건수. SQL은 `bid` `INSERT IGNORE` + `bid_notice` `INSERT … ON DUPLICATE KEY UPDATE` (`BidNoticeMapper`). 롤백은 `@SpringBootTest`에서 일부러 DB 예외(NOT NULL 위반)를 내서 확인한다.
+- Red 검토에서 정함 (2026-11-30, 방지은): 현재 시각은 `global/config/ClockConfig`의 `Clock` 빈(KST)으로 주입한다. WARN의 목록 순번은 1부터 센다.
 - 새 (공고번호, 차수): `bid`에 공고번호가 없으면 먼저 만들고 `bid_notice`에 한 행을 넣는다 (D-32). 새 행의 `status`는 기본값 ACTIVE.
 - 같은 (공고번호, 차수)가 있으면 행을 더 만들지 않고 원문·정제 칼럼·`collected_at`을 갱신한다. `status`는 그대로 둔다.
 - 같은 공고번호의 다른 차수는 `bid_notice` 새 행이고 `bid`는 늘지 않는다.

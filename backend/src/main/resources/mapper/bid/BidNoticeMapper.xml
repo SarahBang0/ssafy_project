@@ -19,4 +19,40 @@
     WHERE bn.bid_no = #{bidNo}
       AND <include refid="latestOrdOnly"><property name="alias" value="bn"/></include>
   </select>
+
+  <insert id="insertBidIgnore">
+    <!-- 중복 키만 넘어간다 (INSERT IGNORE는 길이 초과 같은 다른 오류도 경고로 바꿔서 쓰지 않는다). -->
+    INSERT INTO bid (bid_no) VALUES (#{bidNo}) ON DUPLICATE KEY UPDATE bid_no = bid_no
+  </insert>
+
+  <!-- status는 INSERT·UPDATE 목록 모두에서 뺀다 (새 행은 기본값 ACTIVE, 기존 행은 유지). -->
+  <insert id="upsertNotice">
+    INSERT INTO bid_notice (
+      bid_no, bid_ord, notice_kind, is_renotice, prev_bid_no, title,
+      demand_agency_code, demand_agency_name, notice_agency_code, notice_agency_name,
+      estimated_price, budget_amount, noticed_at, close_at, open_at, registered_at,
+      contract_method, award_method_code, award_method_name,
+      category_no, category_name, category_lrg_name, category_mid_name,
+      detail_url, raw_json, collected_at
+    ) VALUES (
+      #{notice.bidNo}, #{notice.bidOrd}, #{notice.noticeKind}, #{notice.isRenotice}, #{notice.prevBidNo}, #{notice.title},
+      #{notice.demandAgencyCode}, #{notice.demandAgencyName}, #{notice.noticeAgencyCode}, #{notice.noticeAgencyName},
+      #{notice.estimatedPrice}, #{notice.budgetAmount}, #{notice.noticedAt}, #{notice.closeAt}, #{notice.openAt}, #{notice.registeredAt},
+      #{notice.contractMethod}, #{notice.awardMethodCode}, #{notice.awardMethodName},
+      #{notice.categoryNo}, #{notice.categoryName}, #{notice.categoryLrgName}, #{notice.categoryMidName},
+      #{notice.detailUrl}, #{notice.rawJson}<if test="_databaseId == 'h2'"> FORMAT JSON</if>, #{collectedAt}
+    )
+    ON DUPLICATE KEY UPDATE
+      notice_kind = VALUES(notice_kind), is_renotice = VALUES(is_renotice),
+      prev_bid_no = VALUES(prev_bid_no), title = VALUES(title),
+      demand_agency_code = VALUES(demand_agency_code), demand_agency_name = VALUES(demand_agency_name),
+      notice_agency_code = VALUES(notice_agency_code), notice_agency_name = VALUES(notice_agency_name),
+      estimated_price = VALUES(estimated_price), budget_amount = VALUES(budget_amount),
+      noticed_at = VALUES(noticed_at), close_at = VALUES(close_at), open_at = VALUES(open_at),
+      registered_at = VALUES(registered_at), contract_method = VALUES(contract_method),
+      award_method_code = VALUES(award_method_code), award_method_name = VALUES(award_method_name),
+      category_no = VALUES(category_no), category_name = VALUES(category_name),
+      category_lrg_name = VALUES(category_lrg_name), category_mid_name = VALUES(category_mid_name),
+      detail_url = VALUES(detail_url), raw_json = VALUES(raw_json), collected_at = VALUES(collected_at)
+  </insert>
 </mapper>
