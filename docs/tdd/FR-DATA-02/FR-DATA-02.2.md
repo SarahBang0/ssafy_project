@@ -1,5 +1,5 @@
 # FR-DATA-02.2 취소공고 차수를 CANCELED로 반영
-이슈 #76 · PR (미정) · 수용 기준 [DATA.md 「FR-DATA-02.2」](../../requirements/DATA.md) · 커밋 수용 기준 55444dc / Red 359c896 / Green 7e4ee16 · `--fast`
+이슈 #76 · PR #95 · 수용 기준 [DATA.md 「FR-DATA-02.2」](../../requirements/DATA.md) · 커밋 수용 기준 55444dc / Red 359c896 / Green 7e4ee16 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-11-30)
 | 질문 | 대안 | 고른 것 | 이유 |
