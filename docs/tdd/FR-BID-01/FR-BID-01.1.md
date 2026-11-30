@@ -1,5 +1,5 @@
 # FR-BID-01.1 수집 기준 시각(collectedAt) 조회
-이슈 #86 · PR (미정) · 수용 기준 [BID.md 「FR-BID-01.1」](../../requirements/BID.md) · 커밋 수용 기준 (미정) / Red (미정) / Green (미정)
+이슈 #86 · PR (미정) · 수용 기준 [BID.md 「FR-BID-01.1」](../../requirements/BID.md) · 커밋 수용 기준 7e25c67 / Red 1f6d635 / Green c60370f
 
 ## 빈틈 질문 (케이스 표 전, 2026-11-30)
 | 질문 | 대안 | 고른 것 | 이유 |
@@ -21,4 +21,4 @@
 시각은 모두 2026-12-03 KST `LocalDateTime`. `+09:00` 문자열 변환은 01.4·#90 몫.
 
 ## 결과
-(미정)
+테스트 7개 통과 (전체 164, JDK 17 spotlessCheck 통과) · 리뷰 ✅ 반려 0 · 리팩터링 제안 없음 · 범위 밖 없음. 6·7번(empty 기대)은 Red 껍데기로도 통과해 회귀 테스트로 둠. `MAX()` 대신 `ORDER BY range_end DESC LIMIT 1` (행이 없을 때 0행 → empty).
