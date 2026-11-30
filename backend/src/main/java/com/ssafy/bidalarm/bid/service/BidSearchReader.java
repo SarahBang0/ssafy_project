@@ -2,6 +2,7 @@ package com.ssafy.bidalarm.bid.service;
 
 import com.ssafy.bidalarm.bid.mapper.BidSearchMapper;
 import java.time.Clock;
+import java.time.LocalDateTime;
 import org.springframework.stereotype.Service;
 
 /** 공고 목록 검색. FR-BID-02.1 */
@@ -17,6 +18,11 @@ public class BidSearchReader {
   }
 
   public BidSearchResult read(BidSearchCondition condition) {
-    throw new UnsupportedOperationException("FR-BID-02.1 미구현");
+    LocalDateTime now = LocalDateTime.now(clock.withZone(TodayBidReader.KST));
+    long offset = ((long) condition.getPage() - 1) * condition.getSize();
+    boolean includeClosed = condition.isIncludeClosed();
+    return new BidSearchResult(
+        mapper.count(includeClosed, now),
+        mapper.find(includeClosed, now, condition.getSize(), offset));
   }
 }
