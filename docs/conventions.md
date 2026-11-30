@@ -105,6 +105,7 @@ git config commit.template .gitmessage
 |---|---|---|
 | 상위 요구사항 FR·차수·일정 | `docs/features.md` | 팀 |
 | 세부 요구사항·수용 기준 | `docs/requirements/<영역>.md` | `/req` |
+| 세부별 TDD 과정 (빈틈 질문·케이스 표·결과 한 줄) | `docs/tdd/<상위 FR>/<세부 ID>.md` (D-46, 수용 기준·코드는 링크만) | `/tdd` (그 작업 브랜치에서) |
 | 프로젝트 기준 | `docs/project-guide.md` | 팀 |
 | 조달청 API 사실 (호출 정보·실측·필드) | `docs/api-notes.md` (실측은 날짜와 함께 추가) · 샘플 `docs/samples/` | `/sample-api` |
 | 작업 단위·진행 상태 | GitHub 이슈 | `/issue`, `/fix` |
