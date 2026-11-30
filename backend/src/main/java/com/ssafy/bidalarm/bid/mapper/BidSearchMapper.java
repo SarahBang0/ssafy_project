@@ -1,6 +1,7 @@
 package com.ssafy.bidalarm.bid.mapper;
 
 import com.ssafy.bidalarm.bid.domain.BidNotice;
+import com.ssafy.bidalarm.bid.service.BidSort;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
@@ -15,6 +16,7 @@ public interface BidSearchMapper {
   List<BidNotice> find(
       @Param("includeClosed") boolean includeClosed,
       @Param("now") LocalDateTime now,
+      @Param("sort") BidSort sort,
       @Param("limit") int limit,
       @Param("offset") long offset);
 }

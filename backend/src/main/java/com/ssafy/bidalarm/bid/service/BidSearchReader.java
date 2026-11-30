@@ -23,6 +23,6 @@ public class BidSearchReader {
     boolean includeClosed = condition.isIncludeClosed();
     return new BidSearchResult(
         mapper.count(includeClosed, now),
-        mapper.find(includeClosed, now, condition.getSize(), offset));
+        mapper.find(includeClosed, now, condition.getSort(), condition.getSize(), offset));
   }
 }
