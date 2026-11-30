@@ -1,5 +1,5 @@
 # FR-BID-02.1 기본 목록
-이슈 #128 · PR (미정) · 수용 기준 [BID.md 「FR-BID-02.1」](../../requirements/BID.md) · 커밋 수용 기준 53eeb8c / Red ef0cc37 / Green 0064e16 · `--fast`
+이슈 #128 · PR #154 · 수용 기준 [BID.md 「FR-BID-02.1」](../../requirements/BID.md) · 커밋 수용 기준 53eeb8c / Red ef0cc37 / Green 0064e16 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-11-30)
 경계(취소 숨김·`close_at < now`·최신순·쪽 나누기)는 수용 기준과 「정한 것」 1~4·13번이 정함. 02.2~02.5가 조건을 하나씩 더하므로 조건을 넘기는 모양을 물음.
