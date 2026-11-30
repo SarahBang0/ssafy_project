@@ -24,3 +24,4 @@
 
 ## 결과
 테스트 11/11 통과 (전체 151) · 리뷰 ✅ 반려 0 · Green 중 결정 2개: H2 JSON 칸은 매퍼가 `FORMAT JSON`([D-49](../../decisions/D-49-테스트-H2-JSON-칸.md)), 커밋하는 저장 테스트가 02.1 테스트와 충돌해 `@AfterEach` 정리 추가(b8d9d18, 검증 그대로) · Red 검토에서 `ClockConfig` 빈 추가·순번 1부터 · 리팩터링 제안 2건: WARN 메서드 분리 안 함, `VALUES()` → 새 문법은 backlog · 범위 밖 없음
+리뷰 반영 (#84 예진 11/30): `bid` 넣기를 `INSERT IGNORE` → `ON DUPLICATE KEY UPDATE`(90f5a7c) · 케이스 7 WARN 단언을 「목록 순번 7」로 조임(9079e77, Red 뒤 테스트 변경, 검증을 엄격하게, 지은 승인) · D-49 MySQL JSON 정리 저장 반영(507ff90). 테스트 151 통과.
