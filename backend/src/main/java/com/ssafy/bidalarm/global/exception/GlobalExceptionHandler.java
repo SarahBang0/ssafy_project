@@ -8,9 +8,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
-import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.bind.MissingRequestValueException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 /** 예외를 { success:false, error } 응답으로 바꾸는 공통 처리기. */
@@ -28,7 +29,8 @@ public class GlobalExceptionHandler {
   @ExceptionHandler({
     MethodArgumentNotValidException.class,
     MethodArgumentTypeMismatchException.class,
-    MissingServletRequestParameterException.class,
+    MissingRequestValueException.class,
+    HandlerMethodValidationException.class,
     HttpMessageNotReadableException.class
   })
   public ResponseEntity<ApiResponse<Void>> handleInvalidInput(Exception e) {
