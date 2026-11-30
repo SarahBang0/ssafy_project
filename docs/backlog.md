@@ -95,7 +95,7 @@
 | 2026-11-30 | FR-DATA-03 | `db/dummy-data.sql`의 `collect_log` id 9001(BID·SUCCESS·`range_end=NOW()`, D-36 화면 기준 시각용)이 있으면 초기 적재(03)가 건너뛴다. 시연 DB를 실데이터로 채울 때 9001을 지우는 절차를 OPS-01(배포)에 넣거나, 더미에서 이 행을 뺄지 정한다 (#119 예진 리뷰 1번) | 설계 | |
 | 2026-11-30 | FR-BID-01.4 | 카드 변환 `BidSummary.from(BidNotice)`가 dto에서 domain을 import한다 (#120 리뷰 선택 제안). 변환이 하나뿐이라 두었다. FR-BID-02에서 변환이 늘면 서비스나 별도 매퍼로 옮길지 정할 것 | 설계 | |
 | 2026-11-30 | FR-BID-03 | (처리) 11/26 "첨부 `bid_attachment` 저장을 어느 FR에서 할지" → 1차는 저장하지 않고 공고 상세가 최신 차수 `raw_json`에서 읽는다 (FR-BID-03.5, D-54). `bid_attachment`는 1차에서 쓰지 않는다 | 설계 | 처리 |
-| 2026-11-30 | FR-BID-03 | (처리) 11/28 "재공고 연결·표시가 어느 FR에도 없다" → 상세(FR-BID-03)에서도 넣지 않는다 (BID.md FR-BID-03 「정한 것」 7번). 화면 요구가 생기면 `isRenotice`·`prevBidNo` 필드 추가로 한다 | 설계 | |
+| 2026-11-30 | FR-BID-03 | (유지) 11/28 "재공고 연결·표시가 어느 FR에도 없다" → 상세(FR-BID-03)에서도 넣지 않는다 (BID.md FR-BID-03 「정한 것」 7번). 화면 요구가 생기면 `isRenotice`·`prevBidNo` 필드 추가로 한다 | 설계 | |
 | 2026-11-30 | FR-BID-03 | (처리) 11/30 "소문자 공고번호(`r26bk…`)가 MySQL·H2에서 다르다" → 상세는 서버가 대문자로 바꿔 찾는다 (FR-BID-03.1, D-54 2번). 찜 `POST /api/watches/{bidNo}`(WATCH-01)도 같은 기준이 필요해 예진에게 알린다 | 설계 | 처리 |
 | 2026-11-30 | FR-BID-03 | 11/30 "로그인했을 때 `watched` 채우기" 줄에 상세도 더한다: 상세 `watched`는 항상 `false`, `memo`는 항상 `null` (BID.md FR-BID-03 「정한 것」 12번). 채우는 FR은 아직 없다 | 기능 | |
 | 2026-11-30 | FR-BID-03 | `bid_attachment` 테이블·03-ERD·`db/dummy-data.sql`의 첨부 행이 1차에서 쓰이지 않는다. 03-ERD·`schema.sql` 한 줄 정리는 FR-BID-03.5에서, 테이블을 지울지는 2차 전에 정한다 | 설계 | |

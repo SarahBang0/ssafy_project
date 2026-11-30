@@ -314,11 +314,11 @@
 
 | ID | 세부 요구사항 | 담당 | 의존 | 크기 | 이슈 |
 |---|---|---|---|---|---|
-| FR-BID-03.1 | 상세 조회: 공고번호 정리·검사(400) → 최신 차수 한 행, 없으면 404 `BID_NOT_FOUND` | 백 | FR-DATA-02.1 | S || #136 |
-| FR-BID-03.2 | 상세 객체 `BidDetail` 변환: 필드 · null 유지 · `status` · `isNegotiation` · 원문 링크 | 백 | 03.1 | M || #137 |
-| FR-BID-03.3 | 상세 응답 조립: `collectedAt` · 첨부 이음새(`BidAttachmentReader` 빈 몸체) | 백 | 03.1·03.2, FR-BID-01.1 | S || #138 |
-| FR-BID-03.4 | `GET /api/bids/{bidNo}`: 비로그인 200 · 공통 응답 · 400/404 · 키 모양 | 백 | 03.3 | M || #139 |
-| FR-BID-03.5 | 첨부 목록: 최신 차수 `raw_json`의 `ntceSpecDocUrl1~10`·`ntceSpecFileNm1~10` | 백 | 03.3 (`BidAttachmentReader` 뼈대) | M || #140 |
+| FR-BID-03.1 | 상세 조회: 공고번호 정리·검사(400) → 최신 차수 한 행, 없으면 404 `BID_NOT_FOUND` | 백 | FR-DATA-02.1 | S | #136 |
+| FR-BID-03.2 | 상세 객체 `BidDetail` 변환: 필드 · null 유지 · `status` · `isNegotiation` · 원문 링크 | 백 | 03.1 | M | #137 |
+| FR-BID-03.3 | 상세 응답 조립: `collectedAt` · 첨부 이음새(`BidAttachmentReader` 빈 몸체) | 백 | 03.1·03.2, FR-BID-01.1 | S | #138 |
+| FR-BID-03.4 | `GET /api/bids/{bidNo}`: 비로그인 200 · 공통 응답 · 400/404 · 키 모양 | 백 | 03.3 | M | #139 |
+| FR-BID-03.5 | 첨부 목록: 최신 차수 `raw_json`의 `ntceSpecDocUrl1~10`·`ntceSpecFileNm1~10` | 백 | 03.3 (`BidAttachmentReader` 뼈대) | M | #140 |
 
 구현 순서: 03.1 → 03.2 → 03.3 → 03.4 → 03.5. 첨부를 맨 뒤에 두어 상세 API를 먼저 연다. 03.4 머지 뒤 03.5 전까지 `attachments`는 `[]`이다 (PR 본문에만 적고, 07에는 최종 모양을 적는다).
 
