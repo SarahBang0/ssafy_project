@@ -1,5 +1,5 @@
 # FR-DATA-04.2 공고 한 건을 `bid_notice` 칼럼 값으로 조립 (마감 대체 · 매핑 · 필수값)
-이슈 #70 · PR (미정) · 수용 기준 [DATA.md 「FR-DATA-04.2」](../../requirements/DATA.md) · 커밋 수용 기준 7a2a9ea / Red 073b1d2 / Green 6523060
+이슈 #70 · PR #83 · 수용 기준 [DATA.md 「FR-DATA-04.2」](../../requirements/DATA.md) · 커밋 수용 기준 7a2a9ea / Red 073b1d2 / Green 6523060
 
 ## 빈틈 질문 (케이스 표 전, 2026-11-30)
 | 질문 | 대안 | 고른 것 | 이유 |
