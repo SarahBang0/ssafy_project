@@ -60,6 +60,9 @@
 | 2026-11-27 | - (chore/work-log-1127) | 프론트 `npm ci` 때 moderate 취약점 5개 (`npm audit`): 모두 devDependency `@vue/test-utils` → `js-beautify` → `editorconfig`·`glob` → `minimatch` 경로 (glob AbortSignal 우회, minimatch DoS). 테스트 도구라 배포 화면에는 안 들어간다. 고치려면 `npm audit fix --force`(@vue/test-utils 버전 변경). 고칠지·언제 할지 정한다 | 개선 | |
 | 2026-11-27 | - (PR #58 D-40) | push 차단 훅이 명령 전체 글자를 보므로, `gh pr comment` heredoc 본문이나 `printf`로 쓰는 글자에 `git push origin heads/develop` 같은 예시가 있으면 push가 아닌데도 막는다 (11/27 #58 답글·이 backlog 줄이 막힘, 내용을 파일로 빼서 우회). 막는 쪽 오탐이라 위험은 없음. 고칠지(따옴표·heredoc 안은 보지 않기) 정한다 | 개선 | |
 | 2026-11-28 | - (chore/tdd-records) | TDD 기록(D-46) 형식을 `/ui`(화면 체크리스트·컴포넌트 테스트)·`/fix`(증상·원인·재현 테스트)에도 넓힐지는 각 스킬을 처음 쓸 때 정할 것 | 개선 | |
+| 2026-11-28 | FR-DATA-04 | 금액 `"1"`(추정가격·배정예산 모두 1원, R26BK01774739 미공개로 보임)·`"0"`은 정제에서 그대로 저장한다. 예산 필터·통계에서 거를지 FR-BID-02·FR-MATCH-01 때 정할 것 | 설계 | |
+| 2026-11-28 | FR-DATA-04 | 입찰마감·개찰일시가 모두 없는 공고는 `close_at` NULL로 저장된다 (실측 0건). 목록·D-day·마감 임박에서 어떻게 보일지 FR-BID-01·02 때 정할 것 | 설계 | |
+| 2026-11-28 | FR-DATA-04 | 정제는 칼럼 길이(`title` 300자, 기관명 100자 등)를 넘어도 자르지 않는다 (실측 0건). 넘으면 01.4 저장이 DB 오류로 회차 실패 → 실제로 생기면 정할 것 | 개선 | |
 | 2026-11-28 | FR-DATA-01.2 | `G2bClientConfig`가 타임아웃(연결 5초·응답 30초)을 실제 HTTP 연결에 적용하는지 테스트가 없다 (케이스 11은 `defaults()` 값만 확인). FR-DATA-01.5 통합 테스트에서 다룰지 | 개선 | |
 | 2026-11-28 | FR-DATA-01.2 | 컴파일 때 deprecated API 경고: `G2bBidClient`의 `JsonNode.fields()`, 테스트의 `MockRestServiceServer` 사용. 동작 영향 없음 | 개선 | |
 | 2026-11-28 | FR-DATA-01.2 | 조달청 기본 주소·타임아웃이 `application.yml`·`G2bClientConfig` `@Value`·`G2bClientProperties.defaults()` 세 곳에 중복 (테스트 리소스 yml이 main yml을 가려서). `@ConfigurationProperties` 등으로 한 곳에 모을지 (reviewer 제안) | 설계 | |
