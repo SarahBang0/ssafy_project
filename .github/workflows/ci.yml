@@ -5,8 +5,7 @@ name: CI
 
 # 언제 돌릴까
 on:
-  pull_request:
-    branches: [develop, main] # develop·main으로 가는 PR마다
+  pull_request: # 모든 PR마다 (쌓은 PR처럼 대상이 작업 브랜치여도, D-48)
   push:
     branches: [develop] # 머지된 뒤 develop에서도 한 번 더 (PR 둘이 각각은 통과해도 합치면 깨질 수 있다)
 
