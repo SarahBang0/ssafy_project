@@ -270,6 +270,7 @@
 - 시계가 UTC여도 KST로 계산한다 (01.1과 같음). 파라미터 문자열은 `CollectRange`가 `YYYYMMDDHHMM`으로 만든다.
 
 ### FR-DATA-03.2 전체 실행
+- 코드: 새 서비스 `bid/service/InitialBidLoader`(결과는 01.5 `IngestResult`로 합계), 03.1 계산기 빈은 새 `bid/config/InitialLoadConfig`. 구간 실패는 그 구간을 담은 ERROR 로그 뒤 같은 예외를 다시 던진다 (`/tdd` 2026-11-30 지은).
 - 이력 없음(`findLastBidSuccessEnd()`가 비어 있음): 03.1의 구간을 오래된 것부터 `BidRangeIngestor`로 하나씩 적재하고, 모두 성공하면 `collect_log`에 한 행 — `job_type`='BID', `status`='SUCCESS', `range_start` = 첫 구간 시작, `range_end` = 마지막 구간 끝, `started_at` = 실행 시작 시각, `finished_at`·`error_*` NULL.
 - 그 뒤 `findLastBidSuccessEnd()`는 마지막 구간 끝을 돌려준다 (정기 수집의 시작점).
 - 두 번째 구간에서 예외가 나면 세 번째 구간은 부르지 않고, SUCCESS 행이 없고, 첫 구간 데이터는 남는다. 예외는 밖으로 던진다.
