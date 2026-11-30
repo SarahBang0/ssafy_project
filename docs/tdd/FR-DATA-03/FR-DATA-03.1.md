@@ -1,5 +1,5 @@
 # FR-DATA-03.1 적재 구간 계산
-이슈 #115 · PR (미정) · 수용 기준 [DATA.md 「FR-DATA-03.1」](../../requirements/DATA.md) · 커밋 수용 기준 16b010b / Red 7d6f725 / Green 45e6795 · `--fast`
+이슈 #115 · PR #144 · 수용 기준 [DATA.md 「FR-DATA-03.1」](../../requirements/DATA.md) · 커밋 수용 기준 16b010b / Red 7d6f725 / Green 45e6795 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-11-30)
 | 질문 | 대안 | 고른 것 | 이유 |
@@ -20,3 +20,4 @@
 
 ## 결과
 테스트 8/8 통과 (전체 233) · 리뷰 ✅ 반려 0 · 리팩터링 제안 2건 적용 안 함: `b0~b2` 변수 줄이기(지금도 읽힘), `KST` 상수가 01.1과 중복 → backlog · 범위 밖 없음 · Red·Green 모두 Mockito `-javaagent` 우회로 실행 (01.6 트러블슈팅 참고)
+리뷰 반영 (#144 예진 11/30): PR 번호 #144 · develop 받음(backlog 03.1 줄을 develop 줄 뒤로).
