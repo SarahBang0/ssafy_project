@@ -3,13 +3,18 @@ package com.ssafy.bidalarm.bid.service;
 import com.ssafy.bidalarm.bid.domain.CleanedBidNotice;
 import com.ssafy.bidalarm.bid.mapper.BidNoticeMapper;
 import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /** 정제된 공고를 (공고번호, 차수)로 중복 없이 저장한다 (FR-DATA-01.4). */
 @Service
 public class BidNoticeSaver {
+
+  private static final Logger log = LoggerFactory.getLogger(BidNoticeSaver.class);
 
   private final BidNoticeMapper mapper;
   private final Clock clock;
@@ -21,6 +26,21 @@ public class BidNoticeSaver {
 
   @Transactional
   public SaveResult save(List<CleanedBidNotice> notices) {
-    throw new UnsupportedOperationException("FR-DATA-01.4 미구현");
+    LocalDateTime collectedAt = LocalDateTime.now(clock);
+    int saved = 0;
+    int skipped = 0;
+    int index = 0;
+    for (CleanedBidNotice notice : notices) {
+      index++;
+      if (!notice.hasRequired()) {
+        skipped++;
+        log.warn("필수값이 없는 공고를 건너뜀: {}", notice.bidNo() != null ? notice.bidNo() : "목록 순번 " + index);
+        continue;
+      }
+      mapper.insertBidIgnore(notice.bidNo());
+      mapper.upsertNotice(notice, collectedAt);
+      saved++;
+    }
+    return new SaveResult(saved, skipped);
   }
 }
