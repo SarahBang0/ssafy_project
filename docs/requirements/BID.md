@@ -559,6 +559,7 @@
 
 ### FR-BID-03.4 `GET /api/bids/{bidNo}`
 - 경로 `/api/bids/{bidNo}` (D-22, 07). MockMvc 컨트롤러 테스트 (서비스는 가짜).
+- 컨트롤러는 `BidDetailController` 하나로 따로 둔다 (02.7 검색 컨트롤러가 의존을 더해도 03.4 테스트는 그대로). `/api/bids/recommended`(MATCH-01)는 Spring이 고정 경로를 먼저 골라 상세로 가지 않는다 (테스트 안 함).
 - Authorization 헤더 없이 200 + `{ success: true, data, error: null }`. 경로 값은 가공 없이 서비스로 넘어간다 (`/api/bids/%20r26bk01773383%20` → `" r26bk01773383 "`).
 - `data` 키가 정한 것 7번 필드와 정확히 같고 null 값도 키가 남는다 (`isNegotiation`·`status`·`watched`·`memo`·`attachments` 포함). `closeAt`·`openAt`·`collectedAt`은 `2026-11-11T10:00:00+09:00` 모양.
 - 서비스가 `BID_NOT_FOUND`면 404·`success:false`·`data:null`·`error.code` `BID_NOT_FOUND`. `INVALID_INPUT`이면 400 (서비스는 불렸다, 정한 것 3번). 그 밖의 예외는 500 `INTERNAL_ERROR`.
