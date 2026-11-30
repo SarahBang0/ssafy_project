@@ -1,5 +1,5 @@
 # FR-BID-01.5 `GET /api/home`
-이슈 #91 · PR (미정) · 수용 기준 [BID.md 「FR-BID-01.5」](../../requirements/BID.md) · 커밋 수용 기준 (미정) / Red (미정) / Green (미정) · `--fast`
+이슈 #91 · PR (미정) · 수용 기준 [BID.md 「FR-BID-01.5」](../../requirements/BID.md) · 커밋 수용 기준 bea244e / Red c4fb901 / 테스트 수정 699cb2f / Green 26404f7 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-11-30)
 | 질문 | 대안 | 고른 것 | 이유 |
@@ -19,4 +19,6 @@
 | 6 | 예외 | 서비스가 RuntimeException | 〃 | 500, `success: false`, `data: null`, `error.code` `INTERNAL_ERROR`, `error.message` 있음 |
 
 ## 결과
-(미정)
+테스트 6개 통과 (전체 214, JDK 17 spotlessCheck 통과) · 리뷰 ✅ 반려 0 · 범위 밖 없음. Red에서 6개 모두 404로 실패.
+- Green 중 5번 테스트가 null 칸에 `jsonPath(...).exists()`(Spring은 non-null 값을 요구)를 써서 어떤 구현으로도 통과할 수 없었다 → implementer가 멈춤 → 지은이 "부모 객체 `hasKey` + 값 `nullValue`"로 검사 방법만 바꾸기로 승인 (699cb2f, 케이스 내용·기대 그대로, reviewer가 범위 확인).
+- `BidSummary`에 `@JsonProperty("isNegotiation")` 한 곳 (없으면 `negotiation`으로 직렬화). Swagger 요약·200 응답 예시는 `backend/CLAUDE.md` 규칙대로 넣음 (리뷰 제안, 지은 선택).
