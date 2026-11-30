@@ -55,4 +55,10 @@
       category_lrg_name = VALUES(category_lrg_name), category_mid_name = VALUES(category_mid_name),
       detail_url = VALUES(detail_url), raw_json = VALUES(raw_json), collected_at = VALUES(collected_at)
   </insert>
+
+  <!-- FR-DATA-02.2: 취소공고 차수의 ACTIVE 행만 CANCELED로. 되돌리기 없음, 반복해도 같음. -->
+  <update id="markCanceledNotices">
+    UPDATE bid_notice SET status = 'CANCELED'
+    WHERE notice_kind = '취소공고' AND status = 'ACTIVE'
+  </update>
 </mapper>

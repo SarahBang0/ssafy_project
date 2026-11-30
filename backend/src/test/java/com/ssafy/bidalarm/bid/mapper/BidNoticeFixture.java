@@ -24,6 +24,19 @@ class BidNoticeFixture {
         "제목 " + bidNo + "-" + bidOrd);
   }
 
+  /** 공고 종류(notice_kind)를 지정해서 넣는다. kind가 null이면 NULL. FR-DATA-02.2 */
+  void insertWithKind(String bidNo, String bidOrd, String status, String kind) {
+    ensureBid(bidNo);
+    jdbc.update(
+        "INSERT INTO bid_notice (bid_no, bid_ord, status, notice_kind, title, raw_json,"
+            + " collected_at) VALUES (?, ?, ?, ?, ?, '{}', '2026-11-28 10:00:00')",
+        bidNo,
+        bidOrd,
+        status,
+        kind,
+        "제목 " + bidNo + "-" + bidOrd);
+  }
+
   /** 칸 값을 지정해서 넣는다 (케이스 1). */
   void insertFull(
       String bidNo,
