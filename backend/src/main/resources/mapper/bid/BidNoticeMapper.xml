@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.bid.mapper.BidNoticeMapper">
+
+  <!-- 빈 껍데기 (Red): 최신 차수만 남기는 조건. 쓰는 쪽이 alias 를 넘긴다. 아직 항상 거짓. -->
+  <sql id="latestOrdOnly">
+    1 = 0
+  </sql>
+
+  <!-- 빈 껍데기 (Red): 결과가 나오지 않는다. -->
+  <select id="findLatestByBidNo" resultType="com.ssafy.bidalarm.bid.domain.BidNotice">
+    SELECT id, bid_no, bid_ord, status, notice_kind, is_renotice, prev_bid_no, title,
+           demand_agency_code, demand_agency_name, notice_agency_code, notice_agency_name,
+           estimated_price, budget_amount, noticed_at, close_at, open_at, registered_at,
+           contract_method, award_method_code, award_method_name, category_no, category_name,
+           category_lrg_name, category_mid_name, detail_url, collected_at
+    FROM bid_notice
+    WHERE 1 = 0
+  </select>
+</mapper>
