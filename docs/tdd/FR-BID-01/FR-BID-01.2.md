@@ -1,5 +1,5 @@
 # FR-BID-01.2 오늘 올라온 공고 조회
-이슈 #87 · PR (미정, #98 위에 쌓음) · 수용 기준 [BID.md 「FR-BID-01.2」](../../requirements/BID.md) · 커밋 수용 기준 9f6b015 / Red ff42586 / Green 6c1a332 / Refactor f167265
+이슈 #87 · PR #112 · 수용 기준 [BID.md 「FR-BID-01.2」](../../requirements/BID.md) · 커밋 수용 기준 9f6b015 / Red ff42586 / Green 6c1a332 / Refactor f167265
 
 ## 빈틈 질문 (케이스 표 전, 2026-11-30)
 | 질문 | 대안 | 고른 것 | 이유 |
