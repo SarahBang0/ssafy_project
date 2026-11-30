@@ -108,18 +108,20 @@
 ### FR-BID-01.4 홈 응답 조립
 - 서비스가 01.1~01.3을 불러 정한 것 11번 모양의 응답 객체를 만든다. 01.1~01.3은 가짜로 바꿔 단위 테스트한다.
 - 카드는 07 `BidSummary` 필드다: `bidNoticeNo`, `bidNoticeOrd`, `title`, `demandAgencyName`, `estimatedPrice`, `budgetAmount`, `closeAt`, `noticeKind`, `isNegotiation`, `watched` (`score`는 없다).
-- `closeAt`·`collectedAt`은 ISO 8601 + `+09:00` 문자열이다 (`2026-12-03T17:00:00+09:00`). 값이 없으면 `null`.
+- `closeAt`·`collectedAt`은 `LocalDateTime`(KST) 그대로 담는다. 값이 없으면 `null`. `+09:00` 문자열은 #96 `JacksonConfig`가 만들고 01.5에서 확인한다 (`/tdd` 2026-11-30).
 - 금액은 원 단위 정수 그대로, 없으면 `null`. `1`원·`0`원도 가공하지 않는다 (FR-DATA-04).
 - `demandAgencyName`·`noticeKind`가 NULL이면 `null`로 내려 준다.
 - `isNegotiation`: `'낙030005'` → true, `'낙030002'` → false, NULL → false.
 - `watched`는 항상 `false`.
 - 기준 시각이 없으면 `collectedAt`만 `null`이고 두 구역은 정상이다. 두 구역이 모두 비어도 정상 응답이다.
-- 두 구역 조회에 상한 6과 Clock으로 계산한 기준 시각이 넘어간다 (가짜 조회로 확인).
+- 두 조회 서비스(`TodayBidReader`·`ClosingSoonBidReader`)에 상한 6이 넘어간다 (가짜로 확인). 시각 계산은 01.2·01.3이 맡는다 (`/tdd` 2026-11-30).
+- 구조: `bid/service/HomeService.getHome()` → `bid/dto/HomeResponse(collectedAt, closingSoon, today)`, `HomeSectionResponse(totalCount, items)`, `BidSummary`.
 - 같은 공고가 두 조회에 모두 나오면 두 구역에 모두 담긴다 (정한 것 14번).
 
 ### FR-BID-01.5 `GET /api/home`
 - 경로 `/api/home` (D-22). MockMvc 컨트롤러 테스트(서비스는 가짜).
 - Authorization 헤더 없이 200, `{ "success": true, "data": {…}, "error": null }`.
+- `collectedAt`·카드 `closeAt` JSON은 `2026-12-03T17:00:00+09:00` 모양이다 (01.4에서 옮김, #96 `JacksonConfig`).
 - `data` 키 이름과 `null` 처리가 정한 것 11번(합의된 모양)과 같다. 카드 `items[0]`의 키가 정확히 `bidNoticeNo`, `bidNoticeOrd`, `title`, `demandAgencyName`, `estimatedPrice`, `budgetAmount`, `closeAt`, `noticeKind`, `isNegotiation`, `watched`다 (`isNegotiation`이 `negotiation`으로 바뀌지 않는다).
 - 서비스가 예외를 던지면 `success: false`, `data: null`, `error`에 `code`·`message`가 있다. 코드 이름과 HTTP 상태는 공통 예외 선행 이슈가 정한다.
 - 리뷰에서 확인 (수용 기준 아님): 컨트롤러에 로직이 없다, Swagger에 요약과 응답 예시가 있다.
