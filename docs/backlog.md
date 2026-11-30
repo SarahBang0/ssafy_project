@@ -110,3 +110,4 @@
 | 2026-11-30 | FR-DATA-01.6 | `BidCollectSchedulerTest` 1번이 cron 문자열을 리터럴로 비교하고 2~4번은 테스트 안 `CRON` 상수를 쓴다. 같은 값이 두 번 있어 상수 하나로 합칠 것 (#50 reviewer 제안, Red 뒤라 이번엔 안 고침) | 개선 | |
 | 2026-11-30 | FR-DATA-01.6 | 이 PC에서 JVM attach가 멈추면 Mockito(inline) 자기 attach에서 테스트가 끝없이 기다린다. `build.gradle` test에 mockito-core를 `-javaagent`로 넣으면 attach 없이 돈다 (Mockito 5 권장 방식). 팀 빌드 설정이라 넣을지 정할 것 | 설계 | |
 | 2026-11-30 | FR-DATA-03.1 | `InitialLoadRangeCalculator`와 01.1 `CollectRangeCalculator`가 `KST` 상수(`ZoneId.of("Asia/Seoul")`)와 「KST 지금, 초 버림」 계산을 각각 둔다. 시각 계산이 더 늘면 한곳(예: 공통 시각 도우미)으로 모을지 정할 것 (#115 reviewer 제안) | 개선 | |
+| 2026-11-30 | FR-DATA-03.2 | `InitialBidLoader`는 `started_at`과 03.1 구간 계산이 시계를 따로 읽어, 실제 시계가 분 경계를 넘는 순간이면 `started_at`(14:00:59)과 `range_end`(14:01)가 1분 어긋날 수 있다 (수용 기준 「같은 시각에서 정한다」, 테스트는 고정 시계라 통과). 정기 수집은 `range_end`만 써서 데이터 빈틈은 없음. 계산기가 기준 시각을 받게 할지 FR-DATA-05에서 본다 (#116 reviewer 제안, 지은 11/30 안 바꿈) | 개선 | |
