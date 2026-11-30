@@ -552,6 +552,7 @@
 
 ### FR-BID-03.3 상세 응답 조립
 - 서비스 단위 테스트 (03.1 조회·`BidAttachmentReader`·`CollectLogMapper` 가짜).
+- 서비스는 `BidDetailService.getDetail(String)`, 첨부 이음새는 `BidAttachmentReader.read(BidNotice)` → `List<BidAttachment>` (빈 몸체는 테스트하지 않는다: 03.5가 테스트를 고치지 않게). 받은 공고번호는 정리하지 않고 03.1에 그대로 넘긴다.
 - 기준 시각 2026-12-03T10:00이면 `collectedAt`이 그 값이다. 성공 수집이 없으면 `collectedAt`만 `null`이고 나머지는 정상.
 - 가짜 reader가 준 첨부 2개가 `attachments`에 순서대로 담긴다. 실제 `BidAttachmentReader`는 이 세부에서 빈 몸체다 (정한 것 17번).
 - 03.1이 던진 `BID_NOT_FOUND`·`INVALID_INPUT`은 감싸지 않고 그대로 올라가고, 이때 reader·`CollectLogMapper`는 부르지 않는다. 찜·회원 조회는 없다.
