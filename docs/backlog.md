@@ -107,3 +107,4 @@
 | 2026-11-30 | FR-BID-03 | (처리) 11/30 "소문자 공고번호(`r26bk…`)가 MySQL·H2에서 다르다" → 상세는 서버가 대문자로 바꿔 찾는다 (FR-BID-03.1, D-54 2번). 찜 `POST /api/watches/{bidNo}`(WATCH-01)도 같은 기준이 필요해 예진에게 알린다 | 설계 | 처리 |
 | 2026-11-30 | FR-BID-03 | 11/30 "로그인했을 때 `watched` 채우기" 줄에 상세도 더한다: 상세 `watched`는 항상 `false`, `memo`는 항상 `null` (BID.md FR-BID-03 「정한 것」 12번). 채우는 FR은 아직 없다 | 기능 | |
 | 2026-11-30 | FR-BID-03 | `bid_attachment` 테이블·03-ERD·`db/dummy-data.sql`의 첨부 행이 1차에서 쓰이지 않는다. 03-ERD·`schema.sql` 한 줄 정리는 FR-BID-03.5에서, 테이블을 지울지는 2차 전에 정한다 | 설계 | |
+| 2026-11-30 | FR-BID-02.1 | 공고 칸 목록(SELECT 칼럼)이 `BidNoticeMapper.findLatestByBidNo`·`HomeBidMapper.noticeColumns`·`BidSearchMapper.find` 세 곳에 중복이고, `BidSearchReader`가 `TodayBidReader.KST`를 가져다 쓴다 (02.1 리뷰 리팩터링 제안). 공용 `<sql>` 조각·KST 상수 위치로 합칠지 FR-BID-02·03이 끝난 뒤 정한다 | 개선 | |
