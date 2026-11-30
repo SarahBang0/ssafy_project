@@ -97,6 +97,7 @@
 
 ### FR-BID-01.3 마감 임박(D-3 이내) 공고 조회
 - 입력·출력·테스트 방식은 01.2와 같다. 고정 시계 2026-12-03 10:00 KST.
+- 구조: `HomeBidMapper.countClosingSoon`·`findClosingSoon(now, endExclusive, limit)` (D-3 끝 = KST 오늘 + 4일 0시 미만), 시계 계산은 `ClosingSoonBidReader` → `HomeSection`. 칸 목록 `noticeColumns`·`TodayBidReader.KST`를 같이 쓴다 (`/tdd` 2026-11-30).
 - 최신 차수 `close_at`이 12/03 10:00:00(= now)부터 12/06 23:59:59까지면 나온다. 12/03 09:59:59(지남)·12/07 00:00:00(D-4)은 나오지 않는다.
 - `close_at` NULL은 나오지 않는다.
 - 마감은 최신 차수 값으로 판정한다: `'000'` 12/04 · `'001'` 12/20이면 나오지 않고, `'000'` 12/20 · `'001'` 12/04이면 나온다.
