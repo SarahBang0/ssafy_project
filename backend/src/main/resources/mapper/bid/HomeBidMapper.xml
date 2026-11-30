@@ -31,4 +31,14 @@
     ORDER BY f.noticed_at DESC, bn.bid_no ASC
     LIMIT #{limit}
   </select>
+
+  <select id="countClosingSoon" resultType="long">
+    SELECT COUNT(*) FROM bid_notice bn WHERE 1 = 0
+  </select>
+
+  <select id="findClosingSoon" resultType="com.ssafy.bidalarm.bid.domain.BidNotice">
+    SELECT <include refid="noticeColumns"/>
+    FROM bid_notice bn WHERE 1 = 0
+    LIMIT #{limit}
+  </select>
 </mapper>

@@ -22,4 +22,14 @@ public interface HomeBidMapper {
       @Param("tomorrowStart") LocalDateTime tomorrowStart,
       @Param("now") LocalDateTime now,
       @Param("limit") int limit);
+
+  /** 마감 임박(지금 이후 ~ endExclusive 미만) 공고 건수. FR-BID-01.3 */
+  long countClosingSoon(
+      @Param("now") LocalDateTime now, @Param("endExclusive") LocalDateTime endExclusive);
+
+  /** 마감 임박 공고의 최신 차수 행, 앞에서 limit건. FR-BID-01.3 */
+  List<BidNotice> findClosingSoon(
+      @Param("now") LocalDateTime now,
+      @Param("endExclusive") LocalDateTime endExclusive,
+      @Param("limit") int limit);
 }
