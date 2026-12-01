@@ -27,6 +27,19 @@
     DELETE FROM watch WHERE company_id = #{companyId} AND bid_no = #{bidNo}
   </delete>
 
+  <select id="existsPreSpec" resultType="boolean">
+    SELECT EXISTS (SELECT 1 FROM pre_spec WHERE pre_spec_no = #{preSpecNo})
+  </select>
+
+  <insert id="insertPreSpecWatch" useGeneratedKeys="true" keyProperty="generated.id" keyColumn="id">
+    INSERT INTO watch (company_id, pre_spec_no, status, created_by, updated_by)
+    VALUES (#{companyId}, #{preSpecNo}, 'PRE_SPEC', #{memberId}, #{memberId})
+  </insert>
+
+  <delete id="deleteByCompanyAndPreSpecNo">
+    DELETE FROM watch WHERE company_id = #{companyId} AND pre_spec_no = #{preSpecNo}
+  </delete>
+
   <update id="updateMemo">
     UPDATE watch SET memo = #{memo,jdbcType=VARCHAR}, updated_by = #{memberId} WHERE id = #{id}
   </update>

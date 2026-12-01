@@ -9,21 +9,25 @@ import com.ssafy.bidalarm.watch.dto.WatchAddResponse;
 import com.ssafy.bidalarm.watch.dto.WatchMemoRequest;
 import com.ssafy.bidalarm.watch.dto.WatchMemoResponse;
 import com.ssafy.bidalarm.watch.mapper.WatchMapper;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
 /**
- * 공고 찜·해제. FR-WATCH-01.1
+ * 공고·사전규격 찜·해제와 메모. FR-WATCH-01.1·01.2
  *
  * <p>일부러 {@code @Transactional}을 붙이지 않는다. 붙이면 MySQL(기본 격리 수준 REPEATABLE READ)에서 UK 충돌 뒤의 다시 읽기가 첫
  * SELECT 때의 스냅샷을 봐서, 동시 요청이 방금 넣은 행이 보이지 않고 500이 난다. 테스트 H2는 READ COMMITTED라 {@code
- * WatchAddRaceTest}로는 잡히지 않으니 이 주석이 안전장치다 (#302 리뷰).
+ * WatchAddRaceTest}·{@code WatchPreSpecAddRaceTest}로는 잡히지 않으니 이 주석이 안전장치다 (#302 리뷰).
  */
 @Service
 public class WatchService {
 
   private static final int MAX_MEMO_LENGTH = 2000;
   private static final String STAGE_NOTICE = "NOTICE";
+  private static final String STAGE_PRE_SPEC = "PRE_SPEC";
 
   private final WatchMapper mapper;
 
@@ -31,31 +35,68 @@ public class WatchService {
     this.mapper = mapper;
   }
 
+  /** 찜할 대상 한 건. 공고와 사전규격이 같은 찜 흐름을 쓰도록 종류별 조회·확인·추가만 담는다. */
+  private record AddTarget(
+      Supplier<WatchRef> find,
+      BooleanSupplier exists,
+      ErrorCode notFound,
+      Consumer<GeneratedWatchId> insert,
+      String stage) {}
+
   public WatchAddResult addBidWatch(AuthMember member, String rawBidNo) {
     String bidNo = WatchNumbers.normalize(rawBidNo);
-    WatchRef existing = mapper.findByCompanyAndBidNo(member.companyId(), bidNo);
+    return addWatch(
+        new AddTarget(
+            () -> mapper.findByCompanyAndBidNo(member.companyId(), bidNo),
+            () -> mapper.existsBid(bidNo),
+            ErrorCode.BID_NOT_FOUND,
+            generated ->
+                mapper.insertBidWatch(member.companyId(), bidNo, member.memberId(), generated),
+            STAGE_NOTICE));
+  }
+
+  public WatchAddResult addPreSpecWatch(AuthMember member, String rawPreSpecNo) {
+    String preSpecNo = WatchNumbers.normalize(rawPreSpecNo);
+    return addWatch(
+        new AddTarget(
+            () -> mapper.findByCompanyAndPreSpecNo(member.companyId(), preSpecNo),
+            () -> mapper.existsPreSpec(preSpecNo),
+            ErrorCode.PRE_SPEC_NOT_FOUND,
+            generated ->
+                mapper.insertPreSpecWatch(
+                    member.companyId(), preSpecNo, member.memberId(), generated),
+            STAGE_PRE_SPEC));
+  }
+
+  /** 찜 흐름: 조회 → 대상 있는지 → INSERT. UK 충돌이면 동시 요청이 먼저 넣은 것이니 다시 읽어 200으로 답한다. */
+  private WatchAddResult addWatch(AddTarget target) {
+    WatchRef existing = target.find().get();
     if (existing != null) {
       return existed(existing);
     }
-    if (!mapper.existsBid(bidNo)) {
-      throw new BusinessException(ErrorCode.BID_NOT_FOUND);
+    if (!target.exists().getAsBoolean()) {
+      throw new BusinessException(target.notFound());
     }
     GeneratedWatchId generated = new GeneratedWatchId();
     try {
-      mapper.insertBidWatch(member.companyId(), bidNo, member.memberId(), generated);
+      target.insert().accept(generated);
     } catch (DuplicateKeyException e) {
       // 동시 요청이 먼저 넣었다: 그 행을 다시 읽어 200으로 답한다.
-      WatchRef winner = mapper.findByCompanyAndBidNo(member.companyId(), bidNo);
+      WatchRef winner = target.find().get();
       if (winner == null) {
         throw e;
       }
       return existed(winner);
     }
-    return new WatchAddResult(new WatchAddResponse(generated.getId(), STAGE_NOTICE), true);
+    return new WatchAddResult(new WatchAddResponse(generated.getId(), target.stage()), true);
   }
 
   public void removeBidWatch(AuthMember member, String rawBidNo) {
     mapper.deleteByCompanyAndBidNo(member.companyId(), WatchNumbers.normalize(rawBidNo));
+  }
+
+  public void removePreSpecWatch(AuthMember member, String rawPreSpecNo) {
+    mapper.deleteByCompanyAndPreSpecNo(member.companyId(), WatchNumbers.normalize(rawPreSpecNo));
   }
 
   private WatchAddResult existed(WatchRef ref) {
@@ -82,7 +123,10 @@ public class WatchService {
     if (watch == null) {
       throw new BusinessException(ErrorCode.WATCH_NOT_FOUND);
     }
-    mapper.updateMemo(watch.id(), member.memberId(), memo);
+    // 조회와 수정 사이에 해제됐으면 0행이다 (#304 약속).
+    if (mapper.updateMemo(watch.id(), member.memberId(), memo) == 0) {
+      throw new BusinessException(ErrorCode.WATCH_NOT_FOUND);
+    }
     return new WatchMemoResponse(watch.id(), memo);
   }
 
