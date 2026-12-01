@@ -5,6 +5,7 @@ import BidDetailView from '@/views/BidDetailView.vue'
 import BidSearchView from '@/views/BidSearchView.vue'
 import HomeView from '@/views/HomeView.vue'
 import LoginView from '@/views/LoginView.vue'
+import MyPageView from '@/views/MyPageView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
 import SignupView from '@/views/SignupView.vue'
 
@@ -40,6 +41,8 @@ const router = createRouter({
     { path: '/login', name: 'login', component: LoginView },
     // 로그인한 사람이 열면 requireAuth가 /recommended로 보낸다 (FR-USER-01.9)
     { path: '/signup', name: 'signup', component: SignupView },
+    // 로그인한 사람만 본다. 비로그인은 requireAuth가 /login?redirect=/me로 보낸다 (FR-USER-05.7)
+    { path: '/me', name: 'me', component: MyPageView, meta: { requiresAuth: true } },
     // 없는 주소는 맨 아래에 둔다
     { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView },
   ],
