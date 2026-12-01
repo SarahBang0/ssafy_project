@@ -109,6 +109,38 @@ class BidNoticeFixture {
         noticeAgencyName);
   }
 
+  /** 분류·낙찰방법을 포함해 칸을 넉넉히 지정해서 넣는다 (FR-BID-02.5). status ACTIVE. */
+  void insertClassified(
+      String bidNo,
+      String bidOrd,
+      String title,
+      String demandAgencyName,
+      Long estimatedPrice,
+      Long budgetAmount,
+      String closeAt,
+      String categoryLrgName,
+      String categoryMidName,
+      String categoryName,
+      String awardMethodCode) {
+    ensureBid(bidNo);
+    jdbc.update(
+        "INSERT INTO bid_notice (bid_no, bid_ord, status, title, demand_agency_name,"
+            + " estimated_price, budget_amount, close_at, category_lrg_name, category_mid_name,"
+            + " category_name, award_method_code, raw_json, collected_at)"
+            + " VALUES (?, ?, 'ACTIVE', ?, ?, ?, ?, ?, ?, ?, ?, ?, '{}', '2026-11-28 10:00:00')",
+        bidNo,
+        bidOrd,
+        title,
+        demandAgencyName,
+        estimatedPrice,
+        budgetAmount,
+        closeAt,
+        categoryLrgName,
+        categoryMidName,
+        categoryName,
+        awardMethodCode);
+  }
+
   private void ensureBid(String bidNo) {
     jdbc.update(
         "INSERT INTO bid (bid_no) SELECT ? WHERE NOT EXISTS (SELECT 1 FROM bid WHERE bid_no = ?)",

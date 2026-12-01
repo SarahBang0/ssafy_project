@@ -19,4 +19,6 @@ public class BidSearchCondition {
   private Long maxPrice;
   private LocalDate closeFrom;
   private LocalDate closeTo;
+  private String category;
+  private Boolean negotiation;
 }
