@@ -1,5 +1,5 @@
 # FR-WATCH-02.1 메모 (공고·사전규격)
-이슈 #281 · PR (미정) (#302 위에 쌓음) · 수용 기준 [WATCH.md 「FR-WATCH-02.1」](../../requirements/WATCH.md) · 결정 D-37 · 커밋 Red f46630f · 테스트 조정 b8cd07a / Green ef4cd3b · `--fast`
+이슈 #281 · PR #304 (#302 위에 쌓음) · 수용 기준 [WATCH.md 「FR-WATCH-02.1」](../../requirements/WATCH.md) · 결정 D-37 · 커밋 Red f46630f · 테스트 조정 b8cd07a / Green ef4cd3b · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 수용 기준 9줄과 WATCH 정한 것 11·20~23번이 정리·길이·삭제·404·400 순서를 정해 사람에게 물을 빈틈은 없었다. 지휘자가 정하고 알린 것:
