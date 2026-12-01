@@ -14,18 +14,25 @@ import org.springframework.format.annotation.DateTimeFormat;
 
 /** 공고 검색 요청 쿼리. FR-BID-02.7 */
 public record BidSearchRequest(
-    @Schema(description = "제목 검색어. 공백으로 나눈 낱말을 모두 포함 (AND). 정리 후 100자 이하") String keyword,
-    @Schema(description = "기관명 일부. 정리 후 100자 이하") String agency,
-    @Schema(description = "추정가격 하한(원)") @PositiveOrZero Long minPrice,
-    @Schema(description = "추정가격 상한(원)") @PositiveOrZero Long maxPrice,
-    @Schema(description = "마감일 시작 (yyyy-MM-dd)") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    @Schema(description = "공고명 검색어. 공백으로 나눈 낱말을 모두 포함 (AND, 대소문자 무시). 정리 후 100자 이하") String keyword,
+    @Schema(description = "수요기관명 일부 (공고기관은 보지 않음, 대소문자 무시). 정리 후 100자 이하") String agency,
+    @Schema(
+            description =
+                "표시 금액 하한(원, 이상). 표시 금액 = 추정가격이 1 초과면 추정가격, 아니면 배정예산이 1 초과면 배정예산. 금액이 없는 공고는 금액 조건이 있으면 빠짐")
+        @PositiveOrZero
+        Long minPrice,
+    @Schema(description = "표시 금액 상한(원, 이하)") @PositiveOrZero Long maxPrice,
+    @Schema(description = "마감일 시작 (yyyy-MM-dd, KST, 그날 00:00 이상)")
+        @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
         LocalDate closeFrom,
-    @Schema(description = "마감일 끝 (yyyy-MM-dd)") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    @Schema(description = "마감일 끝 (yyyy-MM-dd, KST, 그날 끝까지 포함)")
+        @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
         LocalDate closeTo,
-    @Schema(description = "공고 분류. 정리 후 100자 이하") String category,
+    @Schema(description = "공공조달 중분류 이름. 정확히 일치 (대소문자 무시). 정리 후 100자 이하") String category,
     @Schema(description = "true면 협상에 의한 계약만 (true/false)") Boolean negotiation,
     @Schema(description = "true면 마감된 공고도 포함 (true/false). 기본 false") Boolean includeClosed,
-    @Schema(description = "정렬: latest(기본)|closeAt|price") @Pattern(regexp = "|latest|closeAt|price")
+    @Schema(description = "정렬: latest(최신순, 기본)|closeAt(마감 임박순)|price(표시 금액 높은순)")
+        @Pattern(regexp = "|latest|closeAt|price")
         String sort,
     @Schema(description = "쪽 번호 (1부터). 기본 1") @Min(1) Integer page,
     @Schema(description = "쪽 크기 (1~100). 기본 20") @Min(1) @Max(100) Integer size) {
