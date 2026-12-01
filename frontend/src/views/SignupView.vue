@@ -1,9 +1,13 @@
 <script setup>
 import { computed, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 
-import { checkEmail } from '@/api/auth'
+import { checkEmail, signup } from '@/api/auth'
+import { useAuthStore } from '@/stores/auth'
 import {
+  COMPANY_NAME_MESSAGE,
   EMAIL_MESSAGE,
+  NAME_MESSAGE,
   PASSWORD_MESSAGE,
   validateSignupCompanyName,
   validateSignupEmail,
@@ -12,21 +16,38 @@ import {
   validateSignupPasswordConfirm,
 } from '@/utils/signupRules'
 
-// 가입 화면 (FR-USER-01.6: 칸 5개·사전 검사, 01.7: 이메일 중복 확인. 가입 요청·라우트는 뒤 세부)
+// 가입 화면 (FR-USER-01.6: 칸 5개·사전 검사, 01.7: 이메일 중복 확인, 01.8: 가입 제출. 라우트는 뒤 세부)
 // 비밀번호 규칙 안내는 오류 문구와 같은 문장이다 (정한 것 23번)
 const PASSWORD_HINT = PASSWORD_MESSAGE
 const EMAIL_AVAILABLE = '사용할 수 있는 이메일이에요'
 const EMAIL_TAKEN = '이미 가입된 이메일이에요'
+const EMAIL_UNCHECKED = '이메일 중복 확인을 해 주세요'
 const TRY_LATER = '잠시 후 다시 시도해 주세요'
+const FORM_INVALID = '입력한 내용을 다시 확인해 주세요'
+const SUCCESS_PATH = '/recommended'
+
+// 서버 400 message가 01.1 문구와 글자까지 같으면 그 칸 문구로 본다 (정한 것 18번)
+const SERVER_FIELD_BY_MESSAGE = {
+  [EMAIL_MESSAGE]: 'email',
+  [PASSWORD_MESSAGE]: 'password',
+  [NAME_MESSAGE]: 'name',
+  [COMPANY_NAME_MESSAGE]: 'companyName',
+}
 
 // 화면 순서. 첫 오류 칸 포커스도 이 순서다
 const FIELD_KEYS = ['email', 'password', 'passwordConfirm', 'name', 'companyName']
 
 const values = reactive({ email: '', password: '', passwordConfirm: '', name: '', companyName: '' })
-const errors = reactive({ email: '', password: '', passwordConfirm: '', name: '', companyName: '' })
+// 이메일 칸 오류는 문구 글자가 아니라 종류로 가른다: format(형식·서버 400) · unchecked(확인 안 함) · retry(다시 시도)
+const emailError = ref(null)
+const errors = reactive({ password: '', passwordConfirm: '', name: '', companyName: '' })
+const formError = ref('')
 // 중복 확인 결과는 앞뒤 공백을 뺀 이메일 값에 묶인다 (정한 것 16번)
 const emailCheck = reactive({ status: 'unchecked', email: '' })
 const checking = ref(false)
+const submitting = ref(false)
+const router = useRouter()
+const auth = useAuthStore()
 const inputs = {
   email: ref(null),
   password: ref(null),
@@ -46,8 +67,10 @@ const checks = {
 // 이메일 칸 아래 문구는 하나다. 오류(형식·다시 시도·사용 불가)가 결과(사용 가능)보다 먼저 (정한 것 19번)
 const emailMessage = computed(() => {
   // invalid: 칸 값이 문제일 때만 true. 「다시 시도」는 문구만 오류 색이고 칸은 잘못된 값이 아니다 (aria-invalid false)
-  if (errors.email)
-    return { text: errors.email, isError: true, invalid: errors.email !== TRY_LATER }
+  if (emailError.value) {
+    const { kind, text } = emailError.value
+    return { text, isError: true, invalid: kind !== 'retry' }
+  }
   if (emailCheck.status === 'taken') return { text: EMAIL_TAKEN, isError: true, invalid: true }
   if (emailCheck.status === 'available') {
     return { text: EMAIL_AVAILABLE, isError: false, invalid: false }
@@ -62,7 +85,8 @@ function resetEmailCheck() {
 
 function onInput(key, value) {
   values[key] = value
-  errors[key] = ''
+  if (key === 'email') emailError.value = null
+  else errors[key] = ''
   if (key === 'email' && value.trim() !== emailCheck.email) resetEmailCheck()
   // 비밀번호를 고치면 확인 칸 오류도 지운다
   if (key === 'password') errors.passwordConfirm = ''
@@ -73,12 +97,12 @@ function onPasswordConfirmBlur() {
 }
 
 async function onCheckEmail() {
-  if (checking.value) return
-  errors.email = ''
+  if (checking.value || submitting.value) return
+  emailError.value = null
   resetEmailCheck()
   const problem = checks.email()
   if (problem) {
-    errors.email = problem
+    emailError.value = { kind: 'format', text: problem }
     inputs.email.value?.focus()
     return
   }
@@ -97,19 +121,71 @@ async function onCheckEmail() {
 
   // 늦게 온 응답은 요청한 값이 지금 값과 다르면 반영하지 않고 막힘만 푼다
   if (values.email.trim() !== requested) return
-  if (outcome === 'invalid') errors.email = EMAIL_MESSAGE
-  else if (outcome === 'failed') errors.email = TRY_LATER
+  if (outcome === 'invalid') emailError.value = { kind: 'format', text: EMAIL_MESSAGE }
+  else if (outcome === 'failed') emailError.value = { kind: 'retry', text: TRY_LATER }
   else {
     emailCheck.status = outcome
     emailCheck.email = requested
   }
 }
 
-function onSubmit() {
-  if (checking.value) return
-  for (const key of FIELD_KEYS) errors[key] = checks[key]() ?? ''
-  const firstInvalid = FIELD_KEYS.find((key) => errors[key])
-  if (firstInvalid) inputs[firstInvalid].value?.focus()
+// 서버 실패를 화면에 옮긴다 (정한 것 18번). 알 수 없는 실패는 폼 오류 「다시 시도」
+function showFailure(error) {
+  const invalidInput = error?.status === 400 && error?.code === 'INVALID_INPUT'
+  const field = invalidInput ? SERVER_FIELD_BY_MESSAGE[error.message] : undefined
+  if (field === 'email') {
+    emailError.value = { kind: 'format', text: EMAIL_MESSAGE }
+    inputs.email.value?.focus()
+  } else if (field) {
+    errors[field] = error.message
+    inputs[field].value?.focus()
+  } else if (error?.status === 409 && error?.code === 'EMAIL_ALREADY_EXISTS') {
+    emailCheck.status = 'taken'
+    emailCheck.email = values.email.trim()
+    inputs.email.value?.focus()
+  } else if (error?.status === 400 || error?.status === 409) {
+    formError.value = FORM_INVALID
+  } else {
+    formError.value = TRY_LATER
+  }
+}
+
+async function onSubmit() {
+  if (checking.value || submitting.value) return
+  formError.value = ''
+  emailError.value = null
+  for (const key of Object.keys(errors)) errors[key] = ''
+
+  // 이메일은 형식 → 중복 확인 상태 순서로 하나만 본다 (정한 것 15·19번)
+  const emailProblem = checks.email()
+  if (emailProblem) emailError.value = { kind: 'format', text: emailProblem }
+  else if (emailCheck.status === 'unchecked') {
+    emailError.value = { kind: 'unchecked', text: EMAIL_UNCHECKED }
+  }
+  for (const key of FIELD_KEYS.slice(1)) errors[key] = checks[key]() ?? ''
+  const firstInvalid = FIELD_KEYS.find((key) =>
+    key === 'email' ? emailMessage.value?.invalid : errors[key],
+  )
+  if (firstInvalid) {
+    inputs[firstInvalid].value?.focus()
+    return
+  }
+
+  submitting.value = true
+  try {
+    const result = await signup({
+      email: values.email.trim(),
+      password: values.password,
+      name: values.name.trim(),
+      companyName: values.companyName.trim(),
+    })
+    auth.setLogin(result)
+    // 성공하면 이동할 때까지 막힘을 풀지 않는다
+    await router.replace(SUCCESS_PATH)
+  } catch (error) {
+    submitting.value = false
+    showFailure(error)
+  }
 }
 </script>
 
@@ -131,6 +207,7 @@ function onSubmit() {
                 variant="outlined"
                 density="comfortable"
                 hide-details
+                :readonly="submitting"
                 :error="Boolean(emailMessage?.invalid)"
                 :aria-invalid="Boolean(emailMessage?.invalid)"
                 :aria-describedby="emailMessage ? 'signup-email-message' : undefined"
@@ -145,7 +222,7 @@ function onSubmit() {
               height="48"
               class="flex-shrink-0 text-no-wrap"
               :loading="checking"
-              :disabled="checking"
+              :disabled="checking || submitting"
               @click="onCheckEmail"
             >
               중복 확인
@@ -176,6 +253,7 @@ function onSubmit() {
             variant="outlined"
             density="comfortable"
             hide-details
+            :readonly="submitting"
             :error="Boolean(errors.password)"
             :aria-invalid="Boolean(errors.password)"
             aria-describedby="signup-password-help"
@@ -203,6 +281,7 @@ function onSubmit() {
             variant="outlined"
             density="comfortable"
             hide-details
+            :readonly="submitting"
             :error="Boolean(errors.passwordConfirm)"
             :aria-invalid="Boolean(errors.passwordConfirm)"
             :aria-describedby="errors.passwordConfirm ? 'signup-password-confirm-error' : undefined"
@@ -229,6 +308,7 @@ function onSubmit() {
             variant="outlined"
             density="comfortable"
             hide-details
+            :readonly="submitting"
             :error="Boolean(errors.name)"
             :aria-invalid="Boolean(errors.name)"
             :aria-describedby="errors.name ? 'signup-name-error' : undefined"
@@ -252,6 +332,7 @@ function onSubmit() {
             variant="outlined"
             density="comfortable"
             hide-details
+            :readonly="submitting"
             :error="Boolean(errors.companyName)"
             :aria-invalid="Boolean(errors.companyName)"
             :aria-describedby="errors.companyName ? 'signup-company-name-error' : undefined"
@@ -266,13 +347,16 @@ function onSubmit() {
           </p>
         </div>
 
+        <p v-if="formError" role="alert" class="text-body-2 text-error mb-2">{{ formError }}</p>
+
         <v-btn
           type="submit"
           block
           rounded="pill"
           size="large"
           color="grey-darken-4"
-          :disabled="checking"
+          :loading="submitting"
+          :disabled="checking || submitting"
         >
           가입하기
         </v-btn>
