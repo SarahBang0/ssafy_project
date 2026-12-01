@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -25,6 +26,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -274,7 +276,15 @@ class BidCollectRoundTest {
     round.runOnce();
 
     // Then
-    verify(client).fetchPage("202610011130", "202611011130", 1, 999);
+    // BUG-172: 조회 기간 7일 미만 → 6일 창으로 나눠 부름
+    InOrder order = inOrder(client);
+    order.verify(client).fetchPage("202610011130", "202610071130", 1, 999);
+    order.verify(client).fetchPage("202610071130", "202610131130", 1, 999);
+    order.verify(client).fetchPage("202610131130", "202610191130", 1, 999);
+    order.verify(client).fetchPage("202610191130", "202610251130", 1, 999);
+    order.verify(client).fetchPage("202610251130", "202610311130", 1, 999);
+    order.verify(client).fetchPage("202610311130", "202611011130", 1, 999);
+    verify(client, never()).fetchPage("202610011130", "202611011130", 1, 999);
     assertThat(
             bidSuccessCount(
                 LocalDateTime.of(2026, 10, 1, 11, 30), LocalDateTime.of(2026, 11, 1, 11, 30)))

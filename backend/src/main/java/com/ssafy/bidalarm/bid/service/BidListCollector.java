@@ -3,6 +3,8 @@ package com.ssafy.bidalarm.bid.service;
 import com.ssafy.bidalarm.global.client.G2bBidClient;
 import com.ssafy.bidalarm.global.client.G2bBidNotice;
 import com.ssafy.bidalarm.global.client.G2bBidPage;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -10,6 +12,9 @@ import java.util.List;
 public class BidListCollector {
 
   private static final int ROWS = 999;
+  // 조달청 조회 기간 7일 미만 (2026-11-30 실측, BUG-172)
+  private static final long WINDOW_DAYS = 6;
+  private static final DateTimeFormatter FORMAT = DateTimeFormatter.ofPattern("yyyyMMddHHmm");
 
   private final G2bBidClient client;
 
@@ -18,6 +23,27 @@ public class BidListCollector {
   }
 
   public CollectedBids collect(String inqryBgnDt, String inqryEndDt) {
+    LocalDateTime end = LocalDateTime.parse(inqryEndDt, FORMAT);
+    LocalDateTime start = LocalDateTime.parse(inqryBgnDt, FORMAT);
+    if (!start.plusDays(WINDOW_DAYS).isBefore(end)) {
+      return collectWindow(inqryBgnDt, inqryEndDt);
+    }
+    List<G2bBidNotice> items = new ArrayList<>();
+    int callCount = 0;
+    while (start.isBefore(end)) {
+      LocalDateTime next = start.plusDays(WINDOW_DAYS);
+      if (next.isAfter(end)) {
+        next = end;
+      }
+      CollectedBids part = collectWindow(start.format(FORMAT), next.format(FORMAT));
+      items.addAll(part.items());
+      callCount += part.callCount();
+      start = next;
+    }
+    return new CollectedBids(items, callCount);
+  }
+
+  private CollectedBids collectWindow(String inqryBgnDt, String inqryEndDt) {
     G2bBidPage first = client.fetchPage(inqryBgnDt, inqryEndDt, 1, ROWS);
     List<G2bBidNotice> items = new ArrayList<>(first.items());
     int pages = Math.max(1, (first.totalCount() + ROWS - 1) / ROWS);
