@@ -1,0 +1,65 @@
+package com.ssafy.bidalarm.member.controller;
+
+import com.ssafy.bidalarm.global.response.ApiResponse;
+import com.ssafy.bidalarm.member.dto.LoginRequest;
+import com.ssafy.bidalarm.member.dto.LoginResponse;
+import com.ssafy.bidalarm.member.service.AuthService;
+import com.ssafy.bidalarm.member.service.LoginResult;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
+import jakarta.servlet.http.HttpServletResponse;
+import java.time.Duration;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/** 로그인 API. FR-USER-02.2 */
+@RestController
+@RequestMapping("/api/auth")
+public class AuthController {
+
+  private static final String LOGIN_EXAMPLE =
+      """
+      {"success": true,
+       "data": {
+         "accessToken": "eyJhbGciOiJIUzI1NiJ9...",
+         "member": {"id": 1, "name": "홍길동", "email": "name@company.com",
+                    "role": "OWNER", "companyId": 10, "companyName": "가나다건설"}},
+       "error": null}
+      """;
+
+  private final AuthService authService;
+
+  public AuthController(AuthService authService) {
+    this.authService = authService;
+  }
+
+  @Operation(
+      summary = "로그인: 이메일·비밀번호 → Access 토큰 + 회원 정보, Refresh는 쿠키",
+      description = "Refresh 토큰은 HttpOnly 쿠키 refresh_token(Path /api/auth, 14일)으로 내려간다.",
+      responses =
+          @io.swagger.v3.oas.annotations.responses.ApiResponse(
+              responseCode = "200",
+              description = "성공",
+              content =
+                  @Content(
+                      mediaType = "application/json",
+                      examples = @ExampleObject(name = "로그인", value = LOGIN_EXAMPLE))))
+  @PostMapping("/login")
+  public ApiResponse<LoginResponse> login(
+      @RequestBody LoginRequest request, HttpServletResponse response) {
+    LoginResult result = authService.login(request);
+    ResponseCookie cookie =
+        ResponseCookie.from("refresh_token", result.refreshToken().token())
+            .httpOnly(true)
+            .path("/api/auth")
+            .maxAge(Duration.ofDays(14))
+            .build();
+    response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+    return ApiResponse.ok(result.response());
+  }
+}

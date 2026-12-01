@@ -1,4 +1,4 @@
-// FR-BID-01.7 금액 글자 (순수 함수)
+// FR-BID-01.7·FR-BID-03.6 금액 글자 (순수 함수)
 
 // 천 단위 쉼표용 포매터. 모듈에서 한 번만 만들어 재사용한다.
 const numberFormat = new Intl.NumberFormat('ko-KR')
@@ -32,4 +32,13 @@ export function formatWon(amount) {
   if (eok > 0) return `${numberFormat.format(eok)}억원`
   if (man > 0) return `${numberFormat.format(man)}만원`
   return `${numberFormat.format(amount)}원`
+}
+
+/**
+ * 금액 하나를 억·만 단위 글자로, 없으면 「미공개」로 만든다.
+ * @param {number|null} amount 금액(원)
+ * @returns {string} 예: 「1억 2,000만원」, 금액이 없으면 「미공개」
+ */
+export function formatAmount(amount) {
+  return hasAmount(amount) ? formatWon(amount) : '미공개'
 }
