@@ -19,7 +19,9 @@ public interface BidSearchMapper {
       @Param("minPrice") Long minPrice,
       @Param("maxPrice") Long maxPrice,
       @Param("closeFromAt") LocalDateTime closeFromAt,
-      @Param("closeToBefore") LocalDateTime closeToBefore);
+      @Param("closeToBefore") LocalDateTime closeToBefore,
+      @Param("category") String category,
+      @Param("negotiationCode") String negotiationCode);
 
   List<BidNotice> find(
       @Param("includeClosed") boolean includeClosed,
@@ -30,6 +32,8 @@ public interface BidSearchMapper {
       @Param("maxPrice") Long maxPrice,
       @Param("closeFromAt") LocalDateTime closeFromAt,
       @Param("closeToBefore") LocalDateTime closeToBefore,
+      @Param("category") String category,
+      @Param("negotiationCode") String negotiationCode,
       @Param("sort") BidSort sort,
       @Param("limit") int limit,
       @Param("offset") long offset);
