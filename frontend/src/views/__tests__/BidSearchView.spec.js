@@ -564,5 +564,16 @@ describe('BidSearchView (FR-BID-02.17)', () => {
       expect(wrapper.findAllComponents(BidCard)).toHaveLength(2)
       expect(hasPagination()).toBe(false)
     })
+
+    // 리뷰 제안으로 더한 회귀 테스트 (승인된 케이스 표 밖): 떠나는 이동에서 빈 조건으로 헛검색하지 않는다.
+    // 지금은 Vue가 부모(RouterView)를 먼저 갱신해 이 화면의 감시가 돌지 않아서, 화면의 route.name 가드 없이도 통과한다.
+    it('[19] /bids에서 상세(/bids/:bidNo)로 떠날 때 다시 부르지 않는다', async () => {
+      await mountAt('/bids?keyword=a')
+      await answer(0)
+
+      await navigate(() => router.push('/bids/R26BK00000001'))
+
+      expect(searchBids).toHaveBeenCalledTimes(1)
+    })
   })
 })
