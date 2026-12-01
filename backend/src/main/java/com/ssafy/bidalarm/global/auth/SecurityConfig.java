@@ -1,21 +1,43 @@
 package com.ssafy.bidalarm.global.auth;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 
-/** 보호 API 인증 설정. (Red 껍데기: 모두 허용, 인증 미구현) */
+/** 보호 API 인증 설정. 필터는 빈이 아니라 체인 안에서만 만든다(서블릿 필터 이중 등록 방지). */
 @Configuration
 public class SecurityConfig {
 
   @Bean
-  public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+  public SecurityFilterChain securityFilterChain(
+      HttpSecurity http, AccessTokenProvider accessTokenProvider, ObjectMapper objectMapper)
+      throws Exception {
+    UnauthorizedEntryPoint entryPoint = new UnauthorizedEntryPoint(objectMapper);
     http.csrf(AbstractHttpConfigurer::disable)
+        .formLogin(AbstractHttpConfigurer::disable)
+        .httpBasic(AbstractHttpConfigurer::disable)
+        .logout(AbstractHttpConfigurer::disable)
         .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-        .authorizeHttpRequests(a -> a.anyRequest().permitAll());
+        .exceptionHandling(e -> e.authenticationEntryPoint(entryPoint))
+        .addFilterBefore(
+            new JwtAuthenticationFilter(accessTokenProvider, entryPoint),
+            AnonymousAuthenticationFilter.class)
+        .authorizeHttpRequests(
+            a ->
+                a.requestMatchers("/api/auth/**")
+                    .permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/home", "/api/bids", "/api/bids/*")
+                    .permitAll()
+                    .requestMatchers("/api/**")
+                    .authenticated()
+                    .anyRequest()
+                    .permitAll());
     return http.build();
   }
 }
