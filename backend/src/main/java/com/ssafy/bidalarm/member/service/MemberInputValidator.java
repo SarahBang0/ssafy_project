@@ -1,12 +1,23 @@
 package com.ssafy.bidalarm.member.service;
 
+import com.ssafy.bidalarm.global.exception.BusinessException;
+import com.ssafy.bidalarm.global.exception.ErrorCode;
 import com.ssafy.bidalarm.member.dto.SignupInput;
 import jakarta.validation.Validator;
+import jakarta.validation.constraints.Email;
+import java.util.Locale;
 import org.springframework.stereotype.Component;
 
 /** 가입·로그인 입력 규칙 한 곳. FR-USER-01.1 */
 @Component
 public class MemberInputValidator {
+
+  private record EmailHolder(@Email String email) {}
+
+  private static final String EMAIL_MSG = "이메일 형식이 올바르지 않아요";
+  private static final String PASSWORD_MSG = "비밀번호는 8~64자, 영문과 숫자를 포함해야 해요";
+  private static final String NAME_MSG = "이름은 1~50자로 입력해 주세요";
+  private static final String COMPANY_MSG = "회사명은 1~100자로 입력해 주세요";
 
   private final Validator validator;
 
@@ -15,23 +26,73 @@ public class MemberInputValidator {
   }
 
   public String normalizeEmail(String raw) {
-    throw new UnsupportedOperationException();
+    if (raw == null || raw.isBlank()) {
+      throw invalid(EMAIL_MSG);
+    }
+    String email = raw.trim();
+    if (!validator.validate(new EmailHolder(email)).isEmpty()) {
+      throw invalid(EMAIL_MSG);
+    }
+    email = email.toLowerCase(Locale.ROOT);
+    if (email.codePointCount(0, email.length()) > 100) {
+      throw invalid(EMAIL_MSG);
+    }
+    return email;
   }
 
   public String validatePassword(String raw) {
-    throw new UnsupportedOperationException();
+    if (raw == null || raw.length() < 8 || raw.length() > 64) {
+      throw invalid(PASSWORD_MSG);
+    }
+    boolean letter = false;
+    boolean digit = false;
+    for (int i = 0; i < raw.length(); i++) {
+      char c = raw.charAt(i);
+      if (c < 0x20 || c > 0x7E) {
+        throw invalid(PASSWORD_MSG);
+      }
+      if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) {
+        letter = true;
+      } else if (c >= '0' && c <= '9') {
+        digit = true;
+      }
+    }
+    if (!letter || !digit) {
+      throw invalid(PASSWORD_MSG);
+    }
+    return raw;
   }
 
   public String normalizeName(String raw) {
-    throw new UnsupportedOperationException();
+    return stripWithin(raw, 50, NAME_MSG);
   }
 
   public String normalizeCompanyName(String raw) {
-    throw new UnsupportedOperationException();
+    return stripWithin(raw, 100, COMPANY_MSG);
   }
 
   public SignupInput validateSignup(
       String email, String password, String name, String companyName) {
-    throw new UnsupportedOperationException();
+    String e = normalizeEmail(email);
+    String p = validatePassword(password);
+    String n = normalizeName(name);
+    String c = normalizeCompanyName(companyName);
+    return new SignupInput(e, p, n, c);
+  }
+
+  private String stripWithin(String raw, int max, String message) {
+    if (raw == null) {
+      throw invalid(message);
+    }
+    String value = raw.strip();
+    int length = value.codePointCount(0, value.length());
+    if (length < 1 || length > max) {
+      throw invalid(message);
+    }
+    return value;
+  }
+
+  private BusinessException invalid(String message) {
+    return new BusinessException(ErrorCode.INVALID_INPUT, message);
   }
 }
