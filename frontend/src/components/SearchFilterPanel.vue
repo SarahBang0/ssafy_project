@@ -191,7 +191,9 @@ defineExpose({
           density="comfortable"
           hide-details
           clearable
-        />
+        >
+          <template #selection="{ item }">{{ item.value }}</template>
+        </v-select>
       </div>
 
       <v-checkbox
