@@ -1,5 +1,5 @@
 <script setup>
-// 마이페이지 (FR-USER-05.7·05.8). 들어오면 내 정보(05.6 getMe)를 부르고 「내 정보」 카드에 넘긴다.
+// 마이페이지 (FR-USER-05.7·05.8·05.9). 들어오면 내 정보(05.6 getMe)를 부르고 「내 정보」 카드에 넘긴다.
 // 화면에 보이는 값은 응답이다. 스토어 member는 성공하면 응답으로 갱신만 하고 화면에서는 읽지 않는다.
 // 비밀번호 변경은 05.10, 회원 탈퇴는 05.11이 채운다. 두 카드는 내 정보 로딩·실패와 관계없다.
 import { ref, shallowRef } from 'vue'
@@ -19,6 +19,12 @@ const otherCards = [
 const phase = ref('loading')
 const me = shallowRef(null)
 const retrying = ref(false)
+
+// 이름 수정 성공(05.9): 카드가 올린 응답 member로 화면 값과 스토어를 바꾼다
+function onUpdated(member) {
+  me.value = member
+  auth.setMember(member)
+}
 
 // 요청마다 올리는 번호. 마지막 요청의 응답만 반영한다.
 let requestSeq = 0
@@ -56,7 +62,13 @@ load()
     <h1 class="text-h5 font-weight-bold mb-6">마이페이지</h1>
     <v-row>
       <v-col cols="12" md="8" lg="6">
-        <MyInfoCard :status="phase" :member="me" :retrying="retrying" @retry="retry" />
+        <MyInfoCard
+          :status="phase"
+          :member="me"
+          :retrying="retrying"
+          @retry="retry"
+          @updated="onUpdated"
+        />
         <!-- 비밀번호 변경은 05.10, 회원 탈퇴는 05.11이 채운다 -->
         <v-card
           v-for="card in otherCards"
