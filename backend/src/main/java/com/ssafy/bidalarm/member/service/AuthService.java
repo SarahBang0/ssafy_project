@@ -1,13 +1,95 @@
 package com.ssafy.bidalarm.member.service;
 
+import com.ssafy.bidalarm.global.auth.AccessTokenProvider;
+import com.ssafy.bidalarm.global.auth.IssuedToken;
+import com.ssafy.bidalarm.global.auth.RefreshTokenProvider;
+import com.ssafy.bidalarm.global.exception.BusinessException;
+import com.ssafy.bidalarm.global.exception.ErrorCode;
 import com.ssafy.bidalarm.member.dto.LoginRequest;
+import com.ssafy.bidalarm.member.dto.LoginResponse;
+import com.ssafy.bidalarm.member.dto.MemberInfo;
+import com.ssafy.bidalarm.member.dto.MemberRow;
+import com.ssafy.bidalarm.member.mapper.MemberMapper;
+import jakarta.validation.Validator;
+import jakarta.validation.constraints.Email;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.util.Locale;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-/** 로그인. FR-USER-02.2 (Red 단계 껍데기) */
+/** 로그인. FR-USER-02.2 */
 @Service
 public class AuthService {
 
+  /** 회원이 없을 때도 BCrypt 비교를 한 번 하도록 쓰는 고정 해시 (D-56). */
+  private static final String DUMMY_HASH =
+      "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy";
+
+  private record EmailHolder(@Email String email) {}
+
+  private final MemberMapper memberMapper;
+  private final PasswordEncoder passwordEncoder;
+  private final AccessTokenProvider accessTokenProvider;
+  private final RefreshTokenProvider refreshTokenProvider;
+  private final Validator validator;
+  private final Clock clock;
+
+  public AuthService(
+      MemberMapper memberMapper,
+      PasswordEncoder passwordEncoder,
+      AccessTokenProvider accessTokenProvider,
+      RefreshTokenProvider refreshTokenProvider,
+      Validator validator,
+      Clock clock) {
+    this.memberMapper = memberMapper;
+    this.passwordEncoder = passwordEncoder;
+    this.accessTokenProvider = accessTokenProvider;
+    this.refreshTokenProvider = refreshTokenProvider;
+    this.validator = validator;
+    this.clock = clock;
+  }
+
   public LoginResult login(LoginRequest request) {
-    throw new UnsupportedOperationException("FR-USER-02.2 미구현");
+    String email = normalizeEmail(request.email());
+    String password = request.password();
+    if (password == null || password.isBlank()) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT);
+    }
+
+    MemberRow member = memberMapper.findByEmail(email);
+    String hash = member == null ? DUMMY_HASH : member.passwordHash();
+    boolean matches = passwordEncoder.matches(password, hash);
+    if (member == null || !matches || !"ACTIVE".equals(member.status())) {
+      throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
+    }
+
+    IssuedToken access = accessTokenProvider.issue(member.id(), member.companyId(), member.role());
+    IssuedToken refresh = refreshTokenProvider.issue();
+    memberMapper.insertRefreshToken(
+        member.id(),
+        refreshTokenProvider.hash(refresh.token()),
+        LocalDateTime.ofInstant(refresh.expiresAt(), clock.getZone()));
+
+    MemberInfo info =
+        new MemberInfo(
+            member.id(),
+            member.name(),
+            member.email(),
+            member.role(),
+            member.companyId(),
+            member.companyName());
+    return new LoginResult(new LoginResponse(access.token(), info), refresh);
+  }
+
+  private String normalizeEmail(String raw) {
+    if (raw == null || raw.isBlank()) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT);
+    }
+    String email = raw.trim();
+    if (!validator.validate(new EmailHolder(email)).isEmpty()) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT);
+    }
+    return email.toLowerCase(Locale.ROOT);
   }
 }
