@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.bid.mapper.BidCategoryMapper">
+
+  <!-- 껍데기: 구현 전에는 항상 빈 결과 (Green에서 채움) -->
+  <select id="countByCategory" resultType="com.ssafy.bidalarm.bid.domain.BidCategoryCount">
+    SELECT category_lrg_name AS largeName, category_mid_name AS midName, 0 AS count
+    FROM bid_notice
+    WHERE 1 = 0
+  </select>
+</mapper>
