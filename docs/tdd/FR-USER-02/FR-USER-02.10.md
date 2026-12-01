@@ -1,5 +1,5 @@
 # FR-USER-02.10 헤더 로그인 상태 · 로그아웃
-이슈 #105 · PR (미정) · 수용 기준 [USER.md 「FR-USER-02.10」](../../requirements/USER.md) · 커밋 수용 기준 f614937 / Red 7a24ed6 / Green 2088dd5
+이슈 #105 · PR #261 · 수용 기준 [USER.md 「FR-USER-02.10」](../../requirements/USER.md) · 커밋 수용 기준 f614937 / Red 7a24ed6 / Green 2088dd5
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 | 질문 | 대안 | 고른 것 | 이유 |
