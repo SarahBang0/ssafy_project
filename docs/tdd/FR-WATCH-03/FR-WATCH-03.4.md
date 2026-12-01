@@ -1,5 +1,5 @@
 # FR-WATCH-03.4 내 찜 목록에 사전규격 찜 포함
-이슈 #285 · PR (미정) (01.2 위에 쌓음) · 수용 기준 [WATCH.md 「FR-WATCH-03.4」](../../requirements/WATCH.md) · 커밋 Red f32f93a (+ 03.1 [9] 변경 6244eda) / Green d868119 · `--fast`
+이슈 #285 · PR #314 (01.2 위에 쌓음) · 수용 기준 [WATCH.md 「FR-WATCH-03.4」](../../requirements/WATCH.md) · 커밋 Red f32f93a (+ 03.1 [9] 변경 6244eda) / Green d868119 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 수용 기준 7줄과 WATCH 정한 것 4번이 항목 모양·섞인 정렬을 정했다. 지휘자가 정하고 케이스 표와 함께 승인받은 것:
