@@ -1,5 +1,5 @@
 # FR-BID-03.5 첨부 목록 (`raw_json`)
-이슈 #140 · PR (미정) · 수용 기준 [BID.md 「FR-BID-03.5」](../../requirements/BID.md) · 커밋 케이스 표 ab43b66 / Red bfe9e02 / Green ecf5fa8 / Refactor f8259ce · `--fast`(케이스 표 승인 뒤)
+이슈 #140 · PR #210 · 수용 기준 [BID.md 「FR-BID-03.5」](../../requirements/BID.md) · 커밋 케이스 표 ab43b66 / Red bfe9e02 / Green ecf5fa8 / Refactor f8259ce · `--fast`(케이스 표 승인 뒤)
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 새로 물을 빈틈 없음. 순서·건너뛰기·`fileName: null`·앞뒤 공백·11번 무시·깨진 JSON은 수용 기준과 「정한 것」 14~17번이 정함. 샘플(R26BK01774551 `000` 첨부 3개, R26BK01736987 `000` 6개·`001` 4개)로 근거 확인. `raw_json`은 `NOT NULL`이라 DB NULL 경우 없음.
