@@ -115,3 +115,4 @@
 | 2026-11-30 | FR-BID-02.1 | 공고 칸 목록(SELECT 칼럼)이 `BidNoticeMapper.findLatestByBidNo`·`HomeBidMapper.noticeColumns`·`BidSearchMapper.find` 세 곳에 중복이고, `BidSearchReader`가 `TodayBidReader.KST`를 가져다 쓴다 (02.1 리뷰 리팩터링 제안). 공용 `<sql>` 조각·KST 상수 위치로 합칠지 FR-BID-02·03이 끝난 뒤 정한다 | 개선 | |
 | 2026-11-30 | FR-BID-02.2 | `BidSearchCondition.sort`가 null이면 `BidSearchMapper.xml`의 `sort.name()`에서 NPE. 빈 값·생략 → `LATEST` 바인딩은 FR-BID-02.7에서 보장할 것 (02.2 리뷰 범위 밖) | 버그 | |
 | 2026-11-30 | FR-BID-02.2 | 표시 금액 조각 `displayPrice`가 금액순 정렬식에서 두 번 펼쳐진다 (02.2 리뷰 리팩터링 제안). FR-BID-02.4 예산 필터에서 같은 조각을 쓸 때 한 번 더 볼 것 | 개선 | |
+| 2026-11-30 | BUG-169 | 사전규격 Client(FR-DATA-09)를 만들 때 조달청 JSON 오류 응답의 맨 바깥이 `response`가 아닌 `nkoneps.com.response.ResponseError`로 오는 모양(07 실측)을 `G2bBidClient`와 같이 처리한다. 같은 포털이라 같을 가능성이 크다 (#169 bug-investigator) | 개선 | |
