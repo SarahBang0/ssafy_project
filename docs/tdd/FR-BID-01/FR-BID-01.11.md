@@ -1,5 +1,5 @@
 # FR-BID-01.11 홈 API 연결
-이슈 #111 · PR (미정) · 수용 기준 [BID.md 「FR-BID-01.11」](../../requirements/BID.md) · 커밋 수용 기준 2aa70fa / Red 3783eaf / Green 6e07a1c
+이슈 #111 · PR #252 · 수용 기준 [BID.md 「FR-BID-01.11」](../../requirements/BID.md) · 커밋 수용 기준 2aa70fa / Red 3783eaf / Green 6e07a1c
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 | 질문 | 대안 | 고른 것 | 이유 |
