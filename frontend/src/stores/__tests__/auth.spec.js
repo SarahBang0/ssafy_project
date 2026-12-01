@@ -2,7 +2,7 @@ import { beforeEach, describe, it, expect, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
 import ApiError from '@/api/ApiError'
-import { refresh } from '@/api/auth'
+import { logout, refresh } from '@/api/auth'
 import { useAuthStore } from '../auth'
 
 vi.mock('@/api/auth')
@@ -17,6 +17,16 @@ const member = {
 }
 const loginResult = { accessToken: 'a', member }
 
+function deferred() {
+  let resolve
+  let reject
+  const promise = new Promise((res, rej) => {
+    resolve = res
+    reject = rej
+  })
+  return { promise, resolve, reject }
+}
+
 function clearBrowserStorage() {
   localStorage.clear()
   sessionStorage.clear()
@@ -30,6 +40,7 @@ describe('useAuthStore', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     vi.mocked(refresh).mockReset()
+    vi.mocked(logout).mockReset()
     clearBrowserStorage()
   })
 
@@ -125,5 +136,103 @@ describe('useAuthStore', () => {
 
     await store.restore()
     expect(refresh).toHaveBeenCalledTimes(1)
+  })
+
+  describe('FR-USER-02.10 로그아웃·복구 중 표시', () => {
+    it.each([
+      ['500 INTERNAL_ERROR', new ApiError({ code: 'INTERNAL_ERROR', status: 500 })],
+      ['NETWORK_ERROR', new ApiError({ code: 'NETWORK_ERROR' })],
+    ])(
+      '[6] 로그아웃 API가 %s로 실패해도 logout은 거부하지 않고 스토어를 비운다',
+      async (_label, error) => {
+        vi.mocked(logout).mockRejectedValue(error)
+        const store = useAuthStore()
+        store.setLogin(loginResult)
+
+        const done = store.logout()
+        await done // 거부되면 여기서 테스트가 실패한다
+
+        expect(logout).toHaveBeenCalledTimes(1)
+        expect(store.accessToken).toBeNull()
+        expect(store.member).toBeNull()
+        expect(store.isLoggedIn).toBe(false)
+      },
+    )
+
+    it('[8] 로그아웃이 진행 중일 때 logout을 또 불러도 API는 한 번이고, 둘 다 응답이 와야 끝난다', async () => {
+      const response = deferred()
+      vi.mocked(logout).mockReturnValue(response.promise)
+      const store = useAuthStore()
+      store.setLogin(loginResult)
+
+      let secondDone = false
+      const first = store.logout()
+      const second = store.logout().then(() => {
+        secondDone = true
+      })
+      await new Promise((resolve) => setTimeout(resolve))
+      expect(logout).toHaveBeenCalledTimes(1)
+      expect(secondDone).toBe(false)
+      expect(store.isLoggedIn).toBe(true)
+
+      response.resolve(null)
+      await Promise.all([first, second])
+
+      expect(secondDone).toBe(true)
+      expect(logout).toHaveBeenCalledTimes(1)
+      expect(store.isLoggedIn).toBe(false)
+    })
+
+    it('[10] restore 전에는 isRestoring이 false이고, 재발급이 진행 중인 동안은 true다', async () => {
+      const response = deferred()
+      vi.mocked(refresh).mockReturnValue(response.promise)
+      const store = useAuthStore()
+      expect(store.isRestoring).toBe(false)
+
+      const done = store.restore()
+
+      expect(store.isRestoring).toBe(true)
+      response.resolve(loginResult)
+      await done
+    })
+
+    it('[10] 재발급이 성공으로 끝나면 isRestoring은 다시 false다', async () => {
+      const response = deferred()
+      vi.mocked(refresh).mockReturnValue(response.promise)
+      const store = useAuthStore()
+
+      const done = store.restore()
+      expect(store.isRestoring).toBe(true)
+      response.resolve(loginResult)
+      await done
+
+      expect(store.isRestoring).toBe(false)
+    })
+
+    it('[10] 재발급이 실패로 끝나도 isRestoring은 다시 false다', async () => {
+      const response = deferred()
+      vi.mocked(refresh).mockReturnValue(response.promise)
+      const store = useAuthStore()
+
+      const done = store.restore()
+      expect(store.isRestoring).toBe(true)
+      response.reject(new ApiError({ code: 'UNAUTHORIZED', status: 401 }))
+      await done
+
+      expect(store.isRestoring).toBe(false)
+    })
+
+    // 리뷰 제안으로 더한 회귀 테스트 (승인된 케이스 표 밖): 끝난 복구를 다시 기다릴 때 헤더가 다시 비지 않는다
+    it('[10] 복구가 끝난 뒤 restore를 다시 불러도 isRestoring은 false로 남고 재발급도 다시 부르지 않는다', async () => {
+      vi.mocked(refresh).mockResolvedValue(loginResult)
+      const store = useAuthStore()
+      await store.restore()
+
+      const again = store.restore()
+
+      expect(store.isRestoring).toBe(false)
+      await again
+      expect(refresh).toHaveBeenCalledTimes(1)
+    })
   })
 })

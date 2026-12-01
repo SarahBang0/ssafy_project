@@ -1,12 +1,24 @@
 <script setup>
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
 
-// 로그인 전 메뉴. 로그인 후 메뉴는 FR-USER-02.10(#105)에서 붙인다.
+import { useAuthStore } from '@/stores/auth'
+
+// 가운데 메뉴. 로그인 후에도 같은 메뉴를 쓴다. 로그인 후 전용 메뉴는 각 화면의 FR이 더한다.
 const menus = [{ title: '공고 검색', to: '/bids' }]
 
 const { mdAndUp } = useDisplay()
+const auth = useAuthStore()
+const router = useRouter()
 const drawer = ref(false)
+
+// 로그아웃 (FR-USER-02.10). 스토어가 요청 한 번을 보장하고 실패해도 비우므로, 끝나면 홈으로 보낸다.
+async function handleLogout() {
+  drawer.value = false
+  await auth.logout()
+  await router.push('/')
+}
 </script>
 
 <template>
@@ -32,9 +44,33 @@ const drawer = ref(false)
           </v-btn>
         </v-col>
 
-        <!-- 오른쪽: 로그인 상태 자리 (FR-USER-02.10 #105가 채운다) -->
-        <v-col cols="6" md="4" class="d-flex justify-end">
-          <v-btn v-if="!mdAndUp" icon="mdi-menu" aria-label="메뉴 열기" @click="drawer = true" />
+        <!-- 오른쪽: 로그인 상태. 앱 시작 복구가 끝나기 전에는 비워 둔다. 좁은 화면은 ☰만 둔다 -->
+        <v-col cols="6" md="4" class="d-flex justify-end align-center ga-2">
+          <template v-if="mdAndUp">
+            <template v-if="!auth.isRestoring">
+              <v-menu v-if="auth.isLoggedIn">
+                <template #activator="{ props }">
+                  <v-btn
+                    v-bind="props"
+                    variant="outlined"
+                    rounded="pill"
+                    color="grey-darken-3"
+                    append-icon="mdi-menu-down"
+                  >
+                    {{ auth.member?.companyName }} · 내 메뉴
+                  </v-btn>
+                </template>
+                <v-list>
+                  <v-list-item title="로그아웃" @click="handleLogout" />
+                </v-list>
+              </v-menu>
+              <template v-else>
+                <v-btn to="/login" variant="text" color="grey-darken-3">로그인</v-btn>
+                <v-btn to="/signup" variant="flat" color="grey-darken-4">회원가입</v-btn>
+              </template>
+            </template>
+          </template>
+          <v-btn v-else icon="mdi-menu" aria-label="메뉴 열기" @click="drawer = true" />
         </v-col>
       </v-row>
     </v-container>
@@ -49,6 +85,17 @@ const drawer = ref(false)
         :title="menu.title"
         @click="drawer = false"
       />
+      <template v-if="!auth.isRestoring">
+        <v-divider class="my-2" />
+        <template v-if="auth.isLoggedIn">
+          <v-list-subheader>{{ auth.member?.companyName }}</v-list-subheader>
+          <v-list-item title="로그아웃" @click="handleLogout" />
+        </template>
+        <template v-else>
+          <v-list-item to="/login" title="로그인" @click="drawer = false" />
+          <v-list-item to="/signup" title="회원가입" @click="drawer = false" />
+        </template>
+      </template>
     </v-list>
   </v-navigation-drawer>
 </template>

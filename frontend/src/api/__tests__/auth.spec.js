@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, it, expect } from 'vitest'
 
 import http from '../http'
 import ApiError from '../ApiError'
-import { checkEmail, login, refresh, signup } from '../auth'
+import { checkEmail, login, logout, refresh, signup } from '../auth'
 
 const originalAdapter = http.defaults.adapter
 
@@ -226,4 +226,39 @@ describe('api/auth checkEmail·signup (FR-USER-01.5)', () => {
       expect(captured.timeout).toBe(0)
     },
   )
+})
+
+describe('api/auth logout (FR-USER-02.10)', () => {
+  let captured
+  let calls
+
+  beforeEach(() => {
+    captured = undefined
+    calls = 0
+    http.defaults.adapter = (config) => {
+      captured = config
+      calls += 1
+      return Promise.resolve({
+        data: { success: true, data: null },
+        status: 200,
+        statusText: '',
+        headers: {},
+        config,
+        request: {},
+      })
+    }
+  })
+  afterEach(() => {
+    http.defaults.adapter = originalAdapter
+  })
+
+  it('[7] logout()은 본문 없이 POST /auth/logout을 timeout 5000으로 한 번 보낸다', async () => {
+    await logout()
+
+    expect(calls).toBe(1)
+    expect(captured.method).toBe('post')
+    expect(captured.url).toBe('/auth/logout')
+    expect([null, undefined]).toContain(captured.data)
+    expect(captured.timeout).toBe(5000)
+  })
 })
