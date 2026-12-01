@@ -168,6 +168,54 @@ class G2bBidClientTest {
             });
   }
 
+  // BUG-169
+  @Test
+  void 오류_응답의_맨_바깥이_ResponseError여도_코드와_메시지를_담은_예외가_난다() throws IOException {
+    // Given
+    String body =
+        Files.readString(
+            Path.of(
+                "..",
+                "docs",
+                "samples",
+                "bid",
+                "getBidPblancListInfoServc__error-07-range-31d.json"),
+            StandardCharsets.UTF_8);
+    server.expect(request -> {}).andRespond(json(body));
+
+    // When & Then
+    assertThatThrownBy(() -> client("key").fetchPage(BGN, END, 1, 10))
+        .isInstanceOfSatisfying(
+            G2bApiException.class,
+            e -> {
+              assertThat(e.getCode()).isEqualTo("07");
+              assertThat(e.getMessage()).contains("입력범위값 초과 에러");
+              assertThat(e.isQuotaExceeded()).isFalse();
+            });
+  }
+
+  // BUG-169
+  @Test
+  void ResponseError_모양으로_22가_오면_한도_초과로_구분된다() {
+    // Given
+    // 22가 이 모양으로 오는지는 확인 필요 (DATA.md), 07 실측 모양을 따른 가정
+    server
+        .expect(request -> {})
+        .andRespond(
+            json(
+                "{\"nkoneps.com.response.ResponseError\":{\"header\":{\"resultCode\":\"22\","
+                    + "\"resultMsg\":\"LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR\"}}}"));
+
+    // When & Then
+    assertThatThrownBy(() -> client("key").fetchPage(BGN, END, 1, 10))
+        .isInstanceOfSatisfying(
+            G2bApiException.class,
+            e -> {
+              assertThat(e.getCode()).isEqualTo("22");
+              assertThat(e.isQuotaExceeded()).isTrue();
+            });
+  }
+
   // 5
   @ParameterizedTest
   @ValueSource(strings = {"22", "30"})

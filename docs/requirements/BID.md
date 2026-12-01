@@ -532,6 +532,7 @@
 
 ### FR-BID-03.1 상세 조회·입력 정리·404
 - 입력: 경로에서 온 문자열 그대로. 출력: 최신 차수 `BidNotice`(`status` 포함). H2 + `BidNoticeFixture`, 매퍼는 02.1 `findLatestByBidNo` 그대로.
+- 조회만 하는 서비스 `BidNoticeFinder.find(String)`로 둔다 (03.3이 상세 서비스에 의존을 더해도 03.1 테스트는 그대로). 입력 정리는 가짜 매퍼 단위 테스트, 조회는 H2. NBSP·번호 중간 공백은 정리하지 않는다 (그대로 찾아 404).
 - R26BK01736987에 `'000'`·`'001'`이 있으면 `'001'` 행이 나온다. 차수 하나뿐인 R26BK01773383은 그 행이 나온다.
 - 없는 번호 `R26BK00000000`은 `BID_NOT_FOUND`이고 `ErrorCode`의 HTTP 상태는 404다.
 - 최신 `'002'`가 CANCELED인 R26BK01766517은 예외 없이 `status` CANCELED로 나온다. 마감이 지난 공고도 나온다.
@@ -541,6 +542,7 @@
 
 ### FR-BID-03.2 상세 객체 변환 `BidDetail`
 - 입력: 최신 차수 `BidNotice`, 첨부 목록, 기준 시각. 출력: `BidDetail`(정한 것 7번 필드).
+- 첨부 한 줄은 `bid/dto`의 record `BidAttachment(fileName, url)` (03.5가 씀). 테스트는 샘플 JSON → `BidNoticeCleaner.clean` 값을 `BidNotice`에 채우는 도우미로 만든다 (취소는 `status`를 직접 넣음). 첨부 `null` 입력은 다루지 않는다 (03.3이 늘 목록을 넘김).
 - R26BK01736987 `'001'` → 차수 `001`, `closeAt` 2026-11-11T10:00, `estimatedPrice` 1401818182(Long), `budgetAmount` 1553562760, `contractMethod` `일반경쟁`, `awardMethodName` `협상에의한계약-협상에 의한 낙찰자 결정(SW사업)`, `status` `"ACTIVE"`.
 - `isNegotiation`은 `낙030005`면 true, `낙030002`·NULL이면 false (`BidSummary.NEGOTIATION_CODE`를 그대로 씀). R26BK01774739의 추정·배정 1원은 1 그대로다.
 - 기관명·계약방법·낙찰방법·개찰일시·마감·공고종류·원문이 NULL이면 값만 `null`이다.
@@ -550,12 +552,14 @@
 
 ### FR-BID-03.3 상세 응답 조립
 - 서비스 단위 테스트 (03.1 조회·`BidAttachmentReader`·`CollectLogMapper` 가짜).
+- 서비스는 `BidDetailService.getDetail(String)`, 첨부 이음새는 `BidAttachmentReader.read(BidNotice)` → `List<BidAttachment>` (빈 몸체는 테스트하지 않는다: 03.5가 테스트를 고치지 않게). 받은 공고번호는 정리하지 않고 03.1에 그대로 넘긴다.
 - 기준 시각 2026-12-03T10:00이면 `collectedAt`이 그 값이다. 성공 수집이 없으면 `collectedAt`만 `null`이고 나머지는 정상.
 - 가짜 reader가 준 첨부 2개가 `attachments`에 순서대로 담긴다. 실제 `BidAttachmentReader`는 이 세부에서 빈 몸체다 (정한 것 17번).
 - 03.1이 던진 `BID_NOT_FOUND`·`INVALID_INPUT`은 감싸지 않고 그대로 올라가고, 이때 reader·`CollectLogMapper`는 부르지 않는다. 찜·회원 조회는 없다.
 
 ### FR-BID-03.4 `GET /api/bids/{bidNo}`
 - 경로 `/api/bids/{bidNo}` (D-22, 07). MockMvc 컨트롤러 테스트 (서비스는 가짜).
+- 컨트롤러는 `BidDetailController` 하나로 따로 둔다 (02.7 검색 컨트롤러가 의존을 더해도 03.4 테스트는 그대로). `/api/bids/recommended`(MATCH-01)는 Spring이 고정 경로를 먼저 골라 상세로 가지 않는다 (테스트 안 함).
 - Authorization 헤더 없이 200 + `{ success: true, data, error: null }`. 경로 값은 가공 없이 서비스로 넘어간다 (`/api/bids/%20r26bk01773383%20` → `" r26bk01773383 "`).
 - `data` 키가 정한 것 7번 필드와 정확히 같고 null 값도 키가 남는다 (`isNegotiation`·`status`·`watched`·`memo`·`attachments` 포함). `closeAt`·`openAt`·`collectedAt`은 `2026-11-11T10:00:00+09:00` 모양.
 - 서비스가 `BID_NOT_FOUND`면 404·`success:false`·`data:null`·`error.code` `BID_NOT_FOUND`. `INVALID_INPUT`이면 400 (서비스는 불렸다, 정한 것 3번). 그 밖의 예외는 500 `INTERNAL_ERROR`.
