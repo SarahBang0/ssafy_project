@@ -3,7 +3,7 @@ import axios from 'axios'
 import ApiError from './ApiError'
 
 // API 호출은 api/ 모듈에서만 이 인스턴스로 한다 (frontend/CLAUDE.md).
-// 401 재발급 인터셉터는 로그인 기능(FR-USER-02)에서 붙인다.
+// Access 헤더·401 재발급 인터셉터는 api/authInterceptor.js에 있고 main.js가 붙인다 (FR-USER-02.7).
 const http = axios.create({
   baseURL: '/api',
   withCredentials: true,

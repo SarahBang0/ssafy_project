@@ -7,6 +7,8 @@ import { refresh } from '@/api/auth'
 export const useAuthStore = defineStore('auth', () => {
   const accessToken = ref(null)
   const member = ref(null)
+  // 재발급 실패로 로그인 화면에 보냈다는 표시. 「다시 로그인해 주세요」 문구는 로그인 화면(FR-USER-02.9)이 띄운다.
+  const sessionExpired = ref(false)
   const isLoggedIn = computed(() => Boolean(accessToken.value))
 
   // 진행 중·끝난 복구 Promise. state에 두지 않아 devtools 직렬화에 섞이지 않고, 스토어마다 따로 기억된다.
@@ -15,6 +17,7 @@ export const useAuthStore = defineStore('auth', () => {
   function setLogin(result) {
     accessToken.value = result.accessToken
     member.value = result.member
+    sessionExpired.value = false
   }
 
   function clear() {
@@ -31,5 +34,5 @@ export const useAuthStore = defineStore('auth', () => {
     return restoring
   }
 
-  return { accessToken, member, isLoggedIn, setLogin, clear, restore }
+  return { accessToken, member, sessionExpired, isLoggedIn, setLogin, clear, restore }
 })
