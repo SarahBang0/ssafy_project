@@ -49,6 +49,7 @@
 - Refresh를 두 번 만들면 서로 다르고, 32바이트 이상의 무작위 값을 URL에 안전한 문자로 쓴 문자열이다. 만료는 발급 시각 + 14일.
 - Refresh 해시는 SHA-256 16진수 64자다. 같은 Refresh는 같은 해시, 다른 Refresh는 다른 해시.
 - JWT 라이브러리는 새 라이브러리라 이 세부의 `/tdd` 때 「의사결정 규칙」으로 고른다.
+- → jjwt 0.12 · 키는 환경 변수 `JWT_SECRET` 문자열 그대로, 길이는 UTF-8 바이트로 센다 · 코드는 `global/auth/` (D-55, 2026-12-01 `/tdd`).
 
 ### FR-USER-02.2 로그인 API
 - `POST /api/auth/login`, 요청 `{ email, password }`. 테스트는 H2에 회사·회원 행을 직접 넣는다 (USER-01 없이, 비밀번호는 BCrypt 해시).

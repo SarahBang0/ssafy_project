@@ -13,6 +13,14 @@
     <if test="!includeClosed">
       AND (bn.close_at IS NULL OR bn.close_at &gt;= #{now})
     </if>
+    <if test="keywords != null">
+      <foreach collection="keywords" item="w">
+        AND LOWER(bn.title) LIKE CONCAT('%', LOWER(#{w}), '%') ESCAPE '!'
+      </foreach>
+    </if>
+    <if test="agency != null">
+      AND LOWER(bn.demand_agency_name) LIKE CONCAT('%', LOWER(#{agency}), '%') ESCAPE '!'
+    </if>
   </sql>
 
   <sql id="displayPrice">
