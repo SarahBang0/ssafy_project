@@ -10,11 +10,8 @@ import com.ssafy.bidalarm.member.dto.LoginResponse;
 import com.ssafy.bidalarm.member.dto.MemberInfo;
 import com.ssafy.bidalarm.member.dto.MemberRow;
 import com.ssafy.bidalarm.member.mapper.MemberMapper;
-import jakarta.validation.Validator;
-import jakarta.validation.constraints.Email;
 import java.time.Clock;
 import java.time.LocalDateTime;
-import java.util.Locale;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -26,13 +23,11 @@ public class AuthService {
   private static final String DUMMY_HASH =
       "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy";
 
-  private record EmailHolder(@Email String email) {}
-
   private final MemberMapper memberMapper;
   private final PasswordEncoder passwordEncoder;
   private final AccessTokenProvider accessTokenProvider;
   private final RefreshTokenProvider refreshTokenProvider;
-  private final Validator validator;
+  private final MemberInputValidator inputValidator;
   private final Clock clock;
 
   public AuthService(
@@ -40,18 +35,18 @@ public class AuthService {
       PasswordEncoder passwordEncoder,
       AccessTokenProvider accessTokenProvider,
       RefreshTokenProvider refreshTokenProvider,
-      Validator validator,
+      MemberInputValidator inputValidator,
       Clock clock) {
     this.memberMapper = memberMapper;
     this.passwordEncoder = passwordEncoder;
     this.accessTokenProvider = accessTokenProvider;
     this.refreshTokenProvider = refreshTokenProvider;
-    this.validator = validator;
+    this.inputValidator = inputValidator;
     this.clock = clock;
   }
 
   public LoginResult login(LoginRequest request) {
-    String email = normalizeEmail(request.email());
+    String email = inputValidator.normalizeEmail(request.email());
     String password = request.password();
     if (password == null || password.isBlank()) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
@@ -105,16 +100,5 @@ public class AuthService {
         member.role(),
         member.companyId(),
         member.companyName());
-  }
-
-  private String normalizeEmail(String raw) {
-    if (raw == null || raw.isBlank()) {
-      throw new BusinessException(ErrorCode.INVALID_INPUT);
-    }
-    String email = raw.trim();
-    if (!validator.validate(new EmailHolder(email)).isEmpty()) {
-      throw new BusinessException(ErrorCode.INVALID_INPUT);
-    }
-    return email.toLowerCase(Locale.ROOT);
   }
 }
