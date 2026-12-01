@@ -2,6 +2,7 @@ package com.ssafy.bidalarm.global.client;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.MissingNode;
 import java.io.StringReader;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -92,6 +93,10 @@ public class G2bBidClient {
     JsonNode header = root.at("/response/header");
     String code = header.path("resultCode").asText(null);
     if (code == null) {
+      header = errorHeader(root);
+      code = header.path("resultCode").asText(null);
+    }
+    if (code == null) {
       throw new G2bCallException("조달청 응답에 header가 없습니다.", null);
     }
     if (!OK.equals(code)) {
@@ -107,6 +112,17 @@ public class G2bBidClient {
         bodyNode.path("pageNo").asInt(),
         bodyNode.path("numOfRows").asInt(),
         notices(bodyNode.get("items")));
+  }
+
+  // 오류 응답은 맨 바깥 필드 이름이 response가 아닐 수 있다 (예: nkoneps.com.response.ResponseError).
+  private static JsonNode errorHeader(JsonNode root) {
+    for (JsonNode child : root) {
+      JsonNode header = child.path("header");
+      if (header.isObject()) {
+        return header;
+      }
+    }
+    return MissingNode.getInstance();
   }
 
   private static List<G2bBidNotice> notices(JsonNode items) {

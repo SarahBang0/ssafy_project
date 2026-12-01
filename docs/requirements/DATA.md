@@ -60,6 +60,7 @@
   - 빈 목록으로 보는 `items`: 없음 · `[]` · `""` · `null`.
   - 포털 관문 에러가 XML(`OpenAPI_ServiceResponse`)로 오면 `returnReasonCode`를 읽어 `resultCode`와 같은 코드 있는 예외로 낸다 (22 구분). 그 밖의 JSON 아닌 본문은 호출 예외. XML 모양은 (확인 필요), 가짜 XML로 테스트.
   - 키를 넣지 않는 범위: 던지는 예외 메시지와 붙인 원인 예외(cause) 메시지 모두.
+  - JSON 오류는 맨 바깥이 `response`가 아닌 `nkoneps.com.response.ResponseError`로도 온다 (07 실측, `docs/samples/bid/getBidPblancListInfoServc__error-07-range-31d.json`). `response.header`가 없으면 맨 바깥 필드 중 `header`를 가진 것의 `resultCode`를 읽어 같은 코드 있는 예외로 낸다. 22·30이 같은 모양인지는 (확인 필요) (BUG-169, 지은 2026-11-30).
   - `header.resultCode`가 `00`이 아니면 `body`가 없어도 코드 있는 예외다. `body`가 없어 호출 예외가 되는 것은 `resultCode`가 `00`일 때만이다 (Red 검토에서 정함).
   - 주소는 `application.yml` 설정값(기본 `https://apis.data.go.kr/1230000/ad/BidPublicInfoService`). 타임아웃은 연결 5초 · 응답 30초 (설정값).
 
