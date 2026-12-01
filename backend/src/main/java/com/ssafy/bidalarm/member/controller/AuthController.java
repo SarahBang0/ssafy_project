@@ -5,7 +5,6 @@ import com.ssafy.bidalarm.member.dto.EmailCheckResponse;
 import com.ssafy.bidalarm.member.dto.LoginRequest;
 import com.ssafy.bidalarm.member.dto.LoginResponse;
 import com.ssafy.bidalarm.member.dto.SignupRequest;
-import com.ssafy.bidalarm.member.dto.SignupResponse;
 import com.ssafy.bidalarm.member.service.AuthService;
 import com.ssafy.bidalarm.member.service.LoginResult;
 import io.swagger.v3.oas.annotations.Operation;
@@ -63,7 +62,11 @@ public class AuthController {
   @PostMapping("/login")
   public ApiResponse<LoginResponse> login(
       @RequestBody LoginRequest request, HttpServletResponse response) {
-    LoginResult result = authService.login(request);
+    return loginResponse(authService.login(request), response);
+  }
+
+  private ApiResponse<LoginResponse> loginResponse(
+      LoginResult result, HttpServletResponse response) {
     ResponseCookie cookie =
         ResponseCookie.from(REFRESH_COOKIE, result.refreshToken().token())
             .httpOnly(true)
@@ -104,10 +107,11 @@ public class AuthController {
     return ApiResponse.ok(authService.checkEmail(email));
   }
 
-  /** 가입. FR-USER-01.3 */
+  /** 가입 후 바로 로그인. FR-USER-01.3 · FR-USER-01.4 */
   @PostMapping("/signup")
   @ResponseStatus(HttpStatus.CREATED)
-  public ApiResponse<SignupResponse> signup(@RequestBody SignupRequest request) {
-    return ApiResponse.ok(authService.signup(request));
+  public ApiResponse<LoginResponse> signup(
+      @RequestBody SignupRequest request, HttpServletResponse response) {
+    return loginResponse(authService.signup(request), response);
   }
 }
