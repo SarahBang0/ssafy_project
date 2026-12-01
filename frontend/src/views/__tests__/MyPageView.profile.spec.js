@@ -182,7 +182,7 @@ describe('MyPageView 내 정보 불러오기 (FR-USER-05.8)', () => {
     await flushPromises()
 
     expect(w.find('[data-testid="mypage-card-password"] h2').text()).toBe('비밀번호 변경')
-    expect(w.find('[data-testid="mypage-card-withdraw"]').text()).toBe('회원 탈퇴')
+    expect(w.find('[data-testid="mypage-card-withdraw"] h2').text()).toBe('회원 탈퇴')
   })
 
   it('[9] 화면에 보이는 값은 응답이다: 스토어 member가 null이어도, 이후 비어도 깨지지 않는다', async () => {

@@ -1,18 +1,17 @@
 <script setup>
 // 마이페이지 (FR-USER-05.7·05.8·05.9). 들어오면 내 정보(05.6 getMe)를 부르고 「내 정보」 카드에 넘긴다.
 // 화면에 보이는 값은 응답이다. 스토어 member는 성공하면 응답으로 갱신만 하고 화면에서는 읽지 않는다.
-// FR-USER-05.10 비밀번호 변경 카드는 자기 요청(changePassword)을 부른다. 회원 탈퇴는 05.11이 채운다.
+// FR-USER-05.10·05.11 비밀번호 변경·회원 탈퇴 카드는 자기 요청(changePassword·withdraw)을 부른다.
 // 두 카드는 내 정보 로딩·실패와 관계없다.
 import { ref, shallowRef } from 'vue'
 
 import { getMe } from '@/api/members'
 import MyInfoCard from '@/components/mypage/MyInfoCard.vue'
 import PasswordCard from '@/components/mypage/PasswordCard.vue'
+import WithdrawCard from '@/components/mypage/WithdrawCard.vue'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
-
-const otherCards = [{ key: 'withdraw', title: '회원 탈퇴' }]
 
 // 'loading' | 'ready' | 'error'
 const phase = ref('loading')
@@ -69,16 +68,7 @@ load()
           @updated="onUpdated"
         />
         <PasswordCard />
-        <!-- 회원 탈퇴는 05.11이 채운다 -->
-        <v-card
-          v-for="card in otherCards"
-          :key="card.key"
-          :data-testid="`mypage-card-${card.key}`"
-          variant="outlined"
-          class="pa-6 mb-4"
-        >
-          <h2 class="text-h6 font-weight-bold">{{ card.title }}</h2>
-        </v-card>
+        <WithdrawCard />
       </v-col>
     </v-row>
   </v-container>

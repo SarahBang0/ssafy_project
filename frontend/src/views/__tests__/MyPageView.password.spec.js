@@ -32,7 +32,7 @@ describe('MyPageView 비밀번호 변경 카드 (FR-USER-05.10)', () => {
     wrapper?.unmount()
   })
 
-  it('[1] 「비밀번호 변경」 자리에 카드가 붙어 칸 3개와 「변경」이 있고 「회원 탈퇴」 카드는 제목만 있다', async () => {
+  it('[1] 「비밀번호 변경」 자리에 카드가 붙어 칸 3개와 「변경」이 있고 「회원 탈퇴」 카드가 보인다', async () => {
     const w = mountView()
     await flushPromises()
 
@@ -40,8 +40,7 @@ describe('MyPageView 비밀번호 변경 카드 (FR-USER-05.10)', () => {
     expect(card.find('h2').text()).toBe('비밀번호 변경')
     expect(card.findAll('input[type="password"]')).toHaveLength(3)
     expect(card.find('button[type="submit"]').text()).toBe('변경')
-    const withdraw = w.find('[data-testid="mypage-card-withdraw"]')
-    expect(withdraw.text()).toBe(withdraw.find('h2').text())
+    expect(w.find('[data-testid="mypage-card-withdraw"] h2').text()).toBe('회원 탈퇴')
   })
 
   it('[7] 요청 중에는 비밀번호 카드만 막히고 내 정보 카드의 「정보 수정」은 막히지 않는다', async () => {
