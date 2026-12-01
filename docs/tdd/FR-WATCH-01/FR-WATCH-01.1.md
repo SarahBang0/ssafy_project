@@ -1,5 +1,5 @@
 # FR-WATCH-01.1 공고 찜·해제
-이슈 #277 · PR (미정) · 수용 기준 [WATCH.md 「FR-WATCH-01.1」](../../requirements/WATCH.md) (#295) · 결정 D-37 · 커밋 Red bd50bab / Green cbfa016 · `--fast`
+이슈 #277 · PR #302 · 수용 기준 [WATCH.md 「FR-WATCH-01.1」](../../requirements/WATCH.md) (#295) · 결정 D-37 · 커밋 Red bd50bab / Green cbfa016 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 수용 기준 14줄과 WATCH 정한 것 5·7·10·20~23번이 응답·번호 정리·멱등·회사 단위를 정해 사람에게 물을 빈틈은 없었다. 지휘자가 정하고 알린 것:
