@@ -1,5 +1,5 @@
 # FR-WATCH-03.1 내 찜 목록 뼈대 (공고 찜)
-이슈 #282 · PR (미정) (#304 위에 쌓음) · 수용 기준 [WATCH.md 「FR-WATCH-03.1」](../../requirements/WATCH.md) · 결정 D-37 · 커밋 Red baec20e / Green 71f1821 · `--fast`
+이슈 #282 · PR #306 (#304 위에 쌓음) · 수용 기준 [WATCH.md 「FR-WATCH-03.1」](../../requirements/WATCH.md) · 결정 D-37 · 커밋 Red baec20e / Green 71f1821 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 수용 기준 8줄과 WATCH 정한 것 19번, 07 「내 찜 목록」이 응답 필드·회사 단위·데이터 이상 처리를 정했다. 수용 기준 6번이 `/tdd`로 넘긴 거르는 방식과 코드 자리는 지휘자가 정하고 케이스 표와 함께 승인받았다:
