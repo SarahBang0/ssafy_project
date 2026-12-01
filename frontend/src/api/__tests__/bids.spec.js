@@ -229,15 +229,27 @@ describe('mocks/bidDetail BID_DETAIL_MOCK', () => {
     })
   })
 
-  it('[8] attachments는 길이 2이고 각 원소가 fileName(빈 문자열 아님)·url(https://)만 가진다', () => {
-    const { attachments } = BID_DETAIL_MOCK
+  // #199 리뷰 반영: 샘플 001의 ntceSpecFileNm1~4·ntceSpecDocUrl1~4 그대로 (03.5가 돌려줄 값).
+  it('[8] attachments는 샘플(R26BK01736987 차수 001)의 첨부 4개를 순서대로 가진다', () => {
+    const url = (seq) =>
+      'https://www.g2b.go.kr/pn/pnp/pnpe/UntyAtchFile/downloadFile.do' +
+      `?bidPbancNo=R26BK01736987&bidPbancOrd=001&fileType=&fileSeq=${seq}&prcmBsneSeCd=03`
 
-    expect(attachments).toHaveLength(2)
-    for (const attachment of attachments) {
-      expect(Object.keys(attachment).sort()).toEqual(['fileName', 'url'])
-      expect(typeof attachment.fileName).toBe('string')
-      expect(attachment.fileName).not.toBe('')
-      expect(attachment.url.startsWith('https://')).toBe(true)
-    }
+    expect(BID_DETAIL_MOCK.attachments).toEqual([
+      {
+        fileName: '네트워크 장비 구축·운영사업 추가특수조건(조달청지침)(제8258호)(20210615).hwpx',
+        url: url(7),
+      },
+      {
+        fileName: '(계약예규) 용역계약일반조건(재정경제부계약예규)(제149호)(20260430).hwpx',
+        url: url(8),
+      },
+      { fileName: '일반용역계약특수조건(조달청지침)(제16호)(20260112).hwpx', url: url(9) },
+      {
+        fileName:
+          '정정공고서_국가_일반_국내_정보화전략계획_1468_SW대기업참여제한예외_공동이행_하도급계획적정성_차등(3점)_발표.pdf',
+        url: url(10),
+      },
+    ])
   })
 })

@@ -21,10 +21,11 @@ http 인스턴스의 adapter를 가짜로 바꿔 요청 config를 붙잡고 공�
 | 5 | 예외 | 응답 없음 (네트워크 실패) | `getBidDetail` | `ApiError` `NETWORK_ERROR` |
 | 6 | 예외 (명세에 없음 → 정함) | `''` / null / undefined | `getBidDetail` | 요청 없이 `ApiError`(code `INVALID_INPUT`, status 400)로 거절 |
 | 7 | 정상 (캐시 없음, 정한 것 31번) | 같은 공고번호 | `getBidDetail` 두 번 | 요청도 두 번 |
-| 8 | 정상 (목 상수) | `BID_DETAIL_MOCK` | 키·값 확인 | 07 「공고 상세」 19개 키와 정확히 같음. 샘플 `001` 값(제목 「국세청 AI 시스템 구축 ISMP 수립」·변경공고·국세청·조달청·1401818182·1553562760·`2026-11-11T10:00:00+09:00`·`2026-11-11T11:00:00+09:00`·일반경쟁·협상 낙찰방법·`isNegotiation` true·원문 URL), `status` `'ACTIVE'`, `attachments` 2개(`fileName`·`url`, 지어낸 값), `collectedAt` `2026-12-03T10:00:00+09:00`(지어낸 값), `watched` false, `memo` null |
+| 8 | 정상 (목 상수) | `BID_DETAIL_MOCK` | 키·값 확인 | 07 「공고 상세」 19개 키와 정확히 같음. 샘플 `001` 값(제목 「국세청 AI 시스템 구축 ISMP 수립」·변경공고·국세청·조달청·1401818182·1553562760·`2026-11-11T10:00:00+09:00`·`2026-11-11T11:00:00+09:00`·일반경쟁·협상 낙찰방법·`isNegotiation` true·원문 URL), `status` `'ACTIVE'`, `attachments` 2개(`fileName`·`url`, 지어낸 값) → #199 리뷰로 샘플 첨부 4개 그대로(아래 결과), `collectedAt` `2026-12-03T10:00:00+09:00`(지어낸 값), `watched` false, `memo` null |
 
 ## 결과 (2026-12-01)
 - 테스트: `api/__tests__/bids.spec.js` 16개(묶음 펼침) 새로 통과. 전체 117개 통과, `npm run check`·`npm run build` 통과.
 - 구현: `getBidDetail`은 빈 값(`bidNo === '' || bidNo == null`)이면 `Promise.reject(new ApiError(…))`, 아니면 `http.get(`/bids/${encodeURIComponent(bidNo)}`)` 결과를 그대로 돌려준다. `BID_DETAIL_MOCK`은 07 순서로 19개 키, 첨부 2개·`collectedAt`은 지어낸 값이라고 주석.
 - 리뷰: ✅ 승인, 반려 0. Red 이후 테스트 변경 없음. 범위 밖 0. 리팩터링 제안 없음.
 - 수용 기준 밖 경계 (리뷰 「확인 필요」, 고치지 않음): 빈 값은 동기 예외가 아니라 reject라 03.12는 `await`·`catch` 한 곳에서 처리하면 된다.
+- #199 리뷰 반영 (2026-12-01, 방지은 변경 요청): 샘플 `001`에 실제 첨부 4개(`ntceSpecFileNm1~4`·`ntceSpecDocUrl1~4`)가 있어 「지어낸 값」이 틀렸다. 사용자 결정으로 목 첨부를 그 4개로 바꾸고, Red 뒤 테스트 8번(첨부)을 「길이 2·`https://`」에서 「샘플 4개와 같음(`toEqual`)」으로 고쳤다. WBS는 D-59 머지로 develop의 `진행 중`을 그대로 쓴다 (이 PR은 WBS를 고치지 않음).

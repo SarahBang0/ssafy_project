@@ -15,13 +15,21 @@ public interface BidSearchMapper {
       @Param("includeClosed") boolean includeClosed,
       @Param("now") LocalDateTime now,
       @Param("keywords") List<String> keywords,
-      @Param("agency") String agency);
+      @Param("agency") String agency,
+      @Param("minPrice") Long minPrice,
+      @Param("maxPrice") Long maxPrice,
+      @Param("closeFromAt") LocalDateTime closeFromAt,
+      @Param("closeToBefore") LocalDateTime closeToBefore);
 
   List<BidNotice> find(
       @Param("includeClosed") boolean includeClosed,
       @Param("now") LocalDateTime now,
       @Param("keywords") List<String> keywords,
       @Param("agency") String agency,
+      @Param("minPrice") Long minPrice,
+      @Param("maxPrice") Long maxPrice,
+      @Param("closeFromAt") LocalDateTime closeFromAt,
+      @Param("closeToBefore") LocalDateTime closeToBefore,
       @Param("sort") BidSort sort,
       @Param("limit") int limit,
       @Param("offset") long offset);
