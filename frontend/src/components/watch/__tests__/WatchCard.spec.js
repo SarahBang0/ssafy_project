@@ -7,7 +7,7 @@ import { saveBidMemo } from '@/api/watches'
 import WatchCard from '@/components/watch/WatchCard.vue'
 import { useAuthStore } from '@/stores/auth'
 
-// FR-WATCH-03.6 찜 카드 (docs/tdd/FR-WATCH-03/FR-WATCH-03.6.md 케이스 1~17, 18은 수동, 19는 BidCard.spec.js)
+// FR-WATCH-03.6 찜 카드 (docs/tdd/FR-WATCH-03/FR-WATCH-03.6.md 케이스 1~17·20, 18은 수동, 19는 BidCard.spec.js)
 // 칩 찾기: 왼쪽 위 칩(취소됨·마감 지남·포기·보드 단계)은 data-testid="watch-chip" (그리는 순서대로),
 // 오른쪽 위 마감 날수 칩은 data-testid="dday-chip" (DdayChip 루트).
 vi.mock('@/api/watches', () => ({
@@ -301,6 +301,39 @@ describe('FR-WATCH-03.6 WatchCard', () => {
     expect(chips.every((text) => text !== '')).toBe(true)
     expect(buttons.length).toBeGreaterThan(0)
     expect(buttons.every((text) => text !== '')).toBe(true)
+  })
+
+  it.each([
+    ['취소됨', 'text-error'],
+    ['마감 지남', 'text-error'],
+    ['포기', 'text-error'],
+    ['보드에서 빠짐', 'text-grey'],
+  ])(
+    '[20] 취소·마감 지남·포기가 모두 해당하면 「%s」 칩은 %s 테두리 칩이다',
+    (text, colorClass) => {
+      const w = mountCard(
+        makeBid({
+          canceled: true,
+          closed: true,
+          gaveUpAt: '2026-12-01T09:00:00+09:00',
+          closeAt: '2026-12-02T18:00:00+09:00',
+        }),
+      )
+
+      const chip = w.findAll('[data-testid="watch-chip"]').find((c) => c.text() === text)
+      expect(chip.classes()).toEqual(
+        expect.arrayContaining([colorClass, 'v-chip--variant-outlined']),
+      )
+    },
+  )
+
+  it('[20] 포기가 아니면 「보드: <단계>」 칩은 회색 테두리 칩이다', () => {
+    const w = mountCard(bidItem)
+
+    const chip = w.findAll('[data-testid="watch-chip"]').find((c) => c.text() === '보드: 공고')
+    expect(chip.classes()).toEqual(
+      expect.arrayContaining(['text-grey', 'v-chip--variant-outlined']),
+    )
   })
 
   it('[17] 긴 제목은 제목 요소가 줄바꿈을 막지 않는다 (text-truncate·text-no-wrap 없음)', () => {
