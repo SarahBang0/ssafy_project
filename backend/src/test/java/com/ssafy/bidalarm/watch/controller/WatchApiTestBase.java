@@ -7,13 +7,22 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ssafy.bidalarm.global.auth.AccessTokenProvider;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -25,10 +34,80 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  *
  * <p>회사 9001(김철수 OWNER 9101·이영희 MEMBER 9102), 9002(박민수 OWNER 9201). 찜은 시드하지 않는다. 트랜잭션 없이 실제로 커밋하므로
  * 매번 시작과 끝에 이 클래스가 넣은 행만 지운다.
+ *
+ * <p>시계는 {@link #NOW} (2026-12-03T01:00:00Z, UTC 영역 = KST 10:00)로 고정한다. 토큰 발급·검증도 같은 {@code Clock}
+ * 빈을 쓰므로 고정 시각 기준으로 일관된다.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(WatchApiTestBase.FixedClockConfig.class)
 abstract class WatchApiTestBase {
+
+  /** 모든 watch 테스트의 현재 시각. KST로는 2026-12-03 10:00:00. */
+  static final Instant NOW = Instant.parse("2026-12-03T01:00:00Z");
+
+  /**
+   * 고정 instant를 돌려주고, watch 서비스 쪽(테스트 클래스 제외)에서 {@code instant()}를 읽은 횟수를 센다. 토큰 발급·검증 등 다른 곳의 읽기는
+   * 세지 않는다. {@code withZone}으로 만든 시계도 같은 카운터를 쓴다.
+   */
+  static final class CountingClock extends Clock {
+    private static final String WATCH_PACKAGE = "com.ssafy.bidalarm.watch.";
+
+    private final Instant instant;
+    private final ZoneId zone;
+    private final AtomicInteger watchReads;
+
+    CountingClock(Instant instant, ZoneId zone, AtomicInteger watchReads) {
+      this.instant = instant;
+      this.zone = zone;
+      this.watchReads = watchReads;
+    }
+
+    @Override
+    public ZoneId getZone() {
+      return zone;
+    }
+
+    @Override
+    public Clock withZone(ZoneId newZone) {
+      return new CountingClock(instant, newZone, watchReads);
+    }
+
+    @Override
+    public Instant instant() {
+      if (calledFromWatchCode()) {
+        watchReads.incrementAndGet();
+      }
+      return instant;
+    }
+
+    private static boolean calledFromWatchCode() {
+      return StackWalker.getInstance()
+          .walk(
+              frames ->
+                  frames.anyMatch(
+                      f ->
+                          f.getClassName().startsWith(WATCH_PACKAGE)
+                              && !f.getClassName().contains("Test")));
+    }
+
+    int watchReads() {
+      return watchReads.get();
+    }
+
+    void reset() {
+      watchReads.set(0);
+    }
+  }
+
+  @TestConfiguration
+  static class FixedClockConfig {
+    @Bean
+    @Primary
+    CountingClock watchTestClock() {
+      return new CountingClock(NOW, ZoneOffset.UTC, new AtomicInteger());
+    }
+  }
 
   static final long COMPANY_A = 9001L;
   static final long COMPANY_B = 9002L;
@@ -60,16 +139,21 @@ abstract class WatchApiTestBase {
   /** 사전규격 번호. */
   static final String PRE_SPEC = "R26BD00271700";
 
+  /** 테스트마다 {@link #insertExtraBid}로 마감·차수를 정해 넣는 공고 (FR-WATCH-03.2). */
+  static final String EXTRA = "R26BK00000011";
+
   private static final String ALL_BID_NOS =
-      "'" + String.join("','", MAIN, CLOSED, CANCELED, LEN20, NO_NOTICE) + "'";
+      "'" + String.join("','", MAIN, CLOSED, CANCELED, LEN20, NO_NOTICE, EXTRA) + "'";
 
   @Autowired MockMvc mockMvc;
   @Autowired ObjectMapper objectMapper;
   @Autowired JdbcTemplate jdbc;
   @Autowired AccessTokenProvider accessTokenProvider;
+  @Autowired CountingClock clock;
 
   @BeforeEach
   void seed() {
+    clock.reset();
     clean();
     jdbc.update("INSERT INTO company (id, name) VALUES (?, '가나다건설')", COMPANY_A);
     jdbc.update("INSERT INTO company (id, name) VALUES (?, '라마바설비')", COMPANY_B);
@@ -207,6 +291,19 @@ abstract class WatchApiTestBase {
       request.header("Authorization", authorization);
     }
     return mockMvc.perform(request);
+  }
+
+  /**
+   * {@link #EXTRA} 공고에 차수 한 개를 넣는다 (처음이면 {@code bid} 행도). closeAt은 "2026-12-03 10:00:00" 꼴이고 null이면
+   * 마감 없음.
+   */
+  void insertExtraBid(String ord, String status, String closeAt) {
+    Integer exists =
+        jdbc.queryForObject("SELECT COUNT(*) FROM bid WHERE bid_no = ?", Integer.class, EXTRA);
+    if (exists == 0) {
+      insertBid(EXTRA);
+    }
+    insertNotice(EXTRA, ord, status, "CANCELED".equals(status) ? "취소공고" : "일반공고", closeAt);
   }
 
   /** {@link #NO_NOTICE} 공고의 {@code bid} 행만 넣는다 (차수 없음). */
