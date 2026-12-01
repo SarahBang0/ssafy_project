@@ -31,8 +31,8 @@ function parseSort(value) {
   return SORTS.includes(value) ? value : 'latest'
 }
 
-// 쉼표·공백을 지운 뒤 숫자만이고 안전한 정수이면 그 수, 아니면 없음
-function parsePrice(value) {
+// 쉼표·공백을 지운 뒤 숫자만이고 안전한 정수이면 그 수, 아니면 없음 (필터 패널 칸 검증도 같이 쓴다)
+export function parsePrice(value) {
   if (value === undefined) return undefined
   const digits = value.replace(/[,\s]/g, '')
   if (!/^[0-9]+$/.test(digits)) return undefined
