@@ -1,5 +1,5 @@
 # FR-BID-02.20 `GET /api/bids/categories`
-이슈 #234 · PR (미정) · 수용 기준 [BID.md 「FR-BID-02.20」](../../requirements/BID.md) · 결정 [D-61](../../decisions/D-61-분류-선택지-목록-API.md) · 커밋 수용 기준·케이스 표 bac129f / Red a431d8b / Green d5802e3 · `--fast`(케이스 표 승인 뒤)
+이슈 #234 · PR #259 (#258 위에 쌓음) · 수용 기준 [BID.md 「FR-BID-02.20」](../../requirements/BID.md) · 결정 [D-61](../../decisions/D-61-분류-선택지-목록-API.md) · 커밋 수용 기준·케이스 표 bac129f / Red a431d8b / Green d5802e3 · `--fast`(케이스 표 승인 뒤)
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 
