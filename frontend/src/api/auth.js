@@ -6,6 +6,10 @@ export function refresh() {
   return http.post('/auth/refresh', null, { timeout: 5000 })
 }
 
+// 로그아웃 (FR-USER-02.10). POST /auth/logout. Refresh 쿠키만으로 동작하고 5초 안에 끝나지 않으면 실패로 본다.
+// 빈 껍데기: 아직 아무것도 하지 않는다 (Red 단계).
+export function logout() {}
+
 // 로그인 (FR-USER-02.9). 본문은 { email, password } 그대로, 결과는 { accessToken, member }.
 // 401 INVALID_CREDENTIALS · 400 INVALID_INPUT · 네트워크 오류는 ApiError로 던진다. timeout은 정하지 않는다.
 export function login({ email, password }) {

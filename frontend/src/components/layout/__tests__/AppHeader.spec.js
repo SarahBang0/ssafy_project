@@ -48,14 +48,6 @@ describe('AppHeader', () => {
     expect(wrapper.find('[aria-label="메뉴 열기"]').exists()).toBe(false)
   })
 
-  it('헤더 오른쪽에 로그인·회원가입 버튼을 만들지 않는다 (로그인 상태 자리는 비워 둠)', async () => {
-    wrapper = await mountAt('/', 1280)
-
-    const header = wrapper.find('header').text()
-    expect(header).not.toContain('로그인')
-    expect(header).not.toContain('회원가입')
-  })
-
   it('960px 미만에서는 메뉴 대신 ☰ 버튼이 보이고, 누르면 같은 메뉴가 든 서랍이 열린다', async () => {
     wrapper = await mountAt('/', 600)
 
