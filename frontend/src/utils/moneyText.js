@@ -33,3 +33,7 @@ export function formatWon(amount) {
   if (man > 0) return `${numberFormat.format(man)}만원`
   return `${numberFormat.format(amount)}원`
 }
+
+export function formatAmount() {
+  return undefined
+}

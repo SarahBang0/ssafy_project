@@ -78,3 +78,11 @@ export function formatCollectedAt(collectedAt) {
   const p = kstParts(collected)
   return `${Number(p.month)}월 ${Number(p.day)}일 ${p.hour}:${p.minute} 기준`
 }
+
+export function formatDateTime() {
+  return undefined
+}
+
+export function ddayUrgency() {
+  return undefined
+}
