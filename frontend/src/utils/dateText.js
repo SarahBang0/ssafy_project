@@ -1,4 +1,4 @@
-// FR-BID-01.6 날짜 글자 (순수 함수).
+// FR-BID-01.6·FR-BID-03.6 날짜 글자 (순수 함수).
 // 실행 환경 시간대와 무관하게 KST 부분(연·월·일·시·분·요일)으로만 계산한다.
 
 const MS_PER_DAY = 86_400_000
@@ -79,10 +79,33 @@ export function formatCollectedAt(collectedAt) {
   return `${Number(p.month)}월 ${Number(p.day)}일 ${p.hour}:${p.minute} 기준`
 }
 
-export function formatDateTime() {
-  return undefined
+/**
+ * 날짜·시각 글자 (「마감」 글자 없이 값만).
+ * @param {string|Date|null} value 일시(ISO 8601 또는 Date)
+ * @param {Date} now 현재 시각 (연도 표시 여부 판단용)
+ * @returns {string|null} 「MM/DD (요일) HH:mm」, KST 연도가 now와 다르면 「YYYY/MM/DD (요일) HH:mm」, 읽을 수 없으면 null
+ */
+export function formatDateTime(value, now) {
+  const date = toDate(value)
+  if (date === null) return null
+
+  const p = kstParts(date)
+  const year = kstParts(now).year !== p.year ? `${p.year}/` : ''
+  return `${year}${p.month}/${p.day} (${p.weekday}) ${p.hour}:${p.minute}`
 }
 
-export function ddayUrgency() {
-  return undefined
+// 마감 임박 기준 날수 (카드 components/BidCard.vue의 URGENT_DAYS와 같은 값).
+const URGENT_DAYS = 3
+
+/**
+ * 마감 날수 글자의 강조 단계.
+ * @param {string|null|undefined} dday formatDday가 돌려준 「D-day」「D-N」「마감」
+ * @returns {'urgent'|'normal'|'closed'|null} 임박(D-day~D-3)·보통(D-4 이상)·마감, 모르는 글자·null은 null
+ */
+export function ddayUrgency(dday) {
+  if (dday === '마감') return 'closed'
+  if (dday === 'D-day') return 'urgent'
+  const match = /^D-(\d+)$/.exec(dday ?? '')
+  if (match === null) return null
+  return Number(match[1]) <= URGENT_DAYS ? 'urgent' : 'normal'
 }
