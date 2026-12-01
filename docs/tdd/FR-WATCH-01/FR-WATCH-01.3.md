@@ -1,5 +1,5 @@
 # FR-WATCH-01.3 홈·검색 카드 `watched`
-이슈 #279 · PR (미정) (03.4 위에 쌓음) · 수용 기준 [WATCH.md 「FR-WATCH-01.3」](../../requirements/WATCH.md) · 커밋 Red c41c3fb / Green 86aca27 · `--fast` · **지은 리뷰 필수** (`bid` 패키지 변경)
+이슈 #279 · PR #316 (03.4 위에 쌓음) · 수용 기준 [WATCH.md 「FR-WATCH-01.3」](../../requirements/WATCH.md) · 커밋 Red c41c3fb / Green 86aca27 · `--fast` · **지은 리뷰 필수** (`bid` 패키지 변경)
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 수용 기준 7줄과 WATCH 정한 것 2·30번이 회사 단위·IN 한 번·`AuthMember` 주입을 정했다. 지휘자가 정하고 케이스 표와 함께 승인받은 것:
