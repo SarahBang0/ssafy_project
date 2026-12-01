@@ -4,6 +4,7 @@ import { mount } from '@vue/test-utils'
 import SearchFilterPanel from '@/components/SearchFilterPanel.vue'
 
 // FR-BID-02.12 필터 패널: 입력 칸·칸별 검증 (체크리스트 1~9)
+// 아래 02.13 항목의 번호는 02.13 체크리스트 번호다.
 const APPLIED = {
   agency: '조달청',
   minPrice: 1000,
@@ -129,14 +130,6 @@ describe('SearchFilterPanel (FR-BID-02.12)', () => {
     expect(prefixes).toStrictEqual(['시작', '끝'])
     expect(wrapper.text()).not.toContain('마감일~')
     expect(input(wrapper, 'filter-category').attributes('placeholder')).toBe('중분류 선택')
-  })
-
-  it('[3] 이번 범위 밖(적용·초기화·토글)은 만들지 않는다', () => {
-    const wrapper = mountPanel()
-
-    expect(wrapper.find('button').exists()).toBe(false)
-    expect(wrapper.text()).not.toContain('적용')
-    expect(wrapper.text()).not.toContain('초기화')
   })
 
   it('[3] 수요기관 칸은 앞뒤 공백을 지운 값을 expose한다', async () => {
@@ -275,5 +268,258 @@ describe('SearchFilterPanel (FR-BID-02.12)', () => {
       closeFrom: '2026-12-10',
       closeTo: '2026-12-10',
     })
+  })
+})
+
+// FR-BID-02.13 필터 패널 동작: 적용·초기화·포함 토글·접기 (체크리스트 1~8)
+const originalWidth = window.innerWidth
+
+// Vuetify display는 창 너비와 resize 이벤트를 따른다 (AppHeader.spec.js와 같은 방식).
+async function setWidth(width) {
+  window.innerWidth = width
+  window.dispatchEvent(new Event('resize'))
+  await new Promise((resolve) => setTimeout(resolve, 150))
+}
+
+const MOBILE = 360
+const PC = 1280
+
+async function mountAt(width, props = {}) {
+  await setWidth(width)
+  return mountPanel(props)
+}
+
+const button = (wrapper, name) => wrapper.findAll('button').find((el) => el.text() === name)
+const negotiation = (wrapper) => wrapper.find('input#filter-negotiation')
+const includeClosed = (wrapper) => wrapper.find('input#filter-include-closed')
+const emptyForm = {
+  agency: '',
+  minPrice: '',
+  maxPrice: '',
+  closeFrom: '',
+  closeTo: '',
+}
+
+describe('SearchFilterPanel (FR-BID-02.13)', () => {
+  afterEach(async () => {
+    await setWidth(originalWidth)
+  })
+
+  it('[1] 협상 체크박스·마감 지난 공고 스위치가 있고 기본은 꺼짐이다', async () => {
+    const wrapper = await mountAt(PC)
+
+    expect(wrapper.find('label[for="filter-negotiation"]').text()).toBe('협상에 의한 계약만')
+    expect(wrapper.find('label[for="filter-include-closed"]').text()).toBe('마감 지난 공고 포함')
+    expect(wrapper.findComponent({ name: 'VCheckbox' }).exists()).toBe(true)
+    expect(wrapper.findComponent({ name: 'VSwitch' }).exists()).toBe(true)
+    expect(negotiation(wrapper).element.checked).toBe(false)
+    expect(includeClosed(wrapper).element.checked).toBe(false)
+  })
+
+  it('[1] filter의 negotiation·includeClosed가 true면 켜짐이다', async () => {
+    const wrapper = await mountAt(PC, { filter: { negotiation: true, includeClosed: true } })
+
+    expect(negotiation(wrapper).element.checked).toBe(true)
+    expect(includeClosed(wrapper).element.checked).toBe(true)
+
+    const onlyOne = await mountAt(PC, { filter: { negotiation: true, includeClosed: false } })
+    expect(negotiation(onlyOne).element.checked).toBe(true)
+    expect(includeClosed(onlyOne).element.checked).toBe(false)
+  })
+
+  it('[2] 칸을 입력하고 토글을 눌러도 apply가 없다', async () => {
+    const wrapper = await mountAt(PC)
+
+    await input(wrapper, 'filter-agency').setValue('행정안전부')
+    await input(wrapper, 'filter-min-price').setValue('1000')
+    await negotiation(wrapper).setValue(true)
+    await includeClosed(wrapper).setValue(true)
+
+    expect(negotiation(wrapper).element.checked).toBe(true)
+    expect(includeClosed(wrapper).element.checked).toBe(true)
+    expect(wrapper.emitted('apply')).toBeUndefined()
+  })
+
+  it('[3] 「적용」을 누르면 칸·토글 값을 담아 apply가 정확히 한 번, 검색어·정렬·쪽 없이 올라온다', async () => {
+    const wrapper = await mountAt(PC)
+    await input(wrapper, 'filter-agency').setValue('행정안전부')
+    await input(wrapper, 'filter-min-price').setValue('1000')
+    select(wrapper).vm.$emit('update:modelValue', 'SW 및 시스템 개발')
+    await includeClosed(wrapper).setValue(true)
+
+    await button(wrapper, '적용').trigger('click')
+
+    expect(wrapper.emitted('apply')).toHaveLength(1)
+    expect(wrapper.emitted('apply')[0]).toStrictEqual([
+      {
+        agency: '행정안전부',
+        minPrice: 1000,
+        category: 'SW 및 시스템 개발',
+        negotiation: false,
+        includeClosed: true,
+      },
+    ])
+  })
+
+  it('[3] 협상 토글을 켜면 negotiation이 true, 칸이 모두 비어도 두 토글은 늘 들어간다', async () => {
+    const wrapper = await mountAt(PC)
+    await negotiation(wrapper).setValue(true)
+
+    await button(wrapper, '적용').trigger('click')
+
+    expect(wrapper.emitted('apply')[0]).toStrictEqual([{ negotiation: true, includeClosed: false }])
+  })
+
+  it('[4] 최소 예산이 숫자가 아니면 「적용」이 비활성이고 눌러도 apply가 없다', async () => {
+    const wrapper = await mountAt(PC)
+    await input(wrapper, 'filter-min-price').setValue('abc')
+
+    const apply = button(wrapper, '적용')
+    expect(apply.attributes('disabled')).toBeDefined()
+    await apply.trigger('click')
+
+    expect(wrapper.emitted('apply')).toBeUndefined()
+
+    await input(wrapper, 'filter-min-price').setValue('1000')
+    expect(button(wrapper, '적용').attributes('disabled')).toBeUndefined()
+  })
+
+  it('[5] 「초기화」는 칸을 비우고 토글을 끄고 빈 필터 apply를 한 번 올린다', async () => {
+    const wrapper = await mountAt(PC, {
+      filter: { ...APPLIED, negotiation: true, includeClosed: true },
+    })
+    await input(wrapper, 'filter-agency').setValue('입력 중')
+
+    await button(wrapper, '초기화').trigger('click')
+
+    expect(fieldValues(wrapper)).toStrictEqual(emptyForm)
+    expect(select(wrapper).props('modelValue')).toBeNull()
+    expect(negotiation(wrapper).element.checked).toBe(false)
+    expect(includeClosed(wrapper).element.checked).toBe(false)
+    expect(wrapper.emitted('apply')).toHaveLength(1)
+    expect(wrapper.emitted('apply')[0]).toStrictEqual([
+      { negotiation: false, includeClosed: false },
+    ])
+  })
+
+  it('[5] 이미 비어 있어도 「초기화」는 apply를 한 번 올린다 (오류가 있어도 누를 수 있다)', async () => {
+    const wrapper = await mountAt(PC)
+    await button(wrapper, '초기화').trigger('click')
+
+    expect(wrapper.emitted('apply')).toHaveLength(1)
+    expect(wrapper.emitted('apply')[0]).toStrictEqual([
+      { negotiation: false, includeClosed: false },
+    ])
+
+    await input(wrapper, 'filter-min-price').setValue('abc')
+    await button(wrapper, '초기화').trigger('click')
+
+    expect(wrapper.emitted('apply')).toHaveLength(2)
+    expect(input(wrapper, 'filter-min-price').element.value).toBe('')
+    expect(wrapper.text()).not.toContain('숫자만 입력해 주세요')
+  })
+
+  it('[6] filter 속성이 바뀌면 칸과 토글이 그 값으로 다시 채워진다', async () => {
+    const wrapper = await mountAt(PC, { filter: { negotiation: true, includeClosed: true } })
+    await input(wrapper, 'filter-agency').setValue('입력 중')
+    await negotiation(wrapper).setValue(false)
+
+    await wrapper.setProps({
+      filter: { agency: '행정안전부', category: '건설', negotiation: true },
+    })
+
+    expect(input(wrapper, 'filter-agency').element.value).toBe('행정안전부')
+    expect(select(wrapper).props('modelValue')).toBe('건설')
+    expect(negotiation(wrapper).element.checked).toBe(true)
+    expect(includeClosed(wrapper).element.checked).toBe(false)
+
+    await wrapper.setProps({ filter: {} })
+
+    expect(fieldValues(wrapper)).toStrictEqual(emptyForm)
+    expect(negotiation(wrapper).element.checked).toBe(false)
+  })
+
+  describe('접기 (md 미만)', () => {
+    const toggle = (wrapper) => button(wrapper, '필터')
+
+    it('[7] 처음에는 접혀 칸이 안 보이고 「필터」 버튼이 aria-expanded=false·aria-controls를 가진다', async () => {
+      const wrapper = await mountAt(MOBILE)
+
+      expect(wrapper.find('input#filter-agency').isVisible()).toBe(false)
+      expect(button(wrapper, '적용').isVisible()).toBe(false)
+      expect(toggle(wrapper).attributes('aria-expanded')).toBe('false')
+      const controls = toggle(wrapper).attributes('aria-controls')
+      expect(wrapper.find(`#${controls}`).exists()).toBe(true)
+      expect(
+        wrapper.find(`#${controls}`).element.contains(input(wrapper, 'filter-agency').element),
+      ).toBe(true)
+    })
+
+    it('[7] 좁은 화면에서도 제목 h2 「필터」가 있고, 그 안에 「필터」 버튼이 있다', async () => {
+      const wrapper = await mountAt(MOBILE)
+
+      const headings = wrapper.findAll('h2')
+      expect(headings).toHaveLength(1)
+      expect(headings[0].text()).toBe('필터')
+      expect(headings[0].element.contains(toggle(wrapper).element)).toBe(true)
+    })
+
+    it('[7] 「필터」를 누르면 펼쳐지고(true) 다시 누르면 접힌다', async () => {
+      const wrapper = await mountAt(MOBILE)
+
+      await toggle(wrapper).trigger('click')
+      expect(toggle(wrapper).attributes('aria-expanded')).toBe('true')
+      expect(wrapper.find('input#filter-agency').isVisible()).toBe(true)
+
+      await toggle(wrapper).trigger('click')
+      expect(toggle(wrapper).attributes('aria-expanded')).toBe('false')
+      expect(wrapper.find('input#filter-agency').isVisible()).toBe(false)
+    })
+
+    it('[7] 적용이 성공하면 접힌다', async () => {
+      const wrapper = await mountAt(MOBILE)
+      await toggle(wrapper).trigger('click')
+      await input(wrapper, 'filter-agency').setValue('행정안전부')
+
+      await button(wrapper, '적용').trigger('click')
+
+      expect(wrapper.emitted('apply')).toHaveLength(1)
+      expect(toggle(wrapper).attributes('aria-expanded')).toBe('false')
+      expect(wrapper.find('input#filter-agency').isVisible()).toBe(false)
+    })
+
+    it('[7] 초기화 뒤에도 접힌다', async () => {
+      const wrapper = await mountAt(MOBILE)
+      await toggle(wrapper).trigger('click')
+
+      await button(wrapper, '초기화').trigger('click')
+
+      expect(wrapper.emitted('apply')).toHaveLength(1)
+      expect(toggle(wrapper).attributes('aria-expanded')).toBe('false')
+      expect(wrapper.find('input#filter-agency').isVisible()).toBe(false)
+    })
+
+    it('[7] 오류로 적용이 막히면 펼친 채로 있다', async () => {
+      const wrapper = await mountAt(MOBILE)
+      await toggle(wrapper).trigger('click')
+      await input(wrapper, 'filter-min-price').setValue('abc')
+
+      await button(wrapper, '적용').trigger('click')
+
+      expect(wrapper.emitted('apply')).toBeUndefined()
+      expect(toggle(wrapper).attributes('aria-expanded')).toBe('true')
+      expect(wrapper.find('input#filter-agency').isVisible()).toBe(true)
+    })
+  })
+
+  it('[8] PC(md 이상)는 「필터」 버튼 없이 늘 펼쳐 있다', async () => {
+    const wrapper = await mountAt(PC)
+
+    expect(wrapper.find('button[aria-expanded]').exists()).toBe(false)
+    expect(wrapper.find('button[aria-controls]').exists()).toBe(false)
+    expect(wrapper.find('input#filter-agency').isVisible()).toBe(true)
+    expect(button(wrapper, '적용').isVisible()).toBe(true)
+    expect(button(wrapper, '초기화').isVisible()).toBe(true)
+    expect(button(wrapper, '필터')).toBeUndefined()
   })
 })
