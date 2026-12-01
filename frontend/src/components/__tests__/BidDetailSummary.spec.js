@@ -1,0 +1,163 @@
+import process from 'node:process'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { mount } from '@vue/test-utils'
+
+import BidDetailSummary from '@/components/BidDetailSummary.vue'
+import { BID_DETAIL_MOCK } from '@/api/mocks/bidDetail'
+
+// FR-BID-03.9 공고 상세 4칸 (체크리스트 1~10, 11번은 사람이 화면으로 확인)
+
+// 현재 시각: 2026-12-03 10:00 KST (목)
+const NOW = new Date('2026-12-03T10:00:00+09:00')
+
+function mountSummary(overrides = {}) {
+  return mount(BidDetailSummary, {
+    props: { bid: { ...BID_DETAIL_MOCK, ...overrides }, now: NOW },
+  })
+}
+
+function cell(wrapper, index) {
+  const c = wrapper.findAll('.bid-detail-summary__cell')[index]
+  return {
+    label: c.find('.bid-detail-summary__label').text(),
+    value: c.find('.bid-detail-summary__value'),
+  }
+}
+
+const AMOUNT = 0
+const BUDGET = 1
+const CLOSE = 2
+const OPEN = 3
+
+// 실행 환경 시간대가 UTC여도 KST여도 같은 글자가 나와야 한다 (FR-BID-03 정한 것 18번)
+describe.each(['UTC', 'Asia/Seoul'])('실행 환경 시간대 %s', (tz) => {
+  const originalTz = process.env.TZ
+
+  beforeAll(() => {
+    process.env.TZ = tz
+  })
+
+  afterAll(() => {
+    if (originalTz === undefined) {
+      delete process.env.TZ
+    } else {
+      process.env.TZ = originalTz
+    }
+  })
+
+  it(`[시간대 확인] 실행 환경 시간대가 ${tz}로 바뀌어 있다`, () => {
+    const expectedOffset = tz === 'UTC' ? 0 : -540
+    expect(new Date('2026-12-03T00:00:00Z').getTimezoneOffset()).toBe(expectedOffset)
+  })
+
+  it('[1] 칸 이름이 추정가격·배정예산·입찰마감·개찰일시 순서다', () => {
+    const wrapper = mountSummary()
+    const labels = wrapper.findAll('.bid-detail-summary__label').map((label) => label.text())
+    expect(labels).toEqual(['추정가격', '배정예산', '입찰마감', '개찰일시'])
+  })
+
+  it('[2] 샘플 금액은 「14억 181만원」·「15억 5,356만원」이다', () => {
+    const wrapper = mountSummary({ estimatedPrice: 1401818182, budgetAmount: 1553562760 })
+    expect(cell(wrapper, AMOUNT).value.text()).toBe('14억 181만원')
+    expect(cell(wrapper, BUDGET).value.text()).toBe('15억 5,356만원')
+  })
+
+  it('[3] 둘 다 1원이면 둘 다 「미공개」다', () => {
+    const wrapper = mountSummary({ estimatedPrice: 1, budgetAmount: 1 })
+    expect(cell(wrapper, AMOUNT).value.text()).toBe('미공개')
+    expect(cell(wrapper, BUDGET).value.text()).toBe('미공개')
+  })
+
+  it('[3] 추정가격 null·배정예산 있음이면 칸마다 따로 「미공개」·금액이다', () => {
+    const wrapper = mountSummary({ estimatedPrice: null, budgetAmount: 120000000 })
+    expect(cell(wrapper, AMOUNT).value.text()).toBe('미공개')
+    expect(cell(wrapper, BUDGET).value.text()).toBe('1억 2,000만원')
+  })
+
+  it('[4] 마감이 오늘 17:00이면 「12/03 (목) 17:00 · D-day」이고 빨강이다', () => {
+    const wrapper = mountSummary({ closeAt: '2026-12-03T17:00:00+09:00' })
+    const { value } = cell(wrapper, CLOSE)
+    expect(value.text()).toBe('12/03 (목) 17:00 · D-day')
+    expect(value.classes()).toContain('text-error')
+  })
+
+  it('[4] 마감이 12/06 17:00이면 「12/06 (일) 17:00 · D-3」이고 빨강이다', () => {
+    const wrapper = mountSummary({ closeAt: '2026-12-06T17:00:00+09:00' })
+    const { value } = cell(wrapper, CLOSE)
+    expect(value.text()).toBe('12/06 (일) 17:00 · D-3')
+    expect(value.classes()).toContain('text-error')
+  })
+
+  it('[5] 마감이 12/07 10:00이면 「12/07 (월) 10:00 · D-4」이고 색 클래스가 없다', () => {
+    const wrapper = mountSummary({ closeAt: '2026-12-07T10:00:00+09:00' })
+    const { value } = cell(wrapper, CLOSE)
+    expect(value.text()).toBe('12/07 (월) 10:00 · D-4')
+    expect(value.classes()).not.toContain('text-error')
+    expect(value.classes()).not.toContain('text-grey')
+  })
+
+  it('[6] 마감이 지났으면 「12/03 (목) 09:59 · 마감」이고 회색이다', () => {
+    const wrapper = mountSummary({ closeAt: '2026-12-03T09:59:00+09:00' })
+    const { value } = cell(wrapper, CLOSE)
+    expect(value.text()).toBe('12/03 (목) 09:59 · 마감')
+    expect(value.classes()).toContain('text-grey')
+    expect(value.classes()).not.toContain('text-error')
+  })
+
+  it('[7] closeAt이 null이면 「마감일 미정」이고 색 클래스가 없다', () => {
+    const wrapper = mountSummary({ closeAt: null })
+    const { value } = cell(wrapper, CLOSE)
+    expect(value.text()).toBe('마감일 미정')
+    expect(value.classes()).not.toContain('text-error')
+    expect(value.classes()).not.toContain('text-grey')
+  })
+
+  it('[8] openAt 12/04 11:00이면 「12/04 (금) 11:00」이다', () => {
+    const wrapper = mountSummary({ openAt: '2026-12-04T11:00:00+09:00' })
+    expect(cell(wrapper, OPEN).value.text()).toBe('12/04 (금) 11:00')
+  })
+
+  it('[8] openAt이 null이면 「미정」이다', () => {
+    const wrapper = mountSummary({ openAt: null })
+    expect(cell(wrapper, OPEN).value.text()).toBe('미정')
+  })
+
+  it('[9] 직찰(closeAt·openAt 같은 값)이면 두 칸 모두 그대로 보인다', () => {
+    const wrapper = mountSummary({
+      bidNoticeNo: 'R26BK01774551',
+      closeAt: '2026-11-04T14:30:00+09:00',
+      openAt: '2026-11-04T14:30:00+09:00',
+    })
+    expect(cell(wrapper, CLOSE).value.text()).toBe('11/04 (수) 14:30 · 마감')
+    expect(cell(wrapper, OPEN).value.text()).toBe('11/04 (수) 14:30')
+  })
+
+  it('[10] 취소 + 마감 12/06 17:00이면 날짜만 보이고 빨강이 없다', () => {
+    const wrapper = mountSummary({ status: 'CANCELED', closeAt: '2026-12-06T17:00:00+09:00' })
+    const { value } = cell(wrapper, CLOSE)
+    expect(value.text()).toBe('12/06 (일) 17:00')
+    expect(value.classes()).not.toContain('text-error')
+  })
+
+  it('[10] 취소 + 마감 12/03 09:59이면 날짜만 보이고 회색이 없다', () => {
+    const wrapper = mountSummary({ status: 'CANCELED', closeAt: '2026-12-03T09:59:00+09:00' })
+    const { value } = cell(wrapper, CLOSE)
+    expect(value.text()).toBe('12/03 (목) 09:59')
+    expect(value.classes()).not.toContain('text-grey')
+  })
+
+  it('[10] 취소 + 마감 null이면 「마감일 미정」이다', () => {
+    const wrapper = mountSummary({ status: 'CANCELED', closeAt: null })
+    expect(cell(wrapper, CLOSE).value.text()).toBe('마감일 미정')
+  })
+
+  it.each(['ACTIVE', 'canceled', 'UNKNOWN', null])(
+    '[10] status가 %s이면 취소가 아니라 D-day가 붙는다',
+    (status) => {
+      const wrapper = mountSummary({ status, closeAt: '2026-12-06T17:00:00+09:00' })
+      const { value } = cell(wrapper, CLOSE)
+      expect(value.text()).toBe('12/06 (일) 17:00 · D-3')
+      expect(value.classes()).toContain('text-error')
+    },
+  )
+})
