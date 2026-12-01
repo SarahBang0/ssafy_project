@@ -1,5 +1,5 @@
 # FR-USER-02.3 보호 API 인증
-이슈 #151 · PR (미정) · 수용 기준 [USER.md 「FR-USER-02.3」](../../requirements/USER.md) · 결정 [D-58](../../decisions/D-58-보호-API-인증-구조.md) · 커밋 수용 기준 5561c2d / Red 01bf1e5 / Green c7225b5 · `--fast`
+이슈 #151 · PR #198 · 수용 기준 [USER.md 「FR-USER-02.3」](../../requirements/USER.md) · 결정 [D-58](../../decisions/D-58-보호-API-인증-구조.md) · 커밋 수용 기준 5561c2d / Red 01bf1e5 / Green c7225b5 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 | 질문 | 대안 | 고른 것 | 이유 |
