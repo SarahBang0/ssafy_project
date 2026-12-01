@@ -6,7 +6,7 @@ argument-hint: 세부 요구사항 ID 또는 BUG ID (예: FR-MATCH-01.1, BUG-23)
 
 1. 대상 ID와 이슈 번호를 확인한다 (인자 → 브랜치 이름 → `docs/requirements/<영역>.md`의 `#번호` 순서).
 2. 커밋되지 않은 변경이 있으면 보여 주고, 사용자가 코드를 이해했는지 확인한 뒤 커밋한다. 이해가 안 된 부분이 있으면 설명부터 한다.
-3. 전체 테스트: 이번 `/tdd`의 reviewer가 전체 통과를 확인한 뒤 코드·테스트가 바뀌지 않았으면 다시 돌리지 않는다. 바뀌었거나(develop 받기·리뷰 반영 등) reviewer 판정이 없으면 `./gradlew test`(`--rerun-tasks` 없이)를 한 번 돌린다. 실패가 있으면 PR을 만들지 않고 보고한다.
+3. 전체 테스트: 이번 `/tdd`의 reviewer가 전체 통과를 확인한 뒤 코드·테스트가 바뀌지 않았으면 다시 돌리지 않는다. 바뀌었거나(develop 받기·리뷰 반영 등) reviewer 판정이 없으면 전체 테스트를 한 번 돌린다: 백엔드 `cd backend && ./gradlew test`(`--rerun-tasks` 없이), 프론트 `cd frontend && npm test`. 실패가 있으면 PR을 만들지 않고 보고한다.
 4. 이번 `/tdd`의 reviewer 판정이 있으면 가져온다. 없으면 `reviewer`를 한 번 돌린다 (Red 커밋은 `git log --grep "^test: .*(<ID>)"`로 찾는다. 커밋 형식: `test: 실패 테스트 작성 (<ID>)`).
 5. 어사이니(본인)와 리뷰어(상대 팀원)를 정한다. 기본값: 어사이니 `@me`, 리뷰어는 상대 팀원(`SarahBang0` ↔ `yejinina`). 기본값을 보여 주고 바꿀지 묻는다. **둘 중 하나라도 비어 있으면 PR을 만들지 않는다.**
 6. `github-manager` **초안 모드** → PR 제목·본문·대상 브랜치를 받는다. `/tdd` 작업이면 본문에 TDD 기록 파일(`docs/tdd/…`) 링크를 넣는다 (D-46).
