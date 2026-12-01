@@ -1,5 +1,5 @@
 # FR-BID-02.21 분류 선택지 API 연결
-이슈 #264 · PR #  - Event subscriptions are in preview and may not be enabled for your account. · 수용 기준 [BID.md 「FR-BID-02.21」](../../requirements/BID.md) · 결정 [D-61](../../decisions/D-61-분류-선택지-목록-API.md) · 커밋 수용 기준 fdf3f9a / Red 295f049 / Green df7f7f5
+이슈 #264 · PR #266 · 수용 기준 [BID.md 「FR-BID-02.21」](../../requirements/BID.md) · 결정 [D-61](../../decisions/D-61-분류-선택지-목록-API.md) · 커밋 수용 기준 fdf3f9a / Red 295f049 / Green df7f7f5
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 
