@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.member.mapper.MemberMapper">
+
+  <select id="findByEmail" resultType="com.ssafy.bidalarm.member.dto.MemberRow">
+    SELECT m.id, m.company_id, m.email, m.password_hash, m.name, m.role, m.status,
+           c.name AS company_name
+    FROM member m
+    JOIN company c ON c.id = m.company_id
+    WHERE m.email = #{email}
+  </select>
+
+  <insert id="insertRefreshToken">
+    INSERT INTO refresh_token (member_id, token_hash, expires_at)
+    VALUES (#{memberId}, #{tokenHash}, #{expiresAt})
+  </insert>
+</mapper>
