@@ -37,6 +37,7 @@ export function unwatchPreSpec(preSpecNo) {
 }
 
 // 메모는 고치지 않고 그대로 보낸다 (공백 정리는 서버).
+// 메모를 지울 때는 null을 보낸다. undefined면 JSON에서 memo가 빠져 {}가 가고 서버는 400이다 (#305 리뷰).
 export function saveBidMemo(bidNo, memo) {
   return withNo(bidNo, (no) => http.patch(`/watches/${no}/memo`, { memo }))
 }
