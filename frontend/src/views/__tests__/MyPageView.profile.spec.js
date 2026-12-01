@@ -181,7 +181,7 @@ describe('MyPageView 내 정보 불러오기 (FR-USER-05.8)', () => {
     const w = mount(MyPageView)
     await flushPromises()
 
-    expect(w.find('[data-testid="mypage-card-password"]').text()).toBe('비밀번호 변경')
+    expect(w.find('[data-testid="mypage-card-password"] h2').text()).toBe('비밀번호 변경')
     expect(w.find('[data-testid="mypage-card-withdraw"]').text()).toBe('회원 탈퇴')
   })
 
