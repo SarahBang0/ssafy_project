@@ -12,3 +12,7 @@ mybatis:
   mapper-locations: classpath*:mapper/**/*.xml
   configuration:
     map-underscore-to-camel-case: true
+
+auth:
+  jwt:
+    secret: test-only-fake-jwt-secret-key-not-for-production-0123456789
