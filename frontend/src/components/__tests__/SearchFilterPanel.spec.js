@@ -523,3 +523,57 @@ describe('SearchFilterPanel (FR-BID-02.13)', () => {
     expect(button(wrapper, '필터')).toBeUndefined()
   })
 })
+
+// FR-BID-02.21 분류 선택지: 대분류 제목 줄(고를 수 없음)과 「이름 (건수)」 선택지를 받아도 값은 이름 문자열
+// 02.12 [4]의 이름 문자열 배열 테스트는 그대로 둔다.
+const CATEGORY_ITEMS = [
+  { type: 'subheader', title: '용역' },
+  { title: 'SW 및 시스템 개발 (2)', value: 'SW 및 시스템 개발' },
+  { title: '교육서비스 (1)', value: '교육서비스' },
+  { type: 'subheader', title: '기타' },
+  { title: '임대 (0)', value: '임대' },
+]
+
+async function openCategoryMenu(wrapper) {
+  await select(wrapper).find('.v-field').trigger('mousedown')
+  await new Promise((resolve) => setTimeout(resolve, 50))
+}
+const menuTexts = (selector) =>
+  [...document.body.querySelectorAll(selector)].map((el) => el.textContent.trim())
+
+describe('SearchFilterPanel (FR-BID-02.21)', () => {
+  it('[7] 분류 목록을 열면 제목 줄 「용역」·「기타」가 보이지만 고를 수 없고, 「SW 및 시스템 개발 (2)」가 보인다', async () => {
+    const wrapper = mountPanel({ categories: CATEGORY_ITEMS })
+
+    await openCategoryMenu(wrapper)
+
+    expect(menuTexts('.v-list-subheader')).toStrictEqual(['용역', '기타'])
+    expect(menuTexts('.v-list-item')).toContain('SW 및 시스템 개발 (2)')
+    // 제목 줄은 고르는 칸(list-item)이 아니다
+    expect(menuTexts('.v-list-item')).not.toContain('용역')
+    expect(menuTexts('.v-list-item')).not.toContain('기타')
+    // 제목 줄을 눌러도 값이 바뀌지 않는다
+    document.body.querySelector('.v-list-subheader').click()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(wrapper.vm.values).toStrictEqual({})
+  })
+
+  it('[8] 「SW 및 시스템 개발 (2)」를 고르고 「적용」하면 값은 이름만이고, 칸에도 「(2)」 없이 이름만 보인다', async () => {
+    const wrapper = mountPanel({ categories: CATEGORY_ITEMS })
+    await openCategoryMenu(wrapper)
+    const target = [...document.body.querySelectorAll('.v-list-item')].find(
+      (el) => el.textContent.trim() === 'SW 및 시스템 개발 (2)',
+    )
+    expect(target, '「SW 및 시스템 개발 (2)」 선택지가 있어야 한다').toBeDefined()
+    target.click()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+
+    await button(wrapper, '적용').trigger('click')
+
+    expect(wrapper.emitted('apply')).toHaveLength(1)
+    expect(wrapper.emitted('apply')[0][0]).toMatchObject({ category: 'SW 및 시스템 개발' })
+    const shown = wrapper.find('.v-select__selection').text()
+    expect(shown).toBe('SW 및 시스템 개발')
+    expect(shown).not.toContain('(2)')
+  })
+})
