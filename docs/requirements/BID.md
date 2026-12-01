@@ -506,6 +506,7 @@
 - 중분류 NULL 공고는 행이 없다 (대분류만 있어도). 대분류 NULL·중분류 「기타 용역」 → 대분류 NULL 행.
 - 같은 중분류가 대분류 X·Y에 있으면 행이 둘 (합치기는 02.19). 대소문자만 다른 이름도 행이 따로다.
 - Clock = 2026-12-03T01:00:00Z(KST 10:00)으로 주어도 정각 공고를 센다 (UTC로 판정하지 않는다). 테이블이 비었으면 빈 목록.
+- → 매퍼는 `BidCategoryMapper.countByCategory(now)`이고 `now`는 KST `LocalDateTime`이다. 행은 record `BidCategoryCount(largeName, midName, count)`이고 행 순서는 정하지 않는다 (정렬은 02.19). 「UTC Clock이어도 KST」 케이스는 Clock을 받는 02.19로 옮긴다 (`/tdd` 2026-12-01).
 
 ### FR-BID-02.19 분류 목록 조립 (서비스)
 - 서비스(`BidCategoryReader` 가칭)가 매퍼(가짜 행 목록)와 `CollectLogMapper.findLastBidSuccessEnd()`(가짜)로 정한 것 55번 모양을 만든다. DB 없이 테스트한다.
@@ -513,6 +514,7 @@
 - 겹침 (52번): 「임대」 X 3 · Y 1 → X에만 「임대」 4, Y에 다른 중분류가 없으면 Y 묶음 없음. X 2 · Y 2 → 이름순 앞(X). X 0 · Y 0 → X에 0. 대분류 없음 2 · X 2 → X. 대분류 없음 3 · X 2 → `largeName` null 묶음.
 - 정렬 (54번): 묶음 P(합 5)·Q(합 5)·R(합 9)·null(합 20) → R, P, Q, null. P 안 (a 2, c 2, b 1) → a, c, b. 묶음 건수는 겹침을 옮긴 뒤의 합이다 (위 「임대」 4는 X 합에 들어간다).
 - `collectedAt`은 가짜가 준 값 그대로, 없으면 null. 행이 없으면 `groups` 빈 목록 + `collectedAt` 그대로.
+- (02.18에서 옮김) Clock = 2026-12-03T01:00:00Z(UTC)이면 매퍼에 `now` = 2026-12-03T10:00(KST)이 넘어간다.
 
 ### FR-BID-02.20 `GET /api/bids/categories`
 - MockMvc 컨트롤러 테스트 (서비스는 가짜). Authorization 헤더 없이 200 + 공통 응답, 정한 것 55번 모양. `largeName` null 키가 남고 `collectedAt`은 `+09:00`, null이면 null 키가 남는다.
