@@ -67,3 +67,4 @@
 | 2026-12-01 | `/tdd`: 예시 값 숫자는 실제로 세기, 「회귀 보호」 케이스는 처음부터 통과 허용 | 01.1 수용 기준 `" abc1234 "` 10자 오타를 Red에서야 찾음. 01.1·01.4에 일부러 넣은 회귀 보호 테스트가 빠른 모드 「처음부터 통과면 멈춤」에 걸림 | 방지은 (Claude) |
 | 2026-12-01 | reviewer: 테스트는 `--rerun-tasks`, 쌓은 브랜치는 앞 브랜치 기준으로 범위 검사 | Gradle UP-TO-DATE로 옛 결과를 볼 뻔함, 쌓은 브랜치를 develop과 비교해 남의 변경이 섞여 보임 | 방지은 (Claude) |
 | 2026-12-01 | `/pr` 11: 쌓은 브랜치는 앞 PR의 리뷰 반영을 바로 받고, 앞 PR 머지 뒤 develop 대상으로 | #212 리뷰 반영 뒤 그 위 01.2가 develop과 `AuthController` 충돌 | 방지은 (Claude) |
+| 2026-12-01 | `/tdd`·`/fix`·`/pr` 테스트 실행 횟수: test-writer·implementer는 이번 테스트 클래스만, 전체는 reviewer 한 번(`--rerun-tasks` 빼기), `/pr`은 그 뒤 코드가 안 바뀌었으면 다시 안 돌림 | TDD 한 번에 전체 600여 개를 implementer·reviewer·지휘자가 3번 돌려 한 사이클이 2~3분 늘었다 (12/01 USER-05.1·05.2). `--rerun-tasks`는 컴파일·포맷까지 다시 하고, UP-TO-DATE는 코드가 같을 때만 떠서 강제 재실행이 필요 없었다 (D-60 reviewer 줄을 바꿈) | 방지은 (Claude) |

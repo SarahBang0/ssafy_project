@@ -49,6 +49,7 @@ argument-hint: 세부 요구사항 ID [--fast] (예: FR-MATCH-01.1, FR-MATCH-01.
 
 ## 3. Green: `implementer`
 - 실패 테스트와 메시지를 전달한다. 3번 시도해도 통과 못 하면 멈추고 보고한다.
+- 테스트 실행: test-writer·implementer는 이번 테스트 클래스만, 전체 테스트는 4단계 reviewer가 한 번 (12/01). 지휘자도 따로 전체를 돌리지 않는다.
 - implementer가 "테스트가 잘못됐다"고 하면 테스트를 고치지 않고 사용자에게 묻는다.
 
 ## 4. 리뷰: `reviewer`
