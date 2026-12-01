@@ -1,5 +1,5 @@
 # FR-BID-02.18 분류 건수 조회 (매퍼)
-이슈 #232 · PR (미정) · 수용 기준 [BID.md 「FR-BID-02.18」](../../requirements/BID.md) · 결정 [D-61](../../decisions/D-61-분류-선택지-목록-API.md) · 커밋 수용 기준·케이스 표 db3b6c7 / Red 476758b (대소문자 단언 제외 cf98c77) / Green c30874b · `--fast`(케이스 표 승인 뒤)
+이슈 #232 · PR #257 (#256 위에 쌓음) · 수용 기준 [BID.md 「FR-BID-02.18」](../../requirements/BID.md) · 결정 [D-61](../../decisions/D-61-분류-선택지-목록-API.md) · 커밋 수용 기준·케이스 표 db3b6c7 / Red 476758b (대소문자 단언 제외 cf98c77) / Green c30874b · `--fast`(케이스 표 승인 뒤)
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 
