@@ -4,6 +4,7 @@ import com.ssafy.bidalarm.global.exception.BusinessException;
 import com.ssafy.bidalarm.global.exception.ErrorCode;
 import com.ssafy.bidalarm.member.dto.MemberInfo;
 import com.ssafy.bidalarm.member.mapper.MemberMapper;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 /** 내 정보 조회. FR-USER-05.1 */
@@ -12,10 +13,31 @@ public class MemberService {
 
   private final MemberMapper memberMapper;
   private final MemberInputValidator validator;
+  private final PasswordEncoder passwordEncoder;
 
-  public MemberService(MemberMapper memberMapper, MemberInputValidator validator) {
+  public MemberService(
+      MemberMapper memberMapper, MemberInputValidator validator, PasswordEncoder passwordEncoder) {
     this.memberMapper = memberMapper;
     this.validator = validator;
+    this.passwordEncoder = passwordEncoder;
+  }
+
+  /** 비밀번호 변경. FR-USER-05.3 */
+  public void changePassword(long memberId, String currentPassword, String newPassword) {
+    String hash = memberMapper.findActivePasswordHashById(memberId);
+    if (hash == null) {
+      throw new BusinessException(ErrorCode.UNAUTHORIZED);
+    }
+    validator.validatePassword(newPassword);
+    if (currentPassword == null || !passwordEncoder.matches(currentPassword, hash)) {
+      throw new BusinessException(ErrorCode.INVALID_CURRENT_PASSWORD);
+    }
+    if (newPassword.equals(currentPassword)) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT, "현재 비밀번호와 다른 비밀번호를 입력해 주세요");
+    }
+    if (memberMapper.updatePasswordHash(memberId, passwordEncoder.encode(newPassword)) == 0) {
+      throw new BusinessException(ErrorCode.UNAUTHORIZED);
+    }
   }
 
   public MemberInfo getMyInfo(long memberId) {

@@ -20,6 +20,12 @@ public interface MemberMapper {
   /** ACTIVE 회원의 이름만 바꾼다. 바뀐 행 수(그사이 탈퇴했으면 0). FR-USER-05.2 */
   int updateName(@Param("id") long id, @Param("name") String name);
 
+  /** ACTIVE 회원의 비밀번호 해시. 없거나 INACTIVE면 null. FR-USER-05.3 */
+  String findActivePasswordHashById(@Param("id") long id);
+
+  /** ACTIVE 회원의 비밀번호 해시만 바꾼다. 바뀐 행 수(그사이 탈퇴했으면 0). FR-USER-05.3 */
+  int updatePasswordHash(@Param("id") long id, @Param("passwordHash") String passwordHash);
+
   /** 상태와 상관없이 같은 이메일의 회원이 있는지. FR-USER-01.2 */
   boolean existsByEmail(@Param("email") String email);
 
