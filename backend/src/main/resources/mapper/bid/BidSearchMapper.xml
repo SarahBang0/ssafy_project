@@ -21,6 +21,18 @@
     <if test="agency != null">
       AND LOWER(bn.demand_agency_name) LIKE CONCAT('%', LOWER(#{agency}), '%') ESCAPE '!'
     </if>
+    <if test="minPrice != null">
+      AND (<include refid="displayPrice"/>) &gt;= #{minPrice}
+    </if>
+    <if test="maxPrice != null">
+      AND (<include refid="displayPrice"/>) &lt;= #{maxPrice}
+    </if>
+    <if test="closeFromAt != null">
+      AND bn.close_at &gt;= #{closeFromAt}
+    </if>
+    <if test="closeToBefore != null">
+      AND bn.close_at &lt; #{closeToBefore}
+    </if>
   </sql>
 
   <sql id="displayPrice">
