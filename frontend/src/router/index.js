@@ -3,6 +3,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import BidDetailView from '@/views/BidDetailView.vue'
 import HomeView from '@/views/HomeView.vue'
+import LoginView from '@/views/LoginView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
 
 // 앱 시작 때 재발급이 끝나기를 기다리는 전역 가드 (FR-USER-02.6). 보호 화면 판단은 하지 않는다.
@@ -31,6 +32,8 @@ const router = createRouter({
     { path: '/', name: 'home', component: HomeView },
     // 공고 상세는 로그인 없이 본다 (FR-BID-03.12)
     { path: '/bids/:bidNo', name: 'bid-detail', component: BidDetailView },
+    // 로그인한 사람이 열면 requireAuth가 /recommended로 보낸다 (FR-USER-02.9)
+    { path: '/login', name: 'login', component: LoginView },
     // 없는 주소는 맨 아래에 둔다
     { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView },
   ],
