@@ -152,3 +152,5 @@
 | 2026-12-01 | FR-BID-02.19 | `ZoneId.of("Asia/Seoul")`이 `ClockConfig`·`CollectRangeCalculator`·`InitialLoadRangeCalculator`·`TodayBidReader`·`BidCategoryService`에 따로 있다. 공용 KST 상수(예: `global/`)로 모을지 정한다 (02.19 refactorer 발견) | 개선 | |
 | 2026-12-01 | FR-BID-02.10 | (처리) 위 「Axios `[`·`]` → Tomcat 400 확인 필요」 줄 → 문제 없음: Axios 1.21.1은 쿼리 값의 `[`·`]`를 `%5B`·`%5D`로 인코딩한다 (예진 12/1 실제 요청 확인, #248 backlog 줄). fix 이슈 만들지 않음 | 버그 | 처리 |
 | 2026-12-01 | FR-BID-02.19 | (#258 예진 리뷰 참고) `BidCategoryServiceTest` 1·3번은 건수 많은 쪽이 이름도 앞서(`SW`<`sw`, X<Y) 「건수 많은 표기·대분류」 규칙을 이름순만 쓰는 코드로 바꿔도 통과한다. 「sw 2 · SW 1 → sw」, 「Y 3 · X 1 → Y」 케이스를 더하면 규칙이 고정된다 | 개선 | |
+| 2026-12-01 | FR-MATCH-01 | `SecurityConfig`의 `GET /api/bids/*` 공개 규칙이 앞으로 만들 `GET /api/bids/recommended`(로그인 필요)까지 공개로 연다. MATCH-01에서 `recommended`를 공개 규칙보다 앞에 `authenticated()`로 둔다 (`/api/bids/categories`가 이 규칙에 기대니 규칙은 남긴다. #295 예진 지적, 지은 확인) | 버그 | |
+| 2026-12-01 | FR-BID-02.18 | BID.md 「범위 밖」 첫 줄 「분류 선택지 목록 API (정한 것 18번)」는 02.18~02.20으로 만들었다. → 줄을 붙인다 (#266 리뷰) | 문서 | |
