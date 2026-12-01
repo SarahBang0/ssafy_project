@@ -11,9 +11,11 @@ import org.springframework.stereotype.Service;
 public class MemberService {
 
   private final MemberMapper memberMapper;
+  private final MemberInputValidator validator;
 
-  public MemberService(MemberMapper memberMapper) {
+  public MemberService(MemberMapper memberMapper, MemberInputValidator validator) {
     this.memberMapper = memberMapper;
+    this.validator = validator;
   }
 
   public MemberInfo getMyInfo(long memberId) {
@@ -22,5 +24,21 @@ public class MemberService {
       throw new BusinessException(ErrorCode.UNAUTHORIZED);
     }
     return member;
+  }
+
+  public MemberInfo updateName(long memberId, String name) {
+    MemberInfo member = getMyInfo(memberId);
+    String normalized = validator.normalizeName(name);
+    if (memberMapper.updateName(memberId, normalized) == 0) {
+      // 확인 뒤 저장 전에 탈퇴했다 (정한 것 9번)
+      throw new BusinessException(ErrorCode.UNAUTHORIZED);
+    }
+    return new MemberInfo(
+        member.id(),
+        normalized,
+        member.email(),
+        member.role(),
+        member.companyId(),
+        member.companyName());
   }
 }

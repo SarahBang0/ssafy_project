@@ -345,6 +345,7 @@
 - `name`이 null·`""`·공백뿐·51자 · 본문 `{}` → 400 `INVALID_INPUT` 「이름은 1~50자로 입력해 주세요」, DB 그대로. 본문 없음 → 400 (정한 것 14번).
 - 본문에 `email`·`role`·`companyId`·`status`가 같이 와도 무시하고 바뀌지 않는다.
 - 회원 INACTIVE·없음 → 401. INACTIVE 회원이 틀린 이름을 보내도 401 (정한 것 12번). Access 없음 → 401.
+- → 지금과 같은 이름은 200, 값 그대로. 본문 없음은 Spring이 회원 확인 전에 막아 INACTIVE여도 400 (정한 것 12번 순서는 본문이 있을 때) (`/tdd` 2026-12-01 지은).
 
 ### FR-USER-05.3 비밀번호 변경
 - `PATCH /api/members/me/password`, 요청 `{ currentPassword, newPassword }`.
