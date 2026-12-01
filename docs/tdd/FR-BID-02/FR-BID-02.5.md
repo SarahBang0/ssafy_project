@@ -1,5 +1,5 @@
 # FR-BID-02.5 분류·협상 + 조합
-이슈 #132 · PR (미정) · 수용 기준 [BID.md 「FR-BID-02.5」](../../requirements/BID.md) · 커밋 수용 기준·케이스 표 e501bc9 / Red 4d80f81 / Green 6de4b5d · `--fast`(케이스 표 승인 뒤)
+이슈 #132 · PR #201 · 수용 기준 [BID.md 「FR-BID-02.5」](../../requirements/BID.md) · 커밋 수용 기준·케이스 표 e501bc9 / Red 4d80f81 / Green 6de4b5d · `--fast`(케이스 표 승인 뒤)
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 
