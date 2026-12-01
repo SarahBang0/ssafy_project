@@ -9,6 +9,7 @@ import com.ssafy.bidalarm.member.mapper.MemberMapper;
 import jakarta.validation.Validation;
 import java.lang.reflect.Proxy;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 /**
  * FR-USER-05.2 #255 리뷰: 회원 확인(ACTIVE) 뒤 저장 전에 같은 회원이 탈퇴하면 저장이 0행이다. 그때 200이 아니라 401이어야 한다 (정한 것 9번,
@@ -38,7 +39,8 @@ class MemberUpdateNameRaceTest {
     MemberService service =
         new MemberService(
             withdrawnBetweenCheckAndUpdate(),
-            new MemberInputValidator(Validation.buildDefaultValidatorFactory().getValidator()));
+            new MemberInputValidator(Validation.buildDefaultValidatorFactory().getValidator()),
+            new BCryptPasswordEncoder());
 
     // When / Then
     assertThatThrownBy(() -> service.updateName(1L, "홍길순"))
