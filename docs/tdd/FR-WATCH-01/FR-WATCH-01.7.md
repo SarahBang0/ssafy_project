@@ -1,5 +1,5 @@
 # FR-WATCH-01.7 홈·검색·상세 연결과 상태 갱신
-이슈 #288 · PR (미정) (#307 위에 쌓음) · 수용 기준 [WATCH.md 「FR-WATCH-01.7」](../../requirements/WATCH.md) · 커밋 Red 27b22ed (+ 테스트 환경 379fd0d) / Green ff35e11 · `--fast`
+이슈 #288 · PR #311 (#307 위에 쌓음) · 수용 기준 [WATCH.md 「FR-WATCH-01.7」](../../requirements/WATCH.md) · 커밋 Red 27b22ed (+ 테스트 환경 379fd0d) / Green ff35e11 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 수용 기준 6줄과 정한 것 12번이 연결 화면·문구·자리·재조회를 정했다. 지휘자가 정하고 케이스 표와 함께 승인받은 것:
