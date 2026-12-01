@@ -1,5 +1,5 @@
 # FR-BID-02.3 텍스트 조건 (키워드·수요기관)
-이슈 #130 · PR (미정) · 수용 기준 [BID.md 「FR-BID-02.3」](../../requirements/BID.md) · 커밋 수용 기준 62ab617 / Red ae637d8 / Green 6367e2d
+이슈 #130 · PR #178 · 수용 기준 [BID.md 「FR-BID-02.3」](../../requirements/BID.md) · 커밋 수용 기준 62ab617 / Red ae637d8 / Green 6367e2d
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 
