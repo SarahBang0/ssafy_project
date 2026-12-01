@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { getCategories } from '@/api/categories'
+import { toCategoryItems } from '@/utils/categoryItems'
 import ListPagination from '@/components/ListPagination.vue'
 import SearchFilterPanel from '@/components/SearchFilterPanel.vue'
 import SearchResultBar from '@/components/SearchResultBar.vue'
@@ -100,8 +101,8 @@ const showPagination = computed(
 
 const categories = ref([])
 getCategories().then(
-  (names) => {
-    categories.value = names
+  (data) => {
+    categories.value = toCategoryItems(data?.groups)
   },
   () => {}, // 분류를 못 받아도 검색은 쓴다 (선택지만 비어 있다)
 )
