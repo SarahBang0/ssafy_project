@@ -154,10 +154,25 @@ class InitialBidLoaderTest {
     loader.load();
 
     // Then
+    // BUG-172: 조회 기간 7일 미만 → 6일 창으로 나눠 부름
     InOrder order = inOrder(client);
-    order.verify(client).fetchPage("202608301400", "202609301400", 1, 999);
-    order.verify(client).fetchPage("202609301400", "202610301400", 1, 999);
-    order.verify(client).fetchPage("202610301400", "202611301400", 1, 999);
+    order.verify(client).fetchPage("202608301400", "202609051400", 1, 999);
+    order.verify(client).fetchPage("202609051400", "202609111400", 1, 999);
+    order.verify(client).fetchPage("202609111400", "202609171400", 1, 999);
+    order.verify(client).fetchPage("202609171400", "202609231400", 1, 999);
+    order.verify(client).fetchPage("202609231400", "202609291400", 1, 999);
+    order.verify(client).fetchPage("202609291400", "202609301400", 1, 999);
+    order.verify(client).fetchPage("202609301400", "202610061400", 1, 999);
+    order.verify(client).fetchPage("202610061400", "202610121400", 1, 999);
+    order.verify(client).fetchPage("202610121400", "202610181400", 1, 999);
+    order.verify(client).fetchPage("202610181400", "202610241400", 1, 999);
+    order.verify(client).fetchPage("202610241400", "202610301400", 1, 999);
+    order.verify(client).fetchPage("202610301400", "202611051400", 1, 999);
+    order.verify(client).fetchPage("202611051400", "202611111400", 1, 999);
+    order.verify(client).fetchPage("202611111400", "202611171400", 1, 999);
+    order.verify(client).fetchPage("202611171400", "202611231400", 1, 999);
+    order.verify(client).fetchPage("202611231400", "202611291400", 1, 999);
+    order.verify(client).fetchPage("202611291400", "202611301400", 1, 999);
     assertThat(count("bid_notice")).isGreaterThan(0);
     List<Map<String, Object>> rows =
         jdbc.queryForList("SELECT * FROM collect_log WHERE job_type = 'BID'");
@@ -201,7 +216,8 @@ class InitialBidLoaderTest {
     IngestResult result = loader.load();
 
     // Then
-    assertThat(result).isEqualTo(new IngestResult(3, 0, 0));
+    // BUG-172: 조회 기간 7일 미만 → 6일 창으로 나눠 부름
+    assertThat(result).isEqualTo(new IngestResult(17, 0, 0));
     assertThat(bidSuccessCount(START, NOW)).isEqualTo(1);
   }
 
@@ -233,10 +249,25 @@ class InitialBidLoaderTest {
     loader.load();
 
     // Then
+    // BUG-172: 조회 기간 7일 미만 → 6일 창으로 나눠 부름
     InOrder order = inOrder(client);
-    order.verify(client).fetchPage("202608301400", "202609301400", 1, 999);
-    order.verify(client).fetchPage("202609301400", "202610301400", 1, 999);
-    order.verify(client).fetchPage("202610301400", "202611301400", 1, 999);
+    order.verify(client).fetchPage("202608301400", "202609051400", 1, 999);
+    order.verify(client).fetchPage("202609051400", "202609111400", 1, 999);
+    order.verify(client).fetchPage("202609111400", "202609171400", 1, 999);
+    order.verify(client).fetchPage("202609171400", "202609231400", 1, 999);
+    order.verify(client).fetchPage("202609231400", "202609291400", 1, 999);
+    order.verify(client).fetchPage("202609291400", "202609301400", 1, 999);
+    order.verify(client).fetchPage("202609301400", "202610061400", 1, 999);
+    order.verify(client).fetchPage("202610061400", "202610121400", 1, 999);
+    order.verify(client).fetchPage("202610121400", "202610181400", 1, 999);
+    order.verify(client).fetchPage("202610181400", "202610241400", 1, 999);
+    order.verify(client).fetchPage("202610241400", "202610301400", 1, 999);
+    order.verify(client).fetchPage("202610301400", "202611051400", 1, 999);
+    order.verify(client).fetchPage("202611051400", "202611111400", 1, 999);
+    order.verify(client).fetchPage("202611111400", "202611171400", 1, 999);
+    order.verify(client).fetchPage("202611171400", "202611231400", 1, 999);
+    order.verify(client).fetchPage("202611231400", "202611291400", 1, 999);
+    order.verify(client).fetchPage("202611291400", "202611301400", 1, 999);
     assertThat(count("bid_notice")).isEqualTo(10);
     assertThat(bidSuccessCount(START, NOW)).isEqualTo(1);
   }
@@ -268,7 +299,8 @@ class InitialBidLoaderTest {
     loader.load();
 
     // Then
-    verify(client, times(3)).fetchPage(anyString(), anyString(), anyInt(), anyInt());
+    // BUG-172: 조회 기간 7일 미만 → 6일 창으로 나눠 부름
+    verify(client, times(17)).fetchPage(anyString(), anyString(), anyInt(), anyInt());
     assertThat(bidSuccessCount(START, NOW)).isEqualTo(1);
   }
 
