@@ -70,4 +70,12 @@ public class AuthController {
       @CookieValue(name = "refresh_token", required = false) String refreshToken) {
     return ApiResponse.ok(authService.refresh(refreshToken));
   }
+
+  /** 로그아웃. FR-USER-02.5 (빈 껍데기) */
+  @PostMapping("/logout")
+  public ApiResponse<Void> logout(
+      @CookieValue(name = "refresh_token", required = false) String refreshToken) {
+    authService.logout(refreshToken);
+    return ApiResponse.ok(null);
+  }
 }

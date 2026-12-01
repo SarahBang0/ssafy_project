@@ -89,6 +89,11 @@ public class AuthService {
     return new LoginResponse(access.token(), toMemberInfo(member));
   }
 
+  /** 로그아웃. FR-USER-02.5 (빈 껍데기) */
+  public void logout(String refreshToken) {
+    throw new UnsupportedOperationException();
+  }
+
   private MemberInfo toMemberInfo(MemberRow member) {
     return new MemberInfo(
         member.id(),
