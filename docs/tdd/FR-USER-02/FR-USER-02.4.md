@@ -1,5 +1,5 @@
 # FR-USER-02.4 재발급 API
-이슈 #152 · PR (미정) · 수용 기준 [USER.md 「FR-USER-02.4」](../../requirements/USER.md) · 커밋 수용 기준 e28c4c6 / Red 4ed9b7d / Green 145531a · `--fast`
+이슈 #152 · PR #206 · 수용 기준 [USER.md 「FR-USER-02.4」](../../requirements/USER.md) · 커밋 수용 기준 e28c4c6 / Red 4ed9b7d / Green 145531a · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 | 질문 | 대안 | 고른 것 | 이유 |
