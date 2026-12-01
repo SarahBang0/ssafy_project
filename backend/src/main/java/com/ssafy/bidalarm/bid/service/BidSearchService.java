@@ -1,6 +1,7 @@
 package com.ssafy.bidalarm.bid.service;
 
 import com.ssafy.bidalarm.bid.dto.BidSearchResponse;
+import com.ssafy.bidalarm.bid.dto.BidSummary;
 import com.ssafy.bidalarm.bid.mapper.CollectLogMapper;
 import org.springframework.stereotype.Service;
 
@@ -17,6 +18,12 @@ public class BidSearchService {
   }
 
   public BidSearchResponse search(BidSearchCondition condition) {
-    return new BidSearchResponse(null, 0, 0, 0, null);
+    BidSearchResult result = bidSearchReader.read(condition);
+    return new BidSearchResponse(
+        result.items().stream().map(BidSummary::from).toList(),
+        condition.getPage(),
+        condition.getSize(),
+        result.totalCount(),
+        collectLogMapper.findLastBidSuccessEnd().orElse(null));
   }
 }
