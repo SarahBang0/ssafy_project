@@ -1,5 +1,5 @@
 # FR-BID-02.16 검색 상태 (컴포저블)
-이슈 #164 · PR (미정) · 수용 기준 [BID.md 「FR-BID-02.16」](../../requirements/BID.md) · 커밋 수용 기준 4d6199c / Red 5c71a08 / Green cd9ac71
+이슈 #164 · PR #250 · 수용 기준 [BID.md 「FR-BID-02.16」](../../requirements/BID.md) · 커밋 수용 기준 4d6199c / Red 5c71a08 / Green cd9ac71
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 | 질문 | 대안 | 고른 것 | 이유 |
