@@ -143,6 +143,15 @@ abstract class WatchApiTestBase {
   /** 사전규격 번호. */
   static final String PRE_SPEC = "R26BD00271700";
 
+  /** 본공고가 연결된(bid_notice_nos 있음) 사전규격. {@link #insertPreSpec}로 넣는다 (FR-WATCH-01.2). */
+  static final String PRE_SPEC_LINKED = "R26BD00271701";
+
+  /** 의견 등록 마감이 지난 사전규격. {@link #insertPreSpec}로 넣는다 (FR-WATCH-01.2). */
+  static final String PRE_SPEC_PAST = "R26BD00271702";
+
+  /** 형식은 맞지만 DB에 없는 사전규격 번호. */
+  static final String PRE_SPEC_ABSENT = "R26BD99999999";
+
   /** 테스트마다 {@link #insertExtraBid}로 마감·차수를 정해 넣는 공고 (FR-WATCH-03.2). */
   static final String EXTRA = "R26BK00000011";
 
@@ -206,7 +215,11 @@ abstract class WatchApiTestBase {
     jdbc.update("DELETE FROM watch WHERE company_id IN (?, ?)", COMPANY_A, COMPANY_B);
     jdbc.update("DELETE FROM bid_notice WHERE bid_no IN (" + ALL_BID_NOS + ")");
     jdbc.update("DELETE FROM bid WHERE bid_no IN (" + ALL_BID_NOS + ")");
-    jdbc.update("DELETE FROM pre_spec WHERE pre_spec_no = ?", PRE_SPEC);
+    jdbc.update(
+        "DELETE FROM pre_spec WHERE pre_spec_no IN (?, ?, ?)",
+        PRE_SPEC,
+        PRE_SPEC_LINKED,
+        PRE_SPEC_PAST);
     jdbc.update("DELETE FROM member WHERE id IN (?, ?, ?)", KIM, LEE, PARK);
     jdbc.update("DELETE FROM company WHERE id IN (?, ?)", COMPANY_A, COMPANY_B);
   }
@@ -268,6 +281,23 @@ abstract class WatchApiTestBase {
 
   ResultActions deleteWatch(String authorization, String bidNo) throws Exception {
     MockHttpServletRequestBuilder request = delete("/api/watches/{bidNo}", bidNo);
+    if (authorization != null) {
+      request.header("Authorization", authorization);
+    }
+    return mockMvc.perform(request);
+  }
+
+  /** 사전규격 찜 POST (FR-WATCH-01.2). authorization이 null이면 헤더 없음. 경로 값은 템플릿 변수로 넘겨 URL 인코딩된다. */
+  ResultActions postPreSpecWatch(String authorization, String preSpecNo) throws Exception {
+    MockHttpServletRequestBuilder request = post("/api/watches/pre-specs/{preSpecNo}", preSpecNo);
+    if (authorization != null) {
+      request.header("Authorization", authorization);
+    }
+    return mockMvc.perform(request);
+  }
+
+  ResultActions deletePreSpecWatch(String authorization, String preSpecNo) throws Exception {
+    MockHttpServletRequestBuilder request = delete("/api/watches/pre-specs/{preSpecNo}", preSpecNo);
     if (authorization != null) {
       request.header("Authorization", authorization);
     }
@@ -414,6 +444,19 @@ abstract class WatchApiTestBase {
         preSpecNo);
   }
 
+  /**
+   * 사전규격 한 행을 넣는다 (FR-WATCH-01.2). opinionCloseAt은 "2026-11-20 18:00:00" 꼴이고 null이면 마감 없음,
+   * bidNoticeNos는 쉼표 구분 본공고 번호이고 null이면 연결 없음.
+   */
+  void insertPreSpec(String preSpecNo, String opinionCloseAt, String bidNoticeNos) {
+    jdbc.update(
+        "INSERT INTO pre_spec (pre_spec_no, title, opinion_close_at, bid_notice_nos, raw_json,"
+            + " collected_at) VALUES (?, '사전규격 제목', ?, ?, '{}', '2026-11-28 10:00:00')",
+        preSpecNo,
+        opinionCloseAt,
+        bidNoticeNos);
+  }
+
   void insertChecklistItem(long watchId, String title, int sortOrder) {
     jdbc.update(
         "INSERT INTO plan_checklist_item (watch_id, title, sort_order) VALUES (?, ?, ?)",
@@ -445,6 +488,14 @@ abstract class WatchApiTestBase {
         Integer.class,
         companyId,
         bidNo);
+  }
+
+  int watchCountOfPreSpec(long companyId, String preSpecNo) {
+    return jdbc.queryForObject(
+        "SELECT COUNT(*) FROM watch WHERE company_id = ? AND pre_spec_no = ?",
+        Integer.class,
+        companyId,
+        preSpecNo);
   }
 
   int checklistCount() {
