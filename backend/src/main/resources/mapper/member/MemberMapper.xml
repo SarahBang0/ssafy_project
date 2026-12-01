@@ -10,6 +10,13 @@
     WHERE m.email = #{email}
   </select>
 
+  <select id="findActiveInfoById" resultType="com.ssafy.bidalarm.member.dto.MemberInfo">
+    SELECT m.id, m.name, m.email, m.role, m.company_id, c.name AS company_name
+    FROM member m
+    JOIN company c ON c.id = m.company_id
+    WHERE m.id = #{id} AND m.status = 'ACTIVE'
+  </select>
+
   <select id="existsByEmail" resultType="boolean">
     SELECT EXISTS (SELECT 1 FROM member WHERE email = #{email})
   </select>

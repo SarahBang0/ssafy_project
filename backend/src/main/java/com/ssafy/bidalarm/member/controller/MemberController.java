@@ -22,6 +22,6 @@ public class MemberController {
 
   @GetMapping("/me")
   public ApiResponse<MemberInfo> me(@AuthenticationPrincipal AuthMember authMember) {
-    throw new UnsupportedOperationException("FR-USER-05.1 미구현");
+    return ApiResponse.ok(memberService.getMyInfo(authMember.memberId()));
   }
 }
