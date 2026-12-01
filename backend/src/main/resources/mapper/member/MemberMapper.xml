@@ -31,4 +31,13 @@
   <delete id="deleteRefreshToken">
     DELETE FROM refresh_token WHERE token_hash = #{tokenHash}
   </delete>
+
+  <insert id="insertCompany" useGeneratedKeys="true" keyProperty="generated.id" keyColumn="id">
+    INSERT INTO company (name) VALUES (#{name})
+  </insert>
+
+  <insert id="insertMember" useGeneratedKeys="true" keyProperty="generated.id" keyColumn="id">
+    INSERT INTO member (company_id, email, password_hash, name, role, status)
+    VALUES (#{companyId}, #{email}, #{passwordHash}, #{name}, 'OWNER', 'ACTIVE')
+  </insert>
 </mapper>

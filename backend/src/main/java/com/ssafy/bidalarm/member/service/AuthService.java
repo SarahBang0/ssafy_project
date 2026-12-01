@@ -6,17 +6,23 @@ import com.ssafy.bidalarm.global.auth.RefreshTokenProvider;
 import com.ssafy.bidalarm.global.exception.BusinessException;
 import com.ssafy.bidalarm.global.exception.ErrorCode;
 import com.ssafy.bidalarm.member.dto.EmailCheckResponse;
+import com.ssafy.bidalarm.member.dto.GeneratedId;
 import com.ssafy.bidalarm.member.dto.LoginRequest;
 import com.ssafy.bidalarm.member.dto.LoginResponse;
 import com.ssafy.bidalarm.member.dto.MemberInfo;
 import com.ssafy.bidalarm.member.dto.MemberRow;
+import com.ssafy.bidalarm.member.dto.SignupInput;
+import com.ssafy.bidalarm.member.dto.SignupRequest;
 import com.ssafy.bidalarm.member.mapper.MemberMapper;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
-/** 로그인·재발급. FR-USER-02.2 · FR-USER-02.4 */
+/** 로그인·재발급·가입·이메일 중복 확인. FR-USER-02.2 · 02.4 · 01.2~01.4 */
 @Service
 public class AuthService {
 
@@ -30,6 +36,7 @@ public class AuthService {
   private final RefreshTokenProvider refreshTokenProvider;
   private final MemberInputValidator inputValidator;
   private final Clock clock;
+  private final TransactionTemplate transactionTemplate;
 
   public AuthService(
       MemberMapper memberMapper,
@@ -37,13 +44,15 @@ public class AuthService {
       AccessTokenProvider accessTokenProvider,
       RefreshTokenProvider refreshTokenProvider,
       MemberInputValidator inputValidator,
-      Clock clock) {
+      Clock clock,
+      PlatformTransactionManager transactionManager) {
     this.memberMapper = memberMapper;
     this.passwordEncoder = passwordEncoder;
     this.accessTokenProvider = accessTokenProvider;
     this.refreshTokenProvider = refreshTokenProvider;
     this.inputValidator = inputValidator;
     this.clock = clock;
+    this.transactionTemplate = new TransactionTemplate(transactionManager);
   }
 
   public LoginResult login(LoginRequest request) {
@@ -60,14 +69,54 @@ public class AuthService {
       throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
     }
 
+    return issueLogin(toMemberInfo(member));
+  }
+
+  /** 가입 후 바로 로그인. 저장은 한 트랜잭션, 토큰 발급은 커밋 뒤. FR-USER-01.3 · FR-USER-01.4 */
+  public LoginResult signup(SignupRequest request) {
+    MemberInfo member = transactionTemplate.execute(status -> saveMember(request));
+    return issueLogin(member);
+  }
+
+  private MemberInfo saveMember(SignupRequest request) {
+    SignupInput input =
+        inputValidator.validateSignup(
+            request.email(), request.password(), request.name(), request.companyName());
+    if (memberMapper.existsByEmail(input.email())) {
+      throw new BusinessException(ErrorCode.EMAIL_ALREADY_EXISTS);
+    }
+
+    GeneratedId companyId = new GeneratedId();
+    memberMapper.insertCompany(input.companyName(), companyId);
+    GeneratedId memberId = new GeneratedId();
+    try {
+      memberMapper.insertMember(
+          companyId.getId(),
+          input.email(),
+          passwordEncoder.encode(input.password()),
+          input.name(),
+          memberId);
+    } catch (DuplicateKeyException e) {
+      // 동시 가입으로 UK가 먼저 막은 경우. RuntimeException이라 트랜잭션이 롤백된다.
+      throw new BusinessException(ErrorCode.EMAIL_ALREADY_EXISTS);
+    }
+    return new MemberInfo(
+        memberId.getId(),
+        input.name(),
+        input.email(),
+        "OWNER",
+        companyId.getId(),
+        input.companyName());
+  }
+
+  private LoginResult issueLogin(MemberInfo member) {
     IssuedToken access = accessTokenProvider.issue(member.id(), member.companyId(), member.role());
     IssuedToken refresh = refreshTokenProvider.issue();
     memberMapper.insertRefreshToken(
         member.id(),
         refreshTokenProvider.hash(refresh.token()),
         LocalDateTime.ofInstant(refresh.expiresAt(), clock.getZone()));
-
-    return new LoginResult(new LoginResponse(access.token(), toMemberInfo(member)), refresh);
+    return new LoginResult(new LoginResponse(access.token(), member), refresh);
   }
 
   /** 이메일 중복 확인. FR-USER-01.2 */
