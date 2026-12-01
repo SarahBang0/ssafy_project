@@ -18,3 +18,8 @@ export function getBidDetail(bidNo) {
   }
   return http.get(`/bids/${encodeURIComponent(bidNo)}`)
 }
+
+// 공고 검색 (FR-BID-02.10) — 빈 껍데기 (Red). 구현은 Green 단계에서 한다.
+export function searchBids(params) {
+  void params
+}
