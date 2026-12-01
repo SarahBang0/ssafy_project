@@ -14,4 +14,13 @@
     INSERT INTO refresh_token (member_id, token_hash, expires_at)
     VALUES (#{memberId}, #{tokenHash}, #{expiresAt})
   </insert>
+
+  <select id="findByValidRefreshHash" resultType="com.ssafy.bidalarm.member.dto.MemberRow">
+    SELECT m.id, m.company_id, m.email, m.password_hash, m.name, m.role, m.status,
+           c.name AS company_name
+    FROM refresh_token r
+    JOIN member m ON m.id = r.member_id
+    JOIN company c ON c.id = m.company_id
+    WHERE r.token_hash = #{tokenHash} AND r.expires_at &gt; #{now}
+  </select>
 </mapper>
