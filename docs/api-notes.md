@@ -83,6 +83,8 @@ https://app.notion.com/p/3fe8db061a058107a028d003f2ead2b5 (읽기 전용 보관�
 - `inqryBgnDt`, `inqryEndDt`: `YYYYMMDDHHMM` (예: `202610190000`)
 - 문서상 성능: 평균 응답 500ms, 초당 30 tps. **일일 한도는 오퍼레이션(상세기능)별로 따로** 센다 (에러코드 22 설명 기준)
 - 에러코드: `20` 활용 미승인 · `22` 일일 한도 초과 · `30` 등록 안 된 키(인코딩 문제 포함) · `07` 입력범위 초과
+- 오류 응답 모양 (2026-11-30 실측, 방지은): `07`은 HTTP 200 JSON이고 맨 바깥이 `response`가 아니라 `nkoneps.com.response.ResponseError`다 → `{"nkoneps.com.response.ResponseError": {"header": {"resultCode": "07", "resultMsg": "입력범위값 초과 에러"}}}` (샘플 `samples/bid/getBidPblancListInfoServc__error-07-range-31d.json`). 22·30 모양은 확인 필요.
+- 조회 기간 한도 (2026-11-30 실측, `getBidPblancListInfoServc`·`inqryDiv=1`): 6일 0시간 1분은 정상, 7일·15일·30일·31일은 `07`. **7일 미만만 된다** (5장 4번의 「31일 조회 가능」(10월 실측)과 다름, 구간 크기는 별도 버그로 고친다).
 
 ## 5. 확인 결과
 

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -21,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 
 class BidListCollectorTest {
 
@@ -182,5 +184,123 @@ class BidListCollectorTest {
         .isSameAs(quota)
         .isInstanceOfSatisfying(
             G2bApiException.class, e -> assertThat(e.isQuotaExceeded()).isTrue());
+  }
+
+  // BUG-172
+  private void givenEmptyPageForAnyWindow() {
+    when(client.fetchPage(anyString(), anyString(), eq(1), eq(ROWS)))
+        .thenReturn(new G2bBidPage("00", 0, 1, ROWS, List.of()));
+  }
+
+  // BUG-172
+  @Test
+  void 구간이_31일이면_6일씩_6창으로_나눠_앞창_끝이_뒤창_시작이다() {
+    // Given
+    givenEmptyPageForAnyWindow();
+
+    // When
+    CollectedBids result = collector.collect("202608301400", "202609301400");
+
+    // Then
+    InOrder order = inOrder(client);
+    order.verify(client).fetchPage("202608301400", "202609051400", 1, 999);
+    order.verify(client).fetchPage("202609051400", "202609111400", 1, 999);
+    order.verify(client).fetchPage("202609111400", "202609171400", 1, 999);
+    order.verify(client).fetchPage("202609171400", "202609231400", 1, 999);
+    order.verify(client).fetchPage("202609231400", "202609291400", 1, 999);
+    order.verify(client).fetchPage("202609291400", "202609301400", 1, 999);
+    verify(client, never()).fetchPage("202608301400", "202609301400", 1, 999);
+    assertThat(result.callCount()).isEqualTo(6);
+  }
+
+  // BUG-172
+  @Test
+  void 구간이_정확히_6일이면_1번만_부른다() {
+    // Given
+    givenEmptyPageForAnyWindow();
+
+    // When
+    CollectedBids result = collector.collect("202611010000", "202611070000");
+
+    // Then
+    verify(client, times(1)).fetchPage("202611010000", "202611070000", 1, 999);
+    verify(client, times(1)).fetchPage(anyString(), anyString(), anyInt(), anyInt());
+    assertThat(result.callCount()).isEqualTo(1);
+  }
+
+  // BUG-172
+  @Test
+  void 구간이_6일_1분이면_2창이다() {
+    // Given
+    givenEmptyPageForAnyWindow();
+
+    // When
+    CollectedBids result = collector.collect("202611010000", "202611070001");
+
+    // Then
+    InOrder order = inOrder(client);
+    order.verify(client).fetchPage("202611010000", "202611070000", 1, 999);
+    order.verify(client).fetchPage("202611070000", "202611070001", 1, 999);
+    verify(client, times(2)).fetchPage(anyString(), anyString(), anyInt(), anyInt());
+    assertThat(result.callCount()).isEqualTo(2);
+  }
+
+  // BUG-172
+  @Test
+  void 창마다_여러_쪽이면_창_순서와_쪽_순서대로_합친다() {
+    // Given
+    when(client.fetchPage("202611010000", "202611070000", 1, ROWS))
+        .thenReturn(new G2bBidPage("00", 1000, 1, ROWS, notices("w1p1", 999)));
+    when(client.fetchPage("202611010000", "202611070000", 2, ROWS))
+        .thenReturn(new G2bBidPage("00", 1000, 2, ROWS, notices("w1p2", 1)));
+    when(client.fetchPage("202611070000", "202611130000", 1, ROWS))
+        .thenReturn(new G2bBidPage("00", 5, 1, ROWS, notices("w2p1", 5)));
+
+    // When
+    CollectedBids result = collector.collect("202611010000", "202611130000");
+
+    // Then
+    InOrder order = inOrder(client);
+    order.verify(client).fetchPage("202611010000", "202611070000", 1, 999);
+    order.verify(client).fetchPage("202611010000", "202611070000", 2, 999);
+    order.verify(client).fetchPage("202611070000", "202611130000", 1, 999);
+    assertThat(result.items()).hasSize(999 + 1 + 5);
+    assertThat(result.items().get(0).bidNtceNo()).isEqualTo("w1p1-0");
+    assertThat(result.items().get(998).bidNtceNo()).isEqualTo("w1p1-998");
+    assertThat(result.items().get(999).bidNtceNo()).isEqualTo("w1p2-0");
+    assertThat(result.items().get(1000).bidNtceNo()).isEqualTo("w2p1-0");
+    assertThat(result.items().get(1004).bidNtceNo()).isEqualTo("w2p1-4");
+    assertThat(result.callCount()).isEqualTo(3);
+  }
+
+  // BUG-172
+  @Test
+  void 중간_창에서_예외가_나면_같은_예외를_던지고_다음_창은_부르지_않는다() {
+    // Given
+    G2bCallException failure = new G2bCallException("타임아웃", null);
+    when(client.fetchPage("202611010000", "202611070000", 1, ROWS))
+        .thenReturn(new G2bBidPage("00", 0, 1, ROWS, List.of()));
+    when(client.fetchPage("202611070000", "202611130000", 1, ROWS)).thenThrow(failure);
+
+    // When / Then
+    assertThatThrownBy(() -> collector.collect("202611010000", "202611150000")).isSameAs(failure);
+    verify(client, never()).fetchPage("202611130000", "202611150000", 1, ROWS);
+  }
+
+  // BUG-172
+  @Test
+  void 중간_창에서_한도초과_22가_나면_같은_예외를_던지고_한도초과_표시를_유지한다() {
+    // Given
+    G2bApiException quota = new G2bApiException("22", "LIMITED NUMBER OF SERVICE REQUESTS EXCEEDS");
+    when(client.fetchPage("202611010000", "202611070000", 1, ROWS))
+        .thenReturn(new G2bBidPage("00", 0, 1, ROWS, List.of()));
+    when(client.fetchPage("202611070000", "202611130000", 1, ROWS)).thenThrow(quota);
+
+    // When / Then
+    assertThatThrownBy(() -> collector.collect("202611010000", "202611150000"))
+        .isSameAs(quota)
+        .isInstanceOfSatisfying(
+            G2bApiException.class, e -> assertThat(e.isQuotaExceeded()).isTrue());
+    verify(client, never()).fetchPage("202611130000", "202611150000", 1, ROWS);
   }
 }
