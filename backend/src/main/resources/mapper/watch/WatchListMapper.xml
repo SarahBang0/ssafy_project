@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.watch.mapper.WatchListMapper">
+
+  <resultMap id="bidNoticeMap" type="com.ssafy.bidalarm.bid.domain.BidNotice" autoMapping="true"/>
+
+  <resultMap id="bidRowMap" type="com.ssafy.bidalarm.watch.domain.WatchBidRow">
+    <id column="watch_id" property="watchId"/>
+    <result column="watch_status" property="status"/>
+    <result column="watch_memo" property="memo"/>
+    <result column="watch_gave_up_at" property="gaveUpAt"/>
+    <association property="bid" resultMap="bidNoticeMap"/>
+  </resultMap>
+
+  <!-- 공고 컬럼은 HomeBidMapper의 noticeColumns와 같다. -->
+  <sql id="noticeColumns">
+    bn.id, bn.bid_no, bn.bid_ord, bn.status, bn.notice_kind, bn.is_renotice, bn.prev_bid_no,
+    bn.title, bn.demand_agency_code, bn.demand_agency_name, bn.notice_agency_code,
+    bn.notice_agency_name, bn.estimated_price, bn.budget_amount, bn.noticed_at, bn.close_at,
+    bn.open_at, bn.registered_at, bn.contract_method, bn.award_method_code,
+    bn.award_method_name, bn.category_no, bn.category_name, bn.category_lrg_name,
+    bn.category_mid_name, bn.detail_url, bn.collected_at
+  </sql>
+
+  <!-- 최신 차수 bid_notice와 INNER JOIN: 공고 행이 없는 찜과 사전규격 찜(bid_no NULL)은 빠진다. -->
+  <sql id="bidWatchFrom">
+    FROM watch w
+    JOIN bid_notice bn ON bn.bid_no = w.bid_no
+    WHERE w.company_id = #{companyId}
+      AND <include refid="com.ssafy.bidalarm.bid.mapper.BidNoticeMapper.latestOrdOnly"><property name="alias" value="bn"/></include>
+  </sql>
+
+  <select id="findBidWatches" resultMap="bidRowMap">
+    SELECT w.id AS watch_id, w.status AS watch_status, w.memo AS watch_memo,
+           w.gave_up_at AS watch_gave_up_at,
+           <include refid="noticeColumns"/>
+    <include refid="bidWatchFrom"/>
+    ORDER BY w.id DESC
+    LIMIT #{limit}
+  </select>
+
+  <select id="countBidWatches" resultType="long">
+    SELECT COUNT(*)
+    <include refid="bidWatchFrom"/>
+  </select>
+
+  <select id="findBidWatchesWithoutNotice" resultType="com.ssafy.bidalarm.watch.domain.BrokenWatch">
+    SELECT w.id AS id, w.bid_no AS bidNo
+    FROM watch w
+    WHERE w.company_id = #{companyId}
+      AND w.bid_no IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM bid_notice n WHERE n.bid_no = w.bid_no)
+    ORDER BY w.id
+  </select>
+
+</mapper>
