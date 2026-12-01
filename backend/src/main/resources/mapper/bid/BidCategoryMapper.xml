@@ -2,10 +2,15 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.ssafy.bidalarm.bid.mapper.BidCategoryMapper">
 
-  <!-- 껍데기: 구현 전에는 항상 빈 결과 (Green에서 채움) -->
+  <!-- 최신 차수·ACTIVE·중분류 있는 공고를 (대분류, 중분류)로 묶어 마감 전 건수를 센다. 마감 지난 것만 있으면 0. -->
   <select id="countByCategory" resultType="com.ssafy.bidalarm.bid.domain.BidCategoryCount">
-    SELECT category_lrg_name AS largeName, category_mid_name AS midName, 0 AS count
-    FROM bid_notice
-    WHERE 1 = 0
+    SELECT bn.category_lrg_name AS largeName,
+           bn.category_mid_name AS midName,
+           SUM(CASE WHEN bn.close_at IS NULL OR bn.close_at &gt;= #{now} THEN 1 ELSE 0 END) AS count
+    FROM bid_notice bn
+    WHERE <include refid="com.ssafy.bidalarm.bid.mapper.BidNoticeMapper.latestOrdOnly"><property name="alias" value="bn"/></include>
+      AND bn.status = 'ACTIVE'
+      AND bn.category_mid_name IS NOT NULL
+    GROUP BY bn.category_lrg_name, bn.category_mid_name
   </select>
 </mapper>
