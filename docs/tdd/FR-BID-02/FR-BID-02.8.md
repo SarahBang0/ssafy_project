@@ -1,5 +1,5 @@
 # FR-BID-02.8 주소 쿼리 → 검색 조건 (순수 함수)
-이슈 #156 · PR (미정) · 수용 기준 [BID.md 「FR-BID-02.8」](../../requirements/BID.md) · 커밋 수용 기준 e6f02a1 / Red 91463ef / Green f051636
+이슈 #156 · PR #231 · 수용 기준 [BID.md 「FR-BID-02.8」](../../requirements/BID.md) · 커밋 수용 기준 e6f02a1 / Red 91463ef / Green f051636
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 | 질문 | 대안 | 고른 것 | 이유 |
