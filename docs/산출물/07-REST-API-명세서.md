@@ -39,6 +39,7 @@
 | 탈퇴 | DELETE | `/api/members/me` | ✅ | USER-05 |
 | 홈 | GET | `/api/home` | — | BID-01 |
 | 공고 검색 | GET | `/api/bids?keyword=&agency=&minPrice=&maxPrice=&closeFrom=&closeTo=&category=&negotiation=&includeClosed=&page=&size=&sort=` | — | BID-02 |
+| 분류 목록 | GET | `/api/bids/categories` | — | BID-02 |
 | 공고 상세 | GET | `/api/bids/{bidNo}` | — | BID-03 |
 | 회사 프로필 ✏️ | GET / PUT | `/api/companies/me` | ✅ (수정은 대표) | USER-03 |
 | 회사 조건 ✏️ | GET / PUT | `/api/companies/me/conditions` | ✅ (수정은 대표) | USER-04 |
@@ -115,6 +116,24 @@
 
 - 400 `INVALID_INPUT`: `page` < 1, `size`가 1~100 밖, 금액이 음수이거나 `minPrice` > `maxPrice`, `closeFrom` > `closeTo`, 날짜가 `yyyy-MM-dd`가 아님(`2026-12-03T00:00` 포함), 숫자·불리언 형식 오류, `sort`가 위 세 값이 아님, 텍스트 조건이 정리 후 100자 초과.
 - 빈 값(`sort=`, `includeClosed=`)은 기본값으로 본다. 자세한 경계는 `docs/requirements/BID.md` FR-BID-02.
+
+### 분류 목록 `GET /api/bids/categories` (BID-02, D-61)
+
+비로그인 공개. 파라미터 없음. 검색 화면의 분류 선택지를 대분류로 묶어 돌려준다.
+
+응답 `data`: `{ groups: [{ largeName, count, categories: [{ name, count }] }], collectedAt }`
+
+| 필드 | 타입 | 뜻 |
+|---|---|---|
+| `groups[].largeName` | string \| null | 대분류 이름. 대분류가 없는 묶음은 `null` (화면 「기타」) |
+| `groups[].count` | number | 묶음 안 건수 합 |
+| `groups[].categories[].name` | string | 중분류 이름. 검색 `category`에 그대로 쓴다 |
+| `groups[].categories[].count` | number | 마감 전 공고 수 (마감 시각이 지금 이후이거나 없음, 최신 차수·취소 제외) |
+| `collectedAt` | string \| null | 마지막 성공 수집 끝 (+09:00) |
+
+- 정렬: 묶음은 건수 많은 순 (같으면 이름순, `null`은 맨 끝). 묶음 안은 건수 많은 순 (같으면 이름순).
+- 같은 중분류가 여러 대분류에 있으면 건수가 많은 대분류 한 곳에 합쳐 둔다. 대소문자만 다른 이름은 한 줄로 합친다.
+- 근거: `docs/requirements/BID.md` 정한 것 50~58번.
 
 ### 공고 상세 `GET /api/bids/{bidNo}` (BID-03, D-54)
 

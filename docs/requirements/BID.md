@@ -534,6 +534,7 @@
 - 파라미터가 없다. `?foo=1&category=x`처럼 모르는 파라미터는 무시하고 200, 서비스는 한 번 불린다. 서비스 예외는 500 `{ success: false, error.code: INTERNAL_ERROR }`.
 - 상세 컨트롤러(03.4)와 같은 컨텍스트에서 `GET /api/bids/categories`가 상세 서비스를 `"categories"`로 부르지 않는다. GET만 정하고 다른 메서드는 공통 규칙 그대로다.
 - 리뷰에서 확인 (수용 기준 아님): 컨트롤러에 로직이 없다, Swagger 요약·응답 예시, 07에 「분류 목록 `GET /api/bids/categories`」 절을 더했다.
+- → 컨트롤러는 새 `BidCategoryController`(`bid/controller`, 검색·상세처럼 따로). 보안은 기존 `GET /api/bids/*` 공개 규칙에 이미 걸려 설정을 바꾸지 않는다 (`/tdd` 2026-12-01).
 
 ### 범위 밖
 - 분류 선택지 목록 API (정한 것 18번), 금액순 방향 선택, 분류 다중 선택, FULLTEXT·형태소 검색, 인덱스 추가·성능 측정 (정한 것 17번)
