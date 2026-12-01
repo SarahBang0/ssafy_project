@@ -4,6 +4,8 @@ import com.ssafy.bidalarm.global.response.ApiResponse;
 import com.ssafy.bidalarm.member.dto.EmailCheckResponse;
 import com.ssafy.bidalarm.member.dto.LoginRequest;
 import com.ssafy.bidalarm.member.dto.LoginResponse;
+import com.ssafy.bidalarm.member.dto.SignupRequest;
+import com.ssafy.bidalarm.member.dto.SignupResponse;
 import com.ssafy.bidalarm.member.service.AuthService;
 import com.ssafy.bidalarm.member.service.LoginResult;
 import io.swagger.v3.oas.annotations.Operation;
@@ -12,6 +14,7 @@ import io.swagger.v3.oas.annotations.media.ExampleObject;
 import jakarta.servlet.http.HttpServletResponse;
 import java.time.Duration;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,6 +22,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** 로그인 API. FR-USER-02.2 */
@@ -79,5 +83,12 @@ public class AuthController {
   public ApiResponse<EmailCheckResponse> emailCheck(
       @RequestParam(name = "email", required = false) String email) {
     return ApiResponse.ok(authService.checkEmail(email));
+  }
+
+  /** 가입. FR-USER-01.3 */
+  @PostMapping("/signup")
+  @ResponseStatus(HttpStatus.CREATED)
+  public ApiResponse<SignupResponse> signup(@RequestBody SignupRequest request) {
+    return ApiResponse.ok(authService.signup(request));
   }
 }

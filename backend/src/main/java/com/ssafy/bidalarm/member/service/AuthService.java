@@ -10,6 +10,8 @@ import com.ssafy.bidalarm.member.dto.LoginRequest;
 import com.ssafy.bidalarm.member.dto.LoginResponse;
 import com.ssafy.bidalarm.member.dto.MemberInfo;
 import com.ssafy.bidalarm.member.dto.MemberRow;
+import com.ssafy.bidalarm.member.dto.SignupRequest;
+import com.ssafy.bidalarm.member.dto.SignupResponse;
 import com.ssafy.bidalarm.member.mapper.MemberMapper;
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -68,6 +70,11 @@ public class AuthService {
         LocalDateTime.ofInstant(refresh.expiresAt(), clock.getZone()));
 
     return new LoginResult(new LoginResponse(access.token(), toMemberInfo(member)), refresh);
+  }
+
+  /** 가입. FR-USER-01.3 */
+  public SignupResponse signup(SignupRequest request) {
+    throw new UnsupportedOperationException();
   }
 
   /** 이메일 중복 확인. FR-USER-01.2 */
