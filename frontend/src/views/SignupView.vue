@@ -1,6 +1,6 @@
 <script setup>
 import { computed, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
 import { checkEmail, signup } from '@/api/auth'
 import { useAuthStore } from '@/stores/auth'
@@ -16,7 +16,7 @@ import {
   validateSignupPasswordConfirm,
 } from '@/utils/signupRules'
 
-// 가입 화면 (FR-USER-01.6: 칸 5개·사전 검사, 01.7: 이메일 중복 확인, 01.8: 가입 제출. 라우트는 뒤 세부)
+// 가입 화면 (FR-USER-01.6: 칸 5개·사전 검사, 01.7: 이메일 중복 확인, 01.8: 가입 제출, 01.9: 라우트·제목·로그인 링크)
 // 비밀번호 규칙 안내는 오류 문구와 같은 문장이다 (정한 것 23번)
 const PASSWORD_HINT = PASSWORD_MESSAGE
 const EMAIL_AVAILABLE = '사용할 수 있는 이메일이에요'
@@ -46,6 +46,7 @@ const formError = ref('')
 const emailCheck = reactive({ status: 'unchecked', email: '' })
 const checking = ref(false)
 const submitting = ref(false)
+const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const inputs = {
@@ -55,6 +56,16 @@ const inputs = {
   name: ref(null),
   companyName: ref(null),
 }
+
+// redirect는 문자열 하나일 때만 쓴다 (빈 값·배열은 없는 것으로 본다). 내부 경로인지는 로그인 화면이 본다 (정한 것 22번)
+const redirect = computed(() => {
+  const value = route.query.redirect
+  return typeof value === 'string' && value !== '' ? value : null
+})
+
+const loginTo = computed(() =>
+  redirect.value === null ? '/login' : { path: '/login', query: { redirect: redirect.value } },
+)
 
 const checks = {
   email: () => validateSignupEmail(values.email),
@@ -192,6 +203,11 @@ async function onSubmit() {
 <template>
   <v-container class="py-8 py-md-16">
     <v-card max-width="420" class="mx-auto pa-6" variant="outlined">
+      <h1 class="text-h5 font-weight-bold mb-2">회원가입</h1>
+      <p class="text-body-2 text-medium-emphasis mb-4">
+        새 회사로 가입해요. 가입하면 그 회사의 대표가 돼요.
+      </p>
+
       <form novalidate @submit.prevent="onSubmit">
         <div class="mb-3">
           <label for="signup-email" class="d-block text-body-2 font-weight-bold mb-1">이메일</label>
@@ -361,6 +377,11 @@ async function onSubmit() {
           가입하기
         </v-btn>
       </form>
+
+      <p class="text-body-2 text-medium-emphasis text-center mt-4 mb-0">
+        이미 계정이 있나요?
+        <router-link :to="loginTo" class="font-weight-bold text-high-emphasis">로그인</router-link>
+      </p>
     </v-card>
   </v-container>
 </template>
