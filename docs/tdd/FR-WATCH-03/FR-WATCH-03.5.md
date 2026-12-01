@@ -1,5 +1,5 @@
 # FR-WATCH-03.5 라우트와 헤더 메뉴
-이슈 #291 · PR (미정) · 수용 기준 [WATCH.md 「FR-WATCH-03.5」](../../requirements/WATCH.md) · 커밋 Red 03dcc3b / Green 1986c87 · `--fast`
+이슈 #291 · PR #315 · 수용 기준 [WATCH.md 「FR-WATCH-03.5」](../../requirements/WATCH.md) · 커밋 Red 03dcc3b / Green 1986c87 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 수용 기준 3줄이 라우트·메뉴·없는 주소를 정했다. 지휘자가 정하고 케이스 표와 함께 승인받은 것:
