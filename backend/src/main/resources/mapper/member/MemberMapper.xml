@@ -27,4 +27,13 @@
     JOIN company c ON c.id = m.company_id
     WHERE r.token_hash = #{tokenHash} AND r.expires_at &gt; #{now}
   </select>
+
+  <insert id="insertCompany" useGeneratedKeys="true" keyProperty="generated.id" keyColumn="id">
+    INSERT INTO company (name) VALUES (#{name})
+  </insert>
+
+  <insert id="insertMember" useGeneratedKeys="true" keyProperty="generated.id" keyColumn="id">
+    INSERT INTO member (company_id, email, password_hash, name, role, status)
+    VALUES (#{companyId}, #{email}, #{passwordHash}, #{name}, 'OWNER', 'ACTIVE')
+  </insert>
 </mapper>

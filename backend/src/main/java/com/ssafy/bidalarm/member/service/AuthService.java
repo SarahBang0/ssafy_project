@@ -6,17 +6,21 @@ import com.ssafy.bidalarm.global.auth.RefreshTokenProvider;
 import com.ssafy.bidalarm.global.exception.BusinessException;
 import com.ssafy.bidalarm.global.exception.ErrorCode;
 import com.ssafy.bidalarm.member.dto.EmailCheckResponse;
+import com.ssafy.bidalarm.member.dto.GeneratedId;
 import com.ssafy.bidalarm.member.dto.LoginRequest;
 import com.ssafy.bidalarm.member.dto.LoginResponse;
 import com.ssafy.bidalarm.member.dto.MemberInfo;
 import com.ssafy.bidalarm.member.dto.MemberRow;
+import com.ssafy.bidalarm.member.dto.SignupInput;
 import com.ssafy.bidalarm.member.dto.SignupRequest;
 import com.ssafy.bidalarm.member.dto.SignupResponse;
 import com.ssafy.bidalarm.member.mapper.MemberMapper;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /** 로그인·재발급. FR-USER-02.2 · FR-USER-02.4 */
 @Service
@@ -73,8 +77,37 @@ public class AuthService {
   }
 
   /** 가입. FR-USER-01.3 */
+  @Transactional
   public SignupResponse signup(SignupRequest request) {
-    throw new UnsupportedOperationException();
+    SignupInput input =
+        inputValidator.validateSignup(
+            request.email(), request.password(), request.name(), request.companyName());
+    if (memberMapper.existsByEmail(input.email())) {
+      throw new BusinessException(ErrorCode.EMAIL_ALREADY_EXISTS);
+    }
+
+    GeneratedId companyId = new GeneratedId();
+    memberMapper.insertCompany(input.companyName(), companyId);
+    GeneratedId memberId = new GeneratedId();
+    try {
+      memberMapper.insertMember(
+          companyId.getId(),
+          input.email(),
+          passwordEncoder.encode(input.password()),
+          input.name(),
+          memberId);
+    } catch (DuplicateKeyException e) {
+      // 동시 가입으로 UK가 먼저 막은 경우. RuntimeException이라 트랜잭션이 롤백된다.
+      throw new BusinessException(ErrorCode.EMAIL_ALREADY_EXISTS);
+    }
+    return new SignupResponse(
+        new MemberInfo(
+            memberId.getId(),
+            input.name(),
+            input.email(),
+            "OWNER",
+            companyId.getId(),
+            input.companyName()));
   }
 
   /** 이메일 중복 확인. FR-USER-01.2 */
