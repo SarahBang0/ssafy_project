@@ -71,8 +71,9 @@ public class AuthService {
   }
 
   /** 이메일 중복 확인. FR-USER-01.2 */
-  public EmailCheckResponse checkEmail(String email) {
-    throw new UnsupportedOperationException();
+  public EmailCheckResponse checkEmail(String raw) {
+    String email = inputValidator.normalizeEmail(raw);
+    return new EmailCheckResponse(!memberMapper.existsByEmail(email));
   }
 
   /** 재발급. FR-USER-02.4 */

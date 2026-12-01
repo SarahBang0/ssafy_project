@@ -12,6 +12,9 @@ public interface MemberMapper {
   /** 이메일로 회원과 회사명을 찾는다. 없으면 null. */
   MemberRow findByEmail(@Param("email") String email);
 
+  /** 상태와 상관없이 같은 이메일의 회원이 있는지. FR-USER-01.2 */
+  boolean existsByEmail(@Param("email") String email);
+
   void insertRefreshToken(
       @Param("memberId") long memberId,
       @Param("tokenHash") String tokenHash,
