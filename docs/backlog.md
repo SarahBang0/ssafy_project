@@ -143,3 +143,4 @@
 | 2026-12-01 | FR-BID-02.7 | `BidSearchCondition`(FR-BID-02.1)이 Lombok `@Setter`를 써서 `backend/CLAUDE.md` 「`@Setter`는 쓰지 않는다」와 어긋난다. 테스트가 setter로 조건을 만들어 바꾸려면 02.1~02.5 테스트까지 고쳐야 한다. 생성자·빌더로 바꿀지 정한다 (02.7 test-writer 발견) | 개선 | |
 | 2026-12-01 | FR-USER-02.3 | 앱 시작 로그에 `Using generated security password` 경고가 나온다 (Spring Security 기본 `UserDetailsService`가 메모리 계정을 만든다). JWT만 쓰니 쓰이지 않지만 로그 소음·오해 거리라, 빈 `UserDetailsService` 등록이나 자동 설정 제외로 끌 것 (12/01 초기 적재 리허설에서 발견) | 개선 | |
 | 2026-12-01 | FR-USER-01.4 | Refresh 쿠키(`refresh_token`)에 `Secure`·`SameSite`가 없다. 로그인(02.2)·가입(01.4)이 같은 `AuthController.loginResponse`를 쓰고 로그아웃 지우기 쿠키도 같다. 지금은 Vite 프록시로 같은 출처라 문제없지만, 배포(OPS-01, HTTPS·CORS) 전에 세 곳을 같이 정할 것 (#226 예진 리뷰 참고) | 개선 | |
+| 2026-12-01 | FR-USER-05 | 탈퇴 회원의 이메일·이름을 INACTIVE 행에 그대로 두어 같은 이메일로 재가입이 막힌다 (USER-01 정한 것 5번, D-62 5번). 개인정보보호법의 파기 의무와 실제 서비스(탈퇴 때 익명화 → 재가입 허용, 또는 일정 기간 뒤 파기)에 맞춰 파기·재가입 허용을 배포(OPS-01) 전에 정한다. 남은 Access 즉시 차단·비밀번호 틀림 횟수 제한도 같이 본다 | 개선 | |
