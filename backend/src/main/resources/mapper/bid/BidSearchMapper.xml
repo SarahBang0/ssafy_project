@@ -33,6 +33,12 @@
     <if test="closeToBefore != null">
       AND bn.close_at &lt; #{closeToBefore}
     </if>
+    <if test="category != null">
+      AND LOWER(bn.category_mid_name) = LOWER(#{category})
+    </if>
+    <if test="negotiationCode != null">
+      AND bn.award_method_code = #{negotiationCode}
+    </if>
   </sql>
 
   <sql id="displayPrice">

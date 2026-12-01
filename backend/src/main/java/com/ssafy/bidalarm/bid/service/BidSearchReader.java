@@ -1,5 +1,6 @@
 package com.ssafy.bidalarm.bid.service;
 
+import com.ssafy.bidalarm.bid.dto.BidSummary;
 import com.ssafy.bidalarm.bid.mapper.BidSearchMapper;
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -27,13 +28,25 @@ public class BidSearchReader {
     String agency = toAgency(condition.getAgency());
     Long minPrice = condition.getMinPrice();
     Long maxPrice = condition.getMaxPrice();
+    String category = toCategory(condition.getCategory());
+    String negotiationCode =
+        Boolean.TRUE.equals(condition.getNegotiation()) ? BidSummary.NEGOTIATION_CODE : null;
     LocalDateTime closeFromAt =
         condition.getCloseFrom() == null ? null : condition.getCloseFrom().atStartOfDay();
     LocalDateTime closeToBefore =
         condition.getCloseTo() == null ? null : condition.getCloseTo().plusDays(1).atStartOfDay();
     return new BidSearchResult(
         mapper.count(
-            includeClosed, now, keywords, agency, minPrice, maxPrice, closeFromAt, closeToBefore),
+            includeClosed,
+            now,
+            keywords,
+            agency,
+            minPrice,
+            maxPrice,
+            closeFromAt,
+            closeToBefore,
+            category,
+            negotiationCode),
         mapper.find(
             includeClosed,
             now,
@@ -43,6 +56,8 @@ public class BidSearchReader {
             maxPrice,
             closeFromAt,
             closeToBefore,
+            category,
+            negotiationCode,
             condition.getSort(),
             condition.getSize(),
             offset));
@@ -75,18 +90,27 @@ public class BidSearchReader {
   }
 
   private static String toAgency(String agency) {
-    if (agency == null) {
+    String trimmed = trimBlank(agency);
+    return trimmed == null ? null : escapeLike(trimmed);
+  }
+
+  private static String toCategory(String category) {
+    return trimBlank(category);
+  }
+
+  private static String trimBlank(String s) {
+    if (s == null) {
       return null;
     }
     int start = 0;
-    int end = agency.length();
-    while (start < end && isBlank(agency.charAt(start))) {
+    int end = s.length();
+    while (start < end && isBlank(s.charAt(start))) {
       start++;
     }
-    while (end > start && isBlank(agency.charAt(end - 1))) {
+    while (end > start && isBlank(s.charAt(end - 1))) {
       end--;
     }
-    return start == end ? null : escapeLike(agency.substring(start, end));
+    return start == end ? null : s.substring(start, end);
   }
 
   private static String escapeLike(String s) {
