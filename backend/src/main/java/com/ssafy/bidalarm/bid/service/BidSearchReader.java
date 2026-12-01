@@ -63,10 +63,6 @@ public class BidSearchReader {
             offset));
   }
 
-  private static boolean isBlank(char c) {
-    return Character.isWhitespace(c) || c == '\u3000';
-  }
-
   private static List<String> toKeywords(String keyword) {
     List<String> words = new ArrayList<>();
     if (keyword == null) {

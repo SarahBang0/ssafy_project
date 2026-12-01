@@ -23,7 +23,8 @@ public class BidSearchController {
        "data": {
          "items": [{"bidNoticeNo": "R26BK01736987", "bidNoticeOrd": "001",
                     "title": "국세청 AI 시스템 구축 ISMP 수립", "demandAgencyName": "국세청",
-                    "estimatedPrice": 1401818182, "closeAt": "2026-11-11T10:00:00+09:00",
+                    "estimatedPrice": 1401818182, "budgetAmount": 1553562760,
+                    "closeAt": "2026-11-11T10:00:00+09:00", "noticeKind": "변경공고",
                     "isNegotiation": true, "watched": false}],
          "page": 1, "size": 20, "totalCount": 1,
          "collectedAt": "2026-11-10T09:00:00+09:00"},
