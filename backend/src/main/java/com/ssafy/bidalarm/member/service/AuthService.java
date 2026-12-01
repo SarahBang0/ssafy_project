@@ -82,6 +82,11 @@ public class AuthService {
     return new LoginResult(new LoginResponse(access.token(), info), refresh);
   }
 
+  /** 재발급. FR-USER-02.4 (빈 껍데기) */
+  public LoginResponse refresh(String refreshToken) {
+    throw new UnsupportedOperationException();
+  }
+
   private String normalizeEmail(String raw) {
     if (raw == null || raw.isBlank()) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);

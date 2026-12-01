@@ -12,6 +12,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.time.Duration;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
+import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -61,5 +62,12 @@ public class AuthController {
             .build();
     response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
     return ApiResponse.ok(result.response());
+  }
+
+  /** 재발급 (빈 껍데기). FR-USER-02.4 */
+  @PostMapping("/refresh")
+  public ApiResponse<LoginResponse> refresh(
+      @CookieValue(name = "refresh_token", required = false) String refreshToken) {
+    return ApiResponse.ok(authService.refresh(refreshToken));
   }
 }
