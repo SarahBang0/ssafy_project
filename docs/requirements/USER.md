@@ -77,6 +77,7 @@
 - `POST /api/auth/refresh`. Access 헤더는 필요 없다.
 - Refresh 쿠키의 해시로 행을 찾고, 만료 전이고 회원이 ACTIVE면 200 + 정한 것 9번 모양(새 Access). 쿠키와 행은 바뀌지 않는다.
 - 쿠키 없음 · DB에 없는 토큰(로그아웃됨) · 만료(`expires_at` 정각부터, 시계 주입) · 회원 INACTIVE → 401 `UNAUTHORIZED`.
+- 쿠키 값이 빈 문자열이어도 401. 401이어도 쿠키를 지우지 않고, 만료·탈퇴 회원의 행도 지우지 않는다 (재발급은 읽기만, 만료 행 정리는 backlog) (`/tdd` 2026-12-01 지은).
 
 ### FR-USER-02.5 로그아웃 API
 - `POST /api/auth/logout`. Access 헤더는 필요 없다.
