@@ -25,3 +25,4 @@
 
 ## 결과
 테스트 11/11 통과 (케이스 8을 비밀번호·회사명 둘로 나눔, 전체 525) · 리뷰 ✅ 반려 0 · 리팩터링 제안 2건(주석 중복, `OWNER` 글자 두 곳) 적용 안 함 · 범위 밖 없음 · H2에서 UK 위반이 `DuplicateKeyException`으로 오고 409·회사 행 롤백 확인 (`SignupRaceTest`, MySQL은 미확인) · 생성 id를 받는 `GeneratedId` 그릇 클래스 추가 (MyBatis가 record를 못 채움)
+- → MySQL 확인 (12/01 #225 예진 리뷰, 로컬 MySQL 8.4): 같은 새 이메일로 10개 동시 가입 → 201 하나 + 409(`EMAIL_ALREADY_EXISTS`) 아홉, 500 없음, 회원·회사 각 1행 (회사 AUTO_INCREMENT는 10 오름 = 10개 모두 중복 조회를 통과한 뒤 UK에서 막히고 롤백). 위 「MySQL은 미확인」이 풀림
