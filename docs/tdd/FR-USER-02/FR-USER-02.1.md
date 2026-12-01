@@ -1,5 +1,5 @@
 # FR-USER-02.1 토큰 만들기·검사
-이슈 #149 · PR (미정) · 수용 기준 [USER.md 「FR-USER-02.1」](../../requirements/USER.md) · 결정 [D-55](../../decisions/D-55-JWT-라이브러리와-토큰-자리.md) · 커밋 수용 기준 b2cdaa4 / Red d8e302a / Green a5d4cdc · `--fast`
+이슈 #149 · PR #177 · 수용 기준 [USER.md 「FR-USER-02.1」](../../requirements/USER.md) · 결정 [D-55](../../decisions/D-55-JWT-라이브러리와-토큰-자리.md) · 커밋 수용 기준 b2cdaa4 / Red d8e302a / Green a5d4cdc · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 | 질문 | 대안 | 고른 것 | 이유 |
