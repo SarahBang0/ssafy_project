@@ -71,6 +71,7 @@
 - `/api/auth/login`·`/refresh`·`/logout`은 Access 없이 부를 수 있다.
 - Swagger에서 Bearer 토큰을 넣어 보호 API를 부를 수 있다 (NFR-09).
 - 인증을 Spring Security 필터로 할지 MVC 인터셉터·`ArgumentResolver`로 할지는 구조 결정이라 이 세부의 `/tdd` 때 「의사결정 규칙」으로 고른다.
+- → Spring Security + JWT 필터, 컨트롤러는 `@AuthenticationPrincipal AuthMember`(비로그인이면 null) · `/api/**` 기본 차단, 공개는 `/api/auth/**`·`GET /api/home`·`GET /api/bids`·`GET /api/bids/{bidNo}` · `/api/auth/**`는 Access 헤더를 보지 않는다 (만료 토큰을 단 재발급도 통과) · 헤더가 있으면 `Bearer `(대소문자 구분)로 시작하는 유효 토큰이 아니면 공개 API도 401 (빈 값·`Basic`·`bearer` 포함) (D-58, 2026-12-01 `/tdd`).
 
 ### FR-USER-02.4 재발급 API
 - `POST /api/auth/refresh`. Access 헤더는 필요 없다.

@@ -128,3 +128,5 @@
 | 2026-12-01 | FR-USER-01 | 이메일 중복 확인 API에 호출 제한이 없어 가입 여부를 대량 조회할 수 있다 (가입 409로도 드러나는 구조). 호출 제한(IP별 등)은 1차 범위 밖 | 개선 | |
 | 2026-12-01 | FR-USER-01 | 가입 때 회사·회원은 저장됐는데 그 뒤 Refresh 행 저장이 실패하면 5xx지만 회원은 남는다 (로그인으로 들어갈 수 있음). 안내 문구·재시도는 1차 범위 밖 | 개선 | |
 | 2026-12-01 | FR-BID-02.4 | `BidSearchMapper` `count`·`find` 파라미터가 8개로 늘었다 (02.5에서 분류·협상이 더해지면 10개). 조건 객체(서비스가 계산한 값을 담은 record)를 통째로 넘길지 02.5 때 다시 본다 (02.4 리뷰 제안) | 개선 | |
+| 2026-12-01 | FR-USER-02.3 | 공개 규칙 `GET /api/bids/*`(공고 상세)가 07의 보호 API `GET /api/bids/recommended`(MATCH-01, 인증 ✅)까지 열어 준다. MATCH-01 구현 때 `SecurityConfig`에서 `/api/bids/recommended`를 `/api/bids/*`보다 앞에 `authenticated()`로 둘 것 (02.3 리뷰 범위 밖) | 버그 | |
+| 2026-12-01 | FR-USER-02.3 | 지금 CORS 설정이 없다 (개발은 Vite 프록시). 배포(OPS-01)에서 CORS를 켜면 preflight(OPTIONS)가 `/api/**` 기본 차단에 걸려 401이 되지 않게 Security `cors()`·OPTIONS 허용을 같이 넣을 것 | 개선 | |
