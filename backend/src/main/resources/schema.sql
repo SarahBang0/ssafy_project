@@ -123,6 +123,7 @@ CREATE TABLE IF NOT EXISTS bid_notice (
     KEY idx_bid_notice_noticed_at (noticed_at)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
+-- 1차 공고 상세는 이 테이블을 쓰지 않는다. 첨부는 최신 차수 raw_json의 ntceSpecDocUrlN·ntceSpecFileNmN에서 읽는다 (D-54, FR-BID-03.5).
 CREATE TABLE IF NOT EXISTS bid_attachment (
     id        BIGINT        NOT NULL AUTO_INCREMENT,
     notice_id BIGINT        NOT NULL,

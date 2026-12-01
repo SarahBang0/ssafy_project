@@ -141,6 +141,18 @@ class BidNoticeFixture {
         awardMethodCode);
   }
 
+  /** raw_json(JSON 객체 글자)을 지정해서 넣는다 (FR-BID-03.5, D-49). */
+  void insertWithRawJson(String bidNo, String bidOrd, String rawJson) {
+    ensureBid(bidNo);
+    jdbc.update(
+        "INSERT INTO bid_notice (bid_no, bid_ord, status, title, raw_json, collected_at)"
+            + " VALUES (?, ?, 'ACTIVE', ?, ? FORMAT JSON, '2026-11-28 10:00:00')",
+        bidNo,
+        bidOrd,
+        "제목 " + bidNo + "-" + bidOrd,
+        rawJson);
+  }
+
   private void ensureBid(String bidNo) {
     jdbc.update(
         "INSERT INTO bid (bid_no) SELECT ? WHERE NOT EXISTS (SELECT 1 FROM bid WHERE bid_no = ?)",
