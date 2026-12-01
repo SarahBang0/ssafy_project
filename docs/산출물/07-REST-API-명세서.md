@@ -160,6 +160,18 @@
 - 로그아웃은 Refresh 쿠키만으로 된다 (Access 필요 없음). 쿠키가 없거나 이미 지워졌어도 200, `data: null`.
 - 에러: 로그인 실패(없는 이메일·틀린 비밀번호·탈퇴) 401 `INVALID_CREDENTIALS` · 빈 값·이메일 형식 400 입력 오류 (코드 이름은 5.1.3a) · 재발급 실패와 보호 API 인증 실패 401 `UNAUTHORIZED`.
 
+### 가입·이메일 중복 확인 `POST /api/auth/signup` · `GET /api/auth/email-check?email=` (USER-01)
+
+세부·수용 기준은 `docs/requirements/USER.md` FR-USER-01. 둘 다 Access 없이 부른다.
+
+- 가입 요청 `{ email, password, name, companyName }`. 새 회사 하나를 만들고 가입자가 대표(OWNER)가 된다 (D-10).
+  - 이메일: 앞뒤 공백을 빼고 `@Email` 규칙, 소문자로 저장 (로그인과 같음). 100자까지.
+  - 비밀번호: 8~64자, 영문·숫자 각 1자 이상, ASCII 인쇄 문자(공백 포함)만. 앞뒤 공백도 그대로 저장.
+  - 이름 1~50자 · 회사명 1~100자 (앞뒤 공백·전각 공백을 빼고 글자 수로 센다).
+- 가입 성공: **201** + 로그인과 같은 `data: { accessToken, member: { … } }` + 로그인과 같은 Refresh 쿠키 (가입하면 바로 로그인).
+- 이메일 중복 확인 성공: 200 `data: { available: true | false }`. 탈퇴(INACTIVE)한 회원의 이메일도 `false`.
+- 에러: 입력 오류 400 `INVALID_INPUT` (메시지는 틀린 칸 하나: 이메일 → 비밀번호 → 이름 → 회사명 순서의 첫 칸) · 이미 가입된 이메일 409 `EMAIL_ALREADY_EXISTS` 「이미 가입된 이메일이에요」 (탈퇴한 이메일 포함).
+
 ### 회사 프로필 `GET·PUT /api/companies/me` (USER-03, D-28 3번)
 
 | 필드 | 타입 | 뜻 |
@@ -298,7 +310,7 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 - [ ] 1차 행마다 요청·응답 필드 채우기 (화면 설계서와 함께). 회사·조건·맞춤·공고 카드는 「1차 응답 필드」에 채움 (D-28). 찜·보드는 「찜·보드」에 채움 (예진, D-37). 인증은 「로그인·재발급·로그아웃」에 채움 (USER-02). 남은 것: 회원·검색 (홈은 D-51, 상세는 FR-BID-03.4)
 - [x] 공고 상세(`GET /api/bids/{bidNo}`) 응답에 로그인했으면 찜 여부·메모 포함 (선택 인증, PR #32 리뷰). 목록은 공고 카드 `watched`로 해결 → `watched`·`memo` 두 필드 (「찜·보드」, D-37)
 - [ ] 관심 분류(중분류)·면허 코드 선택지를 어디서 줄지 (목록 API 또는 고정 목록, D-28)
-- [ ] 에러 코드 목록 (예: `BID_NOT_FOUND`, `UNAUTHORIZED`). 상세가 쓰는 것: `BID_NOT_FOUND`(404)·`INVALID_INPUT`(400) (FR-BID-03, D-54). 찜·보드가 쓰는 것: `PRE_SPEC_NOT_FOUND`·`WATCH_NOT_FOUND`·`WATCH_GAVE_UP` (D-37). 인증이 쓰는 것: `INVALID_CREDENTIALS`·`UNAUTHORIZED` (USER-02)
+- [ ] 에러 코드 목록 (예: `BID_NOT_FOUND`, `UNAUTHORIZED`). 상세가 쓰는 것: `BID_NOT_FOUND`(404)·`INVALID_INPUT`(400) (FR-BID-03, D-54). 찜·보드가 쓰는 것: `PRE_SPEC_NOT_FOUND`·`WATCH_NOT_FOUND`·`WATCH_GAVE_UP` (D-37). 인증이 쓰는 것: `INVALID_CREDENTIALS`·`UNAUTHORIZED` (USER-02). 가입이 쓰는 것: `EMAIL_ALREADY_EXISTS`(409)·`INVALID_INPUT`(400) (USER-01)
 - [ ] `agencyCode`가 API에 있는지 확인 (없으면 내부 id) — 5회차 DDL의 "(확인 필요)"
 - [x] 목록 응답 모양 → D-24 1번 (안: `data: { items, page, size, totalCount }`, 예진 제안) — 검색·맞춤·찜·게시판·알림 목록이 같은 페이지 컴포넌트를 쓴다
 - [x] 수집 기준 시각 필드 이름 → D-24 2번 (안: `collectedAt`, 예진 제안) — 공공데이터 화면의 "○시 기준" (NFR-04)

@@ -1,6 +1,14 @@
 import process from 'node:process'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { formatCollectedAt, formatDeadline, formatDday } from '../dateText.js'
+import {
+  ddayUrgency,
+  formatCollectedAt,
+  formatDateTime,
+  formatDeadline,
+  formatDday,
+} from '../dateText.js'
+
+// FR-BID-01.6 날짜 글자, FR-BID-03.6 상세 글자 함수 (docs/tdd/FR-BID-03/FR-BID-03.6.md 케이스 1~5·9·10)
 
 // 현재 시각: 2026-12-03 10:00 KST (목)
 const NOW = new Date('2026-12-03T10:00:00+09:00')
@@ -97,6 +105,63 @@ describe.each(['UTC', 'Asia/Seoul'])('실행 환경 시간대 %s', (tz) => {
 
     it('[12] 기준 시각이 null이면 null이다', () => {
       expect(formatCollectedAt(null)).toBeNull()
+    })
+  })
+
+  describe('formatDateTime', () => {
+    it.each([
+      ['오늘 17:00', '2026-12-03T17:00:00+09:00', '12/03 (목) 17:00'],
+      ['내일 11:00', '2026-12-04T11:00:00+09:00', '12/04 (금) 11:00'],
+      ['지난 시각(「마감」 글자가 붙지 않는다)', '2026-12-03T09:59:00+09:00', '12/03 (목) 09:59'],
+    ])('[1] 값이 %s이면 「%s」다', (_label, value, expected) => {
+      expect(formatDateTime(value, NOW)).toBe(expected)
+    })
+
+    it('[2] Z 문자열(UTC 날짜는 12/03)은 KST로 바꿔 「12/04 (금) 01:00」이다', () => {
+      expect(formatDateTime('2026-12-03T16:00:00Z', NOW)).toBe('12/04 (금) 01:00')
+    })
+
+    it('[3] 현재와 다른 해이면 연도를 붙여 「2027/01/05 (화) 17:00」이다', () => {
+      expect(formatDateTime('2027-01-05T17:00:00+09:00', NOW)).toBe('2027/01/05 (화) 17:00')
+    })
+
+    it('[4] 현재가 KST 2027-01-01이면 2027-01-05 값에는 연도를 붙이지 않는다 (UTC 연도로 비교하지 않는다)', () => {
+      const now = new Date('2026-12-31T15:30:00Z')
+      expect(formatDateTime('2027-01-05T17:00:00+09:00', now)).toBe('01/05 (화) 17:00')
+    })
+
+    it.each([
+      ['null', null],
+      ['읽을 수 없는 글자', 'abc'],
+    ])('[5] 값이 %s이면 null이다', (_label, value) => {
+      expect(formatDateTime(value, NOW)).toBe(null)
+    })
+  })
+
+  describe('ddayUrgency', () => {
+    it.each([['D-day'], ['D-1'], ['D-3']])("[9] 「%s」는 'urgent'다", (dday) => {
+      expect(ddayUrgency(dday)).toBe('urgent')
+    })
+
+    it.each([['D-4'], ['D-10']])("[9] 「%s」는 'normal'이다", (dday) => {
+      expect(ddayUrgency(dday)).toBe('normal')
+    })
+
+    it("[9] 「마감」은 'closed'다", () => {
+      expect(ddayUrgency('마감')).toBe('closed')
+    })
+
+    it('[9] null이면 null이다', () => {
+      expect(ddayUrgency(null)).toBe(null)
+    })
+
+    it.each([
+      ['빈 글자', ''],
+      ['「D-」', 'D-'],
+      ['모르는 글자', 'abc'],
+      ['undefined', undefined],
+    ])('[10] %s이면 null이다', (_label, dday) => {
+      expect(ddayUrgency(dday)).toBe(null)
     })
   })
 })
