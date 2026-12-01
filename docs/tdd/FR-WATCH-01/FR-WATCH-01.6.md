@@ -1,5 +1,5 @@
 # FR-WATCH-01.6 비로그인 찜 안내
-이슈 #287 · PR (미정) (#305 위에 쌓음) · 수용 기준 [WATCH.md 「FR-WATCH-01.6」](../../requirements/WATCH.md) · 커밋 Red 105d75f / Green 23bc63c · `--fast`
+이슈 #287 · PR #307 (#305 위에 쌓음) · 수용 기준 [WATCH.md 「FR-WATCH-01.6」](../../requirements/WATCH.md) · 커밋 Red 105d75f / Green 23bc63c · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 수용 기준 7줄과 WATCH 정한 것 13번이 문구·버튼·redirect·닫기 동작을 정했다. 지휘자가 정하고 케이스 표와 함께 승인받은 것:
