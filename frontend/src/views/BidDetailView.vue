@@ -11,6 +11,7 @@ import BidDetailInfo from '@/components/BidDetailInfo.vue'
 import BidDetailState from '@/components/BidDetailState.vue'
 import BidDetailSummary from '@/components/BidDetailSummary.vue'
 import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
+import WatchMemoLine from '@/components/watch/WatchMemoLine.vue'
 import { useWatchToggle } from '@/composables/useWatchToggle'
 import { useAuthStore } from '@/stores/auth'
 import { watchFailureMessage } from '@/utils/watchMessage'
@@ -40,6 +41,9 @@ async function openLogin() {
 }
 const watchMessage = ref(null)
 const watched = computed(() => watchToggle.isWatched(bid.value?.bidNoticeNo, bid.value?.watched))
+// 메모 줄에 보일 메모 (FR-WATCH-02.3). 상세 응답이 올 때마다 응답 값으로, 저장하면 서버가 돌려준 값으로,
+// 해제가 성공하면 null로 맞춘다. 찜·해제가 실패해 되돌아가도 그대로 둔다.
+const memo = ref(null)
 
 // 요청마다 올리는 번호. 마지막 요청의 응답만 반영한다 (정한 것 30번).
 let requestSeq = 0
@@ -51,6 +55,7 @@ async function load(bidNo) {
     const result = await getBidDetail(bidNo)
     if (seq !== requestSeq) return
     bid.value = result
+    memo.value = result.memo ?? null
     // 서버 값이 새로 왔으니 덮어쓴 하트와 실패 문구를 비운다
     watchToggle.reset()
     watchMessage.value = null
@@ -88,9 +93,22 @@ watch(
 
 async function onToggleWatch() {
   watchMessage.value = null // 다시 누르면 문구를 지운다
+  const wasWatched = watched.value
   const result = await watchToggle.toggle(bid.value.bidNoticeNo, bid.value.watched)
+  // 해제 성공: 성공은 null로 돌아오지만 연타·로그인 풀림도 null이라, 하트가 켜져 있다 꺼진 채로 남았는지로 안다
+  if (result === null && wasWatched && !watched.value) memo.value = null
   if (result === 'login-required') await openLogin()
   else watchMessage.value = watchFailureMessage(result)
+}
+
+// 메모를 저장했다: 서버가 돌려준 값으로 바꾼다 (상세는 다시 부르지 않는다)
+function onMemoSaved(value) {
+  memo.value = value
+}
+
+// 메모 저장이 404 WATCH_NOT_FOUND: 상세를 다시 불러 서버 값을 따른다
+function onMemoUnwatched() {
+  load(route.params.bidNo)
 }
 </script>
 
@@ -102,6 +120,15 @@ async function onToggleWatch() {
       :watch-busy="watchToggle.isPending(bid.bidNoticeNo)"
       :watch-message="watchMessage"
       @toggle-watch="onToggleWatch"
+    />
+    <WatchMemoLine
+      v-if="watched"
+      kind="BID"
+      :number="bid.bidNoticeNo"
+      :memo="memo"
+      class="mt-2"
+      @saved="onMemoSaved"
+      @unwatched="onMemoUnwatched"
     />
     <BidDetailSummary :bid="bid" :now="now" class="mt-6" />
     <BidDetailInfo :bid="bid" class="mt-6" />
