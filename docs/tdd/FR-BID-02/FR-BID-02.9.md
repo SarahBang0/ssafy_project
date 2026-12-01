@@ -1,5 +1,5 @@
 # FR-BID-02.9 검색 조건 → 주소 쿼리·요청 파라미터 (순수 함수)
-이슈 #157 · PR (미정) · 수용 기준 [BID.md 「FR-BID-02.9」](../../requirements/BID.md) · 커밋 수용 기준 781c13c / Red c5c3e19 / Green d06a2f2
+이슈 #157 · PR #247 · 수용 기준 [BID.md 「FR-BID-02.9」](../../requirements/BID.md) · 커밋 수용 기준 781c13c / Red c5c3e19 / Green d06a2f2
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 | 질문 | 대안 | 고른 것 | 이유 |
