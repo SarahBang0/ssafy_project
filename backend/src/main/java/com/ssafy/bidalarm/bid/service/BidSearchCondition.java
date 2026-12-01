@@ -1,5 +1,6 @@
 package com.ssafy.bidalarm.bid.service;
 
+import java.time.LocalDate;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -14,4 +15,8 @@ public class BidSearchCondition {
   private BidSort sort = BidSort.LATEST;
   private String keyword;
   private String agency;
+  private Long minPrice;
+  private Long maxPrice;
+  private LocalDate closeFrom;
+  private LocalDate closeTo;
 }

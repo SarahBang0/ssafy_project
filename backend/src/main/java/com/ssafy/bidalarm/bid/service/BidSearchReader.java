@@ -25,13 +25,24 @@ public class BidSearchReader {
     boolean includeClosed = condition.isIncludeClosed();
     List<String> keywords = toKeywords(condition.getKeyword());
     String agency = toAgency(condition.getAgency());
+    Long minPrice = condition.getMinPrice();
+    Long maxPrice = condition.getMaxPrice();
+    LocalDateTime closeFromAt =
+        condition.getCloseFrom() == null ? null : condition.getCloseFrom().atStartOfDay();
+    LocalDateTime closeToBefore =
+        condition.getCloseTo() == null ? null : condition.getCloseTo().plusDays(1).atStartOfDay();
     return new BidSearchResult(
-        mapper.count(includeClosed, now, keywords, agency),
+        mapper.count(
+            includeClosed, now, keywords, agency, minPrice, maxPrice, closeFromAt, closeToBefore),
         mapper.find(
             includeClosed,
             now,
             keywords,
             agency,
+            minPrice,
+            maxPrice,
+            closeFromAt,
+            closeToBefore,
             condition.getSort(),
             condition.getSize(),
             offset));
