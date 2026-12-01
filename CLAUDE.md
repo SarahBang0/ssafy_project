@@ -16,6 +16,7 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 | 조달청 API 호출 정보·실측 결과·필드 | `docs/api-notes.md` · 응답 샘플 `docs/samples/` |
 | 커밋·브랜치·이슈·PR·기록 위치 규칙 | `docs/conventions.md` |
 | 제출 산출물 (WBS·ERD·화면 설계·API 명세 등) | `docs/산출물/` (화면 `06`, API `07`, 목록 `README.md`) |
+| 로컬 실행·초기 적재 리허설 절차 (MySQL·환경변수·오류별 해결) | `docs/runbook/로컬-실행-초기-적재.md` |
 
 - **노션은 보지 않는다.** 필요한 내용은 위 파일로 옮겼다 (D-01). 노션에 쓰지도 않는다.
 - 화면 설계·API 명세는 `docs/산출물/` 06·07이다 (D-23). 화면·API 응답 모양이 비어 있으면
@@ -28,7 +29,7 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 2. **구현**: 요구사항 ID 하나 단위로 작게 작업한다.
 3. **작업 후 기록** (끄라고 하지 않는 한 기본). 모두 레포에 남긴다:
    - 작업 로그 `docs/log/work-log.md`: 작업자마다 하루 한 행. `/pr`이 그날 마지막 PR에 넣는다.
-   - 하네스 변경 이유 `docs/log/harness-changelog.md` (하네스 수정은 김예진, D-43) · 트러블슈팅 `docs/log/troubleshooting.md`.
+   - 하네스 변경 이유 `docs/log/harness-changelog.md` (하네스는 두 사람 다 고치고 상대가 리뷰, D-60) · 트러블슈팅 `docs/log/troubleshooting.md`.
    - 결정(범위·스택·구조·규칙) `docs/decisions/` · 기능·차수·일정 `docs/features.md`.
    - 진행 상태는 GitHub 이슈·PR. WBS 상태 칸은 `/pr`이 같은 PR에서 고친다 (진행 중·완료만, 진행률은 `/now`가 이슈로 계산, D-29·D-59). 범위 밖 발견은 `docs/backlog.md`의 내 절 (D-43).
 4. 기록 파일(`docs/log/`·`backlog.md`·`docs/decisions/`)은 **추가만** 한다. 기존 기록(표의 행·결정 항목)은 고치지 않는다.
