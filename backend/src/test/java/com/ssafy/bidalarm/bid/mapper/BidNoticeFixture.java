@@ -94,6 +94,21 @@ class BidNoticeFixture {
         budgetAmount);
   }
 
+  /** 공고명·수요기관명·공고기관명을 지정해서 넣는다 (FR-BID-02.3). 기관명은 null 가능. */
+  void insertText(
+      String bidNo, String bidOrd, String title, String demandAgencyName, String noticeAgencyName) {
+    ensureBid(bidNo);
+    jdbc.update(
+        "INSERT INTO bid_notice (bid_no, bid_ord, status, title, demand_agency_name,"
+            + " notice_agency_name, raw_json, collected_at)"
+            + " VALUES (?, ?, 'ACTIVE', ?, ?, ?, '{}', '2026-11-28 10:00:00')",
+        bidNo,
+        bidOrd,
+        title,
+        demandAgencyName,
+        noticeAgencyName);
+  }
+
   private void ensureBid(String bidNo) {
     jdbc.update(
         "INSERT INTO bid (bid_no) SELECT ? WHERE NOT EXISTS (SELECT 1 FROM bid WHERE bid_no = ?)",

@@ -11,11 +11,17 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface BidSearchMapper {
 
-  long count(@Param("includeClosed") boolean includeClosed, @Param("now") LocalDateTime now);
+  long count(
+      @Param("includeClosed") boolean includeClosed,
+      @Param("now") LocalDateTime now,
+      @Param("keywords") List<String> keywords,
+      @Param("agency") String agency);
 
   List<BidNotice> find(
       @Param("includeClosed") boolean includeClosed,
       @Param("now") LocalDateTime now,
+      @Param("keywords") List<String> keywords,
+      @Param("agency") String agency,
       @Param("sort") BidSort sort,
       @Param("limit") int limit,
       @Param("offset") long offset);
