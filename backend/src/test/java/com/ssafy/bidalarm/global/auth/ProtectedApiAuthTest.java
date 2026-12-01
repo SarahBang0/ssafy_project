@@ -199,4 +199,19 @@ class ProtectedApiAuthTest {
         .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"))
         .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.bearerFormat").value("JWT"));
   }
+
+  // 케이스 10 보강 (#198 리뷰): 스킴만 있으면 Swagger UI가 요청에 토큰을 붙이지 않는다
+  @Test
+  void api_docs의_최상위_security에_bearerAuth가_적용돼_있다() throws Exception {
+    mockMvc
+        .perform(get("/v3/api-docs"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.security[0].bearerAuth").isArray());
+  }
+
+  // 케이스 9 보강 (#198 리뷰): 공개 규칙 GET /api/bids/* 를 실제 상세 경로로 확인
+  @Test
+  void 헤더_없는_공고상세는_401이_아니다() throws Exception {
+    mockMvc.perform(get("/api/bids/R26BK01736987")).andExpect(status().is(not(401)));
+  }
 }
