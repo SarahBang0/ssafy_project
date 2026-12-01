@@ -16,4 +16,8 @@ public interface MemberMapper {
       @Param("memberId") long memberId,
       @Param("tokenHash") String tokenHash,
       @Param("expiresAt") LocalDateTime expiresAt);
+
+  /** 만료 전(expires_at이 now보다 뒤)인 Refresh 해시의 회원과 회사명. 없으면 null. FR-USER-02.4 */
+  MemberRow findByValidRefreshHash(
+      @Param("tokenHash") String tokenHash, @Param("now") LocalDateTime now);
 }

@@ -130,3 +130,4 @@
 | 2026-12-01 | FR-BID-02.4 | `BidSearchMapper` `count`·`find` 파라미터가 8개로 늘었다 (02.5에서 분류·협상이 더해지면 10개). 조건 객체(서비스가 계산한 값을 담은 record)를 통째로 넘길지 02.5 때 다시 본다 (02.4 리뷰 제안) | 개선 | |
 | 2026-12-01 | FR-USER-02.3 | 공개 규칙 `GET /api/bids/*`(공고 상세)가 07의 보호 API `GET /api/bids/recommended`(MATCH-01, 인증 ✅)까지 열어 준다. MATCH-01 구현 때 `SecurityConfig`에서 `/api/bids/recommended`를 `/api/bids/*`보다 앞에 `authenticated()`로 둘 것 (02.3 리뷰 범위 밖) | 버그 | |
 | 2026-12-01 | FR-USER-02.3 | 지금 CORS 설정이 없다 (개발은 Vite 프록시). 배포(OPS-01)에서 CORS를 켜면 preflight(OPTIONS)가 `/api/**` 기본 차단에 걸려 401이 되지 않게 Security `cors()`·OPTIONS 허용을 같이 넣을 것 | 개선 | |
+| 2026-12-01 | FR-USER-02.4 | `refresh_token`의 만료 행·탈퇴(INACTIVE) 회원 행은 재발급이 지우지 않아 쌓인다 (재발급은 읽기만, 02.4 빈틈 질문). 만료 행 정리(주기 삭제 등)는 1차 범위 밖, 탈퇴 회원 행 삭제는 USER-05 탈퇴 때 | 개선 | |
