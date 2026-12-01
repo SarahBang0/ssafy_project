@@ -1,5 +1,5 @@
 # FR-BID-03.5 첨부 목록 (`raw_json`)
-이슈 #140 · PR (미정) · 수용 기준 [BID.md 「FR-BID-03.5」](../../requirements/BID.md) · 커밋 Red (미정) / Green (미정) · `--fast`(케이스 표 승인 뒤)
+이슈 #140 · PR (미정) · 수용 기준 [BID.md 「FR-BID-03.5」](../../requirements/BID.md) · 커밋 케이스 표 ab43b66 / Red bfe9e02 / Green ecf5fa8 / Refactor f8259ce · `--fast`(케이스 표 승인 뒤)
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 새로 물을 빈틈 없음. 순서·건너뛰기·`fileName: null`·앞뒤 공백·11번 무시·깨진 JSON은 수용 기준과 「정한 것」 14~17번이 정함. 샘플(R26BK01774551 `000` 첨부 3개, R26BK01736987 `000` 6개·`001` 4개)로 근거 확인. `raw_json`은 `NOT NULL`이라 DB NULL 경우 없음.
@@ -26,4 +26,4 @@
 | 8 | 경계 (명세에 없음) | 파일명·URL 값이 JSON `null` / 숫자 | `read` | 빈 칸으로 봄 |
 
 ## 결과
-(미정)
+테스트 11건 통과 (전체 461, JDK 17 `--rerun-tasks` spotlessCheck 통과) · 리뷰 ✅ 반려 0 · 리뷰 지적(수용 기준 「리뷰에서 확인」): 03-ERD·`schema.sql`의 `bid_attachment`에 「1차 상세는 쓰지 않는다」 한 줄이 없어 추가 · 리팩터링 제안 2개(클래스 주석 띄어쓰기, `findRawJson` 주석 「없으면 null」 정리) 적용 · 범위 밖 0 (`raw_json` null은 `NOT NULL`이라 생기지 않음). Red에서 7번(H2 JSON 확인)은 처음부터 통과(확인용, JSON 객체로 읽힘), 3번·5번 건너뜀 2건은 Mockito 불필요 스텁으로만 실패 → 사용자 결정으로 그대로 진행.
