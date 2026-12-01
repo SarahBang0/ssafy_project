@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ApiError from '@/api/ApiError'
 import { updateName } from '@/api/members'
 import MyInfoCard from '@/components/mypage/MyInfoCard.vue'
+import { useAuthStore } from '@/stores/auth'
 
 vi.mock('@/api/members')
 
@@ -234,7 +235,31 @@ describe('MyInfoCard 이름 수정 (FR-USER-05.9)', () => {
     },
   )
 
-  it('[8] 401이면 폼 오류 문구를 띄우지 않는다', async () => {
+  it('[8] 401과 함께 스토어가 비워지면(로그인으로 보냄) 폼 오류 문구를 띄우지 않는다', async () => {
+    const auth = useAuthStore()
+    auth.setLogin({ accessToken: 'access', member: ME })
+    // 인터셉터가 재발급에 실패하면 스토어를 비우고 로그인으로 보낸 뒤 401을 던진다
+    vi.mocked(updateName).mockImplementation(() => {
+      auth.clear()
+      return Promise.reject(new ApiError({ code: 'UNAUTHORIZED', status: 401 }))
+    })
+    const w = mountCard()
+    await startEdit(w)
+    await input(w).setValue('김철수')
+
+    await save(w)
+    await flushPromises()
+
+    expect(auth.isLoggedIn).toBe(false)
+    expect(w.find('[role="alert"]').exists()).toBe(false)
+    expect(w.text()).not.toContain('잠시 후')
+    expect(w.text()).not.toContain('다시 확인')
+    expect(input(w).element.value).toBe('김철수')
+  })
+
+  it('[8] 재발급 뒤 다시 보낸 요청이 또 401이어서 로그인 상태가 그대로면 role="alert" 「잠시 후 다시 시도해 주세요」, 입력·편집 상태 유지', async () => {
+    const auth = useAuthStore()
+    auth.setLogin({ accessToken: 'access', member: ME })
     vi.mocked(updateName).mockRejectedValue(new ApiError({ code: 'UNAUTHORIZED', status: 401 }))
     const w = mountCard()
     await startEdit(w)
@@ -243,10 +268,10 @@ describe('MyInfoCard 이름 수정 (FR-USER-05.9)', () => {
     await save(w)
     await flushPromises()
 
-    expect(w.find('[role="alert"]').exists()).toBe(false)
-    expect(w.text()).not.toContain('잠시 후')
-    expect(w.text()).not.toContain('다시 확인')
+    expect(auth.isLoggedIn).toBe(true)
+    expect(w.find('[role="alert"]').text()).toBe('잠시 후 다시 시도해 주세요')
     expect(input(w).element.value).toBe('김철수')
+    expect(w.emitted('updated')).toBeUndefined()
   })
 
   it('[9] 칸을 고치면 그 칸의 오류가 지워진다', async () => {

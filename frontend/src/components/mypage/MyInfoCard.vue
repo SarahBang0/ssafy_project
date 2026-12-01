@@ -8,6 +8,7 @@ import { computed, nextTick, ref } from 'vue'
 import { updateName } from '@/api/members'
 import RetryNotice from '@/components/RetryNotice.vue'
 import { formatRole } from '@/utils/roleText'
+import { useAuthStore } from '@/stores/auth'
 import { NAME_MESSAGE, validateSignupName } from '@/utils/signupRules'
 
 const props = defineProps({
@@ -24,6 +25,8 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['retry', 'updated'])
+
+const auth = useAuthStore()
 
 const ROW_COUNT = 4
 const FORM_INVALID = '입력한 내용을 다시 확인해 주세요'
@@ -89,8 +92,9 @@ async function save() {
     emit('updated', result)
     editing.value = false
   } catch (error) {
-    // 401은 인터셉터가 재발급하고 실패하면 로그인으로 보낸다. 화면은 문구를 띄우지 않는다.
-    if (error?.status === 401) return
+    // 401은 인터셉터가 재발급하고 실패하면 스토어를 비우고 로그인으로 보낸다. 그 경우(로그인 상태가 빔)는 문구를 띄우지 않는다.
+    // 재발급은 됐는데 다시 보낸 요청이 또 401이면 로그인 상태가 그대로라 인터셉터가 보내지 않는다. 이때는 일반 실패와 같이 보인다.
+    if (error?.status === 401 && !auth.isLoggedIn) return
     formError.value =
       error?.status === 400 && error?.code === 'INVALID_INPUT' ? FORM_INVALID : TRY_LATER
   } finally {
