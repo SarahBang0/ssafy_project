@@ -221,5 +221,18 @@ describe('useAuthStore', () => {
 
       expect(store.isRestoring).toBe(false)
     })
+
+    // 리뷰 제안으로 더한 회귀 테스트 (승인된 케이스 표 밖): 끝난 복구를 다시 기다릴 때 헤더가 다시 비지 않는다
+    it('[10] 복구가 끝난 뒤 restore를 다시 불러도 isRestoring은 false로 남고 재발급도 다시 부르지 않는다', async () => {
+      vi.mocked(refresh).mockResolvedValue(loginResult)
+      const store = useAuthStore()
+      await store.restore()
+
+      const again = store.restore()
+
+      expect(store.isRestoring).toBe(false)
+      await again
+      expect(refresh).toHaveBeenCalledTimes(1)
+    })
   })
 })
