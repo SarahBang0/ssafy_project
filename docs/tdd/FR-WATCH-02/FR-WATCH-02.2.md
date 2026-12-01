@@ -1,5 +1,5 @@
 # FR-WATCH-02.2 메모 줄 컴포넌트
-이슈 #289 · PR (미정) (#305 위에 쌓음) · 수용 기준 [WATCH.md 「FR-WATCH-02.2」](../../requirements/WATCH.md) · 커밋 Red 8b83112 / Green 7288ffa · `--fast`
+이슈 #289 · PR #310 (#305 위에 쌓음) · 수용 기준 [WATCH.md 「FR-WATCH-02.2」](../../requirements/WATCH.md) · 커밋 Red 8b83112 / Green 7288ffa · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 수용 기준 8줄과 WATCH 정한 것 16번이 보기·수정·저장·실패 문구를 정했다. 지휘자가 정하고 케이스 표와 함께 승인받은 것:
