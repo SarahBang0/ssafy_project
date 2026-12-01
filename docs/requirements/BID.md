@@ -517,6 +517,7 @@
 - 정렬 (54번): 묶음 P(합 5)·Q(합 5)·R(합 9)·null(합 20) → R, P, Q, null. P 안 (a 2, c 2, b 1) → a, c, b. 묶음 건수는 겹침을 옮긴 뒤의 합이다 (위 「임대」 4는 X 합에 들어간다).
 - `collectedAt`은 가짜가 준 값 그대로, 없으면 null. 행이 없으면 `groups` 빈 목록 + `collectedAt` 그대로.
 - (02.18에서 옮김) Clock = 2026-12-03T01:00:00Z(UTC)이면 매퍼에 `now` = 2026-12-03T10:00(KST)이 넘어간다.
+- → 서비스는 `BidCategoryService.read()` 하나(Clock·`BidCategoryMapper`·`CollectLogMapper`)이고 응답은 record `BidCategoryResponse(groups, collectedAt)` · `BidCategoryGroup(largeName, count, categories)` · `BidCategoryItem(name, count)`다. 이름 비교·사전순은 Java `String.compareTo`, 대소문자 합치기는 `toLowerCase(Locale.ROOT)`다 (`/tdd` 2026-12-01).
 
 ### FR-BID-02.20 `GET /api/bids/categories`
 - MockMvc 컨트롤러 테스트 (서비스는 가짜). Authorization 헤더 없이 200 + 공통 응답, 정한 것 55번 모양. `largeName` null 키가 남고 `collectedAt`은 `+09:00`, null이면 null 키가 남는다.
