@@ -18,7 +18,7 @@ import java.util.Locale;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-/** 로그인. FR-USER-02.2 */
+/** 로그인·재발급. FR-USER-02.2 · FR-USER-02.4 */
 @Service
 public class AuthService {
 
@@ -71,20 +71,32 @@ public class AuthService {
         refreshTokenProvider.hash(refresh.token()),
         LocalDateTime.ofInstant(refresh.expiresAt(), clock.getZone()));
 
-    MemberInfo info =
-        new MemberInfo(
-            member.id(),
-            member.name(),
-            member.email(),
-            member.role(),
-            member.companyId(),
-            member.companyName());
-    return new LoginResult(new LoginResponse(access.token(), info), refresh);
+    return new LoginResult(new LoginResponse(access.token(), toMemberInfo(member)), refresh);
   }
 
-  /** 재발급. FR-USER-02.4 (빈 껍데기) */
+  /** 재발급. FR-USER-02.4 */
   public LoginResponse refresh(String refreshToken) {
-    throw new UnsupportedOperationException();
+    if (refreshToken == null || refreshToken.isEmpty()) {
+      throw new BusinessException(ErrorCode.UNAUTHORIZED);
+    }
+    MemberRow member =
+        memberMapper.findByValidRefreshHash(
+            refreshTokenProvider.hash(refreshToken), LocalDateTime.now(clock));
+    if (member == null || !"ACTIVE".equals(member.status())) {
+      throw new BusinessException(ErrorCode.UNAUTHORIZED);
+    }
+    IssuedToken access = accessTokenProvider.issue(member.id(), member.companyId(), member.role());
+    return new LoginResponse(access.token(), toMemberInfo(member));
+  }
+
+  private MemberInfo toMemberInfo(MemberRow member) {
+    return new MemberInfo(
+        member.id(),
+        member.name(),
+        member.email(),
+        member.role(),
+        member.companyId(),
+        member.companyName());
   }
 
   private String normalizeEmail(String raw) {

@@ -64,7 +64,7 @@ public class AuthController {
     return ApiResponse.ok(result.response());
   }
 
-  /** 재발급 (빈 껍데기). FR-USER-02.4 */
+  /** 재발급: Refresh 쿠키 → 새 Access (쿠키·행은 그대로). FR-USER-02.4 */
   @PostMapping("/refresh")
   public ApiResponse<LoginResponse> refresh(
       @CookieValue(name = "refresh_token", required = false) String refreshToken) {
