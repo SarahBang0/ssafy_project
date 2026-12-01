@@ -1,5 +1,5 @@
 # FR-BID-03.7 상세 API 모듈
-이슈 #182 · PR (미정) · 수용 기준 [BID.md 「FR-BID-03.7」](../../requirements/BID.md) · 커밋 수용 기준·케이스 표 33a41bc / Red 50ab4cc / Green 0dcc6f8 · `--fast`(케이스 표 승인 뒤)
+이슈 #182 · PR #199 · 수용 기준 [BID.md 「FR-BID-03.7」](../../requirements/BID.md) · 커밋 수용 기준·케이스 표 33a41bc / Red 50ab4cc / Green 0dcc6f8 · `--fast`(케이스 표 승인 뒤)
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 | 질문 | 대안 | 고른 것 | 이유 |
