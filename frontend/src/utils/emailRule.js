@@ -9,7 +9,7 @@ export const EMAIL_MAX_LENGTH = 100
  * @param {unknown} value 칸에 입력된 값
  * @returns {null | 'EMPTY' | 'FORMAT'} 통과면 null, 앞뒤 공백을 뺀 값이 비면 'EMPTY', 형식이 틀리면 'FORMAT'
  */
-export function checkEmail(value) {
+export function validateEmail(value) {
   const email = typeof value === 'string' ? value.trim() : ''
   if (email === '') return 'EMPTY'
   if (/\s/.test(email)) return 'FORMAT'

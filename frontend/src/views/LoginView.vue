@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { login } from '@/api/auth'
 import { useAuthStore } from '@/stores/auth'
-import { checkEmail } from '@/utils/emailRule'
+import { validateEmail } from '@/utils/emailRule'
 
 // 로그인 화면 (FR-USER-02.9)
 const DEFAULT_PATH = '/recommended'
@@ -63,7 +63,7 @@ async function onSubmit() {
   emailError.value = ''
   passwordError.value = ''
 
-  const emailProblem = checkEmail(email.value)
+  const emailProblem = validateEmail(email.value)
   if (emailProblem) emailError.value = emailProblem === 'EMPTY' ? EMAIL_EMPTY : EMAIL_INVALID
   if (password.value === '') passwordError.value = PASSWORD_EMPTY
   if (emailError.value) return emailField.value?.focus()
