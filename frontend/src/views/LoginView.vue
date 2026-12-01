@@ -1,0 +1,181 @@
+<script setup>
+import { computed, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+
+import { login } from '@/api/auth'
+import { useAuthStore } from '@/stores/auth'
+import { checkEmail } from '@/utils/emailRule'
+
+// 로그인 화면 (FR-USER-02.9)
+const DEFAULT_PATH = '/recommended'
+const EMAIL_EMPTY = '이메일을 입력해 주세요'
+const EMAIL_INVALID = '이메일 형식이 올바르지 않아요'
+const PASSWORD_EMPTY = '비밀번호를 입력해 주세요'
+const CREDENTIALS_FAILED = '이메일 또는 비밀번호가 맞지 않아요'
+const TRY_LATER = '잠시 후 다시 시도해 주세요'
+
+const route = useRoute()
+const router = useRouter()
+const auth = useAuthStore()
+
+// 재발급 실패로 온 경우의 안내는 열릴 때 한 번만 읽고, 스토어 값은 되돌려 둔다
+const sessionExpired = ref(auth.sessionExpired)
+auth.sessionExpired = false
+
+const email = ref('')
+const password = ref('')
+const emailError = ref('')
+const passwordError = ref('')
+const formError = ref('')
+const loading = ref(false)
+const emailField = ref(null)
+const passwordField = ref(null)
+
+// redirect는 문자열 하나일 때만 쓴다 (배열 등은 없는 것으로 본다)
+const redirect = computed(() => {
+  const value = route.query.redirect
+  return typeof value === 'string' && value !== '' ? value : null
+})
+
+// 「/」로 시작하고 「//」로 시작하지 않는 내부 경로만 따른다 (정한 것 13번)
+const successPath = computed(() => {
+  const value = redirect.value
+  return value !== null && value.startsWith('/') && !value.startsWith('//') ? value : DEFAULT_PATH
+})
+
+const signupTo = computed(() =>
+  redirect.value === null ? '/signup' : { path: '/signup', query: { redirect: redirect.value } },
+)
+
+function onEmailInput(value) {
+  email.value = value
+  emailError.value = ''
+}
+
+function onPasswordInput(value) {
+  password.value = value
+  passwordError.value = ''
+}
+
+async function onSubmit() {
+  if (loading.value) return
+  formError.value = ''
+  emailError.value = ''
+  passwordError.value = ''
+
+  const emailProblem = checkEmail(email.value)
+  if (emailProblem) emailError.value = emailProblem === 'EMPTY' ? EMAIL_EMPTY : EMAIL_INVALID
+  if (password.value === '') passwordError.value = PASSWORD_EMPTY
+  if (emailError.value) return emailField.value?.focus()
+  if (passwordError.value) return passwordField.value?.focus()
+
+  loading.value = true
+  try {
+    const result = await login({ email: email.value.trim(), password: password.value })
+    auth.setLogin(result)
+    await router.replace(successPath.value)
+  } catch (error) {
+    showFailure(error)
+  } finally {
+    loading.value = false
+  }
+}
+
+function showFailure(error) {
+  if (error?.status === 401) {
+    formError.value = CREDENTIALS_FAILED
+    password.value = ''
+  } else if (error?.status === 400) {
+    emailError.value = EMAIL_INVALID
+    emailField.value?.focus()
+  } else {
+    formError.value = TRY_LATER
+  }
+}
+</script>
+
+<template>
+  <v-container class="py-8 py-md-16">
+    <v-card max-width="420" class="mx-auto pa-6" variant="outlined">
+      <p v-if="sessionExpired" role="status" class="text-body-2 text-error mb-4">
+        다시 로그인해 주세요
+      </p>
+      <h1 class="text-h5 font-weight-bold mb-2">로그인</h1>
+      <p class="text-body-2 text-medium-emphasis mb-4">로그인하면 보던 화면으로 돌아가요</p>
+
+      <form novalidate @submit.prevent="onSubmit">
+        <div class="mb-3">
+          <label for="login-email" class="d-block text-body-2 font-weight-bold mb-1">이메일</label>
+          <v-text-field
+            id="login-email"
+            ref="emailField"
+            :model-value="email"
+            placeholder="name@company.com"
+            type="text"
+            inputmode="email"
+            autocomplete="email"
+            variant="outlined"
+            density="comfortable"
+            hide-details
+            :error="Boolean(emailError)"
+            :aria-invalid="Boolean(emailError)"
+            :aria-describedby="emailError ? 'login-email-error' : undefined"
+            @update:model-value="onEmailInput"
+          />
+          <p v-if="emailError" id="login-email-error" class="text-caption text-error mt-1 mb-0">
+            {{ emailError }}
+          </p>
+        </div>
+
+        <div class="mb-3">
+          <label for="login-password" class="d-block text-body-2 font-weight-bold mb-1">
+            비밀번호
+          </label>
+          <v-text-field
+            id="login-password"
+            ref="passwordField"
+            :model-value="password"
+            placeholder="비밀번호"
+            type="password"
+            autocomplete="current-password"
+            variant="outlined"
+            density="comfortable"
+            hide-details
+            :error="Boolean(passwordError)"
+            :aria-invalid="Boolean(passwordError)"
+            :aria-describedby="passwordError ? 'login-password-error' : undefined"
+            @update:model-value="onPasswordInput"
+          />
+          <p
+            v-if="passwordError"
+            id="login-password-error"
+            class="text-caption text-error mt-1 mb-0"
+          >
+            {{ passwordError }}
+          </p>
+        </div>
+
+        <p v-if="formError" role="alert" class="text-body-2 text-error mb-2">{{ formError }}</p>
+
+        <v-btn
+          type="submit"
+          block
+          rounded="pill"
+          size="large"
+          color="grey-darken-4"
+          :loading="loading"
+          :disabled="loading"
+        >
+          로그인
+        </v-btn>
+      </form>
+
+      <p class="text-body-2 text-medium-emphasis text-center mt-4 mb-0">
+        아직 계정이 없나요?
+        <router-link :to="signupTo" class="font-weight-bold text-high-emphasis"
+          >회원가입</router-link
+        >
+      </p>
+    </v-card>
+  </v-container>
+</template>
