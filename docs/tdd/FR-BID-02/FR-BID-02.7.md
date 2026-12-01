@@ -1,5 +1,5 @@
 # FR-BID-02.7 `GET /api/bids`
-이슈 #134 · PR (미정) · 수용 기준 [BID.md 「FR-BID-02.7」](../../requirements/BID.md) · 커밋 수용 기준·케이스 표 (이 기록과 같은 커밋) / Red (미정) / Green (미정) · `--fast`(케이스 표 승인 뒤)
+이슈 #134 · PR (미정) · 수용 기준 [BID.md 「FR-BID-02.7」](../../requirements/BID.md) · 커밋 수용 기준·케이스 표 9af24e4 / Red 5dccdc0 / Green 678f66d / Refactor b018778 · `--fast`(케이스 표 승인 뒤)
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 
@@ -28,4 +28,4 @@ MockMvc (`@WebMvcTest`), 서비스 `BidSearchService`는 가짜. 넘어간 조�
 | 10 | 경계 | — | `page=2147483647` / `page=2147483648` | 200(서비스로 넘어감) / 400 (명세에 없음) |
 
 ## 결과
-(미정)
+테스트 35건 통과 (전체 485, JDK 17 `--rerun-tasks` spotlessCheck 통과) · 리뷰 ✅ 반려 0 · 리팩터링 제안 3개 중 2개 적용(안 쓰는 `isBlank` 삭제, Swagger 성공 예시 카드에 `budgetAmount`·`noticeKind`), `toSort` if 두 개는 그대로 · 범위 밖 1줄(backlog: `BidSearchCondition` `@Setter`). Red에서 형식 오류 7건(`abc`·날짜 형식·`maybe`·int 초과)은 기존 공통 예외 처리(D-52)가 400을 줘서 처음부터 통과 → 사용자 결정으로 회귀 테스트로 둠. Green이 100자 검사와 서비스가 같은 공백 기준을 쓰도록 `BlankText`(정적 유틸)로 02.3 공백 판정을 옮김 — 리뷰가 범위 안 최소 변경으로 판정, 02.3 테스트 통과. 07에 「공고 검색 `GET /api/bids`」 절 추가.
