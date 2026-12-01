@@ -11,9 +11,11 @@ import org.springframework.stereotype.Service;
 public class MemberService {
 
   private final MemberMapper memberMapper;
+  private final MemberInputValidator validator;
 
-  public MemberService(MemberMapper memberMapper) {
+  public MemberService(MemberMapper memberMapper, MemberInputValidator validator) {
     this.memberMapper = memberMapper;
+    this.validator = validator;
   }
 
   public MemberInfo getMyInfo(long memberId) {
@@ -25,6 +27,15 @@ public class MemberService {
   }
 
   public MemberInfo updateName(long memberId, String name) {
-    throw new UnsupportedOperationException("FR-USER-05.2 미구현");
+    MemberInfo member = getMyInfo(memberId);
+    String normalized = validator.normalizeName(name);
+    memberMapper.updateName(memberId, normalized);
+    return new MemberInfo(
+        member.id(),
+        normalized,
+        member.email(),
+        member.role(),
+        member.companyId(),
+        member.companyName());
   }
 }

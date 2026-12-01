@@ -17,6 +17,9 @@ public interface MemberMapper {
   /** ACTIVE 회원의 내 정보(회사명 포함). 없거나 INACTIVE면 null. FR-USER-05.1 */
   MemberInfo findActiveInfoById(@Param("id") long id);
 
+  /** ACTIVE 회원의 이름만 바꾼다. FR-USER-05.2 */
+  void updateName(@Param("id") long id, @Param("name") String name);
+
   /** 상태와 상관없이 같은 이메일의 회원이 있는지. FR-USER-01.2 */
   boolean existsByEmail(@Param("email") String email);
 
