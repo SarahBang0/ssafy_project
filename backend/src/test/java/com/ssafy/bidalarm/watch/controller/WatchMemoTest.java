@@ -196,7 +196,7 @@ class WatchMemoTest extends WatchApiTestBase {
 
   // 이모지 2000개(UTF-16 4000) 저장은 여기서 빼고 로컬 MySQL에서 확인한다 (TDD 기록 「결과」).
   // H2는 VARCHAR(2000)을 UTF-16 길이로 세어 4000을 거부하고, MySQL utf8mb4는 글자 수로 센다.
-  // 이모지를 코드포인트로 세는 것은 [6]의 이모지 2001개(400)가 본다.
+  // 이모지를 코드포인트로 세는 것은 [5-2] 찜 없는 번호 + 이모지 2000개(404)가 본다.
   static Stream<Arguments> maxLengthMemos() {
     return bothTargets("a".repeat(2000), " 　 　 " + "가".repeat(2000) + " 　 　 ");
   }
@@ -373,6 +373,21 @@ class WatchMemoTest extends WatchApiTestBase {
 
     // Then
     응답은_400_INVALID_INPUT(result);
+  }
+
+  // 5 (#304 리뷰로 더함)
+  @ParameterizedTest(name = "{displayName} ({index})")
+  @DisplayName("[5-2] 찜 없는 번호에 이모지 2000개면 길이 검사를 통과해 400이 아니라 404 WATCH_NOT_FOUND다")
+  @EnumSource(Target.class)
+  void 찜_없는_번호에_이모지_이천개는_404다(Target target) throws Exception {
+    // Given 9001은 아무것도 찜하지 않음. 이모지 2000개 = 코드포인트 2000, UTF-16 4000
+    // 행을 쓰지 않으니 H2 VARCHAR 길이 차이와 무관하게 「이모지 1개 = 1자」를 본다 (UTF-16으로 세면 400)
+
+    // When
+    ResultActions result = patch(target, 김철수(), absentNo(target), memoBody(EMOJI.repeat(2000)));
+
+    // Then
+    응답은_404_WATCH_NOT_FOUND(result);
   }
 
   private static String absentNo(Target target) {

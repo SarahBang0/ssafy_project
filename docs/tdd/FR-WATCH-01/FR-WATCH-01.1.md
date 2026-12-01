@@ -6,7 +6,7 @@
 | 빈틈 | 정한 것 | 이유 |
 |---|---|---|
 | 탈퇴(INACTIVE) 회원의 남은 Access로 찜 | 확인하지 않는다 (만료까지 유효) | USER 정한 것 8번·D-62: USER-05 네 API 밖의 보호 API는 필터 그대로 |
-| 코드 자리 | 새 `watch` 패키지 (controller·service·mapper·dto). 지은의 `bid` 코드는 고치지 않는다 | 한 ID 범위. 번호 정리는 `BidNoticeFinder`와 같은 규칙(정한 것 23번)을 `watch` 쪽에 둔다 |
+| 코드 자리 | 새 `watch` 패키지 (controller·service·mapper·domain·dto. `domain/`은 #300 규칙으로 Green 뒤에 나눔). 지은의 `bid` 코드는 고치지 않는다 | 한 ID 범위. 번호 정리는 `BidNoticeFinder`와 같은 규칙(정한 것 23번)을 `watch` 쪽에 둔다 |
 | 201/200 가르기·동시 요청 | 먼저 조회 → 없으면 넣기(201) → UK 충돌(`DuplicateKeyException`)이면 다시 읽어 200 | 수용 기준 2·6번. 500이 나가지 않게 |
 | 공고가 있는지 보는 곳 | `bid` 테이블 (`fk_watch_bid`가 가리키는 곳) | 없는 번호는 넣기 전에 404 `BID_NOT_FOUND` |
 
@@ -32,9 +32,10 @@ H2: 회사 9001(김철수 OWNER·이영희 MEMBER), 9002(박민수). 공고 R26B
 | 15 | 정상 | 찜 안 함·없는 번호·두 번째 DELETE | DELETE | 200 `data: null` (멱등) |
 | 16 | 경계/예외 | 9001 찜 | DELETE `" r26bk01736987 "` / `"   "`·21자 | 지워짐 / 400, 행 그대로 |
 | 17 | 정상 | 9001·9002 둘 다 찜 + 9001 사전규격 찜 | 9002 DELETE | 9001 공고 찜·사전규격 찜 남음 |
-| 17 | 정상 | 9001 공고 찜 + 9001 사전규격 찜 | 김철수 DELETE 공고 | 200, 공고 찜만 지워지고 사전규격 찜 남음 (Red 중 test-writer 제안으로 추가, 수용 기준 13번 뒷부분) |
+| 17-2 | 정상 | 9001 공고 찜 + 9001 사전규격 찜 | 김철수 DELETE 공고 | 200, 공고 찜만 지워지고 사전규격 찜 남음 (Red 중 test-writer 제안으로 추가, 수용 기준 13번 뒷부분) |
 
 ## 결과
 테스트 34/34 통과 (케이스 4·5·6·10·12·15·16 파라미터화·나눔으로 17→34, 12번 회귀 보호 4개는 처음부터 통과, 전체 675) · Green 1회 · 리뷰 ✅ 반려 0 · 리팩터링 제안 미적용(Swagger `ApiResponse` 완전 수식 반복·`normalize`는 01.2 때 watch 공용으로) · 범위 밖: 번호 정리 규칙이 `BidNoticeFinder`와 중복(backlog)
 - 동시 요청은 `@Transactional` 없이 문장마다 자동 커밋: 조회 → 공고 확인 → INSERT, `DuplicateKeyException`이면 새 문장으로 다시 읽어 200
+  - 안 붙이는 이유 (#302 리뷰로 바로잡음): 붙이면 MySQL REPEATABLE READ에서 다시 읽기가 첫 SELECT의 스냅샷을 봐 동시 요청이 넣은 행이 안 보이고 500이 난다. H2는 READ COMMITTED라 `WatchAddRaceTest`로는 잡히지 않는다 (`WatchService` 주석이 안전장치)
 - 패키지: 12/01 #300에서 정한 규칙대로 DB 행·키(`WatchRef`·`GeneratedWatchId`)는 `domain/`, 서비스 결과(`WatchAddResult`)는 `service/`, 응답(`WatchAddResponse`)은 `dto/`
