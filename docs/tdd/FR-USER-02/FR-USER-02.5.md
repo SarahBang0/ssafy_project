@@ -1,5 +1,5 @@
 # FR-USER-02.5 로그아웃 API
-이슈 #153 · PR (미정, #206 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-02.5」](../../requirements/USER.md) · 응답 [07 「로그인·재발급·로그아웃」](../../산출물/07-REST-API-명세서.md) · 커밋 Red 036ab94 / Green a3432bf · `--fast`
+이슈 #153 · PR #208 (#206 위에서 만들고 그 머지 뒤 develop 대상) · 수용 기준 [USER.md 「FR-USER-02.5」](../../requirements/USER.md) · 응답 [07 「로그인·재발급·로그아웃」](../../산출물/07-REST-API-명세서.md) · 커밋 Red 036ab94 / Green a3432bf · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 수용 기준·07이 응답(`200 data: null`)과 쿠키 지우기를 이미 정해 사람에게 물을 빈틈은 없었다. 지휘자가 정하고 알린 것:
