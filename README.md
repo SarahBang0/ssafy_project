@@ -47,7 +47,7 @@ gh auth login -h github.com -p https -w && gh auth setup-git   # 로그인 (/iss
 | `docs/requirements/<영역>.md` | 영역별 세부 요구사항과 수용 기준 (`/req`가 만든다. 예: `DATA.md`) |
 | `docs/samples/` | 조달청 API 실제 응답 샘플. 에이전트는 API 필드를 여기서만 확인한다 (`/sample-api`가 만든다. 아직 없음) |
 | `docs/backlog.md` | 작업 중 발견했지만 지금 작업 범위가 아니라 손대지 않은 것 (버그·개선·기능). 한 파일 안에서 사람별 절 맨 아래에 줄을 추가만 하고 (D-43), 팀이 보고 FR·버그 이슈로 올리거나 버린다 |
-| `docs/log/` | 구현 기록: `work-log.md`(작업자마다 하루 한 행, 그날 마지막 `/pr`) · `harness-changelog.md`(하네스 변경 이유, 하네스 수정은 김예진 D-43) · `troubleshooting.md`(`/troubleshoot`). 행 추가만 한다 |
+| `docs/log/` | 구현 기록: `work-log.md`(작업자마다 하루 한 행, 그날 마지막 `/pr`) · `harness-changelog.md`(하네스 변경 이유, 하네스는 두 사람 다 고치고 상대가 리뷰, D-60) · `troubleshooting.md`(`/troubleshoot`). 행 추가만 한다 |
 
 ### 스킬: `/이름`으로 실행하는 작업 순서 (`.claude/commands/`)
 | 파일 | 입력 | 하는 일 |
