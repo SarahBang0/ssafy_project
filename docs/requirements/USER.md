@@ -296,3 +296,82 @@
 - 서버 400 문구 네 개(01.1)를 프론트가 글자로 비교한다 (정한 것 18번). 문구를 바꿀 때는 지은·예진이 함께 고친다. → 정함 (12/1 예진): 01.8 PR에서 `frontend/CLAUDE.md`의 「서버 `message`는 개발자용」에 이 예외를 한 줄 더한다.
 - 06 「회원가입」 행의 「완료 → 회사 프로필」·「가입하면 바로 로그인되는지는 USER-01 `/req` 때 정할 것」은 USER-03 화면 때 함께 고친다.
 - 실제 가입 확인은 백 #190~#192 머지 뒤 (12/2 시연 전).
+
+## FR-USER-05 내 정보·탈퇴 (백엔드)
+
+상위: `features.md` 3-A (Must, 백·프론트, 필수 5, 1차, WBS 5.1.3 ~12/2). `/req` 2026-12-01 방지은. 범위: **백엔드 몫**(API 4개와 07 요청·응답 모양). 마이페이지 화면 `/me`(06 와이어프레임 06)는 예진 `/req`. 결정 D-62.
+네 API 모두 보호 API다 (Access 필요, D-58). 인증 필터는 02.3대로 DB를 보지 않고, USER-05 서비스가 Access의 회원 id로 회원을 다시 읽는다 (정한 것 9번).
+
+| ID | 세부 요구사항 | 담당 | 의존 | 크기 | 이슈 |
+|---|---|---|---|---|---|
+| FR-USER-05.1 | 내 정보 조회 `GET /api/members/me` | 백 | 02.3 | S | |
+| FR-USER-05.2 | 내 정보 수정 `PATCH /api/members/me` (이름만) | 백 | 05.1 · 01.1 | S | |
+| FR-USER-05.3 | 비밀번호 변경 `PATCH /api/members/me/password`: 새 비밀번호 규칙·현재 비밀번호 확인·해시 바꾸기 | 백 | 05.1 · 01.1 | M | |
+| FR-USER-05.4 | 비밀번호 변경 뒤 로그인 정리: Refresh 모두 지우고 지금 기기만 새 Refresh 쿠키 | 백 | 05.3 · 02.2 | S | |
+| FR-USER-05.5 | 탈퇴 `DELETE /api/members/me`: 비밀번호 확인, INACTIVE, Refresh 모두 삭제 + 쿠키 지우기 | 백 | 05.1 | M | |
+
+구현 순서: 05.1 → 05.2 → 05.3 → 05.4 → 05.5 (05.3만 머지된 동안은 다른 기기의 로그인이 남는다. 05.4가 지운다)
+
+### 정한 것 (2026-12-01)
+1. 내 정보 응답은 로그인 `member`와 같은 키 6개 `{ id, name, email, role, companyId, companyName }` (USER.md 02 정한 것 9번). 프론트가 스토어의 `member`를 이 응답으로 바꿔 끼울 수 있게 하려는 것이다.
+2. 고칠 수 있는 칸은 **이름만**이다. 이메일(로그인 ID·UK)은 1차에 바꾸지 않고, 회사명은 USER-03 회사 프로필에서 고친다.
+3. 현재 비밀번호가 틀리면 400 `INVALID_CURRENT_PASSWORD` 「현재 비밀번호가 맞지 않아요」 (`ErrorCode`에 새로 추가, 07 에러 표에도). 401은 쓰지 않는다 (프론트 401은 재발급·로그인 이동, #219). 현재 비밀번호는 로그인처럼 규칙 검사 없이 그대로 비교하고(D-56), null·`""`도 틀린 비밀번호와 같다.
+4. 새 비밀번호는 가입 규칙(01.1 `validatePassword`, 「비밀번호는 8~64자, 영문과 숫자를 포함해야 해요」)을 따른다. 현재와 같으면 400 `INVALID_INPUT` 「현재 비밀번호와 다른 비밀번호를 입력해 주세요」. 새 비밀번호 확인 칸은 프론트만 본다.
+5. 비밀번호를 바꾸면 그 회원의 `refresh_token` 행을 **모두** 지우고, 로그인과 같은 Refresh 쿠키를 새로 발급해 지금 기기만 로그인을 이어 간다 (`/api/members/...`에는 Path `/api/auth` 쿠키가 오지 않아 요청 기기를 가릴 수 없다). Access는 다시 주지 않는다.
+6. 탈퇴는 비밀번호를 다시 받는다: `DELETE /api/members/me` 본문 `{ password }` (07 경로 그대로). 틀리거나 비면 3번과 같은 400.
+7. 탈퇴하면 `member.status`만 INACTIVE로 바꾼다. 1차는 회사에 대표 혼자지만 `company`·조건·찜 행은 그대로 둔다 (정리와 대표 넘기기는 2차 USER-07). 그 회원의 `refresh_token` 행은 모두 지우고 쿠키는 로그아웃(02.5)과 같은 Max-Age 0 응답으로 지운다.
+8. 탈퇴 뒤 이미 발급된 Access는 **USER-05 네 API 밖의 보호 API에서는** 만료(최대 30분)까지 유효하다 (02.3 필터 그대로). 프론트가 탈퇴 성공 때 로그아웃·홈 이동으로 토큰을 버린다. 로그인·재발급은 이미 INACTIVE를 401로 막는다 (02.2·02.4).
+9. USER-05의 네 API는 서비스에서 회원을 ACTIVE로만 읽는다. Access는 유효하지만 회원이 없거나 INACTIVE면 401 `UNAUTHORIZED` (두 번 탈퇴·탈퇴 뒤 수정이 성공하지 않게).
+10. 탈퇴한 이메일로는 계속 다시 가입할 수 없다 (USER-01 정한 것 5번 그대로, 중복 확인도 `available: false`). 탈퇴 회원 개인정보 파기·재가입 허용은 `backlog.md` 방지은 절 (이 PR에서 한 줄).
+11. 비밀번호 변경·탈퇴 성공은 200 + `data: null` (로그아웃과 같다). 이름 수정 성공은 200 + 1번 모양.
+12. 검사 순서: 인증(Access) 401 → 회원 ACTIVE 401 → 입력 400. 05.3의 400은 새 비밀번호 규칙 → 현재 비밀번호 → 같은 비밀번호 순서로 첫 하나만. 검사에 걸리면 아무것도 바뀌지 않는다.
+13. 바꾸는 일은 한 트랜잭션이다: 05.3+05.4(해시 변경·Refresh 삭제·새 행), 05.5(INACTIVE·Refresh 삭제). 중간에 실패하면 모두 그대로다. 쿠키는 커밋 뒤에 붙인다.
+14. 본문 없음·JSON 깨짐은 공통 예외대로 400 `INVALID_INPUT` 「요청 값이 올바르지 않습니다.」 (05.5의 본문 없음만 6번에 따라 `INVALID_CURRENT_PASSWORD`).
+
+### FR-USER-05.1 내 정보 조회
+- `GET /api/members/me`. Access의 회원 id로 `member`·`company`를 읽어 200 + `data`에 키 6개 `id, name, email, role, companyId, companyName`만 (로그인 응답 `member`와 같은 키).
+- 응답에 `passwordHash`·`status`가 없다.
+- Access 없음·잘못됨·만료 → 401 `UNAUTHORIZED` (02.3).
+- Access는 유효하지만 회원이 INACTIVE거나 없음 → 401 `UNAUTHORIZED` (정한 것 9번).
+
+### FR-USER-05.2 내 정보 수정
+- `PATCH /api/members/me`, 요청 `{ name }`. 이름은 01.1 규칙(`strip()` 뒤 1~50자, 코드포인트)으로 정규화해 저장하고 200 + 05.1 모양(바뀐 이름).
+- `"　홍길순 "` → `홍길순`으로 저장·응답.
+- `name`이 null·`""`·공백뿐·51자 · 본문 `{}` → 400 `INVALID_INPUT` 「이름은 1~50자로 입력해 주세요」, DB 그대로. 본문 없음 → 400 (정한 것 14번).
+- 본문에 `email`·`role`·`companyId`·`status`가 같이 와도 무시하고 바뀌지 않는다.
+- 회원 INACTIVE·없음 → 401. INACTIVE 회원이 틀린 이름을 보내도 401 (정한 것 12번). Access 없음 → 401.
+
+### FR-USER-05.3 비밀번호 변경
+- `PATCH /api/members/me/password`, 요청 `{ currentPassword, newPassword }`.
+- 성공: 200 + `data: null`. `password_hash`가 새 BCrypt 해시로 바뀌어, 로그인은 새 비밀번호로 200, 옛 비밀번호로 401 `INVALID_CREDENTIALS`.
+- `newPassword`가 01.1 규칙 위반(null·7자·65자·영문 없음·숫자 없음·ASCII 밖) → 400 `INVALID_INPUT` 비밀번호 메시지. `currentPassword`도 틀렸어도 이 400이다. 두 칸 다 null이어도 이 400.
+- `currentPassword`가 틀림·null·`""` (새 비밀번호는 규칙 통과) → 400 `INVALID_CURRENT_PASSWORD` 「현재 비밀번호가 맞지 않아요」. 앞뒤 공백도 그대로 비교한다 (`" abc12345 "` ≠ `"abc12345"`).
+- `newPassword`가 현재 비밀번호와 같음 → 400 `INVALID_INPUT` 「현재 비밀번호와 다른 비밀번호를 입력해 주세요」.
+- 본문 없음 → 400 `INVALID_INPUT` (정한 것 14번).
+- 400이면 해시가 그대로다. 회원 INACTIVE·없음 → 401, 해시 그대로.
+- `INVALID_CURRENT_PASSWORD`를 `ErrorCode`에 추가한다 (HTTP 400).
+
+### FR-USER-05.4 비밀번호 변경 뒤 로그인 정리
+- 05.3 성공 때 그 회원의 `refresh_token` 행이 모두 지워진다: 변경 전에 받은 Refresh(다른 기기 둘)로 재발급하면 401.
+- 같은 응답에 로그인과 같은 새 Refresh 쿠키(`refresh_token`, HttpOnly, Path `/api/auth`, Max-Age 14일)가 붙고, `refresh_token`에 그 해시 행 하나(`expires_at` = 변경 시각 + 14일, 시계 주입 KST)가 생긴다. 새 쿠키로 재발급하면 200.
+- 다른 회원의 `refresh_token` 행은 그대로다.
+- 05.3이 400·401이면 행이 그대로이고 쿠키가 붙지 않는다.
+- 새 행 저장이 실패하면 해시 변경과 행 삭제도 되돌려진다 (정한 것 13번, 매퍼를 실패하게 바꿔 확인).
+- 쿠키를 만드는 코드는 로그인(02.2)과 같은 것을 쓴다.
+
+### FR-USER-05.5 탈퇴
+- `DELETE /api/members/me`, 요청 본문 `{ password }`.
+- 성공: 200 + `data: null`. `member.status` = INACTIVE, 그 회원의 `refresh_token` 행 모두 삭제, 응답에 `refresh_token` Max-Age 0 쿠키(Path `/api/auth`).
+- `member`·`company` 행은 지우지 않는다. 다른 회원의 행·Refresh는 그대로.
+- 탈퇴 뒤: 같은 이메일·비밀번호로 로그인 401 `INVALID_CREDENTIALS` · 같은 이메일 가입 409 `EMAIL_ALREADY_EXISTS` · 중복 확인 `available: false` · 탈퇴 전 Refresh 행이 없다 (INACTIVE 재발급 401은 02.4 테스트가 맡는다).
+- 비밀번호 틀림·null·`""`·본문 없음 → 400 `INVALID_CURRENT_PASSWORD`, status·Refresh 행 그대로, 쿠키 없음.
+- 이미 INACTIVE(같은 Access로 두 번) → 401 `UNAUTHORIZED`. INACTIVE 전환은 `status = 'ACTIVE'` 조건으로 바꾸고, 바뀐 행이 0이면 401이다 (동시에 두 번 와도 한 번만 성공). Access 없음 → 401.
+
+### 범위 밖
+- 마이페이지 화면 `/me`(정보 수정·비밀번호 변경·탈퇴 확인과 비밀번호 칸·성공 뒤 로그아웃·홈 이동) → 예진 `/req`
+- 이메일 변경 · 회사명·회사 프로필 수정(USER-03) · 대표 넘기기·탈퇴 대표의 회사 정리(USER-07, 2차) · 쓴 글 「탈퇴한 회원」(게시판 2차)
+- 탈퇴 회원 개인정보 파기·재가입 허용 · USER-05 밖 보호 API의 탈퇴 즉시 차단 · 비밀번호 찾기·재설정 · 비밀번호 틀림 횟수 제한 → backlog
+
+### 확인 필요
+- 탈퇴 비밀번호 칸(06 와이어프레임에 없음)·응답 모양·에러 코드는 예진 님 확인 (마이페이지 `/req`·07 PR 리뷰). Axios `delete(url, { data })`로 본문이 가는지도.
+- 정한 것 9·12번은 `/req` 진행자 제안을 지은이 받은 것 (2026-12-01)
