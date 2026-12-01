@@ -1,0 +1,43 @@
+// 가입 폼 칸 검사 (순수 함수, FR-USER-01.6). 경계·문구는 백엔드 01.1과 같다.
+// 칸마다 통과면 null, 틀리면 칸 아래에 보일 문구를 돌려준다.
+import { validateEmail } from '@/utils/emailRule'
+
+export const EMAIL_MESSAGE = '이메일 형식이 올바르지 않아요'
+export const PASSWORD_MESSAGE = '비밀번호는 8~64자, 영문과 숫자를 포함해야 해요'
+export const PASSWORD_CONFIRM_MESSAGE = '비밀번호가 서로 달라요'
+export const NAME_MESSAGE = '이름은 1~50자로 입력해 주세요'
+export const COMPANY_NAME_MESSAGE = '회사명은 1~100자로 입력해 주세요'
+
+export const NAME_MAX_LENGTH = 50
+export const COMPANY_NAME_MAX_LENGTH = 100
+
+// 0x20~0x7E(ASCII 인쇄 문자)만 8~64자, 영문·숫자 각 하나 이상. 앞뒤 공백도 그대로 센다.
+const PASSWORD_PATTERN = /^(?=.*[A-Za-z])(?=.*\d)[\x20-\x7E]{8,64}$/
+
+// 앞뒤 공백을 뺀 뒤 글자(코드포인트) 수가 1~max이면 통과
+function validateTrimmedLength(value, max, message) {
+  const length = typeof value === 'string' ? [...value.trim()].length : 0
+  return length >= 1 && length <= max ? null : message
+}
+
+/** 이메일. 형식 규칙은 로그인과 같고, 가입에서는 빈 값도 형식 문구 하나다. */
+export function validateSignupEmail(value) {
+  return validateEmail(value) === null ? null : EMAIL_MESSAGE
+}
+
+export function validateSignupPassword(value) {
+  return typeof value === 'string' && PASSWORD_PATTERN.test(value) ? null : PASSWORD_MESSAGE
+}
+
+/** 비밀번호와 앞뒤 공백까지 그대로 비교한다. 확인 칸이 비어 있어도 비밀번호가 있으면 다르다. */
+export function validateSignupPasswordConfirm(password, confirm) {
+  return password === confirm ? null : PASSWORD_CONFIRM_MESSAGE
+}
+
+export function validateSignupName(value) {
+  return validateTrimmedLength(value, NAME_MAX_LENGTH, NAME_MESSAGE)
+}
+
+export function validateSignupCompanyName(value) {
+  return validateTrimmedLength(value, COMPANY_NAME_MAX_LENGTH, COMPANY_NAME_MESSAGE)
+}
