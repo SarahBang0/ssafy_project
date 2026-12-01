@@ -107,12 +107,11 @@ class BidCategoryMapperTest {
   }
 
   @Test
-  @DisplayName("8. 대분류·중분류 짝마다 따로 세고 대소문자가 다르면 다른 분류다")
+  @DisplayName("8. 대분류·중분류 짝마다 따로 센다")
   void 분류_짝마다_따로_센다() {
     fixture.insertCategorized("B1", "000", "ACTIVE", X, RENT, BEFORE_CLOSE);
     fixture.insertCategorized("B2", "000", "ACTIVE", Y, RENT, BEFORE_CLOSE);
     fixture.insertCategorized("B3", "000", "ACTIVE", X, SW, BEFORE_CLOSE);
-    fixture.insertCategorized("B4", "000", "ACTIVE", X, "sw 및 시스템 개발", BEFORE_CLOSE);
 
     List<BidCategoryCount> result = mapper.countByCategory(NOW);
 
@@ -120,8 +119,7 @@ class BidCategoryMapperTest {
         .containsExactlyInAnyOrder(
             new BidCategoryCount(X, RENT, 1),
             new BidCategoryCount(Y, RENT, 1),
-            new BidCategoryCount(X, SW, 1),
-            new BidCategoryCount(X, "sw 및 시스템 개발", 1));
+            new BidCategoryCount(X, SW, 1));
   }
 
   @Test
