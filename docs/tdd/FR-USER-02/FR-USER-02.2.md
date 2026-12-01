@@ -1,5 +1,5 @@
 # FR-USER-02.2 로그인 API
-이슈 #150 · PR (미정, #177 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-02.2」](../../requirements/USER.md) · 결정 [D-56](../../decisions/D-56-BCrypt와-로그인-입력-규칙.md) · 커밋 Red (미정) / Green (미정) · `--fast`
+이슈 #150 · PR (미정, #177 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-02.2」](../../requirements/USER.md) · 결정 [D-56](../../decisions/D-56-BCrypt와-로그인-입력-규칙.md) · 커밋 수용 기준 801260a / Red d0db8f5 / Green 07a905b · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 | 질문 | 대안 | 고른 것 | 이유 |
@@ -25,4 +25,4 @@
 | 10 | 예외 | 없는 이메일 / 있는 회원 틀린 비밀번호 | 로그인 | 비밀번호 비교가 각각 정확히 1번 (없는 이메일은 고정 더미 해시로) |
 
 ## 결과
-(미정)
+테스트 23/23 통과 (전체 323) · 리뷰 ✅ 반려 0 · 리팩터링 제안 3건 적용 안 함: 쿠키 이름·경로·14일 상수 → 02.4·02.5, `"ACTIVE"` 비교 → USER-01·05, 쿠키 Secure·SameSite → OPS-01 (USER.md 확인 필요) · 범위 밖 없음 · Mockito 대신 비교 횟수를 세는 가짜 `PasswordEncoder` 빈
