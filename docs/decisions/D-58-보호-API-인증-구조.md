@@ -18,7 +18,9 @@ FR-USER-02.3(보호 API 인증) `/tdd`(지은, 12/01)에서 정했다. 수용 �
 ## 3. 헤더 형식
 - 대안: **A. 헤더가 있으면 어떤 값이든 검사, `Bearer `(대소문자 구분)로 시작하는 유효 토큰이 아니면 401** / B. 빈 값은 비로그인으로 보고 나머지는 A / C. A + `bearer` 대소문자 무시
 - 선택: **A**.
-- 이유: 수용 기준 「`Bearer `로 시작하지 않음 → 401」 그대로다. 프론트는 항상 `Bearer `로 보내 너그러울 이유가 없다.
+- 이유: 수용 기준 「`Bearer `로 시작하지 않음 → 401」 그대로다. 프론트는 항상 `Bearer `로 보내 너그러울 이유가 없다. B는 「헤더가 있으면 검사」 규칙에 예외가 하나 생기고, 빈 헤더를 보내는 클라이언트 버그를 숨긴다. C는 표준(RFC 7235)에는 맞지만 우리 클라이언트는 프론트 하나뿐이라 규칙·테스트만 는다.
 
 ## 정한 것
 - 세션 없음(STATELESS), CSRF·폼 로그인·HTTP Basic 끔. `/api/**`는 기본 인증 필요, 공개는 07 인증 칸 「—」: `/api/auth/**`, `GET /api/home`, `GET /api/bids`, `GET /api/bids/{bidNo}`. `/api` 밖(Swagger·`/error`)은 연다. 새 공개 API는 각 FR이 `SecurityConfig` 공개 목록에 더한다.
+- CSRF를 끄는 이유: Access는 `Authorization` 헤더 토큰이라 브라우저가 자동으로 붙이지 않아 CSRF 대상이 아니다. 쿠키를 쓰는 `/api/auth/refresh`·`logout`은 응답 본문을 다른 출처가 읽지 못한다. 배포에서 프론트·백 출처가 갈리면 Refresh 쿠키의 `SameSite`가 방어선이고, 값은 OPS-01에서 정한다 (USER.md 「확인 필요」). (#198 리뷰 반영)
+- Swagger: `bearerAuth` 스킴을 모든 API에 적용(`SecurityRequirement`)한다. 적용이 없으면 Authorize에 넣은 토큰이 요청에 붙지 않는다. 공개 API에도 자물쇠가 보이지만 토큰을 넣지 않으면 헤더가 가지 않는다. (#198 리뷰 반영)
