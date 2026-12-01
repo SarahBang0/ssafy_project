@@ -1,4 +1,61 @@
-// 하트 토글 (FR-WATCH-01.5). 빈 껍데기: 아직 구현하지 않았다.
-export function useWatchToggle() {
-  throw new Error('not implemented')
+import { reactive } from 'vue'
+
+import { unwatchBid, unwatchPreSpec, watchBid, watchPreSpec } from '@/api/watches'
+import { useAuthStore } from '@/stores/auth'
+
+// 하트 토글 (FR-WATCH-01.5). 부른 쪽(화면)마다 상태가 따로다.
+// 번호별로 누른 값을 덮어써서, 같은 번호 카드가 여럿이어도 같이 바뀌고 같이 되돌아간다.
+const API = {
+  bid: { watch: watchBid, unwatch: unwatchBid, notFound: 'BID_NOT_FOUND' },
+  preSpec: { watch: watchPreSpec, unwatch: unwatchPreSpec, notFound: 'PRE_SPEC_NOT_FOUND' },
+}
+
+// kind: 'bid' | 'preSpec'
+export function useWatchToggle(kind) {
+  const api = API[kind]
+  const auth = useAuthStore()
+  const overrides = reactive(new Map())
+  const pending = reactive(new Set())
+
+  function isWatched(no, serverWatched) {
+    return overrides.has(no) ? overrides.get(no) : serverWatched
+  }
+
+  function isPending(no) {
+    return pending.has(no)
+  }
+
+  // 결과: null 성공(또는 401로 로그인이 비워져 안내 없음) | 'login-required' | 'not-found' | 'watch-failed' | 'unwatch-failed'
+  async function toggle(no, serverWatched) {
+    if (!auth.isLoggedIn) return 'login-required'
+    // 진행 중이면 요청도 값 변경도 없다 (연타)
+    if (pending.has(no)) return null
+
+    const before = isWatched(no, serverWatched)
+    const hadOverride = overrides.has(no)
+    const previous = overrides.get(no)
+    overrides.set(no, !before)
+    pending.add(no)
+    try {
+      await (before ? api.unwatch(no) : api.watch(no))
+      return null
+    } catch (error) {
+      // 누르기 전 상태로 되돌린다 (덮어쓴 값이 없었으면 서버값을 다시 따른다)
+      if (hadOverride) overrides.set(no, previous)
+      else overrides.delete(no)
+      // 재발급 실패로 로그인이 비워진 401은 안내를 열지 않는다 (실패 종류 없음)
+      if (error?.status === 401 && !auth.isLoggedIn) return null
+      if (error?.status === 404 && error.code === api.notFound) return 'not-found'
+      return before ? 'unwatch-failed' : 'watch-failed'
+    } finally {
+      pending.delete(no)
+    }
+  }
+
+  // 화면이 서버 값을 다시 불러오면 덮어쓴 값만 지운다 (진행 중 요청은 그대로)
+  function reset() {
+    overrides.clear()
+  }
+
+  return { isWatched, isPending, toggle, reset }
 }
