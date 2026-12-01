@@ -1,5 +1,5 @@
 # FR-BID-02.10 검색 API 모듈
-이슈 #158 · PR (미정) · 수용 기준 [BID.md 「FR-BID-02.10」](../../requirements/BID.md) · 커밋 수용 기준 ddce55d / Red e6114b3 / Green e634483
+이슈 #158 · PR #237 · 수용 기준 [BID.md 「FR-BID-02.10」](../../requirements/BID.md) · 커밋 수용 기준 ddce55d / Red e6114b3 / Green e634483
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 | 질문 | 대안 | 고른 것 | 이유 |
