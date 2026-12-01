@@ -356,6 +356,7 @@
 - 본문 없음 → 400 `INVALID_INPUT` (정한 것 14번).
 - 400이면 해시가 그대로다. 회원 INACTIVE·없음 → 401, 해시 그대로.
 - `INVALID_CURRENT_PASSWORD`를 `ErrorCode`에 추가한다 (HTTP 400).
+- → 비밀번호 저장도 `status = 'ACTIVE'` 조건이고, 확인 뒤 저장 전에 탈퇴해 바뀐 행이 0이면 401 (05.2 #255 리뷰와 같게). 현재 비밀번호가 72바이트를 넘어도 BCrypt 비교가 false라 400 `INVALID_CURRENT_PASSWORD` (500 아님) (`/tdd` 2026-12-01 지은).
 
 ### FR-USER-05.4 비밀번호 변경 뒤 로그인 정리
 - 05.3 성공 때 그 회원의 `refresh_token` 행이 모두 지워진다: 변경 전에 받은 Refresh(다른 기기 둘)로 재발급하면 401.
