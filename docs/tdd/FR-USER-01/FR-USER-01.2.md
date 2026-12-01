@@ -1,5 +1,5 @@
 # FR-USER-01.2 이메일 중복 확인
-이슈 #190 · PR (미정, #212 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-01.2」](../../requirements/USER.md) · 결정 [D-57](../../decisions/D-57-가입-규칙과-응답.md) · 커밋 Red 1ec2490 / Green 2a455c7 · `--fast`
+이슈 #190 · PR #222 (#212 위에서 만들고 그 머지 뒤 develop 대상) · 수용 기준 [USER.md 「FR-USER-01.2」](../../requirements/USER.md) · 결정 [D-57](../../decisions/D-57-가입-규칙과-응답.md) · 커밋 Red 1ec2490 / Green 2a455c7 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 수용 기준·정한 것 5·6·13번이 응답·INACTIVE·400을 정해 사람에게 물을 빈틈은 없었다. 지휘자가 정하고 알린 것:

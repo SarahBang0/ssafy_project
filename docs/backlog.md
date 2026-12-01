@@ -89,6 +89,8 @@
 | 2026-12-01 | FR-BID-03 | 브라우저 탭 제목을 화면마다 바꾸는 일(예: 「<공고명> \| 공공입찰 알리미」)이 어느 화면에도 없다. 공통 레이아웃에서 한 번에 할지 정한다 (정한 것 32번) | 개선 | |
 | 2026-12-01 | FR-BID-03.7 | 공통 http 인스턴스(`api/http.js`)에 제한 시간이 없어 서버가 응답하지 않으면 로딩이 끝나지 않는다 (재발급만 5초). 모든 API에 기본 제한 시간을 둘지·몇 초로 할지 공통 레이아웃에서 한 번에 정한다 (03.7 `/tdd` 빈틈 질문) | 개선 | |
 | 2026-12-01 | FR-BID-03.8 | 원문 버튼이 비활성일 때 「원문 링크가 없어요」 글자를 버튼과 `aria-describedby`로 잇지 않아 스크린리더가 이유를 읽지 않는다. 03.10 첨부 줄(내려받기 없음)과 같이 접근성 기준을 정할지 (03.8 reviewer 리팩터링 제안) | 개선 | |
+| 2026-12-01 | FR-BID-03.12 | 내용이 짧은 화면(오류·찾을 수 없음 등)에서 꼬리말이 남은 높이를 다 채워 검은 영역이 크게 보인다. Vuetify `v-footer` 기본이 `flex: 1 1 auto`라서다 (`AppFooter.vue`, #100). 꼬리말이 자기 높이만 갖게 할지 공통 레이아웃에서 정한다 (03.12 미리보기 발견) | 개선 | |
+| 2026-12-01 | FR-BID-03.12 | 주소에 인코딩된 `/`가 든 공고번호(`/bids/a%2Fb`)는 Tomcat이 Spring 전에 HTML 400으로 막아 `ApiError.code`가 `UNKNOWN_ERROR`가 되고, 화면은 「찾을 수 없음」 대신 오류·「다시 시도」를 보인다. status 400도 찾을 수 없음으로 볼지, 서버가 이 경우에도 JSON `INVALID_INPUT`을 줄지 정한다 (03.12 실제 API 확인 때 발견) | 개선 | |
 
 ## 방지은
 
@@ -131,3 +133,5 @@
 | 2026-12-01 | FR-USER-02.3 | 공개 규칙 `GET /api/bids/*`(공고 상세)가 07의 보호 API `GET /api/bids/recommended`(MATCH-01, 인증 ✅)까지 열어 준다. MATCH-01 구현 때 `SecurityConfig`에서 `/api/bids/recommended`를 `/api/bids/*`보다 앞에 `authenticated()`로 둘 것 (02.3 리뷰 범위 밖) | 버그 | |
 | 2026-12-01 | FR-USER-02.3 | 지금 CORS 설정이 없다 (개발은 Vite 프록시). 배포(OPS-01)에서 CORS를 켜면 preflight(OPTIONS)가 `/api/**` 기본 차단에 걸려 401이 되지 않게 Security `cors()`·OPTIONS 허용을 같이 넣을 것 | 개선 | |
 | 2026-12-01 | FR-USER-02.4 | `refresh_token`의 만료 행·탈퇴(INACTIVE) 회원 행은 재발급이 지우지 않아 쌓인다 (재발급은 읽기만, 02.4 빈틈 질문). 만료 행 정리(주기 삭제 등)는 1차 범위 밖, 탈퇴 회원 행 삭제는 USER-05 탈퇴 때 | 개선 | |
+| 2026-12-01 | FR-BID-02.7 | `BidSearchCondition`(FR-BID-02.1)이 Lombok `@Setter`를 써서 `backend/CLAUDE.md` 「`@Setter`는 쓰지 않는다」와 어긋난다. 테스트가 setter로 조건을 만들어 바꾸려면 02.1~02.5 테스트까지 고쳐야 한다. 생성자·빌더로 바꿀지 정한다 (02.7 test-writer 발견) | 개선 | |
+| 2026-12-01 | FR-USER-02.3 | 앱 시작 로그에 `Using generated security password` 경고가 나온다 (Spring Security 기본 `UserDetailsService`가 메모리 계정을 만든다). JWT만 쓰니 쓰이지 않지만 로그 소음·오해 거리라, 빈 `UserDetailsService` 등록이나 자동 설정 제외로 끌 것 (12/01 초기 적재 리허설에서 발견) | 개선 | |

@@ -23,7 +23,7 @@
 | 사용자 파생 | `company_license` · `company_keyword` · `company_category` | 보유 면허 `{code,name}` · 포함/제외 키워드 · 관심 중분류 이름 (D-28) | UK (company, …) |
 | 공공데이터 | `bid` | 공고번호. 찜이 붙는 기준 | PK bid_no |
 | 공공데이터 | `bid_notice` | 차수마다 한 행. 기관 코드·이름, 분류번호·대·중분류명은 칼럼 (D-32 3·6번), `raw_json` | UK (bid_no, bid_ord) |
-| 공공데이터 | `bid_attachment` | 첨부 1~10 | UK (notice_id, seq) |
+| 공공데이터 | `bid_attachment` | 첨부 1~10. **1차 상세는 쓰지 않는다** (첨부는 최신 차수 `raw_json`에서 읽음, D-54·FR-BID-03.5) | UK (notice_id, seq) |
 | 공공데이터 | `pre_spec` | 사전규격. `bid_notice_nos`가 있으면 맞춤에서 숨김 (D-27), `raw_json` | PK pre_spec_no |
 | 사용자 파생 | `watch` | 찜 = 보드 카드. bid_no·pre_spec_no 중 하나 이상 (CHECK), status 5칸 + 포기 시각 `gave_up_at` (D-30, PR #37 리뷰) | UK (company, bid_no), (company, pre_spec_no) |
 | 사용자 파생 | `plan_checklist_item` | 준비 체크리스트 (FR-PLAN-02) | FK watch |

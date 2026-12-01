@@ -61,4 +61,9 @@
     UPDATE bid_notice SET status = 'CANCELED'
     WHERE notice_kind = '취소공고' AND status = 'ACTIVE'
   </update>
+
+  <!-- FR-BID-03.5: 첨부 목록을 읽으려고 raw_json 한 칸만 꺼낸다. -->
+  <select id="findRawJson" resultType="string">
+    SELECT raw_json FROM bid_notice WHERE id = #{id}
+  </select>
 </mapper>
