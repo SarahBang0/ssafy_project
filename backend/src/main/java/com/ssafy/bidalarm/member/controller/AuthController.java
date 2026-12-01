@@ -1,6 +1,7 @@
 package com.ssafy.bidalarm.member.controller;
 
 import com.ssafy.bidalarm.global.response.ApiResponse;
+import com.ssafy.bidalarm.member.dto.EmailCheckResponse;
 import com.ssafy.bidalarm.member.dto.LoginRequest;
 import com.ssafy.bidalarm.member.dto.LoginResponse;
 import com.ssafy.bidalarm.member.service.AuthService;
@@ -13,9 +14,11 @@ import java.time.Duration;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.web.bind.annotation.CookieValue;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** 로그인 API. FR-USER-02.2 */
@@ -88,5 +91,12 @@ public class AuthController {
             .build();
     response.addHeader(HttpHeaders.SET_COOKIE, cleared.toString());
     return ApiResponse.ok(null);
+  }
+
+  /** 이메일 중복 확인. FR-USER-01.2 */
+  @GetMapping("/email-check")
+  public ApiResponse<EmailCheckResponse> emailCheck(
+      @RequestParam(name = "email", required = false) String email) {
+    return ApiResponse.ok(authService.checkEmail(email));
   }
 }
