@@ -1,5 +1,5 @@
 # FR-BID-02.17 `/bids` 화면 조립
-이슈 #165 · PR (미정) · 수용 기준 [BID.md 「FR-BID-02.17」](../../requirements/BID.md) · 커밋 수용 기준 bf3f1c0 / Red 89d3b28 / Green 0bdf18d
+이슈 #165 · PR #254 · 수용 기준 [BID.md 「FR-BID-02.17」](../../requirements/BID.md) · 커밋 수용 기준 bf3f1c0 / Red 89d3b28 / Green 0bdf18d
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 | 질문 | 대안 | 고른 것 | 이유 |
