@@ -27,12 +27,12 @@ const isBid = computed(() => props.item.targetType === 'BID')
 const target = computed(() => (isBid.value ? props.item.bid : props.item.preSpec))
 const gaveUp = computed(() => props.item.gaveUpAt !== null && props.item.gaveUpAt !== undefined)
 
-// 왼쪽 위 칩: 취소됨 · 마감 지남 · 포기 · 보드 단계(포기하면 「보드에서 빠짐」)
+// 왼쪽 위 칩: 빨간 테두리 취소됨 · 마감 지남 · 포기, 이어서 회색 테두리 보드 단계(포기하면 「보드에서 빠짐」)
 const chips = computed(() => {
   const list = []
   if (props.item.canceled) list.push({ text: '취소됨', color: 'error' })
-  if (props.item.closed) list.push({ text: '마감 지남', color: 'grey' })
-  if (gaveUp.value) list.push({ text: '포기', color: 'grey' })
+  if (props.item.closed) list.push({ text: '마감 지남', color: 'error' })
+  if (gaveUp.value) list.push({ text: '포기', color: 'error' })
   const board = gaveUp.value
     ? '보드에서 빠짐'
     : `보드: ${STAGE_LABELS[props.item.stage] ?? props.item.stage}`

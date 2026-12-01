@@ -94,7 +94,7 @@ export function formatDateTime(value, now) {
   return `${year}${p.month}/${p.day} (${p.weekday}) ${p.hour}:${p.minute}`
 }
 
-// 마감 임박 기준 날수 (카드 components/BidCard.vue의 URGENT_DAYS와 같은 값).
+// 마감 임박 기준 날수 (ddayUrgency로 DdayChip·BidDetailSummary가 쓴다).
 const URGENT_DAYS = 3
 
 /**
