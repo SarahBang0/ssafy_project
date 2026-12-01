@@ -1,5 +1,5 @@
 # FR-WATCH-03.3 마감순 정렬·페이지
-이슈 #284 · PR (미정) (#308 위에 쌓음) · 수용 기준 [WATCH.md 「FR-WATCH-03.3」](../../requirements/WATCH.md) · 커밋 Red 70686e4 / Green 363671b · `--fast`
+이슈 #284 · PR #309 (#308 위에 쌓음) · 수용 기준 [WATCH.md 「FR-WATCH-03.3」](../../requirements/WATCH.md) · 커밋 Red 70686e4 / Green 363671b · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 수용 기준 12줄과 WATCH 정한 것 8·9·25번이 정렬 구역·경계·페이지 검증을 정했다. 지휘자가 정하고 케이스 표와 함께 승인받은 것:
