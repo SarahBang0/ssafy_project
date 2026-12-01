@@ -1,5 +1,5 @@
 # FR-WATCH-01.5 찜 API 모듈·하트 토글
-이슈 #286 · PR (미정) · 수용 기준 [WATCH.md 「FR-WATCH-01.5」](../../requirements/WATCH.md) · 커밋 Red 7664772 / Green 6e8c689 · `--fast`
+이슈 #286 · PR #305 · 수용 기준 [WATCH.md 「FR-WATCH-01.5」](../../requirements/WATCH.md) · 커밋 Red 7664772 / Green 6e8c689 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 수용 기준 14줄과 WATCH 정한 것 12~14번이 경로·되돌리기·연타·실패 종류를 정했다. 수용 기준이 정하지 않은 composable 모양은 지휘자가 정하고 케이스 표와 함께 승인받았다:
