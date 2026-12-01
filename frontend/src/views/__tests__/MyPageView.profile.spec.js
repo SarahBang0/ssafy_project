@@ -117,21 +117,46 @@ describe('MyPageView 내 정보 불러오기 (FR-USER-05.8)', () => {
     },
   )
 
-  it('[7] 401이면 화면은 오류 문구를 띄우지 않는다', async () => {
-    vi.mocked(getMe).mockRejectedValue(new ApiError({ code: 'UNAUTHORIZED', status: 401 }))
+  // 인터셉터가 재발급에 실패하면 스토어를 비우고 로그인으로 보낸 뒤 401을 던진다.
+  const rejectAfterClear = (auth) => () => {
+    auth.clear()
+    return Promise.reject(new ApiError({ code: 'UNAUTHORIZED', status: 401 }))
+  }
+
+  it('[7] 401과 함께 스토어가 비워지면(로그인으로 보냄) 화면은 오류 문구를 띄우지 않는다', async () => {
+    const auth = useAuthStore()
+    auth.setLogin({ accessToken: 'access', member: STORE_MEMBER })
+    vi.mocked(getMe).mockImplementation(rejectAfterClear(auth))
 
     const w = mount(MyPageView)
     await flushPromises()
 
+    expect(auth.isLoggedIn).toBe(false)
     expect(w.text()).not.toContain('불러오지 못했어요')
     expect(retryButton(w)).toBeUndefined()
     expect(card(w).props('status')).toBe('loading')
   })
 
-  it('[7] 오류 뒤 「다시 시도」에서 401이 와도 실패 문구와 「다시 시도」가 남지 않는다', async () => {
+  it('[7] 재발급 뒤 다시 보낸 요청이 또 401이어서 로그인 상태가 그대로면 일반 실패와 같이 보인다', async () => {
+    const auth = useAuthStore()
+    auth.setLogin({ accessToken: 'access', member: STORE_MEMBER })
+    vi.mocked(getMe).mockRejectedValue(new ApiError({ code: 'UNAUTHORIZED', status: 401 }))
+
+    const w = mount(MyPageView)
+    await flushPromises()
+
+    expect(auth.isLoggedIn).toBe(true)
+    expect(card(w).props('status')).toBe('error')
+    expect(w.text()).toContain('내 정보를 불러오지 못했어요')
+    expect(retryButton(w)).toBeDefined()
+  })
+
+  it('[7] 오류 뒤 「다시 시도」에서 스토어가 비워지는 401이 오면 실패 문구와 「다시 시도」가 남지 않는다', async () => {
+    const auth = useAuthStore()
+    auth.setLogin({ accessToken: 'access', member: STORE_MEMBER })
     vi.mocked(getMe)
       .mockRejectedValueOnce(new ApiError({ code: 'INTERNAL_ERROR', status: 500 }))
-      .mockRejectedValueOnce(new ApiError({ code: 'UNAUTHORIZED', status: 401 }))
+      .mockImplementationOnce(rejectAfterClear(auth))
 
     const w = mount(MyPageView)
     await flushPromises()

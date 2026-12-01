@@ -39,9 +39,10 @@ async function load() {
     phase.value = 'ready'
   } catch (error) {
     if (seq !== requestSeq) return
-    // 401은 인터셉터가 재발급하고 실패하면 로그인으로 보낸다 (FR-USER-02). 화면은 오류 문구를 띄우지 않는다.
-    // 다시 시도 중이던 401이면 실패 문구가 남지 않게 로딩으로 되돌린다.
-    phase.value = error?.status === 401 ? 'loading' : 'error'
+    // 401은 인터셉터가 재발급하고 실패하면 스토어를 비우고 로그인으로 보낸다 (FR-USER-02). 그 경우(로그인 상태가 빔)는
+    // 오류 문구를 띄우지 않고, 다시 시도 중이던 401이면 실패 문구가 남지 않게 로딩으로 되돌린다.
+    // 재발급은 됐는데 다시 보낸 요청이 또 401이면 로그인 상태가 그대로라 인터셉터가 보내지 않는다. 이때는 일반 실패와 같이 보인다.
+    phase.value = error?.status === 401 && !auth.isLoggedIn ? 'loading' : 'error'
   } finally {
     if (seq === requestSeq) retrying.value = false
   }
