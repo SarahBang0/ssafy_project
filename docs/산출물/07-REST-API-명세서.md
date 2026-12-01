@@ -272,7 +272,7 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 | `preSpec` | `PreSpecSummary` \| null | 사전규격 찜이면 사전규격 카드 |
 | `memo` | string \| null | 메모 (FR-WATCH-02) |
 | `stage` | string | 보드 단계 |
-| `gaveUpAt` | string \| null | 포기한 시각. 있으면 "포기" 표시 + 되돌리기 (D-30 5번) |
+| `gaveUpAt` | string \| null | 포기한 시각. 있으면 "포기" 표시 (D-30 5번). 내 찜 목록에서는 칩만 보이고, 되돌리기 버튼은 보드(PLAN-01) 몫 (WATCH 정한 것) |
 | `closeAt` | string \| null | 정렬 기준 (위 공통 규칙) |
 | `closed` | boolean | 마감 지남 |
 | `canceled` | boolean | 취소공고 (공고 찜만. 사전규격 찜은 `false`) |
