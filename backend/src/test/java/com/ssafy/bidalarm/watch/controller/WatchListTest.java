@@ -25,7 +25,8 @@ import org.springframework.test.web.servlet.ResultActions;
 
 /**
  * FR-WATCH-03.1 내 찜 목록 뼈대 {@code GET /api/watches}. 공고 찜만, 회사 단위, 최신 차수 카드, 데이터 이상 걸러내기 (케이스 1~11.
- * 12는 01.1·02.1 기존 테스트를 그대로 돌려 확인한다). 테스트는 20건 이하 찜만 쓴다 (순서·쪽은 03.3이 바꾼다).
+ * 12는 01.1·02.1 기존 테스트를 그대로 돌려 확인한다). 순서와 쪽은 03.3({@link WatchListSortTest}·{@link
+ * WatchListPageTest})이 확인한다.
  */
 @ExtendWith(OutputCaptureExtension.class)
 class WatchListTest extends WatchApiTestBase {
@@ -109,8 +110,8 @@ class WatchListTest extends WatchApiTestBase {
 
   // 3
   @Test
-  @DisplayName("[3] 공고 찜 3개면 watch.id 내림차순(나중에 찜한 것 먼저)으로 나온다 (임시)")
-  void 찜_세_개는_watch_id_내림차순이다() throws Exception {
+  @DisplayName("[3] 공고 찜 3개면 마감순(마감 전은 빠른 순, 마감 지난 것은 뒤)으로 나온다")
+  void 찜_세_개는_마감순이다() throws Exception {
     // Given MAIN → CLOSED → CANCELED 순서로 찜
     long first = insertBidWatch(COMPANY_A, MAIN, KIM);
     long second = insertBidWatch(COMPANY_A, CLOSED, KIM);
@@ -119,13 +120,13 @@ class WatchListTest extends WatchApiTestBase {
     // When
     ResultActions result = getWatches(김철수());
 
-    // Then id 큰 것부터
+    // Then 마감 전 CANCELED(12/20) → MAIN(12/21), 마감 지난 CLOSED(2020)가 맨 뒤
     result
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.totalCount").value(3))
         .andExpect(
-            jsonPath("$.data.items[*].watchId", contains((int) third, (int) second, (int) first)))
-        .andExpect(jsonPath("$.data.items[*].bid.bidNoticeNo", contains(CANCELED, CLOSED, MAIN)));
+            jsonPath("$.data.items[*].watchId", contains((int) third, (int) first, (int) second)))
+        .andExpect(jsonPath("$.data.items[*].bid.bidNoticeNo", contains(CANCELED, MAIN, CLOSED)));
   }
 
   // 4
