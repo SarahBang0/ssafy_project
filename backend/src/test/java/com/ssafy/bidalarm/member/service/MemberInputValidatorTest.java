@@ -56,6 +56,17 @@ class MemberInputValidatorTest {
     assertThat(result).isEqualTo(raw.trim().toLowerCase(Locale.ROOT));
   }
 
+  // 1 보강 (#212 리뷰): 이름·회사명처럼 전각 공백(U+3000)도 앞뒤에서 뺀다
+  @Test
+  void 이메일_앞뒤_전각_공백도_없앤다() {
+    // Given 앞뒤에 전각 공백이 붙은 이메일
+    // When
+    String result = validator.normalizeEmail("　A@B.com　");
+
+    // Then
+    assertThat(result).isEqualTo("a@b.com");
+  }
+
   // 1
   @Test
   void 정규화_뒤_100자_이메일은_통과한다() {

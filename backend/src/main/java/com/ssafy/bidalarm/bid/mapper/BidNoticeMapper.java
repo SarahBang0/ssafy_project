@@ -22,4 +22,7 @@ public interface BidNoticeMapper {
 
   /** notice_kind가 '취소공고'인 행의 status를 CANCELED로 바꾼다. 바뀐 행 수. FR-DATA-02.2 */
   int markCanceledNotices();
+
+  /** 공고 행(id)의 raw_json 한 칸 (raw_json은 NOT NULL, 호출부는 있는 행의 id만 넘긴다). FR-BID-03.5 */
+  String findRawJson(@Param("id") Long id);
 }

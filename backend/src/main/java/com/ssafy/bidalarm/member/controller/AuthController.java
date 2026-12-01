@@ -84,6 +84,22 @@ public class AuthController {
     return ApiResponse.ok(authService.refresh(refreshToken));
   }
 
+  /** 로그아웃: 행 삭제 + 쿠키 지우기. 항상 200. FR-USER-02.5 */
+  @PostMapping("/logout")
+  public ApiResponse<Void> logout(
+      @CookieValue(name = REFRESH_COOKIE, required = false) String refreshToken,
+      HttpServletResponse response) {
+    authService.logout(refreshToken);
+    ResponseCookie cleared =
+        ResponseCookie.from(REFRESH_COOKIE, "")
+            .httpOnly(true)
+            .path(REFRESH_COOKIE_PATH)
+            .maxAge(Duration.ZERO)
+            .build();
+    response.addHeader(HttpHeaders.SET_COOKIE, cleared.toString());
+    return ApiResponse.ok(null);
+  }
+
   /** 이메일 중복 확인. FR-USER-01.2 */
   @GetMapping("/email-check")
   public ApiResponse<EmailCheckResponse> emailCheck(

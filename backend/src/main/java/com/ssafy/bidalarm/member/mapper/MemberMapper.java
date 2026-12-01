@@ -25,6 +25,9 @@ public interface MemberMapper {
   MemberRow findByValidRefreshHash(
       @Param("tokenHash") String tokenHash, @Param("now") LocalDateTime now);
 
+  /** 해당 해시의 Refresh 행 삭제(만료 무관, 없으면 무시). FR-USER-02.5 */
+  void deleteRefreshToken(@Param("tokenHash") String tokenHash);
+
   /** 회사 행 추가 (이름만). 생성 id는 generated.id. FR-USER-01.3 */
   void insertCompany(@Param("name") String name, @Param("generated") GeneratedId generated);
 

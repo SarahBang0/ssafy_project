@@ -140,6 +140,14 @@ public class AuthService {
     return new LoginResponse(access.token(), toMemberInfo(member));
   }
 
+  /** 로그아웃: 쿠키가 있으면 그 Refresh 행만 삭제한다. FR-USER-02.5 */
+  public void logout(String refreshToken) {
+    if (refreshToken == null || refreshToken.isEmpty()) {
+      return;
+    }
+    memberMapper.deleteRefreshToken(refreshTokenProvider.hash(refreshToken));
+  }
+
   private MemberInfo toMemberInfo(MemberRow member) {
     return new MemberInfo(
         member.id(),
