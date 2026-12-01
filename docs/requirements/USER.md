@@ -100,6 +100,7 @@
 - 401이 오면(인증 API `/auth/login`·`/auth/refresh`·`/auth/logout` 제외) 재발급을 한 번 하고, 성공하면 새 Access로 원래 요청을 한 번 다시 보낸다. 다시 401이면 더 재발급하지 않는다.
 - 여러 요청이 동시에 401이면 재발급은 한 번만 하고, 나머지는 그 결과를 기다렸다가 다시 보낸다.
 - 재발급이 실패하면 스토어를 비운다. 지금 화면이 로그인이 필요한 화면이면 `/login?redirect=<지금 주소>`로 가서 「다시 로그인해 주세요」가 보인다. 공개 화면이면 원래 요청을 토큰 없이 다시 보낸다 (정한 것 11번).
+- → `api/authInterceptor.js`의 `installAuthInterceptor({ http, auth, router })`를 `main.js`가 Pinia·라우터 등록 뒤 한 번 붙인다 (http·스토어·라우터 사이 순환 import 없음). 재발급 실패로 로그인 화면에 보낼 때 스토어 `sessionExpired`를 true로 두고(`setLogin`이 false로 되돌림), 「다시 로그인해 주세요」는 02.9가 이 값을 보고 띄운다. 이동은 `router.replace`, 로그인 필요 판단은 `currentRoute.meta.requiresAuth`(02.8 가드와 같은 기준). 다시 보낸 요청은 표시를 달아 두 번째 재발급을 막는다 (`/ui` 2026-12-01).
 
 ### FR-USER-02.8 라우터 가드
 - `meta.requiresAuth`가 있는 라우트에 비로그인으로 들어오면 `/login?redirect=<원래 주소, 쿼리 포함>`으로 간다. 06에서 로그인 ✅인 화면은 그 화면을 만들 때 이 표시를 단다.
