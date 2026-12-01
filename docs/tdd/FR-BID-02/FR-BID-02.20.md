@@ -1,5 +1,5 @@
 # FR-BID-02.20 `GET /api/bids/categories`
-이슈 #234 · PR (미정) · 수용 기준 [BID.md 「FR-BID-02.20」](../../requirements/BID.md) · 결정 [D-61](../../decisions/D-61-분류-선택지-목록-API.md) · 커밋 수용 기준·케이스 표 (미정) / Red (미정) / Green (미정) · `--fast`(케이스 표 승인 뒤)
+이슈 #234 · PR (미정) · 수용 기준 [BID.md 「FR-BID-02.20」](../../requirements/BID.md) · 결정 [D-61](../../decisions/D-61-분류-선택지-목록-API.md) · 커밋 수용 기준·케이스 표 bac129f / Red a431d8b / Green d5802e3 · `--fast`(케이스 표 승인 뒤)
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 
@@ -20,4 +20,4 @@ MockMvc, 서비스는 가짜. 5번만 상세 컨트롤러와 같은 컨텍스트
 | 5 | 경계 | 상세 컨트롤러와 같은 컨텍스트 | `GET /api/bids/categories` | 분류 서비스 호출, 상세 서비스는 호출 없음 |
 
 ## 결과
-(미정)
+- 테스트 5개 통과 (`BidCategoryControllerTest`), 백엔드 전체 618개 통과 · 리뷰 ✅ (반려 0) · 리팩터링 제안 없음 · 범위 밖 발견 없음. Swagger 요약·예시와 07 「분류 목록」 절을 같은 커밋에 넣었다.
