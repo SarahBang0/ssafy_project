@@ -1,5 +1,5 @@
 # FR-USER-01.3 가입
-이슈 #191 · PR (미정, 01.2 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-01.3」](../../requirements/USER.md) · 결정 [D-57](../../decisions/D-57-가입-규칙과-응답.md) · 커밋 Red (미정) / Green (미정) · `--fast`
+이슈 #191 · PR (미정, 01.2 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-01.3」](../../requirements/USER.md) · 결정 [D-57](../../decisions/D-57-가입-규칙과-응답.md) · 커밋 Red 431458d / Green b956de9 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 수용 기준·정한 것 4·5·9·13번이 응답·중복·트랜잭션을 정해 사람에게 물을 빈틈은 없었다. 지휘자가 정하고 알린 것:
@@ -24,4 +24,4 @@
 | 10 | 정상 | 유효 입력 + 만료 Access 헤더 | 가입 | 201 |
 
 ## 결과
-(미정)
+테스트 11/11 통과 (케이스 8을 비밀번호·회사명 둘로 나눔, 전체 525) · 리뷰 ✅ 반려 0 · 리팩터링 제안 2건(주석 중복, `OWNER` 글자 두 곳) 적용 안 함 · 범위 밖 없음 · H2에서 UK 위반이 `DuplicateKeyException`으로 오고 409·회사 행 롤백 확인 (`SignupRaceTest`, MySQL은 미확인) · 생성 id를 받는 `GeneratedId` 그릇 클래스 추가 (MyBatis가 record를 못 채움)
