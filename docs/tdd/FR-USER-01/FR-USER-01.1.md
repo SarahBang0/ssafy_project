@@ -1,5 +1,5 @@
 # FR-USER-01.1 입력 검증 규칙
-이슈 #189 · PR (미정) · 수용 기준 [USER.md 「FR-USER-01.1」](../../requirements/USER.md) · 결정 [D-57](../../decisions/D-57-가입-규칙과-응답.md) · 커밋 수용 기준 1f04142 / Red 2212cf1 / Green 01e5bed · `--fast`
+이슈 #189 · PR #212 · 수용 기준 [USER.md 「FR-USER-01.1」](../../requirements/USER.md) · 결정 [D-57](../../decisions/D-57-가입-규칙과-응답.md) · 커밋 수용 기준 1f04142 / Red 2212cf1 / Green 01e5bed · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 | 질문 | 대안 | 고른 것 | 이유 |
