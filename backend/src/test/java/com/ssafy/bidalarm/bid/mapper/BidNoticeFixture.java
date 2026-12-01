@@ -141,6 +141,28 @@ class BidNoticeFixture {
         awardMethodCode);
   }
 
+  /** 상태·대분류·중분류·마감을 지정해서 넣는다 (FR-BID-02.18). 분류·마감은 null 가능. */
+  void insertCategorized(
+      String bidNo,
+      String bidOrd,
+      String status,
+      String categoryLrgName,
+      String categoryMidName,
+      String closeAt) {
+    ensureBid(bidNo);
+    jdbc.update(
+        "INSERT INTO bid_notice (bid_no, bid_ord, status, title, close_at, category_lrg_name,"
+            + " category_mid_name, raw_json, collected_at)"
+            + " VALUES (?, ?, ?, ?, ?, ?, ?, '{}', '2026-11-28 10:00:00')",
+        bidNo,
+        bidOrd,
+        status,
+        "제목 " + bidNo + "-" + bidOrd,
+        closeAt,
+        categoryLrgName,
+        categoryMidName);
+  }
+
   /** raw_json(JSON 객체 글자)을 지정해서 넣는다 (FR-BID-03.5, D-49). */
   void insertWithRawJson(String bidNo, String bidOrd, String rawJson) {
     ensureBid(bidNo);
