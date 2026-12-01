@@ -615,6 +615,7 @@
 - 응답 `data`를 그대로 돌려준다 (07 「공고 상세」 19개 키, null 값 포함, `attachments`가 `[]`여도 배열).
 - 400·404·500·네트워크 실패는 인터셉터가 던진 `ApiError`를 그대로 던진다. 토스트·토큰 처리는 하지 않는다.
 - 목 상수: 07 「공고 상세」 19개 키를 모두 가진다. 값은 샘플 `docs/samples/bid/getBidPblancListInfoServc__R26BK01736987.json`의 차수 `'001'`(03.2 예시와 같다)이고, 첨부 2개의 파일명·URL은 지어낸 값이다. 테스트·컴포넌트 확인용이라는 주석을 단다 (정한 것 31번).
+- → 함수 `api/bids.js`의 `getBidDetail(bidNo)`, 목 상수 `src/api/mocks/bidDetail.js`의 `BID_DETAIL_MOCK` (`collectedAt`도 샘플에 없어 지어낸 값). `bidNo`가 `''`·null·undefined면 요청 없이 `ApiError`(code `INVALID_INPUT`, status 400)로 거절한다 (공백뿐인 값은 그대로 보낸다). 제한 시간은 두지 않는다 (공통 과제로 backlog) (2026-12-01 `/tdd`).
 
 ### FR-BID-03.8 상세 머리
 - 컴포넌트 테스트. 속성은 상세 응답 하나와 현재 시각.
