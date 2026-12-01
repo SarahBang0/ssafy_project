@@ -23,8 +23,16 @@ const NAME_MESSAGE = '이름은 1~50자로 입력해 주세요'
 
 let wrapper
 
+// 화면이 useRoute·router-link를 쓰므로 라우터를 넣는다
 function mountView() {
-  wrapper = mount(SignupView, { attachTo: document.body })
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/', component: { render: () => null } },
+      { path: '/login', component: { render: () => null } },
+    ],
+  })
+  wrapper = mount(SignupView, { attachTo: document.body, global: { plugins: [router] } })
 }
 
 // 라벨 글자로 입력 칸을 찾는다
@@ -686,7 +694,10 @@ const serverError = (status, code, message = '서버 메시지') =>
 function mountForSubmit() {
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: [{ path: '/', component: { render: () => null } }],
+    routes: [
+      { path: '/', component: { render: () => null } },
+      { path: '/login', component: { render: () => null } },
+    ],
   })
   replaceSpy = vi.spyOn(router, 'replace').mockResolvedValue(undefined)
   wrapper = mount(SignupView, { attachTo: document.body, global: { plugins: [router] } })
@@ -1105,5 +1116,106 @@ describe('SignupView 가입 제출 (FR-USER-01.8)', () => {
       expect(checkButton().attributes('disabled')).toBeUndefined()
       for (const input of inputsAll()) expect(input.attributes('readonly')).toBeUndefined()
     })
+  })
+})
+
+describe('SignupView 조립 (FR-USER-01.9)', () => {
+  const page = { render: () => null }
+
+  // 실제 router-link가 쓰는 라우터. 시작 주소를 열어 둔 채 마운트한다
+  async function mountAt(path = '/signup') {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/signup', component: SignupView },
+        { path: '/login', component: page },
+        { path: '/recommended', component: page },
+        { path: '/bids/:bidNo', component: page },
+        { path: '/:pathMatch(.*)*', component: page },
+      ],
+    })
+    await router.push(path)
+    await router.isReady()
+    replaceSpy = vi.spyOn(router, 'replace')
+    wrapper = mount(SignupView, { attachTo: document.body, global: { plugins: [router] } })
+    return router
+  }
+  const loginLink = () => wrapper.find('a')
+
+  beforeEach(() => {
+    vi.mocked(authApi.checkEmail).mockReset()
+    signupMock().mockReset()
+  })
+
+  it('[4] 폼 위에 제목 「회원가입」과 안내 한 줄이 있다 (로그인 화면과 같은 클래스)', async () => {
+    await mountAt()
+
+    const h1 = wrapper.find('h1')
+    const form = wrapper.find('form')
+    const hint = h1.element.nextElementSibling
+    expect(h1.text()).toBe('회원가입')
+    expect(h1.classes()).toEqual(['text-h5', 'font-weight-bold', 'mb-2'])
+    expect(hint.tagName).toBe('P')
+    expect(hint.textContent.trim()).toBe('새 회사로 가입해요. 가입하면 그 회사의 대표가 돼요.')
+    expect(hint.classList.contains('text-body-2')).toBe(true)
+    expect(hint.classList.contains('text-medium-emphasis')).toBe(true)
+    expect(hint.classList.contains('mb-4')).toBe(true)
+    expect(hint.nextElementSibling).toBe(form.element)
+  })
+
+  it('[5] 카드 안 폼 아래에 「이미 계정이 있나요?」와 「로그인」 링크가 있다', async () => {
+    await mountAt()
+
+    const link = loginLink()
+    const form = wrapper.find('form').element
+    const note = link.element.parentElement
+    expect(link.text()).toBe('로그인')
+    expect(link.classes()).toEqual(
+      expect.arrayContaining(['font-weight-bold', 'text-high-emphasis']),
+    )
+    expect(note.textContent).toContain('이미 계정이 있나요?')
+    expect(form.nextElementSibling).toBe(note)
+    expect(wrapper.find('.v-card').element.contains(note)).toBe(true)
+  })
+
+  it('[5] redirect가 없으면 링크는 /login 그대로다', async () => {
+    await mountAt()
+
+    expect(loginLink().attributes('href')).toBe('/login')
+  })
+
+  it.each([
+    ['/signup?redirect=/bids/R1', '/bids/R1'],
+    ['/signup?redirect=%2Fbids%2FR1', '/bids/R1'],
+    ['/signup?redirect=%2Fbids%2FR1%3Ftab%3D2', '/bids/R1?tab=2'],
+    ['/signup?redirect=https%3A%2F%2Fx.com', 'https://x.com'],
+  ])('[6] %s → 로그인 링크가 redirect %s를 그대로 붙인다', async (start, expected) => {
+    const router = await mountAt(start)
+
+    const href = loginLink().attributes('href')
+    expect(href.startsWith('/login?redirect=')).toBe(true)
+    expect(router.resolve(href).path).toBe('/login')
+    expect(router.resolve(href).query.redirect).toBe(expected)
+  })
+
+  it.each([
+    ['빈 값', '/signup?redirect='],
+    ['배열', '/signup?redirect=/a&redirect=/b'],
+  ])('[7] redirect가 %s이면 없는 것으로 보고 /login이다', async (_label, start) => {
+    await mountAt(start)
+
+    expect(loginLink().attributes('href')).toBe('/login')
+  })
+
+  it('[8] redirect가 있어도 가입 성공은 /recommended로 한 번만 replace한다', async () => {
+    signupMock().mockResolvedValue(signupResult)
+    await mountAt('/signup?redirect=/bids/R1')
+    await fillAll()
+    await markEmailAvailable()
+    await submit()
+    await flush()
+
+    expect(replaceSpy).toHaveBeenCalledTimes(1)
+    expect(replaceSpy).toHaveBeenCalledWith('/recommended')
   })
 })
