@@ -1,5 +1,6 @@
 package com.ssafy.bidalarm.member.mapper;
 
+import com.ssafy.bidalarm.member.dto.GeneratedId;
 import com.ssafy.bidalarm.member.dto.MemberRow;
 import java.time.LocalDateTime;
 import org.apache.ibatis.annotations.Mapper;
@@ -26,4 +27,15 @@ public interface MemberMapper {
 
   /** 해당 해시의 Refresh 행 삭제(만료 무관, 없으면 무시). FR-USER-02.5 */
   void deleteRefreshToken(@Param("tokenHash") String tokenHash);
+
+  /** 회사 행 추가 (이름만). 생성 id는 generated.id. FR-USER-01.3 */
+  void insertCompany(@Param("name") String name, @Param("generated") GeneratedId generated);
+
+  /** 대표(OWNER)·ACTIVE 회원 행 추가. 생성 id는 generated.id. FR-USER-01.3 */
+  void insertMember(
+      @Param("companyId") long companyId,
+      @Param("email") String email,
+      @Param("passwordHash") String passwordHash,
+      @Param("name") String name,
+      @Param("generated") GeneratedId generated);
 }
