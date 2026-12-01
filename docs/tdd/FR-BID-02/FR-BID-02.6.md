@@ -1,5 +1,5 @@
 # FR-BID-02.6 검색 응답 조립
-이슈 #133 · PR (미정) · 수용 기준 [BID.md 「FR-BID-02.6」](../../requirements/BID.md) · 커밋 Red 7784cf0 / Green cabcf0a · `--fast`(Red 승인 뒤)
+이슈 #133 · PR #180 · 수용 기준 [BID.md 「FR-BID-02.6」](../../requirements/BID.md) · 커밋 Red 7784cf0 / Green cabcf0a · `--fast`(Red 승인 뒤)
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 새로 물을 빈틈 없음. 응답 모양은 「정한 것」 16번, `page`·`size`·`totalCount`·`collectedAt` 규칙은 수용 기준이 정함. 구조는 홈 01.4(`HomeService`)를 따름 (작은 선택으로 알림).
