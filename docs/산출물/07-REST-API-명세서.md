@@ -94,6 +94,28 @@
 - 두 구역 모두 최신 차수가 취소공고인 것과 이미 마감된 것은 뺀다. 마감이 없는 공고(`closeAt: null`)는 `today`에만 들어간다. 한 공고가 두 구역에 모두 들어갈 수 있다. 자세한 경계는 `docs/requirements/BID.md` FR-BID-01.
 - `items[].watched`는 지금은 항상 `false` (로그인 시 채우기는 backlog). `score`는 없다.
 
+### 공고 검색 `GET /api/bids` (BID-02)
+
+비로그인 공개. 조건은 모두 선택이고 서로 AND다. 아는 조건만 읽고 모르는 파라미터는 무시한다.
+
+| 파라미터 | 타입 | 기본값 | 뜻 |
+|---|---|---|---|
+| `keyword` | string | — | 제목 검색어. 공백으로 나눈 낱말을 모두 포함. 앞뒤 공백을 지운 뒤 100자 이하 |
+| `agency` | string | — | 기관명 일부. 앞뒤 공백을 지운 뒤 100자 이하 |
+| `minPrice`·`maxPrice` | number | — | 추정가격 범위(원, 0 이상). `minPrice` ≤ `maxPrice` |
+| `closeFrom`·`closeTo` | string | — | 마감일 범위 `yyyy-MM-dd`. `closeFrom` ≤ `closeTo` |
+| `category` | string | — | 공고 분류. 앞뒤 공백을 지운 뒤 100자 이하 |
+| `negotiation` | boolean | — | `true`면 협상에 의한 계약만 (`true`/`false`) |
+| `includeClosed` | boolean | `false` | `true`면 마감된 공고도 포함 (`true`/`false`) |
+| `sort` | string | `latest` | `latest`(최신순) \| `closeAt`(마감 임박순) \| `price`(금액순). 대소문자 정확히 |
+| `page` | number | `1` | 쪽 번호 (1부터) |
+| `size` | number | `20` | 쪽 크기 (1~100) |
+
+응답 `data`: `{ items: BidSummary[], page, size, totalCount, collectedAt }`
+
+- 400 `INVALID_INPUT`: `page` < 1, `size`가 1~100 밖, 금액이 음수이거나 `minPrice` > `maxPrice`, `closeFrom` > `closeTo`, 날짜가 `yyyy-MM-dd`가 아님(`2026-12-03T00:00` 포함), 숫자·불리언 형식 오류, `sort`가 위 세 값이 아님, 텍스트 조건이 정리 후 100자 초과.
+- 빈 값(`sort=`, `includeClosed=`)은 기본값으로 본다. 자세한 경계는 `docs/requirements/BID.md` FR-BID-02.
+
 ### 공고 상세 `GET /api/bids/{bidNo}` (BID-03, D-54)
 
 비로그인 공개 (선택 인증). 공고번호의 **최신 차수 한 행**이다. 최신 차수가 취소공고여도, 마감이 지나도 나온다 (`status`로 알림).

@@ -74,7 +74,7 @@ public class BidSearchReader {
     }
     StringBuilder word = new StringBuilder();
     for (char c : keyword.toCharArray()) {
-      if (isBlank(c)) {
+      if (BlankText.isBlank(c)) {
         if (word.length() > 0) {
           words.add(escapeLike(word.toString()));
           word.setLength(0);
@@ -90,27 +90,12 @@ public class BidSearchReader {
   }
 
   private static String toAgency(String agency) {
-    String trimmed = trimBlank(agency);
+    String trimmed = BlankText.trim(agency);
     return trimmed == null ? null : escapeLike(trimmed);
   }
 
   private static String toCategory(String category) {
-    return trimBlank(category);
-  }
-
-  private static String trimBlank(String s) {
-    if (s == null) {
-      return null;
-    }
-    int start = 0;
-    int end = s.length();
-    while (start < end && isBlank(s.charAt(start))) {
-      start++;
-    }
-    while (end > start && isBlank(s.charAt(end - 1))) {
-      end--;
-    }
-    return start == end ? null : s.substring(start, end);
+    return BlankText.trim(category);
   }
 
   private static String escapeLike(String s) {
