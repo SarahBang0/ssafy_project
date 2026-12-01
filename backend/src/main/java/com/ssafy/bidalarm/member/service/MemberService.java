@@ -23,4 +23,8 @@ public class MemberService {
     }
     return member;
   }
+
+  public MemberInfo updateName(long memberId, String name) {
+    throw new UnsupportedOperationException("FR-USER-05.2 미구현");
+  }
 }

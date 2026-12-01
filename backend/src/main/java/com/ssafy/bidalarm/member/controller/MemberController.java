@@ -3,9 +3,12 @@ package com.ssafy.bidalarm.member.controller;
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.response.ApiResponse;
 import com.ssafy.bidalarm.member.dto.MemberInfo;
+import com.ssafy.bidalarm.member.dto.MemberUpdateRequest;
 import com.ssafy.bidalarm.member.service.MemberService;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -23,5 +26,11 @@ public class MemberController {
   @GetMapping("/me")
   public ApiResponse<MemberInfo> me(@AuthenticationPrincipal AuthMember authMember) {
     return ApiResponse.ok(memberService.getMyInfo(authMember.memberId()));
+  }
+
+  @PatchMapping("/me")
+  public ApiResponse<MemberInfo> updateMe(
+      @AuthenticationPrincipal AuthMember authMember, @RequestBody MemberUpdateRequest request) {
+    return ApiResponse.ok(memberService.updateName(authMember.memberId(), request.name()));
   }
 }
