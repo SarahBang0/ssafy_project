@@ -147,30 +147,36 @@ describe('PasswordCard 비밀번호 변경 폼 (FR-USER-05.10)', () => {
   })
 
   it.each([
-    ['7자', 'abcde12', RULE],
-    ['65자', `${'a'.repeat(64)}1`, RULE],
-    ['영문 없음', '12345678', RULE],
-    ['숫자 없음', 'abcdefgh', RULE],
-    ['ASCII 밖(한글)', 'abcd123가', RULE],
-    ['8자(경계, 통과)', 'abcdefg1', null],
-    ['64자(경계, 통과)', `${'a'.repeat(63)}1`, null],
-  ])('[4] 새 비밀번호 %s → 규칙 문구 여부', async (_label, value, message) => {
+    ['7자', 'abcde12'],
+    ['65자', `${'a'.repeat(64)}1`],
+    ['영문 없음', '12345678'],
+    ['숫자 없음', 'abcdefgh'],
+    ['ASCII 밖(한글)', 'abcd123가'],
+  ])('[4] 새 비밀번호 %s → 규칙 문구, 요청 없음', async (_label, value) => {
     vi.mocked(changePassword).mockResolvedValue(null)
     const w = mountCard()
 
     await filledSend(w, { cur: 'oldpass1', nw: value })
 
-    if (message) {
-      expect(changePassword).not.toHaveBeenCalled()
-      const hint = w.find('#password-new-message')
-      expect(hint.text()).toBe(message)
-      expect(hint.classes()).toContain('text-error')
-      expect(next(w).attributes('aria-invalid')).toBe('true')
-      expect(document.activeElement).toBe(next(w).element)
-    } else {
-      expect(changePassword).toHaveBeenCalledTimes(1)
-      expect(next(w).attributes('aria-invalid')).toBe('false')
-    }
+    expect(changePassword).not.toHaveBeenCalled()
+    const hint = w.find('#password-new-message')
+    expect(hint.text()).toBe(RULE)
+    expect(hint.classes()).toContain('text-error')
+    expect(next(w).attributes('aria-invalid')).toBe('true')
+    expect(document.activeElement).toBe(next(w).element)
+  })
+
+  it.each([
+    ['8자(경계, 통과)', 'abcdefg1'],
+    ['64자(경계, 통과)', `${'a'.repeat(63)}1`],
+  ])('[4] 새 비밀번호 %s → 요청 감', async (_label, value) => {
+    vi.mocked(changePassword).mockResolvedValue(null)
+    const w = mountCard()
+
+    await filledSend(w, { cur: 'oldpass1', nw: value })
+
+    expect(changePassword).toHaveBeenCalledTimes(1)
+    expect(next(w).attributes('aria-invalid')).toBe('false')
   })
 
   it.each([
