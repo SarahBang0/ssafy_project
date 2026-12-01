@@ -349,6 +349,7 @@
 - Authorization 헤더 없이 200 + 공통 응답. 파라미터를 모두 생략하면 기본값(`page=1`·`size=20`·`sort=latest`·`includeClosed=false`, 나머지 없음)이 서비스에 넘어간다. 빈 값은 "지정 안 함"이다.
 - 400 `INVALID_INPUT` (정한 것 13~15번): `page=0`·`page=abc`, `size=0`·`size=101`, `sort=foo`, `minPrice=-1`·`minPrice=abc`, `minPrice` > `maxPrice`, `closeFrom=2026-13-40`, `closeFrom` > `closeTo`, `includeClosed=maybe`·`negotiation=maybe`, `maxPrice=-1`, `closeFrom=2026-12-03T00:00`, `keyword`·`agency`·`category` 101자(앞뒤 공백 제외). 400이면 서비스를 부르지 않는다. `size=1`·`size=100`·100자 `keyword`는 200.
 - `sort=latest|closeAt|price`가 각각 enum으로 넘어간다. 카드 키·`+09:00`·null 키 유지는 홈 01.5와 같다. 서비스 예외는 500 `INTERNAL_ERROR`.
+- 불리언(`includeClosed`·`negotiation`)은 Spring 기본 변환을 그대로 쓴다 (`maybe`는 400, 07에는 `true`/`false`만 적는다). `sort`는 글자 그대로(`Latest`는 400). 100자는 02.3과 같은 공백으로 앞뒤를 지운 뒤 센다. 모르는 파라미터는 무시한다. (`/tdd` 2026-12-01)
 - 리뷰에서 확인 (수용 기준 아님): 컨트롤러에 로직이 없다, Swagger에 요약·파라미터 설명·응답 예시가 있다, 07에 「공고 검색 `GET /api/bids`」 절(파라미터 의미·`sort` 값·`size` 상한·응답)을 추가했다.
 
 ### FR-BID-02.8 주소 쿼리 → 검색 조건 (순수 함수)
