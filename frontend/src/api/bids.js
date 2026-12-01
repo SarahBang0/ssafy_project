@@ -18,3 +18,13 @@ export function getBidDetail(bidNo) {
   }
   return http.get(`/bids/${encodeURIComponent(bidNo)}`)
 }
+
+// 공고 검색 (FR-BID-02.10)
+// 검색 조건으로 공고 목록 한 쪽을 받는다. 받은 조건 객체를 그대로 쿼리로 보내고 이 모듈에서 다시 거르거나 고치지 않는다.
+// 인자: params 검색 조건 (keyword·agency·category·minPrice·maxPrice·closeFrom·closeTo·negotiation·includeClosed·sort·page).
+// 값이 undefined·null인 조건은 axios가 쿼리에서 뺀다. 인자가 없으면 쿼리 없이 GET /bids.
+// 돌려주는 값: 인터셉터가 꺼낸 data (07 「공고 검색」 items·page·size·totalCount·collectedAt), 오류는 ApiError.
+// 취소·캐시는 없다.
+export function searchBids(params) {
+  return http.get('/bids', { params })
+}
