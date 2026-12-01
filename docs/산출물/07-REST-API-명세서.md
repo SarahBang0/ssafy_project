@@ -14,7 +14,7 @@
 - 실시간이 아닌 데이터는 수집 기준 시각을 함께 내려 준다: 공공데이터 응답(홈·검색·상세·맞춤)의 `data`에 `collectedAt` (마지막 성공 수집 끝 시각, D-24 2번).
 - 목록 응답은 `data: { items, page, size, totalCount }` (D-24 1번). 공공데이터 목록이면 `collectedAt`도 함께.
 - `page`는 **1부터** 센다 (D-28 1번). `size` 기본 20.
-- 표의 인증 `—`는 비로그인도 된다는 뜻이다. 홈·검색·상세는 **선택 인증**이라 로그인했으면 공고 카드에 `watched`를 채운다 (D-28 2번).
+- 표의 인증 `—`는 비로그인도 된다는 뜻이다. 홈·검색·상세는 **선택 인증**이다 (D-28 2번). 로그인했을 때 `watched`·`memo`를 채우는 기능은 아직 없어서 지금은 늘 `false`·`null`이다 (backlog 11/30).
 - Refresh 쿠키 Path는 `/api/auth` (재발급·로그아웃 둘 다 쿠키가 가야 한다, D-24 3번).
 - `{bidNo}`는 공고번호만 받고 최신 차수로 응답한다. 응답에 차수 `bidNoticeOrd`를 넣는다 (D-24 4번).
 
@@ -93,6 +93,38 @@
 
 - 두 구역 모두 최신 차수가 취소공고인 것과 이미 마감된 것은 뺀다. 마감이 없는 공고(`closeAt: null`)는 `today`에만 들어간다. 한 공고가 두 구역에 모두 들어갈 수 있다. 자세한 경계는 `docs/requirements/BID.md` FR-BID-01.
 - `items[].watched`는 지금은 항상 `false` (로그인 시 채우기는 backlog). `score`는 없다.
+
+### 공고 상세 `GET /api/bids/{bidNo}` (BID-03, D-54)
+
+비로그인 공개 (선택 인증). 공고번호의 **최신 차수 한 행**이다. 최신 차수가 취소공고여도, 마감이 지나도 나온다 (`status`로 알림).
+
+- 경로 값: 서버가 앞뒤 공백(전각 포함)을 지우고 **대문자로 바꿔** 찾는다. 형식(`R26BK…`)은 검사하지 않는다. 응답 `bidNoticeNo`는 DB 값이다.
+- 오류: 비었거나 정리 후 20자를 넘으면 400 `INVALID_INPUT`, 없는 공고번호면 404 `BID_NOT_FOUND` (D-52).
+
+| 필드 | 타입 | 뜻 |
+|---|---|---|
+| `bidNoticeNo` | string | 공고번호 |
+| `bidNoticeOrd` | string | 최신 차수 (`000`·`001`…) |
+| `title` | string | 공고명 |
+| `status` | string | `"ACTIVE"` / `"CANCELED"`(취소됨) |
+| `noticeKind` | string \| null | 공고 종류 (등록공고·변경공고·취소공고 등) |
+| `demandAgencyName` | string \| null | 수요기관 |
+| `noticeAgencyName` | string \| null | 공고기관 |
+| `estimatedPrice` | number \| null | 추정가격(원). 원본 그대로 (1원·0원 포함, 어떻게 보일지는 화면) |
+| `budgetAmount` | number \| null | 배정예산(원). 원본 그대로 |
+| `closeAt` | string \| null | 입찰 마감. 마감이 비어 있으면 개찰일시로 채운 값 (FR-DATA-04) |
+| `openAt` | string \| null | 개찰일시 |
+| `contractMethod` | string \| null | 계약방법 |
+| `awardMethodName` | string \| null | 낙찰방법 |
+| `isNegotiation` | boolean | 협상에 의한 계약(낙찰방법 코드 `낙030005`)이면 `true` |
+| `detailUrl` | string \| null | 나라장터 원문 링크 (API `bidNtceDtlUrl` 그대로) |
+| `attachments` | `{ fileName: string \| null, url: string }[]` | 첨부 목록. 늘 배열이다 (없으면 `[]`) |
+| `collectedAt` | string \| null | 마지막 성공 수집 끝 시각 (D-24 2번). 없으면 `null` |
+| `watched` | boolean | 지금은 늘 `false` |
+| `memo` | string \| null | 지금은 늘 `null` |
+
+- 시각은 모두 `2026-11-11T10:00:00+09:00` 모양. 값이 `null`이어도 키는 늘 있다.
+- D-day 글자는 주지 않는다 (화면이 `closeAt`으로 계산). 자세한 경계는 `docs/requirements/BID.md` FR-BID-03.
 
 ### 사전규격 카드 `PreSpecSummary` (맞춤 목록 `preSpecs`, D-27)
 
@@ -232,7 +264,7 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 | `DELETE /api/checklist-items/{itemId}` | `null` | 기본 항목도 지울 수 있다 (제안, PLAN-02 `/req` 때 확인) |
 
 **공고 상세의 찜 필드** (아래 「할 일」 2번): `GET /api/bids/{bidNo}` 응답에 `watched` (boolean)·`memo` (string \| null)를 넣는다.
-로그인하지 않았거나 찜하지 않았으면 `false`·`null`. 메모 저장은 `PATCH /api/watches/{bidNo}/memo`라 상세에 `watchId`는 필요 없다 (D-37 1번). 상세 응답의 나머지 필드는 지은.
+로그인하지 않았거나 찜하지 않았으면 `false`·`null`. 메모 저장은 `PATCH /api/watches/{bidNo}/memo`라 상세에 `watchId`는 필요 없다 (D-37 1번). 상세 응답의 나머지 필드는 「공고 상세」 절. 1차 구현(FR-BID-03)은 로그인과 관계없이 늘 `false`·`null`이고, 채우기는 backlog 11/30.
 
 ## 2차 API
 
@@ -263,10 +295,10 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 
 ## 할 일
 
-- [ ] 1차 행마다 요청·응답 필드 채우기 (화면 설계서와 함께). 회사·조건·맞춤·공고 카드는 「1차 응답 필드」에 채움 (D-28). 찜·보드는 「찜·보드」에 채움 (예진, D-37). 인증은 「로그인·재발급·로그아웃」에 채움 (USER-02). 남은 것: 회원·검색·상세 (홈은 D-51)
+- [ ] 1차 행마다 요청·응답 필드 채우기 (화면 설계서와 함께). 회사·조건·맞춤·공고 카드는 「1차 응답 필드」에 채움 (D-28). 찜·보드는 「찜·보드」에 채움 (예진, D-37). 인증은 「로그인·재발급·로그아웃」에 채움 (USER-02). 남은 것: 회원·검색 (홈은 D-51, 상세는 FR-BID-03.4)
 - [x] 공고 상세(`GET /api/bids/{bidNo}`) 응답에 로그인했으면 찜 여부·메모 포함 (선택 인증, PR #32 리뷰). 목록은 공고 카드 `watched`로 해결 → `watched`·`memo` 두 필드 (「찜·보드」, D-37)
 - [ ] 관심 분류(중분류)·면허 코드 선택지를 어디서 줄지 (목록 API 또는 고정 목록, D-28)
-- [ ] 에러 코드 목록 (예: `BID_NOT_FOUND`, `UNAUTHORIZED`). 찜·보드가 쓰는 것: `PRE_SPEC_NOT_FOUND`·`WATCH_NOT_FOUND`·`WATCH_GAVE_UP` (D-37). 인증이 쓰는 것: `INVALID_CREDENTIALS`·`UNAUTHORIZED` (USER-02)
+- [ ] 에러 코드 목록 (예: `BID_NOT_FOUND`, `UNAUTHORIZED`). 상세가 쓰는 것: `BID_NOT_FOUND`(404)·`INVALID_INPUT`(400) (FR-BID-03, D-54). 찜·보드가 쓰는 것: `PRE_SPEC_NOT_FOUND`·`WATCH_NOT_FOUND`·`WATCH_GAVE_UP` (D-37). 인증이 쓰는 것: `INVALID_CREDENTIALS`·`UNAUTHORIZED` (USER-02)
 - [ ] `agencyCode`가 API에 있는지 확인 (없으면 내부 id) — 5회차 DDL의 "(확인 필요)"
 - [x] 목록 응답 모양 → D-24 1번 (안: `data: { items, page, size, totalCount }`, 예진 제안) — 검색·맞춤·찜·게시판·알림 목록이 같은 페이지 컴포넌트를 쓴다
 - [x] 수집 기준 시각 필드 이름 → D-24 2번 (안: `collectedAt`, 예진 제안) — 공공데이터 화면의 "○시 기준" (NFR-04)
