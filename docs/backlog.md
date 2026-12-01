@@ -94,6 +94,10 @@
 | 2026-12-01 | FR-USER-01.8 | 가입·로그인 성공 뒤 `router.replace`가 거부되면(가드가 오류를 던지는 경우) 이미 `setLogin`을 한 채 catch로 가서 「잠시 후 다시 시도해 주세요」가 뜨고 막힘이 풀린다. 가입은 다시 누르면 409가 된다. `SignupView`·`LoginView` 둘 다 이동 실패는 무시(`.catch(() => {})`, 인터셉터의 로그인 이동과 같게)할지 함께 정한다 (01.8 리뷰 제안) | 개선 | |
 | 2026-12-01 | FR-BID-01.9 | (디자인) 360에서 홈 제목이 낱말 중간에서 줄이 바뀐다(「공 / 고를」). 한글 줄바꿈(`word-break: keep-all` 등)을 디자인 확정 때 화면 전체에 한 번에 정한다 | 개선 | |
 | 2026-12-01 | FR-BID-01.9 | (디자인) 공통 검색창 `SearchBox`의 「검색」 버튼이 알약 모양이다. 와이어프레임 01은 원형 버튼·더 둥근 입력 테두리라 디자인 확정 때 맞춘다 | 개선 | |
+| 2026-12-01 | FR-BID-02.8 | (#231 리뷰 참고) JS `trim()`은 NBSP(U+00A0)·BOM(U+FEFF)도 지우지만 서버 `BlankText`는 안 지운다. 주소를 손으로 만든 NBSP 붙은 101자 검색어는 프론트 통과·서버 400이 될 수 있다 | 개선 | |
+| 2026-12-01 | FR-BID-01.10 | (#236 리뷰 참고) 로딩 알림 `role="status"`가 글자와 함께 `v-if`로 생겨 일부 읽기 프로그램이 안 읽는다. 03.11 `BidDetailState`와 함께 「영역은 늘 두고 글자만 바꾸기」로 접근성 정리 때 바꾼다 | 개선 | |
+| 2026-12-01 | FR-BID-01.9 | (#235 리뷰 참고) 홈 알약 건수 「48건」은 쉼표가 없다. 1,000건 넘는 날이 생기면 02.11 「1,284건」 표기로 맞춘다 | 개선 | |
+| 2026-12-01 | FR-BID-02.10 | (#237 리뷰 참고) Tomcat은 쿼리의 날 `[`·`]`를 400으로 막는다. Axios 1.21.1은 `%5B`·`%5D`로 인코딩해 문제없음(12/1 실제 요청 확인). Axios를 바꿀 때 깨지지 않게 `http.spec.js`에 인코딩 테스트를 하나 더한다 | 개선 | |
 
 ## 방지은
 
@@ -139,6 +143,7 @@
 | 2026-12-01 | FR-BID-02.7 | `BidSearchCondition`(FR-BID-02.1)이 Lombok `@Setter`를 써서 `backend/CLAUDE.md` 「`@Setter`는 쓰지 않는다」와 어긋난다. 테스트가 setter로 조건을 만들어 바꾸려면 02.1~02.5 테스트까지 고쳐야 한다. 생성자·빌더로 바꿀지 정한다 (02.7 test-writer 발견) | 개선 | |
 | 2026-12-01 | FR-USER-02.3 | 앱 시작 로그에 `Using generated security password` 경고가 나온다 (Spring Security 기본 `UserDetailsService`가 메모리 계정을 만든다). JWT만 쓰니 쓰이지 않지만 로그 소음·오해 거리라, 빈 `UserDetailsService` 등록이나 자동 설정 제외로 끌 것 (12/01 초기 적재 리허설에서 발견) | 개선 | |
 | 2026-12-01 | FR-USER-01.4 | Refresh 쿠키(`refresh_token`)에 `Secure`·`SameSite`가 없다. 로그인(02.2)·가입(01.4)이 같은 `AuthController.loginResponse`를 쓰고 로그아웃 지우기 쿠키도 같다. 지금은 Vite 프록시로 같은 출처라 문제없지만, 배포(OPS-01, HTTPS·CORS) 전에 세 곳을 같이 정할 것 (#226 예진 리뷰 참고) | 개선 | |
+| 2026-12-01 | FR-USER-05 | 탈퇴 회원의 이메일·이름을 INACTIVE 행에 그대로 두어 같은 이메일로 재가입이 막힌다 (USER-01 정한 것 5번, D-62 5번). 개인정보보호법의 파기 의무와 실제 서비스(탈퇴 때 익명화 → 재가입 허용, 또는 일정 기간 뒤 파기)에 맞춰 파기·재가입 허용을 배포(OPS-01) 전에 정한다. 남은 Access 즉시 차단·비밀번호 틀림 횟수 제한도 같이 본다 | 개선 | |
 | 2026-12-01 | FR-BID-02.10 | (확인 필요) Axios 1.x 기본 직렬화가 쿼리 값의 `[`·`]`를 인코딩하지 않고, 내장 Tomcat은 기본 설정에서 쿼리의 `[`·`]`를 400으로 막을 수 있다. 「[긴급]」처럼 대괄호가 든 검색어가 공통 응답이 아닌 400이 될 수 있음. 로컬에서 `curl -i 'http://localhost:8080/api/bids?keyword=[a]'`로 확인 뒤, 맞으면 `http.js` `paramsSerializer` 또는 Tomcat `relaxedQueryChars` 중 어디서 고칠지 정해 fix 이슈로 (#237 리뷰) | 버그 | |
 | 2026-12-01 | FR-BID-02.19 | `ZoneId.of("Asia/Seoul")`이 `ClockConfig`·`CollectRangeCalculator`·`InitialLoadRangeCalculator`·`TodayBidReader`·`BidCategoryService`에 따로 있다. 공용 KST 상수(예: `global/`)로 모을지 정한다 (02.19 refactorer 발견) | 개선 | |
 | 2026-12-01 | FR-BID-02.10 | (처리) 위 「Axios `[`·`]` → Tomcat 400 확인 필요」 줄 → 문제 없음: Axios 1.21.1은 쿼리 값의 `[`·`]`를 `%5B`·`%5D`로 인코딩한다 (예진 12/1 실제 요청 확인, #248 backlog 줄). fix 이슈 만들지 않음 | 버그 | 처리 |
