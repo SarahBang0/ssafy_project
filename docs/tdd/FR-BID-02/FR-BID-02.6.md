@@ -1,5 +1,5 @@
 # FR-BID-02.6 검색 응답 조립
-이슈 #133 · PR (미정) · 수용 기준 [BID.md 「FR-BID-02.6」](../../requirements/BID.md) · 커밋 Red (미정) / Green (미정)
+이슈 #133 · PR (미정) · 수용 기준 [BID.md 「FR-BID-02.6」](../../requirements/BID.md) · 커밋 Red 7784cf0 / Green cabcf0a · `--fast`(Red 승인 뒤)
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 새로 물을 빈틈 없음. 응답 모양은 「정한 것」 16번, `page`·`size`·`totalCount`·`collectedAt` 규칙은 수용 기준이 정함. 구조는 홈 01.4(`HomeService`)를 따름 (작은 선택으로 알림).
@@ -24,4 +24,4 @@
 | 7 | 예외 (명세에 없음) | 조회가 예외를 던짐 | `search` | 같은 예외가 그대로 나감 (02.7에서 500이 되는 바탕) |
 
 ## 결과
-(미정)
+테스트 7개 통과 (전체 329, JDK 17 spotlessCheck 통과) · 리뷰 ✅ 반려 0 · 리팩터링 제안 없음 · 범위 밖 0. 케이스 표·Red는 일반 모드로 승인받고, Green·리뷰는 사용자 결정으로 `--fast`로 이어 감.
