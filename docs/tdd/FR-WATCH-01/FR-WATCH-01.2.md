@@ -1,5 +1,5 @@
 # FR-WATCH-01.2 사전규격 찜·해제
-이슈 #278 · PR (미정) (03.3 위에 쌓음) · 수용 기준 [WATCH.md 「FR-WATCH-01.2」](../../requirements/WATCH.md) · 커밋 Red 6ec4311 / Green e1e35ff · `--fast`
+이슈 #278 · PR #312 (#309 위에 쌓음) · 수용 기준 [WATCH.md 「FR-WATCH-01.2」](../../requirements/WATCH.md) · 커밋 Red 6ec4311 / Green e1e35ff · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 수용 기준 10줄과 WATCH 정한 것 7·23번이 응답·번호 정리·멱등을 정했다. 지휘자가 정하고 케이스 표와 함께 승인받은 것:
