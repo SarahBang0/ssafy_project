@@ -1,5 +1,5 @@
 # FR-BID-03.6 상세 글자 함수 (순수 함수)
-이슈 #181 · PR (미정) · 수용 기준 [BID.md 「FR-BID-03.6」](../../requirements/BID.md) · 커밋 수용 기준·케이스 표 ffea04d / Red 9413642 / Green 92af36d · `--fast`(케이스 표 승인 뒤)
+이슈 #181 · PR #195 (#188 위에 쌓음) · 수용 기준 [BID.md 「FR-BID-03.6」](../../requirements/BID.md) · 커밋 수용 기준·케이스 표 ffea04d / Red 9413642 / Green 92af36d · `--fast`(케이스 표 승인 뒤)
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 | 질문 | 대안 | 고른 것 | 이유 |
