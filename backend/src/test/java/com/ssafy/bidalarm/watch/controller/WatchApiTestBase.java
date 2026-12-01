@@ -1,6 +1,7 @@
 package com.ssafy.bidalarm.watch.controller;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -166,6 +168,31 @@ abstract class WatchApiTestBase {
     return mockMvc.perform(request);
   }
 
+  /**
+   * 공고 찜 메모 PATCH (FR-WATCH-02.1). body가 null이면 본문·Content-Type 없음. authorization이 null이면 헤더 없음. 경로
+   * 값은 템플릿 변수로 넘긴다.
+   */
+  ResultActions patchBidMemo(String authorization, String bidNo, String body) throws Exception {
+    return sendMemo(patch("/api/watches/{bidNo}/memo", bidNo), authorization, body);
+  }
+
+  ResultActions patchPreSpecMemo(String authorization, String preSpecNo, String body)
+      throws Exception {
+    return sendMemo(
+        patch("/api/watches/pre-specs/{preSpecNo}/memo", preSpecNo), authorization, body);
+  }
+
+  private ResultActions sendMemo(
+      MockHttpServletRequestBuilder request, String authorization, String body) throws Exception {
+    if (authorization != null) {
+      request.header("Authorization", authorization);
+    }
+    if (body != null) {
+      request.contentType(MediaType.APPLICATION_JSON).content(body);
+    }
+    return mockMvc.perform(request);
+  }
+
   // ───────── 시드·조회 (watch) ─────────
 
   /** 공고 찜 한 행을 넣고 id를 돌려준다. stage 기본 NOTICE. */
@@ -192,11 +219,17 @@ abstract class WatchApiTestBase {
 
   /** 사전규격 찜 한 행(bid_no NULL)을 넣고 id를 돌려준다. */
   long insertPreSpecWatch(long companyId, String preSpecNo, long memberId) {
+    return insertPreSpecWatch(companyId, preSpecNo, memberId, null);
+  }
+
+  long insertPreSpecWatch(long companyId, String preSpecNo, long memberId, String memo) {
     jdbc.update(
-        "INSERT INTO watch (company_id, pre_spec_no, status, created_by, updated_by)"
-            + " VALUES (?, ?, 'PRE_SPEC', ?, ?)",
+        "INSERT INTO watch (company_id, pre_spec_no, status, memo, created_by, updated_by,"
+            + " created_at, updated_at) VALUES (?, ?, 'PRE_SPEC', ?, ?, ?, '2026-11-30 09:00:00',"
+            + " '2026-11-30 09:00:00')",
         companyId,
         preSpecNo,
+        memo,
         memberId,
         memberId);
     return jdbc.queryForObject(
