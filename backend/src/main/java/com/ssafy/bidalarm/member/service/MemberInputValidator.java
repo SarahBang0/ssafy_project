@@ -29,7 +29,7 @@ public class MemberInputValidator {
     if (raw == null || raw.isBlank()) {
       throw invalid(EMAIL_MSG);
     }
-    String email = raw.trim();
+    String email = raw.strip();
     if (!validator.validate(new EmailHolder(email)).isEmpty()) {
       throw invalid(EMAIL_MSG);
     }
