@@ -5,7 +5,6 @@ import com.ssafy.bidalarm.member.dto.EmailCheckResponse;
 import com.ssafy.bidalarm.member.dto.LoginRequest;
 import com.ssafy.bidalarm.member.dto.LoginResponse;
 import com.ssafy.bidalarm.member.dto.SignupRequest;
-import com.ssafy.bidalarm.member.dto.SignupResponse;
 import com.ssafy.bidalarm.member.service.AuthService;
 import com.ssafy.bidalarm.member.service.LoginResult;
 import io.swagger.v3.oas.annotations.Operation;
@@ -40,6 +39,9 @@ public class AuthController {
        "error": null}
       """;
 
+  private static final String REFRESH_COOKIE = "refresh_token";
+  private static final String REFRESH_COOKIE_PATH = "/api/auth";
+
   private final AuthService authService;
 
   public AuthController(AuthService authService) {
@@ -60,11 +62,15 @@ public class AuthController {
   @PostMapping("/login")
   public ApiResponse<LoginResponse> login(
       @RequestBody LoginRequest request, HttpServletResponse response) {
-    LoginResult result = authService.login(request);
+    return loginResponse(authService.login(request), response);
+  }
+
+  private ApiResponse<LoginResponse> loginResponse(
+      LoginResult result, HttpServletResponse response) {
     ResponseCookie cookie =
-        ResponseCookie.from("refresh_token", result.refreshToken().token())
+        ResponseCookie.from(REFRESH_COOKIE, result.refreshToken().token())
             .httpOnly(true)
-            .path("/api/auth")
+            .path(REFRESH_COOKIE_PATH)
             .maxAge(Duration.ofDays(14))
             .build();
     response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
@@ -74,7 +80,7 @@ public class AuthController {
   /** 재발급: Refresh 쿠키 → 새 Access (쿠키·행은 그대로). FR-USER-02.4 */
   @PostMapping("/refresh")
   public ApiResponse<LoginResponse> refresh(
-      @CookieValue(name = "refresh_token", required = false) String refreshToken) {
+      @CookieValue(name = REFRESH_COOKIE, required = false) String refreshToken) {
     return ApiResponse.ok(authService.refresh(refreshToken));
   }
 
@@ -85,10 +91,11 @@ public class AuthController {
     return ApiResponse.ok(authService.checkEmail(email));
   }
 
-  /** 가입. FR-USER-01.3 */
+  /** 가입 후 바로 로그인. FR-USER-01.3 · FR-USER-01.4 */
   @PostMapping("/signup")
   @ResponseStatus(HttpStatus.CREATED)
-  public ApiResponse<SignupResponse> signup(@RequestBody SignupRequest request) {
-    return ApiResponse.ok(authService.signup(request));
+  public ApiResponse<LoginResponse> signup(
+      @RequestBody SignupRequest request, HttpServletResponse response) {
+    return loginResponse(authService.signup(request), response);
   }
 }
