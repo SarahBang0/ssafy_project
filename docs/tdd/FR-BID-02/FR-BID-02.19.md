@@ -1,5 +1,5 @@
 # FR-BID-02.19 분류 목록 조립 (서비스)
-이슈 #233 · PR (미정) · 수용 기준 [BID.md 「FR-BID-02.19」](../../requirements/BID.md) · 결정 [D-61](../../decisions/D-61-분류-선택지-목록-API.md) · 커밋 수용 기준·케이스 표 27680b4 / Red 029bbc0 / Green 3793efa · `--fast`(케이스 표 승인 뒤)
+이슈 #233 · PR #258 (#257 위에 쌓음) · 수용 기준 [BID.md 「FR-BID-02.19」](../../requirements/BID.md) · 결정 [D-61](../../decisions/D-61-분류-선택지-목록-API.md) · 커밋 수용 기준·케이스 표 27680b4 / Red 029bbc0 / Green 3793efa · `--fast`(케이스 표 승인 뒤)
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 
