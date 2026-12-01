@@ -6,6 +6,8 @@ import java.time.Clock;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 /** 토큰 발급·검사 빈. 서명 키가 없으면 앱 시작 때 JwtConfigException으로 실패한다. */
 @Configuration
@@ -20,5 +22,10 @@ public class AuthConfig {
   @Bean
   public RefreshTokenProvider refreshTokenProvider(Clock clock) {
     return new RefreshTokenProvider(clock);
+  }
+
+  @Bean
+  public PasswordEncoder passwordEncoder() {
+    return new BCryptPasswordEncoder();
   }
 }
