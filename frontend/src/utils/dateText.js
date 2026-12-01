@@ -116,4 +116,11 @@ export function ddayUrgency(dday) {
  * @param {Date} now 현재 시각 (연도 표시 여부 판단용)
  * @returns {string} 「의견 마감 MM/DD (요일)」, 해가 다르면 연도 포함, 읽을 수 없으면 「마감일 미정」
  */
-export function formatOpinionDeadline(_opinionCloseAt, _now) {}
+export function formatOpinionDeadline(opinionCloseAt, now) {
+  const close = toDate(opinionCloseAt)
+  if (close === null) return '마감일 미정'
+
+  const p = kstParts(close)
+  const year = kstParts(now).year !== p.year ? `${p.year}/` : ''
+  return `의견 마감 ${year}${p.month}/${p.day} (${p.weekday})`
+}

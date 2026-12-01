@@ -1,7 +1,8 @@
 <script setup>
 import { computed } from 'vue'
 
-import { formatDday, formatDeadline } from '@/utils/dateText'
+import DdayChip from '@/components/DdayChip.vue'
+import { formatDeadline } from '@/utils/dateText'
 import { formatPrice } from '@/utils/moneyText'
 
 // FR-BID-01.8 공고 카드. 07 BidSummary 하나를 그린다 (홈·검색·맞춤·찜 공통).
@@ -19,38 +20,16 @@ const props = defineProps({
 
 const emit = defineEmits(['toggle-watch'])
 
-const dday = computed(() => formatDday(props.bid.closeAt, props.now))
 const deadline = computed(() => formatDeadline(props.bid.closeAt, props.now))
 const isWatched = computed(() => props.watched ?? props.bid.watched)
 const price = computed(() => formatPrice(props.bid.estimatedPrice, props.bid.budgetAmount))
-
-// 마감 임박 = D-3 이내 (BID.md FR-BID-01 정한 것 2번). 이 안이면 빨강으로 강조한다.
-const URGENT_DAYS = 3
-
-// D-day·D-3 이하는 빨강, D-4 이상은 파랑, 「마감」은 회색.
-const ddayStyle = computed(() => {
-  if (dday.value === '마감') return { color: 'grey', variant: 'tonal' }
-  const days = dday.value === 'D-day' ? 0 : Number(dday.value.slice(2))
-  return days <= URGENT_DAYS
-    ? { color: 'error', variant: 'flat' }
-    : { color: 'primary', variant: 'tonal' }
-})
 </script>
 
 <template>
   <v-card variant="outlined" rounded="lg" class="bid-card pa-4">
     <div class="d-flex align-center justify-space-between ga-2 mb-2">
       <div class="d-flex flex-wrap align-center ga-1">
-        <v-chip
-          v-if="dday"
-          size="x-small"
-          label
-          class="font-weight-bold"
-          :color="ddayStyle.color"
-          :variant="ddayStyle.variant"
-        >
-          {{ dday }}
-        </v-chip>
+        <DdayChip :close-at="bid.closeAt" :now="now" />
         <v-chip v-if="bid.noticeKind" size="x-small" label color="grey" variant="tonal">
           {{ bid.noticeKind }}
         </v-chip>
