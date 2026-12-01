@@ -104,3 +104,13 @@ export function parseSearchQuery(query) {
     }),
   }
 }
+
+// FR-BID-02.9 검색 조건 → 주소 쿼리 (값은 모두 글자). 빈 껍데기: 아직 구현 전.
+export function toSearchQuery(condition) {
+  void condition
+}
+
+// FR-BID-02.9 검색 조건 → 요청 파라미터 (값은 원래 타입). 빈 껍데기: 아직 구현 전.
+export function toSearchParams(condition) {
+  void condition
+}
