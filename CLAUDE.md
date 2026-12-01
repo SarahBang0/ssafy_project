@@ -30,7 +30,7 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
    - 작업 로그 `docs/log/work-log.md`: 작업자마다 하루 한 행. `/pr`이 그날 마지막 PR에 넣는다.
    - 하네스 변경 이유 `docs/log/harness-changelog.md` (하네스 수정은 김예진, D-43) · 트러블슈팅 `docs/log/troubleshooting.md`.
    - 결정(범위·스택·구조·규칙) `docs/decisions/` · 기능·차수·일정 `docs/features.md`.
-   - 진행 상태는 GitHub 이슈·PR. WBS 상태 칸은 `/pr`이 같은 PR에서 고친다 (D-29). 범위 밖 발견은 `docs/backlog.md`의 내 절 (D-43).
+   - 진행 상태는 GitHub 이슈·PR. WBS 상태 칸은 `/pr`이 같은 PR에서 고친다 (진행 중·완료만, 진행률은 `/now`가 이슈로 계산, D-29·D-59). 범위 밖 발견은 `docs/backlog.md`의 내 절 (D-43).
 4. 기록 파일(`docs/log/`·`backlog.md`·`docs/decisions/`)은 **추가만** 한다. 기존 기록(표의 행·결정 항목)은 고치지 않는다.
 5. **규칙·하네스의 원본은 레포**(`CLAUDE.md`, `docs/conventions.md`, `.claude/`)다.
    무엇을 어디에 기록하는지는 `docs/conventions.md` 8장.
