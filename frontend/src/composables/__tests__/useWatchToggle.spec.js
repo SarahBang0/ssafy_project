@@ -377,3 +377,84 @@ describe('useWatchToggle preSpec (FR-WATCH-01.5)', () => {
     expect(unwatchBid).not.toHaveBeenCalled()
   })
 })
+
+// FR-WATCH-01.7 세대 번호: 요청 중 reset()(화면이 서버 값을 다시 불러옴)이 불리면 그 요청의 결과는 새 서버 값을 건드리지 않는다.
+describe('useWatchToggle 세대 번호 (FR-WATCH-01.7 케이스 13)', () => {
+  const OTHER_NO = 'R26BK01774739'
+
+  it.each([
+    ['500', apiError('INTERNAL_ERROR', 500)],
+    ['404 BID_NOT_FOUND', apiError('BID_NOT_FOUND', 404)],
+    ['네트워크 오류', apiError('NETWORK_ERROR', 0)],
+  ])(
+    '[13] 요청 중 reset() 뒤 그 요청이 %s로 실패하면 결과는 null이다 (실패 종류 없음)',
+    async (_name, error) => {
+      login()
+      const toggle = useWatchToggle('bid')
+      const request = hold(watchBid)
+
+      const result = toggle.toggle(NO, false)
+      toggle.reset()
+      request.reject(error)
+
+      expect(await result).toBeNull()
+    },
+  )
+
+  it('[13] 앞서 덮어쓴 값이 있어도 reset() 뒤 실패한 요청은 그 값을 되살리지 않고 새 서버 값을 따른다', async () => {
+    login()
+    const toggle = useWatchToggle('bid')
+    const first = hold(watchBid)
+    const firstResult = toggle.toggle(NO, false) // 덮어쓴 값 true
+    first.resolve({ watchId: 1, stage: 'NOTICE' })
+    await firstResult
+    const second = hold(unwatchBid)
+    const secondResult = toggle.toggle(NO, false) // 해제 시도 (덮어쓴 값 false)
+
+    toggle.reset() // 다시 불러옴: 서버는 watched=false
+    second.reject(apiError('INTERNAL_ERROR', 500))
+    await secondResult
+
+    expect(toggle.isWatched(NO, false)).toBe(false)
+  })
+
+  it('[13] reset() 뒤 실패해도 새 서버 값(true)이 그대로다', async () => {
+    login()
+    const toggle = useWatchToggle('bid')
+    const request = hold(watchBid)
+    const result = toggle.toggle(NO, false)
+
+    toggle.reset() // 다시 불러옴: 서버는 watched=true
+    request.reject(apiError('INTERNAL_ERROR', 500))
+    await result
+
+    expect(toggle.isWatched(NO, true)).toBe(true)
+  })
+
+  it('[13] reset() 뒤 요청이 성공해도 덮어쓴 값을 다시 만들지 않고 서버 값을 따른다', async () => {
+    login()
+    const toggle = useWatchToggle('bid')
+    const request = hold(watchBid)
+    const result = toggle.toggle(NO, false)
+
+    toggle.reset() // 다시 불러옴: 서버는 watched=false
+    request.resolve({ watchId: 1, stage: 'NOTICE' })
+    await result
+
+    expect(toggle.isWatched(NO, false)).toBe(false)
+  })
+
+  it('[13] reset() 뒤에 새로 시작한 요청의 실패는 그대로 실패 종류를 낸다', async () => {
+    login()
+    const toggle = useWatchToggle('bid')
+    hold(watchBid) // 먼저 누른 요청은 끝나지 않은 채로 둔다
+    toggle.toggle(NO, false)
+    toggle.reset()
+    const request = hold(watchBid)
+
+    const result = toggle.toggle(OTHER_NO, false)
+    request.reject(apiError('INTERNAL_ERROR', 500))
+
+    expect(await result).toBe('watch-failed')
+  })
+})
