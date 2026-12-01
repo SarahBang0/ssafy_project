@@ -1,5 +1,5 @@
 # FR-WATCH-03.2 마감 지남·취소됨 계산
-이슈 #283 · PR (미정) (#306 위에 쌓음) · 수용 기준 [WATCH.md 「FR-WATCH-03.2」](../../requirements/WATCH.md) · 커밋 Red 9816f1b / Green e9eb299 · `--fast`
+이슈 #283 · PR #308 (#306 위에 쌓음) · 수용 기준 [WATCH.md 「FR-WATCH-03.2」](../../requirements/WATCH.md) · 커밋 Red 9816f1b / Green e9eb299 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 수용 기준 6줄이 경계(마감 정각)·취소 판정·독립성·`Clock` 1회를 정했다. 지휘자가 정하고 케이스 표와 함께 승인받은 것:
