@@ -372,3 +372,30 @@ describe('WatchMemoLine (FR-WATCH-02.2)', () => {
     expect(textarea(w).attributes('aria-label')).toBe('메모')
   })
 })
+
+// FR-WATCH-02.3 케이스 11 (#310 리뷰 약속): 부모(상세·찜 카드)가 편집 중에 memo를 바꾼 경우
+describe('WatchMemoLine 편집 중 부모 memo 변경 (FR-WATCH-02.3)', () => {
+  it('[11] 편집 중 부모 memo가 바뀌어도 쓰던 글자는 그대로다', async () => {
+    const w = mountLine({ memo: '회의 전에 확인' })
+    await startEdit(w)
+    await type(w, '쓰던 글자')
+
+    await w.setProps({ memo: '다른 곳에서 고친 메모' })
+    await flushPromises()
+
+    expect(textarea(w).element.value).toBe('쓰던 글자')
+  })
+
+  it('[11] 편집 중 부모 memo가 바뀐 뒤 「취소」하면 바뀐 값이 보인다', async () => {
+    const w = mountLine({ memo: '회의 전에 확인' })
+    await startEdit(w)
+    await type(w, '쓰던 글자')
+    await w.setProps({ memo: '다른 곳에서 고친 메모' })
+    await flushPromises()
+
+    await click(w, '취소')
+    await flushPromises()
+
+    expect(w.text()).toContain('메모: 다른 곳에서 고친 메모')
+  })
+})
