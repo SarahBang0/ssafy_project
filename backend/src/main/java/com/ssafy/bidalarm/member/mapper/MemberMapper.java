@@ -1,6 +1,7 @@
 package com.ssafy.bidalarm.member.mapper;
 
 import com.ssafy.bidalarm.member.dto.GeneratedId;
+import com.ssafy.bidalarm.member.dto.MemberInfo;
 import com.ssafy.bidalarm.member.dto.MemberRow;
 import java.time.LocalDateTime;
 import org.apache.ibatis.annotations.Mapper;
@@ -12,6 +13,9 @@ public interface MemberMapper {
 
   /** 이메일로 회원과 회사명을 찾는다. 없으면 null. */
   MemberRow findByEmail(@Param("email") String email);
+
+  /** ACTIVE 회원의 내 정보(회사명 포함). 없거나 INACTIVE면 null. FR-USER-05.1 */
+  MemberInfo findActiveInfoById(@Param("id") long id);
 
   /** 상태와 상관없이 같은 이메일의 회원이 있는지. FR-USER-01.2 */
   boolean existsByEmail(@Param("email") String email);
