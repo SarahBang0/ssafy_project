@@ -1,5 +1,5 @@
 # FR-USER-02.2 로그인 API
-이슈 #150 · PR (미정, #177 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-02.2」](../../requirements/USER.md) · 결정 [D-56](../../decisions/D-56-BCrypt와-로그인-입력-규칙.md) · 커밋 수용 기준 801260a / Red d0db8f5 / Green 07a905b · `--fast`
+이슈 #150 · PR #179 (#177 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-02.2」](../../requirements/USER.md) · 결정 [D-56](../../decisions/D-56-BCrypt와-로그인-입력-규칙.md) · 커밋 수용 기준 801260a / Red d0db8f5 / Green 07a905b · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 | 질문 | 대안 | 고른 것 | 이유 |
