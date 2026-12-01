@@ -10,12 +10,14 @@ import SearchResultBar from '@/components/SearchResultBar.vue'
 import SearchResultList from '@/components/SearchResultList.vue'
 import SearchTopBar from '@/components/SearchTopBar.vue'
 import { useBidSearch } from '@/composables/useBidSearch'
+import { useAuthStore } from '@/stores/auth'
 import { parseSearchQuery, toSearchQuery } from '@/utils/searchQuery'
 
 // FR-BID-02.17 `/bids` 화면 조립. 주소(route.query)가 유일한 출처다.
 // 자식 이벤트 → 새 조건 → (지금과 다르면) router.push → 주소가 바뀌면 02.8로 읽어 02.16 search.
 const route = useRoute()
 const router = useRouter()
+const auth = useAuthStore()
 const { loading, error, items, totalCount, page, size, collectedAt, search, retry } = useBidSearch()
 
 const PANEL_KEYS = [
@@ -63,6 +65,15 @@ watch(
     search(current)
   },
   { immediate: true },
+)
+
+// 로그인·로그아웃·세션 만료로 로그인 상태가 바뀌면 같은 조건으로 다시 검색한다 (watched가 달라진다, FR-WATCH-01.7).
+watch(
+  () => auth.isLoggedIn,
+  () => {
+    if (route.name !== 'bids') return // 다른 화면으로 떠나는 중
+    search(condition.value)
+  },
 )
 
 watch(loading, (value) => {

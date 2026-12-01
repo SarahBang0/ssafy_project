@@ -1,9 +1,10 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 
 import { getHome } from '@/api/home'
 import HomeHero from '@/components/HomeHero.vue'
 import HomeSections from '@/components/HomeSections.vue'
+import { useAuthStore } from '@/stores/auth'
 
 // FR-BID-01.11 홈: 들어올 때마다 getHome을 한 번 부른다 (캐시 없음).
 // 실패하면 구역 자리에 오류 안내(토스트 없음). 「다시 시도」는 오류 상태에서만 다시 부르고,
@@ -12,11 +13,18 @@ const status = ref('loading')
 const data = ref(null)
 const retrying = ref(false)
 
+// 요청마다 올리는 번호. 로그인 상태가 바뀌어 다시 부를 때 앞 요청의 늦은 응답이 새 응답을 덮지 않게 한다.
+let requestSeq = 0
+
 async function load() {
+  const seq = ++requestSeq
   try {
-    data.value = await getHome()
+    const result = await getHome()
+    if (seq !== requestSeq) return
+    data.value = result
     status.value = 'ready'
   } catch {
+    if (seq !== requestSeq) return
     status.value = 'error'
   }
 }
@@ -32,6 +40,13 @@ async function retry() {
 }
 
 onMounted(load)
+
+// 로그인·로그아웃·세션 만료로 로그인 상태가 바뀌면 다시 불러온다 (watched가 달라진다, FR-WATCH-01.7).
+const auth = useAuthStore()
+watch(
+  () => auth.isLoggedIn,
+  () => load(),
+)
 </script>
 
 <template>

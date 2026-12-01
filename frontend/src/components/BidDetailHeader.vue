@@ -5,14 +5,21 @@ import { formatCollectedAt } from '@/utils/dateText'
 import { isWebUrl } from '@/utils/urlText'
 
 // FR-BID-03.8 공고 상세 머리. 07 「공고 상세」 하나를 받아 경로 줄·배지·제목·기준 시각·찜·원문 버튼을 그린다.
-// 찜은 모양만 그리고 toggle-watch 이벤트만 올린다 (찜 동작은 FR-WATCH-01).
+// 찜은 모양만 그리고 toggle-watch 이벤트만 올린다 (찜 동작은 부모, FR-WATCH-01.7).
 const props = defineProps({
   bid: { type: Object, required: true },
+  // 덮어쓴 찜 값. 안 주면 bid.watched를 따른다.
+  watched: { type: Boolean, default: undefined },
+  // 찜 요청 중 (버튼 aria-busy)
+  watchBusy: { type: Boolean, default: false },
+  // 찜 실패 문구. 없으면 null (문구 자리는 늘 둔다)
+  watchMessage: { type: String, default: null },
 })
 
 const emit = defineEmits(['toggle-watch'])
 
 const collectedText = computed(() => formatCollectedAt(props.bid.collectedAt))
+const isWatched = computed(() => props.watched ?? props.bid.watched)
 const hasSource = computed(() => isWebUrl(props.bid.detailUrl))
 </script>
 
@@ -64,16 +71,25 @@ const hasSource = computed(() => isWebUrl(props.bid.detailUrl))
     </div>
 
     <div class="d-flex flex-column flex-sm-row ga-2 mt-4">
-      <v-btn
-        class="bid-detail-header__watch"
-        :prepend-icon="bid.watched ? 'mdi-heart' : 'mdi-heart-outline'"
-        :variant="bid.watched ? 'flat' : 'outlined'"
-        :color="bid.watched ? 'primary' : undefined"
-        rounded="pill"
-        @click="emit('toggle-watch', bid.bidNoticeNo)"
-      >
-        {{ bid.watched ? '찜함' : '찜하기' }}
-      </v-btn>
+      <div class="bid-detail-header__watch-area d-flex flex-wrap align-center ga-2">
+        <v-btn
+          class="bid-detail-header__watch"
+          :prepend-icon="isWatched ? 'mdi-heart' : 'mdi-heart-outline'"
+          :variant="isWatched ? 'flat' : 'outlined'"
+          :color="isWatched ? 'primary' : undefined"
+          :aria-busy="watchBusy ? 'true' : undefined"
+          rounded="pill"
+          @click="emit('toggle-watch', bid.bidNoticeNo)"
+        >
+          {{ isWatched ? '찜함' : '찜하기' }}
+        </v-btn>
+        <span
+          class="bid-detail-header__watch-message text-caption text-error"
+          data-testid="watch-message"
+          aria-live="polite"
+          >{{ watchMessage }}</span
+        >
+      </div>
 
       <div class="d-flex flex-column">
         <v-btn
@@ -105,6 +121,11 @@ const hasSource = computed(() => isWebUrl(props.bid.detailUrl))
 
 .bid-detail-header__crumb {
   color: inherit;
+}
+
+.bid-detail-header__watch-message {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .bid-detail-header__heading {
