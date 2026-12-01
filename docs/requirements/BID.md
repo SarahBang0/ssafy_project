@@ -542,6 +542,7 @@
 
 ### FR-BID-03.2 상세 객체 변환 `BidDetail`
 - 입력: 최신 차수 `BidNotice`, 첨부 목록, 기준 시각. 출력: `BidDetail`(정한 것 7번 필드).
+- 첨부 한 줄은 `bid/dto`의 record `BidAttachment(fileName, url)` (03.5가 씀). 테스트는 샘플 JSON → `BidNoticeCleaner.clean` 값을 `BidNotice`에 채우는 도우미로 만든다 (취소는 `status`를 직접 넣음). 첨부 `null` 입력은 다루지 않는다 (03.3이 늘 목록을 넘김).
 - R26BK01736987 `'001'` → 차수 `001`, `closeAt` 2026-11-11T10:00, `estimatedPrice` 1401818182(Long), `budgetAmount` 1553562760, `contractMethod` `일반경쟁`, `awardMethodName` `협상에의한계약-협상에 의한 낙찰자 결정(SW사업)`, `status` `"ACTIVE"`.
 - `isNegotiation`은 `낙030005`면 true, `낙030002`·NULL이면 false (`BidSummary.NEGOTIATION_CODE`를 그대로 씀). R26BK01774739의 추정·배정 1원은 1 그대로다.
 - 기관명·계약방법·낙찰방법·개찰일시·마감·공고종류·원문이 NULL이면 값만 `null`이다.

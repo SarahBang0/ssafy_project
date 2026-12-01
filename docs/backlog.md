@@ -117,3 +117,4 @@
 | 2026-11-30 | FR-BID-02.2 | 표시 금액 조각 `displayPrice`가 금액순 정렬식에서 두 번 펼쳐진다 (02.2 리뷰 리팩터링 제안). FR-BID-02.4 예산 필터에서 같은 조각을 쓸 때 한 번 더 볼 것 | 개선 | |
 | 2026-11-30 | BUG-169 | 사전규격 Client(FR-DATA-09)를 만들 때 조달청 JSON 오류 응답의 맨 바깥이 `response`가 아닌 `nkoneps.com.response.ResponseError`로 오는 모양(07 실측)을 `G2bBidClient`와 같이 처리한다. 같은 포털이라 같을 가능성이 크다 (#169 bug-investigator) | 개선 | |
 | 2026-12-01 | BUG-172 | 사전규격 API(`getPublicPrcureThngInfoServc`, FR-DATA-09)도 조회 기간 한도(입찰공고는 7일 미만, 11/30 실측)가 있는지 `/req FR-DATA-09` 때 실측한다. 있으면 `BidListCollector`의 6일 창 나누기를 같이 쓴다 (#172 bug-investigator) | 설계 | |
+| 2026-12-01 | FR-BID-03.2 | test-writer가 Red 테스트를 넘기기 전에 `spotlessApply`를 돌리지 않아, Green 때 서식만 바뀌어 「Red 이후 테스트 변경」 커밋이 따로 생긴다 (02.2 d3d0c0b·03.2 e75c8b0). test-writer 지침에 「Red 전 spotlessApply」 한 줄을 넣을지 하네스 담당(예진)과 정할 것 | 개선 | |
