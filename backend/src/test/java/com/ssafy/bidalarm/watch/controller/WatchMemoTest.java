@@ -194,8 +194,11 @@ class WatchMemoTest extends WatchApiTestBase {
     assertThat(memoOf(watchId)).isEqualTo(expected);
   }
 
+  // 이모지 2000개(UTF-16 4000) 저장은 여기서 빼고 로컬 MySQL에서 확인한다 (TDD 기록 「결과」).
+  // H2는 VARCHAR(2000)을 UTF-16 길이로 세어 4000을 거부하고, MySQL utf8mb4는 글자 수로 센다.
+  // 이모지를 코드포인트로 세는 것은 [6]의 이모지 2001개(400)가 본다.
   static Stream<Arguments> maxLengthMemos() {
-    return bothTargets("a".repeat(2000), EMOJI.repeat(2000), " 　 　 " + "가".repeat(2000) + " 　 　 ");
+    return bothTargets("a".repeat(2000), " 　 　 " + "가".repeat(2000) + " 　 　 ");
   }
 
   // ───────── 6~7 400 ─────────
