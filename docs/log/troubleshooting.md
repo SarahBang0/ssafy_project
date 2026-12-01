@@ -102,3 +102,17 @@
 - 시도한 방법: ① `./gradlew --stop`으로 데몬 정리 후 다시 실행 → 멈춤 ② `--no-daemon` → 데몬이 사라졌다는 오류 ③ 멈춘 Attacher 프로세스 종료 → 다음 실행에서 새 Attacher가 떠서 또 멈춤 ④ `-Djdk.attach.allowAttachSelf=true`(보조 프로세스 없이 직접 attach) → attach 자체가 고장이라 멈춤.
 - 해결: `JAVA_TOOL_OPTIONS=-javaagent:<mockito-core-5.17.0.jar>`로 Mockito를 JVM 시작 때 agent로 함께 띄워 attach가 필요 없게 했다. 레포는 바꾸지 않았고, 팀 빌드(`build.gradle` test `jvmArgs`, Mockito 5 권장 방식)에 넣을지는 backlog에 남겼다. Red bd36c29, Green 4b88dea (#50).
 - 배운 점 / 수치 변화: 테스트 파일 하나 실행 300초 넘게 안 끝남 → 11초, 전체 600초 넘게 안 끝남 → 235개 통과. "멈춤 = 메모리 부족"으로 단정하지 말고 어디서 기다리는지(남은 프로세스·스레드)를 먼저 본다. 같은 방식을 쓰는 진단 도구(`jstack`)까지 멈추면 공통 기능(attach)이 원인이다.
+
+## 사람별 절로 나눠도 backlog 충돌이 하루 5번 난 문제 → 원인이 「같은 사람의 세션 둘」임을 찾고 복구 절차를 정함 (2026-12-01, 방지은, -)
+- 문제 상황: 12/01 지은이 BID·USER 세션 두 개로 PR을 병렬로 올리자 `docs/backlog.md`가 #177·#194·#198·#207·#211에서 충돌했다. 충돌을 풀 때 GitHub 웹이나 로컬 union 머지 결과를 그대로 받으면 develop 쪽 줄이 빠지는 일도 있었다 (#177 등, diff로 발견해 되살림).
+- 원인: D-43은 사람별 절(「김예진」·「방지은」)로 두 사람 PR 사이 충돌을 막는다. 그런데 이날은 **같은 사람(지은)의 PR 여러 개가 같은 「방지은」 절 맨 끝**에 줄을 더해 절 나누기가 효과가 없었다. GitHub는 `merge=union`을 쓰지 않아 같은 자리 추가를 충돌로 본다 (11/24 기록).
+- 시도한 방법: 웹 충돌 편집기·union 머지 결과를 받기 → 다른 PR이 넣은 줄이 빠진 채 남는 경우가 있어 매번 diff를 봐야 했다.
+- 해결: 복구 절차를 고정했다. `git merge origin/develop` → `git show origin/develop:docs/backlog.md > docs/backlog.md` → 이 PR의 줄만 맨 끝에 다시 붙임 → `git diff origin/develop -- docs/backlog.md`가 이 PR 줄만 보여 주는지 확인 (#211 1e8bf2d, #207 c4002e6). 구조(PR별 파일)는 바꾸지 않기로 했다 (12/01 지은).
+- 배운 점 / 수치 변화: 12/01 충돌 5번, 각각 2~5분. 절을 나눠도 「한 사람이 PR을 여러 개 동시에 여는」 경우는 막지 못한다. union 결과를 믿지 말고 develop 원본 + 내 줄로 다시 만드는 편이 빠르고 안전하다.
+
+## Spring Security를 넣자 기존 `@WebMvcTest` 27개가 전부 401로 깨진 문제 → 테스트 파일은 그대로 두고 슬라이스가 우리 보안 설정을 불러오게 해 해결 (2026-12-01, 방지은, FR-USER-02.3)
+- 문제 상황: FR-USER-02.3(보호 API 인증) Red에서 `spring-boot-starter-security`를 넣자, 이미 머지된 BID·공통 응답 컨트롤러 테스트(`@WebMvcTest`) 27개가 모두 401로 실패했다. 다른 ID의 테스트라 고칠 수 없었다 (작업 범위 규칙, 테스트 수정 금지).
+- 원인: `@WebMvcTest` 슬라이스는 우리 `SecurityConfig`(`@Configuration`)를 불러오지 않고 Spring Boot 기본 보안(모든 요청 인증 필요)만 켠다. 그래서 공개여야 할 `GET /api/home`·`/api/bids`도 401이었다.
+- 시도한 방법: 테스트마다 `@Import(SecurityConfig.class)`를 붙이기 → 다른 ID의 테스트 파일 27개를 고쳐야 해서 버림. `@AutoConfigureMockMvc(addFilters = false)` → 같은 이유 + 보안 검사가 아예 꺼짐.
+- 해결: 테스트 자원 `src/test/resources/META-INF/spring/org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureWebMvc.imports`에 `SecurityConfig`·`AuthConfig`·`ClockConfig`를 적어, 모든 `@WebMvcTest`가 자동으로 우리 설정을 불러오게 했다 (#198, 사용자 승인). 테스트 파일은 하나도 고치지 않았다.
+- 배운 점 / 수치 변화: 실패 27 → 0, 전체 418 통과 (#198 당시). 앞으로 만드는 `@WebMvcTest`도 같은 보안 규칙으로 돈다. 공통 설정이 슬라이스 테스트에 빠지는 문제는 「테스트를 고치지 않고 슬라이스가 읽는 import 목록을 늘리는」 방법이 있다.

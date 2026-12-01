@@ -3,7 +3,7 @@ import { AxiosError } from 'axios'
 
 import ApiError from '../ApiError'
 import http from '../http'
-import { getBidDetail } from '../bids'
+import { getBidDetail, searchBids } from '../bids'
 import { BID_DETAIL_MOCK } from '../mocks/bidDetail'
 
 const originalAdapter = http.defaults.adapter
@@ -171,6 +171,195 @@ describe('api/bids getBidDetail', () => {
 
     await getBidDetail(BID_NO)
     await getBidDetail(BID_NO)
+
+    expect(callCount).toBe(2)
+  })
+})
+
+describe('api/bids searchBids', () => {
+  // 07 「공고 검색」 BidSummary 모양의 카드. 두 번째는 마감이 지난 공고다 (화면이 거르지 않는지 본다).
+  const ACTIVE_CARD = {
+    bidNoticeNo: 'R26BK01736987',
+    bidNoticeOrd: '001',
+    title: '국세청 AI 시스템 구축 ISMP 수립',
+    demandAgencyName: '국세청',
+    estimatedPrice: 1401818182,
+    budgetAmount: 1553562760,
+    closeAt: '2026-12-11T10:00:00+09:00',
+    noticeKind: '변경공고',
+    isNegotiation: true,
+    watched: false,
+  }
+  const CLOSED_CARD = {
+    bidNoticeNo: 'R26BK01773383',
+    bidNoticeOrd: '000',
+    title: '마감 지난 시스템 유지보수',
+    demandAgencyName: '조달청',
+    estimatedPrice: null,
+    budgetAmount: 120000000,
+    closeAt: '2026-11-20T10:00:00+09:00',
+    noticeKind: '등록공고',
+    isNegotiation: false,
+    watched: false,
+  }
+
+  // 붙잡은 요청의 주소에서 쿼리 이름·값 목록을 읽는다 (순서와 상관없이 비교하려고 정렬).
+  function queryOf(config) {
+    const uri = http.getUri(config)
+    return [...new URL(uri, 'http://x').searchParams].sort(([a], [b]) => a.localeCompare(b))
+  }
+  function pathOf(config) {
+    return new URL(http.getUri(config), 'http://x').pathname
+  }
+
+  beforeEach(() => {
+    captured = undefined
+    callCount = 0
+  })
+  afterEach(() => {
+    http.defaults.adapter = originalAdapter
+  })
+
+  it('[1] 카드 2개(마감 지난 공고 포함) 응답을 거르지 않고 같은 값으로 돌려주고 GET /bids(baseURL /api)로 보낸다', async () => {
+    const data = {
+      items: [ACTIVE_CARD, CLOSED_CARD],
+      page: 1,
+      size: 20,
+      totalCount: 2,
+      collectedAt: '2026-12-03T10:00:00+09:00',
+    }
+    fakeSuccess(data)
+
+    const result = await searchBids({})
+
+    expect(captured).toBeDefined()
+    expect(captured.method).toBe('get')
+    expect(captured.baseURL).toBe('/api')
+    expect(captured.url).toBe('/bids')
+    expect(result).toStrictEqual(data)
+  })
+
+  it('[2] items가 비고 collectedAt이 null인 응답도 같은 값으로 돌려주고 예외가 없다', async () => {
+    const data = { items: [], page: 1, size: 20, totalCount: 0, collectedAt: null }
+    fakeSuccess(data)
+
+    const result = await searchBids({})
+
+    expect(result).toStrictEqual(data)
+  })
+
+  it('[3] { keyword, page } 조건이면 주소 쿼리는 keyword=시스템·page=2 두 개뿐이다', async () => {
+    fakeSuccess({ items: [], page: 2, size: 20, totalCount: 0, collectedAt: null })
+
+    await searchBids({ keyword: '시스템', page: 2 })
+
+    expect(captured).toBeDefined()
+    expect(queryOf(captured)).toEqual([
+      ['keyword', '시스템'],
+      ['page', '2'],
+    ])
+  })
+
+  it('[4] 11칸 조건이 모두 같은 이름·글자 값의 주소 쿼리 11개로 실린다', async () => {
+    fakeSuccess({ items: [], page: 3, size: 20, totalCount: 0, collectedAt: null })
+
+    await searchBids({
+      keyword: '시스템 구축',
+      agency: '조달청',
+      category: '정보통신',
+      minPrice: 1000,
+      maxPrice: 5000,
+      closeFrom: '2026-12-03',
+      closeTo: '2026-12-10',
+      negotiation: true,
+      includeClosed: true,
+      sort: 'price',
+      page: 3,
+    })
+
+    expect(captured).toBeDefined()
+    expect(queryOf(captured)).toEqual(
+      [
+        ['keyword', '시스템 구축'],
+        ['agency', '조달청'],
+        ['category', '정보통신'],
+        ['minPrice', '1000'],
+        ['maxPrice', '5000'],
+        ['closeFrom', '2026-12-03'],
+        ['closeTo', '2026-12-10'],
+        ['negotiation', 'true'],
+        ['includeClosed', 'true'],
+        ['sort', 'price'],
+        ['page', '3'],
+      ].sort(([a], [b]) => a.localeCompare(b)),
+    )
+  })
+
+  it('[5] undefined·null 값은 주소에서 빠지고 page=1만 남는다', async () => {
+    fakeSuccess({ items: [], page: 1, size: 20, totalCount: 0, collectedAt: null })
+
+    await searchBids({ keyword: undefined, agency: null, page: 1 })
+
+    expect(captured).toBeDefined()
+    expect(queryOf(captured)).toEqual([['page', '1']])
+  })
+
+  it.each([
+    ['인자 없음', undefined],
+    ['빈 객체 {}', {}],
+  ])('[6] 조건이 %s이면 주소는 /api/bids이고 쿼리가 없다', async (_label, params) => {
+    fakeSuccess({ items: [], page: 1, size: 20, totalCount: 0, collectedAt: null })
+
+    await (params === undefined ? searchBids() : searchBids(params))
+
+    expect(captured).toBeDefined()
+    expect(pathOf(captured)).toBe('/api/bids')
+    expect(queryOf(captured)).toEqual([])
+  })
+
+  it.each([
+    [400, 'INVALID_INPUT', '잘못된 입력입니다.'],
+    [500, 'INTERNAL_ERROR', '서버 오류가 발생했습니다.'],
+  ])(
+    '[7] 서버가 %i %s를 주면 같은 code·status의 ApiError로 reject한다',
+    async (status, code, message) => {
+      fakeResponse(status, { success: false, data: null, error: { code, message } })
+
+      const error = await catchError(searchBids({ keyword: '시스템' }))
+
+      expect(error).toBeInstanceOf(ApiError)
+      expect(error.code).toBe(code)
+      expect(error.status).toBe(status)
+    },
+  )
+
+  it('[8] 200인데 success:false면 같은 code의 ApiError로 reject한다', async () => {
+    fakeResponse(200, {
+      success: false,
+      data: null,
+      error: { code: 'INTERNAL_ERROR', message: '서버 오류가 발생했습니다.' },
+    })
+
+    const error = await catchError(searchBids({ keyword: '시스템' }))
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error.code).toBe('INTERNAL_ERROR')
+  })
+
+  it('[9] 응답이 없으면(네트워크 실패) code NETWORK_ERROR인 ApiError로 reject한다', async () => {
+    fakeNoResponse()
+
+    const error = await catchError(searchBids({ keyword: '시스템' }))
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error.code).toBe('NETWORK_ERROR')
+  })
+
+  it('[10] 같은 조건으로 두 번 부르면 캐시 없이 요청이 두 번 나간다', async () => {
+    fakeSuccess({ items: [], page: 1, size: 20, totalCount: 0, collectedAt: null })
+
+    await searchBids({ keyword: '시스템' })
+    await searchBids({ keyword: '시스템' })
 
     expect(callCount).toBe(2)
   })

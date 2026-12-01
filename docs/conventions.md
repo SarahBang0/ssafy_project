@@ -75,6 +75,9 @@
 - **어사이니·리뷰어는 PR을 올릴 때 반드시 둘 다 지정한다.** 비어 있는 PR은 올리지 않는다.
   - 어사이니(assignee): 작업한 사람 = PR을 올리는 본인 (`gh pr create --assignee @me`)
   - 리뷰어(reviewer): 상대 팀원 1명. 방지은 `SarahBang0` ↔ 김예진 `yejinina`
+- **리뷰 판정 (D-60)**: 머지하면 잘못된 동작·데이터가 생기는 것(버그·수용 기준 위반·문서와 코드 불일치·빠진 어사이니/리뷰어)은 **변경 요청**. 취향·리팩터링·나중 일은 **승인 + 「참고 (머지 막지 않음)」**. 애매하면 변경 요청.
+  - 작성자는 참고마다 이 PR에서 고치거나, 다음 PR(번호나 FR ID)에서 고치거나, `docs/backlog.md` 내 절에 한 줄 남기고, 어느 쪽인지 답글로 알린다.
+  - `/tdd`·`/fix` 작업의 리뷰 반영 테스트는 새 `test:` 커밋(실패 확인) → 고침 순서로 올린다. `/ui`는 테스트와 고침을 한 커밋에 넣어도 된다.
 - **머지는 리뷰 승인 후 사람이** 한다. 방식은 **Merge commit**이다 (squash·rebase 쓰지 않음). TDD의 Red → Green 커밋을 이력에 남기기 위해서다 (2026-11-24 결정).
 - 대상 브랜치: `develop`. 차수 끝 릴리스 PR만 `develop → main`.
 
@@ -113,7 +116,7 @@ git config commit.template .gitmessage
 | WBS 상태 칸 (머지된 결과만: 진행 중·완료. 진행률은 `/now`가 이슈로 계산) | `docs/산출물/04-WBS.md` (D-29·D-59) | `/pr` (그 PR 안에서) |
 | 코드 변경 이유 | 커밋·PR | 모두 |
 | 규칙·컨벤션·하네스 | 레포 (`CLAUDE.md`, 이 파일, `.claude/`) | PR로 변경 |
-| 하네스 변경 이유 | `docs/log/harness-changelog.md` (행 추가만) | 김예진 (하네스 담당, D-43) |
+| 하네스 변경 이유 | `docs/log/harness-changelog.md` (행 추가만) | 고친 사람, 상대가 리뷰 (D-60) |
 | AI 작업 로그 | `docs/log/work-log.md` (작업자마다 하루 한 행, 그날 마지막 PR에) | `/pr` |
 | 트러블슈팅 | `docs/log/troubleshooting.md` | `/troubleshoot` |
 | 범위 밖 발견 (지금 안 하는 일) | `docs/backlog.md` (한 파일 안 사람별 절, 내 절 맨 아래에 줄 추가만 D-43) | 발견한 사람·`/tdd`·`/fix`·`/ui` |
