@@ -1,5 +1,5 @@
 # FR-BID-02.7 `GET /api/bids`
-이슈 #134 · PR (미정) · 수용 기준 [BID.md 「FR-BID-02.7」](../../requirements/BID.md) · 커밋 수용 기준·케이스 표 9af24e4 / Red 5dccdc0 / Green 678f66d / Refactor b018778 · `--fast`(케이스 표 승인 뒤)
+이슈 #134 · PR #207 · 수용 기준 [BID.md 「FR-BID-02.7」](../../requirements/BID.md) · 커밋 수용 기준·케이스 표 9af24e4 / Red 5dccdc0 / Green 678f66d / Refactor b018778 · `--fast`(케이스 표 승인 뒤)
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 
