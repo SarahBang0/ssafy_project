@@ -109,3 +109,11 @@ export function ddayUrgency(dday) {
   if (match === null) return null
   return Number(match[1]) <= URGENT_DAYS ? 'urgent' : 'normal'
 }
+
+/**
+ * 사전규격 의견 마감 줄 글자.
+ * @param {string|null} opinionCloseAt 의견 마감 일시(ISO 8601)
+ * @param {Date} now 현재 시각 (연도 표시 여부 판단용)
+ * @returns {string} 「의견 마감 MM/DD (요일)」, 해가 다르면 연도 포함, 읽을 수 없으면 「마감일 미정」
+ */
+export function formatOpinionDeadline(_opinionCloseAt, _now) {}
