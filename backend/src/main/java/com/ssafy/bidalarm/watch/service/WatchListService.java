@@ -22,15 +22,14 @@ import org.springframework.stereotype.Service;
  *
  * <p>마감 지남(closed)·취소됨(canceled)은 FR-WATCH-03.2. 현재 시각은 요청마다 한 번만 읽는다.
  *
- * <p>지금은 공고 찜만, watch.id 내림차순 첫 20개다 (쪽·정렬은 FR-WATCH-03.3, 사전규격은 03.4가 바꾼다).
+ * <p>마감순 정렬과 쪽 나누기는 DB가 한다 (FR-WATCH-03.3). 지금은 공고 찜만이고 사전규격은 03.4가 붙인다.
  */
 @Service
 public class WatchListService {
 
   private static final Logger log = LoggerFactory.getLogger(WatchListService.class);
 
-  private static final int PAGE = 1;
-  private static final int SIZE = 20;
+  private static final int FIRST_PAGE = 1;
   private static final String TARGET_BID = "BID";
   private static final ZoneId KST = ZoneId.of("Asia/Seoul");
 
@@ -44,22 +43,28 @@ public class WatchListService {
     this.clock = clock;
   }
 
-  public WatchListResponse list(AuthMember member) {
+  public WatchListResponse list(AuthMember member, int page, int size) {
     long companyId = member.companyId();
     // 요청당 한 번만 읽어 모든 항목에 같은 now를 쓴다. 서버 시계가 UTC여도 KST
     LocalDateTime now = LocalDateTime.ofInstant(clock.instant(), KST);
-    warnBrokenWatches(companyId);
+    if (page == FIRST_PAGE) {
+      warnBrokenWatches(companyId);
+    }
+    // 건너뛸 개수는 long으로: page가 int 최댓값이어도 넘치지 않는다
+    long offset = (long) (page - 1) * size;
     List<WatchItem> items =
-        mapper.findBidWatches(companyId, SIZE).stream().map(row -> toItem(row, now)).toList();
+        mapper.findBidWatches(companyId, now, size, offset).stream()
+            .map(row -> toItem(row, now))
+            .toList();
     return new WatchListResponse(
         items,
-        PAGE,
-        SIZE,
+        page,
+        size,
         mapper.countBidWatches(companyId),
         collectLogMapper.findLastBidSuccessEnd().orElse(null));
   }
 
-  /** 공고 행이 없는 찜은 목록에서 빠진다. 데이터 이상이라 한 건마다 WARN 한 줄을 남긴다. */
+  /** 공고 행이 없는 찜은 목록에서 빠진다. 데이터 이상이라 한 건마다 WARN 한 줄을 남긴다 (1쪽 요청일 때만 부른다). */
   private void warnBrokenWatches(long companyId) {
     mapper
         .findBidWatchesWithoutNotice(companyId)

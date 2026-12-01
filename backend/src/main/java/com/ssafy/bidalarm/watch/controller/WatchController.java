@@ -3,6 +3,7 @@ package com.ssafy.bidalarm.watch.controller;
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.response.ApiResponse;
 import com.ssafy.bidalarm.watch.dto.WatchAddResponse;
+import com.ssafy.bidalarm.watch.dto.WatchListRequest;
 import com.ssafy.bidalarm.watch.dto.WatchListResponse;
 import com.ssafy.bidalarm.watch.dto.WatchMemoRequest;
 import com.ssafy.bidalarm.watch.dto.WatchMemoResponse;
@@ -12,6 +13,7 @@ import com.ssafy.bidalarm.watch.service.WatchService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -23,7 +25,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 공고 찜·해제, 메모, 내 찜 목록 API. FR-WATCH-01.1·02.1·03.1 */
+/** 공고 찜·해제, 메모, 내 찜 목록 API. FR-WATCH-01.1·02.1·03.1·03.3 */
 @RestController
 @RequestMapping("/api/watches")
 public class WatchController {
@@ -120,8 +122,12 @@ public class WatchController {
       summary = "내 찜 목록: 우리 회사가 찜한 공고",
       description =
           "회사 단위로 같은 회사 회원 모두의 찜이 나온다. 공고 카드는 최신 차수 값이고 bid.watched는 늘 true다."
-              + " 마감 지난·취소·포기한 찜도 숨기지 않는다. 지금은 공고 찜만 watch.id 내림차순 첫 20개이며"
-              + " (사전규격·정렬·쪽은 이후 단계), closed·canceled는 아직 항상 false다."
+              + " 마감 지난·취소·포기한 찜도 숨기지 않고, closed(마감 지남)·canceled(취소됨)는 공고 최신 차수 기준으로 계산한다."
+              + " sort=closeAt(생략·빈 값도 같음)은 마감 전 찜을 마감 빠른 순, 마감 지난 찜을 최근 마감 먼저,"
+              + " 마감 없는 찜을 맨 뒤에 두고 같은 마감이면 나중에 찜한 것이 먼저다."
+              + " page(기본 1)·size(기본 20, 1~100)로 쪽을 나누며 마지막 쪽을 넘으면 items가 빈 배열이다."
+              + " 값이 범위 밖이거나 숫자가 아니거나 sort가 closeAt이 아니면 400이다."
+              + " 지금은 공고 찜만 나온다(사전규격 찜은 이후 단계)."
               + " 공고 데이터가 없는 찜은 목록과 totalCount에서 빠진다. collectedAt은 마지막 성공 수집 끝 시각(없으면 null)이다.",
       responses = {
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
@@ -132,6 +138,13 @@ public class WatchController {
                     mediaType = "application/json",
                     examples = @ExampleObject(name = "목록", value = LIST_EXAMPLE))),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "400",
+            description = "page·size 범위 밖이거나 숫자 아님, sort가 closeAt이 아님",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "잘못된 입력", value = INVALID_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
             responseCode = "401",
             description = "로그인 안 됨",
             content =
@@ -140,8 +153,10 @@ public class WatchController {
                     examples = @ExampleObject(name = "인증 실패", value = UNAUTHORIZED_EXAMPLE)))
       })
   @GetMapping
-  public ApiResponse<WatchListResponse> list(@AuthenticationPrincipal AuthMember authMember) {
-    return ApiResponse.ok(watchListService.list(authMember));
+  public ApiResponse<WatchListResponse> list(
+      @AuthenticationPrincipal AuthMember authMember, @Valid WatchListRequest request) {
+    return ApiResponse.ok(
+        watchListService.list(authMember, request.pageOrDefault(), request.sizeOrDefault()));
   }
 
   @Operation(
