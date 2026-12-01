@@ -8,6 +8,12 @@
     WHERE company_id = #{companyId} AND bid_no = #{bidNo}
   </select>
 
+  <select id="findByCompanyAndPreSpecNo" resultType="com.ssafy.bidalarm.watch.domain.WatchRef">
+    SELECT id, status
+    FROM watch
+    WHERE company_id = #{companyId} AND pre_spec_no = #{preSpecNo}
+  </select>
+
   <select id="existsBid" resultType="boolean">
     SELECT EXISTS (SELECT 1 FROM bid WHERE bid_no = #{bidNo})
   </select>
@@ -20,5 +26,9 @@
   <delete id="deleteByCompanyAndBidNo">
     DELETE FROM watch WHERE company_id = #{companyId} AND bid_no = #{bidNo}
   </delete>
+
+  <update id="updateMemo">
+    UPDATE watch SET memo = #{memo,jdbcType=VARCHAR}, updated_by = #{memberId} WHERE id = #{id}
+  </update>
 
 </mapper>

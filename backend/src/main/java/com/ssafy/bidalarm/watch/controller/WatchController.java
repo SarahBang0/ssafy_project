@@ -3,6 +3,8 @@ package com.ssafy.bidalarm.watch.controller;
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.response.ApiResponse;
 import com.ssafy.bidalarm.watch.dto.WatchAddResponse;
+import com.ssafy.bidalarm.watch.dto.WatchMemoRequest;
+import com.ssafy.bidalarm.watch.dto.WatchMemoResponse;
 import com.ssafy.bidalarm.watch.service.WatchAddResult;
 import com.ssafy.bidalarm.watch.service.WatchService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -11,12 +13,14 @@ import io.swagger.v3.oas.annotations.media.ExampleObject;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 공고 찜·해제 API. FR-WATCH-01.1 */
+/** 공고 찜·해제, 메모 API. FR-WATCH-01.1·02.1 */
 @RestController
 @RequestMapping("/api/watches")
 public class WatchController {
@@ -47,6 +51,34 @@ public class WatchController {
       {"success": false, "data": null,
        "error": {"code": "INVALID_INPUT", "message": "요청 값이 올바르지 않습니다."}}
       """;
+
+  private static final String MEMO_SAVED_EXAMPLE =
+      """
+      {"success": true, "data": {"watchId": 12, "memo": "제안서 12/2까지"}, "error": null}
+      """;
+
+  private static final String MEMO_CLEARED_EXAMPLE =
+      """
+      {"success": true, "data": {"watchId": 12, "memo": null}, "error": null}
+      """;
+
+  private static final String WATCH_NOT_FOUND_EXAMPLE =
+      """
+      {"success": false, "data": null,
+       "error": {"code": "WATCH_NOT_FOUND", "message": "찜을 찾을 수 없습니다."}}
+      """;
+
+  private static final String MEMO_TOO_LONG_EXAMPLE =
+      """
+      {"success": false, "data": null,
+       "error": {"code": "INVALID_INPUT", "message": "메모는 2000자까지 쓸 수 있어요"}}
+      """;
+
+  private static final String MEMO_DESCRIPTION =
+      "요청 {\"memo\": \"…\"}. 앞뒤 공백(전각 포함)을 지우고 저장하며, 안의 줄바꿈은 그대로 둔다."
+          + " memo가 null이거나 지운 뒤 비면 메모를 삭제한다(응답 memo null). 2000자(코드포인트 기준)를 넘으면 400."
+          + " memo 키가 없거나 문자열이 아니거나 본문이 없어도 400이다. 같은 회사 회원이면 누가 찜했든 바꿀 수 있고,"
+          + " 메모만 바뀐다(단계·포기 상태는 그대로). 찜하지 않은 번호는 404 WATCH_NOT_FOUND.";
 
   private final WatchService watchService;
 
@@ -123,5 +155,79 @@ public class WatchController {
       @AuthenticationPrincipal AuthMember authMember, @PathVariable String bidNo) {
     watchService.removeBidWatch(authMember, bidNo);
     return ApiResponse.ok(null);
+  }
+
+  @Operation(
+      summary = "공고 찜 메모 변경·삭제",
+      description = MEMO_DESCRIPTION,
+      responses = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "저장됨 (삭제하면 memo가 null)",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = {
+                      @ExampleObject(name = "저장", value = MEMO_SAVED_EXAMPLE),
+                      @ExampleObject(name = "삭제", value = MEMO_CLEARED_EXAMPLE)
+                    })),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "400",
+            description = "메모 2000자 초과, memo 키 없음·문자열 아님, 본문 없음, 번호가 비었거나 20자 초과",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "2000자 초과", value = MEMO_TOO_LONG_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "404",
+            description = "찜하지 않은 공고",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "찜 없음", value = WATCH_NOT_FOUND_EXAMPLE)))
+      })
+  @PatchMapping("/{bidNo}/memo")
+  public ApiResponse<WatchMemoResponse> updateBidMemo(
+      @AuthenticationPrincipal AuthMember authMember,
+      @PathVariable String bidNo,
+      @RequestBody WatchMemoRequest request) {
+    return ApiResponse.ok(watchService.updateBidMemo(authMember, bidNo, request));
+  }
+
+  @Operation(
+      summary = "사전규격 찜 메모 변경·삭제",
+      description = MEMO_DESCRIPTION,
+      responses = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "저장됨 (삭제하면 memo가 null)",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = {
+                      @ExampleObject(name = "저장", value = MEMO_SAVED_EXAMPLE),
+                      @ExampleObject(name = "삭제", value = MEMO_CLEARED_EXAMPLE)
+                    })),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "400",
+            description = "메모 2000자 초과, memo 키 없음·문자열 아님, 본문 없음, 번호가 비었거나 20자 초과",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "2000자 초과", value = MEMO_TOO_LONG_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "404",
+            description = "찜하지 않은 사전규격",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "찜 없음", value = WATCH_NOT_FOUND_EXAMPLE)))
+      })
+  @PatchMapping("/pre-specs/{preSpecNo}/memo")
+  public ApiResponse<WatchMemoResponse> updatePreSpecMemo(
+      @AuthenticationPrincipal AuthMember authMember,
+      @PathVariable String preSpecNo,
+      @RequestBody WatchMemoRequest request) {
+    return ApiResponse.ok(watchService.updatePreSpecMemo(authMember, preSpecNo, request));
   }
 }

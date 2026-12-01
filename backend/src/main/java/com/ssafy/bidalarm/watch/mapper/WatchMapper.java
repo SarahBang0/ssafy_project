@@ -5,7 +5,7 @@ import com.ssafy.bidalarm.watch.domain.WatchRef;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
-/** 공고 찜·해제. FR-WATCH-01.1 */
+/** 공고 찜·해제, 메모. FR-WATCH-01.1·02.1 */
 @Mapper
 public interface WatchMapper {
 
@@ -24,4 +24,12 @@ public interface WatchMapper {
 
   /** 그 회사의 해당 공고 찜 행만 삭제 (없으면 0). */
   int deleteByCompanyAndBidNo(@Param("companyId") long companyId, @Param("bidNo") String bidNo);
+
+  /** 그 회사의 해당 사전규격 찜. 없으면 null. */
+  WatchRef findByCompanyAndPreSpecNo(
+      @Param("companyId") long companyId, @Param("preSpecNo") String preSpecNo);
+
+  /** 찜 한 건의 메모와 수정 회원만 바꾼다. memo가 null이면 메모 삭제. */
+  int updateMemo(
+      @Param("id") long id, @Param("memberId") long memberId, @Param("memo") String memo);
 }
