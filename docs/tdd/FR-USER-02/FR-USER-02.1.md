@@ -1,5 +1,5 @@
 # FR-USER-02.1 토큰 만들기·검사
-이슈 #149 · PR (미정) · 수용 기준 [USER.md 「FR-USER-02.1」](../../requirements/USER.md) · 결정 [D-55](../../decisions/D-55-JWT-라이브러리와-토큰-자리.md) · 커밋 Red (미정) / Green (미정) · `--fast`
+이슈 #149 · PR (미정) · 수용 기준 [USER.md 「FR-USER-02.1」](../../requirements/USER.md) · 결정 [D-55](../../decisions/D-55-JWT-라이브러리와-토큰-자리.md) · 커밋 수용 기준 b2cdaa4 / Red d8e302a / Green a5d4cdc · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 | 질문 | 대안 | 고른 것 | 이유 |
@@ -25,4 +25,4 @@
 | 10 | 정상 | `"abc"` · 9번의 두 토큰 | 해시 | `"abc"` → `ba7816bf…15ad`(SHA-256 표준값), 16진수 소문자 64자. 같은 값 같은 해시, 다른 값 다른 해시 |
 
 ## 결과
-(미정)
+테스트 23/23 통과 (전체 300) · 리뷰 ✅ 반려 0 · 리팩터링 제안 2건 중 1건 적용(생성자 `getBytes` 한 번으로), `hash(null)` 방어는 02.2에서 정함 · 범위 밖 1건: `JWT_SECRET` 설정 안내 자리 → backlog · Mockito 우회 필요 없었음

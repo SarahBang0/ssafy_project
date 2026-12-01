@@ -115,3 +115,4 @@
 | 2026-11-30 | FR-BID-02.1 | 공고 칸 목록(SELECT 칼럼)이 `BidNoticeMapper.findLatestByBidNo`·`HomeBidMapper.noticeColumns`·`BidSearchMapper.find` 세 곳에 중복이고, `BidSearchReader`가 `TodayBidReader.KST`를 가져다 쓴다 (02.1 리뷰 리팩터링 제안). 공용 `<sql>` 조각·KST 상수 위치로 합칠지 FR-BID-02·03이 끝난 뒤 정한다 | 개선 | |
 | 2026-11-30 | FR-BID-02.2 | `BidSearchCondition.sort`가 null이면 `BidSearchMapper.xml`의 `sort.name()`에서 NPE. 빈 값·생략 → `LATEST` 바인딩은 FR-BID-02.7에서 보장할 것 (02.2 리뷰 범위 밖) | 버그 | |
 | 2026-11-30 | FR-BID-02.2 | 표시 금액 조각 `displayPrice`가 금액순 정렬식에서 두 번 펼쳐진다 (02.2 리뷰 리팩터링 제안). FR-BID-02.4 예산 필터에서 같은 조각을 쓸 때 한 번 더 볼 것 | 개선 | |
+| 2026-12-01 | FR-USER-02.1 | `JWT_SECRET`(UTF-8 32바이트 이상)이 없으면 앱이 시작되지 않는다 (수용 기준대로). 그런데 설정 안내가 D-55·USER.md뿐이고 `.env.example`이 없다. 예진 님 로컬 실행·OPS-01 배포 때 넣을 곳(안내 문서·`.env.example`)을 정할 것 (02.1 리뷰 범위 밖) | 개선 | |
