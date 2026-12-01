@@ -111,8 +111,10 @@ const hasSource = computed(() => isWebUrl(props.bid.detailUrl))
   min-width: 0;
 }
 
+/* 한글은 띄어쓰기에서 줄을 바꾸고(「시스템」이 「시 / 스템」으로 갈리지 않게), 너무 긴 덩어리만 아무 데서나 자른다 */
 .bid-detail-header__title,
 .bid-detail-header__agency {
+  word-break: keep-all;
   overflow-wrap: anywhere;
 }
 </style>
