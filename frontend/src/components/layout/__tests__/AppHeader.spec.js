@@ -1,4 +1,4 @@
-import { afterEach, describe, it, expect } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 
 import App from '@/App.vue'
@@ -35,9 +35,8 @@ describe('AppHeader', () => {
     const logo = wrapper.find('header a[href="/"]')
     expect(logo.text()).toBe('공공입찰 알리미')
     await logo.trigger('click')
-    await flushPromises()
-
-    expect(router.currentRoute.value.path).toBe('/')
+    // /bids의 필터 패널(v-select)이 라우터 이동을 한 틱 늦춰서 이동이 끝날 때까지 기다린다 (FR-BID-02.17)
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/'))
   })
 
   it('PC에서는 가운데 메뉴 「공고 검색」이 /bids로 연결되고 ☰ 버튼은 없다', async () => {

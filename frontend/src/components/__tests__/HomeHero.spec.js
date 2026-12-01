@@ -4,6 +4,13 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 
 import HomeHero from '@/components/HomeHero.vue'
 import { useAuthStore } from '@/stores/auth'
+import {
+  COMPOSING_CASE,
+  SEARCH_CASES,
+  clickSearch,
+  pressEnter,
+  typeText,
+} from '@/components/__tests__/searchBoxCases'
 
 const COLLECTED_AT = '2026-12-03T10:00:00+09:00'
 const DESCRIPTION = '나라장터 공고를 모아 보여 드려요.'
@@ -110,56 +117,47 @@ describe('HomeHero', () => {
   })
 
   describe('검색 이동', () => {
-    function searchButton(wrapper) {
-      return wrapper.findAll('button').find((button) => button.text() === '검색')
+    // 입력→결과 표는 SearchTopBar와 같은 표(searchBoxCases.js)를 쓴다. 홈의 결과는 router.push 인자다.
+    function expectedTarget(keyword) {
+      return keyword ? { path: '/bids', query: { keyword } } : { path: '/bids' }
     }
 
-    it('[7] 「  시스템 구축  」을 Enter로 검색하면 /bids?keyword=시스템 구축으로 한 번 이동한다', async () => {
+    it.each(SEARCH_CASES)('[7·8] $label: 「$input」 + Enter는 한 번 이동한다', async (testCase) => {
       const push = vi.spyOn(router, 'push')
       const wrapper = mountHero()
-      await wrapper.find('input').setValue('  시스템 구축  ')
+      await typeText(wrapper, testCase.input)
 
-      await wrapper.find('input').trigger('keydown', { key: 'Enter' })
+      await pressEnter(wrapper)
 
       expect(push).toHaveBeenCalledTimes(1)
-      expect(push).toHaveBeenCalledWith({ path: '/bids', query: { keyword: '시스템 구축' } })
+      expect(push).toHaveBeenCalledWith(expectedTarget(testCase.keyword))
     })
 
-    it('[7] 「검색」 버튼으로도 같은 곳으로 한 번 이동한다', async () => {
-      const push = vi.spyOn(router, 'push')
-      const wrapper = mountHero()
-      await wrapper.find('input').setValue('  시스템 구축  ')
+    it.each(SEARCH_CASES)(
+      '[7·8] $label: 「$input」 + 「검색」 버튼도 한 번 이동한다',
+      async (testCase) => {
+        const push = vi.spyOn(router, 'push')
+        const wrapper = mountHero()
+        await typeText(wrapper, testCase.input)
 
-      await searchButton(wrapper).trigger('click')
+        await clickSearch(wrapper)
 
-      expect(push).toHaveBeenCalledTimes(1)
-      expect(push).toHaveBeenCalledWith({ path: '/bids', query: { keyword: '시스템 구축' } })
-    })
-
-    it.each([[''], ['   ']])('[8] 입력이 「%s」이면 /bids로 이동한다', async (value) => {
-      const push = vi.spyOn(router, 'push')
-      const wrapper = mountHero()
-      await wrapper.find('input').setValue(value)
-
-      await wrapper.find('input').trigger('keydown', { key: 'Enter' })
-      await searchButton(wrapper).trigger('click')
-
-      expect(push).toHaveBeenCalledTimes(2)
-      expect(push).toHaveBeenNthCalledWith(1, { path: '/bids' })
-      expect(push).toHaveBeenNthCalledWith(2, { path: '/bids' })
-    })
+        expect(push).toHaveBeenCalledTimes(1)
+        expect(push).toHaveBeenCalledWith(expectedTarget(testCase.keyword))
+      },
+    )
 
     it('[9] 한글 조합 중 Enter는 이동하지 않고, 그 뒤 일반 Enter는 한 번 이동한다', async () => {
       const push = vi.spyOn(router, 'push')
       const wrapper = mountHero()
-      await wrapper.find('input').setValue('시스템')
+      await typeText(wrapper, COMPOSING_CASE.input)
 
-      await wrapper.find('input').trigger('keydown', { key: 'Enter', isComposing: true })
+      await pressEnter(wrapper, { composing: true })
       expect(push).not.toHaveBeenCalled()
 
-      await wrapper.find('input').trigger('keydown', { key: 'Enter' })
+      await pressEnter(wrapper)
       expect(push).toHaveBeenCalledTimes(1)
-      expect(push).toHaveBeenCalledWith({ path: '/bids', query: { keyword: '시스템' } })
+      expect(push).toHaveBeenCalledWith(expectedTarget(COMPOSING_CASE.keyword))
     })
   })
 })

@@ -1,0 +1,579 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { h } from 'vue'
+import { RouterView, createMemoryHistory, createRouter } from 'vue-router'
+
+import ApiError from '@/api/ApiError'
+import { searchBids } from '@/api/bids'
+import BidCard from '@/components/BidCard.vue'
+import BidCardSkeleton from '@/components/BidCardSkeleton.vue'
+import ListPagination from '@/components/ListPagination.vue'
+import SearchFilterPanel from '@/components/SearchFilterPanel.vue'
+import SearchResultBar from '@/components/SearchResultBar.vue'
+import SearchResultList from '@/components/SearchResultList.vue'
+import SearchTopBar from '@/components/SearchTopBar.vue'
+import realRouter from '@/router'
+import BidSearchView from '@/views/BidSearchView.vue'
+
+// FR-BID-02.17 `/bids` 화면 조립: 라우트·주소↔화면·뒤로 가기·패널 맞춤.
+// 02.10 searchBids는 목으로 바꾼다. 호출마다 테스트가 쥔 deferred promise를 돌려주고 응답 순서는 테스트가 정한다.
+// 자식 이벤트는 findComponent(...).vm.$emit(...)로 올리고, 화면 값(검색창·탭·패널 칸·글자)은 DOM으로 본다.
+
+vi.mock('@/api/bids')
+
+const COLLECTED_AT = '2026-12-03T10:00:00+09:00'
+
+// resolve/reject를 밖에서 부르는 Promise (응답 순서 제어)
+function deferred() {
+  let resolve
+  let reject
+  const promise = new Promise((res, rej) => {
+    resolve = res
+    reject = rej
+  })
+  return { promise, resolve, reject }
+}
+
+// 07 BidSummary 모양. 공고명으로 BidCard가 그린 카드를 센다.
+function bid(n, overrides = {}) {
+  return {
+    bidNoticeNo: `R26BK${String(n).padStart(8, '0')}`,
+    bidNoticeOrd: '000',
+    title: `테스트 공고 ${n}`,
+    demandAgencyName: '○○광역시 ○○구',
+    estimatedPrice: 120000000,
+    budgetAmount: null,
+    closeAt: '2026-12-04T10:00:00+09:00',
+    noticeKind: '등록공고',
+    isNegotiation: false,
+    watched: false,
+    ...overrides,
+  }
+}
+
+// 07 「공고 검색」 응답
+function body(overrides = {}) {
+  return {
+    items: [bid(1), bid(2)],
+    page: 1,
+    size: 20,
+    totalCount: 2,
+    collectedAt: COLLECTED_AT,
+    ...overrides,
+  }
+}
+
+// 02.10 호출마다 하나씩 쌓이는 deferred (호출 순서대로)
+let requests
+let router
+let wrapper
+
+const calls = () => vi.mocked(searchBids).mock.calls.map(([params]) => params)
+// 한글이 퍼센트 인코딩되지 않은 주소 글자
+const url = () => decodeURIComponent(router.currentRoute.value.fullPath)
+
+// 시작했지만 아직 끝나지 않은 라우터 이동 수. 이동은 몇 틱 뒤에야 끝나므로 이게 0이 될 때까지 기다린다.
+let pendingNavigations = 0
+
+function createTestRouter() {
+  const blank = { render: () => null }
+  const testRouter = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/', component: blank },
+      { path: '/bids', name: 'bids', component: BidSearchView },
+      { path: '/bids/:bidNo', component: blank },
+    ],
+  })
+  pendingNavigations = 0
+  testRouter.beforeEach(() => {
+    pendingNavigations += 1
+  })
+  testRouter.afterEach(() => {
+    pendingNavigations -= 1
+  })
+  return testRouter
+}
+
+// 시작된 라우터 이동이 끝나고 그 뒤 화면 갱신까지 기다린다
+async function settle() {
+  await flushPromises()
+  await vi.waitFor(() => expect(pendingNavigations).toBe(0))
+  await flushPromises()
+}
+
+async function mountAt(path, usedRouter = createTestRouter()) {
+  router = usedRouter
+  await router.push(path)
+  await router.isReady()
+  wrapper = mount({ render: () => h(RouterView) }, { global: { plugins: [router] } })
+  await settle()
+}
+
+beforeEach(() => {
+  requests = []
+  vi.mocked(searchBids).mockReset()
+  vi.mocked(searchBids).mockImplementation(() => {
+    const pending = deferred()
+    requests.push(pending)
+    return pending.promise
+  })
+})
+
+afterEach(() => {
+  wrapper?.unmount()
+  wrapper = undefined
+})
+
+// index번째 호출에 응답한다. 호출이 없으면 (기능 미구현) 여기서 실패한다.
+async function answer(index, response = body()) {
+  expect(requests.length, `${index + 1}번째 searchBids 호출이 있어야 한다`).toBeGreaterThan(index)
+  requests[index].resolve(response)
+  await settle()
+}
+
+async function fail(index, error) {
+  expect(requests.length, `${index + 1}번째 searchBids 호출이 있어야 한다`).toBeGreaterThan(index)
+  requests[index].reject(error)
+  await settle()
+}
+
+// 자식 컴포넌트가 화면에 있어야 한다
+function child(Component) {
+  const found = wrapper.findComponent(Component)
+  expect(found.exists(), `${Component.__name}이(가) 화면에 있어야 한다`).toBe(true)
+  return found
+}
+
+async function raise(Component, event, ...args) {
+  child(Component).vm.$emit(event, ...args)
+  await settle()
+}
+
+async function navigate(move) {
+  const before = router.currentRoute.value.fullPath
+  move()
+  await vi.waitFor(() => expect(router.currentRoute.value.fullPath).not.toBe(before))
+  await settle()
+}
+const goBack = () => navigate(() => router.back())
+const goForward = () => navigate(() => router.forward())
+
+const searchInput = () => wrapper.find('input[aria-label="공고명 검색"]')
+const agencyInput = () => wrapper.find('input#filter-agency')
+const buttonByText = (text) => wrapper.findAll('button').find((b) => b.text() === text)
+
+async function clickButton(text) {
+  const button = buttonByText(text)
+  expect(button, `「${text}」 버튼이 있어야 한다`).toBeDefined()
+  await button.trigger('click')
+  await settle()
+}
+const hasPagination = () => wrapper.find('.v-pagination').exists()
+
+function selectedTabs() {
+  return wrapper
+    .findAll('[role="tab"]')
+    .filter((tab) => tab.attributes('aria-selected') === 'true')
+    .map((tab) => tab.text())
+}
+
+const applyOf = (filter) => ({ negotiation: false, includeClosed: false, ...filter })
+
+describe('BidSearchView (FR-BID-02.17)', () => {
+  describe('진입·주소 읽기', () => {
+    it('[1] /bids?keyword=시스템이면 keyword·sort·page로 한 번 부르고 주소는 그대로다', async () => {
+      await mountAt('/bids?keyword=시스템')
+
+      expect(searchBids).toHaveBeenCalledTimes(1)
+      expect(searchBids).toHaveBeenCalledWith({ keyword: '시스템', sort: 'latest', page: 1 })
+      expect(url()).toBe('/bids?keyword=시스템')
+    })
+
+    it('[1] /bids?keyword=시스템이면 검색창 칸에 「시스템」이 들어 있다', async () => {
+      await mountAt('/bids?keyword=시스템')
+
+      expect(searchInput().exists()).toBe(true)
+      expect(searchInput().element.value).toBe('시스템')
+    })
+
+    it('[2] /bids?page=0&sort=foo는 page 1·sort latest로 부르고 주소는 고쳐 쓰지 않는다', async () => {
+      await mountAt('/bids?page=0&sort=foo')
+
+      expect(searchBids).toHaveBeenCalledTimes(1)
+      expect(searchBids).toHaveBeenCalledWith({ sort: 'latest', page: 1 })
+      expect(url()).toBe('/bids?page=0&sort=foo')
+    })
+
+    it('[2] /bids?page=0&sort=foo이면 「최신 공고순」 탭이 선택돼 있다', async () => {
+      await mountAt('/bids?page=0&sort=foo')
+
+      expect(selectedTabs()).toEqual(['최신 공고순'])
+    })
+
+    it('[3] minPrice가 maxPrice보다 크면 두 값 없이 부르고, 패널 예산 칸은 비고 오류 문구가 없다', async () => {
+      await mountAt('/bids?minPrice=5000&maxPrice=1000')
+
+      expect(searchBids).toHaveBeenCalledTimes(1)
+      expect(searchBids).toHaveBeenCalledWith({ sort: 'latest', page: 1 })
+      expect(wrapper.find('input#filter-min-price').element.value).toBe('')
+      expect(wrapper.find('input#filter-max-price').element.value).toBe('')
+      expect(wrapper.text()).not.toContain('최소 금액이 최대 금액보다 커요')
+    })
+
+    it('[4] 주소에 size=50이 있어도 호출에 size가 없다', async () => {
+      await mountAt('/bids?size=50')
+
+      expect(searchBids).toHaveBeenCalledTimes(1)
+      expect(searchBids.mock.calls[0][0]).not.toHaveProperty('size')
+      expect(calls()[0]).toEqual({ sort: 'latest', page: 1 })
+    })
+  })
+
+  describe('조건 바꾸기', () => {
+    it('[5] 3쪽에서 「b」를 검색하면 주소가 keyword=b만 남고 한 번 더 부른다', async () => {
+      await mountAt('/bids?keyword=a&page=3')
+
+      await raise(SearchTopBar, 'update:keyword', 'b')
+
+      expect(searchBids).toHaveBeenCalledTimes(2)
+      expect(calls()[1]).toEqual({ keyword: 'b', sort: 'latest', page: 1 })
+      expect(url()).toBe('/bids?keyword=b')
+    })
+
+    it('[5] 뒤로 가면 주소가 keyword=a&page=3으로 돌아오고 그 조건으로 다시 부른다', async () => {
+      await mountAt('/bids?keyword=a&page=3')
+      await raise(SearchTopBar, 'update:keyword', 'b')
+      expect(searchBids).toHaveBeenCalledTimes(2)
+
+      await goBack()
+
+      expect(url()).toBe('/bids?keyword=a&page=3')
+      expect(searchBids).toHaveBeenCalledTimes(3)
+      expect(calls()[2]).toEqual({ keyword: 'a', sort: 'latest', page: 3 })
+      expect(searchInput().element.value).toBe('a')
+    })
+
+    it('[6] 3쪽에서 「금액 높은순」을 고르면 주소에 sort=price만 더해지고 page가 없다', async () => {
+      await mountAt('/bids?keyword=a&page=3')
+
+      await raise(SearchResultBar, 'update:sort', 'price')
+
+      expect(searchBids).toHaveBeenCalledTimes(2)
+      expect(calls()[1]).toEqual({ keyword: 'a', sort: 'price', page: 1 })
+      expect(url()).toBe('/bids?keyword=a&sort=price')
+    })
+
+    it('[7] 1쪽에서 3쪽으로 가면 page=3만 더해지고 검색어·정렬·필터는 그대로다', async () => {
+      await mountAt('/bids?keyword=a&agency=x&sort=price')
+      await answer(0, body({ totalCount: 100 }))
+
+      await raise(ListPagination, 'update:page', 3)
+
+      expect(searchBids).toHaveBeenCalledTimes(2)
+      expect(calls()[1]).toEqual({ keyword: 'a', agency: 'x', sort: 'price', page: 3 })
+      expect(url()).toBe('/bids?keyword=a&agency=x&sort=price&page=3')
+    })
+
+    it('[8] 수요기관 「행정안전부」를 적용하면 검색어·정렬은 두고 agency만 더하며 page가 없다', async () => {
+      await mountAt('/bids?keyword=시스템&sort=price&page=2')
+
+      await raise(SearchFilterPanel, 'apply', applyOf({ agency: '행정안전부' }))
+
+      expect(searchBids).toHaveBeenCalledTimes(2)
+      expect(calls()[1]).toEqual({
+        keyword: '시스템',
+        agency: '행정안전부',
+        sort: 'price',
+        page: 1,
+      })
+      expect(url()).toBe('/bids?keyword=시스템&agency=행정안전부&sort=price')
+    })
+
+    it('[9] 패널 칸에 값만 넣고 검색어를 바꾸면 주소는 keyword만 바뀌고 agency가 없다', async () => {
+      await mountAt('/bids?keyword=a')
+      expect(agencyInput().exists()).toBe(true)
+      await agencyInput().setValue('행정안전부')
+
+      await raise(SearchTopBar, 'update:keyword', 'b')
+
+      expect(searchBids).toHaveBeenCalledTimes(2)
+      expect(calls()[1]).toEqual({ keyword: 'b', sort: 'latest', page: 1 })
+      expect(url()).toBe('/bids?keyword=b')
+    })
+
+    it('[9] 그때 패널 칸에 넣은 값은 칸에 남는다', async () => {
+      await mountAt('/bids?keyword=a')
+      expect(agencyInput().exists()).toBe(true)
+      await agencyInput().setValue('행정안전부')
+
+      await raise(SearchTopBar, 'update:keyword', 'b')
+
+      expect(url()).toBe('/bids?keyword=b')
+      expect(agencyInput().element.value).toBe('행정안전부')
+    })
+  })
+
+  describe('초기화', () => {
+    const RESETS = [
+      ['패널 「초기화」', () => clickButton('초기화')],
+      ['결과 「필터 초기화」(reset-filter)', async () => raise(SearchResultList, 'reset-filter')],
+    ]
+
+    it.each(RESETS)('[10] %s를 누르면 패널 키가 빠지고 쪽 1로 한 번 부른다', async (_name, act) => {
+      await mountAt('/bids?keyword=a&agency=x&page=2')
+      expect(searchBids).toHaveBeenCalledTimes(1)
+
+      await act()
+
+      expect(searchBids).toHaveBeenCalledTimes(2)
+      expect(calls()[1]).toEqual({ keyword: 'a', sort: 'latest', page: 1 })
+      expect(url()).toBe('/bids?keyword=a')
+    })
+  })
+
+  describe('같은 조건', () => {
+    const SAME_CASES = [
+      [
+        '같은 검색어 다시 검색',
+        '/bids?keyword=a',
+        () => raise(SearchTopBar, 'update:keyword', 'a'),
+      ],
+      [
+        '선택된 탭 다시 누름',
+        '/bids?sort=price',
+        () => raise(SearchResultBar, 'update:sort', 'price'),
+      ],
+      [
+        '같은 값 「적용」',
+        '/bids?agency=x',
+        () => raise(SearchFilterPanel, 'apply', applyOf({ agency: 'x' })),
+      ],
+      ['빈 채로 「초기화」', '/bids', () => clickButton('초기화')],
+      [
+        'page=0&sort=foo에서 update:sort latest',
+        '/bids?page=0&sort=foo',
+        () => raise(SearchResultBar, 'update:sort', 'latest'),
+      ],
+    ]
+
+    it.each(SAME_CASES)(
+      '[11] 같은 조건(%s)이 오면 주소 이동도 호출도 없다',
+      async (_name, path, act) => {
+        await mountAt(path)
+        expect(searchBids).toHaveBeenCalledTimes(1)
+
+        await act()
+
+        expect(searchBids).toHaveBeenCalledTimes(1)
+        expect(url()).toBe(decodeURIComponent(path))
+      },
+    )
+  })
+
+  describe('뒤로·앞으로·패널 맞춤', () => {
+    it('[12] 필터 A 적용 → B 적용 → 뒤로 가면 패널 칸이 A이고 A 조건으로 부른다', async () => {
+      await mountAt('/bids')
+      await raise(SearchFilterPanel, 'apply', applyOf({ agency: 'A' }))
+      await raise(SearchFilterPanel, 'apply', applyOf({ agency: 'B' }))
+      expect(searchBids).toHaveBeenCalledTimes(3)
+
+      await goBack()
+
+      expect(searchBids).toHaveBeenCalledTimes(4)
+      expect(calls()[3]).toEqual({ agency: 'A', sort: 'latest', page: 1 })
+      expect(agencyInput().element.value).toBe('A')
+    })
+
+    it('[12] 앞으로 가면 패널 칸이 B이고 B 조건으로 부른다', async () => {
+      await mountAt('/bids')
+      await raise(SearchFilterPanel, 'apply', applyOf({ agency: 'A' }))
+      await raise(SearchFilterPanel, 'apply', applyOf({ agency: 'B' }))
+      expect(searchBids).toHaveBeenCalledTimes(3)
+      await goBack()
+
+      await goForward()
+
+      expect(searchBids).toHaveBeenCalledTimes(5)
+      expect(calls()[4]).toEqual({ agency: 'B', sort: 'latest', page: 1 })
+      expect(agencyInput().element.value).toBe('B')
+    })
+
+    it('[13] 패널 칸에 값만 넣고 정렬을 바꿔도 칸 값은 그대로다', async () => {
+      await mountAt('/bids')
+      expect(agencyInput().exists()).toBe(true)
+      await agencyInput().setValue('입력 중')
+
+      await raise(SearchResultBar, 'update:sort', 'price')
+
+      expect(url()).toBe('/bids?sort=price')
+      expect(agencyInput().element.value).toBe('입력 중')
+    })
+
+    it('[13] 패널 칸에 값만 넣고 쪽을 바꿔도 칸 값은 그대로다', async () => {
+      await mountAt('/bids')
+      await answer(0, body({ totalCount: 100 }))
+      expect(agencyInput().exists()).toBe(true)
+      await agencyInput().setValue('입력 중')
+
+      await raise(ListPagination, 'update:page', 3)
+
+      expect(url()).toBe('/bids?page=3')
+      expect(agencyInput().element.value).toBe('입력 중')
+    })
+  })
+
+  describe('요청 경쟁', () => {
+    it('[14] 정렬을 closeAt → price로 빠르게 바꾸면 응답이 price → closeAt 순이어도 price 결과만 보인다', async () => {
+      await mountAt('/bids')
+      await raise(SearchResultBar, 'update:sort', 'closeAt')
+      await raise(SearchResultBar, 'update:sort', 'price')
+      expect(searchBids).toHaveBeenCalledTimes(3)
+      expect(calls()[2]).toEqual({ sort: 'price', page: 1 })
+
+      await answer(2, body({ items: [bid(31, { title: '금액순 응답 공고' })], totalCount: 1 }))
+      await answer(1, body({ items: [bid(32, { title: '마감순 응답 공고' })], totalCount: 1 }))
+
+      expect(wrapper.text()).toContain('금액순 응답 공고')
+      expect(wrapper.text()).not.toContain('마감순 응답 공고')
+    })
+  })
+
+  describe('상태 연결', () => {
+    it('[15] 부르는 중에는 스켈레톤이 보이고 건수·기준 시각은 없다', async () => {
+      await mountAt('/bids')
+
+      expect(wrapper.findAllComponents(BidCardSkeleton).length).toBeGreaterThan(0)
+      expect(wrapper.text()).not.toMatch(/검색 결과 [\d,]+건/)
+      expect(wrapper.find('.v-chip').exists()).toBe(false)
+      expect(wrapper.text()).not.toContain('기준')
+    })
+
+    it('[15] 성공하면 카드와 「검색 결과 1,284건」과 기준 시각 알약이 보인다', async () => {
+      await mountAt('/bids')
+
+      await answer(0, body({ totalCount: 1284 }))
+
+      expect(wrapper.findAllComponents(BidCard)).toHaveLength(2)
+      expect(wrapper.text()).toContain('테스트 공고 1')
+      expect(wrapper.text()).toContain('검색 결과 1,284건')
+      expect(wrapper.find('.v-chip').text()).toBe('12월 3일 10:00 기준')
+    })
+
+    it('[15] 성공하면 응답의 page·size·totalCount가 페이지 컴포넌트 속성이 된다', async () => {
+      await mountAt('/bids')
+
+      await answer(0, body({ page: 1, size: 10, totalCount: 1284 }))
+
+      expect(child(ListPagination).props()).toEqual({ page: 1, size: 10, totalCount: 1284 })
+    })
+
+    it('[15] 실패하면 「공고를 불러오지 못했어요」가 보인다', async () => {
+      await mountAt('/bids')
+
+      await fail(0, new ApiError({ code: 'NETWORK_ERROR', message: '네트워크 오류', status: 0 }))
+
+      expect(wrapper.text()).toContain('공고를 불러오지 못했어요')
+      expect(wrapper.findAllComponents(BidCard)).toHaveLength(0)
+    })
+
+    it('[16] 실패 뒤 「다시 시도」를 누르면 같은 파라미터로 한 번 더 부르고 주소는 그대로다', async () => {
+      await mountAt('/bids?keyword=a&page=2')
+      await fail(0, new ApiError({ code: 'NETWORK_ERROR', message: '네트워크 오류', status: 0 }))
+      expect(wrapper.text()).toContain('공고를 불러오지 못했어요')
+
+      await clickButton('다시 시도')
+
+      expect(searchBids).toHaveBeenCalledTimes(2)
+      expect(calls()[1]).toEqual(calls()[0])
+      expect(url()).toBe('/bids?keyword=a&page=2')
+    })
+  })
+
+  describe('첫 쪽으로·필터 초기화 버튼', () => {
+    const PAST_END = body({ items: [], page: 9, totalCount: 41 })
+
+    it('[17] 쪽 초과 응답(빈 목록·41건)이면 페이지 줄이 없다', async () => {
+      await mountAt('/bids?keyword=a&page=9')
+
+      await answer(0, PAST_END)
+
+      expect(wrapper.text()).toContain('이 쪽에는 공고가 없어요')
+      expect(hasPagination()).toBe(false)
+    })
+
+    it('[17] 「첫 쪽으로」를 누르면 주소가 keyword=a만 남고 한 번 부른다', async () => {
+      await mountAt('/bids?keyword=a&page=9')
+      await answer(0, PAST_END)
+
+      await raise(SearchResultList, 'first-page')
+
+      expect(searchBids).toHaveBeenCalledTimes(2)
+      expect(calls()[1]).toEqual({ keyword: 'a', sort: 'latest', page: 1 })
+      expect(url()).toBe('/bids?keyword=a')
+    })
+
+    it.each([
+      ['패널 조건이 주소에 있으면', true, '/bids?keyword=a&agency=x'],
+      ['패널 조건이 주소에 없으면', false, '/bids?keyword=a'],
+    ])('[18] 0건 응답이고 %s 결과 목록의 hasFilter는 %s다', async (_name, hasFilter, path) => {
+      await mountAt(path)
+
+      await answer(0, body({ items: [], totalCount: 0 }))
+
+      expect(wrapper.text()).toContain('조건에 맞는 공고가 없어요')
+      expect(child(SearchResultList).props('hasFilter')).toBe(hasFilter)
+    })
+  })
+
+  describe('라우트·제목', () => {
+    it('[19] 실제 라우터로 /bids를 열면 이 화면이 열리고 라우트 이름은 bids다', async () => {
+      await realRouter.push('/bids?keyword=시스템')
+      await realRouter.isReady()
+      wrapper = mount({ render: () => h(RouterView) }, { global: { plugins: [realRouter] } })
+      await settle()
+
+      expect(searchBids).toHaveBeenCalledTimes(1)
+      expect(realRouter.currentRoute.value.name).toBe('bids')
+      expect(wrapper.find('h1').text()).toBe('공고 검색')
+    })
+
+    it('[19] h1은 「공고 검색」 하나다', async () => {
+      await mountAt('/bids')
+      await answer(0)
+
+      const headings = wrapper.findAll('h1')
+
+      expect(headings).toHaveLength(1)
+      expect(headings[0].text()).toBe('공고 검색')
+    })
+
+    it('[19] 결과 칸에는 로딩 중에도 h2 「검색 결과」가 있다', async () => {
+      await mountAt('/bids')
+
+      const headings = wrapper.findAll('h2').filter((h) => h.text() === '검색 결과')
+
+      expect(headings).toHaveLength(1)
+    })
+
+    it('[19] 응답 totalCount가 size 이하면 페이지 줄이 없다', async () => {
+      await mountAt('/bids')
+
+      await answer(0, body({ size: 20, totalCount: 20 }))
+
+      expect(wrapper.findAllComponents(BidCard)).toHaveLength(2)
+      expect(hasPagination()).toBe(false)
+    })
+
+    // 리뷰 제안으로 더한 회귀 테스트 (승인된 케이스 표 밖): 떠나는 이동에서 빈 조건으로 헛검색하지 않는다.
+    // 지금은 Vue가 부모(RouterView)를 먼저 갱신해 이 화면의 감시가 돌지 않아서, 화면의 route.name 가드 없이도 통과한다.
+    it('[19] /bids에서 상세(/bids/:bidNo)로 떠날 때 다시 부르지 않는다', async () => {
+      await mountAt('/bids?keyword=a')
+      await answer(0)
+
+      await navigate(() => router.push('/bids/R26BK00000001'))
+
+      expect(searchBids).toHaveBeenCalledTimes(1)
+    })
+  })
+})
