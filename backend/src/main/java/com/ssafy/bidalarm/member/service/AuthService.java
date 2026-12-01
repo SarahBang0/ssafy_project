@@ -89,9 +89,12 @@ public class AuthService {
     return new LoginResponse(access.token(), toMemberInfo(member));
   }
 
-  /** 로그아웃. FR-USER-02.5 (빈 껍데기) */
+  /** 로그아웃: 쿠키가 있으면 그 Refresh 행만 삭제한다. FR-USER-02.5 */
   public void logout(String refreshToken) {
-    throw new UnsupportedOperationException();
+    if (refreshToken == null || refreshToken.isEmpty()) {
+      return;
+    }
+    memberMapper.deleteRefreshToken(refreshTokenProvider.hash(refreshToken));
   }
 
   private MemberInfo toMemberInfo(MemberRow member) {
