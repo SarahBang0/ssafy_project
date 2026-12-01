@@ -27,4 +27,8 @@
     JOIN company c ON c.id = m.company_id
     WHERE r.token_hash = #{tokenHash} AND r.expires_at &gt; #{now}
   </select>
+
+  <delete id="deleteRefreshToken">
+    DELETE FROM refresh_token WHERE token_hash = #{tokenHash}
+  </delete>
 </mapper>
