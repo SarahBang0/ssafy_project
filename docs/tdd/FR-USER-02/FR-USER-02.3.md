@@ -1,5 +1,5 @@
 # FR-USER-02.3 보호 API 인증
-이슈 #151 · PR (미정) · 수용 기준 [USER.md 「FR-USER-02.3」](../../requirements/USER.md) · 결정 [D-58](../../decisions/D-58-보호-API-인증-구조.md) · 커밋 Red (미정) / Green (미정) · `--fast`
+이슈 #151 · PR (미정) · 수용 기준 [USER.md 「FR-USER-02.3」](../../requirements/USER.md) · 결정 [D-58](../../decisions/D-58-보호-API-인증-구조.md) · 커밋 수용 기준 5561c2d / Red 01bf1e5 / Green c7225b5 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 | 질문 | 대안 | 고른 것 | 이유 |
@@ -25,4 +25,4 @@
 | 10 | 정상 | - | `GET /v3/api-docs` | Bearer 보안 스킴(`bearerAuth`, http·bearer·JWT) 있음 |
 
 ## 결과
-(미정)
+테스트 20/20 통과 (전체 395) · 리뷰 ✅ 반려 0 · 리팩터링 제안 2건(`Authorization` 상수화, `/api/auth/` 접두어 한 곳 관리) 적용 안 함 · 범위 밖 2건 → backlog (`/api/bids/*` 공개 규칙이 MATCH-01 `/api/bids/recommended`까지 엶, CORS preflight) · Red 때 Security 기본 설정이 기존 `@WebMvcTest` 27개를 401로 깨뜨림 → 테스트 파일은 그대로 두고 테스트 자원 `AutoConfigureWebMvc.imports`에 `SecurityConfig`(Red)·`AuthConfig`·`ClockConfig`(Green)를 적어 해결 (사용자 승인)
