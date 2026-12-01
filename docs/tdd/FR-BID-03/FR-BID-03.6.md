@@ -1,5 +1,5 @@
 # FR-BID-03.6 상세 글자 함수 (순수 함수)
-이슈 #181 · PR (미정) · 수용 기준 [BID.md 「FR-BID-03.6」](../../requirements/BID.md) · 커밋 수용 기준·케이스 표 (이 커밋) / Red (미정) / Green (미정) · `--fast`(케이스 표 승인 뒤)
+이슈 #181 · PR (미정) · 수용 기준 [BID.md 「FR-BID-03.6」](../../requirements/BID.md) · 커밋 수용 기준·케이스 표 ffea04d / Red 9413642 / Green 92af36d · `--fast`(케이스 표 승인 뒤)
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 | 질문 | 대안 | 고른 것 | 이유 |
@@ -23,5 +23,9 @@
 | 9 | 정상·경계 | 「D-day」·「D-1」·「D-3」 / 「D-4」·「D-10」 / 「마감」 / null | `ddayUrgency(값)` | `'urgent'` / `'normal'` / `'closed'` / null |
 | 10 | 예외 (명세에 없음 → 정함) | `''` / `'D-'` / `'abc'` / undefined | `ddayUrgency` | 모두 null |
 
-## 결과
-(미정)
+## 결과 (2026-12-01)
+- 테스트: `dateText.spec.js` 19개 + `moneyText.spec.js` 10개(묶음 펼침) × 실행 환경 시간대 UTC·Asia/Seoul = 58개 새로 통과. 전체 159개 통과, `npm run check` 통과.
+- 구현: `formatDateTime`은 기존 `toDate`·`kstParts`로 KST 부분만 쓰고 연도도 KST끼리 비교한다. `ddayUrgency`는 「마감」·「D-day」 다음 `/^D-(\d+)$/`로 날수를 읽어 3 이하면 긴급이다. `formatAmount`는 카드의 `hasAmount` 기준 뒤 `formatWon`. 카드 함수 본문은 그대로.
+- 리뷰: ✅ 승인, 반려 0. Red 이후 테스트 변경 없음. 범위 밖 0.
+- 리팩터링 제안 1건 적용 안 함: 「3일」 기준(`URGENT_DAYS`)이 `BidCard.vue`와 `dateText.js` 두 곳 → 카드가 `ddayUrgency`를 쓰게 바꾸는 backlog 줄(12/01)에서 하나로 합친다.
+- 수용 기준 밖 경계 (리뷰 「확인 필요」, 고치지 않음): 잘못된 `now`는 RangeError (`formatDday`와 같음, 화면은 열 때 `new Date()` 한 번, 정한 것 33번) · `'D-03'`도 긴급 (`formatDday`는 만들지 않음).
