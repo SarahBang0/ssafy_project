@@ -1,5 +1,5 @@
 # FR-BID-03.7 상세 API 모듈
-이슈 #182 · PR (미정) · 수용 기준 [BID.md 「FR-BID-03.7」](../../requirements/BID.md) · 커밋 수용 기준·케이스 표 (이 커밋) / Red (미정) / Green (미정) · `--fast`(케이스 표 승인 뒤)
+이슈 #182 · PR (미정) · 수용 기준 [BID.md 「FR-BID-03.7」](../../requirements/BID.md) · 커밋 수용 기준·케이스 표 33a41bc / Red 50ab4cc / Green 0dcc6f8 · `--fast`(케이스 표 승인 뒤)
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 | 질문 | 대안 | 고른 것 | 이유 |
@@ -23,5 +23,8 @@ http 인스턴스의 adapter를 가짜로 바꿔 요청 config를 붙잡고 공�
 | 7 | 정상 (캐시 없음, 정한 것 31번) | 같은 공고번호 | `getBidDetail` 두 번 | 요청도 두 번 |
 | 8 | 정상 (목 상수) | `BID_DETAIL_MOCK` | 키·값 확인 | 07 「공고 상세」 19개 키와 정확히 같음. 샘플 `001` 값(제목 「국세청 AI 시스템 구축 ISMP 수립」·변경공고·국세청·조달청·1401818182·1553562760·`2026-11-11T10:00:00+09:00`·`2026-11-11T11:00:00+09:00`·일반경쟁·협상 낙찰방법·`isNegotiation` true·원문 URL), `status` `'ACTIVE'`, `attachments` 2개(`fileName`·`url`, 지어낸 값), `collectedAt` `2026-12-03T10:00:00+09:00`(지어낸 값), `watched` false, `memo` null |
 
-## 결과
-(미정)
+## 결과 (2026-12-01)
+- 테스트: `api/__tests__/bids.spec.js` 16개(묶음 펼침) 새로 통과. 전체 117개 통과, `npm run check`·`npm run build` 통과.
+- 구현: `getBidDetail`은 빈 값(`bidNo === '' || bidNo == null`)이면 `Promise.reject(new ApiError(…))`, 아니면 `http.get(`/bids/${encodeURIComponent(bidNo)}`)` 결과를 그대로 돌려준다. `BID_DETAIL_MOCK`은 07 순서로 19개 키, 첨부 2개·`collectedAt`은 지어낸 값이라고 주석.
+- 리뷰: ✅ 승인, 반려 0. Red 이후 테스트 변경 없음. 범위 밖 0. 리팩터링 제안 없음.
+- 수용 기준 밖 경계 (리뷰 「확인 필요」, 고치지 않음): 빈 값은 동기 예외가 아니라 reject라 03.12는 `await`·`catch` 한 곳에서 처리하면 된다.
