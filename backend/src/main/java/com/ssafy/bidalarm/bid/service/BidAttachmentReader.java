@@ -13,7 +13,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-/** 공고 첨부파일 읽기 . FR-BID-03.3 · FR-BID-03.5 */
+/** 공고 첨부파일 읽기 (최신 차수 raw_json의 ntceSpecDocUrl·ntceSpecFileNm 1~10). FR-BID-03.3 · FR-BID-03.5 */
 @Component
 public class BidAttachmentReader {
 
