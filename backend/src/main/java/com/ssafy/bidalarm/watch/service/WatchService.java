@@ -15,8 +15,9 @@ import org.springframework.stereotype.Service;
 /**
  * 공고 찜·해제. FR-WATCH-01.1
  *
- * <p>일부러 {@code @Transactional}을 붙이지 않는다. 문장 하나하나가 따로 커밋되므로, 동시 요청 때문에 INSERT가 UK에 막혀도 그 뒤의 다시 읽기가
- * 깨진 트랜잭션 안에서 돌지 않는다.
+ * <p>일부러 {@code @Transactional}을 붙이지 않는다. 붙이면 MySQL(기본 격리 수준 REPEATABLE READ)에서 UK 충돌 뒤의 다시 읽기가 첫
+ * SELECT 때의 스냅샷을 봐서, 동시 요청이 방금 넣은 행이 보이지 않고 500이 난다. 테스트 H2는 READ COMMITTED라 {@code
+ * WatchAddRaceTest}로는 잡히지 않으니 이 주석이 안전장치다 (#302 리뷰).
  */
 @Service
 public class WatchService {
