@@ -104,3 +104,62 @@ export function parseSearchQuery(query) {
     }),
   }
 }
+
+// FR-BID-02.9 검색 조건 → 주소 쿼리·요청 파라미터 (순수 함수).
+// 받은 조건은 다시 검사하지 않는다 (정리는 02.8·패널 검증·검색창). size·모르는 키는 쓰지 않는다.
+
+// 07 쿼리 순서. 두 함수의 출력 키 순서가 이 배열을 따른다.
+const QUERY_KEYS = [
+  'keyword',
+  'agency',
+  'minPrice',
+  'maxPrice',
+  'closeFrom',
+  'closeTo',
+  'category',
+  'negotiation',
+  'includeClosed',
+  'sort',
+  'page',
+]
+
+// 빈 글자·undefined·null·false는 값 없음. 예산 0은 값이다.
+function hasValue(value) {
+  return value !== undefined && value !== null && value !== '' && value !== false
+}
+
+// 07 순서로 값이 있는 칸만 [키, 값] 쌍으로 모은다
+function valueEntries(condition) {
+  return QUERY_KEYS.filter((key) => hasValue(condition[key])).map((key) => [key, condition[key]])
+}
+
+// 주소에서는 기본값(page 1, sort latest)을 생략한다
+function isDefaultInQuery(key, value) {
+  return (key === 'page' && value === 1) || (key === 'sort' && value === 'latest')
+}
+
+/**
+ * 검색 조건 → 주소 쿼리 (값은 모두 글자, page 1·sort latest는 생략)
+ * @param {object} condition 02.8 출력 모양의 검색 조건
+ */
+export function toSearchQuery(condition) {
+  return Object.fromEntries(
+    valueEntries(condition)
+      .filter(([key, value]) => !isDefaultInQuery(key, value))
+      .map(([key, value]) => [key, String(value)]),
+  )
+}
+
+/**
+ * 검색 조건 → 요청 파라미터 (값은 원래 타입, sort·page는 늘 담음)
+ * @param {object} condition 02.8 출력 모양의 검색 조건
+ */
+export function toSearchParams(condition) {
+  return Object.fromEntries(
+    valueEntries({
+      ...condition,
+      sort: condition.sort ?? 'latest',
+      page: condition.page ?? 1,
+    }),
+  )
+}

@@ -380,6 +380,7 @@
 - `size`는 쓰지 않는다 (정한 것 40번).
 - 왕복: `{ sort: 'closeAt', category: '정보통신', page: 2 }` → 주소 쿼리 → 02.8 → 같은 조건.
 - 기본값 (정한 것 41번): 주소 쿼리에서는 `page` 1과 `sort` `latest`를 생략하고, 요청 파라미터에는 `page`·`sort`를 늘 담는다. `{}` → 주소 `{}`, 요청 `{ page: 1, sort: 'latest' }`.
+- → 코드는 02.8과 같은 `utils/searchQuery.js`의 두 함수: 주소 쿼리 `toSearchQuery(condition)`(값은 모두 글자), 요청 파라미터 `toSearchParams(condition)`(값은 원래 타입, 숫자·참거짓 그대로). 두 출력 모두 키를 07 쿼리 순서(keyword·agency·minPrice·maxPrice·closeFrom·closeTo·category·negotiation·includeClosed·sort·page)로 둔다. 받은 조건은 다시 검사하지 않는다 (정리는 02.8·패널 검증·검색창). 빈 글자·`undefined`·`null`·false는 값 없음이고 예산 0은 값이다. 없는 `page`는 1이다 (`/tdd` 2026-12-01).
 
 ### FR-BID-02.10 검색 API 모듈
 - `api/` 모듈의 검색 함수가 `GET /bids`(baseURL `/api`)를 02.9의 요청 파라미터와 함께 부르고, 공통 응답 처리(레이아웃 chore)가 꺼낸 `data`를 돌려준다. 컴포넌트는 Axios를 직접 부르지 않는다. 테스트: HTTP 인스턴스를 목으로 바꿔 확인한다.
