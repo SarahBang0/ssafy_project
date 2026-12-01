@@ -5,6 +5,7 @@ import { RouterView, createMemoryHistory, createRouter } from 'vue-router'
 
 import ApiError from '@/api/ApiError'
 import { searchBids } from '@/api/bids'
+import { getCategories } from '@/api/categories'
 import BidCard from '@/components/BidCard.vue'
 import BidCardSkeleton from '@/components/BidCardSkeleton.vue'
 import ListPagination from '@/components/ListPagination.vue'
@@ -20,6 +21,9 @@ import BidSearchView from '@/views/BidSearchView.vue'
 // 자식 이벤트는 findComponent(...).vm.$emit(...)로 올리고, 화면 값(검색창·탭·패널 칸·글자)은 DOM으로 본다.
 
 vi.mock('@/api/bids')
+// 02.21: 분류 목록 API도 목으로 바꾼다 (실제 http를 부르지 않게). 기본은 끝나지 않는 Promise라 선택지는 비어 있고,
+// 02.21 테스트가 필요할 때 응답을 바꿔 준다. (옛 화면은 응답 객체를 그대로 선택지로 넘기므로 기본을 객체로 두면 기존 테스트가 깨진다.)
+vi.mock('@/api/categories')
 
 const COLLECTED_AT = '2026-12-03T10:00:00+09:00'
 
@@ -112,6 +116,8 @@ async function mountAt(path, usedRouter = createTestRouter()) {
 
 beforeEach(() => {
   requests = []
+  vi.mocked(getCategories).mockReset()
+  vi.mocked(getCategories).mockImplementation(() => new Promise(() => {}))
   vi.mocked(searchBids).mockReset()
   vi.mocked(searchBids).mockImplementation(() => {
     const pending = deferred()
@@ -575,5 +581,78 @@ describe('BidSearchView (FR-BID-02.17)', () => {
 
       expect(searchBids).toHaveBeenCalledTimes(1)
     })
+  })
+})
+
+// FR-BID-02.21 분류 선택지 API 연결: 들어올 때 한 번 받아 패널 선택지로 넣는다.
+// [10]~[12]는 회귀 보호라 지금 코드로도 통과할 수 있다.
+describe('BidSearchView (FR-BID-02.21)', () => {
+  // 02.21 [3]의 입력과 그 변환 결과 (변환 함수의 테스트와 같은 값)
+  const CATEGORY_RESPONSE = {
+    groups: [
+      {
+        largeName: '용역',
+        count: 3,
+        categories: [
+          { name: 'SW 및 시스템 개발', count: 2 },
+          { name: '교육서비스', count: 1 },
+        ],
+      },
+      { largeName: null, count: 0, categories: [{ name: '임대', count: 0 }] },
+    ],
+    collectedAt: COLLECTED_AT,
+  }
+  const CATEGORY_ITEMS = [
+    { type: 'subheader', title: '용역' },
+    { title: 'SW 및 시스템 개발 (2)', value: 'SW 및 시스템 개발' },
+    { title: '교육서비스 (1)', value: '교육서비스' },
+    { type: 'subheader', title: '기타' },
+    { title: '임대 (0)', value: '임대' },
+  ]
+  const categoryError = () =>
+    new ApiError({ code: 'INTERNAL_ERROR', message: '서버 오류가 발생했습니다.', status: 500 })
+
+  it('[9] /bids에 들어오면 분류 API를 한 번 부르고 패널 선택지가 변환 결과다', async () => {
+    vi.mocked(getCategories).mockResolvedValue(CATEGORY_RESPONSE)
+
+    await mountAt('/bids')
+
+    expect(getCategories).toHaveBeenCalledTimes(1)
+    expect(child(SearchFilterPanel).props('categories')).toStrictEqual(CATEGORY_ITEMS)
+  })
+
+  it('[10] 필터 적용 → 쪽 이동 → 뒤로 가기를 해도 분류 API는 여전히 한 번이다', async () => {
+    vi.mocked(getCategories).mockResolvedValue(CATEGORY_RESPONSE)
+    await mountAt('/bids')
+    await answer(0, body({ totalCount: 100 }))
+
+    await raise(SearchFilterPanel, 'apply', applyOf({ agency: 'A' }))
+    await answer(1, body({ totalCount: 100 }))
+    await raise(ListPagination, 'update:page', 2)
+    expect(searchBids).toHaveBeenCalledTimes(3)
+    await goBack()
+
+    expect(searchBids).toHaveBeenCalledTimes(4)
+    expect(getCategories).toHaveBeenCalledTimes(1)
+  })
+
+  it('[11] 분류 API가 실패(500)하면 패널 선택지는 빈 배열이고 검색 결과는 나온다', async () => {
+    vi.mocked(getCategories).mockRejectedValue(categoryError())
+
+    await mountAt('/bids')
+    await answer(0)
+
+    expect(child(SearchFilterPanel).props('categories')).toStrictEqual([])
+    expect(wrapper.findAllComponents(BidCard)).toHaveLength(2)
+  })
+
+  it('[12] 분류 API가 실패해도 /bids?category=교육서비스는 그 분류로 검색하고 패널 칸에 「교육서비스」가 보인다', async () => {
+    vi.mocked(getCategories).mockRejectedValue(categoryError())
+
+    await mountAt('/bids?category=교육서비스')
+
+    expect(searchBids).toHaveBeenCalledTimes(1)
+    expect(searchBids).toHaveBeenCalledWith({ category: '교육서비스', sort: 'latest', page: 1 })
+    expect(wrapper.find('.v-select__selection').text()).toBe('교육서비스')
   })
 })
