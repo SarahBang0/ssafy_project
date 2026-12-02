@@ -1,13 +1,16 @@
 <script setup>
-// 내 조건 화면 (FR-USER-04.8·04.9). 제목·안내 아래에 불러오기(getConditions) 상태에 따라 로딩·오류·폼을 그린다.
+// 내 조건 화면 (FR-USER-04.8·04.9·04.10). 제목·안내 아래에 불러오기(getConditions) 상태에 따라 로딩·오류·폼을 그린다.
 // 들어올 때마다 부른다(스토어에 조건을 두지 않는다). 「빈」 상태는 없다: 저장한 적 없으면 빈 조건 폼이다.
-// 예산·분류·협상 칸은 04.10, 저장은 04.11이 ConditionsForm에 더한다.
+// 분류 선택지(getCategories)는 조건과 나란히, 따로 부른다. 실패해도 폼은 그대로 쓰고 분류 칸만 다시 시도를 보인다.
+// 저장은 04.11이 ConditionsForm에 더한다.
 import { ref, shallowRef } from 'vue'
 
+import { getCategories } from '@/api/categories'
 import { getConditions } from '@/api/companies'
 import ConditionsForm from '@/components/conditions/ConditionsForm.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import { useAuthStore } from '@/stores/auth'
+import { toCategoryItems } from '@/utils/categoryItems'
 
 const SKELETON_ROW_COUNT = 4
 
@@ -45,7 +48,35 @@ function retry() {
   load()
 }
 
+// 분류 선택지: 'loading' | 'ready' | 'error'. 조건과 따로 부르고 마지막 요청의 응답만 반영한다.
+const categoryPhase = ref('loading')
+const categoryItems = shallowRef([])
+const categoriesRetrying = ref(false)
+let categorySeq = 0
+
+async function loadCategories() {
+  const seq = ++categorySeq
+  try {
+    const result = await getCategories()
+    if (seq !== categorySeq) return
+    categoryItems.value = toCategoryItems(result?.groups)
+    categoryPhase.value = 'ready'
+  } catch {
+    if (seq !== categorySeq) return
+    categoryPhase.value = 'error'
+  } finally {
+    if (seq === categorySeq) categoriesRetrying.value = false
+  }
+}
+
+// 다시 부르는 동안은 버튼이 비활성이라 이벤트가 오지 않는다
+function retryCategories() {
+  categoriesRetrying.value = true
+  loadCategories()
+}
+
 load()
+loadCategories()
 </script>
 
 <template>
@@ -58,7 +89,15 @@ load()
     </div>
     <v-row>
       <v-col cols="12" md="8" lg="6">
-        <ConditionsForm v-if="phase === 'ready'" :conditions="conditions" />
+        <ConditionsForm
+          v-if="phase === 'ready'"
+          :conditions="conditions"
+          :category-items="categoryItems"
+          :categories-loading="categoryPhase === 'loading'"
+          :categories-failed="categoryPhase === 'error'"
+          :categories-retrying="categoriesRetrying"
+          @retry-categories="retryCategories"
+        />
         <v-card v-else variant="outlined" class="pa-6">
           <!-- 로딩: 읽기 프로그램에는 한 번만 알리고, 스켈레톤 조각은 감춘다 -->
           <div v-if="phase === 'loading'" role="status">

@@ -105,7 +105,7 @@ describe('CompanyConditionsView 불러오기 (FR-USER-04.9)', () => {
 
       second.resolve(CONDITIONS)
       await flushPromises()
-      expect(w.text()).not.toContain('불러오지 못했어요')
+      expect(w.text()).not.toContain('내 조건을 불러오지 못했어요')
       expect(chipsOf(w, 'conditions-include-keyword')).toEqual(['클라우드', 'AI 보안', '데이터'])
     },
   )
