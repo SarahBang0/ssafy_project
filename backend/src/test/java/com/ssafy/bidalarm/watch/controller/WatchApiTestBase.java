@@ -369,7 +369,7 @@ public abstract class WatchApiTestBase {
   }
 
   /** 정렬·페이지 테스트용 공고 번호. n은 1~{@value #SORT_BID_COUNT}. */
-  static String sortBidNo(int n) {
+  protected static String sortBidNo(int n) {
     return String.format("R26BK%08d", 100 + n);
   }
 
@@ -391,13 +391,13 @@ public abstract class WatchApiTestBase {
   }
 
   /** {@link #sortBidNo}(n) 공고에 차수 000 하나를 넣는다. closeAt은 "2026-12-03 10:00:00" 꼴이고 null이면 마감 없음. */
-  void insertSortBid(int n, String status, String closeAt) {
+  protected void insertSortBid(int n, String status, String closeAt) {
     insertBid(sortBidNo(n));
     insertNotice(sortBidNo(n), "000", status, "CANCELED".equals(status) ? "취소공고" : "일반공고", closeAt);
   }
 
   /** ACTIVE 공고를 넣고 김철수 회사(9001)가 찜한 행의 watch.id를 돌려준다. */
-  long insertSortBidWatch(int n, String closeAt) {
+  protected long insertSortBidWatch(int n, String closeAt) {
     insertSortBid(n, "ACTIVE", closeAt);
     return insertBidWatch(COMPANY_A, sortBidNo(n), KIM);
   }
