@@ -24,4 +24,24 @@
     VALUES ('PRE_SPEC', 'SUCCESS', #{rangeStart}, #{rangeEnd}, #{startedAt})
   </insert>
 
+  <insert id="insertRunning" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO collect_log (job_type, status, range_start, range_end, started_at)
+    VALUES (#{jobType}, 'RUNNING', #{rangeStart}, #{rangeEnd}, #{startedAt})
+  </insert>
+
+  <update id="updateSuccess">
+    UPDATE collect_log
+    SET status = 'SUCCESS', inserted_count = #{insertedCount}, updated_count = #{updatedCount},
+        failed_count = #{failedCount}, retry_count = #{retryCount}, finished_at = #{finishedAt}
+    WHERE id = #{id} AND status = 'RUNNING'
+  </update>
+
+  <update id="updateFailed">
+    UPDATE collect_log
+    SET status = 'FAILED', error_code = #{errorCode}, error_message = #{errorMessage},
+        inserted_count = #{insertedCount}, updated_count = #{updatedCount},
+        failed_count = #{failedCount}, retry_count = #{retryCount}, finished_at = #{finishedAt}
+    WHERE id = #{id} AND status = 'RUNNING'
+  </update>
+
 </mapper>
