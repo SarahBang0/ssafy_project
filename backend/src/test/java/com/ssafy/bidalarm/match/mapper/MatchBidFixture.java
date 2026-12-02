@@ -43,6 +43,26 @@ class MatchBidFixture {
         categoryMidName);
   }
 
+  /** 수요기관명이 있는 공고 (마감·낙찰방법 없음). */
+  void insertWithAgency(String bidNo, String title, String demandAgencyName) {
+    insert(bidNo, "000", "ACTIVE", title, null);
+    jdbc.update(
+        "UPDATE bid_notice SET demand_agency_name = ? WHERE bid_no = ? AND bid_ord = '000'",
+        demandAgencyName,
+        bidNo);
+  }
+
+  /** 추정가격·배정예산이 있는 공고 (둘 다 null 가능, 마감 없음). */
+  void insertWithAmount(String bidNo, String title, Long estimatedPrice, Long budgetAmount) {
+    insert(bidNo, "000", "ACTIVE", title, null);
+    jdbc.update(
+        "UPDATE bid_notice SET estimated_price = ?, budget_amount = ?"
+            + " WHERE bid_no = ? AND bid_ord = '000'",
+        estimatedPrice,
+        budgetAmount,
+        bidNo);
+  }
+
   void insert(String bidNo, String bidOrd, String status, String title, String closeAt) {
     insert(bidNo, bidOrd, status, title, closeAt, null, null);
   }

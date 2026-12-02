@@ -2,6 +2,12 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.ssafy.bidalarm.match.mapper.RecommendedBidMapper">
 
+  <sql id="displayPrice">
+    CASE WHEN bn.estimated_price &gt; 1 THEN bn.estimated_price
+         WHEN bn.budget_amount &gt; 1 THEN bn.budget_amount
+         ELSE NULL END
+  </sql>
+
   <sql id="baseWhere">
     FROM bid_notice bn
     WHERE <include refid="com.ssafy.bidalarm.bid.mapper.BidNoticeMapper.latestOrdOnly"><property name="alias" value="bn"/></include>
@@ -9,6 +15,19 @@
       AND (bn.close_at IS NULL OR bn.close_at &gt;= #{now})
     <if test="negotiationCode != null">
       AND bn.award_method_code = #{negotiationCode}
+    </if>
+    <foreach collection="excludeWords" item="words">
+      AND NOT (
+      <foreach collection="words" item="w" separator=" AND ">
+        LOWER(bn.title) LIKE CONCAT('%', LOWER(#{w}), '%') ESCAPE '!'
+      </foreach>
+      )
+    </foreach>
+    <if test="budgetMin != null">
+      AND (<include refid="displayPrice"/>) &gt;= #{budgetMin}
+    </if>
+    <if test="budgetMax != null">
+      AND (<include refid="displayPrice"/>) &lt;= #{budgetMax}
     </if>
   </sql>
 
