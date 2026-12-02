@@ -1,5 +1,5 @@
 # FR-DATA-09.1 사전규격 Client: 요청·응답
-이슈 #323 · PR (미정, #329 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-09.1」](../../requirements/DATA.md) · 커밋 Red (미정) / Green (미정) · `--fast`
+이슈 #323 · PR (미정, #329 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-09.1」](../../requirements/DATA.md) · 커밋 수용 기준 d6c2b5f / Red 2b34b83 / Green 378ffba · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 | 질문 | 대안 | 고른 것 | 이유 |
@@ -22,4 +22,4 @@
 | 10 | 정상 | 설정을 주지 않음 | 빈 생성 | 사전규격 주소 기본값 `https://apis.data.go.kr/1230000/ao/HrcspSsstndrdInfoService` (공고 주소와 따로) |
 
 ## 결과
-(미정)
+테스트 19/19 통과 (전체 백엔드 923) · 리뷰 ✅ 반려 0 · Red 뒤 테스트 변경 1건: 케이스 10 러너에서 `G2bClientConfig` 대신 `G2bClientProperties.defaults()` 빈 (`ApplicationContextRunner`에 변환기가 없어 `@Value Duration` "5s"가 안 바뀜, 지은 승인, 리뷰 "허용, 공고 주소 쪽 검증만 기본값 비교로 약해짐") · 리팩터링 제안 3건(상수 위치, 공고 코드와 중복 2건) 적용 안 함 → [backlog 방지은 12/02](../../backlog.md) · 막힌 것: test-writer가 spotless 실패 보고 → JDK 17 `--rerun-tasks`로 해결 ([troubleshooting.md 11/28](../../log/troubleshooting.md)과 같음)
