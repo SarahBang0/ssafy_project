@@ -15,6 +15,8 @@ import com.ssafy.bidalarm.bid.dto.HomeSectionResponse;
 import com.ssafy.bidalarm.bid.service.HomeService;
 import com.ssafy.bidalarm.global.config.JacksonConfig;
 import com.ssafy.bidalarm.global.exception.GlobalExceptionHandler;
+import com.ssafy.bidalarm.watch.mapper.WatchMapper;
+import com.ssafy.bidalarm.watch.service.WatchedBidMarker;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -27,13 +29,14 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(HomeController.class)
-@Import({GlobalExceptionHandler.class, JacksonConfig.class})
+@Import({GlobalExceptionHandler.class, JacksonConfig.class, WatchedBidMarker.class})
 class HomeControllerTest {
 
   @Autowired MockMvc mockMvc;
   @Autowired ObjectMapper objectMapper;
 
   @MockitoBean HomeService homeService;
+  @MockitoBean WatchMapper watchMapper;
 
   private static BidSummary 카드(LocalDateTime closeAt) {
     return new BidSummary(

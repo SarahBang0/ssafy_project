@@ -83,19 +83,7 @@ public class WatchListService {
 
   private WatchItem toBidItem(WatchRow row, LocalDateTime now) {
     BidNotice notice = row.getBid();
-    BidSummary card = BidSummary.from(notice);
-    BidSummary watched =
-        new BidSummary(
-            card.bidNoticeNo(),
-            card.bidNoticeOrd(),
-            card.title(),
-            card.demandAgencyName(),
-            card.estimatedPrice(),
-            card.budgetAmount(),
-            card.closeAt(),
-            card.noticeKind(),
-            card.isNegotiation(),
-            true);
+    BidSummary watched = BidSummary.from(notice).withWatched(true);
     return new WatchItem(
         row.getWatchId(),
         TARGET_BID,
