@@ -551,6 +551,8 @@
 10. PUT 성공은 200 + 저장 뒤 다시 읽은 값(GET과 같은 모양). 기준 시각(`collectedAt`·`updatedAt`)은 넣지 않는다 (사용자가 입력한 값이고 07 모양 그대로).
 11. 저장은 한 트랜잭션: `company`의 예산·협상 칸 갱신 + 그 회사 `company_keyword`·`company_category` 행 모두 지우고 새로 넣기. 중간에 실패하면 이전 조건이 그대로 남는다.
 12. 앱은 대소문자만 합치지만 MySQL 기본 정렬은 악센트도 같게 본다 (`é`·`e`). 저장 중 UK(`uk_company_keyword`·`uk_company_category`) 충돌이 나면 롤백하고 400 `INVALID_INPUT` 「같은 키워드가 들어 있어요」 (500이 아니다). 동시에 PUT이 겹쳐 충돌해도 같다 (따로 줄 세우지 않는다).
+13. (12/02 `/tdd` 04.2, 방지은) 목록 안의 `null` 원소는 빈 값처럼 버린다 (`["AI", null]` → `["AI"]`).
+14. (12/02 `/tdd` 04.2, 방지은) 길이·개수 400 문구는 칸마다 따로 6개다: 「관심 키워드는 한 개에 50자까지 넣을 수 있어요」·「관심 키워드는 20개까지 넣을 수 있어요」·「제외 키워드는 한 개에 50자까지 넣을 수 있어요」·「제외 키워드는 20개까지 넣을 수 있어요」·「관심 분류는 한 개에 100자까지 넣을 수 있어요」·「관심 분류는 20개까지 넣을 수 있어요」. 한 칸에서 길이와 개수가 모두 넘으면 길이 문구다.
 
 ### FR-USER-04.1 조건 조회
 - `GET /api/companies/me/conditions`. 200 + `data`에 키 6개 `includeKeywords, excludeKeywords, budgetMin, budgetMax, categories, negotiationOnly`만.
