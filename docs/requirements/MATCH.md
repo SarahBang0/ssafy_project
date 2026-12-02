@@ -15,8 +15,8 @@
 | FR-MATCH-01.4 | 응답 조립 (공고만, `preSpecs` 칸 없음): 조건 읽기·빈 조건·`score`·`watched`·`collectedAt` | 백 | 01.3 · `WatchedBidMarker` | M | #383 |
 | FR-MATCH-01.5 | `GET /api/bids/recommended`: 로그인 필수 401·`SecurityConfig`·페이지 400 + `sort` 3가지(파라미터 400·정렬 SQL·동점) | 백 | 01.4 | M | #384 |
 | FR-MATCH-01.6 | 맞춤 사전규격 조회 SQL: 거르기·키워드 점수·정렬·페이지·전체 건수 | 백 | USER-04.1 · DATA-09 | M | #385 |
-| FR-MATCH-01.7 | 맞춤 사전규격 응답 조립: 조건 읽기·빈 조건·`watched`·`collectedAt` | 백 | 01.6 · `WatchMapper` | M | (새 이슈) |
-| FR-MATCH-01.8 | `GET /api/prespecs/recommended`: 로그인 필수 401·페이지 400 | 백 | 01.7 | S | (새 이슈) |
+| FR-MATCH-01.7 | 맞춤 사전규격 응답 조립: 조건 읽기·빈 조건·`watched`·`collectedAt` | 백 | 01.6 · `WatchMapper` | M | #410 |
+| FR-MATCH-01.8 | `GET /api/prespecs/recommended`: 로그인 필수 401·페이지 400 | 백 | 01.7 | S | #411 |
 
 구현 순서: 01.1 → 01.8 (01.4·01.5는 12/02 변경으로 PR #405·#408을 다시 고친다, 두 세부의 수용 기준도 그 PR에서 고친다). 12/3에 밀리면 자르는 순서: 맞춤 사전규격 01.6~01.8 전체(맞춤 목록 화면은 공고만이라 그대로 돌고, 대시보드 「곧 나올 사전규격」 칸만 빈다. 사전규격이 메인 기능이라 12/4에 바로 잇는다) → 01.4의 `watched`(`false`로 두고 따로 채움).
 구현 메모: 패키지는 `match/`(`controller`·`service`·`mapper`·`dto`). 검색 매퍼 `BidSearchMapper.xml`은 고치지 않고, 같은 규칙(최신 차수·표시 금액)을 새 매퍼에서 같은 모양으로 쓴다. 맞춤 사전규격도 `match/`에 두고 카드는 `prespec/dto/PreSpecSummary`를 재사용한다. 점수 SQL은 H2 테스트로 확인하고, MySQL은 로컬 실행 리허설(`docs/runbook/`)에서 한 번 눈으로 본다. Swagger 요약·예시를 단다.
