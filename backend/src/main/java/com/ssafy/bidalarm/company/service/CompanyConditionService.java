@@ -39,6 +39,9 @@ public class CompanyConditionService {
     if (member == null) {
       throw new BusinessException(ErrorCode.UNAUTHORIZED);
     }
+    if (!"OWNER".equals(member.role())) {
+      throw new BusinessException(ErrorCode.FORBIDDEN, "대표만 수정할 수 있어요");
+    }
     if (request == null) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
