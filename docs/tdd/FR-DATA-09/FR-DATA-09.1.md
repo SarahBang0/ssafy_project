@@ -1,5 +1,5 @@
 # FR-DATA-09.1 사전규격 Client: 요청·응답
-이슈 #323 · PR (미정, #329 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-09.1」](../../requirements/DATA.md) · 커밋 수용 기준 d6c2b5f / Red 2b34b83 / Green 378ffba · `--fast`
+이슈 #323 · PR #363 · 수용 기준 [DATA.md 「FR-DATA-09.1」](../../requirements/DATA.md) · 커밋 수용 기준 d6c2b5f / Red 2b34b83 / Green 378ffba · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 | 질문 | 대안 | 고른 것 | 이유 |
