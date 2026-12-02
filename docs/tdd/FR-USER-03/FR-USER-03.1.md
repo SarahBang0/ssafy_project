@@ -1,5 +1,5 @@
 # FR-USER-03.1 지역 목록
-이슈 #453 · PR (미정, #463 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-03.1」](../../requirements/USER.md) · 결정 [D-68](../../decisions/D-68-회사-소재-지역-시군구·지역-면허-목록-API.md) · 커밋 Red `b18f82e` / Green `316934f` · `--fast`
+이슈 #453 · PR #466 (#463 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-03.1」](../../requirements/USER.md) · 결정 [D-68](../../decisions/D-68-회사-소재-지역-시군구·지역-면허-목록-API.md) · 커밋 Red `b18f82e` / Green `316934f` · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 지휘자가 정하고 알린 것 (표와 함께 승인):
