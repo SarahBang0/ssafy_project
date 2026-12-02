@@ -1,6 +1,7 @@
 package com.ssafy.bidalarm.bid.mapper;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.Optional;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -30,7 +31,7 @@ public interface CollectLogMapper {
    * RUNNING 행을 쓴다. 키 jobType·rangeStart·rangeEnd·startedAt 을 받고, 생성된 id 를 "id" 키로 채워 준다.
    * FR-DATA-05.1
    */
-  int insertRunning(java.util.Map<String, Object> params);
+  int insertRunning(Map<String, Object> params);
 
   /** RUNNING 행만 SUCCESS 로 바꾼다. 바뀐 행 수를 돌려준다. FR-DATA-05.1 */
   int updateSuccess(
