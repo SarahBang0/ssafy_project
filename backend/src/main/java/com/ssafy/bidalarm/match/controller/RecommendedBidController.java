@@ -24,7 +24,6 @@ public class RecommendedBidController {
       """
       {"success": true,
        "data": {
-         "preSpecs": [],
          "items": [{"bidNoticeNo": "R26BK01736987", "bidNoticeOrd": "001",
                     "title": "국세청 AI 시스템 구축 ISMP 수립", "demandAgencyName": "국세청",
                     "estimatedPrice": 1401818182, "budgetAmount": 1553562760,
