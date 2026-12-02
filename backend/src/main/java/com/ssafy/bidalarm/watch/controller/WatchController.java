@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 공고 찜·해제, 메모, 내 찜 목록 API. FR-WATCH-01.1·02.1·03.1·03.3 */
+/** 공고·사전규격 찜·해제, 메모, 내 찜 목록 API. FR-WATCH-01.1·01.2·02.1·03.1·03.3 */
 @RestController
 @RequestMapping("/api/watches")
 public class WatchController {
@@ -38,6 +38,22 @@ public class WatchController {
   private static final String EXISTED_EXAMPLE =
       """
       {"success": true, "data": {"watchId": 12, "stage": "PREP"}, "error": null}
+      """;
+
+  private static final String PRE_SPEC_ADDED_EXAMPLE =
+      """
+      {"success": true, "data": {"watchId": 13, "stage": "PRE_SPEC"}, "error": null}
+      """;
+
+  private static final String PRE_SPEC_EXISTED_EXAMPLE =
+      """
+      {"success": true, "data": {"watchId": 13, "stage": "PRE_SPEC"}, "error": null}
+      """;
+
+  private static final String PRE_SPEC_NOT_FOUND_EXAMPLE =
+      """
+      {"success": false, "data": null,
+       "error": {"code": "PRE_SPEC_NOT_FOUND", "message": "사전규격을 찾을 수 없습니다."}}
       """;
 
   private static final String REMOVED_EXAMPLE =
@@ -227,6 +243,77 @@ public class WatchController {
   public ApiResponse<Void> remove(
       @AuthenticationPrincipal AuthMember authMember, @PathVariable String bidNo) {
     watchService.removeBidWatch(authMember, bidNo);
+    return ApiResponse.ok(null);
+  }
+
+  @Operation(
+      summary = "사전규격 찜: 우리 회사 찜 목록에 사전규격 담기",
+      description =
+          "처음이면 201, 이미 찜했으면 200으로 같은 watchId와 현재 단계(stage). 두 번 눌러도 오류가 없다."
+              + " 사전규격번호 앞뒤 공백 정리와 대문자 변환은 서버가 한다. 처음 찜하면 단계는 PRE_SPEC이고,"
+              + " 본공고가 연결됐거나 의견 등록 기간이 지난 사전규격도 찜된다. 기본 체크리스트는 만들지 않는다.",
+      responses = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "201",
+            description = "처음 찜함",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "새로 찜", value = PRE_SPEC_ADDED_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "이미 찜한 사전규격 (같은 watchId, 현재 단계)",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "이미 찜", value = PRE_SPEC_EXISTED_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "404",
+            description = "사전규격 없음",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "없음", value = PRE_SPEC_NOT_FOUND_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "400",
+            description = "사전규격번호가 비었거나 20자 초과",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "잘못된 입력", value = INVALID_EXAMPLE)))
+      })
+  @PostMapping("/pre-specs/{preSpecNo}")
+  public ResponseEntity<ApiResponse<WatchAddResponse>> addPreSpec(
+      @AuthenticationPrincipal AuthMember authMember, @PathVariable String preSpecNo) {
+    WatchAddResult result = watchService.addPreSpecWatch(authMember, preSpecNo);
+    return ResponseEntity.status(result.created() ? 201 : 200)
+        .body(ApiResponse.ok(result.response()));
+  }
+
+  @Operation(
+      summary = "사전규격 찜 해제: 우리 회사 찜에서 사전규격 빼기",
+      description =
+          "찜하지 않았거나 없는 사전규격번호여도, 두 번 눌러도 200이다. 체크리스트도 함께 지워진다." + " 다른 회사의 찜과 공고 찜은 건드리지 않는다.",
+      responses = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "해제됨 (이미 해제된 경우도 같다)",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "해제", value = REMOVED_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "400",
+            description = "사전규격번호가 비었거나 20자 초과",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "잘못된 입력", value = INVALID_EXAMPLE)))
+      })
+  @DeleteMapping("/pre-specs/{preSpecNo}")
+  public ApiResponse<Void> removePreSpec(
+      @AuthenticationPrincipal AuthMember authMember, @PathVariable String preSpecNo) {
+    watchService.removePreSpecWatch(authMember, preSpecNo);
     return ApiResponse.ok(null);
   }
 
