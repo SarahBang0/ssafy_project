@@ -18,6 +18,6 @@ public record CleanedPreSpec(
 
   /** 필수값(사전규격번호·사업명)이 모두 있는가. */
   public boolean hasRequired() {
-    throw new UnsupportedOperationException("FR-DATA-09.3 미구현");
+    return preSpecNo != null && title != null;
   }
 }
