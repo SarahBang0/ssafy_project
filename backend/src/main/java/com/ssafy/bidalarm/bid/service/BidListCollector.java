@@ -3,6 +3,8 @@ package com.ssafy.bidalarm.bid.service;
 import com.ssafy.bidalarm.global.client.G2bBidClient;
 import com.ssafy.bidalarm.global.client.G2bBidNotice;
 import com.ssafy.bidalarm.global.client.G2bBidPage;
+import com.ssafy.bidalarm.global.client.G2bRetryPolicy;
+import com.ssafy.bidalarm.global.client.RetryCounter;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -17,9 +19,15 @@ public class BidListCollector {
   private static final DateTimeFormatter FORMAT = DateTimeFormatter.ofPattern("yyyyMMddHHmm");
 
   private final G2bBidClient client;
+  private final G2bRetryPolicy retryPolicy;
 
-  public BidListCollector(G2bBidClient client) {
+  public BidListCollector(G2bBidClient client, G2bRetryPolicy retryPolicy) {
     this.client = client;
+    this.retryPolicy = retryPolicy;
+  }
+
+  public CollectedBids collect(String inqryBgnDt, String inqryEndDt, RetryCounter counter) {
+    throw new UnsupportedOperationException("미구현");
   }
 
   public CollectedBids collect(String inqryBgnDt, String inqryEndDt) {
