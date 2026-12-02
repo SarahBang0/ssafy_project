@@ -30,4 +30,9 @@ public class G2bClientConfig {
     factory.setReadTimeout(properties.readTimeout());
     return new G2bBidClient(RestClient.builder().requestFactory(factory), properties, serviceKey);
   }
+
+  @Bean
+  public G2bRetrySleeper g2bRetrySleeper() {
+    return duration -> Thread.sleep(duration.toMillis());
+  }
 }
