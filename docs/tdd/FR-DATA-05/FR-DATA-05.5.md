@@ -1,5 +1,5 @@
 # FR-DATA-05.5 공고 정기 회차 이력 (성공 + 실패·22)
-이슈 #398 · PR (미정) · 수용 기준 [DATA.md 「FR-DATA-05.5」](../../requirements/DATA.md) · 커밋 케이스 표 b39f558 / Red 0f1e1c5 / Green 3b599c1 / Refactor a0a0abb · `--fast`
+이슈 #398 · PR #420 · 수용 기준 [DATA.md 「FR-DATA-05.5」](../../requirements/DATA.md) · 커밋 케이스 표 b39f558 / Red 0f1e1c5 / Green 3b599c1 / Refactor a0a0abb · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 | 질문 | 대안 | 고른 것 | 이유 |
