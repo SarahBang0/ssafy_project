@@ -17,6 +17,8 @@ import com.ssafy.bidalarm.bid.service.BidCategoryService;
 import com.ssafy.bidalarm.bid.service.BidDetailService;
 import com.ssafy.bidalarm.global.config.JacksonConfig;
 import com.ssafy.bidalarm.global.exception.GlobalExceptionHandler;
+import com.ssafy.bidalarm.watch.mapper.WatchMapper;
+import com.ssafy.bidalarm.watch.service.WatchedBidMarker;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -28,7 +30,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 /** FR-BID-02.20 GET /api/bids/categories. 상세 컨트롤러와 같은 컨텍스트에서 경로 충돌도 본다. */
 @WebMvcTest({BidCategoryController.class, BidDetailController.class})
-@Import({GlobalExceptionHandler.class, JacksonConfig.class})
+@Import({GlobalExceptionHandler.class, JacksonConfig.class, WatchedBidMarker.class})
 class BidCategoryControllerTest {
 
   private static final String URL = "/api/bids/categories";
@@ -37,6 +39,7 @@ class BidCategoryControllerTest {
 
   @MockitoBean BidCategoryService bidCategoryService;
   @MockitoBean BidDetailService bidDetailService;
+  @MockitoBean WatchMapper watchMapper;
 
   @Test
   void 인증_없이_호출하면_200이고_묶음과_기준_시각이_내려온다() throws Exception {
