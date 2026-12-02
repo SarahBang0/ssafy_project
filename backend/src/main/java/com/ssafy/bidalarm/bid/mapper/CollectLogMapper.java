@@ -52,4 +52,8 @@ public interface CollectLogMapper {
       @Param("failedCount") int failedCount,
       @Param("retryCount") int retryCount,
       @Param("finishedAt") LocalDateTime finishedAt);
+
+  /** 남은 RUNNING 행을 모두 FAILED 로 바꾼다. 바뀐 행 수를 돌려준다. FR-DATA-05.8 */
+  int failAllRunning(
+      @Param("errorMessage") String errorMessage, @Param("finishedAt") LocalDateTime finishedAt);
 }
