@@ -3,22 +3,16 @@ import { computed, ref } from 'vue'
 import { useDisplay } from 'vuetify'
 
 import RetryNotice from '@/components/RetryNotice.vue'
-import PlanCard from '@/components/plan/PlanCard.vue'
+import PlanColumnBody from '@/components/plan/PlanColumnBody.vue'
 import { usePlanBoard } from '@/composables/usePlanBoard'
 import { formatCollectedAt } from '@/utils/dateText'
+import { PLAN_STAGES as STAGES } from '@/utils/planStages'
 
 // 입찰 과정 보드 화면 (FR-PLAN-01.9). 응답 items를 stage로 나눠 PC는 5칸, 360은 단계 탭 한 칸씩 보인다.
-// 카드의 open·move·give-up은 아직 듣지 않는다 (01.10 옮기기·01.11 포기·02.8 대화상자 몫).
+// 카드의 move(「…」 메뉴·360 선택)와 PC 끌어다 놓기는 같은 move 함수로 간다 (FR-PLAN-01.10). open·give-up은 아직 듣지 않는다 (01.11 포기·02.8 대화상자 몫).
 const { mdAndUp } = useDisplay()
-const { loading, error, items, collectedAt, now, load, retry } = usePlanBoard()
+const { loading, error, items, collectedAt, now, messages, load, retry, move } = usePlanBoard()
 
-const STAGES = [
-  { value: 'PRE_SPEC', title: '사전규격' },
-  { value: 'NOTICE', title: '공고' },
-  { value: 'PREP', title: '준비' },
-  { value: 'BID', title: '투찰' },
-  { value: 'RESULT', title: '결과' },
-]
 // 로딩 스켈레톤: 칸마다 카드 틀 몇 장 (PC 5칸 틀)
 const SKELETON_CARDS = [2, 2, 2, 1, 1]
 
@@ -39,6 +33,40 @@ const columns = computed(() =>
     cards: items.value.filter((card) => card.stage === stage.value),
   })),
 )
+
+// PC 끌어다 놓기: 끌고 있는 카드와, 포인터가 올라간 칸(테두리를 보인다)
+const dragged = ref(null)
+const overStage = ref(null)
+
+function dragStart(card) {
+  dragged.value = card
+}
+
+function dragEnd() {
+  dragged.value = null
+  overStage.value = null
+}
+
+function dragOver(event, stage) {
+  if (!dragged.value) return
+  event.preventDefault()
+  overStage.value = stage
+}
+
+function dragLeave(event, stage) {
+  // 칸 안의 자식으로 옮겨 간 것이면 아직 칸 위다
+  if (event.currentTarget.contains(event.relatedTarget)) return
+  if (overStage.value === stage) overStage.value = null
+}
+
+function drop(event, stage) {
+  if (!dragged.value) return
+  event.preventDefault()
+  const card = dragged.value
+  dragEnd()
+  move(card, stage)
+}
+
 const selectedColumn = computed(() => columns.value.find((c) => c.value === selectedStage.value))
 </script>
 
@@ -104,8 +132,14 @@ const selectedColumn = computed(() => columns.value.find((c) => c.value === sele
       <section
         v-for="column in columns"
         :key="column.value"
-        class="bg-grey-lighten-4 rounded-lg pa-3"
+        class="bg-grey-lighten-4 rounded-lg pa-3 border-md"
+        :class="
+          overStage === column.value ? 'border-primary border-opacity-100' : 'border-opacity-0'
+        "
         :data-testid="`board-column-${column.value}`"
+        @dragover="dragOver($event, column.value)"
+        @dragleave="dragLeave($event, column.value)"
+        @drop="drop($event, column.value)"
       >
         <h2 class="text-subtitle-1 font-weight-bold mb-3">
           {{ column.title }}
@@ -113,48 +147,42 @@ const selectedColumn = computed(() => columns.value.find((c) => c.value === sele
             {{ column.cards.length }}
           </span>
         </h2>
-        <div
-          v-if="column.cards.length === 0 && column.value === 'RESULT'"
-          class="board-result-empty border rounded-lg pa-3 text-body-2 text-medium-emphasis"
-        >
-          옮겨 두기만 해요. 낙찰·유찰 같은 결과 입력은 아직 없어요
-        </div>
-        <p v-else-if="column.cards.length === 0" class="text-body-2 text-medium-emphasis">
-          카드가 없어요
-        </p>
-        <div v-else class="d-flex flex-column ga-3">
-          <PlanCard v-for="card in column.cards" :key="card.watchId" :card="card" :now="now" />
-        </div>
+        <PlanColumnBody
+          :stage="column.value"
+          :cards="column.cards"
+          :now="now"
+          :messages="messages"
+          draggable
+          @move="move"
+          @drag-start="dragStart"
+          @drag-end="dragEnd"
+        />
       </section>
     </div>
 
     <!-- 360: 단계 탭 5개, 한 번에 한 칸 -->
     <template v-else-if="showBoard">
       <v-tabs v-model="selectedStage" grow class="board-tabs mb-4" aria-label="단계">
-        <v-tab v-for="column in columns" :key="column.value" :value="column.value" class="px-0">
+        <v-tab
+          v-for="column in columns"
+          :key="column.value"
+          :value="column.value"
+          :aria-label="`${column.title} ${column.cards.length}건`"
+          class="px-0"
+        >
           <span class="d-flex flex-column align-center">
             <span class="text-body-2">{{ column.title }}</span>
             <span class="text-caption text-medium-emphasis">{{ column.cards.length }}</span>
           </span>
         </v-tab>
       </v-tabs>
-      <div
-        v-if="selectedColumn.cards.length === 0 && selectedColumn.value === 'RESULT'"
-        class="board-result-empty border rounded-lg pa-3 text-body-2 text-medium-emphasis"
-      >
-        옮겨 두기만 해요. 낙찰·유찰 같은 결과 입력은 아직 없어요
-      </div>
-      <p v-else-if="selectedColumn.cards.length === 0" class="text-body-2 text-medium-emphasis">
-        카드가 없어요
-      </p>
-      <div v-else class="d-flex flex-column ga-3">
-        <PlanCard
-          v-for="card in selectedColumn.cards"
-          :key="card.watchId"
-          :card="card"
-          :now="now"
-        />
-      </div>
+      <PlanColumnBody
+        :stage="selectedColumn.value"
+        :cards="selectedColumn.cards"
+        :now="now"
+        :messages="messages"
+        @move="move"
+      />
     </template>
   </v-container>
 </template>
