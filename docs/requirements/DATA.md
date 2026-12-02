@@ -500,6 +500,10 @@
 - 저장 뒤 취소 반영이 DB 예외 → 저장은 남고 FAILED, 신규·변경·실패 건수 = 저장된 만큼, `error_code` NULL (정한 것 18번).
 - SUCCESS 갱신이 DB 예외 → 구간을 담은 ERROR 로그 뒤 예외, 행은 RUNNING으로 남는다 (backlog 2026-11-30 FR-DATA-01.5 줄 해소).
 - RUNNING INSERT가 실패하면 Client를 부르지 않고 예외.
+- (/tdd 12/02) 누적기(정한 것 18번)는 공통 위치 `global/collect/CollectTally`: 재시도 카운터 하나 + 신규·변경·실패 건수. 기록기는 `bid/service`에 그대로 (지은).
+- (/tdd 12/02) FAILED로 바꾸는 UPDATE가 DB 예외면 원래 예외(22 등)를 그대로 던지고, 기록 예외는 ERROR 로그로 남기고 원래 예외에 덧붙인다(suppressed). 행은 RUNNING으로 남는다 (05.8이 정리, 지은).
+- (/tdd 12/02) `error_message` = 예외 메시지 그대로, 메시지가 없으면 예외 클래스 짧은 이름 (지은).
+- (/tdd 12/02) 정한 것 16번을 넓힘: `BidCollectRoundTest`의 실패 테스트 3개(22·저장 실패·취소 반영 실패)가 본 「이력 1행」은 FAILED 행이 생겨 「이번 구간 SUCCESS 0행」으로 고친다 (지은).
 
 ### FR-DATA-05.6 사전규격 저장 건수 + 받기 재시도
 - 05.3과 같은 정의: 새 2건 → 신규 2, 같은 목록 다시 → 변경 0, 필수값 없음 → 건너뜀 1.
