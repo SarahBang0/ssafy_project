@@ -14,7 +14,7 @@
 | FR-MATCH-01.3 | 공고 점수·정렬·페이지: 키워드·분류·예산 +1씩, 점수순, 동점 순서, 전체 건수 | 백 | 01.2 | M | #382 |
 | FR-MATCH-01.4 | 응답 조립 (공고만, `preSpecs` 칸 없음): 조건 읽기·빈 조건·`score`·`watched`·`collectedAt` | 백 | 01.3 · `WatchedBidMarker` | M | #383 |
 | FR-MATCH-01.5 | `GET /api/bids/recommended`: 로그인 필수 401·`SecurityConfig`·페이지 400 | 백 | 01.4 | S | #384 |
-| FR-MATCH-01.9 | 맞춤 공고 `sort` 3가지: 파라미터 400·정렬 SQL·동점 | 백 | 01.5 | M | (새 이슈) |
+| FR-MATCH-01.9 | 맞춤 공고 `sort` 3가지: 파라미터 400·정렬 SQL·동점 | 백 | 01.5 | M | #414 |
 | FR-MATCH-01.6 | 맞춤 사전규격 조회 SQL: 거르기·키워드 점수·정렬·페이지·전체 건수 | 백 | USER-04.1 · DATA-09 | M | #385 |
 | FR-MATCH-01.7 | 맞춤 사전규격 응답 조립: 조건 읽기·빈 조건·`watched`·`collectedAt` | 백 | 01.6 · `WatchMapper` | M | #410 |
 | FR-MATCH-01.8 | `GET /api/pre-specs/recommended`: 로그인 필수 401·페이지 400 | 백 | 01.7 | S | #411 |
