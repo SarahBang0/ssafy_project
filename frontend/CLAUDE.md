@@ -16,6 +16,7 @@
 - 목록 응답은 `items`·`page`·`size`·`totalCount`로 공통 페이지 컴포넌트에 넘긴다. "○시 기준"은 응답의 `collectedAt`. 공고 상세 라우트는 `/bids/:bidNo` (D-24).
 - 화면 배치는 Vuetify 그리드(`v-row`·`v-col`)로 한다. 360px는 `cols="12"`, PC는 `md`·`lg` 값으로 나눈다.
   Vuetify 컴포넌트는 자동 import라 따로 import하지 않는다 (`vite-plugin-vuetify`).
+- 글꼴·Vuetify SASS 변수는 `src/styles/settings.scss` 한 곳에서 바꾼다 (D-69). 화면·컴포넌트에 `font-family`를 따로 적지 않는다.
 
 ## 규칙
 - API 호출은 `api/` 모듈에서만 한다. 컴포넌트에서 Axios를 직접 부르지 않는다.
