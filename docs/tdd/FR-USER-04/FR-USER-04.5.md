@@ -1,5 +1,5 @@
 # FR-USER-04.5 대표만 저장
-이슈 #360 · PR (미정, #374 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-04.5」](../../requirements/USER.md) (정한 것 5·7·8번) · 커밋 Red `f79e3b7` / Green `1224356` · `--fast`
+이슈 #360 · PR #375 (#374 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-04.5」](../../requirements/USER.md) (정한 것 5·7·8번) · 커밋 Red `f79e3b7` / Green `1224356` · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 새로 물은 것 없음. 검사 순서·문구·본문 처리가 정한 것 5·7·8번에 있고, `role`은 DB 제약(`ck_member_role`)으로 `OWNER`·`MEMBER`뿐이다.
