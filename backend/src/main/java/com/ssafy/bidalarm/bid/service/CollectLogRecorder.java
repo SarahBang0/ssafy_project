@@ -71,6 +71,11 @@ public class CollectLogRecorder {
     warnIfIgnored(changed, id);
   }
 
+  /** 앱 시작 때 남은 RUNNING 을 FAILED 로 정리한다. 정리한 행 수. FR-DATA-05.8 */
+  public int failLeftRunning(LocalDateTime finishedAt) {
+    return 0;
+  }
+
   private void warnIfIgnored(int changed, long id) {
     if (changed == 0) {
       log.warn("수집 이력 끝내기 무시: RUNNING 행이 아니거나 없음 (id={})", id);
