@@ -94,7 +94,7 @@ export function formatDateTime(value, now) {
   return `${year}${p.month}/${p.day} (${p.weekday}) ${p.hour}:${p.minute}`
 }
 
-// 마감 임박 기준 날수 (카드 components/BidCard.vue의 URGENT_DAYS와 같은 값).
+// 마감 임박 기준 날수 (ddayUrgency로 DdayChip·BidDetailSummary가 쓴다).
 const URGENT_DAYS = 3
 
 /**
@@ -108,4 +108,19 @@ export function ddayUrgency(dday) {
   const match = /^D-(\d+)$/.exec(dday ?? '')
   if (match === null) return null
   return Number(match[1]) <= URGENT_DAYS ? 'urgent' : 'normal'
+}
+
+/**
+ * 사전규격 의견 마감 줄 글자.
+ * @param {string|null} opinionCloseAt 의견 마감 일시(ISO 8601)
+ * @param {Date} now 현재 시각 (연도 표시 여부 판단용)
+ * @returns {string} 「의견 마감 MM/DD (요일)」, 해가 다르면 연도 포함, 읽을 수 없으면 「마감일 미정」
+ */
+export function formatOpinionDeadline(opinionCloseAt, now) {
+  const close = toDate(opinionCloseAt)
+  if (close === null) return '마감일 미정'
+
+  const p = kstParts(close)
+  const year = kstParts(now).year !== p.year ? `${p.year}/` : ''
+  return `의견 마감 ${year}${p.month}/${p.day} (${p.weekday})`
 }

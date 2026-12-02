@@ -29,6 +29,10 @@
     UPDATE member SET password_hash = #{passwordHash} WHERE id = #{id} AND status = 'ACTIVE'
   </update>
 
+  <update id="updateStatusInactive">
+    UPDATE member SET status = 'INACTIVE' WHERE id = #{id} AND status = 'ACTIVE'
+  </update>
+
   <select id="existsByEmail" resultType="boolean">
     SELECT EXISTS (SELECT 1 FROM member WHERE email = #{email})
   </select>

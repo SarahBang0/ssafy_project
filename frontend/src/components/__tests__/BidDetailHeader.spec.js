@@ -133,3 +133,89 @@ describe('BidDetailHeader', () => {
     },
   )
 })
+
+// FR-WATCH-01.7 찜 버튼 표시 props (watched·watchBusy·watchMessage). 동작은 부모(상세 화면)가 한다.
+describe('FR-WATCH-01.7 BidDetailHeader 찜 표시', () => {
+  const mountWith = (bidOverrides = {}, props = {}) =>
+    mount(BidDetailHeader, {
+      props: { bid: { ...BID_DETAIL_MOCK, ...bidOverrides }, ...props },
+      global: { plugins: [router] },
+    })
+  const place = (wrapper) => wrapper.find('[data-testid="watch-message"]')
+  // 자리가 없으면 (기능 미구현) 빈 래퍼 오류 대신 이유가 드러나게 실패한다
+  const placed = (wrapper) => {
+    expect(
+      place(wrapper).exists(),
+      '하트 옆 문구 자리(data-testid="watch-message")가 있어야 한다',
+    ).toBe(true)
+    return place(wrapper)
+  }
+  const watchButton = (wrapper) => wrapper.find('.bid-detail-header__watch')
+
+  it('[3] watched prop이 true면 bid.watched가 false여도 찬 하트·「찜함」으로 그린다', () => {
+    const wrapper = mountWith({ watched: false }, { watched: true })
+
+    const button = watchButton(wrapper)
+    expect(button.text()).toBe('찜함')
+    expect(button.find('.mdi-heart').exists()).toBe(true)
+    expect(button.find('.mdi-heart-outline').exists()).toBe(false)
+  })
+
+  it('[3] watched prop이 false면 bid.watched가 true여도 빈 하트·「찜하기」로 그린다', () => {
+    const wrapper = mountWith({ watched: true }, { watched: false })
+
+    const button = watchButton(wrapper)
+    expect(button.text()).toBe('찜하기')
+    expect(button.find('.mdi-heart-outline').exists()).toBe(true)
+    expect(button.find('.mdi-heart').exists()).toBe(false)
+  })
+
+  it('[3] watched prop을 주지 않으면 bid.watched를 따른다 (true)', () => {
+    const wrapper = mountWith({ watched: true })
+
+    expect(watchButton(wrapper).text()).toBe('찜함')
+  })
+
+  it('[7] watchBusy가 true면 찜 버튼이 aria-busy="true"다', () => {
+    const wrapper = mountWith({}, { watchBusy: true })
+
+    expect(watchButton(wrapper).attributes('aria-busy')).toBe('true')
+  })
+
+  it('[7] watchBusy를 주지 않으면 찜 버튼은 aria-busy="true"가 아니다', () => {
+    const wrapper = mountWith()
+
+    expect(watchButton(wrapper).attributes('aria-busy')).not.toBe('true')
+  })
+
+  it('[6] 문구가 없어도 aria-live="polite" 자리가 찜 버튼 옆에 늘 있고 비어 있다', () => {
+    const wrapper = mountWith()
+
+    expect(place(wrapper).exists()).toBe(true)
+    expect(place(wrapper).attributes('aria-live')).toBe('polite')
+    expect(place(wrapper).text()).toBe('')
+  })
+
+  it('[6] watchMessage가 null이어도 자리는 있고 비어 있다', () => {
+    const wrapper = mountWith({}, { watchMessage: null })
+
+    expect(placed(wrapper).attributes('aria-live')).toBe('polite')
+    expect(placed(wrapper).text()).toBe('')
+  })
+
+  it('[4] watchMessage를 주면 그 자리에 문구가 보인다', () => {
+    const wrapper = mountWith({}, { watchMessage: '찜을 해제하지 못했어요' })
+
+    expect(placed(wrapper).text()).toBe('찜을 해제하지 못했어요')
+    expect(placed(wrapper).attributes('aria-live')).toBe('polite')
+  })
+
+  it('[4] watchMessage가 null로 바뀌면 문구가 사라지고 자리는 남는다', async () => {
+    const wrapper = mountWith({}, { watchMessage: '찜하지 못했어요' })
+
+    await wrapper.setProps({ watchMessage: null })
+
+    expect(placed(wrapper).exists()).toBe(true)
+    expect(placed(wrapper).text()).toBe('')
+  })
+})

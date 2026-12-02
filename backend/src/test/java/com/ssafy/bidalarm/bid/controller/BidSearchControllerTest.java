@@ -18,6 +18,8 @@ import com.ssafy.bidalarm.bid.service.BidSearchService;
 import com.ssafy.bidalarm.bid.service.BidSort;
 import com.ssafy.bidalarm.global.config.JacksonConfig;
 import com.ssafy.bidalarm.global.exception.GlobalExceptionHandler;
+import com.ssafy.bidalarm.watch.mapper.WatchMapper;
+import com.ssafy.bidalarm.watch.service.WatchedBidMarker;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -35,12 +37,13 @@ import org.springframework.test.web.servlet.ResultActions;
 
 /** FR-BID-02.7 GET /api/bids. */
 @WebMvcTest(BidSearchController.class)
-@Import({GlobalExceptionHandler.class, JacksonConfig.class})
+@Import({GlobalExceptionHandler.class, JacksonConfig.class, WatchedBidMarker.class})
 class BidSearchControllerTest {
 
   @Autowired MockMvc mockMvc;
 
   @MockitoBean BidSearchService bidSearchService;
+  @MockitoBean WatchMapper watchMapper;
 
   private static BidSearchResponse 빈_응답() {
     return new BidSearchResponse(List.of(), 1, 20, 0, null);

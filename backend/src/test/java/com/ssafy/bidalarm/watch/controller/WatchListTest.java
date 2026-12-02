@@ -2,10 +2,8 @@ package com.ssafy.bidalarm.watch.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
-import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.hasSize;
-import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -25,7 +23,8 @@ import org.springframework.test.web.servlet.ResultActions;
 
 /**
  * FR-WATCH-03.1 내 찜 목록 뼈대 {@code GET /api/watches}. 공고 찜만, 회사 단위, 최신 차수 카드, 데이터 이상 걸러내기 (케이스 1~11.
- * 12는 01.1·02.1 기존 테스트를 그대로 돌려 확인한다). 테스트는 20건 이하 찜만 쓴다 (순서·쪽은 03.3이 바꾼다).
+ * 12는 01.1·02.1 기존 테스트를 그대로 돌려 확인한다). 순서와 쪽은 03.3({@link WatchListSortTest}·{@link
+ * WatchListPageTest})이 확인한다.
  */
 @ExtendWith(OutputCaptureExtension.class)
 class WatchListTest extends WatchApiTestBase {
@@ -109,8 +108,8 @@ class WatchListTest extends WatchApiTestBase {
 
   // 3
   @Test
-  @DisplayName("[3] 공고 찜 3개면 watch.id 내림차순(나중에 찜한 것 먼저)으로 나온다 (임시)")
-  void 찜_세_개는_watch_id_내림차순이다() throws Exception {
+  @DisplayName("[3] 공고 찜 3개면 마감순(마감 전은 빠른 순, 마감 지난 것은 뒤)으로 나온다")
+  void 찜_세_개는_마감순이다() throws Exception {
     // Given MAIN → CLOSED → CANCELED 순서로 찜
     long first = insertBidWatch(COMPANY_A, MAIN, KIM);
     long second = insertBidWatch(COMPANY_A, CLOSED, KIM);
@@ -119,13 +118,13 @@ class WatchListTest extends WatchApiTestBase {
     // When
     ResultActions result = getWatches(김철수());
 
-    // Then id 큰 것부터
+    // Then 마감 전 CANCELED(12/20) → MAIN(12/21), 마감 지난 CLOSED(2020)가 맨 뒤
     result
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.totalCount").value(3))
         .andExpect(
-            jsonPath("$.data.items[*].watchId", contains((int) third, (int) second, (int) first)))
-        .andExpect(jsonPath("$.data.items[*].bid.bidNoticeNo", contains(CANCELED, CLOSED, MAIN)));
+            jsonPath("$.data.items[*].watchId", contains((int) third, (int) first, (int) second)))
+        .andExpect(jsonPath("$.data.items[*].bid.bidNoticeNo", contains(CANCELED, MAIN, CLOSED)));
   }
 
   // 4
@@ -262,27 +261,33 @@ class WatchListTest extends WatchApiTestBase {
 
   // 9
   @Test
-  @DisplayName("[9] 사전규격 찜은 items·totalCount에 없다 (03.4 전)")
-  void 사전규격_찜은_목록에_없다() throws Exception {
+  @DisplayName("[9] 사전규격 찜도 items·totalCount에 든다 (FR-WATCH-03.4가 바꿈)")
+  void 사전규격_찜도_목록에_든다() throws Exception {
     // Given 김철수 회사가 사전규격 1과 공고 1을 찜
-    insertPreSpecWatch(COMPANY_A, PRE_SPEC, KIM);
+    long preSpecWatchId = insertPreSpecWatch(COMPANY_A, PRE_SPEC, KIM);
     long bidWatchId = insertBidWatch(COMPANY_A, MAIN, KIM);
 
     // When
     ResultActions result = getWatches(김철수());
 
-    // Then 공고 찜만
+    // Then 두 종류 모두 (순서는 03.4 정렬 테스트가 본다)
     result
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.data.items", hasSize(1)))
-        .andExpect(jsonPath("$.data.items[0].watchId").value(bidWatchId))
-        .andExpect(jsonPath("$.data.items[*].targetType", everyItem(is("BID"))))
-        .andExpect(jsonPath("$.data.totalCount").value(1));
+        .andExpect(jsonPath("$.data.items", hasSize(2)))
+        .andExpect(
+            jsonPath(
+                "$.data.items[?(@.watchId == %d)].targetType".formatted(bidWatchId),
+                contains("BID")))
+        .andExpect(
+            jsonPath(
+                "$.data.items[?(@.watchId == %d)].targetType".formatted(preSpecWatchId),
+                contains("PRE_SPEC")))
+        .andExpect(jsonPath("$.data.totalCount").value(2));
   }
 
   // 10
   @Test
-  @DisplayName("[10] 마감 지난 공고·취소 공고 찜도 목록에 있고 closed·canceled는 false다 (임시, 03.2가 채움)")
+  @DisplayName("[10] 마감 지난 공고·취소 공고 찜도 목록에 있고 closed·canceled는 true다")
   void 마감_지난_공고와_취소_공고_찜도_목록에_있다() throws Exception {
     // Given 마감이 지난 CLOSED와 취소 CANCELED를 찜
     insertBidWatch(COMPANY_A, CLOSED, KIM);
@@ -291,13 +296,19 @@ class WatchListTest extends WatchApiTestBase {
     // When
     ResultActions result = getWatches(김철수());
 
-    // Then 둘 다 나오고 플래그는 임시로 false
+    // Then 둘 다 나오고 CLOSED는 closed만, CANCELED는 canceled만 true (CANCELED 마감은 12/20으로 아직 전)
     result
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.items", hasSize(2)))
         .andExpect(jsonPath("$.data.totalCount").value(2))
-        .andExpect(jsonPath("$.data.items[*].closed", everyItem(is(false))))
-        .andExpect(jsonPath("$.data.items[*].canceled", everyItem(is(false))));
+        .andExpect(jsonPath(itemOf(CLOSED) + ".closed", contains(true)))
+        .andExpect(jsonPath(itemOf(CLOSED) + ".canceled", contains(false)))
+        .andExpect(jsonPath(itemOf(CANCELED) + ".closed", contains(false)))
+        .andExpect(jsonPath(itemOf(CANCELED) + ".canceled", contains(true)));
+  }
+
+  private static String itemOf(String bidNo) {
+    return "$.data.items[?(@.bid.bidNoticeNo == '" + bidNo + "')]";
   }
 
   // 11 (회귀 보호)

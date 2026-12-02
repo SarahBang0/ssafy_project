@@ -10,6 +10,7 @@ import BidDetailInfo from '@/components/BidDetailInfo.vue'
 import BidDetailState from '@/components/BidDetailState.vue'
 import BidDetailSummary from '@/components/BidDetailSummary.vue'
 import BidDetailView from '@/views/BidDetailView.vue'
+import { stubVisualViewport } from '@/components/watch/__tests__/watchTestHelpers'
 
 vi.mock('@/api/bids')
 
@@ -54,6 +55,7 @@ describe('BidDetailView (FR-BID-03.12)', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+    vi.unstubAllGlobals()
   })
 
   it('[2] 들어오면 공고번호로 한 번 부르고, 응답 전에는 로딩이다', async () => {
@@ -279,6 +281,8 @@ describe('BidDetailView (FR-BID-03.12)', () => {
   })
 
   it('[8] toggle-watch를 받아도 다시 부르지 않고 경로·화면 그대로다', async () => {
+    // 비로그인 하트는 01.6 로그인 창을 연다. jsdom에 없는 visualViewport를 채운다 (FR-WATCH-01.7 케이스 14)
+    stubVisualViewport()
     vi.mocked(getBidDetail).mockResolvedValue(BID_DETAIL_MOCK)
     const { wrapper, router } = await mountAt('/bids/R26BK01736987')
     await flushPromises()

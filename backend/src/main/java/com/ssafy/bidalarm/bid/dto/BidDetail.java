@@ -50,4 +50,28 @@ public record BidDetail(
         false,
         null);
   }
+
+  /** watched·memo만 바꾼 새 상세. FR-WATCH-01.4 */
+  public BidDetail withWatch(boolean watched, String memo) {
+    return new BidDetail(
+        bidNoticeNo,
+        bidNoticeOrd,
+        title,
+        status,
+        noticeKind,
+        demandAgencyName,
+        noticeAgencyName,
+        estimatedPrice,
+        budgetAmount,
+        closeAt,
+        openAt,
+        contractMethod,
+        awardMethodName,
+        isNegotiation,
+        detailUrl,
+        attachments,
+        collectedAt,
+        watched,
+        memo);
+  }
 }

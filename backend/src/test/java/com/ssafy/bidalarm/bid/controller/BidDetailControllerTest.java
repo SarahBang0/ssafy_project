@@ -19,6 +19,8 @@ import com.ssafy.bidalarm.global.config.JacksonConfig;
 import com.ssafy.bidalarm.global.exception.BusinessException;
 import com.ssafy.bidalarm.global.exception.ErrorCode;
 import com.ssafy.bidalarm.global.exception.GlobalExceptionHandler;
+import com.ssafy.bidalarm.watch.mapper.WatchMapper;
+import com.ssafy.bidalarm.watch.service.WatchedBidMarker;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
@@ -33,7 +35,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 /** FR-BID-03.4 GET /api/bids/{bidNo}. */
 @WebMvcTest(BidDetailController.class)
-@Import({GlobalExceptionHandler.class, JacksonConfig.class})
+@Import({GlobalExceptionHandler.class, JacksonConfig.class, WatchedBidMarker.class})
 class BidDetailControllerTest {
 
   private static final String NO = "R26BK01736987";
@@ -42,6 +44,7 @@ class BidDetailControllerTest {
   @Autowired ObjectMapper objectMapper;
 
   @MockitoBean BidDetailService bidDetailService;
+  @MockitoBean WatchMapper watchMapper;
 
   private static BidDetail 상세(
       LocalDateTime closeAt,

@@ -1,0 +1,113 @@
+<script setup>
+import { computed } from 'vue'
+
+import DdayChip from '@/components/DdayChip.vue'
+import WatchMemoLine from '@/components/watch/WatchMemoLine.vue'
+import { formatDeadline, formatOpinionDeadline } from '@/utils/dateText'
+import { formatPrice } from '@/utils/moneyText'
+
+// FR-WATCH-03.6 찜 카드. 07 WatchItem 하나를 그린다. 확인 창·DELETE·다시 불러오기는 부모(03.8) 몫.
+const props = defineProps({
+  item: { type: Object, required: true },
+  // 현재 시각. 안 주면 카드를 그리는 때의 시각.
+  now: { type: Date, default: () => new Date() },
+})
+
+const emit = defineEmits(['unwatch', 'memo-saved', 'watch-gone'])
+
+const STAGE_LABELS = {
+  PRE_SPEC: '사전규격',
+  NOTICE: '공고',
+  PREP: '준비',
+  BID: '투찰',
+  RESULT: '결과',
+}
+
+const isBid = computed(() => props.item.targetType === 'BID')
+const target = computed(() => (isBid.value ? props.item.bid : props.item.preSpec))
+const gaveUp = computed(() => props.item.gaveUpAt !== null && props.item.gaveUpAt !== undefined)
+
+// 왼쪽 위 칩: 빨간 테두리 취소됨 · 마감 지남 · 포기, 이어서 회색 테두리 보드 단계(포기하면 「보드에서 빠짐」)
+const chips = computed(() => {
+  const list = []
+  if (props.item.canceled) list.push({ text: '취소됨', color: 'error' })
+  if (props.item.closed) list.push({ text: '마감 지남', color: 'error' })
+  if (gaveUp.value) list.push({ text: '포기', color: 'error' })
+  const board = gaveUp.value
+    ? '보드에서 빠짐'
+    : `보드: ${STAGE_LABELS[props.item.stage] ?? props.item.stage}`
+  list.push({ text: board, color: 'grey' })
+  return list
+})
+
+const deadline = computed(() =>
+  isBid.value
+    ? formatDeadline(props.item.closeAt, props.now)
+    : formatOpinionDeadline(props.item.closeAt, props.now),
+)
+const price = computed(
+  () =>
+    isBid.value
+      ? formatPrice(target.value.estimatedPrice, target.value.budgetAmount)
+      : formatPrice(null, target.value.budgetAmount), // 「배정예산 …」, 없으면 「금액 미공개」 (기존 카드와 같다)
+)
+// 정보 줄: 수요기관 · 마감 · 금액을 한 줄로 (수용 기준 4번, 와이어프레임 10). 수요기관이 없으면 뺀다.
+const infoLine = computed(() =>
+  [target.value.demandAgencyName, deadline.value, price.value].filter(Boolean).join(' · '),
+)
+const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : target.value.preSpecNo))
+</script>
+
+<template>
+  <v-card variant="outlined" rounded="lg" class="pa-4">
+    <div class="d-flex align-start justify-space-between ga-2 mb-2">
+      <div class="d-flex flex-wrap align-center ga-1">
+        <v-chip
+          v-for="chip in chips"
+          :key="chip.text"
+          data-testid="watch-chip"
+          size="x-small"
+          label
+          :color="chip.color"
+          variant="outlined"
+        >
+          {{ chip.text }}
+        </v-chip>
+      </div>
+      <DdayChip
+        v-if="!item.canceled"
+        :close-at="item.closeAt"
+        :now="now"
+        :prefix="isBid ? '' : '의견 '"
+      />
+    </div>
+
+    <h3 class="text-subtitle-1 font-weight-bold text-break">
+      <router-link v-if="isBid" :to="`/bids/${target.bidNoticeNo}`">{{ target.title }}</router-link>
+      <template v-else>{{ target.title }} (사전규격)</template>
+    </h3>
+
+    <p data-testid="watch-info" class="text-body-2 text-medium-emphasis mt-1 text-break">
+      {{ infoLine }}
+    </p>
+
+    <v-divider class="my-3" />
+
+    <WatchMemoLine
+      :kind="item.targetType"
+      :number="memoNumber"
+      :memo="item.memo"
+      @saved="emit('memo-saved', $event)"
+      @unwatched="emit('watch-gone')"
+    />
+
+    <div class="d-flex align-center justify-space-between ga-2 mt-2">
+      <div class="d-flex flex-wrap align-center ga-2">
+        <slot name="actions" />
+      </div>
+      <v-btn size="small" variant="outlined" color="error" @click="emit('unwatch', item)">
+        ♥ 찜 해제
+      </v-btn>
+    </div>
+  </v-card>
+</template>

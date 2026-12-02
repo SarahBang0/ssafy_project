@@ -8,6 +8,7 @@ import LoginView from '@/views/LoginView.vue'
 import MyPageView from '@/views/MyPageView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
 import SignupView from '@/views/SignupView.vue'
+import WatchListView from '@/views/WatchListView.vue'
 
 // 앱 시작 때 재발급이 끝나기를 기다리는 전역 가드 (FR-USER-02.6). 보호 화면 판단은 하지 않는다.
 export async function waitForAuthRestore() {
@@ -43,6 +44,8 @@ const router = createRouter({
     { path: '/signup', name: 'signup', component: SignupView },
     // 로그인한 사람만 본다. 비로그인은 requireAuth가 /login?redirect=/me로 보낸다 (FR-USER-05.7)
     { path: '/me', name: 'me', component: MyPageView, meta: { requiresAuth: true } },
+    // 로그인한 사람만 본다. 비로그인은 requireAuth가 /login?redirect=/watches로 보낸다 (FR-WATCH-03.5)
+    { path: '/watches', name: 'watches', component: WatchListView, meta: { requiresAuth: true } },
     // 없는 주소는 맨 아래에 둔다
     { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView },
   ],
