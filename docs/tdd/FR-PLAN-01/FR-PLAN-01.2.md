@@ -1,5 +1,5 @@
 # FR-PLAN-01.2 보드 closed·canceled·칸 안 정렬
-이슈 #333 · PR (미정) (#362 위에 쌓음) · 수용 기준 [PLAN.md 「FR-PLAN-01.2」](../../requirements/PLAN.md) · 결정 D-37 · 커밋 Red af6d207 / Green f35baab · `--fast`
+이슈 #333 · PR #365 (#362 위에 쌓음) · 수용 기준 [PLAN.md 「FR-PLAN-01.2」](../../requirements/PLAN.md) · 결정 D-37 · 커밋 Red af6d207 / Green f35baab · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 수용 기준 5줄과 PLAN 정한 것 5·27번이 계산·정렬 규칙과 경계를 정했다. 재사용 방식은 지휘자가 정해 케이스 표와 함께 승인받았다:
