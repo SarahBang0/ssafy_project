@@ -23,13 +23,13 @@ describe('MyPageView (FR-USER-05.7)', () => {
     expect(titles).toEqual(['내 정보', '비밀번호 변경', '회원 탈퇴'])
   })
 
-  // FR-USER-05.8·05.10으로 내 정보·비밀번호 변경 카드에는 내용이 생겼다. 제목만 있는 칸은 회원 탈퇴 하나다.
-  it('[2] 회원 탈퇴 카드 안에는 제목 말고 다른 글자가 없다', () => {
+  // FR-USER-05.8·05.10·05.11로 세 카드 모두 내용이 생겼다 (닫힌 확인 창은 카드 수에 들지 않는다).
+  it('[2] 카드가 세 개이고 회원 탈퇴 카드가 보인다', () => {
     const wrapper = mount(MyPageView)
 
     const cards = wrapper.findAll('.v-card')
     expect(cards).toHaveLength(3)
     const card = wrapper.find('[data-testid="mypage-card-withdraw"]')
-    expect(card.text()).toBe(card.find('h2').text())
+    expect(card.find('h2').text()).toBe('회원 탈퇴')
   })
 })

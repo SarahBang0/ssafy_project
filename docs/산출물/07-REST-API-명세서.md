@@ -261,7 +261,7 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 - 에러 (검사 순서대로 첫 하나, USER.md FR-USER-04 정한 것 8번):
   - 401 `UNAUTHORIZED`: Access 없음·만료, 탈퇴한 회원
   - 403 `FORBIDDEN` 「대표만 수정할 수 있어요」: 구성원의 PUT (값이 틀리거나 본문이 없어도 403. JSON 깨짐·형식 오류는 누구든 400)
-  - 400 `INVALID_INPUT`: 키워드·분류 길이·개수 초과 · 같은 키워드가 관심과 제외에 둘 다 「같은 키워드를 관심과 제외에 둘 다 넣을 수 없어요」 · 예산 음수 · `budgetMin` > `budgetMax` · 대표가 본문 없이 PUT · 저장 중 DB 중복 충돌 「같은 키워드가 들어 있어요」
+  - 400 `INVALID_INPUT`: 키워드·분류 길이·개수 초과 (칸마다 문구 6개, 예: 「관심 키워드는 한 개에 50자까지 넣을 수 있어요」·「관심 분류는 20개까지 넣을 수 있어요」, USER.md 정한 것 14번) · 같은 키워드가 관심과 제외에 둘 다 「같은 키워드를 관심과 제외에 둘 다 넣을 수 없어요」 · 예산 음수 「예산은 0원 이상으로 넣어 주세요」 · `budgetMin` > `budgetMax` 「예산 하한이 상한보다 클 수 없어요」 · 대표가 본문 없이 PUT · 저장 중 DB 중복 충돌 「같은 키워드가 들어 있어요」
 
 ### 맞춤 목록 `GET /api/bids/recommended?page=&size=` (MATCH-01)
 
@@ -282,7 +282,7 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 
 | 요청 | 응답 `data` | 규칙 |
 |---|---|---|
-| `POST /api/watches/{bidNo}` | `{ watchId, stage: "NOTICE" }` | 처음이면 201, 이미 찜했으면 200으로 같은 값 (토글을 두 번 눌러도 오류 없음). 공고가 없으면 404 `BID_NOT_FOUND`. 기본 체크리스트 4개(서류 확인·제안서·가격 결정·투찰)는 이 요청이 만들지 않고 PLAN-02 때 넣는다 (FR-WATCH /req) |
+| `POST /api/watches/{bidNo}` | `{ watchId, stage: "NOTICE" }` | 처음이면 201, 이미 찜했으면 200으로 같은 값 (토글을 두 번 눌러도 오류 없음). 공고가 없으면 404 `BID_NOT_FOUND`. 처음 찜할 때(201)만 기본 체크리스트 4개(서류 확인·제안서·가격 결정·투찰, `sortOrder` 1~4)를 같은 요청에서 만든다. 200(이미 찜)이면 만들지 않고, 만들다 실패하면 찜도 지우고 500이다. 사전규격 찜도 같다 (FR-PLAN /req) |
 | `POST /api/watches/pre-specs/{preSpecNo}` | `{ watchId, stage: "PRE_SPEC" }` | 위와 같다. 사전규격이 없으면 404 `PRE_SPEC_NOT_FOUND` |
 | `DELETE` (위 두 경로) | `null` | 체크리스트도 함께 지운다 (FK `ON DELETE CASCADE`). 찜하지 않았어도 성공 (멱등). 번호를 정리한 뒤 비었거나 20자를 넘을 때만 400 `INVALID_INPUT` (FR-WATCH /req) |
 | `PATCH …/memo` (위 두 경로 + `/memo`) | `{ watchId, memo }` | 요청 `{ "memo": "…" }`. `null`이나 빈 문자열이면 메모를 지운다. 최대 2000자. 찜하지 않았으면 404 `WATCH_NOT_FOUND`. 앞뒤 공백(전각 포함)을 지운 뒤 비면 삭제이고, 2000자는 지운 뒤 글자(코드포인트) 수 기준이며 넘으면 400 `INVALID_INPUT`. `memo` 키가 없는 `{}`나 본문 없음도 400 (FR-WATCH /req) |
@@ -323,24 +323,26 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 | `checklistDone` | number | 완료한 항목 수 |
 | `checklistTotal` | number | 전체 항목 수. 진행률 = 완료/전체 (FR-PLAN-02) |
 
-- 포기한 카드는 빼고 전부 준다. **페이지 없음**: 보드는 한 화면에 다 보여야 해서 D-24 1번 목록 모양의 예외다. 칸 안 순서는 `closeAt` 오름차순, `null`은 맨 뒤.
+- 포기한 카드는 빼고 전부 준다. **페이지 없음**: 보드는 한 화면에 다 보여야 해서 D-24 1번 목록 모양의 예외다. 칸 안 순서는 내 찜 목록과 같다: 마감 전(`closeAt` ≥ 지금) `closeAt` 오름차순 → 마감 지난 것 최근 마감 먼저 → `closeAt`이 `null`. 같은 순위끼리는 `watch.id` 내림차순 (FR-PLAN /req).
 
 **단계 변경·포기** (D-37 3번)
 
 | 요청 | 응답 `data` | 규칙 |
 |---|---|---|
-| `PATCH /api/plans/{watchId}/stage` | `{ watchId, stage }` | 요청 `{ "stage": "PREP" }`. 5칸 어디로든 옮길 수 있다. 포기한 카드면 409 `WATCH_GAVE_UP` (제안, PLAN-01 `/req` 때 확인) |
+| `PATCH /api/plans/{watchId}/stage` | `{ watchId, stage }` | 요청 `{ "stage": "PREP" }`. 5칸 어디로든 옮길 수 있다. `stage`는 대문자 5값만 허용하고 그 외·없음은 400 `INVALID_INPUT`. 같은 칸이면 200. 포기한 카드면 409 `WATCH_GAVE_UP` (체크리스트·메모는 막지 않는다) (FR-PLAN /req) |
 | `POST /api/plans/{watchId}/give-up` | `{ watchId, gaveUpAt }` | `gave_up_at`에 지금 시각. 이미 포기했으면 그대로 (멱등) |
 | `DELETE /api/plans/{watchId}/give-up` | `{ watchId, stage, gaveUpAt: null }` | 되돌리기. `gave_up_at`만 NULL로 바꿔 원래 칸으로 돌아간다 (D-30 추가) |
+
+- 공통 (FR-PLAN /req): 숫자가 아닌 `watchId`·`itemId`는 400 `INVALID_INPUT`, 포기하지 않은 카드의 `DELETE give-up`도 200이다. 검증 순서는 입력 400 → 404 → 409이고 400이면 DB를 조회하지 않는다. 수집 이력이 없으면 보드 `collectedAt`은 `null`.
 
 **체크리스트** — 항목 `ChecklistItem`: `{ itemId, title, done, sortOrder }`
 
 | 요청 | 응답 `data` | 규칙 |
 |---|---|---|
 | `GET /api/plans/{watchId}/checklist` | `{ items: [ChecklistItem] }` | `sortOrder` 순 |
-| `POST /api/plans/{watchId}/checklist` | `ChecklistItem` (201) | 요청 `{ "title": "…" }` (1~100자). 맨 뒤에 붙는다 |
-| `PATCH /api/checklist-items/{itemId}` | `ChecklistItem` | 요청 `{ "title"?, "done"? }` |
-| `DELETE /api/checklist-items/{itemId}` | `null` | 기본 항목도 지울 수 있다 (제안, PLAN-02 `/req` 때 확인) |
+| `POST /api/plans/{watchId}/checklist` | `ChecklistItem` (201) | 요청 `{ "title": "…" }`. 앞뒤 공백(전각 포함)을 지운 뒤 비면 400 `INVALID_INPUT`, 100자(코드포인트) 초과도 400. 같은 제목·개수 제한은 없고 맨 뒤에 붙는다 (FR-PLAN /req) |
+| `PATCH /api/checklist-items/{itemId}` | `ChecklistItem` | 요청 `{ "title"?, "done"? }`. `title` 규칙은 추가와 같고, 둘 다 없는 `{}`는 400. 없는 `itemId`·다른 회사 항목은 404 `WATCH_NOT_FOUND` (FR-PLAN /req) |
+| `DELETE /api/checklist-items/{itemId}` | `null` | 기본 항목도 지울 수 있다. 없는 `itemId`·다른 회사 항목은 404 `WATCH_NOT_FOUND` (FR-PLAN /req) |
 
 **공고 상세의 찜 필드** (아래 「할 일」 2번): `GET /api/bids/{bidNo}` 응답에 `watched` (boolean)·`memo` (string \| null)를 넣는다.
 로그인하지 않았거나 찜하지 않았으면 `false`·`null`. 메모 저장은 `PATCH /api/watches/{bidNo}/memo`라 상세에 `watchId`는 필요 없다 (D-37 1번). 상세 응답의 나머지 필드는 「공고 상세」 절. FR-WATCH-01.4가 채운다 (그 전 FR-BID-03은 로그인과 관계없이 늘 `false`·`null`이었다).

@@ -45,7 +45,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(WatchApiTestBase.FixedClockConfig.class)
-abstract class WatchApiTestBase {
+public abstract class WatchApiTestBase {
 
   /** 모든 watch 테스트의 현재 시각. KST로는 2026-12-03 10:00:00. */
   static final Instant NOW = Instant.parse("2026-12-03T01:00:00Z");
@@ -113,20 +113,20 @@ abstract class WatchApiTestBase {
     }
   }
 
-  static final long COMPANY_A = 9001L;
-  static final long COMPANY_B = 9002L;
-  static final long KIM = 9101L; // 김철수, 9001 OWNER
-  static final long LEE = 9102L; // 이영희, 9001 MEMBER
-  static final long PARK = 9201L; // 박민수, 9002 OWNER
+  protected static final long COMPANY_A = 9001L;
+  protected static final long COMPANY_B = 9002L;
+  protected static final long KIM = 9101L; // 김철수, 9001 OWNER
+  protected static final long LEE = 9102L; // 이영희, 9001 MEMBER
+  protected static final long PARK = 9201L; // 박민수, 9002 OWNER
 
   /** 차수 000·정정 001이 있는 공고. */
-  static final String MAIN = "R26BK01736987";
+  protected static final String MAIN = "R26BK01736987";
 
   /** 마감이 지난 공고. */
-  static final String CLOSED = "R26BK00000001";
+  protected static final String CLOSED = "R26BK00000001";
 
   /** 최신 차수가 취소공고인 공고. */
-  static final String CANCELED = "R26BK00000002";
+  protected static final String CANCELED = "R26BK00000002";
 
   /** 번호가 정확히 20자인 공고. */
   static final String LEN20 = "R26BK00000000000TEST";
@@ -135,13 +135,13 @@ abstract class WatchApiTestBase {
    * {@code bid} 행만 있고 {@code bid_notice}는 없는 공고 (데이터 이상, FR-WATCH-03.1). {@link
    * #insertBidWithoutNotice()}로 넣는다.
    */
-  static final String NO_NOTICE = "R26BK00000003";
+  protected static final String NO_NOTICE = "R26BK00000003";
 
   /** 형식은 맞지만 DB에 없는 번호. */
   static final String ABSENT = "R26BK99999999";
 
   /** 사전규격 번호. */
-  static final String PRE_SPEC = "R26BD00271700";
+  protected static final String PRE_SPEC = "R26BD00271700";
 
   /** 본공고가 연결된(bid_notice_nos 있음) 사전규격. {@link #insertPreSpec}로 넣는다 (FR-WATCH-01.2). */
   static final String PRE_SPEC_LINKED = "R26BD00271701";
@@ -172,9 +172,9 @@ abstract class WatchApiTestBase {
                   .toList())
           + "'";
 
-  @Autowired MockMvc mockMvc;
-  @Autowired ObjectMapper objectMapper;
-  @Autowired JdbcTemplate jdbc;
+  @Autowired protected MockMvc mockMvc;
+  @Autowired protected ObjectMapper objectMapper;
+  @Autowired protected JdbcTemplate jdbc;
   @Autowired AccessTokenProvider accessTokenProvider;
   @Autowired CountingClock clock;
 
@@ -262,11 +262,11 @@ abstract class WatchApiTestBase {
     return "Bearer " + accessTokenProvider.issue(memberId, companyId, role).token();
   }
 
-  String 김철수() {
+  protected String 김철수() {
     return bearer(KIM, COMPANY_A, "OWNER");
   }
 
-  String 이영희() {
+  protected String 이영희() {
     return bearer(LEE, COMPANY_A, "MEMBER");
   }
 
@@ -369,7 +369,7 @@ abstract class WatchApiTestBase {
   }
 
   /** 정렬·페이지 테스트용 공고 번호. n은 1~{@value #SORT_BID_COUNT}. */
-  static String sortBidNo(int n) {
+  protected static String sortBidNo(int n) {
     return String.format("R26BK%08d", 100 + n);
   }
 
@@ -391,30 +391,30 @@ abstract class WatchApiTestBase {
   }
 
   /** {@link #sortBidNo}(n) 공고에 차수 000 하나를 넣는다. closeAt은 "2026-12-03 10:00:00" 꼴이고 null이면 마감 없음. */
-  void insertSortBid(int n, String status, String closeAt) {
+  protected void insertSortBid(int n, String status, String closeAt) {
     insertBid(sortBidNo(n));
     insertNotice(sortBidNo(n), "000", status, "CANCELED".equals(status) ? "취소공고" : "일반공고", closeAt);
   }
 
   /** ACTIVE 공고를 넣고 김철수 회사(9001)가 찜한 행의 watch.id를 돌려준다. */
-  long insertSortBidWatch(int n, String closeAt) {
+  protected long insertSortBidWatch(int n, String closeAt) {
     insertSortBid(n, "ACTIVE", closeAt);
     return insertBidWatch(COMPANY_A, sortBidNo(n), KIM);
   }
 
   /** {@link #NO_NOTICE} 공고의 {@code bid} 행만 넣는다 (차수 없음). */
-  void insertBidWithoutNotice() {
+  protected void insertBidWithoutNotice() {
     insertBid(NO_NOTICE);
   }
 
   // ───────── 시드·조회 (watch) ─────────
 
   /** 공고 찜 한 행을 넣고 id를 돌려준다. stage 기본 NOTICE. */
-  long insertBidWatch(long companyId, String bidNo, long memberId) {
+  protected long insertBidWatch(long companyId, String bidNo, long memberId) {
     return insertBidWatch(companyId, bidNo, memberId, "NOTICE", null, null);
   }
 
-  long insertBidWatch(
+  protected long insertBidWatch(
       long companyId, String bidNo, long memberId, String status, String gaveUpAt, String memo) {
     jdbc.update(
         "INSERT INTO watch (company_id, bid_no, status, gave_up_at, memo, created_by, updated_by,"
@@ -432,7 +432,7 @@ abstract class WatchApiTestBase {
   }
 
   /** 사전규격 찜 한 행(bid_no NULL)을 넣고 id를 돌려준다. */
-  long insertPreSpecWatch(long companyId, String preSpecNo, long memberId) {
+  protected long insertPreSpecWatch(long companyId, String preSpecNo, long memberId) {
     return insertPreSpecWatch(companyId, preSpecNo, memberId, null);
   }
 
@@ -466,7 +466,7 @@ abstract class WatchApiTestBase {
         bidNoticeNos);
   }
 
-  void insertChecklistItem(long watchId, String title, int sortOrder) {
+  protected void insertChecklistItem(long watchId, String title, int sortOrder) {
     jdbc.update(
         "INSERT INTO plan_checklist_item (watch_id, title, sort_order) VALUES (?, ?, ?)",
         watchId,
@@ -487,7 +487,7 @@ abstract class WatchApiTestBase {
     return jdbc.queryForList("SELECT * FROM watch WHERE company_id = ? ORDER BY id", companyId);
   }
 
-  Map<String, Object> watchRow(long watchId) {
+  protected Map<String, Object> watchRow(long watchId) {
     return jdbc.queryForMap("SELECT * FROM watch WHERE id = ?", watchId);
   }
 
@@ -516,7 +516,7 @@ abstract class WatchApiTestBase {
         COMPANY_B);
   }
 
-  static long asLong(Object value) {
+  protected static long asLong(Object value) {
     return ((Number) value).longValue();
   }
 }

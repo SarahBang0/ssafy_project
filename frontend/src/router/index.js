@@ -7,6 +7,7 @@ import HomeView from '@/views/HomeView.vue'
 import LoginView from '@/views/LoginView.vue'
 import MyPageView from '@/views/MyPageView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
+import PlanBoardView from '@/views/PlanBoardView.vue'
 import SignupView from '@/views/SignupView.vue'
 import WatchListView from '@/views/WatchListView.vue'
 
@@ -46,6 +47,8 @@ const router = createRouter({
     { path: '/me', name: 'me', component: MyPageView, meta: { requiresAuth: true } },
     // 로그인한 사람만 본다. 비로그인은 requireAuth가 /login?redirect=/watches로 보낸다 (FR-WATCH-03.5)
     { path: '/watches', name: 'watches', component: WatchListView, meta: { requiresAuth: true } },
+    // 로그인한 사람만 본다. 비로그인은 requireAuth가 /login?redirect=/plans로 보낸다 (FR-PLAN-01.7)
+    { path: '/plans', name: 'plans', component: PlanBoardView, meta: { requiresAuth: true } },
     // 없는 주소는 맨 아래에 둔다
     { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView },
   ],
