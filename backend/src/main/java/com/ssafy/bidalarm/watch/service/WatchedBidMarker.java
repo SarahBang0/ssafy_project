@@ -70,7 +70,6 @@ public class WatchedBidMarker {
         watchMapper.findWatchedBidNos(member.companyId(), bidNos).stream()
             .collect(Collectors.toSet());
     return new RecommendedBidResponse(
-        response.preSpecs(),
         items.stream().map(c -> c.withWatched(watched.contains(c.bidNoticeNo()))).toList(),
         response.page(),
         response.size(),

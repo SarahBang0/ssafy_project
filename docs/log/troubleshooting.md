@@ -116,3 +116,10 @@
 - 시도한 방법: 테스트마다 `@Import(SecurityConfig.class)`를 붙이기 → 다른 ID의 테스트 파일 27개를 고쳐야 해서 버림. `@AutoConfigureMockMvc(addFilters = false)` → 같은 이유 + 보안 검사가 아예 꺼짐.
 - 해결: 테스트 자원 `src/test/resources/META-INF/spring/org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureWebMvc.imports`에 `SecurityConfig`·`AuthConfig`·`ClockConfig`를 적어, 모든 `@WebMvcTest`가 자동으로 우리 설정을 불러오게 했다 (#198, 사용자 승인). 테스트 파일은 하나도 고치지 않았다.
 - 배운 점 / 수치 변화: 실패 27 → 0, 전체 418 통과 (#198 당시). 앞으로 만드는 `@WebMvcTest`도 같은 보안 규칙으로 돈다. 공통 설정이 슬라이스 테스트에 빠지는 문제는 「테스트를 고치지 않고 슬라이스가 읽는 import 목록을 늘리는」 방법이 있다.
+
+## 11/30에 환경변수로만 우회한 Mockito attach 멈춤이 재발 → `build.gradle`에 Mockito `-javaagent`를 넣어 팀 설정으로 고정 (2026-12-02, 방지은, FR-DATA-09.5)
+- 문제 상황: FR-DATA-09.5 Red를 확인하려고 `./gradlew test`를 돌리자 테스트 결과가 한 줄도 나오지 않고 멈췄다. 같은 날 네 번 멈췄고, 9분 제한(540초)과 10분 감시에 걸렸다. 멈춘 프로세스가 결과 파일(`build/test-results/test/binary/output.bin`)을 잡고 있어 다음 실행이 "Unable to delete directory"로 실패했다. Red 확인·커밋이 그동안 막혔다.
+- 원인: 11/30 기록(「Mockito 테스트가 끝나지 않고 멈추던 문제」)과 같다. Mockito(5.17, inline)가 ByteBuddy 보조 프로세스(`net.bytebuddy.agent.Attacher`)로 테스트 JVM에 붙는(attach) 단계가 끝나지 않았다. 근거: 멈춘 동안 Attacher가 테스트 JVM PID를 잡고 있었고, 같은 JVM에 `jstack`을 붙여도 120초 넘게 멈췄다. 11/30에는 셸 환경변수 `JAVA_TOOL_OPTIONS`로만 우회하고 레포는 바꾸지 않았는데, 12/02 실행에는 그 변수가 없었다 (로그에 `Picked up JAVA_TOOL_OPTIONS` 0번). attach가 왜 멈추는지(백신·OS)는 여전히 확인 필요. CI(리눅스)에서는 생기지 않았다.
+- 시도한 방법: ① 멈춘 Java 프로세스(테스트 워커·Gradle·Attacher)를 사용자 승인 뒤 끄고 다시 실행 → 결과 파일 잠금은 풀렸지만 다시 멈춤 ② `--no-daemon` → 테스트 클래스 하나(구간 서비스)는 34초에 끝났지만 스케줄러 테스트는 다시 멈춤 ③ 브라우저·편집기를 닫아 남은 메모리 2.4GB → 3.4GB → 그래도 멈춤 (메모리 부족이 원인이 아님).
+- 해결: PR #377 `backend/build.gradle`에 `mockitoAgent` 설정을 두고 test `jvmArgs "-javaagent:${configurations.mockitoAgent.asPath}"`로 mockito-core를 JVM 시작 때 함께 띄웠다 (Mockito 5 공식 권장, 새 라이브러리 아님). 11/30 backlog 줄(FR-DATA-01.6 「`build.gradle` test에 mockito-core를 `-javaagent`로」)을 처리한 것이다. 09.5 브랜치는 #377을 받아 Red 확인을 이어 갔다.
+- 배운 점 / 수치 변화: 스케줄러 테스트 클래스 9분 넘게 안 끝남 → 공고 스케줄러 테스트 10개 27초, 09.5 세 클래스 18개 31초, 전체 1081 통과(2분). Attacher 프로세스는 한 번도 뜨지 않았다. 환경변수 같은 로컬 우회는 셸·세션이 바뀌면 사라지니, 재발할 수 있는 우회는 레포 설정으로 옮긴다. 멈추면 먼저 지난 트러블슈팅 기록을 찾아본다 (이번에는 찾기 전에 메모리·프로세스부터 봤다).
