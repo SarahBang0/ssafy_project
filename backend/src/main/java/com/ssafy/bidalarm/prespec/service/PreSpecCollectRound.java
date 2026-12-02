@@ -1,8 +1,12 @@
 package com.ssafy.bidalarm.prespec.service;
 
 import com.ssafy.bidalarm.bid.mapper.CollectLogMapper;
+import com.ssafy.bidalarm.bid.service.CollectJobType;
+import com.ssafy.bidalarm.bid.service.CollectLogRecorder;
 import com.ssafy.bidalarm.bid.service.CollectRange;
 import com.ssafy.bidalarm.bid.service.CollectRangeCalculator;
+import com.ssafy.bidalarm.global.client.G2bApiException;
+import com.ssafy.bidalarm.global.collect.CollectTally;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -21,16 +25,19 @@ public class PreSpecCollectRound {
 
   private final Clock clock;
   private final CollectLogMapper collectLogMapper;
+  private final CollectLogRecorder recorder;
   private final CollectRangeCalculator calculator;
   private final PreSpecRangeIngestor ingestor;
 
   public PreSpecCollectRound(
       Clock clock,
       CollectLogMapper collectLogMapper,
+      CollectLogRecorder recorder,
       CollectRangeCalculator calculator,
       PreSpecRangeIngestor ingestor) {
     this.clock = clock;
     this.collectLogMapper = collectLogMapper;
+    this.recorder = recorder;
     this.calculator = calculator;
     this.ingestor = ingestor;
   }
@@ -53,13 +60,48 @@ public class PreSpecCollectRound {
     LocalDateTime start =
         calculated.start().isBefore(lookbackStart) ? calculated.start() : lookbackStart;
     CollectRange range = CollectRange.of(start, calculated.end());
+    long id = recorder.start(CollectJobType.PRE_SPEC, range.start(), range.end(), startedAt);
+    CollectTally tally = new CollectTally();
     try {
-      PreSpecIngestResult result = ingestor.ingest(range);
+      PreSpecIngestResult result = ingestor.ingest(range, tally);
       log.info("PRE_SPEC 수집 완료: {}~{} {}", range.startParam(), range.endParam(), result);
     } catch (RuntimeException e) {
       log.error("PRE_SPEC 수집 실패: 구간 {}~{}", range.startParam(), range.endParam(), e);
+      recordFailed(id, range, tally, e);
       throw e;
     }
-    collectLogMapper.insertPreSpecSuccess(range.start(), range.end(), startedAt);
+    try {
+      recorder.succeed(
+          id,
+          tally.inserted(),
+          tally.updated(),
+          tally.failed(),
+          tally.retryCount(),
+          LocalDateTime.now(clock));
+    } catch (RuntimeException e) {
+      log.error("PRE_SPEC 수집 이력 SUCCESS 기록 실패: 구간 {}~{}", range.startParam(), range.endParam(), e);
+      throw e;
+    }
+  }
+
+  private void recordFailed(long id, CollectRange range, CollectTally tally, RuntimeException e) {
+    try {
+      recorder.fail(
+          id,
+          e instanceof G2bApiException api ? api.getCode() : null,
+          e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName(),
+          tally.inserted(),
+          tally.updated(),
+          tally.failed(),
+          tally.retryCount(),
+          LocalDateTime.now(clock));
+    } catch (RuntimeException recordFailure) {
+      log.error(
+          "PRE_SPEC 수집 이력 FAILED 기록 실패: 구간 {}~{}",
+          range.startParam(),
+          range.endParam(),
+          recordFailure);
+      e.addSuppressed(recordFailure);
+    }
   }
 }
