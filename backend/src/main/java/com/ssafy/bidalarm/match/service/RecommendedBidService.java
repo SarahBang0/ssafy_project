@@ -47,7 +47,7 @@ public class RecommendedBidService {
       Function<CompanyConditions, RecommendedBidResult> reader) {
     CompanyConditions conditions = companyConditionService.getConditions(member.memberId());
     LocalDateTime collectedAt = collectLogMapper.findLastBidSuccessEnd().orElse(null);
-    if (isEmpty(conditions)) {
+    if (CompanyConditionCheck.isEmpty(conditions)) {
       return new RecommendedBidResponse(List.of(), page, size, 0, collectedAt);
     }
     RecommendedBidResult result = reader.apply(conditions);
@@ -57,18 +57,5 @@ public class RecommendedBidService {
         size,
         result.totalCount(),
         collectedAt);
-  }
-
-  private static boolean isEmpty(CompanyConditions c) {
-    return isBlank(c.includeKeywords())
-        && isBlank(c.excludeKeywords())
-        && isBlank(c.categories())
-        && c.budgetMin() == null
-        && c.budgetMax() == null
-        && !c.negotiationOnly();
-  }
-
-  private static boolean isBlank(List<String> list) {
-    return list == null || list.isEmpty();
   }
 }
