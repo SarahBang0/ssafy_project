@@ -53,21 +53,27 @@ const draft = ref('')
 const saving = ref(false)
 const message = ref('')
 
-// 부모가 메모를 바꾸면 보기 값도 따라간다 (편집 중에는 쓰던 글자를 지키려고 건드리지 않는다)
+// 부모가 메모를 바꾸면 보기 값도 따라간다 (편집 중에는 쓰던 글자를 지키려고 건드리지 않고, 바뀌었다는 것만 적어 둔다)
+let changedWhileEditing = false
 watch(
   () => props.memo,
   (value) => {
-    if (!editing.value) current.value = value
+    if (editing.value) changedWhileEditing = true
+    else current.value = value
   },
 )
 
 function startEdit() {
   draft.value = current.value ?? ''
   message.value = ''
+  changedWhileEditing = false
   editing.value = true
 }
 
 function cancel() {
+  // 편집 중에 부모 값이 바뀌었으면 취소 뒤에는 그 값이 보인다 (옛 값이 아니라)
+  if (changedWhileEditing) current.value = props.memo
+  changedWhileEditing = false
   editing.value = false
   message.value = ''
 }
@@ -90,6 +96,7 @@ async function save() {
     // 입력값은 가공하지 않고 그대로 보낸다 (공백 정리는 서버)
     const saved = await call(props.number, draft.value)
     current.value = saved.memo ?? null
+    changedWhileEditing = false
     editing.value = false
     emit('saved', current.value)
   } catch (error) {
