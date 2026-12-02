@@ -25,7 +25,7 @@ argument-hint: 필요한 샘플 설명 (예: "10/16 용역 공고 목록", "R26B
   "레포 루트 `.env`에 `DATA_GO_KR_SERVICE_KEY=<본인 Decoding 키>`를 추가해 주세요 (data.go.kr 마이페이지 → 활용신청 현황)."
 - 실행 (PowerShell):
   ```
-  ./scripts/fetch-api-sample.ps1 -Api <bid|scsbid|prespec> -Operation <오퍼레이션> -Label <YYYYMMDD-설명> -Params @{ ... } -NumOfRows 10
+  ./scripts/fetch-api-sample.ps1 -Api <bid|scsbid|prespec|industry> -Operation <오퍼레이션> -Label <YYYYMMDD-설명> -Params @{ ... } -NumOfRows 10
   ```
 - 결과코드가 `00`이 아니면 `docs/api-notes.md` 4장 에러코드(20 미승인, 22 한도 초과, 30 키 미등록, 07 범위 초과)로 원인을 설명하고 멈춘다.
 

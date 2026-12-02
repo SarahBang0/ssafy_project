@@ -20,3 +20,18 @@ export const ITEM_SAVE_FAILED = '저장하지 못했어요'
 export function checkFailureMessage(failure) {
   return failure?.status === 404 ? ITEM_NOT_FOUND : ITEM_SAVE_FAILED
 }
+
+// 체크리스트 항목 추가·삭제 (FR-PLAN-02.9). 추가 실패 404는 카드가 없다는 뜻이라 CHECKLIST_CARD_NOT_FOUND를 쓴다.
+export const TITLE_EMPTY = '항목 이름을 입력해 주세요'
+export const TITLE_TOO_LONG = '100자까지 쓸 수 있어요'
+export const ITEM_ADD_FAILED = '항목을 추가하지 못했어요'
+export const ITEM_DELETE_FAILED = '삭제하지 못했어요'
+
+export function addFailureMessage(failure) {
+  return failure?.status === 404 ? CHECKLIST_CARD_NOT_FOUND : ITEM_ADD_FAILED
+}
+
+// 삭제 실패 → 그 항목 옆 문구. 404면 ITEM_NOT_FOUND, 그 밖은 ITEM_DELETE_FAILED.
+export function deleteFailureMessage(failure) {
+  return failure?.status === 404 ? ITEM_NOT_FOUND : ITEM_DELETE_FAILED
+}

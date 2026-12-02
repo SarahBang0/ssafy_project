@@ -42,6 +42,8 @@
 | 분류 목록 | GET | `/api/bids/categories` | — | BID-02 |
 | 공고 상세 | GET | `/api/bids/{bidNo}` | — | BID-03 |
 | 회사 프로필 ✏️ | GET / PUT | `/api/companies/me` | ✅ (수정은 대표) | USER-03 |
+| 지역 목록 ✏️ | GET | `/api/regions` | ✅ | USER-03 |
+| 면허 검색 ✏️ | GET | `/api/licenses?keyword=` | ✅ | USER-03 |
 | 회사 조건 ✏️ | GET / PUT | `/api/companies/me/conditions` | ✅ (수정은 대표) | USER-04 |
 | 맞춤 목록 ✏️ | GET | `/api/bids/recommended?sort=&page=&size=` → `data: { items, page, size, totalCount, collectedAt }` | ✅ | MATCH-01 |
 | 맞춤 사전규격 ✏️ | GET | `/api/pre-specs/recommended?page=&size=` → `data: { items(PreSpecSummary), page, size, totalCount, collectedAt }` | ✅ | MATCH-01 |
@@ -232,18 +234,44 @@
   - 401 `UNAUTHORIZED`: Access 없음·만료, 탈퇴한 회원
 - 탈퇴하면 회원 상태만 INACTIVE가 된다. 같은 이메일로 로그인 401, 다시 가입 409 (1차). 프론트는 탈퇴 성공 뒤 로그아웃 상태로 홈에 간다.
 
-### 회사 프로필 `GET·PUT /api/companies/me` (USER-03, D-28 3번)
+### 회사 프로필 `GET·PUT /api/companies/me` (USER-03, D-28 3번·D-68)
 
 | 필드 | 타입 | 뜻 |
 |---|---|---|
-| `id` | number | 회사 id (GET만) |
-| `name` | string | 회사명 (필수) |
-| `businessNo` | string \| null | 사업자번호 (선택) |
-| `region` | string \| null | 소재 지역. 시·도 하나, 조달청 참가가능지역(`prtcptPsblRgnNm`) 표기 그대로 (예: `광주광역시`). 선택지 목록은 실제 값으로 (확인 필요) |
-| `industry` | string \| null | 업종 (화면 표시용 글) |
-| `licenses` | `{ code, name }[]` | 보유 면허. 조달청 면허제한(`lcnsLmtNm` "이름/코드")과 같은 코드. 면허제한 응답 샘플이 아직 없어 코드 형식은 (확인 필요) |
+| `id` | number | 회사 id (응답에만. 요청에 넣어도 무시) |
+| `name` | string | 회사명 (필수, 1~100자) |
+| `businessNo` | string \| null | 사업자번호 (선택). 숫자 10자리 (예: `1234567890`). 하이픈을 넣어 보내도 빼고 저장한다. 화면이 하이픈을 붙여 보여 준다 |
+| `region` | string \| null | 소재 지역 (선택). 「시·도」 또는 「시·도 시·군·구」(공백 한 칸), 조달청 참가가능지역(`prtcptPsblRgnNm`) 표기 그대로 (예: `경기도`, `경기도 수원시`). 선택지는 아래 「지역 목록」 |
+| `industry` | string \| null | 업종 (선택, 화면 표시용 글, 100자까지) |
+| `licenses` | `{ code, name }[]` | 보유 면허 (20개까지, 저장한 순서). 조달청 면허제한(`lcnsLmtNm` "이름/코드")과 같은 숫자 4자리 코드 (예: `0036`). 선택지는 아래 「면허 검색」 |
 
 PUT 요청은 `id`를 뺀 같은 모양. 대표만 수정할 수 있고 구성원은 403 (D-08). 수정 버튼을 보일지는 로그인·내 정보 응답의 역할로 정한다 (USER-02·05).
+- PUT은 전체 교체이고 성공하면 200 + GET과 같은 모양(저장된 값). 빠진 칸과 빈 글은 `null`, 빠진 `licenses`는 `[]`. `name`은 꼭 있어야 한다. 면허는 `code`만 쓰고 `name`은 서버 목록의 이름으로 저장한다.
+- FR-USER-03.8 전까지 `licenses`는 늘 `[]`이고 PUT에 넣어도 저장되지 않는다.
+- 회사명을 바꾸면 내 정보·로그인 응답의 `companyName`도 바뀐다 (헤더 회사명은 화면이 새로 읽는다).
+- 에러 (검사 순서대로 첫 하나, USER.md FR-USER-03 정한 것 9번):
+  - 401 `UNAUTHORIZED`: Access 없음·만료, 탈퇴한 회원
+  - 403 `FORBIDDEN` 「대표만 수정할 수 있어요」: 구성원의 PUT (값이 틀리거나 본문이 없어도 403. JSON 깨짐·형식 오류는 누구든 400)
+  - 400 `INVALID_INPUT`: 「회사명은 1~100자로 입력해 주세요」 → 「사업자번호는 숫자 10자리로 입력해 주세요」 → 「소재 지역은 목록에서 골라 주세요」 → 「업종은 100자까지 입력할 수 있어요」 → 「면허는 목록에서 골라 주세요」 → 「보유 면허는 20개까지 넣을 수 있어요」. 동시에 저장해 면허가 겹치면 「같은 면허가 들어 있어요」
+
+### 지역 목록 `GET /api/regions` (USER-03, D-68)
+
+로그인 필수. 파라미터 없음. 회사 프로필의 소재 지역 선택지를 시·도로 묶어 준다.
+
+```json
+{ "regions": [ { "name": "서울특별시", "districts": ["강남구", "강동구", "…"] }, { "name": "세종특별자치시", "districts": [] } ] }
+```
+- 시·도 16개, 시·군·구 229개. 광주·전남은 `전남광주통합특별시` 하나다 (조달청 실제 표기, 2026-10~11월 실측).
+- 저장할 때 화면이 `name`과 고른 `districts` 값을 공백 한 칸으로 이어 `region`에 넣는다 (예: `경기도 수원시`). 시·군·구를 안 고르면 `name`만. 불러올 때는 첫 공백에서 나눈다 (이름 안에는 공백이 없다).
+
+### 면허 검색 `GET /api/licenses?keyword=` (USER-03, D-68)
+
+로그인 필수. 보유 면허를 이름의 일부로 찾는다.
+
+```json
+{ "licenses": [ { "code": "0036", "name": "정보통신공사업" } ] }
+```
+- 공백과 대소문자를 무시한다. 최대 20개, 검색어로 시작하는 이름이 먼저. `keyword`가 없거나 비었거나 맞는 것이 없으면 `licenses: []` (200).
 
 ### 회사 조건 `GET·PUT /api/companies/me/conditions` (USER-04, D-28 4번)
 
@@ -392,9 +420,9 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 
 - [ ] 1차 행마다 요청·응답 필드 채우기 (화면 설계서와 함께). 회사·조건·맞춤·공고 카드는 「1차 응답 필드」에 채움 (D-28). 찜·보드는 「찜·보드」에 채움 (예진, D-37). 인증은 「로그인·재발급·로그아웃」에 채움 (USER-02). 남은 것: 회원·검색 (홈은 D-51, 상세는 FR-BID-03.4)
 - [x] 공고 상세(`GET /api/bids/{bidNo}`) 응답에 로그인했으면 찜 여부·메모 포함 (선택 인증, PR #32 리뷰). 목록은 공고 카드 `watched`로 해결 → `watched`·`memo` 두 필드 (「찜·보드」, D-37)
-- [ ] 관심 분류(중분류)·면허 코드 선택지를 어디서 줄지 (목록 API 또는 고정 목록, D-28)
-  - → 관심 분류(중분류)는 D-61: `GET /api/bids/categories` (FR-BID-02.18). 면허 코드는 그대로 남음.
-- [ ] 에러 코드 목록 (예: `BID_NOT_FOUND`, `UNAUTHORIZED`). 상세가 쓰는 것: `BID_NOT_FOUND`(404)·`INVALID_INPUT`(400) (FR-BID-03, D-54). 찜·보드가 쓰는 것: `PRE_SPEC_NOT_FOUND`·`WATCH_NOT_FOUND`·`WATCH_GAVE_UP` (D-37). 인증이 쓰는 것: `INVALID_CREDENTIALS`·`UNAUTHORIZED` (USER-02). 가입이 쓰는 것: `EMAIL_ALREADY_EXISTS`(409)·`INVALID_INPUT`(400) (USER-01). 내 정보·탈퇴가 쓰는 것: `INVALID_CURRENT_PASSWORD`(400)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-05, D-62). 회사 조건이 쓰는 것: `FORBIDDEN`(403)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-04)
+- [x] 관심 분류(중분류)·면허 코드 선택지를 어디서 줄지 (목록 API 또는 고정 목록, D-28)
+  - → 관심 분류(중분류)는 D-61: `GET /api/bids/categories` (FR-BID-02.18). 면허 코드는 D-68: `GET /api/licenses` (FR-USER-03.6).
+- [ ] 에러 코드 목록 (예: `BID_NOT_FOUND`, `UNAUTHORIZED`). 상세가 쓰는 것: `BID_NOT_FOUND`(404)·`INVALID_INPUT`(400) (FR-BID-03, D-54). 찜·보드가 쓰는 것: `PRE_SPEC_NOT_FOUND`·`WATCH_NOT_FOUND`·`WATCH_GAVE_UP` (D-37). 인증이 쓰는 것: `INVALID_CREDENTIALS`·`UNAUTHORIZED` (USER-02). 가입이 쓰는 것: `EMAIL_ALREADY_EXISTS`(409)·`INVALID_INPUT`(400) (USER-01). 내 정보·탈퇴가 쓰는 것: `INVALID_CURRENT_PASSWORD`(400)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-05, D-62). 회사 조건·프로필이 쓰는 것: `FORBIDDEN`(403)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-03·04)
 - [ ] `agencyCode`가 API에 있는지 확인 (없으면 내부 id) — 5회차 DDL의 "(확인 필요)"
 - [x] 목록 응답 모양 → D-24 1번 (안: `data: { items, page, size, totalCount }`, 예진 제안) — 검색·맞춤·찜·게시판·알림 목록이 같은 페이지 컴포넌트를 쓴다
 - [x] 수집 기준 시각 필드 이름 → D-24 2번 (안: `collectedAt`, 예진 제안) — 공공데이터 화면의 "○시 기준" (NFR-04)
