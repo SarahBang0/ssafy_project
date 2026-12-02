@@ -1,5 +1,5 @@
 # FR-PLAN-01.4 단계 변경
-이슈 #335 · PR (미정) (#365 위에 쌓음) · 수용 기준 [PLAN.md 「FR-PLAN-01.4」](../../requirements/PLAN.md) · 결정 D-30·D-37 · 커밋 Red 981224a / Green 8658c23 · `--fast`
+이슈 #335 · PR #366 (#365 위에 쌓음) · 수용 기준 [PLAN.md 「FR-PLAN-01.4」](../../requirements/PLAN.md) · 결정 D-30·D-37 · 커밋 Red 981224a / Green 8658c23 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 수용 기준 8줄과 PLAN 정한 것 4·17·18·23번, 07 「찜·보드」 `PATCH /api/plans/{watchId}/stage` 줄이 입력·404·409·검증 순서·원자성을 정했다. 나머지는 지휘자가 정해 케이스 표와 함께 승인받았다:
