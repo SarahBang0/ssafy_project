@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 
 import DdayChip from '@/components/DdayChip.vue'
+import { PLAN_STAGES } from '@/utils/planStages'
 import { checklistText, progressRatio } from '@/utils/planProgress'
 
 // FR-PLAN-01.8 보드 카드. 07 PlanCard 하나를 그린다. 옮기기 API·끌어다 놓기·포기 확인은 부모(01.9~01.11) 몫이고,
@@ -16,13 +17,7 @@ const props = defineProps({
 
 const emit = defineEmits(['open', 'move', 'give-up'])
 
-const STAGES = [
-  { value: 'PRE_SPEC', title: '사전규격' },
-  { value: 'NOTICE', title: '공고' },
-  { value: 'PREP', title: '준비' },
-  { value: 'BID', title: '투찰' },
-  { value: 'RESULT', title: '결과' },
-]
+const STAGES = PLAN_STAGES
 
 const isBid = computed(() => props.card.targetType === 'BID')
 const stageTitle = computed(

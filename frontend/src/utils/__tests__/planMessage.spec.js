@@ -1,0 +1,27 @@
+import { describe, expect, it } from 'vitest'
+
+import ApiError from '@/api/ApiError'
+import { moveFailureMessage } from '../planMessage.js'
+
+// FR-PLAN-01.10 단계 옮기기 실패 → 카드 안 문구 (체크리스트 4번)
+const apiError = (status, code) => new ApiError({ code, message: '서버 메시지', status })
+
+describe('moveFailureMessage (FR-PLAN-01.10)', () => {
+  it('[4] 404는 「찾을 수 없는 카드예요」다', () => {
+    expect(moveFailureMessage(apiError(404, 'WATCH_NOT_FOUND'))).toBe('찾을 수 없는 카드예요')
+  })
+
+  it('[4] 409 + WATCH_GAVE_UP은 「포기한 카드예요」다', () => {
+    expect(moveFailureMessage(apiError(409, 'WATCH_GAVE_UP'))).toBe('포기한 카드예요')
+  })
+
+  it.each([
+    ['500', apiError(500, 'INTERNAL_ERROR')],
+    ['다른 코드의 409', apiError(409, 'SOMETHING_ELSE')],
+    ['400', apiError(400, 'INVALID_INPUT')],
+    ['네트워크 오류(status 없음)', new Error('Network Error')],
+    ['undefined', undefined],
+  ])('[4] %s는 「단계를 옮기지 못했어요」다', (_name, failure) => {
+    expect(moveFailureMessage(failure)).toBe('단계를 옮기지 못했어요')
+  })
+})
