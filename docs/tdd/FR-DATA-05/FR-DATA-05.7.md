@@ -1,5 +1,5 @@
 # FR-DATA-05.7 사전규격 정기 회차 이력 (성공 + 실패·22)
-이슈 #400 · PR (미정) · 수용 기준 [DATA.md 「FR-DATA-05.7」](../../requirements/DATA.md) · 커밋 케이스 표 a5d054b / Red 34dc3cf / Green 7e26d39 · `--fast`
+이슈 #400 · PR #434 · 수용 기준 [DATA.md 「FR-DATA-05.7」](../../requirements/DATA.md) · 커밋 케이스 표 a5d054b / Red 34dc3cf / Green 7e26d39 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 | 질문 | 대안 | 고른 것 | 이유 |
