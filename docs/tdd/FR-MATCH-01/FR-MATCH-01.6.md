@@ -1,5 +1,5 @@
 # FR-MATCH-01.6 맞춤 사전규격 조회 SQL
-이슈 #385 · PR (미정) · 수용 기준 [MATCH.md 「FR-MATCH-01.6」](../../requirements/MATCH.md) (정한 것 2·4·6·7·8·10·14번) · 커밋 Red `ab98b7b` / Green `fd00bc4` · `--fast`
+이슈 #385 · PR #422 · 수용 기준 [MATCH.md 「FR-MATCH-01.6」](../../requirements/MATCH.md) (정한 것 2·4·6·7·8·10·14번) · 커밋 Red `ab98b7b` / Green `fd00bc4` · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 | 질문 | 대안 | 고른 것 | 이유 |
