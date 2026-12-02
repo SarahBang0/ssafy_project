@@ -1,0 +1,152 @@
+<script setup>
+// FR-USER-05.10 마이페이지 「비밀번호 변경」 카드. 칸 3개 검사와 변경 요청(changePassword)은 이 카드가 갖는다.
+// 성공해도 스토어 member·Access는 그대로라 화면에 올릴 이벤트가 없다. 카드 안에 성공 문구만 보인다.
+// 새 비밀번호·확인 검사와 문구는 가입과 같다 (utils/signupRules). 비밀번호는 가공하지 않고 보낸다.
+import { reactive, ref } from 'vue'
+
+import { changePassword } from '@/api/members'
+import PasswordField from '@/components/mypage/PasswordField.vue'
+import { useAuthStore } from '@/stores/auth'
+import {
+  PASSWORD_MESSAGE,
+  validateSignupPassword,
+  validateSignupPasswordConfirm,
+} from '@/utils/signupRules'
+
+const CURRENT_EMPTY = '현재 비밀번호를 입력해 주세요'
+const CURRENT_WRONG = '현재 비밀번호가 맞지 않아요'
+const SAME_AS_CURRENT = '현재 비밀번호와 다른 비밀번호를 입력해 주세요'
+const SUCCESS = '비밀번호를 바꿨어요. 다른 기기에서는 다시 로그인해야 해요.'
+const FORM_INVALID = '입력한 내용을 다시 확인해 주세요'
+const TRY_LATER = '잠시 후 다시 시도해 주세요'
+
+// 화면 순서. 첫 오류 칸 포커스도 이 순서다
+const FIELD_KEYS = ['current', 'next', 'confirm']
+
+const auth = useAuthStore()
+
+const values = reactive({ current: '', next: '', confirm: '' })
+const errors = reactive({ current: '', next: '', confirm: '' })
+const formError = ref('')
+const success = ref(false)
+const saving = ref(false)
+const inputs = { current: ref(null), next: ref(null), confirm: ref(null) }
+
+const checks = {
+  // 현재 비밀번호는 규칙을 보지 않는다. 비었는지만 보고 맞는지는 서버가 본다.
+  current: () => (values.current === '' ? CURRENT_EMPTY : null),
+  next: () =>
+    validateSignupPassword(values.next) ??
+    (values.next === values.current ? SAME_AS_CURRENT : null),
+  confirm: () => validateSignupPasswordConfirm(values.next, values.confirm),
+}
+
+function onInput(key, value) {
+  values[key] = value
+  errors[key] = ''
+  success.value = false
+  // 새 비밀번호를 고치면 확인 칸 오류도 지운다
+  if (key === 'next') errors.confirm = ''
+}
+
+function onConfirmBlur() {
+  errors.confirm = checks.confirm() ?? ''
+}
+
+function showFailure(error) {
+  if (error?.status === 400 && error?.code === 'INVALID_CURRENT_PASSWORD') {
+    errors.current = CURRENT_WRONG
+    values.current = ''
+    inputs.current.value?.focus()
+  } else if (error?.status === 400 && error?.code === 'INVALID_INPUT') {
+    formError.value = FORM_INVALID
+  } else {
+    formError.value = TRY_LATER
+  }
+}
+
+async function onSubmit() {
+  if (saving.value) return
+  formError.value = ''
+  success.value = false
+  for (const key of FIELD_KEYS) errors[key] = checks[key]() ?? ''
+  const firstInvalid = FIELD_KEYS.find((key) => errors[key])
+  if (firstInvalid) {
+    inputs[firstInvalid].value?.focus()
+    return
+  }
+
+  saving.value = true
+  try {
+    await changePassword({ currentPassword: values.current, newPassword: values.next })
+    for (const key of FIELD_KEYS) values[key] = ''
+    success.value = true
+  } catch (error) {
+    // 401은 인터셉터가 재발급하고 실패하면 스토어를 비우고 로그인으로 보낸다. 그 경우(로그인 상태가 빔)는 문구를 띄우지 않는다.
+    // 재발급은 됐는데 다시 보낸 요청이 또 401이면 로그인 상태가 그대로라 인터셉터가 보내지 않는다. 이때는 일반 실패와 같이 보인다.
+    if (error?.status === 401 && !auth.isLoggedIn) return
+    showFailure(error)
+  } finally {
+    saving.value = false
+  }
+}
+</script>
+
+<template>
+  <v-card data-testid="mypage-card-password" variant="outlined" class="pa-6 mb-4">
+    <h2 class="text-h6 font-weight-bold mb-4">비밀번호 변경</h2>
+    <form novalidate @submit.prevent="onSubmit">
+      <PasswordField
+        id="password-current"
+        :ref="inputs.current"
+        :model-value="values.current"
+        label="현재 비밀번호"
+        placeholder="현재 비밀번호"
+        autocomplete="current-password"
+        :readonly="saving"
+        :error="errors.current"
+        @update:model-value="onInput('current', $event)"
+      />
+      <PasswordField
+        id="password-new"
+        :ref="inputs.next"
+        :model-value="values.next"
+        label="새 비밀번호"
+        placeholder="새 비밀번호"
+        autocomplete="new-password"
+        :readonly="saving"
+        :error="errors.next"
+        :hint="PASSWORD_MESSAGE"
+        @update:model-value="onInput('next', $event)"
+      />
+      <PasswordField
+        id="password-confirm"
+        :ref="inputs.confirm"
+        :model-value="values.confirm"
+        label="새 비밀번호 확인"
+        placeholder="새 비밀번호 다시 입력"
+        autocomplete="new-password"
+        :readonly="saving"
+        :error="errors.confirm"
+        @update:model-value="onInput('confirm', $event)"
+        @blur="onConfirmBlur"
+      />
+
+      <p v-if="formError" role="alert" class="text-body-2 text-error mb-2">{{ formError }}</p>
+      <p v-if="success" role="status" class="text-body-2 text-success mb-2">{{ SUCCESS }}</p>
+
+      <div class="d-flex justify-end">
+        <v-btn
+          type="submit"
+          color="grey-darken-4"
+          variant="flat"
+          rounded="pill"
+          :loading="saving"
+          :disabled="saving"
+        >
+          변경
+        </v-btn>
+      </div>
+    </form>
+  </v-card>
+</template>
