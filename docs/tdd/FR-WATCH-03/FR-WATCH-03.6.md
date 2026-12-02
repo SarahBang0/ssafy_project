@@ -1,5 +1,5 @@
 # FR-WATCH-03.6 찜 카드 `WatchCard`
-이슈 #292 · PR (미정) (02.3 #313 위에 쌓음) · 수용 기준 [WATCH.md 「FR-WATCH-03.6」](../../requirements/WATCH.md) · 와이어프레임 10 · 커밋 Red d58ac37 / Green 55ee74e · 케이스 20 Red f62dde6 / 고침 1f09758 · `--fast`
+이슈 #292 · PR #317 (02.3 #313 위에 쌓음) · 수용 기준 [WATCH.md 「FR-WATCH-03.6」](../../requirements/WATCH.md) · 와이어프레임 10 · 커밋 Red d58ac37 / Green 55ee74e · 케이스 20 Red f62dde6 / 고침 1f09758 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 수용 기준 7줄과 WATCH 정한 것 6·15·17·29번이 칩·D-day·제목·정보 줄을 정했다. 지휘자가 정하고 케이스 표와 함께 승인받은 것:
