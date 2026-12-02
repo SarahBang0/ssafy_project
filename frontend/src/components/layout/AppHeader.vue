@@ -8,10 +8,15 @@ import { useAuthStore } from '@/stores/auth'
 const { mdAndUp } = useDisplay()
 const auth = useAuthStore()
 
-// 가운데 메뉴(PC 상단·360px 서랍 공통). 「내 찜」은 로그인했을 때만 「공고 검색」 옆에 둔다 (FR-WATCH-03.5).
+// 가운데 메뉴(PC 상단·360px 서랍 공통). 「내 찜」(FR-WATCH-03.5)·「입찰 과정 보드」(FR-PLAN-01.7)는 로그인했을 때만 「공고 검색」 뒤에 둔다.
 const menus = computed(() => [
   { title: '공고 검색', to: '/bids' },
-  ...(auth.isLoggedIn ? [{ title: '내 찜', to: '/watches' }] : []),
+  ...(auth.isLoggedIn
+    ? [
+        { title: '내 찜', to: '/watches' },
+        { title: '입찰 과정 보드', to: '/plans' },
+      ]
+    : []),
 ])
 const router = useRouter()
 const drawer = ref(false)
