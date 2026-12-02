@@ -171,4 +171,5 @@
 | 2026-12-02 | FR-MATCH-01 | `WATCH.md` 66행(정한 것 27번) 「백엔드에 `PreSpecSummary`·사전규격 조회 코드는 아직 없다」가 지금과 다르다 (`prespec/dto/PreSpecSummary`가 있음). 기록 파일이라 고치지 않고 적어 둔다 (`/req FR-MATCH-01` 점검). | 개선 | |
 | 2026-12-02 | FR-MATCH-01.2 | `match/service/RecommendedBidReader`의 LIKE 특수 글자 처리(`escapeLike`, `!` 이스케이프)와 키워드 단어 나누기가 검색 `bid/service/BidSearchReader`의 private 함수와 같은 규칙의 복사본이다. 둘 다 쓰는 공통 함수로 뺄지 정한다 (#381 reviewer 제안, BID 코드를 건드려 미적용) | 개선 | |
 | 2026-12-02 | FR-DATA-09.5 | `PreSpecCollectRound`·`PreSpecRangeIngestor`·`PreSpecCollectScheduler`가 공고 `BidCollectRound`·`BidRangeIngestor`·`BidCollectScheduler`와 거의 같다 (7일 보정·`PRE_SPEC` 쿼리만 다름, `KST`·`LOOKBACK_DAYS` 상수도 겹침). 사전규격 쿼리가 `bid/mapper/CollectLogMapper`(`resources/mapper/bid/`)에 같이 있다. 09.1 줄의 공통화 때 함께 합치고 매퍼 위치를 정한다 (09.5 구현·리뷰 제안) | 개선 | |
+| 2026-12-02 | FR-DATA-09.6 | `InitialPreSpecLoader`·`InitialPreSpecLoadRunner`도 공고 `InitialBidLoader`·`InitialLoadRunner`와 같은 모양이다 (이력 판정 메서드·결과 타입·플래그만 다름). 바로 위 09.5 줄의 공통화 때 같이 합친다 (09.6 구현 보고) | 개선 | |
 | 2026-12-02 | FR-DATA-09.5 | (처리) 위 11/30 FR-DATA-01.6 「`build.gradle` test에 mockito-core를 `-javaagent`로」 → #377로 넣음 (12/02 같은 멈춤이 네 번 재발, 트러블슈팅 12/02 기록) | 개선 | 처리 |
