@@ -1,5 +1,5 @@
 # FR-DATA-09.4 중복 없이 저장 (upsert)
-이슈 #326 · PR (미정, 09.3 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-09.4」](../../requirements/DATA.md) · 커밋 케이스 표 442d5be / Red bfca120 / Green 8f1999f · `--fast`
+이슈 #326 · PR #372 (#370 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-09.4」](../../requirements/DATA.md) · 커밋 케이스 표 442d5be / Red bfca120 / Green 8f1999f · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 | 질문 | 대안 | 고른 것 | 이유 |
