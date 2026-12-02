@@ -51,6 +51,10 @@ const price = computed(
       ? formatPrice(target.value.estimatedPrice, target.value.budgetAmount)
       : formatPrice(null, target.value.budgetAmount), // 「배정예산 …」, 없으면 「금액 미공개」 (기존 카드와 같다)
 )
+// 정보 줄: 수요기관 · 마감 · 금액을 한 줄로 (수용 기준 4번, 와이어프레임 10). 수요기관이 없으면 뺀다.
+const infoLine = computed(() =>
+  [target.value.demandAgencyName, deadline.value, price.value].filter(Boolean).join(' · '),
+)
 const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : target.value.preSpecNo))
 </script>
 
@@ -83,12 +87,9 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
       <template v-else>{{ target.title }} (사전규격)</template>
     </h3>
 
-    <p v-if="target.demandAgencyName" class="text-caption text-grey-darken-1 mt-1 text-break">
-      {{ target.demandAgencyName }}
+    <p data-testid="watch-info" class="text-body-2 text-medium-emphasis mt-1 text-break">
+      {{ infoLine }}
     </p>
-
-    <p class="text-body-2 mt-2">{{ deadline }}</p>
-    <p class="text-body-2">{{ price }}</p>
 
     <v-divider class="my-3" />
 
