@@ -44,4 +44,10 @@
     WHERE id = #{id} AND status = 'RUNNING'
   </update>
 
+  <update id="failAllRunning">
+    UPDATE collect_log
+    SET status = 'FAILED', error_message = #{errorMessage}, finished_at = #{finishedAt}
+    WHERE status = 'RUNNING'
+  </update>
+
 </mapper>

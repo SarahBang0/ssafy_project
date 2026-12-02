@@ -1,0 +1,34 @@
+# 영역 라벨: 이슈·PR을 만들거나 제목을 고치면 제목의 FR 영역을 보고 `영역: 맞춤 공고` 같은 라벨을 단다 (D-67).
+# 규칙·이름 짝은 .github/scripts/area_label.py. 제목에 FR이 없으면([chore]·[BUG-n]) 아무것도 하지 않는다.
+# 지난 이슈·PR에 한 번에 달 때: python .github/scripts/area_label.py --all --apply (그 PC의 gh 로그인으로)
+
+name: 영역 라벨
+
+on:
+  issues:
+    types: [opened, edited]
+  # _target은 PR 브랜치가 아니라 대상 브랜치(develop)의 이 파일과 스크립트로 돈다.
+  # 충돌 난 PR·옛 브랜치 PR에서도 돌고, 라벨 쓰기 권한이 PR이 고친 코드에 넘어가지 않는다. PR 코드를 checkout하지 않는다.
+  pull_request_target:
+    types: [opened, edited]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: area-label-${{ github.event.issue.number || github.event.pull_request.number }}
+
+jobs:
+  label:
+    name: 영역 라벨 달기
+    runs-on: ubuntu-latest
+    # 본문만 고쳤을 때는 돌지 않는다
+    if: github.event.action == 'opened' || github.event.changes.title
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 .github/scripts/area_label.py "$NUMBER"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}

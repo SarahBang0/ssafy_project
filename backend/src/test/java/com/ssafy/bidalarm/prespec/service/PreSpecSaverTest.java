@@ -158,7 +158,7 @@ class PreSpecSaverTest {
 
     PreSpecSaveResult result = saver.save(List.of(spec(A, "새 사전규격")));
 
-    assertThat(result).isEqualTo(new PreSpecSaveResult(1, 0));
+    assertThat(result).isEqualTo(new PreSpecSaveResult(1, 0, 1, 0));
     assertThat(count()).isEqualTo(1);
     assertThat(titleOf(A)).isEqualTo("새 사전규격");
     assertThat(
@@ -240,7 +240,7 @@ class PreSpecSaverTest {
     PreSpecSaveResult[] holder = new PreSpecSaveResult[1];
     assertThatCode(() -> holder[0] = saver.save(list)).doesNotThrowAnyException();
 
-    assertThat(holder[0]).isEqualTo(new PreSpecSaveResult(2, 1));
+    assertThat(holder[0]).isEqualTo(new PreSpecSaveResult(2, 1, 2, 0));
     assertThat(count()).isEqualTo(2);
     assertThat(output.getAll()).contains("WARN").contains(B);
   }
@@ -252,7 +252,7 @@ class PreSpecSaverTest {
 
     PreSpecSaveResult result = saver.save(list);
 
-    assertThat(result).isEqualTo(new PreSpecSaveResult(2, 1));
+    assertThat(result).isEqualTo(new PreSpecSaveResult(2, 1, 2, 0));
     assertThat(output.getAll()).contains("WARN").contains("목록 순번 2");
   }
 
@@ -312,5 +312,107 @@ class PreSpecSaverTest {
 
     assertThat(result).isEqualTo(new PreSpecSaveResult(0, 0));
     assertThat(count()).isZero();
+  }
+
+  // ---- FR-DATA-05.6 신규·변경 건수 ----
+
+  private static CleanedPreSpec specWithoutBudget(String no, String title) {
+    return new CleanedPreSpec(
+        no,
+        title,
+        "발주기관",
+        "수요기관",
+        null,
+        null,
+        LocalDateTime.of(2026, 12, 1, 9, 0, 0),
+        LocalDateTime.of(2026, 12, 1, 10, 0, 0),
+        null,
+        "https://www.g2b.go.kr/spec",
+        "{\"a\":1}");
+  }
+
+  // 05.6-1
+  @Test
+  void 빈_DB에_새_2건을_저장하면_신규_2다() {
+    clock.setKst(T1000);
+
+    PreSpecSaveResult result = saver.save(List.of(spec(A, "가"), specWithoutBudget(B, "나")));
+
+    assertThat(result).isEqualTo(new PreSpecSaveResult(2, 0, 2, 0));
+  }
+
+  // 05.6-1
+  @Test
+  void 같은_목록을_다시_저장하면_변경_0이고_수집시각만_새_시각이다_NULL_대_NULL은_같다() {
+    List<CleanedPreSpec> list = List.of(spec(A, "가"), specWithoutBudget(B, "나"));
+    clock.setKst(T1000);
+    PreSpecSaveResult first = saver.save(list);
+    clock.setKst(T1000.plusMinutes(1));
+
+    PreSpecSaveResult second = saver.save(list);
+
+    assertThat(first).isEqualTo(new PreSpecSaveResult(2, 0, 2, 0));
+    assertThat(second).isEqualTo(new PreSpecSaveResult(2, 0, 0, 0));
+    assertThat(collectedAtOf(A)).isEqualTo(T1000.plusMinutes(1));
+    assertThat(collectedAtOf(B)).isEqualTo(T1000.plusMinutes(1));
+  }
+
+  // 05.6-2
+  @Test
+  void 사업명만_바꿔_저장하면_변경_1이다() {
+    PreSpecSaveResult first = saver.save(List.of(spec(A, "원래")));
+
+    PreSpecSaveResult second = saver.save(List.of(spec(A, "바뀜")));
+
+    assertThat(first).isEqualTo(new PreSpecSaveResult(1, 0, 1, 0));
+    assertThat(second).isEqualTo(new PreSpecSaveResult(1, 0, 0, 1));
+  }
+
+  // 05.6-2
+  @Test
+  void raw_json만_바꿔_저장하면_변경이_아니다() {
+    PreSpecSaveResult first = saver.save(List.of(spec(A, "원래", null, "{\"a\":1}")));
+
+    PreSpecSaveResult second = saver.save(List.of(spec(A, "원래", null, "{\"a\":2}")));
+
+    assertThat(first).isEqualTo(new PreSpecSaveResult(1, 0, 1, 0));
+    assertThat(second).isEqualTo(new PreSpecSaveResult(1, 0, 0, 0));
+  }
+
+  // 05.6-3
+  @Test
+  void 본공고번호가_NULL_값_NULL_다른_값으로_바뀌는_단계마다_변경을_바르게_센다() {
+    PreSpecSaveResult first = saver.save(List.of(spec(A, "같음", null, "{\"a\":1}")));
+
+    PreSpecSaveResult toValueA = saver.save(List.of(spec(A, "같음", "R26BK01", "{\"a\":1}")));
+    String afterA = bidNoticeNosOf(A);
+    PreSpecSaveResult backToNull = saver.save(List.of(spec(A, "같음", null, "{\"a\":1}")));
+    String afterNull = bidNoticeNosOf(A);
+    PreSpecSaveResult toValueB = saver.save(List.of(spec(A, "같음", "R26BK02", "{\"a\":1}")));
+    String afterB = bidNoticeNosOf(A);
+
+    assertThat(first).isEqualTo(new PreSpecSaveResult(1, 0, 1, 0));
+    assertThat(toValueA).isEqualTo(new PreSpecSaveResult(1, 0, 0, 1));
+    assertThat(afterA).isEqualTo("R26BK01");
+    assertThat(backToNull).isEqualTo(new PreSpecSaveResult(1, 0, 0, 0));
+    assertThat(afterNull).isEqualTo("R26BK01");
+    assertThat(toValueB).isEqualTo(new PreSpecSaveResult(1, 0, 0, 1));
+    assertThat(afterB).isEqualTo("R26BK02");
+  }
+
+  // 05.6-4
+  @Test
+  void 한_목록에_같은_번호가_사업명이_달라_두_번이면_신규_1_변경_1이다() {
+    PreSpecSaveResult result = saver.save(List.of(spec(A, "앞"), spec(A, "뒤")));
+
+    assertThat(result).isEqualTo(new PreSpecSaveResult(2, 0, 1, 1));
+  }
+
+  // 05.6-4
+  @Test
+  void 한_목록에_완전히_같은_항목이_두_번이면_신규_1_변경_0이다() {
+    PreSpecSaveResult result = saver.save(List.of(spec(A, "같음"), spec(A, "같음")));
+
+    assertThat(result).isEqualTo(new PreSpecSaveResult(2, 0, 1, 0));
   }
 }

@@ -120,6 +120,10 @@
 | 2026-12-02 | FR-PLAN-02.8 | 카드 대화상자에서 체크 요청이 진행 중일 때 같은 카드를 닫았다 다시 열면, 다시 연 불러오기가 체크 반영 전 값을 읽어 보드 카드 n/m이 1 어긋날 수 있다 (다음에 열면 서버값으로 맞춰짐). 실패 쪽 이중 되돌림은 02.8에서 막았다 (02.8 리뷰 에이전트 발견) | 개선 | |
 | 2026-12-02 | FR-PLAN-02.9 | 서버 `strip()`과 같은 공백 범위로 글자 수를 세는 함수가 `WatchMemoLine.vue`(비공개)와 02.9 체크리스트 제목 검사 두 곳에 따로 있다. 02.9는 다른 ID 파일을 고치지 않으려고 따로 만들었다. 공통 유틸 하나로 합친다 | 개선 | |
 | 2026-12-02 | FR-PLAN-02.9 | 추가 요청 중에 카드 대화상자를 닫고 같은 카드를 바로 다시 열면, 다시 연 불러오기가 추가 저장 전 값을 읽어 새 항목이 목록과 보드 n/m에서 빠져 보일 수 있다 (다음에 열면 맞음). 그 사이 또 추가하면 같은 항목이 두 개가 된다. 02.8의 체크 건과 같은 종류 (#421 지은 참고) | 개선 | |
+| 2026-12-02 | FR-USER-04 | 구성원(`MEMBER`)이 내 조건 화면을 열면 지금은 대표와 같은 폼이 보이고 저장할 때 403 「대표만 수정할 수 있어요」로만 알린다. 구성원이 생기는 2차(USER-07)에 칸을 막은 읽기 전용 화면으로 바꾼다 (USER.md 프론트 정한 것 35번) | 기능 | |
+| 2026-12-02 | FR-USER-04 | 서버 `strip()`·`BlankText` 공백 범위로 글자를 다루는 함수가 `WatchMemoLine.vue`(비공개)·`utils/planChecklistTitle.js`(02.9)·USER-04.7 검사 함수 세 곳에 따로 생긴다. 공통 유틸 하나로 합친다 (USER.md 프론트 정한 것 19번) | 개선 | |
+| 2026-12-02 | (화면 공통) | 메뉴로 화면을 옮길 때 로딩 뼈대가 0.1초 번쩍인다. 로컬 API가 15ms 안팎으로 답해 뼈대가 한두 프레임만 보이는 것이다 (전환 효과·지연 로딩 없음, 「빈 목록」이 먼저 뜨는 버그 아님). 디자인 기간(12/12~17)에 「로딩이 300ms를 넘을 때만 뼈대 보이기」를 홈·검색·내 찜·보드·마이페이지에 같이 넣는다 (12/02 예진 확인) | 개선 | |
+| 2026-12-02 | FR-MATCH-01 | 맞춤 목록(프론트 01.13·01.14·01.16)은 검색과 같은 일을 하는 목록 상태·정렬 바·하트 묶음을 따로 둔다 (검색 `useBidSearch`·`SearchResultBar`·`SearchResultList`는 정렬 값·「검색 결과 N건」·패널 조건이 박혀 있고 다른 ID 코드라 고치지 않음, MATCH 정한 것 21·31번). 공통 컴포저블·컴포넌트 하나로 합친다 | 개선 | |
 
 ## 방지은
 
@@ -179,3 +183,9 @@
 | 2026-12-02 | FR-DATA-09.5 | `PreSpecCollectRound`·`PreSpecRangeIngestor`·`PreSpecCollectScheduler`가 공고 `BidCollectRound`·`BidRangeIngestor`·`BidCollectScheduler`와 거의 같다 (7일 보정·`PRE_SPEC` 쿼리만 다름, `KST`·`LOOKBACK_DAYS` 상수도 겹침). 사전규격 쿼리가 `bid/mapper/CollectLogMapper`(`resources/mapper/bid/`)에 같이 있다. 09.1 줄의 공통화 때 함께 합치고 매퍼 위치를 정한다 (09.5 구현·리뷰 제안) | 개선 | |
 | 2026-12-02 | FR-DATA-09.6 | `InitialPreSpecLoader`·`InitialPreSpecLoadRunner`도 공고 `InitialBidLoader`·`InitialLoadRunner`와 같은 모양이다 (이력 판정 메서드·결과 타입·플래그만 다름). 바로 위 09.5 줄의 공통화 때 같이 합친다 (09.6 구현 보고) | 개선 | |
 | 2026-12-02 | FR-DATA-09.5 | (처리) 위 11/30 FR-DATA-01.6 「`build.gradle` test에 mockito-core를 `-javaagent`로」 → #377로 넣음 (12/02 같은 멈춤이 네 번 재발, 트러블슈팅 12/02 기록) | 개선 | 처리 |
+| 2026-12-02 | FR-DATA-05.5 | (처리) 위 11/30 FR-DATA-01.5 「SUCCESS 행 INSERT만 실패하면 구간을 담은 ERROR 로그가 없다」 → 05.5에서 SUCCESS 기록 실패도 구간을 담은 ERROR 로그를 남긴다 (행은 RUNNING으로 남음, 정리는 05.8) | 개선 | 처리 |
+| 2026-12-02 | FR-DATA-05.7 | `PreSpecCollectRound`의 이력 기록 부분(RUNNING → SUCCESS·FAILED, 기록이 실패할 때의 ERROR 로그·suppressed)이 공고 `BidCollectRound`와 줄 단위로 같다. 05.9(초기 적재 이력)까지 끝난 뒤 위 09.5 줄의 공통화 때 같이 합칠지 정한다 (05.7 리뷰 제안) | 개선 | |
+| 2026-12-02 | FR-DATA-05.6 | 결과 타입의 옛 인자 수 생성자(새 칸을 0으로 채움: `SaveResult`·`IngestResult`·`PreSpecSaveResult`·`PreSpecIngestResult`)를 초기 적재와 기존 테스트만 쓴다. 05.9 뒤 쓰지 않는 것을 공고·사전규격 같이 정리한다. 기존 테스트 줄도 고쳐야 한다 (#423 예진 리뷰) | 개선 | |
+| 2026-12-02 | FR-MATCH-01.6 | 맞춤 사전규격 조회 테스트에 관심 키워드의 `%`·`_` 글자와 제외 키워드의 대소문자 무시가 없다 (`RecommendedPreSpecReaderTest`는 제외 `%`·관심 대소문자만). 공고와 같은 `KeywordWords`·같은 SQL 모양이라 급하지 않다. 한 건씩 더한다 (#422 예진 참고) | 개선 | |
+| 2026-12-02 | FR-DATA-05.9 | 이력 기록 부분(RUNNING → SUCCESS·FAILED, 기록이 실패할 때의 ERROR 로그·suppressed)이 `BidCollectRound`·`PreSpecCollectRound`·`InitialBidLoader`·`InitialPreSpecLoader` 네 곳에서 같은 모양이다. DATA-05 구현이 끝났으니 위 05.7 줄과 함께 따로 작은 PR로 합칠지 정한다. 그때 호출·저장·건너뜀·신규·변경 합산도 결과 타입의 메서드로 옮길지 본다 (05.9 리뷰 제안 2건) | 개선 | |
+| 2026-12-02 | FR-DATA-05.9 | `CollectLogMapper`의 `insertBidSuccess`·`insertPreSpecSuccess`(XML 포함)를 쓰는 곳이 없어졌다. 위 줄과 함께 지운다 (DATA-05 「범위 밖」) | 개선 | |

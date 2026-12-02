@@ -15,6 +15,7 @@ argument-hint: (선택) 사람 이름 (예: 지은, 예진). 비우면 두 사�
 - Git·GitHub:
   - 현재 브랜치, 커밋 안 된 변경, `develop` 대비 앞선 커밋 수 (`git fetch -q` 후)
   - 내 열린 PR `gh pr list --author @me`, 내가 리뷰할 PR `gh pr list --search "review-requested:@me"`
+  - 내 열린 PR마다 `gh pr checks <번호>`. 「리뷰 의견 답글」이 ❌면 승인됐어도 「머지 가능」이 아니라 「답글 필요」로 적는다 (D-67)
 - `docs/backlog.md`(옛 표·사람별 절 모두)에서 `처리` 칸이 빈 줄 수.
 - WBS (`docs/산출물/04-WBS.md`): 기간 끝이 오늘 이전인데 상태가 `완료`가 아닌 행은 🔴 기한 지남 (「큰 틀」 행은 빼고 하위 작업으로 본다), 오늘·이번 주 기간인 행은 📅에 넣는다.
   머지된 PR의 작업인데 WBS 상태가 비어 있으면 어긋남으로 알린다 (D-29).

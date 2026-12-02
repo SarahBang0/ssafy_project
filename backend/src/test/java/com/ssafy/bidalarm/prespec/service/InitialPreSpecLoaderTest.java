@@ -4,27 +4,37 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.ssafy.bidalarm.bid.mapper.CollectLogMapper;
 import com.ssafy.bidalarm.bid.service.InitialLoadRangeCalculator;
+import com.ssafy.bidalarm.global.client.G2bApiException;
 import com.ssafy.bidalarm.global.client.G2bCallException;
+import com.ssafy.bidalarm.global.client.G2bPreSpec;
 import com.ssafy.bidalarm.global.client.G2bPreSpecClient;
+import com.ssafy.bidalarm.global.client.G2bPreSpecPage;
+import com.ssafy.bidalarm.global.client.G2bRetrySleeper;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,6 +48,8 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
+import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
@@ -88,7 +100,9 @@ class InitialPreSpecLoaderTest {
   @Autowired MutableClock clock;
   @Autowired DataSource dataSource;
   @MockitoBean G2bPreSpecClient client;
+  @MockitoBean G2bRetrySleeper sleeper;
   @MockitoSpyBean PreSpecRangeIngestor ingestor;
+  @MockitoSpyBean CollectLogMapper collectLogMapper;
   @MockitoSpyBean InitialLoadRangeCalculator calculator;
 
   JdbcTemplate jdbc;
@@ -202,7 +216,7 @@ class InitialPreSpecLoaderTest {
         .doReturn(new PreSpecIngestResult(1, 0, 0))
         .doReturn(new PreSpecIngestResult(1, 3, 1))
         .when(ingestor)
-        .ingest(any());
+        .ingest(any(), any());
 
     // When
     PreSpecIngestResult result = loader.load();
@@ -220,7 +234,7 @@ class InitialPreSpecLoaderTest {
 
     // When / Then
     assertThatThrownBy(() -> loader.load()).isSameAs(failure);
-    verify(client, times(2)).fetchPage(anyString(), anyString(), anyInt(), anyInt());
+    verify(client, times(5)).fetchPage(anyString(), anyString(), anyInt(), anyInt());
     verify(client, never()).fetchPage(eq("202611021400"), anyString(), anyInt(), anyInt());
     assertThat(logCount("PRE_SPEC", "SUCCESS")).isZero();
     assertThat(preSpecCount()).isEqualTo(10);
@@ -294,7 +308,7 @@ class InitialPreSpecLoaderTest {
             })
         .doCallRealMethod()
         .when(ingestor)
-        .ingest(any());
+        .ingest(any(), any());
 
     // When
     loader.load();
@@ -307,5 +321,211 @@ class InitialPreSpecLoaderTest {
     assertThat(rows).hasSize(1);
     assertThat(((Timestamp) rows.get(0).get("STARTED_AT")).toLocalDateTime()).isEqualTo(NOW);
     assertThat(((Timestamp) rows.get(0).get("RANGE_END")).toLocalDateTime()).isEqualTo(NOW);
+  }
+
+  // ---- FR-DATA-05.9 초기 적재 이력·재시도·22 (사전규격) ----
+
+  private static final LocalDateTime AT_20 = LocalDateTime.of(2026, 12, 2, 14, 0, 20);
+  private static final String RANGE_2 = "구간 202610021400~202611021400: ";
+
+  /** 샘플 index번째 사전규격 하나만 담은 쪽. name이 null이면 사업명 원천 필드를 뺀다. */
+  private static G2bPreSpecPage singleItemPage(int index, String name) {
+    G2bPreSpec item = PreSpecSampleFixture.samplePage().items().get(index);
+    Map<String, String> fields = new LinkedHashMap<>(item.fields());
+    if (name == null) {
+      fields.remove("prdctClsfcNoNm");
+    } else {
+      fields.put("prdctClsfcNoNm", name);
+    }
+    return new G2bPreSpecPage(
+        "00", 1, 1, 999, new ArrayList<>(List.of(new G2bPreSpec(fields, item.rawJson()))));
+  }
+
+  private List<Map<String, Object>> rowsOf(String status) {
+    return jdbc.queryForList(
+        "SELECT * FROM collect_log WHERE job_type = 'PRE_SPEC' AND status = ? ORDER BY id", status);
+  }
+
+  private static LocalDateTime time(Map<String, Object> row, String column) {
+    Timestamp t = (Timestamp) row.get(column);
+    return t == null ? null : t.toLocalDateTime();
+  }
+
+  /** 2구간 호출이 예외로 실패하고, 그 시각에 시계를 14:03:00으로 옮긴다. */
+  private void stubSecondRangeThrows(RuntimeException failure) {
+    when(client.fetchPage(eq("202610021400"), anyString(), anyInt(), anyInt()))
+        .thenAnswer(
+            inv -> {
+              clock.setKst(LocalDateTime.of(2026, 12, 2, 14, 3, 0));
+              throw failure;
+            });
+  }
+
+  // 05.9-8
+  @Test
+  void 정상_적재는_PRE_SPEC_행만_RUNNING에서_SUCCESS로_바꾸고_BID_행은_그대로이며_결과에_신규_변경이_들어간다() {
+    // Given
+    clock.setKst(AT_20);
+    jdbc.update(
+        "INSERT INTO collect_log (job_type, range_start, range_end, status, inserted_count,"
+            + " updated_count, failed_count, retry_count, started_at)"
+            + " VALUES ('BID', ?, ?, 'RUNNING', 5, 4, 3, 2, ?)",
+        LocalDateTime.of(2026, 12, 2, 11, 30),
+        LocalDateTime.of(2026, 12, 2, 14, 0),
+        LocalDateTime.of(2026, 12, 2, 14, 0));
+    Map<String, Object> bidBefore =
+        jdbc.queryForMap("SELECT * FROM collect_log WHERE job_type = 'BID'");
+    AtomicReference<List<Map<String, Object>>> seen = new AtomicReference<>();
+    when(client.fetchPage(eq("202609021400"), anyString(), anyInt(), anyInt()))
+        .thenAnswer(
+            inv -> {
+              seen.set(jdbc.queryForList("SELECT * FROM collect_log WHERE job_type = 'PRE_SPEC'"));
+              return PreSpecSampleFixture.samplePage();
+            });
+    when(client.fetchPage(eq("202610021400"), anyString(), anyInt(), anyInt()))
+        .thenThrow(new G2bCallException("2구간 실패", null))
+        .thenReturn(singleItemPage(0, "바뀐 사업명"));
+    when(client.fetchPage(eq("202611021400"), anyString(), anyInt(), anyInt()))
+        .thenAnswer(
+            inv -> {
+              clock.setKst(LocalDateTime.of(2026, 12, 2, 14, 7, 30));
+              return singleItemPage(2, null);
+            });
+
+    // When
+    PreSpecIngestResult result = loader.load();
+
+    // Then
+    List<Map<String, Object>> running = seen.get();
+    assertThat(running).hasSize(1);
+    assertThat(running.get(0).get("STATUS")).isEqualTo("RUNNING");
+    assertThat(time(running.get(0), "RANGE_START")).isEqualTo(START);
+    assertThat(time(running.get(0), "RANGE_END")).isEqualTo(NOW);
+    assertThat(time(running.get(0), "STARTED_AT")).isEqualTo(AT_20);
+    List<Map<String, Object>> rows =
+        jdbc.queryForList("SELECT * FROM collect_log WHERE job_type = 'PRE_SPEC'");
+    assertThat(rows).hasSize(1);
+    Map<String, Object> row = rows.get(0);
+    assertThat(row.get("ID")).isEqualTo(running.get(0).get("ID"));
+    assertThat(row.get("STATUS")).isEqualTo("SUCCESS");
+    assertThat(row.get("INSERTED_COUNT")).isEqualTo(10);
+    assertThat(row.get("UPDATED_COUNT")).isEqualTo(1);
+    assertThat(row.get("FAILED_COUNT")).isEqualTo(1);
+    assertThat(row.get("RETRY_COUNT")).isEqualTo(1);
+    assertThat(time(row, "FINISHED_AT")).isEqualTo(LocalDateTime.of(2026, 12, 2, 14, 7, 30));
+    assertThat(jdbc.queryForMap("SELECT * FROM collect_log WHERE job_type = 'BID'"))
+        .isEqualTo(bidBefore);
+    assertThat(result).isEqualTo(new PreSpecIngestResult(3, 11, 1, 10, 1));
+  }
+
+  // 05.9-9 ①
+  @Test
+  void 두_번째_구간_호출_예외가_이어지면_PRE_SPEC_FAILED_행에_구간_메시지와_누적_건수가_남고_세_번째_구간은_부르지_않는다() {
+    // Given
+    clock.setKst(AT_20);
+    when(client.fetchPage(eq("202609021400"), anyString(), anyInt(), anyInt()))
+        .thenThrow(new G2bCallException("1구간 실패", null))
+        .thenReturn(PreSpecSampleFixture.samplePage());
+    G2bCallException failure = new G2bCallException("2구간 계속 실패", new RuntimeException("timeout"));
+    stubSecondRangeThrows(failure);
+
+    // When / Then
+    assertThatThrownBy(() -> loader.load()).isSameAs(failure);
+    verify(client, times(4)).fetchPage(eq("202610021400"), anyString(), anyInt(), anyInt());
+    verify(client, never()).fetchPage(eq("202611021400"), anyString(), anyInt(), anyInt());
+    assertThat(logCount()).isEqualTo(1);
+    List<Map<String, Object>> failed = rowsOf("FAILED");
+    assertThat(failed).hasSize(1);
+    Map<String, Object> row = failed.get(0);
+    assertThat(time(row, "RANGE_START")).isEqualTo(START);
+    assertThat(time(row, "RANGE_END")).isEqualTo(NOW);
+    assertThat(row.get("ERROR_CODE")).isNull();
+    assertThat((String) row.get("ERROR_MESSAGE")).startsWith(RANGE_2).contains("2구간 계속 실패");
+    assertThat(row.get("INSERTED_COUNT")).isEqualTo(10);
+    assertThat(row.get("UPDATED_COUNT")).isEqualTo(0);
+    assertThat(row.get("FAILED_COUNT")).isEqualTo(0);
+    assertThat(row.get("RETRY_COUNT")).isEqualTo(4);
+    assertThat(time(row, "FINISHED_AT")).isEqualTo(LocalDateTime.of(2026, 12, 2, 14, 3, 0));
+    assertThat(preSpecCount()).isEqualTo(10);
+  }
+
+  // 05.9-9 ②
+  @Test
+  void 두_번째_구간에서_22가_나면_다시_부르지_않고_PRE_SPEC_FAILED_22와_구간_메시지를_남긴다() {
+    // Given
+    clock.setKst(AT_20);
+    G2bApiException quota = new G2bApiException("22", "LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS");
+    when(client.fetchPage(eq("202610021400"), anyString(), anyInt(), anyInt())).thenThrow(quota);
+
+    // When / Then
+    assertThatThrownBy(() -> loader.load()).isSameAs(quota);
+    verify(client, times(1)).fetchPage(eq("202610021400"), anyString(), anyInt(), anyInt());
+    List<Map<String, Object>> failed = rowsOf("FAILED");
+    assertThat(failed).hasSize(1);
+    Map<String, Object> row = failed.get(0);
+    assertThat(row.get("ERROR_CODE")).isEqualTo("22");
+    assertThat((String) row.get("ERROR_MESSAGE"))
+        .startsWith(RANGE_2)
+        .contains("LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS");
+    assertThat(row.get("INSERTED_COUNT")).isEqualTo(10);
+    assertThat(row.get("RETRY_COUNT")).isEqualTo(0);
+  }
+
+  // 05.9-9 ③-1
+  @Test
+  void RUNNING_INSERT가_DB_예외면_같은_예외를_던지고_Client를_부르지_않으며_행이_없다() {
+    // Given
+    clock.setKst(AT_20);
+    DataAccessException failure = new DataIntegrityViolationException("이력 시작 실패");
+    doThrow(failure).when(collectLogMapper).insertRunning(any());
+
+    // When / Then
+    assertThatThrownBy(() -> loader.load()).isSameAs(failure);
+    verify(client, never()).fetchPage(anyString(), anyString(), anyInt(), anyInt());
+    assertThat(logCount()).isZero();
+  }
+
+  // 05.9-9 ③-2
+  @Test
+  void SUCCESS로_바꾸는_UPDATE가_DB_예외면_전체_구간을_ERROR로_남기고_같은_예외를_던지며_행은_RUNNING으로_남는다(
+      CapturedOutput output) {
+    // Given
+    clock.setKst(AT_20);
+    DataAccessException failure = new DataIntegrityViolationException("이력 갱신 실패");
+    doThrow(failure)
+        .when(collectLogMapper)
+        .updateSuccess(anyLong(), anyInt(), anyInt(), anyInt(), anyInt(), any());
+
+    // When / Then
+    assertThatThrownBy(() -> loader.load()).isSameAs(failure);
+    assertThat(output.getAll().lines())
+        .anyMatch(
+            line ->
+                line.contains("ERROR")
+                    && line.contains("202609021400")
+                    && line.contains("202612021400"));
+    assertThat(rowsOf("RUNNING")).hasSize(1);
+    assertThat(rowsOf("FAILED")).isEmpty();
+    assertThat(rowsOf("SUCCESS")).isEmpty();
+    assertThat(preSpecCount()).isEqualTo(10);
+  }
+
+  // 05.9-9 ③-3
+  @Test
+  void 실패_뒤_FAILED로_바꾸는_UPDATE도_DB_예외면_원래_예외를_던지고_기록_예외는_suppressed로_붙으며_행은_RUNNING이다() {
+    // Given
+    clock.setKst(AT_20);
+    G2bApiException quota = new G2bApiException("22", "LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS");
+    when(client.fetchPage(eq("202610021400"), anyString(), anyInt(), anyInt())).thenThrow(quota);
+    DataAccessException recordFailure = new DataIntegrityViolationException("이력 실패 기록 실패");
+    doThrow(recordFailure)
+        .when(collectLogMapper)
+        .updateFailed(anyLong(), any(), any(), anyInt(), anyInt(), anyInt(), anyInt(), any());
+
+    // When / Then
+    assertThatThrownBy(() -> loader.load()).isSameAs(quota);
+    assertThat(quota.getSuppressed()).contains(recordFailure);
+    assertThat(rowsOf("RUNNING")).hasSize(1);
+    assertThat(rowsOf("FAILED")).isEmpty();
   }
 }
