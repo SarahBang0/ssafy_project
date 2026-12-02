@@ -16,6 +16,8 @@ export function useWatchToggle(kind) {
   const auth = useAuthStore()
   const overrides = reactive(new Map())
   const pending = reactive(new Set())
+  // 세대 번호: reset()이 올린다. 요청이 끝났을 때 번호가 달라졌으면 그 요청은 옛 화면 값에 대한 것이라 아무것도 건드리지 않는다.
+  let generation = 0
 
   function isWatched(no, serverWatched) {
     return overrides.has(no) ? overrides.get(no) : serverWatched
@@ -31,6 +33,7 @@ export function useWatchToggle(kind) {
     // 진행 중이면 요청도 값 변경도 없다 (연타)
     if (pending.has(no)) return null
 
+    const startedGeneration = generation
     const before = isWatched(no, serverWatched)
     const hadOverride = overrides.has(no)
     const previous = overrides.get(no)
@@ -40,6 +43,8 @@ export function useWatchToggle(kind) {
       await (before ? api.unwatch(no) : api.watch(no))
       return null
     } catch (error) {
+      // 요청 중에 화면이 서버 값을 다시 불러왔으면 되돌릴 것도 알릴 것도 없다
+      if (startedGeneration !== generation) return null
       // 누르기 전 상태로 되돌린다 (덮어쓴 값이 없었으면 서버값을 다시 따른다)
       if (hadOverride) overrides.set(no, previous)
       else overrides.delete(no)
@@ -52,8 +57,9 @@ export function useWatchToggle(kind) {
     }
   }
 
-  // 화면이 서버 값을 다시 불러오면 덮어쓴 값만 지운다 (진행 중 요청은 그대로)
+  // 화면이 서버 값을 다시 불러오면 덮어쓴 값을 지우고 세대를 올린다 (진행 중 요청의 pending 정리는 그대로)
   function reset() {
+    generation += 1
     overrides.clear()
   }
 

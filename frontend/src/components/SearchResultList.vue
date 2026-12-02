@@ -1,12 +1,15 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
 
 import BidCard from '@/components/BidCard.vue'
 import BidCardSkeleton from '@/components/BidCardSkeleton.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
+import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
+import { useWatchToggle } from '@/composables/useWatchToggle'
+import { watchFailureMessage } from '@/utils/watchMessage'
 
 // FR-BID-02.14 검색 결과 목록: 공통 카드·로딩·빈·오류. 주소·API·라우터는 모른다 (연결은 02.17).
-// 하트(toggle-watch)는 FR-WATCH-01 몫이라 받아도 아무 일도 하지 않는다.
+// 하트(toggle-watch)는 FR-WATCH-01.7: 이 컴포넌트가 카드들의 찜 상태·로그인 안내·실패 문구를 가진다.
 const props = defineProps({
   // 07 BidSummary 배열. 불러오기 전·실패면 null.
   items: { type: Array, default: null },
@@ -36,6 +39,38 @@ const view = computed(() => {
   if (props.items.length > 0) return 'cards'
   return props.totalCount > 0 ? 'past-end' : 'empty'
 })
+
+// 하트. items가 새로 오면(쪽·조건·로그인 상태가 바뀌어 다시 불러옴) 서버 값이 진실이라 덮어쓴 값과 문구를 비운다.
+const watchToggle = useWatchToggle('bid')
+// 로그인 안내 창은 처음 필요할 때 그린다. v-dialog는 그려져 있는 동안 라우터 이동을 한 틱 늦추기 때문이다.
+const loginMounted = ref(false)
+const loginOpen = ref(false)
+async function openLogin() {
+  loginMounted.value = true
+  await nextTick() // 닫힌 채로 그려진 뒤 열어야 창이 열기 전 포커스(하트)를 기억한다
+  loginOpen.value = true
+}
+const failures = reactive({}) // 공고번호 → 실패 문구
+
+async function onToggleWatch(bid) {
+  const no = bid.bidNoticeNo
+  delete failures[no] // 다시 누르면 문구를 지운다
+  const result = await watchToggle.toggle(no, bid.watched)
+  if (result === 'login-required') {
+    await openLogin()
+    return
+  }
+  const text = watchFailureMessage(result)
+  if (text) failures[no] = text
+}
+
+watch(
+  () => props.items,
+  () => {
+    watchToggle.reset()
+    for (const no of Object.keys(failures)) delete failures[no]
+  },
+)
 </script>
 
 <template>
@@ -56,7 +91,14 @@ const view = computed(() => {
 
     <v-row v-else-if="view === 'cards'">
       <v-col v-for="bid in items" :key="bid.bidNoticeNo" cols="12">
-        <BidCard :bid="bid" :now="now" />
+        <BidCard
+          :bid="bid"
+          :now="now"
+          :watched="watchToggle.isWatched(bid.bidNoticeNo, bid.watched)"
+          :watch-busy="watchToggle.isPending(bid.bidNoticeNo)"
+          :watch-message="failures[bid.bidNoticeNo] ?? null"
+          @toggle-watch="onToggleWatch(bid)"
+        />
       </v-col>
     </v-row>
 
@@ -72,6 +114,8 @@ const view = computed(() => {
         필터 초기화
       </v-btn>
     </div>
+
+    <WatchLoginDialog v-if="loginMounted" v-model="loginOpen" />
   </div>
 </template>
 
