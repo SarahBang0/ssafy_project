@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.plan.mapper.PlanBoardMapper">
+
+  <!--
+    보드 카드 (FR-PLAN-01.1·01.2). 공고 찜만: 최신 차수 bid_notice와 INNER JOIN이라 공고 행이 없는 찜과 사전규격 찜은 빠진다 (사전규격 찜은 01.3).
+    체크리스트는 찜별 집계 서브쿼리를 LEFT JOIN해서 한 번에 가져온다 (없으면 0·0).
+    정렬·closed (FR-PLAN-01.2): WATCH-03.3의 closeSortColumns를 LIMIT 없이 재사용한다. now는 서비스가 읽은 KST 값(#{now})이고 SQL은 NOW()를 쓰지 않는다.
+    순서는 (sort_zone, sort_key, watch.id DESC)이고 closed는 같은 sort_zone = 1이라 정렬과 플래그가 어긋나지 않는다.
+    canceled는 최신 차수 공고의 status = 'CANCELED'. 바깥 SELECT는 파생 테이블(t)에서 정렬해 H2·MySQL에서 같게 동작한다.
+  -->
+  <select id="findBoard" resultType="com.ssafy.bidalarm.plan.dto.PlanCard">
+    SELECT t.watchId, t.stage, t.targetType, t.bidNoticeNo, t.preSpecNo, t.title,
+           t.demandAgencyName, t.closeAt,
+           CASE WHEN t.sort_zone = 1 THEN TRUE ELSE FALSE END AS closed,
+           CASE WHEN t.bid_status = 'CANCELED' THEN TRUE ELSE FALSE END AS canceled,
+           t.checklistDone, t.checklistTotal
+    FROM (
+      SELECT w.id AS watchId, w.status AS stage, 'BID' AS targetType, w.bid_no AS bidNoticeNo,
+             NULL AS preSpecNo, bn.title AS title,
+             bn.demand_agency_name AS demandAgencyName, bn.close_at AS closeAt,
+             bn.status AS bid_status,
+             COALESCE(cl.done_count, 0) AS checklistDone, COALESCE(cl.total_count, 0) AS checklistTotal,
+             <include refid="com.ssafy.bidalarm.watch.mapper.WatchListMapper.closeSortColumns"><property name="closeAt" value="bn.close_at"/></include>
+      FROM watch w
+      JOIN bid_notice bn ON bn.bid_no = w.bid_no
+      LEFT JOIN (
+        SELECT c.watch_id,
+               COUNT(*) AS total_count,
+               SUM(CASE WHEN c.done THEN 1 ELSE 0 END) AS done_count
+        FROM plan_checklist_item c
+        GROUP BY c.watch_id
+      ) cl ON cl.watch_id = w.id
+      WHERE w.company_id = #{companyId}
+        AND w.gave_up_at IS NULL
+        AND <include refid="com.ssafy.bidalarm.bid.mapper.BidNoticeMapper.latestOrdOnly"><property name="alias" value="bn"/></include>
+    ) t
+    ORDER BY t.sort_zone ASC, t.sort_key ASC, t.watchId DESC
+  </select>
+
+</mapper>
