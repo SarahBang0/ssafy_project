@@ -23,3 +23,4 @@
 
 ## 결과
 테스트 19/19 통과 (전체 백엔드 923) · 리뷰 ✅ 반려 0 · Red 뒤 테스트 변경 1건: 케이스 10 러너에서 `G2bClientConfig` 대신 `G2bClientProperties.defaults()` 빈 (`ApplicationContextRunner`에 변환기가 없어 `@Value Duration` "5s"가 안 바뀜, 지은 승인, 리뷰 "허용, 공고 주소 쪽 검증만 기본값 비교로 약해짐") · 리팩터링 제안 3건(상수 위치, 공고 코드와 중복 2건) 적용 안 함 → [backlog 방지은 12/02](../../backlog.md) · 막힌 것: test-writer가 spotless 실패 보고 → JDK 17 `--rerun-tasks`로 해결 ([troubleshooting.md 11/28](../../log/troubleshooting.md)과 같음)
+- 리뷰 반영 (12/02, #363 예진 리뷰 참고 1번): 케이스 10 러너를 다시 진짜 `G2bClientConfig`로 올림. 러너에 Spring Boot 변환기(`ApplicationConversionService`)를 넣어 `@Value Duration`이 바뀌게 함 → 공고 주소 비교가 다시 실제 설정을 검증한다. 새 Client 타임아웃 테스트·설정 공통화(참고 2번)는 backlog 공통화 줄에 묶음
