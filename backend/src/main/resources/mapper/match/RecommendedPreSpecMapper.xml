@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.match.mapper.RecommendedPreSpecMapper">
+
+  <sql id="baseWhere">
+    WHERE ps.bid_notice_nos IS NULL
+      AND (ps.opinion_close_at IS NULL OR ps.opinion_close_at &gt;= #{now})
+    <foreach collection="excludeWords" item="words">
+      AND NOT (
+      <foreach collection="words" item="w" separator=" AND ">
+        LOWER(ps.title) LIKE CONCAT('%', LOWER(#{w}), '%') ESCAPE '!'
+      </foreach>
+      )
+    </foreach>
+    <if test="budgetMin != null">
+      AND ps.budget_amount &gt; 1 AND ps.budget_amount &gt;= #{budgetMin}
+    </if>
+    <if test="budgetMax != null">
+      AND ps.budget_amount &gt; 1 AND ps.budget_amount &lt;= #{budgetMax}
+    </if>
+  </sql>
+
+  <select id="count" resultType="long">
+    SELECT COUNT(*)
+    FROM pre_spec ps
+    <include refid="baseWhere"/>
+  </select>
+
+  <select id="find" resultType="com.ssafy.bidalarm.prespec.domain.PreSpec">
+    SELECT ps.pre_spec_no, ps.title, ps.demand_agency_name, ps.budget_amount,
+      ps.opinion_close_at, ps.registered_at, ps.spec_doc_url,
+      (
+      <foreach collection="includeWords" item="words">
+        CASE WHEN (
+        <foreach collection="words" item="w" separator=" AND ">
+          LOWER(ps.title) LIKE CONCAT('%', LOWER(#{w}), '%') ESCAPE '!'
+        </foreach>
+        ) THEN 1 ELSE 0 END +
+      </foreach>
+      0
+      ) AS score
+    FROM pre_spec ps
+    <include refid="baseWhere"/>
+    ORDER BY score DESC, (ps.registered_at IS NULL) ASC, ps.registered_at DESC, ps.pre_spec_no ASC
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+</mapper>

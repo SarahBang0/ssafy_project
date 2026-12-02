@@ -1,7 +1,27 @@
 package com.ssafy.bidalarm.match.mapper;
 
+import com.ssafy.bidalarm.prespec.domain.PreSpec;
+import java.time.LocalDateTime;
+import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
 /** 맞춤 사전규격 조회 매퍼 (FR-MATCH-01.6). */
 @Mapper
-public interface RecommendedPreSpecMapper {}
+public interface RecommendedPreSpecMapper {
+
+  long count(
+      @Param("now") LocalDateTime now,
+      @Param("excludeWords") List<List<String>> excludeWords,
+      @Param("budgetMin") Long budgetMin,
+      @Param("budgetMax") Long budgetMax);
+
+  List<PreSpec> find(
+      @Param("now") LocalDateTime now,
+      @Param("excludeWords") List<List<String>> excludeWords,
+      @Param("budgetMin") Long budgetMin,
+      @Param("budgetMax") Long budgetMax,
+      @Param("includeWords") List<List<String>> includeWords,
+      @Param("limit") int limit,
+      @Param("offset") long offset);
+}
