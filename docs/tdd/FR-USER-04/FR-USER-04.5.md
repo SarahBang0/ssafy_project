@@ -1,5 +1,5 @@
 # FR-USER-04.5 대표만 저장
-이슈 #360 · PR (미정, #374 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-04.5」](../../requirements/USER.md) (정한 것 5·7·8번) · 커밋 Red (미정) / Green (미정) · `--fast`
+이슈 #360 · PR (미정, #374 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-04.5」](../../requirements/USER.md) (정한 것 5·7·8번) · 커밋 Red `f79e3b7` / Green `1224356` · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 새로 물은 것 없음. 검사 순서·문구·본문 처리가 정한 것 5·7·8번에 있고, `role`은 DB 제약(`ck_member_role`)으로 `OWNER`·`MEMBER`뿐이다.
@@ -25,4 +25,4 @@ H2: 04.4와 같다 (회사 10 김철수 OWNER·박구성 MEMBER, 조건 있음) 
 | 8 | 단위 | `ErrorCode.FORBIDDEN` | 상태·기본 문구 | 403, 「권한이 없어요」 |
 
 ## 결과
-(미정)
+테스트 14개(케이스 8개, 회귀 보호 6개: 케이스 4·5·6·7) 모두 통과 · 전체 1003 통과 · spotlessCheck 통과 · reviewer ✅ 승인 (반려 0) · 리팩터링 제안 1개(`"OWNER"` 상수화)는 `AuthService` 등 다른 ID 코드를 건드려 미적용 · 범위 밖 없음 · 막힌 것 없음
