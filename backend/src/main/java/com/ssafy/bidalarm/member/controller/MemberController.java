@@ -1,11 +1,14 @@
 package com.ssafy.bidalarm.member.controller;
 
 import com.ssafy.bidalarm.global.auth.AuthMember;
+import com.ssafy.bidalarm.global.auth.IssuedToken;
 import com.ssafy.bidalarm.global.response.ApiResponse;
 import com.ssafy.bidalarm.member.dto.MemberInfo;
 import com.ssafy.bidalarm.member.dto.MemberUpdateRequest;
 import com.ssafy.bidalarm.member.dto.PasswordChangeRequest;
 import com.ssafy.bidalarm.member.service.MemberService;
+import com.ssafy.bidalarm.member.service.PasswordChangeService;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -19,9 +22,16 @@ import org.springframework.web.bind.annotation.RestController;
 public class MemberController {
 
   private final MemberService memberService;
+  private final PasswordChangeService passwordChangeService;
+  private final RefreshCookies refreshCookies;
 
-  public MemberController(MemberService memberService) {
+  public MemberController(
+      MemberService memberService,
+      PasswordChangeService passwordChangeService,
+      RefreshCookies refreshCookies) {
     this.memberService = memberService;
+    this.passwordChangeService = passwordChangeService;
+    this.refreshCookies = refreshCookies;
   }
 
   @GetMapping("/me")
@@ -37,9 +47,13 @@ public class MemberController {
 
   @PatchMapping("/me/password")
   public ApiResponse<Void> changePassword(
-      @AuthenticationPrincipal AuthMember authMember, @RequestBody PasswordChangeRequest request) {
-    memberService.changePassword(
-        authMember.memberId(), request.currentPassword(), request.newPassword());
+      @AuthenticationPrincipal AuthMember authMember,
+      @RequestBody PasswordChangeRequest request,
+      HttpServletResponse response) {
+    IssuedToken refresh =
+        passwordChangeService.changePassword(
+            authMember.memberId(), request.currentPassword(), request.newPassword());
+    refreshCookies.add(response, refresh);
     return ApiResponse.ok(null);
   }
 }

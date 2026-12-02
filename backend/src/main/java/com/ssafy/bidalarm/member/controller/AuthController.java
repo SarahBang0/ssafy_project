@@ -11,10 +11,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import jakarta.servlet.http.HttpServletResponse;
-import java.time.Duration;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseCookie;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -39,13 +36,12 @@ public class AuthController {
        "error": null}
       """;
 
-  private static final String REFRESH_COOKIE = "refresh_token";
-  private static final String REFRESH_COOKIE_PATH = "/api/auth";
-
   private final AuthService authService;
+  private final RefreshCookies refreshCookies;
 
-  public AuthController(AuthService authService) {
+  public AuthController(AuthService authService, RefreshCookies refreshCookies) {
     this.authService = authService;
+    this.refreshCookies = refreshCookies;
   }
 
   @Operation(
@@ -67,36 +63,24 @@ public class AuthController {
 
   private ApiResponse<LoginResponse> loginResponse(
       LoginResult result, HttpServletResponse response) {
-    ResponseCookie cookie =
-        ResponseCookie.from(REFRESH_COOKIE, result.refreshToken().token())
-            .httpOnly(true)
-            .path(REFRESH_COOKIE_PATH)
-            .maxAge(Duration.ofDays(14))
-            .build();
-    response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+    refreshCookies.add(response, result.refreshToken());
     return ApiResponse.ok(result.response());
   }
 
   /** 재발급: Refresh 쿠키 → 새 Access (쿠키·행은 그대로). FR-USER-02.4 */
   @PostMapping("/refresh")
   public ApiResponse<LoginResponse> refresh(
-      @CookieValue(name = REFRESH_COOKIE, required = false) String refreshToken) {
+      @CookieValue(name = RefreshCookies.NAME, required = false) String refreshToken) {
     return ApiResponse.ok(authService.refresh(refreshToken));
   }
 
   /** 로그아웃: 행 삭제 + 쿠키 지우기. 항상 200. FR-USER-02.5 */
   @PostMapping("/logout")
   public ApiResponse<Void> logout(
-      @CookieValue(name = REFRESH_COOKIE, required = false) String refreshToken,
+      @CookieValue(name = RefreshCookies.NAME, required = false) String refreshToken,
       HttpServletResponse response) {
     authService.logout(refreshToken);
-    ResponseCookie cleared =
-        ResponseCookie.from(REFRESH_COOKIE, "")
-            .httpOnly(true)
-            .path(REFRESH_COOKIE_PATH)
-            .maxAge(Duration.ZERO)
-            .build();
-    response.addHeader(HttpHeaders.SET_COOKIE, cleared.toString());
+    refreshCookies.clear(response);
     return ApiResponse.ok(null);
   }
 
