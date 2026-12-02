@@ -338,7 +338,8 @@
 - 한 건은 받은 필드 그대로(문자열, `null`은 `null`)와 그 한 건의 원문 JSON 문자열(`raw_json`용, 응답 `items` 안 그 객체를 직렬화한 것이라 파싱하면 입력 객체와 같다)이다. 정제하지 않는다.
 - `header.resultCode`가 `00`이 아니면(`body`가 없어도) 코드·메시지가 든 예외. `22`는 구분할 수 있다 (사전규격 `22` 모양은 미실측이라 `08`과 같은 `ResponseError` 모양의 가짜 JSON으로 테스트한다).
 - 맨 바깥이 `nkoneps.com.response.ResponseError`인 오류(실측: 사전규격 `08` 「필수값 입력 에러」, 샘플 `prespec/getPublicPrcureThngInfoServc__inqryDiv2-20260921-day.json`)는 안의 `header.resultCode`로 같은 코드 있는 예외.
-- HTTP 2xx 아님·타임아웃·JSON 아님·`header`나 `body` 없음(`00`일 때)은 호출 예외.
+- HTTP 2xx 아님·타임아웃·JSON 아님·`header`나 `body` 없음(`00`일 때)은 호출 예외. 단 포털 관문 XML 오류(`returnReasonCode`)는 그 코드가 든 예외 (공고 Client와 같음, `/tdd` 2026-12-02 지은).
+- 코드: 새 클래스 `global/client/G2bPreSpecClient`, 주소는 새 설정값 `g2b.prespec-base-url`(기본 사전규격 서비스 주소)·새 설정 클래스. 타임아웃·서비스키·예외 클래스는 공고 것을 그대로 쓰고 공고 Client·설정 파일은 고치지 않는다 (`/tdd` 2026-12-02 지은).
 - `items`가 없음·`[]`·`""`·`null`이면 빈 목록, 객체 1개여도 1건 목록.
 - 서비스키가 없거나 비면 호출 전에 설정 예외. 예외 메시지·cause에 키 값이 없다.
 - 테스트는 HTTP를 실제로 부르지 않는다 (`MockRestServiceServer`·샘플·가짜 JSON).
