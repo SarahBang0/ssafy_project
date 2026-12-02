@@ -85,6 +85,12 @@ https://app.notion.com/p/3fe8db061a058107a028d003f2ead2b5 (읽기 전용 보관�
 - 에러코드: `20` 활용 미승인 · `22` 일일 한도 초과 · `30` 등록 안 된 키(인코딩 문제 포함) · `07` 입력범위 초과
 - 오류 응답 모양 (2026-11-30 실측, 방지은): `07`은 HTTP 200 JSON이고 맨 바깥이 `response`가 아니라 `nkoneps.com.response.ResponseError`다 → `{"nkoneps.com.response.ResponseError": {"header": {"resultCode": "07", "resultMsg": "입력범위값 초과 에러"}}}` (샘플 `samples/bid/getBidPblancListInfoServc__error-07-range-31d.json`). 22·30 모양은 확인 필요.
 - 조회 기간 한도 (2026-11-30 실측, `getBidPblancListInfoServc`·`inqryDiv=1`): 6일 0시간 1분은 정상, 7일·15일·30일·31일은 `07`. **7일 미만만 된다** (5장 4번의 「31일 조회 가능」(10월 실측)과 다름, 구간 크기는 별도 버그로 고친다).
+- 사전규격 실측 (2026-12-02, 방지은, `getPublicPrcureThngInfoServc`·`inqryDiv=1`, 같은 `DATA_GO_KR_SERVICE_KEY`로 호출됨):
+  - 조회 기간: 6일 1,887건 · 7일 2,338건 · **31일 9,280건 모두 `00`** → 공고와 달리 7일 한도가 없다 (31일 넘는 것은 미실측).
+  - `numOfRows=999` 정상 (9/7 하루 241건을 한 번에, 샘플 `prespec/getPublicPrcureThngInfoServc__20260907-day-999.json`).
+  - `inqryDiv=2`를 기간만 주고 부르면 `08` 「필수값 입력 에러」, 모양은 `nkoneps.com.response.ResponseError` (샘플 `prespec/getPublicPrcureThngInfoServc__inqryDiv2-20260921-day.json`). 2는 번호 조회로 보인다 (확인 필요).
+  - **본공고가 나와도 `chgDt`는 바뀌지 않는다**: 9/7 등록 241건(12/02 조회) 중 본공고 연결 208건인데 `chgDt`는 빈 값 26 · 등록 당일 200 · 그 뒤 15(1~4일 뒤). R26BD00271850은 본공고 9/21인데 `chgDt` 9/7 13:31. → 연결 값은 등록일시 구간을 다시 받아야 갱신된다 (FR-DATA-09 정한 것 4번).
+  - 금액 `asignBdgtAmt` `"0"`·`"1"` 5건/241, 빈 값 0건. `bidNtceNoList` 최대 83자.
 
 ## 5. 확인 결과
 

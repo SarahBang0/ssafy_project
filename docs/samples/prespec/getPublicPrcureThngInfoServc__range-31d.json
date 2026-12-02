@@ -1,0 +1,38 @@
+{"response": {
+  "header": {
+    "resultCode": "00",
+    "resultMsg": "정상"
+  },
+  "body": {
+    "items": [
+      {
+        "bsnsDivNm": "일반용역",
+        "refNo": "2026-연구용역(공동활용)",
+        "prdctClsfcNoNm": "중이온가속기 공동활용 기반 확충사업 기획 연구용역",
+        "orderInsttNm": "기초과학연구원",
+        "rlDminsttNm": "기초과학연구원",
+        "asignBdgtAmt": "50000000",
+        "rcptDt": "2026-10-30 07:16:57",
+        "opninRgstClseDt": "2026-11-04 23:59:00",
+        "ofclTelNo": "042-878-8716",
+        "ofclNm": "장영익",
+        "swBizObjYn": "N",
+        "dlvrTmlmtDt": "",
+        "dlvrDaynum": "240",
+        "bfSpecRgstNo": "R26BD00292613",
+        "specDocFileUrl1": "https://www.g2b.go.kr/pn/pnz/pnza/UntyAtchFile/downloadFile.do?bfSpecRegNo=R26BD00292613&fileType=BFDTL&fileSeq=1",
+        "specDocFileUrl2": "",
+        "specDocFileUrl3": "",
+        "specDocFileUrl4": "",
+        "specDocFileUrl5": "",
+        "prdctDtlList": "",
+        "rgstDt": "2026-10-30 07:16:55",
+        "chgDt": "2026-10-30 07:16:57",
+        "bidNtceNoList": "R26BK01811441,R26BK01837787"
+      }
+    ],
+    "numOfRows": 1,
+    "pageNo": 1,
+    "totalCount": 9280
+  }
+}}

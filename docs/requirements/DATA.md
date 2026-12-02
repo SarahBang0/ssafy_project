@@ -302,3 +302,103 @@
   - → 12/01 리허설: 환경변수 `COLLECT_INITIALLOAD_ENABLED=true`로 켜져 동작했다 (`DB_URL`·`DB_USERNAME`·`DB_PASSWORD`·`DATA_GO_KR_SERVICE_KEY`·`JWT_SECRET`도 필요). 끝나면 `collect_log`에 BID SUCCESS 1행. 그 행의 건수·`finished_at`은 0·NULL (FR-DATA-05 몫).
 - 앱 시작 때 동기로 약 40호출 동안 시작이 막히는 시간 (헬스체크·배포 대기에 걸리면 비동기로 다시 본다)
   - → 12/01 리허설: 호출 **54번**, **7분 10초**(14:25:24 Started → 14:32:34 완료) 동안 `main` 스레드에서 돌아 앱 준비 완료가 그만큼 늦다. 배포(OPS-01) 헬스체크 대기가 7분보다 짧으면 비동기로 다시 본다.
+
+## FR-DATA-09 사전규격 수집
+
+상위: `features.md` 3-A (백). `/req` 2026-12-02 방지은. 범위: **용역 사전규격을 등록일시 기간으로 2시간마다 받아 사전규격번호로 upsert하고, 처음 한 번 최근 3개월을 적재한다.** 「맞춤 목록에 사전규격 카드로 보인다」·본공고 나온 사전규격 숨김은 FR-MATCH-01 몫이다 (D-27 2·3번). 근거 실측: `api-notes.md` 4장 「사전규격 실측 (2026-12-02)」.
+
+| ID | 세부 요구사항 | 담당 | 의존 | 크기 | 이슈 |
+|---|---|---|---|---|---|
+| FR-DATA-09.1 | 사전규격 Client: 요청 만들기 + 응답 파싱 | 백 | - | M | |
+| FR-DATA-09.2 | 한 구간을 999건씩 끝 페이지까지 받기 | 백 | 09.1 | M | |
+| FR-DATA-09.3 | 한 건 정제: `pre_spec` 칼럼 값으로 조립 + 필수값 | 백 | 09.1, FR-DATA-04.1(`G2bValues`) | M | |
+| FR-DATA-09.4 | 사전규격번호로 중복 없이 저장 (upsert) | 백 | 09.3 | M | |
+| FR-DATA-09.5 | 한 회차 실행(구간 계산 → 받기 → 정제 → 저장 → 성공 기록) + 2시간마다 자동 실행 | 백 | 09.2·09.4, FR-DATA-01.1(`CollectRangeCalculator`) | M | |
+| FR-DATA-09.6 | 초기 적재: 최근 3개월을 구간별로 받고 성공 한 행 + 설정을 켜면 앱 시작 때 한 번 | 백 | 09.5, FR-DATA-03.1(`InitialLoadRangeCalculator`) | M | |
+
+구현 순서: 09.1 · 09.3 → 09.2 · 09.4 → 09.5 → 09.6
+
+### 정한 것 (2026-12-02)
+1. 쪼개기: 공고 수집(01·03)과 같은 흐름이되, 스케줄러는 한 회차(09.5)에, 앱 시작 실행은 초기 적재(09.6)에 합쳐 6개로 한다 (지은).
+2. 조회: `getPublicPrcureThngInfoServc`, `inqryDiv=1`(등록일시), `inqryBgnDt`·`inqryEndDt` `YYYYMMDDHHMM`, `numOfRows=999`. 실측으로 31일 한 번 조회가 되므로(공고와 달리 7일 한도 없음) **구간(최대 31일)을 다시 쪼개지 않는다** (backlog BUG-172의 사전규격 부분 실측 끝).
+3. 서비스키는 공고와 같은 `DATA_GO_KR_SERVICE_KEY` (실측으로 호출됨). 서비스 주소는 공고와 다른 설정값으로 둔다 (기본 `https://apis.data.go.kr/1230000/ao/HrcspSsstndrdInfoService`).
+4. **다시 받기**: 본공고가 나와 `bidNtceNoList`가 채워져도 `chgDt`는 바뀌지 않는다 (실측). 그래서 회차마다 **최근 7일을 다시 받아** upsert로 덮어쓴다. 구간 시작 = min(마지막 PRE_SPEC 성공 끝 − 30분, 지금 − 7일), 끝 = 지금(초 버림), 길이는 최대 31일 (넘으면 시작 + 31일까지, 딱 31일은 그대로, 그 끝을 성공으로 기록). 계산은 공고의 `CollectRangeCalculator` 결과(끝 − 30분 ~ 지금, 31일 한도, 이력 없음·빈 구간 판정)에 사전규격 쪽이 시작만 min(시작, 지금 − 7일)로 바꿔 덧붙인다 (7일 보정이 시작을 바꾸면 구간은 딱 7일이라 한도를 다시 보지 않는다, 지은). 7일이 지나 나온 본공고는 반영되지 않는다 (「확인 필요」).
+5. 코드는 공고 코드 옆에 사전규격 전용 클래스를 새로 만든다 (Client·받기·구간 적재·한 회차·초기 적재·스케줄러·러너). 공고 코드·테스트는 고치지 않는다. 그대로 재사용: `G2bValues`·`CollectRange`·`CollectRangeCalculator`·`InitialLoadRangeCalculator`·시계 설정. 공통 일반화는 backlog.
+6. 수집 이력: `collect_log` 테이블은 그대로(`job_type`='PRE_SPEC'). `CollectLogMapper`에 사전규격용 메서드(마지막 PRE_SPEC 성공 끝 읽기·PRE_SPEC SUCCESS INSERT)를 따로 추가한다. BID 메서드는 고치지 않는다.
+7. 켜는 방법: 정기 수집은 공고와 같은 `collect.schedule.enabled`, 초기 적재는 전용 플래그(이름은 `/tdd` 때 정함, 예: `collect.initial-load.prespec.enabled`) + 전용 러너. 둘 다 기본 꺼짐, 테스트·개발 프로필도 꺼짐.
+8. 정제: FR-DATA-04.1 `G2bValues` 규칙 그대로 (앞뒤 공백 제거·빈 값 NULL, 금액은 숫자만이고 `"0"`·`"1"`도 그대로, 날짜는 `yyyy-MM-dd HH:mm[:ss]`만, 틀리면 그 칸만 NULL, 시간대 변환 없음). 실측 241건 중 금액 `"0"`·`"1"` 5건 — 거르기는 MATCH-01에서 본다.
+9. `bid_notice_nos`: `bidNtceNoList` 원문 그대로 (앞뒤 공백만 제거, 빈 값 NULL). 나누기·중복 제거 없음 (실측 최대 83자, 칼럼 1000자).
+10. 첫 실행(PRE_SPEC SUCCESS 없음): 정기 수집은 받지 않고 WARN만 남긴다. 첫 SUCCESS는 초기 적재(09.6)가 만든다 (01 정한 것 4번과 같음).
+11. 저장은 한 트랜잭션, 필수값(`pre_spec_no`·`title`, `schema.sql` NOT NULL)이 빈 건은 건너뛰고 WARN, DB 오류는 전체 롤백·SUCCESS 없음 (01 정한 것 9번과 같음). 결과 0건도 SUCCESS.
+12. 공고와 사전규격은 서로 부르지 않는다. 한쪽 회차·적재가 실패해도 다른 쪽에 영향이 없다.
+
+### FR-DATA-09.1 사전규격 Client: 요청·응답
+- 요청 URL은 사전규격 서비스 주소 + `/getPublicPrcureThngInfoServc`, 파라미터 `type=json`·`numOfRows`·`pageNo`·`inqryDiv=1`·`inqryBgnDt`·`inqryEndDt`·`ServiceKey`. 서비스키는 한 번만 인코딩되어 `%25`가 없다.
+- 샘플 `prespec/getPublicPrcureThngInfoServc__20260907-day.json`을 파싱하면 `resultCode` `00`, `totalCount` 241, `pageNo` 1, `numOfRows` 10, 사전규격 10건.
+- 한 건은 받은 필드 그대로(문자열, `null`은 `null`)와 그 한 건의 원문 JSON 문자열(`raw_json`용, 응답 `items` 안 그 객체를 직렬화한 것이라 파싱하면 입력 객체와 같다)이다. 정제하지 않는다.
+- `header.resultCode`가 `00`이 아니면(`body`가 없어도) 코드·메시지가 든 예외. `22`는 구분할 수 있다 (사전규격 `22` 모양은 미실측이라 `08`과 같은 `ResponseError` 모양의 가짜 JSON으로 테스트한다).
+- 맨 바깥이 `nkoneps.com.response.ResponseError`인 오류(실측: 사전규격 `08` 「필수값 입력 에러」, 샘플 `prespec/getPublicPrcureThngInfoServc__inqryDiv2-20260921-day.json`)는 안의 `header.resultCode`로 같은 코드 있는 예외.
+- HTTP 2xx 아님·타임아웃·JSON 아님·`header`나 `body` 없음(`00`일 때)은 호출 예외.
+- `items`가 없음·`[]`·`""`·`null`이면 빈 목록, 객체 1개여도 1건 목록.
+- 서비스키가 없거나 비면 호출 전에 설정 예외. 예외 메시지·cause에 키 값이 없다.
+- 테스트는 HTTP를 실제로 부르지 않는다 (`MockRestServiceServer`·샘플·가짜 JSON).
+
+### FR-DATA-09.2 끝 페이지까지 받기
+- `numOfRows=999`로 1쪽을 받고, 쪽 수 = 1쪽 `totalCount` ÷ 999 올림. 이후 쪽의 `totalCount`는 보지 않는다.
+- `totalCount` 0 → 1회·빈 목록, 241 → 1회, 999 → 1회, 1,000 → 2회, 2,000 → 3회·2,000건.
+- 중간 쪽 예외는 받은 쪽을 버리고 같은 예외를 던지며(22 구분 유지) 다음 쪽은 부르지 않는다.
+- 중간 쪽이 빈 목록이어도 정한 쪽 수까지 부르고 받은 것만 합친다.
+- 결과에 호출 횟수가 있다. 구간 하나는 31일이어도 `inqryBgnDt`·`inqryEndDt` 한 쌍으로 부르며 호출 횟수 = 쪽 수다 (정한 것 2번).
+- 한 목록 안 같은 사전규격번호도 그대로 합친다 (중복 처리는 09.4).
+
+### FR-DATA-09.3 정제
+- 매핑: `pre_spec_no`←`bfSpecRgstNo`, `title`←`prdctClsfcNoNm`(사업명), `order_agency_name`←`orderInsttNm`, `demand_agency_name`←`rlDminsttNm`, `budget_amount`←`asignBdgtAmt`, `opinion_close_at`←`opninRgstClseDt`, `registered_at`←`rgstDt`, `changed_at`←`chgDt`, `bid_notice_nos`←`bidNtceNoList`, `spec_doc_url`←`specDocFileUrl1`, `raw_json`←원문. 칼럼 없는 필드(`rcptDt`·`swBizObjYn` 등)는 `raw_json`에만 남는다.
+- 샘플 첫 건(R26BD00271675): `title` `스케일업그라운드 건립 설계 용역`, `budget_amount` 3170000000(int 초과), `opinion_close_at` 2026-09-12T23:59, `registered_at` 2026-09-07T07:05:58, `changed_at` 2026-09-07T07:06:00, `bid_notice_nos` `R26BK01727714`.
+- `chgDt` `""`(R26BD00271676) → `changed_at` NULL. `specDocFileUrl1` `""` → `spec_doc_url` NULL. 여러 본공고(R26BD00271676 6건)는 쉼표 문자열 그대로.
+- 문자열·금액·날짜 규칙은 정한 것 8번. 금액 `"0"`·`"1"`은 그대로, `abc`·`1000.5`·`-5`·`1,000`·빈 값은 NULL. 시스템 시간대가 UTC여도 결과가 같다.
+- 필수값(`pre_spec_no`·`title`) 중 하나라도 정제 뒤 NULL이면 "필수값 없음"으로 표시되고 예외는 없다.
+- `raw_json`은 입력 원문과 같다. 칼럼 길이를 넘어도 자르지 않는다 (04와 같음).
+- 샘플 241건(`prespec/getPublicPrcureThngInfoServc__20260907-day-999.json`) 전부 예외 없이 조립된다.
+
+### FR-DATA-09.4 중복 없이 저장 (upsert)
+- 새 `pre_spec_no`는 한 행, `collected_at`은 주입한 시계(KST)의 시각.
+- 같은 `pre_spec_no`를 다시 저장하면 행을 더 만들지 않고 원문·정제 칼럼·`collected_at`을 모두 갱신한다. 특히 `bid_notice_nos`가 NULL → 값으로 바뀐다 (정한 것 4번의 목적).
+- 같은 목록을 두 번 저장해도 행 수가 같다. 한 목록 안 같은 번호는 한 행, 나중 항목의 값이 남는다.
+- 필수값 없는 건은 저장하지 않고 사전규격번호(없으면 09.4가 목록 순서로 센 순번, 1부터)와 WARN. 정상 2건 + 사업명 빈 1건 → 2건 저장, 건너뜀 1건, 예외 없음.
+- 한 트랜잭션: DB 예외면 이번 저장으로 바뀐 행이 없다 (`@SpringBootTest`).
+- `watch` 행(FK 참조)이 있는 `pre_spec_no`를 다시 저장해도 예외가 없고 `watch` 행이 그대로다 (DELETE·REPLACE가 아니라 UPDATE).
+
+### FR-DATA-09.5 한 회차 실행 + 2시간마다
+- 마지막 성공 = `collect_log`의 `job_type`='PRE_SPEC'·`status`='SUCCESS' 중 `range_end` 최댓값. BID·FAILED·RUNNING 행은 무시한다.
+- 구간(정한 것 4번, 고정 시계 KST): 마지막 끝 12-02 12:00·지금 12-02 14:00 → 11-25 14:00~12-02 14:00 (지금 − 7일이 더 이르다). 마지막 끝 11-20 10:00·지금 12-02 14:00 → 11-20 09:30~12-02 14:00 (끝 − 30분이 더 이르다). 마지막 끝 10-01 10:00·지금 12-02 14:00 → 10-01 09:30~11-01 09:30 (31일 한도), 그 끝을 성공으로 기록. 다음 회차(지금 그대로) → 11-01 09:00~12-02 09:00 (31일 5시간이라 잘림), 그다음 → 11-25 14:00~12-02 14:00 (7일 보정).
+- 가짜 Client가 샘플을 주면 받기 → 정제 → 저장 뒤 `collect_log`에 PRE_SPEC·SUCCESS 한 행(`range_start`·`range_end` = 구간, `started_at` = 회차 시작 시각, 건수 칼럼은 기본값 0, `finished_at`·`error_*` NULL).
+- 같은 구간으로 두 번 실행해도 `pre_spec` 행 수가 같다. 시계가 UTC여도 KST로 계산한다.
+- PRE_SPEC 이력이 없으면 Client를 부르지 않고 `collect_log`에 쓰지 않으며 WARN (BID SUCCESS만 있어도 이력 없음).
+- Client·저장에서 예외면 한 회차 서비스는 SUCCESS를 쓰지 않고, 구간을 담은 ERROR 로그 뒤 같은 예외를 던진다. 다음 회차는 같은 마지막 끝을 읽는다.
+- 구간 하나를 받기 → 정제 → 저장하는 서비스를 따로 두고(호출 수·저장 수·건너뛴 수를 돌려줌), 초기 적재(09.6)도 같은 서비스를 부른다.
+- 스케줄: cron `0 0 0/2 * * *`, zone `Asia/Seoul`, 플래그 `collect.schedule.enabled`(정한 것 7번). 기동 즉시 실행 없음. 스케줄러는 한 회차 예외를 잡아 WARN 한 줄(예외 메시지만)을 남기고 다음 시각에 다시 실행. 같은 시각의 공고 회차가 예외여도 사전규격 회차는 실행된다. 테스트는 설정 값·다음 실행 시각 계산으로 한다.
+- `@SpringBootTest` + 가짜 사전규격 Client(샘플) + H2 + 고정 시계.
+
+### FR-DATA-09.6 초기 적재 + 실행 방법
+- PRE_SPEC SUCCESS가 없으면: `InitialLoadRangeCalculator`의 3구간을 오래된 것부터 09.5의 구간 서비스로 하나씩 적재하고, 모두 성공하면 PRE_SPEC·SUCCESS 한 행(`range_start` = 첫 구간 시작, `range_end` = 마지막 구간 끝, `started_at` = 실행 시작 시각). 그 뒤 09.5 회차는 정한 것 4번으로 구간을 계산한다 (초기 적재 직후라면 시작 = 지금 − 7일).
+- 두 번째 구간에서 예외가 나면 세 번째는 부르지 않고 SUCCESS 없음, 첫 구간 데이터는 남고 예외를 던진다 (구간을 담은 ERROR 로그). 다시 실행하면 처음부터 받고 행 수가 늘지 않는다.
+- 이미 PRE_SPEC SUCCESS가 있으면 아무것도 부르지 않고 INFO, 결과 (0·0·0). BID SUCCESS만 있거나 FAILED·RUNNING만 있으면 이력 없음으로 본다. BID 초기 적재와 별개로 돈다.
+- 구간 계산·`started_at`은 실행마다 한 번. 구간별 결과(호출·저장·건너뜀) 합계를 돌려준다. 예: (1·2·0), (1·0·0), (1·3·1) → (3·5·1). 0건 구간도 성공.
+- 전용 플래그가 꺼져 있으면(기본) 앱이 시작돼도 부르지 않는다 (꺼지면 빈이 없다). 켜져 있으면 앱 시작 때 정확히 한 번 부른다. 예외를 던져도 앱 시작은 계속되고 ERROR 한 줄(예외 메시지만).
+
+### 범위 밖
+- 맞춤 목록 사전규격 카드·본공고 나온 사전규격 숨김·금액 `"0"`·`"1"` 거르기 → FR-MATCH-01
+- 사전규격 ↔ 본공고 연결 테이블·7일 지나 나온 본공고 반영 → FR-DATA-10 (2차)
+- 건수·`finished_at`·FAILED·재시도·22 처리·한도 보호 → FR-DATA-05 · 관리자 API·이력 화면 → ADMIN-01
+- 공고·사전규격 수집 코드 일반화, `CollectLogMapper` 메서드 합치기 → backlog
+- 겹침 실행 방지, 강제 재적재, 3개월 이전 데이터, `...PPSSrch` 오퍼레이션
+- 초기 적재 플래그를 켜는 순서·절차 → `docs/runbook/` (플래그 없이 정기 수집만 켜면 이력 없음 WARN만 남는다)
+
+### 확인 필요
+- 7일 다시 받기로 숨김이 얼마나 맞는지: 실측(9/7 등록 241건) 중 본공고 연결 208건, 간격 중앙값 4일·최대 53일(11/25 15건). 초기 적재 리허설 뒤, 연결이 빈 사전규격 중 공고 쪽 `bfSpecRgstNo`로 이미 본공고가 있는 비율을 한 번 세어 본다.
+- 3개월 건수: 31일 9,280건 실측 → 약 2.8만 건·약 30호출 (가장 큰 구간 약 1만 건을 메모리에 모아도 되는지는 리허설).
+- 회차당 호출: 7일 약 2,300건 → 3호출 × 하루 12회 = 약 36호출 (한도 1,000).
+- `inqryEndDt`가 끝 분을 포함하는지 (01과 같은 가정, 겹침·upsert가 흡수).
+- 사전규격 `22`·`30` 오류 응답 모양 (`08`만 실측).
+- 앱 시작 때 공고 초기 적재(7분 10초)에 사전규격 적재(약 30호출)가 더해지는 시간 — 배포(OPS-01) 헬스체크와 함께 본다.
+- 더미 데이터(`db/dummy-data.sql`)에 PRE_SPEC SUCCESS 행이 있으면 09.6이 건너뛰는지.
