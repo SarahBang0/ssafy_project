@@ -1,5 +1,5 @@
 # FR-DATA-05.9 초기 적재 이력·재시도·22 (공고·사전규격)
-이슈 #402 · PR (미정, #436 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-05.9」](../../requirements/DATA.md) · 커밋 케이스 표 3c303dc / Red 4dc2c68 / Green e24ab7b · `--fast`
+이슈 #402 · PR #449 (#436 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-05.9」](../../requirements/DATA.md) · 커밋 케이스 표 3c303dc / Red 4dc2c68 / Green e24ab7b · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 | 질문 | 대안 | 고른 것 | 이유 |
