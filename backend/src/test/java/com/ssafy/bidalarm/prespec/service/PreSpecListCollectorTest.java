@@ -16,6 +16,8 @@ import com.ssafy.bidalarm.global.client.G2bCallException;
 import com.ssafy.bidalarm.global.client.G2bPreSpec;
 import com.ssafy.bidalarm.global.client.G2bPreSpecClient;
 import com.ssafy.bidalarm.global.client.G2bPreSpecPage;
+import com.ssafy.bidalarm.global.client.G2bRetryPolicy;
+import com.ssafy.bidalarm.global.client.RetryCounter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -34,7 +36,7 @@ class PreSpecListCollectorTest {
   @BeforeEach
   void setUp() {
     client = mock(G2bPreSpecClient.class);
-    collector = new PreSpecListCollector(client);
+    collector = new PreSpecListCollector(client, new G2bRetryPolicy(d -> {}));
   }
 
   private static List<G2bPreSpec> preSpecs(String prefix, int count) {
@@ -211,5 +213,64 @@ class PreSpecListCollectorTest {
 
     assertThat(result.items()).hasSize(2);
     assertThat(result.items()).extracting(G2bPreSpec::bfSpecRgstNo).containsExactly("R-1", "R-1");
+  }
+
+  // 05.6-5
+  @Test
+  void 쪽마다_호출_예외_뒤_성공하면_받은_쪽은_다시_안_부르고_재시도_수를_카운터에_쌓는다() {
+    G2bCallException e1 = new G2bCallException("실패1", null);
+    G2bCallException e2 = new G2bCallException("실패2", null);
+    G2bCallException e3 = new G2bCallException("실패3", null);
+    when(client.fetchPage(BGN, END, 1, ROWS))
+        .thenThrow(e1)
+        .thenReturn(new G2bPreSpecPage("00", 1000, 1, ROWS, preSpecs("p1", 999)));
+    when(client.fetchPage(BGN, END, 2, ROWS))
+        .thenThrow(e2, e3)
+        .thenReturn(new G2bPreSpecPage("00", 1000, 2, ROWS, preSpecs("p2", 1)));
+    RetryCounter counter = new RetryCounter();
+
+    CollectedPreSpecs result = collector.collect(BGN, END, counter);
+
+    assertThat(result.items()).hasSize(1000);
+    assertThat(result.callCount()).isEqualTo(2);
+    assertThat(counter.count()).isEqualTo(3);
+    verify(client, times(2)).fetchPage(BGN, END, 1, ROWS);
+    verify(client, times(3)).fetchPage(BGN, END, 2, ROWS);
+  }
+
+  // 05.6-6
+  @Test
+  void 둘째_쪽이_계속_호출_예외면_마지막_예외를_던지고_셋째_쪽은_부르지_않고_카운터는_3이다() {
+    G2bCallException e1 = new G2bCallException("실패1", null);
+    G2bCallException e2 = new G2bCallException("실패2", null);
+    G2bCallException e3 = new G2bCallException("실패3", null);
+    G2bCallException e4 = new G2bCallException("실패4", null);
+    givenPage(1, 2000, preSpecs("p1", 999));
+    when(client.fetchPage(BGN, END, 2, ROWS)).thenThrow(e1, e2, e3, e4);
+    RetryCounter counter = new RetryCounter();
+
+    assertThatThrownBy(() -> collector.collect(BGN, END, counter)).isSameAs(e4);
+
+    verify(client, times(4)).fetchPage(BGN, END, 2, ROWS);
+    verify(client, never()).fetchPage(BGN, END, 3, ROWS);
+    assertThat(counter.count()).isEqualTo(3);
+  }
+
+  // 05.6-7
+  @Test
+  void 첫_쪽을_재시도한_뒤_둘째_쪽이_한도초과_22면_바로_같은_예외를_던지고_카운터는_1이다() {
+    G2bApiException quota = new G2bApiException("22", "LIMITED NUMBER OF SERVICE REQUESTS EXCEEDS");
+    when(client.fetchPage(BGN, END, 1, ROWS))
+        .thenThrow(new G2bCallException("실패1", null))
+        .thenReturn(new G2bPreSpecPage("00", 2000, 1, ROWS, preSpecs("p1", 999)));
+    when(client.fetchPage(BGN, END, 2, ROWS)).thenThrow(quota);
+    RetryCounter counter = new RetryCounter();
+
+    assertThatThrownBy(() -> collector.collect(BGN, END, counter)).isSameAs(quota);
+
+    verify(client, times(2)).fetchPage(BGN, END, 1, ROWS);
+    verify(client, times(1)).fetchPage(BGN, END, 2, ROWS);
+    verify(client, never()).fetchPage(BGN, END, 3, ROWS);
+    assertThat(counter.count()).isEqualTo(1);
   }
 }

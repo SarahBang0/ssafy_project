@@ -513,6 +513,9 @@
 - `PreSpecIngestResult`에 기존 호출 수·저장·건너뜀과 함께 신규·변경·재시도 수가 든다 (정한 것 17번). 공고 결과 타입은 쓰지 않는다.
 - 받기는 05.4의 쪽 재시도·소진·22 규칙 그대로 (사전규격은 창 없음).
 - DATA-09.2·09.4·09.5 기존 테스트는 그대로 통과한다.
+- (/tdd 12/02) 위 「결과에 재시도 수」를 바꿈: 재시도 수는 결과가 아니라 05.5의 누적기 `CollectTally`에 쌓는다 (`ingest(구간, 누적기)`, 예외로 끝나도 남게). `PreSpecIngestResult`에는 신규·변경만 더한다 (지은).
+- (/tdd 12/02) 위 「기존 테스트 그대로」를 바꿈 (정한 것 17번 예외): 결과 단언 4곳(`PreSpecSaverTest` 3, `PreSpecRangeIngestorTest` 1), `PreSpecListCollectorTest` setUp 1줄, 호출 횟수 단언 2곳(`PreSpecCollectRoundTest` 2 → 8번, `InitialPreSpecLoaderTest` 2 → 5번)만 Red에서 새 기준으로 고치고, 뒤의 두 클래스에는 기다리지 않는 대기 장치를 넣는다 (지은).
+- (/tdd 12/02) 기존 행은 05.3처럼 사전규격번호로 한 행씩 읽어 비교한다. 기존 `collect(시작, 끝)`·`ingest(구간)`도 재시도한다 (05.4와 같음).
 
 ### FR-DATA-05.7 사전규격 정기 회차 이력 (성공 + 실패·22)
 - 05.5와 같은 틀 (`job_type` PRE_SPEC). 마지막 끝 12-02 12:00·지금 14:00 → RUNNING 행 구간 11-25 14:00~12-02 14:00 (7일 보정한 값) → 끝나면 같은 행 SUCCESS.

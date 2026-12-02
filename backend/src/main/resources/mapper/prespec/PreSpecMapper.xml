@@ -2,6 +2,14 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.ssafy.bidalarm.prespec.mapper.PreSpecMapper">
 
+  <select id="findCleanedByNo" resultType="com.ssafy.bidalarm.prespec.domain.CleanedPreSpec">
+    SELECT pre_spec_no, title, order_agency_name, demand_agency_name, budget_amount,
+           opinion_close_at, registered_at, changed_at, bid_notice_nos, spec_doc_url,
+           NULL AS raw_json
+    FROM pre_spec
+    WHERE pre_spec_no = #{preSpecNo}
+  </select>
+
   <!-- bid_notice_nos는 새 값이 NULL이면 기존 값을 지키고, 나머지는 새 값으로 덮어쓴다. -->
   <insert id="upsert">
     INSERT INTO pre_spec (

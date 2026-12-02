@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import com.ssafy.bidalarm.global.client.G2bCallException;
 import com.ssafy.bidalarm.global.client.G2bPreSpecClient;
+import com.ssafy.bidalarm.global.client.G2bRetrySleeper;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
@@ -87,6 +88,7 @@ class PreSpecCollectRoundTest {
   @Autowired MutableClock clock;
   @Autowired DataSource dataSource;
   @MockitoBean G2bPreSpecClient client;
+  @MockitoBean G2bRetrySleeper sleeper;
 
   JdbcTemplate jdbc;
 
@@ -290,6 +292,6 @@ class PreSpecCollectRoundTest {
     assertThat(logCount()).isEqualTo(1);
     assertThat(output.getAll()).contains("ERROR").contains("202611251400");
     assertThatThrownBy(() -> round.runOnce()).isSameAs(failure);
-    verify(client, times(2)).fetchPage("202611251400", "202612021400", 1, 999);
+    verify(client, times(8)).fetchPage("202611251400", "202612021400", 1, 999);
   }
 }

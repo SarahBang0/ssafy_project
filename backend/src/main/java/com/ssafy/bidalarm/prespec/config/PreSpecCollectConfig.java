@@ -1,6 +1,7 @@
 package com.ssafy.bidalarm.prespec.config;
 
 import com.ssafy.bidalarm.global.client.G2bPreSpecClient;
+import com.ssafy.bidalarm.global.client.G2bRetryPolicy;
 import com.ssafy.bidalarm.prespec.service.PreSpecCleaner;
 import com.ssafy.bidalarm.prespec.service.PreSpecListCollector;
 import org.springframework.context.annotation.Bean;
@@ -11,8 +12,9 @@ import org.springframework.context.annotation.Configuration;
 public class PreSpecCollectConfig {
 
   @Bean
-  public PreSpecListCollector preSpecListCollector(G2bPreSpecClient client) {
-    return new PreSpecListCollector(client);
+  public PreSpecListCollector preSpecListCollector(
+      G2bPreSpecClient client, G2bRetryPolicy retryPolicy) {
+    return new PreSpecListCollector(client, retryPolicy);
   }
 
   @Bean

@@ -18,6 +18,7 @@ import static org.mockito.Mockito.when;
 import com.ssafy.bidalarm.bid.service.InitialLoadRangeCalculator;
 import com.ssafy.bidalarm.global.client.G2bCallException;
 import com.ssafy.bidalarm.global.client.G2bPreSpecClient;
+import com.ssafy.bidalarm.global.client.G2bRetrySleeper;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
@@ -88,6 +89,7 @@ class InitialPreSpecLoaderTest {
   @Autowired MutableClock clock;
   @Autowired DataSource dataSource;
   @MockitoBean G2bPreSpecClient client;
+  @MockitoBean G2bRetrySleeper sleeper;
   @MockitoSpyBean PreSpecRangeIngestor ingestor;
   @MockitoSpyBean InitialLoadRangeCalculator calculator;
 
@@ -220,7 +222,7 @@ class InitialPreSpecLoaderTest {
 
     // When / Then
     assertThatThrownBy(() -> loader.load()).isSameAs(failure);
-    verify(client, times(2)).fetchPage(anyString(), anyString(), anyInt(), anyInt());
+    verify(client, times(5)).fetchPage(anyString(), anyString(), anyInt(), anyInt());
     verify(client, never()).fetchPage(eq("202611021400"), anyString(), anyInt(), anyInt());
     assertThat(logCount("PRE_SPEC", "SUCCESS")).isZero();
     assertThat(preSpecCount()).isEqualTo(10);
