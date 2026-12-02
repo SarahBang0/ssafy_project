@@ -1,5 +1,5 @@
 # FR-MATCH-01.1 기본 거르기 SQL
-이슈 #380 · PR (미정) · 수용 기준 [MATCH.md 「FR-MATCH-01.1」](../../requirements/MATCH.md) (정한 것 1·5·6번) · 커밋 Red `49277fe` / Green `412742c` · `--fast`
+이슈 #380 · PR #390 (#386 위에 쌓음) · 수용 기준 [MATCH.md 「FR-MATCH-01.1」](../../requirements/MATCH.md) (정한 것 1·5·6번) · 커밋 Red `49277fe` / Green `412742c` · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 | 질문 | 대안 | 고른 것 | 이유 |
