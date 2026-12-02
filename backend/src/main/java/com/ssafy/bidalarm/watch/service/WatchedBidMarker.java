@@ -7,6 +7,7 @@ import com.ssafy.bidalarm.bid.dto.HomeResponse;
 import com.ssafy.bidalarm.bid.dto.HomeSectionResponse;
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.match.dto.RecommendedBidResponse;
+import com.ssafy.bidalarm.match.dto.RecommendedBidSummary;
 import com.ssafy.bidalarm.watch.domain.WatchMemo;
 import com.ssafy.bidalarm.watch.mapper.WatchMapper;
 import java.util.List;
@@ -59,7 +60,22 @@ public class WatchedBidMarker {
 
   /** 맞춤 목록: 카드의 공고번호로 한 번 조회한다. FR-MATCH-01.4 */
   public RecommendedBidResponse mark(AuthMember member, RecommendedBidResponse response) {
-    throw new UnsupportedOperationException();
+    List<RecommendedBidSummary> items = response.items();
+    if (member == null || items.isEmpty()) {
+      return response;
+    }
+    List<String> bidNos =
+        items.stream().map(RecommendedBidSummary::bidNoticeNo).distinct().toList();
+    Set<String> watched =
+        watchMapper.findWatchedBidNos(member.companyId(), bidNos).stream()
+            .collect(Collectors.toSet());
+    return new RecommendedBidResponse(
+        response.preSpecs(),
+        items.stream().map(c -> c.withWatched(watched.contains(c.bidNoticeNo()))).toList(),
+        response.page(),
+        response.size(),
+        response.totalCount(),
+        response.collectedAt());
   }
 
   /**

@@ -1,6 +1,7 @@
 package com.ssafy.bidalarm.match.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.ssafy.bidalarm.bid.dto.BidSummary;
 import com.ssafy.bidalarm.match.domain.ScoredBidNotice;
 import java.time.LocalDateTime;
 
@@ -19,10 +20,32 @@ public record RecommendedBidSummary(
     int score) {
 
   public static RecommendedBidSummary from(ScoredBidNotice n) {
-    throw new UnsupportedOperationException();
+    return new RecommendedBidSummary(
+        n.getBidNo(),
+        n.getBidOrd(),
+        n.getTitle(),
+        n.getDemandAgencyName(),
+        n.getEstimatedPrice(),
+        n.getBudgetAmount(),
+        n.getCloseAt(),
+        n.getNoticeKind(),
+        BidSummary.NEGOTIATION_CODE.equals(n.getAwardMethodCode()),
+        false,
+        n.getScore());
   }
 
   public RecommendedBidSummary withWatched(boolean watched) {
-    throw new UnsupportedOperationException();
+    return new RecommendedBidSummary(
+        bidNoticeNo,
+        bidNoticeOrd,
+        title,
+        demandAgencyName,
+        estimatedPrice,
+        budgetAmount,
+        closeAt,
+        noticeKind,
+        isNegotiation,
+        watched,
+        score);
   }
 }
