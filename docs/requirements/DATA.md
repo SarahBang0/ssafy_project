@@ -455,6 +455,7 @@
 - PRE_SPEC도 같고 BID 행과 섞이지 않는다.
 - RUNNING·FAILED 행이 있어도(FAILED의 `range_end`가 더 늦어도) 마지막 성공 끝 읽기(BID·PRE_SPEC)는 SUCCESS의 최댓값만 돌려준다.
 - 시각은 인자로 받은 값만 쓴다 (시스템 시각을 읽지 않는다).
+- (/tdd 12/02) 코드는 `bid/service/CollectLogRecorder` + 기존 `bid/mapper/CollectLogMapper`에 쿼리 추가, `job_type`은 enum `CollectJobType` (BID·PRE_SPEC). RUNNING이 아닌 행·없는 id에 끝내기를 부르면 바꾸지 않고 예외 없이 WARN 한 줄. 시각의 초 미만은 기록기가 잘라 저장한다 (MySQL DATETIME 반올림과 맞춤). 1,000자는 Java 글자 수 기준이고 두 칸짜리 글자(이모지 등)는 쪼개지 않는다. 서비스키 가리기는 Client 몫 (`G2bBidClient`가 `***`로 바꿈) (지은).
 
 ### FR-DATA-05.2 재시도 정책
 - 첫 호출 성공 → 결과, 재시도 0, 대기 0번.
