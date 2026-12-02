@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 맞춤 공고 목록 API. FR-MATCH-01.5 */
+/** 맞춤 공고 목록 API. FR-MATCH-01.5·01.9 */
 @RestController
 @RequestMapping("/api/bids")
 public class RecommendedBidController {
@@ -58,7 +58,7 @@ public class RecommendedBidController {
   @Operation(
       summary = "맞춤 공고 목록: 회사 조건에 맞는 공고",
       description =
-          "로그인 필요. 회사 조건(키워드·분류·예산·협상)에 맞는 공고를 점수 높은 순으로. 기본 1쪽 20건. 잘못된 값은 400, 토큰이 없으면 401.",
+          "로그인 필요. 회사 조건(키워드·분류·예산·협상)에 맞는 공고를 점수 높은 순(기본)·마감 임박순(sort=closeAt)·금액 높은순(sort=price)으로. 기본 1쪽 20건. 잘못된 값은 400, 토큰이 없으면 401.",
       responses = {
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
             responseCode = "200",
@@ -69,7 +69,7 @@ public class RecommendedBidController {
                     examples = @ExampleObject(name = "목록", value = OK_EXAMPLE))),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
             responseCode = "400",
-            description = "page·size 범위, 숫자 형식",
+            description = "page·size 범위, sort 값, 숫자 형식",
             content =
                 @Content(
                     mediaType = "application/json",
@@ -89,6 +89,9 @@ public class RecommendedBidController {
         watchedBidMarker.mark(
             member,
             recommendedBidService.recommend(
-                member, request.pageOrDefault(), request.sizeOrDefault())));
+                member,
+                request.sortOrDefault(),
+                request.pageOrDefault(),
+                request.sizeOrDefault())));
   }
 }

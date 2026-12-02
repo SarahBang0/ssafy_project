@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Service;
 
-/** 기본 거르기를 통과한 맞춤 공고 조회 (FR-MATCH-01.1~01.3). */
+/** 기본 거르기를 통과한 맞춤 공고 조회 (FR-MATCH-01.1~01.3·01.9). */
 @Service
 public class RecommendedBidReader {
 
@@ -25,7 +25,8 @@ public class RecommendedBidReader {
     this.mapper = mapper;
   }
 
-  public RecommendedBidResult read(CompanyConditions conditions, int page, int size) {
+  public RecommendedBidResult read(
+      CompanyConditions conditions, RecommendedBidSort sort, int page, int size) {
     LocalDateTime now = LocalDateTime.now(clock.withZone(KST));
     String negotiationCode = conditions.negotiationOnly() ? BidSummary.NEGOTIATION_CODE : null;
     long offset = ((long) page - 1) * size;
@@ -46,8 +47,13 @@ public class RecommendedBidReader {
             includeWords,
             categories,
             budgetScore,
+            sort,
             size,
             offset));
+  }
+
+  public RecommendedBidResult read(CompanyConditions conditions, int page, int size) {
+    return read(conditions, RecommendedBidSort.SCORE, page, size);
   }
 
   private static List<List<String>> toKeywordWords(List<String> keywords) {

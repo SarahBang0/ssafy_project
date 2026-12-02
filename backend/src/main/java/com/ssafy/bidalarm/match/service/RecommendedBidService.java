@@ -9,9 +9,10 @@ import com.ssafy.bidalarm.match.dto.RecommendedBidResult;
 import com.ssafy.bidalarm.match.dto.RecommendedBidSummary;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.function.Function;
 import org.springframework.stereotype.Service;
 
-/** 맞춤 목록 응답 조립 (공고만). FR-MATCH-01.4 */
+/** 맞춤 목록 응답 조립 (공고만). FR-MATCH-01.4·01.9 */
 @Service
 public class RecommendedBidService {
 
@@ -28,13 +29,28 @@ public class RecommendedBidService {
     this.collectLogMapper = collectLogMapper;
   }
 
+  public RecommendedBidResponse recommend(
+      AuthMember member, RecommendedBidSort sort, int page, int size) {
+    return assemble(
+        member, page, size, conditions -> recommendedBidReader.read(conditions, sort, page, size));
+  }
+
   public RecommendedBidResponse recommend(AuthMember member, int page, int size) {
+    return assemble(
+        member, page, size, conditions -> recommendedBidReader.read(conditions, page, size));
+  }
+
+  private RecommendedBidResponse assemble(
+      AuthMember member,
+      int page,
+      int size,
+      Function<CompanyConditions, RecommendedBidResult> reader) {
     CompanyConditions conditions = companyConditionService.getConditions(member.memberId());
     LocalDateTime collectedAt = collectLogMapper.findLastBidSuccessEnd().orElse(null);
     if (isEmpty(conditions)) {
       return new RecommendedBidResponse(List.of(), page, size, 0, collectedAt);
     }
-    RecommendedBidResult result = recommendedBidReader.read(conditions, page, size);
+    RecommendedBidResult result = reader.apply(conditions);
     return new RecommendedBidResponse(
         result.items().stream().map(RecommendedBidSummary::from).toList(),
         page,

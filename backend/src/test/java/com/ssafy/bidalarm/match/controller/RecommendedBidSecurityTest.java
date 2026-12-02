@@ -101,13 +101,13 @@ class RecommendedBidSecurityTest {
   // 케이스 8
   @Test
   void 유효_토큰이면_맞춤_서비스만_불리고_상세_서비스는_안_불린다() throws Exception {
-    given(recommendedBidService.recommend(any(), anyInt(), anyInt()))
+    given(recommendedBidService.recommend(any(), any(), anyInt(), anyInt()))
         .willReturn(
             new RecommendedBidResponse(List.of(), 1, 20, 0, LocalDateTime.of(2026, 12, 1, 8, 0)));
 
     mockMvc.perform(get(PATH).header("Authorization", "Bearer " + 유효토큰()));
 
-    verify(recommendedBidService).recommend(any(), anyInt(), anyInt());
+    verify(recommendedBidService).recommend(any(), any(), anyInt(), anyInt());
     verifyNoInteractions(bidDetailService);
   }
 
@@ -131,5 +131,13 @@ class RecommendedBidSecurityTest {
   @Test
   void 헤더_없이_page가_틀려도_400이_아니라_401이다() throws Exception {
     응답은_401_UNAUTHORIZED(mockMvc.perform(get(PATH).param("page", "abc")));
+  }
+
+  // FR-MATCH-01.9 케이스 9 (회귀 보호)
+  @Test
+  void 헤더_없이_sort가_틀려도_400이_아니라_401이고_서비스를_안_부른다() throws Exception {
+    응답은_401_UNAUTHORIZED(mockMvc.perform(get(PATH).param("sort", "abc")));
+
+    verifyNoInteractions(recommendedBidService);
   }
 }

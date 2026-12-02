@@ -91,6 +91,23 @@ class MatchBidFixture {
         bidNo);
   }
 
+  /** 상태·마감·추정가격·배정예산을 함께 정한 차수 한 행 (000차). 금액은 null 가능. */
+  void insertWithStatusCloseAndAmount(
+      String bidNo,
+      String status,
+      String title,
+      String closeAt,
+      Long estimatedPrice,
+      Long budgetAmount) {
+    insert(bidNo, "000", status, title, closeAt);
+    jdbc.update(
+        "UPDATE bid_notice SET estimated_price = ?, budget_amount = ?"
+            + " WHERE bid_no = ? AND bid_ord = '000'",
+        estimatedPrice,
+        budgetAmount,
+        bidNo);
+  }
+
   void insert(String bidNo, String bidOrd, String status, String title, String closeAt) {
     insert(bidNo, bidOrd, status, title, closeAt, null, null);
   }
