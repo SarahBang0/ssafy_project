@@ -1,6 +1,7 @@
 package com.ssafy.bidalarm.watch.service;
 
 import com.ssafy.bidalarm.bid.domain.BidNotice;
+import com.ssafy.bidalarm.bid.domain.BidStatus;
 import com.ssafy.bidalarm.bid.dto.BidSummary;
 import com.ssafy.bidalarm.bid.mapper.CollectLogMapper;
 import com.ssafy.bidalarm.global.auth.AuthMember;
@@ -8,6 +9,9 @@ import com.ssafy.bidalarm.watch.domain.WatchBidRow;
 import com.ssafy.bidalarm.watch.dto.WatchItem;
 import com.ssafy.bidalarm.watch.dto.WatchListResponse;
 import com.ssafy.bidalarm.watch.mapper.WatchListMapper;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,6 +19,8 @@ import org.springframework.stereotype.Service;
 
 /**
  * 내 찜 목록 조립. FR-WATCH-03.1
+ *
+ * <p>마감 지남(closed)·취소됨(canceled)은 FR-WATCH-03.2. 현재 시각은 요청마다 한 번만 읽는다.
  *
  * <p>지금은 공고 찜만, watch.id 내림차순 첫 20개다 (쪽·정렬은 FR-WATCH-03.3, 사전규격은 03.4가 바꾼다).
  */
@@ -26,20 +32,25 @@ public class WatchListService {
   private static final int PAGE = 1;
   private static final int SIZE = 20;
   private static final String TARGET_BID = "BID";
+  private static final ZoneId KST = ZoneId.of("Asia/Seoul");
 
   private final WatchListMapper mapper;
   private final CollectLogMapper collectLogMapper;
+  private final Clock clock;
 
-  public WatchListService(WatchListMapper mapper, CollectLogMapper collectLogMapper) {
+  public WatchListService(WatchListMapper mapper, CollectLogMapper collectLogMapper, Clock clock) {
     this.mapper = mapper;
     this.collectLogMapper = collectLogMapper;
+    this.clock = clock;
   }
 
   public WatchListResponse list(AuthMember member) {
     long companyId = member.companyId();
+    // 요청당 한 번만 읽어 모든 항목에 같은 now를 쓴다. 서버 시계가 UTC여도 KST
+    LocalDateTime now = LocalDateTime.ofInstant(clock.instant(), KST);
     warnBrokenWatches(companyId);
     List<WatchItem> items =
-        mapper.findBidWatches(companyId, SIZE).stream().map(this::toItem).toList();
+        mapper.findBidWatches(companyId, SIZE).stream().map(row -> toItem(row, now)).toList();
     return new WatchListResponse(
         items,
         PAGE,
@@ -57,7 +68,7 @@ public class WatchListService {
                 log.warn("공고 행이 없는 찜을 목록에서 뺀다. watchId={} bidNo={}", broken.id(), broken.bidNo()));
   }
 
-  private WatchItem toItem(WatchBidRow row) {
+  private WatchItem toItem(WatchBidRow row, LocalDateTime now) {
     BidNotice notice = row.getBid();
     BidSummary card = BidSummary.from(notice);
     BidSummary watched =
@@ -81,7 +92,7 @@ public class WatchListService {
         row.getStatus(),
         row.getGaveUpAt(),
         watched.closeAt(),
-        false,
-        false);
+        watched.closeAt() != null && watched.closeAt().isBefore(now),
+        notice.getStatus() == BidStatus.CANCELED);
   }
 }
