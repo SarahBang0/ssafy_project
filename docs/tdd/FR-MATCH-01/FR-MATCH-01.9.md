@@ -1,5 +1,5 @@
 # FR-MATCH-01.9 맞춤 공고 `sort` 3가지
-이슈 #414 · PR (미정, #408 위에 쌓음) · 수용 기준 [MATCH.md 「FR-MATCH-01.9」](../../requirements/MATCH.md) (정한 것 4·7·8·9번) · 커밋 Red `101a55f` / Green `3b83fb0` · `--fast`
+이슈 #414 · PR #419 (#408 위에 쌓음) · 수용 기준 [MATCH.md 「FR-MATCH-01.9」](../../requirements/MATCH.md) (정한 것 4·7·8·9번) · 커밋 Red `101a55f` / Green `3b83fb0` · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 | 질문 | 대안 | 고른 것 | 이유 |
