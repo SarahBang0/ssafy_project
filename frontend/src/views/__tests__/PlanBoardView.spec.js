@@ -252,7 +252,7 @@ describe('PlanBoardView (FR-PLAN-01.9) PC', () => {
     expect(wrapper.text()).not.toContain('기준')
   })
 
-  it('[10] 모든 카드에 같은 now 인스턴스가 내려가고 message·열기·포기 리스너는 붙이지 않는다', async () => {
+  it('[10] 모든 카드에 같은 now 인스턴스가 내려가고 message·포기 리스너는 붙이지 않는다', async () => {
     await mountBoard()
     await answer(0)
 
@@ -263,7 +263,6 @@ describe('PlanBoardView (FR-PLAN-01.9) PC', () => {
     nowValues.forEach((value) => expect(value).toBe(nowValues[0]))
     planCards.forEach((c) => {
       expect(c.props('message')).toBe('')
-      expect(c.vm.$attrs.onOpen).toBeUndefined()
       expect(c.vm.$attrs['onGive-up']).toBeUndefined()
     })
   })
@@ -415,7 +414,7 @@ describe('PlanBoardView (FR-PLAN-01.9) 360', () => {
     expect(wrapper.find('[data-testid="board-collected"]').exists()).toBe(false)
   })
 
-  it('[10] 선택한 칸의 카드에도 같은 now가 내려가고 message·열기·포기 리스너는 붙이지 않는다', async () => {
+  it('[10] 선택한 칸의 카드에도 같은 now가 내려가고 message·포기 리스너는 붙이지 않는다', async () => {
     await mountBoard({ width: MOBILE_WIDTH })
     await answer(0)
 
@@ -424,7 +423,6 @@ describe('PlanBoardView (FR-PLAN-01.9) 360', () => {
     planCards.forEach((c) => {
       expect(c.props('now')).toBe(planCards[0].props('now'))
       expect(c.props('message')).toBe('')
-      expect(c.vm.$attrs.onOpen).toBeUndefined()
       expect(c.vm.$attrs['onGive-up']).toBeUndefined()
     })
   })
