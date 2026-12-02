@@ -22,6 +22,11 @@ public class MemberService {
     this.passwordEncoder = passwordEncoder;
   }
 
+  /** 탈퇴(비밀번호 확인 + INACTIVE 전환). FR-USER-05.5 */
+  public void withdraw(long memberId, String password) {
+    throw new UnsupportedOperationException();
+  }
+
   /** 비밀번호 변경. FR-USER-05.3 */
   public void changePassword(long memberId, String currentPassword, String newPassword) {
     String hash = memberMapper.findActivePasswordHashById(memberId);
