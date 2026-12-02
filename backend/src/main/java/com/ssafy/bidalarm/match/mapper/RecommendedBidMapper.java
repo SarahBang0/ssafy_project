@@ -1,12 +1,13 @@
 package com.ssafy.bidalarm.match.mapper;
 
 import com.ssafy.bidalarm.match.domain.ScoredBidNotice;
+import com.ssafy.bidalarm.match.service.RecommendedBidSort;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
-/** 맞춤 공고 조회 매퍼 (FR-MATCH-01.1~01.3). */
+/** 맞춤 공고 조회 매퍼 (FR-MATCH-01.1~01.3·01.9). */
 @Mapper
 public interface RecommendedBidMapper {
 
@@ -26,6 +27,7 @@ public interface RecommendedBidMapper {
       @Param("includeWords") List<List<String>> includeWords,
       @Param("categories") List<String> categories,
       @Param("budgetScore") int budgetScore,
+      @Param("sort") RecommendedBidSort sort,
       @Param("limit") int limit,
       @Param("offset") long offset);
 }

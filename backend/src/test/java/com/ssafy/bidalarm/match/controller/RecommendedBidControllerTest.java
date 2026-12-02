@@ -18,6 +18,7 @@ import com.ssafy.bidalarm.global.exception.GlobalExceptionHandler;
 import com.ssafy.bidalarm.match.dto.RecommendedBidResponse;
 import com.ssafy.bidalarm.match.dto.RecommendedBidSummary;
 import com.ssafy.bidalarm.match.service.RecommendedBidService;
+import com.ssafy.bidalarm.match.service.RecommendedBidSort;
 import com.ssafy.bidalarm.watch.mapper.WatchMapper;
 import com.ssafy.bidalarm.watch.service.WatchedBidMarker;
 import java.time.LocalDateTime;
@@ -69,7 +70,8 @@ class RecommendedBidControllerTest {
   // 케이스 2
   @Test
   void 파라미터_없이_호출하면_200_공통응답이고_서비스에_회원_1_20이_간다() throws Exception {
-    given(recommendedBidService.recommend(any(), anyInt(), anyInt())).willReturn(응답(카드("A", 2)));
+    given(recommendedBidService.recommend(any(), any(), anyInt(), anyInt()))
+        .willReturn(응답(카드("A", 2)));
 
     호출().andExpect(status().isOk())
         .andExpect(jsonPath("$.success").value(true))
@@ -82,28 +84,30 @@ class RecommendedBidControllerTest {
         .andExpect(jsonPath("$.data.totalCount").value(1))
         .andExpect(jsonPath("$.data.collectedAt").value("2026-12-02T08:00:00+09:00"));
 
-    verify(recommendedBidService).recommend(MEMBER, 1, 20);
+    verify(recommendedBidService).recommend(MEMBER, RecommendedBidSort.SCORE, 1, 20);
   }
 
   // 케이스 3
   @Test
   void page와_size가_빈_값이면_기본값_1_20이_간다() throws Exception {
-    given(recommendedBidService.recommend(any(), anyInt(), anyInt())).willReturn(응답(카드("A", 2)));
+    given(recommendedBidService.recommend(any(), any(), anyInt(), anyInt()))
+        .willReturn(응답(카드("A", 2)));
 
     호출("page", "", "size", "").andExpect(status().isOk());
 
-    verify(recommendedBidService).recommend(MEMBER, 1, 20);
+    verify(recommendedBidService).recommend(MEMBER, RecommendedBidSort.SCORE, 1, 20);
   }
 
   // 케이스 4
   @ParameterizedTest
   @CsvSource({"3,100", "1,1"})
   void 경계값_page_size는_200이고_그대로_서비스에_간다(int page, int size) throws Exception {
-    given(recommendedBidService.recommend(any(), anyInt(), anyInt())).willReturn(응답(카드("A", 2)));
+    given(recommendedBidService.recommend(any(), any(), anyInt(), anyInt()))
+        .willReturn(응답(카드("A", 2)));
 
     호출("page", String.valueOf(page), "size", String.valueOf(size)).andExpect(status().isOk());
 
-    verify(recommendedBidService).recommend(MEMBER, page, size);
+    verify(recommendedBidService).recommend(MEMBER, RecommendedBidSort.SCORE, page, size);
   }
 
   // 케이스 5
@@ -121,7 +125,7 @@ class RecommendedBidControllerTest {
   // 케이스 6
   @Test
   void 회사가_찜한_공고만_watched_true로_나간다() throws Exception {
-    given(recommendedBidService.recommend(any(), anyInt(), anyInt()))
+    given(recommendedBidService.recommend(any(), any(), anyInt(), anyInt()))
         .willReturn(응답(카드("A", 2), 카드("B", 1)));
     given(watchMapper.findWatchedBidNos(10L, List.of("A", "B"))).willReturn(List.of("A"));
 
@@ -132,8 +136,65 @@ class RecommendedBidControllerTest {
 
   // 케이스 7
   @Test
+  void sort를_생략하면_SCORE가_서비스에_간다() throws Exception {
+    given(recommendedBidService.recommend(any(), any(), anyInt(), anyInt()))
+        .willReturn(응답(카드("A", 2)));
+
+    호출().andExpect(status().isOk());
+
+    verify(recommendedBidService).recommend(MEMBER, RecommendedBidSort.SCORE, 1, 20);
+  }
+
+  // 케이스 7
+  @Test
+  void sort가_빈_값이면_SCORE가_서비스에_간다() throws Exception {
+    given(recommendedBidService.recommend(any(), any(), anyInt(), anyInt()))
+        .willReturn(응답(카드("A", 2)));
+
+    호출("sort", "").andExpect(status().isOk());
+
+    verify(recommendedBidService).recommend(MEMBER, RecommendedBidSort.SCORE, 1, 20);
+  }
+
+  // 케이스 7
+  @ParameterizedTest
+  @CsvSource({"score,SCORE", "closeAt,CLOSE_AT", "price,PRICE"})
+  void sort가_score_closeAt_price면_해당_정렬이_서비스에_간다(String 값, RecommendedBidSort 기대) throws Exception {
+    given(recommendedBidService.recommend(any(), any(), anyInt(), anyInt()))
+        .willReturn(응답(카드("A", 2)));
+
+    호출("sort", 값).andExpect(status().isOk());
+
+    verify(recommendedBidService).recommend(MEMBER, 기대, 1, 20);
+  }
+
+  // 케이스 7
+  @Test
+  void sort와_size를_함께_주면_둘_다_서비스에_간다() throws Exception {
+    given(recommendedBidService.recommend(any(), any(), anyInt(), anyInt()))
+        .willReturn(응답(카드("A", 2)));
+
+    호출("sort", "closeAt", "size", "3").andExpect(status().isOk());
+
+    verify(recommendedBidService).recommend(MEMBER, RecommendedBidSort.CLOSE_AT, 1, 3);
+  }
+
+  // 케이스 8
+  @ParameterizedTest
+  @CsvSource({"latest", "CLOSEAT", "abc", "CLOSE_AT"})
+  void 허용되지_않은_sort는_400_INVALID_INPUT이고_서비스를_안_부른다(String 값) throws Exception {
+    호출("sort", 값)
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.success").value(false))
+        .andExpect(jsonPath("$.error.code").value("INVALID_INPUT"));
+
+    verifyNoInteractions(recommendedBidService);
+  }
+
+  // 케이스 7
+  @Test
   void 서비스가_401을_던지면_401_UNAUTHORIZED_공통응답이다() throws Exception {
-    given(recommendedBidService.recommend(any(), anyInt(), anyInt()))
+    given(recommendedBidService.recommend(any(), any(), anyInt(), anyInt()))
         .willThrow(new BusinessException(ErrorCode.UNAUTHORIZED));
 
     호출().andExpect(status().isUnauthorized())
