@@ -38,7 +38,8 @@ argument-hint: (선택) PR 번호. 비우면 열린 PR 전부
 
 ## 4. 내 PR의 리뷰 의견 (D-60·D-67)
 승인과 CI만 보고 「머지해도 된다」고 하지 않는다 (12/02 #422). 내가 올린 열린 PR마다 (`gh pr list --author @me`, 다른 PR 위에 쌓은 것도):
-- 리뷰 본문·댓글·줄 댓글을 **모두** 읽는다: `gh pr view <번호> --json reviews,comments`, `gh api repos/{owner}/{repo}/pulls/<번호>/comments`
+- 리뷰 본문·댓글·줄 댓글을 **모두** 읽는다: `gh pr view <번호> --json reviews,comments`, `gh api --paginate repos/{owner}/{repo}/pulls/<번호>/comments`
+- 작성자 본인과 봇이 쓴 글, 「참고: 없음」·「참고 (고칠 필요 없음)」은 세지 않는다 (`.github/scripts/review_reply.py`와 같게).
 - 「고쳐 주세요」뿐 아니라 「참고」와 본문 중간의 제안·질문도 하나씩 센다.
 - 의견마다 처리를 코드와 답글에서 확인한다: `고침(커밋)` / `다음 작업(번호)` / `backlog` / `안 하기로 답함` / **`남음`**.
 - `남음`이 하나라도 있으면 승인·CI가 ✅여도 「반영할 것 n개」다. 답글만 없는 것은 「답글 필요」다.
