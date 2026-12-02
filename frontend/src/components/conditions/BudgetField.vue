@@ -107,7 +107,7 @@ defineExpose({ validate, focus })
     <div class="d-flex align-start ga-2" role="group" :aria-labelledby="labelId">
       <template v-for="(field, index) in FIELDS" :key="field.key">
         <span v-if="index === 1" class="text-medium-emphasis py-3">~</span>
-        <div class="budget-field__cell flex-1-1">
+        <div class="budget-field__cell flex-1-1-0">
           <v-text-field
             :id="field.id"
             :ref="(el) => (inputEls[index] = el)"
@@ -146,7 +146,8 @@ defineExpose({ validate, focus })
 </template>
 
 <style scoped>
-/* 칸이 flex 안에서 줄어들 수 있게 해 360px에서도 가로로 넘치지 않는다 */
+/* 칸이 flex 안에서 줄어들 수 있게 해 360px에서도 가로로 넘치지 않는다.
+   flex-1-1-0(기준 폭 0)이라 한 칸에만 오류 글이 생겨도 두 칸은 늘 반반이다 */
 .budget-field__cell {
   min-width: 0;
 }

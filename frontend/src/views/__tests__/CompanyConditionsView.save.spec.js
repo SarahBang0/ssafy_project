@@ -167,6 +167,18 @@ describe('CompanyConditionsView 저장하고 맞춤 목록 보기 (FR-USER-04.11
     await flushPromises()
   })
 
+  // #471 리뷰: 예산 칸에 쓴 채 바로 버튼을 누르면 칸 blur로 오류 줄이 생겨 버튼이 밀리고 첫 누름이 사라졌다.
+  // jsdom은 버튼이 밀리는 것을 재현하지 못해, 누를 때 포커스가 옮겨 가지 않는지(기본 동작 막힘)만 본다.
+  it('[2] 저장 버튼을 마우스로 누를 때 기본 동작을 막아 입력 칸 포커스가 그대로다', async () => {
+    const w = await mountWith()
+
+    const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+    saveButton(w).element.dispatchEvent(event)
+
+    expect(event.defaultPrevented).toBe(true)
+    w.unmount()
+  })
+
   it('[2] 관심 칸에 남은 글자가 있으면 요청 없이 그 칸 아래 문구와 aria 연결, 포커스가 보인다', async () => {
     const w = await mountWith()
     await type(includeInput(w), '클라우드')

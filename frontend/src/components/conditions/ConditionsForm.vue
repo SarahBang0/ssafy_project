@@ -165,9 +165,12 @@ async function save() {
         hide-details
         :disabled="saving"
       />
-      <!-- 폼 오류는 버튼 위 한 줄. PC는 버튼이 맨 아래 오른쪽, sm 미만은 가로 꽉 참 -->
+      <!-- 폼 오류는 버튼 위 한 줄. PC는 버튼이 맨 아래 오른쪽, md 미만은 가로 꽉 참 -->
       <p v-if="formError" role="alert" class="text-body-2 text-error mt-4 mb-0">{{ formError }}</p>
       <div class="d-flex justify-end mt-6">
+        <!-- mousedown 기본 동작을 막아 누를 때 입력 칸이 blur되지 않게 한다.
+             blur로 예산 오류 줄이 생기면 버튼이 밀려 손을 뗄 때 클릭이 사라진다 (#471 리뷰).
+             검사는 save()가 blur 없이도 다시 하고, 키보드로 누르는 것은 그대로다 -->
         <v-btn
           type="button"
           color="grey-darken-4"
@@ -175,6 +178,7 @@ async function save() {
           size="large"
           :block="smAndDown"
           :loading="saving"
+          @mousedown.prevent
           @click="save"
         >
           저장하고 맞춤 목록 보기
