@@ -1,5 +1,5 @@
 # FR-USER-03.2 프로필 조회
-이슈 #454 · PR (미정) · 수용 기준 [USER.md 「FR-USER-03.2」](../../requirements/USER.md) · 결정 [D-68](../../decisions/D-68-회사-소재-지역-시군구·지역-면허-목록-API.md) · 커밋 Red `7c1ed7d` / Green `4e97eaa` · `--fast`
+이슈 #454 · PR #469 · 수용 기준 [USER.md 「FR-USER-03.2」](../../requirements/USER.md) · 결정 [D-68](../../decisions/D-68-회사-소재-지역-시군구·지역-면허-목록-API.md) · 커밋 Red `7c1ed7d` / Green `4e97eaa` · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 사람에게 물을 빈틈 없음 (모양은 07 「회사 프로필」, 값은 USER.md FR-USER-03 정한 것 10번). 지휘자가 정하고 알린 것:
