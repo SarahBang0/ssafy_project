@@ -6,11 +6,15 @@ import WatchMemoLine from '@/components/watch/WatchMemoLine.vue'
 import { formatDeadline, formatOpinionDeadline } from '@/utils/dateText'
 import { formatAmount, formatPrice } from '@/utils/moneyText'
 
-// FR-WATCH-03.6 찜 카드. 07 WatchItem 하나를 그린다. 확인 창·DELETE·다시 불러오기는 부모(03.8) 몫.
+// FR-WATCH-03.6 찜 카드. 07 WatchItem 하나를 그린다. 확인 창·DELETE·다시 불러오기는 부모(03.8) 몫이고, 카드는 busy·unwatchError만 받아 그린다.
 const props = defineProps({
   item: { type: Object, required: true },
   // 현재 시각. 안 주면 카드를 그리는 때의 시각.
   now: { type: Date, default: () => new Date() },
+  // FR-WATCH-03.8 찜 해제 요청 중이면 true. 「♥ 찜 해제」가 잠긴다(disabled·loading).
+  busy: { type: Boolean, default: false },
+  // FR-WATCH-03.8 찜 해제 실패 안내. 비어 있지 않으면 버튼 줄에 보인다. 버튼은 잠기지 않아 다시 시도할 수 있다.
+  unwatchError: { type: String, default: '' },
 })
 
 const emit = defineEmits(['unwatch', 'memo-saved', 'watch-gone'])
@@ -103,9 +107,21 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
       <div class="d-flex flex-wrap align-center ga-2">
         <slot name="actions" />
       </div>
-      <v-btn size="small" variant="outlined" color="error" @click="emit('unwatch', item)">
-        ♥ 찜 해제
-      </v-btn>
+      <div class="d-flex flex-wrap align-center justify-end ga-2">
+        <span v-if="unwatchError" class="text-caption text-error" role="alert">
+          {{ unwatchError }}
+        </span>
+        <v-btn
+          size="small"
+          variant="outlined"
+          color="error"
+          :disabled="busy"
+          :loading="busy"
+          @click="emit('unwatch', item)"
+        >
+          ♥ 찜 해제
+        </v-btn>
+      </div>
     </div>
   </v-card>
 </template>
