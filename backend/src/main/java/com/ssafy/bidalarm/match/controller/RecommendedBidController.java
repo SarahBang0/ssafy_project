@@ -6,6 +6,9 @@ import com.ssafy.bidalarm.match.dto.RecommendedBidRequest;
 import com.ssafy.bidalarm.match.dto.RecommendedBidResponse;
 import com.ssafy.bidalarm.match.service.RecommendedBidService;
 import com.ssafy.bidalarm.watch.service.WatchedBidMarker;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,6 +20,33 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/bids")
 public class RecommendedBidController {
 
+  private static final String OK_EXAMPLE =
+      """
+      {"success": true,
+       "data": {
+         "preSpecs": [],
+         "items": [{"bidNoticeNo": "R26BK01736987", "bidNoticeOrd": "001",
+                    "title": "국세청 AI 시스템 구축 ISMP 수립", "demandAgencyName": "국세청",
+                    "estimatedPrice": 1401818182, "budgetAmount": 1553562760,
+                    "closeAt": "2026-11-11T10:00:00+09:00", "noticeKind": "변경공고",
+                    "isNegotiation": true, "watched": false, "score": 2}],
+         "page": 1, "size": 20, "totalCount": 1,
+         "collectedAt": "2026-11-10T09:00:00+09:00"},
+       "error": null}
+      """;
+
+  private static final String INVALID_EXAMPLE =
+      """
+      {"success": false, "data": null,
+       "error": {"code": "INVALID_INPUT", "message": "요청 값이 올바르지 않습니다."}}
+      """;
+
+  private static final String UNAUTHORIZED_EXAMPLE =
+      """
+      {"success": false, "data": null,
+       "error": {"code": "UNAUTHORIZED", "message": "로그인이 필요해요"}}
+      """;
+
   private final RecommendedBidService recommendedBidService;
   private final WatchedBidMarker watchedBidMarker;
 
@@ -26,9 +56,40 @@ public class RecommendedBidController {
     this.watchedBidMarker = watchedBidMarker;
   }
 
+  @Operation(
+      summary = "맞춤 공고 목록: 회사 조건에 맞는 공고",
+      description =
+          "로그인 필요. 회사 조건(키워드·분류·예산·협상)에 맞는 공고를 점수 높은 순으로. 기본 1쪽 20건. 잘못된 값은 400, 토큰이 없으면 401.",
+      responses = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "성공",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "목록", value = OK_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "400",
+            description = "page·size 범위, 숫자 형식",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "잘못된 입력", value = INVALID_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "401",
+            description = "로그인 필요",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "로그인 필요", value = UNAUTHORIZED_EXAMPLE)))
+      })
   @GetMapping("/recommended")
   public ApiResponse<RecommendedBidResponse> recommend(
       @Valid RecommendedBidRequest request, @AuthenticationPrincipal AuthMember member) {
-    throw new UnsupportedOperationException();
+    return ApiResponse.ok(
+        watchedBidMarker.mark(
+            member,
+            recommendedBidService.recommend(
+                member, request.pageOrDefault(), request.sizeOrDefault())));
   }
 }
