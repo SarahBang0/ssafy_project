@@ -2,7 +2,7 @@
 
 ## FR-MATCH-01 맞춤 목록 (백엔드) (#379)
 
-상위: `features.md` 3-A FR-MATCH-01 (Must, 백·프론트, 메인 기능, 1차, WBS 5.1.7 ~12/3). `/req` 2026-12-02 방지은. 범위: **백엔드 몫**(맞춤 공고 `GET /api/bids/recommended`·맞춤 사전규격 `GET /api/prespecs/recommended`, 07 「맞춤 목록」·「맞춤 사전규격」 모양 그대로). 맞춤 화면 `/recommended`(06 와이어프레임 09)·마이페이지 대시보드는 예진 `/req`.
+상위: `features.md` 3-A FR-MATCH-01 (Must, 백·프론트, 메인 기능, 1차, WBS 5.1.7 ~12/3). `/req` 2026-12-02 방지은. 범위: **백엔드 몫**(맞춤 공고 `GET /api/bids/recommended`·맞춤 사전규격 `GET /api/pre-specs/recommended`, 07 「맞춤 목록」·「맞춤 사전규격」 모양 그대로). 맞춤 화면 `/recommended`(06 와이어프레임 09)·마이페이지 대시보드는 예진 `/req`.
 근거: D-02(사전규격도 제안)·D-27(사전규격 구역·거르기·점수)·D-28 4번(관심 분류 = 중분류 이름)·D-61(분류 이름), 회사 조건 저장 규칙 `USER.md` FR-USER-04, 검색 규칙 `BID.md` FR-BID-02.
 보호 API다 (Access 필요, D-58). 서비스가 `AuthMember`를 받아 조건을 읽는다 (`CompanyConditionService.getConditions(memberId)`, ACTIVE가 아니면 401). 회사 id는 찜 표시에 쓴다 (홈·검색과 같은 방식).
 **12/02 변경** (예진·지은 합의, 1차부터, `/req` 변경 2026-12-02 방지은): 맞춤 목록 화면은 공고만 보여 주고, 「곧 나올 공고」 사전규격은 마이페이지 대시보드(곧 나올 사전규격 3건 + 「전체 보기」)로 옮긴다. 사전규격 제안(D-02)은 그대로다. 그래서 맞춤 공고 응답에서 `preSpecs`를 빼고 `sort` 3가지를 더하며, 사전규격은 새 API로 나눈다 (D-27 3번 변경은 예진 결정 파일).
@@ -16,7 +16,7 @@
 | FR-MATCH-01.5 | `GET /api/bids/recommended`: 로그인 필수 401·`SecurityConfig`·페이지 400 + `sort` 3가지(파라미터 400·정렬 SQL·동점) | 백 | 01.4 | M | #384 |
 | FR-MATCH-01.6 | 맞춤 사전규격 조회 SQL: 거르기·키워드 점수·정렬·페이지·전체 건수 | 백 | USER-04.1 · DATA-09 | M | #385 |
 | FR-MATCH-01.7 | 맞춤 사전규격 응답 조립: 조건 읽기·빈 조건·`watched`·`collectedAt` | 백 | 01.6 · `WatchMapper` | M | #410 |
-| FR-MATCH-01.8 | `GET /api/prespecs/recommended`: 로그인 필수 401·페이지 400 | 백 | 01.7 | S | #411 |
+| FR-MATCH-01.8 | `GET /api/pre-specs/recommended`: 로그인 필수 401·페이지 400 | 백 | 01.7 | S | #411 |
 
 구현 순서: 01.1 → 01.8 (01.4·01.5는 12/02 변경으로 PR #405·#408을 다시 고친다, 두 세부의 수용 기준도 그 PR에서 고친다). 12/3에 밀리면 자르는 순서: 맞춤 사전규격 01.6~01.8 전체(맞춤 목록 화면은 공고만이라 그대로 돌고, 대시보드 「곧 나올 사전규격」 칸만 빈다. 사전규격이 메인 기능이라 12/4에 바로 잇는다) → 01.4의 `watched`(`false`로 두고 따로 채움).
 구현 메모: 패키지는 `match/`(`controller`·`service`·`mapper`·`dto`). 검색 매퍼 `BidSearchMapper.xml`은 고치지 않고, 같은 규칙(최신 차수·표시 금액)을 새 매퍼에서 같은 모양으로 쓴다. 맞춤 사전규격도 `match/`에 두고 카드는 `prespec/dto/PreSpecSummary`를 재사용한다. 점수 SQL은 H2 테스트로 확인하고, MySQL은 로컬 실행 리허설(`docs/runbook/`)에서 한 번 눈으로 본다. Swagger 요약·예시를 단다.
@@ -38,9 +38,9 @@
 10. 점수 계산·거르기·정렬·페이지·전체 건수는 SQL로 한 번에 한다 (점수는 저장하지 않는다, 앱 메모리로 전체를 올리지 않는다).
 11. `collectedAt`: 검색과 같은 마지막 공고 수집 성공 끝 시각(`CollectLogMapper.findLastBidSuccessEnd()`), 없으면 `null`이고 나머지는 정상. 맞춤 사전규격은 마지막 사전규격 수집 성공 끝 시각(`CollectLogMapper.findLastPreSpecSuccessEnd()`, 12/02).
 12. `watched`: 공고는 홈·검색과 같은 방식(우리 회사 찜 공고번호를 한 번 읽어 표시, 같은 회사 다른 사람·포기한 찜도 `true`, WATCH-01.3). `WatchedBidMarker`에 맞춤 응답용 메서드를 더한다 (01.4). 사전규격은 우리 회사 사전규격 찜 번호를 한 번에 읽는 조회를 `WatchMapper`에 더해 같은 방식으로 채운다 (01.7, 서비스가 `PreSpecSummary.from(…, watched)`로 만든다). WATCH 코드를 건드리므로 예진 님에게 먼저 알린다.
-13. 로그인 필수: Access 없음·잘못됨·만료 401 `UNAUTHORIZED`. 구성원(`MEMBER`)도 같은 회사 조건으로 200 (조회는 누구나, D-08). `SecurityConfig`의 `GET /api/bids/*` 공개 규칙이 이 주소까지 열지 않게 한다 (backlog 12/01 두 줄의 처리). 맞춤 사전규격 `GET /api/prespecs/recommended`도 같고, `/api/**` 기본 보호 규칙에 걸리므로 `SecurityConfig`를 고치지 않는다.
+13. 로그인 필수: Access 없음·잘못됨·만료 401 `UNAUTHORIZED`. 구성원(`MEMBER`)도 같은 회사 조건으로 200 (조회는 누구나, D-08). `SecurityConfig`의 `GET /api/bids/*` 공개 규칙이 이 주소까지 열지 않게 한다 (backlog 12/01 두 줄의 처리). 맞춤 사전규격 `GET /api/pre-specs/recommended`도 같고, `/api/**` 기본 보호 규칙에 걸리므로 `SecurityConfig`를 고치지 않는다.
 14. 응답 `items`는 맞춤 전용 레코드(`BidSummary` 필드 전부 + `score`)다. 기존 `BidSummary`·검색 응답에는 `score`를 더하지 않는다 (07 81행 「맞춤 목록에만」). `score`는 JSON 정수다. 맞춤 사전규격 `items`는 `PreSpecSummary` 그대로다 (`score`는 정렬에만 쓰고 내리지 않는다, 12/02).
-15. 응답 모양 (12/02 변경): 맞춤 공고 `data: { items, page, size, totalCount, collectedAt }` (`preSpecs` 칸 없음). 맞춤 사전규격 `GET /api/prespecs/recommended?page=&size=` → `data: { items, page, size, totalCount, collectedAt }`. 대시보드는 맞춤 공고를 `sort=closeAt&size=3`으로(D-3 이내 거르기는 화면), 맞춤 사전규격을 `size=3`으로 부른다. 사전규격 「전체 보기」는 같은 API로 쪽을 넘긴다.
+15. 응답 모양 (12/02 변경): 맞춤 공고 `data: { items, page, size, totalCount, collectedAt }` (`preSpecs` 칸 없음). 맞춤 사전규격 `GET /api/pre-specs/recommended?page=&size=` → `data: { items, page, size, totalCount, collectedAt }`. 대시보드는 맞춤 공고를 `sort=closeAt&size=3`으로(D-3 이내 거르기는 화면), 맞춤 사전규격을 `size=3`으로 부른다. 사전규격 「전체 보기」는 같은 API로 쪽을 넘긴다. 주소는 찜 API(`/api/watches/pre-specs/…`)와 같은 하이픈 표기다 (12/02 예진 질문 1번).
 
 ### FR-MATCH-01.1 기본 거르기 SQL
 H2에 `bid_notice`를 직접 넣고 고정 시각 2026-12-03 10:00 KST로 본다. 조건 + 지금을 받아 거르기를 통과한 공고를 돌려준다 (키워드·예산은 01.2, 점수·정렬은 01.3).
@@ -128,7 +128,7 @@ H2에 `pre_spec`을 직접 넣고 고정 시각 12/03 10:00 KST. 조건 + 지금
   7. 구성원도 같은 회사 조건·찜으로 같은 결과.
 - 범위 밖: 컨트롤러·보안(01.8).
 
-### FR-MATCH-01.8 `GET /api/prespecs/recommended`
+### FR-MATCH-01.8 `GET /api/pre-specs/recommended`
 컨트롤러 테스트(서비스 가짜) + 보안 설정 통합 테스트.
 - 수용 기준:
   1. Access 없음·잘못됨·만료는 401 `UNAUTHORIZED` 공통 응답 (정한 것 13번, `SecurityConfig`는 고치지 않는다).
@@ -139,7 +139,7 @@ H2에 `pre_spec`을 직접 넣고 고정 시각 12/03 10:00 KST. 조건 + 지금
 
 ### 범위 밖 (FR-MATCH-01 전체)
 - 점수 항목별 근거 저장·표시 → FR-MATCH-02. 매칭 정확도 측정·개선(띄어쓰기·동의어) → FR-MATCH-03.
-- 맞춤 화면 `/recommended` (정렬 선택·점수 표시·조건 없음 안내·헤더 메뉴·사전규격 「전체 보기」 자리)와 마이페이지 대시보드(D-3 이내 거르기 포함) → 예진 `/req`. (추천: 맞춤 목록 위쪽 탭 「공고 | 사전규격」, 사전규격 탭은 `GET /api/prespecs/recommended`를 쪽 넘김으로 부른다. 결정은 예진.)
+- 맞춤 화면 `/recommended` (정렬 선택·점수 표시·조건 없음 안내·헤더 메뉴·사전규격 「전체 보기」 자리)와 마이페이지 대시보드(D-3 이내 거르기 포함) → 예진 `/req`. (추천: 맞춤 목록 위쪽 탭 「공고 | 사전규격」, 사전규격 탭은 `GET /api/pre-specs/recommended`를 쪽 넘김으로 부른다. 결정은 예진.)
 - 사전규격 `sort`·사전규격 카드 `score`·서버 쪽 「D-n 이내」 거르기 → 필요해지면 backlog (12/02 빈틈 질문에서 넣지 않기로 함).
 - 성능 측정·인덱스(NFR-03 500ms) → 초기 적재 뒤 따로.
 
@@ -151,5 +151,5 @@ H2에 `pre_spec`을 직접 넣고 고정 시각 12/03 10:00 KST. 조건 + 지금
 - 정한 것 4번: 사전규격 카드 `budgetAmount`가 0·1원이면 화면이 「금액 미공개」로 표시한다.
 - 정한 것 12번: `watched`를 채우려고 `WatchedBidMarker`에 메서드를, `WatchMapper`에 사전규격 찜 번호 조회를 더한다.
 - `score`는 맞은 항목 수(작은 정수)다. 화면에 보여 줄지·어떻게 보여 줄지는 화면 `/req`.
-- 12/02 변경: 맞춤 공고 응답에 `preSpecs`가 없다. 대시보드 「마감이 가까운 맞춤 공고」는 `sort=closeAt&size=3`으로 받아 화면이 D-3 이내만 보여 준다 (D-3 경계 — 당일 포함 여부·KST 자정 — 는 화면 `/req`). 「곧 나올 사전규격」은 `GET /api/prespecs/recommended?size=3`.
+- 12/02 변경: 맞춤 공고 응답에 `preSpecs`가 없다. 대시보드 「마감이 가까운 맞춤 공고」는 `sort=closeAt&size=3`으로 받아 화면이 D-3 이내만 보여 준다 (D-3 경계 — 당일 포함 여부·KST 자정 — 는 화면 `/req`). 「곧 나올 사전규격」은 `GET /api/pre-specs/recommended?size=3`.
 - 사전규격 「전체 보기」는 같은 맞춤 사전규격 API로 쪽을 넘긴다. 자리는 맞춤 목록의 탭 「공고 | 사전규격」을 추천한다 (화면 몫).
