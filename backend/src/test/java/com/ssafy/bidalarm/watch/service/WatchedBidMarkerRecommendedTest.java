@@ -39,7 +39,7 @@ class WatchedBidMarkerRecommendedTest {
   }
 
   private RecommendedBidResponse response(List<RecommendedBidSummary> items) {
-    return new RecommendedBidResponse(List.of(), items, 2, 10, 25, COLLECTED_AT);
+    return new RecommendedBidResponse(items, 2, 10, 25, COLLECTED_AT);
   }
 
   @Test
@@ -55,7 +55,6 @@ class WatchedBidMarkerRecommendedTest {
     assertThat(res.items().get(1).watched()).isFalse();
     assertThat(res.items().get(0).score()).isEqualTo(2);
     assertThat(res.items().get(1).score()).isZero();
-    assertThat(res.preSpecs()).isEmpty();
     assertThat(res.page()).isEqualTo(2);
     assertThat(res.size()).isEqualTo(10);
     assertThat(res.totalCount()).isEqualTo(25);

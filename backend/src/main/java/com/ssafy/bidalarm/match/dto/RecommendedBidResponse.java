@@ -11,4 +11,14 @@ public record RecommendedBidResponse(
     int page,
     int size,
     long totalCount,
-    LocalDateTime collectedAt) {}
+    LocalDateTime collectedAt) {
+
+  public RecommendedBidResponse(
+      List<RecommendedBidSummary> items,
+      int page,
+      int size,
+      long totalCount,
+      LocalDateTime collectedAt) {
+    this(List.of(), items, page, size, totalCount, collectedAt);
+  }
+}

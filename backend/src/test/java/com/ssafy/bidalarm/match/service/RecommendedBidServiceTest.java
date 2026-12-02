@@ -84,11 +84,10 @@ class RecommendedBidServiceTest {
   }
 
   @Test
-  @DisplayName("1. 조회 결과가 preSpecs·items·page·size·totalCount로 조립된다")
+  @DisplayName("1. 조회 결과가 items·page·size·totalCount로 조립된다")
   void 조회_결과가_응답으로_조립된다() {
     RecommendedBidResponse res = recommendTwoCards();
 
-    assertThat(res.preSpecs()).isEmpty();
     assertThat(res.items())
         .containsExactly(
             new RecommendedBidSummary(
@@ -180,7 +179,6 @@ class RecommendedBidServiceTest {
     RecommendedBidResponse res = service.recommend(REPRESENTATIVE, 1, 20);
 
     assertThat(res.items()).isEmpty();
-    assertThat(res.preSpecs()).isEmpty();
     assertThat(res.totalCount()).isZero();
     assertThat(res.page()).isEqualTo(1);
     assertThat(res.size()).isEqualTo(20);
@@ -243,5 +241,37 @@ class RecommendedBidServiceTest {
 
     verify(companyConditionService).getConditions(2L);
     assertThat(staff).isEqualTo(representative);
+  }
+
+  private List<String> topLevelKeys(RecommendedBidResponse res) {
+    JsonNode json = new ObjectMapper().findAndRegisterModules().valueToTree(res);
+    List<String> names = new ArrayList<>();
+    json.fieldNames().forEachRemaining(names::add);
+    return names;
+  }
+
+  @Test
+  @DisplayName("10. 응답 JSON 최상위 키가 정확히 5개이고 preSpecs는 없다")
+  void 응답_JSON_최상위_키에_preSpecs가_없다() {
+    RecommendedBidResponse res = recommendTwoCards();
+
+    assertThat(topLevelKeys(res))
+        .containsExactlyInAnyOrder("items", "page", "size", "totalCount", "collectedAt");
+  }
+
+  @Test
+  @DisplayName("11. 빈 조건 응답도 같은 5개 키이고 items는 빈 배열, totalCount는 0이다")
+  void 빈_조건_응답도_같은_5개_키다() {
+    given(companyConditionService.getConditions(1L))
+        .willReturn(new CompanyConditions(List.of(), List.of(), null, null, List.of(), false));
+
+    RecommendedBidResponse res = service.recommend(REPRESENTATIVE, 1, 20);
+
+    JsonNode json = new ObjectMapper().findAndRegisterModules().valueToTree(res);
+    assertThat(topLevelKeys(res))
+        .containsExactlyInAnyOrder("items", "page", "size", "totalCount", "collectedAt");
+    assertThat(json.get("items").isArray()).isTrue();
+    assertThat(json.get("items")).isEmpty();
+    assertThat(json.get("totalCount").asLong()).isZero();
   }
 }
