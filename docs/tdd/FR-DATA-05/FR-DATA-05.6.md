@@ -1,5 +1,5 @@
 # FR-DATA-05.6 사전규격 저장 건수 + 받기 재시도
-이슈 #399 · PR (미정) · 수용 기준 [DATA.md 「FR-DATA-05.6」](../../requirements/DATA.md) · 커밋 케이스 표 90d521f·9d702f4 / Red 1b020af / Green 68650c6 · `--fast`
+이슈 #399 · PR #423 · 수용 기준 [DATA.md 「FR-DATA-05.6」](../../requirements/DATA.md) · 커밋 케이스 표 90d521f·9d702f4 / Red 1b020af / Green 68650c6 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 | 질문 | 대안 | 고른 것 | 이유 |
