@@ -1,5 +1,5 @@
 # FR-USER-05.5 탈퇴
-이슈 #243 · PR (미정) · 수용 기준 [USER.md 「FR-USER-05.5」](../../requirements/USER.md) · 결정 [D-62](../../decisions/D-62-내-정보-수정과-탈퇴-규칙.md)·[D-63](../../decisions/D-63-Refresh-쿠키·발급-공용-클래스.md) · 커밋 Red (미정) / Green (미정) · `--fast`
+이슈 #243 · PR (미정) · 수용 기준 [USER.md 「FR-USER-05.5」](../../requirements/USER.md) · 결정 [D-62](../../decisions/D-62-내-정보-수정과-탈퇴-규칙.md)·[D-63](../../decisions/D-63-Refresh-쿠키·발급-공용-클래스.md) · 커밋 Red 18f54c4 / Green 9a1085e · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 | 질문 | 대안 | 고른 것 | 이유 |
@@ -30,4 +30,4 @@ H2에 김철수(ACTIVE, 비밀번호 `abcd1234`)와 그의 Refresh 행 2개, 이
 | 11 | 예외 (되돌리기) | `deleteRefreshTokensByMember`만 예외인 매퍼 (진짜 매퍼에 위임) | 탈퇴 | 500 `INTERNAL_ERROR`. status ACTIVE, 행 2개 그대로, `Set-Cookie` 없음 |
 
 ## 결과
-(미정)
+테스트 16/16 통과 (9번은 회귀 보호로 처음부터 통과, 전체 782) · 리뷰 ✅ 반려 0 · 리팩터링 제안 없음 (참고: `withdraw`·`changePassword`의 ACTIVE 해시 확인 → 비밀번호 비교가 비슷하나 두 곳뿐이고 검사 순서가 달라 합치지 않음) · 범위 밖 없음 · `--fast`로 진행
