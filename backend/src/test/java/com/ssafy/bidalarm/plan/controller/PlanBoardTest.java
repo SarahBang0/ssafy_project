@@ -6,6 +6,7 @@ import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -237,7 +238,8 @@ class PlanBoardTest extends WatchApiTestBase {
         .andExpect(jsonPath(itemOf(all) + ".checklistDone", contains(4)))
         .andExpect(jsonPath(itemOf(all) + ".checklistTotal", contains(4)));
     // And 보드 매퍼 메서드는 카드마다가 아니라 요청당 한 번
-    verify(planBoardMapper, times(1)).findBoard(anyLong());
+    // 01.2에서 매퍼가 기준 시각(now)도 받게 되어 인자를 맞췄다. 「요청당 한 번」은 그대로다.
+    verify(planBoardMapper, times(1)).findBoard(anyLong(), any());
   }
 
   // 6
