@@ -1,5 +1,5 @@
 # FR-DATA-05.4 공고 받기에 재시도 연결
-이슈 #397 · PR (미정, 05.3 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-05.4」](../../requirements/DATA.md) · 커밋 케이스 표 3577cdc / Red dea3810 / Green 0c2fe82 · `--fast`
+이슈 #397 · PR #417 (#416 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-05.4」](../../requirements/DATA.md) · 커밋 케이스 표 3577cdc / Red dea3810 / Green 0c2fe82 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 | 질문 | 대안 | 고른 것 | 이유 |
