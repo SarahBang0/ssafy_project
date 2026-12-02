@@ -28,6 +28,11 @@ public class RecommendedBidService {
     this.collectLogMapper = collectLogMapper;
   }
 
+  public RecommendedBidResponse recommend(
+      AuthMember member, RecommendedBidSort sort, int page, int size) {
+    return recommend(member, page, size);
+  }
+
   public RecommendedBidResponse recommend(AuthMember member, int page, int size) {
     CompanyConditions conditions = companyConditionService.getConditions(member.memberId());
     LocalDateTime collectedAt = collectLogMapper.findLastBidSuccessEnd().orElse(null);

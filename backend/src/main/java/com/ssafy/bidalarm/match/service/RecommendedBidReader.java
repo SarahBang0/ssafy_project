@@ -25,6 +25,11 @@ public class RecommendedBidReader {
     this.mapper = mapper;
   }
 
+  public RecommendedBidResult read(
+      CompanyConditions conditions, RecommendedBidSort sort, int page, int size) {
+    return read(conditions, page, size);
+  }
+
   public RecommendedBidResult read(CompanyConditions conditions, int page, int size) {
     LocalDateTime now = LocalDateTime.now(clock.withZone(KST));
     String negotiationCode = conditions.negotiationOnly() ? BidSummary.NEGOTIATION_CODE : null;
