@@ -6,6 +6,7 @@ import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -35,7 +36,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 /**
  * FR-PLAN-01.1 보드 조회 뼈대 {@code GET /api/plans}. 공고 찜만, 회사 단위, 포기 제외, 최신 차수 카드, 체크리스트 집계 한 번, 데이터 이상
- * 걸러내기 (케이스 1~10). 사전규격 찜은 01.3, closed·canceled·정렬은 01.2가 채우므로 이 단계에서는 임시 값을 확인한다.
+ * 걸러내기 (케이스 1~10). 사전규격 찜은 01.3이 채운다. 2·9번은 01.2(케이스 7)에서 마감순 정렬·closed·canceled 규칙으로 바꿨고, 경계는
+ * {@link PlanBoardSortTest}가 확인한다.
  */
 @ExtendWith(OutputCaptureExtension.class)
 class PlanBoardTest extends WatchApiTestBase {
@@ -155,7 +157,7 @@ class PlanBoardTest extends WatchApiTestBase {
 
   // 2
   @Test
-  @DisplayName("[2] 같은 회사의 다른 회원 찜도 나오고 다른 회사 찜은 없다 (임시 순서 watch.id 내림차순)")
+  @DisplayName("[2] 같은 회사의 다른 회원 찜도 나오고 다른 회사 찜은 없다 (마감 전 → 마감 지난 순)")
   void 같은_회사_찜은_모두_나오고_다른_회사_찜은_없다() throws Exception {
     // Given 9001은 김철수·이영희가 각각 1, 9002는 박민수가 1
     long kimWatch = insertBidWatch(COMPANY_A, MAIN, KIM);
@@ -165,9 +167,9 @@ class PlanBoardTest extends WatchApiTestBase {
     // When
     ResultActions result = getPlans(김철수());
 
-    // Then 9001의 2장만, watch.id 내림차순 (01.2가 정렬을 바꾼다)
+    // Then 9001의 2장만, 01.2 규칙으로 마감 전(MAIN) → 마감 지난(CLOSED) 순
     result.andExpect(status().isOk()).andExpect(jsonPath("$.data.items", hasSize(2)));
-    assertThat(itemWatchIds(result)).containsExactly(leeWatch, kimWatch).doesNotContain(parkWatch);
+    assertThat(itemWatchIds(result)).containsExactly(kimWatch, leeWatch).doesNotContain(parkWatch);
   }
 
   // 3
@@ -236,7 +238,8 @@ class PlanBoardTest extends WatchApiTestBase {
         .andExpect(jsonPath(itemOf(all) + ".checklistDone", contains(4)))
         .andExpect(jsonPath(itemOf(all) + ".checklistTotal", contains(4)));
     // And 보드 매퍼 메서드는 카드마다가 아니라 요청당 한 번
-    verify(planBoardMapper, times(1)).findBoard(anyLong());
+    // 01.2에서 매퍼가 기준 시각(now)도 받게 되어 인자를 맞췄다. 「요청당 한 번」은 그대로다.
+    verify(planBoardMapper, times(1)).findBoard(anyLong(), any());
   }
 
   // 6
@@ -324,8 +327,8 @@ class PlanBoardTest extends WatchApiTestBase {
 
   // 9
   @Test
-  @DisplayName("[9] 사전규격 찜은 안 나오고(01.3 전), 마감 지난·취소 공고 찜은 나오며 closed·canceled는 임시로 false다")
-  void 사전규격은_빠지고_마감_취소_공고는_임시로_false다() throws Exception {
+  @DisplayName("[9] 사전규격 찜은 안 나오고(01.3 전), 마감 지난 공고 찜은 closed true, 취소 공고 찜은 canceled true다")
+  void 사전규격은_빠지고_마감_지난_공고는_closed_취소_공고는_canceled다() throws Exception {
     // Given 사전규격 찜, 마감 지난 공고 찜, 취소 공고 찜
     long preSpecWatch = insertPreSpecWatch(COMPANY_A, PRE_SPEC, KIM);
     long closedWatch = insertBidWatch(COMPANY_A, CLOSED, KIM);
@@ -334,16 +337,16 @@ class PlanBoardTest extends WatchApiTestBase {
     // When
     ResultActions result = getPlans(김철수());
 
-    // Then 공고 찜 2장만 (사전규격 제외). closed·canceled는 01.2가 채울 때까지 false
+    // Then 공고 찜 2장만 (사전규격 제외). 01.2 규칙: 마감 지난 공고는 closed, 취소 공고는 canceled
     result.andExpect(status().isOk()).andExpect(jsonPath("$.data.items", hasSize(2)));
     assertThat(itemWatchIds(result))
         .containsExactlyInAnyOrder(closedWatch, canceledWatch)
         .doesNotContain(preSpecWatch);
     result
-        .andExpect(jsonPath(itemOf(closedWatch) + ".closed", contains(false)))
+        .andExpect(jsonPath(itemOf(closedWatch) + ".closed", contains(true)))
         .andExpect(jsonPath(itemOf(closedWatch) + ".canceled", contains(false)))
         .andExpect(jsonPath(itemOf(canceledWatch) + ".closed", contains(false)))
-        .andExpect(jsonPath(itemOf(canceledWatch) + ".canceled", contains(false)));
+        .andExpect(jsonPath(itemOf(canceledWatch) + ".canceled", contains(true)));
   }
 
   // 10 (회귀 보호: /api/** 기본 차단이라 구현 전에도 통과한다)
