@@ -30,13 +30,29 @@
       AND <include refid="com.ssafy.bidalarm.bid.mapper.BidNoticeMapper.latestOrdOnly"><property name="alias" value="bn"/></include>
   </sql>
 
+  <!--
+    마감순 정렬의 세 값 (FR-WATCH-03.3 수용 기준 6). 순서는 (sort_zone, sort_key, watch.id DESC)로만 정해진다.
+    - sort_zone: 마감 전(close_at >= now) 0, 마감 지남 1, close_at 없음 2
+    - sort_key: 한 칸에 오름차순으로 담는다. 마감 전은 now부터 마감까지 남은 초, 마감 지남은 마감부터 now까지 지난 초
+      (최근에 지난 것이 작다), 없음은 0. 정각은 마감 전이다.
+    03.4가 사전규격 찜에도 closeAt에 opinion_close_at을 넘겨 같은 두 컬럼을 만들어 UNION으로 합친다.
+    속성 closeAt: 마감 시각 컬럼 식 (예: bn.close_at). now는 서비스가 읽은 값을 #{now}로 받는다.
+  -->
+  <sql id="closeSortColumns">
+    CASE WHEN ${closeAt} IS NULL THEN 2 WHEN ${closeAt} &gt;= #{now} THEN 0 ELSE 1 END AS sort_zone,
+    CASE WHEN ${closeAt} IS NULL THEN 0
+         WHEN ${closeAt} &gt;= #{now} THEN TIMESTAMPDIFF(SECOND, #{now}, ${closeAt})
+         ELSE TIMESTAMPDIFF(SECOND, ${closeAt}, #{now}) END AS sort_key
+  </sql>
+
   <select id="findBidWatches" resultMap="bidRowMap">
     SELECT w.id AS watch_id, w.status AS watch_status, w.memo AS watch_memo,
            w.gave_up_at AS watch_gave_up_at,
-           <include refid="noticeColumns"/>
+           <include refid="noticeColumns"/>,
+           <include refid="closeSortColumns"><property name="closeAt" value="bn.close_at"/></include>
     <include refid="bidWatchFrom"/>
-    ORDER BY w.id DESC
-    LIMIT #{limit}
+    ORDER BY sort_zone ASC, sort_key ASC, w.id DESC
+    LIMIT #{limit} OFFSET #{offset}
   </select>
 
   <select id="countBidWatches" resultType="long">

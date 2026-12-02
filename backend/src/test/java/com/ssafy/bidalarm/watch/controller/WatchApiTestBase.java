@@ -5,15 +5,19 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ssafy.bidalarm.global.auth.AccessTokenProvider;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -142,8 +146,19 @@ abstract class WatchApiTestBase {
   /** 테스트마다 {@link #insertExtraBid}로 마감·차수를 정해 넣는 공고 (FR-WATCH-03.2). */
   static final String EXTRA = "R26BK00000011";
 
+  /** 마감이 다른 공고를 여럿 넣는 정렬·페이지 테스트용 번호 수 (FR-WATCH-03.3). {@link #sortBidNo}. */
+  private static final int SORT_BID_COUNT = 30;
+
   private static final String ALL_BID_NOS =
-      "'" + String.join("','", MAIN, CLOSED, CANCELED, LEN20, NO_NOTICE, EXTRA) + "'";
+      "'"
+          + String.join(
+              "','",
+              Stream.concat(
+                      Stream.of(MAIN, CLOSED, CANCELED, LEN20, NO_NOTICE, EXTRA),
+                      IntStream.rangeClosed(1, SORT_BID_COUNT)
+                          .mapToObj(WatchApiTestBase::sortBidNo))
+                  .toList())
+          + "'";
 
   @Autowired MockMvc mockMvc;
   @Autowired ObjectMapper objectMapper;
@@ -293,6 +308,19 @@ abstract class WatchApiTestBase {
     return mockMvc.perform(request);
   }
 
+  /** 쿼리 파라미터(이름·값 쌍)를 붙인 내 찜 목록 GET (FR-WATCH-03.3). authorization이 null이면 헤더 없음. */
+  ResultActions getWatchesWithQuery(String authorization, String... nameValuePairs)
+      throws Exception {
+    MockHttpServletRequestBuilder request = get("/api/watches");
+    for (int i = 0; i < nameValuePairs.length; i += 2) {
+      request.param(nameValuePairs[i], nameValuePairs[i + 1]);
+    }
+    if (authorization != null) {
+      request.header("Authorization", authorization);
+    }
+    return mockMvc.perform(request);
+  }
+
   /**
    * {@link #EXTRA} 공고에 차수 한 개를 넣는다 (처음이면 {@code bid} 행도). closeAt은 "2026-12-03 10:00:00" 꼴이고 null이면
    * 마감 없음.
@@ -304,6 +332,35 @@ abstract class WatchApiTestBase {
       insertBid(EXTRA);
     }
     insertNotice(EXTRA, ord, status, "CANCELED".equals(status) ? "취소공고" : "일반공고", closeAt);
+  }
+
+  /** 정렬·페이지 테스트용 공고 번호. n은 1~{@value #SORT_BID_COUNT}. */
+  static String sortBidNo(int n) {
+    return String.format("R26BK%08d", 100 + n);
+  }
+
+  /** 목록 응답 items의 공고번호를 나온 순서대로 돌려준다. */
+  List<String> itemBidNos(ResultActions result) throws Exception {
+    JsonNode items =
+        objectMapper
+            .readTree(result.andReturn().getResponse().getContentAsString())
+            .path("data")
+            .path("items");
+    List<String> bidNos = new ArrayList<>();
+    items.forEach(item -> bidNos.add(item.path("bid").path("bidNoticeNo").asText()));
+    return bidNos;
+  }
+
+  /** {@link #sortBidNo}(n) 공고에 차수 000 하나를 넣는다. closeAt은 "2026-12-03 10:00:00" 꼴이고 null이면 마감 없음. */
+  void insertSortBid(int n, String status, String closeAt) {
+    insertBid(sortBidNo(n));
+    insertNotice(sortBidNo(n), "000", status, "CANCELED".equals(status) ? "취소공고" : "일반공고", closeAt);
+  }
+
+  /** ACTIVE 공고를 넣고 김철수 회사(9001)가 찜한 행의 watch.id를 돌려준다. */
+  long insertSortBidWatch(int n, String closeAt) {
+    insertSortBid(n, "ACTIVE", closeAt);
+    return insertBidWatch(COMPANY_A, sortBidNo(n), KIM);
   }
 
   /** {@link #NO_NOTICE} 공고의 {@code bid} 행만 넣는다 (차수 없음). */
