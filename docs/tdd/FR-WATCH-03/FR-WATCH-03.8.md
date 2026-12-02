@@ -1,5 +1,5 @@
 # FR-WATCH-03.8 카드 동작
-이슈 #294 · PR (미정) (03.7 위에 쌓음) · 수용 기준 [WATCH.md 「FR-WATCH-03.8」](../../requirements/WATCH.md) · 커밋 Red 51dfd84 / Green 85d75db · `--fast`
+이슈 #294 · PR #320 (03.7 위에 쌓음) · 수용 기준 [WATCH.md 「FR-WATCH-03.8」](../../requirements/WATCH.md) · 커밋 Red 51dfd84 / Green 85d75db · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 수용 기준 6줄과 WATCH 정한 것 14번이 확인 문구·해제 뒤 다시 불러오기·잠금·실패 안내를 정했다. 지휘자가 정하고 케이스 표와 함께 승인받은 것:
