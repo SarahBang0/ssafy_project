@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import DdayChip from '@/components/DdayChip.vue'
 import WatchMemoLine from '@/components/watch/WatchMemoLine.vue'
 import { formatDeadline, formatOpinionDeadline } from '@/utils/dateText'
-import { formatAmount, formatPrice } from '@/utils/moneyText'
+import { formatPrice } from '@/utils/moneyText'
 
 // FR-WATCH-03.6 찜 카드. 07 WatchItem 하나를 그린다. 확인 창·DELETE·다시 불러오기는 부모(03.8) 몫.
 const props = defineProps({
@@ -45,10 +45,15 @@ const deadline = computed(() =>
     ? formatDeadline(props.item.closeAt, props.now)
     : formatOpinionDeadline(props.item.closeAt, props.now),
 )
-const price = computed(() =>
-  isBid.value
-    ? formatPrice(target.value.estimatedPrice, target.value.budgetAmount)
-    : `배정예산 ${formatAmount(target.value.budgetAmount)}`,
+const price = computed(
+  () =>
+    isBid.value
+      ? formatPrice(target.value.estimatedPrice, target.value.budgetAmount)
+      : formatPrice(null, target.value.budgetAmount), // 「배정예산 …」, 없으면 「금액 미공개」 (기존 카드와 같다)
+)
+// 정보 줄: 수요기관 · 마감 · 금액을 한 줄로 (수용 기준 4번, 와이어프레임 10). 수요기관이 없으면 뺀다.
+const infoLine = computed(() =>
+  [target.value.demandAgencyName, deadline.value, price.value].filter(Boolean).join(' · '),
 )
 const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : target.value.preSpecNo))
 </script>
@@ -82,12 +87,9 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
       <template v-else>{{ target.title }} (사전규격)</template>
     </h3>
 
-    <p v-if="target.demandAgencyName" class="text-caption text-grey-darken-1 mt-1 text-break">
-      {{ target.demandAgencyName }}
+    <p data-testid="watch-info" class="text-body-2 text-medium-emphasis mt-1 text-break">
+      {{ infoLine }}
     </p>
-
-    <p class="text-body-2 mt-2">{{ deadline }}</p>
-    <p class="text-body-2">{{ price }}</p>
 
     <v-divider class="my-3" />
 
