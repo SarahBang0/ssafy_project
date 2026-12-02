@@ -27,16 +27,7 @@ public class BidRangeIngestor {
   }
 
   public IngestResult ingest(CollectRange range) {
-    CollectedBids collected = collector.collect(range.startParam(), range.endParam());
-    List<CleanedBidNotice> cleaned = collected.items().stream().map(cleaner::clean).toList();
-    SaveResult saveResult = saver.save(cleaned);
-    noticeMapper.markCanceledNotices();
-    return new IngestResult(
-        collected.callCount(),
-        saveResult.saved(),
-        saveResult.skipped(),
-        saveResult.inserted(),
-        saveResult.updated());
+    return ingest(range, new CollectTally());
   }
 
   /** 정기 회차용: 재시도·건수를 누적기에 쌓는다. 건수는 저장 직후, 취소 반영 전에 쌓는다. */

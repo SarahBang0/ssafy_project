@@ -52,24 +52,7 @@ public class BidCollectRound {
       log.info("BID 수집 완료: {}~{} {}", range.startParam(), range.endParam(), result);
     } catch (RuntimeException e) {
       log.error("BID 수집 실패: 구간 {}~{}", range.startParam(), range.endParam(), e);
-      try {
-        recorder.fail(
-            id,
-            e instanceof G2bApiException api ? api.getCode() : null,
-            e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName(),
-            tally.inserted(),
-            tally.updated(),
-            tally.failed(),
-            tally.retryCount(),
-            LocalDateTime.now(clock));
-      } catch (RuntimeException recordFailure) {
-        log.error(
-            "BID 수집 이력 FAILED 기록 실패: 구간 {}~{}",
-            range.startParam(),
-            range.endParam(),
-            recordFailure);
-        e.addSuppressed(recordFailure);
-      }
+      recordFailed(id, range, tally, e);
       throw e;
     }
     try {
@@ -83,6 +66,24 @@ public class BidCollectRound {
     } catch (RuntimeException e) {
       log.error("BID 수집 이력 SUCCESS 기록 실패: 구간 {}~{}", range.startParam(), range.endParam(), e);
       throw e;
+    }
+  }
+
+  private void recordFailed(long id, CollectRange range, CollectTally tally, RuntimeException e) {
+    try {
+      recorder.fail(
+          id,
+          e instanceof G2bApiException api ? api.getCode() : null,
+          e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName(),
+          tally.inserted(),
+          tally.updated(),
+          tally.failed(),
+          tally.retryCount(),
+          LocalDateTime.now(clock));
+    } catch (RuntimeException recordFailure) {
+      log.error(
+          "BID 수집 이력 FAILED 기록 실패: 구간 {}~{}", range.startParam(), range.endParam(), recordFailure);
+      e.addSuppressed(recordFailure);
     }
   }
 }
