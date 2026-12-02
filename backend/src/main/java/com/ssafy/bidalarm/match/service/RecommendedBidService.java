@@ -32,11 +32,10 @@ public class RecommendedBidService {
     CompanyConditions conditions = companyConditionService.getConditions(member.memberId());
     LocalDateTime collectedAt = collectLogMapper.findLastBidSuccessEnd().orElse(null);
     if (isEmpty(conditions)) {
-      return new RecommendedBidResponse(List.of(), List.of(), page, size, 0, collectedAt);
+      return new RecommendedBidResponse(List.of(), page, size, 0, collectedAt);
     }
     RecommendedBidResult result = recommendedBidReader.read(conditions, page, size);
     return new RecommendedBidResponse(
-        List.of(),
         result.items().stream().map(RecommendedBidSummary::from).toList(),
         page,
         size,
