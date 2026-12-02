@@ -17,4 +17,23 @@ public interface CompanyConditionMapper {
 
   /** id 오름차순. */
   List<String> findCategoryNames(@Param("companyId") long companyId);
+
+  /** FR-USER-04.4 예산·협상 갱신. */
+  int updateBudget(
+      @Param("companyId") long companyId,
+      @Param("budgetMin") Long budgetMin,
+      @Param("budgetMax") Long budgetMax,
+      @Param("negotiationOnly") boolean negotiationOnly);
+
+  int deleteKeywords(@Param("companyId") long companyId);
+
+  int deleteCategories(@Param("companyId") long companyId);
+
+  int insertKeyword(
+      @Param("companyId") long companyId,
+      @Param("type") String type,
+      @Param("keyword") String keyword);
+
+  int insertCategory(
+      @Param("companyId") long companyId, @Param("categoryName") String categoryName);
 }

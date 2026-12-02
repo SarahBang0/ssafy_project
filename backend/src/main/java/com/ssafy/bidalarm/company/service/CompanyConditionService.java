@@ -2,6 +2,7 @@ package com.ssafy.bidalarm.company.service;
 
 import com.ssafy.bidalarm.company.dto.CompanyBudgetRow;
 import com.ssafy.bidalarm.company.dto.CompanyConditions;
+import com.ssafy.bidalarm.company.dto.CompanyConditionsRequest;
 import com.ssafy.bidalarm.company.dto.CompanyKeywordRow;
 import com.ssafy.bidalarm.company.mapper.CompanyConditionMapper;
 import com.ssafy.bidalarm.global.exception.BusinessException;
@@ -23,6 +24,11 @@ public class CompanyConditionService {
       MemberMapper memberMapper, CompanyConditionMapper conditionMapper) {
     this.memberMapper = memberMapper;
     this.conditionMapper = conditionMapper;
+  }
+
+  /** FR-USER-04.4 (빈 껍데기). */
+  public CompanyConditions saveConditions(long memberId, CompanyConditionsRequest request) {
+    throw new UnsupportedOperationException();
   }
 
   public CompanyConditions getConditions(long memberId) {
