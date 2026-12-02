@@ -1,5 +1,5 @@
 # FR-USER-04.7 키워드·예산 검사 함수 (프론트)
-이슈 #426 · PR (미정) · 수용 기준 [USER.md 「FR-USER-04.7」](../../requirements/USER.md) (요구사항 PR #431) · 커밋 Red 67bbaa6 / Green ede16dc · `--fast`
+이슈 #426 · PR #448 · 수용 기준 [USER.md 「FR-USER-04.7」](../../requirements/USER.md) (요구사항 PR #431) · 커밋 Red 67bbaa6 / Green ede16dc · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 | 질문 | 대안 | 고른 것 | 이유 |
