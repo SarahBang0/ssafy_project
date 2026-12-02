@@ -3,16 +3,21 @@ package com.ssafy.bidalarm.global.client;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.convert.ApplicationConversionService;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 class G2bPreSpecClientConfigTest {
 
   private final ApplicationContextRunner runner =
       new ApplicationContextRunner()
-          // 공고 설정(G2bClientConfig)은 Duration 변환기가 없는 이 러너에서 시작하지 못해, 그 빈 대신 기본값을 넣는다 (Red 뒤 변경, 지은
-          // 승인 12/02)
-          .withBean(G2bClientProperties.class, G2bClientProperties::defaults)
-          .withUserConfiguration(G2bPreSpecClientConfig.class);
+          // 이 러너에는 Spring Boot 변환기가 없어 공고 설정의 @Value Duration("5s")이 안 바뀐다.
+          // Boot와 같은 변환기를 넣고 진짜 공고 설정을 같이 올린다 (#363 예진 리뷰 1번)
+          .withInitializer(
+              context ->
+                  context
+                      .getBeanFactory()
+                      .setConversionService(ApplicationConversionService.getSharedInstance()))
+          .withUserConfiguration(G2bClientConfig.class, G2bPreSpecClientConfig.class);
 
   // 10
   @Test
