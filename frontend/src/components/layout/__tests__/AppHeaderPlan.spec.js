@@ -103,7 +103,7 @@ describe('FR-PLAN-01.7 AppHeader 「입찰 과정 보드」 메뉴', () => {
   it('[4] 로그인 PC: 가운데 메뉴가 「공고 검색 · 내 찜 · 입찰 과정 보드」 순서이고 「입찰 과정 보드」를 누르면 /plans로 간다', async () => {
     await mountApp({ path: '/', restore: 'member' })
 
-    expect(pcMenuTitles()).toEqual(['공고 검색', '내 찜', '입찰 과정 보드'])
+    expect(pcMenuTitles()).toEqual(['공고 검색', '맞춤 목록', '내 찜', '입찰 과정 보드'])
     const menu = header().find('a[href="/plans"]')
     expect(menu.text()).toBe('입찰 과정 보드')
     await menu.trigger('click')

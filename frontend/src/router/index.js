@@ -9,8 +9,11 @@ import LoginView from '@/views/LoginView.vue'
 import MyPageView from '@/views/MyPageView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
 import PlanBoardView from '@/views/PlanBoardView.vue'
+import RecommendedView from '@/views/RecommendedView.vue'
 import SignupView from '@/views/SignupView.vue'
 import WatchListView from '@/views/WatchListView.vue'
+import RecommendedBidsTab from '@/views/recommended/RecommendedBidsTab.vue'
+import RecommendedPreSpecsTab from '@/views/recommended/RecommendedPreSpecsTab.vue'
 
 // 앱 시작 때 재발급이 끝나기를 기다리는 전역 가드 (FR-USER-02.6). 보호 화면 판단은 하지 않는다.
 export async function waitForAuthRestore() {
@@ -56,6 +59,26 @@ const router = createRouter({
       name: 'company-conditions',
       component: CompanyConditionsView,
       meta: { requiresAuth: true },
+    },
+    // 로그인한 사람만 본다. 틀 화면 안에 탭 내용 둘이 들어간다. 비로그인은 requireAuth가 /login?redirect=<주소>로 보낸다 (FR-MATCH-01.12)
+    {
+      path: '/recommended',
+      component: RecommendedView,
+      meta: { requiresAuth: true },
+      children: [
+        {
+          path: '',
+          name: 'recommended',
+          component: RecommendedBidsTab,
+          meta: { requiresAuth: true },
+        },
+        {
+          path: 'pre-specs',
+          name: 'recommended-pre-specs',
+          component: RecommendedPreSpecsTab,
+          meta: { requiresAuth: true },
+        },
+      ],
     },
     // 없는 주소는 맨 아래에 둔다
     { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView },
