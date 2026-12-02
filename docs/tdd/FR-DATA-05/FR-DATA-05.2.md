@@ -1,5 +1,5 @@
 # FR-DATA-05.2 재시도 정책
-이슈 #395 · PR (미정, 05.1 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-05.2」](../../requirements/DATA.md) · 커밋 케이스 표 59dc0c7 / Red 516153b / Green ff18214 / Refactor e8cb74e · `--fast`
+이슈 #395 · PR #415 (#418 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-05.2」](../../requirements/DATA.md) · 커밋 케이스 표 59dc0c7 / Red 516153b / Green ff18214 / Refactor e8cb74e · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 | 질문 | 대안 | 고른 것 | 이유 |
