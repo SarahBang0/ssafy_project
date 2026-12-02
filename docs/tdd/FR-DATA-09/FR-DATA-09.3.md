@@ -1,5 +1,5 @@
 # FR-DATA-09.3 한 건 정제
-이슈 #324 · PR (미정, #363 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-09.3」](../../requirements/DATA.md) · 커밋 케이스 표 da9cdad / Red 07ef53f / Green 4dc4e13 · `--fast`
+이슈 #324 · PR #370 (#363 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-09.3」](../../requirements/DATA.md) · 커밋 케이스 표 da9cdad / Red 07ef53f / Green 4dc4e13 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 수용 기준이 정제 규칙(04.1 `G2bValues` 그대로)·매핑·필수값을 모두 정해 새로 물을 빈틈은 없었다. 241건 샘플을 세어 케이스에 넣은 것: 사업명 앞뒤 공백 8건(R26BD00271764), 금액 `"0"`(R26BD00271767), `chgDt` 빈 값 26·`bidNtceNoList` 빈 값 33·`specDocFileUrl1` 빈 값 28, 날짜 형식은 `yyyy-MM-dd HH:mm:ss` 한 가지.
