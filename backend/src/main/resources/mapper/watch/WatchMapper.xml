@@ -54,6 +54,16 @@
       </foreach>
   </select>
 
+  <select id="findWatchedPreSpecNos" resultType="string">
+    SELECT pre_spec_no
+    FROM watch
+    WHERE company_id = #{companyId}
+      AND pre_spec_no IN
+      <foreach collection="preSpecNos" item="preSpecNo" open="(" separator="," close=")">
+        #{preSpecNo}
+      </foreach>
+  </select>
+
   <select id="findMemoByCompanyAndBidNo" resultType="com.ssafy.bidalarm.watch.domain.WatchMemo">
     SELECT id, memo
     FROM watch
