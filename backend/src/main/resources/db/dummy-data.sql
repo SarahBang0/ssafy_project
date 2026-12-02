@@ -573,7 +573,7 @@ INSERT INTO collect_log (id, job_type, range_start, range_end, status, inserted_
 -- ───────── 더미 회사·회원·조건 (지어낸 값) ─────────
 INSERT INTO company (id, name, business_no, region, industry, budget_min, budget_max, negotiation_only) VALUES
     (9001, '더미소프트', NULL, '서울특별시', '소프트웨어 개발·유지보수', 10000000, 2000000000, FALSE),
-    (9002, '더미이벤트', NULL, '광주광역시', '행사 기획·교육', NULL, 300000000, TRUE);
+    (9002, '더미이벤트', NULL, '전남광주통합특별시 북구', '행사 기획·교육', NULL, 300000000, TRUE);
 INSERT INTO member (id, company_id, email, password_hash, name, role, status) VALUES
     (9001, 9001, 'owner@dummy.test', '$2a$10$dXJ3SW6G7P50lGmMkkmwe.20cQQubK3.HZWzG3YB1tlRy.fqvM/BG', '대표더미', 'OWNER', 'ACTIVE'),
     (9002, 9001, 'member@dummy.test', '$2a$10$dXJ3SW6G7P50lGmMkkmwe.20cQQubK3.HZWzG3YB1tlRy.fqvM/BG', '구성원더미', 'MEMBER', 'ACTIVE'),

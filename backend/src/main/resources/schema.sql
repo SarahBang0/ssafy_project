@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS company (
     id               BIGINT       NOT NULL AUTO_INCREMENT,
     name             VARCHAR(100) NOT NULL,
     business_no      VARCHAR(20)  NULL COMMENT '사업자번호 (선택)',
-    region           VARCHAR(30)  NULL COMMENT '소재 지역 시·도, 조달청 참가가능지역 표기 (D-28)',
+    region           VARCHAR(30)  NULL COMMENT '소재 지역 시·도 또는 "시·도 시·군·구", 조달청 참가가능지역 표기 (D-68)',
     industry         VARCHAR(100) NULL COMMENT '업종 (표시용 글)',
     budget_min       BIGINT       NULL COMMENT '회사 조건: 예산 하한 (원)',
     budget_max       BIGINT       NULL COMMENT '회사 조건: 예산 상한 (원)',
