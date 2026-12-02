@@ -1,14 +1,17 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
 
 import BidCard from '@/components/BidCard.vue'
 import BidCardSkeleton from '@/components/BidCardSkeleton.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import SectionHeading from '@/components/SectionHeading.vue'
+import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
+import { useWatchToggle } from '@/composables/useWatchToggle'
 import { formatCollectedAt } from '@/utils/dateText'
+import { watchFailureMessage } from '@/utils/watchMessage'
 
 // FR-BID-01.10 홈 두 구역: 마감 임박(3장씩 넘기기)·오늘 올라온 공고. API 연결·조립은 01.11.
-// 하트(toggle-watch)는 FR-WATCH-01 몫이라 받아도 아무 일도 하지 않는다.
+// 하트(toggle-watch)는 FR-WATCH-01.7: 이 컴포넌트가 두 구역 카드의 찜 상태·로그인 안내·실패 문구를 함께 가진다.
 const props = defineProps({
   // 07 홈 응답 data. 불러오기 전·실패면 null.
   data: { type: Object, default: null },
@@ -49,12 +52,42 @@ const todayTitle = computed(() =>
     : '오늘 올라온 공고',
 )
 
-// 넘기기 (0부터). 데이터가 바뀌면 첫 쪽으로 돌아간다.
+// 하트. 같은 공고가 두 구역에 있으면 찜 상태는 같이 바뀌지만 실패 문구는 누른 구역의 카드에만 둔다.
+const watchToggle = useWatchToggle('bid')
+// 로그인 안내 창은 처음 필요할 때 그린다. v-dialog는 그려져 있는 동안 라우터 이동을 한 틱 늦추기 때문이다.
+const loginMounted = ref(false)
+const loginOpen = ref(false)
+async function openLogin() {
+  loginMounted.value = true
+  await nextTick() // 닫힌 채로 그려진 뒤 열어야 창이 열기 전 포커스(하트)를 기억한다
+  loginOpen.value = true
+}
+// 공고번호 → { section, text } (공고마다 하나)
+const failures = reactive({})
+
+async function onToggleWatch(bid, section) {
+  const no = bid.bidNoticeNo
+  delete failures[no] // 다시 누르면 문구를 지운다
+  const result = await watchToggle.toggle(no, bid.watched)
+  if (result === 'login-required') {
+    await openLogin()
+    return
+  }
+  const text = watchFailureMessage(result)
+  if (text) failures[no] = { section, text }
+}
+
+const failureOf = (bid, section) =>
+  failures[bid.bidNoticeNo]?.section === section ? failures[bid.bidNoticeNo].text : null
+
+// 넘기기 (0부터). 데이터가 바뀌면 첫 쪽으로 돌아가고, 서버 값이 새로 왔으니 하트·문구도 비운다.
 const page = ref(0)
 watch(
   () => props.data,
   () => {
     page.value = 0
+    watchToggle.reset()
+    for (const no of Object.keys(failures)) delete failures[no]
   },
 )
 
@@ -98,7 +131,13 @@ const progress = computed(() => ((page.value + 1) / pageCount.value) * 100)
         <template v-else>
           <v-row>
             <v-col v-for="bid in pageItems" :key="bid.bidNoticeNo" cols="12" md="4">
-              <BidCard :bid="bid" />
+              <BidCard
+                :bid="bid"
+                :watched="watchToggle.isWatched(bid.bidNoticeNo, bid.watched)"
+                :watch-busy="watchToggle.isPending(bid.bidNoticeNo)"
+                :watch-message="failureOf(bid, 'closing')"
+                @toggle-watch="onToggleWatch(bid, 'closing')"
+              />
             </v-col>
           </v-row>
 
@@ -167,7 +206,13 @@ const progress = computed(() => ((page.value + 1) / pageCount.value) * 100)
 
         <v-row v-else>
           <v-col v-for="bid in todayItems" :key="bid.bidNoticeNo" cols="12" md="4">
-            <BidCard :bid="bid" />
+            <BidCard
+              :bid="bid"
+              :watched="watchToggle.isWatched(bid.bidNoticeNo, bid.watched)"
+              :watch-busy="watchToggle.isPending(bid.bidNoticeNo)"
+              :watch-message="failureOf(bid, 'today')"
+              @toggle-watch="onToggleWatch(bid, 'today')"
+            />
           </v-col>
         </v-row>
 
@@ -178,6 +223,8 @@ const progress = computed(() => ((page.value + 1) / pageCount.value) * 100)
         </div>
       </v-container>
     </section>
+
+    <WatchLoginDialog v-if="loginMounted" v-model="loginOpen" />
   </div>
 </template>
 

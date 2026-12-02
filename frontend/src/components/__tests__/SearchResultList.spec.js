@@ -2,11 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
-import http from '@/api/http'
 import SearchResultList from '@/components/SearchResultList.vue'
 
 // FR-BID-02.14 결과 목록 (체크리스트 1~9, 10번은 사람이 화면으로 확인).
-// 찜 API 모듈은 아직 없으므로 모든 API 모듈이 쓰는 http(Axios 인스턴스)를 감시한다.
+// 하트(찜) 동작은 FR-WATCH-01.7이 SearchResultList.watch.spec.js에서 본다.
 
 const NOW = new Date('2026-12-03T10:00:00+09:00')
 const ERROR_TEXT = '공고를 불러오지 못했어요'
@@ -109,27 +108,6 @@ describe('SearchResultList', () => {
 
     expect(w.findAll('.bid-card')).toHaveLength(3)
     expect(w.text()).not.toContain('취소됨')
-  })
-
-  it('[5] 하트(toggle-watch)가 올라와도 목록 이벤트·찜 요청·카드 watched가 그대로다', async () => {
-    const httpCalls = [
-      vi.spyOn(http, 'get'),
-      vi.spyOn(http, 'post'),
-      vi.spyOn(http, 'put'),
-      vi.spyOn(http, 'delete'),
-      vi.spyOn(http, 'request'),
-    ]
-    const w = mountList({ items: [bid(1), bid(2, { watched: true })], totalCount: 2 })
-
-    await w.find('button[aria-label="찜하기"]').trigger('click')
-    await w.find('button[aria-label="찜 해제"]').trigger('click')
-    await w.findAllComponents({ name: 'BidCard' })[0].vm.$emit('toggle-watch', 'R26BK00000001')
-
-    expect(emittedNames(w)).toEqual([])
-    for (const call of httpCalls) expect(call).not.toHaveBeenCalled()
-    expect(w.findAll('button[aria-label="찜하기"]')).toHaveLength(1)
-    expect(w.findAll('button[aria-label="찜 해제"]')).toHaveLength(1)
-    expect(w.text()).not.toContain(ERROR_TEXT)
   })
 
   it.each([
