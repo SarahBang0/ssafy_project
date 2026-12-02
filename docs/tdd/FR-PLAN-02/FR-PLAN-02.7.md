@@ -1,5 +1,5 @@
 # FR-PLAN-02.7 진행률·표시 유틸
-이슈 #345 · PR (미정) · 수용 기준 [PLAN.md 「FR-PLAN-02.7」](../../requirements/PLAN.md) · 커밋 Red `b7382d6` / Green `842b41d` · `--fast`
+이슈 #345 · PR #378 · 수용 기준 [PLAN.md 「FR-PLAN-02.7」](../../requirements/PLAN.md) · 커밋 Red `b7382d6` / Green `842b41d` · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 | 질문 | 대안 | 고른 것 | 이유 |
