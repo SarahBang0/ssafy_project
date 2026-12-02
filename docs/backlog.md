@@ -189,3 +189,4 @@
 | 2026-12-02 | FR-MATCH-01.5 | (처리) 위 12/01 FR-USER-02.3·FR-MATCH-01 두 줄 「`GET /api/bids/*` 공개 규칙이 `/api/bids/recommended`까지 연다」 → 01.5에서 `recommended`를 공개 규칙보다 앞에 인증 필요로 두었다 (#408) | 개선 | 처리 |
 | 2026-12-02 | FR-DATA-05.9 | 이력 기록 부분(RUNNING → SUCCESS·FAILED, 기록이 실패할 때의 ERROR 로그·suppressed)이 `BidCollectRound`·`PreSpecCollectRound`·`InitialBidLoader`·`InitialPreSpecLoader` 네 곳에서 같은 모양이다. DATA-05 구현이 끝났으니 위 05.7 줄과 함께 따로 작은 PR로 합칠지 정한다. 그때 호출·저장·건너뜀·신규·변경 합산도 결과 타입의 메서드로 옮길지 본다 (05.9 리뷰 제안 2건) | 개선 | |
 | 2026-12-02 | FR-DATA-05.9 | `CollectLogMapper`의 `insertBidSuccess`·`insertPreSpecSuccess`(XML 포함)를 쓰는 곳이 없어졌다. 위 줄과 함께 지운다 (DATA-05 「범위 밖」) | 개선 | |
+| 2026-12-02 | chore | PR 체크 목록이 길다: 「MM 알림」·「리뷰 의견 답글」이 PR을 열 때와 리뷰가 달릴 때 한 줄씩 생기고, 「MM 알림 / conflicts」는 건너뛴 줄로 남는다. 속도·비용 문제는 없지만 진짜 실패가 묻힌다. 1차가 끝난 뒤 라벨과 답글 확인을 합치고 건너뛴 줄을 따로 뺀다 (12/02 결정, D-67 장치는 그대로) | 개선 | |
