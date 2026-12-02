@@ -1,0 +1,69 @@
+package com.ssafy.bidalarm.match.mapper;
+
+import javax.sql.DataSource;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+/** 맞춤 테스트용 INSERT 도우미 (bid·bid_notice). */
+class MatchBidFixture {
+
+  private final JdbcTemplate jdbc;
+
+  MatchBidFixture(DataSource dataSource) {
+    this.jdbc = new JdbcTemplate(dataSource);
+  }
+
+  void clear() {
+    jdbc.update("DELETE FROM bid_notice");
+    jdbc.update("DELETE FROM bid");
+  }
+
+  /** 차수 한 행. 마감·낙찰방법·중분류는 null 가능. */
+  void insert(
+      String bidNo,
+      String bidOrd,
+      String status,
+      String title,
+      String closeAt,
+      String awardMethodCode,
+      String categoryMidName) {
+    jdbc.update(
+        "INSERT INTO bid (bid_no) SELECT ? WHERE NOT EXISTS (SELECT 1 FROM bid WHERE bid_no = ?)",
+        bidNo,
+        bidNo);
+    jdbc.update(
+        "INSERT INTO bid_notice (bid_no, bid_ord, status, title, close_at, award_method_code,"
+            + " category_mid_name, raw_json, collected_at)"
+            + " VALUES (?, ?, ?, ?, ?, ?, ?, '{}', '2026-11-28 10:00:00')",
+        bidNo,
+        bidOrd,
+        status,
+        title,
+        closeAt,
+        awardMethodCode,
+        categoryMidName);
+  }
+
+  /** 수요기관명이 있는 공고 (마감·낙찰방법 없음). */
+  void insertWithAgency(String bidNo, String title, String demandAgencyName) {
+    insert(bidNo, "000", "ACTIVE", title, null);
+    jdbc.update(
+        "UPDATE bid_notice SET demand_agency_name = ? WHERE bid_no = ? AND bid_ord = '000'",
+        demandAgencyName,
+        bidNo);
+  }
+
+  /** 추정가격·배정예산이 있는 공고 (둘 다 null 가능, 마감 없음). */
+  void insertWithAmount(String bidNo, String title, Long estimatedPrice, Long budgetAmount) {
+    insert(bidNo, "000", "ACTIVE", title, null);
+    jdbc.update(
+        "UPDATE bid_notice SET estimated_price = ?, budget_amount = ?"
+            + " WHERE bid_no = ? AND bid_ord = '000'",
+        estimatedPrice,
+        budgetAmount,
+        bidNo);
+  }
+
+  void insert(String bidNo, String bidOrd, String status, String title, String closeAt) {
+    insert(bidNo, bidOrd, status, title, closeAt, null, null);
+  }
+}

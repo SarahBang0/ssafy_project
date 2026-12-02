@@ -78,7 +78,7 @@
 | `noticeKind` | string | 공고종류 `ntceKindNm` 그대로 (등록공고·변경공고·취소공고 등). 재공고는 이 값이 아니라 `reNtceYn`으로 판별하므로(`api-notes.md` 6장) 카드에 재공고 표시가 필요하면 FR-DATA-02 `/req`에서 필드를 정한다 |
 | `isNegotiation` | boolean | 협상에 의한 계약 여부 (낙찰방법코드로 판별) |
 | `watched` | boolean | 우리 회사가 찜했는지. 비로그인이면 `false` (공개 API는 선택 인증) |
-| `score` | number | **맞춤 목록에만**. 점수 계산 규칙은 MATCH-01 `/req` |
+| `score` | number | **맞춤 목록에만**. 맞은 항목 수(정수): 관심 키워드마다 +1 · 관심 분류 +1 · 예산 안 +1 (`docs/requirements/MATCH.md` 정한 것 3번) |
 
 ### 홈 `GET /api/home` (BID-01, D-51)
 
@@ -269,7 +269,8 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 { "preSpecs": [PreSpecSummary], "items": [BidSummary + score], "page": 1, "size": 20, "totalCount": 0, "collectedAt": "2026-12-03T10:00:00+09:00" }
 ```
 - `preSpecs`는 점수순 최대 5개, `page`가 1일 때만 채우고 그 뒤는 `[]` (D-27 3번). `items`는 점수순.
-- 조건이 비었을 때 무엇을 주는지는 MATCH-01 `/req` (06 맞춤 목록 행).
+- 조건이 모두 비었으면 200 + `items: []`·`preSpecs: []`·`totalCount: 0` (`page`·`size`·`collectedAt`은 정상). 화면은 내 조건 GET으로 「조건 없음」 안내를 정한다 (06 맞춤 목록 행, MATCH.md 정한 것 8번).
+- 로그인 필수 (Access 없음 401). 거르기·점수·정렬 규칙은 `docs/requirements/MATCH.md` FR-MATCH-01.
 
 ### 찜·보드 (WATCH-01~03, PLAN-01·02, D-30·D-37)
 

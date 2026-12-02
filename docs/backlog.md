@@ -113,6 +113,7 @@
 | 2026-12-02 | FR-WATCH-03.8 | 내 찜에서 「해제」에 성공하면 포커스가 body로 떨어진다 (돌려줄 「♥ 찜 해제」가 잠기고 카드가 다시 그려짐). 목록 제목 등으로 옮긴다 (#320 리뷰 에이전트 참고) | 개선 | |
 | 2026-12-02 | FR-WATCH-03.8 | 내 찜에서 해제 실패 안내(`unwatchErrors`)가 다른 쪽에 갔다 돌아와도 남을 수 있다. 쪽이 바뀌면 비운다 (#320 리뷰 에이전트 참고) | 개선 | |
 | 2026-12-02 | FR-WATCH-03.8 | 내 찜에서 「해제」 성공 뒤 `load`만 부르고 카드 마감 계산 기준 시각(`now`)은 그대로라, 화면을 오래 열어 두면 마감 지남·D-day가 처음 연 시각 기준으로 남는다. 다시 부를 때 `now`도 새로 잡는다 (#320 지은 리뷰 참고) | 개선 | |
+| 2026-12-02 | FR-PLAN-02.7 | 프론트 `npm run build`가 `index-*.js` 519kB로 Vite 청크 500kB 경고를 낸다 (원래 있던 경고, 02.7과 무관). 라우트별 지연 로딩(`() => import(...)`)이나 `manualChunks`로 나눌지 정한다 (#345 implementer 발견) | 개선 | |
 
 ## 방지은
 
@@ -167,6 +168,8 @@
 | 2026-12-01 | FR-BID-02.18 | BID.md FR-BID-02 「범위 밖」 첫 줄(「분류 선택지 목록 API (정한 것 18번), 금액순 방향 선택, …」) 중 분류 선택지 목록 API는 02.18~02.20으로 만들었다. 그 줄 바로 아래에 「- → 분류 선택지 목록 API는 02.18~02.20에서 만듦 (D-61)」 한 줄을 덧붙인다. 줄을 지우거나 취소선을 긋지 않는다 (같은 줄의 나머지 항목은 아직 범위 밖) (#266 리뷰) | 개선 | |
 | 2026-12-01 | FR-USER-02.2 | `member/dto/MemberRow`(회원 DB 행, 비밀번호 해시 포함)가 bid의 「DB 행은 `domain/`」 선례(`BidNotice`·`CleanedBidNotice`)와 어긋난다. `backend/CLAUDE.md` 패키지 규칙(controller·service·mapper·dto)에 `domain/` 자리가 없어 TDD 사이클마다 따로 정한 탓 (02.2 implementer가 선례를 확인하지 않음, reviewer도 못 짚음). 규칙에 「DB 행·도메인 값은 `domain/`」을 넣을지 예진과 정하고, 정하면 USER-05 PR(#263·#265) 머지 뒤 `MemberRow`를 옮긴다 (지은 12/01) | 설계 | |
 | 2026-12-02 | FR-DATA-09.1 | `G2bPreSpecClient`·`G2bPreSpecClientConfig`가 공고 `G2bBidClient`·`G2bClientConfig`의 복사본이다 (파싱·XML 오류·키 가리기·타임아웃 조립, 정한 것 5번으로 일부러 복사). DATA-09가 끝나면 공통 파서·요청 조립으로 합치고, 같이 `CollectLogMapper` BID·PRE_SPEC 메서드도 `jobType` 하나로 합친다. 리뷰 제안: `DEFAULT_BASE_URL` 상수를 클래스 맨 위로 | 개선 | |
+| 2026-12-02 | FR-MATCH-01 | `WATCH.md` 66행(정한 것 27번) 「백엔드에 `PreSpecSummary`·사전규격 조회 코드는 아직 없다」가 지금과 다르다 (`prespec/dto/PreSpecSummary`가 있음). 기록 파일이라 고치지 않고 적어 둔다 (`/req FR-MATCH-01` 점검). | 개선 | |
+| 2026-12-02 | FR-MATCH-01.2 | `match/service/RecommendedBidReader`의 LIKE 특수 글자 처리(`escapeLike`, `!` 이스케이프)와 키워드 단어 나누기가 검색 `bid/service/BidSearchReader`의 private 함수와 같은 규칙의 복사본이다. 둘 다 쓰는 공통 함수로 뺄지 정한다 (#381 reviewer 제안, BID 코드를 건드려 미적용) | 개선 | |
 | 2026-12-02 | FR-DATA-09.5 | `PreSpecCollectRound`·`PreSpecRangeIngestor`·`PreSpecCollectScheduler`가 공고 `BidCollectRound`·`BidRangeIngestor`·`BidCollectScheduler`와 거의 같다 (7일 보정·`PRE_SPEC` 쿼리만 다름, `KST`·`LOOKBACK_DAYS` 상수도 겹침). 사전규격 쿼리가 `bid/mapper/CollectLogMapper`(`resources/mapper/bid/`)에 같이 있다. 09.1 줄의 공통화 때 함께 합치고 매퍼 위치를 정한다 (09.5 구현·리뷰 제안) | 개선 | |
 | 2026-12-02 | FR-DATA-09.6 | `InitialPreSpecLoader`·`InitialPreSpecLoadRunner`도 공고 `InitialBidLoader`·`InitialLoadRunner`와 같은 모양이다 (이력 판정 메서드·결과 타입·플래그만 다름). 바로 위 09.5 줄의 공통화 때 같이 합친다 (09.6 구현 보고) | 개선 | |
 | 2026-12-02 | FR-DATA-09.5 | (처리) 위 11/30 FR-DATA-01.6 「`build.gradle` test에 mockito-core를 `-javaagent`로」 → #377로 넣음 (12/02 같은 멈춤이 네 번 재발, 트러블슈팅 12/02 기록) | 개선 | 처리 |
