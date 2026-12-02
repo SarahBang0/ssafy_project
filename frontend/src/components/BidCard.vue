@@ -1,7 +1,8 @@
 <script setup>
 import { computed } from 'vue'
 
-import { formatDday, formatDeadline } from '@/utils/dateText'
+import DdayChip from '@/components/DdayChip.vue'
+import { formatDeadline } from '@/utils/dateText'
 import { formatPrice } from '@/utils/moneyText'
 
 // FR-BID-01.8 공고 카드. 07 BidSummary 하나를 그린다 (홈·검색·맞춤·찜 공통).
@@ -9,41 +10,26 @@ const props = defineProps({
   bid: { type: Object, required: true },
   // 현재 시각. 안 주면 카드를 그리는 때의 시각.
   now: { type: Date, default: () => new Date() },
+  // 하트 표시 (FR-WATCH-01.7). 동작은 부모가 한다. watched를 안 주면 bid.watched를 따른다.
+  watched: { type: Boolean, default: undefined },
+  // 찜 요청 중 (하트 aria-busy)
+  watchBusy: { type: Boolean, default: false },
+  // 찜 실패 문구. 없으면 null (문구 자리는 늘 둔다)
+  watchMessage: { type: String, default: null },
 })
 
 const emit = defineEmits(['toggle-watch'])
 
-const dday = computed(() => formatDday(props.bid.closeAt, props.now))
 const deadline = computed(() => formatDeadline(props.bid.closeAt, props.now))
+const isWatched = computed(() => props.watched ?? props.bid.watched)
 const price = computed(() => formatPrice(props.bid.estimatedPrice, props.bid.budgetAmount))
-
-// 마감 임박 = D-3 이내 (BID.md FR-BID-01 정한 것 2번). 이 안이면 빨강으로 강조한다.
-const URGENT_DAYS = 3
-
-// D-day·D-3 이하는 빨강, D-4 이상은 파랑, 「마감」은 회색.
-const ddayStyle = computed(() => {
-  if (dday.value === '마감') return { color: 'grey', variant: 'tonal' }
-  const days = dday.value === 'D-day' ? 0 : Number(dday.value.slice(2))
-  return days <= URGENT_DAYS
-    ? { color: 'error', variant: 'flat' }
-    : { color: 'primary', variant: 'tonal' }
-})
 </script>
 
 <template>
   <v-card variant="outlined" rounded="lg" class="bid-card pa-4">
     <div class="d-flex align-center justify-space-between ga-2 mb-2">
       <div class="d-flex flex-wrap align-center ga-1">
-        <v-chip
-          v-if="dday"
-          size="x-small"
-          label
-          class="font-weight-bold"
-          :color="ddayStyle.color"
-          :variant="ddayStyle.variant"
-        >
-          {{ dday }}
-        </v-chip>
+        <DdayChip :close-at="bid.closeAt" :now="now" />
         <v-chip v-if="bid.noticeKind" size="x-small" label color="grey" variant="tonal">
           {{ bid.noticeKind }}
         </v-chip>
@@ -52,16 +38,25 @@ const ddayStyle = computed(() => {
         </v-chip>
       </div>
 
-      <v-btn
-        class="bid-card__heart"
-        :icon="bid.watched ? 'mdi-heart' : 'mdi-heart-outline'"
-        :color="bid.watched ? 'error' : undefined"
-        :aria-label="bid.watched ? '찜 해제' : '찜하기'"
-        size="small"
-        variant="outlined"
-        density="comfortable"
-        @click="emit('toggle-watch', bid.bidNoticeNo)"
-      />
+      <div class="bid-card__watch d-flex align-center justify-end ga-2">
+        <span
+          class="bid-card__watch-message text-caption text-error text-end"
+          data-testid="watch-message"
+          aria-live="polite"
+          >{{ watchMessage }}</span
+        >
+        <v-btn
+          class="bid-card__heart"
+          :icon="isWatched ? 'mdi-heart' : 'mdi-heart-outline'"
+          :color="isWatched ? 'error' : undefined"
+          :aria-label="isWatched ? '찜 해제' : '찜하기'"
+          :aria-busy="watchBusy ? 'true' : undefined"
+          size="small"
+          variant="outlined"
+          density="comfortable"
+          @click="emit('toggle-watch', bid.bidNoticeNo)"
+        />
+      </div>
     </div>
 
     <h3 class="bid-card__title text-subtitle-1 font-weight-bold">
@@ -125,5 +120,15 @@ const ddayStyle = computed(() => {
   position: relative;
   z-index: 2;
   flex: none;
+}
+
+/* 문구가 길면 칩 줄 쪽이 아니라 문구가 줄바꿈된다 (360px) */
+.bid-card__watch {
+  min-width: 0;
+}
+
+.bid-card__watch-message {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 </style>

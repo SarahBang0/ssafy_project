@@ -102,6 +102,11 @@
 | 2026-12-01 | FR-BID-02.17 | (#254 지은 리뷰 참고 · #259 리뷰에서 약속) `/bids` 필터 분류 선택지를 `getCategories()` 목 대신 `GET /api/bids/categories`(#257~#259 머지 뒤)로 바꾼다: 대분류 제목이 있는 묶음 목록(`largeName: null`은 「기타」), 0건 분류를 보일지 정하기, `categories.spec.js` 같이 바꾸기, 적재 뒤 실제 목록으로 화면 확인 | 기능 | |
 | 2026-12-01 | #260 하네스 | (#260 리뷰 참고) `reviewer.md` 2번 전체 테스트에 프론트 명령(`cd frontend && npm test`)을 넣고, `/ui`·프론트 `/tdd`의 테스트 실행 횟수를 `/tdd`(test-writer·implementer는 이번 파일만, 전체는 reviewer 한 번)와 맞출지 정한다 | 개선 | |
 | 2026-12-01 | FR-USER-02.10 | (#261 리뷰 참고) 다른 API의 401로 재발급이 나가 있는 사이 로그아웃하면, 서버가 재발급을 먼저 처리했을 때 늦게 온 재발급 응답이 `setLogin`으로 다시 로그인된 것처럼 보일 수 있다 (Refresh 쿠키는 지워져 Access 30분 뒤 풀림). `logout()`이 진행 중 재발급을 기다리거나, 로그아웃 뒤 온 재발급 결과를 버린다 | 개선 | |
+| 2026-12-01 | FR-BID-02.21 | 분류 선택지에서 대분류 없는 묶음의 제목 「기타」가 실제 중분류 이름 「기타」와 겹친다. 묶음 제목 문구를 바꿀지 검토 (#266 리뷰 참고 1) | 개선 | |
+| 2026-12-01 | FR-USER-05.10 | 가입 화면의 비밀번호 칸 마크업(라벨·칸·안내/오류 한 자리)이 05.10의 `components/mypage/PasswordField.vue`와 같은 모양이다. 가입 화면도 `PasswordField`로 합칠지 정한다 (#301 리뷰 에이전트 제안) | 개선 | |
+| 2026-12-01 | FR-USER-05.11 | 탈퇴 확인 창을 닫으면 포커스가 「탈퇴하기」 버튼으로 돌아가지 않는다 (`v-dialog`에 activator 없음). 접근성 보완 (05.11 리뷰 에이전트 발견) | 개선 | |
+| 2026-12-01 | FR-USER-05.11 | 다이얼로그 테스트의 `visualViewport` 스텁·창 찾기 헬퍼가 spec 3곳에 같은 코드로 있다 → `vitest.setup.js`나 공용 테스트 헬퍼로 모은다 (05.11 리뷰 에이전트 제안) | 개선 | |
+| 2026-12-01 | FR-WATCH-01.1 | 공고번호 정리 규칙(`strip()` → 빈 값·20자 초과 400 → 대문자)이 `bid/service/BidNoticeFinder`와 `watch` 쪽에 따로 있다. 공용 자리(예: `global/parse`)로 모을지 지은과 정한다 (#302 implementer 발견) | 설계 | |
 
 ## 방지은
 
@@ -152,3 +157,6 @@
 | 2026-12-01 | FR-BID-02.19 | `ZoneId.of("Asia/Seoul")`이 `ClockConfig`·`CollectRangeCalculator`·`InitialLoadRangeCalculator`·`TodayBidReader`·`BidCategoryService`에 따로 있다. 공용 KST 상수(예: `global/`)로 모을지 정한다 (02.19 refactorer 발견) | 개선 | |
 | 2026-12-01 | FR-BID-02.10 | (처리) 위 「Axios `[`·`]` → Tomcat 400 확인 필요」 줄 → 문제 없음: Axios 1.21.1은 쿼리 값의 `[`·`]`를 `%5B`·`%5D`로 인코딩한다 (예진 12/1 실제 요청 확인, #248 backlog 줄). fix 이슈 만들지 않음 | 버그 | 처리 |
 | 2026-12-01 | FR-BID-02.19 | (#258 예진 리뷰 참고) `BidCategoryServiceTest` 1·3번은 건수 많은 쪽이 이름도 앞서(`SW`<`sw`, X<Y) 「건수 많은 표기·대분류」 규칙을 이름순만 쓰는 코드로 바꿔도 통과한다. 「sw 2 · SW 1 → sw」, 「Y 3 · X 1 → Y」 케이스를 더하면 규칙이 고정된다 | 개선 | |
+| 2026-12-01 | FR-MATCH-01 | `SecurityConfig`의 `GET /api/bids/*` 공개 규칙이 앞으로 만들 `GET /api/bids/recommended`(로그인 필요)까지 공개로 연다. MATCH-01에서 `recommended`를 공개 규칙보다 앞에 `authenticated()`로 둔다 (`/api/bids/categories`가 이 규칙에 기대니 규칙은 남긴다. #295 예진 지적, 지은 확인) | 버그 | |
+| 2026-12-01 | FR-BID-02.18 | BID.md FR-BID-02 「범위 밖」 첫 줄(「분류 선택지 목록 API (정한 것 18번), 금액순 방향 선택, …」) 중 분류 선택지 목록 API는 02.18~02.20으로 만들었다. 그 줄 바로 아래에 「- → 분류 선택지 목록 API는 02.18~02.20에서 만듦 (D-61)」 한 줄을 덧붙인다. 줄을 지우거나 취소선을 긋지 않는다 (같은 줄의 나머지 항목은 아직 범위 밖) (#266 리뷰) | 개선 | |
+| 2026-12-01 | FR-USER-02.2 | `member/dto/MemberRow`(회원 DB 행, 비밀번호 해시 포함)가 bid의 「DB 행은 `domain/`」 선례(`BidNotice`·`CleanedBidNotice`)와 어긋난다. `backend/CLAUDE.md` 패키지 규칙(controller·service·mapper·dto)에 `domain/` 자리가 없어 TDD 사이클마다 따로 정한 탓 (02.2 implementer가 선례를 확인하지 않음, reviewer도 못 짚음). 규칙에 「DB 행·도메인 값은 `domain/`」을 넣을지 예진과 정하고, 정하면 USER-05 PR(#263·#265) 머지 뒤 `MemberRow`를 옮긴다 (지은 12/01) | 설계 | |

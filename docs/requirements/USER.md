@@ -357,6 +357,7 @@
 - 본문 없음 → 400 `INVALID_INPUT` (정한 것 14번).
 - 400이면 해시가 그대로다. 회원 INACTIVE·없음 → 401, 해시 그대로.
 - `INVALID_CURRENT_PASSWORD`를 `ErrorCode`에 추가한다 (HTTP 400).
+- → 비밀번호 저장도 `status = 'ACTIVE'` 조건이고, 확인 뒤 저장 전에 탈퇴해 바뀐 행이 0이면 401 (05.2 #255 리뷰와 같게). 현재 비밀번호가 72바이트를 넘어도 BCrypt 비교가 false라 400 `INVALID_CURRENT_PASSWORD` (500 아님) (`/tdd` 2026-12-01 지은).
 
 ### FR-USER-05.4 비밀번호 변경 뒤 로그인 정리
 - 05.3 성공 때 그 회원의 `refresh_token` 행이 모두 지워진다: 변경 전에 받은 Refresh(다른 기기 둘)로 재발급하면 401.
@@ -373,6 +374,7 @@
 - 탈퇴 뒤: 같은 이메일·비밀번호로 로그인 401 `INVALID_CREDENTIALS` · 같은 이메일 가입 409 `EMAIL_ALREADY_EXISTS` · 중복 확인 `available: false` · 탈퇴 전 Refresh 행이 없다 (INACTIVE 재발급 401은 02.4 테스트가 맡는다).
 - 비밀번호 틀림·null·`""`·본문 없음 → 400 `INVALID_CURRENT_PASSWORD`, status·Refresh 행 그대로, 쿠키 없음.
 - 이미 INACTIVE(같은 Access로 두 번) → 401 `UNAUTHORIZED`. INACTIVE 전환은 `status = 'ACTIVE'` 조건으로 바꾸고, 바뀐 행이 0이면 401이다 (동시에 두 번 와도 한 번만 성공). Access 없음 → 401.
+- → INACTIVE 회원이 틀린 비밀번호·본문 없음으로 보내도 401 (정한 것 12번 순서 그대로. 본문은 선택으로 받아 서비스가 회원부터 본다. 05.2와 다름) (`/tdd` 2026-12-02 지은).
 
 ### 범위 밖
 - 마이페이지 화면 `/me`(정보 수정·비밀번호 변경·탈퇴 확인과 비밀번호 칸·성공 뒤 로그아웃·홈 이동) → 예진 `/req`

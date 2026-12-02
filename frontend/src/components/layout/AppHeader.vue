@@ -1,15 +1,18 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
 
 import { useAuthStore } from '@/stores/auth'
 
-// 가운데 메뉴. 로그인 후에도 같은 메뉴를 쓴다. 로그인 후 전용 메뉴는 각 화면의 FR이 더한다.
-const menus = [{ title: '공고 검색', to: '/bids' }]
-
 const { mdAndUp } = useDisplay()
 const auth = useAuthStore()
+
+// 가운데 메뉴(PC 상단·360px 서랍 공통). 「내 찜」은 로그인했을 때만 「공고 검색」 옆에 둔다 (FR-WATCH-03.5).
+const menus = computed(() => [
+  { title: '공고 검색', to: '/bids' },
+  ...(auth.isLoggedIn ? [{ title: '내 찜', to: '/watches' }] : []),
+])
 const router = useRouter()
 const drawer = ref(false)
 

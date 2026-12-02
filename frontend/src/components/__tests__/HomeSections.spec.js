@@ -317,15 +317,4 @@ describe('HomeSections', () => {
 
     expect(w.emitted('retry')).toBeUndefined()
   })
-
-  it('[2] 하트(toggle-watch)는 받아도 아무 일도 하지 않는다: 눌러도 화면·이벤트가 그대로다', async () => {
-    const w = mountHome({ data: homeData() })
-    const before = titlesIn(closing(w))
-
-    await closing(w).find('button[aria-label="찜하기"]').trigger('click')
-
-    expect(w.emitted('retry')).toBeUndefined()
-    expect(w.emitted('toggle-watch')).toBeUndefined()
-    expect(titlesIn(closing(w))).toEqual(before)
-  })
 })

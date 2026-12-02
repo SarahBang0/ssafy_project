@@ -2,10 +2,13 @@ package com.ssafy.bidalarm.bid.controller;
 
 import com.ssafy.bidalarm.bid.dto.HomeResponse;
 import com.ssafy.bidalarm.bid.service.HomeService;
+import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.response.ApiResponse;
+import com.ssafy.bidalarm.watch.service.WatchedBidMarker;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -34,14 +37,18 @@ public class HomeController {
       """;
 
   private final HomeService homeService;
+  private final WatchedBidMarker watchedBidMarker;
 
-  public HomeController(HomeService homeService) {
+  public HomeController(HomeService homeService, WatchedBidMarker watchedBidMarker) {
     this.homeService = homeService;
+    this.watchedBidMarker = watchedBidMarker;
   }
 
   @Operation(
       summary = "홈 화면: 마감 임박(D-3)·오늘 올라온 공고·수집 기준 시각",
-      description = "로그인 없이 부른다. 구역마다 카드 최대 6개 + 전체 건수. 수집 기록이 없으면 collectedAt은 null (D-51).",
+      description =
+          "로그인 없이 부른다. 구역마다 카드 최대 6개 + 전체 건수. 수집 기록이 없으면 collectedAt은 null (D-51)."
+              + " 로그인하면(Authorization 헤더) 카드의 watched가 그 회사의 찜 여부다.",
       responses =
           @io.swagger.v3.oas.annotations.responses.ApiResponse(
               responseCode = "200",
@@ -51,7 +58,7 @@ public class HomeController {
                       mediaType = "application/json",
                       examples = @ExampleObject(name = "홈", value = HOME_EXAMPLE))))
   @GetMapping
-  public ApiResponse<HomeResponse> getHome() {
-    return ApiResponse.ok(homeService.getHome());
+  public ApiResponse<HomeResponse> getHome(@AuthenticationPrincipal AuthMember member) {
+    return ApiResponse.ok(watchedBidMarker.mark(member, homeService.getHome()));
   }
 }

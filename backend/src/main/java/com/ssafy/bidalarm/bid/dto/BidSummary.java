@@ -33,4 +33,19 @@ public record BidSummary(
         NEGOTIATION_CODE.equals(n.getAwardMethodCode()),
         false);
   }
+
+  /** watched만 바꾼 새 카드. FR-WATCH-01.3 */
+  public BidSummary withWatched(boolean watched) {
+    return new BidSummary(
+        bidNoticeNo,
+        bidNoticeOrd,
+        title,
+        demandAgencyName,
+        estimatedPrice,
+        budgetAmount,
+        closeAt,
+        noticeKind,
+        isNegotiation,
+        watched);
+  }
 }
