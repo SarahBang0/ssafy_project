@@ -24,7 +24,16 @@ public class MemberService {
 
   /** 탈퇴(비밀번호 확인 + INACTIVE 전환). FR-USER-05.5 */
   public void withdraw(long memberId, String password) {
-    throw new UnsupportedOperationException();
+    String hash = memberMapper.findActivePasswordHashById(memberId);
+    if (hash == null) {
+      throw new BusinessException(ErrorCode.UNAUTHORIZED);
+    }
+    if (password == null || !passwordEncoder.matches(password, hash)) {
+      throw new BusinessException(ErrorCode.INVALID_CURRENT_PASSWORD);
+    }
+    if (memberMapper.updateStatusInactive(memberId) == 0) {
+      throw new BusinessException(ErrorCode.UNAUTHORIZED);
+    }
   }
 
   /** 비밀번호 변경. FR-USER-05.3 */

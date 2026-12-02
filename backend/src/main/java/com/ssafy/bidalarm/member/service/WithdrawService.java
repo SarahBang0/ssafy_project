@@ -22,6 +22,10 @@ public class WithdrawService {
   }
 
   public void withdraw(long memberId, String password) {
-    throw new UnsupportedOperationException();
+    transactionTemplate.executeWithoutResult(
+        status -> {
+          memberService.withdraw(memberId, password);
+          refreshTokenService.deleteAllByMember(memberId);
+        });
   }
 }
