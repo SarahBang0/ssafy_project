@@ -1,5 +1,5 @@
 # FR-DATA-05.9 초기 적재 이력·재시도·22 (공고·사전규격)
-이슈 #402 · PR (미정, #436 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-05.9」](../../requirements/DATA.md) · 커밋 케이스 표 (미정) / Red (미정) / Green (미정) · `--fast`
+이슈 #402 · PR (미정, #436 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-05.9」](../../requirements/DATA.md) · 커밋 케이스 표 3c303dc / Red 4dc2c68 / Green e24ab7b · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 | 질문 | 대안 | 고른 것 | 이유 |
@@ -30,3 +30,6 @@
 - `InitialPreSpecLoaderTest` 3·8번 가짜 연결 `ingest(any())` → `ingest(any(), any())`
 - 위 6줄 말고 `InitialBidLoaderTest`의 필드 선언 한 줄도 바뀐다: `@Autowired CollectLogMapper` → `@MockitoSpyBean` (6번 기록 실패를 만들려고, 단언은 그대로)
 - 가짜 연결은 누적기를 넘기는 호출로 바뀌어서다. 안 고치면 2·3번은 실패하고 8번은 시계를 흘리지 못해 확인하는 것 없이 통과한다.
+
+## 결과
+테스트: 새 16개 통과 (공고 10, 사전규격 6. 케이스 10개 중 5번 2개, 6번 3개, 9번 5개로 나눔, 10번은 기존 테스트로 회귀 보호), 전체 백엔드 1350 (1분 34초) · 리뷰 ✅ 반려 0 · Red 뒤 테스트 변경 없음, Red 커밋의 기존 줄 변경은 승인한 6줄 + 필드 선언 1줄뿐 · Red 때 처음부터 통과 0 · 리팩터링 제안 2건: 이력 기록 코드 네 곳 합치기, 결과 다섯 값 합산을 결과 타입 메서드로 → 둘 다 적용 안 함, backlog (지은) · runbook의 완료 로그 예시에 신규·변경을 더함 (리뷰어 발견) · 범위 밖: 쓰는 곳이 없어진 `insertBidSuccess`·`insertPreSpecSuccess` → backlog
