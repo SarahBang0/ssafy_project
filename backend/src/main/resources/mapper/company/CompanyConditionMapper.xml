@@ -21,4 +21,28 @@
     WHERE company_id = #{companyId}
     ORDER BY id
   </select>
+
+  <update id="updateBudget">
+    UPDATE company
+    SET budget_min = #{budgetMin}, budget_max = #{budgetMax}, negotiation_only = #{negotiationOnly}
+    WHERE id = #{companyId}
+  </update>
+
+  <delete id="deleteKeywords">
+    DELETE FROM company_keyword WHERE company_id = #{companyId}
+  </delete>
+
+  <delete id="deleteCategories">
+    DELETE FROM company_category WHERE company_id = #{companyId}
+  </delete>
+
+  <insert id="insertKeyword">
+    INSERT INTO company_keyword (company_id, type, keyword)
+    VALUES (#{companyId}, #{type}, #{keyword})
+  </insert>
+
+  <insert id="insertCategory">
+    INSERT INTO company_category (company_id, category_name)
+    VALUES (#{companyId}, #{categoryName})
+  </insert>
 </mapper>
