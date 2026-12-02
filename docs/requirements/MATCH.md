@@ -13,12 +13,13 @@
 | FR-MATCH-01.2 | 키워드·예산 거르기 SQL: 제외 키워드(단어 AND)·예산 범위 밖(표시 금액) | 백 | 01.1 | M | #381 |
 | FR-MATCH-01.3 | 공고 점수·정렬·페이지: 키워드·분류·예산 +1씩, 점수순, 동점 순서, 전체 건수 | 백 | 01.2 | M | #382 |
 | FR-MATCH-01.4 | 응답 조립 (공고만, `preSpecs` 칸 없음): 조건 읽기·빈 조건·`score`·`watched`·`collectedAt` | 백 | 01.3 · `WatchedBidMarker` | M | #383 |
-| FR-MATCH-01.5 | `GET /api/bids/recommended`: 로그인 필수 401·`SecurityConfig`·페이지 400 + `sort` 3가지(파라미터 400·정렬 SQL·동점) | 백 | 01.4 | M | #384 |
+| FR-MATCH-01.5 | `GET /api/bids/recommended`: 로그인 필수 401·`SecurityConfig`·페이지 400 | 백 | 01.4 | S | #384 |
+| FR-MATCH-01.9 | 맞춤 공고 `sort` 3가지: 파라미터 400·정렬 SQL·동점 | 백 | 01.5 | M | (새 이슈) |
 | FR-MATCH-01.6 | 맞춤 사전규격 조회 SQL: 거르기·키워드 점수·정렬·페이지·전체 건수 | 백 | USER-04.1 · DATA-09 | M | #385 |
 | FR-MATCH-01.7 | 맞춤 사전규격 응답 조립: 조건 읽기·빈 조건·`watched`·`collectedAt` | 백 | 01.6 · `WatchMapper` | M | #410 |
 | FR-MATCH-01.8 | `GET /api/pre-specs/recommended`: 로그인 필수 401·페이지 400 | 백 | 01.7 | S | #411 |
 
-구현 순서: 01.1 → 01.8 (01.4·01.5는 12/02 변경으로 PR #405·#408을 다시 고친다, 두 세부의 수용 기준도 그 PR에서 고친다). 12/3에 밀리면 자르는 순서: 맞춤 사전규격 01.6~01.8 전체(맞춤 목록 화면은 공고만이라 그대로 돌고, 대시보드 「곧 나올 사전규격」 칸만 빈다. 사전규격이 메인 기능이라 12/4에 바로 잇는다) → 01.4의 `watched`(`false`로 두고 따로 채움).
+구현 순서: 01.1 → 01.5 → 01.9 → 01.6 → 01.7 → 01.8. 01.4는 12/02 변경으로 PR #405를 다시 고친다(수용 기준도 그 PR에서). 01.5(PR #408)는 바뀐 응답 모양에 테스트·Swagger 예시만 맞추고, `sort`는 01.9로 나눈다 (12/02, #408을 빨리 머지하려고). 12/3에 밀리면 자르는 순서: 맞춤 사전규격 01.6~01.8 전체(맞춤 목록 화면은 공고만이라 그대로 돌고, 대시보드 「곧 나올 사전규격」 칸만 빈다. 사전규격이 메인 기능이라 12/4에 바로 잇는다) → 01.4의 `watched`(`false`로 두고 따로 채움).
 구현 메모: 패키지는 `match/`(`controller`·`service`·`mapper`·`dto`). 검색 매퍼 `BidSearchMapper.xml`은 고치지 않고, 같은 규칙(최신 차수·표시 금액)을 새 매퍼에서 같은 모양으로 쓴다. 맞춤 사전규격도 `match/`에 두고 카드는 `prespec/dto/PreSpecSummary`를 재사용한다. 점수 SQL은 H2 테스트로 확인하고, MySQL은 로컬 실행 리허설(`docs/runbook/`)에서 한 번 눈으로 본다. Swagger 요약·예시를 단다.
 
 ### 정한 것 (2026-12-02)
@@ -34,7 +35,7 @@
    - `price`: 표시 금액(4번) 내림차순(금액 없음은 뒤) → 점수 내림차순 → `bid_no` 오름차순.
    - 사전규격(`sort` 없음): 점수 내림차순 → `registered_at` 내림차순(NULL은 뒤) → `pre_spec_no` 오름차순.
 8. 조건이 모두 비었으면(관심·제외 키워드 `[]`, 분류 `[]`, 예산 둘 다 `null`, `negotiationOnly = false`) 200 + `items: []`·`totalCount: 0`, `page`·`size`·`collectedAt`은 정상 (맞춤 공고·맞춤 사전규격 모두, `sort`와 관계없이). 매퍼는 부르지 않는다. 화면은 내 조건 GET으로 「조건 없음」 안내를 정한다 (07 모양 그대로). 저장한 적 없는 회사도 같다. 하나라도 있으면(예: `negotiationOnly`만 `true`, 분류만 있음) 빈 조건이 아니다. 이때 사전규격에 쓰는 조건(키워드·예산)이 없으면 맞춤 사전규격은 거르기만 하고 최신순이다 (D-27 5번 「대가」).
-9. 페이지: 검색과 같다. `page` 1부터, `size` 기본 20·1~100, 빈 값은 기본값, 범위 밖·숫자 아님은 400 `INVALID_INPUT`, 마지막 쪽 너머는 200 + 빈 `items`(`totalCount`는 그대로). 맞춤 사전규격도 같다. `sort`(맞춤 공고만, 12/02): `score`·`closeAt`·`price` 중 하나(대소문자 그대로), 생략·빈 값(`sort=`)은 `score`, 그 밖(`latest`·`CLOSEAT`·`abc`)은 400 `INVALID_INPUT`.
+9. 페이지: 검색과 같다. `page` 1부터, `size` 기본 20·1~100, 빈 값은 기본값, 범위 밖·숫자 아님은 400 `INVALID_INPUT`, 마지막 쪽 너머는 200 + 빈 `items`(`totalCount`는 그대로). 맞춤 사전규격도 같다. `sort`(맞춤 공고만, 12/02, 01.9): `score`·`closeAt`·`price` 중 하나(대소문자 그대로), 생략·빈 값(`sort=`)은 `score`, 그 밖(`latest`·`CLOSEAT`·`abc`)은 400 `INVALID_INPUT`.
 10. 점수 계산·거르기·정렬·페이지·전체 건수는 SQL로 한 번에 한다 (점수는 저장하지 않는다, 앱 메모리로 전체를 올리지 않는다).
 11. `collectedAt`: 검색과 같은 마지막 공고 수집 성공 끝 시각(`CollectLogMapper.findLastBidSuccessEnd()`), 없으면 `null`이고 나머지는 정상. 맞춤 사전규격은 마지막 사전규격 수집 성공 끝 시각(`CollectLogMapper.findLastPreSpecSuccessEnd()`, 12/02).
 12. `watched`: 공고는 홈·검색과 같은 방식(우리 회사 찜 공고번호를 한 번 읽어 표시, 같은 회사 다른 사람·포기한 찜도 `true`, WATCH-01.3). `WatchedBidMarker`에 맞춤 응답용 메서드를 더한다 (01.4). 사전규격은 우리 회사 사전규격 찜 번호를 한 번에 읽는 조회를 `WatchMapper`에 더해 같은 방식으로 채운다 (01.7, 서비스가 `PreSpecSummary.from(…, watched)`로 만든다). WATCH 코드를 건드리므로 예진 님에게 먼저 알린다.
@@ -102,6 +103,19 @@ H2에 `bid_notice`를 직접 넣고 고정 시각 2026-12-03 10:00 KST로 본다
   5. 헤더 없이 `GET /api/bids`·`/api/bids/categories`·`/api/bids/{bidNo}`는 여전히 200 (공개 유지).
   6. 컨트롤러는 `AuthMember`와 `page`·`size`만 서비스에 넘긴다.
 - 범위 밖: 그 밖의 보안 규칙 변경.
+
+### FR-MATCH-01.9 맞춤 공고 `sort` 3가지
+H2 매퍼 테스트(01.3과 같은 데이터, 고정 시각 12/03 10:00 KST) + 서비스 단위 테스트 + 컨트롤러 테스트. 정렬은 정한 것 7번, 파라미터는 정한 것 9번.
+- 수용 기준:
+  1. `sort = score`는 01.3 정렬(점수 → 첫 차수 게시일 최신 → `bid_no`)과 같다.
+  2. `closeAt`: 최신 차수 `close_at` 오름차순, NULL은 뒤. 같으면 점수 내림차순 → `bid_no` 오름차순.
+  3. `price`: 표시 금액(정한 것 4번) 내림차순, 금액 없음은 뒤. 같으면 점수 내림차순 → `bid_no` 오름차순.
+  4. 거르기·전체 건수는 `sort`와 관계없이 같다.
+  5. `closeAt`으로 25건을 `size = 10`씩 이어 붙이면 중복·누락 없이 전체 순서와 같다.
+  6. 컨트롤러: `sort` 생략·빈 값은 `score`, `score`·`closeAt`·`price`는 그대로 서비스에 넘어간다. 그 밖(`latest`·`CLOSEAT`·`abc`)은 400 `INVALID_INPUT`. Access 없이 `sort`가 틀리면 400이 아니라 401.
+  7. 서비스는 받은 `sort`를 Reader에 넘긴다. 조건이 모두 비었으면 `sort`와 관계없이 정한 것 8번 응답이고 Reader를 부르지 않는다.
+  8. `sort`가 없는 기존 조회(`read(조건, page, size)`)는 `score`로 넘긴다. 01.1~01.3 테스트는 고치지 않는다. 컨트롤러가 서비스에 `sort`를 넘기게 되므로 01.5 컨트롤러 테스트의 서비스 호출 확인은 `sort`를 넣은 모양으로 고친다 (요구사항 변경).
+- 범위 밖: 사전규격 정렬(`sort` 없음), 검색 `sort`.
 
 ### FR-MATCH-01.6 맞춤 사전규격 조회 SQL
 H2에 `pre_spec`을 직접 넣고 고정 시각 12/03 10:00 KST. 조건 + 지금 + `page`·`size`를 받아 전체 건수와 한 쪽 목록을 돌려준다 (공고 01.1~01.3처럼 Reader 한 번).
