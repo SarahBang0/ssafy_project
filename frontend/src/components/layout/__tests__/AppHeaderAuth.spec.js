@@ -182,12 +182,16 @@ describe('AppHeader 로그인 상태·로그아웃 (FR-USER-02.10)', () => {
     expect(header().text()).not.toContain('회원가입')
   })
 
-  it('[4] 로그인 PC: 「내 메뉴」 버튼을 누르면 「마이페이지」·「로그아웃」이 이 순서로 펼쳐진다', async () => {
+  it('[4] 로그인 PC: 「내 메뉴」 버튼을 누르면 「마이페이지」·「내 조건」·「로그아웃」이 이 순서로 펼쳐진다', async () => {
     await mountApp({ restore: 'member' })
 
     await openUserMenu()
 
-    expect(activeMenuItems().map((el) => el.textContent.trim())).toEqual(['마이페이지', '로그아웃'])
+    expect(activeMenuItems().map((el) => el.textContent.trim())).toEqual([
+      '마이페이지',
+      '내 조건',
+      '로그아웃',
+    ])
   })
 
   it('[5] 로그아웃 성공: API 한 번, 스토어가 비워지고 홈(/)으로 가며 헤더에 「로그인」이 보인다', async () => {

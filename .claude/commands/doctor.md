@@ -12,6 +12,7 @@ argument-hint: (없음)
 | 커밋 훅 | `git config core.hooksPath` | `.githooks` |
 | 커밋 양식 | `git config commit.template` | `.gitmessage` |
 | sh (Git Bash) | `sh --version` | 실행됨 (훅이 sh로 돈다) |
+| union 머지 | `git config --show-origin --get merge.union.driver` | 아무것도 안 나옴. 값이 있으면 develop을 받을 때 기록 파일에서 남의 줄이 사라진다 (`docs/log/troubleshooting.md` 12/02) |
 | gh | `gh --version`, `gh auth status` | 설치·로그인됨. Windows에서 PATH에 없으면 `C:\Program Files\GitHub CLI\gh.exe` |
 | `.env` | `test -f .env` (내용은 읽지 않는다) | 파일 있음. 키가 맞는지는 `/sample-api` 첫 호출에서 확인 |
 | 브랜치 | `git fetch -q`, 현재 브랜치, `git rev-list --count develop..origin/develop` | 로컬 develop이 최신 |
@@ -23,6 +24,7 @@ argument-hint: (없음)
 ## 2. 보고
 - 위 표를 `✅ / ❌ / ⚠️` 결과로 보여 준다. ❌·⚠️ 행에는 고치는 명령을 한 줄씩 붙인다. 예:
   - 커밋 훅 꺼짐 → `git config core.hooksPath .githooks`
+  - union 머지에 값이 있음 → `git config --unset merge.union.driver` (worktree가 모두 같이 쓰는 설정이라 한 번만). 시험 머지는 설정을 안 바꾸는 `/merge-check`로 한다
   - gh 없음 → `winget install --id GitHub.cli -e`(Windows) 또는 `brew install gh`(Mac) 후 새 터미널에서 `gh auth login -h github.com -p https -w`
   - Gradle JDK가 25 이상 → JDK 17 경로를 찾아 `~/.gradle/gradle.properties`에 `org.gradle.java.home=<JDK 17 경로>` 한 줄 (사람 PC 설정이라 묻고 쓴다).
     찾기: macOS `/usr/libexec/java_home -v 17` (Homebrew `openjdk@17`은 안 잡힐 수 있어 `/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home`도 본다), Windows `C:\Program Files\Eclipse Adoptium\jdk-17*`

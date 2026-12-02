@@ -59,4 +59,24 @@ describe('usePlanBoard 체크리스트 n/m', () => {
     board.addChecklistDone(2, 1)
     expect(board.items.value[1].checklistDone).toBe(4)
   })
+
+  it('[9] addChecklistTotal은 그 카드의 전체·완료 수를 같이 증감한다 (FR-PLAN-02.9)', () => {
+    board.addChecklistTotal(1, 1, 0)
+    expect(board.items.value[0]).toMatchObject({ checklistDone: 1, checklistTotal: 5 })
+
+    board.addChecklistTotal(1, -1, -1)
+    expect(board.items.value[0]).toMatchObject({ checklistDone: 0, checklistTotal: 4 })
+    expect(board.items.value[1]).toMatchObject({ checklistDone: 1, checklistTotal: 4 })
+  })
+
+  it('[9] addChecklistTotal은 보드에 없는 카드면 아무 일도 없고, 전체는 0 밑, 완료는 0 밑·전체 위로 가지 않는다', () => {
+    board.addChecklistTotal(99, 1, 1)
+    expect(board.items.value.map((card) => card.checklistTotal)).toEqual([4, 4])
+
+    board.setChecklistCount(1, 1, 1)
+    board.addChecklistTotal(1, -1, 0)
+    expect(board.items.value[0]).toMatchObject({ checklistDone: 0, checklistTotal: 0 })
+    board.addChecklistTotal(1, -1, -1)
+    expect(board.items.value[0]).toMatchObject({ checklistDone: 0, checklistTotal: 0 })
+  })
 })
