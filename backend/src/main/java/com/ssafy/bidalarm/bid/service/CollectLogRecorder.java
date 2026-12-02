@@ -15,6 +15,7 @@ public class CollectLogRecorder {
 
   private static final Logger log = LoggerFactory.getLogger(CollectLogRecorder.class);
   private static final int MAX_MESSAGE = 1000;
+  private static final String LEFT_RUNNING_MESSAGE = "끝나지 않은 채 앱이 다시 시작됨";
 
   private final CollectLogMapper mapper;
 
@@ -69,6 +70,15 @@ public class CollectLogRecorder {
             retryCount,
             sec(finishedAt));
     warnIfIgnored(changed, id);
+  }
+
+  /** 앱 시작 때 남은 RUNNING 을 FAILED 로 정리한다. 정리한 행 수. FR-DATA-05.8 */
+  public int failLeftRunning(LocalDateTime finishedAt) {
+    int changed = mapper.failAllRunning(LEFT_RUNNING_MESSAGE, sec(finishedAt));
+    if (changed > 0) {
+      log.warn("남은 RUNNING {}건을 FAILED로 정리했습니다 (앱 재시작)", changed);
+    }
+    return changed;
   }
 
   private void warnIfIgnored(int changed, long id) {
