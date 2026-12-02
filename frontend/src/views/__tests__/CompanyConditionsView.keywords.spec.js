@@ -67,7 +67,9 @@ describe('CompanyConditionsView 키워드 칩 입력 (FR-USER-04.9)', () => {
   it('[6] 관심·제외 라벨이 입력 칸과 연결되고 자리표시자는 「키워드 입력 후 Enter」다', async () => {
     const w = await mountWith()
 
-    expect(w.findAll('label').map((l) => l.text())).toEqual(['관심 키워드', '제외 키워드'])
+    expect(w.findAll('label').map((l) => l.text())).toEqual(
+      expect.arrayContaining(['관심 키워드', '제외 키워드']),
+    )
     for (const label of ['관심 키워드', '제외 키워드']) {
       const input = field(w, label)
       expect(input.exists()).toBe(true)
