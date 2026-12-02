@@ -1,0 +1,40 @@
+# 리뷰 의견 답글: 변경 요청·「참고」·줄 댓글 뒤에 PR 작성자의 답글이 없으면 PR에 ❌ 「리뷰 의견 답글」을 단다 (D-60 2번, D-67).
+# 답글을 달면 ✅로 바뀐다. 답글이 의견을 다 다뤘는지는 사람이 본다. 머지 버튼을 잠그지는 않는다.
+# 판정 규칙은 .github/scripts/review_reply.py.
+
+name: 리뷰 의견 답글
+
+on:
+  # 새 커밋이 올라오면 표시가 옛 커밋에 남으므로 다시 단다.
+  # _target은 대상 브랜치(develop)의 파일로 돈다 (area-label.yml과 같은 이유). PR 코드를 checkout하지 않는다.
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+  # 리뷰 이벤트에는 _target이 없어 PR 브랜치의 파일로 돈다 (같은 저장소 PR만 받으므로 둔다).
+  # 충돌 난 PR에서는 돌지 않을 수 있다. 그때는 댓글을 달거나 새 커밋을 올리면 다시 정해진다.
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+  issue_comment:
+    types: [created, deleted]
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  statuses: write
+
+# 같은 PR은 한 번에 하나씩. 매번 리뷰·댓글을 처음부터 다시 읽으므로 마지막 실행만 끝나면 된다
+concurrency:
+  group: review-reply-${{ github.event.pull_request.number || github.event.issue.number }}
+
+jobs:
+  check:
+    name: 답글 확인
+    runs-on: ubuntu-latest
+    # 이슈에 단 댓글은 빼고 PR 댓글만
+    if: github.event_name != 'issue_comment' || github.event.issue.pull_request
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 .github/scripts/review_reply.py "$NUMBER" --apply
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}

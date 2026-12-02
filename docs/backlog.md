@@ -122,6 +122,7 @@
 | 2026-12-02 | FR-USER-04 | 서버 `strip()`·`BlankText` 공백 범위로 글자를 다루는 함수가 `WatchMemoLine.vue`(비공개)·`utils/planChecklistTitle.js`(02.9)·USER-04.7 검사 함수 세 곳에 따로 생긴다. 공통 유틸 하나로 합친다 (USER.md 프론트 정한 것 19번) | 개선 | |
 | 2026-12-02 | (화면 공통) | 메뉴로 화면을 옮길 때 로딩 뼈대가 0.1초 번쩍인다. 로컬 API가 15ms 안팎으로 답해 뼈대가 한두 프레임만 보이는 것이다 (전환 효과·지연 로딩 없음, 「빈 목록」이 먼저 뜨는 버그 아님). 디자인 기간(12/12~17)에 「로딩이 300ms를 넘을 때만 뼈대 보이기」를 홈·검색·내 찜·보드·마이페이지에 같이 넣는다 (12/02 예진 확인) | 개선 | |
 | 2026-12-02 | (화면 공통) | 앱 글꼴을 정한 곳이 없어 Vuetify 기본 `"Roboto", sans-serif`를 쓰는데 Roboto를 불러오지 않는다. 그래서 영문·숫자는 Helvetica, 한글은 Apple SD Gothic Neo로 섞여 보인다 (예: 「키워드 입력 후 Enter」, FR-USER-04.9 미리보기 발견). Figma·와이어프레임은 Pretendard다. Pretendard를 넣고 Vuetify 글꼴 변수를 바꾸는 작은 chore PR로 따로 한다 (D-31 「글꼴은 구현 때 정한다」, 12/02 예진 결정) | 개선 | |
+| 2026-12-02 | FR-MATCH-01 | 맞춤 목록(프론트 01.13·01.14·01.16)은 검색과 같은 일을 하는 목록 상태·정렬 바·하트 묶음을 따로 둔다 (검색 `useBidSearch`·`SearchResultBar`·`SearchResultList`는 정렬 값·「검색 결과 N건」·패널 조건이 박혀 있고 다른 ID 코드라 고치지 않음, MATCH 정한 것 21·31번). 공통 컴포저블·컴포넌트 하나로 합친다 | 개선 | |
 
 ## 방지은
 
@@ -185,3 +186,5 @@
 | 2026-12-02 | FR-DATA-05.7 | `PreSpecCollectRound`의 이력 기록 부분(RUNNING → SUCCESS·FAILED, 기록이 실패할 때의 ERROR 로그·suppressed)이 공고 `BidCollectRound`와 줄 단위로 같다. 05.9(초기 적재 이력)까지 끝난 뒤 위 09.5 줄의 공통화 때 같이 합칠지 정한다 (05.7 리뷰 제안) | 개선 | |
 | 2026-12-02 | FR-DATA-05.6 | 결과 타입의 옛 인자 수 생성자(새 칸을 0으로 채움: `SaveResult`·`IngestResult`·`PreSpecSaveResult`·`PreSpecIngestResult`)를 초기 적재와 기존 테스트만 쓴다. 05.9 뒤 쓰지 않는 것을 공고·사전규격 같이 정리한다. 기존 테스트 줄도 고쳐야 한다 (#423 예진 리뷰) | 개선 | |
 | 2026-12-02 | FR-MATCH-01.6 | 맞춤 사전규격 조회 테스트에 관심 키워드의 `%`·`_` 글자와 제외 키워드의 대소문자 무시가 없다 (`RecommendedPreSpecReaderTest`는 제외 `%`·관심 대소문자만). 공고와 같은 `KeywordWords`·같은 SQL 모양이라 급하지 않다. 한 건씩 더한다 (#422 예진 참고) | 개선 | |
+| 2026-12-02 | FR-DATA-05.9 | 이력 기록 부분(RUNNING → SUCCESS·FAILED, 기록이 실패할 때의 ERROR 로그·suppressed)이 `BidCollectRound`·`PreSpecCollectRound`·`InitialBidLoader`·`InitialPreSpecLoader` 네 곳에서 같은 모양이다. DATA-05 구현이 끝났으니 위 05.7 줄과 함께 따로 작은 PR로 합칠지 정한다. 그때 호출·저장·건너뜀·신규·변경 합산도 결과 타입의 메서드로 옮길지 본다 (05.9 리뷰 제안 2건) | 개선 | |
+| 2026-12-02 | FR-DATA-05.9 | `CollectLogMapper`의 `insertBidSuccess`·`insertPreSpecSuccess`(XML 포함)를 쓰는 곳이 없어졌다. 위 줄과 함께 지운다 (DATA-05 「범위 밖」) | 개선 | |
