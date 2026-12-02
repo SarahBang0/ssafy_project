@@ -54,4 +54,10 @@
       </foreach>
   </select>
 
+  <select id="findMemoByCompanyAndBidNo" resultType="com.ssafy.bidalarm.watch.domain.WatchMemo">
+    SELECT id, memo
+    FROM watch
+    WHERE company_id = #{companyId} AND bid_no = #{bidNo}
+  </select>
+
 </mapper>
