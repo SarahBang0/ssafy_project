@@ -1,0 +1,93 @@
+import { ref } from 'vue'
+import { getBoard, moveStage } from '@/api/plans'
+import { moveFailureMessage } from '@/utils/planMessage'
+
+// FR-PLAN-01.9 보드 상태 (컴포저블). useWatchList와 같은 모양이다.
+// load()로 보드(FR-PLAN-01.1)를 한 번 부르고 결과·로딩·에러 상태를 내준다. 라우터·화면에 기대지 않는다.
+// - now는 부르기 시작할 때 한 번 만든다. 화면이 모든 카드에 이 값을 같이 내려준다.
+// - 새로 부르기 시작하면 error만 비운다. 결과는 새 응답이 올 때까지 그대로 둔다.
+// - move(card, stage) (FR-PLAN-01.10): 카드를 도착 칸 맨 위로 바로 옮기고 moveStage를 부른다. 실패하면 원래 칸의 원래 자리로 되돌리고
+//   카드 안 문구(messages[watchId])를 남긴다. 성공해도 보드를 다시 부르지 않는다. 같은 카드가 요청 중이면 무시한다.
+// - 요청이 겹치면 마지막으로 시작한 요청의 응답만 반영한다. 앞 요청의 성공·실패는 버린다.
+export function usePlanBoard() {
+  const loading = ref(false)
+  const error = ref(null) // { code, message } 또는 null
+  const items = ref([])
+  const collectedAt = ref(null)
+  const now = ref(new Date())
+  const messages = ref({}) // watchId → 카드 안 실패 문구. 그 카드를 다시 옮기기 시작하면 지운다
+  const moving = new Set() // 옮기는 요청이 진행 중인 watchId
+
+  let started = false // retry용. load를 부른 적이 없으면 false
+  let latestRequest = 0 // 요청마다 올리는 번호. 마지막 번호의 응답만 상태에 반영한다
+
+  function load() {
+    started = true
+    const requestId = ++latestRequest
+    now.value = new Date()
+    loading.value = true
+    error.value = null
+
+    getBoard().then(
+      (body) => {
+        if (requestId !== latestRequest) return
+        items.value = body.items
+        collectedAt.value = body.collectedAt
+        loading.value = false
+      },
+      (failure) => {
+        if (requestId !== latestRequest) return
+        error.value = { code: failure.code, message: failure.message }
+        loading.value = false
+      },
+    )
+  }
+
+  // 한 번 더. 불러오는 중이거나 load를 부른 적이 없으면 아무것도 안 한다.
+  function retry() {
+    if (loading.value || !started) return
+    load()
+  }
+
+  // 카드를 stage 칸으로 옮긴다. 같은 칸이거나 그 카드가 요청 중이면 아무것도 안 한다.
+  function move(card, stage) {
+    const watchId = card.watchId
+    if (moving.has(watchId)) return
+    const current = items.value.find((item) => item.watchId === watchId)
+    if (!current || current.stage === stage) return
+
+    const from = current.stage
+    // 되돌릴 자리: 원래 칸에서 바로 뒤에 있던 카드 (없으면 칸 맨 뒤)
+    const sameColumn = items.value.filter((item) => item.stage === from)
+    const nextId = sameColumn[sameColumn.indexOf(current) + 1]?.watchId ?? null
+
+    const rest = items.value.filter((item) => item.watchId !== watchId)
+    const top = rest.findIndex((item) => item.stage === stage)
+    rest.splice(top === -1 ? rest.length : top, 0, { ...current, stage })
+    items.value = rest
+
+    delete messages.value[watchId]
+    moving.add(watchId)
+    moveStage(watchId, stage).then(
+      () => {
+        moving.delete(watchId)
+      },
+      (failure) => {
+        moving.delete(watchId)
+        revert(watchId, from, nextId)
+        messages.value[watchId] = moveFailureMessage(failure)
+      },
+    )
+  }
+
+  function revert(watchId, from, nextId) {
+    const moved = items.value.find((item) => item.watchId === watchId)
+    if (!moved) return
+    const rest = items.value.filter((item) => item.watchId !== watchId)
+    const next = rest.findIndex((item) => item.watchId === nextId && item.stage === from)
+    rest.splice(next === -1 ? rest.length : next, 0, { ...moved, stage: from })
+    items.value = rest
+  }
+
+  return { loading, error, items, collectedAt, now, messages, load, retry, move }
+}

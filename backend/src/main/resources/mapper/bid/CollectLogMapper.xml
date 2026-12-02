@@ -14,4 +14,14 @@
     VALUES ('BID', 'SUCCESS', #{rangeStart}, #{rangeEnd}, #{startedAt})
   </insert>
 
+  <select id="findLastPreSpecSuccessEnd" resultType="java.time.LocalDateTime">
+    SELECT MAX(range_end) FROM collect_log
+    WHERE job_type = 'PRE_SPEC' AND status = 'SUCCESS'
+  </select>
+
+  <insert id="insertPreSpecSuccess">
+    INSERT INTO collect_log (job_type, status, range_start, range_end, started_at)
+    VALUES ('PRE_SPEC', 'SUCCESS', #{rangeStart}, #{rangeEnd}, #{startedAt})
+  </insert>
+
 </mapper>
