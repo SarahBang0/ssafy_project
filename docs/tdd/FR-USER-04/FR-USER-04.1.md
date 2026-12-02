@@ -1,5 +1,5 @@
 # FR-USER-04.1 조건 조회
-이슈 #356 · PR (미정, #361 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-04.1」](../../requirements/USER.md) · 결정 [D-64](../../decisions/D-64-회사-API-company-패키지.md) · 커밋 Red `fe7eeaf` / Green `5b37fcb` · `--fast`
+이슈 #356 · PR #364 (#361 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-04.1」](../../requirements/USER.md) · 결정 [D-64](../../decisions/D-64-회사-API-company-패키지.md) · 커밋 Red `fe7eeaf` / Green `5b37fcb` · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 | 질문 | 대안 | 고른 것 | 이유 |
