@@ -35,6 +35,7 @@ public class AuthService {
   private final AccessTokenProvider accessTokenProvider;
   private final RefreshTokenProvider refreshTokenProvider;
   private final MemberInputValidator inputValidator;
+  private final RefreshTokenService refreshTokenService;
   private final Clock clock;
   private final TransactionTemplate transactionTemplate;
 
@@ -44,6 +45,7 @@ public class AuthService {
       AccessTokenProvider accessTokenProvider,
       RefreshTokenProvider refreshTokenProvider,
       MemberInputValidator inputValidator,
+      RefreshTokenService refreshTokenService,
       Clock clock,
       PlatformTransactionManager transactionManager) {
     this.memberMapper = memberMapper;
@@ -51,6 +53,7 @@ public class AuthService {
     this.accessTokenProvider = accessTokenProvider;
     this.refreshTokenProvider = refreshTokenProvider;
     this.inputValidator = inputValidator;
+    this.refreshTokenService = refreshTokenService;
     this.clock = clock;
     this.transactionTemplate = new TransactionTemplate(transactionManager);
   }
@@ -111,11 +114,7 @@ public class AuthService {
 
   private LoginResult issueLogin(MemberInfo member) {
     IssuedToken access = accessTokenProvider.issue(member.id(), member.companyId(), member.role());
-    IssuedToken refresh = refreshTokenProvider.issue();
-    memberMapper.insertRefreshToken(
-        member.id(),
-        refreshTokenProvider.hash(refresh.token()),
-        LocalDateTime.ofInstant(refresh.expiresAt(), clock.getZone()));
+    IssuedToken refresh = refreshTokenService.issue(member.id());
     return new LoginResult(new LoginResponse(access.token(), member), refresh);
   }
 

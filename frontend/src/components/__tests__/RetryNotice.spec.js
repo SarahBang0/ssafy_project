@@ -43,4 +43,11 @@ describe('RetryNotice', () => {
     expect(quiet.findAll('[role="alert"]')).toHaveLength(0)
     expect(quiet.text()).toContain('공고를 불러오지 못했어요')
   })
+
+  it('[FR-USER-05.8] message를 주면 그 문구가 보이고 기본 문구는 없다', () => {
+    const w = mount(RetryNotice, { props: { message: '내 정보를 불러오지 못했어요' } })
+
+    expect(w.find('[role="alert"]').text()).toBe('내 정보를 불러오지 못했어요')
+    expect(w.text()).not.toContain('공고를 불러오지 못했어요')
+  })
 })

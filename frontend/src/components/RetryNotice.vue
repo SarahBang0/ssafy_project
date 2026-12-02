@@ -1,6 +1,8 @@
 <script setup>
-// 불러오기 실패 안내 + 「다시 시도」. 홈 두 구역(FR-BID-01.10)과 검색 결과(FR-BID-02.14)가 쓴다.
+// 불러오기 실패 안내 + 「다시 시도」. 홈 두 구역(FR-BID-01.10)·검색 결과(FR-BID-02.14)·내 정보 카드(FR-USER-05.8)가 쓴다.
 defineProps({
+  // 안내 문구. 기본은 공고 목록 문구이고, 다른 화면(마이페이지 등)은 자기 문구를 넘긴다.
+  message: { type: String, default: '공고를 불러오지 못했어요' },
   // 다시 부르는 중인가. true면 버튼이 막히고 로딩 표시가 뜬다.
   retrying: { type: Boolean, default: false },
   // 문구를 읽기 프로그램에 알릴지(role="alert"). 한 화면에 이 안내가 여러 개면 하나만 true로 둔다.
@@ -13,7 +15,7 @@ const emit = defineEmits(['retry'])
 <template>
   <div class="retry-notice text-center py-8">
     <p class="retry-notice__message text-body-1 mb-4" :role="announce ? 'alert' : undefined">
-      공고를 불러오지 못했어요
+      {{ message }}
     </p>
     <v-btn
       class="retry-notice__button"

@@ -276,10 +276,10 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 
 | 요청 | 응답 `data` | 규칙 |
 |---|---|---|
-| `POST /api/watches/{bidNo}` | `{ watchId, stage: "NOTICE" }` | 처음이면 201, 이미 찜했으면 200으로 같은 값 (토글을 두 번 눌러도 오류 없음). 공고가 없으면 404 `BID_NOT_FOUND`. 찜하면 기본 체크리스트 4개(서류 확인·제안서·가격 결정·투찰)를 만든다 (제안, PLAN-02 `/req` 때 확인) |
+| `POST /api/watches/{bidNo}` | `{ watchId, stage: "NOTICE" }` | 처음이면 201, 이미 찜했으면 200으로 같은 값 (토글을 두 번 눌러도 오류 없음). 공고가 없으면 404 `BID_NOT_FOUND`. 기본 체크리스트 4개(서류 확인·제안서·가격 결정·투찰)는 이 요청이 만들지 않고 PLAN-02 때 넣는다 (FR-WATCH /req) |
 | `POST /api/watches/pre-specs/{preSpecNo}` | `{ watchId, stage: "PRE_SPEC" }` | 위와 같다. 사전규격이 없으면 404 `PRE_SPEC_NOT_FOUND` |
-| `DELETE` (위 두 경로) | `null` | 체크리스트도 함께 지운다 (FK `ON DELETE CASCADE`). 찜하지 않았어도 성공 (멱등) |
-| `PATCH …/memo` (위 두 경로 + `/memo`) | `{ watchId, memo }` | 요청 `{ "memo": "…" }`. `null`이나 빈 문자열이면 메모를 지운다. 최대 2000자. 찜하지 않았으면 404 `WATCH_NOT_FOUND` |
+| `DELETE` (위 두 경로) | `null` | 체크리스트도 함께 지운다 (FK `ON DELETE CASCADE`). 찜하지 않았어도 성공 (멱등). 번호를 정리한 뒤 비었거나 20자를 넘을 때만 400 `INVALID_INPUT` (FR-WATCH /req) |
+| `PATCH …/memo` (위 두 경로 + `/memo`) | `{ watchId, memo }` | 요청 `{ "memo": "…" }`. `null`이나 빈 문자열이면 메모를 지운다. 최대 2000자. 찜하지 않았으면 404 `WATCH_NOT_FOUND`. 앞뒤 공백(전각 포함)을 지운 뒤 비면 삭제이고, 2000자는 지운 뒤 글자(코드포인트) 수 기준이며 넘으면 400 `INVALID_INPUT`. `memo` 키가 없는 `{}`나 본문 없음도 400 (FR-WATCH /req) |
 
 **내 찜 목록** `GET /api/watches?sort=closeAt&page=&size=` → `data: { items: [WatchItem], page, size, totalCount, collectedAt }` (D-37 2번)
 
@@ -291,12 +291,14 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 | `preSpec` | `PreSpecSummary` \| null | 사전규격 찜이면 사전규격 카드 |
 | `memo` | string \| null | 메모 (FR-WATCH-02) |
 | `stage` | string | 보드 단계 |
-| `gaveUpAt` | string \| null | 포기한 시각. 있으면 "포기" 표시 + 되돌리기 (D-30 5번) |
+| `gaveUpAt` | string \| null | 포기한 시각. 있으면 "포기" 표시 (D-30 5번). 내 찜 목록에서는 칩만 보이고, 되돌리기 버튼은 보드(PLAN-01) 몫 (WATCH 정한 것) |
 | `closeAt` | string \| null | 정렬 기준 (위 공통 규칙) |
 | `closed` | boolean | 마감 지남 |
 | `canceled` | boolean | 취소공고 (공고 찜만. 사전규격 찜은 `false`) |
 
-- 마감순: `closeAt` 오름차순, `null`은 맨 뒤. 마감 지난 찜·포기한 찜도 숨기지 않고 표시한다 (FR-WATCH-03, D-30 5번).
+- 마감순: 마감 전(`closeAt` ≥ 지금, 정각은 마감 전) `closeAt` 오름차순 → 마감 지난 것(`closeAt` < 지금) 최근 마감 먼저 → `closeAt`이 `null`인 것. 같은 순위끼리는 나중에 찜한 것 먼저. 마감 지난 찜·포기한 찜도 숨기지 않고 표시한다 (FR-WATCH-03, D-30 5번, FR-WATCH /req).
+- 페이지: `page` 기본 1, `size` 기본 20 (1~100). 범위 밖·숫자 아님은 400 `INVALID_INPUT`이고 빈 값은 기본값이다. `sort`는 `closeAt`만 허용하며 생략할 수 있고 다른 값은 400 (FR-WATCH /req, 검색 `GET /api/bids`와 같은 규칙). 자세한 경계는 `docs/requirements/WATCH.md`.
+- `PreSpecSummary`는 FR-WATCH-03.4가 위 「사전규격 카드」 필드대로 먼저 만들고 MATCH-01이 재사용한다 (FR-WATCH /req).
 
 **보드** `GET /api/plans` → `data: { items: [PlanCard], collectedAt }` (D-37 4번)
 
