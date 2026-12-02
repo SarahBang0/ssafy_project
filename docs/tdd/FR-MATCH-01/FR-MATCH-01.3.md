@@ -1,5 +1,5 @@
 # FR-MATCH-01.3 공고 점수·정렬·페이지
-이슈 #382 · PR (미정) · 수용 기준 [MATCH.md 「FR-MATCH-01.3」](../../requirements/MATCH.md) (정한 것 2·3·7·9·10번) · 커밋 Red `9bedb91` / Green `d25aa5c` · `--fast`
+이슈 #382 · PR #403 · 수용 기준 [MATCH.md 「FR-MATCH-01.3」](../../requirements/MATCH.md) (정한 것 2·3·7·9·10번) · 커밋 Red `9bedb91` / Green `d25aa5c` · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 새로 물은 것 없음. 점수 항목(정한 것 3번), 키워드 일치 규칙(2번), 정렬·동점(7번), 페이지(9번), SQL 한 번에(10번)가 이미 정해져 있다.
