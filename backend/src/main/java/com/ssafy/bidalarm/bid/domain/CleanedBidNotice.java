@@ -34,4 +34,34 @@ public record CleanedBidNotice(
   public boolean hasRequired() {
     return bidNo != null && bidOrd != null && title != null;
   }
+
+  /** 원문(raw_json)만 null로 바꾼 사본. 정제 칼럼 24칸만 비교할 때 쓴다 (FR-DATA-05.3). */
+  public CleanedBidNotice withoutRawJson() {
+    return new CleanedBidNotice(
+        bidNo,
+        bidOrd,
+        noticeKind,
+        isRenotice,
+        prevBidNo,
+        title,
+        demandAgencyCode,
+        demandAgencyName,
+        noticeAgencyCode,
+        noticeAgencyName,
+        estimatedPrice,
+        budgetAmount,
+        noticedAt,
+        closeAt,
+        openAt,
+        registeredAt,
+        contractMethod,
+        awardMethodCode,
+        awardMethodName,
+        categoryNo,
+        categoryName,
+        categoryLrgName,
+        categoryMidName,
+        detailUrl,
+        null);
+  }
 }

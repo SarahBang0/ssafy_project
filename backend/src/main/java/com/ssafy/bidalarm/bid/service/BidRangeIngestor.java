@@ -30,6 +30,11 @@ public class BidRangeIngestor {
     List<CleanedBidNotice> cleaned = collected.items().stream().map(cleaner::clean).toList();
     SaveResult saveResult = saver.save(cleaned);
     noticeMapper.markCanceledNotices();
-    return new IngestResult(collected.callCount(), saveResult.saved(), saveResult.skipped());
+    return new IngestResult(
+        collected.callCount(),
+        saveResult.saved(),
+        saveResult.skipped(),
+        saveResult.inserted(),
+        saveResult.updated());
   }
 }

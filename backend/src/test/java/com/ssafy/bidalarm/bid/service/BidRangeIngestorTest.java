@@ -63,7 +63,7 @@ class BidRangeIngestorTest {
             "SELECT status FROM bid_notice WHERE bid_no = 'R26BK01766517' AND bid_ord = '002'",
             String.class);
     assertThat(status).isEqualTo("CANCELED");
-    assertThat(result).isEqualTo(new IngestResult(1, 10, 0));
+    assertThat(result).isEqualTo(new IngestResult(1, 10, 0, 10, 0));
   }
 
   // 4
