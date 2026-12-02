@@ -1,5 +1,5 @@
 # FR-DATA-05.3 공고 저장 결과에 신규·변경·건너뜀
-이슈 #396 · PR (미정, 05.2 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-05.3」](../../requirements/DATA.md) · 커밋 케이스 표 d90f3af / Red d230c48 / Green 4cbc6dc / Refactor ffb3e18 · `--fast`
+이슈 #396 · PR #416 (#415 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-05.3」](../../requirements/DATA.md) · 커밋 케이스 표 d90f3af / Red d230c48 / Green 4cbc6dc / Refactor ffb3e18 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 | 질문 | 대안 | 고른 것 | 이유 |
