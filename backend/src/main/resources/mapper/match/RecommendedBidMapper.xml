@@ -36,7 +36,7 @@
     <include refid="baseWhere"/>
   </select>
 
-  <select id="find" resultType="com.ssafy.bidalarm.bid.domain.BidNotice">
+  <select id="find" resultType="com.ssafy.bidalarm.match.domain.ScoredBidNotice">
     SELECT bn.id, bn.bid_no, bn.bid_ord, bn.status, bn.notice_kind, bn.is_renotice, bn.prev_bid_no,
       bn.title, bn.demand_agency_code, bn.demand_agency_name, bn.notice_agency_code,
       bn.notice_agency_name, bn.estimated_price, bn.budget_amount, bn.noticed_at, bn.close_at,

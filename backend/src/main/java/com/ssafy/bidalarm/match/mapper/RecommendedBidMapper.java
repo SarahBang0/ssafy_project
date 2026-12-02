@@ -1,6 +1,6 @@
 package com.ssafy.bidalarm.match.mapper;
 
-import com.ssafy.bidalarm.bid.domain.BidNotice;
+import com.ssafy.bidalarm.match.domain.ScoredBidNotice;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
@@ -17,7 +17,7 @@ public interface RecommendedBidMapper {
       @Param("budgetMin") Long budgetMin,
       @Param("budgetMax") Long budgetMax);
 
-  List<BidNotice> find(
+  List<ScoredBidNotice> find(
       @Param("now") LocalDateTime now,
       @Param("negotiationCode") String negotiationCode,
       @Param("excludeWords") List<List<String>> excludeWords,
