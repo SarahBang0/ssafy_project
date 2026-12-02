@@ -1,5 +1,5 @@
 # FR-MATCH-01.8 `GET /api/pre-specs/recommended`
-이슈 #411 · PR (미정, #424 위에 쌓음) · 수용 기준 [MATCH.md 「FR-MATCH-01.8」](../../requirements/MATCH.md) (정한 것 9·13·15번) · 커밋 Red `0f8500b` / Green `b4bf458` · `--fast`
+이슈 #411 · PR #432 (#424 위에 쌓음) · 수용 기준 [MATCH.md 「FR-MATCH-01.8」](../../requirements/MATCH.md) (정한 것 9·13·15번) · 커밋 Red `0f8500b` / Green `b4bf458` · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 새로 물은 것 없음. 쪽 규칙·로그인·응답 모양·주소는 정한 것 9·13·15번에 있다.
