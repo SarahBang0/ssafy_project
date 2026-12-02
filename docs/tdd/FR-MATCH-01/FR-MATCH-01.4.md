@@ -1,5 +1,5 @@
 # FR-MATCH-01.4 응답 조립 (공고만)
-이슈 #383 · PR (미정) · 수용 기준 [MATCH.md 「FR-MATCH-01.4」](../../requirements/MATCH.md) (정한 것 8·11·12·14번) · 커밋 Red `09d926b` / Green `dad0b5e` · `--fast`
+이슈 #383 · PR #405 (#403 위에 쌓음) · 수용 기준 [MATCH.md 「FR-MATCH-01.4」](../../requirements/MATCH.md) (정한 것 8·11·12·14번) · 커밋 Red `09d926b` / Green `dad0b5e` · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 | 질문 | 대안 | 고른 것 | 이유 |
