@@ -522,6 +522,8 @@
 - 호출 예외 소진·저장 예외·22 → FAILED (05.5 규칙), 예외를 다시 던진다.
 - 이력 없음(BID SUCCESS만 있어도) → 행 없음, Client 안 부름.
 - 같은 시각 공고 회차가 22·호출 예외로 FAILED여도 사전규격 회차는 실행되고 이력 행이 따로 남는다. 반대도 같다.
+- (/tdd 12/02) 정한 것 16번을 넓힘: `PreSpecCollectRoundTest` 8번(호출 예외)이 본 「이력 1행」은 FAILED 행이 생겨 「이번 구간 SUCCESS 0행」으로 고친다 (05.5와 같음, 지은).
+- (/tdd 12/02) 05.5의 기록 규칙(RUNNING INSERT·SUCCESS 갱신·FAILED 갱신이 실패할 때, 메시지 없는 예외)도 사전규격 회차에서 모두 다시 확인한다. 코드는 공고와 합치지 않고 따로 둔다 (DATA-09 정한 것 5번, 지은).
 
 ### FR-DATA-05.8 재기동: 남은 RUNNING 정리 + 시작 직후 한 회차
 - 앱 시작 때 남은 RUNNING(BID·PRE_SPEC)을 FAILED·`error_message` 「끝나지 않은 채 앱이 다시 시작됨」·`finished_at` = 시작 시각으로 바꾼다. SUCCESS·FAILED는 그대로, 없으면 아무것도 안 한다. 정리가 DB 예외여도 앱 시작은 계속되고 ERROR 한 줄.
