@@ -184,3 +184,5 @@
 | 2026-12-02 | FR-DATA-05.7 | `PreSpecCollectRound`의 이력 기록 부분(RUNNING → SUCCESS·FAILED, 기록이 실패할 때의 ERROR 로그·suppressed)이 공고 `BidCollectRound`와 줄 단위로 같다. 05.9(초기 적재 이력)까지 끝난 뒤 위 09.5 줄의 공통화 때 같이 합칠지 정한다 (05.7 리뷰 제안) | 개선 | |
 | 2026-12-02 | FR-DATA-05.6 | 결과 타입의 옛 인자 수 생성자(새 칸을 0으로 채움: `SaveResult`·`IngestResult`·`PreSpecSaveResult`·`PreSpecIngestResult`)를 초기 적재와 기존 테스트만 쓴다. 05.9 뒤 쓰지 않는 것을 공고·사전규격 같이 정리한다. 기존 테스트 줄도 고쳐야 한다 (#423 예진 리뷰) | 개선 | |
 | 2026-12-02 | FR-MATCH-01.6 | 맞춤 사전규격 조회 테스트에 관심 키워드의 `%`·`_` 글자와 제외 키워드의 대소문자 무시가 없다 (`RecommendedPreSpecReaderTest`는 제외 `%`·관심 대소문자만). 공고와 같은 `KeywordWords`·같은 SQL 모양이라 급하지 않다. 한 건씩 더한다 (#422 예진 참고) | 개선 | |
+| 2026-12-02 | FR-DATA-05.9 | 이력 기록 부분(RUNNING → SUCCESS·FAILED, 기록이 실패할 때의 ERROR 로그·suppressed)이 `BidCollectRound`·`PreSpecCollectRound`·`InitialBidLoader`·`InitialPreSpecLoader` 네 곳에서 같은 모양이다. DATA-05 구현이 끝났으니 위 05.7 줄과 함께 따로 작은 PR로 합칠지 정한다. 그때 호출·저장·건너뜀·신규·변경 합산도 결과 타입의 메서드로 옮길지 본다 (05.9 리뷰 제안 2건) | 개선 | |
+| 2026-12-02 | FR-DATA-05.9 | `CollectLogMapper`의 `insertBidSuccess`·`insertPreSpecSuccess`(XML 포함)를 쓰는 곳이 없어졌다. 위 줄과 함께 지운다 (DATA-05 「범위 밖」) | 개선 | |
