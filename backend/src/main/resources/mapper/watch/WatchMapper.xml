@@ -44,4 +44,20 @@
     UPDATE watch SET memo = #{memo,jdbcType=VARCHAR}, updated_by = #{memberId} WHERE id = #{id}
   </update>
 
+  <select id="findWatchedBidNos" resultType="string">
+    SELECT bid_no
+    FROM watch
+    WHERE company_id = #{companyId}
+      AND bid_no IN
+      <foreach collection="bidNos" item="bidNo" open="(" separator="," close=")">
+        #{bidNo}
+      </foreach>
+  </select>
+
+  <select id="findMemoByCompanyAndBidNo" resultType="com.ssafy.bidalarm.watch.domain.WatchMemo">
+    SELECT id, memo
+    FROM watch
+    WHERE company_id = #{companyId} AND bid_no = #{bidNo}
+  </select>
+
 </mapper>

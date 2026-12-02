@@ -1,0 +1,38 @@
+{"response": {
+  "header": {
+    "resultCode": "00",
+    "resultMsg": "정상"
+  },
+  "body": {
+    "items": [
+      {
+        "bsnsDivNm": "기술용역",
+        "refNo": "합천군",
+        "prdctClsfcNoNm": "마을하수저류시설 설치사업(고삼,술곡,하신) 기본 및 실시설계용역",
+        "orderInsttNm": "경상남도 합천군",
+        "rlDminsttNm": "경상남도 합천군",
+        "asignBdgtAmt": "304850000",
+        "rcptDt": "2026-11-24 04:50:44",
+        "opninRgstClseDt": "2026-11-27 16:00:00",
+        "ofclTelNo": "055-930-3144",
+        "ofclNm": "황동우",
+        "swBizObjYn": "N",
+        "dlvrTmlmtDt": "",
+        "dlvrDaynum": "365",
+        "bfSpecRgstNo": "R26BD00305276",
+        "specDocFileUrl1": "https://www.g2b.go.kr/pn/pnz/pnza/UntyAtchFile/downloadFile.do?bfSpecRegNo=R26BD00305276&fileType=BFDTL&fileSeq=1",
+        "specDocFileUrl2": "https://www.g2b.go.kr/pn/pnz/pnza/UntyAtchFile/downloadFile.do?bfSpecRegNo=R26BD00305276&fileType=BFDTL&fileSeq=2",
+        "specDocFileUrl3": "https://www.g2b.go.kr/pn/pnz/pnza/UntyAtchFile/downloadFile.do?bfSpecRegNo=R26BD00305276&fileType=BFDTL&fileSeq=3",
+        "specDocFileUrl4": "",
+        "specDocFileUrl5": "",
+        "prdctDtlList": "",
+        "rgstDt": "2026-11-24 04:50:42",
+        "chgDt": "2026-11-24 04:50:44",
+        "bidNtceNoList": "R26BK01867487"
+      }
+    ],
+    "numOfRows": 1,
+    "pageNo": 1,
+    "totalCount": 1887
+  }
+}}

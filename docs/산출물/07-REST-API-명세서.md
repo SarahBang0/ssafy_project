@@ -14,7 +14,7 @@
 - 실시간이 아닌 데이터는 수집 기준 시각을 함께 내려 준다: 공공데이터 응답(홈·검색·상세·맞춤)의 `data`에 `collectedAt` (마지막 성공 수집 끝 시각, D-24 2번).
 - 목록 응답은 `data: { items, page, size, totalCount }` (D-24 1번). 공공데이터 목록이면 `collectedAt`도 함께.
 - `page`는 **1부터** 센다 (D-28 1번). `size` 기본 20.
-- 표의 인증 `—`는 비로그인도 된다는 뜻이다. 홈·검색·상세는 **선택 인증**이다 (D-28 2번). 로그인했을 때 `watched`·`memo`를 채우는 일은 FR-WATCH-01.3·01.4가 한다. 그 구현 전까지는 늘 `false`·`null`이다 (backlog 11/30, FR-WATCH /req).
+- 표의 인증 `—`는 비로그인도 된다는 뜻이다. 홈·검색·상세는 **선택 인증**이다 (D-28 2번). 로그인했으면 홈·검색 카드의 `watched`와 상세의 `watched`·`memo`를 그 회사의 찜으로 채운다 (FR-WATCH-01.3·01.4). 비로그인이면 `false`·`null`이다.
 - Refresh 쿠키 Path는 `/api/auth` (재발급·로그아웃 둘 다 쿠키가 가야 한다, D-24 3번).
 - `{bidNo}`는 공고번호만 받고 최신 차수로 응답한다. 응답에 차수 `bidNoticeOrd`를 넣는다 (D-24 4번).
 
@@ -93,7 +93,7 @@
 | `today.items` | `BidSummary[]` | 최신순 최대 6개 |
 
 - 두 구역 모두 최신 차수가 취소공고인 것과 이미 마감된 것은 뺀다. 마감이 없는 공고(`closeAt: null`)는 `today`에만 들어간다. 한 공고가 두 구역에 모두 들어갈 수 있다. 자세한 경계는 `docs/requirements/BID.md` FR-BID-01.
-- `items[].watched`는 로그인했으면 그 회사의 찜 여부다 (FR-WATCH-01.3, 구현 전까지는 항상 `false`). `score`는 없다. (FR-WATCH /req)
+- `items[].watched`는 로그인했으면 그 회사의 찜 여부(같은 회사 다른 사람이 찜한 것·포기한 찜도 `true`), 비로그인이면 `false` (FR-WATCH-01.3). `score`는 없다.
 
 ### 공고 검색 `GET /api/bids` (BID-02)
 
@@ -161,8 +161,8 @@
 | `detailUrl` | string \| null | 나라장터 원문 링크 (API `bidNtceDtlUrl` 그대로) |
 | `attachments` | `{ fileName: string \| null, url: string }[]` | 첨부 목록. 늘 배열이다 (없으면 `[]`) |
 | `collectedAt` | string \| null | 마지막 성공 수집 끝 시각 (D-24 2번). 없으면 `null` |
-| `watched` | boolean | 우리 회사가 찜했는지. 비로그인이면 `false` (FR-WATCH-01.4, 구현 전까지는 늘 `false`) |
-| `memo` | string \| null | 찜한 메모. 찜하지 않았거나 비로그인이면 `null` (FR-WATCH-01.4, 구현 전까지는 늘 `null`) |
+| `watched` | boolean | 우리 회사가 찜했는지 (포기한 찜도 `true`). 비로그인이면 `false` |
+| `memo` | string \| null | 우리 회사 찜의 메모. 찜하지 않았거나 메모가 없거나 비로그인이면 `null` |
 
 - 시각은 모두 `2026-11-11T10:00:00+09:00` 모양. 값이 `null`이어도 키는 늘 있다.
 - D-day 글자는 주지 않는다 (화면이 `closeAt`으로 계산). 자세한 경계는 `docs/requirements/BID.md` FR-BID-03.
@@ -343,7 +343,7 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 | `DELETE /api/checklist-items/{itemId}` | `null` | 기본 항목도 지울 수 있다 (제안, PLAN-02 `/req` 때 확인) |
 
 **공고 상세의 찜 필드** (아래 「할 일」 2번): `GET /api/bids/{bidNo}` 응답에 `watched` (boolean)·`memo` (string \| null)를 넣는다.
-로그인하지 않았거나 찜하지 않았으면 `false`·`null`. 메모 저장은 `PATCH /api/watches/{bidNo}/memo`라 상세에 `watchId`는 필요 없다 (D-37 1번). 상세 응답의 나머지 필드는 「공고 상세」 절. 1차 구현(FR-BID-03)은 로그인과 관계없이 늘 `false`·`null`이고, 채우기는 FR-WATCH-01.4가 한다 (backlog 11/30, FR-WATCH /req).
+로그인하지 않았거나 찜하지 않았으면 `false`·`null`. 메모 저장은 `PATCH /api/watches/{bidNo}/memo`라 상세에 `watchId`는 필요 없다 (D-37 1번). 상세 응답의 나머지 필드는 「공고 상세」 절. FR-WATCH-01.4가 채운다 (그 전 FR-BID-03은 로그인과 관계없이 늘 `false`·`null`이었다).
 
 ## 2차 API
 

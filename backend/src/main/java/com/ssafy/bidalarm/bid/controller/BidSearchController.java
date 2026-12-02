@@ -3,11 +3,14 @@ package com.ssafy.bidalarm.bid.controller;
 import com.ssafy.bidalarm.bid.dto.BidSearchRequest;
 import com.ssafy.bidalarm.bid.dto.BidSearchResponse;
 import com.ssafy.bidalarm.bid.service.BidSearchService;
+import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.response.ApiResponse;
+import com.ssafy.bidalarm.watch.service.WatchedBidMarker;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import jakarta.validation.Valid;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -38,14 +41,18 @@ public class BidSearchController {
       """;
 
   private final BidSearchService bidSearchService;
+  private final WatchedBidMarker watchedBidMarker;
 
-  public BidSearchController(BidSearchService bidSearchService) {
+  public BidSearchController(BidSearchService bidSearchService, WatchedBidMarker watchedBidMarker) {
     this.bidSearchService = bidSearchService;
+    this.watchedBidMarker = watchedBidMarker;
   }
 
   @Operation(
       summary = "공고 검색: 조건으로 공고 목록 조회",
-      description = "로그인 없이 부른다. 조건은 모두 선택이며 서로 AND. 기본은 마감 전 공고만, 최신순, 1쪽 20건. 잘못된 값은 400.",
+      description =
+          "로그인 없이 부른다. 조건은 모두 선택이며 서로 AND. 기본은 마감 전 공고만, 최신순, 1쪽 20건. 잘못된 값은 400."
+              + " 로그인하면(Authorization 헤더) 카드의 watched가 그 회사의 찜 여부다.",
       responses = {
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
             responseCode = "200",
@@ -63,7 +70,9 @@ public class BidSearchController {
                     examples = @ExampleObject(name = "잘못된 입력", value = INVALID_EXAMPLE)))
       })
   @GetMapping
-  public ApiResponse<BidSearchResponse> search(@Valid BidSearchRequest request) {
-    return ApiResponse.ok(bidSearchService.search(request.toCondition()));
+  public ApiResponse<BidSearchResponse> search(
+      @Valid BidSearchRequest request, @AuthenticationPrincipal AuthMember member) {
+    return ApiResponse.ok(
+        watchedBidMarker.mark(member, bidSearchService.search(request.toCondition())));
   }
 }

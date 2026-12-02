@@ -2,10 +2,13 @@ package com.ssafy.bidalarm.bid.controller;
 
 import com.ssafy.bidalarm.bid.dto.BidDetail;
 import com.ssafy.bidalarm.bid.service.BidDetailService;
+import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.response.ApiResponse;
+import com.ssafy.bidalarm.watch.service.WatchedBidMarker;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -48,14 +51,17 @@ public class BidDetailController {
       """;
 
   private final BidDetailService bidDetailService;
+  private final WatchedBidMarker watchedBidMarker;
 
-  public BidDetailController(BidDetailService bidDetailService) {
+  public BidDetailController(BidDetailService bidDetailService, WatchedBidMarker watchedBidMarker) {
     this.bidDetailService = bidDetailService;
+    this.watchedBidMarker = watchedBidMarker;
   }
 
   @Operation(
       summary = "공고 상세: 공고번호로 최신 차수 상세 조회",
-      description = "로그인 없이 부른다. 공고번호 앞뒤 공백 정리와 대문자 변환은 서버가 한다. 최신 차수를 돌려주고, 취소·마감 지난 공고도 나온다.",
+      description =
+          "로그인 없이 부른다. 공고번호 앞뒤 공백 정리와 대문자 변환은 서버가 한다. 최신 차수를 돌려주고, 취소·마감 지난 공고도 나온다. 로그인하면(Authorization 헤더) watched·memo가 그 회사의 찜 여부와 메모다.",
       responses = {
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
             responseCode = "200",
@@ -80,7 +86,8 @@ public class BidDetailController {
                     examples = @ExampleObject(name = "잘못된 입력", value = INVALID_EXAMPLE)))
       })
   @GetMapping("/{bidNo}")
-  public ApiResponse<BidDetail> getDetail(@PathVariable String bidNo) {
-    return ApiResponse.ok(bidDetailService.getDetail(bidNo));
+  public ApiResponse<BidDetail> getDetail(
+      @PathVariable String bidNo, @AuthenticationPrincipal AuthMember member) {
+    return ApiResponse.ok(watchedBidMarker.mark(member, bidDetailService.getDetail(bidNo)));
   }
 }
