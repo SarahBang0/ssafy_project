@@ -178,3 +178,4 @@
 | 2026-12-02 | FR-DATA-09.6 | `InitialPreSpecLoader`·`InitialPreSpecLoadRunner`도 공고 `InitialBidLoader`·`InitialLoadRunner`와 같은 모양이다 (이력 판정 메서드·결과 타입·플래그만 다름). 바로 위 09.5 줄의 공통화 때 같이 합친다 (09.6 구현 보고) | 개선 | |
 | 2026-12-02 | FR-DATA-09.5 | (처리) 위 11/30 FR-DATA-01.6 「`build.gradle` test에 mockito-core를 `-javaagent`로」 → #377로 넣음 (12/02 같은 멈춤이 네 번 재발, 트러블슈팅 12/02 기록) | 개선 | 처리 |
 | 2026-12-02 | FR-DATA-05.5 | (처리) 위 11/30 FR-DATA-01.5 「SUCCESS 행 INSERT만 실패하면 구간을 담은 ERROR 로그가 없다」 → 05.5에서 SUCCESS 기록 실패도 구간을 담은 ERROR 로그를 남긴다 (행은 RUNNING으로 남음, 정리는 05.8) | 개선 | 처리 |
+| 2026-12-02 | FR-MATCH-01.6 | 맞춤 사전규격 조회 테스트에 관심 키워드의 `%`·`_` 글자와 제외 키워드의 대소문자 무시가 없다 (`RecommendedPreSpecReaderTest`는 제외 `%`·관심 대소문자만). 공고와 같은 `KeywordWords`·같은 SQL 모양이라 급하지 않다. 한 건씩 더한다 (#422 예진 참고) | 개선 | |
