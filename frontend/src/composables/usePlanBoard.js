@@ -105,6 +105,14 @@ export function usePlanBoard() {
       card.checklistDone = Math.min(Math.max(card.checklistDone + delta, 0), card.checklistTotal)
   }
 
+  // 그 카드의 전체 수를 deltaTotal, 완료 수를 deltaDone만큼 바꾼다 (FR-PLAN-02.9 항목 추가·삭제). 전체는 0 이상, 완료는 0 이상 전체 이하로 자른다 (안전망).
+  function addChecklistTotal(watchId, deltaTotal, deltaDone) {
+    const card = items.value.find((item) => item.watchId === watchId)
+    if (!card) return
+    card.checklistTotal = Math.max(card.checklistTotal + deltaTotal, 0)
+    card.checklistDone = Math.min(Math.max(card.checklistDone + deltaDone, 0), card.checklistTotal)
+  }
+
   return {
     loading,
     error,
@@ -117,5 +125,6 @@ export function usePlanBoard() {
     move,
     setChecklistCount,
     addChecklistDone,
+    addChecklistTotal,
   }
 }
