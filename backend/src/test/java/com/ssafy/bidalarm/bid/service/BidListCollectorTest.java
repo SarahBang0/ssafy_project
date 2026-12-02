@@ -17,6 +17,8 @@ import com.ssafy.bidalarm.global.client.G2bBidClient;
 import com.ssafy.bidalarm.global.client.G2bBidNotice;
 import com.ssafy.bidalarm.global.client.G2bBidPage;
 import com.ssafy.bidalarm.global.client.G2bCallException;
+import com.ssafy.bidalarm.global.client.G2bRetryPolicy;
+import com.ssafy.bidalarm.global.client.RetryCounter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -36,7 +38,7 @@ class BidListCollectorTest {
   @BeforeEach
   void setUp() {
     client = mock(G2bBidClient.class);
-    collector = new BidListCollector(client);
+    collector = new BidListCollector(client, new G2bRetryPolicy(d -> {}));
   }
 
   private static List<G2bBidNotice> notices(String prefix, int count) {
@@ -302,5 +304,144 @@ class BidListCollectorTest {
         .isInstanceOfSatisfying(
             G2bApiException.class, e -> assertThat(e.isQuotaExceeded()).isTrue());
     verify(client, never()).fetchPage("202611130000", "202611150000", 1, ROWS);
+  }
+
+  // FR-DATA-05.4
+  @Test
+  void 둘째_쪽이_호출_예외_뒤_성공하면_두_쪽을_합치고_재시도_수를_센다() {
+    // Given
+    givenPage(1, 1000, notices("p1", 999));
+    when(client.fetchPage(BGN, END, 2, ROWS))
+        .thenThrow(new G2bCallException("타임아웃", null))
+        .thenReturn(new G2bBidPage("00", 1000, 2, ROWS, notices("p2", 1)));
+    RetryCounter counter = new RetryCounter();
+
+    // When
+    CollectedBids result = collector.collect(BGN, END, counter);
+
+    // Then
+    assertThat(result.items()).hasSize(1000);
+    assertThat(result.callCount()).isEqualTo(2);
+    assertThat(counter.count()).isEqualTo(1);
+    verify(client, times(1)).fetchPage(BGN, END, 1, ROWS);
+    verify(client, times(2)).fetchPage(BGN, END, 2, ROWS);
+  }
+
+  // FR-DATA-05.4
+  @Test
+  void 첫째_쪽이_호출_예외_뒤_성공하면_재시도한_쪽의_총건수로_쪽_수를_정한다() {
+    // Given
+    when(client.fetchPage(BGN, END, 1, ROWS))
+        .thenThrow(new G2bCallException("타임아웃", null))
+        .thenReturn(new G2bBidPage("00", 1000, 1, ROWS, notices("p1", 999)));
+    givenPage(2, 1000, notices("p2", 1));
+    RetryCounter counter = new RetryCounter();
+
+    // When
+    CollectedBids result = collector.collect(BGN, END, counter);
+
+    // Then
+    assertThat(result.items()).hasSize(1000);
+    assertThat(result.callCount()).isEqualTo(2);
+    assertThat(counter.count()).isEqualTo(1);
+  }
+
+  // FR-DATA-05.4
+  @Test
+  void 둘째_쪽이_계속_호출_예외면_마지막_예외를_던지고_셋째_쪽은_부르지_않는다() {
+    // Given
+    G2bCallException e1 = new G2bCallException("실패1", null);
+    G2bCallException e2 = new G2bCallException("실패2", null);
+    G2bCallException e3 = new G2bCallException("실패3", null);
+    G2bCallException e4 = new G2bCallException("실패4", null);
+    givenPage(1, 2000, notices("p1", 999));
+    when(client.fetchPage(BGN, END, 2, ROWS)).thenThrow(e1, e2, e3, e4);
+    RetryCounter counter = new RetryCounter();
+
+    // When / Then
+    assertThatThrownBy(() -> collector.collect(BGN, END, counter)).isSameAs(e4);
+    verify(client, times(4)).fetchPage(BGN, END, 2, ROWS);
+    verify(client, never()).fetchPage(BGN, END, 3, ROWS);
+    assertThat(counter.count()).isEqualTo(3);
+  }
+
+  // FR-DATA-05.4
+  @Test
+  void 둘째_쪽이_한도초과_22면_재시도하지_않고_같은_예외를_던진다() {
+    // Given
+    G2bApiException quota = new G2bApiException("22", "LIMITED NUMBER OF SERVICE REQUESTS EXCEEDS");
+    givenPage(1, 2000, notices("p1", 999));
+    when(client.fetchPage(BGN, END, 2, ROWS)).thenThrow(quota);
+    RetryCounter counter = new RetryCounter();
+
+    // When / Then
+    assertThatThrownBy(() -> collector.collect(BGN, END, counter)).isSameAs(quota);
+    verify(client, times(1)).fetchPage(BGN, END, 2, ROWS);
+    verify(client, never()).fetchPage(BGN, END, 3, ROWS);
+    assertThat(counter.count()).isEqualTo(0);
+  }
+
+  // FR-DATA-05.4
+  @Test
+  void 여러_창의_재시도_수는_한_카운터에_합쳐진다() {
+    // Given
+    G2bCallException failure = new G2bCallException("타임아웃", null);
+    when(client.fetchPage("202611010000", "202611070000", 1, ROWS))
+        .thenThrow(failure)
+        .thenReturn(new G2bBidPage("00", 1, 1, ROWS, notices("w1", 1)));
+    when(client.fetchPage("202611070000", "202611130000", 1, ROWS))
+        .thenReturn(new G2bBidPage("00", 1, 1, ROWS, notices("w2", 1)));
+    when(client.fetchPage("202611130000", "202611140000", 1, ROWS))
+        .thenThrow(failure, failure)
+        .thenReturn(new G2bBidPage("00", 1, 1, ROWS, notices("w3", 1)));
+    RetryCounter counter = new RetryCounter();
+
+    // When
+    CollectedBids result = collector.collect("202611010000", "202611140000", counter);
+
+    // Then
+    assertThat(result.items())
+        .extracting(G2bBidNotice::bidNtceNo)
+        .containsExactly("w1-0", "w2-0", "w3-0");
+    assertThat(result.callCount()).isEqualTo(3);
+    assertThat(counter.count()).isEqualTo(3);
+  }
+
+  // FR-DATA-05.4
+  @Test
+  void 둘째_창이_계속_예외면_마지막_예외를_던지고_셋째_창은_부르지_않으며_앞창_재시도도_센다() {
+    // Given
+    G2bCallException e1 = new G2bCallException("실패1", null);
+    G2bCallException e2 = new G2bCallException("실패2", null);
+    G2bCallException e3 = new G2bCallException("실패3", null);
+    G2bCallException e4 = new G2bCallException("실패4", null);
+    when(client.fetchPage("202611010000", "202611070000", 1, ROWS))
+        .thenThrow(new G2bCallException("한 번", null))
+        .thenReturn(new G2bBidPage("00", 0, 1, ROWS, List.of()));
+    when(client.fetchPage("202611070000", "202611130000", 1, ROWS)).thenThrow(e1, e2, e3, e4);
+    RetryCounter counter = new RetryCounter();
+
+    // When / Then
+    assertThatThrownBy(() -> collector.collect("202611010000", "202611140000", counter))
+        .isSameAs(e4);
+    verify(client, never()).fetchPage("202611130000", "202611140000", 1, ROWS);
+    assertThat(counter.count()).isEqualTo(4);
+  }
+
+  // FR-DATA-05.4
+  @Test
+  void 카운터_없는_collect도_재시도하고_수는_버린다() {
+    // Given
+    givenPage(1, 1000, notices("p1", 999));
+    when(client.fetchPage(BGN, END, 2, ROWS))
+        .thenThrow(new G2bCallException("타임아웃", null))
+        .thenReturn(new G2bBidPage("00", 1000, 2, ROWS, notices("p2", 1)));
+
+    // When
+    CollectedBids result = collector.collect(BGN, END);
+
+    // Then
+    assertThat(result.items()).hasSize(1000);
+    assertThat(result.callCount()).isEqualTo(2);
   }
 }

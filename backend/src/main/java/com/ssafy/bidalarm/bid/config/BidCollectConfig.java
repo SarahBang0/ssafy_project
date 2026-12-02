@@ -4,6 +4,7 @@ import com.ssafy.bidalarm.bid.service.BidListCollector;
 import com.ssafy.bidalarm.bid.service.BidNoticeCleaner;
 import com.ssafy.bidalarm.bid.service.CollectRangeCalculator;
 import com.ssafy.bidalarm.global.client.G2bBidClient;
+import com.ssafy.bidalarm.global.client.G2bRetryPolicy;
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -18,8 +19,8 @@ public class BidCollectConfig {
   }
 
   @Bean
-  public BidListCollector bidListCollector(G2bBidClient client) {
-    return new BidListCollector(client);
+  public BidListCollector bidListCollector(G2bBidClient client, G2bRetryPolicy retryPolicy) {
+    return new BidListCollector(client, retryPolicy);
   }
 
   @Bean
