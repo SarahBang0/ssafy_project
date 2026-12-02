@@ -1,5 +1,5 @@
 # FR-DATA-05.8 재기동: 남은 RUNNING 정리 + 시작 직후 한 회차
-이슈 #401 · PR (미정, #434 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-05.8」](../../requirements/DATA.md) · 커밋 케이스 표 35ce6af / Red 5a8fb62 / Green 15d2096 · `--fast`
+이슈 #401 · PR #436 (#434 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-05.8」](../../requirements/DATA.md) · 커밋 케이스 표 35ce6af / Red 5a8fb62 / Green 15d2096 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 | 질문 | 대안 | 고른 것 | 이유 |
