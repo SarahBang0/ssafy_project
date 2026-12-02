@@ -1,5 +1,5 @@
 # FR-MATCH-01.5 `GET /api/bids/recommended`
-이슈 #384 · PR (미정) · 수용 기준 [MATCH.md 「FR-MATCH-01.5」](../../requirements/MATCH.md) (정한 것 9·12·13번) · 커밋 Red `884fe72` / Green `17a62e5` · `--fast`
+이슈 #384 · PR #408 (#405 위에 쌓음) · 수용 기준 [MATCH.md 「FR-MATCH-01.5」](../../requirements/MATCH.md) (정한 것 9·12·13번) · 커밋 Red `884fe72` / Green `17a62e5` · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 새로 물은 것 없음. 페이지 규칙(정한 것 9번, 검색과 같음), 로그인 필수·공개 규칙(13번), `watched`를 컨트롤러가 마커로 채우는 것(01.4 빈틈 질문)이 이미 정해져 있다.
