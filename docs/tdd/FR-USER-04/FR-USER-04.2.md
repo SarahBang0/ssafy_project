@@ -1,5 +1,5 @@
 # FR-USER-04.2 키워드·분류 정리·검사 (단위)
-이슈 #357 · PR (미정) · 수용 기준 [USER.md 「FR-USER-04.2」](../../requirements/USER.md) (정한 것 1·2·4·13·14번) · 커밋 Red `c251e45` / Green `fbeb997` · `--fast`
+이슈 #357 · PR #367 (#361 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-04.2」](../../requirements/USER.md) (정한 것 1·2·4·13·14번) · 커밋 Red `c251e45` / Green `fbeb997` · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 | 질문 | 대안 | 고른 것 | 이유 |
