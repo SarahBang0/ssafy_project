@@ -1,5 +1,5 @@
 # FR-DATA-05.2 재시도 정책
-이슈 #395 · PR (미정, 05.1 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-05.2」](../../requirements/DATA.md) · 커밋 케이스 표 (미정) / Red (미정) / Green (미정) · `--fast`
+이슈 #395 · PR (미정, 05.1 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-05.2」](../../requirements/DATA.md) · 커밋 케이스 표 59dc0c7 / Red 516153b / Green ff18214 / Refactor e8cb74e · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 | 질문 | 대안 | 고른 것 | 이유 |
@@ -22,3 +22,6 @@
 | 6 | 경계 | `G2bCallException` e1 → 대기 5초 → e2 → 두 번째 대기(15초)에서 인터럽트 | `call` | e2와 같은 객체를 던짐, 호출 2번, counter 1, 대기 기록 [5, 15], 현재 스레드 인터럽트 표시 true |
 | 7 | 경계 | `G2bCallException` 1번 → `G2bApiException("22")` | `call` | 22 예외와 같은 객체, 호출 2번, counter 1, 대기 [5] (중간에 22가 와도 바로 멈춤) |
 | 8 | 정상 | 같은 counter로 두 번: ① 1번 실패 뒤 성공 ② 계속 실패 | `call` ①, `call` ② (예외) | ② 예외 뒤 counter 4 (1 + 3, 예외로 끝나도 합을 읽음) |
+
+## 결과
+테스트 10/10 통과 (케이스 8개, 케이스 4·5를 `assertNoRetry`로 4개 테스트로 나눔, 전체 백엔드 1159) · 리뷰 ✅ 반려 0 · Red 뒤 테스트 변경 없음 · Red 때 처음부터 통과 0 · 리팩터링 제안 2건: `call` 안 두 겹 `try`의 대기·인터럽트 처리를 `sleepOrRethrow`로 분리 → 적용 (e8cb74e, 지은), WARN의 3은 `WAITS.size()`라 그대로 → 할 일 없음 · 범위 밖 발견 없음
