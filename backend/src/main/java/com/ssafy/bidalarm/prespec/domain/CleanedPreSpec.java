@@ -20,4 +20,36 @@ public record CleanedPreSpec(
   public boolean hasRequired() {
     return preSpecNo != null && title != null;
   }
+
+  /** 원문(raw_json)만 null로 바꾼 사본. 정제 칼럼만 비교할 때 쓴다 (FR-DATA-05.6). */
+  public CleanedPreSpec withoutRawJson() {
+    return new CleanedPreSpec(
+        preSpecNo,
+        title,
+        orderAgencyName,
+        demandAgencyName,
+        budgetAmount,
+        opinionCloseAt,
+        registeredAt,
+        changedAt,
+        bidNoticeNos,
+        specDocUrl,
+        null);
+  }
+
+  /** bid_notice_nos를 바꾼 사본. */
+  public CleanedPreSpec withBidNoticeNos(String value) {
+    return new CleanedPreSpec(
+        preSpecNo,
+        title,
+        orderAgencyName,
+        demandAgencyName,
+        budgetAmount,
+        opinionCloseAt,
+        registeredAt,
+        changedAt,
+        value,
+        specDocUrl,
+        rawJson);
+  }
 }

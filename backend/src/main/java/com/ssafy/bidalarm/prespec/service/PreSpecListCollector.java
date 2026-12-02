@@ -27,12 +27,17 @@ public class PreSpecListCollector {
   }
 
   public CollectedPreSpecs collect(String inqryBgnDt, String inqryEndDt, RetryCounter counter) {
-    G2bPreSpecPage first = client.fetchPage(inqryBgnDt, inqryEndDt, 1, ROWS);
+    G2bPreSpecPage first = fetch(inqryBgnDt, inqryEndDt, 1, counter);
     List<G2bPreSpec> items = new ArrayList<>(first.items());
     int pages = Math.max(1, (first.totalCount() + ROWS - 1) / ROWS);
     for (int pageNo = 2; pageNo <= pages; pageNo++) {
-      items.addAll(client.fetchPage(inqryBgnDt, inqryEndDt, pageNo, ROWS).items());
+      items.addAll(fetch(inqryBgnDt, inqryEndDt, pageNo, counter).items());
     }
     return new CollectedPreSpecs(items, pages);
+  }
+
+  private G2bPreSpecPage fetch(
+      String inqryBgnDt, String inqryEndDt, int pageNo, RetryCounter counter) {
+    return retryPolicy.call(() -> client.fetchPage(inqryBgnDt, inqryEndDt, pageNo, ROWS), counter);
   }
 }

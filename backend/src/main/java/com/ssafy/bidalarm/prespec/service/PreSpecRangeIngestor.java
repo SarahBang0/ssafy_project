@@ -26,9 +26,16 @@ public class PreSpecRangeIngestor {
   }
 
   public PreSpecIngestResult ingest(CollectRange range, CollectTally tally) {
-    CollectedPreSpecs collected = collector.collect(range.startParam(), range.endParam());
+    CollectedPreSpecs collected =
+        collector.collect(range.startParam(), range.endParam(), tally.retryCounter());
     List<CleanedPreSpec> cleaned = collected.items().stream().map(cleaner::clean).toList();
     PreSpecSaveResult saveResult = saver.save(cleaned);
-    return new PreSpecIngestResult(collected.callCount(), saveResult.saved(), saveResult.skipped());
+    tally.add(saveResult.inserted(), saveResult.updated(), saveResult.skipped());
+    return new PreSpecIngestResult(
+        collected.callCount(),
+        saveResult.saved(),
+        saveResult.skipped(),
+        saveResult.inserted(),
+        saveResult.updated());
   }
 }
