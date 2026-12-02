@@ -6,7 +6,7 @@ import org.springframework.http.HttpStatus;
 public enum ErrorCode {
   INVALID_INPUT(HttpStatus.BAD_REQUEST, "요청 값이 올바르지 않습니다."),
   UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "로그인이 필요해요"),
-  FORBIDDEN(HttpStatus.INTERNAL_SERVER_ERROR, ""),
+  FORBIDDEN(HttpStatus.FORBIDDEN, "권한이 없어요"),
   BID_NOT_FOUND(HttpStatus.NOT_FOUND, "공고를 찾을 수 없습니다."),
   PRE_SPEC_NOT_FOUND(HttpStatus.NOT_FOUND, "사전규격을 찾을 수 없습니다."),
   WATCH_NOT_FOUND(HttpStatus.NOT_FOUND, "찜을 찾을 수 없습니다."),
