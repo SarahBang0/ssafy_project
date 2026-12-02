@@ -368,6 +368,8 @@
 - 필수값 없는 건은 저장하지 않고 사전규격번호(없으면 09.4가 목록 순서로 센 순번, 1부터)와 WARN. 정상 2건 + 사업명 빈 1건 → 2건 저장, 건너뜀 1건, 예외 없음.
 - 한 트랜잭션: DB 예외면 이번 저장으로 바뀐 행이 없다 (`@SpringBootTest`).
 - `watch` 행(FK 참조)이 있는 `pre_spec_no`를 다시 저장해도 예외가 없고 `watch` 행이 그대로다 (DELETE·REPLACE가 아니라 UPDATE).
+- (/tdd 12/02) 다시 저장할 때 이번 값이 NULL이면 그 칸도 NULL로 덮는다. 단 `bid_notice_nos`는 이번 값이 NULL이면 있던 값을 유지한다 (본공고 연결이 사라지지 않게, 지은).
+- (/tdd 12/02) 저장 SQL은 새 `prespec/mapper/PreSpecMapper`, 결과는 새 `PreSpecSaveResult`(저장·건너뜀 건수). 공고 `SaveResult`는 쓰지 않는다 (정한 것 5번).
 
 ### FR-DATA-09.5 한 회차 실행 + 2시간마다
 - 마지막 성공 = `collect_log`의 `job_type`='PRE_SPEC'·`status`='SUCCESS' 중 `range_end` 최댓값. BID·FAILED·RUNNING 행은 무시한다.
