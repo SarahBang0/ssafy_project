@@ -82,6 +82,7 @@ H2에 `bid_notice`를 직접 넣고 고정 시각 2026-12-03 10:00 KST로 본다
   5. `items[].watched`: 우리 회사가 찜한 공고는 `true`, 아닌 공고는 `false` (정한 것 12번, `WatchedBidMarker` 맞춤용 메서드).
   6. 회원이 ACTIVE가 아니면 401 `UNAUTHORIZED` (조건 서비스가 던지는 그대로).
   7. 구성원도 같은 회사 조건으로 같은 결과. 다른 회사 조건·찜이 섞이지 않는다.
+  - → (12/02 `/tdd` 빈틈 질문) `watched`는 홈·검색·상세처럼 컨트롤러가 `WatchedBidMarker.mark(member, 맞춤 응답)`으로 채운다. 01.4는 서비스 조립(`watched=false`)과 마커의 맞춤 메서드를 각각 단위 테스트하고, 둘을 잇는 것은 01.5.
 - 범위 밖: 사전규격(01.6), 컨트롤러·보안(01.5).
 
 ### FR-MATCH-01.5 `GET /api/bids/recommended`
@@ -93,6 +94,7 @@ H2에 `bid_notice`를 직접 넣고 고정 시각 2026-12-03 10:00 KST로 본다
   4. `/api/bids/recommended`를 공고번호로 읽지 않는다 (상세 `GET /api/bids/{bidNo}`보다 먼저 맞는다).
   5. 헤더 없이 `GET /api/bids`·`/api/bids/categories`·`/api/bids/{bidNo}`는 여전히 200 (공개 유지).
   6. 컨트롤러는 `AuthMember`와 `page`·`size`만 서비스에 넘긴다.
+  - → (12/02 01.4 빈틈 질문) 서비스 응답을 `WatchedBidMarker.mark(member, …)`에 넘겨 `watched`를 채운 뒤 내려준다 (홈·검색과 같다).
 - 범위 밖: 그 밖의 보안 규칙 변경.
 
 ### FR-MATCH-01.6 사전규격 「곧 나올 공고」
