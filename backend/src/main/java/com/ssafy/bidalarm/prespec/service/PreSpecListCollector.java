@@ -3,6 +3,8 @@ package com.ssafy.bidalarm.prespec.service;
 import com.ssafy.bidalarm.global.client.G2bPreSpec;
 import com.ssafy.bidalarm.global.client.G2bPreSpecClient;
 import com.ssafy.bidalarm.global.client.G2bPreSpecPage;
+import com.ssafy.bidalarm.global.client.G2bRetryPolicy;
+import com.ssafy.bidalarm.global.client.RetryCounter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -13,11 +15,18 @@ public class PreSpecListCollector {
 
   private final G2bPreSpecClient client;
 
-  public PreSpecListCollector(G2bPreSpecClient client) {
+  private final G2bRetryPolicy retryPolicy;
+
+  public PreSpecListCollector(G2bPreSpecClient client, G2bRetryPolicy retryPolicy) {
     this.client = client;
+    this.retryPolicy = retryPolicy;
   }
 
   public CollectedPreSpecs collect(String inqryBgnDt, String inqryEndDt) {
+    return collect(inqryBgnDt, inqryEndDt, new RetryCounter());
+  }
+
+  public CollectedPreSpecs collect(String inqryBgnDt, String inqryEndDt, RetryCounter counter) {
     G2bPreSpecPage first = client.fetchPage(inqryBgnDt, inqryEndDt, 1, ROWS);
     List<G2bPreSpec> items = new ArrayList<>(first.items());
     int pages = Math.max(1, (first.totalCount() + ROWS - 1) / ROWS);

@@ -1,6 +1,7 @@
 package com.ssafy.bidalarm.prespec.service;
 
 import com.ssafy.bidalarm.bid.service.CollectRange;
+import com.ssafy.bidalarm.global.collect.CollectTally;
 import com.ssafy.bidalarm.prespec.domain.CleanedPreSpec;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -21,6 +22,10 @@ public class PreSpecRangeIngestor {
   }
 
   public PreSpecIngestResult ingest(CollectRange range) {
+    return ingest(range, new CollectTally());
+  }
+
+  public PreSpecIngestResult ingest(CollectRange range, CollectTally tally) {
     CollectedPreSpecs collected = collector.collect(range.startParam(), range.endParam());
     List<CleanedPreSpec> cleaned = collected.items().stream().map(cleaner::clean).toList();
     PreSpecSaveResult saveResult = saver.save(cleaned);
