@@ -7,7 +7,7 @@ argument-hint: PR 번호 (여러 개 가능, 예: 464 465)
 코드는 고치지 않는다. 판정 기준과 근거 표 규칙의 원본은 `docs/conventions.md` 5장이다 (D-60·D-67·D-70).
 
 ## 1. 모으기 (PR마다, 한 번에 병렬로)
-- `gh pr view <번호> --json state,author,title,body,baseRefName,headRefOid,mergeable,files,reviews,comments,statusCheckRollup`, 줄 댓글 `gh api repos/{owner}/{repo}/pulls/<번호>/comments`
+- `gh pr view <번호> --json state,author,title,body,baseRefName,headRefOid,mergeable,files,reviews,comments,statusCheckRollup`, 줄 댓글 `gh api --paginate repos/{owner}/{repo}/pulls/<번호>/comments`
 - 내 PR이면 이 스킬이 아니라 `/merge-check`다. 이미 머지·닫힌 PR은 그렇다고 알리고 뺀다.
 - 다른 PR 위에 쌓은 PR이면 앞 PR을 먼저 본다.
 
