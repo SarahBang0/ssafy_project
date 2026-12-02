@@ -155,6 +155,9 @@ abstract class WatchApiTestBase {
   /** 테스트마다 {@link #insertExtraBid}로 마감·차수를 정해 넣는 공고 (FR-WATCH-03.2). */
   static final String EXTRA = "R26BK00000011";
 
+  /** 목록 테스트용 사전규격 번호 접두사 (FR-WATCH-03.4). {@link #listPreSpecNo}. {@link #clean}이 이 접두사로 지운다. */
+  private static final String LIST_PRE_SPEC_PREFIX = "R26BD000002";
+
   /** 마감이 다른 공고를 여럿 넣는 정렬·페이지 테스트용 번호 수 (FR-WATCH-03.3). {@link #sortBidNo}. */
   private static final int SORT_BID_COUNT = 30;
 
@@ -220,6 +223,7 @@ abstract class WatchApiTestBase {
         PRE_SPEC,
         PRE_SPEC_LINKED,
         PRE_SPEC_PAST);
+    jdbc.update("DELETE FROM pre_spec WHERE pre_spec_no LIKE ?", LIST_PRE_SPEC_PREFIX + "%");
     jdbc.update("DELETE FROM member WHERE id IN (?, ?, ?)", KIM, LEE, PARK);
     jdbc.update("DELETE FROM company WHERE id IN (?, ?)", COMPANY_A, COMPANY_B);
   }
@@ -367,6 +371,11 @@ abstract class WatchApiTestBase {
   /** 정렬·페이지 테스트용 공고 번호. n은 1~{@value #SORT_BID_COUNT}. */
   static String sortBidNo(int n) {
     return String.format("R26BK%08d", 100 + n);
+  }
+
+  /** 사전규격 목록 테스트용 사전규격 번호 (FR-WATCH-03.4). n은 1~99. 13자. */
+  static String listPreSpecNo(int n) {
+    return String.format("R26BD%08d", 200 + n);
   }
 
   /** 목록 응답 items의 공고번호를 나온 순서대로 돌려준다. */

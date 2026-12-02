@@ -2,10 +2,8 @@ package com.ssafy.bidalarm.watch.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
-import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.hasSize;
-import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -263,22 +261,28 @@ class WatchListTest extends WatchApiTestBase {
 
   // 9
   @Test
-  @DisplayName("[9] 사전규격 찜은 items·totalCount에 없다 (03.4 전)")
-  void 사전규격_찜은_목록에_없다() throws Exception {
+  @DisplayName("[9] 사전규격 찜도 items·totalCount에 든다 (FR-WATCH-03.4가 바꿈)")
+  void 사전규격_찜도_목록에_든다() throws Exception {
     // Given 김철수 회사가 사전규격 1과 공고 1을 찜
-    insertPreSpecWatch(COMPANY_A, PRE_SPEC, KIM);
+    long preSpecWatchId = insertPreSpecWatch(COMPANY_A, PRE_SPEC, KIM);
     long bidWatchId = insertBidWatch(COMPANY_A, MAIN, KIM);
 
     // When
     ResultActions result = getWatches(김철수());
 
-    // Then 공고 찜만
+    // Then 두 종류 모두 (순서는 03.4 정렬 테스트가 본다)
     result
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.data.items", hasSize(1)))
-        .andExpect(jsonPath("$.data.items[0].watchId").value(bidWatchId))
-        .andExpect(jsonPath("$.data.items[*].targetType", everyItem(is("BID"))))
-        .andExpect(jsonPath("$.data.totalCount").value(1));
+        .andExpect(jsonPath("$.data.items", hasSize(2)))
+        .andExpect(
+            jsonPath(
+                "$.data.items[?(@.watchId == %d)].targetType".formatted(bidWatchId),
+                contains("BID")))
+        .andExpect(
+            jsonPath(
+                "$.data.items[?(@.watchId == %d)].targetType".formatted(preSpecWatchId),
+                contains("PRE_SPEC")))
+        .andExpect(jsonPath("$.data.totalCount").value(2));
   }
 
   // 10

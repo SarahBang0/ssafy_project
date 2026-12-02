@@ -4,30 +4,46 @@
 
   <resultMap id="bidNoticeMap" type="com.ssafy.bidalarm.bid.domain.BidNotice" autoMapping="true"/>
 
-  <resultMap id="bidRowMap" type="com.ssafy.bidalarm.watch.domain.WatchBidRow">
+  <resultMap id="preSpecMap" type="com.ssafy.bidalarm.prespec.domain.PreSpec" autoMapping="true"/>
+
+  <!-- 한 줄은 공고 찜이거나 사전규격 찜이다. 상대 쪽 칸은 모두 NULL이라 association이 null로 남는다. -->
+  <resultMap id="watchRowMap" type="com.ssafy.bidalarm.watch.domain.WatchRow">
     <id column="watch_id" property="watchId"/>
+    <result column="target_type" property="targetType"/>
     <result column="watch_status" property="status"/>
     <result column="watch_memo" property="memo"/>
     <result column="watch_gave_up_at" property="gaveUpAt"/>
     <association property="bid" resultMap="bidNoticeMap"/>
+    <association property="preSpec" resultMap="preSpecMap" columnPrefix="ps_"/>
   </resultMap>
 
-  <!-- 공고 컬럼은 HomeBidMapper의 noticeColumns와 같다. -->
-  <sql id="noticeColumns">
-    bn.id, bn.bid_no, bn.bid_ord, bn.status, bn.notice_kind, bn.is_renotice, bn.prev_bid_no,
-    bn.title, bn.demand_agency_code, bn.demand_agency_name, bn.notice_agency_code,
-    bn.notice_agency_name, bn.estimated_price, bn.budget_amount, bn.noticed_at, bn.close_at,
-    bn.open_at, bn.registered_at, bn.contract_method, bn.award_method_code,
-    bn.award_method_name, bn.category_no, bn.category_name, bn.category_lrg_name,
-    bn.category_mid_name, bn.detail_url, bn.collected_at
+  <!-- 사전규격 카드 컬럼. 공고 컬럼과 이름이 겹치지 않게 ps_ 접두어를 붙인다 (columnPrefix="ps_"로 읽는다). -->
+  <sql id="preSpecColumns">
+    ps.pre_spec_no AS ps_pre_spec_no, ps.title AS ps_title,
+    ps.demand_agency_name AS ps_demand_agency_name, ps.budget_amount AS ps_budget_amount,
+    ps.opinion_close_at AS ps_opinion_close_at, ps.registered_at AS ps_registered_at,
+    ps.spec_doc_url AS ps_spec_doc_url
   </sql>
 
   <!-- 최신 차수 bid_notice와 INNER JOIN: 공고 행이 없는 찜과 사전규격 찜(bid_no NULL)은 빠진다. -->
   <sql id="bidWatchFrom">
     FROM watch w
     JOIN bid_notice bn ON bn.bid_no = w.bid_no
+  </sql>
+
+  <sql id="bidWatchWhere">
     WHERE w.company_id = #{companyId}
       AND <include refid="com.ssafy.bidalarm.bid.mapper.BidNoticeMapper.latestOrdOnly"><property name="alias" value="bn"/></include>
+  </sql>
+
+  <!-- 사전규격 찜. fk_watch_pre_spec이 있어 pre_spec 행이 없는 찜은 없다. 공고 찜(pre_spec_no NULL)은 빠진다. -->
+  <sql id="preSpecWatchFrom">
+    FROM watch w
+    JOIN pre_spec ps ON ps.pre_spec_no = w.pre_spec_no
+  </sql>
+
+  <sql id="preSpecWatchWhere">
+    WHERE w.company_id = #{companyId}
   </sql>
 
   <!--
@@ -35,7 +51,7 @@
     - sort_zone: 마감 전(close_at >= now) 0, 마감 지남 1, close_at 없음 2
     - sort_key: 한 칸에 오름차순으로 담는다. 마감 전은 now부터 마감까지 남은 초, 마감 지남은 마감부터 now까지 지난 초
       (최근에 지난 것이 작다), 없음은 0. 정각은 마감 전이다.
-    03.4가 사전규격 찜에도 closeAt에 opinion_close_at을 넘겨 같은 두 컬럼을 만들어 UNION으로 합친다.
+    사전규격 찜(FR-WATCH-03.4)은 closeAt에 ps.opinion_close_at을 넘겨 같은 두 컬럼을 만들어 UNION으로 합친다.
     속성 closeAt: 마감 시각 컬럼 식 (예: bn.close_at). now는 서비스가 읽은 값을 #{now}로 받는다.
   -->
   <sql id="closeSortColumns">
@@ -45,19 +61,42 @@
          ELSE TIMESTAMPDIFF(SECOND, ${closeAt}, #{now}) END AS sort_key
   </sql>
 
-  <select id="findBidWatches" resultMap="bidRowMap">
-    SELECT w.id AS watch_id, w.status AS watch_status, w.memo AS watch_memo,
-           w.gave_up_at AS watch_gave_up_at,
-           <include refid="noticeColumns"/>,
-           <include refid="closeSortColumns"><property name="closeAt" value="bn.close_at"/></include>
-    <include refid="bidWatchFrom"/>
-    ORDER BY sort_zone ASC, sort_key ASC, w.id DESC
+  <!--
+    공고 찜과 사전규격 찜을 UNION ALL로 합쳐 마감순으로 정렬해 쪽을 자른다 (FR-WATCH-03.4).
+    두 갈래의 컬럼 수·순서·타입이 같아야 해서, 상대 쪽 테이블은 `LEFT JOIN … ON 1 = 0`으로 붙여
+    같은 컬럼 목록을 그대로 고른다 (값은 전부 NULL, 타입은 원래 컬럼 그대로).
+    바깥 SELECT는 파생 테이블(t)에서 정렬해 H2·MySQL에서 같게 동작한다.
+  -->
+  <select id="findWatches" resultMap="watchRowMap">
+    SELECT t.*
+    FROM (
+      SELECT w.id AS watch_id, 'BID' AS target_type, w.status AS watch_status,
+             w.memo AS watch_memo, w.gave_up_at AS watch_gave_up_at,
+             <include refid="com.ssafy.bidalarm.bid.mapper.HomeBidMapper.noticeColumns"/>,
+             <include refid="preSpecColumns"/>,
+             <include refid="closeSortColumns"><property name="closeAt" value="bn.close_at"/></include>
+      <include refid="bidWatchFrom"/>
+      LEFT JOIN pre_spec ps ON 1 = 0
+      <include refid="bidWatchWhere"/>
+      UNION ALL
+      SELECT w.id AS watch_id, 'PRE_SPEC' AS target_type, w.status AS watch_status,
+             w.memo AS watch_memo, w.gave_up_at AS watch_gave_up_at,
+             <include refid="com.ssafy.bidalarm.bid.mapper.HomeBidMapper.noticeColumns"/>,
+             <include refid="preSpecColumns"/>,
+             <include refid="closeSortColumns"><property name="closeAt" value="ps.opinion_close_at"/></include>
+      <include refid="preSpecWatchFrom"/>
+      LEFT JOIN bid_notice bn ON 1 = 0
+      <include refid="preSpecWatchWhere"/>
+    ) t
+    ORDER BY t.sort_zone ASC, t.sort_key ASC, t.watch_id DESC
     LIMIT #{limit} OFFSET #{offset}
   </select>
 
-  <select id="countBidWatches" resultType="long">
-    SELECT COUNT(*)
-    <include refid="bidWatchFrom"/>
+  <!-- findWatches와 같은 두 갈래의 건수 합. -->
+  <select id="countWatches" resultType="long">
+    SELECT
+      (SELECT COUNT(*) <include refid="bidWatchFrom"/> <include refid="bidWatchWhere"/>)
+      + (SELECT COUNT(*) <include refid="preSpecWatchFrom"/> <include refid="preSpecWatchWhere"/>)
   </select>
 
   <select id="findBidWatchesWithoutNotice" resultType="com.ssafy.bidalarm.watch.domain.BrokenWatch">
