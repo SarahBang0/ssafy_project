@@ -43,7 +43,8 @@
 | 공고 상세 | GET | `/api/bids/{bidNo}` | — | BID-03 |
 | 회사 프로필 ✏️ | GET / PUT | `/api/companies/me` | ✅ (수정은 대표) | USER-03 |
 | 회사 조건 ✏️ | GET / PUT | `/api/companies/me/conditions` | ✅ (수정은 대표) | USER-04 |
-| 맞춤 목록 (사전규격 포함) ✏️ | GET | `/api/bids/recommended?page=&size=` → `data: { preSpecs(최대 5, 첫 페이지만·나머지 `[]`), items, page, size, totalCount, collectedAt }` (D-27) | ✅ | MATCH-01 |
+| 맞춤 목록 ✏️ | GET | `/api/bids/recommended?sort=&page=&size=` → `data: { items, page, size, totalCount, collectedAt }` | ✅ | MATCH-01 |
+| 맞춤 사전규격 ✏️ | GET | `/api/prespecs/recommended?page=&size=` → `data: { items(PreSpecSummary), page, size, totalCount, collectedAt }` | ✅ | MATCH-01 |
 | 공고 찜 / 해제 ✏️ | POST / DELETE | `/api/watches/{bidNo}` | ✅ | WATCH-01 |
 | 사전규격 찜 / 해제 ✏️ | POST / DELETE | `/api/watches/pre-specs/{preSpecNo}` (D-30 2번, D-37 1번) | ✅ | WATCH-01 |
 | 메모 | PATCH | `/api/watches/{bidNo}/memo` · `/api/watches/pre-specs/{preSpecNo}/memo` (D-37 1번) | ✅ | WATCH-02 |
@@ -167,7 +168,7 @@
 - 시각은 모두 `2026-11-11T10:00:00+09:00` 모양. 값이 `null`이어도 키는 늘 있다.
 - D-day 글자는 주지 않는다 (화면이 `closeAt`으로 계산). 자세한 경계는 `docs/requirements/BID.md` FR-BID-03.
 
-### 사전규격 카드 `PreSpecSummary` (맞춤 목록 `preSpecs`, D-27)
+### 사전규격 카드 `PreSpecSummary` (맞춤 사전규격 `items`, D-27)
 
 | 필드 | 타입 | 뜻 (원천 필드) |
 |---|---|---|
@@ -263,14 +264,26 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
   - 403 `FORBIDDEN` 「대표만 수정할 수 있어요」: 구성원의 PUT (값이 틀리거나 본문이 없어도 403. JSON 깨짐·형식 오류는 누구든 400)
   - 400 `INVALID_INPUT`: 키워드·분류 길이·개수 초과 (칸마다 문구 6개, 예: 「관심 키워드는 한 개에 50자까지 넣을 수 있어요」·「관심 분류는 20개까지 넣을 수 있어요」, USER.md 정한 것 14번) · 같은 키워드가 관심과 제외에 둘 다 「같은 키워드를 관심과 제외에 둘 다 넣을 수 없어요」 · 예산 음수 「예산은 0원 이상으로 넣어 주세요」 · `budgetMin` > `budgetMax` 「예산 하한이 상한보다 클 수 없어요」 · 대표가 본문 없이 PUT · 저장 중 DB 중복 충돌 「같은 키워드가 들어 있어요」
 
-### 맞춤 목록 `GET /api/bids/recommended?page=&size=` (MATCH-01)
+### 맞춤 목록 `GET /api/bids/recommended?sort=&page=&size=` (MATCH-01)
 
 ```json
-{ "preSpecs": [PreSpecSummary], "items": [BidSummary + score], "page": 1, "size": 20, "totalCount": 0, "collectedAt": "2026-12-03T10:00:00+09:00" }
+{ "items": [BidSummary + score], "page": 1, "size": 20, "totalCount": 0, "collectedAt": "2026-12-03T10:00:00+09:00" }
 ```
-- `preSpecs`는 점수순 최대 5개, `page`가 1일 때만 채우고 그 뒤는 `[]` (D-27 3번). `items`는 점수순.
-- 조건이 모두 비었으면 200 + `items: []`·`preSpecs: []`·`totalCount: 0` (`page`·`size`·`collectedAt`은 정상). 화면은 내 조건 GET으로 「조건 없음」 안내를 정한다 (06 맞춤 목록 행, MATCH.md 정한 것 8번).
+- 사전규격은 이 응답에 없다. 아래 「맞춤 사전규격」으로 따로 받는다.
+- `sort`: `score`(기본, 점수 높은 순) · `closeAt`(마감 가까운 순, 마감 없음 맨 뒤) · `price`(표시 금액 높은 순, 금액 없음 맨 뒤). `closeAt`·`price`가 같으면 점수 높은 순 → 공고번호 순. 검색의 `latest`는 쓰지 않는다. 생략·빈 값은 `score`, 그 밖의 값은 400 `INVALID_INPUT`.
+- 조건이 모두 비었으면 200 + `items: []`·`totalCount: 0` (`page`·`size`·`collectedAt`은 정상). 화면은 내 조건 GET으로 「조건 없음」 안내를 정한다 (06 맞춤 목록 행, MATCH.md 정한 것 8번).
+- 대시보드 「마감이 가까운 맞춤 공고」는 `sort=closeAt&size=3`으로 받고, D-3 이내 거르기는 화면이 한다.
 - 로그인 필수 (Access 없음 401). 거르기·점수·정렬 규칙은 `docs/requirements/MATCH.md` FR-MATCH-01.
+
+### 맞춤 사전규격 `GET /api/prespecs/recommended?page=&size=` (MATCH-01)
+
+```json
+{ "items": [PreSpecSummary], "page": 1, "size": 20, "totalCount": 0, "collectedAt": "2026-12-03T10:00:00+09:00" }
+```
+- 회사 조건(제외 키워드·예산)으로 거르고 관심 키워드 점수 높은 순 → 등록일 최신 순. 점수는 내려주지 않는다. 본공고가 나온 것·의견 마감이 지난 것은 나오지 않는다.
+- `collectedAt`은 마지막 사전규격 수집 시각. 조건이 모두 비었으면 200 + `items: []`·`totalCount: 0`.
+- 대시보드 「곧 나올 사전규격」은 `size=3`, 「전체 보기」는 같은 API로 쪽을 넘긴다.
+- 로그인 필수 (Access 없음 401). 규칙은 `docs/requirements/MATCH.md` FR-MATCH-01.6~01.8.
 
 ### 찜·보드 (WATCH-01~03, PLAN-01·02, D-30·D-37)
 
