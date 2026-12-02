@@ -1,5 +1,5 @@
 # FR-USER-04.6 회사 조건 API 모듈 (프론트)
-이슈 #425 · PR (미정) · 수용 기준 [USER.md 「FR-USER-04.6」](../../requirements/USER.md) (요구사항 PR #431) · 커밋 Red e68dd96 / Green ee08f5b · `--fast`
+이슈 #425 · PR #447 · 수용 기준 [USER.md 「FR-USER-04.6」](../../requirements/USER.md) (요구사항 PR #431) · 커밋 Red e68dd96 / Green ee08f5b · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 | 질문 | 대안 | 고른 것 | 이유 |
