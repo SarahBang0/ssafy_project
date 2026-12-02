@@ -1,0 +1,186 @@
+<script setup>
+// FR-USER-05.11 마이페이지 「회원 탈퇴」 카드. 확인은 한 단계: 「탈퇴하기」 → 확인 창(안내·비밀번호 칸·취소·탈퇴).
+// 탈퇴 요청(withdraw)은 이 카드가 부른다. 비밀번호는 가공하지 않고 보내고, 규칙 검사 없이 비었는지만 본다.
+// 성공하면 스토어는 clear()만 한다 (logout API는 부르지 않는다: 서버가 이미 모든 세션을 지웠다).
+// 창은 「탈퇴했어요」 완료 상태로 바뀌고 「홈으로」를 눌러야 홈으로 간다. 요청 중·완료 상태에서는 창이 닫히지 않는다.
+import { nextTick, ref } from 'vue'
+import { useRouter } from 'vue-router'
+
+import { withdraw } from '@/api/members'
+import PasswordField from '@/components/mypage/PasswordField.vue'
+import { useAuthStore } from '@/stores/auth'
+
+const PASSWORD_EMPTY = '비밀번호를 입력해 주세요'
+const PASSWORD_WRONG = '현재 비밀번호가 맞지 않아요'
+const FORM_INVALID = '입력한 내용을 다시 확인해 주세요'
+const TRY_LATER = '잠시 후 다시 시도해 주세요'
+
+const auth = useAuthStore()
+const router = useRouter()
+
+const open = ref(false)
+const password = ref('')
+const passwordError = ref('')
+const formError = ref('')
+const saving = ref(false)
+const done = ref(false)
+const field = ref(null)
+const homeButton = ref(null)
+
+function reset() {
+  password.value = ''
+  passwordError.value = ''
+  formError.value = ''
+}
+
+function focusField() {
+  field.value?.focus()
+}
+
+function openDialog() {
+  open.value = true
+}
+
+// 「취소」·창 밖 클릭·Esc. 요청 중과 완료 상태는 persistent라 창 밖·Esc는 여기까지 오지 않는다.
+function onToggle(value) {
+  if (!value && (saving.value || done.value)) return
+  open.value = value
+  if (!value) reset()
+}
+
+function onInput(value) {
+  password.value = value
+  passwordError.value = ''
+}
+
+function showFailure(error) {
+  if (error?.status === 400 && error?.code === 'INVALID_CURRENT_PASSWORD') {
+    passwordError.value = PASSWORD_WRONG
+    password.value = ''
+    focusField()
+  } else if (error?.status === 400 && error?.code === 'INVALID_INPUT') {
+    formError.value = FORM_INVALID
+  } else {
+    formError.value = TRY_LATER
+  }
+}
+
+async function onSubmit() {
+  if (saving.value) return
+  formError.value = ''
+  passwordError.value = password.value === '' ? PASSWORD_EMPTY : ''
+  if (passwordError.value) {
+    focusField()
+    return
+  }
+
+  saving.value = true
+  try {
+    await withdraw(password.value)
+    auth.clear()
+    password.value = ''
+    done.value = true
+    // 누른 버튼이 사라지므로 포커스를 완료 상태의 버튼으로 옮긴다
+    await nextTick()
+    homeButton.value?.$el?.focus()
+  } catch (error) {
+    // 401은 인터셉터가 재발급하고 실패하면 스토어를 비우고 로그인으로 보낸다. 그 경우(로그인 상태가 빔)는 문구를 띄우지 않는다.
+    // 재발급은 됐는데 다시 보낸 요청이 또 401이면 로그인 상태가 그대로라 인터셉터가 보내지 않는다. 이때는 일반 실패와 같이 보인다.
+    if (error?.status === 401 && !auth.isLoggedIn) return
+    showFailure(error)
+  } finally {
+    saving.value = false
+  }
+}
+
+function goHome() {
+  router.replace('/')
+}
+</script>
+
+<template>
+  <v-card data-testid="mypage-card-withdraw" variant="outlined" class="pa-6 mb-4">
+    <h2 class="text-h6 font-weight-bold mb-2">회원 탈퇴</h2>
+    <p class="text-body-2 text-medium-emphasis mb-4">
+      탈퇴하면 이 계정으로 다시 로그인할 수 없어요.
+    </p>
+    <div class="d-flex justify-end">
+      <v-btn type="button" color="error" variant="outlined" rounded="pill" @click="openDialog">
+        탈퇴하기
+      </v-btn>
+    </div>
+
+    <v-dialog
+      :model-value="open"
+      :persistent="saving || done"
+      max-width="480"
+      aria-labelledby="withdraw-title"
+      @update:model-value="onToggle"
+      @after-enter="focusField"
+    >
+      <v-card class="pa-6">
+        <template v-if="!done">
+          <h2 id="withdraw-title" class="text-h6 font-weight-bold mb-2">회원 탈퇴</h2>
+          <form novalidate @submit.prevent="onSubmit">
+            <p class="text-body-2 mb-0">탈퇴하면 이 계정으로 다시 로그인할 수 없어요.</p>
+            <p class="text-body-2 mb-4">같은 이메일로는 다시 가입할 수 없어요.</p>
+
+            <PasswordField
+              id="withdraw-password"
+              ref="field"
+              :model-value="password"
+              label="비밀번호"
+              placeholder="비밀번호"
+              autocomplete="current-password"
+              :readonly="saving"
+              :error="passwordError"
+              @update:model-value="onInput"
+            />
+
+            <p v-if="formError" role="alert" class="text-body-2 text-error mb-2">
+              {{ formError }}
+            </p>
+
+            <div class="d-flex justify-end ga-2">
+              <v-btn
+                type="button"
+                color="grey-darken-4"
+                variant="outlined"
+                rounded="pill"
+                :disabled="saving"
+                @click="onToggle(false)"
+              >
+                취소
+              </v-btn>
+              <v-btn
+                type="submit"
+                color="error"
+                variant="flat"
+                rounded="pill"
+                :loading="saving"
+                :disabled="saving"
+              >
+                탈퇴
+              </v-btn>
+            </div>
+          </form>
+        </template>
+        <template v-else>
+          <p id="withdraw-title" role="status" class="text-h6 font-weight-bold mb-4">탈퇴했어요</p>
+          <div class="d-flex justify-end">
+            <v-btn
+              ref="homeButton"
+              type="button"
+              color="grey-darken-4"
+              variant="flat"
+              rounded="pill"
+              @click="goHome"
+            >
+              홈으로
+            </v-btn>
+          </div>
+        </template>
+      </v-card>
+    </v-dialog>
+  </v-card>
+</template>

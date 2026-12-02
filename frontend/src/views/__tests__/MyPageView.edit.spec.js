@@ -80,6 +80,6 @@ describe('MyPageView 이름 수정 (FR-USER-05.9)', () => {
     await button(w, '저장').trigger('click')
 
     expect(w.find('[data-testid="mypage-card-password"] h2').text()).toBe('비밀번호 변경')
-    expect(w.find('[data-testid="mypage-card-withdraw"]').text()).toBe('회원 탈퇴')
+    expect(w.find('[data-testid="mypage-card-withdraw"] h2').text()).toBe('회원 탈퇴')
   })
 })
