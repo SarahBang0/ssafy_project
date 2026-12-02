@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 
 import DdayChip from '@/components/DdayChip.vue'
+import { stateChips } from '@/utils/planCardText'
 import { PLAN_STAGES } from '@/utils/planStages'
 import { checklistText, progressRatio } from '@/utils/planProgress'
 
@@ -27,12 +28,7 @@ const otherStages = computed(() => STAGES.filter((stage) => stage.value !== prop
 const showDetail = computed(() => isBid.value && Boolean(props.card.bidNoticeNo))
 
 // 왼쪽 상태 칩 (내 찜 카드와 같은 빨간 테두리). 일반 카드는 없다.
-const chips = computed(() => {
-  const list = []
-  if (props.card.canceled) list.push('취소됨')
-  if (props.card.closed) list.push('마감 지남')
-  return list
-})
+const chips = computed(() => stateChips(props.card))
 
 const progressLine = computed(() =>
   checklistText(props.card.checklistDone, props.card.checklistTotal),

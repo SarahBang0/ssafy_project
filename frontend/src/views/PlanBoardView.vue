@@ -3,15 +3,28 @@ import { computed, ref } from 'vue'
 import { useDisplay } from 'vuetify'
 
 import RetryNotice from '@/components/RetryNotice.vue'
+import PlanCardDialog from '@/components/plan/PlanCardDialog.vue'
 import PlanColumnBody from '@/components/plan/PlanColumnBody.vue'
 import { usePlanBoard } from '@/composables/usePlanBoard'
 import { formatCollectedAt } from '@/utils/dateText'
 import { PLAN_STAGES as STAGES } from '@/utils/planStages'
 
 // 입찰 과정 보드 화면 (FR-PLAN-01.9). 응답 items를 stage로 나눠 PC는 5칸, 360은 단계 탭 한 칸씩 보인다.
-// 카드의 move(「…」 메뉴·360 선택)와 PC 끌어다 놓기는 같은 move 함수로 간다 (FR-PLAN-01.10). open·give-up은 아직 듣지 않는다 (01.11 포기·02.8 대화상자 몫).
+// 카드의 move(「…」 메뉴·360 선택)와 PC 끌어다 놓기는 같은 move 함수로 간다 (FR-PLAN-01.10). 카드의 open은 카드 대화상자를 연다 (FR-PLAN-02.8). give-up은 아직 듣지 않는다 (01.11 포기 몫).
 const { mdAndUp } = useDisplay()
-const { loading, error, items, collectedAt, now, messages, load, retry, move } = usePlanBoard()
+const {
+  loading,
+  error,
+  items,
+  collectedAt,
+  now,
+  messages,
+  load,
+  retry,
+  move,
+  setChecklistCount,
+  addChecklistDone,
+} = usePlanBoard()
 
 // 로딩 스켈레톤: 칸마다 카드 틀 몇 장 (PC 5칸 틀)
 const SKELETON_CARDS = [2, 2, 2, 1, 1]
@@ -65,6 +78,18 @@ function drop(event, stage) {
   const card = dragged.value
   dragEnd()
   move(card, stage)
+}
+
+// 카드 대화상자 (FR-PLAN-02.8). 연 카드는 watchId로 보드 items의 최신 카드를 다시 찾아 머리 진행률이 n/m과 같이 바뀐다.
+const dialogOpen = ref(false)
+const openedWatchId = ref(null)
+const openedCard = computed(
+  () => items.value.find((card) => card.watchId === openedWatchId.value) ?? null,
+)
+
+function openCard(card) {
+  openedWatchId.value = card.watchId
+  dialogOpen.value = true
 }
 
 const selectedColumn = computed(() => columns.value.find((c) => c.value === selectedStage.value))
@@ -153,6 +178,7 @@ const selectedColumn = computed(() => columns.value.find((c) => c.value === sele
           :now="now"
           :messages="messages"
           draggable
+          @open="openCard"
           @move="move"
           @drag-start="dragStart"
           @drag-end="dragEnd"
@@ -181,9 +207,19 @@ const selectedColumn = computed(() => columns.value.find((c) => c.value === sele
         :cards="selectedColumn.cards"
         :now="now"
         :messages="messages"
+        @open="openCard"
         @move="move"
       />
     </template>
+
+    <PlanCardDialog
+      :model-value="dialogOpen && openedCard !== null"
+      :card="openedCard"
+      :now="now"
+      @update:model-value="dialogOpen = $event"
+      @counts="setChecklistCount"
+      @done-change="addChecklistDone"
+    />
   </v-container>
 </template>
 

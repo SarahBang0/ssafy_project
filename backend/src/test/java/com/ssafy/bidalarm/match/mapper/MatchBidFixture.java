@@ -63,6 +63,34 @@ class MatchBidFixture {
         bidNo);
   }
 
+  /** 게시일(noticed_at)이 있는 차수 한 행 (ACTIVE·마감 없음). noticedAt은 null 가능. */
+  void insertNoticed(String bidNo, String bidOrd, String title, String noticedAt) {
+    insert(bidNo, bidOrd, "ACTIVE", title, null);
+    jdbc.update(
+        "UPDATE bid_notice SET noticed_at = ? WHERE bid_no = ? AND bid_ord = ?",
+        noticedAt,
+        bidNo,
+        bidOrd);
+  }
+
+  /** 대분류·중분류가 있는 공고 (ACTIVE·마감 없음). 둘 다 null 가능. */
+  void insertWithCategory(String bidNo, String title, String largeName, String midName) {
+    insert(bidNo, "000", "ACTIVE", title, null, null, midName);
+    jdbc.update(
+        "UPDATE bid_notice SET category_lrg_name = ? WHERE bid_no = ? AND bid_ord = '000'",
+        largeName,
+        bidNo);
+  }
+
+  /** 중분류와 추정가격이 있는 공고 (ACTIVE·마감 없음). */
+  void insertWithMidAndPrice(String bidNo, String title, String midName, Long estimatedPrice) {
+    insert(bidNo, "000", "ACTIVE", title, null, null, midName);
+    jdbc.update(
+        "UPDATE bid_notice SET estimated_price = ? WHERE bid_no = ? AND bid_ord = '000'",
+        estimatedPrice,
+        bidNo);
+  }
+
   void insert(String bidNo, String bidOrd, String status, String title, String closeAt) {
     insert(bidNo, bidOrd, status, title, closeAt, null, null);
   }
