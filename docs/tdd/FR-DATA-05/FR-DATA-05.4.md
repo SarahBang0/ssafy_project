@@ -1,5 +1,5 @@
 # FR-DATA-05.4 공고 받기에 재시도 연결
-이슈 #397 · PR (미정, 05.3 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-05.4」](../../requirements/DATA.md) · 커밋 케이스 표 (미정) / Red (미정) / Green (미정) · `--fast`
+이슈 #397 · PR (미정, 05.3 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-05.4」](../../requirements/DATA.md) · 커밋 케이스 표 3577cdc / Red dea3810 / Green 0c2fe82 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 | 질문 | 대안 | 고른 것 | 이유 |
@@ -21,3 +21,6 @@
 | 8 | 회귀 보호 | 기존 01.3 테스트 전부 (setUp 1줄만 고침) | 그대로 | 그대로 통과 (재시도가 없으면 목록·호출 수가 지금과 같음) |
 
 고치는 기존 줄 1곳 (정한 것 17번 예외): `BidListCollectorTest` setUp `new BidListCollector(client)` → 기다리지 않는 대기 장치를 쓴 `G2bRetryPolicy`를 함께 넘김.
+
+## 결과
+테스트: 새 7개 통과 + 기존 01.3 테스트 16개 그대로 통과 (케이스 8개, 8번은 기존 테스트로 회귀 보호), 전체 백엔드 1175 (2분 14초) · 리뷰 ✅ 반려 0 · Red 뒤 테스트 변경 없음, Red 커밋의 기존 줄 변경은 setUp 한 줄뿐 · Red 때 처음부터 통과 0 · 지시에 없던 수정: 생성자가 바뀌어 `BidCollectConfig` 빈 메서드가 정책을 받아 넘김 (리뷰어가 05.4 범위로 판단) · 리팩터링 제안 없음 · 범위 밖 발견 없음 (리뷰어의 「05.5·05.7에서 운영 대기 장치 주입 확인」은 `G2bClientConfig`의 `Thread.sleep` 빈이 `BidCollectConfig`로 들어가 이미 충족)
