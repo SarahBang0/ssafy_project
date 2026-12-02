@@ -1,5 +1,5 @@
 # FR-PLAN-02.7 진행률·표시 유틸
-이슈 #345 · PR (미정) · 수용 기준 [PLAN.md 「FR-PLAN-02.7」](../../requirements/PLAN.md) · 커밋 Red (미정) / Green (미정) · `--fast`
+이슈 #345 · PR (미정) · 수용 기준 [PLAN.md 「FR-PLAN-02.7」](../../requirements/PLAN.md) · 커밋 Red `b7382d6` / Green `842b41d` · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 | 질문 | 대안 | 고른 것 | 이유 |
@@ -26,4 +26,4 @@
 | 8 | 정상 | 모듈이 내보내는 것 | 정확히 `checklistText`·`progressText`·`progressRatio` 3개 (D-day 함수 없음, `formatDday` 재사용) | | | 기준 5 |
 
 ## 결과
-(미정)
+테스트 58개(케이스 8개, `it.each` 펼침) 모두 통과 · 프론트 전체 1538 통과 · check·build 통과 · Red 뒤 테스트 변경 없음 · Green 1회 · reviewer ✅ 승인 (반려 0) · 리팩터링 제안 없음 · 범위 밖 1건(build 청크 519kB 경고, 원래 있던 것 → backlog) · 막힌 것 없음 · 8번(내보내는 함수 3개)은 Red 껍데기도 같은 3개를 내보내 처음부터 통과
