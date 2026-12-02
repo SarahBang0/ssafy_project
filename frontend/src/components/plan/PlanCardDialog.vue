@@ -73,10 +73,12 @@ watch(
 if (props.modelValue && props.card) open(props.card.watchId)
 
 // 추가: 한글 조합 중 Enter(조합을 끝내는 키)는 무시한다. 성공하면 입력창을 비우고 포커스를 둔다 (버튼으로 눌러도).
+// 응답 전에 창을 닫았으면 포커스를 옮기지 않는다: 연 요소로 돌아간 포커스를 사라지는 입력창이 가져가면 안 된다 (#421 리뷰).
+// draft는 다시 열 때 비운다.
 async function submit() {
   if (adding.value) return
   const added = await add(draft.value)
-  if (!added) return
+  if (!added || !props.modelValue) return
   draft.value = ''
   await nextTick()
   inputRef.value?.focus()

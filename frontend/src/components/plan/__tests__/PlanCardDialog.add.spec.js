@@ -404,6 +404,21 @@ describe('PlanCardDialog 추가 (FR-PLAN-02.9)', () => {
     expect(input().value).toBe('새 항목')
     expect(document.activeElement).not.toBe(input())
   })
+
+  // #421 리뷰: Enter로 추가하고 바로 Esc로 닫으면 포커스가 보드 카드로 돌아간 뒤에 성공 응답이 올 수 있다.
+  it('[11] 닫은 뒤에 끝난 추가 성공은 포커스를 옮기지 않는다', async () => {
+    await mountDialog()
+    await type('새 항목')
+    const field = input()
+    const focusSpy = vi.spyOn(field, 'focus')
+    await pressEnter()
+
+    await wrapper.setProps({ modelValue: false })
+    adds[0].resolve(created(21, '새 항목'))
+    await flushPromises()
+
+    expect(focusSpy).not.toHaveBeenCalled()
+  })
 })
 
 describe('PlanCardDialog 삭제 (FR-PLAN-02.9)', () => {
