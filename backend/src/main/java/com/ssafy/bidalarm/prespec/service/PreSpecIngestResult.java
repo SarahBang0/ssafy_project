@@ -7,4 +7,14 @@ public record PreSpecIngestResult(
   public PreSpecIngestResult(int callCount, int saved, int skipped) {
     this(callCount, saved, skipped, 0, 0);
   }
+
+  /** 구간별 결과를 더한다 (초기 적재 합계). */
+  public PreSpecIngestResult plus(PreSpecIngestResult other) {
+    return new PreSpecIngestResult(
+        callCount + other.callCount,
+        saved + other.saved,
+        skipped + other.skipped,
+        inserted + other.inserted,
+        updated + other.updated);
+  }
 }
