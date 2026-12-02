@@ -52,7 +52,7 @@ class RecommendedBidControllerTest {
 
   private static RecommendedBidResponse 응답(RecommendedBidSummary... 카드들) {
     return new RecommendedBidResponse(
-        List.of(), List.of(카드들), 1, 20, 카드들.length, LocalDateTime.of(2026, 12, 2, 8, 0));
+        List.of(카드들), 1, 20, 카드들.length, LocalDateTime.of(2026, 12, 2, 8, 0));
   }
 
   private ResultActions 호출(String... 이름_값) throws Exception {
@@ -74,7 +74,7 @@ class RecommendedBidControllerTest {
     호출().andExpect(status().isOk())
         .andExpect(jsonPath("$.success").value(true))
         .andExpect(jsonPath("$.error").doesNotExist())
-        .andExpect(jsonPath("$.data.preSpecs").isArray())
+        .andExpect(jsonPath("$.data.preSpecs").doesNotExist())
         .andExpect(jsonPath("$.data.items.length()").value(1))
         .andExpect(jsonPath("$.data.items[0].score").value(2))
         .andExpect(jsonPath("$.data.page").value(1))
