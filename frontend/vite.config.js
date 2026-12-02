@@ -10,7 +10,8 @@ export default defineConfig({
   plugins: [
     vue(),
     // 쓰는 Vuetify 컴포넌트만 자동으로 불러온다 (번들 크기 줄임)
-    vuetify({ autoImport: true }),
+    // 글꼴 등 Vuetify SASS 변수는 src/styles/settings.scss (D-69)
+    vuetify({ autoImport: true, styles: { configFile: 'src/styles/settings.scss' } }),
     vueDevTools(),
   ],
   resolve: {

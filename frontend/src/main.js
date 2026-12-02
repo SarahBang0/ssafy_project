@@ -1,6 +1,7 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
 import 'vuetify/styles'
 import '@mdi/font/css/materialdesignicons.css'
 
