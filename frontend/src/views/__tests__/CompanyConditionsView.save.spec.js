@@ -696,6 +696,11 @@ describe('CompanyConditionsView 저장하고 맞춤 목록 보기 (FR-USER-04.11
   })
 
   it('[9] 분류를 더하거나 지우면 폼 오류가 지워진다', async () => {
+    // 분류 칸은 선택지에 있는 값만 받는다 (#468 리뷰)
+    vi.mocked(getCategories).mockResolvedValue({
+      groups: [{ largeName: '소프트웨어', categories: [{ name: '응용소프트웨어', count: 1 }] }],
+      collectedAt: null,
+    })
     const w = await mountWith({ categories: ['네트워크장비'] })
     await showFormError(w)
 

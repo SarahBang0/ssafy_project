@@ -190,6 +190,18 @@ describe('CompanyConditionsView 관심 분류 (FR-USER-04.10)', () => {
     w.unmount()
   })
 
+  it('[7] 선택 칸에서 글자 키를 눌러도 묶음 제목(대분류)은 칩이 되지 않는다', async () => {
+    const w = await mountWith({ categories: ['네트워크장비'] })
+
+    // v-select는 글자 키로 그 글자로 시작하는 첫 줄을 고른다. 묶음 제목 「소프트웨어」가 첫 줄이다
+    await selectInput(w).trigger('keydown', { key: '소' })
+    await flushPromises()
+    await pick(w, '정보통신')
+
+    expect(chips(w)).toEqual(['네트워크장비'])
+    w.unmount()
+  })
+
   it('[7] 같은 값이 다시 들어와도 칩은 하나 그대로고 안내는 없다', async () => {
     const w = await mountWith({ categories: ['응용소프트웨어'] })
 
