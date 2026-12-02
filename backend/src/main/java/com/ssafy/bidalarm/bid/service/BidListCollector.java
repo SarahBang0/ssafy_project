@@ -26,15 +26,15 @@ public class BidListCollector {
     this.retryPolicy = retryPolicy;
   }
 
-  public CollectedBids collect(String inqryBgnDt, String inqryEndDt, RetryCounter counter) {
-    throw new UnsupportedOperationException("미구현");
+  public CollectedBids collect(String inqryBgnDt, String inqryEndDt) {
+    return collect(inqryBgnDt, inqryEndDt, new RetryCounter());
   }
 
-  public CollectedBids collect(String inqryBgnDt, String inqryEndDt) {
+  public CollectedBids collect(String inqryBgnDt, String inqryEndDt, RetryCounter counter) {
     LocalDateTime end = LocalDateTime.parse(inqryEndDt, FORMAT);
     LocalDateTime start = LocalDateTime.parse(inqryBgnDt, FORMAT);
     if (!start.plusDays(WINDOW_DAYS).isBefore(end)) {
-      return collectWindow(inqryBgnDt, inqryEndDt);
+      return collectWindow(inqryBgnDt, inqryEndDt, counter);
     }
     List<G2bBidNotice> items = new ArrayList<>();
     int callCount = 0;
@@ -43,7 +43,7 @@ public class BidListCollector {
       if (next.isAfter(end)) {
         next = end;
       }
-      CollectedBids part = collectWindow(start.format(FORMAT), next.format(FORMAT));
+      CollectedBids part = collectWindow(start.format(FORMAT), next.format(FORMAT), counter);
       items.addAll(part.items());
       callCount += part.callCount();
       start = next;
@@ -51,13 +51,17 @@ public class BidListCollector {
     return new CollectedBids(items, callCount);
   }
 
-  private CollectedBids collectWindow(String inqryBgnDt, String inqryEndDt) {
-    G2bBidPage first = client.fetchPage(inqryBgnDt, inqryEndDt, 1, ROWS);
+  private CollectedBids collectWindow(String inqryBgnDt, String inqryEndDt, RetryCounter counter) {
+    G2bBidPage first = fetch(inqryBgnDt, inqryEndDt, 1, counter);
     List<G2bBidNotice> items = new ArrayList<>(first.items());
     int pages = Math.max(1, (first.totalCount() + ROWS - 1) / ROWS);
     for (int pageNo = 2; pageNo <= pages; pageNo++) {
-      items.addAll(client.fetchPage(inqryBgnDt, inqryEndDt, pageNo, ROWS).items());
+      items.addAll(fetch(inqryBgnDt, inqryEndDt, pageNo, counter).items());
     }
     return new CollectedBids(items, pages);
+  }
+
+  private G2bBidPage fetch(String inqryBgnDt, String inqryEndDt, int pageNo, RetryCounter counter) {
+    return retryPolicy.call(() -> client.fetchPage(inqryBgnDt, inqryEndDt, pageNo, ROWS), counter);
   }
 }
