@@ -25,4 +25,30 @@ public interface CollectLogMapper {
       @Param("rangeStart") LocalDateTime rangeStart,
       @Param("rangeEnd") LocalDateTime rangeEnd,
       @Param("startedAt") LocalDateTime startedAt);
+
+  /**
+   * RUNNING 행을 쓴다. 키 jobType·rangeStart·rangeEnd·startedAt 을 받고, 생성된 id 를 "id" 키로 채워 준다.
+   * FR-DATA-05.1
+   */
+  int insertRunning(java.util.Map<String, Object> params);
+
+  /** RUNNING 행만 SUCCESS 로 바꾼다. 바뀐 행 수를 돌려준다. FR-DATA-05.1 */
+  int updateSuccess(
+      @Param("id") long id,
+      @Param("insertedCount") int insertedCount,
+      @Param("updatedCount") int updatedCount,
+      @Param("failedCount") int failedCount,
+      @Param("retryCount") int retryCount,
+      @Param("finishedAt") LocalDateTime finishedAt);
+
+  /** RUNNING 행만 FAILED 로 바꾼다. 바뀐 행 수를 돌려준다. FR-DATA-05.1 */
+  int updateFailed(
+      @Param("id") long id,
+      @Param("errorCode") String errorCode,
+      @Param("errorMessage") String errorMessage,
+      @Param("insertedCount") int insertedCount,
+      @Param("updatedCount") int updatedCount,
+      @Param("failedCount") int failedCount,
+      @Param("retryCount") int retryCount,
+      @Param("finishedAt") LocalDateTime finishedAt);
 }
