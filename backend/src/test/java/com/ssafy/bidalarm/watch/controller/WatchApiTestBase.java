@@ -1,6 +1,7 @@
 package com.ssafy.bidalarm.watch.controller;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
@@ -47,6 +48,12 @@ abstract class WatchApiTestBase {
   /** 번호가 정확히 20자인 공고. */
   static final String LEN20 = "R26BK00000000000TEST";
 
+  /**
+   * {@code bid} 행만 있고 {@code bid_notice}는 없는 공고 (데이터 이상, FR-WATCH-03.1). {@link
+   * #insertBidWithoutNotice()}로 넣는다.
+   */
+  static final String NO_NOTICE = "R26BK00000003";
+
   /** 형식은 맞지만 DB에 없는 번호. */
   static final String ABSENT = "R26BK99999999";
 
@@ -54,7 +61,7 @@ abstract class WatchApiTestBase {
   static final String PRE_SPEC = "R26BD00271700";
 
   private static final String ALL_BID_NOS =
-      "'" + String.join("','", MAIN, CLOSED, CANCELED, LEN20) + "'";
+      "'" + String.join("','", MAIN, CLOSED, CANCELED, LEN20, NO_NOTICE) + "'";
 
   @Autowired MockMvc mockMvc;
   @Autowired ObjectMapper objectMapper;
@@ -191,6 +198,20 @@ abstract class WatchApiTestBase {
       request.contentType(MediaType.APPLICATION_JSON).content(body);
     }
     return mockMvc.perform(request);
+  }
+
+  /** 내 찜 목록 GET (FR-WATCH-03.1). authorization이 null이면 헤더 없음. */
+  ResultActions getWatches(String authorization) throws Exception {
+    MockHttpServletRequestBuilder request = get("/api/watches");
+    if (authorization != null) {
+      request.header("Authorization", authorization);
+    }
+    return mockMvc.perform(request);
+  }
+
+  /** {@link #NO_NOTICE} 공고의 {@code bid} 행만 넣는다 (차수 없음). */
+  void insertBidWithoutNotice() {
+    insertBid(NO_NOTICE);
   }
 
   // ───────── 시드·조회 (watch) ─────────

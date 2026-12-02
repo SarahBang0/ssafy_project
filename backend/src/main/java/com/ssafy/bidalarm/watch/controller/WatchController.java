@@ -3,9 +3,11 @@ package com.ssafy.bidalarm.watch.controller;
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.response.ApiResponse;
 import com.ssafy.bidalarm.watch.dto.WatchAddResponse;
+import com.ssafy.bidalarm.watch.dto.WatchListResponse;
 import com.ssafy.bidalarm.watch.dto.WatchMemoRequest;
 import com.ssafy.bidalarm.watch.dto.WatchMemoResponse;
 import com.ssafy.bidalarm.watch.service.WatchAddResult;
+import com.ssafy.bidalarm.watch.service.WatchListService;
 import com.ssafy.bidalarm.watch.service.WatchService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -13,6 +15,7 @@ import io.swagger.v3.oas.annotations.media.ExampleObject;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -20,7 +23,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 공고 찜·해제, 메모 API. FR-WATCH-01.1·02.1 */
+/** 공고 찜·해제, 메모, 내 찜 목록 API. FR-WATCH-01.1·02.1·03.1 */
 @RestController
 @RequestMapping("/api/watches")
 public class WatchController {
@@ -80,10 +83,65 @@ public class WatchController {
           + " memo 키가 없거나 문자열이 아니거나 본문이 없어도 400이다. 같은 회사 회원이면 누가 찜했든 바꿀 수 있고,"
           + " 메모만 바뀐다(단계·포기 상태는 그대로). 찜하지 않은 번호는 404 WATCH_NOT_FOUND.";
 
-  private final WatchService watchService;
+  private static final String LIST_EXAMPLE =
+      """
+      {"success": true,
+       "data": {
+         "items": [{
+           "watchId": 12, "targetType": "BID",
+           "bid": {"bidNoticeNo": "R26BK01736987", "bidNoticeOrd": "001", "title": "OO초 급식실 개선공사",
+                   "demandAgencyName": "OO교육청", "estimatedPrice": 350000000, "budgetAmount": 385000000,
+                   "closeAt": "2026-12-21T10:00:00+09:00", "noticeKind": "변경공고",
+                   "isNegotiation": false, "watched": true},
+           "preSpec": null, "memo": "제안서 12/2까지", "stage": "PREP", "gaveUpAt": null,
+           "closeAt": "2026-12-21T10:00:00+09:00", "closed": false, "canceled": false
+         }],
+         "page": 1, "size": 20, "totalCount": 1,
+         "collectedAt": "2026-12-01T10:00:00+09:00"
+       },
+       "error": null}
+      """;
 
-  public WatchController(WatchService watchService) {
+  private static final String UNAUTHORIZED_EXAMPLE =
+      """
+      {"success": false, "data": null,
+       "error": {"code": "UNAUTHORIZED", "message": "로그인이 필요해요"}}
+      """;
+
+  private final WatchService watchService;
+  private final WatchListService watchListService;
+
+  public WatchController(WatchService watchService, WatchListService watchListService) {
     this.watchService = watchService;
+    this.watchListService = watchListService;
+  }
+
+  @Operation(
+      summary = "내 찜 목록: 우리 회사가 찜한 공고",
+      description =
+          "회사 단위로 같은 회사 회원 모두의 찜이 나온다. 공고 카드는 최신 차수 값이고 bid.watched는 늘 true다."
+              + " 마감 지난·취소·포기한 찜도 숨기지 않는다. 지금은 공고 찜만 watch.id 내림차순 첫 20개이며"
+              + " (사전규격·정렬·쪽은 이후 단계), closed·canceled는 아직 항상 false다."
+              + " 공고 데이터가 없는 찜은 목록과 totalCount에서 빠진다. collectedAt은 마지막 성공 수집 끝 시각(없으면 null)이다.",
+      responses = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "내 찜 목록 (없으면 items 빈 배열)",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "목록", value = LIST_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "401",
+            description = "로그인 안 됨",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "인증 실패", value = UNAUTHORIZED_EXAMPLE)))
+      })
+  @GetMapping
+  public ApiResponse<WatchListResponse> list(@AuthenticationPrincipal AuthMember authMember) {
+    return ApiResponse.ok(watchListService.list(authMember));
   }
 
   @Operation(

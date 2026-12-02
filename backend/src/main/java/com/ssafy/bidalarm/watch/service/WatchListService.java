@@ -1,0 +1,87 @@
+package com.ssafy.bidalarm.watch.service;
+
+import com.ssafy.bidalarm.bid.domain.BidNotice;
+import com.ssafy.bidalarm.bid.dto.BidSummary;
+import com.ssafy.bidalarm.bid.mapper.CollectLogMapper;
+import com.ssafy.bidalarm.global.auth.AuthMember;
+import com.ssafy.bidalarm.watch.domain.WatchBidRow;
+import com.ssafy.bidalarm.watch.dto.WatchItem;
+import com.ssafy.bidalarm.watch.dto.WatchListResponse;
+import com.ssafy.bidalarm.watch.mapper.WatchListMapper;
+import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+
+/**
+ * 내 찜 목록 조립. FR-WATCH-03.1
+ *
+ * <p>지금은 공고 찜만, watch.id 내림차순 첫 20개다 (쪽·정렬은 FR-WATCH-03.3, 사전규격은 03.4가 바꾼다).
+ */
+@Service
+public class WatchListService {
+
+  private static final Logger log = LoggerFactory.getLogger(WatchListService.class);
+
+  private static final int PAGE = 1;
+  private static final int SIZE = 20;
+  private static final String TARGET_BID = "BID";
+
+  private final WatchListMapper mapper;
+  private final CollectLogMapper collectLogMapper;
+
+  public WatchListService(WatchListMapper mapper, CollectLogMapper collectLogMapper) {
+    this.mapper = mapper;
+    this.collectLogMapper = collectLogMapper;
+  }
+
+  public WatchListResponse list(AuthMember member) {
+    long companyId = member.companyId();
+    warnBrokenWatches(companyId);
+    List<WatchItem> items =
+        mapper.findBidWatches(companyId, SIZE).stream().map(this::toItem).toList();
+    return new WatchListResponse(
+        items,
+        PAGE,
+        SIZE,
+        mapper.countBidWatches(companyId),
+        collectLogMapper.findLastBidSuccessEnd().orElse(null));
+  }
+
+  /** 공고 행이 없는 찜은 목록에서 빠진다. 데이터 이상이라 한 건마다 WARN 한 줄을 남긴다. */
+  private void warnBrokenWatches(long companyId) {
+    mapper
+        .findBidWatchesWithoutNotice(companyId)
+        .forEach(
+            broken ->
+                log.warn("공고 행이 없는 찜을 목록에서 뺀다. watchId={} bidNo={}", broken.id(), broken.bidNo()));
+  }
+
+  private WatchItem toItem(WatchBidRow row) {
+    BidNotice notice = row.getBid();
+    BidSummary card = BidSummary.from(notice);
+    BidSummary watched =
+        new BidSummary(
+            card.bidNoticeNo(),
+            card.bidNoticeOrd(),
+            card.title(),
+            card.demandAgencyName(),
+            card.estimatedPrice(),
+            card.budgetAmount(),
+            card.closeAt(),
+            card.noticeKind(),
+            card.isNegotiation(),
+            true);
+    return new WatchItem(
+        row.getWatchId(),
+        TARGET_BID,
+        watched,
+        null,
+        row.getMemo(),
+        row.getStatus(),
+        row.getGaveUpAt(),
+        watched.closeAt(),
+        false,
+        false);
+  }
+}
