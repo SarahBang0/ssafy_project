@@ -256,6 +256,12 @@ PUT 요청은 `id`를 뺀 같은 모양. 대표만 수정할 수 있고 구성�
 | `negotiationOnly` | boolean | 협상계약만 보기 |
 
 PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사 모두의 맞춤 목록이 바로 바뀐다 (FR-USER-04).
+- 저장한 적 없으면 GET은 `[]`·`[]`·`null`·`null`·`[]`·`false`. PUT은 6칸 전체 교체이고 성공하면 200 + GET과 같은 모양(저장된 값). 빠진 목록 칸은 `[]`, `negotiationOnly`는 `false`, 예산은 `null`.
+- 키워드·분류는 앞뒤 공백을 지우고 안쪽 연속 공백을 한 칸으로 줄이고, 빈 값·대소문자만 다른 중복을 뺀 뒤 저장 순서대로 준다. 키워드 50자·종류마다 20개, 분류 100자·20개까지.
+- 에러 (검사 순서대로 첫 하나, USER.md FR-USER-04 정한 것 8번):
+  - 401 `UNAUTHORIZED`: Access 없음·만료, 탈퇴한 회원
+  - 403 `FORBIDDEN` 「대표만 수정할 수 있어요」: 구성원의 PUT (값이 틀리거나 본문이 없어도 403. JSON 깨짐·형식 오류는 누구든 400)
+  - 400 `INVALID_INPUT`: 키워드·분류 길이·개수 초과 · 같은 키워드가 관심과 제외에 둘 다 「같은 키워드를 관심과 제외에 둘 다 넣을 수 없어요」 · 예산 음수 · `budgetMin` > `budgetMax` · 대표가 본문 없이 PUT · 저장 중 DB 중복 충돌 「같은 키워드가 들어 있어요」
 
 ### 맞춤 목록 `GET /api/bids/recommended?page=&size=` (MATCH-01)
 
@@ -372,7 +378,7 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 - [x] 공고 상세(`GET /api/bids/{bidNo}`) 응답에 로그인했으면 찜 여부·메모 포함 (선택 인증, PR #32 리뷰). 목록은 공고 카드 `watched`로 해결 → `watched`·`memo` 두 필드 (「찜·보드」, D-37)
 - [ ] 관심 분류(중분류)·면허 코드 선택지를 어디서 줄지 (목록 API 또는 고정 목록, D-28)
   - → 관심 분류(중분류)는 D-61: `GET /api/bids/categories` (FR-BID-02.18). 면허 코드는 그대로 남음.
-- [ ] 에러 코드 목록 (예: `BID_NOT_FOUND`, `UNAUTHORIZED`). 상세가 쓰는 것: `BID_NOT_FOUND`(404)·`INVALID_INPUT`(400) (FR-BID-03, D-54). 찜·보드가 쓰는 것: `PRE_SPEC_NOT_FOUND`·`WATCH_NOT_FOUND`·`WATCH_GAVE_UP` (D-37). 인증이 쓰는 것: `INVALID_CREDENTIALS`·`UNAUTHORIZED` (USER-02). 가입이 쓰는 것: `EMAIL_ALREADY_EXISTS`(409)·`INVALID_INPUT`(400) (USER-01). 내 정보·탈퇴가 쓰는 것: `INVALID_CURRENT_PASSWORD`(400)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-05, D-62)
+- [ ] 에러 코드 목록 (예: `BID_NOT_FOUND`, `UNAUTHORIZED`). 상세가 쓰는 것: `BID_NOT_FOUND`(404)·`INVALID_INPUT`(400) (FR-BID-03, D-54). 찜·보드가 쓰는 것: `PRE_SPEC_NOT_FOUND`·`WATCH_NOT_FOUND`·`WATCH_GAVE_UP` (D-37). 인증이 쓰는 것: `INVALID_CREDENTIALS`·`UNAUTHORIZED` (USER-02). 가입이 쓰는 것: `EMAIL_ALREADY_EXISTS`(409)·`INVALID_INPUT`(400) (USER-01). 내 정보·탈퇴가 쓰는 것: `INVALID_CURRENT_PASSWORD`(400)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-05, D-62). 회사 조건이 쓰는 것: `FORBIDDEN`(403)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-04)
 - [ ] `agencyCode`가 API에 있는지 확인 (없으면 내부 id) — 5회차 DDL의 "(확인 필요)"
 - [x] 목록 응답 모양 → D-24 1번 (안: `data: { items, page, size, totalCount }`, 예진 제안) — 검색·맞춤·찜·게시판·알림 목록이 같은 페이지 컴포넌트를 쓴다
 - [x] 수집 기준 시각 필드 이름 → D-24 2번 (안: `collectedAt`, 예진 제안) — 공공데이터 화면의 "○시 기준" (NFR-04)
