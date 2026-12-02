@@ -7,7 +7,7 @@ import { saveBidMemo } from '@/api/watches'
 import WatchCard from '@/components/watch/WatchCard.vue'
 import { useAuthStore } from '@/stores/auth'
 
-// FR-WATCH-03.6 찜 카드 (docs/tdd/FR-WATCH-03/FR-WATCH-03.6.md 케이스 1~17·20·21, 18은 수동, 19는 BidCard.spec.js)
+// FR-WATCH-03.6 찜 카드 (docs/tdd/FR-WATCH-03/FR-WATCH-03.6.md 케이스 1~17·20~22, 18은 수동, 19는 BidCard.spec.js)
 // 칩 찾기: 왼쪽 위 칩(취소됨·마감 지남·포기·보드 단계)은 data-testid="watch-chip" (그리는 순서대로),
 // 오른쪽 위 마감 날수 칩은 data-testid="dday-chip" (DdayChip 루트).
 vi.mock('@/api/watches', () => ({
@@ -224,6 +224,23 @@ describe('FR-WATCH-03.6 WatchCard', () => {
     expect(w.text()).toContain('금액 미공개')
     expect(w.text()).not.toContain('배정예산')
   })
+
+  it.each([
+    ['공고 찜', () => bidItem, '○○광역시 ○○구 · 마감 12/05 (토) 17:00 · 추정가격 1억 2,000만원'],
+    ['사전규격 찜', () => preSpecItem, '○○공사 · 의견 마감 12/04 (금) · 배정예산 8,800만원'],
+    [
+      '수요기관이 없는 공고 찜',
+      () => makeBid({}, { demandAgencyName: null }),
+      '마감 12/05 (토) 17:00 · 추정가격 1억 2,000만원',
+    ],
+  ])(
+    '[22] %s의 정보 줄은 수요기관 · 마감 · 금액을 한 줄로 잇는다 (와이어프레임 10)',
+    (_label, makeItem, expected) => {
+      const w = mountCard(makeItem())
+
+      expect(w.find('[data-testid="watch-info"]').text()).toBe(expected)
+    },
+  )
 
   it('[11] 의견 마감이 null이면 D-day 칩은 없고 「마감일 미정」이 보인다', () => {
     const w = mountCard(makePreSpec({ closeAt: null }))
