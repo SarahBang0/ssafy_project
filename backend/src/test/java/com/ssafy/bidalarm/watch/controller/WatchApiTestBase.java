@@ -266,7 +266,7 @@ public abstract class WatchApiTestBase {
     return bearer(KIM, COMPANY_A, "OWNER");
   }
 
-  String 이영희() {
+  protected String 이영희() {
     return bearer(LEE, COMPANY_A, "MEMBER");
   }
 
@@ -487,7 +487,7 @@ public abstract class WatchApiTestBase {
     return jdbc.queryForList("SELECT * FROM watch WHERE company_id = ? ORDER BY id", companyId);
   }
 
-  Map<String, Object> watchRow(long watchId) {
+  protected Map<String, Object> watchRow(long watchId) {
     return jdbc.queryForMap("SELECT * FROM watch WHERE id = ?", watchId);
   }
 
@@ -516,7 +516,7 @@ public abstract class WatchApiTestBase {
         COMPANY_B);
   }
 
-  static long asLong(Object value) {
+  protected static long asLong(Object value) {
     return ((Number) value).longValue();
   }
 }
