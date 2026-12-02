@@ -7,7 +7,7 @@ import { saveBidMemo } from '@/api/watches'
 import WatchCard from '@/components/watch/WatchCard.vue'
 import { useAuthStore } from '@/stores/auth'
 
-// FR-WATCH-03.6 찜 카드 (docs/tdd/FR-WATCH-03/FR-WATCH-03.6.md 케이스 1~17·20, 18은 수동, 19는 BidCard.spec.js)
+// FR-WATCH-03.6 찜 카드 (docs/tdd/FR-WATCH-03/FR-WATCH-03.6.md 케이스 1~17·20·21, 18은 수동, 19는 BidCard.spec.js)
 // 칩 찾기: 왼쪽 위 칩(취소됨·마감 지남·포기·보드 단계)은 data-testid="watch-chip" (그리는 순서대로),
 // 오른쪽 위 마감 날수 칩은 data-testid="dday-chip" (DdayChip 루트).
 vi.mock('@/api/watches', () => ({
@@ -216,6 +216,13 @@ describe('FR-WATCH-03.6 WatchCard', () => {
     const w = mountCard(makePreSpec({ closeAt }))
 
     expect(ddayChip(w).text()).toBe(expected)
+  })
+
+  it('[21] 사전규격 배정예산이 없으면 「금액 미공개」가 보인다 (기존 카드와 같은 글자)', () => {
+    const w = mountCard(makePreSpec({}, { budgetAmount: null }))
+
+    expect(w.text()).toContain('금액 미공개')
+    expect(w.text()).not.toContain('배정예산')
   })
 
   it('[11] 의견 마감이 null이면 D-day 칩은 없고 「마감일 미정」이 보인다', () => {
