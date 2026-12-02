@@ -24,6 +24,11 @@ export const useAuthStore = defineStore('auth', () => {
     sessionExpired.value = false
   }
 
+  // 내 정보 조회 결과로 member만 바꾼다 (FR-USER-05.8). Access·로그인 상태는 건드리지 않는다.
+  function setMember(value) {
+    member.value = value
+  }
+
   function clear() {
     accessToken.value = null
     member.value = null
@@ -65,6 +70,7 @@ export const useAuthStore = defineStore('auth', () => {
     isLoggedIn,
     isRestoring,
     setLogin,
+    setMember,
     clear,
     restore,
     logout,

@@ -236,3 +236,17 @@ describe('useAuthStore', () => {
     })
   })
 })
+
+describe('useAuthStore.setMember (FR-USER-05.8)', () => {
+  it('[4] setMember는 member만 바꾸고 Access·로그인 상태는 그대로다', () => {
+    const store = useAuthStore()
+    store.setLogin(loginResult)
+    const updated = { ...member, companyName: '바뀐(주)' }
+
+    store.setMember(updated)
+
+    expect(store.member).toEqual(updated)
+    expect(store.accessToken).toBe('a')
+    expect(store.isLoggedIn).toBe(true)
+  })
+})

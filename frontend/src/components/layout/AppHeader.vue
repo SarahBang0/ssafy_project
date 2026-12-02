@@ -61,6 +61,7 @@ async function handleLogout() {
                   </v-btn>
                 </template>
                 <v-list>
+                  <v-list-item title="마이페이지" to="/me" />
                   <v-list-item title="로그아웃" @click="handleLogout" />
                 </v-list>
               </v-menu>
@@ -89,6 +90,7 @@ async function handleLogout() {
         <v-divider class="my-2" />
         <template v-if="auth.isLoggedIn">
           <v-list-subheader>{{ auth.member?.companyName }}</v-list-subheader>
+          <v-list-item to="/me" title="마이페이지" @click="drawer = false" />
           <v-list-item title="로그아웃" @click="handleLogout" />
         </template>
         <template v-else>

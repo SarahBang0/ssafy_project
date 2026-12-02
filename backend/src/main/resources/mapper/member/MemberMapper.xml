@@ -21,6 +21,14 @@
     UPDATE member SET name = #{name} WHERE id = #{id} AND status = 'ACTIVE'
   </update>
 
+  <select id="findActivePasswordHashById" resultType="string">
+    SELECT password_hash FROM member WHERE id = #{id} AND status = 'ACTIVE'
+  </select>
+
+  <update id="updatePasswordHash">
+    UPDATE member SET password_hash = #{passwordHash} WHERE id = #{id} AND status = 'ACTIVE'
+  </update>
+
   <select id="existsByEmail" resultType="boolean">
     SELECT EXISTS (SELECT 1 FROM member WHERE email = #{email})
   </select>
@@ -41,6 +49,10 @@
 
   <delete id="deleteRefreshToken">
     DELETE FROM refresh_token WHERE token_hash = #{tokenHash}
+  </delete>
+
+  <delete id="deleteRefreshTokensByMember">
+    DELETE FROM refresh_token WHERE member_id = #{memberId}
   </delete>
 
   <insert id="insertCompany" useGeneratedKeys="true" keyProperty="generated.id" keyColumn="id">
