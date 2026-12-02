@@ -13,6 +13,10 @@ public interface BidNoticeMapper {
   /** 공고번호의 최신 차수(MAX bid_ord) 한 행. 없으면 empty. */
   Optional<BidNotice> findLatestByBidNo(@Param("bidNo") String bidNo);
 
+  /** (공고번호, 차수) 한 행의 정제 칼럼. rawJson은 읽지 않아 null. 없으면 empty. FR-DATA-05.3 */
+  Optional<CleanedBidNotice> findCleanedByKey(
+      @Param("bidNo") String bidNo, @Param("bidOrd") String bidOrd);
+
   /** bid에 공고번호가 없으면 만든다 (INSERT IGNORE). FR-DATA-01.4 */
   void insertBidIgnore(@Param("bidNo") String bidNo);
 

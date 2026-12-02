@@ -20,6 +20,17 @@
       AND <include refid="latestOrdOnly"><property name="alias" value="bn"/></include>
   </select>
 
+  <!-- FR-DATA-05.3: 저장 직전 신규·변경 비교용으로 (공고번호, 차수) 한 행의 정제 칼럼(raw_json 제외)을 읽는다. -->
+  <select id="findCleanedByKey" resultType="com.ssafy.bidalarm.bid.domain.CleanedBidNotice">
+    SELECT bid_no, bid_ord, notice_kind, is_renotice, prev_bid_no, title,
+           demand_agency_code, demand_agency_name, notice_agency_code, notice_agency_name,
+           estimated_price, budget_amount, noticed_at, close_at, open_at, registered_at,
+           contract_method, award_method_code, award_method_name,
+           category_no, category_name, category_lrg_name, category_mid_name, detail_url, NULL AS raw_json
+    FROM bid_notice
+    WHERE bid_no = #{bidNo} AND bid_ord = #{bidOrd}
+  </select>
+
   <insert id="insertBidIgnore">
     <!-- 중복 키만 넘어간다 (INSERT IGNORE는 길이 초과 같은 다른 오류도 경고로 바꿔서 쓰지 않는다). -->
     INSERT INTO bid (bid_no) VALUES (#{bidNo}) ON DUPLICATE KEY UPDATE bid_no = bid_no

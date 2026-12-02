@@ -5,6 +5,7 @@ import com.ssafy.bidalarm.bid.mapper.BidNoticeMapper;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -29,6 +30,8 @@ public class BidNoticeSaver {
     LocalDateTime collectedAt = LocalDateTime.now(clock);
     int saved = 0;
     int skipped = 0;
+    int inserted = 0;
+    int updated = 0;
     int index = 0;
     for (CleanedBidNotice notice : notices) {
       index++;
@@ -37,10 +40,17 @@ public class BidNoticeSaver {
         log.warn("필수값이 없는 공고를 건너뜀: {}", notice.bidNo() != null ? notice.bidNo() : "목록 순번 " + index);
         continue;
       }
+      Optional<CleanedBidNotice> existing =
+          mapper.findCleanedByKey(notice.bidNo(), notice.bidOrd());
+      if (existing.isEmpty()) {
+        inserted++;
+      } else if (!existing.get().withoutRawJson().equals(notice.withoutRawJson())) {
+        updated++;
+      }
       mapper.insertBidIgnore(notice.bidNo());
       mapper.upsertNotice(notice, collectedAt);
       saved++;
     }
-    return new SaveResult(saved, skipped);
+    return new SaveResult(saved, skipped, inserted, updated);
   }
 }

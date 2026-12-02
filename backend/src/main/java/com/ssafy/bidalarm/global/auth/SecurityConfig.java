@@ -32,6 +32,8 @@ public class SecurityConfig {
             a ->
                 a.requestMatchers("/api/auth/**")
                     .permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/bids/recommended")
+                    .authenticated()
                     .requestMatchers(HttpMethod.GET, "/api/home", "/api/bids", "/api/bids/*")
                     .permitAll()
                     .requestMatchers("/api/**")
