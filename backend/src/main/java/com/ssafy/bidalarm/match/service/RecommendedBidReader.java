@@ -7,9 +7,11 @@ import com.ssafy.bidalarm.match.mapper.RecommendedBidMapper;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
 import org.springframework.stereotype.Service;
 
-/** 기본 거르기를 통과한 맞춤 공고 조회 (FR-MATCH-01.1). */
+/** 기본 거르기를 통과한 맞춤 공고 조회 (FR-MATCH-01.1·01.2). */
 @Service
 public class RecommendedBidReader {
 
@@ -27,7 +29,34 @@ public class RecommendedBidReader {
     LocalDateTime now = LocalDateTime.now(clock.withZone(KST));
     String negotiationCode = conditions.negotiationOnly() ? BidSummary.NEGOTIATION_CODE : null;
     long offset = ((long) page - 1) * size;
+    List<List<String>> excludeWords = toExcludeWords(conditions.excludeKeywords());
+    Long budgetMin = conditions.budgetMin();
+    Long budgetMax = conditions.budgetMax();
     return new RecommendedBidResult(
-        mapper.count(now, negotiationCode), mapper.find(now, negotiationCode, size, offset));
+        mapper.count(now, negotiationCode, excludeWords, budgetMin, budgetMax),
+        mapper.find(now, negotiationCode, excludeWords, budgetMin, budgetMax, size, offset));
+  }
+
+  private static List<List<String>> toExcludeWords(List<String> keywords) {
+    List<List<String>> result = new ArrayList<>();
+    if (keywords == null) {
+      return result;
+    }
+    for (String keyword : keywords) {
+      List<String> words = new ArrayList<>();
+      for (String word : keyword.split(" ")) {
+        if (!word.isEmpty()) {
+          words.add(escapeLike(word));
+        }
+      }
+      if (!words.isEmpty()) {
+        result.add(words);
+      }
+    }
+    return result;
+  }
+
+  private static String escapeLike(String s) {
+    return s.replace("!", "!!").replace("%", "!%").replace("_", "!_");
   }
 }
