@@ -6,7 +6,7 @@ import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
-/** 맞춤 공고 조회 매퍼 (FR-MATCH-01.1·01.2). */
+/** 맞춤 공고 조회 매퍼 (FR-MATCH-01.1~01.3). */
 @Mapper
 public interface RecommendedBidMapper {
 
@@ -23,6 +23,9 @@ public interface RecommendedBidMapper {
       @Param("excludeWords") List<List<String>> excludeWords,
       @Param("budgetMin") Long budgetMin,
       @Param("budgetMax") Long budgetMax,
+      @Param("includeWords") List<List<String>> includeWords,
+      @Param("categories") List<String> categories,
+      @Param("budgetScore") int budgetScore,
       @Param("limit") int limit,
       @Param("offset") long offset);
 }
