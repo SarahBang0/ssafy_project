@@ -1,5 +1,5 @@
 <script setup>
-// FR-USER-04.10 관심 분류 칸 (라벨 → 칩 줄 → 중분류 선택 칸 → 20개·불러오기 실패 안내).
+// FR-USER-04.10·04.11 관심 분류 칸 (라벨 → 칩 줄 → 중분류 선택 칸 → 20개·불러오기 실패 안내).
 // 선택 칸은 값을 담지 않는 「더하기 칸」이다: 고르면 칩 목록 맨 뒤에 더하고 칸은 다시 비어 있다.
 // 선택지(items)·불러오기 상태는 부모가 넘기고, 다시 시도는 이벤트로 올린다.
 import { computed } from 'vue'
@@ -19,6 +19,8 @@ const props = defineProps({
   retrying: { type: Boolean, default: false },
   // 선택 칸 id (라벨 for와 연결)
   inputId: { type: String, required: true },
+  // 저장 요청 중: 칩 ×와 선택 칸 막힘
+  disabled: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['update:modelValue', 'retry'])
@@ -37,11 +39,12 @@ const selectableItems = computed(() =>
 )
 
 function add(name) {
-  if (name == null || props.modelValue.includes(name) || full.value) return
+  if (props.disabled || name == null || props.modelValue.includes(name) || full.value) return
   emit('update:modelValue', [...props.modelValue, name])
 }
 
 function remove(name) {
+  if (props.disabled) return
   emit(
     'update:modelValue',
     props.modelValue.filter((item) => item !== name),
@@ -60,6 +63,7 @@ function remove(name) {
         :key="name"
         class="category-field__chip"
         closable
+        :disabled="disabled"
         :close-label="`${name} 삭제`"
         @click:close="remove(name)"
       >
@@ -76,7 +80,7 @@ function remove(name) {
       density="comfortable"
       hide-details
       :loading="busy"
-      :disabled="busy || failed || full"
+      :disabled="busy || failed || full || disabled"
       :aria-describedby="full ? fullId : undefined"
       @update:model-value="add"
     />

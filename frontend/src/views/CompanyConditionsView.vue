@@ -1,8 +1,8 @@
 <script setup>
-// 내 조건 화면 (FR-USER-04.8·04.9·04.10). 제목·안내 아래에 불러오기(getConditions) 상태에 따라 로딩·오류·폼을 그린다.
+// 내 조건 화면 (FR-USER-04.8·04.9·04.10·04.11). 제목·안내 아래에 불러오기(getConditions) 상태에 따라 로딩·오류·폼을 그린다.
 // 들어올 때마다 부른다(스토어에 조건을 두지 않는다). 「빈」 상태는 없다: 저장한 적 없으면 빈 조건 폼이다.
 // 분류 선택지(getCategories)는 조건과 나란히, 따로 부른다. 실패해도 폼은 그대로 쓰고 분류 칸만 다시 시도를 보인다.
-// 저장은 04.11이 ConditionsForm에 더한다.
+// 저장(04.11)은 ConditionsForm이 한다.
 import { ref, shallowRef } from 'vue'
 
 import { getCategories } from '@/api/categories'

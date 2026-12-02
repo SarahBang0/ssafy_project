@@ -1,11 +1,17 @@
 <script setup>
-// FR-USER-04.9·04.10 내 조건 폼. 불러온 조건의 6키(관심·제외 키워드, 예산 최소·최대 글자, 분류, 협상)를
-// 자기 상태로 복사해 각 칸에 넘긴다. 저장(04.11)은 이 폼이 모은 값으로 한다. 지금은 저장 처리가 없다.
-import { ref } from 'vue'
+// FR-USER-04.9·04.10·04.11 내 조건 폼. 불러온 조건의 6키(관심·제외 키워드, 예산 최소·최대 글자, 분류, 협상)를
+// 자기 상태로 복사해 각 칸에 넘긴다. 저장(04.11)은 이 폼이 모은 값으로 한다:
+// 검사(남은 글자 → 예산 다시 읽기, 오류는 모두 보이고 첫 오류 칸에 포커스) → saveConditions 한 번 → 성공하면 /recommended.
+import { onBeforeUnmount, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import { useDisplay } from 'vuetify'
 
+import { saveConditions } from '@/api/companies'
 import BudgetField from '@/components/conditions/BudgetField.vue'
 import CategoryField from '@/components/conditions/CategoryField.vue'
 import KeywordField from '@/components/conditions/KeywordField.vue'
+import { useAuthStore } from '@/stores/auth'
+import { hasLeftover } from '@/utils/conditionForm'
 
 const props = defineProps({
   // 불러온 조건 (6키 객체)
@@ -19,6 +25,15 @@ const props = defineProps({
 
 defineEmits(['retry-categories'])
 
+const router = useRouter()
+const auth = useAuthStore()
+const { smAndDown } = useDisplay()
+
+const LEFTOVER_ERROR = 'Enter를 눌러 키워드를 추가해 주세요'
+const FORBIDDEN_ERROR = '대표만 수정할 수 있어요'
+const INVALID_ERROR = '입력한 내용을 다시 확인해 주세요'
+const TRY_LATER = '잠시 후 다시 시도해 주세요'
+
 // 예산 칸 처음 글자: 숫자는 쉼표 없이, null은 빈 칸
 const toText = (value) => (value == null ? '' : String(value))
 
@@ -28,13 +43,85 @@ const budgetMin = ref(toText(props.conditions.budgetMin))
 const budgetMax = ref(toText(props.conditions.budgetMax))
 const categories = ref([...(props.conditions.categories ?? [])])
 const negotiationOnly = ref(props.conditions.negotiationOnly === true)
+
+const includeField = ref(null)
+const excludeField = ref(null)
+const budgetField = ref(null)
+
+const saving = ref(false)
+const formError = ref('')
+let unmounted = false
+
+// 칸을 고치면(칩 추가·삭제, 예산, 분류, 체크) 폼 오류를 지운다
+watch([includeKeywords, excludeKeywords, budgetMin, budgetMax, categories, negotiationOnly], () => {
+  formError.value = ''
+})
+
+onBeforeUnmount(() => {
+  unmounted = true
+})
+
+// 폼 오류 문구 (서버 message는 쓰지 않는다)
+function failureMessage(error) {
+  if (error?.status === 403 && error?.code === 'FORBIDDEN') return FORBIDDEN_ERROR
+  if (error?.status === 400 && error?.code === 'INVALID_INPUT') return INVALID_ERROR
+  return TRY_LATER
+}
+
+async function save() {
+  if (saving.value) return
+  formError.value = ''
+
+  // 검사: 오류는 모두 동시에 보이고, 화면 순서(관심 → 제외 → 예산 최소 → 예산 최대)의 첫 오류 칸에 포커스한다
+  const includeLeft = hasLeftover(includeField.value?.draft)
+  const excludeLeft = hasLeftover(excludeField.value?.draft)
+  if (includeLeft) includeField.value.showError(LEFTOVER_ERROR)
+  if (excludeLeft) excludeField.value.showError(LEFTOVER_ERROR)
+  const budget = budgetField.value.validate()
+  const { errors } = budget
+
+  if (includeLeft) return includeField.value.focus()
+  if (excludeLeft) return excludeField.value.focus()
+  if (errors.budgetMin || errors.range) return budgetField.value.focus('min')
+  if (errors.budgetMax) return budgetField.value.focus('max')
+
+  saving.value = true
+  try {
+    await saveConditions({
+      includeKeywords: [...includeKeywords.value],
+      excludeKeywords: [...excludeKeywords.value],
+      budgetMin: budget.budgetMin,
+      budgetMax: budget.budgetMax,
+      categories: [...categories.value],
+      negotiationOnly: negotiationOnly.value,
+    })
+  } catch (error) {
+    if (unmounted) return
+    saving.value = false
+    // 401은 인터셉터가 재발급하고 실패하면 스토어를 비우고 로그인으로 보낸다. 그 경우(로그인 상태가 빔)는 문구를 띄우지 않는다.
+    // 재발급은 됐는데 다시 보낸 요청이 또 401이면 로그인 상태가 그대로라 일반 실패와 같이 보인다.
+    if (error?.status === 401 && !auth.isLoggedIn) return
+    formError.value = failureMessage(error)
+    return
+  }
+  // 요청 중에 화면을 떠났으면 이동하지 않는다 (저장은 그대로 됐다)
+  if (unmounted) return
+  saving.value = false
+  router.push('/recommended')
+}
 </script>
 
 <template>
   <v-card variant="outlined" class="pa-6">
+    <!--
+      저장은 버튼 클릭과 예산 칸 Enter(@enter)만 부른다. 브라우저의 폼 제출(제출 버튼 + 칸 Enter)은 쓰지 않는다.
+      맥 크롬 한글 입력기는 조합 중 Enter를 키 누름 없이 Enter 글자로만 보내기도 해서, 키워드 칸이 Enter를 막아도 폼이 제출됐다.
+    -->
     <form novalidate @submit.prevent>
       <KeywordField
+        ref="includeField"
         v-model="includeKeywords"
+        :readonly="saving"
         class="mb-6"
         label="관심 키워드"
         kind="include"
@@ -42,7 +129,9 @@ const negotiationOnly = ref(props.conditions.negotiationOnly === true)
         :other-list="excludeKeywords"
       />
       <KeywordField
+        ref="excludeField"
         v-model="excludeKeywords"
+        :readonly="saving"
         class="mb-6"
         label="제외 키워드"
         kind="exclude"
@@ -50,13 +139,17 @@ const negotiationOnly = ref(props.conditions.negotiationOnly === true)
         :other-list="includeKeywords"
       />
       <BudgetField
+        ref="budgetField"
+        :readonly="saving"
         v-model:min="budgetMin"
         v-model:max="budgetMax"
         class="mb-6"
         id-base="conditions-budget"
+        @enter="save"
       />
       <CategoryField
         v-model="categories"
+        :disabled="saving"
         class="mb-6"
         input-id="conditions-category"
         :items="categoryItems"
@@ -70,7 +163,23 @@ const negotiationOnly = ref(props.conditions.negotiationOnly === true)
         label="협상에 의한 계약만 보기"
         density="comfortable"
         hide-details
+        :disabled="saving"
       />
+      <!-- 폼 오류는 버튼 위 한 줄. PC는 버튼이 맨 아래 오른쪽, sm 미만은 가로 꽉 참 -->
+      <p v-if="formError" role="alert" class="text-body-2 text-error mt-4 mb-0">{{ formError }}</p>
+      <div class="d-flex justify-end mt-6">
+        <v-btn
+          type="button"
+          color="grey-darken-4"
+          rounded="pill"
+          size="large"
+          :block="smAndDown"
+          :loading="saving"
+          @click="save"
+        >
+          저장하고 맞춤 목록 보기
+        </v-btn>
+      </div>
     </form>
   </v-card>
 </template>

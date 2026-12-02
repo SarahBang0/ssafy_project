@@ -1,7 +1,8 @@
 <script setup>
-// FR-USER-04.9 키워드 칩 입력 칸 하나 (라벨 → 칩 줄 → 입력 칸 → 거절 문구).
+// FR-USER-04.9·04.11 키워드 칩 입력 칸 하나 (라벨 → 칩 줄 → 입력 칸 → 거절 문구).
 // Enter로 칩을 더한다. 판정은 judgeKeyword(04.7)만 쓰고, 새 목록은 update:modelValue로 올린다.
-import { computed, ref } from 'vue'
+// 04.11: 저장 때 폼이 입력 글자(draft)를 읽고, 남은 글자 문구(showError)·포커스(focus)를 부른다. 저장 중에는 readonly.
+import { computed, ref, watch } from 'vue'
 
 import { judgeKeyword } from '@/utils/conditionForm'
 
@@ -20,21 +21,32 @@ const props = defineProps({
   otherList: { type: Array, default: () => [] },
   // 입력 칸 id (라벨 for와 연결, 문구 id의 바탕)
   inputId: { type: String, required: true },
+  // 저장 요청 중: 입력 칸 읽기 전용, 칩 × 막힘
+  readonly: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['update:modelValue'])
 
 const draft = ref('')
 const error = ref('')
+// 지금 문구가 다른 칸과의 겹침 때문인지 (다른 칸 칩이 지워져 겹침이 풀리면 지운다)
+const overlapping = ref(false)
+const inputRef = ref(null)
 const errorId = computed(() => `${props.inputId}-error`)
+
+function setError(message, overlap = false) {
+  error.value = message
+  overlapping.value = overlap
+}
 
 function onInput(value) {
   draft.value = value
-  error.value = ''
+  setError('')
 }
 
 function remove(keyword) {
-  error.value = ''
+  if (props.readonly) return
+  setError('')
   emit(
     'update:modelValue',
     props.modelValue.filter((item) => item !== keyword),
@@ -47,18 +59,46 @@ function onKeydown(event) {
   if (event.key !== 'Enter') return
   event.preventDefault()
   if (event.isComposing || event.keyCode === 229) return
+  // 저장 중(읽기 전용)에는 칩을 더하거나 문구를 바꾸지 않는다
+  if (props.readonly) return
 
   const result = judgeKeyword(draft.value, props.modelValue, props.otherList, props.kind)
   if (result.action === 'add') {
     emit('update:modelValue', [...props.modelValue, result.value])
     draft.value = ''
-    error.value = ''
+    setError('')
   } else if (result.action === 'reject') {
-    error.value = result.message
+    // 다른 칸 목록을 빼고 다시 판정해도 같은 문구가 아니면 겹침 때문에 거절된 것이다
+    const withoutOther = judgeKeyword(draft.value, props.modelValue, [], props.kind)
+    setError(
+      result.message,
+      withoutOther.action !== 'reject' || withoutOther.message !== result.message,
+    )
   } else {
-    error.value = ''
+    setError('')
   }
 }
+
+// 다른 칸의 칩이 지워져 겹침이 풀리면 이 칸의 겹침 문구를 지운다. 다른 문구(중복·길이·개수·남은 글자)는 건드리지 않는다.
+watch(
+  () => props.otherList,
+  () => {
+    if (!overlapping.value) return
+    const result = judgeKeyword(draft.value, props.modelValue, props.otherList, props.kind)
+    if (result.action !== 'reject' || result.message !== error.value) setError('')
+  },
+)
+
+// 저장 때 폼이 부른다: 입력 글자 읽기 · 남은 글자 문구 보이기 · 포커스
+function showError(message) {
+  setError(message)
+}
+
+function focus() {
+  inputRef.value?.focus()
+}
+
+defineExpose({ draft, showError, focus })
 </script>
 
 <template>
@@ -70,6 +110,7 @@ function onKeydown(event) {
         :key="keyword"
         class="keyword-field__chip"
         closable
+        :disabled="readonly"
         :close-label="`${keyword} 삭제`"
         @click:close="remove(keyword)"
       >
@@ -78,6 +119,7 @@ function onKeydown(event) {
     </div>
     <v-text-field
       :id="inputId"
+      ref="inputRef"
       :model-value="draft"
       type="text"
       placeholder="키워드 입력 후 Enter"
@@ -85,6 +127,7 @@ function onKeydown(event) {
       density="comfortable"
       hide-details
       autocomplete="off"
+      :readonly="readonly"
       :error="Boolean(error)"
       :aria-invalid="Boolean(error)"
       :aria-describedby="error ? errorId : undefined"
