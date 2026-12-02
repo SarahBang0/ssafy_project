@@ -24,6 +24,7 @@ const {
   move,
   setChecklistCount,
   addChecklistDone,
+  addChecklistTotal,
 } = usePlanBoard()
 
 // 로딩 스켈레톤: 칸마다 카드 틀 몇 장 (PC 5칸 틀)
@@ -219,6 +220,7 @@ const selectedColumn = computed(() => columns.value.find((c) => c.value === sele
       @update:model-value="dialogOpen = $event"
       @counts="setChecklistCount"
       @done-change="addChecklistDone"
+      @total-change="addChecklistTotal"
     />
   </v-container>
 </template>
