@@ -9,7 +9,10 @@ class G2bPreSpecClientConfigTest {
 
   private final ApplicationContextRunner runner =
       new ApplicationContextRunner()
-          .withUserConfiguration(G2bClientConfig.class, G2bPreSpecClientConfig.class);
+          // 공고 설정(G2bClientConfig)은 Duration 변환기가 없는 이 러너에서 시작하지 못해, 그 빈 대신 기본값을 넣는다 (Red 뒤 변경, 지은
+          // 승인 12/02)
+          .withBean(G2bClientProperties.class, G2bClientProperties::defaults)
+          .withUserConfiguration(G2bPreSpecClientConfig.class);
 
   // 10
   @Test
