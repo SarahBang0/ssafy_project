@@ -1,5 +1,5 @@
 # FR-USER-05.5 탈퇴
-이슈 #243 · PR (미정) · 수용 기준 [USER.md 「FR-USER-05.5」](../../requirements/USER.md) · 결정 [D-62](../../decisions/D-62-내-정보-수정과-탈퇴-규칙.md)·[D-63](../../decisions/D-63-Refresh-쿠키·발급-공용-클래스.md) · 커밋 Red 18f54c4 / Green 9a1085e · `--fast`
+이슈 #243 · PR #321 · 수용 기준 [USER.md 「FR-USER-05.5」](../../requirements/USER.md) · 결정 [D-62](../../decisions/D-62-내-정보-수정과-탈퇴-규칙.md)·[D-63](../../decisions/D-63-Refresh-쿠키·발급-공용-클래스.md) · 커밋 Red 18f54c4 / Green 9a1085e · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 | 질문 | 대안 | 고른 것 | 이유 |
