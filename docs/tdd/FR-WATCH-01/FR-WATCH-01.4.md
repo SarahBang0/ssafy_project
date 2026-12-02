@@ -1,5 +1,5 @@
 # FR-WATCH-01.4 공고 상세 `watched`·`memo`
-이슈 #280 · PR (미정) (01.3 #316 위에 쌓음) · 수용 기준 [WATCH.md 「FR-WATCH-01.4」](../../requirements/WATCH.md) · 커밋 Red 5c7f7e5 / Green f5c4570 · `--fast` · **지은 리뷰 필수** (`bid` 패키지 변경)
+이슈 #280 · PR #318 (01.3 #316 위에 쌓음) · 수용 기준 [WATCH.md 「FR-WATCH-01.4」](../../requirements/WATCH.md) · 커밋 Red 5c7f7e5 / Green f5c4570 · `--fast` · **지은 리뷰 필수** (`bid` 패키지 변경)
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-01)
 수용 기준 5줄이 응답·번호 정리·400/404 때 조회 0번을 정했다. 지휘자가 정하고 케이스 표와 함께 승인받은 것:
