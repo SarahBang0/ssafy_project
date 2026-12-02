@@ -1,0 +1,14 @@
+// 앱 글꼴 (D-69). Vuetify 기본 Roboto 대신 Pretendard를 쓴다.
+@use 'vuetify/settings' with (
+  $body-font-family: (
+    'Pretendard Variable',
+    Pretendard,
+    -apple-system,
+    BlinkMacSystemFont,
+    system-ui,
+    'Apple SD Gothic Neo',
+    'Noto Sans KR',
+    'Malgun Gothic',
+    sans-serif,
+  )
+);
