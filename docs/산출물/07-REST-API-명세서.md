@@ -14,7 +14,7 @@
 - 실시간이 아닌 데이터는 수집 기준 시각을 함께 내려 준다: 공공데이터 응답(홈·검색·상세·맞춤)의 `data`에 `collectedAt` (마지막 성공 수집 끝 시각, D-24 2번).
 - 목록 응답은 `data: { items, page, size, totalCount }` (D-24 1번). 공공데이터 목록이면 `collectedAt`도 함께.
 - `page`는 **1부터** 센다 (D-28 1번). `size` 기본 20.
-- 표의 인증 `—`는 비로그인도 된다는 뜻이다. 홈·검색·상세는 **선택 인증**이다 (D-28 2번). 로그인했을 때 `watched`·`memo`를 채우는 기능은 아직 없어서 지금은 늘 `false`·`null`이다 (backlog 11/30).
+- 표의 인증 `—`는 비로그인도 된다는 뜻이다. 홈·검색·상세는 **선택 인증**이다 (D-28 2번). 로그인했으면 홈·검색 카드의 `watched`를 그 회사의 찜 여부로 채운다 (FR-WATCH-01.3). 상세의 `watched`·`memo`는 아직 늘 `false`·`null`이다 (FR-WATCH-01.4에서 채움).
 - Refresh 쿠키 Path는 `/api/auth` (재발급·로그아웃 둘 다 쿠키가 가야 한다, D-24 3번).
 - `{bidNo}`는 공고번호만 받고 최신 차수로 응답한다. 응답에 차수 `bidNoticeOrd`를 넣는다 (D-24 4번).
 
@@ -93,7 +93,7 @@
 | `today.items` | `BidSummary[]` | 최신순 최대 6개 |
 
 - 두 구역 모두 최신 차수가 취소공고인 것과 이미 마감된 것은 뺀다. 마감이 없는 공고(`closeAt: null`)는 `today`에만 들어간다. 한 공고가 두 구역에 모두 들어갈 수 있다. 자세한 경계는 `docs/requirements/BID.md` FR-BID-01.
-- `items[].watched`는 지금은 항상 `false` (로그인 시 채우기는 backlog). `score`는 없다.
+- `items[].watched`는 로그인했으면 그 회사의 찜 여부(같은 회사 다른 사람이 찜한 것·포기한 찜도 `true`), 비로그인이면 `false` (FR-WATCH-01.3). `score`는 없다.
 
 ### 공고 검색 `GET /api/bids` (BID-02)
 
