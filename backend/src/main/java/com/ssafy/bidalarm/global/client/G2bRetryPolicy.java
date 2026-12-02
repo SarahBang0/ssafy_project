@@ -36,14 +36,19 @@ public class G2bRetryPolicy {
             retry + 1,
             WAITS.size(),
             e.getMessage());
-        try {
-          sleeper.sleep(wait);
-        } catch (InterruptedException ie) {
-          Thread.currentThread().interrupt();
-          throw e;
-        }
+        sleepOrRethrow(wait, e);
         counter.increment();
       }
+    }
+  }
+
+  /** 대기한다. 인터럽트되면 표시를 되살리고 방금 실패한 예외를 그대로 던진다. */
+  private void sleepOrRethrow(Duration wait, G2bCallException failure) {
+    try {
+      sleeper.sleep(wait);
+    } catch (InterruptedException ie) {
+      Thread.currentThread().interrupt();
+      throw failure;
     }
   }
 }
