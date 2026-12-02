@@ -36,8 +36,13 @@ const selectableItems = computed(() =>
   ),
 )
 
+// 선택지의 항목 값만 받는다. v-select는 글자 키를 누르면 그 글자로 시작하는 첫 줄을 고르는데,
+// 묶음 제목(대분류)도 골라 제목을 값으로 내보낸다 (#468 지은 리뷰). 대분류는 맞춤 점수에 쓰이지 않는다.
+const isOption = (name) =>
+  props.items.some((item) => item.type !== 'subheader' && item.value === name)
+
 function add(name) {
-  if (name == null || props.modelValue.includes(name) || full.value) return
+  if (!isOption(name) || props.modelValue.includes(name) || full.value) return
   emit('update:modelValue', [...props.modelValue, name])
 }
 
