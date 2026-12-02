@@ -1,5 +1,5 @@
 # FR-USER-03.3 입력 정리·검사 (단위)
-이슈 #455 · PR (미정) · 수용 기준 [USER.md 「FR-USER-03.3」](../../requirements/USER.md) · 결정 [D-68](../../decisions/D-68-회사-소재-지역-시군구·지역-면허-목록-API.md) · 커밋 Red `01a6f11` / Green `4769e64` · `--fast`
+이슈 #455 · PR #472 · 수용 기준 [USER.md 「FR-USER-03.3」](../../requirements/USER.md) · 결정 [D-68](../../decisions/D-68-회사-소재-지역-시군구·지역-면허-목록-API.md) · 커밋 Red `01a6f11` / Green `4769e64` · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 사람에게 물을 빈틈 없음 (USER.md FR-USER-03 정한 것 3~7·9번). 지휘자가 정하고 알린 것 (표와 함께 승인):
