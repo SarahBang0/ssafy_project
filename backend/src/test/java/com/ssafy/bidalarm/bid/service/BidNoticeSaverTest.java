@@ -156,7 +156,7 @@ class BidNoticeSaverTest {
   void 빈_DB에_새_공고를_저장하면_bid와_bid_notice가_한_행씩_생기고_저장건수가_1이다() {
     SaveResult result = saver.save(List.of(notice(A, "000", "새 공고")));
 
-    assertThat(result).isEqualTo(new SaveResult(1, 0));
+    assertThat(result).isEqualTo(new SaveResult(1, 0, 1, 0));
     assertThat(count("bid")).isEqualTo(1);
     assertThat(count("bid_notice")).isEqualTo(1);
   }
@@ -256,7 +256,7 @@ class BidNoticeSaverTest {
     SaveResult[] holder = new SaveResult[1];
     assertThatCode(() -> holder[0] = saver.save(list)).doesNotThrowAnyException();
 
-    assertThat(holder[0]).isEqualTo(new SaveResult(2, 1));
+    assertThat(holder[0]).isEqualTo(new SaveResult(2, 1, 2, 0));
     assertThat(count("bid_notice")).isEqualTo(2);
     assertThat(output.getAll()).contains("WARN").contains(B);
   }
@@ -273,7 +273,7 @@ class BidNoticeSaverTest {
 
     SaveResult result = saver.save(list);
 
-    assertThat(result).isEqualTo(new SaveResult(7, 1));
+    assertThat(result).isEqualTo(new SaveResult(7, 1, 7, 0));
     assertThat(output.getAll()).contains("WARN").contains("목록 순번 7");
   }
 
@@ -304,5 +304,158 @@ class BidNoticeSaverTest {
     assertThat(result).isEqualTo(new SaveResult(0, 0));
     assertThat(count("bid")).isZero();
     assertThat(count("bid_notice")).isZero();
+  }
+
+  // ---- FR-DATA-05.3 신규·변경 건수 ----
+
+  private static CleanedBidNotice noticeClosingAt(String bidNo, LocalDateTime closeAt) {
+    CleanedBidNotice base = notice(bidNo, "000", "공고");
+    return new CleanedBidNotice(
+        base.bidNo(),
+        base.bidOrd(),
+        base.noticeKind(),
+        base.isRenotice(),
+        base.prevBidNo(),
+        base.title(),
+        base.demandAgencyCode(),
+        base.demandAgencyName(),
+        base.noticeAgencyCode(),
+        base.noticeAgencyName(),
+        base.estimatedPrice(),
+        base.budgetAmount(),
+        base.noticedAt(),
+        closeAt,
+        base.openAt(),
+        base.registeredAt(),
+        base.contractMethod(),
+        base.awardMethodCode(),
+        base.awardMethodName(),
+        base.categoryNo(),
+        base.categoryName(),
+        base.categoryLrgName(),
+        base.categoryMidName(),
+        base.detailUrl(),
+        base.rawJson());
+  }
+
+  /** 예정가격·날짜·재공고 true가 채워지고 예산·이전 공고번호·개찰일시는 NULL인 공고. */
+  private static CleanedBidNotice noticeWithNullColumns(String bidNo) {
+    return new CleanedBidNotice(
+        bidNo,
+        "000",
+        "등록공고",
+        true,
+        null,
+        "공고",
+        "1001",
+        "수요기관",
+        "2002",
+        "공고기관",
+        1_000_000L,
+        null,
+        LocalDateTime.of(2026, 11, 1, 9, 0, 0),
+        LocalDateTime.of(2026, 12, 1, 10, 0, 0),
+        null,
+        LocalDateTime.of(2026, 11, 1, 8, 0, 0),
+        "협상에 의한 계약",
+        "낙030005",
+        "협상에 의한 계약",
+        "8111",
+        "소프트웨어개발",
+        "일반용역",
+        "정보시스템",
+        "https://www.g2b.go.kr/detail",
+        "{\"a\":1}");
+  }
+
+  @Test
+  void 빈_DB에_새_키_두_건을_저장하면_신규_2_변경_0이다() {
+    SaveResult result = saver.save(List.of(notice(A, "000", "가"), notice(B, "000", "나")));
+
+    assertThat(result).isEqualTo(new SaveResult(2, 0, 2, 0));
+  }
+
+  @Test
+  void 같은_목록을_시계만_1분_뒤로_다시_저장하면_신규_변경_0이고_수집시각만_새_시각이다() {
+    List<CleanedBidNotice> list = List.of(notice(A, "000", "가"), notice(B, "000", "나"));
+    SaveResult first = saver.save(list);
+    assertThat(first).isEqualTo(new SaveResult(2, 0, 2, 0));
+    LocalDateTime later = T1.plusMinutes(1);
+    clock.setKst(later);
+
+    SaveResult result = saver.save(list);
+
+    assertThat(result).isEqualTo(new SaveResult(2, 0, 0, 0));
+    assertThat(jdbc.queryForList("SELECT collected_at FROM bid_notice", LocalDateTime.class))
+        .containsExactly(later, later);
+  }
+
+  @Test
+  void 같은_키에_입찰마감만_1시간_뒤로_바꿔_저장하면_변경_1이고_DB_입찰마감이_새_값이다() {
+    saver.save(List.of(notice(A, "000", "공고")));
+    LocalDateTime newClose = LocalDateTime.of(2026, 12, 1, 11, 0, 0);
+
+    SaveResult result = saver.save(List.of(noticeClosingAt(A, newClose)));
+
+    assertThat(result).isEqualTo(new SaveResult(1, 0, 0, 1));
+    assertThat(jdbc.queryForObject("SELECT close_at FROM bid_notice", LocalDateTime.class))
+        .isEqualTo(newClose);
+  }
+
+  @Test
+  void 같은_공고번호의_새_차수를_저장하면_신규_1이다() {
+    saver.save(List.of(notice(A, "000", "차수0")));
+
+    SaveResult result = saver.save(List.of(notice(A, "001", "차수1")));
+
+    assertThat(result).isEqualTo(new SaveResult(1, 0, 1, 0));
+  }
+
+  @Test
+  void 공고명이_NULL인_건은_건너뜀이고_정상_건만_신규로_센다() {
+    SaveResult result = saver.save(List.of(notice(A, "000", null), notice(B, "000", "정상")));
+
+    assertThat(result).isEqualTo(new SaveResult(1, 1, 1, 0));
+    assertThat(count("bid_notice")).isEqualTo(1);
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT COUNT(*) FROM bid_notice WHERE bid_no = ?", Integer.class, A))
+        .isZero();
+  }
+
+  @Test
+  void 한_목록에_같은_키가_두_번_나오고_공고명이_다르면_신규_1_변경_1이다() {
+    SaveResult result = saver.save(List.of(notice(A, "000", "먼저"), notice(A, "000", "나중")));
+
+    assertThat(result).isEqualTo(new SaveResult(2, 0, 1, 1));
+  }
+
+  @Test
+  void 한_목록에_같은_키가_같은_값으로_두_번_나오면_신규_1_변경_0이다() {
+    SaveResult result = saver.save(List.of(notice(A, "000", "같은"), notice(A, "000", "같은")));
+
+    assertThat(result).isEqualTo(new SaveResult(2, 0, 1, 0));
+  }
+
+  @Test
+  void NULL_칸이_섞인_공고를_같은_값으로_다시_저장하면_변경이_아니다() {
+    SaveResult first = saver.save(List.of(noticeWithNullColumns(A)));
+    assertThat(first).isEqualTo(new SaveResult(1, 0, 1, 0));
+
+    SaveResult result = saver.save(List.of(noticeWithNullColumns(A)));
+
+    assertThat(result).isEqualTo(new SaveResult(1, 0, 0, 0));
+  }
+
+  @Test
+  void 원문_raw_json만_다르면_변경이_아니지만_DB_원문은_새_값이다() {
+    SaveResult first = saver.save(List.of(notice(A, "000", "공고", "{\"v\":1}")));
+    assertThat(first).isEqualTo(new SaveResult(1, 0, 1, 0));
+
+    SaveResult result = saver.save(List.of(notice(A, "000", "공고", "{\"v\":2}")));
+
+    assertThat(result).isEqualTo(new SaveResult(1, 0, 0, 0));
+    assertThat(jdbc.queryForObject("SELECT raw_json FROM bid_notice", String.class))
+        .isEqualTo("{\"v\":2}");
   }
 }
