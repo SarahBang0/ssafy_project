@@ -1,5 +1,5 @@
 # FR-DATA-09.6 초기 적재 + 실행 방법
-이슈 #328 · PR (미정, #327 09.5 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-09.6」](../../requirements/DATA.md) · 커밋 케이스 표 160bb41 / Red 0499e13 / Green 05840e8 · `--fast`
+이슈 #328 · PR #388 (#387 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-09.6」](../../requirements/DATA.md) · 커밋 케이스 표 160bb41 / Red 0499e13 / Green 05840e8 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 | 질문 | 대안 | 고른 것 | 이유 |
