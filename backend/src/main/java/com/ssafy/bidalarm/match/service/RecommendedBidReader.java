@@ -7,7 +7,6 @@ import com.ssafy.bidalarm.match.mapper.RecommendedBidMapper;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Service;
 
@@ -30,10 +29,10 @@ public class RecommendedBidReader {
     LocalDateTime now = LocalDateTime.now(clock.withZone(KST));
     String negotiationCode = conditions.negotiationOnly() ? BidSummary.NEGOTIATION_CODE : null;
     long offset = ((long) page - 1) * size;
-    List<List<String>> excludeWords = toKeywordWords(conditions.excludeKeywords());
+    List<List<String>> excludeWords = KeywordWords.toKeywordWords(conditions.excludeKeywords());
     Long budgetMin = conditions.budgetMin();
     Long budgetMax = conditions.budgetMax();
-    List<List<String>> includeWords = toKeywordWords(conditions.includeKeywords());
+    List<List<String>> includeWords = KeywordWords.toKeywordWords(conditions.includeKeywords());
     List<String> categories = conditions.categories() == null ? List.of() : conditions.categories();
     int budgetScore = budgetMin != null || budgetMax != null ? 1 : 0;
     return new RecommendedBidResult(
@@ -54,28 +53,5 @@ public class RecommendedBidReader {
 
   public RecommendedBidResult read(CompanyConditions conditions, int page, int size) {
     return read(conditions, RecommendedBidSort.SCORE, page, size);
-  }
-
-  private static List<List<String>> toKeywordWords(List<String> keywords) {
-    List<List<String>> result = new ArrayList<>();
-    if (keywords == null) {
-      return result;
-    }
-    for (String keyword : keywords) {
-      List<String> words = new ArrayList<>();
-      for (String word : keyword.split(" ")) {
-        if (!word.isEmpty()) {
-          words.add(escapeLike(word));
-        }
-      }
-      if (!words.isEmpty()) {
-        result.add(words);
-      }
-    }
-    return result;
-  }
-
-  private static String escapeLike(String s) {
-    return s.replace("!", "!!").replace("%", "!%").replace("_", "!_");
   }
 }

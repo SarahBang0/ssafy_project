@@ -57,6 +57,10 @@ public interface WatchMapper {
   List<String> findWatchedBidNos(
       @Param("companyId") long companyId, @Param("bidNos") Collection<String> bidNos);
 
+  /** 그 회사가 찜한 사전규격번호만 preSpecNos 중에서 골라 돌려준다 (포기한 찜 포함, 공고 찜 제외). FR-MATCH-01.7 */
+  List<String> findWatchedPreSpecNos(
+      @Param("companyId") long companyId, @Param("preSpecNos") Collection<String> preSpecNos);
+
   /** 그 회사의 해당 공고 찜과 메모 (포기한 찜 포함, 사전규격 찜 제외). 없으면 null. FR-WATCH-01.4 */
   WatchMemo findMemoByCompanyAndBidNo(
       @Param("companyId") long companyId, @Param("bidNo") String bidNo);
