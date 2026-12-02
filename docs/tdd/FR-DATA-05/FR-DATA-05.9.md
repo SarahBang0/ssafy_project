@@ -28,4 +28,5 @@
 고치는 기존 줄 6곳 (요구사항 변경, 정한 것 16·17번. Red 커밋에서):
 - `InitialBidLoaderTest` 1번 `FINISHED_AT` NULL → 14:00, 4번 `count("collect_log")` 0 → 이번 구간 SUCCESS 0행, 2·8번 가짜 연결 `ingest(any())` → `ingest(any(), any())`
 - `InitialPreSpecLoaderTest` 3·8번 가짜 연결 `ingest(any())` → `ingest(any(), any())`
+- 위 6줄 말고 `InitialBidLoaderTest`의 필드 선언 한 줄도 바뀐다: `@Autowired CollectLogMapper` → `@MockitoSpyBean` (6번 기록 실패를 만들려고, 단언은 그대로)
 - 가짜 연결은 누적기를 넘기는 호출로 바뀌어서다. 안 고치면 2·3번은 실패하고 8번은 시계를 흘리지 못해 확인하는 것 없이 통과한다.
