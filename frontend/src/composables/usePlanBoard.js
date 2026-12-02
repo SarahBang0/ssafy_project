@@ -8,6 +8,7 @@ import { moveFailureMessage } from '@/utils/planMessage'
 // - 새로 부르기 시작하면 error만 비운다. 결과는 새 응답이 올 때까지 그대로 둔다.
 // - move(card, stage) (FR-PLAN-01.10): 카드를 도착 칸 맨 위로 바로 옮기고 moveStage를 부른다. 실패하면 원래 칸의 원래 자리로 되돌리고
 //   카드 안 문구(messages[watchId])를 남긴다. 성공해도 보드를 다시 부르지 않는다. 같은 카드가 요청 중이면 무시한다.
+// - setChecklistCount·addChecklistDone (FR-PLAN-02.8): 카드 대화상자가 불러온 값·체크 증감을 그 카드의 n/m에 바로 반영한다 (정한 것 17번). 보드를 다시 부르지 않는다.
 // - 요청이 겹치면 마지막으로 시작한 요청의 응답만 반영한다. 앞 요청의 성공·실패는 버린다.
 export function usePlanBoard() {
   const loading = ref(false)
@@ -89,5 +90,32 @@ export function usePlanBoard() {
     items.value = rest
   }
 
-  return { loading, error, items, collectedAt, now, messages, load, retry, move }
+  // 그 카드의 체크리스트 n/m을 값으로 맞춘다. 보드에 없는 카드면 아무것도 안 한다.
+  function setChecklistCount(watchId, done, total) {
+    const card = items.value.find((item) => item.watchId === watchId)
+    if (!card) return
+    card.checklistDone = done
+    card.checklistTotal = total
+  }
+
+  // 그 카드의 완료 수를 delta(+1·-1)만큼 바꾼다. 결과는 0 이상 전체 수 이하로 자른다 (안전망).
+  function addChecklistDone(watchId, delta) {
+    const card = items.value.find((item) => item.watchId === watchId)
+    if (card)
+      card.checklistDone = Math.min(Math.max(card.checklistDone + delta, 0), card.checklistTotal)
+  }
+
+  return {
+    loading,
+    error,
+    items,
+    collectedAt,
+    now,
+    messages,
+    load,
+    retry,
+    move,
+    setChecklistCount,
+    addChecklistDone,
+  }
 }

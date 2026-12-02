@@ -1,0 +1,180 @@
+<script setup>
+// FR-PLAN-02.8 카드 대화상자. 머리는 card(보드 items의 최신 카드)로 바로 그리고, 체크리스트는 열 때마다 불러온다.
+// 보드 카드의 n/m은 이 컴포넌트가 직접 고치지 않고 이벤트로 알린다: counts(watchId, done, total) 불러온 값, done-change(watchId, delta) 체크 증감.
+// 부모가 modelValue로 열고 닫고, card는 부모가 watchId로 찾은 최신 카드를 준다. 닫히면 연 요소(카드 본체)로 포커스를 돌려준다 (ConfirmDialog와 같다).
+import { computed, nextTick, useId, watch } from 'vue'
+
+import DdayChip from '@/components/DdayChip.vue'
+import RetryNotice from '@/components/RetryNotice.vue'
+import { usePlanChecklist } from '@/composables/usePlanChecklist'
+import { cardMetaLine, stateChips } from '@/utils/planCardText'
+import { CHECKLIST_CARD_NOT_FOUND, CHECKLIST_LOAD_FAILED } from '@/utils/planMessage'
+
+const props = defineProps({
+  modelValue: { type: Boolean, default: false },
+  card: { type: Object, default: null },
+  now: { type: Date, default: () => new Date() },
+})
+const emit = defineEmits(['update:modelValue', 'counts', 'done-change'])
+
+const titleId = useId()
+
+const { items, loading, error, messages, open, retry, toggle, isPending } = usePlanChecklist({
+  onCounts: (watchId, done, total) => emit('counts', watchId, done, total),
+  onDoneChange: (watchId, delta) => emit('done-change', watchId, delta),
+})
+
+const isBid = computed(() => props.card?.targetType === 'BID')
+const chips = computed(() => (props.card ? stateChips(props.card) : []))
+const metaLine = computed(() => (props.card ? cardMetaLine(props.card, props.now) : ''))
+const showDetail = computed(() => isBid.value && Boolean(props.card?.bidNoticeNo))
+const notFound = computed(() => error.value?.status === 404)
+
+let opener = null
+
+// 열릴 때마다 불러온다. 포커스가 옮겨 가기 전(watch는 화면 갱신 전에 돈다)에 열기 전 요소를 기억한다.
+watch(
+  () => props.modelValue,
+  async (isOpen, wasOpen) => {
+    if (isOpen && !wasOpen) {
+      opener = document.activeElement
+      if (props.card) open(props.card.watchId)
+    } else if (!isOpen && wasOpen) {
+      const target = opener
+      opener = null
+      await nextTick()
+      if (target && target.isConnected) target.focus()
+    }
+  },
+)
+
+if (props.modelValue && props.card) open(props.card.watchId)
+
+function close() {
+  emit('update:modelValue', false)
+}
+
+// 요청 중인 항목을 다시 누르면 브라우저가 체크 모양만 바꾸지 못하게 막는다 (바뀐 값이 없어서 화면이 다시 그려지지 않기 때문)
+function guardClick(event, itemId) {
+  if (isPending(itemId)) event.preventDefault()
+}
+</script>
+
+<template>
+  <v-dialog
+    :model-value="modelValue"
+    max-width="560"
+    scrollable
+    :aria-labelledby="titleId"
+    @update:model-value="emit('update:modelValue', $event)"
+  >
+    <v-card v-if="card">
+      <div class="d-flex align-start justify-space-between ga-2 px-6 pt-5 pb-2">
+        <h2 :id="titleId" class="text-h6 font-weight-bold text-break" data-testid="dialog-title">
+          {{ card.title }}
+        </h2>
+        <v-btn
+          icon="mdi-close"
+          aria-label="닫기"
+          variant="text"
+          size="small"
+          density="comfortable"
+          @click="close"
+        />
+      </div>
+      <div class="d-flex flex-wrap align-center ga-2 px-6 pb-3">
+        <v-chip
+          v-for="chip in chips"
+          :key="chip"
+          data-testid="dialog-chip"
+          size="x-small"
+          label
+          color="error"
+          variant="outlined"
+        >
+          {{ chip }}
+        </v-chip>
+        <DdayChip
+          v-if="!card.canceled"
+          :close-at="card.closeAt"
+          :now="now"
+          :prefix="isBid ? '' : '의견 '"
+        />
+        <span class="text-body-2 text-medium-emphasis text-break" data-testid="dialog-meta">
+          {{ metaLine }}
+        </span>
+      </div>
+
+      <v-card-text class="pt-0">
+        <template v-if="loading">
+          <div role="status">
+            <span class="d-sr-only">체크리스트를 불러오는 중이에요</span>
+          </div>
+          <div aria-hidden="true" data-testid="checklist-skeleton">
+            <v-skeleton-loader
+              v-for="n in 3"
+              :key="n"
+              boilerplate
+              type="list-item"
+              color="transparent"
+            />
+          </div>
+        </template>
+
+        <p
+          v-else-if="notFound"
+          class="text-body-1 text-center py-6"
+          role="alert"
+          data-testid="checklist-not-found"
+        >
+          {{ CHECKLIST_CARD_NOT_FOUND }}
+        </p>
+        <RetryNotice v-else-if="error" :message="CHECKLIST_LOAD_FAILED" @retry="retry" />
+
+        <p v-else-if="items.length === 0" class="text-body-2 text-medium-emphasis py-4">
+          체크리스트 없음
+        </p>
+
+        <ul v-else class="checklist pa-0" data-testid="checklist">
+          <li v-for="item in items" :key="item.itemId" data-testid="checklist-item">
+            <v-checkbox
+              :model-value="item.done"
+              :label="item.title"
+              hide-details
+              density="compact"
+              @click="guardClick($event, item.itemId)"
+              @update:model-value="(value) => toggle(item.itemId, Boolean(value))"
+            />
+            <p
+              class="text-caption text-error checklist__message"
+              aria-live="polite"
+              data-testid="checklist-message"
+            >
+              {{ messages[item.itemId] ?? '' }}
+            </p>
+          </li>
+        </ul>
+      </v-card-text>
+
+      <v-card-actions class="px-6 pb-4">
+        <v-btn v-if="showDetail" variant="text" :to="`/bids/${card.bidNoticeNo}`">
+          공고 상세 보기 →
+        </v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
+</template>
+
+<style scoped>
+.checklist {
+  list-style: none;
+}
+.checklist__message {
+  min-height: 0;
+  margin-left: 40px;
+}
+:deep(.v-label) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+</style>
