@@ -44,7 +44,7 @@ public class BidNoticeSaver {
           mapper.findCleanedByKey(notice.bidNo(), notice.bidOrd());
       if (existing.isEmpty()) {
         inserted++;
-      } else if (!withoutRaw(existing.get()).equals(withoutRaw(notice))) {
+      } else if (!existing.get().withoutRawJson().equals(notice.withoutRawJson())) {
         updated++;
       }
       mapper.insertBidIgnore(notice.bidNo());
@@ -52,35 +52,5 @@ public class BidNoticeSaver {
       saved++;
     }
     return new SaveResult(saved, skipped, inserted, updated);
-  }
-
-  /** raw_json은 비교에서 뺀다 (정제 칼럼 24칸만 비교). */
-  private static CleanedBidNotice withoutRaw(CleanedBidNotice n) {
-    return new CleanedBidNotice(
-        n.bidNo(),
-        n.bidOrd(),
-        n.noticeKind(),
-        n.isRenotice(),
-        n.prevBidNo(),
-        n.title(),
-        n.demandAgencyCode(),
-        n.demandAgencyName(),
-        n.noticeAgencyCode(),
-        n.noticeAgencyName(),
-        n.estimatedPrice(),
-        n.budgetAmount(),
-        n.noticedAt(),
-        n.closeAt(),
-        n.openAt(),
-        n.registeredAt(),
-        n.contractMethod(),
-        n.awardMethodCode(),
-        n.awardMethodName(),
-        n.categoryNo(),
-        n.categoryName(),
-        n.categoryLrgName(),
-        n.categoryMidName(),
-        n.detailUrl(),
-        null);
   }
 }
