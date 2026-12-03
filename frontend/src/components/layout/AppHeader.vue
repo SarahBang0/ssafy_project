@@ -1,27 +1,60 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
 
+import HeaderSearch from '@/components/layout/HeaderSearch.vue'
 import { useAuthStore } from '@/stores/auth'
 
 const { mdAndUp } = useDisplay()
 const auth = useAuthStore()
+const route = useRoute()
 
-// 가운데 메뉴(PC 상단·360px 서랍 공통). 「맞춤 목록」(FR-MATCH-01.12)·「내 찜」(FR-WATCH-03.5, 주소는 FR-MYPAGE-01.1에서 /me/watches)·「입찰 과정 보드」(FR-PLAN-01.7)는 로그인했을 때만 「공고 검색」 뒤에 둔다.
-// 「맞춤 목록」(/recommended)은 중첩 라우트의 빈 경로 링크라 사전규격 탭(/recommended/pre-specs)에서도 활성으로 보인다.
-const menus = computed(() => [
-  { title: '공고 검색', to: '/bids' },
-  ...(auth.isLoggedIn
-    ? [
-        { title: '맞춤 공고', to: '/recommended' },
-        { title: '내 찜', to: '/me/watches' },
-        { title: '입찰 과정 보드', to: '/plans' },
-      ]
-    : []),
-])
+// 로그인 후 글자 메뉴 3개 (FR-MYPAGE-01.5, D-76 1절). 1단계라 글자를 누르면 기본 화면(`to`)으로 바로 간다 (▾·패널은 2단계).
+// items는 360px 서랍에 묶음으로 나열된다. bases는 현재 화면이 이 묶음에 속하는지 가르는 주소, except는 묶음에서 뺄 주소다.
+// `/me/account`(내 정보 수정)는 계정 메뉴 쪽이라 「입찰 관리」 강조에서 뺀다.
+const menuGroups = [
+  {
+    title: '맞춤 공고',
+    to: '/recommended',
+    bases: ['/recommended'],
+    except: [],
+    items: [
+      { title: '입찰 공고', to: '/recommended' },
+      { title: '사전규격', to: '/recommended/pre-specs' },
+    ],
+  },
+  {
+    title: '입찰 관리',
+    to: '/me',
+    bases: ['/me', '/plans'],
+    except: ['/me/account'],
+    items: [
+      { title: '요약', to: '/me' },
+      { title: '찜한 공고', to: '/me/watches' },
+      { title: '입찰 과정 보드', to: '/plans' },
+    ],
+  },
+  {
+    title: '회사 설정',
+    to: '/company',
+    bases: ['/company'],
+    except: [],
+    items: [
+      { title: '회사 프로필', to: '/company' },
+      { title: '맞춤 조건', to: '/company/conditions' },
+    ],
+  },
+]
+
+const isUnder = (path, base) => path === base || path.startsWith(`${base}/`)
+const isCurrent = (group) =>
+  group.bases.some((base) => isUnder(route.path, base)) &&
+  !group.except.some((base) => isUnder(route.path, base))
+
 const router = useRouter()
 const drawer = ref(false)
+const member = computed(() => auth.member)
 
 // 로그아웃 (FR-USER-02.10). 스토어가 요청 한 번을 보장하고 실패해도 비우므로, 끝나면 홈으로 보낸다.
 async function handleLogout() {
@@ -33,79 +66,94 @@ async function handleLogout() {
 
 <template>
   <v-app-bar flat border="b" color="white">
-    <v-container class="py-0">
-      <v-row align="center" no-gutters>
-        <v-col cols="6" md="4">
-          <router-link to="/" class="text-h6 font-weight-bold text-decoration-none text-black">
-            공공입찰 알리미
-          </router-link>
-        </v-col>
+    <v-container class="py-0 d-flex align-center">
+      <router-link to="/" class="text-h6 font-weight-bold text-decoration-none text-black">
+        공공입찰 알리미
+      </router-link>
 
-        <v-col v-if="mdAndUp" md="4" class="d-flex justify-center">
-          <v-btn
-            v-for="menu in menus"
-            :key="menu.to"
-            :to="menu.to"
-            variant="tonal"
-            rounded="pill"
-            color="grey-darken-3"
-          >
-            {{ menu.title }}
-          </v-btn>
-        </v-col>
+      <!-- 로고 바로 옆 왼쪽: 글자 메뉴. 현재 화면이 속한 묶음은 굵게 + 밑줄, aria-current="true" (묶음이라 page가 아니다) -->
+      <nav
+        v-if="mdAndUp && auth.isLoggedIn"
+        aria-label="주 메뉴"
+        class="d-flex align-center ga-1 ms-6"
+      >
+        <router-link v-for="group in menuGroups" :key="group.to" :to="group.to" custom>
+          <template #default="{ href, navigate }">
+            <v-btn
+              :href="href"
+              variant="text"
+              color="grey-darken-3"
+              :class="isCurrent(group) ? 'font-weight-bold text-decoration-underline' : undefined"
+              :aria-current="isCurrent(group) ? 'true' : undefined"
+              @click="navigate"
+            >
+              {{ group.title }}
+            </v-btn>
+          </template>
+        </router-link>
+      </nav>
 
-        <!-- 오른쪽: 로그인 상태. 앱 시작 복구가 끝나기 전에는 비워 둔다. 좁은 화면은 ☰만 둔다 -->
-        <v-col cols="6" md="4" class="d-flex justify-end align-center ga-2">
-          <template v-if="mdAndUp">
-            <template v-if="!auth.isRestoring">
-              <v-menu v-if="auth.isLoggedIn">
-                <template #activator="{ props }">
-                  <v-btn
-                    v-bind="props"
-                    variant="outlined"
-                    rounded="pill"
-                    color="grey-darken-3"
-                    append-icon="mdi-menu-down"
-                  >
-                    {{ auth.member?.companyName }} · 내 메뉴
-                  </v-btn>
-                </template>
-                <v-list>
-                  <v-list-item title="마이페이지" to="/me" />
-                  <v-list-item title="회사 프로필" to="/company" />
-                  <v-list-item title="맞춤 조건" to="/company/conditions" />
-                  <v-list-item title="내 정보 수정" to="/me/account" />
-                  <v-list-item title="로그아웃" @click="handleLogout" />
-                </v-list>
-              </v-menu>
-              <template v-else>
-                <v-btn to="/login" variant="text" color="grey-darken-3">로그인</v-btn>
-                <v-btn to="/signup" variant="flat" color="grey-darken-4">회원가입</v-btn>
+      <v-spacer />
+
+      <!-- 오른쪽 끝: 돋보기 · 계정(또는 로그인·회원가입). 앱 시작 복구가 끝나기 전에는 로그인 상태 영역만 비운다 -->
+      <div class="d-flex align-center ga-1">
+        <HeaderSearch />
+        <template v-if="mdAndUp">
+          <template v-if="!auth.isRestoring">
+            <v-menu v-if="auth.isLoggedIn">
+              <template #activator="{ props }">
+                <v-btn
+                  v-bind="props"
+                  icon="mdi-account-circle-outline"
+                  variant="text"
+                  aria-label="내 계정"
+                  title="내 계정"
+                />
               </template>
+              <v-list>
+                <div class="px-4 py-2">
+                  <div class="font-weight-bold">{{ member?.name }}</div>
+                  <div class="text-body-2">{{ member?.email }}</div>
+                  <div class="text-body-2">{{ member?.companyName }}</div>
+                </div>
+                <v-divider />
+                <v-list-item title="내 정보 수정" to="/me/account" />
+                <v-list-item title="로그아웃" @click="handleLogout" />
+              </v-list>
+            </v-menu>
+            <template v-else>
+              <v-btn to="/login" variant="text" color="grey-darken-3">로그인</v-btn>
+              <v-btn to="/signup" variant="flat" color="grey-darken-4">회원가입</v-btn>
             </template>
           </template>
-          <v-btn v-else icon="mdi-menu" aria-label="메뉴 열기" @click="drawer = true" />
-        </v-col>
-      </v-row>
+        </template>
+        <v-btn v-else icon="mdi-menu" aria-label="메뉴 열기" @click="drawer = true" />
+      </div>
     </v-container>
   </v-app-bar>
 
   <v-navigation-drawer v-if="!mdAndUp" v-model="drawer" temporary location="end">
     <v-list nav>
-      <v-list-item
-        v-for="menu in menus"
-        :key="menu.to"
-        :to="menu.to"
-        :title="menu.title"
-        @click="drawer = false"
-      />
       <template v-if="!auth.isRestoring">
-        <v-divider class="my-2" />
         <template v-if="auth.isLoggedIn">
-          <v-list-subheader>{{ auth.member?.companyName }}</v-list-subheader>
-          <v-list-item to="/me" title="마이페이지" @click="drawer = false" />
-          <v-list-item to="/company" title="회사 프로필" @click="drawer = false" />
-          <v-list-item to="/company/conditions" title="맞춤 조건" @click="drawer = false" />
+          <template v-for="group in menuGroups" :key="group.to">
+            <v-list-subheader>{{ group.title }}</v-list-subheader>
+            <v-list-item
+              v-for="item in group.items"
+              :key="item.to"
+              :to="item.to"
+              :title="item.title"
+              exact
+              @click="drawer = false"
+            />
+          </template>
+          <v-divider class="my-2" />
+          <v-list-subheader>내 계정</v-list-subheader>
+          <div class="px-4 py-2">
+            <div class="font-weight-bold">{{ member?.name }}</div>
+            <div class="text-body-2">{{ member?.email }}</div>
+            <div class="text-body-2">{{ member?.companyName }}</div>
+          </div>
           <v-list-item to="/me/account" title="내 정보 수정" @click="drawer = false" />
           <v-list-item title="로그아웃" @click="handleLogout" />
         </template>

@@ -8,6 +8,7 @@ import ApiError from '@/api/ApiError'
 import { refresh } from '@/api/auth'
 import { requireAuth, waitForAuthRestore } from '@/router'
 import App from '@/App.vue'
+import { drawerOutline, itemsUnder } from './headerTestUtils'
 
 vi.mock('@/api/auth')
 
@@ -69,10 +70,12 @@ async function mountApp({ path = '/', width = 1280, restore = 'guest' } = {}) {
           },
         ],
       },
-      { path: '/me', component: page },
-      { path: '/watches', component: page, meta: { requiresAuth: true } },
+      { path: '/me', component: page, meta: { requiresAuth: true } },
       { path: '/me/watches', component: page, meta: { requiresAuth: true } },
+      { path: '/me/account', component: page, meta: { requiresAuth: true } },
       { path: '/plans', component: page, meta: { requiresAuth: true } },
+      { path: '/company', component: page, meta: { requiresAuth: true } },
+      { path: '/company/conditions', component: page, meta: { requiresAuth: true } },
     ],
   })
   router.beforeEach(waitForAuthRestore)
@@ -87,7 +90,6 @@ const header = () => wrapper.find('header')
 const drawer = () => wrapper.find('.v-navigation-drawer')
 const isDrawerOpen = () => drawer().classes().includes('v-navigation-drawer--active')
 const drawerItems = () => drawer().findAll('.v-list-item')
-const drawerTitles = () => drawerItems().map((item) => item.text())
 const drawerItem = (title) => drawerItems().find((item) => item.text() === title)
 
 async function openDrawer() {
@@ -104,60 +106,63 @@ afterEach(async () => {
   await setWidth(originalWidth)
 })
 
-// PC 가운데 메뉴의 링크 글자 순서 (오른쪽 「내 메뉴」·로그인 버튼은 빼고 가운데 열만 본다)
-const pcMenu = () => header().findAll('.v-col-md-4')[1]
+// PC 글자 메뉴(로고 옆 왼쪽)의 링크
+const pcMenu = () => header().find('nav')
 const pcMenuLink = (title) =>
   pcMenu()
     .findAll('a')
     .find((a) => a.text() === title)
 
-describe('FR-MATCH-01.12 AppHeader 「맞춤 공고」 메뉴', () => {
-  it('[6] 로그인 PC: 가운데 메뉴가 「공고 검색 · 맞춤 공고 · 내 찜 · 입찰 과정 보드」 순서이고 「맞춤 공고」는 /recommended다', async () => {
+describe('FR-MATCH-01.12 AppHeader 「맞춤 공고」 메뉴 (FR-MYPAGE-01.5: 글자 메뉴 3개)', () => {
+  it('[6] 로그인 PC: 글자 메뉴가 「맞춤 공고 · 입찰 관리 · 회사 설정」 순서이고 「맞춤 공고」는 /recommended다', async () => {
     await mountApp({ path: '/', restore: 'member' })
 
     expect(
       pcMenu()
         .findAll('a')
         .map((a) => a.text()),
-    ).toEqual(['공고 검색', '맞춤 공고', '내 찜', '입찰 과정 보드'])
+    ).toEqual(['맞춤 공고', '입찰 관리', '회사 설정'])
     expect(pcMenuLink('맞춤 공고').attributes('href')).toBe('/recommended')
   })
 
-  it('[6] 비로그인 PC: 가운데 메뉴는 「공고 검색」만 있다', async () => {
+  it('[6] 비로그인 PC: 글자 메뉴가 없다 (「공고 검색」 글자 메뉴도 없고 돋보기가 대신한다)', async () => {
     await mountApp({ path: '/', restore: 'guest' })
 
-    expect(
-      pcMenu()
-        .findAll('a')
-        .map((a) => a.text()),
-    ).toEqual(['공고 검색'])
+    expect(header().find('nav').exists()).toBe(false)
     expect(header().find('a[href="/recommended"]').exists()).toBe(false)
+    expect(header().find('a[href="/bids"]').exists()).toBe(false)
+    expect(header().find('button[aria-label="공고 검색"]').exists()).toBe(true)
   })
 
-  it('[7] 로그인 360: 서랍도 같은 순서이고 「맞춤 공고」를 누르면 /recommended로 가고 서랍이 닫힌다', async () => {
+  it('[7] 로그인 360: 서랍 소제목 「맞춤 공고」 아래 「입찰 공고」(/recommended)·「사전규격」 순서이고 「입찰 공고」를 누르면 /recommended로 가고 서랍이 닫힌다', async () => {
     await mountApp({ path: '/', width: 360, restore: 'member' })
 
     await openDrawer()
 
     expect(isDrawerOpen()).toBe(true)
-    expect(drawerTitles().slice(0, 4)).toEqual([
-      '공고 검색',
-      '맞춤 공고',
-      '내 찜',
-      '입찰 과정 보드',
-    ])
-    await drawerItem('맞춤 공고').trigger('click')
+    expect(itemsUnder(drawerOutline(drawer()), '맞춤 공고')).toEqual(['입찰 공고', '사전규격'])
+    expect(drawerItem('사전규격').attributes('href')).toBe('/recommended/pre-specs')
+    await drawerItem('입찰 공고').trigger('click')
     await flushPromises()
 
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/recommended'))
     expect(isDrawerOpen()).toBe(false)
   })
 
-  it('[8] 로그인 PC: 사전규격 탭(/recommended/pre-specs)에서도 「맞춤 공고」만 활성이다', async () => {
+  it('[8] 로그인 PC: 사전규격 탭(/recommended/pre-specs)에서도 「맞춤 공고」만 강조된다', async () => {
     await mountApp({ path: '/recommended/pre-specs', restore: 'member' })
 
-    expect(pcMenuLink('맞춤 공고').classes()).toContain('v-btn--active')
-    expect(pcMenuLink('공고 검색').classes()).not.toContain('v-btn--active')
-    expect(pcMenuLink('내 찜').classes()).not.toContain('v-btn--active')
+    expect(pcMenuLink('맞춤 공고').attributes('aria-current')).toBe('true')
+    expect(pcMenuLink('입찰 관리').attributes('aria-current')).toBeUndefined()
+    expect(pcMenuLink('회사 설정').attributes('aria-current')).toBeUndefined()
+  })
+
+  it('[8] 로그인 360: 사전규격 탭에서는 서랍의 「사전규격」만 현재 화면이고 「입찰 공고」는 아니다', async () => {
+    await mountApp({ path: '/recommended/pre-specs', width: 360, restore: 'member' })
+
+    await openDrawer()
+
+    expect(drawerItem('사전규격').classes()).toContain('v-list-item--active')
+    expect(drawerItem('입찰 공고').classes()).not.toContain('v-list-item--active')
   })
 })
