@@ -1,0 +1,214 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import ApiError from '@/api/ApiError'
+
+import {
+  conditionsBody,
+  freezeNow,
+  mockSummaryApis,
+  mountSummary,
+  preSpecItem,
+  preSpecsBody,
+  section,
+} from './mypageSummaryTestHelpers'
+
+// FR-MYPAGE-01.3 수용 기준 4·5번: 사전규격 박스의 줄과 제목 옆 「○시 기준」
+vi.mock('@/api/plans', () => ({ getBoard: vi.fn() }))
+vi.mock('@/api/companies', () => ({ getConditions: vi.fn() }))
+vi.mock('@/api/watches', () => ({
+  getWatches: vi.fn(),
+  saveBidMemo: vi.fn(),
+  savePreSpecMemo: vi.fn(),
+}))
+
+let wrapper
+
+beforeEach(() => {
+  freezeNow()
+  mockSummaryApis()
+})
+
+afterEach(() => {
+  wrapper?.unmount()
+  wrapper = undefined
+  vi.useRealTimers()
+})
+
+const box = () => section(wrapper, 'pre-specs')
+const rows = () => box().findAll('[data-testid="pre-spec-row"]')
+const pill = () => box().find('[data-testid="pre-specs-collected-at"]')
+
+describe('FR-MYPAGE-01.3 사전규격 줄 [4]', () => {
+  it('[4] 응답 순서 그대로 줄이 보인다 (다시 정렬하지 않는다)', async () => {
+    mockSummaryApis({
+      preSpecs: preSpecsBody([preSpecItem(3), preSpecItem(1), preSpecItem(2)]),
+    })
+
+    wrapper = await mountSummary()
+
+    expect(rows().map((r) => r.find('.text-subtitle-2').text())).toEqual([
+      '사전규격 3',
+      '사전규격 1',
+      '사전규격 2',
+    ])
+  })
+
+  it('[4] 줄에는 사업명 · 수요기관 · 배정예산 · 「의견 D-N」 칩이 있다', async () => {
+    mockSummaryApis({
+      preSpecs: preSpecsBody([
+        preSpecItem(1, {
+          demandAgencyName: '○○부',
+          budgetAmount: 1200000000,
+          opinionCloseAt: '2026-12-07T18:00:00+09:00',
+        }),
+      ]),
+    })
+
+    wrapper = await mountSummary()
+
+    const text = rows()[0].text()
+    expect(text).toContain('사전규격 1')
+    expect(text).toContain('○○부 · 배정예산 12억원')
+    expect(rows()[0].find('[data-testid="dday-chip"]').text()).toBe('의견 D-4')
+  })
+
+  it('[4] 사업명이 길어도 「의견 D-N」 칩은 줄어들지 않는다 (flex-shrink-0, #564 리뷰)', async () => {
+    mockSummaryApis({
+      preSpecs: preSpecsBody([
+        preSpecItem(1, { title: '가'.repeat(60), opinionCloseAt: '2026-12-07T18:00:00+09:00' }),
+      ]),
+    })
+
+    wrapper = await mountSummary()
+
+    expect(rows()[0].find('[data-testid="dday-chip"]').classes()).toContain('flex-shrink-0')
+  })
+
+  it('[4] 배정예산이 0·1원·null이면 「금액 미공개」다', async () => {
+    mockSummaryApis({
+      preSpecs: preSpecsBody([
+        preSpecItem(1, { budgetAmount: 0 }),
+        preSpecItem(2, { budgetAmount: 1 }),
+        preSpecItem(3, { budgetAmount: null }),
+      ]),
+    })
+
+    wrapper = await mountSummary()
+
+    for (const row of rows()) {
+      expect(row.text()).toContain('금액 미공개')
+      expect(row.text()).not.toContain('배정예산')
+    }
+  })
+
+  it('[4] 수요기관이 null이면 그 글자만 빠지고 금액은 남는다', async () => {
+    mockSummaryApis({ preSpecs: preSpecsBody([preSpecItem(1, { demandAgencyName: null })]) })
+
+    wrapper = await mountSummary()
+
+    expect(rows()[0].text()).toContain('배정예산 12억원')
+    expect(rows()[0].text()).not.toContain('·')
+    expect(rows()[0].text()).not.toContain('null')
+  })
+
+  it('[4] opinionCloseAt이 null이면 칩이 없고 나머지는 보인다', async () => {
+    mockSummaryApis({ preSpecs: preSpecsBody([preSpecItem(1, { opinionCloseAt: null })]) })
+
+    wrapper = await mountSummary()
+
+    expect(rows()[0].find('[data-testid="dday-chip"]').exists()).toBe(false)
+    expect(rows()[0].text()).toContain('사전규격 1')
+  })
+
+  it('[4] 하트·찜 버튼이 없다', async () => {
+    wrapper = await mountSummary()
+
+    expect(box().find('button').exists()).toBe(false)
+    expect(box().find('[aria-label="찜하기"]').exists()).toBe(false)
+  })
+
+  it('[4] 줄을 누르는 링크와 「사전규격 전체 보기 →」가 모두 /recommended/pre-specs로 간다', async () => {
+    mockSummaryApis({ preSpecs: preSpecsBody([preSpecItem(1), preSpecItem(2)]) })
+
+    wrapper = await mountSummary()
+
+    const links = box().findAll('a')
+    expect(links).toHaveLength(3)
+    for (const link of links) {
+      expect(link.attributes('href')).toBe('/recommended/pre-specs')
+    }
+    expect(links[2].text()).toBe('사전규격 전체 보기 →')
+  })
+
+  it('[4] 서버가 4건 이상 줘도 줄을 자르지 않는다 (서버가 3건까지)', async () => {
+    mockSummaryApis({
+      preSpecs: preSpecsBody([1, 2, 3, 4].map((n) => preSpecItem(n))),
+    })
+
+    wrapper = await mountSummary()
+
+    expect(rows()).toHaveLength(4)
+  })
+})
+
+describe('FR-MYPAGE-01.3 사전규격 「○시 기준」 [5]', () => {
+  it('[5] 응답 collectedAt을 formatCollectedAt으로 보인다 (12월 3일 10:00 기준)', async () => {
+    mockSummaryApis({ preSpecs: preSpecsBody([], '2026-12-03T10:00:00+09:00') })
+
+    wrapper = await mountSummary()
+
+    expect(pill().text()).toBe('12월 3일 10:00 기준')
+  })
+
+  it('[5] 공고 쪽 알약과 다른 값이 보일 수 있다', async () => {
+    mockSummaryApis({
+      board: { items: [], collectedAt: '2026-12-03T09:00:00+09:00' },
+      preSpecs: preSpecsBody([], '2026-12-03T07:30:00+09:00'),
+    })
+
+    wrapper = await mountSummary()
+
+    expect(wrapper.find('[data-testid="collected-at"]').text()).toBe('12월 3일 09:00 기준')
+    expect(pill().text()).toBe('12월 3일 07:30 기준')
+  })
+
+  it('[5] collectedAt이 null이면 그 알약만 없다', async () => {
+    mockSummaryApis({
+      board: { items: [], collectedAt: '2026-12-03T09:00:00+09:00' },
+      preSpecs: preSpecsBody([preSpecItem(1)], null),
+    })
+
+    wrapper = await mountSummary()
+
+    expect(pill().exists()).toBe(false)
+    expect(wrapper.find('[data-testid="collected-at"]').exists()).toBe(true)
+  })
+
+  it('[5] 불러오기 전에는 알약이 없다', async () => {
+    mockSummaryApis({ preSpecs: new Promise(() => {}) })
+
+    wrapper = await mountSummary()
+
+    expect(pill().exists()).toBe(false)
+  })
+
+  it('[5] 실패하면 알약이 없다', async () => {
+    const failed = Promise.reject(
+      new ApiError({ code: 'INTERNAL_ERROR', message: 'x', status: 500 }),
+    )
+    failed.catch(() => {})
+    mockSummaryApis({ preSpecs: failed, conditions: conditionsBody() })
+
+    wrapper = await mountSummary()
+
+    expect(pill().exists()).toBe(false)
+  })
+
+  it('[5] 읽을 수 없는 값이면 알약이 없다', async () => {
+    mockSummaryApis({ preSpecs: preSpecsBody([], '읽을 수 없음') })
+
+    wrapper = await mountSummary()
+
+    expect(pill().exists()).toBe(false)
+  })
+})
