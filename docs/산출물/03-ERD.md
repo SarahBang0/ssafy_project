@@ -4,7 +4,7 @@
 - 제출물: ERD 이미지(ERDCloud) + `Schema.sql`. DDL은 `Schema.sql`이 원본이고, 이 파일은 구조와 결정만 적는다.
 - `docs/features.md` 7장: 노션 v2의 테이블 표는 11/24 결정 **전** 기준이라 이 파일에서 다시 맞춘다.
 
-> **1차 DDL: [`backend/src/main/resources/schema.sql`](../../backend/src/main/resources/schema.sql)** (D-32). 아래 「1차 테이블」이 그 요약이고, 「다른 점」은 D-32·D-30으로 정했다. 2차 테이블은 그 차수 때 추가한다.
+> **1차 DDL: [`backend/src/main/resources/schema.sql`](../../backend/src/main/resources/schema.sql)** (D-32). 아래 「지금 있는 테이블」이 그 요약이고, 「다른 점」은 D-32·D-30으로 정했다. 2차 테이블은 그 차수 때 추가한다.
 
 ## ERD 규칙
 
@@ -13,15 +13,15 @@
 - 시계열은 (대상 ID, 날짜) 인덱스. 이름은 snake_case. DB `bidalarm`(`application.yml`), utf8mb4.
 - 모든 FK는 `CREATE TABLE` 안에 둔다 (순환 참조·ALTER 없음 → ERD 도구 임포트 결과가 SQL과 같다).
 
-## 1차 테이블 (D-32, 15개)
+## 지금 있는 테이블 (schema.sql, 15개)
 
 | 구분 | 테이블 | 역할 | 키 |
 |---|---|---|---|
 | 사용자 파생 | `company` | 회사 프로필 + 회사 조건(예산 범위·협상만). 남은 회원이 없으면 name은 「탈퇴한 회사」·business_no는 NULL로 지움(FR-USER-09.4) | |
-| 사용자 파생 | `member` | 회원. 로그인 ID = 이메일, role OWNER/MEMBER, status ACTIVE/INACTIVE, admin 서비스 관리자 여부(기본 false), withdrawn_on 탈퇴한 날짜 KST(DATE, 탈퇴 전 NULL, D-78), 탈퇴 30일 뒤 email은 `withdrawn-<id>`·name은 「탈퇴한 회원」·password_hash는 빈 문자열로 지움(FR-USER-09.3) | UK email |
+| 사용자 파생 | `member` | 회원. 로그인 ID = 이메일, role OWNER/MEMBER, status ACTIVE/INACTIVE, admin 서비스 관리자 여부(기본 false), withdrawn_on 탈퇴한 날짜 KST(DATE, 탈퇴 전 NULL, D-78), password_hash는 NULL 허용(NULL이면 비밀번호 없음, 구글로 가입, FR-USER-10.3, D-79), 탈퇴 30일 뒤 email은 `withdrawn-<id>`·name은 「탈퇴한 회원」·password_hash는 빈 문자열로 지움(FR-USER-09.3) | UK email |
 | 사용자 파생 | `refresh_token` | Refresh 토큰 해시·만료 (D-13). 로그아웃하면 삭제 | UK token_hash |
 | 사용자 파생 | `password_reset_token` | 비밀번호 재설정 토큰 해시·만료 (D-75). 회원당 1행, 다시 발급하면 덮어씀 | UK member_id, UK token_hash |
-| 사용자 파생 | `member_oauth` | 회원에 이어진 구글 계정 (D-79). `provider_user_id`는 구글 계정 번호(`sub`, 대소문자 구분 `ascii_bin`). 구글이 준 토큰은 저장하지 않음. 회원을 지우면 같이 지워짐 | UK (provider, provider_user_id), UK (member_id, provider) |
+| 사용자 파생 | `member_oauth` | 회원에 이어진 구글 계정 (D-79). 탈퇴 30일 뒤 회원 정보를 지울 때 이 행도 지움(FR-USER-10.3). 회원 행을 삭제하면 따라서 삭제됨(CASCADE). `provider_user_id`는 구글 계정 번호(`sub`, 대소문자 구분 `ascii_bin`). 구글이 준 토큰은 저장하지 않음 | UK (provider, provider_user_id), UK (member_id, provider) |
 | 사용자 파생 | `company_license` · `company_keyword` · `company_category` | 보유 면허 `{code,name}` · 포함/제외 키워드 · 관심 중분류 이름 (D-28) | UK (company, …) |
 | 공공데이터 | `bid` | 공고번호. 찜이 붙는 기준 | PK bid_no |
 | 공공데이터 | `bid_notice` | 차수마다 한 행. 기관 코드·이름, 분류번호·대·중분류명은 칼럼 (D-32 3·6번), `raw_json` | UK (bid_no, bid_ord) |
