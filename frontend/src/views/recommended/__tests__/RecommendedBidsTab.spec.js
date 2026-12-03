@@ -4,7 +4,7 @@ import { RouterView } from 'vue-router'
 
 import ApiError from '@/api/ApiError'
 import { refresh } from '@/api/auth'
-import { getRecommendedBids } from '@/api/recommended'
+import { getRecommendedBids, getRecommendedPreSpecs } from '@/api/recommended'
 import BidCardSkeleton from '@/components/BidCardSkeleton.vue'
 import router from '@/router'
 
@@ -113,6 +113,8 @@ beforeEach(() => {
     requests.push(pending)
     return pending.promise
   })
+  // 사전규격 탭(01.18)으로 떠나는 테스트가 그 탭을 그릴 때 부른다. 응답 없이 두어 이 파일의 검사에 섞이지 않게 한다
+  vi.mocked(getRecommendedPreSpecs).mockReturnValue(new Promise(() => {}))
 })
 
 afterEach(async () => {
