@@ -18,6 +18,8 @@ services:
     command: ['--default-time-zone=+09:00']
     environment:
       TZ: Asia/Seoul
+      # 없으면 mysql 명령이 schema.sql을 latin1로 읽어 한글 설명이 깨진다
+      LANG: C.UTF-8
       MYSQL_DATABASE: bidalarm
       MYSQL_USER: bidalarm
       MYSQL_PASSWORD: ${DB_PASSWORD:?deploy/.env에 값이 없습니다}
