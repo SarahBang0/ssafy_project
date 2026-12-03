@@ -7,6 +7,7 @@ import ApiError from '@/api/ApiError'
 import { logout, refresh } from '@/api/auth'
 import { requireAuth, waitForAuthRestore } from '@/router'
 import App from '@/App.vue'
+import { drawerOutline, headerRoutes, itemsUnder } from './headerTestUtils'
 
 vi.mock('@/api/auth')
 
@@ -18,7 +19,6 @@ const member = {
   companyId: 10,
   companyName: '한빛소프트',
 }
-const USER_BUTTON_TEXT = '한빛소프트 · 내 메뉴'
 
 function deferred() {
   let resolve
@@ -60,16 +60,7 @@ async function mountApp({ path = '/', width = 1280, restore = 'guest', role = 'O
   const page = { render: () => null }
   router = createRouter({
     history,
-    routes: [
-      { path: '/', component: page },
-      { path: '/bids', component: page },
-      { path: '/login', component: page },
-      { path: '/signup', component: page },
-      { path: '/recommended', component: page },
-      { path: '/me', component: page },
-      { path: '/company', component: page, meta: { requiresAuth: true } },
-      { path: '/company/conditions', component: page, meta: { requiresAuth: true } },
-    ],
+    routes: headerRoutes(page),
   })
   router.beforeEach(waitForAuthRestore)
   router.beforeEach(requireAuth)
@@ -80,13 +71,14 @@ async function mountApp({ path = '/', width = 1280, restore = 'guest', role = 'O
 }
 
 const header = () => wrapper.find('header')
-const userButton = () =>
+const userButton = () => header().find('button[aria-label="내 계정"]')
+// PC 글자 메뉴(로고 옆 왼쪽)의 링크
+const pcMenuLink = (title) =>
   header()
-    .findAll('button')
-    .find((b) => b.text().includes('내 메뉴'))
+    .findAll('nav a')
+    .find((a) => a.text() === title)
 const drawer = () => wrapper.find('.v-navigation-drawer')
 const drawerItems = () => drawer().findAll('.v-list-item')
-const drawerTitles = () => drawerItems().map((item) => item.text())
 const drawerItem = (title) => drawerItems().find((item) => item.text() === title)
 const isDrawerOpen = () => drawer().classes().includes('v-navigation-drawer--active')
 
@@ -95,7 +87,7 @@ const activeMenuItems = () => [...document.body.querySelectorAll('.v-overlay--ac
 const activeMenuTitles = () => activeMenuItems().map((el) => el.textContent.trim())
 
 async function openUserMenu() {
-  expect(userButton(), `「${USER_BUTTON_TEXT}」 버튼이 있어야 한다`).toBeTruthy()
+  expect(userButton().exists(), '「내 계정」 버튼이 있어야 한다').toBe(true)
   await userButton().trigger('click')
   await vi.waitFor(() => expect(activeMenuItems().length).toBeGreaterThan(0))
 }
@@ -127,40 +119,32 @@ afterEach(async () => {
   await setWidth(originalWidth)
 })
 
-describe('FR-USER-03.11 AppHeader 「회사 프로필」 메뉴', () => {
-  it('[3] 로그인 PC: 사용자 메뉴가 「마이페이지」·「회사 프로필」·「맞춤 조건」·「내 정보 수정」·「로그아웃」 순서로 펼쳐진다', async () => {
+describe('FR-USER-03.11 AppHeader 「회사 프로필」 → 「회사 설정」 메뉴 (FR-MYPAGE-01.5)', () => {
+  it('[3] 로그인 PC: 계정 메뉴에 「마이페이지」·「회사 프로필」·「맞춤 조건」이 없고 「내 정보 수정」·「로그아웃」만 있다', async () => {
     await mountApp({ restore: 'member' })
 
     await openUserMenu()
 
-    expect(activeMenuTitles()).toEqual([
-      '마이페이지',
-      '회사 프로필',
-      '맞춤 조건',
-      '내 정보 수정',
-      '로그아웃',
-    ])
+    expect(activeMenuTitles()).toEqual(['내 정보 수정', '로그아웃'])
   })
 
-  it('[4] 로그인 PC: 「회사 프로필」을 누르면 /company로 가고 로그아웃은 부르지 않는다', async () => {
+  it('[4] 로그인 PC: 글자 메뉴 「회사 설정」(/company)을 누르면 회사 프로필로 가고 로그아웃은 부르지 않는다', async () => {
     await mountApp({ path: '/bids', restore: 'member' })
-    await openUserMenu()
 
-    const item = activeMenuItems().find((el) => el.textContent.trim() === '회사 프로필')
-    expect(item, '메뉴에 「회사 프로필」 항목이 있어야 한다').toBeTruthy()
-    item.click()
+    const item = pcMenuLink('회사 설정')
+    expect(item, '헤더에 「회사 설정」 글자 메뉴가 있어야 한다').toBeTruthy()
+    expect(item.attributes('href')).toBe('/company')
+    await item.trigger('click')
 
     await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/company'))
     expect(logout).not.toHaveBeenCalled()
   })
 
-  it('[5] 로그인 360: 서랍이 같은 순서이고, 「회사 프로필」을 누르면 /company로 가며 서랍이 닫힌다', async () => {
+  it('[5] 로그인 360: 서랍 소제목 「회사 설정」 아래 「회사 프로필」이 먼저이고, 누르면 /company로 가며 서랍이 닫힌다', async () => {
     await mountApp({ path: '/bids', width: 360, restore: 'member' })
 
     await openDrawer()
-    const titles = drawerTitles()
-    const order = ['마이페이지', '회사 프로필', '맞춤 조건', '내 정보 수정', '로그아웃']
-    expect(titles.filter((t) => order.includes(t))).toEqual(order)
+    expect(itemsUnder(drawerOutline(drawer()), '회사 설정')).toEqual(['회사 프로필', '맞춤 조건'])
     expect(isDrawerOpen()).toBe(true)
     await drawerItem('회사 프로필').trigger('click')
     await flushPromises()
@@ -170,27 +154,27 @@ describe('FR-USER-03.11 AppHeader 「회사 프로필」 메뉴', () => {
     expect(logout).not.toHaveBeenCalled()
   })
 
-  it('[6] 비로그인 PC: 헤더에 「회사 프로필」이 없다', async () => {
+  it('[6] 비로그인 PC: 헤더에 「회사 설정」·「회사 프로필」이 없다', async () => {
     await mountApp({ restore: 'guest' })
 
+    expect(header().text()).not.toContain('회사 설정')
     expect(header().text()).not.toContain('회사 프로필')
     expect(header().find('a[href="/company"]').exists()).toBe(false)
   })
 
-  it('[6] 비로그인 360: 서랍에 「회사 프로필」이 없다', async () => {
+  it('[6] 비로그인 360: 서랍에 「회사 설정」·「회사 프로필」이 없다', async () => {
     await mountApp({ width: 360, restore: 'guest' })
 
     await openDrawer()
 
+    expect(drawer().text()).not.toContain('회사 설정')
     expect(drawer().text()).not.toContain('회사 프로필')
     expect(drawer().find('a[href="/company"]').exists()).toBe(false)
   })
 
-  it('[7] 구성원(MEMBER)으로 로그인해도 PC 사용자 메뉴에 「회사 프로필」이 있다', async () => {
+  it('[7] 구성원(MEMBER)으로 로그인해도 PC 글자 메뉴에 「회사 설정」이 있다', async () => {
     await mountApp({ restore: 'member', role: 'MEMBER' })
 
-    await openUserMenu()
-
-    expect(activeMenuTitles()).toContain('회사 프로필')
+    expect(pcMenuLink('회사 설정')).toBeTruthy()
   })
 })
