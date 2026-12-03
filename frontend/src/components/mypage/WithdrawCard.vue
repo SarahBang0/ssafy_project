@@ -3,17 +3,22 @@
 // 탈퇴 요청(withdraw)은 이 카드가 부른다. 비밀번호는 가공하지 않고 보내고, 규칙 검사 없이 비었는지만 본다.
 // 성공하면 스토어는 clear()만 한다 (logout API는 부르지 않는다: 서버가 이미 모든 세션을 지웠다).
 // 창은 「탈퇴했어요」 완료 상태로 바뀌고 「홈으로」를 눌러야 홈으로 간다. 요청 중·완료 상태에서는 창이 닫히지 않는다.
-import { nextTick, ref } from 'vue'
+// FR-USER-09.7: 창을 열 때마다 다시 가입할 수 있는 날짜를 조회해 안내 두 번째 줄에 보인다. 응답 전·실패·날짜가 아닌 값은 「30일 뒤」 문구.
+// 완료 상태에는 탈퇴 응답의 날짜로 같은 문구를 보인다. 늦은 응답은 요청 번호로 거른다.
+// 탈퇴 요청 직전에 진행 중인 조회를 취소한다: 늦은 조회가 401이면 인터셉터가 완료 화면에서 로그인으로 보내기 때문이다 (정한 것 17번).
+import { computed, nextTick, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
-import { withdraw } from '@/api/members'
+import { getRejoinDate, withdraw } from '@/api/members'
 import PasswordField from '@/components/mypage/PasswordField.vue'
 import { useAuthStore } from '@/stores/auth'
+import { formatRejoinDate } from '@/utils/dateText'
 
 const PASSWORD_EMPTY = '비밀번호를 입력해 주세요'
 const PASSWORD_WRONG = '현재 비밀번호가 맞지 않아요'
 const FORM_INVALID = '입력한 내용을 다시 확인해 주세요'
 const TRY_LATER = '잠시 후 다시 시도해 주세요'
+const REJOIN_AFTER_30_DAYS = '탈퇴하고 30일 뒤부터 같은 이메일로 다시 가입할 수 있어요.'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -26,6 +31,24 @@ const saving = ref(false)
 const done = ref(false)
 const field = ref(null)
 const homeButton = ref(null)
+// 「yyyy년 M월 d일」 글자. 날짜를 모르면 null
+const rejoinDate = ref(null)
+const rejoinNotice = computed(() =>
+  rejoinDate.value === null
+    ? REJOIN_AFTER_30_DAYS
+    : `${rejoinDate.value}부터 같은 이메일로 다시 가입할 수 있어요.`,
+)
+// 창을 닫을 때와 탈퇴에 성공할 때 올리는 번호. 조회는 시작할 때의 번호를 기억하고,
+// 응답이 왔을 때 번호가 바뀌었으면(닫은 창·다시 연 창·완료 상태) 버린다.
+let rejoinRequestId = 0
+// 진행 중인 조회를 취소하는 손잡이. 창을 닫을 때와 탈퇴 요청 직전에 쓴다.
+// 닫은 창의 조회가 남아 있다가 탈퇴 뒤 401을 받으면 인터셉터가 로그인으로 보내기 때문이다 (#583 리뷰).
+let rejoinAbort = null
+
+function cancelRejoinDate() {
+  rejoinAbort?.abort()
+  rejoinAbort = null
+}
 
 function reset() {
   password.value = ''
@@ -37,15 +60,33 @@ function focusField() {
   field.value?.focus()
 }
 
+// 조회 실패는 문구를 띄우지 않는다. 401은 인터셉터가 재발급하고, 실패하면 스토어를 비우고 로그인으로 보낸다.
+async function loadRejoinDate() {
+  const requestId = rejoinRequestId
+  rejoinAbort = new AbortController()
+  rejoinDate.value = null
+  try {
+    const value = await getRejoinDate({ signal: rejoinAbort.signal })
+    if (requestId === rejoinRequestId) rejoinDate.value = formatRejoinDate(value)
+  } catch {
+    // 「30일 뒤」 문구 그대로 (취소한 조회도 여기로 온다)
+  }
+}
+
 function openDialog() {
   open.value = true
+  loadRejoinDate()
 }
 
 // 「취소」·창 밖 클릭·Esc. 요청 중과 완료 상태는 persistent라 창 밖·Esc는 여기까지 오지 않는다.
 function onToggle(value) {
   if (!value && (saving.value || done.value)) return
   open.value = value
-  if (!value) reset()
+  if (!value) {
+    rejoinRequestId += 1
+    cancelRejoinDate()
+    reset()
+  }
 }
 
 function onInput(value) {
@@ -74,9 +115,13 @@ async function onSubmit() {
     return
   }
 
+  // 받은 날짜나 「30일 뒤」 문구는 그대로 두고, 탈퇴가 실패해도 이 창에서 다시 조회하지 않는다
+  cancelRejoinDate()
   saving.value = true
   try {
-    await withdraw(password.value)
+    const rejoinableOn = await withdraw(password.value)
+    rejoinRequestId += 1
+    rejoinDate.value = formatRejoinDate(rejoinableOn)
     auth.clear()
     password.value = ''
     done.value = true
@@ -123,7 +168,7 @@ function goHome() {
           <h2 id="withdraw-title" class="text-h6 font-weight-bold mb-2">회원 탈퇴</h2>
           <form novalidate @submit.prevent="onSubmit">
             <p class="text-body-2 mb-0">탈퇴하면 이 계정으로 다시 로그인할 수 없어요.</p>
-            <p class="text-body-2 mb-4">같은 이메일로는 다시 가입할 수 없어요.</p>
+            <p class="text-body-2 mb-4">{{ rejoinNotice }}</p>
 
             <PasswordField
               id="withdraw-password"
@@ -166,7 +211,8 @@ function goHome() {
           </form>
         </template>
         <template v-else>
-          <p id="withdraw-title" role="status" class="text-h6 font-weight-bold mb-4">탈퇴했어요</p>
+          <p id="withdraw-title" role="status" class="text-h6 font-weight-bold mb-2">탈퇴했어요</p>
+          <p class="text-body-2 mb-4">{{ rejoinNotice }}</p>
           <div class="d-flex justify-end">
             <v-btn
               ref="homeButton"
