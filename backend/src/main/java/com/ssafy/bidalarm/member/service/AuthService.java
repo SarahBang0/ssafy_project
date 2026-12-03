@@ -156,6 +156,6 @@ public class AuthService {
         member.role(),
         member.companyId(),
         member.companyName(),
-        false);
+        member.admin());
   }
 }

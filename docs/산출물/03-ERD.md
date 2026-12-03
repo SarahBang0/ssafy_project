@@ -18,7 +18,7 @@
 | 구분 | 테이블 | 역할 | 키 |
 |---|---|---|---|
 | 사용자 파생 | `company` | 회사 프로필 + 회사 조건(예산 범위·협상만) | |
-| 사용자 파생 | `member` | 회원. 로그인 ID = 이메일, role OWNER/MEMBER, status ACTIVE/INACTIVE | UK email |
+| 사용자 파생 | `member` | 회원. 로그인 ID = 이메일, role OWNER/MEMBER, status ACTIVE/INACTIVE, admin 서비스 관리자 여부(기본 false) | UK email |
 | 사용자 파생 | `refresh_token` | Refresh 토큰 해시·만료 (D-13). 로그아웃하면 삭제 | UK token_hash |
 | 사용자 파생 | `company_license` · `company_keyword` · `company_category` | 보유 면허 `{code,name}` · 포함/제외 키워드 · 관심 중분류 이름 (D-28) | UK (company, …) |
 | 공공데이터 | `bid` | 공고번호. 찜이 붙는 기준 | PK bid_no |
@@ -39,7 +39,7 @@
 | 공공데이터 | `bid_notice` | 공고 차수 (정정·재공고·취소마다 한 행), `raw_json` 보관 | UK (bid_no, bid_ord) |
 | 공공데이터 | `bid_attachment` | 첨부 1~10 | UK (notice_id, seq) |
 | 사용자 파생 | `company` | 회사, 예산 범위 | |
-| 사용자 파생 | `member` | 회원 (role OWNER/MEMBER, status ACTIVE/INACTIVE) | UK login_id, email |
+| 사용자 파생 | `member` | 회원 (role OWNER/MEMBER, status ACTIVE/INACTIVE, admin) | UK login_id, email |
 | 사용자 파생 | `company_keyword` | 포함/제외 키워드 | UK (company, type, keyword) |
 | 사용자 파생 | `bid_prep` | 찜·메모·준비 상태 (회사 소유, created_by·updated_by) | UK (company_id, bid_no) |
 | 운영 | `collect_log` | 수집 이력 (다음 수집은 마지막 성공 range_end부터) | |

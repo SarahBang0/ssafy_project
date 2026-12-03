@@ -199,6 +199,7 @@
 | `member.role` | `OWNER` \| `MEMBER` | 대표·구성원 (D-08) |
 | `member.companyId` | number | 회사 id |
 | `member.companyName` | string | 회사명 (헤더 표시) |
+| `member.admin` | boolean | 서비스 관리자인지. 메뉴 표시용이고, 막는 것은 서버 403이다 (FR-ADMIN-01) |
 
 - Refresh(14일)는 본문에 없고 HttpOnly 쿠키로만 오간다 (Path `/api/auth`). 로그인 때 붙고, 재발급은 쿠키를 바꾸지 않고, 로그아웃은 Max-Age 0으로 지운다.
 - 로그아웃은 Refresh 쿠키만으로 된다 (Access 필요 없음). 쿠키가 없거나 이미 지워졌어도 200, `data: null`.
@@ -222,7 +223,7 @@
 
 | 요청 | 본문 | 성공 |
 |---|---|---|
-| `GET /api/members/me` | - | 200 `data`: 로그인 `member`와 같은 키 `{ id, name, email, role, companyId, companyName }` |
+| `GET /api/members/me` | - | 200 `data`: 로그인 `member`와 같은 키 `{ id, name, email, role, companyId, companyName, admin }` |
 | `PATCH /api/members/me` | `{ name }` (이름만 바꾼다. 1~50자, 앞뒤 공백 제거) | 200 `data`: 위와 같은 모양 (바뀐 이름) |
 | `PATCH /api/members/me/password` | `{ currentPassword, newPassword }` | 200 `data: null` + 새 Refresh 쿠키 (다른 기기의 Refresh는 모두 지워진다) |
 | `DELETE /api/members/me` | `{ password }` (Axios `http.delete(url, { data })`) | 200 `data: null` + Refresh 쿠키 지우기 (Max-Age 0) |
