@@ -1,5 +1,5 @@
 # FR-USER-08.5 새 비밀번호 저장
-이슈 #518 · PR (미정, #531 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-08.5」](../../requirements/USER.md) · 결정 [D-75](../../decisions/D-75-회원-기능-세-가지.md) · 커밋 Red c804b104 / Green fcec9bb5 · `--fast`
+이슈 #518 · PR #549 (#531 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-08.5」](../../requirements/USER.md) · 결정 [D-75](../../decisions/D-75-회원-기능-세-가지.md) · 커밋 Red c804b104 / Green fcec9bb5 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-03)
 같은 날 `/req`에서 물어 정한 것(USER.md FR-USER-08 「정한 것」 1~14번) 밖에 새로 물을 것은 없었다.
