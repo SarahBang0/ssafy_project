@@ -176,11 +176,11 @@ describe('WatchListView (FR-WATCH-03.7)', () => {
       expect(getWatches).toHaveBeenCalledWith({ page: 1, sort: 'closeAt' })
     })
 
-    it('[1] 제목 「내 찜」과 「마감 가까운 순 · 3건」이 보인다', async () => {
+    it('[1] 제목 「찜한 공고」와 「마감 가까운 순 · 3건」이 보인다', async () => {
       await mountAt('/watches')
       await answer(0)
 
-      expect(wrapper.findAll('h1').map((h) => h.text())).toEqual(['내 찜'])
+      expect(wrapper.findAll('h1').map((h) => h.text())).toEqual(['찜한 공고'])
       expect(wrapper.text()).toContain('마감 가까운 순 · 3건')
     })
 
