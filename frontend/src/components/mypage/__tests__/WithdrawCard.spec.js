@@ -721,6 +721,26 @@ describe('WithdrawCard 다시 가입할 수 있는 날짜 (FR-USER-09.7)', () =>
     expect(abortedAtWithdraw).toBe(true)
   })
 
+  it('[20] 조회 중에 닫았다 다시 열어 「탈퇴」를 누르면 탈퇴 요청 전에 첫 조회도 취소돼 있다 (#583 리뷰)', async () => {
+    vi.mocked(getRejoinDate).mockReturnValue(deferred().promise)
+    const signalAt = (i) => vi.mocked(getRejoinDate).mock.calls[i]?.[0]?.signal
+    let abortedAtWithdraw
+    vi.mocked(withdraw).mockImplementation(async () => {
+      abortedAtWithdraw = [signalAt(0)?.aborted, signalAt(1)?.aborted]
+      return '2027-01-02'
+    })
+    mountCard()
+    await open()
+    await press('취소')
+    await open()
+    expect(getRejoinDate).toHaveBeenCalledTimes(2)
+
+    await submitWith('secret12')
+
+    expect(withdraw).toHaveBeenCalledTimes(1)
+    expect(abortedAtWithdraw).toEqual([true, true])
+  })
+
   it('[20] 비밀번호가 비어 요청을 보내지 않으면 조회를 취소하지 않는다', async () => {
     vi.mocked(getRejoinDate).mockReturnValue(deferred().promise)
     mountCard()

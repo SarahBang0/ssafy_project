@@ -41,8 +41,14 @@ const rejoinNotice = computed(() =>
 // 창을 닫을 때와 탈퇴에 성공할 때 올리는 번호. 조회는 시작할 때의 번호를 기억하고,
 // 응답이 왔을 때 번호가 바뀌었으면(닫은 창·다시 연 창·완료 상태) 버린다.
 let rejoinRequestId = 0
-// 진행 중인 조회를 취소하는 손잡이 (탈퇴 요청 직전에 쓴다)
+// 진행 중인 조회를 취소하는 손잡이. 창을 닫을 때와 탈퇴 요청 직전에 쓴다.
+// 닫은 창의 조회가 남아 있다가 탈퇴 뒤 401을 받으면 인터셉터가 로그인으로 보내기 때문이다 (#583 리뷰).
 let rejoinAbort = null
+
+function cancelRejoinDate() {
+  rejoinAbort?.abort()
+  rejoinAbort = null
+}
 
 function reset() {
   password.value = ''
@@ -78,6 +84,7 @@ function onToggle(value) {
   open.value = value
   if (!value) {
     rejoinRequestId += 1
+    cancelRejoinDate()
     reset()
   }
 }
@@ -109,8 +116,7 @@ async function onSubmit() {
   }
 
   // 받은 날짜나 「30일 뒤」 문구는 그대로 두고, 탈퇴가 실패해도 이 창에서 다시 조회하지 않는다
-  rejoinAbort?.abort()
-  rejoinAbort = null
+  cancelRejoinDate()
   saving.value = true
   try {
     const rejoinableOn = await withdraw(password.value)
