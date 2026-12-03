@@ -18,6 +18,10 @@ const props = defineProps({
   retrying: { type: Boolean, default: false },
   // 불러온 지역이 목록에 없을 때 그 글자 (아니면 null)
   missingRegion: { type: String, default: null },
+  // 목록을 못 불러왔을 때 실패 안내 아래에 보일 저장된 지역 글자 (없으면 null, 정한 것 37번)
+  savedRegion: { type: String, default: null },
+  // 저장 요청 중이라 두 칸을 막는다
+  disabled: { type: Boolean, default: false },
   // 칸 id의 바탕 (라벨 for와 연결)
   idBase: { type: String, required: true },
 })
@@ -41,7 +45,7 @@ const districtItems = computed(() => [
   NONE,
   ...districts.value.map((name) => ({ title: name, value: name })),
 ])
-const listDisabled = computed(() => busy.value || props.failed)
+const listDisabled = computed(() => busy.value || props.failed || props.disabled)
 const districtDisabled = computed(
   () => listDisabled.value || props.province == null || districts.value.length === 0,
 )
@@ -110,5 +114,8 @@ const describedBy = computed(() => (props.missingRegion != null ? noteId.value :
         다시 시도
       </v-btn>
     </div>
+    <p v-if="failed && savedRegion != null" class="text-caption mt-1 mb-0">
+      저장된 지역: {{ savedRegion }}
+    </p>
   </div>
 </template>
