@@ -7,6 +7,7 @@ import ApiError from '@/api/ApiError'
 import { logout, refresh } from '@/api/auth'
 import { requireAuth, waitForAuthRestore } from '@/router'
 import App from '@/App.vue'
+import { drawerOutline, headerRoutes, itemsUnder } from './headerTestUtils'
 
 vi.mock('@/api/auth')
 
@@ -18,7 +19,6 @@ const member = {
   companyId: 10,
   companyName: '한빛소프트',
 }
-const USER_BUTTON_TEXT = '한빛소프트 · 내 메뉴'
 
 function deferred() {
   let resolve
@@ -60,17 +60,7 @@ async function mountApp({ path = '/', width = 1280, restore = 'guest', role = 'O
   const page = { render: () => null }
   router = createRouter({
     history,
-    routes: [
-      { path: '/', component: page },
-      { path: '/bids', component: page },
-      { path: '/login', component: page },
-      { path: '/signup', component: page },
-      { path: '/recommended', component: page },
-      { path: '/me', component: page },
-      { path: '/me/account', component: page, meta: { requiresAuth: true } },
-      { path: '/company', component: page, meta: { requiresAuth: true } },
-      { path: '/company/conditions', component: page, meta: { requiresAuth: true } },
-    ],
+    routes: headerRoutes(page),
   })
   router.beforeEach(waitForAuthRestore)
   router.beforeEach(requireAuth)
@@ -81,13 +71,9 @@ async function mountApp({ path = '/', width = 1280, restore = 'guest', role = 'O
 }
 
 const header = () => wrapper.find('header')
-const userButton = () =>
-  header()
-    .findAll('button')
-    .find((b) => b.text().includes('내 메뉴'))
+const userButton = () => header().find('button[aria-label="내 계정"]')
 const drawer = () => wrapper.find('.v-navigation-drawer')
 const drawerItems = () => drawer().findAll('.v-list-item')
-const drawerTitles = () => drawerItems().map((item) => item.text())
 const drawerItem = (title) => drawerItems().find((item) => item.text() === title)
 const isDrawerOpen = () => drawer().classes().includes('v-navigation-drawer--active')
 
@@ -96,7 +82,7 @@ const activeMenuItems = () => [...document.body.querySelectorAll('.v-overlay--ac
 const activeMenuTitles = () => activeMenuItems().map((el) => el.textContent.trim())
 
 async function openUserMenu() {
-  expect(userButton(), `「${USER_BUTTON_TEXT}」 버튼이 있어야 한다`).toBeTruthy()
+  expect(userButton().exists(), '「내 계정」 버튼이 있어야 한다').toBe(true)
   await userButton().trigger('click')
   await vi.waitFor(() => expect(activeMenuItems().length).toBeGreaterThan(0))
 }
@@ -141,23 +127,21 @@ describe('FR-MYPAGE-01.1 AppHeader 「내 정보 수정」 메뉴', () => {
     expect(logout).not.toHaveBeenCalled()
   })
 
-  it('[6] 로그인 PC: 「내 정보 수정」은 「맞춤 조건」 바로 뒤, 「로그아웃」 바로 앞이다', async () => {
+  it('[6] 로그인 PC: 계정 메뉴에서 「내 정보 수정」은 첫 항목이고 「로그아웃」 바로 앞이다', async () => {
     await mountApp({ restore: 'member' })
 
     await openUserMenu()
 
     const titles = activeMenuTitles()
-    expect(titles.indexOf('내 정보 수정')).toBe(titles.indexOf('맞춤 조건') + 1)
+    expect(titles.indexOf('내 정보 수정')).toBe(0)
     expect(titles.indexOf('내 정보 수정')).toBe(titles.indexOf('로그아웃') - 1)
   })
 
-  it('[6] 로그인 360: 서랍에 「내 정보 수정」이 「맞춤 조건」과 「로그아웃」 사이에 있고, 누르면 /me/account로 가며 서랍이 닫힌다', async () => {
+  it('[6] 로그인 360: 서랍 「내 계정」 아래 「내 정보 수정」이 「로그아웃」 바로 앞에 있고, 누르면 /me/account로 가며 서랍이 닫힌다', async () => {
     await mountApp({ path: '/bids', width: 360, restore: 'member' })
 
     await openDrawer()
-    const titles = drawerTitles()
-    expect(titles.indexOf('내 정보 수정')).toBe(titles.indexOf('맞춤 조건') + 1)
-    expect(titles.indexOf('내 정보 수정')).toBe(titles.indexOf('로그아웃') - 1)
+    expect(itemsUnder(drawerOutline(drawer()), '내 계정')).toEqual(['내 정보 수정', '로그아웃'])
     expect(isDrawerOpen()).toBe(true)
     await drawerItem('내 정보 수정').trigger('click')
     await flushPromises()

@@ -8,6 +8,7 @@ import { refresh } from '@/api/auth'
 import { requireAuth, waitForAuthRestore } from '@/router'
 import { useAuthStore } from '@/stores/auth'
 import App from '@/App.vue'
+import { drawerOutline, headerRoutes, itemsUnder } from './headerTestUtils'
 
 vi.mock('@/api/auth')
 
@@ -50,17 +51,7 @@ async function mountApp({ path = '/', width = 1280, restore = 'guest' } = {}) {
   const page = { render: () => null }
   router = createRouter({
     history,
-    routes: [
-      { path: '/', component: page },
-      { path: '/bids', component: page },
-      { path: '/login', component: page },
-      { path: '/signup', component: page },
-      { path: '/recommended', component: page },
-      { path: '/me', component: page },
-      { path: '/watches', component: page, meta: { requiresAuth: true } },
-      { path: '/me/watches', component: page, meta: { requiresAuth: true } },
-      { path: '/plans', component: page, meta: { requiresAuth: true } },
-    ],
+    routes: headerRoutes(page),
   })
   router.beforeEach(waitForAuthRestore)
   router.beforeEach(requireAuth)
@@ -76,7 +67,6 @@ const drawer = () => wrapper.find('.v-navigation-drawer')
 // 서랍이 열려 있으면 Vuetify가 --active 클래스를 붙인다
 const isDrawerOpen = () => drawer().classes().includes('v-navigation-drawer--active')
 const drawerItems = () => drawer().findAll('.v-list-item')
-const drawerTitles = () => drawerItems().map((item) => item.text())
 const drawerItem = (title) => drawerItems().find((item) => item.text() === title)
 
 async function openDrawer() {
@@ -93,35 +83,37 @@ afterEach(async () => {
   await setWidth(originalWidth)
 })
 
-// PC 가운데 메뉴의 링크 글자 순서 (오른쪽 「내 메뉴」·로그인 버튼은 빼고 가운데 열만 본다)
-const pcMenuTitles = () =>
+// PC 글자 메뉴(로고 옆 왼쪽)의 링크
+const pcMenuLink = (title) =>
   header()
-    .findAll('.v-col-md-4')[1]
-    .findAll('a')
-    .map((a) => a.text())
+    .findAll('nav a')
+    .find((a) => a.text() === title)
 
-describe('FR-PLAN-01.7 AppHeader 「입찰 과정 보드」 메뉴', () => {
-  it('[4] 로그인 PC: 가운데 메뉴가 「공고 검색 · 내 찜 · 입찰 과정 보드」 순서이고 「입찰 과정 보드」를 누르면 /plans로 간다', async () => {
+// 01.5가 「입찰 과정 보드」 글자 메뉴를 없애고 「입찰 관리」 묶음(360 서랍 소제목 아래)으로 옮겼다 (FR-MYPAGE-01.5)
+describe('FR-PLAN-01.7 AppHeader 「입찰 과정 보드」 → 「입찰 관리」 메뉴 (FR-MYPAGE-01.5)', () => {
+  it('[4] 로그인 PC: 글자 메뉴가 「맞춤 공고 · 입찰 관리 · 회사 설정」 순서이고 「입찰 과정 보드」 글자 메뉴는 없다', async () => {
     await mountApp({ path: '/', restore: 'member' })
 
-    expect(pcMenuTitles()).toEqual(['공고 검색', '맞춤 공고', '내 찜', '입찰 과정 보드'])
-    const menu = header().find('a[href="/plans"]')
-    expect(menu.text()).toBe('입찰 과정 보드')
-    await menu.trigger('click')
-
-    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/plans'))
+    expect(
+      header()
+        .findAll('nav a')
+        .map((a) => a.text()),
+    ).toEqual(['맞춤 공고', '입찰 관리', '회사 설정'])
+    expect(header().text()).not.toContain('입찰 과정 보드')
+    expect(header().find('a[href="/plans"]').exists()).toBe(false)
   })
 
-  it('[5] 로그인 360: 서랍도 같은 순서이고 「입찰 과정 보드」를 누르면 /plans로 가고 서랍이 닫힌다', async () => {
+  it('[5] 로그인 360: 서랍 소제목 「입찰 관리」 아래 「요약 · 찜한 공고 · 입찰 과정 보드」 순서이고 「입찰 과정 보드」를 누르면 /plans로 가고 서랍이 닫힌다', async () => {
     await mountApp({ path: '/', width: 360, restore: 'member' })
 
     await openDrawer()
 
     expect(isDrawerOpen()).toBe(true)
-    const titles = drawerTitles()
-    expect(titles.indexOf('공고 검색')).toBeGreaterThanOrEqual(0)
-    expect(titles.indexOf('내 찜')).toBeGreaterThan(titles.indexOf('공고 검색'))
-    expect(titles.indexOf('입찰 과정 보드')).toBeGreaterThan(titles.indexOf('내 찜'))
+    expect(itemsUnder(drawerOutline(drawer()), '입찰 관리')).toEqual([
+      '요약',
+      '찜한 공고',
+      '입찰 과정 보드',
+    ])
     await drawerItem('입찰 과정 보드').trigger('click')
     await flushPromises()
 
@@ -141,55 +133,48 @@ describe('FR-PLAN-01.7 AppHeader 「입찰 과정 보드」 메뉴', () => {
 
     await openDrawer()
 
-    expect(drawerTitles()).toContain('공고 검색')
     expect(drawer().text()).not.toContain('입찰 과정 보드')
     expect(drawer().find('a[href="/plans"]').exists()).toBe(false)
   })
 
-  it('[7] 로그인 PC: /plans에 있으면 「입찰 과정 보드」가 aria-current=page로 강조된다', async () => {
+  it('[7] 로그인 PC: /plans에 있으면 「입찰 관리」가 현재 묶음(aria-current=true)으로 강조된다', async () => {
     await mountApp({ path: '/plans', restore: 'member' })
 
-    const menu = header().find('a[href="/plans"]')
-    expect(menu.exists(), '헤더에 「입찰 과정 보드」 메뉴가 있어야 한다').toBe(true)
-    expect(menu.attributes('aria-current')).toBe('page')
+    const menu = pcMenuLink('입찰 관리')
+    expect(menu.exists(), '헤더에 「입찰 관리」 메뉴가 있어야 한다').toBe(true)
+    expect(menu.attributes('aria-current')).toBe('true')
   })
 
-  it('[7] 로그인 360: /plans에 있으면 서랍의 「입찰 과정 보드」가 aria-current=page로 강조된다', async () => {
+  it('[7] 로그인 360: /plans에 있으면 서랍의 「입찰 과정 보드」가 현재 화면(aria-current=page)이다', async () => {
     await mountApp({ path: '/plans', width: 360, restore: 'member' })
 
     await openDrawer()
 
-    expect(drawerTitles(), '서랍에 「입찰 과정 보드」 메뉴가 있어야 한다').toContain(
-      '입찰 과정 보드',
-    )
     expect(drawer().find('a[href="/plans"]').attributes('aria-current')).toBe('page')
   })
 
-  it('[8] 로그인 PC: 로그아웃(clear)하면 「입찰 과정 보드」가 메뉴에서 빠진다', async () => {
+  it('[8] 로그인 PC: 로그아웃(clear)하면 글자 메뉴가 사라지고 돋보기만 남는다', async () => {
     await mountApp({ path: '/', restore: 'member' })
-    expect(
-      header().find('a[href="/plans"]').exists(),
-      '로그인 중에는 「입찰 과정 보드」가 있어야 한다',
-    ).toBe(true)
+    expect(pcMenuLink('입찰 관리'), '로그인 중에는 「입찰 관리」가 있어야 한다').toBeTruthy()
 
     auth.clear()
     await flushPromises()
 
-    expect(header().find('a[href="/bids"]').text()).toBe('공고 검색')
-    expect(header().text()).not.toContain('입찰 과정 보드')
+    expect(header().find('nav').exists()).toBe(false)
+    expect(header().text()).not.toContain('입찰 관리')
+    expect(header().find('button[aria-label="공고 검색"]').exists()).toBe(true)
   })
 
   it('[8] 로그인 360: 로그아웃(clear)하면 서랍에서 「입찰 과정 보드」가 빠진다', async () => {
     await mountApp({ path: '/', width: 360, restore: 'member' })
     await openDrawer()
-    expect(drawerTitles(), '로그인 중에는 「입찰 과정 보드」가 있어야 한다').toContain(
+    expect(drawer().text(), '로그인 중에는 「입찰 과정 보드」가 있어야 한다').toContain(
       '입찰 과정 보드',
     )
 
     auth.clear()
     await flushPromises()
 
-    expect(drawerTitles()).toContain('공고 검색')
     expect(drawer().text()).not.toContain('입찰 과정 보드')
   })
 })

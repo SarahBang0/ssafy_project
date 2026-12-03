@@ -11,8 +11,9 @@ function submit() {
 }
 
 // 한글 조합 중 Enter는 글자를 확정하는 키라 검색으로 보지 않는다.
+// Safari는 이 Enter에서 isComposing이 false이고 keyCode가 229로 와서 둘 다 본다 (PlanCardDialog·LicenseField와 같은 기준, BUG-573).
 function onEnter(event) {
-  if (event.isComposing) return
+  if (event.isComposing || event.keyCode === 229) return
   submit()
 }
 </script>

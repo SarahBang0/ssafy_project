@@ -39,18 +39,20 @@ describe('AppHeader', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/'))
   })
 
-  it('PC에서는 가운데 메뉴 「공고 검색」이 /bids로 연결되고 ☰ 버튼은 없다', async () => {
+  it('PC 비로그인: 글자 메뉴(「공고 검색」 포함)는 없고 돋보기가 있으며 ☰ 버튼은 없다', async () => {
     wrapper = await mountAt('/', 1280)
 
-    const menu = wrapper.find('header a[href="/bids"]')
-    expect(menu.text()).toBe('공고 검색')
+    expect(wrapper.find('header a[href="/bids"]').exists()).toBe(false)
+    expect(wrapper.find('header nav').exists()).toBe(false)
+    expect(wrapper.find('header button[aria-label="공고 검색"]').exists()).toBe(true)
     expect(wrapper.find('[aria-label="메뉴 열기"]').exists()).toBe(false)
   })
 
-  it('960px 미만에서는 메뉴 대신 ☰ 버튼이 보이고, 누르면 같은 메뉴가 든 서랍이 열린다', async () => {
+  it('960px 미만에서는 로고 · 돋보기 · ☰만 보이고, ☰를 누르면 로그인·회원가입이 든 서랍이 열린다', async () => {
     wrapper = await mountAt('/', 600)
 
-    expect(wrapper.find('header a[href="/bids"]').exists()).toBe(false)
+    expect(wrapper.find('header a[href="/login"]').exists()).toBe(false)
+    expect(wrapper.find('header button[aria-label="공고 검색"]').exists()).toBe(true)
     const burger = wrapper.find('[aria-label="메뉴 열기"]')
     expect(burger.exists()).toBe(true)
 
@@ -60,18 +62,21 @@ describe('AppHeader', () => {
     const drawer = wrapper.find('.v-navigation-drawer')
     expect(drawer.classes()).toContain('v-navigation-drawer--temporary')
     expect(drawer.classes()).toContain('v-navigation-drawer--active')
-    expect(drawer.text()).toContain('공고 검색')
+    expect(drawer.text()).toContain('로그인')
+    expect(drawer.text()).toContain('회원가입')
+    expect(drawer.text()).not.toContain('공고 검색')
   })
 
-  it('서랍에서 메뉴를 누르면 이동하고 서랍이 닫힌다', async () => {
+  it('서랍에서 항목을 누르면 이동하고 서랍이 닫힌다', async () => {
     wrapper = await mountAt('/', 600)
     await wrapper.find('[aria-label="메뉴 열기"]').trigger('click')
     await flushPromises()
 
-    await wrapper.find('.v-navigation-drawer a[href="/bids"]').trigger('click')
+    await wrapper.find('.v-navigation-drawer a[href="/login"]').trigger('click')
     await flushPromises()
 
-    expect(router.currentRoute.value.path).toBe('/bids')
+    // 로그인 화면은 처음 열 때 불러오는 화면이라 이동이 끝날 때까지 기다린다
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/login'))
     expect(wrapper.find('.v-navigation-drawer').classes()).not.toContain(
       'v-navigation-drawer--active',
     )

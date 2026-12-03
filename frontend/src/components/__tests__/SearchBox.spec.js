@@ -71,4 +71,16 @@ describe('SearchBox', () => {
     await wrapper.find('input').trigger('keydown', { key: 'Enter' })
     expect(wrapper.emitted('search')).toEqual([['시스템']])
   })
+
+  // BUG-573: Safari는 조합을 끝내는 Enter에서 isComposing이 false이고 keyCode가 229로 온다
+  it('[1] Safari처럼 keyCode 229로 오는 조합 중 Enter도 무시하고, 그 뒤 일반 Enter는 한 번 올린다', async () => {
+    const wrapper = mountBox()
+    await typeText(wrapper, '도로')
+
+    await wrapper.find('input').trigger('keydown', { key: 'Enter', keyCode: 229 })
+    expect(wrapper.emitted('search')).toBeUndefined()
+
+    await wrapper.find('input').trigger('keydown', { key: 'Enter', keyCode: 13 })
+    expect(wrapper.emitted('search')).toEqual([['도로']])
+  })
 })
