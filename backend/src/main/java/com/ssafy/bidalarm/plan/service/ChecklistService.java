@@ -3,6 +3,8 @@ package com.ssafy.bidalarm.plan.service;
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.exception.BusinessException;
 import com.ssafy.bidalarm.global.exception.ErrorCode;
+import com.ssafy.bidalarm.plan.dto.ChecklistAddRequest;
+import com.ssafy.bidalarm.plan.dto.ChecklistItemResponse;
 import com.ssafy.bidalarm.plan.dto.ChecklistResponse;
 import com.ssafy.bidalarm.plan.mapper.ChecklistMapper;
 import org.springframework.stereotype.Service;
@@ -22,5 +24,11 @@ public class ChecklistService {
       throw new BusinessException(ErrorCode.WATCH_NOT_FOUND);
     }
     return new ChecklistResponse(checklistMapper.findItems(watchId));
+  }
+
+  /** 항목 추가. FR-PLAN-02.2 */
+  public ChecklistItemResponse add(
+      AuthMember authMember, long watchId, ChecklistAddRequest request) {
+    throw new UnsupportedOperationException("FR-PLAN-02.2 미구현");
   }
 }
