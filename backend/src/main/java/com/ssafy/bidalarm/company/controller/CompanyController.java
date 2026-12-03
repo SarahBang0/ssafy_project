@@ -25,14 +25,15 @@ public class CompanyController {
 
   private static final String REQUEST_EXAMPLE =
       """
-      {"name": "가나다소프트", "businessNo": "123-45-67890", "region": "경기도 수원시", "industry": "소프트웨어 개발"}
+      {"name": "가나다소프트", "businessNo": "123-45-67890", "region": "경기도 수원시", "industry": "소프트웨어 개발",
+       "licenses": [{"code": "1468"}]}
       """;
 
   private static final String SAVED_EXAMPLE =
       """
       {"success": true,
        "data": {"id": 1, "name": "가나다소프트", "businessNo": "1234567890", "region": "경기도 수원시",
-                "industry": "소프트웨어 개발", "licenses": []},
+                "industry": "소프트웨어 개발", "licenses": [{"code": "1468", "name": "소프트웨어사업자(컴퓨터관련서비스사업)"}]},
        "error": null}
       """;
 
@@ -77,7 +78,8 @@ public class CompanyController {
               + " 사업자번호·지역·업종은 비우거나 null로 보내면 비운 채로 저장된다."
               + " 대표(OWNER)만 저장할 수 있고, 구성원은 403이다."
               + " 값이 올바르지 않거나 본문이 없으면 400이다."
-              + " 면허(licenses)는 아직 저장하지 않으며 응답에서 늘 빈 배열이다.",
+              + " 면허(licenses)는 20개까지 넣을 수 있고, code만 쓰며 이름은 서버 목록의 이름으로 저장한다."
+              + " licenses가 없거나 null이거나 빈 배열이면 저장된 면허를 모두 지운다.",
       requestBody =
           @io.swagger.v3.oas.annotations.parameters.RequestBody(
               content =
@@ -94,7 +96,7 @@ public class CompanyController {
                     examples = @ExampleObject(name = "저장", value = SAVED_EXAMPLE))),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
             responseCode = "400",
-            description = "이름이 비었거나 사업자번호·지역·업종 형식 오류, 본문 없음",
+            description = "이름이 비었거나 사업자번호·지역·업종 형식 오류, 목록에 없는 면허·21개 이상, 본문 없음",
             content =
                 @Content(
                     mediaType = "application/json",
