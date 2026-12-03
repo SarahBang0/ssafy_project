@@ -374,7 +374,7 @@ public abstract class WatchApiTestBase {
   }
 
   /** 사전규격 목록 테스트용 사전규격 번호 (FR-WATCH-03.4). n은 1~99. 13자. */
-  static String listPreSpecNo(int n) {
+  protected static String listPreSpecNo(int n) {
     return String.format("R26BD%08d", 200 + n);
   }
 
@@ -457,7 +457,7 @@ public abstract class WatchApiTestBase {
    * 사전규격 한 행을 넣는다 (FR-WATCH-01.2). opinionCloseAt은 "2026-11-20 18:00:00" 꼴이고 null이면 마감 없음,
    * bidNoticeNos는 쉼표 구분 본공고 번호이고 null이면 연결 없음.
    */
-  void insertPreSpec(String preSpecNo, String opinionCloseAt, String bidNoticeNos) {
+  protected void insertPreSpec(String preSpecNo, String opinionCloseAt, String bidNoticeNos) {
     jdbc.update(
         "INSERT INTO pre_spec (pre_spec_no, title, opinion_close_at, bid_notice_nos, raw_json,"
             + " collected_at) VALUES (?, '사전규격 제목', ?, ?, '{}', '2026-11-28 10:00:00')",
