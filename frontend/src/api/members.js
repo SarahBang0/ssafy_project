@@ -22,9 +22,20 @@ export function changePassword({ currentPassword, newPassword }) {
   return http.patch('/members/me/password', { currentPassword, newPassword })
 }
 
-// 회원 탈퇴. DELETE /members/me. DELETE는 본문을 data에 담아 { password }를 보낸다. 결과는 null.
+// 탈퇴하면 다시 가입할 수 있는 날짜 조회. GET /members/me/rejoin-date (FR-USER-09.6).
+// 응답 data.rejoinableOn 문자열("2027-01-02")을 글자 그대로 돌려준다. data나 rejoinableOn이 없으면 null.
+// 날짜 형식 검사·화면 글자 만들기는 호출한 쪽이 한다 (FR-USER-09.7).
+// 401 UNAUTHORIZED · 500 · 네트워크 오류는 ApiError로 던진다. timeout은 정하지 않는다.
+export async function getRejoinDate() {
+  const data = await http.get('/members/me/rejoin-date')
+  return data?.rejoinableOn ?? null
+}
+
+// 회원 탈퇴. DELETE /members/me. DELETE는 본문을 data에 담아 { password }를 보낸다.
+// 결과는 다시 가입할 수 있는 날짜 문자열(응답 data.rejoinableOn, 예: "2027-01-02")을 글자 그대로. data나 rejoinableOn이 없으면 null (FR-USER-09.6).
 // 400 INVALID_CURRENT_PASSWORD(비밀번호가 틀리거나 비었을 때) · 401 UNAUTHORIZED · 500 · 네트워크 오류는 ApiError로 던진다.
 // timeout은 정하지 않는다: 서버는 탈퇴시켰는데 화면만 실패로 보이는 일을 막기 위해서다.
-export function withdraw(password) {
-  return http.delete('/members/me', { data: { password } })
+export async function withdraw(password) {
+  const data = await http.delete('/members/me', { data: { password } })
+  return data?.rejoinableOn ?? null
 }

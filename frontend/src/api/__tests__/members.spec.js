@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, it, expect } from 'vitest'
 
 import http from '../http'
 import ApiError from '../ApiError'
-import { changePassword, getMe, updateName, withdraw } from '../members'
+import { changePassword, getMe, getRejoinDate, updateName, withdraw } from '../members'
 
 const originalAdapter = http.defaults.adapter
 
@@ -54,12 +54,14 @@ describe('api/members (FR-USER-05.6)', () => {
     updateName: () => updateName('홍길동'),
     changePassword: () => changePassword(passwordInput),
     withdraw: () => withdraw('pw'),
+    getRejoinDate: () => getRejoinDate(),
   }
   const okData = {
     getMe: member,
     updateName: member,
     changePassword: null,
-    withdraw: null,
+    withdraw: { rejoinableOn: '2027-01-02' },
+    getRejoinDate: { rejoinableOn: '2027-01-02' },
   }
 
   beforeEach(() => {
@@ -110,8 +112,8 @@ describe('api/members (FR-USER-05.6)', () => {
     expect(result).toBeNull()
   })
 
-  it('[4] withdraw()는 DELETE /members/me에 { password }를 JSON 본문으로 싣고 결과는 null이다', async () => {
-    respondWith(200, { success: true, data: null })
+  it('[4] withdraw()는 DELETE /members/me에 { password }를 JSON 본문으로 싣고 결과는 data.rejoinableOn 문자열이다', async () => {
+    respondWith(200, { success: true, data: { rejoinableOn: '2027-01-02' } })
 
     const result = await withdraw('pw 1234')
 
@@ -120,7 +122,44 @@ describe('api/members (FR-USER-05.6)', () => {
     expect(captured.url).toBe('/members/me')
     expect(JSON.parse(captured.data)).toEqual({ password: 'pw 1234' })
     expect(String(captured.headers.get('Content-Type')).toLowerCase()).toContain('application/json')
-    expect(result).toBeNull()
+    expect(result).toBe('2027-01-02')
+  })
+
+  it('[4-1] getRejoinDate()는 본문 없이 GET /members/me/rejoin-date를 한 번 보내고 결과는 data.rejoinableOn 문자열 그대로다', async () => {
+    respondWith(200, { success: true, data: { rejoinableOn: '2027-01-02' } })
+
+    const result = await getRejoinDate()
+
+    expect(calls).toBe(1)
+    expect(captured).toBeDefined()
+    expect(captured.method).toBe('get')
+    expect(captured.url).toBe('/members/me/rejoin-date')
+    expect([null, undefined]).toContain(captured.data)
+    expect(result).toBe('2027-01-02')
+  })
+
+  it.each(['getRejoinDate', 'withdraw'])(
+    '[4-2] %s: 형식은 검사하지 않고 문자열을 글자 그대로 돌려준다',
+    async (name) => {
+      respondWith(200, { success: true, data: { rejoinableOn: ' 2027-1-2 ' } })
+
+      expect(await callers[name]()).toBe(' 2027-1-2 ')
+    },
+  )
+
+  it.each([
+    ['getRejoinDate', null],
+    ['getRejoinDate', {}],
+    ['getRejoinDate', { rejoinableOn: null }],
+    ['withdraw', null],
+    ['withdraw', {}],
+    ['withdraw', { rejoinableOn: null }],
+    ['getRejoinDate', undefined],
+    ['withdraw', undefined],
+  ])('[4-3] %s: data가 %j이면 결과는 null이다', async (name, data) => {
+    respondWith(200, { success: true, data })
+
+    expect(await callers[name]()).toBeNull()
   })
 
   it.each([
@@ -128,6 +167,7 @@ describe('api/members (FR-USER-05.6)', () => {
     ['updateName', '/members/me'],
     ['changePassword', '/members/me/password'],
     ['withdraw', '/members/me'],
+    ['getRejoinDate', '/members/me/rejoin-date'],
   ])(
     '[5] %s: 경로는 /api 없이 %s이고 baseURL이 /api이며 timeout을 정하지 않는다',
     async (name, url) => {
@@ -175,7 +215,7 @@ describe('api/members (FR-USER-05.6)', () => {
     expect(failure.status).toBe(401)
   })
 
-  it.each(['getMe', 'updateName', 'changePassword', 'withdraw'])(
+  it.each(['getMe', 'updateName', 'changePassword', 'withdraw', 'getRejoinDate'])(
     '[9] %s: 500 응답은 삼키지 않고 status 500인 ApiError로 거절한다',
     async (name) => {
       respondWith(500, errorBody('INTERNAL_ERROR'))
@@ -188,7 +228,7 @@ describe('api/members (FR-USER-05.6)', () => {
     },
   )
 
-  it.each(['updateName', 'withdraw'])(
+  it.each(['updateName', 'withdraw', 'getRejoinDate'])(
     '[10] %s: 응답이 없으면(네트워크) NETWORK_ERROR인 ApiError로 던진다',
     async (name) => {
       http.defaults.adapter = () => Promise.reject(new Error('Network Error'))
