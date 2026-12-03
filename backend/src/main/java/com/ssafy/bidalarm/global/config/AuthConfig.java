@@ -1,6 +1,7 @@
 package com.ssafy.bidalarm.global.config;
 
 import com.ssafy.bidalarm.global.auth.AccessTokenProvider;
+import com.ssafy.bidalarm.global.auth.GoogleTicketProvider;
 import com.ssafy.bidalarm.global.auth.RefreshTokenProvider;
 import java.time.Clock;
 import org.springframework.beans.factory.annotation.Value;
@@ -17,6 +18,12 @@ public class AuthConfig {
   public AccessTokenProvider accessTokenProvider(
       @Value("${auth.jwt.secret:}") String secret, Clock clock) {
     return new AccessTokenProvider(secret, clock);
+  }
+
+  @Bean
+  public GoogleTicketProvider googleTicketProvider(
+      @Value("${auth.jwt.secret:}") String secret, Clock clock) {
+    return new GoogleTicketProvider(secret, clock);
   }
 
   @Bean

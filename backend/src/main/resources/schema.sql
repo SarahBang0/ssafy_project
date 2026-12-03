@@ -61,6 +61,15 @@ CREATE TABLE IF NOT EXISTS password_reset_token (
     CONSTRAINT fk_password_reset_token_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
+CREATE TABLE IF NOT EXISTS member_oauth (
+    id               BIGINT       NOT NULL AUTO_INCREMENT,
+    member_id        BIGINT       NOT NULL,
+    provider         VARCHAR(10)  NOT NULL COMMENT '지금은 GOOGLE만 (FR-USER-10)',
+    provider_user_id VARCHAR(255) NOT NULL COMMENT '구글 sub',
+    created_at       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
 CREATE TABLE IF NOT EXISTS company_license (
     id           BIGINT       NOT NULL AUTO_INCREMENT,
     company_id   BIGINT       NOT NULL,
