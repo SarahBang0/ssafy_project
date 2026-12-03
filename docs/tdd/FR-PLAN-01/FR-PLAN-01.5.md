@@ -1,5 +1,5 @@
 # FR-PLAN-01.5 포기·되돌리기
-이슈 #336 · PR (미정) · 수용 기준 [PLAN.md 「FR-PLAN-01.5」](../../requirements/PLAN.md) · 결정 D-30·D-37 · 커밋 Red c708346 / Green cbaa626 · `--fast`
+이슈 #336 · PR #489 · 수용 기준 [PLAN.md 「FR-PLAN-01.5」](../../requirements/PLAN.md) · 결정 D-30·D-37 · 커밋 Red c708346 / Green cbaa626 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-02)
 | 질문 | 대안 | 고른 것 | 이유 |
