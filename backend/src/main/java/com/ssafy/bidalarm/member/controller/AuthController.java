@@ -35,7 +35,7 @@ public class AuthController {
        "data": {
          "accessToken": "eyJhbGciOiJIUzI1NiJ9...",
          "member": {"id": 1, "name": "홍길동", "email": "name@company.com",
-                    "role": "OWNER", "companyId": 10, "companyName": "가나다건설"}},
+                    "role": "OWNER", "companyId": 10, "companyName": "가나다건설", "admin": false}},
        "error": null}
       """;
 

@@ -130,7 +130,7 @@ class MemberMeTest {
 
   // 2
   @Test
-  void 응답_data의_키는_정확히_6개이고_passwordHash와_status가_없다() throws Exception {
+  void 응답_data의_키는_정확히_7개이고_passwordHash와_status가_없다() throws Exception {
     // Given
     String token = access(1, 10);
 
@@ -142,7 +142,8 @@ class MemberMeTest {
     List<String> keys = new ArrayList<>();
     data.fieldNames().forEachRemaining(keys::add);
     assertThat(keys)
-        .containsExactlyInAnyOrder("id", "name", "email", "role", "companyId", "companyName");
+        .containsExactlyInAnyOrder(
+            "id", "name", "email", "role", "companyId", "companyName", "admin");
     assertThat(data.has("passwordHash")).isFalse();
     assertThat(data.has("status")).isFalse();
   }

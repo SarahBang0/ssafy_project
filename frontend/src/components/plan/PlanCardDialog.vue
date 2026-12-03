@@ -1,4 +1,5 @@
 <script setup>
+// FR-PLAN-01.11: 왼편 「포기 (보드에서 빼기)」는 give-up(card)만 올린다. 확인 창·요청은 부모 몫이고, 요청 중(givingUp)은 버튼 loading, 실패 문구(giveUpMessage)는 액션 위에 보인다.
 // FR-PLAN-02.9: 목록 아래 입력 줄(직접 항목 추가)과 항목마다 삭제 버튼. 추가·삭제 성공은 total-change(watchId, 전체 증감, 완료 증감)로 알린다.
 // FR-PLAN-02.8 카드 대화상자. 머리는 card(보드 items의 최신 카드)로 바로 그리고, 체크리스트는 열 때마다 불러온다.
 // 보드 카드의 n/m은 이 컴포넌트가 직접 고치지 않고 이벤트로 알린다: counts(watchId, done, total) 불러온 값, done-change(watchId, delta) 체크 증감.
@@ -15,8 +16,10 @@ const props = defineProps({
   modelValue: { type: Boolean, default: false },
   card: { type: Object, default: null },
   now: { type: Date, default: () => new Date() },
+  givingUp: { type: Boolean, default: false },
+  giveUpMessage: { type: String, default: '' },
 })
-const emit = defineEmits(['update:modelValue', 'counts', 'done-change', 'total-change'])
+const emit = defineEmits(['update:modelValue', 'counts', 'done-change', 'total-change', 'give-up'])
 
 const titleId = useId()
 
@@ -242,7 +245,14 @@ function guardClick(event, itemId) {
         </div>
       </v-card-text>
 
-      <v-card-actions class="px-6 pb-4">
+      <p class="text-caption text-error px-6 mb-1" aria-live="polite" data-testid="give-up-message">
+        {{ giveUpMessage }}
+      </p>
+      <v-card-actions class="px-6 pb-4 flex-wrap">
+        <v-btn color="error" variant="text" :loading="givingUp" @click="emit('give-up', card)">
+          포기 (보드에서 빼기)
+        </v-btn>
+        <v-spacer />
         <v-btn v-if="showDetail" variant="text" :to="`/bids/${card.bidNoticeNo}`">
           공고 상세 보기 →
         </v-btn>

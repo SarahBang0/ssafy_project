@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useDisplay } from 'vuetify'
 
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import PlanCardDialog from '@/components/plan/PlanCardDialog.vue'
 import PlanColumnBody from '@/components/plan/PlanColumnBody.vue'
@@ -10,7 +11,7 @@ import { formatCollectedAt } from '@/utils/dateText'
 import { PLAN_STAGES as STAGES } from '@/utils/planStages'
 
 // 입찰 과정 보드 화면 (FR-PLAN-01.9). 응답 items를 stage로 나눠 PC는 5칸, 360은 단계 탭 한 칸씩 보인다.
-// 카드의 move(「…」 메뉴·360 선택)와 PC 끌어다 놓기는 같은 move 함수로 간다 (FR-PLAN-01.10). 카드의 open은 카드 대화상자를 연다 (FR-PLAN-02.8). give-up은 아직 듣지 않는다 (01.11 포기 몫).
+// 카드의 move(「…」 메뉴·360 선택)와 PC 끌어다 놓기는 같은 move 함수로 간다 (FR-PLAN-01.10). 카드의 open은 카드 대화상자를 연다 (FR-PLAN-02.8). give-up(카드 「…」 메뉴·대화상자 「포기」)은 확인 창 하나를 거쳐 giveUp으로 간다 (FR-PLAN-01.11).
 const { mdAndUp } = useDisplay()
 const {
   loading,
@@ -19,9 +20,11 @@ const {
   collectedAt,
   now,
   messages,
+  givingUp,
   load,
   retry,
   move,
+  giveUp,
   setChecklistCount,
   addChecklistDone,
   addChecklistTotal,
@@ -83,14 +86,44 @@ function drop(event, stage) {
 
 // 카드 대화상자 (FR-PLAN-02.8). 연 카드는 watchId로 보드 items의 최신 카드를 다시 찾아 머리 진행률이 n/m과 같이 바뀐다.
 const dialogOpen = ref(false)
+const giveUpMessage = ref('') // 대화상자에서 한 포기가 실패했을 때 대화상자 안 문구
 const openedWatchId = ref(null)
 const openedCard = computed(
   () => items.value.find((card) => card.watchId === openedWatchId.value) ?? null,
 )
 
 function openCard(card) {
+  giveUpMessage.value = ''
   openedWatchId.value = card.watchId
   dialogOpen.value = true
+}
+
+// 포기 (FR-PLAN-01.11). 확인 창 하나를 두 곳(카드 메뉴·대화상자)이 같이 쓴다. 어디서 눌렀는지(fromDialog)에 따라 실패 문구 자리가 다르다.
+const confirmOpen = ref(false)
+const giveUpTarget = ref(null)
+let giveUpFromDialog = false
+
+function askGiveUp(card, fromDialog) {
+  giveUpTarget.value = card
+  giveUpFromDialog = fromDialog
+  confirmOpen.value = true
+}
+
+// 「포기」: 확인 창을 먼저 닫고 요청한다. 성공하면 카드가 빠지고(대화상자도 닫힌다), 실패하면 누른 자리에 문구를 둔다 (대화상자를 그사이 닫았으면 카드 안).
+async function confirmGiveUp() {
+  const card = giveUpTarget.value
+  const fromDialog = giveUpFromDialog
+  confirmOpen.value = false
+  giveUpTarget.value = null
+  if (!card) return
+  if (fromDialog) giveUpMessage.value = ''
+  const result = await giveUp(card)
+  if (!result || result.ok) return // 성공이면 카드가 빠지며 그 카드의 대화상자는 openedCard가 null이 돼 저절로 닫힌다
+  if (fromDialog && dialogOpen.value && openedWatchId.value === card.watchId) {
+    giveUpMessage.value = result.message
+  } else {
+    messages.value[card.watchId] = result.message
+  }
 }
 
 const selectedColumn = computed(() => columns.value.find((c) => c.value === selectedStage.value))
@@ -181,6 +214,7 @@ const selectedColumn = computed(() => columns.value.find((c) => c.value === sele
           draggable
           @open="openCard"
           @move="move"
+          @give-up="askGiveUp($event, false)"
           @drag-start="dragStart"
           @drag-end="dragEnd"
         />
@@ -210,6 +244,7 @@ const selectedColumn = computed(() => columns.value.find((c) => c.value === sele
         :messages="messages"
         @open="openCard"
         @move="move"
+        @give-up="askGiveUp($event, false)"
       />
     </template>
 
@@ -217,10 +252,22 @@ const selectedColumn = computed(() => columns.value.find((c) => c.value === sele
       :model-value="dialogOpen && openedCard !== null"
       :card="openedCard"
       :now="now"
+      :giving-up="openedCard !== null && givingUp.has(openedCard.watchId)"
+      :give-up-message="giveUpMessage"
       @update:model-value="dialogOpen = $event"
+      @give-up="askGiveUp($event, true)"
       @counts="setChecklistCount"
       @done-change="addChecklistDone"
       @total-change="addChecklistTotal"
+    />
+
+    <ConfirmDialog
+      v-model="confirmOpen"
+      title="보드에서 뺄까요?"
+      message="보드에서 빼요. 찜한 공고에서 되돌릴 수 있어요"
+      confirm-text="포기"
+      cancel-text="취소"
+      @confirm="confirmGiveUp"
     />
   </v-container>
 </template>

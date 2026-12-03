@@ -1,6 +1,6 @@
-import { ref } from 'vue'
-import { getBoard, moveStage } from '@/api/plans'
-import { moveFailureMessage } from '@/utils/planMessage'
+import { reactive, ref } from 'vue'
+import { getBoard, giveUp as giveUpRequest, moveStage } from '@/api/plans'
+import { giveUpFailureMessage, moveFailureMessage } from '@/utils/planMessage'
 
 // FR-PLAN-01.9 보드 상태 (컴포저블). useWatchList와 같은 모양이다.
 // load()로 보드(FR-PLAN-01.1)를 한 번 부르고 결과·로딩·에러 상태를 내준다. 라우터·화면에 기대지 않는다.
@@ -8,6 +8,8 @@ import { moveFailureMessage } from '@/utils/planMessage'
 // - 새로 부르기 시작하면 error만 비운다. 결과는 새 응답이 올 때까지 그대로 둔다.
 // - move(card, stage) (FR-PLAN-01.10): 카드를 도착 칸 맨 위로 바로 옮기고 moveStage를 부른다. 실패하면 원래 칸의 원래 자리로 되돌리고
 //   카드 안 문구(messages[watchId])를 남긴다. 성공해도 보드를 다시 부르지 않는다. 같은 카드가 요청 중이면 무시한다.
+// - giveUp(card) (FR-PLAN-01.11): giveUp을 부르고 성공하면 카드를 items에서 뺀다 (낙관적 갱신 없음). 실패하면 카드는 그대로 두고 문구를 돌려준다.
+//   돌려주는 값은 { ok: true } · { ok: false, message } · 무시했으면 null. 문구를 어디에 놓을지(카드 안·대화상자)는 부른 쪽이 정한다. 같은 카드가 요청 중이면 무시한다.
 // - setChecklistCount·addChecklistDone (FR-PLAN-02.8): 카드 대화상자가 불러온 값·체크 증감을 그 카드의 n/m에 바로 반영한다 (정한 것 17번). 보드를 다시 부르지 않는다.
 // - 요청이 겹치면 마지막으로 시작한 요청의 응답만 반영한다. 앞 요청의 성공·실패는 버린다.
 export function usePlanBoard() {
@@ -18,6 +20,7 @@ export function usePlanBoard() {
   const now = ref(new Date())
   const messages = ref({}) // watchId → 카드 안 실패 문구. 그 카드를 다시 옮기기 시작하면 지운다
   const moving = new Set() // 옮기는 요청이 진행 중인 watchId
+  const givingUp = reactive(new Set()) // 포기 요청이 진행 중인 watchId (대화상자 버튼 loading이 읽는다)
 
   let started = false // retry용. load를 부른 적이 없으면 false
   let latestRequest = 0 // 요청마다 올리는 번호. 마지막 번호의 응답만 상태에 반영한다
@@ -81,6 +84,25 @@ export function usePlanBoard() {
     )
   }
 
+  // 카드를 포기한다. 성공하면 보드에서 빼고 카드 안 문구도 지운다. 시작할 때 그 카드의 옛 문구를 지운다.
+  async function giveUp(card) {
+    const watchId = card.watchId
+    if (givingUp.has(watchId)) return null
+
+    delete messages.value[watchId]
+    givingUp.add(watchId)
+    try {
+      await giveUpRequest(watchId)
+    } catch (failure) {
+      return { ok: false, message: giveUpFailureMessage(failure) }
+    } finally {
+      givingUp.delete(watchId)
+    }
+    items.value = items.value.filter((item) => item.watchId !== watchId)
+    delete messages.value[watchId]
+    return { ok: true }
+  }
+
   function revert(watchId, from, nextId) {
     const moved = items.value.find((item) => item.watchId === watchId)
     if (!moved) return
@@ -120,9 +142,11 @@ export function usePlanBoard() {
     collectedAt,
     now,
     messages,
+    givingUp,
     load,
     retry,
     move,
+    giveUp,
     setChecklistCount,
     addChecklistDone,
     addChecklistTotal,
