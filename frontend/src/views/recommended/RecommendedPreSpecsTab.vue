@@ -1,9 +1,173 @@
 <script setup>
-// 맞춤 목록의 「사전규격」 탭 자리 (FR-MATCH-01.12). 화면 읽기용 제목만 둔다. 목록은 01.18.
+import { computed, nextTick, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+
+import BidCardSkeleton from '@/components/BidCardSkeleton.vue'
+import ListPagination from '@/components/ListPagination.vue'
+import PreSpecCard from '@/components/PreSpecCard.vue'
+import RetryNotice from '@/components/RetryNotice.vue'
+import RecommendedEmptyNotice from '@/components/recommended/RecommendedEmptyNotice.vue'
+import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
+import { getRecommendedPreSpecs } from '@/api/recommended'
+import { useRecommendedList } from '@/composables/useRecommendedList'
+import { useWatchToggle } from '@/composables/useWatchToggle'
+import { formatCollectedAt } from '@/utils/dateText'
+import { parseRecommendedPreSpecQuery, toRecommendedQuery } from '@/utils/recommendedQuery'
+import { watchFailureMessage } from '@/utils/watchMessage'
+
+// 맞춤 목록의 「사전규격」 탭 (FR-MATCH-01.18). 주소 쿼리 page가 유일한 출처다 (sort는 무시, 정렬 바 없음).
+// 공고 탭(RecommendedBidsTab)과 같은 틀이고, 카드는 PreSpecCard, 하트는 useWatchToggle('preSpec')이다.
+const route = useRoute()
+const router = useRouter()
+const { loading, error, items, totalCount, page, size, collectedAt, load, retry } =
+  useRecommendedList(getRecommendedPreSpecs)
+
+const SKELETON_COUNT = 4 // 공고 탭과 같은 개수
+
+const now = ref(new Date()) // 카드의 의견 마감 계산 기준. 불러올 때마다 새로 잡는다
+
+// 「다시 시도」를 누른 뒤 응답이 올 때까지 true (공고 탭과 같다)
+const retrying = ref(false)
+
+watch(
+  () => route.query,
+  (query) => {
+    if (route.name !== 'recommended-pre-specs') return // 다른 탭·화면으로 떠나는 중
+    now.value = new Date()
+    retrying.value = false
+    load(parseRecommendedPreSpecQuery(query))
+  },
+  { immediate: true },
+)
+
+watch(loading, (value) => {
+  if (!value) retrying.value = false
+})
+
+function onRetry() {
+  retrying.value = true
+  retry()
+}
+
+const view = computed(() => {
+  if (error.value || retrying.value) return 'error'
+  if (loading.value || page.value === null) return 'loading'
+  if (items.value.length > 0) return 'cards'
+  return totalCount.value > 0 ? 'past-end' : 'empty'
+})
+const ready = computed(() => view.value !== 'error' && view.value !== 'loading')
+const countText = computed(() =>
+  ready.value ? `${totalCount.value.toLocaleString('ko-KR')}건` : null,
+)
+const pillText = computed(() => (ready.value ? formatCollectedAt(collectedAt.value) : null))
+const showPagination = computed(
+  () => view.value === 'cards' && Math.ceil(totalCount.value / size.value) >= 2,
+)
+
+// 주소에는 page만 둔다 (기본값 1은 뺀다). 주소에 남은 sort 등 다른 키는 넘기지 않는다 (정한 것 20번).
+function goPage(next) {
+  router.push({ name: 'recommended-pre-specs', query: toRecommendedQuery({ page: next }) })
+}
+
+// 하트 (정한 것 31번). 목록을 다시 받으면 덮어쓴 값과 문구를 비운다.
+const watchToggle = useWatchToggle('preSpec')
+const loginMounted = ref(false)
+const loginOpen = ref(false)
+async function openLogin() {
+  loginMounted.value = true
+  await nextTick() // 닫힌 채로 그려진 뒤 열어야 창이 열기 전 포커스(하트)를 기억한다
+  loginOpen.value = true
+}
+const failures = reactive({}) // 사전규격 번호 → 실패 문구
+
+// watchMessage.js의 「찾을 수 없는 공고예요」는 공고용이라 사전규격은 여기서 바꾼다 (정한 것 31번)
+function failureText(result) {
+  if (result === 'not-found') return '찾을 수 없는 사전규격이에요'
+  return watchFailureMessage(result)
+}
+
+async function onToggleWatch(preSpec) {
+  const no = preSpec.preSpecNo
+  delete failures[no] // 다시 누르면 문구를 지운다
+  const result = await watchToggle.toggle(no, preSpec.watched)
+  if (result === 'login-required') {
+    await openLogin()
+    return
+  }
+  const text = failureText(result)
+  if (text) failures[no] = text
+}
+
+// 목록을 받을 때마다 올린다. 빈 목록 안내가 key로 써서 다시 받으면 판정을 새로 한다 (01.15)
+const listVersion = ref(0)
+
+watch(items, () => {
+  listVersion.value += 1
+  watchToggle.reset()
+  for (const no of Object.keys(failures)) delete failures[no]
+})
 </script>
 
 <template>
   <section>
     <h2 class="d-sr-only">맞춤 사전규격 목록</h2>
+
+    <p class="text-body-2 text-medium-emphasis mb-2">
+      사전규격은 관심·제외 키워드와 예산만 반영해요
+    </p>
+
+    <div v-if="countText" class="d-flex flex-wrap align-center ga-2 mb-4">
+      <p class="text-body-1 font-weight-bold">{{ countText }}</p>
+      <v-chip v-if="pillText" variant="outlined" size="small">{{ pillText }}</v-chip>
+    </div>
+
+    <template v-if="view === 'loading'">
+      <div role="status">
+        <span class="d-sr-only">사전규격을 불러오는 중이에요</span>
+      </div>
+      <v-row aria-hidden="true">
+        <v-col v-for="n in SKELETON_COUNT" :key="n" cols="12">
+          <BidCardSkeleton />
+        </v-col>
+      </v-row>
+    </template>
+
+    <RetryNotice
+      v-else-if="view === 'error'"
+      message="사전규격을 불러오지 못했어요"
+      :retrying="retrying"
+      @retry="onRetry"
+    />
+
+    <v-row v-else-if="view === 'cards'">
+      <v-col v-for="preSpec in items" :key="preSpec.preSpecNo" cols="12">
+        <PreSpecCard
+          :pre-spec="preSpec"
+          :now="now"
+          :watched="watchToggle.isWatched(preSpec.preSpecNo, preSpec.watched)"
+          :watch-busy="watchToggle.isPending(preSpec.preSpecNo)"
+          :watch-message="failures[preSpec.preSpecNo] ?? null"
+          @toggle-watch="onToggleWatch(preSpec)"
+        />
+      </v-col>
+    </v-row>
+
+    <div v-else-if="view === 'past-end'" class="text-center py-8">
+      <p class="text-body-1 mb-4">이 쪽에는 사전규격이 없어요</p>
+      <v-btn color="grey-darken-4" @click="goPage(1)">첫 쪽으로</v-btn>
+    </div>
+
+    <RecommendedEmptyNotice v-else :key="listVersion" kind="preSpec" />
+
+    <div v-if="showPagination" class="d-flex justify-center">
+      <ListPagination
+        :page="page"
+        :size="size"
+        :total-count="totalCount"
+        @update:page="goPage($event)"
+      />
+    </div>
+
+    <WatchLoginDialog v-if="loginMounted" v-model="loginOpen" />
   </section>
 </template>
