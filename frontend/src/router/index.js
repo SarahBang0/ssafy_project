@@ -7,6 +7,7 @@ import CompanyConditionsView from '@/views/CompanyConditionsView.vue'
 import CompanyProfileView from '@/views/CompanyProfileView.vue'
 import HomeView from '@/views/HomeView.vue'
 import LoginView from '@/views/LoginView.vue'
+import MyPageSummaryView from '@/views/MyPageSummaryView.vue'
 import MyPageView from '@/views/MyPageView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
 import PlanBoardView from '@/views/PlanBoardView.vue'
@@ -48,10 +49,24 @@ const router = createRouter({
     { path: '/login', name: 'login', component: LoginView },
     // 로그인한 사람이 열면 requireAuth가 /recommended로 보낸다 (FR-USER-01.9)
     { path: '/signup', name: 'signup', component: SignupView },
-    // 로그인한 사람만 본다. 비로그인은 requireAuth가 /login?redirect=/me로 보낸다 (FR-USER-05.7)
-    { path: '/me', name: 'me', component: MyPageView, meta: { requiresAuth: true } },
-    // 로그인한 사람만 본다. 비로그인은 requireAuth가 /login?redirect=/watches로 보낸다 (FR-WATCH-03.5)
-    { path: '/watches', name: 'watches', component: WatchListView, meta: { requiresAuth: true } },
+    // 입찰 관리 요약 틀. 로그인한 사람만 본다. 비로그인은 requireAuth가 /login?redirect=/me로 보낸다 (FR-MYPAGE-01.1)
+    { path: '/me', name: 'me', component: MyPageSummaryView, meta: { requiresAuth: true } },
+    // 내 정보(기존 마이페이지 카드). 비로그인은 /login?redirect=/me/account로 보낸다 (FR-MYPAGE-01.1, FR-USER-05.7)
+    {
+      path: '/me/account',
+      name: 'me-account',
+      component: MyPageView,
+      meta: { requiresAuth: true },
+    },
+    // 찜한 공고. 이름 watches는 쪽 이동·쪽 초과 보정이 쓰므로 그대로 둔다. 비로그인은 /login?redirect=/me/watches로 보낸다 (FR-MYPAGE-01.1, FR-WATCH-03.5)
+    {
+      path: '/me/watches',
+      name: 'watches',
+      component: WatchListView,
+      meta: { requiresAuth: true },
+    },
+    // 옛 주소. 문자열 redirect라 쪽 번호(query)가 그대로 따라가고, 로그인 판단은 넘긴 뒤 주소로 한다 (FR-MYPAGE-01.1)
+    { path: '/watches', redirect: '/me/watches' },
     // 로그인한 사람만 본다. 비로그인은 requireAuth가 /login?redirect=/plans로 보낸다 (FR-PLAN-01.7)
     { path: '/plans', name: 'plans', component: PlanBoardView, meta: { requiresAuth: true } },
     // 로그인한 사람만 본다. 비로그인은 requireAuth가 /login?redirect=/company로 보낸다 (FR-USER-03.11)

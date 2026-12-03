@@ -8,14 +8,14 @@ import { useAuthStore } from '@/stores/auth'
 const { mdAndUp } = useDisplay()
 const auth = useAuthStore()
 
-// 가운데 메뉴(PC 상단·360px 서랍 공통). 「맞춤 목록」(FR-MATCH-01.12)·「내 찜」(FR-WATCH-03.5)·「입찰 과정 보드」(FR-PLAN-01.7)는 로그인했을 때만 「공고 검색」 뒤에 둔다.
+// 가운데 메뉴(PC 상단·360px 서랍 공통). 「맞춤 목록」(FR-MATCH-01.12)·「내 찜」(FR-WATCH-03.5, 주소는 FR-MYPAGE-01.1에서 /me/watches)·「입찰 과정 보드」(FR-PLAN-01.7)는 로그인했을 때만 「공고 검색」 뒤에 둔다.
 // 「맞춤 목록」(/recommended)은 중첩 라우트의 빈 경로 링크라 사전규격 탭(/recommended/pre-specs)에서도 활성으로 보인다.
 const menus = computed(() => [
   { title: '공고 검색', to: '/bids' },
   ...(auth.isLoggedIn
     ? [
         { title: '맞춤 목록', to: '/recommended' },
-        { title: '내 찜', to: '/watches' },
+        { title: '내 찜', to: '/me/watches' },
         { title: '입찰 과정 보드', to: '/plans' },
       ]
     : []),
@@ -74,6 +74,7 @@ async function handleLogout() {
                   <v-list-item title="마이페이지" to="/me" />
                   <v-list-item title="회사 프로필" to="/company" />
                   <v-list-item title="내 조건" to="/company/conditions" />
+                  <v-list-item title="내 정보 수정" to="/me/account" />
                   <v-list-item title="로그아웃" @click="handleLogout" />
                 </v-list>
               </v-menu>
@@ -105,6 +106,7 @@ async function handleLogout() {
           <v-list-item to="/me" title="마이페이지" @click="drawer = false" />
           <v-list-item to="/company" title="회사 프로필" @click="drawer = false" />
           <v-list-item to="/company/conditions" title="내 조건" @click="drawer = false" />
+          <v-list-item to="/me/account" title="내 정보 수정" @click="drawer = false" />
           <v-list-item title="로그아웃" @click="handleLogout" />
         </template>
         <template v-else>
