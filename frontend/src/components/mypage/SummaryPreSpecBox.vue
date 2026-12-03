@@ -93,7 +93,12 @@ const emptyText = computed(() => EMPTY_TEXTS[props.conditionsState])
                 {{ metaText(item) }}
               </span>
             </span>
-            <DdayChip :close-at="item.opinionCloseAt" :now="now" prefix="의견 " />
+            <DdayChip
+              class="flex-shrink-0"
+              :close-at="item.opinionCloseAt"
+              :now="now"
+              prefix="의견 "
+            />
           </router-link>
         </li>
       </ul>

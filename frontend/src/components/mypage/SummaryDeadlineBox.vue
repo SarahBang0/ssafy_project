@@ -86,7 +86,7 @@ const emptyText = computed(() => EMPTY_TEXTS[props.conditionsState])
           data-testid="deadline-row"
           class="summary-box__row d-flex align-center ga-3 py-3"
         >
-          <DdayChip :close-at="item.closeAt" :now="now" />
+          <DdayChip class="flex-shrink-0" :close-at="item.closeAt" :now="now" />
           <span class="summary-box__main flex-grow-1">
             <router-link
               :to="`/bids/${item.bidNoticeNo}`"
@@ -101,6 +101,7 @@ const emptyText = computed(() => EMPTY_TEXTS[props.conditionsState])
           <v-chip
             v-if="item.score >= 1"
             data-testid="score-chip"
+            class="flex-shrink-0"
             size="x-small"
             label
             color="grey-darken-4"

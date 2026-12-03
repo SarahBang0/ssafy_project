@@ -72,6 +72,18 @@ describe('FR-MYPAGE-01.3 사전규격 줄 [4]', () => {
     expect(rows()[0].find('[data-testid="dday-chip"]').text()).toBe('의견 D-4')
   })
 
+  it('[4] 사업명이 길어도 「의견 D-N」 칩은 줄어들지 않는다 (flex-shrink-0, #564 리뷰)', async () => {
+    mockSummaryApis({
+      preSpecs: preSpecsBody([
+        preSpecItem(1, { title: '가'.repeat(60), opinionCloseAt: '2026-12-07T18:00:00+09:00' }),
+      ]),
+    })
+
+    wrapper = await mountSummary()
+
+    expect(rows()[0].find('[data-testid="dday-chip"]').classes()).toContain('flex-shrink-0')
+  })
+
   it('[4] 배정예산이 0·1원·null이면 「금액 미공개」다', async () => {
     mockSummaryApis({
       preSpecs: preSpecsBody([

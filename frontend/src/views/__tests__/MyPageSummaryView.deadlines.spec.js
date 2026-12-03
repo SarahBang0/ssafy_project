@@ -167,6 +167,19 @@ describe('FR-MYPAGE-01.3 마감 줄 [7]', () => {
     expect(rows()[0].find('[data-testid="score-chip"]').text()).toBe(label)
   })
 
+  it('[7] 공고명이 길어도 D-day 칩·「N개 일치」 칩은 줄어들지 않는다 (flex-shrink-0, #564 리뷰)', async () => {
+    mockSummaryApis({
+      deadlines: recommendedBidsBody([
+        bidClosing(1, '2026-12-04T17:00:00+09:00', { title: '가'.repeat(60), score: 2 }),
+      ]),
+    })
+
+    wrapper = await mountSummary()
+
+    expect(rows()[0].find('[data-testid="dday-chip"]').classes()).toContain('flex-shrink-0')
+    expect(rows()[0].find('[data-testid="score-chip"]').classes()).toContain('flex-shrink-0')
+  })
+
   it.each([[0], [null], [undefined]])('[7] score %s이면 칩이 없다', async (score) => {
     mockSummaryApis({
       deadlines: recommendedBidsBody([bidClosing(1, '2026-12-04T17:00:00+09:00', { score })]),
