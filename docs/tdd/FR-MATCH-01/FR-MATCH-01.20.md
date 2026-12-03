@@ -1,5 +1,5 @@
 # FR-MATCH-01.20 맞춤 사전규격: 관심 키워드로 거르기
-이슈 #483 · PR (미정, #485 위에 쌓음) · 수용 기준 [MATCH.md 「FR-MATCH-01.20」](../../requirements/MATCH.md) · 결정 [D-74](../../decisions/D-74-맞춤-키워드-분류-거르기.md) · 커밋 Red `c72afc9` / Green `61bc46d` · `--fast`
+이슈 #483 · PR #487 (#485 위에 쌓음) · 수용 기준 [MATCH.md 「FR-MATCH-01.20」](../../requirements/MATCH.md) · 결정 [D-74](../../decisions/D-74-맞춤-키워드-분류-거르기.md) · 커밋 Red `c72afc9` / Green `61bc46d` · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-03)
 규칙은 D-74에서 정했다. 지휘자가 정하고 알린 것 (표와 함께 승인):
