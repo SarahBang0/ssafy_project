@@ -1,5 +1,5 @@
 # FR-USER-09.1 탈퇴한 날짜 저장과 탈퇴 응답의 날짜
-이슈 #537 · PR (미정, #542 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-09.1」](../../requirements/USER.md) · 결정 [D-78](../../decisions/D-78-탈퇴-30일-뒤-지우는-것과-날짜.md) · 커밋 Red d538119c / Green e46b9a7d · `--fast`
+이슈 #537 · PR #552 (#542 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-09.1」](../../requirements/USER.md) · 결정 [D-78](../../decisions/D-78-탈퇴-30일-뒤-지우는-것과-날짜.md) · 커밋 Red d538119c / Green e46b9a7d · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-03)
 같은 날 `/req`에서 물어 정한 것(D-78, USER.md FR-USER-09 「정한 것」) 밖에 물은 것은 하나다.
