@@ -12,16 +12,16 @@ public record ChecklistAddRequest(JsonNode title) {
 
   @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
   public static ChecklistAddRequest of(JsonNode body) {
-    throw new UnsupportedOperationException("FR-PLAN-02.2 미구현");
+    return new ChecklistAddRequest(body != null && body.isObject() ? body.get("title") : null);
   }
 
   /** title이 문자열이다. 키가 없거나 null·숫자·객체 등이면 false. */
   public boolean hasTextTitle() {
-    throw new UnsupportedOperationException("FR-PLAN-02.2 미구현");
+    return title != null && title.isTextual();
   }
 
   /** 제목 문자열. {@link #hasTextTitle()}가 true일 때만 부른다. */
   public String text() {
-    throw new UnsupportedOperationException("FR-PLAN-02.2 미구현");
+    return title.asText();
   }
 }

@@ -18,4 +18,7 @@ public interface ChecklistMapper {
 
   /** 그 회사의 찜일 때만 항목을 맨 뒤에 넣고 바뀐 행 수를 돌려준다. 0이면 찜이 없다. FR-PLAN-02.2 */
   int insertItem(ChecklistItemInsert item);
+
+  /** 항목 하나를 id로 읽는다. FR-PLAN-02.2 */
+  ChecklistItemResponse findItem(@Param("itemId") long itemId);
 }
