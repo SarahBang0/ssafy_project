@@ -4,9 +4,11 @@ import com.ssafy.bidalarm.global.response.ApiResponse;
 import com.ssafy.bidalarm.member.dto.EmailCheckResponse;
 import com.ssafy.bidalarm.member.dto.LoginRequest;
 import com.ssafy.bidalarm.member.dto.LoginResponse;
+import com.ssafy.bidalarm.member.dto.PasswordResetRequest;
 import com.ssafy.bidalarm.member.dto.SignupRequest;
 import com.ssafy.bidalarm.member.service.AuthService;
 import com.ssafy.bidalarm.member.service.LoginResult;
+import com.ssafy.bidalarm.member.service.PasswordResetService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
@@ -39,9 +41,22 @@ public class AuthController {
   private final AuthService authService;
   private final RefreshCookies refreshCookies;
 
-  public AuthController(AuthService authService, RefreshCookies refreshCookies) {
+  private final PasswordResetService passwordResetService;
+
+  public AuthController(
+      AuthService authService,
+      RefreshCookies refreshCookies,
+      PasswordResetService passwordResetService) {
     this.authService = authService;
     this.refreshCookies = refreshCookies;
+    this.passwordResetService = passwordResetService;
+  }
+
+  /** 비밀번호 재설정 메일 요청. FR-USER-08.3 */
+  @PostMapping("/password-reset/request")
+  public ApiResponse<Void> passwordResetRequest(@RequestBody PasswordResetRequest request) {
+    passwordResetService.request(request.email());
+    return ApiResponse.ok(null);
   }
 
   @Operation(
