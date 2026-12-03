@@ -3,10 +3,14 @@ package com.ssafy.bidalarm.company.controller;
 import com.ssafy.bidalarm.company.dto.CompanyConditions;
 import com.ssafy.bidalarm.company.dto.CompanyConditionsRequest;
 import com.ssafy.bidalarm.company.dto.CompanyProfile;
+import com.ssafy.bidalarm.company.dto.CompanyProfileRequest;
 import com.ssafy.bidalarm.company.service.CompanyConditionService;
 import com.ssafy.bidalarm.company.service.CompanyProfileService;
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.response.ApiResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -14,10 +18,35 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 회사 프로필·조건 API. FR-USER-03.2·04.1 */
+/** 회사 프로필·조건 API. FR-USER-03.2·03.4·04.1 */
 @RestController
 @RequestMapping("/api/companies")
 public class CompanyController {
+
+  private static final String REQUEST_EXAMPLE =
+      """
+      {"name": "가나다소프트", "businessNo": "123-45-67890", "region": "경기도 수원시", "industry": "소프트웨어 개발"}
+      """;
+
+  private static final String SAVED_EXAMPLE =
+      """
+      {"success": true,
+       "data": {"id": 1, "name": "가나다소프트", "businessNo": "1234567890", "region": "경기도 수원시",
+                "industry": "소프트웨어 개발", "licenses": []},
+       "error": null}
+      """;
+
+  private static final String INVALID_EXAMPLE =
+      """
+      {"success": false, "data": null,
+       "error": {"code": "INVALID_INPUT", "message": "사업자번호는 숫자 10자리로 입력해 주세요"}}
+      """;
+
+  private static final String UNAUTHORIZED_EXAMPLE =
+      """
+      {"success": false, "data": null,
+       "error": {"code": "UNAUTHORIZED", "message": "로그인이 필요해요"}}
+      """;
 
   private final CompanyConditionService conditionService;
   private final CompanyProfileService profileService;
@@ -31,6 +60,51 @@ public class CompanyController {
   @GetMapping("/me")
   public ApiResponse<CompanyProfile> profile(@AuthenticationPrincipal AuthMember authMember) {
     return ApiResponse.ok(profileService.getProfile(authMember.memberId()));
+  }
+
+  @Operation(
+      summary = "회사 프로필 저장: 이름·사업자번호·소재 지역·업종",
+      description =
+          "요청 {\"name\", \"businessNo\", \"region\", \"industry\"}를 통째로 저장하고 저장된 프로필을 돌려준다."
+              + " 이름은 필수이고 앞뒤 공백을 지운다. 사업자번호는 숫자 10자리(하이픈은 지우고 저장)이고,"
+              + " 소재 지역은 정해진 목록에서만, 업종은 100자까지 쓸 수 있다."
+              + " 사업자번호·지역·업종은 비우거나 null로 보내면 비운 채로 저장된다."
+              + " 값이 올바르지 않거나 본문이 없으면 400이다."
+              + " 면허(licenses)는 아직 저장하지 않으며 응답에서 늘 빈 배열이다.",
+      requestBody =
+          @io.swagger.v3.oas.annotations.parameters.RequestBody(
+              content =
+                  @Content(
+                      mediaType = "application/json",
+                      examples = @ExampleObject(name = "저장 요청", value = REQUEST_EXAMPLE))),
+      responses = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "저장됨 (저장된 프로필)",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "저장", value = SAVED_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "400",
+            description = "이름이 비었거나 사업자번호·지역·업종 형식 오류, 본문 없음",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "잘못된 입력", value = INVALID_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "401",
+            description = "로그인 안 됨, 탈퇴한 회원",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "인증 실패", value = UNAUTHORIZED_EXAMPLE)))
+      })
+  @PutMapping("/me")
+  public ApiResponse<CompanyProfile> saveProfile(
+      @AuthenticationPrincipal AuthMember authMember,
+      @RequestBody(required = false) CompanyProfileRequest request) {
+    return ApiResponse.ok(profileService.saveProfile(authMember.memberId(), request));
   }
 
   @GetMapping("/me/conditions")
