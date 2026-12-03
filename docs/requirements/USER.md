@@ -1283,6 +1283,6 @@
 ### 확인 필요
 - 배포 주소: 구글은 HTTPS 도메인만 받는다 (localhost 예외, IP 주소 안 됨). 도메인과 HTTPS를 정해야 배포 서버에서 쓸 수 있다 (OPS-01, 12/4 회의).
 - 구글 콘솔에서 클라이언트 ID·시크릿 만들기와 돌아올 주소 등록 (지은). 「테스트」 상태에서 로그인할 수 있는 사람 수와 공개에 심사가 필요한지는 콘솔에서 확인한다.
-- 프론트의 `client_id`·돌아올 주소는 서버의 `GOOGLE_CLIENT_ID`·`GOOGLE_REDIRECT_URI`와 같아야 한다. 다르면 구글이 거절해 503이 된다. 프론트가 이 값을 어디서 읽는지(빌드 때 넣는 `VITE_` 값 등)는 10.1에서 정해 runbook에 적는다.
-- 실제 ID 토큰의 필드(`nonce`·`email_verified`)는 10.1을 만들 때 실제 응답으로 확인한다.
+- 프론트의 `client_id`·돌아올 주소는 서버의 `GOOGLE_CLIENT_ID`·`GOOGLE_REDIRECT_URI`와 같아야 한다. 다르면 구글이 거절해 503이 된다. 프론트는 `client_id`를 빌드할 때 넣는 `VITE_GOOGLE_CLIENT_ID`에서 읽고, 돌아올 주소는 지금 접속한 주소 뒤에 `/auth/google/callback`을 붙여 만든다 (지은, 10.1. 예진 확인은 12/4 회의). 넣는 방법은 runbook에 있다.
+- 실제 ID 토큰의 필드(`nonce`·`email_verified`)는 10.2 API가 된 뒤 실제 구글 계정으로 확인한다 (지은, 10.1에는 부를 API가 없다). 다르면 10.1을 고친다.
 - 예진과 정할 것: 화면 주소 `/auth/google/callback` · 응답의 `status` 값 이름 · 이름·회사명 화면과 비밀번호 확인 화면의 모양 · 담당과 날짜 (12/4 회의).
