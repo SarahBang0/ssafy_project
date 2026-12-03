@@ -1,5 +1,5 @@
 # FR-USER-08.4 반복 제한·동시 요청·발송 실패
-이슈 #517 · PR (미정, 08.3 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-08.4」](../../requirements/USER.md) · 결정 [D-75](../../decisions/D-75-회원-기능-세-가지.md) · 커밋 Red 9a2b73ba / Green 67379045 · `--fast`
+이슈 #517 · PR #531 (#524 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-08.4」](../../requirements/USER.md) · 결정 [D-75](../../decisions/D-75-회원-기능-세-가지.md) · 커밋 Red 9a2b73ba / Green 67379045 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-03)
 | 질문 | 대안 | 고른 것 | 이유 |
