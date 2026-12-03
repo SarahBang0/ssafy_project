@@ -141,22 +141,22 @@ describe('FR-MYPAGE-01.1 AppHeader 「내 정보 수정」 메뉴', () => {
     expect(logout).not.toHaveBeenCalled()
   })
 
-  it('[6] 로그인 PC: 「내 정보 수정」은 「내 조건」 바로 뒤, 「로그아웃」 바로 앞이다', async () => {
+  it('[6] 로그인 PC: 「내 정보 수정」은 「맞춤 조건」 바로 뒤, 「로그아웃」 바로 앞이다', async () => {
     await mountApp({ restore: 'member' })
 
     await openUserMenu()
 
     const titles = activeMenuTitles()
-    expect(titles.indexOf('내 정보 수정')).toBe(titles.indexOf('내 조건') + 1)
+    expect(titles.indexOf('내 정보 수정')).toBe(titles.indexOf('맞춤 조건') + 1)
     expect(titles.indexOf('내 정보 수정')).toBe(titles.indexOf('로그아웃') - 1)
   })
 
-  it('[6] 로그인 360: 서랍에 「내 정보 수정」이 「내 조건」과 「로그아웃」 사이에 있고, 누르면 /me/account로 가며 서랍이 닫힌다', async () => {
+  it('[6] 로그인 360: 서랍에 「내 정보 수정」이 「맞춤 조건」과 「로그아웃」 사이에 있고, 누르면 /me/account로 가며 서랍이 닫힌다', async () => {
     await mountApp({ path: '/bids', width: 360, restore: 'member' })
 
     await openDrawer()
     const titles = drawerTitles()
-    expect(titles.indexOf('내 정보 수정')).toBe(titles.indexOf('내 조건') + 1)
+    expect(titles.indexOf('내 정보 수정')).toBe(titles.indexOf('맞춤 조건') + 1)
     expect(titles.indexOf('내 정보 수정')).toBe(titles.indexOf('로그아웃') - 1)
     expect(isDrawerOpen()).toBe(true)
     await drawerItem('내 정보 수정').trigger('click')

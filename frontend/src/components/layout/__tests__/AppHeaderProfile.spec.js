@@ -128,7 +128,7 @@ afterEach(async () => {
 })
 
 describe('FR-USER-03.11 AppHeader 「회사 프로필」 메뉴', () => {
-  it('[3] 로그인 PC: 사용자 메뉴가 「마이페이지」·「회사 프로필」·「내 조건」·「내 정보 수정」·「로그아웃」 순서로 펼쳐진다', async () => {
+  it('[3] 로그인 PC: 사용자 메뉴가 「마이페이지」·「회사 프로필」·「맞춤 조건」·「내 정보 수정」·「로그아웃」 순서로 펼쳐진다', async () => {
     await mountApp({ restore: 'member' })
 
     await openUserMenu()
@@ -136,7 +136,7 @@ describe('FR-USER-03.11 AppHeader 「회사 프로필」 메뉴', () => {
     expect(activeMenuTitles()).toEqual([
       '마이페이지',
       '회사 프로필',
-      '내 조건',
+      '맞춤 조건',
       '내 정보 수정',
       '로그아웃',
     ])
@@ -159,7 +159,7 @@ describe('FR-USER-03.11 AppHeader 「회사 프로필」 메뉴', () => {
 
     await openDrawer()
     const titles = drawerTitles()
-    const order = ['마이페이지', '회사 프로필', '내 조건', '내 정보 수정', '로그아웃']
+    const order = ['마이페이지', '회사 프로필', '맞춤 조건', '내 정보 수정', '로그아웃']
     expect(titles.filter((t) => order.includes(t))).toEqual(order)
     expect(isDrawerOpen()).toBe(true)
     await drawerItem('회사 프로필').trigger('click')

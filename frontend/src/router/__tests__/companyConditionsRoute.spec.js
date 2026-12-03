@@ -17,7 +17,7 @@ const member = {
   companyName: '테스트(주)',
 }
 
-describe('내 조건 라우트 (FR-USER-04.8)', () => {
+describe('맞춤 조건 라우트 (FR-USER-04.8)', () => {
   // 이동마다 앱 시작 복구가 불리므로 기본은 비로그인(쿠키 없음)으로 둔다
   beforeEach(() => {
     vi.mocked(refresh).mockRejectedValue(new Error('쿠키 없음'))
@@ -34,7 +34,7 @@ describe('내 조건 라우트 (FR-USER-04.8)', () => {
     expect(resolved.meta.requiresAuth).toBe(true)
   })
 
-  it('[2] 로그인 상태로 열면 그대로 열리고 h1 「내 조건」과 안내 문구가 보인다 (실제 라우터)', async () => {
+  it('[2] 로그인 상태로 열면 그대로 열리고 h1 「맞춤 조건」과 안내 문구가 보인다 (실제 라우터)', async () => {
     vi.mocked(refresh).mockResolvedValue({ accessToken: 'a', member })
 
     await router.push('/company/conditions')
@@ -42,8 +42,8 @@ describe('내 조건 라우트 (FR-USER-04.8)', () => {
     await flushPromises()
 
     expect(router.currentRoute.value.name).toBe('company-conditions')
-    expect(wrapper.findAll('h1').map((h) => h.text())).toEqual(['내 조건'])
-    expect(wrapper.text()).toContain('저장하면 우리 회사 모두의 맞춤 목록이 바로 바뀌어요.')
+    expect(wrapper.findAll('h1').map((h) => h.text())).toEqual(['맞춤 조건'])
+    expect(wrapper.text()).toContain('저장하면 우리 회사 모두의 맞춤 공고가 바로 바뀌어요.')
     wrapper.unmount()
   })
 

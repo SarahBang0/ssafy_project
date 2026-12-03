@@ -378,7 +378,7 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
   })
 
   describe('[10] 빈 목록', () => {
-    it('totalCount 0이면 내 조건으로 판정한 사전규격 문구가 보인다', async () => {
+    it('totalCount 0이면 맞춤 조건으로 판정한 사전규격 문구가 보인다', async () => {
       vi.mocked(getConditions).mockResolvedValue({
         includeKeywords: ['클라우드'],
         excludeKeywords: [],

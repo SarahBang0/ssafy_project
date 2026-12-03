@@ -57,7 +57,7 @@ async function mountWith(conditions, props = {}) {
   return wrapper
 }
 
-const conditionsButton = () => wrapper.findAll('a, button').find((b) => b.text() === '내 조건')
+const conditionsButton = () => wrapper.findAll('a, button').find((b) => b.text() === '맞춤 조건')
 const lines = () => wrapper.findAll('p').map((p) => p.text())
 
 describe('RecommendedEmptyNotice (FR-MATCH-01.15)', () => {
@@ -77,14 +77,14 @@ describe('RecommendedEmptyNotice (FR-MATCH-01.15)', () => {
     expect(wrapper.find('[role="status"]').exists()).toBe(false)
   })
 
-  it('[3] 조건이 모두 비었으면 「조건을 저장하면 맞춤 공고가 보여요」와 「내 조건」 버튼(/company/conditions)이 보인다', async () => {
+  it('[3] 조건이 모두 비었으면 「조건을 저장하면 맞춤 공고가 보여요」와 「맞춤 조건」 버튼(/company/conditions)이 보인다', async () => {
     await mountWith(EMPTY)
 
     expect(lines()).toEqual(['조건을 저장하면 맞춤 공고가 보여요'])
     expect(conditionsButton().attributes('href')).toBe('/company/conditions')
   })
 
-  it('[3] 「내 조건」 버튼을 누르면 /company/conditions로 간다', async () => {
+  it('[3] 「맞춤 조건」 버튼을 누르면 /company/conditions로 간다', async () => {
     await mountWith(EMPTY)
 
     await conditionsButton().trigger('click')
@@ -123,7 +123,7 @@ describe('RecommendedEmptyNotice (FR-MATCH-01.15)', () => {
     ['네트워크', new ApiError({ code: 'NETWORK_ERROR', message: 'x', status: 0 })],
     ['남은 401', new ApiError({ code: 'UNAUTHORIZED', message: 'x', status: 401 })],
   ])(
-    '[6] 조건을 못 불러오면(%s) 「표시할 공고가 없어요」와 「내 조건」 버튼이다',
+    '[6] 조건을 못 불러오면(%s) 「표시할 공고가 없어요」와 「맞춤 조건」 버튼이다',
     async (_l, error) => {
       vi.mocked(getConditions).mockRejectedValue(error)
       wrapper = mount(RecommendedEmptyNotice, { global: { plugins: [router] } })
