@@ -47,7 +47,7 @@ D-71: 기능 구현·머지는 12/4까지, 01.1~01.3이 12/4 마감이다. 밀�
 20. 읽기 전용 `WatchCard`는 메모가 있으면 「메모: …」 글만 보이고(「수정」·입력창 없음) 없으면 메모 줄이 없다 (12/03 예진 확인).
 21. 박스 링크(06 행에서 가져옴, 예진이 따로 정하지 않았다): 사전규격 줄·「사전규격 전체 보기 →」는 `/recommended/pre-specs`(D-66 2번), 마감 박스 줄은 `/bids/{bidNoticeNo}`, 「마감순으로 보기 →」는 `/recommended?sort=closeAt`.
 22. 조건 응답이 오기 전에 박스 응답이 0건이면 빈 문구를 정하지 않고 「확인하는 중이에요」(`role="status"`, MATCH 프론트 정한 것 25번 선례)를 보인다. 조건 응답이 실패하면 「조건 없음」이라고 단정하지 않고 「표시할 사전규격이 없어요」·「표시할 공고가 없어요」를 보인다 (같은 선례).
-23. ③ 맞춤 조건 한 줄의 내용(칩): 관심 키워드마다 칩(앞 3개, 더 있으면 「+N」) · 예산(`formatWon`: 둘 다 「5,000만원 ~ 3억원」, 하한만 「5,000만원 이상」, 상한만 「3억원 이하」, 0도 값이라 「0원 이상」) · 관심 분류 「분류 N개」 · 「협상 계약만」. 제외 키워드 칩은 두지 않는다 (와이어프레임 12 그대로). 비었으면 칩 대신 「저장한 맞춤 조건이 없어요」 (12/03 예진 확인: 칩 나열).
+23. ③ 맞춤 조건 한 줄의 내용(칩): 관심 키워드마다 칩(앞 3개, 더 있으면 「+N」) · 예산(`formatWon`: 둘 다 「5,000만원 ~ 3억원」, 하한만 「5,000만원 이상」, 상한만 「3억원 이하」, 0도 값이라 「0원 이상」) · 관심 분류 「분류 N개」 · 「협상 계약만」. 제외 키워드 칩은 두지 않는다 (와이어프레임 12 그대로). 비었으면 칩 대신 「저장한 맞춤 조건이 없어요」 (12/03 예진 확인: 칩 나열). 다만 제외 키워드만 저장해 위 칩이 하나도 없으면(`isEmptyConditions`는 「비지 않음」) 「제외 키워드 N개」 칩 하나를 보인다 (12/03 #550 지은 참고 1, 예진).
 24. 같은 공고·사전규격이 ②와 박스에 함께 나와도 중복으로 거르지 않는다. 구성원(`MEMBER`)도 같은 화면을 보고 「조건 바꾸기 →」도 보인다 (조회는 누구나, MATCH 프론트 정한 것 18번·USER-04 정한 것 35번). 1차는 모두 대표다.
 25. D-3 판정은 새 날짜 함수를 만들지 않고 `formatDday`가 「D-day」·「D-1」~「D-3」을 돌려주는지로 한다 (`ddayUrgency`의 임박 단계와 같은 기준, null·「마감」·「D-4」 이상은 제외). 마감 박스 줄·사전규격 줄은 새 컴포넌트이고 `BidCard`·`PreSpecCard`는 쓰지 않는다 (하트·카드 모양이 없다). `DdayChip`·`formatPrice`·`score` 칩 글자 「N개 일치」는 기존 것을 재사용한다.
 
@@ -78,6 +78,7 @@ D-71: 기능 구현·머지는 12/4까지, 01.1~01.3이 12/4 마감이다. 밀�
 - 바뀌는 기존 테스트·수용 기준 (이 요구사항이 고친다, 그 밖의 줄은 고치지 않는다):
   - `router/__tests__/meRoute.spec.js`: 「/me가 me 이름의 MyPageView로 풀리고…」(요약 틀로)와 「RouterView를 마운트하면 h1 「마이페이지」와 h2 세 개」(`/me`는 h1 「입찰 관리」, 세 카드 검증은 `/me/account`로 옮김, h1 「내 정보」). 비로그인 `redirect=/me`와 로그인 열림 두 줄은 그대로.
   - `router/__tests__/watchesRoute.spec.js`: 비로그인 `redirect=/watches` → `/me/watches`, 로그인 뒤 돌아옴 → `/me/watches`, 「`/watches`를 열면 WatchListView가 열린다」 → `/me/watches`로 넘어가고 그 화면, RouterView h1 「내 찜」 → 「찜한 공고」. `/watches/abc` 줄은 그대로.
+  - `router/__tests__/withdrawRoute.spec.js` [9] 두 개: 실제 라우터로 `/me`를 열어 탈퇴하고 주소가 `/me`인지 본다 → `/me/account` (#550 지은 참고 2). `views/recommended/__tests__/RecommendedBidsTab.spec.js`: 실제 라우터로 「다른 화면」 `/watches?page=2`를 열던 줄 → `/me/watches?page=2` (01.1 구현 때 발견, 확인하는 내용은 그대로).
   - `views/__tests__/MyPageView.spec.js` [1] h1 「마이페이지」 → 「내 정보」, `MyPageView.withdraw.spec.js` 110행 h1 「마이페이지」 → 「내 정보」.
   - `views/__tests__/WatchListView.spec.js` 「제목 「내 찜」과 …」 → 「찜한 공고」 (PR #533이 머지된 develop 기준으로 `WatchListView.*.spec.js` 전체에서 「내 찜」을 `grep`). 이 파일들의 테스트용 라우터는 자기 표(`/watches`·이름 `watches`)를 쓰므로 주소는 고치지 않는다.
   - `components/layout/__tests__/AppHeaderAuth.spec.js` [4](사용자 메뉴 순서), `AppHeaderConditions.spec.js` [4]·[7], `AppHeaderProfile.spec.js`(순서 두 곳): 「내 정보 수정」을 「로그아웃」 앞에 더한다. `AppHeaderWatch.spec.js`는 `a[href="/watches"]`·`/watches` 이동 기대를 `/me/watches`로, `AppHeaderRecommended.spec.js`·`AppHeaderPlan.spec.js`의 테스트 라우터 표에 `/me/watches` 한 줄을 더한다.
@@ -95,7 +96,7 @@ D-71: 기능 구현·머지는 12/4까지, 01.1~01.3이 12/4 마감이다. 밀�
   5. **② 찜한 공고**: 「찜한 공고 · 마감순」과 「전체 보기 →」(`/me/watches`). `items`에서 `closed`가 `false`이고 `gaveUpAt`이 `null`·없음인 것만 서버 순서 그대로 앞 3건을 `WatchCard`로 보인다 (화면이 다시 정렬하지 않는다). 예: 응답 순서 [진행 A, 마감 지남 B, 포기 C, 진행 D, 진행 E, 진행 F]면 A·D·E가 보인다 (F는 넷째라 안 보임). 진행 중이 2건이면 2건, 0건(찜 0장·전부 마감 지남·전부 포기·`items: []`)이면 「진행 중인 찜한 공고가 없어요」 한 줄이고 제목·「전체 보기 →」는 둔다.
   6. 거를 때 `closed`는 서버 값을 쓴다 (`closed: false`인데 `closeAt`이 지금보다 앞이어도 보인다. 카드의 D-day 칩은 화면 `now` 기준). 취소공고(`canceled`, 마감 전)도 보이고 「취소됨」 칩이 있고 D-day 칩은 없다 (정한 것 19번). 거르는 범위는 받은 20건 안이다 (아래 확인 필요).
   7. **읽기 전용 `WatchCard`**: 새 prop `readonly`(기본 `false`). `true`이면 「♥ 찜 해제」 버튼과 메모 「수정」·입력창이 없고 메모가 있으면 「메모: …」 글만, 없으면 메모 줄이 없다 (정한 것 20번). 칩·D-day 칩·제목 링크(`/bids/{no}`, 사전규격은 「(사전규격)」 글자)·정보 줄·`actions` 슬롯은 그대로다. 요약 화면은 슬롯에 「보드에서 보기」 버튼(`/plans`)만 채운다. `readonly`를 안 주면 기존 카드 동작이 그대로다 (회귀).
-  8. **③ 맞춤 조건**: 「맞춤 조건」 제목 줄 오른쪽에 「조건 바꾸기 →」(`/company/conditions`, 구성원에게도 보임). 조건 칩 (정한 것 23번): 예 `includeKeywords` 4개·`budgetMin` 50000000·`budgetMax` 300000000·`categories` 2개·`negotiationOnly` true이면 키워드 칩 3개 + 「+1」 · 「5,000만원 ~ 3억원」 · 「분류 2개」 · 「협상 계약만」. 예산 하한만(`budgetMin: 0`)이면 「0원 이상」, 예산 둘 다 null·`categories` []·`negotiationOnly` false면 그 칩은 없다. 제외 키워드 칩은 없다.
+  8. **③ 맞춤 조건**: 「맞춤 조건」 제목 줄 오른쪽에 「조건 바꾸기 →」(`/company/conditions`, 구성원에게도 보임). 조건 칩 (정한 것 23번): 예 `includeKeywords` 4개·`budgetMin` 50000000·`budgetMax` 300000000·`categories` 2개·`negotiationOnly` true이면 키워드 칩 3개 + 「+1」 · 「5,000만원 ~ 3억원」 · 「분류 2개」 · 「협상 계약만」. 예산 하한만(`budgetMin: 0`)이면 「0원 이상」, 예산 둘 다 null·`categories` []·`negotiationOnly` false면 그 칩은 없다. 제외 키워드 칩은 없다. 단, 제외 키워드만 2개 저장(관심 키워드 []·예산 둘 다 null·`categories` []·`negotiationOnly` false)이면 「제외 키워드 2개」 칩 하나만 보이고 「저장한 맞춤 조건이 없어요」는 없다. 관심 키워드가 하나라도 있으면 이 칩은 없다.
   9. 조건이 비었으면(`isEmptyConditions`) 칩 대신 「저장한 맞춤 조건이 없어요」가 보이고 「조건 바꾸기 →」는 그대로다. `getConditions`는 이 화면에서 한 번만 부르고 응답을 01.3의 두 박스가 같이 쓴다 (정한 것 6번). 실패하면 「맞춤 조건을 불러오지 못했어요」 + 「다시 시도」이고, 다시 시도가 성공하면 칩과 01.3의 박스 빈 문구가 새 값으로 바뀐다.
   10. 360px에서 구역이 한 열이고 단계 개수·칩·카드가 줄바꿈되며 가로 스크롤이 없다 (👀).
 - 바뀌는 기존 테스트·수용 기준: `components/watch/__tests__/WatchCard.spec.js`에 `readonly` 케이스를 더할 뿐 기존 줄은 고치지 않는다 (WATCH-03.6 5번 「메모 줄·찜 해제 버튼이 있다」는 `readonly`가 아닐 때의 기준으로 남는다). 이 세부로 깨지는 기존 테스트는 없다 (새 화면·새 컴포넌트).
@@ -126,7 +127,7 @@ D-71: 기능 구현·머지는 12/4까지, 01.1~01.3이 12/4 마감이다. 밀�
 - 할 일 (「→ D-76」 줄 위치 → 고칠 화면·테스트):
   | 문서 줄 | 고칠 글자 | 화면 | 테스트 |
   |---|---|---|---|
-  | `USER.md:915` (USER-04.8 1번) | h1 「내 조건」→「맞춤 조건」, 안내 「…모두의 맞춤 목록이…」→「저장하면 우리 회사 모두의 맞춤 공고가 바로 바뀌어요.」 | `views/CompanyConditionsView.vue` 85·87행 | `views/__tests__/CompanyConditionsView.*.spec.js` (제목·안내 기대) |
+  | `USER.md:915` (USER-04.8 1번) | h1 「내 조건」→「맞춤 조건」, 안내 「…모두의 맞춤 목록이…」→「저장하면 우리 회사 모두의 맞춤 공고가 바로 바뀌어요.」 | `views/CompanyConditionsView.vue` 85·87행 | `views/__tests__/CompanyConditionsView.*.spec.js` (제목·안내 기대), `router/__tests__/companyConditionsRoute.spec.js` [2] (h1 「내 조건」·「…맞춤 목록이 바로 바뀌어요.」 기대, #550 지은 참고 2) |
   | `USER.md:929` (USER-04.9 3번) | 「내 조건을 불러오지 못했어요」→「맞춤 조건을 불러오지 못했어요」 (+ 같은 파일 104행 읽기용 로딩 글자 「내 조건을 불러오는 중이에요」도 「맞춤 조건을…」, 줄에는 없지만 같은 화면 글자) | 같은 파일 104·111행 | `CompanyConditionsView.load.spec.js` 66·96·108·122·157행 |
   | `USER.md:953` (USER-04.11 1·8번) | 「저장하고 맞춤 목록 보기」→「저장하고 맞춤 공고 보기」 | `components/conditions/ConditionsForm.vue` 184행 | `CompanyConditionsView.save.spec.js` (버튼 글자 기대) |
   | `MATCH.md:276` (MATCH-01.12 1·3번, 01.14) | h1 「맞춤 목록」→「맞춤 공고」, 탭 「공고」→「입찰 공고」 (「사전규격」 탭 그대로) | `views/RecommendedView.vue` 11행과 탭 | `views/__tests__/RecommendedView.spec.js`, `views/recommended/` 쪽 spec의 제목·탭 기대 |
