@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.plan.mapper.ChecklistMapper">
+
+  <!-- 그 회사의 찜인지 확인 (FR-PLAN-02.1). 포기 여부는 보지 않는다 -->
+  <select id="existsWatch" resultType="boolean">
+    SELECT EXISTS (SELECT 1 FROM watch WHERE id = #{watchId} AND company_id = #{companyId})
+  </select>
+
+  <select id="findItems" resultType="com.ssafy.bidalarm.plan.dto.ChecklistItemResponse">
+    SELECT id AS itemId, title, done, sort_order AS sortOrder
+    FROM plan_checklist_item
+    WHERE watch_id = #{watchId}
+    ORDER BY sort_order ASC, id ASC
+  </select>
+</mapper>
