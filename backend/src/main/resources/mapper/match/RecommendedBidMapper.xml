@@ -8,6 +8,20 @@
          ELSE NULL END
   </sql>
 
+  <!-- 관심 키워드 한 묶음(words)의 단어가 모두 제목에 있는가 (단어 AND) -->
+  <sql id="keywordMatch">
+    <foreach collection="words" item="w" separator=" AND ">
+      LOWER(bn.title) LIKE CONCAT('%', LOWER(#{w}), '%') ESCAPE '!'
+    </foreach>
+  </sql>
+
+  <!-- 관심 분류와 일치하는가 -->
+  <sql id="categoryMatch">
+    LOWER(bn.category_mid_name) IN (
+    <foreach collection="categories" item="c" separator=", ">LOWER(#{c})</foreach>
+    )
+  </sql>
+
   <sql id="baseWhere">
     WHERE <include refid="com.ssafy.bidalarm.bid.mapper.BidNoticeMapper.latestOrdOnly"><property name="alias" value="bn"/></include>
       AND bn.status = 'ACTIVE'
@@ -22,6 +36,18 @@
       </foreach>
       )
     </foreach>
+    <if test="(includeWords != null and !includeWords.isEmpty()) or (categories != null and !categories.isEmpty())">
+      AND (
+      <trim prefixOverrides="OR ">
+        <foreach collection="includeWords" item="words">
+          OR (<include refid="keywordMatch"/>)
+        </foreach>
+        <if test="categories != null and !categories.isEmpty()">
+          OR (<include refid="categoryMatch"/>)
+        </if>
+      </trim>
+      )
+    </if>
     <if test="budgetMin != null">
       AND (<include refid="displayPrice"/>) &gt;= #{budgetMin}
     </if>
@@ -45,18 +71,12 @@
       bn.category_mid_name, bn.detail_url, bn.collected_at,
       (
       <foreach collection="includeWords" item="words">
-        CASE WHEN (
-        <foreach collection="words" item="w" separator=" AND ">
-          LOWER(bn.title) LIKE CONCAT('%', LOWER(#{w}), '%') ESCAPE '!'
-        </foreach>
-        ) THEN 1 ELSE 0 END +
+        CASE WHEN (<include refid="keywordMatch"/>) THEN 1 ELSE 0 END +
       </foreach>
       <if test="categories != null and !categories.isEmpty()">
-        CASE WHEN LOWER(bn.category_mid_name) IN (
-        <foreach collection="categories" item="c" separator=", ">LOWER(#{c})</foreach>
-        ) THEN 1 ELSE 0 END +
+        CASE WHEN <include refid="categoryMatch"/> THEN 1 ELSE 0 END +
       </if>
-      #{budgetScore}
+      0
       ) AS score
     FROM bid_notice bn
     LEFT JOIN bid_notice f ON f.bid_no = bn.bid_no AND f.bid_ord = '000'
