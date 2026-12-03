@@ -153,7 +153,7 @@ class RecommendedBidReaderTest {
 
   // 케이스 8
   @Test
-  void 관심_키워드와_분류가_맞지_않아도_빠지지_않는다() {
+  void 관심_키워드와_분류가_둘_다_맞지_않으면_빠진다() {
     fixture.insert("F1", "000", "ACTIVE", "클라우드 구축", null, null, "소프트웨어");
     fixture.insert("F2", "000", "ACTIVE", "청사 청소 용역", null, null, null);
     CompanyConditions conditions =
@@ -161,8 +161,8 @@ class RecommendedBidReaderTest {
 
     RecommendedBidResult result = read(conditions);
 
-    assertThat(bidNos(result)).containsExactlyInAnyOrder("F1", "F2");
-    assertThat(result.totalCount()).isEqualTo(2);
+    assertThat(bidNos(result)).containsExactly("F1");
+    assertThat(result.totalCount()).isEqualTo(1);
   }
 
   // 케이스 9

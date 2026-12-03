@@ -6,7 +6,7 @@ import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
-/** 맞춤 사전규격 조회 매퍼 (FR-MATCH-01.6). */
+/** 맞춤 사전규격 조회 매퍼 (FR-MATCH-01.6·01.20). */
 @Mapper
 public interface RecommendedPreSpecMapper {
 
@@ -14,7 +14,8 @@ public interface RecommendedPreSpecMapper {
       @Param("now") LocalDateTime now,
       @Param("excludeWords") List<List<String>> excludeWords,
       @Param("budgetMin") Long budgetMin,
-      @Param("budgetMax") Long budgetMax);
+      @Param("budgetMax") Long budgetMax,
+      @Param("includeWords") List<List<String>> includeWords);
 
   List<PreSpec> find(
       @Param("now") LocalDateTime now,

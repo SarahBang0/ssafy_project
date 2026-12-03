@@ -2,6 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.ssafy.bidalarm.match.mapper.RecommendedPreSpecMapper">
 
+  <!-- 관심 키워드 한 묶음(words)의 단어가 모두 사업명에 있는가 (단어 AND) -->
+  <sql id="keywordMatch">
+    <foreach collection="words" item="w" separator=" AND ">
+      LOWER(ps.title) LIKE CONCAT('%', LOWER(#{w}), '%') ESCAPE '!'
+    </foreach>
+  </sql>
+
   <sql id="baseWhere">
     WHERE ps.bid_notice_nos IS NULL
       AND (ps.opinion_close_at IS NULL OR ps.opinion_close_at &gt;= #{now})
@@ -12,6 +19,15 @@
       </foreach>
       )
     </foreach>
+    <if test="includeWords != null and !includeWords.isEmpty()">
+      AND (
+      <trim prefixOverrides="OR ">
+        <foreach collection="includeWords" item="words">
+          OR (<include refid="keywordMatch"/>)
+        </foreach>
+      </trim>
+      )
+    </if>
     <if test="budgetMin != null">
       AND ps.budget_amount &gt; 1 AND ps.budget_amount &gt;= #{budgetMin}
     </if>
@@ -31,11 +47,7 @@
       ps.opinion_close_at, ps.registered_at, ps.spec_doc_url,
       (
       <foreach collection="includeWords" item="words">
-        CASE WHEN (
-        <foreach collection="words" item="w" separator=" AND ">
-          LOWER(ps.title) LIKE CONCAT('%', LOWER(#{w}), '%') ESCAPE '!'
-        </foreach>
-        ) THEN 1 ELSE 0 END +
+        CASE WHEN (<include refid="keywordMatch"/>) THEN 1 ELSE 0 END +
       </foreach>
       0
       ) AS score

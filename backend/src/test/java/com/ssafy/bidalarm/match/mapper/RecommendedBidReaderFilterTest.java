@@ -130,7 +130,7 @@ class RecommendedBidReaderFilterTest {
   @Test
   void 관심키워드가_맞아도_제외키워드가_있으면_빠진다() {
     fixture.insert("L1", "000", "ACTIVE", "클라우드 외주 개발", null);
-    fixture.insert("L2", "000", "ACTIVE", "청사 청소 용역", null);
+    fixture.insert("L2", "000", "ACTIVE", "클라우드 청소 용역", null);
     fixture.insert("L3", "000", "ACTIVE", "클라우드 구축", null);
     CompanyConditions conditions =
         new CompanyConditions(List.of("클라우드"), List.of("외주", "청소"), null, null, List.of(), false);
