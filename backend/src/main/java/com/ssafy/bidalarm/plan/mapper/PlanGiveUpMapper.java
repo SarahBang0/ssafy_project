@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
-/** 찜 포기·되돌리기. FR-PLAN-01.5 (껍데기 — Green에서 채운다) */
+/** 찜 포기·되돌리기. FR-PLAN-01.5 */
 @Mapper
 public interface PlanGiveUpMapper {
 
