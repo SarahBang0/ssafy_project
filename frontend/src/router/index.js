@@ -4,6 +4,7 @@ import { useAuthStore } from '@/stores/auth'
 import BidDetailView from '@/views/BidDetailView.vue'
 import BidSearchView from '@/views/BidSearchView.vue'
 import CompanyConditionsView from '@/views/CompanyConditionsView.vue'
+import CompanyProfileView from '@/views/CompanyProfileView.vue'
 import HomeView from '@/views/HomeView.vue'
 import LoginView from '@/views/LoginView.vue'
 import MyPageView from '@/views/MyPageView.vue'
@@ -53,6 +54,13 @@ const router = createRouter({
     { path: '/watches', name: 'watches', component: WatchListView, meta: { requiresAuth: true } },
     // 로그인한 사람만 본다. 비로그인은 requireAuth가 /login?redirect=/plans로 보낸다 (FR-PLAN-01.7)
     { path: '/plans', name: 'plans', component: PlanBoardView, meta: { requiresAuth: true } },
+    // 로그인한 사람만 본다. 비로그인은 requireAuth가 /login?redirect=/company로 보낸다 (FR-USER-03.11)
+    {
+      path: '/company',
+      name: 'company-profile',
+      component: CompanyProfileView,
+      meta: { requiresAuth: true },
+    },
     // 로그인한 사람만 본다. 비로그인은 requireAuth가 /login?redirect=/company/conditions로 보낸다 (FR-USER-04.8)
     {
       path: '/company/conditions',
