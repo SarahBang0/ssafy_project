@@ -39,4 +39,9 @@ public class WithdrawService {
         });
     return withdrawnOn.plusDays(REJOIN_WAIT_DAYS);
   }
+
+  /** 지금 탈퇴하면 다시 가입할 수 있는 날. FR-USER-09.2 */
+  public LocalDate rejoinableOn(long memberId) {
+    throw new UnsupportedOperationException("FR-USER-09.2 미구현");
+  }
 }
