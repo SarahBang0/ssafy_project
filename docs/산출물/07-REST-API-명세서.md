@@ -337,6 +337,18 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 - 대시보드 「곧 나올 사전규격」은 `size=3`, 「전체 보기」는 같은 API로 쪽을 넘긴다.
 - 로그인 필수 (Access 없음 401). 규칙은 `docs/requirements/MATCH.md` FR-MATCH-01.6~01.8·01.20.
 
+### 수집 이력 `GET /api/admin/collect-logs?page=&size=&jobType=&status=` (ADMIN-01.3, D-77)
+
+```json
+{ "items": [{ "id": 42, "jobType": "BID", "status": "FAILED", "rangeStart": "2026-12-03T10:00:00+09:00", "rangeEnd": "2026-12-03T12:00:00+09:00", "insertedCount": 0, "updatedCount": 0, "failedCount": 0, "retryCount": 0, "errorCode": "22", "errorMessage": "(예시) 한도 초과", "startedAt": "2026-12-03T12:00:03+09:00", "finishedAt": "2026-12-03T12:00:05+09:00", "durationSeconds": 2 }], "page": 1, "size": 20, "totalCount": 1 }
+```
+- 관리자(`member.admin`)만 볼 수 있다. 부를 때마다 DB에서 확인하므로 해제하면 다음 요청부터 막힌다.
+- 최신순(`startedAt` 내림차순, 같으면 `id` 내림차순). `errorMessage`는 앞 200자만, `durationSeconds`는 `finishedAt − startedAt`(초)이고 RUNNING이면 `finishedAt`·`durationSeconds` 모두 null.
+- 응답에 `collectedAt`은 없다. 수집 기록이라 행마다 시각이 있다.
+- `page`(기본 1)·`size`(기본 20, 1~100). `jobType`은 `BID`·`PRE_SPEC`, `status`는 `RUNNING`·`SUCCESS`·`FAILED`만이고, 생략하거나 빈 값이면 전체다. 소문자·앞뒤 공백은 400.
+- 확인 순서: Access 없음·잘못됨 401 `UNAUTHORIZED` → 탈퇴한 회원 401 → 관리자 아님 403 `FORBIDDEN` 「관리자만 볼 수 있어요」 → 값 오류 400 `INVALID_INPUT`. 관리자가 아니면 값이 틀려도 403이다. 다만 `page`·`size`가 숫자가 아니면 누구든 400이다.
+- 규칙은 `docs/requirements/ADMIN.md` FR-ADMIN-01.2·01.3.
+
 ### 찜·보드 (WATCH-01~03, PLAN-01·02, D-30·D-37)
 
 - 찜은 **회사 단위**다. 같은 회사 구성원은 누구나 찜·메모·단계 변경을 할 수 있다 (1차는 모두 대표). 다른 회사의 `watchId`·`itemId`면 404 `WATCH_NOT_FOUND` (있는지도 알리지 않는다).
