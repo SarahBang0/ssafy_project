@@ -1218,7 +1218,7 @@
 - 순서: 입력 400 → 구글 확인(10.1의 400·503) → `sub`로 찾기 → 이메일로 찾기. `sub`로 이어진 회원이 있으면 이메일은 보지 않는다. 이어진 회원이 INACTIVE이고 구글 이메일이 다른 ACTIVE 회원과 같아도 `WITHDRAWN`이다. `sub`가 이어진 회원의 이메일이 구글 이메일과 달라도 그 회원으로 로그인되고 `member.email`은 그대로다.
 - 같은 이메일의 ACTIVE 회원이 이미 다른 구글 계정과 이어져 있으면 409 `GOOGLE_ACCOUNT_CONFLICT`.
 - `LOGGED_IN`은 쿠키와 `refresh_token` 행 하나를 만든다. 나머지 셋은 쿠키가 없고 `member`·`company`·`member_oauth`·`refresh_token` 행 수가 그대로다.
-- `rejoinableOn`은 저장된 `withdrawn_on` + 30일이다 (09.1의 계산). 2026-12-03에 탈퇴했으면 `"2027-01-02"`. 30일이 지났지만 아직 지우지 못한 회원(09 정한 것 2번)도 같은 응답이다.
+- `rejoinableOn`은 저장된 `withdrawn_on` + 30일이다 (09.1의 계산). 2026-12-03에 탈퇴했으면 `"2027-01-02"`. 30일이 지났지만 아직 지우지 못한 회원(09 정한 것 2번)도 같은 응답이다. `withdrawn_on`이 NULL인 회원(09 정한 것 9번의 SQL을 안 돌린 DB, 개발용 더미)은 `rejoinableOn` 키 없이 `WITHDRAWN`이다 (지은, 10.2).
 - 확인표: 12:00:00에 만들면 12:09:59까지 유효하고 12:10:00부터 무효다. 확인표를 Access 자리에 넣으면 보호 API가 401, Access를 확인표 자리에 넣으면 무효다. 다른 용도로 쓰면 무효다.
 - `code`나 `nonce`가 null·`""`·공백뿐, 본문 없음·JSON 깨짐 → 400 `INVALID_INPUT`, 구글을 부르지 않는다. 10.1의 실패는 그 코드 그대로다.
 - `SIGNUP_REQUIRED`를 한 번 낸 뒤 잡아 둔 로그에 확인표·`code`·이메일이 없다.
