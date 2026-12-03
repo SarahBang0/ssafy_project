@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS member (
     password_hash VARCHAR(100) NOT NULL COMMENT 'BCrypt',
     name          VARCHAR(50)  NOT NULL,
     role          VARCHAR(10)  NOT NULL COMMENT 'OWNER 대표 / MEMBER 구성원 (D-08)',
+    admin         BOOLEAN      NOT NULL DEFAULT FALSE COMMENT '관리자 여부. role과 별개 (FR-ADMIN-01.1, D-77)',
     status        VARCHAR(10)  NOT NULL DEFAULT 'ACTIVE' COMMENT 'ACTIVE / INACTIVE 탈퇴 (FR-USER-05)',
     withdrawn_on  DATE         NULL COMMENT '탈퇴한 날짜 KST (FR-USER-09.1, D-78)',
     created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,

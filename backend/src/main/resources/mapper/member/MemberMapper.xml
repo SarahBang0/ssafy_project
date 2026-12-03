@@ -4,14 +4,15 @@
 
   <select id="findByEmail" resultType="com.ssafy.bidalarm.member.dto.MemberRow">
     SELECT m.id, m.company_id, m.email, m.password_hash, m.name, m.role, m.status,
-           c.name AS company_name
+           c.name AS company_name, m.admin
     FROM member m
     JOIN company c ON c.id = m.company_id
     WHERE m.email = #{email}
   </select>
 
   <select id="findActiveInfoById" resultType="com.ssafy.bidalarm.member.dto.MemberInfo">
-    SELECT m.id, m.name, m.email, m.role, m.company_id, c.name AS company_name
+    SELECT m.id, m.name, m.email, m.role, m.company_id, c.name AS company_name,
+           m.admin
     FROM member m
     JOIN company c ON c.id = m.company_id
     WHERE m.id = #{id} AND m.status = 'ACTIVE'
@@ -44,7 +45,7 @@
 
   <select id="findByValidRefreshHash" resultType="com.ssafy.bidalarm.member.dto.MemberRow">
     SELECT m.id, m.company_id, m.email, m.password_hash, m.name, m.role, m.status,
-           c.name AS company_name
+           c.name AS company_name, m.admin
     FROM refresh_token r
     JOIN member m ON m.id = r.member_id
     JOIN company c ON c.id = m.company_id

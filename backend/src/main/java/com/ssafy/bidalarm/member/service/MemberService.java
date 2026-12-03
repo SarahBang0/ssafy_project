@@ -75,6 +75,7 @@ public class MemberService {
         member.email(),
         member.role(),
         member.companyId(),
-        member.companyName());
+        member.companyName(),
+        member.admin());
   }
 }

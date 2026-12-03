@@ -109,7 +109,8 @@ public class AuthService {
         input.email(),
         "OWNER",
         companyId.getId(),
-        input.companyName());
+        input.companyName(),
+        false);
   }
 
   private LoginResult issueLogin(MemberInfo member) {
@@ -154,6 +155,7 @@ public class AuthService {
         member.email(),
         member.role(),
         member.companyId(),
-        member.companyName());
+        member.companyName(),
+        member.admin());
   }
 }

@@ -208,3 +208,5 @@
 | 2026-12-02 | NFR-03 | 실제 데이터(`bid_notice` 47,326행, 로컬 MySQL 8.4, 앱과 같은 PC)로 잰 응답 시간: 기본 검색(마감 전 7,190건) 0.2~0.4초, **마감 지난 공고 포함 검색(38,943건) 2.0~3.0초**(정렬 3가지 모두, 5번씩), 분류 목록 `GET /api/bids/categories` 약 1.0초, 홈 0.1초, 맞춤 공고 0.2~0.3초, 맞춤 사전규격 0.1초. 목표치를 정하고(NFR-03) 느린 둘은 `EXPLAIN`부터 본다. 원인은 아직 보지 않았다 | 개선 | |
 | 2026-12-03 | FR-USER-03.5 | 대표 확인(`!"OWNER".equals(role)` → 403 「대표만 수정할 수 있어요」)이 `CompanyConditionService`와 `CompanyProfileService`에 똑같이 있다. 역할 상수나 공통 확인으로 묶을지 (구성원이 생기는 2차 USER-07에서 같이 보면 좋다) | 개선 |  |
 | 2026-12-03 | FR-USER-03.6 | Swagger 요약·예시가 없는 API가 있다 (`backend/CLAUDE.md` 「모든 API는 Swagger에 요약·예시를 단다」): `RegionController` 1개, `CompanyController` 3개(프로필 조회, 조건 조회·저장), `MemberController` 4개, `PlanController` 2개(#489 전 develop 기준). 발표·시연 전에 한 번에 채울지 | 개선 |  |
+| 2026-12-03 | FR-USER-08.4 | `PasswordResetTokenService.findLastIssuedAt`(08.1)과 매퍼의 `findCreatedAtByMemberId`는 쓰는 곳이 없다. 60초 확인을 SQL 하나로 해서 필요 없어졌다. 08.1 수용 기준·테스트 5번과 함께 지울지 | 개선 |  |
+| 2026-12-03 | FR-USER-08.4 | 재설정 메일 발송에 실패한 뒤 토큰 지우기까지 DB 오류로 실패하면 503이 아니라 500이 나가고, 토큰 행이 남아 60초 동안 429가 난다 (수용 기준에 없는 경우, 리뷰 발견). 지우기 실패는 로그만 남기고 503을 유지할지 | 개선 |  |

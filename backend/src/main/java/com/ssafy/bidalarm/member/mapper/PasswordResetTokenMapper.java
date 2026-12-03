@@ -8,12 +8,16 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface PasswordResetTokenMapper {
 
-  /** 그 회원의 행을 새 해시·시각으로 고친다. 고친 행 수(행이 없으면 0). */
+  /** 그 회원의 행이 reissuableBefore 이하로 발급된 것일 때만 새 해시·시각으로 고친다. 고친 행 수(행이 없거나 아직 60초 전이면 0). */
   int update(
       @Param("memberId") long memberId,
       @Param("tokenHash") String tokenHash,
       @Param("expiresAt") LocalDateTime expiresAt,
-      @Param("createdAt") LocalDateTime createdAt);
+      @Param("createdAt") LocalDateTime createdAt,
+      @Param("reissuableBefore") LocalDateTime reissuableBefore);
+
+  /** 해시가 같은 행을 지운다. */
+  int deleteByHash(@Param("tokenHash") String tokenHash);
 
   /** 행을 새로 넣는다. 같은 회원 행이 이미 있으면 중복 키 예외. */
   void insert(
