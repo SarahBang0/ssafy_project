@@ -1,5 +1,5 @@
 # FR-ADMIN-01.1 관리자 구분
-이슈 #526 · PR (미정, #529 위에 쌓음) · 수용 기준 [ADMIN.md 「FR-ADMIN-01.1」](../../requirements/ADMIN.md) · 결정 D-77 · 커밋 Red (미정) / Green (미정) · `--fast`
+이슈 #526 · PR (미정) · 수용 기준 [ADMIN.md 「FR-ADMIN-01.1」](../../requirements/ADMIN.md) · 결정 D-77 · 커밋 Red c81a9bb2 / Green cf129680 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-03)
 | 질문 | 대안 | 고른 것 | 이유 |
@@ -22,3 +22,8 @@ H2, 고정 시계. 새 테스트 클래스 `member/controller/MemberAdminFlagTes
 | 8 | 예외 | 일반 회원이 이름 수정 본문에 `admin: true`를 넣음 | 이름 수정 | 200, `data.admin` false, DB `admin` FALSE |
 
 기존 테스트 중 이 요구사항 때문에 고치는 것: `MemberUpdateNameRaceTest`(생성자 인자에 `false` 하나 더함), `MemberMeTest`(응답 칸 6개 → `admin`을 더해 7개).
+
+## 결과
+새 테스트 8/8 통과 (처음부터 통과한 회귀 보호 4·6·8 포함), 백엔드 전체 통과 · Green 1회 · 리뷰 ✅ 승인, 반려 0 · 리팩터링 제안 없음 · 범위 밖 발견 없음
+- 리뷰에서 재발급 조회의 `m.admin`을 일부러 `FALSE`로 바꾸니 케이스 2가 실패했다 (되돌림)
+- MySQL 8에서는 아직 `ALTER TABLE`을 돌려 보지 않았다 (H2만)
