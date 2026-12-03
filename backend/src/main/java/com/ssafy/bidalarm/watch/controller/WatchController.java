@@ -190,7 +190,7 @@ public class WatchController {
       description =
           "처음이면 201, 이미 찜했으면 200으로 같은 watchId와 현재 단계(stage). 두 번 눌러도 오류가 없다."
               + " 공고번호 앞뒤 공백 정리와 대문자 변환은 서버가 한다. 마감 지난·취소·정정 차수 공고도 찜된다."
-              + " 기본 체크리스트는 만들지 않는다.",
+              + " 처음 찜할 때(201)만 기본 체크리스트 항목 4개(서류 확인·제안서·가격 결정·투찰)를 함께 만든다.",
       responses = {
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
             responseCode = "201",
@@ -261,7 +261,8 @@ public class WatchController {
       description =
           "처음이면 201, 이미 찜했으면 200으로 같은 watchId와 현재 단계(stage). 두 번 눌러도 오류가 없다."
               + " 사전규격번호 앞뒤 공백 정리와 대문자 변환은 서버가 한다. 처음 찜하면 단계는 PRE_SPEC이고,"
-              + " 본공고가 연결됐거나 의견 등록 기간이 지난 사전규격도 찜된다. 기본 체크리스트는 만들지 않는다.",
+              + " 본공고가 연결됐거나 의견 등록 기간이 지난 사전규격도 찜된다."
+              + " 처음 찜할 때(201)만 기본 체크리스트 항목 4개(서류 확인·제안서·가격 결정·투찰)를 함께 만든다.",
       responses = {
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
             responseCode = "201",

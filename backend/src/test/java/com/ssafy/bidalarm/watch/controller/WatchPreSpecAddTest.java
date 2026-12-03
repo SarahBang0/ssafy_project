@@ -239,17 +239,17 @@ class WatchPreSpecAddTest extends WatchApiTestBase {
 
   // 9
   @Test
-  @DisplayName("[9] 찜해도 plan_checklist_item 행은 만들어지지 않는다")
-  void 찜해도_체크리스트는_만들지_않는다() throws Exception {
+  @DisplayName("[9] 찜하면 plan_checklist_item 기본 항목 4개가 만들어진다 (FR-PLAN-02.5가 뒤집음)")
+  void 찜하면_기본_항목_4개가_만들어진다() throws Exception {
     // Given 찜이 없는 김철수
 
     // When
     ResultActions result = postPreSpecWatch(김철수(), PRE_SPEC);
 
-    // Then 찜은 생겼고 체크리스트는 0
+    // Then 찜은 생겼고 체크리스트는 4 (FR-PLAN-02.5)
     result.andExpect(status().isCreated());
     assertThat(watchCountOfPreSpec(COMPANY_A, PRE_SPEC)).isEqualTo(1);
-    assertThat(checklistCount()).isZero();
+    assertThat(checklistCount()).isEqualTo(4);
   }
 
   // 10 (회귀 보호)

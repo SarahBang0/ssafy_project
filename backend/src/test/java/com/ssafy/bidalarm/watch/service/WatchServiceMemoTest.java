@@ -11,6 +11,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.exception.BusinessException;
 import com.ssafy.bidalarm.global.exception.ErrorCode;
+import com.ssafy.bidalarm.plan.mapper.ChecklistMapper;
 import com.ssafy.bidalarm.watch.domain.WatchRef;
 import com.ssafy.bidalarm.watch.dto.WatchMemoRequest;
 import com.ssafy.bidalarm.watch.mapper.WatchMapper;
@@ -19,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.transaction.PlatformTransactionManager;
 
 /**
  * FR-WATCH-01.2 [15] (#304 약속) 메모를 고치는 도중 찜이 해제되어 수정이 0행이면 404 WATCH_NOT_FOUND. 조회와 수정 사이의 끼어들기는
@@ -31,6 +33,8 @@ class WatchServiceMemoTest {
   private static final long WATCH_ID = 77L;
 
   @Mock WatchMapper mapper;
+  @Mock ChecklistMapper checklistMapper;
+  @Mock PlatformTransactionManager transactionManager;
 
   private WatchMemoRequest memo(String text) throws Exception {
     return WatchMemoRequest.of(new ObjectMapper().readTree("{\"memo\":\"" + text + "\"}"));
@@ -44,7 +48,7 @@ class WatchServiceMemoTest {
     when(mapper.findByCompanyAndBidNo(9001L, "R26BK01736987"))
         .thenReturn(new WatchRef(WATCH_ID, "NOTICE"));
     when(mapper.updateMemo(eq(WATCH_ID), anyLong(), any())).thenReturn(0);
-    WatchService service = new WatchService(mapper);
+    WatchService service = new WatchService(mapper, checklistMapper, transactionManager);
 
     // When & Then
     assertThatThrownBy(() -> service.updateBidMemo(MEMBER, "R26BK01736987", memo("메모")))
@@ -61,7 +65,7 @@ class WatchServiceMemoTest {
     when(mapper.findByCompanyAndPreSpecNo(9001L, "R26BD00271700"))
         .thenReturn(new WatchRef(WATCH_ID, "PRE_SPEC"));
     when(mapper.updateMemo(eq(WATCH_ID), anyLong(), any())).thenReturn(0);
-    WatchService service = new WatchService(mapper);
+    WatchService service = new WatchService(mapper, checklistMapper, transactionManager);
 
     // When & Then
     assertThatThrownBy(() -> service.updatePreSpecMemo(MEMBER, "R26BD00271700", memo("메모")))
