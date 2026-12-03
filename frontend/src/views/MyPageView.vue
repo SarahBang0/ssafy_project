@@ -57,7 +57,7 @@ load()
 
 <template>
   <v-container class="py-8">
-    <h1 class="text-h5 font-weight-bold mb-6">마이페이지</h1>
+    <h1 class="text-h5 font-weight-bold mb-6">내 정보</h1>
     <v-row>
       <v-col cols="12" md="8" lg="6">
         <MyInfoCard

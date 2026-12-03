@@ -8,12 +8,12 @@ vi.mock('@/api/members', () => ({ getMe: () => new Promise(() => {}) }))
 
 // FR-USER-05.7 마이페이지 틀. 카드 안 내용은 05.8·05.10·05.11이 채운다.
 describe('MyPageView (FR-USER-05.7)', () => {
-  it('[1] 제목 h1 「마이페이지」가 보인다', () => {
+  it('[1] 제목 h1 「내 정보」가 보인다', () => {
     const wrapper = mount(MyPageView)
 
     const h1 = wrapper.findAll('h1')
     expect(h1).toHaveLength(1)
-    expect(h1[0].text()).toBe('마이페이지')
+    expect(h1[0].text()).toBe('내 정보')
   })
 
   it('[2] 카드 세 칸의 제목이 「내 정보」·「비밀번호 변경」·「회원 탈퇴」 순서로 h2로 보인다', () => {

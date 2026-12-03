@@ -1,5 +1,5 @@
 # FR-USER-09.2 탈퇴 창용 날짜 조회
-이슈 #538 · PR (미정, 09.1 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-09.2」](../../requirements/USER.md) · 결정 [D-78](../../decisions/D-78-탈퇴-30일-뒤-지우는-것과-날짜.md) · 커밋 Red a74c15ba / Green 948f3cd9 · `--fast`
+이슈 #538 · PR #562 (#552 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-09.2」](../../requirements/USER.md) · 결정 [D-78](../../decisions/D-78-탈퇴-30일-뒤-지우는-것과-날짜.md) · 커밋 Red a74c15ba / Green 948f3cd9 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-03)
 새로 물을 것은 없었다 (D-78, USER.md FR-USER-09 「정한 것」 1·10번). 지휘자가 정하고 알린 것: 윤년은 같은 계산을 쓰는 09.1이 봤으므로 다시 테스트하지 않는다 (D-70).

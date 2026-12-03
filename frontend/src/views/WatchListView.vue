@@ -131,7 +131,7 @@ function goPage(next) {
 
 <template>
   <v-container class="py-8">
-    <h1 class="text-h5 font-weight-bold mb-2">내 찜</h1>
+    <h1 class="text-h5 font-weight-bold mb-2">찜한 공고</h1>
 
     <p v-if="ready" class="mb-4">
       <span class="text-body-1">마감 가까운 순 · {{ totalCount.toLocaleString('ko-KR') }}건</span>

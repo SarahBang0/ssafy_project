@@ -49,7 +49,7 @@ describe('탈퇴 뒤 홈 이동 (FR-USER-05.11, 실제 라우터)', () => {
   })
 
   async function withdrawOnMyPage() {
-    await router.push('/me')
+    await router.push('/me/account')
     wrapper = mount(App, {
       attachTo: document.body,
       global: { plugins: [router], stubs: { transition: false } },
@@ -68,10 +68,10 @@ describe('탈퇴 뒤 홈 이동 (FR-USER-05.11, 실제 라우터)', () => {
     await flushPromises()
   }
 
-  it('[9] 성공하면 라우터 가드가 /login으로 보내지 않아 /me에서 완료 창이 그대로 보이고, 헤더는 이미 비로그인이다', async () => {
+  it('[9] 성공하면 라우터 가드가 /login으로 보내지 않아 /me/account에서 완료 창이 그대로 보이고, 헤더는 이미 비로그인이다', async () => {
     await withdrawOnMyPage()
 
-    expect(router.currentRoute.value.path).toBe('/me')
+    expect(router.currentRoute.value.path).toBe('/me/account')
     expect(dialog().textContent).toContain('탈퇴했어요')
     expect(dialogButton('홈으로')).toBeTruthy()
     expect(header().find('a[href="/login"]').exists()).toBe(true)
