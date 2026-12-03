@@ -40,6 +40,9 @@ public interface MemberMapper {
   /** 회원이 한 명 이상이고 모두 이미 지운 회원인 회사의 회사명·사업자번호를 지운다. 바뀐 행 수. FR-USER-09.4 */
   int purgeCompanies();
 
+  /** 회원의 탈퇴한 날짜. 없거나 NULL이면 null. FR-USER-10.2 */
+  LocalDate findWithdrawnOnById(@Param("id") long id);
+
   /** 상태와 상관없이 같은 이메일의 회원이 있는지. FR-USER-01.2 */
   boolean existsByEmail(@Param("email") String email);
 

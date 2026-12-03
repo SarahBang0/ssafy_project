@@ -65,9 +65,12 @@ CREATE TABLE IF NOT EXISTS member_oauth (
     id               BIGINT       NOT NULL AUTO_INCREMENT,
     member_id        BIGINT       NOT NULL,
     provider         VARCHAR(10)  NOT NULL COMMENT '지금은 GOOGLE만 (FR-USER-10)',
-    provider_user_id VARCHAR(255) NOT NULL COMMENT '구글 sub',
+    provider_user_id VARCHAR(255) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT '구글 sub. 대소문자를 구분한다',
     created_at       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (id)
+    PRIMARY KEY (id),
+    CONSTRAINT uk_member_oauth_provider_user UNIQUE (provider, provider_user_id),
+    CONSTRAINT uk_member_oauth_member UNIQUE (member_id, provider),
+    CONSTRAINT fk_member_oauth_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
 CREATE TABLE IF NOT EXISTS company_license (
