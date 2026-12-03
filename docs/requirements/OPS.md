@@ -8,13 +8,13 @@
 
 | ID | 세부 요구사항 | 담당 | 의존 | 크기 | 이슈 |
 |---|---|---|---|---|---|
-| OPS-01.1 | Refresh 쿠키에 `SameSite=Lax`와 `Secure` | 백 | - | S | #590 |
+| OPS-01.1 | Refresh 쿠키에 `SameSite=Lax`와 `Secure` | 방지은 | - | S | #590 |
 | OPS-01.2 | 배포 설정 파일: Docker Compose(Nginx·certbot·백엔드·MySQL) | 방지은 | - | M | #591 |
 | OPS-01.3 | 서버 만들기와 첫 배포, 절차 문서 | 방지은 | 01.1 · 01.2 | M | #592 |
 | OPS-01.4 | `main`에 머지하면 자동 배포 | 방지은 | 01.3 | M | #593 |
 
 순서: 01.1·01.2 (12/4 낮) → 01.3 연습 배포 (12/4 저녁, `develop` 코드) → 01.3 정식 배포 (12/5, 1차 기능 PR이 모두 머지된 뒤 `develop → main` 릴리스와 태그 `v1.0`) → 01.4.
-12/5 점검에서 버그가 나와 다시 올릴 때 01.4가 아직 없으면 `deploy/deploy.sh`를 손으로 돌린다. 01.4가 12/5에 끝나지 않으면 1차 완료를 막지 않고 그 뒤에 이어서 한다.
+12/5 점검에서 버그가 나오면 `develop`에서 고치고 `develop → main` PR로 올린다 (D-82 4번). 01.4가 아직 없으면 머지한 뒤 서버에서 `deploy/deploy.sh`를 손으로 돌린다. 01.4가 12/5에 끝나지 않으면 1차 완료를 막지 않고 그 뒤에 이어서 한다.
 ID가 `FR-`로 시작하지 않아 브랜치는 `chore/<이슈>-…`, 커밋은 `chore: … (#이슈)`다 (D-53).
 
 ### 정한 것 (2026-12-03)
@@ -25,11 +25,11 @@ ID가 `FR-`로 시작하지 않아 브랜치는 `chore/<이슈>-…`, 커밋은 
 5. 주소는 무료 `<이름>.duckdns.org`다. 인증서는 Let's Encrypt로 받고 certbot이 자동으로 연장한다. `http://`로 오면 `https://`로 보낸다.
 6. 시간은 모두 한국 시간이다. MySQL은 `--default-time-zone=+09:00`, 백엔드는 `TZ=Asia/Seoul`로 켠다. MySQL 이미지의 기본은 UTC라, 그대로 두면 `DEFAULT CURRENT_TIMESTAMP`로 들어가는 시각이 9시간 어긋난다.
 7. 테이블은 DB를 처음 만들 때만 `schema.sql`로 자동으로 만든다. 그 뒤에 늘어난 칸은 새 앱을 올리기 **전에** 사람이 `ALTER TABLE`을 돌린다 (D-77·D-78과 같음). `dummy-data.sql`은 넣지 않는다. 성공 이력이 들어 있어 초기 적재를 건너뛰기 때문이다.
-8. 비밀값과 주소는 서버의 `deploy/.env`(권한 600)에만 둔다. 레포에는 이름만 적은 `deploy/.env.example`이 있다. 값을 넣는 것은 사람이 한다. 비밀이 아니고 늘 같은 값(`DB_URL`의 호스트 `db`, `AUTH_COOKIE_SECURE=true`, 시간대, 수집 플래그)은 Compose 파일에 적어 빠뜨릴 수 없게 한다.
+8. 비밀값과 주소는 서버의 `deploy/.env`(권한 600)에만 둔다. 레포에는 이름만 적은 `deploy/.env.example`이 있다. 값을 넣는 것은 사람이 한다. 비밀이 아니고 늘 같은 값(`DB_URL`의 호스트 `db`와 `serverTimezone=Asia/Seoul&characterEncoding=UTF-8`, `AUTH_COOKIE_SECURE=true`, 시간대, 수집 플래그)은 Compose 파일에 적어 빠뜨릴 수 없게 한다.
 9. 초기 적재 두 개(`COLLECT_INITIALLOAD_ENABLED`, `COLLECT_INITIALLOAD_PRESPEC_ENABLED`)와 정기 수집(`COLLECT_SCHEDULE_ENABLED`)을 모두 켠다. 성공 이력이 있으면 초기 적재는 건너뛰므로 켜 둔 채로 둔다.
 10. 메일(`MAIL_USERNAME`, `MAIL_PASSWORD`)과 구글 로그인(`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`)은 이름만 두고 비워 둔다. 비어 있어도 앱은 켜진다. 그 화면이 생기면 넣는다. 메일 링크 주소 `APP_BASE_URL`과 구글이 돌려보낼 주소 `GOOGLE_REDIRECT_URI`는 배포 주소로 Compose가 만든다.
 11. 서버가 다시 켜지면 컨테이너도 저절로 켜진다. 로그는 컨테이너마다 10MB 파일 3개까지만 남긴다.
-12. 코드는 서버가 레포(공개)를 받아서 서버에서 빌드한다. 사람이 할 때와 자동 배포가 같은 스크립트 `deploy/deploy.sh`를 쓴다.
+12. 코드는 서버가 레포(공개)를 받아서 서버에서 빌드한다. 사람이 할 때와 자동 배포가 같은 스크립트 `deploy/deploy.sh`를 쓴다. 이 스크립트는 `main`을 받는다. 12/4 연습 배포에서만 `develop`을 지정한다.
 13. 자동 배포는 `main`에 push될 때만 돈다. `develop`은 하루에 여러 번 바뀌어 시연 중에 사이트가 다시 켜질 수 있다.
 14. SSH는 열쇠로만 접속한다 (비밀번호 접속 끔). 01.3까지는 내 IP만 열고, 01.4에서 GitHub가 들어올 수 있게 넓힌다.
 15. 시연 계정은 배포한 사이트에서 직접 가입해 만든다. 비밀번호는 레포에 적지 않는다.
