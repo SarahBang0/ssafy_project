@@ -31,7 +31,7 @@
   </update>
 
   <update id="updateStatusInactive">
-    UPDATE member SET status = 'INACTIVE' WHERE id = #{id} AND status = 'ACTIVE'
+    UPDATE member SET status = 'INACTIVE', withdrawn_on = #{withdrawnOn} WHERE id = #{id} AND status = 'ACTIVE'
   </update>
 
   <select id="existsByEmail" resultType="boolean">

@@ -8,6 +8,8 @@ import com.ssafy.bidalarm.global.exception.ErrorCode;
 import com.ssafy.bidalarm.member.mapper.MemberMapper;
 import jakarta.validation.Validation;
 import java.lang.reflect.Proxy;
+import java.time.Clock;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -70,7 +72,10 @@ class MemberWithdrawRaceTest {
             encoder);
     WithdrawService service =
         new WithdrawService(
-            memberService, new RefreshTokenService(mapper, null, null), noopTransactionManager());
+            memberService,
+            new RefreshTokenService(mapper, null, null),
+            noopTransactionManager(),
+            Clock.system(ZoneId.of("Asia/Seoul")));
 
     // When / Then
     assertThatThrownBy(() -> service.withdraw(1L, "abcd1234"))
