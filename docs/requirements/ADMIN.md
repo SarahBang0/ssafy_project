@@ -31,7 +31,7 @@
 - 3. DB에서 `admin`을 TRUE로 바꾼 회원은 로그인·재발급·`GET /api/members/me` 응답의 회원 정보에 `admin: true`가 나온다. 다시 FALSE로 바꾸면 다음 응답부터 false다.
 - 4. 이름 수정 응답에도 지금 값이 나오고, 이름 수정 요청에 `admin`을 넣어 보내도 DB 값은 그대로다.
 - 5. 응답의 다른 필드(`id`·`name`·`email`·`role`·`companyId`·`companyName`)와 토큰 내용은 그대로다.
-- 기존 테스트: 회원 정보 응답에 칸이 늘어, 생성자를 직접 쓰는 테스트(`MemberUpdateNameRaceTest`)는 인자 하나만 더한다. 요구사항 변경이라 Red 커밋에서 고치고 확인하는 값은 그대로 둔다.
+- 기존 테스트: 회원 정보 응답에 칸이 늘어, 생성자를 직접 쓰는 테스트(`MemberUpdateNameRaceTest`)는 인자 하나만 더한다. 내 정보 응답의 칸이 정확히 6개인지 보는 `MemberMeTest`는 `admin`을 더해 7개로 고친다 (12/03 `/tdd`). 요구사항 변경이라 Red 커밋에서 고치고 다른 확인 값은 그대로 둔다.
 - 함께 고침: 07 명세(가입·로그인·재발급·내 정보·이름 수정 응답), `03-ERD`(member), `docs/runbook/로컬-실행-초기-적재.md`(이미 만든 MySQL에 칸을 더하는 `ALTER TABLE`, 관리자 지정 `UPDATE`).
 
 ### FR-ADMIN-01.2 수집 이력 꺼내기 (서비스·매퍼)
