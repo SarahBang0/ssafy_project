@@ -63,7 +63,7 @@ describe('CompanyConditionsView 불러오기 (FR-USER-04.9)', () => {
 
     const status = w.find('[role="status"]')
     expect(status.exists()).toBe(true)
-    expect(status.find('.d-sr-only').text()).toBe('내 조건을 불러오는 중이에요')
+    expect(status.find('.d-sr-only').text()).toBe('맞춤 조건을 불러오는 중이에요')
     expect(w.find('.v-skeleton-loader').exists()).toBe(true)
     expect(w.find('input').exists()).toBe(false)
     expect(w.find('form').exists()).toBe(false)
@@ -93,7 +93,7 @@ describe('CompanyConditionsView 불러오기 (FR-USER-04.9)', () => {
       const w = mount(CompanyConditionsView)
       await flushPromises()
 
-      expect(w.text()).toContain('내 조건을 불러오지 못했어요')
+      expect(w.text()).toContain('맞춤 조건을 불러오지 못했어요')
       expect(w.find('input').exists()).toBe(false)
       expect(w.find('[role="status"]').exists()).toBe(false)
 
@@ -105,7 +105,7 @@ describe('CompanyConditionsView 불러오기 (FR-USER-04.9)', () => {
 
       second.resolve(CONDITIONS)
       await flushPromises()
-      expect(w.text()).not.toContain('내 조건을 불러오지 못했어요')
+      expect(w.text()).not.toContain('맞춤 조건을 불러오지 못했어요')
       expect(chipsOf(w, 'conditions-include-keyword')).toEqual(['클라우드', 'AI 보안', '데이터'])
     },
   )
@@ -119,7 +119,7 @@ describe('CompanyConditionsView 불러오기 (FR-USER-04.9)', () => {
     await flushPromises()
 
     expect(auth.isLoggedIn).toBe(true)
-    expect(w.text()).toContain('내 조건을 불러오지 못했어요')
+    expect(w.text()).toContain('맞춤 조건을 불러오지 못했어요')
     expect(retryButton(w)).toBeDefined()
     expect(w.find('input').exists()).toBe(false)
   })
@@ -154,7 +154,7 @@ describe('CompanyConditionsView 불러오기 (FR-USER-04.9)', () => {
 
     const w = mount(CompanyConditionsView)
     await flushPromises()
-    expect(w.text()).toContain('내 조건을 불러오지 못했어요')
+    expect(w.text()).toContain('맞춤 조건을 불러오지 못했어요')
 
     await retryButton(w).trigger('click')
     await flushPromises()

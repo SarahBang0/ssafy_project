@@ -80,7 +80,7 @@ onMounted(async () => {
       <p class="text-body-1 mb-4">
         {{ state === 'no-conditions' ? text.noConditions : text.unknown }}
       </p>
-      <v-btn color="grey-darken-4" to="/company/conditions">내 조건</v-btn>
+      <v-btn color="grey-darken-4" to="/company/conditions">맞춤 조건</v-btn>
     </template>
   </div>
 </template>

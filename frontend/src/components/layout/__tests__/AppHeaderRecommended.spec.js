@@ -111,16 +111,16 @@ const pcMenuLink = (title) =>
     .findAll('a')
     .find((a) => a.text() === title)
 
-describe('FR-MATCH-01.12 AppHeader 「맞춤 목록」 메뉴', () => {
-  it('[6] 로그인 PC: 가운데 메뉴가 「공고 검색 · 맞춤 목록 · 내 찜 · 입찰 과정 보드」 순서이고 「맞춤 목록」은 /recommended다', async () => {
+describe('FR-MATCH-01.12 AppHeader 「맞춤 공고」 메뉴', () => {
+  it('[6] 로그인 PC: 가운데 메뉴가 「공고 검색 · 맞춤 공고 · 내 찜 · 입찰 과정 보드」 순서이고 「맞춤 공고」는 /recommended다', async () => {
     await mountApp({ path: '/', restore: 'member' })
 
     expect(
       pcMenu()
         .findAll('a')
         .map((a) => a.text()),
-    ).toEqual(['공고 검색', '맞춤 목록', '내 찜', '입찰 과정 보드'])
-    expect(pcMenuLink('맞춤 목록').attributes('href')).toBe('/recommended')
+    ).toEqual(['공고 검색', '맞춤 공고', '내 찜', '입찰 과정 보드'])
+    expect(pcMenuLink('맞춤 공고').attributes('href')).toBe('/recommended')
   })
 
   it('[6] 비로그인 PC: 가운데 메뉴는 「공고 검색」만 있다', async () => {
@@ -134,7 +134,7 @@ describe('FR-MATCH-01.12 AppHeader 「맞춤 목록」 메뉴', () => {
     expect(header().find('a[href="/recommended"]').exists()).toBe(false)
   })
 
-  it('[7] 로그인 360: 서랍도 같은 순서이고 「맞춤 목록」을 누르면 /recommended로 가고 서랍이 닫힌다', async () => {
+  it('[7] 로그인 360: 서랍도 같은 순서이고 「맞춤 공고」를 누르면 /recommended로 가고 서랍이 닫힌다', async () => {
     await mountApp({ path: '/', width: 360, restore: 'member' })
 
     await openDrawer()
@@ -142,21 +142,21 @@ describe('FR-MATCH-01.12 AppHeader 「맞춤 목록」 메뉴', () => {
     expect(isDrawerOpen()).toBe(true)
     expect(drawerTitles().slice(0, 4)).toEqual([
       '공고 검색',
-      '맞춤 목록',
+      '맞춤 공고',
       '내 찜',
       '입찰 과정 보드',
     ])
-    await drawerItem('맞춤 목록').trigger('click')
+    await drawerItem('맞춤 공고').trigger('click')
     await flushPromises()
 
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/recommended'))
     expect(isDrawerOpen()).toBe(false)
   })
 
-  it('[8] 로그인 PC: 사전규격 탭(/recommended/pre-specs)에서도 「맞춤 목록」만 활성이다', async () => {
+  it('[8] 로그인 PC: 사전규격 탭(/recommended/pre-specs)에서도 「맞춤 공고」만 활성이다', async () => {
     await mountApp({ path: '/recommended/pre-specs', restore: 'member' })
 
-    expect(pcMenuLink('맞춤 목록').classes()).toContain('v-btn--active')
+    expect(pcMenuLink('맞춤 공고').classes()).toContain('v-btn--active')
     expect(pcMenuLink('공고 검색').classes()).not.toContain('v-btn--active')
     expect(pcMenuLink('내 찜').classes()).not.toContain('v-btn--active')
   })

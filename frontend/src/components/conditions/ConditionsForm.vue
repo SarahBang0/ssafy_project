@@ -181,7 +181,7 @@ async function save() {
           @mousedown.prevent
           @click="save"
         >
-          저장하고 맞춤 목록 보기
+          저장하고 맞춤 공고 보기
         </v-btn>
       </div>
     </form>

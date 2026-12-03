@@ -14,7 +14,7 @@ const menus = computed(() => [
   { title: '공고 검색', to: '/bids' },
   ...(auth.isLoggedIn
     ? [
-        { title: '맞춤 목록', to: '/recommended' },
+        { title: '맞춤 공고', to: '/recommended' },
         { title: '내 찜', to: '/me/watches' },
         { title: '입찰 과정 보드', to: '/plans' },
       ]
@@ -73,7 +73,7 @@ async function handleLogout() {
                 <v-list>
                   <v-list-item title="마이페이지" to="/me" />
                   <v-list-item title="회사 프로필" to="/company" />
-                  <v-list-item title="내 조건" to="/company/conditions" />
+                  <v-list-item title="맞춤 조건" to="/company/conditions" />
                   <v-list-item title="내 정보 수정" to="/me/account" />
                   <v-list-item title="로그아웃" @click="handleLogout" />
                 </v-list>
@@ -105,7 +105,7 @@ async function handleLogout() {
           <v-list-subheader>{{ auth.member?.companyName }}</v-list-subheader>
           <v-list-item to="/me" title="마이페이지" @click="drawer = false" />
           <v-list-item to="/company" title="회사 프로필" @click="drawer = false" />
-          <v-list-item to="/company/conditions" title="내 조건" @click="drawer = false" />
+          <v-list-item to="/company/conditions" title="맞춤 조건" @click="drawer = false" />
           <v-list-item to="/me/account" title="내 정보 수정" @click="drawer = false" />
           <v-list-item title="로그아웃" @click="handleLogout" />
         </template>

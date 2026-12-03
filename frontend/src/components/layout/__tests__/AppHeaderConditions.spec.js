@@ -126,8 +126,8 @@ afterEach(async () => {
   await setWidth(originalWidth)
 })
 
-describe('FR-USER-04.8 AppHeader 「내 조건」 메뉴', () => {
-  it('[4] 로그인 PC: 사용자 메뉴가 「마이페이지」·「회사 프로필」·「내 조건」·「내 정보 수정」·「로그아웃」 순서로 펼쳐진다', async () => {
+describe('FR-USER-04.8 AppHeader 「맞춤 조건」 메뉴', () => {
+  it('[4] 로그인 PC: 사용자 메뉴가 「마이페이지」·「회사 프로필」·「맞춤 조건」·「내 정보 수정」·「로그아웃」 순서로 펼쳐진다', async () => {
     await mountApp({ restore: 'member' })
 
     await openUserMenu()
@@ -135,42 +135,42 @@ describe('FR-USER-04.8 AppHeader 「내 조건」 메뉴', () => {
     expect(activeMenuTitles()).toEqual([
       '마이페이지',
       '회사 프로필',
-      '내 조건',
+      '맞춤 조건',
       '내 정보 수정',
       '로그아웃',
     ])
   })
 
-  it('[5] 구성원(MEMBER)으로 로그인해도 PC 사용자 메뉴에 「내 조건」이 있다', async () => {
+  it('[5] 구성원(MEMBER)으로 로그인해도 PC 사용자 메뉴에 「맞춤 조건」이 있다', async () => {
     await mountApp({ restore: 'member', role: 'MEMBER' })
 
     await openUserMenu()
 
-    expect(activeMenuTitles()).toContain('내 조건')
+    expect(activeMenuTitles()).toContain('맞춤 조건')
   })
 
-  it('[6] 로그인 PC: 「내 조건」을 누르면 /company/conditions로 가고 로그아웃은 부르지 않는다', async () => {
+  it('[6] 로그인 PC: 「맞춤 조건」을 누르면 /company/conditions로 가고 로그아웃은 부르지 않는다', async () => {
     await mountApp({ path: '/bids', restore: 'member' })
     await openUserMenu()
 
-    const item = activeMenuItems().find((el) => el.textContent.trim() === '내 조건')
-    expect(item, '메뉴에 「내 조건」 항목이 있어야 한다').toBeTruthy()
+    const item = activeMenuItems().find((el) => el.textContent.trim() === '맞춤 조건')
+    expect(item, '메뉴에 「맞춤 조건」 항목이 있어야 한다').toBeTruthy()
     item.click()
 
     await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/company/conditions'))
     expect(logout).not.toHaveBeenCalled()
   })
 
-  it('[7] 로그인 360: 서랍에 「마이페이지」 < 「내 조건」 < 「로그아웃」 순서로 있고, 누르면 /company/conditions로 가며 서랍이 닫힌다', async () => {
+  it('[7] 로그인 360: 서랍에 「마이페이지」 < 「맞춤 조건」 < 「로그아웃」 순서로 있고, 누르면 /company/conditions로 가며 서랍이 닫힌다', async () => {
     await mountApp({ path: '/bids', width: 360, restore: 'member' })
 
     await openDrawer()
     const titles = drawerTitles()
-    expect(titles).toContain('내 조건')
-    expect(titles.indexOf('내 조건')).toBeGreaterThan(titles.indexOf('마이페이지'))
-    expect(titles.indexOf('내 조건')).toBeLessThan(titles.indexOf('로그아웃'))
+    expect(titles).toContain('맞춤 조건')
+    expect(titles.indexOf('맞춤 조건')).toBeGreaterThan(titles.indexOf('마이페이지'))
+    expect(titles.indexOf('맞춤 조건')).toBeLessThan(titles.indexOf('로그아웃'))
     expect(isDrawerOpen()).toBe(true)
-    await drawerItem('내 조건').trigger('click')
+    await drawerItem('맞춤 조건').trigger('click')
     await flushPromises()
 
     await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/company/conditions'))
@@ -178,35 +178,35 @@ describe('FR-USER-04.8 AppHeader 「내 조건」 메뉴', () => {
     expect(logout).not.toHaveBeenCalled()
   })
 
-  it('[8] 비로그인 PC: 헤더에 「내 조건」이 없다', async () => {
+  it('[8] 비로그인 PC: 헤더에 「맞춤 조건」이 없다', async () => {
     await mountApp({ restore: 'guest' })
 
-    expect(header().text()).not.toContain('내 조건')
+    expect(header().text()).not.toContain('맞춤 조건')
     expect(header().find('a[href="/company/conditions"]').exists()).toBe(false)
   })
 
-  it('[8] 비로그인 360: 서랍에 「내 조건」이 없다', async () => {
+  it('[8] 비로그인 360: 서랍에 「맞춤 조건」이 없다', async () => {
     await mountApp({ width: 360, restore: 'guest' })
 
     await openDrawer()
 
-    expect(drawer().text()).not.toContain('내 조건')
+    expect(drawer().text()).not.toContain('맞춤 조건')
     expect(drawer().find('a[href="/company/conditions"]').exists()).toBe(false)
   })
 
-  it('[8] 복구 중 PC: 헤더에 「내 조건」이 없다', async () => {
+  it('[8] 복구 중 PC: 헤더에 「맞춤 조건」이 없다', async () => {
     await mountApp({ restore: 'pending' })
 
-    expect(header().text()).not.toContain('내 조건')
+    expect(header().text()).not.toContain('맞춤 조건')
     expect(header().find('a[href="/company/conditions"]').exists()).toBe(false)
   })
 
-  it('[8] 복구 중 360: 서랍에 「내 조건」이 없다', async () => {
+  it('[8] 복구 중 360: 서랍에 「맞춤 조건」이 없다', async () => {
     await mountApp({ width: 360, restore: 'pending' })
 
     await openDrawer()
 
-    expect(drawer().text()).not.toContain('내 조건')
+    expect(drawer().text()).not.toContain('맞춤 조건')
     expect(drawer().find('a[href="/company/conditions"]').exists()).toBe(false)
   })
 })
