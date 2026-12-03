@@ -989,7 +989,7 @@
 10. 토큰은 Refresh와 같은 방식이다: 32바이트 무작위 URL-safe 문자열, DB에는 SHA-256 해시만. 원문은 메일 링크에만 있고 응답·앱 로그·DB에 없다. 링크 주소에 들어 있어 배포 서버의 접속 기록에는 남을 수 있다 (30분·한 번이라 받아들인다). 화면은 읽자마자 주소창에서 지운다.
 11. 테이블 `password_reset_token`: `id`, `member_id`(UNIQUE, FK ON DELETE CASCADE), `token_hash VARCHAR(100)`(UNIQUE), `expires_at`, `created_at`. 회원마다 최대 한 행이고, 쓰면 행을 지운다 (`used_at` 없음). 시각은 주입한 시계(KST)로 넣고 초 미만은 자른다 (MySQL DATETIME 반올림과 맞춤).
 12. 링크는 `{APP_BASE_URL}/reset-password?token={원문}`. 주소는 환경변수로만 정한다 (기본 `http://localhost:5173`). 요청 헤더로 만들면 남이 링크를 자기 사이트로 바꿀 수 있다.
-13. 메일 환경변수: `MAIL_HOST`(기본 `smtp.gmail.com`) · `MAIL_PORT`(기본 587, STARTTLS) · `MAIL_USERNAME` · `MAIL_PASSWORD`. `MAIL_USERNAME`이나 `MAIL_PASSWORD`가 비어 있어도 앱은 켜지고, 보내려 할 때 접속하지 않고 바로 5번 실패가 된다. 연결·읽기·쓰기 제한은 각 5초.
+13. 메일 환경변수: `MAIL_HOST`(기본 `smtp.gmail.com`) · `MAIL_PORT`(기본 587, STARTTLS) · `MAIL_USERNAME` · `MAIL_PASSWORD`. `MAIL_USERNAME`이나 `MAIL_PASSWORD`가 비어 있어도 앱은 켜지고, 보내려 할 때 접속하지 않고 바로 5번 실패가 된다. 연결·읽기·쓰기 제한은 각 5초. 서비스 이름은 환경변수가 아니라 `application.yml`의 `app.name` 한 줄(지금 「공공입찰 알리미」)에 두고 보낸 사람 이름·제목·본문에 같이 쓴다. 이름이 바뀌면 이 줄만 고친다 (`/tdd` 2026-12-03 지은).
 14. 두 API는 Access 없이 부른다 (`/api/auth/**` 그대로). 성공은 200 + `data: null`이고 쿠키가 없다.
 
 ### FR-USER-08.1 재설정 토큰
@@ -1004,7 +1004,7 @@
 
 ### FR-USER-08.2 재설정 메일 보내기
 - 테스트는 `JavaMailSender`를 가짜로 바꾼다. 실제 SMTP에 접속하지 않는다.
-- 받는 사람은 넘겨받은 이메일 하나, 보내는 사람은 `MAIL_USERNAME`, 제목은 「[공공입찰 알리미] 비밀번호 재설정 안내」.
+- 받는 사람은 넘겨받은 이메일 하나, 보내는 사람은 `{app.name} <{MAIL_USERNAME}>`, 제목은 「[{app.name}] 비밀번호 재설정 안내」.
 - 본문(텍스트)에 링크(정한 것 12번), 「30분 안에 한 번만 쓸 수 있어요」, 「요청하지 않았다면 이 메일을 무시해 주세요」가 있다.
 - `APP_BASE_URL` 끝에 `/`가 있어도 링크에 `//reset-password`가 생기지 않는다.
 - 발송 예외(`MailException`) → `MAIL_SEND_FAILED`. 가짜 발송기가 예외를 던질 때 바뀐 예외의 메시지와 잡아 둔 로그에 토큰 원문·계정 비밀번호 글자가 없다.
