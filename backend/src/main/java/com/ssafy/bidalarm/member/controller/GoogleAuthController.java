@@ -3,15 +3,21 @@ package com.ssafy.bidalarm.member.controller;
 import com.ssafy.bidalarm.global.response.ApiResponse;
 import com.ssafy.bidalarm.member.dto.GoogleLoginRequest;
 import com.ssafy.bidalarm.member.dto.GoogleLoginResponse;
+import com.ssafy.bidalarm.member.dto.GoogleSignupRequest;
+import com.ssafy.bidalarm.member.dto.LoginResponse;
 import com.ssafy.bidalarm.member.service.GoogleLoginResult;
 import com.ssafy.bidalarm.member.service.GoogleLoginService;
+import com.ssafy.bidalarm.member.service.GoogleSignupService;
+import com.ssafy.bidalarm.member.service.LoginResult;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** 구글 로그인 API. FR-USER-10.2 */
@@ -20,11 +26,15 @@ import org.springframework.web.bind.annotation.RestController;
 public class GoogleAuthController {
 
   private final GoogleLoginService googleLoginService;
+  private final GoogleSignupService googleSignupService;
   private final RefreshCookies refreshCookies;
 
   public GoogleAuthController(
-      GoogleLoginService googleLoginService, RefreshCookies refreshCookies) {
+      GoogleLoginService googleLoginService,
+      GoogleSignupService googleSignupService,
+      RefreshCookies refreshCookies) {
     this.googleLoginService = googleLoginService;
+    this.googleSignupService = googleSignupService;
     this.refreshCookies = refreshCookies;
   }
 
@@ -67,6 +77,16 @@ public class GoogleAuthController {
     if (result.refreshToken() != null) {
       refreshCookies.add(response, result.refreshToken());
     }
+    return ApiResponse.ok(result.response());
+  }
+
+  /** 구글로 처음 온 사람의 가입. FR-USER-10.3 (빈 껍데기) */
+  @PostMapping("/signup")
+  @ResponseStatus(HttpStatus.CREATED)
+  public ApiResponse<LoginResponse> signup(
+      @RequestBody GoogleSignupRequest request, HttpServletResponse response) {
+    LoginResult result = googleSignupService.signup(request);
+    refreshCookies.add(response, result.refreshToken());
     return ApiResponse.ok(result.response());
   }
 }
