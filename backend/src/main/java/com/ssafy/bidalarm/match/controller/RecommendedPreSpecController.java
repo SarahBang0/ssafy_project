@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 맞춤 사전규격 목록 API. FR-MATCH-01.8 */
+/** 맞춤 사전규격 목록 API. FR-MATCH-01.8·01.20 */
 @RestController
 @RequestMapping("/api/pre-specs")
 public class RecommendedPreSpecController {
@@ -56,7 +56,7 @@ public class RecommendedPreSpecController {
   @Operation(
       summary = "맞춤 사전규격 목록: 본공고가 나오기 전 사전규격",
       description =
-          "로그인 필요. 회사 조건(키워드·예산)에 맞는 본공고가 나오기 전 사전규격을 관심 키워드가 많이 맞는 순으로. 기본 1쪽 20건. 잘못된 값은 400, 토큰이 없으면 401.",
+          "로그인 필요. 회사 조건(제외 키워드·예산)에 맞는 본공고가 나오기 전 사전규격을, 관심 키워드를 저장했으면 사업명에 하나라도 맞는 것만 많이 맞는 순으로. 기본 1쪽 20건. 잘못된 값은 400, 토큰이 없으면 401.",
       responses = {
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
             responseCode = "200",
