@@ -4,6 +4,7 @@ import com.ssafy.bidalarm.global.exception.BusinessException;
 import com.ssafy.bidalarm.global.exception.ErrorCode;
 import com.ssafy.bidalarm.member.dto.MemberRow;
 import com.ssafy.bidalarm.member.mapper.MemberMapper;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
 /** 비밀번호 재설정 요청. FR-USER-08.3 */
@@ -33,9 +34,19 @@ public class PasswordResetService {
     if (member == null) {
       throw new BusinessException(ErrorCode.EMAIL_NOT_REGISTERED);
     }
-    String token = tokenService.issue(member.id());
+    String token;
+    try {
+      token = tokenService.issue(member.id());
+    } catch (DuplicateKeyException e) {
+      throw new BusinessException(ErrorCode.TOO_MANY_REQUESTS);
+    }
     if ("ACTIVE".equals(member.status())) {
-      mailer.send(member.email(), token);
+      try {
+        mailer.send(member.email(), token);
+      } catch (BusinessException e) {
+        tokenService.delete(token);
+        throw e;
+      }
     }
   }
 }
