@@ -151,14 +151,13 @@ class ChecklistAddTest extends WatchApiTestBase {
   }
 
   // 4
+  // 이모지 100자(UTF-16 200) 저장은 H2가 VARCHAR(100)을 UTF-16 길이로 세어 막으므로 로컬 MySQL에서 확인한다 (TDD 기록 「결과」).
   @ParameterizedTest(name = "{displayName} ({0})")
-  @DisplayName("[4] 이모지 100자는 앞뒤 공백이 붙어도 201이고 코드포인트 100자 그대로 저장된다")
+  @DisplayName("[4] 한글 100자는 앞뒤 공백이 붙어도 201이고 100자 그대로 저장된다")
   @ValueSource(strings = {"none", "spaces"})
-  void 코드포인트_100자_제목은_저장된다(String padding) throws Exception {
-    // Given 이모지 100자 (코드포인트 100, UTF-16 200자)
-    String hundred = "😀".repeat(100);
-    assertThat(hundred.codePointCount(0, hundred.length())).isEqualTo(100);
-    assertThat(hundred.length()).isEqualTo(200);
+  void 백_자_제목은_저장된다(String padding) throws Exception {
+    // Given 한글 100자
+    String hundred = "가".repeat(100);
     String input = "spaces".equals(padding) ? " " + hundred + " " : hundred;
     long watchId = insertBidWatch(COMPANY_A, MAIN, KIM);
 
@@ -168,6 +167,24 @@ class ChecklistAddTest extends WatchApiTestBase {
     // Then
     result.andExpect(status().isCreated()).andExpect(jsonPath("$.data.title").value(hundred));
     assertThat(itemRow(idOf(result)).get("TITLE")).isEqualTo(hundred);
+  }
+
+  // 4
+  @Test
+  @DisplayName("[4] 없는 찜에 이모지 100자면 길이 검사를 통과해 400이 아니라 404 WATCH_NOT_FOUND다")
+  void 없는_찜에_이모지_백_자는_404다() throws Exception {
+    // Given 이모지 100자 (코드포인트 100, UTF-16 200자). 행을 쓰지 않아 H2 길이와 무관하고, UTF-16으로 세면 400이다
+    String hundred = "😀".repeat(100);
+    assertThat(hundred.codePointCount(0, hundred.length())).isEqualTo(100);
+    assertThat(hundred.length()).isEqualTo(200);
+
+    // When
+    ResultActions result = postChecklist(김철수(), 99999999L, titleBody(hundred));
+
+    // Then
+    result
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.error.code").value("WATCH_NOT_FOUND"));
   }
 
   // 4
