@@ -13,4 +13,19 @@
     WHERE watch_id = #{watchId}
     ORDER BY sort_order ASC, id ASC
   </select>
+
+  <select id="findItem" resultType="com.ssafy.bidalarm.plan.dto.ChecklistItemResponse">
+    SELECT id AS itemId, title, done, sort_order AS sortOrder
+    FROM plan_checklist_item
+    WHERE id = #{itemId}
+  </select>
+
+  <!-- 그 회사의 찜일 때만 맨 뒤(최댓값 + 1, 없으면 1)에 넣는다. 0행이면 찜이 없다 (FR-PLAN-02.2) -->
+  <insert id="insertItem" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+    INSERT INTO plan_checklist_item (watch_id, title, sort_order)
+    SELECT w.id, #{title},
+           (SELECT COALESCE(MAX(c.sort_order), 0) + 1 FROM plan_checklist_item c WHERE c.watch_id = w.id)
+    FROM watch w
+    WHERE w.id = #{watchId} AND w.company_id = #{companyId}
+  </insert>
 </mapper>
