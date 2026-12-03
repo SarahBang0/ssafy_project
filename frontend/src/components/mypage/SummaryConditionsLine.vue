@@ -62,6 +62,7 @@ const chips = computed(() => {
             v-for="(chip, index) in chips"
             :key="index"
             data-testid="condition-chip"
+            class="summary-conditions__chip"
             size="small"
             label
             color="grey"
@@ -98,5 +99,15 @@ const chips = computed(() => {
 .summary-conditions {
   border-top: 1px solid rgb(var(--v-theme-on-surface), 0.12);
   border-bottom: 1px solid rgb(var(--v-theme-on-surface), 0.12);
+}
+/* 긴 키워드는 칩 안에서 줄바꿈해 360px에서도 가로로 넘치지 않는다 (KeywordField.vue와 같다) */
+.summary-conditions__chip {
+  max-width: 100%;
+  height: auto;
+  min-height: 24px;
+}
+.summary-conditions__chip :deep(.v-chip__content) {
+  white-space: normal;
+  min-width: 0;
 }
 </style>
