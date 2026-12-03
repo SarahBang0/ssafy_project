@@ -1,5 +1,5 @@
 # FR-ADMIN-01.3 관리자 전용 조회 API
-이슈 #528 · PR (미정) · 수용 기준 [ADMIN.md 「FR-ADMIN-01.3」](../../requirements/ADMIN.md) · 결정 D-77 · 커밋 Red 63117863 / Green 64f578f8 · `--fast`
+이슈 #528 · PR #551 · 수용 기준 [ADMIN.md 「FR-ADMIN-01.3」](../../requirements/ADMIN.md) · 결정 D-77 · 커밋 Red 63117863 / Green 64f578f8 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-03)
 | 질문 | 대안 | 고른 것 | 이유 |
