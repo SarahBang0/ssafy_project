@@ -699,4 +699,68 @@ describe('WithdrawCard 다시 가입할 수 있는 날짜 (FR-USER-09.7)', () =>
     expect(dialog().querySelector('form p:nth-of-type(2)').closest('[aria-live]')).toBeNull()
     expect(dialog().querySelector('[aria-live]')).toBeNull()
   })
+
+  // 정한 것 17번 (#578 리뷰): 늦은 조회가 401 → 재발급 실패로 완료 화면에서 로그인으로 보내지 않게 한다
+  const lookupSignal = () => vi.mocked(getRejoinDate).mock.calls[0]?.[0]?.signal
+
+  it('[20] 조회 중에 「탈퇴」를 누르면 탈퇴 요청을 보내기 전에 그 조회를 취소한다', async () => {
+    vi.mocked(getRejoinDate).mockReturnValue(deferred().promise)
+    let abortedAtWithdraw
+    vi.mocked(withdraw).mockImplementation(async () => {
+      abortedAtWithdraw = lookupSignal()?.aborted
+      return '2027-01-02'
+    })
+    mountCard()
+    await open()
+    expect(lookupSignal()).toBeInstanceOf(AbortSignal)
+    expect(lookupSignal().aborted).toBe(false)
+
+    await submitWith('secret12')
+
+    expect(withdraw).toHaveBeenCalledTimes(1)
+    expect(abortedAtWithdraw).toBe(true)
+  })
+
+  it('[20] 비밀번호가 비어 요청을 보내지 않으면 조회를 취소하지 않는다', async () => {
+    vi.mocked(getRejoinDate).mockReturnValue(deferred().promise)
+    mountCard()
+    await open()
+
+    await press('탈퇴')
+
+    expect(withdraw).not.toHaveBeenCalled()
+    expect(lookupSignal().aborted).toBe(false)
+  })
+
+  it('[20] 취소한 조회가 실패로 끝나도 문구가 없고, 탈퇴가 실패해도 그 창에서 다시 조회하지 않는다', async () => {
+    const lookup = deferred()
+    vi.mocked(getRejoinDate).mockReturnValue(lookup.promise)
+    vi.mocked(withdraw).mockRejectedValue(
+      new ApiError({ code: 'INVALID_CURRENT_PASSWORD', status: 400 }),
+    )
+    mountCard()
+    await open()
+
+    await submitWith('wrong123')
+    lookup.reject(new ApiError({ code: 'NETWORK_ERROR', message: '취소됨' }))
+    await flushPromises()
+
+    expect(lookupSignal().aborted).toBe(true)
+    expect(noticeLine()).toBe(THIRTY_DAYS)
+    expect(alertEl()).toBeNull()
+    expect(inDialog('#withdraw-password-message').textContent.trim()).toBe(WRONG)
+    expect(getRejoinDate).toHaveBeenCalledTimes(1)
+  })
+
+  it('[20] 날짜를 이미 받은 뒤 탈퇴가 실패하면 받은 날짜 안내가 그대로다', async () => {
+    vi.mocked(getRejoinDate).mockResolvedValue('2027-01-02')
+    vi.mocked(withdraw).mockRejectedValue(new ApiError({ code: 'X', status: 500 }))
+    mountCard()
+    await open()
+
+    await submitWith('secret12')
+
+    expect(noticeLine()).toBe(dateNotice('2027년 1월 2일'))
+    expect(getRejoinDate).toHaveBeenCalledTimes(1)
+  })
 })

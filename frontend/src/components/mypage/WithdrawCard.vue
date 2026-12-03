@@ -5,6 +5,7 @@
 // 창은 「탈퇴했어요」 완료 상태로 바뀌고 「홈으로」를 눌러야 홈으로 간다. 요청 중·완료 상태에서는 창이 닫히지 않는다.
 // FR-USER-09.7: 창을 열 때마다 다시 가입할 수 있는 날짜를 조회해 안내 두 번째 줄에 보인다. 응답 전·실패·날짜가 아닌 값은 「30일 뒤」 문구.
 // 완료 상태에는 탈퇴 응답의 날짜로 같은 문구를 보인다. 늦은 응답은 요청 번호로 거른다.
+// 탈퇴 요청 직전에 진행 중인 조회를 취소한다: 늦은 조회가 401이면 인터셉터가 완료 화면에서 로그인으로 보내기 때문이다 (정한 것 17번).
 import { computed, nextTick, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -37,8 +38,11 @@ const rejoinNotice = computed(() =>
     ? REJOIN_AFTER_30_DAYS
     : `${rejoinDate.value}부터 같은 이메일로 다시 가입할 수 있어요.`,
 )
-// 조회마다 올리는 번호. 번호가 바뀐 뒤 도착한 응답(닫은 창·다시 연 창·완료 상태)은 버린다.
+// 창을 닫을 때와 탈퇴에 성공할 때 올리는 번호. 조회는 시작할 때의 번호를 기억하고,
+// 응답이 왔을 때 번호가 바뀌었으면(닫은 창·다시 연 창·완료 상태) 버린다.
 let rejoinRequestId = 0
+// 진행 중인 조회를 취소하는 손잡이 (탈퇴 요청 직전에 쓴다)
+let rejoinAbort = null
 
 function reset() {
   password.value = ''
@@ -52,14 +56,14 @@ function focusField() {
 
 // 조회 실패는 문구를 띄우지 않는다. 401은 인터셉터가 재발급하고, 실패하면 스토어를 비우고 로그인으로 보낸다.
 async function loadRejoinDate() {
-  rejoinRequestId += 1
   const requestId = rejoinRequestId
+  rejoinAbort = new AbortController()
   rejoinDate.value = null
   try {
-    const value = await getRejoinDate()
+    const value = await getRejoinDate({ signal: rejoinAbort.signal })
     if (requestId === rejoinRequestId) rejoinDate.value = formatRejoinDate(value)
   } catch {
-    // 「30일 뒤」 문구 그대로
+    // 「30일 뒤」 문구 그대로 (취소한 조회도 여기로 온다)
   }
 }
 
@@ -104,6 +108,9 @@ async function onSubmit() {
     return
   }
 
+  // 받은 날짜나 「30일 뒤」 문구는 그대로 두고, 탈퇴가 실패해도 이 창에서 다시 조회하지 않는다
+  rejoinAbort?.abort()
+  rejoinAbort = null
   saving.value = true
   try {
     const rejoinableOn = await withdraw(password.value)
