@@ -1,5 +1,5 @@
 # FR-USER-03.9 회사 프로필·지역·면허 API 함수 (프론트)
-이슈 #493 · PR (미정) · 수용 기준 [USER.md 「FR-USER-03.9」](../../requirements/USER.md) (요구사항 PR #500) · 커밋 Red 98c87e8 / Green 8feceb9 · `--fast`
+이슈 #493 · PR #502 · 수용 기준 [USER.md 「FR-USER-03.9」](../../requirements/USER.md) (요구사항 PR #500) · 커밋 Red 98c87e8 / Green 8feceb9 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-03)
 | 질문 | 대안 | 고른 것 | 이유 |
