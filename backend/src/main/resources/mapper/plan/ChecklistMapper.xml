@@ -28,4 +28,22 @@
     FROM watch w
     WHERE w.id = #{watchId} AND w.company_id = #{companyId}
   </insert>
+
+  <!-- 그 회사의 찜에 달린 항목만, 보낸 값만 바꾼다 (FR-PLAN-02.3) -->
+  <update id="updateItem">
+    UPDATE plan_checklist_item
+    <set>
+      <if test="title != null">title = #{title},</if>
+      <if test="done != null">done = #{done},</if>
+    </set>
+    WHERE id = #{itemId}
+      AND watch_id IN (SELECT id FROM watch WHERE company_id = #{companyId})
+  </update>
+
+  <select id="findCompanyItem" resultType="com.ssafy.bidalarm.plan.dto.ChecklistItemResponse">
+    SELECT i.id AS itemId, i.title, i.done, i.sort_order AS sortOrder
+    FROM plan_checklist_item i
+    JOIN watch w ON w.id = i.watch_id
+    WHERE i.id = #{itemId} AND w.company_id = #{companyId}
+  </select>
 </mapper>
