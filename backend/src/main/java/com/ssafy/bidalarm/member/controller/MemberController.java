@@ -12,6 +12,7 @@ import com.ssafy.bidalarm.member.service.MemberService;
 import com.ssafy.bidalarm.member.service.PasswordChangeService;
 import com.ssafy.bidalarm.member.service.WithdrawService;
 import jakarta.servlet.http.HttpServletResponse;
+import java.time.LocalDate;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -69,7 +70,7 @@ public class MemberController {
       @AuthenticationPrincipal AuthMember authMember,
       @RequestBody(required = false) WithdrawRequest request,
       HttpServletResponse response) {
-    var rejoinableOn =
+    LocalDate rejoinableOn =
         withdrawService.withdraw(
             authMember.memberId(), request == null ? null : request.password());
     refreshCookies.clear(response);

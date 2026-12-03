@@ -10,9 +10,13 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class WithdrawService {
 
+  /** 탈퇴 뒤 같은 이메일로 다시 가입할 수 없는 날수. 탈퇴한 날짜(KST) 기준. D-78 */
+  static final int REJOIN_WAIT_DAYS = 30;
+
   private final MemberService memberService;
   private final RefreshTokenService refreshTokenService;
   private final TransactionTemplate transactionTemplate;
+  private final Clock clock;
 
   public WithdrawService(
       MemberService memberService,
@@ -22,14 +26,17 @@ public class WithdrawService {
     this.memberService = memberService;
     this.refreshTokenService = refreshTokenService;
     this.transactionTemplate = new TransactionTemplate(transactionManager);
+    this.clock = clock;
   }
 
+  /** 탈퇴한 날짜 + 30일(다시 가입할 수 있는 날)을 돌려준다. */
   public LocalDate withdraw(long memberId, String password) {
+    LocalDate withdrawnOn = LocalDate.now(clock);
     transactionTemplate.executeWithoutResult(
         status -> {
-          memberService.withdraw(memberId, password);
+          memberService.withdraw(memberId, password, withdrawnOn);
           refreshTokenService.deleteAllByMember(memberId);
         });
-    return null; // 빈 껍데기 (FR-USER-09.1 Green에서 구현)
+    return withdrawnOn.plusDays(REJOIN_WAIT_DAYS);
   }
 }

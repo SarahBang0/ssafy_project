@@ -1103,7 +1103,7 @@
 - ACTIVE 회원과 새로 가입한 회원의 `withdrawn_on`은 NULL이다.
 - 탈퇴가 실패하면(비밀번호 틀림 400, 이미 탈퇴 401, Refresh 삭제 실패 500) `withdrawn_on`이 바뀌지 않는다.
 - INACTIVE 전환·Refresh 삭제·쿠키 지우기와 30일 안의 로그인 401·가입 409·중복 확인 `available: false`는 05.5 그대로다.
-- 기존 테스트에서 고치는 것은 둘뿐이다: `MemberWithdrawTest`의 `data: null` 단언, 그리고 서비스를 직접 만드는 경합 테스트 3개(`MemberWithdrawRaceTest`·`MemberPasswordChangeRaceTest`·`MemberUpdateNameRaceTest`)의 생성자 인자(생성자가 바뀔 때만). 케이스 표 승인 때 함께 확인받고 Red 커밋에 넣는다.
+- 기존 테스트에서 고치는 것은 셋뿐이다: `MemberWithdrawTest`의 `data: null` 단언, `MemberWithdrawRaceTest`의 `WithdrawService` 생성자 인자(시계), `MemberWithdrawRollbackTest`에 `withdrawn_on`이 NULL이라는 확인 한 줄. 케이스 표 승인 때 함께 확인받고 Red 커밋에 넣는다.
 - `schema.sql`·`03-ERD`·07·runbook(칸 추가와 9번 채우기 SQL)을 고친다.
 
 ### FR-USER-09.2 날짜 조회

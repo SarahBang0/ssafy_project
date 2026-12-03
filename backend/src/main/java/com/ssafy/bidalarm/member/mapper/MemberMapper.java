@@ -3,6 +3,7 @@ package com.ssafy.bidalarm.member.mapper;
 import com.ssafy.bidalarm.member.dto.GeneratedId;
 import com.ssafy.bidalarm.member.dto.MemberInfo;
 import com.ssafy.bidalarm.member.dto.MemberRow;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -27,7 +28,7 @@ public interface MemberMapper {
   int updatePasswordHash(@Param("id") long id, @Param("passwordHash") String passwordHash);
 
   /** ACTIVE 회원을 INACTIVE로 바꾼다. 바뀐 행 수(그사이 탈퇴했으면 0). FR-USER-05.5 */
-  int updateStatusInactive(@Param("id") long id);
+  int updateStatusInactive(@Param("id") long id, @Param("withdrawnOn") LocalDate withdrawnOn);
 
   /** 상태와 상관없이 같은 이메일의 회원이 있는지. FR-USER-01.2 */
   boolean existsByEmail(@Param("email") String email);
