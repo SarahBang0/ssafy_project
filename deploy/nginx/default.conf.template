@@ -1,0 +1,57 @@
+# ${DOMAIN}은 컨테이너가 켜질 때 주소로 바뀐다. 나머지 $변수는 Nginx 것이다 (compose.yml의 NGINX_ENVSUBST_FILTER).
+
+# Docker 안의 이름(app)을 10초마다 다시 찾는다. 백엔드만 새로 켜도 Nginx를 다시 켜지 않아도 된다.
+resolver 127.0.0.11 valid=10s;
+server_tokens off;
+
+server {
+    listen 80;
+    server_name _;
+
+    # Let's Encrypt가 주소 주인을 확인할 때 읽는 파일 (certbot이 쓴다)
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    location / {
+        return 301 https://${DOMAIN}$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name _;
+
+    # 진짜 인증서가 있으면 그것, 없으면 임시 인증서 (05-cert.sh)
+    ssl_certificate /etc/nginx/certs/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    root /usr/share/nginx/html;
+
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    # API만 백엔드로 넘긴다. Swagger 주소는 넘기지 않아 배포 주소에서 열리지 않는다.
+    location /api/ {
+        set $app http://app:8080;
+        proxy_pass $app;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # 파일 이름에 내용 값이 붙어 있어 오래 저장해도 된다. 없는 파일에 index.html을 주지 않는다.
+    location /assets/ {
+        try_files $uri =404;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+    }
+
+    # 화면 주소(/bids/1 등)는 파일이 없으므로 index.html을 준다. 새로 올린 화면이 바로 보이게 매번 확인한다.
+    location / {
+        try_files $uri /index.html;
+        add_header Cache-Control "no-cache";
+    }
+}
