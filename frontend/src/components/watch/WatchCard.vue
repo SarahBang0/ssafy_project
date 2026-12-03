@@ -105,7 +105,7 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
         data-testid="watch-memo-readonly"
         class="text-body-2 text-medium-emphasis text-break"
       >
-        메모: {{ item.memo }}
+        메모: <span class="watch-card__memo-text">{{ item.memo }}</span>
       </p>
     </template>
     <WatchMemoLine
@@ -139,3 +139,11 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
     </div>
   </v-card>
 </template>
+
+<style scoped>
+/* 읽기 전용 메모도 찜한 공고 화면(WatchMemoLine.vue)처럼 줄바꿈을 살린다 */
+.watch-card__memo-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+</style>

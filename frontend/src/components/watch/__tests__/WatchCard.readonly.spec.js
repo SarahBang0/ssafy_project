@@ -80,6 +80,14 @@ describe('FR-MYPAGE-01.2 WatchCard readonly', () => {
     expect(wrapper.text()).not.toContain('메모 없음')
   })
 
+  it('[7] readonly 메모는 여러 줄을 그대로 둔다 (줄바꿈을 살리는 글자 칸, #563 리뷰)', async () => {
+    await mountCard({ readonly: true, item: { ...bidItem, memo: '제안서 초안\n실적증명서' } })
+
+    const memoText = wrapper.find('[data-testid="watch-memo-readonly"] .watch-card__memo-text')
+    expect(memoText.exists()).toBe(true)
+    expect(memoText.element.textContent).toBe('제안서 초안\n실적증명서')
+  })
+
   it.each([null, ''])('[7] readonly이고 메모가 %j이면 메모 줄 자체가 없다', async (memo) => {
     await mountCard({ readonly: true, item: { ...bidItem, memo } })
 
