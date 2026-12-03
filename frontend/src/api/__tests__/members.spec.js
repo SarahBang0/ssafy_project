@@ -162,6 +162,30 @@ describe('api/members (FR-USER-05.6)', () => {
     expect(await callers[name]()).toBeNull()
   })
 
+  it('[4-4] getRejoinDate({ signal })는 받은 signal을 요청 설정에 그대로 넘긴다 (FR-USER-09.7 취소용)', async () => {
+    respondWith(200, { success: true, data: { rejoinableOn: '2027-01-02' } })
+    const controller = new AbortController()
+
+    const result = await getRejoinDate({ signal: controller.signal })
+
+    expect(calls).toBe(1)
+    expect(captured.signal).toBe(controller.signal)
+    expect(result).toBe('2027-01-02')
+  })
+
+  it('[4-5] getRejoinDate: 취소된 signal이면 요청을 보내지 않고 status 없는 ApiError(NETWORK_ERROR)로 던진다', async () => {
+    respondWith(200, { success: true, data: { rejoinableOn: '2027-01-02' } })
+    const controller = new AbortController()
+    controller.abort()
+
+    const error = await failureOf(() => getRejoinDate({ signal: controller.signal }))
+
+    expect(calls).toBe(0)
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error.code).toBe('NETWORK_ERROR')
+    expect(error.status).toBeUndefined()
+  })
+
   it.each([
     ['getMe', '/members/me'],
     ['updateName', '/members/me'],

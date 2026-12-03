@@ -26,8 +26,10 @@ export function changePassword({ currentPassword, newPassword }) {
 // 응답 data.rejoinableOn 문자열("2027-01-02")을 글자 그대로 돌려준다. data나 rejoinableOn이 없으면 null.
 // 날짜 형식 검사·화면 글자 만들기는 호출한 쪽이 한다 (FR-USER-09.7).
 // 401 UNAUTHORIZED · 500 · 네트워크 오류는 ApiError로 던진다. timeout은 정하지 않는다.
-export async function getRejoinDate() {
-  const data = await http.get('/members/me/rejoin-date')
+// signal(선택)은 취소용 AbortSignal로, 요청 설정에 그대로 넘긴다. 탈퇴 창이 탈퇴 요청 직전에 취소한다 (FR-USER-09.7).
+// 취소되면 응답이 없으므로 http.js 규칙대로 status 없는 ApiError(NETWORK_ERROR)가 된다.
+export async function getRejoinDate({ signal } = {}) {
+  const data = await http.get('/members/me/rejoin-date', { signal })
   return data?.rejoinableOn ?? null
 }
 
