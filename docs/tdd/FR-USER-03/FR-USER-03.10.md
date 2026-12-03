@@ -1,5 +1,5 @@
 # FR-USER-03.10 사업자번호·지역·업종 함수 (프론트)
-이슈 #494 · PR (미정) · 수용 기준 [USER.md 「FR-USER-03.10」](../../requirements/USER.md) (요구사항 PR #500) · 커밋 Red 1891c23 / Green 7d795a7 · `--fast`
+이슈 #494 · PR #504 · 수용 기준 [USER.md 「FR-USER-03.10」](../../requirements/USER.md) (요구사항 PR #500) · 커밋 Red 1891c23 / Green 7d795a7 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-03)
 | 질문 | 대안 | 고른 것 | 이유 |
