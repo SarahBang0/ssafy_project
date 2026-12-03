@@ -68,7 +68,7 @@ class RecommendedBidReaderScoreTest {
 
   // 케이스 1
   @Test
-  void 관심키워드_일치_개수만큼_점수가_붙고_점수순으로_정렬된다() {
+  void 관심키워드_일치_개수만큼_점수가_붙고_점수순으로_정렬되며_안_맞는_공고는_빠진다() {
     fixture.insertNoticed("Q1", "000", "AI 클라우드 구축", "2026-11-01 09:00:00");
     fixture.insertNoticed("Q2", "000", "AI 학습", "2026-11-15 09:00:00");
     fixture.insertNoticed("Q3", "000", "홈페이지 개편", "2026-12-01 09:00:00");
@@ -77,8 +77,7 @@ class RecommendedBidReaderScoreTest {
 
     assertThat(scoreOf(result, "Q1")).isEqualTo(2);
     assertThat(scoreOf(result, "Q2")).isEqualTo(1);
-    assertThat(scoreOf(result, "Q3")).isEqualTo(0);
-    assertThat(bidNos(result)).containsExactly("Q1", "Q2", "Q3");
+    assertThat(bidNos(result)).containsExactly("Q1", "Q2");
   }
 
   // 케이스 2
@@ -93,14 +92,14 @@ class RecommendedBidReaderScoreTest {
 
   // 케이스 3
   @Test
-  void 공백으로_나뉜_관심키워드는_모든_단어가_제목에_있어야_점수가_붙는다() {
+  void 공백으로_나뉜_관심키워드는_모든_단어가_제목에_있어야_점수가_붙고_나온다() {
     fixture.insert("S1", "000", "ACTIVE", "보안 강화 AI 도입", null);
     fixture.insert("S2", "000", "ACTIVE", "AI 학습", null);
 
     RecommendedBidResult result = read(include("AI 보안"));
 
     assertThat(scoreOf(result, "S1")).isEqualTo(1);
-    assertThat(scoreOf(result, "S2")).isEqualTo(0);
+    assertThat(bidNos(result)).containsExactly("S1");
   }
 
   // 케이스 4
@@ -112,12 +111,12 @@ class RecommendedBidReaderScoreTest {
     RecommendedBidResult result = read(include("10%"));
 
     assertThat(scoreOf(result, "T1")).isEqualTo(1);
-    assertThat(scoreOf(result, "T2")).isEqualTo(0);
+    assertThat(bidNos(result)).containsExactly("T1");
   }
 
   // 케이스 5
   @Test
-  void 관심분류는_중분류와_대소문자_무시로_정확히_같을_때만_점수가_붙는다() {
+  void 관심분류는_중분류와_대소문자_무시로_정확히_같을_때만_점수가_붙고_나온다() {
     fixture.insertWithCategory("U1", "제목", null, "소프트웨어");
     fixture.insertWithCategory("U2", "제목", null, "소프트웨어개발");
     fixture.insertWithCategory("U3", "제목", "소프트웨어", "기타");
@@ -127,15 +126,13 @@ class RecommendedBidReaderScoreTest {
     RecommendedBidResult result = read(categories("소프트웨어", "it서비스"));
 
     assertThat(scoreOf(result, "U1")).isEqualTo(1);
-    assertThat(scoreOf(result, "U2")).isEqualTo(0);
-    assertThat(scoreOf(result, "U3")).isEqualTo(0);
-    assertThat(scoreOf(result, "U4")).isEqualTo(0);
     assertThat(scoreOf(result, "U5")).isEqualTo(1);
+    assertThat(bidNos(result)).containsExactlyInAnyOrder("U1", "U5");
   }
 
   // 케이스 6 ①
   @Test
-  void 예산_조건이_있으면_거르기를_통과한_모든_공고가_1점을_받는다() {
+  void 예산_조건만_있으면_거르기를_통과한_모든_공고가_0점이다() {
     fixture.insertWithAmount("V1", "AI 구축", 10_000_000L, null);
     fixture.insertWithAmount("V2", "홈페이지 개편", 20_000_000L, null);
     CompanyConditions conditions =
@@ -143,8 +140,8 @@ class RecommendedBidReaderScoreTest {
 
     RecommendedBidResult result = read(conditions);
 
-    assertThat(scoreOf(result, "V1")).isEqualTo(1);
-    assertThat(scoreOf(result, "V2")).isEqualTo(1);
+    assertThat(scoreOf(result, "V1")).isEqualTo(0);
+    assertThat(scoreOf(result, "V2")).isEqualTo(0);
   }
 
   // 케이스 6 ②
@@ -156,19 +153,19 @@ class RecommendedBidReaderScoreTest {
     RecommendedBidResult result = read(include("AI"));
 
     assertThat(scoreOf(result, "V1")).isEqualTo(1);
-    assertThat(scoreOf(result, "V2")).isEqualTo(0);
+    assertThat(bidNos(result)).containsExactly("V1");
   }
 
   // 케이스 7
   @Test
-  void 키워드_분류_예산_점수는_합산된다() {
+  void 키워드_분류_점수는_합산되고_예산은_더하지_않는다() {
     fixture.insertWithMidAndPrice("W1", "AI 구축", "소프트웨어", 10_000_000L);
     CompanyConditions conditions =
         new CompanyConditions(List.of("AI"), List.of(), 0L, null, List.of("소프트웨어"), false);
 
     RecommendedBidResult result = read(conditions);
 
-    assertThat(scoreOf(result, "W1")).isEqualTo(3);
+    assertThat(scoreOf(result, "W1")).isEqualTo(2);
   }
 
   // 케이스 8
@@ -221,12 +218,12 @@ class RecommendedBidReaderScoreTest {
 
   // 케이스 10 (회귀 보호)
   @Test
-  void 점수가_0점인_공고도_목록과_전체_건수에_포함된다() {
+  void 관심키워드와_분류가_없으면_점수가_0점인_공고도_목록과_전체_건수에_포함된다() {
     fixture.insert("Z1", "000", "ACTIVE", "AI 학습", null);
     fixture.insert("Z2", "000", "ACTIVE", "홈페이지", null);
     fixture.insert("Z3", "000", "ACTIVE", "청소 용역", null);
 
-    RecommendedBidResult result = read(include("AI"));
+    RecommendedBidResult result = read(empty());
 
     assertThat(result.totalCount()).isEqualTo(3);
     assertThat(result.items()).hasSize(3);
