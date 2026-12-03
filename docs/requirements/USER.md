@@ -1197,7 +1197,7 @@
 8. 구글이 확인한 이메일(`email_verified`)이면 Gmail이 아니어도 가입을 받는다 (지은, D-79 8번).
 9. 비밀번호 없는 회원의 탈퇴는 내 이메일을 직접 입력해 확인하고, 화면은 `GET /api/members/me`의 `hasPassword`로 어느 칸을 보일지 정한다 (지은). 로그인·가입·재발급·이름 수정의 `member`에는 이 칸이 없다.
 10. 비밀번호 없는 회원이 비밀번호 찾기를 하면 재설정 링크 대신 구글로 가입한 계정이라는 안내 메일을 보낸다 (지은).
-11. 테이블 `member_oauth`: `id`, `member_id`(FK ON DELETE CASCADE), `provider VARCHAR(10)`(지금은 `GOOGLE`만), `provider_user_id VARCHAR(255)`(구글 `sub`), `created_at`. UNIQUE(`provider`, `provider_user_id`)와 UNIQUE(`member_id`, `provider`)라 회원 하나에 구글 계정 하나다. 구글이 준 토큰은 저장하지 않는다.
+11. 테이블 `member_oauth`: `id`, `member_id`(FK ON DELETE CASCADE), `provider VARCHAR(10)`(지금은 `GOOGLE`만), `provider_user_id VARCHAR(255)`(구글 `sub`, 대소문자를 구분하도록 `ascii_bin`. 지은, 10.2), `created_at`. UNIQUE(`provider`, `provider_user_id`)와 UNIQUE(`member_id`, `provider`)라 회원 하나에 구글 계정 하나다. 구글이 준 토큰은 저장하지 않는다.
 12. 환경변수: `GOOGLE_CLIENT_ID` · `GOOGLE_CLIENT_SECRET` · `GOOGLE_REDIRECT_URI`(기본 `http://localhost:5173/auth/google/callback`). 구글이 돌려보낼 주소는 요청에서 받지 않는다. ID나 시크릿이 비어 있어도 앱은 켜지고, 부르면 구글에 접속하지 않고 503이다 (08 정한 것 13번과 같은 방식). 값은 레포에 두지 않고 각자 PC와 배포 서버의 환경변수에 둔다.
 13. `state`는 화면이 만들고 화면이 비교한다 (남이 만든 로그인 요청 막기). `nonce`는 화면이 만들어 구글과 서버에 같이 보내고, 서버가 ID 토큰 안의 값과 비교한다 (남의 코드 끼워 넣기 막기).
 14. 세 API는 Access 없이 부른다 (`/api/auth/**` 그대로). 로그인되는 응답은 로그인(02.2)과 같은 코드로 만들고 Refresh 쿠키도 같다.
@@ -1240,7 +1240,7 @@
 - 순서: 입력 400 → 구글 확인(10.1의 400·503) → `sub`로 찾기 → 이메일로 찾기. `sub`로 이어진 회원이 있으면 이메일은 보지 않는다. 이어진 회원이 INACTIVE이고 구글 이메일이 다른 ACTIVE 회원과 같아도 `WITHDRAWN`이다. `sub`가 이어진 회원의 이메일이 구글 이메일과 달라도 그 회원으로 로그인되고 `member.email`은 그대로다.
 - 같은 이메일의 ACTIVE 회원이 이미 다른 구글 계정과 이어져 있으면 409 `GOOGLE_ACCOUNT_CONFLICT`.
 - `LOGGED_IN`은 쿠키와 `refresh_token` 행 하나를 만든다. 나머지 셋은 쿠키가 없고 `member`·`company`·`member_oauth`·`refresh_token` 행 수가 그대로다.
-- `rejoinableOn`은 저장된 `withdrawn_on` + 30일이다 (09.1의 계산). 2026-12-03에 탈퇴했으면 `"2027-01-02"`. 30일이 지났지만 아직 지우지 못한 회원(09 정한 것 2번)도 같은 응답이다.
+- `rejoinableOn`은 저장된 `withdrawn_on` + 30일이다 (09.1의 계산). 2026-12-03에 탈퇴했으면 `"2027-01-02"`. 30일이 지났지만 아직 지우지 못한 회원(09 정한 것 2번)도 같은 응답이다. `withdrawn_on`이 NULL인 회원(09 정한 것 9번의 SQL을 안 돌린 DB, 개발용 더미)은 `rejoinableOn` 키 없이 `WITHDRAWN`이다 (지은, 10.2).
 - 확인표: 12:00:00에 만들면 12:09:59까지 유효하고 12:10:00부터 무효다. 확인표를 Access 자리에 넣으면 보호 API가 401, Access를 확인표 자리에 넣으면 무효다. 다른 용도로 쓰면 무효다.
 - `code`나 `nonce`가 null·`""`·공백뿐, 본문 없음·JSON 깨짐 → 400 `INVALID_INPUT`, 구글을 부르지 않는다. 10.1의 실패는 그 코드 그대로다.
 - `SIGNUP_REQUIRED`를 한 번 낸 뒤 잡아 둔 로그에 확인표·`code`·이메일이 없다.
@@ -1304,7 +1304,7 @@
 
 ### 확인 필요
 - 배포 주소: 구글은 HTTPS 도메인만 받는다 (localhost 예외, IP 주소 안 됨). 도메인과 HTTPS를 정해야 배포 서버에서 쓸 수 있다 (OPS-01, 12/4 회의).
-- 구글 콘솔에서 클라이언트 ID·시크릿 만들기와 돌아올 주소 등록 (지은). 「테스트」 상태에서 로그인할 수 있는 사람 수와 공개에 심사가 필요한지는 콘솔에서 확인한다.
+- 구글 콘솔에서 클라이언트 ID·시크릿 만들기와 돌아올 주소 등록 (지은). 「테스트」 상태여도 `openid`·`email`·`profile`만 쓰는 앱은 테스트 사용자로 등록하지 않은 사람도 로그인할 수 있다 (구글 안내 https://support.google.com/cloud/answer/15549945, 12/03). 공개에 심사가 필요한지는 콘솔에서 확인한다.
 - 프론트의 `client_id`·돌아올 주소는 서버의 `GOOGLE_CLIENT_ID`·`GOOGLE_REDIRECT_URI`와 같아야 한다. 다르면 구글이 거절해 503이 된다. 프론트는 `client_id`를 빌드할 때 넣는 `VITE_GOOGLE_CLIENT_ID`에서 읽고, 돌아올 주소는 지금 접속한 주소 뒤에 `/auth/google/callback`을 붙여 만든다 (지은, 10.1. 예진 확인은 12/4 회의). 넣는 방법은 runbook에 있다.
-- 실제 ID 토큰의 필드(`nonce`·`email_verified`)는 10.2 API가 된 뒤 실제 구글 계정으로 확인한다 (지은, 10.1에는 부를 API가 없다). 다르면 10.1을 고친다.
+- ~~실제 ID 토큰의 필드(`nonce`·`email_verified`)~~ → 확인함 (12/03, 10.2에서 실제 Gmail 계정으로). 10.1의 검사를 그대로 통과했고, `nonce`가 다르면 `GOOGLE_AUTH_FAILED`였다.
 - 예진과 정할 것: 화면 주소 `/auth/google/callback` · 응답의 `status` 값 이름 · 이름·회사명 화면과 비밀번호 확인 화면의 모양 · 담당과 날짜 (12/4 회의).

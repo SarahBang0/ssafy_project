@@ -13,7 +13,7 @@
 - 시계열은 (대상 ID, 날짜) 인덱스. 이름은 snake_case. DB `bidalarm`(`application.yml`), utf8mb4.
 - 모든 FK는 `CREATE TABLE` 안에 둔다 (순환 참조·ALTER 없음 → ERD 도구 임포트 결과가 SQL과 같다).
 
-## 1차 테이블 (D-32, 14개)
+## 1차 테이블 (D-32, 15개)
 
 | 구분 | 테이블 | 역할 | 키 |
 |---|---|---|---|
@@ -21,6 +21,7 @@
 | 사용자 파생 | `member` | 회원. 로그인 ID = 이메일, role OWNER/MEMBER, status ACTIVE/INACTIVE, admin 서비스 관리자 여부(기본 false), withdrawn_on 탈퇴한 날짜 KST(DATE, 탈퇴 전 NULL, D-78), 탈퇴 30일 뒤 email은 `withdrawn-<id>`·name은 「탈퇴한 회원」·password_hash는 빈 문자열로 지움(FR-USER-09.3) | UK email |
 | 사용자 파생 | `refresh_token` | Refresh 토큰 해시·만료 (D-13). 로그아웃하면 삭제 | UK token_hash |
 | 사용자 파생 | `password_reset_token` | 비밀번호 재설정 토큰 해시·만료 (D-75). 회원당 1행, 다시 발급하면 덮어씀 | UK member_id, UK token_hash |
+| 사용자 파생 | `member_oauth` | 회원에 이어진 구글 계정 (D-79). `provider_user_id`는 구글 계정 번호(`sub`, 대소문자 구분 `ascii_bin`). 구글이 준 토큰은 저장하지 않음. 회원을 지우면 같이 지워짐 | UK (provider, provider_user_id), UK (member_id, provider) |
 | 사용자 파생 | `company_license` · `company_keyword` · `company_category` | 보유 면허 `{code,name}` · 포함/제외 키워드 · 관심 중분류 이름 (D-28) | UK (company, …) |
 | 공공데이터 | `bid` | 공고번호. 찜이 붙는 기준 | PK bid_no |
 | 공공데이터 | `bid_notice` | 차수마다 한 행. 기관 코드·이름, 분류번호·대·중분류명은 칼럼 (D-32 3·6번), `raw_json` | UK (bid_no, bid_ord) |
@@ -59,6 +60,7 @@
 | 회사 프로필 | company에 사업자번호·지역·업종, `company_license` | 사용자 파생 | 1 |
 | 로그인 | `refresh_token` (D-13) | 사용자 파생 | 1 |
 | 비밀번호 찾기 | `password_reset_token` (D-75) | 사용자 파생 | 1 |
+| 구글 로그인 | `member_oauth` (D-79) | 사용자 파생 | 2 |
 | 보드 체크리스트 | `plan_checklist_item` | 사용자 파생 | 1 |
 | 게시판·댓글 | `post`, `comment`, (Should) `post_bid_tag` | 사용자 파생 | 2 |
 | 팔로우 | `follow` (회원→회원), (Should) `agency_follow` | 사용자 파생 | 2 |
