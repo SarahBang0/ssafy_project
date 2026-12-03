@@ -8,6 +8,7 @@ import { logout, refresh } from '@/api/auth'
 import { requireAuth, waitForAuthRestore } from '@/router'
 import { useAuthStore } from '@/stores/auth'
 import App from '@/App.vue'
+import { drawerOutline, headerRoutes, itemsUnder } from './headerTestUtils'
 
 // 복구(refresh)와 로그아웃(logout)을 목으로 바꿔 응답 시점을 테스트가 정한다 (FR-USER-02.10).
 vi.mock('@/api/auth')
@@ -21,7 +22,6 @@ const member = {
   companyName: '한빛소프트',
 }
 const loginResult = { accessToken: 'tok', member }
-const USER_BUTTON_TEXT = '한빛소프트 · 내 메뉴'
 
 function deferred() {
   let resolve
@@ -69,14 +69,7 @@ async function mountApp({ path = '/', width = 1280, restore = 'guest' } = {}) {
   const page = { render: () => null }
   router = createRouter({
     history,
-    routes: [
-      { path: '/', component: page },
-      { path: '/bids', component: page },
-      { path: '/login', component: page },
-      { path: '/signup', component: page },
-      { path: '/recommended', component: page },
-      { path: '/me', component: page },
-    ],
+    routes: headerRoutes(page),
   })
   router.beforeEach(waitForAuthRestore)
   router.beforeEach(requireAuth)
@@ -95,20 +88,17 @@ const expectGuestLinks = () => {
   expect(loginLink().exists(), '헤더에 「로그인」 링크가 있어야 한다').toBe(true)
   expect(signupLink().exists(), '헤더에 「회원가입」 링크가 있어야 한다').toBe(true)
 }
-const userButton = () =>
-  header()
-    .findAll('button')
-    .find((b) => b.text().includes('내 메뉴'))
+// 계정 버튼: 사람 아이콘이라 글자가 없고 접근 이름·툴팁이 「내 계정」이다 (D-76, FR-MYPAGE-01.5)
+const userButton = () => header().find('button[aria-label="내 계정"]')
 const drawer = () => wrapper.find('.v-navigation-drawer')
 const drawerItems = () => drawer().findAll('.v-list-item')
 const drawerItem = (title) => drawerItems().find((item) => item.text() === title)
-const squash = (text) => text.replace(/\s+/g, ' ').trim()
 
 // 사용자 메뉴(v-menu)는 body 쪽 오버레이에 그려진다. 열려 있는 오버레이의 항목만 본다.
 const activeMenuItems = () => [...document.body.querySelectorAll('.v-overlay--active .v-list-item')]
 
 async function openUserMenu() {
-  expect(userButton(), '「내 메뉴」 버튼이 있어야 한다').toBeTruthy()
+  expect(userButton().exists(), '「내 계정」 버튼이 있어야 한다').toBe(true)
   await userButton().trigger('click')
   await vi.waitFor(() => expect(activeMenuItems().length).toBeGreaterThan(0))
 }
@@ -160,7 +150,7 @@ describe('AppHeader 로그인 상태·로그아웃 (FR-USER-02.10)', () => {
     expect(loginLink().attributes('href')).toBe('/login')
     expect(signupLink().text()).toBe('회원가입')
     expect(signupLink().attributes('href')).toBe('/signup')
-    expect(userButton()).toBeUndefined()
+    expect(userButton().exists()).toBe(false)
   })
 
   it('[2] 비로그인 PC: /bids?keyword=a에서 「로그인」을 누르면 redirect 없이 /login으로 간다', async () => {
@@ -173,27 +163,32 @@ describe('AppHeader 로그인 상태·로그아웃 (FR-USER-02.10)', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/login'))
   })
 
-  it('[3] 로그인 PC: 오른쪽에 「회사명 · 내 메뉴」 버튼이 있고 「로그인」·「회원가입」은 없다', async () => {
+  it('[3] 로그인 PC: 오른쪽에 계정 버튼(「내 계정」)이 있고 「회사명 · 내 메뉴」 버튼, 「로그인」·「회원가입」은 없다', async () => {
     await mountApp({ restore: 'member' })
 
-    expect(userButton(), '「내 메뉴」 버튼이 있어야 한다').toBeTruthy()
-    expect(squash(userButton().text())).toBe(USER_BUTTON_TEXT)
+    expect(userButton().exists(), '「내 계정」 버튼이 있어야 한다').toBe(true)
+    expect(userButton().attributes('title')).toBe('내 계정')
+    expect(header().text()).not.toContain('내 메뉴')
     expect(header().text()).not.toContain('로그인')
     expect(header().text()).not.toContain('회원가입')
   })
 
-  it('[4] 로그인 PC: 「내 메뉴」 버튼을 누르면 「마이페이지」·「회사 프로필」·「맞춤 조건」·「내 정보 수정」·「로그아웃」이 이 순서로 펼쳐진다', async () => {
+  it('[4] 로그인 PC: 계정 버튼을 누르면 이름·이메일·회사명 글자와 「내 정보 수정」·「로그아웃」이 이 순서로 펼쳐지고 옛 항목은 없다', async () => {
     await mountApp({ restore: 'member' })
 
     await openUserMenu()
 
     expect(activeMenuItems().map((el) => el.textContent.trim())).toEqual([
-      '마이페이지',
-      '회사 프로필',
-      '맞춤 조건',
       '내 정보 수정',
       '로그아웃',
     ])
+    const menuText = document.body.querySelector('.v-overlay--active').textContent
+    expect(menuText).toContain('홍길동')
+    expect(menuText).toContain('a@b.com')
+    expect(menuText).toContain('한빛소프트')
+    for (const old of ['마이페이지', '회사 프로필', '맞춤 조건', '수집 이력']) {
+      expect(menuText).not.toContain(old)
+    }
   })
 
   it('[5] 로그아웃 성공: API 한 번, 스토어가 비워지고 홈(/)으로 가며 헤더에 「로그인」이 보인다', async () => {
@@ -256,7 +251,7 @@ describe('AppHeader 로그인 상태·로그아웃 (FR-USER-02.10)', () => {
     expect(logout).toHaveBeenCalledTimes(1)
   })
 
-  it('[9] 복구가 안 끝난 동안 오른쪽이 비어 있다가, 복구가 성공하면 사용자 메뉴가 나온다', async () => {
+  it('[9] 복구가 안 끝난 동안 오른쪽 로그인 상태 영역이 비어 있다가(돋보기는 있다), 복구가 성공하면 계정 버튼이 나온다', async () => {
     const { refreshCall } = await mountApp({ restore: 'pending' })
     expect(auth.isRestoring).toBe(true)
 
@@ -264,18 +259,18 @@ describe('AppHeader 로그인 상태·로그아웃 (FR-USER-02.10)', () => {
     await router.isReady()
     await flushPromises()
 
-    expect(userButton(), '「내 메뉴」 버튼이 있어야 한다').toBeTruthy()
-    expect(squash(userButton().text())).toBe(USER_BUTTON_TEXT)
+    expect(userButton().exists(), '「내 계정」 버튼이 있어야 한다').toBe(true)
     expect(loginLink().exists()).toBe(false)
     expect(signupLink().exists()).toBe(false)
   })
 
-  it('[9] 복구 중에는 로그인·회원가입·사용자 메뉴가 모두 없고, 복구가 실패하면 로그인·회원가입이 나온다', async () => {
+  it('[9] 복구 중에는 로그인·회원가입·계정 버튼이 모두 없고, 복구가 실패하면 로그인·회원가입이 나온다', async () => {
     const { refreshCall } = await mountApp({ restore: 'pending' })
     expect(auth.isRestoring).toBe(true)
     expect(loginLink().exists()).toBe(false)
     expect(signupLink().exists()).toBe(false)
-    expect(userButton()).toBeUndefined()
+    expect(userButton().exists()).toBe(false)
+    expect(header().find('button[aria-label="공고 검색"]').exists()).toBe(true)
 
     refreshCall.reject(new ApiError({ code: 'UNAUTHORIZED', status: 401 }))
     await router.isReady()
@@ -284,10 +279,10 @@ describe('AppHeader 로그인 상태·로그아웃 (FR-USER-02.10)', () => {
     expectGuestLinks()
     expect(loginLink().text()).toBe('로그인')
     expect(signupLink().text()).toBe('회원가입')
-    expect(userButton()).toBeUndefined()
+    expect(userButton().exists()).toBe(false)
   })
 
-  it('[11] 비로그인 360: 서랍의 메뉴 아래에 「로그인」·「회원가입」이 있고 헤더 바에는 ☰만 있다', async () => {
+  it('[11] 비로그인 360: 서랍에 「로그인」·「회원가입」이 있고(글자 메뉴·「공고 검색」은 없다) 헤더 바에는 돋보기와 ☰만 있다', async () => {
     await mountApp({ width: 360 })
 
     await openDrawer()
@@ -295,17 +290,24 @@ describe('AppHeader 로그인 상태·로그아웃 (FR-USER-02.10)', () => {
     const text = drawer().text()
     expect(drawer().find('a[href="/login"]').text()).toBe('로그인')
     expect(drawer().find('a[href="/signup"]').text()).toBe('회원가입')
-    expect(text.indexOf('로그인')).toBeGreaterThan(text.indexOf('공고 검색'))
     expect(text.indexOf('회원가입')).toBeGreaterThan(text.indexOf('로그인'))
+    expect(text).not.toContain('공고 검색')
+    expect(text).not.toContain('맞춤 공고')
     expect(wrapper.find('[aria-label="메뉴 열기"]').exists()).toBe(true)
+    expect(header().find('button[aria-label="공고 검색"]').exists()).toBe(true)
     expect(header().text()).not.toContain('로그인')
     expect(header().text()).not.toContain('회원가입')
   })
 
-  it('[12] 로그인 360: 서랍에 회사명이 보이고 「로그아웃」을 누르면 비워지고 홈으로 가며 서랍이 닫힌다', async () => {
+  it('[12] 로그인 360: 서랍 맨 아래 「내 계정」에 이름·이메일·회사명이 보이고 「로그아웃」을 누르면 비워지고 홈으로 가며 서랍이 닫힌다', async () => {
     await mountApp({ path: '/bids?keyword=a', width: 360, restore: 'member' })
 
     await openDrawer()
+    const outline = drawerOutline(drawer())
+    expect(outline.at(-3)).toEqual({ kind: 'subheader', text: '내 계정' })
+    expect(itemsUnder(outline, '내 계정')).toEqual(['내 정보 수정', '로그아웃'])
+    expect(drawer().text()).toContain('홍길동')
+    expect(drawer().text()).toContain('a@b.com')
     expect(drawer().text()).toContain('한빛소프트')
     expect(drawerItem('로그아웃'), '서랍에 「로그아웃」 항목이 있어야 한다').toBeTruthy()
     await drawerItem('로그아웃').trigger('click')
@@ -325,35 +327,39 @@ describe('AppHeader 로그인 상태·로그아웃 (FR-USER-02.10)', () => {
     auth.setLogin(loginResult)
     await flushPromises()
 
-    expect(userButton(), '「내 메뉴」 버튼이 있어야 한다').toBeTruthy()
-    expect(squash(userButton().text())).toBe(USER_BUTTON_TEXT)
+    expect(userButton().exists(), '「내 계정」 버튼이 있어야 한다').toBe(true)
     expect(loginLink().exists()).toBe(false)
     expect(signupLink().exists()).toBe(false)
   })
 })
 
-describe('AppHeader 마이페이지 메뉴 (FR-USER-05.7)', () => {
-  it('[4] 로그인 PC: 사용자 메뉴의 「마이페이지」를 누르면 /me로 간다', async () => {
+// 01.5가 「마이페이지」 항목을 없애고 입찰 관리 요약(/me)은 글자 메뉴 「입찰 관리」·서랍 「요약」이 연다 (FR-MYPAGE-01.5)
+describe('AppHeader 마이페이지 항목이 없어짐 (FR-USER-05.7 → FR-MYPAGE-01.5)', () => {
+  it('[4] 로그인 PC: 계정 메뉴에 「마이페이지」가 없고 글자 메뉴 「입찰 관리」를 누르면 /me로 간다', async () => {
     await mountApp({ path: '/bids', restore: 'member' })
     await openUserMenu()
 
-    const item = activeMenuItems().find((el) => el.textContent.trim() === '마이페이지')
-    expect(item, '메뉴에 「마이페이지」 항목이 있어야 한다').toBeTruthy()
-    item.click()
+    expect(activeMenuItems().map((el) => el.textContent.trim())).not.toContain('마이페이지')
+    expect(document.body.querySelector('.v-overlay--active').textContent).not.toContain(
+      '마이페이지',
+    )
+    document.body.click() // 메뉴 바깥을 눌러 닫는다
+    const link = header()
+      .findAll('nav a')
+      .find((a) => a.text() === '입찰 관리')
+    await link.trigger('click')
 
     await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/me'))
     expect(logout).not.toHaveBeenCalled()
   })
 
-  it('[5] 로그인 360: 서랍에 「마이페이지」가 「로그아웃」 위에 있고, 누르면 /me로 가며 서랍이 닫힌다', async () => {
+  it('[5] 로그인 360: 서랍에 「마이페이지」가 없고 「입찰 관리」 아래 「요약」을 누르면 /me로 가며 서랍이 닫힌다', async () => {
     await mountApp({ path: '/bids', width: 360, restore: 'member' })
 
     await openDrawer()
-    const titles = drawerItems().map((item) => item.text())
-    expect(titles).toContain('마이페이지')
-    expect(titles.indexOf('마이페이지')).toBeLessThan(titles.indexOf('로그아웃'))
+    expect(drawer().text()).not.toContain('마이페이지')
     expect(isDrawerOpen()).toBe(true)
-    await drawerItem('마이페이지').trigger('click')
+    await drawer().find('a[href="/me"]').trigger('click')
     await flushPromises()
 
     await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/me'))

@@ -7,6 +7,7 @@ import ApiError from '@/api/ApiError'
 import { logout, refresh } from '@/api/auth'
 import { requireAuth, waitForAuthRestore } from '@/router'
 import App from '@/App.vue'
+import { drawerOutline, headerRoutes, itemsUnder } from './headerTestUtils'
 
 vi.mock('@/api/auth')
 
@@ -18,7 +19,6 @@ const member = {
   companyId: 10,
   companyName: '한빛소프트',
 }
-const USER_BUTTON_TEXT = '한빛소프트 · 내 메뉴'
 
 function deferred() {
   let resolve
@@ -60,15 +60,7 @@ async function mountApp({ path = '/', width = 1280, restore = 'guest', role = 'O
   const page = { render: () => null }
   router = createRouter({
     history,
-    routes: [
-      { path: '/', component: page },
-      { path: '/bids', component: page },
-      { path: '/login', component: page },
-      { path: '/signup', component: page },
-      { path: '/recommended', component: page },
-      { path: '/me', component: page },
-      { path: '/company/conditions', component: page, meta: { requiresAuth: true } },
-    ],
+    routes: headerRoutes(page),
   })
   router.beforeEach(waitForAuthRestore)
   router.beforeEach(requireAuth)
@@ -79,13 +71,9 @@ async function mountApp({ path = '/', width = 1280, restore = 'guest', role = 'O
 }
 
 const header = () => wrapper.find('header')
-const userButton = () =>
-  header()
-    .findAll('button')
-    .find((b) => b.text().includes('내 메뉴'))
+const userButton = () => header().find('button[aria-label="내 계정"]')
 const drawer = () => wrapper.find('.v-navigation-drawer')
 const drawerItems = () => drawer().findAll('.v-list-item')
-const drawerTitles = () => drawerItems().map((item) => item.text())
 const drawerItem = (title) => drawerItems().find((item) => item.text() === title)
 const isDrawerOpen = () => drawer().classes().includes('v-navigation-drawer--active')
 
@@ -94,7 +82,7 @@ const activeMenuItems = () => [...document.body.querySelectorAll('.v-overlay--ac
 const activeMenuTitles = () => activeMenuItems().map((el) => el.textContent.trim())
 
 async function openUserMenu() {
-  expect(userButton(), `「${USER_BUTTON_TEXT}」 버튼이 있어야 한다`).toBeTruthy()
+  expect(userButton().exists(), '「내 계정」 버튼이 있어야 한다').toBe(true)
   await userButton().trigger('click')
   await vi.waitFor(() => expect(activeMenuItems().length).toBeGreaterThan(0))
 }
@@ -126,49 +114,36 @@ afterEach(async () => {
   await setWidth(originalWidth)
 })
 
-describe('FR-USER-04.8 AppHeader 「맞춤 조건」 메뉴', () => {
-  it('[4] 로그인 PC: 사용자 메뉴가 「마이페이지」·「회사 프로필」·「맞춤 조건」·「내 정보 수정」·「로그아웃」 순서로 펼쳐진다', async () => {
+describe('FR-USER-04.8 AppHeader 「맞춤 조건」 메뉴 (FR-MYPAGE-01.5: 회사 설정 묶음)', () => {
+  it('[4] 로그인 PC: 계정 메뉴에 「맞춤 조건」이 없다 (회사 설정 묶음으로 옮겼다)', async () => {
     await mountApp({ restore: 'member' })
 
     await openUserMenu()
 
-    expect(activeMenuTitles()).toEqual([
-      '마이페이지',
-      '회사 프로필',
-      '맞춤 조건',
-      '내 정보 수정',
-      '로그아웃',
-    ])
+    expect(activeMenuTitles()).not.toContain('맞춤 조건')
+    expect(activeMenuTitles()).toEqual(['내 정보 수정', '로그아웃'])
   })
 
-  it('[5] 구성원(MEMBER)으로 로그인해도 PC 사용자 메뉴에 「맞춤 조건」이 있다', async () => {
-    await mountApp({ restore: 'member', role: 'MEMBER' })
+  it('[5] 구성원(MEMBER)으로 로그인해도 360 서랍 「회사 설정」 아래 「맞춤 조건」이 있다', async () => {
+    await mountApp({ width: 360, restore: 'member', role: 'MEMBER' })
 
-    await openUserMenu()
+    await openDrawer()
 
-    expect(activeMenuTitles()).toContain('맞춤 조건')
+    expect(itemsUnder(drawerOutline(drawer()), '회사 설정')).toContain('맞춤 조건')
   })
 
-  it('[6] 로그인 PC: 「맞춤 조건」을 누르면 /company/conditions로 가고 로그아웃은 부르지 않는다', async () => {
+  it('[6] 로그인 PC: 1단계에서 헤더에는 「맞춤 조건」 링크가 없다 (패널은 2단계, 글자 메뉴 「회사 설정」은 /company로 간다)', async () => {
     await mountApp({ path: '/bids', restore: 'member' })
-    await openUserMenu()
 
-    const item = activeMenuItems().find((el) => el.textContent.trim() === '맞춤 조건')
-    expect(item, '메뉴에 「맞춤 조건」 항목이 있어야 한다').toBeTruthy()
-    item.click()
-
-    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/company/conditions'))
-    expect(logout).not.toHaveBeenCalled()
+    expect(header().find('a[href="/company/conditions"]').exists()).toBe(false)
+    expect(header().text()).not.toContain('맞춤 조건')
   })
 
-  it('[7] 로그인 360: 서랍에 「마이페이지」 < 「맞춤 조건」 < 「로그아웃」 순서로 있고, 누르면 /company/conditions로 가며 서랍이 닫힌다', async () => {
+  it('[7] 로그인 360: 서랍 「회사 설정」 아래 「회사 프로필」 다음이 「맞춤 조건」이고, 누르면 /company/conditions로 가며 서랍이 닫힌다', async () => {
     await mountApp({ path: '/bids', width: 360, restore: 'member' })
 
     await openDrawer()
-    const titles = drawerTitles()
-    expect(titles).toContain('맞춤 조건')
-    expect(titles.indexOf('맞춤 조건')).toBeGreaterThan(titles.indexOf('마이페이지'))
-    expect(titles.indexOf('맞춤 조건')).toBeLessThan(titles.indexOf('로그아웃'))
+    expect(itemsUnder(drawerOutline(drawer()), '회사 설정')).toEqual(['회사 프로필', '맞춤 조건'])
     expect(isDrawerOpen()).toBe(true)
     await drawerItem('맞춤 조건').trigger('click')
     await flushPromises()
