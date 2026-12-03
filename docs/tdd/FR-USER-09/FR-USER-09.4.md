@@ -1,5 +1,5 @@
 # FR-USER-09.4 회사 정보 지우기
-이슈 #540 · PR (미정, 09.3 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-09.4」](../../requirements/USER.md) · 결정 [D-78](../../decisions/D-78-탈퇴-30일-뒤-지우는-것과-날짜.md) · 커밋 Red b056b7c1 / Green 4311d9a5 · `--fast`
+이슈 #540 · PR #566 (#565 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-09.4」](../../requirements/USER.md) · 결정 [D-78](../../decisions/D-78-탈퇴-30일-뒤-지우는-것과-날짜.md) · 커밋 Red b056b7c1 / Green 4311d9a5 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-03)
 새로 물을 것은 없었다 (D-78, USER.md FR-USER-09 「정한 것」 3·5·7·8번). 지휘자가 정하고 알린 것: `purge()`의 반환값은 그대로 지운 회원 수다 (회사 수는 세지 않는다).
