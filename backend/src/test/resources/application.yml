@@ -22,3 +22,7 @@ auth:
 app:
   name: 공공입찰 알리미
   base-url: http://localhost:5173
+
+member:
+  purge:
+    enabled: false
