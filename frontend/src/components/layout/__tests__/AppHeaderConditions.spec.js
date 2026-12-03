@@ -127,12 +127,12 @@ afterEach(async () => {
 })
 
 describe('FR-USER-04.8 AppHeader 「내 조건」 메뉴', () => {
-  it('[4] 로그인 PC: 사용자 메뉴가 「마이페이지」·「내 조건」·「로그아웃」 순서로 펼쳐진다', async () => {
+  it('[4] 로그인 PC: 사용자 메뉴가 「마이페이지」·「회사 프로필」·「내 조건」·「로그아웃」 순서로 펼쳐진다', async () => {
     await mountApp({ restore: 'member' })
 
     await openUserMenu()
 
-    expect(activeMenuTitles()).toEqual(['마이페이지', '내 조건', '로그아웃'])
+    expect(activeMenuTitles()).toEqual(['마이페이지', '회사 프로필', '내 조건', '로그아웃'])
   })
 
   it('[5] 구성원(MEMBER)으로 로그인해도 PC 사용자 메뉴에 「내 조건」이 있다', async () => {
