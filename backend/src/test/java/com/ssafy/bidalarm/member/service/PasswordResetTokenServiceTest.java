@@ -116,7 +116,8 @@ class PasswordResetTokenServiceTest {
     String lee = service.issue(2L);
     String leeHashBefore = hashOf(2);
 
-    // When
+    // When 60초 제한(08.4)이 지난 뒤 다시 발급
+    clock.set(T1200.plusMinutes(1));
     String kimNew = service.issue(1L);
 
     // Then

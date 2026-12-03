@@ -56,7 +56,8 @@ public class AuthController {
       summary = "비밀번호 재설정 메일 요청: 이메일 → 재설정 링크 메일",
       description =
           "가입된 이메일이면 200(data null)과 함께 링크 메일을 보낸다. 탈퇴한 회원은 200이지만 메일이 없다. "
-              + "가입되지 않은 이메일은 404 EMAIL_NOT_REGISTERED, 이메일 형식 오류는 400 INVALID_INPUT.",
+              + "가입되지 않은 이메일은 404 EMAIL_NOT_REGISTERED, 이메일 형식 오류는 400 INVALID_INPUT. "
+              + "같은 회원이 60초 안에 다시 요청하면 429 TOO_MANY_REQUESTS, 메일 발송에 실패하면 503 MAIL_SEND_FAILED.",
       responses = {
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
             responseCode = "200",
@@ -80,7 +81,33 @@ public class AuthController {
                             value =
                                 "{\"success\": false, \"data\": null, \"error\": "
                                     + "{\"code\": \"EMAIL_NOT_REGISTERED\", "
-                                    + "\"message\": \"가입되지 않은 이메일이에요\"}}")))
+                                    + "\"message\": \"가입되지 않은 이메일이에요\"}}"))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "429",
+            description = "60초 안에 다시 요청 (탈퇴 회원 포함)",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples =
+                        @ExampleObject(
+                            name = "TOO_MANY_REQUESTS",
+                            value =
+                                "{\"success\": false, \"data\": null, \"error\": "
+                                    + "{\"code\": \"TOO_MANY_REQUESTS\", "
+                                    + "\"message\": \"잠시 후 다시 요청해 주세요\"}}"))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "503",
+            description = "메일 발송 실패 (바로 다시 요청할 수 있음)",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples =
+                        @ExampleObject(
+                            name = "MAIL_SEND_FAILED",
+                            value =
+                                "{\"success\": false, \"data\": null, \"error\": "
+                                    + "{\"code\": \"MAIL_SEND_FAILED\", "
+                                    + "\"message\": \"메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요\"}}")))
       })
   @PostMapping("/password-reset/request")
   public ApiResponse<Void> passwordResetRequest(@RequestBody PasswordResetRequest request) {
