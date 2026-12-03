@@ -21,7 +21,7 @@ import {
   watchesBody,
 } from './mypageSummaryTestHelpers'
 
-// FR-MYPAGE-01.2 수용 기준 1·2번: 요청·구역별 상태·순서와 제목. (○시 기준은 .collectedAt, 구역 내용은 .plan·.watches·.conditions)
+// FR-MYPAGE-01.2 수용 기준 1·2번: 요청·구역별 상태·순서와 제목. (h2 순서는 FR-MYPAGE-01.3 수용 기준 3번으로 두 박스 제목이 뒤에 붙는다) (○시 기준은 .collectedAt, 구역 내용은 .plan·.watches·.conditions)
 vi.mock('@/api/plans', () => ({ getBoard: vi.fn() }))
 vi.mock('@/api/companies', () => ({ getConditions: vi.fn() }))
 vi.mock('@/api/watches', () => ({
@@ -189,7 +189,7 @@ describe('FR-MYPAGE-01.2 구역별 로딩·실패 [2]', () => {
 })
 
 describe('FR-MYPAGE-01.2 순서·제목 [3]', () => {
-  it('[3] h1 「입찰 관리」 아래 h2가 「찜한 공고 진행 · N건」 → 「찜한 공고 · 마감순」 → 「맞춤 조건」 순서다', async () => {
+  it('[3] h1 「입찰 관리」 아래 h2가 「찜한 공고 진행 · N건」 → 「찜한 공고 · 마감순」 → 「맞춤 조건」 → 「곧 나올 사전규격」 → 「마감이 가까운 맞춤 공고」 순서다', async () => {
     mockSummaryApis({ board: boardBody([planCard(1, 'NOTICE'), planCard(2, 'NOTICE')]) })
 
     wrapper = await mountSummary()
@@ -199,6 +199,8 @@ describe('FR-MYPAGE-01.2 순서·제목 [3]', () => {
       '찜한 공고 진행 · 2건',
       '찜한 공고 · 마감순',
       '맞춤 조건',
+      '곧 나올 사전규격',
+      '마감이 가까운 맞춤 공고',
     ])
   })
 
@@ -212,6 +214,8 @@ describe('FR-MYPAGE-01.2 순서·제목 [3]', () => {
       '찜한 공고 진행',
       '찜한 공고 · 마감순',
       '맞춤 조건',
+      '곧 나올 사전규격',
+      '마감이 가까운 맞춤 공고',
     ])
   })
 })
