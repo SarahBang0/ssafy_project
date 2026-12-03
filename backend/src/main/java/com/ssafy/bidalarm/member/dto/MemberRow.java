@@ -9,4 +9,5 @@ public record MemberRow(
     String name,
     String role,
     String status,
-    String companyName) {}
+    String companyName,
+    boolean admin) {}
