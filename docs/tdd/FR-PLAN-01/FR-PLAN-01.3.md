@@ -1,5 +1,5 @@
 # FR-PLAN-01.3 보드에 사전규격 찜 포함
-이슈 #334 · PR (미정) · 수용 기준 [PLAN.md 「FR-PLAN-01.3」](../../requirements/PLAN.md) · 결정 D-37 · 커밋 Red 6cd2be2 / Green c25699d · `--fast`
+이슈 #334 · PR #512 · 수용 기준 [PLAN.md 「FR-PLAN-01.3」](../../requirements/PLAN.md) · 결정 D-37 · 커밋 Red 6cd2be2 / Green c25699d · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-03)
 | 질문 | 대안 | 고른 것 | 이유 |
