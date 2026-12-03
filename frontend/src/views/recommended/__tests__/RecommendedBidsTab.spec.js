@@ -1,0 +1,363 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { RouterView } from 'vue-router'
+
+import ApiError from '@/api/ApiError'
+import { refresh } from '@/api/auth'
+import { getRecommendedBids } from '@/api/recommended'
+import BidCardSkeleton from '@/components/BidCardSkeleton.vue'
+import router from '@/router'
+
+// FR-MATCH-01.14 맞춤 공고 탭 (체크리스트 1~11, 12는 사람이 본다)
+// 실제 라우터(@/router)로 /recommended…를 열고, getRecommendedBids는 호출마다 테스트가 쥔 deferred를 돌려주는 목이다.
+vi.mock('@/api/auth')
+vi.mock('@/api/recommended')
+
+const member = {
+  id: 1,
+  name: '홍길동',
+  email: 'a@b.com',
+  role: 'OWNER',
+  companyId: 10,
+  companyName: '테스트(주)',
+}
+const COLLECTED_AT = '2026-12-03T10:00:00+09:00'
+
+function deferred() {
+  let resolve
+  let reject
+  const promise = new Promise((res, rej) => {
+    resolve = res
+    reject = rej
+  })
+  return { promise, resolve, reject }
+}
+
+// 07 BidSummary + score. 제목으로 카드를 구분한다.
+function bid(n, overrides = {}) {
+  return {
+    bidNoticeNo: `R26BK0000000${n}`,
+    bidNoticeOrd: '000',
+    title: `공고 ${n}`,
+    demandAgencyName: '○○시',
+    estimatedPrice: 120000000,
+    budgetAmount: null,
+    closeAt: '2099-12-05T17:00:00+09:00',
+    noticeKind: '등록공고',
+    isNegotiation: false,
+    watched: false,
+    score: 1,
+    ...overrides,
+  }
+}
+
+function body(overrides = {}) {
+  return {
+    items: [bid(1, { score: 3 }), bid(2, { score: 2 }), bid(3, { score: 1 })],
+    page: 1,
+    size: 20,
+    totalCount: 3,
+    collectedAt: COLLECTED_AT,
+    ...overrides,
+  }
+}
+
+let requests
+let wrapper
+
+const calls = () => vi.mocked(getRecommendedBids).mock.calls.map(([params]) => params)
+const url = () => router.currentRoute.value.fullPath
+
+async function mountAt(path) {
+  await router.push('/')
+  await router.push(path)
+  wrapper = mount(RouterView, { attachTo: document.body, global: { plugins: [router] } })
+  await flushPromises()
+}
+
+async function answer(index, response = body()) {
+  expect(requests.length, `${index + 1}번째 호출이 있어야 한다`).toBeGreaterThan(index)
+  requests[index].resolve(response)
+  await flushPromises()
+}
+
+async function fail(index, error) {
+  expect(requests.length, `${index + 1}번째 호출이 있어야 한다`).toBeGreaterThan(index)
+  requests[index].reject(error)
+  await flushPromises()
+}
+
+// 이동이 끝나고 화면이 갱신될 때까지 기다린다
+async function settleAt(path) {
+  await vi.waitFor(() => expect(url()).toBe(path))
+  await flushPromises()
+}
+
+const sortTabs = () => wrapper.findAll('[aria-label="정렬"] [role="tab"]')
+const sortTab = (label) => sortTabs().find((t) => t.text() === label)
+const pageButton = (n) =>
+  wrapper.findAll('.v-pagination button').find((b) => b.text() === String(n))
+const hasPagination = () => wrapper.find('.v-pagination').exists()
+const cardTitles = () => wrapper.findAll('h3').map((h) => h.text())
+const buttonByText = (text) => wrapper.findAll('button').find((b) => b.text() === text)
+const pill = () => wrapper.findAll('.v-chip').find((c) => c.text().endsWith('기준'))
+
+beforeEach(() => {
+  requests = []
+  vi.mocked(refresh).mockResolvedValue({ accessToken: 'a', member })
+  vi.mocked(getRecommendedBids).mockReset()
+  vi.mocked(getRecommendedBids).mockImplementation(() => {
+    const pending = deferred()
+    requests.push(pending)
+    return pending.promise
+  })
+})
+
+afterEach(async () => {
+  wrapper?.unmount()
+  wrapper = undefined
+  await router.replace('/')
+})
+
+describe('RecommendedBidsTab (FR-MATCH-01.14)', () => {
+  describe('불러오기', () => {
+    it('[1] ?sort=latest&page=abc는 { sort: score, page: 1 }로 한 번 부르고 주소는 그대로다', async () => {
+      await mountAt('/recommended?sort=latest&page=abc')
+
+      expect(calls()).toEqual([{ sort: 'score', page: 1 }])
+      expect(url()).toBe('/recommended?sort=latest&page=abc')
+    })
+
+    it('[1] 주소 쿼리가 바뀌면 다시 부르고, 뒤로 가면 앞 조건으로 또 부른다', async () => {
+      await mountAt('/recommended')
+      await router.push('/recommended?sort=price&page=3')
+      await flushPromises()
+      expect(calls()).toEqual([
+        { sort: 'score', page: 1 },
+        { sort: 'price', page: 3 },
+      ])
+
+      router.back()
+      await settleAt('/recommended')
+
+      expect(calls()).toEqual([
+        { sort: 'score', page: 1 },
+        { sort: 'price', page: 3 },
+        { sort: 'score', page: 1 },
+      ])
+    })
+
+    it.each([
+      ['사전규격 탭', '/recommended/pre-specs?page=2'],
+      ['다른 화면', '/watches?page=2'],
+    ])('[1] %s으로 떠나면 맞춤 공고를 다시 부르지 않는다', async (_label, path) => {
+      await mountAt('/recommended?sort=price')
+      await answer(0)
+
+      await router.push(path)
+      await settleAt(path)
+
+      expect(calls()).toEqual([{ sort: 'price', page: 1 }])
+    })
+  })
+
+  describe('로딩', () => {
+    it('[2] 응답 전에는 role=status 문구와 스켈레톤 4개(aria-hidden)가 있고 건수·알약은 없다', async () => {
+      await mountAt('/recommended')
+
+      expect(wrapper.find('[role="status"]').text()).toBe('공고를 불러오는 중이에요')
+      const skeletons = wrapper.findAllComponents(BidCardSkeleton)
+      expect(skeletons).toHaveLength(4)
+      expect(wrapper.find('.v-row').attributes('aria-hidden')).toBe('true')
+      expect(wrapper.text()).not.toMatch(/\d건/)
+      expect(pill()).toBeUndefined()
+    })
+
+    it('[2] 응답이 오면 로딩 문구와 스켈레톤이 사라진다', async () => {
+      await mountAt('/recommended')
+      await answer(0)
+
+      expect(wrapper.find('[role="status"]').exists()).toBe(false)
+      expect(wrapper.findAllComponents(BidCardSkeleton)).toHaveLength(0)
+    })
+  })
+
+  describe('실패', () => {
+    it('[3] 실패하면 RetryNotice가 보이고, 다시 시도는 응답이 올 때까지 막혔다가 성공하면 카드가 보인다', async () => {
+      await mountAt('/recommended')
+      await fail(0, new ApiError({ code: 'INTERNAL', message: 'x', status: 500 }))
+      expect(wrapper.text()).toContain('공고를 불러오지 못했어요')
+
+      await buttonByText('다시 시도').trigger('click')
+      await flushPromises()
+
+      expect(requests).toHaveLength(2)
+      expect(wrapper.text()).toContain('공고를 불러오지 못했어요')
+      expect(buttonByText('다시 시도').attributes('disabled')).toBeDefined()
+
+      await answer(1)
+
+      expect(wrapper.text()).not.toContain('공고를 불러오지 못했어요')
+      expect(cardTitles()).toEqual(['공고 1', '공고 2', '공고 3'])
+    })
+
+    it('[3] 다시 시도가 또 실패하면 RetryNotice가 남고 버튼이 다시 열린다', async () => {
+      await mountAt('/recommended')
+      await fail(0, new ApiError({ code: 'INTERNAL', message: 'x', status: 500 }))
+      await buttonByText('다시 시도').trigger('click')
+      await fail(1, new ApiError({ code: 'INTERNAL', message: 'x', status: 500 }))
+
+      expect(wrapper.text()).toContain('공고를 불러오지 못했어요')
+      expect(buttonByText('다시 시도').attributes('disabled')).toBeUndefined()
+    })
+  })
+
+  describe('건수·기준 시각·제목', () => {
+    it('[4] 성공하면 「3건」과 「12월 3일 10:00 기준」 알약이 보인다', async () => {
+      await mountAt('/recommended')
+      await answer(0)
+
+      expect(wrapper.text()).toContain('3건')
+      expect(pill().text()).toBe('12월 3일 10:00 기준')
+    })
+
+    it('[4] 건수는 천 단위 쉼표다', async () => {
+      await mountAt('/recommended')
+      await answer(0, body({ totalCount: 1234 }))
+
+      expect(wrapper.text()).toContain('1,234건')
+    })
+
+    it('[4] collectedAt이 null이면 알약만 없고 목록은 보인다', async () => {
+      await mountAt('/recommended')
+      await answer(0, body({ collectedAt: null }))
+
+      expect(pill()).toBeUndefined()
+      expect(wrapper.text()).toContain('3건')
+      expect(cardTitles()).toHaveLength(3)
+    })
+
+    it('[11] 화면 읽기용 h2 「맞춤 공고 목록」이 있다', async () => {
+      await mountAt('/recommended')
+      await answer(0)
+
+      expect(wrapper.findAll('h2').map((h) => h.text())).toEqual(['맞춤 공고 목록'])
+    })
+  })
+
+  describe('정렬 바', () => {
+    it('[5] 주소의 sort가 선택돼 있다 (알 수 없는 값이면 점수순)', async () => {
+      await mountAt('/recommended?sort=price')
+      await answer(0)
+      expect(sortTabs().map((t) => t.attributes('aria-selected'))).toEqual([
+        'false',
+        'false',
+        'true',
+      ])
+
+      await router.push('/recommended?sort=latest')
+      await flushPromises()
+      expect(sortTabs().map((t) => t.attributes('aria-selected'))).toEqual([
+        'true',
+        'false',
+        'false',
+      ])
+    })
+
+    it('[5] ?sort=price&page=3에서 「마감순」을 누르면 ?sort=closeAt로 가고 page가 빠진다', async () => {
+      await mountAt('/recommended?sort=price&page=3')
+      await answer(0)
+
+      await sortTab('마감순').trigger('click')
+
+      await settleAt('/recommended?sort=closeAt')
+      expect(calls().at(-1)).toEqual({ sort: 'closeAt', page: 1 })
+    })
+
+    it('[5] 「점수순」을 누르면 쿼리 없는 /recommended로 간다', async () => {
+      await mountAt('/recommended?sort=closeAt&page=2')
+      await answer(0)
+
+      await sortTab('점수순').trigger('click')
+
+      await settleAt('/recommended')
+      expect(calls().at(-1)).toEqual({ sort: 'score', page: 1 })
+    })
+
+    it('[5] 지금 정렬을 누르면 이동도 다시 부르기도 없다', async () => {
+      await mountAt('/recommended?sort=closeAt&page=2')
+      await answer(0)
+
+      await sortTab('마감순').trigger('click')
+      await flushPromises()
+
+      expect(url()).toBe('/recommended?sort=closeAt&page=2')
+      expect(calls()).toHaveLength(1)
+    })
+  })
+
+  describe('카드', () => {
+    it('[6] 서버 순서 그대로이고 카드마다 score 칩이 있다 (score 0은 칩 없음)', async () => {
+      await mountAt('/recommended')
+      await answer(
+        0,
+        body({
+          items: [bid(2, { score: 2 }), bid(1, { score: 0 }), bid(3, { score: 1 })],
+        }),
+      )
+
+      expect(cardTitles()).toEqual(['공고 2', '공고 1', '공고 3'])
+      const matchChips = wrapper.findAll('.v-card').map((card) =>
+        card
+          .findAll('.v-chip')
+          .find((c) => c.text().endsWith('개 일치'))
+          ?.text(),
+      )
+      expect(matchChips).toEqual(['2개 일치', undefined, '1개 일치'])
+    })
+  })
+
+  describe('쪽', () => {
+    it('[8] 총 쪽수가 2 이상이면 쪽 줄이 보이고, 2쪽을 누르면 page만 바뀐다 (sort 그대로)', async () => {
+      await mountAt('/recommended?sort=price')
+      await answer(0, body({ totalCount: 45 }))
+      expect(hasPagination()).toBe(true)
+
+      await pageButton(2).trigger('click')
+
+      await settleAt('/recommended?sort=price&page=2')
+      expect(calls().at(-1)).toEqual({ sort: 'price', page: 2 })
+    })
+
+    it('[8] 총 쪽수가 1이면 쪽 줄이 없다', async () => {
+      await mountAt('/recommended')
+      await answer(0, body({ totalCount: 20 }))
+
+      expect(hasPagination()).toBe(false)
+    })
+
+    it('[9] 쪽 초과면 안내와 「첫 쪽으로」만 있고 쪽 줄은 없다. 누르면 page를 빼고 sort를 남긴다', async () => {
+      await mountAt('/recommended?sort=price&page=9')
+      await answer(0, body({ items: [], page: 9, totalCount: 5 }))
+
+      expect(wrapper.text()).toContain('이 쪽에는 공고가 없어요')
+      expect(hasPagination()).toBe(false)
+      expect(url()).toBe('/recommended?sort=price&page=9') // 자동 이동 없음
+
+      await buttonByText('첫 쪽으로').trigger('click')
+
+      await settleAt('/recommended?sort=price')
+    })
+  })
+
+  describe('빈 목록', () => {
+    it('[10] totalCount 0이면 「표시할 공고가 없어요」이고 쪽 줄은 없다', async () => {
+      await mountAt('/recommended')
+      await answer(0, body({ items: [], totalCount: 0 }))
+
+      expect(wrapper.text()).toContain('표시할 공고가 없어요')
+      expect(wrapper.text()).not.toContain('이 쪽에는 공고가 없어요')
+      expect(hasPagination()).toBe(false)
+    })
+  })
+})

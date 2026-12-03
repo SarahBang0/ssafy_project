@@ -6,6 +6,7 @@ import { formatDeadline } from '@/utils/dateText'
 import { formatPrice } from '@/utils/moneyText'
 
 // FR-BID-01.8 공고 카드. 07 BidSummary 하나를 그린다 (홈·검색·맞춤·찜 공통).
+// score(선택): 맞춤 목록의 점수. 1 이상이면 칩 줄 맨 뒤에 「N개 일치」 칩, 0·null·없음이면 칩 없음 (FR-MATCH-01.14, D-74).
 const props = defineProps({
   bid: { type: Object, required: true },
   // 현재 시각. 안 주면 카드를 그리는 때의 시각.
@@ -16,6 +17,8 @@ const props = defineProps({
   watchBusy: { type: Boolean, default: false },
   // 찜 실패 문구. 없으면 null (문구 자리는 늘 둔다)
   watchMessage: { type: String, default: null },
+  // 맞춤 점수 (관심 키워드·분류 일치 수). 안 주면 칩이 없다.
+  score: { type: Number, default: null },
 })
 
 const emit = defineEmits(['toggle-watch'])
@@ -35,6 +38,16 @@ const price = computed(() => formatPrice(props.bid.estimatedPrice, props.bid.bud
         </v-chip>
         <v-chip v-if="bid.isNegotiation" size="x-small" label color="primary" variant="outlined">
           협상
+        </v-chip>
+        <v-chip
+          v-if="score >= 1"
+          size="x-small"
+          label
+          color="grey-darken-4"
+          variant="flat"
+          class="bid-card__score"
+        >
+          {{ score }}개 일치
         </v-chip>
       </div>
 

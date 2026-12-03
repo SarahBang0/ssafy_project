@@ -1,9 +1,128 @@
 <script setup>
-// 맞춤 목록의 「공고」 탭 자리 (FR-MATCH-01.12). 화면 읽기용 제목만 둔다. 목록은 01.14.
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+
+import BidCard from '@/components/BidCard.vue'
+import BidCardSkeleton from '@/components/BidCardSkeleton.vue'
+import ListPagination from '@/components/ListPagination.vue'
+import RetryNotice from '@/components/RetryNotice.vue'
+import RecommendedSortBar from '@/components/recommended/RecommendedSortBar.vue'
+import { getRecommendedBids } from '@/api/recommended'
+import { useRecommendedList } from '@/composables/useRecommendedList'
+import { parseRecommendedQuery, toRecommendedQuery } from '@/utils/recommendedQuery'
+
+// 맞춤 목록의 「공고」 탭 (FR-MATCH-01.14). 주소 쿼리(sort·page)가 유일한 출처다.
+// 쿼리가 바뀌면(뒤로·앞으로 포함) useRecommendedList.load로 다시 부르고, 정렬·쪽 이동은 router.push로 주소만 바꾼다.
+// 하트 동작은 FR-MATCH-01.16, 빈 목록 안내는 01.15에서 잇는다 (지금은 중립 문구).
+const route = useRoute()
+const router = useRouter()
+const { loading, error, items, totalCount, page, size, collectedAt, load, retry } =
+  useRecommendedList(getRecommendedBids)
+
+const SKELETON_COUNT = 4 // 검색 결과(SearchResultList)와 같은 개수
+
+// 보정한 { sort, page }. 주소는 고쳐 쓰지 않는다.
+const condition = computed(() => parseRecommendedQuery(route.query))
+
+const now = ref(new Date()) // 카드의 마감 계산 기준. 불러올 때마다 새로 잡는다
+
+// 「다시 시도」를 누른 뒤 응답이 올 때까지 true. 이 동안 오류 안내를 두고 버튼을 막는다 (BidSearchView와 같다).
+const retrying = ref(false)
+
+watch(
+  () => route.query,
+  (query) => {
+    if (route.name !== 'recommended') return // 다른 탭·화면으로 떠나는 중
+    now.value = new Date()
+    retrying.value = false
+    load(parseRecommendedQuery(query))
+  },
+  { immediate: true },
+)
+
+watch(loading, (value) => {
+  if (!value) retrying.value = false
+})
+
+function onRetry() {
+  retrying.value = true
+  retry()
+}
+
+const view = computed(() => {
+  if (error.value || retrying.value) return 'error'
+  if (loading.value || page.value === null) return 'loading'
+  if (items.value.length > 0) return 'cards'
+  return totalCount.value > 0 ? 'past-end' : 'empty'
+})
+const ready = computed(() => view.value !== 'error' && view.value !== 'loading')
+const showPagination = computed(
+  () => view.value === 'cards' && Math.ceil(totalCount.value / size.value) >= 2,
+)
+
+function go(changes) {
+  router.push({
+    name: 'recommended',
+    query: toRecommendedQuery({ ...condition.value, ...changes }),
+  })
+}
+
+// 정렬을 바꾸면 쪽은 1 (주소에서 빠진다)
+function onSort(sort) {
+  go({ sort, page: 1 })
+}
 </script>
 
 <template>
   <section>
     <h2 class="d-sr-only">맞춤 공고 목록</h2>
+
+    <RecommendedSortBar
+      class="mb-4"
+      :sort="condition.sort"
+      :total-count="ready ? totalCount : null"
+      :collected-at="ready ? collectedAt : null"
+      @update:sort="onSort"
+    />
+
+    <!-- 로딩: 읽기 프로그램에는 한 번만 알리고, 스켈레톤은 감춘다 -->
+    <template v-if="view === 'loading'">
+      <div role="status">
+        <span class="d-sr-only">공고를 불러오는 중이에요</span>
+      </div>
+      <v-row aria-hidden="true">
+        <v-col v-for="n in SKELETON_COUNT" :key="n" cols="12">
+          <BidCardSkeleton />
+        </v-col>
+      </v-row>
+    </template>
+
+    <RetryNotice v-else-if="view === 'error'" :retrying="retrying" @retry="onRetry" />
+
+    <v-row v-else-if="view === 'cards'">
+      <v-col v-for="bid in items" :key="bid.bidNoticeNo" cols="12">
+        <BidCard :bid="bid" :now="now" :score="bid.score" />
+      </v-col>
+    </v-row>
+
+    <!-- 쪽 초과: 자동으로 옮기지 않고 버튼을 눌러야 첫 쪽으로 간다 (sort는 남긴다) -->
+    <div v-else-if="view === 'past-end'" class="text-center py-8">
+      <p class="text-body-1 mb-4">이 쪽에는 공고가 없어요</p>
+      <v-btn color="grey-darken-4" @click="go({ page: 1 })">첫 쪽으로</v-btn>
+    </div>
+
+    <!-- 빈 목록: 01.15가 조건 안내로 바꾼다 -->
+    <div v-else class="text-center py-8">
+      <p class="text-body-1">표시할 공고가 없어요</p>
+    </div>
+
+    <div v-if="showPagination" class="d-flex justify-center">
+      <ListPagination
+        :page="page"
+        :size="size"
+        :total-count="totalCount"
+        @update:page="go({ page: $event })"
+      />
+    </div>
   </section>
 </template>
