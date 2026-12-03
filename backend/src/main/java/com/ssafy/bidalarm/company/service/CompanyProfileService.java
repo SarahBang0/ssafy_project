@@ -12,7 +12,7 @@ import com.ssafy.bidalarm.member.mapper.MemberMapper;
 import java.util.List;
 import org.springframework.stereotype.Service;
 
-/** 회사 프로필 조회·저장. FR-USER-03.2·03.4 */
+/** 회사 프로필 조회·저장. FR-USER-03.2·03.4·03.5 */
 @Service
 public class CompanyProfileService {
 
@@ -34,6 +34,9 @@ public class CompanyProfileService {
     MemberInfo member = memberMapper.findActiveInfoById(memberId);
     if (member == null) {
       throw new BusinessException(ErrorCode.UNAUTHORIZED);
+    }
+    if (!"OWNER".equals(member.role())) {
+      throw new BusinessException(ErrorCode.FORBIDDEN, "대표만 수정할 수 있어요");
     }
     if (request == null) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);

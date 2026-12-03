@@ -73,15 +73,15 @@ class RecommendedBidReaderSortTest {
   // 케이스 2
   @Test
   void CLOSE_AT은_마감이_빠른순이고_같으면_점수_공고번호순이며_마감_없음은_뒤다() {
-    fixture.insert("C7", "000", "ACTIVE", "제목", "2026-12-03 10:00:00");
-    fixture.insert("C2", "000", "ACTIVE", "제목", "2026-12-04 10:00:00");
-    fixture.insert("C5", "000", "ACTIVE", "AI 제목", "2026-12-05 18:00:00");
-    fixture.insert("C3", "000", "ACTIVE", "AI 제목", "2026-12-05 18:00:00");
-    fixture.insert("C4", "000", "ACTIVE", "제목", "2026-12-05 18:00:00");
-    fixture.insert("C1", "000", "ACTIVE", "AI 제목", null);
-    fixture.insert("C6", "000", "ACTIVE", "제목", null);
+    fixture.insert("C7", "000", "ACTIVE", "AI 제목", "2026-12-03 10:00:00");
+    fixture.insert("C2", "000", "ACTIVE", "AI 제목", "2026-12-04 10:00:00");
+    fixture.insert("C5", "000", "ACTIVE", "AI 구축", "2026-12-05 18:00:00");
+    fixture.insert("C3", "000", "ACTIVE", "AI 구축", "2026-12-05 18:00:00");
+    fixture.insert("C4", "000", "ACTIVE", "AI 제목", "2026-12-05 18:00:00");
+    fixture.insert("C1", "000", "ACTIVE", "AI 구축", null);
+    fixture.insert("C6", "000", "ACTIVE", "AI 제목", null);
 
-    RecommendedBidResult result = read(include("AI"), RecommendedBidSort.CLOSE_AT, 1, 100);
+    RecommendedBidResult result = read(include("AI", "구축"), RecommendedBidSort.CLOSE_AT, 1, 100);
 
     assertThat(bidNos(result)).containsExactly("C7", "C2", "C3", "C5", "C4", "C1", "C6");
   }
@@ -101,15 +101,15 @@ class RecommendedBidReaderSortTest {
   // 케이스 4
   @Test
   void PRICE는_표시_금액_큰순이고_같으면_점수_공고번호순이며_금액_없음은_뒤다() {
-    fixture.insertWithAmount("P2", "제목", 0L, 300_000_000L);
-    fixture.insertWithAmount("P5", "제목", 200_000_000L, 900_000_000L);
-    fixture.insertWithAmount("P4", "AI 제목", 100_000_000L, null);
-    fixture.insertWithAmount("P7", "AI 제목", 100_000_000L, null);
-    fixture.insertWithAmount("P1", "제목", 100_000_000L, null);
-    fixture.insertWithAmount("P3", "AI 제목", 1L, 1L);
-    fixture.insertWithAmount("P6", "제목", null, null);
+    fixture.insertWithAmount("P2", "AI 제목", 0L, 300_000_000L);
+    fixture.insertWithAmount("P5", "AI 제목", 200_000_000L, 900_000_000L);
+    fixture.insertWithAmount("P4", "AI 구축", 100_000_000L, null);
+    fixture.insertWithAmount("P7", "AI 구축", 100_000_000L, null);
+    fixture.insertWithAmount("P1", "AI 제목", 100_000_000L, null);
+    fixture.insertWithAmount("P3", "AI 구축", 1L, 1L);
+    fixture.insertWithAmount("P6", "AI 제목", null, null);
 
-    RecommendedBidResult result = read(include("AI"), RecommendedBidSort.PRICE, 1, 100);
+    RecommendedBidResult result = read(include("AI", "구축"), RecommendedBidSort.PRICE, 1, 100);
 
     assertThat(bidNos(result)).containsExactly("P2", "P5", "P4", "P7", "P1", "P3", "P6");
   }

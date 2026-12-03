@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 회사 프로필·조건 API. FR-USER-03.2·03.4·04.1 */
+/** 회사 프로필·조건 API. FR-USER-03.2·03.4·03.5·04.1 */
 @RestController
 @RequestMapping("/api/companies")
 public class CompanyController {
@@ -48,6 +48,12 @@ public class CompanyController {
        "error": {"code": "UNAUTHORIZED", "message": "로그인이 필요해요"}}
       """;
 
+  private static final String FORBIDDEN_EXAMPLE =
+      """
+      {"success": false, "data": null,
+       "error": {"code": "FORBIDDEN", "message": "대표만 수정할 수 있어요"}}
+      """;
+
   private final CompanyConditionService conditionService;
   private final CompanyProfileService profileService;
 
@@ -69,6 +75,7 @@ public class CompanyController {
               + " 이름은 필수이고 앞뒤 공백을 지운다. 사업자번호는 숫자 10자리(하이픈은 지우고 저장)이고,"
               + " 소재 지역은 정해진 목록에서만, 업종은 100자까지 쓸 수 있다."
               + " 사업자번호·지역·업종은 비우거나 null로 보내면 비운 채로 저장된다."
+              + " 대표(OWNER)만 저장할 수 있고, 구성원은 403이다."
               + " 값이 올바르지 않거나 본문이 없으면 400이다."
               + " 면허(licenses)는 아직 저장하지 않으며 응답에서 늘 빈 배열이다.",
       requestBody =
@@ -98,7 +105,14 @@ public class CompanyController {
             content =
                 @Content(
                     mediaType = "application/json",
-                    examples = @ExampleObject(name = "인증 실패", value = UNAUTHORIZED_EXAMPLE)))
+                    examples = @ExampleObject(name = "인증 실패", value = UNAUTHORIZED_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "403",
+            description = "대표가 아닌 구성원",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "대표 아님", value = FORBIDDEN_EXAMPLE)))
       })
   @PutMapping("/me")
   public ApiResponse<CompanyProfile> saveProfile(

@@ -10,7 +10,7 @@ import java.time.ZoneId;
 import java.util.List;
 import org.springframework.stereotype.Service;
 
-/** 기본 거르기를 통과한 맞춤 공고 조회 (FR-MATCH-01.1~01.3·01.9). */
+/** 기본 거르기를 통과한 맞춤 공고 조회 (FR-MATCH-01.1~01.3·01.9·01.19). */
 @Service
 public class RecommendedBidReader {
 
@@ -34,9 +34,9 @@ public class RecommendedBidReader {
     Long budgetMax = conditions.budgetMax();
     List<List<String>> includeWords = KeywordWords.toKeywordWords(conditions.includeKeywords());
     List<String> categories = conditions.categories() == null ? List.of() : conditions.categories();
-    int budgetScore = budgetMin != null || budgetMax != null ? 1 : 0;
     return new RecommendedBidResult(
-        mapper.count(now, negotiationCode, excludeWords, budgetMin, budgetMax),
+        mapper.count(
+            now, negotiationCode, excludeWords, budgetMin, budgetMax, includeWords, categories),
         mapper.find(
             now,
             negotiationCode,
@@ -45,7 +45,6 @@ public class RecommendedBidReader {
             budgetMax,
             includeWords,
             categories,
-            budgetScore,
             sort,
             size,
             offset));
