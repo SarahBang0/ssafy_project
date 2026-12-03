@@ -1,5 +1,5 @@
 # FR-ADMIN-01.3 관리자 전용 조회 API
-이슈 #528 · PR (미정, #532·#534 위에 쌓음) · 수용 기준 [ADMIN.md 「FR-ADMIN-01.3」](../../requirements/ADMIN.md) · 결정 D-77 · 커밋 Red (미정) / Green (미정) · `--fast`
+이슈 #528 · PR (미정) · 수용 기준 [ADMIN.md 「FR-ADMIN-01.3」](../../requirements/ADMIN.md) · 결정 D-77 · 커밋 Red 63117863 / Green 64f578f8 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-03)
 | 질문 | 대안 | 고른 것 | 이유 |
@@ -20,3 +20,9 @@ H2 + MockMvc, `admin/controller/CollectLogListApiTest` (실제 서비스·매퍼
 | 6 | 정상 | 종류·상태가 섞인 이력, 관리자 | `jobType`+`status`+`page=2`+`size=1` / `size=100` | 거른 것 중 두 번째 1건, `totalCount`는 거른 수 / 200 |
 | 7 | 예외 | 관리자 | `page=0` · `size=0` · `size=101` · `page=a` · `size=a` · `jobType=bid` · `jobType= BID`(앞 공백) · `status=FAILED `(뒤 공백) · `status=DONE` | 모두 400 `INVALID_INPUT` |
 | 8 | 예외 | 관리자가 아닌 회원 | `size=101` / `jobType=bid` / `page=a` | 403 / 403 / 400 |
+
+## 결과
+새 테스트 20/20 통과 (케이스 8개, 케이스 2는 처음부터 통과한 회귀 보호), develop을 받은 뒤 백엔드 전체 1649개 통과 · Green 1회 · 리뷰 ✅ 승인, 반려 0 · 범위 밖 발견 없음
+- 리뷰에서 관리자 확인을 일부러 지우니 20개 중 4개가 실패했다 (되돌림)
+- 리팩터링 제안 적용 안 함: 종류 목록을 `CollectJobType`에서 만들기. 값이 둘뿐이고 `admin`이 수집 서비스 패키지에 기대게 된다
+- 로컬 MySQL 8.4.11 확인: 401·403·관리자 지정과 해제·순서·걸린 시간·거르기·`page` 최댓값·소문자 400 모두 통과. 로컬 이력이 성공 4건뿐이라 실패 이력의 오류 글은 H2로만 봤다
