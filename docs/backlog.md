@@ -133,6 +133,7 @@
 | 2026-12-03 | FR-BID-03.10 | 상세 공고 정보 표 라벨(`BidDetailInfo.vue` th)과 4칸 라벨(`BidDetailSummary.vue`)이 `text-caption`(12px)이라 값(14px)보다 작고 흐리다. 와이어프레임 03은 라벨·값이 같은 크기다. 라벨을 `text-body-2` 회색으로 맞출지 정한다 (12/03 1차 점검) | 개선 | |
 | 2026-12-03 | FR-WATCH-02.3 | 상세 메모가 와이어프레임 03(첨부 아래 「내 메모」 구역)과 달리 찜 버튼 바로 아래 한 줄이다. WATCH-02.3 수용 기준에 자리가 없어 생긴 차이다. 지금 자리로 둘지 와이어프레임을 고칠지 정한다 (12/03 1차 점검) | 개선 | |
 | 2026-12-03 | FR-MYPAGE-01 | 06 대시보드 호출은 `GET /api/pre-specs/recommended?size=3`·`GET /api/bids/recommended?sort=closeAt&size=3`인데, `api/recommended.js`는 「size는 보내지 않는다」(MATCH 정한 것 16번대)라 그대로는 3건만 받을 수 없다. MYPAGE-01 `/req`에서 함수에 `size`를 더할지, 첫 쪽을 받아 앞 3건만 쓸지 정한다 (12/03 1차 점검) | 설계 | |
+| 2026-12-03 | FR-USER-03.10 | 서버 공백 범위(`Character.isWhitespace`)로 앞뒤를 지우는 함수가 `utils/companyProfileForm.js`에도 생겨 네 곳(`WatchMemoLine.vue`·`utils/planChecklistTitle.js`·`utils/conditionForm.js`·이 파일)이 됐다. 2026-12-02 FR-USER-04 줄(공통 유틸로 합치기)에 이 파일도 넣는다 (TDD 기록 빈틈 질문 A) | 개선 | |
 
 ## 방지은
 
