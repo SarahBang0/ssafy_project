@@ -1,5 +1,5 @@
 # FR-PLAN-02.1 체크리스트 조회
-이슈 #337 · PR (미정) · 수용 기준 [PLAN.md 「FR-PLAN-02.1」](../../requirements/PLAN.md) · 결정 D-37 · 커밋 Red cbdd202 / Green f6bf458 · `--fast`
+이슈 #337 · PR #501 · 수용 기준 [PLAN.md 「FR-PLAN-02.1」](../../requirements/PLAN.md) · 결정 D-37 · 커밋 Red cbdd202 / Green f6bf458 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-03)
 사용자에게 물을 빈틈 없음 (수용 기준이 정렬·빈 목록·404·400·포기한 카드를 모두 정함). 지휘자가 정해 케이스 표와 함께 승인받았다:
