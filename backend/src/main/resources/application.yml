@@ -41,3 +41,8 @@ mybatis:
 auth:
   jwt:
     secret: ${JWT_SECRET:}
+
+# 탈퇴 30일 지난 회원을 매일 0시와 앱을 켤 때 지운다 (FR-USER-09.5)
+member:
+  purge:
+    enabled: true
