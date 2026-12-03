@@ -440,12 +440,13 @@ describe('WatchListView (FR-WATCH-03.7)', () => {
       ])
     })
 
-    it('[14] 화면 어디에도 「보드에서 보기」가 없다', async () => {
+    // FR-PLAN-01.12로 바뀜: 포기하지 않은 카드에 「보드에서 보기」가 생겼다 (새 테스트는 WatchListView.giveUp.spec.js [5])
+    it('[14] 포기하지 않은 카드마다 「보드에서 보기」가 있다 (FR-PLAN-01.12로 바뀜)', async () => {
       await mountAt('/watches')
       await answer(0)
 
       expect(cards()).toHaveLength(3)
-      expect(wrapper.text()).not.toContain('보드에서 보기')
+      expect(wrapper.text().match(/보드에서 보기/g)).toHaveLength(3)
     })
   })
 })

@@ -7,12 +7,15 @@ import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import WatchCard from '@/components/watch/WatchCard.vue'
+import { undoGiveUp } from '@/api/plans'
 import { unwatchBid, unwatchPreSpec } from '@/api/watches'
 import { useWatchList } from '@/composables/useWatchList'
 import { formatCollectedAt } from '@/utils/dateText'
+import { undoGiveUpFailureMessage } from '@/utils/watchMessage'
 
 // 찜 목록 화면 (FR-WATCH-03.5 제목, FR-WATCH-03.7 목록). 주소(route.query.page)가 유일한 출처다.
 // 쪽이 바뀌면 useWatchList.load로 다시 부르고, 쪽 이동은 router.push로 주소만 바꾼다.
+// FR-PLAN-01.12 카드 왼쪽 아래: 포기한 카드는 「포기 되돌리기」(undoGiveUp, 성공하면 그 카드만 갱신), 아닌 카드는 「보드에서 보기」(/plans).
 // FR-WATCH-03.8 카드 동작: 찜 해제(확인 창 → DELETE → 같은 쪽 다시 부르기)와 메모 저장·사라진 찜 처리를 카드와 연결한다.
 const route = useRoute()
 const router = useRouter()
@@ -90,6 +93,26 @@ async function confirmUnwatch() {
   }
 }
 
+// FR-PLAN-01.12 포기 되돌리기: 확인 없이 한 번 보내고, 성공하면 다시 부르지 않고 그 카드의 포기 표시·단계만 바꾼다
+const undoBusyIds = ref({}) // watchId → true. 되돌리기 요청 중인 카드
+const undoErrors = ref({}) // watchId → 실패 문구
+
+async function undoGiveUpOf(item) {
+  const id = item.watchId
+  if (undoBusyIds.value[id]) return // 요청 중에는 무시
+  undoBusyIds.value = { ...undoBusyIds.value, [id]: true }
+  undoErrors.value = { ...undoErrors.value, [id]: '' }
+  try {
+    const result = await undoGiveUp(id)
+    item.gaveUpAt = null
+    item.stage = result.stage
+  } catch (error) {
+    undoErrors.value = { ...undoErrors.value, [id]: undoGiveUpFailureMessage(error) }
+  } finally {
+    undoBusyIds.value = { ...undoBusyIds.value, [id]: false }
+  }
+}
+
 // 메모 저장 성공: 다시 부르지 않고 그 카드의 메모만 바꾼다
 function onMemoSaved(item, memo) {
   item.memo = memo
@@ -149,7 +172,24 @@ function goPage(next) {
             @unwatch="askUnwatch"
             @memo-saved="onMemoSaved(item, $event)"
             @watch-gone="onWatchGone"
-          />
+          >
+            <template #actions>
+              <template v-if="item.gaveUpAt !== null && item.gaveUpAt !== undefined">
+                <v-btn
+                  size="small"
+                  variant="outlined"
+                  :loading="Boolean(undoBusyIds[item.watchId])"
+                  @click="undoGiveUpOf(item)"
+                >
+                  포기 되돌리기
+                </v-btn>
+                <span v-if="undoErrors[item.watchId]" class="text-caption text-error" role="alert">
+                  {{ undoErrors[item.watchId] }}
+                </span>
+              </template>
+              <v-btn v-else size="small" variant="text" to="/plans">보드에서 보기</v-btn>
+            </template>
+          </WatchCard>
         </v-col>
       </v-row>
       <div class="d-flex justify-center">

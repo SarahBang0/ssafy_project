@@ -9,3 +9,11 @@ const MESSAGES = {
 export function watchFailureMessage(kind) {
   return Object.hasOwn(MESSAGES, kind) ? MESSAGES[kind] : null
 }
+
+// FR-PLAN-01.12 내 찜 카드의 「포기 되돌리기」 실패 문구. error: undoGiveUp이 던진 오류(ApiError). 404면 찾을 수 없는 찜, 그 밖은 일반 실패.
+const UNDO_GIVE_UP_NOT_FOUND = '찾을 수 없는 찜이에요'
+const UNDO_GIVE_UP_FAILED = '되돌리지 못했어요'
+
+export function undoGiveUpFailureMessage(error) {
+  return error?.status === 404 ? UNDO_GIVE_UP_NOT_FOUND : UNDO_GIVE_UP_FAILED
+}
