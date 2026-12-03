@@ -24,7 +24,8 @@ const EMAIL_TAKEN = '이미 가입된 이메일이에요'
 const EMAIL_UNCHECKED = '이메일 중복 확인을 해 주세요'
 const TRY_LATER = '잠시 후 다시 시도해 주세요'
 const FORM_INVALID = '입력한 내용을 다시 확인해 주세요'
-const SUCCESS_PATH = '/recommended'
+// 가입 뒤에는 회사 프로필로 보낸다. from=signup이면 저장한 뒤 내 조건으로 간다 (USER-01 정한 것 14번, USER-03 프론트 정한 것 33번)
+const SUCCESS_PATH = '/company?from=signup'
 
 // 서버 400 message가 01.1 문구와 글자까지 같으면 그 칸 문구로 본다 (정한 것 18번)
 const SERVER_FIELD_BY_MESSAGE = {
