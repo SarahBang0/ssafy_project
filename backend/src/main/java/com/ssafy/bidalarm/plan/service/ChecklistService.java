@@ -65,6 +65,13 @@ public class ChecklistService {
     return saved;
   }
 
+  /** 항목 삭제. FR-PLAN-02.4 */
+  public void delete(AuthMember authMember, long itemId) {
+    if (checklistMapper.deleteItem(itemId, authMember.companyId()) == 0) {
+      throw new BusinessException(ErrorCode.WATCH_NOT_FOUND);
+    }
+  }
+
   /** 제목 검사·정리(찜 확인보다 먼저). 비거나 100자(코드포인트) 초과면 400. */
   private String cleanTitle(ChecklistAddRequest request) {
     if (request == null || !request.hasTextTitle()) {
