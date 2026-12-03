@@ -19,6 +19,7 @@ public class PasswordResetTokenService {
 
   private static final int TOKEN_BYTES = 32;
   private static final long VALID_MINUTES = 30;
+  private static final long REISSUE_SECONDS = 60;
 
   private final SecureRandom random = new SecureRandom();
   private final PasswordResetTokenMapper mapper;
@@ -37,10 +38,17 @@ public class PasswordResetTokenService {
     LocalDateTime createdAt = now();
     LocalDateTime expiresAt = createdAt.plusMinutes(VALID_MINUTES);
     String hash = sha256(raw);
-    if (mapper.update(memberId, hash, expiresAt, createdAt) == 0) {
+    // 60초가 지난 행만 고친다. 0행이면 행이 없거나 아직 60초 전: 없으면 넣고, 있으면 중복 키 예외.
+    if (mapper.update(memberId, hash, expiresAt, createdAt, createdAt.minusSeconds(REISSUE_SECONDS))
+        == 0) {
       mapper.insert(memberId, hash, expiresAt, createdAt);
     }
     return raw;
+  }
+
+  /** 그 요청의 토큰(원문)만 지운다. 이미 다른 토큰으로 바뀌었으면 아무것도 지우지 않는다. */
+  public void delete(String token) {
+    mapper.deleteByHash(sha256(token));
   }
 
   /** 원문이 유효(존재·만료 전)하면 회원 id. */
