@@ -1,5 +1,5 @@
 # FR-PLAN-02.3 체크리스트 항목 수정
-이슈 #339 · PR (미정, 02.2 위에 쌓음) · 수용 기준 [PLAN.md 「FR-PLAN-02.3」](../../requirements/PLAN.md) · 결정 D-37 · 커밋 Red 3828c20 / Green 290f43f · `--fast`
+이슈 #339 · PR #509 (#508 위에 쌓음) · 수용 기준 [PLAN.md 「FR-PLAN-02.3」](../../requirements/PLAN.md) · 결정 D-37 · 커밋 Red 3828c20 / Green 290f43f · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-03)
 사용자가 남은 PLAN 서버를 한 번에 돌려 달라고 해서 지휘자가 정하고 PR 전에 모아 보고한다.
