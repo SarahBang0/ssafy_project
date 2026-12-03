@@ -1,5 +1,5 @@
 # FR-ADMIN-01.2 수집 이력 꺼내기 (서비스·매퍼)
-이슈 #527 · PR (미정) · 수용 기준 [ADMIN.md 「FR-ADMIN-01.2」](../../requirements/ADMIN.md) · 결정 D-77 · 커밋 Red c0b934cb / Green 8f20db32 · `--fast`
+이슈 #527 · PR #534 · 수용 기준 [ADMIN.md 「FR-ADMIN-01.2」](../../requirements/ADMIN.md) · 결정 D-77 · 커밋 Red c0b934cb / Green 8f20db32 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-03)
 | 질문 | 대안 | 고른 것 | 이유 |
