@@ -200,6 +200,7 @@ describe('CompanyProfileView 저장 (FR-USER-03.13)', () => {
         businessNo: '9876543210',
         region: '서울특별시 강남구',
         industry: '제조업',
+        licenses: [],
       })
       w.unmount()
     })
@@ -217,6 +218,7 @@ describe('CompanyProfileView 저장 (FR-USER-03.13)', () => {
         businessNo: null,
         region: null,
         industry: null,
+        licenses: [],
       })
       w.unmount()
     })
