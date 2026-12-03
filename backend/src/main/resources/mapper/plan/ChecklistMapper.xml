@@ -53,4 +53,12 @@
     WHERE id = #{itemId}
       AND watch_id IN (SELECT id FROM watch WHERE company_id = #{companyId})
   </delete>
+  <!-- 찜 직후 기본 항목 4개를 한 문장으로 넣는다 (FR-PLAN-02.5) -->
+  <insert id="insertDefaultItems">
+    INSERT INTO plan_checklist_item (watch_id, title, done, sort_order) VALUES
+      (#{watchId}, '서류 확인', FALSE, 1),
+      (#{watchId}, '제안서', FALSE, 2),
+      (#{watchId}, '가격 결정', FALSE, 3),
+      (#{watchId}, '투찰', FALSE, 4)
+  </insert>
 </mapper>

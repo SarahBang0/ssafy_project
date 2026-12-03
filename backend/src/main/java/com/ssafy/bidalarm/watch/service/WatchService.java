@@ -24,6 +24,9 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <p>일부러 {@code @Transactional}을 붙이지 않는다. 붙이면 MySQL(기본 격리 수준 REPEATABLE READ)에서 UK 충돌 뒤의 다시 읽기가 첫
  * SELECT 때의 스냅샷을 봐서, 동시 요청이 방금 넣은 행이 보이지 않고 500이 난다. 테스트 H2는 READ COMMITTED라 {@code
  * WatchAddRaceTest}·{@code WatchPreSpecAddRaceTest}로는 잡히지 않으니 이 주석이 안전장치다 (#302 리뷰).
+ *
+ * <p>찜 INSERT와 기본 체크리스트 항목 INSERT 둘만 {@link TransactionTemplate}으로 묶어, 항목 저장이 실패하면 찜도 남기지 않는다. 조회와
+ * 충돌 뒤 다시 읽기는 트랜잭션 밖에 둔다 (FR-PLAN-02.5).
  */
 @Service
 public class WatchService {
@@ -89,7 +92,12 @@ public class WatchService {
     }
     GeneratedWatchId generated = new GeneratedWatchId();
     try {
-      target.insert().accept(generated);
+      // 찜 INSERT와 기본 항목 INSERT 둘만 한 트랜잭션이다. catch는 트랜잭션 밖이라 다시 읽기는 새 스냅샷을 본다.
+      transactionTemplate.executeWithoutResult(
+          status -> {
+            target.insert().accept(generated);
+            checklistMapper.insertDefaultItems(generated.getId());
+          });
     } catch (DuplicateKeyException e) {
       // 동시 요청이 먼저 넣었다: 그 행을 다시 읽어 200으로 답한다.
       WatchRef winner = target.find().get();
