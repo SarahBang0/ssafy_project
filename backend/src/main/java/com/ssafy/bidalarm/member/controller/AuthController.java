@@ -52,7 +52,36 @@ public class AuthController {
     this.passwordResetService = passwordResetService;
   }
 
-  /** 비밀번호 재설정 메일 요청. FR-USER-08.3 */
+  @Operation(
+      summary = "비밀번호 재설정 메일 요청: 이메일 → 재설정 링크 메일",
+      description =
+          "가입된 이메일이면 200(data null)과 함께 링크 메일을 보낸다. 탈퇴한 회원은 200이지만 메일이 없다. "
+              + "가입되지 않은 이메일은 404 EMAIL_NOT_REGISTERED, 이메일 형식 오류는 400 INVALID_INPUT.",
+      responses = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "성공",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples =
+                        @ExampleObject(
+                            name = "요청 성공",
+                            value = "{\"success\": true, \"data\": null, \"error\": null}"))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "404",
+            description = "가입되지 않은 이메일",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples =
+                        @ExampleObject(
+                            name = "EMAIL_NOT_REGISTERED",
+                            value =
+                                "{\"success\": false, \"data\": null, \"error\": "
+                                    + "{\"code\": \"EMAIL_NOT_REGISTERED\", "
+                                    + "\"message\": \"가입되지 않은 이메일이에요\"}}")))
+      })
   @PostMapping("/password-reset/request")
   public ApiResponse<Void> passwordResetRequest(@RequestBody PasswordResetRequest request) {
     passwordResetService.request(request.email());
