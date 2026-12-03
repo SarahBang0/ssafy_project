@@ -910,7 +910,7 @@ describe('SignupView 가입 제출 (FR-USER-01.8)', () => {
   })
 
   describe('[5] 성공', () => {
-    it('[5] 201 → setLogin(응답) 정확히 한 번 → router.replace(/recommended) 한 번 (이 순서)', async () => {
+    it('[5] 201 → setLogin(응답) 정확히 한 번 → router.replace(/company?from=signup) 한 번 (이 순서)', async () => {
       signupMock().mockResolvedValue(signupResult)
       await readyToSubmit()
       const setLogin = vi.spyOn(useAuthStore(), 'setLogin')
@@ -920,7 +920,7 @@ describe('SignupView 가입 제출 (FR-USER-01.8)', () => {
       expect(setLogin).toHaveBeenCalledTimes(1)
       expect(setLogin).toHaveBeenCalledWith(signupResult)
       expect(replaceSpy).toHaveBeenCalledTimes(1)
-      expect(replaceSpy).toHaveBeenCalledWith('/recommended')
+      expect(replaceSpy).toHaveBeenCalledWith('/company?from=signup')
       expect(setLogin.mock.invocationCallOrder[0]).toBeLessThan(
         replaceSpy.mock.invocationCallOrder[0],
       )
@@ -1130,6 +1130,7 @@ describe('SignupView 조립 (FR-USER-01.9)', () => {
         { path: '/signup', component: SignupView },
         { path: '/login', component: page },
         { path: '/recommended', component: page },
+        { path: '/company', component: page },
         { path: '/bids/:bidNo', component: page },
         { path: '/:pathMatch(.*)*', component: page },
       ],
@@ -1207,7 +1208,7 @@ describe('SignupView 조립 (FR-USER-01.9)', () => {
     expect(loginLink().attributes('href')).toBe('/login')
   })
 
-  it('[8] redirect가 있어도 가입 성공은 /recommended로 한 번만 replace한다', async () => {
+  it('[8] redirect가 있어도 가입 성공은 /company?from=signup으로 한 번만 replace한다', async () => {
     signupMock().mockResolvedValue(signupResult)
     await mountAt('/signup?redirect=/bids/R1')
     await fillAll()
@@ -1216,6 +1217,6 @@ describe('SignupView 조립 (FR-USER-01.9)', () => {
     await flush()
 
     expect(replaceSpy).toHaveBeenCalledTimes(1)
-    expect(replaceSpy).toHaveBeenCalledWith('/recommended')
+    expect(replaceSpy).toHaveBeenCalledWith('/company?from=signup')
   })
 })
