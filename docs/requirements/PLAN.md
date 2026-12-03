@@ -102,7 +102,7 @@ D-26: PLAN-02의 D-day·진행률은 `/tdd` (WBS 5.1.9). 밀리면 PLAN-02는 �
   1. 사전규격 찜은 `targetType: PRE_SPEC`, `preSpecNo` = 번호, `bidNoticeNo: null`, `title` = 사업명, `closeAt` = 의견 마감(`pre_spec.opinion_close_at`), `closed`는 의견 마감 기준, `canceled: false`.
   2. 시작 칸은 찜 생성 때 저장된 `PRE_SPEC`이다. 포기한 사전규격 찜은 나오지 않는다.
   3. 공고 찜·사전규격 찜이 섞여도 정렬 규칙은 01.2와 같다 (사전규격은 `closeAt`이 `null`일 수 있어 맨 뒤).
-  4. `pre_spec` 행이 없는 비정상 찜은 그 카드만 빼고 WARN (정한 것 15번).
+  4. `pre_spec` 행이 없는 비정상 찜은 그 카드만 빼고 WARN (정한 것 15번). → 12/03 사용자 결정: 외래 키 `fk_watch_pre_spec`이 그런 찜을 막으므로 따로 처리하지 않는다 (내 찜 목록과 같다). 공고 찜의 WARN은 01.1 그대로다.
   5. 체크리스트 수는 공고 찜과 같은 방식으로 센다.
 - 확인 필요: 테스트는 `pre_spec`을 H2에 직접 넣는다. 응답 DTO는 `PlanCard`에 필요한 필드만 담고 `PreSpecSummary`를 그대로 내보내지 않는다.
 

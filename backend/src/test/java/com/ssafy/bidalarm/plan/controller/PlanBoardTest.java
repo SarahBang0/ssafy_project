@@ -36,8 +36,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 /**
  * FR-PLAN-01.1 보드 조회 뼈대 {@code GET /api/plans}. 공고 찜만, 회사 단위, 포기 제외, 최신 차수 카드, 체크리스트 집계 한 번, 데이터 이상
- * 걸러내기 (케이스 1~10). 사전규격 찜은 01.3이 채운다. 2·9번은 01.2(케이스 7)에서 마감순 정렬·closed·canceled 규칙으로 바꿨고, 경계는
- * {@link PlanBoardSortTest}가 확인한다.
+ * 걸러내기 (케이스 1~10). 사전규격 찜은 01.3({@link PlanBoardPreSpecTest})이 채운다. 2·9번은 01.2(케이스 7)에서 마감순
+ * 정렬·closed·canceled 규칙으로 바꿨고, 경계는 {@link PlanBoardSortTest}가 확인한다.
  */
 @ExtendWith(OutputCaptureExtension.class)
 class PlanBoardTest extends WatchApiTestBase {
@@ -327,8 +327,8 @@ class PlanBoardTest extends WatchApiTestBase {
 
   // 9
   @Test
-  @DisplayName("[9] 사전규격 찜은 안 나오고(01.3 전), 마감 지난 공고 찜은 closed true, 취소 공고 찜은 canceled true다")
-  void 사전규격은_빠지고_마감_지난_공고는_closed_취소_공고는_canceled다() throws Exception {
+  @DisplayName("[9] 사전규격 찜도 나오고(01.3), 마감 지난 공고 찜은 closed true, 취소 공고 찜은 canceled true다")
+  void 사전규격도_나오고_마감_지난_공고는_closed_취소_공고는_canceled다() throws Exception {
     // Given 사전규격 찜, 마감 지난 공고 찜, 취소 공고 찜
     long preSpecWatch = insertPreSpecWatch(COMPANY_A, PRE_SPEC, KIM);
     long closedWatch = insertBidWatch(COMPANY_A, CLOSED, KIM);
@@ -337,11 +337,10 @@ class PlanBoardTest extends WatchApiTestBase {
     // When
     ResultActions result = getPlans(김철수());
 
-    // Then 공고 찜 2장만 (사전규격 제외). 01.2 규칙: 마감 지난 공고는 closed, 취소 공고는 canceled
-    result.andExpect(status().isOk()).andExpect(jsonPath("$.data.items", hasSize(2)));
+    // Then 사전규격 찜까지 3장. 01.2 규칙: 마감 지난 공고는 closed, 취소 공고는 canceled
+    result.andExpect(status().isOk()).andExpect(jsonPath("$.data.items", hasSize(3)));
     assertThat(itemWatchIds(result))
-        .containsExactlyInAnyOrder(closedWatch, canceledWatch)
-        .doesNotContain(preSpecWatch);
+        .containsExactlyInAnyOrder(preSpecWatch, closedWatch, canceledWatch);
     result
         .andExpect(jsonPath(itemOf(closedWatch) + ".closed", contains(true)))
         .andExpect(jsonPath(itemOf(closedWatch) + ".canceled", contains(false)))
