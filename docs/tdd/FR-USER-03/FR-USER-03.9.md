@@ -1,5 +1,5 @@
 # FR-USER-03.9 회사 프로필·지역·면허 API 함수 (프론트)
-이슈 #493 · PR (미정) · 수용 기준 [USER.md 「FR-USER-03.9」](../../requirements/USER.md) (요구사항 PR #500) · 커밋 Red (미정) / Green (미정) · `--fast`
+이슈 #493 · PR (미정) · 수용 기준 [USER.md 「FR-USER-03.9」](../../requirements/USER.md) (요구사항 PR #500) · 커밋 Red 98c87e8 / Green 8feceb9 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-03)
 | 질문 | 대안 | 고른 것 | 이유 |
@@ -20,3 +20,10 @@ http 어댑터를 가짜로 바꿔 요청 설정을 붙잡는다 (`api/__tests__
 | 7 | 경계 | 네 함수 (표) | 각각 호출 | URL에 `/api`가 없고(`/companies/me`·`/regions`·`/licenses`), `baseURL`은 `/api`, `timeout`은 0 (정하지 않음) |
 | 8 | 예외 | `saveProfile` × 400 `INVALID_INPUT`·401 `UNAUTHORIZED`·403 `FORBIDDEN`·500 `INTERNAL_ERROR`, `getProfile`·`getRegions`·`searchLicenses` × 401·500 (표) | 각각 호출 | 삼키지 않고 `ApiError`로 거절, `code`·`status` 그대로, `message`는 서버 메시지 |
 | 9 | 예외 | 네 함수, 응답 없음 (네트워크) (표) | 각각 호출 | `ApiError` `NETWORK_ERROR` |
+
+## Red 메모
+- 테스트 25개 (케이스 9개, 6·7·8·9번은 표 테스트). 25개 모두 「기능 미구현」(요청 안 감·거절 안 됨)으로 실패, 회귀 보호 없음.
+
+## 결과
+- 케이스 9개(테스트 25개) 통과, 프론트 전체 2,245개 통과, `npm run check`(oxlint·eslint·prettier) 통과.
+- 리뷰: ✅ 승인, 반려 0번. 리팩터링 제안 없음. 범위 밖 발견 없음.
