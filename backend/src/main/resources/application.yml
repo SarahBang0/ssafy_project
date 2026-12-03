@@ -9,6 +9,23 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
   jackson:
     time-zone: Asia/Seoul
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    default-encoding: UTF-8
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.starttls.required: true
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
+
+app:
+  name: 공공입찰 알리미 # 서비스 이름이 바뀌면 이 줄만 고친다 (환경변수 아님)
+  base-url: ${APP_BASE_URL:http://localhost:5173}
 
 g2b:
   base-url: https://apis.data.go.kr/1230000/ad/BidPublicInfoService
