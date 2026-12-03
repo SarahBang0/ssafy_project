@@ -3,7 +3,7 @@
 // 검색어의 앞뒤 공백을 뺀 값이 1자 이상이면 300ms 쉰 뒤 searchLicenses를 부르고, 마지막 검색어의 응답만 쓴다.
 // 한글 조합 중에도 입력 이벤트가 오는 대로 검색어를 따른다 (조합 중 글자도 검색어다).
 // 칩 목록은 부모가 갖는다 (v-model). 저장 때 부모가 코드만 보낸다.
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 
 import { searchLicenses } from '@/api/licenses'
 import { useAuthStore } from '@/stores/auth'
@@ -112,6 +112,13 @@ function remove(code) {
   )
 }
 
+// ↓로 목록에 들어가 Enter로 고르면 포커스가 목록 항목에 있다가, 목록이 닫히며 화면 전체(body)로 빠진다.
+// 이어서 다음 면허를 찾을 수 있게 검색 칸으로 돌려놓는다. 20개가 되어 칸이 막혔으면 옮기지 않는다.
+function focusSearch() {
+  if (props.disabled || full.value) return
+  document.getElementById(props.inputId)?.focus()
+}
+
 // 목록에서 고르면 칩이 끝에 더해지고 검색 칸은 비워진다 (고른 면허는 새 배열 끝의 것)
 function onPick(picked) {
   const license = picked.at(-1)
@@ -119,6 +126,8 @@ function onPick(picked) {
   emit('update:modelValue', [...props.modelValue, { code: license.code, name: license.name }])
   search.value = ''
   reset()
+  // 부모가 칩을 더한 뒤(20개가 됐는지 알 수 있을 때) 돌려놓는다
+  nextTick(focusSearch)
 }
 
 // 막히면(저장 중·20개) 열린 목록과 기다리던 검색을 거둔다

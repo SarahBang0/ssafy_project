@@ -310,6 +310,21 @@ describe('CompanyProfileView 보유 면허 (FR-USER-03.14)', () => {
       expect(chipTexts(w)).toEqual(['상인회', '상인회', TELECOM.name])
     })
 
+    it('↓로 목록에 들어가 Enter로 고르면 포커스가 검색 칸으로 돌아와 이어서 찾을 수 있다', async () => {
+      const w = await mountWith({ licenses: [] })
+      await search(w, '정보', [TELECOM, SOFTWARE])
+      vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([{}])
+      press(licenseInput(w).element, 'ArrowDown')
+      await flushPromises()
+      expect(document.activeElement?.getAttribute('role')).toBe('option')
+
+      press(document.activeElement, 'Enter')
+      await flushPromises()
+
+      expect(chipTexts(w)).toEqual([TELECOM.name])
+      expect(document.activeElement).toBe(licenseInput(w).element)
+    })
+
     it('Enter는 한글 조합을 확정하는 중이거나 응답을 기다리는 중이면 고르지 않고, Tab도 고르지 않는다', async () => {
       const w = await mountWith({ licenses: [] })
       await search(w, '상인', [FOUND_A, FOUND_B])
@@ -418,6 +433,21 @@ describe('CompanyProfileView 보유 면허 (FR-USER-03.14)', () => {
       expect(chipTexts(w)).toHaveLength(20)
       expect(isDisabled(licenseInput(w))).toBe(true)
       expect(w.find('#company-licenses-limit').exists()).toBe(true)
+    })
+
+    it('19개에서 ↓·Enter로 20번째를 고르면 칸이 막히고, 막힌 칸으로 포커스를 옮기지 않는다', async () => {
+      const w = await mountWith({ licenses: manyLicenses(19) })
+      await search(w, '정보', [TELECOM])
+      vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([{}])
+      press(licenseInput(w).element, 'ArrowDown')
+      await flushPromises()
+
+      press(document.activeElement, 'Enter')
+      await flushPromises()
+
+      expect(chipTexts(w)).toHaveLength(20)
+      expect(isDisabled(licenseInput(w))).toBe(true)
+      expect(document.activeElement).not.toBe(licenseInput(w).element)
     })
   })
 
