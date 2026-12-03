@@ -1,5 +1,5 @@
 # FR-ADMIN-01.1 관리자 구분
-이슈 #526 · PR (미정) · 수용 기준 [ADMIN.md 「FR-ADMIN-01.1」](../../requirements/ADMIN.md) · 결정 D-77 · 커밋 Red c81a9bb2 / Green cf129680 · `--fast`
+이슈 #526 · PR #532 · 수용 기준 [ADMIN.md 「FR-ADMIN-01.1」](../../requirements/ADMIN.md) · 결정 D-77 · 커밋 Red c81a9bb2 / Green cf129680 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-03)
 | 질문 | 대안 | 고른 것 | 이유 |
