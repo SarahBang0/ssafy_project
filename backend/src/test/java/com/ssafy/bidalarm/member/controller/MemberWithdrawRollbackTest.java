@@ -111,6 +111,10 @@ class MemberWithdrawRollbackTest {
         .isEqualTo("ACTIVE");
     assertThat(
             jdbc.queryForObject(
+                "SELECT withdrawn_on FROM member WHERE id = 1", java.time.LocalDate.class))
+        .isNull();
+    assertThat(
+            jdbc.queryForObject(
                 "SELECT COUNT(*) FROM refresh_token WHERE member_id = 1", Integer.class))
         .isEqualTo(2);
   }

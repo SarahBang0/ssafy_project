@@ -4,6 +4,7 @@ import com.ssafy.bidalarm.global.exception.BusinessException;
 import com.ssafy.bidalarm.global.exception.ErrorCode;
 import com.ssafy.bidalarm.member.dto.MemberInfo;
 import com.ssafy.bidalarm.member.mapper.MemberMapper;
+import java.time.LocalDate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -23,7 +24,7 @@ public class MemberService {
   }
 
   /** 탈퇴(비밀번호 확인 + INACTIVE 전환). FR-USER-05.5 */
-  public void withdraw(long memberId, String password) {
+  public void withdraw(long memberId, String password, LocalDate withdrawnOn) {
     String hash = memberMapper.findActivePasswordHashById(memberId);
     if (hash == null) {
       throw new BusinessException(ErrorCode.UNAUTHORIZED);
@@ -31,7 +32,7 @@ public class MemberService {
     if (password == null || !passwordEncoder.matches(password, hash)) {
       throw new BusinessException(ErrorCode.INVALID_CURRENT_PASSWORD);
     }
-    if (memberMapper.updateStatusInactive(memberId) == 0) {
+    if (memberMapper.updateStatusInactive(memberId, withdrawnOn) == 0) {
       throw new BusinessException(ErrorCode.UNAUTHORIZED);
     }
   }
