@@ -125,6 +125,24 @@ describe('FR-MATCH-01.12 맞춤 목록 라우트·탭 틀', () => {
     )
   })
 
+  // #476 리뷰: Vuetify `exact`는 쿼리까지 같은지 봐서, 쿼리가 있는 공고 주소로 돌아오면 「사전규격」 선택이 남았다
+  it('[4] 탭: /recommended?sort=closeAt에서 「사전규격」을 누른 뒤 뒤로 가면 「공고」만 선택된다', async () => {
+    vi.mocked(refresh).mockResolvedValue({ accessToken: 'a', member })
+    await mountAt('/recommended?sort=closeAt')
+    await tab('사전규격').trigger('click')
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.fullPath).toBe('/recommended/pre-specs'),
+    )
+
+    router.back()
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.fullPath).toBe('/recommended?sort=closeAt'),
+    )
+    await flushPromises()
+
+    expect(tabs().map((t) => t.attributes('aria-selected'))).toEqual(['true', 'false'])
+  })
+
   it('[5] 탭 내용: 「공고」 탭은 h2 「맞춤 공고 목록」, 「사전규격」 탭은 h2 「맞춤 사전규격 목록」이다', async () => {
     vi.mocked(refresh).mockResolvedValue({ accessToken: 'a', member })
 
