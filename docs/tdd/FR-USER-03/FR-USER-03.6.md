@@ -1,5 +1,5 @@
 # FR-USER-03.6 면허 목록·검색
-이슈 #458 · PR (미정) · 수용 기준 [USER.md 「FR-USER-03.6」](../../requirements/USER.md) · 결정 [D-68](../../decisions/D-68-회사-소재-지역-시군구·지역-면허-목록-API.md) · 커밋 Red `3934ec7` / Green `d14d475` · `--fast`
+이슈 #458 · PR #499 · 수용 기준 [USER.md 「FR-USER-03.6」](../../requirements/USER.md) · 결정 [D-68](../../decisions/D-68-회사-소재-지역-시군구·지역-면허-목록-API.md) · 커밋 Red `3934ec7` / Green `d14d475` · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-03)
 지휘자가 정하고 알린 것 (표와 함께 승인):
