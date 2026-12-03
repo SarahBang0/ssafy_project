@@ -6,6 +6,7 @@ import BidCard from '@/components/BidCard.vue'
 import BidCardSkeleton from '@/components/BidCardSkeleton.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
+import RecommendedEmptyNotice from '@/components/recommended/RecommendedEmptyNotice.vue'
 import RecommendedSortBar from '@/components/recommended/RecommendedSortBar.vue'
 import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
 import { getRecommendedBids } from '@/api/recommended'
@@ -16,7 +17,7 @@ import { watchFailureMessage } from '@/utils/watchMessage'
 
 // 맞춤 목록의 「공고」 탭 (FR-MATCH-01.14). 주소 쿼리(sort·page)가 유일한 출처다.
 // 쿼리가 바뀌면(뒤로·앞으로 포함) useRecommendedList.load로 다시 부르고, 정렬·쪽 이동은 router.push로 주소만 바꾼다.
-// 하트는 FR-MATCH-01.16 (검색 결과 목록 SearchResultList와 같은 방식), 빈 목록 안내는 01.15에서 잇는다 (지금은 중립 문구).
+// 하트는 FR-MATCH-01.16 (검색 결과 목록 SearchResultList와 같은 방식), 빈 목록 안내는 01.15 (RecommendedEmptyNotice).
 const route = useRoute()
 const router = useRouter()
 const { loading, error, items, totalCount, page, size, collectedAt, load, retry } =
@@ -99,7 +100,11 @@ async function onToggleWatch(bid) {
   if (text) failures[no] = text
 }
 
+// 목록을 받을 때마다 올린다. 빈 목록 안내가 이 값을 key로 써서, 다시 받으면 내 조건 판정을 새로 한다 (01.15).
+const listVersion = ref(0)
+
 watch(items, () => {
+  listVersion.value += 1
   watchToggle.reset()
   for (const no of Object.keys(failures)) delete failures[no]
 })
@@ -151,10 +156,8 @@ watch(items, () => {
       <v-btn color="grey-darken-4" @click="go({ page: 1 })">첫 쪽으로</v-btn>
     </div>
 
-    <!-- 빈 목록: 01.15가 조건 안내로 바꾼다 -->
-    <div v-else class="text-center py-8">
-      <p class="text-body-1">표시할 공고가 없어요</p>
-    </div>
+    <!-- 빈 목록: 내 조건으로 「조건 없음」과 「맞는 공고 없음」을 가른다 (01.15) -->
+    <RecommendedEmptyNotice v-else :key="listVersion" kind="bid" />
 
     <div v-if="showPagination" class="d-flex justify-center">
       <ListPagination
