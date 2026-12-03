@@ -21,4 +21,15 @@ public interface ChecklistMapper {
 
   /** 항목 하나를 id로 읽는다. FR-PLAN-02.2 */
   ChecklistItemResponse findItem(@Param("itemId") long itemId);
+
+  /** 그 회사의 찜에 달린 항목만 바꾸고 바뀐 행 수를 돌려준다. null인 값은 바꾸지 않는다. FR-PLAN-02.3 */
+  int updateItem(
+      @Param("itemId") long itemId,
+      @Param("companyId") long companyId,
+      @Param("title") String title,
+      @Param("done") Boolean done);
+
+  /** 그 회사의 찜에 달린 항목 하나를 읽는다. 없음·다른 회사·방금 지워짐이면 null. FR-PLAN-02.3 */
+  ChecklistItemResponse findCompanyItem(
+      @Param("itemId") long itemId, @Param("companyId") long companyId);
 }

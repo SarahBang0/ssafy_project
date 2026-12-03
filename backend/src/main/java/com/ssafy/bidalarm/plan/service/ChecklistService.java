@@ -7,6 +7,7 @@ import com.ssafy.bidalarm.plan.dto.ChecklistAddRequest;
 import com.ssafy.bidalarm.plan.dto.ChecklistItemInsert;
 import com.ssafy.bidalarm.plan.dto.ChecklistItemResponse;
 import com.ssafy.bidalarm.plan.dto.ChecklistResponse;
+import com.ssafy.bidalarm.plan.dto.ChecklistUpdateRequest;
 import com.ssafy.bidalarm.plan.mapper.ChecklistMapper;
 import org.springframework.stereotype.Service;
 
@@ -44,6 +45,12 @@ public class ChecklistService {
       throw new BusinessException(ErrorCode.WATCH_NOT_FOUND);
     }
     return saved;
+  }
+
+  /** 항목 수정. FR-PLAN-02.3 */
+  public ChecklistItemResponse update(
+      AuthMember authMember, long itemId, ChecklistUpdateRequest request) {
+    throw new UnsupportedOperationException("FR-PLAN-02.3 미구현");
   }
 
   /** 제목 검사·정리(찜 확인보다 먼저). 비거나 100자(코드포인트) 초과면 400. */
