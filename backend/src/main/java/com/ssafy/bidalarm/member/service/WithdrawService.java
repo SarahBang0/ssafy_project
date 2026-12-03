@@ -39,4 +39,10 @@ public class WithdrawService {
         });
     return withdrawnOn.plusDays(REJOIN_WAIT_DAYS);
   }
+
+  /** 지금 탈퇴하면 다시 가입할 수 있는 날(오늘 + 30일). 탈퇴한 회원이면 401. FR-USER-09.2 */
+  public LocalDate rejoinableOn(long memberId) {
+    memberService.getMyInfo(memberId);
+    return LocalDate.now(clock).plusDays(REJOIN_WAIT_DAYS);
+  }
 }

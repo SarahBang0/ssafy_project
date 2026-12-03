@@ -76,4 +76,10 @@ public class MemberController {
     refreshCookies.clear(response);
     return ApiResponse.ok(new WithdrawResponse(rejoinableOn));
   }
+
+  @GetMapping("/me/rejoin-date")
+  public ApiResponse<WithdrawResponse> rejoinDate(@AuthenticationPrincipal AuthMember authMember) {
+    return ApiResponse.ok(
+        new WithdrawResponse(withdrawService.rejoinableOn(authMember.memberId())));
+  }
 }
