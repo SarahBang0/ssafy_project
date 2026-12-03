@@ -579,7 +579,7 @@ INSERT INTO member (id, company_id, email, password_hash, name, role, status) VA
     (9002, 9001, 'member@dummy.test', '$2a$10$dXJ3SW6G7P50lGmMkkmwe.20cQQubK3.HZWzG3YB1tlRy.fqvM/BG', '구성원더미', 'MEMBER', 'ACTIVE'),
     (9003, 9002, 'owner2@dummy.test', '$2a$10$dXJ3SW6G7P50lGmMkkmwe.20cQQubK3.HZWzG3YB1tlRy.fqvM/BG', '대표더미둘', 'OWNER', 'ACTIVE'),
     (9004, 9001, 'left@dummy.test', '$2a$10$dXJ3SW6G7P50lGmMkkmwe.20cQQubK3.HZWzG3YB1tlRy.fqvM/BG', '탈퇴더미', 'MEMBER', 'INACTIVE');
--- 회사 조건 (FR-USER-04, D-28). 면허는 코드 형식을 아직 몰라 넣지 않는다 (D-28 확인 필요).
+-- 회사 조건 (FR-USER-04, D-28). 면허는 숫자 4자리 업종코드, 이름은 company/licenses.json 그대로 (FR-USER-03.8).
 INSERT INTO company_keyword (company_id, type, keyword) VALUES
     (9001, 'INCLUDE', 'AI'), (9001, 'INCLUDE', '시스템'), (9001, 'INCLUDE', '유지보수'),
     (9001, 'EXCLUDE', '폐기물'), (9001, 'EXCLUDE', '임대'),
@@ -587,6 +587,9 @@ INSERT INTO company_keyword (company_id, type, keyword) VALUES
 INSERT INTO company_category (company_id, category_name) VALUES
     (9001, '운영 및 유지관리'), (9001, '학술연구서비스'),
     (9002, '행사 기획 및 대행'), (9002, '교육서비스');
+INSERT INTO company_license (company_id, license_code, license_name) VALUES
+    (9001, '1468', '소프트웨어사업자(컴퓨터관련서비스사업)'), (9001, '0036', '정보통신공사업'),
+    (9002, '9901', '기타자유업(행사대행업)');
 
 -- ───────── 찜·입찰 과정 보드 (D-30): 단계별 카드, 포기 1장, 사전규격 1장 ─────────
 INSERT INTO watch (id, company_id, bid_no, pre_spec_no, status, gave_up_at, memo, created_by, updated_by) VALUES

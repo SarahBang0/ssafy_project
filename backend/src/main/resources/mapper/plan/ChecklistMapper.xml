@@ -13,4 +13,52 @@
     WHERE watch_id = #{watchId}
     ORDER BY sort_order ASC, id ASC
   </select>
+
+  <select id="findItem" resultType="com.ssafy.bidalarm.plan.dto.ChecklistItemResponse">
+    SELECT id AS itemId, title, done, sort_order AS sortOrder
+    FROM plan_checklist_item
+    WHERE id = #{itemId}
+  </select>
+
+  <!-- 그 회사의 찜일 때만 맨 뒤(최댓값 + 1, 없으면 1)에 넣는다. 0행이면 찜이 없다 (FR-PLAN-02.2) -->
+  <insert id="insertItem" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+    INSERT INTO plan_checklist_item (watch_id, title, sort_order)
+    SELECT w.id, #{title},
+           (SELECT COALESCE(MAX(c.sort_order), 0) + 1 FROM plan_checklist_item c WHERE c.watch_id = w.id)
+    FROM watch w
+    WHERE w.id = #{watchId} AND w.company_id = #{companyId}
+  </insert>
+
+  <!-- 그 회사의 찜에 달린 항목만, 보낸 값만 바꾼다 (FR-PLAN-02.3) -->
+  <update id="updateItem">
+    UPDATE plan_checklist_item
+    <set>
+      <if test="title != null">title = #{title},</if>
+      <if test="done != null">done = #{done},</if>
+    </set>
+    WHERE id = #{itemId}
+      AND watch_id IN (SELECT id FROM watch WHERE company_id = #{companyId})
+  </update>
+
+  <select id="findCompanyItem" resultType="com.ssafy.bidalarm.plan.dto.ChecklistItemResponse">
+    SELECT i.id AS itemId, i.title, i.done, i.sort_order AS sortOrder
+    FROM plan_checklist_item i
+    JOIN watch w ON w.id = i.watch_id
+    WHERE i.id = #{itemId} AND w.company_id = #{companyId}
+  </select>
+
+  <!-- 그 회사의 찜에 달린 항목만 지운다. 0행이면 없음·다른 회사·이미 지움 (FR-PLAN-02.4) -->
+  <delete id="deleteItem">
+    DELETE FROM plan_checklist_item
+    WHERE id = #{itemId}
+      AND watch_id IN (SELECT id FROM watch WHERE company_id = #{companyId})
+  </delete>
+  <!-- 찜 직후 기본 항목 4개를 한 문장으로 넣는다 (FR-PLAN-02.5) -->
+  <insert id="insertDefaultItems">
+    INSERT INTO plan_checklist_item (watch_id, title, done, sort_order) VALUES
+      (#{watchId}, '서류 확인', FALSE, 1),
+      (#{watchId}, '제안서', FALSE, 2),
+      (#{watchId}, '가격 결정', FALSE, 3),
+      (#{watchId}, '투찰', FALSE, 4)
+  </insert>
 </mapper>

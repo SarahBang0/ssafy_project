@@ -50,8 +50,8 @@ CREATE TABLE IF NOT EXISTS refresh_token (
 CREATE TABLE IF NOT EXISTS company_license (
     id           BIGINT       NOT NULL AUTO_INCREMENT,
     company_id   BIGINT       NOT NULL,
-    license_code VARCHAR(20)  NOT NULL COMMENT '조달청 면허제한 코드 (형식 확인 필요, D-28)',
-    license_name VARCHAR(100) NOT NULL,
+    license_code VARCHAR(20)  NOT NULL COMMENT '숫자 4자리 업종코드 (예: 1468)',
+    license_name VARCHAR(200) NOT NULL,
     PRIMARY KEY (id),
     CONSTRAINT uk_company_license UNIQUE (company_id, license_code),
     CONSTRAINT fk_company_license_company FOREIGN KEY (company_id) REFERENCES company (id) ON DELETE CASCADE
