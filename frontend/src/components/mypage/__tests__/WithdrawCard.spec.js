@@ -4,7 +4,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 
 import ApiError from '@/api/ApiError'
 import { logout } from '@/api/auth'
-import { withdraw } from '@/api/members'
+import { getRejoinDate, withdraw } from '@/api/members'
 import WithdrawCard from '@/components/mypage/WithdrawCard.vue'
 import { useAuthStore } from '@/stores/auth'
 
@@ -20,7 +20,7 @@ const ME = {
   companyName: '테스트(주)',
 }
 const CARD_NOTICE = '탈퇴하면 이 계정으로 다시 로그인할 수 없어요.'
-const DIALOG_NOTICE_2 = '같은 이메일로는 다시 가입할 수 없어요.'
+const DIALOG_NOTICE_2 = '탈퇴하고 30일 뒤부터 같은 이메일로 다시 가입할 수 있어요.'
 const EMPTY = '비밀번호를 입력해 주세요'
 const WRONG = '현재 비밀번호가 맞지 않아요'
 const FORM_INVALID = '입력한 내용을 다시 확인해 주세요'
@@ -116,6 +116,7 @@ describe('WithdrawCard 탈퇴 (FR-USER-05.11)', () => {
       removeEventListener() {},
     })
     vi.mocked(withdraw).mockReset().mockResolvedValue(null)
+    vi.mocked(getRejoinDate).mockReset().mockResolvedValue(null)
     vi.mocked(logout).mockReset().mockResolvedValue(null)
   })
   afterEach(() => {
@@ -447,5 +448,255 @@ describe('WithdrawCard 탈퇴 (FR-USER-05.11)', () => {
     expect(replace).toHaveBeenCalledTimes(1)
     expect(replace).toHaveBeenCalledWith('/')
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/'))
+  })
+})
+
+// FR-USER-09.7 탈퇴 창과 완료 화면의 다시 가입할 수 있는 날짜 안내
+const dateNotice = (text) => `${text}부터 같은 이메일로 다시 가입할 수 있어요.`
+const THIRTY_DAYS = DIALOG_NOTICE_2
+// 창 안내의 두 번째 줄 / 완료 상태의 안내 줄
+const noticeLine = () => dialog()?.querySelectorAll('form p')[1]?.textContent
+const doneNotice = () => inDialog('[role="status"] + p')?.textContent
+
+describe('WithdrawCard 다시 가입할 수 있는 날짜 (FR-USER-09.7)', () => {
+  beforeEach(() => {
+    vi.stubGlobal('visualViewport', {
+      width: window.innerWidth,
+      height: window.innerHeight,
+      offsetLeft: 0,
+      offsetTop: 0,
+      scale: 1,
+      addEventListener() {},
+      removeEventListener() {},
+    })
+    vi.mocked(withdraw).mockReset().mockResolvedValue(null)
+    vi.mocked(getRejoinDate).mockReset().mockResolvedValue(null)
+    vi.mocked(logout).mockReset().mockResolvedValue(null)
+  })
+  afterEach(() => {
+    wrapper?.unmount()
+    wrapper = undefined
+    vi.unstubAllGlobals()
+  })
+
+  it.each([
+    ['2027-01-02', '2027년 1월 2일'],
+    ['2027-10-09', '2027년 10월 9일'],
+    ['2028-02-29', '2028년 2월 29일'],
+  ])(
+    '[10] 창을 열면 getRejoinDate를 한 번 부르고 %s → 「%s부터 …」 안내가 된다',
+    async (value, text) => {
+      vi.mocked(getRejoinDate).mockResolvedValue(value)
+      mountCard()
+
+      await open()
+
+      expect(getRejoinDate).toHaveBeenCalledTimes(1)
+      expect(noticeLine()).toBe(dateNotice(text))
+      expect(withdraw).not.toHaveBeenCalled()
+    },
+  )
+
+  it('[11] 카드를 그리거나 화면에 들어올 때는 조회하지 않고 카드 본문은 그대로다', () => {
+    const w = mountCard()
+
+    expect(getRejoinDate).not.toHaveBeenCalled()
+    expect(w.find('p').text()).toBe(CARD_NOTICE)
+  })
+
+  it('[12] 응답 전에는 「30일 뒤」 안내이고, 조회 중에도 「탈퇴」를 누르면 탈퇴한다', async () => {
+    const pending = deferred()
+    vi.mocked(getRejoinDate).mockReturnValue(pending.promise)
+    mountCard()
+
+    await open()
+
+    expect(noticeLine()).toBe(THIRTY_DAYS)
+    expect(alertEl()).toBeNull()
+    expect(field().hasAttribute('readonly')).toBe(false)
+    expect(dialogButton('탈퇴').disabled).toBe(false)
+    await submitWith('secret12')
+    expect(withdraw).toHaveBeenCalledTimes(1)
+    expect(withdraw).toHaveBeenCalledWith('secret12')
+    pending.resolve('2027-01-02')
+    await flushPromises()
+  })
+
+  it.each([
+    ['500', new ApiError({ code: 'INTERNAL_SERVER_ERROR', status: 500 })],
+    ['네트워크', new ApiError({ code: 'NETWORK_ERROR', message: '네트워크' })],
+  ])(
+    '[13] 조회가 %s로 실패하면 「30일 뒤」 안내이고 오류 문구 없이 탈퇴할 수 있다',
+    async (_label, error) => {
+      vi.mocked(getRejoinDate).mockRejectedValue(error)
+      mountCard()
+
+      await open()
+
+      expect(noticeLine()).toBe(THIRTY_DAYS)
+      expect(alertEl()).toBeNull()
+      expect(inDialog('#withdraw-password-message')).toBeNull()
+      await submitWith('secret12')
+      expect(withdraw).toHaveBeenCalledTimes(1)
+    },
+  )
+
+  it.each([
+    ['null', null],
+    ['undefined', undefined],
+    ['빈 글자', ''],
+    ['0이 빠진 날짜', '2027-1-2'],
+    ['앞 공백', ' 2027-01-02'],
+    ['월이 13', '2027-13-40'],
+    ['월이 00', '2027-00-10'],
+    ['숫자', 20270102],
+    ['객체', { rejoinableOn: '2027-01-02' }],
+  ])('[14] 날짜가 아닌 값(%s)이 오면 「30일 뒤」 안내다', async (_label, value) => {
+    vi.mocked(getRejoinDate).mockResolvedValue(value)
+    mountCard()
+
+    await open()
+
+    expect(noticeLine()).toBe(THIRTY_DAYS)
+    expect(alertEl()).toBeNull()
+  })
+
+  it('[15] 조회가 401이고 로그인 상태가 비면(인터셉터가 로그인으로 보냄) 아무 문구도 띄우지 않는다', async () => {
+    const auth = useAuthStore()
+    expect(auth.isLoggedIn).toBe(false)
+    vi.mocked(getRejoinDate).mockRejectedValue(new ApiError({ code: 'UNAUTHORIZED', status: 401 }))
+    mountCard()
+
+    await open()
+
+    expect(noticeLine()).toBe(THIRTY_DAYS)
+    expect(alertEl()).toBeNull()
+    expect(inDialog('#withdraw-password-message')).toBeNull()
+  })
+
+  it('[15] 조회가 401이고 로그인 상태가 그대로여도 일반 실패와 같이 「30일 뒤」 안내이고 오류 문구는 없다', async () => {
+    const auth = useAuthStore()
+    auth.setLogin({ accessToken: 'access', member: ME })
+    vi.mocked(getRejoinDate).mockRejectedValue(new ApiError({ code: 'UNAUTHORIZED', status: 401 }))
+    mountCard()
+
+    await open()
+
+    expect(noticeLine()).toBe(THIRTY_DAYS)
+    expect(alertEl()).toBeNull()
+    expect(auth.isLoggedIn).toBe(true)
+  })
+
+  it('[16] 창을 닫았다 다시 열 때마다 다시 조회하고 새 날짜로 바뀐다', async () => {
+    vi.mocked(getRejoinDate).mockResolvedValueOnce('2027-01-02').mockResolvedValueOnce('2027-01-03')
+    mountCard()
+    await open()
+    expect(noticeLine()).toBe(dateNotice('2027년 1월 2일'))
+    await press('취소')
+
+    await open()
+
+    expect(getRejoinDate).toHaveBeenCalledTimes(2)
+    expect(noticeLine()).toBe(dateNotice('2027년 1월 3일'))
+  })
+
+  it('[16] 다시 열면 앞 조회 결과는 지워져 새 응답 전에는 「30일 뒤」 안내다', async () => {
+    vi.mocked(getRejoinDate).mockResolvedValueOnce('2027-01-02')
+    mountCard()
+    await open()
+    await press('취소')
+    vi.mocked(getRejoinDate).mockReturnValue(deferred().promise)
+
+    await open()
+
+    expect(noticeLine()).toBe(THIRTY_DAYS)
+  })
+
+  it('[17] 창을 닫은 뒤 늦게 온 응답은 창의 안내를 바꾸지 않는다', async () => {
+    const first = deferred()
+    vi.mocked(getRejoinDate).mockReturnValue(first.promise)
+    mountCard()
+    await open()
+    await press('취소')
+
+    first.resolve('2027-01-02')
+    await flushPromises()
+
+    expect(noticeLine()).toBe(THIRTY_DAYS)
+  })
+
+  it('[17] 다시 연 창에는 앞에서 연 창의 늦은 응답이 아니라 새 조회의 응답만 쓴다', async () => {
+    const first = deferred()
+    const second = deferred()
+    vi.mocked(getRejoinDate).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
+    mountCard()
+    await open()
+    await press('취소')
+    await open()
+
+    first.resolve('2027-01-02')
+    await flushPromises()
+    expect(noticeLine()).toBe(THIRTY_DAYS)
+    second.resolve('2027-01-03')
+    await flushPromises()
+
+    expect(noticeLine()).toBe(dateNotice('2027년 1월 3일'))
+  })
+
+  it('[17] 완료 상태가 된 뒤 늦게 온 조회 응답은 완료 안내를 바꾸지 않는다', async () => {
+    const lookup = deferred()
+    vi.mocked(getRejoinDate).mockReturnValue(lookup.promise)
+    vi.mocked(withdraw).mockResolvedValue('2027-01-02')
+    mountCard()
+    await open()
+    await submitWith('secret12')
+    expect(doneNotice()).toBe(dateNotice('2027년 1월 2일'))
+
+    lookup.resolve('2030-05-06')
+    await flushPromises()
+
+    expect(doneNotice()).toBe(dateNotice('2027년 1월 2일'))
+  })
+
+  it('[18] 탈퇴하면 「탈퇴했어요」 아래에 탈퇴 응답의 날짜로 안내한다 (창을 열 때 조회한 날짜가 아니다)', async () => {
+    vi.mocked(getRejoinDate).mockResolvedValue('2027-01-02')
+    vi.mocked(withdraw).mockResolvedValue('2027-01-03')
+    mountCard()
+    await open()
+
+    await submitWith('secret12')
+
+    expect(inDialog('[role="status"]').textContent.trim()).toBe('탈퇴했어요')
+    expect(doneNotice()).toBe(dateNotice('2027년 1월 3일'))
+    expect(inDialog('[aria-live]')).toBeNull()
+  })
+
+  it.each([
+    ['null', null],
+    ['undefined', undefined],
+    ['0이 빠진 날짜', '2027-1-2'],
+  ])(
+    '[18] 탈퇴 응답의 날짜가 %s이면 조회한 날짜가 있어도 완료 안내는 「30일 뒤」다',
+    async (_label, value) => {
+      vi.mocked(getRejoinDate).mockResolvedValue('2027-01-02')
+      vi.mocked(withdraw).mockResolvedValue(value)
+      mountCard()
+      await open()
+
+      await submitWith('secret12')
+
+      expect(doneNotice()).toBe(THIRTY_DAYS)
+    },
+  )
+
+  it('[19] 안내 줄에 aria-live를 두지 않는다 (날짜로 바뀌어도 따로 알리지 않음)', async () => {
+    vi.mocked(getRejoinDate).mockResolvedValue('2027-01-02')
+    mountCard()
+
+    await open()
+
+    expect(noticeLine().length).toBeGreaterThan(0)
+    expect(dialog().querySelector('form p:nth-of-type(2)').closest('[aria-live]')).toBeNull()
+    expect(dialog().querySelector('[aria-live]')).toBeNull()
   })
 })

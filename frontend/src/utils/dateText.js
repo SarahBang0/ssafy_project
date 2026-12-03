@@ -124,3 +124,18 @@ export function formatOpinionDeadline(opinionCloseAt, now) {
   const year = kstParts(now).year !== p.year ? `${p.year}/` : ''
   return `의견 마감 ${year}${p.month}/${p.day} (${p.weekday})`
 }
+
+// 「yyyy-MM-dd」: 월 01~12, 일 01~31 (그 달에 실제로 있는 날인지는 보지 않는다)
+const REJOIN_DATE = /^(\d{4})-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
+
+/**
+ * 다시 가입할 수 있는 날짜 글자 (FR-USER-09.7). 글자를 나누기만 하고 Date로 바꾸지 않는다 (시간대 때문에 하루 밀리지 않게).
+ * @param {unknown} value 서버가 준 「yyyy-MM-dd」 문자열
+ * @returns {string|null} 「yyyy년 M월 d일」(월·일 앞 0 없음), 날짜 형식이 아니면 null
+ */
+export function formatRejoinDate(value) {
+  if (typeof value !== 'string') return null
+  const match = REJOIN_DATE.exec(value)
+  if (match === null) return null
+  return `${match[1]}년 ${Number(match[2])}월 ${Number(match[3])}일`
+}
