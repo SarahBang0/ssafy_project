@@ -193,6 +193,21 @@ describe('FR-MYPAGE-01.5 AppHeader 1단계 구조', () => {
     expect(drawer().classes()).not.toContain('v-navigation-drawer--active')
   })
 
+  // 지은 #570 리뷰 참고 1: 48자 이메일이 360px 서랍 오른쪽에서 잘렸다
+  it('[5] 로그인 360: 서랍의 로그인 정보(이름·이메일·회사명)는 길면 줄바꿈한다', async () => {
+    await mountApp({ path: '/', width: 360 })
+    await wrapper.find('[aria-label="메뉴 열기"]').trigger('click')
+    await flushPromises()
+
+    const lines = drawer().find('[data-testid="drawer-account-info"]').findAll('div')
+    expect(lines.map((line) => line.text())).toEqual([
+      member.name,
+      member.email,
+      member.companyName,
+    ])
+    expect(lines.every((line) => line.classes().includes('text-break'))).toBe(true)
+  })
+
   it('[5] 비로그인 360: 서랍에는 「로그인」·「회원가입」만 있다', async () => {
     await mountApp({ path: '/', width: 360, restore: 'guest' })
     expect(headerControls()).toEqual(['공공입찰 알리미', '공고 검색', '메뉴 열기'])

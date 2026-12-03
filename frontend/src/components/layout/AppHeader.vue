@@ -149,10 +149,11 @@ async function handleLogout() {
           </template>
           <v-divider class="my-2" />
           <v-list-subheader>내 계정</v-list-subheader>
-          <div class="px-4 py-2">
-            <div class="font-weight-bold">{{ member?.name }}</div>
-            <div class="text-body-2">{{ member?.email }}</div>
-            <div class="text-body-2">{{ member?.companyName }}</div>
+          <!-- 서랍은 폭이 좁아 긴 이메일·회사명은 줄바꿈한다 (PC 계정 메뉴는 메뉴가 넓어져 그대로) -->
+          <div class="px-4 py-2" data-testid="drawer-account-info">
+            <div class="font-weight-bold text-break">{{ member?.name }}</div>
+            <div class="text-body-2 text-break">{{ member?.email }}</div>
+            <div class="text-body-2 text-break">{{ member?.companyName }}</div>
           </div>
           <v-list-item to="/me/account" title="내 정보 수정" @click="drawer = false" />
           <v-list-item title="로그아웃" @click="handleLogout" />
