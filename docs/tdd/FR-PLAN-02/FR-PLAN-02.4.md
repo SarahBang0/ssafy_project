@@ -1,5 +1,5 @@
 # FR-PLAN-02.4 체크리스트 항목 삭제
-이슈 #340 · PR (미정, 02.3 위에 쌓음) · 수용 기준 [PLAN.md 「FR-PLAN-02.4」](../../requirements/PLAN.md) · 결정 D-37 · 커밋 Red 86ea88b / Green 6e726a6 · `--fast`
+이슈 #340 · PR #510 (#509 위에 쌓음) · 수용 기준 [PLAN.md 「FR-PLAN-02.4」](../../requirements/PLAN.md) · 결정 D-37 · 커밋 Red 86ea88b / Green 6e726a6 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-03)
 수용 기준이 이미 지운 항목·다른 회사·빈 번호·보드 반영을 모두 정해 물을 빈틈이 없다. 지휘자가 정한 것:
