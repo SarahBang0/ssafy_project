@@ -1,7 +1,7 @@
 <script setup>
 // 회사 프로필 화면 (FR-USER-03.11 틀, 03.12 불러오기·4칸 폼). 제목·안내 아래에 프로필(getProfile) 상태에 따라 로딩·오류·폼을 그린다.
 // 들어올 때마다 부른다(스토어에 두지 않는다). 지역 목록(getRegions)은 프로필과 나란히, 따로 부른다.
-// 실패해도 폼은 그대로 쓰고 지역 칸만 다시 시도를 보인다. 저장(03.13)은 CompanyProfileForm이 한다. 면허(03.14)는 아직 없다.
+// 실패해도 폼은 그대로 쓰고 지역 칸만 다시 시도를 보인다. 저장(03.13)과 보유 면허 칩(03.14)은 CompanyProfileForm이 한다.
 import { ref, shallowRef } from 'vue'
 
 import { getProfile } from '@/api/companies'

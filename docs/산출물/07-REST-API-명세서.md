@@ -216,6 +216,7 @@
   - 이메일: 앞뒤 공백을 빼고 `@Email` 규칙, 소문자로 저장 (로그인과 같음). 100자까지.
   - 비밀번호: 8~64자, 영문·숫자 각 1자 이상, ASCII 인쇄 문자(공백 포함)만. 앞뒤 공백도 그대로 저장.
   - 이름 1~50자 · 회사명 1~100자 (앞뒤 공백·전각 공백을 빼고 글자 수로 센다).
+  - 요청에 `admin`을 넣어도 무시한다. 가입한 회원의 `admin`은 늘 `false`다 (ADMIN-01.1).
 - 가입 성공: **201** + 로그인과 같은 `data: { accessToken, member: { … } }` + 로그인과 같은 Refresh 쿠키 (가입하면 바로 로그인).
 - 이메일 중복 확인 성공: 200 `data: { available: true | false }`. 탈퇴(INACTIVE)한 회원의 이메일도 `false`.
 - 에러: 입력 오류 400 `INVALID_INPUT` (메시지는 틀린 칸 하나: 이메일 → 비밀번호 → 이름 → 회사명 순서의 첫 칸) · 이미 가입된 이메일 409 `EMAIL_ALREADY_EXISTS` 「이미 가입된 이메일이에요」 (탈퇴한 이메일 포함).
@@ -246,7 +247,7 @@
 | 요청 | 본문 | 성공 |
 |---|---|---|
 | `GET /api/members/me` | - | 200 `data`: 로그인 `member`와 같은 키 `{ id, name, email, role, companyId, companyName, admin }` |
-| `PATCH /api/members/me` | `{ name }` (이름만 바꾼다. 1~50자, 앞뒤 공백 제거) | 200 `data`: 위와 같은 모양 (바뀐 이름) |
+| `PATCH /api/members/me` | `{ name }` (이름만 바꾼다. 1~50자, 앞뒤 공백 제거. `admin`을 넣어도 무시한다) | 200 `data`: 위와 같은 모양 (바뀐 이름) |
 | `PATCH /api/members/me/password` | `{ currentPassword, newPassword }` | 200 `data: null` + 새 Refresh 쿠키 (다른 기기의 Refresh는 모두 지워진다) |
 | `DELETE /api/members/me` | `{ password }` (Axios `http.delete(url, { data })`) | 200 `data: { rejoinableOn: "2027-01-02" }` + Refresh 쿠키 지우기 (Max-Age 0). `rejoinableOn`은 시각 없는 `yyyy-MM-dd`이고 탈퇴한 날짜(KST) + 30일이다 |
 | `GET /api/members/me/rejoin-date` | - | 200 `data: { rejoinableOn: "2027-01-02" }`. 지금(오늘 KST) 탈퇴하면 다시 가입할 수 있는 날짜 (오늘 + 30일). 탈퇴 창에서 미리 보여 주는 용도이고 아무것도 바꾸지 않는다 |
@@ -256,7 +257,7 @@
   - 400 `INVALID_CURRENT_PASSWORD` 「현재 비밀번호가 맞지 않아요」: 비밀번호 변경의 현재 비밀번호, 탈퇴 비밀번호가 틀리거나 빌 때
   - 400 `INVALID_INPUT`: 이름 「이름은 1~50자로 입력해 주세요」 · 새 비밀번호 규칙 「비밀번호는 8~64자, 영문과 숫자를 포함해야 해요」 · 현재와 같음 「현재 비밀번호와 다른 비밀번호를 입력해 주세요」. 비밀번호 400은 새 규칙 → 현재 비밀번호 → 같음 순서의 첫 하나
   - 401 `UNAUTHORIZED`: Access 없음·만료, 탈퇴한 회원
-- 탈퇴하면 회원 상태만 INACTIVE가 된다. 같은 이메일로 로그인 401, 탈퇴한 날짜(KST)부터 30일 동안 다시 가입 409. 30일이 지나 실제로 지우는 일은 FR-USER-09.3~09.5에서 된다. 프론트는 탈퇴 성공 뒤 로그아웃 상태로 홈에 간다.
+- 탈퇴하면 회원 상태만 INACTIVE가 된다. 같은 이메일로 로그인 401, 탈퇴한 날짜(KST)부터 30일 동안 다시 가입 409. 30일이 지나면 매일 0시(KST)와 서버를 켤 때 실제로 지워지고, 그 뒤에는 같은 이메일로 다시 가입할 수 있다. 프론트는 탈퇴 성공 뒤 로그아웃 상태로 홈에 간다.
 
 ### 회사 프로필 `GET·PUT /api/companies/me` (USER-03, D-28 3번·D-68)
 
