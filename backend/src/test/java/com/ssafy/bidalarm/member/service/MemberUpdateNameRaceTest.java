@@ -26,7 +26,7 @@ class MemberUpdateNameRaceTest {
             (proxy, method, args) ->
                 switch (method.getName()) {
                   case "findActiveInfoById" ->
-                      new MemberInfo(1L, "김철수", "kim@a.com", "OWNER", 10L, "가나다건설");
+                      new MemberInfo(1L, "김철수", "kim@a.com", "OWNER", 10L, "가나다건설", false);
                   case "updateName" -> 0;
                   default -> throw new UnsupportedOperationException(method.getName());
                 });
