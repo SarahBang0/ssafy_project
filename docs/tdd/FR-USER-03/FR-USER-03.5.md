@@ -1,5 +1,5 @@
 # FR-USER-03.5 대표만 저장
-이슈 #457 · PR (미정) · 수용 기준 [USER.md 「FR-USER-03.5」](../../requirements/USER.md) (정한 것 9번) · 커밋 Red `76e6319` / Green `b514de8` · `--fast`
+이슈 #457 · PR #481 · 수용 기준 [USER.md 「FR-USER-03.5」](../../requirements/USER.md) (정한 것 9번) · 커밋 Red `76e6319` / Green `b514de8` · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-03)
 사람에게 물을 빈틈 없음 (검사 순서·문구는 USER.md FR-USER-03 정한 것 9번). 지휘자가 정하고 알린 것 (표와 함께 승인):
