@@ -1,5 +1,5 @@
 # FR-USER-08.2 재설정 메일 보내기
-이슈 #515 · PR (미정) · 수용 기준 [USER.md 「FR-USER-08.2」](../../requirements/USER.md) · 결정 [D-75](../../decisions/D-75-회원-기능-세-가지.md) 2번 · 커밋 Red 95ee3f1 / Green c07f4a0 · `--fast`
+이슈 #515 · PR #523 · 수용 기준 [USER.md 「FR-USER-08.2」](../../requirements/USER.md) · 결정 [D-75](../../decisions/D-75-회원-기능-세-가지.md) 2번 · 커밋 Red 95ee3f1 / Green c07f4a0 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-03)
 | 질문 | 대안 | 고른 것 | 이유 |
