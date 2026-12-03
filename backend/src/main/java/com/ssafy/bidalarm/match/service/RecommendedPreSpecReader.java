@@ -9,7 +9,7 @@ import java.time.ZoneId;
 import java.util.List;
 import org.springframework.stereotype.Service;
 
-/** 맞춤 사전규격 조회 (FR-MATCH-01.6). */
+/** 맞춤 사전규격 조회 (FR-MATCH-01.6·01.20). */
 @Service
 public class RecommendedPreSpecReader {
 
@@ -31,7 +31,7 @@ public class RecommendedPreSpecReader {
     Long budgetMax = conditions.budgetMax();
     List<List<String>> includeWords = KeywordWords.toKeywordWords(conditions.includeKeywords());
     return new RecommendedPreSpecResult(
-        mapper.count(now, excludeWords, budgetMin, budgetMax),
+        mapper.count(now, excludeWords, budgetMin, budgetMax, includeWords),
         mapper.find(now, excludeWords, budgetMin, budgetMax, includeWords, size, offset));
   }
 }
