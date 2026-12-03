@@ -71,6 +71,7 @@ async function mountApp({ path = '/', width = 1280, restore = 'guest' } = {}) {
       },
       { path: '/me', component: page },
       { path: '/watches', component: page, meta: { requiresAuth: true } },
+      { path: '/me/watches', component: page, meta: { requiresAuth: true } },
       { path: '/plans', component: page, meta: { requiresAuth: true } },
     ],
   })
