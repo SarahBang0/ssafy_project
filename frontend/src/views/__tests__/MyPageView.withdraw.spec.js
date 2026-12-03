@@ -107,7 +107,7 @@ describe('MyPageView 회원 탈퇴 카드 (FR-USER-05.11)', () => {
 
     expect(auth.member).toBeNull()
     expect(auth.isLoggedIn).toBe(false)
-    expect(w.find('h1').text()).toBe('마이페이지')
+    expect(w.find('h1').text()).toBe('내 정보')
     expect(w.findAll('h2').map((h) => h.text())).toEqual(['내 정보', '비밀번호 변경', '회원 탈퇴'])
     // 내 정보 카드의 값은 응답에서 온 화면 값이라 그대로다
     expect(w.find('[data-testid="mypage-card-profile"]').text()).toContain('홍길동')

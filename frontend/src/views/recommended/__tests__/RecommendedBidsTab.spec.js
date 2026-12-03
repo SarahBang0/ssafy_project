@@ -153,7 +153,7 @@ describe('RecommendedBidsTab (FR-MATCH-01.14)', () => {
 
     it.each([
       ['사전규격 탭', '/recommended/pre-specs?page=2'],
-      ['다른 화면', '/watches?page=2'],
+      ['다른 화면', '/me/watches?page=2'],
     ])('[1] %s으로 떠나면 맞춤 공고를 다시 부르지 않는다', async (_label, path) => {
       await mountAt('/recommended?sort=price')
       await answer(0)
