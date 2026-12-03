@@ -34,6 +34,20 @@
     UPDATE member SET status = 'INACTIVE', withdrawn_on = #{withdrawnOn} WHERE id = #{id} AND status = 'ACTIVE'
   </update>
 
+  <sql id="purgeable">
+    status = 'INACTIVE' AND withdrawn_on &lt;= #{withdrawnUntil} AND email LIKE '%@%'
+  </sql>
+
+  <select id="findPurgeableIds" resultType="java.lang.Long">
+    SELECT id FROM member WHERE <include refid="purgeable"/> ORDER BY id
+  </select>
+
+  <update id="purge">
+    UPDATE member
+       SET email = CONCAT('withdrawn-', id), name = '탈퇴한 회원', password_hash = ''
+     WHERE id = #{id} AND <include refid="purgeable"/>
+  </update>
+
   <select id="existsByEmail" resultType="boolean">
     SELECT EXISTS (SELECT 1 FROM member WHERE email = #{email})
   </select>
