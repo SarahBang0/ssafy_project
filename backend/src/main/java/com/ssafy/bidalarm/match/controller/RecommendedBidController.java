@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 맞춤 공고 목록 API. FR-MATCH-01.5·01.9 */
+/** 맞춤 공고 목록 API. FR-MATCH-01.5·01.9·01.19 */
 @RestController
 @RequestMapping("/api/bids")
 public class RecommendedBidController {
@@ -58,7 +58,7 @@ public class RecommendedBidController {
   @Operation(
       summary = "맞춤 공고 목록: 회사 조건에 맞는 공고",
       description =
-          "로그인 필요. 회사 조건(키워드·분류·예산·협상)에 맞는 공고를 점수 높은 순(기본)·마감 임박순(sort=closeAt)·금액 높은순(sort=price)으로. 기본 1쪽 20건. 잘못된 값은 400, 토큰이 없으면 401.",
+          "로그인 필요. 회사 조건(협상·예산·제외 키워드)에 맞는 공고를, 관심 키워드나 분류를 저장했으면 그중 하나라도 맞는 공고만 점수(맞은 키워드 수 + 분류 일치) 높은 순(기본)·마감 임박순(sort=closeAt)·금액 높은순(sort=price)으로. 기본 1쪽 20건. 잘못된 값은 400, 토큰이 없으면 401.",
       responses = {
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
             responseCode = "200",
