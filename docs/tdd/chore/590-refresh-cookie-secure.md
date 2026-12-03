@@ -1,5 +1,5 @@
 # OPS-01.1 Refresh 쿠키에 SameSite=Lax와 Secure
-이슈 #590 · PR (미정) (#584 위에 쌓음) · 수용 기준 [OPS.md 「OPS-01.1」](../../requirements/OPS.md) · 결정 [D-82](../../decisions/D-82-배포-서버와-올리는-방법.md) 3번 · 커밋 Red 4092ad13 / Green 39de33fa · `--fast`
+이슈 #590 · PR #595 (#584 위에 쌓음) · 수용 기준 [OPS.md 「OPS-01.1」](../../requirements/OPS.md) · 결정 [D-82](../../decisions/D-82-배포-서버와-올리는-방법.md) 3번 · 커밋 Red 4092ad13 / Green 39de33fa · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-03)
 값(`SameSite=Lax`, 배포에서만 `Secure`, 기본 `false`)은 같은 날 `/req`에서 정했다. 케이스 표에서 물은 것은 하나다.
