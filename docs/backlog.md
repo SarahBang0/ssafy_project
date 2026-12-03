@@ -210,3 +210,4 @@
 | 2026-12-03 | FR-USER-03.6 | Swagger 요약·예시가 없는 API가 있다 (`backend/CLAUDE.md` 「모든 API는 Swagger에 요약·예시를 단다」): `RegionController` 1개, `CompanyController` 3개(프로필 조회, 조건 조회·저장), `MemberController` 4개, `PlanController` 2개(#489 전 develop 기준). 발표·시연 전에 한 번에 채울지 | 개선 |  |
 | 2026-12-03 | FR-USER-08.4 | `PasswordResetTokenService.findLastIssuedAt`(08.1)과 매퍼의 `findCreatedAtByMemberId`는 쓰는 곳이 없다. 60초 확인을 SQL 하나로 해서 필요 없어졌다. 08.1 수용 기준·테스트 5번과 함께 지울지 | 개선 |  |
 | 2026-12-03 | FR-USER-08.4 | 재설정 메일 발송에 실패한 뒤 토큰 지우기까지 DB 오류로 실패하면 503이 아니라 500이 나가고, 토큰 행이 남아 60초 동안 429가 난다 (수용 기준에 없는 경우, 리뷰 발견). 지우기 실패는 로그만 남기고 503을 유지할지 | 개선 |  |
+| 2026-12-03 | FR-USER-08.5 | 비밀번호를 바꾸는 순간(05.4·08.5) 옛 비밀번호로 로그인하던 요청이 있으면, 비밀번호 확인은 통과한 뒤라 Refresh 행이 삭제보다 늦게 저장돼 그 기기의 로그인이 남을 수 있다 (리뷰 발견, 코드로만 봄). 로그인에서 저장 직전에 비밀번호 해시를 다시 확인할지 | 개선 |  |

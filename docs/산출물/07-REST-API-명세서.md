@@ -35,6 +35,7 @@
 | 토큰 재발급 | POST | `/api/auth/refresh` | Refresh | USER-02 |
 | 로그아웃 | POST | `/api/auth/logout` | Refresh | USER-02 |
 | 비밀번호 재설정 메일 요청 | POST | `/api/auth/password-reset/request` | — | USER-08 |
+| 새 비밀번호 저장 | POST | `/api/auth/password-reset/confirm` | — | USER-08 |
 | 내 정보 조회·수정 | GET / PATCH | `/api/members/me` | ✅ | USER-05 |
 | 비밀번호 변경 | PATCH | `/api/members/me/password` | ✅ | USER-05 |
 | 탈퇴 | DELETE | `/api/members/me` | ✅ | USER-05 |
@@ -226,7 +227,16 @@
 - 성공: 200 `data: null` (쿠키·토큰 없음). 가입된(ACTIVE) 이메일이면 재설정 링크 메일을 한 번 보낸다. 탈퇴(INACTIVE)한 이메일도 200이지만 메일은 보내지 않는다. 같은 회원이 다시 요청하면 새 링크만 유효하다.
 - 에러: 이메일이 없거나 형식 오류·101자 400 `INVALID_INPUT` 「이메일 형식이 올바르지 않아요」 (본문이 없거나 JSON이 깨지면 같은 코드에 공통 문구) · 가입되지 않은 이메일 404 `EMAIL_NOT_REGISTERED` 「가입되지 않은 이메일이에요」. 검증 순서는 입력 400 → 가입 여부 404 → 반복 429 → 발급·발송.
   - 429 `TOO_MANY_REQUESTS` 「잠시 후 다시 요청해 주세요」: 같은 회원이 마지막 발급 뒤 60초 안에 다시 요청 (탈퇴 회원 포함, 메일 없음). 동시에 여러 번 와도 하나만 발급·발송한다.
-  - 503 `MAIL_SEND_FAILED` 「메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요」: 메일 발송 실패. 그 요청의 토큰은 지워지므로 바로 다시 요청할 수 있다.
+  - 503 `MAIL_SEND_FAILED` 「메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요」: 메일 발송 실패. 그 요청의 토큰은 지워지므로 바로 다시 요청할 수 있다. 이전에 받은 링크가 있었다면 그것도 쓸 수 없다 (#531 리뷰).
+
+### 새 비밀번호 저장 `POST /api/auth/password-reset/confirm` (USER-08.5)
+
+세부·수용 기준은 `docs/requirements/USER.md` FR-USER-08. Access 없이 부른다.
+
+- 요청 `{ token, newPassword }`. `token`은 메일 링크의 토큰 원문, 비밀번호 규칙은 가입과 같다 (8~64자, 영문·숫자 포함).
+- 성공: 200 `data: null` (새 토큰·쿠키 없음). 비밀번호를 바꾸고 그 회원의 모든 기기의 Refresh Token을 지운다 (다시 로그인해야 한다). 다른 기기에서 이미 받은 Access Token은 만료(최대 30분)까지 유효하다. 쓴 토큰은 지워져 다시 못 쓴다.
+- 에러와 검증 순서: ① 비밀번호 형식 오류 400 `INVALID_INPUT` 「비밀번호는 8~64자, 영문과 숫자를 포함해야 해요」 (토큰이 틀려도 이 400이 먼저, 본문이 없거나 JSON이 깨지면 같은 코드에 공통 문구) → ② 토큰이 없거나(null·빈 값·모르는 값) 만료·이미 사용·새 요청으로 무효이거나 탈퇴한 회원의 것 400 `INVALID_RESET_TOKEN` 「링크가 만료되었거나 이미 사용됐어요」 → ③ 새 비밀번호가 지금 비밀번호와 같음 400 `INVALID_INPUT` 「이전과 다른 비밀번호를 입력해 주세요」 (토큰은 남아 다른 비밀번호로 다시 저장할 수 있다).
+  - 토큰 삭제·비밀번호 변경·Refresh 삭제는 한 트랜잭션이다. 동시에 같은 토큰으로 여러 번 보내면 하나만 200, 나머지는 400 `INVALID_RESET_TOKEN`.
 
 ### 내 정보·비밀번호·탈퇴 `GET·PATCH·DELETE /api/members/me` · `PATCH /api/members/me/password` (USER-05, D-62)
 
@@ -434,7 +444,7 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 - [x] 공고 상세(`GET /api/bids/{bidNo}`) 응답에 로그인했으면 찜 여부·메모 포함 (선택 인증, PR #32 리뷰). 목록은 공고 카드 `watched`로 해결 → `watched`·`memo` 두 필드 (「찜·보드」, D-37)
 - [x] 관심 분류(중분류)·면허 코드 선택지를 어디서 줄지 (목록 API 또는 고정 목록, D-28)
   - → 관심 분류(중분류)는 D-61: `GET /api/bids/categories` (FR-BID-02.18). 면허 코드는 D-68: `GET /api/licenses` (FR-USER-03.6).
-- [ ] 에러 코드 목록 (예: `BID_NOT_FOUND`, `UNAUTHORIZED`). 상세가 쓰는 것: `BID_NOT_FOUND`(404)·`INVALID_INPUT`(400) (FR-BID-03, D-54). 찜·보드가 쓰는 것: `PRE_SPEC_NOT_FOUND`·`WATCH_NOT_FOUND`·`WATCH_GAVE_UP` (D-37). 인증이 쓰는 것: `INVALID_CREDENTIALS`·`UNAUTHORIZED` (USER-02). 가입이 쓰는 것: `EMAIL_ALREADY_EXISTS`(409)·`INVALID_INPUT`(400) (USER-01). 내 정보·탈퇴가 쓰는 것: `INVALID_CURRENT_PASSWORD`(400)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-05, D-62). 재설정 요청이 쓰는 것: `EMAIL_NOT_REGISTERED`(404)·`INVALID_INPUT`(400) (USER-08.3)·`TOO_MANY_REQUESTS`(429)·`MAIL_SEND_FAILED`(503) (USER-08.4). 회사 조건·프로필이 쓰는 것: `FORBIDDEN`(403)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-03·04)
+- [ ] 에러 코드 목록 (예: `BID_NOT_FOUND`, `UNAUTHORIZED`). 상세가 쓰는 것: `BID_NOT_FOUND`(404)·`INVALID_INPUT`(400) (FR-BID-03, D-54). 찜·보드가 쓰는 것: `PRE_SPEC_NOT_FOUND`·`WATCH_NOT_FOUND`·`WATCH_GAVE_UP` (D-37). 인증이 쓰는 것: `INVALID_CREDENTIALS`·`UNAUTHORIZED` (USER-02). 가입이 쓰는 것: `EMAIL_ALREADY_EXISTS`(409)·`INVALID_INPUT`(400) (USER-01). 내 정보·탈퇴가 쓰는 것: `INVALID_CURRENT_PASSWORD`(400)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-05, D-62). 새 비밀번호 저장이 쓰는 것: `INVALID_RESET_TOKEN`(400)·`INVALID_INPUT`(400) (USER-08.5). 재설정 요청이 쓰는 것: `EMAIL_NOT_REGISTERED`(404)·`INVALID_INPUT`(400) (USER-08.3)·`TOO_MANY_REQUESTS`(429)·`MAIL_SEND_FAILED`(503) (USER-08.4). 회사 조건·프로필이 쓰는 것: `FORBIDDEN`(403)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-03·04)
 - [ ] `agencyCode`가 API에 있는지 확인 (없으면 내부 id) — 5회차 DDL의 "(확인 필요)"
 - [x] 목록 응답 모양 → D-24 1번 (안: `data: { items, page, size, totalCount }`, 예진 제안) — 검색·맞춤·찜·게시판·알림 목록이 같은 페이지 컴포넌트를 쓴다
 - [x] 수집 기준 시각 필드 이름 → D-24 2번 (안: `collectedAt`, 예진 제안) — 공공데이터 화면의 "○시 기준" (NFR-04)
