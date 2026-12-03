@@ -4,6 +4,7 @@ import com.ssafy.bidalarm.global.response.ApiResponse;
 import com.ssafy.bidalarm.member.dto.EmailCheckResponse;
 import com.ssafy.bidalarm.member.dto.LoginRequest;
 import com.ssafy.bidalarm.member.dto.LoginResponse;
+import com.ssafy.bidalarm.member.dto.PasswordResetConfirmRequest;
 import com.ssafy.bidalarm.member.dto.PasswordResetRequest;
 import com.ssafy.bidalarm.member.dto.SignupRequest;
 import com.ssafy.bidalarm.member.service.AuthService;
@@ -112,6 +113,50 @@ public class AuthController {
   @PostMapping("/password-reset/request")
   public ApiResponse<Void> passwordResetRequest(@RequestBody PasswordResetRequest request) {
     passwordResetService.request(request.email());
+    return ApiResponse.ok(null);
+  }
+
+  @Operation(
+      summary = "새 비밀번호 저장: 메일 링크의 토큰 + 새 비밀번호",
+      description =
+          "토큰이 유효하면 비밀번호를 바꾸고 모든 기기의 Refresh Token을 지운다 (200, data null, 새 토큰·쿠키 없음). "
+              + "비밀번호 형식 오류와 지금 비밀번호와 같은 값은 400 INVALID_INPUT, "
+              + "토큰이 없거나 만료·사용됨·탈퇴 회원이면 400 INVALID_RESET_TOKEN.",
+      responses = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "성공",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples =
+                        @ExampleObject(
+                            name = "저장 성공",
+                            value = "{\"success\": true, \"data\": null, \"error\": null}"))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "400",
+            description = "토큰 무효 또는 입력 오류",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = {
+                      @ExampleObject(
+                          name = "INVALID_RESET_TOKEN",
+                          value =
+                              "{\"success\": false, \"data\": null, \"error\": "
+                                  + "{\"code\": \"INVALID_RESET_TOKEN\", "
+                                  + "\"message\": \"링크가 만료되었거나 이미 사용됐어요\"}}"),
+                      @ExampleObject(
+                          name = "INVALID_INPUT",
+                          value =
+                              "{\"success\": false, \"data\": null, \"error\": "
+                                  + "{\"code\": \"INVALID_INPUT\", "
+                                  + "\"message\": \"이전과 다른 비밀번호를 입력해 주세요\"}}")
+                    }))
+      })
+  @PostMapping("/password-reset/confirm")
+  public ApiResponse<Void> passwordResetConfirm(@RequestBody PasswordResetConfirmRequest request) {
+    passwordResetService.confirm(request.token(), request.newPassword());
     return ApiResponse.ok(null);
   }
 

@@ -17,6 +17,7 @@ public enum ErrorCode {
   EMAIL_NOT_REGISTERED(HttpStatus.NOT_FOUND, "가입되지 않은 이메일이에요"),
   MAIL_SEND_FAILED(HttpStatus.SERVICE_UNAVAILABLE, "메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요"),
   TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "잠시 후 다시 요청해 주세요"),
+  INVALID_RESET_TOKEN(HttpStatus.BAD_REQUEST, "링크가 만료되었거나 이미 사용됐어요"),
   INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버에서 오류가 발생했습니다.");
 
   private final HttpStatus status;
