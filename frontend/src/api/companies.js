@@ -30,3 +30,9 @@ export function saveConditions({
     negotiationOnly,
   })
 }
+
+// FR-USER-03.9 (Red 껍데기)
+export function getProfile() {}
+
+// FR-USER-03.9 (Red 껍데기)
+export function saveProfile() {}
