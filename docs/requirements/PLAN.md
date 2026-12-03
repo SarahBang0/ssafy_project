@@ -121,7 +121,7 @@ D-26: PLAN-02의 D-day·진행률은 `/tdd` (WBS 5.1.9). 밀리면 PLAN-02는 �
 - 수용 기준:
   1. `POST /api/plans/{watchId}/give-up` → 200 `data: { watchId, gaveUpAt }`. `gave_up_at` = 주입한 `Clock`의 지금(KST), `status`는 그대로, `updated_by` = 회원 id. `gaveUpAt`은 다른 시각 필드와 같은 `+09:00` ISO 8601 형식이고, 테스트는 고정 `Clock`으로 값을 확인한다.
   2. 이미 포기한 카드에 다시 POST하면 200으로 기존 `gaveUpAt` 그대로다 (시각이 갱신되지 않는다, 멱등).
-  3. `DELETE /api/plans/{watchId}/give-up` → 200 `data: { watchId, stage, gaveUpAt: null }`. `gave_up_at`만 NULL로 바꾸므로 원래 칸으로 돌아간다 (D-30 추가). 포기하지 않은 카드에 DELETE해도 200 (정한 것 17번).
+  3. `DELETE /api/plans/{watchId}/give-up` → 200 `data: { watchId, stage, gaveUpAt: null }`. `gave_up_at`만 NULL로 바꾸므로 원래 칸으로 돌아간다 (D-30 추가). 포기하지 않은 카드에 DELETE해도 200 (정한 것 17번). 실제로 되돌렸을 때만 `updated_by` = 회원 id이고, 포기하지 않은 카드면 행을 바꾸지 않는다 (12/02 `/tdd` 결정).
   4. 없는 `watchId`·다른 회사 → 404 `WATCH_NOT_FOUND`. 숫자가 아닌 `watchId` → 400.
   5. 포기하면 `GET /api/plans`에서 빠지고 되돌리면 같은 칸·같은 체크리스트로 다시 나온다 (항목은 지워지지 않는다). 포기한 찜은 `GET /api/watches`에는 `gaveUpAt`이 채워져 남는다 (회귀 확인).
   6. 포기 전에 단계를 바꿔 둔 카드는 되돌려도 그 칸이다.

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.plan.mapper.PlanGiveUpMapper">
+
+  <!-- 포기 (FR-PLAN-01.5). 아직 포기하지 않은 것만 갱신해 먼저 온 시각을 지킨다 -->
+  <update id="giveUp">
+    UPDATE watch
+    SET gave_up_at = #{gaveUpAt}, updated_by = #{memberId}
+    WHERE id = #{watchId} AND company_id = #{companyId} AND gave_up_at IS NULL
+  </update>
+
+  <!-- 되돌리기. 포기한 것만 갱신해 실제로 되돌렸을 때만 updated_by가 바뀐다 -->
+  <update id="restore">
+    UPDATE watch
+    SET gave_up_at = NULL, updated_by = #{memberId}
+    WHERE id = #{watchId} AND company_id = #{companyId} AND gave_up_at IS NOT NULL
+  </update>
+
+  <select id="findWatch" resultType="com.ssafy.bidalarm.plan.domain.PlanWatchRow">
+    SELECT status AS stage, gave_up_at AS gaveUpAt
+    FROM watch
+    WHERE id = #{watchId} AND company_id = #{companyId}
+  </select>
+</mapper>
