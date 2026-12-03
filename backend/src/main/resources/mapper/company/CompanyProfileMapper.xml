@@ -13,4 +13,20 @@
     SET name = #{name}, business_no = #{businessNo}, region = #{region}, industry = #{industry}
     WHERE id = #{companyId}
   </update>
+
+  <select id="findLicenses" resultType="com.ssafy.bidalarm.company.dto.License">
+    SELECT license_code AS code, license_name AS name
+    FROM company_license
+    WHERE company_id = #{companyId}
+    ORDER BY id
+  </select>
+
+  <delete id="deleteLicenses">
+    DELETE FROM company_license WHERE company_id = #{companyId}
+  </delete>
+
+  <insert id="insertLicense">
+    INSERT INTO company_license (company_id, license_code, license_name)
+    VALUES (#{companyId}, #{code}, #{name})
+  </insert>
 </mapper>

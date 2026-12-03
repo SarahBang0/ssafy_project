@@ -6,7 +6,7 @@ import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
-/** 회사 프로필 조회·저장. FR-USER-03.2·03.4 */
+/** 회사 프로필 조회·저장. FR-USER-03.2·03.4·03.8 */
 @Mapper
 public interface CompanyProfileMapper {
 
