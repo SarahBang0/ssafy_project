@@ -4,6 +4,7 @@ import com.ssafy.bidalarm.global.response.ApiResponse;
 import com.ssafy.bidalarm.member.dto.EmailCheckResponse;
 import com.ssafy.bidalarm.member.dto.LoginRequest;
 import com.ssafy.bidalarm.member.dto.LoginResponse;
+import com.ssafy.bidalarm.member.dto.PasswordResetConfirmRequest;
 import com.ssafy.bidalarm.member.dto.PasswordResetRequest;
 import com.ssafy.bidalarm.member.dto.SignupRequest;
 import com.ssafy.bidalarm.member.service.AuthService;
@@ -112,6 +113,12 @@ public class AuthController {
   @PostMapping("/password-reset/request")
   public ApiResponse<Void> passwordResetRequest(@RequestBody PasswordResetRequest request) {
     passwordResetService.request(request.email());
+    return ApiResponse.ok(null);
+  }
+
+  @PostMapping("/password-reset/confirm")
+  public ApiResponse<Void> passwordResetConfirm(@RequestBody PasswordResetConfirmRequest request) {
+    passwordResetService.confirm(request.token(), request.newPassword());
     return ApiResponse.ok(null);
   }
 

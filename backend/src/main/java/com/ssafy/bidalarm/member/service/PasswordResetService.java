@@ -49,4 +49,9 @@ public class PasswordResetService {
       }
     }
   }
+
+  /** 새 비밀번호 저장. FR-USER-08.5 (빈 껍데기) */
+  public void confirm(String token, String newPassword) {
+    throw new UnsupportedOperationException("FR-USER-08.5 미구현");
+  }
 }
