@@ -11,7 +11,7 @@ const originalAdapter = http.defaults.adapter
 describe('api/회사 프로필·지역·면허 (FR-USER-03.9)', () => {
   let captured
   let calls
-  const profileKeys = ['businessNo', 'industry', 'name', 'region']
+  const profileKeys = ['businessNo', 'industry', 'licenses', 'name', 'region']
   const profile = {
     id: 10,
     name: '새이름',
@@ -55,7 +55,13 @@ describe('api/회사 프로필·지역·면허 (FR-USER-03.9)', () => {
   const callers = {
     getProfile: () => getProfile(),
     saveProfile: () =>
-      saveProfile({ name: '새이름', businessNo: null, region: null, industry: null }),
+      saveProfile({
+        name: '새이름',
+        businessNo: null,
+        region: null,
+        industry: null,
+        licenses: [],
+      }),
     getRegions: () => getRegions(),
     searchLicenses: () => searchLicenses('정보통신공사'),
   }
@@ -87,12 +93,13 @@ describe('api/회사 프로필·지역·면허 (FR-USER-03.9)', () => {
     expect(result).toEqual(profile)
   })
 
-  it('[2] saveProfile()는 PUT /companies/me에 입력을 가공 없이 보내고 결과는 입력이 아니라 응답 6키다', async () => {
+  it('[2] saveProfile()는 PUT /companies/me에 입력(licenses 포함)을 가공 없이 보내고 결과는 입력이 아니라 응답 6키다', async () => {
     const input = {
       name: ' 새이름 ',
       businessNo: '123-45-67890',
       region: '경기도 수원시',
       industry: null,
+      licenses: [{ code: '1468' }, { code: '0036' }],
     }
     const saved = {
       id: 10,
@@ -100,7 +107,10 @@ describe('api/회사 프로필·지역·면허 (FR-USER-03.9)', () => {
       businessNo: '1234567890',
       region: '경기도 수원시',
       industry: null,
-      licenses: [],
+      licenses: [
+        { code: '1468', name: '소프트웨어사업자(컴퓨터관련서비스사업)' },
+        { code: '0036', name: '정보통신공사업' },
+      ],
     }
     respondWith(200, { success: true, data: saved })
 
@@ -114,7 +124,7 @@ describe('api/회사 프로필·지역·면허 (FR-USER-03.9)', () => {
     expect(result).toEqual(saved)
   })
 
-  it('[3] saveProfile()는 id·licenses가 섞인 객체에서도 본문에 name·businessNo·region·industry 4키만 보낸다', async () => {
+  it('[3] saveProfile()는 id가 섞인 객체에서도 본문에 name·businessNo·region·industry·licenses 5키만 보낸다', async () => {
     const input = {
       id: 99,
       name: '새이름',
@@ -128,7 +138,24 @@ describe('api/회사 프로필·지역·면허 (FR-USER-03.9)', () => {
     await saveProfile(input)
 
     expect(captured).toBeDefined()
-    expect(Object.keys(JSON.parse(captured.data)).sort()).toEqual(profileKeys)
+    const body = JSON.parse(captured.data)
+    expect(Object.keys(body).sort()).toEqual(profileKeys)
+    expect(body.licenses).toEqual([{ code: '0036' }])
+  })
+
+  it('[3] saveProfile()는 licenses가 []이면 []를 그대로 보낸다 (칩이 없으면 서버가 면허를 모두 지운다)', async () => {
+    respondWith(200, { success: true, data: profile })
+
+    await saveProfile({
+      name: '새이름',
+      businessNo: null,
+      region: null,
+      industry: null,
+      licenses: [],
+    })
+
+    expect(captured).toBeDefined()
+    expect(JSON.parse(captured.data).licenses).toEqual([])
   })
 
   it('[4] getRegions()는 GET /regions를 한 번 보내고 결과는 regions 배열 그대로다', async () => {
