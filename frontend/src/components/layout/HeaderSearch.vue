@@ -1,5 +1,5 @@
 <script setup>
-import { nextTick, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import SearchBox from '@/components/SearchBox.vue'
@@ -20,12 +20,11 @@ function search(keyword) {
   open.value = false
 }
 
-// 열리면 입력 칸에 포커스를 둔다 (Esc·Tab으로 닫힐 때 v-menu가 포커스를 돌려 놓는 일과 짝이다)
-watch(open, async (isOpen) => {
-  if (!isOpen) return
-  await nextTick()
+// 열리면 입력 칸에 포커스를 둔다 (Esc·Tab으로 닫힐 때 v-menu가 포커스를 돌려 놓는 일과 짝이다).
+// 열리는 애니메이션이 끝난 뒤(after-enter)에 옮긴다. 그 전에는 검색창이 아직 visibility: hidden이라 브라우저가 focus()를 무시한다.
+function focusInput() {
   panel.value?.$el.querySelector('input')?.focus()
-})
+}
 
 // 같은 주소로 다시 가거나 이동이 막혀도 닫히도록 주소가 바뀔 때도 닫는다.
 watch(
@@ -35,7 +34,13 @@ watch(
 </script>
 
 <template>
-  <v-menu v-model="open" :close-on-content-click="false" location="bottom end" offset="8">
+  <v-menu
+    v-model="open"
+    :close-on-content-click="false"
+    location="bottom end"
+    offset="8"
+    @after-enter="focusInput"
+  >
     <template #activator="{ props }">
       <v-btn
         v-bind="props"

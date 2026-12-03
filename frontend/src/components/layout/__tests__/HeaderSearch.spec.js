@@ -67,6 +67,14 @@ async function openSearch() {
   await new Promise((resolve) => setTimeout(resolve, 20))
 }
 
+// jsdom에서는 열리는 애니메이션이 끝나지 않아 v-menu의 after-enter가 오지 않는다. 브라우저처럼 끝을 알린다.
+function finishOpening() {
+  wrapper
+    .findComponent({ name: 'HeaderSearch' })
+    .findComponent({ name: 'VOverlay' })
+    .vm.$emit('afterEnter')
+}
+
 async function type(value) {
   input().value = value
   input().dispatchEvent(new Event('input', { bubbles: true }))
@@ -107,7 +115,20 @@ describe('FR-MYPAGE-01.5 AppHeader 돋보기 검색창', () => {
 
     expect(panel()).toBeTruthy()
     expect(input().getAttribute('aria-label')).toBe('공고명 검색')
-    await vi.waitFor(() => expect(document.activeElement).toBe(input()))
+    finishOpening()
+    expect(document.activeElement).toBe(input())
+  })
+
+  // 지은 #570 리뷰: 열리는 중(visibility: hidden)에 focus()를 부르면 브라우저가 무시해 포커스가 돋보기에 남았다.
+  // 그래서 열리는 애니메이션이 끝난 뒤(after-enter)에만 옮긴다.
+  it('[4] 포커스는 검색창이 다 열린 뒤(after-enter)에 입력 칸으로 옮긴다', async () => {
+    await mountApp()
+    await openSearch()
+    expect(document.activeElement).not.toBe(input())
+
+    finishOpening()
+
+    expect(document.activeElement).toBe(input())
   })
 
   it.each([
