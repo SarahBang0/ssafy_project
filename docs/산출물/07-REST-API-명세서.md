@@ -36,6 +36,7 @@
 | 로그아웃 | POST | `/api/auth/logout` | Refresh | USER-02 |
 | 비밀번호 재설정 메일 요청 | POST | `/api/auth/password-reset/request` | — | USER-08 |
 | 새 비밀번호 저장 | POST | `/api/auth/password-reset/confirm` | — | USER-08 |
+| 구글 로그인 | POST | `/api/auth/google` | — | USER-10 |
 | 내 정보 조회·수정 | GET / PATCH | `/api/members/me` | ✅ | USER-05 |
 | 비밀번호 변경 | PATCH | `/api/members/me/password` | ✅ | USER-05 |
 | 탈퇴 | DELETE | `/api/members/me` | ✅ | USER-05 |
@@ -239,6 +240,31 @@
 - 성공: 200 `data: null` (새 토큰·쿠키 없음). 비밀번호를 바꾸고 그 회원의 모든 기기의 Refresh Token을 지운다 (다시 로그인해야 한다). 다른 기기에서 이미 받은 Access Token은 만료(최대 30분)까지 유효하다. 쓴 토큰은 지워져 다시 못 쓴다.
 - 에러와 검증 순서: ① 비밀번호 형식 오류 400 `INVALID_INPUT` 「비밀번호는 8~64자, 영문과 숫자를 포함해야 해요」 (토큰이 틀려도 이 400이 먼저, 본문이 없거나 JSON이 깨지면 같은 코드에 공통 문구) → ② 토큰이 없거나(null·빈 값·모르는 값) 만료·이미 사용·새 요청으로 무효이거나 탈퇴한 회원의 것 400 `INVALID_RESET_TOKEN` 「링크가 만료되었거나 이미 사용됐어요」 → ③ 새 비밀번호가 지금 비밀번호와 같음 400 `INVALID_INPUT` 「이전과 다른 비밀번호를 입력해 주세요」 (토큰은 남아 다른 비밀번호로 다시 저장할 수 있다).
   - 토큰 삭제·비밀번호 변경·Refresh 삭제는 한 트랜잭션이다. 동시에 같은 토큰으로 여러 번 보내면 하나만 200, 나머지는 400 `INVALID_RESET_TOKEN`.
+
+### 구글 로그인 `POST /api/auth/google` (USER-10.2)
+
+세부·수용 기준은 `docs/requirements/USER.md` FR-USER-10. Access 없이 부른다.
+
+- 요청 `{ code, nonce }`. `code`는 구글이 `/auth/google/callback`으로 돌려준 값(한 번만 쓸 수 있다), `nonce`는 구글로 보낼 때 화면이 만든 무작위 값. 돌아올 주소는 보내지 않는다 (서버 설정값을 쓴다).
+- 성공은 모두 200이고 `data.status`로 나뉜다. 표에 없는 키는 응답에 들어가지 않는다.
+
+| `status` | 언제 | 다른 키 | 화면이 할 일 |
+|---|---|---|---|
+| `LOGGED_IN` | 구글 계정이 이어진 회원 | `accessToken`, `member` (로그인 응답과 같음) + Refresh 쿠키 | 로그인과 같은 처리 |
+| `SIGNUP_REQUIRED` | 처음 온 사람 | `ticket`, `email`, `name` (없으면 `""`) | 이름·회사명을 받아 가입 (10.3) |
+| `PASSWORD_REQUIRED` | 같은 이메일로 이미 가입한 회원 | `ticket`, `email` | 비밀번호를 한 번 받아 잇기 (10.4) |
+| `WITHDRAWN` | 탈퇴한 회원 (구글이 이어졌던 회원, 이메일만 같은 회원) | `rejoinableOn` (`yyyy-MM-dd`, 탈퇴한 날짜 + 30일) | 다시 가입할 수 있는 날짜 안내 |
+
+- `ticket`(확인표)은 서버가 서명한 10분짜리 값이다. 주소·로그·저장소에 쓰지 않고 화면 메모리에만 둔다. Access 토큰으로는 쓸 수 없다.
+- `rejoinableOn`은 탈퇴한 날짜를 모르는 회원이면 없다. 이때는 날짜 없이 탈퇴한 계정이라고만 안내한다. 30일이 지났지만 아직 지워지지 않았으면 지난 날짜가 올 수 있다.
+- 회원은 이메일이 아니라 구글 계정 번호로 먼저 찾는다. 이어진 뒤에는 구글 이메일이 바뀌어도 같은 회원이고 `member.email`은 그대로다.
+- `LOGGED_IN`이 아니면 쿠키가 없고 저장되는 것도 없다.
+- 에러 (순서대로 본다)
+  - 400 `INVALID_INPUT`: `code`나 `nonce`가 없거나 빈 값·공백, 본문 없음·JSON 깨짐
+  - 400 `GOOGLE_AUTH_FAILED` 「구글 로그인에 실패했어요. 다시 시도해 주세요」: 코드가 만료됐거나 이미 씀, 토큰 검사 실패
+  - 400 `GOOGLE_EMAIL_NOT_VERIFIED` 「구글 계정의 이메일을 확인할 수 없어요」
+  - 503 `GOOGLE_UNAVAILABLE` 「구글에 연결하지 못했어요. 잠시 후 다시 시도해 주세요」: 구글 장애·시간 초과, 서버의 구글 값이 비었거나 틀림. 구글이 답하지 않으면 5초쯤 뒤에 온다
+  - 409 `GOOGLE_ACCOUNT_CONFLICT` 「이미 연결된 구글 계정이 있어요」: 같은 이메일의 회원이 다른 구글 계정과 이어져 있음
 
 ### 내 정보·비밀번호·탈퇴 `GET·PATCH·DELETE /api/members/me` · `PATCH /api/members/me/password` (USER-05, D-62)
 
