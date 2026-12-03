@@ -370,7 +370,7 @@
 
 ### FR-USER-05.5 탈퇴
 - `DELETE /api/members/me`, 요청 본문 `{ password }`.
-- 성공: 200 + `data: null`. `member.status` = INACTIVE, 그 회원의 `refresh_token` 행 모두 삭제, 응답에 `refresh_token` Max-Age 0 쿠키(Path `/api/auth`).
+- 성공: 200 + `data: null` (→ FR-USER-09.1부터 `data: { rejoinableOn }`, D-78). `member.status` = INACTIVE, 그 회원의 `refresh_token` 행 모두 삭제, 응답에 `refresh_token` Max-Age 0 쿠키(Path `/api/auth`).
 - `member`·`company` 행은 지우지 않는다. 다른 회원의 행·Refresh는 그대로.
 - 탈퇴 뒤: 같은 이메일·비밀번호로 로그인 401 `INVALID_CREDENTIALS` · 같은 이메일 가입 409 `EMAIL_ALREADY_EXISTS` · 중복 확인 `available: false` · 탈퇴 전 Refresh 행이 없다 (INACTIVE 재발급 401은 02.4 테스트가 맡는다).
 - 비밀번호 틀림·null·`""`·본문 없음 → 400 `INVALID_CURRENT_PASSWORD`, status·Refresh 행 그대로, 쿠키 없음.
