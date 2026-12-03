@@ -18,6 +18,9 @@ public enum ErrorCode {
   MAIL_SEND_FAILED(HttpStatus.SERVICE_UNAVAILABLE, "메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요"),
   TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "잠시 후 다시 요청해 주세요"),
   INVALID_RESET_TOKEN(HttpStatus.BAD_REQUEST, "링크가 만료되었거나 이미 사용됐어요"),
+  GOOGLE_AUTH_FAILED(HttpStatus.BAD_REQUEST, "구글 로그인에 실패했어요. 다시 시도해 주세요"),
+  GOOGLE_EMAIL_NOT_VERIFIED(HttpStatus.BAD_REQUEST, "구글 계정의 이메일을 확인할 수 없어요"),
+  GOOGLE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "구글에 연결하지 못했어요. 잠시 후 다시 시도해 주세요"),
   INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버에서 오류가 발생했습니다.");
 
   private final HttpStatus status;
