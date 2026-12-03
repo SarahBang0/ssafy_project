@@ -1,0 +1,175 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import {
+  freezeNow,
+  mockSummaryApis,
+  mountSummary,
+  section,
+  watchItem,
+  watchesBody,
+} from './mypageSummaryTestHelpers'
+
+// FR-MYPAGE-01.2 수용 기준 5·6번과 7번(요약 쪽) ② 찜한 공고: 진행 중만·서버 순서·앞 3건·읽기 전용 카드
+vi.mock('@/api/plans', () => ({ getBoard: vi.fn() }))
+vi.mock('@/api/companies', () => ({ getConditions: vi.fn() }))
+vi.mock('@/api/watches', () => ({
+  getWatches: vi.fn(),
+  saveBidMemo: vi.fn(),
+  savePreSpecMemo: vi.fn(),
+}))
+
+const EMPTY_TEXT = '진행 중인 찜한 공고가 없어요'
+const PAST = '2026-12-02T17:00:00+09:00'
+
+let wrapper
+
+beforeEach(() => {
+  freezeNow()
+})
+
+afterEach(() => {
+  wrapper?.unmount()
+  wrapper = undefined
+  vi.useRealTimers()
+})
+
+const watches = () => section(wrapper, 'watches')
+const titles = () =>
+  watches()
+    .findAll('h3')
+    .map((h) => h.text())
+const buttonTexts = () =>
+  watches()
+    .findAll('button, a')
+    .map((e) => e.text())
+
+async function mountWith(items) {
+  mockSummaryApis({ watches: watchesBody(items) })
+  wrapper = await mountSummary()
+}
+
+describe('FR-MYPAGE-01.2 ② 찜한 공고 [6]', () => {
+  it('[6] [진행 A, 마감 지남 B, 포기 C, 진행 D, 진행 E, 진행 F]면 A·D·E만 서버 순서로 보인다', async () => {
+    await mountWith([
+      watchItem(1),
+      watchItem(2, { closed: true }),
+      watchItem(3, { gaveUpAt: '2026-12-01T09:00:00+09:00' }),
+      watchItem(4),
+      watchItem(5),
+      watchItem(6),
+    ])
+
+    expect(titles()).toEqual(['찜한 공고 1', '찜한 공고 4', '찜한 공고 5'])
+  })
+
+  it('[6] 서버 순서를 다시 정렬하지 않는다 (마감이 늦은 것이 앞이어도 그대로)', async () => {
+    await mountWith([
+      watchItem(1, { closeAt: '2026-12-20T17:00:00+09:00' }),
+      watchItem(2, { closeAt: '2026-12-04T17:00:00+09:00' }),
+    ])
+
+    expect(titles()).toEqual(['찜한 공고 1', '찜한 공고 2'])
+  })
+
+  it('[6] 진행 중이 2건이면 2건만 보인다', async () => {
+    await mountWith([watchItem(1), watchItem(2, { closed: true }), watchItem(3)])
+
+    expect(titles()).toEqual(['찜한 공고 1', '찜한 공고 3'])
+  })
+
+  it.each([
+    ['찜이 0장', []],
+    ['전부 마감 지남', [watchItem(1, { closed: true }), watchItem(2, { closed: true })]],
+    [
+      '전부 포기',
+      [watchItem(1, { gaveUpAt: '2026-12-01T09:00:00+09:00' }), watchItem(2, { gaveUpAt: 'x' })],
+    ],
+  ])('[6] %s이면 빈 문구 한 줄이고 제목·「전체 보기 →」는 둔다', async (_name, items) => {
+    await mountWith(items)
+
+    expect(watches().text()).toContain(EMPTY_TEXT)
+    expect(titles()).toEqual([])
+    expect(watches().find('h2').text()).toBe('찜한 공고 · 마감순')
+    expect(buttonTexts()).toContain('전체 보기 →')
+  })
+
+  it('[6] gaveUpAt이 없는 키(undefined)여도 진행 중으로 본다', async () => {
+    const item = watchItem(1)
+    delete item.gaveUpAt
+
+    await mountWith([item])
+
+    expect(titles()).toEqual(['찜한 공고 1'])
+  })
+
+  it('[6] 진행 중인 찜이 있으면 빈 문구는 없다', async () => {
+    await mountWith([watchItem(1)])
+
+    expect(watches().text()).not.toContain(EMPTY_TEXT)
+  })
+
+  it('[6] closed는 서버 값을 쓴다: closed false인데 closeAt이 지금보다 앞이어도 보이고, closed true인데 closeAt이 미래여도 빠진다', async () => {
+    await mountWith([
+      watchItem(1, { closed: false, closeAt: PAST }),
+      watchItem(2, { closed: true, closeAt: '2026-12-20T17:00:00+09:00' }),
+    ])
+
+    expect(titles()).toEqual(['찜한 공고 1'])
+  })
+
+  it('[6] 취소공고(canceled, closed false)도 보이고 「취소됨」 칩이 있으며 D-day 칩은 없다', async () => {
+    await mountWith([watchItem(1, { canceled: true })])
+
+    const card = watches().find('.v-card')
+    expect(card.findAll('[data-testid="watch-chip"]').map((c) => c.text())).toEqual([
+      '취소됨',
+      '보드: 공고',
+    ])
+    expect(card.find('[data-testid="dday-chip"]').exists()).toBe(false)
+  })
+
+  it('[6] 「전체 보기 →」 링크가 /me/watches로 간다', async () => {
+    await mountWith([watchItem(1)])
+
+    const link = watches()
+      .findAll('a')
+      .find((a) => a.text() === '전체 보기 →')
+    expect(link.attributes('href')).toBe('/me/watches')
+  })
+
+  it('[6] 카드의 D-day는 화면 now(2026-12-03 10:00) 기준이다', async () => {
+    await mountWith([watchItem(1)])
+
+    expect(watches().find('[data-testid="dday-chip"]').text()).toBe('D-2')
+  })
+})
+
+describe('FR-MYPAGE-01.2 ② 읽기 전용 카드 [7][8]', () => {
+  it('[7] 카드에 「♥ 찜 해제」·메모 「수정」이 없고 메모가 있으면 「메모: …」 글만 보인다', async () => {
+    await mountWith([watchItem(1, { memo: '제안서 초안 12/02까지' })])
+
+    expect(watches().text()).toContain('메모: 제안서 초안 12/02까지')
+    expect(buttonTexts()).not.toContain('♥ 찜 해제')
+    expect(buttonTexts()).not.toContain('수정')
+    expect(watches().find('textarea').exists()).toBe(false)
+  })
+
+  it('[7] 메모가 없는 카드에는 메모 줄이 없다', async () => {
+    await mountWith([watchItem(1, { memo: null })])
+
+    expect(watches().text()).not.toContain('메모')
+  })
+
+  it('[8] 카드 actions는 「보드에서 보기」(/plans) 버튼 하나뿐이다', async () => {
+    await mountWith([watchItem(1), watchItem(2)])
+
+    const cards = watches().findAll('.v-card')
+    expect(cards).toHaveLength(2)
+    for (const card of cards) {
+      const board = card.findAll('a').filter((a) => a.text() === '보드에서 보기')
+      expect(board).toHaveLength(1)
+      expect(board[0].attributes('href')).toBe('/plans')
+      expect(card.findAll('button')).toHaveLength(0)
+    }
+  })
+})
