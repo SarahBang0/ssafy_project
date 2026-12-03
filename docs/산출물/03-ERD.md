@@ -17,7 +17,7 @@
 
 | 구분 | 테이블 | 역할 | 키 |
 |---|---|---|---|
-| 사용자 파생 | `company` | 회사 프로필 + 회사 조건(예산 범위·협상만) | |
+| 사용자 파생 | `company` | 회사 프로필 + 회사 조건(예산 범위·협상만). 남은 회원이 없으면 name은 「탈퇴한 회사」·business_no는 NULL로 지움(FR-USER-09.4) | |
 | 사용자 파생 | `member` | 회원. 로그인 ID = 이메일, role OWNER/MEMBER, status ACTIVE/INACTIVE, admin 서비스 관리자 여부(기본 false), withdrawn_on 탈퇴한 날짜 KST(DATE, 탈퇴 전 NULL, D-78), 탈퇴 30일 뒤 email은 `withdrawn-<id>`·name은 「탈퇴한 회원」·password_hash는 빈 문자열로 지움(FR-USER-09.3) | UK email |
 | 사용자 파생 | `refresh_token` | Refresh 토큰 해시·만료 (D-13). 로그아웃하면 삭제 | UK token_hash |
 | 사용자 파생 | `password_reset_token` | 비밀번호 재설정 토큰 해시·만료 (D-75). 회원당 1행, 다시 발급하면 덮어씀 | UK member_id, UK token_hash |

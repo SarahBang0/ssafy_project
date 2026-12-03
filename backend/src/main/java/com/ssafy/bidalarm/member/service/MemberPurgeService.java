@@ -9,7 +9,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** 탈퇴 30일 지난 회원의 이메일·이름·비밀번호 해시와 토큰 행을 지운다. FR-USER-09.3 */
+/**
+ * 탈퇴 30일 지난 회원의 이메일·이름·비밀번호 해시와 토큰 행을 지운다. FR-USER-09.3 <br>
+ * 같은 트랜잭션에서 남은 회원이 없는 회사의 회사명·사업자번호도 지운다. FR-USER-09.4
+ */
 @Service
 public class MemberPurgeService {
 
@@ -45,6 +48,7 @@ public class MemberPurgeService {
               purged.incrementAndGet();
             }
           }
+          memberMapper.purgeCompanies();
         });
     return purged.get();
   }
