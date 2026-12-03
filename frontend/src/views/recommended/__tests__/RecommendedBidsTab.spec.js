@@ -11,6 +11,8 @@ import router from '@/router'
 // FR-MATCH-01.14 맞춤 공고 탭 (체크리스트 1~11, 12는 사람이 본다)
 // 실제 라우터(@/router)로 /recommended…를 열고, getRecommendedBids는 호출마다 테스트가 쥔 deferred를 돌려주는 목이다.
 vi.mock('@/api/auth')
+// 빈 목록 안내(FR-MATCH-01.15)가 부르는 내 조건 API. 값을 정하지 않아 [10]은 「표시할 공고가 없어요」 쪽이다
+vi.mock('@/api/companies')
 vi.mock('@/api/recommended')
 
 const member = {
