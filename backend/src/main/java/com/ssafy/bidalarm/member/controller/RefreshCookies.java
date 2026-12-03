@@ -3,6 +3,7 @@ package com.ssafy.bidalarm.member.controller;
 import com.ssafy.bidalarm.global.auth.IssuedToken;
 import jakarta.servlet.http.HttpServletResponse;
 import java.time.Duration;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Component;
@@ -14,6 +15,12 @@ public class RefreshCookies {
   public static final String NAME = "refresh_token";
   public static final String PATH = "/api/auth";
 
+  private final boolean secure;
+
+  public RefreshCookies(@Value("${auth.cookie.secure:false}") boolean secure) {
+    this.secure = secure;
+  }
+
   public void add(HttpServletResponse response, IssuedToken refresh) {
     write(response, refresh.token(), Duration.ofDays(14));
   }
@@ -24,7 +31,13 @@ public class RefreshCookies {
 
   private void write(HttpServletResponse response, String value, Duration maxAge) {
     ResponseCookie cookie =
-        ResponseCookie.from(NAME, value).httpOnly(true).path(PATH).maxAge(maxAge).build();
+        ResponseCookie.from(NAME, value)
+            .httpOnly(true)
+            .secure(secure)
+            .sameSite("Lax")
+            .path(PATH)
+            .maxAge(maxAge)
+            .build();
     response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
   }
 }
