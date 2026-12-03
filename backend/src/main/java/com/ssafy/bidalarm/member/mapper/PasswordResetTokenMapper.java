@@ -16,6 +16,9 @@ public interface PasswordResetTokenMapper {
       @Param("createdAt") LocalDateTime createdAt,
       @Param("reissuableBefore") LocalDateTime reissuableBefore);
 
+  /** 그 회원의 재설정 토큰 행을 지운다(없으면 무시). FR-USER-09.3 */
+  void deleteByMember(@Param("memberId") long memberId);
+
   /** 해시가 같은 행을 지운다. */
   int deleteByHash(@Param("tokenHash") String tokenHash);
 

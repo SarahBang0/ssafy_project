@@ -15,6 +15,8 @@ const props = defineProps({
   busy: { type: Boolean, default: false },
   // FR-WATCH-03.8 찜 해제 실패 안내. 비어 있지 않으면 버튼 줄에 보인다. 버튼은 잠기지 않아 다시 시도할 수 있다.
   unwatchError: { type: String, default: '' },
+  // FR-MYPAGE-01.2 읽기 전용(입찰 관리 요약). true면 「♥ 찜 해제」·메모 수정을 숨기고, 메모는 있을 때만 「메모: …」 글로 보인다.
+  readonly: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['unwatch', 'memo-saved', 'watch-gone'])
@@ -97,7 +99,17 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
 
     <v-divider class="my-3" />
 
+    <template v-if="readonly">
+      <p
+        v-if="item.memo"
+        data-testid="watch-memo-readonly"
+        class="text-body-2 text-medium-emphasis text-break"
+      >
+        메모: <span class="watch-card__memo-text">{{ item.memo }}</span>
+      </p>
+    </template>
     <WatchMemoLine
+      v-else
       :kind="item.targetType"
       :number="memoNumber"
       :memo="item.memo"
@@ -109,7 +121,7 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
       <div class="d-flex flex-wrap align-center ga-2">
         <slot name="actions" />
       </div>
-      <div class="d-flex flex-wrap align-center justify-end ga-2">
+      <div v-if="!readonly" class="d-flex flex-wrap align-center justify-end ga-2">
         <span v-if="unwatchError" class="text-caption text-error" role="alert">
           {{ unwatchError }}
         </span>
@@ -127,3 +139,11 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
     </div>
   </v-card>
 </template>
+
+<style scoped>
+/* 읽기 전용 메모도 찜한 공고 화면(WatchMemoLine.vue)처럼 줄바꿈을 살린다 */
+.watch-card__memo-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+</style>
