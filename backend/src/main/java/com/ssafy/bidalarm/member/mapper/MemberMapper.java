@@ -37,6 +37,9 @@ public interface MemberMapper {
   /** 같은 조건을 넣어 이메일·이름·해시를 지운다. 바뀐 행 수(이미 지웠으면 0). FR-USER-09.3 */
   int purge(@Param("id") long id, @Param("withdrawnUntil") LocalDate withdrawnUntil);
 
+  /** 회원이 한 명 이상이고 모두 이미 지운 회원인 회사의 회사명·사업자번호를 지운다. 바뀐 행 수. FR-USER-09.4 */
+  int purgeCompanies();
+
   /** 상태와 상관없이 같은 이메일의 회원이 있는지. FR-USER-01.2 */
   boolean existsByEmail(@Param("email") String email);
 

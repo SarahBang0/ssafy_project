@@ -48,6 +48,14 @@
      WHERE id = #{id} AND <include refid="purgeable"/>
   </update>
 
+  <update id="purgeCompanies">
+    UPDATE company
+       SET name = '탈퇴한 회사', business_no = NULL
+     WHERE EXISTS (SELECT 1 FROM member m WHERE m.company_id = company.id)
+       AND NOT EXISTS (SELECT 1 FROM member m WHERE m.company_id = company.id AND m.email LIKE '%@%')
+       AND (name &lt;&gt; '탈퇴한 회사' OR business_no IS NOT NULL)
+  </update>
+
   <select id="existsByEmail" resultType="boolean">
     SELECT EXISTS (SELECT 1 FROM member WHERE email = #{email})
   </select>
