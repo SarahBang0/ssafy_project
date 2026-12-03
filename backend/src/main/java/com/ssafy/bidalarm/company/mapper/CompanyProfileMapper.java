@@ -1,10 +1,12 @@
 package com.ssafy.bidalarm.company.mapper;
 
 import com.ssafy.bidalarm.company.dto.CompanyProfileRow;
+import com.ssafy.bidalarm.company.dto.License;
+import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
-/** 회사 프로필 조회·저장. FR-USER-03.2·03.4 */
+/** 회사 프로필 조회·저장. FR-USER-03.2·03.4·03.8 */
 @Mapper
 public interface CompanyProfileMapper {
 
@@ -16,4 +18,11 @@ public interface CompanyProfileMapper {
       @Param("businessNo") String businessNo,
       @Param("region") String region,
       @Param("industry") String industry);
+
+  List<License> findLicenses(@Param("companyId") long companyId);
+
+  int deleteLicenses(@Param("companyId") long companyId);
+
+  int insertLicense(
+      @Param("companyId") long companyId, @Param("code") String code, @Param("name") String name);
 }

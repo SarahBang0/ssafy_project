@@ -50,7 +50,7 @@ class CompanyProfileValidatorTest {
   /** 모든 칸이 맞는 값인 요청. 한 칸만 바꿀 때 바탕으로 쓴다. */
   private static CompanyProfileRequest valid(
       String name, String businessNo, String region, String industry) {
-    return new CompanyProfileRequest(name, businessNo, region, industry);
+    return new CompanyProfileRequest(name, businessNo, region, industry, null);
   }
 
   private static CompanyProfileRequest withName(String name) {
