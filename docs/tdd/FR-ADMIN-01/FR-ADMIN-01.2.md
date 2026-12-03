@@ -1,5 +1,5 @@
 # FR-ADMIN-01.2 수집 이력 꺼내기 (서비스·매퍼)
-이슈 #527 · PR (미정) · 수용 기준 [ADMIN.md 「FR-ADMIN-01.2」](../../requirements/ADMIN.md) · 결정 D-77 · 커밋 Red (미정) / Green (미정) · `--fast`
+이슈 #527 · PR (미정) · 수용 기준 [ADMIN.md 「FR-ADMIN-01.2」](../../requirements/ADMIN.md) · 결정 D-77 · 커밋 Red c0b934cb / Green 8f20db32 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-03)
 | 질문 | 대안 | 고른 것 | 이유 |
@@ -20,3 +20,8 @@ H2, `admin/service/CollectLogListServiceTest` (실제 매퍼). 서비스 `Collec
 | 5 | 정상 | 모든 칸이 서로 다른 값인 FAILED 행 (23:59:50 시작, 다음 날 00:01:05 끝), 시작과 끝이 같은 SUCCESS 행 | 조회 | 저장된 값 그대로, `durationSeconds` 75 / 0. SUCCESS 행의 `errorCode`·`errorMessage`는 null |
 | 6 | 경계 | RUNNING 행 (끝 시각 없음) | 조회 | `finishedAt`·`durationSeconds` 둘 다 null, 건수는 0 |
 | 7 | 경계 | 오류 글이 200자 / 201자 / 199자 + 이모지 + 글자 / 198자 + 이모지 + 글자 | 조회 | 200자 그대로 / 앞 200자 / 이모지를 뺀 199자 / 이모지까지 200자. DB의 글은 그대로 |
+
+## 결과
+새 테스트 15/15 통과 (케이스 7개를 한 가지씩 나눔), 백엔드 전체 1613개 통과 · Green 1회 · 리뷰 ✅ 승인, 반려 0 · 리팩터링 제안 없음 · 범위 밖 발견 없음
+- 리뷰에서 정렬의 `id DESC`를 일부러 지우니 케이스 1이 실패했다 (되돌림)
+- MySQL 8에서는 돌려 보지 않았다 (H2만). 주소가 생기는 01.3 뒤에 함께 본다
