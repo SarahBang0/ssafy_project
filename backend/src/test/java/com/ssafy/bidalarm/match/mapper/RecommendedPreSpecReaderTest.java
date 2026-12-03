@@ -117,9 +117,9 @@ class RecommendedPreSpecReaderTest {
   void 제외키워드의_모든_단어가_사업명에_있으면_관심키워드가_맞아도_빠진다() {
     fixture.insert("E1", "AI 청소 로봇", "2026-12-01 09:00:00");
     fixture.insert("E2", "AI 구축", "2026-12-01 09:00:00");
-    fixture.insert("E3", "건물 청소", "2026-12-01 09:00:00");
-    fixture.insert("E4", "폐기물 처리", "2026-12-01 09:00:00");
-    fixture.insert("E5", "수거 폐기물 용역", "2026-12-01 09:00:00");
+    fixture.insert("E3", "AI 건물 청소", "2026-12-01 09:00:00");
+    fixture.insert("E4", "AI 폐기물 처리", "2026-12-01 09:00:00");
+    fixture.insert("E5", "AI 수거 폐기물 용역", "2026-12-01 09:00:00");
 
     RecommendedPreSpecResult result = read(includeExclude(List.of("AI"), List.of("청소", "폐기물 수거")));
 
@@ -129,7 +129,7 @@ class RecommendedPreSpecReaderTest {
 
   // 케이스 4
   @Test
-  void 관심키워드는_대소문자_무시_단어_AND로_사업명만_보고_점수순_등록일순으로_정렬된다() {
+  void 관심키워드는_대소문자_무시_단어_AND로_사업명만_보고_맞은_것만_등록일순으로_나온다() {
     fixture.insert("K1", "보안 AI 도입", "2026-11-01 09:00:00");
     fixture.insert("K2", "AI 학습", "2026-12-02 09:00:00");
     fixture.insert("K3", "ai보안 관제", "2026-11-02 09:00:00");
@@ -137,8 +137,8 @@ class RecommendedPreSpecReaderTest {
 
     RecommendedPreSpecResult result = read(include("AI 보안"));
 
-    assertThat(nos(result)).containsExactly("K3", "K1", "K2", "K4");
-    assertThat(result.totalCount()).isEqualTo(4);
+    assertThat(nos(result)).containsExactly("K3", "K1");
+    assertThat(result.totalCount()).isEqualTo(2);
   }
 
   // 케이스 5
@@ -218,11 +218,11 @@ class RecommendedPreSpecReaderTest {
     fixture.insert("S6", "보안 장비", "2026-12-02 09:00:00");
     fixture.insert("S2", "AI AI 플랫폼", "2026-12-02 09:00:00");
     fixture.insert("S4", "AI 학습", null);
-    fixture.insert("S5", "청사 관리", "2026-12-03 09:00:00");
+    fixture.insert("S5", "클라우드 관리", "2026-12-03 09:00:00");
 
     RecommendedPreSpecResult result = read(include("AI", "클라우드", "보안"));
 
-    assertThat(nos(result)).containsExactly("S1", "S3", "S2", "S6", "S4", "S5");
+    assertThat(nos(result)).containsExactly("S1", "S3", "S5", "S2", "S6", "S4");
     assertThat(result.totalCount()).isEqualTo(6);
   }
 
@@ -259,14 +259,14 @@ class RecommendedPreSpecReaderTest {
   // 케이스 9
   @Test
   void 쪽으로_나눠도_전체_건수는_같고_이으면_전체_순서와_같다() {
-    fixture.insert("T1", "AI 하나", "2026-12-01 09:00:00");
-    fixture.insert("T2", "AI 둘", "2026-12-01 09:00:00");
-    fixture.insert("T3", "AI 셋", "2026-12-01 09:00:00");
+    fixture.insert("T1", "AI 사업 하나", "2026-12-01 09:00:00");
+    fixture.insert("T2", "AI 사업 둘", "2026-12-01 09:00:00");
+    fixture.insert("T3", "AI 사업 셋", "2026-12-01 09:00:00");
     fixture.insert("T4", "사업 넷", "2026-12-02 09:00:00");
     fixture.insert("T5", "사업 다섯", "2026-12-03 08:00:00");
     fixture.insert("T6", "사업 여섯", null);
     fixture.insert("T7", "사업 일곱", null);
-    CompanyConditions conditions = include("AI");
+    CompanyConditions conditions = include("AI", "사업");
 
     RecommendedPreSpecResult p1 = read(KST, conditions, 1, 3);
     RecommendedPreSpecResult p2 = read(KST, conditions, 2, 3);
