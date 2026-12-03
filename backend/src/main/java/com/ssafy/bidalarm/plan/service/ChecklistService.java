@@ -7,6 +7,7 @@ import com.ssafy.bidalarm.plan.dto.ChecklistAddRequest;
 import com.ssafy.bidalarm.plan.dto.ChecklistItemInsert;
 import com.ssafy.bidalarm.plan.dto.ChecklistItemResponse;
 import com.ssafy.bidalarm.plan.dto.ChecklistResponse;
+import com.ssafy.bidalarm.plan.dto.ChecklistUpdateRequest;
 import com.ssafy.bidalarm.plan.mapper.ChecklistMapper;
 import org.springframework.stereotype.Service;
 
@@ -46,12 +47,34 @@ public class ChecklistService {
     return saved;
   }
 
+  /** 항목 수정. FR-PLAN-02.3 */
+  public ChecklistItemResponse update(
+      AuthMember authMember, long itemId, ChecklistUpdateRequest request) {
+    // 입력 검사가 먼저다 (400이면 DB를 부르지 않는다). 보내지 않은 값은 null이라 바뀌지 않는다
+    if (request == null || !request.hasValidFields()) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT);
+    }
+    String title = request.title() == null ? null : cleanTitle(request.title());
+    Boolean done = request.done();
+    checklistMapper.updateItem(itemId, authMember.companyId(), title, done);
+    // 없는 항목·다른 회사·방금 지워진 항목은 모두 다시 읽으면 없다
+    ChecklistItemResponse saved = checklistMapper.findCompanyItem(itemId, authMember.companyId());
+    if (saved == null) {
+      throw new BusinessException(ErrorCode.WATCH_NOT_FOUND);
+    }
+    return saved;
+  }
+
   /** 제목 검사·정리(찜 확인보다 먼저). 비거나 100자(코드포인트) 초과면 400. */
   private String cleanTitle(ChecklistAddRequest request) {
     if (request == null || !request.hasTextTitle()) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
-    String cleaned = request.text().strip();
+    return cleanTitle(request.text());
+  }
+
+  private String cleanTitle(String raw) {
+    String cleaned = raw.strip();
     if (cleaned.isEmpty() || cleaned.codePointCount(0, cleaned.length()) > MAX_TITLE_LENGTH) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
