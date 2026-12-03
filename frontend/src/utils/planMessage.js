@@ -35,3 +35,11 @@ export function addFailureMessage(failure) {
 export function deleteFailureMessage(failure) {
   return failure?.status === 404 ? ITEM_NOT_FOUND : ITEM_DELETE_FAILED
 }
+
+// 보드 쪽 포기 실패 (FR-PLAN-01.11). 404면 GIVE_UP_NOT_FOUND, 그 밖(500·네트워크·기타)은 GIVE_UP_FAILED. 이미 포기된 카드는 200이라 실패가 아니다.
+export const GIVE_UP_FAILED = '포기하지 못했어요'
+export const GIVE_UP_NOT_FOUND = '찾을 수 없는 카드예요'
+
+export function giveUpFailureMessage(failure) {
+  return failure?.status === 404 ? GIVE_UP_NOT_FOUND : GIVE_UP_FAILED
+}
