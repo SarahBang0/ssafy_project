@@ -2,14 +2,16 @@ package com.ssafy.bidalarm.member.client;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ssafy.bidalarm.member.service.MemberInputValidator;
+import java.net.http.HttpClient;
 import java.time.Clock;
 import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
-/** 구글 Client 빈 등록. FR-USER-10.1 (빈 껍데기) */
+/** 구글 Client 빈 등록. FR-USER-10.1 */
 @Configuration
 public class GoogleClientConfig {
 
@@ -31,6 +33,11 @@ public class GoogleClientConfig {
       MemberInputValidator validator,
       ObjectMapper objectMapper,
       Clock clock) {
-    return new GoogleClient(RestClient.builder(), properties, validator, objectMapper, clock);
+    JdkClientHttpRequestFactory factory =
+        new JdkClientHttpRequestFactory(
+            HttpClient.newBuilder().connectTimeout(properties.connectTimeout()).build());
+    factory.setReadTimeout(properties.readTimeout());
+    return new GoogleClient(
+        RestClient.builder().requestFactory(factory), properties, validator, objectMapper, clock);
   }
 }
