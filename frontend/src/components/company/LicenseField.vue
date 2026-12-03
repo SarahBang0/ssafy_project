@@ -224,11 +224,13 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-/* 긴 면허 이름은 칩 안에서 줄바꿈해 360px에서도 가로로 넘치지 않는다 */
+/* 긴 면허 이름은 칩 안에서 줄바꿈해 360px에서도 가로로 넘치지 않는다.
+   여러 줄 칩은 알약 모서리(9999px)에 첫 글자가 가려지므로 한 줄 칩 높이의 절반(16px)으로 둥글린다 (한 줄 칩 모양은 그대로) */
 .license-field__chip {
   max-width: 100%;
   height: auto;
   min-height: 32px;
+  border-radius: 16px;
 }
 .license-field__chip :deep(.v-chip__content) {
   white-space: normal;
