@@ -1,6 +1,8 @@
 package com.ssafy.bidalarm.company.mapper;
 
 import com.ssafy.bidalarm.company.dto.CompanyProfileRow;
+import com.ssafy.bidalarm.company.dto.License;
+import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -16,4 +18,11 @@ public interface CompanyProfileMapper {
       @Param("businessNo") String businessNo,
       @Param("region") String region,
       @Param("industry") String industry);
+
+  List<License> findLicenses(@Param("companyId") long companyId);
+
+  int deleteLicenses(@Param("companyId") long companyId);
+
+  int insertLicense(
+      @Param("companyId") long companyId, @Param("code") String code, @Param("name") String name);
 }
