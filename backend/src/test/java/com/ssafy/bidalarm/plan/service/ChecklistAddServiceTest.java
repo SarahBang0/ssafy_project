@@ -3,6 +3,7 @@ package com.ssafy.bidalarm.plan.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -56,6 +57,22 @@ class ChecklistAddServiceTest {
   void 저장이_0행이면_WATCH_NOT_FOUND다() throws Exception {
     // Given 저장이 0행을 돌려줌
     when(mapper.insertItem(any(ChecklistItemInsert.class))).thenReturn(0);
+    ChecklistService service = new ChecklistService(mapper);
+
+    // When & Then
+    assertThatThrownBy(() -> service.add(MEMBER, WATCH_ID, request("{\"title\":\"서류 확인\"}")))
+        .isInstanceOfSatisfying(
+            BusinessException.class,
+            e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.WATCH_NOT_FOUND));
+  }
+
+  // 9
+  @Test
+  @DisplayName("[9] 저장 직후 다시 읽기 전에 찜이 해제되면 201 data null이 아니라 404 WATCH_NOT_FOUND를 던진다")
+  void 저장_뒤_다시_읽은_항목이_없으면_WATCH_NOT_FOUND다() throws Exception {
+    // Given 저장은 1행인데 다시 읽으면 없음 (찜 해제가 항목까지 지움)
+    when(mapper.insertItem(any(ChecklistItemInsert.class))).thenReturn(1);
+    when(mapper.findItem(anyLong())).thenReturn(null);
     ChecklistService service = new ChecklistService(mapper);
 
     // When & Then
