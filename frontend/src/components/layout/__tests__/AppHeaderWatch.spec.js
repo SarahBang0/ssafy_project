@@ -57,7 +57,7 @@ async function mountApp({ path = '/', width = 1280, restore = 'guest' } = {}) {
       { path: '/signup', component: page },
       { path: '/recommended', component: page },
       { path: '/me', component: page },
-      { path: '/watches', component: page, meta: { requiresAuth: true } },
+      { path: '/me/watches', component: page, meta: { requiresAuth: true } },
     ],
   })
   router.beforeEach(waitForAuthRestore)
@@ -90,18 +90,18 @@ afterEach(async () => {
 })
 
 describe('FR-WATCH-03.5 AppHeader 「내 찜」 메뉴', () => {
-  it('[3] 로그인 PC: 가운데 메뉴에 「내 찜」이 있고 누르면 /watches로 간다', async () => {
+  it('[3] 로그인 PC: 가운데 메뉴에 「내 찜」이 있고 누르면 /me/watches로 간다', async () => {
     await mountApp({ path: '/', restore: 'member' })
 
-    const menu = header().find('a[href="/watches"]')
+    const menu = header().find('a[href="/me/watches"]')
     expect(menu.exists(), '헤더에 「내 찜」 메뉴가 있어야 한다').toBe(true)
     expect(menu.text()).toBe('내 찜')
     await menu.trigger('click')
 
-    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/watches'))
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/me/watches'))
   })
 
-  it('[4] 로그인 360: 서랍에 「내 찜」이 있고 누르면 /watches로 간다', async () => {
+  it('[4] 로그인 360: 서랍에 「내 찜」이 있고 누르면 /me/watches로 간다', async () => {
     await mountApp({ path: '/', width: 360, restore: 'member' })
 
     await openDrawer()
@@ -109,7 +109,7 @@ describe('FR-WATCH-03.5 AppHeader 「내 찜」 메뉴', () => {
     expect(drawerTitles(), '서랍에 「내 찜」 메뉴가 있어야 한다').toContain('내 찜')
     await drawerItem('내 찜').trigger('click')
     await flushPromises()
-    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/watches'))
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/me/watches'))
   })
 
   it('[5] 비로그인 PC: 메뉴는 「공고 검색」뿐이고 「내 찜」은 없다', async () => {
@@ -117,7 +117,7 @@ describe('FR-WATCH-03.5 AppHeader 「내 찜」 메뉴', () => {
 
     expect(header().find('a[href="/bids"]').text()).toBe('공고 검색')
     expect(header().text()).not.toContain('내 찜')
-    expect(header().find('a[href="/watches"]').exists()).toBe(false)
+    expect(header().find('a[href="/me/watches"]').exists()).toBe(false)
   })
 
   it('[5] 비로그인 360: 서랍 메뉴는 「공고 검색」뿐이고 「내 찜」은 없다', async () => {
@@ -127,30 +127,30 @@ describe('FR-WATCH-03.5 AppHeader 「내 찜」 메뉴', () => {
 
     expect(drawerTitles()).toContain('공고 검색')
     expect(drawer().text()).not.toContain('내 찜')
-    expect(drawer().find('a[href="/watches"]').exists()).toBe(false)
+    expect(drawer().find('a[href="/me/watches"]').exists()).toBe(false)
   })
 
-  it('[6] 로그인 PC: /watches에 있으면 「내 찜」이 현재 화면(aria-current=page)으로 강조된다', async () => {
-    await mountApp({ path: '/watches', restore: 'member' })
+  it('[6] 로그인 PC: /me/watches에 있으면 「내 찜」이 현재 화면(aria-current=page)으로 강조된다', async () => {
+    await mountApp({ path: '/me/watches', restore: 'member' })
 
-    const menu = header().find('a[href="/watches"]')
+    const menu = header().find('a[href="/me/watches"]')
     expect(menu.exists(), '헤더에 「내 찜」 메뉴가 있어야 한다').toBe(true)
     expect(menu.attributes('aria-current')).toBe('page')
   })
 
-  it('[6] 로그인 360: /watches에 있으면 서랍의 「내 찜」이 현재 화면(aria-current=page)으로 강조된다', async () => {
-    await mountApp({ path: '/watches', width: 360, restore: 'member' })
+  it('[6] 로그인 360: /me/watches에 있으면 서랍의 「내 찜」이 현재 화면(aria-current=page)으로 강조된다', async () => {
+    await mountApp({ path: '/me/watches', width: 360, restore: 'member' })
 
     await openDrawer()
 
     expect(drawerTitles(), '서랍에 「내 찜」 메뉴가 있어야 한다').toContain('내 찜')
-    expect(drawer().find('a[href="/watches"]').attributes('aria-current')).toBe('page')
+    expect(drawer().find('a[href="/me/watches"]').attributes('aria-current')).toBe('page')
   })
 
   it('[8] 로그인 PC: 로그아웃(clear)하면 메뉴가 「공고 검색」만 남는다', async () => {
     await mountApp({ path: '/', restore: 'member' })
     expect(
-      header().find('a[href="/watches"]').exists(),
+      header().find('a[href="/me/watches"]').exists(),
       '로그인 중에는 「내 찜」이 있어야 한다',
     ).toBe(true)
 
