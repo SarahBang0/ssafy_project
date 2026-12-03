@@ -4,13 +4,15 @@ import { RouterView } from 'vue-router'
 
 import ApiError from '@/api/ApiError'
 import { refresh } from '@/api/auth'
-import { getRecommendedBids } from '@/api/recommended'
+import { getRecommendedBids, getRecommendedPreSpecs } from '@/api/recommended'
 import BidCardSkeleton from '@/components/BidCardSkeleton.vue'
 import router from '@/router'
 
 // FR-MATCH-01.14 맞춤 공고 탭 (체크리스트 1~11, 12는 사람이 본다)
 // 실제 라우터(@/router)로 /recommended…를 열고, getRecommendedBids는 호출마다 테스트가 쥔 deferred를 돌려주는 목이다.
 vi.mock('@/api/auth')
+// 빈 목록 안내(FR-MATCH-01.15)가 부르는 내 조건 API. 값을 정하지 않아 [10]은 「표시할 공고가 없어요」 쪽이다
+vi.mock('@/api/companies')
 vi.mock('@/api/recommended')
 
 const member = {
@@ -111,6 +113,8 @@ beforeEach(() => {
     requests.push(pending)
     return pending.promise
   })
+  // 사전규격 탭(01.18)으로 떠나는 테스트가 그 탭을 그릴 때 부른다. 응답 없이 두어 이 파일의 검사에 섞이지 않게 한다
+  vi.mocked(getRecommendedPreSpecs).mockReturnValue(new Promise(() => {}))
 })
 
 afterEach(async () => {

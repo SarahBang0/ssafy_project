@@ -1,0 +1,425 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { RouterView } from 'vue-router'
+
+import ApiError from '@/api/ApiError'
+import { refresh } from '@/api/auth'
+import { getConditions } from '@/api/companies'
+import { getRecommendedBids, getRecommendedPreSpecs } from '@/api/recommended'
+import { unwatchPreSpec, watchPreSpec } from '@/api/watches'
+import BidCardSkeleton from '@/components/BidCardSkeleton.vue'
+import PreSpecCard from '@/components/PreSpecCard.vue'
+import {
+  hold,
+  LOGIN_DIALOG_TITLE,
+  stubVisualViewport,
+  waitLoginDialogText,
+} from '@/components/watch/__tests__/watchTestHelpers'
+import router from '@/router'
+import { useAuthStore } from '@/stores/auth'
+
+// FR-MATCH-01.18 맞춤 사전규격 탭 (체크리스트 1~11, 12는 사람이 본다)
+// 실제 라우터로 /recommended/pre-specs…를 열고, getRecommendedPreSpecs는 호출마다 테스트가 쥔 deferred를 돌려주는 목이다.
+vi.mock('@/api/auth')
+vi.mock('@/api/companies')
+vi.mock('@/api/recommended')
+vi.mock('@/api/watches', () => ({
+  watchBid: vi.fn(),
+  unwatchBid: vi.fn(),
+  watchPreSpec: vi.fn(),
+  unwatchPreSpec: vi.fn(),
+}))
+
+const member = {
+  id: 1,
+  name: '홍길동',
+  email: 'a@b.com',
+  role: 'OWNER',
+  companyId: 10,
+  companyName: '테스트(주)',
+}
+const COLLECTED_AT = '2026-12-03T09:00:00+09:00'
+const NOTICE = '사전규격은 관심·제외 키워드와 예산만 반영해요'
+const NO_1 = 'PS2026120001'
+
+function deferred() {
+  let resolve
+  let reject
+  const promise = new Promise((res, rej) => {
+    resolve = res
+    reject = rej
+  })
+  return { promise, resolve, reject }
+}
+
+// 07 PreSpecSummary. 사업명으로 카드를 구분한다.
+function preSpec(n, overrides = {}) {
+  return {
+    preSpecNo: `PS202612000${n}`,
+    title: `사전규격 ${n}`,
+    demandAgencyName: '○○시',
+    budgetAmount: 250000000,
+    opinionCloseAt: '2099-12-04T18:00:00+09:00',
+    registeredAt: '2026-11-25T09:30:00+09:00',
+    attachmentUrl: null,
+    watched: false,
+    ...overrides,
+  }
+}
+
+function body(overrides = {}) {
+  return {
+    items: [preSpec(1), preSpec(2), preSpec(3)],
+    page: 1,
+    size: 20,
+    totalCount: 3,
+    collectedAt: COLLECTED_AT,
+    ...overrides,
+  }
+}
+
+let requests
+let wrapper
+
+const calls = () => vi.mocked(getRecommendedPreSpecs).mock.calls.map(([params]) => params)
+const url = () => router.currentRoute.value.fullPath
+
+async function mountAt(path) {
+  await router.push('/')
+  await router.push(path)
+  wrapper = mount(RouterView, { attachTo: document.body, global: { plugins: [router] } })
+  await flushPromises()
+}
+
+// index번째 요청에 응답한다. 실제 응답처럼 매번 새 배열이다.
+async function answer(index, response = body()) {
+  expect(requests.length, `${index + 1}번째 호출이 있어야 한다`).toBeGreaterThan(index)
+  requests[index].resolve({ ...response, items: response.items.map((item) => ({ ...item })) })
+  await flushPromises()
+}
+
+async function fail(index, error) {
+  expect(requests.length, `${index + 1}번째 호출이 있어야 한다`).toBeGreaterThan(index)
+  requests[index].reject(error)
+  await flushPromises()
+}
+
+async function settleAt(path) {
+  await vi.waitFor(() => expect(url()).toBe(path))
+  await flushPromises()
+}
+
+const serverError = () => new ApiError({ code: 'INTERNAL_ERROR', message: 'x', status: 500 })
+const cards = () => wrapper.findAll('.pre-spec-card')
+const cardTitles = () => wrapper.findAll('h3').map((h) => h.text())
+const heartOf = (card) => card.find('.pre-spec-card__heart')
+const labelOf = (card) => heartOf(card).attributes('aria-label')
+const messageOf = (card) => card.find('[data-testid="watch-message"]').text()
+const buttonByText = (text) => wrapper.findAll('button').find((b) => b.text() === text)
+const pill = () => wrapper.findAll('.v-chip').find((c) => c.text().endsWith('기준'))
+const pageButton = (n) =>
+  wrapper.findAll('.v-pagination button').find((b) => b.text() === String(n))
+const hasPagination = () => wrapper.find('.v-pagination').exists()
+
+async function press(card) {
+  await heartOf(card).trigger('click')
+  await flushPromises()
+}
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  stubVisualViewport()
+  requests = []
+  vi.mocked(refresh).mockResolvedValue({ accessToken: 'a', member })
+  vi.mocked(getRecommendedPreSpecs).mockImplementation(() => {
+    const pending = deferred()
+    requests.push(pending)
+    return pending.promise
+  })
+})
+
+afterEach(async () => {
+  wrapper?.unmount()
+  wrapper = undefined
+  vi.unstubAllGlobals()
+  await router.replace('/')
+})
+
+describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
+  describe('불러오기', () => {
+    it('[1] ?sort=price&page=abc는 { page: 1 }로 한 번 부르고(sort 무시) 주소는 그대로다', async () => {
+      await mountAt('/recommended/pre-specs?sort=price&page=abc')
+
+      expect(calls()).toEqual([{ page: 1 }])
+      expect(getRecommendedBids).not.toHaveBeenCalled()
+      expect(url()).toBe('/recommended/pre-specs?sort=price&page=abc')
+    })
+
+    it('[1] page가 바뀌면 다시 부르고, 뒤로 가면 앞 쪽으로 또 부른다', async () => {
+      await mountAt('/recommended/pre-specs')
+      await router.push('/recommended/pre-specs?page=3')
+      await flushPromises()
+
+      router.back()
+      await settleAt('/recommended/pre-specs')
+
+      expect(calls()).toEqual([{ page: 1 }, { page: 3 }, { page: 1 }])
+    })
+
+    it('[1] 공고 탭으로 떠나면 사전규격을 다시 부르지 않는다', async () => {
+      vi.mocked(getRecommendedBids).mockReturnValue(new Promise(() => {}))
+      await mountAt('/recommended/pre-specs?page=2')
+      await answer(0)
+
+      await router.push('/recommended?page=2')
+      await settleAt('/recommended?page=2')
+
+      expect(calls()).toEqual([{ page: 2 }])
+    })
+  })
+
+  it('[2] 응답 전에는 role=status 문구와 스켈레톤 4개가 있고 건수·알약은 없다', async () => {
+    await mountAt('/recommended/pre-specs')
+
+    expect(wrapper.find('[role="status"]').text()).toBe('사전규격을 불러오는 중이에요')
+    expect(wrapper.findAllComponents(BidCardSkeleton)).toHaveLength(4)
+    expect(wrapper.text()).not.toMatch(/\d건/)
+    expect(pill()).toBeUndefined()
+
+    await answer(0)
+
+    expect(wrapper.find('[role="status"]').exists()).toBe(false)
+    expect(wrapper.findAllComponents(BidCardSkeleton)).toHaveLength(0)
+  })
+
+  it('[3] 실패하면 「사전규격을 불러오지 못했어요」, 다시 시도는 응답이 올 때까지 막혔다가 성공하면 카드가 보인다', async () => {
+    await mountAt('/recommended/pre-specs')
+    await fail(0, serverError())
+    expect(wrapper.text()).toContain('사전규격을 불러오지 못했어요')
+
+    await buttonByText('다시 시도').trigger('click')
+    await flushPromises()
+
+    expect(requests).toHaveLength(2)
+    expect(buttonByText('다시 시도').attributes('disabled')).toBeDefined()
+
+    await answer(1)
+
+    expect(wrapper.text()).not.toContain('사전규격을 불러오지 못했어요')
+    expect(cards()).toHaveLength(3)
+  })
+
+  describe('[4] 안내 한 줄', () => {
+    it('목록·로딩·실패 어느 때나 보이고, 정렬 바와 점수 칩은 없다', async () => {
+      await mountAt('/recommended/pre-specs')
+      expect(wrapper.text()).toContain(NOTICE)
+
+      await fail(0, serverError())
+      expect(wrapper.text()).toContain(NOTICE)
+
+      await buttonByText('다시 시도').trigger('click')
+      await answer(1)
+
+      expect(wrapper.text()).toContain(NOTICE)
+      expect(wrapper.find('[aria-label="정렬"]').exists()).toBe(false)
+      expect(wrapper.text()).not.toContain('개 일치')
+    })
+  })
+
+  describe('[5] 건수·기준 시각', () => {
+    it('성공하면 「1,234건」과 「12월 3일 09:00 기준」 알약이 보인다', async () => {
+      await mountAt('/recommended/pre-specs')
+      await answer(0, body({ totalCount: 1234 }))
+
+      expect(wrapper.text()).toContain('1,234건')
+      expect(pill().text()).toBe('12월 3일 09:00 기준')
+    })
+
+    it('collectedAt이 null이면 알약만 없고 건수·카드는 보인다', async () => {
+      await mountAt('/recommended/pre-specs')
+      await answer(0, body({ collectedAt: null }))
+
+      expect(pill()).toBeUndefined()
+      expect(wrapper.text()).toContain('3건')
+      expect(cards()).toHaveLength(3)
+    })
+  })
+
+  it('[6] 카드는 서버 순서 그대로 PreSpecCard다', async () => {
+    await mountAt('/recommended/pre-specs')
+    await answer(0, body({ items: [preSpec(3), preSpec(1), preSpec(2)] }))
+
+    expect(wrapper.findAllComponents(PreSpecCard)).toHaveLength(3)
+    expect(cardTitles()).toEqual(['사전규격 3', '사전규격 1', '사전규격 2'])
+  })
+
+  describe('[7] 하트', () => {
+    it('빈 하트 → watchPreSpec(번호), 바로 「찜 해제」이고 요청 중 aria-busy, 다시 눌러도 요청 하나', async () => {
+      const request = hold(watchPreSpec)
+      await mountAt('/recommended/pre-specs')
+      await answer(0)
+
+      await press(cards()[0])
+      await press(cards()[0])
+
+      expect(watchPreSpec).toHaveBeenCalledTimes(1)
+      expect(watchPreSpec).toHaveBeenCalledWith(NO_1)
+      expect(labelOf(cards()[0])).toBe('찜 해제')
+      expect(heartOf(cards()[0]).attributes('aria-busy')).toBe('true')
+
+      request.resolve({ watchId: 1, stage: 'NOTICE' })
+      await flushPromises()
+
+      expect(heartOf(cards()[0]).attributes('aria-busy')).not.toBe('true')
+    })
+
+    it('찬 하트 → unwatchPreSpec, 「찜하기」가 된다', async () => {
+      hold(unwatchPreSpec)
+      await mountAt('/recommended/pre-specs')
+      await answer(0, body({ items: [preSpec(1, { watched: true }), preSpec(2)] }))
+
+      await press(cards()[0])
+
+      expect(unwatchPreSpec).toHaveBeenCalledWith(NO_1)
+      expect(labelOf(cards()[0])).toBe('찜하기')
+    })
+
+    it.each([
+      ['500', '찜하지 못했어요', serverError()],
+      [
+        '404 PRE_SPEC_NOT_FOUND',
+        '찾을 수 없는 사전규격이에요',
+        new ApiError({ code: 'PRE_SPEC_NOT_FOUND', message: 'x', status: 404 }),
+      ],
+    ])(
+      '%s로 실패하면 되돌아가고 그 카드에만 「%s」, 다시 누르면 지워진다',
+      async (_l, text, error) => {
+        const request = hold(watchPreSpec)
+        await mountAt('/recommended/pre-specs')
+        await answer(0)
+        await press(cards()[0])
+
+        request.reject(error)
+        await flushPromises()
+
+        expect(labelOf(cards()[0])).toBe('찜하기')
+        expect(messageOf(cards()[0])).toBe(text)
+        expect(messageOf(cards()[1])).toBe('')
+
+        hold(watchPreSpec)
+        await press(cards()[0])
+
+        expect(messageOf(cards()[0])).toBe('')
+      },
+    )
+
+    it('로그인이 비어 있으면 찜 요청 없이 로그인 안내 창이 열린다', async () => {
+      await mountAt('/recommended/pre-specs')
+      await answer(0)
+      useAuthStore().clear()
+      await flushPromises()
+
+      await press(cards()[0])
+
+      expect(watchPreSpec).not.toHaveBeenCalled()
+      expect(await waitLoginDialogText()).toContain(LOGIN_DIALOG_TITLE)
+    })
+
+    it('쪽을 바꿔 다시 받으면 누른 값과 문구가 지워지고 서버 watched를 따른다', async () => {
+      const request = hold(watchPreSpec)
+      await mountAt('/recommended/pre-specs')
+      await answer(0, body({ totalCount: 40 }))
+      await press(cards()[0])
+      request.reject(serverError())
+      await flushPromises()
+      hold(watchPreSpec)
+      await press(cards()[1])
+      expect(labelOf(cards()[1])).toBe('찜 해제')
+
+      await router.push('/recommended/pre-specs?page=2')
+      await flushPromises()
+      await answer(1, body({ page: 2, totalCount: 40 }))
+
+      expect(messageOf(cards()[0])).toBe('')
+      expect(labelOf(cards()[1])).toBe('찜하기')
+    })
+  })
+
+  describe('쪽', () => {
+    it('[8] 총 쪽수가 2 이상이면 쪽 줄이 보이고, 2쪽을 누르면 page만 남는다 (주소의 sort는 빠진다)', async () => {
+      await mountAt('/recommended/pre-specs?sort=price')
+      await answer(0, body({ totalCount: 41 }))
+      expect(hasPagination()).toBe(true)
+
+      await pageButton(2).trigger('click')
+      await settleAt('/recommended/pre-specs?page=2')
+
+      expect(calls()).toEqual([{ page: 1 }, { page: 2 }])
+    })
+
+    it('[8] 총 쪽수가 1이면 쪽 줄이 없다', async () => {
+      await mountAt('/recommended/pre-specs')
+      await answer(0, body({ totalCount: 20 }))
+
+      expect(hasPagination()).toBe(false)
+    })
+
+    it('[9] 쪽 초과면 「이 쪽에는 사전규격이 없어요」, 「첫 쪽으로」는 page를 뺀다', async () => {
+      await mountAt('/recommended/pre-specs?page=9')
+      await answer(0, body({ items: [], totalCount: 5, page: 9 }))
+
+      expect(wrapper.text()).toContain('이 쪽에는 사전규격이 없어요')
+      expect(hasPagination()).toBe(false)
+      expect(getConditions).not.toHaveBeenCalled()
+
+      await buttonByText('첫 쪽으로').trigger('click')
+      await settleAt('/recommended/pre-specs')
+    })
+  })
+
+  describe('[10] 빈 목록', () => {
+    it('totalCount 0이면 내 조건으로 판정한 사전규격 문구가 보인다', async () => {
+      vi.mocked(getConditions).mockResolvedValue({
+        includeKeywords: ['클라우드'],
+        excludeKeywords: [],
+        budgetMin: null,
+        budgetMax: null,
+        categories: [],
+        negotiationOnly: false,
+      })
+      await mountAt('/recommended/pre-specs')
+      await answer(0, body({ items: [], totalCount: 0 }))
+
+      expect(getConditions).toHaveBeenCalledTimes(1)
+      expect(wrapper.text()).toContain('조건에 맞는 사전규격이 없어요')
+      expect(wrapper.text()).toContain('관심 키워드를 넓혀 보세요')
+      expect(hasPagination()).toBe(false)
+    })
+
+    it('쪽을 바꿔 또 빈 목록을 받으면 조건을 다시 불러 판정한다', async () => {
+      vi.mocked(getConditions).mockResolvedValue({
+        includeKeywords: [],
+        excludeKeywords: [],
+        budgetMin: null,
+        budgetMax: null,
+        categories: [],
+        negotiationOnly: false,
+      })
+      await mountAt('/recommended/pre-specs')
+      await answer(0, body({ items: [], totalCount: 0 }))
+
+      await router.push('/recommended/pre-specs?page=2')
+      await flushPromises()
+      await answer(1, body({ items: [], totalCount: 0, page: 2 }))
+
+      expect(getConditions).toHaveBeenCalledTimes(2)
+      expect(wrapper.text()).toContain('조건을 저장하면 맞춤 사전규격이 보여요')
+    })
+  })
+
+  it('[11] 화면 읽기용 h2 「맞춤 사전규격 목록」이 있다', async () => {
+    await mountAt('/recommended/pre-specs')
+
+    expect(wrapper.find('h2').text()).toBe('맞춤 사전규격 목록')
+  })
+})
