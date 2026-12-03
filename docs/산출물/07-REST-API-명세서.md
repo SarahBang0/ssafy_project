@@ -10,7 +10,7 @@
 - 아래 표의 URL은 **서버 경로**다. 프론트 `api/` 모듈은 `baseURL: '/api'`라 `/bids`처럼 `/api`를 빼고 호출한다 (D-22).
 - 리소스는 복수형 명사. 목록 페이징은 `page`, `size`, `sort`로 통일.
 - 공통 응답 `{ success, data, error }`. 날짜는 ISO 8601 + `+09:00` (`CLAUDE.md` 백·프론트 약속).
-- 인증: JWT. Access는 메모리, Refresh는 HttpOnly 쿠키 (D-13).
+- 인증: JWT. Access는 메모리, Refresh는 HttpOnly·SameSite=Lax 쿠키, 배포에서는 Secure도 (D-13, D-82).
 - 실시간이 아닌 데이터는 수집 기준 시각을 함께 내려 준다: 공공데이터 응답(홈·검색·상세·맞춤)의 `data`에 `collectedAt` (마지막 성공 수집 끝 시각, D-24 2번).
 - 목록 응답은 `data: { items, page, size, totalCount }` (D-24 1번). 공공데이터 목록이면 `collectedAt`도 함께.
 - `page`는 **1부터** 센다 (D-28 1번). `size` 기본 20.
@@ -204,7 +204,7 @@
 | `member.companyName` | string | 회사명 (헤더 표시) |
 | `member.admin` | boolean | 서비스 관리자인지. 메뉴 표시용이고, 막는 것은 서버 403이다 (FR-ADMIN-01) |
 
-- Refresh(14일)는 본문에 없고 HttpOnly 쿠키로만 오간다 (Path `/api/auth`). 로그인 때 붙고, 재발급은 쿠키를 바꾸지 않고, 로그아웃은 Max-Age 0으로 지운다.
+- Refresh(14일)는 본문에 없고 HttpOnly 쿠키로만 오간다 (Path `/api/auth`, `SameSite=Lax`, 배포에서는 `Secure`도, D-82). 로그인 때 붙고, 재발급은 쿠키를 바꾸지 않고, 로그아웃은 Max-Age 0으로 지운다.
 - 로그아웃은 Refresh 쿠키만으로 된다 (Access 필요 없음). 쿠키가 없거나 이미 지워졌어도 200, `data: null`.
 - 에러: 로그인 실패(없는 이메일·틀린 비밀번호·탈퇴) 401 `INVALID_CREDENTIALS` · 빈 값·이메일 형식 400 입력 오류 (코드 이름은 5.1.3a) · 재발급 실패와 보호 API 인증 실패 401 `UNAUTHORIZED`.
 
