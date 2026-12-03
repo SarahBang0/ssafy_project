@@ -3,6 +3,7 @@ package com.ssafy.bidalarm.watch.service;
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.exception.BusinessException;
 import com.ssafy.bidalarm.global.exception.ErrorCode;
+import com.ssafy.bidalarm.plan.mapper.ChecklistMapper;
 import com.ssafy.bidalarm.watch.domain.GeneratedWatchId;
 import com.ssafy.bidalarm.watch.domain.WatchRef;
 import com.ssafy.bidalarm.watch.dto.WatchAddResponse;
@@ -14,6 +15,8 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * 공고·사전규격 찜·해제와 메모. FR-WATCH-01.1·01.2
@@ -30,9 +33,16 @@ public class WatchService {
   private static final String STAGE_PRE_SPEC = "PRE_SPEC";
 
   private final WatchMapper mapper;
+  private final ChecklistMapper checklistMapper;
+  private final TransactionTemplate transactionTemplate;
 
-  public WatchService(WatchMapper mapper) {
+  public WatchService(
+      WatchMapper mapper,
+      ChecklistMapper checklistMapper,
+      PlatformTransactionManager transactionManager) {
     this.mapper = mapper;
+    this.checklistMapper = checklistMapper;
+    this.transactionTemplate = new TransactionTemplate(transactionManager);
   }
 
   /** 찜할 대상 한 건. 공고와 사전규격이 같은 찜 흐름을 쓰도록 종류별 조회·확인·추가만 담는다. */

@@ -35,4 +35,7 @@ public interface ChecklistMapper {
 
   /** 그 회사의 찜에 달린 항목 하나를 지우고 지운 행 수를 돌려준다. 0이면 없음. FR-PLAN-02.4 */
   int deleteItem(@Param("itemId") long itemId, @Param("companyId") long companyId);
+
+  /** 찜에 기본 항목 4개(서류 확인·제안서·가격 결정·투찰)를 넣는다. FR-PLAN-02.5 */
+  void insertDefaultItems(@Param("watchId") long watchId);
 }
