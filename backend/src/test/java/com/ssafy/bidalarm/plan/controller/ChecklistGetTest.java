@@ -1,11 +1,15 @@
 package com.ssafy.bidalarm.plan.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.ssafy.bidalarm.global.auth.AccessTokenProvider;
+import com.ssafy.bidalarm.plan.mapper.ChecklistMapper;
 import com.ssafy.bidalarm.watch.controller.WatchApiTestBase;
+import java.util.Map;
+import org.apache.ibatis.session.SqlSessionFactory;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -24,6 +28,7 @@ class ChecklistGetTest extends WatchApiTestBase {
   // ───────── 도우미 ─────────
 
   @Autowired private AccessTokenProvider tokenProvider;
+  @Autowired SqlSessionFactory sqlSessionFactory;
 
   /** 베이스의 박민수()가 패키지 전용이라 직접 발급한다. */
   private String 박민수토큰() {
@@ -89,6 +94,20 @@ class ChecklistGetTest extends WatchApiTestBase {
         .andExpect(jsonPath("$.data.items[2].done").value(false))
         .andExpect(jsonPath("$.data.items[2].sortOrder").value(2))
         .andExpect(jsonPath("$.data.items[2].length()").value(4));
+  }
+
+  // 1 (#501 리뷰) H2는 행을 늘 id 순서로 읽어 id 정렬을 빼도 위 테스트가 통과한다. 그래서 SQL 문장으로 본다
+  @Test
+  @DisplayName("[1] 조회 SQL은 sort_order가 같을 때 id 오름차순으로 정렬한다")
+  void 조회_SQL은_sort_order_다음에_id로_정렬한다() {
+    String sql =
+        sqlSessionFactory
+            .getConfiguration()
+            .getMappedStatement(ChecklistMapper.class.getName() + ".findItems")
+            .getBoundSql(Map.of("watchId", 1L))
+            .getSql();
+
+    assertThat(sql).containsIgnoringWhitespaces("ORDER BY sort_order ASC, id ASC");
   }
 
   // 2
