@@ -9,13 +9,14 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 체크리스트 항목 API. FR-PLAN-02.3 */
+/** 체크리스트 항목 API. FR-PLAN-02.3·02.4 */
 @RestController
 @RequestMapping("/api/checklist-items")
 public class ChecklistItemController {
@@ -25,6 +26,11 @@ public class ChecklistItemController {
       {"success": true,
        "data": {"itemId": 9, "title": "참가자격 다시 확인", "done": true, "sortOrder": 5},
        "error": null}
+      """;
+
+  private static final String DELETE_EXAMPLE =
+      """
+      {"success": true, "data": null, "error": null}
       """;
 
   private static final String WATCH_NOT_FOUND_EXAMPLE =
@@ -80,5 +86,40 @@ public class ChecklistItemController {
       @PathVariable long itemId,
       @RequestBody ChecklistUpdateRequest request) {
     return ApiResponse.ok(checklistService.update(authMember, itemId, request));
+  }
+
+  @Operation(
+      summary = "체크리스트 항목 삭제",
+      description =
+          "우리 회사 찜의 항목 하나를 지운다. 남은 항목의 sortOrder는 그대로고, 포기한 찜의 항목도 지워진다."
+              + " 없는 항목이거나 다른 회사의 항목이거나 이미 지운 항목이면 404, itemId가 숫자가 아니면 400이다.",
+      responses = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "삭제됨 (data는 null)",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "삭제됨", value = DELETE_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "400",
+            description = "itemId가 숫자가 아님",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "잘못된 입력", value = INVALID_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "404",
+            description = "없는 항목이거나 다른 회사의 항목",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "항목 없음", value = WATCH_NOT_FOUND_EXAMPLE)))
+      })
+  @DeleteMapping("/{itemId}")
+  public ApiResponse<Void> delete(
+      @AuthenticationPrincipal AuthMember authMember, @PathVariable long itemId) {
+    checklistService.delete(authMember, itemId);
+    return ApiResponse.ok(null);
   }
 }

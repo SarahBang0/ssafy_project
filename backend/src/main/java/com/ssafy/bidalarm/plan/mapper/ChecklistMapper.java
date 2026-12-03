@@ -32,4 +32,7 @@ public interface ChecklistMapper {
   /** 그 회사의 찜에 달린 항목 하나를 읽는다. 없음·다른 회사·방금 지워짐이면 null. FR-PLAN-02.3 */
   ChecklistItemResponse findCompanyItem(
       @Param("itemId") long itemId, @Param("companyId") long companyId);
+
+  /** 그 회사의 찜에 달린 항목 하나를 지우고 지운 행 수를 돌려준다. 0이면 없음. FR-PLAN-02.4 */
+  int deleteItem(@Param("itemId") long itemId, @Param("companyId") long companyId);
 }
