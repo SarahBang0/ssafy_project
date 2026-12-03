@@ -38,6 +38,7 @@
 | 내 정보 조회·수정 | GET / PATCH | `/api/members/me` | ✅ | USER-05 |
 | 비밀번호 변경 | PATCH | `/api/members/me/password` | ✅ | USER-05 |
 | 탈퇴 | DELETE | `/api/members/me` | ✅ | USER-05 |
+| 탈퇴 창용 다시 가입 날짜 조회 | GET | `/api/members/me/rejoin-date` | ✅ | USER-09 |
 | 홈 | GET | `/api/home` | — | BID-01 |
 | 공고 검색 | GET | `/api/bids?keyword=&agency=&minPrice=&maxPrice=&closeFrom=&closeTo=&category=&negotiation=&includeClosed=&page=&size=&sort=` | — | BID-02 |
 | 분류 목록 | GET | `/api/bids/categories` | — | BID-02 |
@@ -230,7 +231,7 @@
 
 ### 내 정보·비밀번호·탈퇴 `GET·PATCH·DELETE /api/members/me` · `PATCH /api/members/me/password` (USER-05, D-62)
 
-세부·수용 기준은 `docs/requirements/USER.md` FR-USER-05. 모두 Access 필요. Access는 유효해도 탈퇴(INACTIVE)한 회원이면 네 API 모두 401 `UNAUTHORIZED`.
+세부·수용 기준은 `docs/requirements/USER.md` FR-USER-05. 모두 Access 필요. Access는 유효해도 탈퇴(INACTIVE)한 회원이면 다섯 API 모두 401 `UNAUTHORIZED`.
 
 | 요청 | 본문 | 성공 |
 |---|---|---|
@@ -238,6 +239,7 @@
 | `PATCH /api/members/me` | `{ name }` (이름만 바꾼다. 1~50자, 앞뒤 공백 제거) | 200 `data`: 위와 같은 모양 (바뀐 이름) |
 | `PATCH /api/members/me/password` | `{ currentPassword, newPassword }` | 200 `data: null` + 새 Refresh 쿠키 (다른 기기의 Refresh는 모두 지워진다) |
 | `DELETE /api/members/me` | `{ password }` (Axios `http.delete(url, { data })`) | 200 `data: { rejoinableOn: "2027-01-02" }` + Refresh 쿠키 지우기 (Max-Age 0). `rejoinableOn`은 시각 없는 `yyyy-MM-dd`이고 탈퇴한 날짜(KST) + 30일이다 |
+| `GET /api/members/me/rejoin-date` | - | 200 `data: { rejoinableOn: "2027-01-02" }`. 지금(오늘 KST) 탈퇴하면 다시 가입할 수 있는 날짜 (오늘 + 30일). 탈퇴 창에서 미리 보여 주는 용도이고 아무것도 바꾸지 않는다 |
 
 - 새 비밀번호 규칙은 가입과 같다 (8~64자, 영문·숫자, ASCII). 새 비밀번호 확인 칸은 프론트만 본다.
 - 에러:
