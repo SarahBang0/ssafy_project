@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.ssafy.bidalarm.bid.scheduler.BidCollectScheduler;
 import com.ssafy.bidalarm.bid.scheduler.InitialLoadRunner;
 import java.util.List;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.ApplicationArguments;
@@ -20,7 +19,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.ScheduledAnnotationBeanPostProcessor;
 import org.springframework.scheduling.config.CronTask;
 import org.springframework.scheduling.config.ScheduledTask;
-import org.springframework.scheduling.support.ScheduledMethodRunnable;
 
 /**
  * FR-USER-09.5 케이스 2(켤 때 실행·순서)·4(0시 예약, 수집은 예약 안 됨). 실제 앱을 설정 true로 켠다. 이 테스트만의 H2를 쓰고, 날짜는 오래전
@@ -69,13 +67,7 @@ class MemberPurgeJobContextTest {
         context.getBean(ScheduledAnnotationBeanPostProcessor.class).getScheduledTasks());
   }
 
-  private static Stream<ScheduledMethodRunnable> methodRunnables(List<ScheduledTask> tasks) {
-    return tasks.stream()
-        .map(ScheduledTask::getTask)
-        .map(task -> task.getRunnable())
-        .filter(ScheduledMethodRunnable.class::isInstance)
-        .map(ScheduledMethodRunnable.class::cast);
-  }
+  private static final String DAILY = MemberPurgeJob.class.getName() + ".purgeDaily";
 
   // 2
   @Test
@@ -108,19 +100,15 @@ class MemberPurgeJobContextTest {
     List<ScheduledTask> tasks = scheduledTasks();
 
     // Then
-    long daily =
+    List<CronTask> daily =
         tasks.stream()
             .map(ScheduledTask::getTask)
             .filter(CronTask.class::isInstance)
             .map(CronTask.class::cast)
-            .filter(task -> task.getRunnable() instanceof ScheduledMethodRunnable)
-            .filter(
-                task ->
-                    ((ScheduledMethodRunnable) task.getRunnable()).getTarget()
-                        instanceof MemberPurgeJob)
-            .filter(task -> task.getExpression().equals("0 0 0 * * *"))
-            .count();
-    assertThat(daily).isEqualTo(1);
+            .filter(task -> task.toString().equals(DAILY))
+            .toList();
+    assertThat(daily).hasSize(1);
+    assertThat(daily.get(0).getExpression()).isEqualTo("0 0 0 * * *");
   }
 
   // 4
@@ -132,7 +120,6 @@ class MemberPurgeJobContextTest {
 
     // Then
     assertThat(context.getBeansOfType(BidCollectScheduler.class)).isEmpty();
-    assertThat(methodRunnables(tasks)).noneMatch(r -> r.getTarget() instanceof BidCollectScheduler);
-    assertThat(methodRunnables(tasks)).allMatch(r -> r.getTarget() instanceof MemberPurgeJob);
+    assertThat(tasks.stream().map(t -> t.getTask().toString())).containsExactly(DAILY);
   }
 }
