@@ -24,7 +24,8 @@ async function mountAt(path) {
   await flushPromises()
 }
 
-const tabs = () => wrapper.findAll('[role="tab"]')
+// 공고 탭 안의 정렬 바(aria-label="정렬", FR-MATCH-01.14)도 role=tab이라 제외한다
+const tabs = () => wrapper.findAll('[role="tablist"]:not([aria-label="정렬"]) [role="tab"]')
 const tab = (title) => tabs().find((t) => t.text() === title)
 
 describe('FR-MATCH-01.12 맞춤 목록 라우트·탭 틀', () => {

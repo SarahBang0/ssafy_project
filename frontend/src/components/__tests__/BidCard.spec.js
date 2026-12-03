@@ -243,3 +243,23 @@ describe('FR-WATCH-01.7 BidCard 하트 표시', () => {
     expect(placed(wrapper).text()).toBe('')
   })
 })
+
+describe('FR-MATCH-01.14 BidCard 「N개 일치」 칩', () => {
+  const chipTexts = (wrapper) => wrapper.findAll('.v-chip').map((chip) => chip.text())
+
+  it('[6] score 2이면 협상 칩 뒤에 「2개 일치」 칩이 있다 (D-day · 공고 종류 · 협상 · 일치)', () => {
+    const wrapper = mountCard({ isNegotiation: true }, { score: 2 })
+
+    expect(chipTexts(wrapper)).toEqual(['D-day', '등록공고', '협상', '2개 일치'])
+  })
+
+  it.each([[0], [null], [undefined]])('[6] score가 %s이면 칩이 없다 (D-74)', (score) => {
+    const wrapper = mountCard({}, { score })
+
+    expect(wrapper.text()).not.toContain('개 일치')
+  })
+
+  it('[7] score를 안 주면 칩이 없다', () => {
+    expect(chipTexts(mountCard({ isNegotiation: true }))).toEqual(['D-day', '등록공고', '협상'])
+  })
+})
