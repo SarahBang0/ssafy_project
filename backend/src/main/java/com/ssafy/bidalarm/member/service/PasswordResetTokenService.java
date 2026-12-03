@@ -46,9 +46,9 @@ public class PasswordResetTokenService {
     return raw;
   }
 
-  /** 그 요청의 토큰(원문)만 지운다. 이미 다른 토큰으로 바뀌었으면 아무것도 지우지 않는다. */
-  public void delete(String token) {
-    mapper.deleteByHash(sha256(token));
+  /** 그 요청의 토큰(원문)만 지운다. 이미 다른 토큰으로 바뀌었으면 아무것도 지우지 않는다. 지운 행 수를 돌려준다. */
+  public int delete(String token) {
+    return mapper.deleteByHash(sha256(token));
   }
 
   /** 원문이 유효(존재·만료 전)하면 회원 id. */
