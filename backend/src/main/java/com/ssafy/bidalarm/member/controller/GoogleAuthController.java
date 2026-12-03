@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 구글 로그인 API. FR-USER-10.2 */
+/** 구글 로그인·가입 API. FR-USER-10.2 · 10.3 */
 @RestController
 @RequestMapping("/api/auth/google")
 public class GoogleAuthController {
@@ -80,7 +80,32 @@ public class GoogleAuthController {
     return ApiResponse.ok(result.response());
   }
 
-  /** 구글로 처음 온 사람의 가입. FR-USER-10.3 (빈 껍데기) */
+  @Operation(
+      summary = "구글로 가입: 확인표 + 이름 + 회사명 → 가입 후 바로 로그인",
+      description =
+          "로그인 응답의 SIGNUP_REQUIRED 확인표(ticket)로 가입한다. 비밀번호 없는 회원이 만들어지고, "
+              + "Refresh 토큰은 HttpOnly 쿠키 refresh_token(Path /api/auth, 14일)으로 내려간다. "
+              + "이름·회사명 형식 오류는 400 INVALID_INPUT, 확인표가 없거나 만료·변조·용도 불일치면 400 INVALID_GOOGLE_TICKET, "
+              + "같은 이메일의 회원이 있으면 409 EMAIL_ALREADY_EXISTS, 그 구글 계정이 이미 이어져 있으면 409 GOOGLE_ACCOUNT_CONFLICT.",
+      responses =
+          @io.swagger.v3.oas.annotations.responses.ApiResponse(
+              responseCode = "201",
+              description = "가입 성공",
+              content =
+                  @Content(
+                      mediaType = "application/json",
+                      examples =
+                          @ExampleObject(
+                              name = "구글 가입",
+                              value =
+                                  """
+                                  {"success": true,
+                                   "data": {
+                                     "accessToken": "eyJhbGciOiJIUzI1NiJ9...",
+                                     "member": {"id": 1, "name": "홍길동", "email": "name@company.com",
+                                                "role": "OWNER", "companyId": 10, "companyName": "가나다건설", "admin": false}},
+                                   "error": null}
+                                  """))))
   @PostMapping("/signup")
   @ResponseStatus(HttpStatus.CREATED)
   public ApiResponse<LoginResponse> signup(
