@@ -132,7 +132,8 @@ class MemberWithdrawTest {
 
     // Then
     assertThat(result.getResponse().getStatus()).isEqualTo(200);
-    assertThat(result.getResponse().getContentAsString()).contains("\"data\":null");
+    assertThat(result.getResponse().getContentAsString())
+        .containsPattern("\"data\":\\{\"rejoinableOn\":\"\\d{4}-\\d{2}-\\d{2}\"\\}");
     assertThat(statusOf(1)).isEqualTo("INACTIVE");
     assertThat(rows(1)).isZero();
     assertThat(result.getResponse().getHeader("Set-Cookie"))
