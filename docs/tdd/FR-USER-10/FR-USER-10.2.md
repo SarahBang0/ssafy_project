@@ -1,5 +1,5 @@
 # FR-USER-10.2 구글 로그인
-이슈 #556 · PR (미정) · 수용 기준 [USER.md 「FR-USER-10.2」](../../requirements/USER.md) · 결정 [D-79](../../decisions/D-79-구글-로그인-흐름과-비밀번호-없는-회원.md) 1·2·4·6번 · 커밋 Red 87e3dd2f / Green 51275821 · `--fast`
+이슈 #556 · PR #594 · 수용 기준 [USER.md 「FR-USER-10.2」](../../requirements/USER.md) · 결정 [D-79](../../decisions/D-79-구글-로그인-흐름과-비밀번호-없는-회원.md) 1·2·4·6번 · 커밋 Red 87e3dd2f / Green 51275821 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-03)
 | 질문 | 대안 | 고른 것 | 이유 |
