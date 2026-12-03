@@ -1,5 +1,5 @@
 # FR-PLAN-02.5 기본 항목 4개 생성
-이슈 #341 · PR (미정, 02.4 위에 쌓음) · 수용 기준 [PLAN.md 「FR-PLAN-02.5」](../../requirements/PLAN.md) · 결정 D-37 · 커밋 Red 03b85f2 / Green a88072f · `--fast`
+이슈 #341 · PR #511 (#510 위에 쌓음) · 수용 기준 [PLAN.md 「FR-PLAN-02.5」](../../requirements/PLAN.md) · 결정 D-37 · 커밋 Red 03b85f2 / Green a88072f · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-03)
 수용 기준 4번이 「방식은 구현 때 정하고 PR에 적는다」고 해서 지휘자가 정하고 PR 전에 보고한다.
