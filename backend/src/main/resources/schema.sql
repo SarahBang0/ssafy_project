@@ -47,6 +47,18 @@ CREATE TABLE IF NOT EXISTS refresh_token (
     CONSTRAINT fk_refresh_token_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
+CREATE TABLE IF NOT EXISTS password_reset_token (
+    id         BIGINT       NOT NULL AUTO_INCREMENT,
+    member_id  BIGINT       NOT NULL,
+    token_hash VARCHAR(100) NOT NULL COMMENT '토큰 원문이 아니라 SHA-256 해시 (D-75)',
+    expires_at DATETIME     NOT NULL,
+    created_at DATETIME     NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT uk_password_reset_token_member UNIQUE (member_id),
+    CONSTRAINT uk_password_reset_token_hash UNIQUE (token_hash),
+    CONSTRAINT fk_password_reset_token_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
 CREATE TABLE IF NOT EXISTS company_license (
     id           BIGINT       NOT NULL AUTO_INCREMENT,
     company_id   BIGINT       NOT NULL,
