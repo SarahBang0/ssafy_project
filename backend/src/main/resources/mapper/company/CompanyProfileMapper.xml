@@ -7,4 +7,10 @@
     FROM company
     WHERE id = #{companyId}
   </select>
+
+  <update id="updateProfile">
+    UPDATE company
+    SET name = #{name}, business_no = #{businessNo}, region = #{region}, industry = #{industry}
+    WHERE id = #{companyId}
+  </update>
 </mapper>
