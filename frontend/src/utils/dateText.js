@@ -139,3 +139,16 @@ export function formatRejoinDate(value) {
   if (match === null) return null
   return `${match[1]}년 ${Number(match[2])}월 ${Number(match[3])}일`
 }
+
+/**
+ * 목록의 상대 날짜 글자 (FR-BOARD-02.3). 모든 계산은 KST 기준.
+ * @param {string|Date|null|undefined} value 글 쓴 시각(ISO 8601 또는 Date)
+ * @param {Date} now 지금 시각
+ * @returns {string|null} 「방금 전」「N분 전」「N시간 전」「어제」「N일 전」「MM.DD」「YYYY.MM.DD」, 읽을 수 없으면 null
+ */
+export function formatRelativeTime(value, now) {
+  // 빈 껍데기 (Red). 구현은 Green 단계에서.
+  void value
+  void now
+  return undefined
+}
