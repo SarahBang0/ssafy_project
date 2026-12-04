@@ -219,6 +219,22 @@ CREATE TABLE IF NOT EXISTS plan_checklist_item (
     CONSTRAINT fk_plan_checklist_item_watch FOREIGN KEY (watch_id) REFERENCES watch (id) ON DELETE CASCADE
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
+-- ───────── 게시판 (FR-BOARD-01) ─────────
+
+-- 시각 두 칸은 DEFAULT·ON UPDATE 없이 서버가 주입한 시계(KST)로 넣는다 (초 미만은 자른 값).
+CREATE TABLE IF NOT EXISTS post (
+    id         BIGINT       NOT NULL AUTO_INCREMENT,
+    member_id  BIGINT       NOT NULL,
+    category   VARCHAR(20)  NOT NULL COMMENT 'FREE 자유 / QUESTION 질문 / BID_TALK 공고 이야기',
+    title      VARCHAR(100) NOT NULL,
+    content    TEXT         NOT NULL,
+    created_at DATETIME     NOT NULL,
+    updated_at DATETIME     NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_post_member FOREIGN KEY (member_id) REFERENCES member (id),
+    CONSTRAINT ck_post_category CHECK (category IN ('FREE', 'QUESTION', 'BID_TALK'))
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
 -- ───────── 운영: 수집 이력 (FR-DATA-05) ─────────
 
 -- 다음 수집 구간은 같은 job_type의 마지막 SUCCESS range_end에서 시작한다 (FR-DATA-01).
