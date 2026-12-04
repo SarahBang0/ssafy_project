@@ -50,13 +50,14 @@ const groups = computed(() => [
   { key: 'review', title: '기관 리뷰', disabled: true, badge: '준비 중' },
 ])
 
-// 경로 줄: 지금 화면만 글자, 나머지는 링크. 글쓰기·고치기는 끝에 한 칸이 더 붙는다.
+// 경로 줄: 지금 화면만 글자, 나머지는 링크. 글쓰기·고치기는 끝에 한 칸이 더 붙고, 글 보기는 「게시판」이 링크이며 지금 화면 글자는 없다 (01.7).
 const crumbs = computed(() => {
   const last = { 'post-new': '글쓰기', 'post-edit': '글 수정' }[route.name] ?? null
+  const boardIsLink = last || route.name === 'post-detail'
   return [
     { label: '홈', to: '/' },
     { label: '커뮤니티', to: '/posts' },
-    last ? { label: '게시판', to: '/posts' } : { label: '게시판' },
+    boardIsLink ? { label: '게시판', to: '/posts' } : { label: '게시판' },
     ...(last ? [{ label: last }] : []),
   ]
 })
