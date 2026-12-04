@@ -1,5 +1,5 @@
 # FR-DATA-07.1 제한 Client: 요청·응답
-이슈 #639 · PR (미정, #647 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-07.1」](../../requirements/DATA.md) · 커밋 수용 기준 6df51009 / Red 43b80ffb / Green 1de38166 · `--fast`
+이슈 #639 · PR #662 (#647 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-07.1」](../../requirements/DATA.md) · 커밋 수용 기준 6df51009 / Red 43b80ffb / Green 1de38166 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-04)
 새로 물은 것 없음. 샘플 4개(3,360행)를 세어 보니 값이 모두 문자열이고 행마다 필드가 같았다. 나머지는 [DATA.md 「FR-DATA-07」 정한 것](../../requirements/DATA.md) 14·15번과 공고·사전규격 Client의 동작을 따른다.
