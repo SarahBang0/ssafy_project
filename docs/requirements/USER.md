@@ -1349,3 +1349,4 @@
 - 프론트의 `client_id`·돌아올 주소는 서버의 `GOOGLE_CLIENT_ID`·`GOOGLE_REDIRECT_URI`와 같아야 한다. 다르면 구글이 거절해 503이 된다. 프론트는 `client_id`를 빌드할 때 넣는 `VITE_GOOGLE_CLIENT_ID`에서 읽고, 돌아올 주소는 지금 접속한 주소 뒤에 `/auth/google/callback`을 붙여 만든다 (지은, 10.1. 예진 확인은 12/4 회의). 넣는 방법은 runbook에 있다.
 - ~~실제 ID 토큰의 필드(`nonce`·`email_verified`)~~ → 확인함 (12/03, 10.2에서 실제 Gmail 계정으로). 10.1의 검사를 그대로 통과했고, `nonce`가 다르면 `GOOGLE_AUTH_FAILED`였다.
 - 예진과 정할 것: 화면 주소 `/auth/google/callback` · 응답의 `status` 값 이름 · 이름·회사명 화면과 비밀번호 확인 화면의 모양 · 담당과 날짜 (12/4 회의).
+  - → 12/04: 담당은 서버 지은, 화면 예진 (2차 분담과 같음). 날짜는 여유 기간 12/14~12/17, 비밀번호 찾기 화면 다음 (예진). 화면 세부는 화면 `/req`에서 정한다

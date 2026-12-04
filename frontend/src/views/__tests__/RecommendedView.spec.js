@@ -75,15 +75,17 @@ describe('FR-MATCH-01.12 맞춤 공고 라우트·탭 틀', () => {
     expect(route.query.redirect).toBe('/recommended/pre-specs')
   })
 
-  it('[3] 제목 줄: h1 「맞춤 공고」 하나와 「조건 바꾸기」 링크(/company/conditions)가 있다', async () => {
+  it('[3] 제목 줄: h1 「맞춤 공고」 하나와 그 아래 맞춤 조건 줄이 있고, 「조건 바꾸기」 링크(/company/conditions)는 없다', async () => {
     vi.mocked(refresh).mockResolvedValue({ accessToken: 'a', member })
 
     await mountAt('/recommended')
 
     expect(wrapper.findAll('h1').map((h) => h.text())).toEqual(['맞춤 공고'])
-    expect(wrapper.find('h1').classes()).toEqual(['text-h5', 'font-weight-bold'])
-    const link = wrapper.findAll('a').find((a) => a.text() === '조건 바꾸기')
-    expect(link.attributes('href')).toBe('/company/conditions')
+    expect(wrapper.find('h1').classes()).toContain('text-h5')
+    expect(wrapper.find('h1').element.nextElementSibling).toBe(
+      wrapper.find('[data-testid="conditions-bar"]').element,
+    )
+    expect(wrapper.find('a[href="/company/conditions"]').exists()).toBe(false)
   })
 
   it('[4] 탭: 「입찰 공고」·「사전규격」 둘이고 /recommended에서는 「입찰 공고」만 선택된다', async () => {
@@ -153,7 +155,8 @@ describe('FR-MATCH-01.12 맞춤 공고 라우트·탭 틀', () => {
     await flushPromises()
     const preSpecsH2 = wrapper.findAll('h2').map((h) => h.text())
 
-    expect(bidsH2).toEqual(['맞춤 공고 목록'])
-    expect(preSpecsH2).toEqual(['맞춤 사전규격 목록'])
+    // 앞의 「맞춤 조건」은 틀의 맞춤 조건 줄 제목이다 (01.24)
+    expect(bidsH2).toEqual(['맞춤 조건', '맞춤 공고 목록'])
+    expect(preSpecsH2).toEqual(['맞춤 조건', '맞춤 사전규격 목록'])
   })
 })

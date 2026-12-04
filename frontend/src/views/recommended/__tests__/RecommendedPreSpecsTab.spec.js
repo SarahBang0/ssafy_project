@@ -115,7 +115,12 @@ const cardTitles = () => wrapper.findAll('h3').map((h) => h.text())
 const heartOf = (card) => card.find('.pre-spec-card__heart')
 const labelOf = (card) => heartOf(card).attributes('aria-label')
 const messageOf = (card) => card.find('[data-testid="watch-message"]').text()
-const buttonByText = (text) => wrapper.findAll('button').find((b) => b.text() === text)
+// 01.24: 틀이 맞춤 조건 줄(h2·role=status·「다시 시도」)을 같이 그리므로 탭 안(section)에서만 찾는다
+const tabArea = () => wrapper.find('[data-testid="recommended-pre-specs-tab"]')
+const buttonByText = (text) =>
+  tabArea()
+    .findAll('button')
+    .find((b) => b.text() === text)
 const pill = () => wrapper.findAll('.v-chip').find((c) => c.text().endsWith('기준'))
 const pageButton = (n) =>
   wrapper.findAll('.v-pagination button').find((b) => b.text() === String(n))
@@ -181,14 +186,14 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
   it('[2] 응답 전에는 role=status 문구와 스켈레톤 4개가 있고 건수·알약은 없다', async () => {
     await mountAt('/recommended/pre-specs')
 
-    expect(wrapper.find('[role="status"]').text()).toBe('사전규격을 불러오는 중이에요')
+    expect(tabArea().find('[role="status"]').text()).toBe('사전규격을 불러오는 중이에요')
     expect(wrapper.findAllComponents(BidCardSkeleton)).toHaveLength(4)
     expect(wrapper.text()).not.toMatch(/\d건/)
     expect(pill()).toBeUndefined()
 
     await answer(0)
 
-    expect(wrapper.find('[role="status"]').exists()).toBe(false)
+    expect(tabArea().find('[role="status"]').exists()).toBe(false)
     expect(wrapper.findAllComponents(BidCardSkeleton)).toHaveLength(0)
   })
 
@@ -370,7 +375,7 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
 
       expect(wrapper.text()).toContain('이 쪽에는 사전규격이 없어요')
       expect(hasPagination()).toBe(false)
-      expect(getConditions).not.toHaveBeenCalled()
+      expect(getConditions).toHaveBeenCalledTimes(1) // 틀이 한 번 부른 것뿐이다 (01.24)
 
       await buttonByText('첫 쪽으로').trigger('click')
       await settleAt('/recommended/pre-specs')
@@ -396,7 +401,7 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
       expect(hasPagination()).toBe(false)
     })
 
-    it('쪽을 바꿔 또 빈 목록을 받으면 조건을 다시 불러 판정한다', async () => {
+    it('쪽을 바꿔 또 빈 목록을 받아도 조건은 다시 부르지 않고 틀의 값으로 판정한다', async () => {
       vi.mocked(getConditions).mockResolvedValue({
         includeKeywords: [],
         excludeKeywords: [],
@@ -412,7 +417,7 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
       await flushPromises()
       await answer(1, body({ items: [], totalCount: 0, page: 2 }))
 
-      expect(getConditions).toHaveBeenCalledTimes(2)
+      expect(getConditions).toHaveBeenCalledTimes(1)
       expect(wrapper.text()).toContain('조건을 저장하면 맞춤 사전규격이 보여요')
     })
   })
@@ -420,6 +425,6 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
   it('[11] 화면 읽기용 h2 「맞춤 사전규격 목록」이 있다', async () => {
     await mountAt('/recommended/pre-specs')
 
-    expect(wrapper.find('h2').text()).toBe('맞춤 사전규격 목록')
+    expect(tabArea().find('h2').text()).toBe('맞춤 사전규격 목록')
   })
 })

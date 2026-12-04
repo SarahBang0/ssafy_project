@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, reactive, ref, watch } from 'vue'
+import { computed, inject, nextTick, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import BidCardSkeleton from '@/components/BidCardSkeleton.vue'
@@ -13,12 +13,15 @@ import { useRecommendedList } from '@/composables/useRecommendedList'
 import { useWatchToggle } from '@/composables/useWatchToggle'
 import { formatCollectedAt } from '@/utils/dateText'
 import { parseRecommendedPreSpecQuery, toRecommendedQuery } from '@/utils/recommendedQuery'
+import { RECOMMENDED_CONDITIONS_KEY } from '@/utils/recommendedConditions'
 import { watchFailureMessage } from '@/utils/watchMessage'
 
 // 맞춤 목록의 「사전규격」 탭 (FR-MATCH-01.18). 주소 쿼리 page가 유일한 출처다 (sort는 무시, 정렬 바 없음).
 // 공고 탭(RecommendedBidsTab)과 같은 틀이고, 카드는 PreSpecCard, 하트는 useWatchToggle('preSpec')이다.
 const route = useRoute()
 const router = useRouter()
+// 틀(RecommendedView)이 내려 주는 맞춤 조건·새로 고침 신호. 틀 밖에서 마운트하면 null이고 지금처럼 동작한다 (01.24).
+const conditionsShared = inject(RECOMMENDED_CONDITIONS_KEY, null)
 const { loading, error, items, totalCount, page, size, collectedAt, load, retry } =
   useRecommendedList(getRecommendedPreSpecs)
 
@@ -30,8 +33,8 @@ const now = ref(new Date()) // 카드의 의견 마감 계산 기준. 불러올 
 const retrying = ref(false)
 
 watch(
-  () => route.query,
-  (query) => {
+  [() => route.query, () => conditionsShared?.reloadToken],
+  ([query]) => {
     if (route.name !== 'recommended-pre-specs') return // 다른 탭·화면으로 떠나는 중
     now.value = new Date()
     retrying.value = false
@@ -109,7 +112,7 @@ watch(items, () => {
 </script>
 
 <template>
-  <section>
+  <section data-testid="recommended-pre-specs-tab">
     <h2 class="d-sr-only">맞춤 사전규격 목록</h2>
 
     <p class="text-body-2 text-medium-emphasis mb-2">
@@ -157,7 +160,13 @@ watch(items, () => {
       <v-btn color="grey-darken-4" @click="goPage(1)">첫 쪽으로</v-btn>
     </div>
 
-    <RecommendedEmptyNotice v-else :key="listVersion" kind="preSpec" />
+    <RecommendedEmptyNotice
+      v-else
+      :key="listVersion"
+      kind="preSpec"
+      :conditions-status="conditionsShared?.status"
+      :conditions="conditionsShared?.conditions"
+    />
 
     <div v-if="showPagination" class="d-flex justify-center">
       <ListPagination

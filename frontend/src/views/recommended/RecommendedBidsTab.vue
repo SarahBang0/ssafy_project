@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, reactive, ref, watch } from 'vue'
+import { computed, inject, nextTick, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import BidCard from '@/components/BidCard.vue'
@@ -13,13 +13,16 @@ import { getRecommendedBids } from '@/api/recommended'
 import { useRecommendedList } from '@/composables/useRecommendedList'
 import { useWatchToggle } from '@/composables/useWatchToggle'
 import { parseRecommendedQuery, toRecommendedQuery } from '@/utils/recommendedQuery'
+import { RECOMMENDED_CONDITIONS_KEY } from '@/utils/recommendedConditions'
 import { watchFailureMessage } from '@/utils/watchMessage'
 
 // 맞춤 목록의 「공고」 탭 (FR-MATCH-01.14). 주소 쿼리(sort·page)가 유일한 출처다.
-// 쿼리가 바뀌면(뒤로·앞으로 포함) useRecommendedList.load로 다시 부르고, 정렬·쪽 이동은 router.push로 주소만 바꾼다.
+// 쿼리가 바뀌거나(뒤로·앞으로 포함) 틀의 reloadToken이 오르면(저장했는데 이미 1쪽) useRecommendedList.load로 다시 부르고, 정렬·쪽 이동은 router.push로 주소만 바꾼다.
 // 하트는 FR-MATCH-01.16 (검색 결과 목록 SearchResultList와 같은 방식), 빈 목록 안내는 01.15 (RecommendedEmptyNotice).
 const route = useRoute()
 const router = useRouter()
+// 틀(RecommendedView)이 내려 주는 맞춤 조건·새로 고침 신호. 틀 밖에서 마운트하면 null이고 지금처럼 동작한다 (01.24).
+const conditionsShared = inject(RECOMMENDED_CONDITIONS_KEY, null)
 const { loading, error, items, totalCount, page, size, collectedAt, load, retry } =
   useRecommendedList(getRecommendedBids)
 
@@ -34,8 +37,8 @@ const now = ref(new Date()) // 카드의 마감 계산 기준. 불러올 때마�
 const retrying = ref(false)
 
 watch(
-  () => route.query,
-  (query) => {
+  [() => route.query, () => conditionsShared?.reloadToken],
+  ([query]) => {
     if (route.name !== 'recommended') return // 다른 탭·화면으로 떠나는 중
     now.value = new Date()
     retrying.value = false
@@ -111,7 +114,7 @@ watch(items, () => {
 </script>
 
 <template>
-  <section>
+  <section data-testid="recommended-bids-tab">
     <h2 class="d-sr-only">맞춤 공고 목록</h2>
 
     <RecommendedSortBar
@@ -157,7 +160,13 @@ watch(items, () => {
     </div>
 
     <!-- 빈 목록: 내 조건으로 「조건 없음」과 「맞는 공고 없음」을 가른다 (01.15) -->
-    <RecommendedEmptyNotice v-else :key="listVersion" kind="bid" />
+    <RecommendedEmptyNotice
+      v-else
+      :key="listVersion"
+      kind="bid"
+      :conditions-status="conditionsShared?.status"
+      :conditions="conditionsShared?.conditions"
+    />
 
     <div v-if="showPagination" class="d-flex justify-center">
       <ListPagination
