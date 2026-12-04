@@ -14,6 +14,6 @@ public record CleanedLicenseLimit(
     LocalDateTime registeredAt) {
 
   public boolean hasRequired() {
-    throw new UnsupportedOperationException("FR-DATA-07.3 미구현");
+    return bidNo != null && bidOrd != null && groupNo != null && limitNo != null;
   }
 }

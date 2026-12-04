@@ -7,6 +7,6 @@ public record CleanedRegionLimit(
     String bidNo, String bidOrd, Integer limitNo, String regionName, LocalDateTime registeredAt) {
 
   public boolean hasRequired() {
-    throw new UnsupportedOperationException("FR-DATA-07.3 미구현");
+    return bidNo != null && bidOrd != null && limitNo != null;
   }
 }
