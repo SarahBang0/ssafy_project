@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 댓글 API. FR-BOARD-04.1·04.2 댓글 목록, FR-BOARD-04.3 댓글 쓰기 */
+/** 댓글 API. FR-BOARD-04.1·04.2 댓글 목록, FR-BOARD-04.3·04.4 댓글 쓰기 */
 @RestController
 public class CommentController {
 
@@ -126,8 +126,8 @@ public class CommentController {
   @Operation(
       summary = "댓글 쓰기: 로그인한 회원이 글에 댓글을 쓴다",
       description =
-          "content(비어 있지 않게, 500자까지, 받은 그대로 저장)만 받고 모르는 키는 무시한다(parentId도 아직 무시한다)."
-              + " 글쓴이는 Access 토큰의 회원이다. 확인 순서는 로그인 401, 번호가 숫자 아님·요청 본문 없음·깨진 JSON 400, 탈퇴한 회원 401, 없는 글 404, 본문 400이다."
+          "content(비어 있지 않게, 500자까지, 받은 그대로 저장)와 parentId만 받고 모르는 키는 무시한다(parentId는 답글이면 부모 댓글 번호, 없거나 null이면 최상위)."
+              + " 글쓴이는 Access 토큰의 회원이다. 확인 순서는 로그인 401, 번호가 숫자 아님·요청 본문 없음·깨진 JSON 400, 탈퇴한 회원 401, 없는 글 404, 부모 댓글(parentId가 있을 때) 없음·지워짐 404 COMMENT_NOT_FOUND·다른 글의 댓글·답글에 다는 답글 400, 본문 400이다. 답글은 한 단계뿐이다."
               + " 201과 함께 댓글 목록의 항목 하나와 같은 모양(replies 없음)을 준다.",
       responses = {
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
@@ -153,7 +153,7 @@ public class CommentController {
                     examples = @ExampleObject(name = "인증 실패", value = UNAUTHORIZED_EXAMPLE))),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
             responseCode = "404",
-            description = "글 없음",
+            description = "글 없음, 부모 댓글 없음·지워짐(COMMENT_NOT_FOUND)",
             content =
                 @Content(
                     mediaType = "application/json",

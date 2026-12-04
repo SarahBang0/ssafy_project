@@ -549,20 +549,21 @@ Access 필요. 글쓴이 본인만 지울 수 있다. 지운 글은 되돌릴 �
 - 정렬은 최상위와 답글 모두 `createdAt` 오름차순, 같은 초면 `commentId`가 작은 것 먼저다. 고쳐도 순서는 그대로다.
 - 오류: 없는 글 404 `POST_NOT_FOUND`, 숫자가 아니거나 Long을 넘는 글 번호와 숫자가 아니거나 1보다 작거나 int를 넘는 `page` 400 `INVALID_INPUT`(글이 있는지보다 먼저 본다. `page=`처럼 비면 1쪽), Access가 만료·잘못되면 401 `UNAUTHORIZED`.
 
-### 댓글 쓰기 `POST /api/posts/{postId}/comments` (BOARD-04.3, D-80·D-87)
+### 댓글 쓰기 `POST /api/posts/{postId}/comments` (BOARD-04.3·04.4, D-80·D-87)
 
-Access 필요. 대표·구성원 모두 쓸 수 있다. 201과 「댓글 목록」의 `items[]` 한 줄과 같은 모양(`replies` 없음)을 주고 `mine`은 `true`, `deleted`는 `false`, `parentId`는 `null`이다. 글쓴이는 Access의 회원이다.
+Access 필요. 대표·구성원 모두 쓸 수 있다. 201과 「댓글 목록」의 `items[]` 한 줄과 같은 모양(`replies` 없음)을 주고 `mine`은 `true`, `deleted`는 `false`이고, `parentId`는 보낸 값(없거나 `null`이면 최상위라 `null`)이다. 글쓴이는 Access의 회원이다.
 
 | 요청 필드 | 규칙 | 틀리면 (400 `INVALID_INPUT`) |
 |---|---|---|
 | `content` | 공백·줄바꿈뿐이거나 없으면 안 된다 | 「댓글을 입력해 주세요」 |
 | | 500자까지. 앞뒤 공백·줄바꿈·HTML 글자도 받은 그대로 저장한다 | 「댓글은 500자까지 쓸 수 있어요」 |
+| `parentId` | 없거나 `null`이면 최상위 댓글, 숫자면 그 댓글의 답글이다. 부모는 같은 글의 지우지 않은 최상위 댓글이어야 한다 | 다른 글의 댓글: 400 기본 문구, 답글에 다는 답글: 400 「답글에는 답글을 달 수 없어요」, 숫자가 아니거나 Long을 넘음: 400 (Spring 기본 처리), 없는 댓글·지운 댓글: 404 `COMMENT_NOT_FOUND` 「댓글을 찾을 수 없어요」 |
 
 - 글자는 코드포인트로 센다 (이모지 1자, `\r\n`은 2자).
-- `memberId`·`commentId`·`createdAt`·`author` 같은 다른 필드는 무시한다. `parentId`도 04.4(답글 쓰기) 전에는 보내도 무시되고 늘 최상위 댓글로 저장된다. `createdAt`과 `updatedAt`은 서버 시각(초 미만 자름)이고 서로 같다.
+- `memberId`·`commentId`·`createdAt`·`author` 같은 다른 필드는 무시한다. `createdAt`과 `updatedAt`은 서버 시각(초 미만 자름)이고 서로 같다.
 - 같은 요청을 두 번 보내면 댓글이 두 개 생긴다 (화면이 보내는 동안 버튼을 막는다).
-- 오류: 글 번호가 숫자가 아님(Long을 넘음 포함)·요청 본문 없음·깨진 JSON·입력 규칙 위반 400 `INVALID_INPUT`, Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 없는 글 404 `POST_NOT_FOUND` 「글을 찾을 수 없어요」. 저장하는 사이 글이 지워져도 404다.
-- 확인 순서: Access 없음·만료 401 → 글 번호가 숫자 아님·요청 본문 없음·깨진 JSON 400 → 탈퇴한 회원 401 → 없는 글 404 → 본문 입력 400.
+- 오류: 글 번호가 숫자가 아님(Long을 넘음 포함)·요청 본문 없음·깨진 JSON·입력 규칙 위반 400 `INVALID_INPUT`, Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 없는 글 404 `POST_NOT_FOUND` 「글을 찾을 수 없어요」, 부모 댓글이 없거나 지웠으면 404 `COMMENT_NOT_FOUND`. 저장하는 사이 글이 지워져도 `POST_NOT_FOUND` 404다. 부모를 확인한 뒤 저장하기 전에 부모가 지워지면 잠금을 걸지 않으므로 그대로 201로 저장된다.
+- 확인 순서: Access 없음·만료 401 → 글 번호가 숫자 아님·요청 본문 없음·깨진 JSON 400 → 탈퇴한 회원 401 → 없는 글 404 → 부모(`parentId`가 있을 때만: 없거나 지움 404 → 다른 글 400 → 답글에 다는 답글 400) → 본문 입력 400.
 
 ## 2차 API
 
