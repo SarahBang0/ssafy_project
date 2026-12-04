@@ -576,6 +576,15 @@ Access 필요. 쓴 회원 본인만 고칠 수 있다. 200과 「댓글 목록�
 - 오류: 번호가 숫자가 아님(Long을 넘음 포함)·요청 본문 없음·깨진 JSON·입력 규칙 위반 400 `INVALID_INPUT`, Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 없는 댓글·지운 댓글 404 `COMMENT_NOT_FOUND` 「댓글을 찾을 수 없어요」, 남의 댓글 403 `FORBIDDEN` 「내가 쓴 댓글만 고칠 수 있어요」.
 - 확인 순서: Access 없음·만료 401 → 번호가 숫자 아님·요청 본문 없음·깨진 JSON 400 → 탈퇴한 회원 401 → 없는 댓글·지운 댓글 404 → 남의 댓글 403 → 본문 입력 400.
 
+### 댓글 지우기 `DELETE /api/comments/{commentId}` (BOARD-04.6, D-80·D-87)
+
+Access 필요. 쓴 회원 본인만 지울 수 있다. 답글도 같은 주소로 지운다. 지운 댓글은 되돌릴 수 없다. 200과 `data`는 `null`이다.
+
+- 행은 남기고 지운 시각을 적고 `content`를 비운다. `updatedAt`은 그대로다. 답글이 남아 있으면 「댓글 목록」에 삭제된 자리(`deleted: true`)로 나오고, 글의 `commentCount`는 1 줄어든다.
+- 오류: 번호가 숫자가 아님(Long을 넘음 포함) 400 `INVALID_INPUT`, Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 없는 댓글·이미 지운 댓글 404 `COMMENT_NOT_FOUND` 「댓글을 찾을 수 없어요」, 남의 댓글 403 `FORBIDDEN` 「내가 쓴 댓글만 지울 수 있어요」.
+- 확인 순서: Access 없음·만료 401 → 번호가 숫자 아님 400 → 탈퇴한 회원 401 → 없는 댓글·지운 댓글 404 → 남의 댓글 403.
+- 같은 댓글을 동시에 두 번 지우면 하나는 200, 하나는 404다.
+
 ## 2차 API
 
 | 기능 | Method | URL | 인증 | FR |
@@ -584,7 +593,7 @@ Access 필요. 쓴 회원 본인만 고칠 수 있다. 200과 「댓글 목록�
 | 게시글 작성 (「글 쓰기」 절) | POST | `/api/posts` | ✅ | BOARD-01 |
 | 게시글 상세·수정·삭제 | GET / PUT / DELETE | `/api/posts/{postId}` (상세 응답은 「글 보기」 절, 수정은 「글 고치기」 절, 삭제는 「글 지우기」 절) | 수정·삭제 ✅ | BOARD-01 |
 | 댓글 목록·작성 (목록 응답은 「댓글 목록」 절, 작성은 「댓글 쓰기」 절) | GET / POST | `/api/posts/{postId}/comments` | 작성 ✅ | BOARD-04 |
-| 댓글 수정(「댓글 고치기」 절)·삭제 | PUT / DELETE | `/api/comments/{commentId}` | ✅ | BOARD-04 |
+| 댓글 수정(「댓글 고치기」 절)·삭제(「댓글 지우기」 절) | PUT / DELETE | `/api/comments/{commentId}` | ✅ | BOARD-04 |
 | 공고 관련 글 (Should) | GET | `/api/bids/{bidNo}/posts` | — | BID-04 |
 | 팔로우 / 취소 | POST / DELETE | `/api/companies/{companyId}/follow` | ✅ | FOLLOW-01 |
 | 팔로워·팔로잉 | GET | (FOLLOW-01 `/req`에서 정함, D-80 5번) | — | FOLLOW-01 |

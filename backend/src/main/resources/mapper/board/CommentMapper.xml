@@ -61,4 +61,10 @@
     SET content = #{content}, updated_at = #{now}
     WHERE id = #{commentId} AND member_id = #{memberId} AND deleted_at IS NULL
   </update>
+
+  <update id="softDelete">
+    UPDATE comment
+    SET deleted_at = #{now}, content = ''
+    WHERE id = #{commentId} AND member_id = #{memberId} AND deleted_at IS NULL
+  </update>
 </mapper>

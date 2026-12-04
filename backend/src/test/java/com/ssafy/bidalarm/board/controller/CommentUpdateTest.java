@@ -276,16 +276,19 @@ class CommentUpdateTest {
     // Given 회원 2가 하루 전에 쓴 댓글(100)과 그 답글(101)
     String token = writer();
 
+    // 앞뒤 공백과 줄바꿈도 받은 그대로 저장한다 (#697 리뷰)
+    String content = "  새 댓글\r\n내용 ";
+
     // When 댓글을 고친다
     List<Map<String, Object>> beforeTop = allRows();
-    ResultActions top = edit(TARGET, "새 댓글 내용", token);
+    ResultActions top = edit(TARGET, content, token);
 
     // Then
     top.andExpect(status().isOk())
         .andExpect(jsonPath("$.success").value(true))
         .andExpect(jsonPath("$.data.commentId").value(TARGET))
         .andExpect(jsonPath("$.data.parentId").value((Object) null))
-        .andExpect(jsonPath("$.data.content").value("새 댓글 내용"))
+        .andExpect(jsonPath("$.data.content").value(content))
         .andExpect(jsonPath("$.data.author.companyId").value(10))
         .andExpect(jsonPath("$.data.author.companyName").value("가나다건설"))
         .andExpect(jsonPath("$.data.author.withdrawn").value(false))
@@ -310,7 +313,7 @@ class CommentUpdateTest {
     assertThat(listedTop).isNotNull();
     assertThat(withoutReplies(listedTop)).isEqualTo(topData);
     Map<String, Object> afterTop = row(TARGET);
-    assertThat(afterTop.get("CONTENT")).isEqualTo("새 댓글 내용");
+    assertThat(afterTop.get("CONTENT")).isEqualTo(content);
     assertThat(afterTop.get("MEMBER_ID")).isEqualTo(2L);
     assertThat(afterTop.get("PARENT_ID")).isNull();
     assertThat(dbTime("created_at", TARGET)).isEqualTo(LocalDateTime.of(2026, 12, 3, 12, 0, 0));
