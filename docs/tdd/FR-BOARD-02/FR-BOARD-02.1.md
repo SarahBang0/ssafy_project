@@ -1,6 +1,6 @@
 # FR-BOARD-02.1 글 목록
 
-이슈 #628 · PR (미정, #631 위에 쌓음) · 수용 기준 [BOARD.md 「FR-BOARD-02.1」](../../requirements/BOARD.md) · 결정 D-24·D-80 · 커밋 Red 09ff1467 / Green 7d3b4d17 · `--fast`
+이슈 #628 · PR #633 (#631 위에 쌓음) · 수용 기준 [BOARD.md 「FR-BOARD-02.1」](../../requirements/BOARD.md) · 결정 D-24·D-80 · 커밋 Red 09ff1467 / Green 7d3b4d17 · `--fast`
 
 ## 빈틈 질문
 
