@@ -1,6 +1,6 @@
 # FR-BOARD-02.3 목록용 상대 날짜 글자
 
-이슈 #649 · PR (미정) · 수용 기준 [BOARD.md 「FR-BOARD-02.3」](../../requirements/BOARD.md) · BOARD-02 프론트 정한 것 2번 · 커밋 Red f4ae5107 / Green 26f5c137
+이슈 #649 · PR #680 · 수용 기준 [BOARD.md 「FR-BOARD-02.3」](../../requirements/BOARD.md) · BOARD-02 프론트 정한 것 2번 · 커밋 Red f4ae5107 / Green 26f5c137
 
 ## 빈틈 질문
 
