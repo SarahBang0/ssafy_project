@@ -1,5 +1,5 @@
 # FR-DATA-06.2 테이블과 저장
-이슈 #685 · PR (미정, #698 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-06.2」](../../requirements/DATA.md) · 커밋 Red e079a417 / Green 4f31441f · `--fast`
+이슈 #685 · PR #701 (#698 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-06.2」](../../requirements/DATA.md) · 커밋 Red e079a417 / Green 4f31441f · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-04)
 새로 물은 것 없음. 같은 목록의 뜻, 외래 키, 값의 모양은 `/req` 때 정했다 (DATA.md 정한 것 5~8번, 06.2의 1·5번).
