@@ -4,6 +4,11 @@
 const MAX_LENGTH = 100 // BID.md FR-BID-02 정한 것 48번
 
 const text = defineModel({ type: String, default: '' })
+// 글자는 쓰는 쪽이 바꿀 수 있다. 기본값은 공고 검색용 글자 (게시판 목록 FR-BOARD-02.4가 다른 글자를 넣는다).
+defineProps({
+  placeholder: { type: String, default: '공고명으로 검색 (예: 시스템 구축)' },
+  ariaLabel: { type: String, default: '공고명 검색' },
+})
 const emit = defineEmits(['search'])
 
 function submit() {
@@ -21,8 +26,8 @@ function onEnter(event) {
 <template>
   <v-text-field
     v-model="text"
-    placeholder="공고명으로 검색 (예: 시스템 구축)"
-    aria-label="공고명 검색"
+    :placeholder="placeholder"
+    :aria-label="ariaLabel"
     :maxlength="MAX_LENGTH"
     type="text"
     variant="outlined"
