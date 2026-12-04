@@ -317,4 +317,27 @@ describe('HomeSections', () => {
 
     expect(w.emitted('retry')).toBeUndefined()
   })
+
+  // BUG-604: 카드가 1~2장이면 왼쪽에 붙고 오른쪽 열이 비던 문제. 마감 임박 카드 줄만 가운데로 모은다.
+  // 카드(h3)를 품은 .v-row를 찾는다 (스켈레톤 줄·인덱스 추측 아님).
+  const cardRowIn = (section) =>
+    section.findAll('.v-row').find((row) => row.findAll('h3').length > 0)
+
+  it('[9] BUG-604 마감 임박 카드가 2장이면 카드 줄이 가운데 정렬(justify-center)이다', () => {
+    const w = mountHome({ data: homeData({ closing: bids(1, 2) }) })
+
+    const row = cardRowIn(closing(w))
+    expect(row).toBeDefined()
+    expect(row.findAll('h3')).toHaveLength(2)
+    expect(row.classes()).toContain('justify-center')
+  })
+
+  it('[9] BUG-604 오늘 올라온 공고 카드 줄은 가운데 정렬이 아니다 (3열 그리드 유지)', () => {
+    const w = mountHome({ data: homeData({ closing: bids(1, 2) }) })
+
+    const row = cardRowIn(today(w))
+    expect(row).toBeDefined()
+    expect(row.findAll('h3')).toHaveLength(6)
+    expect(row.classes()).not.toContain('justify-center')
+  })
 })
