@@ -111,4 +111,60 @@ describe('useSummaryRequest', () => {
 
     expect(request.phase.value).toBe('error')
   })
+
+  it('[3] reload는 ready 상태에서도 phase를 loading으로 돌려 다시 부르고, 응답이 오면 새 값으로 ready가 된다 (FR-MATCH-01.25)', async () => {
+    const second = deferred()
+    const fetcher = vi.fn().mockResolvedValueOnce('처음').mockReturnValueOnce(second.promise)
+    const request = useSummaryRequest(fetcher)
+    await request.load()
+    expect(request.phase.value).toBe('ready')
+
+    request.reload()
+
+    expect(request.phase.value).toBe('loading')
+    expect(request.retrying.value).toBe(false)
+    expect(fetcher).toHaveBeenCalledTimes(2)
+    second.resolve('새 값')
+    await flushPromises()
+
+    expect(request.phase.value).toBe('ready')
+    expect(request.data.value).toBe('새 값')
+  })
+
+  it('[3] reload 앞에 보낸 요청의 응답은 버리고 reload의 응답만 반영한다', async () => {
+    const first = deferred()
+    const second = deferred()
+    const fetcher = vi.fn().mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
+    const request = useSummaryRequest(fetcher)
+
+    request.load()
+    request.reload()
+    second.resolve('reload 응답')
+    await flushPromises()
+    first.resolve('앞 응답')
+    await flushPromises()
+
+    expect(request.data.value).toBe('reload 응답')
+    expect(request.phase.value).toBe('ready')
+  })
+
+  it('[3] reload가 실패하면 error이고, 이어서 retry가 다시 부른다', async () => {
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce('처음')
+      .mockRejectedValueOnce(apiError(500))
+      .mockResolvedValueOnce('다시')
+    const request = useSummaryRequest(fetcher)
+    await request.load()
+
+    request.reload()
+    await flushPromises()
+    expect(request.phase.value).toBe('error')
+
+    request.retry()
+    await flushPromises()
+
+    expect(request.phase.value).toBe('ready')
+    expect(request.data.value).toBe('다시')
+  })
 })

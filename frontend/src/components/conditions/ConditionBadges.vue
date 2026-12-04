@@ -132,7 +132,7 @@ watch(
   max-width: 100%;
   min-width: 0;
 }
-/* 긴 키워드는 배지 안에서 줄바꿈해 360px에서도 가로로 넘치지 않는다 (SummaryConditionsLine과 같다) */
+/* 긴 키워드는 배지 안에서 줄바꿈해 360px에서도 가로로 넘치지 않는다 (옛 요약 줄·KeywordField.vue와 같은 규칙) */
 .condition-badges__badge {
   max-width: 100%;
   height: auto;
