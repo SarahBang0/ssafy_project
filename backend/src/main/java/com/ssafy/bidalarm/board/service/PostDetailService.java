@@ -25,12 +25,8 @@ public class PostDetailService {
     if (row == null) {
       throw new BusinessException(ErrorCode.POST_NOT_FOUND);
     }
-    boolean withdrawn = !"ACTIVE".equals(row.memberStatus());
-    PostAuthor author =
-        withdrawn
-            ? new PostAuthor(null, null, true)
-            : new PostAuthor(row.companyId(), row.companyName(), false);
-    boolean mine = !withdrawn && viewer != null && viewer.memberId() == row.memberId();
+    PostAuthor author = PostAuthor.of(row.memberStatus(), row.companyId(), row.companyName());
+    boolean mine = !author.withdrawn() && viewer != null && viewer.memberId() == row.memberId();
     return new PostDetail(
         row.id(),
         row.category(),

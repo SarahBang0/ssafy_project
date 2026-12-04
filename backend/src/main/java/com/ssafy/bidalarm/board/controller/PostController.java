@@ -1,7 +1,10 @@
 package com.ssafy.bidalarm.board.controller;
 
 import com.ssafy.bidalarm.board.dto.PostDetail;
+import com.ssafy.bidalarm.board.dto.PostListRequest;
+import com.ssafy.bidalarm.board.dto.PostListResponse;
 import com.ssafy.bidalarm.board.service.PostDetailService;
+import com.ssafy.bidalarm.board.service.PostListService;
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -13,7 +16,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 게시판 글 API. FR-BOARD-01.1 글 보기 */
+/** 게시판 글 API. FR-BOARD-01.1 글 보기, FR-BOARD-02.1 글 목록 */
 @RestController
 @RequestMapping("/api/posts")
 public class PostController {
@@ -27,6 +30,17 @@ public class PostController {
          "author": {"companyId": 3, "companyName": "우리정보", "withdrawn": false},
          "mine": false,
          "createdAt": "2026-12-03T10:00:00+09:00", "updatedAt": "2026-12-03T10:00:00+09:00"},
+       "error": null}
+      """;
+
+  private static final String LIST_OK_EXAMPLE =
+      """
+      {"success": true,
+       "data": {
+         "items": [{"postId": 7, "category": "QUESTION", "title": "지역 제한 공고 질문",
+                    "author": {"companyId": 3, "companyName": "우리정보", "withdrawn": false},
+                    "createdAt": "2026-12-03T10:00:00+09:00"}],
+         "page": 1, "size": 20, "totalCount": 1},
        "error": null}
       """;
 
@@ -49,9 +63,45 @@ public class PostController {
       """;
 
   private final PostDetailService postDetailService;
+  private final PostListService postListService;
 
-  public PostController(PostDetailService postDetailService) {
+  public PostController(PostDetailService postDetailService, PostListService postListService) {
     this.postDetailService = postDetailService;
+    this.postListService = postListService;
+  }
+
+  @Operation(
+      summary = "글 목록: 최신순 한 쪽",
+      description =
+          "로그인 없이 부른다 (선택 인증). 최신순(같은 초면 번호가 큰 글 먼저)으로 page(기본 1)·size(기본 20, 1~100)쪽씩 준다."
+              + " category는 FREE·QUESTION·BID_TALK만 쓸 수 있고 생략하거나 빈 값이면 전체다 (대소문자·공백을 고치지 않는다)."
+              + " 한 줄에는 본문이 없고 글쓴이는 회사명만 보인다. Access가 만료·잘못되면 401.",
+      responses = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "글 목록 한 쪽",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "목록", value = LIST_OK_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "400",
+            description = "page·size 범위 밖이거나 숫자가 아님, category가 정해진 값이 아님",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "잘못된 입력", value = INVALID_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "401",
+            description = "Access 토큰이 만료되었거나 잘못됨",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "인증 실패", value = UNAUTHORIZED_EXAMPLE)))
+      })
+  @GetMapping
+  public ApiResponse<PostListResponse> list(PostListRequest request) {
+    return ApiResponse.ok(postListService.list(request));
   }
 
   @Operation(

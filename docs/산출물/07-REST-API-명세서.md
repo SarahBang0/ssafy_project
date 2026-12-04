@@ -466,9 +466,25 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 **공고 상세의 찜 필드** (아래 「할 일」 2번): `GET /api/bids/{bidNo}` 응답에 `watched` (boolean)·`memo` (string \| null)를 넣는다.
 로그인하지 않았거나 찜하지 않았으면 `false`·`null`. 메모 저장은 `PATCH /api/watches/{bidNo}/memo`라 상세에 `watchId`는 필요 없다 (D-37 1번). 상세 응답의 나머지 필드는 「공고 상세」 절. FR-WATCH-01.4가 채운다 (그 전 FR-BID-03은 로그인과 관계없이 늘 `false`·`null`이었다).
 
+### 글 목록 `GET /api/posts` (BOARD-02.1, D-80)
+
+비로그인 공개 (선택 인증). 최신순으로 한 쪽씩 준다. 글 쓰기·고치기·지우기는 Access가 있어야 한다.
+
+| 파라미터 | 타입 | 뜻 |
+|---|---|---|
+| `page` | number | 기본 1, 1 이상. 끝을 넘으면 `items`가 빈 목록이다 |
+| `size` | number | 기본 20, 1~100 |
+| `category` | string | `FREE` · `QUESTION` · `BID_TALK`. 생략하거나 빈 값이면 전체. 대소문자·공백을 고치지 않는다 (`free`, `FREE `, 공백뿐이면 400) |
+
+- 키워드 검색 `keyword`는 BOARD-02.2에서 더한다.
+- 응답 `data`: `{ items, page, size, totalCount }`. `totalCount`는 조건에 맞는 글 전체 수다.
+- 한 줄 `items[]`: `{ postId, category, title, author, createdAt }`. `author`는 「글 보기」와 같은 모양 (`companyId`·`companyName`·`withdrawn`, 탈퇴한 글쓴이는 `{ null, null, true }`). 본문·글쓴이 이름·이메일은 없다. 댓글 수는 BOARD-04에서 더한다.
+- 정렬은 `createdAt` 내림차순, 같은 초면 `postId`가 큰 글 먼저다. 글을 고쳐도 순서는 그대로다.
+- 오류: `page`·`size`가 숫자가 아니거나 범위 밖, `category`가 정해진 값이 아니면 400 `INVALID_INPUT`, Access가 만료·잘못되면 401 `UNAUTHORIZED`.
+
 ### 글 보기 `GET /api/posts/{postId}` (BOARD-01.1, D-80)
 
-비로그인 공개 (선택 인증). 글 하나를 준다. 목록 `GET /api/posts`와 쓰기·고치기·지우기는 Access가 있어야 한다 (목록은 BOARD-02가 연다).
+비로그인 공개 (선택 인증). 글 하나를 준다. 쓰기·고치기·지우기는 Access가 있어야 한다. 목록은 「글 목록」 절.
 
 | 필드 | 타입 | 뜻 |
 |---|---|---|
@@ -488,7 +504,7 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 
 | 기능 | Method | URL | 인증 | FR |
 |---|---|---|---|---|
-| 게시글 목록 | GET | `/api/posts?category=&keyword=&page=&size=` | — | BOARD-02 |
+| 게시글 목록 (응답은 「글 목록」 절, `keyword`는 BOARD-02.2) | GET | `/api/posts?category=&keyword=&page=&size=` | — | BOARD-02 |
 | 게시글 작성 | POST | `/api/posts` | ✅ | BOARD-01 |
 | 게시글 상세·수정·삭제 | GET / PUT / DELETE | `/api/posts/{postId}` (상세 응답은 「글 보기」 절) | 수정·삭제 ✅ | BOARD-01 |
 | 댓글 목록·작성 | GET / POST | `/api/posts/{postId}/comments` | 작성 ✅ | BOARD-04 |

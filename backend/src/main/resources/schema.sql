@@ -232,7 +232,8 @@ CREATE TABLE IF NOT EXISTS post (
     updated_at DATETIME     NOT NULL,
     PRIMARY KEY (id),
     CONSTRAINT fk_post_member FOREIGN KEY (member_id) REFERENCES member (id),
-    CONSTRAINT ck_post_category CHECK (category IN ('FREE', 'QUESTION', 'BID_TALK'))
+    CONSTRAINT ck_post_category CHECK (category IN ('FREE', 'QUESTION', 'BID_TALK')),
+    KEY idx_post_created_at (created_at, id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
 -- ───────── 운영: 수집 이력 (FR-DATA-05) ─────────
