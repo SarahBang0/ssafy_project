@@ -176,3 +176,113 @@ describe('FR-BOARD-02.4 게시판 목록 화면', () => {
     expect(wrapper.text()).not.toContain('첫째 요청의 글')
   })
 })
+
+// FR-BOARD-02.5 분류·검색어를 주소에 남기기 (체크리스트 2~9, 1은 CommunityLayout.spec, 10은 사람 확인)
+describe('FR-BOARD-02.5 분류·검색어', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(NOW)
+    get.mockReset()
+    get.mockResolvedValue(body())
+  })
+  afterEach(() => {
+    wrapper?.unmount()
+    wrapper = undefined
+    vi.useRealTimers()
+  })
+
+  const input = () => wrapper.find('input[aria-label="게시판 검색"]')
+  async function search(text) {
+    await input().setValue(text)
+    await input().trigger('keydown.enter')
+    await flushPromises()
+  }
+
+  it('[2][4][6] 요청에는 정리한 분류·검색어만 싣고, 틀린 분류·101자 검색어는 키를 빼며 주소는 고치지 않는다', async () => {
+    await mountAt('/posts?category=QUESTION&keyword=%20%EA%B3%B5%EA%B3%A0%20&page=2')
+    expect(get).toHaveBeenLastCalledWith('/posts', {
+      params: { page: 2, category: 'QUESTION', keyword: '공고' },
+    })
+
+    const long = 'a'.repeat(101)
+    await router.push(`/posts?category=FREE%20&keyword=${long}`)
+    await flushPromises()
+    const params = get.mock.lastCall[1].params
+    expect(params).toEqual({ page: 1 })
+    expect(Object.keys(params)).toEqual(['page'])
+    expect(router.currentRoute.value.query).toEqual({ category: 'FREE ', keyword: long })
+  })
+
+  it('[3][5] 검색하면 앞뒤 공백을 지운 검색어가 주소에 들어가고 쪽은 빠지며 분류는 남고, 이동은 한 번이다', async () => {
+    await mountAt('/posts?category=QUESTION&page=3')
+    const push = vi.spyOn(router, 'push')
+
+    await search('  시스템 구축  ')
+
+    expect(push).toHaveBeenCalledTimes(1)
+    expect(router.currentRoute.value.query).toEqual({
+      category: 'QUESTION',
+      keyword: '시스템 구축',
+    })
+    expect(get).toHaveBeenLastCalledWith('/posts', {
+      params: { page: 1, category: 'QUESTION', keyword: '시스템 구축' },
+    })
+
+    await search('   ')
+    expect(router.currentRoute.value.query).toEqual({ category: 'QUESTION' })
+  })
+
+  it('[5] 정리한 주소가 지금과 같으면 이동하지 않고 다시 부르지도 않는다', async () => {
+    await mountAt('/posts?keyword=abc')
+    const push = vi.spyOn(router, 'push')
+    get.mockClear()
+
+    await search(' abc ')
+
+    expect(push).not.toHaveBeenCalled()
+    expect(get).not.toHaveBeenCalled()
+  })
+
+  it('[7] 쪽 줄로 쪽을 바꿔도 분류·검색어가 주소에 남는다', async () => {
+    get.mockResolvedValue(body({ totalCount: 100 }))
+    await mountAt('/posts?category=FREE&keyword=abc')
+
+    wrapper.findComponent(ListPagination).vm.$emit('update:page', 2)
+    await flushPromises()
+
+    expect(router.currentRoute.value.query).toEqual({ category: 'FREE', keyword: 'abc', page: '2' })
+  })
+
+  it('[8] 뒤로 가기·앞으로 가기에서 검색창 글자가 주소의 검색어(없으면 빈칸)로 바뀐다', async () => {
+    await mountAt('/posts?keyword=abc')
+    expect(input().element.value).toBe('abc')
+
+    await search('xyz')
+    expect(input().element.value).toBe('xyz')
+
+    router.back()
+    await flushPromises()
+    expect(input().element.value).toBe('abc')
+
+    await router.push('/posts')
+    await flushPromises()
+    expect(input().element.value).toBe('')
+  })
+
+  it('[9] 분류나 검색어가 있으면 「검색 결과 N」, 없으면(틀린 값 포함) 「전체 N」이다', async () => {
+    get.mockResolvedValue(body({ totalCount: 1234 }))
+    const text = () => wrapper.text().replace(/\s+/g, ' ')
+
+    await mountAt('/posts?category=FREE')
+    expect(text()).toContain('검색 결과 1,234')
+
+    await router.push('/posts?keyword=abc')
+    await flushPromises()
+    expect(text()).toContain('검색 결과 1,234')
+
+    await router.push('/posts?category=free&keyword=%20')
+    await flushPromises()
+    expect(text()).toContain('전체 1,234')
+    expect(text()).not.toContain('검색 결과')
+  })
+})

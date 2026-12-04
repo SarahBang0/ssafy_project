@@ -13,8 +13,8 @@ export function firstValue(query, key) {
   return value ?? undefined
 }
 
-// 앞뒤 공백을 지운 뒤 비었거나 100자를 넘으면 없음
-function parseText(value) {
+// 앞뒤 공백을 지운 뒤 비었거나 100자를 넘으면 없음 (게시판 목록 FR-BOARD-02.5도 같은 규칙을 쓴다)
+export function parseText(value) {
   if (value === undefined) return undefined
   const text = value.trim()
   return text === '' || text.length > MAX_TEXT_LENGTH ? undefined : text
