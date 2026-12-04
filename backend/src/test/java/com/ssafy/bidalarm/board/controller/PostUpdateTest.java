@@ -25,6 +25,7 @@ import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -72,6 +73,7 @@ class PostUpdateTest {
   @Autowired MockMvc mockMvc;
   @Autowired ObjectMapper objectMapper;
   @Autowired JdbcTemplate jdbc;
+  @Autowired SqlSessionTemplate sqlSession;
   @Autowired AccessTokenProvider accessTokenProvider;
 
   // 8번에서만 stub한다. 테스트가 끝나면 Spring이 stub을 되돌린다.
@@ -381,7 +383,9 @@ class PostUpdateTest {
     doAnswer(
             invocation -> {
               jdbc.update("DELETE FROM post WHERE id = ?", TARGET);
-              return invocation.callRealMethod();
+              // MyBatis 매퍼는 인터페이스라 callRealMethod()를 못 쓴다. 감싸지 않은 매퍼로 실제 UPDATE를 부른다
+              PostUpdate update = invocation.getArgument(0);
+              return sqlSession.getMapper(PostMapper.class).update(update);
             })
         .when(postMapper)
         .update(any(PostUpdate.class));
