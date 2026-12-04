@@ -72,10 +72,13 @@ watch(
   { immediate: true },
 )
 
+// 주소 조건이 바뀔 때마다(분류·쪽·뒤로 가기 포함) 검색창을 주소의 검색어로 맞춘다.
+// 치다 만 글자는 남기지 않는다 (#702 리뷰).
 watch(
-  () => condition.value.keyword,
-  (target) => {
-    keyword.value = target ?? ''
+  conditionKey,
+  () => {
+    if (route.name !== 'posts') return // 다른 화면으로 떠나는 중
+    keyword.value = condition.value.keyword ?? ''
   },
   { immediate: true },
 )

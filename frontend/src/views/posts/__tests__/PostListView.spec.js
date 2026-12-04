@@ -269,6 +269,22 @@ describe('FR-BOARD-02.5 분류·검색어', () => {
     expect(input().element.value).toBe('')
   })
 
+  it('[8] 검색하지 않고 친 글자는 분류를 바꾸거나 뒤로 가면 주소의 검색어로 돌아간다 (#702 리뷰)', async () => {
+    await mountAt('/posts?keyword=abc')
+    await router.push('/posts?category=FREE&keyword=abc')
+    await flushPromises()
+
+    await input().setValue('xyz')
+    await router.push('/posts?category=QUESTION&keyword=abc')
+    await flushPromises()
+    expect(input().element.value).toBe('abc')
+
+    await input().setValue('xyz')
+    router.back()
+    await flushPromises()
+    expect(input().element.value).toBe('abc')
+  })
+
   it('[9] 분류나 검색어가 있으면 「검색 결과 N」, 없으면(틀린 값 포함) 「전체 N」이다', async () => {
     get.mockResolvedValue(body({ totalCount: 1234 }))
     const text = () => wrapper.text().replace(/\s+/g, ' ')
