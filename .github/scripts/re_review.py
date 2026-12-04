@@ -74,7 +74,10 @@ def main(number, before, after, send):
     req = urllib.request.Request(
         hook, data=json.dumps({"text": text}).encode(), headers={"Content-Type": "application/json"}, method="POST"
     )
-    urllib.request.urlopen(req, timeout=10).read()
+    try:
+        urllib.request.urlopen(req, timeout=10).read()
+    except OSError as e:  # MM이 잠깐 안 돼도 PR 검사를 ❌로 만들지 않는다 (#630 예진 리뷰)
+        print(f"MM으로 보내지 못함: {e}")
 
 
 if __name__ == "__main__":

@@ -39,3 +39,5 @@
 - 메시지 예: `🔁 다시 승인 요청 · [#56 제목](링크) · yejinina → 리뷰어 SarahBang0`
 - 대가: 나눠서 push하면 그때마다 온다. PR 제목·본문만 고치면 push가 없어 오지 않는다. 충돌 난 PR은 충돌을 풀 때까지 오지 않는다.
 - 파일: `.github/workflows/mm-re-review.yml`, 규칙은 `.github/scripts/re_review.py` (시험 `test_scripts.py`). `mm-notify.yml`에 넣으면 push마다 건너뛴 검사 줄이 생겨 따로 둔다.
+
+- → 「영향」에 더함 (5번, 2026-12-04): `.github/workflows/mm-re-review.yml`, `.github/scripts/re_review.py`·`test_scripts.py`, 루트 `CLAUDE.md` PR 알림 줄. MM 전송이 실패하면 로그에만 남기고 PR 검사는 통과시킨다 (#630 예진 리뷰)
