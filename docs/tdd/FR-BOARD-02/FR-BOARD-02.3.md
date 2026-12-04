@@ -1,6 +1,6 @@
 # FR-BOARD-02.3 목록용 상대 날짜 글자
 
-이슈 #649 · PR (미정) · 수용 기준 [BOARD.md 「FR-BOARD-02.3」](../../requirements/BOARD.md) · BOARD-02 프론트 정한 것 2번 · 커밋 Red (미정) / Green (미정)
+이슈 #649 · PR (미정) · 수용 기준 [BOARD.md 「FR-BOARD-02.3」](../../requirements/BOARD.md) · BOARD-02 프론트 정한 것 2번 · 커밋 Red f4ae5107 / Green 26f5c137
 
 ## 빈틈 질문
 
@@ -32,3 +32,5 @@
 명세에 없음: `now`가 비거나 잘못된 경우 (부르는 쪽 02.4가 늘 `Date`를 넘긴다).
 
 ## 결과
+
+새 테스트 10개 통과 (프론트 전체 2854 통과) · 리뷰 ✅ (반려 0회) · 리팩터링 제안(`kstDayMs`·`toDayMs` 중복)은 적용하지 않고 backlog로 · 막힌 것 없음.
