@@ -1,6 +1,6 @@
 # FR-BOARD-01.4 글 지우기
 
-이슈 #627 · PR (미정, #637 위에 쌓음) · 수용 기준 [BOARD.md 「FR-BOARD-01.4」](../../requirements/BOARD.md) · 결정 D-80 · 커밋 Red 92fa8c20 / Green 1bf0d81c · `--fast`
+이슈 #627 · PR #660 (#637 위에 쌓음) · 수용 기준 [BOARD.md 「FR-BOARD-01.4」](../../requirements/BOARD.md) · 결정 D-80 · 커밋 Red 92fa8c20 / Green 1bf0d81c · `--fast`
 
 ## 빈틈 질문
 
