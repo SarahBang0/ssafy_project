@@ -20,7 +20,7 @@ auth:
     secret: test-only-fake-jwt-secret-key-not-for-production-0123456789
 
 app:
-  name: 공공입찰 알리미
+  name: 입찰떡
   base-url: http://localhost:5173
 
 member:

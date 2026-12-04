@@ -29,11 +29,11 @@ afterEach(async () => {
 })
 
 describe('AppHeader', () => {
-  it('왼쪽 로고 「공공입찰 알리미」를 누르면 홈(/)으로 간다', async () => {
+  it('왼쪽 로고 「입찰떡」를 누르면 홈(/)으로 간다', async () => {
     wrapper = await mountAt('/bids', 1280)
 
     const logo = wrapper.find('header a[href="/"]')
-    expect(logo.text()).toBe('공공입찰 알리미')
+    expect(logo.text()).toBe('입찰떡')
     await logo.trigger('click')
     // /bids의 필터 패널(v-select)이 라우터 이동을 한 틱 늦춰서 이동이 끝날 때까지 기다린다 (FR-BID-02.17)
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/'))

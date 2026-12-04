@@ -24,7 +24,7 @@ spring:
       mail.smtp.writetimeout: 5000
 
 app:
-  name: 공공입찰 알리미 # 서비스 이름이 바뀌면 이 줄만 고친다 (환경변수 아님)
+  name: 입찰떡 # 서비스 이름이 바뀌면 이 줄만 고친다 (환경변수 아님)
   base-url: ${APP_BASE_URL:http://localhost:5173}
 
 g2b:
