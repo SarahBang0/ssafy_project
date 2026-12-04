@@ -31,7 +31,7 @@ class PasswordResetMailerTest {
 
   private static final String TOKEN = "tok-AbC123_secretTokenValue-xyz";
   private static final String PASSWORD = "app-pw-SECRET-9876";
-  private static final String NAME = "공공입찰 알리미";
+  private static final String NAME = "입찰떡";
   private static final String BASE = "http://localhost:5173";
 
   JavaMailSender sender;
@@ -74,7 +74,7 @@ class PasswordResetMailerTest {
     InternetAddress from = (InternetAddress) m.getFrom()[0];
     assertThat(from.getPersonal()).isEqualTo(NAME);
     assertThat(from.getAddress()).isEqualTo("noreply@a.com");
-    assertThat(m.getSubject()).isEqualTo("[공공입찰 알리미] 비밀번호 재설정 안내");
+    assertThat(m.getSubject()).isEqualTo("[입찰떡] 비밀번호 재설정 안내");
     assertThat(body(m))
         .contains("http://localhost:5173/reset-password?token=" + TOKEN)
         .contains("30분 안에 한 번만 쓸 수 있어요")

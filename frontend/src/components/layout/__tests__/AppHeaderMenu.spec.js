@@ -76,7 +76,7 @@ describe('FR-MYPAGE-01.5 AppHeader 1단계 구조', () => {
     await mountApp({ path: '/' })
 
     expect(headerControls()).toEqual([
-      '공공입찰 알리미',
+      '입찰떡',
       '맞춤 공고',
       '입찰 관리',
       '회사 설정',
@@ -118,14 +118,14 @@ describe('FR-MYPAGE-01.5 AppHeader 1단계 구조', () => {
   it('[3] 비로그인 PC: 로고 · 돋보기 · 로그인 · 회원가입 순서이고 글자 메뉴는 없다', async () => {
     await mountApp({ path: '/', restore: 'guest' })
 
-    expect(headerControls()).toEqual(['공공입찰 알리미', '공고 검색', '로그인', '회원가입'])
+    expect(headerControls()).toEqual(['입찰떡', '공고 검색', '로그인', '회원가입'])
     expect(header().find('nav').exists()).toBe(false)
   })
 
   it('[5] 로그인 360: 헤더에는 로고 · 돋보기 · ☰만 있다', async () => {
     await mountApp({ path: '/', width: 360 })
 
-    expect(headerControls()).toEqual(['공공입찰 알리미', '공고 검색', '메뉴 열기'])
+    expect(headerControls()).toEqual(['입찰떡', '공고 검색', '메뉴 열기'])
   })
 
   it('[5] 로그인 360: 서랍은 소제목 3묶음과 맨 아래 「내 계정」이 이 순서이고 항목 주소가 맞다', async () => {
@@ -210,7 +210,7 @@ describe('FR-MYPAGE-01.5 AppHeader 1단계 구조', () => {
 
   it('[5] 비로그인 360: 서랍에는 「로그인」·「회원가입」만 있다', async () => {
     await mountApp({ path: '/', width: 360, restore: 'guest' })
-    expect(headerControls()).toEqual(['공공입찰 알리미', '공고 검색', '메뉴 열기'])
+    expect(headerControls()).toEqual(['입찰떡', '공고 검색', '메뉴 열기'])
     await wrapper.find('[aria-label="메뉴 열기"]').trigger('click')
     await flushPromises()
 

@@ -2,9 +2,12 @@
 // FR-USER-04.9·04.10·04.11 내 조건 폼. 불러온 조건의 6키(관심·제외 키워드, 예산 최소·최대 글자, 분류, 협상)를
 // 자기 상태로 복사해 각 칸에 넘긴다. 저장(04.11)은 이 폼이 모은 값으로 한다:
 // 검사(남은 글자 → 예산 다시 읽기, 오류는 모두 보이고 첫 오류 칸에 포커스) → saveConditions 한 번 → 성공하면 /recommended.
-import { onBeforeUnmount, ref, watch } from 'vue'
+// FR-MATCH-01.22 박스 모드(inBox): 맞춤 조건 줄의 펼침 박스 안에서 쓴다. 테두리 없이 PC는 두 칸,
+// 버튼은 「취소」·「저장하고 다시 보기」, 성공하면 이동 대신 saved(보낸 6키)를 올린다.
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
+import { VCol, VRow } from 'vuetify/components'
 
 import { saveConditions } from '@/api/companies'
 import BudgetField from '@/components/conditions/BudgetField.vue'
@@ -21,9 +24,11 @@ const props = defineProps({
   categoriesLoading: { type: Boolean, default: false },
   categoriesFailed: { type: Boolean, default: false },
   categoriesRetrying: { type: Boolean, default: false },
+  // 박스 모드 (FR-MATCH-01.22)
+  inBox: { type: Boolean, default: false },
 })
 
-defineEmits(['retry-categories'])
+const emit = defineEmits(['retry-categories', 'saved', 'cancel'])
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -47,6 +52,13 @@ const negotiationOnly = ref(props.conditions.negotiationOnly === true)
 const includeField = ref(null)
 const excludeField = ref(null)
 const budgetField = ref(null)
+
+// 박스 모드의 칸 배치: 기본 모드는 한 줄에 하나(여백 mb-6), 박스 모드는 v-row·v-col 두 칸.
+// <component :is>에 'v-row' 글자를 주면 앱(vite-plugin-vuetify autoImport)에서 풀리지 않아 컴포넌트를 직접 넘긴다.
+const rowTag = computed(() => (props.inBox ? VRow : 'div'))
+const colTag = computed(() => (props.inBox ? VCol : 'div'))
+const colProps = computed(() => (props.inBox ? { cols: 12, md: 6 } : {}))
+const fieldClass = computed(() => (props.inBox ? 'mb-2' : 'mb-6'))
 
 const saving = ref(false)
 const formError = ref('')
@@ -85,16 +97,17 @@ async function save() {
   if (errors.budgetMin || errors.range) return budgetField.value.focus('min')
   if (errors.budgetMax) return budgetField.value.focus('max')
 
+  const payload = {
+    includeKeywords: [...includeKeywords.value],
+    excludeKeywords: [...excludeKeywords.value],
+    budgetMin: budget.budgetMin,
+    budgetMax: budget.budgetMax,
+    categories: [...categories.value],
+    negotiationOnly: negotiationOnly.value,
+  }
   saving.value = true
   try {
-    await saveConditions({
-      includeKeywords: [...includeKeywords.value],
-      excludeKeywords: [...excludeKeywords.value],
-      budgetMin: budget.budgetMin,
-      budgetMax: budget.budgetMax,
-      categories: [...categories.value],
-      negotiationOnly: negotiationOnly.value,
-    })
+    await saveConditions(payload)
   } catch (error) {
     if (unmounted) return
     saving.value = false
@@ -104,60 +117,79 @@ async function save() {
     formError.value = failureMessage(error)
     return
   }
-  // 요청 중에 화면을 떠났으면 이동하지 않는다 (저장은 그대로 됐다)
+  // 요청 중에 화면을 떠났으면 이동·이벤트 없이 끝낸다 (저장은 그대로 됐다)
   if (unmounted) return
   saving.value = false
-  router.push('/recommended')
+  if (props.inBox) emit('saved', payload)
+  else router.push('/recommended')
 }
+
+// 박스가 열 때 부른다: 관심 키워드 칸에 포커스
+function focus() {
+  includeField.value?.focus()
+}
+
+defineExpose({ focus })
 </script>
 
 <template>
-  <v-card variant="outlined" class="pa-6">
+  <v-card :variant="inBox ? 'flat' : 'outlined'" :class="inBox ? 'pa-0' : 'pa-6'">
     <!--
       저장은 버튼 클릭과 예산 칸 Enter(@enter)만 부른다. 브라우저의 폼 제출(제출 버튼 + 칸 Enter)은 쓰지 않는다.
       맥 크롬 한글 입력기는 조합 중 Enter를 키 누름 없이 Enter 글자로만 보내기도 해서, 키워드 칸이 Enter를 막아도 폼이 제출됐다.
     -->
     <form novalidate @submit.prevent>
-      <KeywordField
-        ref="includeField"
-        v-model="includeKeywords"
-        :readonly="saving"
-        class="mb-6"
-        label="관심 키워드"
-        kind="include"
-        input-id="conditions-include-keyword"
-        :other-list="excludeKeywords"
-      />
-      <KeywordField
-        ref="excludeField"
-        v-model="excludeKeywords"
-        :readonly="saving"
-        class="mb-6"
-        label="제외 키워드"
-        kind="exclude"
-        input-id="conditions-exclude-keyword"
-        :other-list="includeKeywords"
-      />
-      <BudgetField
-        ref="budgetField"
-        :readonly="saving"
-        v-model:min="budgetMin"
-        v-model:max="budgetMax"
-        class="mb-6"
-        id-base="conditions-budget"
-        @enter="save"
-      />
-      <CategoryField
-        v-model="categories"
-        :disabled="saving"
-        class="mb-6"
-        input-id="conditions-category"
-        :items="categoryItems"
-        :loading="categoriesLoading"
-        :failed="categoriesFailed"
-        :retrying="categoriesRetrying"
-        @retry="$emit('retry-categories')"
-      />
+      <!-- 박스 모드: 관심 · 제외 / 예산 · 분류 두 칸 (DOM 순서 = 화면 순서). 기본 모드는 한 줄에 하나 -->
+      <component :is="rowTag">
+        <component :is="colTag" v-bind="colProps">
+          <KeywordField
+            ref="includeField"
+            v-model="includeKeywords"
+            :readonly="saving"
+            :class="fieldClass"
+            label="관심 키워드"
+            kind="include"
+            input-id="conditions-include-keyword"
+            :other-list="excludeKeywords"
+          />
+        </component>
+        <component :is="colTag" v-bind="colProps">
+          <KeywordField
+            ref="excludeField"
+            v-model="excludeKeywords"
+            :readonly="saving"
+            :class="fieldClass"
+            label="제외 키워드"
+            kind="exclude"
+            input-id="conditions-exclude-keyword"
+            :other-list="includeKeywords"
+          />
+        </component>
+        <component :is="colTag" v-bind="colProps">
+          <BudgetField
+            ref="budgetField"
+            :readonly="saving"
+            v-model:min="budgetMin"
+            v-model:max="budgetMax"
+            :class="fieldClass"
+            id-base="conditions-budget"
+            @enter="save"
+          />
+        </component>
+        <component :is="colTag" v-bind="colProps">
+          <CategoryField
+            v-model="categories"
+            :disabled="saving"
+            :class="fieldClass"
+            input-id="conditions-category"
+            :items="categoryItems"
+            :loading="categoriesLoading"
+            :failed="categoriesFailed"
+            :retrying="categoriesRetrying"
+            @retry="$emit('retry-categories')"
+          />
+        </component>
+      </component>
       <v-checkbox
         v-model="negotiationOnly"
         label="협상에 의한 계약만 보기"
@@ -167,7 +199,21 @@ async function save() {
       />
       <!-- 폼 오류는 버튼 위 한 줄. PC는 버튼이 맨 아래 오른쪽, md 미만은 가로 꽉 참 -->
       <p v-if="formError" role="alert" class="text-body-2 text-error mt-4 mb-0">{{ formError }}</p>
-      <div class="d-flex justify-end mt-6">
+      <div class="d-flex justify-end mt-6" :class="{ 'ga-3': inBox }">
+        <!-- 박스 모드의 「취소」: 저장 중에는 막고, 누를 때 입력 칸이 blur되지 않게 같은 mousedown 처리 -->
+        <v-btn
+          v-if="inBox"
+          type="button"
+          variant="outlined"
+          rounded="pill"
+          size="large"
+          :style="smAndDown ? 'flex: 1 1 0' : undefined"
+          :disabled="saving"
+          @mousedown.prevent
+          @click="emit('cancel')"
+        >
+          취소
+        </v-btn>
         <!-- mousedown 기본 동작을 막아 누를 때 입력 칸이 blur되지 않게 한다.
              blur로 예산 오류 줄이 생기면 버튼이 밀려 손을 뗄 때 클릭이 사라진다 (#471 리뷰).
              검사는 save()가 blur 없이도 다시 하고, 키보드로 누르는 것은 그대로다 -->
@@ -176,12 +222,13 @@ async function save() {
           color="grey-darken-4"
           rounded="pill"
           size="large"
-          :block="smAndDown"
+          :block="smAndDown && !inBox"
+          :style="inBox && smAndDown ? 'flex: 1 1 0' : undefined"
           :loading="saving"
           @mousedown.prevent
           @click="save"
         >
-          저장하고 맞춤 공고 보기
+          {{ inBox ? '저장하고 다시 보기' : '저장하고 맞춤 공고 보기' }}
         </v-btn>
       </div>
     </form>

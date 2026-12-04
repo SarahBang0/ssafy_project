@@ -44,8 +44,8 @@ class PasswordResetMailerConfigTest {
             context -> {
               assertThat(context).hasNotFailed();
               // 서비스 이름은 환경변수 자리(${...})가 아닌 yml 값 그대로다
-              assertThat(main.getProperty("app.name")).isEqualTo("공공입찰 알리미");
-              assertThat(context.getEnvironment().getProperty("app.name")).isEqualTo("공공입찰 알리미");
+              assertThat(main.getProperty("app.name")).isEqualTo("입찰떡");
+              assertThat(context.getEnvironment().getProperty("app.name")).isEqualTo("입찰떡");
               assertThat(context).hasSingleBean(JavaMailSenderImpl.class);
               JavaMailSenderImpl sender = context.getBean(JavaMailSenderImpl.class);
               assertThat(sender.getHost()).isEqualTo("smtp.gmail.com");
