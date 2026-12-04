@@ -2,6 +2,7 @@ package com.ssafy.bidalarm.board.mapper;
 
 import com.ssafy.bidalarm.board.dto.CommentInsert;
 import com.ssafy.bidalarm.board.dto.CommentRow;
+import com.ssafy.bidalarm.board.dto.CommentUpdate;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -28,4 +29,7 @@ public interface CommentMapper {
 
   /** 댓글 하나. 없으면 null. */
   CommentRow findById(@Param("id") long id);
+
+  /** 내용 고치기. 지우지 않은 내 댓글만. 바뀐 행 수를 준다. */
+  int update(CommentUpdate update);
 }
