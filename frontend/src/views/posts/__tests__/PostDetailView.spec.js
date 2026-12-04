@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { RouterView, createMemoryHistory, createRouter } from 'vue-router'
 
@@ -133,7 +133,18 @@ describe('FR-BOARD-01.7 글 보기 화면', () => {
     expect(wrapper.find('p.post-detail-view__meta').text()).not.toContain('수정됨')
   })
 
-  it('[4] 내 글이면 「수정」(/posts/7/edit 링크)·「삭제」가 보이고 삭제를 눌러도 아무 일 없으며, 남의 글이면 둘 다 없다', async () => {
+  it('[4] 내 글이면 「수정」(/posts/7/edit 링크)·「삭제」가 보이고 삭제를 누르면 글 보기에 머문 채 확인 창이 열리며(01.11), 남의 글이면 둘 다 없다', async () => {
+    // jsdom에는 visualViewport가 없다. 「삭제」가 여는 확인 창(v-dialog)이 쓰므로 빈 구현으로 채운다 (ConfirmDialog.spec.js와 같다, 01.11).
+    vi.stubGlobal('visualViewport', {
+      width: window.innerWidth,
+      height: window.innerHeight,
+      offsetLeft: 0,
+      offsetTop: 0,
+      scale: 1,
+      addEventListener() {},
+      removeEventListener() {},
+    })
+    onTestFinished(() => vi.unstubAllGlobals())
     get.mockResolvedValue(post({ mine: true }))
     await mountAt('/posts/7')
 

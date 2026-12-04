@@ -1,11 +1,15 @@
 <script setup>
 // 글 보기 화면 `/posts/:postId` (FR-BOARD-01.7). 주소의 글 번호가 유일한 출처다.
 // 글 번호가 바뀌면 getPost로 다시 부르고, 늦게 온 앞 응답은 버린다.
-// 본문은 글자로만 보이고 줄바꿈·공백이 그대로이며 http(s) 주소만 링크다 (01.8). 「삭제」는 보이기만 한다 (확인 창·지우기는 01.11). 댓글은 BOARD-04.
-import { computed, inject, ref, watch } from 'vue'
+// 본문은 글자로만 보이고 줄바꿈·공백이 그대로이며 http(s) 주소만 링크다 (01.8). 댓글은 BOARD-04.
+// 「삭제」(내 글만, 01.11)는 확인 창을 열고, 「삭제」를 확인하면 deletePost를 한 번 보낸다. 보내는 동안 창은 busy다.
+// 200·404(이미 지워짐)면 router.replace('/posts'), 403·그 밖의 실패는 창 안에 문구를 보이고 창은 열어 둔다.
+// 보내는 중 화면을 떠났으면 응답이 와도 이동·상태 변경을 하지 않는다 (PostNewView와 같다).
+import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-import { getPost } from '@/api/posts'
+import { deletePost, getPost } from '@/api/posts'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import CommunityTitle from '@/components/community/CommunityTitle.vue'
 import { CURRENT_POST_CATEGORY_KEY } from '@/utils/communityLayout'
 import { formatExactTime } from '@/utils/dateText'
@@ -14,6 +18,8 @@ import { POST_CATEGORIES } from '@/utils/postCategories'
 
 const WITHDRAWN_NAME = '탈퇴한 회원'
 const NOT_FOUND_STATUSES = [404, 400] // 400(아주 큰 번호 등)도 못 찾음과 같은 화면이다
+const DELETE_FORBIDDEN_TEXT = '내가 쓴 글만 지울 수 있어요'
+const DELETE_FAILED_TEXT = '지우지 못했어요. 잠시 후 다시 시도해 주세요'
 
 const route = useRoute()
 const router = useRouter()
@@ -24,7 +30,11 @@ const notifyCategory = inject(CURRENT_POST_CATEGORY_KEY, null)
 const phase = ref('loading')
 const post = ref(null)
 const retrying = ref(false)
+const confirmingDelete = ref(false)
+const deleting = ref(false)
+const deleteError = ref('')
 
+let unmounted = false
 let latestRequest = 0 // 요청마다 올리는 번호. 마지막 번호의 응답만 반영한다
 
 function load(postId) {
@@ -78,6 +88,34 @@ const edited = computed(
 function cameFromList() {
   const back = window.history.state?.back
   return typeof back === 'string' && back.split(/[?#]/)[0].replace(/\/$/, '') === '/posts'
+}
+
+onBeforeUnmount(() => {
+  unmounted = true
+})
+
+async function onDelete() {
+  if (deleting.value) return
+  deleting.value = true
+  deleteError.value = ''
+  try {
+    await deletePost(post.value.postId)
+  } catch (failure) {
+    if (unmounted) return
+    // 이미 지워진 글(404)은 지운 것과 같아서 아래 이동으로 이어진다 (정한 것 13번)
+    if (failure?.status !== 404) {
+      deleting.value = false
+      deleteError.value = failure?.status === 403 ? DELETE_FORBIDDEN_TEXT : DELETE_FAILED_TEXT
+      return
+    }
+  }
+  if (unmounted) return
+  // 성공하면 이동할 때까지 막힘을 풀지 않는다
+  await router.replace('/posts')
+}
+
+function onCancelDelete() {
+  deleteError.value = ''
 }
 
 function goList() {
@@ -138,9 +176,22 @@ function goList() {
           <v-btn variant="outlined" color="grey-darken-1" :to="`/posts/${post.postId}/edit`">
             수정
           </v-btn>
-          <v-btn variant="outlined" color="grey-darken-1">삭제</v-btn>
+          <v-btn variant="outlined" color="grey-darken-1" @click="confirmingDelete = true">
+            삭제
+          </v-btn>
         </div>
       </div>
+      <ConfirmDialog
+        v-if="post.mine"
+        v-model="confirmingDelete"
+        title="글 삭제"
+        message="지우면 되돌릴 수 없어요. 댓글도 함께 지워져요"
+        confirm-text="삭제"
+        :busy="deleting"
+        :error="deleteError"
+        @confirm="onDelete"
+        @cancel="onCancelDelete"
+      />
     </article>
 
     <div v-else-if="phase === 'not-found'" class="text-center py-12">
