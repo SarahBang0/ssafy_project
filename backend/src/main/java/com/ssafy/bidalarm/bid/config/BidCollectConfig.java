@@ -1,5 +1,6 @@
 package com.ssafy.bidalarm.bid.config;
 
+import com.ssafy.bidalarm.bid.service.BidChangeCalculator;
 import com.ssafy.bidalarm.bid.service.BidListCollector;
 import com.ssafy.bidalarm.bid.service.BidNoticeCleaner;
 import com.ssafy.bidalarm.bid.service.CollectRangeCalculator;
@@ -26,5 +27,10 @@ public class BidCollectConfig {
   @Bean
   public BidNoticeCleaner bidNoticeCleaner() {
     return new BidNoticeCleaner();
+  }
+
+  @Bean
+  public BidChangeCalculator bidChangeCalculator() {
+    return new BidChangeCalculator();
   }
 }
