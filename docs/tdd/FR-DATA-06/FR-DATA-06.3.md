@@ -1,5 +1,5 @@
 # FR-DATA-06.3 공고 하나 계산
-이슈 #686 · PR (미정, #701 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-06.3」](../../requirements/DATA.md) · 커밋 Red 5eaf1d29 / Green f27fa410 · `--fast`
+이슈 #686 · PR #718 (#701 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-06.3」](../../requirements/DATA.md) · 커밋 Red 5eaf1d29 / Green f27fa410 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-04)
 새로 물은 것 없음. 비교할 짝, 취소 차수, 원문이 깨졌을 때는 `/req` 때 정했다 (DATA.md 정한 것 4·9·16번).
