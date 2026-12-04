@@ -70,7 +70,7 @@ public class BidChangeCalculator {
     Set<String> result = new LinkedHashSet<>();
     for (String name : raw) {
       if (name != null && !name.isBlank()) {
-        result.add(name.trim());
+        result.add(name.strip());
       }
     }
     return result;
