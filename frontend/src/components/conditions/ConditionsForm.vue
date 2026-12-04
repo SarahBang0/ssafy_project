@@ -222,7 +222,7 @@ defineExpose({ focus })
           color="grey-darken-4"
           rounded="pill"
           size="large"
-          :block="smAndDown"
+          :block="smAndDown && !inBox"
           :style="inBox && smAndDown ? 'flex: 1 1 0' : undefined"
           :loading="saving"
           @mousedown.prevent
