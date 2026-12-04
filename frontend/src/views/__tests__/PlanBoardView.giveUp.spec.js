@@ -135,21 +135,41 @@ const planCardOf = (title) =>
     .find((c) => c.find('[data-testid="plan-title"]').text() === title)
 const cardMessage = (title) => planCardOf(title).find('[data-testid="plan-message"]').text()
 const headings = () => wrapper.findAll('h2').map((h) => h.text().replace(/\s+/g, ' ').trim())
-// 카드 메뉴에서 「포기」: 실제 「…」 메뉴를 연다
+// 화면이 갱신되기를 기다렸다가 요소를 돌려준다. flushPromises 한 번에 기대면 느린 CI에서 아직 안 그려진 요소를 찾는다.
+const waitForElement = (find) =>
+  vi.waitFor(
+    () => {
+      const element = find()
+      expect(element).toBeTruthy()
+      return element
+    },
+    { timeout: 3000 },
+  )
+const confirmShown = () => waitForElement(confirmWindow)
+// 카드 메뉴에서 「포기」: 실제 「…」 메뉴를 연다. 메뉴가 열려 「포기」 항목이 보일 때까지 기다리고, 눌러서 확인 창이 뜰 때까지 기다린다.
 const giveUpFromMenu = async (title) => {
   await planCardOf(title).find('button[aria-label="카드 메뉴"]').trigger('click')
-  await flushPromises()
-  const item = [...document.body.querySelectorAll('.v-list-item')].find(
-    (el) => el.textContent.trim() === '포기',
+  const item = await waitForElement(() =>
+    [...document.body.querySelectorAll('.v-overlay--active .v-list-item')].find(
+      (el) => el.textContent.trim() === '포기',
+    ),
   )
   await click(item)
+  await confirmShown()
 }
 const openCardDialog = async (title) => {
   await planCardOf(title).find('[data-testid="plan-card-body"]').trigger('click')
-  await flushPromises()
+  await waitForElement(cardDialog)
 }
-const giveUpFromDialog = async () => click(buttonIn(cardDialog(), '포기 (보드에서 빼기)'))
-const confirmGiveUp = async () => click(buttonIn(confirmWindow(), '포기'))
+const giveUpFromDialog = async () => {
+  const dialog = await waitForElement(cardDialog)
+  await click(buttonIn(dialog, '포기 (보드에서 빼기)'))
+  await confirmShown()
+}
+const confirmGiveUp = async () => {
+  const confirm = await confirmShown()
+  await click(buttonIn(confirm, '포기'))
+}
 
 describe('PlanBoardView 보드 쪽 포기 (FR-PLAN-01.11)', () => {
   it('[1] 카드 「…」 메뉴의 「포기」를 누르면 확인 창이 뜨고 아직 요청은 없다', async () => {
