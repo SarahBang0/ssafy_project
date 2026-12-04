@@ -21,11 +21,14 @@ const MORE_LABELS = {
 }
 
 const expanded = ref(false)
-const moreButtons = ref([])
+const root = ref(null)
 const collapseButton = ref(null)
 
+// 묶음 계산은 한 번만 하고 화면 묶음(groups)과 「접기」 표시(canCollapse)가 같이 쓴다
+const allGroups = computed(() => toConditionBadgeGroups(props.conditions))
+
 const groups = computed(() =>
-  toConditionBadgeGroups(props.conditions).map((group) => {
+  allGroups.value.map((group) => {
     const collapsible = group.kind in MORE_LABELS
     const hidden =
       collapsible && !expanded.value ? Math.max(group.values.length - MAX_VISIBLE, 0) : 0
@@ -43,9 +46,7 @@ const groups = computed(() =>
 const canCollapse = computed(
   () =>
     expanded.value &&
-    toConditionBadgeGroups(props.conditions).some(
-      (group) => group.kind in MORE_LABELS && group.values.length > MAX_VISIBLE,
-    ),
+    allGroups.value.some((group) => group.kind in MORE_LABELS && group.values.length > MAX_VISIBLE),
 )
 
 async function expand() {
@@ -57,7 +58,8 @@ async function expand() {
 async function collapse() {
   expanded.value = false
   await nextTick()
-  moreButtons.value[0]?.$el?.focus()
+  // 접은 뒤 화면에서 첫 「+N」으로 포커스를 보낸다
+  root.value?.querySelector('[data-testid="condition-more"]')?.focus()
 }
 
 // 조건이 새로 오면 접힌 상태로 돌아간다
@@ -70,7 +72,11 @@ watch(
 </script>
 
 <template>
-  <div class="condition-badges d-flex flex-wrap align-center ga-2" data-testid="condition-badges">
+  <div
+    ref="root"
+    class="condition-badges d-flex flex-wrap align-center ga-2"
+    data-testid="condition-badges"
+  >
     <div
       v-for="group in groups"
       :key="group.kind"
@@ -96,7 +102,6 @@ watch(
       </v-chip>
       <v-btn
         v-if="group.hidden > 0"
-        ref="moreButtons"
         data-testid="condition-more"
         class="condition-badges__button"
         size="small"
