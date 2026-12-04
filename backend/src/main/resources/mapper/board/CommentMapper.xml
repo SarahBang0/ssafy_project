@@ -3,7 +3,7 @@
 <mapper namespace="com.ssafy.bidalarm.board.mapper.CommentMapper">
 
   <sql id="columns">
-    cm.id, cm.parent_id AS parentId, cm.content,
+    cm.id, cm.post_id AS postId, cm.parent_id AS parentId, cm.content,
     cm.member_id AS memberId, m.status AS memberStatus,
     c.id AS companyId, c.name AS companyName,
     cm.deleted_at AS deletedAt, cm.created_at AS createdAt, cm.updated_at AS updatedAt
@@ -53,6 +53,6 @@
 
   <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
     INSERT INTO comment (post_id, parent_id, member_id, content, created_at, updated_at)
-    VALUES (#{postId}, NULL, #{memberId}, #{content}, #{now}, #{now})
+    VALUES (#{postId}, #{parentId}, #{memberId}, #{content}, #{now}, #{now})
   </insert>
 </mapper>
