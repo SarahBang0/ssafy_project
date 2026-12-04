@@ -58,6 +58,12 @@ public class CommentController {
        "error": {"code": "POST_NOT_FOUND", "message": "글을 찾을 수 없어요"}}
       """;
 
+  private static final String COMMENT_NOT_FOUND_EXAMPLE =
+      """
+      {"success": false, "data": null,
+       "error": {"code": "COMMENT_NOT_FOUND", "message": "댓글을 찾을 수 없어요"}}
+      """;
+
   private static final String CREATED_EXAMPLE =
       """
       {"success": true,
@@ -139,7 +145,8 @@ public class CommentController {
                     examples = @ExampleObject(name = "댓글", value = CREATED_EXAMPLE))),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
             responseCode = "400",
-            description = "글 번호가 숫자가 아님, 요청 본문 없음·깨진 JSON, 댓글이 비었거나 500자 초과",
+            description =
+                "글 번호나 parentId가 숫자가 아님, 요청 본문 없음·깨진 JSON, 다른 글의 댓글이나 답글에 다는 답글, 댓글이 비었거나 500자 초과",
             content =
                 @Content(
                     mediaType = "application/json",
@@ -157,7 +164,10 @@ public class CommentController {
             content =
                 @Content(
                     mediaType = "application/json",
-                    examples = @ExampleObject(name = "없음", value = NOT_FOUND_EXAMPLE)))
+                    examples = {
+                      @ExampleObject(name = "글 없음", value = NOT_FOUND_EXAMPLE),
+                      @ExampleObject(name = "부모 댓글 없음", value = COMMENT_NOT_FOUND_EXAMPLE)
+                    }))
       })
   @PostMapping("/api/posts/{postId}/comments")
   @ResponseStatus(HttpStatus.CREATED)

@@ -318,6 +318,14 @@ class CommentReplyTest {
           INVALID_MSG);
     }
     assertThat(commentCount()).isEqualTo(before);
+
+    // 빈 글자는 null(최상위)로, 소수는 정수로 바뀐다 (#694 리뷰, 정한 것 9번)
+    reply("최상위", "")
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.data.parentId").value((Object) null));
+    reply("답글", 11.9)
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.data.parentId").value(11));
   }
 
   // 4
@@ -361,6 +369,12 @@ class CommentReplyTest {
     // 맞는 부모 + 틀린 내용
     expectError(reply("", 11), 400, "INVALID_INPUT", EMPTY_MSG);
     expectError(reply("가".repeat(501), 11), 400, "INVALID_INPUT", LONG_MSG);
+    // 탈퇴한 회원은 부모가 틀려도 401이 먼저 (#694 리뷰)
+    for (long parent : new long[] {999, 22}) {
+      write(String.valueOf(POST_ID), "답글", parent, access(4, 10, "OWNER"))
+          .andExpect(status().isUnauthorized())
+          .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"));
+    }
     assertThat(commentCount()).isEqualTo(before);
   }
 
