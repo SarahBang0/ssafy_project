@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS member (
     id            BIGINT       NOT NULL AUTO_INCREMENT,
     company_id    BIGINT       NOT NULL,
     email         VARCHAR(100) NOT NULL COMMENT '로그인 ID (D-32 5번)',
-    password_hash VARCHAR(100) NOT NULL COMMENT 'BCrypt',
+    password_hash VARCHAR(100) NULL COMMENT 'BCrypt. NULL이면 비밀번호 없음 (구글로 가입, FR-USER-10.3, D-79)',
     name          VARCHAR(50)  NOT NULL,
     role          VARCHAR(10)  NOT NULL COMMENT 'OWNER 대표 / MEMBER 구성원 (D-08)',
     admin         BOOLEAN      NOT NULL DEFAULT FALSE COMMENT '관리자 여부. role과 별개 (FR-ADMIN-01.1, D-77)',

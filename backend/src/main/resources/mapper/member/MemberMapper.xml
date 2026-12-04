@@ -92,6 +92,6 @@
 
   <insert id="insertMember" useGeneratedKeys="true" keyProperty="generated.id" keyColumn="id">
     INSERT INTO member (company_id, email, password_hash, name, role, status)
-    VALUES (#{companyId}, #{email}, #{passwordHash}, #{name}, 'OWNER', 'ACTIVE')
+    VALUES (#{companyId}, #{email}, #{passwordHash,jdbcType=VARCHAR}, #{name}, 'OWNER', 'ACTIVE')
   </insert>
 </mapper>

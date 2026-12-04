@@ -37,6 +37,7 @@
 | 비밀번호 재설정 메일 요청 | POST | `/api/auth/password-reset/request` | — | USER-08 |
 | 새 비밀번호 저장 | POST | `/api/auth/password-reset/confirm` | — | USER-08 |
 | 구글 로그인 | POST | `/api/auth/google` | — | USER-10 |
+| 구글로 가입 | POST | `/api/auth/google/signup` | — | USER-10 |
 | 내 정보 조회·수정 | GET / PATCH | `/api/members/me` | ✅ | USER-05 |
 | 비밀번호 변경 | PATCH | `/api/members/me/password` | ✅ | USER-05 |
 | 탈퇴 | DELETE | `/api/members/me` | ✅ | USER-05 |
@@ -266,6 +267,19 @@
   - 503 `GOOGLE_UNAVAILABLE` 「구글에 연결하지 못했어요. 잠시 후 다시 시도해 주세요」: 구글 장애·시간 초과, 서버의 구글 값이 비었거나 틀림. 구글이 답하지 않으면 5초쯤 뒤에 온다
   - 409 `GOOGLE_ACCOUNT_CONFLICT` 「이미 연결된 구글 계정이 있어요」: 같은 이메일의 회원이 다른 구글 계정과 이어져 있음
 
+### 구글로 가입 `POST /api/auth/google/signup` (USER-10.3)
+
+세부·수용 기준은 `docs/requirements/USER.md` FR-USER-10. Access 없이 부른다. 구글 로그인이 `SIGNUP_REQUIRED`로 준 확인표(`ticket`)를 쓴다.
+
+- 요청 `{ ticket, name, companyName }`. 이메일은 보내지 않고 확인표에 든 구글 이메일로 가입한다. 이름은 1~50자, 회사명은 1~100자(앞뒤 공백 제거 뒤).
+- 성공 201 `data: { accessToken, member }` (로그인 응답과 같음) + Refresh 쿠키. 대표(OWNER)로 가입하고 비밀번호는 없다 (`member.password_hash` NULL). 회사·회원·구글 연결은 한 트랜잭션으로 저장하고, 토큰은 커밋 뒤에 발급한다.
+- 에러 (순서대로 본다)
+  - 400 `INVALID_INPUT`: 이름 → 회사명 순서의 첫 틀린 칸 (메시지는 가입과 같음). 확인표가 틀려도 이 400이 먼저
+  - 400 `INVALID_GOOGLE_TICKET` 「시간이 지났어요. 구글 로그인을 다시 해 주세요」: 확인표가 없거나 만료·변조·용도가 다름
+  - 409 `EMAIL_ALREADY_EXISTS`: 같은 이메일의 회원이 있음 (탈퇴한 회원 포함)
+  - 409 `GOOGLE_ACCOUNT_CONFLICT` 「이미 연결된 구글 계정이 있어요」: 그 구글 계정이 이미 이어져 있음
+  - 동시에 같은 가입이 겹쳐 저장 단계에서 UNIQUE에 걸려도 같은 409이고, 아무것도 남지 않는다.
+
 ### 내 정보·비밀번호·탈퇴 `GET·PATCH·DELETE /api/members/me` · `PATCH /api/members/me/password` (USER-05, D-62)
 
 세부·수용 기준은 `docs/requirements/USER.md` FR-USER-05. 모두 Access 필요. Access는 유효해도 탈퇴(INACTIVE)한 회원이면 다섯 API 모두 401 `UNAUTHORIZED`.
@@ -283,7 +297,7 @@
   - 400 `INVALID_CURRENT_PASSWORD` 「현재 비밀번호가 맞지 않아요」: 비밀번호 변경의 현재 비밀번호, 탈퇴 비밀번호가 틀리거나 빌 때
   - 400 `INVALID_INPUT`: 이름 「이름은 1~50자로 입력해 주세요」 · 새 비밀번호 규칙 「비밀번호는 8~64자, 영문과 숫자를 포함해야 해요」 · 현재와 같음 「현재 비밀번호와 다른 비밀번호를 입력해 주세요」. 비밀번호 400은 새 규칙 → 현재 비밀번호 → 같음 순서의 첫 하나
   - 401 `UNAUTHORIZED`: Access 없음·만료, 탈퇴한 회원
-- 탈퇴하면 회원 상태만 INACTIVE가 된다. 같은 이메일로 로그인 401, 탈퇴한 날짜(KST)부터 30일 동안 다시 가입 409. 30일이 지나면 매일 0시(KST)와 서버를 켤 때 실제로 지워지고, 그 뒤에는 같은 이메일로 다시 가입할 수 있다. 프론트는 탈퇴 성공 뒤 로그아웃 상태로 홈에 간다.
+- 탈퇴하면 회원 상태만 INACTIVE가 된다. 같은 이메일로 로그인 401, 탈퇴한 날짜(KST)부터 30일 동안 다시 가입 409. 30일이 지나면 매일 0시(KST)와 서버를 켤 때 실제로 지워지고, 그 뒤에는 같은 이메일로 다시 가입할 수 있다. 구글 연결 행도 이때 같이 지운다 (USER-10.3). 프론트는 탈퇴 성공 뒤 로그아웃 상태로 홈에 간다.
 
 ### 회사 프로필 `GET·PUT /api/companies/me` (USER-03, D-28 3번·D-68)
 
