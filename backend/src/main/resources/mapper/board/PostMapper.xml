@@ -37,4 +37,14 @@
     INSERT INTO post (member_id, category, title, content, created_at, updated_at)
     VALUES (#{memberId}, #{category}, #{title}, #{content}, #{now}, #{now})
   </insert>
+
+  <update id="update">
+    UPDATE post
+    SET category = #{category}, title = #{title}, content = #{content}, updated_at = #{now}
+    WHERE id = #{postId} AND member_id = #{memberId}
+  </update>
+
+  <delete id="delete">
+    DELETE FROM post WHERE id = #{postId} AND member_id = #{memberId}
+  </delete>
 </mapper>

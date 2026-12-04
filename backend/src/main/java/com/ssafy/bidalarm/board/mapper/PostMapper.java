@@ -3,6 +3,7 @@ package com.ssafy.bidalarm.board.mapper;
 import com.ssafy.bidalarm.board.dto.PostInsert;
 import com.ssafy.bidalarm.board.dto.PostListRow;
 import com.ssafy.bidalarm.board.dto.PostRow;
+import com.ssafy.bidalarm.board.dto.PostUpdate;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -20,4 +21,10 @@ public interface PostMapper {
 
   /** FR-BOARD-01.2 글 저장. 만든 번호는 post.id에 채운다. */
   int insert(PostInsert post);
+
+  /** FR-BOARD-01.3 글 고치기. 글쓴이 번호가 맞는 글만 바꾸고 바뀐 행 수를 돌려준다. */
+  int update(PostUpdate post);
+
+  /** FR-BOARD-01.4 글 지우기. 글쓴이 번호가 맞는 글만 지우고 지운 행 수를 돌려준다. */
+  int delete(@Param("postId") long postId, @Param("memberId") long memberId);
 }
