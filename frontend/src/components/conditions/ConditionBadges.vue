@@ -95,7 +95,7 @@ watch(
         }"
         size="small"
         label
-        color="grey"
+        color="grey-darken-3"
         variant="tonal"
       >
         {{ value }}
