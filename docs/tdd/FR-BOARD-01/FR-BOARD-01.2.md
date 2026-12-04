@@ -1,6 +1,6 @@
 # FR-BOARD-01.2 글 쓰기
 
-이슈 #625 · PR (미정, #633 위에 쌓음) · 수용 기준 [BOARD.md 「FR-BOARD-01.2」](../../requirements/BOARD.md) · 결정 D-80 · 커밋 Red bef77f9f / Green f8ca351e · `--fast`
+이슈 #625 · PR #634 (#633 위에 쌓음) · 수용 기준 [BOARD.md 「FR-BOARD-01.2」](../../requirements/BOARD.md) · 결정 D-80 · 커밋 Red bef77f9f / Green f8ca351e · `--fast`
 
 ## 빈틈 질문
 
