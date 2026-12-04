@@ -1,0 +1,7 @@
+# 실행하면 생기는 것 (커밋하지 않음)
+.env
+data/
+chroma_db/
+__pycache__/
+.venv/
+.pytest_cache/
