@@ -1,5 +1,5 @@
 # FR-DATA-06.1 두 차수 비교
-이슈 #684 · PR (미정) · 수용 기준 [DATA.md 「FR-DATA-06.1」](../../requirements/DATA.md) · 커밋 Red 5bb20527 / Green cd41ac1e · `--fast`
+이슈 #684 · PR #698 · 수용 기준 [DATA.md 「FR-DATA-06.1」](../../requirements/DATA.md) · 커밋 Red 5bb20527 / Green cd41ac1e · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-04)
 마감이 비어 개찰일시로 채운 공고(마감·개찰 11:00)가 정정공고에서 마감 10:00·개찰 12:00이 되면 어떻게 남기나? (#690 리뷰에서 나온 경우)
