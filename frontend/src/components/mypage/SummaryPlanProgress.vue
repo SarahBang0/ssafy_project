@@ -67,7 +67,15 @@ const showing = computed(() => props.status === 'ready' && props.data !== null)
             stage.count >= 1 ? 'bg-grey-darken-4' : 'bg-grey-lighten-2',
           ]"
         />
-        <p class="text-body-2 text-medium-emphasis mt-1">{{ stage.title }} {{ stage.count }}</p>
+        <p class="text-body-2 text-medium-emphasis mt-1">
+          <span data-testid="plan-stage-name" class="summary-plan__stage-name">{{
+            stage.title
+          }}</span
+          >{{ ' '
+          }}<span data-testid="plan-stage-count" class="summary-plan__stage-count">{{
+            stage.count
+          }}</span>
+        </p>
       </li>
     </ul>
   </section>
@@ -85,5 +93,13 @@ const showing = computed(() => props.status === 'ready' && props.data !== null)
 .summary-plan__bar {
   height: 6px;
   border-radius: 3px;
+}
+
+/* Vuetify xs(600px 미만): 다섯 칸 모두 이름 / 숫자 두 줄 */
+@media (max-width: 599.98px) {
+  .summary-plan__stage-name,
+  .summary-plan__stage-count {
+    display: block;
+  }
 }
 </style>
