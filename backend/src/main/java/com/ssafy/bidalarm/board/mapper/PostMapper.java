@@ -1,0 +1,23 @@
+package com.ssafy.bidalarm.board.mapper;
+
+import com.ssafy.bidalarm.board.dto.PostInsert;
+import com.ssafy.bidalarm.board.dto.PostListRow;
+import com.ssafy.bidalarm.board.dto.PostRow;
+import java.util.List;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+/** 글 조회. FR-BOARD-01.1, 목록 FR-BOARD-02.1 (category가 null이면 전체) */
+@Mapper
+public interface PostMapper {
+
+  PostRow findById(@Param("postId") long postId);
+
+  List<PostListRow> findPage(
+      @Param("category") String category, @Param("limit") int limit, @Param("offset") long offset);
+
+  long count(@Param("category") String category);
+
+  /** FR-BOARD-01.2 글 저장. 만든 번호는 post.id에 채운다. */
+  int insert(PostInsert post);
+}

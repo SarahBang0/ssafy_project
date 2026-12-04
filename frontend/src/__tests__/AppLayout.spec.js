@@ -1,11 +1,12 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 
 import App from '../App.vue'
 import router from '../router'
 
 async function mountAt(path) {
-  router.push(path)
+  // 가드(재발급 대기·로그인 확인)까지 끝나 이동이 마무리될 때까지 기다린다
+  await router.push(path)
   await router.isReady()
   const wrapper = mount(App, { global: { plugins: [router] } })
   await flushPromises()
@@ -28,7 +29,7 @@ describe('공통 레이아웃', () => {
     expect(home.text()).toBe('홈으로')
 
     await home.trigger('click')
-    await flushPromises()
-    expect(router.currentRoute.value.path).toBe('/')
+    // 클릭 뒤 이동은 라우터 가드(재발급 대기 등)를 지나야 끝나므로 flushPromises 한 번에 기대지 않고 도착할 때까지 기다린다
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/'), { timeout: 3000 })
   })
 })

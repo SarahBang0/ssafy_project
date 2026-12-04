@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.board.mapper.PostMapper">
+
+  <select id="findById" resultType="com.ssafy.bidalarm.board.dto.PostRow">
+    SELECT p.id, p.category, p.title, p.content,
+           p.member_id AS memberId, m.status AS memberStatus,
+           c.id AS companyId, c.name AS companyName,
+           p.created_at AS createdAt, p.updated_at AS updatedAt
+    FROM post p
+    JOIN member m ON m.id = p.member_id
+    JOIN company c ON c.id = m.company_id
+    WHERE p.id = #{postId}
+  </select>
+
+  <select id="findPage" resultType="com.ssafy.bidalarm.board.dto.PostListRow">
+    SELECT p.id, p.category, p.title, m.status AS memberStatus,
+           c.id AS companyId, c.name AS companyName, p.created_at AS createdAt
+    FROM post p
+    JOIN member m ON m.id = p.member_id
+    JOIN company c ON c.id = m.company_id
+    <where>
+      <if test="category != null">AND p.category = #{category}</if>
+    </where>
+    ORDER BY p.created_at DESC, p.id DESC
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+
+  <select id="count" resultType="long">
+    SELECT COUNT(*) FROM post
+    <where>
+      <if test="category != null">AND category = #{category}</if>
+    </where>
+  </select>
+
+  <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+    INSERT INTO post (member_id, category, title, content, created_at, updated_at)
+    VALUES (#{memberId}, #{category}, #{title}, #{content}, #{now}, #{now})
+  </insert>
+</mapper>

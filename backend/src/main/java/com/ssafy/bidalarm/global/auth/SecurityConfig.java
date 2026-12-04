@@ -34,7 +34,13 @@ public class SecurityConfig {
                     .permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/bids/recommended")
                     .authenticated()
-                    .requestMatchers(HttpMethod.GET, "/api/home", "/api/bids", "/api/bids/*")
+                    .requestMatchers(
+                        HttpMethod.GET,
+                        "/api/home",
+                        "/api/bids",
+                        "/api/bids/*",
+                        "/api/posts",
+                        "/api/posts/*")
                     .permitAll()
                     .requestMatchers("/api/**")
                     .authenticated()
