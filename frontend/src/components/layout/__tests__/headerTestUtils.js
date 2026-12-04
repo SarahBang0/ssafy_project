@@ -1,4 +1,4 @@
-// 헤더 테스트들이 같이 쓰는 도우미 (FR-MYPAGE-01.5). 헤더는 로그인하면 글자 메뉴 3개와 서랍 항목 7개의 주소로 링크를 그리므로,
+// 헤더 테스트들이 같이 쓰는 도우미 (FR-MYPAGE-01.5). 헤더는 로그인하면 글자 메뉴 3개와 서랍 항목 7개, 그리고 「커뮤니티」(/posts, FR-BOARD-01.5)의 주소로 링크를 그리므로,
 // 가짜 라우터에도 그 주소가 모두 있어야 한다. 화면은 속이 빈 페이지다. 로그인이 필요한 주소는 앱과 같이 requiresAuth를 단다.
 export function headerRoutes(page = { render: () => null }) {
   const auth = { meta: { requiresAuth: true } }
@@ -19,24 +19,32 @@ export function headerRoutes(page = { render: () => null }) {
     { path: '/plans/:id', component: page, ...auth },
     { path: '/companyX', component: page },
     { path: '/members', component: page },
+    // 「커뮤니티」 이동·강조 확인용 (FR-BOARD-01.5). 실제 앱은 /posts 아래 자식이지만 헤더 테스트는 평평한 주소면 충분하다.
+    { path: '/posts', component: page },
+    { path: '/posts/new', component: page, ...auth },
+    { path: '/posts/:postId', component: page },
   ]
 }
 
-// 서랍 안을 위에서 아래로 훑어 소제목과 항목을 순서대로 돌려준다. 예: [{ kind: 'subheader', text: '맞춤 공고' }, { kind: 'item', text: '입찰 공고' }, ...]
+// 서랍 안을 위에서 아래로 훑어 소제목·항목·구분선을 순서대로 돌려준다. 구분선은 글자가 없다.
+// 예: [{ kind: 'subheader', text: '맞춤 공고' }, { kind: 'item', text: '입찰 공고' }, ..., { kind: 'divider' }, ...]
 export function drawerOutline(drawerWrapper) {
-  return [...drawerWrapper.element.querySelectorAll('.v-list-subheader, .v-list-item')].map(
-    (el) => ({
+  return [
+    ...drawerWrapper.element.querySelectorAll('.v-list-subheader, .v-list-item, .v-divider'),
+  ].map((el) => {
+    if (el.classList.contains('v-divider')) return { kind: 'divider' }
+    return {
       kind: el.classList.contains('v-list-subheader') ? 'subheader' : 'item',
       text: el.textContent.trim(),
-    }),
-  )
+    }
+  })
 }
 
-// 소제목 하나 아래(다음 소제목 전까지)의 항목 글자들
+// 소제목 하나 아래(다음 소제목 또는 구분선 전까지)의 항목 글자들. 구분선 뒤 소제목 없는 항목(「커뮤니티」)은 묶음에 넣지 않는다.
 export function itemsUnder(outline, subheader) {
   const start = outline.findIndex((o) => o.kind === 'subheader' && o.text === subheader)
   if (start < 0) return null
   const rest = outline.slice(start + 1)
-  const end = rest.findIndex((o) => o.kind === 'subheader')
+  const end = rest.findIndex((o) => o.kind === 'subheader' || o.kind === 'divider')
   return (end < 0 ? rest : rest.slice(0, end)).map((o) => o.text)
 }

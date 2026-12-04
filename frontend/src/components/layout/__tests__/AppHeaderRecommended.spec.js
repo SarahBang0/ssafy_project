@@ -114,21 +114,25 @@ const pcMenuLink = (title) =>
     .find((a) => a.text() === title)
 
 describe('FR-MATCH-01.12 AppHeader 「맞춤 공고」 메뉴 (FR-MYPAGE-01.5: 글자 메뉴 3개)', () => {
-  it('[6] 로그인 PC: 글자 메뉴가 「맞춤 공고 · 입찰 관리 · 회사 설정」 순서이고 「맞춤 공고」는 /recommended다', async () => {
+  it('[6] 로그인 PC: 글자 메뉴가 「맞춤 공고 · 입찰 관리 · 회사 설정 · 커뮤니티」 순서이고 「맞춤 공고」는 /recommended다', async () => {
     await mountApp({ path: '/', restore: 'member' })
 
     expect(
       pcMenu()
         .findAll('a')
         .map((a) => a.text()),
-    ).toEqual(['맞춤 공고', '입찰 관리', '회사 설정'])
+    ).toEqual(['맞춤 공고', '입찰 관리', '회사 설정', '커뮤니티'])
     expect(pcMenuLink('맞춤 공고').attributes('href')).toBe('/recommended')
   })
 
-  it('[6] 비로그인 PC: 글자 메뉴가 없다 (「공고 검색」 글자 메뉴도 없고 돋보기가 대신한다)', async () => {
+  it('[6] 비로그인 PC: 글자 메뉴는 「커뮤니티」 하나뿐이다 (「공고 검색」 글자 메뉴도 없고 돋보기가 대신한다)', async () => {
     await mountApp({ path: '/', restore: 'guest' })
 
-    expect(header().find('nav').exists()).toBe(false)
+    expect(
+      header()
+        .findAll('nav a')
+        .map((a) => a.text()),
+    ).toEqual(['커뮤니티'])
     expect(header().find('a[href="/recommended"]').exists()).toBe(false)
     expect(header().find('a[href="/bids"]').exists()).toBe(false)
     expect(header().find('button[aria-label="공고 검색"]').exists()).toBe(true)
