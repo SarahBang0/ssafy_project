@@ -129,7 +129,7 @@ const progress = computed(() => ((page.value + 1) / pageCount.value) * 100)
         </p>
 
         <template v-else>
-          <v-row>
+          <v-row justify="center">
             <v-col v-for="bid in pageItems" :key="bid.bidNoticeNo" cols="12" md="4">
               <BidCard
                 :bid="bid"
