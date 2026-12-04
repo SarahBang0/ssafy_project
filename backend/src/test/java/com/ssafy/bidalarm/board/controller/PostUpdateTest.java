@@ -398,4 +398,29 @@ class PostUpdateTest {
     assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM post WHERE id = ?", Integer.class, TARGET))
         .isZero();
   }
+
+  // 9 (#637 리뷰)
+  @Test
+  void 확인한_뒤_저장하기_직전에_글쓴이가_바뀌면_404이고_글은_그대로다() throws Exception {
+    // Given 서비스가 글쓴이를 확인한 뒤 UPDATE를 부르기 직전에 글쓴이가 다른 회원(3)으로 바뀐다
+    doAnswer(
+            invocation -> {
+              jdbc.update("UPDATE post SET member_id = 3 WHERE id = ?", TARGET);
+              PostUpdate update = invocation.getArgument(0);
+              return sqlSession.getMapper(PostMapper.class).update(update);
+            })
+        .when(postMapper)
+        .update(any(PostUpdate.class));
+
+    // When
+    ResultActions result = edit(TARGET, body("QUESTION", "새 제목", "새 본문"), access(2, 10, "MEMBER"));
+
+    // Then SQL 조건의 글쓴이 번호가 막는다
+    expectError(result, 404, "POST_NOT_FOUND", NOT_FOUND_MSG);
+    Map<String, Object> after = row(TARGET);
+    assertThat(after.get("MEMBER_ID")).isEqualTo(3L);
+    assertThat(after.get("CATEGORY")).isEqualTo("FREE");
+    assertThat(after.get("TITLE")).isEqualTo("옛 제목");
+    assertThat(after.get("CONTENT")).isEqualTo("옛 본문");
+  }
 }
