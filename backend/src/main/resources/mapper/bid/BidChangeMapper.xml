@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.bid.mapper.BidChangeMapper">
+
+  <!-- 뒤 차수 오름차순, 같은 차수는 저장한 순서(id). -->
+  <select id="findByBidNo" resultType="com.ssafy.bidalarm.bid.domain.BidChangeRow">
+    SELECT bid_ord, prev_bid_ord, change_type, old_value, new_value, changed_at
+    FROM bid_change
+    WHERE bid_no = #{bidNo}
+    ORDER BY bid_ord, id
+  </select>
+
+  <delete id="deleteByBidNo">
+    DELETE FROM bid_change WHERE bid_no = #{bidNo}
+  </delete>
+
+  <insert id="insert">
+    INSERT INTO bid_change (bid_no, bid_ord, prev_bid_ord, change_type, old_value, new_value, changed_at)
+    VALUES (#{bidNo}, #{row.bidOrd}, #{row.prevBidOrd}, #{row.type}, #{row.oldValue}, #{row.newValue}, #{row.changedAt})
+  </insert>
+</mapper>

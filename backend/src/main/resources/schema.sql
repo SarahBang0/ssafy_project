@@ -161,6 +161,22 @@ CREATE TABLE IF NOT EXISTS bid_attachment (
     CONSTRAINT fk_bid_attachment_notice FOREIGN KEY (notice_id) REFERENCES bid_notice (id) ON DELETE CASCADE
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
+-- 같은 공고의 앞 차수와 뒤 차수 사이에서 달라진 항목 한 줄 (FR-DATA-06.2). 공고 단위로 지우고 다시 넣는다.
+CREATE TABLE IF NOT EXISTS bid_change (
+    id           BIGINT       NOT NULL AUTO_INCREMENT,
+    bid_no       VARCHAR(20)  NOT NULL,
+    bid_ord      VARCHAR(3)   NOT NULL COMMENT '뒤 차수',
+    prev_bid_ord VARCHAR(3)   NOT NULL COMMENT '앞 차수',
+    change_type  VARCHAR(20)  NOT NULL COMMENT 'CLOSE_AT / OPEN_AT / ESTIMATED_PRICE / BUDGET_AMOUNT / TITLE / ATTACHMENT_REMOVED / ATTACHMENT_ADDED',
+    old_value    VARCHAR(500) NULL COMMENT '앞 값',
+    new_value    VARCHAR(500) NULL COMMENT '뒤 값',
+    changed_at   DATETIME     NULL COMMENT '뒤 차수의 registered_at',
+    PRIMARY KEY (id),
+    CONSTRAINT fk_bid_change_bid FOREIGN KEY (bid_no) REFERENCES bid (bid_no) ON DELETE CASCADE,
+    CONSTRAINT ck_bid_change_type CHECK (change_type IN ('CLOSE_AT', 'OPEN_AT', 'ESTIMATED_PRICE', 'BUDGET_AMOUNT', 'TITLE', 'ATTACHMENT_REMOVED', 'ATTACHMENT_ADDED')),
+    KEY idx_bid_change_bid (bid_no, bid_ord)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
 -- ───────── 공공데이터: 용역 사전규격 (getPublicPrcureThngInfoServc, D-27) ─────────
 
 CREATE TABLE IF NOT EXISTS pre_spec (
