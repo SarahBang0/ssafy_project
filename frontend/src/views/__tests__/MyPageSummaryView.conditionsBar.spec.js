@@ -12,7 +12,9 @@ import ConditionsBar from '@/components/conditions/ConditionsBar.vue'
 import {
   conditionsBody,
   deferred,
+  freezeNow,
   mockSummaryApis,
+  NOW,
   mountSummary,
   preSpecItem,
   preSpecsBody,
@@ -37,11 +39,13 @@ vi.mock('@/api/watches', () => ({
 const SAVED = conditionsBody({ includeKeywords: ['클라우드'] })
 const NEXT = conditionsBody({ includeKeywords: ['챗봇'], budgetMin: 50000000 })
 
-// 시각은 고정하지 않는다: Date를 얼리면 Vue가 같은 시각에 붙은 상위 요소의 이벤트 핸들러를 건너뛰어 키 입력(Enter)이 칸에 닿지 않는다.
-// 이 파일은 카드의 마감 계산을 보지 않고 제목·호출 횟수만 본다.
+// 시각은 다른 요약 spec처럼 2026-12-03 10:00 KST로 고정한다 (BUG-661).
+// 도우미 공고의 마감 12/04 17:00이 D-3 안에 들어야 해서, 실제 시각이 마감을 지나도 통과한다.
+// Date를 얼리면 Vue가 같은 시각에 붙은 상위 요소의 이벤트 핸들러를 건너뛰므로, Enter만 시계를 1초 옮겨 보낸다 (saveThroughBox).
 let wrapper
 
 beforeEach(() => {
+  freezeNow()
   setOwner()
   vi.mocked(saveConditions).mockReset()
   vi.mocked(saveConditions).mockResolvedValue(undefined)
@@ -53,6 +57,7 @@ beforeEach(() => {
 afterEach(() => {
   wrapper?.unmount()
   wrapper = undefined
+  vi.useRealTimers()
 })
 
 const bar = () => wrapper.findComponent(ConditionsBar)
@@ -82,6 +87,8 @@ async function saveThroughBox(keyword) {
   await flushPromises()
   const input = wrapper.find('#conditions-include-keyword')
   await input.setValue(keyword)
+  // Vue는 이벤트의 timeStamp가 핸들러가 붙은 시각보다 앞서면 건너뛴다. 얼린 시계에서는 1초 옮겨야 Enter가 닿는다.
+  vi.setSystemTime(new Date(NOW.getTime() + 1000))
   input.element.dispatchEvent(
     new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
   )
