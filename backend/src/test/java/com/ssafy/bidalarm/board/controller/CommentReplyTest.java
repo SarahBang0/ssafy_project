@@ -306,6 +306,17 @@ class CommentReplyTest {
           "INVALID_INPUT",
           INVALID_MSG);
     }
+    // 글 번호가 글자이거나 Long을 넘을 때, 깨진 JSON일 때도 탈퇴한 회원까지 모두 400 (#688 리뷰)
+    String valid = "{\"content\":\"답글\"}";
+    for (String token : new String[] {owner(), access(4, 10, "OWNER")}) {
+      expectError(writeRaw("abc", valid, token), 400, "INVALID_INPUT", INVALID_MSG);
+      expectError(writeRaw("9223372036854775808", valid, token), 400, "INVALID_INPUT", INVALID_MSG);
+      expectError(
+          writeRaw(String.valueOf(POST_ID), "{\"content\":", token),
+          400,
+          "INVALID_INPUT",
+          INVALID_MSG);
+    }
     assertThat(commentCount()).isEqualTo(before);
   }
 
