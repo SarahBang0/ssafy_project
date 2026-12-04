@@ -25,6 +25,9 @@ class AreaLabel(unittest.TestCase):
             with self.subTest(title):
                 self.assertEqual(labels_for(title), want)
 
+    def test_사전규격_화면은_사전규격_라벨이_된다(self):
+        self.assertEqual(labels_for("[FR-PRESPEC-01.1] 사전규격 상세"), ["영역: 사전규격"])
+
     def test_처음_보는_영역은_코드_그대로_라벨이_된다(self):
         self.assertEqual(labels_for("[FR-REPORT-01] 보고서"), ["영역: REPORT"])
 
