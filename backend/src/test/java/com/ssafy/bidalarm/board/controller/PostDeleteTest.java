@@ -258,4 +258,26 @@ class PostDeleteTest {
     expectError(result, 404, "POST_NOT_FOUND", NOT_FOUND_MSG);
     assertThat(count(TARGET)).isZero();
   }
+
+  // 6 (#637 리뷰)
+  @Test
+  void 확인한_뒤_지우기_직전에_글쓴이가_바뀌면_404이고_글은_남는다() throws Exception {
+    // Given 서비스가 글쓴이를 확인한 뒤 DELETE를 부르기 직전에 글쓴이가 다른 회원(3)으로 바뀐다
+    doAnswer(
+            invocation -> {
+              jdbc.update("UPDATE post SET member_id = 3 WHERE id = ?", TARGET);
+              long postId = invocation.getArgument(0);
+              long memberId = invocation.getArgument(1);
+              return sqlSession.getMapper(PostMapper.class).delete(postId, memberId);
+            })
+        .when(postMapper)
+        .delete(anyLong(), anyLong());
+
+    // When
+    ResultActions result = remove(TARGET, access(2, 10, "MEMBER"));
+
+    // Then SQL 조건의 글쓴이 번호가 막는다
+    expectError(result, 404, "POST_NOT_FOUND", NOT_FOUND_MSG);
+    assertThat(count(TARGET)).isEqualTo(1);
+  }
 }
