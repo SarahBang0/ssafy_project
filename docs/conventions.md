@@ -12,7 +12,7 @@
 | 비기능 요구사항 | `NFR-번호` | `NFR-02` | 팀 → `docs/features.md` |
 | 버그 | `BUG-이슈번호` | `BUG-23` | `/fix` → GitHub 이슈 |
 
-영역 코드는 `docs/features.md`의 FR 행이 원본이다 (v2 기준: `DATA` 수집 · `ADMIN` 관리 · `BID` 공고 조회 · `USER` 회원·프로필·내 조건 · `MATCH` 맞춤 · `WATCH` 찜·메모 · `PLAN` 입찰 준비 보드 · `MYPAGE` 마이페이지 · `BOARD` 게시판 · `FOLLOW` 팔로우 · `REVIEW` 기관 리뷰 · `NOTI` 알림 · `AI`).
+영역 코드는 `docs/features.md`의 FR 행이 원본이다 (v2 기준: `DATA` 수집 · `ADMIN` 관리 · `BID` 공고 조회 · `USER` 회원·프로필·내 조건 · `MATCH` 맞춤 · `WATCH` 찜·메모 · `PLAN` 입찰 준비 보드 · `MYPAGE` 마이페이지 · `BOARD` 게시판 · `FOLLOW` 팔로우 · `REVIEW` 기관 리뷰 · `NOTI` 알림 · `AI` · `PRESPEC` 사전규격).
 `영역: …` 라벨은 GitHub가 제목의 ID를 보고 자동으로 단다 (D-67, 6장). 사람·Claude는 제목에 ID만 맞게 쓴다.
 
 ## 2. 커밋 메시지

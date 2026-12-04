@@ -93,6 +93,11 @@ https://app.notion.com/p/3fe8db061a058107a028d003f2ead2b5 (읽기 전용 보관�
   - `inqryDiv=2`를 기간만 주고 부르면 `08` 「필수값 입력 에러」, 모양은 `nkoneps.com.response.ResponseError` (샘플 `prespec/getPublicPrcureThngInfoServc__inqryDiv2-20260921-day.json`). 2는 번호 조회로 보인다 (확인 필요).
   - **본공고가 나와도 `chgDt`는 바뀌지 않는다**: 9/7 등록 241건(12/02 조회) 중 본공고 연결 208건인데 `chgDt`는 빈 값 26 · 등록 당일 200 · 그 뒤 15(1~4일 뒤). R26BD00271850은 본공고 9/21인데 `chgDt` 9/7 13:31. → 연결 값은 등록일시 구간을 다시 받아야 갱신된다 (FR-DATA-09 정한 것 4번).
   - 금액 `asignBdgtAmt` `"0"`·`"1"` 5건/241, 빈 값 0건. `bidNtceNoList` 최대 83자.
+- 사전규격 상세에 쓸 값 (2026-12-04, 방지은, `docs/samples/prespec/` 응답에서 번호가 다른 244건을 셈, FR-PRESPEC-01):
+  - 없는 값: 계약 방법, 첨부 파일 이름·형식, 나라장터 상세 화면 주소 (필드가 없다).
+  - 첨부 `specDocFileUrl1~5`: 주소만 있다. 0개 28건 · 1개 119 · 2개 60 · 3개 27 · 4개 6 · 5개 4. 지금 `pre_spec.spec_doc_url`에는 1번만 있고 나머지는 `raw_json`에 있다.
+  - 사업 기간: 납품 일수 `dlvrDaynum`(0 빼고 96건)이나 납품 기한 `dlvrTmlmtDt`(127건) 중 하나가 223건에 있다.
+  - 품목 `prdctDtlList`(`[1^8111189901^정보시스템유지관리서비스]` 모양)는 25건에만 있다.
 
 ## 5. 확인 결과
 
