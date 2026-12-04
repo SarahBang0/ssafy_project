@@ -5,7 +5,7 @@ import { getBoard } from '@/api/plans'
 import { getConditions } from '@/api/companies'
 import { getRecommendedBids, getRecommendedPreSpecs } from '@/api/recommended'
 import { getWatches } from '@/api/watches'
-import SummaryConditionsLine from '@/components/mypage/SummaryConditionsLine.vue'
+import ConditionsBar from '@/components/conditions/ConditionsBar.vue'
 import SummaryDeadlineBox from '@/components/mypage/SummaryDeadlineBox.vue'
 import SummaryPlanProgress from '@/components/mypage/SummaryPlanProgress.vue'
 import SummaryPreSpecBox from '@/components/mypage/SummaryPreSpecBox.vue'
@@ -14,8 +14,8 @@ import { useSummaryRequest } from '@/composables/useSummaryRequest'
 import { formatCollectedAt } from '@/utils/dateText'
 import { isEmptyConditions } from '@/utils/recommendedQuery'
 
-// 입찰 관리 요약 (FR-MYPAGE-01.1 틀, FR-MYPAGE-01.2 ①~③, FR-MYPAGE-01.3 ④). 들어오면 보드·찜 목록·맞춤 조건·사전규격 박스·마감 박스를 병렬로 한 번씩 부른다.
-// 구역마다 로딩·실패를 따로 가진다. 조건 응답(conditions.data)은 화면이 갖고 있어 ④의 두 박스가 빈 문구를 가를 때 같이 쓴다.
+// 입찰 관리 요약 (FR-MYPAGE-01.1 틀, FR-MYPAGE-01.2 ①②, FR-MYPAGE-01.3 ④, FR-MATCH-01.25 맞춤 조건 줄). 들어오면 보드·찜 목록·맞춤 조건·사전규격 박스·마감 박스를 병렬로 한 번씩 부른다.
+// 구역마다 로딩·실패를 따로 가진다. 조건 응답(conditions.data)은 화면이 갖고 있어 맞춤 조건 줄과 ④의 두 박스(빈 문구)가 같이 쓴다.
 const board = useSummaryRequest(() => getBoard())
 const watches = useSummaryRequest(() => getWatches({ sort: 'closeAt', size: 20 }))
 const conditions = useSummaryRequest(() => getConditions())
@@ -49,6 +49,14 @@ const conditionsState = computed(() => {
   if (conditions.phase.value !== 'ready' || conditions.data.value === null) return 'pending'
   return isEmptyConditions(conditions.data.value) ? 'empty' : 'has'
 })
+
+// 맞춤 조건 줄에서 저장하면 보낸 6키가 새 조건이다 (다시 부르지 않는다, 정한 것 43번). 그다음 두 박스만 다시 부른다 (정한 것 50번).
+// 보드·찜 목록은 다시 부르지 않는다. 저장 중 화면을 떠나면 이 화면이 사라져 saved가 오지 않는다.
+function onSaved(payload) {
+  conditions.data.value = payload
+  preSpecs.reload()
+  deadlines.reload()
+}
 </script>
 
 <template>
@@ -59,6 +67,17 @@ const conditionsState = computed(() => {
         {{ collectedText }}
       </v-chip>
     </div>
+
+    <ConditionsBar
+      data-testid="summary-conditions"
+      class="mb-8"
+      heading="always"
+      :status="conditions.phase.value"
+      :conditions="conditions.data.value"
+      :retrying="conditions.retrying.value"
+      @retry="conditions.retry"
+      @saved="onSaved"
+    />
 
     <SummaryPlanProgress
       :status="board.phase.value"
@@ -73,13 +92,6 @@ const conditionsState = computed(() => {
       :retrying="watches.retrying.value"
       @retry="watches.retry"
     />
-    <SummaryConditionsLine
-      :status="conditions.phase.value"
-      :conditions="conditions.data.value"
-      :retrying="conditions.retrying.value"
-      @retry="conditions.retry"
-    />
-
     <v-row>
       <v-col cols="12" md="6">
         <SummaryPreSpecBox

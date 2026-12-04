@@ -8,6 +8,7 @@ import { useAuthStore } from '@/stores/auth'
 // - 요청이 겹치면 마지막으로 시작한 요청의 응답만 반영한다 (앞 요청의 성공·실패는 버린다).
 // - 401인데 로그인 상태가 비었으면(인터셉터가 로그인으로 보내는 중) 오류를 띄우지 않고 로딩으로 둔다.
 // - retry()는 실패 상태일 때만, 이미 다시 부르는 중이 아닐 때만 한 번 부른다 (연타 방지).
+// - reload()는 상태와 상관없이 phase를 'loading'으로 돌리고 다시 부른다 (FR-MATCH-01.25: 조건을 저장하면 두 박스를 새로 부른다). 앞 요청의 응답은 버린다.
 export function useSummaryRequest(fetcher) {
   const auth = useAuthStore()
   const phase = ref('loading')
@@ -37,5 +38,11 @@ export function useSummaryRequest(fetcher) {
     load()
   }
 
-  return { phase, data, retrying, load, retry }
+  function reload() {
+    phase.value = 'loading'
+    retrying.value = false
+    load()
+  }
+
+  return { phase, data, retrying, load, retry, reload }
 }
