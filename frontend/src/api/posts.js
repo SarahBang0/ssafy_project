@@ -31,3 +31,11 @@ export function createPost({ category, title, content }) {
 export function updatePost(postId, { category, title, content }) {
   return http.put(`/posts/${postId}`, { category, title, content })
 }
+
+// FR-BOARD-01.11 글을 지운다. 글쓴이 본인만 된다 (Access는 인터셉터가 붙인다).
+// 인자: postId (글 번호).
+// 돌려주는 값: 인터셉터가 꺼낸 data (07 「글 지우기」 200, data는 null),
+// 오류는 ApiError (없는 글·이미 지운 글 404 POST_NOT_FOUND, 남의 글 403 FORBIDDEN, 번호 400 INVALID_INPUT, Access 없음 401 UNAUTHORIZED).
+export function deletePost(postId) {
+  return http.delete(`/posts/${postId}`)
+}
