@@ -43,7 +43,7 @@
 - 7. 시각은 `+09:00`이 붙은 ISO 8601이고 초 미만이 없다.
 - 8. 없는 글(`0`·`-1` 포함) → 404 `POST_NOT_FOUND` 「글을 찾을 수 없어요」. 숫자가 아니거나 Long을 넘는 번호 → 400 `INVALID_INPUT`.
 - 9. Access가 만료됐거나 잘못되면 401이다 (공고 상세와 같은 선택 인증, D-58).
-- 10. `SecurityConfig`에서 로그인 없이 여는 것은 `GET /api/posts/*`뿐이다 (목록 `GET /api/posts`는 BOARD-02가 연다). `POST /api/posts`와 `PUT`·`DELETE /api/posts/{postId}`는 Access가 없으면 401이다.
+- 10. `SecurityConfig`에서 로그인 없이 여는 것은 `GET /api/posts/*`뿐이다 (목록 `GET /api/posts`는 BOARD-02가 연다 → 02.1에서 열었다, #633). `POST /api/posts`와 `PUT`·`DELETE /api/posts/{postId}`는 Access가 없으면 401이다.
 - 함께 고침: `schema.sql`·`03-ERD`에 `post`, `SecurityConfig`, `ErrorCode`에 `POST_NOT_FOUND`(404), 07 명세.
 
 ### FR-BOARD-01.2 글 쓰기
@@ -134,6 +134,7 @@
 - 6. 빈 `keyword`와 공백뿐인 `keyword`는 전체 목록이다. 앞뒤 공백을 뺀 뒤 100자는 200, 101자는 400 `INVALID_INPUT`이다.
 - 7. 글쓴이의 회사명·이름·이메일에만 있는 낱말로는 찾지 못한다. 맞는 글이 없으면 200과 빈 `items`, `totalCount` 0이다.
 - 함께 고침: 07 명세.
+- 함께 볼 것 (#633 리뷰): 같은 초 순서 테스트는 SQL에서 `id DESC`를 지워도 통과한다 (H2가 `(created_at, id)` 인덱스를 거꾸로 읽어 우연히 맞음). 검색어를 붙인 목록에서 `id DESC`를 지우면 실패하는 테스트가 있는지 확인한다.
 
 ### 프론트 초안 (예진 확인 2026-12-03, 세부는 프론트 `/req`)
 - 화면 주소는 `/posts`. 조건은 주소에 남는다: `/posts?category=QUESTION&keyword=지역&page=2`. 기본값은 주소에서 뺀다. 주소 값이 틀리면 고쳐서 요청하는 규칙, 쪽 줄, 한글 조합 중 Enter, 늦게 온 응답 버리기는 공고 검색 화면과 같다 (BID.md FR-BID-02).

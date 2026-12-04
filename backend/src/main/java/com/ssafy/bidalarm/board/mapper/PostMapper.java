@@ -1,5 +1,6 @@
 package com.ssafy.bidalarm.board.mapper;
 
+import com.ssafy.bidalarm.board.dto.PostInsert;
 import com.ssafy.bidalarm.board.dto.PostListRow;
 import com.ssafy.bidalarm.board.dto.PostRow;
 import java.util.List;
@@ -16,4 +17,7 @@ public interface PostMapper {
       @Param("category") String category, @Param("limit") int limit, @Param("offset") long offset);
 
   long count(@Param("category") String category);
+
+  /** FR-BOARD-01.2 글 저장. 만든 번호는 post.id에 채운다. */
+  int insert(PostInsert post);
 }
