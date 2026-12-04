@@ -140,6 +140,7 @@
 | 2026-12-04 | #605 | (처리) 12/03 FR-BID-01.10 「마감 임박 1~2장이면 왼쪽에 붙음」 → 마감 임박 줄만 가운데 (#605) | 버그 | 처리 |
 | 2026-12-04 | FR-MATCH-01.23 | 맞춤 조건 박스(`ConditionsBar`)와 맞춤 조건 화면(`CompanyConditionsView`)이 분류 선택지를 각자 불러온다 (요청 순번·실패·다시 시도가 두 벌). 박스가 머지되고 나서 컴포저블 하나로 합친다 (MATCH 프론트 정한 것 46번) | 개선 | |
 | 2026-12-04 | BUG-602 | 같은 모양(클릭·이동 뒤 `flushPromises()` 한 번만 기다리고 바로 확인)이 `BidCard.spec.js`·`BidDetailHeader.spec.js`·`BidDetailState.spec.js`·`signupRoute.spec.js`·`loginRoute.spec.js`의 `router.currentRoute` 확인과 `PlanCard.actions.spec.js`·`CompanyConditionsView.categories.spec.js`·`CompanyProfileView.licenses.spec.js`의 「…」 메뉴 항목 찾기에 있을 수 있다 (`vi.waitFor` 없는 파일, 후보일 뿐 실패 확인 안 함). CI에서 같은 실패가 또 나오면 그 파일을 BUG-602 방식으로 고친다 | 개선 | |
+| 2026-12-04 | FR-BOARD-01.6 | 글 보기(`/posts/:postId`)의 경로 줄은 지금 「홈 > 커뮤니티 > 게시판」이고 「게시판」이 글자(`aria-current="page"`)다. 01 프론트 정한 것 7번에 글 보기 처리가 따로 없다 (리뷰 참고). 01.7에서 「게시판」을 링크로 하고 글 제목을 붙일지 정한다 | 설계 | |
 
 ## 방지은
 
