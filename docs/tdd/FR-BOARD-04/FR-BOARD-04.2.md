@@ -1,6 +1,6 @@
 # FR-BOARD-04.2 쪽 나누기·댓글 수·삭제된 자리
 
-이슈 #671 · PR (미정) (#679 위에 쌓음) · 수용 기준 [BOARD.md 「FR-BOARD-04.2」](../../requirements/BOARD.md) · 결정 D-87 · 커밋 Red ebbe3b57 / Green d2ed76a4 · `--fast`
+이슈 #671 · PR #681 (#679 위에 쌓음) · 수용 기준 [BOARD.md 「FR-BOARD-04.2」](../../requirements/BOARD.md) · 결정 D-87 · 커밋 Red ebbe3b57 / Green d2ed76a4 · `--fast`
 
 ## 빈틈 질문
 
