@@ -10,7 +10,7 @@ const { mdAndUp } = useDisplay()
 const auth = useAuthStore()
 const route = useRoute()
 
-// 로그인 후 글자 메뉴 3개 (FR-MYPAGE-01.5, D-76 1절). 1단계라 글자를 누르면 기본 화면(`to`)으로 바로 간다 (▾·패널은 2단계).
+// 로그인 후 글자 메뉴 3개 (FR-MYPAGE-01.5, D-76 1절) + 「커뮤니티」(아래). 1단계라 글자를 누르면 기본 화면(`to`)으로 바로 간다 (▾·패널은 2단계).
 // items는 360px 서랍에 묶음으로 나열된다. bases는 현재 화면이 이 묶음에 속하는지 가르는 주소, except는 묶음에서 뺄 주소다.
 // `/me/account`(내 정보 수정)는 계정 메뉴 쪽이라 「입찰 관리」 강조에서 뺀다.
 const menuGroups = [
@@ -47,6 +47,10 @@ const menuGroups = [
   },
 ]
 
+// 「커뮤니티」는 로그인 전에도 보이는 메뉴다 (FR-BOARD-01.5, D-85 1절). 묶음이 아니라 항목 하나라 items가 없고 서랍에서도 소제목이 없다.
+// 게시판 하위 주소(/posts/7 · /posts/new)에서도 강조하려고 같은 bases 방식을 쓴다. 「기관 리뷰」는 헤더에 두지 않는다 (D-84 1번).
+const communityMenu = { title: '커뮤니티', to: '/posts', bases: ['/posts'], except: [] }
+
 const isUnder = (path, base) => path === base || path.startsWith(`${base}/`)
 const isCurrent = (group) =>
   group.bases.some((base) => isUnder(route.path, base)) &&
@@ -55,6 +59,10 @@ const isCurrent = (group) =>
 const router = useRouter()
 const drawer = ref(false)
 const member = computed(() => auth.member)
+// PC 가운데 글자 메뉴. 로그인했을 때만 세 묶음이 앞에 오고, 로그인 전·복구 중(로그인 여부를 모를 때)에는 「커뮤니티」 하나다.
+const navMenus = computed(() =>
+  auth.isLoggedIn ? [...menuGroups, communityMenu] : [communityMenu],
+)
 
 // 로그아웃 (FR-USER-02.10). 스토어가 요청 한 번을 보장하고 실패해도 비우므로, 끝나면 홈으로 보낸다.
 async function handleLogout() {
@@ -71,23 +79,23 @@ async function handleLogout() {
         입찰떡
       </router-link>
 
-      <!-- 로고 바로 옆 왼쪽: 글자 메뉴. 현재 화면이 속한 묶음은 굵게 + 밑줄, aria-current="true" (묶음이라 page가 아니다) -->
-      <nav
-        v-if="mdAndUp && auth.isLoggedIn"
-        aria-label="주 메뉴"
-        class="d-flex align-center ga-1 ms-6"
-      >
-        <router-link v-for="group in menuGroups" :key="group.to" :to="group.to" custom>
+      <v-spacer />
+
+      <!-- 가운데: 글자 메뉴 (로고 ─ spacer ─ nav ─ spacer ─ 오른쪽 묶음, D-85 1절). 현재 화면이 속한 메뉴는 굵게 + 밑줄, aria-current="true" (묶음이라 page가 아니다).
+           글자와 글자 사이 28 = 버튼 안쪽 여백 8 + 버튼 사이 12 + 8 -->
+      <nav v-if="mdAndUp" aria-label="주 메뉴" class="d-flex align-center ga-3">
+        <router-link v-for="menu in navMenus" :key="menu.to" :to="menu.to" custom>
           <template #default="{ href, navigate }">
             <v-btn
               :href="href"
               variant="text"
               color="grey-darken-3"
-              :class="isCurrent(group) ? 'font-weight-bold text-decoration-underline' : undefined"
-              :aria-current="isCurrent(group) ? 'true' : undefined"
+              class="px-2"
+              :class="isCurrent(menu) ? 'font-weight-bold text-decoration-underline' : undefined"
+              :aria-current="isCurrent(menu) ? 'true' : undefined"
               @click="navigate"
             >
-              {{ group.title }}
+              {{ menu.title }}
             </v-btn>
           </template>
         </router-link>
@@ -134,31 +142,47 @@ async function handleLogout() {
 
   <v-navigation-drawer v-if="!mdAndUp" v-model="drawer" temporary location="end">
     <v-list nav>
-      <template v-if="!auth.isRestoring">
-        <template v-if="auth.isLoggedIn">
-          <template v-for="group in menuGroups" :key="group.to">
-            <v-list-subheader>{{ group.title }}</v-list-subheader>
-            <v-list-item
-              v-for="item in group.items"
-              :key="item.to"
-              :to="item.to"
-              :title="item.title"
-              exact
-              @click="drawer = false"
-            />
-          </template>
-          <v-divider class="my-2" />
-          <v-list-subheader>내 계정</v-list-subheader>
-          <!-- 서랍은 폭이 좁아 긴 이메일·회사명은 줄바꿈한다 (PC 계정 메뉴는 메뉴가 넓어져 그대로) -->
-          <div class="px-4 py-2" data-testid="drawer-account-info">
-            <div class="font-weight-bold text-break">{{ member?.name }}</div>
-            <div class="text-body-2 text-break">{{ member?.email }}</div>
-            <div class="text-body-2 text-break">{{ member?.companyName }}</div>
-          </div>
-          <v-list-item to="/me/account" title="내 정보 수정" @click="drawer = false" />
-          <v-list-item title="로그아웃" @click="handleLogout" />
+      <template v-if="!auth.isRestoring && auth.isLoggedIn">
+        <template v-for="group in menuGroups" :key="group.to">
+          <v-list-subheader>{{ group.title }}</v-list-subheader>
+          <v-list-item
+            v-for="item in group.items"
+            :key="item.to"
+            :to="item.to"
+            :title="item.title"
+            exact
+            @click="drawer = false"
+          />
         </template>
-        <template v-else>
+        <v-divider class="my-2" />
+        <!-- 소제목 없는 항목 하나 (FR-BOARD-01.5). 하위 주소(/posts/7)에서도 선택 표시라 exact 대신 isCurrent로 정한다 -->
+        <v-list-item
+          :to="communityMenu.to"
+          :title="communityMenu.title"
+          :active="isCurrent(communityMenu)"
+          @click="drawer = false"
+        />
+        <v-divider class="my-2" />
+        <v-list-subheader>내 계정</v-list-subheader>
+        <!-- 서랍은 폭이 좁아 긴 이메일·회사명은 줄바꿈한다 (PC 계정 메뉴는 메뉴가 넓어져 그대로) -->
+        <div class="px-4 py-2" data-testid="drawer-account-info">
+          <div class="font-weight-bold text-break">{{ member?.name }}</div>
+          <div class="text-body-2 text-break">{{ member?.email }}</div>
+          <div class="text-body-2 text-break">{{ member?.companyName }}</div>
+        </div>
+        <v-list-item to="/me/account" title="내 정보 수정" @click="drawer = false" />
+        <v-list-item title="로그아웃" @click="handleLogout" />
+      </template>
+      <!-- 로그인 전, 그리고 앱 시작 복구 중: 「커뮤니티」는 늘 보이고 로그인·회원가입은 복구가 끝난 뒤에만 보인다 -->
+      <template v-else>
+        <v-list-item
+          :to="communityMenu.to"
+          :title="communityMenu.title"
+          :active="isCurrent(communityMenu)"
+          @click="drawer = false"
+        />
+        <template v-if="!auth.isRestoring">
+          <v-divider class="my-2" />
           <v-list-item to="/login" title="로그인" @click="drawer = false" />
           <v-list-item to="/signup" title="회원가입" @click="drawer = false" />
         </template>

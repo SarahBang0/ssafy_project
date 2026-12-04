@@ -91,14 +91,14 @@ const pcMenuLink = (title) =>
 
 // 01.5가 「입찰 과정 보드」 글자 메뉴를 없애고 「입찰 관리」 묶음(360 서랍 소제목 아래)으로 옮겼다 (FR-MYPAGE-01.5)
 describe('FR-PLAN-01.7 AppHeader 「입찰 과정 보드」 → 「입찰 관리」 메뉴 (FR-MYPAGE-01.5)', () => {
-  it('[4] 로그인 PC: 글자 메뉴가 「맞춤 공고 · 입찰 관리 · 회사 설정」 순서이고 「입찰 과정 보드」 글자 메뉴는 없다', async () => {
+  it('[4] 로그인 PC: 글자 메뉴가 「맞춤 공고 · 입찰 관리 · 회사 설정 · 커뮤니티」 순서이고 「입찰 과정 보드」 글자 메뉴는 없다', async () => {
     await mountApp({ path: '/', restore: 'member' })
 
     expect(
       header()
         .findAll('nav a')
         .map((a) => a.text()),
-    ).toEqual(['맞춤 공고', '입찰 관리', '회사 설정'])
+    ).toEqual(['맞춤 공고', '입찰 관리', '회사 설정', '커뮤니티'])
     expect(header().text()).not.toContain('입찰 과정 보드')
     expect(header().find('a[href="/plans"]').exists()).toBe(false)
   })
@@ -153,14 +153,18 @@ describe('FR-PLAN-01.7 AppHeader 「입찰 과정 보드」 → 「입찰 관리
     expect(drawer().find('a[href="/plans"]').attributes('aria-current')).toBe('page')
   })
 
-  it('[8] 로그인 PC: 로그아웃(clear)하면 글자 메뉴가 사라지고 돋보기만 남는다', async () => {
+  it('[8] 로그인 PC: 로그아웃(clear)하면 세 메뉴가 사라지고 「커뮤니티」와 돋보기만 남는다', async () => {
     await mountApp({ path: '/', restore: 'member' })
     expect(pcMenuLink('입찰 관리'), '로그인 중에는 「입찰 관리」가 있어야 한다').toBeTruthy()
 
     auth.clear()
     await flushPromises()
 
-    expect(header().find('nav').exists()).toBe(false)
+    expect(
+      header()
+        .findAll('nav a')
+        .map((a) => a.text()),
+    ).toEqual(['커뮤니티'])
     expect(header().text()).not.toContain('입찰 관리')
     expect(header().find('button[aria-label="공고 검색"]').exists()).toBe(true)
   })
