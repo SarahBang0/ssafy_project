@@ -1,19 +1,26 @@
 package com.ssafy.bidalarm.board.controller;
 
+import com.ssafy.bidalarm.board.dto.CommentCreateRequest;
+import com.ssafy.bidalarm.board.dto.CommentItem;
 import com.ssafy.bidalarm.board.dto.CommentListResponse;
+import com.ssafy.bidalarm.board.service.CommentCreateService;
 import com.ssafy.bidalarm.board.service.CommentListService;
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 댓글 API. FR-BOARD-04.1·04.2 댓글 목록 */
+/** 댓글 API. FR-BOARD-04.1·04.2 댓글 목록, FR-BOARD-04.3 댓글 쓰기 */
 @RestController
 public class CommentController {
 
@@ -51,10 +58,23 @@ public class CommentController {
        "error": {"code": "POST_NOT_FOUND", "message": "글을 찾을 수 없어요"}}
       """;
 
-  private final CommentListService commentListService;
+  private static final String CREATED_EXAMPLE =
+      """
+      {"success": true,
+       "data": {"commentId": 13, "parentId": null, "content": "공고문 3쪽에 있어요",
+        "author": {"companyId": 4, "companyName": "가나다건설", "withdrawn": false},
+        "mine": true, "deleted": false,
+        "createdAt": "2026-12-04T10:10:00+09:00", "updatedAt": "2026-12-04T10:10:00+09:00"},
+       "error": null}
+      """;
 
-  public CommentController(CommentListService commentListService) {
+  private final CommentListService commentListService;
+  private final CommentCreateService commentCreateService;
+
+  public CommentController(
+      CommentListService commentListService, CommentCreateService commentCreateService) {
     this.commentListService = commentListService;
+    this.commentCreateService = commentCreateService;
   }
 
   @Operation(
@@ -101,5 +121,50 @@ public class CommentController {
       @RequestParam(required = false) Integer page,
       @AuthenticationPrincipal AuthMember member) {
     return ApiResponse.ok(commentListService.list(postId, page, member));
+  }
+
+  @Operation(
+      summary = "댓글 쓰기: 로그인한 회원이 글에 댓글을 쓴다",
+      description =
+          "content(비어 있지 않게, 500자까지, 받은 그대로 저장)만 받고 모르는 키는 무시한다(parentId도 아직 무시한다)."
+              + " 글쓴이는 Access 토큰의 회원이다. 확인 순서는 로그인 401, 번호가 숫자 아님·요청 본문 없음·깨진 JSON 400, 탈퇴한 회원 401, 없는 글 404, 본문 400이다."
+              + " 201과 함께 댓글 목록의 항목 하나와 같은 모양(replies 없음)을 준다.",
+      responses = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "201",
+            description = "댓글 저장됨",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "댓글", value = CREATED_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "400",
+            description = "글 번호가 숫자가 아님, 요청 본문 없음·깨진 JSON, 댓글이 비었거나 500자 초과",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "잘못된 입력", value = INVALID_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "401",
+            description = "로그인하지 않았거나 Access가 만료·잘못됨, 탈퇴한 회원",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "인증 실패", value = UNAUTHORIZED_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "404",
+            description = "글 없음",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "없음", value = NOT_FOUND_EXAMPLE)))
+      })
+  @PostMapping("/api/posts/{postId}/comments")
+  @ResponseStatus(HttpStatus.CREATED)
+  public ApiResponse<CommentItem> create(
+      @PathVariable long postId,
+      @RequestBody CommentCreateRequest request,
+      @AuthenticationPrincipal AuthMember member) {
+    return ApiResponse.ok(commentCreateService.create(postId, member, request));
   }
 }
