@@ -1,6 +1,6 @@
 # FR-BOARD-04.7 글 목록의 댓글 수
 
-이슈 #676 · PR (미정) (#700 위에 쌓음) · 수용 기준 [BOARD.md 「FR-BOARD-04.7」](../../requirements/BOARD.md) · 결정 D-87 · 커밋 Red `c1d3330d` / Green `c284b58c` · `--fast`
+이슈 #676 · PR #703 (#700 위에 쌓음) · 수용 기준 [BOARD.md 「FR-BOARD-04.7」](../../requirements/BOARD.md) · 결정 D-87 · 커밋 Red `c1d3330d` / Green `c284b58c` · `--fast`
 
 ## 빈틈 질문
 
