@@ -16,6 +16,7 @@
 - 목록 응답은 `items`·`page`·`size`·`totalCount`로 공통 페이지 컴포넌트에 넘긴다. "○시 기준"은 응답의 `collectedAt`. 공고 상세 라우트는 `/bids/:bidNo` (D-24).
 - 화면 배치는 Vuetify 그리드(`v-row`·`v-col`)로 한다. 360px는 `cols="12"`, PC는 `md`·`lg` 값으로 나눈다.
   Vuetify 컴포넌트는 자동 import라 따로 import하지 않는다 (`vite-plugin-vuetify`).
+  단, `<component :is>`로 고를 때는 `'v-row'` 같은 글자가 앱에서 풀리지 않으므로 `VRow`처럼 `vuetify/components`에서 직접 import한다 (동작만 보는 테스트는 그대로 통과하므로 배치를 보는 테스트를 하나 둔다, FR-MATCH-01.22).
 - 글꼴·Vuetify SASS 변수는 `src/styles/settings.scss` 한 곳에서 바꾼다 (D-69). 화면·컴포넌트에 `font-family`를 따로 적지 않는다.
 
 ## 규칙
