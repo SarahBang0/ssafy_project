@@ -11,6 +11,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { deletePost, getPost } from '@/api/posts'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import CommunityTitle from '@/components/community/CommunityTitle.vue'
+import PostComments from '@/components/posts/PostComments.vue'
 import { CURRENT_POST_CATEGORY_KEY } from '@/utils/communityLayout'
 import { formatExactTime } from '@/utils/dateText'
 import { splitContentLinks } from '@/utils/postContent'
@@ -181,6 +182,7 @@ function goList() {
           </v-btn>
         </div>
       </div>
+      <PostComments :post-id="post.postId" />
       <ConfirmDialog
         v-if="post.mine"
         v-model="confirmingDelete"
