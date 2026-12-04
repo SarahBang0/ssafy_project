@@ -1,5 +1,5 @@
 # FR-DATA-06.4 받은 뒤 자동으로 계산
-이슈 #687 · PR (미정, 06.3 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-06.4」](../../requirements/DATA.md) · 커밋 Red c2383f9c / Green bb7f623f · `--fast`
+이슈 #687 · PR #719 (#718 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-06.4」](../../requirements/DATA.md) · 커밋 Red c2383f9c / Green bb7f623f · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-04)
 새로 물은 것 없음. 실패한 공고를 건너뛰는 것과 수집 이력이 성공인 것은 `/req` 때 정했다 (DATA.md 정한 것 14번).
