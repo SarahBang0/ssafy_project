@@ -11,6 +11,7 @@
 // FR-BOARD-04.10 쪽 줄 아래에 쓰기 상자(로그인했을 때)나 로그인 안내(안 했을 때)를 둔다. 목록이 보이는 상태(쪽을 부르는 중 포함)에서만 그린다.
 // 등록하면 지금 아는 totalCount+1로 마지막 쪽을 구해 그 쪽을 다시 부르고(요청 번호는 그대로 쓴다), 받아 그린 뒤 새 댓글로 스크롤하고
 // 「등록했어요」를 aria-live로 알린다. 로그인이 풀리면 쓰던 글자·오류를 지운다.
+// 받은 totalCount로 구한 마지막 쪽이 부른 쪽보다 뒤면(그사이 남이 써서 밀림) 그 쪽을 한 번만 더 부른다 (등록 뒤 부르기에서만).
 // FR-BOARD-04.11 삭제되지 않은 최상위 댓글의 「답글」을 누르면 그 댓글의 답글들 맨 끝에 같은 입력 부품(「취소」 포함)이 열리고 포커스를 둔다.
 // 한 번에 한 곳만 열린다 (다른 곳을 열면 앞의 글자는 버린다). 비로그인이면 로그인 화면으로, 로그인을 되살리는 중이면 아무것도 안 한다.
 // 등록하면 { content, parentId }를 보내고, 성공하면 상자를 닫아 「답글」로 포커스를 돌린 뒤 목록을 그대로 둔 채(자리표시 없이)
@@ -61,7 +62,8 @@ let pendingScrollId = null // 등록한 댓글 번호. 목록을 받아 그린 �
 let latestRequest = 0 // 요청마다 올리는 번호. 마지막 번호의 응답만 반영한다
 
 // 쪽을 부른다. 1쪽은 page 없이 부른다. 받은 쪽이 비었는데 totalCount가 있으면 마지막 쪽을 한 번 더 부른다.
-function load(postId, requestedPage) {
+// afterSubmit(등록 뒤 부르기)이면 받은 totalCount의 마지막 쪽이 부른 쪽보다 뒤일 때도 그 쪽을 한 번만 더 부른다.
+function load(postId, requestedPage, afterSubmit = false) {
   const requestId = ++latestRequest
   getComments(postId, requestedPage > 1 ? requestedPage : undefined).then(
     (body) => {
@@ -70,6 +72,11 @@ function load(postId, requestedPage) {
       if (body.items.length === 0 && body.totalCount > 0 && requestedPage !== lastPage) {
         page.value = lastPage
         load(postId, lastPage)
+        return
+      }
+      if (afterSubmit && lastPage > requestedPage) {
+        page.value = lastPage
+        load(postId, lastPage) // 더 부르는 것은 한 번뿐이라 afterSubmit 없이 부른다
         return
       }
       comments.value = body
@@ -175,7 +182,7 @@ async function submit() {
   page.value = lastPage
   pageLoading.value = true
   pendingScrollId = created.commentId
-  load(sentPostId, lastPage)
+  load(sentPostId, lastPage, true)
   await nextTick() // 입력이 다시 열린 뒤에 포커스를 둔다
   inputRef.value?.focus()
 }
