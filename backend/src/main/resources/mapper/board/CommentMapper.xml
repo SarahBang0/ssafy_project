@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.board.mapper.CommentMapper">
+
+  <sql id="columns">
+    cm.id, cm.parent_id AS parentId, cm.content,
+    cm.member_id AS memberId, m.status AS memberStatus,
+    c.id AS companyId, c.name AS companyName,
+    cm.deleted_at AS deletedAt, cm.created_at AS createdAt, cm.updated_at AS updatedAt
+  </sql>
+
+  <select id="findTopLevel" resultType="com.ssafy.bidalarm.board.dto.CommentRow">
+    SELECT <include refid="columns"/>
+    FROM comment cm
+    JOIN member m ON m.id = cm.member_id
+    JOIN company c ON c.id = m.company_id
+    WHERE cm.post_id = #{postId} AND cm.parent_id IS NULL
+    ORDER BY cm.created_at, cm.id
+  </select>
+
+  <select id="findReplies" resultType="com.ssafy.bidalarm.board.dto.CommentRow">
+    SELECT <include refid="columns"/>
+    FROM comment cm
+    JOIN member m ON m.id = cm.member_id
+    JOIN company c ON c.id = m.company_id
+    WHERE cm.parent_id IN
+    <foreach collection="parentIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    ORDER BY cm.created_at, cm.id
+  </select>
+</mapper>

@@ -40,7 +40,8 @@ public class SecurityConfig {
                         "/api/bids",
                         "/api/bids/*",
                         "/api/posts",
-                        "/api/posts/*")
+                        "/api/posts/*",
+                        "/api/posts/*/comments")
                     .permitAll()
                     .requestMatchers("/api/**")
                     .authenticated()
