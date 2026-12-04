@@ -1,0 +1,240 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
+import { h, inject } from 'vue'
+import { RouterView, createMemoryHistory, createRouter, useRoute } from 'vue-router'
+
+import { refresh } from '@/api/auth'
+import router from '@/router'
+import CommunityLayout from '@/views/CommunityLayout.vue'
+import { CURRENT_POST_CATEGORY_KEY } from '@/utils/communityLayout'
+
+vi.mock('@/api/auth')
+
+const member = {
+  id: 1,
+  name: '홍길동',
+  email: 'a@b.com',
+  role: 'OWNER',
+  companyId: 10,
+  companyName: '테스트(주)',
+}
+
+const originalWidth = window.innerWidth
+// Vuetify display는 창 너비와 resize 이벤트를 따른다 (AppHeader.spec.js와 같은 방식).
+async function setWidth(width) {
+  window.innerWidth = width
+  window.dispatchEvent(new Event('resize'))
+  await new Promise((resolve) => setTimeout(resolve, 150))
+}
+
+let wrapper
+async function mountAt(path, width = 1280) {
+  await setWidth(width)
+  await router.push(path)
+  wrapper = mount(RouterView, { attachTo: document.body, global: { plugins: [router] } })
+  await flushPromises()
+}
+
+const lnb = () => wrapper.find('nav[aria-label="커뮤니티"]')
+const tabs = () => wrapper.find('nav[aria-label="커뮤니티 메뉴"]')
+const crumbs = () => wrapper.find('nav[aria-label="경로"]')
+// 분류 링크(전체·자유·질문·공고 이야기)와 지금 표시된 것
+const categoryLinks = (root) =>
+  root.findAll('a').filter((a) => ['전체', '자유', '질문', '공고 이야기'].includes(a.text()))
+const marked = (root) =>
+  categoryLinks(root)
+    .filter((a) => a.attributes('aria-current'))
+    .map((a) => a.text())
+const writeLinks = () => wrapper.findAll('a[href="/posts/new"]')
+
+describe('FR-BOARD-01.6 커뮤니티 틀', () => {
+  beforeEach(() => {
+    vi.mocked(refresh).mockResolvedValue({ accessToken: 'a', member })
+  })
+  afterEach(async () => {
+    wrapper?.unmount()
+    wrapper = undefined
+    await router.replace('/')
+    await setWidth(originalWidth)
+  })
+
+  it('[1][2] 960px 이상: 폭 200 LNB가 커뮤니티 → 게시판(전체·자유·질문·공고 이야기) → 기관 리뷰 → 글쓰기 → 이용 안내 순서로 있고 위쪽 탭은 없다', async () => {
+    await mountAt('/posts', 1280)
+
+    expect(lnb().element.closest('[style*="width: 200px"]')).not.toBeNull()
+    expect(tabs().exists()).toBe(false)
+    const text = wrapper.text().replace(/\s+/g, ' ')
+    const order = [
+      '커뮤니티',
+      '게시판',
+      '전체',
+      '자유',
+      '질문',
+      '공고 이야기',
+      '기관 리뷰',
+      '글쓰기',
+      '이용 안내',
+      '글에는 회사명이 보여요',
+    ].map((word) => text.indexOf(word))
+    expect(order.every((at) => at >= 0)).toBe(true)
+    expect(order).toEqual([...order].sort((a, b) => a - b))
+  })
+
+  it('[3] 분류 링크는 전체 /posts, 나머지는 /posts?category=값이다', async () => {
+    await mountAt('/posts', 1280)
+
+    expect(categoryLinks(lnb()).map((a) => [a.text(), a.attributes('href')])).toEqual([
+      ['전체', '/posts'],
+      ['자유', '/posts?category=FREE'],
+      ['질문', '/posts?category=QUESTION'],
+      ['공고 이야기', '/posts?category=BID_TALK'],
+    ])
+  })
+
+  it('[4] 목록: 주소의 category 분류에 aria-current가 붙고, 소문자·틀린 값이면 「전체」다', async () => {
+    await mountAt('/posts?category=QUESTION')
+    expect(marked(lnb())).toEqual(['질문'])
+
+    await router.push('/posts?category=free')
+    await flushPromises()
+    expect(marked(lnb())).toEqual(['전체'])
+  })
+
+  it('[4] 글 보기는 그 글의 분류(자식이 알림)를 표시하고, 다른 글(/posts/1 → /posts/2)·글쓰기 화면에서는 지운다', async () => {
+    // 01.7이 부르는 방식 그대로 inject한 함수를 부르는 자식으로 확인한다.
+    // 1번 글에서만 알린다: 2번 글은 (새 글을 불러오는 동안) 아직 알리지 않았으므로 앞 글의 분류가 남으면 안 된다.
+    const Child = {
+      setup() {
+        if (useRoute().params.postId === '1') inject(CURRENT_POST_CATEGORY_KEY)('QUESTION')
+        return () => h('h1', '글 보기')
+      },
+    }
+    const page = { render: () => h('h1', '쓰기') }
+    const testRouter = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        {
+          path: '/posts',
+          component: CommunityLayout,
+          children: [
+            { path: '', name: 'posts', component: page },
+            { path: ':postId(\\d+)', name: 'post-detail', component: Child },
+            { path: 'new', name: 'post-new', component: page },
+          ],
+        },
+      ],
+    })
+    await setWidth(1280)
+    await testRouter.push('/posts/1')
+    wrapper = mount(RouterView, { attachTo: document.body, global: { plugins: [testRouter] } })
+    await flushPromises()
+    expect(marked(lnb())).toEqual(['질문'])
+
+    await testRouter.push('/posts/2')
+    await flushPromises()
+    expect(testRouter.currentRoute.value.name).toBe('post-detail')
+    expect(marked(lnb())).toEqual([])
+    expect(wrapper.findAll('[aria-current]')).toHaveLength(1) // 경로 줄의 지금 화면 하나뿐
+
+    await testRouter.push('/posts/new')
+    await flushPromises()
+    expect(marked(lnb())).toEqual([])
+  })
+
+  it('[5] 「기관 리뷰」는 「준비 중」이 붙고 aria-disabled이며 눌러도 주소가 바뀌지 않는다', async () => {
+    await mountAt('/posts')
+
+    const review = lnb()
+      .findAll('[aria-disabled="true"]')
+      .find((el) => el.text().includes('기관 리뷰'))
+    expect(review.text()).toContain('준비 중')
+    expect(review.element.closest('a')).toBeNull()
+    await review.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe('/posts')
+  })
+
+  it('[6] LNB 「글쓰기」는 목록·글 보기에서 보이고 글쓰기·고치기에서는 숨는다', async () => {
+    await mountAt('/posts')
+    expect(writeLinks()).toHaveLength(1)
+
+    await router.push('/posts/12')
+    await flushPromises()
+    expect(writeLinks()).toHaveLength(1)
+
+    await router.push('/posts/new')
+    await flushPromises()
+    expect(writeLinks()).toHaveLength(0)
+
+    await router.push('/posts/12/edit')
+    await flushPromises()
+    expect(writeLinks()).toHaveLength(0)
+  })
+
+  it('[6] 라우트(실제 router): 비로그인으로 /posts/new에 가면 /login?redirect=/posts/new로 가고, /posts/abc는 없는 주소다', async () => {
+    vi.mocked(refresh).mockRejectedValue(new Error('쿠키 없음'))
+
+    await router.push('/posts/new')
+    expect(router.currentRoute.value.path).toBe('/login')
+    expect(router.currentRoute.value.query.redirect).toBe('/posts/new')
+
+    await router.push('/posts/abc')
+    expect(router.currentRoute.value.name).toBe('not-found')
+  })
+
+  it('[8] 경로 줄: 목록은 「게시판」만 글자, 글쓰기·고치기는 「게시판」이 링크이고 끝에 「글쓰기」·「글 수정」이 글자로 붙는다', async () => {
+    await mountAt('/posts')
+    expect(crumbs().text()).toBe('홈>커뮤니티>게시판')
+    expect(
+      crumbs()
+        .findAll('a')
+        .map((a) => a.text()),
+    ).toEqual(['홈', '커뮤니티'])
+    expect(crumbs().find('[aria-current="page"]').text()).toBe('게시판')
+
+    await router.push('/posts/new')
+    await flushPromises()
+    expect(
+      crumbs()
+        .findAll('a')
+        .map((a) => a.text()),
+    ).toEqual(['홈', '커뮤니티', '게시판'])
+    expect(crumbs().find('[aria-current="page"]').text()).toBe('글쓰기')
+
+    await router.push('/posts/12/edit')
+    await flushPromises()
+    expect(crumbs().find('[aria-current="page"]').text()).toBe('글 수정')
+  })
+
+  it('[9][10] 960px 미만: LNB 없이 위쪽 탭(게시판 · 기관 리뷰 준비 중)과 분류 칩이 나오고, 「글쓰기」는 제목 줄에 있으며 글쓰기 화면에서는 없다', async () => {
+    await mountAt('/posts?category=FREE', 600)
+
+    expect(lnb().exists()).toBe(false)
+    expect(tabs().text()).toContain('게시판')
+    expect(tabs().find('[aria-disabled="true"]').text()).toContain('준비 중')
+    expect(categoryLinks(tabs()).map((a) => a.text())).toEqual([
+      '전체',
+      '자유',
+      '질문',
+      '공고 이야기',
+    ])
+    expect(marked(tabs())).toEqual(['자유'])
+    const write = writeLinks()
+    expect(write).toHaveLength(1)
+    expect(write[0].element.parentElement.querySelector('h1').textContent).toBe('게시판')
+
+    await router.push('/posts/new')
+    await flushPromises()
+    expect(writeLinks()).toHaveLength(0)
+    expect(marked(tabs())).toEqual([])
+  })
+
+  it('[11] 틀은 h1·document.title을 정하지 않고, h1은 안쪽 화면의 것 하나뿐이다', async () => {
+    document.title = '원래 제목'
+    await mountAt('/posts/new')
+
+    const headings = wrapper.findAll('h1')
+    expect(headings.map((h) => h.text())).toEqual(['글쓰기'])
+    expect(document.title).toBe('원래 제목')
+  })
+})
