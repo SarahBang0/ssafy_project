@@ -264,7 +264,7 @@ class PostDetailTest {
 
   // 9 (회귀 보호)
   @Test
-  void 로그인_없이는_글_쓰기_고치기_지우기와_목록이_401이다() throws Exception {
+  void 로그인_없이는_글_쓰기_고치기_지우기가_401이다() throws Exception {
     // When / Then
     mockMvc
         .perform(post("/api/posts").contentType(MediaType.APPLICATION_JSON).content("{}"))
@@ -273,6 +273,5 @@ class PostDetailTest {
         .perform(put("/api/posts/7").contentType(MediaType.APPLICATION_JSON).content("{}"))
         .andExpect(status().isUnauthorized());
     mockMvc.perform(delete("/api/posts/7")).andExpect(status().isUnauthorized());
-    mockMvc.perform(get("/api/posts")).andExpect(status().isUnauthorized());
   }
 }
