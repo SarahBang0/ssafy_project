@@ -27,6 +27,21 @@ describe('FR-BOARD-01.8 splitContentLinks', () => {
     expect(splitContentLinks('https://a.com?!;:,')).toEqual([link('https://a.com'), text('?!;:,')])
   })
 
+  it('[5] 따옴표·꺾쇠·대괄호로 감싼 주소는 닫는 글자가 링크 밖이다', () => {
+    for (const [open, close] of [
+      ['"', '"'],
+      ["'", "'"],
+      ['<', '>'],
+      ['[', ']'],
+    ]) {
+      expect(splitContentLinks(`${open}https://a.com${close}.`)).toEqual([
+        text(open),
+        link('https://a.com'),
+        text(`${close}.`),
+      ])
+    }
+  })
+
   it('[5] 주소 안에 짝 (가 있는 )는 링크 안에 남는다', () => {
     const wiki = 'https://en.wikipedia.org/wiki/Foo_(bar)'
     expect(splitContentLinks(wiki)).toEqual([link(wiki)])
