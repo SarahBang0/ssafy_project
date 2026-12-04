@@ -268,3 +268,40 @@ describe('FR-BOARD-01.6 커뮤니티 틀', () => {
     expect(document.title).toBe('원래 제목')
   })
 })
+
+describe('FR-BOARD-02.5 분류 링크의 검색어', () => {
+  beforeEach(() => {
+    vi.mocked(refresh).mockResolvedValue({ accessToken: 'a', member })
+  })
+  afterEach(async () => {
+    wrapper?.unmount()
+    wrapper = undefined
+    await router.replace('/')
+    await setWidth(originalWidth)
+  })
+
+  const hrefs = (root) => categoryLinks(root).map((a) => [a.text(), a.attributes('href')])
+
+  it('[1][8] 목록에서는 LNB·360 칩의 분류 링크에 정리한 검색어가 붙고(쪽은 빠짐, 「전체」는 category 빠짐), 글쓰기 화면에서는 분류만이다', async () => {
+    await mountAt('/posts?category=FREE&keyword=%20%EA%B3%B5%EA%B3%A0%20&page=3', 1280)
+
+    expect(hrefs(lnb())).toEqual([
+      ['전체', '/posts?keyword=%EA%B3%B5%EA%B3%A0'],
+      ['자유', '/posts?category=FREE&keyword=%EA%B3%B5%EA%B3%A0'],
+      ['질문', '/posts?category=QUESTION&keyword=%EA%B3%B5%EA%B3%A0'],
+      ['공고 이야기', '/posts?category=BID_TALK&keyword=%EA%B3%B5%EA%B3%A0'],
+    ])
+
+    await router.push('/posts?keyword=abc')
+    await flushPromises()
+    expect(marked(lnb())).toEqual(['전체'])
+    expect(hrefs(lnb())[1]).toEqual(['자유', '/posts?category=FREE&keyword=abc'])
+
+    await setWidth(360)
+    expect(hrefs(tabs())[2]).toEqual(['질문', '/posts?category=QUESTION&keyword=abc'])
+
+    await router.push('/posts/new?keyword=abc')
+    await flushPromises()
+    expect(hrefs(tabs())[2]).toEqual(['질문', '/posts?category=QUESTION'])
+  })
+})

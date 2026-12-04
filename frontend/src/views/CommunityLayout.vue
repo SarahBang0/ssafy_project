@@ -3,15 +3,17 @@
 // 틀은 안쪽 화면의 제목(h1)·document.title을 정하지 않는다. 제목은 안쪽 화면이 CommunityTitle로 그린다.
 import { computed, provide, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
 import CommunityTabs from '@/components/community/CommunityTabs.vue'
 import NavLink from '@/components/layout/NavLink.vue'
 import SideNav from '@/components/layout/SideNav.vue'
 import { CURRENT_POST_CATEGORY_KEY, showsWriteButton } from '@/utils/communityLayout'
 import { POST_CATEGORIES, categoryFromQuery } from '@/utils/postCategories'
+import { parsePostsQuery, toPostsQuery } from '@/utils/postsQuery'
 
 const route = useRoute()
+const router = useRouter()
 const { mdAndUp } = useDisplay()
 
 // 글 보기가 글을 불러온 뒤 알리는 그 글의 분류. 글(postId)이나 화면이 바뀌면 지운다 (D-86 2절).
@@ -34,12 +36,17 @@ const activeCategory = computed(() => {
   return null
 })
 
+// 분류 링크는 쪽을 뺀다. 목록 화면에서만 지금 검색어(정리한 값)를 붙인다 (FR-BOARD-02.5).
+const postsLink = (category) => {
+  const keyword = route.name === 'posts' ? parsePostsQuery(route.query).keyword : undefined
+  return router.resolve({ path: '/posts', query: toPostsQuery({ category, keyword }) }).fullPath
+}
 const categoryLinks = computed(() => [
-  { key: 'ALL', label: '전체', to: '/posts' },
+  { key: 'ALL', label: '전체', to: postsLink(undefined) },
   ...POST_CATEGORIES.map(({ value, label }) => ({
     key: value,
     label,
-    to: `/posts?category=${value}`,
+    to: postsLink(value),
   })),
 ])
 const items = computed(() =>
