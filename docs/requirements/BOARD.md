@@ -151,19 +151,19 @@
 ### 확인 필요
 - 프론트 `/req`에서 예진이 정할 것: 날짜 모양.
 
-## FR-BOARD-04 댓글
+## FR-BOARD-04 댓글 (#669)
 
 상위: `features.md` 4-A (Must, 백·프론트, 필수 4). `/req` 2026-12-04 방지은. 범위(백엔드): **글 아래 댓글을 누구나 읽고, 회원이 댓글과 답글(1단계)을 쓰고, 쓴 사람만 고치고 지운다.** 결정 D-86. 화면의 수용 기준은 예진이 #659에 썼다. 새 댓글 알림은 NOTI-01이다.
 
 | ID | 세부 요구사항 | 담당 | 의존 | 크기 | 이슈 |
 |---|---|---|---|---|---|
-| FR-BOARD-04.1 | 댓글 테이블과 댓글 목록 `GET /api/posts/{postId}/comments` (로그인 없이), 답글 묶기 | 백 | BOARD-01.4 | M | |
-| FR-BOARD-04.2 | 목록의 쪽 나누기, 댓글 수, 삭제된 자리 | 백 | 04.1 | M | |
-| FR-BOARD-04.3 | 댓글 쓰기 `POST /api/posts/{postId}/comments`, 입력 규칙 | 백 | 04.1 | M | |
-| FR-BOARD-04.4 | 답글 쓰기 (같은 주소에 `parentId`), 1단계 규칙 | 백 | 04.3 | M | |
-| FR-BOARD-04.5 | 댓글 고치기 `PUT /api/comments/{commentId}`, 쓴 사람만 | 백 | 04.3 | M | |
-| FR-BOARD-04.6 | 댓글 지우기 `DELETE /api/comments/{commentId}`, 쓴 사람만 | 백 | 04.2, 04.3 | M | |
-| FR-BOARD-04.7 | 글 목록에 댓글 수 `commentCount` | 백 | 04.2, BOARD-02.2 | S | |
+| FR-BOARD-04.1 | 댓글 테이블과 댓글 목록 `GET /api/posts/{postId}/comments` (로그인 없이), 답글 묶기 | 백 | BOARD-01.4 | M | #670 |
+| FR-BOARD-04.2 | 목록의 쪽 나누기, 댓글 수, 삭제된 자리 | 백 | 04.1 | M | #671 |
+| FR-BOARD-04.3 | 댓글 쓰기 `POST /api/posts/{postId}/comments`, 입력 규칙 | 백 | 04.1 | M | #672 |
+| FR-BOARD-04.4 | 답글 쓰기 (같은 주소에 `parentId`), 1단계 규칙 | 백 | 04.3 | M | #673 |
+| FR-BOARD-04.5 | 댓글 고치기 `PUT /api/comments/{commentId}`, 쓴 사람만 | 백 | 04.3 | M | #674 |
+| FR-BOARD-04.6 | 댓글 지우기 `DELETE /api/comments/{commentId}`, 쓴 사람만 | 백 | 04.2, 04.3 | M | #675 |
+| FR-BOARD-04.7 | 글 목록에 댓글 수 `commentCount` | 백 | 04.2, BOARD-02.2 | S | #676 |
 
 구현 순서: 04.1 → 04.2 → 04.3 → 04.4 → 04.5 → 04.6 → 04.7. 04.1·04.2·04.7의 테스트는 댓글을 SQL로 넣는다. 프론트 세부는 04.8부터다.
 
