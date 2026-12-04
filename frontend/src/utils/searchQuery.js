@@ -8,7 +8,7 @@ const SORTS = ['latest', 'closeAt', 'price']
 const DATE_FORMAT = /^\d{4}-\d{2}-\d{2}$/
 
 // 같은 키가 여러 번이면 첫 값만 본다. 값이 null(`?keyword`)이거나 키가 없으면 undefined.
-function firstValue(query, key) {
+export function firstValue(query, key) {
   const value = Array.isArray(query[key]) ? query[key][0] : query[key]
   return value ?? undefined
 }
@@ -21,7 +21,7 @@ function parseText(value) {
 }
 
 // 숫자만(부호·공백 없이) 1~MAX_PAGE이면 그 수, 아니면 1
-function parsePage(value) {
+export function parsePage(value) {
   if (value === undefined || !/^[0-9]+$/.test(value)) return 1
   const page = Number(value)
   return page >= 1 && page <= MAX_PAGE ? page : 1

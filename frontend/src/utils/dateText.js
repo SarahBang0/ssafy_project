@@ -176,3 +176,16 @@ export function formatRelativeTime(value, now) {
   const year = kstParts(now).year !== p.year ? `${p.year}.` : ''
   return `${year}${p.month}.${p.day}`
 }
+
+/**
+ * 정확한 시각 글자 (목록 `<time title>`, FR-BOARD-02.4).
+ * @param {string|Date|null|undefined} value 일시(ISO 8601 또는 Date)
+ * @returns {string|null} KST 「YYYY.MM.DD HH:mm」, 읽을 수 없으면 null
+ */
+export function formatExactTime(value) {
+  const date = toDate(value)
+  if (date === null) return null
+
+  const p = kstParts(date)
+  return `${p.year}.${p.month}.${p.day} ${p.hour}:${p.minute}`
+}

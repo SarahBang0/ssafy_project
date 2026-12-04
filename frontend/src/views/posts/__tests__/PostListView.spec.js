@@ -1,0 +1,174 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { RouterView, createMemoryHistory, createRouter } from 'vue-router'
+
+import http from '@/api/http'
+import ListPagination from '@/components/ListPagination.vue'
+import PostListView from '@/views/posts/PostListView.vue'
+
+// FR-BOARD-02.4 `/posts` 목록 화면 (체크리스트 1~10, 6·11은 사람 확인)
+// http 모듈만 목이다: api/posts.js와 화면을 함께 거쳐 GET /posts?page=N 요청을 본다.
+// 라우터는 메모리 기록의 실제 vue-router이고, 시계는 Date만 고정한다.
+vi.mock('@/api/http', () => ({ default: { get: vi.fn() } }))
+
+const get = vi.mocked(http.get)
+const NOW = new Date('2026-12-03T10:00:00+09:00')
+
+function deferred() {
+  let resolve
+  const promise = new Promise((res) => {
+    resolve = res
+  })
+  return { promise, resolve }
+}
+
+function post(n, overrides = {}) {
+  return {
+    postId: n,
+    category: 'QUESTION',
+    title: `글 제목 ${n}`,
+    author: { companyId: 3, companyName: '우리정보', withdrawn: false },
+    createdAt: '2026-12-03T08:00:00+09:00',
+    ...overrides,
+  }
+}
+
+function body(overrides = {}) {
+  return { items: [post(1), post(2)], page: 1, size: 20, totalCount: 2, ...overrides }
+}
+
+let router
+let wrapper
+
+async function mountAt(path) {
+  router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/posts', name: 'posts', component: PostListView },
+      { path: '/posts/:postId(\\d+)', name: 'post-detail', component: { template: '<p />' } },
+    ],
+  })
+  await router.push(path)
+  wrapper = mount(RouterView, { global: { plugins: [router] } })
+  await flushPromises()
+}
+
+describe('FR-BOARD-02.4 게시판 목록 화면', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(NOW)
+    get.mockReset()
+    get.mockResolvedValue(body())
+  })
+  afterEach(() => {
+    wrapper?.unmount()
+    wrapper = undefined
+    vi.useRealTimers()
+  })
+
+  it.each([
+    ['[1][2] page가 없으면 1쪽', '/posts', 1],
+    ['[2] page=2147483648이면 1쪽', '/posts?page=2147483648', 1],
+    ['[2] page=3이면 3쪽', '/posts?page=3', 3],
+  ])('%s으로 GET /posts?page=N을 한 번 보낸다', async (_label, path, expected) => {
+    await mountAt(path)
+
+    expect(get).toHaveBeenCalledTimes(1)
+    expect(get).toHaveBeenCalledWith('/posts', { params: { page: expected } })
+  })
+
+  it('[3] 한 줄: 분류 배지 + 제목 / 회사명 · 상대 날짜(time datetime·title), 줄 전체가 글 링크다', async () => {
+    await mountAt('/posts')
+
+    const row = wrapper.findAll('li')[0]
+    const link = row.find('a')
+    expect(link.attributes('href')).toBe('/posts/1')
+    expect(row.find('.v-chip').text()).toBe('질문')
+    expect(row.find('.text-truncate').text()).toBe('글 제목 1')
+    expect(row.text()).toContain('우리정보')
+    expect(row.text()).toContain('2시간 전')
+    const time = row.find('time')
+    expect(time.attributes('datetime')).toBe('2026-12-03T08:00:00+09:00')
+    expect(time.attributes('title')).toBe('2026.12.03 08:00')
+  })
+
+  it('[4] 탈퇴한 글쓴이는 회사명 자리에 「탈퇴한 회원」이 보인다', async () => {
+    get.mockResolvedValue(
+      body({
+        items: [post(1, { author: { companyId: null, companyName: null, withdrawn: true } })],
+        totalCount: 1,
+      }),
+    )
+    await mountAt('/posts')
+
+    expect(wrapper.find('li').text()).toContain('탈퇴한 회원')
+  })
+
+  it('[5] 제목 아래 줄: 왼쪽 검색창(자리표시·aria-label)과 오른쪽 「전체 1,234」', async () => {
+    get.mockResolvedValue(body({ totalCount: 1234 }))
+    await mountAt('/posts')
+
+    const input = wrapper.find('input[aria-label="게시판 검색"]')
+    expect(input.attributes('placeholder')).toBe('제목·내용 검색')
+    expect(wrapper.find('h1').text()).toBe('게시판')
+    expect(wrapper.text().replace(/\s+/g, ' ')).toContain('전체 1,234')
+  })
+
+  it('[7] 쪽 줄은 총 쪽수가 2 이상일 때만 보인다', async () => {
+    get.mockResolvedValue(body({ totalCount: 20 }))
+    await mountAt('/posts')
+    expect(wrapper.find('.v-pagination').exists()).toBe(false)
+
+    wrapper.unmount()
+    get.mockResolvedValue(body({ totalCount: 21 }))
+    await mountAt('/posts')
+    expect(wrapper.find('.v-pagination').exists()).toBe(true)
+  })
+
+  it('[8] 쪽을 바꾸면 주소의 page만 바뀌고, 1쪽은 주소에서 빠지며 다른 query는 남는다', async () => {
+    get.mockResolvedValue(body({ totalCount: 100 }))
+    await mountAt('/posts?foo=bar&page=2')
+
+    wrapper.findComponent(ListPagination).vm.$emit('update:page', 4)
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ foo: 'bar', page: '4' })
+
+    wrapper.findComponent(ListPagination).vm.$emit('update:page', 1)
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ foo: 'bar' })
+  })
+
+  it('[9] 불러오는 중에는 줄 자리에 자리 표시가 보이고 건수·쪽 줄은 숨는다', async () => {
+    const pending = deferred()
+    get.mockReturnValue(pending.promise)
+    await mountAt('/posts')
+
+    expect(wrapper.findAll('.v-skeleton-loader').length).toBeGreaterThan(0)
+    expect(wrapper.find('li').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('전체')
+    expect(wrapper.find('.v-pagination').exists()).toBe(false)
+
+    pending.resolve(body({ totalCount: 100 }))
+    await flushPromises()
+    expect(wrapper.find('.v-skeleton-loader').exists()).toBe(false)
+    expect(wrapper.text()).toContain('전체')
+  })
+
+  it('[10] 응답이 뒤집혀 와도 마지막 요청의 응답만 화면에 반영한다', async () => {
+    const first = deferred()
+    const second = deferred()
+    get.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
+    await mountAt('/posts')
+    await router.push('/posts?page=2')
+    await flushPromises()
+    expect(get).toHaveBeenCalledTimes(2)
+
+    second.resolve(body({ items: [post(22, { title: '둘째 요청의 글' })], totalCount: 1 }))
+    await flushPromises()
+    first.resolve(body({ items: [post(11, { title: '첫째 요청의 글' })], totalCount: 1 }))
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('둘째 요청의 글')
+    expect(wrapper.text()).not.toContain('첫째 요청의 글')
+  })
+})
