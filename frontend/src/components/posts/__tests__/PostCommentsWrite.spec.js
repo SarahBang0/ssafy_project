@@ -283,4 +283,28 @@ describe('FR-BOARD-04.10 댓글 쓰기', () => {
     expect(wrapper.find('[role="alert"]').text()).toBe('댓글을 불러오지 못했어요')
     expect(textarea().exists()).toBe(false)
   })
+
+  it('[12] 등록 뒤 받은 totalCount의 마지막 쪽이 더 뒤면 그 쪽을 한 번 더 부르고, 거기서 새 댓글로 스크롤한다', async () => {
+    login()
+    get.mockResolvedValueOnce(pageBody([comment('첫 댓글')], 19))
+    await mountComments()
+    post.mockResolvedValue(comment('안녕하세요', 99))
+    get.mockResolvedValueOnce(pageBody([comment('남의 댓글', 50)], 22, 1, 22))
+    get.mockResolvedValueOnce(pageBody([comment('안녕하세요', 99)], 41, 2, 41))
+    await typeText('안녕하세요')
+
+    await submitButton().trigger('click')
+    await flushPromises()
+
+    expect(get).toHaveBeenCalledTimes(3)
+    expect(get).toHaveBeenNthCalledWith(2, '/posts/7/comments')
+    expect(get).toHaveBeenNthCalledWith(3, '/posts/7/comments', { params: { page: 2 } })
+    const created = wrapper.find('[data-comment-id="99"]')
+    expect(created.text()).toContain('안녕하세요')
+    expect(wrapper.find('[data-comment-id="50"]').exists()).toBe(false)
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
+    expect(scrollIntoView.mock.contexts[0]).toBe(created.element)
+    // 2쪽 응답이 또 totalCount 41(마지막 3쪽)이어도 더 부르지 않는다
+    expect(get).toHaveBeenCalledTimes(3)
+  })
 })
