@@ -1,6 +1,6 @@
 # FR-BOARD-01.3 글 고치기
 
-이슈 #626 · PR (미정) · 수용 기준 [BOARD.md 「FR-BOARD-01.3」](../../requirements/BOARD.md) · 결정 D-80 · 커밋 Red 2647972e / Green e0fd7cac · `--fast`
+이슈 #626 · PR #637 · 수용 기준 [BOARD.md 「FR-BOARD-01.3」](../../requirements/BOARD.md) · 결정 D-80 · 커밋 Red 2647972e / Green e0fd7cac · `--fast`
 
 ## 빈틈 질문
 
