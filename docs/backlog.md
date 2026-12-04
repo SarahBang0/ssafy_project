@@ -143,6 +143,7 @@
 | 2026-12-04 | FR-BOARD-01.6 | 글 보기(`/posts/:postId`)의 경로 줄은 지금 「홈 > 커뮤니티 > 게시판」이고 「게시판」이 글자(`aria-current="page"`)다. 01 프론트 정한 것 7번에 글 보기 처리가 따로 없다 (리뷰 참고). 01.7에서 「게시판」을 링크로 하고 글 제목을 붙일지 정한다 | 설계 | |
 | 2026-12-04 | BUG-661 | 전체 프론트 테스트를 Date만 2027-01-15 10:00 KST로 옮겨 돌리면 `components/conditions/__tests__/ConditionsBar.spec.js`에서 2개가 실패한다 (spec 안에 시계 고정 없음, `collectedAt` 12/02 09:00). 지금 시각으로는 통과한다. 진짜 날짜 의존인지 Date를 옮긴 탓인지 확인하지 않았다 (bug-investigator 발견). 날짜 의존이면 BUG-661처럼 시계를 고정한다 | 버그 | |
 | 2026-12-04 | BUG-661 | `MyPageSummaryView.vue:31`이 `new Date()`를 직접 써서 시계를 주입받지 않는다 (CLAUDE.md 「시계를 주입받아 고정 시각으로 테스트」). 이번에는 테스트에서 `vi.setSystemTime`으로 고정했다. 다른 화면과 같은 방식인지 보고 주입으로 바꿀지 정한다 | 개선 | |
+| 2026-12-04 | BUG-615 | 헤더 검색창 아래 「전체 공고 보기 →」(`components/layout/HeaderSearch.vue:57` router-link, `text-body-2`만)에도 색·밑줄 처리가 없어 파란 밑줄로 보일 수 있다 (BUG-615 리뷰). 글자 링크로 둘지 검정·밑줄 없이 맞출지 화면 보고 정한다 | 개선 | |
 
 ## 방지은
 
