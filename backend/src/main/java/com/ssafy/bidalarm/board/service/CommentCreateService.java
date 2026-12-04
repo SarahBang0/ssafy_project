@@ -17,7 +17,7 @@ import java.time.temporal.ChronoUnit;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
-/** 댓글 쓰기. FR-BOARD-04.3 */
+/** 댓글 쓰기. FR-BOARD-04.3·04.4 */
 @Service
 public class CommentCreateService {
 
@@ -52,9 +52,13 @@ public class CommentCreateService {
     if (request == null) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
+    if (request.parentId() != null) {
+      checkParent(postId, request.parentId());
+    }
     validator.validate(request.content());
     LocalDateTime now = LocalDateTime.now(clock.withZone(KST)).truncatedTo(ChronoUnit.SECONDS);
-    CommentInsert insert = new CommentInsert(postId, writer.memberId(), request.content(), now);
+    CommentInsert insert =
+        new CommentInsert(postId, writer.memberId(), request.content(), request.parentId(), now);
     try {
       commentMapper.insert(insert);
     } catch (DataIntegrityViolationException e) {
@@ -65,5 +69,18 @@ public class CommentCreateService {
       throw new BusinessException(ErrorCode.POST_NOT_FOUND);
     }
     return CommentItems.toItem(saved, writer, null);
+  }
+
+  private void checkParent(long postId, long parentId) {
+    CommentRow parent = commentMapper.findById(parentId);
+    if (parent == null || parent.deletedAt() != null) {
+      throw new BusinessException(ErrorCode.COMMENT_NOT_FOUND);
+    }
+    if (parent.postId() != postId) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT);
+    }
+    if (parent.parentId() != null) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT, "답글에는 답글을 달 수 없어요");
+    }
   }
 }

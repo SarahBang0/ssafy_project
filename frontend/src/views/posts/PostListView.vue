@@ -76,11 +76,13 @@ function authorName(author) {
 }
 
 // 다른 query는 그대로 두고 page만 바꾼다. 1쪽은 주소에서 뺀다.
-function goPage(next) {
+// 쪽을 바꾸면 새 쪽을 목록 위부터 보인다 (#693 리뷰). 뒤로 가기는 브라우저가 보던 자리로 돌린다.
+async function goPage(next) {
   const query = { ...route.query }
   delete query.page
   if (next !== 1) query.page = String(next)
-  router.push({ name: 'posts', query })
+  await router.push({ name: 'posts', query })
+  window.scrollTo({ top: 0 })
 }
 </script>
 

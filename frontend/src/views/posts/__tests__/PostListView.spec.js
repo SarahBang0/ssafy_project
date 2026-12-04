@@ -64,6 +64,7 @@ describe('FR-BOARD-02.4 게시판 목록 화면', () => {
     wrapper?.unmount()
     wrapper = undefined
     vi.useRealTimers()
+    vi.restoreAllMocks()
   })
 
   it.each([
@@ -125,13 +126,16 @@ describe('FR-BOARD-02.4 게시판 목록 화면', () => {
     expect(wrapper.find('.v-pagination').exists()).toBe(true)
   })
 
-  it('[8] 쪽을 바꾸면 주소의 page만 바뀌고, 1쪽은 주소에서 빠지며 다른 query는 남는다', async () => {
+  it('[8] 쪽을 바꾸면 주소의 page만 바뀌고, 1쪽은 주소에서 빠지며 다른 query는 남고, 목록 위로 올라간다', async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
     get.mockResolvedValue(body({ totalCount: 100 }))
     await mountAt('/posts?foo=bar&page=2')
+    expect(scrollTo).not.toHaveBeenCalled()
 
     wrapper.findComponent(ListPagination).vm.$emit('update:page', 4)
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ foo: 'bar', page: '4' })
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0 })
 
     wrapper.findComponent(ListPagination).vm.$emit('update:page', 1)
     await flushPromises()
