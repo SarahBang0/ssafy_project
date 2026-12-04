@@ -301,6 +301,31 @@ class BidChangeCalculatorTest {
   }
 
   @Test
+  void 첨부_이름_끝에_전각_공백만_더해지면_변경이_아니다() {
+    BidChangeSource before = withNames(List.of("a.pdf"));
+    BidChangeSource after = withNames(List.of("a.pdf　"));
+
+    List<BidChange> result = calculator.calculate(before, after);
+
+    assertThat(result).isEmpty();
+  }
+
+  @Test
+  void 첨부는_이름순이_아니라_빠진_것은_앞_차수_더해진_것은_뒤_차수의_순서로_나온다() {
+    BidChangeSource before = withNames(List.of("c.pdf", "b.pdf"));
+    BidChangeSource after = withNames(List.of("z.pdf", "a.pdf"));
+
+    List<BidChange> result = calculator.calculate(before, after);
+
+    assertThat(result)
+        .containsExactly(
+            change(BidChangeType.ATTACHMENT_REMOVED, "c.pdf", null),
+            change(BidChangeType.ATTACHMENT_REMOVED, "b.pdf", null),
+            change(BidChangeType.ATTACHMENT_ADDED, null, "z.pdf"),
+            change(BidChangeType.ATTACHMENT_ADDED, null, "a.pdf"));
+  }
+
+  @Test
   void 첨부_이름의_대소문자만_다르면_빠짐_하나와_더해짐_하나다() {
     BidChangeSource before = withNames(List.of("a.pdf"));
     BidChangeSource after = withNames(List.of("A.PDF"));
