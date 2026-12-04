@@ -134,7 +134,7 @@ describe('FR-BOARD-01.6 커뮤니티 틀', () => {
     await flushPromises()
     expect(testRouter.currentRoute.value.name).toBe('post-detail')
     expect(marked(lnb())).toEqual([])
-    expect(wrapper.findAll('[aria-current]')).toHaveLength(1) // 경로 줄의 지금 화면 하나뿐
+    expect(wrapper.findAll('[aria-current]')).toHaveLength(0) // 글 보기는 경로 줄에도 지금 화면 글자가 없다 (01.7)
 
     await testRouter.push('/posts/new')
     await flushPromises()
@@ -204,6 +204,36 @@ describe('FR-BOARD-01.6 커뮤니티 틀', () => {
     await router.push('/posts/12/edit')
     await flushPromises()
     expect(crumbs().find('[aria-current="page"]').text()).toBe('글 수정')
+  })
+
+  it('[8] 경로 줄(글 보기, 01.7): 「게시판」이 /posts 링크이고 지금 화면 글자는 없다', async () => {
+    const page = { render: () => h('h1', '글 보기') }
+    const testRouter = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        {
+          path: '/posts',
+          component: CommunityLayout,
+          children: [{ path: ':postId(\\d+)', name: 'post-detail', component: page }],
+        },
+      ],
+    })
+    await setWidth(1280)
+    await testRouter.push('/posts/12')
+    wrapper = mount(RouterView, { attachTo: document.body, global: { plugins: [testRouter] } })
+    await flushPromises()
+
+    expect(
+      crumbs()
+        .findAll('a')
+        .map((a) => [a.text(), a.attributes('href')]),
+    ).toEqual([
+      ['홈', '/'],
+      ['커뮤니티', '/posts'],
+      ['게시판', '/posts'],
+    ])
+    expect(crumbs().text()).toBe('홈>커뮤니티>게시판')
+    expect(crumbs().find('[aria-current]').exists()).toBe(false)
   })
 
   it('[9][10] 960px 미만: LNB 없이 위쪽 탭(게시판 · 기관 리뷰 준비 중)과 분류 칩이 나오고, 「글쓰기」는 제목 줄에 있으며 글쓰기 화면에서는 없다', async () => {
