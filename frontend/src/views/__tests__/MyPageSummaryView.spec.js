@@ -75,9 +75,9 @@ describe('FR-MYPAGE-01.2 구역별 로딩·실패 [2]', () => {
     wrapper = await mountSummary()
 
     expect(statusTexts(wrapper)).toEqual([
+      '맞춤 조건을 불러오는 중이에요',
       '찜한 공고 진행을 불러오는 중이에요',
       '찜한 공고를 불러오는 중이에요',
-      '맞춤 조건을 불러오는 중이에요',
     ])
     expect(wrapper.find('.retry-notice').exists()).toBe(false)
   })
@@ -189,16 +189,16 @@ describe('FR-MYPAGE-01.2 구역별 로딩·실패 [2]', () => {
 })
 
 describe('FR-MYPAGE-01.2 순서·제목 [3]', () => {
-  it('[3] h1 「입찰 관리」 아래 h2가 「찜한 공고 진행 · N건」 → 「찜한 공고 · 마감순」 → 「맞춤 조건」 → 「곧 나올 사전규격」 → 「마감이 가까운 맞춤 공고」 순서다', async () => {
+  it('[3] h1 「입찰 관리」 아래 h2가 「맞춤 조건」 → 「찜한 공고 진행 · N건」 → 「찜한 공고 · 마감순」 → 「곧 나올 사전규격」 → 「마감이 가까운 맞춤 공고」 순서다', async () => {
     mockSummaryApis({ board: boardBody([planCard(1, 'NOTICE'), planCard(2, 'NOTICE')]) })
 
     wrapper = await mountSummary()
 
     expect(wrapper.findAll('h1').map((h) => h.text())).toEqual(['입찰 관리'])
     expect(wrapper.findAll('h2').map((h) => h.text())).toEqual([
+      '맞춤 조건',
       '찜한 공고 진행 · 2건',
       '찜한 공고 · 마감순',
-      '맞춤 조건',
       '곧 나올 사전규격',
       '마감이 가까운 맞춤 공고',
     ])
@@ -211,9 +211,9 @@ describe('FR-MYPAGE-01.2 순서·제목 [3]', () => {
     wrapper = await mountSummary()
 
     expect(wrapper.findAll('h2').map((h) => h.text())).toEqual([
+      '맞춤 조건',
       '찜한 공고 진행',
       '찜한 공고 · 마감순',
-      '맞춤 조건',
       '곧 나올 사전규격',
       '마감이 가까운 맞춤 공고',
     ])

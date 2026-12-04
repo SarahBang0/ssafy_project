@@ -6,6 +6,7 @@ import { getBoard } from '@/api/plans'
 import { getConditions } from '@/api/companies'
 import { getRecommendedBids, getRecommendedPreSpecs } from '@/api/recommended'
 import { getWatches } from '@/api/watches'
+import { useAuthStore } from '@/stores/auth'
 import MyPageSummaryView from '@/views/MyPageSummaryView.vue'
 
 // FR-MYPAGE-01.2·01.3 입찰 관리 요약 화면 테스트가 같이 쓰는 도우미 (spec 파일이 아니라 모으지 않는다).
@@ -157,7 +158,20 @@ export function mockSummaryApis({ board, watches, conditions, preSpecs, deadline
   )
 }
 
-export async function mountSummary() {
+// 대표(OWNER)로 본 화면: 맞춤 조건 줄의 「조건 바꾸기」·「조건 정하기」 버튼은 대표에게만 있다 (MATCH 정한 것 42번). 로그인 토큰은 두지 않는다.
+export function setOwner() {
+  useAuthStore().setMember({
+    id: 1,
+    name: '홍길동',
+    email: 'a@b.com',
+    role: 'OWNER',
+    companyId: 10,
+    companyName: '테스트(주)',
+  })
+}
+
+// attach: true면 문서에 붙여 그린다 (박스 폼의 입력·포커스를 쓰는 테스트)
+export async function mountSummary({ attach = false } = {}) {
   const blank = { render: () => null }
   const router = createRouter({
     history: createMemoryHistory(),
@@ -173,7 +187,10 @@ export async function mountSummary() {
   })
   router.push('/')
   await router.isReady()
-  const wrapper = mount(MyPageSummaryView, { global: { plugins: [router] } })
+  const wrapper = mount(MyPageSummaryView, {
+    attachTo: attach ? document.body : undefined,
+    global: { plugins: [router] },
+  })
   await flushPromises()
   return wrapper
 }
@@ -181,4 +198,9 @@ export async function mountSummary() {
 // 구역 찾기 (data-testid: summary-plan · summary-watches · summary-conditions · summary-pre-specs · summary-deadlines)
 export const section = (wrapper, name) => wrapper.find(`[data-testid="summary-${name}"]`)
 
-export const statusTexts = (wrapper) => wrapper.findAll('[role="status"]').map((e) => e.text())
+// 글자가 빈 role=status는 뺀다: 맞춤 조건 줄(ConditionsBar)의 「조건을 저장했어요」 자리는 읽기 프로그램이 알리려고 늘 비워 둔 채 있다 (FR-MATCH-01.25)
+export const statusTexts = (wrapper) =>
+  wrapper
+    .findAll('[role="status"]')
+    .map((e) => e.text())
+    .filter((text) => text !== '')
