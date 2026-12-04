@@ -10,4 +10,5 @@ public record PostListRow(
     String memberStatus,
     Long companyId,
     String companyName,
-    LocalDateTime createdAt) {}
+    LocalDateTime createdAt,
+    long commentCount) {}

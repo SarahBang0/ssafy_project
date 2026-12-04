@@ -51,7 +51,8 @@ public class PostListService {
                         r.category(),
                         r.title(),
                         PostAuthor.of(r.memberStatus(), r.companyId(), r.companyName()),
-                        r.createdAt()))
+                        r.createdAt(),
+                        r.commentCount()))
             .toList();
     return new PostListResponse(items, page, size, postMapper.count(category, keywords));
   }
