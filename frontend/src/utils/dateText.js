@@ -140,6 +140,17 @@ export function formatRejoinDate(value) {
   return `${match[1]}년 ${Number(match[2])}월 ${Number(match[3])}일`
 }
 
+const MS_PER_MINUTE = 60_000
+const MS_PER_HOUR = 3_600_000
+// 이 날수 이상 지나면 「N일 전」 대신 날짜로 보인다
+const RELATIVE_DAYS_LIMIT = 7
+
+/** KST 연·월·일만 남긴 UTC 자정 시각(ms). 두 값을 빼면 시간대·DST에 기대지 않는 달력 날짜 차이가 된다. */
+function kstDayMs(date) {
+  const p = kstParts(date)
+  return Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day))
+}
+
 /**
  * 목록의 상대 날짜 글자 (FR-BOARD-02.3). 모든 계산은 KST 기준.
  * @param {string|Date|null|undefined} value 글 쓴 시각(ISO 8601 또는 Date)
@@ -147,8 +158,21 @@ export function formatRejoinDate(value) {
  * @returns {string|null} 「방금 전」「N분 전」「N시간 전」「어제」「N일 전」「MM.DD」「YYYY.MM.DD」, 읽을 수 없으면 null
  */
 export function formatRelativeTime(value, now) {
-  // 빈 껍데기 (Red). 구현은 Green 단계에서.
-  void value
-  void now
-  return undefined
+  const date = toDate(value)
+  if (date === null) return null
+
+  // 1분 미만(미래 포함)은 날짜와 상관없이 「방금 전」, 60분 미만은 날짜가 달라도 「N분 전」
+  const elapsedMs = now.getTime() - date.getTime()
+  if (elapsedMs < MS_PER_MINUTE) return '방금 전'
+  if (elapsedMs < MS_PER_HOUR) return `${Math.floor(elapsedMs / MS_PER_MINUTE)}분 전`
+
+  // 60분 이상부터는 KST 달력 날짜 차이로 센다
+  const days = (kstDayMs(now) - kstDayMs(date)) / MS_PER_DAY
+  if (days === 0) return `${Math.floor(elapsedMs / MS_PER_HOUR)}시간 전`
+  if (days === 1) return '어제'
+  if (days < RELATIVE_DAYS_LIMIT) return `${days}일 전`
+
+  const p = kstParts(date)
+  const year = kstParts(now).year !== p.year ? `${p.year}.` : ''
+  return `${year}${p.month}.${p.day}`
 }
