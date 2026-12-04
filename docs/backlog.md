@@ -137,6 +137,7 @@
 | 2026-12-03 | FR-USER-03 | 위 2026-12-02 FR-USER-04 「구성원 읽기 전용 화면」 줄에 회사 프로필(`/company`)도 넣는다. 지금은 구성원도 대표와 같은 폼을 보고 저장할 때 403 「대표만 수정할 수 있어요」로만 알린다 (USER.md 회사 프로필 프론트 정한 것 34번, #500 지은 리뷰 참고) | 기능 | |
 | 2026-12-03 | FR-MYPAGE-01 | 공고 검색(02)·맞춤 공고(09)·찜한 공고(10)·입찰 관리 요약의 찜한 공고(12)를 와이어프레임대로 줄 목록으로 바꾼다 (06 「목록 모양」, 12/03 오후 예진). 12/4 뒤 네 화면을 한 번에 하고 360px은 카드 그대로다. 그 전까지는 그림은 줄, 화면은 카드다. (Figma 10 「○시 기준」은 #550에서 반영) (#535 지은 리뷰 참고 1·2). 06 내 정보 전체 폭(내 정보 2열 · 비밀번호 칸 세 개 한 줄 · 탈퇴 한 줄)도 이때 같이 바꾼다 (12/03 예진, MYPAGE-01.1 `/ui`) | 기능 | |
 | 2026-12-04 | FR-MATCH-01.23 | 맞춤 조건 박스(`ConditionsBar`)와 맞춤 조건 화면(`CompanyConditionsView`)이 분류 선택지를 각자 불러온다 (요청 순번·실패·다시 시도가 두 벌). 박스가 머지되고 나서 컴포저블 하나로 합친다 (MATCH 프론트 정한 것 46번) | 개선 | |
+| 2026-12-04 | BUG-602 | 같은 모양(클릭·이동 뒤 `flushPromises()` 한 번만 기다리고 바로 확인)이 `BidCard.spec.js`·`BidDetailHeader.spec.js`·`BidDetailState.spec.js`·`signupRoute.spec.js`·`loginRoute.spec.js`의 `router.currentRoute` 확인과 `PlanCard.actions.spec.js`·`CompanyConditionsView.categories.spec.js`·`CompanyProfileView.licenses.spec.js`의 「…」 메뉴 항목 찾기에 있을 수 있다 (`vi.waitFor` 없는 파일, 후보일 뿐 실패 확인 안 함). CI에서 같은 실패가 또 나오면 그 파일을 BUG-602 방식으로 고친다 | 개선 | |
 
 ## 방지은
 
