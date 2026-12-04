@@ -124,3 +124,33 @@ describe('FR-MYPAGE-01.2 ① 찜한 공고 진행 [5]', () => {
     expect(barActive()).toEqual(['false', 'false', 'false', 'false', 'false'])
   })
 })
+
+// BUG-682: 360px에서 「사전규격 0」만 두 줄로 나뉘던 문제. jsdom은 줄바꿈을 계산하지 못해 구조로 확인한다.
+describe('BUG-682 찜한 공고 진행 칸 글자', () => {
+  it('[BUG-682] 다섯 칸 모두 이름과 숫자가 따로 감싸여 있어 좁은 폭에서 같은 모양으로 두 줄이 되고, 칸 글자는 「사전규격 0」처럼 한 덩어리다', async () => {
+    // Given: 공고 2·준비 1인 보드
+    mockSummaryApis({
+      board: boardBody([planCard(1, 'NOTICE'), planCard(2, 'PREP'), planCard(3, 'NOTICE')]),
+    })
+
+    // When
+    wrapper = await mountSummary()
+
+    // Then: 다섯 칸 모두 이름 요소·숫자 요소가 하나씩이고, 칸 글자는 공백 하나로 이어 읽힌다
+    const stages = plan().findAll('[data-testid="plan-stage"]')
+    expect(stages).toHaveLength(5)
+    const names = stages.map((s) => s.findAll('[data-testid="plan-stage-name"]'))
+    const counts = stages.map((s) => s.findAll('[data-testid="plan-stage-count"]'))
+    expect(names.map((found) => found.length)).toEqual([1, 1, 1, 1, 1])
+    expect(counts.map((found) => found.length)).toEqual([1, 1, 1, 1, 1])
+    expect(names.map(([name]) => name?.text())).toEqual([
+      '사전규격',
+      '공고',
+      '준비',
+      '투찰',
+      '결과',
+    ])
+    expect(counts.map(([count]) => count?.text())).toEqual(['0', '2', '1', '0', '0'])
+    expect(stageTexts()).toEqual(['사전규격 0', '공고 2', '준비 1', '투찰 0', '결과 0'])
+  })
+})

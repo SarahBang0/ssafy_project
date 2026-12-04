@@ -535,17 +535,34 @@ Access 필요. 글쓴이 본인만 지울 수 있다. 지운 글은 되돌릴 �
 - 확인 순서: Access 없음·만료 401 → 번호가 숫자 아님 400 → 탈퇴한 회원 401 → 없는 글·이미 지운 글 404 → 남의 글 403.
 - 같은 글을 동시에 두 번 지우면 하나는 200, 하나는 404다.
 
-### 댓글 목록 `GET /api/posts/{postId}/comments` (BOARD-04.1, D-80·D-87)
+### 댓글 목록 `GET /api/posts/{postId}/comments?page=` (BOARD-04.1·04.2, D-80·D-87)
 
 비로그인 공개 (선택 인증). 글 하나의 최상위 댓글과 그 답글을 준다. 댓글 쓰기·고치기·지우기는 Access가 있어야 한다 (BOARD-04.3~04.6). 글은 「글 보기」 절.
 
-- 응답 `data`: `{ items }`. 쪽 나누기와 댓글 수는 BOARD-04.2에서 더한다.
+- 응답 `data`: `{ items, page, size, totalCount, commentCount }`. `page`는 요청한 쪽(기본 1), `size`는 늘 20이다 (`size`는 받지 않고 보내도 무시한다).
+- `totalCount`는 보이는 최상위 댓글 수(지운 자리 포함), `commentCount`는 그 글의 지우지 않은 댓글과 답글 수다. 두 수는 어느 쪽을 불러도 같다. 없는 쪽은 `items: []`다.
+- 지운 댓글은 지우지 않은 답글이 하나라도 남아 있을 때만 자리로 나온다 (`deleted: true`, `content`·`author`·`createdAt`·`updatedAt`은 `null`, `mine`은 `false`, 키는 그대로, 남은 답글은 `replies`에). 남은 답글이 없으면 목록에서 빠지고 `commentCount`에서도 빠진다. 지운 답글은 나오지 않는다.
 - `items[]`는 최상위 댓글이고, 한 줄은 `{ commentId, parentId, content, author, mine, deleted, createdAt, updatedAt, replies }`다. `replies[]`는 그 댓글의 답글이고 같은 키에서 `replies`만 없다.
 - `parentId`는 최상위면 `null`, 답글이면 부모 댓글 번호다. 최상위에는 `replies`가 늘 있고 답글이 없으면 `[]`다. 답글은 한 단계뿐이다.
 - `author`·`mine`은 「글 보기」와 같다 (회사명만 보이고 이름·이메일은 없다. 탈퇴한 회원은 `{ null, null, true }`, `mine`은 쓴 회원이 볼 때만 `true`). `deleted`는 지운 댓글이면 `true`다.
 - `content`는 저장된 글자 그대로다. 시각은 `2026-12-04T10:00:00+09:00` 모양이다.
 - 정렬은 최상위와 답글 모두 `createdAt` 오름차순, 같은 초면 `commentId`가 작은 것 먼저다. 고쳐도 순서는 그대로다.
-- 오류: 없는 글 404 `POST_NOT_FOUND`, 숫자가 아니거나 Long을 넘는 번호 400 `INVALID_INPUT`, Access가 만료·잘못되면 401 `UNAUTHORIZED`.
+- 오류: 없는 글 404 `POST_NOT_FOUND`, 숫자가 아니거나 Long을 넘는 글 번호와 숫자가 아니거나 1보다 작거나 int를 넘는 `page` 400 `INVALID_INPUT`(글이 있는지보다 먼저 본다. `page=`처럼 비면 1쪽), Access가 만료·잘못되면 401 `UNAUTHORIZED`.
+
+### 댓글 쓰기 `POST /api/posts/{postId}/comments` (BOARD-04.3, D-80·D-87)
+
+Access 필요. 대표·구성원 모두 쓸 수 있다. 201과 「댓글 목록」의 `items[]` 한 줄과 같은 모양(`replies` 없음)을 주고 `mine`은 `true`, `deleted`는 `false`, `parentId`는 `null`이다. 글쓴이는 Access의 회원이다.
+
+| 요청 필드 | 규칙 | 틀리면 (400 `INVALID_INPUT`) |
+|---|---|---|
+| `content` | 공백·줄바꿈뿐이거나 없으면 안 된다 | 「댓글을 입력해 주세요」 |
+| | 500자까지. 앞뒤 공백·줄바꿈·HTML 글자도 받은 그대로 저장한다 | 「댓글은 500자까지 쓸 수 있어요」 |
+
+- 글자는 코드포인트로 센다 (이모지 1자, `\r\n`은 2자).
+- `memberId`·`commentId`·`createdAt`·`author` 같은 다른 필드는 무시한다. `parentId`도 04.4(답글 쓰기) 전에는 보내도 무시되고 늘 최상위 댓글로 저장된다. `createdAt`과 `updatedAt`은 서버 시각(초 미만 자름)이고 서로 같다.
+- 같은 요청을 두 번 보내면 댓글이 두 개 생긴다 (화면이 보내는 동안 버튼을 막는다).
+- 오류: 글 번호가 숫자가 아님(Long을 넘음 포함)·요청 본문 없음·깨진 JSON·입력 규칙 위반 400 `INVALID_INPUT`, Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 없는 글 404 `POST_NOT_FOUND` 「글을 찾을 수 없어요」. 저장하는 사이 글이 지워져도 404다.
+- 확인 순서: Access 없음·만료 401 → 글 번호가 숫자 아님·요청 본문 없음·깨진 JSON 400 → 탈퇴한 회원 401 → 없는 글 404 → 본문 입력 400.
 
 ## 2차 API
 
@@ -554,7 +571,7 @@ Access 필요. 글쓴이 본인만 지울 수 있다. 지운 글은 되돌릴 �
 | 게시글 목록 (응답은 「글 목록」 절, `keyword` 포함) | GET | `/api/posts?category=&keyword=&page=&size=` | — | BOARD-02 |
 | 게시글 작성 (「글 쓰기」 절) | POST | `/api/posts` | ✅ | BOARD-01 |
 | 게시글 상세·수정·삭제 | GET / PUT / DELETE | `/api/posts/{postId}` (상세 응답은 「글 보기」 절, 수정은 「글 고치기」 절, 삭제는 「글 지우기」 절) | 수정·삭제 ✅ | BOARD-01 |
-| 댓글 목록·작성 (목록 응답은 「댓글 목록」 절) | GET / POST | `/api/posts/{postId}/comments` | 작성 ✅ | BOARD-04 |
+| 댓글 목록·작성 (목록 응답은 「댓글 목록」 절, 작성은 「댓글 쓰기」 절) | GET / POST | `/api/posts/{postId}/comments` | 작성 ✅ | BOARD-04 |
 | 댓글 수정·삭제 | PUT / DELETE | `/api/comments/{commentId}` | ✅ | BOARD-04 |
 | 공고 관련 글 (Should) | GET | `/api/bids/{bidNo}/posts` | — | BID-04 |
 | 팔로우 / 취소 | POST / DELETE | `/api/companies/{companyId}/follow` | ✅ | FOLLOW-01 |

@@ -370,4 +370,12 @@ describe('FR-WATCH-03.6 WatchCard', () => {
     expect(titleClasses).not.toContain('text-truncate')
     expect(titleClasses).not.toContain('text-no-wrap')
   })
+
+  it('[BUG-615] 입찰 공고 제목 링크는 watch-card__link 클래스로 검색 카드처럼 검정·밑줄 없이 보인다', () => {
+    const w = mountCard()
+
+    const link = w.find('a')
+    expect(link.attributes('href')).toBe(`/bids/${BID_NO}`)
+    expect(link.classes()).toContain('watch-card__link')
+  })
 })
