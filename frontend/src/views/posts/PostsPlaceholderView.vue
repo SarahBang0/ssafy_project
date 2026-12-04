@@ -1,7 +1,6 @@
 <script setup>
 // 커뮤니티 안쪽 화면 자리 (FR-BOARD-01.6, D-86 1절). 진짜 화면이 나올 때까지 제목과 안내 한 줄만 보인다.
-// 자식 라우트 둘이 이 화면을 쓴다 (목록 /posts는 FR-BOARD-02.4가 PostListView로, 글 보기는 FR-BOARD-01.7이 PostDetailView로 바꿨다). 각 세부가 자기 자리를 진짜 화면으로 바꾼다:
-//  - /posts/new (post-new)     → FR-BOARD-01.9 글쓰기
+// 자식 라우트 하나가 이 화면을 쓴다 (목록 /posts는 FR-BOARD-02.4가 PostListView로, 글 보기는 FR-BOARD-01.7이 PostDetailView로, 글쓰기는 FR-BOARD-01.9가 PostNewView로 바꿨다). 남은 자리는 진짜 화면이 나올 때 바꾼다:
 //  - /posts/:postId/edit (post-edit) → FR-BOARD-01.10 글 수정
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
@@ -9,11 +8,7 @@ import { useRoute } from 'vue-router'
 import CommunityTitle from '@/components/community/CommunityTitle.vue'
 
 const route = useRoute()
-const title = computed(
-  () =>
-    ({ 'post-detail': '글 보기', 'post-new': '글쓰기', 'post-edit': '글 수정' })[route.name] ??
-    '게시판',
-)
+const title = computed(() => ({ 'post-edit': '글 수정' })[route.name] ?? '게시판')
 </script>
 
 <template>
