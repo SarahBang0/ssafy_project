@@ -136,6 +136,12 @@
 | 2026-12-03 | FR-USER-03.10 | 서버 공백 범위(`Character.isWhitespace`)로 앞뒤를 지우는 함수가 `utils/companyProfileForm.js`에도 생겨 네 곳(`WatchMemoLine.vue`·`utils/planChecklistTitle.js`·`utils/conditionForm.js`·이 파일)이 됐다. 2026-12-02 FR-USER-04 줄(공통 유틸로 합치기)에 이 파일도 넣는다 (TDD 기록 빈틈 질문 A) | 개선 | |
 | 2026-12-03 | FR-USER-03 | 위 2026-12-02 FR-USER-04 「구성원 읽기 전용 화면」 줄에 회사 프로필(`/company`)도 넣는다. 지금은 구성원도 대표와 같은 폼을 보고 저장할 때 403 「대표만 수정할 수 있어요」로만 알린다 (USER.md 회사 프로필 프론트 정한 것 34번, #500 지은 리뷰 참고) | 기능 | |
 | 2026-12-03 | FR-MYPAGE-01 | 공고 검색(02)·맞춤 공고(09)·찜한 공고(10)·입찰 관리 요약의 찜한 공고(12)를 와이어프레임대로 줄 목록으로 바꾼다 (06 「목록 모양」, 12/03 오후 예진). 12/4 뒤 네 화면을 한 번에 하고 360px은 카드 그대로다. 그 전까지는 그림은 줄, 화면은 카드다. (Figma 10 「○시 기준」은 #550에서 반영) (#535 지은 리뷰 참고 1·2). 06 내 정보 전체 폭(내 정보 2열 · 비밀번호 칸 세 개 한 줄 · 탈퇴 한 줄)도 이때 같이 바꾼다 (12/03 예진, MYPAGE-01.1 `/ui`) | 기능 | |
+| 2026-12-04 | (12/04 2차 와이어프레임 회의, D-84 5번) | 검사한 공고만 목록에 판정 배지 표시 (3차 후보). 2차는 「우리 회사 자격 검사」 결과를 공고 상세에만 보인다. 한 번 검사한 공고는 목록 카드에도 충족·미충족·확인 필요 배지를 붙일지 정한다 | 기능 | |
+| 2026-12-04 | #605 | (처리) 12/03 FR-BID-01.10 「마감 임박 1~2장이면 왼쪽에 붙음」 → 마감 임박 줄만 가운데 (#605) | 버그 | 처리 |
+| 2026-12-04 | FR-MATCH-01.23 | 맞춤 조건 박스(`ConditionsBar`)와 맞춤 조건 화면(`CompanyConditionsView`)이 분류 선택지를 각자 불러온다 (요청 순번·실패·다시 시도가 두 벌). 박스가 머지되고 나서 컴포저블 하나로 합친다 (MATCH 프론트 정한 것 46번) | 개선 | |
+| 2026-12-04 | BUG-602 | 같은 모양(클릭·이동 뒤 `flushPromises()` 한 번만 기다리고 바로 확인)이 `BidCard.spec.js`·`BidDetailHeader.spec.js`·`BidDetailState.spec.js`·`signupRoute.spec.js`·`loginRoute.spec.js`의 `router.currentRoute` 확인과 `PlanCard.actions.spec.js`·`CompanyConditionsView.categories.spec.js`·`CompanyProfileView.licenses.spec.js`의 「…」 메뉴 항목 찾기에 있을 수 있다 (`vi.waitFor` 없는 파일, 후보일 뿐 실패 확인 안 함). CI에서 같은 실패가 또 나오면 그 파일을 BUG-602 방식으로 고친다 | 개선 | |
+| 2026-12-04 | BUG-661 | 전체 프론트 테스트를 Date만 2027-01-15 10:00 KST로 옮겨 돌리면 `components/conditions/__tests__/ConditionsBar.spec.js`에서 2개가 실패한다 (spec 안에 시계 고정 없음, `collectedAt` 12/02 09:00). 지금 시각으로는 통과한다. 진짜 날짜 의존인지 Date를 옮긴 탓인지 확인하지 않았다 (bug-investigator 발견). 날짜 의존이면 BUG-661처럼 시계를 고정한다 | 버그 | |
+| 2026-12-04 | BUG-661 | `MyPageSummaryView.vue:31`이 `new Date()`를 직접 써서 시계를 주입받지 않는다 (CLAUDE.md 「시계를 주입받아 고정 시각으로 테스트」). 이번에는 테스트에서 `vi.setSystemTime`으로 고정했다. 다른 화면과 같은 방식인지 보고 주입으로 바꿀지 정한다 | 개선 | |
 
 ## 방지은
 

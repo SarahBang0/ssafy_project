@@ -13,6 +13,7 @@ import {
   recommendedBidItem,
   recommendedBidsBody,
   section,
+  setOwner,
 } from './mypageSummaryTestHelpers'
 
 // FR-MYPAGE-01.3 수용 기준 8번: 두 박스의 빈 문구 (조건 상태로 가른다)
@@ -28,6 +29,7 @@ let wrapper
 
 beforeEach(() => {
   freezeNow()
+  setOwner()
   mockSummaryApis()
 })
 
@@ -156,7 +158,7 @@ describe('FR-MYPAGE-01.3 빈 문구 [8]', () => {
     expect(wrapper.text()).not.toContain('확인하는 중이에요')
   })
 
-  it('[8] 「맞춤 조건」 버튼이 박스 안에 없다 (조건 바꾸기는 ③ 줄에만 있다)', async () => {
+  it('[8] 「맞춤 조건」 버튼이 박스 안에 없다 (「조건 바꾸기 ▾」는 맞춤 조건 줄에만 있다)', async () => {
     mockSummaryApis({
       conditions: conditionsBody(),
       preSpecs: preSpecsBody([]),
@@ -169,6 +171,26 @@ describe('FR-MYPAGE-01.3 빈 문구 [8]', () => {
       expect(box.findAll('a').some((a) => a.attributes('href') === '/company/conditions')).toBe(
         false,
       )
+      expect(box.text()).not.toContain('조건 바꾸기')
+    }
+    // 버튼은 맞춤 조건 줄에만 있다 (조건이 비었으면 「조건 정하기」, 있으면 「조건 바꾸기 ▾」)
+    expect(section(wrapper, 'conditions').find('[data-testid="conditions-toggle"]').text()).toBe(
+      '조건 정하기',
+    )
+    wrapper.unmount()
+
+    mockSummaryApis({
+      conditions: conditionsBody({ includeKeywords: ['챗봇'] }),
+      preSpecs: preSpecsBody([]),
+      deadlines: recommendedBidsBody([]),
+    })
+    wrapper = await mountSummary()
+    expect(section(wrapper, 'conditions').find('[data-testid="conditions-toggle"]').text()).toBe(
+      '조건 바꾸기',
+    )
+    for (const box of [preSpecs(), deadlines()]) {
+      expect(box.text()).not.toContain('조건 바꾸기')
+      expect(box.find('button').exists()).toBe(false)
     }
   })
 })

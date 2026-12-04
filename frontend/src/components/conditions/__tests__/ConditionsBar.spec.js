@@ -1,0 +1,361 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createMemoryHistory, createRouter } from 'vue-router'
+
+import ApiError from '@/api/ApiError'
+import { getCategories } from '@/api/categories'
+import { saveConditions } from '@/api/companies'
+import ConditionBadges from '@/components/conditions/ConditionBadges.vue'
+import ConditionsBar from '@/components/conditions/ConditionsBar.vue'
+import { useAuthStore } from '@/stores/auth'
+
+vi.mock('@/api/companies')
+vi.mock('@/api/categories')
+
+// FR-MATCH-01.23 맞춤 조건 줄 (화면 체크리스트 1~11). 박스 안 폼의 칸·검사는 01.22 테스트가 본다.
+const EMPTY = {
+  includeKeywords: [],
+  excludeKeywords: [],
+  budgetMin: null,
+  budgetMax: null,
+  categories: [],
+  negotiationOnly: false,
+}
+const SAVED = { ...EMPTY, includeKeywords: ['챗봇', '유지관리'], budgetMin: 50000000 }
+const GROUPS = {
+  groups: [{ largeName: '소프트웨어', categories: [{ name: '응용소프트웨어', count: 12 }] }],
+  collectedAt: '2026-12-02T09:00:00+09:00',
+}
+
+function deferred() {
+  let resolve
+  let reject
+  const promise = new Promise((res, rej) => {
+    resolve = res
+    reject = rej
+  })
+  return { promise, resolve, reject }
+}
+
+function login(role = 'OWNER') {
+  useAuthStore().setLogin({ accessToken: 'access', member: role ? { name: '홍길동', role } : null })
+}
+
+let wrapper
+function mountBar(props = {}) {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/', component: { render: () => null } }],
+  })
+  wrapper = mount(ConditionsBar, {
+    attachTo: document.body,
+    props: { status: 'ready', conditions: SAVED, ...props },
+    global: { plugins: [router] },
+  })
+  return wrapper
+}
+
+const toggle = () => wrapper.find('[data-testid="conditions-toggle"]')
+const box = () => wrapper.find('[data-testid="conditions-box"]')
+const buttonByText = (text) => wrapper.findAll('button').find((b) => b.text() === text)
+const includeInput = () => wrapper.find('#conditions-include-keyword')
+async function openBox() {
+  await toggle().trigger('click')
+  await flushPromises()
+}
+function pressKey(target, key) {
+  target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+}
+
+describe('ConditionsBar (FR-MATCH-01.23)', () => {
+  beforeEach(() => {
+    vi.mocked(getCategories).mockReset()
+    vi.mocked(getCategories).mockResolvedValue(GROUPS)
+    vi.mocked(saveConditions).mockReset()
+    vi.mocked(saveConditions).mockResolvedValue(undefined)
+    login('OWNER')
+  })
+
+  afterEach(() => {
+    wrapper?.unmount()
+    document.body.innerHTML = ''
+  })
+
+  it('[1] 조건이 있으면 배지(dimmedKinds 그대로)와 「조건 바꾸기」 버튼이 있고 aria-expanded는 false, aria-controls는 박스 id다', async () => {
+    mountBar({ dimmedKinds: ['category'] })
+
+    const badges = wrapper.findComponent(ConditionBadges)
+    expect(badges.exists()).toBe(true)
+    expect(badges.props('conditions')).toEqual(SAVED)
+    expect(badges.props('dimmedKinds')).toEqual(['category'])
+    expect(toggle().text()).toBe('조건 바꾸기')
+    expect(toggle().attributes('aria-expanded')).toBe('false')
+    const controls = toggle().attributes('aria-controls')
+    expect(controls).toBeTruthy()
+
+    await openBox()
+    expect(box().attributes('id')).toBe(controls)
+  })
+
+  it('[2] 빈 조건이면 「아직 맞춤 조건이 없어요」와 「조건 정하기」이고, 제외 키워드만 있으면 빈 조건이 아니다', () => {
+    mountBar({ conditions: EMPTY })
+
+    expect(wrapper.text()).toContain('아직 맞춤 조건이 없어요')
+    expect(toggle().text()).toBe('조건 정하기')
+    expect(wrapper.findComponent(ConditionBadges).exists()).toBe(false)
+
+    wrapper.unmount()
+    mountBar({ conditions: { ...EMPTY, excludeKeywords: ['공사'] } })
+    expect(wrapper.text()).not.toContain('아직 맞춤 조건이 없어요')
+    expect(toggle().text()).toBe('조건 바꾸기')
+    expect(wrapper.findComponent(ConditionBadges).exists()).toBe(true)
+  })
+
+  it('[3] loading은 role="status" 안내만(버튼 없음), error는 RetryNotice이고 다시 시도는 retry를 올리며 retrying이면 막힌다', async () => {
+    mountBar({ status: 'loading', conditions: null })
+    const status = wrapper.find('[role="status"]')
+    expect(status.text()).toContain('맞춤 조건을 불러오는 중이에요')
+    expect(toggle().exists()).toBe(false)
+
+    await wrapper.setProps({ status: 'error' })
+    expect(wrapper.text()).toContain('맞춤 조건을 불러오지 못했어요')
+    expect(toggle().exists()).toBe(false)
+    await buttonByText('다시 시도').trigger('click')
+    expect(wrapper.emitted('retry')).toHaveLength(1)
+
+    await wrapper.setProps({ retrying: true })
+    expect(buttonByText('다시 시도').attributes('disabled')).toBeDefined()
+    expect(toggle().exists()).toBe(false)
+  })
+
+  it.each([['MEMBER'], [null]])(
+    '[4] 대표가 아니면(role=%s) 버튼 대신 「조건은 대표만 바꿀 수 있어요」 글자이고 배지는 보인다',
+    (role) => {
+      login(role)
+      mountBar()
+
+      expect(toggle().exists()).toBe(false)
+      expect(wrapper.findAll('button').map((b) => b.text())).not.toContain('조건 바꾸기')
+      expect(wrapper.text()).toContain('조건은 대표만 바꿀 수 있어요')
+      expect(wrapper.findComponent(ConditionBadges).exists()).toBe(true)
+    },
+  )
+
+  it('[5] 버튼을 누르면 박스(제목·안내·×·폼)가 지금 조건으로 열리고 관심 키워드에 포커스가 가며, 다시 누르면 닫혀 포커스가 버튼으로 돌아온다', async () => {
+    mountBar()
+
+    await openBox()
+    expect(toggle().attributes('aria-expanded')).toBe('true')
+    expect(box().attributes('role')).toBe('region')
+    const title = wrapper.find(`#${box().attributes('aria-labelledby')}`)
+    expect(title.text()).toBe('맞춤 조건 바꾸기')
+    expect(box().text()).toContain(
+      '저장하면 아래 목록이 바로 바뀌어요. 회사 조건은 대표만 바꿀 수 있어요.',
+    )
+    expect(box().find('[aria-label="닫기"]').exists()).toBe(true)
+    expect(box().text()).toContain('챗봇')
+    expect(box().text()).toContain('저장하고 다시 보기')
+    expect(document.activeElement).toBe(includeInput().element)
+
+    await toggle().trigger('click')
+    await flushPromises()
+    expect(box().exists()).toBe(false)
+    expect(toggle().attributes('aria-expanded')).toBe('false')
+    expect(document.activeElement).toBe(toggle().element)
+  })
+
+  it('[6] 분류는 열기 전에는 부르지 않고 처음 열 때 1번, 다시 열 때는 부르지 않는다. 실패했으면 다시 열 때 다시 부르고 분류 칸만 다시 시도를 보인다', async () => {
+    vi.mocked(getCategories).mockRejectedValueOnce(
+      new ApiError({ code: 'INTERNAL_ERROR', status: 500 }),
+    )
+    mountBar()
+    expect(getCategories).not.toHaveBeenCalled()
+
+    await openBox()
+    expect(getCategories).toHaveBeenCalledTimes(1)
+    expect(box().text()).toContain('분류를 불러오지 못했어요')
+    expect(includeInput().exists()).toBe(true)
+
+    // 실패 상태에서 닫았다 열면 다시 부른다 (이번엔 성공)
+    await toggle().trigger('click')
+    await openBox()
+    expect(getCategories).toHaveBeenCalledTimes(2)
+    expect(box().text()).not.toContain('분류를 불러오지 못했어요')
+
+    // 성공한 뒤에는 다시 열어도 부르지 않는다
+    await toggle().trigger('click')
+    await openBox()
+    expect(getCategories).toHaveBeenCalledTimes(2)
+
+    // 분류 칸의 「다시 시도」는 getCategories를 다시 부른다
+    wrapper.unmount()
+    vi.mocked(getCategories).mockRejectedValueOnce(
+      new ApiError({ code: 'INTERNAL_ERROR', status: 500 }),
+    )
+    mountBar()
+    await openBox()
+    await box()
+      .findAll('button')
+      .find((b) => b.text() === '다시 시도')
+      .trigger('click')
+    await flushPromises()
+    expect(getCategories).toHaveBeenCalledTimes(4)
+  })
+
+  it.each([
+    ['취소', () => buttonByText('취소').trigger('click')],
+    ['×', () => box().find('[aria-label="닫기"]').trigger('click')],
+    ['Esc', () => pressKey(includeInput().element, 'Escape')],
+  ])(
+    '[7] %s로 박스가 닫히고 포커스가 버튼으로 돌아오며 다시 열면 고치던 입력이 없다',
+    async (_, close) => {
+      mountBar()
+      await openBox()
+      await includeInput().setValue('새키워드')
+      pressKey(includeInput().element, 'Enter')
+      await flushPromises()
+      expect(box().text()).toContain('새키워드')
+
+      await close()
+      await flushPromises()
+
+      expect(box().exists()).toBe(false)
+      expect(document.activeElement).toBe(toggle().element)
+      await openBox()
+      expect(box().text()).not.toContain('새키워드')
+    },
+  )
+
+  it('[7] Esc는 포커스가 박스 밖이면 닫지 않고, 박스 바깥을 눌러도 닫히지 않는다', async () => {
+    mountBar()
+    await openBox()
+
+    toggle().element.focus()
+    pressKey(toggle().element, 'Escape')
+    pressKey(document.body, 'Escape')
+    document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await flushPromises()
+
+    expect(box().exists()).toBe(true)
+  })
+
+  it('[7] 목록이 열린 칸의 Esc는 칸이 먼저 목록을 닫아도 박스를 닫지 않고, 다음 Esc가 박스를 닫는다', async () => {
+    mountBar()
+    await openBox()
+    // Vuetify v-select처럼 칸이 자기 keydown에서 먼저 목록을 닫는 상황 (#618 지은 리뷰: 마우스로 연 분류 목록)
+    const field = includeInput().element
+    field.setAttribute('aria-expanded', 'true')
+    field.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') field.setAttribute('aria-expanded', 'false')
+    })
+
+    pressKey(field, 'Escape')
+    await flushPromises()
+    expect(box().exists()).toBe(true)
+
+    pressKey(field, 'Escape')
+    await flushPromises()
+    expect(box().exists()).toBe(false)
+  })
+
+  it('[8] 저장 요청 중에는 ×·Esc·토글 버튼으로 닫히지 않는다', async () => {
+    const pending = deferred()
+    vi.mocked(saveConditions).mockReturnValue(pending.promise)
+    mountBar()
+    await openBox()
+    await buttonByText('저장하고 다시 보기').trigger('click')
+    await flushPromises()
+    expect(saveConditions).toHaveBeenCalledTimes(1)
+
+    await box().find('[aria-label="닫기"]').trigger('click')
+    pressKey(includeInput().element, 'Escape')
+    await toggle().trigger('click')
+    await flushPromises()
+
+    expect(box().exists()).toBe(true)
+    expect(toggle().attributes('aria-expanded')).toBe('true')
+    expect(toggle().attributes('aria-disabled')).toBe('true')
+
+    pending.resolve()
+    await flushPromises()
+    expect(box().exists()).toBe(false)
+    expect(wrapper.emitted('saved')).toHaveLength(1)
+  })
+
+  it('[9] 저장에 성공하면 박스가 닫히고 saved(6키)가 1번, 「조건을 저장했어요」가 보이고 포커스는 버튼이며, 다시 열면 안내가 사라진다', async () => {
+    mountBar()
+    await openBox()
+
+    await buttonByText('저장하고 다시 보기').trigger('click')
+    await flushPromises()
+
+    expect(box().exists()).toBe(false)
+    expect(wrapper.emitted('saved')).toHaveLength(1)
+    expect(wrapper.emitted('saved')[0][0]).toEqual(SAVED)
+    expect(Object.keys(wrapper.emitted('saved')[0][0]).sort()).toEqual(Object.keys(EMPTY).sort())
+    const notice = wrapper.find('[data-testid="conditions-saved"]')
+    expect(notice.text()).toBe('조건을 저장했어요')
+    expect(notice.element.closest('[role="status"]')).not.toBeNull()
+    expect(document.activeElement).toBe(toggle().element)
+
+    await openBox()
+    expect(wrapper.find('[data-testid="conditions-saved"]').exists()).toBe(false)
+  })
+
+  it('[9] 빈 조건에서 「조건 정하기」로 저장하면 부모가 새 값을 줘도 같은 자리 「조건 바꾸기」 버튼에 포커스가 남는다', async () => {
+    mountBar({ conditions: EMPTY })
+    const before = toggle().element
+    await openBox()
+    await buttonByText('저장하고 다시 보기').trigger('click')
+    await flushPromises()
+    await wrapper.setProps({ conditions: SAVED })
+    await flushPromises()
+
+    expect(toggle().text()).toBe('조건 바꾸기')
+    expect(toggle().element).toBe(before)
+    expect(document.activeElement).toBe(toggle().element)
+  })
+
+  it('[10] 저장이 403이면 박스가 열린 채 「대표만 수정할 수 있어요」가 보이고 saved는 없다', async () => {
+    vi.mocked(saveConditions).mockRejectedValue(
+      new ApiError({ code: 'FORBIDDEN', status: 403, message: '서버문구' }),
+    )
+    mountBar()
+    await openBox()
+
+    await buttonByText('저장하고 다시 보기').trigger('click')
+    await flushPromises()
+
+    expect(box().exists()).toBe(true)
+    expect(box().find('[role="alert"]').text()).toBe('대표만 수정할 수 있어요')
+    expect(wrapper.emitted('saved')).toBeUndefined()
+    expect(wrapper.find('[data-testid="conditions-saved"]').exists()).toBe(false)
+  })
+
+  it('[11] heading="always"면 h2 「맞춤 조건」이 늘 있고, "mobile"이면 md 이상에서 숨기는 클래스가 붙는다', async () => {
+    mountBar()
+    expect(wrapper.find('h2').text()).toBe('맞춤 조건')
+    expect(wrapper.find('h2').classes()).not.toContain('d-md-none')
+
+    await wrapper.setProps({ heading: 'mobile' })
+    expect(wrapper.find('h2').text()).toBe('맞춤 조건')
+    expect(wrapper.find('h2').classes()).toContain('d-md-none')
+  })
+
+  it('[1] 한 앱에 두 줄이 와도 박스 id가 겹치지 않는다', () => {
+    const both = mount(
+      {
+        components: { ConditionsBar },
+        template:
+          '<div><ConditionsBar status="ready" :conditions="c" /><ConditionsBar status="ready" :conditions="c" /></div>',
+        data: () => ({ c: SAVED }),
+      },
+      { attachTo: document.body },
+    )
+
+    const [a, b] = both.findAll('[data-testid="conditions-toggle"]')
+    expect(a.attributes('aria-controls')).not.toBe(b.attributes('aria-controls'))
+    both.unmount()
+  })
+})
