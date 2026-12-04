@@ -466,7 +466,7 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 **공고 상세의 찜 필드** (아래 「할 일」 2번): `GET /api/bids/{bidNo}` 응답에 `watched` (boolean)·`memo` (string \| null)를 넣는다.
 로그인하지 않았거나 찜하지 않았으면 `false`·`null`. 메모 저장은 `PATCH /api/watches/{bidNo}/memo`라 상세에 `watchId`는 필요 없다 (D-37 1번). 상세 응답의 나머지 필드는 「공고 상세」 절. FR-WATCH-01.4가 채운다 (그 전 FR-BID-03은 로그인과 관계없이 늘 `false`·`null`이었다).
 
-### 글 목록 `GET /api/posts` (BOARD-02.1, D-80)
+### 글 목록 `GET /api/posts` (BOARD-02.1·02.2, D-80)
 
 비로그인 공개 (선택 인증). 최신순으로 한 쪽씩 준다. 글 쓰기·고치기·지우기는 Access가 있어야 한다.
 
@@ -475,12 +475,12 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 | `page` | number | 기본 1, 1 이상. 끝을 넘으면 `items`가 빈 목록이다 |
 | `size` | number | 기본 20, 1~100 |
 | `category` | string | `FREE` · `QUESTION` · `BID_TALK`. 생략하거나 빈 값이면 전체. 대소문자·공백을 고치지 않는다 (`free`, `FREE `, 공백뿐이면 400) |
+| `keyword` | string | 앞뒤 공백을 뺀 뒤 100자까지 (이모지는 2자). 공백으로 나눈 낱말이 모두 제목이나 본문에 있는 글. 대소문자 무시, `%`·`_`·`!`·`\`는 글자 그대로. 빈 값·공백뿐이면 전체. 글쓴이 이름·회사명·이메일은 찾지 않는다 |
 
-- 키워드 검색 `keyword`는 BOARD-02.2에서 더한다.
 - 응답 `data`: `{ items, page, size, totalCount }`. `totalCount`는 조건에 맞는 글 전체 수다.
 - 한 줄 `items[]`: `{ postId, category, title, author, createdAt }`. `author`는 「글 보기」와 같은 모양 (`companyId`·`companyName`·`withdrawn`, 탈퇴한 글쓴이는 `{ null, null, true }`). 본문·글쓴이 이름·이메일은 없다. 댓글 수는 BOARD-04에서 더한다.
 - 정렬은 `createdAt` 내림차순, 같은 초면 `postId`가 큰 글 먼저다. 글을 고쳐도 순서는 그대로다.
-- 오류: `page`·`size`가 숫자가 아니거나 범위 밖, `category`가 정해진 값이 아니면 400 `INVALID_INPUT`, Access가 만료·잘못되면 401 `UNAUTHORIZED`.
+- 오류: `page`·`size`가 숫자가 아니거나 범위 밖, `category`가 정해진 값이 아니거나 `keyword`가 101자 이상이면 400 `INVALID_INPUT`, Access가 만료·잘못되면 401 `UNAUTHORIZED`.
 
 ### 글 보기 `GET /api/posts/{postId}` (BOARD-01.1, D-80)
 
@@ -517,13 +517,31 @@ Access 필요. 대표·구성원 모두 쓸 수 있다. 201과 「글 보기」�
 - 같은 요청을 두 번 보내면 글이 두 개 생긴다 (화면이 보내는 동안 버튼을 막는다).
 - 확인 순서: Access 없음·만료 401 → 요청 본문 없음·깨진 JSON 400 → 탈퇴한 회원 401 → 입력 400.
 
+### 글 고치기 `PUT /api/posts/{postId}` (BOARD-01.3, D-80)
+
+Access 필요. 글쓴이 본인만 고칠 수 있다. 200과 「글 보기」와 같은 모양을 주고 `mine`은 `true`다.
+
+- 요청 필드와 입력 규칙은 「글 쓰기」 표와 같다 (`category`·`title`·`content` 세 칸을 모두 보낸다). 모르는 필드는 무시한다.
+- 바뀌는 칸: `category`·`title`·`content`·`updatedAt`(서버 시각, 초 미만 자름). 안 바뀌는 칸: 글 번호·글쓴이·`createdAt`.
+- 같은 글을 동시에 고치면 나중에 저장한 내용이 남는다.
+- 오류: 번호가 숫자가 아님·요청 본문 없음·깨진 JSON·입력 규칙 위반 400 `INVALID_INPUT`, Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 없는 글 404 `POST_NOT_FOUND`, 남의 글 403 `FORBIDDEN` 「내가 쓴 글만 고칠 수 있어요」.
+- 확인 순서: Access 없음·만료 401 → 번호가 숫자 아님·요청 본문 없음·깨진 JSON 400 → 탈퇴한 회원 401 → 없는 글 404 → 남의 글 403 → 입력 400.
+
+### 글 지우기 `DELETE /api/posts/{postId}` (BOARD-01.4, D-80)
+
+Access 필요. 글쓴이 본인만 지울 수 있다. 지운 글은 되돌릴 수 없다. 200과 `data`는 `null`이다.
+
+- 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 번호가 숫자가 아니거나 Long을 넘음 400 `INVALID_INPUT`, 없는 글·이미 지운 글 404 `POST_NOT_FOUND`, 남의 글 403 `FORBIDDEN` 「내가 쓴 글만 지울 수 있어요」.
+- 확인 순서: Access 없음·만료 401 → 번호가 숫자 아님 400 → 탈퇴한 회원 401 → 없는 글·이미 지운 글 404 → 남의 글 403.
+- 같은 글을 동시에 두 번 지우면 하나는 200, 하나는 404다.
+
 ## 2차 API
 
 | 기능 | Method | URL | 인증 | FR |
 |---|---|---|---|---|
-| 게시글 목록 (응답은 「글 목록」 절, `keyword`는 BOARD-02.2) | GET | `/api/posts?category=&keyword=&page=&size=` | — | BOARD-02 |
+| 게시글 목록 (응답은 「글 목록」 절, `keyword` 포함) | GET | `/api/posts?category=&keyword=&page=&size=` | — | BOARD-02 |
 | 게시글 작성 (「글 쓰기」 절) | POST | `/api/posts` | ✅ | BOARD-01 |
-| 게시글 상세·수정·삭제 | GET / PUT / DELETE | `/api/posts/{postId}` (상세 응답은 「글 보기」 절) | 수정·삭제 ✅ | BOARD-01 |
+| 게시글 상세·수정·삭제 | GET / PUT / DELETE | `/api/posts/{postId}` (상세 응답은 「글 보기」 절, 수정은 「글 고치기」 절, 삭제는 「글 지우기」 절) | 수정·삭제 ✅ | BOARD-01 |
 | 댓글 목록·작성 | GET / POST | `/api/posts/{postId}/comments` | 작성 ✅ | BOARD-04 |
 | 댓글 수정·삭제 | PUT / DELETE | `/api/comments/{commentId}` | ✅ | BOARD-04 |
 | 공고 관련 글 (Should) | GET | `/api/bids/{bidNo}/posts` | — | BID-04 |
@@ -550,7 +568,7 @@ Access 필요. 대표·구성원 모두 쓸 수 있다. 201과 「글 보기」�
 - [x] 공고 상세(`GET /api/bids/{bidNo}`) 응답에 로그인했으면 찜 여부·메모 포함 (선택 인증, PR #32 리뷰). 목록은 공고 카드 `watched`로 해결 → `watched`·`memo` 두 필드 (「찜·보드」, D-37)
 - [x] 관심 분류(중분류)·면허 코드 선택지를 어디서 줄지 (목록 API 또는 고정 목록, D-28)
   - → 관심 분류(중분류)는 D-61: `GET /api/bids/categories` (FR-BID-02.18). 면허 코드는 D-68: `GET /api/licenses` (FR-USER-03.6).
-- [ ] 에러 코드 목록 (예: `BID_NOT_FOUND`, `UNAUTHORIZED`). 상세가 쓰는 것: `BID_NOT_FOUND`(404)·`INVALID_INPUT`(400) (FR-BID-03, D-54). 찜·보드가 쓰는 것: `PRE_SPEC_NOT_FOUND`·`WATCH_NOT_FOUND`·`WATCH_GAVE_UP` (D-37). 인증이 쓰는 것: `INVALID_CREDENTIALS`·`UNAUTHORIZED` (USER-02). 가입이 쓰는 것: `EMAIL_ALREADY_EXISTS`(409)·`INVALID_INPUT`(400) (USER-01). 내 정보·탈퇴가 쓰는 것: `INVALID_CURRENT_PASSWORD`(400)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-05, D-62). 새 비밀번호 저장이 쓰는 것: `INVALID_RESET_TOKEN`(400)·`INVALID_INPUT`(400) (USER-08.5). 재설정 요청이 쓰는 것: `EMAIL_NOT_REGISTERED`(404)·`INVALID_INPUT`(400) (USER-08.3)·`TOO_MANY_REQUESTS`(429)·`MAIL_SEND_FAILED`(503) (USER-08.4). 회사 조건·프로필이 쓰는 것: `FORBIDDEN`(403)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-03·04). 글 보기가 쓰는 것: `POST_NOT_FOUND`(404)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (BOARD-01.1). 글 쓰기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (BOARD-01.2)
+- [ ] 에러 코드 목록 (예: `BID_NOT_FOUND`, `UNAUTHORIZED`). 상세가 쓰는 것: `BID_NOT_FOUND`(404)·`INVALID_INPUT`(400) (FR-BID-03, D-54). 찜·보드가 쓰는 것: `PRE_SPEC_NOT_FOUND`·`WATCH_NOT_FOUND`·`WATCH_GAVE_UP` (D-37). 인증이 쓰는 것: `INVALID_CREDENTIALS`·`UNAUTHORIZED` (USER-02). 가입이 쓰는 것: `EMAIL_ALREADY_EXISTS`(409)·`INVALID_INPUT`(400) (USER-01). 내 정보·탈퇴가 쓰는 것: `INVALID_CURRENT_PASSWORD`(400)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-05, D-62). 새 비밀번호 저장이 쓰는 것: `INVALID_RESET_TOKEN`(400)·`INVALID_INPUT`(400) (USER-08.5). 재설정 요청이 쓰는 것: `EMAIL_NOT_REGISTERED`(404)·`INVALID_INPUT`(400) (USER-08.3)·`TOO_MANY_REQUESTS`(429)·`MAIL_SEND_FAILED`(503) (USER-08.4). 회사 조건·프로필이 쓰는 것: `FORBIDDEN`(403)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-03·04). 글 보기가 쓰는 것: `POST_NOT_FOUND`(404)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (BOARD-01.1). 글 쓰기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (BOARD-01.2). 글 고치기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`FORBIDDEN`(403)·`POST_NOT_FOUND`(404) (BOARD-01.3). 글 지우기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`FORBIDDEN`(403)·`POST_NOT_FOUND`(404) (BOARD-01.4)
 - [ ] `agencyCode`가 API에 있는지 확인 (없으면 내부 id) — 5회차 DDL의 "(확인 필요)"
 - [x] 목록 응답 모양 → D-24 1번 (안: `data: { items, page, size, totalCount }`, 예진 제안) — 검색·맞춤·찜·게시판·알림 목록이 같은 페이지 컴포넌트를 쓴다
 - [x] 수집 기준 시각 필드 이름 → D-24 2번 (안: `collectedAt`, 예진 제안) — 공공데이터 화면의 "○시 기준" (NFR-04)
