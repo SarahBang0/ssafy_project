@@ -1,0 +1,36 @@
+import { afterEach, describe, expect, it } from 'vitest'
+
+import http from '../http'
+import { getComments } from '../comments'
+
+// FR-BOARD-04.8 댓글 목록 API 모듈: GET /api/posts/{postId}/comments (page 없이), 성공하면 data를 돌려준다.
+const originalAdapter = http.defaults.adapter
+
+describe('FR-BOARD-04.8 getComments', () => {
+  afterEach(() => {
+    http.defaults.adapter = originalAdapter
+  })
+
+  it('GET /posts/7/comments를 쿼리 없이 보내고 응답의 data를 돌려준다', async () => {
+    let captured
+    const data = { items: [], page: 1, size: 20, totalCount: 0, commentCount: 0 }
+    http.defaults.adapter = (config) => {
+      captured = config
+      return Promise.resolve({
+        data: { success: true, data, error: null },
+        status: 200,
+        statusText: '',
+        headers: {},
+        config,
+        request: {},
+      })
+    }
+
+    const result = await getComments(7)
+
+    expect(captured.method).toBe('get')
+    expect(captured.baseURL + captured.url).toBe('/api/posts/7/comments')
+    expect(captured.params).toBeUndefined()
+    expect(result).toEqual(data)
+  })
+})

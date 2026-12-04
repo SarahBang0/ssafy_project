@@ -56,7 +56,9 @@ async function mountAt(path, provide = {}) {
     ],
   })
   await router.push(path)
-  wrapper = mount(RouterView, { global: { plugins: [router], provide } })
+  wrapper = mount(RouterView, {
+    global: { plugins: [router], provide, stubs: { PostComments: true } },
+  })
   await flushPromises()
 }
 
