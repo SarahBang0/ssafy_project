@@ -1,5 +1,5 @@
 # FR-DATA-07.3 정제
-이슈 #641 · PR (미정, #664 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-07.3」](../../requirements/DATA.md) · 커밋 Red ddfd9f91 / Green 52e3601d · `--fast`
+이슈 #641 · PR #677 (#664 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-07.3」](../../requirements/DATA.md) · 커밋 Red ddfd9f91 / Green 52e3601d · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-04)
 새로 물은 것 없음. 면허 코드가 이상한 경우와 필수값은 `/req` 때 정했다 (DATA.md 정한 것 9번, 07.3의 5·7번).
