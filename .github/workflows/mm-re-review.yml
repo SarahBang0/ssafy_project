@@ -1,0 +1,32 @@
+# MM 다시 승인 요청: 변경 요청을 받은 PR에 고친 커밋을 push하면 그 리뷰어에게 MM으로 알린다 (D-41 5번).
+# 다른 PR 알림은 mm-notify.yml. 그 파일에 넣으면 push마다 건너뛴 검사 줄이 생겨 따로 둔다.
+# 누구에게 언제 보내는지는 .github/scripts/re_review.py.
+
+name: MM 다시 승인 요청
+
+on:
+  # 충돌 난 PR에서는 돌지 않는다. 충돌을 푼 뒤의 push부터 돈다.
+  pull_request:
+    types: [synchronize]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  re-review:
+    name: 다시 승인 요청
+    runs-on: ubuntu-latest
+    if: ${{ !github.event.pull_request.draft }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 .github/scripts/re_review.py "$NUMBER" "$BEFORE" "$AFTER" --apply
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MM_WEBHOOK_URL: ${{ secrets.MM_WEBHOOK_URL }}
+          JIEUN_MM_WEBHOOK_URL: ${{ secrets.JIEUN_MM_WEBHOOK_URL }}
+          YEJIN_MM_WEBHOOK_URL: ${{ secrets.YEJIN_MM_WEBHOOK_URL }}
+          ACTOR: ${{ github.actor }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}

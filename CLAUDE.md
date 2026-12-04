@@ -168,7 +168,7 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 - 실시간이 아닌 데이터는 기준 시각을 함께 내려주고 화면에 표시한다. 시간은 KST.
 - CI: `.github/workflows/ci.yml`이 PR마다 백(테스트·포맷)과 프론트(린트·포맷 검사·테스트·빌드)를 돌린다.
   ❌이면 머지하지 않는다. 공통 에디터 설정은 루트 `.editorconfig`.
-- PR 알림: `.github/workflows/mm-notify.yml`이 PR 열림·리뷰·머지·상대 댓글·충돌을 MM 팀 채널로 보낸다. 그 일을 한 사람의 웹훅으로 (Secret `JIEUN_`·`YEJIN_MM_WEBHOOK_URL`, 없으면 `MM_WEBHOOK_URL`, D-41·D-42). 영역 라벨은 자동이고, 리뷰 의견에 답글이 없으면 PR에 ❌가 뜬다. ❌이면 머지하지 않는다 (D-67).
+- PR 알림: `.github/workflows/mm-notify.yml`이 PR 열림·리뷰·머지·상대 댓글·충돌을, `mm-re-review.yml`이 변경 요청 뒤 고친 push(다시 승인 요청)를 MM 팀 채널로 보낸다. 그 일을 한 사람의 웹훅으로 (Secret `JIEUN_`·`YEJIN_MM_WEBHOOK_URL`, 없으면 `MM_WEBHOOK_URL`, D-41·D-42). 영역 라벨은 자동이고, 리뷰 의견에 답글이 없으면 PR에 ❌가 뜬다. ❌이면 머지하지 않는다 (D-67).
 - 새 라이브러리 추가는 먼저 묻는다 (「의사결정 규칙」 형식).
 
 ## Git 규칙
