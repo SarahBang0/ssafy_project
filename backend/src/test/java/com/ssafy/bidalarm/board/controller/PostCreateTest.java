@@ -228,15 +228,17 @@ class PostCreateTest {
   // 3
   @Test
   void 제목은_앞뒤_공백을_뺀_100자와_이모지_100개까지_통과하고_뺀_제목으로_저장된다() throws Exception {
+    // 이모지 100개(UTF-16 200) 저장은 H2가 VARCHAR(100)을 UTF-16 길이로 세어 막으므로 로컬 MySQL에서 확인한다
+    // (TDD 기록 「결과」). 본문을 비워 보내 본문 문구가 나오면 제목 검사는 통과한 것이다.
+    expectInvalid(body("FREE", EMOJI.repeat(100), ""), CONTENT_EMPTY_MSG);
+
     // Given 입력 → 저장될 제목
     String hundred = "가".repeat(100);
-    String emoji100 = EMOJI.repeat(100);
     String[][] cases = {
       {"  공백 제목  ", "공백 제목"},
       {"　전각 제목　", "전각 제목"},
       {hundred, hundred},
       {"　 " + hundred + " 　", hundred},
-      {emoji100, emoji100},
     };
 
     for (String[] c : cases) {
