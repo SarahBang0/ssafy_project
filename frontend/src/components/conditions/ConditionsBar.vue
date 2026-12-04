@@ -106,6 +106,7 @@ function toggle() {
 
 function onKeydownEsc(event) {
   // 분류 선택 목록이 열려 있으면 Esc는 그 목록만 닫는다
+  // 잡는 단계(capture)에서 본다. 마우스로 연 목록은 포커스가 칸에 남아, Vuetify가 칸에서 먼저 목록을 닫으면 올라오는 단계에서는 이미 "false"다 (#618 리뷰)
   if (event.target?.getAttribute?.('aria-expanded') === 'true') return
   closeUnlessSaving()
 }
@@ -184,7 +185,7 @@ function onSaved(payload) {
       :aria-labelledby="titleId"
       class="conditions-bar__box mt-3 pa-4"
       data-testid="conditions-box"
-      @keydown.esc="onKeydownEsc"
+      @keydown.esc.capture="onKeydownEsc"
     >
       <div class="d-flex align-start justify-space-between ga-2">
         <p :id="titleId" class="text-subtitle-1 font-weight-bold mb-0">맞춤 조건 바꾸기</p>

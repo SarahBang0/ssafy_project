@@ -240,6 +240,25 @@ describe('ConditionsBar (FR-MATCH-01.23)', () => {
     expect(box().exists()).toBe(true)
   })
 
+  it('[7] 목록이 열린 칸의 Esc는 칸이 먼저 목록을 닫아도 박스를 닫지 않고, 다음 Esc가 박스를 닫는다', async () => {
+    mountBar()
+    await openBox()
+    // Vuetify v-select처럼 칸이 자기 keydown에서 먼저 목록을 닫는 상황 (#618 지은 리뷰: 마우스로 연 분류 목록)
+    const field = includeInput().element
+    field.setAttribute('aria-expanded', 'true')
+    field.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') field.setAttribute('aria-expanded', 'false')
+    })
+
+    pressKey(field, 'Escape')
+    await flushPromises()
+    expect(box().exists()).toBe(true)
+
+    pressKey(field, 'Escape')
+    await flushPromises()
+    expect(box().exists()).toBe(false)
+  })
+
   it('[8] 저장 요청 중에는 ×·Esc·토글 버튼으로 닫히지 않는다', async () => {
     const pending = deferred()
     vi.mocked(saveConditions).mockReturnValue(pending.promise)
