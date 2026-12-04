@@ -188,6 +188,24 @@ describe('FR-BOARD-01.9 글쓰기 화면', () => {
     expect(post).toHaveBeenCalledTimes(1)
   })
 
+  it('[8] 보내는 동안 다른 화면으로 떠나면 응답이 와도 그 글로 가지 않는다 (#699 리뷰)', async () => {
+    const pending = deferred()
+    post.mockReturnValue(pending.promise)
+    await mountPage()
+    await fill()
+    await submit()
+    await router.push('/posts')
+    await flushPromises()
+    const replace = vi.spyOn(router, 'replace')
+
+    pending.resolve({ postId: 31 })
+    await flushPromises()
+
+    expect(post).toHaveBeenCalledTimes(1)
+    expect(replace).not.toHaveBeenCalled()
+    expect(router.currentRoute.value.path).toBe('/posts')
+  })
+
   it('[7] 5xx·네트워크 실패는 입력이 남고 버튼이 풀리며 폼 위에 「잠시 후 다시 시도해 주세요」가 보인다', async () => {
     post.mockRejectedValueOnce(apiError(500, 'INTERNAL_ERROR'))
     await mountPage()
