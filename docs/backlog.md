@@ -141,6 +141,8 @@
 | 2026-12-04 | FR-MATCH-01.23 | 맞춤 조건 박스(`ConditionsBar`)와 맞춤 조건 화면(`CompanyConditionsView`)이 분류 선택지를 각자 불러온다 (요청 순번·실패·다시 시도가 두 벌). 박스가 머지되고 나서 컴포저블 하나로 합친다 (MATCH 프론트 정한 것 46번) | 개선 | |
 | 2026-12-04 | BUG-602 | 같은 모양(클릭·이동 뒤 `flushPromises()` 한 번만 기다리고 바로 확인)이 `BidCard.spec.js`·`BidDetailHeader.spec.js`·`BidDetailState.spec.js`·`signupRoute.spec.js`·`loginRoute.spec.js`의 `router.currentRoute` 확인과 `PlanCard.actions.spec.js`·`CompanyConditionsView.categories.spec.js`·`CompanyProfileView.licenses.spec.js`의 「…」 메뉴 항목 찾기에 있을 수 있다 (`vi.waitFor` 없는 파일, 후보일 뿐 실패 확인 안 함). CI에서 같은 실패가 또 나오면 그 파일을 BUG-602 방식으로 고친다 | 개선 | |
 | 2026-12-04 | FR-BOARD-01.6 | 글 보기(`/posts/:postId`)의 경로 줄은 지금 「홈 > 커뮤니티 > 게시판」이고 「게시판」이 글자(`aria-current="page"`)다. 01 프론트 정한 것 7번에 글 보기 처리가 따로 없다 (리뷰 참고). 01.7에서 「게시판」을 링크로 하고 글 제목을 붙일지 정한다 | 설계 | |
+| 2026-12-04 | BUG-661 | 전체 프론트 테스트를 Date만 2027-01-15 10:00 KST로 옮겨 돌리면 `components/conditions/__tests__/ConditionsBar.spec.js`에서 2개가 실패한다 (spec 안에 시계 고정 없음, `collectedAt` 12/02 09:00). 지금 시각으로는 통과한다. 진짜 날짜 의존인지 Date를 옮긴 탓인지 확인하지 않았다 (bug-investigator 발견). 날짜 의존이면 BUG-661처럼 시계를 고정한다 | 버그 | |
+| 2026-12-04 | BUG-661 | `MyPageSummaryView.vue:31`이 `new Date()`를 직접 써서 시계를 주입받지 않는다 (CLAUDE.md 「시계를 주입받아 고정 시각으로 테스트」). 이번에는 테스트에서 `vi.setSystemTime`으로 고정했다. 다른 화면과 같은 방식인지 보고 주입으로 바꿀지 정한다 | 개선 | |
 
 ## 방지은
 
