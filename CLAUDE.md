@@ -12,7 +12,7 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 | 기능·차수·우선순위·일정 (상위 FR 원본) | `docs/features.md` |
 | 세부 요구사항·수용 기준 | `docs/requirements/<영역>.md` (예: `FR-DATA-01` → `DATA.md`) |
 | 세부별 TDD 기록 (빈틈 질문·케이스 표·결과) | `docs/tdd/<상위 FR>/<세부 ID>.md` (D-46) |
-| 결정 (대안·선택·이유) | `docs/decisions/` (결정 파일, 같은 주제는 묶음 D-25, 파일 이름이 목록 D-43) |
+| 결정 (대안·선택·이유) · 회의록 | `docs/decisions/` (결정 파일, 같은 주제는 묶음 D-25, 파일 이름이 목록 D-43) · 회의록 `docs/meetings/YYYY-MM-DD-주제.md` |
 | 조달청 API 호출 정보·실측 결과·필드 | `docs/api-notes.md` · 응답 샘플 `docs/samples/` |
 | 커밋·브랜치·이슈·PR·기록 위치 규칙 | `docs/conventions.md` |
 | 제출 산출물 (WBS·ERD·화면 설계·API 명세 등) | `docs/산출물/` (화면 `06`, API `07`, 목록 `README.md`) |
