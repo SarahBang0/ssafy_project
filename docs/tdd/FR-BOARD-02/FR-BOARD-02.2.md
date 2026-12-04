@@ -1,6 +1,6 @@
 # FR-BOARD-02.2 검색어
 
-이슈 #629 · PR (미정, #660 위에 쌓음) · 수용 기준 [BOARD.md 「FR-BOARD-02.2」](../../requirements/BOARD.md) · 결정 D-80 · 커밋 Red 81c04e25 / Green abb705db · `--fast`
+이슈 #629 · PR #663 (#660 위에 쌓음) · 수용 기준 [BOARD.md 「FR-BOARD-02.2」](../../requirements/BOARD.md) · 결정 D-80 · 커밋 Red 81c04e25 / Green abb705db · `--fast`
 
 ## 빈틈 질문
 
