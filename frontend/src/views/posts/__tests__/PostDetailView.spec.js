@@ -6,6 +6,7 @@ import http from '@/api/http'
 import ApiError from '@/api/ApiError'
 import { CURRENT_POST_CATEGORY_KEY } from '@/utils/communityLayout'
 import PostDetailView from '@/views/posts/PostDetailView.vue'
+import viewSource from '@/views/posts/PostDetailView.vue?raw'
 
 // FR-BOARD-01.7 `/posts/:postId` 글 보기 화면 (체크리스트 1~11, 12는 사람 확인)
 // http 모듈만 목이다: api/posts.js와 화면을 함께 거쳐 GET /posts/{postId} 요청을 본다.
@@ -232,5 +233,47 @@ describe('FR-BOARD-01.7 글 보기 화면', () => {
     expect(norm(wrapper.find('h2').text())).toBe('[자유] 여덟 번째 글')
     expect(notify).toHaveBeenCalledTimes(1)
     expect(notify).toHaveBeenCalledWith('FREE')
+  })
+})
+
+describe('FR-BOARD-01.8 본문 글자·줄바꿈·링크', () => {
+  beforeEach(() => {
+    get.mockReset()
+    window.history.replaceState(null, '')
+  })
+  afterEach(() => {
+    wrapper?.unmount()
+    wrapper = undefined
+  })
+
+  it('[1][2] 태그·엔티티는 글자 그대로이고, 줄바꿈·빈 줄·연속·앞뒤 공백이 원문과 같으며 pre-wrap이다', async () => {
+    const content = '  앞 공백\r\n\n둘째   줄  <script>alert(1)</script> &lt;b&gt;  '
+    get.mockResolvedValue(post({ content }))
+
+    await mountAt('/posts/7')
+
+    const body = wrapper.find('.post-detail-view__content')
+    expect(body.element.textContent).toBe(content)
+    expect(body.find('script').exists()).toBe(false)
+    expect(body.find('*').exists()).toBe(false)
+    // 테스트 환경은 scoped CSS를 적용하지 않으므로 소스의 규칙으로 본다
+    expect(viewSource).toMatch(/\.post-detail-view__content\s*\{[^}]*white-space:\s*pre-wrap/)
+  })
+
+  it('[3][4][5][6] 화면의 http(s) 주소만 새 창 링크이고 끝 글자·앞뒤 글자는 링크 밖이며, 링크 앞뒤 공백도 원문 그대로다', async () => {
+    const content = '가 (https://a.com/x?q=1). javascript:alert(1) www.b.com\n  HTTP://C.com  끝'
+    get.mockResolvedValue(post({ content }))
+
+    await mountAt('/posts/7')
+
+    const body = wrapper.find('.post-detail-view__content')
+    const links = body.findAll('a')
+    expect(links.map((a) => a.text())).toEqual(['https://a.com/x?q=1', 'HTTP://C.com'])
+    expect(links.map((a) => a.attributes('href'))).toEqual(['https://a.com/x?q=1', 'HTTP://C.com'])
+    for (const a of links) {
+      expect(a.attributes('target')).toBe('_blank')
+      expect(a.attributes('rel')).toBe('noopener noreferrer')
+    }
+    expect(body.element.textContent).toBe(content)
   })
 })
