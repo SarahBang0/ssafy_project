@@ -117,6 +117,8 @@ public class PostController {
       description =
           "로그인 없이 부른다 (선택 인증). 최신순(같은 초면 번호가 큰 글 먼저)으로 page(기본 1)·size(기본 20, 1~100)쪽씩 준다."
               + " category는 FREE·QUESTION·BID_TALK만 쓸 수 있고 생략하거나 빈 값이면 전체다 (대소문자·공백을 고치지 않는다)."
+              + " keyword는 앞뒤 공백을 뺀 뒤 100자까지(이모지는 2자)이고, 공백으로 나눈 낱말이 모두 제목이나 본문에 있는 글만 준다"
+              + " (대소문자 무시, %·_·!·\\는 글자 그대로, 빈 값·공백뿐이면 전체, 101자 이상은 400)."
               + " 한 줄에는 본문이 없고 글쓴이는 회사명만 보인다. Access가 만료·잘못되면 401.",
       responses = {
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
