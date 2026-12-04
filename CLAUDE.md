@@ -178,7 +178,7 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 - **커밋·브랜치·이슈·PR·라벨·기록 위치 규칙은 `docs/conventions.md`가 원본이다.** 만들기 전에 따른다.
 - 요약: 커밋 `타입: 내용 (ID)` (feat/fix/test/refactor는 ID 필수) · 이슈·PR 제목 `[FR-MATCH-01.1] …`
 - 브랜치: `feature/<이슈>-fr-match-01-1`, `fix/<이슈>-설명`. `develop`에서 만들고 PR도 `develop`으로.
-- main·develop에 직접 커밋·push하지 않는다. 차수 끝 릴리스만 `develop → main`.
+- main·develop에 직접 커밋·push하지 않는다. 차수 끝 릴리스와 배포한 사이트를 고칠 때만 `develop → main` PR (D-82).
   머지는 PR 리뷰 후 사람이 merge commit으로 한다.
 - 커밋 메시지는 `.githooks/commit-msg`가 검사한다. 막히면 고쳐서 다시 커밋한다. `--no-verify` 금지.
 - **push는 절대 혼자 하지 않는다.** 브랜치·커밋 목록을 보여 주고 명시적 승인을 받은 뒤에만 한다.

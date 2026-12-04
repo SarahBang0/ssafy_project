@@ -113,7 +113,7 @@ public class AuthService {
         false);
   }
 
-  private LoginResult issueLogin(MemberInfo member) {
+  LoginResult issueLogin(MemberInfo member) {
     IssuedToken access = accessTokenProvider.issue(member.id(), member.companyId(), member.role());
     IssuedToken refresh = refreshTokenService.issue(member.id());
     return new LoginResult(new LoginResponse(access.token(), member), refresh);
@@ -148,7 +148,7 @@ public class AuthService {
     memberMapper.deleteRefreshToken(refreshTokenProvider.hash(refreshToken));
   }
 
-  private MemberInfo toMemberInfo(MemberRow member) {
+  MemberInfo toMemberInfo(MemberRow member) {
     return new MemberInfo(
         member.id(),
         member.name(),
