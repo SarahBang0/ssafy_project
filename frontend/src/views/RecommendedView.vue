@@ -49,15 +49,18 @@ const dimmedKinds = computed(() =>
 )
 
 // 저장하면 보낸 6키가 새 조건이다 (다시 부르지 않는다). 그다음 지금 탭을 1쪽부터 다시 부른다 (정한 것 49번):
-// 주소에서 page만 빼 push하고, 이미 그 주소(1쪽)면 reloadToken을 올려 탭이 같은 조건으로 한 번 더 부르게 한다.
+// 주소에 page가 있으면 page만 빼 push하고, 없으면(이미 1쪽) reloadToken을 올려 탭이 같은 조건으로 한 번 더 부르게 한다.
 // 어느 쪽이든 목록 요청은 한 번이다. 저장 중 화면을 떠나면 이 틀이 사라져 saved가 오지 않는다.
+// 주소 글자를 비교하지 않는다: ?from=%2Fme처럼 인코딩된 값이 있으면 글자는 달라도 라우터는 같은 주소로 보고 이동하지 않는다 (#636 지은 참고 1).
 function onSaved(payload) {
   shared.conditions = payload
+  if (!Object.hasOwn(route.query, 'page')) {
+    shared.reloadToken += 1
+    return
+  }
   const query = { ...route.query }
   delete query.page
-  const target = { path: route.path, query }
-  if (router.resolve(target).fullPath === route.fullPath) shared.reloadToken += 1
-  else router.push(target)
+  router.push({ path: route.path, query })
 }
 </script>
 

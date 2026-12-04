@@ -193,7 +193,8 @@ describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
     expect(wrapper.findComponent(ConditionBadges).props('conditions')).toEqual(sent)
   })
 
-  it.each(['/recommended', '/recommended?sort=score'])(
+  // /recommended?from=%2Fme: 우리가 안 쓰는 값이 인코딩돼 있어도 다시 부른다 (#636 지은 참고 1)
+  it.each(['/recommended', '/recommended?sort=score', '/recommended?from=%2Fme'])(
     '[6] %s(이미 1쪽)에서 저장하면 주소는 그대로이고 {sort:score,page:1}로 정확히 한 번 더 부른다',
     async (path) => {
       await mountAt(path)
