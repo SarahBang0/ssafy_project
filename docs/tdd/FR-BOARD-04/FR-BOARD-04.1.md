@@ -1,6 +1,6 @@
 # FR-BOARD-04.1 댓글 테이블과 목록
 
-이슈 #670 · PR (미정) (#678 위에 쌓음) · 수용 기준 [BOARD.md 「FR-BOARD-04.1」](../../requirements/BOARD.md) · 결정 D-80·D-87 · 커밋 Red 0f95e198 / Green 98872135 · `--fast`
+이슈 #670 · PR #679 (#678 위에 쌓음) · 수용 기준 [BOARD.md 「FR-BOARD-04.1」](../../requirements/BOARD.md) · 결정 D-80·D-87 · 커밋 Red 0f95e198 / Green 98872135 · `--fast`
 
 ## 빈틈 질문
 
