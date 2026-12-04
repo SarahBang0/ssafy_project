@@ -470,15 +470,15 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 
 | 기능 | Method | URL | 인증 | FR |
 |---|---|---|---|---|
-| 게시글 목록 | GET | `/api/posts?category=&q=&page=&size=` | — | BOARD-02 |
+| 게시글 목록 | GET | `/api/posts?category=&keyword=&page=&size=` | — | BOARD-02 |
 | 게시글 작성 | POST | `/api/posts` | ✅ | BOARD-01 |
 | 게시글 상세·수정·삭제 | GET / PUT / DELETE | `/api/posts/{postId}` | 수정·삭제 ✅ | BOARD-01 |
 | 댓글 목록·작성 | GET / POST | `/api/posts/{postId}/comments` | 작성 ✅ | BOARD-04 |
 | 댓글 수정·삭제 | PUT / DELETE | `/api/comments/{commentId}` | ✅ | BOARD-04 |
 | 공고 관련 글 (Should) | GET | `/api/bids/{bidNo}/posts` | — | BID-04 |
-| 팔로우 / 취소 | POST / DELETE | `/api/members/{memberId}/follow` | ✅ | FOLLOW-01 |
-| 팔로워·팔로잉 | GET | `/api/members/{memberId}/followers`, `/followings` | — | FOLLOW-01 |
-| 회원 카드 | GET | `/api/members/{memberId}` | — | FOLLOW-01 |
+| 팔로우 / 취소 | POST / DELETE | `/api/companies/{companyId}/follow` | ✅ | FOLLOW-01 |
+| 팔로워·팔로잉 | GET | (FOLLOW-01 `/req`에서 정함, D-80 5번) | — | FOLLOW-01 |
+| 회사 카드 | GET | `/api/companies/{companyId}` | — | FOLLOW-01 |
 | 기관 상세 | GET | `/api/agencies/{agencyCode}` | — | REVIEW-01 |
 | 리뷰 목록·작성 | GET / POST | `/api/agencies/{agencyCode}/reviews` | 작성 ✅ | REVIEW-02 |
 | 리뷰 수정·삭제 | PUT / DELETE | `/api/reviews/{reviewId}` | ✅ | REVIEW-02 |

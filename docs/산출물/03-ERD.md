@@ -63,7 +63,7 @@
 | 구글 로그인 | `member_oauth` (D-79) | 사용자 파생 | 2 |
 | 보드 체크리스트 | `plan_checklist_item` | 사용자 파생 | 1 |
 | 게시판·댓글 | `post`, `comment`, (Should) `post_bid_tag` | 사용자 파생 | 2 |
-| 팔로우 | `follow` (회원→회원), (Should) `agency_follow` | 사용자 파생 | 2 |
+| 팔로우 | `follow` (회원→회사, D-80), (Should) `agency_follow` | 사용자 파생 | 2 |
 | 기관 리뷰 | `agency_review` (회원당 기관 1개, D-08) | 사용자 파생 | 2 |
 | 지역·면허 제한 | `bid_region_limit`, `bid_license_limit` | 공공데이터 | 2 |
 | 변경 추적 | `bid_change` | 계산 | 2 |
