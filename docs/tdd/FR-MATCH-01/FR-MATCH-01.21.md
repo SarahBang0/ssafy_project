@@ -1,5 +1,5 @@
 # FR-MATCH-01.21 조건 배지 (함수 + `ConditionBadges`)
-이슈 #608 · PR (미정) · 수용 기준 [MATCH.md 「FR-MATCH-01.21」](../../requirements/MATCH.md) (정한 것 36·37·38번, 요구사항 PR #607) · 커밋 Red `b5c575a6` / Green `21140113` · `--fast` + `/ui`
+이슈 #608 · PR #613 · 수용 기준 [MATCH.md 「FR-MATCH-01.21」](../../requirements/MATCH.md) (정한 것 36·37·38번, 요구사항 PR #607) · 커밋 Red `b5c575a6` / Green `21140113` · `--fast` + `/ui`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-04)
 사람에게 물을 빈틈은 없었다. 표·체크리스트와 함께 보여 주고 승인받았다.
