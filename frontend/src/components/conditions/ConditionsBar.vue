@@ -1,0 +1,254 @@
+<script setup>
+// FR-MATCH-01.23 맞춤 조건 줄: 저장한 조건 배지(01.21) + 「조건 바꾸기」 버튼 + 펼침 박스(01.22 폼 박스 모드).
+// 화면에 붙이는 것(맞춤 공고·요약)과 목록 다시 부르기는 부모 몫이다 (01.24·01.25). 이 줄은 조건을 부르지 않고 props로 받는다.
+// 분류 선택지(getCategories)만 처음 열 때 이 줄이 부른다 (정한 것 46번).
+import { computed, nextTick, ref, shallowRef, useId } from 'vue'
+
+import { getCategories } from '@/api/categories'
+import ConditionBadges from '@/components/conditions/ConditionBadges.vue'
+import ConditionsForm from '@/components/conditions/ConditionsForm.vue'
+import RetryNotice from '@/components/RetryNotice.vue'
+import { useAuthStore } from '@/stores/auth'
+import { toCategoryItems } from '@/utils/categoryItems'
+import { isEmptyConditions } from '@/utils/recommendedQuery'
+
+const props = defineProps({
+  status: {
+    type: String,
+    required: true,
+    validator: (value) => ['loading', 'error', 'ready'].includes(value),
+  },
+  // GET /companies/me/conditions 응답 6키. 불러오기 전·실패면 null.
+  conditions: { type: Object, default: null },
+  retrying: { type: Boolean, default: false },
+  // 「맞춤 조건」 제목: 'always'는 늘 보이고 'mobile'은 md 이상에서 숨긴다
+  heading: {
+    type: String,
+    default: 'always',
+    validator: (value) => ['always', 'mobile'].includes(value),
+  },
+  // 흐리게 보일 배지 종류 (ConditionBadges에 그대로 넘긴다)
+  dimmedKinds: { type: Array, default: () => [] },
+})
+
+const emit = defineEmits(['retry', 'saved'])
+
+const auth = useAuthStore()
+
+// 한 화면에 이 줄이 둘 와도(예: PC·모바일 자리) id가 겹치지 않게 한다
+const uid = useId()
+const boxId = `conditions-bar-box-${uid}`
+const titleId = `conditions-bar-title-${uid}`
+
+const showing = computed(() => props.status === 'ready' && props.conditions !== null)
+const empty = computed(() => showing.value && isEmptyConditions(props.conditions))
+const isOwner = computed(() => auth.member?.role === 'OWNER')
+
+const open = ref(false)
+const saved = ref(false)
+const toggleButton = ref(null)
+const form = ref(null)
+
+// 박스를 닫고 포커스를 줄의 버튼으로 돌린다. 같은 버튼 하나로 「조건 정하기」·「조건 바꾸기」 글자만 바뀐다.
+async function closeBox() {
+  open.value = false
+  await nextTick()
+  toggleButton.value?.$el?.focus()
+}
+
+// 저장 중에는 ×·Esc·버튼으로 닫지 않는다 (저장 요청은 폼 안에 있다)
+const saving = computed(() => form.value?.saving === true)
+
+function closeUnlessSaving() {
+  if (!saving.value) closeBox()
+}
+
+// 분류 선택지: 'idle' | 'loading' | 'ready' | 'error'. 처음 열 때 부르고, 성공하면 다시 부르지 않는다.
+const categoryPhase = ref('idle')
+const categoryItems = shallowRef([])
+const categoriesRetrying = ref(false)
+let categorySeq = 0
+
+async function loadCategories() {
+  const seq = ++categorySeq
+  categoryPhase.value = 'loading'
+  try {
+    const result = await getCategories()
+    if (seq !== categorySeq) return
+    categoryItems.value = toCategoryItems(result?.groups)
+    categoryPhase.value = 'ready'
+  } catch {
+    if (seq !== categorySeq) return
+    categoryPhase.value = 'error'
+  } finally {
+    if (seq === categorySeq) categoriesRetrying.value = false
+  }
+}
+
+// 다시 부르는 동안은 버튼이 비활성이라 이벤트가 오지 않는다
+function retryCategories() {
+  categoriesRetrying.value = true
+  loadCategories()
+}
+
+async function openBox() {
+  saved.value = false
+  open.value = true
+  if (categoryPhase.value === 'idle' || categoryPhase.value === 'error') loadCategories()
+  await nextTick()
+  form.value?.focus()
+}
+
+function toggle() {
+  if (open.value) closeUnlessSaving()
+  else openBox()
+}
+
+function onKeydownEsc(event) {
+  // 분류 선택 목록이 열려 있으면 Esc는 그 목록만 닫는다
+  if (event.target?.getAttribute?.('aria-expanded') === 'true') return
+  closeUnlessSaving()
+}
+
+function onSaved(payload) {
+  saved.value = true
+  emit('saved', payload)
+  closeBox()
+}
+</script>
+
+<template>
+  <div class="conditions-bar" data-testid="conditions-bar">
+    <!-- PC: [제목][배지 …][버튼 오른쪽] 한 줄. md 미만: [제목 … 버튼] 한 줄 + 아래 배지 (CSS order) -->
+    <div class="conditions-bar__head d-flex flex-wrap align-center ga-2">
+      <h2
+        class="conditions-bar__title text-subtitle-1 font-weight-bold"
+        :class="{ 'd-md-none': heading === 'mobile' }"
+      >
+        맞춤 조건
+      </h2>
+      <div class="conditions-bar__content">
+        <div v-if="status === 'loading'" role="status">
+          <span class="d-sr-only">맞춤 조건을 불러오는 중이에요</span>
+          <div class="d-flex ga-2" aria-hidden="true">
+            <v-skeleton-loader
+              v-for="n in 3"
+              :key="n"
+              boilerplate
+              type="chip"
+              color="transparent"
+            />
+          </div>
+        </div>
+        <RetryNotice
+          v-else-if="status === 'error'"
+          message="맞춤 조건을 불러오지 못했어요"
+          :retrying="retrying"
+          @retry="emit('retry')"
+        />
+        <template v-else-if="showing">
+          <span v-if="empty" class="text-body-2 text-medium-emphasis">아직 맞춤 조건이 없어요</span>
+          <ConditionBadges v-else :conditions="conditions" :dimmed-kinds="dimmedKinds" />
+        </template>
+      </div>
+      <div v-if="showing" class="conditions-bar__action">
+        <v-btn
+          v-if="isOwner"
+          ref="toggleButton"
+          data-testid="conditions-toggle"
+          variant="outlined"
+          size="small"
+          :append-icon="open ? 'mdi-chevron-up' : 'mdi-chevron-down'"
+          :aria-expanded="open ? 'true' : 'false'"
+          :aria-controls="boxId"
+          :aria-disabled="saving ? 'true' : undefined"
+          :class="{ 'conditions-bar__toggle--saving': saving }"
+          @click="toggle"
+        >
+          {{ empty ? '조건 정하기' : '조건 바꾸기' }}
+        </v-btn>
+        <span v-else class="text-body-2 text-medium-emphasis">조건은 대표만 바꿀 수 있어요</span>
+      </div>
+    </div>
+
+    <!-- 저장 안내: 자리를 먼저 두어야 읽기 프로그램이 바뀐 글자를 알린다 -->
+    <div role="status" class="text-body-2 mt-2">
+      <span v-if="saved" data-testid="conditions-saved">조건을 저장했어요</span>
+    </div>
+
+    <!-- 박스는 열 때마다 새로 그린다: 폼이 그때의 조건으로 시작하고 고치던 입력은 남지 않는다 -->
+    <div
+      v-if="open && showing"
+      :id="boxId"
+      role="region"
+      :aria-labelledby="titleId"
+      class="conditions-bar__box mt-3 pa-4"
+      data-testid="conditions-box"
+      @keydown.esc="onKeydownEsc"
+    >
+      <div class="d-flex align-start justify-space-between ga-2">
+        <p :id="titleId" class="text-subtitle-1 font-weight-bold mb-0">맞춤 조건 바꾸기</p>
+        <v-btn
+          icon="mdi-close"
+          variant="text"
+          size="small"
+          aria-label="닫기"
+          data-testid="conditions-close"
+          @click="closeUnlessSaving"
+        />
+      </div>
+      <p class="text-caption text-medium-emphasis mb-4">
+        저장하면 아래 목록이 바로 바뀌어요. 회사 조건은 대표만 바꿀 수 있어요.
+      </p>
+      <ConditionsForm
+        ref="form"
+        in-box
+        :conditions="conditions"
+        :category-items="categoryItems"
+        :categories-loading="categoryPhase === 'loading'"
+        :categories-failed="categoryPhase === 'error'"
+        :categories-retrying="categoriesRetrying"
+        @retry-categories="retryCategories"
+        @saved="onSaved"
+        @cancel="closeUnlessSaving"
+      />
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.conditions-bar__title {
+  order: 1;
+  flex: 1 1 auto;
+}
+.conditions-bar__action {
+  order: 2;
+}
+.conditions-bar__content {
+  order: 3;
+  flex: 1 1 100%;
+  min-width: 0;
+}
+/* 저장 중에는 토글로 닫히지 않는다: 포커스를 잃지 않게 disabled 대신 aria-disabled + 클릭 무시 */
+.conditions-bar__toggle--saving {
+  opacity: 0.5;
+}
+/* 박스: 검은 1px 한 겹, 둥근 모서리. 가로는 부모 폭 전체 */
+.conditions-bar__box {
+  width: 100%;
+  border: 1px solid rgb(var(--v-theme-on-surface));
+  border-radius: 8px;
+}
+@media (min-width: 960px) {
+  .conditions-bar__title {
+    flex: 0 0 auto;
+  }
+  .conditions-bar__content {
+    order: 2;
+    flex: 1 1 0;
+  }
+  .conditions-bar__action {
+    order: 3;
+  }
+}
+</style>
