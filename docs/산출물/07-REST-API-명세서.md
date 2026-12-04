@@ -500,12 +500,29 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 - 오류: 없는 글(`0`·`-1` 포함) 404 `POST_NOT_FOUND` 「글을 찾을 수 없어요」, 숫자가 아니거나 Long을 넘는 번호 400 `INVALID_INPUT`, Access가 만료·잘못되면 401 `UNAUTHORIZED`.
 - 이 모양은 글 쓰기·고치기 응답도 같다 (BOARD-01.2·01.3). 키는 늘 있고 값이 없으면 `null`이다.
 
+### 글 쓰기 `POST /api/posts` (BOARD-01.2, D-80)
+
+Access 필요. 대표·구성원 모두 쓸 수 있다. 201과 「글 보기」와 같은 모양을 주고 `mine`은 `true`다. 글쓴이는 Access의 회원이다.
+
+| 요청 필드 | 규칙 | 틀리면 (400 `INVALID_INPUT`) |
+|---|---|---|
+| `category` | `FREE` · `QUESTION` · `BID_TALK`. 대소문자·공백을 고치지 않는다 | 「카테고리를 골라 주세요」 |
+| `title` | 앞뒤 공백(전각 포함)을 뺀 1~100자. 뺀 값을 저장한다 | 「제목은 1~100자로 입력해 주세요」 |
+| | 가운데에 줄바꿈이 없는 한 줄 | 「제목은 한 줄로 입력해 주세요」 |
+| `content` | 공백·줄바꿈뿐이면 안 된다 | 「내용을 입력해 주세요」 |
+| | 2,000자까지. 앞뒤 공백·줄바꿈·HTML 글자도 받은 그대로 저장한다 | 「내용은 2,000자까지 쓸 수 있어요」 |
+
+- 글자는 코드포인트로 센다 (이모지 1자, `\r\n`은 2자). 여러 칸이 틀리면 카테고리 → 제목 → 본문 순서의 첫 문구만 준다.
+- `memberId`·`postId`·`createdAt`·`author` 같은 다른 필드는 무시한다. `createdAt`과 `updatedAt`은 서버 시각(초 미만 자름)이고 서로 같다.
+- 같은 요청을 두 번 보내면 글이 두 개 생긴다 (화면이 보내는 동안 버튼을 막는다).
+- 확인 순서: Access 없음·만료 401 → 요청 본문 없음·깨진 JSON 400 → 탈퇴한 회원 401 → 입력 400.
+
 ## 2차 API
 
 | 기능 | Method | URL | 인증 | FR |
 |---|---|---|---|---|
 | 게시글 목록 (응답은 「글 목록」 절, `keyword`는 BOARD-02.2) | GET | `/api/posts?category=&keyword=&page=&size=` | — | BOARD-02 |
-| 게시글 작성 | POST | `/api/posts` | ✅ | BOARD-01 |
+| 게시글 작성 (「글 쓰기」 절) | POST | `/api/posts` | ✅ | BOARD-01 |
 | 게시글 상세·수정·삭제 | GET / PUT / DELETE | `/api/posts/{postId}` (상세 응답은 「글 보기」 절) | 수정·삭제 ✅ | BOARD-01 |
 | 댓글 목록·작성 | GET / POST | `/api/posts/{postId}/comments` | 작성 ✅ | BOARD-04 |
 | 댓글 수정·삭제 | PUT / DELETE | `/api/comments/{commentId}` | ✅ | BOARD-04 |
@@ -533,7 +550,7 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 - [x] 공고 상세(`GET /api/bids/{bidNo}`) 응답에 로그인했으면 찜 여부·메모 포함 (선택 인증, PR #32 리뷰). 목록은 공고 카드 `watched`로 해결 → `watched`·`memo` 두 필드 (「찜·보드」, D-37)
 - [x] 관심 분류(중분류)·면허 코드 선택지를 어디서 줄지 (목록 API 또는 고정 목록, D-28)
   - → 관심 분류(중분류)는 D-61: `GET /api/bids/categories` (FR-BID-02.18). 면허 코드는 D-68: `GET /api/licenses` (FR-USER-03.6).
-- [ ] 에러 코드 목록 (예: `BID_NOT_FOUND`, `UNAUTHORIZED`). 상세가 쓰는 것: `BID_NOT_FOUND`(404)·`INVALID_INPUT`(400) (FR-BID-03, D-54). 찜·보드가 쓰는 것: `PRE_SPEC_NOT_FOUND`·`WATCH_NOT_FOUND`·`WATCH_GAVE_UP` (D-37). 인증이 쓰는 것: `INVALID_CREDENTIALS`·`UNAUTHORIZED` (USER-02). 가입이 쓰는 것: `EMAIL_ALREADY_EXISTS`(409)·`INVALID_INPUT`(400) (USER-01). 내 정보·탈퇴가 쓰는 것: `INVALID_CURRENT_PASSWORD`(400)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-05, D-62). 새 비밀번호 저장이 쓰는 것: `INVALID_RESET_TOKEN`(400)·`INVALID_INPUT`(400) (USER-08.5). 재설정 요청이 쓰는 것: `EMAIL_NOT_REGISTERED`(404)·`INVALID_INPUT`(400) (USER-08.3)·`TOO_MANY_REQUESTS`(429)·`MAIL_SEND_FAILED`(503) (USER-08.4). 회사 조건·프로필이 쓰는 것: `FORBIDDEN`(403)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-03·04). 글 보기가 쓰는 것: `POST_NOT_FOUND`(404)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (BOARD-01.1)
+- [ ] 에러 코드 목록 (예: `BID_NOT_FOUND`, `UNAUTHORIZED`). 상세가 쓰는 것: `BID_NOT_FOUND`(404)·`INVALID_INPUT`(400) (FR-BID-03, D-54). 찜·보드가 쓰는 것: `PRE_SPEC_NOT_FOUND`·`WATCH_NOT_FOUND`·`WATCH_GAVE_UP` (D-37). 인증이 쓰는 것: `INVALID_CREDENTIALS`·`UNAUTHORIZED` (USER-02). 가입이 쓰는 것: `EMAIL_ALREADY_EXISTS`(409)·`INVALID_INPUT`(400) (USER-01). 내 정보·탈퇴가 쓰는 것: `INVALID_CURRENT_PASSWORD`(400)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-05, D-62). 새 비밀번호 저장이 쓰는 것: `INVALID_RESET_TOKEN`(400)·`INVALID_INPUT`(400) (USER-08.5). 재설정 요청이 쓰는 것: `EMAIL_NOT_REGISTERED`(404)·`INVALID_INPUT`(400) (USER-08.3)·`TOO_MANY_REQUESTS`(429)·`MAIL_SEND_FAILED`(503) (USER-08.4). 회사 조건·프로필이 쓰는 것: `FORBIDDEN`(403)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-03·04). 글 보기가 쓰는 것: `POST_NOT_FOUND`(404)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (BOARD-01.1). 글 쓰기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (BOARD-01.2)
 - [ ] `agencyCode`가 API에 있는지 확인 (없으면 내부 id) — 5회차 DDL의 "(확인 필요)"
 - [x] 목록 응답 모양 → D-24 1번 (안: `data: { items, page, size, totalCount }`, 예진 제안) — 검색·맞춤·찜·게시판·알림 목록이 같은 페이지 컴포넌트를 쓴다
 - [x] 수집 기준 시각 필드 이름 → D-24 2번 (안: `collectedAt`, 예진 제안) — 공공데이터 화면의 "○시 기준" (NFR-04)
