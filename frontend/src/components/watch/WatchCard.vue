@@ -89,7 +89,9 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
     </div>
 
     <h3 class="text-subtitle-1 font-weight-bold text-break">
-      <router-link v-if="isBid" :to="`/bids/${target.bidNoticeNo}`">{{ target.title }}</router-link>
+      <router-link v-if="isBid" :to="`/bids/${target.bidNoticeNo}`" class="watch-card__link">{{
+        target.title
+      }}</router-link>
       <template v-else>{{ target.title }} (사전규격)</template>
     </h3>
 
@@ -141,6 +143,12 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
 </template>
 
 <style scoped>
+/* 공고 제목 링크: 검색 카드(BidCard.vue의 .bid-card__link)처럼 검정·밑줄 없이 */
+.watch-card__link {
+  color: inherit;
+  text-decoration: none;
+}
+
 /* 읽기 전용 메모도 찜한 공고 화면(WatchMemoLine.vue)처럼 줄바꿈을 살린다 */
 .watch-card__memo-text {
   white-space: pre-wrap;
