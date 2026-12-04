@@ -82,9 +82,9 @@ loadCategories()
 <template>
   <v-container class="py-8">
     <div class="mb-6">
-      <h1 class="text-h5 font-weight-bold mb-1">내 조건</h1>
+      <h1 class="text-h5 font-weight-bold mb-1">맞춤 조건</h1>
       <p class="text-body-2 text-medium-emphasis">
-        저장하면 우리 회사 모두의 맞춤 목록이 바로 바뀌어요.
+        저장하면 우리 회사 모두의 맞춤 공고가 바로 바뀌어요.
       </p>
     </div>
     <v-row>
@@ -101,14 +101,14 @@ loadCategories()
         <v-card v-else variant="outlined" class="pa-6">
           <!-- 로딩: 읽기 프로그램에는 한 번만 알리고, 스켈레톤 조각은 감춘다 -->
           <div v-if="phase === 'loading'" role="status">
-            <span class="d-sr-only">내 조건을 불러오는 중이에요</span>
+            <span class="d-sr-only">맞춤 조건을 불러오는 중이에요</span>
             <div aria-hidden="true">
               <v-skeleton-loader v-for="n in SKELETON_ROW_COUNT" :key="n" boilerplate type="text" />
             </div>
           </div>
           <RetryNotice
             v-else
-            message="내 조건을 불러오지 못했어요"
+            message="맞춤 조건을 불러오지 못했어요"
             :retrying="retrying"
             @retry="retry"
           />

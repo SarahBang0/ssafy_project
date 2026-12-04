@@ -58,7 +58,7 @@ const includeInput = (w) => w.find('#conditions-include-keyword')
 const excludeInput = (w) => w.find('#conditions-exclude-keyword')
 const minInput = (w) => w.find('input[aria-label="예산 최소"]')
 const maxInput = (w) => w.find('input[aria-label="예산 최대"]')
-const saveButton = (w) => w.findAll('button').find((b) => b.text() === '저장하고 맞춤 목록 보기')
+const saveButton = (w) => w.findAll('button').find((b) => b.text() === '저장하고 맞춤 공고 보기')
 const formAlert = (w) => w.find('form [role="alert"]')
 const select = (w) => w.findComponent({ name: 'VSelect' })
 const checkbox = (w) => w.find('input[type="checkbox"]')
@@ -115,7 +115,7 @@ async function showFormError(w) {
   expect(formAlert(w).text()).toBe(TRY_LATER)
 }
 
-describe('CompanyConditionsView 저장하고 맞춤 목록 보기 (FR-USER-04.11)', () => {
+describe('CompanyConditionsView 저장하고 맞춤 공고 보기 (FR-USER-04.11)', () => {
   beforeEach(() => {
     vi.mocked(getConditions).mockReset()
     vi.mocked(saveConditions).mockReset()
@@ -133,7 +133,7 @@ describe('CompanyConditionsView 저장하고 맞춤 목록 보기 (FR-USER-04.11
     vi.restoreAllMocks()
   })
 
-  it('[1] 폼 맨 아래에 「저장하고 맞춤 목록 보기」 버튼이 있고 어두운 회색, 오른쪽 정렬이다', async () => {
+  it('[1] 폼 맨 아래에 「저장하고 맞춤 공고 보기」 버튼이 있고 어두운 회색, 오른쪽 정렬이다', async () => {
     const w = await mountWith()
 
     const button = saveButton(w)

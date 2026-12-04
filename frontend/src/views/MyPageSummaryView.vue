@@ -1,9 +1,106 @@
 <script setup>
-// 입찰 관리 요약 틀 (FR-MYPAGE-01.1). 구역은 FR-MYPAGE-01.2·01.3이 채운다.
+import { computed } from 'vue'
+
+import { getBoard } from '@/api/plans'
+import { getConditions } from '@/api/companies'
+import { getRecommendedBids, getRecommendedPreSpecs } from '@/api/recommended'
+import { getWatches } from '@/api/watches'
+import SummaryConditionsLine from '@/components/mypage/SummaryConditionsLine.vue'
+import SummaryDeadlineBox from '@/components/mypage/SummaryDeadlineBox.vue'
+import SummaryPlanProgress from '@/components/mypage/SummaryPlanProgress.vue'
+import SummaryPreSpecBox from '@/components/mypage/SummaryPreSpecBox.vue'
+import SummaryWatchList from '@/components/mypage/SummaryWatchList.vue'
+import { useSummaryRequest } from '@/composables/useSummaryRequest'
+import { formatCollectedAt } from '@/utils/dateText'
+import { isEmptyConditions } from '@/utils/recommendedQuery'
+
+// 입찰 관리 요약 (FR-MYPAGE-01.1 틀, FR-MYPAGE-01.2 ①~③, FR-MYPAGE-01.3 ④). 들어오면 보드·찜 목록·맞춤 조건·사전규격 박스·마감 박스를 병렬로 한 번씩 부른다.
+// 구역마다 로딩·실패를 따로 가진다. 조건 응답(conditions.data)은 화면이 갖고 있어 ④의 두 박스가 빈 문구를 가를 때 같이 쓴다.
+const board = useSummaryRequest(() => getBoard())
+const watches = useSummaryRequest(() => getWatches({ sort: 'closeAt', size: 20 }))
+const conditions = useSummaryRequest(() => getConditions())
+const preSpecs = useSummaryRequest(() => getRecommendedPreSpecs({ page: 1, size: 3 }))
+const deadlines = useSummaryRequest(() => getRecommendedBids({ sort: 'closeAt', page: 1, size: 3 }))
+
+board.load()
+watches.load()
+conditions.load()
+preSpecs.load()
+deadlines.load()
+
+const now = new Date() // 카드의 마감 계산 기준. 화면을 열 때 한 번 만들고 다시 시도해도 그대로다 (정한 것 12번)
+
+// 「○시 기준」: 보드 → 찜 목록 → 마감 박스 순서로 처음 null이 아닌 collectedAt (정한 것 14번)
+function firstCollectedAt(...responses) {
+  for (const response of responses) {
+    const value = response?.collectedAt
+    if (value !== null && value !== undefined) return value
+  }
+  return null
+}
+
+const collectedText = computed(() =>
+  formatCollectedAt(firstCollectedAt(board.data.value, watches.data.value, deadlines.data.value)),
+)
+
+// 두 박스의 빈 문구를 가르는 조건 상태 (정한 것 22번): 아직 안 옴 · 실패 · 비었음 · 있음
+const conditionsState = computed(() => {
+  if (conditions.phase.value === 'error') return 'failed'
+  if (conditions.phase.value !== 'ready' || conditions.data.value === null) return 'pending'
+  return isEmptyConditions(conditions.data.value) ? 'empty' : 'has'
+})
 </script>
 
 <template>
   <v-container class="py-8">
-    <h1 class="text-h5 font-weight-bold mb-6">입찰 관리</h1>
+    <div class="d-flex align-center flex-wrap ga-2 mb-6">
+      <h1 class="text-h5 font-weight-bold">입찰 관리</h1>
+      <v-chip v-if="collectedText" data-testid="collected-at" size="small" variant="outlined">
+        {{ collectedText }}
+      </v-chip>
+    </div>
+
+    <SummaryPlanProgress
+      :status="board.phase.value"
+      :data="board.data.value"
+      :retrying="board.retrying.value"
+      @retry="board.retry"
+    />
+    <SummaryWatchList
+      :status="watches.phase.value"
+      :data="watches.data.value"
+      :now="now"
+      :retrying="watches.retrying.value"
+      @retry="watches.retry"
+    />
+    <SummaryConditionsLine
+      :status="conditions.phase.value"
+      :conditions="conditions.data.value"
+      :retrying="conditions.retrying.value"
+      @retry="conditions.retry"
+    />
+
+    <v-row>
+      <v-col cols="12" md="6">
+        <SummaryPreSpecBox
+          :status="preSpecs.phase.value"
+          :data="preSpecs.data.value"
+          :conditions-state="conditionsState"
+          :now="now"
+          :retrying="preSpecs.retrying.value"
+          @retry="preSpecs.retry"
+        />
+      </v-col>
+      <v-col cols="12" md="6">
+        <SummaryDeadlineBox
+          :status="deadlines.phase.value"
+          :data="deadlines.data.value"
+          :conditions-state="conditionsState"
+          :now="now"
+          :retrying="deadlines.retrying.value"
+          @retry="deadlines.retry"
+        />
+      </v-col>
+    </v-row>
   </v-container>
 </template>

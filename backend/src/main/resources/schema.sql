@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS member (
     id            BIGINT       NOT NULL AUTO_INCREMENT,
     company_id    BIGINT       NOT NULL,
     email         VARCHAR(100) NOT NULL COMMENT '로그인 ID (D-32 5번)',
-    password_hash VARCHAR(100) NOT NULL COMMENT 'BCrypt',
+    password_hash VARCHAR(100) NULL COMMENT 'BCrypt. NULL이면 비밀번호 없음 (구글로 가입, FR-USER-10.3, D-79)',
     name          VARCHAR(50)  NOT NULL,
     role          VARCHAR(10)  NOT NULL COMMENT 'OWNER 대표 / MEMBER 구성원 (D-08)',
     admin         BOOLEAN      NOT NULL DEFAULT FALSE COMMENT '관리자 여부. role과 별개 (FR-ADMIN-01.1, D-77)',
@@ -59,6 +59,18 @@ CREATE TABLE IF NOT EXISTS password_reset_token (
     CONSTRAINT uk_password_reset_token_member UNIQUE (member_id),
     CONSTRAINT uk_password_reset_token_hash UNIQUE (token_hash),
     CONSTRAINT fk_password_reset_token_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+CREATE TABLE IF NOT EXISTS member_oauth (
+    id               BIGINT       NOT NULL AUTO_INCREMENT,
+    member_id        BIGINT       NOT NULL,
+    provider         VARCHAR(10)  NOT NULL COMMENT '지금은 GOOGLE만 (FR-USER-10)',
+    provider_user_id VARCHAR(255) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT '구글 sub. 대소문자를 구분한다',
+    created_at       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    CONSTRAINT uk_member_oauth_provider_user UNIQUE (provider, provider_user_id),
+    CONSTRAINT uk_member_oauth_member UNIQUE (member_id, provider),
+    CONSTRAINT fk_member_oauth_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
 CREATE TABLE IF NOT EXISTS company_license (

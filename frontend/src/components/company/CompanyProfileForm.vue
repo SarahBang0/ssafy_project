@@ -4,11 +4,13 @@
 // (목록이 프로필보다 늦거나 「다시 시도」로 늦게 와도 같은 값). 다른 칸은 건드리지 않는다.
 // 저장(03.13): 검사(회사명 → 사업자번호 → 업종, 오류는 모두 보이고 첫 오류 칸에 포커스) → saveProfile 한 번
 // → 성공하면 응답으로 칸을 다시 채우고 헤더 회사명을 바꾼 뒤, 주소에 from=signup이 있으면 /company/conditions로 간다.
+// 보유 면허(03.14): 칩 목록(licenses)을 처음 한 번 불러온 프로필로 채우고, 저장 때 코드만 칩 순서대로 보낸다. 성공하면 응답 licenses로 칩을 다시 채운다.
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
 
 import { saveProfile } from '@/api/companies'
+import LicenseField from '@/components/company/LicenseField.vue'
 import RegionField from '@/components/company/RegionField.vue'
 import { useAuthStore } from '@/stores/auth'
 import {
@@ -19,6 +21,11 @@ import {
   splitRegion,
 } from '@/utils/companyProfileForm'
 import { validateSignupCompanyName } from '@/utils/signupRules'
+
+// 서버가 준 면허 [{ code, name }]에서 두 키만 칩으로 쓴다 (없으면 칩 없음)
+function readLicenses(list) {
+  return (list ?? []).map(({ code, name }) => ({ code, name }))
+}
 
 const INVALID_ERROR = '입력한 내용을 다시 확인해 주세요'
 const FORBIDDEN_ERROR = '대표만 수정할 수 있어요'
@@ -44,6 +51,7 @@ const { smAndDown } = useDisplay()
 const name = ref(props.profile.name ?? '')
 const businessNo = ref(formatBusinessNo(props.profile.businessNo))
 const industry = ref(props.profile.industry ?? '')
+const licenses = ref(readLicenses(props.profile.licenses))
 
 // 불러온 region 원래 값 (목록을 못 불러온 채 저장하면 이 값을 그대로 보낸다, 정한 것 25번). 저장에 성공하면 응답 값으로 바뀐다.
 const originalRegion = ref(props.profile.region ?? null)
@@ -120,6 +128,7 @@ function applySaved(result) {
   businessNo.value = formatBusinessNo(result.businessNo)
   industry.value = result.industry ?? ''
   originalRegion.value = result.region ?? null
+  licenses.value = readLicenses(result.licenses)
   if (props.regionsPhase === 'ready') {
     const split = splitRegion(originalRegion.value, props.regions)
     province.value = split.province
@@ -152,6 +161,7 @@ async function save() {
       businessNo: business.value,
       region: regionToSend(),
       industry: industryResult.value,
+      licenses: licenses.value.map(({ code }) => ({ code })),
     })
   } catch (error) {
     if (unmounted) return
@@ -274,6 +284,13 @@ defineExpose({ name, businessNo, industry, province, district, missingRegion, or
           {{ industryError }}
         </p>
       </div>
+      <LicenseField
+        v-model="licenses"
+        class="mt-6"
+        input-id="company-licenses"
+        :disabled="saving"
+        @update:model-value="edit()"
+      />
       <!-- 폼 오류는 버튼 위 한 줄. 버튼은 카드 오른쪽 아래, 「저장했어요」는 그 왼쪽 (360px는 버튼이 가로 꽉 참) -->
       <p v-if="formError" role="alert" class="text-body-2 text-error mt-4 mb-0">{{ formError }}</p>
       <div class="d-flex align-center justify-end flex-wrap ga-3 mt-6">

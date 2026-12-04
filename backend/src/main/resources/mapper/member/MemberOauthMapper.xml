@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.member.mapper.MemberOauthMapper">
+
+  <select id="findMemberByGoogleSub" resultType="com.ssafy.bidalarm.member.dto.MemberRow">
+    SELECT m.id, m.company_id, m.email, m.password_hash, m.name, m.role, m.status,
+           c.name AS company_name, m.admin
+    FROM member_oauth o
+    JOIN member m ON m.id = o.member_id
+    JOIN company c ON c.id = m.company_id
+    WHERE o.provider = 'GOOGLE' AND o.provider_user_id = #{sub}
+  </select>
+
+  <select id="existsGoogleByMemberId" resultType="boolean">
+    SELECT EXISTS (SELECT 1 FROM member_oauth WHERE member_id = #{memberId} AND provider = 'GOOGLE')
+  </select>
+
+  <select id="existsByGoogleSub" resultType="boolean">
+    SELECT EXISTS (SELECT 1 FROM member_oauth WHERE provider = 'GOOGLE' AND provider_user_id = #{sub})
+  </select>
+
+  <insert id="insertGoogle">
+    INSERT INTO member_oauth (member_id, provider, provider_user_id)
+    VALUES (#{memberId}, 'GOOGLE', #{sub})
+  </insert>
+
+  <delete id="deleteByMember">
+    DELETE FROM member_oauth WHERE member_id = #{memberId}
+  </delete>
+</mapper>

@@ -109,7 +109,7 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 | `/now` | 백·프론트 진행 표·할 일·기한 지남·결정 대기·PR 상태 요약 + 다음 행동 (읽기 전용) | - |
 | `/decide` | 결정 대기를 4개씩 대안표로 묻고 기록 | - |
 | `/doctor` | git·훅·gh·.env·브랜치 환경 점검 | - |
-| `/review-pr` | 상대 PR 리뷰. 위험한 PR만 직접 돌리고 근거 표가 든 초안을 승인받아 올린다 (D-70) | - |
+| `/review-pr` | 상대 PR 리뷰. 위험한 PR만 직접 돌리고 근거 표가 든 초안을 승인받아 올린다 (D-70·D-83) | - |
 | `/merge-check` | 내 PR의 리뷰 의견별 처리, 열린 PR 시험 머지 → 충돌·결정 번호 겹침·추천 머지 순서 (읽기 전용) | - |
 
 - 조달청 API 키: 레포 루트 `.env`의 `DATA_GO_KR_SERVICE_KEY=<본인 Decoding 키>` 한 줄.
@@ -178,7 +178,7 @@ SSAFY 관통 프로젝트 (2인 팀: 방지은 백엔드, 김예진 프론트엔
 - **커밋·브랜치·이슈·PR·라벨·기록 위치 규칙은 `docs/conventions.md`가 원본이다.** 만들기 전에 따른다.
 - 요약: 커밋 `타입: 내용 (ID)` (feat/fix/test/refactor는 ID 필수) · 이슈·PR 제목 `[FR-MATCH-01.1] …`
 - 브랜치: `feature/<이슈>-fr-match-01-1`, `fix/<이슈>-설명`. `develop`에서 만들고 PR도 `develop`으로.
-- main·develop에 직접 커밋·push하지 않는다. 차수 끝 릴리스만 `develop → main`.
+- main·develop에 직접 커밋·push하지 않는다. 차수 끝 릴리스와 배포한 사이트를 고칠 때만 `develop → main` PR (D-82).
   머지는 PR 리뷰 후 사람이 merge commit으로 한다.
 - 커밋 메시지는 `.githooks/commit-msg`가 검사한다. 막히면 고쳐서 다시 커밋한다. `--no-verify` 금지.
 - **push는 절대 혼자 하지 않는다.** 브랜치·커밋 목록을 보여 주고 명시적 승인을 받은 뒤에만 한다.

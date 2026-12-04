@@ -10,7 +10,7 @@
 - 아래 표의 URL은 **서버 경로**다. 프론트 `api/` 모듈은 `baseURL: '/api'`라 `/bids`처럼 `/api`를 빼고 호출한다 (D-22).
 - 리소스는 복수형 명사. 목록 페이징은 `page`, `size`, `sort`로 통일.
 - 공통 응답 `{ success, data, error }`. 날짜는 ISO 8601 + `+09:00` (`CLAUDE.md` 백·프론트 약속).
-- 인증: JWT. Access는 메모리, Refresh는 HttpOnly 쿠키 (D-13).
+- 인증: JWT. Access는 메모리, Refresh는 HttpOnly·SameSite=Lax 쿠키, 배포에서는 Secure도 (D-13, D-82).
 - 실시간이 아닌 데이터는 수집 기준 시각을 함께 내려 준다: 공공데이터 응답(홈·검색·상세·맞춤)의 `data`에 `collectedAt` (마지막 성공 수집 끝 시각, D-24 2번).
 - 목록 응답은 `data: { items, page, size, totalCount }` (D-24 1번). 공공데이터 목록이면 `collectedAt`도 함께.
 - `page`는 **1부터** 센다 (D-28 1번). `size` 기본 20.
@@ -36,6 +36,8 @@
 | 로그아웃 | POST | `/api/auth/logout` | Refresh | USER-02 |
 | 비밀번호 재설정 메일 요청 | POST | `/api/auth/password-reset/request` | — | USER-08 |
 | 새 비밀번호 저장 | POST | `/api/auth/password-reset/confirm` | — | USER-08 |
+| 구글 로그인 | POST | `/api/auth/google` | — | USER-10 |
+| 구글로 가입 | POST | `/api/auth/google/signup` | — | USER-10 |
 | 내 정보 조회·수정 | GET / PATCH | `/api/members/me` | ✅ | USER-05 |
 | 비밀번호 변경 | PATCH | `/api/members/me/password` | ✅ | USER-05 |
 | 탈퇴 | DELETE | `/api/members/me` | ✅ | USER-05 |
@@ -204,7 +206,7 @@
 | `member.companyName` | string | 회사명 (헤더 표시) |
 | `member.admin` | boolean | 서비스 관리자인지. 메뉴 표시용이고, 막는 것은 서버 403이다 (FR-ADMIN-01) |
 
-- Refresh(14일)는 본문에 없고 HttpOnly 쿠키로만 오간다 (Path `/api/auth`). 로그인 때 붙고, 재발급은 쿠키를 바꾸지 않고, 로그아웃은 Max-Age 0으로 지운다.
+- Refresh(14일)는 본문에 없고 HttpOnly 쿠키로만 오간다 (Path `/api/auth`, `SameSite=Lax`, 배포에서는 `Secure`도, D-82). 로그인 때 붙고, 재발급은 쿠키를 바꾸지 않고, 로그아웃은 Max-Age 0으로 지운다.
 - 로그아웃은 Refresh 쿠키만으로 된다 (Access 필요 없음). 쿠키가 없거나 이미 지워졌어도 200, `data: null`.
 - 에러: 로그인 실패(없는 이메일·틀린 비밀번호·탈퇴) 401 `INVALID_CREDENTIALS` · 빈 값·이메일 형식 400 입력 오류 (코드 이름은 5.1.3a) · 재발급 실패와 보호 API 인증 실패 401 `UNAUTHORIZED`.
 
@@ -216,6 +218,7 @@
   - 이메일: 앞뒤 공백을 빼고 `@Email` 규칙, 소문자로 저장 (로그인과 같음). 100자까지.
   - 비밀번호: 8~64자, 영문·숫자 각 1자 이상, ASCII 인쇄 문자(공백 포함)만. 앞뒤 공백도 그대로 저장.
   - 이름 1~50자 · 회사명 1~100자 (앞뒤 공백·전각 공백을 빼고 글자 수로 센다).
+  - 요청에 `admin`을 넣어도 무시한다. 가입한 회원의 `admin`은 늘 `false`다 (ADMIN-01.1).
 - 가입 성공: **201** + 로그인과 같은 `data: { accessToken, member: { … } }` + 로그인과 같은 Refresh 쿠키 (가입하면 바로 로그인).
 - 이메일 중복 확인 성공: 200 `data: { available: true | false }`. 탈퇴(INACTIVE)한 회원의 이메일도 `false`.
 - 에러: 입력 오류 400 `INVALID_INPUT` (메시지는 틀린 칸 하나: 이메일 → 비밀번호 → 이름 → 회사명 순서의 첫 칸) · 이미 가입된 이메일 409 `EMAIL_ALREADY_EXISTS` 「이미 가입된 이메일이에요」 (탈퇴한 이메일 포함).
@@ -239,6 +242,44 @@
 - 에러와 검증 순서: ① 비밀번호 형식 오류 400 `INVALID_INPUT` 「비밀번호는 8~64자, 영문과 숫자를 포함해야 해요」 (토큰이 틀려도 이 400이 먼저, 본문이 없거나 JSON이 깨지면 같은 코드에 공통 문구) → ② 토큰이 없거나(null·빈 값·모르는 값) 만료·이미 사용·새 요청으로 무효이거나 탈퇴한 회원의 것 400 `INVALID_RESET_TOKEN` 「링크가 만료되었거나 이미 사용됐어요」 → ③ 새 비밀번호가 지금 비밀번호와 같음 400 `INVALID_INPUT` 「이전과 다른 비밀번호를 입력해 주세요」 (토큰은 남아 다른 비밀번호로 다시 저장할 수 있다).
   - 토큰 삭제·비밀번호 변경·Refresh 삭제는 한 트랜잭션이다. 동시에 같은 토큰으로 여러 번 보내면 하나만 200, 나머지는 400 `INVALID_RESET_TOKEN`.
 
+### 구글 로그인 `POST /api/auth/google` (USER-10.2)
+
+세부·수용 기준은 `docs/requirements/USER.md` FR-USER-10. Access 없이 부른다.
+
+- 요청 `{ code, nonce }`. `code`는 구글이 `/auth/google/callback`으로 돌려준 값(한 번만 쓸 수 있다), `nonce`는 구글로 보낼 때 화면이 만든 무작위 값. 돌아올 주소는 보내지 않는다 (서버 설정값을 쓴다).
+- 성공은 모두 200이고 `data.status`로 나뉜다. 표에 없는 키는 응답에 들어가지 않는다.
+
+| `status` | 언제 | 다른 키 | 화면이 할 일 |
+|---|---|---|---|
+| `LOGGED_IN` | 구글 계정이 이어진 회원 | `accessToken`, `member` (로그인 응답과 같음) + Refresh 쿠키 | 로그인과 같은 처리 |
+| `SIGNUP_REQUIRED` | 처음 온 사람 | `ticket`, `email`, `name` (없으면 `""`) | 이름·회사명을 받아 가입 (10.3) |
+| `PASSWORD_REQUIRED` | 같은 이메일로 이미 가입한 회원 | `ticket`, `email` | 비밀번호를 한 번 받아 잇기 (10.4) |
+| `WITHDRAWN` | 탈퇴한 회원 (구글이 이어졌던 회원, 이메일만 같은 회원) | `rejoinableOn` (`yyyy-MM-dd`, 탈퇴한 날짜 + 30일) | 다시 가입할 수 있는 날짜 안내 |
+
+- `ticket`(확인표)은 서버가 서명한 10분짜리 값이다. 주소·로그·저장소에 쓰지 않고 화면 메모리에만 둔다. Access 토큰으로는 쓸 수 없다.
+- `rejoinableOn`은 탈퇴한 날짜를 모르는 회원이면 없다. 이때는 날짜 없이 탈퇴한 계정이라고만 안내한다. 30일이 지났지만 아직 지워지지 않았으면 지난 날짜가 올 수 있다.
+- 회원은 이메일이 아니라 구글 계정 번호로 먼저 찾는다. 이어진 뒤에는 구글 이메일이 바뀌어도 같은 회원이고 `member.email`은 그대로다.
+- `LOGGED_IN`이 아니면 쿠키가 없고 저장되는 것도 없다.
+- 에러 (순서대로 본다)
+  - 400 `INVALID_INPUT`: `code`나 `nonce`가 없거나 빈 값·공백, 본문 없음·JSON 깨짐
+  - 400 `GOOGLE_AUTH_FAILED` 「구글 로그인에 실패했어요. 다시 시도해 주세요」: 코드가 만료됐거나 이미 씀, 토큰 검사 실패
+  - 400 `GOOGLE_EMAIL_NOT_VERIFIED` 「구글 계정의 이메일을 확인할 수 없어요」
+  - 503 `GOOGLE_UNAVAILABLE` 「구글에 연결하지 못했어요. 잠시 후 다시 시도해 주세요」: 구글 장애·시간 초과, 서버의 구글 값이 비었거나 틀림. 구글이 답하지 않으면 5초쯤 뒤에 온다
+  - 409 `GOOGLE_ACCOUNT_CONFLICT` 「이미 연결된 구글 계정이 있어요」: 같은 이메일의 회원이 다른 구글 계정과 이어져 있음
+
+### 구글로 가입 `POST /api/auth/google/signup` (USER-10.3)
+
+세부·수용 기준은 `docs/requirements/USER.md` FR-USER-10. Access 없이 부른다. 구글 로그인이 `SIGNUP_REQUIRED`로 준 확인표(`ticket`)를 쓴다.
+
+- 요청 `{ ticket, name, companyName }`. 이메일은 보내지 않고 확인표에 든 구글 이메일로 가입한다. 이름은 1~50자, 회사명은 1~100자(앞뒤 공백 제거 뒤).
+- 성공 201 `data: { accessToken, member }` (로그인 응답과 같음) + Refresh 쿠키. 대표(OWNER)로 가입하고 비밀번호는 없다 (`member.password_hash` NULL). 회사·회원·구글 연결은 한 트랜잭션으로 저장하고, 토큰은 커밋 뒤에 발급한다.
+- 에러 (순서대로 본다)
+  - 400 `INVALID_INPUT`: 이름 → 회사명 순서의 첫 틀린 칸 (메시지는 가입과 같음). 확인표가 틀려도 이 400이 먼저
+  - 400 `INVALID_GOOGLE_TICKET` 「시간이 지났어요. 구글 로그인을 다시 해 주세요」: 확인표가 없거나 만료·변조·용도가 다름
+  - 409 `EMAIL_ALREADY_EXISTS`: 같은 이메일의 회원이 있음 (탈퇴한 회원 포함)
+  - 409 `GOOGLE_ACCOUNT_CONFLICT` 「이미 연결된 구글 계정이 있어요」: 그 구글 계정이 이미 이어져 있음
+  - 동시에 같은 가입이 겹쳐 저장 단계에서 UNIQUE에 걸려도 같은 409이고, 아무것도 남지 않는다.
+
 ### 내 정보·비밀번호·탈퇴 `GET·PATCH·DELETE /api/members/me` · `PATCH /api/members/me/password` (USER-05, D-62)
 
 세부·수용 기준은 `docs/requirements/USER.md` FR-USER-05. 모두 Access 필요. Access는 유효해도 탈퇴(INACTIVE)한 회원이면 다섯 API 모두 401 `UNAUTHORIZED`.
@@ -246,7 +287,7 @@
 | 요청 | 본문 | 성공 |
 |---|---|---|
 | `GET /api/members/me` | - | 200 `data`: 로그인 `member`와 같은 키 `{ id, name, email, role, companyId, companyName, admin }` |
-| `PATCH /api/members/me` | `{ name }` (이름만 바꾼다. 1~50자, 앞뒤 공백 제거) | 200 `data`: 위와 같은 모양 (바뀐 이름) |
+| `PATCH /api/members/me` | `{ name }` (이름만 바꾼다. 1~50자, 앞뒤 공백 제거. `admin`을 넣어도 무시한다) | 200 `data`: 위와 같은 모양 (바뀐 이름) |
 | `PATCH /api/members/me/password` | `{ currentPassword, newPassword }` | 200 `data: null` + 새 Refresh 쿠키 (다른 기기의 Refresh는 모두 지워진다) |
 | `DELETE /api/members/me` | `{ password }` (Axios `http.delete(url, { data })`) | 200 `data: { rejoinableOn: "2027-01-02" }` + Refresh 쿠키 지우기 (Max-Age 0). `rejoinableOn`은 시각 없는 `yyyy-MM-dd`이고 탈퇴한 날짜(KST) + 30일이다 |
 | `GET /api/members/me/rejoin-date` | - | 200 `data: { rejoinableOn: "2027-01-02" }`. 지금(오늘 KST) 탈퇴하면 다시 가입할 수 있는 날짜 (오늘 + 30일). 탈퇴 창에서 미리 보여 주는 용도이고 아무것도 바꾸지 않는다 |
@@ -256,7 +297,7 @@
   - 400 `INVALID_CURRENT_PASSWORD` 「현재 비밀번호가 맞지 않아요」: 비밀번호 변경의 현재 비밀번호, 탈퇴 비밀번호가 틀리거나 빌 때
   - 400 `INVALID_INPUT`: 이름 「이름은 1~50자로 입력해 주세요」 · 새 비밀번호 규칙 「비밀번호는 8~64자, 영문과 숫자를 포함해야 해요」 · 현재와 같음 「현재 비밀번호와 다른 비밀번호를 입력해 주세요」. 비밀번호 400은 새 규칙 → 현재 비밀번호 → 같음 순서의 첫 하나
   - 401 `UNAUTHORIZED`: Access 없음·만료, 탈퇴한 회원
-- 탈퇴하면 회원 상태만 INACTIVE가 된다. 같은 이메일로 로그인 401, 탈퇴한 날짜(KST)부터 30일 동안 다시 가입 409. 30일이 지나 실제로 지우는 일은 FR-USER-09.3~09.5에서 된다. 프론트는 탈퇴 성공 뒤 로그아웃 상태로 홈에 간다.
+- 탈퇴하면 회원 상태만 INACTIVE가 된다. 같은 이메일로 로그인 401, 탈퇴한 날짜(KST)부터 30일 동안 다시 가입 409. 30일이 지나면 매일 0시(KST)와 서버를 켤 때 실제로 지워지고, 그 뒤에는 같은 이메일로 다시 가입할 수 있다. 구글 연결 행도 이때 같이 지운다 (USER-10.3). 프론트는 탈퇴 성공 뒤 로그아웃 상태로 홈에 간다.
 
 ### 회사 프로필 `GET·PUT /api/companies/me` (USER-03, D-28 3번·D-68)
 

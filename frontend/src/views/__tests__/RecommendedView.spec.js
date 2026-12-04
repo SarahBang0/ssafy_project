@@ -28,7 +28,7 @@ async function mountAt(path) {
 const tabs = () => wrapper.findAll('[role="tablist"]:not([aria-label="정렬"]) [role="tab"]')
 const tab = (title) => tabs().find((t) => t.text() === title)
 
-describe('FR-MATCH-01.12 맞춤 목록 라우트·탭 틀', () => {
+describe('FR-MATCH-01.12 맞춤 공고 라우트·탭 틀', () => {
   // 이동마다 앱 시작 복구가 불리므로 기본은 비로그인(쿠키 없음)으로 둔다
   beforeEach(() => {
     vi.mocked(refresh).mockRejectedValue(new Error('쿠키 없음'))
@@ -75,27 +75,27 @@ describe('FR-MATCH-01.12 맞춤 목록 라우트·탭 틀', () => {
     expect(route.query.redirect).toBe('/recommended/pre-specs')
   })
 
-  it('[3] 제목 줄: h1 「맞춤 목록」 하나와 「조건 바꾸기」 링크(/company/conditions)가 있다', async () => {
+  it('[3] 제목 줄: h1 「맞춤 공고」 하나와 「조건 바꾸기」 링크(/company/conditions)가 있다', async () => {
     vi.mocked(refresh).mockResolvedValue({ accessToken: 'a', member })
 
     await mountAt('/recommended')
 
-    expect(wrapper.findAll('h1').map((h) => h.text())).toEqual(['맞춤 목록'])
+    expect(wrapper.findAll('h1').map((h) => h.text())).toEqual(['맞춤 공고'])
     expect(wrapper.find('h1').classes()).toEqual(['text-h5', 'font-weight-bold'])
     const link = wrapper.findAll('a').find((a) => a.text() === '조건 바꾸기')
     expect(link.attributes('href')).toBe('/company/conditions')
   })
 
-  it('[4] 탭: 「공고」·「사전규격」 둘이고 /recommended에서는 「공고」만 선택된다', async () => {
+  it('[4] 탭: 「입찰 공고」·「사전규격」 둘이고 /recommended에서는 「입찰 공고」만 선택된다', async () => {
     vi.mocked(refresh).mockResolvedValue({ accessToken: 'a', member })
 
     await mountAt('/recommended')
 
-    expect(tabs().map((t) => t.text())).toEqual(['공고', '사전규격'])
+    expect(tabs().map((t) => t.text())).toEqual(['입찰 공고', '사전규격'])
     expect(tabs().map((t) => t.attributes('aria-selected'))).toEqual(['true', 'false'])
   })
 
-  it('[4] 탭: /recommended/pre-specs에서는 「사전규격」만 선택된다 (「공고」는 exact)', async () => {
+  it('[4] 탭: /recommended/pre-specs에서는 「사전규격」만 선택된다 (「입찰 공고」는 exact)', async () => {
     vi.mocked(refresh).mockResolvedValue({ accessToken: 'a', member })
 
     await mountAt('/recommended/pre-specs')
@@ -103,11 +103,11 @@ describe('FR-MATCH-01.12 맞춤 목록 라우트·탭 틀', () => {
     expect(tabs().map((t) => t.attributes('aria-selected'))).toEqual(['false', 'true'])
   })
 
-  it('[4] 탭: /recommended/pre-specs?page=2에서 「공고」를 누르면 쿼리 없이 /recommended로 간다', async () => {
+  it('[4] 탭: /recommended/pre-specs?page=2에서 「입찰 공고」를 누르면 쿼리 없이 /recommended로 간다', async () => {
     vi.mocked(refresh).mockResolvedValue({ accessToken: 'a', member })
     await mountAt('/recommended/pre-specs?page=2')
 
-    await tab('공고').trigger('click')
+    await tab('입찰 공고').trigger('click')
     await flushPromises()
 
     await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/recommended'))
@@ -127,7 +127,7 @@ describe('FR-MATCH-01.12 맞춤 목록 라우트·탭 틀', () => {
   })
 
   // #476 리뷰: Vuetify `exact`는 쿼리까지 같은지 봐서, 쿼리가 있는 공고 주소로 돌아오면 「사전규격」 선택이 남았다
-  it('[4] 탭: /recommended?sort=closeAt에서 「사전규격」을 누른 뒤 뒤로 가면 「공고」만 선택된다', async () => {
+  it('[4] 탭: /recommended?sort=closeAt에서 「사전규격」을 누른 뒤 뒤로 가면 「입찰 공고」만 선택된다', async () => {
     vi.mocked(refresh).mockResolvedValue({ accessToken: 'a', member })
     await mountAt('/recommended?sort=closeAt')
     await tab('사전규격').trigger('click')
@@ -144,7 +144,7 @@ describe('FR-MATCH-01.12 맞춤 목록 라우트·탭 틀', () => {
     expect(tabs().map((t) => t.attributes('aria-selected'))).toEqual(['true', 'false'])
   })
 
-  it('[5] 탭 내용: 「공고」 탭은 h2 「맞춤 공고 목록」, 「사전규격」 탭은 h2 「맞춤 사전규격 목록」이다', async () => {
+  it('[5] 탭 내용: 「입찰 공고」 탭은 h2 「맞춤 공고 목록」, 「사전규격」 탭은 h2 「맞춤 사전규격 목록」이다', async () => {
     vi.mocked(refresh).mockResolvedValue({ accessToken: 'a', member })
 
     await mountAt('/recommended')

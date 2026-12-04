@@ -6,6 +6,7 @@ import http from '../http'
 import { getRecommendedBids, getRecommendedPreSpecs } from '../recommended'
 
 // FR-MATCH-01.10 맞춤 API 모듈 (docs/tdd/FR-MATCH-01/FR-MATCH-01.10.md 케이스 1~7)
+// FR-MYPAGE-01.3 수용 기준 1번: size 인자 (사전규격은 page·size만 보내고 sort는 계속 안 보낸다)
 const originalAdapter = http.defaults.adapter
 
 // 07 「맞춤 목록」·「맞춤 사전규격」 응답 모양 (5키). 공고 항목에는 score가 있고 사전규격 항목에는 없다.
@@ -142,14 +143,17 @@ describe('api/recommended (FR-MATCH-01.10)', () => {
     expect(result).toStrictEqual(PRE_SPECS_DATA)
   })
 
-  it('[3] getRecommendedPreSpecs는 sort·size를 받아도 보내지 않고 page만 보낸다', async () => {
+  it('[3] getRecommendedPreSpecs는 sort를 받아도 보내지 않고 page·size만 보낸다', async () => {
     fakeSuccess(PRE_SPECS_DATA)
 
     await getRecommendedPreSpecs({ page: 2, sort: 'closeAt', size: 50 })
 
     expect(captured).toBeDefined()
-    expect(captured.params).toEqual({ page: 2 })
-    expect(queryOf(captured)).toEqual([['page', '2']])
+    expect(captured.params).toEqual({ page: 2, size: 50 })
+    expect(queryOf(captured)).toEqual([
+      ['page', '2'],
+      ['size', '50'],
+    ])
   })
 
   it('[4] getRecommendedBids({ sort })는 page가 undefined이면 실제 주소 쿼리에서 page를 뺀다', async () => {
@@ -173,6 +177,55 @@ describe('api/recommended (FR-MATCH-01.10)', () => {
       ['page', '0'],
       ['sort', 'CLOSEAT'],
     ])
+  })
+
+  it('[8] getRecommendedBids({ sort, page, size })는 params { sort, page, size }를 보낸다', async () => {
+    fakeSuccess(BIDS_DATA)
+
+    await getRecommendedBids({ sort: 'closeAt', page: 1, size: 3 })
+
+    expect(captured).toBeDefined()
+    expect(captured.params).toEqual({ sort: 'closeAt', page: 1, size: 3 })
+    expect(queryOf(captured)).toEqual([
+      ['page', '1'],
+      ['size', '3'],
+      ['sort', 'closeAt'],
+    ])
+  })
+
+  it('[8] getRecommendedPreSpecs({ page, size })는 params { page, size }를 보내고 경로에 /api는 baseURL뿐이다', async () => {
+    fakeSuccess(PRE_SPECS_DATA)
+
+    await getRecommendedPreSpecs({ page: 1, size: 3 })
+
+    expect(captured).toBeDefined()
+    expect(captured.params).toEqual({ page: 1, size: 3 })
+    expect(pathOf(captured)).toBe('/api/pre-specs/recommended')
+    expect(queryOf(captured)).toEqual([
+      ['page', '1'],
+      ['size', '3'],
+    ])
+  })
+
+  it('[8] size가 undefined이면 쿼리에서 빠져 기존 호출과 같다', async () => {
+    fakeSuccess(BIDS_DATA)
+    await getRecommendedBids({ sort: 'score', page: 2 })
+    expect(queryOf(captured)).toEqual([
+      ['page', '2'],
+      ['sort', 'score'],
+    ])
+
+    fakeSuccess(PRE_SPECS_DATA)
+    await getRecommendedPreSpecs({ page: 2 })
+    expect(queryOf(captured)).toEqual([['page', '2']])
+  })
+
+  it('[8] size도 고치거나 거르지 않고 그대로 보낸다', async () => {
+    fakeSuccess(BIDS_DATA)
+
+    await getRecommendedBids({ size: 0 })
+
+    expect(queryOf(captured)).toEqual([['size', '0']])
   })
 
   it.each([

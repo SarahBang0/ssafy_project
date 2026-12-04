@@ -5,6 +5,7 @@ import com.ssafy.bidalarm.member.dto.MemberInfo;
 import com.ssafy.bidalarm.member.dto.MemberRow;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -29,6 +30,18 @@ public interface MemberMapper {
 
   /** ACTIVE 회원을 INACTIVE로 바꾼다. 바뀐 행 수(그사이 탈퇴했으면 0). FR-USER-05.5 */
   int updateStatusInactive(@Param("id") long id, @Param("withdrawnOn") LocalDate withdrawnOn);
+
+  /** 지울 회원 id(id 오름차순). INACTIVE·withdrawn_on이 withdrawnUntil 이전(같은 날 포함)·이메일에 @. FR-USER-09.3 */
+  List<Long> findPurgeableIds(@Param("withdrawnUntil") LocalDate withdrawnUntil);
+
+  /** 같은 조건을 넣어 이메일·이름·해시를 지운다. 바뀐 행 수(이미 지웠으면 0). FR-USER-09.3 */
+  int purge(@Param("id") long id, @Param("withdrawnUntil") LocalDate withdrawnUntil);
+
+  /** 회원이 한 명 이상이고 모두 이미 지운 회원인 회사의 회사명·사업자번호를 지운다. 바뀐 행 수. FR-USER-09.4 */
+  int purgeCompanies();
+
+  /** 회원의 탈퇴한 날짜. 없거나 NULL이면 null. FR-USER-10.2 */
+  LocalDate findWithdrawnOnById(@Param("id") long id);
 
   /** 상태와 상관없이 같은 이메일의 회원이 있는지. FR-USER-01.2 */
   boolean existsByEmail(@Param("email") String email);

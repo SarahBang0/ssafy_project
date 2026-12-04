@@ -34,6 +34,32 @@
     UPDATE member SET status = 'INACTIVE', withdrawn_on = #{withdrawnOn} WHERE id = #{id} AND status = 'ACTIVE'
   </update>
 
+  <sql id="purgeable">
+    status = 'INACTIVE' AND withdrawn_on &lt;= #{withdrawnUntil} AND email LIKE '%@%'
+  </sql>
+
+  <select id="findPurgeableIds" resultType="java.lang.Long">
+    SELECT id FROM member WHERE <include refid="purgeable"/> ORDER BY id
+  </select>
+
+  <update id="purge">
+    UPDATE member
+       SET email = CONCAT('withdrawn-', id), name = '탈퇴한 회원', password_hash = ''
+     WHERE id = #{id} AND <include refid="purgeable"/>
+  </update>
+
+  <update id="purgeCompanies">
+    UPDATE company
+       SET name = '탈퇴한 회사', business_no = NULL
+     WHERE EXISTS (SELECT 1 FROM member m WHERE m.company_id = company.id)
+       AND NOT EXISTS (SELECT 1 FROM member m WHERE m.company_id = company.id AND m.email LIKE '%@%')
+       AND (name &lt;&gt; '탈퇴한 회사' OR business_no IS NOT NULL)
+  </update>
+
+  <select id="findWithdrawnOnById" resultType="java.time.LocalDate">
+    SELECT withdrawn_on FROM member WHERE id = #{id}
+  </select>
+
   <select id="existsByEmail" resultType="boolean">
     SELECT EXISTS (SELECT 1 FROM member WHERE email = #{email})
   </select>
@@ -66,6 +92,6 @@
 
   <insert id="insertMember" useGeneratedKeys="true" keyProperty="generated.id" keyColumn="id">
     INSERT INTO member (company_id, email, password_hash, name, role, status)
-    VALUES (#{companyId}, #{email}, #{passwordHash}, #{name}, 'OWNER', 'ACTIVE')
+    VALUES (#{companyId}, #{email}, #{passwordHash,jdbcType=VARCHAR}, #{name}, 'OWNER', 'ACTIVE')
   </insert>
 </mapper>
