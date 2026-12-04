@@ -1,5 +1,5 @@
 # FR-DATA-06.5 이미 저장된 공고 모두 계산
-이슈 #689 · PR (미정, 06.4 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-06.5」](../../requirements/DATA.md) · 커밋 Red 02564d3f / Green f7c85562 · `--fast`
+이슈 #689 · PR #720 (#719 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-06.5」](../../requirements/DATA.md) · 커밋 Red 02564d3f / Green f7c85562 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-04)
 새로 물은 것 없음. 설정을 켜면 앱 시작 때 한 번 돌고 평소에는 꺼 두는 것은 `/req` 때 정했다 (DATA.md 정한 것 15번).
