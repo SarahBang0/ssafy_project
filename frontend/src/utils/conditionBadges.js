@@ -1,6 +1,6 @@
 import { formatWon } from '@/utils/moneyText'
 
-// 요약 줄 SummaryConditionsLine의 budgetText와 같은 규칙 (0은 값, null·undefined는 값 없음)
+// 예산 글자 규칙은 MYPAGE 정한 것 23번(옛 요약 줄)과 같다: 0은 값, null·undefined는 값 없음
 function budgetText({ budgetMin, budgetMax }) {
   const hasMin = budgetMin !== null && budgetMin !== undefined
   const hasMax = budgetMax !== null && budgetMax !== undefined

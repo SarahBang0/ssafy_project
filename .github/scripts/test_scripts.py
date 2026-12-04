@@ -1,4 +1,4 @@
-"""area_label.py · review_reply.py 시험 (#433).
+"""area_label.py · review_reply.py · re_review.py 시험 (#433).
 실행: python .github/scripts/test_scripts.py  → 마지막 줄 OK면 통과
 스크립트를 고치면 이 시험을 돌리고, 새 경우를 한 줄씩 더한다.
 """
@@ -6,6 +6,7 @@
 import unittest
 
 from area_label import labels_for, plan
+from re_review import has_work, message, waiting
 from review_reply import judge
 
 
@@ -23,6 +24,9 @@ class AreaLabel(unittest.TestCase):
         ]:
             with self.subTest(title):
                 self.assertEqual(labels_for(title), want)
+
+    def test_사전규격_화면은_사전규격_라벨이_된다(self):
+        self.assertEqual(labels_for("[FR-PRESPEC-01.1] 사전규격 상세"), ["영역: 사전규격"])
 
     def test_처음_보는_영역은_코드_그대로_라벨이_된다(self):
         self.assertEqual(labels_for("[FR-REPORT-01] 보고서"), ["영역: REPORT"])
@@ -129,6 +133,44 @@ class ReviewReply(unittest.TestCase):
     def test_작성자_자신의_글과_봇은_답글을_요구하지_않는다(self):
         self.ok([review("jieun", "10:00", state="COMMENTED", body=NOTE)], [], [])
         self.ok([review("github-actions[bot]", "10:00", body=NOTE)], [], [comment("x[bot]", "10:00")])
+
+
+class ReReview(unittest.TestCase):
+    def test_마지막_판정이_변경_요청인_리뷰어에게만_보낸다(self):
+        asked = review("yejin", "10:00", state="CHANGES_REQUESTED")
+        for name, reviews, want in [
+            ("리뷰 없음", [], []),
+            ("승인만", [review("yejin", "10:00")], []),
+            ("변경 요청", [asked], ["yejin"]),
+            ("변경 요청 뒤 승인", [asked, review("yejin", "11:00")], []),
+            ("승인 뒤 변경 요청", [review("yejin", "09:00"), asked], ["yejin"]),
+            ("변경 요청 뒤 코멘트", [asked, review("yejin", "11:00", state="COMMENTED")], ["yejin"]),
+            ("변경 요청을 취소함", [review("yejin", "10:00", state="DISMISSED")], []),
+            ("순서가 섞여 와도 시각으로", [review("yejin", "11:00"), asked], []),
+        ]:
+            with self.subTest(name):
+                self.assertEqual(waiting(reviews, "jieun"), want)
+
+    def test_리뷰어가_직접_push하면_자신에게_보내지_않는다(self):
+        self.assertEqual(waiting([review("yejin", "10:00", state="CHANGES_REQUESTED")], "yejin"), [])
+
+    def test_develop을_받기만_한_push는_보내지_않는다(self):
+        old, fix, merge = ({"sha": s, "parents": n} for s, n in [("old", 1), ("fix", 1), ("merge", 2)])
+        for name, pushed, commits, want in [
+            ("고친 커밋", {"fix"}, [old, fix], True),
+            ("머지 커밋과 develop의 남의 커밋", {"merge", "남의 것"}, [old, merge], False),
+            ("고친 커밋과 develop 받기", {"fix", "merge", "남의 것"}, [old, fix, merge], True),
+            ("강제 push라 비교하지 못함", None, [fix], True),
+        ]:
+            with self.subTest(name):
+                self.assertEqual(has_work(pushed, commits), want)
+
+    def test_글에_PR_링크와_보낸_사람과_리뷰어가_있다(self):
+        pr = {"number": 7, "title": "[chore] 제목", "html_url": "https://x/7"}
+        self.assertEqual(
+            message(pr, "jieun", ["yejin"]),
+            "🔁 다시 승인 요청 · [#7 [chore] 제목](https://x/7) · jieun → 리뷰어 yejin",
+        )
 
 
 if __name__ == "__main__":

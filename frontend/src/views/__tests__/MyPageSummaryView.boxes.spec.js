@@ -139,10 +139,10 @@ describe('FR-MYPAGE-01.3 요청 [2]', () => {
 })
 
 describe('FR-MYPAGE-01.3 배치 [3]', () => {
-  it('[3] 01.2 구역(진행·찜·조건) 뒤에 사전규격 박스 → 마감 박스 순서로 나온다', async () => {
+  it('[3] 맞춤 조건 줄 → 진행 → 찜 구역 뒤에 사전규격 박스 → 마감 박스 순서로 나온다 (정한 것 51번)', async () => {
     wrapper = await mountSummary()
 
-    const order = ['plan', 'watches', 'conditions', 'pre-specs', 'deadlines'].map(
+    const order = ['conditions', 'plan', 'watches', 'pre-specs', 'deadlines'].map(
       (name) => section(wrapper, name).element,
     )
     for (let i = 1; i < order.length; i += 1) {

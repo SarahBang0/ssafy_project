@@ -101,7 +101,12 @@ const pageButton = (n) =>
   wrapper.findAll('.v-pagination button').find((b) => b.text() === String(n))
 const hasPagination = () => wrapper.find('.v-pagination').exists()
 const cardTitles = () => wrapper.findAll('h3').map((h) => h.text())
-const buttonByText = (text) => wrapper.findAll('button').find((b) => b.text() === text)
+// 01.24: 틀이 맞춤 조건 줄(h2·role=status·「다시 시도」)을 같이 그리므로 탭 안(section)에서만 찾는다
+const tabArea = () => wrapper.find('[data-testid="recommended-bids-tab"]')
+const buttonByText = (text) =>
+  tabArea()
+    .findAll('button')
+    .find((b) => b.text() === text)
 const pill = () => wrapper.findAll('.v-chip').find((c) => c.text().endsWith('기준'))
 
 beforeEach(() => {
@@ -169,7 +174,7 @@ describe('RecommendedBidsTab (FR-MATCH-01.14)', () => {
     it('[2] 응답 전에는 role=status 문구와 스켈레톤 4개(aria-hidden)가 있고 건수·알약은 없다', async () => {
       await mountAt('/recommended')
 
-      expect(wrapper.find('[role="status"]').text()).toBe('공고를 불러오는 중이에요')
+      expect(tabArea().find('[role="status"]').text()).toBe('공고를 불러오는 중이에요')
       const skeletons = wrapper.findAllComponents(BidCardSkeleton)
       expect(skeletons).toHaveLength(4)
       expect(wrapper.find('.v-row').attributes('aria-hidden')).toBe('true')
@@ -181,7 +186,7 @@ describe('RecommendedBidsTab (FR-MATCH-01.14)', () => {
       await mountAt('/recommended')
       await answer(0)
 
-      expect(wrapper.find('[role="status"]').exists()).toBe(false)
+      expect(tabArea().find('[role="status"]').exists()).toBe(false)
       expect(wrapper.findAllComponents(BidCardSkeleton)).toHaveLength(0)
     })
   })
@@ -245,7 +250,11 @@ describe('RecommendedBidsTab (FR-MATCH-01.14)', () => {
       await mountAt('/recommended')
       await answer(0)
 
-      expect(wrapper.findAll('h2').map((h) => h.text())).toEqual(['맞춤 공고 목록'])
+      expect(
+        tabArea()
+          .findAll('h2')
+          .map((h) => h.text()),
+      ).toEqual(['맞춤 공고 목록'])
     })
   })
 

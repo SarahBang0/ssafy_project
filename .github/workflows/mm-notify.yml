@@ -3,6 +3,7 @@
 #   - PR 열림(Draft는 해제될 때) · 리뷰 승인·변경 요청 · 머지
 #   - PR 작성자가 아닌 사람의 댓글·코멘트 리뷰 (자기 PR에 단 Claude 답글은 빼서 채널이 시끄럽지 않게)
 #   - develop에 머지가 들어온 직후 충돌 상태가 된 열린 PR (Draft 빼고. 안 풀면 다음 머지 때 다시 알림)
+#   - 변경 요청을 받은 PR에 고친 커밋을 push했을 때의 「다시 승인 요청」은 mm-re-review.yml
 # 보내는 웹훅 = 그 일을 한 사람의 MM 웹훅 (그 사람 이름으로 글이 올라간다, D-42):
 #   SarahBang0 → Secret `JIEUN_MM_WEBHOOK_URL` · yejinina → `YEJIN_MM_WEBHOOK_URL` · 그 밖(봇 등)·비어 있으면 → `MM_WEBHOOK_URL`
 #   충돌 알림은 그 머지를 한 사람의 웹훅으로 보낸다.
