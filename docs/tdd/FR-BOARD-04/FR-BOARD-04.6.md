@@ -1,6 +1,6 @@
 # FR-BOARD-04.6 댓글 지우기
 
-이슈 #675 · PR (미정) (#697 위에 쌓음) · 수용 기준 [BOARD.md 「FR-BOARD-04.6」](../../requirements/BOARD.md) · 결정 D-87 · 커밋 Red `a0d878c9` / Green `8d604496` · `--fast`
+이슈 #675 · PR #700 (#697 위에 쌓음) · 수용 기준 [BOARD.md 「FR-BOARD-04.6」](../../requirements/BOARD.md) · 결정 D-87 · 커밋 Red `a0d878c9` / Green `8d604496` · `--fast`
 
 ## 빈틈 질문
 
