@@ -2,7 +2,8 @@
 // 글쓰기 화면 `/posts/new` (FR-BOARD-01.9). 로그인이 필요하다 (비로그인은 라우터 가드가 /login?redirect=/posts/new로 보낸다).
 // 검사·입력 표는 PostForm이 하고, 이 화면은 보내기·성공 이동·취소 확인 창을 맡는다.
 // 보내는 동안 다시 보내지 않고, 실패하면 입력이 남는다 (오류는 PostForm이 보인다). 성공하면 router.replace로 그 글로 간다.
-import { ref } from 'vue'
+// 보내는 동안 다른 화면으로 떠났으면 응답이 와도 그 글로 끌고 가지 않는다 (#699 리뷰, CompanyProfileForm과 같다).
+import { onBeforeUnmount, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { createPost } from '@/api/posts'
@@ -16,15 +17,23 @@ const submitting = ref(false)
 const error = ref(null)
 const confirmingCancel = ref(false)
 
+let unmounted = false
+
+onBeforeUnmount(() => {
+  unmounted = true
+})
+
 async function onSubmit(payload) {
   if (submitting.value) return
   submitting.value = true
   error.value = null
   try {
     const post = await createPost(payload)
+    if (unmounted) return
     // 성공하면 이동할 때까지 막힘을 풀지 않는다
     await router.replace(`/posts/${post.postId}`)
   } catch (failure) {
+    if (unmounted) return
     submitting.value = false
     error.value = failure
   }
