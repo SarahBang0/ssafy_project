@@ -145,6 +145,7 @@
 | 2026-12-04 | BUG-661 | `MyPageSummaryView.vue:31`이 `new Date()`를 직접 써서 시계를 주입받지 않는다 (CLAUDE.md 「시계를 주입받아 고정 시각으로 테스트」). 이번에는 테스트에서 `vi.setSystemTime`으로 고정했다. 다른 화면과 같은 방식인지 보고 주입으로 바꿀지 정한다 | 개선 | |
 | 2026-12-04 | FR-BOARD-02.3 | `utils/dateText.js`의 새 도우미 `kstDayMs`(02.3)와 `formatDday` 안의 `toDayMs`(FR-BID-01.6)가 같은 코드다 (리뷰 리팩터링 제안). `formatDday`가 `kstDayMs`를 쓰게 합친다 | 개선 | |
 | 2026-12-04 | FR-BOARD-02.4 | 게시판 목록 검색창이 와이어프레임 21(네모 칸 + 따로 있는 「검색」 버튼)과 달리 공고 검색과 같은 둥근 칸(`SearchBox`)이다. 줄 간격도 그림(약 70px)보다 조금 넓다(약 83px). 예진 12/04: 지금 모양으로 두고 디자인 기간(D-85)에 사이트 검색창 모양을 한 번에 정한다 | 개선 | |
+| 2026-12-04 | FR-BOARD-01.7 | `PostsPlaceholderView.vue`의 제목 맵에 `'post-detail': '글 보기'`가 남아 있다. 01.7이 글 보기를 `PostDetailView`로 바꿔 이제 쓰이지 않는다. 01.9·01.10이 임시 화면을 정리할 때 같이 지운다 | 개선 | |
 
 ## 방지은
 
