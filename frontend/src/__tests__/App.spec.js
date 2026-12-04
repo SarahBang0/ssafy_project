@@ -13,6 +13,6 @@ describe('App', () => {
     const wrapper = mount(App, { global: { plugins: [router] } })
 
     expect(wrapper.find('.v-application').exists()).toBe(true)
-    expect(wrapper.text()).toContain('공공입찰 알리미')
+    expect(wrapper.text()).toContain('입찰떡')
   })
 })

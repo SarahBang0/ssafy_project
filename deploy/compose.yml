@@ -15,7 +15,8 @@ services:
     restart: unless-stopped
     logging: *logging
     # 이미지 기본은 UTC다. 그대로 두면 DEFAULT CURRENT_TIMESTAMP가 9시간 어긋난다.
-    command: ['--default-time-zone=+09:00']
+    # 메모리 기본값(128MB)은 공고 테이블(270MB)보다 작아 조회할 때마다 디스크를 읽는다 (#580).
+    command: ['--default-time-zone=+09:00', '--innodb-buffer-pool-size=512M']
     environment:
       TZ: Asia/Seoul
       # 없으면 mysql 명령이 schema.sql을 latin1로 읽어 한글 설명이 깨진다

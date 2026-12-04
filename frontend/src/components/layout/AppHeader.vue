@@ -68,7 +68,7 @@ async function handleLogout() {
   <v-app-bar flat border="b" color="white">
     <v-container class="py-0 d-flex align-center">
       <router-link to="/" class="text-h6 font-weight-bold text-decoration-none text-black">
-        공공입찰 알리미
+        입찰떡
       </router-link>
 
       <!-- 로고 바로 옆 왼쪽: 글자 메뉴. 현재 화면이 속한 묶음은 굵게 + 밑줄, aria-current="true" (묶음이라 page가 아니다) -->
