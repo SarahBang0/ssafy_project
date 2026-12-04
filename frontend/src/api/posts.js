@@ -23,3 +23,11 @@ export function getPost(postId) {
 export function createPost({ category, title, content }) {
   return http.post('/posts', { category, title, content })
 }
+
+// FR-BOARD-01.10 글을 고친다. 로그인이 필요하다 (Access는 인터셉터가 붙인다).
+// 인자: postId (주소의 숫자 글 번호), { category, title, content }. 이 세 칸만 보내고, 값이 그대로여도 보낸다.
+// 돌려주는 값: 인터셉터가 꺼낸 data (07 「글 고치기」 200, 「글 보기」와 같은 모양),
+// 오류는 ApiError (남의 글 403 FORBIDDEN, 없는 글 404 POST_NOT_FOUND, 입력 400 INVALID_INPUT, Access 없음 401).
+export function updatePost(postId, { category, title, content }) {
+  return http.put(`/posts/${postId}`, { category, title, content })
+}
