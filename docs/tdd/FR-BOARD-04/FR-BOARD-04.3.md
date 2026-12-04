@@ -1,6 +1,6 @@
 # FR-BOARD-04.3 댓글 쓰기
 
-이슈 #672 · PR (미정) (#681 위에 쌓음) · 수용 기준 [BOARD.md 「FR-BOARD-04.3」](../../requirements/BOARD.md) · 결정 D-87 · 커밋 Red fbeca231 / Green bf951557 · `--fast`
+이슈 #672 · PR #688 (#681 위에 쌓음) · 수용 기준 [BOARD.md 「FR-BOARD-04.3」](../../requirements/BOARD.md) · 결정 D-87 · 커밋 Red fbeca231 / Green bf951557 · `--fast`
 
 ## 빈틈 질문
 
