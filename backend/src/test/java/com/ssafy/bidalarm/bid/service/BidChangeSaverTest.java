@@ -255,10 +255,10 @@ class BidChangeSaverTest {
 
   @Test
   void 한_공고만_다시_저장하면_다른_공고의_행은_id까지_그대로다() {
-    saver.save(A, sixRows());
     saver.save(B, base());
     List<Long> otherBefore = ids(B);
 
+    saver.save(A, sixRows());
     saver.save(A, List.of());
 
     assertThat(ids(B)).isEqualTo(otherBefore);
