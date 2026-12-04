@@ -230,3 +230,4 @@
 | 2026-12-04 | FR-BOARD-02.2 | 검색어를 낱말로 나누고 `%`·`_`·`!`를 바꾸는 코드가 공고 검색(`BidSearchReader`)과 글 목록(`PostListService`)에 거의 같게 있다. 한쪽만 고치면 검색 규칙이 달라진다. 검색 규칙을 바꿀 때 한 곳으로 묶는다 | 리팩터링 |  |
 | 2026-12-04 | FR-DATA-07.1 | `G2bLimitClient`·`G2bLimitClientConfig`도 공고 `G2bBidClient`·`G2bClientConfig`와 같은 읽는 코드·타임아웃 조립을 가진다 (정한 것 15번으로 일부러 복사). 위 12/02 FR-DATA-09.1 줄의 공통화 때 셋을 같이 합친다 (07.1 리뷰 제안) | 개선 | |
 | 2026-12-04 | FR-DATA-07.1 | 공고 `G2bBidClient`와 사전규격 `G2bPreSpecClient`도 ① 서비스키가 공백뿐이면 부르기 전에 막지 못하고(`isEmpty()`) ② 키를 가리는 `mask`를 지워도 통과하는 테스트만 있다. 지금 키가 새는 곳은 없다. 제한 Client는 #662에서 고쳤으니 같은 방식(`isBlank()`, 메시지에 키가 든 `IOException` 케이스)으로 고친다. 위 12/04 FR-DATA-07.1 공통화 때 같이 해도 된다 (예진 #662 리뷰 참고 1·2) | 개선 | |
+| 2026-12-04 | FR-BOARD-04.3 | 댓글도 NBSP(U+00A0)만 보내면 201이라 빈 댓글처럼 보인다 (#688 리뷰). 위 FR-BOARD-01.2 줄과 같은 원인(`strip()`이 공백으로 보지 않음)이니 글과 댓글(`PostInputValidator`·`CommentInputValidator`)을 함께 고친다 | 개선 |  |

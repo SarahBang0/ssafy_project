@@ -8,13 +8,16 @@ public class CommentInsert {
   private final long postId;
   private final long memberId;
   private final String content;
+  private final Long parentId;
   private final LocalDateTime now;
   private long id;
 
-  public CommentInsert(long postId, long memberId, String content, LocalDateTime now) {
+  public CommentInsert(
+      long postId, long memberId, String content, Long parentId, LocalDateTime now) {
     this.postId = postId;
     this.memberId = memberId;
     this.content = content;
+    this.parentId = parentId;
     this.now = now;
   }
 
@@ -28,6 +31,10 @@ public class CommentInsert {
 
   public String getContent() {
     return content;
+  }
+
+  public Long getParentId() {
+    return parentId;
   }
 
   public LocalDateTime getNow() {
