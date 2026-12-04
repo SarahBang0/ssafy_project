@@ -105,44 +105,43 @@ describe('RecommendedBidsTab 빈 목록 안내 (FR-MATCH-01.15)', () => {
   it.each([
     ['목록이 있으면', list({ items: [bid(1)] })],
     ['쪽 초과면', list({ items: [], totalCount: 5, page: 9 })],
-  ])('[1] %s getConditions를 부르지 않는다', async (_l, response) => {
+  ])('[1] %s 안내가 getConditions를 따로 부르지 않는다 (틀의 한 번뿐)', async (_l, response) => {
     responses = [response]
 
     await mountAt('/recommended?page=9')
 
-    expect(getConditions).not.toHaveBeenCalled()
+    expect(getConditions).toHaveBeenCalledTimes(1)
   })
 
-  it('[8] 정렬을 바꿔 또 빈 목록을 받으면 조건을 다시 불러 새로 판정한다', async () => {
-    vi.mocked(getConditions).mockResolvedValueOnce(EMPTY_CONDITIONS)
-    vi.mocked(getConditions).mockResolvedValueOnce(SAVED_CONDITIONS)
+  // 01.24: 조건은 틀이 한 번 받아 안내가 따라간다. 정렬을 바꿔 또 빈 목록이 와도 다시 부르지 않는다.
+  it('[8] 정렬을 바꿔 또 빈 목록을 받아도 getConditions는 한 번이고 같은 판정이다', async () => {
+    vi.mocked(getConditions).mockResolvedValue(EMPTY_CONDITIONS)
     responses = [list(), list()]
     await mountAt('/recommended')
     expect(wrapper.text()).toContain('조건을 저장하면 맞춤 공고가 보여요')
 
     await goTo('/recommended?sort=closeAt')
 
-    expect(getConditions).toHaveBeenCalledTimes(2)
-    expect(wrapper.text()).toContain('조건에 맞는 공고가 없어요')
-    expect(wrapper.text()).not.toContain('조건을 저장하면 맞춤 공고가 보여요')
+    expect(getConditions).toHaveBeenCalledTimes(1)
+    expect(wrapper.text()).toContain('조건을 저장하면 맞춤 공고가 보여요')
   })
 
-  it('[8] 판정 중에 목록이 바뀌면 늦게 온 조건 응답은 버린다', async () => {
+  it('[8] 틀의 조건 응답이 늦으면 목록이 바뀌어도 「확인하는 중이에요」이고, 응답이 오면 판정한다', async () => {
     const late = deferred()
     vi.mocked(getConditions).mockReturnValueOnce(late.promise)
-    vi.mocked(getConditions).mockResolvedValueOnce(SAVED_CONDITIONS)
     responses = [list(), list()]
     await mountAt('/recommended')
     expect(wrapper.text()).toContain('확인하는 중이에요')
 
     await goTo('/recommended?sort=price')
-    expect(wrapper.text()).toContain('조건에 맞는 공고가 없어요')
+    expect(wrapper.text()).toContain('확인하는 중이에요')
 
-    late.resolve(EMPTY_CONDITIONS) // 앞 판정의 응답이 늦게 온다
+    late.resolve(SAVED_CONDITIONS)
     await flushPromises()
 
+    expect(getConditions).toHaveBeenCalledTimes(1)
     expect(wrapper.text()).toContain('조건에 맞는 공고가 없어요')
-    expect(wrapper.text()).not.toContain('조건을 저장하면 맞춤 공고가 보여요')
+    expect(wrapper.text()).not.toContain('확인하는 중이에요')
   })
 
   it('[8] 빈 목록에서 목록이 있는 쪽으로 바뀌면 안내가 사라지고 늦게 온 조건 응답도 보이지 않는다', async () => {

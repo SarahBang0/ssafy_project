@@ -30,6 +30,7 @@ NAMES = {
     "REVIEW": "기관 리뷰",
     "NOTI": "알림",
     "AI": "AI",
+    "PRESPEC": "사전규격",
 }
 
 
