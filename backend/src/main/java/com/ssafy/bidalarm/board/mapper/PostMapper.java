@@ -24,4 +24,7 @@ public interface PostMapper {
 
   /** FR-BOARD-01.3 글 고치기. 글쓴이 번호가 맞는 글만 바꾸고 바뀐 행 수를 돌려준다. */
   int update(PostUpdate post);
+
+  /** FR-BOARD-01.4 글 지우기. 글쓴이 번호가 맞는 글만 지우고 지운 행 수를 돌려준다. */
+  int delete(@Param("postId") long postId, @Param("memberId") long memberId);
 }

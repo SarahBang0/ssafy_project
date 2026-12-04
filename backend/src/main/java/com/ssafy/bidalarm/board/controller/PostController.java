@@ -5,6 +5,7 @@ import com.ssafy.bidalarm.board.dto.PostDetail;
 import com.ssafy.bidalarm.board.dto.PostListRequest;
 import com.ssafy.bidalarm.board.dto.PostListResponse;
 import com.ssafy.bidalarm.board.service.PostCreateService;
+import com.ssafy.bidalarm.board.service.PostDeleteService;
 import com.ssafy.bidalarm.board.service.PostDetailService;
 import com.ssafy.bidalarm.board.service.PostListService;
 import com.ssafy.bidalarm.board.service.PostUpdateService;
@@ -15,6 +16,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -24,7 +26,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 게시판 글 API. FR-BOARD-01.1 글 보기, FR-BOARD-01.2 글 쓰기, FR-BOARD-01.3 글 고치기, FR-BOARD-02.1 글 목록 */
+/**
+ * 게시판 글 API. FR-BOARD-01.1 글 보기, FR-BOARD-01.2 글 쓰기, FR-BOARD-01.3 글 고치기, FR-BOARD-01.4 글 지우기,
+ * FR-BOARD-02.1 글 목록
+ */
 @RestController
 @RequestMapping("/api/posts")
 public class PostController {
@@ -82,20 +87,29 @@ public class PostController {
        "error": {"code": "FORBIDDEN", "message": "내가 쓴 글만 고칠 수 있어요"}}
       """;
 
+  private static final String DELETE_FORBIDDEN_EXAMPLE =
+      """
+      {"success": false, "data": null,
+       "error": {"code": "FORBIDDEN", "message": "내가 쓴 글만 지울 수 있어요"}}
+      """;
+
   private final PostDetailService postDetailService;
   private final PostListService postListService;
   private final PostCreateService postCreateService;
   private final PostUpdateService postUpdateService;
+  private final PostDeleteService postDeleteService;
 
   public PostController(
       PostDetailService postDetailService,
       PostListService postListService,
       PostCreateService postCreateService,
-      PostUpdateService postUpdateService) {
+      PostUpdateService postUpdateService,
+      PostDeleteService postDeleteService) {
     this.postDetailService = postDetailService;
     this.postListService = postListService;
     this.postCreateService = postCreateService;
     this.postUpdateService = postUpdateService;
+    this.postDeleteService = postDeleteService;
   }
 
   @Operation(
@@ -254,5 +268,56 @@ public class PostController {
       @RequestBody PostCreateRequest request,
       @AuthenticationPrincipal AuthMember member) {
     return ApiResponse.ok(postUpdateService.update(postId, member, request));
+  }
+
+  @Operation(
+      summary = "글 지우기: 내가 쓴 글을 지운다",
+      description =
+          "지운 글은 되돌릴 수 없다. 확인 순서는 로그인 401, 번호가 숫자 아님 400, 탈퇴한 회원 401, 없는 글·이미 지운 글 404, 남의 글 403이다. 200과 함께 data는 null이다. 동시에 두 번 지우면 하나는 404다.",
+      responses = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "글 지워짐",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples =
+                        @ExampleObject(
+                            name = "지움",
+                            value = "{\"success\": true, \"data\": null, \"error\": null}"))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "400",
+            description = "번호가 숫자가 아니거나 범위를 넘음",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "잘못된 입력", value = INVALID_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "401",
+            description = "로그인하지 않았거나 Access 토큰이 만료·잘못됨, 탈퇴한 회원",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "인증 실패", value = UNAUTHORIZED_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "403",
+            description = "남이 쓴 글",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "권한 없음", value = DELETE_FORBIDDEN_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "404",
+            description = "글 없음·이미 지움",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "없음", value = NOT_FOUND_EXAMPLE)))
+      })
+  @DeleteMapping("/{postId}")
+  public ApiResponse<Void> delete(
+      @PathVariable long postId, @AuthenticationPrincipal AuthMember member) {
+    postDeleteService.delete(postId, member);
+    return ApiResponse.ok(null);
   }
 }
