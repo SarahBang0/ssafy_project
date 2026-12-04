@@ -1,7 +1,7 @@
 <script setup>
 // 글 보기 화면 `/posts/:postId` (FR-BOARD-01.7). 주소의 글 번호가 유일한 출처다.
 // 글 번호가 바뀌면 getPost로 다시 부르고, 늦게 온 앞 응답은 버린다.
-// 본문은 글자로만 보인다 (줄바꿈·주소 링크는 01.8). 「삭제」는 보이기만 한다 (확인 창·지우기는 01.11). 댓글은 BOARD-04.
+// 본문은 글자로만 보이고 줄바꿈·공백이 그대로이며 http(s) 주소만 링크다 (01.8). 「삭제」는 보이기만 한다 (확인 창·지우기는 01.11). 댓글은 BOARD-04.
 import { computed, inject, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -9,6 +9,7 @@ import { getPost } from '@/api/posts'
 import CommunityTitle from '@/components/community/CommunityTitle.vue'
 import { CURRENT_POST_CATEGORY_KEY } from '@/utils/communityLayout'
 import { formatExactTime } from '@/utils/dateText'
+import { splitContentLinks } from '@/utils/postContent'
 import { POST_CATEGORIES } from '@/utils/postCategories'
 
 const WITHDRAWN_NAME = '탈퇴한 회원'
@@ -68,6 +69,7 @@ const categoryLabel = computed(
 const authorName = computed(() =>
   post.value?.author.withdrawn ? WITHDRAWN_NAME : post.value?.author.companyName,
 )
+const contentParts = computed(() => splitContentLinks(post.value?.content))
 const edited = computed(
   () => new Date(post.value.updatedAt).getTime() > new Date(post.value.createdAt).getTime(),
 )
@@ -116,7 +118,18 @@ function goList() {
             <span>수정됨</span>
           </template>
         </p>
-        <div class="post-detail-view__content text-body-1 px-4 py-6">{{ post.content }}</div>
+        <!-- white-space: pre-wrap 안이라 조각 사이에 줄바꿈·들여쓰기를 두지 않는다 -->
+        <div class="post-detail-view__content text-body-1 px-4 py-6">
+          <template v-for="(part, index) in contentParts" :key="index"
+            ><a
+              v-if="part.type === 'link'"
+              :href="part.value"
+              target="_blank"
+              rel="noopener noreferrer"
+              >{{ part.value }}</a
+            ><template v-else>{{ part.value }}</template></template
+          >
+        </div>
       </div>
 
       <div class="d-flex justify-space-between ga-2 mt-4">
@@ -170,5 +183,6 @@ function goList() {
 .post-detail-view__content {
   min-width: 0;
   overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 </style>
