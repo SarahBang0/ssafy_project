@@ -1,11 +1,13 @@
 <script setup>
-// 글 입력 표 (FR-BOARD-01.9, 와이어프레임 23): 분류 · 제목 · 내용 + 검사 + 「취소」·「등록」.
+// 글 입력 표 (FR-BOARD-01.9, 와이어프레임 23): 분류 · 제목 · 내용 + 검사 + 「취소」·「등록」(고치기는 「저장」, FR-BOARD-01.10).
 // 부모와 주고받는 방식 (단순하게):
-//  - props `submitting`: 부모가 요청을 보내는 동안 true. 「등록」·「취소」가 막힌다 (보내는 중에 떠나면 글이 뒤에 생긴다).
+//  - props `initial`({ category, title, content }): 처음 값. 마운트 때 칸에 채우고 「바뀐 내용」을 비교하는 기준이다. 글쓰기는 빈 값이다 (고치기는 글을 받은 뒤에 이 표를 그린다).
+//  - props `submitLabel`: 제출 버튼 글자 (기본 「등록」).
+//  - props `submitting`: 부모가 요청을 보내는 동안 true. 제출·「취소」가 막힌다 (보내는 중에 떠나면 글이 뒤에 생긴다).
 //  - props `error`: 부모가 요청이 실패하면 그 ApiError를 내려 준다 (새 시도를 시작할 때 null로 되돌린다).
 //    서버 400이 맞는 칸의 문구면 그 칸 아래에, 맞는 칸이 없는 400은 폼 위에 서버 문구 그대로, 그 밖(5xx·네트워크)은 「잠시 후 다시 시도해 주세요」를 보인다.
 //  - emit `submit`({ category, title, content }): 검사를 통과했을 때만. 제목은 입력 그대로다.
-//  - emit `cancel`(changed): 「취소」를 눌렀다. changed는 세 칸 중 하나라도 비어 있지 않은지 (공백만 쳐도 채운 것).
+//  - emit `cancel`(changed): 「취소」를 눌렀다. changed는 세 칸 중 하나라도 처음 값(initial)과 다른지 (글쓰기는 빈 값과 다른 것, 공백만 쳐도 채운 것).
 import { nextTick, reactive, ref, watch } from 'vue'
 
 import { POST_CATEGORIES } from '@/utils/postCategories'
@@ -19,12 +21,18 @@ import {
 } from '@/utils/postForm'
 
 const props = defineProps({
+  initial: { type: Object, default: () => ({ category: null, title: '', content: '' }) },
+  submitLabel: { type: String, default: '등록' },
   submitting: { type: Boolean, default: false },
   error: { type: Object, default: null },
 })
 const emit = defineEmits(['submit', 'cancel'])
 
-const values = reactive({ category: null, title: '', content: '' })
+const values = reactive({
+  category: props.initial.category,
+  title: props.initial.title,
+  content: props.initial.content,
+})
 const errors = reactive({ category: '', title: '', content: '' })
 const formError = ref('')
 const inputs = { category: ref(null), title: ref(null), content: ref(null) }
@@ -53,7 +61,10 @@ function onSubmit() {
 }
 
 function onCancel() {
-  const changed = Boolean(values.category) || values.title !== '' || values.content !== ''
+  const changed =
+    values.category !== props.initial.category ||
+    values.title !== props.initial.title ||
+    values.content !== props.initial.content
   emit('cancel', changed)
 }
 
@@ -183,7 +194,7 @@ watch(
         :loading="submitting"
         :disabled="submitting"
       >
-        등록
+        {{ submitLabel }}
       </v-btn>
     </div>
   </form>
