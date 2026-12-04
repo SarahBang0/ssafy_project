@@ -3,10 +3,12 @@ package com.ssafy.bidalarm.bid.service;
 import com.ssafy.bidalarm.bid.domain.CleanedBidNotice;
 import com.ssafy.bidalarm.bid.mapper.BidNoticeMapper;
 import com.ssafy.bidalarm.global.collect.CollectTally;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
-/** 구간 하나 받기 → 정제 → 저장 → 취소 반영 (FR-DATA-01.5). 트랜잭션은 저장(Saver)만 건다. */
+/** 구간 하나 받기 → 정제 → 저장 → 취소 반영 → 변경 계산 (FR-DATA-01.5, 06.4). 트랜잭션은 저장(Saver)만 건다. */
 @Service
 public class BidRangeIngestor {
 
@@ -14,16 +16,19 @@ public class BidRangeIngestor {
   private final BidNoticeCleaner cleaner;
   private final BidNoticeSaver saver;
   private final BidNoticeMapper noticeMapper;
+  private final BidChangeBatch changeBatch;
 
   public BidRangeIngestor(
       BidListCollector collector,
       BidNoticeCleaner cleaner,
       BidNoticeSaver saver,
-      BidNoticeMapper noticeMapper) {
+      BidNoticeMapper noticeMapper,
+      BidChangeBatch changeBatch) {
     this.collector = collector;
     this.cleaner = cleaner;
     this.saver = saver;
     this.noticeMapper = noticeMapper;
+    this.changeBatch = changeBatch;
   }
 
   public IngestResult ingest(CollectRange range) {
@@ -38,6 +43,11 @@ public class BidRangeIngestor {
     SaveResult saveResult = saver.save(cleaned);
     tally.add(saveResult.inserted(), saveResult.updated(), saveResult.skipped());
     noticeMapper.markCanceledNotices();
+    changeBatch.updateAll(
+        cleaned.stream()
+            .filter(CleanedBidNotice::hasRequired)
+            .map(CleanedBidNotice::bidNo)
+            .collect(Collectors.toCollection(LinkedHashSet::new)));
     return new IngestResult(
         collected.callCount(),
         saveResult.saved(),
