@@ -3,6 +3,7 @@ package com.ssafy.bidalarm.board.mapper;
 import com.ssafy.bidalarm.board.dto.CommentInsert;
 import com.ssafy.bidalarm.board.dto.CommentRow;
 import com.ssafy.bidalarm.board.dto.CommentUpdate;
+import java.time.LocalDateTime;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -32,4 +33,10 @@ public interface CommentMapper {
 
   /** 내용 고치기. 지우지 않은 내 댓글만. 바뀐 행 수를 준다. */
   int update(CommentUpdate update);
+
+  /** FR-BOARD-04.6 댓글 지우기. 지우지 않은 내 댓글만 지운 시각을 적고 본문을 비운다. 바뀐 행 수를 준다. */
+  int softDelete(
+      @Param("commentId") long commentId,
+      @Param("memberId") long memberId,
+      @Param("now") LocalDateTime now);
 }
