@@ -41,3 +41,4 @@
 - 파일: `.github/workflows/mm-re-review.yml`, 규칙은 `.github/scripts/re_review.py` (시험 `test_scripts.py`). `mm-notify.yml`에 넣으면 push마다 건너뛴 검사 줄이 생겨 따로 둔다.
 
 - → 「영향」에 더함 (5번, 2026-12-04): `.github/workflows/mm-re-review.yml`, `.github/scripts/re_review.py`·`test_scripts.py`, 루트 `CLAUDE.md` PR 알림 줄. MM 전송이 실패하면 로그에만 남기고 PR 검사는 통과시킨다 (#630 예진 리뷰)
+- → 5번의 「충돌 난 PR은 충돌을 풀 때까지 오지 않는다」를 바꿈: `pull_request` 대신 브랜치 `push` 때 돌아 충돌 난 PR에서도 보낸다. 변경 요청을 반영한 첫 PR(#646)이 충돌 때문에 알림이 안 왔다. 대안은 작성자가 답글을 달 때 보내기(답글을 잊으면 안 옴) / 유지. `pull_request_target`은 GitHub가 막아 못 쓴다 (BUG-575). 대가: 바뀐 파일을 받은 브랜치부터 되고, PR이 없는 push에서도 한 번 돈다 (지은, 예진 확인은 PR 리뷰로, 2026-12-04)
