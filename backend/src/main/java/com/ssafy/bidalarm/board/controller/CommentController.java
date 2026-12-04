@@ -3,8 +3,10 @@ package com.ssafy.bidalarm.board.controller;
 import com.ssafy.bidalarm.board.dto.CommentCreateRequest;
 import com.ssafy.bidalarm.board.dto.CommentItem;
 import com.ssafy.bidalarm.board.dto.CommentListResponse;
+import com.ssafy.bidalarm.board.dto.CommentUpdateRequest;
 import com.ssafy.bidalarm.board.service.CommentCreateService;
 import com.ssafy.bidalarm.board.service.CommentListService;
+import com.ssafy.bidalarm.board.service.CommentUpdateService;
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -15,12 +17,13 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 댓글 API. FR-BOARD-04.1·04.2 댓글 목록, FR-BOARD-04.3·04.4 댓글 쓰기 */
+/** 댓글 API. FR-BOARD-04.1·04.2 댓글 목록, FR-BOARD-04.3·04.4 댓글 쓰기, FR-BOARD-04.5 댓글 고치기 */
 @RestController
 public class CommentController {
 
@@ -74,13 +77,23 @@ public class CommentController {
        "error": null}
       """;
 
+  private static final String FORBIDDEN_EXAMPLE =
+      """
+      {"success": false, "data": null,
+       "error": {"code": "FORBIDDEN", "message": "내가 쓴 댓글만 고칠 수 있어요"}}
+      """;
+
   private final CommentListService commentListService;
   private final CommentCreateService commentCreateService;
+  private final CommentUpdateService commentUpdateService;
 
   public CommentController(
-      CommentListService commentListService, CommentCreateService commentCreateService) {
+      CommentListService commentListService,
+      CommentCreateService commentCreateService,
+      CommentUpdateService commentUpdateService) {
     this.commentListService = commentListService;
     this.commentCreateService = commentCreateService;
+    this.commentUpdateService = commentUpdateService;
   }
 
   @Operation(
@@ -176,5 +189,56 @@ public class CommentController {
       @RequestBody CommentCreateRequest request,
       @AuthenticationPrincipal AuthMember member) {
     return ApiResponse.ok(commentCreateService.create(postId, member, request));
+  }
+
+  @Operation(
+      summary = "댓글 고치기: 내가 쓴 댓글의 내용을 고친다",
+      description =
+          "content(비어 있지 않게, 500자까지, 받은 그대로 저장)만 받고 모르는 키(parentId 등)는 무시한다."
+              + " 확인 순서는 로그인 401, 번호가 숫자 아님·요청 본문 없음·깨진 JSON 400, 탈퇴한 회원 401, 없는 댓글·지운 댓글 404 COMMENT_NOT_FOUND, 남의 댓글 403, 본문 400이다."
+              + " 200과 함께 댓글 목록의 항목 하나와 같은 모양(replies 없음)을 준다. 동시에 지워지면 404다.",
+      responses = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "댓글 고쳐짐",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "댓글", value = CREATED_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "400",
+            description = "번호가 숫자가 아님, 요청 본문 없음·깨진 JSON, 댓글이 비었거나 500자 초과",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "잘못된 입력", value = INVALID_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "401",
+            description = "로그인하지 않았거나 Access가 만료·잘못됨, 탈퇴한 회원",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "인증 실패", value = UNAUTHORIZED_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "403",
+            description = "남의 댓글",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "권한 없음", value = FORBIDDEN_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "404",
+            description = "댓글 없음·지워짐(COMMENT_NOT_FOUND)",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "없음", value = COMMENT_NOT_FOUND_EXAMPLE)))
+      })
+  @PutMapping("/api/comments/{commentId}")
+  public ApiResponse<CommentItem> update(
+      @PathVariable long commentId,
+      @RequestBody CommentUpdateRequest request,
+      @AuthenticationPrincipal AuthMember member) {
+    return ApiResponse.ok(commentUpdateService.update(commentId, member, request));
   }
 }

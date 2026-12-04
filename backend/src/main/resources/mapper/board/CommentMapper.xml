@@ -55,4 +55,10 @@
     INSERT INTO comment (post_id, parent_id, member_id, content, created_at, updated_at)
     VALUES (#{postId}, #{parentId}, #{memberId}, #{content}, #{now}, #{now})
   </insert>
+
+  <update id="update">
+    UPDATE comment
+    SET content = #{content}, updated_at = #{now}
+    WHERE id = #{commentId} AND member_id = #{memberId} AND deleted_at IS NULL
+  </update>
 </mapper>

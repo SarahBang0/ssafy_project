@@ -566,6 +566,16 @@ Access 필요. 대표·구성원 모두 쓸 수 있다. 201과 「댓글 목록�
 - 오류: 글 번호가 숫자가 아님(Long을 넘음 포함)·요청 본문 없음·깨진 JSON·입력 규칙 위반 400 `INVALID_INPUT`, Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 없는 글 404 `POST_NOT_FOUND` 「글을 찾을 수 없어요」, 부모 댓글이 없거나 지웠으면 404 `COMMENT_NOT_FOUND`. 저장하는 사이 글이 지워져도 `POST_NOT_FOUND` 404다. 부모를 확인한 뒤 저장하기 전에 부모가 지워지면 잠금을 걸지 않으므로 그대로 201로 저장된다.
 - 확인 순서: Access 없음·만료 401 → 글 번호가 숫자 아님·요청 본문 없음·깨진 JSON 400 → 탈퇴한 회원 401 → 없는 글 404 → 부모(`parentId`가 있을 때만: 없거나 지움 404 → 다른 글 400 → 답글에 다는 답글 400) → 본문 입력 400.
 
+### 댓글 고치기 `PUT /api/comments/{commentId}` (BOARD-04.5, D-80·D-87)
+
+Access 필요. 쓴 회원 본인만 고칠 수 있다. 200과 「댓글 목록」의 `items[]` 한 줄과 같은 모양(`replies` 없음)을 주고 `mine`은 `true`, `deleted`는 `false`다. 답글도 같은 주소로 고친다.
+
+- 요청 필드는 `content` 하나이고 입력 규칙은 「댓글 쓰기」 표와 같다 (비면 안 됨, 500자까지, 받은 그대로 저장). `parentId`·`memberId` 같은 다른 필드는 무시한다.
+- 바뀌는 칸: `content`·`updatedAt`(서버 시각, 초 미만 자름). 안 바뀌는 칸: 댓글 번호·글·`parentId`·쓴 회원·`createdAt`. 목록 순서도 그대로다.
+- 같은 댓글을 동시에 고치면 나중에 저장한 내용이 남는다. 확인한 뒤 저장하기 전에 댓글이 지워지거나 쓴 회원이 바뀌면 404 `COMMENT_NOT_FOUND`다.
+- 오류: 번호가 숫자가 아님(Long을 넘음 포함)·요청 본문 없음·깨진 JSON·입력 규칙 위반 400 `INVALID_INPUT`, Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 없는 댓글·지운 댓글 404 `COMMENT_NOT_FOUND` 「댓글을 찾을 수 없어요」, 남의 댓글 403 `FORBIDDEN` 「내가 쓴 댓글만 고칠 수 있어요」.
+- 확인 순서: Access 없음·만료 401 → 번호가 숫자 아님·요청 본문 없음·깨진 JSON 400 → 탈퇴한 회원 401 → 없는 댓글·지운 댓글 404 → 남의 댓글 403 → 본문 입력 400.
+
 ## 2차 API
 
 | 기능 | Method | URL | 인증 | FR |
@@ -574,7 +584,7 @@ Access 필요. 대표·구성원 모두 쓸 수 있다. 201과 「댓글 목록�
 | 게시글 작성 (「글 쓰기」 절) | POST | `/api/posts` | ✅ | BOARD-01 |
 | 게시글 상세·수정·삭제 | GET / PUT / DELETE | `/api/posts/{postId}` (상세 응답은 「글 보기」 절, 수정은 「글 고치기」 절, 삭제는 「글 지우기」 절) | 수정·삭제 ✅ | BOARD-01 |
 | 댓글 목록·작성 (목록 응답은 「댓글 목록」 절, 작성은 「댓글 쓰기」 절) | GET / POST | `/api/posts/{postId}/comments` | 작성 ✅ | BOARD-04 |
-| 댓글 수정·삭제 | PUT / DELETE | `/api/comments/{commentId}` | ✅ | BOARD-04 |
+| 댓글 수정(「댓글 고치기」 절)·삭제 | PUT / DELETE | `/api/comments/{commentId}` | ✅ | BOARD-04 |
 | 공고 관련 글 (Should) | GET | `/api/bids/{bidNo}/posts` | — | BID-04 |
 | 팔로우 / 취소 | POST / DELETE | `/api/companies/{companyId}/follow` | ✅ | FOLLOW-01 |
 | 팔로워·팔로잉 | GET | (FOLLOW-01 `/req`에서 정함, D-80 5번) | — | FOLLOW-01 |
