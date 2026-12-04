@@ -7,14 +7,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ssafy.bidalarm.board.mapper.PostMapper;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -48,6 +51,7 @@ class PostSearchTest {
   @Autowired MockMvc mockMvc;
   @Autowired ObjectMapper objectMapper;
   @Autowired JdbcTemplate jdbc;
+  @Autowired SqlSessionTemplate sqlSession;
 
   @BeforeEach
   void setUp() {
@@ -283,5 +287,24 @@ class PostSearchTest {
     assertThat(item.path("author").path("withdrawn").asBoolean()).isTrue();
     assertThat(item.path("author").path("companyId").isNull()).isTrue();
     assertThat(item.path("author").path("companyName").isNull()).isTrue();
+  }
+
+  // 8 (#633 리뷰)
+  @Test
+  void 목록_SQL은_같은_초면_번호가_큰_글_먼저로_정렬한다() {
+    // Given H2는 (created_at, id) 인덱스를 거꾸로 읽어 id DESC가 없어도 순서가 맞는다. 그래서 순서 대신 SQL을 본다
+    Map<String, Object> params =
+        Map.of("category", "FREE", "keywords", List.of("지역"), "limit", 20, "offset", 0L);
+
+    // When
+    String sql =
+        sqlSession
+            .getConfiguration()
+            .getMappedStatement(PostMapper.class.getName() + ".findPage")
+            .getBoundSql(params)
+            .getSql();
+
+    // Then
+    assertThat(sql).containsIgnoringWhitespaces("ORDER BY p.created_at DESC, p.id DESC");
   }
 }
