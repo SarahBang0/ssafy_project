@@ -279,7 +279,7 @@ class CommentDeleteTest {
     assertThat(after.get("CONTENT")).isEqualTo("");
     Map<String, Object> expected = new HashMap<>(lonelyBefore);
     Map<String, Object> actual = new HashMap<>(after);
-    for (String changed : List.of("DELETED_AT", "CONTENT")) {
+    for (String changed : List.of("deleted_at", "content")) {
       expected.remove(changed);
       actual.remove(changed);
     }
