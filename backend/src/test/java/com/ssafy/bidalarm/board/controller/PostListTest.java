@@ -140,7 +140,7 @@ class PostListTest {
 
   // 1
   @Test
-  void 로그인_없이_글_목록을_보면_한_줄의_키_5개와_author_키_3개뿐이고_이름_이메일_본문이_없다() throws Exception {
+  void 로그인_없이_글_목록을_보면_한_줄의_키_6개와_author_키_3개뿐이고_이름_이메일_본문이_없다() throws Exception {
     // Given 글 하나, 로그인 안 함
     insertPost(7, "QUESTION", "지역 제한 질문");
 
@@ -164,7 +164,8 @@ class PostListTest {
     assertThat(keys(data)).containsExactlyInAnyOrder("items", "page", "size", "totalCount");
     JsonNode item = data.path("items").path(0);
     assertThat(keys(item))
-        .containsExactlyInAnyOrder("postId", "category", "title", "author", "createdAt");
+        .containsExactlyInAnyOrder(
+            "postId", "category", "title", "author", "createdAt", "commentCount");
     assertThat(keys(item.path("author")))
         .containsExactlyInAnyOrder("companyId", "companyName", "withdrawn");
     assertThat(body)

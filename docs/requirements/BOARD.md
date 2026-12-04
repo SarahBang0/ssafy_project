@@ -204,9 +204,9 @@
 ### 정한 것 (2026-12-03)
 1. 응답은 `data: { items, page, size, totalCount }`다 (D-24 1번). 공공데이터가 아니라 `collectedAt`은 없다. `items`의 한 줄은 다음과 같다.
   ```json
-  {"postId":7,"category":"QUESTION","title":"지역 제한 공고 질문","author":{"companyId":3,"companyName":"우리정보","withdrawn":false},"createdAt":"2026-12-03T10:00:00+09:00"}
+  {"postId":7,"category":"QUESTION","title":"지역 제한 공고 질문","author":{"companyId":3,"companyName":"우리정보","withdrawn":false},"createdAt":"2026-12-03T10:00:00+09:00","commentCount":0}
   ```
-2. 본문은 목록에 넣지 않는다. 댓글 수는 보이기로 했고(지은), 댓글 테이블이 생기는 BOARD-04에서 `commentCount`를 더한다. 그때 02.1의 키 테스트도 함께 바꾼다.
+2. 본문은 목록에 넣지 않는다. 댓글 수 `commentCount`는 BOARD-04.7에서 더했다 (지우지 않은 댓글과 답글, 04 정한 것 5번).
 3. 글쓴이 표시는 01과 같다 (01 정한 것 1~3번). 탈퇴한 회원의 글도 목록과 검색에 남고 「탈퇴한 회원」으로 보인다.
 4. 최신순 = `created_at` 내림차순, 같으면 `id` 내림차순. 글을 고쳐도 순서는 바뀌지 않는다. 정렬은 이것 하나이고, `sort`처럼 모르는 파라미터는 무시한다 (공고 검색과 같음).
 5. `page` 기본 1, `size` 기본 20(1~100). 규칙은 공고 검색과 같다 (BID.md FR-BID-02 정한 것 13번).
@@ -215,7 +215,7 @@
 8. 인덱스는 `(created_at, id)` 하나를 `post`에 둔다. 본문 검색은 인덱스를 쓰지 못해 글이 많아지면 느려질 수 있고, 그때 SQL만 바꾼다.
 
 ### FR-BOARD-02.1 글 목록
-- 1. `GET /api/posts` → 로그인하지 않아도 200과 정한 것 1번의 모양. `items` 한 줄의 키는 그 5개, `author`의 키는 `companyId`·`companyName`·`withdrawn` 3개뿐이다. 응답 전체에 글쓴이의 이름·이메일과 본문 글자가 없다 (테스트에서는 제목·회사명과 겹치지 않는 값을 쓴다).
+- 1. `GET /api/posts` → 로그인하지 않아도 200과 정한 것 1번의 모양. `items` 한 줄의 키는 그 6개, `author`의 키는 `companyId`·`companyName`·`withdrawn` 3개뿐이다. 응답 전체에 글쓴이의 이름·이메일과 본문 글자가 없다 (테스트에서는 제목·회사명과 겹치지 않는 값을 쓴다).
 - 2. 최신순이다. 같은 초에 쓴 글은 `id`가 큰 글이 먼저다. 오래된 글의 `updated_at`이 가장 늦어도 순서는 그대로다.
 - 3. 글 25개: 1쪽은 20개, `page=2`는 5개이고 `totalCount`는 둘 다 25다. `page=3`은 200과 빈 `items`, `totalCount` 25다. `page=2147483647`도 200이다.
 - 4. 글이 하나도 없으면 200과 빈 `items`, `totalCount` 0, `page` 1, `size` 20이다.
