@@ -3,6 +3,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import BidDetailView from '@/views/BidDetailView.vue'
 import BidSearchView from '@/views/BidSearchView.vue'
+import CommunityLayout from '@/views/CommunityLayout.vue'
 import CompanyConditionsView from '@/views/CompanyConditionsView.vue'
 import CompanyProfileView from '@/views/CompanyProfileView.vue'
 import HomeView from '@/views/HomeView.vue'
@@ -11,6 +12,7 @@ import MyPageSummaryView from '@/views/MyPageSummaryView.vue'
 import MyPageView from '@/views/MyPageView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
 import PlanBoardView from '@/views/PlanBoardView.vue'
+import PostsPlaceholderView from '@/views/posts/PostsPlaceholderView.vue'
 import RecommendedView from '@/views/RecommendedView.vue'
 import SignupView from '@/views/SignupView.vue'
 import WatchListView from '@/views/WatchListView.vue'
@@ -99,6 +101,30 @@ const router = createRouter({
           path: 'pre-specs',
           name: 'recommended-pre-specs',
           component: RecommendedPreSpecsTab,
+          meta: { requiresAuth: true },
+        },
+      ],
+    },
+    // 커뮤니티 틀(LNB·위쪽 탭·경로 줄). 목록·글 보기는 로그인 없이 보고, 글쓰기·글 수정은 로그인이 필요하다 (FR-BOARD-01.6).
+    // 비로그인은 requireAuth가 /login?redirect=/posts/new 로 보낸다 (to.meta는 부모·자식 meta를 합친 값).
+    // 안쪽 화면은 임시 화면 하나다. 자리마다 02.4(목록)·01.7(글 보기)·01.9(글쓰기)·01.10(글 수정)이 진짜 화면으로 바꾼다.
+    // :postId는 숫자만 받아 /posts/abc는 아래 not-found로 간다.
+    {
+      path: '/posts',
+      component: CommunityLayout,
+      children: [
+        { path: '', name: 'posts', component: PostsPlaceholderView },
+        { path: ':postId(\\d+)', name: 'post-detail', component: PostsPlaceholderView },
+        {
+          path: 'new',
+          name: 'post-new',
+          component: PostsPlaceholderView,
+          meta: { requiresAuth: true },
+        },
+        {
+          path: ':postId(\\d+)/edit',
+          name: 'post-edit',
+          component: PostsPlaceholderView,
           meta: { requiresAuth: true },
         },
       ],

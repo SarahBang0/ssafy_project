@@ -3,8 +3,13 @@
 스크립트를 고치면 이 시험을 돌리고, 새 경우를 한 줄씩 더한다.
 """
 
+import contextlib
+import io
+import json
 import unittest
+from unittest import mock
 
+import re_review
 from area_label import labels_for, plan
 from re_review import has_work, message, waiting
 from review_reply import judge
@@ -171,6 +176,33 @@ class ReReview(unittest.TestCase):
             message(pr, "jieun", ["yejin"]),
             "🔁 다시 승인 요청 · [#7 [chore] 제목](https://x/7) · jieun → 리뷰어 yejin",
         )
+
+    def test_브랜치로_열린_PR을_찾고_Draft와_PR이_없는_브랜치는_보내지_않는다(self):
+        def pr(draft):
+            return {"number": 7, "title": "제목", "html_url": "https://x/7", "draft": draft, "base": {"ref": "develop"}}
+
+        for name, prs, want in [
+            ("열린 PR", [pr(False)], "🔁 다시 승인 요청 · [#7 제목](https://x/7) · jieun → 리뷰어 yejin"),
+            ("Draft", [pr(True)], "fix/1 열린 PR이 없어 보내지 않음"),
+            ("PR 없음", [], "fix/1 열린 PR이 없어 보내지 않음"),
+        ]:
+
+            def gh(*args):
+                if "repos/o/r/pulls" in args:
+                    self.assertIn("head=o:fix/1", args)
+                    return json.dumps(prs)
+                return "new" if args[-1] == ".commits[].sha" else json.dumps({"sha": "new", "parents": 1})
+
+            out = io.StringIO()
+            with (
+                self.subTest(name),
+                mock.patch.dict("os.environ", {"GITHUB_REPOSITORY": "o/r", "ACTOR": "jieun"}),
+                mock.patch.object(re_review, "gh", gh),
+                mock.patch.object(re_review, "fetch", lambda *_: [review("yejin", "10:00", state="CHANGES_REQUESTED")]),
+                contextlib.redirect_stdout(out),
+            ):
+                re_review.main("fix/1", "old", "new", False)
+                self.assertEqual(out.getvalue().strip(), want)
 
 
 if __name__ == "__main__":

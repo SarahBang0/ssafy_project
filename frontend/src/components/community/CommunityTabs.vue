@@ -1,0 +1,62 @@
+<script setup>
+import NavLink from '@/components/layout/NavLink.vue'
+
+// FR-BOARD-01.6 md 미만 위쪽 탭. 첫 줄 「게시판 · 기관 리뷰(준비 중)」, 게시판이면 둘째 줄에 분류 칩(가로로 넘김).
+// chips: [{ key, label, to, active }]
+defineProps({
+  chips: { type: Array, required: true },
+})
+</script>
+
+<template>
+  <nav aria-label="커뮤니티 메뉴" class="community-tabs mb-4">
+    <div class="d-flex border-b text-body-2">
+      <NavLink to="/posts" class="community-tabs__tab font-weight-bold px-4 py-2">게시판</NavLink>
+      <span class="community-tabs__tab text-grey px-4 py-2" aria-disabled="true">
+        기관 리뷰 <span class="text-caption">준비 중</span>
+      </span>
+    </div>
+    <ul class="community-tabs__chips d-flex ga-2 mt-3 pb-1">
+      <li v-for="chip in chips" :key="chip.key" class="flex-0-0">
+        <NavLink
+          :to="chip.to"
+          :current="chip.active"
+          class="community-tabs__chip d-block text-body-2 px-3 py-1"
+          :class="{ 'community-tabs__chip--active': chip.active }"
+        >
+          {{ chip.label }}
+        </NavLink>
+      </li>
+    </ul>
+  </nav>
+</template>
+
+<style scoped>
+.community-tabs__tab {
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.community-tabs__chips {
+  list-style: none;
+  padding-left: 0;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+}
+
+.community-tabs__chip {
+  border: 1px solid #bdbdbd;
+  border-radius: 16px;
+  color: #424242;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.community-tabs__chip--active {
+  background: #212121;
+  border-color: #212121;
+  color: #fff;
+  font-weight: 700;
+}
+</style>
