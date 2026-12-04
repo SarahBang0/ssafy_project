@@ -72,7 +72,7 @@ afterEach(async () => {
 })
 
 describe('FR-MYPAGE-01.5 AppHeader 1단계 구조', () => {
-  it('[1] 로그인 PC: 로고 · 「맞춤 공고」 · 「입찰 관리」 · 「회사 설정」 · 돋보기 · 계정 순서로 이것만 있다', async () => {
+  it('[1] 로그인 PC: 로고 · 「맞춤 공고」 · 「입찰 관리」 · 「회사 설정」 · 「커뮤니티」 · 돋보기 · 계정 순서로 이것만 있다', async () => {
     await mountApp({ path: '/' })
 
     expect(headerControls()).toEqual([
@@ -80,16 +80,22 @@ describe('FR-MYPAGE-01.5 AppHeader 1단계 구조', () => {
       '맞춤 공고',
       '입찰 관리',
       '회사 설정',
+      '커뮤니티',
       '공고 검색',
       '내 계정',
     ])
   })
 
-  it('[1] 로그인 PC: 글자 메뉴 주소는 /recommended · /me · /company이고 ▾(펼침 표시)는 그리지 않는다', async () => {
+  it('[1] 로그인 PC: 글자 메뉴 주소는 /recommended · /me · /company · /posts이고 ▾(펼침 표시)는 그리지 않는다', async () => {
     await mountApp({ path: '/' })
 
     const links = header().findAll('nav a')
-    expect(links.map((a) => a.attributes('href'))).toEqual(['/recommended', '/me', '/company'])
+    expect(links.map((a) => a.attributes('href'))).toEqual([
+      '/recommended',
+      '/me',
+      '/company',
+      '/posts',
+    ])
     expect(header().find('.mdi-menu-down').exists()).toBe(false)
     expect(header().text()).not.toMatch(/[▾▼]/)
     expect(header().find('nav [aria-expanded]').exists()).toBe(false)
@@ -115,11 +121,15 @@ describe('FR-MYPAGE-01.5 AppHeader 1단계 구조', () => {
     expect(account.find('.mdi-account-circle-outline').exists()).toBe(true)
   })
 
-  it('[3] 비로그인 PC: 로고 · 돋보기 · 로그인 · 회원가입 순서이고 글자 메뉴는 없다', async () => {
+  it('[3] 비로그인 PC: 로고 · 「커뮤니티」 · 돋보기 · 로그인 · 회원가입 순서이고 글자 메뉴는 「커뮤니티」 하나다', async () => {
     await mountApp({ path: '/', restore: 'guest' })
 
-    expect(headerControls()).toEqual(['입찰떡', '공고 검색', '로그인', '회원가입'])
-    expect(header().find('nav').exists()).toBe(false)
+    expect(headerControls()).toEqual(['입찰떡', '커뮤니티', '공고 검색', '로그인', '회원가입'])
+    expect(
+      header()
+        .findAll('nav a')
+        .map((a) => a.text()),
+    ).toEqual(['커뮤니티'])
   })
 
   it('[5] 로그인 360: 헤더에는 로고 · 돋보기 · ☰만 있다', async () => {
@@ -128,7 +138,7 @@ describe('FR-MYPAGE-01.5 AppHeader 1단계 구조', () => {
     expect(headerControls()).toEqual(['입찰떡', '공고 검색', '메뉴 열기'])
   })
 
-  it('[5] 로그인 360: 서랍은 소제목 3묶음과 맨 아래 「내 계정」이 이 순서이고 항목 주소가 맞다', async () => {
+  it('[5] 로그인 360: 서랍은 소제목 3묶음 · 소제목 없는 「커뮤니티」 · 「내 계정」이 이 순서이고 항목 주소가 맞다', async () => {
     await mountApp({ path: '/', width: 360 })
     await wrapper.find('[aria-label="메뉴 열기"]').trigger('click')
     await flushPromises()
@@ -144,6 +154,9 @@ describe('FR-MYPAGE-01.5 AppHeader 1단계 구조', () => {
       { kind: 'subheader', text: '회사 설정' },
       { kind: 'item', text: '회사 프로필' },
       { kind: 'item', text: '맞춤 조건' },
+      { kind: 'divider' },
+      { kind: 'item', text: '커뮤니티' },
+      { kind: 'divider' },
       { kind: 'subheader', text: '내 계정' },
       { kind: 'item', text: '내 정보 수정' },
       { kind: 'item', text: '로그아웃' },
@@ -159,6 +172,7 @@ describe('FR-MYPAGE-01.5 AppHeader 1단계 구조', () => {
       '/plans',
       '/company',
       '/company/conditions',
+      '/posts',
       '/me/account',
     ])
   })
@@ -208,13 +222,15 @@ describe('FR-MYPAGE-01.5 AppHeader 1단계 구조', () => {
     expect(lines.every((line) => line.classes().includes('text-break'))).toBe(true)
   })
 
-  it('[5] 비로그인 360: 서랍에는 「로그인」·「회원가입」만 있다', async () => {
+  it('[5] 비로그인 360: 서랍에는 「커뮤니티」 · 「로그인」 · 「회원가입」만 있다', async () => {
     await mountApp({ path: '/', width: 360, restore: 'guest' })
     expect(headerControls()).toEqual(['입찰떡', '공고 검색', '메뉴 열기'])
     await wrapper.find('[aria-label="메뉴 열기"]').trigger('click')
     await flushPromises()
 
     expect(drawerOutline(drawer())).toEqual([
+      { kind: 'item', text: '커뮤니티' },
+      { kind: 'divider' },
       { kind: 'item', text: '로그인' },
       { kind: 'item', text: '회원가입' },
     ])
