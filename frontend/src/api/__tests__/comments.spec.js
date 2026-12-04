@@ -34,3 +34,31 @@ describe('FR-BOARD-04.8 getComments', () => {
     expect(result).toEqual(data)
   })
 })
+
+describe('FR-BOARD-04.9 getComments', () => {
+  afterEach(() => {
+    http.defaults.adapter = originalAdapter
+  })
+
+  it('쪽 번호를 주면 GET /posts/7/comments를 params { page: 3 }으로 보낸다', async () => {
+    let captured
+    const data = { items: [], page: 3, size: 20, totalCount: 41, commentCount: 41 }
+    http.defaults.adapter = (config) => {
+      captured = config
+      return Promise.resolve({
+        data: { success: true, data, error: null },
+        status: 200,
+        statusText: '',
+        headers: {},
+        config,
+        request: {},
+      })
+    }
+
+    const result = await getComments(7, 3)
+
+    expect(captured.baseURL + captured.url).toBe('/api/posts/7/comments')
+    expect(captured.params).toEqual({ page: 3 })
+    expect(result).toEqual(data)
+  })
+})
