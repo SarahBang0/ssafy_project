@@ -156,7 +156,12 @@ describe('WithdrawCard 탈퇴 (FR-USER-05.11)', () => {
     expect(title.textContent).toBe('회원 탈퇴')
     expect(dialog().getAttribute('aria-labelledby')).toBe(title.id)
     const lines = [...dialog().querySelectorAll('form p')].map((p) => p.textContent)
-    expect(lines).toEqual([CARD_NOTICE, DIALOG_NOTICE_2])
+    // FR-BOARD-01.9 수용 기준 8번으로 글 안내 한 줄이 늘었다 (기준 변경)
+    expect(lines).toEqual([
+      CARD_NOTICE,
+      DIALOG_NOTICE_2,
+      '쓴 글이 있다면 탈퇴한 뒤에도 남고, 지울 수 없어요.',
+    ])
     expect(dialog().querySelectorAll('input')).toHaveLength(1)
     expect(field().getAttribute('type')).toBe('password')
     expect(field().getAttribute('autocomplete')).toBe('current-password')

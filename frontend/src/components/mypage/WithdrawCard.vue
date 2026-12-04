@@ -168,7 +168,8 @@ function goHome() {
           <h2 id="withdraw-title" class="text-h6 font-weight-bold mb-2">회원 탈퇴</h2>
           <form novalidate @submit.prevent="onSubmit">
             <p class="text-body-2 mb-0">탈퇴하면 이 계정으로 다시 로그인할 수 없어요.</p>
-            <p class="text-body-2 mb-4">{{ rejoinNotice }}</p>
+            <p class="text-body-2 mb-0">{{ rejoinNotice }}</p>
+            <p class="text-body-2 mb-4">쓴 글이 있다면 탈퇴한 뒤에도 남고, 지울 수 없어요.</p>
 
             <PasswordField
               id="withdraw-password"
