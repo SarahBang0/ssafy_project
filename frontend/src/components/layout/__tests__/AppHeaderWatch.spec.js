@@ -146,14 +146,18 @@ describe('FR-WATCH-03.5 AppHeader 「내 찜」 → 「입찰 관리」 메뉴 (
     expect(drawer().find('a[href="/me/watches"]').attributes('aria-current')).toBe('page')
   })
 
-  it('[8] 로그인 PC: 로그아웃(clear)하면 글자 메뉴가 사라진다', async () => {
+  it('[8] 로그인 PC: 로그아웃(clear)하면 세 메뉴가 사라지고 「커뮤니티」만 남는다', async () => {
     await mountApp({ path: '/', restore: 'member' })
     expect(pcMenuLink('입찰 관리'), '로그인 중에는 「입찰 관리」가 있어야 한다').toBeTruthy()
 
     auth.clear()
     await flushPromises()
 
-    expect(header().find('nav').exists()).toBe(false)
+    expect(
+      header()
+        .findAll('nav a')
+        .map((a) => a.text()),
+    ).toEqual(['커뮤니티'])
     expect(header().text()).not.toContain('입찰 관리')
   })
 
