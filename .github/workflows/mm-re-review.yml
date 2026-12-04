@@ -5,9 +5,10 @@
 name: MM 다시 승인 요청
 
 on:
-  # 충돌 난 PR에서는 돌지 않는다. 충돌을 푼 뒤의 push부터 돈다.
-  pull_request:
-    types: [synchronize]
+  # pull_request는 쓰지 않는다: develop과 충돌 난 PR에서는 돌지 않아 알림이 빠진다 (#646).
+  # push는 올린 브랜치에 있는 이 파일로 돈다. 열린 PR은 스크립트가 브랜치 이름으로 찾는다.
+  push:
+    branches-ignore: [main, develop]
 
 permissions:
   contents: read
@@ -17,16 +18,16 @@ jobs:
   re-review:
     name: 다시 승인 요청
     runs-on: ubuntu-latest
-    if: ${{ !github.event.pull_request.draft }}
+    if: ${{ !github.event.deleted }}
     steps:
       - uses: actions/checkout@v7
-      - run: python3 .github/scripts/re_review.py "$NUMBER" "$BEFORE" "$AFTER" --apply
+      - run: python3 .github/scripts/re_review.py "$BRANCH" "$BEFORE" "$AFTER" --apply
         env:
           GH_TOKEN: ${{ github.token }}
           MM_WEBHOOK_URL: ${{ secrets.MM_WEBHOOK_URL }}
           JIEUN_MM_WEBHOOK_URL: ${{ secrets.JIEUN_MM_WEBHOOK_URL }}
           YEJIN_MM_WEBHOOK_URL: ${{ secrets.YEJIN_MM_WEBHOOK_URL }}
           ACTOR: ${{ github.actor }}
-          NUMBER: ${{ github.event.pull_request.number }}
+          BRANCH: ${{ github.ref_name }}
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.event.after }}
