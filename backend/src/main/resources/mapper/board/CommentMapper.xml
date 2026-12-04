@@ -42,4 +42,17 @@
     <foreach collection="parentIds" item="id" open="(" separator="," close=")">#{id}</foreach>
     ORDER BY cm.created_at, cm.id
   </select>
+
+  <select id="findById" resultType="com.ssafy.bidalarm.board.dto.CommentRow">
+    SELECT <include refid="columns"/>
+    FROM comment cm
+    JOIN member m ON m.id = cm.member_id
+    JOIN company c ON c.id = m.company_id
+    WHERE cm.id = #{id}
+  </select>
+
+  <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+    INSERT INTO comment (post_id, parent_id, member_id, content, created_at, updated_at)
+    VALUES (#{postId}, NULL, #{memberId}, #{content}, #{now}, #{now})
+  </insert>
 </mapper>

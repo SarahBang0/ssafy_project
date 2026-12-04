@@ -1,11 +1,12 @@
 package com.ssafy.bidalarm.board.mapper;
 
+import com.ssafy.bidalarm.board.dto.CommentInsert;
 import com.ssafy.bidalarm.board.dto.CommentRow;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
-/** 댓글 조회. FR-BOARD-04.1·04.2 */
+/** 댓글 조회·저장. FR-BOARD-04.1·04.2·04.3 */
 @Mapper
 public interface CommentMapper {
 
@@ -21,4 +22,10 @@ public interface CommentMapper {
 
   /** 주어진 댓글들의 답글. 오래된 것부터. */
   List<CommentRow> findReplies(@Param("parentIds") List<Long> parentIds);
+
+  /** 댓글 저장. 만든 번호를 insert.id에 채운다. */
+  void insert(CommentInsert insert);
+
+  /** 댓글 하나. 없으면 null. */
+  CommentRow findById(@Param("id") long id);
 }
