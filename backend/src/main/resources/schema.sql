@@ -236,6 +236,26 @@ CREATE TABLE IF NOT EXISTS post (
     KEY idx_post_created_at (created_at, id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
+-- 댓글과 답글(1단계, FR-BOARD-04). parent_id가 NULL이면 최상위. 지우면 행을 남기고 deleted_at을 적는다.
+-- 시각 두 칸은 post처럼 DEFAULT·ON UPDATE 없이 서버가 주입한 시계(KST)로 넣는다.
+-- 글을 지우면 댓글도 함께 없어진다 (post_id·parent_id 모두 CASCADE).
+CREATE TABLE IF NOT EXISTS comment (
+    id         BIGINT   NOT NULL AUTO_INCREMENT,
+    post_id    BIGINT   NOT NULL,
+    parent_id  BIGINT   NULL,
+    member_id  BIGINT   NOT NULL,
+    content    TEXT     NOT NULL,
+    deleted_at DATETIME NULL,
+    created_at DATETIME NOT NULL,
+    updated_at DATETIME NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_comment_post FOREIGN KEY (post_id) REFERENCES post (id) ON DELETE CASCADE,
+    CONSTRAINT fk_comment_parent FOREIGN KEY (parent_id) REFERENCES comment (id) ON DELETE CASCADE,
+    CONSTRAINT fk_comment_member FOREIGN KEY (member_id) REFERENCES member (id),
+    KEY idx_comment_post_parent (post_id, parent_id, created_at, id),
+    KEY idx_comment_parent (parent_id, created_at, id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
 -- ───────── 운영: 수집 이력 (FR-DATA-05) ─────────
 
 -- 다음 수집 구간은 같은 job_type의 마지막 SUCCESS range_end에서 시작한다 (FR-DATA-01).
