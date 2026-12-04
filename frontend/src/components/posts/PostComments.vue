@@ -6,6 +6,8 @@
 // 「댓글 N」 머리로 스크롤한다. 쪽을 부르는 동안은 머리·쪽 줄을 두고 목록 자리만 자리 표시다.
 // 빠르게 바꾸면 마지막 요청만 반영하고, 받은 쪽이 비었는데 totalCount가 있으면 마지막 쪽을 저절로 부른다.
 // 1쪽은 늘 page 없이 부른다. 글 번호가 바뀌면 1쪽부터다.
+// 쪽을 부르는 동안 자리 표시가 앞 목록의 높이(min-height)를 지킨다. 본문이 짧은 글을 큰 창에서 볼 때
+// 목록이 줄어 페이지가 창보다 짧아지면 브라우저가 스크롤을 0으로 되돌려 머리 스크롤이 깨지기 때문이다.
 import { onBeforeUnmount, ref, watch } from 'vue'
 
 import { getComments } from '@/api/comments'
@@ -25,6 +27,8 @@ const retrying = ref(false)
 const page = ref(1) // 지금 보는(부르는) 쪽
 const pageLoading = ref(false) // 머리·쪽 줄을 둔 채 다른 쪽을 부르는 중
 const headRef = ref(null)
+const listRef = ref(null) // 그려진 목록(또는 빈 안내). 쪽을 바꾸기 직전 높이를 잰다
+const heldHeight = ref(null) // 부르는 동안 자리 표시가 지키는 높이(px). 응답·글 번호 변경에 푼다
 
 let latestRequest = 0 // 요청마다 올리는 번호. 마지막 번호의 응답만 반영한다
 
@@ -43,6 +47,7 @@ function load(postId, requestedPage) {
       comments.value = body
       phase.value = 'ready'
       pageLoading.value = false
+      heldHeight.value = null
       retrying.value = false
     },
     () => {
@@ -50,6 +55,7 @@ function load(postId, requestedPage) {
       comments.value = null
       phase.value = 'error'
       pageLoading.value = false
+      heldHeight.value = null
       retrying.value = false
     },
   )
@@ -60,6 +66,7 @@ watch(
   (postId) => {
     retrying.value = false
     pageLoading.value = false
+    heldHeight.value = null
     phase.value = 'loading'
     comments.value = null
     page.value = 1
@@ -76,6 +83,7 @@ function retry() {
 function changePage(next) {
   if (next === page.value) return
   page.value = next
+  if (!pageLoading.value) heldHeight.value = listRef.value?.getBoundingClientRect().height ?? null // 두 번째엔 자리 표시라 처음 잰 값을 쓴다
   pageLoading.value = true
   headRef.value?.scrollIntoView?.({ block: 'start' }) // 응답을 기다리기 전에 머리로 올린다
   load(props.postId, next)
@@ -107,12 +115,16 @@ onBeforeUnmount(() => {
         <div role="status">
           <span class="d-sr-only">댓글을 불러오는 중이에요</span>
         </div>
-        <div class="post-comments__list" aria-hidden="true">
+        <div
+          class="post-comments__list"
+          aria-hidden="true"
+          :style="heldHeight ? { minHeight: `${heldHeight}px` } : undefined"
+        >
           <v-skeleton-loader boilerplate type="text" color="transparent" class="px-2 py-2" />
           <v-skeleton-loader boilerplate type="paragraph" color="transparent" class="px-2" />
         </div>
       </template>
-      <ul v-else-if="comments.items.length > 0" class="post-comments__list">
+      <ul v-else-if="comments.items.length > 0" ref="listRef" class="post-comments__list">
         <li v-for="item in comments.items" :key="item.commentId">
           <PostCommentItem :comment="item" />
           <ul v-if="item.replies?.length > 0">
@@ -122,7 +134,7 @@ onBeforeUnmount(() => {
           </ul>
         </li>
       </ul>
-      <p v-else class="post-comments__list text-body-2 text-grey-darken-1 px-5 py-6">
+      <p v-else ref="listRef" class="post-comments__list text-body-2 text-grey-darken-1 px-5 py-6">
         아직 댓글이 없어요
       </p>
 

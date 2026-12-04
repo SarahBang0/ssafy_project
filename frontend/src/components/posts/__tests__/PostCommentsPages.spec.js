@@ -179,4 +179,26 @@ describe('FR-BOARD-04.9 댓글 쪽 줄', () => {
     expect(get).toHaveBeenLastCalledWith('/posts/8/comments')
     expect(wrapper.text()).toContain('8번 글 댓글')
   })
+
+  // jsdom은 높이가 0이라 getBoundingClientRect를 모의해 앞 목록 높이를 준다.
+  it('[7] 쪽을 부르는 동안 자리 표시가 앞 목록 높이를 지키고(두 번째에도 처음 값), 응답 뒤에는 푼다', async () => {
+    get.mockResolvedValueOnce(pageBody([comment('1쪽 댓글')], 60))
+    await mountComments()
+    wrapper.find('ul.post-comments__list').element.getBoundingClientRect = () => ({ height: 480 })
+    const second = deferred()
+    const third = deferred()
+    get.mockReturnValueOnce(second.promise).mockReturnValueOnce(third.promise)
+
+    await clickPage(2)
+    expect(wrapper.find('div.post-comments__list').element.style.minHeight).toBe('480px')
+
+    await clickPage(3)
+    expect(wrapper.find('div.post-comments__list').element.style.minHeight).toBe('480px')
+
+    third.resolve(pageBody([comment('3쪽 댓글', 41)], 60, 3))
+    await flushPromises()
+
+    expect(wrapper.find('div.post-comments__list').exists()).toBe(false)
+    expect(wrapper.find('ul.post-comments__list').element.style.minHeight).toBe('')
+  })
 })
