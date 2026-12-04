@@ -1,6 +1,8 @@
 <script setup>
 // FR-BOARD-04.8 댓글 한 줄 (댓글·답글·삭제된 자리). 보이기만 하고 「답글」·「수정」·「삭제」의 동작은 04.11~04.13에서 붙인다.
 // props: comment (07 「댓글 목록」 items[] 한 개), reply (답글 줄이면 true: 회색 바탕·「ㄴ」·「답글」 없음).
+// FR-BOARD-04.11 「답글」을 누르면 open-reply를 보낸다. replyOpen은 그 댓글의 답글 상자가 열려 있는지로 「답글」의 aria-expanded가 된다.
+// 「답글」 버튼은 보이는 글자는 그대로 두고 aria-label을 「<회사명> 댓글에 답글」(탈퇴면 「탈퇴한 회원 댓글에 답글」)로 달아 줄마다 구분되게 한다.
 import { computed } from 'vue'
 
 import { formatExactTime } from '@/utils/dateText'
@@ -11,7 +13,9 @@ const WITHDRAWN_NAME = '탈퇴한 회원'
 const props = defineProps({
   comment: { type: Object, required: true },
   reply: { type: Boolean, default: false },
+  replyOpen: { type: Boolean, default: false },
 })
+const emit = defineEmits(['open-reply'])
 
 const authorName = computed(() =>
   props.comment.author?.withdrawn ? WITHDRAWN_NAME : props.comment.author?.companyName,
@@ -69,6 +73,9 @@ const edited = computed(
         density="compact"
         color="grey-darken-1"
         class="post-comment-item__reply-button mt-1 px-0"
+        :aria-expanded="replyOpen"
+        :aria-label="`${authorName} 댓글에 답글`"
+        @click="emit('open-reply')"
       >
         답글
       </v-btn>

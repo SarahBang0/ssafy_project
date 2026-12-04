@@ -9,6 +9,12 @@
 // FR-BOARD-04.10 쪽 줄 아래에 쓰기 상자(로그인했을 때)나 로그인 안내(안 했을 때)를 둔다. 목록이 보이는 상태(쪽을 부르는 중 포함)에서만 그린다.
 // 등록하면 지금 아는 totalCount+1로 마지막 쪽을 구해 그 쪽을 다시 부르고(요청 번호는 그대로 쓴다), 받아 그린 뒤 새 댓글로 스크롤하고
 // 「등록했어요」를 aria-live로 알린다. 로그인이 풀리면 쓰던 글자·오류를 지운다.
+// FR-BOARD-04.11 삭제되지 않은 최상위 댓글의 「답글」을 누르면 그 댓글의 답글들 맨 끝에 같은 입력 부품(「취소」 포함)이 열리고 포커스를 둔다.
+// 한 번에 한 곳만 열린다 (다른 곳을 열면 앞의 글자는 버린다). 비로그인이면 로그인 화면으로, 로그인을 되살리는 중이면 아무것도 안 한다.
+// 등록하면 { content, parentId }를 보내고, 성공하면 상자를 닫아 「답글」로 포커스를 돌린 뒤 목록을 그대로 둔 채(자리표시 없이)
+// 지금 쪽을 다시 불러 바꿔 끼운다 (쪽은 그대로, 「댓글 N」은 새 commentCount, 새 답글로 스크롤·「등록했어요」).
+// 실패하면 상자 아래에 안내를 보이고 입력을 남긴다 (부모가 지워졌으면 404 COMMENT_NOT_FOUND, 글이 지워졌으면 404 POST_NOT_FOUND).
+// 쪽을 바꾸거나, 로그아웃하거나, 글 번호가 바뀌면 상자를 닫고 글자·오류를 버린다.
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -42,6 +48,10 @@ const draft = ref('') // 쓰는 중인 글
 const submitting = ref(false)
 const writeError = ref(null) // null | 'failed' | 'gone'
 const announcement = ref('') // aria-live로 알리는 말
+const replyTo = ref(null) // 답글 상자가 열린 부모 댓글 번호 (없으면 null)
+const replyDraft = ref('')
+const replySubmitting = ref(false)
+const replyError = ref(null) // null | 'failed' | 'parentGone' | 'gone'
 let pendingScrollId = null // 등록한 댓글 번호. 목록을 받아 그린 뒤 그 자리로 스크롤한다
 
 let latestRequest = 0 // 요청마다 올리는 번호. 마지막 번호의 응답만 반영한다
@@ -97,6 +107,7 @@ watch(
     page.value = 1
     draft.value = ''
     writeError.value = null
+    closeReply()
     announcement.value = ''
     pendingScrollId = null
     load(postId, 1)
@@ -111,6 +122,7 @@ function retry() {
 
 function changePage(next) {
   if (next === page.value) return
+  closeReply()
   page.value = next
   pageLoading.value = true
   headRef.value?.scrollIntoView?.({ block: 'start' }) // 응답을 기다리기 전에 머리로 올린다
@@ -126,6 +138,7 @@ watch(
     if (loggedIn) return
     draft.value = ''
     writeError.value = null
+    closeReply()
     announcement.value = ''
   },
 )
@@ -148,6 +161,7 @@ async function submit() {
   submitting.value = false
   if (sentPostId !== props.postId) return
   draft.value = ''
+  closeReply() // 마지막 쪽으로 바뀌므로 열려 있던 답글 상자는 닫는다
   announcement.value = '등록했어요'
   const lastPage = Math.ceil(((comments.value?.totalCount ?? 0) + 1) / PAGE_SIZE)
   page.value = lastPage
@@ -160,6 +174,75 @@ async function submit() {
 
 function goLogin() {
   router.push({ path: '/login', query: { redirect: route.fullPath } })
+}
+
+function closeReply() {
+  replyTo.value = null
+  replyDraft.value = ''
+  replyError.value = null
+  replySubmitting.value = false
+}
+
+function focusReplyButton(commentId) {
+  rootRef.value
+    ?.querySelector(`[data-comment-id="${commentId}"] .post-comment-item__reply-button`)
+    ?.focus()
+}
+
+async function openReply(commentId) {
+  if (auth.isRestoring) return
+  if (!auth.isLoggedIn) {
+    goLogin()
+    return
+  }
+  if (replyTo.value !== commentId) {
+    closeReply()
+    replyTo.value = commentId
+  }
+  await nextTick() // 상자가 그려진 뒤에 포커스를 둔다
+  rootRef.value?.querySelector('.post-comments__reply-box textarea')?.focus()
+}
+
+async function cancelReply() {
+  const parentId = replyTo.value
+  closeReply()
+  await nextTick()
+  focusReplyButton(parentId)
+}
+
+async function submitReply() {
+  if (replySubmitting.value || replyTo.value === null) return
+  const sentPostId = props.postId
+  const parentId = replyTo.value
+  replySubmitting.value = true
+  replyError.value = null
+  announcement.value = ''
+  let created
+  try {
+    created = await createComment(sentPostId, {
+      content: replyDraft.value,
+      parentId: Number(parentId),
+    })
+  } catch (error) {
+    if (sentPostId !== props.postId || !auth.isLoggedIn || replyTo.value !== parentId) return
+    replySubmitting.value = false
+    replyError.value =
+      error?.code === 'POST_NOT_FOUND'
+        ? 'gone'
+        : error?.code === 'COMMENT_NOT_FOUND'
+          ? 'parentGone'
+          : 'failed'
+    return
+  }
+  if (sentPostId !== props.postId) return
+  const stillOpen = replyTo.value === parentId
+  if (stillOpen) closeReply()
+  announcement.value = '등록했어요'
+  pendingScrollId = created.commentId
+  load(sentPostId, page.value) // 목록은 그대로 두고(pageLoading을 켜지 않음) 응답이 오면 바꿔 끼운다
+  if (!stillOpen) return
+  await nextTick()
+  focusReplyButton(parentId)
 }
 
 onBeforeUnmount(() => {
@@ -195,7 +278,11 @@ onBeforeUnmount(() => {
       </template>
       <ul v-else-if="comments.items.length > 0" class="post-comments__list">
         <li v-for="item in comments.items" :key="item.commentId" :data-comment-id="item.commentId">
-          <PostCommentItem :comment="item" />
+          <PostCommentItem
+            :comment="item"
+            :reply-open="replyTo === item.commentId"
+            @open-reply="openReply(item.commentId)"
+          />
           <ul v-if="item.replies?.length > 0">
             <li
               v-for="child in item.replies"
@@ -205,6 +292,27 @@ onBeforeUnmount(() => {
               <PostCommentItem :comment="child" reply />
             </li>
           </ul>
+          <div v-if="replyTo === item.commentId" class="post-comments__reply-box">
+            <PostCommentInput
+              v-model="replyDraft"
+              :busy="replySubmitting"
+              cancelable
+              aria-label="답글"
+              placeholder="답글을 남겨 주세요. 답글에는 회사명이 함께 보여요."
+              @submit="submitReply"
+              @cancel="cancelReply"
+            />
+            <div v-if="replyError" role="alert" class="mt-2">
+              <template v-if="replyError === 'gone'">
+                <p class="text-body-2 mb-2">이 글은 지워졌어요</p>
+                <v-btn to="/posts" exact color="grey-darken-4" size="small">목록으로</v-btn>
+              </template>
+              <p v-else-if="replyError === 'parentGone'" class="text-body-2 text-error mb-0">
+                이미 지워진 댓글이에요
+              </p>
+              <p v-else class="text-body-2 text-error mb-0">답글을 등록하지 못했어요</p>
+            </div>
+          </div>
         </li>
       </ul>
       <p v-else class="post-comments__list text-body-2 text-grey-darken-1 px-5 py-6">
@@ -256,6 +364,12 @@ onBeforeUnmount(() => {
 
 .post-comments__head {
   scroll-margin-top: 80px; /* 고정 헤더(64px)에 가리지 않게 */
+}
+
+.post-comments__reply-box {
+  min-width: 0;
+  padding: 12px 20px 12px 65px; /* 답글 줄과 같은 들여쓰기 */
+  border-bottom: 1px solid #eeeeee;
 }
 
 .post-comments__list {

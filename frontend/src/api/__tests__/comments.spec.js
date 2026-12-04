@@ -97,3 +97,31 @@ describe('FR-BOARD-04.10 createComment', () => {
     expect(result).toEqual(data)
   })
 })
+
+describe('FR-BOARD-04.11 createComment 답글', () => {
+  afterEach(() => {
+    http.defaults.adapter = originalAdapter
+  })
+
+  it('parentId를 주면 POST /posts/7/comments에 { content, parentId }를 숫자로 보낸다', async () => {
+    let captured
+    const data = { commentId: 100, parentId: 5, content: '답글이에요', mine: true, deleted: false }
+    http.defaults.adapter = (config) => {
+      captured = config
+      return Promise.resolve({
+        data: { success: true, data, error: null },
+        status: 201,
+        statusText: '',
+        headers: {},
+        config,
+        request: {},
+      })
+    }
+
+    const result = await createComment(7, { content: '답글이에요', parentId: 5 })
+
+    expect(captured.baseURL + captured.url).toBe('/api/posts/7/comments')
+    expect(JSON.parse(captured.data)).toEqual({ content: '답글이에요', parentId: 5 })
+    expect(result).toEqual(data)
+  })
+})
