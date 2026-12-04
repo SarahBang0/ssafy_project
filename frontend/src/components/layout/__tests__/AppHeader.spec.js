@@ -39,11 +39,11 @@ describe('AppHeader', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/'))
   })
 
-  it('PC 비로그인: 글자 메뉴(「공고 검색」 포함)는 없고 돋보기가 있으며 ☰ 버튼은 없다', async () => {
+  it('PC 비로그인: 글자 메뉴는 「커뮤니티」 하나뿐이고(「공고 검색」 포함 나머지는 없다) 돋보기가 있으며 ☰ 버튼은 없다', async () => {
     wrapper = await mountAt('/', 1280)
 
     expect(wrapper.find('header a[href="/bids"]').exists()).toBe(false)
-    expect(wrapper.find('header nav').exists()).toBe(false)
+    expect(wrapper.findAll('header nav a').map((a) => a.text())).toEqual(['커뮤니티'])
     expect(wrapper.find('header button[aria-label="공고 검색"]').exists()).toBe(true)
     expect(wrapper.find('[aria-label="메뉴 열기"]').exists()).toBe(false)
   })
