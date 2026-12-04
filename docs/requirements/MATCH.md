@@ -453,6 +453,7 @@ H2 매퍼 테스트 (01.6과 같은 데이터·시각).
   8. 박스가 열린 채 탭을 바꾸면 열린 채다 (정한 것 52번).
   9. 360px에서 가로 스크롤 없음 (👀). 로컬 백엔드로 저장 → 목록이 바뀌는 것을 한 번 본다 (👀).
 - **바뀌는 것**: `RecommendedView.spec.js` [3] 「제목 줄: h1 「맞춤 공고」 하나와 「조건 바꾸기」 링크(/company/conditions)가 있다」는 「h1 하나와 그 아래 맞춤 조건 줄」로 바뀐다 (정한 것 18번이 39번으로 바뀜). [4]·[5]는 그대로다. `RecommendedEmptyNotice`에 조건을 넘기는 속성을 더하고, 속성이 없으면 지금처럼 스스로 부른다. 그래서 `RecommendedEmptyNotice.spec.js`·`RecommendedBidsTab.empty.spec.js`·사전규격 탭 테스트는 속성 없이 마운트하므로 그대로 통과한다. 두 탭은 `watch(() => route.query)`에 `reloadToken`을 더한다.
+  - → 12/04 구현: 탭 테스트(`RecommendedBidsTab.spec.js`·`RecommendedPreSpecsTab.spec.js`·`RecommendedBidsTab.empty.spec.js`)는 실제 라우터로 틀까지 그려서 그대로 통과하지 못했다. 틀이 조건을 한 번 부르므로(43번) 「목록이 있으면 조건을 부르지 않는다」·「정렬을 바꾸면 다시 불러 판정」·「늦은 조건 응답은 버린다」를 「틀이 한 번, 그 값으로 판정」으로 바꿨고, 줄의 `h2`·`role="status"`와 섞이지 않게 탭 영역(`data-testid`) 안에서 찾는다. 「속성이 없으면 스스로 부른다」는 `RecommendedEmptyNotice.spec.js`가 그대로 본다. 보통 배지 글자색도 진하게 바꿨다(`grey` → `grey-darken-3`, 크롬에서 대비 약 2.7:1이었다, #613 참고 1)
 
 ### FR-MATCH-01.25 입찰 관리 요약에 맞춤 조건 줄
 - 수용 기준:
