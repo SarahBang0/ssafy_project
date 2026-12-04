@@ -129,7 +129,8 @@ function focus() {
   includeField.value?.focus()
 }
 
-defineExpose({ focus })
+// saving: 맞춤 조건 줄의 박스가 저장 중에는 ×·Esc를 막으려고 읽는다 (FR-MATCH-01.23)
+defineExpose({ focus, saving })
 </script>
 
 <template>
