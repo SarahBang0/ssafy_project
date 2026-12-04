@@ -43,4 +43,8 @@
     SET category = #{category}, title = #{title}, content = #{content}, updated_at = #{now}
     WHERE id = #{postId} AND member_id = #{memberId}
   </update>
+
+  <delete id="delete">
+    DELETE FROM post WHERE id = #{postId} AND member_id = #{memberId}
+  </delete>
 </mapper>
