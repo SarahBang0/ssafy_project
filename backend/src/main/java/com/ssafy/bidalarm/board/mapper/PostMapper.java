@@ -8,16 +8,19 @@ import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
-/** 글 조회. FR-BOARD-01.1, 목록 FR-BOARD-02.1 (category가 null이면 전체) */
+/** 글 조회. FR-BOARD-01.1, 목록 FR-BOARD-02.1·02.2 (category가 null이면 전체, keywords가 비면 검색어 조건 없음) */
 @Mapper
 public interface PostMapper {
 
   PostRow findById(@Param("postId") long postId);
 
   List<PostListRow> findPage(
-      @Param("category") String category, @Param("limit") int limit, @Param("offset") long offset);
+      @Param("category") String category,
+      @Param("keywords") List<String> keywords,
+      @Param("limit") int limit,
+      @Param("offset") long offset);
 
-  long count(@Param("category") String category);
+  long count(@Param("category") String category, @Param("keywords") List<String> keywords);
 
   /** FR-BOARD-01.2 글 저장. 만든 번호는 post.id에 채운다. */
   int insert(PostInsert post);
