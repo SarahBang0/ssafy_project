@@ -1,5 +1,5 @@
 # FR-DATA-07.2 끝 페이지까지 받기
-이슈 #640 · PR (미정, #662 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-07.2」](../../requirements/DATA.md) · 커밋 수용 기준 b16aba86 / Red caba02df / Green e23412d1 · `--fast`
+이슈 #640 · PR #664 (#662 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-07.2」](../../requirements/DATA.md) · 커밋 수용 기준 b16aba86 / Red caba02df / Green e23412d1 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-04)
 | 질문 | 대안 | 고른 것 | 이유 |
