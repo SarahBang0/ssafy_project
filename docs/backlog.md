@@ -140,6 +140,8 @@
 | 2026-12-04 | #605 | (처리) 12/03 FR-BID-01.10 「마감 임박 1~2장이면 왼쪽에 붙음」 → 마감 임박 줄만 가운데 (#605) | 버그 | 처리 |
 | 2026-12-04 | FR-MATCH-01.23 | 맞춤 조건 박스(`ConditionsBar`)와 맞춤 조건 화면(`CompanyConditionsView`)이 분류 선택지를 각자 불러온다 (요청 순번·실패·다시 시도가 두 벌). 박스가 머지되고 나서 컴포저블 하나로 합친다 (MATCH 프론트 정한 것 46번) | 개선 | |
 | 2026-12-04 | BUG-602 | 같은 모양(클릭·이동 뒤 `flushPromises()` 한 번만 기다리고 바로 확인)이 `BidCard.spec.js`·`BidDetailHeader.spec.js`·`BidDetailState.spec.js`·`signupRoute.spec.js`·`loginRoute.spec.js`의 `router.currentRoute` 확인과 `PlanCard.actions.spec.js`·`CompanyConditionsView.categories.spec.js`·`CompanyProfileView.licenses.spec.js`의 「…」 메뉴 항목 찾기에 있을 수 있다 (`vi.waitFor` 없는 파일, 후보일 뿐 실패 확인 안 함). CI에서 같은 실패가 또 나오면 그 파일을 BUG-602 방식으로 고친다 | 개선 | |
+| 2026-12-04 | BUG-661 | 전체 프론트 테스트를 Date만 2027-01-15 10:00 KST로 옮겨 돌리면 `components/conditions/__tests__/ConditionsBar.spec.js`에서 2개가 실패한다 (spec 안에 시계 고정 없음, `collectedAt` 12/02 09:00). 지금 시각으로는 통과한다. 진짜 날짜 의존인지 Date를 옮긴 탓인지 확인하지 않았다 (bug-investigator 발견). 날짜 의존이면 BUG-661처럼 시계를 고정한다 | 버그 | |
+| 2026-12-04 | BUG-661 | `MyPageSummaryView.vue:31`이 `new Date()`를 직접 써서 시계를 주입받지 않는다 (CLAUDE.md 「시계를 주입받아 고정 시각으로 테스트」). 이번에는 테스트에서 `vi.setSystemTime`으로 고정했다. 다른 화면과 같은 방식인지 보고 주입으로 바꿀지 정한다 | 개선 | |
 
 ## 방지은
 
@@ -220,3 +222,4 @@
 | 2026-12-03 | OPS-01.1 | (처리) 지은 12/03 「Refresh 쿠키(`refresh_token`)에 `Secure`·`SameSite`가 없다」(12/01 FR-USER-01.4) → 늘 `SameSite=Lax`, 배포에서는 `Secure`도 (#590, D-82 3번). CORS는 화면과 API가 같은 주소라 켜지 않는다 | 개선 | |
 | 2026-12-04 | NFR-03 | (처리) 지은 12/02 「마감 지난 공고 포함 검색 2.0~3.0초, 분류 목록 약 1.0초」 → 배포 서버에서는 8.3~8.8초, 3.4~4.1초였다. 원인은 MySQL 메모리 기본값 128MB였고, 512MB로 늘려 0.5~0.7초, 약 0.25초가 됐다 (#580). 로컬 MySQL 설정은 바꾸지 않았다 | 개선 | 처리 |
 | 2026-12-04 | FR-DATA-07.1 | `G2bLimitClient`·`G2bLimitClientConfig`도 공고 `G2bBidClient`·`G2bClientConfig`와 같은 읽는 코드·타임아웃 조립을 가진다 (정한 것 15번으로 일부러 복사). 위 12/02 FR-DATA-09.1 줄의 공통화 때 셋을 같이 합친다 (07.1 리뷰 제안) | 개선 | |
+| 2026-12-04 | FR-DATA-07.1 | 공고 `G2bBidClient`와 사전규격 `G2bPreSpecClient`도 ① 서비스키가 공백뿐이면 부르기 전에 막지 못하고(`isEmpty()`) ② 키를 가리는 `mask`를 지워도 통과하는 테스트만 있다. 지금 키가 새는 곳은 없다. 제한 Client는 #662에서 고쳤으니 같은 방식(`isBlank()`, 메시지에 키가 든 `IOException` 케이스)으로 고친다. 위 12/04 FR-DATA-07.1 공통화 때 같이 해도 된다 (예진 #662 리뷰 참고 1·2) | 개선 | |

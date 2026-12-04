@@ -50,7 +50,7 @@ public class G2bLimitClient {
 
   private G2bLimitPage fetchPage(
       String operation, String inqryBgnDt, String inqryEndDt, int pageNo, int numOfRows) {
-    if (serviceKey == null || serviceKey.isEmpty()) {
+    if (serviceKey == null || serviceKey.isBlank()) {
       throw new G2bConfigException("조달청 서비스키(DATA_GO_KR_SERVICE_KEY)가 없습니다.");
     }
     String encodedKey = encode(serviceKey);

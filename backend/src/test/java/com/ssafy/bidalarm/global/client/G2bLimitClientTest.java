@@ -236,6 +236,13 @@ class G2bLimitClientTest {
     return Stream.of(
         Arguments.of("HTTP 500", withServerError()),
         Arguments.of("타임아웃", timeout()),
+        Arguments.of(
+            "오류 메시지에 키가 든 URL",
+            (ResponseCreator)
+                request -> {
+                  throw new IOException(
+                      "failed: ?ServiceKey=SECRET-KEY-1%2B2%2F3%3D raw=SECRET-KEY-1+2/3=");
+                }),
         Arguments.of("JSON 아닌 본문", withSuccess("not json", MediaType.TEXT_PLAIN)),
         Arguments.of("header 없음", json("{\"response\":{}}")),
         Arguments.of(
@@ -297,7 +304,7 @@ class G2bLimitClientTest {
   @ParameterizedTest(name = "{0}")
   @MethodSource("오퍼레이션")
   void 서비스키가_없으면_호출_전에_설정_예외가_나고_요청은_없다(String op, String suffix) {
-    for (String key : new String[] {null, ""}) {
+    for (String key : new String[] {null, "", " "}) {
       // Given & When & Then
       assertThatThrownBy(
               () -> {
