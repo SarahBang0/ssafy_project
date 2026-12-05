@@ -37,7 +37,7 @@ public class LimitCollectRound {
     CollectRange range = calculator.calculate(collectLogMapper.findLastBidLimitSuccessEnd());
     if (!range.shouldCollect()) {
       if (range.skipReason() == CollectRange.SkipReason.NO_HISTORY) {
-        log.warn("BID_LIMIT 수집 성공 이력이 없어 이번 회차를 건너뜀 (최초 시작 시각 필요)");
+        log.warn("BID_LIMIT 수집 성공 이력이 없어 이번 회차를 건너뜀 (초기 적재 collect.initial-load.limit.enabled 필요)");
       } else {
         log.info("수집할 구간이 없어 이번 회차를 건너뜀");
       }
