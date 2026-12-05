@@ -182,6 +182,23 @@ class LimitCollectRoundTest {
         page.resultCode(), page.totalCount(), page.pageNo(), page.numOfRows(), items);
   }
 
+  /** 지역 1쪽 끝에 첫 용역 행을 공고번호만 비워 하나 더 붙인 페이지 (저장 때 건너뜀 1). */
+  private static G2bLimitPage regionPageWithBlankBidNo() {
+    G2bLimitPage page = LimitSampleFixture.regionPage(1);
+    List<Map<String, String>> items = new ArrayList<>(page.items());
+    for (Map<String, String> item : page.items()) {
+      String division = item.get("bsnsDivNm");
+      if (division != null && "용역".equals(division.strip())) {
+        Map<String, String> copy = new LinkedHashMap<>(item);
+        copy.put("bidNtceNo", "");
+        items.add(copy);
+        break;
+      }
+    }
+    return new G2bLimitPage(
+        page.resultCode(), page.totalCount(), page.pageNo(), page.numOfRows(), items);
+  }
+
   // 07.5-1 ①
   @Test
   void 정상_회차는_Client를_부를_때_이미_RUNNING_행이_있고_같은_행이_SUCCESS로_끝난다() {
@@ -501,5 +518,35 @@ class LimitCollectRoundTest {
     // Then
     assertThat(first).isEqualTo(424 + 722);
     assertThat(limitRowCount()).isEqualTo(first);
+  }
+
+  // 07.5-1 ③ (예진 #725 리뷰 참고 2)
+  @Test
+  void 바뀐_차수_하나와_공고번호_빈_행_하나가_오면_SUCCESS_행에_변경_1_건너뜀_1이_남는다() {
+    // Given
+    givenLastSuccess();
+    round.runOnce();
+    Map<String, Object> first =
+        jdbc.queryForMap("SELECT bid_no, bid_ord FROM bid_region_limit ORDER BY id LIMIT 1");
+    jdbc.update(
+        "UPDATE bid_region_limit SET region_name = '바뀌기 전' WHERE bid_no = ? AND bid_ord = ?"
+            + " AND limit_no = (SELECT MIN(limit_no) FROM bid_region_limit WHERE bid_no = ?"
+            + " AND bid_ord = ?)",
+        first.get("BID_NO"),
+        first.get("BID_ORD"),
+        first.get("BID_NO"),
+        first.get("BID_ORD"));
+    when(client.fetchRegionPage(anyString(), anyString(), eq(1), anyInt()))
+        .thenReturn(regionPageWithBlankBidNo());
+
+    // When
+    round.runOnce();
+
+    // Then
+    List<Map<String, Object>> success = rowsOf("SUCCESS");
+    assertThat(success).hasSize(2);
+    assertThat(success.get(1).get("INSERTED_COUNT")).isEqualTo(0);
+    assertThat(success.get(1).get("UPDATED_COUNT")).isEqualTo(1);
+    assertThat(success.get(1).get("FAILED_COUNT")).isEqualTo(1);
   }
 }
