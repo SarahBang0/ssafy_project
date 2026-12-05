@@ -3,7 +3,9 @@ package com.ssafy.bidalarm.prespec.dto;
 import com.ssafy.bidalarm.bid.dto.BidAttachment;
 import com.ssafy.bidalarm.prespec.domain.CleanedPreSpec;
 import java.time.LocalDateTime;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /** 사전규격 상세. FR-PRESPEC-01.2 */
 public record PreSpecDetail(
@@ -29,6 +31,34 @@ public record PreSpecDetail(
       LocalDateTime collectedAt,
       boolean watched,
       String memo) {
-    throw new UnsupportedOperationException("FR-PRESPEC-01.2 미구현");
+    return new PreSpecDetail(
+        row.preSpecNo(),
+        row.title(),
+        row.orderAgencyName(),
+        row.demandAgencyName(),
+        row.budgetAmount(),
+        row.opinionCloseAt(),
+        row.registeredAt(),
+        splitBidNoticeNos(row.bidNoticeNos()),
+        raw.attachments(),
+        raw.deliveryDays(),
+        raw.deliveryDeadline(),
+        collectedAt,
+        watched,
+        memo);
+  }
+
+  private static List<String> splitBidNoticeNos(String joined) {
+    if (joined == null) {
+      return List.of();
+    }
+    Set<String> nos = new LinkedHashSet<>();
+    for (String piece : joined.split(",")) {
+      String no = piece.strip();
+      if (!no.isEmpty()) {
+        nos.add(no);
+      }
+    }
+    return List.copyOf(nos);
   }
 }
