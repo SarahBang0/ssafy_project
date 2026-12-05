@@ -608,7 +608,7 @@ Access 필요. 쓴 회원 본인만 지울 수 있다. 답글도 같은 주소�
 | 댓글 목록·작성 (목록 응답은 「댓글 목록」 절, 작성은 「댓글 쓰기」 절) | GET / POST | `/api/posts/{postId}/comments` | 작성 ✅ | BOARD-04 |
 | 댓글 수정(「댓글 고치기」 절)·삭제(「댓글 지우기」 절) | PUT / DELETE | `/api/comments/{commentId}` | ✅ | BOARD-04 |
 | 공고 관련 글 (Should) | GET | `/api/bids/{bidNo}/posts` | — | BID-04 |
-| 팔로우 / 취소 | POST / DELETE | `/api/companies/{companyId}/follow` | ✅ | FOLLOW-01 |
+| 팔로우 (「회사 팔로우」 절) / 취소 (「회사 팔로우 취소」 절) | POST / DELETE | `/api/companies/{companyId}/follow` | ✅ | FOLLOW-01 |
 | 팔로워·팔로잉 | GET | (FOLLOW-01 `/req`에서 정함, D-80 5번) | — | FOLLOW-01 |
 | 회사 카드 | GET | `/api/companies/{companyId}` | — | FOLLOW-01 |
 | 기관 상세 (「기관 상세」 절) | GET | `/api/agencies/{agencyCode}` | — | REVIEW-01 |
@@ -625,13 +625,29 @@ Access 필요. 쓴 회원 본인만 지울 수 있다. 답글도 같은 주소�
 
 노션 v2에 있던 `/api/bids/{bidNo}/match-reason`(AI-03), `/api/ai/search-filters`(AI-04)는 기능이 제외돼 뺐다 (D-05).
 
+### 회사 팔로우 `POST /api/companies/{companyId}/follow` (FOLLOW-01.2)
+
+Access 필요. 로그인한 회원이 다른 회사를 팔로우한다. 이미 팔로우 중이어도 200이다 (여러 번 눌러도 같은 결과).
+
+- 응답 200 `data` 예시: `{ "following": true, "alreadyFollowing": false, "followerCount": 3 }`. `alreadyFollowing`은 이미 팔로우 중이었으면 `true`, `followerCount`는 그 회사의 팔로워 수(탈퇴한 회원 제외)다.
+- 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 번호가 숫자가 아니거나 Long을 넘음 400 `INVALID_INPUT`, 내 회사 400 `CANNOT_FOLLOW_OWN_COMPANY` 「내 회사는 팔로우할 수 없어요」, 없는 회사·활성 회원이 없는 회사 404 `COMPANY_NOT_FOUND` 「회사를 찾을 수 없어요」.
+- 확인 순서: Access 없음·만료 401 → 번호가 숫자 아님 400 → 탈퇴한 회원 401 → 내 회사 400 → 이미 팔로우 중이면 200 → 없는 회사 404 → 저장.
+
+### 회사 팔로우 취소 `DELETE /api/companies/{companyId}/follow` (FOLLOW-01.3)
+
+Access 필요. 로그인한 회원이 팔로우를 취소한다. 없는 회사·자기 회사·팔로우 안 한 회사도 200이다 (여러 번 눌러도 같은 결과).
+
+- 응답 200 `data` 예시: `{ "following": false, "followerCount": 2 }`. `followerCount`는 그 회사의 팔로워 수(탈퇴한 회원 제외)다.
+- 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 번호가 숫자가 아니거나 Long을 넘음 400 `INVALID_INPUT`.
+- 확인 순서: Access 없음·만료 401 → 번호가 숫자 아님 400 → 탈퇴한 회원 401 → 삭제 → 200.
+
 ## 할 일
 
 - [ ] 1차 행마다 요청·응답 필드 채우기 (화면 설계서와 함께). 회사·조건·맞춤·공고 카드는 「1차 응답 필드」에 채움 (D-28). 찜·보드는 「찜·보드」에 채움 (예진, D-37). 인증은 「로그인·재발급·로그아웃」에 채움 (USER-02). 남은 것: 회원·검색 (홈은 D-51, 상세는 FR-BID-03.4)
 - [x] 공고 상세(`GET /api/bids/{bidNo}`) 응답에 로그인했으면 찜 여부·메모 포함 (선택 인증, PR #32 리뷰). 목록은 공고 카드 `watched`로 해결 → `watched`·`memo` 두 필드 (「찜·보드」, D-37)
 - [x] 관심 분류(중분류)·면허 코드 선택지를 어디서 줄지 (목록 API 또는 고정 목록, D-28)
   - → 관심 분류(중분류)는 D-61: `GET /api/bids/categories` (FR-BID-02.18). 면허 코드는 D-68: `GET /api/licenses` (FR-USER-03.6).
-- [ ] 에러 코드 목록 (예: `BID_NOT_FOUND`, `UNAUTHORIZED`). 상세가 쓰는 것: `BID_NOT_FOUND`(404)·`INVALID_INPUT`(400) (FR-BID-03, D-54). 찜·보드가 쓰는 것: `PRE_SPEC_NOT_FOUND`·`WATCH_NOT_FOUND`·`WATCH_GAVE_UP` (D-37). 인증이 쓰는 것: `INVALID_CREDENTIALS`·`UNAUTHORIZED` (USER-02). 가입이 쓰는 것: `EMAIL_ALREADY_EXISTS`(409)·`INVALID_INPUT`(400) (USER-01). 내 정보·탈퇴가 쓰는 것: `INVALID_CURRENT_PASSWORD`(400)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-05, D-62). 새 비밀번호 저장이 쓰는 것: `INVALID_RESET_TOKEN`(400)·`INVALID_INPUT`(400) (USER-08.5). 재설정 요청이 쓰는 것: `EMAIL_NOT_REGISTERED`(404)·`INVALID_INPUT`(400) (USER-08.3)·`TOO_MANY_REQUESTS`(429)·`MAIL_SEND_FAILED`(503) (USER-08.4). 회사 조건·프로필이 쓰는 것: `FORBIDDEN`(403)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-03·04). 글 보기가 쓰는 것: `POST_NOT_FOUND`(404)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (BOARD-01.1). 글 쓰기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (BOARD-01.2). 글 고치기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`FORBIDDEN`(403)·`POST_NOT_FOUND`(404) (BOARD-01.3). 글 지우기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`FORBIDDEN`(403)·`POST_NOT_FOUND`(404) (BOARD-01.4). 기관 상세가 쓰는 것: `AGENCY_NOT_FOUND`(404)·`UNAUTHORIZED`(401) (REVIEW-01.2)
+- [ ] 에러 코드 목록 (예: `BID_NOT_FOUND`, `UNAUTHORIZED`). 상세가 쓰는 것: `BID_NOT_FOUND`(404)·`INVALID_INPUT`(400) (FR-BID-03, D-54). 찜·보드가 쓰는 것: `PRE_SPEC_NOT_FOUND`·`WATCH_NOT_FOUND`·`WATCH_GAVE_UP` (D-37). 인증이 쓰는 것: `INVALID_CREDENTIALS`·`UNAUTHORIZED` (USER-02). 가입이 쓰는 것: `EMAIL_ALREADY_EXISTS`(409)·`INVALID_INPUT`(400) (USER-01). 내 정보·탈퇴가 쓰는 것: `INVALID_CURRENT_PASSWORD`(400)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-05, D-62). 새 비밀번호 저장이 쓰는 것: `INVALID_RESET_TOKEN`(400)·`INVALID_INPUT`(400) (USER-08.5). 재설정 요청이 쓰는 것: `EMAIL_NOT_REGISTERED`(404)·`INVALID_INPUT`(400) (USER-08.3)·`TOO_MANY_REQUESTS`(429)·`MAIL_SEND_FAILED`(503) (USER-08.4). 회사 조건·프로필이 쓰는 것: `FORBIDDEN`(403)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-03·04). 글 보기가 쓰는 것: `POST_NOT_FOUND`(404)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (BOARD-01.1). 글 쓰기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (BOARD-01.2). 글 고치기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`FORBIDDEN`(403)·`POST_NOT_FOUND`(404) (BOARD-01.3). 글 지우기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`FORBIDDEN`(403)·`POST_NOT_FOUND`(404) (BOARD-01.4). 회사 팔로우가 쓰는 것: `CANNOT_FOLLOW_OWN_COMPANY`(400)·`COMPANY_NOT_FOUND`(404)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (FOLLOW-01.2). 기관 상세가 쓰는 것: `AGENCY_NOT_FOUND`(404)·`UNAUTHORIZED`(401) (REVIEW-01.2)
 - [x] `agencyCode`가 API에 있는지 확인 (없으면 내부 id) — 5회차 DDL의 "(확인 필요)"
   - → 있다 (`dminsttCd`, 샘플 100건 모두 값이 있음). 기관 주소는 `/api/agencies/{agencyCode}` (D-88 1번, REVIEW-01.2)
 - [x] 목록 응답 모양 → D-24 1번 (안: `data: { items, page, size, totalCount }`, 예진 제안) — 검색·맞춤·찜·게시판·알림 목록이 같은 페이지 컴포넌트를 쓴다

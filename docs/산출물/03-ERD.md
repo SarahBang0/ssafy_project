@@ -35,6 +35,7 @@
 | 사용자 파생 | `plan_checklist_item` | 준비 체크리스트 (FR-PLAN-02) | FK watch |
 | 사용자 파생 | `post` | 게시판 글 (FR-BOARD-01.1). member_id FK(쓴 회원), category `FREE`·`QUESTION`·`BID_TALK`(CHECK), title 100자, content TEXT. created_at·updated_at은 DEFAULT·ON UPDATE 없이 서버가 주입한 KST 시각(초 미만 자름). 지우면 행을 완전히 지우고 댓글은 `post_id` FK `ON DELETE CASCADE`로 함께 지움(BOARD-04). 글쓴이의 회사명은 읽을 때 member→company로 따라가고 저장하지 않음. 목록 정렬 인덱스 `idx_post_created_at (created_at, id)`(BOARD-02.1), 본문 검색용 인덱스는 두지 않음(BOARD-02 정한 것 8번) | FK member |
 | 사용자 파생 | `comment` | 게시판 댓글·답글 (FR-BOARD-04.1). post_id FK(`ON DELETE CASCADE`), parent_id NULL이면 최상위·아니면 `comment.id` FK(`ON DELETE CASCADE`, 답글은 한 단계), member_id FK(쓴 회원), content TEXT, deleted_at NULL(지운 자리 표시, 04.6). created_at·updated_at은 `post`처럼 DEFAULT·ON UPDATE 없이 서버가 주입한 KST 시각. 인덱스 `idx_comment_post_parent (post_id, parent_id, created_at, id)`·`idx_comment_parent (parent_id, created_at, id)`. 글쓴이의 회사명은 읽을 때 member→company로 따라가고 저장하지 않음 | FK post, comment(parent), member |
+| 사용자 파생 | `follow` | 회원이 회사를 팔로우한 한 건 (FR-FOLLOW-01.1, D-80 5번). member_id FK(팔로우한 회원), company_id FK(받는 회사), created_at은 서버가 주입한 KST 시각. `ON DELETE` 없음: 회원·회사는 탈퇴해도 행을 지우지 않고(FR-USER-09.3·09.4) 팔로우 행도 남긴다. 팔로워 수는 ACTIVE 회원의 행만 센다. 인덱스 `idx_follow_company (company_id)` | UK (member_id, company_id), FK member, company |
 | 운영 | `collect_log` | 수집 이력. job_type BID/PRE_SPEC/BID_LIMIT, 다음 구간 = 마지막 SUCCESS range_end | |
 
 ## 5회차 DDL (MVP 10개, 2026-10-29)
