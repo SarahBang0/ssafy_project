@@ -1,5 +1,5 @@
 # FR-DATA-07.5 한 회차 실행 + 2시간마다
-이슈 #643 · PR (미정) (07.4 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-07.5」](../../requirements/DATA.md) · 커밋 Red 8a9a4eff / Green 978d5b0a · `--fast`
+이슈 #643 · PR #725 (07.4 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-07.5」](../../requirements/DATA.md) · 커밋 Red 8a9a4eff / Green 978d5b0a · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-05)
 새로 물은 것 없음. 실패·이력·순서 번호는 `/req` 때 정했다 (DATA.md 정한 것 4·5·12·14·15번, 07.5의 1~11번).
