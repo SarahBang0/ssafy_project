@@ -242,3 +242,33 @@ def test_키_없이_틀린_본문을_보내도_400이_아니라_401():
 
     assert res.status_code == 401
     assert res.json() == {"code": "UNAUTHORIZED"}
+
+
+# --- 11 RAG가 엉뚱한 값을 돌려줌 (리뷰 반려 뒤 추가, 2026-12-05 지은 승인) ---
+
+
+class ReturnAs:
+    def __init__(self, value):
+        self.value = value
+
+    def __call__(self, target_no, question):
+        return self.value
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        None,
+        RagResult(answer="답", citations=None),
+        RagResult(answer=None, citations=list(CITATIONS)),
+        RagResult(answer="답", citations=[{"title": "t"}]),
+    ],
+    ids=["결과None", "근거None", "답None", "근거모양틀림"],
+)
+def test_RAG가_엉뚱한_값을_주면_500_AI_FAILED이고_결과_로그가_남는다(value, caplog):
+    client, _, _ = make(bid=ReturnAs(value), raise_exc=False)
+    with caplog.at_level(logging.DEBUG):
+        res = ask(client)
+    assert res.status_code == 500
+    assert res.json() == {"code": "AI_FAILED"}
+    assert "AI_FAILED" in caplog.text
