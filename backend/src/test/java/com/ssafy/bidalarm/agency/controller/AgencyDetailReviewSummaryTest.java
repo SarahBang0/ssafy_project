@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ssafy.bidalarm.global.auth.AccessTokenProvider;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -25,6 +26,7 @@ class AgencyDetailReviewSummaryTest {
   @Autowired MockMvc mockMvc;
   @Autowired ObjectMapper objectMapper;
   @Autowired JdbcTemplate jdbc;
+  @Autowired AccessTokenProvider accessTokenProvider;
 
   long agencyA1;
 
@@ -47,6 +49,8 @@ class AgencyDetailReviewSummaryTest {
   }
 
   private void clean() {
+    jdbc.update("DELETE FROM bid_notice WHERE bid_no LIKE 'RV14%'");
+    jdbc.update("DELETE FROM bid WHERE bid_no LIKE 'RV14%'");
     jdbc.update("DELETE FROM agency_review");
     jdbc.update("DELETE FROM agency");
     jdbc.update("DELETE FROM refresh_token");
@@ -72,6 +76,30 @@ class AgencyDetailReviewSummaryTest {
         agencyA1,
         memberId,
         change);
+  }
+
+  private void insertReview(long id, long memberId, int change, int payment, int communication) {
+    jdbc.update(
+        "INSERT INTO agency_review (id, agency_id, member_id, rating_change, rating_payment,"
+            + " rating_communication, content, created_at, updated_at)"
+            + " VALUES (?, ?, ?, ?, ?, ?, '글', '2026-12-01 09:00:00', '2026-12-01 09:00:00')",
+        id,
+        agencyA1,
+        memberId,
+        change,
+        payment,
+        communication);
+  }
+
+  /** A1의 진행 중 공고 한 건 (마감이 먼 미래라 어느 시각에도 진행 중). */
+  private void insertOpenNotice(String bidNo) {
+    jdbc.update("INSERT INTO bid (bid_no) VALUES (?)", bidNo);
+    jdbc.update(
+        "INSERT INTO bid_notice (bid_no, bid_ord, status, notice_kind, title,"
+            + " demand_agency_code, demand_agency_name, noticed_at, close_at,"
+            + " raw_json, collected_at) VALUES (?, '000', 'ACTIVE', '일반공고', '제목', 'A1', '가기관',"
+            + " '2026-12-01 09:00:00', '2099-12-31 10:00:00', '{}', '2026-12-01 10:00:00')",
+        bidNo);
   }
 
   private String raw(String path) throws Exception {
@@ -118,6 +146,30 @@ class AgencyDetailReviewSummaryTest {
         assertThat(distributions.path(item).path(star).asLong(-1)).isZero();
       }
     }
+  }
+
+  // 1 (#773 리뷰 참고 1: 로그인해서 카드가 있는 상세도 요약을 그대로 담고, 세 항목이 서로 바뀌지 않는다)
+  @Test
+  void 로그인하고_공고_카드가_있어도_reviewSummary는_세_항목이_제_값이다() throws Exception {
+    insertOpenNotice("RV14OPEN1");
+    insertReview(101, 1, 1, 2, 4);
+    insertReview(102, 3, 3, 4, 5);
+    String owner = "Bearer " + accessTokenProvider.issue(1, 10, "MEMBER").token();
+
+    String body =
+        mockMvc
+            .perform(get("/api/agencies/A1").header("Authorization", owner))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+
+    JsonNode data = objectMapper.readTree(body).path("data");
+    assertThat(data.path("openBids").path("items").size()).isEqualTo(1);
+    JsonNode averages = data.path("reviewSummary").path("averages");
+    assertThat(averages.path("change").decimalValue()).isEqualByComparingTo("2.0");
+    assertThat(averages.path("payment").decimalValue()).isEqualByComparingTo("3.0");
+    assertThat(averages.path("communication").decimalValue()).isEqualByComparingTo("4.5");
   }
 
   // 3

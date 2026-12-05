@@ -254,7 +254,13 @@ public class AgencyReviewService {
     return summarize(agencyReviewMapper.findRatings(agencyId));
   }
 
-  /** FR-REVIEW-01.4 기관 상세용 요약. 기관 코드로 바로 읽어 AgencyMapper를 거치지 않는다. */
+  /**
+   * FR-REVIEW-01.4 기관 상세용 요약. 기관 코드로 바로 읽어 AgencyMapper를 거치지 않는다.
+   *
+   * <p>코드를 거른 뒤에만 부른다. findRatingsByCode는 {@code a.code = #{code}}만 보므로 MySQL(utf8mb4_bin, PAD
+   * SPACE)에서는 {@code "A1 "}로도 A1의 리뷰가 나온다. 지금은 AgencyService.getDetail이 찾은 코드를 equals로 거른 뒤에 부른다
+   * (#773 리뷰).
+   */
   public AgencyReviewSummary summaryByCode(String agencyCode) {
     return summarize(agencyReviewMapper.findRatingsByCode(agencyCode));
   }

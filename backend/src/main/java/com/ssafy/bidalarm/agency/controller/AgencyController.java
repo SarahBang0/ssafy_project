@@ -23,6 +23,12 @@ public class AgencyController {
       """
       {"success": true,
        "data": {"agencyCode": "1230000", "agencyName": "국세청",
+                "reviewSummary": {"reviewCount": 3, "companyCount": 2,
+                  "averages": {"change": 4.0, "payment": 3.0, "communication": 3.0},
+                  "distributions": {
+                    "change": {"1": 1, "2": 0, "3": 0, "4": 0, "5": 2},
+                    "payment": {"1": 0, "2": 0, "3": 3, "4": 0, "5": 0},
+                    "communication": {"1": 0, "2": 0, "3": 3, "4": 0, "5": 0}}},
                 "openBids": {"items": [{"bidNoticeNo": "R26BK00000001", "bidNoticeOrd": "000",
                   "title": "청사 보수 공사", "demandAgencyName": "국세청", "estimatedPrice": 100000000,
                   "budgetAmount": 110000000, "closeAt": "2026-12-07T10:00:00+09:00",
@@ -48,10 +54,11 @@ public class AgencyController {
   }
 
   @Operation(
-      summary = "기관 상세: 기관 코드로 코드·이름과 진행 중·최근 공고 조회",
+      summary = "기관 상세: 기관 코드로 코드·이름, 리뷰 요약, 진행 중·최근 공고 조회",
       description =
           "로그인 없이 부른다. 코드는 받은 글자 그대로(대소문자·공백 구분) 찾고, 없으면 404."
               + " openBids(마감 전, 마감 가까운 순)·recentBids(마감 지난 것 포함, 최신순)는 각 최대 10개와 전체 건수(totalCount)다."
+              + " reviewSummary는 리뷰 요약 API(/api/agencies/{agencyCode}/reviews/summary)의 data와 같다."
               + " 로그인하면(Authorization 헤더) 카드의 watched가 그 회사의 찜 여부다.",
       responses = {
         @io.swagger.v3.oas.annotations.responses.ApiResponse(

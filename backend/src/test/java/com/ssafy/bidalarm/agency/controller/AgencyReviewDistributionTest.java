@@ -103,6 +103,20 @@ class AgencyReviewDistributionTest {
         change);
   }
 
+  private void insertReview(
+      long id, long agencyId, long memberId, int change, int payment, int communication) {
+    jdbc.update(
+        "INSERT INTO agency_review (id, agency_id, member_id, rating_change, rating_payment,"
+            + " rating_communication, content, created_at, updated_at)"
+            + " VALUES (?, ?, ?, ?, ?, ?, '글', '2026-12-01 09:00:00', '2026-12-01 09:00:00')",
+        id,
+        agencyId,
+        memberId,
+        change,
+        payment,
+        communication);
+  }
+
   private String access(long memberId, long companyId) {
     return "Bearer " + accessTokenProvider.issue(memberId, companyId, "MEMBER").token();
   }
@@ -149,6 +163,19 @@ class AgencyReviewDistributionTest {
     assertDistribution(d.path("change"), 1, 0, 0, 0, 2);
     assertDistribution(d.path("payment"), 0, 0, 3, 0, 0);
     assertDistribution(d.path("communication"), 0, 0, 3, 0, 0);
+  }
+
+  // 1 (#772 리뷰 참고 1: 세 항목의 분포가 서로 바뀌지 않는다)
+  @Test
+  void 세_항목_값이_모두_다르면_항목마다_제_분포다() throws Exception {
+    insertReview(101, agencyA1, 1, 1, 2, 4);
+    insertReview(102, agencyA1, 3, 1, 2, 5);
+
+    JsonNode d = distributions("A1");
+
+    assertDistribution(d.path("change"), 2, 0, 0, 0, 0);
+    assertDistribution(d.path("payment"), 0, 2, 0, 0, 0);
+    assertDistribution(d.path("communication"), 0, 0, 0, 1, 1);
   }
 
   // 2

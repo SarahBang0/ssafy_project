@@ -23,8 +23,13 @@
     SELECT code AS agencyCode, name AS agencyName FROM agency WHERE code = #{code}
   </select>
 
+  <!-- #767 리뷰: agency.code는 utf8mb4_bin이지만 PAD SPACE라 MySQL에서는 'A1 '로도 A1 행이 나온다.
+       바이트로 바꿔 한 번 더 비교해 받은 글자 그대로인 기관만 찾는다 (01.3과 같은 방법, 길이 80 = 20자 × 4바이트).
+       리뷰 쓰기·목록·요약이 모두 이 조회로 기관을 찾는다. 앞 조건은 유일 키 인덱스로 좁히려고 둔다. -->
   <select id="findIdByCode" resultType="long">
-    SELECT id FROM agency WHERE code = #{code}
+    SELECT id FROM agency
+    WHERE code = #{code}
+      AND CAST(code AS BINARY(80)) = CAST(#{code} AS BINARY(80))
   </select>
 
   <!-- FR-REVIEW-01.3: 최신 차수만(latestOrdOnly), 취소 제외, 기관 코드는 최신 차수의 demand_agency_code. 카드 컬럼은 홈과 같은 조각. -->
