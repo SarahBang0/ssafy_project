@@ -688,7 +688,7 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 | `demandAgencyName` | string \| null | 실수요기관 (카드와 같은 이름) | 예 |
 | `budgetAmount` | number \| null | 배정예산(원). 원본 그대로 (0·1원 포함) | 예 |
 | `opinionCloseAt` | string \| null | 의견 등록 마감 (+09:00) | 예 |
-| `registeredAt` | string | 등록일시 (+09:00) | 아니오 |
+| `registeredAt` | string \| null | 등록일시 (+09:00). `pre_spec.registered_at`이 NULL 허용이라 없을 수 있다 | 예 |
 | `bidNoticeNos` | string[] | 연결된 본공고 번호. 늘 배열 (없으면 `[]`). 공고명·마감은 붙이지 않는다 | 아니오 |
 | `attachments` | `{ fileName: null, url: string }[]` | 첨부. 늘 배열. 조달청 응답에 파일 이름이 없어 `fileName`은 늘 `null`이고 화면이 순번을 붙인다 | 아니오 |
 | `deliveryDays` | number \| null | 납품 일수 (`dlvrDaynum`) | 예 |

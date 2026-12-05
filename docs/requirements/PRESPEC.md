@@ -66,7 +66,7 @@
 - 5. 01.1의 400·404는 감싸지 않고 그대로 올라가고, 그때는 읽기와 수집 이력을 부르지 않는다.
 
 ### FR-PRESPEC-01.5 `GET /api/pre-specs/{preSpecNo}`
-- 1. `SecurityConfig`의 선택 인증 목록에 `GET /api/pre-specs/*`를 더한다. Authorization 헤더 없이 부른 요청이 보안 필터를 지나 200이다 (보안 설정을 포함한 테스트). `POST /api/pre-specs/x`, `GET /api/pre-specs`, `GET /api/pre-specs/x/y` 같은 다른 주소는 열지 않는다 (헤더 없으면 401).
+- 1. `SecurityConfig`의 선택 인증 목록에 `GET /api/pre-specs/*`를 더한다. Authorization 헤더 없이 부른 요청이 보안 필터를 지나 200이다 (보안 설정을 포함한 테스트). `POST /api/pre-specs/x`, `GET /api/pre-specs`, `GET /api/pre-specs/x/y` 같은 다른 주소는 열지 않는다 (헤더 없으면 401). `GET /api/pre-specs/recommended`도 `/api/pre-specs/*`에 걸리지만 계속 로그인 필수다 (헤더 없으면 401, 선택 인증 목록보다 앞에서 막는다).
 - 2. 200 `{ success: true, data, error: null }`. 경로 값을 고치지 않고 서비스에 넘긴다 (`/api/pre-specs/%20r26bd00271675%20` → `" r26bd00271675 "`).
 - 3. `data`의 키가 정확히 정한 것 2번의 14개이고 `null`도 키가 남는다. `attachments`·`bidNoticeNos`는 늘 배열이다. 날짜는 `2026-09-12T23:59:00+09:00` 모양이다.
 - 4. 404 `PRE_SPEC_NOT_FOUND`·400 `INVALID_INPUT`은 `success: false`, `data: null`이다. 그 밖의 예외는 500 `INTERNAL_ERROR`다.
