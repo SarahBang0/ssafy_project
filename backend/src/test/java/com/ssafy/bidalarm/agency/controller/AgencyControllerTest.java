@@ -1,6 +1,7 @@
 package com.ssafy.bidalarm.agency.controller;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -21,6 +22,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -182,10 +184,15 @@ class AgencyControllerTest {
 
   // 7
   @Test
-  void 로그인_없이_리뷰_경로를_부르면_401이다() throws Exception {
+  void 로그인_없이_리뷰를_쓰면_401이다() throws Exception {
+    // 02.2부터 리뷰 목록 GET은 비로그인도 열려서, 이 경로에서 막히는 것은 쓰기 POST다
     기관("1230000", "가기관");
 
-    요청("/api/agencies/1230000/reviews", null)
+    mockMvc
+        .perform(
+            post("/api/agencies/1230000/reviews")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}"))
         .andExpect(status().isUnauthorized())
         .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"));
   }
