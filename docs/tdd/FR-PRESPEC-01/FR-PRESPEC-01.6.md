@@ -1,5 +1,5 @@
 # FR-PRESPEC-01.6 `watched`·`memo` 채우기
-이슈 #766 · PR (미정) · 수용 기준 [PRESPEC.md 「FR-PRESPEC-01.6」](../../requirements/PRESPEC.md) · 커밋 Red (미정) / Green (미정) · `--fast`
+이슈 #766 · PR (미정) · 수용 기준 [PRESPEC.md 「FR-PRESPEC-01.6」](../../requirements/PRESPEC.md) · 커밋 Red 52a843db / Green d4904685 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-05)
 | 질문 | 대안 | 고른 것 | 이유 |
@@ -21,4 +21,5 @@
 앞 테스트 변경: 01.5 `PreSpecDetailControllerTest`에 `@Import(WatchedPreSpecMarker)`·`@MockitoBean WatchMapper` (연결 설정만, 단언 그대로, 지은 승인).
 
 ## 결과
-(미정)
+테스트 12개 통과 (H2 마커 6 = 케이스 3을 둘로, 단위 1, 전체 흐름 1, 오류 2 + 01.5 컨트롤러 7개 연결 설정만) · 전체 2394 통과, spotlessCheck 통과(JDK 17) · 리뷰 ✅ 반려 0 · 리팩터링 제안 없음 · 범위 밖 없음.
+- 테스트 값은 `WatchApiTestBase` 시드 재사용 (회사 9001·9002, 사전규격 R26BD00271700). 케이스 표의 10·20·R26BD00271675와 다르지만 같은 규칙을 봄 (리뷰 확인).
