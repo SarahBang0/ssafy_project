@@ -5,6 +5,7 @@ import com.ssafy.bidalarm.agency.dto.AgencyReviewInsert;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewItem;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewListRequest;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewListResponse;
+import com.ssafy.bidalarm.agency.dto.AgencyReviewRatingRow;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewRequest;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewRow;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewSummary;
@@ -16,12 +17,17 @@ import com.ssafy.bidalarm.global.exception.BusinessException;
 import com.ssafy.bidalarm.global.exception.ErrorCode;
 import com.ssafy.bidalarm.member.dto.MemberInfo;
 import com.ssafy.bidalarm.member.mapper.MemberMapper;
+import java.math.BigDecimal;
+import java.math.MathContext;
+import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
+import java.util.function.ToIntFunction;
+import java.util.stream.Collectors;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
@@ -31,6 +37,7 @@ public class AgencyReviewService {
 
   private static final ZoneId KST = ZoneId.of("Asia/Seoul");
   private static final int CONTENT_MAX = 1000;
+  private static final MathContext MC = MathContext.DECIMAL64;
 
   private final MemberMapper memberMapper;
   private final AgencyMapper agencyMapper;
@@ -195,7 +202,35 @@ public class AgencyReviewService {
 
   /** FR-REVIEW-03.1 리뷰 요약. */
   public AgencyReviewSummary summary(String agencyCode) {
-    throw new UnsupportedOperationException("FR-REVIEW-03.1 미구현");
+    long agencyId =
+        agencyMapper
+            .findIdByCode(agencyCode)
+            .orElseThrow(() -> new BusinessException(ErrorCode.AGENCY_NOT_FOUND));
+    List<AgencyReviewRatingRow> rows = agencyReviewMapper.findRatings(agencyId);
+    Map<Long, List<AgencyReviewRatingRow>> byCompany =
+        rows.stream().collect(Collectors.groupingBy(AgencyReviewRatingRow::companyId));
+    if (rows.isEmpty()) {
+      return new AgencyReviewSummary(0, 0, new AgencyReviewSummary.Averages(null, null, null));
+    }
+    return new AgencyReviewSummary(
+        rows.size(),
+        byCompany.size(),
+        new AgencyReviewSummary.Averages(
+            average(byCompany, AgencyReviewRatingRow::ratingChange),
+            average(byCompany, AgencyReviewRatingRow::ratingPayment),
+            average(byCompany, AgencyReviewRatingRow::ratingCommunication)));
+  }
+
+  /** 회사마다 평균을 낸 뒤 그 평균들의 평균. 마지막에만 소수 한 자리로 반올림한다. */
+  private BigDecimal average(
+      Map<Long, List<AgencyReviewRatingRow>> byCompany,
+      ToIntFunction<AgencyReviewRatingRow> rating) {
+    BigDecimal sum = BigDecimal.ZERO;
+    for (List<AgencyReviewRatingRow> group : byCompany.values()) {
+      long total = group.stream().mapToInt(rating).sum();
+      sum = sum.add(BigDecimal.valueOf(total).divide(BigDecimal.valueOf(group.size()), MC));
+    }
+    return sum.divide(BigDecimal.valueOf(byCompany.size()), MC).setScale(1, RoundingMode.HALF_UP);
   }
 
   private BusinessException alreadyExists(long reviewId) {
