@@ -56,6 +56,7 @@ services:
       # 초기 적재는 성공 이력이 있으면 건너뛰므로 켜 둔 채로 둔다. COLLECT_ENABLED=false는 자동 검사에서만 쓴다.
       COLLECT_INITIALLOAD_ENABLED: ${COLLECT_ENABLED:-true}
       COLLECT_INITIALLOAD_PRESPEC_ENABLED: ${COLLECT_ENABLED:-true}
+      COLLECT_INITIALLOAD_LIMIT_ENABLED: ${COLLECT_ENABLED:-true}
       COLLECT_SCHEDULE_ENABLED: ${COLLECT_ENABLED:-true}
       # 저장된 공고의 변경 내역을 한 번 채울 때만 켠다 (배포.md 11단계). 켜 두면 앱을 켤 때마다 모두 다시 계산한다.
       COLLECT_BIDCHANGE_BACKFILL_ENABLED: ${BID_CHANGE_BACKFILL:-false}
