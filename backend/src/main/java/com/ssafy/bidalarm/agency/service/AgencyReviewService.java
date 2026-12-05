@@ -8,6 +8,7 @@ import com.ssafy.bidalarm.agency.dto.AgencyReviewListResponse;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewRequest;
 import com.ssafy.bidalarm.agency.mapper.AgencyMapper;
 import com.ssafy.bidalarm.agency.mapper.AgencyReviewMapper;
+import com.ssafy.bidalarm.board.dto.PostAuthor;
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.exception.BusinessException;
 import com.ssafy.bidalarm.global.exception.ErrorCode;
@@ -17,6 +18,7 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Map;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -93,7 +95,39 @@ public class AgencyReviewService {
 
   public AgencyReviewListResponse list(
       AuthMember viewer, String agencyCode, AgencyReviewListRequest request) {
-    throw new UnsupportedOperationException("FR-REVIEW-02.2 미구현");
+    String sort = request.sort() == null || request.sort().isEmpty() ? "latest" : request.sort();
+    int page = request.page() == null ? 1 : request.page();
+    int size = request.size() == null ? 20 : request.size();
+    if (!("latest".equals(sort) || "rating".equals(sort)) || page < 1 || size < 1 || size > 100) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT);
+    }
+    long agencyId =
+        agencyMapper
+            .findIdByCode(agencyCode)
+            .orElseThrow(() -> new BusinessException(ErrorCode.AGENCY_NOT_FOUND));
+    long offset = (long) (page - 1) * size;
+    List<AgencyReviewItem> items =
+        agencyReviewMapper.findPage(agencyId, sort, size, offset).stream()
+            .map(
+                r -> {
+                  PostAuthor author =
+                      PostAuthor.of(r.memberStatus(), r.companyId(), r.companyName());
+                  boolean mine =
+                      !author.withdrawn() && viewer != null && viewer.memberId() == r.memberId();
+                  return new AgencyReviewItem(
+                      r.id(),
+                      r.ratingChange(),
+                      r.ratingPayment(),
+                      r.ratingCommunication(),
+                      r.content(),
+                      new AgencyReviewItem.Author(
+                          author.companyId(), author.companyName(), author.withdrawn()),
+                      mine,
+                      r.createdAt(),
+                      r.updatedAt());
+                })
+            .toList();
+    return new AgencyReviewListResponse(items, page, size, agencyReviewMapper.count(agencyId));
   }
 
   private BusinessException alreadyExists(long reviewId) {
