@@ -1,5 +1,5 @@
 # FR-DATA-07.6 초기 적재
-이슈 #644 · PR (미정) (07.5 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-07.6」](../../requirements/DATA.md) · 커밋 Red d90bc510 → 다시 씀 4069092f / Green 35ebaaca · `--fast`
+이슈 #644 · PR #726 (07.5 위에 쌓음) · 수용 기준 [DATA.md 「FR-DATA-07.6」](../../requirements/DATA.md) · 커밋 Red d90bc510 → 다시 씀 4069092f / Green 35ebaaca · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-05)
 새로 물은 것 없음. 이력·실패·순서 번호·설정 이름은 `/req` 때 정했다 (DATA.md 07.6의 1~8번).
