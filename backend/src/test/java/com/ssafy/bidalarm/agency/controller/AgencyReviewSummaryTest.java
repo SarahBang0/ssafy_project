@@ -112,6 +112,20 @@ class AgencyReviewSummaryTest {
         change);
   }
 
+  private void insertReview(
+      long id, long agencyId, long memberId, int change, int payment, int communication) {
+    jdbc.update(
+        "INSERT INTO agency_review (id, agency_id, member_id, rating_change, rating_payment,"
+            + " rating_communication, content, created_at, updated_at)"
+            + " VALUES (?, ?, ?, ?, ?, ?, '글', '2026-12-01 09:00:00', '2026-12-01 09:00:00')",
+        id,
+        agencyId,
+        memberId,
+        change,
+        payment,
+        communication);
+  }
+
   private String access(long memberId, long companyId) {
     return "Bearer " + accessTokenProvider.issue(memberId, companyId, "MEMBER").token();
   }
@@ -175,6 +189,40 @@ class AgencyReviewSummaryTest {
     insertReview(102, agencyA1, 2, 1);
     insertReview(103, agencyA1, 6, 1);
     insertReview(104, agencyA1, 7, 2);
+
+    ResultActions result = summary("A1", null).andExpect(status().isOk());
+
+    assertThat(raw(result)).contains("\"change\":1.3");
+  }
+
+  // 1 (#771 리뷰 참고 1: 세 항목이 서로 바뀌지 않는다)
+  @Test
+  void 세_항목_값이_모두_다르면_항목마다_제_값의_평균이다() throws Exception {
+    insertReview(101, agencyA1, 1, 1, 2, 4);
+
+    ResultActions result = summary("A1", null).andExpect(status().isOk());
+
+    assertThat(raw(result)).contains("\"change\":1.0", "\"payment\":2.0", "\"communication\":4.0");
+  }
+
+  // 2 (#771 리뷰 참고 2: 회사 평균이 무한소수이고 최종 값이 정확히 1.25)
+  @Test
+  void 회사_평균이_무한소수여도_자르지_않아_정확히_1점25인_값은_1점3이다() throws Exception {
+    // 회사 10: 1·1·2 → 4/3, 회사 20: 1·2·2 → 5/3, 회사 30: 1, 회사 40: 1 → (4/3 + 5/3 + 1 + 1) / 4 = 1.25
+    // 회사 평균을 소수 4자리로 자르면 (1.3333 + 1.6666 + 2) / 4 = 1.249975 → 1.2
+    jdbc.update("INSERT INTO company (id, name) VALUES (30, '사아자상사')");
+    jdbc.update("INSERT INTO company (id, name) VALUES (40, '차카타전기')");
+    insertMember(8, 20, "m8@member.test", "ACTIVE");
+    insertMember(9, 30, "m9@member.test", "ACTIVE");
+    insertMember(11, 40, "m11@member.test", "ACTIVE");
+    insertReview(101, agencyA1, 1, 1);
+    insertReview(102, agencyA1, 2, 1);
+    insertReview(103, agencyA1, 6, 2);
+    insertReview(104, agencyA1, 3, 1);
+    insertReview(105, agencyA1, 5, 2);
+    insertReview(106, agencyA1, 8, 2);
+    insertReview(107, agencyA1, 9, 1);
+    insertReview(108, agencyA1, 11, 1);
 
     ResultActions result = summary("A1", null).andExpect(status().isOk());
 
