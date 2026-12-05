@@ -66,4 +66,12 @@
     JOIN company c ON c.id = m.company_id
     WHERE r.id = #{reviewId}
   </select>
+
+  <select id="findRatings" resultType="com.ssafy.bidalarm.agency.dto.AgencyReviewRatingRow">
+    SELECT m.company_id AS companyId, r.rating_change AS ratingChange,
+           r.rating_payment AS ratingPayment, r.rating_communication AS ratingCommunication
+    FROM agency_review r
+    JOIN member m ON m.id = r.member_id
+    WHERE r.agency_id = #{agencyId}
+  </select>
 </mapper>
