@@ -42,6 +42,7 @@ public class SecurityConfig {
                         "/api/agencies/*",
                         "/api/agencies/*/reviews",
                         "/api/agencies/*/reviews/summary",
+                        "/api/reviews",
                         "/api/posts",
                         "/api/posts/*",
                         "/api/posts/*/comments")

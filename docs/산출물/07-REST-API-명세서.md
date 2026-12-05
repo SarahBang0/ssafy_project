@@ -640,6 +640,28 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 - 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 번호가 숫자가 아님 400 `INVALID_INPUT`, 없는 리뷰 404 `REVIEW_NOT_FOUND`, 남의 리뷰 403 `FORBIDDEN` 「내가 쓴 리뷰만 지울 수 있어요」.
 - 확인 순서: 401 → 탈퇴한 회원 401 → 없는 리뷰 404 → 남의 리뷰 403. 같은 리뷰를 동시에 두 번 지우면 하나는 200, 하나는 404.
 
+### 전체 리뷰 목록 `GET /api/reviews?sort=&page=&size=` (REVIEW-06.1, D-88)
+
+기관 리뷰 탭. 비로그인 공개 (선택 인증, `GET /api/reviews` 그 주소만 열린다). 응답 `data: { items, page, size, totalCount }`. 모든 기관의 리뷰가 나온다.
+
+- 한 줄: `{ reviewId, agencyCode, agencyName, ratingChange, ratingPayment, ratingCommunication, summaryLine, author, mine, createdAt, updatedAt }`. `content`는 내리지 않는다 (전문은 기관 상세의 기관별 목록에서).
+- `summaryLine`: 줄바꿈·탭을 공백 하나로, 이어진 공백을 하나로 줄이고 앞뒤 공백을 뺀 글. 60자(코드포인트, 이모지 1자) 이하면 그대로, 넘으면 앞 60자에서 끝 공백을 빼고 `…`을 붙인다. 전각 공백·NBSP는 바꾸지 않는다.
+- `sort`·`page`·`size`·`author`·`mine`·오류는 「기관별 리뷰 목록」과 같다 (없는 기관 404만 없음). 리뷰가 없으면 200과 빈 `items`.
+- `GET /api/reviews/{reviewId}`(한 건 조회)는 없다. 비로그인이면 401.
+
+```json
+{"success": true,
+ "data": {"items": [
+   {"reviewId": 7, "agencyCode": "1234567", "agencyName": "조달청",
+    "ratingChange": 4, "ratingPayment": 5, "ratingCommunication": 3,
+    "summaryLine": "대금은 빨리 줬어요. 과업 변경은 미리 알려 줬고 회의록도 바로 보내 줬어요. 다만 담당자가 두 번…",
+    "author": {"companyId": 3, "companyName": "우리정보", "withdrawn": false},
+    "mine": false,
+    "createdAt": "2026-12-05T10:00:00+09:00", "updatedAt": "2026-12-05T10:00:00+09:00"}],
+  "page": 1, "size": 20, "totalCount": 1},
+ "error": null}
+```
+
 ### 리뷰 요약 `GET /api/agencies/{agencyCode}/reviews/summary` (REVIEW-03.1·03.2, D-08·D-88)
 
 비로그인 공개 (선택 인증). 부를 때마다 계산한다(캐시 없음). 같은 요약이 기관 상세에도 들어간다(REVIEW-01.4).
@@ -667,6 +689,7 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 | 기관 상세 (「기관 상세」 절) | GET | `/api/agencies/{agencyCode}` | — | REVIEW-01 |
 | 리뷰 목록·작성 | GET / POST | `/api/agencies/{agencyCode}/reviews` | 작성 ✅ | REVIEW-02 |
 | 리뷰 수정·삭제 | PUT / DELETE | `/api/reviews/{reviewId}` | ✅ | REVIEW-02 |
+| 전체 리뷰 목록 (「전체 리뷰 목록」 절, 기관 리뷰 탭) | GET | `/api/reviews` | ✅ | REVIEW-06 |
 | 리뷰 요약 (회사 단위 평균) ✏️ | GET | `/api/agencies/{agencyCode}/reviews/summary` | — | REVIEW-03 |
 | 변경 내역 | GET | `/api/bids/{bidNo}/changes` | — | BID-05 |
 | 지원 가능 판정 ✏️ | (정할 것) | | ✅ | BID-06 |

@@ -1,6 +1,6 @@
 # FR-REVIEW-03.2 별점 분포
 
-이슈 #739 · PR (미정) (03.1 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-03.2」](../../requirements/REVIEW.md) · 결정 D-88 · 커밋 Red `ed8594d8` / Green `4b993ce9` · `--fast`
+이슈 #739 · PR #772 (03.1 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-03.2」](../../requirements/REVIEW.md) · 결정 D-88 · 커밋 Red `ed8594d8` / Green `4b993ce9` · `--fast`
 
 ## 빈틈 질문
 

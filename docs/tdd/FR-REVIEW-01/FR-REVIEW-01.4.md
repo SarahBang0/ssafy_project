@@ -1,6 +1,6 @@
 # FR-REVIEW-01.4 기관 상세에 리뷰 요약
 
-이슈 #741 · PR (미정) (03.2 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-01.4」](../../requirements/REVIEW.md) · 결정 D-88 · 커밋 Red `b3a84651` / Green `61ffccfc` · `--fast`
+이슈 #741 · PR #773 (03.2 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-01.4」](../../requirements/REVIEW.md) · 결정 D-88 · 커밋 Red `b3a84651` / Green `61ffccfc` · `--fast`
 
 ## 빈틈 질문
 

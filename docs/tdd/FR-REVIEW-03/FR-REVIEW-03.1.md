@@ -1,6 +1,6 @@
 # FR-REVIEW-03.1 리뷰 요약: 항목별 평균
 
-이슈 #738 · PR (미정) (02.4 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-03.1」](../../requirements/REVIEW.md) · 결정 D-08·D-88 · 커밋 Red `4e1eb975` / Green `db6fae8b` / Refactor `131f0ea0` · `--fast`
+이슈 #738 · PR #771 (02.4 #770 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-03.1」](../../requirements/REVIEW.md) · 결정 D-08·D-88 · 커밋 Red `4e1eb975` / Green `db6fae8b` / Refactor `131f0ea0` · `--fast`
 
 ## 빈틈 질문
 
