@@ -1,5 +1,5 @@
 # FR-PRESPEC-01.5 `GET /api/pre-specs/{preSpecNo}`
-이슈 #765 · PR (미정) · 수용 기준 [PRESPEC.md 「FR-PRESPEC-01.5」](../../requirements/PRESPEC.md) · 커밋 Red (미정) / Green (미정) · `--fast`
+이슈 #765 · PR (미정) · 수용 기준 [PRESPEC.md 「FR-PRESPEC-01.5」](../../requirements/PRESPEC.md) · 커밋 Red fec98fd2 / Green cfd09cab · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-05)
 | 질문 | 대안 | 고른 것 | 이유 |
@@ -24,4 +24,4 @@
 Swagger 요약·설명·200/400/404 예시와 07 명세 「사전규격 상세」 절은 리뷰로 확인 (수용 기준 6번).
 
 ## 결과
-(미정)
+테스트 10개 통과 (컨트롤러 7, 보안 3 중 회귀 보호 2) · 전체 2358 통과, spotlessCheck 통과(JDK 17) · 리뷰 ✅ 반려 0 · 리팩터링 제안 2개(Swagger `ApiResponse` 전체 이름, 설명 줄 나누기) 적용 안 함 · 범위 밖 1개 → `docs/backlog.md`.
