@@ -134,11 +134,16 @@ function retry() {
   load(props.postId, page.value)
 }
 
+// 부르는 동안 자리 표시가 지킬 앞 목록 높이를 잰다. 이미 부르는 중이면 자리 표시라 처음 잰 값을 쓴다
+function holdListHeight() {
+  if (!pageLoading.value) heldHeight.value = listRef.value?.getBoundingClientRect().height ?? null
+}
+
 function changePage(next) {
   if (next === page.value) return
   closeReply()
   page.value = next
-  if (!pageLoading.value) heldHeight.value = listRef.value?.getBoundingClientRect().height ?? null // 두 번째엔 자리 표시라 처음 잰 값을 쓴다
+  holdListHeight()
   pageLoading.value = true
   headRef.value?.scrollIntoView?.({ block: 'start' }) // 응답을 기다리기 전에 머리로 올린다
   load(props.postId, next)
@@ -180,6 +185,7 @@ async function submit() {
   announcement.value = '등록했어요'
   const lastPage = Math.ceil(((comments.value?.totalCount ?? 0) + 1) / PAGE_SIZE)
   page.value = lastPage
+  holdListHeight() // 목록이 줄었다 늘며 쓰기 상자가 창 밖으로 밀리지 않게 (#721 지은 리뷰)
   pageLoading.value = true
   pendingScrollId = created.commentId
   load(sentPostId, lastPage, true)
