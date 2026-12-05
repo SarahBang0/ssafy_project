@@ -48,7 +48,6 @@ CORE_DOC_KEYWORDS = ["제안요청서", "과업지시서", "과업내용서", "�
 CORE_DOC_ALWAYS = _bool("CORE_DOC_ALWAYS", True)
 
 # ---------- 컬렉션 ----------
-META_COLLECTION = "prespec_meta"   # 사전규격 메타데이터 (항목당 1청크)
 DOCS_COLLECTION = "prespec_docs"   # 규격서·법령 청크
 
 # ---------- 문서 수집 ----------

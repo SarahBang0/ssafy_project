@@ -2,7 +2,7 @@
 
 예진이 AI 코어 개인 과제(2026-10)로 만든 「사전규격 브리핑 챗봇」의 RAG 부분이다.
 FR-AI-01(`docs/features.md` 4-C)에서 FastAPI로 감싸 Spring이 부를 원본으로 옮겨 두었다.
-FastAPI 연결과 DB 연결은 아직 하지 않았다. 그 방법은 AI-01 `/req` 때 정한다.
+FastAPI(`ai/server/app/`)는 `app/prespec_adapter.py`로 이 패키지를 부르고, 사업 정보는 DB(`pre_spec`)에서 질문마다 읽어 넣는다 (FR-AI-01.5, `docs/requirements/AI.md` 정한 것 33~36).
 
 - 무엇을 하나: 사전규격 1건을 고르고 질문하면, 그 사업의 규격서(PDF·HWP·HWPX)를 그때 내려받아 색인하고, 찾은 근거만으로 답한다. 답에는 `[근거 n]`과 출처(파일명 · 위치 · 원문 링크)가 붙고, 근거가 없으면 「사전규격 문서에서 확인되지 않습니다」라고 답한다.
 - 구조와 겪은 문제 13가지: [docs/설계문서.md](docs/설계문서.md)
@@ -19,7 +19,7 @@ FastAPI 연결과 DB 연결은 아직 하지 않았다. 그 방법은 AI-01 `/re
 | 브리핑 카드 · 준비 체크리스트 | `briefing.py` |
 | 프롬프트 · 설정 · GMS 연결 · 외부 호출 | `prompts.py`, `config.py`, `providers.py`, `http_client.py` |
 | 사전규격 1건 → 색인 텍스트 (사업 정보는 요청마다 주입) | `prespec_data.py` |
-| 테스트 (LLM·네트워크 없이 돎) | `tests/test_extract_queries.py`, `tests/test_http_client.py` |
+| 테스트 (LLM·네트워크 없이 돎) | `ai/server/tests/prespec_rag/test_extract_queries.py`, `test_http_client.py` |
 
 | 뺀 것 | 이유 |
 |---|---|
@@ -46,7 +46,7 @@ Python 3.12. 레포 루트가 아니라 `ai/server`에서 한다.
 ```bash
 cd ai/server
 python3.12 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt -r requirements-dev.txt
+pip install -r requirements-dev.txt
 pytest -q        # GMS를 부르지 않는다
 ```
 
