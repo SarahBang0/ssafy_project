@@ -1,14 +1,57 @@
 import hmac
 import logging
 import os
+import time
 from collections.abc import Mapping
 
 from fastapi import FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
-from app.rag import NO_CITATION_NOTICE, RagFn  # noqa: F401
+from app.rag import NO_CITATION_NOTICE, Citation, RagFn, RagResult, TargetNotFound
 
 logger = logging.getLogger(__name__)
+
+TARGET_TYPES = ("BID", "PRE_SPEC")
+
+
+def _parse_ask(body) -> tuple[str, str, str] | None:
+    if not isinstance(body, dict):
+        return None
+    target_type = body.get("targetType")
+    target_no = body.get("targetNo")
+    question = body.get("question")
+    if target_type not in TARGET_TYPES:
+        return None
+    if not isinstance(target_no, str) or not 1 <= len(target_no) <= 40:
+        return None
+    if not isinstance(question, str) or not 1 <= len(question.strip()) <= 500:
+        return None
+    return target_type, target_no, question.strip()
+
+
+def _build_response(result) -> dict:
+    if not isinstance(result, RagResult):
+        raise TypeError("invalid rag result")
+    if not isinstance(result.answer, str):
+        raise TypeError("invalid answer")
+    if result.doc_notice is not None and not isinstance(result.doc_notice, str):
+        raise TypeError("invalid doc_notice")
+    if not isinstance(result.citations, list) or not all(
+        isinstance(c, Citation) for c in result.citations
+    ):
+        raise TypeError("invalid citations")
+    citations = [
+        {"n": i, "title": c.title, "location": c.location, "url": c.url}
+        for i, c in enumerate(result.citations, start=1)
+    ]
+    return {
+        "answer": result.answer,
+        "citations": citations,
+        "notice": None if citations else NO_CITATION_NOTICE,
+        "docNotice": result.doc_notice,
+    }
+
 
 REQUIRED_ENV = (
     "AI_INTERNAL_KEY",
@@ -54,5 +97,44 @@ def create_app(
     @app.get("/health")
     def health():
         return {"status": "ok"}
+
+    @app.post("/ask")
+    async def ask(request: Request):
+        started = time.monotonic()
+        target_type = target_no = "-"
+
+        def finish(code: str, status: int, content: dict):
+            ms = int((time.monotonic() - started) * 1000)
+            logger.info(
+                "ask targetType=%s targetNo=%s result=%s elapsedMs=%d",
+                target_type,
+                target_no,
+                code,
+                ms,
+            )
+            return JSONResponse(content, status_code=status)
+
+        try:
+            body = await request.json()
+        except Exception:
+            body = None
+        parsed = _parse_ask(body)
+        if parsed is None:
+            return finish("INVALID_INPUT", 400, {"code": "INVALID_INPUT"})
+        target_type, target_no, question = parsed
+
+        rag = bid_rag if target_type == "BID" else prespec_rag
+        try:
+            if rag is None:
+                raise RuntimeError("rag not configured")
+            result = await run_in_threadpool(rag, target_no, question)
+            content = _build_response(result)
+        except TargetNotFound:
+            return finish("TARGET_NOT_FOUND", 404, {"code": "TARGET_NOT_FOUND"})
+        except Exception as e:
+            logger.error("ask failed: %s", type(e).__name__)
+            return finish("AI_FAILED", 500, {"code": "AI_FAILED"})
+
+        return finish("OK", 200, content)
 
     return app
