@@ -58,6 +58,10 @@
 30. AI 서버의 MySQL 드라이버는 PyMySQL이다. 질문마다 연결하고 닫는다 (지은, 01.3 TDD 때).
 31. DB 읽기 테스트는 가짜 연결로 보낸 SQL·값을 보고, 차수 정렬(`009`·`010`·`099`·`100`)·대소문자·끝 공백 비교는 로컬 MySQL에서 한 번 돌려 TDD 기록에 남긴다 (지은, 01.3 TDD 때).
 32. 첨부 주소·파일 이름은 앞뒤 공백을 빼고, 빈 주소는 건너뛰고 빈 이름은 없음(`None`)으로 둔다. 사전규격 규격서는 원문에 파일 이름이 없어 이름이 `None`이다. `raw_json`이 깨졌으면 첨부는 빈 목록이다 (Spring `BidAttachmentReader`와 같음, 작은 선택).
+33. 예진 원본 `ai/prespec-rag/`는 `ai/server/prespec_rag/`로 `git mv`로 옮기고 import만 패키지 방식으로 바꾼다. 원본 테스트도 함께 옮긴다 (지은, 01.5 TDD 때. PR에서 예진에게 알림).
+34. 사전규격 메타 근거는 질문 때 DB 행(01.3)으로 바로 만든다. 메타 전체 색인(`index_meta.py`)과 전체 목록이 필요한 재공개 계산(`load_items`·`republish_count`)은 뺀다 (지은, 01.5 TDD 때).
+35. AI 서버 데이터는 `AI_DATA_DIR` 한 곳(배포 때 볼륨 하나) 아래 흐름별 하위 폴더(`prespec/`·`bid/`)에 둔다. 값이 없으면 `ai/server/data`. 채팅 모델은 흐름마다 코드에 고정한다(사전규격 `gpt-6-luna`). `.env` 읽기(`load_dotenv`)와 흐름별 `CHROMA_DIR`·`CHAT_MODEL` 환경변수는 쓰지 않는다 (지은, 01.5 TDD 때).
+36. 원본 근거의 `loc`이 없으면 `location`은 빈 문자열, `url`이 빈 문자열이면 `null`이다. `doc_notice`가 빈 문자열이면 `null`이다 (작은 선택).
 
 ### FR-AI-01.1 AI 서버 뼈대
 - 1. `GET /health`는 키 없이 200 `{"status":"ok"}`다.
@@ -169,7 +173,7 @@
 - 내 질문 목록, 하루 횟수 제한, 스트리밍(SSE), 후속 질문, 두 RAG의 공통 모듈 (backlog).
 
 ### 확인 필요
-- 사전규격 원문 필드 이름이 원본(`getPublicPrcureThngInfoServcPPSSrch`)과 레포(`getPublicPrcureThngInfoServc`, D-27)에서 같은지 (01.5 시작 때 샘플로 확인).
+- ~~사전규격 원문 필드 이름이 원본과 레포에서 같은지~~ → 12/05 샘플(`docs/samples/prespec/…20260907-day.json`)로 확인: 원본이 쓰는 `bfSpecRgstNo`·`prdctClsfcNoNm`·`orderInsttNm`·`rlDminsttNm`·`specDocFileUrl1~5`가 모두 있다.
 - GMS 키 하나로 두 흐름을 부를 때 속도 제한이 있는지, 두 흐름의 채팅 모델(`gpt-4.1-mini` / `gpt-6-luna`)을 하나로 맞출지 (01.4 뒤 실제로 한 번 돌려 보고).
 - EC2 디스크에 색인·내려받은 문서가 얼마나 쌓이는지와 지울 규칙 (01.11).
 - `backend/CLAUDE.md`의 「프롬프트는 `resources/prompts/`」 규칙: 이 FR의 프롬프트는 AI 서버(Python)에 있다. 규칙 문구를 고칠지 (01.6 때).
