@@ -35,4 +35,9 @@
     WHERE bid_no = #{bidNo} AND status != 'CANCELED'
     ORDER BY bid_ord
   </select>
+
+  <!-- FR-DATA-06.5: 취소 차수까지 세어 차수가 2개 이상인 공고번호. -->
+  <select id="findBidNosWithMultipleOrds" resultType="string">
+    SELECT bid_no FROM bid_notice GROUP BY bid_no HAVING COUNT(*) &gt;= 2 ORDER BY bid_no
+  </select>
 </mapper>

@@ -26,4 +26,7 @@ public interface BidChangeMapper {
 
   /** CANCELED를 뺀 차수의 비교 값, 차수 오름차순. FR-DATA-06.3 */
   List<BidChangeNotice> findActiveNotices(String bidNo);
+
+  /** 취소 차수까지 세어 차수가 2개 이상인 공고번호, 오름차순. FR-DATA-06.5 */
+  List<String> findBidNosWithMultipleOrds();
 }
