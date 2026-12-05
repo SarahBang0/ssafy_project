@@ -18,7 +18,7 @@ FastAPI 연결과 DB 연결은 아직 하지 않았다. 그 방법은 AI-01 `/re
 | 근거 번호 다시 매기기, 금액 비교 | `citations.py`, `amounts.py` |
 | 브리핑 카드 · 준비 체크리스트 | `briefing.py` |
 | 프롬프트 · 설정 · GMS 연결 · 외부 호출 | `prompts.py`, `config.py`, `providers.py`, `http_client.py` |
-| 사전규격 1건 → 색인 텍스트, 메타 색인 | `prespec_data.py`, `index_meta.py` |
+| 사전규격 1건 → 색인 텍스트 (사업 정보는 요청마다 주입) | `prespec_data.py` |
 | 테스트 (LLM·네트워크 없이 돎) | `tests/test_extract_queries.py`, `tests/test_http_client.py` |
 
 | 뺀 것 | 이유 |
@@ -28,6 +28,9 @@ FastAPI 연결과 DB 연결은 아직 하지 않았다. 그 방법은 AI-01 `/re
 | 조건 탐색 (`explore.py`) | 자연어 검색(AI-04)은 범위 밖이다. `prompts.py`의 프롬프트4·5도 이것용이라 지금은 안 쓴다 |
 | 과제 제출물 (체크리스트·검증 문서·화면 캡처·검증 스크립트), 개발 메모 `CLAUDE.md` | 과제 평가용이다 |
 | `tests/test_req_tags.py` | 뺀 검증 스크립트를 실행하는 테스트라 |
+| 메타 색인 `index_meta.py`, `prespec_meta` 컬렉션 | 사업 정보는 DB에서 읽은 행으로 메타 근거를 바로 만든다 (FR-AI-01.5) |
+| 재공개 계산 (`registered_at`, `republish_count`) | 전체 목록이 없어 계산하지 않는다 |
+| `.env` 읽기 (`python-dotenv`) | 환경변수만 쓴다. `CHAT_MODEL`은 `gpt-6-luna`로 고정 |
 
 원본에서 바꾼 것은 넷이다.
 
@@ -38,24 +41,25 @@ FastAPI 연결과 DB 연결은 아직 하지 않았다. 그 방법은 AI-01 `/re
 
 ## 2. 돌려 보기
 
-Python 3.12. 레포 루트가 아니라 이 폴더에서 한다.
+Python 3.12. 레포 루트가 아니라 `ai/server`에서 한다.
 
 ```bash
-cd ai/prespec-rag
+cd ai/server
 python3.12 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt -r requirements-dev.txt
 pytest -q        # GMS를 부르지 않는다
 ```
 
-질문까지 하려면 이 폴더에 `.env`를 만든다 (커밋하지 않는다, `.gitignore`에 있음).
+질문까지 하려면 환경변수를 설정한다 (`.env`는 읽지 않는다).
 
 | 이름 | 뜻 | 필수 |
 |---|---|---|
 | `GMS_KEY`, `GMS_BASE_URL` | SSAFY GMS 키와 OpenAI 호환 주소 | ✅ |
-| `CHAT_MODEL`, `EMBED_MODEL` | 채팅·임베딩 모델 (기본 `gpt-6-luna`, `text-embedding-3-small`) | 기본값 있음 |
+| `AI_DATA_DIR` | 저장 폴더. 없으면 `ai/server/data` | 선택 |
+| `EMBED_MODEL` | 임베딩 모델 (기본 `text-embedding-3-small`). 채팅 모델은 `gpt-6-luna` 고정 | 기본값 있음 |
 | `CHUNK_SIZE`, `TOP_K`, `SEARCH_TYPE` 등 | 청킹·검색 설정. 기본값과 뜻은 `config.py` | 선택 |
 
-실행하면 `chroma_db/`(벡터 DB · 수집 기록 · 브리핑 결과)와 `data/spec_files/`(내려받은 규격서)가 생긴다. 둘 다 커밋하지 않는다.
+실행하면 `<AI_DATA_DIR>/prespec/chroma_db/`(벡터 DB · 수집 기록 · 브리핑 결과)와 `spec_files/`(내려받은 규격서)가 생긴다. 커밋하지 않는다.
 
 ## 3. FR-AI-01로 옮길 때 볼 것
 
@@ -75,10 +79,9 @@ briefing.make("R26BD00284466", "briefing")   # 또는 "checklist". 한 번 만�
 
 **바꿔야 하는 곳**
 
-1. **사전규격 목록을 JSON 대신 DB에서 읽기.** `prespec_data.load_items()`가 `data/prespec_items.json`(API 응답 목록)을 읽는다. 레포의 `pre_spec.raw_json`에 응답 한 건이 그대로 있으니 `SELECT raw_json FROM pre_spec`으로 바꾸면 나머지 코드는 그대로 쓸 수 있다. 다만 원본은 `getPublicPrcureThngInfoServcPPSSrch`, 레포(D-27)는 `getPublicPrcureThngInfoServc`로 수집해서, 필드 이름(`bfSpecRgstNo`, `prdctClsfcNoNm`, `specDocFileUrl1~5` 등)이 같은지 확인해야 한다.
-2. **메타 색인 다시 만들기.** 목록을 바꾸면 `python index_meta.py`로 `prespec_meta`를 다시 만든다. 사전규격 1건에 임베딩 1번이라 `--limit 50`으로 먼저 해 본다.
-3. **진행 상태.** `ask(..., on_status=함수)`로 「검색어를 뽑는 중…」 같은 단계 문구를 받는다. 화면에 안 보여 줄 거면 빼면 된다.
-4. **응답 시간.** 처음 묻는 사업은 규격서를 내려받아 색인하느라 평균 25초, 이미 수집한 사업도 14~23초 걸렸다 (GMS 응답이 대부분). Spring에서 부를 때 타임아웃을 60초보다 길게 두거나, 비동기로 받아야 한다.
-5. **같이 띄울 것.** `chroma_db/`와 `data/spec_files/`가 서버 디스크에 남아야 다음 질문이 빠르다.
+1. **사업 정보는 요청마다 주입한다.** `app/prespec_adapter.py`가 DB의 `pre_spec.raw_json` 행을 `prespec_data.set_item_source`로 넣고 `ask`를 부른다. 원본이 쓰던 `data/prespec_items.json`은 없다. 원본은 `getPublicPrcureThngInfoServcPPSSrch`, 레포(D-27)는 `getPublicPrcureThngInfoServc`로 수집해서 필드 이름(`bfSpecRgstNo`, `prdctClsfcNoNm`, `specDocFileUrl1~5` 등)이 같은지 확인해야 한다.
+2. **진행 상태.** `ask(..., on_status=함수)`로 「검색어를 뽑는 중…」 같은 단계 문구를 받는다. 화면에 안 보여 줄 거면 빼면 된다.
+3. **응답 시간.** 처음 묻는 사업은 규격서를 내려받아 색인하느라 평균 25초, 이미 수집한 사업도 14~23초 걸렸다 (GMS 응답이 대부분). Spring에서 부를 때 타임아웃을 60초보다 길게 두거나, 비동기로 받아야 한다.
+4. **같이 띄울 것.** `chroma_db/`와 `spec_files/`가 서버 디스크에 남아야 다음 질문이 빠르다.
 
 본공고 RAG(입찰 레이더)와 합치는 방법, FastAPI 주소·응답 모양은 AI-01 `/req`에서 정한다.

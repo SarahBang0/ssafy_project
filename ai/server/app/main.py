@@ -8,6 +8,8 @@ from fastapi import FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
+from app.db import TargetReader, connect_from_env
+from app.prespec_adapter import PrespecAdapter
 from app.rag import NO_CITATION_NOTICE, Citation, RagFn, RagResult, TargetNotFound
 
 logger = logging.getLogger(__name__)
@@ -85,6 +87,9 @@ def create_app(
 
     internal_key = env["AI_INTERNAL_KEY"].encode("utf-8")
     app = FastAPI()
+    if prespec_rag is None:
+        prespec_rag = PrespecAdapter(TargetReader(connect_from_env(env)))
+    app.state.prespec_rag = prespec_rag
 
     @app.middleware("http")
     async def check_internal_key(request: Request, call_next):
@@ -123,7 +128,7 @@ def create_app(
             return finish("INVALID_INPUT", 400, {"code": "INVALID_INPUT"})
         target_type, target_no, question = parsed
 
-        rag = bid_rag if target_type == "BID" else prespec_rag
+        rag = bid_rag if target_type == "BID" else app.state.prespec_rag
         try:
             if rag is None:
                 raise RuntimeError("rag not configured")

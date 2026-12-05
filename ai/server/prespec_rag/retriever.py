@@ -14,6 +14,7 @@
 import re
 
 from . import config
+from . import prespec_data as pd
 from . import vector_store as vs
 
 
@@ -30,9 +31,11 @@ def _evidence(chunk_id: str, text: str, meta: dict, score: float | None = None) 
 
 
 def _meta_chunk(item_id: str) -> list[dict]:
-    """메타 청크: 선택한 사업의 메타 청크를 ID로 가져온다 (임베딩 검색 없이 항상 [근거 1])"""
-    got = vs.get_store(config.META_COLLECTION).get(ids=[item_id], include=["documents", "metadatas"])
-    return [_evidence(i, d, m) for i, d, m in zip(got["ids"], got["documents"], got["metadatas"])]
+    """메타 청크: 사업 정보 행으로 만든다 (임베딩 검색 없이 항상 [근거 1])"""
+    item = pd.get_item(item_id)
+    if not item:
+        return []
+    return [_evidence(item_id, pd.build_text(item), pd.build_metadata(item))]
 
 
 SEARCH_TYPES = ("similarity", "mmr", "multi_query", "multi_query_mmr")

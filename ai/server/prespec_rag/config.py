@@ -1,14 +1,10 @@
 """
 실행 설정 모음
-- API 키와 주소는 .env에서 읽는다
-- 청킹·검색 값은 코드가 아니라 이 설정(또는 .env)으로 바꾼다
+- API 키와 주소는 환경변수에서 읽는다 (.env 파일은 읽지 않는다)
+- 청킹·검색 값은 코드가 아니라 이 설정(또는 환경변수)으로 바꾼다
 """
 import os
 from pathlib import Path
-
-from dotenv import load_dotenv
-
-load_dotenv()
 
 
 def _bool(name: str, default: bool) -> bool:
@@ -16,19 +12,18 @@ def _bool(name: str, default: bool) -> bool:
 
 
 # ---------- 외부 API ----------
-DATA_GO_KR_KEY = os.getenv("DATA_GO_KR_KEY")
 GMS_KEY = os.getenv("GMS_KEY")
 GMS_BASE_URL = os.getenv("GMS_BASE_URL")
-CHAT_MODEL = os.getenv("CHAT_MODEL", "gpt-6-luna")
+CHAT_MODEL = "gpt-6-luna"  # 고정 (환경변수로 바꾸지 않는다)
 EMBED_MODEL = os.getenv("EMBED_MODEL", "text-embedding-3-small")
 USE_RESPONSES_API = _bool("USE_RESPONSES_API", False)
 
 # ---------- 경로 ----------
 BASE_DIR = Path(__file__).resolve().parent
-DATA_DIR = BASE_DIR / "data"
-PRESPEC_ITEMS_PATH = DATA_DIR / "prespec_items.json"
+# 저장 경로: AI_DATA_DIR(없으면 ai/server/data) 아래 prespec
+DATA_DIR = Path(os.getenv("AI_DATA_DIR") or BASE_DIR.parent / "data") / "prespec"
 SPEC_FILES_DIR = DATA_DIR / "spec_files"   # 내려받은 규격서 (파일 캐시)
-CHROMA_DIR = BASE_DIR / os.getenv("CHROMA_DIR", "chroma_db")
+CHROMA_DIR = DATA_DIR / "chroma_db"
 # 어떤 항목·검색어·문서를 이미 수집했는지 기록. 색인과 함께 지워지도록 chroma_db 안에 둔다
 COLLECT_LOG_PATH = CHROMA_DIR / "collect_log.json"
 
