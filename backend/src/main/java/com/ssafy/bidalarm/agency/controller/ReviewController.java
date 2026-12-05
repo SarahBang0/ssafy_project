@@ -24,6 +24,26 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/reviews")
 public class ReviewController {
 
+  private static final String LIST_EXAMPLE =
+      """
+      {"success": true,
+       "data": {"items": [
+           {"reviewId": 7, "agencyCode": "1234567", "agencyName": "조달청",
+            "ratingChange": 4, "ratingPayment": 5, "ratingCommunication": 3,
+            "summaryLine": "대금은 빨리 줬어요. 과업 변경은 미리 알려 줬고 회의록도 바로 보내 줬어요. 다만 담당자가 두 번…",
+            "author": {"companyId": 3, "companyName": "우리정보", "withdrawn": false},
+            "mine": false,
+            "createdAt": "2026-12-05T10:00:00+09:00", "updatedAt": "2026-12-05T10:00:00+09:00"}],
+         "page": 1, "size": 20, "totalCount": 1},
+       "error": null}
+      """;
+
+  private static final String INVALID_EXAMPLE =
+      """
+      {"success": false, "data": null,
+       "error": {"code": "INVALID_INPUT", "message": "요청 값이 올바르지 않습니다."}}
+      """;
+
   private static final String DELETED_EXAMPLE =
       """
       {"success": true, "data": null, "error": null}
@@ -53,7 +73,34 @@ public class ReviewController {
     this.agencyReviewService = agencyReviewService;
   }
 
-  @Operation(summary = "전체 리뷰 목록 (기관 가리지 않고 최신순·별점순)")
+  @Operation(
+      summary = "전체 리뷰 목록 (기관 가리지 않고 최신순·별점순)",
+      description =
+          "기관 리뷰 탭. 로그인 없이 열린다. 한 줄은 글 전문 대신 summaryLine(공백 정리, 60자 넘으면 …)과 기관 코드·이름을 준다."
+              + " sort는 latest(기본)·rating, page 1 이상, size 1~100(기본 20). 한 건 조회 GET /api/reviews/{reviewId}는 없다.",
+      responses = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "리뷰 목록",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "목록", value = LIST_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "400",
+            description = "sort·page·size가 틀림",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "잘못된 값", value = INVALID_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "401",
+            description = "Access 만료·잘못됨",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "로그인 필요", value = UNAUTHORIZED_EXAMPLE)))
+      })
   @GetMapping
   public ApiResponse<ReviewListResponse> list(
       AgencyReviewListRequest request, @AuthenticationPrincipal AuthMember member) {
