@@ -1,6 +1,6 @@
 # FR-AI-01.5 사전규격 흐름 (예진 RAG 연결)
 
-이슈 #779 · PR (미정) (01.3 위에 쌓음) · 수용 기준 [AI.md 「FR-AI-01.5」](../../requirements/AI.md) · 결정 D-84 6번, D-89 · 커밋 옮기기 `01e07932` / Red `c5e71f5a` / Green `1a00beb8` · `--fast`
+이슈 #779 · PR #806 (01.3 위에 쌓음) · 수용 기준 [AI.md 「FR-AI-01.5」](../../requirements/AI.md) · 결정 D-84 6번, D-89 · 커밋 옮기기 `01e07932` / Red `c5e71f5a` / Green `1a00beb8` · `--fast`
 
 ## 빈틈 질문
 
