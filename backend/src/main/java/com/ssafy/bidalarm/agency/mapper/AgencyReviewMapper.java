@@ -25,4 +25,20 @@ public interface AgencyReviewMapper {
 
   /** FR-REVIEW-02.2 이 기관의 리뷰 수 */
   long count(@Param("agencyId") long agencyId);
+
+  /** FR-REVIEW-02.3 리뷰를 쓴 회원 번호. 리뷰가 없으면 비어 있다. */
+  Optional<Long> findOwnerId(@Param("reviewId") long reviewId);
+
+  /** FR-REVIEW-02.3 별점·글·고친 시각만 바꾼다. 바뀐 행 수(리뷰가 없거나 글쓴이가 다르면 0). */
+  int update(
+      @Param("reviewId") long reviewId,
+      @Param("memberId") long memberId,
+      @Param("ratingChange") int ratingChange,
+      @Param("ratingPayment") int ratingPayment,
+      @Param("ratingCommunication") int ratingCommunication,
+      @Param("content") String content,
+      @Param("updatedAt") java.time.LocalDateTime updatedAt);
+
+  /** FR-REVIEW-02.3 고친 리뷰 한 건 (응답용). */
+  AgencyReviewRow findRow(@Param("reviewId") long reviewId);
 }

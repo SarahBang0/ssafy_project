@@ -38,4 +38,28 @@
   <select id="count" resultType="long">
     SELECT COUNT(*) FROM agency_review WHERE agency_id = #{agencyId}
   </select>
+
+  <select id="findOwnerId" resultType="long">
+    SELECT member_id FROM agency_review WHERE id = #{reviewId}
+  </select>
+
+  <update id="update">
+    UPDATE agency_review
+    SET rating_change = #{ratingChange}, rating_payment = #{ratingPayment},
+        rating_communication = #{ratingCommunication}, content = #{content},
+        updated_at = #{updatedAt}
+    WHERE id = #{reviewId} AND member_id = #{memberId}
+  </update>
+
+  <select id="findRow" resultType="com.ssafy.bidalarm.agency.dto.AgencyReviewRow">
+    SELECT r.id, r.rating_change AS ratingChange, r.rating_payment AS ratingPayment,
+           r.rating_communication AS ratingCommunication, r.content,
+           r.member_id AS memberId, m.status AS memberStatus,
+           c.id AS companyId, c.name AS companyName,
+           r.created_at AS createdAt, r.updated_at AS updatedAt
+    FROM agency_review r
+    JOIN member m ON m.id = r.member_id
+    JOIN company c ON c.id = m.company_id
+    WHERE r.id = #{reviewId}
+  </select>
 </mapper>

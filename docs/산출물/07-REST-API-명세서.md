@@ -622,6 +622,15 @@ Access 필요. 구성원(MEMBER)도 쓸 수 있다. 리뷰는 회원당 기관 1
 - `mine`은 쓴 회원이 볼 때만 `true`다. 비로그인·같은 회사 다른 회원·탈퇴한 회원의 남은 Access는 `false`.
 - 오류: `sort`가 두 값이 아니거나(`LATEST`·` latest` 포함) `page`·`size`가 범위 밖·숫자 아님 400 `INVALID_INPUT`, 없는 기관 404 `AGENCY_NOT_FOUND`, Access가 만료·잘못되면 401 `UNAUTHORIZED`. 리뷰가 없는 기관은 200과 빈 `items`.
 
+### 리뷰 고치기 `PUT /api/reviews/{reviewId}` (REVIEW-02.3, D-88)
+
+Access 필요. 쓴 회원만 고칠 수 있다. 별점 세 개와 글을 한꺼번에 바꾸고 기관은 바꿀 수 없다.
+
+- 요청은 「리뷰 쓰기」와 같다(같은 입력 규칙·문구). 요청의 `agencyCode`·`memberId`는 무시한다.
+- 응답 200 `data`는 고친 리뷰 하나(「리뷰 쓰기」 절 모양). `updatedAt`만 서버 시각(KST, 초 미만 없음)으로 바뀌고 `reviewId`·`createdAt`·글쓴이는 그대로다. 값이 같아도 `updatedAt`이 바뀐다.
+- 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 번호가 숫자가 아니거나 Long을 넘음 400 `INVALID_INPUT`, 없는 리뷰(`0`·음수 포함) 404 `REVIEW_NOT_FOUND` 「리뷰를 찾을 수 없어요」, 남의 리뷰(같은 회사 다른 회원·대표 포함) 403 `FORBIDDEN` 「내가 쓴 리뷰만 고칠 수 있어요」, 입력 400.
+- 확인 순서: 401 → 탈퇴한 회원 401 → 없는 리뷰 404 → 남의 리뷰 403 → 입력 400. 확인 뒤 그새 지워졌으면 404.
+
 ## 2차 API
 
 | 기능 | Method | URL | 인증 | FR |
@@ -671,7 +680,7 @@ Access 필요. 로그인한 회원이 팔로우를 취소한다. 없는 회사·
 - [x] 공고 상세(`GET /api/bids/{bidNo}`) 응답에 로그인했으면 찜 여부·메모 포함 (선택 인증, PR #32 리뷰). 목록은 공고 카드 `watched`로 해결 → `watched`·`memo` 두 필드 (「찜·보드」, D-37)
 - [x] 관심 분류(중분류)·면허 코드 선택지를 어디서 줄지 (목록 API 또는 고정 목록, D-28)
   - → 관심 분류(중분류)는 D-61: `GET /api/bids/categories` (FR-BID-02.18). 면허 코드는 D-68: `GET /api/licenses` (FR-USER-03.6).
-- [ ] 에러 코드 목록 (예: `BID_NOT_FOUND`, `UNAUTHORIZED`). 상세가 쓰는 것: `BID_NOT_FOUND`(404)·`INVALID_INPUT`(400) (FR-BID-03, D-54). 찜·보드가 쓰는 것: `PRE_SPEC_NOT_FOUND`·`WATCH_NOT_FOUND`·`WATCH_GAVE_UP` (D-37). 인증이 쓰는 것: `INVALID_CREDENTIALS`·`UNAUTHORIZED` (USER-02). 가입이 쓰는 것: `EMAIL_ALREADY_EXISTS`(409)·`INVALID_INPUT`(400) (USER-01). 내 정보·탈퇴가 쓰는 것: `INVALID_CURRENT_PASSWORD`(400)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-05, D-62). 새 비밀번호 저장이 쓰는 것: `INVALID_RESET_TOKEN`(400)·`INVALID_INPUT`(400) (USER-08.5). 재설정 요청이 쓰는 것: `EMAIL_NOT_REGISTERED`(404)·`INVALID_INPUT`(400) (USER-08.3)·`TOO_MANY_REQUESTS`(429)·`MAIL_SEND_FAILED`(503) (USER-08.4). 회사 조건·프로필이 쓰는 것: `FORBIDDEN`(403)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-03·04). 글 보기가 쓰는 것: `POST_NOT_FOUND`(404)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (BOARD-01.1). 글 쓰기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (BOARD-01.2). 글 고치기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`FORBIDDEN`(403)·`POST_NOT_FOUND`(404) (BOARD-01.3). 글 지우기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`FORBIDDEN`(403)·`POST_NOT_FOUND`(404) (BOARD-01.4). 회사 팔로우가 쓰는 것: `CANNOT_FOLLOW_OWN_COMPANY`(400)·`COMPANY_NOT_FOUND`(404)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (FOLLOW-01.2). 기관 상세가 쓰는 것: `AGENCY_NOT_FOUND`(404)·`UNAUTHORIZED`(401) (REVIEW-01.2). 리뷰 쓰기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`AGENCY_NOT_FOUND`(404)·`REVIEW_ALREADY_EXISTS`(409, `details.reviewId`) (REVIEW-02.1). 리뷰 목록이 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`AGENCY_NOT_FOUND`(404) (REVIEW-02.2)
+- [ ] 에러 코드 목록 (예: `BID_NOT_FOUND`, `UNAUTHORIZED`). 상세가 쓰는 것: `BID_NOT_FOUND`(404)·`INVALID_INPUT`(400) (FR-BID-03, D-54). 찜·보드가 쓰는 것: `PRE_SPEC_NOT_FOUND`·`WATCH_NOT_FOUND`·`WATCH_GAVE_UP` (D-37). 인증이 쓰는 것: `INVALID_CREDENTIALS`·`UNAUTHORIZED` (USER-02). 가입이 쓰는 것: `EMAIL_ALREADY_EXISTS`(409)·`INVALID_INPUT`(400) (USER-01). 내 정보·탈퇴가 쓰는 것: `INVALID_CURRENT_PASSWORD`(400)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-05, D-62). 새 비밀번호 저장이 쓰는 것: `INVALID_RESET_TOKEN`(400)·`INVALID_INPUT`(400) (USER-08.5). 재설정 요청이 쓰는 것: `EMAIL_NOT_REGISTERED`(404)·`INVALID_INPUT`(400) (USER-08.3)·`TOO_MANY_REQUESTS`(429)·`MAIL_SEND_FAILED`(503) (USER-08.4). 회사 조건·프로필이 쓰는 것: `FORBIDDEN`(403)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-03·04). 글 보기가 쓰는 것: `POST_NOT_FOUND`(404)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (BOARD-01.1). 글 쓰기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (BOARD-01.2). 글 고치기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`FORBIDDEN`(403)·`POST_NOT_FOUND`(404) (BOARD-01.3). 글 지우기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`FORBIDDEN`(403)·`POST_NOT_FOUND`(404) (BOARD-01.4). 회사 팔로우가 쓰는 것: `CANNOT_FOLLOW_OWN_COMPANY`(400)·`COMPANY_NOT_FOUND`(404)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (FOLLOW-01.2). 기관 상세가 쓰는 것: `AGENCY_NOT_FOUND`(404)·`UNAUTHORIZED`(401) (REVIEW-01.2). 리뷰 쓰기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`AGENCY_NOT_FOUND`(404)·`REVIEW_ALREADY_EXISTS`(409, `details.reviewId`) (REVIEW-02.1). 리뷰 목록이 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`AGENCY_NOT_FOUND`(404) (REVIEW-02.2). 리뷰 고치기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`FORBIDDEN`(403)·`REVIEW_NOT_FOUND`(404) (REVIEW-02.3)
 - [x] `agencyCode`가 API에 있는지 확인 (없으면 내부 id) — 5회차 DDL의 "(확인 필요)"
   - → 있다 (`dminsttCd`, 샘플 100건 모두 값이 있음). 기관 주소는 `/api/agencies/{agencyCode}` (D-88 1번, REVIEW-01.2)
 - [x] 목록 응답 모양 → D-24 1번 (안: `data: { items, page, size, totalCount }`, 예진 제안) — 검색·맞춤·찜·게시판·알림 목록이 같은 페이지 컴포넌트를 쓴다
