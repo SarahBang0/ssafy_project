@@ -338,6 +338,22 @@ class AgencyReviewCreateTest {
     assertThat(reviewCount()).isZero();
   }
 
+  // 8 (#767 리뷰: MySQL utf8mb4_bin은 PAD SPACE라 뒤 공백을 빼고 비교한다. H2는 원래 구분해서 회귀 보호, MySQL은 손으로 확인)
+  @Test
+  void 코드_뒤에_공백이_붙으면_같은_기관이_아니라_404이고_행은_늘지_않는다() throws Exception {
+    // Given 기관 A1 / When 코드 뒤에 공백 하나 (%20)
+    mockMvc
+        .perform(
+            post("/api/agencies/{agencyCode}/reviews", "A1 ")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(valid()))
+                .header("Authorization", "Bearer " + owner()))
+        // Then
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.error.code").value("AGENCY_NOT_FOUND"));
+    assertThat(reviewCount()).isZero();
+  }
+
   // 9 (회귀 보호: 껍데기에서도 통과)
   @Test
   void Access가_없으면_입력이_틀려도_401이고_행은_늘지_않는다() throws Exception {
