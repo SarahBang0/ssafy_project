@@ -4,7 +4,10 @@ package com.ssafy.bidalarm.agency.dto;
 public record AgencyDetail(
     String agencyCode, String agencyName, AgencyBidList openBids, AgencyBidList recentBids) {
 
-  /** 매퍼가 코드·이름만 채울 때 쓴다. 공고 목록은 서비스가 채운다. */
+  /**
+   * 매퍼 findByCode가 코드·이름만 읽어서 필요하다. 서비스가 늘 두 목록을 채워 돌려주므로 WatchedBidMarker.mark(AgencyDetail)는
+   * null을 가정하지 않는다.
+   */
   public AgencyDetail(String agencyCode, String agencyName) {
     this(agencyCode, agencyName, null, null);
   }

@@ -3,18 +3,21 @@ package com.ssafy.bidalarm.agency.service;
 import com.ssafy.bidalarm.agency.dto.AgencyBidList;
 import com.ssafy.bidalarm.agency.dto.AgencyDetail;
 import com.ssafy.bidalarm.agency.mapper.AgencyMapper;
+import com.ssafy.bidalarm.bid.domain.BidNotice;
 import com.ssafy.bidalarm.bid.dto.BidSummary;
 import com.ssafy.bidalarm.global.exception.BusinessException;
 import com.ssafy.bidalarm.global.exception.ErrorCode;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.List;
 import org.springframework.stereotype.Service;
 
 /** 기관 상세 조회. FR-REVIEW-01.2·01.3 */
 @Service
 public class AgencyService {
 
+  private static final ZoneId KST = ZoneId.of("Asia/Seoul");
   private static final int LIST_LIMIT = 10;
 
   private final AgencyMapper agencyMapper;
@@ -30,17 +33,18 @@ public class AgencyService {
         agencyMapper
             .findByCode(code)
             .orElseThrow(() -> new BusinessException(ErrorCode.AGENCY_NOT_FOUND));
-    LocalDateTime now = LocalDateTime.now(clock.withZone(ZoneId.of("Asia/Seoul")));
+    LocalDateTime now = LocalDateTime.now(clock.withZone(KST));
     AgencyBidList open =
-        new AgencyBidList(
-            agencyMapper.findOpenBids(code, now, LIST_LIMIT).stream()
-                .map(BidSummary::from)
-                .toList(),
+        toBidList(
+            agencyMapper.findOpenBids(code, now, LIST_LIMIT),
             agencyMapper.countOpenBids(code, now));
     AgencyBidList recent =
-        new AgencyBidList(
-            agencyMapper.findRecentBids(code, LIST_LIMIT).stream().map(BidSummary::from).toList(),
-            agencyMapper.countRecentBids(code));
+        toBidList(
+            agencyMapper.findRecentBids(code, LIST_LIMIT), agencyMapper.countRecentBids(code));
     return new AgencyDetail(agency.agencyCode(), agency.agencyName(), open, recent);
+  }
+
+  private AgencyBidList toBidList(List<BidNotice> bids, long total) {
+    return new AgencyBidList(bids.stream().map(BidSummary::from).toList(), total);
   }
 }
