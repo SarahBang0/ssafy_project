@@ -4,6 +4,7 @@ import static com.ssafy.bidalarm.bid.service.BidChangeIngestCallTest.oneBid;
 import static com.ssafy.bidalarm.bid.service.BidChangeIngestCallTest.page;
 import static com.ssafy.bidalarm.bid.service.BidChangeIngestCallTest.with;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
@@ -95,6 +96,29 @@ class BidChangeAfterIngestTest {
 
     // Then
     assertThat(changeCount()).isZero();
+  }
+
+  // 4 (바깥에 트랜잭션이 생기면 UnexpectedRollbackException으로 수집까지 실패한다)
+  @Test
+  void 실제_계산_하나가_실패해도_수집은_예외_없이_끝나고_나머지_공고의_변경_행이_남는다() {
+    // Given: 앞 공고는 001의 원문을 읽지 못해 계산이 실패하고, 뒤 공고는 정상
+    String broken = "R26BK00000001";
+    String normal = "R26BK00000002";
+    G2bBidNotice unreadable =
+        new G2bBidNotice(with(oneBid("001"), "bidNtceNo", broken).fields(), "\"문자열\"");
+
+    // When / Then
+    assertThatCode(
+            () ->
+                receive(
+                    with(oneBid("000"), "bidNtceNo", broken),
+                    unreadable,
+                    with(oneBid("000"), "bidNtceNo", normal),
+                    with(oneBid("001"), "bidNtceNo", normal)))
+        .doesNotThrowAnyException();
+    assertThat(changeRows())
+        .hasSize(6)
+        .allSatisfy(r -> assertThat(r.get("BID_NO")).isEqualTo(normal));
   }
 
   // 6

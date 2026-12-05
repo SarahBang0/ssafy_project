@@ -214,6 +214,11 @@ class BidChangeUpdaterTest {
             org.assertj.core.api.Assertions.tuple("001", "000", BidChangeType.TITLE, REG_1),
             org.assertj.core.api.Assertions.tuple("002", "001", BidChangeType.CLOSE_AT, REG_2),
             org.assertj.core.api.Assertions.tuple("002", "001", BidChangeType.TITLE, REG_2));
+
+    // 차수 순서대로 넘기지 않으면 내용이 같아도 지우고 다시 넣어 id가 바뀐다
+    List<Long> before = ids(BID);
+    updater.update(BID);
+    assertThat(ids(BID)).isEqualTo(before);
   }
 
   // ---- 11. 금액 칸 ----
