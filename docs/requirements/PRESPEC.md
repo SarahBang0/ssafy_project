@@ -2,18 +2,18 @@
 
 상위 원본은 `docs/features.md`. 여기에는 세부 요구사항과 수용 기준만 둔다.
 
-## FR-PRESPEC-01 사전규격 상세
+## FR-PRESPEC-01 사전규격 상세 (#760)
 
 상위: `features.md` 4-B (Must, 백·프론트, 2차). `/req` 2026-12-05 방지은. 범위: **사전규격 상세 화면이 부를 서버 API `GET /api/pre-specs/{preSpecNo}`.** 화면은 예진 님 그림(12/7 오전)이 온 뒤 따로 `/req`를 한다. 근거: D-84 4번(사전규격 상세를 새로 만들고, 맞춤 공고 상세와 같은 구성, 찜·메모 자리), `api-notes.md` 4장 「사전규격 상세에 쓸 값」, `schema.sql` `pre_spec`·`watch`, 공고 상세 FR-BID-03(정한 것 1~33번)과 FR-WATCH-01.4. 점검: requirements-analyst (12/05).
 
 | ID | 세부 요구사항 | 담당 | 의존 | 크기 | 이슈 |
 |---|---|---|---|---|---|
-| FR-PRESPEC-01.1 | 상세 조회: 번호 정리·검사(400) → `pre_spec` 한 행, 없으면 404 | 백 | FR-DATA-09 | S | |
-| FR-PRESPEC-01.2 | 상세 객체 `PreSpecDetail`: 칼럼 값, 빈 값 → `null`, 연결된 본공고 번호 목록 | 백 | 01.1 | M | |
-| FR-PRESPEC-01.3 | `raw_json`에서 읽기: 첨부 1~5번, 사업 기간 (납품 일수·납품 기한) | 백 | 01.4 | M | |
-| FR-PRESPEC-01.4 | 응답 조립: 기준 시각 `collectedAt`, `watched`·`memo` 자리, 01.3 읽기의 이음새 | 백 | 01.1·01.2 | S | |
-| FR-PRESPEC-01.5 | `GET /api/pre-specs/{preSpecNo}` API·선택 인증·400/404 + 07 명세 한 절 | 백 | 01.4 | M | |
-| FR-PRESPEC-01.6 | 로그인했으면 `watched`·`memo` 채우기 | 백 | 01.5 | S | |
+| FR-PRESPEC-01.1 | 상세 조회: 번호 정리·검사(400) → `pre_spec` 한 행, 없으면 404 | 백 | FR-DATA-09 | S | #761 |
+| FR-PRESPEC-01.2 | 상세 객체 `PreSpecDetail`: 칼럼 값, 빈 값 → `null`, 연결된 본공고 번호 목록 | 백 | 01.1 | M | #762 |
+| FR-PRESPEC-01.3 | `raw_json`에서 읽기: 첨부 1~5번, 사업 기간 (납품 일수·납품 기한) | 백 | 01.4 | M | #763 |
+| FR-PRESPEC-01.4 | 응답 조립: 기준 시각 `collectedAt`, `watched`·`memo` 자리, 01.3 읽기의 이음새 | 백 | 01.1·01.2 | S | #764 |
+| FR-PRESPEC-01.5 | `GET /api/pre-specs/{preSpecNo}` API·선택 인증·400/404 + 07 명세 한 절 | 백 | 01.4 | M | #765 |
+| FR-PRESPEC-01.6 | 로그인했으면 `watched`·`memo` 채우기 | 백 | 01.5 | S | #766 |
 
 구현 순서: 01.1 → 01.2 → 01.4 → 01.5 → 01.3 → 01.6. 공고 상세(FR-BID-03)와 같게 API를 먼저 열고 `raw_json` 읽기를 뒤에 채운다. 01.4에서 읽기를 빈 몸체로 만들고 01.3은 그 몸체만 채워서, 앞 세부의 테스트를 고치지 않는다. 01.3과 01.6은 서로 기대지 않아 순서를 바꿔도 된다.
 
