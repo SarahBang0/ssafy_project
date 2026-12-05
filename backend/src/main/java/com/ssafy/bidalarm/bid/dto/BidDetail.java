@@ -12,6 +12,7 @@ public record BidDetail(
     String title,
     String status,
     String noticeKind,
+    String demandAgencyCode,
     String demandAgencyName,
     String noticeAgencyName,
     Long estimatedPrice,
@@ -35,6 +36,9 @@ public record BidDetail(
         notice.getTitle(),
         notice.getStatus() == null ? null : notice.getStatus().name(),
         notice.getNoticeKind(),
+        notice.getDemandAgencyCode() == null || notice.getDemandAgencyCode().isEmpty()
+            ? null
+            : notice.getDemandAgencyCode(),
         notice.getDemandAgencyName(),
         notice.getNoticeAgencyName(),
         notice.getEstimatedPrice(),
@@ -59,6 +63,7 @@ public record BidDetail(
         title,
         status,
         noticeKind,
+        demandAgencyCode,
         demandAgencyName,
         noticeAgencyName,
         estimatedPrice,

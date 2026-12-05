@@ -157,6 +157,7 @@
 | `title` | string | 공고명 |
 | `status` | string | `"ACTIVE"` / `"CANCELED"`(취소됨) |
 | `noticeKind` | string \| null | 공고 종류 (등록공고·변경공고·취소공고 등) |
+| `demandAgencyCode` | string \| null | 수요기관 코드 (최신 차수). 기관 상세 `/api/agencies/{agencyCode}`로 가는 값. 없거나 빈 값이면 null이고 화면은 기관명을 링크로 만들지 않는다 (REVIEW-01.6) |
 | `demandAgencyName` | string \| null | 수요기관 |
 | `noticeAgencyName` | string \| null | 공고기관 |
 | `estimatedPrice` | number \| null | 추정가격(원). 원본 그대로 (1원·0원 포함, 어떻게 보일지는 화면) |
