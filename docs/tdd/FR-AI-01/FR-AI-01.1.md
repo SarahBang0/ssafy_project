@@ -1,6 +1,6 @@
 # FR-AI-01.1 AI 서버 뼈대
 
-이슈 #776 · PR (미정) · 수용 기준 [AI.md 「FR-AI-01.1」](../../requirements/AI.md) · 결정 D-84 6번, D-89 · 커밋 Red `c642c6d3` / Green `82ed2500` · `--fast`
+이슈 #776 · PR #803 · 수용 기준 [AI.md 「FR-AI-01.1」](../../requirements/AI.md) · 결정 D-84 6번, D-89 · 커밋 Red `c642c6d3` / Green `82ed2500` · `--fast`
 
 ## 빈틈 질문
 

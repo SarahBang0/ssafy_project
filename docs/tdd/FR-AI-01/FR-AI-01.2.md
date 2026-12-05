@@ -1,6 +1,6 @@
 # FR-AI-01.2 AI 서버 응답 모양 (`POST /ask`)
 
-이슈 #777 · PR (미정) (01.1 위에 쌓음) · 수용 기준 [AI.md 「FR-AI-01.2」](../../requirements/AI.md) · 결정 D-84 6번, D-89 · 커밋 Red `9545a9d8`(+ 케이스 11 `93e9380a`) / Green `5ff3955d` · `--fast`
+이슈 #777 · PR #804 (01.1 위에 쌓음) · 수용 기준 [AI.md 「FR-AI-01.2」](../../requirements/AI.md) · 결정 D-84 6번, D-89 · 커밋 Red `9545a9d8`(+ 케이스 11 `93e9380a`) / Green `5ff3955d` · `--fast`
 
 ## 빈틈 질문
 
