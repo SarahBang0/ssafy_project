@@ -324,3 +324,12 @@ CREATE TABLE IF NOT EXISTS bid_license_limit (
     PRIMARY KEY (id),
     UNIQUE KEY uk_bid_license_limit (bid_no, bid_ord, group_no, limit_no)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+CREATE TABLE IF NOT EXISTS agency (
+    id         BIGINT       NOT NULL AUTO_INCREMENT,
+    code       VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '수요기관 코드(dminsttCd). 대소문자를 구분한다',
+    name       VARCHAR(100) NOT NULL,
+    created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    CONSTRAINT uk_agency_code UNIQUE (code)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
