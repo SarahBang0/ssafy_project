@@ -1,11 +1,21 @@
 package com.ssafy.bidalarm.bid.scheduler;
 
 import com.ssafy.bidalarm.bid.service.InitialLimitLoader;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.core.annotation.Order;
+import org.springframework.stereotype.Component;
 
-/** 설정을 켜면 앱 시작 때 제한 초기 적재를 한 번 부른다 (FR-DATA-07.6). 껍데기: Green에서 구현. */
+/** 설정을 켜면 앱 시작 때 제한 초기 적재를 한 번 부른다 (FR-DATA-07.6). */
+@Component
+@Order(6)
+@ConditionalOnProperty(name = "collect.initial-load.limit.enabled", havingValue = "true")
 public class InitialLimitLoadRunner implements ApplicationRunner {
+
+  private static final Logger log = LoggerFactory.getLogger(InitialLimitLoadRunner.class);
 
   private final InitialLimitLoader loader;
 
@@ -15,6 +25,10 @@ public class InitialLimitLoadRunner implements ApplicationRunner {
 
   @Override
   public void run(ApplicationArguments args) {
-    throw new UnsupportedOperationException("FR-DATA-07.6 미구현");
+    try {
+      loader.load();
+    } catch (RuntimeException e) {
+      log.error("제한 초기 적재 실패, 앱은 계속 시작합니다 (설정을 켠 채 재기동하면 다시 시도): {}", e.toString());
+    }
   }
 }

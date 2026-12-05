@@ -53,5 +53,8 @@ public class CollectLogCleanupRunner implements ApplicationRunner {
 
     @ConditionalOnProperty(name = "collect.initial-load.prespec.enabled", havingValue = "true")
     static class InitialPreSpecLoad {}
+
+    @ConditionalOnProperty(name = "collect.initial-load.limit.enabled", havingValue = "true")
+    static class InitialLimitLoad {}
   }
 }
