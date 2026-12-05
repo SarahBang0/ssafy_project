@@ -9,6 +9,8 @@ py -3.12 -m venv .venv
 .venv/Scripts/python -m pip install -r requirements-dev.txt
 ```
 
+macOS·Linux는 `python3.12 -m venv .venv`로 만들고, 아래 명령의 `.venv/Scripts/python`을 `.venv/bin/python`으로 바꾼다.
+
 ## 테스트
 
 GMS·네트워크·DB 없이 돈다.
