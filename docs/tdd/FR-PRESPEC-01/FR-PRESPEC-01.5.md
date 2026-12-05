@@ -1,5 +1,5 @@
 # FR-PRESPEC-01.5 `GET /api/pre-specs/{preSpecNo}`
-이슈 #765 · PR (미정) · 수용 기준 [PRESPEC.md 「FR-PRESPEC-01.5」](../../requirements/PRESPEC.md) · 커밋 Red fec98fd2 / Green cfd09cab · `--fast`
+이슈 #765 · PR #792 (#791 위에 쌓음) · 수용 기준 [PRESPEC.md 「FR-PRESPEC-01.5」](../../requirements/PRESPEC.md) · 커밋 Red fec98fd2 / Green cfd09cab · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-05)
 | 질문 | 대안 | 고른 것 | 이유 |
