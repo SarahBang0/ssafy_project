@@ -261,3 +261,5 @@
 | 2026-12-05 | FR-PRESPEC-01.5 | 07 명세 1차 API 표에 「사전규격 목록·상세 ✏️ (정할 것) DATA-09」 행이 남아, 2차 표의 `GET /api/pre-specs/{preSpecNo}` 행·「사전규격 상세」 절과 안내가 겹친다. 1차 행을 「목록은 맞춤 사전규격, 상세는 2차 표」로 고칠지 정한다 (01.5 Green 범위 밖 발견) | 문서 |  |
 | 2026-12-05 | FR-PRESPEC-01.3 | `@MybatisTest`는 `MyBatisConfig`(databaseId)를 불러오지 않아, 매퍼 XML의 `_databaseId == 'h2'` 분기(`FORMAT JSON` 등)가 꺼진 채 돈다. 매퍼로 `raw_json`을 저장하는 다른 H2 매퍼 테스트도 JSON이 문자열로 두 번 감싸질 수 있다. 공통 설정(테스트용 메타 애너테이션 등)으로 켤지 정한다 (01.3 Green에서 발견) | 테스트 |  |
 | 2026-12-05 | FR-PRESPEC-01.1 | `PreSpecFinderMapperTest`가 `rawJson().contains(번호)`만 확인해 `raw_json`이 두 번 감싸져 저장돼도 통과한다. 객체로 읽히는지(`startsWith("{")` 등) 확인을 더할지 (01.3 Green에서 발견) | 테스트 |  |
+| 2026-12-05 | FR-AI-01.1 | AI 서버 테스트에서 Starlette가 「TestClient에 httpx 대신 httpx2를 설치하라」는 지원 중단 경고를 낸다. 지금은 동작에 문제없음. FastAPI·Starlette 버전을 올릴 때 개발용 라이브러리를 바꿀지 | 설계 | |
+| 2026-12-05 | FR-AI-01.1 | 내부 키 `AI_INTERNAL_KEY`에 영문·숫자 밖 글자가 있으면 헤더 디코딩(latin-1) 차이로 늘 401이 된다. 01.11 runbook에 「키는 영문·숫자로 만든다」 한 줄 | 작업 | |
