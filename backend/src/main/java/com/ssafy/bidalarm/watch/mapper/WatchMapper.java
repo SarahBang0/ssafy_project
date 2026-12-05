@@ -64,4 +64,8 @@ public interface WatchMapper {
   /** 그 회사의 해당 공고 찜과 메모 (포기한 찜 포함, 사전규격 찜 제외). 없으면 null. FR-WATCH-01.4 */
   WatchMemo findMemoByCompanyAndBidNo(
       @Param("companyId") long companyId, @Param("bidNo") String bidNo);
+
+  /** 그 회사의 해당 사전규격 찜과 메모 (포기한 찜 포함). 없으면 null. FR-PRESPEC-01.6 */
+  WatchMemo findMemoByCompanyAndPreSpecNo(
+      @Param("companyId") long companyId, @Param("preSpecNo") String preSpecNo);
 }
