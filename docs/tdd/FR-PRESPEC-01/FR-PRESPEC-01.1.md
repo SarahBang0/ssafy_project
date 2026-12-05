@@ -1,5 +1,5 @@
 # FR-PRESPEC-01.1 상세 조회·번호 정리·404
-이슈 #761 · PR (미정) · 수용 기준 [PRESPEC.md 「FR-PRESPEC-01.1」](../../requirements/PRESPEC.md) · 커밋 Red 75cda8fc / Green 29b32df6 · `--fast`
+이슈 #761 · PR #789 (#788 위에 쌓음) · 수용 기준 [PRESPEC.md 「FR-PRESPEC-01.1」](../../requirements/PRESPEC.md) · 커밋 Red 75cda8fc / Green 29b32df6 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-05)
 새로 물을 빈틈 없음. 공백 정리(`strip`, 전각 포함)·빈 값·20/21자·대문자 변환·404·본공고 연결·마감 지남 노출은 수용 기준 1~6번과 「정한 것」 8·9·12번이 정함. 공고 상세 [FR-BID-03.1](../FR-BID-03/FR-BID-03.1.md)과 같은 방식.

@@ -1,5 +1,5 @@
 # FR-PRESPEC-01.2 상세 객체 `PreSpecDetail`
-이슈 #762 · PR (미정) · 수용 기준 [PRESPEC.md 「FR-PRESPEC-01.2」](../../requirements/PRESPEC.md) · 커밋 Red c99357af / Green 39241ef6 · `--fast`
+이슈 #762 · PR #790 (#789 위에 쌓음) · 수용 기준 [PRESPEC.md 「FR-PRESPEC-01.2」](../../requirements/PRESPEC.md) · 커밋 Red c99357af / Green 39241ef6 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-05)
 새로 물을 빈틈 없음. 키 14개·빈 값 `null`·금액 원본·본공고 번호 나누기·`from` 모양은 수용 기준 1~5번과 「정한 것」 2·5·7·12·13번이 정함. 공고 상세 [FR-BID-03.2](../FR-BID-03/FR-BID-03.2.md)와 같은 방식.
