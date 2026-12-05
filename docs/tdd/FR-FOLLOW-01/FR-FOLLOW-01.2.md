@@ -1,5 +1,5 @@
 # FR-FOLLOW-01.2 회사 팔로우
-이슈 #746 · PR (미정, 01.1 위에 쌓음) · 수용 기준 [FOLLOW.md 「FR-FOLLOW-01.2」](../../requirements/FOLLOW.md) · 커밋 Red 497ab598 / Green 8f11f5d6 · `--fast`
+이슈 #746 · PR #753 (#752 위에 쌓음) · 수용 기준 [FOLLOW.md 「FR-FOLLOW-01.2」](../../requirements/FOLLOW.md) · 커밋 Red 497ab598 / Green 8f11f5d6 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-05)
 지은 님이 01.1~01.3을 끝까지 돌린 뒤 PR 전에 한 번에 승인하기로 해서(12/05) 아래는 지휘자가 정하고 승인 때 보인다.

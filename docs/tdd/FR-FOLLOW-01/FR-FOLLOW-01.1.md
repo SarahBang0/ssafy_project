@@ -1,5 +1,5 @@
 # FR-FOLLOW-01.1 `follow` 테이블과 매퍼
-이슈 #745 · PR (미정, #748 위에 쌓음) · 수용 기준 [FOLLOW.md 「FR-FOLLOW-01.1」](../../requirements/FOLLOW.md) · 커밋 Red 219b04c2 / Green 4971edd6 · `--fast`
+이슈 #745 · PR #752 · 수용 기준 [FOLLOW.md 「FR-FOLLOW-01.1」](../../requirements/FOLLOW.md) · 커밋 Red 219b04c2 / Green 4971edd6 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-05)
 지은 님이 01.1~01.3을 끝까지 돌린 뒤 PR 전에 한 번에 승인하기로 해서(12/05), 새로 물을 빈틈은 없었다. 수용 기준과 「정한 것」 1~10번으로 케이스를 만들었다.
