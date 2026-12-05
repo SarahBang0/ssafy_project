@@ -1,6 +1,8 @@
 package com.ssafy.bidalarm.agency.controller;
 
 import com.ssafy.bidalarm.agency.dto.AgencyReviewItem;
+import com.ssafy.bidalarm.agency.dto.AgencyReviewListRequest;
+import com.ssafy.bidalarm.agency.dto.AgencyReviewListResponse;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewRequest;
 import com.ssafy.bidalarm.agency.service.AgencyReviewService;
 import com.ssafy.bidalarm.global.auth.AuthMember;
@@ -10,6 +12,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -101,5 +104,13 @@ public class AgencyReviewController {
       @RequestBody AgencyReviewRequest request,
       @AuthenticationPrincipal AuthMember member) {
     return ApiResponse.ok(agencyReviewService.create(member, agencyCode, request));
+  }
+
+  @GetMapping
+  public ApiResponse<AgencyReviewListResponse> list(
+      @PathVariable String agencyCode,
+      AgencyReviewListRequest request,
+      @AuthenticationPrincipal AuthMember member) {
+    return ApiResponse.ok(agencyReviewService.list(member, agencyCode, request));
   }
 }

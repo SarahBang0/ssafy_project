@@ -3,6 +3,8 @@ package com.ssafy.bidalarm.agency.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewInsert;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewItem;
+import com.ssafy.bidalarm.agency.dto.AgencyReviewListRequest;
+import com.ssafy.bidalarm.agency.dto.AgencyReviewListResponse;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewRequest;
 import com.ssafy.bidalarm.agency.mapper.AgencyMapper;
 import com.ssafy.bidalarm.agency.mapper.AgencyReviewMapper;
@@ -87,6 +89,11 @@ public class AgencyReviewService {
         true,
         now,
         now);
+  }
+
+  public AgencyReviewListResponse list(
+      AuthMember viewer, String agencyCode, AgencyReviewListRequest request) {
+    throw new UnsupportedOperationException("FR-REVIEW-02.2 미구현");
   }
 
   private BusinessException alreadyExists(long reviewId) {
