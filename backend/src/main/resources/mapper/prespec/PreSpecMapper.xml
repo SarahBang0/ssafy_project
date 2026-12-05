@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.prespec.mapper.PreSpecMapper">
+
+  <select id="findCleanedByNo" resultType="com.ssafy.bidalarm.prespec.domain.CleanedPreSpec">
+    SELECT pre_spec_no, title, order_agency_name, demand_agency_name, budget_amount,
+           opinion_close_at, registered_at, changed_at, bid_notice_nos, spec_doc_url,
+           NULL AS raw_json
+    FROM pre_spec
+    WHERE pre_spec_no = #{preSpecNo}
+  </select>
+
+  <!-- bid_notice_nos는 새 값이 NULL이면 기존 값을 지키고, 나머지는 새 값으로 덮어쓴다. -->
+  <insert id="upsert">
+    INSERT INTO pre_spec (
+      pre_spec_no, title, order_agency_name, demand_agency_name, budget_amount,
+      opinion_close_at, registered_at, changed_at, bid_notice_nos, spec_doc_url,
+      raw_json, collected_at
+    ) VALUES (
+      #{preSpec.preSpecNo}, #{preSpec.title}, #{preSpec.orderAgencyName}, #{preSpec.demandAgencyName}, #{preSpec.budgetAmount},
+      #{preSpec.opinionCloseAt}, #{preSpec.registeredAt}, #{preSpec.changedAt}, #{preSpec.bidNoticeNos}, #{preSpec.specDocUrl},
+      #{preSpec.rawJson}<if test="_databaseId == 'h2'"> FORMAT JSON</if>, #{collectedAt}
+    )
+    ON DUPLICATE KEY UPDATE
+      title = VALUES(title), order_agency_name = VALUES(order_agency_name),
+      demand_agency_name = VALUES(demand_agency_name), budget_amount = VALUES(budget_amount),
+      opinion_close_at = VALUES(opinion_close_at), registered_at = VALUES(registered_at),
+      changed_at = VALUES(changed_at),
+      bid_notice_nos = COALESCE(VALUES(bid_notice_nos), bid_notice_nos),
+      spec_doc_url = VALUES(spec_doc_url), raw_json = VALUES(raw_json),
+      collected_at = VALUES(collected_at)
+  </insert>
+</mapper>

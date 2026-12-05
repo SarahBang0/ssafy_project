@@ -1,0 +1,10 @@
+# 빌드에 쓰는 것만 이미지로 보낸다 (비밀값·테스트·빌드 결과 제외)
+*
+!gradlew
+!settings.gradle
+!build.gradle
+!gradle
+!src
+src/test
+**/.env*
+**/application-secret.yml

@@ -1,0 +1,155 @@
+<script setup>
+import { ref, watch } from 'vue'
+
+import { saveBidMemo, savePreSpecMemo } from '@/api/watches'
+import { useAuthStore } from '@/stores/auth'
+
+// 찜한 공고의 메모 줄 (FR-WATCH-02.2). 보기 줄 ↔ 편집 칸을 오간다.
+// kind: 'BID' | 'PRE_SPEC', number: 공고 번호, memo: 서버가 준 메모(없으면 null)
+const props = defineProps({
+  kind: { type: String, required: true },
+  number: { type: String, required: true },
+  memo: { type: String, default: null },
+})
+const emit = defineEmits(['saved', 'unwatched'])
+
+const MAX_LENGTH = 2000
+const MESSAGES = {
+  failed: '메모를 저장하지 못했어요',
+  tooLong: '2000자까지 쓸 수 있어요',
+  unwatched: '찜이 해제된 공고예요',
+}
+
+// 서버 02.1의 공백 정리(Java String.strip, Character.isWhitespace)와 같은 범위.
+// JS trim과 달리 NBSP(0xA0)·0x2007·0x202F·0xFEFF는 지우지 않고, 0x1C~0x1F는 지운다.
+function isServerWhitespace(code) {
+  return (
+    (code >= 0x09 && code <= 0x0d) ||
+    (code >= 0x1c && code <= 0x20) ||
+    code === 0x1680 ||
+    (code >= 0x2000 && code <= 0x2006) ||
+    (code >= 0x2008 && code <= 0x200a) ||
+    code === 0x2028 ||
+    code === 0x2029 ||
+    code === 0x205f ||
+    code === 0x3000
+  )
+}
+
+// 글자 수는 앞뒤 공백을 지운 뒤 코드포인트로 센다
+function countTrimmed(text) {
+  const chars = [...text]
+  let from = 0
+  let to = chars.length
+  while (from < to && isServerWhitespace(chars[from].codePointAt(0))) from++
+  while (to > from && isServerWhitespace(chars[to - 1].codePointAt(0))) to--
+  return to - from
+}
+
+const auth = useAuthStore()
+const current = ref(props.memo)
+const editing = ref(false)
+const draft = ref('')
+const saving = ref(false)
+const message = ref('')
+
+// 부모가 메모를 바꾸면 보기 값도 따라간다 (편집 중에는 쓰던 글자를 지키려고 건드리지 않고, 바뀌었다는 것만 적어 둔다)
+let changedWhileEditing = false
+watch(
+  () => props.memo,
+  (value) => {
+    if (editing.value) changedWhileEditing = true
+    else current.value = value
+  },
+)
+
+function startEdit() {
+  draft.value = current.value ?? ''
+  message.value = ''
+  changedWhileEditing = false
+  editing.value = true
+}
+
+function cancel() {
+  // 편집 중에 부모 값이 바뀌었으면 취소 뒤에는 그 값이 보인다 (옛 값이 아니라)
+  if (changedWhileEditing) current.value = props.memo
+  changedWhileEditing = false
+  editing.value = false
+  message.value = ''
+}
+
+function onInput(value) {
+  draft.value = value ?? ''
+  message.value = ''
+}
+
+async function save() {
+  if (saving.value) return
+  if (countTrimmed(draft.value) > MAX_LENGTH) {
+    message.value = MESSAGES.tooLong
+    return
+  }
+  saving.value = true
+  message.value = ''
+  try {
+    const call = props.kind === 'PRE_SPEC' ? savePreSpecMemo : saveBidMemo
+    // 입력값은 가공하지 않고 그대로 보낸다 (공백 정리는 서버)
+    const saved = await call(props.number, draft.value)
+    current.value = saved.memo ?? null
+    changedWhileEditing = false
+    editing.value = false
+    emit('saved', current.value)
+  } catch (error) {
+    if (error?.status === 404 && error.code === 'WATCH_NOT_FOUND') {
+      message.value = MESSAGES.unwatched
+      emit('unwatched')
+    } else if (error?.status === 401 && !auth.isLoggedIn) {
+      // 재발급 실패로 로그인이 비워졌다. 로그인 화면으로 가므로 문구는 없다.
+      message.value = ''
+    } else {
+      message.value = MESSAGES.failed
+    }
+  } finally {
+    saving.value = false
+  }
+}
+</script>
+
+<template>
+  <div class="d-flex flex-column ga-1">
+    <div v-if="!editing" class="d-flex align-center ga-2">
+      <p class="flex-grow-1 text-body-2 text-medium-emphasis text-break watch-memo-text">
+        <template v-if="current">메모: {{ current }}</template>
+        <template v-else>메모 없음</template>
+      </p>
+      <v-btn size="small" variant="text" @click="startEdit">수정</v-btn>
+    </div>
+    <template v-else>
+      <v-textarea
+        :model-value="draft"
+        aria-label="메모"
+        rows="2"
+        auto-grow
+        hide-details
+        density="compact"
+        variant="outlined"
+        :disabled="saving"
+        @update:model-value="onInput"
+      />
+      <p v-if="message" class="text-body-2 text-error text-break" role="alert">{{ message }}</p>
+      <div class="d-flex justify-end ga-2">
+        <v-btn size="small" variant="text" :disabled="saving" @click="cancel">취소</v-btn>
+        <v-btn size="small" color="primary" variant="flat" :loading="saving" @click="save"
+          >저장</v-btn
+        >
+      </div>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.watch-memo-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+</style>

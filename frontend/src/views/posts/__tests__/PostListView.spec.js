@@ -1,0 +1,470 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { RouterView, createMemoryHistory, createRouter } from 'vue-router'
+
+import http from '@/api/http'
+import ListPagination from '@/components/ListPagination.vue'
+import PostListView from '@/views/posts/PostListView.vue'
+
+// FR-BOARD-02.4 `/posts` 목록 화면 (체크리스트 1~10, 6·11은 사람 확인)
+// http 모듈만 목이다: api/posts.js와 화면을 함께 거쳐 GET /posts?page=N 요청을 본다.
+// 라우터는 메모리 기록의 실제 vue-router이고, 시계는 Date만 고정한다.
+vi.mock('@/api/http', () => ({ default: { get: vi.fn() } }))
+
+const get = vi.mocked(http.get)
+const NOW = new Date('2026-12-03T10:00:00+09:00')
+
+function deferred() {
+  let resolve
+  const promise = new Promise((res) => {
+    resolve = res
+  })
+  return { promise, resolve }
+}
+
+function post(n, overrides = {}) {
+  return {
+    postId: n,
+    category: 'QUESTION',
+    title: `글 제목 ${n}`,
+    author: { companyId: 3, companyName: '우리정보', withdrawn: false },
+    createdAt: '2026-12-03T08:00:00+09:00',
+    ...overrides,
+  }
+}
+
+function body(overrides = {}) {
+  return { items: [post(1), post(2)], page: 1, size: 20, totalCount: 2, ...overrides }
+}
+
+let router
+let wrapper
+
+async function mountAt(path) {
+  router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/posts', name: 'posts', component: PostListView },
+      { path: '/posts/:postId(\\d+)', name: 'post-detail', component: { template: '<p />' } },
+    ],
+  })
+  await router.push(path)
+  wrapper = mount(RouterView, { global: { plugins: [router] } })
+  await flushPromises()
+}
+
+describe('FR-BOARD-02.4 게시판 목록 화면', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(NOW)
+    get.mockReset()
+    get.mockResolvedValue(body())
+  })
+  afterEach(() => {
+    wrapper?.unmount()
+    wrapper = undefined
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  it.each([
+    ['[1][2] page가 없으면 1쪽', '/posts', 1],
+    ['[2] page=2147483648이면 1쪽', '/posts?page=2147483648', 1],
+    ['[2] page=3이면 3쪽', '/posts?page=3', 3],
+  ])('%s으로 GET /posts?page=N을 한 번 보낸다', async (_label, path, expected) => {
+    await mountAt(path)
+
+    expect(get).toHaveBeenCalledTimes(1)
+    expect(get).toHaveBeenCalledWith('/posts', { params: { page: expected } })
+  })
+
+  it('[3] 한 줄: 분류 배지 + 제목 / 회사명 · 상대 날짜(time datetime·title), 줄 전체가 글 링크다', async () => {
+    await mountAt('/posts')
+
+    const row = wrapper.findAll('li')[0]
+    const link = row.find('a')
+    expect(link.attributes('href')).toBe('/posts/1')
+    expect(row.find('.v-chip').text()).toBe('질문')
+    expect(row.find('.text-truncate').text()).toBe('글 제목 1')
+    expect(row.text()).toContain('우리정보')
+    expect(row.text()).toContain('2시간 전')
+    const time = row.find('time')
+    expect(time.attributes('datetime')).toBe('2026-12-03T08:00:00+09:00')
+    expect(time.attributes('title')).toBe('2026.12.03 08:00')
+  })
+
+  it('[4] 탈퇴한 글쓴이는 회사명 자리에 「탈퇴한 회원」이 보인다', async () => {
+    get.mockResolvedValue(
+      body({
+        items: [post(1, { author: { companyId: null, companyName: null, withdrawn: true } })],
+        totalCount: 1,
+      }),
+    )
+    await mountAt('/posts')
+
+    expect(wrapper.find('li').text()).toContain('탈퇴한 회원')
+  })
+
+  it('[5] 제목 아래 줄: 왼쪽 검색창(자리표시·aria-label)과 오른쪽 「전체 1,234」', async () => {
+    get.mockResolvedValue(body({ totalCount: 1234 }))
+    await mountAt('/posts')
+
+    const input = wrapper.find('input[aria-label="게시판 검색"]')
+    expect(input.attributes('placeholder')).toBe('제목·내용 검색')
+    expect(wrapper.find('h1').text()).toBe('게시판')
+    expect(wrapper.text().replace(/\s+/g, ' ')).toContain('전체 1,234')
+  })
+
+  it('[7] 쪽 줄은 총 쪽수가 2 이상일 때만 보인다', async () => {
+    get.mockResolvedValue(body({ totalCount: 20 }))
+    await mountAt('/posts')
+    expect(wrapper.find('.v-pagination').exists()).toBe(false)
+
+    wrapper.unmount()
+    get.mockResolvedValue(body({ totalCount: 21 }))
+    await mountAt('/posts')
+    expect(wrapper.find('.v-pagination').exists()).toBe(true)
+  })
+
+  it('[8] 쪽을 바꾸면 주소의 page만 바뀌고, 1쪽은 주소에서 빠지며 다른 query는 남고, 목록 위로 올라간다', async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    get.mockResolvedValue(body({ totalCount: 100 }))
+    await mountAt('/posts?foo=bar&page=2')
+    expect(scrollTo).not.toHaveBeenCalled()
+
+    wrapper.findComponent(ListPagination).vm.$emit('update:page', 4)
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ foo: 'bar', page: '4' })
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0 })
+
+    wrapper.findComponent(ListPagination).vm.$emit('update:page', 1)
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ foo: 'bar' })
+  })
+
+  it('[9] 불러오는 중에는 줄 자리에 자리 표시가 보이고 건수·쪽 줄은 숨는다', async () => {
+    const pending = deferred()
+    get.mockReturnValue(pending.promise)
+    await mountAt('/posts')
+
+    expect(wrapper.findAll('.v-skeleton-loader').length).toBeGreaterThan(0)
+    expect(wrapper.find('li').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('전체')
+    expect(wrapper.find('.v-pagination').exists()).toBe(false)
+
+    pending.resolve(body({ totalCount: 100 }))
+    await flushPromises()
+    expect(wrapper.find('.v-skeleton-loader').exists()).toBe(false)
+    expect(wrapper.text()).toContain('전체')
+  })
+
+  it('[10] 응답이 뒤집혀 와도 마지막 요청의 응답만 화면에 반영한다', async () => {
+    const first = deferred()
+    const second = deferred()
+    get.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
+    await mountAt('/posts')
+    await router.push('/posts?page=2')
+    await flushPromises()
+    expect(get).toHaveBeenCalledTimes(2)
+
+    second.resolve(body({ items: [post(22, { title: '둘째 요청의 글' })], totalCount: 1 }))
+    await flushPromises()
+    first.resolve(body({ items: [post(11, { title: '첫째 요청의 글' })], totalCount: 1 }))
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('둘째 요청의 글')
+    expect(wrapper.text()).not.toContain('첫째 요청의 글')
+  })
+})
+
+// FR-BOARD-02.5 분류·검색어를 주소에 남기기 (체크리스트 2~9, 1은 CommunityLayout.spec, 10은 사람 확인)
+describe('FR-BOARD-02.5 분류·검색어', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(NOW)
+    get.mockReset()
+    get.mockResolvedValue(body())
+  })
+  afterEach(() => {
+    wrapper?.unmount()
+    wrapper = undefined
+    vi.useRealTimers()
+  })
+
+  const input = () => wrapper.find('input[aria-label="게시판 검색"]')
+  async function search(text) {
+    await input().setValue(text)
+    await input().trigger('keydown.enter')
+    await flushPromises()
+  }
+
+  it('[2][4][6] 요청에는 정리한 분류·검색어만 싣고, 틀린 분류·101자 검색어는 키를 빼며 주소는 고치지 않는다', async () => {
+    await mountAt('/posts?category=QUESTION&keyword=%20%EA%B3%B5%EA%B3%A0%20&page=2')
+    expect(get).toHaveBeenLastCalledWith('/posts', {
+      params: { page: 2, category: 'QUESTION', keyword: '공고' },
+    })
+
+    const long = 'a'.repeat(101)
+    await router.push(`/posts?category=FREE%20&keyword=${long}`)
+    await flushPromises()
+    const params = get.mock.lastCall[1].params
+    expect(params).toEqual({ page: 1 })
+    expect(Object.keys(params)).toEqual(['page'])
+    expect(router.currentRoute.value.query).toEqual({ category: 'FREE ', keyword: long })
+  })
+
+  it('[3][5] 검색하면 앞뒤 공백을 지운 검색어가 주소에 들어가고 쪽은 빠지며 분류는 남고, 이동은 한 번이다', async () => {
+    await mountAt('/posts?category=QUESTION&page=3')
+    const push = vi.spyOn(router, 'push')
+
+    await search('  시스템 구축  ')
+
+    expect(push).toHaveBeenCalledTimes(1)
+    expect(router.currentRoute.value.query).toEqual({
+      category: 'QUESTION',
+      keyword: '시스템 구축',
+    })
+    expect(get).toHaveBeenLastCalledWith('/posts', {
+      params: { page: 1, category: 'QUESTION', keyword: '시스템 구축' },
+    })
+
+    await search('   ')
+    expect(router.currentRoute.value.query).toEqual({ category: 'QUESTION' })
+  })
+
+  it('[5] 정리한 주소가 지금과 같으면 이동하지 않고 다시 부르지도 않는다', async () => {
+    await mountAt('/posts?keyword=abc')
+    const push = vi.spyOn(router, 'push')
+    get.mockClear()
+
+    await search(' abc ')
+
+    expect(push).not.toHaveBeenCalled()
+    expect(get).not.toHaveBeenCalled()
+  })
+
+  it('[7] 쪽 줄로 쪽을 바꿔도 분류·검색어가 주소에 남는다', async () => {
+    get.mockResolvedValue(body({ totalCount: 100 }))
+    await mountAt('/posts?category=FREE&keyword=abc')
+
+    wrapper.findComponent(ListPagination).vm.$emit('update:page', 2)
+    await flushPromises()
+
+    expect(router.currentRoute.value.query).toEqual({ category: 'FREE', keyword: 'abc', page: '2' })
+  })
+
+  it('[8] 뒤로 가기·앞으로 가기에서 검색창 글자가 주소의 검색어(없으면 빈칸)로 바뀐다', async () => {
+    await mountAt('/posts?keyword=abc')
+    expect(input().element.value).toBe('abc')
+
+    await search('xyz')
+    expect(input().element.value).toBe('xyz')
+
+    router.back()
+    await flushPromises()
+    expect(input().element.value).toBe('abc')
+
+    await router.push('/posts')
+    await flushPromises()
+    expect(input().element.value).toBe('')
+  })
+
+  it('[8] 검색하지 않고 친 글자는 분류를 바꾸거나 뒤로 가면 주소의 검색어로 돌아간다 (#702 리뷰)', async () => {
+    await mountAt('/posts?keyword=abc')
+    await router.push('/posts?category=FREE&keyword=abc')
+    await flushPromises()
+
+    await input().setValue('xyz')
+    await router.push('/posts?category=QUESTION&keyword=abc')
+    await flushPromises()
+    expect(input().element.value).toBe('abc')
+
+    await input().setValue('xyz')
+    router.back()
+    await flushPromises()
+    expect(input().element.value).toBe('abc')
+  })
+
+  it('[9] 분류나 검색어가 있으면 「검색 결과 N」, 없으면(틀린 값 포함) 「전체 N」이다', async () => {
+    get.mockResolvedValue(body({ totalCount: 1234 }))
+    const text = () => wrapper.text().replace(/\s+/g, ' ')
+
+    await mountAt('/posts?category=FREE')
+    expect(text()).toContain('검색 결과 1,234')
+
+    await router.push('/posts?keyword=abc')
+    await flushPromises()
+    expect(text()).toContain('검색 결과 1,234')
+
+    await router.push('/posts?category=free&keyword=%20')
+    await flushPromises()
+    expect(text()).toContain('전체 1,234')
+    expect(text()).not.toContain('검색 결과')
+  })
+})
+
+// FR-BOARD-02.6 빈 화면·오류 화면 (체크리스트 1~9, 2는 링크 주소만, 10은 사람 확인)
+describe('FR-BOARD-02.6 빈 화면·오류 화면', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(NOW)
+    get.mockReset()
+    get.mockResolvedValue(body())
+  })
+  afterEach(() => {
+    wrapper?.unmount()
+    wrapper = undefined
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  const input = () => wrapper.find('input[aria-label="게시판 검색"]')
+  const text = () => wrapper.text().replace(/\s+/g, ' ')
+  const button = (label) => wrapper.findAll('button, a').find((el) => el.text() === label)
+  const empty = (overrides = {}) => body({ items: [], totalCount: 0, ...overrides })
+
+  it('(02.6)[1][2] 조건 없이 글이 없으면 「아직 글이 없어요」와 /posts/new로 가는 「첫 글 쓰기」가 보이고 건수는 「전체 0」이다', async () => {
+    get.mockResolvedValue(empty())
+    await mountAt('/posts')
+
+    expect(text()).toContain('아직 글이 없어요')
+    expect(text()).toContain('전체 0')
+    expect(wrapper.find('li').exists()).toBe(false)
+    expect(wrapper.find('.v-pagination').exists()).toBe(false)
+    const write = button('첫 글 쓰기')
+    expect(write.element.tagName).toBe('A')
+    expect(write.attributes('href')).toBe('/posts/new')
+  })
+
+  it('(02.6)[3][4] 2쪽·분류·검색어에서 0건이면 「조건에 맞는 글이 없어요」, 「검색 초기화」는 조건을 모두 지우고 1쪽을 한 번 이동·다시 부른다', async () => {
+    get.mockResolvedValue(empty({ page: 2 }))
+    await mountAt('/posts?category=QUESTION&keyword=abc&page=2')
+
+    expect(text()).toContain('조건에 맞는 글이 없어요')
+    expect(text()).toContain('검색 결과 0')
+    expect(text()).not.toContain('아직 글이 없어요')
+    expect(input().element.value).toBe('abc')
+
+    const push = vi.spyOn(router, 'push')
+    get.mockClear()
+    get.mockResolvedValue(body())
+    await button('검색 초기화').trigger('click')
+    await flushPromises()
+
+    expect(push).toHaveBeenCalledTimes(1)
+    expect(router.currentRoute.value.fullPath).toBe('/posts')
+    expect(input().element.value).toBe('')
+    expect(get).toHaveBeenCalledTimes(1)
+    expect(get).toHaveBeenLastCalledWith('/posts', { params: { page: 1 } })
+    expect(wrapper.find('li').exists()).toBe(true)
+  })
+
+  it('(02.6)[3] 분류만 있어도 0건이면 「조건에 맞는 글이 없어요」다', async () => {
+    get.mockResolvedValue(empty())
+    await mountAt('/posts?category=FREE')
+
+    expect(text()).toContain('조건에 맞는 글이 없어요')
+    expect(button('검색 초기화')).toBeTruthy()
+  })
+
+  it('(02.6)[5][6] 쪽이 넘치면 「이 쪽에는 글이 없어요」, 쪽 줄 없음, 저절로 이동 없음. 「첫 쪽으로」는 page만 빼고 분류·검색어는 남긴다', async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    get.mockResolvedValue(body({ items: [], page: 9, totalCount: 45 }))
+    await mountAt('/posts?category=FREE&keyword=abc&page=9')
+
+    expect(text()).toContain('이 쪽에는 글이 없어요')
+    expect(text()).toContain('검색 결과 45')
+    expect(wrapper.find('.v-pagination').exists()).toBe(false)
+    expect(get).toHaveBeenCalledTimes(1)
+    expect(router.currentRoute.value.query).toEqual({ category: 'FREE', keyword: 'abc', page: '9' })
+
+    get.mockResolvedValue(body({ totalCount: 45 }))
+    await button('첫 쪽으로').trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.query).toEqual({ category: 'FREE', keyword: 'abc' })
+    expect(get).toHaveBeenLastCalledWith('/posts', {
+      params: { page: 1, category: 'FREE', keyword: 'abc' },
+    })
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0 })
+  })
+
+  it('(02.6)[7][9] 실패하면 「글 목록을 불러오지 못했어요」와 「다시 시도」가 보이고 건수·쪽 줄은 없고 검색창은 남는다', async () => {
+    get.mockRejectedValue(new Error('network'))
+    await mountAt('/posts')
+
+    expect(text()).toContain('글 목록을 불러오지 못했어요')
+    expect(button('다시 시도').attributes('disabled')).toBeUndefined()
+    expect(wrapper.text()).not.toContain('전체')
+    expect(wrapper.find('.v-pagination').exists()).toBe(false)
+    expect(wrapper.find('li').exists()).toBe(false)
+    expect(wrapper.find('h1').text()).toBe('게시판')
+    expect(input().exists()).toBe(true)
+  })
+
+  it('(02.6)[9] 빈 화면에서도 검색창이 남고 검색할 수 있다', async () => {
+    get.mockResolvedValue(empty())
+    await mountAt('/posts')
+
+    await input().setValue('abc')
+    await input().trigger('keydown.enter')
+    await flushPromises()
+
+    expect(router.currentRoute.value.query).toEqual({ keyword: 'abc' })
+  })
+
+  it('(02.6)[8] 「다시 시도」: 응답이 올 때까지 오류 안내를 두고 버튼이 막히고, 성공하면 목록이 보인다', async () => {
+    get.mockRejectedValueOnce(new Error('500'))
+    await mountAt('/posts?category=FREE')
+    const pending = deferred()
+    get.mockReturnValueOnce(pending.promise)
+
+    await button('다시 시도').trigger('click')
+    await flushPromises()
+
+    expect(get).toHaveBeenCalledTimes(2)
+    expect(get).toHaveBeenLastCalledWith('/posts', { params: { page: 1, category: 'FREE' } })
+    expect(text()).toContain('글 목록을 불러오지 못했어요')
+    expect(button('다시 시도').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('li').exists()).toBe(false)
+
+    pending.resolve(body())
+    await flushPromises()
+
+    expect(text()).not.toContain('글 목록을 불러오지 못했어요')
+    expect(wrapper.findAll('li')).toHaveLength(2)
+  })
+
+  it('(02.6)[8] 「다시 시도」가 또 실패하면 오류 안내가 남고 버튼이 다시 풀린다', async () => {
+    get.mockRejectedValue(new Error('500'))
+    await mountAt('/posts')
+    const pending = deferred()
+    get.mockReturnValueOnce(pending.promise)
+
+    await button('다시 시도').trigger('click')
+    await flushPromises()
+    expect(button('다시 시도').attributes('disabled')).toBeDefined()
+
+    pending.resolve(Promise.reject(new Error('500')))
+    await flushPromises()
+
+    expect(text()).toContain('글 목록을 불러오지 못했어요')
+    expect(button('다시 시도').attributes('disabled')).toBeUndefined()
+  })
+
+  it('(02.6)[8] 「다시 시도」 중 조건이 바뀌면(뒤로 가기 등) 버튼 막힘을 풀고 새 조건으로 부른다', async () => {
+    get.mockRejectedValueOnce(new Error('500'))
+    await mountAt('/posts')
+    get.mockReturnValueOnce(deferred().promise)
+    await button('다시 시도').trigger('click')
+    await flushPromises()
+    expect(button('다시 시도').attributes('disabled')).toBeDefined()
+
+    get.mockRejectedValueOnce(new Error('500'))
+    await router.push('/posts?page=2')
+    await flushPromises()
+
+    expect(get).toHaveBeenLastCalledWith('/posts', { params: { page: 2 } })
+    expect(button('다시 시도').attributes('disabled')).toBeUndefined()
+  })
+})

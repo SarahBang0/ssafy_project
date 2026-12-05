@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.company.mapper.CompanyProfileMapper">
+
+  <select id="findProfile" resultType="com.ssafy.bidalarm.company.dto.CompanyProfileRow">
+    SELECT id, name, business_no, region, industry
+    FROM company
+    WHERE id = #{companyId}
+  </select>
+
+  <update id="updateProfile">
+    UPDATE company
+    SET name = #{name}, business_no = #{businessNo}, region = #{region}, industry = #{industry}
+    WHERE id = #{companyId}
+  </update>
+
+  <select id="findLicenses" resultType="com.ssafy.bidalarm.company.dto.License">
+    SELECT license_code AS code, license_name AS name
+    FROM company_license
+    WHERE company_id = #{companyId}
+    ORDER BY id
+  </select>
+
+  <delete id="deleteLicenses">
+    DELETE FROM company_license WHERE company_id = #{companyId}
+  </delete>
+
+  <insert id="insertLicense">
+    INSERT INTO company_license (company_id, license_code, license_name)
+    VALUES (#{companyId}, #{code}, #{name})
+  </insert>
+</mapper>

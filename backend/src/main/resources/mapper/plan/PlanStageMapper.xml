@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.plan.mapper.PlanStageMapper">
+
+  <!-- 칸 옮기기 (FR-PLAN-01.4). 한 문장으로 회사·포기 조건까지 확인한다. 같은 칸이어도 매칭 행 수로 1을 돌려준다 -->
+  <update id="updateStage">
+    UPDATE watch
+    SET status = #{stage}, updated_by = #{memberId}
+    WHERE id = #{watchId} AND company_id = #{companyId} AND gave_up_at IS NULL
+  </update>
+
+  <!-- 0행일 때 이유 구분용. 그 회사의 찜이 없으면 행이 없어 null -->
+  <select id="findGaveUp" resultType="java.lang.Boolean">
+    SELECT CASE WHEN gave_up_at IS NULL THEN FALSE ELSE TRUE END
+    FROM watch
+    WHERE id = #{watchId} AND company_id = #{companyId}
+  </select>
+</mapper>

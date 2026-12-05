@@ -1,0 +1,32 @@
+import http from './http'
+
+// 인증 API (FR-USER-02.6)
+// Refresh 쿠키로 새 Access 토큰과 회원 정보를 받는다. 앱 시작 복구용이라 5초 안에 끝나지 않으면 실패로 본다.
+export function refresh() {
+  return http.post('/auth/refresh', null, { timeout: 5000 })
+}
+
+// 로그아웃 (FR-USER-02.10). POST /auth/logout. Refresh 쿠키만으로 동작하고 5초 안에 끝나지 않으면 실패로 본다.
+export function logout() {
+  return http.post('/auth/logout', null, { timeout: 5000 })
+}
+
+// 로그인 (FR-USER-02.9). 본문은 { email, password } 그대로, 결과는 { accessToken, member }.
+// 401 INVALID_CREDENTIALS · 400 INVALID_INPUT · 네트워크 오류는 ApiError로 던진다. timeout은 정하지 않는다.
+export function login({ email, password }) {
+  return http.post('/auth/login', { email, password })
+}
+
+// 이메일 중복 확인 (FR-USER-01.5). GET /auth/email-check?email=. 결과는 { available: true | false }.
+// 400 INVALID_INPUT · 500 · 네트워크 오류는 ApiError로 던진다. timeout은 정하지 않는다.
+export function checkEmail(email) {
+  return http.get('/auth/email-check', { params: { email } })
+}
+
+// 가입 (FR-USER-01.5). 본문은 { email, password, name, companyName } 네 칸 그대로(값을 가공하지 않는다).
+// 결과는 로그인과 같은 { accessToken, member }.
+// 400 INVALID_INPUT · 409 EMAIL_ALREADY_EXISTS · 500 · 네트워크 오류는 ApiError로 던진다.
+// timeout은 정하지 않는다: 서버는 저장했는데 화면만 실패로 보이는 일을 막기 위해서다.
+export function signup({ email, password, name, companyName }) {
+  return http.post('/auth/signup', { email, password, name, companyName })
+}

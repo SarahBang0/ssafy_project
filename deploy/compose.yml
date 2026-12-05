@@ -1,0 +1,104 @@
+# 배포 서버 한 대에서 화면·API·DB를 켠다 (OPS-01.2, D-82).
+# 비밀값과 주소는 같은 폴더의 .env에서 읽는다. 값이 빠지면 이름을 알려 주고 켜지지 않는다.
+name: bidalarm
+
+# 로그는 컨테이너마다 10MB 파일 3개까지
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '3'
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    logging: *logging
+    # 이미지 기본은 UTC다. 그대로 두면 DEFAULT CURRENT_TIMESTAMP가 9시간 어긋난다.
+    # 메모리 기본값(128MB)은 공고 테이블(270MB)보다 작아 조회할 때마다 디스크를 읽는다 (#580).
+    command: ['--default-time-zone=+09:00', '--innodb-buffer-pool-size=512M']
+    environment:
+      TZ: Asia/Seoul
+      # 없으면 mysql 명령이 schema.sql을 latin1로 읽어 한글 설명이 깨진다
+      LANG: C.UTF-8
+      MYSQL_DATABASE: bidalarm
+      MYSQL_USER: bidalarm
+      MYSQL_PASSWORD: ${DB_PASSWORD:?deploy/.env에 값이 없습니다}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?deploy/.env에 값이 없습니다}
+    volumes:
+      - db-data:/var/lib/mysql
+      # DB를 처음 만들 때만 실행된다. 그 뒤에 바뀐 것은 사람이 돌린다.
+      - ../backend/src/main/resources/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      # 처음 만드는 동안에는 TCP가 닫혀 있다. 127.0.0.1로 봐야 준비가 끝났는지 안다.
+      test: ['CMD', 'mysqladmin', 'ping', '-h', '127.0.0.1', '--silent']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 120s
+
+  app:
+    image: bidalarm-app
+    build: ../backend
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      TZ: Asia/Seoul
+      DB_URL: jdbc:mysql://db:3306/bidalarm?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+      DB_USERNAME: bidalarm
+      DB_PASSWORD: ${DB_PASSWORD:?deploy/.env에 값이 없습니다}
+      JWT_SECRET: ${JWT_SECRET:?deploy/.env에 값이 없습니다}
+      AUTH_COOKIE_SECURE: 'true'
+      DATA_GO_KR_SERVICE_KEY: ${DATA_GO_KR_SERVICE_KEY:?deploy/.env에 값이 없습니다}
+      # 초기 적재는 성공 이력이 있으면 건너뛰므로 켜 둔 채로 둔다. COLLECT_ENABLED=false는 자동 검사에서만 쓴다.
+      COLLECT_INITIALLOAD_ENABLED: ${COLLECT_ENABLED:-true}
+      COLLECT_INITIALLOAD_PRESPEC_ENABLED: ${COLLECT_ENABLED:-true}
+      COLLECT_SCHEDULE_ENABLED: ${COLLECT_ENABLED:-true}
+      # 저장된 공고의 변경 내역을 한 번 채울 때만 켠다 (배포.md 11단계). 켜 두면 앱을 켤 때마다 모두 다시 계산한다.
+      COLLECT_BIDCHANGE_BACKFILL_ENABLED: ${BID_CHANGE_BACKFILL:-false}
+      # 비어 있어도 앱은 켜진다. 비밀번호 찾기와 구글 로그인 화면이 생기면 넣는다.
+      APP_BASE_URL: https://${DOMAIN:?deploy/.env에 값이 없습니다}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: https://${DOMAIN}/auth/google/callback
+
+  nginx:
+    image: bidalarm-nginx
+    build:
+      context: ../frontend
+      additional_contexts:
+        conf: ./nginx
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      - app
+    ports:
+      - '80:80'
+      - '443:443'
+    environment:
+      TZ: Asia/Seoul
+      DOMAIN: ${DOMAIN}
+      NGINX_ENVSUBST_FILTER: DOMAIN
+    volumes:
+      - certs:/etc/letsencrypt:ro
+      - acme:/var/www/certbot:ro
+
+  certbot:
+    image: certbot/certbot:v5.10.0
+    restart: unless-stopped
+    logging: *logging
+    volumes:
+      - certs:/etc/letsencrypt
+      - acme:/var/www/certbot
+    # 12시간마다 연장할 때가 됐는지 본다. 받은 인증서가 없으면 아무것도 하지 않는다.
+    entrypoint: ['/bin/sh', '-c', 'trap exit TERM; while :; do certbot renew --quiet; sleep 12h & wait $$!; done']
+
+volumes:
+  db-data:
+  certs:
+  acme:

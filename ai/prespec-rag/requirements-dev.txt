@@ -1,0 +1,2 @@
+# 개발·검증용 (실행용 라이브러리는 requirements.txt)
+pytest==9.1.1

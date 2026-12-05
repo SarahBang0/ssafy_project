@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.company.mapper.CompanyConditionMapper">
+
+  <select id="findBudget" resultType="com.ssafy.bidalarm.company.dto.CompanyBudgetRow">
+    SELECT budget_min, budget_max, negotiation_only
+    FROM company
+    WHERE id = #{companyId}
+  </select>
+
+  <select id="findKeywords" resultType="com.ssafy.bidalarm.company.dto.CompanyKeywordRow">
+    SELECT type, keyword
+    FROM company_keyword
+    WHERE company_id = #{companyId}
+    ORDER BY id
+  </select>
+
+  <select id="findCategoryNames" resultType="java.lang.String">
+    SELECT category_name
+    FROM company_category
+    WHERE company_id = #{companyId}
+    ORDER BY id
+  </select>
+
+  <update id="updateBudget">
+    UPDATE company
+    SET budget_min = #{budgetMin}, budget_max = #{budgetMax}, negotiation_only = #{negotiationOnly}
+    WHERE id = #{companyId}
+  </update>
+
+  <delete id="deleteKeywords">
+    DELETE FROM company_keyword WHERE company_id = #{companyId}
+  </delete>
+
+  <delete id="deleteCategories">
+    DELETE FROM company_category WHERE company_id = #{companyId}
+  </delete>
+
+  <insert id="insertKeyword">
+    INSERT INTO company_keyword (company_id, type, keyword)
+    VALUES (#{companyId}, #{type}, #{keyword})
+  </insert>
+
+  <insert id="insertCategory">
+    INSERT INTO company_category (company_id, category_name)
+    VALUES (#{companyId}, #{categoryName})
+  </insert>
+</mapper>

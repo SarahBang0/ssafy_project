@@ -11,7 +11,7 @@
     -Params @{ inqryDiv = '1'; inqryBgnDt = '202610160000'; inqryEndDt = '202610162359' } -NumOfRows 10
 #>
 param(
-  [Parameter(Mandatory)] [ValidateSet('bid', 'scsbid', 'prespec')] [string] $Api,
+  [Parameter(Mandatory)] [ValidateSet('bid', 'scsbid', 'prespec', 'industry')] [string] $Api,
   [Parameter(Mandatory)] [string] $Operation,
   [Parameter(Mandatory)] [string] $Label,
   [hashtable] $Params = @{},
@@ -26,6 +26,7 @@ $baseUrls = @{
   bid     = 'https://apis.data.go.kr/1230000/ad/BidPublicInfoService'
   scsbid  = 'https://apis.data.go.kr/1230000/as/ScsbidInfoService'
   prespec = 'https://apis.data.go.kr/1230000/ao/HrcspSsstndrdInfoService'
+  industry = 'https://apis.data.go.kr/1230000/ao/IndstrytyBaseLawrgltInfoService'
 }
 
 # .env 에서 키 읽기 (값은 출력하지 않는다)

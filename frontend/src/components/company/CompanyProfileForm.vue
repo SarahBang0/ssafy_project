@@ -1,0 +1,314 @@
+<script setup>
+// FR-USER-03.12·03.13 회사 프로필 4칸 폼 (회사명·사업자번호·소재 지역 두 칸·업종)과 저장.
+// 칸 글자는 처음 한 번 불러온 프로필로 채운다. 지역만 목록(regions)이 준비되는 때마다 불러온 region으로 두 칸을 다시 채운다
+// (목록이 프로필보다 늦거나 「다시 시도」로 늦게 와도 같은 값). 다른 칸은 건드리지 않는다.
+// 저장(03.13): 검사(회사명 → 사업자번호 → 업종, 오류는 모두 보이고 첫 오류 칸에 포커스) → saveProfile 한 번
+// → 성공하면 응답으로 칸을 다시 채우고 헤더 회사명을 바꾼 뒤, 주소에 from=signup이 있으면 /company/conditions로 간다.
+// 보유 면허(03.14): 칩 목록(licenses)을 처음 한 번 불러온 프로필로 채우고, 저장 때 코드만 칩 순서대로 보낸다. 성공하면 응답 licenses로 칩을 다시 채운다.
+import { onBeforeUnmount, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useDisplay } from 'vuetify'
+
+import { saveProfile } from '@/api/companies'
+import LicenseField from '@/components/company/LicenseField.vue'
+import RegionField from '@/components/company/RegionField.vue'
+import { useAuthStore } from '@/stores/auth'
+import {
+  formatBusinessNo,
+  joinRegion,
+  readBusinessNo,
+  readIndustry,
+  splitRegion,
+} from '@/utils/companyProfileForm'
+import { validateSignupCompanyName } from '@/utils/signupRules'
+
+// 서버가 준 면허 [{ code, name }]에서 두 키만 칩으로 쓴다 (없으면 칩 없음)
+function readLicenses(list) {
+  return (list ?? []).map(({ code, name }) => ({ code, name }))
+}
+
+const INVALID_ERROR = '입력한 내용을 다시 확인해 주세요'
+const FORBIDDEN_ERROR = '대표만 수정할 수 있어요'
+const TRY_LATER = '잠시 후 다시 시도해 주세요'
+
+const props = defineProps({
+  // 불러온 프로필 (6키 객체)
+  profile: { type: Object, required: true },
+  // 지역 목록 [{ name, districts }]와 불러오기 상태 (프로필과 따로 부른다)
+  regions: { type: Array, default: () => [] },
+  // 'loading' | 'ready' | 'error'
+  regionsPhase: { type: String, default: 'loading' },
+  regionsRetrying: { type: Boolean, default: false },
+})
+
+defineEmits(['retry-regions'])
+
+const router = useRouter()
+const route = useRoute()
+const auth = useAuthStore()
+const { smAndDown } = useDisplay()
+
+const name = ref(props.profile.name ?? '')
+const businessNo = ref(formatBusinessNo(props.profile.businessNo))
+const industry = ref(props.profile.industry ?? '')
+const licenses = ref(readLicenses(props.profile.licenses))
+
+// 불러온 region 원래 값 (목록을 못 불러온 채 저장하면 이 값을 그대로 보낸다, 정한 것 25번). 저장에 성공하면 응답 값으로 바뀐다.
+const originalRegion = ref(props.profile.region ?? null)
+const province = ref(null)
+const district = ref(null)
+// 목록에 없는 불러온 지역이면 그 글자 (시·도를 고르면 지운다, 정한 것 35번). 목록이 준비된 뒤에만 판정한다.
+const missingRegion = ref(null)
+
+watch(
+  () => props.regionsPhase,
+  (phase) => {
+    if (phase !== 'ready') return
+    const split = splitRegion(originalRegion.value, props.regions)
+    province.value = split.province
+    district.value = split.district
+    missingRegion.value = split.missing ? originalRegion.value : null
+  },
+  { immediate: true },
+)
+
+const nameField = ref(null)
+const businessNoField = ref(null)
+const industryField = ref(null)
+
+const nameError = ref('')
+const businessNoError = ref('')
+const industryError = ref('')
+const formError = ref('')
+const saved = ref(false)
+const saving = ref(false)
+let unmounted = false
+
+onBeforeUnmount(() => {
+  unmounted = true
+})
+
+// 사람이 칸을 고칠 때만 부른다 (저장 뒤 칸을 다시 채우는 것은 해당 없음). 그 칸 문구·폼 오류·「저장했어요」를 지운다.
+const fieldErrors = { name: nameError, businessNo: businessNoError, industry: industryError }
+function edit(field) {
+  if (field) fieldErrors[field].value = ''
+  formError.value = ''
+  saved.value = false
+}
+
+function pickProvince(value) {
+  province.value = value
+  district.value = null
+  missingRegion.value = null
+  edit()
+}
+
+function pickDistrict(value) {
+  district.value = value
+  edit()
+}
+
+// 보낼 지역: 목록이 준비되지 않았으면(부르는 중·실패) 불러온 값 그대로, 준비됐으면 두 칸 값을 합친다
+// (35번 안내가 뜬 채 고르지 않았으면 두 칸이 비어 null)
+function regionToSend() {
+  if (props.regionsPhase !== 'ready') return originalRegion.value
+  return joinRegion(province.value, district.value)
+}
+
+// 폼 오류 문구 (서버 message는 쓰지 않는다)
+function failureMessage(error) {
+  if (error?.status === 403 && error?.code === 'FORBIDDEN') return FORBIDDEN_ERROR
+  if (error?.status === 400 && error?.code === 'INVALID_INPUT') return INVALID_ERROR
+  return TRY_LATER
+}
+
+// 저장 성공: 응답(GET과 같은 모양)으로 칸을 다시 채우고 헤더 회사명을 응답 name으로 바꾼다
+function applySaved(result) {
+  name.value = result.name ?? ''
+  businessNo.value = formatBusinessNo(result.businessNo)
+  industry.value = result.industry ?? ''
+  originalRegion.value = result.region ?? null
+  licenses.value = readLicenses(result.licenses)
+  if (props.regionsPhase === 'ready') {
+    const split = splitRegion(originalRegion.value, props.regions)
+    province.value = split.province
+    district.value = split.district
+    missingRegion.value = split.missing ? originalRegion.value : null
+  }
+  if (auth.member) auth.setMember({ ...auth.member, companyName: result.name })
+}
+
+async function save() {
+  if (saving.value) return
+  formError.value = ''
+  saved.value = false
+
+  // 검사: 오류는 모두 동시에 보이고, 화면 순서(회사명 → 사업자번호 → 업종)의 첫 오류 칸에 포커스한다
+  nameError.value = validateSignupCompanyName(name.value) ?? ''
+  const business = readBusinessNo(businessNo.value)
+  businessNoError.value = business.error ?? ''
+  const industryResult = readIndustry(industry.value)
+  industryError.value = industryResult.error ?? ''
+  if (nameError.value) return nameField.value?.focus()
+  if (businessNoError.value) return businessNoField.value?.focus()
+  if (industryError.value) return industryField.value?.focus()
+
+  saving.value = true
+  let result
+  try {
+    result = await saveProfile({
+      name: name.value.trim(),
+      businessNo: business.value,
+      region: regionToSend(),
+      industry: industryResult.value,
+      licenses: licenses.value.map(({ code }) => ({ code })),
+    })
+  } catch (error) {
+    if (unmounted) return
+    saving.value = false
+    // 401은 인터셉터가 재발급하고 실패하면 스토어를 비우고 로그인으로 보낸다. 그 경우(로그인 상태가 빔)는 문구를 띄우지 않는다.
+    // 재발급은 됐는데 다시 보낸 요청이 또 401이면 로그인 상태가 그대로라 일반 실패와 같이 보인다.
+    if (error?.status === 401 && !auth.isLoggedIn) return
+    formError.value = failureMessage(error)
+    return
+  }
+  // 요청 중에 화면을 떠났으면 칸을 채우지도 이동하지도 않는다 (저장은 그대로 됐다)
+  if (unmounted) return
+  saving.value = false
+  applySaved(result)
+  // 가입 직후(from=signup)만 내 조건으로 보낸다. 그 밖은 화면에 남아 「저장했어요」를 보인다 (정한 것 33번)
+  if (route?.query?.from === 'signup') router.push('/company/conditions')
+  else saved.value = true
+}
+
+defineExpose({ name, businessNo, industry, province, district, missingRegion, originalRegion })
+</script>
+
+<template>
+  <v-card variant="outlined" class="pa-6">
+    <!-- 폼 제출은 쓰지 않는다 (저장은 버튼 클릭으로만 부른다, 정한 것 28번) -->
+    <form novalidate @submit.prevent>
+      <div class="mb-6">
+        <label for="company-name" class="d-block text-body-2 font-weight-medium mb-2">
+          회사명 *
+        </label>
+        <v-text-field
+          id="company-name"
+          ref="nameField"
+          v-model="name"
+          type="text"
+          variant="outlined"
+          density="comfortable"
+          hide-details
+          autocomplete="off"
+          :readonly="saving"
+          :error="Boolean(nameError)"
+          :aria-invalid="Boolean(nameError)"
+          :aria-describedby="nameError ? 'company-name-error' : undefined"
+          @update:model-value="edit('name')"
+        />
+        <p v-if="nameError" id="company-name-error" class="text-caption text-error mt-1 mb-0">
+          {{ nameError }}
+        </p>
+      </div>
+      <div class="mb-6">
+        <label for="company-business-no" class="d-block text-body-2 font-weight-medium mb-2">
+          사업자번호 (선택)
+        </label>
+        <v-text-field
+          id="company-business-no"
+          ref="businessNoField"
+          v-model="businessNo"
+          type="text"
+          placeholder="000-00-00000"
+          inputmode="numeric"
+          variant="outlined"
+          density="comfortable"
+          hide-details
+          autocomplete="off"
+          :readonly="saving"
+          :error="Boolean(businessNoError)"
+          :aria-invalid="Boolean(businessNoError)"
+          :aria-describedby="businessNoError ? 'company-business-no-error' : undefined"
+          @update:model-value="edit('businessNo')"
+        />
+        <p
+          v-if="businessNoError"
+          id="company-business-no-error"
+          class="text-caption text-error mt-1 mb-0"
+        >
+          {{ businessNoError }}
+        </p>
+      </div>
+      <RegionField
+        class="mb-6"
+        id-base="company-region"
+        :province="province"
+        :district="district"
+        :regions="regions"
+        :loading="regionsPhase === 'loading'"
+        :failed="regionsPhase === 'error'"
+        :retrying="regionsRetrying"
+        :missing-region="missingRegion"
+        :saved-region="originalRegion"
+        :disabled="saving"
+        @update:province="pickProvince"
+        @update:district="pickDistrict"
+        @retry="$emit('retry-regions')"
+      />
+      <div>
+        <label for="company-industry" class="d-block text-body-2 font-weight-medium mb-2">
+          업종
+        </label>
+        <v-text-field
+          id="company-industry"
+          ref="industryField"
+          v-model="industry"
+          type="text"
+          placeholder="예: 소프트웨어 개발"
+          variant="outlined"
+          density="comfortable"
+          hide-details
+          autocomplete="off"
+          :readonly="saving"
+          :error="Boolean(industryError)"
+          :aria-invalid="Boolean(industryError)"
+          :aria-describedby="industryError ? 'company-industry-error' : undefined"
+          @update:model-value="edit('industry')"
+        />
+        <p
+          v-if="industryError"
+          id="company-industry-error"
+          class="text-caption text-error mt-1 mb-0"
+        >
+          {{ industryError }}
+        </p>
+      </div>
+      <LicenseField
+        v-model="licenses"
+        class="mt-6"
+        input-id="company-licenses"
+        :disabled="saving"
+        @update:model-value="edit()"
+      />
+      <!-- 폼 오류는 버튼 위 한 줄. 버튼은 카드 오른쪽 아래, 「저장했어요」는 그 왼쪽 (360px는 버튼이 가로 꽉 참) -->
+      <p v-if="formError" role="alert" class="text-body-2 text-error mt-4 mb-0">{{ formError }}</p>
+      <div class="d-flex align-center justify-end flex-wrap ga-3 mt-6">
+        <span v-if="saved" role="status" class="text-body-2 text-success">저장했어요</span>
+        <!-- mousedown 기본 동작을 막아 누를 때 입력 칸이 blur되지 않게 한다 (내 조건 화면과 같다) -->
+        <v-btn
+          type="button"
+          color="grey-darken-4"
+          rounded="pill"
+          size="large"
+          :block="smAndDown"
+          :loading="saving"
+          @mousedown.prevent
+          @click="save"
+        >
+          저장
+        </v-btn>
+      </div>
+    </form>
+  </v-card>
+</template>

@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.bid.mapper.BidSearchMapper">
+
+  <sql id="searchFrom">
+    FROM bid_notice bn
+    LEFT JOIN bid_notice f ON f.bid_no = bn.bid_no AND f.bid_ord = '000'
+  </sql>
+
+  <sql id="searchWhere">
+    WHERE <include refid="com.ssafy.bidalarm.bid.mapper.BidNoticeMapper.latestOrdOnly"><property name="alias" value="bn"/></include>
+      AND bn.status = 'ACTIVE'
+    <if test="!includeClosed">
+      AND (bn.close_at IS NULL OR bn.close_at &gt;= #{now})
+    </if>
+    <if test="keywords != null">
+      <foreach collection="keywords" item="w">
+        AND LOWER(bn.title) LIKE CONCAT('%', LOWER(#{w}), '%') ESCAPE '!'
+      </foreach>
+    </if>
+    <if test="agency != null">
+      AND LOWER(bn.demand_agency_name) LIKE CONCAT('%', LOWER(#{agency}), '%') ESCAPE '!'
+    </if>
+    <if test="minPrice != null">
+      AND (<include refid="displayPrice"/>) &gt;= #{minPrice}
+    </if>
+    <if test="maxPrice != null">
+      AND (<include refid="displayPrice"/>) &lt;= #{maxPrice}
+    </if>
+    <if test="closeFromAt != null">
+      AND bn.close_at &gt;= #{closeFromAt}
+    </if>
+    <if test="closeToBefore != null">
+      AND bn.close_at &lt; #{closeToBefore}
+    </if>
+    <if test="category != null">
+      AND LOWER(bn.category_mid_name) = LOWER(#{category})
+    </if>
+    <if test="negotiationCode != null">
+      AND bn.award_method_code = #{negotiationCode}
+    </if>
+  </sql>
+
+  <sql id="displayPrice">
+    CASE WHEN bn.estimated_price &gt; 1 THEN bn.estimated_price
+         WHEN bn.budget_amount &gt; 1 THEN bn.budget_amount
+         ELSE NULL END
+  </sql>
+
+  <select id="count" resultType="long">
+    SELECT COUNT(*)
+    <include refid="searchFrom"/>
+    <include refid="searchWhere"/>
+  </select>
+
+  <select id="find" resultType="com.ssafy.bidalarm.bid.domain.BidNotice">
+    SELECT bn.id, bn.bid_no, bn.bid_ord, bn.status, bn.notice_kind, bn.is_renotice, bn.prev_bid_no,
+      bn.title, bn.demand_agency_code, bn.demand_agency_name, bn.notice_agency_code,
+      bn.notice_agency_name, bn.estimated_price, bn.budget_amount, bn.noticed_at, bn.close_at,
+      bn.open_at, bn.registered_at, bn.contract_method, bn.award_method_code,
+      bn.award_method_name, bn.category_no, bn.category_name, bn.category_lrg_name,
+      bn.category_mid_name, bn.detail_url, bn.collected_at
+    <include refid="searchFrom"/>
+    <include refid="searchWhere"/>
+    <choose>
+      <when test="sort.name() == 'CLOSE_AT'">
+        ORDER BY CASE WHEN bn.close_at IS NULL THEN 2 WHEN bn.close_at &gt;= #{now} THEN 0 ELSE 1 END ASC,
+          CASE WHEN bn.close_at &gt;= #{now} THEN bn.close_at END ASC,
+          CASE WHEN bn.close_at &lt; #{now} THEN bn.close_at END DESC,
+          bn.bid_no ASC
+      </when>
+      <when test="sort.name() == 'PRICE'">
+        ORDER BY (<include refid="displayPrice"/>) IS NULL ASC, (<include refid="displayPrice"/>) DESC, bn.bid_no ASC
+      </when>
+      <otherwise>
+        ORDER BY (f.noticed_at IS NULL) ASC, f.noticed_at DESC, bn.bid_no ASC
+      </otherwise>
+    </choose>
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+</mapper>

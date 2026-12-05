@@ -1,0 +1,66 @@
+# CI: PR이 올라올 때마다 GitHub의 깨끗한 컴퓨터에서 백엔드·프론트를 검사한다 (#16).
+# 결과는 PR 화면에 ✅/❌로 붙는다. 실패하면 "Details"에서 어느 단계가 왜 실패했는지 본다.
+
+name: CI
+
+# 언제 돌릴까
+on:
+  pull_request: # 모든 PR마다 (쌓은 PR처럼 대상이 작업 브랜치여도, D-48)
+  push:
+    branches: [develop] # 머지된 뒤 develop에서도 한 번 더 (PR 둘이 각각은 통과해도 합치면 깨질 수 있다)
+
+# CI가 쓰는 GitHub 토큰은 레포를 읽기만 한다 (코드를 바꾸거나 PR에 글을 쓸 수 없게)
+permissions:
+  contents: read
+
+# 같은 PR에 새로 push하면 이전 검사는 취소한다 (무료 사용 시간 아끼기).
+# develop push는 실행마다 그룹이 달라(run_id) 서로 취소하지 않는다: 머지가 연달아 일어나도 머지 커밋마다 끝까지 검사한다.
+# (그룹이 같으면 GitHub는 대기 중인 실행을 하나만 남기고 이전 대기분을 취소한다)
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # 백엔드와 프론트는 서로 다른 컴퓨터에서 동시에 돈다
+  backend:
+    name: 백엔드 (테스트·포맷)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      # 1. 레포 코드 받기
+      - uses: actions/checkout@v7
+      # 2. JDK 17 설치 (프로젝트 기준 JDK, D-18. 빈 컴퓨터라 직접 깔아야 한다)
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      # 3. Gradle 준비 + 받은 라이브러리 캐시 (다음 실행부터 빨라진다)
+      - uses: gradle/actions/setup-gradle@v6
+      # 4. 테스트 + 포맷 검사 (backend/CLAUDE.md 「테스트」와 같은 명령)
+      - run: ./gradlew test spotlessCheck
+
+  frontend:
+    name: 프론트 (검사·테스트·빌드)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      # 1. 레포 코드 받기
+      - uses: actions/checkout@v7
+      # 2. Node 24 설치 + npm 캐시 (package-lock.json이 같으면 다시 받지 않는다)
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      # 3. lock 파일 그대로 설치 (모두가 같은 버전을 쓰는지 확인)
+      - run: npm ci
+      # 4. 린트·포맷 검사만 (자동 수정 없음. 고치려면 각자 npm run format → npm run lint)
+      - run: npm run check
+      # 5. 테스트
+      - run: npm test
+      # 6. 배포용 빌드가 되는지
+      - run: npm run build

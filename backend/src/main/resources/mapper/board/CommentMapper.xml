@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.board.mapper.CommentMapper">
+
+  <sql id="columns">
+    cm.id, cm.post_id AS postId, cm.parent_id AS parentId, cm.content,
+    cm.member_id AS memberId, m.status AS memberStatus,
+    c.id AS companyId, c.name AS companyName,
+    cm.deleted_at AS deletedAt, cm.created_at AS createdAt, cm.updated_at AS updatedAt
+  </sql>
+
+  <sql id="visibleTop">
+    cm.post_id = #{postId} AND cm.parent_id IS NULL
+    AND (cm.deleted_at IS NULL
+         OR EXISTS (SELECT 1 FROM comment r WHERE r.parent_id = cm.id AND r.deleted_at IS NULL))
+  </sql>
+
+  <select id="findTopLevel" resultType="com.ssafy.bidalarm.board.dto.CommentRow">
+    SELECT <include refid="columns"/>
+    FROM comment cm
+    JOIN member m ON m.id = cm.member_id
+    JOIN company c ON c.id = m.company_id
+    WHERE <include refid="visibleTop"/>
+    ORDER BY cm.created_at, cm.id
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+
+  <select id="countTopLevel" resultType="long">
+    SELECT COUNT(*) FROM comment cm WHERE <include refid="visibleTop"/>
+  </select>
+
+  <select id="countAlive" resultType="long">
+    SELECT COUNT(*) FROM comment cm WHERE cm.post_id = #{postId} AND cm.deleted_at IS NULL
+  </select>
+
+  <select id="findReplies" resultType="com.ssafy.bidalarm.board.dto.CommentRow">
+    SELECT <include refid="columns"/>
+    FROM comment cm
+    JOIN member m ON m.id = cm.member_id
+    JOIN company c ON c.id = m.company_id
+    WHERE cm.deleted_at IS NULL AND cm.parent_id IN
+    <foreach collection="parentIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    ORDER BY cm.created_at, cm.id
+  </select>
+
+  <select id="findById" resultType="com.ssafy.bidalarm.board.dto.CommentRow">
+    SELECT <include refid="columns"/>
+    FROM comment cm
+    JOIN member m ON m.id = cm.member_id
+    JOIN company c ON c.id = m.company_id
+    WHERE cm.id = #{id}
+  </select>
+
+  <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+    INSERT INTO comment (post_id, parent_id, member_id, content, created_at, updated_at)
+    VALUES (#{postId}, #{parentId}, #{memberId}, #{content}, #{now}, #{now})
+  </insert>
+
+  <update id="update">
+    UPDATE comment
+    SET content = #{content}, updated_at = #{now}
+    WHERE id = #{commentId} AND member_id = #{memberId} AND deleted_at IS NULL
+  </update>
+
+  <update id="softDelete">
+    UPDATE comment
+    SET deleted_at = #{now}, content = ''
+    WHERE id = #{commentId} AND member_id = #{memberId} AND deleted_at IS NULL
+  </update>
+</mapper>

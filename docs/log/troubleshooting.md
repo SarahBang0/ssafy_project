@@ -1,0 +1,139 @@
+# 트러블슈팅 기록
+
+`/troubleshoot`가 해결한 문제를 아래 형식으로 **맨 아래에 추가**한다. 사실만 쓰고, 없는 수치를 만들지 않는다.
+포트폴리오·발표·면접의 핵심 재료다. 기존 기록은 고치지 않는다 (`merge=union`).
+
+```
+## [제목: 결과가 드러나게] (YYYY-MM-DD, 작성자, ID)
+- 문제 상황: 언제, 무엇이, 어떤 영향
+- 원인: 근거와 함께 (코드, API 응답 특성 등)
+- 시도한 방법: 안 된 것도 이유와 함께
+- 해결: 무엇을 어떻게 바꿨는지 (커밋·PR 링크)
+- 배운 점 / 수치 변화: Before → After (측정 없으면 "측정 없음")
+```
+
+---
+
+## GitHub가 `merge=union`을 무시해 backlog 줄 추가가 충돌한 문제 → 작업 브랜치에서 develop을 로컬 머지해 해결 (2026-11-24, 김예진, -)
+- 문제 상황: 2026-11-24 17:38에 PR #6(`docs/backlog.md`에 1줄 추가)을 develop에 머지하자,
+  같은 파일 표 맨 아래에 2줄을 추가한 PR #4가 GitHub에서 충돌(CONFLICTING)로 바뀌어 머지 버튼이 막혔다.
+  두 사람이 줄을 "추가만" 하는 파일이라 충돌하지 않을 거라고 여긴 곳이었다.
+- 원인: `.gitattributes`의 `docs/backlog.md merge=union`은 로컬 git이 머지할 때만 쓰는 설정이다.
+  GitHub의 머지 판정과 머지 버튼은 이 설정을 적용하지 않아, 양쪽이 같은 위치(표 마지막 줄 뒤)에 줄을 넣으면 일반 충돌로 본다.
+  근거: 같은 두 커밋을 로컬 `git merge-tree --write-tree origin/develop origin/chore/harness-stage2`로 시험 머지하면 충돌 없음,
+  GitHub `gh pr view 4 --json mergeable`은 `CONFLICTING`.
+- 시도한 방법: 로컬 시험 머지(`git merge-tree`)로 먼저 확인했지만 union 설정 때문에 "충돌 없음"으로 나와 GitHub 상태와 달랐다.
+  로컬 시험 머지로는 GitHub 충돌을 미리 알 수 없다. union 설정이 GitHub에서도 동작하는지는 확인하지 않은 상태였다.
+- 해결: PR #4 작업 브랜치에서 develop을 로컬로 머지(`git merge origin/develop`, 커밋 f0a4328, 방지은)하고 push했다.
+  로컬 git이 union으로 양쪽 줄을 모두 남겨 충돌 없이 머지됐고, PR #4는 `MERGEABLE`로 바뀌어 18:06에 merge commit(2f88689)으로 머지됐다.
+- 배운 점 / 수치 변화:
+  - GitHub 상태 CONFLICTING → MERGEABLE. backlog 3줄(#4의 2줄 + #6의 1줄) 모두 보존, 충돌 표시 0개.
+    충돌 발생(17:38)부터 해결 커밋(17:46)까지 약 8분.
+  - `merge=union`은 GitHub에서 충돌을 막지 못하고, 로컬에서 풀 때만 손을 덜어 준다.
+    같은 설정을 쓰는 `docs/log/*.md`(작업 로그·트러블슈팅)도 두 PR이 동시에 줄을 추가하면 똑같이 충돌한다.
+  - 충돌 여부는 로컬 시험 머지가 아니라 GitHub PR 상태(`gh pr view --json mergeable`)로 확인한다.
+  - 같은 이유로 작업 로그를 PR당 한 행 → 작업자마다 하루 한 행으로 바꿔 충돌을 줄였다.
+    같은 날 둘이 각자 마지막 PR에 행을 넣으면 여전히 날 수 있어, 없앤 것은 아니다.
+- 면접 꼬리 질문:
+  - union 머지가 뭐고 왜 GitHub에서는 안 됐나? → 충돌 나는 줄을 양쪽 다 남기는 git 내장 머지 방식이다.
+    `.gitattributes`를 읽는 로컬 git 머지에서만 적용되고, GitHub 서버의 머지 판정은 일반 3-way 머지를 한다.
+  - 같은 파일에 둘이 줄을 추가하는 구조를 피할 수는 없었나? → 사람별·PR별로 파일을 나누는 대안이 있다.
+    모아 보기 쉬운 것과 충돌 사이의 균형이고, 해결 절차(로컬 머지)가 짧아서 유지했다.
+  - 충돌을 미리 알 방법은? → PR이 열려 있는 동안 GitHub mergeable 상태를 보고, 오래 열린 PR에는 develop을 주기적으로 머지한다.
+
+## GitHub가 `merge=union`을 무시해 하루 10번 충돌·결정 목록 순서가 뒤집힌 문제 → GitHub식 시험 머지로 미리 찾고 머지 순서를 정해 줄임 (2026-11-25, 김예진, -)
+- 문제 상황: 11/25 하루에 PR 17개(#10~#14, #20~#25, #27~#32)를 develop에 머지했다.
+  먼저 머지된 PR과 같은 기록 파일(`docs/backlog.md`·`docs/log/harness-changelog.md`·`docs/decisions/README.md`) 끝에 줄을 넣은 PR은 GitHub에서 CONFLICTING이 됐다.
+  작업 브랜치에서 develop을 받아 충돌을 푼 커밋이 10개다 (b3a7d2f·1902043·417330d·b853f70·34412be·6c3e210·c98cf40·8bb47b2·5f923bb·ff3ab8e). develop 받기 11개 중 0c92874(CI 실행용)만 충돌이 없었다. 그때마다 CI와 리뷰를 다시 했다.
+  여기에 두 가지가 더 생겼다. ① 로컬에서 풀면 결정 목록 줄 순서가 뒤집혔다 (PR #14: D-20 줄이 D-18 위로, 417330d에서 손으로 옮김).
+  ② union이 아닌 `docs/features.md`는 손으로 풀어야 했다 (PR #29: #31의 FR-MATCH-01 행과 #29의 WATCH·PLAN 5행).
+- 원인: union은 로컬 git만 쓰고 GitHub 머지 판정은 쓰지 않는다 (11/24 기록과 같다).
+  순서 뒤집힘은 union이 겹친 자리에 "내 쪽 줄 → 상대 쪽 줄" 순서로 둘 다 남기기 때문이다.
+  작업 브랜치에서 develop을 받으면 내 PR 줄이 develop에 먼저 들어간 줄보다 위에 온다. 번호순 정렬은 하지 않는다.
+- 시도한 방법:
+  - 11/24에는 로컬 시험 머지(`git merge-tree`)에 union이 적용돼 "충돌 없음"이 나왔다. 그래서 GitHub 상태를 미리 알 수 없었다.
+  - 충돌이 날 때마다 나중 PR에서 develop을 받아 풀었다. PR 여러 개가 함께 열려 있으면, 머지 순서에 따라 develop 받기가 늘었다.
+- 해결:
+  - `.gitattributes`를 빈 트리에서 읽게 해서, GitHub와 같은 결과를 로컬에서 냈다:
+    `E=$(git hash-object -t tree /dev/null); git --attr-source=$E merge-tree --write-tree --name-only A B`.
+    결과 트리를 `git commit-tree`로 커밋으로 만들어 이어 붙이면, "A → B → C" 순서별 충돌도 확인할 수 있다.
+  - 예측이 맞았다: 13:44에 시험 머지로 "#22 다음 #24 충돌"을 찾았고, #22 머지(13:55) 뒤 GitHub도 #24를 CONFLICTING으로 표시했다(13:56).
+  - 머지 순서를 미리 정했다: #20·#23·#24는 #23을 먼저 머지하면 #24와 #20이 develop을 한 번씩 받아야 했다.
+    그래서 #20 → #24 → #23 순서로 머지했고, #23만 develop을 한 번 받았다 (c98cf40).
+  - develop을 받은 뒤에는 결정 목록이 번호순인지 확인한다 (417330d, #29의 D-26 → D-27).
+- 배운 점 / 수치 변화:
+  - 충돌 자체는 없어지지 않았다 (11/25 develop 받기 10번). 바뀐 것은 GitHub 상태를 기다리지 않고 머지 전에 어느 PR이 충돌할지 아는 것이다.
+  - PR 3개(#20·#23·#24) 기준 develop 받기: 순서를 정하지 않으면 최대 2번 → 정해서 1번.
+  - union이 덜어 주는 수고는 "로컬에서 풀 때 양쪽 줄을 남기는 것"뿐이다. 줄 순서는 사람이 확인해야 한다.
+  - 남은 대안(정하지 않음): 결정 목록을 파일 목록에서 만들기, 기록을 사람·PR별 파일로 나누기.
+- 면접 꼬리 질문:
+  - union이 왜 줄 순서를 뒤집나? → 충돌한 자리에 내 쪽 줄 다음 상대 쪽 줄을 그대로 붙일 뿐 내용(번호)은 모른다. 정렬은 사람이 본다.
+  - `--attr-source`로 무엇을 확인했나? → `.gitattributes`가 없는 상태로 머지하게 해 GitHub 서버와 같은 3-way 결과를 로컬에서 재현했고,
+    실제 GitHub 상태(#24 CONFLICTING)와 비교해 예측이 맞는 것을 확인했다.
+
+## develop 첫 CI가 Gradle 다운로드 시간 초과로 실패한 문제 → 캐시가 브랜치마다 따로라는 것을 확인하고 실패한 작업만 다시 실행 (2026-11-25, 김예진, -)
+- 문제 상황: 11/25 11:40에 CI 워크플로 PR #21(#16)을 develop에 머지했다. 직후 develop의 첫 CI에서 백엔드 작업이 22초 만에 실패했다.
+  같은 내용이 PR 브랜치에서는 통과했고, 프론트 작업도 통과했다.
+  오류: `Downloading from https://services.gradle.org/distributions/gradle-8.14.3-bin.zip failed: timeout (10000ms)`.
+- 원인: GitHub Actions 캐시는 만든 브랜치마다 따로 보인다. PR 실행은 기준 브랜치(develop)의 캐시를 쓸 수 있지만, develop은 PR 브랜치에서 만든 캐시를 쓰지 못한다.
+  develop 첫 실행이라 `gradle/actions/setup-gradle` 캐시가 비어 있었고, Gradle 배포본을 새로 받아야 했다.
+  그 다운로드가 `backend/gradle/wrapper/gradle-wrapper.properties`의 `networkTimeout=10000`(10초)을 넘겼다. 코드가 아니라 다운로드 문제다.
+- 시도한 방법: 코드·설정은 바꾸지 않고 "Re-run failed jobs"로 백엔드 작업만 다시 돌렸다 (실행 45534667899의 2회차).
+  `networkTimeout`을 늘리는 방법은 백엔드 파일이라 지은 판단으로 남겼고, 바꾸지 않았다.
+- 해결: 2회차에서 백엔드 ✅. 이 실행으로 develop에 캐시가 생겨, 이후 develop 실행은 캐시를 쓴다.
+- 배운 점 / 수치 변화:
+  - 백엔드 작업: 1회차 22초 실패 → 2회차 1분 12초 성공 (캐시 없이 다 받음) → 이후 11/25 develop 실행 11건 중 10건 28~44초, 1건(13:55) 79초 (캐시 사용).
+  - 캐시는 "어느 브랜치에서 만들었나"에 따라 보이는 범위가 다르다. 새 장기 브랜치(develop·main)의 첫 실행은 캐시가 없어 느리고, 네트워크 실패에 약하다.
+  - 다운로드·연결 오류(`timeout`, `Downloading … failed`)면 코드를 고치지 말고 실패한 작업 재실행부터 한다.
+- 면접 꼬리 질문:
+  - 캐시가 왜 브랜치마다 따로인가? → 한 PR의 캐시가 다른 브랜치를 오염시키지 않게 하는 격리다.
+    그래서 기준 브랜치(develop)에서 캐시를 먼저 만들어 두면 PR들이 같이 쓴다.
+
+## 기본 JDK 25에서 포맷 검사(spotless)가 모든 파일 `NoSuchMethodError`로 깨진 문제 → JDK 17 지정 + `--rerun-tasks`로 캐시를 버려 해결 (2026-11-28, 방지은, FR-DATA-01.1)
+- 문제 상황: FR-DATA-01.1 Red 단계에서 `./gradlew spotlessApply`가 새 파일뿐 아니라 원래 있던 `BidAlarmApplication.java`까지 5개 파일 모두 `google-java-format(java.lang.NoSuchMethodError) 'java.util.Queue com.sun.tools.javac.util.Log$DeferredDiagnosticHandler.getDiagnostics()'`로 실패했다. 포맷을 못 맞춰 CI `spotlessCheck`를 통과할 수 없는 상태였다. 테스트(`./gradlew test`)는 돌았다.
+- 원인: PC의 `JAVA_HOME`이 JDK 25(`jdk-25.0.5.8-hotspot`)였다. 프로젝트 기준과 CI는 JDK 17이다. Spotless는 처음 실행할 때 돌고 있는 JDK에 맞는 google-java-format 버전을 고르는데, 그때 JDK 25용 버전이 골라져 Gradle 캐시에 "준비됨(UP-TO-DATE)"으로 남았다. 그 뒤 JDK를 바꿔도 캐시된 버전을 그대로 써서 같은 오류가 났다.
+- 시도한 방법: `JAVA_HOME`을 JDK 17로 바꿔 `spotlessApply` → 같은 오류 (`spotlessInternalRegisterDependencies UP-TO-DATE`). JDK 21로 → 같은 오류. `./gradlew --stop`으로 데몬만 끄기 → 같은 오류.
+- 해결: JDK 17을 지정하고 `./gradlew spotlessApply --rerun-tasks --no-daemon`으로 캐시를 무시하고 한 번 다시 준비하자 `BUILD SUCCESSFUL`. 이후에는 JDK 17로만 돌리면 된다. 명령은 `backend/CLAUDE.md` 「테스트」, 점검은 `/doctor`에 넣었다 (D-45 PR).
+- 배운 점 / 수치 변화: 포맷 검사 실패 파일 5개 → 0개. "도구 버전이 실행 환경에 따라 처음 한 번 정해져 캐시된다"는 것과, 에러가 모든 파일에서 같으면 코드보다 환경을 먼저 의심해야 한다는 것. 예진 님 PC도 기본 JDK가 25면 처음에 같은 증상이 난다.
+
+## Mockito 테스트가 끝나지 않고 멈추던 문제 → JVM attach 고장으로 확인하고 Mockito를 `-javaagent`로 미리 띄워 우회 (2026-11-30, 방지은, FR-DATA-01.6)
+- 문제 상황: FR-DATA-01.6 Red를 다시 확인하려고 `./gradlew test`를 돌리자 600초가 넘어도 끝나지 않았다. 테스트 파일 하나만 돌려도 480초·300초 제한에 걸렸고 결과 XML도 새로 생기지 않아, Red 확인·커밋이 1시간 넘게 막혔다. 남은 메모리가 1.7GB여서 처음에는 메모리 부족으로 보았다.
+- 원인: Mockito(5.17, inline mock maker)는 테스트 시작 때 ByteBuddy 보조 프로세스(`net.bytebuddy.agent.Attacher`)로 자기 JVM에 agent를 붙인다(attach). 이 PC에서 attach가 멈춰 있었다. 근거: 실행마다 Attacher 프로세스가 새로 떠서 멈춰 있었고(17:58에 뜬 것이 계속 남음), 같은 attach를 쓰는 `jstack`도 테스트 프로세스에 붙지 못하고 멈췄으며, 남은 메모리가 2.7GB로 늘어도 똑같이 멈췄다. attach가 왜 멈췄는지는 확인 필요 (재부팅 뒤 다시 볼 것).
+- 시도한 방법: ① `./gradlew --stop`으로 데몬 정리 후 다시 실행 → 멈춤 ② `--no-daemon` → 데몬이 사라졌다는 오류 ③ 멈춘 Attacher 프로세스 종료 → 다음 실행에서 새 Attacher가 떠서 또 멈춤 ④ `-Djdk.attach.allowAttachSelf=true`(보조 프로세스 없이 직접 attach) → attach 자체가 고장이라 멈춤.
+- 해결: `JAVA_TOOL_OPTIONS=-javaagent:<mockito-core-5.17.0.jar>`로 Mockito를 JVM 시작 때 agent로 함께 띄워 attach가 필요 없게 했다. 레포는 바꾸지 않았고, 팀 빌드(`build.gradle` test `jvmArgs`, Mockito 5 권장 방식)에 넣을지는 backlog에 남겼다. Red bd36c29, Green 4b88dea (#50).
+- 배운 점 / 수치 변화: 테스트 파일 하나 실행 300초 넘게 안 끝남 → 11초, 전체 600초 넘게 안 끝남 → 235개 통과. "멈춤 = 메모리 부족"으로 단정하지 말고 어디서 기다리는지(남은 프로세스·스레드)를 먼저 본다. 같은 방식을 쓰는 진단 도구(`jstack`)까지 멈추면 공통 기능(attach)이 원인이다.
+
+## 사람별 절로 나눠도 backlog 충돌이 하루 5번 난 문제 → 원인이 「같은 사람의 세션 둘」임을 찾고 복구 절차를 정함 (2026-12-01, 방지은, -)
+- 문제 상황: 12/01 지은이 BID·USER 세션 두 개로 PR을 병렬로 올리자 `docs/backlog.md`가 #177·#194·#198·#207·#211에서 충돌했다. 충돌을 풀 때 GitHub 웹이나 로컬 union 머지 결과를 그대로 받으면 develop 쪽 줄이 빠지는 일도 있었다 (#177 등, diff로 발견해 되살림).
+- 원인: D-43은 사람별 절(「김예진」·「방지은」)로 두 사람 PR 사이 충돌을 막는다. 그런데 이날은 **같은 사람(지은)의 PR 여러 개가 같은 「방지은」 절 맨 끝**에 줄을 더해 절 나누기가 효과가 없었다. GitHub는 `merge=union`을 쓰지 않아 같은 자리 추가를 충돌로 본다 (11/24 기록).
+- 시도한 방법: 웹 충돌 편집기·union 머지 결과를 받기 → 다른 PR이 넣은 줄이 빠진 채 남는 경우가 있어 매번 diff를 봐야 했다.
+- 해결: 복구 절차를 고정했다. `git merge origin/develop` → `git show origin/develop:docs/backlog.md > docs/backlog.md` → 이 PR의 줄만 맨 끝에 다시 붙임 → `git diff origin/develop -- docs/backlog.md`가 이 PR 줄만 보여 주는지 확인 (#211 1e8bf2d, #207 c4002e6). 구조(PR별 파일)는 바꾸지 않기로 했다 (12/01 지은).
+- 배운 점 / 수치 변화: 12/01 충돌 5번, 각각 2~5분. 절을 나눠도 「한 사람이 PR을 여러 개 동시에 여는」 경우는 막지 못한다. union 결과를 믿지 말고 develop 원본 + 내 줄로 다시 만드는 편이 빠르고 안전하다.
+
+## Spring Security를 넣자 기존 `@WebMvcTest` 27개가 전부 401로 깨진 문제 → 테스트 파일은 그대로 두고 슬라이스가 우리 보안 설정을 불러오게 해 해결 (2026-12-01, 방지은, FR-USER-02.3)
+- 문제 상황: FR-USER-02.3(보호 API 인증) Red에서 `spring-boot-starter-security`를 넣자, 이미 머지된 BID·공통 응답 컨트롤러 테스트(`@WebMvcTest`) 27개가 모두 401로 실패했다. 다른 ID의 테스트라 고칠 수 없었다 (작업 범위 규칙, 테스트 수정 금지).
+- 원인: `@WebMvcTest` 슬라이스는 우리 `SecurityConfig`(`@Configuration`)를 불러오지 않고 Spring Boot 기본 보안(모든 요청 인증 필요)만 켠다. 그래서 공개여야 할 `GET /api/home`·`/api/bids`도 401이었다.
+- 시도한 방법: 테스트마다 `@Import(SecurityConfig.class)`를 붙이기 → 다른 ID의 테스트 파일 27개를 고쳐야 해서 버림. `@AutoConfigureMockMvc(addFilters = false)` → 같은 이유 + 보안 검사가 아예 꺼짐.
+- 해결: 테스트 자원 `src/test/resources/META-INF/spring/org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureWebMvc.imports`에 `SecurityConfig`·`AuthConfig`·`ClockConfig`를 적어, 모든 `@WebMvcTest`가 자동으로 우리 설정을 불러오게 했다 (#198, 사용자 승인). 테스트 파일은 하나도 고치지 않았다.
+- 배운 점 / 수치 변화: 실패 27 → 0, 전체 418 통과 (#198 당시). 앞으로 만드는 `@WebMvcTest`도 같은 보안 규칙으로 돈다. 공통 설정이 슬라이스 테스트에 빠지는 문제는 「테스트를 고치지 않고 슬라이스가 읽는 import 목록을 늘리는」 방법이 있다.
+
+## 11/30에 환경변수로만 우회한 Mockito attach 멈춤이 재발 → `build.gradle`에 Mockito `-javaagent`를 넣어 팀 설정으로 고정 (2026-12-02, 방지은, FR-DATA-09.5)
+- 문제 상황: FR-DATA-09.5 Red를 확인하려고 `./gradlew test`를 돌리자 테스트 결과가 한 줄도 나오지 않고 멈췄다. 같은 날 네 번 멈췄고, 9분 제한(540초)과 10분 감시에 걸렸다. 멈춘 프로세스가 결과 파일(`build/test-results/test/binary/output.bin`)을 잡고 있어 다음 실행이 "Unable to delete directory"로 실패했다. Red 확인·커밋이 그동안 막혔다.
+- 원인: 11/30 기록(「Mockito 테스트가 끝나지 않고 멈추던 문제」)과 같다. Mockito(5.17, inline)가 ByteBuddy 보조 프로세스(`net.bytebuddy.agent.Attacher`)로 테스트 JVM에 붙는(attach) 단계가 끝나지 않았다. 근거: 멈춘 동안 Attacher가 테스트 JVM PID를 잡고 있었고, 같은 JVM에 `jstack`을 붙여도 120초 넘게 멈췄다. 11/30에는 셸 환경변수 `JAVA_TOOL_OPTIONS`로만 우회하고 레포는 바꾸지 않았는데, 12/02 실행에는 그 변수가 없었다 (로그에 `Picked up JAVA_TOOL_OPTIONS` 0번). attach가 왜 멈추는지(백신·OS)는 여전히 확인 필요. CI(리눅스)에서는 생기지 않았다.
+- 시도한 방법: ① 멈춘 Java 프로세스(테스트 워커·Gradle·Attacher)를 사용자 승인 뒤 끄고 다시 실행 → 결과 파일 잠금은 풀렸지만 다시 멈춤 ② `--no-daemon` → 테스트 클래스 하나(구간 서비스)는 34초에 끝났지만 스케줄러 테스트는 다시 멈춤 ③ 브라우저·편집기를 닫아 남은 메모리 2.4GB → 3.4GB → 그래도 멈춤 (메모리 부족이 원인이 아님).
+- 해결: PR #377 `backend/build.gradle`에 `mockitoAgent` 설정을 두고 test `jvmArgs "-javaagent:${configurations.mockitoAgent.asPath}"`로 mockito-core를 JVM 시작 때 함께 띄웠다 (Mockito 5 공식 권장, 새 라이브러리 아님). 11/30 backlog 줄(FR-DATA-01.6 「`build.gradle` test에 mockito-core를 `-javaagent`로」)을 처리한 것이다. 09.5 브랜치는 #377을 받아 Red 확인을 이어 갔다.
+- 배운 점 / 수치 변화: 스케줄러 테스트 클래스 9분 넘게 안 끝남 → 공고 스케줄러 테스트 10개 27초, 09.5 세 클래스 18개 31초, 전체 1081 통과(2분). Attacher 프로세스는 한 번도 뜨지 않았다. 환경변수 같은 로컬 우회는 셸·세션이 바뀌면 사라지니, 재발할 수 있는 우회는 레포 설정으로 옮긴다. 멈추면 먼저 지난 트러블슈팅 기록을 찾아본다 (이번에는 찾기 전에 메모리·프로세스부터 봤다).
+
+## develop을 받을 때 backlog에서 남의 줄이 조용히 사라진 문제 → 시험 머지 때 저장된 git 설정이 원인임을 찾아 지움 (2026-12-02, 방지은, -)
+- 문제 상황: 12/01부터 작업 브랜치에 develop을 받으면 `docs/backlog.md`에서 상대나 다른 세션이 넣은 줄이 사라졌다. 충돌 표시(`<<<<<<<`)가 없고 `git status`에만 충돌로 나와서, diff를 안 보면 남의 기록을 지운 채 커밋할 수 있었다. 기록으로 확인되는 것만 여섯 번이다 (12/01 #245, #256 두 번, FR-BID-02.19 브랜치, #300을 만들 때 `stash pop`, 12/02 #434).
+- 원인: `.gitattributes`의 `merge=union`은 git에 들어 있는 「양쪽 줄을 모두 남기는」 방식이다. 그런데 레포 `.git/config`에 `merge.union.driver = false`가 저장돼 있으면 같은 이름이 「`false` 명령을 실행하라」로 바뀐다. `false`는 항상 실패하므로 git은 충돌로 보고 내 쪽 파일을 그대로 둔다. 이 설정은 12/01 09:05 Claude 세션이 PR 6개를 GitHub 방식으로 시험 머지하면서 `git config merge.union.driver false`로 저장했다. 바로 뒤 명령에 한 번만 쓰는 `git -c merge.union.driver=false`도 있어서 저장할 필요가 없었다. 시험용 worktree 안에서 실행했지만 worktree는 `.git/config`를 같이 써서 모든 작업 폴더에 남았다. 12/02 저녁 예진 PC의 `.git/config`에서도 같은 설정이 나왔다. #446에 develop을 받을 때 5줄이 빠질 뻔했고 손으로 합쳐 살렸다 (7badade). 언제 저장됐는지는 확정하지 못했다.
+- 시도한 방법: 12/01에는 「develop 원본 + 내 줄」로 다시 만들고 diff로 확인하는 절차를 정했다 (12/01 「사람별 절로 나눠도」 기록). 줄은 지켰지만, union이 같은 자리 추가를 잘못 합치는 것으로 짐작하고 설정은 보지 않아 12/02 #434에서 또 생겼다.
+- 해결: 12/02 18:47 `git config --unset merge.union.driver`로 지웠다 (다른 세션도 쓰는 설정이라 사용자 승인 뒤). #434는 `git merge-file --union`으로 양쪽 줄을 합치고 빠진 줄이 0개인지 확인했다 (c7e4349). 다시 생기면 찾도록 `/doctor`에 확인 한 줄을 넣었다.
+- 배운 점 / 수치 변화: #434와 develop의 같은 두 커밋(d774ca0, eb07959)을 시험 머지하면 빠지는 develop 줄이 1개(설정 있음) → 0개(없음)다. 설정은 33시간 40분쯤 남아 있었다. develop의 모든 머지 커밋에서 부모에 있던 backlog 줄이 빠진 것은 0개라, 실제로 잃은 기록은 없다. 시험용 설정은 저장하지 않고 `git -c`로 한 번만 쓰고, 시험 머지는 설정을 안 바꾸는 `/merge-check`(`--attr-source`)로 한다. 우회 절차가 생겨도 원인 찾기를 끝내지 않는다.
+
+## 배포 서버에서 분류 목록이 4초 걸린 문제 → MySQL 메모리가 공고 테이블보다 작은 것을 찾아 설정 한 줄로 0.25초 (2026-12-04, 방지은, OPS-02)
+- 문제 상황: 12/04 연습 배포를 점검하다(#580) 조회 두 개가 로컬보다 훨씬 느린 것을 찾았다. 분류 목록(`GET /api/bids/categories`)은 3.4~4.1초(로컬 약 1초)라 맞춤 조건 화면에서 그동안 분류를 고를 수 없었다. 마감 지난 공고 포함 검색(39,740건)은 8.3~8.8초(로컬 2~3초)였다. 홈과 기본 검색은 0.1~0.2초로 빨랐다.
+- 원인: MySQL이 데이터를 올려 두는 메모리(`innodb_buffer_pool_size`)가 기본값 128MB인데 `bid_notice`는 270MB였다(서버에서 확인). 느린 두 조회는 테이블 전체를 읽는다. 한 행에 조달청 응답 원문(`raw_json`, 약 4KB)이 같이 있어 작은 칸만 필요해도 큰 테이블을 다 읽고, 메모리에 다 들어가지 않아 부를 때마다 디스크에서 다시 읽었다.
+- 시도한 방법: 서버와 같은 48,226행을 시험용 MySQL에 넣고 한 가지씩 바꿔 쟀다. `EXPLAIN ANALYZE`에서 테이블 전체 읽기가 1.19초 중 0.75초였다. ① 메모리만 512MB → 분류 목록 1.2~3.0초가 약 0.3초, 검색도 빨라짐 ② 메모리는 그대로 두고 분류 인덱스만 추가 → 분류 목록은 0.2~0.9초로 줄었지만 검색의 목록 조회는 0.9~1.8초로 거의 그대로였고 테이블도 바꿔야 해서 버림.
+- 해결: 서버에서 `SET GLOBAL`로 먼저 늘려 효과를 확인한 뒤, `deploy/compose.yml`의 db `command`에 `--innodb-buffer-pool-size=512M`을 넣었다. 서버 메모리 3.7GB 중 쓸 수 있는 것이 2.3GB라 384MB를 더 써도 된다.
+- 배운 점 / 수치 변화: 배포 서버에서 분류 목록 3.4~4.1초 → 약 0.25초(늘린 직후 첫 번째만 2.3초), 마감 지난 공고 포함 검색 8.3~8.8초 → 0.5~0.7초. 코드와 테이블은 바꾸지 않았다. 같은 코드가 서버에서만 느리면 쿼리를 고치기 전에 데이터 크기와 DB 메모리 설정부터 비교한다.

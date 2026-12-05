@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.bid.mapper.CollectLogMapper">
+
+  <select id="findLastBidSuccessEnd" resultType="java.time.LocalDateTime">
+    SELECT range_end FROM collect_log
+    WHERE job_type = 'BID' AND status = 'SUCCESS'
+    ORDER BY range_end DESC
+    LIMIT 1
+  </select>
+
+  <select id="findLastPreSpecSuccessEnd" resultType="java.time.LocalDateTime">
+    SELECT MAX(range_end) FROM collect_log
+    WHERE job_type = 'PRE_SPEC' AND status = 'SUCCESS'
+  </select>
+
+  <insert id="insertRunning" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO collect_log (job_type, status, range_start, range_end, started_at)
+    VALUES (#{jobType}, 'RUNNING', #{rangeStart}, #{rangeEnd}, #{startedAt})
+  </insert>
+
+  <update id="updateSuccess">
+    UPDATE collect_log
+    SET status = 'SUCCESS', inserted_count = #{insertedCount}, updated_count = #{updatedCount},
+        failed_count = #{failedCount}, retry_count = #{retryCount}, finished_at = #{finishedAt}
+    WHERE id = #{id} AND status = 'RUNNING'
+  </update>
+
+  <update id="updateFailed">
+    UPDATE collect_log
+    SET status = 'FAILED', error_code = #{errorCode}, error_message = #{errorMessage},
+        inserted_count = #{insertedCount}, updated_count = #{updatedCount},
+        failed_count = #{failedCount}, retry_count = #{retryCount}, finished_at = #{finishedAt}
+    WHERE id = #{id} AND status = 'RUNNING'
+  </update>
+
+  <update id="failAllRunning">
+    UPDATE collect_log
+    SET status = 'FAILED', error_message = #{errorMessage}, finished_at = #{finishedAt}
+    WHERE status = 'RUNNING'
+  </update>
+
+</mapper>

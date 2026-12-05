@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.member.mapper.MemberMapper">
+
+  <select id="findByEmail" resultType="com.ssafy.bidalarm.member.dto.MemberRow">
+    SELECT m.id, m.company_id, m.email, m.password_hash, m.name, m.role, m.status,
+           c.name AS company_name, m.admin
+    FROM member m
+    JOIN company c ON c.id = m.company_id
+    WHERE m.email = #{email}
+  </select>
+
+  <select id="findActiveInfoById" resultType="com.ssafy.bidalarm.member.dto.MemberInfo">
+    SELECT m.id, m.name, m.email, m.role, m.company_id, c.name AS company_name,
+           m.admin
+    FROM member m
+    JOIN company c ON c.id = m.company_id
+    WHERE m.id = #{id} AND m.status = 'ACTIVE'
+  </select>
+
+  <update id="updateName">
+    UPDATE member SET name = #{name} WHERE id = #{id} AND status = 'ACTIVE'
+  </update>
+
+  <select id="findActivePasswordHashById" resultType="string">
+    SELECT password_hash FROM member WHERE id = #{id} AND status = 'ACTIVE'
+  </select>
+
+  <update id="updatePasswordHash">
+    UPDATE member SET password_hash = #{passwordHash} WHERE id = #{id} AND status = 'ACTIVE'
+  </update>
+
+  <update id="updateStatusInactive">
+    UPDATE member SET status = 'INACTIVE', withdrawn_on = #{withdrawnOn} WHERE id = #{id} AND status = 'ACTIVE'
+  </update>
+
+  <sql id="purgeable">
+    status = 'INACTIVE' AND withdrawn_on &lt;= #{withdrawnUntil} AND email LIKE '%@%'
+  </sql>
+
+  <select id="findPurgeableIds" resultType="java.lang.Long">
+    SELECT id FROM member WHERE <include refid="purgeable"/> ORDER BY id
+  </select>
+
+  <update id="purge">
+    UPDATE member
+       SET email = CONCAT('withdrawn-', id), name = '탈퇴한 회원', password_hash = ''
+     WHERE id = #{id} AND <include refid="purgeable"/>
+  </update>
+
+  <update id="purgeCompanies">
+    UPDATE company
+       SET name = '탈퇴한 회사', business_no = NULL
+     WHERE EXISTS (SELECT 1 FROM member m WHERE m.company_id = company.id)
+       AND NOT EXISTS (SELECT 1 FROM member m WHERE m.company_id = company.id AND m.email LIKE '%@%')
+       AND (name &lt;&gt; '탈퇴한 회사' OR business_no IS NOT NULL)
+  </update>
+
+  <select id="findWithdrawnOnById" resultType="java.time.LocalDate">
+    SELECT withdrawn_on FROM member WHERE id = #{id}
+  </select>
+
+  <select id="existsByEmail" resultType="boolean">
+    SELECT EXISTS (SELECT 1 FROM member WHERE email = #{email})
+  </select>
+
+  <insert id="insertRefreshToken">
+    INSERT INTO refresh_token (member_id, token_hash, expires_at)
+    VALUES (#{memberId}, #{tokenHash}, #{expiresAt})
+  </insert>
+
+  <select id="findByValidRefreshHash" resultType="com.ssafy.bidalarm.member.dto.MemberRow">
+    SELECT m.id, m.company_id, m.email, m.password_hash, m.name, m.role, m.status,
+           c.name AS company_name, m.admin
+    FROM refresh_token r
+    JOIN member m ON m.id = r.member_id
+    JOIN company c ON c.id = m.company_id
+    WHERE r.token_hash = #{tokenHash} AND r.expires_at &gt; #{now}
+  </select>
+
+  <delete id="deleteRefreshToken">
+    DELETE FROM refresh_token WHERE token_hash = #{tokenHash}
+  </delete>
+
+  <delete id="deleteRefreshTokensByMember">
+    DELETE FROM refresh_token WHERE member_id = #{memberId}
+  </delete>
+
+  <insert id="insertCompany" useGeneratedKeys="true" keyProperty="generated.id" keyColumn="id">
+    INSERT INTO company (name) VALUES (#{name})
+  </insert>
+
+  <insert id="insertMember" useGeneratedKeys="true" keyProperty="generated.id" keyColumn="id">
+    INSERT INTO member (company_id, email, password_hash, name, role, status)
+    VALUES (#{companyId}, #{email}, #{passwordHash,jdbcType=VARCHAR}, #{name}, 'OWNER', 'ACTIVE')
+  </insert>
+</mapper>

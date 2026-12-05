@@ -1,0 +1,161 @@
+package com.ssafy.bidalarm.member.service;
+
+import com.ssafy.bidalarm.global.auth.AccessTokenProvider;
+import com.ssafy.bidalarm.global.auth.IssuedToken;
+import com.ssafy.bidalarm.global.auth.RefreshTokenProvider;
+import com.ssafy.bidalarm.global.exception.BusinessException;
+import com.ssafy.bidalarm.global.exception.ErrorCode;
+import com.ssafy.bidalarm.member.dto.EmailCheckResponse;
+import com.ssafy.bidalarm.member.dto.GeneratedId;
+import com.ssafy.bidalarm.member.dto.LoginRequest;
+import com.ssafy.bidalarm.member.dto.LoginResponse;
+import com.ssafy.bidalarm.member.dto.MemberInfo;
+import com.ssafy.bidalarm.member.dto.MemberRow;
+import com.ssafy.bidalarm.member.dto.SignupInput;
+import com.ssafy.bidalarm.member.dto.SignupRequest;
+import com.ssafy.bidalarm.member.mapper.MemberMapper;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/** 로그인·재발급·가입·이메일 중복 확인. FR-USER-02.2 · 02.4 · 01.2~01.4 */
+@Service
+public class AuthService {
+
+  /** 회원이 없을 때도 BCrypt 비교를 한 번 하도록 쓰는 고정 해시 (D-56). */
+  private static final String DUMMY_HASH =
+      "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy";
+
+  private final MemberMapper memberMapper;
+  private final PasswordEncoder passwordEncoder;
+  private final AccessTokenProvider accessTokenProvider;
+  private final RefreshTokenProvider refreshTokenProvider;
+  private final MemberInputValidator inputValidator;
+  private final RefreshTokenService refreshTokenService;
+  private final Clock clock;
+  private final TransactionTemplate transactionTemplate;
+
+  public AuthService(
+      MemberMapper memberMapper,
+      PasswordEncoder passwordEncoder,
+      AccessTokenProvider accessTokenProvider,
+      RefreshTokenProvider refreshTokenProvider,
+      MemberInputValidator inputValidator,
+      RefreshTokenService refreshTokenService,
+      Clock clock,
+      PlatformTransactionManager transactionManager) {
+    this.memberMapper = memberMapper;
+    this.passwordEncoder = passwordEncoder;
+    this.accessTokenProvider = accessTokenProvider;
+    this.refreshTokenProvider = refreshTokenProvider;
+    this.inputValidator = inputValidator;
+    this.refreshTokenService = refreshTokenService;
+    this.clock = clock;
+    this.transactionTemplate = new TransactionTemplate(transactionManager);
+  }
+
+  public LoginResult login(LoginRequest request) {
+    String email = inputValidator.normalizeEmail(request.email());
+    String password = request.password();
+    if (password == null || password.isBlank()) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT);
+    }
+
+    MemberRow member = memberMapper.findByEmail(email);
+    String hash = member == null ? DUMMY_HASH : member.passwordHash();
+    boolean matches = passwordEncoder.matches(password, hash);
+    if (member == null || !matches || !"ACTIVE".equals(member.status())) {
+      throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
+    }
+
+    return issueLogin(toMemberInfo(member));
+  }
+
+  /** 가입 후 바로 로그인. 저장은 한 트랜잭션, 토큰 발급은 커밋 뒤. FR-USER-01.3 · FR-USER-01.4 */
+  public LoginResult signup(SignupRequest request) {
+    MemberInfo member = transactionTemplate.execute(status -> saveMember(request));
+    return issueLogin(member);
+  }
+
+  private MemberInfo saveMember(SignupRequest request) {
+    SignupInput input =
+        inputValidator.validateSignup(
+            request.email(), request.password(), request.name(), request.companyName());
+    if (memberMapper.existsByEmail(input.email())) {
+      throw new BusinessException(ErrorCode.EMAIL_ALREADY_EXISTS);
+    }
+
+    GeneratedId companyId = new GeneratedId();
+    memberMapper.insertCompany(input.companyName(), companyId);
+    GeneratedId memberId = new GeneratedId();
+    try {
+      memberMapper.insertMember(
+          companyId.getId(),
+          input.email(),
+          passwordEncoder.encode(input.password()),
+          input.name(),
+          memberId);
+    } catch (DuplicateKeyException e) {
+      // 동시 가입으로 UK가 먼저 막은 경우. RuntimeException이라 트랜잭션이 롤백된다.
+      throw new BusinessException(ErrorCode.EMAIL_ALREADY_EXISTS);
+    }
+    return new MemberInfo(
+        memberId.getId(),
+        input.name(),
+        input.email(),
+        "OWNER",
+        companyId.getId(),
+        input.companyName(),
+        false);
+  }
+
+  LoginResult issueLogin(MemberInfo member) {
+    IssuedToken access = accessTokenProvider.issue(member.id(), member.companyId(), member.role());
+    IssuedToken refresh = refreshTokenService.issue(member.id());
+    return new LoginResult(new LoginResponse(access.token(), member), refresh);
+  }
+
+  /** 이메일 중복 확인. FR-USER-01.2 */
+  public EmailCheckResponse checkEmail(String raw) {
+    String email = inputValidator.normalizeEmail(raw);
+    return new EmailCheckResponse(!memberMapper.existsByEmail(email));
+  }
+
+  /** 재발급. FR-USER-02.4 */
+  public LoginResponse refresh(String refreshToken) {
+    if (refreshToken == null || refreshToken.isEmpty()) {
+      throw new BusinessException(ErrorCode.UNAUTHORIZED);
+    }
+    MemberRow member =
+        memberMapper.findByValidRefreshHash(
+            refreshTokenProvider.hash(refreshToken), LocalDateTime.now(clock));
+    if (member == null || !"ACTIVE".equals(member.status())) {
+      throw new BusinessException(ErrorCode.UNAUTHORIZED);
+    }
+    IssuedToken access = accessTokenProvider.issue(member.id(), member.companyId(), member.role());
+    return new LoginResponse(access.token(), toMemberInfo(member));
+  }
+
+  /** 로그아웃: 쿠키가 있으면 그 Refresh 행만 삭제한다. FR-USER-02.5 */
+  public void logout(String refreshToken) {
+    if (refreshToken == null || refreshToken.isEmpty()) {
+      return;
+    }
+    memberMapper.deleteRefreshToken(refreshTokenProvider.hash(refreshToken));
+  }
+
+  MemberInfo toMemberInfo(MemberRow member) {
+    return new MemberInfo(
+        member.id(),
+        member.name(),
+        member.email(),
+        member.role(),
+        member.companyId(),
+        member.companyName(),
+        member.admin());
+  }
+}

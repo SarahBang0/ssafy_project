@@ -1,0 +1,401 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import ApiError from '@/api/ApiError'
+import { saveBidMemo, savePreSpecMemo } from '@/api/watches'
+import WatchMemoLine from '@/components/watch/WatchMemoLine.vue'
+import { useAuthStore } from '@/stores/auth'
+
+// FR-WATCH-02.2 메모 줄 컴포넌트 (docs/tdd/FR-WATCH-02/FR-WATCH-02.2.md 케이스 1~11, 12는 수동)
+// 찜 API는 목이다. 저장 요청마다 손에 쥔 deferred를 돌려주고 테스트가 원하는 때 푼다.
+vi.mock('@/api/watches', () => ({
+  saveBidMemo: vi.fn(),
+  savePreSpecMemo: vi.fn(),
+}))
+
+const NO = 'R26BK01736987'
+const PRE_SPEC_NO = 'R26BD00271700'
+const SAVE_FAILED = '메모를 저장하지 못했어요'
+const TOO_LONG = '2000자까지 쓸 수 있어요'
+const UNWATCHED = '찜이 해제된 공고예요'
+
+let wrapper
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  useAuthStore().setLogin({ accessToken: 'access-token', member: { id: 1 } })
+})
+
+afterEach(() => {
+  wrapper?.unmount()
+})
+
+const apiError = (code, status) => new ApiError({ code, message: `${code} 메시지`, status })
+
+// 다음 한 번의 저장 호출을 응답이 오지 않은 채로 붙잡는다
+function hold(apiFn) {
+  const request = {}
+  apiFn.mockReturnValueOnce(
+    new Promise((resolve, reject) => {
+      request.resolve = resolve
+      request.reject = reject
+    }),
+  )
+  return request
+}
+
+function mountLine(props = {}) {
+  wrapper = mount(WatchMemoLine, {
+    props: { kind: 'BID', number: NO, memo: '회의 전에 확인', ...props },
+  })
+  return wrapper
+}
+
+const button = (w, text) => w.findAll('button').find((b) => b.text() === text)
+const click = async (w, text) => {
+  const target = button(w, text)
+  if (!target) throw new Error(`「${text}」 버튼이 없다`)
+  await target.trigger('click')
+}
+const textarea = (w) => w.find('textarea')
+const startEdit = async (w) => {
+  await click(w, '수정')
+  await flushPromises()
+}
+const type = async (w, value) => {
+  await textarea(w).setValue(value)
+}
+const save = async (w) => {
+  await click(w, '저장')
+  await flushPromises()
+}
+
+describe('WatchMemoLine (FR-WATCH-02.2)', () => {
+  it('[1] 메모가 있으면 「메모: …」 줄과 「수정」 버튼이 보인다', () => {
+    const w = mountLine({ memo: '회의 전에 확인' })
+
+    expect(w.text()).toContain('메모: 회의 전에 확인')
+    expect(w.text()).not.toContain('메모 없음')
+    expect(button(w, '수정')).toBeDefined()
+  })
+
+  it('[1] 메모가 없으면(null) 「메모 없음」 줄과 「수정」 버튼이 보인다', () => {
+    const w = mountLine({ memo: null })
+
+    expect(w.text()).toContain('메모 없음')
+    expect(w.text()).not.toContain('메모:')
+    expect(button(w, '수정')).toBeDefined()
+  })
+
+  it('[2] 「수정」을 누르면 현재 메모가 든 여러 줄 입력창과 「저장」·「취소」가 보인다', async () => {
+    const w = mountLine({ memo: '회의 전에 확인' })
+
+    await startEdit(w)
+
+    expect(textarea(w).exists()).toBe(true)
+    expect(textarea(w).element.value).toBe('회의 전에 확인')
+    expect(button(w, '저장')).toBeDefined()
+    expect(button(w, '취소')).toBeDefined()
+  })
+
+  it('[2] 글자를 바꾸고 「취소」를 누르면 바뀐 글자를 버리고 원래 메모 줄로 돌아간다', async () => {
+    const w = mountLine({ memo: '회의 전에 확인' })
+    await startEdit(w)
+    await type(w, '바꾼 글자')
+
+    await click(w, '취소')
+
+    expect(textarea(w).exists()).toBe(false)
+    expect(w.text()).toContain('메모: 회의 전에 확인')
+    expect(saveBidMemo).not.toHaveBeenCalled()
+  })
+
+  it('[2] 취소한 뒤 다시 「수정」하면 입력창에 원래 메모가 들어 있다', async () => {
+    const w = mountLine({ memo: '회의 전에 확인' })
+    await startEdit(w)
+    await type(w, '바꾼 글자')
+    await click(w, '취소')
+
+    await startEdit(w)
+
+    expect(textarea(w).element.value).toBe('회의 전에 확인')
+  })
+
+  it('[3] 「저장」하면 saveBidMemo가 번호와 입력값 그대로 한 번 불린다', async () => {
+    const request = hold(saveBidMemo)
+    const w = mountLine()
+    await startEdit(w)
+    await type(w, '  새 메모 ')
+
+    await save(w)
+    request.resolve({ memo: '새 메모' })
+    await flushPromises()
+
+    expect(saveBidMemo).toHaveBeenCalledTimes(1)
+    expect(saveBidMemo).toHaveBeenCalledWith(NO, '  새 메모 ')
+  })
+
+  it('[3] 저장이 성공하면 응답 memo(공백 정리 결과)로 줄을 갱신하고 보기로 돌아간다', async () => {
+    const request = hold(saveBidMemo)
+    const w = mountLine()
+    await startEdit(w)
+    await type(w, '  새 메모 ')
+
+    await save(w)
+    request.resolve({ memo: '새 메모' })
+    await flushPromises()
+
+    expect(textarea(w).exists()).toBe(false)
+    expect(w.text()).toContain('메모: 새 메모')
+  })
+
+  it('[3] 저장이 성공하면 saved 이벤트로 서버 memo를 올린다', async () => {
+    const request = hold(saveBidMemo)
+    const w = mountLine()
+    await startEdit(w)
+    await type(w, '  새 메모 ')
+
+    await save(w)
+    request.resolve({ memo: '새 메모' })
+    await flushPromises()
+
+    expect(w.emitted('saved')).toEqual([['새 메모']])
+  })
+
+  it('[4] 비우고 저장하면 요청 memo는 입력값 그대로(빈 문자열)다', async () => {
+    const request = hold(saveBidMemo)
+    const w = mountLine({ memo: '기존 메모' })
+    await startEdit(w)
+    await type(w, '')
+
+    await save(w)
+    request.resolve({ memo: null })
+    await flushPromises()
+
+    expect(saveBidMemo).toHaveBeenCalledTimes(1)
+    expect(saveBidMemo).toHaveBeenCalledWith(NO, '')
+  })
+
+  it('[4] 응답 memo가 null이면 「메모 없음」으로 돌아간다', async () => {
+    const request = hold(saveBidMemo)
+    const w = mountLine({ memo: '기존 메모' })
+    await startEdit(w)
+    await type(w, '')
+
+    await save(w)
+    request.resolve({ memo: null })
+    await flushPromises()
+
+    expect(textarea(w).exists()).toBe(false)
+    expect(w.text()).toContain('메모 없음')
+    expect(w.text()).not.toContain('기존 메모')
+  })
+
+  it('[5] 저장 중에 「저장」을 다시 눌러도 요청은 한 번만 나간다', async () => {
+    hold(saveBidMemo)
+    const w = mountLine()
+    await startEdit(w)
+    await type(w, '새 메모')
+
+    await save(w)
+    await save(w)
+
+    expect(saveBidMemo).toHaveBeenCalledTimes(1)
+  })
+
+  it('[5] 저장 중에는 입력창이 잠긴다 (disabled 또는 readonly)', async () => {
+    hold(saveBidMemo)
+    const w = mountLine()
+    await startEdit(w)
+    await type(w, '새 메모')
+
+    await save(w)
+
+    const locked = textarea(w).element.disabled || textarea(w).element.readOnly
+    expect(locked).toBe(true)
+  })
+
+  it('[6] 2001자면 「2000자까지 쓸 수 있어요」가 보인다', async () => {
+    const w = mountLine()
+    await startEdit(w)
+    await type(w, 'a'.repeat(2001))
+
+    await save(w)
+
+    expect(w.text()).toContain(TOO_LONG)
+  })
+
+  it('[6] 2001자면 「저장」을 눌러도 요청을 보내지 않는다', async () => {
+    const w = mountLine()
+    await startEdit(w)
+    await type(w, 'a'.repeat(2001))
+
+    await save(w)
+
+    expect(saveBidMemo).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['앞뒤 공백 + 2000자', ` ${'a'.repeat(2000)} `],
+    ['이모지 2000개(코드포인트 2000, 글자 수 4000)', '😀'.repeat(2000)],
+  ])('[6] %s는 글자 수 안내 없이 저장 요청이 나간다', async (_label, value) => {
+    hold(saveBidMemo)
+    const w = mountLine()
+    await startEdit(w)
+    await type(w, value)
+
+    await save(w)
+
+    expect(saveBidMemo).toHaveBeenCalledTimes(1)
+    expect(saveBidMemo).toHaveBeenCalledWith(NO, value)
+    expect(w.text()).not.toContain(TOO_LONG)
+  })
+
+  const FAILURES = [
+    ['네트워크 실패', apiError('NETWORK_ERROR', undefined)],
+    ['500', apiError('INTERNAL_ERROR', 500)],
+    ['404 BID_NOT_FOUND', apiError('BID_NOT_FOUND', 404)],
+  ]
+
+  it.each(FAILURES)(
+    '[7] %s이면 입력창과 쓴 글자를 그대로 두고 「메모를 저장하지 못했어요」를 보인다',
+    async (_label, error) => {
+      const request = hold(saveBidMemo)
+      const w = mountLine()
+      await startEdit(w)
+      await type(w, '쓰던 글자')
+
+      await save(w)
+      request.reject(error)
+      await flushPromises()
+
+      expect(textarea(w).exists()).toBe(true)
+      expect(textarea(w).element.value).toBe('쓰던 글자')
+      expect(w.text()).toContain(SAVE_FAILED)
+      expect(w.emitted('saved')).toBeUndefined()
+    },
+  )
+
+  it.each(FAILURES)(
+    '[7] %s 뒤 「저장」을 다시 누르면 요청이 다시 나간다',
+    async (_label, error) => {
+      const first = hold(saveBidMemo)
+      const w = mountLine()
+      await startEdit(w)
+      await type(w, '쓰던 글자')
+      await save(w)
+      first.reject(error)
+      await flushPromises()
+      hold(saveBidMemo)
+
+      await save(w)
+
+      expect(saveBidMemo).toHaveBeenCalledTimes(2)
+      expect(saveBidMemo).toHaveBeenLastCalledWith(NO, '쓰던 글자')
+    },
+  )
+
+  it('[8] 404 WATCH_NOT_FOUND이면 「찜이 해제된 공고예요」를 보인다', async () => {
+    const request = hold(saveBidMemo)
+    const w = mountLine()
+    await startEdit(w)
+    await type(w, '쓰던 글자')
+
+    await save(w)
+    request.reject(apiError('WATCH_NOT_FOUND', 404))
+    await flushPromises()
+
+    expect(w.text()).toContain(UNWATCHED)
+  })
+
+  it('[8] 404 WATCH_NOT_FOUND이면 unwatched 이벤트를 한 번 올린다', async () => {
+    const request = hold(saveBidMemo)
+    const w = mountLine()
+    await startEdit(w)
+    await type(w, '쓰던 글자')
+
+    await save(w)
+    request.reject(apiError('WATCH_NOT_FOUND', 404))
+    await flushPromises()
+
+    expect(w.emitted('unwatched')).toHaveLength(1)
+    expect(w.emitted('saved')).toBeUndefined()
+  })
+
+  it('[9] 401인데 로그인이 남아 있으면 「메모를 저장하지 못했어요」를 보인다', async () => {
+    const request = hold(saveBidMemo)
+    const w = mountLine()
+    await startEdit(w)
+    await type(w, '쓰던 글자')
+
+    await save(w)
+    request.reject(apiError('UNAUTHORIZED', 401))
+    await flushPromises()
+
+    expect(w.text()).toContain(SAVE_FAILED)
+  })
+
+  it('[9] 401 뒤 로그인이 비워졌으면(재발급 실패) 실패 문구를 보이지 않는다', async () => {
+    const request = hold(saveBidMemo)
+    const w = mountLine()
+    await startEdit(w)
+    await type(w, '쓰던 글자')
+
+    await save(w)
+    useAuthStore().clear()
+    request.reject(apiError('UNAUTHORIZED', 401))
+    await flushPromises()
+
+    expect(w.text()).not.toContain(SAVE_FAILED)
+  })
+
+  it('[10] kind가 PRE_SPEC이면 savePreSpecMemo가 번호와 입력값으로 불린다', async () => {
+    const request = hold(savePreSpecMemo)
+    const w = mountLine({ kind: 'PRE_SPEC', number: PRE_SPEC_NO })
+    await startEdit(w)
+    await type(w, '  새 메모 ')
+
+    await save(w)
+    request.resolve({ memo: '새 메모' })
+    await flushPromises()
+
+    expect(savePreSpecMemo).toHaveBeenCalledTimes(1)
+    expect(savePreSpecMemo).toHaveBeenCalledWith(PRE_SPEC_NO, '  새 메모 ')
+    expect(saveBidMemo).not.toHaveBeenCalled()
+  })
+
+  it('[11] 입력창은 aria-label 「메모」를 가진다', async () => {
+    const w = mountLine()
+
+    await startEdit(w)
+
+    expect(textarea(w).attributes('aria-label')).toBe('메모')
+  })
+})
+
+// FR-WATCH-02.3 케이스 11 (#310 리뷰 약속): 부모(상세·찜 카드)가 편집 중에 memo를 바꾼 경우
+describe('WatchMemoLine 편집 중 부모 memo 변경 (FR-WATCH-02.3)', () => {
+  it('[11] 편집 중 부모 memo가 바뀌어도 쓰던 글자는 그대로다', async () => {
+    const w = mountLine({ memo: '회의 전에 확인' })
+    await startEdit(w)
+    await type(w, '쓰던 글자')
+
+    await w.setProps({ memo: '다른 곳에서 고친 메모' })
+    await flushPromises()
+
+    expect(textarea(w).element.value).toBe('쓰던 글자')
+  })
+
+  it('[11] 편집 중 부모 memo가 바뀐 뒤 「취소」하면 바뀐 값이 보인다', async () => {
+    const w = mountLine({ memo: '회의 전에 확인' })
+    await startEdit(w)
+    await type(w, '쓰던 글자')
+    await w.setProps({ memo: '다른 곳에서 고친 메모' })
+    await flushPromises()
+
+    await click(w, '취소')
+    await flushPromises()
+
+    expect(w.text()).toContain('메모: 다른 곳에서 고친 메모')
+  })
+})

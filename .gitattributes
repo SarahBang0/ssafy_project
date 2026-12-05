@@ -3,5 +3,10 @@
 # Windows PowerShell 스크립트는 CRLF
 *.ps1 text eol=crlf
 *.bat text eol=crlf
-# 범위 밖 발견 목록은 두 사람이 줄을 추가만 하므로 머지 충돌 없이 양쪽 줄을 모두 남긴다
+# 범위 밖 발견 목록은 줄을 추가만 하므로 로컬 머지에서 양쪽 줄을 모두 남긴다.
+# GitHub 머지 판정은 이 설정을 무시한다. 그래서 backlog는 사람별 절에 나눠 쓴다 (D-43)
 docs/backlog.md merge=union
+# 기록 파일(docs/log/)도 두 사람이 행 추가만 하므로 같은 방식으로 합친다
+docs/log/*.md merge=union
+# 결정 목록도 두 사람이 줄을 추가만 한다 (각 결정은 파일이 달라 충돌하지 않는다)
+docs/decisions/README.md merge=union

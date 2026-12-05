@@ -1,0 +1,45 @@
+package com.ssafy.bidalarm.global.exception;
+
+import org.springframework.http.HttpStatus;
+
+/** 에러 코드 목록. 코드 문자열은 enum 이름. */
+public enum ErrorCode {
+  INVALID_INPUT(HttpStatus.BAD_REQUEST, "요청 값이 올바르지 않습니다."),
+  UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "로그인이 필요해요"),
+  FORBIDDEN(HttpStatus.FORBIDDEN, "권한이 없어요"),
+  BID_NOT_FOUND(HttpStatus.NOT_FOUND, "공고를 찾을 수 없습니다."),
+  PRE_SPEC_NOT_FOUND(HttpStatus.NOT_FOUND, "사전규격을 찾을 수 없습니다."),
+  WATCH_NOT_FOUND(HttpStatus.NOT_FOUND, "찜을 찾을 수 없습니다."),
+  POST_NOT_FOUND(HttpStatus.NOT_FOUND, "글을 찾을 수 없어요"),
+  COMMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "댓글을 찾을 수 없어요"),
+  WATCH_GAVE_UP(HttpStatus.CONFLICT, "포기한 카드예요"),
+  INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 맞지 않아요"),
+  INVALID_CURRENT_PASSWORD(HttpStatus.BAD_REQUEST, "현재 비밀번호가 맞지 않아요"),
+  EMAIL_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 가입된 이메일이에요"),
+  EMAIL_NOT_REGISTERED(HttpStatus.NOT_FOUND, "가입되지 않은 이메일이에요"),
+  MAIL_SEND_FAILED(HttpStatus.SERVICE_UNAVAILABLE, "메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요"),
+  TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "잠시 후 다시 요청해 주세요"),
+  INVALID_RESET_TOKEN(HttpStatus.BAD_REQUEST, "링크가 만료되었거나 이미 사용됐어요"),
+  GOOGLE_AUTH_FAILED(HttpStatus.BAD_REQUEST, "구글 로그인에 실패했어요. 다시 시도해 주세요"),
+  GOOGLE_EMAIL_NOT_VERIFIED(HttpStatus.BAD_REQUEST, "구글 계정의 이메일을 확인할 수 없어요"),
+  GOOGLE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "구글에 연결하지 못했어요. 잠시 후 다시 시도해 주세요"),
+  INVALID_GOOGLE_TICKET(HttpStatus.BAD_REQUEST, "시간이 지났어요. 구글 로그인을 다시 해 주세요"),
+  GOOGLE_ACCOUNT_CONFLICT(HttpStatus.CONFLICT, "이미 연결된 구글 계정이 있어요"),
+  INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버에서 오류가 발생했습니다.");
+
+  private final HttpStatus status;
+  private final String defaultMessage;
+
+  ErrorCode(HttpStatus status, String defaultMessage) {
+    this.status = status;
+    this.defaultMessage = defaultMessage;
+  }
+
+  public HttpStatus getStatus() {
+    return status;
+  }
+
+  public String getDefaultMessage() {
+    return defaultMessage;
+  }
+}

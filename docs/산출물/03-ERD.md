@@ -1,0 +1,85 @@
+# 03. ER Diagram
+
+- 출처: 노션 「설계」 ERD 규칙 · 「DB 설계 (5회차)」 DDL·결정 기록 · 「기획·설계 산출물 가이드」 ⑦ · 「기능명세서 v2」 테이블 목록 (2026-11-24 사본).
+- 제출물: ERD 이미지(ERDCloud) + `Schema.sql`. DDL은 `Schema.sql`이 원본이고, 이 파일은 구조와 결정만 적는다.
+- `docs/features.md` 7장: 노션 v2의 테이블 표는 11/24 결정 **전** 기준이라 이 파일에서 다시 맞춘다.
+
+> **1차 DDL: [`backend/src/main/resources/schema.sql`](../../backend/src/main/resources/schema.sql)** (D-32). 아래 「지금 있는 테이블」이 그 요약이고, 「다른 점」은 D-32·D-30으로 정했다. 2차 테이블은 그 차수 때 추가한다.
+
+## ERD 규칙
+
+- 테이블 3종: **공공데이터**(원천 ID 그대로, upsert 키 명시, 수집 시각) · **계산·집계**(계산 시각, 다시 계산 가능) · **사용자 파생**(생성·수정 시각, 작성자 FK)
+- 금액은 정수(BIGINT, 원). 실수형 금지. 날짜·시각은 DATETIME(KST). 빈 값은 NULL.
+- 시계열은 (대상 ID, 날짜) 인덱스. 이름은 snake_case. DB `bidalarm`(`application.yml`), utf8mb4.
+- 모든 FK는 `CREATE TABLE` 안에 둔다 (순환 참조·ALTER 없음 → ERD 도구 임포트 결과가 SQL과 같다).
+
+## 지금 있는 테이블 (schema.sql, 18개)
+
+| 구분 | 테이블 | 역할 | 키 |
+|---|---|---|---|
+| 사용자 파생 | `company` | 회사 프로필 + 회사 조건(예산 범위·협상만). 남은 회원이 없으면 name은 「탈퇴한 회사」·business_no는 NULL로 지움(FR-USER-09.4) | |
+| 사용자 파생 | `member` | 회원. 로그인 ID = 이메일, role OWNER/MEMBER, status ACTIVE/INACTIVE, admin 서비스 관리자 여부(기본 false), withdrawn_on 탈퇴한 날짜 KST(DATE, 탈퇴 전 NULL, D-78), password_hash는 NULL 허용(NULL이면 비밀번호 없음, 구글로 가입, FR-USER-10.3, D-79), 탈퇴 30일 뒤 email은 `withdrawn-<id>`·name은 「탈퇴한 회원」·password_hash는 빈 문자열로 지움(FR-USER-09.3) | UK email |
+| 사용자 파생 | `refresh_token` | Refresh 토큰 해시·만료 (D-13). 로그아웃하면 삭제 | UK token_hash |
+| 사용자 파생 | `password_reset_token` | 비밀번호 재설정 토큰 해시·만료 (D-75). 회원당 1행, 다시 발급하면 덮어씀 | UK member_id, UK token_hash |
+| 사용자 파생 | `member_oauth` | 회원에 이어진 구글 계정 (D-79). 탈퇴 30일 뒤 회원 정보를 지울 때 이 행도 지움(FR-USER-10.3). 회원 행을 삭제하면 따라서 삭제됨(CASCADE). `provider_user_id`는 구글 계정 번호(`sub`, 대소문자 구분 `ascii_bin`). 구글이 준 토큰은 저장하지 않음 | UK (provider, provider_user_id), UK (member_id, provider) |
+| 사용자 파생 | `company_license` · `company_keyword` · `company_category` | 보유 면허 `{code,name}` · 포함/제외 키워드 · 관심 중분류 이름 (D-28) | UK (company, …) |
+| 공공데이터 | `bid` | 공고번호. 찜이 붙는 기준 | PK bid_no |
+| 공공데이터 | `bid_notice` | 차수마다 한 행. 기관 코드·이름, 분류번호·대·중분류명은 칼럼 (D-32 3·6번), `raw_json` | UK (bid_no, bid_ord) |
+| 공공데이터 | `bid_attachment` | 첨부 1~10. **1차 상세는 쓰지 않는다** (첨부는 최신 차수 `raw_json`에서 읽음, D-54·FR-BID-03.5) | UK (notice_id, seq) |
+| 계산 | `bid_change` | 같은 공고번호의 앞뒤 차수에서 달라진 항목. 항목 하나(첨부는 파일 하나)에 한 행 (FR-DATA-06.2). bid_no FK(`ON DELETE CASCADE`), bid_ord 뒤 차수, prev_bid_ord 앞 차수, change_type 7개(CHECK), old_value·new_value(없으면 NULL), changed_at 뒤 차수의 등록 시각. **계산 시각 칸이 없다**: 결과가 달라졌을 때만 행을 바꾸므로 쓸 곳이 없다. **금액도 문자열이다**: 한 칸에 일시·금액·이름이 모두 들어간다 (`2026-10-20T10:00:00`, `1401818182`) | 인덱스 (bid_no, bid_ord) |
+| 공공데이터 | `pre_spec` | 사전규격. `bid_notice_nos`가 있으면 맞춤에서 숨김 (D-27), `raw_json` | PK pre_spec_no |
+| 사용자 파생 | `watch` | 찜 = 보드 카드. bid_no·pre_spec_no 중 하나 이상 (CHECK), status 5칸 + 포기 시각 `gave_up_at` (D-30, PR #37 리뷰) | UK (company, bid_no), (company, pre_spec_no) |
+| 사용자 파생 | `plan_checklist_item` | 준비 체크리스트 (FR-PLAN-02) | FK watch |
+| 사용자 파생 | `post` | 게시판 글 (FR-BOARD-01.1). member_id FK(쓴 회원), category `FREE`·`QUESTION`·`BID_TALK`(CHECK), title 100자, content TEXT. created_at·updated_at은 DEFAULT·ON UPDATE 없이 서버가 주입한 KST 시각(초 미만 자름). 지우면 행을 완전히 지우고 댓글은 `post_id` FK `ON DELETE CASCADE`로 함께 지움(BOARD-04). 글쓴이의 회사명은 읽을 때 member→company로 따라가고 저장하지 않음. 목록 정렬 인덱스 `idx_post_created_at (created_at, id)`(BOARD-02.1), 본문 검색용 인덱스는 두지 않음(BOARD-02 정한 것 8번) | FK member |
+| 사용자 파생 | `comment` | 게시판 댓글·답글 (FR-BOARD-04.1). post_id FK(`ON DELETE CASCADE`), parent_id NULL이면 최상위·아니면 `comment.id` FK(`ON DELETE CASCADE`, 답글은 한 단계), member_id FK(쓴 회원), content TEXT, deleted_at NULL(지운 자리 표시, 04.6). created_at·updated_at은 `post`처럼 DEFAULT·ON UPDATE 없이 서버가 주입한 KST 시각. 인덱스 `idx_comment_post_parent (post_id, parent_id, created_at, id)`·`idx_comment_parent (parent_id, created_at, id)`. 글쓴이의 회사명은 읽을 때 member→company로 따라가고 저장하지 않음 | FK post, comment(parent), member |
+| 운영 | `collect_log` | 수집 이력. job_type BID/PRE_SPEC, 다음 구간 = 마지막 SUCCESS range_end | |
+
+## 5회차 DDL (MVP 10개, 2026-10-29)
+
+| 구분 | 테이블 | 역할 | 키 |
+|---|---|---|---|
+| 공공데이터 | `agency` | 수요기관·공고기관 | UK name, agency_code(확인 필요) |
+| 공공데이터 | `bid_category` | 공공조달분류 3단계 | UK (대, 중, 세부) |
+| 공공데이터 | `bid` | 공고번호 단위. 사용자 데이터가 붙는 기준 | PK bid_no |
+| 공공데이터 | `bid_notice` | 공고 차수 (정정·재공고·취소마다 한 행), `raw_json` 보관 | UK (bid_no, bid_ord) |
+| 공공데이터 | `bid_attachment` | 첨부 1~10 | UK (notice_id, seq) |
+| 사용자 파생 | `company` | 회사, 예산 범위 | |
+| 사용자 파생 | `member` | 회원 (role OWNER/MEMBER, status ACTIVE/INACTIVE, admin) | UK login_id, email |
+| 사용자 파생 | `company_keyword` | 포함/제외 키워드 | UK (company, type, keyword) |
+| 사용자 파생 | `bid_prep` | 찜·메모·준비 상태 (회사 소유, created_by·updated_by) | UK (company_id, bid_no) |
+| 운영 | `collect_log` | 수집 이력 (다음 수집은 마지막 성공 range_end부터) | |
+
+5회차 결정 (지금도 유효)
+- 공고와 공고 차수를 나누고, 찜·메모는 **공고번호**에 붙인다 (정정마다 찜이 끊기지 않게).
+- 회원과 회사를 나눈다 (회사 1 : 회원 N). D-08과 같다.
+- 현재 공고 = 공고번호별 MAX(차수). 현재 차수 컬럼은 두지 않는다.
+- 맞춤 점수는 저장하지 않고 조회할 때 계산한다 (FR-MATCH-01).
+
+## 더할 테이블 (기능에서 나옴)
+
+| 기능 | 테이블 안 | 구분 | 차수 |
+|---|---|---|---|
+| 사전규격 (D-02, D-09) | 사전규격 테이블 + 본공고 연결 | 공공데이터 | 1 (연결 2) |
+| 회사 프로필 | company에 사업자번호·지역·업종, `company_license` | 사용자 파생 | 1 |
+| 로그인 | `refresh_token` (D-13) | 사용자 파생 | 1 |
+| 비밀번호 찾기 | `password_reset_token` (D-75) | 사용자 파생 | 1 |
+| 구글 로그인 | `member_oauth` (D-79) | 사용자 파생 | 2 |
+| 보드 체크리스트 | `plan_checklist_item` | 사용자 파생 | 1 |
+| 게시판·댓글 | `post`, `comment`, (Should) `post_bid_tag` | 사용자 파생 | 2 |
+| 팔로우 | `follow` (회원→회사, D-80), (Should) `agency_follow` | 사용자 파생 | 2 |
+| 기관 리뷰 | `agency_review` (회원당 기관 1개, D-08) | 사용자 파생 | 2 |
+| 지역·면허 제한 | `bid_region_limit`, `bid_license_limit` | 공공데이터 | 2 |
+| 변경 추적 | `bid_change` | 계산 | 2 |
+| 알림 | `notification` (UK 회원·대상·종류) | 계산 | 2 |
+| AI 요약 | (Should) `ai_summary` | 계산 | 2 |
+
+## 다른 점 → 정함
+
+| 항목 | 5회차 DDL | 노션 v2 · 레포 | 정한 것 |
+|---|---|---|---|
+| 공고 | `bid` + `bid_notice` | `bid_notice`만 | `bid` + `bid_notice` (D-32 2번) |
+| 분류 | `bid_category` | `procurement_class` | 테이블 없이 `bid_notice` 칼럼 (D-32 3번) |
+| 기관 | `agency` | - | 1차는 `bid_notice` 코드·이름 칼럼, 테이블은 2차 기관 리뷰 때 (D-32 6번) |
+| 찜·보드 | `bid_prep` (status INTERESTED…DROPPED) | `watch` (status = 보드 단계) | `watch` (D-30) |
+| 찜 대상 | 공고번호만 | 공고번호 또는 사전규격번호 (D-04) | 두 FK 칼럼 중 하나 이상 (D-30) |
+| 로그인 ID | `login_id` + `email` | 이메일 (FR-USER-01) | 이메일만 (D-32 5번) |

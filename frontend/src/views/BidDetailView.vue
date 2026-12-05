@@ -1,0 +1,144 @@
+<script setup>
+// FR-BID-03.12 공고 상세 화면 `/bids/:bidNo` (조립·API 연결)
+// 상세 API(03.7)를 부르고 응답에 따라 내용(03.8·03.9·03.10)이나 상태 화면(03.11)을 보인다.
+// 주소의 공고번호는 라우터가 디코딩한 값 그대로 보낸다 (정리·대문자는 서버, 정한 것 30번).
+import { computed, nextTick, ref, shallowRef, watch } from 'vue'
+import { useRoute } from 'vue-router'
+
+import { getBidDetail } from '@/api/bids'
+import BidDetailHeader from '@/components/BidDetailHeader.vue'
+import BidDetailInfo from '@/components/BidDetailInfo.vue'
+import BidDetailState from '@/components/BidDetailState.vue'
+import BidDetailSummary from '@/components/BidDetailSummary.vue'
+import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
+import WatchMemoLine from '@/components/watch/WatchMemoLine.vue'
+import { useWatchToggle } from '@/composables/useWatchToggle'
+import { useAuthStore } from '@/stores/auth'
+import { watchFailureMessage } from '@/utils/watchMessage'
+
+// 찾을 수 없음으로 보이는 오류 코드. 그 밖은 모두 오류 화면이다.
+const NOT_FOUND_CODES = ['BID_NOT_FOUND', 'INVALID_INPUT']
+
+const route = useRoute()
+const auth = useAuthStore()
+
+// 'loading' | 'ready' | 'not-found' | 'error'
+const phase = ref('loading')
+// 응답 객체를 같은 객체 그대로 조각에 넘기도록 얕은 반응형으로 둔다
+const bid = shallowRef(null)
+const now = ref(new Date())
+const retrying = ref(false)
+
+// 찜 하트 (FR-WATCH-01.7). 덮어쓴 값은 상세 응답이 새로 올 때마다 비운다.
+const watchToggle = useWatchToggle('bid')
+// 로그인 안내 창은 처음 필요할 때 그린다. v-dialog는 그려져 있는 동안 라우터 이동을 한 틱 늦추기 때문이다.
+const loginMounted = ref(false)
+const loginOpen = ref(false)
+async function openLogin() {
+  loginMounted.value = true
+  await nextTick() // 닫힌 채로 그려진 뒤 열어야 창이 열기 전 포커스(하트)를 기억한다
+  loginOpen.value = true
+}
+const watchMessage = ref(null)
+const watched = computed(() => watchToggle.isWatched(bid.value?.bidNoticeNo, bid.value?.watched))
+// 메모 줄에 보일 메모 (FR-WATCH-02.3). 상세 응답이 올 때마다 응답 값으로, 저장하면 서버가 돌려준 값으로,
+// 해제가 성공하면 null로 맞춘다. 찜·해제가 실패해 되돌아가도 그대로 둔다.
+const memo = ref(null)
+
+// 요청마다 올리는 번호. 마지막 요청의 응답만 반영한다 (정한 것 30번).
+let requestSeq = 0
+
+async function load(bidNo) {
+  const seq = ++requestSeq
+  now.value = new Date()
+  try {
+    const result = await getBidDetail(bidNo)
+    if (seq !== requestSeq) return
+    bid.value = result
+    memo.value = result.memo ?? null
+    // 서버 값이 새로 왔으니 덮어쓴 하트와 실패 문구를 비운다
+    watchToggle.reset()
+    watchMessage.value = null
+    phase.value = 'ready'
+  } catch (error) {
+    if (seq !== requestSeq) return
+    bid.value = null
+    phase.value = NOT_FOUND_CODES.includes(error?.code) ? 'not-found' : 'error'
+  } finally {
+    if (seq === requestSeq) retrying.value = false
+  }
+}
+
+function startLoad(bidNo) {
+  retrying.value = false
+  phase.value = 'loading'
+  bid.value = null
+  load(bidNo)
+}
+
+// 다시 부르는 동안은 03.11 버튼이 비활성이라 이벤트가 오지 않는다
+function retry() {
+  retrying.value = true
+  load(route.params.bidNo)
+}
+
+watch(() => route.params.bidNo, startLoad, { immediate: true })
+
+// 로그인·로그아웃·세션 만료로 로그인 상태가 바뀌면 같은 공고를 다시 부른다 (watched가 달라진다, FR-WATCH-01.7).
+// 화면은 그대로 두고 응답이 오면 바꾼다.
+watch(
+  () => auth.isLoggedIn,
+  () => load(route.params.bidNo),
+)
+
+async function onToggleWatch() {
+  watchMessage.value = null // 다시 누르면 문구를 지운다
+  const wasWatched = watched.value
+  const result = await watchToggle.toggle(bid.value.bidNoticeNo, bid.value.watched)
+  // 해제 성공: 성공은 null로 돌아오지만 연타·로그인 풀림도 null이라, 하트가 켜져 있다 꺼진 채로 남았는지로 안다
+  if (result === null && wasWatched && !watched.value) memo.value = null
+  if (result === 'login-required') await openLogin()
+  else watchMessage.value = watchFailureMessage(result)
+}
+
+// 메모를 저장했다: 서버가 돌려준 값으로 바꾼다 (상세는 다시 부르지 않는다)
+function onMemoSaved(value) {
+  memo.value = value
+}
+
+// 메모 저장이 404 WATCH_NOT_FOUND: 상세를 다시 불러 서버 값을 따른다
+function onMemoUnwatched() {
+  load(route.params.bidNo)
+}
+</script>
+
+<template>
+  <v-container v-if="phase === 'ready'" class="bid-detail">
+    <BidDetailHeader
+      :bid="bid"
+      :watched="watched"
+      :watch-busy="watchToggle.isPending(bid.bidNoticeNo)"
+      :watch-message="watchMessage"
+      @toggle-watch="onToggleWatch"
+    />
+    <WatchMemoLine
+      v-if="watched"
+      kind="BID"
+      :number="bid.bidNoticeNo"
+      :memo="memo"
+      class="mt-2"
+      @saved="onMemoSaved"
+      @unwatched="onMemoUnwatched"
+    />
+    <BidDetailSummary :bid="bid" :now="now" class="mt-6" />
+    <BidDetailInfo :bid="bid" class="mt-6" />
+  </v-container>
+
+  <v-container v-else-if="phase === 'loading'" class="bid-detail">
+    <BidDetailState status="loading" />
+  </v-container>
+
+  <BidDetailState v-else :status="phase" :retrying="retrying" @retry="retry" />
+
+  <WatchLoginDialog v-if="loginMounted" v-model="loginOpen" />
+</template>
