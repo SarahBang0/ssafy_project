@@ -71,12 +71,23 @@ class MissingEnvError(Exception):
     pass
 
 
+def _enable_app_logs() -> None:
+    # uvicorn은 자기 로거만 설정해서, 그대로 두면 app.* 의 INFO(요청 로그)가 버려진다
+    app_logger = logging.getLogger("app")
+    app_logger.setLevel(logging.INFO)
+    if not logging.getLogger().handlers and not app_logger.handlers:
+        handler = logging.StreamHandler()
+        handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+        app_logger.addHandler(handler)
+
+
 def create_app(
     env: Mapping[str, str] | None = None,
     *,
     bid_rag: RagFn | None = None,
     prespec_rag: RagFn | None = None,
 ) -> FastAPI:
+    _enable_app_logs()
     if env is None:
         env = os.environ
     missing = [n for n in REQUIRED_ENV if not (env.get(n) or "").strip()]
