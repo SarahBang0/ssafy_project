@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ssafy.bidalarm.bid.dto.BidAttachment;
 import com.ssafy.bidalarm.global.client.G2bPreSpec;
+import com.ssafy.bidalarm.global.config.MyBatisConfig;
 import com.ssafy.bidalarm.prespec.domain.CleanedPreSpec;
 import com.ssafy.bidalarm.prespec.dto.PreSpecRawValues;
 import com.ssafy.bidalarm.prespec.mapper.PreSpecMapper;
@@ -22,11 +23,14 @@ import org.junit.jupiter.api.Test;
 import org.mybatis.spring.boot.test.autoconfigure.MybatisTest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
+import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /** FR-PRESPEC-01.3 케이스 1: 실제 샘플 R26BD00271698을 H2에 저장해 읽은 행에서 값을 읽는다. */
 @MybatisTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+// _databaseId(h2)를 켜서 upsert가 운영처럼 JSON으로 저장되게 한다 (Red 뒤 지은 승인, 12/05)
+@Import(MyBatisConfig.class)
 class PreSpecRawReaderMapperTest {
 
   private static final String NO = "R26BD00271698";
