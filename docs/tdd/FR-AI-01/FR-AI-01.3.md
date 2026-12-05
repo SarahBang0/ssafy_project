@@ -1,6 +1,6 @@
 # FR-AI-01.3 AI 서버 DB 읽기 (읽기 전용)
 
-이슈 #778 · PR (미정) (01.2 위에 쌓음) · 수용 기준 [AI.md 「FR-AI-01.3」](../../requirements/AI.md) · 결정 D-54, D-89 · 커밋 Red `869eab2e` / Green `53f6a434` · `--fast`
+이슈 #778 · PR #805 (01.2 위에 쌓음) · 수용 기준 [AI.md 「FR-AI-01.3」](../../requirements/AI.md) · 결정 D-54, D-89 · 커밋 Red `869eab2e` / Green `53f6a434` · `--fast`
 
 ## 빈틈 질문
 
