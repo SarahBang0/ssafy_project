@@ -21,10 +21,13 @@ public class AgencyService {
   private static final int LIST_LIMIT = 10;
 
   private final AgencyMapper agencyMapper;
+  private final AgencyReviewService agencyReviewService;
   private final Clock clock;
 
-  public AgencyService(AgencyMapper agencyMapper, Clock clock) {
+  public AgencyService(
+      AgencyMapper agencyMapper, AgencyReviewService agencyReviewService, Clock clock) {
     this.agencyMapper = agencyMapper;
+    this.agencyReviewService = agencyReviewService;
     this.clock = clock;
   }
 
@@ -43,7 +46,12 @@ public class AgencyService {
     AgencyBidList recent =
         toBidList(
             agencyMapper.findRecentBids(code, LIST_LIMIT), agencyMapper.countRecentBids(code));
-    return new AgencyDetail(agency.agencyCode(), agency.agencyName(), null, open, recent);
+    return new AgencyDetail(
+        agency.agencyCode(),
+        agency.agencyName(),
+        agencyReviewService.summaryByCode(code),
+        open,
+        recent);
   }
 
   private AgencyBidList toBidList(List<BidNotice> bids, long total) {

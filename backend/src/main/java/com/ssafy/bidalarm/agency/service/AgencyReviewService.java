@@ -209,7 +209,15 @@ public class AgencyReviewService {
         agencyMapper
             .findIdByCode(agencyCode)
             .orElseThrow(() -> new BusinessException(ErrorCode.AGENCY_NOT_FOUND));
-    List<AgencyReviewRatingRow> rows = agencyReviewMapper.findRatings(agencyId);
+    return summarize(agencyReviewMapper.findRatings(agencyId));
+  }
+
+  /** FR-REVIEW-01.4 기관 상세용 요약. 기관 코드로 바로 읽어 AgencyMapper를 거치지 않는다. */
+  public AgencyReviewSummary summaryByCode(String agencyCode) {
+    return summarize(agencyReviewMapper.findRatingsByCode(agencyCode));
+  }
+
+  private AgencyReviewSummary summarize(List<AgencyReviewRatingRow> rows) {
     Map<Long, List<AgencyReviewRatingRow>> byCompany =
         rows.stream().collect(Collectors.groupingBy(AgencyReviewRatingRow::companyId));
     AgencyReviewSummary.Distributions distributions =
