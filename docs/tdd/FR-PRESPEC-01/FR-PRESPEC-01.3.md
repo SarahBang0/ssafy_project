@@ -1,5 +1,5 @@
 # FR-PRESPEC-01.3 `raw_json`에서 첨부·사업 기간 읽기
-이슈 #763 · PR (미정) · 수용 기준 [PRESPEC.md 「FR-PRESPEC-01.3」](../../requirements/PRESPEC.md) · 커밋 Red 112d8ce3 (+ 테스트 설정 cd5418b6) / Green 5a4c2454 · `--fast`
+이슈 #763 · PR #793 (#792 위에 쌓음) · 수용 기준 [PRESPEC.md 「FR-PRESPEC-01.3」](../../requirements/PRESPEC.md) · 커밋 Red 112d8ce3 (+ 테스트 설정 cd5418b6) / Green 5a4c2454 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-05)
 샘플 254건(`docs/samples/prespec/`): `dlvrDaynum` 238건 값(모두 글자, 예 `"570"`), `dlvrTmlmtDt` 131건(모두 `yyyy-MM-dd HH:mm:ss`), `specDocFileUrl1` 224건 ~ `5` 4건, `6`은 없음. 오래 갈 결정은 없음.
