@@ -50,11 +50,13 @@
 22. 공고·사전규격 번호 비교는 대소문자까지 구분한다 (`BINARY` 비교). 기본 정렬이 대소문자를 구분하지 않기 때문이다 (REVIEW 정한 것 23번과 같은 이유, H2로는 못 잡아 MySQL에서 한 번 확인) (작은 선택).
 23. 공고 첨부는 `bid_attachment`가 아니라 최신 차수 `raw_json`의 `ntceSpecDocUrl1~10`·`ntceSpecFileNm1~10`에서 읽는다 (D-54, `BidAttachmentReader`와 같음) (작은 선택).
 24. 확인 순서: 접수는 401 → 400(입력) → 404(대상) → 429, 조회는 401 → 400(번호) → 404. 기관 리뷰(입력 검사가 뒤)와 다른 것은, 접수가 DB를 읽기 전에 틀린 입력을 거르는 편이 싸기 때문이다 (작은 선택).
+25. AI 서버는 DB 읽기 전용 계정(`AI_DB_USER`, SELECT 권한만)으로 붙는다. Spring 계정 비밀번호를 AI 컨테이너에 주지 않는다. 계정 만들기는 01.11 (지은, 01.1 TDD 때).
+26. FastAPI 테스트용 `httpx`는 개발용(`ai/server/requirements-dev.txt`)에만 둔다. 실행용 라이브러리는 그 세부가 쓸 때 더한다 (지은, 01.1 TDD 때).
 
 ### FR-AI-01.1 AI 서버 뼈대
 - 1. `GET /health`는 키 없이 200 `{"status":"ok"}`다.
 - 2. `/health` 밖의 주소는 `X-Internal-Key`가 없거나 틀리면 401 `{"code":"UNAUTHORIZED"}`다. 비교는 시간이 일정한 비교(`hmac.compare_digest`)로 한다.
-- 3. 필수 환경변수(`AI_INTERNAL_KEY`, `GMS_KEY`, `GMS_BASE_URL`, DB 접속 값)가 비어 있으면 서버가 켜지지 않고, 빠진 **이름만** 로그에 나온다 (값은 안 나온다).
+- 3. 필수 환경변수(`AI_INTERNAL_KEY`, `GMS_KEY`, `GMS_BASE_URL`, `AI_DB_HOST`·`AI_DB_PORT`·`AI_DB_NAME`·`AI_DB_USER`·`AI_DB_PASSWORD`)가 비어 있거나 공백뿐이면 서버가 켜지지 않고, 빠진 **이름만** 로그에 나온다 (값은 안 나온다).
 - 4. 키 값은 어떤 응답·로그에도 나오지 않는다.
 - 5. pytest가 GMS·네트워크·DB 없이 돈다. 실행 방법을 `ai/server/README.md`에 적는다.
 
