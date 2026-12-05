@@ -347,3 +347,23 @@ CREATE TABLE IF NOT EXISTS agency (
     PRIMARY KEY (id),
     CONSTRAINT uk_agency_code UNIQUE (code)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+-- 기관 리뷰 (FR-REVIEW-02). 회원당 기관 1개. 시각 두 칸은 post처럼 DEFAULT·ON UPDATE 없이 서버가 주입한 시계(KST)로 넣는다.
+CREATE TABLE IF NOT EXISTS agency_review (
+    id                    BIGINT   NOT NULL AUTO_INCREMENT,
+    agency_id             BIGINT   NOT NULL,
+    member_id             BIGINT   NOT NULL,
+    rating_change         TINYINT  NOT NULL COMMENT '과업 변경 빈도 1~5',
+    rating_payment        TINYINT  NOT NULL COMMENT '대금 지급 1~5',
+    rating_communication  TINYINT  NOT NULL COMMENT '소통 1~5',
+    content               TEXT     NOT NULL,
+    created_at            DATETIME NOT NULL,
+    updated_at            DATETIME NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_agency_review_agency FOREIGN KEY (agency_id) REFERENCES agency (id),
+    CONSTRAINT fk_agency_review_member FOREIGN KEY (member_id) REFERENCES member (id),
+    CONSTRAINT ck_agency_review_change CHECK (rating_change BETWEEN 1 AND 5),
+    CONSTRAINT ck_agency_review_payment CHECK (rating_payment BETWEEN 1 AND 5),
+    CONSTRAINT ck_agency_review_communication CHECK (rating_communication BETWEEN 1 AND 5),
+    CONSTRAINT uk_agency_review_member_agency UNIQUE (member_id, agency_id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
