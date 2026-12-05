@@ -15,5 +15,15 @@ public class AgencySaver {
     this.mapper = mapper;
   }
 
-  public void saveNew(List<CleanedBidNotice> notices) {}
+  /** 트랜잭션 없이 행마다 바로 커밋한다. 한 행이 실패하면 예외가 그대로 올라간다. */
+  public void saveNew(List<CleanedBidNotice> notices) {
+    for (CleanedBidNotice notice : notices) {
+      if (!notice.hasRequired() || notice.demandAgencyCode() == null) {
+        continue;
+      }
+      String name =
+          notice.demandAgencyName() != null ? notice.demandAgencyName() : notice.demandAgencyCode();
+      mapper.insertIfAbsent(notice.demandAgencyCode(), name);
+    }
+  }
 }

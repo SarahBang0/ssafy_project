@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.agency.mapper.AgencyMapper">
+
+  <!-- FR-REVIEW-01.1: 코드가 이미 있으면 아무것도 바꾸지 않는다 (INSERT IGNORE는 쓰지 않는다). -->
+  <insert id="insertIfAbsent">
+    INSERT INTO agency (code, name) VALUES (#{code}, #{name}) ON DUPLICATE KEY UPDATE code = code
+  </insert>
+</mapper>
