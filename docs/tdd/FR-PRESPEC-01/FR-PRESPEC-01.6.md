@@ -1,5 +1,5 @@
 # FR-PRESPEC-01.6 `watched`·`memo` 채우기
-이슈 #766 · PR (미정) · 수용 기준 [PRESPEC.md 「FR-PRESPEC-01.6」](../../requirements/PRESPEC.md) · 커밋 Red 52a843db / Green d4904685 · `--fast`
+이슈 #766 · PR #794 (#793 위에 쌓음) · 수용 기준 [PRESPEC.md 「FR-PRESPEC-01.6」](../../requirements/PRESPEC.md) · 커밋 Red 52a843db / Green d4904685 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-05)
 | 질문 | 대안 | 고른 것 | 이유 |
