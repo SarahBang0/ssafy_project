@@ -2,25 +2,25 @@
 
 상위 FR은 `docs/features.md`가 원본이다. 여기에는 `/req`로 정한 세부 요구사항·수용 기준만 둔다. 진행 상태는 GitHub 이슈.
 
-## FR-REVIEW-01·02·03·06 기관 상세·기관 리뷰·리뷰 요약·기관 리뷰 탭 (서버)
+## FR-REVIEW-01·02·03·06 기관 상세·기관 리뷰·리뷰 요약·기관 리뷰 탭 (서버) (#727·#728·#729·#730)
 
 상위: `features.md` 4-A (모두 Must, 백·프론트, 필수 10). `/req` 2026-12-05 방지은. 범위: **서버 몫만**이다. 화면은 예진이 프론트 `/req`로 나눠 이 표에 더한다 (D-51 2번). 결정 D-88(이번 `/req`), D-08(회원당 기관 1개, 평균은 회사 단위), D-32 6번(기관 테이블은 2차), D-84 1·2번(리뷰 탭, 리뷰 쓰기는 기관 상세의 창에서만), D-80(글쓴이 표시).
 네 FR을 한 번에 나눈 것은 기관 구분 값·리뷰 테이블·평균 규칙을 네 FR이 함께 쓰기 때문이다.
 
 | ID | 세부 요구사항 | 담당 | 의존 | 크기 | 이슈 |
 |---|---|---|---|---|---|
-| FR-REVIEW-01.1 | `agency` 테이블과 공고를 받을 때 새 기관 저장 | 백 | - | M | |
-| FR-REVIEW-01.5 | 이미 저장된 공고에서 기관을 한 번 채우기 | 백 | 01.1 | S | |
-| FR-REVIEW-01.2 | 기관 상세 기본 `GET /api/agencies/{agencyCode}` (로그인 없이) | 백 | 01.1 | S | |
-| FR-REVIEW-02.1 | 리뷰 테이블과 쓰기 `POST /api/agencies/{agencyCode}/reviews`, 회원당 기관 1개 | 백 | 01.2 | M | |
-| FR-REVIEW-02.2 | 기관별 리뷰 목록 `GET /api/agencies/{agencyCode}/reviews` (최신순·별점순, 쪽 나누기, 글쓴이 표시) | 백 | 02.1 | M | |
-| FR-REVIEW-02.3 | 리뷰 고치기 `PUT /api/reviews/{reviewId}`, 쓴 회원만 | 백 | 02.1 | M | |
-| FR-REVIEW-02.4 | 리뷰 지우기 `DELETE /api/reviews/{reviewId}`, 쓴 회원만 | 백 | 02.1 | S | |
-| FR-REVIEW-03.1 | 리뷰 요약 `GET /api/agencies/{agencyCode}/reviews/summary`: 항목별 평균 (같은 회사를 먼저 평균 내 한 표) | 백 | 02.1 | M | |
-| FR-REVIEW-03.2 | 요약에 항목별 별점 분포 | 백 | 03.1 | S | |
-| FR-REVIEW-01.3 | 기관 상세에 진행 중 공고·최근 공고 | 백 | 01.2 | M | |
-| FR-REVIEW-01.4 | 기관 상세에 리뷰 요약 | 백 | 01.2, 03.2 | S | |
-| FR-REVIEW-06.1 | 전체 리뷰 목록 `GET /api/reviews` (기관 리뷰 탭) | 백 | 02.2 | M | |
+| FR-REVIEW-01.1 | `agency` 테이블과 공고를 받을 때 새 기관 저장 | 백 | - | M | #731 |
+| FR-REVIEW-01.5 | 이미 저장된 공고에서 기관을 한 번 채우기 | 백 | 01.1 | S | #732 |
+| FR-REVIEW-01.2 | 기관 상세 기본 `GET /api/agencies/{agencyCode}` (로그인 없이) | 백 | 01.1 | S | #733 |
+| FR-REVIEW-02.1 | 리뷰 테이블과 쓰기 `POST /api/agencies/{agencyCode}/reviews`, 회원당 기관 1개 | 백 | 01.2 | M | #734 |
+| FR-REVIEW-02.2 | 기관별 리뷰 목록 `GET /api/agencies/{agencyCode}/reviews` (최신순·별점순, 쪽 나누기, 글쓴이 표시) | 백 | 02.1 | M | #735 |
+| FR-REVIEW-02.3 | 리뷰 고치기 `PUT /api/reviews/{reviewId}`, 쓴 회원만 | 백 | 02.1 | M | #736 |
+| FR-REVIEW-02.4 | 리뷰 지우기 `DELETE /api/reviews/{reviewId}`, 쓴 회원만 | 백 | 02.1 | S | #737 |
+| FR-REVIEW-03.1 | 리뷰 요약 `GET /api/agencies/{agencyCode}/reviews/summary`: 항목별 평균 (같은 회사를 먼저 평균 내 한 표) | 백 | 02.1 | M | #738 |
+| FR-REVIEW-03.2 | 요약에 항목별 별점 분포 | 백 | 03.1 | S | #739 |
+| FR-REVIEW-01.3 | 기관 상세에 진행 중 공고·최근 공고 | 백 | 01.2 | M | #740 |
+| FR-REVIEW-01.4 | 기관 상세에 리뷰 요약 | 백 | 01.2, 03.2 | S | #741 |
+| FR-REVIEW-06.1 | 전체 리뷰 목록 `GET /api/reviews` (기관 리뷰 탭) | 백 | 02.2 | M | #742 |
 
 구현 순서: 01.1 → 01.5 → 01.2 → 02.1 → 02.2 → 02.3 → 02.4 → 03.1 → 03.2 → 01.3 → 01.4 → 06.1. 01.5는 배포 전까지만 끝내면 된다. 02·03의 테스트는 기관과 공고를 SQL로 넣는다. 02.2의 글쓴이 표시·정렬·쪽 나누기는 06.1이 같은 코드를 쓴다.
 
