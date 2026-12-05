@@ -1,6 +1,6 @@
 # FR-REVIEW-01.5 이미 저장된 공고에서 기관 한 번 채우기
 
-이슈 #732 · PR (미정) (01.1 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-01.5」](../../requirements/REVIEW.md) · 결정 D-88 · 커밋 Red `535e44b0` / Green `d6ced0ba` · `--fast`
+이슈 #732 · PR #756 (01.1 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-01.5」](../../requirements/REVIEW.md) · 결정 D-88 · 커밋 Red `535e44b0` / Green `d6ced0ba` · `--fast`
 
 ## 빈틈 질문
 
@@ -27,3 +27,4 @@
 - 막힌 것: 처음 SQL(`ROW_NUMBER` + `COLLATE utf8mb4_bin`)을 H2 MySQL 모드가 받지 않았다. 창 함수·`COLLATE` 없이 「처음 이름 순서로 정렬해 넣고 같은 코드는 `ON DUPLICATE KEY UPDATE code = code`로 넘김」으로 바꿨다. 대소문자 구분은 `agency.code`(`utf8mb4_bin`) 유일 키가 맡는다.
 - 리뷰 제안 중 「이름이 `""`이면 `""`로 들어감」은 공고 정제가 빈 문자열을 NULL로 바꿔 저장하므로 생기지 않아 적용하지 않았다. 늘 도는 러너는 테스트마다 「0건 추가」 로그만 남긴다.
 - MySQL 확인 (순서·`ABC`/`abc`·넣은 수·47,326행 시간): (미정)
+- #756 리뷰 반영 (12/05): 채우기도 공백뿐인 코드를 건너뛴다 (`TRIM(...) <> ''`, 참고 2, 케이스 6-b).
