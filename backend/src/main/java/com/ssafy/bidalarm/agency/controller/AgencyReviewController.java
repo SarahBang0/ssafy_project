@@ -4,6 +4,7 @@ import com.ssafy.bidalarm.agency.dto.AgencyReviewItem;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewListRequest;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewListResponse;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewRequest;
+import com.ssafy.bidalarm.agency.dto.AgencyReviewSummary;
 import com.ssafy.bidalarm.agency.service.AgencyReviewService;
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.response.ApiResponse;
@@ -112,5 +113,11 @@ public class AgencyReviewController {
       AgencyReviewListRequest request,
       @AuthenticationPrincipal AuthMember member) {
     return ApiResponse.ok(agencyReviewService.list(member, agencyCode, request));
+  }
+
+  @GetMapping("/summary")
+  public ApiResponse<AgencyReviewSummary> summary(
+      @PathVariable String agencyCode, @AuthenticationPrincipal AuthMember member) {
+    return ApiResponse.ok(agencyReviewService.summary(agencyCode));
   }
 }
