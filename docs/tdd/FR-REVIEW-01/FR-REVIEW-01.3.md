@@ -1,6 +1,6 @@
 # FR-REVIEW-01.3 진행 중 공고·최근 공고
 
-이슈 #740 · PR (미정) (01.6 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-01.3」](../../requirements/REVIEW.md) · 결정 D-88 · 커밋 Red `22df864c` / Green `e53287da` · `--fast`
+이슈 #740 · PR #759 (01.6 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-01.3」](../../requirements/REVIEW.md) · 결정 D-88 · 커밋 Red `22df864c` / Green `e53287da` · `--fast`
 
 ## 빈틈 질문
 
