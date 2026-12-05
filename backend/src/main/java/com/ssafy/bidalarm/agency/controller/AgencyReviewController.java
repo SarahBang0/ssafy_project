@@ -56,6 +56,37 @@ public class AgencyReviewController {
                  "details": {"reviewId": 5}}}
       """;
 
+  private static final String LIST_EXAMPLE =
+      """
+      {"success": true,
+       "data": {
+         "items": [
+           {"reviewId": 5, "ratingChange": 4, "ratingPayment": 5, "ratingCommunication": 3,
+            "content": "대금은 빨리 줬어요",
+            "author": {"companyId": 3, "companyName": "우리정보", "withdrawn": false},
+            "mine": false,
+            "createdAt": "2026-12-05T10:00:00+09:00", "updatedAt": "2026-12-05T10:00:00+09:00"},
+           {"reviewId": 2, "ratingChange": 2, "ratingPayment": 3, "ratingCommunication": 2,
+            "content": "과업이 자주 바뀌었어요",
+            "author": {"companyId": null, "companyName": null, "withdrawn": true},
+            "mine": false,
+            "createdAt": "2026-12-01T09:00:00+09:00", "updatedAt": "2026-12-01T09:00:00+09:00"}],
+         "page": 1, "size": 20, "totalCount": 2},
+       "error": null}
+      """;
+
+  private static final String LIST_INVALID_EXAMPLE =
+      """
+      {"success": false, "data": null,
+       "error": {"code": "INVALID_INPUT", "message": "요청 값이 올바르지 않습니다."}}
+      """;
+
+  private static final String UNAUTHORIZED_EXAMPLE =
+      """
+      {"success": false, "data": null,
+       "error": {"code": "UNAUTHORIZED", "message": "로그인이 필요해요"}}
+      """;
+
   private final AgencyReviewService agencyReviewService;
 
   public AgencyReviewController(AgencyReviewService agencyReviewService) {
@@ -106,6 +137,43 @@ public class AgencyReviewController {
     return ApiResponse.ok(agencyReviewService.create(member, agencyCode, request));
   }
 
+  @Operation(
+      summary = "기관별 리뷰 목록: 기관 코드로 리뷰 한 쪽",
+      description =
+          "로그인 없이 부른다 (선택 인증). sort는 latest(기본, 쓴 시각 내림차순)·rating(세 별점 합이 높은 순) 두 값만 쓰고,"
+              + " 같으면 쓴 시각 내림차순 → 번호 내림차순이다. 없거나 빈 값이면 latest. page(기본 1)·size(기본 20, 1~100)쪽씩 준다."
+              + " 글쓴이는 지금 회사만 보이고, 탈퇴한 회원의 리뷰는 author.withdrawn이 true다. mine은 쓴 회원이 볼 때만 true다."
+              + " 기관 코드는 받은 글자 그대로 비교한다 (대소문자·앞뒤 공백을 고치지 않음).",
+      responses = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "리뷰 목록 한 쪽 (리뷰가 없으면 빈 items)",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "목록", value = LIST_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "400",
+            description = "sort가 latest·rating이 아님, page·size 범위 밖이거나 숫자가 아님",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "잘못된 입력", value = LIST_INVALID_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "401",
+            description = "Access 토큰이 만료되었거나 잘못됨",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "인증 실패", value = UNAUTHORIZED_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "404",
+            description = "없는 기관",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "없는 기관", value = NOT_FOUND_EXAMPLE)))
+      })
   @GetMapping
   public ApiResponse<AgencyReviewListResponse> list(
       @PathVariable String agencyCode,
