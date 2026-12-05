@@ -158,3 +158,8 @@ def build_metadata(item: dict) -> dict:
 def display_label(item: dict) -> str:
     """항목 선택 이름: 항목 선택 목록에 보여줄 이름"""
     return f"{_s(item, 'prdctClsfcNoNm')} ({_s(item, 'orderInsttNm')})"
+
+
+def set_item_source(fn) -> None:
+    """사업 정보를 읽는 함수 (번호 -> 행 dict 또는 None)를 지정한다."""
+    raise NotImplementedError
