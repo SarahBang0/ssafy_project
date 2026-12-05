@@ -10,6 +10,7 @@ public enum ErrorCode {
   BID_NOT_FOUND(HttpStatus.NOT_FOUND, "공고를 찾을 수 없습니다."),
   PRE_SPEC_NOT_FOUND(HttpStatus.NOT_FOUND, "사전규격을 찾을 수 없습니다."),
   WATCH_NOT_FOUND(HttpStatus.NOT_FOUND, "찜을 찾을 수 없습니다."),
+  AGENCY_NOT_FOUND(HttpStatus.NOT_FOUND, "기관을 찾을 수 없어요"),
   POST_NOT_FOUND(HttpStatus.NOT_FOUND, "글을 찾을 수 없어요"),
   COMMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "댓글을 찾을 수 없어요"),
   COMPANY_NOT_FOUND(HttpStatus.NOT_FOUND, "회사를 찾을 수 없어요"),
