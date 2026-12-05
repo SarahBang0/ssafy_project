@@ -258,6 +258,16 @@ class ReviewListTest {
     assertThat(mineByReviewId(items, 102)).isFalse();
   }
 
+  // 3 (#774 리뷰 참고 1: 02.2와 같은 규칙)
+  @Test
+  void 탈퇴한_회원의_남은_Access로_자기가_쓴_리뷰를_봐도_mine은_false다() throws Exception {
+    insertReview(101, agencyA1, 4, 3, 3, 3, "탈퇴한 회원의 글", "2026-12-01 09:00:00");
+
+    ResultActions result = list("Bearer " + access(4, 10, "OWNER")).andExpect(status().isOk());
+
+    assertThat(mineByReviewId(json(result).path("data").path("items"), 101)).isFalse();
+  }
+
   // 5
   @Test
   void 리뷰가_하나도_없으면_빈_목록_200이다() throws Exception {
