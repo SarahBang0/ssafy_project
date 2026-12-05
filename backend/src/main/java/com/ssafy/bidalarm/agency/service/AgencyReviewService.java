@@ -24,6 +24,7 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.ToIntFunction;
@@ -211,9 +212,14 @@ public class AgencyReviewService {
     List<AgencyReviewRatingRow> rows = agencyReviewMapper.findRatings(agencyId);
     Map<Long, List<AgencyReviewRatingRow>> byCompany =
         rows.stream().collect(Collectors.groupingBy(AgencyReviewRatingRow::companyId));
+    AgencyReviewSummary.Distributions distributions =
+        new AgencyReviewSummary.Distributions(
+            distribution(rows, AgencyReviewRatingRow::ratingChange),
+            distribution(rows, AgencyReviewRatingRow::ratingPayment),
+            distribution(rows, AgencyReviewRatingRow::ratingCommunication));
     if (rows.isEmpty()) {
       return new AgencyReviewSummary(
-          0, 0, new AgencyReviewSummary.Averages(null, null, null), null);
+          0, 0, new AgencyReviewSummary.Averages(null, null, null), distributions);
     }
     return new AgencyReviewSummary(
         rows.size(),
@@ -222,7 +228,20 @@ public class AgencyReviewService {
             average(byCompany, AgencyReviewRatingRow::ratingChange),
             average(byCompany, AgencyReviewRatingRow::ratingPayment),
             average(byCompany, AgencyReviewRatingRow::ratingCommunication)),
-        null);
+        distributions);
+  }
+
+  /** FR-REVIEW-03.2 별점 1~5마다 리뷰 개수. 없는 별점은 0, 키 순서는 1→5. */
+  private Map<String, Long> distribution(
+      List<AgencyReviewRatingRow> rows, ToIntFunction<AgencyReviewRatingRow> rating) {
+    Map<String, Long> counts = new LinkedHashMap<>();
+    for (int star = 1; star <= 5; star++) {
+      counts.put(String.valueOf(star), 0L);
+    }
+    for (AgencyReviewRatingRow row : rows) {
+      counts.merge(String.valueOf(rating.applyAsInt(row)), 1L, Long::sum);
+    }
+    return counts;
   }
 
   /** 회사마다 평균을 낸 뒤 그 평균들의 평균. 마지막에만 소수 한 자리로 반올림한다. */
