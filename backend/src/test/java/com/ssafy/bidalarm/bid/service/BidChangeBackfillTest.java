@@ -1,6 +1,7 @@
 package com.ssafy.bidalarm.bid.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -176,5 +177,24 @@ class BidChangeBackfillTest {
 
     // When / Then
     assertThat(mapper.findBidNosWithMultipleOrds()).containsExactly("R26BK00000002");
+  }
+
+  // 케이스 3 (바깥에 트랜잭션이 생기면 하나의 실패로 나머지 행까지 되돌려진다)
+  @Test
+  void 실제_계산_하나가_실패해도_예외_없이_끝나고_나머지_공고의_변경_행이_남는다() {
+    // Given: 공고 3개의 001은 제목이 다르고, 가운데 공고의 001은 원문을 읽지 못한다
+    for (String bidNo : List.of("R26BK00000001", "R26BK00000002", "R26BK00000003")) {
+      saveNotice(bidNo, "000", REG_0);
+      saveNotice(bidNo, "001", REG_1);
+    }
+    jdbc.update("UPDATE bid_notice SET title = '바뀐 공고' WHERE bid_ord = '001'");
+    jdbc.update(
+        "UPDATE bid_notice SET raw_json = '\"문자열\"' FORMAT JSON"
+            + " WHERE bid_no = 'R26BK00000002' AND bid_ord = '001'");
+
+    // When / Then
+    assertThatCode(() -> backfill.run()).doesNotThrowAnyException();
+    assertThat(jdbc.queryForList("SELECT bid_no FROM bid_change ORDER BY bid_no", String.class))
+        .containsExactly("R26BK00000001", "R26BK00000003");
   }
 }
