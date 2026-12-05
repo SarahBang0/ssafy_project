@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.agency.mapper.AgencyReviewMapper">
+
+  <select id="findReviewId" resultType="long">
+    SELECT id FROM agency_review WHERE member_id = #{memberId} AND agency_id = #{agencyId}
+  </select>
+
+  <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+    INSERT INTO agency_review (agency_id, member_id, rating_change, rating_payment,
+                               rating_communication, content, created_at, updated_at)
+    VALUES (#{agencyId}, #{memberId}, #{ratingChange}, #{ratingPayment},
+            #{ratingCommunication}, #{content}, #{now}, #{now})
+  </insert>
+</mapper>

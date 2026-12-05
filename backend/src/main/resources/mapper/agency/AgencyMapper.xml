@@ -23,6 +23,10 @@
     SELECT code AS agencyCode, name AS agencyName FROM agency WHERE code = #{code}
   </select>
 
+  <select id="findIdByCode" resultType="long">
+    SELECT id FROM agency WHERE code = #{code}
+  </select>
+
   <!-- FR-REVIEW-01.3: 최신 차수만(latestOrdOnly), 취소 제외, 기관 코드는 최신 차수의 demand_agency_code. 카드 컬럼은 홈과 같은 조각. -->
   <sql id="agencyLatest">
     FROM bid_notice bn
