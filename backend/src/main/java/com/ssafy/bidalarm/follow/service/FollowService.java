@@ -1,6 +1,7 @@
 package com.ssafy.bidalarm.follow.service;
 
 import com.ssafy.bidalarm.follow.dto.FollowResult;
+import com.ssafy.bidalarm.follow.dto.UnfollowResult;
 import com.ssafy.bidalarm.follow.mapper.FollowMapper;
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.exception.BusinessException;
@@ -53,5 +54,9 @@ public class FollowService {
       already = true;
     }
     return new FollowResult(true, already, followMapper.countActiveFollowers(companyId));
+  }
+
+  public UnfollowResult unfollow(long companyId, AuthMember member) {
+    throw new UnsupportedOperationException();
   }
 }
