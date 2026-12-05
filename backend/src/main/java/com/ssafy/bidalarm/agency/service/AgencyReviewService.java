@@ -212,7 +212,8 @@ public class AgencyReviewService {
     Map<Long, List<AgencyReviewRatingRow>> byCompany =
         rows.stream().collect(Collectors.groupingBy(AgencyReviewRatingRow::companyId));
     if (rows.isEmpty()) {
-      return new AgencyReviewSummary(0, 0, new AgencyReviewSummary.Averages(null, null, null));
+      return new AgencyReviewSummary(
+          0, 0, new AgencyReviewSummary.Averages(null, null, null), null);
     }
     return new AgencyReviewSummary(
         rows.size(),
@@ -220,7 +221,8 @@ public class AgencyReviewService {
         new AgencyReviewSummary.Averages(
             average(byCompany, AgencyReviewRatingRow::ratingChange),
             average(byCompany, AgencyReviewRatingRow::ratingPayment),
-            average(byCompany, AgencyReviewRatingRow::ratingCommunication)));
+            average(byCompany, AgencyReviewRatingRow::ratingCommunication)),
+        null);
   }
 
   /** 회사마다 평균을 낸 뒤 그 평균들의 평균. 마지막에만 소수 한 자리로 반올림한다. */
