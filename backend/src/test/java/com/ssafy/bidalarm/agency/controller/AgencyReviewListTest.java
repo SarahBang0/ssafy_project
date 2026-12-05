@@ -319,6 +319,30 @@ class AgencyReviewListTest {
     assertThat(mineByReviewId(asWithdrawn, 102)).isFalse();
   }
 
+  // 5 (#768 리뷰: MySQL utf8mb4_bin은 PAD SPACE라 뒤 공백을 빼고 비교한다. H2는 원래 구분해서 회귀 보호, MySQL은 손으로 확인)
+  @Test
+  void 코드_뒤에_공백이_붙으면_같은_기관의_리뷰가_아니라_404다() throws Exception {
+    insertThreeReviewsOnA1();
+
+    mockMvc
+        .perform(get("/api/agencies/{agencyCode}/reviews", "A1 "))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.error.code").value("AGENCY_NOT_FOUND"));
+  }
+
+  // 5 (#768 리뷰 참고 1: 탈퇴한 회원이 자기 리뷰를 볼 때)
+  @Test
+  void 탈퇴한_회원의_남은_Access로_자기가_쓴_리뷰를_봐도_mine은_false다() throws Exception {
+    insertReview(101, agencyA1, 4, 3, 3, 3, "탈퇴한 회원의 글", "2026-12-01 09:00:00");
+
+    JsonNode items =
+        json(list("A1", "Bearer " + access(4, 10, "OWNER")).andExpect(status().isOk()))
+            .path("data")
+            .path("items");
+
+    assertThat(mineByReviewId(items, 101)).isFalse();
+  }
+
   private boolean mineByReviewId(JsonNode items, long reviewId) {
     for (JsonNode item : items) {
       if (item.path("reviewId").asLong() == reviewId) {
