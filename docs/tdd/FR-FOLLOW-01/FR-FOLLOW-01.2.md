@@ -21,7 +21,7 @@
 | 5 | 예외 | M1이 자기 회사 10 | 400 `CANNOT_FOLLOW_OWN_COMPANY`, 행 없음 |
 | 6 | 예외 | 없는 회사 9999 / 0 / -1 / `9223372036854775807` | 404 `COMPANY_NOT_FOUND`, 행 없음 |
 | 7 | 예외 | 회원이 모두 INACTIVE인 회사 30 (팔로우 안 함) | 404 `COMPANY_NOT_FOUND`, 행 없음 |
-| 8 | 예외 | 번호 `abc` / `1.5` / `99999999999999999999` (탈퇴한 회원의 Access 포함) | 400 `INVALID_INPUT`, `follow` 매퍼 호출 없음 |
+| 8 | 예외 (회귀 보호) | 번호 `abc` / `1.5` / `99999999999999999999` (탈퇴한 회원의 Access 포함) | 400 `INVALID_INPUT`, `follow` 매퍼 호출 없음 |
 | 9 | 예외 | Access 없음 / 잘못된 Access / 탈퇴한 회원 M4의 Access로 회사 20, 자기 회사 10, 없는 회사 0 | 401, 행 없음 |
 | 10 | 예외 | 넣기가 `DuplicateKeyException`을 던짐 (동시 요청 흉내) / 다른 `DataAccessException`을 던짐 | 200 `alreadyFollowing:true` / 500 `INTERNAL_ERROR` |
 | 11 | 문서 | 07 에러 코드 목록과 팔로우 줄 | 두 코드와 요청·응답·에러가 적혀 있음 (테스트 없음) |
