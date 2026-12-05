@@ -8,8 +8,8 @@ import logging
 
 import pytest
 
-import doc_index
-from providers import MissingKeyError
+from prespec_rag import doc_index
+from prespec_rag.providers import MissingKeyError
 
 ITEM = {"bfSpecRgstNo": "R26BD00000000", "prdctClsfcNoNm": "테스트 정보시스템 유지관리"}
 FIXED = "테스트 정보시스템 유지관리 규격서"

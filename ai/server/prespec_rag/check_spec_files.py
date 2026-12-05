@@ -16,8 +16,8 @@ from urllib.parse import unquote
 
 import requests
 
-import config
-import http_client
+from . import config
+from . import http_client
 
 ITEMS_PATH = Path("data/prespec_items.json")
 OUT_DIR = Path("data/spec_files")

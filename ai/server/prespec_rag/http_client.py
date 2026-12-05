@@ -20,7 +20,7 @@ from urllib.parse import urlsplit
 
 import requests
 
-import config
+from . import config
 
 log = logging.getLogger("prespec_http")
 if not log.handlers:  # 스크립트·서버 어디서 실행해도 터미널에 보이게

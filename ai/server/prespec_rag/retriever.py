@@ -13,8 +13,8 @@
 """
 import re
 
-import config
-import vector_store as vs
+from . import config
+from . import vector_store as vs
 
 
 def _evidence(chunk_id: str, text: str, meta: dict, score: float | None = None) -> dict:

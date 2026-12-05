@@ -9,9 +9,9 @@ import re
 from datetime import datetime
 from typing import Callable
 
-import config
-from prompts import NOT_IN_SPEC
-from rag_graph import ask
+from . import config
+from .prompts import NOT_IN_SPEC
+from .rag_graph import ask
 
 CACHE_PATH = config.CHROMA_DIR / "briefing_cache.json"
 

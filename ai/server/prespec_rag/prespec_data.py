@@ -9,7 +9,7 @@ import json
 import re
 from functools import lru_cache
 
-import config
+from . import config
 
 SOURCE_META = "사전규격 정보"  # 근거의 출처 유형 표시용
 

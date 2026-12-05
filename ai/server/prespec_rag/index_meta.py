@@ -12,9 +12,9 @@
 """
 import argparse
 
-import config
-import prespec_data as pd
-import vector_store as vs
+from . import config
+from . import prespec_data as pd
+from . import vector_store as vs
 
 
 def main():

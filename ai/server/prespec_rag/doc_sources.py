@@ -15,11 +15,11 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-import config
-import doc_loader
-import http_client
-import prespec_data as pd
-from check_spec_files import get_filename
+from . import config
+from . import doc_loader
+from . import http_client
+from . import prespec_data as pd
+from .check_spec_files import get_filename
 
 
 @dataclass

@@ -16,13 +16,13 @@ from typing import Callable
 
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-import config
-import doc_loader
-import prespec_data as pd
-import vector_store as vs
-from doc_sources import SOURCE_BY_TYPE, SOURCES, Candidate, is_core_doc
-from prompts import QUERY_PROMPT, SELECT_PROMPT
-from providers import MissingKeyError, get_chat
+from . import config
+from . import doc_loader
+from . import prespec_data as pd
+from . import vector_store as vs
+from .doc_sources import SOURCE_BY_TYPE, SOURCES, Candidate, is_core_doc
+from .prompts import QUERY_PROMPT, SELECT_PROMPT
+from .providers import MissingKeyError, get_chat
 
 logger = logging.getLogger("prespec_index")
 
