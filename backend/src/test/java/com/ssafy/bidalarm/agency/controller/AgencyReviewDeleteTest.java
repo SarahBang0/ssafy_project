@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ssafy.bidalarm.agency.mapper.AgencyReviewMapper;
 import com.ssafy.bidalarm.global.auth.AccessTokenProvider;
 import java.time.Clock;
 import java.time.Instant;
@@ -87,6 +88,7 @@ class AgencyReviewDeleteTest {
   @Autowired MockMvc mockMvc;
   @Autowired ObjectMapper objectMapper;
   @Autowired JdbcTemplate jdbc;
+  @Autowired AgencyReviewMapper agencyReviewMapper;
   @Autowired MutableClock clock;
   @Autowired AccessTokenProvider accessTokenProvider;
 
@@ -302,5 +304,19 @@ class AgencyReviewDeleteTest {
         .andExpect(status().isUnauthorized())
         .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"));
     assertThat(row(GONE)).isEqualTo(before);
+  }
+
+  // #770 리뷰 참고 1: 서비스의 403 확인을 거치지 않고 매퍼를 다른 회원 번호로 불러도 지워지지 않는다
+  @Test
+  void 매퍼를_쓴_회원이_아닌_번호로_부르면_지운_행이_0이고_리뷰는_남는다() {
+    // When
+    int deleted = agencyReviewMapper.delete(TARGET, 3L);
+
+    // Then
+    assertThat(deleted).isZero();
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT COUNT(*) FROM agency_review WHERE id = ?", Long.class, TARGET))
+        .isEqualTo(1L);
   }
 }
