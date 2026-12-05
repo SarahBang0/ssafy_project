@@ -59,6 +59,7 @@ class BidDetailControllerTest {
         null,
         null,
         null,
+        null,
         1_000_000L,
         900_000L,
         closeAt,
@@ -100,7 +101,7 @@ class BidDetailControllerTest {
   }
 
   @Test
-  void data의_키는_정확히_19개이고_null_값도_키가_남는다() throws Exception {
+  void data의_키는_정확히_20개이고_null_값도_키가_남는다() throws Exception {
     given(bidDetailService.getDetail(NO)).willReturn(널_상세());
 
     Map<String, Object> data = 응답_data();
@@ -112,6 +113,7 @@ class BidDetailControllerTest {
             "title",
             "status",
             "noticeKind",
+            "demandAgencyCode",
             "demandAgencyName",
             "noticeAgencyName",
             "estimatedPrice",
