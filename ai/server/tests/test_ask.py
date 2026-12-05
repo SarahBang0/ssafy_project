@@ -272,3 +272,15 @@ def test_RAG가_엉뚱한_값을_주면_500_AI_FAILED이고_결과_로그가_남
     assert res.status_code == 500
     assert res.json() == {"code": "AI_FAILED"}
     assert "AI_FAILED" in caplog.text
+
+
+def test_앱을_만들면_요청_로그가_INFO로_켜진다():
+    # uvicorn 기본 설정은 우리 로거를 켜지 않아 INFO 요청 로그가 운영에서 사라진다 (#804 리뷰 참고 1)
+    app_logger = logging.getLogger("app")
+    before = app_logger.level
+    app_logger.setLevel(logging.NOTSET)
+    try:
+        create_app(FAKE_ENV, bid_rag=FakeRag(), prespec_rag=FakeRag())
+        assert logging.getLogger("app.main").isEnabledFor(logging.INFO)
+    finally:
+        app_logger.setLevel(before)
