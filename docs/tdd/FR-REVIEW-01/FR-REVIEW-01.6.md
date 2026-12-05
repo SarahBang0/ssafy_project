@@ -1,6 +1,6 @@
 # FR-REVIEW-01.6 공고 상세 응답에 수요기관 코드
 
-이슈 #750 · PR (미정) (01.2 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-01.6」](../../requirements/REVIEW.md) · 결정 D-88 · 커밋 Red `61604331` / Green `73df660a` · `--fast`
+이슈 #750 · PR #758 (01.2 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-01.6」](../../requirements/REVIEW.md) · 결정 D-88 · 커밋 Red `61604331` / Green `73df660a` · `--fast`
 
 ## 빈틈 질문
 
