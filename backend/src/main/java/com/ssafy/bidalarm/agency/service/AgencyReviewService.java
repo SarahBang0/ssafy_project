@@ -93,6 +93,11 @@ public class AgencyReviewService {
         now);
   }
 
+  /** FR-REVIEW-02.3 리뷰 고치기 (빈 껍데기) */
+  public AgencyReviewItem update(AuthMember editor, long reviewId, AgencyReviewRequest request) {
+    throw new UnsupportedOperationException("FR-REVIEW-02.3 미구현");
+  }
+
   public AgencyReviewListResponse list(
       AuthMember viewer, String agencyCode, AgencyReviewListRequest request) {
     String sort = request.sort() == null || request.sort().isEmpty() ? "latest" : request.sort();
