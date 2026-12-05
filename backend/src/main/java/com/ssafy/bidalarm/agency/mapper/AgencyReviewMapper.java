@@ -39,6 +39,9 @@ public interface AgencyReviewMapper {
       @Param("content") String content,
       @Param("updatedAt") java.time.LocalDateTime updatedAt);
 
+  /** FR-REVIEW-02.4 내가 쓴 리뷰 한 줄을 지운다. 지운 행 수(리뷰가 없거나 글쓴이가 다르면 0). */
+  int delete(@Param("reviewId") long reviewId, @Param("memberId") long memberId);
+
   /** FR-REVIEW-02.3 고친 리뷰 한 건 (응답용). */
   AgencyReviewRow findRow(@Param("reviewId") long reviewId);
 }

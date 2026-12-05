@@ -7,6 +7,7 @@ import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -31,5 +32,13 @@ public class ReviewController {
       @RequestBody AgencyReviewRequest request,
       @AuthenticationPrincipal AuthMember member) {
     return ApiResponse.ok(agencyReviewService.update(member, reviewId, request));
+  }
+
+  @Operation(summary = "기관 리뷰 지우기 (내가 쓴 리뷰만)")
+  @DeleteMapping("/{reviewId}")
+  public ApiResponse<Void> delete(
+      @PathVariable long reviewId, @AuthenticationPrincipal AuthMember member) {
+    agencyReviewService.delete(member, reviewId);
+    return ApiResponse.ok(null);
   }
 }

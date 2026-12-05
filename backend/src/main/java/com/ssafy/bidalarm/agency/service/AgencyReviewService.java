@@ -138,6 +138,11 @@ public class AgencyReviewService {
         row.updatedAt());
   }
 
+  /** FR-REVIEW-02.4 리뷰 지우기 (껍데기). */
+  public void delete(AuthMember deleter, long reviewId) {
+    throw new UnsupportedOperationException("FR-REVIEW-02.4 미구현");
+  }
+
   public AgencyReviewListResponse list(
       AuthMember viewer, String agencyCode, AgencyReviewListRequest request) {
     String sort = request.sort() == null || request.sort().isEmpty() ? "latest" : request.sort();
