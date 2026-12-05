@@ -146,7 +146,8 @@ CREATE TABLE IF NOT EXISTS bid_notice (
     CONSTRAINT fk_bid_notice_bid FOREIGN KEY (bid_no) REFERENCES bid (bid_no),
     CONSTRAINT ck_bid_notice_status CHECK (status IN ('ACTIVE', 'CANCELED')),
     KEY idx_bid_notice_close_at (close_at),
-    KEY idx_bid_notice_noticed_at (noticed_at)
+    KEY idx_bid_notice_noticed_at (noticed_at),
+    KEY idx_bid_notice_demand_agency_code (demand_agency_code)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
 -- 1차 공고 상세는 이 테이블을 쓰지 않는다. 첨부는 최신 차수 raw_json의 ntceSpecDocUrlN·ntceSpecFileNmN에서 읽는다 (D-54, FR-BID-03.5).
