@@ -2,15 +2,15 @@
 
 상위 원본은 `docs/features.md`. 여기에는 세부 요구사항과 수용 기준만 둔다.
 
-## FR-FOLLOW-01 회사 팔로우 (#부모 미정)
+## FR-FOLLOW-01 회사 팔로우 (#744)
 
 상위: `features.md` 4-A (Must, 백·프론트, 2차, 강사님 필수 6). `/req` 2026-12-05 방지은. 범위: **회원이 회사를 팔로우하고 취소하는 서버 부분.** 회사 화면 `/companies/:id`의 정보(회사명·업종·쓴 글), 팔로워 목록, 내 팔로잉 목록은 예진 님 회사 화면 그림(12/6)이 온 뒤 `/req`를 한 번 더 한다 (12/05 지은). 근거: D-80 5번(회원이 회사를 팔로우, 자기 회사 불가), D-84 2·3번(회사 화면, 팔로워는 회사 화면·팔로잉은 입찰 관리), 07 「2차 API」의 팔로우 주소, 03-ERD `follow`(회원→회사). 점검: requirements-analyst (12/05).
 
 | ID | 세부 요구사항 | 담당 | 의존 | 크기 | 이슈 |
 |---|---|---|---|---|---|
-| FR-FOLLOW-01.1 | `follow` 테이블과 매퍼 (넣기·지우기·있는지·팔로워 수) | 백 | - | M | |
-| FR-FOLLOW-01.2 | 회사 팔로우 `POST /api/companies/{companyId}/follow` | 백 | 01.1 | M | |
-| FR-FOLLOW-01.3 | 팔로우 취소 `DELETE /api/companies/{companyId}/follow` | 백 | 01.1 | S | |
+| FR-FOLLOW-01.1 | `follow` 테이블과 매퍼 (넣기·지우기·있는지·팔로워 수) | 백 | - | M | #745 |
+| FR-FOLLOW-01.2 | 회사 팔로우 `POST /api/companies/{companyId}/follow` | 백 | 01.1 | M | #746 |
+| FR-FOLLOW-01.3 | 팔로우 취소 `DELETE /api/companies/{companyId}/follow` | 백 | 01.1 | S | #747 |
 
 구현 순서: 01.1 → 01.2 → 01.3. 01.2·01.3의 성공 응답 `data` 모양은 예진 님과 정한 뒤 `/tdd`에 들어간다 (확인 필요 1).
 
