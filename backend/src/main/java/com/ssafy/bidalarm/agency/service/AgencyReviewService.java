@@ -9,6 +9,7 @@ import com.ssafy.bidalarm.agency.dto.AgencyReviewRatingRow;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewRequest;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewRow;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewSummary;
+import com.ssafy.bidalarm.agency.dto.ReviewListItem;
 import com.ssafy.bidalarm.agency.dto.ReviewListResponse;
 import com.ssafy.bidalarm.agency.mapper.AgencyMapper;
 import com.ssafy.bidalarm.agency.mapper.AgencyReviewMapper;
@@ -169,12 +170,10 @@ public class AgencyReviewService {
 
   public AgencyReviewListResponse list(
       AuthMember viewer, String agencyCode, AgencyReviewListRequest request) {
-    String sort = request.sort() == null || request.sort().isEmpty() ? "latest" : request.sort();
-    int page = request.page() == null ? 1 : request.page();
-    int size = request.size() == null ? 20 : request.size();
-    if (!("latest".equals(sort) || "rating".equals(sort)) || page < 1 || size < 1 || size > 100) {
-      throw new BusinessException(ErrorCode.INVALID_INPUT);
-    }
+    ListParams p = ListParams.of(request);
+    String sort = p.sort();
+    int page = p.page();
+    int size = p.size();
     long agencyId =
         agencyMapper
             .findIdByCode(agencyCode)
@@ -206,7 +205,44 @@ public class AgencyReviewService {
 
   /** FR-REVIEW-06.1 전체 리뷰 목록. */
   public ReviewListResponse listAll(AuthMember viewer, AgencyReviewListRequest request) {
-    throw new UnsupportedOperationException("FR-REVIEW-06.1 미구현");
+    ListParams p = ListParams.of(request);
+    long offset = (long) (p.page() - 1) * p.size();
+    List<ReviewListItem> items =
+        agencyReviewMapper.findAllPage(p.sort(), p.size(), offset).stream()
+            .map(
+                r -> {
+                  PostAuthor author =
+                      PostAuthor.of(r.memberStatus(), r.companyId(), r.companyName());
+                  boolean mine =
+                      !author.withdrawn() && viewer != null && viewer.memberId() == r.memberId();
+                  return new ReviewListItem(
+                      r.id(),
+                      r.agencyCode(),
+                      r.agencyName(),
+                      r.ratingChange(),
+                      r.ratingPayment(),
+                      r.ratingCommunication(),
+                      ReviewSummaryLine.of(r.content()),
+                      new AgencyReviewItem.Author(
+                          author.companyId(), author.companyName(), author.withdrawn()),
+                      mine,
+                      r.createdAt(),
+                      r.updatedAt());
+                })
+            .toList();
+    return new ReviewListResponse(items, p.page(), p.size(), agencyReviewMapper.countAll());
+  }
+
+  private record ListParams(String sort, int page, int size) {
+    static ListParams of(AgencyReviewListRequest request) {
+      String sort = request.sort() == null || request.sort().isEmpty() ? "latest" : request.sort();
+      int page = request.page() == null ? 1 : request.page();
+      int size = request.size() == null ? 20 : request.size();
+      if (!("latest".equals(sort) || "rating".equals(sort)) || page < 1 || size < 1 || size > 100) {
+        throw new BusinessException(ErrorCode.INVALID_INPUT);
+      }
+      return new ListParams(sort, page, size);
+    }
   }
 
   /** FR-REVIEW-03.1 리뷰 요약. */

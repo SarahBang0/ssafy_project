@@ -3,6 +3,7 @@ package com.ssafy.bidalarm.agency.mapper;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewInsert;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewRatingRow;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewRow;
+import com.ssafy.bidalarm.agency.dto.ReviewListRow;
 import java.util.List;
 import java.util.Optional;
 import org.apache.ibatis.annotations.Mapper;
@@ -23,6 +24,13 @@ public interface AgencyReviewMapper {
       @Param("sort") String sort,
       @Param("limit") int limit,
       @Param("offset") long offset);
+
+  /** FR-REVIEW-06.1 기관 가리지 않는 한 쪽. 정렬은 findPage와 같다. */
+  List<ReviewListRow> findAllPage(
+      @Param("sort") String sort, @Param("limit") int limit, @Param("offset") long offset);
+
+  /** FR-REVIEW-06.1 전체 리뷰 수 */
+  long countAll();
 
   /** FR-REVIEW-02.2 이 기관의 리뷰 수 */
   long count(@Param("agencyId") long agencyId);
