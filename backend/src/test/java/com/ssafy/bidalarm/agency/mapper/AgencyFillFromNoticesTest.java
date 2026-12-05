@@ -174,6 +174,20 @@ class AgencyFillFromNoticesTest {
     assertThat(agencies()).containsExactly(Map.entry("X6", "X6"));
   }
 
+  // 6-b (#756 리뷰 참고 2)
+  @Test
+  void 코드가_공백뿐인_공고는_건너뛴다() {
+    // Given: 수집은 공백뿐을 NULL로 저장하지만, 손으로 넣은 행이 있어도 01.1과 같게 거른다
+    notice("R26BK0001", "000", "   ", "공백 코드", "2026-12-01 10:00:00");
+    notice("R26BK0002", "000", "X7", "정상기관", "2026-12-01 10:00:00");
+
+    // When
+    mapper.fillFromNotices();
+
+    // Then
+    assertThat(agencies()).containsExactly(Map.entry("X7", "정상기관"));
+  }
+
   // 7
   @Test
   void 대소문자만_다른_코드는_서로_다른_두_행이다() {

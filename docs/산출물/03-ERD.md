@@ -13,7 +13,7 @@
 - 시계열은 (대상 ID, 날짜) 인덱스. 이름은 snake_case. DB `bidalarm`(`application.yml`), utf8mb4.
 - 모든 FK는 `CREATE TABLE` 안에 둔다 (순환 참조·ALTER 없음 → ERD 도구 임포트 결과가 SQL과 같다).
 
-## 지금 있는 테이블 (schema.sql, 21개)
+## 지금 있는 테이블 (schema.sql, 22개)
 
 | 구분 | 테이블 | 역할 | 키 |
 |---|---|---|---|
