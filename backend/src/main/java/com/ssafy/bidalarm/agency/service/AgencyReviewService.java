@@ -37,6 +37,8 @@ public class AgencyReviewService {
 
   private static final ZoneId KST = ZoneId.of("Asia/Seoul");
   private static final int CONTENT_MAX = 1000;
+  // 평균은 1~5라 DECIMAL64(유효 16자리)의 나눗셈 오차가 5e-16 미만이다. 정확한 값이 x.x5여도
+  // 마지막 한 번의 HALF_UP 반올림이 갈리지 않는다. 정밀도를 낮추면 이 보장이 깨질 수 있다.
   private static final MathContext MC = MathContext.DECIMAL64;
 
   private final MemberMapper memberMapper;

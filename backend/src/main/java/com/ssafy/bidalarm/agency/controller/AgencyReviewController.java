@@ -117,8 +117,7 @@ public class AgencyReviewController {
 
   @Operation(summary = "기관 리뷰 요약: 항목별 평균(회사마다 평균 낸 뒤 회사들의 평균)과 리뷰·회사 수")
   @GetMapping("/summary")
-  public ApiResponse<AgencyReviewSummary> summary(
-      @PathVariable String agencyCode, @AuthenticationPrincipal AuthMember member) {
+  public ApiResponse<AgencyReviewSummary> summary(@PathVariable String agencyCode) {
     return ApiResponse.ok(agencyReviewService.summary(agencyCode));
   }
 }
