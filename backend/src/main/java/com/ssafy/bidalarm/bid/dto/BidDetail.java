@@ -36,7 +36,9 @@ public record BidDetail(
         notice.getTitle(),
         notice.getStatus() == null ? null : notice.getStatus().name(),
         notice.getNoticeKind(),
-        null,
+        notice.getDemandAgencyCode() == null || notice.getDemandAgencyCode().isEmpty()
+            ? null
+            : notice.getDemandAgencyCode(),
         notice.getDemandAgencyName(),
         notice.getNoticeAgencyName(),
         notice.getEstimatedPrice(),
