@@ -1,6 +1,6 @@
 # FR-REVIEW-02.3 리뷰 고치기
 
-이슈 #736 · PR (미정) (02.2 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-02.3」](../../requirements/REVIEW.md) · 결정 D-88 · 커밋 Red `aa4d34cb` / Green `da4aa4c1` · `--fast`
+이슈 #736 · PR #769 (02.2 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-02.3」](../../requirements/REVIEW.md) · 결정 D-88 · 커밋 Red `aa4d34cb` / Green `da4aa4c1` · `--fast`
 
 ## 빈틈 질문
 

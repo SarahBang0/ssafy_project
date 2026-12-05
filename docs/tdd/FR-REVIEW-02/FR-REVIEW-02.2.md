@@ -1,6 +1,6 @@
 # FR-REVIEW-02.2 기관별 리뷰 목록
 
-이슈 #735 · PR (미정) (02.1 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-02.2」](../../requirements/REVIEW.md) · 결정 D-88 · 커밋 Red `958c4f4c` / Green `c929a321` · `--fast`
+이슈 #735 · PR #768 (02.1 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-02.2」](../../requirements/REVIEW.md) · 결정 D-88 · 커밋 Red `958c4f4c` / Green `c929a321` · `--fast`
 
 ## 빈틈 질문
 

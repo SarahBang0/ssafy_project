@@ -1,6 +1,6 @@
 # FR-REVIEW-02.4 리뷰 지우기
 
-이슈 #737 · PR (미정) (02.3 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-02.4」](../../requirements/REVIEW.md) · 결정 D-88 · 커밋 Red `a7b1ea14` / Green `5cb7b057` · `--fast`
+이슈 #737 · PR #770 (02.3 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-02.4」](../../requirements/REVIEW.md) · 결정 D-88 · 커밋 Red `a7b1ea14` / Green `5cb7b057` · `--fast`
 
 ## 빈틈 질문
 
