@@ -51,6 +51,10 @@
     WHERE id = #{reviewId} AND member_id = #{memberId}
   </update>
 
+  <delete id="delete">
+    DELETE FROM agency_review WHERE id = #{reviewId} AND member_id = #{memberId}
+  </delete>
+
   <select id="findRow" resultType="com.ssafy.bidalarm.agency.dto.AgencyReviewRow">
     SELECT r.id, r.rating_change AS ratingChange, r.rating_payment AS ratingPayment,
            r.rating_communication AS ratingCommunication, r.content,

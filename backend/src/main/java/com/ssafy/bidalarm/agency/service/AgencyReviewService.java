@@ -138,6 +138,23 @@ public class AgencyReviewService {
         row.updatedAt());
   }
 
+  /** FR-REVIEW-02.4 리뷰 지우기. 단일 DELETE라 트랜잭션은 걸지 않는다. */
+  public void delete(AuthMember deleter, long reviewId) {
+    if (memberMapper.findActiveInfoById(deleter.memberId()) == null) {
+      throw new BusinessException(ErrorCode.UNAUTHORIZED);
+    }
+    long ownerId =
+        agencyReviewMapper
+            .findOwnerId(reviewId)
+            .orElseThrow(() -> new BusinessException(ErrorCode.REVIEW_NOT_FOUND));
+    if (ownerId != deleter.memberId()) {
+      throw new BusinessException(ErrorCode.FORBIDDEN, "내가 쓴 리뷰만 지울 수 있어요");
+    }
+    if (agencyReviewMapper.delete(reviewId, deleter.memberId()) == 0) {
+      throw new BusinessException(ErrorCode.REVIEW_NOT_FOUND);
+    }
+  }
+
   public AgencyReviewListResponse list(
       AuthMember viewer, String agencyCode, AgencyReviewListRequest request) {
     String sort = request.sort() == null || request.sort().isEmpty() ? "latest" : request.sort();

@@ -1,6 +1,6 @@
 # FR-REVIEW-02.1 리뷰 테이블과 쓰기
 
-이슈 #734 · PR (미정) (01.3 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-02.1」](../../requirements/REVIEW.md) · 결정 D-88 · 커밋 Red `f8064c32` / Green `8847dbf0` · `--fast`
+이슈 #734 · PR #767 (01.3 #759 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-02.1」](../../requirements/REVIEW.md) · 결정 D-88 · 커밋 Red `f8064c32` / Green `8847dbf0` · `--fast`
 
 ## 빈틈 질문
 
