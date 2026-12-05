@@ -272,6 +272,19 @@ CREATE TABLE IF NOT EXISTS comment (
     KEY idx_comment_parent (parent_id, created_at, id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
+-- 회사 팔로우 (FR-FOLLOW-01). 회원→회사. 회원이 탈퇴해도 행을 지우지 않는다 (팔로워 수는 ACTIVE 회원만 센다).
+CREATE TABLE IF NOT EXISTS follow (
+    id         BIGINT   NOT NULL AUTO_INCREMENT,
+    member_id  BIGINT   NOT NULL,
+    company_id BIGINT   NOT NULL,
+    created_at DATETIME NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT uk_follow_member_company UNIQUE (member_id, company_id),
+    CONSTRAINT fk_follow_member FOREIGN KEY (member_id) REFERENCES member (id),
+    CONSTRAINT fk_follow_company FOREIGN KEY (company_id) REFERENCES company (id),
+    KEY idx_follow_company (company_id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
 -- ───────── 운영: 수집 이력 (FR-DATA-05) ─────────
 
 -- 다음 수집 구간은 같은 job_type의 마지막 SUCCESS range_end에서 시작한다 (FR-DATA-01).

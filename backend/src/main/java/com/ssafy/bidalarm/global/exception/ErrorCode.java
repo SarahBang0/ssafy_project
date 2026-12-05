@@ -14,6 +14,8 @@ public enum ErrorCode {
   POST_NOT_FOUND(HttpStatus.NOT_FOUND, "글을 찾을 수 없어요"),
   COMMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "댓글을 찾을 수 없어요"),
   REVIEW_ALREADY_EXISTS(HttpStatus.CONFLICT, "이 기관에는 이미 리뷰를 썼어요"),
+  COMPANY_NOT_FOUND(HttpStatus.NOT_FOUND, "회사를 찾을 수 없어요"),
+  CANNOT_FOLLOW_OWN_COMPANY(HttpStatus.BAD_REQUEST, "내 회사는 팔로우할 수 없어요"),
   WATCH_GAVE_UP(HttpStatus.CONFLICT, "포기한 카드예요"),
   INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 맞지 않아요"),
   INVALID_CURRENT_PASSWORD(HttpStatus.BAD_REQUEST, "현재 비밀번호가 맞지 않아요"),
