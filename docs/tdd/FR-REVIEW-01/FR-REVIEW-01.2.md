@@ -1,6 +1,6 @@
 # FR-REVIEW-01.2 기관 상세 기본
 
-이슈 #733 · PR (미정) (01.5 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-01.2」](../../requirements/REVIEW.md) · 결정 D-88 · 커밋 Red `75a93ffc` / Green `e8a3adeb` · `--fast`
+이슈 #733 · PR #757 (01.5 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-01.2」](../../requirements/REVIEW.md) · 결정 D-88 · 커밋 Red `75a93ffc` / Green `e8a3adeb` · `--fast`
 
 ## 빈틈 질문
 

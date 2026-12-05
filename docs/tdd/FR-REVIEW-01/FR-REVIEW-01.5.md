@@ -1,6 +1,6 @@
 # FR-REVIEW-01.5 이미 저장된 공고에서 기관 한 번 채우기
 
-이슈 #732 · PR (미정) (01.1 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-01.5」](../../requirements/REVIEW.md) · 결정 D-88 · 커밋 Red `535e44b0` / Green `d6ced0ba` · `--fast`
+이슈 #732 · PR #756 (01.1 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-01.5」](../../requirements/REVIEW.md) · 결정 D-88 · 커밋 Red `535e44b0` / Green `d6ced0ba` · `--fast`
 
 ## 빈틈 질문
 

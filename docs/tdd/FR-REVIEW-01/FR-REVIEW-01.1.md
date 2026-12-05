@@ -1,6 +1,6 @@
 # FR-REVIEW-01.1 agency 테이블과 공고를 받을 때 새 기관 저장
 
-이슈 #731 · PR (미정) · 수용 기준 [REVIEW.md 「FR-REVIEW-01.1」](../../requirements/REVIEW.md) · 결정 D-88 · 커밋 Red `9e6ba8d1` / Green `d8785510` · `--fast`
+이슈 #731 · PR #755 · 수용 기준 [REVIEW.md 「FR-REVIEW-01.1」](../../requirements/REVIEW.md) · 결정 D-88 · 커밋 Red `9e6ba8d1` / Green `d8785510` · `--fast`
 
 ## 빈틈 질문
 
