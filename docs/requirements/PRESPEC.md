@@ -93,7 +93,7 @@
 - 사전규격 첨부 파일 이름을 얻을 방법이 있는지 (조달청 응답에 없음).
 - 연결 테이블이 생기면(FR-DATA-10) `bidNoticeNos`를 어디서 읽을지는 DATA-10 `/req`에서 정한다.
 
-## FR-PRESPEC-02 준비할 것 미리 보기 (서버)
+## FR-PRESPEC-02 준비할 것 미리 보기 (서버) (#795)
 
 상위: `features.md` 4-C (Must). `/req` 2026-12-05 방지은. 범위: **서버 몫만**이다. 화면은 예진이 프론트 `/req`로 나눠 이 표에 더한다. 보드에 담기(FR-PLAN-06)와 공고 자격 검사(FR-BID-06)는 범위 밖.
 기대는 것: FR-AI-01(AI 서버, 질문 줄 `ai_question`, 작업자, 결과 조회)과 FR-PRESPEC-01(사전규격 상세, 번호 정리·404).
@@ -101,13 +101,13 @@
 
 | ID | 세부 요구사항 | 담당 | 의존 | 크기 | 이슈 |
 |---|---|---|---|---|---|
-| FR-PRESPEC-02.1 | 결과 모양 만들기: RAG 답(마크다운) → 세 칸 × 항목 + 근거 | 백(Python) | - | S | |
-| FR-PRESPEC-02.2 | AI 서버 `POST /checklist`: 검색어 뽑기 없이, 저장 없이 | 백(Python) | 02.1, AI-01.5 | M | |
-| FR-PRESPEC-02.3 | 저장 테이블 `pre_spec_checklist` + 조회 `GET /api/pre-specs/{preSpecNo}/checklist` | 백 | PRESPEC-01.1 | S | |
-| FR-PRESPEC-02.4 | `ai_question.task` 칸 + 조회에 `inProgress` | 백 | 02.3, AI-01.7 | S | |
-| FR-PRESPEC-02.5 | 만들기 `POST /api/pre-specs/{preSpecNo}/checklist` | 백 | 02.4 | M | |
-| FR-PRESPEC-02.6 | 작업자가 준비할 것 작업을 처리하고 저장 | 백 | 02.2, 02.5, AI-01.6, AI-01.8 | M | |
-| FR-PRESPEC-02.7 | 준비할 것 작업은 로그인 회원 누구나 결과 조회 | 백 | 02.6, AI-01.9 | S | |
+| FR-PRESPEC-02.1 | 결과 모양 만들기: RAG 답(마크다운) → 세 칸 × 항목 + 근거 | 백(Python) | - | S | #796 |
+| FR-PRESPEC-02.2 | AI 서버 `POST /checklist`: 검색어 뽑기 없이, 저장 없이 | 백(Python) | 02.1, AI-01.5 | M | #797 |
+| FR-PRESPEC-02.3 | 저장 테이블 `pre_spec_checklist` + 조회 `GET /api/pre-specs/{preSpecNo}/checklist` | 백 | PRESPEC-01.1 | S | #798 |
+| FR-PRESPEC-02.4 | `ai_question.task` 칸 + 조회에 `inProgress` | 백 | 02.3, AI-01.7 | S | #799 |
+| FR-PRESPEC-02.5 | 만들기 `POST /api/pre-specs/{preSpecNo}/checklist` | 백 | 02.4 | M | #800 |
+| FR-PRESPEC-02.6 | 작업자가 준비할 것 작업을 처리하고 저장 | 백 | 02.2, 02.5, AI-01.6, AI-01.8 | M | #801 |
+| FR-PRESPEC-02.7 | 준비할 것 작업은 로그인 회원 누구나 결과 조회 | 백 | 02.6, AI-01.9 | S | #802 |
 
 구현 순서: 02.1 → 02.2 → 02.3 → 02.4 → 02.5 → 02.6 → 02.7. 02.1은 바로, 02.2는 AI-01.5 뒤, 02.4부터는 AI-01.7 뒤에 시작할 수 있다.
 
