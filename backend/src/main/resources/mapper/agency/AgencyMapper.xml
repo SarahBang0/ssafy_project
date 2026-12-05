@@ -13,7 +13,7 @@
     INSERT INTO agency (code, name)
     SELECT n.demand_agency_code, COALESCE(n.demand_agency_name, n.demand_agency_code)
     FROM bid_notice n
-    WHERE n.demand_agency_code IS NOT NULL AND n.demand_agency_code &lt;&gt; ''
+    WHERE n.demand_agency_code IS NOT NULL AND TRIM(n.demand_agency_code) &lt;&gt; ''
       AND NOT EXISTS (SELECT 1 FROM agency a WHERE a.code = n.demand_agency_code)
     ORDER BY n.noticed_at IS NULL, n.noticed_at, n.bid_no, n.bid_ord
     ON DUPLICATE KEY UPDATE code = code
@@ -34,6 +34,9 @@
     WHERE <include refid="com.ssafy.bidalarm.bid.mapper.BidNoticeMapper.latestOrdOnly"><property name="alias" value="bn"/></include>
       AND bn.status = 'ACTIVE'
       AND bn.demand_agency_code = #{code}
+      <!-- #759 리뷰: bid_notice.demand_agency_code는 MySQL 기본 규칙(대소문자 안 가림)이라 위 줄만으로는 abc 공고도 걸린다.
+           바이트로 바꿔 비교해 글자 그대로인 공고만 남긴다 (MySQL·H2 같은 문법, 길이 80 = 20자 × 4바이트). 위 줄은 인덱스로 좁히려고 둔다. -->
+      AND CAST(bn.demand_agency_code AS BINARY(80)) = CAST(#{code} AS BINARY(80))
   </sql>
   <sql id="openOnly">
     AND (bn.close_at IS NULL OR bn.close_at &gt;= #{now})
