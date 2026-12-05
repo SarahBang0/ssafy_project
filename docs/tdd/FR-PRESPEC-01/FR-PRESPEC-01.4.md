@@ -1,5 +1,5 @@
 # FR-PRESPEC-01.4 응답 조립
-이슈 #764 · PR (미정) · 수용 기준 [PRESPEC.md 「FR-PRESPEC-01.4」](../../requirements/PRESPEC.md) · 커밋 Red 43e1688a / Green e37c7eb0 · `--fast`
+이슈 #764 · PR #791 (#790 위에 쌓음) · 수용 기준 [PRESPEC.md 「FR-PRESPEC-01.4」](../../requirements/PRESPEC.md) · 커밋 Red 43e1688a / Green e37c7eb0 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-05)
 새로 물을 빈틈 없음. 수용 기준 1~5번과 「정한 것」 10·13번이 정함. 공고 상세 조립 [FR-BID-03.3](../FR-BID-03/FR-BID-03.3.md)과 같은 방식.
