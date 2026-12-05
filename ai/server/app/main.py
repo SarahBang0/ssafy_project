@@ -29,8 +29,9 @@ def create_app(env: Mapping[str, str] | None = None) -> FastAPI:
         env = os.environ
     missing = [n for n in REQUIRED_ENV if not (env.get(n) or "").strip()]
     if missing:
-        logger.error("필수 환경변수 누락: %s", ", ".join(missing))
-        raise MissingEnvError("필수 환경변수 누락: " + ", ".join(missing))
+        message = "필수 환경변수 누락: " + ", ".join(missing)
+        logger.error(message)
+        raise MissingEnvError(message)
 
     internal_key = env["AI_INTERNAL_KEY"].encode("utf-8")
     app = FastAPI()
