@@ -13,7 +13,7 @@
 - 시계열은 (대상 ID, 날짜) 인덱스. 이름은 snake_case. DB `bidalarm`(`application.yml`), utf8mb4.
 - 모든 FK는 `CREATE TABLE` 안에 둔다 (순환 참조·ALTER 없음 → ERD 도구 임포트 결과가 SQL과 같다).
 
-## 지금 있는 테이블 (schema.sql, 16개)
+## 지금 있는 테이블 (schema.sql, 18개)
 
 | 구분 | 테이블 | 역할 | 키 |
 |---|---|---|---|
@@ -26,6 +26,7 @@
 | 공공데이터 | `bid` | 공고번호. 찜이 붙는 기준 | PK bid_no |
 | 공공데이터 | `bid_notice` | 차수마다 한 행. 기관 코드·이름, 분류번호·대·중분류명은 칼럼 (D-32 3·6번), `raw_json` | UK (bid_no, bid_ord) |
 | 공공데이터 | `bid_attachment` | 첨부 1~10. **1차 상세는 쓰지 않는다** (첨부는 최신 차수 `raw_json`에서 읽음, D-54·FR-BID-03.5) | UK (notice_id, seq) |
+| 계산 | `bid_change` | 같은 공고번호의 앞뒤 차수에서 달라진 항목. 항목 하나(첨부는 파일 하나)에 한 행 (FR-DATA-06.2). bid_no FK(`ON DELETE CASCADE`), bid_ord 뒤 차수, prev_bid_ord 앞 차수, change_type 7개(CHECK), old_value·new_value(없으면 NULL), changed_at 뒤 차수의 등록 시각. **계산 시각 칸이 없다**: 결과가 달라졌을 때만 행을 바꾸므로 쓸 곳이 없다. **금액도 문자열이다**: 한 칸에 일시·금액·이름이 모두 들어간다 (`2026-10-20T10:00:00`, `1401818182`) | 인덱스 (bid_no, bid_ord) |
 | 공공데이터 | `pre_spec` | 사전규격. `bid_notice_nos`가 있으면 맞춤에서 숨김 (D-27), `raw_json` | PK pre_spec_no |
 | 사용자 파생 | `watch` | 찜 = 보드 카드. bid_no·pre_spec_no 중 하나 이상 (CHECK), status 5칸 + 포기 시각 `gave_up_at` (D-30, PR #37 리뷰) | UK (company, bid_no), (company, pre_spec_no) |
 | 사용자 파생 | `plan_checklist_item` | 준비 체크리스트 (FR-PLAN-02) | FK watch |
