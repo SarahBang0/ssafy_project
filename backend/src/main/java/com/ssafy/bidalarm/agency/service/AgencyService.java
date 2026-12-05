@@ -43,7 +43,7 @@ public class AgencyService {
     AgencyBidList recent =
         toBidList(
             agencyMapper.findRecentBids(code, LIST_LIMIT), agencyMapper.countRecentBids(code));
-    return new AgencyDetail(agency.agencyCode(), agency.agencyName(), open, recent);
+    return new AgencyDetail(agency.agencyCode(), agency.agencyName(), null, open, recent);
   }
 
   private AgencyBidList toBidList(List<BidNotice> bids, long total) {
