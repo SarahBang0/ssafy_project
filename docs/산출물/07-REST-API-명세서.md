@@ -595,7 +595,7 @@ Access 필요. 쓴 회원 본인만 지울 수 있다. 답글도 같은 주소�
 | 댓글 목록·작성 (목록 응답은 「댓글 목록」 절, 작성은 「댓글 쓰기」 절) | GET / POST | `/api/posts/{postId}/comments` | 작성 ✅ | BOARD-04 |
 | 댓글 수정(「댓글 고치기」 절)·삭제(「댓글 지우기」 절) | PUT / DELETE | `/api/comments/{commentId}` | ✅ | BOARD-04 |
 | 공고 관련 글 (Should) | GET | `/api/bids/{bidNo}/posts` | — | BID-04 |
-| 팔로우 (「회사 팔로우」 절) / 취소 | POST / DELETE | `/api/companies/{companyId}/follow` | ✅ | FOLLOW-01 |
+| 팔로우 (「회사 팔로우」 절) / 취소 (「회사 팔로우 취소」 절) | POST / DELETE | `/api/companies/{companyId}/follow` | ✅ | FOLLOW-01 |
 | 팔로워·팔로잉 | GET | (FOLLOW-01 `/req`에서 정함, D-80 5번) | — | FOLLOW-01 |
 | 회사 카드 | GET | `/api/companies/{companyId}` | — | FOLLOW-01 |
 | 기관 상세 | GET | `/api/agencies/{agencyCode}` | — | REVIEW-01 |
@@ -619,6 +619,14 @@ Access 필요. 로그인한 회원이 다른 회사를 팔로우한다. 이미 �
 - 응답 200 `data` 예시: `{ "following": true, "alreadyFollowing": false, "followerCount": 3 }`. `alreadyFollowing`은 이미 팔로우 중이었으면 `true`, `followerCount`는 그 회사의 팔로워 수(탈퇴한 회원 제외)다.
 - 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 번호가 숫자가 아니거나 Long을 넘음 400 `INVALID_INPUT`, 내 회사 400 `CANNOT_FOLLOW_OWN_COMPANY` 「내 회사는 팔로우할 수 없어요」, 없는 회사·활성 회원이 없는 회사 404 `COMPANY_NOT_FOUND` 「회사를 찾을 수 없어요」.
 - 확인 순서: Access 없음·만료 401 → 번호가 숫자 아님 400 → 탈퇴한 회원 401 → 내 회사 400 → 이미 팔로우 중이면 200 → 없는 회사 404 → 저장.
+
+### 회사 팔로우 취소 `DELETE /api/companies/{companyId}/follow` (FOLLOW-01.3)
+
+Access 필요. 로그인한 회원이 팔로우를 취소한다. 없는 회사·자기 회사·팔로우 안 한 회사도 200이다 (여러 번 눌러도 같은 결과).
+
+- 응답 200 `data` 예시: `{ "following": false, "followerCount": 2 }`. `followerCount`는 그 회사의 팔로워 수(탈퇴한 회원 제외)다.
+- 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 번호가 숫자가 아니거나 Long을 넘음 400 `INVALID_INPUT`.
+- 확인 순서: Access 없음·만료 401 → 번호가 숫자 아님 400 → 탈퇴한 회원 401 → 삭제 → 200.
 
 ## 할 일
 

@@ -1,6 +1,7 @@
 package com.ssafy.bidalarm.follow.controller;
 
 import com.ssafy.bidalarm.follow.dto.FollowResult;
+import com.ssafy.bidalarm.follow.dto.UnfollowResult;
 import com.ssafy.bidalarm.follow.service.FollowService;
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.response.ApiResponse;
@@ -8,6 +9,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -47,6 +49,11 @@ public class FollowController {
       """
       {"success": false, "data": null,
        "error": {"code": "COMPANY_NOT_FOUND", "message": "회사를 찾을 수 없어요"}}
+      """;
+
+  private static final String UNFOLLOW_OK_EXAMPLE =
+      """
+      {"success": true, "data": {"following": false, "followerCount": 2}, "error": null}
       """;
 
   private final FollowService followService;
@@ -99,5 +106,40 @@ public class FollowController {
   public ApiResponse<FollowResult> follow(
       @PathVariable long companyId, @AuthenticationPrincipal AuthMember member) {
     return ApiResponse.ok(followService.follow(companyId, member));
+  }
+
+  @Operation(
+      summary = "회사 팔로우 취소: 로그인한 회원이 그 회사 팔로우를 끊는다",
+      description =
+          "Access 필요. 팔로우하지 않은 회사, 활성 회원이 없는 회사, 없는 번호(0·음수 포함), 내 회사도 200이다 (회사를 확인하지 않는다)."
+              + " 지우는 것은 Access 토큰 회원의 팔로우뿐이다. followerCount는 취소한 뒤의 팔로워 수(탈퇴한 회원 제외)다."
+              + " 번호가 숫자 아님·Long 초과 400, Access 없음·만료·탈퇴한 회원 401.",
+      responses = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "취소됨 (팔로우하지 않았어도 같은 응답)",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "취소", value = UNFOLLOW_OK_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "400",
+            description = "번호가 숫자가 아니거나 Long을 넘음",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "잘못된 번호", value = INVALID_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "401",
+            description = "로그인하지 않았거나 Access가 만료·잘못됨, 탈퇴한 회원",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "로그인 필요", value = UNAUTHORIZED_EXAMPLE)))
+      })
+  @DeleteMapping
+  public ApiResponse<UnfollowResult> unfollow(
+      @PathVariable long companyId, @AuthenticationPrincipal AuthMember member) {
+    return ApiResponse.ok(followService.unfollow(companyId, member));
   }
 }
