@@ -263,3 +263,6 @@
 | 2026-12-05 | FR-PRESPEC-01.1 | `PreSpecFinderMapperTest`가 `rawJson().contains(번호)`만 확인해 `raw_json`이 두 번 감싸져 저장돼도 통과한다. 객체로 읽히는지(`startsWith("{")` 등) 확인을 더할지 (01.3 Green에서 발견) | 테스트 |  |
 | 2026-12-05 | FR-AI-01.1 | AI 서버 테스트에서 Starlette가 「TestClient에 httpx 대신 httpx2를 설치하라」는 지원 중단 경고를 낸다. 지금은 동작에 문제없음. FastAPI·Starlette 버전을 올릴 때 개발용 라이브러리를 바꿀지 | 설계 | |
 | 2026-12-05 | FR-AI-01.1 | 내부 키 `AI_INTERNAL_KEY`에 영문·숫자 밖 글자가 있으면 헤더 디코딩(latin-1) 차이로 늘 401이 된다. 01.11 runbook에 「키는 영문·숫자로 만든다」 한 줄 | 작업 | |
+| 2026-12-05 | FR-AI-01.5 | 옮긴 사전규격 RAG `prespec_rag/providers.py`의 오류 안내가 아직 「.env에 GMS_KEY」라고 말한다. AI 서버는 환경변수(compose)로 받으니 문구를 고칠지 | 작업 | |
+| 2026-12-05 | FR-AI-01.5 | `prespec_rag/docs/설계문서.md`에 뺀 `index_meta.py`·`prespec_items.json`·재공개 계산 설명이 남아 있다. 예진 원본 설계 기록이라 그대로 둘지, 「AI 서버로 옮기며 뺌」 한 줄을 붙일지 (예진과) | 설계 | |
+| 2026-12-05 | FR-AI-01.5 | 어댑터 테스트는 원본 `rag_graph.ask`를 가짜로 바꿔, 실제 LangGraph 노드 안에서도 `ContextVar`의 사업 정보가 보이는지는 테스트가 안 본다 (리뷰 에이전트가 동시 30개로 손으로 확인만 함). 가짜 LLM·검색으로 그래프를 한 번 도는 테스트를 더할지 (#806 리뷰 참고 1) | 테스트 |  |

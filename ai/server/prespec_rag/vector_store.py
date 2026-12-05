@@ -6,8 +6,8 @@ from typing import Callable, Iterable
 import chromadb
 from langchain_chroma import Chroma
 
-import config
-from providers import get_embeddings
+from . import config
+from .providers import get_embeddings
 
 
 def get_store(collection: str, embeddings=None) -> Chroma:

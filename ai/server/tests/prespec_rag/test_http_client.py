@@ -6,8 +6,8 @@ requests.get과 time.sleep을 가짜로 바꿔 네트워크 없이, 기다리지
 import pytest
 import requests
 
-import config
-import http_client
+from prespec_rag import config
+from prespec_rag import http_client
 
 UA = "PrespecBriefingBot/0.1 (+https://github.com/SarahBang0/ssafy_project)"
 
@@ -92,7 +92,7 @@ def test_성공하면_호출_간격만큼_쉰다(fake_net):
 
 
 def test_GMS도_같은_User_Agent와_재시도_설정(monkeypatch):
-    import providers
+    from prespec_rag import providers
     monkeypatch.setattr(config, "GMS_KEY", "fake-key")
     monkeypatch.setattr(config, "GMS_BASE_URL", "http://127.0.0.1:9/v1")
     providers.get_chat.cache_clear()

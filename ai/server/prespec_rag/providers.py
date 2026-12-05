@@ -6,7 +6,7 @@ from functools import lru_cache
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from openai import BadRequestError
 
-import config
+from . import config
 
 
 class MissingKeyError(RuntimeError):

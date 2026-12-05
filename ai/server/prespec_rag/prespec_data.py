@@ -5,59 +5,27 @@
 색인 텍스트에 넣는 속성은 '사용자가 무엇으로 사업을 찾을지'를 기준으로 골랐다.
   사업명 / 발주·수요기관 / 배정예산 / 세부품명 / 의견마감·납품기한 / 업무구분
 """
-import json
 import re
-from functools import lru_cache
-
-import config
+from contextvars import ContextVar
 
 SOURCE_META = "사전규격 정보"  # 근거의 출처 유형 표시용
 
 
-def load_items(path=config.PRESPEC_ITEMS_PATH) -> list[dict]:
-    items = json.loads(path.read_text(encoding="utf-8"))
-    # 같은 등록번호가 여러 번 들어 있으면 마지막 것만 남긴다
-    return list({it["bfSpecRgstNo"]: it for it in items if it.get("bfSpecRgstNo")}.values())
+_item_source: ContextVar = ContextVar("prespec_item_source", default=None)
 
 
-@lru_cache
-def _items_by_id() -> dict:
-    return {it["bfSpecRgstNo"]: it for it in load_items()}
+def set_item_source(fn):
+    """사업 정보를 읽는 함수 (번호 -> 행 dict 또는 None)를 요청별로 지정한다. reset할 토큰을 돌려준다."""
+    return _item_source.set(fn)
+
+
+def reset_item_source(token) -> None:
+    _item_source.reset(token)
 
 
 def get_item(item_id: str) -> dict | None:
-    return _items_by_id().get(item_id)
-
-
-# ---------- 재공개 (같은 사업이 사전규격으로 다시 등록된 경우) ----------
-def project_key(name: str, order_org: str, demand_org: str) -> tuple[str, str, str]:
-    """같은 사업으로 볼 기준: 사업명 + 발주기관 + 실수요기관 (조달청이 여러 기관 사업을 같은 이름으로 내는 경우를 나누기 위함)"""
-    return tuple(re.sub(r"\s+", " ", str(v or "")).strip() for v in (name, order_org, demand_org))
-
-
-def _item_key(item: dict) -> tuple[str, str, str]:
-    return project_key(item.get("prdctClsfcNoNm"), item.get("orderInsttNm"), item.get("rlDminsttNm"))
-
-
-@lru_cache
-def _registrations() -> dict:
-    """{사업 키: [사전규격등록번호, …]} 최근 등록 순"""
-    groups = {}
-    for it in sorted(load_items(), key=lambda it: str(it.get("rgstDt") or ""), reverse=True):
-        groups.setdefault(_item_key(it), []).append(it["bfSpecRgstNo"])
-    return groups
-
-
-def registered_at(item_id: str) -> str:
-    """등록 일시 문자열 (정렬용, 없으면 빈 값)"""
-    item = get_item(item_id) or {}
-    return str(item.get("rgstDt") or item.get("rcptDt") or "")
-
-
-def republish_count(item_id: str) -> int:
-    """같은 사업이 전체 목록에 몇 번 더 등록됐는지 (처음 1번은 빼고 센다)"""
-    item = get_item(item_id)
-    return len(_registrations().get(_item_key(item), [])) - 1 if item else 0
+    fn = _item_source.get()
+    return fn(item_id) if fn else None
 
 
 # ---------- 값 정리 ----------
@@ -158,3 +126,4 @@ def build_metadata(item: dict) -> dict:
 def display_label(item: dict) -> str:
     """항목 선택 이름: 항목 선택 목록에 보여줄 이름"""
     return f"{_s(item, 'prdctClsfcNoNm')} ({_s(item, 'orderInsttNm')})"
+
