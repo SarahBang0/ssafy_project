@@ -694,8 +694,8 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 | `deliveryDays` | number \| null | 납품 일수 (`dlvrDaynum`) | 예 |
 | `deliveryDeadline` | string \| null | 납품 기한 (`dlvrTmlmtDt`, +09:00). `deliveryDays`와 함께 있는 건은 없었다 | 예 |
 | `collectedAt` | string \| null | 마지막 사전규격 수집 성공 시각. 성공한 수집이 없으면 `null` | 예 |
-| `watched` | boolean | 우리 회사가 찜했는지. 비로그인이면 `false` (찜 연결은 FR-PRESPEC-01.6, 지금은 늘 `false`) | 아니오 |
-| `memo` | string \| null | 우리 회사 찜의 메모. 비로그인·찜 없음·메모 없음이면 `null` (01.6 전에는 늘 `null`) | 예 |
+| `watched` | boolean | 우리 회사가 찜했는지. 로그인하면 그 회사의 찜 여부 (포기한 찜도 `true`), 비로그인이면 `false` (FR-PRESPEC-01.6) | 아니오 |
+| `memo` | string \| null | 우리 회사 찜의 메모. 비로그인·찜 없음·메모 없음이면 `null` (FR-PRESPEC-01.6) | 예 |
 
 - 값이 `null`이어도 키는 늘 있다. 빈 문자열은 `null`이다. D-day·「마감 지남」 글자는 주지 않는다.
 

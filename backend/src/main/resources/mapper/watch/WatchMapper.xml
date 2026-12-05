@@ -70,9 +70,9 @@
     WHERE company_id = #{companyId} AND bid_no = #{bidNo}
   </select>
 
-  <!-- FR-PRESPEC-01.6 Red 껍데기 -->
+  <!-- FR-PRESPEC-01.6: 사전규격 상세의 찜 여부·메모 -->
   <select id="findMemoByCompanyAndPreSpecNo" resultType="com.ssafy.bidalarm.watch.domain.WatchMemo">
-    SELECT id, memo FROM watch WHERE 1 = 0
+    SELECT id, memo FROM watch WHERE company_id = #{companyId} AND pre_spec_no = #{preSpecNo}
   </select>
 
 </mapper>
