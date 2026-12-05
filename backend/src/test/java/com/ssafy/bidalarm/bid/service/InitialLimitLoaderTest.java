@@ -18,6 +18,7 @@ import com.ssafy.bidalarm.bid.mapper.CollectLogMapper;
 import com.ssafy.bidalarm.global.client.G2bApiException;
 import com.ssafy.bidalarm.global.client.G2bCallException;
 import com.ssafy.bidalarm.global.client.G2bLimitClient;
+import com.ssafy.bidalarm.global.client.G2bLimitPage;
 import com.ssafy.bidalarm.global.client.G2bRetrySleeper;
 import java.sql.Timestamp;
 import java.time.Clock;
@@ -59,6 +60,14 @@ class InitialLimitLoaderTest {
   private static final String B2 = "202611051400";
   private static final String B3 = "202612051400";
   private static final String RANGE_2 = "구간 " + B1 + "~" + B2 + ": ";
+  // 6일 창 경계 (BUG-172). 구간 1은 5창, 구간 2는 6창(마지막 창은 하루), 구간 3은 5창이다.
+  private static final String W1_END = "202609111400";
+  private static final String W1_LAST_START = "202609291400";
+  private static final String W2_FIRST_END = "202610111400";
+  private static final String W2_LAST_START = "202611041400";
+  private static final String W3_SECOND_START = "202611111400";
+  private static final String W3_LAST_START = "202611291400";
+  private static final G2bLimitPage EMPTY = new G2bLimitPage("00", 0, 1, 999, List.of());
 
   static class MutableClock extends Clock {
     private Instant now;
@@ -106,7 +115,18 @@ class InitialLimitLoaderTest {
     jdbc = new JdbcTemplate(dataSource);
     clean();
     clock.setKst(NOW);
-    LimitSampleFixture.stub(client);
+    stubSampleOnlyInFirstWindow();
+  }
+
+  /** 첫 창(09/05 14:00~09/11 14:00)만 샘플 p1·p2를 주고 나머지 창은 0건으로 응답한다. */
+  private void stubSampleOnlyInFirstWindow() {
+    LimitSampleFixture.stubEmpty(client);
+    for (int pageNo = 1; pageNo <= 2; pageNo++) {
+      when(client.fetchRegionPage(eq(B0), eq(W1_END), eq(pageNo), anyInt()))
+          .thenReturn(LimitSampleFixture.regionPage(pageNo));
+      when(client.fetchLicensePage(eq(B0), eq(W1_END), eq(pageNo), anyInt()))
+          .thenReturn(LimitSampleFixture.licensePage(pageNo));
+    }
   }
 
   /** 커밋하는 테스트라 같은 H2를 쓰는 다른 테스트에 행을 남기지 않는다. */
@@ -163,8 +183,21 @@ class InitialLimitLoaderTest {
     return t == null ? null : t.toLocalDateTime();
   }
 
-  private void verifyCallCount(int regionCalls) {
-    verify(client, times(regionCalls)).fetchRegionPage(anyString(), anyString(), eq(1), anyInt());
+  /** 지역·면허 각각 1쪽 호출 수. 샘플 창의 2쪽은 세지 않는다. */
+  private void verifyCallCount(int callsPerKind) {
+    verify(client, times(callsPerKind)).fetchRegionPage(anyString(), anyString(), eq(1), anyInt());
+    verify(client, times(callsPerKind)).fetchLicensePage(anyString(), anyString(), eq(1), anyInt());
+  }
+
+  /** 대표 창(첫 창, 구간 경계 창, 마지막 하루 창)이 오래된 것부터 나갔는지 본다. */
+  private void verifyWindowsInOrder() {
+    InOrder order = inOrder(client);
+    order.verify(client).fetchRegionPage(B0, W1_END, 1, 999);
+    order.verify(client).fetchRegionPage(W1_LAST_START, B1, 1, 999);
+    order.verify(client).fetchRegionPage(B1, W2_FIRST_END, 1, 999);
+    order.verify(client).fetchRegionPage(W2_LAST_START, B2, 1, 999);
+    order.verify(client).fetchRegionPage(B2, W3_SECOND_START, 1, 999);
+    order.verify(client).fetchRegionPage(W3_LAST_START, B3, 1, 999);
   }
 
   private void verifyNoClientCall() {
@@ -174,18 +207,15 @@ class InitialLimitLoaderTest {
 
   // 07.6-1 ①
   @Test
-  void 이력이_없으면_세_구간을_오래된_순으로_받는다() {
+  void 이력이_없으면_세_구간을_6일_창으로_나눠_오래된_순으로_받는다() {
     // Given: collect_log 비어 있음, 현재 2026-12-05 14:00
 
     // When
     loader.load();
 
     // Then
-    InOrder order = inOrder(client);
-    order.verify(client).fetchRegionPage(B0, B1, 1, 999);
-    order.verify(client).fetchRegionPage(B1, B2, 1, 999);
-    order.verify(client).fetchRegionPage(B2, B3, 1, 999);
-    verifyCallCount(3);
+    verifyWindowsInOrder();
+    verifyCallCount(16);
   }
 
   // 07.6-1 ②
@@ -255,13 +285,13 @@ class InitialLimitLoaderTest {
   // 07.6-1 ⑤
   @Test
   void 구간마다_쓴_재시도_횟수가_합쳐져_SUCCESS_행에_남는다() {
-    // Given: 첫 구간 지역 1번, 세 번째 구간 면허 1번 실패 뒤 성공
-    when(client.fetchRegionPage(eq(B0), anyString(), eq(1), anyInt()))
+    // Given: 첫 창 지역 1번, 세 번째 구간 첫 창 면허 1번 실패 뒤 성공
+    when(client.fetchRegionPage(eq(B0), eq(W1_END), eq(1), anyInt()))
         .thenThrow(new G2bCallException("1구간 실패", null))
         .thenReturn(LimitSampleFixture.regionPage(1));
-    when(client.fetchLicensePage(eq(B2), anyString(), eq(1), anyInt()))
+    when(client.fetchLicensePage(eq(B2), eq(W3_SECOND_START), eq(1), anyInt()))
         .thenThrow(new G2bCallException("3구간 실패", null))
-        .thenReturn(LimitSampleFixture.licensePage(1));
+        .thenReturn(EMPTY);
 
     // When
     loader.load();
@@ -272,7 +302,7 @@ class InitialLimitLoaderTest {
 
   // 07.6-2
   @Test
-  void BID와_PRE_SPEC_SUCCESS만_있으면_이력_없음으로_보고_세_구간을_받는다() {
+  void BID와_PRE_SPEC_SUCCESS만_있으면_이력_없음으로_보고_세_구간을_모두_받는다() {
     // Given
     insertLog("BID", "SUCCESS", LocalDateTime.of(2026, 12, 5, 12, 0));
     insertLog("PRE_SPEC", "SUCCESS", LocalDateTime.of(2026, 12, 5, 12, 0));
@@ -281,7 +311,7 @@ class InitialLimitLoaderTest {
     loader.load();
 
     // Then
-    verifyCallCount(3);
+    verifyCallCount(16);
     assertThat(logCount("BID_LIMIT", "SUCCESS")).isEqualTo(1);
     assertThat(logCount()).isEqualTo(3);
   }
@@ -305,7 +335,7 @@ class InitialLimitLoaderTest {
 
   // 07.6-3 ②
   @Test
-  void BID_LIMIT_FAILED_RUNNING만_있으면_이력_없음으로_보고_세_구간을_받는다() {
+  void BID_LIMIT_FAILED_RUNNING만_있으면_이력_없음으로_보고_세_구간을_모두_받는다() {
     // Given
     insertLog("BID_LIMIT", "FAILED", LocalDateTime.of(2026, 12, 5, 12, 0));
     insertLog("BID_LIMIT", "RUNNING", LocalDateTime.of(2026, 12, 5, 13, 0));
@@ -314,7 +344,7 @@ class InitialLimitLoaderTest {
     loader.load();
 
     // Then
-    verifyCallCount(3);
+    verifyCallCount(16);
     assertThat(logCount("BID_LIMIT", "SUCCESS")).isEqualTo(1);
   }
 
@@ -323,11 +353,13 @@ class InitialLimitLoaderTest {
   void 두_번째_구간이_재시도를_다_쓰면_세_번째는_부르지_않고_같은_예외를_던진다() {
     // Given
     G2bCallException failure = new G2bCallException("2구간 계속 실패", new RuntimeException("timeout"));
-    when(client.fetchRegionPage(eq(B1), anyString(), anyInt(), anyInt())).thenThrow(failure);
+    when(client.fetchRegionPage(eq(B1), eq(W2_FIRST_END), anyInt(), anyInt())).thenThrow(failure);
 
     // When / Then
     assertThatThrownBy(() -> loader.load()).isSameAs(failure);
-    verify(client, times(4)).fetchRegionPage(eq(B1), anyString(), anyInt(), anyInt());
+    verify(client, times(4)).fetchRegionPage(eq(B1), eq(W2_FIRST_END), anyInt(), anyInt());
+    verify(client, never()).fetchRegionPage(eq(W2_FIRST_END), anyString(), anyInt(), anyInt());
+    verify(client, never()).fetchLicensePage(eq(B1), anyString(), anyInt(), anyInt());
     verify(client, never()).fetchRegionPage(eq(B2), anyString(), anyInt(), anyInt());
     verify(client, never()).fetchLicensePage(eq(B2), anyString(), anyInt(), anyInt());
   }
@@ -336,7 +368,7 @@ class InitialLimitLoaderTest {
   @Test
   void 두_번째_구간_실패는_FAILED_행_메시지_맨_앞에_구간이_남고_SUCCESS는_없다() {
     // Given
-    when(client.fetchRegionPage(eq(B1), anyString(), anyInt(), anyInt()))
+    when(client.fetchRegionPage(eq(B1), eq(W2_FIRST_END), anyInt(), anyInt()))
         .thenThrow(new G2bCallException("2구간 계속 실패", null));
 
     // When
@@ -359,7 +391,7 @@ class InitialLimitLoaderTest {
   @Test
   void 두_번째_구간이_실패해도_첫_구간_제한_행은_남는다() {
     // Given
-    when(client.fetchRegionPage(eq(B1), anyString(), anyInt(), anyInt()))
+    when(client.fetchRegionPage(eq(B1), eq(W2_FIRST_END), anyInt(), anyInt()))
         .thenThrow(new G2bCallException("2구간 계속 실패", null));
 
     // When
@@ -374,11 +406,12 @@ class InitialLimitLoaderTest {
   void 두_번째_구간에서_22가_나면_다시_부르지_않고_FAILED_22와_구간_메시지를_남긴다() {
     // Given
     G2bApiException quota = new G2bApiException("22", "LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS");
-    when(client.fetchRegionPage(eq(B1), anyString(), anyInt(), anyInt())).thenThrow(quota);
+    when(client.fetchRegionPage(eq(B1), eq(W2_FIRST_END), anyInt(), anyInt())).thenThrow(quota);
 
     // When / Then
     assertThatThrownBy(() -> loader.load()).isSameAs(quota);
-    verify(client, times(1)).fetchRegionPage(eq(B1), anyString(), anyInt(), anyInt());
+    verify(client, times(1)).fetchRegionPage(eq(B1), eq(W2_FIRST_END), anyInt(), anyInt());
+    verify(client, never()).fetchRegionPage(eq(W2_FIRST_END), anyString(), anyInt(), anyInt());
     verify(client, never()).fetchRegionPage(eq(B2), anyString(), anyInt(), anyInt());
     List<Map<String, Object>> failed = limitRows("FAILED");
     assertThat(failed).hasSize(1);
@@ -394,22 +427,18 @@ class InitialLimitLoaderTest {
   @Test
   void 실패한_뒤_다시_실행하면_처음_구간부터_다시_받는다() {
     // Given
-    when(client.fetchRegionPage(eq(B1), anyString(), anyInt(), anyInt()))
+    when(client.fetchRegionPage(eq(B1), eq(W2_FIRST_END), anyInt(), anyInt()))
         .thenThrow(new G2bCallException("2구간 계속 실패", null));
     assertThatThrownBy(() -> loader.load()).isInstanceOf(G2bCallException.class);
-    when(client.fetchRegionPage(eq(B1), anyString(), eq(1), anyInt()))
-        .thenReturn(LimitSampleFixture.regionPage(1));
+    when(client.fetchRegionPage(eq(B1), eq(W2_FIRST_END), eq(1), anyInt())).thenReturn(EMPTY);
     clearInvocations(client);
 
     // When
     loader.load();
 
     // Then
-    InOrder order = inOrder(client);
-    order.verify(client).fetchRegionPage(B0, B1, 1, 999);
-    order.verify(client).fetchRegionPage(B1, B2, 1, 999);
-    order.verify(client).fetchRegionPage(B2, B3, 1, 999);
-    verifyCallCount(3);
+    verifyWindowsInOrder();
+    verifyCallCount(16);
     assertThat(logCount("BID_LIMIT", "SUCCESS")).isEqualTo(1);
   }
 
@@ -417,12 +446,11 @@ class InitialLimitLoaderTest {
   @Test
   void 실패한_뒤_다시_실행해도_제한_행_수는_늘지_않는다() {
     // Given: 첫 구간만 저장된 상태에서 실패
-    when(client.fetchRegionPage(eq(B1), anyString(), anyInt(), anyInt()))
+    when(client.fetchRegionPage(eq(B1), eq(W2_FIRST_END), anyInt(), anyInt()))
         .thenThrow(new G2bCallException("2구간 계속 실패", null));
     assertThatThrownBy(() -> loader.load()).isInstanceOf(G2bCallException.class);
     int afterFailure = limitRowCount();
-    when(client.fetchRegionPage(eq(B1), anyString(), eq(1), anyInt()))
-        .thenReturn(LimitSampleFixture.regionPage(1));
+    when(client.fetchRegionPage(eq(B1), eq(W2_FIRST_END), eq(1), anyInt())).thenReturn(EMPTY);
 
     // When
     loader.load();
