@@ -386,7 +386,7 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 - 관리자(`member.admin`)만 볼 수 있다. 부를 때마다 DB에서 확인하므로 해제하면 다음 요청부터 막힌다.
 - 최신순(`startedAt` 내림차순, 같으면 `id` 내림차순). `errorMessage`는 앞 200자만, `durationSeconds`는 `finishedAt − startedAt`(초)이고 RUNNING이면 `finishedAt`·`durationSeconds` 모두 null.
 - 응답에 `collectedAt`은 없다. 수집 기록이라 행마다 시각이 있다.
-- `page`(기본 1)·`size`(기본 20, 1~100). `jobType`은 `BID`·`PRE_SPEC`, `status`는 `RUNNING`·`SUCCESS`·`FAILED`만이고, 생략하거나 빈 값이면 전체다. 소문자·앞뒤 공백은 400.
+- `page`(기본 1)·`size`(기본 20, 1~100). `jobType`은 `BID`·`PRE_SPEC`·`BID_LIMIT`, `status`는 `RUNNING`·`SUCCESS`·`FAILED`만이고, 생략하거나 빈 값이면 전체다. 소문자·앞뒤 공백은 400.
 - 확인 순서: Access 없음·잘못됨 401 `UNAUTHORIZED` → 탈퇴한 회원 401 → 관리자 아님 403 `FORBIDDEN` 「관리자만 볼 수 있어요」 → 값 오류 400 `INVALID_INPUT`. 관리자가 아니면 값이 틀려도 403이다. 다만 `page`·`size`가 숫자가 아니면 누구든 400이다.
 - 규칙은 `docs/requirements/ADMIN.md` FR-ADMIN-01.2·01.3.
 

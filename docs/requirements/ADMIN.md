@@ -37,7 +37,7 @@
 ### FR-ADMIN-01.2 수집 이력 꺼내기 (서비스·매퍼)
 - 1. `started_at` 내림차순, 같으면 `id` 내림차순.
 - 2. 쪽 나눔: `items`·`page`·`size`·`totalCount`. 21건이면 1쪽 20건, 2쪽 1건이고 겹치거나 빠지는 행이 없다. 마지막 쪽을 넘으면 `items: []`이고 `totalCount`는 그대로다 (`page`가 int 최댓값이어도 같다). 0건이면 `items: []`, `totalCount: 0`.
-- 3. 거르기: 종류(BID·PRE_SPEC)와 상태(RUNNING·SUCCESS·FAILED). 없으면 전체, 둘 다 있으면 둘 다 맞는 것만. `totalCount`도 거른 뒤의 수다.
+- 3. 거르기: 종류(BID·PRE_SPEC·BID_LIMIT)와 상태(RUNNING·SUCCESS·FAILED). 없으면 전체, 둘 다 있으면 둘 다 맞는 것만. `totalCount`도 거른 뒤의 수다.
 - 4. 한 행: `id`, `jobType`, `status`, `rangeStart`, `rangeEnd`, `insertedCount`, `updatedCount`, `failedCount`, `retryCount`, `errorCode`, `errorMessage`, `startedAt`, `finishedAt`, `durationSeconds`. 저장된 값 그대로다 (5·6번만 예외).
 - 5. `durationSeconds`는 `finishedAt − startedAt`(초). 시작과 끝이 같으면 0, 자정을 넘겨도 맞다. `finishedAt`이 없으면(RUNNING) `finishedAt`·`durationSeconds` 모두 null.
 - 6. `errorMessage`는 앞 200자만. 200자까지는 그대로, 201자부터 200자로 자르고 줄임표는 붙이지 않는다. 글자 수는 Java `length()` 기준이고(이모지는 2로 센다), 200번째에서 이모지가 잘리면 그 이모지를 통째로 빼 199자를 준다 (DATA-05.1의 1,000자와 같은 방식). 없으면 null. DB에 저장된 값은 바뀌지 않는다.
