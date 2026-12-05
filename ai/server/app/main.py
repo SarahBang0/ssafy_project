@@ -6,6 +6,8 @@ from collections.abc import Mapping
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from app.rag import NO_CITATION_NOTICE, RagFn  # noqa: F401
+
 logger = logging.getLogger(__name__)
 
 REQUIRED_ENV = (
@@ -24,7 +26,12 @@ class MissingEnvError(Exception):
     pass
 
 
-def create_app(env: Mapping[str, str] | None = None) -> FastAPI:
+def create_app(
+    env: Mapping[str, str] | None = None,
+    *,
+    bid_rag: RagFn | None = None,
+    prespec_rag: RagFn | None = None,
+) -> FastAPI:
     if env is None:
         env = os.environ
     missing = [n for n in REQUIRED_ENV if not (env.get(n) or "").strip()]
