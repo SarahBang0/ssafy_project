@@ -260,3 +260,5 @@
 | 2026-12-05 | FR-REVIEW-06.1 | 리뷰 글 저장(02.1)의 `strip()`은 NBSP(U+00A0)를 공백으로 보지 않아, NBSP만 든 글이 빈 글로 거절되지 않고 저장될 수 있다. 06.1 `summaryLine`도 NBSP·전각 공백은 줄이지 않는다 (정한 것 7번 문구대로). 둘 다 `\p{Z}`까지 공백으로 볼지 (06.1 리뷰 범위 밖 발견, 확인 필요) | 설계 |  |
 | 2026-12-05 | FR-AI-01.1 | AI 서버 테스트에서 Starlette가 「TestClient에 httpx 대신 httpx2를 설치하라」는 지원 중단 경고를 낸다. 지금은 동작에 문제없음. FastAPI·Starlette 버전을 올릴 때 개발용 라이브러리를 바꿀지 | 설계 | |
 | 2026-12-05 | FR-AI-01.1 | 내부 키 `AI_INTERNAL_KEY`에 영문·숫자 밖 글자가 있으면 헤더 디코딩(latin-1) 차이로 늘 401이 된다. 01.11 runbook에 「키는 영문·숫자로 만든다」 한 줄 | 작업 | |
+| 2026-12-05 | FR-AI-01.5 | 옮긴 사전규격 RAG `prespec_rag/providers.py`의 오류 안내가 아직 「.env에 GMS_KEY」라고 말한다. AI 서버는 환경변수(compose)로 받으니 문구를 고칠지 | 작업 | |
+| 2026-12-05 | FR-AI-01.5 | `prespec_rag/docs/설계문서.md`에 뺀 `index_meta.py`·`prespec_items.json`·재공개 계산 설명이 남아 있다. 예진 원본 설계 기록이라 그대로 둘지, 「AI 서버로 옮기며 뺌」 한 줄을 붙일지 (예진과) | 설계 | |

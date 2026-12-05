@@ -1,6 +1,6 @@
 # FR-AI-01.5 사전규격 흐름 (예진 RAG 연결)
 
-이슈 #779 · PR (미정) (01.3 위에 쌓음) · 수용 기준 [AI.md 「FR-AI-01.5」](../../requirements/AI.md) · 결정 D-84 6번, D-89 · 커밋 옮기기 (미정) / Red (미정) / Green (미정) · `--fast`
+이슈 #779 · PR (미정) (01.3 위에 쌓음) · 수용 기준 [AI.md 「FR-AI-01.5」](../../requirements/AI.md) · 결정 D-84 6번, D-89 · 커밋 옮기기 `01e07932` / Red `c5e71f5a` / Green `1a00beb8` · `--fast`
 
 ## 빈틈 질문
 
@@ -21,3 +21,7 @@
 | 6 | 정상 | 환경변수 `CHROMA_DIR`·`CHAT_MODEL` 있음 | 설정 읽기 | 색인 폴더 `AI_DATA_DIR/prespec` 아래, 모델 `gpt-6-luna` 그대로 | 4, 정한 것 35 |
 | 7 | 회귀 보호 | 옮긴 원본 테스트 2개 파일 | `pytest` | 통과 | 5 |
 | 8 | 정상 | `create_app`에 주입 없음 | 앱 만들기 | 사전규격 흐름에 이 어댑터가 붙음 | 연결 |
+
+## 결과
+
+- 2026-12-05: 새 테스트 9개, 전체 81 통과(옮긴 원본 테스트 19개 포함). 리뷰 반려 1회: 기본 데이터 폴더 `ai/server/data`가 git에 잡힘 → `ai/server/.gitignore`에 `data/`(지휘자가 고침, `git check-ignore`로 확인), 재리뷰 대신 지은 확인. 리뷰가 직접 확인: LangGraph 노드가 다른 스레드에서 돌아도 동시 30개 요청의 사업 정보가 섞이지 않음(`ContextVar` + `finally` reset), 옮기기 커밋은 import만 바뀜. 리팩터링 제안 3개 중 2개 적용(안 쓰는 `META_COLLECTION`, README 옛 안내). 뺀 것: `index_meta.py`, 재공개 계산, `check_spec_files.py` 스크립트 부분, `DATA_GO_KR_KEY`, `python-dotenv`. 범위 밖 2줄(backlog: `providers.py` `.env` 문구, 설계문서 옛 설명).
