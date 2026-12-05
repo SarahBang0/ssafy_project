@@ -15,6 +15,9 @@ public interface CollectLogMapper {
   /** job_type=PRE_SPEC, status=SUCCESS 중 range_end 최댓값. 없으면 empty. FR-DATA-09.5 */
   Optional<LocalDateTime> findLastPreSpecSuccessEnd();
 
+  /** job_type=BID_LIMIT, status=SUCCESS 중 range_end 최댓값. 없으면 empty. FR-DATA-07.5 */
+  Optional<LocalDateTime> findLastBidLimitSuccessEnd();
+
   /**
    * RUNNING 행을 쓴다. 키 jobType·rangeStart·rangeEnd·startedAt 을 받고, 생성된 id 를 "id" 키로 채워 준다.
    * FR-DATA-05.1
