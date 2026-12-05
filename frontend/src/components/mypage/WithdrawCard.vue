@@ -17,6 +17,7 @@ import { formatRejoinDate } from '@/utils/dateText'
 const PASSWORD_EMPTY = '비밀번호를 입력해 주세요'
 const PASSWORD_WRONG = '현재 비밀번호가 맞지 않아요'
 const FORM_INVALID = '입력한 내용을 다시 확인해 주세요'
+const POSTS_NOTICE = '쓴 글과 댓글이 있다면 탈퇴한 뒤에도 남고, 지울 수 없어요.'
 const TRY_LATER = '잠시 후 다시 시도해 주세요'
 const REJOIN_AFTER_30_DAYS = '탈퇴하고 30일 뒤부터 같은 이메일로 다시 가입할 수 있어요.'
 
@@ -169,7 +170,7 @@ function goHome() {
           <form novalidate @submit.prevent="onSubmit">
             <p class="text-body-2 mb-0">탈퇴하면 이 계정으로 다시 로그인할 수 없어요.</p>
             <p class="text-body-2 mb-0">{{ rejoinNotice }}</p>
-            <p class="text-body-2 mb-4">쓴 글이 있다면 탈퇴한 뒤에도 남고, 지울 수 없어요.</p>
+            <p class="text-body-2 mb-4">{{ POSTS_NOTICE }}</p>
 
             <PasswordField
               id="withdraw-password"

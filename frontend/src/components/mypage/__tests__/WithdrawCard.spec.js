@@ -160,7 +160,7 @@ describe('WithdrawCard 탈퇴 (FR-USER-05.11)', () => {
     expect(lines).toEqual([
       CARD_NOTICE,
       DIALOG_NOTICE_2,
-      '쓴 글이 있다면 탈퇴한 뒤에도 남고, 지울 수 없어요.',
+      '쓴 글과 댓글이 있다면 탈퇴한 뒤에도 남고, 지울 수 없어요.',
     ])
     expect(dialog().querySelectorAll('input')).toHaveLength(1)
     expect(field().getAttribute('type')).toBe('password')

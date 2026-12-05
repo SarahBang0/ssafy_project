@@ -36,6 +36,11 @@ export function countChars(value) {
   return [...value].length
 }
 
+/** 서버(isBlank) 기준으로 비었거나 공백·줄바꿈뿐인지 (FR-BOARD-04.10 댓글 쓰기가 같은 기준을 쓴다). */
+export function isBlankText(value) {
+  return BLANK.test(value)
+}
+
 /** 칸마다 검사한다. 통과한 칸은 키가 없고, 틀린 칸은 칸 아래에 보일 문구가 있다. */
 export function validatePost({ category, title, content }) {
   const errors = {}

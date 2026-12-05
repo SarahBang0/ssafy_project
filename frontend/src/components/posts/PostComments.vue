@@ -8,11 +8,18 @@
 // 1쪽은 늘 page 없이 부른다. 글 번호가 바뀌면 1쪽부터다.
 // 쪽을 부르는 동안 자리 표시가 앞 목록의 높이(min-height)를 지킨다. 본문이 짧은 글을 큰 창에서 볼 때
 // 목록이 줄어 페이지가 창보다 짧아지면 브라우저가 스크롤을 0으로 되돌려 머리 스크롤이 깨지기 때문이다.
-import { onBeforeUnmount, ref, watch } from 'vue'
+// FR-BOARD-04.10 쪽 줄 아래에 쓰기 상자(로그인했을 때)나 로그인 안내(안 했을 때)를 둔다. 목록이 보이는 상태(쪽을 부르는 중 포함)에서만 그린다.
+// 등록하면 지금 아는 totalCount+1로 마지막 쪽을 구해 그 쪽을 다시 부르고(요청 번호는 그대로 쓴다), 받아 그린 뒤 새 댓글로 스크롤하고
+// 「등록했어요」를 aria-live로 알린다. 로그인이 풀리면 쓰던 글자·오류를 지운다.
+// 받은 totalCount로 구한 마지막 쪽이 부른 쪽보다 뒤면(그사이 남이 써서 밀림) 그 쪽을 한 번만 더 부른다 (등록 뒤 부르기에서만).
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
-import { getComments } from '@/api/comments'
+import { createComment, getComments } from '@/api/comments'
 import ListPagination from '@/components/ListPagination.vue'
+import PostCommentInput from '@/components/posts/PostCommentInput.vue'
 import PostCommentItem from '@/components/posts/PostCommentItem.vue'
+import { useAuthStore } from '@/stores/auth'
 
 const props = defineProps({
   postId: { type: [Number, String], required: true },
@@ -29,11 +36,24 @@ const pageLoading = ref(false) // 머리·쪽 줄을 둔 채 다른 쪽을 부�
 const headRef = ref(null)
 const listRef = ref(null) // 그려진 목록(또는 빈 안내). 쪽을 바꾸기 직전 높이를 잰다
 const heldHeight = ref(null) // 부르는 동안 자리 표시가 지키는 높이(px). 응답·글 번호 변경에 푼다
+const rootRef = ref(null)
+const inputRef = ref(null)
+
+const auth = useAuthStore()
+const router = useRouter()
+const route = useRoute()
+
+const draft = ref('') // 쓰는 중인 글
+const submitting = ref(false)
+const writeError = ref(null) // null | 'failed' | 'gone'
+const announcement = ref('') // aria-live로 알리는 말
+let pendingScrollId = null // 등록한 댓글 번호. 목록을 받아 그린 뒤 그 자리로 스크롤한다
 
 let latestRequest = 0 // 요청마다 올리는 번호. 마지막 번호의 응답만 반영한다
 
 // 쪽을 부른다. 1쪽은 page 없이 부른다. 받은 쪽이 비었는데 totalCount가 있으면 마지막 쪽을 한 번 더 부른다.
-function load(postId, requestedPage) {
+// afterSubmit(등록 뒤 부르기)이면 받은 totalCount의 마지막 쪽이 부른 쪽보다 뒤일 때도 그 쪽을 한 번만 더 부른다.
+function load(postId, requestedPage, afterSubmit = false) {
   const requestId = ++latestRequest
   getComments(postId, requestedPage > 1 ? requestedPage : undefined).then(
     (body) => {
@@ -44,11 +64,17 @@ function load(postId, requestedPage) {
         load(postId, lastPage)
         return
       }
+      if (afterSubmit && lastPage > requestedPage) {
+        page.value = lastPage
+        load(postId, lastPage) // 더 부르는 것은 한 번뿐이라 afterSubmit 없이 부른다
+        return
+      }
       comments.value = body
       phase.value = 'ready'
       pageLoading.value = false
       heldHeight.value = null
       retrying.value = false
+      scrollToNewComment()
     },
     () => {
       if (requestId !== latestRequest) return
@@ -57,8 +83,21 @@ function load(postId, requestedPage) {
       pageLoading.value = false
       heldHeight.value = null
       retrying.value = false
+      pendingScrollId = null
     },
   )
+}
+
+// 새로 등록한 댓글이 화면 밖이면 그 자리로 스크롤한다 (nearest: 이미 보이면 움직이지 않는다)
+function scrollToNewComment() {
+  const commentId = pendingScrollId
+  if (commentId === null) return
+  pendingScrollId = null
+  nextTick(() => {
+    rootRef.value
+      ?.querySelector(`[data-comment-id="${commentId}"]`)
+      ?.scrollIntoView?.({ block: 'nearest' })
+  })
 }
 
 watch(
@@ -70,6 +109,10 @@ watch(
     phase.value = 'loading'
     comments.value = null
     page.value = 1
+    draft.value = ''
+    writeError.value = null
+    announcement.value = ''
+    pendingScrollId = null
     load(postId, 1)
   },
   { immediate: true },
@@ -80,13 +123,64 @@ function retry() {
   load(props.postId, page.value)
 }
 
+// 부르는 동안 자리 표시가 지킬 앞 목록 높이를 잰다. 이미 부르는 중이면 자리 표시라 처음 잰 값을 쓴다
+function holdListHeight() {
+  if (!pageLoading.value) heldHeight.value = listRef.value?.getBoundingClientRect().height ?? null
+}
+
 function changePage(next) {
   if (next === page.value) return
   page.value = next
-  if (!pageLoading.value) heldHeight.value = listRef.value?.getBoundingClientRect().height ?? null // 두 번째엔 자리 표시라 처음 잰 값을 쓴다
+  holdListHeight()
   pageLoading.value = true
   headRef.value?.scrollIntoView?.({ block: 'start' }) // 응답을 기다리기 전에 머리로 올린다
   load(props.postId, next)
+}
+
+const showWrite = computed(() => phase.value === 'ready' && !auth.isRestoring)
+
+// 로그아웃하면 쓰던 글자·오류·알림을 지운다 (다시 로그인하면 빈 상자)
+watch(
+  () => auth.isLoggedIn,
+  (loggedIn) => {
+    if (loggedIn) return
+    draft.value = ''
+    writeError.value = null
+    announcement.value = ''
+  },
+)
+
+async function submit() {
+  if (submitting.value) return
+  const sentPostId = props.postId
+  submitting.value = true
+  writeError.value = null
+  announcement.value = ''
+  let created
+  try {
+    created = await createComment(sentPostId, { content: draft.value })
+  } catch (error) {
+    submitting.value = false
+    if (sentPostId !== props.postId || !auth.isLoggedIn) return
+    writeError.value = error?.code === 'POST_NOT_FOUND' ? 'gone' : 'failed'
+    return
+  }
+  submitting.value = false
+  if (sentPostId !== props.postId) return
+  draft.value = ''
+  announcement.value = '등록했어요'
+  const lastPage = Math.ceil(((comments.value?.totalCount ?? 0) + 1) / PAGE_SIZE)
+  page.value = lastPage
+  holdListHeight() // 목록이 줄었다 늘며 쓰기 상자가 창 밖으로 밀리지 않게 (#721 지은 리뷰)
+  pageLoading.value = true
+  pendingScrollId = created.commentId
+  load(sentPostId, lastPage, true)
+  await nextTick() // 입력이 다시 열린 뒤에 포커스를 둔다
+  inputRef.value?.focus()
+}
+
+function goLogin() {
+  router.push({ path: '/login', query: { redirect: route.fullPath } })
 }
 
 onBeforeUnmount(() => {
@@ -95,7 +189,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="post-comments mt-8">
+  <section ref="rootRef" class="post-comments mt-8">
     <div v-if="phase === 'error'" class="text-center py-8">
       <div role="alert">
         <p class="text-body-1 mb-4">댓글을 불러오지 못했어요</p>
@@ -125,10 +219,14 @@ onBeforeUnmount(() => {
         </div>
       </template>
       <ul v-else-if="comments.items.length > 0" ref="listRef" class="post-comments__list">
-        <li v-for="item in comments.items" :key="item.commentId">
+        <li v-for="item in comments.items" :key="item.commentId" :data-comment-id="item.commentId">
           <PostCommentItem :comment="item" />
           <ul v-if="item.replies?.length > 0">
-            <li v-for="child in item.replies" :key="child.commentId">
+            <li
+              v-for="child in item.replies"
+              :key="child.commentId"
+              :data-comment-id="child.commentId"
+            >
               <PostCommentItem :comment="child" reply />
             </li>
           </ul>
@@ -145,6 +243,33 @@ onBeforeUnmount(() => {
         :total-count="comments.totalCount"
         @update:page="changePage"
       />
+
+      <template v-if="showWrite">
+        <div v-if="auth.isLoggedIn" class="mt-4">
+          <PostCommentInput
+            ref="inputRef"
+            v-model="draft"
+            :busy="submitting"
+            placeholder="댓글을 남겨 주세요. 댓글에는 회사명이 함께 보여요."
+            @submit="submit"
+          />
+          <div v-if="writeError" role="alert" class="mt-2">
+            <template v-if="writeError === 'gone'">
+              <p class="text-body-2 mb-2">이 글은 지워졌어요</p>
+              <v-btn to="/posts" exact color="grey-darken-4" size="small">목록으로</v-btn>
+            </template>
+            <p v-else class="text-body-2 text-error mb-0">댓글을 등록하지 못했어요</p>
+          </div>
+        </div>
+        <div
+          v-else
+          class="d-flex align-center justify-space-between ga-2 mt-4 px-4 py-3 bg-grey-lighten-4"
+        >
+          <p class="text-body-2 mb-0">로그인하면 댓글을 쓸 수 있어요</p>
+          <v-btn color="grey-darken-4" size="small" @click="goLogin">로그인</v-btn>
+        </div>
+      </template>
+      <div v-if="phase === 'ready'" aria-live="polite" class="d-sr-only">{{ announcement }}</div>
     </template>
   </section>
 </template>

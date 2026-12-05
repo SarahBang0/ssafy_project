@@ -8,7 +8,7 @@ import WithdrawCard from '@/components/mypage/WithdrawCard.vue'
 vi.mock('@/api/members')
 
 // FR-BOARD-01.9 수용 기준 8: 탈퇴 확인 창에 쓴 글 안내 한 줄이 늘 보이고 기존 안내·비밀번호 칸·버튼은 그대로다.
-const POSTS_NOTICE = '쓴 글이 있다면 탈퇴한 뒤에도 남고, 지울 수 없어요'
+const POSTS_NOTICE = '쓴 글과 댓글이 있다면 탈퇴한 뒤에도 남고, 지울 수 없어요'
 
 let wrapper
 
