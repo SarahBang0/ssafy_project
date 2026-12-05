@@ -1,5 +1,5 @@
 # FR-PRESPEC-01.3 `raw_json`에서 첨부·사업 기간 읽기
-이슈 #763 · PR (미정) · 수용 기준 [PRESPEC.md 「FR-PRESPEC-01.3」](../../requirements/PRESPEC.md) · 커밋 Red (미정) / Green (미정) · `--fast`
+이슈 #763 · PR (미정) · 수용 기준 [PRESPEC.md 「FR-PRESPEC-01.3」](../../requirements/PRESPEC.md) · 커밋 Red 112d8ce3 (+ 테스트 설정 cd5418b6) / Green 5a4c2454 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-05)
 샘플 254건(`docs/samples/prespec/`): `dlvrDaynum` 238건 값(모두 글자, 예 `"570"`), `dlvrTmlmtDt` 131건(모두 `yyyy-MM-dd HH:mm:ss`), `specDocFileUrl1` 224건 ~ `5` 4건, `6`은 없음. 오래 갈 결정은 없음.
@@ -25,4 +25,6 @@
 | 10 | 예외 | `raw_json` 깨진 JSON / `[]` / `"문자열"` / `null` / DB NULL | 〃 | 첨부 `[]`, 사업 기간 둘 다 null, 사전규격번호가 든 WARN 로그, 예외 없음 |
 
 ## 결과
-(미정)
+테스트 27개 통과 (단위 26 = 케이스 5·6·8·10을 입력별로 나눔, H2 1) · 전체 2385 통과, spotlessCheck 통과(JDK 17) · 리뷰 ✅ 반려 0 · 리팩터링 제안 2개(정규식 `Pattern` 상수, `catch` 주석) 적용 · 범위 밖 2개 → `docs/backlog.md`.
+- Red 뒤 테스트 수정 1건 (지은 승인): 케이스 1이 Green에서 실패. `@MybatisTest`가 `MyBatisConfig`(databaseId)를 불러오지 않아 H2 upsert가 `FORMAT JSON` 없이 `raw_json`을 JSON 문자열로 두 번 감싸 저장함. 대안 4개(테스트에 `@Import(MyBatisConfig.class)` / `@SpringBootTest` / 리더가 한 번 더 풀기 / `JdbcTemplate` 직접 INSERT) 중 첫째를 고름 — 운영과 같은 조건, 리더·매퍼는 안 바꿈. 단언 변경 없음.
+- Red에서 13건이 빈 몸체와 우연히 같아 통과 (빈 목록·null 기대). Green 뒤 `"+570"`·`2026-02-30` 등은 단순 구현을 걸러 냄 (리뷰 확인).
