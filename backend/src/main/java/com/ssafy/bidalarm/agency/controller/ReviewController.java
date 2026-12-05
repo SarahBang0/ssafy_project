@@ -5,6 +5,7 @@ import com.ssafy.bidalarm.agency.dto.AgencyReviewRequest;
 import com.ssafy.bidalarm.agency.service.AgencyReviewService;
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.response.ApiResponse;
+import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -23,6 +24,7 @@ public class ReviewController {
     this.agencyReviewService = agencyReviewService;
   }
 
+  @Operation(summary = "기관 리뷰 고치기 (내가 쓴 리뷰만)")
   @PutMapping("/{reviewId}")
   public ApiResponse<AgencyReviewItem> update(
       @PathVariable long reviewId,

@@ -38,4 +38,7 @@ public interface AgencyReviewMapper {
       @Param("ratingCommunication") int ratingCommunication,
       @Param("content") String content,
       @Param("updatedAt") java.time.LocalDateTime updatedAt);
+
+  /** FR-REVIEW-02.3 고친 리뷰 한 건 (응답용). */
+  AgencyReviewRow findRow(@Param("reviewId") long reviewId);
 }

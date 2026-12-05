@@ -6,6 +6,7 @@ import com.ssafy.bidalarm.agency.dto.AgencyReviewItem;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewListRequest;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewListResponse;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewRequest;
+import com.ssafy.bidalarm.agency.dto.AgencyReviewRow;
 import com.ssafy.bidalarm.agency.mapper.AgencyMapper;
 import com.ssafy.bidalarm.agency.mapper.AgencyReviewMapper;
 import com.ssafy.bidalarm.board.dto.PostAuthor;
@@ -93,9 +94,48 @@ public class AgencyReviewService {
         now);
   }
 
-  /** FR-REVIEW-02.3 리뷰 고치기 (빈 껍데기) */
+  /** FR-REVIEW-02.3 리뷰 고치기. 단일 UPDATE라 트랜잭션은 걸지 않는다. */
   public AgencyReviewItem update(AuthMember editor, long reviewId, AgencyReviewRequest request) {
-    throw new UnsupportedOperationException("FR-REVIEW-02.3 미구현");
+    MemberInfo member = memberMapper.findActiveInfoById(editor.memberId());
+    if (member == null) {
+      throw new BusinessException(ErrorCode.UNAUTHORIZED);
+    }
+    long ownerId =
+        agencyReviewMapper
+            .findOwnerId(reviewId)
+            .orElseThrow(() -> new BusinessException(ErrorCode.REVIEW_NOT_FOUND));
+    if (ownerId != editor.memberId()) {
+      throw new BusinessException(ErrorCode.FORBIDDEN, "내가 쓴 리뷰만 고칠 수 있어요");
+    }
+    if (request == null) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT);
+    }
+    int change = rating(request.ratingChange());
+    int payment = rating(request.ratingPayment());
+    int communication = rating(request.ratingCommunication());
+    String content = content(request.content());
+
+    LocalDateTime now = LocalDateTime.now(clock.withZone(KST)).truncatedTo(ChronoUnit.SECONDS);
+    int changed =
+        agencyReviewMapper.update(
+            reviewId, editor.memberId(), change, payment, communication, content, now);
+    if (changed == 0) {
+      throw new BusinessException(ErrorCode.REVIEW_NOT_FOUND);
+    }
+    AgencyReviewRow row = agencyReviewMapper.findRow(reviewId);
+    if (row == null) {
+      throw new BusinessException(ErrorCode.REVIEW_NOT_FOUND);
+    }
+    return new AgencyReviewItem(
+        row.id(),
+        row.ratingChange(),
+        row.ratingPayment(),
+        row.ratingCommunication(),
+        row.content(),
+        new AgencyReviewItem.Author(member.companyId(), member.companyName(), false),
+        true,
+        row.createdAt(),
+        row.updatedAt());
   }
 
   public AgencyReviewListResponse list(
