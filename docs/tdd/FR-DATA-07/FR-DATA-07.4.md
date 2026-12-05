@@ -1,5 +1,5 @@
 # FR-DATA-07.4 저장
-이슈 #642 · PR (미정) · 수용 기준 [DATA.md 「FR-DATA-07.4」](../../requirements/DATA.md) · 커밋 Red 8aa282ac / Green 9c78abe5 · `--fast`
+이슈 #642 · PR #724 · 수용 기준 [DATA.md 「FR-DATA-07.4」](../../requirements/DATA.md) · 커밋 Red 8aa282ac / Green 9c78abe5 · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-05)
 | 질문 | 대안 | 고른 것 | 이유 |
