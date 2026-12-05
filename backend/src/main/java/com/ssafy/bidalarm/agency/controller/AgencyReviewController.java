@@ -88,6 +88,15 @@ public class AgencyReviewController {
        "error": {"code": "UNAUTHORIZED", "message": "로그인이 필요해요"}}
       """;
 
+  private static final String SUMMARY_EXAMPLE =
+      """
+      {"success": true,
+       "data": {
+         "reviewCount": 3, "companyCount": 2,
+         "averages": {"change": 4.0, "payment": 3.0, "communication": 3.0}},
+       "error": null}
+      """;
+
   private final AgencyReviewService agencyReviewService;
 
   public AgencyReviewController(AgencyReviewService agencyReviewService) {
@@ -183,7 +192,36 @@ public class AgencyReviewController {
     return ApiResponse.ok(agencyReviewService.list(member, agencyCode, request));
   }
 
-  @Operation(summary = "기관 리뷰 요약: 항목별 평균(회사마다 평균 낸 뒤 회사들의 평균)과 리뷰·회사 수")
+  @Operation(
+      summary = "기관 리뷰 요약: 항목별 평균(회사마다 평균 낸 뒤 회사들의 평균)과 리뷰·회사 수",
+      description =
+          "로그인 없이 부른다 (선택 인증). 부를 때마다 계산한다. 항목(과업 변경·대금 지급·소통)마다 같은 회사 리뷰를 먼저 평균 내고,"
+              + " 회사 평균들을 다시 평균 낸 뒤 마지막에 한 번만 소수 첫째 자리로 반올림(HALF_UP)한다."
+              + " 탈퇴한 회원의 리뷰도 들어간다. 리뷰가 없으면 개수 0과 평균 세 칸 null(키는 있음)이다."
+              + " 기관 코드는 받은 글자 그대로 비교한다. Access가 만료·잘못되면 401.",
+      responses = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "리뷰 요약",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "요약", value = SUMMARY_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "401",
+            description = "Access 토큰이 만료되었거나 잘못됨",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "인증 실패", value = UNAUTHORIZED_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "404",
+            description = "없는 기관",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "없는 기관", value = NOT_FOUND_EXAMPLE)))
+      })
   @GetMapping("/summary")
   public ApiResponse<AgencyReviewSummary> summary(@PathVariable String agencyCode) {
     return ApiResponse.ok(agencyReviewService.summary(agencyCode));
