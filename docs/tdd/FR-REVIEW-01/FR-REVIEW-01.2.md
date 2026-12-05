@@ -25,3 +25,4 @@
 새 테스트 10/10 통과(4·5·6번은 둘로 나눔), 백엔드 전체 2260개 통과 · Green 1회 · 리뷰 ✅ 승인, 반려 0 · 리팩터링 제안 없음 · 범위 밖 발견 없음
 - 6·7번(401)은 빈 껍데기에서도 통과했다. 그때는 `/api/**`가 모두 로그인을 요구했기 때문이다. 주소를 너무 넓게 열면 잡도록 회귀 보호로 둔다.
 - 기준 3 (Security가 먼저 막는 글자, Green 전 MockMvc로 한 번 돌림): `/api/agencies/A%2FB`·`A%5CB`·`A;B` 모두 400, 본문 없음 (`StrictHttpFirewall`). `{ success, data, error }` 모양이 아니다. 테스트로 두지 않았다.
+- #757 리뷰 반영 (12/05): MySQL `utf8mb4_bin`은 `PAD SPACE`라 `GET /api/agencies/ABC%20`이 200이었다. 서비스에서 찾은 코드가 받은 코드와 글자 그대로 같은지 한 번 더 본다. H2는 뒤 공백을 구분해 매퍼를 목으로 둔 `AgencyServiceTrailingSpaceTest` 2개로 잡는다.
