@@ -51,7 +51,7 @@ public class CollectLogController {
       summary = "수집 이력 목록 (관리자 전용)",
       description =
           "최신순으로 page(기본 1)·size(기본 20, 1~100)쪽씩 준다."
-              + " jobType은 BID·PRE_SPEC, status는 RUNNING·SUCCESS·FAILED만 쓸 수 있고"
+              + " jobType은 BID·PRE_SPEC·BID_LIMIT, status는 RUNNING·SUCCESS·FAILED만 쓸 수 있고"
               + " 생략하거나 빈 값이면 전체다 (대소문자·공백을 고치지 않는다)."
               + " 순서는 로그인 401 → 탈퇴 401 → 관리자 아님 403 → 값 오류 400이다."
               + " page·size가 숫자가 아니면 누구든 400이다.",

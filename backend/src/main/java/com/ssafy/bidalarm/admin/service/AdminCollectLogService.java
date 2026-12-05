@@ -16,7 +16,7 @@ public class AdminCollectLogService {
   private static final int DEFAULT_PAGE = 1;
   private static final int DEFAULT_SIZE = 20;
   private static final int MAX_SIZE = 100;
-  private static final Set<String> JOB_TYPES = Set.of("BID", "PRE_SPEC");
+  private static final Set<String> JOB_TYPES = Set.of("BID", "PRE_SPEC", "BID_LIMIT");
   private static final Set<String> STATUSES = Set.of("RUNNING", "SUCCESS", "FAILED");
 
   private final MemberMapper memberMapper;
