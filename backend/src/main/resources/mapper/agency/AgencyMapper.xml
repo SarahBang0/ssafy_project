@@ -18,4 +18,8 @@
     ORDER BY n.noticed_at IS NULL, n.noticed_at, n.bid_no, n.bid_ord
     ON DUPLICATE KEY UPDATE code = code
   </insert>
+  <!-- FR-REVIEW-01.2: agency.code는 utf8mb4_bin이라 받은 글자 그대로 비교한다. -->
+  <select id="findByCode" resultType="com.ssafy.bidalarm.agency.dto.AgencyDetail">
+    SELECT code AS agencyCode, name AS agencyName FROM agency WHERE code = #{code}
+  </select>
 </mapper>
