@@ -14,7 +14,7 @@
 - 실시간이 아닌 데이터는 수집 기준 시각을 함께 내려 준다: 공공데이터 응답(홈·검색·상세·맞춤)의 `data`에 `collectedAt` (마지막 성공 수집 끝 시각, D-24 2번).
 - 목록 응답은 `data: { items, page, size, totalCount }` (D-24 1번). 공공데이터 목록이면 `collectedAt`도 함께.
 - `page`는 **1부터** 센다 (D-28 1번). `size` 기본 20.
-- 표의 인증 `—`는 비로그인도 된다는 뜻이다. 홈·검색·상세는 **선택 인증**이다 (D-28 2번). 로그인했으면 홈·검색 카드의 `watched`와 상세의 `watched`·`memo`를 그 회사의 찜으로 채운다 (FR-WATCH-01.3·01.4). 비로그인이면 `false`·`null`이다.
+- 표의 인증 `—`는 비로그인도 된다는 뜻이다. 홈·검색·상세는 **선택 인증**이다 (D-28 2번). 로그인했으면 홈·검색 카드의 `watched`와 상세의 `watched`·`memo`를 그 회사의 찜으로 채운다 (FR-WATCH-01.3·01.4). 비로그인이면 `false`·`null`이다. 공개로 열린 상세는 `/api/bids/{bidNo}`·`/api/agencies/{agencyCode}`·`/api/pre-specs/{preSpecNo}`다 (맞춤 `/recommended`는 로그인 필요).
 - Refresh 쿠키 Path는 `/api/auth` (재발급·로그아웃 둘 다 쿠키가 가야 한다, D-24 3번).
 - `{bidNo}`는 공고번호만 받고 최신 차수로 응답한다. 응답에 차수 `bidNoticeOrd`를 넣는다 (D-24 4번).
 
@@ -673,6 +673,55 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 - 리뷰가 없으면 `reviewCount`·`companyCount` 0, 평균 세 칸 `null`(키는 있음), 분포는 다섯 칸 모두 0.
 - 오류: 없는 기관 404 `AGENCY_NOT_FOUND`, Access가 만료·잘못되면 401 `UNAUTHORIZED`.
 
+### 사전규격 상세 `GET /api/pre-specs/{preSpecNo}` (PRESPEC-01.5)
+
+비로그인 공개 (선택 인증). 번호만 맞으면 본공고가 연결된 것, 의견 마감이 지난 것도 나온다 (맞춤 목록의 숨김은 목록 규칙이다). 근거: `docs/requirements/PRESPEC.md` 정한 것 2~12번.
+
+- 경로 값: 서버가 앞뒤 공백(전각 포함)을 지우고 **대문자로 바꿔** 찾는다. 형식은 검사하지 않는다.
+- 오류: 비었거나 정리 후 20자를 넘으면 400 `INVALID_INPUT`, 없는 번호면 404 `PRE_SPEC_NOT_FOUND`.
+
+| 필드 | 타입 | 뜻 | null 가능 |
+|---|---|---|---|
+| `preSpecNo` | string | 사전규격등록번호 | 아니오 |
+| `title` | string | 사업명 | 아니오 |
+| `orderAgencyName` | string \| null | 발주기관 | 예 |
+| `demandAgencyName` | string \| null | 실수요기관 (카드와 같은 이름) | 예 |
+| `budgetAmount` | number \| null | 배정예산(원). 원본 그대로 (0·1원 포함) | 예 |
+| `opinionCloseAt` | string \| null | 의견 등록 마감 (+09:00) | 예 |
+| `registeredAt` | string \| null | 등록일시 (+09:00). `pre_spec.registered_at`이 NULL 허용이라 없을 수 있다 | 예 |
+| `bidNoticeNos` | string[] | 연결된 본공고 번호. 늘 배열 (없으면 `[]`). 공고명·마감은 붙이지 않는다 | 아니오 |
+| `attachments` | `{ fileName: null, url: string }[]` | 첨부. 늘 배열. 조달청 응답에 파일 이름이 없어 `fileName`은 늘 `null`이고 화면이 순번을 붙인다 | 아니오 |
+| `deliveryDays` | number \| null | 납품 일수 (`dlvrDaynum`) | 예 |
+| `deliveryDeadline` | string \| null | 납품 기한 (`dlvrTmlmtDt`, +09:00). `deliveryDays`와 함께 있는 건은 없었다 | 예 |
+| `collectedAt` | string \| null | 마지막 사전규격 수집 성공 시각. 성공한 수집이 없으면 `null` | 예 |
+| `watched` | boolean | 우리 회사가 찜했는지. 로그인하면 그 회사의 찜 여부 (포기한 찜도 `true`), 비로그인이면 `false` (FR-PRESPEC-01.6) | 아니오 |
+| `memo` | string \| null | 우리 회사 찜의 메모. 비로그인·찜 없음·메모 없음이면 `null` (FR-PRESPEC-01.6) | 예 |
+
+- 값이 `null`이어도 키는 늘 있다. 빈 문자열은 `null`이다. D-day·「마감 지남」 글자는 주지 않는다.
+
+```json
+{
+  "success": true,
+  "data": {
+    "preSpecNo": "9000000001",
+    "title": "AI 민원 분석 시스템 구축",
+    "orderAgencyName": "행정안전부",
+    "demandAgencyName": "행정안전부",
+    "budgetAmount": 1553562760,
+    "opinionCloseAt": "2026-12-10T18:00:00+09:00",
+    "registeredAt": "2026-12-01T09:00:00+09:00",
+    "bidNoticeNos": ["R26BK01736987"],
+    "attachments": [{ "fileName": null, "url": "https://..." }],
+    "deliveryDays": 120,
+    "deliveryDeadline": null,
+    "collectedAt": "2026-12-05T09:00:00+09:00",
+    "watched": false,
+    "memo": null
+  },
+  "error": null
+}
+```
+
 ## 2차 API
 
 | 기능 | Method | URL | 인증 | FR |
@@ -687,6 +736,7 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 | 팔로워·팔로잉 | GET | (FOLLOW-01 `/req`에서 정함, D-80 5번) | — | FOLLOW-01 |
 | 회사 카드 | GET | `/api/companies/{companyId}` | — | FOLLOW-01 |
 | 기관 상세 (「기관 상세」 절) | GET | `/api/agencies/{agencyCode}` | — | REVIEW-01 |
+| 사전규격 상세 (「사전규격 상세」 절) | GET | `/api/pre-specs/{preSpecNo}` | — | PRESPEC-01 |
 | 리뷰 목록·작성 | GET / POST | `/api/agencies/{agencyCode}/reviews` | 작성 ✅ | REVIEW-02 |
 | 리뷰 수정·삭제 | PUT / DELETE | `/api/reviews/{reviewId}` | ✅ | REVIEW-02 |
 | 전체 리뷰 목록 (「전체 리뷰 목록」 절, 기관 리뷰 탭) | GET | `/api/reviews` | ✅ | REVIEW-06 |
