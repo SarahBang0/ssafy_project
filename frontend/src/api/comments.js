@@ -1,11 +1,13 @@
 import http from './http'
 
-// 댓글 API (FR-BOARD-04.8)
-// FR-BOARD-04.8 글 하나의 댓글을 1쪽(page 없이) 한 번 받는다. 로그인하지 않아도 되고, 로그인했으면 mine이 맞게 온다 (Access는 인터셉터가 붙인다).
-// 인자: postId (글 번호).
+// 댓글 API (FR-BOARD-04.8, 04.9)
+// FR-BOARD-04.8 글 하나의 댓글을 받는다. 로그인하지 않아도 되고, 로그인했으면 mine이 맞게 온다 (Access는 인터셉터가 붙인다).
+// FR-BOARD-04.9 page(2 이상)를 주면 ?page=n으로 그 쪽을 받고, 없으면 1쪽을 쿼리 없이 받는다.
+// 인자: postId (글 번호), page (선택, 쪽 번호).
 // 돌려주는 값: 인터셉터가 꺼낸 data (07 「댓글 목록」 items·page·size·totalCount·commentCount,
 // items[]는 commentId·parentId·content·author·mine·deleted·createdAt·updatedAt·replies[]),
 // 오류는 ApiError (없는 글 404 POST_NOT_FOUND, 번호가 틀리면 400 INVALID_INPUT).
-export function getComments(postId) {
-  return http.get(`/posts/${postId}/comments`)
+export function getComments(postId, page) {
+  const url = `/posts/${postId}/comments`
+  return page ? http.get(url, { params: { page } }) : http.get(url)
 }
