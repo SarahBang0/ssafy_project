@@ -295,3 +295,32 @@ CREATE TABLE IF NOT EXISTS collect_log (
     KEY idx_collect_log_job_status_end (job_type, status, range_end)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
+
+-- ───────── 공고 제한: 지역·면허 (FR-DATA-07.4) ─────────
+
+CREATE TABLE IF NOT EXISTS bid_region_limit (
+    id            BIGINT       NOT NULL AUTO_INCREMENT,
+    bid_no        VARCHAR(20)  NOT NULL,
+    bid_ord       VARCHAR(3)   NOT NULL,
+    limit_no      INT          NOT NULL,
+    region_name   VARCHAR(100) NULL,
+    registered_at DATETIME     NULL,
+    collected_at  DATETIME     NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_bid_region_limit (bid_no, bid_ord, limit_no)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+CREATE TABLE IF NOT EXISTS bid_license_limit (
+    id                   BIGINT       NOT NULL AUTO_INCREMENT,
+    bid_no               VARCHAR(20)  NOT NULL,
+    bid_ord              VARCHAR(3)   NOT NULL,
+    group_no             INT          NOT NULL,
+    limit_no             INT          NOT NULL,
+    license_code         VARCHAR(20)  NULL,
+    license_name         VARCHAR(300) NULL,
+    permitted_industries TEXT         NULL,
+    registered_at        DATETIME     NULL,
+    collected_at         DATETIME     NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_bid_license_limit (bid_no, bid_ord, group_no, limit_no)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
