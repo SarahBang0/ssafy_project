@@ -57,6 +57,11 @@ public class FollowService {
   }
 
   public UnfollowResult unfollow(long companyId, AuthMember member) {
-    throw new UnsupportedOperationException();
+    long memberId = member.memberId();
+    if (memberMapper.findActiveInfoById(memberId) == null) {
+      throw new BusinessException(ErrorCode.UNAUTHORIZED);
+    }
+    followMapper.delete(memberId, companyId);
+    return new UnfollowResult(false, followMapper.countActiveFollowers(companyId));
   }
 }
