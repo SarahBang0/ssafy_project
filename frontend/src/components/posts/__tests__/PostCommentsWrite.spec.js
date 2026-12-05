@@ -307,4 +307,26 @@ describe('FR-BOARD-04.10 댓글 쓰기', () => {
     // 2쪽 응답이 또 totalCount 41(마지막 3쪽)이어도 더 부르지 않는다
     expect(get).toHaveBeenCalledTimes(3)
   })
+
+  // #721 지은 리뷰: 등록 뒤 목록이 줄었다 늘며 쓰기 상자가 창 밖으로 밀렸다. jsdom은 높이가 0이라 모의한다.
+  it('[13] 등록 뒤 부르는 동안 자리 표시가 앞 목록 높이를 지키고, 응답 뒤에는 푼다', async () => {
+    login()
+    get.mockResolvedValueOnce(pageBody([comment('첫 댓글')], 5))
+    await mountComments()
+    wrapper.find('ul.post-comments__list').element.getBoundingClientRect = () => ({ height: 480 })
+    post.mockResolvedValue(comment('안녕하세요', 99))
+    const reload = deferred()
+    get.mockReturnValueOnce(reload.promise)
+    await typeText('안녕하세요')
+
+    await submitButton().trigger('click')
+    await flushPromises()
+    expect(wrapper.find('div.post-comments__list').element.style.minHeight).toBe('480px')
+
+    reload.resolve(pageBody([comment('첫 댓글'), comment('안녕하세요', 99)], 6))
+    await flushPromises()
+
+    expect(wrapper.find('div.post-comments__list').exists()).toBe(false)
+    expect(wrapper.find('ul.post-comments__list').element.style.minHeight).toBe('')
+  })
 })
