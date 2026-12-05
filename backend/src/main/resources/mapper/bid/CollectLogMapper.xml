@@ -14,6 +14,11 @@
     WHERE job_type = 'PRE_SPEC' AND status = 'SUCCESS'
   </select>
 
+  <select id="findLastBidLimitSuccessEnd" resultType="java.time.LocalDateTime">
+    SELECT MAX(range_end) FROM collect_log
+    WHERE job_type = 'BID_LIMIT' AND status = 'SUCCESS'
+  </select>
+
   <insert id="insertRunning" useGeneratedKeys="true" keyProperty="id">
     INSERT INTO collect_log (job_type, status, range_start, range_end, started_at)
     VALUES (#{jobType}, 'RUNNING', #{rangeStart}, #{rangeEnd}, #{startedAt})

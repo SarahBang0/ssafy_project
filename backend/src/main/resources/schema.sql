@@ -277,7 +277,7 @@ CREATE TABLE IF NOT EXISTS comment (
 -- 다음 수집 구간은 같은 job_type의 마지막 SUCCESS range_end에서 시작한다 (FR-DATA-01).
 CREATE TABLE IF NOT EXISTS collect_log (
     id             BIGINT        NOT NULL AUTO_INCREMENT,
-    job_type       VARCHAR(10)   NOT NULL COMMENT 'BID 용역 공고 / PRE_SPEC 사전규격',
+    job_type       VARCHAR(10)   NOT NULL COMMENT 'BID 용역 공고 / PRE_SPEC 사전규격 / BID_LIMIT 지역·면허 제한',
     range_start    DATETIME      NOT NULL,
     range_end      DATETIME      NOT NULL,
     status         VARCHAR(10)   NOT NULL COMMENT 'RUNNING / SUCCESS / FAILED',
@@ -290,7 +290,7 @@ CREATE TABLE IF NOT EXISTS collect_log (
     started_at     DATETIME      NOT NULL,
     finished_at    DATETIME      NULL COMMENT '소요 시간 = finished_at - started_at',
     PRIMARY KEY (id),
-    CONSTRAINT ck_collect_log_job_type CHECK (job_type IN ('BID', 'PRE_SPEC')),
+    CONSTRAINT ck_collect_log_job_type CHECK (job_type IN ('BID', 'PRE_SPEC', 'BID_LIMIT')),
     CONSTRAINT ck_collect_log_status CHECK (status IN ('RUNNING', 'SUCCESS', 'FAILED')),
     KEY idx_collect_log_job_status_end (job_type, status, range_end)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
