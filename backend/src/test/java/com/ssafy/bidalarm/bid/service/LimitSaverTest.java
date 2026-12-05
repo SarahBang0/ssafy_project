@@ -2,6 +2,7 @@ package com.ssafy.bidalarm.bid.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.queryParam;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
@@ -392,6 +393,30 @@ class LimitSaverTest {
     saver.save(licenses(license("R2", "000", 1, 1, "1234", "면허 A", "대신 B")));
 
     assertThat(at(licenseRows("R2").get(0))).isEqualTo(T1);
+  }
+
+  @Test
+  void 묶음만_다르고_순번이_같은_면허는_2행이_저장된다() {
+    saver.save(
+        licenses(
+            license("R2", "000", 1, 1, "1234", "면허 A", "대신 A"),
+            license("R2", "000", 2, 1, "5678", "면허 B", "대신 B")));
+
+    assertThat(licenseRows("R2"))
+        .extracting(r -> r.get("GROUP_NO"), r -> r.get("LICENSE_NAME"))
+        .containsExactly(tuple(1, "면허 A"), tuple(2, "면허 B"));
+  }
+
+  @Test
+  void 묶음이_빈_면허_행이_섞인_차수는_건너뜀_1이고_그_차수의_면허는_저장되지_않는다() {
+    LimitSaveResult result =
+        saver.save(
+            licenses(
+                license("R2", "000", 1, 1, "1234", "면허 A", "대신 A"),
+                license("R2", "000", null, 2, "5678", "면허 B", "대신 B")));
+
+    assertThat(result.skipped()).isEqualTo(1);
+    assertThat(licenseRows("R2")).isEmpty();
   }
 
   // ---- 4. 다른 종류·다른 공고는 건드리지 않는다 ----
