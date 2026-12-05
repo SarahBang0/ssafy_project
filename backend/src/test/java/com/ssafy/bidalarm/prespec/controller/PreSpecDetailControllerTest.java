@@ -17,6 +17,8 @@ import com.ssafy.bidalarm.global.exception.ErrorCode;
 import com.ssafy.bidalarm.global.exception.GlobalExceptionHandler;
 import com.ssafy.bidalarm.prespec.dto.PreSpecDetail;
 import com.ssafy.bidalarm.prespec.service.PreSpecDetailService;
+import com.ssafy.bidalarm.watch.mapper.WatchMapper;
+import com.ssafy.bidalarm.watch.service.WatchedPreSpecMarker;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
@@ -31,7 +33,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 /** FR-PRESPEC-01.5 GET /api/pre-specs/{preSpecNo}. */
 @WebMvcTest(PreSpecDetailController.class)
-@Import({GlobalExceptionHandler.class, JacksonConfig.class})
+@Import({GlobalExceptionHandler.class, JacksonConfig.class, WatchedPreSpecMarker.class})
 class PreSpecDetailControllerTest {
 
   private static final String NO = "R26BD00271675";
@@ -40,6 +42,7 @@ class PreSpecDetailControllerTest {
   @Autowired ObjectMapper objectMapper;
 
   @MockitoBean PreSpecDetailService preSpecDetailService;
+  @MockitoBean WatchMapper watchMapper;
 
   private static PreSpecDetail 상세(
       LocalDateTime opinionCloseAt,

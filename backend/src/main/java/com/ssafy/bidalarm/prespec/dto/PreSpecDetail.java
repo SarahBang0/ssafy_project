@@ -48,6 +48,11 @@ public record PreSpecDetail(
         memo);
   }
 
+  /** 찜 여부·메모만 바꾼 사본. FR-PRESPEC-01.6 Red 껍데기 */
+  public PreSpecDetail withWatch(boolean watched, String memo) {
+    return this;
+  }
+
   private static List<String> splitBidNoticeNos(String joined) {
     if (joined == null) {
       return List.of();

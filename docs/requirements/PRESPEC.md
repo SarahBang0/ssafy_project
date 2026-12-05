@@ -31,6 +31,7 @@
 11. 변경일(`chgDt`)은 넣지 않는다. 본공고가 나와도 거의 바뀌지 않아(241건 중 200건이 등록 당일) 믿을 수 없다 (`api-notes.md` 94행) (지은).
 12. 관례를 따른 것: 번호 정리는 BID 정한 것 3번과 같다 (앞뒤 공백 `strip()` → 빈 값 400 → 20자 초과 400 → 대문자). 번호 형식(`R26BD…`)은 검사하지 않는다. 빈 문자열은 `null`, 금액은 원본 그대로(0·1원 포함), 날짜는 `+09:00` ISO 8601이고 D-day·「마감 지남」 글자는 서버가 만들지 않는다. 새 라이브러리는 쓰지 않는다.
 13. 상세 객체는 `PreSpecDetail.from(행, 읽은 값, 기준 시각, watched, memo)` 한 가지로 처음부터 만든다. 01.4는 `false`·`null`을 넘기고 01.6은 서비스만 고친다 (`from` 모양은 바뀌지 않는다). 읽기 이음새는 `PreSpecRawReader.read(행)` → `PreSpecRawValues(attachments, deliveryDays, deliveryDeadline)` 하나다 (지은이 정하지 않은 이름이라 `/tdd`에서 바꿀 수 있다).
+14. (→ 12/05 01.6 `/tdd`, 13번의 「01.6은 서비스만 고친다」를 바꿈) 찜·메모는 공고 상세(FR-WATCH-01.4)와 같게 새 클래스 `WatchedPreSpecMarker`가 채운다. 컨트롤러가 `marker.mark(member, service.getDetail(번호))`를 부르고, `PreSpecDetail.withWatch(watched, memo)`로 두 칸만 바꾼다. 서비스와 `from` 모양은 그대로다. 대안: 서비스가 회원을 받음(01.4·01.5 테스트 12개 수정) / 서비스가 보안 컨텍스트에서 읽음(숨은 의존) (지은).
 
 ### FR-PRESPEC-01.1 상세 조회·번호 정리·404
 - 1. 번호로 `pre_spec` 한 행을 `raw_json`까지 읽는다. 기존 매퍼 메서드(`findCleanedByNo` 등)와 그 테스트는 고치지 않고, 필요한 조회는 추가만 한다.
