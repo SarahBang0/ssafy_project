@@ -4,7 +4,7 @@ package com.ssafy.bidalarm.agency.dto;
 public record AgencyDetail(
     String agencyCode, String agencyName, AgencyBidList openBids, AgencyBidList recentBids) {
 
-  /** 매퍼가 코드·이름만 채울 때 쓴다. 공고 목록은 아직 채워지지 않는다(미구현). */
+  /** 매퍼가 코드·이름만 채울 때 쓴다. 공고 목록은 서비스가 채운다. */
   public AgencyDetail(String agencyCode, String agencyName) {
     this(agencyCode, agencyName, null, null);
   }

@@ -1,6 +1,9 @@
 package com.ssafy.bidalarm.agency.mapper;
 
 import com.ssafy.bidalarm.agency.dto.AgencyDetail;
+import com.ssafy.bidalarm.bid.domain.BidNotice;
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -16,4 +19,17 @@ public interface AgencyMapper {
 
   /** 받은 코드 그대로(대소문자·공백 구분) 기관을 찾는다. FR-REVIEW-01.2 */
   Optional<AgencyDetail> findByCode(@Param("code") String code);
+
+  /** 진행 중(마감 전·NULL) 공고 수. FR-REVIEW-01.3 */
+  long countOpenBids(@Param("code") String code, @Param("now") LocalDateTime now);
+
+  /** 진행 중 공고, 마감 가까운 순. FR-REVIEW-01.3 */
+  List<BidNotice> findOpenBids(
+      @Param("code") String code, @Param("now") LocalDateTime now, @Param("limit") int limit);
+
+  /** 마감 지난 것도 넣은 공고 수. FR-REVIEW-01.3 */
+  long countRecentBids(@Param("code") String code);
+
+  /** 최근 공고, 첫 차수 공고일 내림차순. FR-REVIEW-01.3 */
+  List<BidNotice> findRecentBids(@Param("code") String code, @Param("limit") int limit);
 }

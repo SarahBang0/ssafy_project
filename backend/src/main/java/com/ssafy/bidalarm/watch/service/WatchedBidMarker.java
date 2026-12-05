@@ -1,5 +1,7 @@
 package com.ssafy.bidalarm.watch.service;
 
+import com.ssafy.bidalarm.agency.dto.AgencyBidList;
+import com.ssafy.bidalarm.agency.dto.AgencyDetail;
 import com.ssafy.bidalarm.bid.dto.BidDetail;
 import com.ssafy.bidalarm.bid.dto.BidSearchResponse;
 import com.ssafy.bidalarm.bid.dto.BidSummary;
@@ -56,6 +58,22 @@ public class WatchedBidMarker {
         search.size(),
         search.totalCount(),
         search.collectedAt());
+  }
+
+  /** 기관 상세: 두 목록 카드의 공고번호를 합쳐 한 번만 조회한다. FR-REVIEW-01.3 */
+  public AgencyDetail mark(AuthMember member, AgencyDetail agency) {
+    List<BidSummary> open = agency.openBids().items();
+    List<BidSummary> recent = agency.recentBids().items();
+    Set<String> watched =
+        findWatched(member, Stream.concat(open.stream(), recent.stream()).toList());
+    if (watched == null) {
+      return agency;
+    }
+    return new AgencyDetail(
+        agency.agencyCode(),
+        agency.agencyName(),
+        new AgencyBidList(apply(open, watched), agency.openBids().totalCount()),
+        new AgencyBidList(apply(recent, watched), agency.recentBids().totalCount()));
   }
 
   /** 맞춤 목록: 카드의 공고번호로 한 번 조회한다. FR-MATCH-01.4 */
