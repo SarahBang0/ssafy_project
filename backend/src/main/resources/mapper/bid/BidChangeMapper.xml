@@ -18,4 +18,21 @@
     INSERT INTO bid_change (bid_no, bid_ord, prev_bid_ord, change_type, old_value, new_value, changed_at)
     VALUES (#{bidNo}, #{row.bidOrd}, #{row.prevBidOrd}, #{row.type}, #{row.oldValue}, #{row.newValue}, #{row.changedAt})
   </insert>
+
+  <!-- FR-DATA-06.3: 취소 차수까지 센다. -->
+  <select id="countOrds" resultType="int">
+    SELECT COUNT(*) FROM bid_notice WHERE bid_no = #{bidNo}
+  </select>
+
+  <select id="lockBid" resultType="string">
+    SELECT bid_no FROM bid WHERE bid_no = #{bidNo} FOR UPDATE
+  </select>
+
+  <!-- 칸 순서는 BidChangeNotice 필드 순서와 같다. -->
+  <select id="findActiveNotices" resultType="com.ssafy.bidalarm.bid.domain.BidChangeNotice">
+    SELECT bid_ord, close_at, open_at, estimated_price, budget_amount, title, registered_at, raw_json
+    FROM bid_notice
+    WHERE bid_no = #{bidNo} AND status != 'CANCELED'
+    ORDER BY bid_ord
+  </select>
 </mapper>
