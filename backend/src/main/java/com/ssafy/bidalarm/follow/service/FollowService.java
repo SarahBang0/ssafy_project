@@ -30,6 +30,8 @@ public class FollowService {
     this.clock = clock;
   }
 
+  // @Transactional을 붙이지 않는다: 넣기가 바로 커밋돼야 뒤에서 세는 팔로워 수에 동시에 들어온 다른 요청의 행까지 잡힌다.
+  // 트랜잭션 안이면 MySQL(REPEATABLE READ)에서 늦은 요청의 followerCount가 하나 적을 수 있다 (#753 리뷰).
   public FollowResult follow(long companyId, AuthMember member) {
     long memberId = member.memberId();
     MemberInfo me = memberMapper.findActiveInfoById(memberId);

@@ -27,6 +27,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DataRetrievalFailureException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -233,6 +234,20 @@ class FollowCreateTest {
     assertThat(followCount()).isZero();
   }
 
+  // 5-b (#753 리뷰 참고 1: 내 회사는 토큰이 아니라 회원 행으로 정한다)
+  @Test
+  void 토큰의_회사_번호가_회원_행과_달라도_내_회사는_회원_행으로_정해_400이다() throws Exception {
+    // Given 회원 1은 DB에서 회사 10인데 토큰에는 회사 20이 적혀 있다
+    String stale = access(1, TARGET, "OWNER");
+
+    // When
+    ResultActions result = follow(OWN, stale);
+
+    // Then
+    expectError(result, 400, "CANNOT_FOLLOW_OWN_COMPANY", OWN_MSG);
+    assertThat(followCount()).isZero();
+  }
+
   // 6
   @Test
   void 없는_회사_번호는_0과_음수와_Long_최댓값도_404이고_행이_생기지_않는다() throws Exception {
@@ -327,6 +342,25 @@ class FollowCreateTest {
   void 넣다가_유일_키가_아닌_DB_오류가_나면_삼키지_않고_500이다() throws Exception {
     // Given
     doThrow(new DataRetrievalFailureException("boom"))
+        .when(followMapper)
+        .insert(anyLong(), anyLong(), any());
+
+    // When
+    ResultActions result = follow(TARGET, access(1, OWN, "OWNER"));
+
+    // Then
+    result
+        .andExpect(status().isInternalServerError())
+        .andExpect(jsonPath("$.success").value(false))
+        .andExpect(jsonPath("$.error.code").value("INTERNAL_ERROR"));
+    assertThat(followCount()).isZero();
+  }
+
+  // 10-c (#753 리뷰 참고 1: 유일 키가 아닌 무결성 오류(외래 키 등)도 삼키지 않는다)
+  @Test
+  void 넣다가_유일_키가_아닌_무결성_오류가_나면_이미_팔로우_중으로_보지_않고_500이다() throws Exception {
+    // Given
+    doThrow(new DataIntegrityViolationException("fk_follow_company"))
         .when(followMapper)
         .insert(anyLong(), anyLong(), any());
 
