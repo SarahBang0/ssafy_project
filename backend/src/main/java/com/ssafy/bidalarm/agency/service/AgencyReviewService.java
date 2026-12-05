@@ -9,6 +9,7 @@ import com.ssafy.bidalarm.agency.dto.AgencyReviewRatingRow;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewRequest;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewRow;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewSummary;
+import com.ssafy.bidalarm.agency.dto.ReviewListResponse;
 import com.ssafy.bidalarm.agency.mapper.AgencyMapper;
 import com.ssafy.bidalarm.agency.mapper.AgencyReviewMapper;
 import com.ssafy.bidalarm.board.dto.PostAuthor;
@@ -201,6 +202,11 @@ public class AgencyReviewService {
                 })
             .toList();
     return new AgencyReviewListResponse(items, page, size, agencyReviewMapper.count(agencyId));
+  }
+
+  /** FR-REVIEW-06.1 전체 리뷰 목록. */
+  public ReviewListResponse listAll(AuthMember viewer, AgencyReviewListRequest request) {
+    throw new UnsupportedOperationException("FR-REVIEW-06.1 미구현");
   }
 
   /** FR-REVIEW-03.1 리뷰 요약. */
