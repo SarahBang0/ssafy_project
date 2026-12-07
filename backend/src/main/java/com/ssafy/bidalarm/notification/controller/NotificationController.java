@@ -1,0 +1,31 @@
+package com.ssafy.bidalarm.notification.controller;
+
+import com.ssafy.bidalarm.global.auth.AuthMember;
+import com.ssafy.bidalarm.global.response.ApiResponse;
+import com.ssafy.bidalarm.notification.dto.NotificationListResponse;
+import com.ssafy.bidalarm.notification.service.NotificationQueryService;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/** 알림함 API. FR-NOTI-02.1 목록 */
+@RestController
+@RequestMapping("/api/notifications")
+public class NotificationController {
+
+  private final NotificationQueryService queryService;
+
+  public NotificationController(NotificationQueryService queryService) {
+    this.queryService = queryService;
+  }
+
+  @GetMapping
+  public ApiResponse<NotificationListResponse> list(
+      @RequestParam(required = false) Integer page,
+      @RequestParam(required = false) Integer size,
+      @AuthenticationPrincipal AuthMember member) {
+    return ApiResponse.ok(queryService.list(member, page, size));
+  }
+}
