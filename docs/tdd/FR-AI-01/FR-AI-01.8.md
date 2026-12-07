@@ -1,6 +1,6 @@
 # FR-AI-01.8 작업자
 
-이슈 #783 · PR (미정) (01.7 위에 쌓음) · 수용 기준 [AI.md 「FR-AI-01.8」](../../requirements/AI.md) · 결정 D-89 · 커밋 Red (미정) / Green (미정) · `--fast`
+이슈 #783 · PR (미정) (01.7 위에 쌓음) · 수용 기준 [AI.md 「FR-AI-01.8」](../../requirements/AI.md) · 결정 D-89 · 커밋 Red `ef73beb3` / Green `b9a6e43f` · `--fast`
 
 ## 빈틈 질문
 
@@ -29,4 +29,6 @@
 
 ## 결과
 
-(미정)
+- 테스트 20개 추가 (`AiQuestionWorkerTest`), 전체 2537개 통과. 리뷰 ✅, 반려 0회. 리팩터링 제안 1(TimeUnit import·동시 수 3을 상수 하나로) 적용, 2(중첩 Job 클래스 정리)는 안 함.
+- 자리는 `Semaphore(3)`, 저장은 `status='RUNNING'`일 때만 (01.12 복구와 안 부딪힘). 작업자는 `ai.worker.enabled: true`일 때만 켜짐 (테스트 설정 false).
+- 범위 밖: 일꾼 풀 거절 시 질문이 RUNNING에 남음 → backlog.
