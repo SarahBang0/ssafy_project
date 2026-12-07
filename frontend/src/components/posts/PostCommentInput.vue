@@ -6,6 +6,8 @@
 // expose: focus() — 부모가 등록 뒤 비운 입력에 포커스를 둔다.
 // FR-BOARD-04.11 선택 props를 더했다 (04.12 고치기도 같이 쓴다). cancelable: 「취소」 버튼을 「등록」 앞에 보인다 (보내는 중에는 막힘),
 // ariaLabel: 입력의 이름 (기본 「댓글」, 답글 상자는 「답글」). emits에 cancel (「취소」가 눌렸을 때)을 더했다.
+// FR-BOARD-04.12 submitText: 보내기 버튼 글자 (기본 「등록」, 고치기는 「저장」), submitBlocked: 부모가 막을 조건(처음과 같은 본문).
+// emits escape: 입력에서 Esc (한글 조합 중에는 보내지 않음). focus()는 커서를 글 끝에 둔다.
 import { computed, ref } from 'vue'
 
 import { countChars, isBlankText } from '@/utils/postForm'
@@ -18,13 +20,17 @@ const props = defineProps({
   placeholder: { type: String, default: '' },
   cancelable: { type: Boolean, default: false },
   ariaLabel: { type: String, default: '댓글' },
+  submitText: { type: String, default: '등록' },
+  submitBlocked: { type: Boolean, default: false },
 })
-const emit = defineEmits(['update:modelValue', 'submit', 'cancel'])
+const emit = defineEmits(['update:modelValue', 'submit', 'cancel', 'escape'])
 
 const root = ref(null)
 const length = computed(() => countChars(props.modelValue))
 const overLimit = computed(() => length.value > COMMENT_MAX_LENGTH)
-const blocked = computed(() => props.busy || overLimit.value || isBlankText(props.modelValue))
+const blocked = computed(
+  () => props.busy || props.submitBlocked || overLimit.value || isBlankText(props.modelValue),
+)
 
 function submit() {
   if (blocked.value) return
@@ -32,7 +38,15 @@ function submit() {
 }
 
 function focus() {
-  root.value?.querySelector('textarea')?.focus()
+  const textarea = root.value?.querySelector('textarea')
+  if (!textarea) return
+  textarea.focus()
+  textarea.setSelectionRange(textarea.value.length, textarea.value.length)
+}
+
+function onEscape(event) {
+  if (event.isComposing || props.busy) return
+  emit('escape')
 }
 
 defineExpose({ focus })
@@ -52,6 +66,7 @@ defineExpose({ focus })
       hide-details
       class="post-comment-input__field"
       @update:model-value="emit('update:modelValue', $event ?? '')"
+      @keydown.esc="onEscape"
     />
     <div class="d-flex align-center justify-space-between ga-2 px-3 pb-2">
       <span class="text-caption text-grey-darken-1" data-testid="comment-count">
@@ -77,7 +92,7 @@ defineExpose({ focus })
           :disabled="blocked"
           @click="submit"
         >
-          등록
+          {{ submitText }}
         </v-btn>
       </div>
     </div>
