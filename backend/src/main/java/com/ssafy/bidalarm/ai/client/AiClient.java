@@ -45,9 +45,18 @@ public class AiClient {
     throw failure(status, response.body());
   }
 
-  /** FR-PRESPEC-02.5: POST /checklist. (껍데기: 아직 구현 전) */
+  /** FR-PRESPEC-02.5: POST /checklist. */
   public AiChecklist checklist(String preSpecNo) {
-    throw new UnsupportedOperationException("FR-PRESPEC-02.5 미구현");
+    if (isBlank(properties.baseUrl()) || isBlank(properties.internalKey())) {
+      log.warn("AI 서버 설정이 비어 있어요");
+      throw new AiCallException(AiErrorCode.AI_UNAVAILABLE);
+    }
+    Response response = post("/checklist", Map.of("preSpecNo", preSpecNo));
+    int status = response.status();
+    if (status / 100 == 2) {
+      return parseChecklist(response.body());
+    }
+    throw failure(status, response.body());
   }
 
   private record Response(int status, byte[] body) {}
@@ -57,10 +66,14 @@ public class AiClient {
     payload.put("targetType", targetType);
     payload.put("targetNo", targetNo);
     payload.put("question", question);
+    return post("/ask", payload);
+  }
+
+  private Response post(String path, Map<String, String> payload) {
     try {
       return restClient
           .post()
-          .uri(properties.baseUrl() + "/ask")
+          .uri(properties.baseUrl() + path)
           .header("X-Internal-Key", properties.internalKey())
           .contentType(MediaType.APPLICATION_JSON)
           .body(objectMapper.writeValueAsBytes(payload))
@@ -137,6 +150,41 @@ public class AiClient {
     } catch (IOException e) {
       return malformed();
     }
+  }
+
+  private AiChecklist parseChecklist(byte[] body) {
+    try {
+      JsonNode root = objectMapper.readTree(body);
+      JsonNode sections = root == null ? null : root.get("sections");
+      if (sections == null || !sections.isArray()) {
+        return malformedChecklist();
+      }
+      List<AiChecklist.Section> sectionList = new ArrayList<>();
+      for (JsonNode s : sections) {
+        List<String> items = new ArrayList<>();
+        for (JsonNode item : s.path("items")) {
+          items.add(item.asText());
+        }
+        sectionList.add(new AiChecklist.Section(text(s, "name"), items));
+      }
+      List<AiCitation> citations = new ArrayList<>();
+      JsonNode list = root.get("citations");
+      if (list != null && list.isArray()) {
+        for (JsonNode c : list) {
+          citations.add(
+              new AiCitation(
+                  c.path("n").asInt(), text(c, "title"), text(c, "location"), text(c, "url")));
+        }
+      }
+      return new AiChecklist(sectionList, citations, text(root, "notice"), text(root, "docNotice"));
+    } catch (IOException e) {
+      return malformedChecklist();
+    }
+  }
+
+  private static AiChecklist malformedChecklist() {
+    log.warn("AI 서버 응답 형식이 올바르지 않아요");
+    throw new AiCallException(AiErrorCode.AI_FAILED);
   }
 
   private static AiAnswer malformed() {
