@@ -26,7 +26,9 @@ public record BidDetail(
     List<BidAttachment> attachments,
     LocalDateTime collectedAt,
     boolean watched,
-    String memo) {
+    String memo,
+    String preSpecNo,
+    Integer preSpecLeadDays) {
 
   public static BidDetail from(
       BidNotice notice, List<BidAttachment> attachments, LocalDateTime collectedAt) {
@@ -52,6 +54,8 @@ public record BidDetail(
         attachments,
         collectedAt,
         false,
+        null,
+        null,
         null);
   }
 
@@ -77,6 +81,35 @@ public record BidDetail(
         attachments,
         collectedAt,
         watched,
-        memo);
+        memo,
+        preSpecNo,
+        preSpecLeadDays);
+  }
+
+  /** 사전규격 번호·먼저 공개 일수만 바꾼 새 상세. FR-DATA-10.1 */
+  public BidDetail withPreSpec(String preSpecNo, Integer preSpecLeadDays) {
+    return new BidDetail(
+        bidNoticeNo,
+        bidNoticeOrd,
+        title,
+        status,
+        noticeKind,
+        demandAgencyCode,
+        demandAgencyName,
+        noticeAgencyName,
+        estimatedPrice,
+        budgetAmount,
+        closeAt,
+        openAt,
+        contractMethod,
+        awardMethodName,
+        isNegotiation,
+        detailUrl,
+        attachments,
+        collectedAt,
+        watched,
+        memo,
+        preSpecNo,
+        preSpecLeadDays);
   }
 }

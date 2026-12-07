@@ -4,6 +4,7 @@ import com.ssafy.bidalarm.bid.domain.BidNotice;
 import com.ssafy.bidalarm.bid.dto.BidAttachment;
 import com.ssafy.bidalarm.bid.dto.BidDetail;
 import com.ssafy.bidalarm.bid.mapper.CollectLogMapper;
+import com.ssafy.bidalarm.bid.mapper.PreSpecLeadMapper;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -15,14 +16,17 @@ public class BidDetailService {
   private final BidNoticeFinder finder;
   private final BidAttachmentReader attachmentReader;
   private final CollectLogMapper collectLogMapper;
+  private final PreSpecLeadMapper preSpecLeadMapper;
 
   public BidDetailService(
       BidNoticeFinder finder,
       BidAttachmentReader attachmentReader,
-      CollectLogMapper collectLogMapper) {
+      CollectLogMapper collectLogMapper,
+      PreSpecLeadMapper preSpecLeadMapper) {
     this.finder = finder;
     this.attachmentReader = attachmentReader;
     this.collectLogMapper = collectLogMapper;
+    this.preSpecLeadMapper = preSpecLeadMapper;
   }
 
   public BidDetail getDetail(String bidNo) {
