@@ -1,22 +1,34 @@
 <script setup>
 import NavLink from '@/components/layout/NavLink.vue'
 
-// FR-BOARD-01.6 md 미만 위쪽 탭. 첫 줄 「게시판 · 기관 리뷰(준비 중)」, 게시판이면 둘째 줄에 분류 칩(가로로 넘김).
-// chips: [{ key, label, to, active }]
+// FR-BOARD-01.6 md 미만 위쪽 탭. 첫 줄 「게시판 · 기관 리뷰」(FR-REVIEW-06), 게시판이면 둘째 줄에 분류 칩(가로로 넘김).
+// chips: [{ key, label, to, active }] · review: 지금 기관 리뷰 탭인지
 defineProps({
   chips: { type: Array, required: true },
+  review: { type: Boolean, default: false },
 })
 </script>
 
 <template>
   <nav aria-label="커뮤니티 메뉴" class="community-tabs mb-4">
     <div class="d-flex border-b text-body-2">
-      <NavLink to="/posts" class="community-tabs__tab font-weight-bold px-4 py-2">게시판</NavLink>
-      <span class="community-tabs__tab text-grey px-4 py-2" aria-disabled="true">
-        기관 리뷰 <span class="text-caption">준비 중</span>
-      </span>
+      <NavLink
+        to="/posts"
+        class="community-tabs__tab px-4 py-2"
+        :class="{ 'community-tabs__tab--active font-weight-bold': !review }"
+      >
+        게시판
+      </NavLink>
+      <NavLink
+        to="/posts?tab=reviews"
+        :current="review"
+        class="community-tabs__tab px-4 py-2"
+        :class="{ 'community-tabs__tab--active font-weight-bold': review }"
+      >
+        기관 리뷰
+      </NavLink>
     </div>
-    <ul class="community-tabs__chips d-flex ga-2 mt-3 pb-1">
+    <ul v-if="!review" class="community-tabs__chips d-flex ga-2 mt-3 pb-1">
       <li v-for="chip in chips" :key="chip.key" class="flex-0-0">
         <NavLink
           :to="chip.to"
@@ -36,6 +48,10 @@ defineProps({
   color: inherit;
   text-decoration: none;
   white-space: nowrap;
+}
+
+.community-tabs__tab--active {
+  border-bottom: 2px solid var(--ink);
 }
 
 .community-tabs__chips {

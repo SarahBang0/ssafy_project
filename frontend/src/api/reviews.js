@@ -4,6 +4,11 @@ import http from './http'
 
 const agencyPath = (agencyCode) => `/agencies/${encodeURIComponent(agencyCode)}/reviews`
 
+// FR-REVIEW-06 모든 기관의 리뷰 목록. sort: 'latest' | 'rating'. 한 줄에는 content 대신 summaryLine이 온다.
+export function getReviews({ sort, page, size } = {}) {
+  return http.get('/reviews', { params: { sort, page, size } })
+}
+
 // 기관별 리뷰 목록. sort: 'latest' | 'rating'. data: { items, page, size, totalCount }
 export function getAgencyReviews(agencyCode, { sort, page, size } = {}) {
   return http.get(agencyPath(agencyCode), { params: { sort, page, size } })

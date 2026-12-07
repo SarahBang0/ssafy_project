@@ -141,17 +141,20 @@ describe('FR-BOARD-01.6 커뮤니티 틀', () => {
     expect(marked(lnb())).toEqual([])
   })
 
-  it('[5] 「기관 리뷰」는 「준비 중」이 붙고 aria-disabled이며 눌러도 주소가 바뀌지 않는다', async () => {
+  it('[5] 「기관 리뷰」(FR-REVIEW-06)를 누르면 기관 리뷰 탭이 열리고 분류 표시·글쓰기가 사라진다', async () => {
     await mountAt('/posts')
 
     const review = lnb()
-      .findAll('[aria-disabled="true"]')
-      .find((el) => el.text().includes('기관 리뷰'))
-    expect(review.text()).toContain('준비 중')
-    expect(review.element.closest('a')).toBeNull()
+      .findAll('a')
+      .find((el) => el.text() === '기관 리뷰')
+    expect(review.attributes('href')).toBe('/posts?tab=reviews')
     await review.trigger('click')
     await flushPromises()
-    expect(router.currentRoute.value.fullPath).toBe('/posts')
+
+    expect(router.currentRoute.value.fullPath).toBe('/posts?tab=reviews')
+    expect(wrapper.find('h1').text()).toBe('기관 리뷰')
+    expect(marked(lnb())).toEqual([])
+    expect(writeLinks()).toHaveLength(0)
   })
 
   it('[6] LNB 「글쓰기」는 목록·글 보기에서 보이고 글쓰기·고치기에서는 숨는다', async () => {
@@ -236,12 +239,12 @@ describe('FR-BOARD-01.6 커뮤니티 틀', () => {
     expect(crumbs().find('[aria-current]').exists()).toBe(false)
   })
 
-  it('[9][10] 960px 미만: LNB 없이 위쪽 탭(게시판 · 기관 리뷰 준비 중)과 분류 칩이 나오고, 「글쓰기」는 제목 줄에 있으며 글쓰기 화면에서는 없다', async () => {
+  it('[9][10] 960px 미만: LNB 없이 위쪽 탭(게시판 · 기관 리뷰)과 분류 칩이 나오고, 「글쓰기」는 제목 줄에 있으며 글쓰기 화면에서는 없다', async () => {
     await mountAt('/posts?category=FREE', 600)
 
     expect(lnb().exists()).toBe(false)
     expect(tabs().text()).toContain('게시판')
-    expect(tabs().find('[aria-disabled="true"]').text()).toContain('준비 중')
+    expect(tabs().find('a[href="/posts?tab=reviews"]').text()).toBe('기관 리뷰')
     expect(categoryLinks(tabs()).map((a) => a.text())).toEqual([
       '전체',
       '자유',
