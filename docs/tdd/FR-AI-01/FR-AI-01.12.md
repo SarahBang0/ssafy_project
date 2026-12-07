@@ -1,6 +1,6 @@
 # FR-AI-01.12 켤 때 복구
 
-이슈 #784 · PR (미정) (01.8 위에 쌓음) · 수용 기준 [AI.md 「FR-AI-01.12」](../../requirements/AI.md) · 결정 D-89 · 커밋 Red `641519b3` / Green `3e8aa528` · `--fast`
+이슈 #784 · PR #817 (#816 위에 쌓음) · 수용 기준 [AI.md 「FR-AI-01.12」](../../requirements/AI.md) · 결정 D-89 · 커밋 Red `641519b3` / Green `3e8aa528` · `--fast`
 
 ## 빈틈 질문
 
