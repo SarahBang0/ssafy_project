@@ -1,6 +1,6 @@
 # FR-NOTI-01.3 마감 D-3
 
-이슈 #848 · PR #874 (01.1 위에 쌓음) · 수용 기준 [NOTI.md 「FR-NOTI-01.3」](../../requirements/NOTI.md) · 커밋 Red `f088b492` / Green `3d5013ea` · `--fast`
+이슈 #848 · PR #874 (01.1 머지 뒤 develop 대상) · 수용 기준 [NOTI.md 「FR-NOTI-01.3」](../../requirements/NOTI.md) · 커밋 Red `f088b492` / Green `3d5013ea` · `--fast`
 
 ## 빈틈 질문
 
