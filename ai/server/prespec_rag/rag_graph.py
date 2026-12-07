@@ -52,9 +52,9 @@ def retrieve_node(state: RAGState, config: RunnableConfig) -> dict:
     item_id, question = state["item_id"], state["question"]
     # 이미 수집한 (항목, 검색어)는 collect 안에서 건너뛴다
     item = pd.get_item(item_id)
-    collected = collect(item, question, on_status=on_status)
-    on_status("근거를 찾는 중…")
     queries = state.get("search_queries")
+    collected = collect(item, question, on_status=on_status, queries=queries or None)
+    on_status("근거를 찾는 중…")
     if queries:
         evidence = retrieve_many(item_id, queries)
     else:
