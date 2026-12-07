@@ -1,6 +1,6 @@
 # FR-PRESPEC-02.4 만들기 `POST /api/pre-specs/{preSpecNo}/checklist`
 
-이슈 #799 · PR (미정, FR-AI-01.7 위에 쌓음) · 수용 기준 [PRESPEC.md 「FR-PRESPEC-02.4」](../../requirements/PRESPEC.md) · Red (미정) / Green (미정) · `--fast`
+이슈 #799 · PR (미정, FR-AI-01.7 위에 쌓음) · 수용 기준 [PRESPEC.md 「FR-PRESPEC-02.4」](../../requirements/PRESPEC.md) · Red `3496fde7` / Green `88b6766e` · `--fast`
 
 ## 빈틈 질문
 
@@ -27,4 +27,4 @@
 
 ## 결과
 
-- (미정)
+- 2026-12-07: 새 테스트 14개(서비스 9 · 매퍼 2 · 컨트롤러 3), 백엔드 전체 2,541 통과·spotlessCheck 통과. 처음부터 통과: 9번(회귀 보호). 리뷰 ✅ 반려 0회. 리뷰 제안 2개 반영: ① 서비스의 「질문 번호가 없으면 0」 우회를 지우고 01.7처럼 씀 — 이를 위해 Red 이후 서비스 테스트 `setUp`에 가짜 매퍼가 INSERT 뒤 번호를 채우는 준비 한 줄을 더함(검증 내용은 그대로, 지은 12/07 승인) ② 서비스 Javadoc에 02.4. Red 때 기존 `PreSpecChecklistServiceTest.setUp`은 생성자 인자만 늘림. 범위 밖 없음. 참고: runbook `ALTER`는 MySQL에서 실제로 돌려 보지 않음.
