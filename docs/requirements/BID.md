@@ -834,3 +834,122 @@
 
 ### 확인 필요
 - 정정공고 중 `bid_change` 행이 없는 비율 (DATA-06 확인 필요, 샘플은 4번 중 3번). 운영 DB에서 센다.
+
+## FR-BID-06 지원 가능 판정 = 우리 회사 자격 검사
+
+상위: `features.md` 4-B (Must, 백·프론트, 2차). `/req` 2026-12-07 방지은. 범위: **백엔드 전부 — 서버 판정(지역·면허 제한 × 회사 프로필 → 충족·미충족·확인 필요 + 이유), AI 근거 설명(공고서 자격 항목과 회사 프로필 비교, 근거 쪽수), 회사 프로필의 기업 규모·직접생산확인증명서 칸.** 화면(공고 상세 요약 아래 배지·근거, 프로필 입력)은 예진 몫이라 범위 밖. D-84 5번 「배지 = 충족·미충족·확인 필요 + 근거 쪽수」를 정한 것 9번처럼 좁힌다(배지는 서버 판정, 쪽수는 AI 근거 쪽). 근거: D-84 5·6번, DATA.md 「FR-DATA-07」 정한 것·범위 밖, USER.md 「FR-USER-03」, AI.md, PRESPEC.md 「FR-PRESPEC-02」(같은 비동기 흐름), D-89.
+
+| ID | 세부 요구사항 | 담당 | 의존 | 크기 | 이슈 |
+|---|---|---|---|---|---|
+| FR-BID-06.1 | 지역 판정 (순수 로직): 공고 지역 제한 × 회사 소재 지역 → 3값 + 이유 | 백 | - | M | |
+| FR-BID-06.2 | 면허 판정 (순수 로직): 묶음·허용업종 × 회사 보유 면허 → 3값 + 이유 | 백 | - | M | |
+| FR-BID-06.3 | 제한 읽기(새 매퍼) + 「제한 없음 / 아직 안 받음」 가르기 | 백 | FR-DATA-07 | M | |
+| FR-BID-06.4 | 판정 서비스 + `GET /api/bids/{bidNo}/qualification` (로그인) + 07 명세 | 백 | 06.1·06.2·06.3 | M | |
+| FR-BID-06.5 | 회사 프로필에 기업 규모·직접생산확인증명서 칸 | 백 | FR-USER-03.8, 03.2·03.4 키 테스트 chore | M | |
+| FR-BID-06.6 | AI 서버 `POST /qualification`: 공고서 자격 항목 ↔ 프로필, 항목별 근거 쪽수 | 백(Python) | FR-AI-01.4, 06.5 | L | |
+| FR-BID-06.7 | 근거 설명 접수 `POST /api/bids/{bidNo}/qualification/explain` → 202 (`task=QUALIFICATION`) | 백 | 06.4·06.5, FR-AI-01.7, FR-PRESPEC-02.4 | M | |
+| FR-BID-06.8 | 작업자가 06.6 처리, 내 질문 조회(FR-AI-01.9)에 결과 | 백 | 06.6·06.7, FR-AI-01.8·01.9 | M | |
+
+구현 순서: 06.1 → 06.3 → 06.2(정한 것 2번 대조 뒤) → 06.4. 06.5는 따로 하되 그 전에 USER-03.2·03.4 키 목록 테스트·문서를 고치는 chore PR을 먼저 한다 (정한 것 13번). AI 쪽은 06.6 → 06.7 → 06.8이고 FR-AI-01.4·01.7~01.9가 머지된 뒤 시작한다. 서버 판정(06.1~06.5)만으로 배지를 쓸 수 있다.
+
+### 정한 것 (2026-12-07)
+1. 결과는 `MET`(충족)·`NOT_MET`(미충족)·`UNKNOWN`(확인 필요) 3값이다. 종합은 나쁜 쪽을 따른다(미충족 > 확인 필요 > 충족). 이유는 코드 + 값이고 문장은 화면이 만든다 (BID-05 정한 것 9번과 같은 방식).
+2. 면허: 묶음 안의 행은 모두 충족해야 그 묶음이 충족, 묶음끼리는 하나만 충족이면 충족. 행은 제한 코드나 허용업종(`permsnIndstrytyList`) 코드 중 하나를 보유하면 충족. 코드는 문자열로 비교한다(앞 0 유지). **06.2 `/tdd` 전에 묶음 2개 이상 **용역** 공고 몇 건(R26BK01773383·R26BK01774010·R26BK01771591, 10/16 샘플)을 나라장터 화면 「면허제한」과 대조한다** (지은).
+3. 지역: 시·도 제한은 회사 시·도가 같으면 충족. 시·군·구 제한은 회사가 시·군·구까지 있으면 비교하고, 시·도만이면 확인 필요. 읍·면·동 제한은 회사가 시·군·구까지 같으면 확인 필요, 다르면 미충족. 행이 여럿이면 하나라도 충족이면 충족. 지원 못 하는 공고를 「충족」으로 알리지 않는다 (지은).
+4. 「제한 없음 / 아직 안 받음」: 최신 차수만 본다. 제한 행이 없고 그 차수의 `bid_notice.registered_at`이 `BID_LIMIT` SUCCESS 구간(`range_start`~`range_end`, 양 끝 포함) 안이면 제한 없음(충족), 밖이거나 NULL이면 확인 필요 `LIMIT_NOT_COLLECTED`. 지역과 면허를 따로 가른다. 정정 차수에 제한이 다시 안 오는 비율은 「확인 필요」 SQL로 세고, 많으면 다시 정한다 (지은).
+5. 비로그인 401. 회사 지역이 비었으면 지역 제한은 확인 필요 `COMPANY_REGION_EMPTY`, 보유 면허가 0개면 면허 제한은 확인 필요 `COMPANY_LICENSE_EMPTY` (면허 입력은 선택이라 미충족으로 단정하지 않는다). 제한이 없으면 프로필이 비어도 충족 (지은).
+6. 서버 판정은 별도 `GET /api/bids/{bidNo}/qualification`(로그인)이다. 공고 상세 응답은 고치지 않는다. `collectedAt`은 제한 수집(`BID_LIMIT`) 마지막 SUCCESS 끝 시각 (지은).
+7. 판정 대상은 최신 차수이고, 취소면 `canceled: true`를 같이 주고 판정은 그대로 계산한다 (AI-01 정한 것 15번과 같음) (지은).
+8. AI 근거는 비동기: `ai_question.task`에 `QUALIFICATION`을 더해 202 → 폴링 (PRESPEC-02·D-89와 같은 흐름, 429·제한 시간·복구·7일 정리 그대로) (지은).
+9. 배지(종합)는 서버 판정(지역·면허)만이다. AI는 공고서의 다른 자격 항목(기업 규모·직접생산 등)을 항목별 설명·상태·근거 쪽수로 주고, 배지에 합치지 않는다. AI는 지역·면허를 다시 판정하지 않고 서버 판정을 사실로 받는다 (지은).
+10. AI 결과는 따로 저장하지 않는다. `ai_question.answer_json`(7일)만 (지은).
+11. 기업 규모는 5값 중 선택(소상공인·소기업·중기업·중견기업·대기업, 코드 이름은 06.5 `/tdd`), 직접생산확인증명서는 보유 여부(`true`·`false`·`null`) (지은).
+12. AI 서버에 줄 회사 프로필·서버 판정은 작업 때 Spring이 다시 계산해 요청에 넣는다. AI 서버는 회원·회사 테이블을 읽지 않는다.
+13. 06.5가 늘리는 회사 프로필 키 때문에 USER-03.2·03.4의 「키 6개」 테스트·문서는 06.5 전에 작은 chore PR로 고친다. 06.5는 새 테스트만 더한다 (지은).
+14. 행·묶음 합치기: 지역 행이나 면허 묶음 중 충족이 하나라도 있으면 충족, 충족이 없고 확인 필요가 하나라도 있으면 확인 필요, 모두 미충족이면 미충족 (모를 때 미충족으로 단정하지 않는다) (지은).
+15. DATA-07이 필수값이 없어 그 차수의 제한을 통째로 저장하지 않은 공고는 「제한 없음」과 구별하지 않는다(범위 밖, 드묾). 최신 차수가 취소일 때도 그대로 판정한다. 둘 다 「확인 필요」 SQL로 세고 많으면 다시 정한다 (지은).
+
+### FR-BID-06.1 지역 판정 (순수 로직)
+- 층: 앞뒤 공백을 지운 지역 이름을 공백으로 나눈 조각 수가 1이면 시·도, 2면 시·군·구, 3 이상이면 읍·면·동으로 본다. 비교는 조각의 글자가 정확히 같은지만 본다 (USER-03 정한 것 3번과 같음, 별칭 `경남` 등은 다르다).
+- 이유 코드: `REGION_MISMATCH`(미충족), `REGION_DETAIL_UNKNOWN`(회사 층이 모자라 비교 못 함), `REGION_NAME_EMPTY`(제한 이름 NULL), `COMPANY_REGION_EMPTY`.
+- 1. 제한 `부산광역시`, 회사 `부산광역시` 또는 `부산광역시 해운대구` → 충족.
+- 2. 제한 `경상남도 밀양시`: 회사 `경상남도 밀양시` → 충족, `경상남도` → 확인 필요, `경상남도 창원시` → 미충족(이유 `REGION_MISMATCH` + 제한 지역 목록 + 회사 지역).
+- 3. 제한 `서울특별시`·`경기도`, 회사 `경기도 수원시` → 충족 (하나라도).
+- 4. 제한 `강원특별자치도 삼척시 도계읍 고사리`: 회사 `강원특별자치도 삼척시`·`강원특별자치도` → 확인 필요 `REGION_DETAIL_UNKNOWN`, `강원특별자치도 강릉시`·`경기도 수원시` → 미충족.
+- 4-1. 시·도가 다르면 미충족: 제한 `경상남도 밀양시` + 회사 `부산광역시`, 제한 `부산광역시` + 회사 `서울특별시 강남구`.
+- 5. 회사 지역 `null`이고 제한이 있으면 확인 필요 `COMPANY_REGION_EMPTY`.
+- 6. 제한 행의 지역 이름이 `NULL`이면 그 행은 확인 필요 `REGION_NAME_EMPTY`이고, 다른 행이 충족이면 충족.
+- 7. 정한 것 14번: 행 `경상남도 밀양시`(회사 `경상남도` → 확인 필요) + 행 `부산광역시`(미충족) → 확인 필요.
+
+### FR-BID-06.2 면허 판정 (순수 로직)
+- 이유 코드: `LICENSE_MISSING`(미충족), `LICENSE_CODE_EMPTY`(제한 코드 NULL), `COMPANY_LICENSE_EMPTY`.
+- 1. 묶음 1개·코드 `1468`: 회사 `1468` 보유 → 충족, 없음 → 미충족(이유 `LICENSE_MISSING` + 묶음 번호 + 필요한 면허 + 부족한 면허).
+- 2. 행 `5246`의 허용업종에 `1399`가 있으면 회사가 `1399`만 보유해도 그 행은 충족 (샘플 LicenseLimit p1).
+- 3. 묶음 2개: 한 묶음의 행을 모두 보유 → 충족, 어느 묶음도 다 못 채움 → 미충족.
+- 4. `0036`과 `36`은 다르다.
+- 5. 보유 면허 0개이고 제한이 있으면 확인 필요 `COMPANY_LICENSE_EMPTY`.
+- 6. 행의 코드가 `NULL`이면 허용업종에 보유 코드가 있을 때만 충족, 아니면 그 행은 확인 필요 `LICENSE_CODE_EMPTY`. 묶음 안 다른 행이 미충족이면 그 묶음은 미충족, 나머지가 모두 충족이면 확인 필요.
+- 6-1. 정한 것 14번: 묶음 1 확인 필요 + 묶음 2 미충족 → 확인 필요.
+- 7. 허용업종 글자 모양(`[이름/코드],…`)이 깨지면 허용업종은 없는 것으로 보고 제한 코드만 비교한다. 깨진 예: `식품제조·가공업/1399`(괄호 없음), `[식품제조·가공업]`(`/` 없음), `[식품제조·가공업/abc]`(코드가 숫자 아님). `NULL`·`""`도 없음.
+
+### FR-BID-06.3 제한 읽기 + 「제한 없음 / 아직 안 받음」
+- 1. 새 매퍼(H2): 공고번호 + 차수로 `bid_region_limit`·`bid_license_limit` 행을 읽는다. 다른 공고·차수는 섞이지 않고 면허는 묶음·순번 순.
+- 2. 행이 있으면 그 행으로 판정. 행이 없고 등록 시각이 `BID_LIMIT` SUCCESS 행 중 하나라도 `range_start ≤ 등록 시각 ≤ range_end`이면 제한 없음(시작·끝과 같은 시각도 안). `RUNNING`·`FAILED` 행의 구간은 보지 않는다. 구간 조회는 `CollectLogMapper`에 메서드를 추가만 한다 (기존 메서드는 그대로).
+- 3. 등록 시각이 구간 밖·NULL이거나 `BID_LIMIT` SUCCESS 행이 하나도 없으면 확인 필요 `LIMIT_NOT_COLLECTED`.
+- 4. 면허 행만 있고 지역 행이 없으면 지역은 2·3번으로 따로 판단한다.
+
+### FR-BID-06.4 판정 서비스 + `GET /api/bids/{bidNo}/qualification`
+- 1. `data` 모양 (값이 `null`이어도 키는 있다, 시각은 `+09:00`):
+```json
+{ "bidNoticeNo": "R26BK01773383", "bidNoticeOrd": "000", "canceled": false, "status": "UNKNOWN",
+  "region": { "status": "MET", "limits": ["부산광역시"], "reasons": [] },
+  "license": { "status": "UNKNOWN", "groups": [ { "groupNo": 1, "licenses": [ { "code": "1468", "name": "소프트웨어사업자" } ] } ],
+               "reasons": [ { "code": "COMPANY_LICENSE_EMPTY" } ] },
+  "collectedAt": "2026-12-07T10:00:00+09:00" }
+```
+  이유 하나는 `{code, groupNo, required[], missing[], limits[], companyRegion}` 중 그 코드에 쓰는 칸만 값이 있고 나머지는 `null`.
+- 2. 지역 충족 + 면허 확인 필요 → 종합 확인 필요. 지역 미충족 + 면허 확인 필요 → 종합 미충족. 둘 다 제한 없음 → 종합 충족, 이유 `[]` (회사 지역·면허가 비어 있어도).
+- 3. 공고 찾기는 `BidNoticeFinder.find` 그대로(400 `INVALID_INPUT`, 404 `BID_NOT_FOUND`). 최신 차수가 취소면 `canceled: true`, 200.
+- 4. Access 없음·만료·탈퇴 회원 401. 회사 프로필은 회원 → 회사 id로 읽는다 (USER-03과 같은 방식, 구성원도 같은 값).
+- 5. 07 명세에 절을 더한다 (필드 표, 3값, 이유 코드 표).
+
+### FR-BID-06.5 회사 프로필 칸
+- 1. `company`에 `scale`(NULL 허용, `MICRO` 소상공인·`SMALL` 소기업·`MEDIUM` 중기업·`MIDDLE` 중견기업·`LARGE` 대기업), `direct_production`(NULL 허용) 칸. 이미 만든 DB용 `ALTER TABLE`을 runbook·배포 문서에 적는다.
+- 2. `GET /api/companies/me`에 `scale`·`directProduction` 키가 늘 있다(없으면 `null`). 기존 키 목록 테스트는 정한 것 13번 chore가 먼저 고친다.
+- 3. `PUT`은 전체 교체: 없거나 `null`이면 `null`. 목록에 없는 규모 값(앞뒤 공백·소문자 포함), 문자열이 아닌 `scale`, 불리언이 아닌 `directProduction`(문자열 `"true"` 포함)은 400 `INVALID_INPUT`. 검사 순서는 USER-03 정한 것 9번 뒤에 규모 → 직접생산.
+- 4. 구성원 PUT 403, 400이면 DB 그대로.
+
+### FR-BID-06.6 AI 서버 `POST /qualification` (Python)
+- 요청 `{bidNo, profile{scale, directProduction, region, licenses[], industry}, serverJudgement{region, license}}` + `X-Internal-Key`. 응답 `{items[{name, requirement, companyValue, status, citations[]}], citations[{n, title, location, url}], notice, docNotice}`.
+- 1. 공고서가 있으면 항목마다 `[근거 n]`이 있고 `citations[].location`에 쪽수가 있다.
+- 2. 지역·면허는 항목으로 다시 판정하지 않는다 (가짜 LLM에 넘긴 프롬프트로 확인).
+- 3. 기업 규모·직접생산 등은 프로필 값과 비교해 항목별 `status`(`MET`·`NOT_MET`·`UNKNOWN`), 근거가 없으면 `UNKNOWN`. L이라 `/tdd`에서 「요청·응답·프롬프트」와 「오류·재사용·공고서 없음」 둘로 나눌 수 있다.
+- 4. 공고서를 못 읽으면 `docNotice`가 있고 `items: []`. 근거를 못 찾으면 `citations: []`·`notice` 고정 문구 (AI-01과 같은 모양).
+- 5. 이미 색인한 공고서는 다시 내려받지 않는다 (AI-01.4 재사용). 400·404·500은 AI-01.2와 같은 모양. 파일·DB에 저장하지 않는다.
+
+### FR-BID-06.7 근거 설명 접수
+- 1. `ai_question.task` CHECK에 `QUALIFICATION`을 더한다 (PRESPEC-02.4 뒤).
+- 2. 순서: 401 → 400 → 404 `BID_NOT_FOUND` → 그 회원의 `PENDING`·`RUNNING` 질문이 있으면 429 `AI_QUESTION_IN_PROGRESS` → 새 행(`task=QUALIFICATION`, `target_type=BID`, `target_no`=DB 공고번호, 고정 질문 문구) **202** `{questionId, status: PENDING}`.
+- 3. 프로필이 비어도 접수된다. 07 명세·03-ERD를 고치고, 이미 만든 DB용 CHECK `ALTER`를 runbook·배포 문서에 적는다.
+
+### FR-BID-06.8 작업자 처리·조회
+- 1. `task=QUALIFICATION`이면 작업자가 회사 프로필과 서버 판정(06.4)을 만들어 `AiClient`로 06.6을 부른다. `CHAT`·`CHECKLIST`는 그대로.
+- 2. 성공하면 `DONE` + `answer_json`. 실패는 AI-01.8 실패 코드 그대로. `canceled`·`collectedAt`은 AI-01.8과 같다.
+- 3. 내 질문 조회(AI-01.9)에 `task`와 `items`·`citations`·`notice`·`docNotice`가 있다. 남의 질문은 404. 테스트는 가짜 `AiClient`·고정 시계.
+
+### 범위 밖
+- 화면 전부(배지·근거·프로필 입력) → 예진 `/ui`
+- 목록 배지 (D-84 5번, backlog에 있음), 부족한 항목을 체크리스트에 담기 (FR-PLAN-06)
+- 실적·인력 요건 서버 판정, 면허 이름 비교, 직접생산 품목·유효기간
+- 공고 `rgnLmtBidLocplcJdgmBssNm`·`indstrytyLmtYn`으로 교차 확인, 구 지명 매핑, 건너뛴 공고 차수 기록 → backlog
+- AI 결과 이력·내 검사 목록
+- DATA-07이 저장하지 못한 제한 행이 있는 공고 구별, 취소 차수의 제한 (정한 것 15번)
+- 구 지명 때문에 틀린 미충족(예: 군위군 경상북도 → 대구광역시) → backlog 「구 지명 매핑」
+
+### 확인 필요
+- 정정 차수에 제한이 다시 오는지 (정한 것 4번 근거, DATA-07 확인 필요): 000에 지역 제한이 있는데 정정 차수에는 없는 수 `SELECT COUNT(*) FROM bid_notice n WHERE n.bid_ord > '000' AND EXISTS (SELECT 1 FROM bid_region_limit r WHERE r.bid_no = n.bid_no AND r.bid_ord = '000') AND NOT EXISTS (SELECT 1 FROM bid_region_limit r2 WHERE r2.bid_no = n.bid_no AND r2.bid_ord = n.bid_ord);` (면허도 같은 모양).
+- 지역 이름 형식 분포(공백 0·1·2 이상)와 묶음 2개 이상 공고 수, 코드 NULL 면허 행 수.
+- 묶음 AND·OR 해석을 나라장터 화면과 대조 (정한 것 2번, 06.2 전).
+- 정한 것 15번: 실패 건수가 있는 `BID_LIMIT` 회차 수, 최신 차수가 취소인데 제한 행이 없는 공고 수.
+- 공고 등록 시각과 제한 `collected_at` 차이 분포 (제한이 늦게 올라와 「제한 없음」으로 오판하는지).
+- 지은 공고 RAG 원본이 공고서에서 자격 항목(규모·직접생산·실적·인력)을 뽑을 수 있는지 (06.6 크기). 실제 GMS 소요 시간.
