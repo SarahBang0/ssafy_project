@@ -46,4 +46,8 @@ public interface AiQuestionMapper {
       @Param("id") long id,
       @Param("errorCode") String errorCode,
       @Param("finishedAt") LocalDateTime finishedAt);
+
+  /** FR-AI-01.12: startedAt 이전에 만든 PENDING·RUNNING → FAILED SERVER_RESTARTED. 바뀐 행 수. */
+  int failStaleOnStartup(
+      @Param("startedAt") LocalDateTime startedAt, @Param("finishedAt") LocalDateTime finishedAt);
 }

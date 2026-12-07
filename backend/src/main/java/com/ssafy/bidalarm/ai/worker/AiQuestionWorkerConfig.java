@@ -24,7 +24,11 @@ public class AiQuestionWorkerConfig {
 
   @Bean
   public AiQuestionWorker aiQuestionWorker(
-      AiClient aiClient, AiQuestionMapper mapper, Clock clock, ExecutorService aiQuestionExecutor) {
+      AiClient aiClient,
+      AiQuestionMapper mapper,
+      Clock clock,
+      ExecutorService aiQuestionExecutor,
+      AiQuestionRecovery recovery) {
     return new AiQuestionWorker(aiClient, mapper, clock, aiQuestionExecutor);
   }
 
