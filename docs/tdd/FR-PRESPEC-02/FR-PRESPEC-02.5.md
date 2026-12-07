@@ -1,6 +1,6 @@
 # FR-PRESPEC-02.5 작업자 처리·저장, 내 질문 조회에 세 칸
 
-이슈 #800 · PR (미정, FR-AI-01.9 #824 위에 쌓음) · 수용 기준 [PRESPEC.md 「FR-PRESPEC-02.5」](../../requirements/PRESPEC.md) · Red `4b4dd302` / Green `8e876275` · `--fast` (지은 12/07 「남은 PRESPEC 자동으로 TDD, 마지막에 PR 승인」)
+이슈 #800 · PR #835 (#837 위에 쌓음) · 수용 기준 [PRESPEC.md 「FR-PRESPEC-02.5」](../../requirements/PRESPEC.md) · Red `4b4dd302` / Green `8e876275` · `--fast` (지은 12/07 「남은 PRESPEC 자동으로 TDD, 마지막에 PR 승인」)
 
 ## 빈틈 질문
 
