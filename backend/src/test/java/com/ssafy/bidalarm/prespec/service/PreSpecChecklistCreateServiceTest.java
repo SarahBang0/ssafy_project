@@ -69,6 +69,14 @@ class PreSpecChecklistCreateServiceTest {
     given(found.preSpecNo()).willReturn(NO);
     given(finder.find(NO)).willReturn(found);
     given(finder.find(" r26bd00310745 ")).willReturn(found);
+    // 실제 DB처럼 INSERT 뒤 질문 번호를 채운다 (Red 이후 추가, 지은 12/07)
+    org.mockito.Mockito.doAnswer(
+            inv -> {
+              ((AiQuestionInsert) inv.getArgument(0)).setId(1L);
+              return null;
+            })
+        .when(aiQuestionMapper)
+        .insert(any());
   }
 
   private BusinessException expectError(AuthMember member, String no) {

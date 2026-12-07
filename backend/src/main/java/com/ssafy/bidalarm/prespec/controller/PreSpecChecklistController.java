@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -58,6 +59,24 @@ public class PreSpecChecklistController {
        "error": {"code": "INVALID_INPUT", "message": "요청 값이 올바르지 않습니다."}}
       """;
 
+  private static final String ACCEPTED_EXAMPLE =
+      """
+      {"success": true, "data": {"questionId": 12, "status": "PENDING"}, "error": null}
+      """;
+
+  private static final String UNAUTHORIZED_EXAMPLE =
+      """
+      {"success": false, "data": null,
+       "error": {"code": "UNAUTHORIZED", "message": "로그인이 필요합니다."}}
+      """;
+
+  private static final String IN_PROGRESS_EXAMPLE =
+      """
+      {"success": false, "data": null,
+       "error": {"code": "AI_QUESTION_IN_PROGRESS", "message": "진행 중인 질문이 있습니다.",
+                 "details": {"questionId": 5}}}
+      """;
+
   private final PreSpecChecklistService service;
 
   public PreSpecChecklistController(PreSpecChecklistService service) {
@@ -99,11 +118,61 @@ public class PreSpecChecklistController {
     return ApiResponse.ok(service.get(preSpecNo));
   }
 
-  /** 만들기. FR-PRESPEC-02.4 (껍데기) */
+  @Operation(
+      summary = "사전규격 체크리스트: 준비할 것 만들기",
+      description =
+          "로그인이 필요하다. 확인 순서는 401, 400(번호 빈 값·20자 초과), 404(사전규격 없음), 저장본이 있으면 200, 진행 중인 AI 질문이 있으면 429, 아니면 접수해 202다. 202의 questionId로 질문 상태를 조회한다.",
+      responses = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "이미 저장본이 있음 (GET과 같은 data)",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "저장본 있음", value = OK_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "202",
+            description = "접수됨",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "접수", value = ACCEPTED_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "400",
+            description = "번호가 빈 값이거나 20자 초과",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "잘못된 입력", value = INVALID_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "401",
+            description = "로그인 필요",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "인증 없음", value = UNAUTHORIZED_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "404",
+            description = "사전규격 없음",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "없음", value = NOT_FOUND_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "429",
+            description = "진행 중인 AI 질문이 있음",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "진행 중", value = IN_PROGRESS_EXAMPLE)))
+      })
   @PostMapping("/{preSpecNo}/checklist")
   public ResponseEntity<ApiResponse<?>> create(
       @AuthenticationPrincipal AuthMember member, @PathVariable String preSpecNo) {
     PreSpecChecklistCreateResult result = service.create(member, preSpecNo);
-    throw new UnsupportedOperationException("FR-PRESPEC-02.4 미구현: " + result);
+    if (result.accepted() != null) {
+      return ResponseEntity.status(HttpStatus.ACCEPTED).body(ApiResponse.ok(result.accepted()));
+    }
+    return ResponseEntity.ok(ApiResponse.ok(result.saved()));
   }
 }

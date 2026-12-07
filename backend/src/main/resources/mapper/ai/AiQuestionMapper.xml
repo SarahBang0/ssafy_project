@@ -25,7 +25,7 @@
   </select>
 
   <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
-    INSERT INTO ai_question (member_id, target_type, target_no, question, status, created_at)
-    VALUES (#{memberId}, #{targetType}, #{targetNo}, #{question}, 'PENDING', #{createdAt})
+    INSERT INTO ai_question (member_id, target_type, target_no, task, question, status, created_at)
+    VALUES (#{memberId}, #{targetType}, #{targetNo}, #{task}, #{question}, 'PENDING', #{createdAt})
   </insert>
 </mapper>
