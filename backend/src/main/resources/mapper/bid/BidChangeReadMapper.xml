@@ -8,4 +8,9 @@
     WHERE bid_no = #{bidNo}
     ORDER BY bid_ord
   </select>
+
+  <!-- 껍데기: FR-BID-05.4 Green에서 구현 -->
+  <select id="findChangedBidNos" resultType="string">
+    SELECT bid_no FROM bid_change WHERE 1 = 0
+  </select>
 </mapper>
