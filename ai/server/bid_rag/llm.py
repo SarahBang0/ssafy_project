@@ -1,6 +1,6 @@
 """LLM 호출 공통: 프롬프트 파일 읽기, JSON 응답 파싱 (설계 2.4).
 
-프롬프트 원문은 rag/prompts/*.txt에만 둔다. 자리표시자는 {{이름}} 형식이라
+프롬프트 원문은 prompts/*.txt에만 둔다. 자리표시자는 {{이름}} 형식이라
 프롬프트 안의 JSON 예시 중괄호는 그대로 둘 수 있다.
 JSON 출력은 파싱 실패 시 1회 재시도, 그래도 실패하면 None.
 """
@@ -62,5 +62,5 @@ def call_json(llm, prompt, name="llm"):
         value = parse_json(content)
         if value is not None:
             return value
-        log.warning("%s JSON 파싱 실패 (%d/2): %r", name, attempt, content[:200])
+        log.warning("%s JSON 파싱 실패 (%d/2)", name, attempt)
     return None

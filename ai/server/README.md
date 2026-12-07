@@ -30,3 +30,8 @@ GMS·네트워크·DB 없이 돈다.
 ## 필수 환경변수
 
 `AI_INTERNAL_KEY`, `GMS_KEY`, `GMS_BASE_URL`, `AI_DB_HOST`, `AI_DB_PORT`, `AI_DB_NAME`, `AI_DB_USER`, `AI_DB_PASSWORD`
+
+## 질문 흐름
+
+- `/ask`의 `targetType: PRE_SPEC` → `app/prespec_adapter.py` → `prespec_rag/` ([README](prespec_rag/README.md))
+- `/ask`의 `targetType: BID` → `app/bid_adapter.py` → `bid_rag/` ([README](bid_rag/README.md)). 저장 폴더는 `AI_DATA_DIR/bid`

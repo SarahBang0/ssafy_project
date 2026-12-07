@@ -1,6 +1,6 @@
 """첨부 문서 종류 판정과 잡음 규칙.
 
-파일명 규칙은 ICT 공고 PDF 파일명을 보고 만든 초안이다 (2026-10-21 14일치 CSV, 28일치 스냅샷).
+파일명 규칙은 ICT 공고 PDF 파일명을 보고 만든 초안이다 (2026-10-21 14일치 CSV).
 비교는 공백을 지우고 소문자로 바꿔서 한다.
 """
 import hashlib
@@ -53,33 +53,13 @@ def is_noise(name):
     return any(k in n for k in NOISE_KEYWORDS)
 
 
-# 같은 계약예규 판정 (공통 규정 중복 제거, 2026-10-23)
-# 공고마다 같은 예규를 파일명만 다르게 붙인다: "붙임3. (계약예규) 용역계약일반조건(기획재정부계약예규).pdf",
-# "용역계약일반조건(재정경제부계약예규)(제149호)(20260430).pdf". 앞 번호와 괄호(부처·호수·날짜·분류 표시)를 떼면 같은 이름이 된다
-RULE_BRACKETS = re.compile(r"[(\[［【〔][^)\]］】〕]*[)\]］】〕]")
-RULE_PREFIX = re.compile(r"^(붙임|별첨|첨부)?[\d.\-_)]*")
-RULE_DATE = re.compile(r"(?<!\d)(20\d{6})(?!\d)")
-
-
-def rule_key(name):
-    """같은 예규인지 보는 이름: 앞 번호·괄호를 뗀 본문 ("용역계약일반조건")."""
-    n = RULE_BRACKETS.sub("", _norm(name).removesuffix(".pdf"))
-    return RULE_PREFIX.sub("", n)
-
-
-def rule_version(name):
-    """판 비교용 파일명 날짜(YYYYMMDD 정수). 날짜가 없으면 0 → 날짜 있는 판이 남는다."""
-    dates = RULE_DATE.findall(_norm(name))
-    return max(int(d) for d in dates) if dates else 0
-
-
 def make_doc_id(url):
     """원문 URL의 SHA1 앞 12자리 (설계 2.3)."""
     return hashlib.sha1(url.encode("utf-8")).hexdigest()[:12]
 
 
 def parse_attachments(pairs, std_notice_url=""):
-    """[(파일명, URL)] → 스냅샷용 첨부 목록. std_notice_url과 같은 첨부는 표준 공고서."""
+    """[(파일명, URL)] → 첨부 목록. std_notice_url과 같은 첨부는 표준 공고서."""
     out = []
     for name, url in pairs:
         is_std = bool(std_notice_url) and url == std_notice_url
@@ -93,8 +73,3 @@ def parse_attachments(pairs, std_notice_url=""):
             "is_std_notice": is_std,
         })
     return out
-
-
-def usable_pdfs(attachments):
-    """잡음이 아니고 URL이 있는 PDF 첨부만."""
-    return [a for a in attachments if a["ext"] == "pdf" and a["url"] and not a["is_noise"]]

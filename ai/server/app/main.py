@@ -8,6 +8,7 @@ from fastapi import FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
+from app.bid_adapter import BidAdapter
 from app.db import TargetReader, connect_from_env
 from app.prespec_adapter import PrespecAdapter
 from app.rag import NO_CITATION_NOTICE, Citation, RagFn, RagResult, TargetNotFound
@@ -98,6 +99,11 @@ def create_app(
 
     internal_key = env["AI_INTERNAL_KEY"].encode("utf-8")
     app = FastAPI()
+    if bid_rag is None:
+        from bid_rag import config as bid_config
+
+        bid_rag = BidAdapter(TargetReader(connect_from_env(env)), data_dir=bid_config.data_dir(env), env=env)
+    app.state.bid_rag = bid_rag
     if prespec_rag is None:
         prespec_rag = PrespecAdapter(TargetReader(connect_from_env(env)))
     app.state.prespec_rag = prespec_rag
@@ -139,7 +145,7 @@ def create_app(
             return finish("INVALID_INPUT", 400, {"code": "INVALID_INPUT"})
         target_type, target_no, question = parsed
 
-        rag = bid_rag if target_type == "BID" else app.state.prespec_rag
+        rag = app.state.bid_rag if target_type == "BID" else app.state.prespec_rag
         try:
             if rag is None:
                 raise RuntimeError("rag not configured")

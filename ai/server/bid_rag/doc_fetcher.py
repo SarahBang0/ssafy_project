@@ -9,8 +9,8 @@ import re
 import time
 from pathlib import Path
 
-import pymupdf
 import requests
+from pypdf import PdfReader
 
 log = logging.getLogger(__name__)
 
@@ -45,12 +45,13 @@ def clean_text(text):
 
 
 class DocFetcher:
-    def __init__(self, cache_dir, timeout=60, retries=3, min_interval=0.3, http_get=None):
+    def __init__(self, cache_dir, timeout=60, retries=3, min_interval=0.3, http_get=None, sleep=None):
         self.files_dir = Path(cache_dir) / "files"
         self.timeout = timeout
         self.retries = retries
         self.min_interval = max(min_interval, 0.3)
         self._http_get = http_get or _http_get
+        self._sleep = sleep or time.sleep
         self._last_call = 0.0
 
     def path_for(self, doc_id):
@@ -64,7 +65,7 @@ class DocFetcher:
         for attempt in range(1, self.retries + 1):
             wait = self.min_interval - (time.monotonic() - self._last_call)
             if wait > 0:
-                time.sleep(wait)
+                self._sleep(wait)
             self._last_call = time.monotonic()
             try:
                 content = self._http_get(url, self.timeout)
@@ -73,7 +74,7 @@ class DocFetcher:
                 log.warning("다운로드 실패 %s (%d/%d): %s", doc_id, attempt, self.retries, e)
                 if attempt == self.retries:
                     raise DocFetchError("첨부 문서를 내려받지 못했습니다") from None
-                time.sleep(attempt)
+                self._sleep(attempt)
         if not content.startswith(b"%PDF"):
             log.warning("PDF가 아닌 응답 %s: %r", doc_id, content[:80])
             raise DocFetchError("첨부 문서가 PDF가 아닙니다")
@@ -86,8 +87,8 @@ class DocFetcher:
     def extract_pages(self, path):
         """[(쪽 번호 1부터, 정리한 텍스트)]. 글자가 없는 쪽은 뺀다."""
         try:
-            with pymupdf.open(path) as doc:
-                pages = [(i + 1, clean_text(page.get_text())) for i, page in enumerate(doc)]
+            reader = PdfReader(path)
+            pages = [(i + 1, clean_text(page.extract_text() or "")) for i, page in enumerate(reader.pages)]
         except Exception as e:
             log.exception("PDF 열기 실패 %s", path)
             raise DocFetchError("첨부 문서를 읽지 못했습니다") from e

@@ -1,6 +1,6 @@
 """LangGraph 답변 파이프라인: retrieve → generate 두 노드 (F2006, F2007, F2008).
 
-retrieve: 선택 공고 메타 1건 + 공고 문서 + 공통 규정 (rag/retriever.py)
+retrieve: 선택 공고 정보 1건 + 용어 설명 + 공고 문서 (retriever.py)
 generate: 프롬프트3으로 [근거 n]을 붙인 답변, 인용된 근거만 골라 둔다
 """
 import logging
@@ -43,11 +43,11 @@ def build_graph(retriever, llm):
             answer = llm.invoke(prompt).content
             hit = CONCLUSION.search(answer)
             if hit:  # 참가 가능 여부 단정 → 한 번 다시 쓰게 한다 (프롬프트3 규칙 5)
-                log.info("단정 문장 다시 쓰기: %s", hit.group(0).strip())
+                log.info("단정 문장 다시 쓰기")
                 answer = llm.invoke(prompt + REWRITE.format(sentence=hit.group(0).strip())).content
             bad = ungrounded_numbers(answer, ev)
             if bad:  # 근거에 없는 숫자 → 한 번 다시 쓰게 한다 (지어낸 금액·날짜·코드 차단)
-                log.info("근거에 없는 숫자 다시 쓰기: %s", bad)
+                log.info("근거에 없는 숫자 다시 쓰기 (%d개)", len(bad))
                 answer = llm.invoke(prompt + render(load_prompt("p3_fix_numbers.txt"), numbers=", ".join(bad))).content
             if not is_unknown(answer) and not cited_evidence(answer, ev):  # 인용 없음 → 한 번 다시 쓰게 한다
                 log.info("인용 없는 답변 다시 쓰기")
@@ -59,7 +59,7 @@ def build_graph(retriever, llm):
             return {"answer": answer, "citations": [], "notice": NOT_FOUND_NOTICE}
         cites = cited_evidence(answer, ev)
         if not cites:  # 다시 써도 인용이 없으면 확인할 수 없는 답이므로 보여 주지 않는다
-            log.info("인용 없는 답변 차단: %s", answer[:200])
+            log.info("인용 없는 답변 차단")
             return {"answer": UNVERIFIED_ANSWER, "citations": [], "notice": NO_CITATION}
         notices = []
         bad = ungrounded_numbers(answer, ev)

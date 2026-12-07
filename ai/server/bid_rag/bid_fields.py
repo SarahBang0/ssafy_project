@@ -10,19 +10,6 @@ from bid_rag.doc_rules import parse_attachments
 KST = timezone(timedelta(hours=9))
 MAX_ATTACH = 10  # ntceSpecFileNm1 ~ ntceSpecFileNm10
 
-# 처음에 이름을 확인하지 못했던 필드. build_snapshot이 채움률을 계속 출력해 API 변경을 감시한다.
-# 2026-10-21 28일치 실행에서 7개 모두 채움률 100% → 확인됨
-# 값: 0%일 때 실제 키를 찾기 위해 응답 키에서 찾아볼 글자들
-UNCONFIRMED_FIELDS = {
-    "dminsttNm": ["instt"],                   # 수요기관
-    "ntceInsttNm": ["instt"],                 # 공고기관
-    "presmptPrce": ["prce", "amt"],           # 추정가격
-    "asignBdgtAmt": ["prce", "amt"],          # 배정예산
-    "cntrctCnclsMthdNm": ["mthd", "cntrct"],  # 계약방법 (제한경쟁/일반경쟁/수의계약)
-    "ntceKindNm": ["kind", "knd"],            # 공고종류 (등록공고/재공고/변경공고/취소공고)
-    "bidNtceDtlUrl": ["url"],                 # 공고 상세 URL
-}
-
 DATE_FORMATS = ["%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y%m%d%H%M%S", "%Y%m%d%H%M", "%Y-%m-%d"]
 
 
@@ -55,32 +42,8 @@ def parse_price(value):
     return n if n > 0 else None
 
 
-def bid_ord(raw):
-    try:
-        return int(_s(raw, "bidNtceOrd") or 0)
-    except ValueError:
-        return 0
-
-
-def keep_latest_ord(items):
-    """같은 공고번호는 차수가 가장 큰 행만 남긴다 (정정·재공고·취소는 차수 증가 + 새 행)."""
-    latest = {}
-    for it in items:
-        no = _s(it, "bidNtceNo")
-        if not no:
-            continue
-        if no not in latest or bid_ord(it) > bid_ord(latest[no]):
-            latest[no] = it
-    return list(latest.values())
-
-
 def category_lrg(raw):
     return _s(raw, "pubPrcrmntLrgClsfcNm")
-
-
-def is_cancelled(raw):
-    # 실측 값: "취소공고" (2026-10-21, ICT 28일치 51건)
-    return "취소" in _s(raw, "ntceKindNm")
 
 
 def raw_attachments(raw):
@@ -95,7 +58,7 @@ def raw_attachments(raw):
 
 
 def normalize_bid(raw):
-    """API 원본 행 → 스냅샷 레코드 (설계 2.3 bid_meta 필드 기준)."""
+    """API 원본 행 → 공고 레코드."""
     close = parse_dt(_s(raw, "bidClseDt"))
     notice = parse_dt(_s(raw, "bidNtceDt"))  # 공고일시 (2026-10-22 raw 11,189행 모두 채워짐) → 최근 공고순 정렬
     opening = parse_dt(_s(raw, "opengDt"))
