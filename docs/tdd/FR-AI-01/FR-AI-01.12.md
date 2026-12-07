@@ -1,6 +1,6 @@
 # FR-AI-01.12 켤 때 복구
 
-이슈 #784 · PR (미정) (01.8 위에 쌓음) · 수용 기준 [AI.md 「FR-AI-01.12」](../../requirements/AI.md) · 결정 D-89 · 커밋 Red (미정) / Green (미정) · `--fast`
+이슈 #784 · PR (미정) (01.8 위에 쌓음) · 수용 기준 [AI.md 「FR-AI-01.12」](../../requirements/AI.md) · 결정 D-89 · 커밋 Red `641519b3` / Green `3e8aa528` · `--fast`
 
 ## 빈틈 질문
 
@@ -23,4 +23,6 @@
 
 ## 결과
 
-(미정)
+- 테스트 5개 추가 (`AiQuestionRecoveryTest` 3·`AiQuestionWorkerConfigRecoveryTest` 2), 전체 2542개 통과. 리뷰 ✅, 반려 0회, 리팩터링 제안 없음.
+- 운영 순서: 빈 팩터리에서 복구 → 작업자 생성, `@Scheduled`는 모든 싱글톤 생성 뒤 시작 (리뷰에서 확인).
+- 범위 밖: 없음.
