@@ -1,6 +1,6 @@
 # FR-NOTI-02.4 모두 읽음
 
-이슈 #857 · PR (미정) (02.3 위에 쌓음) · 수용 기준 [NOTI.md 「FR-NOTI-02.4」](../../requirements/NOTI.md) · 커밋 Red `c1363ad1` / Green `0d925507` · `--fast`
+이슈 #857 · PR #868 (02.3 위에 쌓음) · 수용 기준 [NOTI.md 「FR-NOTI-02.4」](../../requirements/NOTI.md) · 커밋 Red `c1363ad1` / Green `0d925507` · `--fast`
 
 ## 빈틈 질문
 
