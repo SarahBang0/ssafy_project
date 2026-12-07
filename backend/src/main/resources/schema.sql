@@ -393,6 +393,21 @@ CREATE TABLE IF NOT EXISTS ai_question (
     INDEX idx_ai_question_status_created (status, created_at)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
+-- 알림 (FR-NOTI-01.1). 같은 (회원, 종류, 대상)은 한 번만 저장한다. 회원 삭제 때 같이 지운다.
+CREATE TABLE IF NOT EXISTS notification (
+    id         BIGINT      NOT NULL AUTO_INCREMENT,
+    member_id  BIGINT      NOT NULL,
+    type       VARCHAR(30) NOT NULL COMMENT '알림 종류 (PRE_SPEC_BID_OPENED·WATCH_DEADLINE·WATCH_CHANGED·WATCH_CANCELED·COMMENT_NEW·MATCH_NEW)',
+    target_key VARCHAR(60) NOT NULL COMMENT '중복 방지용 대상 키',
+    link_id    VARCHAR(40) NOT NULL COMMENT '눌렀을 때 이동할 대상 번호',
+    read_at    DATETIME    NULL COMMENT '읽은 시각 (KST). 안 읽었으면 NULL',
+    created_at DATETIME    NOT NULL COMMENT '만든 시각 (KST)',
+    PRIMARY KEY (id),
+    CONSTRAINT fk_notification_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE,
+    CONSTRAINT ck_notification_type CHECK (type IN ('PRE_SPEC_BID_OPENED', 'WATCH_DEADLINE', 'WATCH_CHANGED', 'WATCH_CANCELED', 'COMMENT_NEW', 'MATCH_NEW')),
+    CONSTRAINT uk_notification_member_type_target UNIQUE (member_id, type, target_key)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
 -- 사전규격 체크리스트 저장본 (FR-PRESPEC-02.3). 한 사전규격에 한 행. 번호 칸은 pre_spec과 달리 utf8mb4_bin으로 대소문자를 구분한다 (콜레이션이 달라 pre_spec에 FK를 걸지 않는다).
 -- FK를 두지 않는다: 만들기(02.5)는 사전규격이 있는 걸 확인한 뒤에만 저장한다.
 CREATE TABLE IF NOT EXISTS pre_spec_checklist (
