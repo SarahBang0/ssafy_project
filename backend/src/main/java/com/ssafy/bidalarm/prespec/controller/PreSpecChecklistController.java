@@ -1,14 +1,19 @@
 package com.ssafy.bidalarm.prespec.controller;
 
+import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.response.ApiResponse;
+import com.ssafy.bidalarm.prespec.dto.PreSpecChecklistCreateResult;
 import com.ssafy.bidalarm.prespec.dto.PreSpecChecklistResponse;
 import com.ssafy.bidalarm.prespec.service.PreSpecChecklistService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -92,5 +97,13 @@ public class PreSpecChecklistController {
   @GetMapping("/{preSpecNo}/checklist")
   public ApiResponse<PreSpecChecklistResponse> get(@PathVariable String preSpecNo) {
     return ApiResponse.ok(service.get(preSpecNo));
+  }
+
+  /** 만들기. FR-PRESPEC-02.4 (껍데기) */
+  @PostMapping("/{preSpecNo}/checklist")
+  public ResponseEntity<ApiResponse<?>> create(
+      @AuthenticationPrincipal AuthMember member, @PathVariable String preSpecNo) {
+    PreSpecChecklistCreateResult result = service.create(member, preSpecNo);
+    throw new UnsupportedOperationException("FR-PRESPEC-02.4 미구현: " + result);
   }
 }

@@ -9,10 +9,22 @@ public class AiQuestionInsert {
   private final String targetType;
   private final String targetNo;
   private final String question;
+  private final String task;
   private final LocalDateTime createdAt;
 
   public AiQuestionInsert(
       long memberId, String targetType, String targetNo, String question, LocalDateTime createdAt) {
+    this(memberId, targetType, targetNo, question, createdAt, "CHAT");
+  }
+
+  public AiQuestionInsert(
+      long memberId,
+      String targetType,
+      String targetNo,
+      String question,
+      LocalDateTime createdAt,
+      String task) {
+    this.task = task;
     this.memberId = memberId;
     this.targetType = targetType;
     this.targetNo = targetNo;
@@ -42,6 +54,10 @@ public class AiQuestionInsert {
 
   public String getQuestion() {
     return question;
+  }
+
+  public String getTask() {
+    return task;
   }
 
   public LocalDateTime getCreatedAt() {
