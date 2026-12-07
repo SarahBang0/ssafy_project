@@ -871,6 +871,19 @@ Access 필요. 내 알림 한 건을 읽음으로 바꾼다. 요청 본문은 �
 {"success": true, "data": null, "error": null}
 ```
 
+### 모두 읽음 `PATCH /api/notifications/read-all` (NOTI-02.4)
+
+Access 필요. 내 안 읽은 알림을 모두 읽음으로 바꾼다. 요청 본문은 없다.
+
+- 응답 200 `data: { "updatedCount": 3 }`. 이번에 바뀐 건수다. 안 읽은 알림이 없으면 0이다.
+- 안 읽은 알림의 `read_at`을 지금 시각(KST)으로 저장한다. 이미 읽은 알림은 처음 시각을 그대로 둔다. 같은 회사 다른 회원의 알림은 바뀌지 않는다.
+- `/read-all`은 `{id}` 자리로 해석되지 않는다 (한 건 읽음과 다른 경로).
+- 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`.
+
+```json
+{"success": true, "data": {"updatedCount": 3}, "error": null}
+```
+
 ### AI 질문 접수 `POST /api/ai/questions` (AI-01.7)
 
 Access 필요. 공고나 사전규격에 대한 질문을 접수한다. 답은 바로 오지 않고, 접수 뒤 결과 조회로 받는다.
