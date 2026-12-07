@@ -75,4 +75,10 @@
     UPDATE ai_question SET status = 'FAILED', error_code = #{errorCode}, finished_at = #{finishedAt}
     WHERE id = #{id} AND status = 'RUNNING'
   </update>
+
+  <update id="failStaleOnStartup">
+    UPDATE ai_question
+    SET status = 'FAILED', error_code = 'SERVER_RESTARTED', finished_at = #{finishedAt}
+    WHERE status IN ('PENDING', 'RUNNING') AND created_at &lt; #{startedAt}
+  </update>
 </mapper>
