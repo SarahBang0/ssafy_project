@@ -9,7 +9,7 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface CommentNotifyMapper {
 
-  /** 글쓴이(답글이면 부모 댓글 쓴 사람도)가 ACTIVE이고 댓글 쓴 사람이 아니면 알림 후보. */
+  /** 글쓴이가 ACTIVE이고 댓글 쓴 사람이 아니면 글쓴이 한 명이 알림 대상 (답글이어도 부모 댓글 쓴 사람은 받지 않음, FR-NOTI-01.5 수용 기준 2). */
   List<NewNotification> findTargets(
       @Param("postId") long postId,
       @Param("commentId") long commentId,

@@ -16,6 +16,6 @@ public class CommentNotifier {
   }
 
   public void notifyNewComment(long postId, long commentId, long writerId) {
-    throw new UnsupportedOperationException("FR-NOTI-01.5 미구현");
+    writer.saveAll(mapper.findTargets(postId, commentId, writerId));
   }
 }
