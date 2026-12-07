@@ -1,7 +1,9 @@
 package com.ssafy.bidalarm.notification.mapper;
 
 import com.ssafy.bidalarm.notification.dto.NewNotification;
+import com.ssafy.bidalarm.notification.dto.NotificationItem;
 import java.time.LocalDateTime;
+import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -11,4 +13,11 @@ public interface NotificationMapper {
 
   /** 같은 (회원, 종류, 대상)이 없으면 넣고 1, 있으면 0. */
   int insertIfAbsent(@Param("n") NewNotification n, @Param("now") LocalDateTime now);
+
+  /** FR-NOTI-02.1 내 알림 한 쪽 (최신순, 같은 시각이면 id 내림차순). */
+  List<NotificationItem> findPage(
+      @Param("memberId") long memberId, @Param("size") int size, @Param("offset") long offset);
+
+  /** FR-NOTI-02.1 내 알림 전체 건수. */
+  long count(@Param("memberId") long memberId);
 }

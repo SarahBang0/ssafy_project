@@ -827,6 +827,27 @@ Access 필요. 로그인한 회원이 팔로우를 취소한다. 없는 회사·
 - 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 번호가 숫자가 아니거나 Long을 넘음 400 `INVALID_INPUT`.
 - 확인 순서: Access 없음·만료 401 → 번호가 숫자 아님 400 → 탈퇴한 회원 401 → 삭제 → 200.
 
+### 내 알림 목록 `GET /api/notifications?page=&size=` (NOTI-02.1)
+
+Access 필요. 내 알림만 최신순(같은 시각이면 id 큰 것 먼저)으로 돌려준다. 응답 `data: { items, page, size, totalCount }`.
+
+- 요청: `page` 기본 1(1 이상), `size` 기본 20(1~100). 숫자가 아니거나 범위를 벗어나면 400 `INVALID_INPUT`. 쪽이 범위를 넘으면 200과 빈 `items`.
+- 한 줄: `{ id, type, linkId, title, read, createdAt }`. `read`는 읽었으면 `true`. `createdAt`은 ISO 8601 `+09:00`. `targetKey`는 내리지 않는다.
+- `type`: `PRE_SPEC_BID_OPENED`·`WATCH_DEADLINE`·`WATCH_CHANGED`·`WATCH_CANCELED`·`COMMENT_NEW`·`MATCH_NEW`.
+- `linkId`: 공고 알림 종류는 공고번호(bidNo), `COMMENT_NEW`는 글 id.
+- `title`: 조회 때 붙인다. `COMMENT_NEW`는 글 제목, 나머지는 그 공고번호의 최신 차수 공고명. 대상이 없으면 `null`.
+- 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, `page`·`size` 400 `INVALID_INPUT`.
+
+```json
+{"success": true,
+ "data": {"items": [
+   {"id": 31, "type": "WATCH_DEADLINE", "linkId": "R26BK00000001",
+    "title": "OO시 도로 보수 공사", "read": false,
+    "createdAt": "2026-12-07T10:00:00+09:00"}],
+  "page": 1, "size": 20, "totalCount": 1},
+ "error": null}
+```
+
 ### AI 질문 접수 `POST /api/ai/questions` (AI-01.7)
 
 Access 필요. 공고나 사전규격에 대한 질문을 접수한다. 답은 바로 오지 않고, 접수 뒤 결과 조회로 받는다.
