@@ -7,6 +7,8 @@ import BidSearchView from '@/views/BidSearchView.vue'
 import CommunityLayout from '@/views/CommunityLayout.vue'
 import CompanyConditionsView from '@/views/CompanyConditionsView.vue'
 import CompanyProfileView from '@/views/CompanyProfileView.vue'
+import CompanyView from '@/views/CompanyView.vue'
+import FollowingView from '@/views/FollowingView.vue'
 import HomeView from '@/views/HomeView.vue'
 import LoginView from '@/views/LoginView.vue'
 import MyPageSummaryView from '@/views/MyPageSummaryView.vue'
@@ -135,6 +137,14 @@ const router = createRouter({
     },
     // 기관 상세는 로그인 없이 본다 (FR-REVIEW-01)
     { path: '/agencies/:agencyCode', name: 'agency-detail', component: AgencyDetailView },
+    // 회사 화면과 관심 기업 (FR-FOLLOW-01)
+    { path: '/companies/:companyId(\\d+)', name: 'company-view', component: CompanyView },
+    {
+      path: '/me/follows',
+      name: 'follows',
+      component: FollowingView,
+      meta: { requiresAuth: true },
+    },
     // 없는 주소는 맨 아래에 둔다
     { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView },
   ],

@@ -34,6 +34,7 @@ async function mountAt(path = '/posts?tab=reviews') {
     routes: [
       { path: '/posts', name: 'posts', component: ReviewTabView },
       { path: '/agencies/:agencyCode', component: { template: '<p />' } },
+      { path: '/companies/:companyId', component: { template: '<p />' } },
     ],
   })
   await router.push(path)

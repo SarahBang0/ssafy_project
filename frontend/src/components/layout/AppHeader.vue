@@ -28,7 +28,7 @@ const menuGroups = [
     title: '입찰 관리',
     to: '/me',
     bases: ['/me', '/plans'],
-    except: ['/me/account'],
+    except: ['/me/account', '/me/follows'],
     items: [
       { title: '요약', to: '/me' },
       { title: '찜한 공고', to: '/me/watches' },
@@ -38,7 +38,7 @@ const menuGroups = [
   {
     title: '회사 설정',
     to: '/company',
-    bases: ['/company'],
+    bases: ['/company', '/me/follows'],
     except: [],
     items: [
       { title: '회사 프로필', to: '/company' },
@@ -52,7 +52,7 @@ const menuGroups = [
 const communityMenu = {
   title: '커뮤니티',
   to: '/posts',
-  bases: ['/posts', '/agencies'],
+  bases: ['/posts', '/agencies', '/companies'],
   except: [],
 }
 

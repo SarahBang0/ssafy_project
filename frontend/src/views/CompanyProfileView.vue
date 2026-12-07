@@ -78,7 +78,13 @@ loadRegions()
 <template>
   <v-container class="py-8">
     <div class="mb-6">
-      <h1 class="text-h5 font-weight-bold mb-1">회사 프로필</h1>
+      <div class="d-flex flex-wrap align-center justify-space-between ga-2">
+        <h1 class="text-h5 font-weight-bold mb-1">회사 프로필</h1>
+        <router-link to="/me/follows" class="ui-link text-body-2 font-weight-bold">
+          관심 기업
+          <v-icon icon="mdi-chevron-right" size="16" aria-hidden="true" />
+        </router-link>
+      </div>
       <p class="text-body-2 text-medium-emphasis">
         맞춤 공고를 고를 때 쓰여요. 대표만 수정할 수 있어요.
       </p>

@@ -8,6 +8,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { getReviews } from '@/api/reviews'
+import CompanyLink from '@/components/follow/CompanyLink.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import UiButton from '@/components/ui/UiButton.vue'
@@ -15,7 +16,7 @@ import UiEmpty from '@/components/ui/UiEmpty.vue'
 import UiSortSelect from '@/components/ui/UiSortSelect.vue'
 import UiStars from '@/components/ui/UiStars.vue'
 import { formatExactTime } from '@/utils/dateText'
-import { reviewAuthorName, reviewScore } from '@/utils/reviewText'
+import { reviewScore } from '@/utils/reviewText'
 
 const PAGE_SIZE = 20
 const FETCH_SIZE = 100
@@ -162,7 +163,7 @@ const dateOf = (item) => formatExactTime(item.createdAt)?.slice(0, 10)
           <div class="review-tab__text">
             <p>{{ item.summaryLine }}</p>
             <p class="text-caption ui-sub mt-1">
-              <slot name="author" :author="item.author">{{ reviewAuthorName(item.author) }}</slot>
+              <CompanyLink :author="item.author" />
               · {{ dateOf(item) }}
             </p>
           </div>
