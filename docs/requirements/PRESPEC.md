@@ -154,6 +154,8 @@
 - 1. `ai_question`에 `task` 칸을 더한다: `CHAT`(기본) · `CHECKLIST` (CHECK 제약). 기존 질문 접수(AI-01.7)는 `CHAT`으로 저장된다.
 - 2. 확인 순서: 401(Access 없음·만료·잘못됨·탈퇴 회원의 남은 Access) → 400(번호) → 404 `PRE_SPEC_NOT_FOUND` → 저장본이 있으면 **200** (02.3과 같은 `data`) → 그 회원의 `PENDING`·`RUNNING` 질문이 있으면 429 `AI_QUESTION_IN_PROGRESS` → 새 `ai_question`(`task=CHECKLIST`, `target_type=PRE_SPEC`, `question`은 원본 고정 문구) **202** `{questionId, status}`.
 - 3. 07 명세에 200과 202의 `data`를 적고, 03-ERD에 `task` 칸을 더한다.
+- 4. `target_no`에는 정리한 DB 번호(02.3과 같은 정리 규칙)를 저장한다. 만들기는 `PreSpecChecklistService`에 두고 회원 잠금·진행 중 확인·INSERT는 AI-01.7의 `AiQuestionMapper`를 쓴다 (지은 12/07).
+- 5. 이미 `ai_question`이 있는 DB용 `ALTER TABLE` 한 줄을 `docs/runbook/로컬-실행-초기-적재.md`에 적는다 (지은 12/07).
 
 ### FR-PRESPEC-02.5 작업자 처리·저장, 내 질문 조회에 세 칸
 - 1. `task=CHECKLIST`면 작업자가 `AiClient`로 02.2를 부른다. `CHAT`은 AI-01.8 그대로다.
