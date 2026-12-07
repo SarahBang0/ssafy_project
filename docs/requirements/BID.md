@@ -808,7 +808,7 @@
 
 ### FR-BID-05.3 `GET /api/bids/{bidNo}/changes`
 - 1. Authorization 없이 200 `{success: true, data, error: null}`.
-- 2. `data`: `bidNoticeNo`, `steps[]`(`bidNoticeOrd`·`prevBidOrd`·`changedAt`·`changes[]`), `changes[]`(`type`·`oldValue`·`newValue`), `collectedAt`. 값이 `null`이어도 키는 있다.
+- 2. `data`: `bidNoticeNo`, `steps[]`(`bidNoticeOrd`·`prevBidOrd`·`changedAt`·`changes[]`), `steps[].changes[]`(`type`·`oldValue`·`newValue`), `collectedAt`. 값이 `null`이어도 키는 있다.
 - 3. `type`은 7개 문자열 그대로. 시각은 `2026-11-11T10:00:00+09:00` 모양.
 - 4. 서비스의 404·400은 그대로 `BID_NOT_FOUND`·`INVALID_INPUT`.
 - 5. 07 명세에 절을 더한다: 필드 표, `type` 7개 표, 400·404, `steps: []`인 경우, 같은 이름의 내용만 바뀐 첨부는 알 수 없음, 변경 계산이 실패한 공고는 06.5를 다시 돌리기 전까지 「변화 없음」으로 보임.
