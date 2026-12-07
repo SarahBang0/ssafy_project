@@ -1,6 +1,6 @@
 # FR-NOTI-02.4 모두 읽음
 
-이슈 #857 · PR (미정) (02.3 위에 쌓음) · 수용 기준 [NOTI.md 「FR-NOTI-02.4」](../../requirements/NOTI.md) · 커밋 Red (미정) / Green (미정) · `--fast`
+이슈 #857 · PR (미정) (02.3 위에 쌓음) · 수용 기준 [NOTI.md 「FR-NOTI-02.4」](../../requirements/NOTI.md) · 커밋 Red `c1363ad1` / Green `0d925507` · `--fast`
 
 ## 빈틈 질문
 
@@ -22,4 +22,7 @@
 
 ## 결과
 
-(미정)
+- 테스트 7개 추가 (서비스 H2 5·컨트롤러 2, 그중 Access 없음 401은 회귀 보호), 전체 2651개 통과. 리뷰 ✅, 반려 0회, 리팩터링 제안 없음.
+- 탈퇴 확인과 KST 시각 만들기를 `checkActiveAndNow`로 묶어 02.3과 함께 쓴다 (02.3 테스트 그대로 통과).
+- Green 중 매퍼 XML 편집에서 공백 하나가 빠져 앱이 안 떴다가 되돌림 (리뷰가 `existsByIdAndMember`가 원래대로인지 확인).
+- 범위 밖: 없음.
