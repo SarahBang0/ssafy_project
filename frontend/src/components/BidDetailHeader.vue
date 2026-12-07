@@ -100,6 +100,8 @@ const preSpecText = computed(() => {
           <template v-else>{{ bid.demandAgencyName }}</template>
         </p>
       </div>
+      <!-- FR-AI-01 「AI와 분석하기」 자리 -->
+      <slot name="ai" />
 
       <v-chip
         v-if="collectedText"

@@ -13,10 +13,14 @@ import BidDetailSummary from '@/components/BidDetailSummary.vue'
 import BidChanges from '@/components/biddetail/BidChanges.vue'
 import BidDetailAnchors from '@/components/biddetail/BidDetailAnchors.vue'
 import BidQualification from '@/components/biddetail/BidQualification.vue'
+import UiButton from '@/components/ui/UiButton.vue'
 import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
 import WatchMemoLine from '@/components/watch/WatchMemoLine.vue'
+import { useChatPageTarget } from '@/composables/useChatPageTarget'
 import { useWatchToggle } from '@/composables/useWatchToggle'
 import { useAuthStore } from '@/stores/auth'
+import { useChatStore } from '@/stores/chat'
+import { bidChatTarget } from '@/utils/chatTarget'
 import { watchFailureMessage } from '@/utils/watchMessage'
 
 // 찾을 수 없음으로 보이는 오류 코드. 그 밖은 모두 오류 화면이다.
@@ -52,6 +56,11 @@ const changedAt = ref(null)
 function onChangesLoaded({ latestChangedAt }) {
   changedAt.value = latestChangedAt
 }
+
+// FR-AI-01 챗봇에 지금 보는 공고를 알려 준다
+const chat = useChatStore()
+const chatTarget = computed(() => (bid.value ? bidChatTarget(bid.value, now.value) : null))
+useChatPageTarget(() => chatTarget.value)
 
 // 요청마다 올리는 번호. 마지막 요청의 응답만 반영한다 (정한 것 30번).
 let requestSeq = 0
@@ -130,7 +139,14 @@ function onMemoUnwatched() {
       :watch-message="watchMessage"
       :changed-at="changedAt"
       @toggle-watch="onToggleWatch"
-    />
+    >
+      <template #ai>
+        <UiButton variant="primary" class="bid-detail__ai" @click="chat.showWith(chatTarget)">
+          <v-icon icon="mdi-star-four-points" size="14" class="mr-1" aria-hidden="true" />
+          AI와 분석하기
+        </UiButton>
+      </template>
+    </BidDetailHeader>
     <WatchMemoLine
       v-if="watched"
       kind="BID"

@@ -10,6 +10,7 @@ import PreSpecChecklist from '@/components/prespec/PreSpecChecklist.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import PageBody from '@/components/ui/PageBody.vue'
 import UiBack from '@/components/ui/UiBack.vue'
+import UiButton from '@/components/ui/UiButton.vue'
 import UiChip from '@/components/ui/UiChip.vue'
 import UiDday from '@/components/ui/UiDday.vue'
 import UiEmpty from '@/components/ui/UiEmpty.vue'
@@ -17,8 +18,11 @@ import UiSectionHead from '@/components/ui/UiSectionHead.vue'
 import UiStatGrid from '@/components/ui/UiStatGrid.vue'
 import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
 import WatchMemoLine from '@/components/watch/WatchMemoLine.vue'
+import { useChatPageTarget } from '@/composables/useChatPageTarget'
 import { useWatchToggle } from '@/composables/useWatchToggle'
 import { useAuthStore } from '@/stores/auth'
+import { useChatStore } from '@/stores/chat'
+import { preSpecChatTarget } from '@/utils/chatTarget'
 import { formatCollectedAt, formatDday, formatExactTime } from '@/utils/dateText'
 import { formatPrice } from '@/utils/moneyText'
 import { isWebUrl } from '@/utils/urlText'
@@ -42,6 +46,13 @@ const loginOpen = ref(false)
 const watched = computed(() =>
   watchToggle.isWatched(preSpec.value?.preSpecNo, preSpec.value?.watched),
 )
+
+// FR-AI-01 챗봇에 지금 보는 사전규격을 알려 준다
+const chat = useChatStore()
+const chatTarget = computed(() =>
+  preSpec.value ? preSpecChatTarget(preSpec.value, now.value) : null,
+)
+useChatPageTarget(() => chatTarget.value)
 
 async function load(preSpecNo) {
   const seq = ++latest
@@ -166,6 +177,10 @@ const attachments = computed(() =>
       </div>
       <div class="pre-spec-head">
         <h1 class="pre-spec-head__title">{{ preSpec.title }}</h1>
+        <UiButton variant="primary" @click="chat.showWith(chatTarget)">
+          <v-icon icon="mdi-star-four-points" size="14" class="mr-1" aria-hidden="true" />
+          AI와 분석하기
+        </UiButton>
       </div>
       <div class="d-flex flex-wrap align-center justify-space-between ga-2 mt-2 mb-4">
         <p class="font-weight-bold">{{ preSpec.demandAgencyName }}</p>
