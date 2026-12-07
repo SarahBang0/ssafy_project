@@ -839,7 +839,7 @@ Access 필요. 공고나 사전규격에 대한 질문을 접수한다. 답은 �
 
 ### AI 질문 결과 조회 `GET /api/ai/questions/{questionId}` (AI-01.9)
 
-Access 필요. 구현은 FR-AI-01.9에서 한다. 이 절은 그 응답 모양이다.
+Access 필요 (FR-AI-01.9).
 
 - 응답 200 `data`: `{ "questionId", "targetType", "targetNo", "question", "status", "answer", "citations", "notice", "docNotice", "canceled", "errorCode", "errorMessage", "collectedAt", "createdAt", "answeredAt" }`. 시각은 ISO 8601 `+09:00`.
 - `status`가 `DONE`이 아니면 `answer`·`citations`·`notice`·`docNotice`·`canceled`·`collectedAt`·`answeredAt`은 `null`이다. `FAILED`면 `errorCode`와 화면에 보일 `errorMessage`가 있다.
