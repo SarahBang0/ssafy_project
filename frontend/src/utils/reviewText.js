@@ -13,6 +13,15 @@ export function reviewScore(review) {
   return Math.round((sum / RATING_FIELDS.length) * 10) / 10
 }
 
+/**
+ * 기관의 전체 평균: 세 항목 평균(서버가 소수 한 자리로 준다)의 평균. 평균이 없으면 null.
+ */
+export function overallAverage(averages) {
+  const values = RATING_FIELDS.map((field) => averages?.[field.summaryKey])
+  if (values.some((value) => value === null || value === undefined)) return null
+  return Math.round((values.reduce((sum, value) => sum + value, 0) / values.length) * 10) / 10
+}
+
 /** 글쓴 회사 이름. 탈퇴한 회원이면 「탈퇴한 회원」. */
 export function reviewAuthorName(author) {
   return author?.withdrawn ? '탈퇴한 회원' : (author?.companyName ?? '')
