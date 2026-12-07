@@ -76,6 +76,10 @@
 48. 429 `AI_QUESTION_IN_PROGRESS`는 기다리는 질문 번호를 `error.details.questionId`로 준다. 화면을 새로고침해도 그 번호로 이어서 기다릴 수 있다 (기관 리뷰 409 `details.reviewId`와 같은 방식) (지은, 01.7 TDD 때).
 49. 동시 접수(정한 것 19번)는 H2에서 스레드 2개 테스트로 보고, 로컬 MySQL에서 한 번 돌려 TDD 기록에 남긴다. 대소문자 구분 비교(22번)도 그때 함께 본다 (지은, 01.7 TDD 때).
 50. 정한 것 47번의 `question` 칼럼은 `VARCHAR(1000)`으로 둔다. 테스트 DB H2는 VARCHAR 길이를 UTF-16 단위로 세서 이모지 포함 500자(코드포인트)가 `VARCHAR(500)`에 안 들어간다. 500자 규칙은 서비스의 코드포인트 검사가 지키고 칼럼은 여유다 (지은, 01.7 Green 때).
+51. 작업자는 스레드 3개짜리 일꾼 풀과 「빈 자리 수」를 둔다. 1초마다 빈 자리 수만큼만 `PENDING`을 가져가고, 끝나면(성공·실패·예외 모두) `finally`에서 자리를 돌려준다. 테스트는 「한 번 돌기」 메서드를 직접 부르고 가짜 `AiClient`로 멈춰 두기·실패를 만든다 (지은, 01.8 TDD 때).
+52. `DONE`일 때 `answer_json`은 AI 서버 답 4칸 `{answer, citations[{n,title,location,url}], notice, docNotice}`를 JSON 문자열로 저장한다. 01.9는 이것을 그대로 읽는다 (지은, 01.8 TDD 때).
+53. AI 서버가 답했어도 `DONE`으로 바꾸기 직전 대상(공고·사전규격)이 DB에 없으면 `FAILED` `TARGET_NOT_FOUND`로 둔다. 기준 시각 없이 답을 보여 주지 않는다 (지은, 01.8 TDD 때).
+54. 켤 때 복구는 작업자 설정(`AiQuestionWorkerConfig`)이 작업자 빈을 만들기 전에 부른다. 빈 만들기는 예약 작업 시작보다 항상 앞이라 「복구 뒤 작업자」가 저절로 지켜진다. 복구 실패는 잡아서 로그만 남긴다. 작업자를 끄면(`ai.worker.enabled=false`) 복구도 안 돈다 (처리할 주체가 없어 상관없음) (지은, 01.12 TDD 때).
 
 ### FR-AI-01.1 AI 서버 뼈대
 - 1. `GET /health`는 키 없이 200 `{"status":"ok"}`다.
