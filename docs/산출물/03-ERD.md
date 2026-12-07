@@ -31,6 +31,7 @@
 | 공공데이터 | `bid_license_limit` | 공고 차수의 면허 제한 한 행 (FR-DATA-07.4). group_no(묶음)·limit_no(순번), license_code(`0036`처럼 앞 0이 있어 문자열)·license_name·permitted_industries(대신 인정 업종, TEXT) 모두 NULL 가능, registered_at, collected_at. FK 없음, 저장 방식은 `bid_region_limit`과 같다 | UK (bid_no, bid_ord, group_no, limit_no) |
 | 공공데이터 | `agency` | 수요기관 (FR-REVIEW-01.1, D-88 1번). 공고를 받을 때 새 코드만 넣고 이미 있는 코드는 이름도 바꾸지 않음(처음 이름). 이름이 없으면 코드로 채움. code는 `utf8mb4_bin`(대소문자를 구분), 기관 저장이 실패해도 공고 저장은 성공 | UK code |
 | 공공데이터 | `pre_spec` | 사전규격. `bid_notice_nos`가 있으면 맞춤에서 숨김 (D-27), `raw_json` | PK pre_spec_no |
+| 계산 | `pre_spec_checklist` | 사전규격 체크리스트 저장본 (FR-PRESPEC-02.3). pre_spec_no가 PK, result_json(JSON, sections·citations·notice), made_at(KST). **FK 없음**: pre_spec_no는 `utf8mb4_bin`(대소문자를 구분)이라 기본 콜레이션인 `pre_spec`과 달라 FK를 걸 수 없다. 만들기(02.4)는 사전규격 404를 확인한 뒤에만 저장한다 | PK pre_spec_no |
 | 사용자 파생 | `watch` | 찜 = 보드 카드. bid_no·pre_spec_no 중 하나 이상 (CHECK), status 5칸 + 포기 시각 `gave_up_at` (D-30, PR #37 리뷰) | UK (company, bid_no), (company, pre_spec_no) |
 | 사용자 파생 | `plan_checklist_item` | 준비 체크리스트 (FR-PLAN-02) | FK watch |
 | 사용자 파생 | `post` | 게시판 글 (FR-BOARD-01.1). member_id FK(쓴 회원), category `FREE`·`QUESTION`·`BID_TALK`(CHECK), title 100자, content TEXT. created_at·updated_at은 DEFAULT·ON UPDATE 없이 서버가 주입한 KST 시각(초 미만 자름). 지우면 행을 완전히 지우고 댓글은 `post_id` FK `ON DELETE CASCADE`로 함께 지움(BOARD-04). 글쓴이의 회사명은 읽을 때 member→company로 따라가고 저장하지 않음. 목록 정렬 인덱스 `idx_post_created_at (created_at, id)`(BOARD-02.1), 본문 검색용 인덱스는 두지 않음(BOARD-02 정한 것 8번) | FK member |
