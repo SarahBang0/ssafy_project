@@ -1,0 +1,121 @@
+import os
+import re
+import threading
+from pathlib import Path
+
+from app.rag import Citation, RagResult
+
+DOC_NOTICE = "읽을 수 있는 공고서가 없어 공고 정보만 보고 답했어요."
+
+META_TITLE = "공고 정보"
+GLOSSARY_TITLE = "용어 설명"
+ATTACHMENT_TITLE = "공고 첨부"
+
+_NUMBER = re.compile(r"\d+")
+
+
+def _renumber(answer: str, order: list[int]) -> str:
+    """답 속 [근거 n]의 n을 처음 나온 순서(order)대로 1부터 다시 매긴다."""
+    from bid_rag.citations import PATTERN
+
+    new_no = {old: i for i, old in enumerate(order, start=1)}
+    return PATTERN.sub(lambda m: _NUMBER.sub(lambda d: str(new_no.get(int(d.group(0)), d.group(0))), m.group(0)), answer)
+
+
+def _citation(ev, detail_url: str) -> Citation:
+    if ev.scope == "meta":
+        return Citation(META_TITLE, "", detail_url or None)
+    if ev.scope == "glossary":
+        return Citation(GLOSSARY_TITLE, ev.doc_title, None)
+    return Citation(ev.doc_title or ATTACHMENT_TITLE, f"{ev.page}쪽", ev.source_url or None)
+
+
+class _BoundRetriever:
+    """질문 때 만든 공고 정보 근거를 Retriever에 붙여 그래프가 부르는 모양으로 맞춘다."""
+
+    def __init__(self, retriever, meta):
+        self._retriever = retriever
+        self._meta = meta
+
+    def retrieve(self, bid_no, question, search_type=None):
+        return self._retriever.retrieve(bid_no, question, search_type, meta=self._meta)
+
+
+class BidAdapter:
+    """원본 공고 RAG(bid_rag)를 RagFn 모양으로 감싼다."""
+
+    def __init__(self, reader, *, data_dir, llm=None, embeddings=None, http_get=None, sleep=None, env=None):
+        self._reader = reader
+        self._data_dir = Path(data_dir)
+        self._llm = llm
+        self._embeddings = embeddings
+        self._http_get = http_get
+        self._sleep = sleep
+        self._env = os.environ if env is None else env
+        self._ready = None
+        self._init_lock = threading.Lock()
+        self._bid_locks: dict[str, threading.Lock] = {}
+
+    def _setup(self):
+        """LLM·임베딩·저장소·수집기는 처음 질문 때 만든다 (앱을 켤 때 네트워크·폴더를 건드리지 않는다)."""
+        with self._init_lock:
+            if self._ready is None:
+                from bid_rag import config
+                from bid_rag.collector import Collector
+                from bid_rag.doc_fetcher import DocFetcher
+                from bid_rag.llm import make_llm
+                from bid_rag.retriever import Retriever
+                from bid_rag.store import BID_DOCS, make_embeddings, open_collection
+
+                key, base_url = self._env.get("GMS_KEY"), self._env.get("GMS_BASE_URL")
+                llm = self._llm or make_llm(config.CHAT_MODEL, key, base_url, config.LLM_TEMPERATURE,
+                                            config.LLM_TIMEOUT_SEC, config.LLM_RETRIES)
+                embeddings = self._embeddings or make_embeddings(config.EMBED_MODEL, key, base_url)
+                store = open_collection(BID_DOCS, embeddings, config.EMBED_MODEL, self._data_dir / "chroma")
+                fetcher = DocFetcher(self._data_dir / "cache", timeout=config.DOWNLOAD_TIMEOUT_SEC,
+                                     retries=config.DOWNLOAD_RETRIES, min_interval=config.DOWNLOAD_MIN_INTERVAL_SEC,
+                                     http_get=self._http_get, sleep=self._sleep)
+                collector = Collector(llm, fetcher, store, self._data_dir / "collect_log.json", config.CHUNK_CFG)
+                self._ready = (llm, collector, Retriever(store, config.RETRIEVE_CFG))
+            return self._ready
+
+    def _lock_for(self, bid_no: str) -> threading.Lock:
+        with self._init_lock:
+            return self._bid_locks.setdefault(bid_no, threading.Lock())
+
+    def __call__(self, target_no: str, question: str) -> RagResult:
+        from bid_rag.bid_fields import normalize_bid
+        from bid_rag.citations import cited_numbers
+        from bid_rag.graph import build_graph
+        from bid_rag.item_text import build_item_text
+        from bid_rag.retriever import Evidence
+
+        target = self._reader.read_bid(target_no)  # TargetNotFound는 그대로 올린다
+        bid = normalize_bid(target.raw or {"bidNtceNo": target.bid_no})
+        bid["bid_no"] = bid["bid_no"] or target.bid_no
+        bid["title"] = bid["title"] or target.title
+        llm, collector, retriever = self._setup()
+
+        # 같은 공고의 내려받기·색인은 한 번에 하나만 (먼저 끝난 쪽이 만든 색인을 다음 질문이 그대로 쓴다)
+        with self._lock_for(target_no):
+            collector.collect(target_no, bid["attachments"], question)
+        notice_indexed = any(
+            a["doc_type"] == "공고서" and a["ext"] == "pdf" and a["url"] and not a["is_noise"]
+            and collector.log.has_doc(target_no, a["doc_id"])
+            for a in bid["attachments"]
+        )
+
+        meta = Evidence(id=f"META:{target_no}", text=build_item_text(bid), scope="meta",
+                        source_type="공고 메타데이터")
+        state = build_graph(_BoundRetriever(retriever, meta), llm).invoke(
+            {"bid_no": target_no, "question": question})
+
+        evidence = state.get("evidence", [])
+        answer = state["answer"]
+        order = cited_numbers(answer, len(evidence)) if state.get("citations") else []
+        citations = [_citation(evidence[n - 1], bid["detail_url"]) for n in order]
+        return RagResult(
+            answer=_renumber(answer, order) if order else answer,
+            citations=citations,
+            doc_notice=None if notice_indexed else DOC_NOTICE,
+        )

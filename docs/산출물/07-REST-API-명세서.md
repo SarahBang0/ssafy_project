@@ -805,6 +805,26 @@ Access 필요. 로그인한 회원이 팔로우를 취소한다. 없는 회사·
 - 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 번호가 숫자가 아니거나 Long을 넘음 400 `INVALID_INPUT`.
 - 확인 순서: Access 없음·만료 401 → 번호가 숫자 아님 400 → 탈퇴한 회원 401 → 삭제 → 200.
 
+### AI 질문 접수 `POST /api/ai/questions` (AI-01.7)
+
+Access 필요. 공고나 사전규격에 대한 질문을 접수한다. 답은 바로 오지 않고, 접수 뒤 결과 조회로 받는다.
+
+- 요청: `{ "targetType": "BID", "targetNo": "R26BK001", "question": "참가 자격이 어떻게 되나요?" }`. `targetType`은 `BID`·`PRE_SPEC` 두 값만(대소문자 그대로). `targetNo`는 받은 그대로 1~40자(공백도 그대로). `question`은 앞뒤 공백을 빼고 저장하며 뺀 뒤 1~500자(코드포인트).
+- 응답 202 `data`: `{ "questionId": 12, "status": "PENDING" }`.
+- 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 입력이 틀림 400 `INVALID_INPUT`(「질문은 1~500자로 써 주세요」·「대상 종류가 올바르지 않아요」·「대상 번호가 올바르지 않아요」), 없는 공고 404 `BID_NOT_FOUND`, 없는 사전규격 404 `PRE_SPEC_NOT_FOUND`(번호는 대소문자까지 그대로 비교), 답을 기다리는 질문이 있음 429 `AI_QUESTION_IN_PROGRESS` 「답을 기다리는 질문이 있어요. 답이 나온 뒤 다시 물어봐 주세요」(`error.details.questionId`에 기다리는 질문 번호).
+- 확인 순서: 401 → 400 → 404 → 429. 같은 회원이 동시에 보내도 행은 하나이고 나머지는 429다.
+- 폴링: 202를 받으면 `GET /api/ai/questions/{questionId}`를 **2초마다** 불러 `status`가 `DONE`이나 `FAILED`가 될 때까지 기다린다.
+
+### AI 질문 결과 조회 `GET /api/ai/questions/{questionId}` (AI-01.9)
+
+Access 필요 (FR-AI-01.9).
+
+- 응답 200 `data`: `{ "questionId", "targetType", "targetNo", "question", "status", "answer", "citations", "notice", "docNotice", "canceled", "errorCode", "errorMessage", "collectedAt", "createdAt", "answeredAt" }`. 시각은 ISO 8601 `+09:00`.
+- `status`가 `DONE`이 아니면 `answer`·`citations`·`notice`·`docNotice`·`canceled`·`collectedAt`·`answeredAt`은 `null`이다. `FAILED`면 `errorCode`와 화면에 보일 `errorMessage`가 있다.
+- `canceled`는 공고(`BID`)일 때만 `true`/`false`, 사전규격이면 `null`이다.
+- 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 남의 질문·없는 번호(`0`·`-1` 포함)·접수 뒤 168시간 이상 지난 질문 404 `AI_QUESTION_NOT_FOUND`(행이 남아 있어도 시간으로 판정), 번호가 숫자가 아니거나 Long을 넘음 400 `INVALID_INPUT`.
+- 폴링은 2초마다 한다 (접수 절).
+
 ## 할 일
 
 - [ ] 1차 행마다 요청·응답 필드 채우기 (화면 설계서와 함께). 회사·조건·맞춤·공고 카드는 「1차 응답 필드」에 채움 (D-28). 찜·보드는 「찜·보드」에 채움 (예진, D-37). 인증은 「로그인·재발급·로그아웃」에 채움 (USER-02). 남은 것: 회원·검색 (홈은 D-51, 상세는 FR-BID-03.4)

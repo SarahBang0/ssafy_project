@@ -62,6 +62,25 @@
 34. 사전규격 메타 근거는 질문 때 DB 행(01.3)으로 바로 만든다. 메타 전체 색인(`index_meta.py`)과 전체 목록이 필요한 재공개 계산(`load_items`·`republish_count`)은 뺀다 (지은, 01.5 TDD 때).
 35. AI 서버 데이터는 `AI_DATA_DIR` 한 곳(배포 때 볼륨 하나) 아래 흐름별 하위 폴더(`prespec/`·`bid/`)에 둔다. 값이 없으면 `ai/server/data`. 채팅 모델은 흐름마다 코드에 고정한다(사전규격 `gpt-6-luna`). `.env` 읽기(`load_dotenv`)와 흐름별 `CHROMA_DIR`·`CHAT_MODEL` 환경변수는 쓰지 않는다 (지은, 01.5 TDD 때).
 36. 원본 근거의 `loc`이 없으면 `location`은 빈 문자열, `url`이 빈 문자열이면 `null`이다. `doc_notice`가 빈 문자열이면 `null`이다 (작은 선택).
+37. 공고 흐름은 원본의 「공통 규정」(스냅샷 전체 공고의 계약예규 PDF 모음)과 그것에만 쓰던 프롬프트1(법령 검색어)을 뺀다. 그 공고에 붙은 첨부만 근거다. AI 서버는 공고 한 건만 읽기 때문이다(01.3). DB에서 전체 첨부를 읽는 안은 backlog (지은, 01.4 TDD 때).
+38. 공고 흐름의 PDF 글자 추출은 원본 PyMuPDF(AGPL, 새 라이브러리) 대신 이미 있는 pypdf로 한다 (지은, 01.4 TDD 때).
+39. 공고 흐름은 PDF만 읽는다. 공고서 PDF가 없거나(HWP만·첨부 없음) 못 내려받거나 못 읽으면 `docNotice`는 「읽을 수 있는 공고서가 없어 공고 정보만 보고 답했어요.」이다. 공고서가 아닌 첨부가 실패하면 로그만 남긴다. HWP 읽기는 두 흐름 공통 모듈 backlog(정한 것 2번)와 함께 (지은, 01.4 TDD 때. 문구는 사전규격에 맞춘 작은 선택).
+40. 공고 흐름 근거: 공고 정보는 title 「공고 정보」·location 빈 문자열·url 상세 주소(`bidNtceDtlUrl`, 없으면 `null`), 첨부는 파일 이름(없으면 「공고 첨부」)·「n쪽」·첨부 주소, 용어 설명은 「용어 설명」·출처·`null`. 답 본문의 `[근거 n]`은 처음 나온 순서로 1부터 다시 매겨 `citations` 순서와 맞춘다 (작은 선택).
+41. 같은 공고의 내려받기·색인은 잠금으로 한 번에 하나만 한다. 작업자가 3개를 동시에 처리해서다(01.8) (작은 선택).
+42. 원본 로그 중 답 내용을 남기던 것(단정 문장 다시 쓰기, 인용 없는 답 차단)은 내용 없이 남긴다 (정한 것 18번, 작은 선택).
+43. 공고 흐름의 채팅 모델 `gpt-4.1-mini`, 임베딩 `text-embedding-3-small`, LLM 제한 12초·재시도 2번은 원본 그대로 코드에 고정한다. 데이터는 `AI_DATA_DIR/bid/`. 용어 사전을 읽는 PyYAML은 langchain-core가 이미 설치하는 6.0.4를 `requirements.txt`에 적는다 (작은 선택).
+44. Spring `AiClient` 실패는 전용 `AiCallException`(코드 `AI_TIMEOUT`·`AI_UNAVAILABLE`·`AI_FAILED`·`TARGET_NOT_FOUND`)이다. 화면 응답용 `ErrorCode`와 섞지 않는다. 200인데 본문이 JSON이 아니거나 `answer`가 없으면 `AI_FAILED`, 5xx는 본문 `code`가 `AI_FAILED`면 상태 번호와 관계없이 `AI_FAILED`, 아니면 `AI_UNAVAILABLE` (지은, 01.6 TDD 때).
+45. `AI_BASE_URL`·`AI_INTERNAL_KEY`가 비어도 Spring은 켜진다. 부를 때 요청하지 않고 `AI_UNAVAILABLE`, 로그 「AI 서버 설정이 비어 있어요」 (구글 로그인과 같은 방식) (지은, 01.6 TDD 때).
+46. 「확인 필요」의 프롬프트 위치 규칙은 이 FR에서 고치지 않고, 따로 하네스 PR로 `backend/CLAUDE.md`에 「AI 서버(Python) 프롬프트는 `ai/server` 안」 한 줄을 더해 예진 리뷰를 받는다 (지은, 01.6 TDD 때).
+47. `ai_question` 칼럼: `id` BIGINT 자동 증가, `member_id` BIGINT FK(ON DELETE CASCADE), `target_type` VARCHAR(10) CHECK(`BID`·`PRE_SPEC`), `target_no` VARCHAR(40), `question` VARCHAR(500)(utf8mb4), `status` VARCHAR(10) CHECK 네 값, `answer_json` MEDIUMTEXT(JSON 문자열, H2와 같게 동작하도록 JSON 타입은 안 씀), `error_code` VARCHAR(30), `canceled` BOOLEAN, `collected_at`·`created_at`·`started_at`·`finished_at` DATETIME(KST), 색인 `(member_id, status)`·`(status, created_at)` (지은, 01.7 TDD 때).
+48. 429 `AI_QUESTION_IN_PROGRESS`는 기다리는 질문 번호를 `error.details.questionId`로 준다. 화면을 새로고침해도 그 번호로 이어서 기다릴 수 있다 (기관 리뷰 409 `details.reviewId`와 같은 방식) (지은, 01.7 TDD 때).
+49. 동시 접수(정한 것 19번)는 H2에서 스레드 2개 테스트로 보고, 로컬 MySQL에서 한 번 돌려 TDD 기록에 남긴다. 대소문자 구분 비교(22번)도 그때 함께 본다 (지은, 01.7 TDD 때).
+50. 정한 것 47번의 `question` 칼럼은 `VARCHAR(1000)`으로 둔다. 테스트 DB H2는 VARCHAR 길이를 UTF-16 단위로 세서 이모지 포함 500자(코드포인트)가 `VARCHAR(500)`에 안 들어간다. 500자 규칙은 서비스의 코드포인트 검사가 지키고 칼럼은 여유다 (지은, 01.7 Green 때).
+51. 작업자는 스레드 3개짜리 일꾼 풀과 「빈 자리 수」를 둔다. 1초마다 빈 자리 수만큼만 `PENDING`을 가져가고, 끝나면(성공·실패·예외 모두) `finally`에서 자리를 돌려준다. 테스트는 「한 번 돌기」 메서드를 직접 부르고 가짜 `AiClient`로 멈춰 두기·실패를 만든다 (지은, 01.8 TDD 때).
+52. `DONE`일 때 `answer_json`은 AI 서버 답 4칸 `{answer, citations[{n,title,location,url}], notice, docNotice}`를 JSON 문자열로 저장한다. 01.9는 이것을 그대로 읽는다 (지은, 01.8 TDD 때).
+53. AI 서버가 답했어도 `DONE`으로 바꾸기 직전 대상(공고·사전규격)이 DB에 없으면 `FAILED` `TARGET_NOT_FOUND`로 둔다. 기준 시각 없이 답을 보여 주지 않는다 (지은, 01.8 TDD 때).
+54. 켤 때 복구는 작업자 설정(`AiQuestionWorkerConfig`)이 작업자 빈을 만들기 전에 부른다. 빈 만들기는 예약 작업 시작보다 항상 앞이라 「복구 뒤 작업자」가 저절로 지켜진다. 복구 실패는 잡아서 로그만 남긴다. 작업자를 끄면(`ai.worker.enabled=false`) 복구도 안 돈다 (처리할 주체가 없어 상관없음) (지은, 01.12 TDD 때).
+55. 7일 지난 질문 정리(01.10)는 작업자와 같은 설정 `ai.worker.enabled`로 켜고 끈다. 켤 때 정리는 복구(54)처럼 작업자 설정이 빈을 만들 때 부르고, 실패하면 로그만 남긴다 (지은, 01.10 TDD 때).
 
 ### FR-AI-01.1 AI 서버 뼈대
 - 1. `GET /health`는 키 없이 200 `{"status":"ok"}`다.
@@ -176,4 +195,4 @@
 - ~~사전규격 원문 필드 이름이 원본과 레포에서 같은지~~ → 12/05 샘플(`docs/samples/prespec/…20260907-day.json`)로 확인: 원본이 쓰는 `bfSpecRgstNo`·`prdctClsfcNoNm`·`orderInsttNm`·`rlDminsttNm`·`specDocFileUrl1~5`가 모두 있다.
 - GMS 키 하나로 두 흐름을 부를 때 속도 제한이 있는지, 두 흐름의 채팅 모델(`gpt-4.1-mini` / `gpt-6-luna`)을 하나로 맞출지 (01.4 뒤 실제로 한 번 돌려 보고).
 - EC2 디스크에 색인·내려받은 문서가 얼마나 쌓이는지와 지울 규칙 (01.11).
-- `backend/CLAUDE.md`의 「프롬프트는 `resources/prompts/`」 규칙: 이 FR의 프롬프트는 AI 서버(Python)에 있다. 규칙 문구를 고칠지 (01.6 때).
+- ~~`backend/CLAUDE.md`의 「프롬프트는 `resources/prompts/`」 규칙: 이 FR의 프롬프트는 AI 서버(Python)에 있다. 규칙 문구를 고칠지 (01.6 때).~~ → 정한 것 46번 (따로 하네스 PR).

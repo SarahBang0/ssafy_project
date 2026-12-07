@@ -38,6 +38,7 @@
 | 사용자 파생 | `comment` | 게시판 댓글·답글 (FR-BOARD-04.1). post_id FK(`ON DELETE CASCADE`), parent_id NULL이면 최상위·아니면 `comment.id` FK(`ON DELETE CASCADE`, 답글은 한 단계), member_id FK(쓴 회원), content TEXT, deleted_at NULL(지운 자리 표시, 04.6). created_at·updated_at은 `post`처럼 DEFAULT·ON UPDATE 없이 서버가 주입한 KST 시각. 인덱스 `idx_comment_post_parent (post_id, parent_id, created_at, id)`·`idx_comment_parent (parent_id, created_at, id)`. 글쓴이의 회사명은 읽을 때 member→company로 따라가고 저장하지 않음 | FK post, comment(parent), member |
 | 사용자 파생 | `follow` | 회원이 회사를 팔로우한 한 건 (FR-FOLLOW-01.1, D-80 5번). member_id FK(팔로우한 회원), company_id FK(받는 회사), created_at은 서버가 주입한 KST 시각. `ON DELETE` 없음: 회원·회사는 탈퇴해도 행을 지우지 않고(FR-USER-09.3·09.4) 팔로우 행도 남긴다. 팔로워 수는 ACTIVE 회원의 행만 센다. 인덱스 `idx_follow_company (company_id)` | UK (member_id, company_id), FK member, company |
 | 사용자 파생 | `agency_review` | 회원이 기관에 쓴 리뷰 (FR-REVIEW-02.1, D-88). agency_id FK, member_id FK(쓴 회원), 별점 rating_change·rating_payment·rating_communication TINYINT CHECK 1~5, content TEXT(앞뒤 공백을 뺀 1~1,000자). created_at·updated_at은 `post`처럼 DEFAULT·ON UPDATE 없이 서버가 주입한 KST 시각. 회원이 탈퇴해도 행을 남김. 글쓴이의 회사명은 읽을 때 member→company로 따라감 | UK (member_id, agency_id), FK agency, member |
+| 사용자 파생 | `ai_question` | 회원이 공고·사전규격에 한 AI 질문과 그 처리 결과 (FR-AI-01.7). member_id FK(`ON DELETE CASCADE`), target_type `BID`·`PRE_SPEC`(CHECK), target_no VARCHAR(40), question VARCHAR(1000)(서비스가 앞뒤 공백을 뺀 코드포인트 1~500자를 검사하고, H2가 UTF-16으로 세므로 칼럼은 여유), status `PENDING`·`RUNNING`·`DONE`·`FAILED`(CHECK). answer_json MEDIUMTEXT·error_code·canceled·collected_at·started_at·finished_at은 NULL(처리 뒤 채움). created_at은 서버가 주입한 KST 시각. 인덱스 `idx_ai_question_member_status (member_id, status)`·`idx_ai_question_status_created (status, created_at)` | FK member |
 | 운영 | `collect_log` | 수집 이력. job_type BID/PRE_SPEC/BID_LIMIT, 다음 구간 = 마지막 SUCCESS range_end | |
 
 ## 5회차 DDL (MVP 10개, 2026-10-29)
@@ -77,6 +78,7 @@
 | 지역·면허 제한 | `bid_region_limit`, `bid_license_limit` | 공공데이터 | 2 |
 | 변경 추적 | `bid_change` | 계산 | 2 |
 | 알림 | `notification` (UK 회원·대상·종류) | 계산 | 2 |
+| AI 질문 | `ai_question` (FR-AI-01.7) | 사용자 파생 | 2 |
 | AI 요약 | (Should) `ai_summary` | 계산 | 2 |
 
 ## 다른 점 → 정함

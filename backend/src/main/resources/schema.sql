@@ -368,6 +368,29 @@ CREATE TABLE IF NOT EXISTS agency_review (
     CONSTRAINT uk_agency_review_member_agency UNIQUE (member_id, agency_id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
+-- AI 질문 (FR-AI-01.7). 접수 때 PENDING으로 넣고, 답 만들기는 다른 세부가 상태를 바꾼다. 회원 삭제 때 같이 지운다.
+CREATE TABLE IF NOT EXISTS ai_question (
+    id           BIGINT       NOT NULL AUTO_INCREMENT,
+    member_id    BIGINT       NOT NULL,
+    target_type  VARCHAR(10)  NOT NULL COMMENT 'BID 공고 / PRE_SPEC 사전규격',
+    target_no    VARCHAR(40)  NOT NULL COMMENT '대상 번호 (공고 bid_no 또는 사전규격 pre_spec_no)',
+    question     VARCHAR(1000) NOT NULL COMMENT '코드포인트 500자는 서비스가 검사. H2가 UTF-16으로 세서 여유',
+    status       VARCHAR(10)  NOT NULL COMMENT 'PENDING 접수 / RUNNING 처리 중 / DONE 완료 / FAILED 실패',
+    answer_json  MEDIUMTEXT   NULL COMMENT '완료한 답 (JSON)',
+    error_code   VARCHAR(30)  NULL COMMENT '실패 이유 코드',
+    canceled     BOOLEAN      NULL COMMENT '답한 시점에 공고가 취소공고였는지. 사전규격은 NULL (정한 것 21)',
+    collected_at DATETIME     NULL COMMENT '답에 쓴 자료의 기준 시각',
+    created_at   DATETIME     NOT NULL COMMENT '접수 시각 (KST)',
+    started_at   DATETIME     NULL COMMENT '처리 시작 시각',
+    finished_at  DATETIME     NULL COMMENT '처리 끝 시각',
+    PRIMARY KEY (id),
+    CONSTRAINT fk_ai_question_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE,
+    CONSTRAINT ck_ai_question_type CHECK (target_type IN ('BID', 'PRE_SPEC')),
+    CONSTRAINT ck_ai_question_status CHECK (status IN ('PENDING', 'RUNNING', 'DONE', 'FAILED')),
+    INDEX idx_ai_question_member_status (member_id, status),
+    INDEX idx_ai_question_status_created (status, created_at)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
 -- 사전규격 체크리스트 저장본 (FR-PRESPEC-02.3). 한 사전규격에 한 행. 번호 칸은 pre_spec과 달리 utf8mb4_bin으로 대소문자를 구분한다 (콜레이션이 달라 pre_spec에 FK를 걸지 않는다).
 -- FK를 두지 않는다: 만들기(02.5)는 사전규격이 있는 걸 확인한 뒤에만 저장한다.
 CREATE TABLE IF NOT EXISTS pre_spec_checklist (
