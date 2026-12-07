@@ -1,5 +1,5 @@
 # FR-BID-05.3 `GET /api/bids/{bidNo}/changes`
-이슈 #821 · PR (미정, FR-BID-05.2 위에 쌓음) · 수용 기준 [BID.md 「FR-BID-05.3」](../../requirements/BID.md) · Red (미정) / Green (미정) · `--fast` (지은 12/07 「BID-05.1~05.5 순서대로 TDD, PR은 마지막에 승인」)
+이슈 #821 · PR (미정, FR-BID-05.2 위에 쌓음) · 수용 기준 [BID.md 「FR-BID-05.3」](../../requirements/BID.md) · Red `2bfeeab6` / Green `1e3e9a4a` · `--fast` (지은 12/07 「BID-05.1~05.5 순서대로 TDD, PR은 마지막에 승인」)
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-07)
 사람에게 물을 빈틈은 없었다. 지휘자가 정한 것 (다르게 하려면 말해 주세요):
@@ -14,3 +14,6 @@
 | 3 | 경계 | `steps: []` | `data.steps` 빈 배열 |
 | 4 | 예외 | 서비스가 `BID_NOT_FOUND` / `INVALID_INPUT` | 404·400과 그 코드 |
 | 5 | 정상 (보안 통합) | 실제 보안 설정으로 토큰 없이 GET | 401이 아님 (공개) |
+
+## 결과
+새 테스트 6개(컨트롤러 5: 케이스 4는 404·400 둘로 · 보안 통합 1), 모두 처음에는 401로 실패. 보안 설정을 고쳐 전체 백엔드 2,605 통과·spotlessCheck 통과 · 리뷰 ✅ 반려 0회 · 리뷰 제안(07 `changedAt` 설명에 `registered_at`·`null`)은 적용 · 범위 밖 없음
