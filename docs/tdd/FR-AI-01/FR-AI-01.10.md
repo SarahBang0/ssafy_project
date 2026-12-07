@@ -1,6 +1,6 @@
 # FR-AI-01.10 7일 지난 질문 정리
 
-이슈 #786 · PR (미정) (01.9 위에 쌓음) · 수용 기준 [AI.md 「FR-AI-01.10」](../../requirements/AI.md) · 결정 D-89 · 커밋 Red (미정) / Green (미정) · `--fast`
+이슈 #786 · PR (미정) (01.9 위에 쌓음) · 수용 기준 [AI.md 「FR-AI-01.10」](../../requirements/AI.md) · 결정 D-89 · 커밋 Red `58bc43a2` / Green `2945e0cd` · `--fast`
 
 ## 빈틈 질문
 
@@ -24,4 +24,7 @@
 
 ## 결과
 
-(미정)
+- 테스트 6개 추가 (H2 정리 3·설정 단위 3), 전체 2579개 통과. 리뷰 ✅, 반려 1회(Red 껍데기 매퍼 메서드 `deleteOlderThan`이 Green 뒤에도 남음 → 지움, 실제 메서드는 `deleteCreatedAtOrBefore`).
+- 리팩터링 제안(정리의 168과 01.9 `RETENTION`을 한 상수로)은 안 함.
+- 막힌 것: implementer와 reviewer가 같은 폴더에서 테스트를 동시에 돌려 `build/test-results` 잠금 → implementer가 남은 테스트 java 프로세스를 끝내 reviewer 전체 테스트가 exit -1로 끝남. 재리뷰는 혼자 돌려 통과.
+- 범위 밖: 없음.
