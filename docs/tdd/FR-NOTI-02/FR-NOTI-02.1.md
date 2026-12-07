@@ -1,6 +1,6 @@
 # FR-NOTI-02.1 내 알림 목록
 
-이슈 #854 · PR (미정) (01.1 위에 쌓음) · 수용 기준 [NOTI.md 「FR-NOTI-02.1」](../../requirements/NOTI.md) · 커밋 Red (미정) / Green (미정) · `--fast`
+이슈 #854 · PR (미정) (01.1 위에 쌓음) · 수용 기준 [NOTI.md 「FR-NOTI-02.1」](../../requirements/NOTI.md) · 커밋 Red `60e11870` / Green `978c42bc` · `--fast`
 
 ## 빈틈 질문
 
@@ -24,4 +24,7 @@
 
 ## 결과
 
-(미정)
+- 테스트 10개 추가 (서비스 H2 7·컨트롤러 3, 그중 Access 없음 401은 회귀 보호), 전체 2629개 통과. 리뷰 ✅, 반려 0회, 리팩터링 제안 없음.
+- title의 글 번호 비교(`CAST(link_id AS SIGNED)`)는 `COMMENT_NEW` 분기 안에서만 돈다. H2와 코드로만 확인, 실제 MySQL은 안 돌려 봄.
+- 매퍼 생성자 매핑은 javaType `_long`·`_boolean`이어야 한다 (`long`이면 래퍼로 풀려 NoSuchMethodException).
+- 범위 밖: 없음.
