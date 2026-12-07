@@ -722,6 +722,43 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 }
 ```
 
+### 사전규격 체크리스트 조회 `GET /api/pre-specs/{preSpecNo}/checklist` (PRESPEC-02.3)
+
+비로그인 공개. 저장된 체크리스트를 읽기만 한다 (만들기는 PRESPEC-02.4). 근거: `docs/tdd/FR-PRESPEC-02/FR-PRESPEC-02.3.md`.
+
+- 경로 값: 사전규격 상세와 같이 앞뒤 공백을 지우고 대문자로 바꿔 찾는다.
+- 오류: 비었거나 정리 후 20자를 넘으면 400 `INVALID_INPUT`, 없는 사전규격이면 404 `PRE_SPEC_NOT_FOUND`.
+- 저장본이 아직 없으면 200에 `checklist: null`이다.
+
+| 필드 | 타입 | 뜻 | null 가능 |
+|---|---|---|---|
+| `preSpecNo` | string | DB의 사전규격등록번호 | 아니오 |
+| `checklist` | object \| null | 저장된 체크리스트. 없으면 `null` | 예 |
+| `checklist.sections` | `{ name: string, items: string[] }[]` | 제출 서류·투입 인력·수행 실적 세 칸. 항목이 없으면 `items: []` | 아니오 |
+| `checklist.citations` | `{ n: number, title: string, location: string, url: string \| null }[]` | 근거 목록 | 아니오 |
+| `checklist.notice` | string \| null | 안내 문구 | 예 |
+| `checklist.madeAt` | string | 만든 시각 (+09:00) | 아니오 |
+
+```json
+{
+  "success": true,
+  "data": {
+    "preSpecNo": "R26BD00271675",
+    "checklist": {
+      "sections": [
+        {"name": "제출 서류", "items": ["사업자등록증 [근거 1]"]},
+        {"name": "투입 인력", "items": []},
+        {"name": "수행 실적", "items": ["유사 실적 3건"]}
+      ],
+      "citations": [{"n": 1, "title": "규격서.pdf", "location": "3쪽", "url": null}],
+      "notice": null,
+      "madeAt": "2026-12-07T10:00:00+09:00"
+    }
+  },
+  "error": null
+}
+```
+
 ## 2차 API
 
 | 기능 | Method | URL | 인증 | FR |
@@ -737,6 +774,7 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 | 회사 카드 | GET | `/api/companies/{companyId}` | — | FOLLOW-01 |
 | 기관 상세 (「기관 상세」 절) | GET | `/api/agencies/{agencyCode}` | — | REVIEW-01 |
 | 사전규격 상세 (「사전규격 상세」 절) | GET | `/api/pre-specs/{preSpecNo}` | — | PRESPEC-01 |
+| 사전규격 체크리스트 조회 (「사전규격 체크리스트 조회」 절) | GET | `/api/pre-specs/{preSpecNo}/checklist` | — | PRESPEC-02 |
 | 리뷰 목록·작성 | GET / POST | `/api/agencies/{agencyCode}/reviews` | 작성 ✅ | REVIEW-02 |
 | 리뷰 수정·삭제 | PUT / DELETE | `/api/reviews/{reviewId}` | ✅ | REVIEW-02 |
 | 전체 리뷰 목록 (「전체 리뷰 목록」 절, 기관 리뷰 탭) | GET | `/api/reviews` | ✅ | REVIEW-06 |
