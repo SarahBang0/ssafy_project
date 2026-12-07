@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.ai.mapper.AiQuestionMapper">
+
+  <!-- FR-AI-01.7: 같은 회원의 동시 접수를 한 줄로 세우려고 회원 행을 잠근다 (정한 것 19). 없거나 탈퇴면 null. -->
+  <select id="lockActiveMember" resultType="long">
+    SELECT id FROM member WHERE id = #{memberId} AND status = 'ACTIVE' FOR UPDATE
+  </select>
+
+  <!-- 대상 번호는 받은 글자 그대로 비교한다 (정한 것 22). 길이 160 = 40자 x 4바이트. -->
+  <select id="existsBid" resultType="boolean">
+    SELECT COUNT(*) > 0 FROM bid
+    WHERE bid_no = #{no} AND CAST(bid_no AS BINARY(160)) = CAST(#{no} AS BINARY(160))
+  </select>
+
+  <select id="existsPreSpec" resultType="boolean">
+    SELECT COUNT(*) > 0 FROM pre_spec
+    WHERE pre_spec_no = #{no} AND CAST(pre_spec_no AS BINARY(160)) = CAST(#{no} AS BINARY(160))
+  </select>
+
+  <select id="findInProgressId" resultType="long">
+    SELECT id FROM ai_question
+    WHERE member_id = #{memberId} AND status IN ('PENDING', 'RUNNING')
+    ORDER BY id LIMIT 1
+  </select>
+
+  <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+    INSERT INTO ai_question (member_id, target_type, target_no, question, status, created_at)
+    VALUES (#{memberId}, #{targetType}, #{targetNo}, #{question}, 'PENDING', #{createdAt})
+  </insert>
+</mapper>

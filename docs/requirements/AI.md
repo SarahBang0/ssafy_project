@@ -72,6 +72,10 @@
 44. Spring `AiClient` 실패는 전용 `AiCallException`(코드 `AI_TIMEOUT`·`AI_UNAVAILABLE`·`AI_FAILED`·`TARGET_NOT_FOUND`)이다. 화면 응답용 `ErrorCode`와 섞지 않는다. 200인데 본문이 JSON이 아니거나 `answer`가 없으면 `AI_FAILED`, 5xx는 본문 `code`가 `AI_FAILED`면 상태 번호와 관계없이 `AI_FAILED`, 아니면 `AI_UNAVAILABLE` (지은, 01.6 TDD 때).
 45. `AI_BASE_URL`·`AI_INTERNAL_KEY`가 비어도 Spring은 켜진다. 부를 때 요청하지 않고 `AI_UNAVAILABLE`, 로그 「AI 서버 설정이 비어 있어요」 (구글 로그인과 같은 방식) (지은, 01.6 TDD 때).
 46. 「확인 필요」의 프롬프트 위치 규칙은 이 FR에서 고치지 않고, 따로 하네스 PR로 `backend/CLAUDE.md`에 「AI 서버(Python) 프롬프트는 `ai/server` 안」 한 줄을 더해 예진 리뷰를 받는다 (지은, 01.6 TDD 때).
+47. `ai_question` 칼럼: `id` BIGINT 자동 증가, `member_id` BIGINT FK(ON DELETE CASCADE), `target_type` VARCHAR(10) CHECK(`BID`·`PRE_SPEC`), `target_no` VARCHAR(40), `question` VARCHAR(500)(utf8mb4), `status` VARCHAR(10) CHECK 네 값, `answer_json` MEDIUMTEXT(JSON 문자열, H2와 같게 동작하도록 JSON 타입은 안 씀), `error_code` VARCHAR(30), `canceled` BOOLEAN, `collected_at`·`created_at`·`started_at`·`finished_at` DATETIME(KST), 색인 `(member_id, status)`·`(status, created_at)` (지은, 01.7 TDD 때).
+48. 429 `AI_QUESTION_IN_PROGRESS`는 기다리는 질문 번호를 `error.details.questionId`로 준다. 화면을 새로고침해도 그 번호로 이어서 기다릴 수 있다 (기관 리뷰 409 `details.reviewId`와 같은 방식) (지은, 01.7 TDD 때).
+49. 동시 접수(정한 것 19번)는 H2에서 스레드 2개 테스트로 보고, 로컬 MySQL에서 한 번 돌려 TDD 기록에 남긴다. 대소문자 구분 비교(22번)도 그때 함께 본다 (지은, 01.7 TDD 때).
+50. 정한 것 47번의 `question` 칼럼은 `VARCHAR(1000)`으로 둔다. 테스트 DB H2는 VARCHAR 길이를 UTF-16 단위로 세서 이모지 포함 500자(코드포인트)가 `VARCHAR(500)`에 안 들어간다. 500자 규칙은 서비스의 코드포인트 검사가 지키고 칼럼은 여유다 (지은, 01.7 Green 때).
 
 ### FR-AI-01.1 AI 서버 뼈대
 - 1. `GET /health`는 키 없이 200 `{"status":"ok"}`다.
