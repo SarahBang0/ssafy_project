@@ -468,3 +468,29 @@ describe('FR-BOARD-02.6 빈 화면·오류 화면', () => {
     expect(button('다시 시도').attributes('disabled')).toBeUndefined()
   })
 })
+
+// FR-BOARD-04.14 글 목록 댓글 수
+describe('FR-BOARD-04.14 글 목록 댓글 수', () => {
+  beforeEach(() => get.mockReset())
+  afterEach(() => wrapper?.unmount())
+
+  it('[1] 1 이상이면 제목 뒤에 「[3]」처럼 붙고, 0이면 숨긴다', async () => {
+    get.mockResolvedValue(
+      body({ items: [post(1, { commentCount: 3 }), post(2, { commentCount: 0 })] }),
+    )
+    await mountAt('/posts')
+
+    const counts = wrapper.findAll('[data-testid="post-comment-count"]')
+    expect(counts).toHaveLength(1)
+    expect(counts[0].text()).toContain('[3]')
+  })
+
+  it('[2] 숫자가 커도 수는 줄어들지 않는 칸에 그대로 보인다', async () => {
+    get.mockResolvedValue(body({ items: [post(1, { commentCount: 1000 })] }))
+    await mountAt('/posts')
+
+    const count = wrapper.find('[data-testid="post-comment-count"]')
+    expect(count.text()).toContain('[1000]')
+    expect(count.classes()).toContain('flex-0-0')
+  })
+})

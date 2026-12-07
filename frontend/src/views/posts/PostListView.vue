@@ -197,6 +197,14 @@ async function goPage(next) {
               <span class="post-list-view__title text-body-1 font-weight-bold text-truncate">
                 {{ item.title }}
               </span>
+              <!-- FR-BOARD-04.14 댓글 수: 0이면 숨기고, 제목이 길면 제목이 줄고 수는 남는다 -->
+              <span
+                v-if="item.commentCount > 0"
+                class="post-list-view__comment-count flex-0-0 text-body-2 font-weight-bold"
+                data-testid="post-comment-count"
+              >
+                <span class="d-sr-only">댓글 </span>[{{ item.commentCount }}]
+              </span>
             </span>
             <span class="d-block text-body-2 mt-1">
               <span class="font-weight-bold">{{ authorName(item.author) }}</span>
@@ -264,5 +272,9 @@ async function goPage(next) {
 
 .post-list-view__title {
   min-width: 0;
+}
+
+.post-list-view__comment-count {
+  color: #666666;
 }
 </style>
