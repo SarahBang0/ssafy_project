@@ -1,0 +1,57 @@
+<script setup>
+// FR-DATA-10 찜 목록 맨 위 「본공고가 올라왔습니다」 줄 (와이어프레임 C2).
+// items: 찜 목록 한 쪽. 서버의 맨 앞 조건(DATA 정한 것 6번)과 같은 카드만 알린다:
+// 사전규격에서 넘어옴 · 보드 「공고」 칸 · 포기·취소·마감 지남 아님. fromPreSpec을 서버가 주지 않으면 아무것도 없다.
+import { computed } from 'vue'
+
+import UiChip from '@/components/ui/UiChip.vue'
+
+const props = defineProps({
+  items: { type: Array, required: true },
+})
+
+const moved = computed(() =>
+  props.items.filter(
+    (item) =>
+      item.fromPreSpec === true &&
+      item.stage === 'NOTICE' &&
+      !item.gaveUpAt &&
+      !item.canceled &&
+      !item.closed &&
+      item.bid,
+  ),
+)
+const first = computed(() => moved.value[0])
+</script>
+
+<template>
+  <div v-if="first" class="linked-banner" role="status">
+    <UiChip tone="warn">NEW</UiChip>
+    <p class="linked-banner__text">
+      <strong>본공고가 올라왔습니다</strong> ·
+      <router-link :to="`/bids/${first.bid.bidNoticeNo}`" class="ui-link">
+        「{{ first.bid.title }}」
+      </router-link>
+      <template v-if="moved.length > 1">외 {{ moved.length - 1 }}건</template>
+      을 사전규격에서 입찰 공고로 옮겼습니다
+    </p>
+  </div>
+</template>
+
+<style scoped>
+.linked-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: var(--warn-bg);
+  font-size: 0.875rem;
+}
+
+.linked-banner__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+</style>

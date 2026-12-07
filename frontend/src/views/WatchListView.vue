@@ -6,6 +6,7 @@ import BidCardSkeleton from '@/components/BidCardSkeleton.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
+import PreSpecLinkedBanner from '@/components/watch/PreSpecLinkedBanner.vue'
 import WatchCard from '@/components/watch/WatchCard.vue'
 import { undoGiveUp } from '@/api/plans'
 import { unwatchBid, unwatchPreSpec } from '@/api/watches'
@@ -162,6 +163,7 @@ function goPage(next) {
     </div>
 
     <template v-else-if="ready">
+      <PreSpecLinkedBanner :items="items" />
       <v-row>
         <v-col v-for="item in items" :key="item.watchId" cols="12">
           <WatchCard

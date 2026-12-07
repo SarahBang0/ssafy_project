@@ -21,6 +21,13 @@ const emit = defineEmits(['toggle-watch'])
 const collectedText = computed(() => formatCollectedAt(props.bid.collectedAt))
 const isWatched = computed(() => props.watched ?? props.bid.watched)
 const hasSource = computed(() => isWebUrl(props.bid.detailUrl))
+// FR-DATA-10 「사전규격 ○일 먼저 공개」. 번호가 있으면 사전규격 상세 링크, 일수를 모르면 「사전규격 보기」
+const preSpecText = computed(() => {
+  const { preSpecNo, preSpecLeadDays: days } = props.bid
+  if (!preSpecNo) return null
+  if (days === null || days === undefined) return '사전규격 보기'
+  return days === 0 ? '사전규격 같은 날 공개' : `사전규격 ${days}일 먼저 공개`
+})
 </script>
 
 <template>
@@ -43,6 +50,17 @@ const hasSource = computed(() => isWebUrl(props.bid.detailUrl))
       </v-chip>
       <v-chip v-if="bid.bidNoticeOrd" size="small" label color="grey" variant="outlined">
         차수 {{ bid.bidNoticeOrd }} (최신)
+      </v-chip>
+      <v-chip
+        v-if="preSpecText"
+        :to="`/pre-specs/${bid.preSpecNo}`"
+        size="small"
+        label
+        color="grey-darken-3"
+        variant="outlined"
+        class="bid-detail-header__pre-spec"
+      >
+        {{ preSpecText }}
       </v-chip>
     </div>
 
