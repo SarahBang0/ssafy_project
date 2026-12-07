@@ -367,3 +367,12 @@ CREATE TABLE IF NOT EXISTS agency_review (
     CONSTRAINT ck_agency_review_communication CHECK (rating_communication BETWEEN 1 AND 5),
     CONSTRAINT uk_agency_review_member_agency UNIQUE (member_id, agency_id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+-- 사전규격 체크리스트 저장본 (FR-PRESPEC-02.3). 한 사전규격에 한 행. 번호 칸은 pre_spec과 같이 대소문자를 구분한다.
+-- FK를 두지 않는다: 만들기(02.5)는 사전규격이 있는 걸 확인한 뒤에만 저장한다.
+CREATE TABLE IF NOT EXISTS pre_spec_checklist (
+    pre_spec_no VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '사전규격번호. 대소문자를 구분한다',
+    result_json JSON     NOT NULL COMMENT '체크리스트 결과(sections·citations·notice)',
+    made_at     DATETIME NOT NULL COMMENT '만든 시각(KST)',
+    PRIMARY KEY (pre_spec_no)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '사전규격 체크리스트 저장본';
