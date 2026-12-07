@@ -1,6 +1,6 @@
 # FR-NOTI-01.4 변경·취소
 
-이슈 #849 · PR (미정) (01.3 위에 쌓음) · 수용 기준 [NOTI.md 「FR-NOTI-01.4」](../../requirements/NOTI.md) · 커밋 Red `adb3f3f0` / Green `64c2ee32` · `--fast`
+이슈 #849 · PR #875 (01.3 위에 쌓음) · 수용 기준 [NOTI.md 「FR-NOTI-01.4」](../../requirements/NOTI.md) · 커밋 Red `adb3f3f0` / Green `64c2ee32` · `--fast`
 
 ## 빈틈 질문
 
