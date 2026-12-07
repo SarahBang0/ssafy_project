@@ -10,6 +10,7 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface WatchDeadlineMapper {
 
-  /** now 이후 ~ 3일 뒤 날짜 끝까지 마감인 찜 공고의 ACTIVE 회원별 알림 후보. */
-  List<NewNotification> findDeadlineTargets(@Param("now") LocalDateTime now);
+  /** now 초과 limit 미만 마감인 찜 공고의 ACTIVE 회원별 알림 후보. */
+  List<NewNotification> findDeadlineTargets(
+      @Param("now") LocalDateTime now, @Param("limit") LocalDateTime limit);
 }
