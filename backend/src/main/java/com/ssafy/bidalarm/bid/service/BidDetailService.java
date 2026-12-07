@@ -1,8 +1,10 @@
 package com.ssafy.bidalarm.bid.service;
 
 import com.ssafy.bidalarm.bid.domain.BidNotice;
+import com.ssafy.bidalarm.bid.domain.FirstNoticeRaw;
 import com.ssafy.bidalarm.bid.dto.BidAttachment;
 import com.ssafy.bidalarm.bid.dto.BidDetail;
+import com.ssafy.bidalarm.bid.dto.PreSpecLead;
 import com.ssafy.bidalarm.bid.mapper.CollectLogMapper;
 import com.ssafy.bidalarm.bid.mapper.PreSpecLeadMapper;
 import java.time.LocalDateTime;
@@ -12,6 +14,8 @@ import org.springframework.stereotype.Service;
 /** 공고 상세 응답 조립. FR-BID-03.3 */
 @Service
 public class BidDetailService {
+
+  private static final PreSpecLeadCalculator LEAD_CALCULATOR = new PreSpecLeadCalculator();
 
   private final BidNoticeFinder finder;
   private final BidAttachmentReader attachmentReader;
@@ -33,6 +37,13 @@ public class BidDetailService {
     BidNotice notice = finder.find(bidNo);
     List<BidAttachment> attachments = attachmentReader.read(notice);
     LocalDateTime collectedAt = collectLogMapper.findLastBidSuccessEnd().orElse(null);
-    return BidDetail.from(notice, attachments, collectedAt);
+    FirstNoticeRaw first = preSpecLeadMapper.findFirstNotice(notice.getBidNo());
+    PreSpecLead lead =
+        first == null
+            ? new PreSpecLead(null, null)
+            : LEAD_CALCULATOR.calculate(
+                first.rawJson(), first.noticedAt(), preSpecLeadMapper::findPreSpec);
+    return BidDetail.from(notice, attachments, collectedAt)
+        .withPreSpec(lead.preSpecNo(), lead.leadDays());
   }
 }

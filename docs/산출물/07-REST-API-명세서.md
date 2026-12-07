@@ -174,6 +174,8 @@
 | `collectedAt` | string \| null | 마지막 성공 수집 끝 시각 (D-24 2번). 없으면 `null` |
 | `watched` | boolean | 우리 회사가 찜했는지 (포기한 찜도 `true`). 비로그인이면 `false` |
 | `memo` | string \| null | 우리 회사 찜의 메모. 찜하지 않았거나 메모가 없거나 비로그인이면 `null` |
+| `preSpecNo` | string \| null | 이 공고가 나오기 전의 사전규격 번호 (최초 차수 원문 `bfSpecRgstNo`가 `pre_spec`에 있을 때). 없으면 `null` (FR-DATA-10.1) |
+| `preSpecLeadDays` | number \| null | 사전규격 등록일 → 최초 공고일의 KST 날짜 차이(일). 같은 날이면 `0`, 계산할 수 없거나 음수면 `null`. 공고가 정정돼도 그대로 |
 
 - 시각은 모두 `2026-11-11T10:00:00+09:00` 모양. 값이 `null`이어도 키는 늘 있다.
 - D-day 글자는 주지 않는다 (화면이 `closeAt`으로 계산). 자세한 경계는 `docs/requirements/BID.md` FR-BID-03.
