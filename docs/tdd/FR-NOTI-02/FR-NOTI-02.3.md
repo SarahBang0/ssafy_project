@@ -1,6 +1,6 @@
 # FR-NOTI-02.3 한 건 읽음
 
-이슈 #856 · PR (미정) (02.2 위에 쌓음) · 수용 기준 [NOTI.md 「FR-NOTI-02.3」](../../requirements/NOTI.md) · 커밋 Red (미정) / Green (미정) · `--fast`
+이슈 #856 · PR (미정) (02.2 위에 쌓음) · 수용 기준 [NOTI.md 「FR-NOTI-02.3」](../../requirements/NOTI.md) · 커밋 Red `ad6637f4` / Green `7b17d1a3` · `--fast`
 
 ## 빈틈 질문
 
@@ -24,4 +24,6 @@ Red 때 5번이 공통 처리기(`MethodArgumentTypeMismatchException` → 400)�
 
 ## 결과
 
-(미정)
+- 테스트 8개 추가 (서비스 H2 5·컨트롤러 3, 그중 5번·Access 없음 401은 회귀 보호), 전체 2644개 통과. 리뷰 ✅, 반려 0회, 리팩터링 제안 없음.
+- `UPDATE … WHERE id AND member_id AND read_at IS NULL`이 0행이면 내 알림인지 다시 본다: 있으면 이미 읽음(200), 없으면 404. 두 번 눌러도 둘 다 200.
+- 범위 밖: 없음 (07 위 엔드포인트 표가 `/read`·`/read-all`을 한 줄로 적은 것은 틀린 곳이 없어 그대로 둠).
