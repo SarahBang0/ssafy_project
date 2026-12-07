@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.prespec.mapper.PreSpecChecklistMapper">
+  <!-- FR-PRESPEC-02.3: 저장된 체크리스트 한 행. result_json은 글자 그대로 읽는다. -->
+  <select id="findByNo" resultType="com.ssafy.bidalarm.prespec.dto.PreSpecChecklistRow">
+    SELECT pre_spec_no, result_json, made_at
+    FROM pre_spec_checklist
+    WHERE pre_spec_no = #{preSpecNo}
+  </select>
+</mapper>
