@@ -32,6 +32,7 @@ public enum ErrorCode {
   GOOGLE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "구글에 연결하지 못했어요. 잠시 후 다시 시도해 주세요"),
   INVALID_GOOGLE_TICKET(HttpStatus.BAD_REQUEST, "시간이 지났어요. 구글 로그인을 다시 해 주세요"),
   GOOGLE_ACCOUNT_CONFLICT(HttpStatus.CONFLICT, "이미 연결된 구글 계정이 있어요"),
+  NOTIFICATION_NOT_FOUND(HttpStatus.NOT_FOUND, "알림을 찾을 수 없어요"),
   INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버에서 오류가 발생했습니다.");
 
   private final HttpStatus status;
