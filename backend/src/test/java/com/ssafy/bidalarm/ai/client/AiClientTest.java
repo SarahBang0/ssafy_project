@@ -17,6 +17,8 @@ import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -139,8 +141,13 @@ class AiClientTest {
   }
 
   private String allLogText() {
+    // 다른 테스트의 남은 스레드가 같은 appender에 쓰므로, 잠그고 복사한 뒤 순회한다
+    List<ILoggingEvent> events;
+    synchronized (appender) {
+      events = new ArrayList<>(appender.list);
+    }
     StringBuilder text = new StringBuilder();
-    for (ILoggingEvent event : appender.list) {
+    for (ILoggingEvent event : events) {
       text.append(event.getFormattedMessage()).append('\n');
       IThrowableProxy proxy = event.getThrowableProxy();
       if (proxy != null) {
