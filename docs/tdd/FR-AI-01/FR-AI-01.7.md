@@ -1,6 +1,6 @@
 # FR-AI-01.7 질문 접수 `POST /api/ai/questions`
 
-이슈 #782 · PR (미정) (01.6 위에 쌓음) · 수용 기준 [AI.md 「FR-AI-01.7」](../../requirements/AI.md) · 결정 D-89 · 커밋 Red `65a745e9` / Green `a3f434fc` · `--fast`
+이슈 #782 · PR #815 (#814 위에 쌓음) · 수용 기준 [AI.md 「FR-AI-01.7」](../../requirements/AI.md) · 결정 D-89 · 커밋 Red `65a745e9` / Green `a3f434fc` · `--fast`
 
 ## 빈틈 질문
 
