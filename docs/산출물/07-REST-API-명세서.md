@@ -808,6 +808,28 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 }
 ```
 
+### 사전규격 체크리스트 만들기 `POST /api/pre-specs/{preSpecNo}/checklist` (PRESPEC-02.4)
+
+로그인 필요(Access 토큰). 요청 본문은 없다. 저장본이 없으면 AI 질문(`task=CHECKLIST`)을 접수해 202를 돌려주고, 처리 결과는 02.5가 저장한다. 근거: `docs/tdd/FR-PRESPEC-02/FR-PRESPEC-02.4.md`.
+
+확인 순서: 401 → 400 → 404 → 저장본 있으면 200 → 진행 중 질문 있으면 429 → 접수 202.
+
+| 상태 | 언제 | `data` |
+|---|---|---|
+| 200 | 이미 저장본이 있음 (진행 중 질문이 있어도 200) | GET과 같은 `{ preSpecNo, checklist }` |
+| 202 | 새로 접수함 | `{ questionId: number, status: "PENDING" }` |
+| 400 `INVALID_INPUT` | 번호가 비었거나 정리 후 20자 초과 | - |
+| 401 `UNAUTHORIZED` | 토큰 없음·탈퇴 회원 | - |
+| 404 `PRE_SPEC_NOT_FOUND` | 없는 사전규격 | - |
+| 429 `AI_QUESTION_IN_PROGRESS` | 저장본이 없고 이 회원의 AI 질문이 진행 중 | `error.details.questionId` |
+
+- 경로 값은 GET과 같이 앞뒤 공백을 지우고 대문자로 바꿔 찾고, 질문 행의 `target_no`에는 DB 번호를 저장한다.
+- 질문 문구는 고정: "이 사업 제안 준비에 필요한 제출 서류, 투입 인력, 수행 실적을 체크리스트로 정리해 줘."
+
+```json
+{ "success": true, "data": { "questionId": 12, "status": "PENDING" }, "error": null }
+```
+
 ## 2차 API
 
 | 기능 | Method | URL | 인증 | FR |
