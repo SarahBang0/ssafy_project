@@ -141,7 +141,11 @@ function onMemoUnwatched() {
       @toggle-watch="onToggleWatch"
     >
       <template #ai>
-        <UiButton variant="primary" class="bid-detail__ai" @click="chat.showWith(chatTarget)">
+        <UiButton
+          variant="primary"
+          class="bid-detail__ai flex-0-0 ml-sm-auto"
+          @click="chat.showWith(chatTarget)"
+        >
           <v-icon icon="mdi-star-four-points" size="14" class="mr-1" aria-hidden="true" />
           AI와 분석하기
         </UiButton>
