@@ -13,4 +13,35 @@
       WHERE member_id = #{n.memberId} AND type = #{n.type} AND target_key = #{n.targetKey})
     ON DUPLICATE KEY UPDATE id = id
   </insert>
+
+  <resultMap id="notificationItem" type="com.ssafy.bidalarm.notification.dto.NotificationItem">
+    <constructor>
+      <idArg column="id" javaType="_long"/>
+      <arg column="type" javaType="String"/>
+      <arg column="link_id" javaType="String"/>
+      <arg column="title" javaType="String"/>
+      <arg column="is_read" javaType="_boolean"/>
+      <arg column="created_at" javaType="java.time.LocalDateTime"/>
+    </constructor>
+  </resultMap>
+
+  <!-- FR-NOTI-02.1: 내 알림 목록. title은 조회 때 붙인다 (COMMENT_NEW는 글 제목, 나머지는 최신 차수 공고명, 없으면 NULL). -->
+  <select id="findPage" resultMap="notificationItem">
+    SELECT n.id, n.type, n.link_id, n.created_at,
+           CASE WHEN n.read_at IS NULL THEN FALSE ELSE TRUE END AS is_read,
+           CASE WHEN n.type = 'COMMENT_NEW'
+                THEN (SELECT p.title FROM post p WHERE p.id = CAST(n.link_id AS SIGNED))
+                ELSE (SELECT bn.title FROM bid_notice bn
+                      WHERE bn.bid_no = n.link_id
+                      ORDER BY bn.bid_ord DESC LIMIT 1)
+           END AS title
+    FROM notification n
+    WHERE n.member_id = #{memberId}
+    ORDER BY n.created_at DESC, n.id DESC
+    LIMIT #{size} OFFSET #{offset}
+  </select>
+
+  <select id="count" resultType="long">
+    SELECT COUNT(*) FROM notification WHERE member_id = #{memberId}
+  </select>
 </mapper>

@@ -405,7 +405,8 @@ CREATE TABLE IF NOT EXISTS notification (
     PRIMARY KEY (id),
     CONSTRAINT fk_notification_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE,
     CONSTRAINT ck_notification_type CHECK (type IN ('PRE_SPEC_BID_OPENED', 'WATCH_DEADLINE', 'WATCH_CHANGED', 'WATCH_CANCELED', 'COMMENT_NEW', 'MATCH_NEW')),
-    CONSTRAINT uk_notification_member_type_target UNIQUE (member_id, type, target_key)
+    CONSTRAINT uk_notification_member_type_target UNIQUE (member_id, type, target_key),
+    KEY idx_notification_member_created (member_id, created_at, id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
 -- 사전규격 체크리스트 저장본 (FR-PRESPEC-02.3). 한 사전규격에 한 행. 번호 칸은 pre_spec과 달리 utf8mb4_bin으로 대소문자를 구분한다 (콜레이션이 달라 pre_spec에 FK를 걸지 않는다).
