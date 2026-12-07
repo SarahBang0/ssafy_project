@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.notification.mapper.NotificationMapper">
+
+  <!-- FR-NOTI-01.1 (정한 것 18): 같은 (회원, 종류, 대상)이 있으면 넣지 않는다. INSERT IGNORE는 쓰지 않는다
+       (CHECK·FK 위반이 조용히 사라지기 때문). 동시에 들어와도 UNIQUE 키 충돌은 id = id로 넘어간다. -->
+  <insert id="insertIfAbsent">
+    INSERT INTO notification (member_id, type, target_key, link_id, read_at, created_at)
+    SELECT #{n.memberId}, #{n.type}, #{n.targetKey}, #{n.linkId}, NULL, #{now}
+    FROM DUAL
+    WHERE NOT EXISTS (
+      SELECT 1 FROM notification
+      WHERE member_id = #{n.memberId} AND type = #{n.type} AND target_key = #{n.targetKey})
+    ON DUPLICATE KEY UPDATE id = id
+  </insert>
+</mapper>
