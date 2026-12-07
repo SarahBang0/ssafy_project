@@ -20,4 +20,7 @@ public interface NotificationMapper {
 
   /** FR-NOTI-02.1 내 알림 전체 건수. */
   long count(@Param("memberId") long memberId);
+
+  /** FR-NOTI-02.2 안 읽은 알림 수. */
+  long countUnread(@Param("memberId") long memberId);
 }

@@ -848,6 +848,17 @@ Access 필요. 내 알림만 최신순(같은 시각이면 id 큰 것 먼저)으
  "error": null}
 ```
 
+### 안 읽은 수 `GET /api/notifications/unread-count` (NOTI-02.2)
+
+Access 필요. 내 알림 중 아직 읽지 않은(`read_at`이 비어 있는) 건수. 응답 `data: { unreadCount }`.
+
+- 같은 회사의 다른 회원 알림은 세지 않는다. 캐시 없이 호출마다 센다. 0건이면 0.
+- 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`.
+
+```json
+{"success": true, "data": {"unreadCount": 3}, "error": null}
+```
+
 ### AI 질문 접수 `POST /api/ai/questions` (AI-01.7)
 
 Access 필요. 공고나 사전규격에 대한 질문을 접수한다. 답은 바로 오지 않고, 접수 뒤 결과 조회로 받는다.

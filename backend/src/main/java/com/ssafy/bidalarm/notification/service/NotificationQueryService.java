@@ -26,9 +26,7 @@ public class NotificationQueryService {
   }
 
   public NotificationListResponse list(AuthMember member, Integer page, Integer size) {
-    if (memberMapper.findActiveInfoById(member.memberId()) == null) {
-      throw new BusinessException(ErrorCode.UNAUTHORIZED);
-    }
+    requireActive(member);
     int p = page == null ? 1 : page;
     int s = size == null ? DEFAULT_SIZE : size;
     if (p < 1 || s < 1 || s > MAX_SIZE) {
@@ -42,7 +40,15 @@ public class NotificationQueryService {
         notificationMapper.count(member.memberId()));
   }
 
+  /** FR-NOTI-02.2 안 읽은 알림 수. 캐시 없이 매번 센다. */
   public UnreadCountResponse unreadCount(AuthMember member) {
-    throw new UnsupportedOperationException("FR-NOTI-02.2 미구현");
+    requireActive(member);
+    return new UnreadCountResponse(notificationMapper.countUnread(member.memberId()));
+  }
+
+  private void requireActive(AuthMember member) {
+    if (memberMapper.findActiveInfoById(member.memberId()) == null) {
+      throw new BusinessException(ErrorCode.UNAUTHORIZED);
+    }
   }
 }
