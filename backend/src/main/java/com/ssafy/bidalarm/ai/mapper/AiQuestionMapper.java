@@ -1,6 +1,10 @@
 package com.ssafy.bidalarm.ai.mapper;
 
 import com.ssafy.bidalarm.ai.dto.AiQuestionInsert;
+import com.ssafy.bidalarm.ai.dto.AiQuestionTask;
+import com.ssafy.bidalarm.ai.dto.AiTargetSnapshot;
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -18,4 +22,28 @@ public interface AiQuestionMapper {
   Optional<Long> findInProgressId(@Param("memberId") long memberId);
 
   void insert(AiQuestionInsert insert);
+
+  /** FR-AI-01.8: PENDING을 created_at, id 오름차순으로 limit개. */
+  List<AiQuestionTask> findPending(@Param("limit") int limit);
+
+  /** FR-AI-01.8: PENDING → RUNNING. 바뀐 행 수(1 또는 0). */
+  int claim(@Param("id") long id, @Param("startedAt") LocalDateTime startedAt);
+
+  /** FR-AI-01.8: 대상의 기준 시각·취소 여부. 대상이 없으면 비어 있다. */
+  Optional<AiTargetSnapshot> findTargetSnapshot(
+      @Param("targetType") String targetType, @Param("targetNo") String targetNo);
+
+  /** FR-AI-01.8: RUNNING → DONE. */
+  void markDone(
+      @Param("id") long id,
+      @Param("answerJson") String answerJson,
+      @Param("collectedAt") LocalDateTime collectedAt,
+      @Param("canceled") Boolean canceled,
+      @Param("finishedAt") LocalDateTime finishedAt);
+
+  /** FR-AI-01.8: RUNNING → FAILED. */
+  void markFailed(
+      @Param("id") long id,
+      @Param("errorCode") String errorCode,
+      @Param("finishedAt") LocalDateTime finishedAt);
 }
