@@ -69,6 +69,9 @@
 41. 같은 공고의 내려받기·색인은 잠금으로 한 번에 하나만 한다. 작업자가 3개를 동시에 처리해서다(01.8) (작은 선택).
 42. 원본 로그 중 답 내용을 남기던 것(단정 문장 다시 쓰기, 인용 없는 답 차단)은 내용 없이 남긴다 (정한 것 18번, 작은 선택).
 43. 공고 흐름의 채팅 모델 `gpt-4.1-mini`, 임베딩 `text-embedding-3-small`, LLM 제한 12초·재시도 2번은 원본 그대로 코드에 고정한다. 데이터는 `AI_DATA_DIR/bid/`. 용어 사전을 읽는 PyYAML은 langchain-core가 이미 설치하는 6.0.4를 `requirements.txt`에 적는다 (작은 선택).
+44. Spring `AiClient` 실패는 전용 `AiCallException`(코드 `AI_TIMEOUT`·`AI_UNAVAILABLE`·`AI_FAILED`·`TARGET_NOT_FOUND`)이다. 화면 응답용 `ErrorCode`와 섞지 않는다. 200인데 본문이 JSON이 아니거나 `answer`가 없으면 `AI_FAILED`, 5xx는 본문 `code`가 `AI_FAILED`면 상태 번호와 관계없이 `AI_FAILED`, 아니면 `AI_UNAVAILABLE` (지은, 01.6 TDD 때).
+45. `AI_BASE_URL`·`AI_INTERNAL_KEY`가 비어도 Spring은 켜진다. 부를 때 요청하지 않고 `AI_UNAVAILABLE`, 로그 「AI 서버 설정이 비어 있어요」 (구글 로그인과 같은 방식) (지은, 01.6 TDD 때).
+46. 「확인 필요」의 프롬프트 위치 규칙은 이 FR에서 고치지 않고, 따로 하네스 PR로 `backend/CLAUDE.md`에 「AI 서버(Python) 프롬프트는 `ai/server` 안」 한 줄을 더해 예진 리뷰를 받는다 (지은, 01.6 TDD 때).
 
 ### FR-AI-01.1 AI 서버 뼈대
 - 1. `GET /health`는 키 없이 200 `{"status":"ok"}`다.
@@ -183,4 +186,4 @@
 - ~~사전규격 원문 필드 이름이 원본과 레포에서 같은지~~ → 12/05 샘플(`docs/samples/prespec/…20260907-day.json`)로 확인: 원본이 쓰는 `bfSpecRgstNo`·`prdctClsfcNoNm`·`orderInsttNm`·`rlDminsttNm`·`specDocFileUrl1~5`가 모두 있다.
 - GMS 키 하나로 두 흐름을 부를 때 속도 제한이 있는지, 두 흐름의 채팅 모델(`gpt-4.1-mini` / `gpt-6-luna`)을 하나로 맞출지 (01.4 뒤 실제로 한 번 돌려 보고).
 - EC2 디스크에 색인·내려받은 문서가 얼마나 쌓이는지와 지울 규칙 (01.11).
-- `backend/CLAUDE.md`의 「프롬프트는 `resources/prompts/`」 규칙: 이 FR의 프롬프트는 AI 서버(Python)에 있다. 규칙 문구를 고칠지 (01.6 때).
+- ~~`backend/CLAUDE.md`의 「프롬프트는 `resources/prompts/`」 규칙: 이 FR의 프롬프트는 AI 서버(Python)에 있다. 규칙 문구를 고칠지 (01.6 때).~~ → 정한 것 46번 (따로 하네스 PR).
