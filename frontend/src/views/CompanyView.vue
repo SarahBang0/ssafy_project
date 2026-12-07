@@ -97,7 +97,7 @@ const categoryLabel = (value) => POST_CATEGORIES.find((item) => item.value === v
     </div>
 
     <template v-else>
-      <UiMockNote />
+      <div class="mb-2"><UiMockNote /></div>
       <header class="company-head mb-5">
         <UiAvatar :name="company.companyName" :size="64" />
         <div class="company-head__text">

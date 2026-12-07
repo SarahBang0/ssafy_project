@@ -131,6 +131,11 @@ const summary = computed(() => {
 </template>
 
 <style scoped>
+/* 좁은 화면에서 글자가 세로로 쪼개지지 않게: 표만 옆으로 넘긴다 */
+.ui-table {
+  min-width: 560px;
+}
+
 .qualification__box {
   padding: 18px 20px;
   border: 1px solid var(--line);

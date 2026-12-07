@@ -33,7 +33,7 @@ const first = computed(() => moved.value[0])
         「{{ first.bid.title }}」
       </router-link>
       <template v-if="moved.length > 1">외 {{ moved.length - 1 }}건</template>
-      을 사전규격에서 입찰 공고로 옮겼습니다
+      공고를 사전규격에서 입찰 공고로 옮겼습니다
     </p>
   </div>
 </template>
