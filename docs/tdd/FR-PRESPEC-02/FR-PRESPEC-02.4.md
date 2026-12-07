@@ -1,6 +1,6 @@
 # FR-PRESPEC-02.4 만들기 `POST /api/pre-specs/{preSpecNo}/checklist`
 
-이슈 #799 · PR (미정, FR-AI-01.7 위에 쌓음) · 수용 기준 [PRESPEC.md 「FR-PRESPEC-02.4」](../../requirements/PRESPEC.md) · Red `3496fde7` / Green `88b6766e` · `--fast`
+이슈 #799 · PR #837 · 수용 기준 [PRESPEC.md 「FR-PRESPEC-02.4」](../../requirements/PRESPEC.md) · Red `3496fde7` / Green `88b6766e` · `--fast`
 
 ## 빈틈 질문
 
