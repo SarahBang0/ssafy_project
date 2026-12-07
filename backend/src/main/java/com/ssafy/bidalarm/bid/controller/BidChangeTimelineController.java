@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 공고 변경 타임라인 API. FR-BID-05.3 (빈 껍데기) */
+/** 공고 변경 타임라인 API. FR-BID-05.3 */
 @RestController
 @RequestMapping("/api/bids")
 public class BidChangeTimelineController {
@@ -21,6 +21,6 @@ public class BidChangeTimelineController {
 
   @GetMapping("/{bidNo}/changes")
   public ApiResponse<BidChangeTimelineResponse> getTimeline(@PathVariable String bidNo) {
-    throw new UnsupportedOperationException("FR-BID-05.3 미구현");
+    return ApiResponse.ok(timelineService.getTimeline(bidNo));
   }
 }
