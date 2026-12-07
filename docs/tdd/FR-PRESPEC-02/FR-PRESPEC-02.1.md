@@ -1,6 +1,6 @@
 # FR-PRESPEC-02.1 결과 모양 만들기
 
-이슈 #796 · PR (미정) · 수용 기준 [PRESPEC.md 「FR-PRESPEC-02.1」](../../requirements/PRESPEC.md) · Red `7dc3b6d2` / Green `e48aacfb` · `--fast`
+이슈 #796 · PR #808 (#807 위에 쌓음) · 수용 기준 [PRESPEC.md 「FR-PRESPEC-02.1」](../../requirements/PRESPEC.md) · Red `7dc3b6d2` / Green `e48aacfb` · `--fast`
 
 ## 빈틈 질문
 

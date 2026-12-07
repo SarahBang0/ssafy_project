@@ -1,6 +1,6 @@
 # FR-PRESPEC-02.2 AI 서버 `POST /checklist`
 
-이슈 #797 · PR (미정) (02.1 위에 쌓음) · 수용 기준 [PRESPEC.md 「FR-PRESPEC-02.2」](../../requirements/PRESPEC.md) · Red `11c766bf` / Green `14585cbd` · `--fast`
+이슈 #797 · PR #809 (#808 위에 쌓음) · 수용 기준 [PRESPEC.md 「FR-PRESPEC-02.2」](../../requirements/PRESPEC.md) · Red `11c766bf` / Green `14585cbd` · `--fast`
 
 ## 빈틈 질문
 
