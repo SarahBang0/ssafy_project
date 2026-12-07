@@ -1,6 +1,6 @@
 # FR-AI-01.9 결과 조회 `GET /api/ai/questions/{questionId}`
 
-이슈 #785 · PR (미정) (01.12 위에 쌓음) · 수용 기준 [AI.md 「FR-AI-01.9」](../../requirements/AI.md) · 결정 D-89 · 커밋 Red `d272217a` / Green `5cbde285` · `--fast`
+이슈 #785 · PR #824 (#817 위에 쌓음) · 수용 기준 [AI.md 「FR-AI-01.9」](../../requirements/AI.md) · 결정 D-89 · 커밋 Red `d272217a` / Green `5cbde285` · `--fast`
 
 ## 빈틈 질문
 
