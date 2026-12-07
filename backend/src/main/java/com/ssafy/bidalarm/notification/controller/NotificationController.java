@@ -3,6 +3,7 @@ package com.ssafy.bidalarm.notification.controller;
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.response.ApiResponse;
 import com.ssafy.bidalarm.notification.dto.NotificationListResponse;
+import com.ssafy.bidalarm.notification.dto.ReadAllResponse;
 import com.ssafy.bidalarm.notification.dto.UnreadCountResponse;
 import com.ssafy.bidalarm.notification.service.NotificationQueryService;
 import com.ssafy.bidalarm.notification.service.NotificationReadService;
@@ -46,5 +47,10 @@ public class NotificationController {
   public ApiResponse<Void> read(@PathVariable long id, @AuthenticationPrincipal AuthMember member) {
     readService.markRead(member, id);
     return ApiResponse.ok(null);
+  }
+
+  @PatchMapping("/read-all")
+  public ApiResponse<ReadAllResponse> readAll(@AuthenticationPrincipal AuthMember member) {
+    return ApiResponse.ok(readService.markAllRead(member));
   }
 }

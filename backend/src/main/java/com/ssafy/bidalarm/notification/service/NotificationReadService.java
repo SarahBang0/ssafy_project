@@ -4,6 +4,7 @@ import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.exception.BusinessException;
 import com.ssafy.bidalarm.global.exception.ErrorCode;
 import com.ssafy.bidalarm.member.mapper.MemberMapper;
+import com.ssafy.bidalarm.notification.dto.ReadAllResponse;
 import com.ssafy.bidalarm.notification.mapper.NotificationMapper;
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -38,5 +39,10 @@ public class NotificationReadService {
         && !notificationMapper.existsByIdAndMember(id, member.memberId())) {
       throw new BusinessException(ErrorCode.NOTIFICATION_NOT_FOUND);
     }
+  }
+
+  /** FR-NOTI-02.4 내 안 읽은 알림을 모두 읽음으로. */
+  public ReadAllResponse markAllRead(AuthMember member) {
+    throw new UnsupportedOperationException("FR-NOTI-02.4 미구현");
   }
 }
