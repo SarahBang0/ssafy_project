@@ -379,7 +379,7 @@ CREATE TABLE IF NOT EXISTS ai_question (
     status       VARCHAR(10)  NOT NULL COMMENT 'PENDING 접수 / RUNNING 처리 중 / DONE 완료 / FAILED 실패',
     answer_json  MEDIUMTEXT   NULL COMMENT '완료한 답 (JSON)',
     error_code   VARCHAR(30)  NULL COMMENT '실패 이유 코드',
-    canceled     BOOLEAN      NULL COMMENT '회원이 취소했는지',
+    canceled     BOOLEAN      NULL COMMENT '답한 시점에 공고가 취소공고였는지. 사전규격은 NULL (정한 것 21)',
     collected_at DATETIME     NULL COMMENT '답에 쓴 자료의 기준 시각',
     created_at   DATETIME     NOT NULL COMMENT '접수 시각 (KST)',
     started_at   DATETIME     NULL COMMENT '처리 시작 시각',
