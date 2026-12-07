@@ -9,6 +9,7 @@ public record AiQuestionRow(
     String targetType,
     String targetNo,
     String question,
+    String task,
     String status,
     String answerJson,
     String errorCode,

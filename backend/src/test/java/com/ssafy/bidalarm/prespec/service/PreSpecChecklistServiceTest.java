@@ -3,10 +3,12 @@ package com.ssafy.bidalarm.prespec.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ssafy.bidalarm.ai.mapper.AiQuestionMapper;
 import com.ssafy.bidalarm.global.client.G2bPreSpec;
 import com.ssafy.bidalarm.global.exception.BusinessException;
 import com.ssafy.bidalarm.global.exception.ErrorCode;
@@ -18,6 +20,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -59,7 +62,9 @@ class PreSpecChecklistServiceTest {
 
   @BeforeEach
   void setUp() {
-    service = new PreSpecChecklistService(finder, mapper, new ObjectMapper());
+    service =
+        new PreSpecChecklistService(
+            finder, mapper, new ObjectMapper(), mock(AiQuestionMapper.class), Clock.systemUTC());
   }
 
   private static CleanedPreSpec sampleRow(String preSpecNo) {
