@@ -259,7 +259,8 @@ def unreadable_notice(item: dict, collected: dict) -> str:
 
 
 # ---------- 전체 흐름 ----------
-def collect(item: dict, question: str, on_status: Callable[[str], None] = print) -> dict:
+def collect(item: dict, question: str, on_status: Callable[[str], None] = print,
+            queries: list[str] | None = None) -> dict:
     """문서 수집·색인: 질문 1개에 대한 문서 수집·색인. 화면에 진행 상태를 보여줄 수 있게 on_status로 알린다
     반환: {"queries", "new_queries", "cached_queries", "skipped", "already_indexed",
            "docs": [{doc_id, title, source_type, selected_by, reason, status, chunks}]}
@@ -269,7 +270,8 @@ def collect(item: dict, question: str, on_status: Callable[[str], None] = print)
     entry = log.entry(item_id)
 
     on_status("검색어를 뽑는 중…")
-    queries = extract_queries(item, question)
+    if queries is None:
+        queries = extract_queries(item, question)
     seen = {_norm(q) for q in entry["queries"]}
     new_queries = [q for q in queries if _norm(q) not in seen]
     done = entry["docs"]
@@ -310,7 +312,9 @@ def collect(item: dict, question: str, on_status: Callable[[str], None] = print)
             report["docs"].append({**_doc_info(cand), "selected_by": "제외", "reason": reason, "status": "-",
                                    "chunks": 0, "error": cand.error})
 
-    entry["queries"].extend(new_queries)
+    # 실패한 문서가 있으면 검색어를 적지 않아, 같은 검색어로 다시 수집할 때 그 문서를 다시 받는다
+    if not any(d["status"] == FAILED for d in report["docs"]):
+        entry["queries"].extend(new_queries)
     log.save()
     return report
 

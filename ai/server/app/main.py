@@ -2,7 +2,7 @@ import hmac
 import logging
 import os
 import time
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 
 from fastapi import FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
@@ -87,6 +87,7 @@ def create_app(
     *,
     bid_rag: RagFn | None = None,
     prespec_rag: RagFn | None = None,
+    prespec_checklist: Callable[[str], dict] | None = None,
 ) -> FastAPI:
     _enable_app_logs()
     if env is None:
@@ -107,6 +108,9 @@ def create_app(
     if prespec_rag is None:
         prespec_rag = PrespecAdapter(TargetReader(connect_from_env(env)))
     app.state.prespec_rag = prespec_rag
+    if prespec_checklist is None:
+        prespec_checklist = getattr(prespec_rag, "checklist", None)
+    app.state.prespec_checklist = prespec_checklist
 
     @app.middleware("http")
     async def check_internal_key(request: Request, call_next):
@@ -155,6 +159,37 @@ def create_app(
             return finish("TARGET_NOT_FOUND", 404, {"code": "TARGET_NOT_FOUND"})
         except Exception as e:
             logger.error("ask failed: %s", type(e).__name__)
+            return finish("AI_FAILED", 500, {"code": "AI_FAILED"})
+
+        return finish("OK", 200, content)
+
+    @app.post("/checklist")
+    async def checklist(request: Request):
+        started = time.monotonic()
+        pre_spec_no = "-"
+
+        def finish(code: str, status: int, content: dict):
+            ms = int((time.monotonic() - started) * 1000)
+            logger.info("checklist preSpecNo=%s result=%s elapsedMs=%d", pre_spec_no, code, ms)
+            return JSONResponse(content, status_code=status)
+
+        try:
+            body = await request.json()
+        except Exception:
+            body = None
+        no = body.get("preSpecNo") if isinstance(body, dict) else None
+        if not isinstance(no, str) or not 1 <= len(no) <= 40:
+            return finish("INVALID_INPUT", 400, {"code": "INVALID_INPUT"})
+        pre_spec_no = no
+
+        try:
+            if app.state.prespec_checklist is None:
+                raise RuntimeError("checklist not configured")
+            content = await run_in_threadpool(app.state.prespec_checklist, pre_spec_no)
+        except TargetNotFound:
+            return finish("TARGET_NOT_FOUND", 404, {"code": "TARGET_NOT_FOUND"})
+        except Exception as e:
+            logger.error("checklist failed: %s", type(e).__name__)
             return finish("AI_FAILED", 500, {"code": "AI_FAILED"})
 
         return finish("OK", 200, content)
