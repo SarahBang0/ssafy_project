@@ -1,7 +1,7 @@
 from collections.abc import Callable
 
 from app.db import TargetReader
-from app.rag import Citation, RagResult
+from app.rag import NO_CITATION_NOTICE, Citation, RagResult
 
 
 class PrespecAdapter:
@@ -49,4 +49,7 @@ class PrespecAdapter:
             )
         finally:
             prespec_data.reset_item_source(token)
-        return to_checklist(result)
+        checklist = to_checklist(result)
+        # 근거 없음 안내는 /ask와 같은 고정 문구로 맞춘다 (AI-01 정한 것 28번)
+        checklist["notice"] = None if checklist["citations"] else NO_CITATION_NOTICE
+        return checklist
