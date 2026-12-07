@@ -19,6 +19,7 @@ docker compose config --quiet
 
 echo "3/4 빌드 (메모리를 아끼려고 하나씩)"
 docker compose build app
+docker compose build ai
 docker compose build nginx
 
 echo "4/4 켜기"

@@ -2,6 +2,7 @@ package com.ssafy.bidalarm.ai.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ssafy.bidalarm.ai.client.AiAnswer;
+import com.ssafy.bidalarm.ai.client.AiChecklist;
 import com.ssafy.bidalarm.ai.dto.AiQuestionCreated;
 import com.ssafy.bidalarm.ai.dto.AiQuestionDetail;
 import com.ssafy.bidalarm.ai.dto.AiQuestionInsert;
@@ -116,6 +117,27 @@ public class AiQuestionService {
 
     String status = row.status();
     if ("DONE".equals(status)) {
+      if ("CHECKLIST".equals(row.task())) {
+        AiChecklist checklist = parseChecklist(row.id(), row.answerJson());
+        return new AiQuestionDetail(
+            row.id(),
+            row.targetType(),
+            row.targetNo(),
+            row.question(),
+            status,
+            row.task(),
+            null,
+            checklist.sections(),
+            checklist.citations(),
+            checklist.notice(),
+            checklist.docNotice(),
+            row.canceled(),
+            null,
+            null,
+            row.collectedAt(),
+            row.createdAt(),
+            row.finishedAt());
+      }
       AiAnswer answer = parseAnswer(row.id(), row.answerJson());
       return new AiQuestionDetail(
           row.id(),
@@ -123,7 +145,9 @@ public class AiQuestionService {
           row.targetNo(),
           row.question(),
           status,
+          row.task(),
           answer.answer(),
+          null,
           answer.citations(),
           answer.notice(),
           answer.docNotice(),
@@ -141,6 +165,8 @@ public class AiQuestionService {
         row.targetNo(),
         row.question(),
         status,
+        row.task(),
+        null,
         null,
         null,
         null,
@@ -151,6 +177,15 @@ public class AiQuestionService {
         null,
         row.createdAt(),
         null);
+  }
+
+  private AiChecklist parseChecklist(long id, String json) {
+    try {
+      return JSON.readValue(json, AiChecklist.class);
+    } catch (Exception e) {
+      log.error("AI 질문 {}번의 answer_json을 읽지 못했어요", id);
+      throw new IllegalStateException("answer_json 파싱 실패");
+    }
   }
 
   private AiAnswer parseAnswer(long id, String json) {

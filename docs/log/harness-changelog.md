@@ -88,3 +88,4 @@
 | 2026-12-04 | `mm-re-review.yml`·`re_review.py`: 변경 요청을 받은 PR에 고친 커밋을 push하면 그 리뷰어에게 MM으로 「다시 승인 요청」. develop을 받기만 한 push는 뺀다. `CLAUDE.md` PR 알림 줄 (줄 수 그대로, D-41 5번) | MM은 변경 요청까지만 알려서, 고친 뒤 다시 봐 달라는 말은 직접 전해야 했다 | 방지은 (Claude) |
 | 2026-12-04 | `conventions.md` 1장 영역 목록과 `area_label.py`에 새 영역 `PRESPEC`(라벨 「영역: 사전규격」) | 12/04 회의에서 사전규격 상세를 만들기로 했다 (D-84 4번). ID가 있어야 `/req`를 하고, 짝이 없으면 라벨이 「영역: PRESPEC」으로 달린다 | 방지은 (Claude) |
 | 2026-12-04 | `mm-re-review.yml`·`re_review.py`: `pull_request` 대신 브랜치 `push` 때 돌고, 열린 PR은 브랜치 이름으로 찾는다 (D-41 5번) | 충돌 난 PR에서는 `pull_request`가 돌지 않아, 변경 요청을 반영한 #646의 「다시 승인 요청」이 안 왔다 | 방지은 (Claude) |
+| 2026-12-07 | `backend/CLAUDE.md` 「AI 기능」: AI 서버(Python) 프롬프트는 `ai/server` 안에 둔다는 한 줄 (AI.md 정한 것 46) | AI-01은 RAG·프롬프트가 FastAPI 서버에 있어 「`resources/prompts/`」 규칙과 맞지 않았다. 리뷰어가 이 규칙으로 잘못 반려하지 않게 | 방지은 (Claude) |
