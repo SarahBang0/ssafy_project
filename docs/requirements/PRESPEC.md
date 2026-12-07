@@ -93,3 +93,78 @@
 ### 확인 필요
 - 사전규격 첨부 파일 이름을 얻을 방법이 있는지 (조달청 응답에 없음).
 - 연결 테이블이 생기면(FR-DATA-10) `bidNoticeNos`를 어디서 읽을지는 DATA-10 `/req`에서 정한다.
+
+## FR-PRESPEC-02 준비할 것 미리 보기 (서버) (#795)
+
+상위: `features.md` 4-C (Must). `/req` 2026-12-05 방지은. 범위: **서버 몫만**이다. 화면은 예진이 프론트 `/req`로 나눠 이 표에 더한다. 보드에 담기(FR-PLAN-06)와 공고 자격 검사(FR-BID-06)는 범위 밖.
+기대는 것: FR-AI-01(AI 서버, 질문 줄 `ai_question`, 작업자, 결과 조회)과 FR-PRESPEC-01(사전규격 상세, 번호 정리·404).
+원본 코드: 예진 사전규격 RAG `ai/prespec-rag/briefing.py`의 `TASKS["checklist"]` (질문 문구·검색어 4개·칸 3개 고정). 원본은 결과를 `chroma_db/briefing_cache.json`에 저장하지만 여기서는 쓰지 않는다.
+
+| ID | 세부 요구사항 | 담당 | 의존 | 크기 | 이슈 |
+|---|---|---|---|---|---|
+| FR-PRESPEC-02.1 | 결과 모양 만들기: RAG 답(마크다운) → 세 칸 × 항목 + 근거 | 백(Python) | - | S | #796 |
+| FR-PRESPEC-02.2 | AI 서버 `POST /checklist`: 검색어 뽑기 없이, 저장 없이 | 백(Python) | 02.1, AI-01.5 | M | #797 |
+| FR-PRESPEC-02.3 | 저장 테이블 `pre_spec_checklist` + 조회 `GET /api/pre-specs/{preSpecNo}/checklist` | 백 | PRESPEC-01.1 | S | #798 |
+| FR-PRESPEC-02.4 | 만들기 `POST /api/pre-specs/{preSpecNo}/checklist` (`ai_question.task` 칸 추가) | 백 | 02.3, AI-01.7 | M | #799 |
+| FR-PRESPEC-02.5 | 작업자가 준비할 것 작업을 처리하고 저장, 내 질문 조회에 세 칸 | 백 | 02.2, 02.4, AI-01.6, AI-01.8, AI-01.9 | M | #800 |
+
+구현 순서: 02.1 → 02.2 → 02.3 → 02.4 → 02.5. 02.1은 바로, 02.2는 AI-01.5 뒤, 02.4부터는 AI-01.7 뒤에 시작할 수 있다.
+
+### 정한 것 (2026-12-05)
+1. 처음 만들기는 AI-01 질문 줄(`ai_question`)을 다시 쓴다. 버튼 → 202 질문 번호 → 화면이 `GET /api/ai/questions/{questionId}`를 2초마다 본다. 제한 시간·실패 코드·켤 때 복구·7일 정리·동시 3개·회원당 1개(429)는 AI-01 그대로다 (지은).
+2. 결과는 Spring DB 테이블에 사전규격 번호당 한 행 저장한다. AI 서버는 저장하지 않는다 (지은).
+3. 저장본 보기는 누구나(비로그인 포함), 만들기는 로그인 회원이 버튼으로 한다. 상세를 열 때 자동으로 만들지 않는다 (지은).
+4. 응답은 세 칸(제출 서류·투입 인력·수행 실적, 이 순서 고정) × 항목 목록 + 근거 `{n, title, location, url}` (AI-01 정한 것 9번과 같은 근거 모양) (지은).
+5. 검색어 뽑기 LLM 호출(프롬프트1, 2.3~14.5초)을 건너뛰고 고정 검색어 4개로 수집·선별·검색한다. 규격서 후보는 원래 검색어와 상관없이 첨부 전부라 결과는 거의 같다 (지은).
+6. 한 번 저장한 결과는 다시 만들지 않는다. 규격서가 바뀌어도 그대로 두고 화면은 만든 시각을 보여 준다. 저장본이 있으면 만들기 요청도 저장본을 준다 (지은, 12/05 설계를 줄이며).
+7. 읽을 수 있는 규격서가 없어 `docNotice`가 채워진 결과는 만들되 저장하지 않는다. 요청한 사람은 자기 질문 결과로 본다 (지은).
+8. 같은 사전규격을 두 회원이 동시에 만들면 각자 만들고, 나중에 끝난 결과로 덮어쓴다. 드문 경우라 막지 않는다 (지은, 12/05 설계를 줄이며).
+9. `ai_question`의 종류 칸(`task`)은 AI-01이 아니라 02.4에서 더한다. 남의 질문 조회는 AI-01.9 그대로 404다 (지은).
+10. 규격서에서 찾지 못한 칸은 원본 문구(「규격서에서 확인되지 않음」) 대신 빈 목록 `[]`이다. 보드에 담을 때 그 문구가 항목이 되지 않게 (작은 선택).
+11. 기준 시각은 만든 시각 `madeAt`(+09:00)이다 (작은 선택, 실시간이 아닌 데이터 원칙).
+
+### FR-PRESPEC-02.1 결과 모양 만들기
+- 입력: 원본 `rag_graph.ask`의 결과(`answer`·`citations`·`notice`·`doc_notice`). 출력: `{sections: [{name, items}], citations: [{n, title, location, url}], notice, docNotice}`.
+- 1. `sections`는 늘 세 개이고 순서는 제출 서류 · 투입 인력 · 수행 실적이다. 칸은 `## 제목` 단위로 나누고, 제목은 띄어쓰기를 무시하고 칸 이름을 포함하면 그 칸이다 (원본 `split_sections`와 같다). 세 칸 밖의 제목은 버린다.
+- 2. 항목은 `- [ ] `·`- [x] `·`- `·`* `로 시작하는 줄에서 그 표시를 뗀 문자열이다 (원본 `checklist_items`). 앞뒤 공백을 뗀 뒤 빈 항목과 「규격서에서 확인되지 않음」 항목은 버린다.
+- 3. 답에 없는 칸, 항목이 하나도 없는 칸은 `items: []`이다 (정한 것 10번).
+- 4. 항목 안 `[근거 n]`은 그대로 두고, `citations`는 원본이 다시 매긴 번호(답에 쓴 근거만, 1부터 빈틈 없이) 그대로다. `loc` → `location`, 그 밖의 근거 칸은 버린다.
+- 5. `notice`·`docNotice`는 원본 값 그대로이고 빈 문자열이면 `null`이다.
+- 6. 순수 함수로 두고 고정 문자열로 테스트한다 (LLM 없음).
+
+### FR-PRESPEC-02.2 AI 서버 `POST /checklist`
+- 요청 `{preSpecNo}`, 헤더 `X-Internal-Key` (AI-01.1과 같음).
+- 1. 200 응답은 02.1의 모양이다.
+- 2. 검색어 뽑기(프롬프트1)를 부르지 않는다. 수집·선별·검색은 `TASKS["checklist"]`의 고정 검색어 4개로 한다. 가짜 LLM의 프롬프트1 호출이 0번인 것으로 확인한다. 이를 위해 원본 `doc_index.collect()`를 고치는 것은 이 세부 범위다.
+- 3. 결과를 파일(`briefing_cache.json`)에 쓰지 않는다 (저장은 Spring 몫).
+- 4. 이미 색인한 규격서는 다시 내려받거나 임베딩하지 않는다 (두 번째 호출에서 가짜 내려받기·임베딩 호출 0번).
+- 5. 읽을 수 있는 규격서가 없으면 `docNotice`가 채워진다.
+- 6. `preSpecNo`가 1~40자가 아니면 400 `{"code":"INVALID_INPUT"}`, DB에 없으면 404 `{"code":"TARGET_NOT_FOUND"}`, RAG 안의 예외는 500 `{"code":"AI_FAILED"}`이다 (AI-01.2 3·4·5번과 같은 모양, 예외 내용·키 없음).
+- 7. 테스트는 가짜 LLM·임베딩·내려받기·DB 읽기로 한다 (GMS·네트워크 없음).
+
+### FR-PRESPEC-02.3 저장 테이블 + 조회 `GET /api/pre-specs/{preSpecNo}/checklist`
+- 1. 테이블 `pre_spec_checklist`: `pre_spec_no`(PK, 대소문자 구분 비교), `result_json`(sections·citations·notice), `made_at`(KST). 형식·길이는 `/tdd`에서 정하고 `schema.sql`·03-ERD에 반영한다.
+- 2. 비로그인도 200 `data: {preSpecNo, checklist}`이다. `checklist`는 저장본이 있으면 `{sections, citations, notice, madeAt}`, 없으면 `null`. `madeAt`은 ISO 8601 `+09:00`.
+- 3. 번호 정리·400·404 `PRE_SPEC_NOT_FOUND`는 FR-PRESPEC-01.1과 같다.
+- 4. 07 명세에 절을 더한다.
+
+### FR-PRESPEC-02.4 만들기 `POST /api/pre-specs/{preSpecNo}/checklist`
+- 1. `ai_question`에 `task` 칸을 더한다: `CHAT`(기본) · `CHECKLIST` (CHECK 제약). 기존 질문 접수(AI-01.7)는 `CHAT`으로 저장된다.
+- 2. 확인 순서: 401(Access 없음·만료·잘못됨·탈퇴 회원의 남은 Access) → 400(번호) → 404 `PRE_SPEC_NOT_FOUND` → 저장본이 있으면 **200** (02.3과 같은 `data`) → 그 회원의 `PENDING`·`RUNNING` 질문이 있으면 429 `AI_QUESTION_IN_PROGRESS` → 새 `ai_question`(`task=CHECKLIST`, `target_type=PRE_SPEC`, `question`은 원본 고정 문구) **202** `{questionId, status}`.
+- 3. 07 명세에 200과 202의 `data`를 적고, 03-ERD에 `task` 칸을 더한다.
+
+### FR-PRESPEC-02.5 작업자 처리·저장, 내 질문 조회에 세 칸
+- 1. `task=CHECKLIST`면 작업자가 `AiClient`로 02.2를 부른다. `CHAT`은 AI-01.8 그대로다.
+- 2. 성공하면 `DONE`과 `answer_json`(02.2 결과)을 적는다. `docNotice`가 `null`이면 같은 트랜잭션에서 `pre_spec_checklist`에 덮어쓴다(`result_json`, `made_at`=주입한 시계 KST). 저장이 실패하면 질문도 `DONE`이 되지 않는다.
+- 3. `docNotice`가 있으면 `DONE`이지만 저장하지 않는다 (정한 것 7번).
+- 4. 실패는 AI-01.8 실패 코드 그대로이고 저장하지 않는다. 있던 저장본은 남는다.
+- 5. 내 질문 조회(`GET /api/ai/questions/{questionId}`, AI-01.9) 응답 `data`에 `task`를 넣는다. `CHECKLIST`가 `DONE`이면 `answer` 대신 `sections`·`citations`·`notice`·`docNotice`가 있다. 그 밖은 AI-01.9 그대로다.
+- 6. 테스트는 가짜 `AiClient`와 고정 시계로 한다.
+
+### 확인 필요
+- 준비할 것이 질문(`CHAT`)보다 오래 걸려 AI-01.6의 응답 제한 120초를 넘는지 → 02.2 뒤 사람이 GMS로 한 번 재 본다.
+
+### 범위 밖 (backlog 후보)
+- 규격서가 바뀌면 「오래됨」을 알리고 다시 만들기 (12/05 설계에서 뺌).
+- 같은 사전규격을 만드는 중이면 그 작업에 붙기 (12/05 설계에서 뺌).
+- 규격서 없음 결과(저장 안 함)를 누를 때마다 다시 만드는 비용을 줄이기.
