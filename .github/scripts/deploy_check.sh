@@ -29,9 +29,10 @@ wait_open() {
 }
 
 echo "── 꼭 필요한 값이 빠지면 이름을 알려 준다"
-names=(DOMAIN DB_PASSWORD DB_ROOT_PASSWORD JWT_SECRET DATA_GO_KR_SERVICE_KEY)
+# AI 서버 값 4개는 FR-AI-01.11. GMS는 부르지 않으므로 가짜 값이다
+names=(DOMAIN DB_PASSWORD DB_ROOT_PASSWORD JWT_SECRET DATA_GO_KR_SERVICE_KEY AI_INTERNAL_KEY AI_DB_PASSWORD GMS_KEY GMS_BASE_URL)
 DB_PASSWORD=$(openssl rand -hex 16)
-values=(localhost "$DB_PASSWORD" "$(openssl rand -hex 16)" "$(openssl rand -hex 32)" check-only)
+values=(localhost "$DB_PASSWORD" "$(openssl rand -hex 16)" "$(openssl rand -hex 32)" check-only "$(openssl rand -hex 32)" "$(openssl rand -hex 16)" check-only http://127.0.0.1:9)
 write_env() { # $1 = 비워 둘 이름
   : > .env
   for i in "${!names[@]}"; do
@@ -77,7 +78,7 @@ eq "http → https" "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' ht
   "301 https://localhost/bids/1"
 
 echo "── 바깥에서 닫힌 포트"
-for port in 3306 8080; do
+for port in 3306 8080 8000; do
   if (exec 3<> "/dev/tcp/127.0.0.1/$port") 2> /dev/null; then fail "$port가 열려 있음"; fi
   ok "$port 닫힘"
 done
