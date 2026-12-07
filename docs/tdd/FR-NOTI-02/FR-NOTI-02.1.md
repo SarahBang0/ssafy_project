@@ -1,6 +1,6 @@
 # FR-NOTI-02.1 내 알림 목록
 
-이슈 #854 · PR (미정) (01.1 위에 쌓음) · 수용 기준 [NOTI.md 「FR-NOTI-02.1」](../../requirements/NOTI.md) · 커밋 Red `60e11870` / Green `978c42bc` · `--fast`
+이슈 #854 · PR #865 (01.1 위에 쌓음) · 수용 기준 [NOTI.md 「FR-NOTI-02.1」](../../requirements/NOTI.md) · 커밋 Red `60e11870` / Green `978c42bc` · `--fast`
 
 ## 빈틈 질문
 
