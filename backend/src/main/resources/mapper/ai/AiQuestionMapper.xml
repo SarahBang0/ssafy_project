@@ -81,4 +81,32 @@
     SET status = 'FAILED', error_code = 'SERVER_RESTARTED', finished_at = #{finishedAt}
     WHERE status IN ('PENDING', 'RUNNING') AND created_at &lt; #{startedAt}
   </update>
+
+  <resultMap id="questionRow" type="com.ssafy.bidalarm.ai.dto.AiQuestionRow">
+    <constructor>
+      <idArg column="id" javaType="java.lang.Long"/>
+      <arg column="member_id" javaType="java.lang.Long"/>
+      <arg column="target_type" javaType="java.lang.String"/>
+      <arg column="target_no" javaType="java.lang.String"/>
+      <arg column="question" javaType="java.lang.String"/>
+      <arg column="status" javaType="java.lang.String"/>
+      <arg column="answer_json" javaType="java.lang.String"/>
+      <arg column="error_code" javaType="java.lang.String"/>
+      <arg column="canceled" javaType="java.lang.Boolean"/>
+      <arg column="collected_at" javaType="java.time.LocalDateTime"/>
+      <arg column="created_at" javaType="java.time.LocalDateTime"/>
+      <arg column="finished_at" javaType="java.time.LocalDateTime"/>
+    </constructor>
+  </resultMap>
+
+  <!-- FR-AI-01.9: 결과 조회. 잠그지 않고 탈퇴 여부만 본다 -->
+  <select id="findActiveMemberId" resultType="long">
+    SELECT id FROM member WHERE id = #{memberId} AND status = 'ACTIVE'
+  </select>
+
+  <select id="findById" resultMap="questionRow">
+    SELECT id, member_id, target_type, target_no, question, status, answer_json, error_code,
+           canceled, collected_at, created_at, finished_at
+    FROM ai_question WHERE id = #{id}
+  </select>
 </mapper>

@@ -55,6 +55,43 @@ public class AiQuestionController {
                  "details": {"questionId": 12}}}
       """;
 
+  private static final String DONE_EXAMPLE =
+      """
+      {"success": true, "data": {"questionId": 12, "targetType": "BID", "targetNo": "R26BK001",
+       "question": "마감이 언제예요?", "status": "DONE",
+       "answer": "입찰 마감은 12월 10일이에요",
+       "citations": [{"n": 1, "title": "공고문", "location": "3쪽", "url": "https://example.test/doc.hwp"}],
+       "notice": null, "docNotice": "문서에 없는 내용은 답하지 않았어요", "canceled": false,
+       "errorCode": null, "errorMessage": null,
+       "collectedAt": "2026-12-07T08:00:00+09:00", "createdAt": "2026-12-07T09:00:00+09:00",
+       "answeredAt": "2026-12-07T09:00:20+09:00"}, "error": null}
+      """;
+
+  private static final String PENDING_EXAMPLE =
+      """
+      {"success": true, "data": {"questionId": 12, "targetType": "BID", "targetNo": "R26BK001",
+       "question": "마감이 언제예요?", "status": "PENDING", "answer": null, "citations": null,
+       "notice": null, "docNotice": null, "canceled": null, "errorCode": null,
+       "errorMessage": null, "collectedAt": null, "createdAt": "2026-12-07T09:00:00+09:00",
+       "answeredAt": null}, "error": null}
+      """;
+
+  private static final String FAILED_EXAMPLE =
+      """
+      {"success": true, "data": {"questionId": 12, "targetType": "BID", "targetNo": "R26BK001",
+       "question": "마감이 언제예요?", "status": "FAILED", "answer": null, "citations": null,
+       "notice": null, "docNotice": null, "canceled": null, "errorCode": "AI_TIMEOUT",
+       "errorMessage": "답을 만드는 데 너무 오래 걸렸어요. 다시 물어봐 주세요",
+       "collectedAt": null, "createdAt": "2026-12-07T09:00:00+09:00", "answeredAt": null},
+       "error": null}
+      """;
+
+  private static final String QUESTION_NOT_FOUND_EXAMPLE =
+      """
+      {"success": false, "data": null,
+       "error": {"code": "AI_QUESTION_NOT_FOUND", "message": "질문을 찾을 수 없어요"}}
+      """;
+
   private final AiQuestionService aiQuestionService;
 
   public AiQuestionController(AiQuestionService aiQuestionService) {
@@ -111,6 +148,46 @@ public class AiQuestionController {
     return ApiResponse.ok(aiQuestionService.create(member, request));
   }
 
+  @Operation(
+      summary = "AI 질문 결과 조회: 질문 하나의 상태와 답",
+      description =
+          "내 질문 하나를 번호로 조회한다. DONE이면 답·근거·안내, FAILED면 errorCode·errorMessage를 주고,"
+              + " 나머지 칸은 null이다. 만든 지 168시간이 지난 질문은 404이다."
+              + " 확인 순서는 Access 없음·탈퇴 401, 없거나 남의 것이거나 168시간 지난 질문 404이다.",
+      responses = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "질문 상태와 답",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = {
+                      @ExampleObject(name = "DONE", value = DONE_EXAMPLE),
+                      @ExampleObject(name = "PENDING", value = PENDING_EXAMPLE),
+                      @ExampleObject(name = "FAILED", value = FAILED_EXAMPLE)
+                    })),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "400",
+            description = "질문 번호가 숫자가 아님",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "잘못된 입력", value = INVALID_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "401",
+            description = "Access 없음·만료·탈퇴한 회원",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "로그인 필요", value = UNAUTHORIZED_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "404",
+            description = "없거나 남의 것이거나 168시간이 지난 질문",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "없는 질문", value = QUESTION_NOT_FOUND_EXAMPLE)))
+      })
   @GetMapping("/{questionId}")
   public ApiResponse<AiQuestionDetail> get(
       @PathVariable long questionId, @AuthenticationPrincipal AuthMember member) {
