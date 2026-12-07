@@ -1,6 +1,6 @@
 # FR-AI-01.6 Spring AiClient
 
-이슈 #781 · PR (미정) (01.4 위에 쌓음) · 수용 기준 [AI.md 「FR-AI-01.6」](../../requirements/AI.md) · 결정 D-89 · 커밋 Red (미정) / Green (미정) · `--fast`
+이슈 #781 · PR (미정) (01.4 위에 쌓음) · 수용 기준 [AI.md 「FR-AI-01.6」](../../requirements/AI.md) · 결정 D-89 · 커밋 Red `9a62078f` / Green `e72289cf` · `--fast`
 
 ## 빈틈 질문
 
@@ -29,4 +29,4 @@
 
 ## 결과
 
-(미정)
+- 2026-12-07: 새 테스트 20개, 백엔드 전체 통과(약 2,500개, 두 번). 리뷰 반려 1회: 케이스 12가 전체 테스트에서만 다른 스레드 로그와 겹쳐 `ConcurrentModificationException` → 지은 승인 뒤 test-writer가 `allLogText()`만 잠그고 복사해 읽게 고침(기대값 그대로, 커밋 `test: 로그 읽기 경합 수정`), 재리뷰 ✅. Green 중 요청 본문을 Map으로 넘기면 Spring DEBUG 로그에 질문이 찍혀 직접 JSON 바이트로 보냄(케이스 12가 잡음). 리팩터링 제안 없음. 범위 밖 1줄(backlog: 응답 헤더 뒤 본문 읽기 시간 제한 없음).
