@@ -1,6 +1,6 @@
 # FR-PRESPEC-02.3 저장 테이블 + 조회 `GET /api/pre-specs/{preSpecNo}/checklist`
 
-이슈 #798 · PR (미정) (02.2 위에 쌓음) · 수용 기준 [PRESPEC.md 「FR-PRESPEC-02.3」](../../requirements/PRESPEC.md) · Red `e7cd4bc9` / Green `2cf7bcea` · `--fast`
+이슈 #798 · PR #810 (#809 위에 쌓음) · 수용 기준 [PRESPEC.md 「FR-PRESPEC-02.3」](../../requirements/PRESPEC.md) · Red `e7cd4bc9` / Green `2cf7bcea` · `--fast`
 
 ## 빈틈 질문
 
