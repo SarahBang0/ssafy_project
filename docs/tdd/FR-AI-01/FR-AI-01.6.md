@@ -1,6 +1,6 @@
 # FR-AI-01.6 Spring AiClient
 
-이슈 #781 · PR (미정) (01.4 위에 쌓음) · 수용 기준 [AI.md 「FR-AI-01.6」](../../requirements/AI.md) · 결정 D-89 · 커밋 Red `9a62078f` / Green `e72289cf` · `--fast`
+이슈 #781 · PR #814 (#813 위에 쌓음) · 수용 기준 [AI.md 「FR-AI-01.6」](../../requirements/AI.md) · 결정 D-89 · 커밋 Red `9a62078f` / Green `e72289cf` · `--fast`
 
 ## 빈틈 질문
 

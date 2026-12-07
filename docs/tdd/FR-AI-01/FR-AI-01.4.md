@@ -1,6 +1,6 @@
 # FR-AI-01.4 공고 흐름 (지은 RAG 옮기기)
 
-이슈 #780 · PR (미정) · 수용 기준 [AI.md 「FR-AI-01.4」](../../requirements/AI.md) · 결정 D-84 6번, D-89 · 원본 비공개 레포 `SarahBang0/RAG_PJT` (`6e56ba2`) · 커밋 옮기기 `53fcc372` / Red `1dc580d0` / Green `66b064d1`
+이슈 #780 · PR #813 · 수용 기준 [AI.md 「FR-AI-01.4」](../../requirements/AI.md) · 결정 D-84 6번, D-89 · 원본 비공개 레포 `SarahBang0/RAG_PJT` (`6e56ba2`) · 커밋 옮기기 `53fcc372` / Red `1dc580d0` / Green `66b064d1`
 
 ## 빈틈 질문
 
