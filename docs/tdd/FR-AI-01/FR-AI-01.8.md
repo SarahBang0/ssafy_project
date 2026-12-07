@@ -1,6 +1,6 @@
 # FR-AI-01.8 작업자
 
-이슈 #783 · PR (미정) (01.7 위에 쌓음) · 수용 기준 [AI.md 「FR-AI-01.8」](../../requirements/AI.md) · 결정 D-89 · 커밋 Red `ef73beb3` / Green `b9a6e43f` · `--fast`
+이슈 #783 · PR #816 (#815 위에 쌓음) · 수용 기준 [AI.md 「FR-AI-01.8」](../../requirements/AI.md) · 결정 D-89 · 커밋 Red `ef73beb3` / Green `b9a6e43f` · `--fast`
 
 ## 빈틈 질문
 
