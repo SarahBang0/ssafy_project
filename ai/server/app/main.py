@@ -2,7 +2,7 @@ import hmac
 import logging
 import os
 import time
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 
 from fastapi import FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
@@ -86,6 +86,7 @@ def create_app(
     *,
     bid_rag: RagFn | None = None,
     prespec_rag: RagFn | None = None,
+    prespec_checklist: Callable[[str], dict] | None = None,
 ) -> FastAPI:
     _enable_app_logs()
     if env is None:
@@ -101,6 +102,9 @@ def create_app(
     if prespec_rag is None:
         prespec_rag = PrespecAdapter(TargetReader(connect_from_env(env)))
     app.state.prespec_rag = prespec_rag
+    if prespec_checklist is None:
+        prespec_checklist = getattr(prespec_rag, "checklist", None)
+    app.state.prespec_checklist = prespec_checklist
 
     @app.middleware("http")
     async def check_internal_key(request: Request, call_next):

@@ -259,7 +259,8 @@ def unreadable_notice(item: dict, collected: dict) -> str:
 
 
 # ---------- 전체 흐름 ----------
-def collect(item: dict, question: str, on_status: Callable[[str], None] = print) -> dict:
+def collect(item: dict, question: str, on_status: Callable[[str], None] = print,
+            queries: list[str] | None = None) -> dict:
     """문서 수집·색인: 질문 1개에 대한 문서 수집·색인. 화면에 진행 상태를 보여줄 수 있게 on_status로 알린다
     반환: {"queries", "new_queries", "cached_queries", "skipped", "already_indexed",
            "docs": [{doc_id, title, source_type, selected_by, reason, status, chunks}]}

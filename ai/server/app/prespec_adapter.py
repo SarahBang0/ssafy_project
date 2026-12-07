@@ -31,3 +31,6 @@ class PrespecAdapter:
             ],
             doc_notice=result.get("doc_notice") or None,
         )
+
+    def checklist(self, pre_spec_no: str) -> dict:
+        raise NotImplementedError
