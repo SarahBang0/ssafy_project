@@ -1,6 +1,6 @@
 # FR-NOTI-01.6 맞춤 새 공고
 
-이슈 #851 · PR (미정) (01.5 위에 쌓음) · 수용 기준 [NOTI.md 「FR-NOTI-01.6」](../../requirements/NOTI.md) · 커밋 Red `48a13215` / Green `39671233` · `--fast`
+이슈 #851 · PR #877 (01.5 위에 쌓음) · 수용 기준 [NOTI.md 「FR-NOTI-01.6」](../../requirements/NOTI.md) · 커밋 Red `48a13215` / Green `39671233` · `--fast`
 
 ## 빈틈 질문
 
