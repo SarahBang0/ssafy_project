@@ -20,4 +20,17 @@ public interface NotificationMapper {
 
   /** FR-NOTI-02.1 내 알림 전체 건수. */
   long count(@Param("memberId") long memberId);
+
+  /** FR-NOTI-02.2 안 읽은 알림 수. */
+  long countUnread(@Param("memberId") long memberId);
+
+  /** FR-NOTI-02.3 내 안 읽은 알림 한 건을 읽음으로. 바뀐 행 수(0 또는 1). */
+  int markRead(
+      @Param("id") long id, @Param("memberId") long memberId, @Param("now") LocalDateTime now);
+
+  /** FR-NOTI-02.4 내 안 읽은 알림을 모두 읽음으로. 바뀐 행 수. */
+  int markAllRead(@Param("memberId") long memberId, @Param("now") LocalDateTime now);
+
+  /** FR-NOTI-02.3 내 알림이 있는지. */
+  boolean existsByIdAndMember(@Param("id") long id, @Param("memberId") long memberId);
 }

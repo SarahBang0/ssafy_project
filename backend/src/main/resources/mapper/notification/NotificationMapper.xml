@@ -44,4 +44,25 @@
   <select id="count" resultType="long">
     SELECT COUNT(*) FROM notification WHERE member_id = #{memberId}
   </select>
+
+  <!-- FR-NOTI-02.2 -->
+  <select id="countUnread" resultType="long">
+    SELECT COUNT(*) FROM notification WHERE member_id = #{memberId} AND read_at IS NULL
+  </select>
+
+  <!-- FR-NOTI-02.3: 안 읽은 것만 바꾼다 (이미 읽었으면 처음 시각 유지). -->
+  <update id="markRead">
+    UPDATE notification SET read_at = #{now}
+    WHERE id = #{id} AND member_id = #{memberId} AND read_at IS NULL
+  </update>
+
+  <!-- FR-NOTI-02.4: read_at IS NULL 조건이 있어 찾은 행 수와 바뀐 행 수가 같다. -->
+  <update id="markAllRead">
+    UPDATE notification SET read_at = #{now}
+    WHERE member_id = #{memberId} AND read_at IS NULL
+  </update>
+
+  <select id="existsByIdAndMember" resultType="boolean">
+    SELECT EXISTS (SELECT 1 FROM notification WHERE id = #{id} AND member_id = #{memberId})
+  </select>
 </mapper>
