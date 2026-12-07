@@ -1,6 +1,6 @@
 # FR-NOTI-01.4 변경·취소
 
-이슈 #849 · PR (미정) (01.3 위에 쌓음) · 수용 기준 [NOTI.md 「FR-NOTI-01.4」](../../requirements/NOTI.md) · 커밋 Red (미정) / Green (미정) · `--fast`
+이슈 #849 · PR (미정) (01.3 위에 쌓음) · 수용 기준 [NOTI.md 「FR-NOTI-01.4」](../../requirements/NOTI.md) · 커밋 Red `adb3f3f0` / Green `64c2ee32` · `--fast`
 
 ## 빈틈 질문
 
@@ -27,4 +27,7 @@
 
 ## 결과
 
-(미정)
+- 테스트 10개 추가 (H2), 전체 2638개 통과. 리뷰 ✅, 반려 0회.
+- 변경은 `bid_change`의 (공고, 뒤 차수) 중 찜 뒤 `changed_at`이 있는 것마다, 취소는 최신 차수 CANCELED이고 `registered_at`이 찜 뒤일 때. 대상 키 `CONCAT(bid_no,'-',bid_ord)`.
+- 리팩터링 제안(변경 쿼리의 DISTINCT+EXISTS를 GROUP BY로)은 안 함. MySQL은 코드로만 확인.
+- 범위 밖: 없음.
