@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.bid.mapper.BidChangeReadMapper">
+
+  <select id="findOrds" resultType="com.ssafy.bidalarm.bid.domain.BidOrdRow">
+    SELECT bid_ord, status, registered_at
+    FROM bid_notice
+    WHERE bid_no = #{bidNo}
+    ORDER BY bid_ord
+  </select>
+
+  <select id="findChangedBidNos" resultType="string">
+    SELECT DISTINCT bid_no
+    FROM bid_change
+    WHERE bid_no IN
+    <foreach collection="bidNos" item="bidNo" open="(" separator="," close=")">
+      #{bidNo}
+    </foreach>
+  </select>
+</mapper>
