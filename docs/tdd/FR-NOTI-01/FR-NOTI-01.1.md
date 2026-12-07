@@ -1,6 +1,6 @@
 # FR-NOTI-01.1 알림 테이블·저장
 
-이슈 #846 · PR (미정) · 수용 기준 [NOTI.md 「FR-NOTI-01.1」](../../requirements/NOTI.md) · 커밋 Red `d02693e0` / Green `7810eeba` · `--fast`
+이슈 #846 · PR #865 · 수용 기준 [NOTI.md 「FR-NOTI-01.1」](../../requirements/NOTI.md) · 커밋 Red `d02693e0` / Green `7810eeba` · `--fast`
 
 ## 빈틈 질문
 
