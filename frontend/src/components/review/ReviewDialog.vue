@@ -1,0 +1,152 @@
+<script setup>
+// FR-REVIEW-02 리뷰 쓰기·고치기 창 (와이어프레임 D6, A안: 로그인한 회원 누구나).
+// props: agencyCode, agencyName, review(고칠 리뷰, 없으면 새로 쓰기). 저장에 성공하면 saved를 올리고 닫힌다.
+// 새로 쓰다 409 REVIEW_ALREADY_EXISTS면 「기존 리뷰 고치기」로 바꿀 수 있고, 지금 쓴 내용 그대로 PUT한다.
+import { computed, ref, watch } from 'vue'
+
+import { createReview, updateReview } from '@/api/reviews'
+import StarInput from '@/components/review/StarInput.vue'
+import UiButton from '@/components/ui/UiButton.vue'
+import UiDialog from '@/components/ui/UiDialog.vue'
+import { countChars } from '@/utils/postForm'
+import { RATING_FIELDS, REVIEW_MAX_LENGTH } from '@/utils/reviewText'
+
+const props = defineProps({
+  modelValue: { type: Boolean, default: false },
+  agencyCode: { type: String, required: true },
+  agencyName: { type: String, required: true },
+  review: { type: Object, default: null },
+})
+const emit = defineEmits(['update:modelValue', 'saved'])
+
+const ratings = ref({})
+const content = ref('')
+const busy = ref(false)
+const error = ref('')
+const existingId = ref(null) // 409로 알게 된 기존 리뷰 번호
+const targetId = ref(null) // PUT할 리뷰 번호 (없으면 새로 쓰기)
+
+function reset() {
+  ratings.value = Object.fromEntries(
+    RATING_FIELDS.map((field) => [field.key, props.review?.[field.key] ?? 0]),
+  )
+  content.value = props.review?.content ?? ''
+  targetId.value = props.review?.reviewId ?? null
+  existingId.value = null
+  error.value = ''
+  busy.value = false
+}
+
+watch(
+  () => props.modelValue,
+  (open) => {
+    if (open) reset()
+  },
+  { immediate: true },
+)
+
+const length = computed(() => countChars(content.value.trim()))
+const complete = computed(
+  () =>
+    RATING_FIELDS.every((field) => ratings.value[field.key] >= 1) &&
+    length.value >= 1 &&
+    length.value <= REVIEW_MAX_LENGTH,
+)
+
+async function submit() {
+  if (busy.value || !complete.value) return
+  busy.value = true
+  error.value = ''
+  const body = { ...ratings.value, content: content.value }
+  try {
+    if (targetId.value === null) await createReview(props.agencyCode, body)
+    else await updateReview(targetId.value, body)
+  } catch (failure) {
+    busy.value = false
+    if (failure?.code === 'REVIEW_ALREADY_EXISTS') {
+      existingId.value = failure.details?.reviewId ?? null
+      error.value = '이 기관에는 이미 리뷰를 쓰셨습니다'
+    } else if (failure?.code === 'REVIEW_NOT_FOUND') {
+      error.value = '이미 지워진 리뷰입니다'
+      emit('saved') // 목록을 새로 받는다
+    } else {
+      error.value = '리뷰를 저장하지 못했습니다. 잠시 후 다시 시도하십시오'
+    }
+    return
+  }
+  busy.value = false
+  emit('update:modelValue', false)
+  emit('saved')
+}
+
+function switchToEdit() {
+  targetId.value = existingId.value
+  existingId.value = null
+  error.value = '저장하면 기존 리뷰가 지금 내용으로 바뀝니다'
+}
+</script>
+
+<template>
+  <UiDialog
+    :model-value="modelValue"
+    :title="targetId === null ? '리뷰 쓰기' : '리뷰 고치기'"
+    :busy="busy"
+    @update:model-value="emit('update:modelValue', $event)"
+  >
+    <p class="text-caption ui-sub mb-3">{{ agencyName }}</p>
+    <StarInput
+      v-for="field in RATING_FIELDS"
+      :key="field.key"
+      v-model="ratings[field.key]"
+      :label="field.label"
+      :disabled="busy"
+    />
+    <textarea
+      v-model="content"
+      class="review-dialog__text mt-2"
+      rows="4"
+      aria-label="리뷰 내용"
+      placeholder="이 기관과 일해 본 경험을 남겨 주십시오"
+      :disabled="busy"
+    />
+    <div class="d-flex justify-space-between ga-2 text-caption ui-sub mt-1">
+      <span>리뷰에는 우리 회사 이름이 함께 보입니다</span>
+      <span class="text-no-wrap" :class="{ 'ui-danger': length > REVIEW_MAX_LENGTH }">
+        {{ length.toLocaleString('ko-KR') }} / {{ REVIEW_MAX_LENGTH.toLocaleString('ko-KR') }}
+      </span>
+    </div>
+    <div v-if="error" role="alert" class="mt-3">
+      <p class="text-body-2 ui-danger">{{ error }}</p>
+      <UiButton v-if="existingId !== null" small class="mt-2" @click="switchToEdit">
+        기존 리뷰 고치기
+      </UiButton>
+    </div>
+    <template #actions>
+      <UiButton :disabled="busy" @click="emit('update:modelValue', false)">취소</UiButton>
+      <UiButton
+        variant="primary"
+        class="review-dialog__submit"
+        :disabled="busy || !complete"
+        :loading="busy"
+        @click="submit"
+      >
+        {{ targetId === null ? '등록' : '저장' }}
+      </UiButton>
+    </template>
+  </UiDialog>
+</template>
+
+<style scoped>
+.review-dialog__text {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+  resize: vertical;
+}
+
+.review-dialog__text::placeholder {
+  color: var(--placeholder);
+}
+</style>
