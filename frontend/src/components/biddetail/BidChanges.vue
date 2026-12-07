@@ -1,0 +1,134 @@
+<script setup>
+// FR-BID-05 공고 상세 「변경 내역」 (와이어프레임 B3). 최근 변경이 위.
+// 다 불러오면 loaded({ count, latestChangedAt })를 올린다 (머리의 「변경됨」 배지가 쓴다).
+import { computed, ref, shallowRef, watch } from 'vue'
+
+import { getBidChanges } from '@/api/bidChanges'
+import RetryNotice from '@/components/RetryNotice.vue'
+import UiSectionHead from '@/components/ui/UiSectionHead.vue'
+import { formatCollectedAt, formatExactTime } from '@/utils/dateText'
+import { formatWon } from '@/utils/moneyText'
+
+const LABELS = {
+  CLOSE_AT: '입찰 마감',
+  OPEN_AT: '개찰 일시',
+  ESTIMATED_PRICE: '추정가격',
+  BUDGET_AMOUNT: '배정예산',
+  TITLE: '공고명',
+  ATTACHMENT_REMOVED: '첨부 삭제',
+  ATTACHMENT_ADDED: '첨부 추가',
+}
+const TIME_TYPES = ['CLOSE_AT', 'OPEN_AT']
+const MONEY_TYPES = ['ESTIMATED_PRICE', 'BUDGET_AMOUNT']
+
+const props = defineProps({
+  bidNo: { type: String, required: true },
+})
+const emit = defineEmits(['loaded'])
+
+const body = shallowRef(null)
+const failed = ref(false)
+let latest = 0
+
+// 「12/03」 · 「12/05 18:00」
+const shortDate = (value) => formatExactTime(value)?.slice(5, 10).replace('.', '/') ?? ''
+const shortTime = (value) => `${shortDate(value)} ${formatExactTime(value)?.slice(11) ?? ''}`.trim()
+
+function valueText(type, value) {
+  if (value === null || value === undefined || value === '') return '없음'
+  if (TIME_TYPES.includes(type)) return formatExactTime(value) ? shortTime(value) : value
+  if (MONEY_TYPES.includes(type)) {
+    const amount = Number(value)
+    return Number.isFinite(amount) ? formatWon(amount) : value
+  }
+  return value
+}
+
+function changeText({ type, oldValue, newValue }) {
+  if (type === 'ATTACHMENT_ADDED') return valueText(type, newValue)
+  if (type === 'ATTACHMENT_REMOVED') return valueText(type, oldValue)
+  return `${valueText(type, oldValue)} → ${valueText(type, newValue)}`
+}
+
+const rows = computed(() =>
+  [...(body.value?.steps ?? [])]
+    .sort((a, b) => String(b.bidNoticeOrd).localeCompare(String(a.bidNoticeOrd)))
+    .flatMap((step) => {
+      const date = shortDate(step.changedAt)
+      if (!step.changes?.length) {
+        return [
+          {
+            key: step.bidNoticeOrd,
+            date,
+            label: `차수 ${step.bidNoticeOrd}`,
+            text: '비교한 항목은 그대로입니다',
+          },
+        ]
+      }
+      return step.changes.map((change, index) => ({
+        key: `${step.bidNoticeOrd}-${index}`,
+        date,
+        label: LABELS[change.type] ?? change.type,
+        text: changeText(change),
+      }))
+    }),
+)
+
+async function load() {
+  const seq = ++latest
+  body.value = null
+  failed.value = false
+  try {
+    const result = await getBidChanges(props.bidNo)
+    if (seq !== latest) return
+    body.value = result
+    const steps = result.steps ?? []
+    const times = steps
+      .map((step) => step.changedAt)
+      .filter(Boolean)
+      .sort()
+    emit('loaded', { count: rows.value.length, latestChangedAt: times.at(-1) ?? null })
+  } catch {
+    if (seq === latest) failed.value = true
+  }
+}
+watch(() => props.bidNo, load, { immediate: true })
+
+const collectedText = computed(() => formatCollectedAt(body.value?.collectedAt))
+</script>
+
+<template>
+  <section id="bid-changes" class="bid-changes" aria-label="변경 내역">
+    <UiSectionHead title="변경 내역" :count="body ? rows.length : null" />
+    <RetryNotice v-if="failed" message="변경 내역을 불러오지 못했습니다" @retry="load" />
+    <p v-else-if="!body" role="status" class="ui-sub">불러오는 중입니다</p>
+    <template v-else>
+      <ul class="ui-list">
+        <li v-if="rows.length === 0" class="bid-changes__row ui-sub">변경된 내용이 없습니다</li>
+        <li v-for="row in rows" :key="row.key" class="bid-changes__row">
+          <span class="ui-mute">{{ row.date }}</span>
+          <strong>{{ row.label }}</strong>
+          <span class="bid-changes__text">{{ row.text }}</span>
+        </li>
+      </ul>
+      <p class="text-caption ui-sub mt-2">
+        나라장터 차수 기준<template v-if="collectedText"> · {{ collectedText }}</template>
+      </p>
+    </template>
+  </section>
+</template>
+
+<style scoped>
+.bid-changes__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 12px 10px;
+  font-size: 0.875rem;
+}
+
+.bid-changes__text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+</style>

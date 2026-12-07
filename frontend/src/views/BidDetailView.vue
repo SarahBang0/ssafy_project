@@ -10,6 +10,7 @@ import BidDetailHeader from '@/components/BidDetailHeader.vue'
 import BidDetailInfo from '@/components/BidDetailInfo.vue'
 import BidDetailState from '@/components/BidDetailState.vue'
 import BidDetailSummary from '@/components/BidDetailSummary.vue'
+import BidChanges from '@/components/biddetail/BidChanges.vue'
 import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
 import WatchMemoLine from '@/components/watch/WatchMemoLine.vue'
 import { useWatchToggle } from '@/composables/useWatchToggle'
@@ -44,6 +45,11 @@ const watched = computed(() => watchToggle.isWatched(bid.value?.bidNoticeNo, bid
 // 메모 줄에 보일 메모 (FR-WATCH-02.3). 상세 응답이 올 때마다 응답 값으로, 저장하면 서버가 돌려준 값으로,
 // 해제가 성공하면 null로 맞춘다. 찜·해제가 실패해 되돌아가도 그대로 둔다.
 const memo = ref(null)
+// 마지막 변경 시각 (FR-BID-05 「변경됨」 배지). 변경 내역 구역이 알려 준다.
+const changedAt = ref(null)
+function onChangesLoaded({ latestChangedAt }) {
+  changedAt.value = latestChangedAt
+}
 
 // 요청마다 올리는 번호. 마지막 요청의 응답만 반영한다 (정한 것 30번).
 let requestSeq = 0
@@ -73,6 +79,7 @@ function startLoad(bidNo) {
   retrying.value = false
   phase.value = 'loading'
   bid.value = null
+  changedAt.value = null
   load(bidNo)
 }
 
@@ -119,6 +126,7 @@ function onMemoUnwatched() {
       :watched="watched"
       :watch-busy="watchToggle.isPending(bid.bidNoticeNo)"
       :watch-message="watchMessage"
+      :changed-at="changedAt"
       @toggle-watch="onToggleWatch"
     />
     <WatchMemoLine
@@ -132,6 +140,8 @@ function onMemoUnwatched() {
     />
     <BidDetailSummary :bid="bid" :now="now" class="mt-6" />
     <BidDetailInfo :bid="bid" class="mt-6" />
+    <!-- FR-BID-05 변경 내역 -->
+    <BidChanges :bid-no="bid.bidNoticeNo" class="mt-8" @loaded="onChangesLoaded" />
   </v-container>
 
   <v-container v-else-if="phase === 'loading'" class="bid-detail">
