@@ -270,7 +270,8 @@ def collect(item: dict, question: str, on_status: Callable[[str], None] = print,
     entry = log.entry(item_id)
 
     on_status("검색어를 뽑는 중…")
-    queries = extract_queries(item, question)
+    if queries is None:
+        queries = extract_queries(item, question)
     seen = {_norm(q) for q in entry["queries"]}
     new_queries = [q for q in queries if _norm(q) not in seen]
     done = entry["docs"]

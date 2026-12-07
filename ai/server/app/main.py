@@ -157,4 +157,35 @@ def create_app(
 
         return finish("OK", 200, content)
 
+    @app.post("/checklist")
+    async def checklist(request: Request):
+        started = time.monotonic()
+        pre_spec_no = "-"
+
+        def finish(code: str, status: int, content: dict):
+            ms = int((time.monotonic() - started) * 1000)
+            logger.info("checklist preSpecNo=%s result=%s elapsedMs=%d", pre_spec_no, code, ms)
+            return JSONResponse(content, status_code=status)
+
+        try:
+            body = await request.json()
+        except Exception:
+            body = None
+        no = body.get("preSpecNo") if isinstance(body, dict) else None
+        if not isinstance(no, str) or not 1 <= len(no) <= 40:
+            return finish("INVALID_INPUT", 400, {"code": "INVALID_INPUT"})
+        pre_spec_no = no
+
+        try:
+            if app.state.prespec_checklist is None:
+                raise RuntimeError("checklist not configured")
+            content = await run_in_threadpool(app.state.prespec_checklist, pre_spec_no)
+        except TargetNotFound:
+            return finish("TARGET_NOT_FOUND", 404, {"code": "TARGET_NOT_FOUND"})
+        except Exception as e:
+            logger.error("checklist failed: %s", type(e).__name__)
+            return finish("AI_FAILED", 500, {"code": "AI_FAILED"})
+
+        return finish("OK", 200, content)
+
     return app

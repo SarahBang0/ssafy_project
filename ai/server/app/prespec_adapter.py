@@ -33,4 +33,20 @@ class PrespecAdapter:
         )
 
     def checklist(self, pre_spec_no: str) -> dict:
-        raise NotImplementedError
+        from app.checklist import to_checklist
+        from prespec_rag import prespec_data
+        from prespec_rag.briefing import TASKS
+
+        target = self._reader.read_pre_spec(pre_spec_no)  # TargetNotFound는 그대로 올린다
+        ask_fn = self._ask_fn
+        if ask_fn is None:
+            from prespec_rag.rag_graph import ask as ask_fn
+        task = TASKS["checklist"]
+        token = prespec_data.set_item_source(lambda _no: target.raw)
+        try:
+            result = ask_fn(
+                pre_spec_no, task["question"], task="checklist", search_queries=task["search_queries"]
+            )
+        finally:
+            prespec_data.reset_item_source(token)
+        return to_checklist(result)
