@@ -1,6 +1,6 @@
 # FR-NOTI-01.5 새 댓글
 
-이슈 #850 · PR (미정) (01.4 위에 쌓음) · 수용 기준 [NOTI.md 「FR-NOTI-01.5」](../../requirements/NOTI.md) · 커밋 Red `5885d1dd` / Green `1103a65e` · `--fast`
+이슈 #850 · PR #876 (01.4 위에 쌓음) · 수용 기준 [NOTI.md 「FR-NOTI-01.5」](../../requirements/NOTI.md) · 커밋 Red `5885d1dd` / Green `1103a65e` · `--fast`
 
 ## 빈틈 질문
 
