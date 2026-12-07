@@ -17,7 +17,7 @@ const menuGroups = [
   {
     title: '맞춤 공고',
     to: '/recommended',
-    bases: ['/recommended'],
+    bases: ['/recommended', '/pre-specs'],
     except: [],
     items: [
       { title: '입찰 공고', to: '/recommended' },
