@@ -18,7 +18,7 @@ const props = defineProps({
   replyOpen: { type: Boolean, default: false },
   editing: { type: Boolean, default: false },
 })
-const emit = defineEmits(['open-reply', 'open-edit'])
+const emit = defineEmits(['open-reply', 'open-edit', 'ask-delete'])
 
 const authorName = computed(() =>
   props.comment.author?.withdrawn ? WITHDRAWN_NAME : props.comment.author?.companyName,
@@ -64,7 +64,17 @@ const edited = computed(
           >
             수정
           </v-btn>
-          <v-btn variant="text" size="small" density="compact" color="grey-darken-1">삭제</v-btn>
+          <v-btn
+            variant="text"
+            size="small"
+            density="compact"
+            color="grey-darken-1"
+            class="post-comment-item__delete-button"
+            :aria-label="`${formatExactTime(comment.createdAt)}에 쓴 댓글 삭제`"
+            @click="emit('ask-delete')"
+          >
+            삭제
+          </v-btn>
         </div>
       </div>
       <!-- white-space: pre-wrap 안이라 조각 사이에 줄바꿈·들여쓰기를 두지 않는다 -->

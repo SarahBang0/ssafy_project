@@ -22,10 +22,13 @@
 // 「취소」·Esc는 요청 없이 닫고 「수정」으로 포커스를 돌린다. 본문이 처음과 같으면 「저장」이 막힌다.
 // 저장에 성공하면 그 줄의 본문·고친 시각만 바꾼다. 404 COMMENT_NOT_FOUND면 목록을 다시 불러 「이미 지워진 댓글이에요」를 남기고,
 // 다시 부른 목록이 404 POST_NOT_FOUND면(글이 지워짐) 입력을 남긴 채 「이 글은 지워졌어요」를 보인다.
+// FR-BOARD-04.13 내 댓글의 「삭제」는 확인 창을 열고, 확인하면 DELETE를 한 번 보낸다 (보내는 동안 창은 busy).
+// 성공하면 지금 쪽을 다시 불러 서버가 준 목록을 그대로 그린다 (빈 쪽이면 마지막 쪽). 실패는 창을 연 채 창 안에 문구를 보인다.
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-import { createComment, getComments, updateComment } from '@/api/comments'
+import { createComment, deleteComment, getComments, updateComment } from '@/api/comments'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import PostCommentInput from '@/components/posts/PostCommentInput.vue'
 import CommentWriteError from '@/components/posts/CommentWriteError.vue'
@@ -68,6 +71,13 @@ const editOriginal = ref('')
 const editSubmitting = ref(false)
 const editError = ref(null) // null | 'failed' | 'gone'
 const notice = ref('') // 목록 위에 남기는 안내
+const postGone = ref(false) // 지우려다 글이 지워진 것을 알게 됨 (정한 것 9번)
+const deleteTarget = ref(null) // 확인 창이 묻는 댓글 (없으면 null)
+const deleteOpen = ref(false)
+const deleting = ref(false)
+const deleteError = ref('')
+// 창은 처음 필요할 때 그린다 (v-dialog는 그려져 있는 동안 라우터 이동을 한 틱 늦춘다)
+const deleteMounted = ref(false)
 let pendingScrollId = null // 등록한 댓글 번호. 목록을 받아 그린 뒤 그 자리로 스크롤한다
 
 let latestRequest = 0 // 요청마다 올리는 번호. 마지막 번호의 응답만 반영한다
@@ -133,7 +143,9 @@ watch(
     draft.value = ''
     writeError.value = null
     closeBoxes()
+    closeDelete()
     notice.value = ''
+    postGone.value = false
     announcement.value = ''
     pendingScrollId = null
     load(postId, 1)
@@ -172,6 +184,7 @@ watch(
     draft.value = ''
     writeError.value = null
     closeBoxes()
+    closeDelete()
     notice.value = ''
     announcement.value = ''
   },
@@ -397,6 +410,68 @@ async function submitEdit() {
   focusItemButton(commentId, 'edit')
 }
 
+const DELETE_FAILED_TEXT = '댓글을 지우지 못했어요'
+const deleteMessage = computed(() => {
+  const base = '댓글을 지울까요? 지우면 되돌릴 수 없어요.'
+  return deleteTarget.value?.replies?.length > 0
+    ? `${base} 답글이 있어서 「삭제된 댓글입니다」로 남아요`
+    : base
+})
+
+function closeDelete() {
+  deleteOpen.value = false
+  deleteTarget.value = null
+  deleteError.value = ''
+  deleting.value = false
+}
+
+async function askDelete(comment) {
+  deleteTarget.value = comment
+  deleteError.value = ''
+  deleting.value = false
+  deleteMounted.value = true
+  await nextTick() // 닫힌 채로 그려진 뒤 열어야 창이 열기 전 포커스(「삭제」)를 기억한다
+  deleteOpen.value = true
+}
+
+function onDeleteCancel() {
+  deleteError.value = ''
+}
+
+async function confirmDelete() {
+  if (deleting.value || !deleteTarget.value) return
+  const sentPostId = props.postId
+  const commentId = deleteTarget.value.commentId
+  deleting.value = true
+  deleteError.value = ''
+  announcement.value = ''
+  const stale = () =>
+    sentPostId !== props.postId || !auth.isLoggedIn || deleteTarget.value?.commentId !== commentId
+  try {
+    await deleteComment(commentId)
+  } catch (error) {
+    if (stale()) return
+    if (error?.code === 'COMMENT_NOT_FOUND') {
+      closeDelete()
+      await reloadAfterGone(() => {
+        postGone.value = true
+      })
+      return
+    }
+    deleting.value = false
+    deleteError.value = DELETE_FAILED_TEXT
+    return
+  }
+  if (sentPostId !== props.postId) return
+  closeDelete()
+  closeBoxes()
+  notice.value = ''
+  announcement.value = '지웠어요'
+  load(sentPostId, page.value) // 지금 쪽을 다시 불러 서버가 준 목록을 그대로 그린다
+  await nextTick()
+  headRef.value?.focus({ preventScroll: true }) // 지운 줄의 버튼은 사라지므로 머리에 포커스를 둔다
+}
+
 onBeforeUnmount(() => {
   latestRequest++ // 떠난 뒤에 온 응답은 버린다
 })
@@ -414,12 +489,23 @@ onBeforeUnmount(() => {
     </div>
 
     <template v-else>
-      <h3 v-if="phase === 'ready'" ref="headRef" class="post-comments__head text-subtitle-1 mb-3">
+      <h3
+        v-if="phase === 'ready'"
+        ref="headRef"
+        tabindex="-1"
+        class="post-comments__head text-subtitle-1 mb-3"
+      >
         <span class="font-weight-bold">댓글</span>
         <span class="font-weight-bold ml-1">{{ comments.commentCount }}</span>
       </h3>
 
       <p v-if="notice" role="alert" class="post-comments__notice text-body-2 mb-2">{{ notice }}</p>
+      <CommentWriteError
+        v-if="postGone"
+        error="gone"
+        failed-text="댓글을 지우지 못했어요"
+        class="mb-3"
+      />
 
       <template v-if="phase === 'loading' || pageLoading">
         <div role="status">
@@ -442,6 +528,7 @@ onBeforeUnmount(() => {
             :editing="editId === item.commentId"
             @open-reply="openReply(item.commentId)"
             @open-edit="openEdit(item)"
+            @ask-delete="askDelete(item)"
           >
             <template #editor>
               <PostCommentInput
@@ -459,7 +546,7 @@ onBeforeUnmount(() => {
               <CommentWriteError :error="editError" failed-text="댓글을 고치지 못했어요" />
             </template>
           </PostCommentItem>
-          <ul v-if="item.replies?.length > 0">
+          <ul v-if="item.replies?.length > 0" class="post-comments__replies">
             <li
               v-for="child in item.replies"
               :key="child.commentId"
@@ -470,6 +557,7 @@ onBeforeUnmount(() => {
                 reply
                 :editing="editId === child.commentId"
                 @open-edit="openEdit(child)"
+                @ask-delete="askDelete(child)"
               >
                 <template #editor>
                   <PostCommentInput
@@ -550,6 +638,18 @@ onBeforeUnmount(() => {
         </div>
       </template>
       <div v-if="phase === 'ready'" aria-live="polite" class="d-sr-only">{{ announcement }}</div>
+
+      <ConfirmDialog
+        v-if="deleteMounted"
+        v-model="deleteOpen"
+        title="댓글 삭제"
+        :message="deleteMessage"
+        confirm-text="삭제"
+        :busy="deleting"
+        :error="deleteError"
+        @confirm="confirmDelete"
+        @cancel="onDeleteCancel"
+      />
     </template>
   </section>
 </template>
@@ -567,6 +667,12 @@ onBeforeUnmount(() => {
   min-width: 0;
   padding: 12px 20px 12px 65px; /* 답글 줄과 같은 들여쓰기 */
   border-bottom: 1px solid #eeeeee;
+}
+
+/* 답글 줄 왼쪽에 ○ 글머리 기호가 보이던 것 (FR-BOARD-04.8에서 생긴 버그) */
+.post-comments__replies {
+  list-style: none;
+  padding: 0;
 }
 
 .post-comments__list {
