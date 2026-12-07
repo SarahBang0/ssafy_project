@@ -72,7 +72,7 @@ afterEach(async () => {
 })
 
 describe('FR-MYPAGE-01.5 AppHeader 1단계 구조', () => {
-  it('[1] 로그인 PC: 로고 · 「맞춤 공고」 · 「입찰 관리」 · 「회사 설정」 · 「커뮤니티」 · 돋보기 · 계정 순서로 이것만 있다', async () => {
+  it('[1] 로그인 PC: 로고 · 「맞춤 공고」 · 「입찰 관리」 · 「회사 설정」 · 「커뮤니티」 · 돋보기 · 알림 · 계정 순서로 이것만 있다', async () => {
     await mountApp({ path: '/' })
 
     expect(headerControls()).toEqual([
@@ -82,6 +82,7 @@ describe('FR-MYPAGE-01.5 AppHeader 1단계 구조', () => {
       '회사 설정',
       '커뮤니티',
       '공고 검색',
+      '알림', // FR-NOTI-02: 돋보기와 계정 사이 (D-80 6번)
       '내 계정',
     ])
   })
@@ -132,10 +133,10 @@ describe('FR-MYPAGE-01.5 AppHeader 1단계 구조', () => {
     ).toEqual(['커뮤니티'])
   })
 
-  it('[5] 로그인 360: 헤더에는 로고 · 돋보기 · ☰만 있다', async () => {
+  it('[5] 로그인 360: 헤더에는 로고 · 돋보기 · 알림 · ☰만 있다', async () => {
     await mountApp({ path: '/', width: 360 })
 
-    expect(headerControls()).toEqual(['입찰떡', '공고 검색', '메뉴 열기'])
+    expect(headerControls()).toEqual(['입찰떡', '공고 검색', '알림', '메뉴 열기'])
   })
 
   it('[5] 로그인 360: 서랍은 소제목 3묶음 · 소제목 없는 「커뮤니티」 · 「내 계정」이 이 순서이고 항목 주소가 맞다', async () => {
