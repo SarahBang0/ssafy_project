@@ -9,8 +9,12 @@
     ORDER BY bid_ord
   </select>
 
-  <!-- 껍데기: FR-BID-05.4 Green에서 구현 -->
   <select id="findChangedBidNos" resultType="string">
-    SELECT bid_no FROM bid_change WHERE 1 = 0
+    SELECT DISTINCT bid_no
+    FROM bid_change
+    WHERE bid_no IN
+    <foreach collection="bidNos" item="bidNo" open="(" separator="," close=")">
+      #{bidNo}
+    </foreach>
   </select>
 </mapper>

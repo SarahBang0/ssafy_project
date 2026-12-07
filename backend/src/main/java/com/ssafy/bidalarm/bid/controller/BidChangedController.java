@@ -1,6 +1,7 @@
 package com.ssafy.bidalarm.bid.controller;
 
 import com.ssafy.bidalarm.bid.dto.ChangedBidsResponse;
+import com.ssafy.bidalarm.bid.service.BidChangedService;
 import com.ssafy.bidalarm.global.response.ApiResponse;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -12,8 +13,14 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/bids")
 public class BidChangedController {
 
+  private final BidChangedService service;
+
+  public BidChangedController(BidChangedService service) {
+    this.service = service;
+  }
+
   @GetMapping("/changed")
   public ApiResponse<ChangedBidsResponse> changed(@RequestParam(required = false) String bidNos) {
-    throw new UnsupportedOperationException("FR-BID-05.4 미구현");
+    return ApiResponse.ok(service.find(bidNos));
   }
 }
