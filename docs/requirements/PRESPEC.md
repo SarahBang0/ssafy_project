@@ -145,7 +145,7 @@
 - 9. 색인에 실패한 문서가 있으면 그 검색어를 「수집함」으로 적지 않아, 같은 검색어로 다시 부를 때 실패한 문서만 다시 받는다 (#809 리뷰 뒤 지은 12/07).
 
 ### FR-PRESPEC-02.3 저장 테이블 + 조회 `GET /api/pre-specs/{preSpecNo}/checklist`
-- 1. 테이블 `pre_spec_checklist`: `pre_spec_no`(PK, 대소문자 구분 비교), `result_json`(sections·citations·notice), `made_at`(KST). 형식·길이는 `/tdd`에서 정하고 `schema.sql`·03-ERD에 반영한다.
+- 1. 테이블 `pre_spec_checklist`: `pre_spec_no`(PK, 대소문자 구분 비교), `result_json`(sections·citations·notice), `made_at`(KST). 형식·길이는 `/tdd`에서 정하고 `schema.sql`·03-ERD에 반영한다. 번호 칸은 `utf8mb4_bin`이고 `pre_spec`에 FK는 걸지 않는다(콜레이션이 달라 걸 수 없음, 만들기는 404 확인 뒤에만 저장). 저장본은 정해진 record(`sections{name, items}`·`citations{n, title, location, url}`·`notice`)로 읽는다 (지은 12/07).
 - 2. 비로그인도 200 `data: {preSpecNo, checklist}`이다. `checklist`는 저장본이 있으면 `{sections, citations, notice, madeAt}`, 없으면 `null`. `madeAt`은 ISO 8601 `+09:00`.
 - 3. 번호 정리·400·404 `PRE_SPEC_NOT_FOUND`는 FR-PRESPEC-01.1과 같다.
 - 4. 07 명세에 절을 더한다.
