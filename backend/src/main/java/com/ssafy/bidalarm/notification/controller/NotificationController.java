@@ -3,6 +3,7 @@ package com.ssafy.bidalarm.notification.controller;
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.response.ApiResponse;
 import com.ssafy.bidalarm.notification.dto.NotificationListResponse;
+import com.ssafy.bidalarm.notification.dto.UnreadCountResponse;
 import com.ssafy.bidalarm.notification.service.NotificationQueryService;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,5 +28,10 @@ public class NotificationController {
       @RequestParam(required = false) Integer size,
       @AuthenticationPrincipal AuthMember member) {
     return ApiResponse.ok(queryService.list(member, page, size));
+  }
+
+  @GetMapping("/unread-count")
+  public ApiResponse<UnreadCountResponse> unreadCount(@AuthenticationPrincipal AuthMember member) {
+    return ApiResponse.ok(queryService.unreadCount(member));
   }
 }

@@ -5,6 +5,7 @@ import com.ssafy.bidalarm.global.exception.BusinessException;
 import com.ssafy.bidalarm.global.exception.ErrorCode;
 import com.ssafy.bidalarm.member.mapper.MemberMapper;
 import com.ssafy.bidalarm.notification.dto.NotificationListResponse;
+import com.ssafy.bidalarm.notification.dto.UnreadCountResponse;
 import com.ssafy.bidalarm.notification.mapper.NotificationMapper;
 import org.springframework.stereotype.Service;
 
@@ -39,5 +40,9 @@ public class NotificationQueryService {
         p,
         s,
         notificationMapper.count(member.memberId()));
+  }
+
+  public UnreadCountResponse unreadCount(AuthMember member) {
+    throw new UnsupportedOperationException("FR-NOTI-02.2 미구현");
   }
 }
