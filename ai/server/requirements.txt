@@ -16,3 +16,5 @@ requests==2.34.2
 typing-extensions==4.16.0
 pypdf==7.2.0
 olefile==0.47
+# 공고 RAG (ai/server/bid_rag) — 용어 사전 glossary.yaml. langchain-core가 이미 설치하는 판 (AI.md 정한 것 43)
+PyYAML==6.0.4
