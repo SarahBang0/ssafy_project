@@ -37,6 +37,7 @@
 16. 변경·취소의 `target_key`는 공고번호와 차수를 하이픈으로 잇는다: `R26BK01736987-001` (지은, 01.1 TDD 때).
 17. `notification.member_id` FK는 `ON DELETE CASCADE`다. 탈퇴 30일 뒤 회원 행을 지울 때(FR-USER-09.5) 알림도 함께 지워진다 (`ai_question`과 같음) (지은, 01.1 TDD 때).
 18. 새로 생긴 건수는 MySQL 영향 행 수만 믿지 않는다. Connector/J 기본(`useAffectedRows=false`)은 중복도 1로 센다. 한 건씩 `INSERT … SELECT … WHERE NOT EXISTS`로 넣고 동시에 들어와 UK에 걸린 것만 `ON DUPLICATE KEY UPDATE id = id`로 넘긴다 (`agency` 채우기와 같은 방식). 목록 안 중복은 넣기 전에 하나로 줄인다 (01.1 TDD 때).
+19. 맞춤 새 공고(01.6)는 회사마다 기존 맞춤 조회를 100개씩 끝까지 읽고 최근 4시간 새 공고와 겹치는 것만 알린다. 맞춤 조회가 한 쪽씩만 돌려주고 최신순 정렬이 없어서다. 맞춤 코드는 고치지 않는다. 회사가 많아져 느려지면 맞춤 매퍼에 공고 번호 조건을 더하는 안으로 바꾼다 (backlog) (지은, 01.6 TDD 때).
 
 ### FR-NOTI-01.1 테이블·저장
 - 1. 칼럼: `id`, `member_id`(FK `member`), `type`(CHECK: 종류 코드 6개, 이름은 `/tdd`), `target_key`, `link_id`(눌렀을 때 갈 공고번호·글 id), `read_at` NULL, `created_at`. UK 정한 것 1번.
