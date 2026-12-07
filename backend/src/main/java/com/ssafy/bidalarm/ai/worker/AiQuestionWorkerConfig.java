@@ -64,4 +64,23 @@ public class AiQuestionWorkerConfig {
       worker.runOnce();
     }
   }
+
+  /** 켤 때 7일 지난 질문을 한 번 정리하고, 매일 00:00에 다시 정리하는 Job. FR-AI-01.10 */
+  @Bean
+  public AiQuestionCleanupJob aiQuestionCleanupJob(AiQuestionCleanup cleanup) {
+    return new AiQuestionCleanupJob(cleanup);
+  }
+
+  /** 정리 스케줄 진입점. */
+  public static class AiQuestionCleanupJob {
+    private final AiQuestionCleanup cleanup;
+
+    AiQuestionCleanupJob(AiQuestionCleanup cleanup) {
+      this.cleanup = cleanup;
+    }
+
+    public void cleanDaily() {
+      // 껍데기: Green이 구현
+    }
+  }
 }
