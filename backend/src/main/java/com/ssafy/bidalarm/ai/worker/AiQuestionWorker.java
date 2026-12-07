@@ -3,21 +3,26 @@ package com.ssafy.bidalarm.ai.worker;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ssafy.bidalarm.ai.client.AiAnswer;
 import com.ssafy.bidalarm.ai.client.AiCallException;
+import com.ssafy.bidalarm.ai.client.AiChecklist;
 import com.ssafy.bidalarm.ai.client.AiClient;
 import com.ssafy.bidalarm.ai.dto.AiQuestionTask;
 import com.ssafy.bidalarm.ai.dto.AiTargetSnapshot;
 import com.ssafy.bidalarm.ai.mapper.AiQuestionMapper;
+import com.ssafy.bidalarm.prespec.mapper.PreSpecChecklistMapper;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** AI 질문 작업자. PENDING 질문을 동시에 3개까지 AI 서버에 맡긴다. FR-AI-01.8 */
 public class AiQuestionWorker {
@@ -32,6 +37,8 @@ public class AiQuestionWorker {
   private final AiQuestionMapper mapper;
   private final Clock clock;
   private final ExecutorService executor;
+  private final PreSpecChecklistMapper checklistMapper;
+  private final TransactionTemplate transactionTemplate;
   private final Semaphore slots = new Semaphore(MAX_CONCURRENT);
 
   public AiQuestionWorker(
@@ -40,6 +47,24 @@ public class AiQuestionWorker {
     this.mapper = mapper;
     this.clock = clock;
     this.executor = executor;
+    this.checklistMapper = null;
+    this.transactionTemplate = null;
+  }
+
+  /** FR-PRESPEC-02.5: 준비할 것(CHECKLIST) 저장까지 맡는 생성자. */
+  public AiQuestionWorker(
+      AiClient aiClient,
+      AiQuestionMapper mapper,
+      Clock clock,
+      ExecutorService executor,
+      PreSpecChecklistMapper checklistMapper,
+      TransactionTemplate transactionTemplate) {
+    this.aiClient = aiClient;
+    this.mapper = mapper;
+    this.clock = clock;
+    this.executor = executor;
+    this.checklistMapper = checklistMapper;
+    this.transactionTemplate = transactionTemplate;
   }
 
   /** 빈 자리(최대 3) 수만큼 PENDING을 가져가 일꾼에게 맡기고 바로 돌아온다. */
@@ -83,6 +108,10 @@ public class AiQuestionWorker {
   private void work(AiQuestionTask task) {
     try {
       try {
+        if ("CHECKLIST".equals(task.task())) {
+          workChecklist(task);
+          return;
+        }
         AiAnswer answer = aiClient.ask(task.targetType(), task.targetNo(), task.question());
         Optional<AiTargetSnapshot> snapshot =
             mapper.findTargetSnapshot(task.targetType(), task.targetNo());
@@ -104,6 +133,40 @@ public class AiQuestionWorker {
     } finally {
       slots.release();
     }
+  }
+
+  /** 질문 DONE과 저장본 upsert를 한 트랜잭션에. 저장이 실패하면 둘 다 되돌린다. */
+  private void workChecklist(AiQuestionTask task) throws Exception {
+    AiChecklist checklist = aiClient.checklist(task.targetNo());
+    Optional<AiTargetSnapshot> snapshot =
+        mapper.findTargetSnapshot(task.targetType(), task.targetNo());
+    if (snapshot.isEmpty()) {
+      mapper.markFailed(task.id(), TARGET_NOT_FOUND, now());
+      return;
+    }
+    String answerJson = JSON.writeValueAsString(checklist);
+    String resultJson = null;
+    if (checklist.docNotice() == null
+        && checklist.sections().stream().anyMatch(s -> !s.items().isEmpty())) {
+      Map<String, Object> result = new LinkedHashMap<>();
+      result.put("sections", checklist.sections());
+      result.put("citations", checklist.citations());
+      result.put("notice", checklist.notice());
+      resultJson = JSON.writeValueAsString(result);
+    }
+    String toSave = resultJson;
+    transactionTemplate.executeWithoutResult(
+        status -> {
+          mapper.markDone(
+              task.id(),
+              answerJson,
+              snapshot.get().collectedAt(),
+              snapshot.get().canceled(),
+              now());
+          if (toSave != null) {
+            checklistMapper.upsert(task.targetNo(), toSave, now());
+          }
+        });
   }
 
   /** 예상 못 한 오류(저장 오류 포함)는 AI_FAILED로 한 번 더 적고, 그것도 안 되면 로그만 남긴다. */

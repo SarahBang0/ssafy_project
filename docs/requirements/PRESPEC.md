@@ -160,7 +160,7 @@
 ### FR-PRESPEC-02.5 작업자 처리·저장, 내 질문 조회에 세 칸
 - 1. `task=CHECKLIST`면 작업자가 `AiClient`로 02.2를 부른다. `CHAT`은 AI-01.8 그대로다.
 - 2. 성공하면 `DONE`과 `answer_json`(02.2 결과)을 적는다. `docNotice`가 `null`이면 같은 트랜잭션에서 `pre_spec_checklist`에 덮어쓴다(`result_json`, `made_at`=주입한 시계 KST). 저장이 실패하면 질문도 `DONE`이 되지 않는다.
-- 3. `docNotice`가 있으면 `DONE`이지만 저장하지 않는다 (정한 것 7번).
+- 3. `docNotice`가 있거나 모든 구역(`sections`)의 항목이 비었으면 `DONE`이지만 저장하지 않는다. 결과는 그 질문 답으로만 보인다 (정한 것 7번, 12/07 지은: 빈 결과는 다시 누르면 새로 만들게).
 - 4. 실패는 AI-01.8 실패 코드 그대로이고 저장하지 않는다. 있던 저장본은 남는다.
 - 5. 내 질문 조회(`GET /api/ai/questions/{questionId}`, AI-01.9) 응답 `data`에 `task`를 넣는다. `CHECKLIST`가 `DONE`이면 `answer` 대신 `sections`·`citations`·`notice`·`docNotice`가 있다. 그 밖은 AI-01.9 그대로다.
 - 6. 테스트는 가짜 `AiClient`와 고정 시계로 한다.

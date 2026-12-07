@@ -31,7 +31,7 @@
 
   <!-- FR-AI-01.8: 작업자 -->
   <select id="findPending" resultType="com.ssafy.bidalarm.ai.dto.AiQuestionTask">
-    SELECT id, target_type AS targetType, target_no AS targetNo, question
+    SELECT id, target_type AS targetType, target_no AS targetNo, question, task
     FROM ai_question
     WHERE status = 'PENDING'
     ORDER BY created_at, id
@@ -89,6 +89,7 @@
       <arg column="target_type" javaType="java.lang.String"/>
       <arg column="target_no" javaType="java.lang.String"/>
       <arg column="question" javaType="java.lang.String"/>
+      <arg column="task" javaType="java.lang.String"/>
       <arg column="status" javaType="java.lang.String"/>
       <arg column="answer_json" javaType="java.lang.String"/>
       <arg column="error_code" javaType="java.lang.String"/>
@@ -105,7 +106,7 @@
   </select>
 
   <select id="findById" resultMap="questionRow">
-    SELECT id, member_id, target_type, target_no, question, status, answer_json, error_code,
+    SELECT id, member_id, target_type, target_no, question, task, status, answer_json, error_code,
            canceled, collected_at, created_at, finished_at
     FROM ai_question WHERE id = #{id}
   </select>
