@@ -12,7 +12,7 @@ import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import org.springframework.stereotype.Service;
 
-/** 알림 읽음 처리. FR-NOTI-02.3 */
+/** 알림 읽음 처리. FR-NOTI-02.3·02.4 */
 @Service
 public class NotificationReadService {
 
@@ -31,10 +31,7 @@ public class NotificationReadService {
 
   /** 내 알림 한 건을 읽음으로 한다. 이미 읽었으면 그대로 성공, 없거나 남의 것이면 404. */
   public void markRead(AuthMember member, long id) {
-    if (memberMapper.findActiveInfoById(member.memberId()) == null) {
-      throw new BusinessException(ErrorCode.UNAUTHORIZED);
-    }
-    LocalDateTime now = LocalDateTime.now(clock.withZone(KST)).truncatedTo(ChronoUnit.SECONDS);
+    LocalDateTime now = checkActiveAndNow(member);
     if (notificationMapper.markRead(id, member.memberId(), now) == 0
         && !notificationMapper.existsByIdAndMember(id, member.memberId())) {
       throw new BusinessException(ErrorCode.NOTIFICATION_NOT_FOUND);
@@ -43,6 +40,14 @@ public class NotificationReadService {
 
   /** FR-NOTI-02.4 내 안 읽은 알림을 모두 읽음으로. */
   public ReadAllResponse markAllRead(AuthMember member) {
-    throw new UnsupportedOperationException("FR-NOTI-02.4 미구현");
+    LocalDateTime now = checkActiveAndNow(member);
+    return new ReadAllResponse(notificationMapper.markAllRead(member.memberId(), now));
+  }
+
+  private LocalDateTime checkActiveAndNow(AuthMember member) {
+    if (memberMapper.findActiveInfoById(member.memberId()) == null) {
+      throw new BusinessException(ErrorCode.UNAUTHORIZED);
+    }
+    return LocalDateTime.now(clock.withZone(KST)).truncatedTo(ChronoUnit.SECONDS);
   }
 }
