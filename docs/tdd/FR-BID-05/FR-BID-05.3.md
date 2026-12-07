@@ -1,5 +1,5 @@
 # FR-BID-05.3 `GET /api/bids/{bidNo}/changes`
-이슈 #821 · PR (미정, FR-BID-05.2 위에 쌓음) · 수용 기준 [BID.md 「FR-BID-05.3」](../../requirements/BID.md) · Red `2bfeeab6` / Green `1e3e9a4a` · `--fast` (지은 12/07 「BID-05.1~05.5 순서대로 TDD, PR은 마지막에 승인」)
+이슈 #821 · PR #863 (#862 위에 쌓음) · 수용 기준 [BID.md 「FR-BID-05.3」](../../requirements/BID.md) · Red `2bfeeab6` / Green `1e3e9a4a` · `--fast` (지은 12/07 「BID-05.1~05.5 순서대로 TDD, PR은 마지막에 승인」)
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-07)
 사람에게 물을 빈틈은 없었다. 지휘자가 정한 것 (다르게 하려면 말해 주세요):
