@@ -1,6 +1,7 @@
 package com.ssafy.bidalarm.ai.service;
 
 import com.ssafy.bidalarm.ai.dto.AiQuestionCreated;
+import com.ssafy.bidalarm.ai.dto.AiQuestionDetail;
 import com.ssafy.bidalarm.ai.dto.AiQuestionInsert;
 import com.ssafy.bidalarm.ai.dto.AiQuestionRequest;
 import com.ssafy.bidalarm.ai.mapper.AiQuestionMapper;
@@ -76,5 +77,10 @@ public class AiQuestionService {
     AiQuestionInsert insert = new AiQuestionInsert(memberId, type, no, question, now);
     aiQuestionMapper.insert(insert);
     return new AiQuestionCreated(insert.getId(), "PENDING");
+  }
+
+  /** FR-AI-01.9 결과 조회. 빈 껍데기. */
+  public AiQuestionDetail get(AuthMember member, long questionId) {
+    throw new UnsupportedOperationException("FR-AI-01.9 미구현");
   }
 }
