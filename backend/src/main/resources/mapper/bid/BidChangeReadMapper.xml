@@ -2,10 +2,10 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.ssafy.bidalarm.bid.mapper.BidChangeReadMapper">
 
-  <!-- 빈 껍데기 (Red): 아무 행도 돌려주지 않는다. -->
   <select id="findOrds" resultType="com.ssafy.bidalarm.bid.domain.BidOrdRow">
     SELECT bid_ord, status, registered_at
     FROM bid_notice
-    WHERE 1 = 0
+    WHERE bid_no = #{bidNo}
+    ORDER BY bid_ord
   </select>
 </mapper>
