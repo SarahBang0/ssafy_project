@@ -80,6 +80,7 @@
 52. `DONE`일 때 `answer_json`은 AI 서버 답 4칸 `{answer, citations[{n,title,location,url}], notice, docNotice}`를 JSON 문자열로 저장한다. 01.9는 이것을 그대로 읽는다 (지은, 01.8 TDD 때).
 53. AI 서버가 답했어도 `DONE`으로 바꾸기 직전 대상(공고·사전규격)이 DB에 없으면 `FAILED` `TARGET_NOT_FOUND`로 둔다. 기준 시각 없이 답을 보여 주지 않는다 (지은, 01.8 TDD 때).
 54. 켤 때 복구는 작업자 설정(`AiQuestionWorkerConfig`)이 작업자 빈을 만들기 전에 부른다. 빈 만들기는 예약 작업 시작보다 항상 앞이라 「복구 뒤 작업자」가 저절로 지켜진다. 복구 실패는 잡아서 로그만 남긴다. 작업자를 끄면(`ai.worker.enabled=false`) 복구도 안 돈다 (처리할 주체가 없어 상관없음) (지은, 01.12 TDD 때).
+55. 7일 지난 질문 정리(01.10)는 작업자와 같은 설정 `ai.worker.enabled`로 켜고 끈다. 켤 때 정리는 복구(54)처럼 작업자 설정이 빈을 만들 때 부르고, 실패하면 로그만 남긴다 (지은, 01.10 TDD 때).
 
 ### FR-AI-01.1 AI 서버 뼈대
 - 1. `GET /health`는 키 없이 200 `{"status":"ok"}`다.
