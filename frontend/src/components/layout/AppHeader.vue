@@ -49,7 +49,12 @@ const menuGroups = [
 
 // 「커뮤니티」는 로그인 전에도 보이는 메뉴다 (FR-BOARD-01.5, D-85 1절). 묶음이 아니라 항목 하나라 items가 없고 서랍에서도 소제목이 없다.
 // 게시판 하위 주소(/posts/7 · /posts/new)에서도 강조하려고 같은 bases 방식을 쓴다. 「기관 리뷰」는 헤더에 두지 않는다 (D-84 1번).
-const communityMenu = { title: '커뮤니티', to: '/posts', bases: ['/posts'], except: [] }
+const communityMenu = {
+  title: '커뮤니티',
+  to: '/posts',
+  bases: ['/posts', '/agencies'],
+  except: [],
+}
 
 const isUnder = (path, base) => path === base || path.startsWith(`${base}/`)
 const isCurrent = (group) =>

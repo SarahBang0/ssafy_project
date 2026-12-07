@@ -55,7 +55,15 @@ const hasSource = computed(() => isWebUrl(props.bid.detailUrl))
           v-if="bid.demandAgencyName"
           class="bid-detail-header__agency text-body-2 text-grey-darken-1"
         >
-          {{ bid.demandAgencyName }}
+          <!-- FR-REVIEW-01.6 수요기관 코드가 있을 때만 기관 상세로 가는 링크 -->
+          <router-link
+            v-if="bid.demandAgencyCode"
+            :to="`/agencies/${encodeURIComponent(bid.demandAgencyCode)}`"
+            class="bid-detail-header__agency-link"
+          >
+            {{ bid.demandAgencyName }}
+          </router-link>
+          <template v-else>{{ bid.demandAgencyName }}</template>
         </p>
       </div>
 
@@ -119,7 +127,8 @@ const hasSource = computed(() => isWebUrl(props.bid.detailUrl))
   min-width: 0;
 }
 
-.bid-detail-header__crumb {
+.bid-detail-header__crumb,
+.bid-detail-header__agency-link {
   color: inherit;
 }
 
