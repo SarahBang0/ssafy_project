@@ -1,6 +1,6 @@
 # FR-AI-01.10 7일 지난 질문 정리
 
-이슈 #786 · PR (미정) (01.9 위에 쌓음) · 수용 기준 [AI.md 「FR-AI-01.10」](../../requirements/AI.md) · 결정 D-89 · 커밋 Red `58bc43a2` / Green `2945e0cd` · `--fast`
+이슈 #786 · PR #836 · 수용 기준 [AI.md 「FR-AI-01.10」](../../requirements/AI.md) · 결정 D-89 · 커밋 Red `58bc43a2` / Green `2945e0cd` · `--fast`
 
 ## 빈틈 질문
 
