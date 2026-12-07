@@ -2,6 +2,7 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 
 import { askQuestion } from '@/api/ai'
+import { formatCollectedAt } from '@/utils/dateText'
 import { pollQuestion } from '@/utils/aiPolling'
 
 // AI 챗봇 상태 (FR-AI-01). 창을 닫아도 대화는 남고, 「대화 종료」나 다른 대상을 연결하면 비운다.
@@ -79,13 +80,20 @@ export const useChatStore = defineStore('chat', () => {
       if (!isActive()) return
       const result = await pollQuestion(created.questionId, { isActive })
       if (!result) return
-      if (result.status === 'FAILED') push({ role: 'ai', text: FAILED_TEXT, error: true })
-      else {
+      // 실패 문구는 서버가 주는 것을 그대로 쓴다 (FR-AI-01.9)
+      if (result.status === 'FAILED') {
+        push({ role: 'ai', text: result.errorMessage || FAILED_TEXT, error: true })
+      } else {
         push({
           role: 'ai',
           text: result.answer,
           citations: result.citations ?? [],
-          notices: [result.docNotice, result.notice].filter(Boolean),
+          notices: [
+            result.canceled ? '취소된 공고입니다' : null, // 정한 것 15번
+            result.docNotice,
+            result.notice,
+            formatCollectedAt(result.collectedAt), // 실시간이 아닌 데이터의 기준 시각
+          ].filter(Boolean),
         })
       }
     } catch (error) {

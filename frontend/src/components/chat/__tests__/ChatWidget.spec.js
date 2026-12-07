@@ -87,6 +87,28 @@ describe('FR-AI-01 챗봇', () => {
     expect(wrapper.text()).not.toContain('늦은 답')
   })
 
+  it('답에는 취소 안내와 기준 시각을 붙이고, 실패하면 서버 문구를 보인다', async () => {
+    post.mockResolvedValue({ questionId: 3 })
+    get.mockResolvedValueOnce({
+      status: 'DONE',
+      answer: '답',
+      citations: [],
+      canceled: true,
+      collectedAt: '2026-12-07T10:00:00+09:00',
+    })
+    get.mockResolvedValueOnce({ status: 'FAILED', errorMessage: '지금 AI를 쓸 수 없어요' })
+    await mountWidget()
+    await openWith()
+    await submit('첫 질문')
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(wrapper.text()).toContain('취소된 공고입니다')
+    expect(wrapper.text()).toContain('12월 7일 10:00 기준')
+
+    await submit('둘째 질문')
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(wrapper.text()).toContain('지금 AI를 쓸 수 없어요')
+  })
+
   it('진행 중인 질문이 있으면(429) 안내를 보인다', async () => {
     post.mockRejectedValue(new ApiError({ code: 'AI_QUESTION_IN_PROGRESS', status: 429 }))
     await mountWidget()
