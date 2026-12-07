@@ -1,6 +1,6 @@
 # FR-PRESPEC-02.5 작업자 처리·저장, 내 질문 조회에 세 칸
 
-이슈 #800 · PR (미정, FR-AI-01.9 #824 위에 쌓음) · 수용 기준 [PRESPEC.md 「FR-PRESPEC-02.5」](../../requirements/PRESPEC.md) · Red (미정) / Green (미정) · `--fast` (지은 12/07 「남은 PRESPEC 자동으로 TDD, 마지막에 PR 승인」)
+이슈 #800 · PR (미정, FR-AI-01.9 #824 위에 쌓음) · 수용 기준 [PRESPEC.md 「FR-PRESPEC-02.5」](../../requirements/PRESPEC.md) · Red `4b4dd302` / Green `8e876275` · `--fast` (지은 12/07 「남은 PRESPEC 자동으로 TDD, 마지막에 PR 승인」)
 
 ## 빈틈 질문
 
@@ -23,3 +23,7 @@
 | 8 | 정상 | `AiClient.checklist("R26BD00310745")` (가짜 서버) | 호출 | `POST {base}/checklist` 본문 `{"preSpecNo":…}` + `X-Internal-Key`, 응답 네 칸을 읽음. 404 → `TARGET_NOT_FOUND`, 500 → `AI_FAILED` | 1 |
 | 9 | 정상 | 내 질문 조회: `CHECKLIST` `DONE` / `CHAT` `DONE` | `AiQuestionService.get` | `task`=`CHECKLIST`이고 `sections`·`citations`·`notice`·`docNotice` 있음, `answer` null / `task`=`CHAT`, `answer` 있음, `sections` null | 5 |
 | 10 | 정상 | 컨트롤러 (`CHECKLIST` `DONE`) | `GET /api/ai/questions/{id}` | `$.data.task`=`CHECKLIST`, `$.data.sections[0].name`, `$.data.answer` null | 5 |
+
+## 결과
+
+- 2026-12-07: 새 테스트 17개(클라이언트 4 · 작업자 10 · 조회 서비스 2 · 컨트롤러 1), 백엔드 전체 2,604 통과·spotlessCheck 통과. 처음부터 통과: 3·4번(「저장 안 함」을 지키는 테스트라 껍데기에서도 통과, Green 뒤에도 그대로)·7번(회귀 보호). 리뷰 ✅ 반려 0회. 작업자 설정: 기존 복구 테스트(AI-01.12)를 고치지 않으려고 운영 빈을 저장 의존성까지 받는 메서드로 옮김(리뷰가 복구가 먼저 도는 것 확인). 리팩터링 제안 4개(작업자 `markDone` 건수 확인, 설정 메서드 이름 정리, `AiClient` 공통 헬퍼, 매퍼 import)는 적용하지 않음. 범위 밖 없음.
