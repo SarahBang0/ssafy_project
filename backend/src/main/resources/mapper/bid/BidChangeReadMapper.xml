@@ -8,4 +8,13 @@
     WHERE bid_no = #{bidNo}
     ORDER BY bid_ord
   </select>
+
+  <select id="findChangedBidNos" resultType="string">
+    SELECT DISTINCT bid_no
+    FROM bid_change
+    WHERE bid_no IN
+    <foreach collection="bidNos" item="bidNo" open="(" separator="," close=")">
+      #{bidNo}
+    </foreach>
+  </select>
 </mapper>

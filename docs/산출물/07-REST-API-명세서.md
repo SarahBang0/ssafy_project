@@ -213,6 +213,20 @@
 - 변경 계산이 실패한 공고는 06.5 재실행 전까지 「변화 없음」(`steps: []`)으로 나온다.
 - 기존 07 표(변경 내역 줄)와 같은 주소이며, 응답 모양은 이 절이 기준이다.
 
+### 「변경됨」 따로 묻기 `GET /api/bids/changed?bidNos=` (BID-05.4)
+
+비로그인 공개. 공고번호 여러 개 중 **변경 내역이 있는 번호만** 돌려준다. 근거: `docs/requirements/BID.md` FR-BID-05 정한 것 16번.
+
+- 요청: `bidNos`는 쉼표로 구분한다 (예 `?bidNos=R26BK0001,R26BK0002`). 앞뒤 공백을 지우고 대문자로 바꾼다. 빈 조각과 20자를 넘는 조각은 버리고, 같은 번호는 한 번만 센다.
+- 오류: 정리한 뒤 서로 다른 번호가 100개를 넘으면 400 `INVALID_INPUT`. `bidNos`가 없거나 비었거나 남은 번호가 없으면 오류 없이 `[]`이다.
+
+| 필드 | 타입 | 뜻 |
+|---|---|---|
+| `changedBidNos` | string[] | 변경 행이 있는 공고번호. 요청 순서 |
+
+- 정정 차수가 있어도 비교하는 항목이 그대로면(변경 행이 없으면) 들어가지 않는다. 취소된 공고도 변경 행이 있으면 들어간다.
+- 화면 사용법: 홈·검색·기관 상세·맞춤·찜 목록을 받은 뒤, 그 쪽 카드의 공고번호를 모아 한 번 묻고 「변경됨」 배지를 단다.
+
 ### 사전규격 카드 `PreSpecSummary` (맞춤 사전규격 `items`, D-27)
 
 | 필드 | 타입 | 뜻 (원천 필드) |
@@ -837,6 +851,7 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 | 전체 리뷰 목록 (「전체 리뷰 목록」 절, 기관 리뷰 탭) | GET | `/api/reviews` | ✅ | REVIEW-06 |
 | 리뷰 요약 (회사 단위 평균) ✏️ | GET | `/api/agencies/{agencyCode}/reviews/summary` | — | REVIEW-03 |
 | 변경 내역 | GET | `/api/bids/{bidNo}/changes` | — | BID-05 |
+| 「변경됨」 따로 묻기 | GET | `/api/bids/changed?bidNos=` | — | BID-05 |
 | 지원 가능 판정 ✏️ | (정할 것) | | ✅ | BID-06 |
 | 알림 목록 | GET | `/api/notifications?page=&size=` | ✅ | NOTI-02 |
 | 안 읽은 수 | GET | `/api/notifications/unread-count` | ✅ | NOTI-02 |
