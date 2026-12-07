@@ -7,6 +7,7 @@ import com.ssafy.bidalarm.ai.client.AiClient;
 import com.ssafy.bidalarm.ai.dto.AiQuestionTask;
 import com.ssafy.bidalarm.ai.dto.AiTargetSnapshot;
 import com.ssafy.bidalarm.ai.mapper.AiQuestionMapper;
+import com.ssafy.bidalarm.prespec.mapper.PreSpecChecklistMapper;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -18,6 +19,7 @@ import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** AI 질문 작업자. PENDING 질문을 동시에 3개까지 AI 서버에 맡긴다. FR-AI-01.8 */
 public class AiQuestionWorker {
@@ -40,6 +42,17 @@ public class AiQuestionWorker {
     this.mapper = mapper;
     this.clock = clock;
     this.executor = executor;
+  }
+
+  /** FR-PRESPEC-02.5: 준비할 것(CHECKLIST) 저장까지 맡는 생성자. (껍데기: 아직 쓰지 않음) */
+  public AiQuestionWorker(
+      AiClient aiClient,
+      AiQuestionMapper mapper,
+      Clock clock,
+      ExecutorService executor,
+      PreSpecChecklistMapper checklistMapper,
+      TransactionTemplate transactionTemplate) {
+    this(aiClient, mapper, clock, executor);
   }
 
   /** 빈 자리(최대 3) 수만큼 PENDING을 가져가 일꾼에게 맡기고 바로 돌아온다. */

@@ -45,6 +45,11 @@ public class AiClient {
     throw failure(status, response.body());
   }
 
+  /** FR-PRESPEC-02.5: POST /checklist. (껍데기: 아직 구현 전) */
+  public AiChecklist checklist(String preSpecNo) {
+    throw new UnsupportedOperationException("FR-PRESPEC-02.5 미구현");
+  }
+
   private record Response(int status, byte[] body) {}
 
   private Response send(String targetType, String targetNo, String question) {
