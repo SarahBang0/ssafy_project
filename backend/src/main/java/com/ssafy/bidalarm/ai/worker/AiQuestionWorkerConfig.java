@@ -65,10 +65,23 @@ public class AiQuestionWorkerConfig {
     }
   }
 
-  /** 켤 때 7일 지난 질문을 한 번 정리하고, 매일 00:00에 다시 정리하는 Job. FR-AI-01.10 */
+  /**
+   * 켤 때 7일 지난 질문을 한 번 정리하고, 매일 00:00에 다시 정리하는 Job. FR-AI-01.10
+   *
+   * <p>정리가 실패해도 Job은 만든다. 정한 것 55
+   */
   @Bean
   public AiQuestionCleanupJob aiQuestionCleanupJob(AiQuestionCleanup cleanup) {
+    runCleanup(cleanup);
     return new AiQuestionCleanupJob(cleanup);
+  }
+
+  private static void runCleanup(AiQuestionCleanup cleanup) {
+    try {
+      cleanup.cleanup();
+    } catch (RuntimeException e) {
+      log.error("AI 질문 정리 실패: {}", e.getClass().getSimpleName());
+    }
   }
 
   /** 정리 스케줄 진입점. */
@@ -79,8 +92,10 @@ public class AiQuestionWorkerConfig {
       this.cleanup = cleanup;
     }
 
+    /** 매일 서울 00:00. 예외로 스케줄 스레드가 멈추지 않게 막는다. 정한 것 55 */
+    @Scheduled(cron = "0 0 0 * * *", zone = "Asia/Seoul")
     public void cleanDaily() {
-      // 껍데기: Green이 구현
+      runCleanup(cleanup);
     }
   }
 }

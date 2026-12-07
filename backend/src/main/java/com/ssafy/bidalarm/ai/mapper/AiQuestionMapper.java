@@ -52,12 +52,12 @@ public interface AiQuestionMapper {
   int failStaleOnStartup(
       @Param("startedAt") LocalDateTime startedAt, @Param("finishedAt") LocalDateTime finishedAt);
 
+  /** FR-AI-01.10: cutoff 이하로 만든 질문을 상태와 상관없이 지운다. 지운 행 수. */
+  int deleteCreatedAtOrBefore(@Param("cutoff") LocalDateTime cutoff);
+
   /** FR-AI-01.9: 탈퇴하지 않은 회원이면 번호, 아니면 비어 있다. */
   Optional<Long> findActiveMemberId(@Param("memberId") long memberId);
 
   /** FR-AI-01.9: 번호로 한 행. 없으면 비어 있다. */
   Optional<AiQuestionRow> findById(@Param("id") long id);
-
-  /** FR-AI-01.10: created_at이 cutoff 이하인 질문을 모두 지운다. 지운 행 수. */
-  int deleteOlderThan(@Param("cutoff") LocalDateTime cutoff);
 }
