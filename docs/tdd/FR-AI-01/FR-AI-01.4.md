@@ -1,6 +1,6 @@
 # FR-AI-01.4 공고 흐름 (지은 RAG 옮기기)
 
-이슈 #780 · PR (미정) · 수용 기준 [AI.md 「FR-AI-01.4」](../../requirements/AI.md) · 결정 D-84 6번, D-89 · 원본 비공개 레포 `SarahBang0/RAG_PJT` (`6e56ba2`) · 커밋 옮기기 (미정) / Red (미정) / Green (미정)
+이슈 #780 · PR (미정) · 수용 기준 [AI.md 「FR-AI-01.4」](../../requirements/AI.md) · 결정 D-84 6번, D-89 · 원본 비공개 레포 `SarahBang0/RAG_PJT` (`6e56ba2`) · 커밋 옮기기 `53fcc372` / Red `1dc580d0` / Green `66b064d1`
 
 ## 빈틈 질문
 
@@ -33,4 +33,4 @@
 
 ## 결과
 
-(미정)
+- 2026-12-07: 새 테스트 19개(케이스 1·7·8·12를 나눔 + PDF 도우미 1), 옮긴 원본 테스트 21개, 전체 122 통과. 리뷰 ✅ 승인, 반려 0회. 리팩터링 제안 3개(공통 규정 표시 분기 정리·함수 안 import·내려받기 간격 기록) 적용 안 함. 뺀 것: `pipeline.py`·`gov_level.py`, 공통 규정·프롬프트1, PyMuPDF→pypdf (README `ai/server/bid_rag/README.md`). 범위 밖 6줄 backlog(공통 규정 되살리기, HWP, 프롬프트 「공통 규정」 문구, 다른 공고 동시 색인 테스트, 워커 1개, 첨부 호스트 제한). 실제 GMS·나라장터 PDF로는 아직 안 돌림(AI.md 「확인 필요」).
