@@ -3,18 +3,29 @@
 <mapper namespace="com.ssafy.bidalarm.prespec.mapper.PreSpecLinkMapper">
 
   <select id="findTargets" resultType="com.ssafy.bidalarm.prespec.domain.LinkTarget">
-    SELECT 0 AS watchId, 0 AS companyId, '' AS preSpecNo, '' AS bidNoticeNos FROM watch WHERE 1 = 0
+    SELECT w.id AS watchId, w.company_id AS companyId, w.pre_spec_no AS preSpecNo,
+           p.bid_notice_nos AS bidNoticeNos
+    FROM watch w
+    JOIN pre_spec p ON p.pre_spec_no = w.pre_spec_no
+    WHERE w.pre_spec_no IS NOT NULL AND w.bid_no IS NULL
+    ORDER BY w.id
   </select>
 
   <select id="findFirstNoticedAt" resultType="com.ssafy.bidalarm.prespec.domain.FirstNoticedAt">
-    SELECT '' AS bidNo, noticed_at AS noticedAt FROM bid_notice WHERE 1 = 0
+    SELECT bid_no AS bidNo, noticed_at AS noticedAt
+    FROM bid_notice
+    WHERE bid_ord = '000' AND noticed_at IS NOT NULL AND bid_no IN
+    <foreach collection="bidNos" item="no" open="(" separator="," close=")">#{no}</foreach>
   </select>
 
   <select id="countWatch" resultType="int">
-    SELECT 0 FROM watch WHERE 1 = 0
+    SELECT COUNT(*) FROM watch WHERE company_id = #{companyId} AND bid_no = #{bidNo}
   </select>
 
   <update id="link">
-    UPDATE watch SET bid_no = bid_no WHERE 1 = 0
+    UPDATE watch
+    SET bid_no = #{bidNo},
+        status = CASE WHEN status = 'PRE_SPEC' THEN 'NOTICE' ELSE status END
+    WHERE id = #{watchId} AND bid_no IS NULL
   </update>
 </mapper>
