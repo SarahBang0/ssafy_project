@@ -33,6 +33,10 @@
 12. 맞춤 새 공고는 거르기를 새로 쓰지 않는다. 최근 4시간 새 공고 번호를 뽑고, 회사마다 기존 `RecommendedBidReader`로 읽은 맞춤 결과와 겹치는 것만 알린다 (지은).
 13. 포기한 찜은 연결 알림도 없다 (D-3·변경·취소와 같게) (지은).
 14. 모든 알림은 ACTIVE 회원만 받는다. 「찜 이후」 비교는 모두 「같으면 없음」, 기준 시각이 NULL이면 없음.
+15. 종류 코드 6개: `PRE_SPEC_BID_OPENED`(연결) · `WATCH_DEADLINE`(D-3) · `WATCH_CHANGED`(변경) · `WATCH_CANCELED`(취소) · `COMMENT_NEW`(새 댓글) · `MATCH_NEW`(맞춤 새 공고) (지은, 01.1 TDD 때).
+16. 변경·취소의 `target_key`는 공고번호와 차수를 하이픈으로 잇는다: `R26BK01736987-001` (지은, 01.1 TDD 때).
+17. `notification.member_id` FK는 `ON DELETE CASCADE`다. 탈퇴 30일 뒤 회원 행을 지울 때(FR-USER-09.5) 알림도 함께 지워진다 (`ai_question`과 같음) (지은, 01.1 TDD 때).
+18. 새로 생긴 건수는 MySQL 영향 행 수만 믿지 않는다. Connector/J 기본(`useAffectedRows=false`)은 중복도 1로 센다. 한 건씩 `INSERT … SELECT … WHERE NOT EXISTS`로 넣고 동시에 들어와 UK에 걸린 것만 `ON DUPLICATE KEY UPDATE id = id`로 넘긴다 (`agency` 채우기와 같은 방식). 목록 안 중복은 넣기 전에 하나로 줄인다 (01.1 TDD 때).
 
 ### FR-NOTI-01.1 테이블·저장
 - 1. 칼럼: `id`, `member_id`(FK `member`), `type`(CHECK: 종류 코드 6개, 이름은 `/tdd`), `target_key`, `link_id`(눌렀을 때 갈 공고번호·글 id), `read_at` NULL, `created_at`. UK 정한 것 1번.
@@ -40,7 +44,7 @@
 - 3. 같은 (회원, 종류, 대상)이면 예외 없이 0, 행 하나. 셋 중 하나라도 다르면 새 행.
 - 4. 여러 건을 한 번에 넣으면 새로 생긴 건수만 돌려준다 (목록 안 중복도 한 건).
 - 5. CHECK에 없는 종류는 예외(DB가 막음). 중복 무시는 UK 충돌만 무시하는 문법(예: `ON DUPLICATE KEY UPDATE id = id`)이고 `INSERT IGNORE`는 쓰지 않는다 (MySQL에서 CHECK·FK 위반까지 삼킴). 03-ERD와 runbook(운영 DB에 테이블 만들기)에 적는다.
-- 6. `target_key`의 공고번호 + 차수 구분 방식(예: `R26BK01736987-001`)은 `/tdd` 첫 케이스로 정한다.
+- 6. `target_key`의 공고번호 + 차수 구분 방식은 하이픈이다 (정한 것 16).
 
 ### FR-NOTI-01.2 연결 알림
 - 대상: `bid_no`·`pre_spec_no`가 둘 다 있고 포기하지 않은 찜 행 전체 (정한 것 11·13번).
