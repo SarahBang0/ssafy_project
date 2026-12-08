@@ -9,4 +9,6 @@ public record CompanyProfile(
     String businessNo,
     String region,
     String industry,
+    String scale,
+    Boolean directProduction,
     List<License> licenses) {}

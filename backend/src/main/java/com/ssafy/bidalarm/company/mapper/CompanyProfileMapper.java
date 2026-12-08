@@ -17,7 +17,9 @@ public interface CompanyProfileMapper {
       @Param("name") String name,
       @Param("businessNo") String businessNo,
       @Param("region") String region,
-      @Param("industry") String industry);
+      @Param("industry") String industry,
+      @Param("scale") String scale,
+      @Param("directProduction") Boolean directProduction);
 
   List<License> findLicenses(@Param("companyId") long companyId);
 

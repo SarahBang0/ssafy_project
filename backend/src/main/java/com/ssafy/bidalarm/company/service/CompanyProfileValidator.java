@@ -1,10 +1,12 @@
 package com.ssafy.bidalarm.company.service;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.ssafy.bidalarm.company.dto.CompanyProfileInput;
 import com.ssafy.bidalarm.company.dto.CompanyProfileRequest;
 import com.ssafy.bidalarm.global.exception.BusinessException;
 import com.ssafy.bidalarm.global.exception.ErrorCode;
 import com.ssafy.bidalarm.member.service.MemberInputValidator;
+import java.util.Set;
 import org.springframework.stereotype.Component;
 
 /** 회사 프로필 입력 정리·검사. FR-USER-03.3 */
@@ -14,6 +16,10 @@ public class CompanyProfileValidator {
   private static final String BUSINESS_NO_MSG = "사업자번호는 숫자 10자리로 입력해 주세요";
   private static final String REGION_MSG = "소재 지역은 목록에서 골라 주세요";
   private static final String INDUSTRY_MSG = "업종은 100자까지 입력할 수 있어요";
+
+  private static final String SCALE_MSG = "기업 규모는 목록에서 골라 주세요";
+  private static final String DIRECT_MSG = "직접생산 여부는 예·아니오로 골라 주세요";
+  private static final Set<String> SCALES = Set.of("MICRO", "SMALL", "MEDIUM", "MIDDLE", "LARGE");
 
   private final MemberInputValidator memberInputValidator;
   private final RegionCatalog regionCatalog;
@@ -29,7 +35,29 @@ public class CompanyProfileValidator {
     String businessNo = businessNo(request.businessNo());
     String region = region(request.region());
     String industry = industry(request.industry());
-    return new CompanyProfileInput(name, businessNo, region, industry);
+    String scale = scale(request.scale());
+    Boolean directProduction = directProduction(request.directProduction());
+    return new CompanyProfileInput(name, businessNo, region, industry, scale, directProduction);
+  }
+
+  private String scale(JsonNode node) {
+    if (node == null || node.isNull()) {
+      return null;
+    }
+    if (!node.isTextual() || !SCALES.contains(node.asText())) {
+      throw invalid(SCALE_MSG);
+    }
+    return node.asText();
+  }
+
+  private Boolean directProduction(JsonNode node) {
+    if (node == null || node.isNull()) {
+      return null;
+    }
+    if (!node.isBoolean()) {
+      throw invalid(DIRECT_MSG);
+    }
+    return node.asBoolean();
   }
 
   private String businessNo(String raw) {
