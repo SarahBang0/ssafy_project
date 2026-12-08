@@ -8,12 +8,14 @@
 import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import { getCompanyCard } from '@/api/companyCards'
 import { deletePost, getPost } from '@/api/posts'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import CommunityTitle from '@/components/community/CommunityTitle.vue'
 import CompanyLink from '@/components/follow/CompanyLink.vue'
 import FollowButton from '@/components/follow/FollowButton.vue'
 import PostComments from '@/components/posts/PostComments.vue'
+import { useAuthStore } from '@/stores/auth'
 import { CURRENT_POST_CATEGORY_KEY } from '@/utils/communityLayout'
 import { formatExactTime } from '@/utils/dateText'
 import { splitContentLinks } from '@/utils/postContent'
@@ -40,12 +42,40 @@ const deleteError = ref('')
 let unmounted = false
 let latestRequest = 0 // 요청마다 올리는 번호. 마지막 번호의 응답만 반영한다
 
+// FR-FOLLOW-01.7 팔로우 버튼 처음 상태: 글쓴이 회사 카드(GET /companies/{id}, 서버 01.9)의 following.
+// 로그인했고 남의 회사일 때만 부르고, 답이 올 때까지 버튼을 그리지 않는다 (먼저 누른 상태를 늦은 답이 덮지 않게).
+// 비로그인 · 실패면 「팔로우」로 시작한다.
+const auth = useAuthStore()
+const authorFollowing = ref(null) // null: 아직 모름
+let followRequest = 0
+
+function loadFollowing(body) {
+  const requestId = ++followRequest
+  const companyId = body.author?.companyId
+  const needsCard =
+    auth.isLoggedIn && !body.author?.withdrawn && companyId && companyId !== auth.member?.companyId
+  if (!needsCard) {
+    authorFollowing.value = false
+    return
+  }
+  authorFollowing.value = null
+  getCompanyCard(companyId).then(
+    (card) => {
+      if (requestId === followRequest) authorFollowing.value = card?.following === true
+    },
+    () => {
+      if (requestId === followRequest) authorFollowing.value = false
+    },
+  )
+}
+
 function load(postId) {
   const requestId = ++latestRequest
   getPost(postId).then(
     (body) => {
       if (requestId !== latestRequest) return
       post.value = body
+      loadFollowing(body)
       phase.value = 'ready'
       retrying.value = false
       notifyCategory?.(body.category)
@@ -167,10 +197,11 @@ function goList() {
             </template>
           </p>
           <FollowButton
-            v-if="!post.author.withdrawn && post.author.companyId"
+            v-if="!post.author.withdrawn && post.author.companyId && authorFollowing !== null"
             class="ml-auto mr-3"
             :company-id="post.author.companyId"
             :company-name="post.author.companyName"
+            :following="authorFollowing"
             small
           />
         </div>
