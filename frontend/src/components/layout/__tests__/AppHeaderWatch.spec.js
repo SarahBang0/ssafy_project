@@ -87,7 +87,8 @@ const pcMenuLink = (title) =>
     .findAll('nav a')
     .find((a) => a.text() === title)
 
-describe('FR-WATCH-03.5 AppHeader 「내 찜」 → 「입찰 관리」 메뉴 (FR-MYPAGE-01.5)', () => {
+// FR-MYPAGE-01.6 (D-94 1절): 로그인 전에도 메뉴 4개 · 서랍 네 묶음이 보여 비로그인 · 로그아웃 확인을 고침 (「내 찜」 없음 · 이동 · 강조는 그대로)
+describe('FR-WATCH-03.5 AppHeader 「내 찜」 → 「입찰 관리」 메뉴 (FR-MYPAGE-01.6)', () => {
   it('[3] 로그인 PC: 「내 찜」 글자 메뉴는 없고 글자 메뉴 「입찰 관리」(/me)가 있다', async () => {
     await mountApp({ path: '/', restore: 'member' })
 
@@ -113,22 +114,24 @@ describe('FR-WATCH-03.5 AppHeader 「내 찜」 → 「입찰 관리」 메뉴 (
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/me/watches'))
   })
 
-  it('[5] 비로그인 PC: 글자 메뉴가 없어 「내 찜」·「입찰 관리」도 없다', async () => {
+  it('[5] 비로그인 PC: 「내 찜」은 없고 「입찰 관리」(/me)를 누르면 로그인 화면으로 가며 돌아올 주소가 /me다', async () => {
     await mountApp({ path: '/', restore: 'guest' })
 
     expect(header().text()).not.toContain('내 찜')
-    expect(header().text()).not.toContain('입찰 관리')
     expect(header().find('a[href="/me/watches"]').exists()).toBe(false)
+    await pcMenuLink('입찰 관리').trigger('click')
+
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/login'))
+    expect(router.currentRoute.value.query.redirect).toBe('/me')
   })
 
-  it('[5] 비로그인 360: 서랍에 「내 찜」·「찜한 공고」가 없다', async () => {
+  it('[5] 비로그인 360: 서랍에 「내 찜」은 없고 「입찰 관리」 아래 「찜한 공고」가 있다', async () => {
     await mountApp({ path: '/', width: 360, restore: 'guest' })
 
     await openDrawer()
 
     expect(drawer().text()).not.toContain('내 찜')
-    expect(drawer().text()).not.toContain('찜한 공고')
-    expect(drawer().find('a[href="/me/watches"]').exists()).toBe(false)
+    expect(itemsUnder(drawerOutline(drawer()), '입찰 관리')).toContain('찜한 공고')
   })
 
   it('[6] 로그인 PC: /me/watches에 있으면 「입찰 관리」가 현재 묶음(aria-current=true)으로 강조된다', async () => {
@@ -146,7 +149,7 @@ describe('FR-WATCH-03.5 AppHeader 「내 찜」 → 「입찰 관리」 메뉴 (
     expect(drawer().find('a[href="/me/watches"]').attributes('aria-current')).toBe('page')
   })
 
-  it('[8] 로그인 PC: 로그아웃(clear)하면 세 메뉴가 사라지고 「커뮤니티」만 남는다', async () => {
+  it('[8] 로그인 PC: 로그아웃(clear)하면 계정 버튼이 빠지고 메뉴 4개는 남는다', async () => {
     await mountApp({ path: '/', restore: 'member' })
     expect(pcMenuLink('입찰 관리'), '로그인 중에는 「입찰 관리」가 있어야 한다').toBeTruthy()
 
@@ -157,19 +160,19 @@ describe('FR-WATCH-03.5 AppHeader 「내 찜」 → 「입찰 관리」 메뉴 (
       header()
         .findAll('nav a')
         .map((a) => a.text()),
-    ).toEqual(['커뮤니티'])
-    expect(header().text()).not.toContain('입찰 관리')
+    ).toEqual(['공고', '입찰 관리', '우리 회사', '커뮤니티'])
+    expect(header().find('button[aria-label="내 계정"]').exists()).toBe(false)
   })
 
-  it('[8] 로그인 360: 로그아웃(clear)하면 서랍에서 「찜한 공고」가 빠진다', async () => {
+  it('[8] 로그인 360: 로그아웃(clear)하면 서랍에서 「내 계정」이 빠지고 로그인이 생긴다', async () => {
     await mountApp({ path: '/', width: 360, restore: 'member' })
     await openDrawer()
-    expect(drawer().text(), '로그인 중에는 「찜한 공고」가 있어야 한다').toContain('찜한 공고')
+    expect(drawer().text(), '로그인 중에는 「내 계정」이 있어야 한다').toContain('내 계정')
 
     auth.clear()
     await flushPromises()
 
-    expect(drawer().text()).not.toContain('찜한 공고')
+    expect(drawer().text()).not.toContain('내 계정')
     expect(drawer().find('a[href="/login"]').exists()).toBe(true)
   })
 })
