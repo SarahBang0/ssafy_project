@@ -93,6 +93,10 @@ function switchToEdit() {
     :busy="busy"
     @update:model-value="emit('update:modelValue', $event)"
   >
+    <!-- 2차는 로그인 회원 누구나 쓴다. 「참가한 공고 고르기」 대신 안내만 둔다 (12/08 예진) -->
+    <p class="review-dialog__notice" data-testid="review-notice">
+      입찰에 참가한 기관만 써 주십시오
+    </p>
     <p class="text-caption ui-sub mb-3">{{ agencyName }}</p>
     <StarInput
       v-for="field in RATING_FIELDS"
@@ -137,6 +141,15 @@ function switchToEdit() {
 </template>
 
 <style scoped>
+.review-dialog__notice {
+  margin-bottom: 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg2);
+  color: var(--sub);
+  font-size: 0.8125rem;
+}
+
 .review-dialog__text {
   width: 100%;
   padding: 10px 12px;
