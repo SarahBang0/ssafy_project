@@ -182,16 +182,69 @@ class FollowMapperTest {
   }
 
   @Test
-  @DisplayName("[8] C2를 ACTIVE 2명과 INACTIVE 1명이 팔로우하면 C2 팔로워 수는 2이고 C3 팔로워는 세지 않는다")
-  void 팔로워_수는_활성_회원만_회사별로_센다() {
+  @DisplayName("[8] 같은 회사의 ACTIVE 회원 셋이 C2를 팔로우하고 INACTIVE 하나도 팔로우하면 C2 팔로워 수는 1이다")
+  void 팔로워_수는_팔로우한_회사_수로_센다_탈퇴한_회원은_뺀다() {
     long active3 = insertMember(m1Company(), "ACTIVE");
     long inactive = insertMember(m1Company(), "INACTIVE");
     insertFollow(m1, c2);
     insertFollow(m2, c2);
+    insertFollow(active3, c2);
     insertFollow(inactive, c2);
-    insertFollow(active3, c3);
+
+    assertThat(mapper.countActiveFollowers(c2)).isEqualTo(1);
+  }
+
+  @Test
+  @DisplayName("[8b] 서로 다른 회사의 ACTIVE 회원 하나씩이 C2를 팔로우하면 C2 팔로워 수는 2이다")
+  void 팔로워_수는_다른_회사면_각각_센다() {
+    long other = insertMember(c3, "ACTIVE");
+    insertFollow(m1, c2);
+    insertFollow(other, c2);
 
     assertThat(mapper.countActiveFollowers(c2)).isEqualTo(2);
+  }
+
+  @Test
+  @DisplayName("[8c] INACTIVE 회원만 C2를 팔로우하면 C2 팔로워 수는 0이다")
+  void 탈퇴한_회원만_팔로우하면_팔로워_수는_0이다() {
+    long inactive = insertMember(c3, "INACTIVE");
+    insertFollow(inactive, c2);
+
+    assertThat(mapper.countActiveFollowers(c2)).isZero();
+  }
+
+  @Test
+  @DisplayName("[11a] 회사 C1의 ACTIVE 회원 둘이 각각 C2·C3을 팔로우하면 C1 팔로잉 수는 2이다")
+  void 팔로잉_수는_회사_회원들이_팔로우한_회사_수다() {
+    insertFollow(m1, c2);
+    insertFollow(m2, c3);
+
+    assertThat(mapper.countActiveFollowing(m1Company())).isEqualTo(2);
+  }
+
+  @Test
+  @DisplayName("[11b] 회사 C1의 ACTIVE 회원 둘이 모두 C2를 팔로우하면 C1 팔로잉 수는 1이다")
+  void 같은_회사를_둘이_팔로우해도_팔로잉_수는_1이다() {
+    insertFollow(m1, c2);
+    insertFollow(m2, c2);
+
+    assertThat(mapper.countActiveFollowing(m1Company())).isEqualTo(1);
+  }
+
+  @Test
+  @DisplayName("[11c] 회사 C1의 INACTIVE 회원이 C3을 팔로우해도 C1 팔로잉 수에 세지 않는다")
+  void 탈퇴한_회원의_팔로우는_팔로잉_수에_세지_않는다() {
+    long inactive = insertMember(m1Company(), "INACTIVE");
+    insertFollow(m1, c2);
+    insertFollow(inactive, c3);
+
+    assertThat(mapper.countActiveFollowing(m1Company())).isEqualTo(1);
+  }
+
+  @Test
+  @DisplayName("[11d] 팔로우가 없는 회사의 팔로잉 수는 0이다")
+  void 팔로우가_없는_회사의_팔로잉_수는_0이다() {
+    assertThat(mapper.countActiveFollowing(c3)).isZero();
   }
 
   @Test

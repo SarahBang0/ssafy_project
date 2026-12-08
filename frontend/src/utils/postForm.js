@@ -5,7 +5,7 @@ import { POST_CATEGORIES } from '@/utils/postCategories'
 export const TITLE_MAX_LENGTH = 100
 export const CONTENT_MAX_LENGTH = 2000
 
-export const CATEGORY_MESSAGE = '분류를 골라 주세요'
+export const CATEGORY_MESSAGE = '분류를 선택해 주십시오'
 export const TITLE_LENGTH_MESSAGE = '제목은 1~100자로 입력해 주세요'
 export const TITLE_ONE_LINE_MESSAGE = '제목은 한 줄로 입력해 주세요'
 export const CONTENT_EMPTY_MESSAGE = '내용을 입력해 주세요'
