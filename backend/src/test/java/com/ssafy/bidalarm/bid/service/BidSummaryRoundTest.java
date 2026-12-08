@@ -307,4 +307,24 @@ class BidSummaryRoundTest {
         .containsExactlyInAnyOrder(
             "RR24I1", "RR24I2", "RR24I3", "RR24I4", "RR24I5", "RR24I6", "RR24I7", "RR24I8");
   }
+
+  // 4
+  @Test
+  void 후보가_두_쪽에_걸쳐도_저장한_건_때문에_다음_쪽에서_건너뛰지_않는다() {
+    // Given: 최신순 앞 48건은 대상 아님, 49~54번째는 정상 (한 쪽은 50건)
+    for (int n = 1; n <= 54; n++) {
+      notice("J", n);
+    }
+    for (int n = 1; n <= 48; n++) {
+      notTarget("RR24J" + n);
+    }
+
+    // When
+    round.runOnce();
+
+    // Then
+    List<String> expected = List.of("RR24J49", "RR24J50", "RR24J51", "RR24J52", "RR24J53");
+    assertThat(aiCalledBidNos(5)).containsExactlyElementsOf(expected);
+    assertThat(savedBidNos()).containsExactlyInAnyOrderElementsOf(expected);
+  }
 }

@@ -11,9 +11,12 @@ import com.ssafy.bidalarm.bid.service.BidSummaryRound;
 import java.util.Arrays;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.autoconfigure.task.TaskSchedulingAutoConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.annotation.Scheduled;
 
 /** FR-AI-02.4 케이스 8~9. 3줄 요약 만들기 정기 실행. */
@@ -72,5 +75,45 @@ class BidSummarySchedulerTest {
     assertThat(scheduled).isNotNull();
     assertThat(scheduled.initialDelay()).isEqualTo(60000L);
     assertThat(scheduled.fixedDelayString()).isEqualTo("${ai.summary.delay-ms:300000}");
+  }
+
+  private final ApplicationContextRunner schedulingRunner =
+      new ApplicationContextRunner()
+          .withConfiguration(AutoConfigurations.of(TaskSchedulingAutoConfiguration.class))
+          .withBean(BidSummaryRound.class, () -> mock(BidSummaryRound.class))
+          .withPropertyValues("collect.schedule.enabled=true")
+          .withUserConfiguration(
+              BidScheduleConfig.class, BidSummarySchedulingConfig.class, BidSummaryScheduler.class);
+
+  // 참고 1
+  @Test
+  void run은_요약_전용_예약_스레드를_쓰도록_지정되어_있다() throws Exception {
+    // Given / When
+    Scheduled scheduled = BidSummaryScheduler.class.getMethod("run").getAnnotation(Scheduled.class);
+
+    // Then
+    assertThat(scheduled.scheduler()).isEqualTo("bidSummaryTaskScheduler");
+  }
+
+  // 참고 1
+  @Test
+  void 요약_전용_예약_스레드와_기본_예약_스레드가_서로_다른_빈으로_함께_있다() {
+    schedulingRunner
+        .withPropertyValues("ai.summary.enabled=true")
+        .run(
+            ctx -> {
+              assertThat(ctx).hasBean("bidSummaryTaskScheduler");
+              assertThat(ctx).hasBean("taskScheduler");
+              assertThat(ctx.getBean("bidSummaryTaskScheduler", TaskScheduler.class))
+                  .isNotSameAs(ctx.getBean("taskScheduler", TaskScheduler.class));
+            });
+  }
+
+  // 참고 1
+  @Test
+  void 요약이_꺼져_있어도_기본_예약_스레드는_있다() {
+    schedulingRunner
+        .withPropertyValues("ai.summary.enabled=false")
+        .run(ctx -> assertThat(ctx).hasBean("taskScheduler"));
   }
 }
