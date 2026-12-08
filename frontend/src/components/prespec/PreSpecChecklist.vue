@@ -13,6 +13,7 @@ import UiChip from '@/components/ui/UiChip.vue'
 import UiStatGrid from '@/components/ui/UiStatGrid.vue'
 import { useAuthStore } from '@/stores/auth'
 import { pollQuestion } from '@/utils/aiPolling'
+import { formatExactTime } from '@/utils/dateText'
 
 const TITLE_MAX = 100 // 보드 체크리스트 제목 제한
 const CITE = /\s*\[근거\s*([\d,\s]+)\]/g
@@ -32,6 +33,8 @@ const phase = ref('loading') // 'loading' | 'ready' | 'error'
 const checklist = ref(null)
 const making = ref(false)
 const makeError = ref('')
+// 읽을 수 있는 규격서가 없으면 서버가 저장하지 않고 질문 결과로만 알려 준다 (정한 것 7번)
+const docNotice = ref('')
 const selected = ref(new Set())
 const adding = ref(false)
 const message = ref('')
@@ -42,6 +45,7 @@ async function load() {
   phase.value = 'loading'
   making.value = false
   makeError.value = ''
+  docNotice.value = ''
   message.value = ''
   selected.value = new Set()
   try {
@@ -70,17 +74,22 @@ async function make() {
   const isActive = () => current === generation
   making.value = true
   makeError.value = ''
+  docNotice.value = ''
   try {
     let body = await makePreSpecChecklist(props.preSpecNo)
+    let notice = ''
     if (body.questionId) {
       const answer = await pollQuestion(body.questionId, { isActive })
       if (!answer) return
       if (answer.status === 'FAILED') throw new Error('failed')
-      body = await getPreSpecChecklist(props.preSpecNo)
+      notice = answer.docNotice ?? ''
+      // docNotice가 있으면 저장본이 없으므로 다시 읽지 않는다
+      body = notice ? { checklist: null } : await getPreSpecChecklist(props.preSpecNo)
     }
     if (!isActive()) return
     checklist.value = body.checklist
-    if (!body.checklist) makeError.value = '만들지 못했습니다. 잠시 후 다시 시도하십시오'
+    if (notice) docNotice.value = notice
+    else if (!body.checklist) makeError.value = '만들지 못했습니다. 잠시 후 다시 시도하십시오'
   } catch (error) {
     if (!isActive()) return
     makeError.value =
@@ -113,6 +122,8 @@ const rows = computed(() =>
     }),
   ),
 )
+// 기준 시각은 만든 시각 (정한 것 6·11번)
+const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
 const counts = computed(() =>
   (checklist.value?.sections ?? []).map((section) => ({
     label: section.name,
@@ -196,6 +207,7 @@ async function addSelected() {
       <template v-else>
         <p class="mb-3">아직 정리한 내용이 없습니다</p>
         <UiButton variant="primary" class="prep__make" @click="make">준비할 것 만들기</UiButton>
+        <p v-if="docNotice" role="status" class="prep__doc-notice ui-sub mt-3">{{ docNotice }}</p>
         <p v-if="makeError" role="alert" class="ui-danger mt-3">{{ makeError }}</p>
       </template>
     </div>
@@ -231,6 +243,9 @@ async function addSelected() {
           </tbody>
         </table>
       </div>
+      <p v-if="madeAtText" class="prep__made text-caption ui-sub mt-2">
+        {{ madeAtText }}에 만든 내용입니다
+      </p>
       <p v-if="checklist.notice" class="text-caption ui-sub mt-2">{{ checklist.notice }}</p>
       <p class="text-caption ui-sub mt-2">
         AI가 사전규격서를 읽고 정리한 내용입니다 · 원문 쪽수를 꼭 확인해 주십시오
