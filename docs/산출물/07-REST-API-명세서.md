@@ -928,6 +928,7 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 | 팔로우 (「회사 팔로우」 절) / 취소 (「회사 팔로우 취소」 절) | POST / DELETE | `/api/companies/{companyId}/follow` | ✅ | FOLLOW-01 |
 | 회사 팔로워 (「회사 팔로워 목록」 절) | GET | `/api/companies/{companyId}/followers?page=&size=&sort=` | — | FOLLOW-01 |
 | 내 팔로잉 (「내 팔로잉 목록」 절) | GET | `/api/me/following?page=&size=&sort=` | ✅ | FOLLOW-01 |
+| 내 회사 팔로워 (「내 회사 팔로워 목록」 절) | GET | `/api/me/followers?page=&size=&sort=` | ✅ | FOLLOW-01 |
 | 회사 카드 | GET | `/api/companies/{companyId}` | — | FOLLOW-01 |
 | 회사 작성 글 (「회사 작성 글」 절) | GET | `/api/companies/{companyId}/posts?page=&size=` | — | FOLLOW-01 |
 | 회사 작성 리뷰 (「회사 작성 리뷰」 절) | GET | `/api/companies/{companyId}/reviews?page=&size=` | — | FOLLOW-01 |
@@ -1024,7 +1025,6 @@ Access 필요. 로그인한 회원이 팔로우를 취소한다. 없는 회사·
 - `following`: 보는 사람이 그 줄의 회사를 개인으로 팔로우 중인지. 비로그인·탈퇴한 회원의 Access는 모두 `false`. 같은 회사 동료의 팔로우는 보지 않는다.
 - 오류: 만료·잘못된 Access 401 `UNAUTHORIZED`, `page`·`size`·`sort`가 잘못되었거나 번호가 숫자가 아니거나 Long을 넘음 400 `INVALID_INPUT`, 없는 회사·활성 회원이 없는 회사 404 `COMPANY_NOT_FOUND`.
 - 확인 순서: 입력 400(`page`·`size`·`sort`) → 404 (없는 회사 + `sort=foo`는 400).
-- 내 회사 팔로워 줄은 FOLLOW-01.14가 더한다.
 
 ```json
 {"success": true,
@@ -1055,6 +1055,12 @@ Access 필요. 내가 한 팔로우만(취소할 수 있는 것만) 회사 한 �
   "page": 1, "size": 20, "totalCount": 1},
  "error": null}
 ```
+
+### 내 회사 팔로워 목록 `GET /api/me/followers` (FOLLOW-01.14)
+
+Access 필요. 내 회사 번호로 「회사 팔로워 목록」(`GET /api/companies/{companyId}/followers`)을 부른 것과 같은 응답을 돌려준다. 요청(`page`·`size`·`sort`)과 응답 모양·`following`(보는 사람은 나)도 그대로다.
+
+- 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, `page`·`size`·`sort` 400 `INVALID_INPUT`. 확인 순서: 401 → 400.
 
 ### 내 알림 목록 `GET /api/notifications?page=&size=` (NOTI-02.1)
 

@@ -1,6 +1,8 @@
 package com.ssafy.bidalarm.follow.controller;
 
+import com.ssafy.bidalarm.follow.dto.CompanyFollowersResponse;
 import com.ssafy.bidalarm.follow.dto.MyFollowingResponse;
+import com.ssafy.bidalarm.follow.service.MyFollowersService;
 import com.ssafy.bidalarm.follow.service.MyFollowingService;
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.response.ApiResponse;
@@ -18,8 +20,12 @@ public class MyFollowingController {
 
   private final MyFollowingService myFollowingService;
 
-  public MyFollowingController(MyFollowingService myFollowingService) {
+  private final MyFollowersService myFollowersService;
+
+  public MyFollowingController(
+      MyFollowingService myFollowingService, MyFollowersService myFollowersService) {
     this.myFollowingService = myFollowingService;
+    this.myFollowersService = myFollowersService;
   }
 
   @Operation(
@@ -35,5 +41,19 @@ public class MyFollowingController {
       @RequestParam(required = false) String sort,
       @AuthenticationPrincipal AuthMember member) {
     return ApiResponse.ok(myFollowingService.list(page, size, sort, member));
+  }
+
+  @Operation(
+      summary = "내 회사 팔로워 목록",
+      description =
+          "로그인 필수. 내 회사 번호로 회사 팔로워 목록(GET /api/companies/{id}/followers)과 같은 응답."
+              + " page·size·sort 규칙도 같다. 로그인 없음·탈퇴 회원 401, 잘못된 입력 400이다. FR-FOLLOW-01.14")
+  @GetMapping("/followers")
+  public ApiResponse<CompanyFollowersResponse> followers(
+      @RequestParam(required = false) Integer page,
+      @RequestParam(required = false) Integer size,
+      @RequestParam(required = false) String sort,
+      @AuthenticationPrincipal AuthMember member) {
+    return ApiResponse.ok(myFollowersService.list(page, size, sort, member));
   }
 }
