@@ -30,3 +30,16 @@ export function checkEmail(email) {
 export function signup({ email, password, name, companyName }) {
   return http.post('/auth/signup', { email, password, name, companyName })
 }
+
+// 비밀번호 재설정 요청 (FR-USER-08.6, 서버 08.3). POST /auth/password-reset/request. 본문 { email } 그대로, 결과는 null.
+// 400 INVALID_INPUT · 404 EMAIL_NOT_REGISTERED · 429 TOO_MANY_REQUESTS · 503 MAIL_SEND_FAILED · 500 · 네트워크는 ApiError로 던진다.
+// timeout은 두지 않는다 (메일 발송이 요청 안에서 끝나고 서버가 5초씩 제한한다).
+export function requestPasswordReset(email) {
+  return http.post('/auth/password-reset/request', { email })
+}
+
+// 새 비밀번호 저장 (FR-USER-08.6, 서버 08.5). POST /auth/password-reset/confirm. 본문 { token, newPassword } 두 키만, 결과는 null.
+// 400 INVALID_INPUT · 400 INVALID_RESET_TOKEN · 500 · 네트워크는 ApiError로 던진다.
+export function confirmPasswordReset({ token, newPassword }) {
+  return http.post('/auth/password-reset/confirm', { token, newPassword })
+}

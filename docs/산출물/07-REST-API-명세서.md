@@ -926,8 +926,12 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 | 댓글 수정(「댓글 고치기」 절)·삭제(「댓글 지우기」 절) | PUT / DELETE | `/api/comments/{commentId}` | ✅ | BOARD-04 |
 | 공고 관련 글 (Should) | GET | `/api/bids/{bidNo}/posts` | — | BID-04 |
 | 팔로우 (「회사 팔로우」 절) / 취소 (「회사 팔로우 취소」 절) | POST / DELETE | `/api/companies/{companyId}/follow` | ✅ | FOLLOW-01 |
-| 팔로워·팔로잉 | GET | (FOLLOW-01 `/req`에서 정함, D-80 5번) | — | FOLLOW-01 |
+| 회사 팔로워 (「회사 팔로워 목록」 절) | GET | `/api/companies/{companyId}/followers?page=&size=&sort=` | — | FOLLOW-01 |
+| 내 팔로잉 (「내 팔로잉 목록」 절) | GET | `/api/me/following?page=&size=&sort=` | ✅ | FOLLOW-01 |
+| 내 회사 팔로워 (「내 회사 팔로워 목록」 절) | GET | `/api/me/followers?page=&size=&sort=` | ✅ | FOLLOW-01 |
 | 회사 카드 | GET | `/api/companies/{companyId}` | — | FOLLOW-01 |
+| 회사 작성 글 (「회사 작성 글」 절) | GET | `/api/companies/{companyId}/posts?page=&size=` | — | FOLLOW-01 |
+| 회사 작성 리뷰 (「회사 작성 리뷰」 절) | GET | `/api/companies/{companyId}/reviews?page=&size=` | — | FOLLOW-01 |
 | 기관 상세 (「기관 상세」 절) | GET | `/api/agencies/{agencyCode}` | — | REVIEW-01 |
 | 사전규격 상세 (「사전규격 상세」 절) | GET | `/api/pre-specs/{preSpecNo}` | — | PRESPEC-01 |
 | 사전규격 체크리스트 조회 (「사전규격 체크리스트 조회」 절) | GET | `/api/pre-specs/{preSpecNo}/checklist` | — | PRESPEC-02 |
@@ -972,6 +976,93 @@ Access 필요. 로그인한 회원이 팔로우를 취소한다. 없는 회사·
 - `industry`·`regionName`·`scale`·`directProduction`이 비어 있으면 키는 있고 값은 `null`, 면허가 없으면 `licenses`는 `[]`(회사 면허 등록 순서)다. 사업자번호·회원 이름·이메일은 주지 않는다.
 - `followerCount`·`followingCount`는 회사 단위 수(탈퇴한 회원 제외, 같은 회사 회원 여럿은 1)다. `following`은 내가 이 회사를 팔로우 중인지(동료만 팔로우 중이면 `false`)이고, 비로그인·탈퇴한 회원의 남은 Access·내 회사는 `false`다.
 - 오류: 만료·잘못된 Access 401 `UNAUTHORIZED`, 번호가 숫자가 아니거나 Long을 넘음 400 `INVALID_INPUT`, 없는 회사·활성 회원이 없는 회사 404 `COMPANY_NOT_FOUND`.
+
+### 회사 작성 글 `GET /api/companies/{companyId}/posts` (FOLLOW-01.10)
+
+로그인 없이 볼 수 있다. 그 회사의 활성(ACTIVE) 회원이 쓴 글만 최신순(같은 시각이면 id 큰 것 먼저)으로 돌려준다. 탈퇴한 회원의 글은 빠진다. `sort` 같은 다른 파라미터는 무시한다.
+
+- 요청: `page` 기본 1(1 이상), `size` 기본 20(1~100). 빈 값은 기본값. 숫자가 아니거나 범위를 벗어나거나 int를 넘으면 400 `INVALID_INPUT`. 쪽이 범위를 넘으면 200과 빈 `items`.
+- 응답 `data: { items, page, size, totalCount }`. 한 줄은 `{ postId, category, title, createdAt, commentCount }` 5개 키다. `commentCount`는 지운 댓글을 뺀 수(게시판 글 목록과 같다). `createdAt`은 ISO 8601 `+09:00`.
+- 오류: 만료·잘못된 Access 401 `UNAUTHORIZED`, `page`·`size`가 잘못되었거나 번호가 숫자가 아니거나 Long을 넘음 400 `INVALID_INPUT`, 없는 회사·활성 회원이 없는 회사 404 `COMPANY_NOT_FOUND`.
+- 확인 순서: 입력 400 → 404 (없는 회사 + `page=0`은 400).
+
+```json
+{"success": true,
+ "data": {"items": [
+   {"postId": 12, "category": "FREE", "title": "첫 입찰 후기",
+    "createdAt": "2026-12-03T10:00:00+09:00", "commentCount": 2}],
+  "page": 1, "size": 20, "totalCount": 1},
+ "error": null}
+```
+
+### 회사 작성 리뷰 `GET /api/companies/{companyId}/reviews` (FOLLOW-01.11)
+
+로그인 없이 볼 수 있다. 그 회사의 활성(ACTIVE) 회원이 쓴 기관 리뷰만 최신순(같은 시각이면 id 큰 것 먼저)으로 돌려준다. 탈퇴한 회원의 리뷰는 빠진다.
+
+- 요청: `page` 기본 1(1 이상), `size` 기본 20(1~100). 빈 값은 기본값. 숫자가 아니거나 범위를 벗어나거나 int를 넘으면 400 `INVALID_INPUT`. 쪽이 범위를 넘으면 200과 빈 `items`.
+- 응답 `data: { items, page, size, totalCount }`. 한 줄은 `{ reviewId, agencyCode, agencyName, ratingChange, ratingPayment, ratingCommunication, summaryLine, createdAt }` 8개 키다. `summaryLine`은 기관 리뷰 목록과 같은 한 줄 요약(60자 초과면 `…`). `createdAt`은 ISO 8601 `+09:00`.
+- 오류: 만료·잘못된 Access 401 `UNAUTHORIZED`, `page`·`size`가 잘못되었거나 번호가 숫자가 아니거나 Long을 넘음 400 `INVALID_INPUT`, 없는 회사·활성 회원이 없는 회사 404 `COMPANY_NOT_FOUND`.
+- 확인 순서: 입력 400 → 404 (없는 회사 + `page=0`은 400).
+
+```json
+{"success": true,
+ "data": {"items": [
+   {"reviewId": 7, "agencyCode": "B552468", "agencyName": "OO시청",
+    "ratingChange": 2, "ratingPayment": 3, "ratingCommunication": 4,
+    "summaryLine": "설계 변경이 잦았다",
+    "createdAt": "2026-12-03T10:00:00+09:00"}],
+  "page": 1, "size": 20, "totalCount": 1},
+ "error": null}
+```
+
+### 회사 팔로워 목록 `GET /api/companies/{companyId}/followers` (FOLLOW-01.12)
+
+로그인 없이 볼 수 있다. 그 회사를 팔로우한 활성(ACTIVE) 회원들을 **회사 단위 한 줄**로 묶어 돌려준다. 탈퇴한 회원의 팔로우는 빠진다(그 회원의 더 이른 팔로우도 `followedAt`에 쓰지 않는다).
+
+- 요청: `page` 기본 1(1 이상), `size` 기본 20(1~100), `sort` 기본 `recent`. 빈 값은 기본값. 쪽이 범위를 넘으면 200과 빈 `items`.
+  - `recent`: `followedAt` 내림차순, 같으면 회사 번호 큰 것 먼저. `oldest`: `followedAt` 오름차순, 같으면 회사 번호 작은 것 먼저. `name`: 회사명 오름차순, 같으면 회사 번호 작은 것 먼저.
+- 응답 `data: { items, page, size, totalCount }`. 한 줄은 `{ companyId, companyName, industry, regionName, following, followedAt, latestPostTitle }` 7개 키다. `latestPostTitle`은 그 회사 활성 회원이 쓴 가장 최근 글(작성 시각 내림차순, 같으면 글 id 큰 것)의 제목이고 자르지 않는다. 글이 없으면 키는 있고 값은 `null`. `followedAt`은 그 회사 활성 회원들의 팔로우 중 가장 이른 시각(ISO 8601 `+09:00`). `industry`·`regionName`이 비어 있으면 키는 있고 값은 `null`. `totalCount`는 회사 카드의 `followerCount`와 같다.
+- `following`: 보는 사람이 그 줄의 회사를 개인으로 팔로우 중인지. 비로그인·탈퇴한 회원의 Access는 모두 `false`. 같은 회사 동료의 팔로우는 보지 않는다.
+- 오류: 만료·잘못된 Access 401 `UNAUTHORIZED`, `page`·`size`·`sort`가 잘못되었거나 번호가 숫자가 아니거나 Long을 넘음 400 `INVALID_INPUT`, 없는 회사·활성 회원이 없는 회사 404 `COMPANY_NOT_FOUND`.
+- 확인 순서: 입력 400(`page`·`size`·`sort`) → 404 (없는 회사 + `sort=foo`는 400).
+
+```json
+{"success": true,
+ "data": {"items": [
+   {"companyId": 30, "companyName": "가전기", "industry": "전기 공사",
+    "regionName": "대전광역시", "following": true,
+    "followedAt": "2026-12-03T11:00:00+09:00",
+    "latestPostTitle": "전기 공사 입찰 후기"}],
+  "page": 1, "size": 20, "totalCount": 1},
+ "error": null}
+```
+
+### 내 팔로잉 목록 `GET /api/me/following` (FOLLOW-01.13)
+
+Access 필요. 내가 한 팔로우만(취소할 수 있는 것만) 회사 한 줄씩 돌려준다. 같은 회사 동료가 한 팔로우는 없다.
+
+- 요청: `page` 기본 1(1 이상), `size` 기본 20(1~100), `sort` 기본 `recent`(`recent`·`oldest`·`name`). 정렬은 회사 팔로워 목록과 같고 `followedAt`은 내 팔로우 시각이다. `name`은 아래 표시 이름 기준이다.
+- 응답 `data: { items, page, size, totalCount }`. 한 줄은 `{ companyId, companyName, industry, regionName, following, followedAt, latestPostTitle }`, `following`은 항상 `true`. `latestPostTitle`은 회사 팔로워 목록과 같고(없으면 `null`, 자르지 않음) 「탈퇴한 회사」 줄은 항상 `null`. `totalCount`는 내 팔로우 행 수.
+- 그 회사의 활성(ACTIVE) 회원이 없으면 줄은 남고 `companyName`은 `"탈퇴한 회사"`, `industry`·`regionName`은 `null`이다. 팔로우 취소(`DELETE /api/companies/{companyId}/follow`)를 하면 다음 목록에서 사라진다.
+- 회사 카드의 `followingCount`는 회사 단위(그 회사 활성 회원들이 팔로우한 서로 다른 회사 수)이고 이 목록의 `totalCount`는 내 팔로우만이라 다를 수 있다(지금은 회사당 회원 1명이라 같음).
+- 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, `page`·`size`·`sort` 400 `INVALID_INPUT`. 확인 순서: 401 → 400.
+
+```json
+{"success": true,
+ "data": {"items": [
+   {"companyId": 30, "companyName": "가전기", "industry": "전기 공사",
+    "regionName": "대전광역시", "following": true,
+    "followedAt": "2026-12-03T10:00:00+09:00",
+    "latestPostTitle": null}],
+  "page": 1, "size": 20, "totalCount": 1},
+ "error": null}
+```
+
+### 내 회사 팔로워 목록 `GET /api/me/followers` (FOLLOW-01.14)
+
+Access 필요. 내 회사 번호로 「회사 팔로워 목록」(`GET /api/companies/{companyId}/followers`)을 부른 것과 같은 응답을 돌려준다. 요청(`page`·`size`·`sort`)과 응답 모양(`latestPostTitle` 포함)·`following`(보는 사람은 나)도 그대로다.
+
+- 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, `page`·`size`·`sort` 400 `INVALID_INPUT`. 확인 순서: 401 → 400.
 
 ### 내 알림 목록 `GET /api/notifications?page=&size=&group=` (NOTI-02.1·02.7)
 

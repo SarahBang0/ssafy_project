@@ -19,11 +19,12 @@ from langgraph.graph import END, START, StateGraph
 from . import prespec_data as pd
 from .amounts import compare_budget
 from .citations import NO_CITATION_NOTICE, format_context, renumber_citations
-from .doc_index import collect, fixed_query, unreadable_notice
+from .doc_index import FAILED, collect, fixed_query, unreadable_notice
 from .prompts import ANSWER_PROMPT, BRIEFING_PROMPT, CHECKLIST_PROMPT, NOT_FOUND
 from .providers import get_chat
 from .retriever import retrieve, retrieve_many
 
+PARTIAL_NOTICE = "규격서 {m}개를 읽지 못해 일부만 반영했어요. 잠시 후 다시 시도해 주세요."
 PROMPTS = {"chat": ANSWER_PROMPT, "briefing": BRIEFING_PROMPT, "checklist": CHECKLIST_PROMPT}
 
 
@@ -63,6 +64,10 @@ def retrieve_node(state: RAGState, config: RunnableConfig) -> dict:
         evidence = retrieve(item_id, question, queries=llm_queries)
     # 규격서 청크가 하나도 없으면(스캔본·지원 안 하는 형식·내려받기 실패) 메타 청크만으로 답하고 이유를 알린다
     doc_notice = "" if any(e["source_type"] != pd.SOURCE_META for e in evidence) else unreadable_notice(item, collected)
+    if not doc_notice:  # 규격서 청크는 있는데 일부 문서를 못 읽었으면 알린다
+        failed = {d["doc_id"] for d in collected.get("docs", []) if d.get("error") or d.get("status") == FAILED}
+        if failed:
+            doc_notice = PARTIAL_NOTICE.format(m=len(failed))
     return {"collected": collected, "evidence": evidence, "doc_notice": doc_notice}
 
 

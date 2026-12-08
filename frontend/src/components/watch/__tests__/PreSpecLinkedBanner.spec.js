@@ -3,17 +3,44 @@ import { describe, expect, it } from 'vitest'
 
 import PreSpecLinkedBanner from '@/components/watch/PreSpecLinkedBanner.vue'
 
-// FR-DATA-10 찜 목록의 「본공고가 올라왔습니다」 줄
+// FR-DATA-10.7 찜 목록의 「본공고가 올라왔습니다」 줄. 07 WatchItem 모양 그대로 (서버 #964, FR-DATA-10.5)
+const closeAt = '2026-12-20T17:00:00+09:00'
 const item = (over = {}) => ({
   watchId: 1,
-  fromPreSpec: true,
+  targetType: 'BID',
+  bid: {
+    bidNoticeNo: 'R26BK01',
+    bidNoticeOrd: '000',
+    title: '스마트 민원 안내 시스템 구축',
+    demandAgencyName: '○○광역시',
+    estimatedPrice: 120000000,
+    budgetAmount: null,
+    closeAt,
+    watched: true,
+  },
+  preSpec: null,
+  memo: null,
   stage: 'NOTICE',
   gaveUpAt: null,
-  canceled: false,
+  closeAt,
   closed: false,
-  bid: { bidNoticeNo: 'R26BK01', title: '스마트 민원 안내 시스템 구축' },
+  canceled: false,
+  fromPreSpec: true,
   ...over,
 })
+const preSpecItem = {
+  watchId: 3,
+  targetType: 'PRE_SPEC',
+  bid: null,
+  preSpec: { preSpecNo: 'R26BD01', title: '찜한 사전규격', opinionCloseAt: closeAt, watched: true },
+  memo: null,
+  stage: 'PRE_SPEC',
+  gaveUpAt: null,
+  closeAt,
+  closed: false,
+  canceled: false,
+  fromPreSpec: false,
+}
 const mountBanner = (items) =>
   mount(PreSpecLinkedBanner, {
     props: { items },
@@ -29,8 +56,30 @@ describe('FR-DATA-10 본공고 알림 줄', () => {
     expect(wrapper.findComponent(RouterLinkStub).props('to')).toBe('/bids/R26BK01')
   })
 
+  it('하나면 「외 N건」이 없다', () => {
+    const wrapper = mountBanner([item()])
+
+    expect(wrapper.text()).toContain('「스마트 민원 안내 시스템 구축」')
+    expect(wrapper.text()).not.toContain('외')
+  })
+
+  it('맨 앞이 아닌 찜·사전규격 찜은 건수에서 뺀다 (서버 순서의 첫 카드가 링크)', () => {
+    const wrapper = mountBanner([
+      item({ watchId: 9, bid: { bidNoticeNo: 'R26BK09', title: '첫 공고' } }),
+      item({ watchId: 5, stage: 'PREP' }),
+      item({ watchId: 4, fromPreSpec: false }),
+      preSpecItem,
+    ])
+
+    expect(wrapper.text()).toContain('「첫 공고」')
+    expect(wrapper.text()).not.toContain('외')
+    expect(wrapper.findComponent(RouterLinkStub).props('to')).toBe('/bids/R26BK09')
+  })
+
   it.each([
+    ['넘어오지 않음(false)', { fromPreSpec: false }],
     ['값이 없음', { fromPreSpec: undefined }],
+    ['공고 마감이 없음(null)', { closeAt: null }],
     ['준비 칸으로 옮김', { stage: 'PREP' }],
     ['포기', { gaveUpAt: '2026-12-07T10:00:00+09:00' }],
     ['마감 지남', { closed: true }],

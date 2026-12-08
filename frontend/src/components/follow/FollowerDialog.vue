@@ -1,13 +1,16 @@
 <script setup>
 // 팔로워 창 (와이어프레임 D8): 「팔로워 N」 + 스크롤되는 회사 목록. 회사명을 누르면 그 회사 화면으로 간다.
-// 목록은 아직 API가 없어 목 데이터다 (api/companyCards.js). 회사 화면에서만 열리므로,
-// 가짜 데이터를 끈 배포(utils/mockMode.js)에서는 회사 화면과 함께 열 길이 없다.
+// FR-FOLLOW-01.5: 목록은 서버 GET /companies/{companyId}/followers (api/companyCards.js, 서버 01.12)다.
 import { ref, watch } from 'vue'
 
 import { getFollowers } from '@/api/companyCards'
+import ListPagination from '@/components/ListPagination.vue'
+import RetryNotice from '@/components/RetryNotice.vue'
 import CompanyRow from '@/components/follow/CompanyRow.vue'
 import UiDialog from '@/components/ui/UiDialog.vue'
-import UiMockNote from '@/components/ui/UiMockNote.vue'
+import UiEmpty from '@/components/ui/UiEmpty.vue'
+
+const PAGE_SIZE = 20
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -16,15 +19,35 @@ const props = defineProps({
 })
 const emit = defineEmits(['update:modelValue'])
 
-const items = ref(null)
+const page = ref(1)
+const body = ref(null)
+const failed = ref(false)
+const loading = ref(false)
+let latest = 0
+
+async function load(target = page.value) {
+  const seq = ++latest
+  page.value = target
+  loading.value = true
+  failed.value = false
+  try {
+    const result = await getFollowers(props.companyId, { page: target, size: PAGE_SIZE })
+    if (seq !== latest) return
+    body.value = result
+  } catch {
+    if (seq !== latest) return
+    failed.value = true
+  } finally {
+    if (seq === latest) loading.value = false
+  }
+}
 
 watch(
   () => [props.modelValue, props.companyId],
-  async ([open]) => {
+  ([open]) => {
     if (!open) return
-    items.value = null
-    const result = await getFollowers(props.companyId)
-    items.value = result.items
+    body.value = null
+    load(1)
   },
   { immediate: true },
 )
@@ -39,12 +62,29 @@ const close = () => emit('update:modelValue', false)
     :max-width="400"
     @update:model-value="emit('update:modelValue', $event)"
   >
-    <UiMockNote />
-    <ul v-if="items" class="follower-list">
-      <li v-for="company in items" :key="company.companyId">
-        <CompanyRow :company="company" mock @navigate="close" />
-      </li>
-    </ul>
+    <RetryNotice
+      v-if="failed"
+      message="팔로워를 불러오지 못했습니다"
+      :retrying="loading"
+      @retry="load()"
+    />
+    <div v-else-if="!body" role="status">
+      <span class="d-sr-only">팔로워를 불러오는 중입니다</span>
+    </div>
+    <UiEmpty v-else-if="body.items.length === 0" message="팔로워가 없습니다" />
+    <template v-else>
+      <ul class="follower-list">
+        <li v-for="company in body.items" :key="company.companyId">
+          <CompanyRow :company="company" @navigate="close" />
+        </li>
+      </ul>
+      <ListPagination
+        :page="page"
+        :size="body.size"
+        :total-count="body.totalCount"
+        @update:page="load($event)"
+      />
+    </template>
   </UiDialog>
 </template>
 

@@ -1,5 +1,11 @@
 // 앱 글꼴 (D-69). Vuetify 기본 Roboto 대신 Pretendard를 쓴다.
+// v-container 최대 폭: 1280 이상은 1012px(안쪽 여백 16 포함, 내용 980)로 좌우 150을 헤더 · PageBody와 맞춘다 (디자인 시안 v1, #978).
 @use 'vuetify/settings' with (
+  $container-max-widths: (
+    'lg': 1012px,
+    'xl': 1012px,
+    'xxl': 1012px,
+  ),
   $body-font-family: (
     'Pretendard Variable',
     Pretendard,

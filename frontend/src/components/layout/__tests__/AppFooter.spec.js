@@ -13,4 +13,13 @@ describe('AppFooter', () => {
       '데이터 출처: 조달청 나라장터 공공데이터 API · 실시간이 아니라 수집 시각 기준이에요',
     )
   })
+
+  it('[#978] 글은 본문과 같은 좌우 여백 칸(app-footer__inner) 안에 있고 v-container를 쓰지 않는다', () => {
+    const wrapper = mount({ components: { AppFooter }, template: '<v-app><AppFooter /></v-app>' })
+
+    const inner = wrapper.find('footer .app-footer__inner')
+    expect(inner.exists()).toBe(true)
+    expect(inner.text()).toContain('입찰떡')
+    expect(wrapper.find('footer .v-container').exists()).toBe(false)
+  })
 })

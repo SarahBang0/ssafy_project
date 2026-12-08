@@ -23,6 +23,14 @@ const auth = useAuthStore()
 const sessionExpired = ref(auth.sessionExpired)
 auth.sessionExpired = false
 
+// 비밀번호를 바꾸고 온 경우 (/login?reset=1, FR-USER-08.8 정한 것 17번). 열릴 때 한 번 읽어 두고 주소에서는 reset만 지운다.
+const resetDone = ref(route.query.reset === '1')
+if (resetDone.value) {
+  const rest = { ...route.query }
+  delete rest.reset
+  router.replace({ query: rest, hash: route.hash })
+}
+
 const email = ref('')
 const password = ref('')
 const emailError = ref('')
@@ -101,6 +109,9 @@ function showFailure(error) {
       <p v-if="sessionExpired" role="status" class="text-body-2 text-error mb-4">
         다시 로그인해 주세요
       </p>
+      <p v-if="resetDone" role="status" class="text-body-2 mb-4" data-testid="login-reset-done">
+        비밀번호를 바꿨습니다. 새 비밀번호로 로그인해 주십시오
+      </p>
       <h1 class="text-h5 font-weight-bold mb-2">로그인</h1>
       <p class="text-body-2 text-medium-emphasis mb-4">로그인하면 보던 화면으로 돌아가요</p>
 
@@ -153,6 +164,15 @@ function showFailure(error) {
             class="text-caption text-error mt-1 mb-0"
           >
             {{ passwordError }}
+          </p>
+          <!-- 비밀번호 찾기 링크: 비밀번호 칸 아래 오른쪽, redirect는 넘기지 않는다 (FR-USER-08.7, 정한 것 23·25번) -->
+          <p class="text-right mt-2 mb-0">
+            <router-link
+              to="/forgot-password"
+              class="text-body-2 font-weight-bold text-high-emphasis"
+              data-testid="login-forgot"
+              >비밀번호를 잊으셨습니까?</router-link
+            >
           </p>
         </div>
 
