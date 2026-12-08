@@ -3,6 +3,7 @@ package com.ssafy.bidalarm.ai.service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ssafy.bidalarm.ai.client.AiAnswer;
 import com.ssafy.bidalarm.ai.client.AiChecklist;
+import com.ssafy.bidalarm.ai.client.AiQualification;
 import com.ssafy.bidalarm.ai.dto.AiQuestionCreated;
 import com.ssafy.bidalarm.ai.dto.AiQuestionDetail;
 import com.ssafy.bidalarm.ai.dto.AiQuestionInsert;
@@ -128,9 +129,32 @@ public class AiQuestionService {
             row.task(),
             null,
             checklist.sections(),
+            null,
             checklist.citations(),
             checklist.notice(),
             checklist.docNotice(),
+            row.canceled(),
+            null,
+            null,
+            row.collectedAt(),
+            row.createdAt(),
+            row.finishedAt());
+      }
+      if ("QUALIFICATION".equals(row.task())) {
+        AiQualification q = parseQualification(row.id(), row.answerJson());
+        return new AiQuestionDetail(
+            row.id(),
+            row.targetType(),
+            row.targetNo(),
+            row.question(),
+            status,
+            row.task(),
+            null,
+            null,
+            q.items(),
+            q.citations(),
+            q.notice(),
+            q.docNotice(),
             row.canceled(),
             null,
             null,
@@ -147,6 +171,7 @@ public class AiQuestionService {
           status,
           row.task(),
           answer.answer(),
+          null,
           null,
           answer.citations(),
           answer.notice(),
@@ -172,6 +197,7 @@ public class AiQuestionService {
         null,
         null,
         null,
+        null,
         errorCode,
         errorCode == null ? null : ERROR_MESSAGES.getOrDefault(errorCode, AI_FAILED_MESSAGE),
         null,
@@ -182,6 +208,15 @@ public class AiQuestionService {
   private AiChecklist parseChecklist(long id, String json) {
     try {
       return JSON.readValue(json, AiChecklist.class);
+    } catch (Exception e) {
+      log.error("AI 질문 {}번의 answer_json을 읽지 못했어요", id);
+      throw new IllegalStateException("answer_json 파싱 실패");
+    }
+  }
+
+  private AiQualification parseQualification(long id, String json) {
+    try {
+      return JSON.readValue(json, AiQualification.class);
     } catch (Exception e) {
       log.error("AI 질문 {}번의 answer_json을 읽지 못했어요", id);
       throw new IllegalStateException("answer_json 파싱 실패");

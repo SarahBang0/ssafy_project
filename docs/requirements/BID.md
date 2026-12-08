@@ -987,6 +987,7 @@ PR #890으로 먼저 만든 화면을 기준으로 적었다.
 - 1. `task=QUALIFICATION`이면 작업자가 회사 프로필과 서버 판정(06.4)을 만들어 `AiClient`로 06.6을 부른다. `CHAT`·`CHECKLIST`는 그대로.
 - 2. 성공하면 `DONE` + `answer_json`. 실패는 AI-01.8 실패 코드 그대로. `canceled`·`collectedAt`은 AI-01.8과 같다.
 - 3. 내 질문 조회(AI-01.9)에 `task`와 `items`·`citations`·`notice`·`docNotice`가 있다. 남의 질문은 404. 테스트는 가짜 `AiClient`·고정 시계.
+- 정한 것 (12/08 지은, `/tdd`): AI 서버에 보내는 프로필에 06.5의 `directProductionItems`(직접생산 품목 글)도 넣는다. 06.6 요청의 `profile`은 이 키까지 6개다 (06.6은 프로필 안 값을 검사 없이 프롬프트에 넣어 Python은 그대로).
 
 ### 범위 밖
 - 화면 전부(배지·근거·프로필 입력) → 예진 `/ui`
