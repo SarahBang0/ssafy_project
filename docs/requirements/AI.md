@@ -115,7 +115,7 @@
 ### FR-AI-01.5 사전규격 흐름 (예진 RAG)
 - 1. 사전규격 목록을 JSON 파일(`data/prespec_items.json`) 대신 01.3에서 읽는다. 파일을 읽는 코드가 없다.
 - 2. 원본 `ask`의 결과(`answer`·`citations`·`notice`·`doc_notice`)를 01.2 모양으로 바꾼다 (`doc_notice`→`docNotice`, `loc`→`location`, 그 밖의 근거 칸은 버림).
-- 3. 읽을 수 있는 규격서가 없으면 `docNotice`가 채워진다.
+- 3. 읽을 수 있는 규격서가 없으면 `docNotice`가 채워진다. (→ 사전규격은 일부만 읽어도 채워진다, FR-PRESPEC-02.9 12/08)
 - 4. 두 흐름은 서로의 설정(채팅 모델·Chroma 폴더·컬렉션 이름)을 바꾸지 않는다. 같은 프로세스에서 두 흐름을 번갈아 불러도 각자 설정 그대로다.
 - 5. 원본 테스트(`tests/`)가 옮긴 뒤에도 통과한다.
 
