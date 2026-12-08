@@ -1021,7 +1021,7 @@ Access 필요. 로그인한 회원이 팔로우를 취소한다. 없는 회사·
 
 - 요청: `page` 기본 1(1 이상), `size` 기본 20(1~100), `sort` 기본 `recent`. 빈 값은 기본값. 쪽이 범위를 넘으면 200과 빈 `items`.
   - `recent`: `followedAt` 내림차순, 같으면 회사 번호 큰 것 먼저. `oldest`: `followedAt` 오름차순, 같으면 회사 번호 작은 것 먼저. `name`: 회사명 오름차순, 같으면 회사 번호 작은 것 먼저.
-- 응답 `data: { items, page, size, totalCount }`. 한 줄은 `{ companyId, companyName, industry, regionName, following, followedAt }` 6개 키다. `followedAt`은 그 회사 활성 회원들의 팔로우 중 가장 이른 시각(ISO 8601 `+09:00`). `industry`·`regionName`이 비어 있으면 키는 있고 값은 `null`. `totalCount`는 회사 카드의 `followerCount`와 같다.
+- 응답 `data: { items, page, size, totalCount }`. 한 줄은 `{ companyId, companyName, industry, regionName, following, followedAt, latestPostTitle }` 7개 키다. `latestPostTitle`은 그 회사 활성 회원이 쓴 가장 최근 글(작성 시각 내림차순, 같으면 글 id 큰 것)의 제목이고 자르지 않는다. 글이 없으면 키는 있고 값은 `null`. `followedAt`은 그 회사 활성 회원들의 팔로우 중 가장 이른 시각(ISO 8601 `+09:00`). `industry`·`regionName`이 비어 있으면 키는 있고 값은 `null`. `totalCount`는 회사 카드의 `followerCount`와 같다.
 - `following`: 보는 사람이 그 줄의 회사를 개인으로 팔로우 중인지. 비로그인·탈퇴한 회원의 Access는 모두 `false`. 같은 회사 동료의 팔로우는 보지 않는다.
 - 오류: 만료·잘못된 Access 401 `UNAUTHORIZED`, `page`·`size`·`sort`가 잘못되었거나 번호가 숫자가 아니거나 Long을 넘음 400 `INVALID_INPUT`, 없는 회사·활성 회원이 없는 회사 404 `COMPANY_NOT_FOUND`.
 - 확인 순서: 입력 400(`page`·`size`·`sort`) → 404 (없는 회사 + `sort=foo`는 400).
@@ -1031,7 +1031,8 @@ Access 필요. 로그인한 회원이 팔로우를 취소한다. 없는 회사·
  "data": {"items": [
    {"companyId": 30, "companyName": "가전기", "industry": "전기 공사",
     "regionName": "대전광역시", "following": true,
-    "followedAt": "2026-12-03T11:00:00+09:00"}],
+    "followedAt": "2026-12-03T11:00:00+09:00",
+    "latestPostTitle": "전기 공사 입찰 후기"}],
   "page": 1, "size": 20, "totalCount": 1},
  "error": null}
 ```
@@ -1041,7 +1042,7 @@ Access 필요. 로그인한 회원이 팔로우를 취소한다. 없는 회사·
 Access 필요. 내가 한 팔로우만(취소할 수 있는 것만) 회사 한 줄씩 돌려준다. 같은 회사 동료가 한 팔로우는 없다.
 
 - 요청: `page` 기본 1(1 이상), `size` 기본 20(1~100), `sort` 기본 `recent`(`recent`·`oldest`·`name`). 정렬은 회사 팔로워 목록과 같고 `followedAt`은 내 팔로우 시각이다. `name`은 아래 표시 이름 기준이다.
-- 응답 `data: { items, page, size, totalCount }`. 한 줄은 `{ companyId, companyName, industry, regionName, following, followedAt }`, `following`은 항상 `true`. `totalCount`는 내 팔로우 행 수.
+- 응답 `data: { items, page, size, totalCount }`. 한 줄은 `{ companyId, companyName, industry, regionName, following, followedAt, latestPostTitle }`, `following`은 항상 `true`. `latestPostTitle`은 회사 팔로워 목록과 같고(없으면 `null`, 자르지 않음) 「탈퇴한 회사」 줄은 항상 `null`. `totalCount`는 내 팔로우 행 수.
 - 그 회사의 활성(ACTIVE) 회원이 없으면 줄은 남고 `companyName`은 `"탈퇴한 회사"`, `industry`·`regionName`은 `null`이다. 팔로우 취소(`DELETE /api/companies/{companyId}/follow`)를 하면 다음 목록에서 사라진다.
 - 회사 카드의 `followingCount`는 회사 단위(그 회사 활성 회원들이 팔로우한 서로 다른 회사 수)이고 이 목록의 `totalCount`는 내 팔로우만이라 다를 수 있다(지금은 회사당 회원 1명이라 같음).
 - 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, `page`·`size`·`sort` 400 `INVALID_INPUT`. 확인 순서: 401 → 400.
@@ -1051,14 +1052,15 @@ Access 필요. 내가 한 팔로우만(취소할 수 있는 것만) 회사 한 �
  "data": {"items": [
    {"companyId": 30, "companyName": "가전기", "industry": "전기 공사",
     "regionName": "대전광역시", "following": true,
-    "followedAt": "2026-12-03T10:00:00+09:00"}],
+    "followedAt": "2026-12-03T10:00:00+09:00",
+    "latestPostTitle": null}],
   "page": 1, "size": 20, "totalCount": 1},
  "error": null}
 ```
 
 ### 내 회사 팔로워 목록 `GET /api/me/followers` (FOLLOW-01.14)
 
-Access 필요. 내 회사 번호로 「회사 팔로워 목록」(`GET /api/companies/{companyId}/followers`)을 부른 것과 같은 응답을 돌려준다. 요청(`page`·`size`·`sort`)과 응답 모양·`following`(보는 사람은 나)도 그대로다.
+Access 필요. 내 회사 번호로 「회사 팔로워 목록」(`GET /api/companies/{companyId}/followers`)을 부른 것과 같은 응답을 돌려준다. 요청(`page`·`size`·`sort`)과 응답 모양(`latestPostTitle` 포함)·`following`(보는 사람은 나)도 그대로다.
 
 - 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, `page`·`size`·`sort` 400 `INVALID_INPUT`. 확인 순서: 401 → 400.
 
