@@ -88,6 +88,7 @@ def create_app(
     bid_rag: RagFn | None = None,
     prespec_rag: RagFn | None = None,
     prespec_checklist: Callable[[str], dict] | None = None,
+    bid_qualification: Callable[[str, dict, dict], dict] | None = None,
 ) -> FastAPI:
     _enable_app_logs()
     if env is None:
@@ -111,6 +112,7 @@ def create_app(
     if prespec_checklist is None:
         prespec_checklist = getattr(prespec_rag, "checklist", None)
     app.state.prespec_checklist = prespec_checklist
+    app.state.bid_qualification = bid_qualification
 
     @app.middleware("http")
     async def check_internal_key(request: Request, call_next):

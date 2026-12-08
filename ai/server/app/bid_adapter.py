@@ -83,6 +83,9 @@ class BidAdapter:
         with self._init_lock:
             return self._bid_locks.setdefault(bid_no, threading.Lock())
 
+    def qualify(self, bid_no: str, profile: dict, server_judgement: dict) -> dict:
+        raise NotImplementedError
+
     def __call__(self, target_no: str, question: str) -> RagResult:
         from bid_rag.bid_fields import normalize_bid
         from bid_rag.citations import cited_numbers
