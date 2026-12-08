@@ -733,7 +733,9 @@ Access 필요. 쓴 회원 본인만 지울 수 있다. 답글도 같은 주소�
 | `reviewSummary` | object | 리뷰 요약 (REVIEW-01.4). 「리뷰 요약」 절의 `data`와 같은 모양·값 (리뷰가 없으면 0·null·0 분포) |
 | `openBids` | object | 진행 중 공고 `{ items: BidSummary[], totalCount }` (REVIEW-01.3). 마감 전(정각 포함)이거나 마감이 없는 공고, 마감 가까운 순(마감 없음은 맨 끝). 최대 10개, `totalCount`는 개수 제한과 상관없는 전체 |
 | `recentBids` | object | 최근 공고 `{ items: BidSummary[], totalCount }` (REVIEW-01.3). 마감 지난 공고도 넣고, 첫 차수 공고일시 내림차순(정정된 옛 공고가 위로 오지 않음, 없음은 맨 끝). 최대 10개 |
+| `collectedAt` | string \| null | 마지막 공고 수집 성공 끝 시각 (+09:00, 검색·상세와 같음). 성공 수집이 없으면 `null` |
 
+- 없는 기관 404면 `data`가 없다 (`data: null`, `error`만 있음).
 - 오류: 없는 코드(대소문자만 다름·앞뒤 공백·한글·`.` 포함) 404 `AGENCY_NOT_FOUND` 「기관을 찾을 수 없어요」, Access가 만료·잘못되면 401 `UNAUTHORIZED`. 형식 검사로 400을 내지 않는다.
 - `%2F`·`%5C`·`;`가 든 주소는 Spring Security가 컨트롤러 전에 400(본문 없음)으로 막는다.
 
