@@ -1,14 +1,22 @@
 <script setup>
-// FR-BID-06.11 기업 규모·직접생산확인증명서 칸. 자격 검사(FR-BID-06)의 AI 설명이 이 값과 공고문을 견준다.
-// 대표는 고르고, 구성원은 보기만 한다. 서버(#831)가 없어 예시 데이터 표시를 붙인다 (api/companyExtra.js).
+// FR-BID-06.11 기업 규모·직접생산확인증명서·직접생산 품목 칸 (서버 06.5 키: scale, directProduction, directProductionItems).
+// 자격 검사(FR-BID-06)의 AI 설명이 이 값과 공고문을 견준다. 대표는 고르고, 구성원은 보기만 한다.
+// 품목 칸은 증명서 「있음」일 때만 보이지만, 숨겨도 값은 그대로 두어 저장 때 지워지지 않는다.
 import { computed } from 'vue'
 
-import { COMPANY_SCALES } from '@/api/companyExtra'
-import UiMockNote from '@/components/ui/UiMockNote.vue'
+// 서버 06.5의 4값 (12/08 디자인 시안 v1). 소상공인은 소기업으로 고른다
+const COMPANY_SCALES = [
+  { value: 'SMALL', label: '소기업' },
+  { value: 'SME', label: '중소기업' },
+  { value: 'MIDDLE', label: '중견기업' },
+  { value: 'LARGE', label: '대기업' },
+]
+const ITEMS_MAX = 200
 
 const scale = defineModel('scale', { type: String, default: null })
 // true·false·null(모름). Boolean으로 두면 값이 없을 때 false로 바뀌어 type을 적지 않는다
 const directProduction = defineModel('directProduction', { default: null })
+const directProductionItems = defineModel('directProductionItems', { type: String, default: '' })
 
 defineProps({
   // 대표만 고칠 수 있다
@@ -39,6 +47,13 @@ const productionChoice = computed({
     emit('edit')
   },
 })
+const itemsText = computed({
+  get: () => directProductionItems.value ?? '',
+  set: (value) => {
+    directProductionItems.value = value ?? ''
+    emit('edit')
+  },
+})
 
 const scaleText = computed(
   () => COMPANY_SCALES.find((item) => item.value === scale.value)?.label ?? '선택 안 함',
@@ -46,12 +61,12 @@ const scaleText = computed(
 const productionText = computed(
   () => PRODUCTION.find((item) => item.value === productionChoice.value).label,
 )
+const showItems = computed(() => directProduction.value === true)
 </script>
 
 <template>
   <fieldset class="company-extra" data-testid="company-extra">
     <legend class="text-body-2 font-weight-medium">자격 검사용 정보</legend>
-    <UiMockNote />
     <template v-if="editable">
       <p id="company-scale-label" class="text-body-2 mb-1">기업 규모 (선택)</p>
       <v-radio-group
@@ -60,6 +75,7 @@ const productionText = computed(
         hide-details
         density="compact"
         aria-labelledby="company-scale-label"
+        aria-describedby="company-scale-help"
         :disabled="disabled"
       >
         <v-radio
@@ -70,6 +86,9 @@ const productionText = computed(
         />
         <v-radio label="선택 안 함" value="" />
       </v-radio-group>
+      <p id="company-scale-help" class="company-extra__help text-caption mt-1 mb-0">
+        소상공인은 소기업을 골라 주십시오
+      </p>
       <p id="company-production-label" class="text-body-2 mt-3 mb-1">직접생산확인증명서</p>
       <v-radio-group
         v-model="productionChoice"
@@ -86,12 +105,33 @@ const productionText = computed(
           :value="item.value"
         />
       </v-radio-group>
+      <div v-if="showItems" class="mt-3">
+        <label for="company-production-items" class="d-block text-body-2 mb-1">
+          직접생산 품목 (선택)
+        </label>
+        <v-text-field
+          id="company-production-items"
+          v-model="itemsText"
+          type="text"
+          placeholder="예: 소프트웨어 개발"
+          variant="outlined"
+          density="comfortable"
+          autocomplete="off"
+          :maxlength="ITEMS_MAX"
+          :counter="ITEMS_MAX"
+          :readonly="disabled"
+        />
+      </div>
     </template>
     <dl v-else class="company-extra__view text-body-2">
       <dt>기업 규모</dt>
       <dd data-testid="company-scale-text">{{ scaleText }}</dd>
       <dt>직접생산확인증명서</dt>
       <dd data-testid="company-production-text">{{ productionText }}</dd>
+      <template v-if="directProductionItems">
+        <dt>직접생산 품목</dt>
+        <dd data-testid="company-production-items-text">{{ directProductionItems }}</dd>
+      </template>
     </dl>
   </fieldset>
 </template>
@@ -107,6 +147,10 @@ const productionText = computed(
   padding: 0 4px;
 }
 
+.company-extra__help {
+  color: var(--sub);
+}
+
 .company-extra__view {
   display: grid;
   grid-template-columns: max-content 1fr;
@@ -115,5 +159,6 @@ const productionText = computed(
 
 .company-extra__view dd {
   margin: 0;
+  overflow-wrap: anywhere;
 }
 </style>
