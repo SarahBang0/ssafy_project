@@ -11,6 +11,8 @@ import BidDetailInfo from '@/components/BidDetailInfo.vue'
 import BidDetailState from '@/components/BidDetailState.vue'
 import BidDetailSummary from '@/components/BidDetailSummary.vue'
 import BidChanges from '@/components/biddetail/BidChanges.vue'
+import BidDetailAnchors from '@/components/biddetail/BidDetailAnchors.vue'
+import BidQualification from '@/components/biddetail/BidQualification.vue'
 import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
 import WatchMemoLine from '@/components/watch/WatchMemoLine.vue'
 import { useWatchToggle } from '@/composables/useWatchToggle'
@@ -139,7 +141,12 @@ function onMemoUnwatched() {
       @unwatched="onMemoUnwatched"
     />
     <BidDetailSummary :bid="bid" :now="now" class="mt-6" />
-    <BidDetailInfo :bid="bid" class="mt-6" />
+    <BidDetailAnchors :agency-code="bid.demandAgencyCode" class="mt-6" />
+    <div id="bid-info">
+      <BidDetailInfo :bid="bid" class="mt-6" />
+    </div>
+    <!-- FR-BID-06 자격 검사 -->
+    <BidQualification :bid-no="bid.bidNoticeNo" class="mt-8" />
     <!-- FR-BID-05 변경 내역 -->
     <BidChanges :bid-no="bid.bidNoticeNo" class="mt-8" @loaded="onChangesLoaded" />
   </v-container>
