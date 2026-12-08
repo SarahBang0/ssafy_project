@@ -87,7 +87,8 @@ describe('FR-MATCH-01.12 맞춤 공고 라우트·탭 틀', () => {
     await mountAt('/recommended')
 
     expect(wrapper.findAll('h1').map((h) => h.text())).toEqual(['맞춤 공고'])
-    expect(wrapper.find('h1').classes()).toContain('text-h5')
+    // FR-BID-02.23: 제목 글자 크기가 Vuetify text-h5에서 tokens.css 변수(recommended__title)로 바뀌어 고침
+    expect(wrapper.find('h1').classes()).toContain('recommended__title')
     expect(wrapper.find('h1').element.nextElementSibling).toBe(
       wrapper.find('[data-testid="conditions-bar"]').element,
     )

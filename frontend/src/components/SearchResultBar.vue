@@ -35,10 +35,18 @@ function onSelect(value) {
 
 <template>
   <div class="d-flex flex-wrap align-center justify-space-between ga-2">
-    <p v-if="countText" class="text-body-2">
+    <p v-if="countText" class="search-result-bar__count">
       검색 결과 <strong>{{ countText.replace('검색 결과 ', '') }}</strong>
     </p>
     <span v-else />
     <UiSortSelect :model-value="sort" :options="SORT_OPTIONS" @update:model-value="onSelect" />
   </div>
 </template>
+
+<style scoped>
+/* 디자인 시안 v2 목록 머리 377:4209 (FR-BID-02.23): 「검색 결과 n건」 본문 크기 */
+.search-result-bar__count {
+  font-size: var(--fs-body);
+  color: var(--ink);
+}
+</style>

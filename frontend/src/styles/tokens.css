@@ -84,6 +84,10 @@
   --fs-small: 14px;
   --fs-meta: 13px;
   --fs-chip: 12px;
+  --fs-row-title: 18px;
+  --fs-price: 20px;
+  --fs-score: 26px;
+  --row-heart: 38px;
 }
 
 /* 카드: 흰 바탕 + 테두리 + 그림자 두 겹 + 모서리 6. 검색 · 조건 상자는 .ui-card--lg (모서리 12) */
@@ -190,6 +194,10 @@
     --fs-small: 12px;
     --fs-meta: 12px;
     --fs-chip: 12px;
+    --fs-row-title: 15px;
+    --fs-price: 17px;
+    --fs-score: 22px;
+    --row-heart: 32px;
   }
 }
 

@@ -37,7 +37,7 @@ export default createVuetify({
     VCheckbox: { color: 'primary', density: 'comfortable' },
     VRadio: { color: 'primary' },
     VSwitch: { color: 'secondary', inset: true },
-    VTabs: { color: 'secondary', sliderColor: 'secondary' },
+    VTabs: { color: 'primary', sliderColor: 'secondary' },
     VChip: { label: true },
     VPagination: { variant: 'outlined', activeColor: 'primary', density: 'comfortable' },
     VProgressLinear: { color: 'secondary' },

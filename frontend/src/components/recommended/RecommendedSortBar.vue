@@ -41,7 +41,7 @@ function onSelect(value) {
 <template>
   <div class="d-flex flex-wrap align-center justify-space-between ga-2">
     <div class="d-flex flex-wrap align-center ga-2">
-      <p v-if="countText" class="text-body-1 font-weight-bold">{{ countText }}</p>
+      <p v-if="countText" class="recommended-sort__count">{{ countText }}</p>
       <v-chip v-if="pillText" variant="outlined" size="small" label>{{ pillText }}</v-chip>
     </div>
 
@@ -53,3 +53,11 @@ function onSelect(value) {
     />
   </div>
 </template>
+
+<style scoped>
+.recommended-sort__count {
+  font-size: var(--fs-body);
+  font-weight: 700;
+  color: var(--ink);
+}
+</style>

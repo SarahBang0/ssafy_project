@@ -84,6 +84,7 @@
 .v-tab.v-btn {
   font-size: var(--fs-tab);
   font-weight: 500;
+  letter-spacing: 0;
   color: var(--mute);
   min-width: 0;
 }

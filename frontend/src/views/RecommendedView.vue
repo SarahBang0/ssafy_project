@@ -76,11 +76,11 @@ function onSaved(payload) {
 
 <template>
   <div class="recommended">
-    <h1 class="text-h5 font-weight-bold recommended__title mb-4">맞춤 공고</h1>
+    <h1 class="recommended__title mb-4">맞춤 공고</h1>
 
     <!-- 회색 줄은 ConditionsBar 뿌리에 그린다 (제목 바로 아래 형제 구조 그대로) -->
     <ConditionsBar
-      class="recommended__conditions mb-6"
+      class="recommended__conditions ui-card mb-6"
       heading="mobile"
       :status="shared.status"
       :conditions="shared.conditions"
@@ -93,7 +93,7 @@ function onSaved(payload) {
     <!-- 선택된 탭은 라우트 이름으로 정한다. Vuetify의 링크 활성(exact)은 쿼리까지 같아야 해서,
          ?sort=·?page=가 있는 공고 주소로 돌아오면 「사전규격」 선택이 남았다 (#476 리뷰).
          「공고」의 exact는 사전규격 탭에서 「공고」 링크가 같이 활성이 되지 않게 둔다 -->
-    <v-tabs :model-value="route.name" color="grey-darken-4" align-tabs="start" class="mb-4">
+    <v-tabs :model-value="route.name" align-tabs="start" class="recommended__tabs mb-4">
       <v-tab to="/recommended" value="recommended" exact class="text-none">
         입찰 공고<span v-if="countText(shared.counts.bid)" class="recommended__count">{{
           countText(shared.counts.bid)
@@ -111,19 +111,19 @@ function onSaved(payload) {
 </template>
 
 <style scoped>
+/* 디자인 시안 v2 맞춤 공고 377:4609 (FR-BID-02.23): 내 조건은 흰 카드, 탭은 청록 밑줄, 건수는 탭 글자와 같은 색 */
 .recommended__title {
+  font-size: var(--fs-page-title);
+  font-weight: 700;
   color: var(--ink);
 }
 
 .recommended__conditions {
   padding: 12px 16px;
-  border-radius: var(--radius-sm);
-  background: var(--bg);
 }
 
 .recommended__count {
   margin-left: 6px;
-  color: var(--accent-strong);
-  font-weight: 700;
+  color: inherit;
 }
 </style>

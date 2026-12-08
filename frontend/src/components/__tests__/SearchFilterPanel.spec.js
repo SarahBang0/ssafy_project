@@ -116,23 +116,27 @@ describe('SearchFilterPanel (FR-BID-02.12)', () => {
 
   // FR-BID-02.22(12/08): 확정 시안 B1에 맞춰 제목 「필터」 → 「조건 검색」, 「예산 범위 (원)」 → 「금액 (원)」,
   // 금액 자리 표시 「최소」·「최대」 → 「최소 금액」·「최대 금액」, 마감일 두 칸은 가로로 놓고 「~」로 잇는다 (구조 · 문구만 고침).
+  // FR-BID-02.23 (디자인 시안 v2 377:4160): 칸 이름 「금액 (원)」 → 「금액」(단위는 자리 글자로), 자리 글자가 시안 글자로 바뀌어 고침.
+  // 공공조달분류 · 수요기관 이름은 화면에서는 감추고 읽기 프로그램용 label로 남는다. maxlength · type · aria-label 확인은 그대로다.
   it('[3] 칸: 제목 「조건 검색」과 칸 이름 4개, 자리 표시, 수요기관 maxlength 100, 마감일 type=date', () => {
     const wrapper = mountPanel()
     const text = wrapper.text()
 
-    for (const name of ['조건 검색', '수요기관', '금액 (원)', '마감일', '공공조달분류']) {
+    for (const name of ['조건 검색', '수요기관', '금액', '마감일', '공공조달분류']) {
       expect(text).toContain(name)
     }
     expect(wrapper.find('h2').text()).toBe('조건 검색')
-    expect(input(wrapper, 'filter-agency').attributes('placeholder')).toBe('기관 이름')
+    expect(input(wrapper, 'filter-agency').attributes('placeholder')).toBe('수요기관')
     expect(input(wrapper, 'filter-agency').attributes('maxlength')).toBe('100')
-    expect(input(wrapper, 'filter-min-price').attributes('placeholder')).toBe('최소 금액')
-    expect(input(wrapper, 'filter-max-price').attributes('placeholder')).toBe('최대 금액')
+    expect(input(wrapper, 'filter-min-price').attributes('placeholder')).toBe('최소 금액 (원)')
+    expect(input(wrapper, 'filter-max-price').attributes('placeholder')).toBe('최대 금액 (원)')
     expect(input(wrapper, 'filter-close-from').attributes('type')).toBe('date')
     expect(input(wrapper, 'filter-close-to').attributes('type')).toBe('date')
     expect(input(wrapper, 'filter-close-from').attributes('aria-label')).toBe('마감일 시작')
     expect(input(wrapper, 'filter-close-to').attributes('aria-label')).toBe('마감일 끝')
-    expect(input(wrapper, 'filter-category').attributes('placeholder')).toBe('중분류 선택')
+    expect(input(wrapper, 'filter-category').attributes('placeholder')).toBe(
+      '공공조달분류 (중분류)',
+    )
   })
 
   it('[3] 수요기관 칸은 앞뒤 공백을 지운 값을 expose한다', async () => {
@@ -311,13 +315,14 @@ describe('SearchFilterPanel (FR-BID-02.13)', () => {
     await setWidth(originalWidth)
   })
 
-  it('[1] 협상 체크박스·마감 지난 공고 스위치가 있고 기본은 꺼짐이다', async () => {
+  // FR-BID-02.23 (디자인 시안 v2): 「마감 지난 공고 포함」이 스위치에서 체크 칸으로 바뀌어 VSwitch 확인을 VCheckbox 두 개로 고침. 기본값 확인은 그대로다.
+  it('[1] 협상 체크박스·마감 지난 공고 체크 칸이 있고 기본은 꺼짐이다', async () => {
     const wrapper = await mountAt(PC)
 
     expect(wrapper.find('label[for="filter-negotiation"]').text()).toBe('협상에 의한 계약만')
     expect(wrapper.find('label[for="filter-include-closed"]').text()).toBe('마감 지난 공고 포함')
-    expect(wrapper.findComponent({ name: 'VCheckbox' }).exists()).toBe(true)
-    expect(wrapper.findComponent({ name: 'VSwitch' }).exists()).toBe(true)
+    expect(wrapper.findAllComponents({ name: 'VCheckbox' })).toHaveLength(2)
+    expect(wrapper.findComponent({ name: 'VSwitch' }).exists()).toBe(false)
     expect(negotiation(wrapper).element.checked).toBe(false)
     expect(includeClosed(wrapper).element.checked).toBe(false)
   })
@@ -649,11 +654,15 @@ describe('SearchFilterPanel (FR-BID-02.21)', () => {
 })
 
 describe('SearchFilterPanel 배치 (#978)', () => {
-  it('「마감 지난 공고 포함」 스위치는 체크박스와 겹치지 않게 왼쪽 여백 칸(filter-panel__switch)이다', () => {
+  // FR-BID-02.23 (디자인 시안 v2 377:4160): 「마감 지난 공고 포함」이 스위치에서 체크 칸으로 바뀌어 고침.
+  // 예전 확인(#978 스위치가 체크박스 글자와 겹치지 않게 왼쪽 여백)은 스위치가 없어져 「두 칸 모두 체크 칸」 확인으로 바꾼다. 값 · 적용 동작 테스트는 그대로다.
+  it('「협상에 의한 계약만」과 「마감 지난 공고 포함」은 둘 다 체크 칸이다', () => {
     const wrapper = mountPanel()
 
-    const sw = wrapper.find('#filter-include-closed').element.closest('.v-switch')
-    expect(sw.classList).toContain('filter-panel__switch')
-    expect(wrapper.find('.v-checkbox').classes()).not.toContain('filter-panel__switch')
+    const closed = wrapper.find('#filter-include-closed').element
+    expect(closed.getAttribute('type')).toBe('checkbox')
+    expect(closed.closest('.v-checkbox')).not.toBeNull()
+    expect(wrapper.find('.v-switch').exists()).toBe(false)
+    expect(wrapper.findAll('.v-checkbox')).toHaveLength(2)
   })
 })
