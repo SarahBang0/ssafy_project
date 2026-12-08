@@ -54,7 +54,7 @@ def build_graph(retriever, llm):
                 answer = llm.invoke(prompt + load_prompt("p3_fix_citations.txt")).content
         except Exception:
             log.exception("p3_answer 호출 실패")  # 상세는 로그에만 (NF2004)
-            return {"answer": ANSWER_FAILED, "citations": [], "notice": ANSWER_FAILED}
+            raise  # main.py가 500 AI_FAILED로 처리한다 (DONE으로 저장되지 않게)
         if is_unknown(answer):  # 답 없음: 관련 없는 근거를 답의 근거처럼 보이지 않게 인용을 비운다
             return {"answer": answer, "citations": [], "notice": NOT_FOUND_NOTICE}
         cites = cited_evidence(answer, ev)
