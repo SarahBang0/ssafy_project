@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 
 import { useAuthStore } from '@/stores/auth'
 import AgencyDetailView from '@/views/AgencyDetailView.vue'
+import NotificationsView from '@/views/NotificationsView.vue'
 import PreSpecDetailView from '@/views/PreSpecDetailView.vue'
 import BidDetailView from '@/views/BidDetailView.vue'
 import BidSearchView from '@/views/BidSearchView.vue'
@@ -148,6 +149,13 @@ const router = createRouter({
     },
     // 사전규격 상세는 로그인 없이 본다 (FR-PRESPEC-01)
     { path: '/pre-specs/:preSpecNo', name: 'pre-spec-detail', component: PreSpecDetailView },
+    // 알림함 (FR-NOTI-02)
+    {
+      path: '/me/notifications',
+      name: 'notifications',
+      component: NotificationsView,
+      meta: { requiresAuth: true },
+    },
     // 없는 주소는 맨 아래에 둔다
     { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView },
   ],

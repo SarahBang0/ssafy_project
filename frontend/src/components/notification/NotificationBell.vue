@@ -1,0 +1,154 @@
+<script setup>
+// FR-NOTI-02 헤더 종 아이콘 (와이어프레임 A2). 안 읽은 수 배지, 누르면 바로 아래에 최근 5개.
+// 줄을 누르면 읽음 처리 후 해당 화면으로 가고, 바깥을 누르면 닫힌다.
+import { ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+
+import { getNotifications } from '@/api/notifications'
+import NotificationRow from '@/components/notification/NotificationRow.vue'
+import UiChip from '@/components/ui/UiChip.vue'
+import { useNotificationStore } from '@/stores/notifications'
+import { notificationTarget } from '@/utils/notificationText'
+
+const PREVIEW_SIZE = 5
+
+const router = useRouter()
+const store = useNotificationStore()
+
+const open = ref(false)
+const items = ref(null)
+const failed = ref(false)
+const now = ref(new Date())
+let latest = 0
+
+store.refresh()
+
+watch(open, async (value) => {
+  if (!value) return
+  const seq = ++latest
+  items.value = null
+  failed.value = false
+  now.value = new Date()
+  store.refresh()
+  try {
+    const body = await getNotifications({ page: 1, size: PREVIEW_SIZE })
+    if (seq === latest) items.value = body.items
+  } catch {
+    if (seq === latest) failed.value = true
+  }
+})
+
+function openItem(item) {
+  open.value = false
+  if (!item.read) store.markRead(item.id)
+  const target = notificationTarget(item)
+  if (target) router.push(target)
+}
+
+async function readAll() {
+  try {
+    await store.markAllRead()
+    items.value = items.value?.map((item) => ({ ...item, read: true })) ?? null
+  } catch {
+    failed.value = true
+  }
+}
+</script>
+
+<template>
+  <v-menu v-model="open" location="bottom end" :close-on-content-click="false" :offset="8">
+    <template #activator="{ props }">
+      <v-btn
+        v-bind="props"
+        icon
+        variant="text"
+        class="noti-bell"
+        :aria-label="store.unreadCount ? `알림, 안 읽음 ${store.unreadCount}건` : '알림'"
+        title="알림"
+      >
+        <v-badge
+          :model-value="store.unreadCount > 0"
+          :content="store.unreadCount > 99 ? '99+' : store.unreadCount"
+          color="error"
+        >
+          <v-icon icon="mdi-bell-outline" />
+        </v-badge>
+      </v-btn>
+    </template>
+
+    <v-card class="noti-panel" width="360" max-width="calc(100vw - 24px)">
+      <div class="noti-panel__head">
+        <strong>알림</strong>
+        <UiChip v-if="store.unreadCount" tone="ink">안 읽음 {{ store.unreadCount }}</UiChip>
+        <button
+          type="button"
+          class="noti-panel__read-all"
+          :disabled="!store.unreadCount"
+          @click="readAll"
+        >
+          모두 읽음
+        </button>
+      </div>
+      <p v-if="failed" role="alert" class="noti-panel__state ui-danger">
+        알림을 처리하지 못했습니다
+      </p>
+      <p v-else-if="!items" role="status" class="noti-panel__state">불러오는 중입니다</p>
+      <p v-else-if="items.length === 0" class="noti-panel__state">새 알림이 없습니다</p>
+      <ul v-if="items?.length" class="noti-panel__list">
+        <li v-for="item in items" :key="item.id">
+          <NotificationRow :item="item" :now="now" @open="openItem" />
+        </li>
+      </ul>
+      <router-link to="/me/notifications" class="noti-panel__all" @click="open = false">
+        알림 전체 보기
+        <v-icon icon="mdi-chevron-right" size="16" aria-hidden="true" />
+      </router-link>
+    </v-card>
+  </v-menu>
+</template>
+
+<style scoped>
+.noti-panel__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.noti-panel__read-all {
+  margin-left: auto;
+  color: var(--sub);
+  font-size: 0.8125rem;
+}
+
+.noti-panel__read-all:disabled {
+  color: var(--placeholder);
+}
+
+.noti-panel__state {
+  padding: 20px 16px;
+  color: var(--sub);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.noti-panel__list {
+  padding: 0;
+  list-style: none;
+}
+
+.noti-panel__list li {
+  border-bottom: 1px solid var(--line);
+}
+
+.noti-panel__all {
+  display: block;
+  padding: 12px;
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+</style>
