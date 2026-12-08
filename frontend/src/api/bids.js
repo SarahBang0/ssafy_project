@@ -28,3 +28,16 @@ export function getBidDetail(bidNo) {
 export function searchBids(params) {
   return http.get('/bids', { params })
 }
+
+// 공고 3줄 요약 (FR-BID-03.14, 서버 FR-AI-02.5 #996). 로그인 없이 본다.
+// 인자: bidNo 공고번호 (URL 경로용으로 인코딩만 한다).
+// 돌려주는 값: 인터셉터가 꺼낸 data `{ bidNoticeNo, bidNoticeOrd, summary: { lines: [3개], madeAt } | null }`, 오류는 ApiError.
+// 빈 값('', null, undefined)은 요청 없이 400 INVALID_INPUT으로 reject한다 (getBidDetail과 같다).
+export function getBidSummary(bidNo) {
+  if (bidNo === '' || bidNo == null) {
+    return Promise.reject(
+      new ApiError({ code: 'INVALID_INPUT', message: '공고번호가 비어 있습니다.', status: 400 }),
+    )
+  }
+  return http.get(`/bids/${encodeURIComponent(bidNo)}/summary`)
+}

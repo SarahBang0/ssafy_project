@@ -10,6 +10,7 @@ import BidDetailHeader from '@/components/BidDetailHeader.vue'
 import BidDetailInfo from '@/components/BidDetailInfo.vue'
 import BidDetailState from '@/components/BidDetailState.vue'
 import BidDetailSummary from '@/components/BidDetailSummary.vue'
+import BidAiSummary from '@/components/biddetail/BidAiSummary.vue'
 import BidChanges from '@/components/biddetail/BidChanges.vue'
 import BidDetailAnchors from '@/components/biddetail/BidDetailAnchors.vue'
 import BidQualification from '@/components/biddetail/BidQualification.vue'
@@ -165,8 +166,12 @@ function onMemoUnwatched() {
     <div id="bid-info">
       <BidDetailInfo :bid="bid" class="mt-6" />
     </div>
-    <!-- FR-BID-06 자격 검사 -->
-    <BidQualification :bid-no="bid.bidNoticeNo" class="mt-8" />
+    <!-- FR-BID-06 자격 검사 · FR-BID-03.14 판정 상자 오른쪽에 3줄 요약 (없으면 숨는다) -->
+    <BidQualification :bid-no="bid.bidNoticeNo" class="mt-8">
+      <template #aside>
+        <BidAiSummary :bid-no="bid.bidNoticeNo" />
+      </template>
+    </BidQualification>
     <!-- FR-BID-05 변경 내역 -->
     <BidChanges
       :bid-no="bid.bidNoticeNo"

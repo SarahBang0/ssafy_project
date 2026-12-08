@@ -110,25 +110,25 @@ const hasAiRows = computed(() => rows.value.some((row) => row.ai))
       </UiButton>
     </UiSectionHead>
 
-    <div v-if="!auth.isLoggedIn" class="qualification__box">
-      <p class="mb-3">로그인하면 우리 회사가 지원할 수 있는지 검사해 드립니다</p>
-      <UiButton :to="{ path: '/login', query: { redirect: route.fullPath } }" small
-        >로그인</UiButton
-      >
-    </div>
-    <p v-else-if="failed" role="alert" class="ui-danger">자격을 검사하지 못했습니다</p>
-    <p v-else-if="!result" role="status" class="ui-sub">검사하는 중입니다</p>
-
-    <template v-else>
-      <p
-        v-if="result.canceled"
-        role="status"
-        class="qualification__canceled text-body-2 mb-3"
-        data-testid="qualification-canceled"
-      >
-        취소된 공고입니다 · 마지막 차수 기준으로 판정했습니다
-      </p>
-      <div class="qualification__box qualification__box--summary mb-3">
+    <p
+      v-if="auth.isLoggedIn && !failed && result?.canceled"
+      role="status"
+      class="qualification__canceled text-body-2 mb-3"
+      data-testid="qualification-canceled"
+    >
+      취소된 공고입니다 · 마지막 차수 기준으로 판정했습니다
+    </p>
+    <!-- FR-BID-03.14: 판정 상자 오른쪽(1:1)에 aside 칸(3줄 요약). aside가 비면 판정 상자가 줄을 다 쓴다. 960 미만은 아래로 -->
+    <div class="qualification__top mb-3" data-testid="qualification-top">
+      <div v-if="!auth.isLoggedIn" class="qualification__box">
+        <p class="mb-3">로그인하면 우리 회사가 지원할 수 있는지 검사해 드립니다</p>
+        <UiButton :to="{ path: '/login', query: { redirect: route.fullPath } }" small
+          >로그인</UiButton
+        >
+      </div>
+      <p v-else-if="failed" role="alert" class="ui-danger">자격을 검사하지 못했습니다</p>
+      <p v-else-if="!result" role="status" class="ui-sub">검사하는 중입니다</p>
+      <div v-else class="qualification__box qualification__box--summary">
         <p class="text-caption ui-sub">{{ auth.member?.companyName }} 지원 판정</p>
         <p>
           <strong class="qualification__overall">{{ overall?.label }}</strong>
@@ -139,7 +139,10 @@ const hasAiRows = computed(() => rows.value.some((row) => row.ai))
           <v-icon icon="mdi-chevron-right" size="16" aria-hidden="true" />
         </router-link>
       </div>
+      <slot name="aside" />
+    </div>
 
+    <template v-if="auth.isLoggedIn && !failed && result">
       <!-- FR-BID-06.12: 표 의미는 role로 지키고, 960 미만에서는 줄마다 위아래로 쌓는다 -->
       <table class="qualification__table" role="table">
         <colgroup>
@@ -245,6 +248,23 @@ const hasAiRows = computed(() => rows.value.some((row) => row.ai))
   border-radius: var(--radius-md);
   background: var(--white);
   font-size: var(--fs-small);
+}
+
+.qualification__top {
+  display: flex;
+  gap: 16px;
+  align-items: stretch;
+}
+
+.qualification__top > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+@media (max-width: 959.98px) {
+  .qualification__top {
+    flex-direction: column;
+  }
 }
 
 .qualification__box--summary {
