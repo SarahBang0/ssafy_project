@@ -9,6 +9,7 @@
 - 빌드 도구: Vite. npm, Node `^22.18` 또는 `>=24.12` (`package.json` engines).
 - 실행: `cd frontend && npm install` 뒤 `npm run dev` (http://localhost:5173). `/api` 요청은 `localhost:8080`으로 프록시된다.
 - 빌드: `npm run build` (결과 `frontend/dist/`)
+- 가짜 데이터(목) 구역: `VITE_USE_MOCK=true|false`로 켜고 끈다. 없으면 개발 서버·테스트에서만 켜지고 배포 빌드에서는 꺼져 「준비 중입니다」로 보인다 (`utils/mockMode.js`).
 
 ## 구조
 - `src/` 아래 화면 `views/` · 재사용 컴포넌트 `components/` · API 호출 `api/` · 상태 `stores/` · 라우트 `router/` · Vuetify 설정 `plugins/vuetify.js`

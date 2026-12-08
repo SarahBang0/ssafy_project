@@ -1,6 +1,8 @@
 <script setup>
 // FR-PRESPEC-02 「준비할 것 미리보기」 (와이어프레임 B4). 저장본이 있으면 바로 보이고, 없으면 만들기(로그인)를 누른다.
 // 「고른 항목 체크리스트에 담기」는 찜한 사전규격의 보드 카드 체크리스트에 한 개씩 더한다.
+// 2차에서는 숨긴다: 담기 요구사항(FR-PLAN-06)이 아직 정해지지 않았다 (12/08 예진).
+// 코드는 남겨 두고, 정해지면 화면에서 canAddToChecklist를 켠다.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -18,6 +20,8 @@ const CITE = /\s*\[근거\s*([\d,\s]+)\]/g
 const props = defineProps({
   preSpecNo: { type: String, required: true },
   watched: { type: Boolean, default: false },
+  // 체크박스와 「체크리스트에 담기」 버튼. FR-PLAN-06이 정해질 때까지 꺼 둔다 (위 주석)
+  canAddToChecklist: { type: Boolean, default: false },
 })
 
 const auth = useAuthStore()
@@ -165,7 +169,7 @@ async function addSelected() {
       <UiChip>AI</UiChip>
       <span class="text-caption ui-sub">사전규격서 기준 · 근거 쪽수를 확인하십시오</span>
       <UiButton
-        v-if="rows.length"
+        v-if="canAddToChecklist && rows.length"
         variant="primary"
         small
         class="prep__add ml-auto"
@@ -203,7 +207,7 @@ async function addSelected() {
         <table class="ui-table">
           <thead>
             <tr>
-              <th scope="col"><span class="d-sr-only">고르기</span></th>
+              <th v-if="canAddToChecklist" scope="col"><span class="d-sr-only">고르기</span></th>
               <th scope="col">구분</th>
               <th scope="col">준비할 것</th>
               <th scope="col">근거</th>
@@ -211,7 +215,7 @@ async function addSelected() {
           </thead>
           <tbody>
             <tr v-for="row in rows" :key="row.key">
-              <td>
+              <td v-if="canAddToChecklist">
                 <input
                   type="checkbox"
                   :aria-label="`${row.text} 고르기`"

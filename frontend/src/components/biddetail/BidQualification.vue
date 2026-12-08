@@ -1,7 +1,8 @@
 <script setup>
 // FR-BID-06 「우리 회사 자격 검사」 (와이어프레임 B3). 로그인한 회원에게만 검사한다.
 // 종합 판정은 서버 값(지역·면허)이고, 표에는 AI가 찾은 항목이 「AI」 표시와 함께 이어진다.
-// 지금은 API가 없어 목 데이터다 (api/qualification.js). 실제 판정으로 읽히지 않게 표시를 붙인다.
+// 지금은 API가 없어 목 데이터다 (api/qualification.js). 실제 판정으로 읽히지 않게 표시를 붙이고,
+// 가짜 데이터를 끈 배포(utils/mockMode.js)에서는 「준비 중입니다」만 보인다.
 import { computed, ref, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -9,8 +10,10 @@ import { getQualification, getQualificationExplain } from '@/api/qualification'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiChip from '@/components/ui/UiChip.vue'
 import UiMockNote from '@/components/ui/UiMockNote.vue'
+import UiNotReady from '@/components/ui/UiNotReady.vue'
 import UiSectionHead from '@/components/ui/UiSectionHead.vue'
 import { useAuthStore } from '@/stores/auth'
+import { USE_MOCK } from '@/utils/mockMode'
 import { QUALIFICATION_STATUS, qualificationRows } from '@/utils/qualificationRows'
 
 const props = defineProps({
@@ -30,7 +33,7 @@ async function load() {
   result.value = null
   explain.value = null
   failed.value = false
-  if (!auth.isLoggedIn) return
+  if (!USE_MOCK || !auth.isLoggedIn) return
   try {
     const [judged, items] = await Promise.all([
       getQualification(props.bidNo),
@@ -61,7 +64,8 @@ const summary = computed(() => {
       </UiButton>
     </UiSectionHead>
 
-    <div v-if="!auth.isLoggedIn" class="qualification__box">
+    <UiNotReady v-if="!USE_MOCK" />
+    <div v-else-if="!auth.isLoggedIn" class="qualification__box">
       <p class="mb-3">로그인하면 우리 회사가 지원할 수 있는지 검사해 드립니다</p>
       <UiButton :to="{ path: '/login', query: { redirect: route.fullPath } }" small
         >로그인</UiButton

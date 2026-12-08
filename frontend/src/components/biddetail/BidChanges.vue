@@ -1,7 +1,7 @@
 <script setup>
 // FR-BID-05 공고 상세 「변경 내역」 (와이어프레임 B3). 최근 변경이 위.
 // 다 불러오면 loaded({ count, latestChangedAt })를 올린다 (머리의 「변경됨」 배지가 쓴다).
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 
 import { getBidChanges } from '@/api/bidChanges'
 import RetryNotice from '@/components/RetryNotice.vue'
@@ -88,6 +88,11 @@ async function load() {
       .filter(Boolean)
       .sort()
     emit('loaded', { count: rows.value.length, latestChangedAt: times.at(-1) ?? null })
+    // 목록의 「변경됨」 배지로 들어오면 (#bid-changes) 다 그린 뒤 이 구역으로 내려간다
+    if (window.location.hash === '#bid-changes') {
+      await nextTick()
+      document.getElementById('bid-changes')?.scrollIntoView?.({ block: 'start' })
+    }
   } catch {
     if (seq === latest) failed.value = true
   }

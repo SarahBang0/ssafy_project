@@ -19,6 +19,8 @@ const props = defineProps({
   watchMessage: { type: String, default: null },
   // 맞춤 점수 (관심 키워드·분류 일치 수). 안 주면 칩이 없다.
   score: { type: Number, default: null },
+  // FR-BID-05 변경 내역이 있는 공고. 공고명 옆 「변경됨」 배지를 누르면 상세의 변경 내역 구역으로 간다.
+  changed: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['toggle-watch'])
@@ -72,11 +74,21 @@ const price = computed(() => formatPrice(props.bid.estimatedPrice, props.bid.bud
       </div>
     </div>
 
-    <h3 class="bid-card__title text-subtitle-1 font-weight-bold">
-      <router-link :to="`/bids/${bid.bidNoticeNo}`" class="bid-card__link">
-        {{ bid.title }}
+    <div class="d-flex align-start ga-2">
+      <h3 class="bid-card__title text-subtitle-1 font-weight-bold">
+        <router-link :to="`/bids/${bid.bidNoticeNo}`" class="bid-card__link">
+          {{ bid.title }}
+        </router-link>
+      </h3>
+      <router-link
+        v-if="changed"
+        :to="{ path: `/bids/${bid.bidNoticeNo}`, hash: '#bid-changes' }"
+        class="bid-card__changed"
+        aria-label="변경됨, 변경 내역 보기"
+      >
+        변경됨
       </router-link>
-    </h3>
+    </div>
 
     <p v-if="bid.demandAgencyName" class="bid-card__agency text-caption text-grey-darken-1 mt-1">
       {{ bid.demandAgencyName }}
@@ -127,6 +139,23 @@ const price = computed(() => formatPrice(props.bid.estimatedPrice, props.bid.bud
   outline-offset: -2px;
   /* inherit은 링크(<a>)를 따라 각지므로 카드 rounded="lg"와 같은 값으로 둔다 */
   border-radius: 8px;
+}
+
+/* 「변경됨」: 카드 전체 링크 위에 둔다 (하트처럼) */
+.bid-card__changed {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  margin-top: 3px;
+  padding: 1px 6px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
 }
 
 .bid-card__heart {
