@@ -59,8 +59,11 @@ const dimmedKinds = computed(() =>
 // 주소에 page가 있으면 page만 빼 push하고, 없으면(이미 1쪽) reloadToken을 올려 탭이 같은 조건으로 한 번 더 부르게 한다.
 // 어느 쪽이든 목록 요청은 한 번이다. 저장 중 화면을 떠나면 이 틀이 사라져 saved가 오지 않는다.
 // 주소 글자를 비교하지 않는다: ?from=%2Fme처럼 인코딩된 값이 있으면 글자는 달라도 라우터는 같은 주소로 보고 이동하지 않는다 (#636 지은 참고 1).
+// 지금 탭이 아닌 쪽 건수는 옛 조건의 값이라 비워 이름만 보인다 (모르면 이름만, 그 탭을 열면 다시 붙는다, #973 리뷰).
 function onSaved(payload) {
   shared.conditions = payload
+  if (route.name === 'recommended-pre-specs') shared.counts.bid = null
+  else shared.counts.preSpec = null
   if (!Object.hasOwn(route.query, 'page')) {
     shared.reloadToken += 1
     return
