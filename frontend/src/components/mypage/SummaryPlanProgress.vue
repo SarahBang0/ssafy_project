@@ -34,11 +34,11 @@ const showing = computed(() => props.status === 'ready' && props.data !== null)
 <template>
   <section data-testid="summary-plan" class="mb-8">
     <div class="d-flex align-center justify-space-between flex-wrap ga-2 mb-3">
-      <h2 class="text-h6 font-weight-bold">
-        {{ showing ? `찜한 공고 진행 · ${total}건` : '찜한 공고 진행' }}
+      <h2 class="summary-plan__title">
+        찜한 공고 진행<span v-if="showing" class="summary-plan__total">{{ ' ' }}{{ total }}건</span>
       </h2>
       <v-btn variant="text" size="small" class="font-weight-bold" to="/plans">
-        입찰 보드 열기 →
+        입찰 진행 보드 열기 ›
       </v-btn>
     </div>
 
@@ -58,7 +58,14 @@ const showing = computed(() => props.status === 'ready' && props.data !== null)
     </template>
 
     <ul v-else class="summary-plan__stages">
-      <li v-for="stage in stages" :key="stage.value" data-testid="plan-stage">
+      <!-- 확정 시안 C1: 칸마다 테두리 상자, 위에 얇은 막대(1건 이상이면 진하게), 이름 아래 큰 숫자 -->
+      <li
+        v-for="stage in stages"
+        :key="stage.value"
+        data-testid="plan-stage"
+        class="summary-plan__cell"
+        :class="{ 'summary-plan__cell--empty': stage.count === 0 }"
+      >
         <div
           data-testid="plan-bar"
           :data-active="stage.count >= 1 ? 'true' : 'false'"
@@ -67,7 +74,7 @@ const showing = computed(() => props.status === 'ready' && props.data !== null)
             stage.count >= 1 ? 'bg-grey-darken-4' : 'bg-grey-lighten-2',
           ]"
         />
-        <p class="text-body-2 text-medium-emphasis mt-1">
+        <p class="summary-plan__text">
           <span data-testid="plan-stage-name" class="summary-plan__stage-name">{{
             stage.title
           }}</span
@@ -90,9 +97,47 @@ const showing = computed(() => props.status === 'ready' && props.data !== null)
   padding: 0;
 }
 
+.summary-plan__title {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.summary-plan__total {
+  color: var(--sub);
+}
+
+.summary-plan__cell {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+}
+
+.summary-plan__cell--empty {
+  background: var(--bg);
+}
+
 .summary-plan__bar {
-  height: 6px;
-  border-radius: 3px;
+  height: 3px;
+}
+
+.summary-plan__text {
+  padding: 10px 14px 12px;
+  font-size: 0.8125rem;
+  color: var(--sub);
+}
+
+.summary-plan__stage-name {
+  display: block;
+}
+
+.summary-plan__stage-count {
+  display: block;
+  margin-top: 4px;
+  font-size: 1.375rem;
+  font-weight: 700;
+  color: var(--ink);
 }
 
 /* Vuetify xs(600px 미만): 다섯 칸 모두 이름 / 숫자 두 줄 */
