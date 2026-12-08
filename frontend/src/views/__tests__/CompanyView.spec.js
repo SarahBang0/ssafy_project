@@ -1,13 +1,26 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { DOMWrapper, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
 
 import ApiError from '@/api/ApiError'
 import { getCompanyCard, getCompanyPosts, getCompanyReviews } from '@/api/companyCards'
+import { unfollowCompany } from '@/api/follows'
 import { useAuthStore } from '@/stores/auth'
 import CompanyView from '@/views/CompanyView.vue'
 
 vi.mock('@/api/companyCards')
+vi.mock('@/api/follows')
+
+// jsdom에는 visualViewport가 없다. 확인 창(v-dialog)이 열릴 때 쓰므로 빈 구현으로 채운다 (PlanCard.actions.spec.js와 같다).
+vi.stubGlobal('visualViewport', {
+  width: window.innerWidth,
+  height: window.innerHeight,
+  offsetLeft: 0,
+  offsetTop: 0,
+  scale: 1,
+  addEventListener() {},
+  removeEventListener() {},
+})
 
 const card = (extra = {}) => ({
   companyId: 7,
@@ -149,6 +162,56 @@ describe('CompanyView 회사 카드 (FR-FOLLOW-01.5)', () => {
     const button = wrapper.find('.company-head__follow button')
     expect(button.attributes('aria-pressed')).toBe('true')
     expect(button.text()).toContain('팔로잉')
+  })
+
+  it('「팔로잉」을 누르면 확인 창을 띄우고, 「팔로우 취소」를 눌러야 취소를 보낸다 (01.4-4)', async () => {
+    useAuthStore().setLogin({ accessToken: 'a', member })
+    vi.mocked(getCompanyCard).mockResolvedValue(card({ following: true, followerCount: 5 }))
+    vi.mocked(unfollowCompany).mockReset().mockResolvedValue({ following: false, followerCount: 4 })
+    await mountAt('/companies/7')
+
+    await wrapper.find('.company-head__follow button').trigger('click')
+    await flushPromises()
+    expect(unfollowCompany).not.toHaveBeenCalled()
+    const dialog = new DOMWrapper(document.body).find('[role="dialog"]')
+    expect(dialog.text()).toContain('다온시스템 팔로우를 취소하시겠습니까?')
+
+    await dialog
+      .findAll('.v-btn')
+      .find((b) => b.text() === '팔로우 취소')
+      .trigger('click')
+    await flushPromises()
+
+    expect(unfollowCompany).toHaveBeenCalledWith(7)
+    expect(wrapper.find('.company-head__follow button').text()).toContain('팔로우')
+    expect(wrapper.find('.company-head__followers').text()).toBe('팔로워 4')
+  })
+
+  it('확인 창에서 「닫기」를 누르면 취소를 보내지 않고 「팔로잉」 그대로다', async () => {
+    useAuthStore().setLogin({ accessToken: 'a', member })
+    vi.mocked(getCompanyCard).mockResolvedValue(card({ following: true }))
+    vi.mocked(unfollowCompany).mockReset()
+    await mountAt('/companies/7')
+
+    await wrapper.find('.company-head__follow button').trigger('click')
+    await flushPromises()
+    await new DOMWrapper(document.body)
+      .find('[role="dialog"]')
+      .findAll('.v-btn')
+      .find((b) => b.text() === '닫기')
+      .trigger('click')
+    await flushPromises()
+
+    expect(unfollowCompany).not.toHaveBeenCalled()
+    expect(wrapper.find('.company-head__follow button').text()).toContain('팔로잉')
+  })
+
+  it('Long을 넘는 번호의 400 INVALID_INPUT도 「회사를 찾을 수 없습니다」다 (다시 시도 없음)', async () => {
+    vi.mocked(getCompanyCard).mockRejectedValue(apiError('INVALID_INPUT', 400))
+    await mountAt('/companies/99999999999999999999')
+
+    expect(wrapper.text()).toContain('회사를 찾을 수 없습니다')
+    expect(wrapper.find('.retry-notice__button').exists()).toBe(false)
   })
 
   it('404 COMPANY_NOT_FOUND(없는 회사 · 탈퇴한 회사) → 「회사를 찾을 수 없습니다」', async () => {

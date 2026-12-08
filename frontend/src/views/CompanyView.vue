@@ -2,6 +2,8 @@
 // FR-FOLLOW-01 회사 화면 `/companies/:companyId` (와이어프레임 D7, D-84 2번). 내 회사면 회사 프로필로 보낸다.
 // FR-FOLLOW-01.5: 회사 카드 · 작성 글 · 작성 리뷰를 서버 API로 받는다 (api/companyCards.js, 서버 01.9~01.11).
 // 없는 회사 · ACTIVE 회원이 없는(탈퇴한) 회사는 404 COMPANY_NOT_FOUND라 「회사를 찾을 수 없습니다」다.
+// Long을 넘는 번호는 서버가 400 INVALID_INPUT이라 다시 시도해도 같으므로 같은 안내다.
+// 「팔로잉」을 누르면 확인 창 뒤에 취소한다 (FOLLOW.md 01.4-4).
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -25,6 +27,7 @@ import { reviewScore } from '@/utils/reviewText'
 
 const PAGE_SIZE = 20
 const NONE = '없음'
+const NOT_FOUND_CODES = ['COMPANY_NOT_FOUND', 'INVALID_INPUT']
 // 이름은 회사 프로필(CompanyProfileSummary)과 같다
 const SCALE_LABELS = { SMALL: '소기업', SME: '중소기업', MIDDLE: '중견기업', LARGE: '대기업' }
 
@@ -91,7 +94,7 @@ async function load(id) {
     phase.value = 'ready'
   } catch (error) {
     if (seq !== latest) return
-    phase.value = error?.code === 'COMPANY_NOT_FOUND' ? 'not-found' : 'error'
+    phase.value = NOT_FOUND_CODES.includes(error?.code) ? 'not-found' : 'error'
   }
 }
 
@@ -202,6 +205,7 @@ function goPage(list, page) {
           :company-id="company.companyId"
           :company-name="company.companyName"
           :following="company.following"
+          confirm-unfollow
           @change="onFollowChange"
         />
       </header>
