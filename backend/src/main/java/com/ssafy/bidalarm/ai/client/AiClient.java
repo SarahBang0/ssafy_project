@@ -59,10 +59,23 @@ public class AiClient {
     throw failure(status, response.body());
   }
 
-  /** FR-BID-06.8: POST /qualification. (껍데기) */
+  /** FR-BID-06.8: POST /qualification. */
   public AiQualification qualification(
       String bidNo, Map<String, Object> profile, Map<String, Object> serverJudgement) {
-    throw new UnsupportedOperationException("FR-BID-06.8 미구현");
+    if (isBlank(properties.baseUrl()) || isBlank(properties.internalKey())) {
+      log.warn("AI 서버 설정이 비어 있어요");
+      throw new AiCallException(AiErrorCode.AI_UNAVAILABLE);
+    }
+    Map<String, Object> payload = new LinkedHashMap<>();
+    payload.put("bidNo", bidNo);
+    payload.put("profile", profile);
+    payload.put("serverJudgement", serverJudgement);
+    Response response = post("/qualification", payload);
+    int status = response.status();
+    if (status / 100 == 2) {
+      return parseQualification(response.body());
+    }
+    throw failure(status, response.body());
   }
 
   private record Response(int status, byte[] body) {}
@@ -75,7 +88,7 @@ public class AiClient {
     return post("/ask", payload);
   }
 
-  private Response post(String path, Map<String, String> payload) {
+  private Response post(String path, Map<String, ?> payload) {
     try {
       return restClient
           .post()
@@ -186,6 +199,48 @@ public class AiClient {
     } catch (IOException e) {
       return malformedChecklist();
     }
+  }
+
+  private AiQualification parseQualification(byte[] body) {
+    try {
+      JsonNode root = objectMapper.readTree(body);
+      JsonNode items = root == null ? null : root.get("items");
+      if (items == null || !items.isArray()) {
+        return malformedQualification();
+      }
+      List<AiQualification.Item> itemList = new ArrayList<>();
+      for (JsonNode i : items) {
+        List<Integer> refs = new ArrayList<>();
+        for (JsonNode n : i.path("citations")) {
+          refs.add(n.asInt());
+        }
+        itemList.add(
+            new AiQualification.Item(
+                text(i, "name"),
+                text(i, "requirement"),
+                text(i, "companyValue"),
+                text(i, "status"),
+                refs));
+      }
+      List<AiCitation> citations = new ArrayList<>();
+      JsonNode list = root.get("citations");
+      if (list != null && list.isArray()) {
+        for (JsonNode c : list) {
+          citations.add(
+              new AiCitation(
+                  c.path("n").asInt(), text(c, "title"), text(c, "location"), text(c, "url")));
+        }
+      }
+      return new AiQualification(
+          itemList, citations, text(root, "notice"), text(root, "docNotice"));
+    } catch (IOException e) {
+      return malformedQualification();
+    }
+  }
+
+  private static AiQualification malformedQualification() {
+    log.warn("AI 서버 응답 형식이 올바르지 않아요");
+    throw new AiCallException(AiErrorCode.AI_FAILED);
   }
 
   private static AiChecklist malformedChecklist() {

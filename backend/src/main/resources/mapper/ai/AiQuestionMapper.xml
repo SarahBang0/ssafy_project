@@ -31,7 +31,8 @@
 
   <!-- FR-AI-01.8: 작업자 -->
   <select id="findPending" resultType="com.ssafy.bidalarm.ai.dto.AiQuestionTask">
-    SELECT id, target_type AS targetType, target_no AS targetNo, question, task
+    SELECT id, target_type AS targetType, target_no AS targetNo, question, task,
+      member_id AS memberId
     FROM ai_question
     WHERE status = 'PENDING'
     ORDER BY created_at, id

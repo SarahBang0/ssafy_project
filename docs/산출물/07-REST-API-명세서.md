@@ -283,6 +283,7 @@
 | 404 `BID_NOT_FOUND` | 없는 공고번호 | - |
 | 429 `AI_QUESTION_IN_PROGRESS` | 이 회원의 AI 질문이 진행 중 | `error.details.questionId` |
 
+- 결과는 내 질문 조회(`GET /api/ai/questions/{questionId}`, AI-01.9)로 본다.
 - 경로 값은 GET 자격 검사와 같이 앞뒤 공백을 지우고 대문자로 바꿔 최신 차수로 찾고, 질문 행의 `target_no`에는 DB 번호를 저장한다.
 - 질문 문구는 고정: "이 공고의 참가 자격을 우리 회사 정보와 비교해 근거와 함께 설명해 줘."
 
@@ -1020,6 +1021,7 @@ Access 필요 (FR-AI-01.9).
 - `status`가 `DONE`이 아니면 `answer`·`citations`·`notice`·`docNotice`·`canceled`·`collectedAt`·`answeredAt`은 `null`이다. `FAILED`면 `errorCode`와 화면에 보일 `errorMessage`가 있다.
 - `canceled`는 공고(`BID`)일 때만 `true`/`false`, 사전규격이면 `null`이다.
 - 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 남의 질문·없는 번호(`0`·`-1` 포함)·접수 뒤 168시간 이상 지난 질문 404 `AI_QUESTION_NOT_FOUND`(행이 남아 있어도 시간으로 판정), 번호가 숫자가 아니거나 Long을 넘음 400 `INVALID_INPUT`.
+- `items`(FR-BID-06.8): `task=QUALIFICATION`이고 `DONE`이면 요건 배열 `[{ name, requirement, companyValue, status, citations }]`(`citations`는 근거 번호 배열), 그 밖에는 `null`이다. 이때 `answer`·`sections`는 `null`이고 `citations`·`notice`·`docNotice`는 다른 task와 같은 모양이다.
 - 폴링은 2초마다 한다 (접수 절).
 
 ## 할 일

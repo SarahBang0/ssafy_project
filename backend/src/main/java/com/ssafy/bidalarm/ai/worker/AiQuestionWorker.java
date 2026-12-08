@@ -5,11 +5,16 @@ import com.ssafy.bidalarm.ai.client.AiAnswer;
 import com.ssafy.bidalarm.ai.client.AiCallException;
 import com.ssafy.bidalarm.ai.client.AiChecklist;
 import com.ssafy.bidalarm.ai.client.AiClient;
+import com.ssafy.bidalarm.ai.client.AiQualification;
 import com.ssafy.bidalarm.ai.dto.AiQuestionTask;
 import com.ssafy.bidalarm.ai.dto.AiTargetSnapshot;
 import com.ssafy.bidalarm.ai.mapper.AiQuestionMapper;
+import com.ssafy.bidalarm.bid.dto.BidQualificationResponse;
 import com.ssafy.bidalarm.bid.service.BidQualificationService;
+import com.ssafy.bidalarm.company.dto.CompanyProfile;
 import com.ssafy.bidalarm.company.service.CompanyProfileService;
+import com.ssafy.bidalarm.global.exception.BusinessException;
+import com.ssafy.bidalarm.global.exception.ErrorCode;
 import com.ssafy.bidalarm.prespec.mapper.PreSpecChecklistMapper;
 import java.time.Clock;
 import java.time.Duration;
@@ -41,6 +46,8 @@ public class AiQuestionWorker {
   private final ExecutorService executor;
   private final PreSpecChecklistMapper checklistMapper;
   private final TransactionTemplate transactionTemplate;
+  private final CompanyProfileService profileService;
+  private final BidQualificationService qualificationService;
   private final Semaphore slots = new Semaphore(MAX_CONCURRENT);
 
   public AiQuestionWorker(
@@ -51,6 +58,8 @@ public class AiQuestionWorker {
     this.executor = executor;
     this.checklistMapper = null;
     this.transactionTemplate = null;
+    this.profileService = null;
+    this.qualificationService = null;
   }
 
   /** FR-PRESPEC-02.5: 준비할 것(CHECKLIST) 저장까지 맡는 생성자. */
@@ -67,9 +76,11 @@ public class AiQuestionWorker {
     this.executor = executor;
     this.checklistMapper = checklistMapper;
     this.transactionTemplate = transactionTemplate;
+    this.profileService = null;
+    this.qualificationService = null;
   }
 
-  /** FR-BID-06.8: 자격 설명(QUALIFICATION)까지 맡는 생성자. (껍데기, 본문 로직은 Green) */
+  /** FR-BID-06.8: 자격 설명(QUALIFICATION)까지 맡는 생성자. */
   public AiQuestionWorker(
       AiClient aiClient,
       AiQuestionMapper mapper,
@@ -79,7 +90,14 @@ public class AiQuestionWorker {
       TransactionTemplate transactionTemplate,
       CompanyProfileService profileService,
       BidQualificationService qualificationService) {
-    this(aiClient, mapper, clock, executor, checklistMapper, transactionTemplate);
+    this.aiClient = aiClient;
+    this.mapper = mapper;
+    this.clock = clock;
+    this.executor = executor;
+    this.checklistMapper = checklistMapper;
+    this.transactionTemplate = transactionTemplate;
+    this.profileService = profileService;
+    this.qualificationService = qualificationService;
   }
 
   /** 빈 자리(최대 3) 수만큼 PENDING을 가져가 일꾼에게 맡기고 바로 돌아온다. */
@@ -127,6 +145,10 @@ public class AiQuestionWorker {
           workChecklist(task);
           return;
         }
+        if ("QUALIFICATION".equals(task.task())) {
+          workQualification(task);
+          return;
+        }
         AiAnswer answer = aiClient.ask(task.targetType(), task.targetNo(), task.question());
         Optional<AiTargetSnapshot> snapshot =
             mapper.findTargetSnapshot(task.targetType(), task.targetNo());
@@ -148,6 +170,50 @@ public class AiQuestionWorker {
     } finally {
       slots.release();
     }
+  }
+
+  /** 회사 프로필과 06.4 서버 판정을 AI 서버에 보내 자격 설명을 받는다. */
+  private void workQualification(AiQuestionTask task) throws Exception {
+    if (profileService == null || qualificationService == null) {
+      mapper.markFailed(task.id(), AI_FAILED, now());
+      return;
+    }
+    Map<String, Object> profile;
+    Map<String, Object> judgement;
+    try {
+      CompanyProfile p = profileService.getProfile(task.memberId());
+      profile = new LinkedHashMap<>();
+      profile.put("scale", p.scale());
+      profile.put("directProduction", p.directProduction());
+      profile.put("directProductionItems", p.directProductionItems());
+      profile.put("region", p.region());
+      profile.put("licenses", p.licenses());
+      profile.put("industry", p.industry());
+      BidQualificationResponse q =
+          qualificationService.getQualification(task.memberId(), task.targetNo());
+      judgement = new LinkedHashMap<>();
+      judgement.put("region", q.region());
+      judgement.put("license", q.license());
+    } catch (BusinessException e) {
+      mapper.markFailed(
+          task.id(),
+          e.getErrorCode() == ErrorCode.BID_NOT_FOUND ? TARGET_NOT_FOUND : AI_FAILED,
+          now());
+      return;
+    }
+    AiQualification result = aiClient.qualification(task.targetNo(), profile, judgement);
+    Optional<AiTargetSnapshot> snapshot =
+        mapper.findTargetSnapshot(task.targetType(), task.targetNo());
+    if (snapshot.isEmpty()) {
+      mapper.markFailed(task.id(), TARGET_NOT_FOUND, now());
+      return;
+    }
+    mapper.markDone(
+        task.id(),
+        JSON.writeValueAsString(result),
+        snapshot.get().collectedAt(),
+        snapshot.get().canceled(),
+        now());
   }
 
   /** 질문 DONE과 저장본 upsert를 한 트랜잭션에. 저장이 실패하면 둘 다 되돌린다. */
