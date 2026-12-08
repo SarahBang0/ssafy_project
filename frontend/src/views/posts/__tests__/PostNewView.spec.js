@@ -115,7 +115,7 @@ describe('FR-BOARD-01.9 글쓰기 화면', () => {
       '입찰 후기',
       '자유',
     ])
-    expect(wrapper.text()).toContain('글에는 회사명이 함께 보입니다.')
+    expect(wrapper.text()).toContain('글에는 회사명이 함께 보입니다')
     expect(wrapper.find('#post-content').attributes('maxlength')).toBeUndefined()
     expect(wrapper.find('.v-counter').exists()).toBe(false)
     expect(text('[data-testid="post-content-count"]')).toBe('0 / 2,000')

@@ -14,7 +14,7 @@ import {
 } from '@/utils/signupRules'
 
 const CURRENT_EMPTY = '현재 비밀번호를 입력해 주십시오'
-const CURRENT_WRONG = '현재 비밀번호가 맞지 않아요'
+const CURRENT_WRONG = '현재 비밀번호가 맞지 않습니다'
 const SAME_AS_CURRENT = '현재 비밀번호와 다른 비밀번호를 입력해 주십시오'
 const SUCCESS = '비밀번호를 바꿨습니다. 다른 기기에서는 다시 로그인해야 합니다'
 const FORM_INVALID = '입력한 내용을 다시 확인해 주십시오'

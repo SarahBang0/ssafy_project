@@ -143,3 +143,28 @@ describe('CompanyProfileView 보기 화면 (FR-USER-03.15)', () => {
     expect(button('취소')).toBeUndefined()
   })
 })
+
+// FR-USER-03.17 (디자이너 검수): 「프로필 수정하기」는 내용(면허 표) 아래 오른쪽 끝
+describe('CompanyProfileView 수정하기 자리 (FR-USER-03.17)', () => {
+  beforeEach(() => vi.mocked(getProfile).mockReset())
+  afterEach(() => wrapper?.unmount())
+
+  it('대표: 버튼은 면허 표 뒤에 있고 오른쪽 끝 줄(justify-end) 안 기본 버튼이며, 제목 줄에는 없다', async () => {
+    await mountAs('OWNER')
+
+    const edit = button('프로필 수정하기')
+    const licenses = wrapper.find('[data-testid="company-licenses"]').element
+    expect(
+      licenses.compareDocumentPosition(edit.element) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(edit.element.parentElement.classList).toContain('justify-end')
+    expect(edit.classes()).toContain('ui-btn--primary')
+    expect(wrapper.find('h1').element.parentElement.textContent).not.toContain('프로필 수정하기')
+  })
+
+  it('구성원: 버튼이 없다', async () => {
+    await mountAs('MEMBER')
+
+    expect(button('프로필 수정하기')).toBeUndefined()
+  })
+})

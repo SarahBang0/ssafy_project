@@ -143,13 +143,13 @@ describe('LoginView 사전 검사 (정한 것·체크리스트 3)', () => {
   })
 
   it.each([['abc'], ['a@'], ['@b'], ['a b@c.com'], ['a@b@c']])(
-    '[3] 이메일 %j → 「이메일 형식이 올바르지 않아요」, 요청 없음',
+    '[3] 이메일 %j → 「이메일 형식이 올바르지 않습니다」, 요청 없음',
     async (value) => {
       await mountAt()
       await fill(value, 'pw')
       await submit()
 
-      expect(wrapper.text()).toContain('이메일 형식이 올바르지 않아요')
+      expect(wrapper.text()).toContain('이메일 형식이 올바르지 않습니다')
       expect(login).not.toHaveBeenCalled()
       expect(document.activeElement).toBe(emailInput().element)
     },
@@ -258,7 +258,7 @@ describe('LoginView 실패 (체크리스트 6~8)', () => {
     await submit()
 
     expect(alerts()).toHaveLength(1)
-    expect(alerts()[0].text()).toBe('이메일 또는 비밀번호가 맞지 않아요')
+    expect(alerts()[0].text()).toBe('이메일 또는 비밀번호가 맞지 않습니다')
     expect(emailInput().element.value).toBe('a@b.com')
     expect(passwordInput().element.value).toBe('')
     expect(replace).not.toHaveBeenCalled()
@@ -266,18 +266,18 @@ describe('LoginView 실패 (체크리스트 6~8)', () => {
     expect(router.currentRoute.value.fullPath).toBe('/login?redirect=%2Fbids%2FR1')
     // 오류 문구는 로그인 버튼보다 앞(위)에 있다
     const html = wrapper.html()
-    expect(html.indexOf('이메일 또는 비밀번호가 맞지 않아요')).toBeLessThan(
+    expect(html.indexOf('이메일 또는 비밀번호가 맞지 않습니다')).toBeLessThan(
       html.indexOf('type="submit"'),
     )
   })
 
-  it('[7] 서버 400이면 이메일 칸 아래 「이메일 형식이 올바르지 않아요」, 이메일 포커스, 입력 그대로', async () => {
+  it('[7] 서버 400이면 이메일 칸 아래 「이메일 형식이 올바르지 않습니다」, 이메일 포커스, 입력 그대로', async () => {
     await mountAt()
     vi.mocked(login).mockRejectedValue(apiError('INVALID_INPUT', 400))
     await fill('a@b.com', 'pw')
     await submit()
 
-    expect(wrapper.find('#login-email-error').text()).toBe('이메일 형식이 올바르지 않아요')
+    expect(wrapper.find('#login-email-error').text()).toBe('이메일 형식이 올바르지 않습니다')
     expect(alerts()).toHaveLength(0)
     expect(document.activeElement).toBe(emailInput().element)
     expect(emailInput().element.value).toBe('a@b.com')

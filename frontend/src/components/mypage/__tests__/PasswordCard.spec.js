@@ -20,7 +20,7 @@ const ME = {
 const RULE = '비밀번호는 8~64자, 영문과 숫자를 포함해야 해요'
 const MISMATCH = '비밀번호가 서로 달라요'
 const CURRENT_EMPTY = '현재 비밀번호를 입력해 주십시오'
-const CURRENT_WRONG = '현재 비밀번호가 맞지 않아요'
+const CURRENT_WRONG = '현재 비밀번호가 맞지 않습니다'
 const SAME = '현재 비밀번호와 다른 비밀번호를 입력해 주십시오'
 const SUCCESS = '비밀번호를 바꿨습니다. 다른 기기에서는 다시 로그인해야 합니다'
 const FORM_INVALID = '입력한 내용을 다시 확인해 주십시오'
@@ -310,7 +310,7 @@ describe('PasswordCard 비밀번호 변경 폼 (FR-USER-05.10)', () => {
     expect(w.find('[role="status"]').exists()).toBe(false)
   })
 
-  it('[9] 400 INVALID_CURRENT_PASSWORD → 현재 칸 아래 「현재 비밀번호가 맞지 않아요」, 현재 칸 비움·포커스, 새·확인 유지, 폼 오류 아님', async () => {
+  it('[9] 400 INVALID_CURRENT_PASSWORD → 현재 칸 아래 「현재 비밀번호가 맞지 않습니다」, 현재 칸 비움·포커스, 새·확인 유지, 폼 오류 아님', async () => {
     vi.mocked(changePassword).mockRejectedValue(
       new ApiError({
         code: 'INVALID_CURRENT_PASSWORD',

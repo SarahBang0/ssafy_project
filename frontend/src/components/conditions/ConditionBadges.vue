@@ -118,7 +118,7 @@ watch(
         >
           +{{ group.hidden }}
         </v-btn>
-        <span v-if="group.dimmed" class="d-sr-only">사전규격에는 적용 안 돼요</span>
+        <span v-if="group.dimmed" class="d-sr-only">사전규격에는 적용되지 않습니다</span>
       </span>
     </div>
     <v-btn

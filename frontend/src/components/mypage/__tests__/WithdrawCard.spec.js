@@ -23,7 +23,7 @@ const ME = {
 const CARD_NOTICE = '탈퇴하면 이 계정으로 다시 로그인할 수 없습니다'
 const DIALOG_NOTICE_2 = '탈퇴하고 30일 뒤부터 같은 이메일로 다시 가입할 수 있습니다'
 const EMPTY = '비밀번호를 입력해 주십시오'
-const WRONG = '현재 비밀번호가 맞지 않아요'
+const WRONG = '현재 비밀번호가 맞지 않습니다'
 const FORM_INVALID = '입력한 내용을 다시 확인해 주십시오'
 const TRY_LATER = '잠시 후 다시 시도해 주십시오'
 

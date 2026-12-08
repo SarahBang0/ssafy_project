@@ -166,7 +166,7 @@ watch(
             {{ errors.content }}
           </p>
           <div class="d-flex justify-space-between ga-2 text-caption text-grey-darken-1 mt-1">
-            <span>글에는 회사명이 함께 보입니다.</span>
+            <span>글에는 회사명이 함께 보입니다</span>
             <span data-testid="post-content-count">
               <span :class="contentLength() > CONTENT_MAX_LENGTH ? 'text-error' : ''">{{
                 contentLength().toLocaleString('en-US')

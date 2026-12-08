@@ -91,9 +91,9 @@ async function openLogin() {
 }
 const failures = reactive({}) // 사전규격 번호 → 실패 문구
 
-// watchMessage.js의 「찾을 수 없는 공고예요」는 공고용이라 사전규격은 여기서 바꾼다 (정한 것 31번)
+// watchMessage.js의 「찾을 수 없는 공고입니다」는 공고용이라 사전규격은 여기서 바꾼다 (정한 것 31번)
 function failureText(result) {
-  if (result === 'not-found') return '찾을 수 없는 사전규격이에요'
+  if (result === 'not-found') return '찾을 수 없는 사전규격입니다'
   return watchFailureMessage(result)
 }
 
@@ -124,7 +124,7 @@ watch(items, () => {
     <h2 class="d-sr-only">맞춤 사전규격 목록</h2>
 
     <p class="text-body-2 text-medium-emphasis mb-2">
-      사전규격은 관심·제외 키워드와 예산만 반영해요
+      사전규격은 관심·제외 키워드와 예산만 반영합니다
     </p>
 
     <div v-if="countText" class="d-flex flex-wrap align-center ga-2 mb-4">
@@ -133,7 +133,7 @@ watch(items, () => {
 
     <template v-if="view === 'loading'">
       <div role="status">
-        <span class="d-sr-only">사전규격을 불러오는 중이에요</span>
+        <span class="d-sr-only">사전규격을 불러오는 중입니다</span>
       </div>
       <v-row aria-hidden="true">
         <v-col v-for="n in SKELETON_COUNT" :key="n" cols="12">
@@ -144,7 +144,7 @@ watch(items, () => {
 
     <RetryNotice
       v-else-if="view === 'error'"
-      message="사전규격을 불러오지 못했어요"
+      message="사전규격을 불러오지 못했습니다"
       :retrying="retrying"
       @retry="onRetry"
     />
@@ -163,7 +163,7 @@ watch(items, () => {
     </v-row>
 
     <div v-else-if="view === 'past-end'" class="text-center py-8">
-      <p class="text-body-1 mb-4">이 쪽에는 사전규격이 없어요</p>
+      <p class="text-body-1 mb-4">이 쪽에는 사전규격이 없습니다</p>
       <v-btn color="grey-darken-4" @click="goPage(1)">첫 쪽으로</v-btn>
     </div>
 

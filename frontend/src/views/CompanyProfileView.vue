@@ -13,6 +13,7 @@ import { getRegions } from '@/api/regions'
 import CompanyProfileForm from '@/components/company/CompanyProfileForm.vue'
 import CompanyProfileSummary from '@/components/company/CompanyProfileSummary.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
+import UiButton from '@/components/ui/UiButton.vue'
 import { useAuthStore } from '@/stores/auth'
 
 const SKELETON_ROW_COUNT = 4
@@ -111,16 +112,8 @@ loadRegions()
           {{ editing && !fromSignup ? '회사 프로필 수정' : '회사 프로필' }}
         </h1>
         <div class="d-flex align-center ga-3">
-          <!-- 디자인 시안 v2 E2 (FR-USER-03.16): 「관심 기업 ›」은 왼쪽 LNB에 있어 뺀다 (12/08 예진, 시안과 다르게 둠). 직원 초대하기는 범위 밖 -->
-          <v-btn
-            v-if="phase === 'ready' && !showForm && isOwner"
-            variant="flat"
-            color="grey-darken-4"
-            class="company-profile__edit"
-            @click="startEdit"
-          >
-            프로필 수정하기
-          </v-btn>
+          <!-- 디자인 시안 v2 E2 (FR-USER-03.16): 「관심 기업 ›」은 왼쪽 LNB에 있어 뺀다 (12/08 예진, 시안과 다르게 둠). 직원 초대하기는 범위 밖.
+               「프로필 수정하기」는 내용 아래 오른쪽으로 옮겼다 (디자이너 검수 FR-USER-03.17) -->
           <v-btn v-if="editing && !fromSignup" variant="text" @click="cancelEdit">취소</v-btn>
         </div>
       </div>
@@ -143,6 +136,11 @@ loadRegions()
               저장했습니다
             </p>
             <CompanyProfileSummary :profile="profile" />
+            <div v-if="isOwner" class="d-flex justify-end mt-6">
+              <UiButton variant="primary" class="company-profile__edit" @click="startEdit">
+                프로필 수정하기
+              </UiButton>
+            </div>
           </template>
         </template>
         <v-card v-else variant="outlined" class="pa-6">

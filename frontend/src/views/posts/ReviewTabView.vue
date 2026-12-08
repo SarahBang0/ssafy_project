@@ -156,8 +156,12 @@ const dateOf = (item) => formatExactTime(item.createdAt)?.slice(0, 10)
               :to="`/agencies/${encodeURIComponent(item.agencyCode)}`"
               class="ui-link review-tab__agency-name"
             >
-              {{ item.agencyName }}
-              <v-icon icon="mdi-chevron-right" size="16" aria-hidden="true" />
+              <!-- 「›」가 혼자 다음 줄로 가지 않게 마지막 글자와 붙인다 (디자이너 검수 FR-USER-03.17) -->
+              {{ (item.agencyName ?? '').slice(0, -1)
+              }}<span class="text-no-wrap"
+                >{{ (item.agencyName ?? '').slice(-1)
+                }}<v-icon icon="mdi-chevron-right" size="16" aria-hidden="true"
+              /></span>
             </router-link>
             <div><UiStars :value="reviewScore(item)" show-value /></div>
           </div>
@@ -242,7 +246,8 @@ const dateOf = (item) => formatExactTime(item.createdAt)?.slice(0, 10)
 }
 
 .review-tab__agency {
-  flex: 0 0 180px;
+  flex: 0 0 200px;
+  word-break: keep-all;
   min-width: 0;
 }
 

@@ -138,3 +138,26 @@ describe('CompanyConditionsView 보기 화면 (FR-USER-03.15)', () => {
     expect(rows().map(([, v]) => v)).toEqual(['없음', '없음', '없음', '없음', '제한 없음'])
   })
 })
+
+// FR-USER-03.17 (디자이너 검수): 「맞춤 조건 수정하기」는 내용 아래 오른쪽 끝
+describe('CompanyConditionsView 수정하기 자리 (FR-USER-03.17)', () => {
+  beforeEach(() => {
+    vi.mocked(getConditions).mockReset()
+    vi.mocked(getRecommendedBids).mockReset()
+    vi.mocked(getRecommendedBids).mockResolvedValue({ items: [], page: 1, size: 20, totalCount: 0 })
+  })
+  afterEach(() => wrapper?.unmount())
+
+  it('대표: 버튼은 조건 표 뒤 오른쪽 끝 줄 안 기본 버튼이고, 제목 줄에는 없다', async () => {
+    await mountAs('OWNER')
+
+    const edit = button('맞춤 조건 수정하기')
+    const table = wrapper.find('[data-testid="conditions-view"]').element
+    expect(
+      table.compareDocumentPosition(edit.element) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(edit.element.parentElement.classList).toContain('justify-end')
+    expect(edit.classes()).toContain('ui-btn--primary')
+    expect(wrapper.find('h1').element.parentElement.textContent).not.toContain('수정하기')
+  })
+})

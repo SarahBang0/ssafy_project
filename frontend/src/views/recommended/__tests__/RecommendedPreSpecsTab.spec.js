@@ -41,7 +41,7 @@ const member = {
   companyName: '테스트(주)',
 }
 const COLLECTED_AT = '2026-12-03T09:00:00+09:00'
-const NOTICE = '사전규격은 관심·제외 키워드와 예산만 반영해요'
+const NOTICE = '사전규격은 관심·제외 키워드와 예산만 반영합니다'
 const NO_1 = 'PS2026120001'
 
 function deferred() {
@@ -196,7 +196,7 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
   it('[2] 응답 전에는 role=status 문구와 스켈레톤 4개가 있고 건수·알약은 없다', async () => {
     await mountAt('/recommended/pre-specs')
 
-    expect(tabArea().find('[role="status"]').text()).toBe('사전규격을 불러오는 중이에요')
+    expect(tabArea().find('[role="status"]').text()).toBe('사전규격을 불러오는 중입니다')
     expect(wrapper.findAllComponents(BidCardSkeleton)).toHaveLength(4)
     expect(wrapper.text()).not.toMatch(/\d건/)
     expect(pill()).toBeUndefined()
@@ -207,10 +207,10 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
     expect(wrapper.findAllComponents(BidCardSkeleton)).toHaveLength(0)
   })
 
-  it('[3] 실패하면 「사전규격을 불러오지 못했어요」, 다시 시도는 응답이 올 때까지 막혔다가 성공하면 카드가 보인다', async () => {
+  it('[3] 실패하면 「사전규격을 불러오지 못했습니다」, 다시 시도는 응답이 올 때까지 막혔다가 성공하면 카드가 보인다', async () => {
     await mountAt('/recommended/pre-specs')
     await fail(0, serverError())
-    expect(wrapper.text()).toContain('사전규격을 불러오지 못했어요')
+    expect(wrapper.text()).toContain('사전규격을 불러오지 못했습니다')
 
     await buttonByText('다시 시도').trigger('click')
     await flushPromises()
@@ -220,7 +220,7 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
 
     await answer(1)
 
-    expect(wrapper.text()).not.toContain('사전규격을 불러오지 못했어요')
+    expect(wrapper.text()).not.toContain('사전규격을 불러오지 못했습니다')
     expect(cards()).toHaveLength(3)
   })
 
@@ -306,7 +306,7 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
       ['500', '찜하지 못했습니다', serverError()],
       [
         '404 PRE_SPEC_NOT_FOUND',
-        '찾을 수 없는 사전규격이에요',
+        '찾을 수 없는 사전규격입니다',
         new ApiError({ code: 'PRE_SPEC_NOT_FOUND', message: 'x', status: 404 }),
       ],
     ])(
@@ -382,11 +382,11 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
       expect(hasPagination()).toBe(false)
     })
 
-    it('[9] 쪽 초과면 「이 쪽에는 사전규격이 없어요」, 「첫 쪽으로」는 page를 뺀다', async () => {
+    it('[9] 쪽 초과면 「이 쪽에는 사전규격이 없습니다」, 「첫 쪽으로」는 page를 뺀다', async () => {
       await mountAt('/recommended/pre-specs?page=9')
       await answer(0, body({ items: [], totalCount: 5, page: 9 }))
 
-      expect(wrapper.text()).toContain('이 쪽에는 사전규격이 없어요')
+      expect(wrapper.text()).toContain('이 쪽에는 사전규격이 없습니다')
       expect(hasPagination()).toBe(false)
       expect(getConditions).toHaveBeenCalledTimes(1) // 틀이 한 번 부른 것뿐이다 (01.24)
 
