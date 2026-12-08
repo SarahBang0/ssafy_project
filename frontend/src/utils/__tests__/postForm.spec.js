@@ -23,11 +23,11 @@ describe('FR-BOARD-01.9 postForm', () => {
     expect(countChars('')).toBe(0)
   })
 
-  it('분류는 세 값만 통과하고, 여러 칸이 틀리면 칸별 오류를 모두 주되 첫 틀린 칸은 분류 → 제목 → 본문 순서다', () => {
-    for (const category of ['FREE', 'QUESTION', 'BID_TALK']) {
+  it('분류는 네 값(QUESTION·INFO·BID_REVIEW·FREE)만 통과하고 옛 값 BID_TALK은 틀리며, 여러 칸이 틀리면 칸별 오류를 모두 주되 첫 틀린 칸은 분류 → 제목 → 본문 순서다', () => {
+    for (const category of ['QUESTION', 'INFO', 'BID_REVIEW', 'FREE']) {
       expect(check({ category })).toEqual({})
     }
-    for (const category of [null, '', 'free', '자유', 'FREE ']) {
+    for (const category of [null, '', 'free', '자유', 'FREE ', 'BID_TALK']) {
       expect(check({ category }).category).toBe(CATEGORY_MESSAGE)
     }
 
