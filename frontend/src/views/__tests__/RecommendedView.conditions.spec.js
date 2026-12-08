@@ -1,3 +1,4 @@
+// FR-USER-02.11 (디자인 시안 v2): 빈 · 오류 안내 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 // FR-USER-03.16 (디자인 시안 v2): 우리 회사 · 마이페이지 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 // FR-MATCH-01.26(12/08): 탭 이름 뒤에 받은 건수가 붙어(「입찰 공고 3」) 탭 이름은 건수를 떼고 비교한다 (구조만 고침)
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -277,25 +278,25 @@ describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
   })
 
   describe('[9] 빈 목록 안내', () => {
-    it('0건이어도 화면 전체 getConditions는 한 번이고, 틀이 불러오는 중이면 「확인하는 중이에요」, 응답이 오면 판정한다', async () => {
+    it('0건이어도 화면 전체 getConditions는 한 번이고, 틀이 불러오는 중이면 「확인하는 중입니다」, 응답이 오면 판정한다', async () => {
       const late = deferred()
       vi.mocked(getConditions).mockReturnValue(late.promise)
 
       await mountAt('/recommended')
-      expect(wrapper.text()).toContain('확인하는 중이에요')
+      expect(wrapper.text()).toContain('확인하는 중입니다')
 
       late.resolve(SAVED)
       await flushPromises()
 
       expect(getConditions).toHaveBeenCalledTimes(1)
-      expect(wrapper.text()).toContain('조건에 맞는 공고가 없어요')
+      expect(wrapper.text()).toContain('조건에 맞는 공고가 없습니다')
     })
 
-    it('틀이 조건을 못 받으면 「표시할 공고가 없어요」이고, 「다시 시도」가 성공하면 새 조건으로 다시 판정한다', async () => {
+    it('틀이 조건을 못 받으면 「표시할 공고가 없습니다」이고, 「다시 시도」가 성공하면 새 조건으로 다시 판정한다', async () => {
       vi.mocked(getConditions).mockRejectedValueOnce(new ApiError('INTERNAL', '서버 오류', 500))
 
       await mountAt('/recommended')
-      expect(wrapper.text()).toContain('표시할 공고가 없어요')
+      expect(wrapper.text()).toContain('표시할 공고가 없습니다')
 
       await bar()
         .findAll('button')
@@ -303,19 +304,19 @@ describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
         .trigger('click')
       await flushPromises()
 
-      expect(wrapper.text()).toContain('조건에 맞는 공고가 없어요')
-      expect(wrapper.text()).not.toContain('표시할 공고가 없어요')
+      expect(wrapper.text()).toContain('조건에 맞는 공고가 없습니다')
+      expect(wrapper.text()).not.toContain('표시할 공고가 없습니다')
     })
 
     it('저장으로 조건이 바뀌면 안내도 새 조건으로 다시 정한다', async () => {
       vi.mocked(getConditions).mockResolvedValue(EMPTY)
       await mountAt('/recommended')
-      expect(wrapper.text()).toContain('조건을 저장하면 맞춤 공고가 보여요')
+      expect(wrapper.text()).toContain('조건을 저장하면 맞춤 공고가 보입니다')
 
       await emitSaved(SAVED)
 
-      expect(wrapper.text()).toContain('조건에 맞는 공고가 없어요')
-      expect(wrapper.text()).not.toContain('조건을 저장하면 맞춤 공고가 보여요')
+      expect(wrapper.text()).toContain('조건에 맞는 공고가 없습니다')
+      expect(wrapper.text()).not.toContain('조건을 저장하면 맞춤 공고가 보입니다')
       expect(getConditions).toHaveBeenCalledTimes(1)
     })
   })

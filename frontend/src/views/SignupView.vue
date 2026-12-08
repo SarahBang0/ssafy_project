@@ -19,11 +19,11 @@ import {
 // 가입 화면 (FR-USER-01.6: 칸 5개·사전 검사, 01.7: 이메일 중복 확인, 01.8: 가입 제출, 01.9: 라우트·제목·로그인 링크)
 // 비밀번호 규칙 안내는 오류 문구와 같은 문장이다 (정한 것 23번)
 const PASSWORD_HINT = PASSWORD_MESSAGE
-const EMAIL_AVAILABLE = '사용할 수 있는 이메일이에요'
-const EMAIL_TAKEN = '이미 가입된 이메일이에요'
-const EMAIL_UNCHECKED = '이메일 중복 확인을 해 주세요'
-const TRY_LATER = '잠시 후 다시 시도해 주세요'
-const FORM_INVALID = '입력한 내용을 다시 확인해 주세요'
+const EMAIL_AVAILABLE = '사용할 수 있는 이메일입니다'
+const EMAIL_TAKEN = '이미 가입된 이메일입니다'
+const EMAIL_UNCHECKED = '이메일 중복 확인을 해 주십시오'
+const TRY_LATER = '잠시 후 다시 시도해 주십시오'
+const FORM_INVALID = '입력한 내용을 다시 확인해 주십시오'
 // 가입 뒤에는 회사 프로필로 보낸다. from=signup이면 저장한 뒤 내 조건으로 간다 (USER-01 정한 것 14번, USER-03 프론트 정한 것 33번)
 const SUCCESS_PATH = '/company?from=signup'
 
@@ -202,12 +202,10 @@ async function onSubmit() {
 </script>
 
 <template>
-  <v-container class="py-8 py-md-16">
-    <v-card max-width="420" class="mx-auto pa-6" variant="outlined">
-      <h1 class="text-h5 font-weight-bold mb-2">회원가입</h1>
-      <p class="text-body-2 text-medium-emphasis mb-4">
-        새 회사로 가입해요. 가입하면 그 회사의 대표가 돼요.
-      </p>
+  <div class="ui-auth">
+    <v-card max-width="500" variant="flat" class="ui-auth__card">
+      <h1 class="ui-auth__title mb-2">회원가입</h1>
+      <p class="text-body-2 text-medium-emphasis mb-4">새 회사를 등록하고 대표로 가입합니다</p>
 
       <form novalidate @submit.prevent="onSubmit">
         <div class="mb-3">
@@ -234,7 +232,6 @@ async function onSubmit() {
             <v-btn
               type="button"
               variant="outlined"
-              rounded="pill"
               color="grey-darken-4"
               height="48"
               class="flex-shrink-0 text-no-wrap"
@@ -369,8 +366,7 @@ async function onSubmit() {
         <v-btn
           type="submit"
           block
-          rounded="pill"
-          size="large"
+          class="ui-auth__submit"
           color="grey-darken-4"
           :loading="submitting"
           :disabled="checking || submitting"
@@ -380,9 +376,9 @@ async function onSubmit() {
       </form>
 
       <p class="text-body-2 text-medium-emphasis text-center mt-4 mb-0">
-        이미 계정이 있나요?
+        이미 계정이 있으십니까?
         <router-link :to="loginTo" class="font-weight-bold text-high-emphasis">로그인</router-link>
       </p>
     </v-card>
-  </v-container>
+  </div>
 </template>

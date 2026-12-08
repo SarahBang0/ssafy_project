@@ -42,12 +42,12 @@ defineEmits(['open'])
   width: 100%;
   align-items: flex-start;
   gap: 10px;
-  padding: 12px 10px;
+  padding: 12px 14px;
   text-align: left;
 }
 
 .noti-row--unread {
-  background: var(--bg2);
+  background: var(--bg);
 }
 
 .noti-row__dot {
@@ -69,7 +69,7 @@ defineEmits(['open'])
 }
 
 .noti-row__text {
-  font-size: 0.8125rem;
+  font-size: var(--fs-small);
   overflow-wrap: anywhere;
 }
 
@@ -79,6 +79,6 @@ defineEmits(['open'])
 
 .noti-row__time {
   color: var(--mute);
-  font-size: 0.75rem;
+  font-size: var(--fs-chip);
 }
 </style>

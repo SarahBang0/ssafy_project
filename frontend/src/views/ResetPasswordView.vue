@@ -90,20 +90,13 @@ function showFailure(error) {
 </script>
 
 <template>
-  <v-container class="py-8 py-md-16">
-    <v-card max-width="420" class="mx-auto pa-6" variant="outlined">
-      <h1 class="text-h5 font-weight-bold mb-4">새 비밀번호 정하기</h1>
+  <div class="ui-auth">
+    <v-card max-width="500" variant="flat" class="ui-auth__card">
+      <h1 class="ui-auth__title mb-4">새 비밀번호 정하기</h1>
 
       <div v-if="linkInvalid" data-testid="reset-invalid">
         <p role="alert" class="text-body-1 mb-4">링크가 만료되었거나 이미 사용됐습니다</p>
-        <v-btn
-          to="/forgot-password"
-          block
-          rounded="pill"
-          size="large"
-          variant="outlined"
-          class="reset__retry"
-        >
+        <v-btn to="/forgot-password" block variant="outlined" class="ui-auth__submit reset__retry">
           비밀번호 찾기 다시 하기
         </v-btn>
       </div>
@@ -171,8 +164,7 @@ function showFailure(error) {
         <v-btn
           type="submit"
           block
-          rounded="pill"
-          size="large"
+          class="ui-auth__submit"
           color="grey-darken-4"
           :loading="loading"
           :disabled="loading"
@@ -181,7 +173,7 @@ function showFailure(error) {
         </v-btn>
       </form>
     </v-card>
-  </v-container>
+  </div>
 </template>
 
 <style scoped>

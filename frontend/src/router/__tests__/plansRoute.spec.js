@@ -1,3 +1,4 @@
+// FR-USER-02.11 (디자인 시안 v2): 계정 화면 문구를 하십시오체로 바꿔(…요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 // FR-MYPAGE-01.8(12/08): 확정 시안 C2 · C3에 맞춰 문구만 고쳤다 (「입찰 과정 보드」→「입찰 진행 보드」, 「마감 가까운 순 · N건」→「찜한 공고 N건」, 「~어요」→하십시오체). 동작 기대값은 그대로.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
@@ -77,7 +78,7 @@ describe('FR-PLAN-01.7 입찰 진행 보드 라우트', () => {
     expect(wrapper.findAll('h1').map((h) => h.text())).toEqual(['입찰 진행 보드'])
   })
 
-  it('[9] /plans/abc는 「페이지를 찾을 수 없어요」 화면이다', async () => {
+  it('[9] /plans/abc는 「페이지를 찾을 수 없습니다」 화면이다', async () => {
     vi.mocked(refresh).mockResolvedValue({ accessToken: 'a', member })
 
     await router.push('/plans/abc')
@@ -85,6 +86,6 @@ describe('FR-PLAN-01.7 입찰 진행 보드 라우트', () => {
     await flushPromises()
 
     expect(router.currentRoute.value.name).toBe('not-found')
-    expect(wrapper.text()).toContain('페이지를 찾을 수 없어요')
+    expect(wrapper.text()).toContain('페이지를 찾을 수 없습니다')
   })
 })

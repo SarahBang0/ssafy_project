@@ -1,3 +1,4 @@
+// FR-USER-02.11 (디자인 시안 v2): 계정 화면 문구를 하십시오체로 바꿔(…요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 // FR-MYPAGE-01.8(12/08): 확정 시안 C1에 맞춰 제목 · 문구 · 순서만 고쳤다 (「입찰 관리」→「입찰 현황」, 「찜한 공고 진행 · N건」→「찜한 공고 진행 N건」,
 // 「입찰 보드 열기 →」→「입찰 진행 보드 열기 ›」, 「찜한 공고 · 마감순」→「· 마감 임박순」, 「전체 보기 →」→「전체 보기 ›」, 찜한 공고 구역은 두 박스 뒤로). 부르는 값 · 링크 주소는 그대로.
 import { flushPromises, mount } from '@vue/test-utils'
@@ -189,13 +190,13 @@ describe('FR-MYPAGE-01.1 마이페이지 화면 길', () => {
       expect(router.resolve({ name: 'watches' }).path).toBe('/me/watches')
     })
 
-    it('[4] /watches/abc는 여전히 「페이지를 찾을 수 없어요」 화면이다', async () => {
+    it('[4] /watches/abc는 여전히 「페이지를 찾을 수 없습니다」 화면이다', async () => {
       loggedIn()
 
       await mountRoute('/watches/abc')
 
       expect(router.currentRoute.value.name).toBe('not-found')
-      expect(wrapper.text()).toContain('페이지를 찾을 수 없어요')
+      expect(wrapper.text()).toContain('페이지를 찾을 수 없습니다')
     })
   })
 

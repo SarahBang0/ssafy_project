@@ -8,6 +8,7 @@ import HeaderSearch from '@/components/layout/HeaderSearch.vue'
 import NotificationBell from '@/components/notification/NotificationBell.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useNotificationStore } from '@/stores/notifications'
+import { formatRole } from '@/utils/roleText'
 
 const { mdAndUp, width } = useDisplay()
 // 헤더 높이: 1440px 이상 시안 88, 미만 73 (tokens.css --header-h와 같은 값, D-95 2절)
@@ -159,16 +160,26 @@ async function handleLogout() {
                   <v-icon icon="mdi-chevron-down" class="app-header__account-caret" />
                 </v-btn>
               </template>
-              <v-list min-width="220">
-                <div class="px-4 py-2">
-                  <div class="font-weight-bold">{{ member?.name }}</div>
-                  <div class="text-body-2">{{ member?.email }}</div>
-                  <div class="text-body-2">{{ member?.companyName }}</div>
+              <!-- 디자인 시안 v2 A2 377:4052 (FR-USER-02.11): 머리 「이름 · 역할」, 이메일, 회사 화면 링크 -->
+              <v-list min-width="240" class="app-header__account-menu">
+                <div class="app-header__account-head">
+                  <div class="app-header__account-name">
+                    {{ member?.name }} · {{ formatRole(member?.role) }}
+                  </div>
+                  <div class="app-header__account-sub">{{ member?.email }}</div>
+                  <router-link
+                    v-if="member?.companyId"
+                    :to="`/companies/${member.companyId}`"
+                    class="app-header__account-sub ui-link d-inline-block"
+                  >
+                    {{ member?.companyName }} 화면 보기 ›
+                  </router-link>
+                  <div v-else class="app-header__account-sub">{{ member?.companyName }}</div>
                 </div>
                 <v-divider />
                 <v-list-item to="/me/notifications" title="알림">
                   <template v-if="notifications.unreadCount > 0" #append>
-                    <span class="text-body-2 font-weight-bold" data-testid="account-unread">
+                    <span class="app-header__account-unread" data-testid="account-unread">
                       {{ notifications.unreadCount }}
                     </span>
                   </template>
@@ -288,6 +299,36 @@ async function handleLogout() {
 
 .app-header__end {
   gap: var(--header-end-gap);
+}
+
+.app-header__account-head {
+  padding: 12px 16px 14px;
+}
+
+.app-header__account-name {
+  font-size: var(--fs-small);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.app-header__account-sub {
+  margin-top: 2px;
+  font-size: var(--fs-meta);
+  color: var(--sub);
+}
+
+.app-header__account-menu :deep(.v-list-item-title) {
+  font-size: var(--fs-small);
+}
+
+.app-header__account-unread {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-xs);
+  background: var(--ink);
+  color: var(--white);
+  font-size: var(--fs-chip);
+  text-align: center;
 }
 
 .app-header__account {

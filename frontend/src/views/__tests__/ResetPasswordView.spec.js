@@ -1,3 +1,4 @@
+// FR-USER-02.11 (디자인 시안 v2): 계정 화면 문구를 하십시오체로 바꿔(…요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -233,14 +234,14 @@ describe('ResetPasswordView 결과 (FR-USER-08.8)', () => {
 
   it('400 INVALID_INPUT → 서버 message를 새 비밀번호 칸 아래에(규칙 안내 대신), 입력은 남고 칸에 입력하면 규칙 안내로', async () => {
     vi.mocked(confirmPasswordReset).mockRejectedValue(
-      apiError('INVALID_INPUT', 400, '이전과 다른 비밀번호를 입력해 주세요'),
+      apiError('INVALID_INPUT', 400, '이전과 다른 비밀번호를 입력해 주십시오'),
     )
     await mountAt('/reset-password?token=T')
     await fill('pass1234', 'pass1234')
 
     await submit()
 
-    expect(pwHelp().text()).toBe('이전과 다른 비밀번호를 입력해 주세요')
+    expect(pwHelp().text()).toBe('이전과 다른 비밀번호를 입력해 주십시오')
     expect(pwHelp().classes()).toContain('text-error')
     expect(pw().element.value).toBe('pass1234')
 

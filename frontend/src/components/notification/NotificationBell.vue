@@ -76,7 +76,7 @@ async function readAll() {
       </v-btn>
     </template>
 
-    <v-card class="noti-panel" width="360" max-width="calc(100vw - 24px)">
+    <v-card class="noti-panel" max-width="calc(100vw - 24px)">
       <div class="noti-panel__head">
         <strong>알림</strong>
         <UiChip v-if="store.unreadCount" tone="ink">안 읽음 {{ store.unreadCount }}</UiChip>
@@ -108,6 +108,13 @@ async function readAll() {
 </template>
 
 <style scoped>
+/* 디자인 시안 v2 A2 377:4052 (FR-USER-02.11): 1920 프레임 폭 430, 떠 있는 창은 그림자 */
+.noti-panel {
+  width: var(--noti-panel);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-float);
+}
+
 .noti-panel__head {
   display: flex;
   align-items: center;
@@ -119,7 +126,7 @@ async function readAll() {
 .noti-panel__read-all {
   margin-left: auto;
   color: var(--sub);
-  font-size: 0.8125rem;
+  font-size: var(--fs-meta);
 }
 
 .noti-panel__read-all:disabled {
@@ -129,7 +136,7 @@ async function readAll() {
 .noti-panel__state {
   padding: 20px 16px;
   color: var(--sub);
-  font-size: 0.8125rem;
+  font-size: var(--fs-small);
   text-align: center;
 }
 
@@ -146,7 +153,7 @@ async function readAll() {
   display: block;
   padding: 12px;
   color: var(--ink);
-  font-size: 0.8125rem;
+  font-size: var(--fs-small);
   font-weight: 700;
   text-align: center;
   text-decoration: none;

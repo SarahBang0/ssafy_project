@@ -1,3 +1,4 @@
+// FR-USER-02.11 (디자인 시안 v2): 빈 · 오류 안내 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -6,7 +7,7 @@ import HomeSections from '@/components/HomeSections.vue'
 
 // FR-BID-01.10 두 구역 (체크리스트 1~8, 10번은 사람이 화면으로 확인). 07 홈 응답 모양의 목 데이터.
 
-const ERROR_TEXT = '공고를 불러오지 못했어요'
+const ERROR_TEXT = '공고를 불러오지 못했습니다'
 const RETRY_TEXT = '다시 시도'
 
 // 07 BidSummary 모양. 공고명으로 BidCard가 그린 카드를 센다.

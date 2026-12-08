@@ -1,3 +1,4 @@
+// FR-USER-02.11 (디자인 시안 v2): 빈 · 오류 안내 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { h } from 'vue'
@@ -475,19 +476,19 @@ describe('BidSearchView (FR-BID-02.17)', () => {
       expect(child(ListPagination).props()).toEqual({ page: 1, size: 10, totalCount: 1284 })
     })
 
-    it('[15] 실패하면 「공고를 불러오지 못했어요」가 보인다', async () => {
+    it('[15] 실패하면 「공고를 불러오지 못했습니다」가 보인다', async () => {
       await mountAt('/bids')
 
       await fail(0, new ApiError({ code: 'NETWORK_ERROR', message: '네트워크 오류', status: 0 }))
 
-      expect(wrapper.text()).toContain('공고를 불러오지 못했어요')
+      expect(wrapper.text()).toContain('공고를 불러오지 못했습니다')
       expect(wrapper.findAllComponents(BidRow)).toHaveLength(0)
     })
 
     it('[16] 실패 뒤 「다시 시도」를 누르면 같은 파라미터로 한 번 더 부르고 주소는 그대로다', async () => {
       await mountAt('/bids?keyword=a&page=2')
       await fail(0, new ApiError({ code: 'NETWORK_ERROR', message: '네트워크 오류', status: 0 }))
-      expect(wrapper.text()).toContain('공고를 불러오지 못했어요')
+      expect(wrapper.text()).toContain('공고를 불러오지 못했습니다')
 
       await clickButton('다시 시도')
 

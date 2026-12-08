@@ -1,3 +1,4 @@
+// FR-USER-02.11 (디자인 시안 v2): 계정 화면 문구를 하십시오체로 바꿔(…요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -173,7 +174,7 @@ describe('SignupView 가입 누름 (체크리스트 3·7)', () => {
     await fillAll()
     await submit()
 
-    expect(wrapper.text()).toContain('이메일 중복 확인을 해 주세요')
+    expect(wrapper.text()).toContain('이메일 중복 확인을 해 주십시오')
   })
 })
 
@@ -276,9 +277,9 @@ describe('SignupView 접근성 (체크리스트 6)', () => {
 })
 
 // ---- FR-USER-01.7 이메일 중복 확인 ----
-const AVAILABLE_MESSAGE = '사용할 수 있는 이메일이에요'
-const TAKEN_MESSAGE = '이미 가입된 이메일이에요'
-const TRY_LATER_MESSAGE = '잠시 후 다시 시도해 주세요'
+const AVAILABLE_MESSAGE = '사용할 수 있는 이메일입니다'
+const TAKEN_MESSAGE = '이미 가입된 이메일입니다'
+const TRY_LATER_MESSAGE = '잠시 후 다시 시도해 주십시오'
 
 const checkButton = () => wrapper.findAll('button').find((b) => b.text() === '중복 확인')
 const checkEmailMock = () => vi.mocked(authApi.checkEmail)
@@ -319,13 +320,14 @@ async function settle(request, how, value) {
 const messageBox = () => wrapper.find('[aria-live="polite"]')
 
 describe('SignupView 중복 확인 버튼 (체크리스트 7.1)', () => {
-  it('[1] 이메일 칸 오른쪽에 테두리 알약 「중복 확인」 button이 있다 (폼을 제출하지 않는다)', () => {
+  it('[1] 이메일 칸 오른쪽에 테두리 「중복 확인」 button이 있다 (폼을 제출하지 않는다)', () => {
     mountView()
 
     const button = checkButton()
     expect(button.attributes('type')).toBe('button')
     expect(button.classes()).toContain('v-btn--variant-outlined')
-    expect(button.classes()).toContain('rounded-pill')
+    // FR-USER-02.11 (디자인 시안 v2): 버튼 모서리가 알약에서 4px로 바뀌어 rounded-pill 확인을 뺌
+    expect(button.classes()).not.toContain('rounded-pill')
     // 칸과 같은 한 줄 묶음 안에 있고 칸 뒤에 온다
     const row = emailInput().element.closest('.d-flex')
     expect(row.contains(button.element)).toBe(true)
@@ -420,7 +422,7 @@ describe('SignupView 중복 확인 요청 중 (체크리스트 7.4)', () => {
 })
 
 describe('SignupView 중복 확인 결과 (체크리스트 7.5)', () => {
-  it('[5] available: true → 「사용할 수 있는 이메일이에요」, text-success (오류 아님)', async () => {
+  it('[5] available: true → 「사용할 수 있는 이메일입니다」, text-success (오류 아님)', async () => {
     checkEmailMock().mockResolvedValue({ available: true })
     await mountWithEmail()
     await clickCheck()
@@ -432,7 +434,7 @@ describe('SignupView 중복 확인 결과 (체크리스트 7.5)', () => {
     expect(message.classes()).not.toContain('text-error')
   })
 
-  it('[5] available: false → 「이미 가입된 이메일이에요」, text-error (오류)', async () => {
+  it('[5] available: false → 「이미 가입된 이메일입니다」, text-error (오류)', async () => {
     checkEmailMock().mockResolvedValue({ available: false })
     await mountWithEmail()
     await clickCheck()
@@ -459,7 +461,7 @@ describe('SignupView 중복 확인 실패 (체크리스트 7.6)', () => {
     ['NETWORK_ERROR', Object.assign(apiError(undefined, 'NETWORK_ERROR'), { status: undefined })],
     ['409 (그 밖)', apiError(409, 'EMAIL_ALREADY_EXISTS')],
     ['UNKNOWN_ERROR', apiError(undefined, 'UNKNOWN_ERROR')],
-  ])('[6] %s이면 「잠시 후 다시 시도해 주세요」', async (_label, error) => {
+  ])('[6] %s이면 「잠시 후 다시 시도해 주십시오」', async (_label, error) => {
     checkEmailMock().mockRejectedValue(error)
     await mountWithEmail()
     await clickCheck()
@@ -670,8 +672,8 @@ describe('SignupView 중복 확인 접근성 (체크리스트 7.10)', () => {
 })
 
 // ---- FR-USER-01.8 가입 제출 ----
-const UNCHECKED_MESSAGE = '이메일 중복 확인을 해 주세요'
-const FORM_INVALID_MESSAGE = '입력한 내용을 다시 확인해 주세요'
+const UNCHECKED_MESSAGE = '이메일 중복 확인을 해 주십시오'
+const FORM_INVALID_MESSAGE = '입력한 내용을 다시 확인해 주십시오'
 const member = {
   id: 1,
   name: '홍길동',
@@ -766,7 +768,7 @@ describe('SignupView 가입 제출 (FR-USER-01.8)', () => {
   })
 
   describe('[2] 중복 확인 관문', () => {
-    it('[2] 확인 안 함 → 요청 없이 이메일 칸 「이메일 중복 확인을 해 주세요」, 이메일 칸 포커스', async () => {
+    it('[2] 확인 안 함 → 요청 없이 이메일 칸 「이메일 중복 확인을 해 주십시오」, 이메일 칸 포커스', async () => {
       mountForSubmit()
       await fillAll()
       await submit()
@@ -777,7 +779,7 @@ describe('SignupView 가입 제출 (FR-USER-01.8)', () => {
       expect(document.activeElement).toBe(emailInput().element)
     })
 
-    it('[2] 사용 불가 → 요청 없이 이메일 칸 「이미 가입된 이메일이에요」, 이메일 칸 포커스', async () => {
+    it('[2] 사용 불가 → 요청 없이 이메일 칸 「이미 가입된 이메일입니다」, 이메일 칸 포커스', async () => {
       mountForSubmit()
       await fillAll()
       vi.mocked(authApi.checkEmail).mockResolvedValueOnce({ available: false })
@@ -827,7 +829,7 @@ describe('SignupView 가입 제출 (FR-USER-01.8)', () => {
       expect(signupMock()).toHaveBeenCalledTimes(1)
     })
 
-    it('[2] 이메일을 고치면 확인 상태가 지워져 다시 「이메일 중복 확인을 해 주세요」다', async () => {
+    it('[2] 이메일을 고치면 확인 상태가 지워져 다시 「이메일 중복 확인을 해 주십시오」다', async () => {
       await readyToSubmit()
       await emailInput().setValue('a@c.com')
       await submit()
@@ -999,7 +1001,7 @@ describe('SignupView 가입 제출 (FR-USER-01.8)', () => {
       ],
       ['INVALID_INPUT이 아닌 400', serverError(400, 'BAD_REQUEST', SERVER_NAME_MESSAGE)],
       ['EMAIL_ALREADY_EXISTS가 아닌 409', serverError(409, 'CONFLICT')],
-    ])('[7] %s → 폼 오류 「입력한 내용을 다시 확인해 주세요」(role=alert)', async (_l, error) => {
+    ])('[7] %s → 폼 오류 「입력한 내용을 다시 확인해 주십시오」(role=alert)', async (_l, error) => {
       signupMock().mockRejectedValue(error)
       await readyToSubmit()
       await submit()
@@ -1030,7 +1032,7 @@ describe('SignupView 가입 제출 (FR-USER-01.8)', () => {
       await flush()
     }
 
-    it('[8] 이메일 칸 아래 「이미 가입된 이메일이에요」, 이메일 칸 포커스, 다른 칸 입력은 그대로', async () => {
+    it('[8] 이메일 칸 아래 「이미 가입된 이메일입니다」, 이메일 칸 포커스, 다른 칸 입력은 그대로', async () => {
       await failWithTaken()
 
       expect(wrapper.find('#signup-email-message').text()).toBe(TAKEN_MESSAGE)
@@ -1072,7 +1074,7 @@ describe('SignupView 가입 제출 (FR-USER-01.8)', () => {
       ['다른 상태(403)', serverError(403, 'FORBIDDEN')],
       ['ApiError가 아닌 예외', new TypeError('boom')],
     ])(
-      '[9] %s → 폼 오류 「잠시 후 다시 시도해 주세요」(role=alert), 입력은 그대로',
+      '[9] %s → 폼 오류 「잠시 후 다시 시도해 주십시오」(role=alert), 입력은 그대로',
       async (_l, error) => {
         signupMock().mockRejectedValue(error)
         await readyToSubmit()
@@ -1155,16 +1157,17 @@ describe('SignupView 조립 (FR-USER-01.9)', () => {
     const form = wrapper.find('form')
     const hint = h1.element.nextElementSibling
     expect(h1.text()).toBe('회원가입')
-    expect(h1.classes()).toEqual(['text-h5', 'font-weight-bold', 'mb-2'])
+    // FR-USER-02.11 (디자인 시안 v2): 제목 크기를 tokens 변수로 그리는 공용 클래스(ui-auth__title)로 바뀜. 로그인 화면과 같은 클래스인지는 그대로 본다
+    expect(h1.classes()).toEqual(['ui-auth__title', 'mb-2'])
     expect(hint.tagName).toBe('P')
-    expect(hint.textContent.trim()).toBe('새 회사로 가입해요. 가입하면 그 회사의 대표가 돼요.')
+    expect(hint.textContent.trim()).toBe('새 회사를 등록하고 대표로 가입합니다')
     expect(hint.classList.contains('text-body-2')).toBe(true)
     expect(hint.classList.contains('text-medium-emphasis')).toBe(true)
     expect(hint.classList.contains('mb-4')).toBe(true)
     expect(hint.nextElementSibling).toBe(form.element)
   })
 
-  it('[5] 카드 안 폼 아래에 「이미 계정이 있나요?」와 「로그인」 링크가 있다', async () => {
+  it('[5] 카드 안 폼 아래에 「이미 계정이 있으십니까?」와 「로그인」 링크가 있다', async () => {
     await mountAt()
 
     const link = loginLink()
@@ -1174,7 +1177,7 @@ describe('SignupView 조립 (FR-USER-01.9)', () => {
     expect(link.classes()).toEqual(
       expect.arrayContaining(['font-weight-bold', 'text-high-emphasis']),
     )
-    expect(note.textContent).toContain('이미 계정이 있나요?')
+    expect(note.textContent).toContain('이미 계정이 있으십니까?')
     expect(form.nextElementSibling).toBe(note)
     expect(wrapper.find('.v-card').element.contains(note)).toBe(true)
   })
