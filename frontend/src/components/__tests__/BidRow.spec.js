@@ -71,3 +71,35 @@ describe('BidRow (FR-BID-02.22)', () => {
     expect(mountRow({ score: 0 }).text()).not.toContain('개 일치')
   })
 })
+
+// FR-MYPAGE-01.13 (디자이너 검수 2차): 줄은 3칸. 왼쪽 칸에 D-day(맞춤이면 아래 「n개 일치」),
+// 가운데 칩과 제목이 한 줄(칩을 제목 위 따로 쌓지 않음), 오른쪽 금액 · 마감 · 하트
+describe('BidRow 3칸 (FR-MYPAGE-01.13)', () => {
+  it('왼쪽 칸에 D-day가 있고, 칩과 제목은 가운데 같은 머리 줄에 있다', () => {
+    const w = mountRow({ changed: true })
+
+    const cols = [...w.find('.bid-row').element.children].map((el) => el.className.split(' ')[0])
+    expect(cols).toEqual(['bid-row__left', 'bid-row__main', 'bid-row__right', 'bid-row__watch'])
+    expect(w.find('.bid-row__left').text()).toBe('D-2')
+    const head = w.find('.bid-row__head')
+    expect(head.find('.bid-row__chips').text()).toContain('협상')
+    expect(head.find('.bid-row__chips').text()).toContain('변경됨')
+    expect(head.find('h3').exists()).toBe(true)
+    expect(w.find('.bid-row__main').find('.bid-row__dday').exists()).toBe(false)
+  })
+
+  it('맞춤 점수는 왼쪽 칸 D-day 아래에 있다', () => {
+    const w = mountRow({ score: 3 })
+
+    const left = w.find('.bid-row__left')
+    expect(left.find('.bid-row__dday').text()).toBe('D-2')
+    expect(left.find('.bid-row__score').text().replace(/\s+/g, '')).toBe('3개일치')
+  })
+
+  it('협상도 변경도 아니면 칩 묶음이 없고 제목만 있다', () => {
+    const w = mountRow({ bid: { ...BID, isNegotiation: false } })
+
+    expect(w.find('.bid-row__chips').exists()).toBe(false)
+    expect(w.find('.bid-row__head h3').text()).toBe('스마트 행정 시스템 구축')
+  })
+})

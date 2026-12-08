@@ -25,7 +25,8 @@ watch(
 )
 
 // 헤더 메뉴 4개 (FR-MYPAGE-01.6, 확정 시안 277:4178, D-94 1절). 로그인 전에도 4개가 보이고, 글자를 누르면 그 묶음 LNB의 첫 화면(`to`)으로 간다.
-// 로그인이 필요한 화면은 라우터 가드가 로그인 뒤 돌려보낸다. 메뉴 패널(A1 펼침)은 이번 범위 밖이라 ▾를 그리지 않는다.
+// 로그인이 필요한 화면은 라우터 가드가 로그인 뒤 돌려보낸다. 메뉴 이름 옆에 작은 ⌄를 둔다 (시안 377:4127 icon/down 12, 디자이너 검수 FR-MYPAGE-01.13).
+// 메뉴 패널(A1 펼침)은 아직 없어 누르면 지금처럼 그 묶음 첫 화면으로 간다.
 // items는 360px 서랍에 묶음으로 나열된다 (LNB와 같은 항목). bases는 현재 화면이 이 묶음에 속하는지 가르는 주소, except는 묶음에서 뺄 주소다.
 // `/me/account`(내 정보) · `/me/notifications`(알림)는 계정 메뉴 쪽이라 「입찰 관리」 강조에서 뺀다. `/me/follows`(관심 기업)는 「우리 회사」 묶음이다.
 const menuGroups = [
@@ -133,6 +134,12 @@ async function handleLogout() {
               @click="navigate"
             >
               {{ menu.title }}
+              <v-icon
+                icon="mdi-chevron-down"
+                size="12"
+                class="app-header__menu-caret"
+                aria-hidden="true"
+              />
             </v-btn>
           </template>
         </router-link>
@@ -276,6 +283,11 @@ async function handleLogout() {
   font-size: var(--fs-menu);
   font-weight: 500;
   letter-spacing: 0;
+}
+
+.app-header__menu-caret {
+  margin-left: 5px;
+  color: var(--sub);
 }
 
 .app-header__menu:hover {
