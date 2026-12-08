@@ -1,6 +1,6 @@
 # FR-BID-06.8 작업자 처리·조회 (`task=QUALIFICATION`)
 
-이슈 #834 · PR (미정) · 수용 기준 [BID.md 「FR-BID-06.8」](../../requirements/BID.md) · 커밋 Red (미정) / Green (미정) · `--fast` (지은 12/08). 06.7 브랜치 위에 쌓음.
+이슈 #834 · PR (미정) · 수용 기준 [BID.md 「FR-BID-06.8」](../../requirements/BID.md) · 커밋 Red `697d0eeb` / Green `a6d9b18a` · `--fast` (지은 12/08). 06.7 브랜치 위에 쌓음.
 
 ## 빈틈 질문
 
@@ -35,4 +35,9 @@
 
 ## 결과
 
-(미정)
+- 테스트 14개 추가 (회귀 보호 4개: CHAT·CHECKLIST 그대로, 남의 질문 404, 공고 없음 `TARGET_NOT_FOUND`), 전체 2,888개 통과·포맷 검사 통과. 리뷰 ✅, 반려 0회.
+- Red에 컴파일용 껍데기(`AiQualification`, `AiQuestionDetail.items` 칸과 기존 생성 호출의 `null`, 작업자 8인자 생성자)를 넣었다. 리뷰가 로직 없음을 확인.
+- AI 시간 초과 코드는 기존 `AI_TIMEOUT`을 그대로 씀.
+- 작업자 스레드에서 부르는 `CompanyProfileService`·`BidQualificationService`는 보안 컨텍스트·트랜잭션에 기대지 않음 (리뷰 확인). 앱 컨텍스트를 올리는 테스트까지 통과해 빈 연결 문제 없음.
+- 리팩터링 제안 4개(서비스 null 분기 주석, 프로필·판정 맵 만들기 분리, citations 파싱 공통화, 조회 생성 호출 팩토리)는 안 함.
+- 범위 밖: 없음.
