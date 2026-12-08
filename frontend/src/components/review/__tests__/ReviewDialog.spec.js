@@ -51,6 +51,9 @@ describe('FR-REVIEW-02 리뷰 창', () => {
 
   it('별점 셋과 글을 모두 넣기 전에는 「등록」이 막힌다', async () => {
     await open()
+    expect(dialog().find('[data-testid="review-notice"]').text()).toBe(
+      '입찰에 참가한 기관만 써 주십시오',
+    )
     expect(submit().attributes('disabled')).toBeDefined()
 
     await star('과업 변경 빈도', 4).setValue()
