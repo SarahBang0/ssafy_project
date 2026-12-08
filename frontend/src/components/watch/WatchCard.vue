@@ -43,6 +43,8 @@ const chips = computed(() => {
     ? '보드에서 빠짐'
     : `보드: ${STAGE_LABELS[props.item.stage] ?? props.item.stage}`
   list.push({ text: board, color: 'grey' })
+  // FR-DATA-10 사전규격에서 본공고로 넘어온 찜 (서버가 값을 줄 때만)
+  if (props.item.fromPreSpec === true) list.push({ text: '사전규격에서 넘어옴', color: 'grey' })
   return list
 })
 
