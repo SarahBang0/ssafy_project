@@ -13,6 +13,7 @@
     <result column="watch_status" property="status"/>
     <result column="watch_memo" property="memo"/>
     <result column="watch_gave_up_at" property="gaveUpAt"/>
+    <result column="from_pre_spec" property="fromPreSpec"/>
     <association property="bid" resultMap="bidNoticeMap"/>
     <association property="preSpec" resultMap="preSpecMap" columnPrefix="ps_"/>
   </resultMap>
@@ -49,7 +50,9 @@
   </sql>
 
   <!--
-    마감순 정렬의 세 값 (FR-WATCH-03.3 수용 기준 6). 순서는 (sort_zone, sort_key, watch.id DESC)로만 정해진다.
+    마감순 정렬의 네 값 (FR-WATCH-03.3 수용 기준 6, FR-DATA-10.5). 순서는 (front_zone, sort_zone, sort_key, watch.id DESC)로만 정해진다.
+    - front_zone: 사전규격에서 이어진 찜(pre_spec_no 있음)이 NOTICE 단계·포기 안 함·마감 전·취소 아님이면 0(맨 앞), 아니면 1.
+      0끼리는 sort_zone·sort_key 없이 watch.id DESC로만 가른다.
     - sort_zone: 마감 전(close_at >= now) 0, 마감 지남 1, close_at 없음 2
     - sort_key: 한 칸에 오름차순으로 담는다. 마감 전은 now부터 마감까지 남은 초, 마감 지남은 마감부터 now까지 지난 초
       (최근에 지난 것이 작다), 없음은 0. 정각은 마감 전이다.
@@ -74,6 +77,10 @@
     FROM (
       SELECT w.id AS watch_id, 'BID' AS target_type, w.status AS watch_status,
              w.memo AS watch_memo, w.gave_up_at AS watch_gave_up_at,
+             CASE WHEN w.pre_spec_no IS NOT NULL THEN TRUE ELSE FALSE END AS from_pre_spec,
+             CASE WHEN w.pre_spec_no IS NOT NULL AND w.status = 'NOTICE' AND w.gave_up_at IS NULL
+                       AND bn.close_at IS NOT NULL AND bn.close_at &gt;= #{now}
+                       AND bn.status &lt;&gt; 'CANCELED' THEN 0 ELSE 1 END AS front_zone,
              <include refid="com.ssafy.bidalarm.bid.mapper.HomeBidMapper.noticeColumns"/>,
              <include refid="preSpecColumns"/>,
              <include refid="closeSortColumns"><property name="closeAt" value="bn.close_at"/></include>
@@ -83,6 +90,7 @@
       UNION ALL
       SELECT w.id AS watch_id, 'PRE_SPEC' AS target_type, w.status AS watch_status,
              w.memo AS watch_memo, w.gave_up_at AS watch_gave_up_at,
+             FALSE AS from_pre_spec, 1 AS front_zone,
              <include refid="com.ssafy.bidalarm.bid.mapper.HomeBidMapper.noticeColumns"/>,
              <include refid="preSpecColumns"/>,
              <include refid="closeSortColumns"><property name="closeAt" value="ps.opinion_close_at"/></include>
@@ -90,7 +98,10 @@
       LEFT JOIN bid_notice bn ON 1 = 0
       <include refid="preSpecWatchWhere"/>
     ) t
-    ORDER BY t.sort_zone ASC, t.sort_key ASC, t.watch_id DESC
+    ORDER BY t.front_zone ASC,
+             CASE WHEN t.front_zone = 0 THEN 0 ELSE t.sort_zone END ASC,
+             CASE WHEN t.front_zone = 0 THEN 0 ELSE t.sort_key END ASC,
+             t.watch_id DESC
     LIMIT #{limit} OFFSET #{offset}
   </select>
 
