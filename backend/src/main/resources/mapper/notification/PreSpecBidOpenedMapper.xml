@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.notification.mapper.PreSpecBidOpenedMapper">
+
+  <resultMap id="target" type="com.ssafy.bidalarm.notification.dto.NewNotification">
+    <constructor>
+      <arg column="member_id" javaType="_long"/>
+      <arg column="type" javaType="string"/>
+      <arg column="target_key" javaType="string"/>
+      <arg column="link_id" javaType="string"/>
+    </constructor>
+  </resultMap>
+
+  <!-- FR-NOTI-01.2: 빈 껍데기 (Red). 구현은 Green에서 -->
+  <select id="findOpenedTargets" resultMap="target">
+    SELECT m.id AS member_id, 'PRE_SPEC_BID_OPENED' AS type, '' AS target_key, '' AS link_id
+    FROM member m
+    WHERE 1 = 0
+  </select>
+</mapper>
