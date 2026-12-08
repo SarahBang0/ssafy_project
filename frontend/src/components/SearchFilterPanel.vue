@@ -246,7 +246,7 @@ defineExpose({
           color="grey-darken-4"
           density="compact"
           hide-details
-          class="flex-0-0"
+          class="filter-panel__switch flex-0-0"
         />
         <v-spacer />
         <v-btn variant="outlined" class="filter-panel__reset" @click="reset">초기화</v-btn>
@@ -259,6 +259,11 @@ defineExpose({
 </template>
 
 <style scoped>
+/* 스위치의 누르는 자리(28px)가 왼쪽으로 10px 나와 체크박스 글자와 겹치지 않게 (#978) */
+.filter-panel__switch {
+  margin-left: 12px;
+}
+
 .filter-panel__head {
   margin: 12px 0 8px;
   color: var(--ink);

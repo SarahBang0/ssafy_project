@@ -28,6 +28,7 @@ const bidItem = (n) => ({
   closeAt,
   closed: false,
   canceled: false,
+  fromPreSpec: false,
 })
 const preSpecItem = {
   watchId: 9,
@@ -40,6 +41,7 @@ const preSpecItem = {
   closeAt,
   closed: false,
   canceled: false,
+  fromPreSpec: false,
 }
 
 let wrapper

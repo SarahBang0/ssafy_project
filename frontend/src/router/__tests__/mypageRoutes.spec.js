@@ -42,6 +42,7 @@ function watchItem(id) {
       closeAt: '2026-12-20T10:00:00+09:00',
       closed: false,
       canceled: false,
+      fromPreSpec: false,
     },
   }
 }

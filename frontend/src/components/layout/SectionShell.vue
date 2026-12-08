@@ -114,7 +114,10 @@ provide(SECTION_CONDITIONS_KEY, (conditions) => {
           {{ item.label }}
         </NavLink>
       </nav>
-      <div class="section-shell__main">
+      <div
+        class="section-shell__main section-shell__main--stacked"
+        data-testid="section-main-stacked"
+      >
         <slot />
       </div>
     </template>
@@ -147,6 +150,10 @@ provide(SECTION_CONDITIONS_KEY, (conditions) => {
 .section-shell__main {
   flex: 1 1 0;
   min-width: 0;
+}
+
+.section-shell__main--stacked {
+  padding: 24px var(--page-gutter) 48px;
 }
 
 .section-shell__box {
