@@ -13,6 +13,20 @@
     VALUES (#{bidNo}, #{bidOrd}, #{linesJson}, #{madeAt})
   </insert>
 
+  <!-- FR-AI-02.4: 최신 차수, 취소 아님, 마감(없으면 개찰) 전, 요약 없음. 공고일시 최신순(NULL은 맨 뒤). -->
+  <select id="findTargets" resultType="com.ssafy.bidalarm.bid.domain.BidNotice">
+    SELECT bn.id, bn.bid_no, bn.bid_ord, bn.status, bn.title, bn.estimated_price, bn.budget_amount,
+           bn.noticed_at, bn.close_at, bn.open_at, bn.registered_at, bn.contract_method,
+           bn.award_method_name
+    FROM bid_notice bn
+    WHERE <include refid="com.ssafy.bidalarm.bid.mapper.BidNoticeMapper.latestOrdOnly"><property name="alias" value="bn"/></include>
+      AND bn.status &lt;&gt; 'CANCELED'
+      AND COALESCE(bn.close_at, bn.open_at) &gt; #{now}
+      AND NOT EXISTS (SELECT 1 FROM bid_summary bs WHERE bs.bid_no = bn.bid_no AND bs.bid_ord = bn.bid_ord)
+    ORDER BY (bn.noticed_at IS NULL), bn.noticed_at DESC, bn.bid_no DESC, bn.bid_ord DESC
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+
   <select id="find" resultType="com.ssafy.bidalarm.bid.domain.BidSummaryRow">
     SELECT bid_no AS bidNo, bid_ord AS bidOrd, lines_json AS linesJson, made_at AS madeAt
     FROM bid_summary WHERE bid_no = #{bidNo} AND bid_ord = #{bidOrd}
