@@ -11,6 +11,9 @@ import com.ssafy.bidalarm.plan.dto.ChecklistItemResponse;
 import com.ssafy.bidalarm.plan.dto.ChecklistResponse;
 import com.ssafy.bidalarm.plan.dto.ChecklistUpdateRequest;
 import com.ssafy.bidalarm.plan.mapper.ChecklistMapper;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 
 /** 체크리스트 조회. FR-PLAN-02.1 */
@@ -51,13 +54,40 @@ public class ChecklistService {
 
   /** 공고 찜에 항목 여러 개 추가. FR-PLAN-06.2 */
   public ChecklistBatchResponse addBatchToBid(AuthMember member, String bidNo, JsonNode titles) {
-    throw new UnsupportedOperationException("FR-PLAN-06.2 미구현");
+    ChecklistTitleBatch batch = ChecklistTitleBatch.from(titles);
+    Long watchId = checklistMapper.findWatchIdByBid(member.companyId(), bidNo);
+    return addBatch(member, watchId, batch);
   }
 
   /** 사전규격 찜에 항목 여러 개 추가. FR-PLAN-06.2 */
   public ChecklistBatchResponse addBatchToPreSpec(
       AuthMember member, String preSpecNo, JsonNode titles) {
-    throw new UnsupportedOperationException("FR-PLAN-06.2 미구현");
+    ChecklistTitleBatch batch = ChecklistTitleBatch.from(titles);
+    Long watchId = checklistMapper.findWatchIdByPreSpec(member.companyId(), preSpecNo);
+    return addBatch(member, watchId, batch);
+  }
+
+  private ChecklistBatchResponse addBatch(
+      AuthMember member, Long watchId, ChecklistTitleBatch batch) {
+    if (watchId == null) {
+      throw new BusinessException(ErrorCode.WATCH_NOT_FOUND);
+    }
+    Set<String> existing = new HashSet<>(checklistMapper.findTitles(watchId));
+    List<String> toAdd = batch.titles().stream().filter(t -> !existing.contains(t)).toList();
+    int skipped = batch.skippedInRequest() + (batch.titles().size() - toAdd.size());
+    if (toAdd.isEmpty()) {
+      return new ChecklistBatchResponse(0, skipped, List.of());
+    }
+    if (checklistMapper.insertItems(watchId, member.companyId(), toAdd) == 0) {
+      throw new BusinessException(ErrorCode.WATCH_NOT_FOUND);
+    }
+    // 방금 넣은 제목만 새 항목이다 (기존 제목은 toAdd에서 빠졌다). findItems가 sort_order 순이라 넣은 순서가 된다.
+    Set<String> added = new HashSet<>(toAdd);
+    List<ChecklistItemResponse> items =
+        checklistMapper.findItems(watchId).stream()
+            .filter(item -> added.contains(item.title()))
+            .toList();
+    return new ChecklistBatchResponse(toAdd.size(), skipped, items);
   }
 
   /** 항목 수정. FR-PLAN-02.3 */
