@@ -5,11 +5,15 @@
 // 저장(03.13): 검사(회사명 → 사업자번호 → 업종, 오류는 모두 보이고 첫 오류 칸에 포커스) → saveProfile 한 번
 // → 성공하면 응답으로 칸을 다시 채우고 헤더 회사명을 바꾼 뒤, 주소에 from=signup이 있으면 /company/conditions로 간다.
 // 보유 면허(03.14): 칩 목록(licenses)을 처음 한 번 불러온 프로필로 채우고, 저장 때 코드만 칩 순서대로 보낸다. 성공하면 응답 licenses로 칩을 다시 채운다.
-import { onBeforeUnmount, ref, watch } from 'vue'
+// 기업 규모·직접생산확인증명서(FR-BID-06.11): 가짜 데이터가 켜졌을 때만 보이고, 서버 PUT에는 넣지 않는다.
+//   TODO(API) 서버 06.5(#831)가 생기면 saveProfile 본문에 scale·directProduction을 더하고 api/companyExtra.js를 지운다.
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
 
 import { saveProfile } from '@/api/companies'
+import { readCompanyExtra, saveCompanyExtra } from '@/api/companyExtra'
+import CompanyExtraFields from '@/components/company/CompanyExtraFields.vue'
 import LicenseField from '@/components/company/LicenseField.vue'
 import RegionField from '@/components/company/RegionField.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -20,6 +24,7 @@ import {
   readIndustry,
   splitRegion,
 } from '@/utils/companyProfileForm'
+import { USE_MOCK } from '@/utils/mockMode'
 import { validateSignupCompanyName } from '@/utils/signupRules'
 
 // 서버가 준 면허 [{ code, name }]에서 두 키만 칩으로 쓴다 (없으면 칩 없음)
@@ -52,6 +57,12 @@ const name = ref(props.profile.name ?? '')
 const businessNo = ref(formatBusinessNo(props.profile.businessNo))
 const industry = ref(props.profile.industry ?? '')
 const licenses = ref(readLicenses(props.profile.licenses))
+
+// 06.11 두 칸: 서버 키가 오면 그 값, 없으면(서버 대기) 예시 저장소 값
+const extra = USE_MOCK ? readCompanyExtra() : { scale: null, directProduction: null }
+const scale = ref(props.profile.scale ?? extra.scale)
+const directProduction = ref(props.profile.directProduction ?? extra.directProduction)
+const isOwner = computed(() => auth.member?.role === 'OWNER')
 
 // 불러온 region 원래 값 (목록을 못 불러온 채 저장하면 이 값을 그대로 보낸다, 정한 것 25번). 저장에 성공하면 응답 값으로 바뀐다.
 const originalRegion = ref(props.profile.region ?? null)
@@ -134,6 +145,14 @@ function applySaved(result) {
     province.value = split.province
     district.value = split.district
     missingRegion.value = split.missing ? originalRegion.value : null
+  }
+  if (USE_MOCK) {
+    const savedExtra = saveCompanyExtra({
+      scale: scale.value,
+      directProduction: directProduction.value,
+    })
+    scale.value = savedExtra.scale
+    directProduction.value = savedExtra.directProduction
   }
   if (auth.member) auth.setMember({ ...auth.member, companyName: result.name })
 }
@@ -290,6 +309,15 @@ defineExpose({ name, businessNo, industry, province, district, missingRegion, or
         input-id="company-licenses"
         :disabled="saving"
         @update:model-value="edit()"
+      />
+      <CompanyExtraFields
+        v-if="USE_MOCK"
+        v-model:scale="scale"
+        v-model:direct-production="directProduction"
+        class="mt-6"
+        :editable="isOwner"
+        :disabled="saving"
+        @edit="edit()"
       />
       <!-- 폼 오류는 버튼 위 한 줄. 버튼은 카드 오른쪽 아래, 「저장했어요」는 그 왼쪽 (360px는 버튼이 가로 꽉 참) -->
       <p v-if="formError" role="alert" class="text-body-2 text-error mt-4 mb-0">{{ formError }}</p>
