@@ -137,14 +137,19 @@ function goPage(next) {
 </script>
 
 <template>
-  <v-container class="py-8">
-    <h1 class="text-h5 font-weight-bold mb-2">찜한 공고</h1>
+  <div class="watch-list">
+    <!-- FR-MYPAGE-01.8 (확정 시안 C2): 제목 옆 기준 시각, 「찜한 공고 n건」, 굵은 윗선 + 줄 목록 -->
+    <div class="d-flex align-center flex-wrap ga-2 mb-2">
+      <h1 class="watch-list__title">찜한 공고</h1>
+      <v-chip v-if="ready && collectedText" size="small" variant="outlined" label>
+        {{ collectedText }}
+      </v-chip>
+    </div>
 
     <p v-if="ready" class="mb-4">
-      <span class="text-body-1">마감 가까운 순 · {{ totalCount.toLocaleString('ko-KR') }}건</span>
-      <span v-if="collectedText" class="text-caption text-medium-emphasis ml-2">
-        {{ collectedText }}
-      </span>
+      <span class="text-body-1 font-weight-bold"
+        >찜한 공고 {{ totalCount.toLocaleString('ko-KR') }}건</span
+      >
     </p>
 
     <p v-if="goneNotice" role="status" class="text-body-2 mb-4">찜이 해제된 공고예요</p>
@@ -152,7 +157,7 @@ function goPage(next) {
     <!-- 로딩: 읽기 프로그램에는 한 번만 알리고, 스켈레톤은 감춘다 -->
     <template v-if="loading">
       <div role="status">
-        <span class="d-sr-only">찜 목록을 불러오는 중이에요</span>
+        <span class="d-sr-only">찜 목록을 불러오는 중입니다</span>
       </div>
       <v-row aria-hidden="true">
         <v-col v-for="n in SKELETON_COUNT" :key="n" cols="12">
@@ -161,17 +166,17 @@ function goPage(next) {
       </v-row>
     </template>
 
-    <RetryNotice v-else-if="error" message="찜 목록을 불러오지 못했어요" @retry="retry" />
+    <RetryNotice v-else-if="error" message="찜 목록을 불러오지 못했습니다" @retry="retry" />
 
     <div v-else-if="isEmpty" class="text-center py-8">
-      <p class="text-body-1 mb-4">아직 찜한 공고가 없어요</p>
+      <p class="text-body-1 mb-4">아직 찜한 공고가 없습니다</p>
       <v-btn color="grey-darken-4" to="/bids">공고 검색으로</v-btn>
     </div>
 
     <template v-else-if="ready">
       <PreSpecLinkedBanner :items="items" />
-      <v-row>
-        <v-col v-for="item in items" :key="item.watchId" cols="12">
+      <div class="watch-list__rows">
+        <div v-for="item in items" :key="item.watchId">
           <WatchCard
             :item="item"
             :now="now"
@@ -199,9 +204,9 @@ function goPage(next) {
               <v-btn v-else size="small" variant="text" to="/plans">보드에서 보기</v-btn>
             </template>
           </WatchCard>
-        </v-col>
-      </v-row>
-      <div class="d-flex justify-center">
+        </div>
+      </div>
+      <div class="d-flex justify-center mt-6">
         <ListPagination
           v-if="showPagination"
           :page="page"
@@ -215,10 +220,22 @@ function goPage(next) {
     <ConfirmDialog
       v-model="confirmOpen"
       title="찜 해제"
-      message="찜을 해제하면 메모와 준비 체크리스트도 함께 지워져요"
+      message="찜을 해제하면 메모와 준비 체크리스트도 함께 지워집니다"
       confirm-text="해제"
       cancel-text="취소"
       @confirm="confirmUnwatch"
     />
-  </v-container>
+  </div>
 </template>
+
+<style scoped>
+.watch-list__title {
+  font-size: 1.375rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.watch-list__rows {
+  border-top: 2px solid var(--ink);
+}
+</style>

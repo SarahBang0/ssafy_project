@@ -1,3 +1,5 @@
+// FR-MYPAGE-01.8(12/08): 찜 카드가 줄이 되어 .v-card → .watch-row. 확정 시안 C1에 맞춰 제목 · 문구 · 순서만 고쳤다 (「입찰 관리」→「입찰 현황」, 「찜한 공고 진행 · N건」→「찜한 공고 진행 N건」,
+// 「입찰 보드 열기 →」→「입찰 진행 보드 열기 ›」, 「찜한 공고 · 마감순」→「· 마감 임박순」, 「전체 보기 →」→「전체 보기 ›」, 찜한 공고 구역은 두 박스 뒤로). 부르는 값 · 링크 주소는 그대로.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -84,13 +86,13 @@ describe('FR-MYPAGE-01.2 ② 찜한 공고 [6]', () => {
       '전부 포기',
       [watchItem(1, { gaveUpAt: '2026-12-01T09:00:00+09:00' }), watchItem(2, { gaveUpAt: 'x' })],
     ],
-  ])('[6] %s이면 빈 문구 한 줄이고 제목·「전체 보기 →」는 둔다', async (_name, items) => {
+  ])('[6] %s이면 빈 문구 한 줄이고 제목·「전체 보기 ›」는 둔다', async (_name, items) => {
     await mountWith(items)
 
     expect(watches().text()).toContain(EMPTY_TEXT)
     expect(titles()).toEqual([])
-    expect(watches().find('h2').text()).toBe('찜한 공고 · 마감순')
-    expect(buttonTexts()).toContain('전체 보기 →')
+    expect(watches().find('h2').text()).toBe('찜한 공고 · 마감 임박순')
+    expect(buttonTexts()).toContain('전체 보기 ›')
   })
 
   it('[6] gaveUpAt이 없는 키(undefined)여도 진행 중으로 본다', async () => {
@@ -120,7 +122,7 @@ describe('FR-MYPAGE-01.2 ② 찜한 공고 [6]', () => {
   it('[6] 취소공고(canceled, closed false)도 보이고 「취소됨」 칩이 있으며 D-day 칩은 없다', async () => {
     await mountWith([watchItem(1, { canceled: true })])
 
-    const card = watches().find('.v-card')
+    const card = watches().find('.watch-row')
     expect(card.findAll('[data-testid="watch-chip"]').map((c) => c.text())).toEqual([
       '취소됨',
       '보드: 공고',
@@ -128,12 +130,12 @@ describe('FR-MYPAGE-01.2 ② 찜한 공고 [6]', () => {
     expect(card.find('[data-testid="dday-chip"]').exists()).toBe(false)
   })
 
-  it('[6] 「전체 보기 →」 링크가 /me/watches로 간다', async () => {
+  it('[6] 「전체 보기 ›」 링크가 /me/watches로 간다', async () => {
     await mountWith([watchItem(1)])
 
     const link = watches()
       .findAll('a')
-      .find((a) => a.text() === '전체 보기 →')
+      .find((a) => a.text() === '전체 보기 ›')
     expect(link.attributes('href')).toBe('/me/watches')
   })
 
@@ -163,7 +165,7 @@ describe('FR-MYPAGE-01.2 ② 읽기 전용 카드 [7][8]', () => {
   it('[8] 카드 actions는 「보드에서 보기」(/plans) 버튼 하나뿐이다', async () => {
     await mountWith([watchItem(1), watchItem(2)])
 
-    const cards = watches().findAll('.v-card')
+    const cards = watches().findAll('.watch-row')
     expect(cards).toHaveLength(2)
     for (const card of cards) {
       const board = card.findAll('a').filter((a) => a.text() === '보드에서 보기')
