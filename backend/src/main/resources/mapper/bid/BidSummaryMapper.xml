@@ -12,4 +12,9 @@
     INSERT IGNORE INTO bid_summary (bid_no, bid_ord, lines_json, made_at)
     VALUES (#{bidNo}, #{bidOrd}, #{linesJson}, #{madeAt})
   </insert>
+
+  <select id="find" resultType="com.ssafy.bidalarm.bid.domain.BidSummaryRow">
+    SELECT bid_no AS bidNo, bid_ord AS bidOrd, lines_json AS linesJson, made_at AS madeAt
+    FROM bid_summary WHERE 1 = 0
+  </select>
 </mapper>
