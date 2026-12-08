@@ -1,9 +1,11 @@
 package com.ssafy.bidalarm.plan.service;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.exception.BusinessException;
 import com.ssafy.bidalarm.global.exception.ErrorCode;
 import com.ssafy.bidalarm.plan.dto.ChecklistAddRequest;
+import com.ssafy.bidalarm.plan.dto.ChecklistBatchResponse;
 import com.ssafy.bidalarm.plan.dto.ChecklistItemInsert;
 import com.ssafy.bidalarm.plan.dto.ChecklistItemResponse;
 import com.ssafy.bidalarm.plan.dto.ChecklistResponse;
@@ -45,6 +47,17 @@ public class ChecklistService {
       throw new BusinessException(ErrorCode.WATCH_NOT_FOUND);
     }
     return saved;
+  }
+
+  /** 공고 찜에 항목 여러 개 추가. FR-PLAN-06.2 */
+  public ChecklistBatchResponse addBatchToBid(AuthMember member, String bidNo, JsonNode titles) {
+    throw new UnsupportedOperationException("FR-PLAN-06.2 미구현");
+  }
+
+  /** 사전규격 찜에 항목 여러 개 추가. FR-PLAN-06.2 */
+  public ChecklistBatchResponse addBatchToPreSpec(
+      AuthMember member, String preSpecNo, JsonNode titles) {
+    throw new UnsupportedOperationException("FR-PLAN-06.2 미구현");
   }
 
   /** 항목 수정. FR-PLAN-02.3 */
