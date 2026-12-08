@@ -66,8 +66,8 @@ describe('FR-PRESPEC-02 준비할 것 미리보기', () => {
 
     const cells = wrapper.findAll('tbody tr').map((tr) => tr.findAll('td').map((td) => td.text()))
     expect(cells).toEqual([
-      ['', '제출 서류', '제안서', '12쪽'],
-      ['', '수행 실적', '유사 실적 1건', '-'],
+      ['제출 서류', '제안서', '12쪽'],
+      ['수행 실적', '유사 실적 1건', '-'],
     ])
     expect(wrapper.text()).toContain('1개')
   })
@@ -87,6 +87,15 @@ describe('FR-PRESPEC-02 준비할 것 미리보기', () => {
     expect(wrapper.findAll('tbody tr')).toHaveLength(2)
   })
 
+  it('2차 기본값: 체크박스와 「체크리스트에 담기」를 숨긴다 (FR-PLAN-06 미정)', async () => {
+    get.mockResolvedValue(saved)
+    await mountChecklist({ watched: true })
+
+    expect(wrapper.findAll('tbody tr')).toHaveLength(2)
+    expect(wrapper.find('input[type="checkbox"]').exists()).toBe(false)
+    expect(wrapper.find('.prep__add').exists()).toBe(false)
+  })
+
   it('찜한 사전규격이면 고른 항목을 보드 카드 체크리스트에 담는다', async () => {
     get.mockImplementation((url) =>
       Promise.resolve(
@@ -96,7 +105,7 @@ describe('FR-PRESPEC-02 준비할 것 미리보기', () => {
       ),
     )
     post.mockResolvedValue({})
-    await mountChecklist({ watched: true })
+    await mountChecklist({ watched: true, canAddToChecklist: true })
     await wrapper.find('input[type="checkbox"]').setValue(true)
     await click('.prep__add')
 
@@ -107,7 +116,7 @@ describe('FR-PRESPEC-02 준비할 것 미리보기', () => {
 
   it('찜하지 않았으면 담지 않고 안내를 보인다', async () => {
     get.mockResolvedValue(saved)
-    await mountChecklist()
+    await mountChecklist({ canAddToChecklist: true })
     await wrapper.find('input[type="checkbox"]').setValue(true)
     await click('.prep__add')
 

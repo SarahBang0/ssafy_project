@@ -9,8 +9,10 @@ import CompanySideNav from '@/components/follow/CompanySideNav.vue'
 import PageBody from '@/components/ui/PageBody.vue'
 import UiEmpty from '@/components/ui/UiEmpty.vue'
 import UiMockNote from '@/components/ui/UiMockNote.vue'
+import UiNotReady from '@/components/ui/UiNotReady.vue'
 import UiSortSelect from '@/components/ui/UiSortSelect.vue'
 import UiTabs from '@/components/ui/UiTabs.vue'
+import { USE_MOCK } from '@/utils/mockMode'
 
 const SORT_OPTIONS = [
   { value: 'recent', label: '최근순' },
@@ -29,6 +31,7 @@ const following = shallowRef(null)
 const followers = shallowRef(null)
 
 onMounted(async () => {
+  if (!USE_MOCK) return // 가짜 데이터를 끈 배포에서는 「준비 중입니다」 (utils/mockMode.js)
   const [mine, theirs] = await Promise.all([getMyFollowing(), getMyFollowers()])
   following.value = mine.items
   followers.value = theirs.items
@@ -51,23 +54,26 @@ const items = computed(() => {
     </template>
 
     <h1 class="text-h5 font-weight-bold mb-3">관심 기업</h1>
-    <UiMockNote />
-    <UiTabs v-model="tab" :tabs="tabs" label="관심 기업 구분">
-      <template #end>
-        <UiSortSelect v-model="sort" :options="SORT_OPTIONS" />
-      </template>
-    </UiTabs>
+    <UiNotReady v-if="!USE_MOCK" />
+    <template v-else>
+      <UiMockNote />
+      <UiTabs v-model="tab" :tabs="tabs" label="관심 기업 구분">
+        <template #end>
+          <UiSortSelect v-model="sort" :options="SORT_OPTIONS" />
+        </template>
+      </UiTabs>
 
-    <template v-if="items">
-      <UiEmpty
-        v-if="items.length === 0"
-        :message="tab === 'following' ? '팔로우한 회사가 없습니다' : '팔로워가 없습니다'"
-      />
-      <ul v-else class="follow-list">
-        <li v-for="company in items" :key="`${tab}-${company.companyId}`">
-          <CompanyRow :company="company" show-latest-post confirm-unfollow mock />
-        </li>
-      </ul>
+      <template v-if="items">
+        <UiEmpty
+          v-if="items.length === 0"
+          :message="tab === 'following' ? '팔로우한 회사가 없습니다' : '팔로워가 없습니다'"
+        />
+        <ul v-else class="follow-list">
+          <li v-for="company in items" :key="`${tab}-${company.companyId}`">
+            <CompanyRow :company="company" show-latest-post confirm-unfollow mock />
+          </li>
+        </ul>
+      </template>
     </template>
   </PageBody>
 </template>
