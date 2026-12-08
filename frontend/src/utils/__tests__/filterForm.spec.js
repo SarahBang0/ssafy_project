@@ -7,6 +7,7 @@ import { readFilterForm } from '../filterForm.js'
 const EMPTY = { agency: '', minPrice: '', maxPrice: '', closeFrom: '', closeTo: '', category: '' }
 const read = (fields = {}) => readFilterForm({ ...EMPTY, ...fields })
 
+// FR-BID-02.24: 예산 형식 오류 문구가 하십시오체 「숫자만 입력하십시오」로 바뀌어 기대 글자만 고침 (검증 동작은 그대로).
 describe('readFilterForm (FR-BID-02.12)', () => {
   it('[1] 모든 칸이 비면 값 없음·오류 없음·적용 가능이다 (키 자체가 없다)', () => {
     expect(read()).toStrictEqual({ values: {}, errors: {}, canApply: true })
@@ -59,29 +60,29 @@ describe('readFilterForm (FR-BID-02.12)', () => {
   })
 
   it.each([['abc'], ['-1'], ['1.5'], ['1원']])(
-    '[6] 최소 예산 %j는 최소 칸 오류 「숫자만 입력해 주세요」다 (최대 칸은 오류 없음)',
+    '[6] 최소 예산 %j는 최소 칸 오류 「숫자만 입력하십시오」다 (최대 칸은 오류 없음)',
     (input) => {
       const result = read({ minPrice: input })
 
-      expect(result.errors).toStrictEqual({ minPrice: '숫자만 입력해 주세요' })
+      expect(result.errors).toStrictEqual({ minPrice: '숫자만 입력하십시오' })
       expect(result.values).toStrictEqual({})
       expect(result.canApply).toBe(false)
     },
   )
 
   it.each([['abc'], ['-1'], ['1.5']])(
-    '[6] 최대 예산 %j는 최대 칸 오류 「숫자만 입력해 주세요」다 (최소 칸은 오류 없음)',
+    '[6] 최대 예산 %j는 최대 칸 오류 「숫자만 입력하십시오」다 (최소 칸은 오류 없음)',
     (input) => {
       const result = read({ maxPrice: input })
 
-      expect(result.errors).toStrictEqual({ maxPrice: '숫자만 입력해 주세요' })
+      expect(result.errors).toStrictEqual({ maxPrice: '숫자만 입력하십시오' })
       expect(result.canApply).toBe(false)
     },
   )
 
   it('[6] 안전한 정수를 넘는 예산은 읽지 못해 형식 오류다', () => {
     expect(read({ maxPrice: '9007199254740993' }).errors).toStrictEqual({
-      maxPrice: '숫자만 입력해 주세요',
+      maxPrice: '숫자만 입력하십시오',
     })
   })
 
@@ -103,7 +104,7 @@ describe('readFilterForm (FR-BID-02.12)', () => {
 
   it('[7] 한쪽이 읽지 못하면 쌍 오류 없이 그 칸 오류만 있다', () => {
     expect(read({ minPrice: 'abc', maxPrice: '1000' }).errors).toStrictEqual({
-      minPrice: '숫자만 입력해 주세요',
+      minPrice: '숫자만 입력하십시오',
     })
   })
 

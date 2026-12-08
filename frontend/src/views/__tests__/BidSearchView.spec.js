@@ -658,3 +658,82 @@ describe('BidSearchView (FR-BID-02.21)', () => {
     expect(wrapper.find('.v-select__selection').text()).toBe('교육서비스')
   })
 })
+
+// FR-BID-02.24: 체크 칸 바로 적용 · 적용해도 펼친 채. 주소 · 뒤로 가기 · 칩 · 첫 쪽 동작은 그대로인지 화면 전체로 본다.
+describe('BidSearchView 체크 칸 바로 적용 (FR-BID-02.24)', () => {
+  const checkbox = (id) => wrapper.find(`input#${id}`)
+  const expandToggle = () =>
+    wrapper.findAll('button[aria-controls]').find((b) => ['접기', '펼치기'].includes(b.text()))
+  const chipsText = () => wrapper.find('[data-testid="filter-chips"]').text()
+  const START = '/bids?keyword=시스템&agency=조달청&sort=price&page=3'
+
+  async function checkNegotiationWithDraft() {
+    await mountAt(START)
+    await answer(0, body({ totalCount: 100, page: 3 }))
+    await expandToggle().trigger('click')
+    await agencyInput().setValue('행정안전부')
+    await checkbox('filter-negotiation').setValue(true)
+    await settle()
+  }
+
+  it('[1][3] 협상을 누르면 바로 검색하고 첫 쪽으로 간다. 적용 안 한 수요기관 글자는 보내지 않고 칸에 남는다', async () => {
+    await checkNegotiationWithDraft()
+
+    expect(searchBids).toHaveBeenCalledTimes(2)
+    expect(calls()[1]).toEqual({
+      keyword: '시스템',
+      agency: '조달청',
+      negotiation: true,
+      sort: 'price',
+      page: 1,
+    })
+    expect(url()).toBe('/bids?keyword=시스템&agency=조달청&negotiation=true&sort=price')
+    expect(agencyInput().element.value).toBe('행정안전부')
+    expect(checkbox('filter-negotiation').element.checked).toBe(true)
+  })
+
+  it('[1] 마감 지난 공고 포함을 누르면 includeClosed만 더해 바로 검색한다', async () => {
+    await mountAt('/bids?keyword=a')
+
+    await checkbox('filter-include-closed').setValue(true)
+    await settle()
+
+    expect(calls()[1]).toEqual({ keyword: 'a', includeClosed: true, sort: 'latest', page: 1 })
+    expect(url()).toBe('/bids?keyword=a&includeClosed=true')
+  })
+
+  it('[2] 체크 칸 · 「적용」을 눌러도 조건 칸은 펼친 채다', async () => {
+    await checkNegotiationWithDraft()
+    expect(expandToggle().attributes('aria-expanded')).toBe('true')
+
+    await clickButton('적용')
+
+    expect(url()).toBe('/bids?keyword=시스템&agency=행정안전부&negotiation=true&sort=price')
+    expect(expandToggle().attributes('aria-expanded')).toBe('true')
+    expect(agencyInput().isVisible()).toBe(true)
+  })
+
+  it('[3] 뒤로 가면 앞 주소 · 쪽으로 돌아가 다시 부르고 체크 칸이 꺼진다', async () => {
+    await checkNegotiationWithDraft()
+
+    await goBack()
+
+    expect(url()).toBe(START)
+    expect(calls()[2]).toEqual({ keyword: '시스템', agency: '조달청', sort: 'price', page: 3 })
+    expect(checkbox('filter-negotiation').element.checked).toBe(false)
+  })
+
+  it('[3] 「접기」를 누르면 칩에 협상이 보이고, 칩 ×로 빼면 첫 쪽으로 다시 검색한다', async () => {
+    await checkNegotiationWithDraft()
+
+    await expandToggle().trigger('click')
+    expect(chipsText()).toContain('수요기관: 조달청')
+    expect(chipsText()).toContain('협상에 의한 계약만')
+
+    await wrapper.find('button[aria-label="협상에 의한 계약만 조건 빼기"]').trigger('click')
+    await settle()
+
+    expect(url()).toBe('/bids?keyword=시스템&agency=조달청&sort=price')
+    expect(calls().at(-1)).toEqual({ keyword: '시스템', agency: '조달청', sort: 'price', page: 1 })
+  })
+})

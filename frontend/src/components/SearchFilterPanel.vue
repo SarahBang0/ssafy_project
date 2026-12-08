@@ -8,7 +8,9 @@ import { readFilterForm } from '@/utils/filterForm'
 // FR-BID-02.12 필터 패널의 입력 칸·칸별 검증, FR-BID-02.13 적용·초기화·포함 토글·접기.
 // FR-BID-02.22 (확정 시안 B1 · 312:3838): 「조건 검색」 줄의 「접기」/「펼치기」가 모든 폭에서 칸을 접고 편다.
 // 처음에는 적용한 조건이 없으면 펼치고 있으면 접는다. 접혀 있으면 적용한 조건이 칩으로 보이고, 칩의 ×는 그 조건만 뺀 필터를 apply로 올린다.
-// 칸 글자·토글은 「적용」·「초기화」를 누를 때만 `apply`로 올린다 (BID.md FR-BID-02 정한 것 23번 ㉠).
+// 칸 글자는 「적용」·「초기화」를 누를 때만 `apply`로 올린다 (BID.md FR-BID-02 정한 것 23번 ㉠).
+// FR-BID-02.24: 두 체크 칸(협상 · 마감 지난 공고 포함)은 누르면 바로 올린다. 올리는 값은 지금 적용한 필터에 그 칸만 바꾼 것이라
+// 「적용」을 안 누른 칸 글자는 보내지 않고, 칸에서 지우지도 않는다. 「적용」 · 「초기화」를 눌러도 접지 않는다 (「접기」만 접는다).
 const props = defineProps({
   // 현재 적용된 필터 값 (02.8 검색 조건의 일부). 바뀌면 칸을 그 값으로 다시 채운다.
   filter: { type: Object, default: () => ({}) },
@@ -38,10 +40,23 @@ function toForm(filter) {
   }
 }
 
+const TOGGLE_KEYS = ['negotiation', 'includeClosed']
+
 const form = reactive(toForm(props.filter))
+// 적용한 필터에서 체크 칸만 바뀌었으면(02.24 바로 적용 · 체크 칸 칩 ×) 체크 칸만 맞추고 입력 중인 칸 글자는 둔다.
+// 다른 칸이 바뀌었으면(뒤로 가기 · 적용 · 초기화 · 칩 ×) 모든 칸을 그 값으로 다시 채운다.
 watch(
   () => props.filter,
-  (filter) => Object.assign(form, toForm(filter)),
+  (filter, previous = {}) => {
+    const next = toForm(filter)
+    const keys = new Set([...Object.keys(filter), ...Object.keys(previous)])
+    const onlyToggles = [...keys].every(
+      (key) => TOGGLE_KEYS.includes(key) || filter[key] === previous[key],
+    )
+    if (!onlyToggles) return Object.assign(form, next)
+    form.negotiation = next.negotiation
+    form.includeClosed = next.includeClosed
+  },
   { deep: true },
 )
 
@@ -53,18 +68,27 @@ const chips = computed(() => toFilterChips(props.filter))
 const expanded = ref(chips.value.length === 0)
 const showBody = computed(() => expanded.value)
 
+// 지금 적용한 필터 (두 체크 칸은 늘 true/false)
+const appliedFilter = () => ({
+  ...props.filter,
+  negotiation: props.filter.negotiation === true,
+  includeClosed: props.filter.includeClosed === true,
+})
+
 // 칩 하나 빼기: 지금 적용한 필터에서 그 칩의 칸만 지워 올린다 (토글은 false)
 function removeChip(chip) {
-  const next = {
-    ...props.filter,
-    negotiation: props.filter.negotiation === true,
-    includeClosed: props.filter.includeClosed === true,
-  }
+  const next = appliedFilter()
   for (const key of chip.keys) {
     if (key === 'negotiation' || key === 'includeClosed') next[key] = false
     else delete next[key]
   }
   emit('apply', next)
+}
+
+// 체크 칸 하나를 누르면 바로 올린다 (02.24). 다른 칸은 적용한 값 그대로라 오류가 있어도 올린다.
+function toggleNow(key, value) {
+  form[key] = value === true
+  emit('apply', { ...appliedFilter(), [key]: value === true })
 }
 
 function apply() {
@@ -74,14 +98,12 @@ function apply() {
     negotiation: form.negotiation,
     includeClosed: form.includeClosed,
   })
-  expanded.value = false
 }
 
 // 이미 비어 있어도 올린다 (같은 조건이면 이동할지는 02.17이 정한다)
 function reset() {
   Object.assign(form, toForm({}))
   emit('apply', { negotiation: false, includeClosed: false })
-  expanded.value = false
 }
 
 // 적용 가능 여부와 읽은 값 (칸만, 토글은 form에 있다)
@@ -247,8 +269,9 @@ defineExpose({
       <div class="d-flex flex-wrap align-center ga-2 mt-2">
         <v-checkbox
           id="filter-negotiation"
-          v-model="form.negotiation"
+          :model-value="form.negotiation"
           label="협상에 의한 계약만"
+          @update:model-value="toggleNow('negotiation', $event)"
           color="grey-darken-4"
           density="compact"
           hide-details
@@ -256,8 +279,9 @@ defineExpose({
         />
         <v-checkbox
           id="filter-include-closed"
-          v-model="form.includeClosed"
+          :model-value="form.includeClosed"
           label="마감 지난 공고 포함"
+          @update:model-value="toggleNow('includeClosed', $event)"
           color="grey-darken-4"
           density="compact"
           hide-details
