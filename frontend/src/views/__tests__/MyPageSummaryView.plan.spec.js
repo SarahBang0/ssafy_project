@@ -113,9 +113,10 @@ describe('FR-MYPAGE-01.2 ① 찜한 공고 진행 [5]', () => {
 
     expect(barActive()).toEqual(['false', 'true', 'false', 'false', 'true'])
     const bars = plan().findAll('[data-testid="plan-bar"]')
-    expect(bars[1].classes()).toContain('bg-grey-darken-4')
-    expect(bars[0].classes()).toContain('bg-grey-lighten-2')
-    expect(bars[0].classes()).not.toContain('bg-grey-darken-4')
+    // FR-MYPAGE-01.10 (디자인 시안 v2): 진한 막대가 검정(bg-grey-darken-4)에서 청록(summary-plan__bar--on)으로 바뀌어 클래스 이름을 고침
+    expect(bars[1].classes()).toContain('summary-plan__bar--on')
+    expect(bars[0].classes()).toContain('summary-plan__bar--off')
+    expect(bars[0].classes()).not.toContain('summary-plan__bar--on')
   })
 
   it('[5] 비어 있으면 막대 5개가 모두 연한 표시다', async () => {

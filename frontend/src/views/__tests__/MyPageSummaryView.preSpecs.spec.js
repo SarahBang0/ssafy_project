@@ -46,7 +46,8 @@ describe('FR-MYPAGE-01.3 사전규격 줄 [4]', () => {
 
     wrapper = await mountSummary()
 
-    expect(rows().map((r) => r.find('.text-subtitle-2').text())).toEqual([
+    // FR-MYPAGE-01.10 (디자인 시안 v2): 줄 제목 글자 클래스가 text-subtitle-2에서 summary-box__row-title(1440 두 단계 크기)로 바뀌어 고침
+    expect(rows().map((r) => r.find('.summary-box__row-title').text())).toEqual([
       '사전규격 3',
       '사전규격 1',
       '사전규격 2',
@@ -137,7 +138,8 @@ describe('FR-MYPAGE-01.3 사전규격 줄 [4]', () => {
     for (const link of links) {
       expect(link.attributes('href')).toBe('/recommended/pre-specs')
     }
-    expect(links[2].text()).toBe('사전규격 전체 보기 →')
+    // FR-MYPAGE-01.10 (디자인 시안 v2): 링크 끝 화살표가 → 에서 › 로 바뀌어 고침. 주소 확인은 그대로다
+    expect(links[2].text()).toBe('사전규격 전체 보기 ›')
   })
 
   it('[4] 서버가 4건 이상 줘도 줄을 자르지 않는다 (서버가 3건까지)', async () => {

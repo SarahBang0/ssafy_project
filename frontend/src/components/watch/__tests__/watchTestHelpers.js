@@ -1,10 +1,11 @@
+// FR-MYPAGE-01.10 (디자인 시안 v2): 입찰 관리(찜 · 보드 · 요약) 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { expect, vi } from 'vitest'
 
 import { useAuthStore } from '@/stores/auth'
 
 // FR-WATCH-01.7 화면 테스트가 같이 쓰는 도우미 (spec 파일이 아니라 모으지 않는다).
 
-export const LOGIN_DIALOG_TITLE = '로그인하면 찜할 수 있어요'
+export const LOGIN_DIALOG_TITLE = '로그인하면 찜할 수 있습니다'
 
 export function deferred() {
   let resolve

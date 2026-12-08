@@ -1,3 +1,4 @@
+// FR-MYPAGE-01.10 (디자인 시안 v2): 입찰 관리(찜 · 보드 · 요약) 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -232,7 +233,7 @@ describe('PlanCardDialog 불러오기 (FR-PLAN-02.8)', () => {
     loads[0].reject(apiError(500))
     await flushPromises()
 
-    expect(dialogText()).toContain('체크리스트를 불러오지 못했어요')
+    expect(dialogText()).toContain('체크리스트를 불러오지 못했습니다')
     await click(button('다시 시도'))
 
     expect(getChecklist).toHaveBeenCalledTimes(2)
@@ -240,12 +241,12 @@ describe('PlanCardDialog 불러오기 (FR-PLAN-02.8)', () => {
     expect(checkboxes()).toHaveLength(4)
   })
 
-  it('[3] 404면 다시 시도 없이 「찾을 수 없는 카드예요」만 보인다', async () => {
+  it('[3] 404면 다시 시도 없이 「찾을 수 없는 카드입니다」만 보인다', async () => {
     await mountDialog({ answerLoad: false })
     loads[0].reject(apiError(404))
     await flushPromises()
 
-    expect(dialogText()).toContain('찾을 수 없는 카드예요')
+    expect(dialogText()).toContain('찾을 수 없는 카드입니다')
     expect(button('다시 시도')).toBeUndefined()
     expect(dialogText()).not.toContain('불러오지 못했어요')
   })
@@ -291,7 +292,7 @@ describe('PlanCardDialog 체크 (FR-PLAN-02.8)', () => {
     expect(messageOf('가격 결정').textContent.trim()).toBe('')
   })
 
-  it('[6] 실패하면 체크와 카드 값을 되돌리고 그 항목 옆에 「저장하지 못했어요」가 뜬다', async () => {
+  it('[6] 실패하면 체크와 카드 값을 되돌리고 그 항목 옆에 「저장하지 못했습니다」가 뜬다', async () => {
     await mountDialog()
     await click(checkbox('가격 결정'))
 
@@ -303,12 +304,12 @@ describe('PlanCardDialog 체크 (FR-PLAN-02.8)', () => {
       [7, 1],
       [7, -1],
     ])
-    expect(messageOf('가격 결정').textContent.trim()).toBe('저장하지 못했어요')
+    expect(messageOf('가격 결정').textContent.trim()).toBe('저장하지 못했습니다')
     expect(messageOf('가격 결정').getAttribute('aria-live')).toBe('polite')
     expect(messageOf('투찰').textContent.trim()).toBe('')
   })
 
-  it('[6] 404면 「찾을 수 없는 항목이에요」, 네트워크 오류 같은 기타는 「저장하지 못했어요」다', async () => {
+  it('[6] 404면 「찾을 수 없는 항목입니다」, 네트워크 오류 같은 기타는 「저장하지 못했습니다」다', async () => {
     await mountDialog()
     await click(checkbox('가격 결정'))
     await click(checkbox('투찰'))
@@ -317,8 +318,8 @@ describe('PlanCardDialog 체크 (FR-PLAN-02.8)', () => {
     updates[1].reject(new Error('network'))
     await flushPromises()
 
-    expect(messageOf('가격 결정').textContent.trim()).toBe('찾을 수 없는 항목이에요')
-    expect(messageOf('투찰').textContent.trim()).toBe('저장하지 못했어요')
+    expect(messageOf('가격 결정').textContent.trim()).toBe('찾을 수 없는 항목입니다')
+    expect(messageOf('투찰').textContent.trim()).toBe('저장하지 못했습니다')
   })
 
   it('[6] 그 항목을 다시 누르면 그 항목 문구만 사라지고 다른 항목 문구는 남는다', async () => {
@@ -332,7 +333,7 @@ describe('PlanCardDialog 체크 (FR-PLAN-02.8)', () => {
     await click(checkbox('가격 결정'))
 
     expect(messageOf('가격 결정').textContent.trim()).toBe('')
-    expect(messageOf('투찰').textContent.trim()).toBe('찾을 수 없는 항목이에요')
+    expect(messageOf('투찰').textContent.trim()).toBe('찾을 수 없는 항목입니다')
   })
 
   it('[7] 같은 항목이 요청 중이면 다시 눌러도 요청도 상태 변화도 없다', async () => {

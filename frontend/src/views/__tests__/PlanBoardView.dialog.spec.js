@@ -1,3 +1,4 @@
+// FR-MYPAGE-01.10 (디자인 시안 v2): 입찰 관리(찜 · 보드 · 요약) 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -246,7 +247,7 @@ describe('PlanBoardView 카드 대화상자 PC (FR-PLAN-02.8)', () => {
     expect(
       checkbox('가격 결정').closest('li').querySelector('[data-testid="checklist-message"]')
         .textContent,
-    ).toContain('저장하지 못했어요')
+    ).toContain('저장하지 못했습니다')
   })
 
   it('[6] 대화상자를 닫은 뒤 체크 요청이 실패해도 보드 카드 n/m은 되돌아간다', async () => {

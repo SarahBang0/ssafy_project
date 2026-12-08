@@ -1,3 +1,4 @@
+// FR-MYPAGE-01.10 (디자인 시안 v2): 입찰 관리(찜 · 보드 · 요약) 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 
@@ -138,11 +139,11 @@ describe('usePlanBoard.move (FR-PLAN-01.10)', () => {
   })
 
   it.each([
-    ['404', apiError(404, 'WATCH_NOT_FOUND'), '찾을 수 없는 카드예요'],
-    ['409 WATCH_GAVE_UP', apiError(409, 'WATCH_GAVE_UP'), '포기한 카드예요'],
-    ['500', apiError(500, 'INTERNAL_ERROR'), '단계를 옮기지 못했어요'],
-    ['다른 코드의 409', apiError(409, 'OTHER'), '단계를 옮기지 못했어요'],
-    ['네트워크 오류', new Error('Network Error'), '단계를 옮기지 못했어요'],
+    ['404', apiError(404, 'WATCH_NOT_FOUND'), '찾을 수 없는 카드입니다'],
+    ['409 WATCH_GAVE_UP', apiError(409, 'WATCH_GAVE_UP'), '포기한 카드입니다'],
+    ['500', apiError(500, 'INTERNAL_ERROR'), '단계를 옮기지 못했습니다'],
+    ['다른 코드의 409', apiError(409, 'OTHER'), '단계를 옮기지 못했습니다'],
+    ['네트워크 오류', new Error('Network Error'), '단계를 옮기지 못했습니다'],
   ])('[4] %s 실패는 그 카드의 message를 「%s」로 한다', async (_name, failure, text) => {
     const state = await loaded()
 
@@ -160,14 +161,14 @@ describe('usePlanBoard.move (FR-PLAN-01.10)', () => {
     await fail(0, apiError(404, 'WATCH_NOT_FOUND'))
     await fail(1, apiError(500, 'INTERNAL_ERROR'))
     expect(state.messages.value).toEqual({
-      2: '찾을 수 없는 카드예요',
-      4: '단계를 옮기지 못했어요',
+      2: '찾을 수 없는 카드입니다',
+      4: '단계를 옮기지 못했습니다',
     })
 
     state.move(byId(state, 2), 'NOTICE')
 
     expect(state.messages.value[2]).toBeUndefined()
-    expect(state.messages.value[4]).toBe('단계를 옮기지 못했어요')
+    expect(state.messages.value[4]).toBe('단계를 옮기지 못했습니다')
   })
 
   it('[5] 같은 카드가 요청 중이면 move를 무시한다 (요청·위치 변화 없음)', async () => {

@@ -44,7 +44,7 @@ const showing = computed(() => props.status === 'ready' && props.data !== null)
 
     <template v-if="status === 'error'">
       <RetryNotice
-        message="찜한 공고 진행을 불러오지 못했어요"
+        message="찜한 공고 진행을 불러오지 못했습니다"
         :retrying="retrying"
         @retry="emit('retry')"
       />
@@ -52,7 +52,7 @@ const showing = computed(() => props.status === 'ready' && props.data !== null)
 
     <template v-else-if="!showing">
       <div role="status">
-        <span class="d-sr-only">찜한 공고 진행을 불러오는 중이에요</span>
+        <span class="d-sr-only">찜한 공고 진행을 불러오는 중입니다</span>
       </div>
       <v-skeleton-loader boilerplate type="text" color="transparent" aria-hidden="true" />
     </template>
@@ -71,7 +71,7 @@ const showing = computed(() => props.status === 'ready' && props.data !== null)
           :data-active="stage.count >= 1 ? 'true' : 'false'"
           :class="[
             'summary-plan__bar',
-            stage.count >= 1 ? 'bg-grey-darken-4' : 'bg-grey-lighten-2',
+            stage.count >= 1 ? 'summary-plan__bar--on' : 'summary-plan__bar--off',
           ]"
         />
         <p class="summary-plan__text">
@@ -98,7 +98,7 @@ const showing = computed(() => props.status === 'ready' && props.data !== null)
 }
 
 .summary-plan__title {
-  font-size: 1.125rem;
+  font-size: var(--fs-section);
   font-weight: 700;
   color: var(--ink);
 }
@@ -109,22 +109,33 @@ const showing = computed(() => props.status === 'ready' && props.data !== null)
 
 .summary-plan__cell {
   overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-md);
   background: var(--white);
+  box-shadow: var(--shadow-card);
 }
 
-.summary-plan__cell--empty {
-  background: var(--bg);
+/* 디자인 시안 v2 C1: 0건 칸은 숫자를 옅게 */
+.summary-plan__cell--empty .summary-plan__stage-count {
+  color: var(--placeholder);
 }
 
+/* 위 얇은 막대: 1건 이상이면 청록, 0건은 옅은 회색 */
 .summary-plan__bar {
   height: 3px;
 }
 
+.summary-plan__bar--on {
+  background: var(--accent);
+}
+
+.summary-plan__bar--off {
+  background: var(--line);
+}
+
 .summary-plan__text {
-  padding: 10px 14px 12px;
-  font-size: 0.8125rem;
+  padding: 12px 16px 14px;
+  font-size: var(--fs-meta);
   color: var(--sub);
 }
 
@@ -135,7 +146,7 @@ const showing = computed(() => props.status === 'ready' && props.data !== null)
 .summary-plan__stage-count {
   display: block;
   margin-top: 4px;
-  font-size: 1.375rem;
+  font-size: var(--fs-score);
   font-weight: 700;
   color: var(--ink);
 }

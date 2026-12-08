@@ -31,10 +31,10 @@ const emit = defineEmits(['retry'])
 
 const SKELETON_COUNT = 3
 const EMPTY_TEXTS = {
-  pending: '확인하는 중이에요',
-  failed: '표시할 사전규격이 없어요',
-  empty: '조건을 저장하면 보여요',
-  has: '조건에 맞는 사전규격이 없어요',
+  pending: '확인하는 중입니다',
+  failed: '표시할 사전규격이 없습니다',
+  empty: '조건을 저장하면 보입니다',
+  has: '조건에 맞는 사전규격이 없습니다',
 }
 
 const showing = computed(() => props.status === 'ready' && props.data !== null)
@@ -52,7 +52,7 @@ const emptyText = computed(() => EMPTY_TEXTS[props.conditionsState])
 <template>
   <section data-testid="summary-pre-specs" class="summary-box pa-4 h-100">
     <div class="d-flex align-center flex-wrap ga-2 mb-3">
-      <h2 class="text-h6 font-weight-bold">곧 나올 사전규격</h2>
+      <h2 class="summary-box__title">곧 나올 사전규격</h2>
       <v-chip
         v-if="collectedText"
         data-testid="pre-specs-collected-at"
@@ -65,14 +65,14 @@ const emptyText = computed(() => EMPTY_TEXTS[props.conditionsState])
 
     <RetryNotice
       v-if="status === 'error'"
-      message="사전규격을 불러오지 못했어요"
+      message="사전규격을 불러오지 못했습니다"
       :retrying="retrying"
       @retry="emit('retry')"
     />
 
     <template v-else-if="!showing">
       <div role="status">
-        <span class="d-sr-only">사전규격을 불러오는 중이에요</span>
+        <span class="d-sr-only">사전규격을 불러오는 중입니다</span>
       </div>
       <div aria-hidden="true">
         <v-skeleton-loader v-for="n in SKELETON_COUNT" :key="n" type="list-item-two-line" />
@@ -88,8 +88,8 @@ const emptyText = computed(() => EMPTY_TEXTS[props.conditionsState])
             class="summary-box__link d-flex align-center justify-space-between ga-3 py-3"
           >
             <span class="summary-box__main">
-              <span class="d-block text-subtitle-2 font-weight-bold">{{ item.title }}</span>
-              <span class="d-block text-caption text-medium-emphasis">
+              <span class="d-block summary-box__row-title">{{ item.title }}</span>
+              <span class="d-block summary-box__row-meta">
                 {{ metaText(item) }}
               </span>
             </span>
@@ -102,18 +102,14 @@ const emptyText = computed(() => EMPTY_TEXTS[props.conditionsState])
           </router-link>
         </li>
       </ul>
-      <p
-        v-else-if="conditionsState === 'pending'"
-        role="status"
-        class="text-body-2 text-medium-emphasis py-3"
-      >
+      <p v-else-if="conditionsState === 'pending'" role="status" class="summary-box__empty py-3">
         {{ emptyText }}
       </p>
-      <p v-else class="text-body-2 text-medium-emphasis py-3">{{ emptyText }}</p>
+      <p v-else class="summary-box__empty py-3">{{ emptyText }}</p>
     </template>
 
     <v-btn variant="text" size="small" class="font-weight-bold mt-2" to="/recommended/pre-specs">
-      사전규격 전체 보기 →
+      사전규격 전체 보기 ›
     </v-btn>
   </section>
 </template>
@@ -121,8 +117,27 @@ const emptyText = computed(() => EMPTY_TEXTS[props.conditionsState])
 <style scoped>
 .summary-box {
   min-width: 0;
-  border: 1px solid rgb(var(--v-theme-on-surface), 0.12);
-  border-radius: 8px;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-md);
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+}
+
+/* 디자인 시안 v2 C1: 상자 제목 · 줄 글자 크기 (1440 두 단계) */
+.summary-box__title {
+  font-size: var(--fs-card-title);
+  font-weight: 700;
+}
+
+.summary-box__row-title {
+  font-size: var(--fs-small);
+  font-weight: 700;
+}
+
+.summary-box__row-meta,
+.summary-box__empty {
+  font-size: var(--fs-meta);
+  color: var(--mute);
 }
 
 .summary-box__rows {
@@ -131,7 +146,7 @@ const emptyText = computed(() => EMPTY_TEXTS[props.conditionsState])
 }
 
 .summary-box__row + .summary-box__row {
-  border-top: 1px solid rgb(var(--v-theme-on-surface), 0.12);
+  border-top: 1px solid var(--line);
 }
 
 .summary-box__link {

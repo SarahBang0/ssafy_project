@@ -28,7 +28,7 @@ const first = computed(() => moved.value[0])
 
 <template>
   <div v-if="first" class="linked-banner" role="status">
-    <UiChip tone="warn">NEW</UiChip>
+    <UiChip tone="ink">NEW</UiChip>
     <p class="linked-banner__text">
       <strong>본공고가 올라왔습니다</strong> ·
       <router-link :to="`/bids/${first.bid.bidNoticeNo}`" class="ui-link">
@@ -49,7 +49,7 @@ const first = computed(() => moved.value[0])
   padding: 12px 16px;
   border-radius: var(--radius-md);
   background: var(--warn-bg);
-  font-size: 0.875rem;
+  font-size: var(--fs-small);
 }
 
 .linked-banner__text {

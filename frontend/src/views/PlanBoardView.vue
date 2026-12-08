@@ -300,7 +300,7 @@ function jumpTo(stage) {
 
 <style scoped>
 .plan-board__title {
-  font-size: 1.375rem;
+  font-size: var(--fs-page-title);
   font-weight: 700;
   color: var(--ink);
 }
@@ -327,7 +327,7 @@ function jumpTo(stage) {
   border-radius: var(--radius-sm);
   background: var(--white);
   color: var(--ink);
-  font-size: 0.8125rem;
+  font-size: var(--fs-meta);
 }
 
 .board-jump__tab--current {

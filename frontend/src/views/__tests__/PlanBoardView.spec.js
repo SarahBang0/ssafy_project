@@ -1,3 +1,4 @@
+// FR-MYPAGE-01.10 (디자인 시안 v2): 입찰 관리(찜 · 보드 · 요약) 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 // FR-MYPAGE-01.8(12/08): 확정 시안 C2 · C3에 맞춰 문구만 고쳤다 (「입찰 과정 보드」→「입찰 진행 보드」, 「마감 가까운 순 · N건」→「찜한 공고 N건」, 「~어요」→하십시오체). 동작 기대값은 그대로.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
@@ -165,17 +166,17 @@ describe('PlanBoardView (FR-PLAN-01.9) PC', () => {
     )
   })
 
-  it('[5] 결과 칸이 비면 테두리 상자 안내, 다른 빈 칸은 「카드가 없어요」다', async () => {
+  it('[5] 결과 칸이 비면 테두리 상자 안내, 다른 빈 칸은 「카드가 없습니다」다', async () => {
     await mountBoard()
     await answer(0, board({ items: [planCard(1, 'PREP')] }))
 
     const result = column('RESULT').find('.board-result-empty')
     expect(result.exists()).toBe(true)
-    expect(norm(result.text())).toBe('옮겨 두기만 해요. 낙찰·유찰 같은 결과 입력은 아직 없어요')
-    expect(column('RESULT').text()).not.toContain('카드가 없어요')
+    expect(norm(result.text())).toBe('옮겨 두기만 합니다. 낙찰·유찰 같은 결과 입력은 아직 없습니다')
+    expect(column('RESULT').text()).not.toContain('카드가 없습니다')
 
     const notice = column('NOTICE')
-    expect(norm(notice.text())).toContain('카드가 없어요')
+    expect(norm(notice.text())).toContain('카드가 없습니다')
     expect(notice.find('p').classes()).toContain('text-medium-emphasis')
     expect(notice.find('.board-result-empty').exists()).toBe(false)
   })
@@ -344,14 +345,14 @@ describe('PlanBoardView (FR-PLAN-01.9) 360', () => {
     expect(wrapper.find('.v-slide-group__next').exists()).toBe(false)
   })
 
-  it('[5] 결과 탭이 비면 테두리 상자 안내, 다른 빈 탭은 「카드가 없어요」다', async () => {
+  it('[5] 결과 탭이 비면 테두리 상자 안내, 다른 빈 탭은 「카드가 없습니다」다', async () => {
     await mountBoard({ width: MOBILE_WIDTH })
     await answer(0)
 
     await tabByTitle('결과').trigger('click')
     await flushPromises()
     expect(norm(wrapper.find('.board-result-empty').text())).toBe(
-      '옮겨 두기만 해요. 낙찰·유찰 같은 결과 입력은 아직 없어요',
+      '옮겨 두기만 합니다. 낙찰·유찰 같은 결과 입력은 아직 없습니다',
     )
 
     await tabByTitle('공고').trigger('click')
@@ -360,14 +361,14 @@ describe('PlanBoardView (FR-PLAN-01.9) 360', () => {
     expect(cardTitles()).toEqual(['카드 1'])
   })
 
-  it('[5] 빈 탭은 「카드가 없어요」를 연한 글자로 보인다', async () => {
+  it('[5] 빈 탭은 「카드가 없습니다」를 연한 글자로 보인다', async () => {
     await mountBoard({ width: MOBILE_WIDTH })
     await answer(0, board({ items: [planCard(1, 'PREP')] }))
 
     await tabByTitle('투찰').trigger('click')
     await flushPromises()
 
-    const empty = wrapper.findAll('p').find((p) => p.text() === '카드가 없어요')
+    const empty = wrapper.findAll('p').find((p) => p.text() === '카드가 없습니다')
     expect(empty.classes()).toContain('text-medium-emphasis')
   })
 

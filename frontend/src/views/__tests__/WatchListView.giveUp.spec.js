@@ -1,3 +1,4 @@
+// FR-MYPAGE-01.10 (디자인 시안 v2): 입찰 관리(찜 · 보드 · 요약) 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { h } from 'vue'
@@ -184,8 +185,8 @@ describe('WatchListView 포기 되돌리기·보드에서 보기 (FR-PLAN-01.12)
   })
 
   it.each([
-    { name: '404', status: 404, message: '찾을 수 없는 찜이에요' },
-    { name: '500', status: 500, message: '되돌리지 못했어요' },
+    { name: '404', status: 404, message: '찾을 수 없는 찜입니다' },
+    { name: '500', status: 500, message: '되돌리지 못했습니다' },
   ])(
     '[3] $name 실패면 그 카드 버튼 옆에 문구가 보이고 칩·버튼은 그대로다',
     async ({ status, message }) => {
@@ -230,7 +231,7 @@ describe('WatchListView 포기 되돌리기·보드에서 보기 (FR-PLAN-01.12)
 
     request.reject(apiError(404))
     await flushPromises()
-    expect(cards()[0].find('[role="alert"]').text()).toBe('찾을 수 없는 찜이에요')
+    expect(cards()[0].find('[role="alert"]').text()).toBe('찾을 수 없는 찜입니다')
   })
 
   it('[5] 포기하지 않은 카드의 「보드에서 보기」를 누르면 /plans로 간다 (쿼리 없음)', async () => {

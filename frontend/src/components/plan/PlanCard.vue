@@ -46,7 +46,7 @@ function pickStage(stage) {
 
 <template>
   <div class="plan-card">
-    <v-card variant="outlined" rounded="lg" class="plan-card__surface">
+    <v-card variant="flat" class="plan-card__surface ui-card">
       <div
         class="plan-card__body pa-3"
         role="button"
@@ -78,19 +78,19 @@ function pickStage(stage) {
           />
         </div>
 
-        <p class="text-subtitle-2 font-weight-bold text-break" data-testid="plan-title">
+        <p class="plan-card__title text-break" data-testid="plan-title">
           {{ card.title }}
         </p>
         <p
           v-if="card.demandAgencyName"
-          class="text-body-2 text-medium-emphasis mt-1 text-break"
+          class="plan-card__meta mt-1 text-break"
           data-testid="plan-agency"
         >
           {{ card.demandAgencyName }}
         </p>
 
         <p
-          class="text-caption mt-2"
+          class="plan-card__meta mt-2"
           :class="{ 'text-medium-emphasis': ratio === null }"
           data-testid="plan-checklist"
         >
@@ -100,8 +100,10 @@ function pickStage(stage) {
           v-if="ratio !== null"
           :model-value="ratio * 100"
           aria-label="체크리스트 진행률"
-          color="primary"
-          height="6"
+          color="secondary"
+          bg-color="grey-lighten-2"
+          bg-opacity="1"
+          height="4"
           rounded
           class="mt-1"
         />
@@ -181,5 +183,15 @@ function pickStage(stage) {
 }
 .plan-card__top {
   padding-right: 32px;
+}
+/* 디자인 시안 v2 C3: 제목 · 기관 · 체크리스트 글자 */
+.plan-card__title {
+  font-size: var(--fs-small);
+  font-weight: 700;
+  color: var(--ink);
+}
+.plan-card__meta {
+  font-size: var(--fs-meta);
+  color: var(--mute);
 }
 </style>

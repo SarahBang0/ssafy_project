@@ -1,3 +1,4 @@
+// FR-MYPAGE-01.10 (디자인 시안 v2): 입찰 관리(찜 · 보드 · 요약) 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 // FR-MYPAGE-01.8(12/08): 확정 시안 C1에 맞춰 제목 · 문구 · 순서만 고쳤다 (「입찰 관리」→「입찰 현황」, 「찜한 공고 진행 · N건」→「찜한 공고 진행 N건」,
 // 「입찰 보드 열기 →」→「입찰 진행 보드 열기 ›」, 「찜한 공고 · 마감순」→「· 마감 임박순」, 「전체 보기 →」→「전체 보기 ›」, 찜한 공고 구역은 두 박스 뒤로). 부르는 값 · 링크 주소는 그대로.
 import { flushPromises } from '@vue/test-utils'
@@ -78,8 +79,8 @@ describe('FR-MYPAGE-01.2 구역별 로딩·실패 [2]', () => {
 
     expect(statusTexts(wrapper)).toEqual([
       '맞춤 조건을 불러오는 중이에요',
-      '찜한 공고 진행을 불러오는 중이에요',
-      '찜한 공고를 불러오는 중이에요',
+      '찜한 공고 진행을 불러오는 중입니다',
+      '찜한 공고를 불러오는 중입니다',
     ])
     expect(wrapper.find('.retry-notice').exists()).toBe(false)
   })
@@ -91,8 +92,8 @@ describe('FR-MYPAGE-01.2 구역별 로딩·실패 [2]', () => {
   })
 
   it.each([
-    ['plan', '찜한 공고 진행을 불러오지 못했어요'],
-    ['watches', '찜한 공고를 불러오지 못했어요'],
+    ['plan', '찜한 공고 진행을 불러오지 못했습니다'],
+    ['watches', '찜한 공고를 불러오지 못했습니다'],
     ['conditions', '맞춤 조건을 불러오지 못했어요'],
   ])(
     '[2] %s 구역만 실패하면 그 구역에 「%s」 + 「다시 시도」, 나머지는 정상이다',
@@ -177,7 +178,7 @@ describe('FR-MYPAGE-01.2 구역별 로딩·실패 [2]', () => {
     wrapper = await mountSummary()
 
     expect(wrapper.find('.retry-notice').exists()).toBe(false)
-    expect(statusTexts(wrapper)).toEqual(['찜한 공고 진행을 불러오는 중이에요'])
+    expect(statusTexts(wrapper)).toEqual(['찜한 공고 진행을 불러오는 중입니다'])
   })
 
   it('[2] 401이어도 로그인 상태가 남아 있으면(재발급 뒤 또 401) 일반 실패처럼 보인다', async () => {
@@ -186,7 +187,7 @@ describe('FR-MYPAGE-01.2 구역별 로딩·실패 [2]', () => {
 
     wrapper = await mountSummary()
 
-    expect(section(wrapper, 'watches').text()).toContain('찜한 공고를 불러오지 못했어요')
+    expect(section(wrapper, 'watches').text()).toContain('찜한 공고를 불러오지 못했습니다')
   })
 })
 
