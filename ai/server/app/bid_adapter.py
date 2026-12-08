@@ -163,7 +163,46 @@ class BidAdapter:
                 "notice": None if citations else NO_CITATION_NOTICE, "docNotice": None}
 
     def summarize(self, bid_no: str, bid_ord: str, fields: dict) -> dict:
-        raise NotImplementedError
+        from bid_rag import config
+        from bid_rag.citations import format_evidence
+        from bid_rag.llm import load_prompt, parse_json, render
+
+        bid, llm, retriever, _ = self._prepare(bid_no, config.QUALIFICATION_QUERY)
+        collector = self._setup()[1]
+        candidates = [a for a in bid["attachments"]
+                      if a["doc_type"] == "공고서" and a["ext"] == "pdf" and a["url"] and not a["is_noise"]]
+        if any(not collector.log.has_doc(bid_no, a["doc_id"]) for a in candidates):
+            raise DocUnavailable("notice pdf not indexed")
+        evidence_text = ""
+        if candidates:
+            evidence_text = format_evidence(retriever.retrieve(bid_no, config.QUALIFICATION_QUERY))
+
+        def text(key):
+            value = fields.get(key)
+            return value if isinstance(value, str) and value.strip() else "(없음)"
+
+        prompt = render(load_prompt("p_summary.txt"), evidence=evidence_text,
+                        **{k: text(k) for k in ("qualification", "amount", "amountText", "evaluation",
+                                                "schedule", "closeText")})
+        amount_text = (fields.get("amountText") or "").strip()
+        close_text = (fields.get("closeText") or "").strip()
+        for _ in range(2):  # JSON 깨짐·검증 실패 합쳐 최대 2번
+            try:
+                reply = parse_json(llm.invoke(prompt).content)
+            except Exception:
+                continue
+            lines = reply.get("lines") if isinstance(reply, dict) else None
+            if not isinstance(lines, list) or len(lines) != 3 or not all(isinstance(x, str) for x in lines):
+                continue
+            lines = [x.strip() for x in lines]
+            if not all(1 <= len(x) <= 150 for x in lines):
+                continue
+            if amount_text and amount_text not in lines[1]:
+                continue
+            if close_text and close_text not in lines[2]:
+                continue
+            return {"lines": lines}
+        raise ValueError("invalid summary reply")
 
     def __call__(self, target_no: str, question: str) -> RagResult:
         from bid_rag.citations import cited_numbers
