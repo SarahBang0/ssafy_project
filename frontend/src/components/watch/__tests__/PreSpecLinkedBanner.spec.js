@@ -92,3 +92,16 @@ describe('FR-DATA-10 본공고 알림 줄', () => {
     ).toBe(false)
   })
 })
+
+// FR-MYPAGE-01.12 (디자이너 검수): 첫 줄 「본공고가 올라왔습니다」, 다음 줄에 나머지
+describe('PreSpecLinkedBanner 두 줄 (FR-MYPAGE-01.12)', () => {
+  it('굵은 첫 줄은 「본공고가 올라왔습니다」 하나뿐이고 줄 나눔 클래스가 있으며, 「 · 」로 잇지 않는다', () => {
+    const wrapper = mountBanner([item()])
+
+    const lead = wrapper.find('strong')
+    expect(lead.text()).toBe('본공고가 올라왔습니다')
+    expect(lead.classes()).toContain('linked-banner__lead')
+    expect(wrapper.text()).not.toContain('올라왔습니다 ·')
+    expect(wrapper.text()).toContain('공고를 사전규격에서 입찰 공고로 옮겼습니다')
+  })
+})

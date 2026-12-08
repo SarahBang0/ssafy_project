@@ -149,6 +149,7 @@ function pickStage(stage) {
         item-title="title"
         item-value="value"
         aria-label="단계 옮기기"
+        class="plan-card__move"
         variant="outlined"
         density="compact"
         hide-details
@@ -165,6 +166,11 @@ function pickStage(stage) {
 </template>
 
 <style scoped>
+/* 360 「단계 옮기기」 글자는 본문 크기 (디자이너 검수 FR-MYPAGE-01.12) */
+.plan-card__move :deep(.v-field__input),
+.plan-card__move :deep(.v-select__selection) {
+  font-size: var(--fs-body);
+}
 .plan-card__surface {
   position: relative;
 }

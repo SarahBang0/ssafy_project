@@ -90,6 +90,10 @@ describe('입찰 현황 틀 안 (FR-MYPAGE-01.7 · FR-MYPAGE-01.11)', () => {
     expect(wrapper.text()).not.toContain('맞춤 조건 요약')
     expect(collectedBox().text()).toContain(`기준 시각 ${formatCollectedShort(COLLECTED_AT)}`)
     expect(collectedBox().text()).toContain('나라장터 공공데이터를 2시간마다 수집하여 갱신합니다')
+    // FR-MYPAGE-01.12: 입찰 현황 맞춤 조건은 옅은 미색 상자(boxed)
+    expect(wrapper.find('[data-testid="summary-conditions"]').classes()).toContain(
+      'conditions-bar--boxed',
+    )
   })
 
   it('/me에서 저장하면 본문 줄이 새 조건으로 바뀌고 「조건 바꾸기」도 그대로 있다 (LNB 요약 없음)', async () => {

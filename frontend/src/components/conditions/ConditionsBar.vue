@@ -8,6 +8,7 @@ import { getCategories } from '@/api/categories'
 import ConditionBadges from '@/components/conditions/ConditionBadges.vue'
 import ConditionsForm from '@/components/conditions/ConditionsForm.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
+import UiButton from '@/components/ui/UiButton.vue'
 import { useAuthStore } from '@/stores/auth'
 import { toCategoryItems } from '@/utils/categoryItems'
 import { isEmptyConditions } from '@/utils/recommendedQuery'
@@ -29,6 +30,8 @@ const props = defineProps({
   },
   // 흐리게 보일 배지 종류 (ConditionBadges에 그대로 넘긴다)
   dimmedKinds: { type: Array, default: () => [] },
+  // 입찰 현황: 옅은 미색 상자 하나에 「이름 | 배지들」 줄, 버튼은 오른쪽 위 (디자이너 검수 FR-MYPAGE-01.12)
+  boxed: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['retry', 'saved'])
@@ -119,7 +122,11 @@ function onSaved(payload) {
 </script>
 
 <template>
-  <div class="conditions-bar" data-testid="conditions-bar">
+  <div
+    class="conditions-bar"
+    :class="{ 'conditions-bar--boxed': boxed }"
+    data-testid="conditions-bar"
+  >
     <!-- PC: [제목][배지 …][버튼 오른쪽] 한 줄. md 미만: [제목 … 버튼] 한 줄 + 아래 배지 (CSS order) -->
     <div class="conditions-bar__head d-flex flex-wrap align-center ga-2">
       <h2
@@ -151,16 +158,21 @@ function onSaved(payload) {
           <span v-if="empty" class="text-body-2 text-medium-emphasis"
             >아직 맞춤 조건이 없습니다</span
           >
-          <ConditionBadges v-else :conditions="conditions" :dimmed-kinds="dimmedKinds" />
+          <ConditionBadges
+            v-else
+            :conditions="conditions"
+            :dimmed-kinds="dimmedKinds"
+            :rows="boxed"
+          />
         </template>
       </div>
       <div v-if="showing" class="conditions-bar__action">
-        <v-btn
+        <UiButton
           v-if="isOwner"
           ref="toggleButton"
           data-testid="conditions-toggle"
-          variant="outlined"
-          size="small"
+          variant="line"
+          small
           :append-icon="open ? 'mdi-chevron-up' : 'mdi-chevron-down'"
           :aria-expanded="open ? 'true' : 'false'"
           :aria-controls="boxId"
@@ -169,7 +181,7 @@ function onSaved(payload) {
           @click="toggle"
         >
           {{ empty ? '조건 정하기' : '조건 바꾸기' }}
-        </v-btn>
+        </UiButton>
         <span v-else class="text-body-2 text-medium-emphasis">조건은 대표만 바꿀 수 있습니다</span>
       </div>
     </div>
@@ -241,6 +253,24 @@ function onSaved(payload) {
   width: 100%;
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
+}
+/* 입찰 현황 상자: [제목 … 버튼] 위, 아래 「이름 | 배지들」 줄. 폭과 상관없이 같은 배치 */
+.conditions-bar--boxed .conditions-bar__head {
+  align-items: flex-start !important;
+  padding: 16px 20px;
+  border-radius: var(--radius-md);
+  background: var(--cream);
+}
+.conditions-bar--boxed .conditions-bar__title {
+  order: 1;
+  flex: 1 1 auto;
+}
+.conditions-bar--boxed .conditions-bar__action {
+  order: 2;
+}
+.conditions-bar--boxed .conditions-bar__content {
+  order: 3;
+  flex: 1 1 100%;
 }
 @media (min-width: 960px) {
   .conditions-bar__title {

@@ -173,6 +173,8 @@ describe('FR-MYPAGE-01.2 ② 읽기 전용 카드 [7][8]', () => {
       expect(board).toHaveLength(1)
       expect(board[0].attributes('href')).toBe('/plans')
       expect(card.findAll('button')).toHaveLength(0)
+      // FR-MYPAGE-01.12 (디자이너 검수): 보조 버튼
+      expect(board[0].classes()).toContain('ui-btn--line')
     }
   })
 })

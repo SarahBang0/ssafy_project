@@ -3,6 +3,7 @@ import { computed } from 'vue'
 
 import BidCardSkeleton from '@/components/BidCardSkeleton.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
+import UiButton from '@/components/ui/UiButton.vue'
 import WatchCard from '@/components/watch/WatchCard.vue'
 
 // FR-MYPAGE-01.2 요약 ② 찜한 공고(마감순): 진행 중인 찜(closed === false, gaveUpAt 없음)만 서버 순서 그대로 앞 3건을 읽기 전용 카드로 보인다.
@@ -69,7 +70,8 @@ const cards = computed(() =>
       <div v-for="item in cards" :key="item.watchId">
         <WatchCard :item="item" :now="now" readonly>
           <template #actions>
-            <v-btn size="small" variant="text" to="/plans">보드에서 보기</v-btn>
+            <!-- 보조 버튼, 위 글자 줄과 왼쪽 선이 맞다 (FR-MYPAGE-01.12) -->
+            <UiButton small to="/plans">보드에서 보기</UiButton>
           </template>
         </WatchCard>
       </div>
