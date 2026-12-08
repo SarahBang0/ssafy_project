@@ -5,6 +5,7 @@ import BidCard from '@/components/BidCard.vue'
 import BidCardSkeleton from '@/components/BidCardSkeleton.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
+import { useChangedBids } from '@/composables/useChangedBids'
 import { useWatchToggle } from '@/composables/useWatchToggle'
 import { watchFailureMessage } from '@/utils/watchMessage'
 
@@ -31,6 +32,9 @@ const props = defineProps({
 const emit = defineEmits(['retry', 'reset-filter', 'first-page'])
 
 const SKELETON_COUNT = 4 // 와이어프레임 02 한 화면 카드 수
+
+// FR-BID-05 「변경됨」 배지
+const changedBids = useChangedBids(() => props.items)
 
 // 자료가 없는 ready는 로딩처럼 보인다 (홈 HomeSections와 같다).
 const view = computed(() => {
@@ -94,6 +98,7 @@ watch(
         <BidCard
           :bid="bid"
           :now="now"
+          :changed="changedBids.has(bid.bidNoticeNo)"
           :watched="watchToggle.isWatched(bid.bidNoticeNo, bid.watched)"
           :watch-busy="watchToggle.isPending(bid.bidNoticeNo)"
           :watch-message="failures[bid.bidNoticeNo] ?? null"
