@@ -599,6 +599,7 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 | `POST /api/plans/{watchId}/checklist` | `ChecklistItem` (201) | 요청 `{ "title": "…" }`. 앞뒤 공백(전각 포함)을 지운 뒤 비면 400 `INVALID_INPUT`, 100자(코드포인트) 초과도 400. 같은 제목·개수 제한은 없고 맨 뒤에 붙는다 (FR-PLAN /req) |
 | `PATCH /api/checklist-items/{itemId}` | `ChecklistItem` | 요청 `{ "title"?, "done"? }`. `title` 규칙은 추가와 같고, 둘 다 없는 `{}`는 400. 없는 `itemId`·다른 회사 항목은 404 `WATCH_NOT_FOUND` (FR-PLAN /req) |
 | `DELETE /api/checklist-items/{itemId}` | `null` | 기본 항목도 지울 수 있다. 없는 `itemId`·다른 회사 항목은 404 `WATCH_NOT_FOUND` (FR-PLAN /req) |
+| `POST /api/watches/{bidNo}/checklist` · `POST /api/watches/pre-specs/{preSpecNo}/checklist` | `{ added, skipped, items: [ChecklistItem] }` (200) | 요청 `{ "titles": ["…"] }`. 항목 여러 개를 한 번에 담는다. 이미 있거나 요청 안에서 겹치는 제목은 건너뛰고(`skipped`) 나머지만 순서대로 맨 뒤에 붙인다(`added`, `items`는 새로 담은 것만). `titles`가 없음·`null`·배열 아님이거나 본문이 없으면 400 `INVALID_INPUT`, 번호가 비었거나 20자를 넘어도 400 (찜 메모 경로와 같음). Access 없음·탈퇴 회원은 401. 확인 순서는 401 → 400 → 404이고 찜하지 않은 번호·다른 회사 찜은 404 `WATCH_NOT_FOUND`. 같은 회사 회원이 한 찜은 담긴다 (FR-PLAN-06.3) |
 
 **공고 상세의 찜 필드** (아래 「할 일」 2번): `GET /api/bids/{bidNo}` 응답에 `watched` (boolean)·`memo` (string \| null)를 넣는다.
 로그인하지 않았거나 찜하지 않았으면 `false`·`null`. 메모 저장은 `PATCH /api/watches/{bidNo}/memo`라 상세에 `watchId`는 필요 없다 (D-37 1번). 상세 응답의 나머지 필드는 「공고 상세」 절. FR-WATCH-01.4가 채운다 (그 전 FR-BID-03은 로그인과 관계없이 늘 `false`·`null`이었다).
