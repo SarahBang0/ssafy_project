@@ -1,9 +1,15 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 import HomeMain from '@/components/home/HomeMain.vue'
 import { useAuthStore } from '@/stores/auth'
+
+// 할 일 카드의 숫자 API는 이 파일에서 보지 않는다 (FR-BID-01.13 테스트가 본다). 늘 실패로 두어 기본 설명만 나온다.
+vi.mock('@/api/plans', () => ({ getBoard: vi.fn(() => Promise.reject(new Error('mock'))) }))
+vi.mock('@/api/recommended', () => ({
+  getRecommendedBids: vi.fn(() => Promise.reject(new Error('mock'))),
+}))
 
 // FR-BID-01.12 로그인 메인 틀: 인사·제목·검색 (수용 기준 1·2)
 
