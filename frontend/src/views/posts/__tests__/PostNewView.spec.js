@@ -239,17 +239,17 @@ describe('FR-BOARD-01.9 글쓰기 화면', () => {
     await mountPage()
     await fill()
 
-    post.mockRejectedValueOnce(apiError(400, 'INVALID_INPUT', '카테고리를 골라 주십시오'))
+    post.mockRejectedValueOnce(apiError(400, 'INVALID_INPUT', '카테고리를 골라 주세요'))
     await submit()
     expect(errorText('post-category')).toBe('분류를 선택해 주십시오')
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
     expect(document.activeElement.id).toBe('post-category')
 
-    post.mockRejectedValueOnce(apiError(400, 'INVALID_INPUT', '제목은 한 줄로 입력해 주십시오'))
+    post.mockRejectedValueOnce(apiError(400, 'INVALID_INPUT', '제목은 한 줄로 입력해 주세요'))
     await submit()
     expect(errorText('post-title')).toBe('제목은 한 줄로 입력해 주십시오')
 
-    post.mockRejectedValueOnce(apiError(400, 'INVALID_INPUT', '내용은 2,000자까지 쓸 수 있습니다'))
+    post.mockRejectedValueOnce(apiError(400, 'INVALID_INPUT', '내용은 2,000자까지 쓸 수 있어요'))
     await submit()
     expect(errorText('post-content')).toBe('내용은 2,000자까지 쓸 수 있습니다')
 
