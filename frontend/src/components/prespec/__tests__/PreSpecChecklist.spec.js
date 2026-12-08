@@ -87,6 +87,27 @@ describe('FR-PRESPEC-02 준비할 것 미리보기', () => {
     expect(wrapper.findAll('tbody tr')).toHaveLength(2)
   })
 
+  it('만든 시각을 KST로 보인다 (정한 것 6·11번)', async () => {
+    get.mockResolvedValue(saved)
+    await mountChecklist()
+
+    expect(wrapper.find('.prep__made').text()).toBe('2026.12.07 10:00에 만든 내용입니다')
+  })
+
+  it('읽을 수 있는 규격서가 없으면 저장본 대신 질문 결과의 안내를 보인다 (정한 것 7번)', async () => {
+    get.mockResolvedValueOnce({ preSpecNo: 'PS1', checklist: null })
+    get.mockResolvedValueOnce({ status: 'DONE', docNotice: '읽을 수 있는 규격서가 없습니다' })
+    post.mockResolvedValue({ questionId: 12, status: 'PENDING' })
+    await mountChecklist()
+    vi.useFakeTimers()
+    await wrapper.find('.prep__make').trigger('click')
+    await vi.advanceTimersByTimeAsync(2000)
+
+    expect(get).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('.prep__doc-notice').text()).toBe('읽을 수 있는 규격서가 없습니다')
+    expect(wrapper.text()).not.toContain('만들지 못했습니다')
+  })
+
   it('2차 기본값: 체크박스와 「체크리스트에 담기」를 숨긴다 (FR-PLAN-06 미정)', async () => {
     get.mockResolvedValue(saved)
     await mountChecklist({ watched: true })
