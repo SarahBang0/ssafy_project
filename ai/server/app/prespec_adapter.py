@@ -1,7 +1,10 @@
+import logging
 from collections.abc import Callable
 
 from app.db import TargetReader
 from app.rag import NO_CITATION_NOTICE, Citation, RagResult
+
+logger = logging.getLogger(__name__)
 
 
 class PrespecAdapter:
@@ -50,6 +53,12 @@ class PrespecAdapter:
         finally:
             prespec_data.reset_item_source(token)
         checklist = to_checklist(result)
+        # 읽힌 규격서가 있는데(안내 없음 또는 「일부만 반영」) 세 칸이 모두 비면 실패로 본다 (PRESPEC-02.10)
+        notice = checklist["docNotice"]
+        read_ok = notice is None or "일부만 반영" in notice
+        if read_ok and not any(s["items"] for s in checklist["sections"]):
+            logger.warning("checklist empty preSpecNo=%s: 세 칸이 모두 비어 실패 처리", pre_spec_no)
+            raise ValueError("checklist sections all empty")
         # 근거 없음 안내는 /ask와 같은 고정 문구로 맞춘다 (AI-01 정한 것 28번)
         checklist["notice"] = None if checklist["citations"] else NO_CITATION_NOTICE
         return checklist
