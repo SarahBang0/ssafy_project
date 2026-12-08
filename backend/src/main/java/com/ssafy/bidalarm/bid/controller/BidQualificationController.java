@@ -1,16 +1,21 @@
 package com.ssafy.bidalarm.bid.controller;
 
+import com.ssafy.bidalarm.ai.dto.AiQuestionCreated;
 import com.ssafy.bidalarm.bid.dto.BidQualificationResponse;
+import com.ssafy.bidalarm.bid.service.BidQualificationExplainService;
 import com.ssafy.bidalarm.bid.service.BidQualificationService;
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** 공고 참가 자격 판정 API. FR-BID-06.4 */
@@ -50,10 +55,25 @@ public class BidQualificationController {
        "error": {"code": "BID_NOT_FOUND", "message": "공고를 찾을 수 없습니다."}}
       """;
 
-  private final BidQualificationService service;
+  private static final String ACCEPTED_EXAMPLE =
+      """
+      {"success": true, "data": {"questionId": 12, "status": "PENDING"}, "error": null}
+      """;
 
-  public BidQualificationController(BidQualificationService service) {
+  private static final String IN_PROGRESS_EXAMPLE =
+      """
+      {"success": false, "data": null,
+       "error": {"code": "AI_QUESTION_IN_PROGRESS", "message": "진행 중인 질문이 있습니다.",
+                 "details": {"questionId": 5}}}
+      """;
+
+  private final BidQualificationService service;
+  private final BidQualificationExplainService explainService;
+
+  public BidQualificationController(
+      BidQualificationService service, BidQualificationExplainService explainService) {
     this.service = service;
+    this.explainService = explainService;
   }
 
   @Operation(
@@ -94,5 +114,53 @@ public class BidQualificationController {
   public ApiResponse<BidQualificationResponse> getQualification(
       @AuthenticationPrincipal AuthMember authMember, @PathVariable String bidNo) {
     return ApiResponse.ok(service.getQualification(authMember.memberId(), bidNo));
+  }
+
+  @Operation(
+      summary = "공고 참가 자격 설명 만들기: 자격을 내 회사 정보와 비교한 AI 설명 접수",
+      description =
+          "로그인 필요(Authorize에 Access 토큰). 요청 본문은 없다. 확인 순서는 401, 400(번호 빈 값·20자 초과), 404(공고 없음), 진행 중인 AI 질문이 있으면 429, 아니면 접수해 202. 처리 결과는 나중에 작업자가 채운다.",
+      responses = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "202",
+            description = "접수됨",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "접수", value = ACCEPTED_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "400",
+            description = "공고번호가 빈 값이거나 20자 초과",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "잘못된 입력", value = INVALID_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "401",
+            description = "Access 없음·만료·탈퇴 회원",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "인증 실패", value = UNAUTHORIZED_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "404",
+            description = "공고 없음",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "없음", value = NOT_FOUND_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "429",
+            description = "진행 중인 AI 질문이 있음",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "진행 중", value = IN_PROGRESS_EXAMPLE)))
+      })
+  @PostMapping("/{bidNo}/qualification/explain")
+  @ResponseStatus(HttpStatus.ACCEPTED)
+  public ApiResponse<AiQuestionCreated> explain(
+      @AuthenticationPrincipal AuthMember authMember, @PathVariable String bidNo) {
+    return ApiResponse.ok(explainService.explain(authMember.memberId(), bidNo));
   }
 }

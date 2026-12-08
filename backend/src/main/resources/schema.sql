@@ -377,7 +377,7 @@ CREATE TABLE IF NOT EXISTS ai_question (
     member_id    BIGINT       NOT NULL,
     target_type  VARCHAR(10)  NOT NULL COMMENT 'BID 공고 / PRE_SPEC 사전규격',
     target_no    VARCHAR(40)  NOT NULL COMMENT '대상 번호 (공고 bid_no 또는 사전규격 pre_spec_no)',
-    task         VARCHAR(10)  NOT NULL DEFAULT 'CHAT' COMMENT 'CHAT 질문 / CHECKLIST 준비할 것 만들기 (FR-PRESPEC-02.4)',
+    task         VARCHAR(20)  NOT NULL DEFAULT 'CHAT' COMMENT 'CHAT 질문 / CHECKLIST 준비할 것 만들기 (FR-PRESPEC-02.4) / QUALIFICATION 자격 설명 (FR-BID-06.7)',
     question     VARCHAR(1000) NOT NULL COMMENT '코드포인트 500자는 서비스가 검사. H2가 UTF-16으로 세서 여유',
     status       VARCHAR(10)  NOT NULL COMMENT 'PENDING 접수 / RUNNING 처리 중 / DONE 완료 / FAILED 실패',
     answer_json  MEDIUMTEXT   NULL COMMENT '완료한 답 (JSON)',
@@ -390,7 +390,7 @@ CREATE TABLE IF NOT EXISTS ai_question (
     PRIMARY KEY (id),
     CONSTRAINT fk_ai_question_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE,
     CONSTRAINT ck_ai_question_type CHECK (target_type IN ('BID', 'PRE_SPEC')),
-    CONSTRAINT ck_ai_question_task CHECK (task IN ('CHAT', 'CHECKLIST')),
+    CONSTRAINT ck_ai_question_task CHECK (task IN ('CHAT', 'CHECKLIST', 'QUALIFICATION')),
     CONSTRAINT ck_ai_question_status CHECK (status IN ('PENDING', 'RUNNING', 'DONE', 'FAILED')),
     INDEX idx_ai_question_member_status (member_id, status),
     INDEX idx_ai_question_status_created (status, created_at)
