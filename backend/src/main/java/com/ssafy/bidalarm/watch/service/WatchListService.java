@@ -95,7 +95,7 @@ public class WatchListService {
         watched.closeAt(),
         watched.closeAt() != null && watched.closeAt().isBefore(now),
         notice.getStatus() == BidStatus.CANCELED,
-        false);
+        row.isFromPreSpec());
   }
 
   /** 사전규격 찜: closeAt은 의견 등록 마감이고, 마감이 없으면 closed는 false다. 취소 개념이 없어 canceled는 false. */

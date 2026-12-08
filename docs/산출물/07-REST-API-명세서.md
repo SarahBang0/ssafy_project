@@ -539,7 +539,9 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 | `closeAt` | string \| null | 정렬 기준 (위 공통 규칙) |
 | `closed` | boolean | 마감 지남 |
 | `canceled` | boolean | 취소공고 (공고 찜만. 사전규격 찜은 `false`) |
+| `fromPreSpec` | boolean | 사전규격을 찜했다가 본공고로 이어진 카드면 `true` (FR-DATA-10.5) |
 
+- 맨 앞: `fromPreSpec`이 `true`이고 `stage`가 `NOTICE`, 포기 안 함, 공고 마감 전(`closeAt` ≥ 지금), 취소 아님이면 아래 마감순보다 먼저 나오고 그 안에서는 나중에 찜한 것(`watchId` 큰 것) 먼저 (FR-DATA-10.5).
 - 마감순: 마감 전(`closeAt` ≥ 지금, 정각은 마감 전) `closeAt` 오름차순 → 마감 지난 것(`closeAt` < 지금) 최근 마감 먼저 → `closeAt`이 `null`인 것. 같은 순위끼리는 나중에 찜한 것 먼저. 마감 지난 찜·포기한 찜도 숨기지 않고 표시한다 (FR-WATCH-03, D-30 5번, FR-WATCH /req).
 - 페이지: `page` 기본 1, `size` 기본 20 (1~100). 범위 밖·숫자 아님은 400 `INVALID_INPUT`이고 빈 값은 기본값이다. `sort`는 `closeAt`만 허용하며 생략할 수 있고 다른 값은 400 (FR-WATCH /req, 검색 `GET /api/bids`와 같은 규칙). 자세한 경계는 `docs/requirements/WATCH.md`.
 - `PreSpecSummary`는 FR-WATCH-03.4가 위 「사전규격 카드」 필드대로 먼저 만들고 MATCH-01이 재사용한다 (FR-WATCH /req).
