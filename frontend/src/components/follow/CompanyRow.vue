@@ -1,9 +1,11 @@
 <script setup>
 // 팔로워·팔로잉 목록의 회사 한 줄: 첫 글자 원 · 회사명› · 업종·지역 · (최근 글) · 팔로우 버튼
+import { computed } from 'vue'
+
 import FollowButton from '@/components/follow/FollowButton.vue'
 import UiAvatar from '@/components/ui/UiAvatar.vue'
 
-defineProps({
+const props = defineProps({
   // { companyId, companyName, industry, regionName, following, latestPostTitle }
   company: { type: Object, required: true },
   showLatestPost: { type: Boolean, default: false },
@@ -11,6 +13,11 @@ defineProps({
   mock: { type: Boolean, default: false },
 })
 defineEmits(['navigate'])
+
+// 업종 · 지역 중 있는 것만 (서버는 없으면 null, 「탈퇴한 회사」 줄은 둘 다 null, FR-FOLLOW-01.5)
+const subLine = computed(() =>
+  [props.company.industry, props.company.regionName].filter((value) => value).join(' · '),
+)
 </script>
 
 <template>
@@ -18,17 +25,14 @@ defineEmits(['navigate'])
     <UiAvatar :name="company.companyName" />
     <div class="company-row__text">
       <router-link
-        :to="{
-          path: `/companies/${company.companyId}`,
-          state: { companyName: company.companyName },
-        }"
+        :to="`/companies/${company.companyId}`"
         class="ui-link font-weight-bold"
         @click="$emit('navigate')"
       >
         {{ company.companyName }}
         <v-icon icon="mdi-chevron-right" size="16" aria-hidden="true" />
       </router-link>
-      <p class="text-caption ui-sub">{{ company.industry }} · {{ company.regionName }}</p>
+      <p v-if="subLine" class="text-caption ui-sub">{{ subLine }}</p>
       <p v-if="showLatestPost && company.latestPostTitle" class="text-caption ui-sub">
         최근 글: {{ company.latestPostTitle }}
       </p>
