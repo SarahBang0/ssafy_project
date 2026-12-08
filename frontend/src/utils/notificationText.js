@@ -49,8 +49,8 @@ export function notificationGroup(item) {
 
 /** 누르면 갈 주소. 갈 곳이 없으면 null. */
 export function notificationTarget(item) {
-  if (item.type === 'MATCH_NEW') return '/recommended'
-  if (!item.linkId) return null
+  // MATCH_NEW의 linkId는 공고번호다. 없을 때만 맞춤 공고 목록으로 간다 (BUG-920)
+  if (!item.linkId) return item.type === 'MATCH_NEW' ? '/recommended' : null
   if (item.type === 'COMMENT_NEW') return `/posts/${encodeURIComponent(item.linkId)}`
   return TYPES[item.type] ? `/bids/${encodeURIComponent(item.linkId)}` : null
 }
