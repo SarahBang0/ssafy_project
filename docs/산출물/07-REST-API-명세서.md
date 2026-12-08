@@ -174,6 +174,8 @@
 | `collectedAt` | string \| null | 마지막 성공 수집 끝 시각 (D-24 2번). 없으면 `null` |
 | `watched` | boolean | 우리 회사가 찜했는지 (포기한 찜도 `true`). 비로그인이면 `false` |
 | `memo` | string \| null | 우리 회사 찜의 메모. 찜하지 않았거나 메모가 없거나 비로그인이면 `null` |
+| `preSpecNo` | string \| null | 이 공고가 나오기 전의 사전규격 번호 (최초 차수 원문 `bfSpecRgstNo`가 `pre_spec`에 있을 때). 없으면 `null` (FR-DATA-10.1) |
+| `preSpecLeadDays` | number \| null | 사전규격 등록일 → 최초 공고일의 KST 날짜 차이(일). 같은 날이면 `0`, 계산할 수 없거나 음수면 `null`. 공고가 정정돼도 그대로 |
 
 - 시각은 모두 `2026-11-11T10:00:00+09:00` 모양. 값이 `null`이어도 키는 늘 있다.
 - D-day 글자는 주지 않는다 (화면이 `closeAt`으로 계산). 자세한 경계는 `docs/requirements/BID.md` FR-BID-03.
@@ -226,6 +228,46 @@
 
 - 정정 차수가 있어도 비교하는 항목이 그대로면(변경 행이 없으면) 들어가지 않는다. 취소된 공고도 변경 행이 있으면 들어간다.
 - 화면 사용법: 홈·검색·기관 상세·맞춤·찜 목록을 받은 뒤, 그 쪽 카드의 공고번호를 모아 한 번 묻고 「변경됨」 배지를 단다.
+
+### 자격 검사 `GET /api/bids/{bidNo}/qualification` (BID-06.4)
+
+로그인 필요. 공고 하나가 **내 회사의 지역·면허 조건에 맞는지** 서버가 판정한다. 경로 값은 공고 상세와 같이 앞뒤 공백을 지우고 대문자로 바꿔 최신 차수로 찾는다. 근거: `docs/requirements/BID.md` FR-BID-06.4.
+
+- 오류: 비었거나 정리 후 20자를 넘으면 400 `INVALID_INPUT`, 없는 공고번호면 404 `BID_NOT_FOUND`, 토큰이 없거나 만료됐거나 탈퇴한 회원이면 401 `UNAUTHORIZED`.
+- 값이 `null`이어도 키는 늘 있다.
+
+| 필드 | 타입 | 뜻 |
+|---|---|---|
+| `bidNoticeNo` | string | 공고번호 (DB 값) |
+| `bidNoticeOrd` | string | 판정에 쓴 최신 차수 |
+| `canceled` | boolean | 최신 차수가 취소공고면 `true` (200으로 내려주고 판정은 그대로 계산) |
+| `status` | string | 종합 판정 (3값) |
+| `region.status` | string | 지역 판정 (3값) |
+| `region.limits` | string[] | 공고의 지역 제한 이름. 제한이 없거나 아직 못 받았으면 `[]` |
+| `region.reasons` | array | 판정 이유 (아래 표). 충족이면 `[]` |
+| `license.status` | string | 면허 판정 (3값) |
+| `license.groups` | array | 면허 제한 묶음. 묶음 안은 모두 필요, 묶음끼리는 하나만 맞으면 된다 |
+| `license.groups[].groupNo` | number | 묶음 번호 |
+| `license.groups[].licenses[]` | array | `{ code, name }` 면허 |
+| `license.reasons` | array | 판정 이유 (아래 표). 충족이면 `[]` |
+| `collectedAt` | string \| null | 제한 정보를 마지막으로 성공 수집한 끝 시각 (`2026-12-07T10:00:00+09:00`). 없으면 `null` |
+
+- 3값: `MET` 충족, `NOT_MET` 미충족, `UNKNOWN` 확인 필요(회사 정보가 비었거나 공고 값이 모호하거나 제한을 아직 못 받음).
+- 종합 규칙: 지역·면허 중 나쁜 쪽을 따른다 (`NOT_MET` > `UNKNOWN` > `MET`). 예) 지역 충족 + 면허 확인 필요 → 확인 필요, 지역 미충족 + 면허 확인 필요 → 미충족, 둘 다 제한 없음 → 충족(회사 지역·면허가 비어 있어도).
+- 이유 하나는 `{ code, groupNo, required, missing, limits, companyRegion }` 모양이고, 그 코드에 쓰는 칸만 값이 있으며 나머지는 `null`이다.
+
+| `code` | 뜻 | 쓰는 칸 |
+|---|---|---|
+| `REGION_MISMATCH` | 회사 지역이 공고 제한 어디에도 안 맞음 | `limits`, `companyRegion` |
+| `REGION_DETAIL_UNKNOWN` | 시·군·구까지 맞는지 알 수 없음 | `limits`(알 수 없는 제한), `companyRegion` |
+| `REGION_NAME_EMPTY` | 공고 지역 제한 이름이 비어 있음 | 없음 |
+| `COMPANY_REGION_EMPTY` | 회사 지역이 비어 있음 | 없음 |
+| `LICENSE_MISSING` | 그 묶음에서 회사에 없는 면허가 있음 | `groupNo`, `required`, `missing` |
+| `LICENSE_CODE_EMPTY` | 그 묶음에 면허 코드가 없는 행이 있어 비교 못 함 | `groupNo` |
+| `COMPANY_LICENSE_EMPTY` | 회사 면허가 비어 있음 | 없음 |
+| `LIMIT_NOT_COLLECTED` | 이 공고의 제한 정보를 아직 받지 못함 (지역·면허 각각 `UNKNOWN`) | 없음 |
+
+- `collectedAt`은 공고 목록의 기준 시각과 달리 **제한(지역·면허) 수집**의 마지막 성공 끝 시각이다. 화면은 이 시각 기준이라고 표시한다.
 
 ### 사전규격 카드 `PreSpecSummary` (맞춤 사전규격 `items`, D-27)
 
@@ -360,15 +402,18 @@
 | `businessNo` | string \| null | 사업자번호 (선택). 숫자 10자리 (예: `1234567890`). 하이픈을 넣어 보내도 빼고 저장한다. 화면이 하이픈을 붙여 보여 준다 |
 | `region` | string \| null | 소재 지역 (선택). 「시·도」 또는 「시·도 시·군·구」(공백 한 칸), 조달청 참가가능지역(`prtcptPsblRgnNm`) 표기 그대로 (예: `경기도`, `경기도 수원시`). 선택지는 아래 「지역 목록」 |
 | `industry` | string \| null | 업종 (선택, 화면 표시용 글, 100자까지) |
+| `scale` | string \| null | 기업 규모 (선택, FR-BID-06.5). `SMALL`(소기업)·`SME`(중소기업)·`MIDDLE`(중견기업)·`LARGE`(대기업) 중 하나 (디자인 시안 v1, 12/08). 대소문자·앞뒤 공백까지 정확히 맞아야 한다. `null`은 아직 안 정함 |
+| `directProduction` | boolean \| null | 직접생산확인 여부 (선택, FR-BID-06.5). `true`·`false` JSON 불리언만. `null`은 아직 안 정함 |
+| `directProductionItems` | string \| null | 직접생산 품목 (선택, FR-BID-06.5, 12/08). 글 하나에 여러 품목을 적는다 (예: `소프트웨어 개발, 정보시스템 유지관리`). 앞뒤 공백을 빼고 200자까지, 빈 글은 `null`. `directProduction`과 따로 저장한다 |
 | `licenses` | `{ code, name }[]` | 보유 면허 (20개까지, 저장한 순서). 조달청 면허제한(`lcnsLmtNm` "이름/코드")과 같은 숫자 4자리 코드 (예: `0036`). 선택지는 아래 「면허 검색」 |
 
 PUT 요청은 `id`를 뺀 같은 모양. 대표만 수정할 수 있고 구성원은 403 (D-08). 수정 버튼을 보일지는 로그인·내 정보 응답의 역할로 정한다 (USER-02·05).
-- PUT은 전체 교체이고 성공하면 200 + GET과 같은 모양(저장된 값). 빠진 칸과 빈 글은 `null`, 빠진 `licenses`는 `[]`. `name`은 꼭 있어야 한다. 면허는 `code`만 쓰고 `name`은 서버 목록의 이름으로 저장한다.
+- PUT은 전체 교체이고 성공하면 200 + GET과 같은 모양(저장된 값). `scale`·`directProduction`·`directProductionItems`는 응답에 늘 있고(`null`일 수 있음) 요청에서 빠지거나 `null`이면 `null`로 저장된다. 빠진 칸과 빈 글은 `null`, 빠진 `licenses`는 `[]`. `name`은 꼭 있어야 한다. 면허는 `code`만 쓰고 `name`은 서버 목록의 이름으로 저장한다.
 - 회사명을 바꾸면 내 정보·로그인 응답의 `companyName`도 바뀐다 (헤더 회사명은 화면이 새로 읽는다).
 - 에러 (검사 순서대로 첫 하나, USER.md FR-USER-03 정한 것 9번):
   - 401 `UNAUTHORIZED`: Access 없음·만료, 탈퇴한 회원
   - 403 `FORBIDDEN` 「대표만 수정할 수 있어요」: 구성원의 PUT (값이 틀리거나 본문이 없어도 403. JSON 깨짐·형식 오류는 누구든 400)
-  - 400 `INVALID_INPUT`: 「회사명은 1~100자로 입력해 주세요」 → 「사업자번호는 숫자 10자리로 입력해 주세요」 → 「소재 지역은 목록에서 골라 주세요」 → 「업종은 100자까지 입력할 수 있어요」 → 「면허는 목록에서 골라 주세요」 → 「보유 면허는 20개까지 넣을 수 있어요」. 동시에 저장해 면허가 겹치면 「같은 면허가 들어 있어요」
+  - 400 `INVALID_INPUT`: 「회사명은 1~100자로 입력해 주세요」 → 「사업자번호는 숫자 10자리로 입력해 주세요」 → 「소재 지역은 목록에서 골라 주세요」 → 「업종은 100자까지 입력할 수 있어요」 → 「기업 규모는 목록에서 골라 주세요」(목록 밖 값·문자열 아님) → 「직접생산 여부는 예·아니오로 골라 주세요」(불리언 아님. `"true"`·`1`도 400, JSON 깨짐 아님) → 「직접생산 품목은 200자까지 입력할 수 있어요」 → 「면허는 목록에서 골라 주세요」 → 「보유 면허는 20개까지 넣을 수 있어요」. 동시에 저장해 면허가 겹치면 「같은 면허가 들어 있어요」
 
 ### 지역 목록 `GET /api/regions` (USER-03, D-68)
 
@@ -852,6 +897,7 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 | 리뷰 요약 (회사 단위 평균) ✏️ | GET | `/api/agencies/{agencyCode}/reviews/summary` | — | REVIEW-03 |
 | 변경 내역 | GET | `/api/bids/{bidNo}/changes` | — | BID-05 |
 | 「변경됨」 따로 묻기 | GET | `/api/bids/changed?bidNos=` | — | BID-05 |
+| 자격 검사 | GET | `/api/bids/{bidNo}/qualification` | ✅ | BID-06 |
 | 지원 가능 판정 ✏️ | (정할 것) | | ✅ | BID-06 |
 | 알림 목록 | GET | `/api/notifications?page=&size=` | ✅ | NOTI-02 |
 | 안 읽은 수 | GET | `/api/notifications/unread-count` | ✅ | NOTI-02 |
