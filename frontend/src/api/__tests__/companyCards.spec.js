@@ -2,7 +2,14 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import ApiError from '../ApiError'
 import http from '../http'
-import { getCompanyCard, getCompanyPosts, getCompanyReviews, getFollowers } from '../companyCards'
+import {
+  getCompanyCard,
+  getCompanyPosts,
+  getCompanyReviews,
+  getFollowers,
+  getMyFollowers,
+  getMyFollowing,
+} from '../companyCards'
 
 const originalAdapter = http.defaults.adapter
 let captured
@@ -69,5 +76,53 @@ describe('api/companyCards 회사 화면 (FR-FOLLOW-01.5)', () => {
     expect(failure).toBeInstanceOf(ApiError)
     expect(failure.code).toBe('COMPANY_NOT_FOUND')
     expect(failure.status).toBe(404)
+  })
+})
+
+describe('api/companyCards 관심 기업 (FR-FOLLOW-01.6)', () => {
+  beforeEach(() => {
+    captured = undefined
+  })
+  afterEach(() => {
+    http.defaults.adapter = originalAdapter
+  })
+
+  it.each([
+    ['getMyFollowing', getMyFollowing, '/me/following'],
+    ['getMyFollowers', getMyFollowers, '/me/followers'],
+  ])(
+    '%s는 GET %s를 부르고 data를 그대로 돌려준다 (기본 1쪽 · 20개, 최근순은 sort 없음)',
+    async (_, fn, url) => {
+      respondWith(200, { success: true, data: page, error: null })
+
+      expect(await fn()).toEqual(page)
+      expect(captured.method).toBe('get')
+      expect(captured.url).toBe(url)
+      expect(captured.params).toEqual({ page: 1, size: 20 })
+
+      await fn({ page: 2, size: 20, sort: 'recent' })
+      expect(captured.params).toEqual({ page: 2, size: 20 })
+    },
+  )
+
+  it.each([
+    ['oldest', 'oldest'],
+    ['name', 'name'],
+  ])('정렬 %s → sort=%s', async (sort, value) => {
+    respondWith(200, { success: true, data: page, error: null })
+
+    await getMyFollowing({ page: 1, size: 20, sort })
+    expect(captured.params).toEqual({ page: 1, size: 20, sort: value })
+    await getMyFollowers({ page: 1, size: 20, sort })
+    expect(captured.params).toEqual({ page: 1, size: 20, sort: value })
+  })
+
+  it('401은 ApiError로 던진다', async () => {
+    respondWith(401, { success: false, data: null, error: { code: 'UNAUTHORIZED', message: 'x' } })
+
+    const failure = await getMyFollowing().catch((e) => e)
+
+    expect(failure).toBeInstanceOf(ApiError)
+    expect(failure.status).toBe(401)
   })
 })

@@ -10,7 +10,6 @@ const props = defineProps({
   company: { type: Object, required: true },
   showLatestPost: { type: Boolean, default: false },
   confirmUnfollow: { type: Boolean, default: false },
-  mock: { type: Boolean, default: false },
 })
 defineEmits(['navigate'])
 
@@ -42,7 +41,6 @@ const subLine = computed(() =>
       :company-name="company.companyName"
       :following="company.following"
       :confirm-unfollow="confirmUnfollow"
-      :mock="mock"
       small
     />
   </div>

@@ -55,11 +55,16 @@ describe('가짜 데이터 끔: 회사 화면·관심 기업', () => {
     expect(wrapper.find('h1').text()).toContain('다온')
   })
 
-  it('관심 기업은 제목만 두고 목록 자리에 「준비 중입니다」를 보인다', async () => {
+  it('관심 기업은 가짜 데이터 스위치와 상관없이 서버 목록을 부르고 「준비 중입니다」가 없다 (FR-FOLLOW-01.6)', async () => {
+    const empty = { items: [], page: 1, size: 20, totalCount: 0 }
+    const mine = vi.spyOn(companyCards, 'getMyFollowing').mockResolvedValue(empty)
+    const theirs = vi.spyOn(companyCards, 'getMyFollowers').mockResolvedValue(empty)
     await mountAt('/me/follows')
 
-    expect(wrapper.text()).toContain('관심 기업')
-    expect(wrapper.find('[data-testid="not-ready"]').exists()).toBe(true)
-    expect(wrapper.find('[data-tab="following"]').exists()).toBe(false)
+    expect(mine).toHaveBeenCalled()
+    expect(theirs).toHaveBeenCalled()
+    expect(wrapper.find('[data-testid="not-ready"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="mock-note"]').exists()).toBe(false)
+    expect(wrapper.find('[data-tab="following"]').exists()).toBe(true)
   })
 })

@@ -1,0 +1,187 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createMemoryHistory, createRouter } from 'vue-router'
+
+import ApiError from '@/api/ApiError'
+import { getMyFollowers, getMyFollowing } from '@/api/companyCards'
+import { unfollowCompany } from '@/api/follows'
+import CompanyRow from '@/components/follow/CompanyRow.vue'
+import { useAuthStore } from '@/stores/auth'
+import FollowingView from '@/views/FollowingView.vue'
+
+vi.mock('@/api/companyCards')
+vi.mock('@/api/follows')
+
+const row = (companyId, extra = {}) => ({
+  companyId,
+  companyName: `회사${companyId}`,
+  industry: 'SW',
+  regionName: '서울',
+  following: true,
+  followedAt: '2026-12-05T10:00:00+09:00',
+  latestPostTitle: null,
+  ...extra,
+})
+const pageOf = (items, extra = {}) => ({
+  items,
+  page: 1,
+  size: 20,
+  totalCount: items.length,
+  ...extra,
+})
+const member = {
+  id: 1,
+  name: '홍길동',
+  email: 'a@b.com',
+  role: 'OWNER',
+  companyId: 10,
+  companyName: '우리(주)',
+}
+
+let wrapper
+async function mountView() {
+  useAuthStore().setLogin({ accessToken: 'a', member })
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/:any(.*)*', component: { render: () => null } }],
+  })
+  await router.push('/me/follows')
+  wrapper = mount(FollowingView, { attachTo: document.body, global: { plugins: [router] } })
+  await flushPromises()
+}
+const panel = () => wrapper.find('[role="tabpanel"]')
+const tabButton = (key) => wrapper.find(`[data-tab="${key}"]`)
+const select = () => wrapper.find('select')
+
+beforeEach(() => {
+  vi.mocked(getMyFollowing)
+    .mockReset()
+    .mockResolvedValue(pageOf([row(1), row(2)]))
+  vi.mocked(getMyFollowers)
+    .mockReset()
+    .mockResolvedValue(pageOf([row(3, { following: false })]))
+  vi.mocked(unfollowCompany).mockReset()
+})
+afterEach(() => {
+  wrapper?.unmount()
+  wrapper = undefined
+})
+
+describe('FollowingView 실제 목록 (FR-FOLLOW-01.6)', () => {
+  it('열리면 두 탭을 1쪽 · 20개 · 최근순으로 부르고 탭 건수는 서버 totalCount다', async () => {
+    vi.mocked(getMyFollowing).mockResolvedValue(pageOf([row(1)], { totalCount: 41 }))
+    await mountView()
+
+    expect(getMyFollowing).toHaveBeenCalledWith({ page: 1, size: 20, sort: 'recent' })
+    expect(getMyFollowers).toHaveBeenCalledWith({ page: 1, size: 20, sort: 'recent' })
+    expect(tabButton('following').text()).toContain('41')
+    expect(tabButton('followers').text()).toContain('1')
+    expect(wrapper.find('[data-testid="mock-note"]').exists()).toBe(false)
+  })
+
+  it('팔로잉 탭 줄: 회사 화면 링크 · 업종 · 지역 · 최근 글 · 「팔로잉」 버튼', async () => {
+    vi.mocked(getMyFollowing).mockResolvedValue(
+      pageOf([row(1, { latestPostTitle: '첫 낙찰 후기' })]),
+    )
+    await mountView()
+
+    expect(panel().find('a').attributes('href')).toBe('/companies/1')
+    expect(panel().text()).toContain('SW · 서울')
+    expect(panel().text()).toContain('최근 글: 첫 낙찰 후기')
+    expect(panel().find('button[aria-pressed]').attributes('aria-pressed')).toBe('true')
+  })
+
+  it('줄 버튼은 취소 전에 확인 창을 띄우는 모드다 (01.4, 취소 동작은 FollowButton.spec)', async () => {
+    await mountView()
+
+    const rows = wrapper.findAllComponents(CompanyRow)
+    expect(rows).toHaveLength(2)
+    expect(rows.every((r) => r.props('confirmUnfollow') === true)).toBe(true)
+    expect(rows.every((r) => r.props('showLatestPost') === true)).toBe(true)
+  })
+
+  it('「탈퇴한 회사」 줄(업종 · 지역 null)은 업종 줄 없이 남고 취소 버튼이 있다', async () => {
+    vi.mocked(getMyFollowing).mockResolvedValue(
+      pageOf([row(5, { companyName: '탈퇴한 회사', industry: null, regionName: null })]),
+    )
+    await mountView()
+
+    expect(panel().text()).toContain('탈퇴한 회사')
+    expect(panel().text()).not.toContain('null')
+    expect(panel().find('.company-row .text-caption').exists()).toBe(false)
+    expect(panel().find('button[aria-pressed="true"]').exists()).toBe(true)
+  })
+
+  it('팔로워 탭으로 바꾸면 팔로워 목록이고 버튼은 서버 following으로 시작한다', async () => {
+    await mountView()
+
+    await tabButton('followers').trigger('click')
+
+    expect(panel().find('a').attributes('href')).toBe('/companies/3')
+    expect(panel().find('button[aria-pressed]').attributes('aria-pressed')).toBe('false')
+  })
+
+  it.each([
+    ['following', '팔로우한 회사가 없습니다'],
+    ['followers', '팔로워가 없습니다'],
+  ])('%s 탭이 비면 「%s」', async (key, message) => {
+    vi.mocked(getMyFollowing).mockResolvedValue(pageOf([]))
+    vi.mocked(getMyFollowers).mockResolvedValue(pageOf([]))
+    await mountView()
+
+    await tabButton(key).trigger('click')
+
+    expect(panel().text()).toContain(message)
+  })
+
+  it('정렬을 바꾸면 두 탭 모두 1쪽부터 그 정렬로 다시 부른다', async () => {
+    await mountView()
+
+    await select().setValue('name')
+    await flushPromises()
+
+    expect(getMyFollowing).toHaveBeenLastCalledWith({ page: 1, size: 20, sort: 'name' })
+    expect(getMyFollowers).toHaveBeenLastCalledWith({ page: 1, size: 20, sort: 'name' })
+    expect(
+      select()
+        .findAll('option')
+        .map((o) => o.text()),
+    ).toEqual(['최근순', '오래된순', '가나다순'])
+  })
+
+  it('쪽이 둘 이상이면 쪽 넘김으로 그 탭의 2쪽을 부른다 (정렬은 그대로)', async () => {
+    vi.mocked(getMyFollowing).mockResolvedValue(pageOf([row(1)], { totalCount: 30 }))
+    await mountView()
+    await select().setValue('oldest')
+    await flushPromises()
+
+    const two = panel()
+      .findAll('.v-pagination button')
+      .find((b) => b.text() === '2')
+    await two.trigger('click')
+    await flushPromises()
+
+    expect(getMyFollowing).toHaveBeenLastCalledWith({ page: 2, size: 20, sort: 'oldest' })
+  })
+
+  it('실패하면 그 탭에 안내와 다시 시도 (다른 탭은 그대로)', async () => {
+    vi.mocked(getMyFollowing)
+      .mockRejectedValueOnce(new ApiError({ code: 'INTERNAL_ERROR', message: 'x', status: 500 }))
+      .mockResolvedValueOnce(pageOf([row(1)]))
+    await mountView()
+
+    expect(panel().text()).toContain('팔로잉 목록을 불러오지 못했습니다')
+    await panel().find('.retry-notice__button').trigger('click')
+    await flushPromises()
+
+    expect(getMyFollowing).toHaveBeenLastCalledWith({ page: 1, size: 20, sort: 'recent' })
+    expect(panel().find('a').attributes('href')).toBe('/companies/1')
+  })
+
+  it('불러오는 동안은 로딩 안내다', async () => {
+    vi.mocked(getMyFollowing).mockReturnValue(new Promise(() => {}))
+    await mountView()
+
+    expect(panel().find('[role="status"]').text()).toContain('목록을 불러오는 중입니다')
+  })
+})
