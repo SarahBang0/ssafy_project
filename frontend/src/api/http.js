@@ -38,6 +38,7 @@ function toApiError(response, body, cause) {
     code: serverError?.code ?? 'UNKNOWN_ERROR',
     message: serverError?.message ?? '알 수 없는 오류가 발생했어요.',
     status: response.status,
+    details: serverError?.details,
     cause: cause ?? response,
   })
 }

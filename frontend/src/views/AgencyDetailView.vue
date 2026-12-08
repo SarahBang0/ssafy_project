@@ -1,23 +1,28 @@
 <script setup>
 // FR-REVIEW-01 기관 상세 `/agencies/:agencyCode` (와이어프레임 D5). 로그인 없이 본다.
-// 머리 + 정보 요약 8칸 + 탭(진행 중 공고 · 최근 공고). 주소의 코드가 바뀌면 다시 부르고 늦게 온 앞 응답은 버린다.
+// 머리 + 정보 요약 8칸 + 탭(진행 중 공고 · 최근 공고 · 리뷰, FR-REVIEW-02). 「리뷰 쓰기」는 비로그인이면 로그인으로 보낸다.
+// 주소의 코드가 바뀌면 다시 부르고 늦게 온 앞 응답은 버린다.
 // 와이어프레임의 지역·유형·평균 추정가격·계약 방법·주요 분야는 서버가 주지 않아 서버에 있는 값으로 칸을 채웠다.
 import { computed, ref, shallowRef, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
 import { getAgency } from '@/api/agencies'
 import AgencyOpenBids from '@/components/review/AgencyOpenBids.vue'
 import AgencyRecentBids from '@/components/review/AgencyRecentBids.vue'
+import AgencyReviewList from '@/components/review/AgencyReviewList.vue'
+import ReviewDialog from '@/components/review/ReviewDialog.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import PageBody from '@/components/ui/PageBody.vue'
 import UiAvatar from '@/components/ui/UiAvatar.vue'
 import UiBack from '@/components/ui/UiBack.vue'
+import UiButton from '@/components/ui/UiButton.vue'
 import UiEmpty from '@/components/ui/UiEmpty.vue'
 import UiStatGrid from '@/components/ui/UiStatGrid.vue'
 import UiTabs from '@/components/ui/UiTabs.vue'
 import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()
+const router = useRouter()
 const auth = useAuthStore()
 
 // 'loading' | 'ready' | 'not-found' | 'error'
@@ -27,6 +32,27 @@ const now = ref(new Date())
 const retrying = ref(false)
 const tab = ref('open')
 let latest = 0
+
+// 리뷰 쓰기·고치기 창
+const dialogOpen = ref(false)
+const editing = ref(null) // 고칠 리뷰 (없으면 새로 쓰기)
+const reviewReload = ref(0)
+
+function openDialog(review = null) {
+  if (auth.isRestoring) return
+  if (!auth.isLoggedIn) {
+    router.push({ path: '/login', query: { redirect: route.fullPath } })
+    return
+  }
+  editing.value = review
+  dialogOpen.value = true
+}
+
+// 리뷰가 바뀌면 목록과 요약(기관 상세에 들어 있다)을 다시 받는다
+function onReviewChanged() {
+  reviewReload.value += 1
+  load(route.params.agencyCode)
+}
 
 async function load(code) {
   const seq = ++latest
@@ -52,6 +78,7 @@ watch(
     phase.value = 'loading'
     agency.value = null
     tab.value = 'open'
+    dialogOpen.value = false
     load(code)
   },
   { immediate: true },
@@ -90,6 +117,7 @@ const stats = computed(() => {
 const tabs = computed(() => [
   { key: 'open', label: '진행 중 공고', count: agency.value.openBids.totalCount },
   { key: 'recent', label: '최근 공고', count: agency.value.recentBids.totalCount },
+  { key: 'review', label: '리뷰', count: agency.value.reviewSummary.reviewCount },
 ])
 </script>
 
@@ -120,6 +148,9 @@ const tabs = computed(() => [
       <header class="agency-head mb-5">
         <UiAvatar :name="agency.agencyName" :size="56" />
         <h1 class="agency-head__name">{{ agency.agencyName }}</h1>
+        <UiButton variant="primary" class="agency-head__write" @click="openDialog()">
+          <v-icon icon="mdi-pencil-outline" size="16" class="mr-1" aria-hidden="true" />리뷰 쓰기
+        </UiButton>
       </header>
 
       <UiStatGrid :items="stats" :columns="4" class="mb-6" />
@@ -133,7 +164,23 @@ const tabs = computed(() => [
           :agency-name="agency.agencyName"
           :now="now"
         />
+        <AgencyReviewList
+          v-else
+          :agency-code="agency.agencyCode"
+          :reload-key="reviewReload"
+          @edit="openDialog"
+          @changed="onReviewChanged"
+        />
       </section>
+
+      <ReviewDialog
+        v-if="dialogOpen"
+        v-model="dialogOpen"
+        :agency-code="agency.agencyCode"
+        :agency-name="agency.agencyName"
+        :review="editing"
+        @saved="onReviewChanged"
+      />
     </template>
   </PageBody>
 </template>
@@ -141,8 +188,13 @@ const tabs = computed(() => [
 <style scoped>
 .agency-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 16px;
+}
+
+.agency-head__write {
+  margin-left: auto;
 }
 
 .agency-head__name {
