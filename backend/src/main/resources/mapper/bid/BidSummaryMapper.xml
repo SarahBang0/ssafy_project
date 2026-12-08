@@ -26,4 +26,9 @@
     ORDER BY (bn.noticed_at IS NULL), bn.noticed_at DESC, bn.bid_no DESC, bn.bid_ord DESC
     LIMIT #{limit} OFFSET #{offset}
   </select>
+
+  <select id="find" resultType="com.ssafy.bidalarm.bid.domain.BidSummaryRow">
+    SELECT bid_no AS bidNo, bid_ord AS bidOrd, lines_json AS linesJson, made_at AS madeAt
+    FROM bid_summary WHERE bid_no = #{bidNo} AND bid_ord = #{bidOrd}
+  </select>
 </mapper>
