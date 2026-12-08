@@ -1,10 +1,13 @@
 <script setup>
 import { computed } from 'vue'
 
-import { ddayUrgency, formatDateTime, formatDday } from '@/utils/dateText'
+import { ddayUrgency, formatCollectedShort, formatDateTime, formatDday } from '@/utils/dateText'
 import { formatAmount } from '@/utils/moneyText'
 
-// FR-BID-03.9 공고 상세 4칸. 추정가격·배정예산·입찰마감(D-day)·개찰일시를 그린다.
+// FR-BID-03.9 공고 상세 요약 칸.
+// FR-BID-03.16 (디자이너 검수 2차, 시안 377:4893): 3칸 × 2줄. 추정가격 · 배정예산 · 입찰 방식(계약방법) /
+// 입찰마감(D-day) · 개찰일시 · 기준 시각(수집 시각, 실시간 아님). 시안의 「공고일」은 상세 응답에 공고일 필드가 없어
+// 그 자리에 있던 개찰일시를 그대로 둔다.
 const props = defineProps({
   bid: { type: Object, required: true },
   // 현재 시각. 화면이 열 때 한 번 정해 내려보낸다 (BID.md FR-BID-03 정한 것 33번).
@@ -27,15 +30,23 @@ const deadline = computed(() => {
   }
 })
 
+// 「12/04 09:00 수집 · 실시간 아님」. 수집 이력이 없으면 「-」
+const collectedText = computed(() => {
+  const short = formatCollectedShort(props.bid.collectedAt)
+  return short ? `${short} 수집 · 실시간 아님` : '-'
+})
+
 const cells = computed(() => [
   { label: '추정가격', value: formatAmount(props.bid.estimatedPrice), colorClass: null },
   { label: '배정예산', value: formatAmount(props.bid.budgetAmount), colorClass: null },
+  { label: '입찰 방식', value: props.bid.contractMethod || '-', colorClass: null },
   { label: '입찰마감', value: deadline.value.text, colorClass: deadline.value.colorClass },
   {
     label: '개찰일시',
     value: formatDateTime(props.bid.openAt, props.now) ?? '미정',
     colorClass: null,
   },
+  { label: '기준 시각', value: collectedText.value, colorClass: null },
 ])
 </script>
 
@@ -60,7 +71,7 @@ const cells = computed(() => [
 <style scoped>
 .bid-detail-summary {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   overflow: hidden;
 }
 
@@ -70,8 +81,12 @@ const cells = computed(() => [
   border-left: 1px solid var(--line);
 }
 
-.bid-detail-summary__cell:first-child {
+.bid-detail-summary__cell:nth-child(3n + 1) {
   border-left: 0;
+}
+
+.bid-detail-summary__cell:nth-child(n + 4) {
+  border-top: 1px solid var(--line);
 }
 
 .bid-detail-summary__label {
@@ -95,6 +110,10 @@ const cells = computed(() => [
 @media (max-width: 959.98px) {
   .bid-detail-summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bid-detail-summary__cell:nth-child(3n + 1) {
+    border-left: 1px solid var(--line);
   }
 
   .bid-detail-summary__cell:nth-child(odd) {

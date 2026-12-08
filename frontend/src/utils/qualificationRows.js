@@ -102,6 +102,15 @@ function aiSourceLabel(itemCitations, citations) {
   return titles.length ? `AI · ${titles.join(', ')}` : 'AI'
 }
 
+// FR-BID-03.16: AI 항목의 공고문 쪽수 목록(서버가 준 location 그대로). 없으면 빈 배열이고 표의 「근거」 칸이 빠진다
+function citationPages(itemCitations, citations) {
+  const byNumber = new Map((citations ?? []).map((cite) => [cite.n, cite]))
+  const cites = (itemCitations ?? [])
+    .map((cite) => (typeof cite === 'object' && cite !== null ? cite : byNumber.get(cite)))
+    .filter(Boolean)
+  return [...new Set(cites.map((cite) => cite.location).filter(Boolean))]
+}
+
 // FR-BID-06.12: 미충족 → 확인 필요 → 충족 (같은 판정 안은 받은 순서 그대로)
 const STATUS_ORDER = { NOT_MET: 0, UNKNOWN: 1, MET: 2 }
 export function sortRowsByStatus(rows) {
@@ -136,6 +145,7 @@ export function qualificationRows(qualification, explain) {
     status: QUALIFICATION_STATUS[item.status] ? item.status : 'UNKNOWN',
     source: sourceText(item.citations, explain.citations),
     sourceLabel: aiSourceLabel(item.citations, explain.citations),
+    pages: citationPages(item.citations, explain.citations),
     ai: true,
   }))
   return [...server, ...ai]

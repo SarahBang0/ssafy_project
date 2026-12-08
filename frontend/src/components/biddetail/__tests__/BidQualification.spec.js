@@ -144,7 +144,11 @@ describe('FR-BID-06 우리 회사 자격 검사', () => {
     )
     const license = wrapper.findAll('tbody tr')[1]
     expect(license.text()).toContain('회사 프로필에 면허가 없습니다')
-    expect(license.findAllComponents(RouterLinkStub)).toHaveLength(0)
+    // FR-BID-03.16 (디자이너 검수 2차): 「확인 필요」 줄 오른쪽에 「프로필 채우기」 보조 버튼을 두라는 지시로
+    // 줄 안 링크 0개 → 「프로필 채우기」 하나로 바뀌었다. 요약 상자의 「회사 프로필 확인하기」 한 번은 그대로다
+    const rowLinks = license.findAllComponents(RouterLinkStub)
+    expect(rowLinks.map((link) => link.text())).toEqual(['프로필 채우기'])
+    expect(rowLinks[0].props('to')).toBe('/company')
   })
 
   it('AI 설명은 누를 때마다 새로 접수하고, 다른 질문이 진행 중(429)이면 표는 두고 안내한다', async () => {
@@ -252,7 +256,9 @@ describe('FR-BID-06 우리 회사 자격 검사', () => {
       expect(chipTexts(methods()[0])).toEqual(['소프트웨어사업자'])
     })
 
-    it('[1] 충족 줄은 맨 뒤이고, 줄에는 배경 클래스가 없다', async () => {
+    // FR-BID-03.16 (디자이너 검수 2차): 충족 줄 연초록 · 미충족 줄 연노랑 바탕 지시로 「배경 클래스 없음」이
+    // 「충족 줄만 --met, 확인 필요 줄은 기본」으로 바뀌었다. 충족 줄이 맨 뒤인 순서는 그대로 본다
+    it('[1] 충족 줄은 맨 뒤이고, 충족 줄만 연초록 배경 클래스다', async () => {
       vi.mocked(api.getQualification).mockResolvedValueOnce(
         judged({ region: { status: 'MET', limits: ['서울특별시'], reasons: [] } }),
       )
@@ -260,11 +266,10 @@ describe('FR-BID-06 우리 회사 자격 검사', () => {
 
       expect(rowTexts()).toEqual(['면허', '지역 제한'])
       expect(statuses()).toEqual(['확인 필요', '충족'])
-      expect(
-        wrapper
-          .findAll('tbody tr')
-          .every((row) => row.classes().join(' ') === 'qualification__row'),
-      ).toBe(true)
+      expect(wrapper.findAll('tbody tr').map((row) => row.classes().join(' '))).toEqual([
+        'qualification__row',
+        'qualification__row qualification__row--met',
+      ])
     })
 
     it('[6] 안내는 한 줄(p 하나)이다', async () => {
@@ -292,7 +297,13 @@ describe('FR-BID-06 우리 회사 자격 검사', () => {
       const row = wrapper.find('tbody tr')
       expect(row.attributes('role')).toBe('row')
       expect(row.find('th').attributes('role')).toBe('rowheader')
-      expect(row.findAll('td').map((td) => td.attributes('role'))).toEqual(['cell', 'cell', 'cell'])
+      // FR-BID-03.16: 「확인 필요」 줄이 있으면 오른쪽 「프로필 채우기」 칸이 하나 더 생긴다 (머리 칸 글자는 네 개 그대로)
+      expect(row.findAll('td').map((td) => td.attributes('role'))).toEqual([
+        'cell',
+        'cell',
+        'cell',
+        'cell',
+      ])
     })
   })
 })
@@ -353,5 +364,71 @@ describe('판정 상자 배치 (FR-BID-06.13)', () => {
     )
     expect(box.find('.qualification__profile-btn').text()).toBe('회사 프로필 확인하기')
     expect(wrapper.text()).not.toContain('회사 프로필 고치기')
+  })
+})
+
+// FR-BID-03.16 (디자이너 검수 2차, 시안 377:5013): 판정별 줄 배경 · 「프로필 채우기」 · 근거 칸
+describe('FR-BID-03.16 자격 표 줄 배경 · 프로필 채우기 · 근거 칸', () => {
+  afterEach(() => vi.useRealTimers())
+
+  const rowOf = (name) =>
+    wrapper.findAll('tbody tr').find((row) => row.find('.qualification__name').text() === name)
+
+  it('AI 설명이 쪽수를 주면 「근거」 칸이 생기고, 줄마다 쪽수(없으면 -)다', async () => {
+    vi.useFakeTimers()
+    await mountSection()
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+
+    expect(wrapper.findAll('thead th').map((th) => th.text())).toContain('근거')
+    const pages = wrapper.findAll('tbody tr').map((row) => row.find('.qualification__pages').text())
+    expect(pages).toContain('5쪽')
+    expect(pages).toContain('6쪽')
+    // 서버 판정(지역 · 면허) 줄은 쪽수가 없어 「-」
+    expect(rowOf('면허').find('.qualification__pages').text()).toBe('-')
+  })
+
+  it('쪽수가 하나도 없으면 「근거」 칸이 없다', async () => {
+    vi.useFakeTimers()
+    vi.mocked(api.getQualificationQuestion).mockResolvedValueOnce(
+      done({ items: EXPLAIN_DONE.items.map((item) => ({ ...item, citations: [] })) }),
+    )
+    await mountSection()
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+
+    expect(wrapper.findAll('thead th').map((th) => th.text())).not.toContain('근거')
+    expect(wrapper.find('.qualification__pages').exists()).toBe(false)
+  })
+
+  it('미충족 줄은 연노랑(--not-met), 확인 필요 줄은 배경 없음 + 「프로필 채우기」(/company)', async () => {
+    vi.useFakeTimers()
+    await mountSection()
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+
+    const notMet = wrapper.findAll('tbody tr.qualification__row--not-met')
+    expect(notMet.length).toBeGreaterThan(0)
+    expect(notMet.every((row) => !row.find('[data-testid="qualification-fill"]').exists())).toBe(
+      true,
+    )
+    const unknown = rowOf('면허')
+    expect(unknown.classes()).toEqual(['qualification__row'])
+    expect(unknown.findComponent(RouterLinkStub).props('to')).toBe('/company')
+  })
+
+  it('확인 필요 줄이 없으면 「프로필 채우기」 칸도 없다', async () => {
+    vi.mocked(api.getQualification).mockResolvedValueOnce(
+      judged({
+        region: { status: 'MET', limits: ['서울특별시'], reasons: [] },
+        license: { status: 'MET', groups: [], reasons: [] },
+      }),
+    )
+    vi.mocked(api.requestQualificationExplain).mockReturnValueOnce(new Promise(() => {}))
+    await mountSection()
+
+    expect(wrapper.find('[data-testid="qualification-fill"]').exists()).toBe(false)
+    expect(wrapper.find('.qualification__action').exists()).toBe(false)
+    expect(wrapper.findAll('tbody tr.qualification__row--met')).toHaveLength(2)
   })
 })
