@@ -1,3 +1,4 @@
+// FR-MATCH-01.26(12/08): 맞춤 공고가 카드에서 줄로 바뀌어 .bid-card → .bid-row (선택자만 고침)
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { RouterView } from 'vue-router'
@@ -155,7 +156,7 @@ describe('RecommendedBidsTab 빈 목록 안내 (FR-MATCH-01.15)', () => {
     await flushPromises()
 
     expect(getConditions).toHaveBeenCalledTimes(1)
-    expect(wrapper.findAll('.bid-card')).toHaveLength(1)
+    expect(wrapper.findAll('.bid-row')).toHaveLength(1)
     expect(wrapper.text()).not.toContain('조건을 저장하면 맞춤 공고가 보여요')
     expect(wrapper.text()).not.toContain('확인하는 중이에요')
   })

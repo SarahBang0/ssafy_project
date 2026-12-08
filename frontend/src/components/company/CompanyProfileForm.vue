@@ -31,7 +31,7 @@ function readLicenses(list) {
 }
 
 const INVALID_ERROR = '입력한 내용을 다시 확인해 주세요'
-const FORBIDDEN_ERROR = '대표만 수정할 수 있어요'
+const FORBIDDEN_ERROR = '대표만 수정할 수 있습니다'
 const TRY_LATER = '잠시 후 다시 시도해 주세요'
 
 const props = defineProps({
@@ -44,7 +44,8 @@ const props = defineProps({
   regionsRetrying: { type: Boolean, default: false },
 })
 
-defineEmits(['retry-regions'])
+// FR-USER-03.15: 가입 직후가 아니면 저장 뒤 saved(응답)를 올려 화면이 보기로 돌아간다
+const emit = defineEmits(['retry-regions', 'saved'])
 
 const router = useRouter()
 const route = useRoute()
@@ -97,7 +98,7 @@ onBeforeUnmount(() => {
   unmounted = true
 })
 
-// 사람이 칸을 고칠 때만 부른다 (저장 뒤 칸을 다시 채우는 것은 해당 없음). 그 칸 문구·폼 오류·「저장했어요」를 지운다.
+// 사람이 칸을 고칠 때만 부른다 (저장 뒤 칸을 다시 채우는 것은 해당 없음). 그 칸 문구·폼 오류·「저장했습니다」를 지운다.
 const fieldErrors = { name: nameError, businessNo: businessNoError, industry: industryError }
 function edit(field) {
   if (field) fieldErrors[field].value = ''
@@ -192,9 +193,12 @@ async function save() {
   if (unmounted) return
   saving.value = false
   applySaved(result)
-  // 가입 직후(from=signup)만 내 조건으로 보낸다. 그 밖은 화면에 남아 「저장했어요」를 보인다 (정한 것 33번)
+  // 가입 직후(from=signup)만 내 조건으로 보낸다. 그 밖은 saved를 올려 보기 화면으로 돌아간다 (FR-USER-03.15 2번, 옛 정한 것 33번 대신)
   if (route?.query?.from === 'signup') router.push('/company/conditions')
-  else saved.value = true
+  else {
+    saved.value = true
+    emit('saved', result)
+  }
 }
 
 defineExpose({ name, businessNo, industry, province, district, missingRegion, originalRegion })
@@ -316,10 +320,10 @@ defineExpose({ name, businessNo, industry, province, district, missingRegion, or
         :disabled="saving"
         @edit="edit()"
       />
-      <!-- 폼 오류는 버튼 위 한 줄. 버튼은 카드 오른쪽 아래, 「저장했어요」는 그 왼쪽 (360px는 버튼이 가로 꽉 참) -->
+      <!-- 폼 오류는 버튼 위 한 줄. 버튼은 카드 오른쪽 아래, 「저장했습니다」는 그 왼쪽 (360px는 버튼이 가로 꽉 참) -->
       <p v-if="formError" role="alert" class="text-body-2 text-error mt-4 mb-0">{{ formError }}</p>
       <div class="d-flex align-center justify-end flex-wrap ga-3 mt-6">
-        <span v-if="saved" role="status" class="text-body-2 text-success">저장했어요</span>
+        <span v-if="saved" role="status" class="text-body-2 text-success">저장했습니다</span>
         <!-- mousedown 기본 동작을 막아 누를 때 입력 칸이 blur되지 않게 한다 (내 조건 화면과 같다) -->
         <v-btn
           type="button"

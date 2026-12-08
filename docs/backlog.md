@@ -288,5 +288,14 @@
 | 2026-12-08 | FR-BOARD-01.12 | `docs/산출물/02-유스케이스-다이어그램.md` 46행 S-12 「카테고리(자유·질문·공고 이야기)」가 옛 분류 그대로다. 01.12 수용 5번 대상(schema·07·ERD·Swagger) 밖이라 이번에 안 고침. 산출물 정리 때 「질문·정보 공유·입찰 후기·자유」로 (01.12 리뷰) | 개선 | |
 | 2026-12-08 | FR-USER-10.4 | 더미 해시 상수(`DUMMY_HASH`)가 `AuthService`와 `GoogleLinkService`에 같은 값으로 두 번 있다 (10.5 `PasswordlessMemberTest`도 문자열을 복사함). #966(10.5)·10.4 PR이 모두 머지된 뒤 `AuthService`의 패키지 공개 상수 하나로 모은다 (10.4 리뷰 제안 1, AuthService 충돌 피하려고 미룸) | 개선 | |
 | 2026-12-08 | FR-USER-10.4 | 위 더미 해시 상수 모으기를 할 때 `GoogleLinkService`가 회원 없음·비밀번호 없음에서 `passwordEncoder.matches(…, DUMMY_HASH)`를 한 번 부르는지 보는 테스트도 더한다 (10.5 `PasswordlessMemberTest`의 스파이 방식). 지금은 401 결과만 봐서 그 줄이 지워져도 통과한다 (#977 예진 리뷰 참고 1) | 개선 | |
+| 2026-12-08 | BUG-989 | 사전규격 질문(`prespec_rag/rag_graph.py` 81행)은 LLM이 빈 답을 주면 「사전규격 문서에서 확인되지 않습니다」로 DONE이 된다. 빈 답을 실패(FAILED)로 볼지 AI.md에서 먼저 정한다 (BUG-989 조사). | 설계 | |
+| 2026-12-08 | BUG-989 | 준비할 것(`app/checklist.py` `to_checklist`)은 LLM 답이 `##` 섹션 모양이 아니어도 항목이 모두 빈 200이 나가 DONE이 된다. 모양이 깨지면 실패로 볼지 PRESPEC-02에서 정한다 (BUG-989 조사). | 설계 | |
+| 2026-12-08 | BUG-989 | 공고 질문(`bid_rag/graph.py` 39~40행)은 근거가 없으면 「근거 없음」 답으로 DONE이 된다. 지금은 「없음」 정책으로 보이지만 실패와 구분되는지 AI.md에 한 줄 적는다 (BUG-989 조사). | 개선 | |
+| 2026-12-08 | BUG-989 | `bid_rag/graph.py`의 `ANSWER_FAILED` 상수는 이제 코드에서 안 쓰이고 `tests/bid_rag/test_answer.py` import·주석만 쓴다. 다음에 그 테스트를 손댈 때 같이 지운다 (BUG-989 리뷰). | 리팩터링 | |
+| 2026-12-08 | FR-FOLLOW-01.10 | 게시판 글 목록(`PostListService`)의 page·size 검사가 새 `follow/service/PageParams`와 같다. 나중에 `PageParams`로 합칠 수 있다 (동작 같음). | 리팩터링 | |
+| 2026-12-08 | FR-FOLLOW-01.9 | 회사 카드 Swagger 예시 JSON이 컨트롤러 `@Operation`과 07에 두 번 적혀 있다. 하나를 고치면 다른 쪽도 같이 고쳐야 한다 (01.9 리뷰 제안, 지은 님이 이번엔 안 하기로). | 리팩터링 | |
+| 2026-12-08 | FR-FOLLOW-01.9 | `CompanyCardService`의 「보는 사람이 팔로우 중인지」 판단을 작은 private 메서드로 빼면 읽기 쉽다 (01.9 리뷰 제안, 동작 같음). | 리팩터링 | |
+| 2026-12-08 | FR-FOLLOW-01.9 | 회사 카드가 카드 줄과 면허 이름을 쿼리 두 번으로 읽는다. 느려지면 하나로 합친다 (01.9 리뷰 제안). | 개선 | |
+| 2026-12-08 | FR-FOLLOW-01.10 | 회사 글·리뷰·팔로워 서비스의 「ACTIVE 회원이 있는 회사인지 → 아니면 404」 확인이 01.9 카드와 같다. 공통 메서드 하나로 합칠 수 있다 (01.10 리뷰 제안). | 리팩터링 | |
 | 2026-12-08 | FR-PRESPEC-02.9 | 「이번 답 근거엔 규격서가 없지만 DB에 그 사업 규격서 청크가 있음」에서 m≥1이면 「일부만 반영」 문구가 나오는 경로는 테스트가 없다 (`vs.count`를 0으로 가짜 처리, 리뷰어가 코드로만 확인). `unreadable_notice`가 청크 있음으로 `""`을 돌려주는 경우를 넣은 테스트 하나 (리뷰 제안) |
 | 2026-12-08 | FR-PRESPEC-02.10 | `PrespecAdapter.checklist`가 「읽힌 규격서 있음」을 `"일부만 반영" in docNotice` 글자로 판정하고, 테스트도 02.9 문구를 복사해 써서 `PARTIAL_NOTICE`가 바뀌면 500 대신 조용히 200이 된다. 판정을 `rag_graph.PARTIAL_NOTICE` 기반 함수로 모으고 테스트는 상수를 쓰게, 같이 「실패 문서」 판정(`rag_graph`·`doc_index` 두 곳)도 한 함수로 (리뷰 제안) |

@@ -1,3 +1,4 @@
+// FR-MYPAGE-01.8(12/08): 확정 시안 C2 · C3에 맞춰 문구만 고쳤다 (「입찰 과정 보드」→「입찰 진행 보드」, 「마감 가까운 순 · N건」→「찜한 공고 N건」, 「~어요」→하십시오체). 동작 기대값은 그대로.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -180,7 +181,7 @@ describe('PlanBoardView 보드 쪽 포기 (FR-PLAN-01.11)', () => {
     const confirm = confirmWindow()
     expect(confirm).toBeTruthy()
     expect(confirm.querySelector('h2').textContent.trim()).toBe('보드에서 뺄까요?')
-    expect(confirm.textContent).toContain('보드에서 빼요. 찜한 공고에서 되돌릴 수 있어요')
+    expect(confirm.textContent).toContain('보드에서 뺍니다. 찜한 공고에서 되돌릴 수 있습니다')
     expect(buttonIn(confirm, '포기')).toBeTruthy()
     expect(buttonIn(confirm, '취소')).toBeTruthy()
     expect(giveUp).not.toHaveBeenCalled()

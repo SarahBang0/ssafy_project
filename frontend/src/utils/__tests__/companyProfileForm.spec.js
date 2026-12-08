@@ -1,3 +1,4 @@
+// FR-USER-03.15(12/08): 회사 프로필 · 맞춤 조건 입력 화면 문구를 하십시오체로 바꿔(「~어요」→「~습니다」) 기대 글자만 고쳤다.
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -13,7 +14,7 @@ import {
 
 const MSG = {
   businessNo: '사업자번호는 숫자 10자리로 입력해 주세요',
-  industryLong: '업종은 100자까지 입력할 수 있어요',
+  industryLong: '업종은 100자까지 입력할 수 있습니다',
 }
 
 const REGIONS = [

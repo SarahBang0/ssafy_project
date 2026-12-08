@@ -2,17 +2,45 @@
 // 회사 프로필 화면 (FR-USER-03.11 틀, 03.12 불러오기·4칸 폼). 제목·안내 아래에 프로필(getProfile) 상태에 따라 로딩·오류·폼을 그린다.
 // 들어올 때마다 부른다(스토어에 두지 않는다). 지역 목록(getRegions)은 프로필과 나란히, 따로 부른다.
 // 실패해도 폼은 그대로 쓰고 지역 칸만 다시 시도를 보인다. 저장(03.13)과 보유 면허 칩(03.14)은 CompanyProfileForm이 한다.
-import { ref, shallowRef } from 'vue'
+// FR-USER-03.15 (확정 시안 E2): 먼저 보기 화면(CompanyProfileSummary). 대표(OWNER)에게만 「프로필 수정하기」가 있고,
+// 누르면 같은 주소에서 입력 화면(제목 「회사 프로필 수정」, 「취소」 · 「저장」)이 된다. 저장하거나 취소하면 보기로 돌아온다.
+// 가입 직후(from=signup)는 지금처럼 바로 입력 화면이고 저장하면 맞춤 조건으로 간다.
+import { computed, ref, shallowRef } from 'vue'
+import { useRoute } from 'vue-router'
 
 import { getProfile } from '@/api/companies'
 import { getRegions } from '@/api/regions'
 import CompanyProfileForm from '@/components/company/CompanyProfileForm.vue'
+import CompanyProfileSummary from '@/components/company/CompanyProfileSummary.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import { useAuthStore } from '@/stores/auth'
 
 const SKELETON_ROW_COUNT = 4
 
 const auth = useAuthStore()
+const route = useRoute()
+
+// 보기 · 입력 (FR-USER-03.15)
+const fromSignup = computed(() => route?.query?.from === 'signup')
+const isOwner = computed(() => auth.member?.role === 'OWNER')
+const editing = ref(false)
+const savedNotice = ref(false)
+const showForm = computed(() => fromSignup.value || editing.value)
+
+function startEdit() {
+  savedNotice.value = false
+  editing.value = true
+}
+
+function cancelEdit() {
+  editing.value = false
+}
+
+function onSaved(result) {
+  profile.value = result
+  editing.value = false
+  savedNotice.value = true
+}
 
 // 오류 뒤 상태. 401은 인터셉터가 재발급하고 실패하면 스토어를 비우고 로그인으로 보낸다 (FR-USER-02). 그 경우(로그인 상태가 빔)는
 // 오류 문구를 띄우지 않고 로딩 그대로 둔다. 재발급은 됐는데 다시 보낸 요청이 또 401이면 일반 실패와 같이 보인다.
@@ -76,45 +104,75 @@ loadRegions()
 </script>
 
 <template>
-  <v-container class="py-8">
+  <div class="company-profile">
     <div class="mb-6">
       <div class="d-flex flex-wrap align-center justify-space-between ga-2">
-        <h1 class="text-h5 font-weight-bold mb-1">회사 프로필</h1>
-        <router-link to="/me/follows" class="ui-link text-body-2 font-weight-bold">
-          관심 기업
-          <v-icon icon="mdi-chevron-right" size="16" aria-hidden="true" />
-        </router-link>
+        <h1 class="company-profile__title mb-1">
+          {{ editing && !fromSignup ? '회사 프로필 수정' : '회사 프로필' }}
+        </h1>
+        <div class="d-flex align-center ga-3">
+          <router-link to="/me/follows" class="ui-link text-body-2 font-weight-bold">
+            관심 기업
+            <v-icon icon="mdi-chevron-right" size="16" aria-hidden="true" />
+          </router-link>
+          <v-btn
+            v-if="phase === 'ready' && !showForm && isOwner"
+            variant="outlined"
+            rounded="pill"
+            @click="startEdit"
+          >
+            프로필 수정하기
+          </v-btn>
+          <v-btn v-if="editing && !fromSignup" variant="text" @click="cancelEdit">취소</v-btn>
+        </div>
       </div>
       <p class="text-body-2 text-medium-emphasis">
-        맞춤 공고를 고를 때 쓰여요. 대표만 수정할 수 있어요.
+        맞춤 공고를 고를 때 쓰입니다. 대표만 수정할 수 있습니다.
       </p>
     </div>
     <v-row>
-      <v-col cols="12" md="8" lg="6">
-        <CompanyProfileForm
-          v-if="phase === 'ready'"
-          :profile="profile"
-          :regions="regions"
-          :regions-phase="regionsPhase"
-          :regions-retrying="regionsRetrying"
-          @retry-regions="retryRegions"
-        />
+      <v-col cols="12" md="10" lg="8">
+        <template v-if="phase === 'ready'">
+          <CompanyProfileForm
+            v-if="showForm"
+            :profile="profile"
+            :regions="regions"
+            :regions-phase="regionsPhase"
+            :regions-retrying="regionsRetrying"
+            @retry-regions="retryRegions"
+            @saved="onSaved"
+          />
+          <template v-else>
+            <p v-if="savedNotice" role="status" class="text-body-2 text-success mb-3">
+              저장했습니다
+            </p>
+            <CompanyProfileSummary :profile="profile" />
+          </template>
+        </template>
         <v-card v-else variant="outlined" class="pa-6">
           <!-- 로딩: 읽기 프로그램에는 한 번만 알리고, 스켈레톤 조각은 감춘다 -->
           <div v-if="phase === 'loading'" role="status">
-            <span class="d-sr-only">회사 프로필을 불러오는 중이에요</span>
+            <span class="d-sr-only">회사 프로필을 불러오는 중입니다</span>
             <div aria-hidden="true">
               <v-skeleton-loader v-for="n in SKELETON_ROW_COUNT" :key="n" boilerplate type="text" />
             </div>
           </div>
           <RetryNotice
             v-else
-            message="회사 프로필을 불러오지 못했어요"
+            message="회사 프로필을 불러오지 못했습니다"
             :retrying="retrying"
             @retry="retry"
           />
         </v-card>
       </v-col>
     </v-row>
-  </v-container>
+  </div>
 </template>
+
+<style scoped>
+.company-profile__title {
+  font-size: 1.375rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+</style>

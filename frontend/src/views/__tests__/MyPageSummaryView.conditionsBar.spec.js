@@ -1,3 +1,5 @@
+// FR-MYPAGE-01.8(12/08): 확정 시안 C1에 맞춰 제목 · 문구 · 순서만 고쳤다 (「입찰 관리」→「입찰 현황」, 「찜한 공고 진행 · N건」→「찜한 공고 진행 N건」,
+// 「입찰 보드 열기 →」→「입찰 진행 보드 열기 ›」, 「찜한 공고 · 마감순」→「· 마감 임박순」, 「전체 보기 →」→「전체 보기 ›」, 찜한 공고 구역은 두 박스 뒤로). 부르는 값 · 링크 주소는 그대로.
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -98,16 +100,16 @@ async function saveThroughBox(keyword) {
 }
 
 describe('입찰 관리 요약의 맞춤 조건 줄 (FR-MATCH-01.25)', () => {
-  it('[1] 순서는 h1 「입찰 관리」 → 맞춤 조건 줄 → 찜한 공고 진행 → 찜한 공고 → 두 박스다', async () => {
+  it('[1] 순서는 h1 「입찰 현황」 → 맞춤 조건 줄 → 찜한 공고 진행 → 두 박스 → 찜한 공고다', async () => {
     wrapper = await mountSummary()
 
     const order = [
       wrapper.find('h1'),
       bar(),
       section(wrapper, 'plan'),
-      section(wrapper, 'watches'),
       preSpecs(),
       deadlines(),
+      section(wrapper, 'watches'),
     ].map((w) => w.element)
     for (let i = 1; i < order.length; i += 1) {
       expect(
