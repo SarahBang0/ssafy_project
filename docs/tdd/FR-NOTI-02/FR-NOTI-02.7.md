@@ -1,6 +1,6 @@
 # FR-NOTI-02.7 내 알림 목록에 종류 묶음 거르기 `group`
 
-이슈 #1014 · PR (미정, 요구사항 브랜치 docs/req-review-noti-server 위에 쌓음) · 수용 기준 [NOTI.md 「FR-NOTI-02.7」](../../requirements/NOTI.md) · Red `59ef579c` / Green `5330b192` · REVIEW-01.9·NOTI-02.7 케이스 표를 한 번에 승인
+이슈 #1014 · PR #1026 (#1024 위에 쌓음) · 수용 기준 [NOTI.md 「FR-NOTI-02.7」](../../requirements/NOTI.md) · Red `59ef579c` / Green `5330b192` · REVIEW-01.9·NOTI-02.7 케이스 표를 한 번에 승인
 
 ## 빈틈 질문 (2026-12-08 `/req` 때 함께 정함)
 
