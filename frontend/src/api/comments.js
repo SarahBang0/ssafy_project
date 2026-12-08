@@ -29,3 +29,9 @@ export function createComment(postId, { content, parentId }) {
 export function updateComment(commentId, { content }) {
   return http.put(`/comments/${commentId}`, { content })
 }
+
+// FR-BOARD-04.13 내 댓글을 지운다 (Access 필요). 돌려주는 data는 null이다.
+// 오류는 ApiError (없는·지운 댓글 404 COMMENT_NOT_FOUND, 남의 댓글 403 FORBIDDEN, 401).
+export function deleteComment(commentId) {
+  return http.delete(`/comments/${commentId}`)
+}
