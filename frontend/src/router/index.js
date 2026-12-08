@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
 import { useAuthStore } from '@/stores/auth'
+import AgencyDetailView from '@/views/AgencyDetailView.vue'
 import BidDetailView from '@/views/BidDetailView.vue'
 import BidSearchView from '@/views/BidSearchView.vue'
 import CommunityLayout from '@/views/CommunityLayout.vue'
@@ -132,6 +133,8 @@ const router = createRouter({
         },
       ],
     },
+    // 기관 상세는 로그인 없이 본다 (FR-REVIEW-01)
+    { path: '/agencies/:agencyCode', name: 'agency-detail', component: AgencyDetailView },
     // 없는 주소는 맨 아래에 둔다
     { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView },
   ],
