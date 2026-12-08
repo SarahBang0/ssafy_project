@@ -298,7 +298,7 @@ describe('FR-BOARD-01.10 고치기 화면', () => {
     await submit()
     expect(wrapper.find('[role="alert"]').text()).toBe('잠시 후 다시 시도해 주십시오')
 
-    put.mockRejectedValueOnce(apiError(400, 'INVALID_INPUT', '제목은 한 줄로 입력해 주십시오'))
+    put.mockRejectedValueOnce(apiError(400, 'INVALID_INPUT', '제목은 한 줄로 입력해 주세요'))
     await submit()
     expect(errorText('post-title')).toBe('제목은 한 줄로 입력해 주십시오')
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
