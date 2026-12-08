@@ -11,7 +11,16 @@ const originalAdapter = http.defaults.adapter
 describe('api/회사 프로필·지역·면허 (FR-USER-03.9)', () => {
   let captured
   let calls
-  const profileKeys = ['businessNo', 'industry', 'licenses', 'name', 'region']
+  const profileKeys = [
+    'businessNo',
+    'directProduction',
+    'directProductionItems',
+    'industry',
+    'licenses',
+    'name',
+    'region',
+    'scale',
+  ]
   const profile = {
     id: 10,
     name: '새이름',
@@ -100,6 +109,9 @@ describe('api/회사 프로필·지역·면허 (FR-USER-03.9)', () => {
       region: '경기도 수원시',
       industry: null,
       licenses: [{ code: '1468' }, { code: '0036' }],
+      scale: 'SME',
+      directProduction: true,
+      directProductionItems: '소프트웨어 개발',
     }
     const saved = {
       id: 10,
@@ -124,7 +136,7 @@ describe('api/회사 프로필·지역·면허 (FR-USER-03.9)', () => {
     expect(result).toEqual(saved)
   })
 
-  it('[3] saveProfile()는 id가 섞인 객체에서도 본문에 name·businessNo·region·industry·licenses 5키만 보낸다', async () => {
+  it('[3] saveProfile()는 id가 섞인 객체에서도 본문에 8키만 보내고, 넘기지 않은 scale·directProduction·directProductionItems는 null로 보낸다 (FR-BID-06.11 전체 교체)', async () => {
     const input = {
       id: 99,
       name: '새이름',
@@ -141,6 +153,7 @@ describe('api/회사 프로필·지역·면허 (FR-USER-03.9)', () => {
     const body = JSON.parse(captured.data)
     expect(Object.keys(body).sort()).toEqual(profileKeys)
     expect(body.licenses).toEqual([{ code: '0036' }])
+    expect(body).toMatchObject({ scale: null, directProduction: null, directProductionItems: null })
   })
 
   it('[3] saveProfile()는 licenses가 []이면 []를 그대로 보낸다 (칩이 없으면 서버가 면허를 모두 지운다)', async () => {
