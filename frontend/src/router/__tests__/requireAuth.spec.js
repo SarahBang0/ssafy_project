@@ -82,14 +82,14 @@ describe('라우터 가드 (보호 화면·로그인 화면)', () => {
   })
 
   it.each(['/login', '/signup'])(
-    '[4] 로그인 상태로 %s에 가면 /recommended로 간다',
+    '[4] 로그인 상태로 %s에 가면 로그인 메인 /로 간다 (D-93)',
     async (path) => {
       restoreAsLoggedIn()
       const router = createTestRouter()
 
       await router.push(path)
 
-      expect(router.currentRoute.value.path).toBe('/recommended')
+      expect(router.currentRoute.value.path).toBe('/')
     },
   )
 
@@ -122,11 +122,11 @@ describe('라우터 가드 (보호 화면·로그인 화면)', () => {
     expect(route.query.redirect).toBe('/private')
   })
 
-  it('[8] 실제 router/index.js에서 복구가 성공하면 /login이 /recommended로 간다 (복구 가드 뒤에 등록됨)', async () => {
+  it('[8] 실제 router/index.js에서 복구가 성공하면 /login이 /로 간다 (D-93) (복구 가드 뒤에 등록됨)', async () => {
     restoreAsLoggedIn()
 
     await realRouter.push('/login')
 
-    expect(realRouter.currentRoute.value.path).toBe('/recommended')
+    expect(realRouter.currentRoute.value.path).toBe('/')
   })
 })

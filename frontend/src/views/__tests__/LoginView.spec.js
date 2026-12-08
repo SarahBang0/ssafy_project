@@ -219,10 +219,10 @@ describe('LoginView 요청·성공 (체크리스트 4·5)', () => {
 
   it.each([
     ['/bids/R1?tab=2', '/bids/R1?tab=2'],
-    ['//evil.com', '/recommended'],
-    ['https://evil.com', '/recommended'],
-    ['bids', '/recommended'],
-    [undefined, '/recommended'],
+    ['//evil.com', '/'],
+    ['https://evil.com', '/'],
+    ['bids', '/'],
+    [undefined, '/'],
   ])('[5] redirect=%j 이면 router.replace(%j)로 간다', async (redirect, expected) => {
     const path =
       redirect === undefined ? '/login' : `/login?redirect=${encodeURIComponent(redirect)}`
@@ -235,13 +235,13 @@ describe('LoginView 요청·성공 (체크리스트 4·5)', () => {
     expect(replace).toHaveBeenCalledWith(expected)
   })
 
-  it('[5] redirect가 배열 쿼리(redirect 두 번)면 /recommended로 간다', async () => {
+  it('[5] redirect가 배열 쿼리(redirect 두 번)면 로그인 메인 /로 간다 (D-93)', async () => {
     const { replace } = await mountAt('/login?redirect=/bids/R1&redirect=/bids/R2')
     vi.mocked(login).mockResolvedValue(loginResult)
     await fill('a@b.com', 'pw')
     await submit()
 
-    expect(replace).toHaveBeenCalledWith('/recommended')
+    expect(replace).toHaveBeenCalledWith('/')
   })
 })
 

@@ -226,12 +226,12 @@ describe('FR-MYPAGE-01.1 마이페이지 화면 길', () => {
   })
 
   describe('회귀', () => {
-    it('[8] 로그인 상태로 /login을 열면 기본 도착지 /recommended로 간다', async () => {
+    it('[8] 로그인 상태로 /login을 열면 기본 도착지 /로 간다 (D-93)', async () => {
       loggedIn()
 
       await router.push('/login')
 
-      expect(router.currentRoute.value.path).toBe('/recommended')
+      expect(router.currentRoute.value.path).toBe('/')
     })
   })
 })
