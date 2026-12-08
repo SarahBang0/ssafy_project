@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 
+import HomeAiBox from '@/components/home/HomeAiBox.vue'
 import HomeTaskCards from '@/components/home/HomeTaskCards.vue'
 import SearchBox from '@/components/SearchBox.vue'
 import PageBody from '@/components/ui/PageBody.vue'
@@ -38,8 +39,8 @@ function onSearch(text) {
         <SearchBox class="home-main__search" placeholder="공고명으로 검색" @search="onSearch" />
         <HomeTaskCards />
       </div>
-      <div v-if="$slots.side" class="home-main__right">
-        <slot name="side" />
+      <div class="home-main__right">
+        <HomeAiBox />
       </div>
     </section>
   </PageBody>

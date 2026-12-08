@@ -11,6 +11,11 @@ vi.mock('@/api/plans', () => ({ getBoard: vi.fn(() => Promise.reject(new Error('
 vi.mock('@/api/recommended', () => ({
   getRecommendedBids: vi.fn(() => Promise.reject(new Error('mock'))),
 }))
+// AI 상자의 찜 목록도 늘 실패로 둔다 (FR-AI-01.14 테스트가 본다).
+vi.mock('@/api/watches', async (importOriginal) => ({
+  ...(await importOriginal()),
+  getWatches: vi.fn(() => Promise.reject(new Error('mock'))),
+}))
 
 vi.mock('@/api/home')
 
