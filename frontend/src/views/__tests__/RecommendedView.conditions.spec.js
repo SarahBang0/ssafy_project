@@ -381,6 +381,38 @@ describe('맞춤 공고 탭 건수 (FR-MATCH-01.26)', () => {
     expect(tabText('사전규격')).toBe('사전규격0')
   })
 
+  it('[2] 사전규격 건수가 보인 뒤 저장하면 사전규격 탭은 이름만이고, 입찰 공고 탭은 새 건수다 (#973 리뷰)', async () => {
+    vi.mocked(getRecommendedBids).mockResolvedValue(list({ totalCount: 5 }))
+    vi.mocked(getRecommendedPreSpecs).mockResolvedValue(list({ totalCount: 12 }))
+    await mountAt('/recommended/pre-specs')
+    await tab('입찰 공고').trigger('click')
+    await vi.waitFor(() => expect(url()).toBe('/recommended'))
+    await flushPromises()
+    expect(tabText('사전규격')).toBe('사전규격12')
+
+    vi.mocked(getRecommendedBids).mockResolvedValue(list({ totalCount: 7 }))
+    await emitSaved(NEXT)
+
+    expect(tabText('입찰 공고')).toBe('입찰 공고7')
+    expect(tabText('사전규격')).toBe('사전규격')
+  })
+
+  it('[2] 사전규격 탭에서 저장하면 입찰 공고 탭이 이름만이고, 사전규격 탭은 새 건수다 (#973 리뷰)', async () => {
+    vi.mocked(getRecommendedBids).mockResolvedValue(list({ totalCount: 5 }))
+    vi.mocked(getRecommendedPreSpecs).mockResolvedValue(list({ totalCount: 12 }))
+    await mountAt('/recommended')
+    await tab('사전규격').trigger('click')
+    await vi.waitFor(() => expect(url()).toBe('/recommended/pre-specs'))
+    await flushPromises()
+    expect(tabText('입찰 공고')).toBe('입찰 공고5')
+
+    vi.mocked(getRecommendedPreSpecs).mockResolvedValue(list({ totalCount: 3 }))
+    await emitSaved(NEXT)
+
+    expect(tabText('입찰 공고')).toBe('입찰 공고')
+    expect(tabText('사전규격')).toBe('사전규격3')
+  })
+
   it('[2] 공고 목록을 못 받으면 건수 없이 이름만이다', async () => {
     vi.mocked(getRecommendedBids).mockRejectedValue(new ApiError('INTERNAL', 'x', 500))
 
