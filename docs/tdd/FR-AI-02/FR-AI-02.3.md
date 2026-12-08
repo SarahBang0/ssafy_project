@@ -1,5 +1,5 @@
 # FR-AI-02.3 저장 테이블 `bid_summary` + 생성 서비스
-이슈 #994 · PR (미정, #1028 위에 쌓음) · 수용 기준 [AI.md 「FR-AI-02.3」](../../requirements/AI.md) · 정한 것 5·8·10 · 커밋 Red `facc2df7` / Green `c4f099a7` · `--fast` (지은 12/08)
+이슈 #994 · PR #1040 (#1028 위에 쌓음) · 수용 기준 [AI.md 「FR-AI-02.3」](../../requirements/AI.md) · 정한 것 5·8·10 · 커밋 Red `facc2df7` / Green `c4f099a7` · `--fast` (지은 12/08)
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-08)
 
