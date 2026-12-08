@@ -40,6 +40,7 @@
 | 새 비밀번호 저장 | POST | `/api/auth/password-reset/confirm` | — | USER-08 |
 | 구글 로그인 | POST | `/api/auth/google` | — | USER-10 |
 | 구글로 가입 | POST | `/api/auth/google/signup` | — | USER-10 |
+| 구글 잇기 | POST | `/api/auth/google/link` | — | USER-10 |
 | 내 정보 조회·수정 | GET / PATCH | `/api/members/me` | ✅ | USER-05 |
 | 비밀번호 변경 | PATCH | `/api/members/me/password` | ✅ | USER-05 |
 | 탈퇴 | DELETE | `/api/members/me` | ✅ | USER-05 |
@@ -395,6 +396,18 @@
   - 409 `EMAIL_ALREADY_EXISTS`: 같은 이메일의 회원이 있음 (탈퇴한 회원 포함)
   - 409 `GOOGLE_ACCOUNT_CONFLICT` 「이미 연결된 구글 계정이 있어요」: 그 구글 계정이 이미 이어져 있음
   - 동시에 같은 가입이 겹쳐 저장 단계에서 UNIQUE에 걸려도 같은 409이고, 아무것도 남지 않는다.
+
+### 구글 잇기 `POST /api/auth/google/link` (USER-10.4)
+
+세부·수용 기준은 `docs/requirements/USER.md` FR-USER-10. Access 없이 부른다. 구글 로그인이 `PASSWORD_REQUIRED`로 준 확인표(`ticket`)를 쓴다.
+
+- 요청 `{ ticket, password }`. 이메일은 보내지 않고 확인표에 든 구글 이메일의 회원을 비밀번호로 확인한다.
+- 성공 200 `data: { accessToken, member }` (로그인 응답과 같음) + Refresh 쿠키. 회원·회사·비밀번호는 그대로 두고 `member_oauth`에 구글 연결만 한 행 더한다. 토큰은 커밋 뒤에 발급한다.
+- 에러 (순서대로 본다)
+  - 400 `INVALID_INPUT`: 비밀번호가 없거나 빈 문자열·공백뿐 (확인표가 틀려도 이 400이 먼저), 본문이 없거나 JSON이 깨짐
+  - 400 `INVALID_GOOGLE_TICKET` 「시간이 지났어요. 구글 로그인을 다시 해 주세요」: 확인표가 없거나 만료·변조·용도가 다름
+  - 401 `INVALID_CREDENTIALS`: 그 이메일의 ACTIVE 회원이 없거나(탈퇴 포함) 비밀번호가 없거나 틀림. 틀려도 확인표는 그대로 다시 쓸 수 있다
+  - 409 `GOOGLE_ACCOUNT_CONFLICT` 「이미 연결된 구글 계정이 있어요」: 그 회원에 구글이 이미 이어졌거나 그 구글 계정이 다른 회원에 이어져 있음. 동시에 두 번 보내 UNIQUE에 걸려도 같은 409 (하나만 200)
 
 ### 내 정보·비밀번호·탈퇴 `GET·PATCH·DELETE /api/members/me` · `PATCH /api/members/me/password` (USER-05, D-62)
 
