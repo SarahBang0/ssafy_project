@@ -28,8 +28,8 @@ export function getFollowers(companyId, { page = 1, size = 20 } = {}) {
   return http.get(`/companies/${companyId}/followers`, { params: { page, size } })
 }
 
-// 관심 기업 목록의 정렬. 최근순은 sort를 보내지 않는다 (서버 기본). 값 이름은 서버 정한 것 8번이 레포에 없어
-// 이슈 #949(oldest)·#951(name)에 나온 이름을 쓴다 (지은에게 확인할 것, FOLLOW.md 01.6).
+// 관심 기업 목록의 정렬 (07 「내 팔로잉 목록」, 서버 FOLLOW.md 정한 것 8번: recent 기본 · oldest · name).
+// 최근순은 sort를 보내지 않는다 (서버 기본 recent).
 export const FOLLOW_SORTS = { recent: null, oldest: 'oldest', name: 'name' }
 
 function listParams({ page = 1, size = 20, sort = 'recent' } = {}) {
