@@ -13,6 +13,7 @@ import CommunityTitle from '@/components/community/CommunityTitle.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import SearchBox from '@/components/SearchBox.vue'
+import UiSortSelect from '@/components/ui/UiSortSelect.vue'
 import { formatExactTime, formatRelativeTime } from '@/utils/dateText'
 import { POST_CATEGORIES } from '@/utils/postCategories'
 import { parsePostsQuery, toPostsQuery } from '@/utils/postsQuery'
@@ -30,6 +31,12 @@ const size = ref(20)
 const totalCount = ref(0)
 const failed = ref(false)
 const now = ref(new Date()) // 상대 날짜 기준. 응답을 받을 때 한 번 잡는다
+// FR-BOARD-02.8 (디자이너 검수 2차, 시안 377:6835): 검색 범위 · 정렬 고르기. 서버(GET /api/posts)는 keyword를
+// 제목+본문에서만 찾고 최신순으로만 주므로 선택지는 하나씩이다. 요청 값은 바뀌지 않는다 (글쓴이 · 조회순은 서버에 없음).
+const SCOPE_OPTIONS = [{ value: 'titleContent', label: '제목+내용' }]
+const SORT_OPTIONS = [{ value: 'latest', label: '최신순' }]
+const scope = ref('titleContent')
+const sort = ref('latest')
 const keyword = ref('') // 검색창 글자. 주소의 검색어에서 채우고, 주소가 바뀌면 다시 맞춘다
 const retrying = ref(false) // 「다시 시도」를 누른 뒤 응답이 올 때까지 true. 이 동안 오류 안내를 두고 버튼을 막는다
 
@@ -144,17 +151,34 @@ async function goPage(next) {
 
     <!-- 디자인 시안 v2 D1 (FR-BOARD-02.7): 검색은 흰 상자 안 한 줄, 그 아래 건수 줄 -->
     <div class="post-list-view__search-card ui-card ui-card--lg mb-6">
+      <UiSortSelect
+        v-model="scope"
+        :options="SCOPE_OPTIONS"
+        label="검색 범위"
+        class="post-list-view__scope"
+        data-testid="post-search-scope"
+      />
       <SearchBox
+        class="post-list-view__search"
         v-model="keyword"
         placeholder="제목·내용 검색"
         aria-label="게시판 검색"
         @search="onSearch"
       />
     </div>
-    <p v-if="ready" class="post-list-view__count text-no-wrap mb-3">
-      {{ hasCondition ? '검색 결과' : '전체' }}
-      <span class="font-weight-bold">{{ totalCount.toLocaleString('ko-KR') }}</span>
-    </p>
+    <div v-if="ready" class="post-list-view__count-row mb-3">
+      <p class="post-list-view__count text-no-wrap">
+        {{ hasCondition ? '검색 결과' : '전체' }}
+        <span class="font-weight-bold">{{ totalCount.toLocaleString('ko-KR') }}</span>
+        건
+      </p>
+      <UiSortSelect
+        v-model="sort"
+        :options="SORT_OPTIONS"
+        class="post-list-view__sort"
+        data-testid="post-sort"
+      />
+    </div>
 
     <div class="post-list-view__list">
       <template v-if="view === 'loading'">
@@ -246,7 +270,28 @@ async function goPage(next) {
 
 <style scoped>
 .post-list-view__search-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   padding: 15px;
+}
+
+.post-list-view__search {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* 검색 범위 칸은 검색창과 같은 높이 */
+.post-list-view__scope :deep(.ui-sort__select) {
+  height: var(--ctl-h);
+  min-width: 120px;
+}
+
+.post-list-view__count-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .post-list-view__count {
@@ -311,6 +356,19 @@ async function goPage(next) {
 
 /* 360: 분류 칸은 제목 위로 */
 @media (max-width: 599.98px) {
+  .post-list-view__search-card {
+    flex-wrap: wrap;
+  }
+
+  .post-list-view__scope,
+  .post-list-view__search {
+    flex: 1 1 100%;
+  }
+
+  .post-list-view__scope :deep(.ui-sort__select) {
+    width: 100%;
+  }
+
   .post-list-view__link {
     grid-template-columns: minmax(0, 1fr);
     gap: 6px;

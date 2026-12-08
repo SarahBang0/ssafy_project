@@ -15,6 +15,7 @@ import CommunityTitle from '@/components/community/CommunityTitle.vue'
 import CompanyLink from '@/components/follow/CompanyLink.vue'
 import FollowButton from '@/components/follow/FollowButton.vue'
 import PostComments from '@/components/posts/PostComments.vue'
+import UiChip from '@/components/ui/UiChip.vue'
 import { useAuthStore } from '@/stores/auth'
 import { CURRENT_POST_CATEGORY_KEY } from '@/utils/communityLayout'
 import { formatExactTime } from '@/utils/dateText'
@@ -174,29 +175,30 @@ function goList() {
 
     <article v-else-if="phase === 'ready'">
       <div class="post-detail-view__frame">
-        <!-- 디자인 시안 v2 D2 (FR-BOARD-02.7): 회색 머리 안에 분류 · 제목 · 글쓴이 줄 -->
+        <!-- 디자인 시안 v2 D2 (FR-BOARD-02.7): 회색 머리 안에 분류 · 제목 · 글쓴이 줄.
+             FR-BOARD-02.8 (디자이너 검수 2차, 시안 377:7024): 분류는 칩, 글쓴이 줄은 「회사명 · 날짜 · 수정됨」.
+             「작성」 · 「작성일」은 화면 읽기 프로그램에만 남긴다. 시안의 조회 수는 서버(글 보기)에 없어 넣지 않는다 -->
         <div class="post-detail-view__head">
           <h2 class="post-detail-view__title">
-            <span v-if="categoryLabel" class="post-detail-view__category"
-              >[{{ categoryLabel }}]</span
+            <UiChip v-if="categoryLabel" tone="line" class="post-detail-view__category"
+              ><span class="d-sr-only">[</span>{{ categoryLabel
+              }}<span class="d-sr-only">]</span></UiChip
             >
             {{ post.title }}
           </h2>
           <!-- FR-FOLLOW-01 회사명 → 회사 화면, 줄 오른쪽에 팔로우 (와이어프레임 D2) -->
           <div class="post-detail-view__meta-row d-flex flex-wrap align-center ga-2">
             <p class="post-detail-view__meta">
-              <span>작성</span>
-              <span class="post-detail-view__author ml-2">
+              <span class="d-sr-only">작성</span>
+              <span class="post-detail-view__author">
                 <CompanyLink v-if="!post.author.withdrawn" :author="post.author" />
                 <template v-else>{{ authorName }}</template>
               </span>
-              <span class="mx-3" aria-hidden="true">|</span>
-              <span>작성일</span>
-              <time :datetime="post.createdAt" class="ml-2">{{
-                formatExactTime(post.createdAt)
-              }}</time>
+              <span class="mx-2" aria-hidden="true">·</span>
+              <span class="d-sr-only">작성일</span>
+              <time :datetime="post.createdAt">{{ formatExactTime(post.createdAt) }}</time>
               <template v-if="edited">
-                <span class="mx-3" aria-hidden="true">|</span>
+                <span class="mx-2" aria-hidden="true">·</span>
                 <span>수정됨</span>
               </template>
             </p>
@@ -223,18 +225,25 @@ function goList() {
         </div>
       </div>
 
-      <div class="d-flex justify-space-between ga-2 mt-4">
-        <v-btn variant="outlined" color="grey-darken-1" @click="goList">목록</v-btn>
-        <div v-if="post.mine" class="d-flex ga-2">
-          <v-btn variant="outlined" color="grey-darken-1" :to="`/posts/${post.postId}/edit`">
-            수정
-          </v-btn>
-          <v-btn variant="outlined" color="grey-darken-1" @click="confirmingDelete = true">
-            삭제
-          </v-btn>
-        </div>
+      <!-- FR-BOARD-02.8: 수정 · 삭제는 본문 바로 아래 왼쪽, 「목록」은 댓글 아래 맨 오른쪽 -->
+      <div v-if="post.mine" class="d-flex ga-2 mt-4" data-testid="post-owner-actions">
+        <v-btn variant="outlined" color="grey-darken-1" :to="`/posts/${post.postId}/edit`">
+          수정
+        </v-btn>
+        <v-btn variant="outlined" color="grey-darken-1" @click="confirmingDelete = true">
+          삭제
+        </v-btn>
       </div>
       <PostComments :post-id="post.postId" />
+      <div class="d-flex justify-end mt-6" data-testid="post-list-action">
+        <v-btn
+          variant="outlined"
+          color="grey-darken-1"
+          prepend-icon="mdi-format-list-bulleted"
+          @click="goList"
+          >목록</v-btn
+        >
+      </div>
       <ConfirmDialog
         v-if="post.mine"
         v-model="confirmingDelete"
@@ -291,10 +300,8 @@ function goList() {
 }
 
 .post-detail-view__category {
-  margin-right: 4px;
-  font-size: var(--fs-meta);
-  font-weight: 400;
-  color: var(--sub);
+  margin-right: 8px;
+  vertical-align: 3px;
 }
 
 .post-detail-view__meta-row {
