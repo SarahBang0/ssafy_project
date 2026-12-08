@@ -6,7 +6,7 @@ import { RouterView, createMemoryHistory, createRouter } from 'vue-router'
 import ApiError from '@/api/ApiError'
 import { searchBids } from '@/api/bids'
 import { getCategories } from '@/api/categories'
-import BidCard from '@/components/BidCard.vue'
+import BidRow from '@/components/BidRow.vue'
 import BidCardSkeleton from '@/components/BidCardSkeleton.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import SearchFilterPanel from '@/components/SearchFilterPanel.vue'
@@ -38,7 +38,9 @@ function deferred() {
   return { promise, resolve, reject }
 }
 
-// 07 BidSummary 모양. 공고명으로 BidCard가 그린 카드를 센다.
+// 07 BidSummary 모양. 공고명으로 BidRow가 그린 줄을 센다.
+// FR-BID-02.22(12/08)에서 고친 것 (구조 · 문구만, 부른 값 · 주소 · 이벤트 기대값은 그대로):
+// 카드 BidCard → 줄 BidRow, 정렬 탭 → 고르기(선택된 글자 「최신순」), 제목 「공고 검색」 → 「전체 공고」, 빈 · 쪽 초과 문구는 하십시오체.
 function bid(n, overrides = {}) {
   return {
     bidNoticeNo: `R26BK${String(n).padStart(8, '0')}`,
@@ -177,11 +179,10 @@ async function clickButton(text) {
 }
 const hasPagination = () => wrapper.find('.v-pagination').exists()
 
+// 정렬 고르기(select)에서 선택된 선택지 글자 (옛 이름은 selectedTabs 그대로 둔다)
 function selectedTabs() {
-  return wrapper
-    .findAll('[role="tab"]')
-    .filter((tab) => tab.attributes('aria-selected') === 'true')
-    .map((tab) => tab.text())
+  const select = wrapper.find('.ui-sort select').element
+  return [select.options[select.selectedIndex].text.trim()]
 }
 
 const applyOf = (filter) => ({ negotiation: false, includeClosed: false, ...filter })
@@ -211,10 +212,10 @@ describe('BidSearchView (FR-BID-02.17)', () => {
       expect(url()).toBe('/bids?page=0&sort=foo')
     })
 
-    it('[2] /bids?page=0&sort=foo이면 「최신 공고순」 탭이 선택돼 있다', async () => {
+    it('[2] /bids?page=0&sort=foo이면 「최신순」이 선택돼 있다', async () => {
       await mountAt('/bids?page=0&sort=foo')
 
-      expect(selectedTabs()).toEqual(['최신 공고순'])
+      expect(selectedTabs()).toEqual(['최신순'])
     })
 
     it('[3] minPrice가 maxPrice보다 크면 두 값 없이 부르고, 패널 예산 칸은 비고 오류 문구가 없다', async () => {
@@ -224,7 +225,7 @@ describe('BidSearchView (FR-BID-02.17)', () => {
       expect(searchBids).toHaveBeenCalledWith({ sort: 'latest', page: 1 })
       expect(wrapper.find('input#filter-min-price').element.value).toBe('')
       expect(wrapper.find('input#filter-max-price').element.value).toBe('')
-      expect(wrapper.text()).not.toContain('최소 금액이 최대 금액보다 커요')
+      expect(wrapper.text()).not.toContain('최소 금액이 최대 금액보다 큽니다')
     })
 
     it('[4] 주소에 size=50이 있어도 호출에 size가 없다', async () => {
@@ -460,7 +461,7 @@ describe('BidSearchView (FR-BID-02.17)', () => {
 
       await answer(0, body({ totalCount: 1284 }))
 
-      expect(wrapper.findAllComponents(BidCard)).toHaveLength(2)
+      expect(wrapper.findAllComponents(BidRow)).toHaveLength(2)
       expect(wrapper.text()).toContain('테스트 공고 1')
       expect(wrapper.text()).toContain('검색 결과 1,284건')
       expect(wrapper.find('.v-chip').text()).toBe('12월 3일 10:00 기준')
@@ -480,7 +481,7 @@ describe('BidSearchView (FR-BID-02.17)', () => {
       await fail(0, new ApiError({ code: 'NETWORK_ERROR', message: '네트워크 오류', status: 0 }))
 
       expect(wrapper.text()).toContain('공고를 불러오지 못했어요')
-      expect(wrapper.findAllComponents(BidCard)).toHaveLength(0)
+      expect(wrapper.findAllComponents(BidRow)).toHaveLength(0)
     })
 
     it('[16] 실패 뒤 「다시 시도」를 누르면 같은 파라미터로 한 번 더 부르고 주소는 그대로다', async () => {
@@ -504,7 +505,7 @@ describe('BidSearchView (FR-BID-02.17)', () => {
 
       await answer(0, PAST_END)
 
-      expect(wrapper.text()).toContain('이 쪽에는 공고가 없어요')
+      expect(wrapper.text()).toContain('이 쪽에는 공고가 없습니다')
       expect(hasPagination()).toBe(false)
     })
 
@@ -527,7 +528,7 @@ describe('BidSearchView (FR-BID-02.17)', () => {
 
       await answer(0, body({ items: [], totalCount: 0 }))
 
-      expect(wrapper.text()).toContain('조건에 맞는 공고가 없어요')
+      expect(wrapper.text()).toContain('조건에 맞는 공고가 없습니다')
       expect(child(SearchResultList).props('hasFilter')).toBe(hasFilter)
     })
   })
@@ -541,17 +542,17 @@ describe('BidSearchView (FR-BID-02.17)', () => {
 
       expect(searchBids).toHaveBeenCalledTimes(1)
       expect(realRouter.currentRoute.value.name).toBe('bids')
-      expect(wrapper.find('h1').text()).toBe('공고 검색')
+      expect(wrapper.find('h1').text()).toBe('전체 공고')
     })
 
-    it('[19] h1은 「공고 검색」 하나다', async () => {
+    it('[19] h1은 「전체 공고」 하나다', async () => {
       await mountAt('/bids')
       await answer(0)
 
       const headings = wrapper.findAll('h1')
 
       expect(headings).toHaveLength(1)
-      expect(headings[0].text()).toBe('공고 검색')
+      expect(headings[0].text()).toBe('전체 공고')
     })
 
     it('[19] 결과 칸에는 로딩 중에도 h2 「검색 결과」가 있다', async () => {
@@ -567,7 +568,7 @@ describe('BidSearchView (FR-BID-02.17)', () => {
 
       await answer(0, body({ size: 20, totalCount: 20 }))
 
-      expect(wrapper.findAllComponents(BidCard)).toHaveLength(2)
+      expect(wrapper.findAllComponents(BidRow)).toHaveLength(2)
       expect(hasPagination()).toBe(false)
     })
 
@@ -643,7 +644,7 @@ describe('BidSearchView (FR-BID-02.21)', () => {
     await answer(0)
 
     expect(child(SearchFilterPanel).props('categories')).toStrictEqual([])
-    expect(wrapper.findAllComponents(BidCard)).toHaveLength(2)
+    expect(wrapper.findAllComponents(BidRow)).toHaveLength(2)
   })
 
   it('[12] 분류 API가 실패해도 /bids?category=교육서비스는 그 분류로 검색하고 패널 칸에 「교육서비스」가 보인다', async () => {

@@ -114,36 +114,42 @@ afterEach(async () => {
   await setWidth(originalWidth)
 })
 
-describe('FR-USER-04.8 AppHeader 「맞춤 조건」 메뉴 (FR-MYPAGE-01.5: 회사 설정 묶음)', () => {
-  it('[4] 로그인 PC: 계정 메뉴에 「맞춤 조건」이 없다 (회사 설정 묶음으로 옮겼다)', async () => {
+// FR-MYPAGE-01.6 (D-94): 「회사 설정」 → 「우리 회사」(관심 기업 더함), 계정 메뉴는 알림 · 내 정보 · 로그아웃, 로그인 전 · 복구 중에도 서랍에 네 묶음이 보인다.
+// 이름 · 로그인 전 메뉴가 바뀌어 고침. PC 헤더 바에 「맞춤 조건」 링크가 없는 것(패널 없음)은 그대로 확인한다.
+describe('FR-USER-04.8 AppHeader 「맞춤 조건」 메뉴 (FR-MYPAGE-01.6: 우리 회사 묶음)', () => {
+  it('[4] 로그인 PC: 계정 메뉴에 「맞춤 조건」이 없다 (우리 회사 묶음에 있다)', async () => {
     await mountApp({ restore: 'member' })
 
     await openUserMenu()
 
     expect(activeMenuTitles()).not.toContain('맞춤 조건')
-    expect(activeMenuTitles()).toEqual(['내 정보 수정', '로그아웃'])
+    expect(activeMenuTitles()).toEqual(['알림', '내 정보', '로그아웃'])
   })
 
-  it('[5] 구성원(MEMBER)으로 로그인해도 360 서랍 「회사 설정」 아래 「맞춤 조건」이 있다', async () => {
+  it('[5] 구성원(MEMBER)으로 로그인해도 360 서랍 「우리 회사」 아래 「맞춤 조건」이 있다', async () => {
     await mountApp({ width: 360, restore: 'member', role: 'MEMBER' })
 
     await openDrawer()
 
-    expect(itemsUnder(drawerOutline(drawer()), '회사 설정')).toContain('맞춤 조건')
+    expect(itemsUnder(drawerOutline(drawer()), '우리 회사')).toContain('맞춤 조건')
   })
 
-  it('[6] 로그인 PC: 1단계에서 헤더에는 「맞춤 조건」 링크가 없다 (패널은 2단계, 글자 메뉴 「회사 설정」은 /company로 간다)', async () => {
+  it('[6] 로그인 PC: 헤더 바에는 「맞춤 조건」 링크가 없다 (메뉴 패널 없음, 글자 메뉴 「우리 회사」는 /company로 간다)', async () => {
     await mountApp({ path: '/bids', restore: 'member' })
 
     expect(header().find('a[href="/company/conditions"]').exists()).toBe(false)
     expect(header().text()).not.toContain('맞춤 조건')
   })
 
-  it('[7] 로그인 360: 서랍 「회사 설정」 아래 「회사 프로필」 다음이 「맞춤 조건」이고, 누르면 /company/conditions로 가며 서랍이 닫힌다', async () => {
+  it('[7] 로그인 360: 서랍 「우리 회사」 아래 「회사 프로필」 다음이 「맞춤 조건」이고, 누르면 /company/conditions로 가며 서랍이 닫힌다', async () => {
     await mountApp({ path: '/bids', width: 360, restore: 'member' })
 
     await openDrawer()
-    expect(itemsUnder(drawerOutline(drawer()), '회사 설정')).toEqual(['회사 프로필', '맞춤 조건'])
+    expect(itemsUnder(drawerOutline(drawer()), '우리 회사')).toEqual([
+      '회사 프로필',
+      '맞춤 조건',
+      '관심 기업',
+    ])
     expect(isDrawerOpen()).toBe(true)
     await drawerItem('맞춤 조건').trigger('click')
     await flushPromises()
@@ -153,35 +159,38 @@ describe('FR-USER-04.8 AppHeader 「맞춤 조건」 메뉴 (FR-MYPAGE-01.5: 회
     expect(logout).not.toHaveBeenCalled()
   })
 
-  it('[8] 비로그인 PC: 헤더에 「맞춤 조건」이 없다', async () => {
+  it('[8] 비로그인 PC: 헤더 바에 「맞춤 조건」이 없다', async () => {
     await mountApp({ restore: 'guest' })
 
     expect(header().text()).not.toContain('맞춤 조건')
     expect(header().find('a[href="/company/conditions"]').exists()).toBe(false)
   })
 
-  it('[8] 비로그인 360: 서랍에 「맞춤 조건」이 없다', async () => {
+  it('[8] 비로그인 360: 서랍 「우리 회사」 아래 「맞춤 조건」을 누르면 로그인 화면으로 가고 돌아올 주소가 /company/conditions다', async () => {
     await mountApp({ width: 360, restore: 'guest' })
 
     await openDrawer()
+    await drawerItem('맞춤 조건').trigger('click')
+    await flushPromises()
 
-    expect(drawer().text()).not.toContain('맞춤 조건')
-    expect(drawer().find('a[href="/company/conditions"]').exists()).toBe(false)
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/login'))
+    expect(router.currentRoute.value.query.redirect).toBe('/company/conditions')
   })
 
-  it('[8] 복구 중 PC: 헤더에 「맞춤 조건」이 없다', async () => {
+  it('[8] 복구 중 PC: 헤더 바에 「맞춤 조건」이 없다', async () => {
     await mountApp({ restore: 'pending' })
 
     expect(header().text()).not.toContain('맞춤 조건')
     expect(header().find('a[href="/company/conditions"]').exists()).toBe(false)
   })
 
-  it('[8] 복구 중 360: 서랍에 「맞춤 조건」이 없다', async () => {
+  it('[8] 복구 중 360: 서랍에 「맞춤 조건」은 보이지만 「내 계정」·「로그인」은 없다', async () => {
     await mountApp({ width: 360, restore: 'pending' })
 
     await openDrawer()
 
-    expect(drawer().text()).not.toContain('맞춤 조건')
-    expect(drawer().find('a[href="/company/conditions"]').exists()).toBe(false)
+    expect(itemsUnder(drawerOutline(drawer()), '우리 회사')).toContain('맞춤 조건')
+    expect(drawer().text()).not.toContain('내 계정')
+    expect(drawer().find('a[href="/login"]').exists()).toBe(false)
   })
 })

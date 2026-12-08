@@ -24,6 +24,8 @@ const MONEY_TYPES = ['ESTIMATED_PRICE', 'BUDGET_AMOUNT']
 
 const props = defineProps({
   bidNo: { type: String, required: true },
+  // 공고 상세의 status가 CANCELED인지 (05.6 수용 기준 8번): 맨 위에 「취소된 공고입니다」 한 줄
+  canceled: { type: Boolean, default: false },
 })
 const emit = defineEmits(['loaded'])
 
@@ -107,6 +109,9 @@ const collectedText = computed(() => formatCollectedAt(body.value?.collectedAt))
 <template>
   <section id="bid-changes" class="bid-changes" aria-label="변경 내역">
     <UiSectionHead title="변경 내역" :count="body ? rows.length : null" />
+    <p v-if="canceled" class="bid-changes__canceled" data-testid="bid-changes-canceled">
+      취소된 공고입니다
+    </p>
     <RetryNotice v-if="failed" message="변경 내역을 불러오지 못했습니다" @retry="load" />
     <p v-else-if="!body" role="status" class="ui-sub">불러오는 중입니다</p>
     <template v-else>
@@ -126,6 +131,15 @@ const collectedText = computed(() => formatCollectedAt(body.value?.collectedAt))
 </template>
 
 <style scoped>
+.bid-changes__canceled {
+  margin-bottom: 8px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--warn-bg);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
 .bid-changes__row {
   display: flex;
   flex-wrap: wrap;

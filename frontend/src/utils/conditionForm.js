@@ -7,10 +7,10 @@ const KEYWORD_MAX_LENGTH = 50
 const KEYWORD_MAX_COUNT = 20
 const KIND_LABEL = { include: '관심', exclude: '제외' }
 
-const DUPLICATE_ERROR = '이미 넣은 키워드예요'
-const OVERLAP_ERROR = '같은 키워드를 관심과 제외에 둘 다 넣을 수 없어요'
+const DUPLICATE_ERROR = '이미 넣은 키워드입니다'
+const OVERLAP_ERROR = '같은 키워드를 관심과 제외에 둘 다 넣을 수 없습니다'
 const PRICE_FORMAT_ERROR = '숫자만 입력해 주세요'
-const PRICE_RANGE_ERROR = '최소 금액이 최대 금액보다 커요'
+const PRICE_RANGE_ERROR = '최소 금액이 최대 금액보다 큽니다'
 
 // 칸 글자 → 문자열 (없음·null은 빈 글자)
 const text = (value) => String(value ?? '')
@@ -73,7 +73,7 @@ export function judgeKeyword(value, sameList, otherList, kind) {
   if ([...keyword].length > KEYWORD_MAX_LENGTH) {
     return {
       action: 'reject',
-      message: `${label} 키워드는 한 개에 ${KEYWORD_MAX_LENGTH}자까지 넣을 수 있어요`,
+      message: `${label} 키워드는 한 개에 ${KEYWORD_MAX_LENGTH}자까지 넣을 수 있습니다`,
     }
   }
   if (hasSame(sameList, keyword)) return { action: 'reject', message: DUPLICATE_ERROR }
@@ -81,7 +81,7 @@ export function judgeKeyword(value, sameList, otherList, kind) {
   if (sameList.length >= KEYWORD_MAX_COUNT) {
     return {
       action: 'reject',
-      message: `${label} 키워드는 ${KEYWORD_MAX_COUNT}개까지 넣을 수 있어요`,
+      message: `${label} 키워드는 ${KEYWORD_MAX_COUNT}개까지 넣을 수 있습니다`,
     }
   }
   return { action: 'add', value: keyword }

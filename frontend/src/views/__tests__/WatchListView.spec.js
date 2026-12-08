@@ -1,3 +1,4 @@
+// FR-MYPAGE-01.8(12/08): 확정 시안 C2 · C3에 맞춰 문구만 고쳤다 (「입찰 과정 보드」→「입찰 진행 보드」, 「마감 가까운 순 · N건」→「찜한 공고 N건」, 「~어요」→하십시오체). 동작 기대값은 그대로.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { h } from 'vue'
@@ -176,12 +177,12 @@ describe('WatchListView (FR-WATCH-03.7)', () => {
       expect(getWatches).toHaveBeenCalledWith({ page: 1, sort: 'closeAt' })
     })
 
-    it('[1] 제목 「찜한 공고」와 「마감 가까운 순 · 3건」이 보인다', async () => {
+    it('[1] 제목 「찜한 공고」와 「찜한 공고 3건」이 보인다', async () => {
       await mountAt('/watches')
       await answer(0)
 
       expect(wrapper.findAll('h1').map((h) => h.text())).toEqual(['찜한 공고'])
-      expect(wrapper.text()).toContain('마감 가까운 순 · 3건')
+      expect(wrapper.text()).toContain('찜한 공고 3건')
     })
 
     it('[1] 건수 줄 옆에 formatCollectedAt(collectedAt) 글자 「○시 기준」이 보인다', async () => {
@@ -197,7 +198,7 @@ describe('WatchListView (FR-WATCH-03.7)', () => {
       await mountAt('/watches')
       await answer(0, body({ collectedAt: null }))
 
-      expect(wrapper.text()).toContain('마감 가까운 순 · 3건')
+      expect(wrapper.text()).toContain('찜한 공고 3건')
       expect(wrapper.text()).not.toContain('기준')
     })
   })
@@ -210,15 +211,17 @@ describe('WatchListView (FR-WATCH-03.7)', () => {
       expect(cardTitles()).toEqual(['찜한 공고 3', '찜한 공고 1', '찜한 공고 2'])
     })
 
-    it('[3] 카드는 한 줄에 하나씩, 열이 나뉘지 않는 한 열(v-col-12)에 그려진다', async () => {
+    // FR-MYPAGE-01.8(12/08): v-col 격자 대신 굵은 윗선 아래 줄 목록이 되어, 「한 줄에 하나씩」을 줄 묶음 구조로 확인한다
+    it('[3] 카드는 한 줄에 하나씩, 열이 나뉘지 않는 줄 목록(.watch-list__rows)에 그려진다', async () => {
       await mountAt('/watches')
       await answer(0)
 
       expect(cards()).toHaveLength(3)
-      const columnClasses = cards().map((card) => [...card.element.closest('.v-col').classList])
-      expect(columnClasses).toEqual(Array(3).fill(expect.arrayContaining(['v-col-12'])))
-      for (const classes of columnClasses) {
-        expect(classes.filter((name) => /^v-col-(sm|md|lg|xl|xxl)-/.test(name))).toEqual([])
+      const rows = wrapper.find('.watch-list__rows')
+      expect(rows.exists()).toBe(true)
+      for (const card of cards()) {
+        expect(card.element.closest('.watch-list__rows')).toBe(rows.element)
+        expect(card.element.closest('.v-col')).toBeNull()
       }
     })
 
@@ -234,7 +237,7 @@ describe('WatchListView (FR-WATCH-03.7)', () => {
 
       expect(getWatches).toHaveBeenCalledTimes(1)
       expect(cards()).toHaveLength(0)
-      expect(wrapper.text()).not.toContain('아직 찜한 공고가 없어요')
+      expect(wrapper.text()).not.toContain('아직 찜한 공고가 없습니다')
       expect(wrapper.findComponent(RetryNotice).exists()).toBe(false)
     })
 
@@ -262,12 +265,12 @@ describe('WatchListView (FR-WATCH-03.7)', () => {
   })
 
   describe('빈 목록', () => {
-    it('[6] 찜이 0건이면 「아직 찜한 공고가 없어요」와 「0건」이 보인다', async () => {
+    it('[6] 찜이 0건이면 「아직 찜한 공고가 없습니다」와 「0건」이 보인다', async () => {
       await mountAt('/watches')
       await answer(0, body({ items: [], totalCount: 0 }))
 
-      expect(wrapper.text()).toContain('아직 찜한 공고가 없어요')
-      expect(wrapper.text()).toContain('마감 가까운 순 · 0건')
+      expect(wrapper.text()).toContain('아직 찜한 공고가 없습니다')
+      expect(wrapper.text()).toContain('찜한 공고 0건')
       expect(cards()).toHaveLength(0)
     })
 
@@ -286,7 +289,7 @@ describe('WatchListView (FR-WATCH-03.7)', () => {
       await mountAt('/watches')
       await answer(0, body({ items: [], totalCount: 0 }))
 
-      expect(wrapper.text()).toContain('아직 찜한 공고가 없어요')
+      expect(wrapper.text()).toContain('아직 찜한 공고가 없습니다')
       expect(hasPagination()).toBe(false)
     })
   })
@@ -420,7 +423,7 @@ describe('WatchListView (FR-WATCH-03.7)', () => {
 
       await answer(0, body({ items: [], page: 3, totalCount: 0 }))
 
-      expect(wrapper.text()).toContain('아직 찜한 공고가 없어요')
+      expect(wrapper.text()).toContain('아직 찜한 공고가 없습니다')
     })
   })
 

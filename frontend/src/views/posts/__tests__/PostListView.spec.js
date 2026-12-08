@@ -494,3 +494,49 @@ describe('FR-BOARD-04.14 글 목록 댓글 수', () => {
     expect(count.classes()).toContain('flex-0-0')
   })
 })
+
+// FR-BOARD-01.13 화면 분류 4개 (BOARD.md 01.13 수용 기준 3·4)
+describe('FR-BOARD-01.13 목록의 분류 이름과 옛 주소', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(NOW)
+    get.mockReset()
+  })
+  afterEach(() => {
+    wrapper?.unmount()
+    wrapper = undefined
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  it('[3] 줄의 분류 배지는 질문 · 정보 공유 · 입찰 후기 · 자유다', async () => {
+    const items = ['QUESTION', 'INFO', 'BID_REVIEW', 'FREE'].map((category, i) =>
+      post(i + 1, { category }),
+    )
+    get.mockResolvedValue(body({ items, totalCount: 4 }))
+    await mountAt('/posts')
+
+    expect(wrapper.findAll('li').map((li) => li.find('.v-chip').text())).toEqual([
+      '질문',
+      '정보 공유',
+      '입찰 후기',
+      '자유',
+    ])
+  })
+
+  it('[4] 옛 주소 ?category=BID_TALK은 분류 없이(전체) 요청하고 주소는 고치지 않는다', async () => {
+    get.mockResolvedValue(body())
+    await mountAt('/posts?category=BID_TALK')
+
+    expect(get).toHaveBeenCalledTimes(1)
+    expect(get).toHaveBeenCalledWith('/posts', { params: { page: 1 } })
+    expect(router.currentRoute.value.fullPath).toBe('/posts?category=BID_TALK')
+  })
+
+  it('[1] 새 값 ?category=INFO는 그 분류로 요청한다', async () => {
+    get.mockResolvedValue(body())
+    await mountAt('/posts?category=INFO')
+
+    expect(get).toHaveBeenCalledWith('/posts', { params: { page: 1, category: 'INFO' } })
+  })
+})

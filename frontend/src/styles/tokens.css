@@ -13,9 +13,9 @@
   --accent-strong: #0e8a9c;
   --accent-soft: #e6f6f8;
   --stage-review-bg: #e6f6f8;
-  --stage-review-fg: #0e8a9c;
+  --stage-review-fg: #1a7f99;
   --stage-prep-bg: #c8eef3;
-  --stage-prep-fg: #0b6b78;
+  --stage-prep-fg: #0f5f73;
   --stage-bid-bg: #14a3b8;
   --stage-bid-fg: #ffffff;
   --stage-result-bg: #0b6b78;
@@ -25,6 +25,8 @@
   --warn-bg: #fff6d9;
   --warn-fg: #9a6a00;
   --danger: #e5484d;
+  /* 본문 · 헤더 좌우 여백: 1280 기준 150 (확정 시안 12/8, FR-MYPAGE-01.6). 좁으면 줄인다 */
+  --page-gutter: 150px;
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 12px;
@@ -89,4 +91,16 @@
 
 .ui-link:hover {
   text-decoration: underline;
+}
+
+@media (max-width: 1279.98px) {
+  :root {
+    --page-gutter: 40px;
+  }
+}
+
+@media (max-width: 599.98px) {
+  :root {
+    --page-gutter: 16px;
+  }
 }

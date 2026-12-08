@@ -40,6 +40,7 @@
 | 새 비밀번호 저장 | POST | `/api/auth/password-reset/confirm` | — | USER-08 |
 | 구글 로그인 | POST | `/api/auth/google` | — | USER-10 |
 | 구글로 가입 | POST | `/api/auth/google/signup` | — | USER-10 |
+| 구글 잇기 | POST | `/api/auth/google/link` | — | USER-10 |
 | 내 정보 조회·수정 | GET / PATCH | `/api/members/me` | ✅ | USER-05 |
 | 비밀번호 변경 | PATCH | `/api/members/me/password` | ✅ | USER-05 |
 | 탈퇴 | DELETE | `/api/members/me` | ✅ | USER-05 |
@@ -345,6 +346,7 @@
 
 - 요청 `{ email }`. 이메일 규칙은 가입과 같다 (앞뒤 공백 제거, 소문자로 찾는다).
 - 성공: 200 `data: null` (쿠키·토큰 없음). 가입된(ACTIVE) 이메일이면 재설정 링크 메일을 한 번 보낸다. 탈퇴(INACTIVE)한 이메일도 200이지만 메일은 보내지 않는다. 같은 회원이 다시 요청하면 새 링크만 유효하다.
+- 비밀번호 없이 구글로 가입한 ACTIVE 회원(password_hash 없음)이면 재설정 링크 대신 「구글로 가입한 계정이에요」 안내 메일(로그인 화면 링크, 토큰 없음)을 보낸다. 응답 200, 60초 제한·503 처리는 같다 (USER-10.6).
 - 에러: 이메일이 없거나 형식 오류·101자 400 `INVALID_INPUT` 「이메일 형식이 올바르지 않아요」 (본문이 없거나 JSON이 깨지면 같은 코드에 공통 문구) · 가입되지 않은 이메일 404 `EMAIL_NOT_REGISTERED` 「가입되지 않은 이메일이에요」. 검증 순서는 입력 400 → 가입 여부 404 → 반복 429 → 발급·발송.
   - 429 `TOO_MANY_REQUESTS` 「잠시 후 다시 요청해 주세요」: 같은 회원이 마지막 발급 뒤 60초 안에 다시 요청 (탈퇴 회원 포함, 메일 없음). 동시에 여러 번 와도 하나만 발급·발송한다.
   - 503 `MAIL_SEND_FAILED` 「메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요」: 메일 발송 실패. 그 요청의 토큰은 지워지므로 바로 다시 요청할 수 있다. 이전에 받은 링크가 있었다면 그것도 쓸 수 없다 (#531 리뷰).
@@ -396,22 +398,36 @@
   - 409 `GOOGLE_ACCOUNT_CONFLICT` 「이미 연결된 구글 계정이 있어요」: 그 구글 계정이 이미 이어져 있음
   - 동시에 같은 가입이 겹쳐 저장 단계에서 UNIQUE에 걸려도 같은 409이고, 아무것도 남지 않는다.
 
+### 구글 잇기 `POST /api/auth/google/link` (USER-10.4)
+
+세부·수용 기준은 `docs/requirements/USER.md` FR-USER-10. Access 없이 부른다. 구글 로그인이 `PASSWORD_REQUIRED`로 준 확인표(`ticket`)를 쓴다.
+
+- 요청 `{ ticket, password }`. 이메일은 보내지 않고 확인표에 든 구글 이메일의 회원을 비밀번호로 확인한다.
+- 성공 200 `data: { accessToken, member }` (로그인 응답과 같음) + Refresh 쿠키. 회원·회사·비밀번호는 그대로 두고 `member_oauth`에 구글 연결만 한 행 더한다. 토큰은 커밋 뒤에 발급한다.
+- 에러 (순서대로 본다)
+  - 400 `INVALID_INPUT`: 비밀번호가 없거나 빈 문자열·공백뿐 (확인표가 틀려도 이 400이 먼저), 본문이 없거나 JSON이 깨짐
+  - 400 `INVALID_GOOGLE_TICKET` 「시간이 지났어요. 구글 로그인을 다시 해 주세요」: 확인표가 없거나 만료·변조·용도가 다름
+  - 401 `INVALID_CREDENTIALS`: 그 이메일의 ACTIVE 회원이 없거나(탈퇴 포함) 비밀번호가 없거나 틀림. 틀려도 확인표는 그대로 다시 쓸 수 있다
+  - 409 `GOOGLE_ACCOUNT_CONFLICT` 「이미 연결된 구글 계정이 있어요」: 그 회원에 구글이 이미 이어졌거나 그 구글 계정이 다른 회원에 이어져 있음. 동시에 두 번 보내 UNIQUE에 걸려도 같은 409 (하나만 200)
+
 ### 내 정보·비밀번호·탈퇴 `GET·PATCH·DELETE /api/members/me` · `PATCH /api/members/me/password` (USER-05, D-62)
 
 세부·수용 기준은 `docs/requirements/USER.md` FR-USER-05. 모두 Access 필요. Access는 유효해도 탈퇴(INACTIVE)한 회원이면 다섯 API 모두 401 `UNAUTHORIZED`.
 
 | 요청 | 본문 | 성공 |
 |---|---|---|
-| `GET /api/members/me` | - | 200 `data`: 로그인 `member`와 같은 키 `{ id, name, email, role, companyId, companyName, admin }` |
+| `GET /api/members/me` | - | 200 `data`: 로그인 `member`의 키에 `hasPassword`(boolean, 비밀번호가 있으면 true)를 더한 `{ id, name, email, role, companyId, companyName, admin, hasPassword }`. 로그인·가입·재발급·이름 수정 응답에는 `hasPassword`가 없다 (USER-10.5) |
 | `PATCH /api/members/me` | `{ name }` (이름만 바꾼다. 1~50자, 앞뒤 공백 제거. `admin`을 넣어도 무시한다) | 200 `data`: 위와 같은 모양 (바뀐 이름) |
 | `PATCH /api/members/me/password` | `{ currentPassword, newPassword }` | 200 `data: null` + 새 Refresh 쿠키 (다른 기기의 Refresh는 모두 지워진다) |
-| `DELETE /api/members/me` | `{ password }` (Axios `http.delete(url, { data })`) | 200 `data: { rejoinableOn: "2027-01-02" }` + Refresh 쿠키 지우기 (Max-Age 0). `rejoinableOn`은 시각 없는 `yyyy-MM-dd`이고 탈퇴한 날짜(KST) + 30일이다 |
+| `DELETE /api/members/me` | `{ password }`, 비밀번호 없는 회원(구글 가입)은 `{ email }` (Axios `http.delete(url, { data })`) | 200 `data: { rejoinableOn: "2027-01-02" }` + Refresh 쿠키 지우기 (Max-Age 0). `rejoinableOn`은 시각 없는 `yyyy-MM-dd`이고 탈퇴한 날짜(KST) + 30일이다 |
 | `GET /api/members/me/rejoin-date` | - | 200 `data: { rejoinableOn: "2027-01-02" }`. 지금(오늘 KST) 탈퇴하면 다시 가입할 수 있는 날짜 (오늘 + 30일). 탈퇴 창에서 미리 보여 주는 용도이고 아무것도 바꾸지 않는다 |
 
 - 새 비밀번호 규칙은 가입과 같다 (8~64자, 영문·숫자, ASCII). 새 비밀번호 확인 칸은 프론트만 본다.
 - 에러:
   - 400 `INVALID_CURRENT_PASSWORD` 「현재 비밀번호가 맞지 않아요」: 비밀번호 변경의 현재 비밀번호, 탈퇴 비밀번호가 틀리거나 빌 때
   - 400 `INVALID_INPUT`: 이름 「이름은 1~50자로 입력해 주세요」 · 새 비밀번호 규칙 「비밀번호는 8~64자, 영문과 숫자를 포함해야 해요」 · 현재와 같음 「현재 비밀번호와 다른 비밀번호를 입력해 주세요」. 비밀번호 400은 새 규칙 → 현재 비밀번호 → 같음 순서의 첫 하나
+  - 400 `EMAIL_MISMATCH` 「가입한 이메일과 달라요」: 비밀번호 없는 회원의 탈퇴에서 `email`이 가입 이메일과 다르거나 비었거나 형식이 틀리거나 본문이 없을 때 (앞뒤 공백·대소문자는 무시, USER-10.5)
+  - 비밀번호 없는 회원의 비밀번호 변경은 새 비밀번호 규칙 검사 뒤 400 `INVALID_CURRENT_PASSWORD`이고 비밀번호는 NULL 그대로다. 비밀번호 있는 회원이 `email`만 보내 탈퇴하면 `INVALID_CURRENT_PASSWORD`
   - 401 `UNAUTHORIZED`: Access 없음·만료, 탈퇴한 회원
 - 탈퇴하면 회원 상태만 INACTIVE가 된다. 같은 이메일로 로그인 401, 탈퇴한 날짜(KST)부터 30일 동안 다시 가입 409. 30일이 지나면 매일 0시(KST)와 서버를 켤 때 실제로 지워지고, 그 뒤에는 같은 이메일로 다시 가입할 수 있다. 구글 연결 행도 이때 같이 지운다 (USER-10.3). 프론트는 탈퇴 성공 뒤 로그아웃 상태로 홈에 간다.
 
@@ -539,7 +555,9 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 | `closeAt` | string \| null | 정렬 기준 (위 공통 규칙) |
 | `closed` | boolean | 마감 지남 |
 | `canceled` | boolean | 취소공고 (공고 찜만. 사전규격 찜은 `false`) |
+| `fromPreSpec` | boolean | 사전규격을 찜했다가 본공고로 이어진 카드면 `true` (FR-DATA-10.5) |
 
+- 맨 앞: `fromPreSpec`이 `true`이고 `stage`가 `NOTICE`, 포기 안 함, 공고 마감 전(`closeAt` ≥ 지금), 취소 아님이면 아래 마감순보다 먼저 나오고 그 안에서는 나중에 찜한 것(`watchId` 큰 것) 먼저 (FR-DATA-10.5).
 - 마감순: 마감 전(`closeAt` ≥ 지금, 정각은 마감 전) `closeAt` 오름차순 → 마감 지난 것(`closeAt` < 지금) 최근 마감 먼저 → `closeAt`이 `null`인 것. 같은 순위끼리는 나중에 찜한 것 먼저. 마감 지난 찜·포기한 찜도 숨기지 않고 표시한다 (FR-WATCH-03, D-30 5번, FR-WATCH /req).
 - 페이지: `page` 기본 1, `size` 기본 20 (1~100). 범위 밖·숫자 아님은 400 `INVALID_INPUT`이고 빈 값은 기본값이다. `sort`는 `closeAt`만 허용하며 생략할 수 있고 다른 값은 400 (FR-WATCH /req, 검색 `GET /api/bids`와 같은 규칙). 자세한 경계는 `docs/requirements/WATCH.md`.
 - `PreSpecSummary`는 FR-WATCH-03.4가 위 「사전규격 카드」 필드대로 먼저 만들고 MATCH-01이 재사용한다 (FR-WATCH /req).
@@ -593,7 +611,7 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 |---|---|---|
 | `page` | number | 기본 1, 1 이상. 끝을 넘으면 `items`가 빈 목록이다 |
 | `size` | number | 기본 20, 1~100 |
-| `category` | string | `FREE` · `QUESTION` · `BID_TALK`. 생략하거나 빈 값이면 전체. 대소문자·공백을 고치지 않는다 (`free`, `FREE `, 공백뿐이면 400) |
+| `category` | string | `QUESTION` · `INFO` · `BID_REVIEW` · `FREE`. 생략하거나 빈 값이면 전체. 대소문자·공백을 고치지 않는다 (`free`, `FREE `, 공백뿐이면 400) |
 | `keyword` | string | 앞뒤 공백을 뺀 뒤 100자까지 (이모지는 2자). 공백으로 나눈 낱말이 모두 제목이나 본문에 있는 글. 대소문자 무시, `%`·`_`·`!`·`\`는 글자 그대로. 빈 값·공백뿐이면 전체. 글쓴이 이름·회사명·이메일은 찾지 않는다 |
 
 - 응답 `data`: `{ items, page, size, totalCount }`. `totalCount`는 조건에 맞는 글 전체 수다.
@@ -608,7 +626,7 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 | 필드 | 타입 | 뜻 |
 |---|---|---|
 | `postId` | number | 글 번호 |
-| `category` | string | `FREE`(자유) · `QUESTION`(질문) · `BID_TALK`(공고 이야기). 한글 이름은 화면이 붙인다 |
+| `category` | string | `QUESTION`(질문) · `INFO`(정보 공유) · `BID_REVIEW`(입찰 후기) · `FREE`(자유). 한글 이름은 화면이 붙인다 |
 | `title` | string | 제목 |
 | `content` | string | 본문. 저장된 글자 그대로 (HTML을 지우거나 바꾸지 않음) |
 | `author` | object | 글쓴이. `{ companyId: number \| null, companyName: string \| null, withdrawn: boolean }`. 이름·이메일·회원 번호는 없다. 회사명은 볼 때의 `company.name`. 글쓴이가 탈퇴했으면 `{ null, null, true }` |
@@ -625,7 +643,7 @@ Access 필요. 대표·구성원 모두 쓸 수 있다. 201과 「글 보기」�
 
 | 요청 필드 | 규칙 | 틀리면 (400 `INVALID_INPUT`) |
 |---|---|---|
-| `category` | `FREE` · `QUESTION` · `BID_TALK`. 대소문자·공백을 고치지 않는다 | 「카테고리를 골라 주세요」 |
+| `category` | `QUESTION` · `INFO` · `BID_REVIEW` · `FREE`. 대소문자·공백을 고치지 않는다 | 「카테고리를 골라 주세요」 |
 | `title` | 앞뒤 공백(전각 포함)을 뺀 1~100자. 뺀 값을 저장한다 | 「제목은 1~100자로 입력해 주세요」 |
 | | 가운데에 줄바꿈이 없는 한 줄 | 「제목은 한 줄로 입력해 주세요」 |
 | `content` | 공백·줄바꿈뿐이면 안 된다 | 「내용을 입력해 주세요」 |

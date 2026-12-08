@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
+import ApiError from '@/api/ApiError'
 import http from '@/api/http'
 import PreSpecChecklist from '@/components/prespec/PreSpecChecklist.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -124,5 +125,64 @@ describe('FR-PRESPEC-02 준비할 것 미리보기', () => {
 
     expect(post).not.toHaveBeenCalled()
     expect(router.currentRoute.value.path).toBe('/login')
+  })
+})
+
+// #965 AI 안내 문구와 실패 다시 시도
+describe('#965 준비할 것 미리보기 안내 · 실패', () => {
+  beforeEach(() => {
+    get.mockReset()
+    post.mockReset()
+  })
+  afterEach(() => {
+    wrapper?.unmount()
+    vi.useRealTimers()
+  })
+
+  it('표 아래 안내는 「AI가 찾은 내용입니다 · 규격서 원문을 확인해 주십시오」다', async () => {
+    get.mockResolvedValue(saved)
+    await mountChecklist()
+
+    expect(wrapper.text()).toContain('AI가 찾은 내용입니다 · 규격서 원문을 확인해 주십시오')
+    expect(wrapper.text()).not.toContain('공고문')
+  })
+
+  it('FAILED면 표 없이 실패 안내(alert)와 「다시 시도」이고, 누르면 다시 만들어 결과를 보인다', async () => {
+    get.mockResolvedValueOnce({ preSpecNo: 'PS1', checklist: null })
+    get.mockResolvedValueOnce({ status: 'FAILED', errorMessage: '답을 만들지 못했어요' })
+    post.mockResolvedValue({ questionId: 12, status: 'PENDING' })
+    await mountChecklist()
+    vi.useFakeTimers()
+    await wrapper.find('.prep__make').trigger('click')
+    await vi.advanceTimersByTimeAsync(2000)
+
+    expect(wrapper.find('table').exists()).toBe(false)
+    expect(wrapper.find('[role="alert"]').text()).toBe(
+      '만들지 못했습니다. 잠시 후 다시 시도하십시오',
+    )
+    expect(wrapper.find('.prep__make').text()).toBe('다시 시도')
+    expect(wrapper.text()).not.toContain('아직 정리한 내용이 없습니다')
+    expect(wrapper.text()).not.toContain('AI가 찾은 내용입니다')
+
+    get.mockResolvedValueOnce({ status: 'DONE' })
+    get.mockResolvedValueOnce(saved)
+    await wrapper.find('.prep__make').trigger('click')
+    await vi.advanceTimersByTimeAsync(2000)
+
+    expect(post).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.findAll('tbody tr')).toHaveLength(2)
+  })
+
+  it('다른 질문이 진행 중(429)이어도 실패 안내와 「다시 시도」다', async () => {
+    get.mockResolvedValueOnce({ preSpecNo: 'PS1', checklist: null })
+    post.mockRejectedValue(new ApiError({ code: 'AI_QUESTION_IN_PROGRESS', status: 429 }))
+    await mountChecklist()
+    await click('.prep__make')
+
+    expect(wrapper.find('[role="alert"]').text()).toBe(
+      '다른 AI 질문에 답하는 중입니다. 끝난 뒤 다시 눌러 주십시오',
+    )
+    expect(wrapper.find('.prep__make').text()).toBe('다시 시도')
   })
 })

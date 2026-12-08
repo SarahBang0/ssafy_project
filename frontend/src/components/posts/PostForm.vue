@@ -98,7 +98,7 @@ watch(
             :items="POST_CATEGORIES"
             item-title="label"
             item-value="value"
-            placeholder="분류를 골라 주세요"
+            placeholder="분류를 선택해 주십시오"
             persistent-placeholder
             variant="outlined"
             density="comfortable"
