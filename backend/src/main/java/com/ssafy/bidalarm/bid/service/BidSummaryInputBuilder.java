@@ -11,6 +11,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
@@ -33,10 +34,10 @@ public class BidSummaryInputBuilder {
     Long estimated = notice.getEstimatedPrice();
     Long budget = notice.getBudgetAmount();
     if (estimated != null && estimated > 0) {
-      amountText = String.format("%,d원", estimated);
+      amountText = String.format(Locale.ROOT, "%,d원", estimated);
       amount = "추정가격 " + amountText;
     } else if (budget != null && budget > 0) {
-      amountText = String.format("%,d원", budget);
+      amountText = String.format(Locale.ROOT, "%,d원", budget);
       amount = "배정예산 " + amountText;
     }
 
