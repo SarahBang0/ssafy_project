@@ -117,34 +117,6 @@ describe('FR-PRESPEC-02 준비할 것 미리보기', () => {
     expect(wrapper.find('.prep__add').exists()).toBe(false)
   })
 
-  it('찜한 사전규격이면 고른 항목을 보드 카드 체크리스트에 담는다', async () => {
-    get.mockImplementation((url) =>
-      Promise.resolve(
-        url === '/plans'
-          ? { items: [{ watchId: 7, targetType: 'PRE_SPEC', preSpecNo: 'PS1' }] }
-          : saved,
-      ),
-    )
-    post.mockResolvedValue({})
-    await mountChecklist({ watched: true, canAddToChecklist: true })
-    await wrapper.find('input[type="checkbox"]').setValue(true)
-    await click('.prep__add')
-
-    expect(post).toHaveBeenCalledTimes(1)
-    expect(post).toHaveBeenCalledWith('/plans/7/checklist', { title: '제안서' })
-    expect(wrapper.text()).toContain('1개를 체크리스트에 담았습니다')
-  })
-
-  it('찜하지 않았으면 담지 않고 안내를 보인다', async () => {
-    get.mockResolvedValue(saved)
-    await mountChecklist({ canAddToChecklist: true })
-    await wrapper.find('input[type="checkbox"]').setValue(true)
-    await click('.prep__add')
-
-    expect(post).not.toHaveBeenCalled()
-    expect(wrapper.text()).toContain('먼저 찜하면')
-  })
-
   it('비로그인이 만들기를 누르면 로그인 화면으로 간다', async () => {
     get.mockResolvedValue({ preSpecNo: 'PS1', checklist: null })
     await mountChecklist({}, { loggedIn: false })

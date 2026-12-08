@@ -1,12 +1,9 @@
 <script setup>
 // FR-PRESPEC-02 「준비할 것 미리보기」 (와이어프레임 B4). 저장본이 있으면 바로 보이고, 없으면 만들기(로그인)를 누른다.
-// 「고른 항목 체크리스트에 담기」는 찜한 사전규격의 보드 카드 체크리스트에 한 개씩 더한다.
-// 2차에서는 숨긴다: 담기 요구사항(FR-PLAN-06)이 아직 정해지지 않았다 (12/08 예진).
-// 코드는 남겨 두고, 정해지면 화면에서 canAddToChecklist를 켠다.
+// 「고른 항목 체크리스트에 담기」는 2차에서 두지 않는다: 담기 요구사항(FR-PLAN-06)이 아직 정해지지 않았다 (12/08 예진, #921에서 코드도 뺌).
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-import { addChecklistItem, getBoard } from '@/api/plans'
 import { getPreSpecChecklist, makePreSpecChecklist } from '@/api/preSpecs'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiChip from '@/components/ui/UiChip.vue'
@@ -15,14 +12,10 @@ import { useAuthStore } from '@/stores/auth'
 import { pollQuestion } from '@/utils/aiPolling'
 import { formatExactTime } from '@/utils/dateText'
 
-const TITLE_MAX = 100 // 보드 체크리스트 제목 제한
 const CITE = /\s*\[근거\s*([\d,\s]+)\]/g
 
 const props = defineProps({
   preSpecNo: { type: String, required: true },
-  watched: { type: Boolean, default: false },
-  // 체크박스와 「체크리스트에 담기」 버튼. FR-PLAN-06이 정해질 때까지 꺼 둔다 (위 주석)
-  canAddToChecklist: { type: Boolean, default: false },
 })
 
 const auth = useAuthStore()
@@ -35,9 +28,6 @@ const making = ref(false)
 const makeError = ref('')
 // 읽을 수 있는 규격서가 없으면 서버가 저장하지 않고 질문 결과로만 알려 준다 (정한 것 7번)
 const docNotice = ref('')
-const selected = ref(new Set())
-const adding = ref(false)
-const message = ref('')
 let generation = 0
 
 async function load() {
@@ -46,8 +36,6 @@ async function load() {
   making.value = false
   makeError.value = ''
   docNotice.value = ''
-  message.value = ''
-  selected.value = new Set()
   try {
     const body = await getPreSpecChecklist(props.preSpecNo)
     if (current !== generation) return
@@ -130,47 +118,6 @@ const counts = computed(() =>
     value: `${section.items.length}개`,
   })),
 )
-
-function toggle(key, on) {
-  const next = new Set(selected.value)
-  if (on) next.add(key)
-  else next.delete(key)
-  selected.value = next
-  message.value = ''
-}
-
-async function addSelected() {
-  if (adding.value || selected.value.size === 0 || requireLogin()) return
-  if (!props.watched) {
-    message.value = '먼저 찜하면 체크리스트에 담을 수 있습니다'
-    return
-  }
-  const current = generation
-  adding.value = true
-  message.value = ''
-  let added = 0
-  try {
-    const board = await getBoard()
-    const card = board.items.find(
-      (item) => item.targetType === 'PRE_SPEC' && item.preSpecNo === props.preSpecNo,
-    )
-    if (!card) throw new Error('no card')
-    for (const row of rows.value.filter((item) => selected.value.has(item.key))) {
-      await addChecklistItem(card.watchId, [...row.text].slice(0, TITLE_MAX).join(''))
-      if (current !== generation) return
-      added += 1
-      toggle(row.key, false)
-    }
-    message.value = `${added}개를 체크리스트에 담았습니다`
-  } catch {
-    if (current !== generation) return
-    message.value = added
-      ? `${added}개를 담고 멈췄습니다. 남은 항목을 다시 담아 주십시오`
-      : '담지 못했습니다. 잠시 후 다시 시도하십시오'
-  } finally {
-    adding.value = false
-  }
-}
 </script>
 
 <template>
@@ -179,17 +126,6 @@ async function addSelected() {
       <h2 class="prep__title">준비할 것 미리보기</h2>
       <UiChip>AI</UiChip>
       <span class="text-caption ui-sub">사전규격서 기준 · 근거 쪽수를 확인하십시오</span>
-      <UiButton
-        v-if="canAddToChecklist && rows.length"
-        variant="primary"
-        small
-        class="prep__add ml-auto"
-        :disabled="selected.size === 0 || adding"
-        :loading="adding"
-        @click="addSelected"
-      >
-        고른 항목 체크리스트에 담기
-      </UiButton>
     </div>
 
     <p v-if="phase === 'loading'" role="status" class="ui-sub">불러오는 중입니다</p>
@@ -214,12 +150,10 @@ async function addSelected() {
 
     <template v-else>
       <UiStatGrid :items="counts" :columns="3" class="mb-3" />
-      <p v-if="message" role="status" class="text-body-2 font-weight-bold mb-2">{{ message }}</p>
       <div class="ui-table-wrap">
         <table class="ui-table">
           <thead>
             <tr>
-              <th v-if="canAddToChecklist" scope="col"><span class="d-sr-only">고르기</span></th>
               <th scope="col">구분</th>
               <th scope="col">준비할 것</th>
               <th scope="col">근거</th>
@@ -227,15 +161,6 @@ async function addSelected() {
           </thead>
           <tbody>
             <tr v-for="row in rows" :key="row.key">
-              <td v-if="canAddToChecklist">
-                <input
-                  type="checkbox"
-                  :aria-label="`${row.text} 고르기`"
-                  :checked="selected.has(row.key)"
-                  :disabled="adding"
-                  @change="toggle(row.key, $event.target.checked)"
-                />
-              </td>
               <td class="text-no-wrap">{{ row.section }}</td>
               <td>{{ row.text }}</td>
               <td>{{ row.source }}</td>
