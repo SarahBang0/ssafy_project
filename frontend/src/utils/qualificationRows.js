@@ -9,12 +9,13 @@ export const QUALIFICATION_STATUS = {
 /** 모르는 판정 값은 「확인 필요」로 본다 */
 export const statusInfo = (status) => QUALIFICATION_STATUS[status] ?? QUALIFICATION_STATUS.UNKNOWN
 
-const list = (values) =>
-  (values ?? [])
-    .map((value) =>
-      typeof value === 'object' && value !== null ? value.name || value.code : value,
-    )
+const list = (values) => (values ?? []).filter(Boolean).join(', ')
+
+// 이유의 required·missing은 면허 코드 글자 목록이다 (서버 06.4). 같은 응답 license.groups에서 이름을 찾고, 없으면 코드
+const licenseNames = (codes, names) =>
+  (codes ?? [])
     .filter(Boolean)
+    .map((code) => names.get(code) || code)
     .join(', ')
 
 // 회사 프로필이 비어서 확인 필요인 이유: 「회사 프로필 고치기」로 잇는다
@@ -28,8 +29,8 @@ const REASONS = {
   REGION_NAME_EMPTY: () => '공고의 제한 지역 이름이 비어 있습니다',
   COMPANY_REGION_EMPTY: () => '회사 프로필에 소재지가 없습니다',
   LIMIT_NOT_COLLECTED: () => '나라장터 제한 조건을 아직 받지 못했습니다',
-  LICENSE_MISSING: (r) => {
-    const missing = list(r.missing) || list(r.required)
+  LICENSE_MISSING: (r, _limits, names) => {
+    const missing = licenseNames(r.missing, names) || licenseNames(r.required, names)
     const group = r.groupNo ? `묶음 ${r.groupNo}: ` : ''
     return missing ? `필요한 면허가 없습니다 (${group}${missing})` : '필요한 면허가 없습니다'
   },
@@ -37,10 +38,10 @@ const REASONS = {
   COMPANY_LICENSE_EMPTY: () => '회사 프로필에 면허가 없습니다',
 }
 
-/** 이유 하나 → 문장. 모르는 코드는 「확인 필요」 */
-export function reasonText(reason, limits = '') {
+/** 이유 하나 → 문장. 모르는 코드는 「확인 필요」. names: 면허 코드 → 이름 (license.groups에서) */
+export function reasonText(reason, limits = '', names = new Map()) {
   const make = REASONS[reason?.code]
-  return make ? make(reason, limits) : '확인 필요'
+  return make ? make(reason, limits, names) : '확인 필요'
 }
 
 // 면허 묶음: 묶음 안의 면허는 모두 있어야 하고(그리고), 묶음끼리는 하나만 채우면 된다(또는) (정한 것 2번)
@@ -55,9 +56,10 @@ function licenseText(groups = []) {
     .join(' 또는 ')
 }
 
-function serverRow(key, name, judged, requirement) {
+// 지역·면허 줄은 서버 판정이라 근거는 「나라장터」이고 공고문 쪽수를 넣지 않는다
+function serverRow(key, name, judged, requirement, names) {
   const reasons = judged?.reasons ?? []
-  const texts = [...new Set(reasons.map((reason) => reasonText(reason, requirement)))]
+  const texts = [...new Set(reasons.map((reason) => reasonText(reason, requirement, names)))]
   return {
     key,
     name,
@@ -81,9 +83,14 @@ function sourceText(itemCitations, citations) {
 
 export function qualificationRows(qualification, explain) {
   const { region, license } = qualification
+  const names = new Map(
+    (license?.groups ?? [])
+      .flatMap((group) => group.licenses ?? [])
+      .map((item) => [item.code, item.name]),
+  )
   const server = [
-    serverRow('region', '지역 제한', region, list(region?.limits)),
-    serverRow('license', '면허', license, licenseText(license?.groups)),
+    serverRow('region', '지역 제한', region, list(region?.limits), names),
+    serverRow('license', '면허', license, licenseText(license?.groups), names),
   ]
   const ai = (explain?.items ?? []).map((item, index) => ({
     key: `ai-${index}`,
