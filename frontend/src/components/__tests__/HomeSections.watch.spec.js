@@ -98,7 +98,8 @@ function mountHome(data) {
 
 const closing = (w) => w.find('.home-sections__closing')
 const today = (w) => w.find('.home-sections__today')
-const cardAt = (section, index = 0) => section.findAll('.bid-card')[index]
+// FR-BID-01.14 (디자인 시안 v2 F1): 오늘 올라온 공고는 카드(BidCard) 대신 줄 목록(BidRow)이다. 하트 · 문구는 같다
+const cardAt = (section, index = 0) => section.findAll('.bid-card, .bid-row')[index]
 const labelOf = (card) => heartOf(card).attributes('aria-label')
 
 async function press(card) {

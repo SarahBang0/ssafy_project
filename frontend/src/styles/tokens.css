@@ -76,6 +76,9 @@
   --fs-logo: 22px;
   --fs-band-title: 29px;
   --fs-page-title: 26px;
+  /* 홈 (FR-BID-01.14, F1): 히어로 제목 68 · 구역 제목 38 */
+  --fs-hero: 68px;
+  --fs-display: 38px;
   --fs-section: 19px;
   --fs-menu: 17px;
   --fs-tab: 17px;
@@ -224,6 +227,8 @@
     --fs-logo: 18px;
     --fs-band-title: 24px;
     --fs-page-title: 22px;
+    --fs-hero: 56px;
+    --fs-display: 32px;
     --fs-section: 16px;
     --fs-menu: 14px;
     --fs-tab: 14px;
@@ -249,6 +254,8 @@
 
 @media (max-width: 599.98px) {
   :root {
+    --fs-hero: 34px;
+    --fs-display: 24px;
     --page-gutter: 16px;
     --chatbot-edge: 16px;
   }

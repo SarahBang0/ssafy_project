@@ -86,14 +86,16 @@ describe('HomeSections', () => {
     const w = mountHome({ data: homeData() })
 
     expect(closing(w).find('h2').text()).toBe('마감 임박 · D-3 이내')
-    expect(closing(w).text()).toContain('마감이 가까운 공고부터 보여 드려요 · 12월 3일 10:00 기준')
+    expect(closing(w).text()).toContain(
+      '마감이 가까운 공고부터 보여 드립니다 · 12월 3일 10:00 기준',
+    )
   })
 
   it('[1] collectedAt이 null이면 소제목에 기준 시각이 없다', () => {
     const w = mountHome({ data: homeData({ collectedAt: null }) })
 
     const text = closing(w).text()
-    expect(text).toContain('마감이 가까운 공고부터 보여 드려요')
+    expect(text).toContain('마감이 가까운 공고부터 보여 드립니다')
     expect(text).not.toContain('기준')
     expect(text).not.toMatch(/보여 드려요 ·/)
   })
@@ -176,7 +178,7 @@ describe('HomeSections', () => {
     const sec = today(w)
 
     expect(sec.find('h2').text()).toBe('오늘 올라온 공고 · 48건')
-    expect(sec.text()).toContain('오늘 나라장터에 올라온 용역 공고예요')
+    expect(sec.text()).toContain('오늘 나라장터에 올라온 용역 공고입니다')
     expect(titlesIn(sec)).toEqual(rangeTitles(101, 106))
     expect(button(sec, '이전 공고')).toBeUndefined()
     expect(button(sec, '다음 공고')).toBeUndefined()
@@ -206,31 +208,31 @@ describe('HomeSections', () => {
     const w = mountHome({ data: homeData({ closing: [] }) })
 
     expect(closing(w).find('h2').text()).toBe('마감 임박 · D-3 이내')
-    expect(closing(w).text()).toContain('3일 안에 마감되는 공고가 없어요')
+    expect(closing(w).text()).toContain('3일 안에 마감되는 공고가 없습니다')
     expect(titlesIn(closing(w))).toHaveLength(0)
     expect(button(closing(w), '다음 공고')).toBeUndefined()
     expect(titlesIn(today(w))).toHaveLength(6)
-    expect(today(w).text()).not.toContain('오늘 올라온 공고가 아직 없어요')
+    expect(today(w).text()).not.toContain('오늘 올라온 공고가 아직 없습니다')
   })
 
   it('[6] 오늘 구역이 비면 문구를 보이고 「전체 공고 보기 →」는 그대로다', () => {
     const w = mountHome({ data: homeData({ today: [], totalCount: 0 }) })
 
-    expect(today(w).text()).toContain('오늘 올라온 공고가 아직 없어요')
+    expect(today(w).text()).toContain('오늘 올라온 공고가 아직 없습니다')
     expect(titlesIn(today(w))).toHaveLength(0)
     expect(
       today(w)
         .findAll('a')
         .some((a) => a.text() === '전체 공고 보기 →'),
     ).toBe(true)
-    expect(closing(w).text()).not.toContain('3일 안에 마감되는 공고가 없어요')
+    expect(closing(w).text()).not.toContain('3일 안에 마감되는 공고가 없습니다')
   })
 
   it('[6] 둘 다 비어도 각각 문구가 보인다', () => {
     const w = mountHome({ data: homeData({ closing: [], today: [], totalCount: 0 }) })
 
-    expect(closing(w).text()).toContain('3일 안에 마감되는 공고가 없어요')
-    expect(today(w).text()).toContain('오늘 올라온 공고가 아직 없어요')
+    expect(closing(w).text()).toContain('3일 안에 마감되는 공고가 없습니다')
+    expect(today(w).text()).toContain('오늘 올라온 공고가 아직 없습니다')
     expect(
       today(w)
         .findAll('a')
@@ -242,7 +244,7 @@ describe('HomeSections', () => {
     const w = mountHome({ status: 'loading', data: null })
 
     expect(closing(w).find('h2').text()).toBe('마감 임박 · D-3 이내')
-    expect(closing(w).text()).toContain('마감이 가까운 공고부터 보여 드려요')
+    expect(closing(w).text()).toContain('마감이 가까운 공고부터 보여 드립니다')
     expect(closing(w).text()).not.toContain('기준')
     expect(today(w).find('h2').text()).toBe('오늘 올라온 공고')
     expect(closing(w).findAll('.bid-card-skeleton')).toHaveLength(3)
@@ -257,7 +259,7 @@ describe('HomeSections', () => {
 
     const statuses = w.findAll('[role="status"]')
     expect(statuses).toHaveLength(1)
-    expect(statuses[0].text()).toBe('공고를 불러오는 중이에요')
+    expect(statuses[0].text()).toBe('공고를 불러오는 중입니다')
     expect(w.findAll('[role="alert"]')).toHaveLength(0)
     expect(w.findAll('[aria-live]')).toHaveLength(0)
     for (const skeleton of w.findAll('.bid-card-skeleton')) {
@@ -333,12 +335,14 @@ describe('HomeSections', () => {
     expect(row.classes()).toContain('justify-center')
   })
 
-  it('[9] BUG-604 오늘 올라온 공고 카드 줄은 가운데 정렬이 아니다 (3열 그리드 유지)', () => {
+  // FR-BID-01.14 (디자인 시안 v2 F1 377:10715): 오늘 올라온 공고는 3열 카드 그리드에서 줄 목록으로 바뀌었다.
+  // 가운데로 모이는 카드 줄이 없다는 BUG-604의 뜻은 그대로 본다 (줄은 본문 폭 전체).
+  it('[9] BUG-604 오늘 올라온 공고는 카드 줄(v-row)이 아니라 줄 목록 6줄이다', () => {
     const w = mountHome({ data: homeData({ closing: bids(1, 2) }) })
 
-    const row = cardRowIn(today(w))
-    expect(row).toBeDefined()
-    expect(row.findAll('h3')).toHaveLength(6)
-    expect(row.classes()).not.toContain('justify-center')
+    expect(cardRowIn(today(w))).toBeUndefined()
+    const rows = today(w).findAll('.home-sections__list .bid-row')
+    expect(rows).toHaveLength(6)
+    expect(rows.map((row) => row.find('h3').text())).toEqual(rangeTitles(101, 106))
   })
 })
