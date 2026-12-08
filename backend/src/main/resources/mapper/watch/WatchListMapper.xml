@@ -42,8 +42,10 @@
     JOIN pre_spec ps ON ps.pre_spec_no = w.pre_spec_no
   </sql>
 
+  <!-- FR-DATA-10.4: 본공고가 연결된 찜(bid_no 있음)은 공고 갈래에서만 나온다. -->
   <sql id="preSpecWatchWhere">
     WHERE w.company_id = #{companyId}
+      AND w.bid_no IS NULL
   </sql>
 
   <!--

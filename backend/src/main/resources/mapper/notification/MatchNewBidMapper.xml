@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.notification.mapper.MatchNewBidMapper">
+
+  <resultMap id="companyMember" type="com.ssafy.bidalarm.notification.dto.CompanyMember">
+    <constructor>
+      <arg column="company_id" javaType="_long"/>
+      <arg column="member_id" javaType="_long"/>
+    </constructor>
+  </resultMap>
+
+  <!-- FR-NOTI-01.6: since 이상(정각 포함)에 처음 수집된 공고번호 -->
+  <select id="findNewBidNos" resultType="string">
+    SELECT bid_no FROM bid WHERE created_at &gt;= #{since}
+  </select>
+
+  <!-- FR-NOTI-01.6: ACTIVE 회원의 (회사, 회원), 회사·id 순 -->
+  <select id="findActiveMembers" resultMap="companyMember">
+    SELECT company_id, id AS member_id
+    FROM member
+    WHERE status = 'ACTIVE'
+    ORDER BY company_id, id
+  </select>
+</mapper>

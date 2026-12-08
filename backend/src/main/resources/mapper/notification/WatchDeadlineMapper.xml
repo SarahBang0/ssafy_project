@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.notification.mapper.WatchDeadlineMapper">
+
+  <resultMap id="target" type="com.ssafy.bidalarm.notification.dto.NewNotification">
+    <constructor>
+      <arg column="member_id" javaType="_long"/>
+      <arg column="type" javaType="string"/>
+      <arg column="target_key" javaType="string"/>
+      <arg column="link_id" javaType="string"/>
+    </constructor>
+  </resultMap>
+
+  <!-- FR-NOTI-01.3: 최신 차수가 ACTIVE이고 마감이 (now, limit) 안인 찜 공고를 찜한 회사의 ACTIVE 회원마다 한 행 -->
+  <select id="findDeadlineTargets" resultMap="target">
+    SELECT m.id AS member_id, 'WATCH_DEADLINE' AS type, w.bid_no AS target_key, w.bid_no AS link_id
+    FROM watch w
+    JOIN bid_notice n ON n.bid_no = w.bid_no
+    JOIN member m ON m.company_id = w.company_id AND m.status = 'ACTIVE'
+    WHERE w.gave_up_at IS NULL
+      AND w.bid_no IS NOT NULL
+      AND n.bid_ord = (SELECT MAX(l.bid_ord) FROM bid_notice l WHERE l.bid_no = w.bid_no)
+      AND n.status = 'ACTIVE'
+      AND n.close_at IS NOT NULL
+      AND n.close_at &gt; #{now}
+      AND n.close_at &lt; #{limit}
+  </select>
+</mapper>
