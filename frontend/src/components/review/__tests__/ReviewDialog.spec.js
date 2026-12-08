@@ -120,4 +120,41 @@ describe('FR-REVIEW-02 리뷰 창', () => {
     expect(star('대금 지급', 3).element.checked).toBe(true)
     expect(dialog().find('textarea').element.value).toBe('원래 글')
   })
+
+  // BUG-919: 고치는 중 리뷰가 지워지면(PUT 404) 새로 쓰기로 바뀌고, 다시 누르면 새 리뷰로 등록된다
+  it('고치는 중 지워진 리뷰(404)면 안내 뒤 새로 쓰기로 바뀌고, 쓴 값 그대로 다시 누르면 등록된다', async () => {
+    put.mockRejectedValue(new ApiError({ code: 'REVIEW_NOT_FOUND', message: 'x', status: 404 }))
+    post.mockResolvedValue({ reviewId: 8 })
+    await open({
+      review: {
+        reviewId: 7,
+        ratingChange: 2,
+        ratingPayment: 3,
+        ratingCommunication: 4,
+        content: '원래 글',
+      },
+    })
+    await star('대금 지급', 5).setValue()
+    await dialog().find('textarea').setValue('고친 글')
+    await submit().trigger('click')
+    await flushPromises()
+
+    expect(dialog().find('[role="alert"]').text()).toContain('이미 지워진 리뷰입니다')
+    expect(dialog().text()).toContain('리뷰 쓰기')
+    expect(submit().text()).toBe('등록')
+    expect(star('대금 지급', 5).element.checked).toBe(true)
+    expect(dialog().find('textarea').element.value).toBe('고친 글')
+
+    await submit().trigger('click')
+    await flushPromises()
+
+    expect(put).toHaveBeenCalledTimes(1)
+    expect(post).toHaveBeenCalledWith('/agencies/701/reviews', {
+      ratingChange: 2,
+      ratingPayment: 5,
+      ratingCommunication: 4,
+      content: '고친 글',
+    })
+    expect(wrapper.emitted('update:modelValue')).toEqual([[false]])
+  })
 })
