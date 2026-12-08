@@ -1320,7 +1320,7 @@
 - 비밀번호 없는 회원의 `PATCH /api/members/me/password` → 새 비밀번호가 규칙에 맞으면 400 `INVALID_CURRENT_PASSWORD`, 비밀번호는 NULL 그대로.
 - 비밀번호 없는 회원의 이메일로 `POST /api/auth/login` → 어떤 비밀번호여도 401 `INVALID_CREDENTIALS`. 이때도 더미 해시와 한 번 비교한다 (D-56, 비교기가 더미 해시로 불렸는지 확인). 빠지면 응답이 빨라 비밀번호 없는 회원인 것이 드러난다.
 - `GET /api/members/me`의 `data`에 `hasPassword`(boolean)를 더한다. 비밀번호가 있으면 true(구글을 이은 회원 포함), 없으면 false. 로그인·가입·재발급·이름 수정 응답에는 없다.
-- 기존 테스트에서 고치는 것은 `MemberMeTest`의 내 정보 키 7개 단언(→ 8개)이다. 케이스 표 승인 때 함께 확인받고 Red 커밋에 넣는다.
+- 기존 테스트에서 고치는 것은 `MemberMeTest`의 내 정보 키 7개 단언(→ 8개)이다. 케이스 표 승인 때 함께 확인받고 Red 커밋에 넣는다. 「로그인 `member`와 내 정보 `data`가 완전히 같다」를 보는 케이스 4도 `hasPassword`만 빼고 비교하도록 고친다 (Green 중 모순 발견, 지은 12/08 승인, Red 보강 커밋).
 - `ErrorCode`에 `EMAIL_MISMATCH`(400)를, 07에 이 세 가지를 더한다.
 
 ### FR-USER-10.6 비밀번호 없는 회원의 비밀번호 찾기
