@@ -163,6 +163,8 @@ class CompanyFollowersTest {
     follow(1, B, "2026-12-03 10:00:00");
     follow(2, B, "2026-12-03 11:00:00");
     follow(5, B, "2026-12-03 09:00:00");
+    // F는 다른 회사(C)만 팔로우한다: B의 팔로워 줄에 나오면 안 된다 (#985 예진 리뷰 참고 1)
+    follow(8, C, "2026-12-03 08:00:00");
 
     // When
     ResultActions result = followers(B);
@@ -172,6 +174,7 @@ class CompanyFollowersTest {
     JsonNode data = data(result);
     JsonNode items = data.path("items");
     assertThat(items.size()).isEqualTo(2);
+    assertThat(line(items, F)).isNull();
     JsonNode a = line(items, A);
     assertThat(a).isNotNull();
     assertThat(a.path("companyName").asText()).isEqualTo("다설비");

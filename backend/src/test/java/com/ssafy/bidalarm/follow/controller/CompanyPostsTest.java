@@ -169,6 +169,8 @@ class CompanyPostsTest {
     result.andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true));
     JsonNode items = data(result).path("items");
     assertThat(items.size()).isEqualTo(3);
+    // totalCount도 같은 조건(ACTIVE · 그 회사)으로 센다 (#983 예진 리뷰 참고 1)
+    assertThat(data(result).path("totalCount").asLong()).isEqualTo(3);
     assertThat(items.get(0).path("postId").asLong()).isEqualTo(2);
     assertThat(items.get(1).path("postId").asLong()).isEqualTo(1);
     assertThat(items.get(2).path("postId").asLong()).isEqualTo(3);
