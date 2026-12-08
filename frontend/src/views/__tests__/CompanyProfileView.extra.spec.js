@@ -1,3 +1,4 @@
+// FR-USER-03.15(12/08): 회사 프로필이 먼저 보기 화면이 되어, 입력 칸을 보는 테스트는 대표로 로그인해 「프로필 수정하기」를 누른 뒤 확인한다 (openProfileEditor). 기대값과 문구(「~어요」→하십시오체)만 맞췄다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -6,6 +7,7 @@ import { getProfile, saveProfile } from '@/api/companies'
 import { getRegions } from '@/api/regions'
 import { useAuthStore } from '@/stores/auth'
 import CompanyProfileView from '@/views/CompanyProfileView.vue'
+import { openProfileEditor } from './companyTestHelpers'
 
 vi.mock('@/api/companies')
 vi.mock('@/api/regions')
@@ -38,6 +40,7 @@ async function mountAs(role, profile = {}) {
   await router.push('/company')
   wrapper = mount(CompanyProfileView, { attachTo: document.body, global: { plugins: [router] } })
   await flushPromises()
+  await openProfileEditor(wrapper)
 }
 const extra = () => wrapper.find('[data-testid="company-extra"]')
 const radioLabels = () =>
@@ -97,6 +100,8 @@ describe('FR-BID-06.11 기업 규모·직접생산확인증명서·직접생산 
     await choose('있음')
     await itemsInput().setValue('  소프트웨어 개발  ')
     await clickSave()
+    // 03.15: 저장하면 보기로 돌아가므로 다시 「프로필 수정하기」를 눌러 칸을 본다
+    await openProfileEditor(wrapper)
 
     expect(sentBody()).toMatchObject({
       scale: 'SME',
@@ -155,11 +160,14 @@ describe('FR-BID-06.11 기업 규모·직접생산확인증명서·직접생산 
 
     await choose('대기업')
     await clickSave()
+    // 03.15: 저장하면 보기로 돌아가므로 다시 「프로필 수정하기」를 눌러 칸을 본다
+    await openProfileEditor(wrapper)
 
     expect(radio('중견기업').find('input').element.checked).toBe(true)
     expect(itemsInput().element.value).toBe('서버가 정리한 품목')
   })
 
+  // 03.15 2번: 구성원은 입력 화면 없이 보기 화면만 있다. 세 값을 글자로만 보는 것은 그대로 보기 화면의 칸에서 확인한다
   it('구성원은 고르는 칸 없이 세 값을 글자로만 본다', async () => {
     await mountAs('MEMBER', {
       scale: 'MIDDLE',
@@ -167,9 +175,11 @@ describe('FR-BID-06.11 기업 규모·직접생산확인증명서·직접생산 
       directProductionItems: '가구',
     })
 
-    expect(extra().find('input').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="company-scale-text"]').text()).toBe('중견기업')
-    expect(wrapper.find('[data-testid="company-production-text"]').text()).toBe('있음')
-    expect(wrapper.find('[data-testid="company-production-items-text"]').text()).toBe('가구')
+    expect(wrapper.find('input').exists()).toBe(false)
+    expect(wrapper.findAll('button').some((b) => b.text() === '프로필 수정하기')).toBe(false)
+    expect(wrapper.find('[data-testid="company-basic"]').text()).toContain('기업 규모중견기업')
+    const licenses = wrapper.find('[data-testid="company-licenses"]').text()
+    expect(licenses).toContain('직접생산확인있음')
+    expect(licenses).toContain('품목가구')
   })
 })

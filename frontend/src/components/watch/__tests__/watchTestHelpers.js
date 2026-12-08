@@ -53,7 +53,8 @@ export async function waitLoginDialogText() {
 }
 
 // 카드 안의 하트 버튼·문구 자리 (BidCard는 .bid-card__heart, 문구는 data-testid="watch-message")
-export const heartOf = (card) => card.find('.bid-card__heart')
+// 카드(BidCard)와 줄(BidRow, FR-BID-02.22 12/08) 둘 다의 하트를 찾는다 (구조만 바뀌어 선택자를 넓힘)
+export const heartOf = (card) => card.find('.bid-card__heart, .bid-row__heart')
 export function messageOf(card) {
   const place = card.find('[data-testid="watch-message"]')
   expect(place.exists(), '하트 옆 문구 자리(data-testid="watch-message")가 있어야 한다').toBe(true)

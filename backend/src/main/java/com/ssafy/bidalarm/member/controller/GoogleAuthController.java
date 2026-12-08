@@ -1,10 +1,12 @@
 package com.ssafy.bidalarm.member.controller;
 
 import com.ssafy.bidalarm.global.response.ApiResponse;
+import com.ssafy.bidalarm.member.dto.GoogleLinkRequest;
 import com.ssafy.bidalarm.member.dto.GoogleLoginRequest;
 import com.ssafy.bidalarm.member.dto.GoogleLoginResponse;
 import com.ssafy.bidalarm.member.dto.GoogleSignupRequest;
 import com.ssafy.bidalarm.member.dto.LoginResponse;
+import com.ssafy.bidalarm.member.service.GoogleLinkService;
 import com.ssafy.bidalarm.member.service.GoogleLoginResult;
 import com.ssafy.bidalarm.member.service.GoogleLoginService;
 import com.ssafy.bidalarm.member.service.GoogleSignupService;
@@ -20,21 +22,24 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 구글 로그인·가입 API. FR-USER-10.2 · 10.3 */
+/** 구글 로그인·가입 API. FR-USER-10.2 · 10.3 · 10.4 */
 @RestController
 @RequestMapping("/api/auth/google")
 public class GoogleAuthController {
 
   private final GoogleLoginService googleLoginService;
   private final GoogleSignupService googleSignupService;
+  private final GoogleLinkService googleLinkService;
   private final RefreshCookies refreshCookies;
 
   public GoogleAuthController(
       GoogleLoginService googleLoginService,
       GoogleSignupService googleSignupService,
+      GoogleLinkService googleLinkService,
       RefreshCookies refreshCookies) {
     this.googleLoginService = googleLoginService;
     this.googleSignupService = googleSignupService;
+    this.googleLinkService = googleLinkService;
     this.refreshCookies = refreshCookies;
   }
 
@@ -111,6 +116,41 @@ public class GoogleAuthController {
   public ApiResponse<LoginResponse> signup(
       @RequestBody GoogleSignupRequest request, HttpServletResponse response) {
     LoginResult result = googleSignupService.signup(request);
+    refreshCookies.add(response, result.refreshToken());
+    return ApiResponse.ok(result.response());
+  }
+
+  @Operation(
+      summary = "구글 잇기: 확인표 + 비밀번호 → 이미 가입한 회원에 구글을 잇고 바로 로그인",
+      description =
+          "로그인 응답의 PASSWORD_REQUIRED 확인표(ticket)와 그 회원의 비밀번호로 구글 계정을 잇는다. "
+              + "Refresh 토큰은 HttpOnly 쿠키 refresh_token(Path /api/auth, 14일)으로 내려간다. "
+              + "비밀번호가 비면 400 INVALID_INPUT, 확인표가 없거나 만료·변조·용도 불일치면 400 INVALID_GOOGLE_TICKET, "
+              + "회원이 없거나 탈퇴했거나 비밀번호가 없거나 틀리면 401 INVALID_CREDENTIALS, "
+              + "이미 다른 구글 계정이 이어졌거나 그 구글 계정이 다른 회원에 이어져 있으면 409 GOOGLE_ACCOUNT_CONFLICT.",
+      responses =
+          @io.swagger.v3.oas.annotations.responses.ApiResponse(
+              responseCode = "200",
+              description = "성공",
+              content =
+                  @Content(
+                      mediaType = "application/json",
+                      examples =
+                          @ExampleObject(
+                              name = "구글 잇기",
+                              value =
+                                  """
+                                  {"success": true,
+                                   "data": {
+                                     "accessToken": "eyJhbGciOiJIUzI1NiJ9...",
+                                     "member": {"id": 1, "name": "홍길동", "email": "name@company.com",
+                                                "role": "OWNER", "companyId": 10, "companyName": "가나다건설", "admin": false}},
+                                   "error": null}
+                                  """))))
+  @PostMapping("/link")
+  public ApiResponse<LoginResponse> link(
+      @RequestBody GoogleLinkRequest request, HttpServletResponse response) {
+    LoginResult result = googleLinkService.link(request);
     refreshCookies.add(response, result.refreshToken());
     return ApiResponse.ok(result.response());
   }

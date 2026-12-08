@@ -2,7 +2,7 @@
 // 회사 프로필 폼(03.12·03.13)이 칸 글자 ↔ 보낼 값을 바꾸는 데 쓴다. Vue·API를 부르지 않는다.
 
 const BUSINESS_NO_ERROR = '사업자번호는 숫자 10자리로 입력해 주세요'
-const INDUSTRY_LENGTH_ERROR = '업종은 100자까지 입력할 수 있어요'
+const INDUSTRY_LENGTH_ERROR = '업종은 100자까지 입력할 수 있습니다'
 const INDUSTRY_MAX_LENGTH = 100
 
 // 서버(Java Character.isWhitespace)가 공백으로 보는 글자인지 코드포인트로 판정한다.

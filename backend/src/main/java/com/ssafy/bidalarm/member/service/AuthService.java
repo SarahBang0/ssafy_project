@@ -66,9 +66,13 @@ public class AuthService {
     }
 
     MemberRow member = memberMapper.findByEmail(email);
-    String hash = member == null ? DUMMY_HASH : member.passwordHash();
+    String hash =
+        member == null || member.passwordHash() == null ? DUMMY_HASH : member.passwordHash();
     boolean matches = passwordEncoder.matches(password, hash);
-    if (member == null || !matches || !"ACTIVE".equals(member.status())) {
+    if (member == null
+        || member.passwordHash() == null
+        || !matches
+        || !"ACTIVE".equals(member.status())) {
       throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
     }
 

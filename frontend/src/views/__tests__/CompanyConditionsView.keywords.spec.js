@@ -1,10 +1,19 @@
+// FR-USER-03.15(12/08): 맞춤 조건이 먼저 보기 화면이 되어, 입력 칸을 보는 테스트는 대표로 로그인해(빈 조건이면 바로 입력) 「맞춤 조건 수정하기」를 누른 뒤 확인한다 (openConditionsEditor). 보기 화면의 맞춤 공고 건수 API는 가짜로 둔다. 기대값과 문구(「~어요」→하십시오체)만 맞췄다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { getConditions, saveConditions } from '@/api/companies'
 import CompanyConditionsView from '@/views/CompanyConditionsView.vue'
+import { useAuthStore } from '@/stores/auth'
+import { openConditionsEditor } from './companyTestHelpers'
 
 vi.mock('@/api/companies')
+vi.mock('@/api/recommended')
+
+// 03.15: 입력 화면은 대표만 연다 (테스트마다 로그인을 바꾸면 그 값이 이긴다)
+beforeEach(() => {
+  useAuthStore().setLogin({ accessToken: 'owner', member: { name: '대표', role: 'OWNER' } })
+})
 
 // 키워드 칩 입력(04.9 4~10). 관심·제외 칸은 라벨로 찾는다.
 const EMPTY = {
@@ -25,6 +34,7 @@ async function mountWith(conditions = {}) {
   vi.mocked(getConditions).mockResolvedValue({ ...EMPTY, ...conditions })
   const w = mount(CompanyConditionsView, { attachTo: document.body })
   await flushPromises()
+  await openConditionsEditor(w)
   return w
 }
 
@@ -106,16 +116,16 @@ describe('CompanyConditionsView 키워드 칩 입력 (FR-USER-04.9)', () => {
   })
 
   describe.each(KINDS)('[9] %s 칸 Enter 거절', (kind, label, otherLabel) => {
-    const lengthMessage = `${kind} 키워드는 한 개에 50자까지 넣을 수 있어요`
-    const countMessage = `${kind} 키워드는 20개까지 넣을 수 있어요`
+    const lengthMessage = `${kind} 키워드는 한 개에 50자까지 넣을 수 있습니다`
+    const countMessage = `${kind} 키워드는 20개까지 넣을 수 있습니다`
     const twenty = Array.from({ length: 20 }, (_, i) => `키${i}`)
     const isInclude = kind === '관심'
     const mine = (list) => (isInclude ? { includeKeywords: list } : { excludeKeywords: list })
     const others = (list) => (isInclude ? { excludeKeywords: list } : { includeKeywords: list })
 
     it.each([
-      ['중복', 'ai', mine(['AI']), '이미 넣은 키워드예요'],
-      ['겹침', '보안', others(['보안']), '같은 키워드를 관심과 제외에 둘 다 넣을 수 없어요'],
+      ['중복', 'ai', mine(['AI']), '이미 넣은 키워드입니다'],
+      ['겹침', '보안', others(['보안']), '같은 키워드를 관심과 제외에 둘 다 넣을 수 없습니다'],
       ['51자', '가'.repeat(51), {}, lengthMessage],
       ['21번째', '새키워드', mine(twenty), countMessage],
     ])('%s이면 칸 아래에 문구가 보이고 입력 글자·칩은 그대로다', async (_c, typed, given, text) => {
@@ -141,7 +151,7 @@ describe('CompanyConditionsView 키워드 칩 입력 (FR-USER-04.9)', () => {
       const w = await mountWith({ includeKeywords: ['AI'], excludeKeywords: ['공사'] })
       const mineFirst = chips(w, label)[0]
       await press(field(w, label), mineFirst)
-      expect(message(w, label)).toBe('이미 넣은 키워드예요')
+      expect(message(w, label)).toBe('이미 넣은 키워드입니다')
       return { w, mineFirst }
     }
 

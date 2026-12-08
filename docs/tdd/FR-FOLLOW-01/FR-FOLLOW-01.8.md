@@ -1,5 +1,5 @@
 # FR-FOLLOW-01.8 팔로워·팔로잉 수를 회사 단위로
-이슈 #947 · PR (미정, 요구사항 문서 브랜치 docs/req-follow-01-server 위에 쌓음) · 수용 기준 [FOLLOW.md 「FR-FOLLOW-01.8」](../../requirements/FOLLOW.md) · 커밋 Red 67b7c618 / Green e98db626 · 케이스 표 8개 세부를 한 번에 승인 (`--fast`처럼)
+이슈 #947 · PR #981 (#980 위에 쌓음) · 수용 기준 [FOLLOW.md 「FR-FOLLOW-01.8」](../../requirements/FOLLOW.md) · 커밋 Red 67b7c618 / Green e98db626 · 케이스 표 8개 세부를 한 번에 승인 (`--fast`처럼)
 
 ## 빈틈 질문 (2026-12-08 `/req` 때 함께 정함)
 | 질문 | 대안 | 고른 것 | 이유 |
