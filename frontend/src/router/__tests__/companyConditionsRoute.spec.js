@@ -1,3 +1,4 @@
+// FR-USER-03.15(12/08): 화면 안내 문구를 하십시오체로 바꿔 기대 글자만 고쳤다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { RouterView } from 'vue-router'
@@ -43,7 +44,7 @@ describe('맞춤 조건 라우트 (FR-USER-04.8)', () => {
 
     expect(router.currentRoute.value.name).toBe('company-conditions')
     expect(wrapper.findAll('h1').map((h) => h.text())).toEqual(['맞춤 조건'])
-    expect(wrapper.text()).toContain('저장하면 우리 회사 모두의 맞춤 공고가 바로 바뀌어요.')
+    expect(wrapper.text()).toContain('저장하면 우리 회사 모두의 맞춤 공고가 바로 바뀝니다.')
     wrapper.unmount()
   })
 

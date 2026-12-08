@@ -37,24 +37,45 @@ public class PasswordResetMailer {
   }
 
   public void send(String to, String token) {
+    deliver(
+        to, "[" + appName + "] 비밀번호 재설정 안내", body(baseUrl() + "/reset-password?token=" + token));
+  }
+
+  /** 비밀번호 없이 구글로 가입한 회원에게 보내는 안내 메일 (FR-USER-10.6). 재설정 링크는 넣지 않는다. */
+  public void sendGoogleGuide(String to) {
+    deliver(to, "[" + appName + "] 구글로 가입한 계정이에요", googleGuideBody(baseUrl() + "/login"));
+  }
+
+  private void deliver(String to, String subject, String text) {
     if (isBlank(username) || isBlank(password)) {
       throw new BusinessException(ErrorCode.MAIL_SEND_FAILED);
     }
     try {
-      String base =
-          appBaseUrl.endsWith("/") ? appBaseUrl.substring(0, appBaseUrl.length() - 1) : appBaseUrl;
-      String link = base + "/reset-password?token=" + token;
       MimeMessage message = mailSender.createMimeMessage();
       MimeMessageHelper helper = new MimeMessageHelper(message, false, "UTF-8");
       helper.setFrom(new InternetAddress(username, appName, "UTF-8"));
       helper.setTo(to);
-      helper.setSubject("[" + appName + "] 비밀번호 재설정 안내");
-      helper.setText(body(link), false);
+      helper.setSubject(subject);
+      helper.setText(text, false);
       mailSender.send(message);
     } catch (Exception e) {
       log.warn("재설정 메일 발송 실패: {}", e.getClass().getSimpleName());
       throw new BusinessException(ErrorCode.MAIL_SEND_FAILED);
     }
+  }
+
+  private String baseUrl() {
+    return appBaseUrl.endsWith("/") ? appBaseUrl.substring(0, appBaseUrl.length() - 1) : appBaseUrl;
+  }
+
+  private String googleGuideBody(String loginUrl) {
+    return "안녕하세요, "
+        + appName
+        + "예요.\n"
+        + "비밀번호 없이 구글로 로그인하는 계정이에요. 로그인 화면에서 구글로 로그인해 주세요.\n\n"
+        + loginUrl
+        + "\n\n"
+        + "요청하지 않았다면 이 메일을 무시해 주세요.\n";
   }
 
   private String body(String link) {

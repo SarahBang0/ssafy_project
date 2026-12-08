@@ -3,8 +3,8 @@
 import { parsePrice } from './searchQuery.js'
 
 const PRICE_FORMAT_ERROR = '숫자만 입력해 주세요'
-const PRICE_RANGE_ERROR = '최소 금액이 최대 금액보다 커요'
-const DATE_RANGE_ERROR = '시작일이 종료일보다 늦어요'
+const PRICE_RANGE_ERROR = '최소 금액이 최대 금액보다 큽니다'
+const DATE_RANGE_ERROR = '시작일이 종료일보다 늦습니다'
 
 // 칸 글자 → 문자열 (없음·null은 빈 글자)
 const text = (value) => String(value ?? '')

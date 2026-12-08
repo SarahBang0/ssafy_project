@@ -9,6 +9,7 @@ import BidDetailHeader from '@/components/BidDetailHeader.vue'
 import BidDetailInfo from '@/components/BidDetailInfo.vue'
 import BidDetailState from '@/components/BidDetailState.vue'
 import BidDetailSummary from '@/components/BidDetailSummary.vue'
+import BidChanges from '@/components/biddetail/BidChanges.vue'
 import BidDetailView from '@/views/BidDetailView.vue'
 import { stubVisualViewport } from '@/components/watch/__tests__/watchTestHelpers'
 
@@ -294,5 +295,17 @@ describe('BidDetailView (FR-BID-03.12)', () => {
     expect(router.currentRoute.value.fullPath).toBe('/bids/R26BK01736987')
     expect(wrapper.findComponent(BidDetailHeader).props('bid')).toBe(BID_DETAIL_MOCK)
     expect(state(wrapper).exists()).toBe(false)
+  })
+
+  it('FR-BID-05.6 공고 상세 status가 CANCELED일 때만 변경 내역에 canceled를 넘긴다', async () => {
+    vi.mocked(getBidDetail).mockResolvedValue({ ...BID_DETAIL_MOCK, status: 'CANCELED' })
+    const { wrapper } = await mountAt('/bids/R26BK01736987')
+    await flushPromises()
+    expect(wrapper.findComponent(BidChanges).props('canceled')).toBe(true)
+
+    vi.mocked(getBidDetail).mockResolvedValue({ ...BID_DETAIL_MOCK, status: 'ACTIVE' })
+    const active = await mountAt('/bids/R26BK01736987')
+    await flushPromises()
+    expect(active.wrapper.findComponent(BidChanges).props('canceled')).toBe(false)
   })
 })

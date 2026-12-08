@@ -1,3 +1,4 @@
+// FR-MYPAGE-01.8(12/08): /me 제목이 확정 시안 C1의 「입찰 현황」으로 바뀌어 기대 글자만 고쳤다
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { RouterView } from 'vue-router'
@@ -52,14 +53,14 @@ describe('마이페이지 라우트 (FR-USER-05.7·05.8)', () => {
     expect(router.currentRoute.value.name).toBe('me')
   })
 
-  it('[1] 로그인 상태로 /me로 이동해 RouterView를 마운트하면 h1 「입찰 관리」 하나만 보인다 (라우트와 화면 연결)', async () => {
+  it('[1] 로그인 상태로 /me로 이동해 RouterView를 마운트하면 h1 「입찰 현황」 하나만 보인다 (라우트와 화면 연결)', async () => {
     vi.mocked(refresh).mockResolvedValue({ accessToken: 'a', member })
 
     await router.push('/me')
     const wrapper = mount(RouterView, { global: { plugins: [router] } })
     await flushPromises()
 
-    expect(wrapper.findAll('h1').map((h) => h.text())).toEqual(['입찰 관리'])
+    expect(wrapper.findAll('h1').map((h) => h.text())).toEqual(['입찰 현황'])
     wrapper.unmount()
   })
 

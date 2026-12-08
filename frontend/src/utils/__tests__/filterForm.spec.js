@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { readFilterForm } from '../filterForm.js'
 
 // FR-BID-02.12 필터 패널 칸 검증 (체크리스트 5~9)
+// FR-BID-02.22(12/08): 고친 화면의 문구를 하십시오체로 바꿔 [7]·[8] 기대 문구만 고쳤다 (「커요」→「큽니다」, 「늦어요」→「늦습니다」)
 const EMPTY = { agency: '', minPrice: '', maxPrice: '', closeFrom: '', closeTo: '', category: '' }
 const read = (fields = {}) => readFilterForm({ ...EMPTY, ...fields })
 
@@ -84,10 +85,10 @@ describe('readFilterForm (FR-BID-02.12)', () => {
     })
   })
 
-  it('[7] 최소 5000 > 최대 1000이면 예산 쌍 오류 「최소 금액이 최대 금액보다 커요」다', () => {
+  it('[7] 최소 5000 > 최대 1000이면 예산 쌍 오류 「최소 금액이 최대 금액보다 큽니다」다', () => {
     const result = read({ minPrice: '5000', maxPrice: '1000' })
 
-    expect(result.errors).toStrictEqual({ price: '최소 금액이 최대 금액보다 커요' })
+    expect(result.errors).toStrictEqual({ price: '최소 금액이 최대 금액보다 큽니다' })
     expect(result.canApply).toBe(false)
   })
 
@@ -106,10 +107,10 @@ describe('readFilterForm (FR-BID-02.12)', () => {
     })
   })
 
-  it('[8] 시작 2026-12-10 > 끝 2026-12-03이면 마감일 쌍 오류 「시작일이 종료일보다 늦어요」다', () => {
+  it('[8] 시작 2026-12-10 > 끝 2026-12-03이면 마감일 쌍 오류 「시작일이 종료일보다 늦습니다」다', () => {
     const result = read({ closeFrom: '2026-12-10', closeTo: '2026-12-03' })
 
-    expect(result.errors).toStrictEqual({ closeDate: '시작일이 종료일보다 늦어요' })
+    expect(result.errors).toStrictEqual({ closeDate: '시작일이 종료일보다 늦습니다' })
     expect(result.canApply).toBe(false)
   })
 
