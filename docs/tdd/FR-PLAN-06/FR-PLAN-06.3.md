@@ -1,5 +1,5 @@
 # FR-PLAN-06.3 담기 API
-이슈 #1033 · PR (미정, 06.2 #1041 위에 쌓음) · 수용 기준 [PLAN.md 「FR-PLAN-06.3」](../../requirements/PLAN.md) · 정한 것 8 · 커밋 Red `32d16c01` / Green `ddeecb59` · `--fast`처럼 표 승인 뒤 자동 (지은 12/08)
+이슈 #1033 · PR #1042 (#1041 위에 쌓음) · 수용 기준 [PLAN.md 「FR-PLAN-06.3」](../../requirements/PLAN.md) · 정한 것 8 · 커밋 Red `32d16c01` / Green `ddeecb59` · `--fast`처럼 표 승인 뒤 자동 (지은 12/08)
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-08)
 
