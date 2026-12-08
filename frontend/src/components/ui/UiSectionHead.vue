@@ -30,7 +30,7 @@ defineProps({
 }
 
 .ui-section-head__title {
-  font-size: 1.125rem;
+  font-size: var(--fs-section);
   font-weight: 700;
 }
 

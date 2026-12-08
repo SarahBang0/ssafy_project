@@ -1,12 +1,14 @@
 <script setup>
 // 공고 · 입찰 관리 · 우리 회사 화면의 틀 (FR-MYPAGE-01.7, 확정 시안 B1 · C1 · E2, D-94 2절).
-// 위에 묶음 머리띠(제목 · 한 줄 설명), 아래 md 이상은 LNB 200 + 본문, md 미만은 위쪽 탭 + 본문. 경로 줄은 없다.
+// 위에 묶음 머리띠(제목 · 한 줄 설명 · 오른쪽 찰떡), 아래 md 이상은 LNB(--lnb-width) + 본문, md 미만은 위쪽 탭 + 본문. 경로 줄은 없다.
+// 디자인 시안 v2 페이지 띠 377:4128 · LNB 377:4136 (FR-MYPAGE-01.9): 띠는 연한 회색 + 왼쪽 위 청록 빛, 찰떡은 꾸밈 그림(alt 없음).
 // 상세 화면(공고 · 사전규격 · 기관)은 라우트에 section이 없어 이 틀을 쓰지 않는다.
 import { computed, provide, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useDisplay } from 'vuetify'
 
 import { getConditions } from '@/api/companies'
+import bandMascot from '@/assets/chaltteok/band-420.jpg'
 import NavLink from '@/components/layout/NavLink.vue'
 import SideNav from '@/components/layout/SideNav.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -80,15 +82,18 @@ provide(SECTION_CONDITIONS_KEY, (conditions) => {
 <template>
   <div class="section-shell">
     <div class="section-shell__band">
-      <p class="section-shell__title">{{ info.title }}</p>
-      <p class="section-shell__desc">{{ info.description }}</p>
+      <div class="section-shell__band-text">
+        <p class="section-shell__title">{{ info.title }}</p>
+        <p class="section-shell__desc">{{ info.description }}</p>
+      </div>
+      <img :src="bandMascot" alt="" class="section-shell__mascot" />
     </div>
 
     <div v-if="mdAndUp" class="section-shell__body d-flex">
       <SideNav :title="info.title" :groups="groups" class="flex-0-0">
         <template v-if="conditionLines.length" #footer>
           <div class="section-shell__box" data-testid="section-conditions">
-            <p class="font-weight-bold mb-2">맞춤 조건 요약</p>
+            <p class="section-shell__box-title">맞춤 조건 요약</p>
             <p v-for="line in conditionLines" :key="line" class="ui-sub">{{ line }}</p>
             <router-link to="/company/conditions" class="ui-link ui-sub d-inline-block mt-1">
               우리 회사에서 바꾸기 ›
@@ -126,25 +131,56 @@ provide(SECTION_CONDITIONS_KEY, (conditions) => {
 
 <style scoped>
 .section-shell__band {
-  padding: 28px var(--page-gutter) 30px;
-  background: var(--bg);
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: var(--band-h);
+  padding: 20px var(--page-pad);
+  overflow: hidden;
+  background:
+    radial-gradient(
+      60% 160% at 0% 0%,
+      var(--band-glow) 0%,
+      var(--band-glow-mid) 60%,
+      var(--band-glow-end) 100%
+    ),
+    var(--band-bg);
+}
+
+.section-shell__band-text {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
 }
 
 .section-shell__title {
-  font-size: 1.625rem;
+  font-size: var(--fs-band-title);
   font-weight: 700;
+  line-height: 1.4;
   color: var(--ink);
 }
 
 .section-shell__desc {
-  margin-top: 4px;
-  font-size: 0.875rem;
+  margin-top: 5px;
+  font-size: var(--fs-body);
+  line-height: 1.5;
   color: var(--sub);
 }
 
+/* 찰떡: 1920 시안 기준 본문 오른쪽 끝에서 47 밖, 띠 위로 26 넘침 (흰 테두리는 곱하기 섞기로 지운다) */
+.section-shell__mascot {
+  position: absolute;
+  top: calc(var(--band-mascot) * -0.123);
+  right: calc(var(--page-pad) - var(--band-mascot) * 0.224);
+  width: var(--band-mascot);
+  height: var(--band-mascot);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
 .section-shell__body {
-  gap: 40px;
-  padding: 36px var(--page-gutter) 64px;
+  gap: var(--lnb-gap);
+  padding: var(--section-top) var(--page-pad) 64px;
 }
 
 .section-shell__main {
@@ -153,35 +189,52 @@ provide(SECTION_CONDITIONS_KEY, (conditions) => {
 }
 
 .section-shell__main--stacked {
-  padding: 24px var(--page-gutter) 48px;
+  padding: 24px var(--page-pad) 48px;
 }
 
 .section-shell__box {
-  margin-top: 14px;
-  padding: 16px 14px;
-  font-size: 0.75rem;
+  margin-top: 17px;
+  padding: 17px;
+  font-size: var(--fs-meta);
   line-height: 1.8;
+  color: var(--sub);
+  background: var(--white);
   border: 1px solid var(--line);
+}
+
+.section-shell__box-title {
+  margin-bottom: 6px;
+  font-size: var(--fs-small);
+  font-weight: 700;
+  color: var(--ink);
 }
 
 .section-shell__tabs {
   gap: 4px;
-  padding-inline: var(--page-gutter);
+  padding-inline: var(--page-pad);
   overflow-x: auto;
+  background: var(--white);
   border-bottom: 1px solid var(--line);
 }
 
 .section-shell__tab {
   flex: 0 0 auto;
   padding: 12px 10px;
-  font-size: 0.875rem;
-  color: var(--sub);
+  font-size: var(--fs-tab);
+  color: var(--mute);
   text-decoration: none;
 }
 
 .section-shell__tab--active {
   font-weight: 700;
   color: var(--ink);
-  box-shadow: inset 0 -2px 0 var(--ink);
+  box-shadow: inset 0 -2px 0 var(--accent-strong);
+}
+
+/* 좁은 화면: 찰떡을 빼고 글만 (360에서 글과 겹치지 않게) */
+@media (max-width: 959.98px) {
+  .section-shell__mascot {
+    display: none;
+  }
 }
 </style>

@@ -1,10 +1,11 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 
-import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
+import '@fontsource-variable/noto-sans-kr'
 import 'vuetify/styles'
 import '@mdi/font/css/materialdesignicons.css'
 import './styles/tokens.css'
+import './styles/vuetify-theme.css'
 
 import App from './App.vue'
 import http from './api/http'

@@ -1,5 +1,5 @@
 <script setup>
-// 밑줄 탭. tabs: [{ key, label, count }] — count가 있으면 이름 뒤에 붙인다. 오른쪽 끝은 slot(end).
+// 밑줄 탭 (디자인 시안 v2 탭 377:4154: 선택은 검정 굵게 + 청록 밑줄, 나머지는 회색 보통). tabs: [{ key, label, count }] — count가 있으면 이름 뒤에 붙인다. 오른쪽 끝은 slot(end).
 defineProps({
   tabs: { type: Array, required: true },
   modelValue: { type: String, required: true },
@@ -41,22 +41,23 @@ defineEmits(['update:modelValue'])
 
 .ui-tabs__list {
   display: flex;
-  gap: 24px;
+  gap: 29px;
   min-width: 0;
   overflow-x: auto;
 }
 
 .ui-tabs__tab {
-  padding: 10px 2px;
+  padding: 0 2px 12px;
   border-bottom: 2px solid transparent;
   color: var(--mute);
-  font-size: 0.9375rem;
-  font-weight: 700;
+  font-size: var(--fs-tab);
+  font-weight: 500;
   white-space: nowrap;
 }
 
 .ui-tabs__tab--active {
-  border-bottom-color: var(--ink);
+  border-bottom-color: var(--accent-strong);
   color: var(--ink);
+  font-weight: 700;
 }
 </style>

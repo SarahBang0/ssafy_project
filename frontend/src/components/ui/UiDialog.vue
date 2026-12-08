@@ -65,12 +65,12 @@ function update(value) {
 
 <style scoped>
 .ui-dialog {
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
 }
 
 .ui-dialog__title {
   min-width: 0;
-  font-size: 1.0625rem;
+  font-size: var(--fs-section);
   font-weight: 700;
 }
 </style>

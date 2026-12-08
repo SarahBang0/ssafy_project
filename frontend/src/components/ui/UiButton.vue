@@ -1,5 +1,5 @@
 <script setup>
-// 공통 버튼. v-btn을 감싸 색은 변수로만 정한다. to·href·disabled·loading 등은 그대로 넘어간다.
+// 공통 버튼. v-btn을 감싸 색은 변수로만 정한다. 디자인 시안 v2 버튼(377:8916): 기본 검정 · 보조 흰 바탕 + 테두리 · 강조 청록 #0E8A9C. to·href·disabled·loading 등은 그대로 넘어간다.
 defineProps({
   variant: {
     type: String,
@@ -25,6 +25,7 @@ defineProps({
 <style scoped>
 .ui-btn {
   border-radius: var(--radius-sm);
+  font-size: var(--fs-small);
   font-weight: 700;
   letter-spacing: 0;
 }
@@ -46,7 +47,7 @@ defineProps({
 }
 
 .ui-btn--accent {
-  background: var(--accent) !important;
+  background: var(--accent-strong) !important;
   color: var(--white) !important;
 }
 </style>

@@ -2,6 +2,7 @@
 // FR-AI-01 모든 화면 오른쪽 아래의 챗봇 버튼과 창. 로그아웃하면 대화를 비운다.
 import { watch } from 'vue'
 
+import chaltteokChat from '@/assets/chaltteok/chat-128.png'
 import ChatPanel from '@/components/chat/ChatPanel.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useChatStore } from '@/stores/chat'
@@ -27,7 +28,7 @@ watch(
       :aria-expanded="chat.open"
       @click="chat.open ? chat.close() : chat.show()"
     >
-      <v-icon icon="mdi-robot-happy-outline" size="26" aria-hidden="true" />
+      <img :src="chaltteokChat" alt="" class="chat-widget__face" />
     </button>
   </div>
 </template>
@@ -35,8 +36,8 @@ watch(
 <style scoped>
 .chat-widget {
   position: fixed;
-  right: 16px;
-  bottom: 16px;
+  right: var(--chatbot-edge);
+  bottom: var(--chatbot-edge);
   z-index: 1500;
   display: flex;
   flex-direction: column;
@@ -50,14 +51,21 @@ watch(
 }
 
 .chat-widget__button {
+  /* 디자인 시안 v2 챗봇 버튼 383:3955 (FR-MYPAGE-01.9): 흰 원 + 그림자, 안에 찰떡 */
   display: inline-flex;
-  width: 52px;
-  height: 52px;
+  width: var(--chatbot-size);
+  height: var(--chatbot-size);
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: var(--ink);
-  color: var(--white);
-  box-shadow: 0 4px 12px rgb(0 0 0 / 20%);
+  background: var(--white);
+  box-shadow: var(--shadow-float);
+}
+
+.chat-widget__face {
+  width: var(--chatbot-face);
+  height: var(--chatbot-face);
+  border-radius: 50%;
+  object-fit: cover;
 }
 </style>

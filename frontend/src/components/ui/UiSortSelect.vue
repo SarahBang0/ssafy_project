@@ -33,13 +33,14 @@ defineEmits(['update:modelValue'])
 
 .ui-sort__select {
   appearance: none;
-  padding: 6px 30px 6px 12px;
+  height: var(--account-h);
+  padding: 0 32px 0 14px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: 5px;
   background: var(--white);
   color: var(--ink);
-  font-size: 0.8125rem;
-  font-weight: 700;
+  font-size: var(--fs-small);
+  font-weight: 500;
   cursor: pointer;
 }
 

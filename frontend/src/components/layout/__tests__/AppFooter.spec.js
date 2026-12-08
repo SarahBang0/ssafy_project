@@ -4,13 +4,14 @@ import { mount } from '@vue/test-utils'
 import AppFooter from '../AppFooter.vue'
 
 describe('AppFooter', () => {
+  // 문구는 디자인 시안 v2 푸터(377:4383)를 따른다 (FR-MYPAGE-01.9, 하십시오체 · 끝 온점 없음). 출처 · 수집 시각 기준을 알리는 뜻은 같다.
   it('서비스 이름과 데이터 출처·수집 시각 기준 문구를 보여 준다', () => {
     const wrapper = mount({ components: { AppFooter }, template: '<v-app><AppFooter /></v-app>' })
 
     const text = wrapper.find('footer').text()
     expect(text).toContain('입찰떡')
     expect(text).toContain(
-      '데이터 출처: 조달청 나라장터 공공데이터 API · 실시간이 아니라 수집 시각 기준이에요',
+      '데이터 출처: 조달청 나라장터 공공데이터 API · 실시간이 아닌 수집 시각 기준',
     )
   })
 
