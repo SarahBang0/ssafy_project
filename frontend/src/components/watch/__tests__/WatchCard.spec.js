@@ -197,11 +197,12 @@ describe('FR-WATCH-03.6 WatchCard', () => {
     expect(w.text()).toContain('금액 미공개')
   })
 
-  it('[10] 사전규격 찜이면 「사업명 (사전규격)」을 링크 없이 그리고 의견 마감·배정예산을 보인다', () => {
+  it('[10] 사전규격 찜이면 「사업명 (사전규격)」을 상세 링크로 그리고 의견 마감·배정예산을 보인다', () => {
     const w = mountCard(preSpecItem)
 
     expect(w.text()).toContain('○○센터 통합 유지관리 용역 (사전규격)')
-    expect(w.find('a').exists()).toBe(false)
+    // FR-PRESPEC-01: 사전규격 상세 화면이 생겨 링크가 됐다
+    expect(w.find('h3 a').exists()).toBe(true)
     expect(w.text()).toContain('○○공사')
     expect(w.text()).toContain('의견 마감 12/04 (금)')
     expect(w.text()).toContain('배정예산 8,800만원')

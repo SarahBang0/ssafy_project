@@ -92,7 +92,9 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
       <router-link v-if="isBid" :to="`/bids/${target.bidNoticeNo}`" class="watch-card__link">{{
         target.title
       }}</router-link>
-      <template v-else>{{ target.title }} (사전규격)</template>
+      <router-link v-else :to="`/pre-specs/${target.preSpecNo}`" class="watch-card__link"
+        >{{ target.title }} (사전규격)</router-link
+      >
     </h3>
 
     <p data-testid="watch-info" class="text-body-2 text-medium-emphasis mt-1 text-break">
