@@ -1,5 +1,5 @@
 # FR-FOLLOW-01.12 회사 팔로워 목록
-이슈 #951 · PR (미정, #950 브랜치 위에 쌓음) · 수용 기준 [FOLLOW.md 「FR-FOLLOW-01.12」](../../requirements/FOLLOW.md) · 커밋 Red e8f977b2 / Green f7da0fb5 · 케이스 표 8개 세부를 한 번에 승인
+이슈 #951 · PR #985 (#984 위에 쌓음) · 수용 기준 [FOLLOW.md 「FR-FOLLOW-01.12」](../../requirements/FOLLOW.md) · 커밋 Red e8f977b2 / Green f7da0fb5 · 케이스 표 8개 세부를 한 번에 승인
 
 ## 빈틈 질문 (2026-12-08 `/req` 때 함께 정함)
 | 질문 | 대안 | 고른 것 | 이유 |

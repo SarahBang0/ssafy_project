@@ -168,7 +168,12 @@ function onMemoUnwatched() {
     <!-- FR-BID-06 자격 검사 -->
     <BidQualification :bid-no="bid.bidNoticeNo" class="mt-8" />
     <!-- FR-BID-05 변경 내역 -->
-    <BidChanges :bid-no="bid.bidNoticeNo" class="mt-8" @loaded="onChangesLoaded" />
+    <BidChanges
+      :bid-no="bid.bidNoticeNo"
+      :canceled="bid.status === 'CANCELED'"
+      class="mt-8"
+      @loaded="onChangesLoaded"
+    />
   </v-container>
 
   <v-container v-else-if="phase === 'loading'" class="bid-detail">

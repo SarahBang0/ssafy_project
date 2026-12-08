@@ -1,3 +1,5 @@
+// FR-MYPAGE-01.8(12/08): 확정 시안 C1에 맞춰 제목 · 문구 · 순서만 고쳤다 (「입찰 관리」→「입찰 현황」, 「찜한 공고 진행 · N건」→「찜한 공고 진행 N건」,
+// 「입찰 보드 열기 →」→「입찰 진행 보드 열기 ›」, 「찜한 공고 · 마감순」→「· 마감 임박순」, 「전체 보기 →」→「전체 보기 ›」, 찜한 공고 구역은 두 박스 뒤로). 부르는 값 · 링크 주소는 그대로.
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -150,7 +152,7 @@ describe('FR-MYPAGE-01.2 구역별 로딩·실패 [2]', () => {
     second.resolve(boardBody([planCard(1, 'PREP')]))
     await flushPromises()
 
-    expect(section(wrapper, 'plan').text()).toContain('찜한 공고 진행 · 1건')
+    expect(section(wrapper, 'plan').text()).toContain('찜한 공고 진행 1건')
   })
 
   it('[2] 다시 시도가 또 실패하면 실패 안내가 그대로고 버튼은 다시 눌린다', async () => {
@@ -189,18 +191,18 @@ describe('FR-MYPAGE-01.2 구역별 로딩·실패 [2]', () => {
 })
 
 describe('FR-MYPAGE-01.2 순서·제목 [3]', () => {
-  it('[3] h1 「입찰 관리」 아래 h2가 「맞춤 조건」 → 「찜한 공고 진행 · N건」 → 「찜한 공고 · 마감순」 → 「곧 나올 사전규격」 → 「마감이 가까운 맞춤 공고」 순서다', async () => {
+  it('[3] h1 「입찰 현황」 아래 h2가 「맞춤 조건」 → 「찜한 공고 진행 N건」 → 「곧 나올 사전규격」 → 「마감이 가까운 맞춤 공고」 → 「찜한 공고 · 마감 임박순」 순서다', async () => {
     mockSummaryApis({ board: boardBody([planCard(1, 'NOTICE'), planCard(2, 'NOTICE')]) })
 
     wrapper = await mountSummary()
 
-    expect(wrapper.findAll('h1').map((h) => h.text())).toEqual(['입찰 관리'])
+    expect(wrapper.findAll('h1').map((h) => h.text())).toEqual(['입찰 현황'])
     expect(wrapper.findAll('h2').map((h) => h.text())).toEqual([
       '맞춤 조건',
-      '찜한 공고 진행 · 2건',
-      '찜한 공고 · 마감순',
+      '찜한 공고 진행 2건',
       '곧 나올 사전규격',
       '마감이 가까운 맞춤 공고',
+      '찜한 공고 · 마감 임박순',
     ])
   })
 
@@ -213,9 +215,9 @@ describe('FR-MYPAGE-01.2 순서·제목 [3]', () => {
     expect(wrapper.findAll('h2').map((h) => h.text())).toEqual([
       '맞춤 조건',
       '찜한 공고 진행',
-      '찜한 공고 · 마감순',
       '곧 나올 사전규격',
       '마감이 가까운 맞춤 공고',
+      '찜한 공고 · 마감 임박순',
     ])
   })
 })

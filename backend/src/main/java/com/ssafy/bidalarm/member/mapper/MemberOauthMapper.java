@@ -20,6 +20,9 @@ public interface MemberOauthMapper {
   /** 회원에 구글 계정을 잇는다. FR-USER-10.3 */
   void insertGoogle(@Param("memberId") long memberId, @Param("sub") String sub);
 
+  /** 회원이 ACTIVE일 때만 구글 계정을 잇는다. 넣은 행 수(0 또는 1). FR-USER-10.4 */
+  int insertGoogleIfActive(@Param("memberId") long memberId, @Param("sub") String sub);
+
   /** 회원의 연결 행을 지운다. FR-USER-10.3 */
   void deleteByMember(@Param("memberId") long memberId);
 }

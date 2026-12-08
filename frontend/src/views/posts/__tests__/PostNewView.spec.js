@@ -100,12 +100,19 @@ describe('FR-BOARD-01.9 글쓰기 화면', () => {
     expect(wrapper.find('#post-title').attributes('placeholder')).toBe('제목을 입력해 주세요')
     expect(wrapper.find('#post-content').element.tagName).toBe('TEXTAREA')
     expect(wrapper.find('#post-content').attributes('placeholder')).toBe('내용을 입력해 주세요')
-    expect(wrapper.find('#post-category').attributes('placeholder')).toBe('분류를 골라 주세요')
+    expect(wrapper.find('#post-category').attributes('placeholder')).toBe('분류를 선택해 주십시오')
     const select = wrapper.findComponent({ name: 'VSelect' })
     expect(select.props('items').map((item) => item.value)).toEqual([
-      'FREE',
       'QUESTION',
-      'BID_TALK',
+      'INFO',
+      'BID_REVIEW',
+      'FREE',
+    ])
+    expect(select.props('items').map((item) => item.label)).toEqual([
+      '질문',
+      '정보 공유',
+      '입찰 후기',
+      '자유',
     ])
     expect(wrapper.text()).toContain('글에는 회사명이 함께 보여요.')
     expect(wrapper.find('#post-content').attributes('maxlength')).toBeUndefined()
@@ -130,7 +137,7 @@ describe('FR-BOARD-01.9 글쓰기 화면', () => {
 
     await submit()
     expect(post).not.toHaveBeenCalled()
-    expect(errorText('post-category')).toBe('분류를 골라 주세요')
+    expect(errorText('post-category')).toBe('분류를 선택해 주십시오')
     expect(errorText('post-title')).toBe('제목은 1~100자로 입력해 주세요')
     expect(errorText('post-content')).toBe('내용을 입력해 주세요')
     expect(wrapper.find('#post-category-error').classes()).toContain('text-error')
@@ -160,11 +167,11 @@ describe('FR-BOARD-01.9 글쓰기 화면', () => {
     const title = ` ${'😀'.repeat(100)} `.replace(' ', '　')
     const content = '😀'.repeat(2000)
 
-    await fill({ category: 'BID_TALK', title, content })
+    await fill({ category: 'BID_REVIEW', title, content })
     await submit()
 
     expect(post).toHaveBeenCalledTimes(1)
-    expect(post).toHaveBeenCalledWith('/posts', { category: 'BID_TALK', title, content })
+    expect(post).toHaveBeenCalledWith('/posts', { category: 'BID_REVIEW', title, content })
     expect(replace).toHaveBeenCalledWith('/posts/31')
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/posts/31'))
   })
@@ -233,7 +240,7 @@ describe('FR-BOARD-01.9 글쓰기 화면', () => {
 
     post.mockRejectedValueOnce(apiError(400, 'INVALID_INPUT', '카테고리를 골라 주세요'))
     await submit()
-    expect(errorText('post-category')).toBe('분류를 골라 주세요')
+    expect(errorText('post-category')).toBe('분류를 선택해 주십시오')
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
     expect(document.activeElement.id).toBe('post-category')
 

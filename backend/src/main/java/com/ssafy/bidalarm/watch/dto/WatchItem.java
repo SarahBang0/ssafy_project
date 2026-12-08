@@ -20,4 +20,5 @@ public record WatchItem(
     LocalDateTime gaveUpAt,
     LocalDateTime closeAt,
     boolean closed,
-    boolean canceled) {}
+    boolean canceled,
+    boolean fromPreSpec) {}

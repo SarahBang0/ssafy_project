@@ -130,7 +130,7 @@ class MemberMeTest {
 
   // 2
   @Test
-  void 응답_data의_키는_정확히_7개이고_passwordHash와_status가_없다() throws Exception {
+  void 응답_data의_키는_정확히_8개이고_passwordHash와_status가_없다() throws Exception {
     // Given
     String token = access(1, 10);
 
@@ -143,7 +143,7 @@ class MemberMeTest {
     data.fieldNames().forEachRemaining(keys::add);
     assertThat(keys)
         .containsExactlyInAnyOrder(
-            "id", "name", "email", "role", "companyId", "companyName", "admin");
+            "id", "name", "email", "role", "companyId", "companyName", "admin", "hasPassword");
     assertThat(data.has("passwordHash")).isFalse();
     assertThat(data.has("status")).isFalse();
   }
@@ -187,8 +187,13 @@ class MemberMeTest {
     String meJson =
         me(login.path("accessToken").asText()).andReturn().getResponse().getContentAsString();
 
-    // Then
-    assertThat(objectMapper.readTree(meJson).path("data")).isEqualTo(login.path("member"));
+    // Then hasPassword는 내 정보에만 있다 (FR-USER-10.5). 나머지 키는 로그인 member와 같다
+    com.fasterxml.jackson.databind.node.ObjectNode meData =
+        ((com.fasterxml.jackson.databind.node.ObjectNode)
+                objectMapper.readTree(meJson).path("data"))
+            .deepCopy();
+    meData.remove("hasPassword");
+    assertThat(meData).isEqualTo(login.path("member"));
   }
 
   // 5

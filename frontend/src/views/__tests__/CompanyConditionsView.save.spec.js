@@ -1,3 +1,4 @@
+// FR-USER-03.15(12/08): 맞춤 조건이 먼저 보기 화면이 되어, 입력 칸을 보는 테스트는 대표로 로그인해(빈 조건이면 바로 입력) 「맞춤 조건 수정하기」를 누른 뒤 확인한다 (openConditionsEditor). 보기 화면의 맞춤 공고 건수 API는 가짜로 둔다. 기대값과 문구(「~어요」→하십시오체)만 맞췄다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -7,9 +8,16 @@ import { getCategories } from '@/api/categories'
 import { getConditions, saveConditions } from '@/api/companies'
 import { useAuthStore } from '@/stores/auth'
 import CompanyConditionsView from '@/views/CompanyConditionsView.vue'
+import { openConditionsEditor } from './companyTestHelpers'
 
 vi.mock('@/api/companies')
+vi.mock('@/api/recommended')
 vi.mock('@/api/categories')
+
+// 03.15: 입력 화면은 대표만 연다 (테스트마다 로그인을 바꾸면 그 값이 이긴다)
+beforeEach(() => {
+  useAuthStore().setLogin({ accessToken: 'owner', member: { name: '대표', role: 'OWNER' } })
+})
 
 // 저장하고 맞춤 목록 보기 (FR-USER-04.11 1~11). 칸은 id·접근 이름으로 찾고, 라우터는 push만 감시한다
 // (/recommended 라우트는 MATCH-01에서 생긴다).
@@ -24,10 +32,10 @@ const EMPTY = {
 
 const LEFTOVER = 'Enter를 눌러 키워드를 추가해 주세요'
 const FORMAT_ERROR = '숫자만 입력해 주세요'
-const RANGE_ERROR = '최소 금액이 최대 금액보다 커요'
-const OVERLAP = '같은 키워드를 관심과 제외에 둘 다 넣을 수 없어요'
-const DUPLICATE = '이미 넣은 키워드예요'
-const FORBIDDEN = '대표만 수정할 수 있어요'
+const RANGE_ERROR = '최소 금액이 최대 금액보다 큽니다'
+const OVERLAP = '같은 키워드를 관심과 제외에 둘 다 넣을 수 없습니다'
+const DUPLICATE = '이미 넣은 키워드입니다'
+const FORBIDDEN = '대표만 수정할 수 있습니다'
 const INVALID = '입력한 내용을 다시 확인해 주세요'
 const TRY_LATER = '잠시 후 다시 시도해 주세요'
 
@@ -51,6 +59,7 @@ async function mountWith(conditions = {}) {
     global: { plugins: [router] },
   })
   await flushPromises()
+  await openConditionsEditor(w)
   return w
 }
 
@@ -614,7 +623,7 @@ describe('CompanyConditionsView 저장하고 맞춤 공고 보기 (FR-USER-04.11
 
   it('[8] 재발급 뒤에도 남은 401(로그인 상태 그대로)은 「잠시 후 다시 시도해 주세요」다', async () => {
     const auth = useAuthStore()
-    auth.setLogin({ accessToken: 'access', member: { name: '홍길동' } })
+    auth.setLogin({ accessToken: 'access', member: { name: '홍길동', role: 'OWNER' } })
     vi.mocked(saveConditions).mockRejectedValueOnce(
       new ApiError({ code: 'UNAUTHORIZED', status: 401 }),
     )
@@ -629,7 +638,7 @@ describe('CompanyConditionsView 저장하고 맞춤 공고 보기 (FR-USER-04.11
 
   it('[8] 401과 함께 로그인 상태가 비워지면 문구 없이 로딩만 풀린다 (인터셉터가 로그인으로 보낸다)', async () => {
     const auth = useAuthStore()
-    auth.setLogin({ accessToken: 'access', member: { name: '홍길동' } })
+    auth.setLogin({ accessToken: 'access', member: { name: '홍길동', role: 'OWNER' } })
     vi.mocked(saveConditions).mockImplementationOnce(() => {
       auth.clear()
       return Promise.reject(new ApiError({ code: 'UNAUTHORIZED', status: 401 }))
@@ -950,7 +959,7 @@ describe('CompanyConditionsView 분류 선택지 늦은 응답 (FR-USER-04.11 11
     await flushPromises()
 
     expect(titles(w)).toEqual(['두번째', '둘째분류 (2)'])
-    expect(w.text()).not.toContain('분류를 불러오지 못했어요')
+    expect(w.text()).not.toContain('분류를 불러오지 못했습니다')
     w.unmount()
   })
 
@@ -962,7 +971,7 @@ describe('CompanyConditionsView 분류 선택지 늦은 응답 (FR-USER-04.11 11
     first.reject(new ApiError({ code: 'NETWORK_ERROR' }))
     await flushPromises()
 
-    expect(w.text()).not.toContain('분류를 불러오지 못했어요')
+    expect(w.text()).not.toContain('분류를 불러오지 못했습니다')
     expect(select(w).props('disabled')).toBe(false)
     expect(titles(w)).toEqual(['두번째', '둘째분류 (2)'])
     w.unmount()
