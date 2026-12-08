@@ -1,3 +1,4 @@
+// FR-MATCH-01.26(12/08): 탭 이름 뒤에 받은 건수가 붙어(「입찰 공고 3」) 탭 이름은 건수를 떼고 비교한다 (구조만 고침)
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { RouterView } from 'vue-router'
@@ -71,10 +72,15 @@ const bidCalls = () =>
     .mock.calls.map(([params]) => params)
     .filter((params) => params?.size !== 1)
 const preSpecCalls = () => vi.mocked(getRecommendedPreSpecs).mock.calls.map(([params]) => params)
+const tabName = (t) =>
+  t
+    .text()
+    .replace(/[\d,]+$/, '')
+    .trim()
 const tab = (title) =>
   wrapper
     .findAll('[role="tablist"]:not([aria-label="정렬"]) [role="tab"]')
-    .find((t) => t.text() === title)
+    .find((t) => tabName(t) === title)
 const buttonByText = (text) => wrapper.findAll('button').find((b) => b.text() === text)
 const toggle = () => wrapper.find('[data-testid="conditions-toggle"]')
 const box = () => wrapper.find('[data-testid="conditions-box"]')
@@ -346,5 +352,40 @@ describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
       'category',
       'negotiation',
     ])
+  })
+})
+
+// FR-MATCH-01.26 [2] 탭 「입찰 공고 n」·「사전규격 n」: 각 탭이 받은 totalCount, 아직 모르면 이름만
+describe('맞춤 공고 탭 건수 (FR-MATCH-01.26)', () => {
+  const tabText = (title) => tab(title).text().replace(/\s+/g, ' ')
+
+  it('[2] 공고 탭을 받으면 「입찰 공고 1,234」이고, 아직 안 연 사전규격 탭은 이름만이다', async () => {
+    vi.mocked(getRecommendedBids).mockResolvedValue(list({ totalCount: 1234, page: 9 }))
+
+    await mountAt('/recommended')
+
+    expect(tabText('입찰 공고')).toBe('입찰 공고1,234')
+    expect(tabText('사전규격')).toBe('사전규격')
+  })
+
+  it('[2] 사전규격 탭을 열면 그 건수가 붙고, 공고 탭 건수는 남는다', async () => {
+    vi.mocked(getRecommendedBids).mockResolvedValue(list({ totalCount: 5, page: 9 }))
+    vi.mocked(getRecommendedPreSpecs).mockResolvedValue(list({ totalCount: 0 }))
+    await mountAt('/recommended')
+
+    await tab('사전규격').trigger('click')
+    await vi.waitFor(() => expect(url()).toBe('/recommended/pre-specs'))
+    await flushPromises()
+
+    expect(tabText('입찰 공고')).toBe('입찰 공고5')
+    expect(tabText('사전규격')).toBe('사전규격0')
+  })
+
+  it('[2] 공고 목록을 못 받으면 건수 없이 이름만이다', async () => {
+    vi.mocked(getRecommendedBids).mockRejectedValue(new ApiError('INTERNAL', 'x', 500))
+
+    await mountAt('/recommended')
+
+    expect(tabText('입찰 공고')).toBe('입찰 공고')
   })
 })
