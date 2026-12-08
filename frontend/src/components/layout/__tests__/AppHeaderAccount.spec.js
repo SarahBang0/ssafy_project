@@ -7,6 +7,7 @@ import ApiError from '@/api/ApiError'
 import { logout, refresh } from '@/api/auth'
 import { requireAuth, waitForAuthRestore } from '@/router'
 import App from '@/App.vue'
+import { useNotificationStore } from '@/stores/notifications'
 import { drawerOutline, headerRoutes, itemsUnder } from './headerTestUtils'
 
 vi.mock('@/api/auth')
@@ -176,5 +177,27 @@ describe('FR-MYPAGE-01.1 AppHeader 「내 정보」 메뉴 (FR-MYPAGE-01.6)', ()
     await mountApp({ width: 360, restore: 'pending' })
     await openDrawer()
     expect(drawer().text()).not.toContain('내 정보')
+  })
+})
+
+// FR-MYPAGE-01.6 [4] 계정 메뉴 「알림」 옆 안 읽은 수 (리뷰 확인 필요 반영)
+describe('FR-MYPAGE-01.6 계정 메뉴 「알림」 안 읽은 수', () => {
+  afterEach(async () => {
+    wrapper?.unmount()
+    await setWidth(originalWidth)
+  })
+
+  it('[4] 안 읽은 알림이 있으면 「알림」 옆에 수가 보이고 /me/notifications로 가며, 0이면 수가 없다', async () => {
+    await mountApp({ restore: 'member' })
+    useNotificationStore().unreadCount = 3
+    await openUserMenu()
+
+    const item = activeMenuItems().find((el) => el.textContent.includes('알림'))
+    expect(item.getAttribute('href')).toBe('/me/notifications')
+    expect(item.querySelector('[data-testid="account-unread"]').textContent.trim()).toBe('3')
+
+    useNotificationStore().unreadCount = 0
+    await flushPromises()
+    expect(document.body.querySelector('[data-testid="account-unread"]')).toBeNull()
   })
 })
