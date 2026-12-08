@@ -12,4 +12,13 @@
     INSERT IGNORE INTO bid_summary (bid_no, bid_ord, lines_json, made_at)
     VALUES (#{bidNo}, #{bidOrd}, #{linesJson}, #{madeAt})
   </insert>
+
+  <!-- FR-AI-02.4 껍데기: 아직 구현 전이라 빈 결과를 돌려준다. -->
+  <select id="findTargets" resultType="com.ssafy.bidalarm.bid.domain.BidNotice">
+    SELECT bn.id, bn.bid_no, bn.bid_ord, bn.status, bn.title, bn.estimated_price, bn.budget_amount,
+           bn.noticed_at, bn.close_at, bn.open_at, bn.registered_at, bn.contract_method,
+           bn.award_method_name
+    FROM bid_notice bn
+    WHERE 1 = 0
+  </select>
 </mapper>
