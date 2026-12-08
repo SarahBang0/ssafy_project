@@ -66,7 +66,7 @@ public class FollowController {
       summary = "회사 팔로우: 로그인한 회원이 다른 회사를 팔로우한다",
       description =
           "Access 필요. 이미 팔로우 중이어도 200이고 alreadyFollowing이 true다 (여러 번 눌러도 같은 결과)."
-              + " followerCount는 그 회사의 팔로워 수(탈퇴한 회원 제외)다."
+              + " followerCount는 그 회사를 팔로우한 회사 수(탈퇴한 회원 제외, 같은 회사 회원 여럿은 1)다."
               + " 확인 순서는 Access 없음·만료 401, 번호가 숫자 아님·Long 초과 400, 탈퇴한 회원 401,"
               + " 내 회사 400(토큰이 아니라 회원 정보 기준), 이미 팔로우 중이면 200, 없는 회사·활성 회원이 없는 회사 404다.",
       responses = {
@@ -112,7 +112,7 @@ public class FollowController {
       summary = "회사 팔로우 취소: 로그인한 회원이 그 회사 팔로우를 끊는다",
       description =
           "Access 필요. 팔로우하지 않은 회사, 활성 회원이 없는 회사, 없는 번호(0·음수 포함), 내 회사도 200이다 (회사를 확인하지 않는다)."
-              + " 지우는 것은 Access 토큰 회원의 팔로우뿐이다. followerCount는 취소한 뒤의 팔로워 수(탈퇴한 회원 제외)다."
+              + " 지우는 것은 Access 토큰 회원의 팔로우뿐이다. followerCount는 취소한 뒤 그 회사를 팔로우한 회사 수(탈퇴한 회원 제외, 같은 회사 회원 여럿은 1)다."
               + " 번호가 숫자 아님·Long 초과 400, Access 없음·만료·탈퇴한 회원 401.",
       responses = {
         @io.swagger.v3.oas.annotations.responses.ApiResponse(

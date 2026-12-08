@@ -18,4 +18,5 @@ public class WatchRow {
   private LocalDateTime gaveUpAt;
   private BidNotice bid;
   private PreSpec preSpec;
+  private boolean fromPreSpec;
 }

@@ -120,7 +120,9 @@ class WatchListLinkedCardTest extends WatchApiTestBase {
   @DisplayName("[3] 연결 행의 공고 마감이 사전규격 의견 마감보다 늦으면 정렬은 공고 마감 기준이다")
   void 연결된_찜은_공고_마감으로_정렬된다() throws Exception {
     // Given 연결 행: 공고 마감 12/20, 의견 마감 12/05. 공고만: 마감 12/10
-    insertLinkedWatch(1, "2026-12-20 10:00:00", "2026-12-05 10:00:00");
+    // 연결 행은 '준비'(PREP)로 옮겨 맨 앞(FR-DATA-10.5) 조건 밖에서 마감 기준만 본다
+    long linked = insertLinkedWatch(1, "2026-12-20 10:00:00", "2026-12-05 10:00:00");
+    jdbc.update("UPDATE watch SET status = 'PREP' WHERE id = ?", linked);
     insertSortBidWatch(2, "2026-12-10 10:00:00");
 
     // When
