@@ -304,4 +304,5 @@
 | 2026-12-08 | FR-FOLLOW-01.10 | 회사 글·리뷰·팔로워 서비스의 「ACTIVE 회원이 있는 회사인지 → 아니면 404」 확인이 01.9 카드와 같다. 공통 메서드 하나로 합칠 수 있다 (01.10 리뷰 제안). | 리팩터링 | |
 | 2026-12-08 | FR-PRESPEC-02.9 | 「이번 답 근거엔 규격서가 없지만 DB에 그 사업 규격서 청크가 있음」에서 m≥1이면 「일부만 반영」 문구가 나오는 경로는 테스트가 없다 (`vs.count`를 0으로 가짜 처리, 리뷰어가 코드로만 확인). `unreadable_notice`가 청크 있음으로 `""`을 돌려주는 경우를 넣은 테스트 하나 (리뷰 제안) |
 | 2026-12-08 | FR-PRESPEC-02.10 | `PrespecAdapter.checklist`가 「읽힌 규격서 있음」을 `"일부만 반영" in docNotice` 글자로 판정하고, 테스트도 02.9 문구를 복사해 써서 `PARTIAL_NOTICE`가 바뀌면 500 대신 조용히 200이 된다. 판정을 `rag_graph.PARTIAL_NOTICE` 기반 함수로 모으고 테스트는 상수를 쓰게, 같이 「실패 문서」 판정(`rag_graph`·`doc_index` 두 곳)도 한 함수로 (리뷰 제안) |
+| 2026-12-08 | BUG-1027 | 조달청(`G2bClientConfig`·`G2bLimitClientConfig`·`G2bPreSpecClientConfig`)·구글(`GoogleClientConfig`) 클라이언트도 `HttpClient.newBuilder()` 기본값(HTTP/2)이라, 주소를 평문 `http://`(가짜 서버·로컬 설정 등)로 바꾸면 같은 h2c 업그레이드 문제가 생길 수 있다. 지금은 모두 https라 영향 없음 | 작업 | |
 | 2026-12-08 | FR-PLAN-06.3 | 기존 찜 API(찜·해제·메모·목록)와 체크리스트 API(02.1~02.5)는 탈퇴 회원의 남은 Access를 막지 않는다 (06.3 탈퇴 401 테스트가 주소 생기기 전 404였음, 서비스에 `findActiveInfoById` 검사 없음). 06.3 담기만 `WatchChecklistService`에서 401. 맞추려면 각 서비스에 검사를 넣거나 필터에서 거르는 결정 필요. |
