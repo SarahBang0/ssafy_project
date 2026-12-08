@@ -166,7 +166,7 @@
 ### FR-REVIEW-01.4 기관 상세에 리뷰 요약
 - 1. 기관 상세 응답에 `reviewSummary`가 있고, 같은 때 부른 `/summary`의 `data`와 같다.
 - 2. 리뷰가 0개이면 03.1·03.2의 빈 모양이다.
-- 3. 최종 응답 모양: `data: { agencyCode, agencyName, reviewSummary, openBids, recentBids }`.
+- 3. 최종 응답 모양: `data: { agencyCode, agencyName, reviewSummary, openBids, recentBids }`. (→ 01.9에서 `collectedAt`을 더해 여섯 칸, 12/08)
 - 함께 고침: 07 명세.
 
 ### FR-REVIEW-06.1 전체 리뷰 목록 (기관 리뷰 탭)
