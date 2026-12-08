@@ -228,15 +228,18 @@ class MyFollowingTest {
   // 4-2
   @Test
   void sort_name은_회사명_오름차순이다() throws Exception {
-    // Given 가전기(C)·나설비(B)
+    // Given 가전기(C)·나설비(B), 회원이 모두 탈퇴한 E는 원래 이름이 맨 앞(「가가휴면」)이지만
+    // 표시 이름 「탈퇴한 회사」 기준으로 선다 (#986 예진 리뷰 참고 1)
+    jdbc.update("UPDATE company SET name = '가가휴면' WHERE id = ?", E);
     follow(1, B, "2026-12-03 09:00:00");
     follow(1, C, "2026-12-03 10:00:00");
+    follow(1, E, "2026-12-03 11:00:00");
 
     // When
     JsonNode items = data(following(access(1, A), "sort", "name")).path("items");
 
     // Then
-    assertThat(ids(items)).containsExactly(C, B);
+    assertThat(ids(items)).containsExactly(C, B, E);
   }
 
   // 5
