@@ -51,7 +51,8 @@ public class AgencyService {
         agency.agencyName(),
         agencyReviewService.summaryByCode(code),
         open,
-        recent);
+        recent,
+        null);
   }
 
   private AgencyBidList toBidList(List<BidNotice> bids, long total) {
