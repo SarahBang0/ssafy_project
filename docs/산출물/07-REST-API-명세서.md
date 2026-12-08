@@ -593,7 +593,7 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 |---|---|---|
 | `page` | number | 기본 1, 1 이상. 끝을 넘으면 `items`가 빈 목록이다 |
 | `size` | number | 기본 20, 1~100 |
-| `category` | string | `FREE` · `QUESTION` · `BID_TALK`. 생략하거나 빈 값이면 전체. 대소문자·공백을 고치지 않는다 (`free`, `FREE `, 공백뿐이면 400) |
+| `category` | string | `QUESTION` · `INFO` · `BID_REVIEW` · `FREE`. 생략하거나 빈 값이면 전체. 대소문자·공백을 고치지 않는다 (`free`, `FREE `, 공백뿐이면 400) |
 | `keyword` | string | 앞뒤 공백을 뺀 뒤 100자까지 (이모지는 2자). 공백으로 나눈 낱말이 모두 제목이나 본문에 있는 글. 대소문자 무시, `%`·`_`·`!`·`\`는 글자 그대로. 빈 값·공백뿐이면 전체. 글쓴이 이름·회사명·이메일은 찾지 않는다 |
 
 - 응답 `data`: `{ items, page, size, totalCount }`. `totalCount`는 조건에 맞는 글 전체 수다.
@@ -608,7 +608,7 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 | 필드 | 타입 | 뜻 |
 |---|---|---|
 | `postId` | number | 글 번호 |
-| `category` | string | `FREE`(자유) · `QUESTION`(질문) · `BID_TALK`(공고 이야기). 한글 이름은 화면이 붙인다 |
+| `category` | string | `QUESTION`(질문) · `INFO`(정보 공유) · `BID_REVIEW`(입찰 후기) · `FREE`(자유). 한글 이름은 화면이 붙인다 |
 | `title` | string | 제목 |
 | `content` | string | 본문. 저장된 글자 그대로 (HTML을 지우거나 바꾸지 않음) |
 | `author` | object | 글쓴이. `{ companyId: number \| null, companyName: string \| null, withdrawn: boolean }`. 이름·이메일·회원 번호는 없다. 회사명은 볼 때의 `company.name`. 글쓴이가 탈퇴했으면 `{ null, null, true }` |
@@ -625,7 +625,7 @@ Access 필요. 대표·구성원 모두 쓸 수 있다. 201과 「글 보기」�
 
 | 요청 필드 | 규칙 | 틀리면 (400 `INVALID_INPUT`) |
 |---|---|---|
-| `category` | `FREE` · `QUESTION` · `BID_TALK`. 대소문자·공백을 고치지 않는다 | 「카테고리를 골라 주세요」 |
+| `category` | `QUESTION` · `INFO` · `BID_REVIEW` · `FREE`. 대소문자·공백을 고치지 않는다 | 「카테고리를 골라 주세요」 |
 | `title` | 앞뒤 공백(전각 포함)을 뺀 1~100자. 뺀 값을 저장한다 | 「제목은 1~100자로 입력해 주세요」 |
 | | 가운데에 줄바꿈이 없는 한 줄 | 「제목은 한 줄로 입력해 주세요」 |
 | `content` | 공백·줄바꿈뿐이면 안 된다 | 「내용을 입력해 주세요」 |
