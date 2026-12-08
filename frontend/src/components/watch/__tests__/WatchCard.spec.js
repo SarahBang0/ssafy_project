@@ -42,6 +42,7 @@ const bidItem = {
   closeAt: '2026-12-05T17:00:00+09:00',
   closed: false,
   canceled: false,
+  fromPreSpec: false,
 }
 
 const preSpecItem = {
@@ -64,6 +65,7 @@ const preSpecItem = {
   closeAt: '2026-12-04T10:00:00+09:00',
   closed: false,
   canceled: false,
+  fromPreSpec: false,
 }
 
 // 공고 찜: 공고 마감(closeAt)을 item·bid 양쪽에 같이 바꾼다
@@ -370,6 +372,28 @@ describe('FR-WATCH-03.6 WatchCard', () => {
     const titleClasses = [link.classes(), [...link.element.parentElement.classList]].flat()
     expect(titleClasses).not.toContain('text-truncate')
     expect(titleClasses).not.toContain('text-no-wrap')
+  })
+
+  it('[FR-DATA-10.7] fromPreSpec이 true면 보드 칩 뒤에 회색 「사전규격에서 넘어옴」 칩을 그린다', () => {
+    const w = mountCard(makeBid({ fromPreSpec: true }))
+
+    expect(chipTexts(w)).toEqual(['보드: 공고', '사전규격에서 넘어옴'])
+    const chip = w.findAll('[data-testid="watch-chip"]')[1]
+    expect(chip.classes()).toEqual(
+      expect.arrayContaining(['text-grey', 'v-chip--variant-outlined']),
+    )
+  })
+
+  it('[FR-DATA-10.7] 포기·마감 지남이어도 fromPreSpec이 true면 칩은 남는다 (서버 값 true 그대로)', () => {
+    const w = mountCard(makeBid({ fromPreSpec: true, gaveUpAt: '2026-12-01T09:00:00+09:00' }))
+
+    expect(chipTexts(w)).toContain('사전규격에서 넘어옴')
+  })
+
+  it('[FR-DATA-10.7] fromPreSpec이 false면 「사전규격에서 넘어옴」 칩이 없다', () => {
+    expect(chipTexts(mountCard(makeBid({ fromPreSpec: false })))).not.toContain(
+      '사전규격에서 넘어옴',
+    )
   })
 
   it('[BUG-615] 입찰 공고 제목 링크는 watch-card__link 클래스로 검색 카드처럼 검정·밑줄 없이 보인다', () => {

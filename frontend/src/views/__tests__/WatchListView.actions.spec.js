@@ -53,6 +53,7 @@ function watchItem(n, overrides = {}) {
     closeAt,
     closed: false,
     canceled: false,
+    fromPreSpec: false,
     ...overrides,
   }
 }
@@ -80,6 +81,7 @@ function preSpecItem(n, overrides = {}) {
     closeAt,
     closed: false,
     canceled: false,
+    fromPreSpec: false,
     ...overrides,
   }
 }

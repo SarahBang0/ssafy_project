@@ -1,7 +1,8 @@
 <script setup>
 // FR-DATA-10 찜 목록 맨 위 「본공고가 올라왔습니다」 줄 (와이어프레임 C2).
 // items: 찜 목록 한 쪽. 서버의 맨 앞 조건(DATA 정한 것 6번)과 같은 카드만 알린다:
-// 사전규격에서 넘어옴 · 보드 「공고」 칸 · 포기·취소·마감 지남 아님. fromPreSpec을 서버가 주지 않으면 아무것도 없다.
+// 사전규격에서 넘어옴 · 보드 「공고」 칸 · 포기·취소 아님 · 공고 마감이 있고 지나지 않음 (07 WatchItem 「맨 앞」, FR-DATA-10.5).
+// 서버가 이 카드들을 1쪽 맨 앞에 두므로 첫 카드가 링크다. fromPreSpec이 true가 아니면 아무것도 없다.
 import { computed } from 'vue'
 
 import UiChip from '@/components/ui/UiChip.vue'
@@ -18,6 +19,7 @@ const moved = computed(() =>
       !item.gaveUpAt &&
       !item.canceled &&
       !item.closed &&
+      Boolean(item.closeAt) &&
       item.bid,
   ),
 )

@@ -36,6 +36,7 @@ const item = {
   closeAt: '2026-12-05T17:00:00+09:00',
   closed: false,
   canceled: false,
+  fromPreSpec: false,
 }
 
 let wrapper
