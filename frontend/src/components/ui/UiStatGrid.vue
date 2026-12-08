@@ -10,7 +10,13 @@ defineProps({
   <dl class="ui-stats" :style="{ '--ui-stats-columns': columns }">
     <div v-for="item in items" :key="item.label" class="ui-stats__cell">
       <dt>{{ item.label }}</dt>
-      <dd class="ui-num" :class="{ 'ui-stats__value--small': item.small }">{{ item.value }}</dd>
+      <!-- 「 · 」로 나눈 조각은 한 덩어리로 두어 조각 사이에서만 줄을 바꾼다 (디자이너 검수 FR-USER-03.17) -->
+      <dd class="ui-num" :class="{ 'ui-stats__value--small': item.small }">
+        <template v-for="(part, index) in String(item.value ?? '').split(' · ')" :key="index"
+          ><template v-if="index"> · </template
+          ><span class="ui-stats__part">{{ part }}</span></template
+        >
+      </dd>
     </div>
   </dl>
 </template>
@@ -45,6 +51,12 @@ defineProps({
   font-size: var(--fs-body);
   font-weight: 700;
   overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+.ui-stats__part {
+  display: inline-block;
+  max-width: 100%;
 }
 
 .ui-stats dd.ui-stats__value--small {
