@@ -154,6 +154,15 @@ function showFailure(error) {
           >
             {{ passwordError }}
           </p>
+          <!-- 비밀번호 찾기 링크: 비밀번호 칸 아래 오른쪽, redirect는 넘기지 않는다 (FR-USER-08.7, 정한 것 23·25번) -->
+          <p class="text-right mt-2 mb-0">
+            <router-link
+              to="/forgot-password"
+              class="text-body-2 font-weight-bold text-high-emphasis"
+              data-testid="login-forgot"
+              >비밀번호를 잊으셨습니까?</router-link
+            >
+          </p>
         </div>
 
         <p v-if="formError" role="alert" class="text-body-2 text-error mb-2">{{ formError }}</p>
