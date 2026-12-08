@@ -1,6 +1,7 @@
 package com.ssafy.bidalarm.follow.mapper;
 
 import com.ssafy.bidalarm.follow.dto.CompanyCardRow;
+import com.ssafy.bidalarm.follow.dto.CompanyPostItem;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
@@ -32,4 +33,10 @@ public interface FollowMapper {
 
   /** 면허 이름, company_license.id 오름차순 (FR-FOLLOW-01.9). */
   List<String> findLicenseNames(@Param("companyId") long companyId);
+
+  /** 그 회사 ACTIVE 회원이 쓴 글, 최신순 (FR-FOLLOW-01.10). */
+  List<CompanyPostItem> findCompanyPosts(
+      @Param("companyId") long companyId, @Param("limit") int limit, @Param("offset") long offset);
+
+  long countCompanyPosts(@Param("companyId") long companyId);
 }

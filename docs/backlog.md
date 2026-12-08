@@ -292,3 +292,4 @@
 | 2026-12-08 | BUG-989 | 준비할 것(`app/checklist.py` `to_checklist`)은 LLM 답이 `##` 섹션 모양이 아니어도 항목이 모두 빈 200이 나가 DONE이 된다. 모양이 깨지면 실패로 볼지 PRESPEC-02에서 정한다 (BUG-989 조사). | 설계 | |
 | 2026-12-08 | BUG-989 | 공고 질문(`bid_rag/graph.py` 39~40행)은 근거가 없으면 「근거 없음」 답으로 DONE이 된다. 지금은 「없음」 정책으로 보이지만 실패와 구분되는지 AI.md에 한 줄 적는다 (BUG-989 조사). | 개선 | |
 | 2026-12-08 | BUG-989 | `bid_rag/graph.py`의 `ANSWER_FAILED` 상수는 이제 코드에서 안 쓰이고 `tests/bid_rag/test_answer.py` import·주석만 쓴다. 다음에 그 테스트를 손댈 때 같이 지운다 (BUG-989 리뷰). | 리팩터링 | |
+| 2026-12-08 | FR-FOLLOW-01.10 | 게시판 글 목록(`PostListService`)의 page·size 검사가 새 `follow/service/PageParams`와 같다. 나중에 `PageParams`로 합칠 수 있다 (동작 같음). | 리팩터링 | |

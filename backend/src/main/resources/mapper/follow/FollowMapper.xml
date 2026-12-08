@@ -46,4 +46,21 @@
   <select id="findLicenseNames" resultType="string">
     SELECT license_name FROM company_license WHERE company_id = #{companyId} ORDER BY id
   </select>
+
+  <select id="findCompanyPosts" resultType="com.ssafy.bidalarm.follow.dto.CompanyPostItem">
+    SELECT p.id AS postId, p.category, p.title, p.created_at AS createdAt,
+           (SELECT COUNT(*) FROM comment cm
+            WHERE cm.post_id = p.id AND cm.deleted_at IS NULL) AS commentCount
+    FROM post p
+    JOIN member m ON m.id = p.member_id
+    WHERE m.company_id = #{companyId} AND m.status = 'ACTIVE'
+    ORDER BY p.created_at DESC, p.id DESC
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+
+  <select id="countCompanyPosts" resultType="long">
+    SELECT COUNT(*) FROM post p
+    JOIN member m ON m.id = p.member_id
+    WHERE m.company_id = #{companyId} AND m.status = 'ACTIVE'
+  </select>
 </mapper>
