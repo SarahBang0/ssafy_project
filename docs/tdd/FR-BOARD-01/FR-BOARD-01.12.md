@@ -1,6 +1,6 @@
 # FR-BOARD-01.12 게시판 분류 4개 (`QUESTION`·`INFO`·`BID_REVIEW`·`FREE`)
 
-이슈 #955 · PR (미정) · 수용 기준 [BOARD.md 「FR-BOARD-01.12」](../../requirements/BOARD.md) · 커밋 Red (미정) / Green (미정) · `--fast` (지은 12/08). 요구사항 커밋(`/req`) 위에서 시작.
+이슈 #955 · PR (미정) · 수용 기준 [BOARD.md 「FR-BOARD-01.12」](../../requirements/BOARD.md) · 커밋 Red `46219b22` / Green `082ec8cc` · `--fast` (지은 12/08). 요구사항 커밋(`/req`) 위에서 시작.
 
 ## 빈틈 질문
 
@@ -34,4 +34,8 @@
 
 ## 결과
 
-(미정)
+- 새 테스트 10개(`PostCategoryChangeTest`, 회귀 보호 2) 모두 통과, 전체 2,916개 통과·`spotlessCheck` 통과. 기존 `PostDeleteTest`·`PostUpdateTest` 준비 값 1줄씩 `BID_TALK` → `FREE` (Red 커밋 안).
+- 리뷰 ✅ 승인, 반려 0회, 리팩터링 제안 없음.
+- 수용 5: `git grep BID_TALK`이 `backend/src/main`·`docs/산출물`에서 0건, runbook·`배포.md`의 옮기는 절에만 남음.
+- 수용 6 (지은 로컬 MySQL 8.4, 12/08): 글이 없어 시험 글 2개(`BID_TALK`·`QUESTION`, `updated_at` 2026-12-08 10:00:00)를 넣고 runbook SQL 3줄 실행 → 1번 `FREE`, 2번 `QUESTION` 그대로, 두 글 `updated_at` 그대로. 오류 없음.
+- 범위 밖: `02-유스케이스-다이어그램.md` S-12 옛 분류 → `docs/backlog.md` 내 절.
