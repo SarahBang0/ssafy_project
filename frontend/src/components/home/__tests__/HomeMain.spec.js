@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
+import { getBoard } from '@/api/plans'
 import { getRecommendedBids } from '@/api/recommended'
 import HomeMain from '@/components/home/HomeMain.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -112,7 +113,7 @@ describe('HomeMain 맞춤 공고 카드 묶음 (FR-BID-01.15)', () => {
     expect(w.find('[data-testid="home-ai"]').exists()).toBe(false)
   })
 
-  it('[1] 맞춤 공고를 size=3으로 불러 앞 카드는 첫 건 제목 링크이고, 알약은 기준 시각 · 회사 맞춤 조건이다', async () => {
+  it('[1] 맞춤 공고를 한 번 불러 앞 카드는 첫 건 제목 링크이고, 알약은 기준 시각 · 회사 맞춤 조건이다', async () => {
     vi.mocked(getRecommendedBids).mockResolvedValue({
       items: PICKS,
       totalCount: 12,
@@ -121,7 +122,9 @@ describe('HomeMain 맞춤 공고 카드 묶음 (FR-BID-01.15)', () => {
     login({ id: 1, name: '홍길동', companyName: '(주)한빛소프트' })
     const w = await mountMain()
 
-    expect(getRecommendedBids).toHaveBeenCalledWith({ size: 3 })
+    // FR-BID-01.18: 2구역이 상위 5건을 같이 써서 size=5로 한 번 부르고 앞 3건을 카드 묶음에 쓴다 (지시로 바뀜)
+    expect(getRecommendedBids).toHaveBeenCalledWith({ size: 5 })
+    expect(getRecommendedBids).toHaveBeenCalledTimes(1)
     const pick = w.find('[data-testid="home-pick"]')
     const link = pick.find('article a')
     expect(link.text()).toBe('맞춤 공고 1')
@@ -166,5 +169,69 @@ describe('HomeMain 맞춤 공고 카드 묶음 (FR-BID-01.15)', () => {
     vi.mocked(getRecommendedBids).mockResolvedValue({ items: [], totalCount: 0 })
     w = await mountMain()
     expect(w.find('[data-testid="home-pick"]').exists()).toBe(false)
+  })
+})
+
+// FR-BID-01.18 (디자이너 검수 2차): 맞춤 공고 · 보드를 한 번씩 불러 할 일 숫자와 2구역이 같이 쓴다
+describe('HomeMain 할 일 숫자 · 2구역 (FR-BID-01.18)', () => {
+  const board = [
+    {
+      watchId: 1,
+      stage: 'PREP',
+      closeAt: null,
+      closed: false,
+      canceled: false,
+      checklistDone: 1,
+      checklistTotal: 2,
+    },
+    {
+      watchId: 2,
+      stage: 'BID',
+      closeAt: null,
+      closed: false,
+      canceled: false,
+      checklistDone: 0,
+      checklistTotal: 1,
+    },
+  ]
+
+  it('보드를 한 번 불러 할 일 숫자와 2구역 「찜 진행 중」에 같이 쓴다', async () => {
+    vi.mocked(getBoard).mockReset()
+    vi.mocked(getBoard).mockResolvedValue({ items: board })
+    vi.mocked(getRecommendedBids).mockResolvedValue({ items: PICKS, totalCount: 12 })
+    login({ id: 1, name: '홍길동', companyName: '(주)한빛소프트' })
+    const w = await mountMain()
+
+    expect(getBoard).toHaveBeenCalledTimes(1)
+    expect(w.find('[data-testid="home-task-prep"] .home-tasks__num').text()).toBe('1')
+    expect(w.find('[data-testid="home-task-checklist"] .home-tasks__num').text()).toBe('1/3')
+    expect(w.find('[data-testid="home-stat-watching"]').text()).toContain('2건')
+    expect(w.find('[data-testid="home-stat-matched"]').text()).toContain('12건')
+    expect(w.find('[data-testid="home-matched"]').text()).toContain('FOR (주)한빛소프트')
+  })
+
+  it('맞춤 공고만 실패해도 할 일 숫자는 그대로이고, 2구역은 불러오지 못했다는 안내다', async () => {
+    vi.mocked(getBoard).mockReset()
+    vi.mocked(getBoard).mockResolvedValue({ items: board })
+    login({ id: 1, name: '홍길동' })
+    const w = await mountMain()
+
+    expect(w.find('[data-testid="home-task-prep"] .home-tasks__num').text()).toBe('1')
+    expect(w.find('[data-testid="home-matched"]').text()).toContain(
+      '맞춤 공고를 불러오지 못했습니다',
+    )
+    expect(w.find('[data-testid="home-stat-matched"]').exists()).toBe(false)
+  })
+
+  it('보드만 실패하면 할 일 세 칸은 화살표이고 「찜 진행 중」 칸이 없으며 맞춤 줄은 그대로다', async () => {
+    vi.mocked(getBoard).mockReset()
+    vi.mocked(getBoard).mockRejectedValue(new Error('mock'))
+    vi.mocked(getRecommendedBids).mockResolvedValue({ items: PICKS, totalCount: 3 })
+    login({ id: 1, name: '홍길동' })
+    const w = await mountMain()
+
+    expect(w.findAll('.home-tasks__num')).toHaveLength(0)
+    expect(w.find('[data-testid="home-stat-watching"]').exists()).toBe(false)
+    expect(w.findAll('.home-matched__row')).toHaveLength(3)
   })
 })

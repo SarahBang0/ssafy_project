@@ -1,10 +1,15 @@
 <script setup>
 // 홈 서비스 소개 + 가입 띠 (FR-BID-01.14, 디자인 시안 v2 F1 377:10768). 비로그인 홈에만 둔다.
+// FR-BID-01.18: 로그인 메인에도 같은 부품을 두고, 가입 띠(cta)만 비로그인에서 보인다.
 // 세 칸은 이미 있는 화면으로 가는 링크만 있다. 가입 띠 문구는 「매일 확인해 보십시오」 (12/08 예진).
 import stepAsk from '@/assets/home/step-ask.jpg'
 import stepFind from '@/assets/home/step-find.jpg'
 import stepPrepare from '@/assets/home/step-prepare.jpg'
 import ctaGlass from '@/assets/home/cta-glass.jpg'
+
+defineProps({
+  cta: { type: Boolean, default: true },
+})
 
 const STEPS = [
   {
@@ -51,7 +56,7 @@ const STEPS = [
       </li>
     </ol>
 
-    <div class="home-intro__cta">
+    <div v-if="cta" class="home-intro__cta">
       <img :src="ctaGlass" alt="" class="home-intro__glass" aria-hidden="true" />
       <p class="home-intro__cta-title">우리 회사에 맞는 공고,<br />매일 확인해 보십시오</p>
       <router-link to="/signup" class="home-intro__cta-btn"

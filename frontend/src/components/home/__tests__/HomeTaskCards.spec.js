@@ -1,117 +1,113 @@
-import { flushPromises, mount } from '@vue/test-utils'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
-import ApiError from '@/api/ApiError'
-import { getBoard } from '@/api/plans'
-import { getRecommendedBids } from '@/api/recommended'
 import HomeTaskCards from '@/components/home/HomeTaskCards.vue'
 
-vi.mock('@/api/plans')
-vi.mock('@/api/recommended')
+// FR-BID-01.13 로그인 메인 할 일 카드.
+// FR-BID-01.18 (디자이너 검수 2차): 카드가 「맞춤 공고 보기 · 입찰 진행 보드 · 커뮤니티 · 우리 회사」 설명 카드에서
+// 「마감 임박 · 준비 중 · 체크리스트 · 커뮤니티」 숫자 4칸으로 바뀌었다 (지시로 모양 · 문구가 바뀜).
+// 숫자는 HomeMain이 넘기는 보드(07 PlanCard)로 센다. 부르는 중 · 실패(null)면 숫자 대신 화살표인 동작(옛 [5])은 그대로 본다.
+// 맞춤 공고 수는 2구역 「우리 회사 맞춤」 칸으로 옮겼다 (HomeMatched.spec).
 
-// FR-BID-01.13 로그인 메인 할 일 카드 4개 (수용 기준 1~5). 응답은 07 맞춤 목록·보드 모양.
-
-const fail = () => new ApiError({ code: 'INTERNAL_ERROR', message: '서버 메시지', status: 500 })
-const card = (done, total) => ({
+const NOW = new Date('2026-12-08T10:00:00+09:00')
+const card = (over = {}) => ({
   watchId: 1,
-  stage: 'PREP',
-  checklistDone: done,
-  checklistTotal: total,
+  stage: 'NOTICE',
+  closeAt: '2026-12-20T17:00:00+09:00',
+  closed: false,
+  canceled: false,
+  checklistDone: 0,
+  checklistTotal: 0,
+  ...over,
 })
 
 let wrapper
-
-beforeEach(() => {
-  vi.mocked(getRecommendedBids).mockReset()
-  vi.mocked(getBoard).mockReset()
-})
 
 afterEach(() => {
   wrapper?.unmount()
   wrapper = undefined
 })
 
-async function mountCards() {
+function mountCards(board) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: '/:pathMatch(.*)*', component: { template: '<div />' } }],
   })
-  wrapper = mount(HomeTaskCards, { global: { plugins: [router] } })
-  await flushPromises()
+  wrapper = mount(HomeTaskCards, { props: { board, now: NOW }, global: { plugins: [router] } })
   return wrapper
 }
 
-const text = (w, key) => w.find(`[data-testid="home-task-${key}"]`).text()
-const href = (w, key) => w.find(`[data-testid="home-task-${key}"]`).attributes('href')
+const tile = (w, key) => w.find(`[data-testid="home-task-${key}"]`)
+const num = (w, key) => tile(w, key).find('.home-tasks__num')
 
-describe('HomeTaskCards (FR-BID-01.13)', () => {
-  it('[1·4] 「무엇을 하시겠습니까?」 아래 카드 4개가 각 화면으로 가는 링크이고, 숫자 없는 두 카드는 설명만 있다', async () => {
-    vi.mocked(getRecommendedBids).mockResolvedValue({ items: [], totalCount: 0 })
-    vi.mocked(getBoard).mockResolvedValue({ items: [] })
-    const w = await mountCards()
+describe('HomeTaskCards 숫자 4칸 (FR-BID-01.13 · 01.18)', () => {
+  it('제목은 읽기 프로그램용 「무엇을 하시겠습니까?」이고, 4칸이 차례로 보드 · 보드 · 보드 · 게시판으로 간다', () => {
+    const w = mountCards([])
 
     expect(w.find('h2').text()).toBe('무엇을 하시겠습니까?')
-    expect(['recommended', 'plans', 'community', 'company'].map((k) => href(w, k))).toEqual([
-      '/recommended',
+    const keys = ['closing', 'prep', 'checklist', 'community']
+    expect(keys.map((k) => tile(w, k).attributes('href'))).toEqual([
+      '/plans',
+      '/plans',
       '/plans',
       '/posts',
-      '/company',
     ])
-    expect(text(w, 'community')).toBe('커뮤니티 · 기관 리뷰게시판 · 기관 리뷰')
-    expect(text(w, 'company')).toBe('우리 회사회사 프로필 · 맞춤 조건')
+    expect(keys.map((k) => tile(w, k).find('.home-tasks__name').text())).toEqual([
+      '마감 임박',
+      '준비 중',
+      '체크리스트',
+      '커뮤니티',
+    ])
+    // 칸마다 오른쪽 위 아이콘(꾸밈) 하나
+    for (const k of keys) {
+      expect(tile(w, k).findAll('.home-tasks__icon')).toHaveLength(1)
+      expect(tile(w, k).find('.home-tasks__icon').attributes('aria-hidden')).toBe('true')
+    }
   })
 
-  it('[2] 맞춤 공고 보기는 size=1로 불러 totalCount로 「맞춤 공고 {n}건」이다', async () => {
-    vi.mocked(getRecommendedBids).mockResolvedValue({ items: [{}], totalCount: 12 })
-    vi.mocked(getBoard).mockResolvedValue({ items: [] })
-    const w = await mountCards()
+  it('마감 임박은 마감 전 · 취소 아니고 D-3 이내(D-day 포함)만 센다', () => {
+    const w = mountCards([
+      card({ closeAt: '2026-12-08T17:00:00+09:00' }), // D-day
+      card({ closeAt: '2026-12-11T09:00:00+09:00' }), // D-3
+      card({ closeAt: '2026-12-12T09:00:00+09:00' }), // D-4 → 아님
+      card({ closeAt: '2026-12-09T09:00:00+09:00', canceled: true }), // 취소 → 아님
+      card({ closeAt: '2026-12-07T09:00:00+09:00', closed: true }), // 마감 지남 → 아님
+      card({ closeAt: null }), // 마감 없음 → 아님
+    ])
 
-    expect(getRecommendedBids).toHaveBeenCalledWith({ size: 1 })
-    expect(text(w, 'recommended')).toContain('맞춤 공고 12건')
+    expect(num(w, 'closing').text()).toBe('2')
   })
 
-  it('[3] 입찰 진행 보드는 카드 수와 체크리스트 합으로 「진행 중 3건 · 체크리스트 2/5」다', async () => {
-    vi.mocked(getRecommendedBids).mockResolvedValue({ items: [], totalCount: 0 })
-    vi.mocked(getBoard).mockResolvedValue({ items: [card(1, 3), card(1, 2), card(0, 0)] })
-    const w = await mountCards()
+  it('준비 중은 「준비」 칸(PREP) 카드 수, 체크리스트는 완료/전체 합이다', () => {
+    const w = mountCards([
+      card({ stage: 'PREP', checklistDone: 1, checklistTotal: 3 }),
+      card({ stage: 'PREP', checklistDone: 1, checklistTotal: 2 }),
+      card({ stage: 'BID' }),
+    ])
 
-    expect(text(w, 'plans')).toContain('진행 중 3건 · 체크리스트 2/5')
+    expect(num(w, 'prep').text()).toBe('2')
+    expect(num(w, 'checklist').text()).toBe('2/5')
   })
 
-  it('[3] 체크리스트 전체 합이 0이면 「진행 중 {n}건」만이다', async () => {
-    vi.mocked(getRecommendedBids).mockResolvedValue({ items: [], totalCount: 0 })
-    vi.mocked(getBoard).mockResolvedValue({ items: [card(0, 0), card(0, 0)] })
-    const w = await mountCards()
+  it('보드가 비었으면 0 · 0 · 0/0이다 (정확히 센 값)', () => {
+    const w = mountCards([])
 
-    expect(text(w, 'plans')).toBe('입찰 진행 보드진행 중 2건')
+    expect(['closing', 'prep', 'checklist'].map((k) => num(w, k).text())).toEqual(['0', '0', '0/0'])
   })
 
-  it('[5] 두 숫자를 부르는 동안은 기본 설명이다', async () => {
-    vi.mocked(getRecommendedBids).mockReturnValue(new Promise(() => {}))
-    vi.mocked(getBoard).mockReturnValue(new Promise(() => {}))
-    const w = await mountCards()
+  it('[5] 보드를 부르는 중 · 실패(null)면 세 칸은 숫자 대신 화살표이고, 4칸 링크는 그대로다', () => {
+    const w = mountCards(null)
 
-    expect(text(w, 'recommended')).toBe('맞춤 공고 보기우리 회사 조건에 맞는 공고')
-    expect(text(w, 'plans')).toBe('입찰 진행 보드찜한 공고의 준비 단계')
-  })
-
-  it('[5] 맞춤 숫자만 실패하면 그 카드만 기본 설명이고 보드 숫자와 나머지 카드는 그대로다', async () => {
-    vi.mocked(getRecommendedBids).mockRejectedValue(fail())
-    vi.mocked(getBoard).mockResolvedValue({ items: [card(2, 4)] })
-    const w = await mountCards()
-
-    expect(text(w, 'recommended')).toBe('맞춤 공고 보기우리 회사 조건에 맞는 공고')
-    expect(text(w, 'plans')).toContain('진행 중 1건 · 체크리스트 2/4')
+    expect(w.findAll('.home-tasks__num')).toHaveLength(0)
+    expect(w.findAll('.home-tasks__go')).toHaveLength(4)
     expect(w.findAll('[data-testid^="home-task-"]')).toHaveLength(4)
   })
 
-  it('[5] 보드만 실패하면 보드 카드만 기본 설명이다', async () => {
-    vi.mocked(getRecommendedBids).mockResolvedValue({ items: [], totalCount: 7 })
-    vi.mocked(getBoard).mockRejectedValue(fail())
-    const w = await mountCards()
+  it('커뮤니티는 셀 API가 없어 늘 숫자 없는 바로가기다', () => {
+    const w = mountCards([card()])
 
-    expect(text(w, 'plans')).toBe('입찰 진행 보드찜한 공고의 준비 단계')
-    expect(text(w, 'recommended')).toContain('맞춤 공고 7건')
+    expect(num(w, 'community').exists()).toBe(false)
+    expect(tile(w, 'community').find('.home-tasks__go').exists()).toBe(true)
   })
 })
