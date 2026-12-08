@@ -7,7 +7,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { getPreSpecChecklist, makePreSpecChecklist } from '@/api/preSpecs'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiChip from '@/components/ui/UiChip.vue'
-import UiStatGrid from '@/components/ui/UiStatGrid.vue'
 import { useAuthStore } from '@/stores/auth'
 import { pollQuestion } from '@/utils/aiPolling'
 import { formatExactTime } from '@/utils/dateText'
@@ -92,32 +91,72 @@ const citations = computed(
   () => new Map((checklist.value?.citations ?? []).map((cite) => [cite.n, cite])),
 )
 
-// 항목 글자 끝의 「[근거 1]」을 떼어 근거 칸에 쪽수로 보인다
-const rows = computed(() =>
-  (checklist.value?.sections ?? []).flatMap((section) =>
-    section.items.map((raw, index) => {
-      const numbers = [...raw.matchAll(CITE)].flatMap((match) => match[1].split(',').map(Number))
-      const sources = numbers
-        .map((n) => citations.value.get(n))
-        .filter(Boolean)
-        .map((cite) => cite.location || cite.title)
-      return {
-        key: `${section.name}-${index}`,
-        section: section.name,
-        text: raw.replace(CITE, '').trim(),
-        source: [...new Set(sources)].join(', ') || '-',
-      }
-    }),
-  ),
-)
-// 기준 시각은 만든 시각 (정한 것 6·11번)
-const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
-const counts = computed(() =>
-  (checklist.value?.sections ?? []).map((section) => ({
-    label: section.name,
-    value: `${section.items.length}개`,
+// FR-PRESPEC-02.11: 근거 하나의 전체 글 (PDF 「파일 12쪽」 · HWP 「파일 > 목차 제목」, AI 서버 source_label과 같은 모양)
+const PAGE = /^(p\.\s*\d+|\d+\s*쪽)$/
+const fullSource = (cite) => {
+  if (!cite.location) return cite.title ?? ''
+  if (!cite.title) return cite.location
+  return `${cite.title}${PAGE.test(cite.location) ? ' ' : ' > '}${cite.location}`
+}
+// 짧은 근거: 첫 근거의 쪽 · 목차에서 마지막 「 > 」 뒤 (없으면 문서 이름)
+const shortSource = (cite) =>
+  cite.location ? cite.location.split(' > ').at(-1).trim() : (cite.title ?? '')
+
+// 「무엇 — 어떻게」: 첫 「 — 」 앞은 무엇, 뒤는 어떻게. 없으면 한 문장 그대로
+const DASH = ' — '
+function splitItem(text) {
+  const at = text.indexOf(DASH)
+  if (at <= 0) return { what: '', how: '', sentence: text }
+  return { what: text.slice(0, at).trim(), how: text.slice(at + DASH.length).trim(), sentence: '' }
+}
+
+// 항목 글자의 「[근거 1]」을 떼어 근거로 보인다
+function toRow(sectionName, raw, index) {
+  const numbers = [...raw.matchAll(CITE)].flatMap((match) => match[1].split(',').map(Number))
+  const cites = [...new Set(numbers)].map((n) => citations.value.get(n)).filter(Boolean)
+  const full = [...new Set(cites.map(fullSource).filter(Boolean))]
+  const short = cites.length ? shortSource(cites[0]) : ''
+  return {
+    key: `${sectionName}-${index}`,
+    ...splitItem(raw.replace(CITE, ' ').replace(/\s+/g, ' ').trim()),
+    short: short || '-',
+    full,
+    canOpen: full.length > 1 || (full.length === 1 && full[0] !== short),
+  }
+}
+
+// FR-PRESPEC-02.11: 응답의 묶음(제출 서류 · 투입 인력 · 수행 실적)별 줄. 처음에는 항목이 있는 첫 묶음만 펼친다
+const groups = computed(() =>
+  (checklist.value?.sections ?? []).map((section, index) => ({
+    key: `${index}-${section.name}`,
+    name: section.name,
+    rows: section.items.map((raw, i) => toRow(section.name, raw, i)),
   })),
 )
+const openGroups = ref(new Set())
+watch(
+  groups,
+  (list) => {
+    const first = list.find((group) => group.rows.length > 0) ?? list[0]
+    openGroups.value = new Set(first ? [first.key] : [])
+  },
+  { immediate: true },
+)
+function toggleGroup(key) {
+  const next = new Set(openGroups.value)
+  if (next.has(key)) next.delete(key)
+  else next.add(key)
+  openGroups.value = next
+}
+const openSources = ref(new Set())
+function toggleSource(key) {
+  const next = new Set(openSources.value)
+  if (next.has(key)) next.delete(key)
+  else next.add(key)
+  openSources.value = next
+}
+// 기준 시각은 만든 시각 (정한 것 6·11번)
+const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
 </script>
 
 <template>
@@ -157,24 +196,67 @@ const counts = computed(() =>
     </div>
 
     <template v-else>
-      <UiStatGrid :items="counts" :columns="3" class="mb-3" />
-      <div class="ui-table-wrap">
-        <table class="ui-table">
-          <thead>
-            <tr>
-              <th scope="col">구분</th>
-              <th scope="col">준비할 것</th>
-              <th scope="col">근거</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="row in rows" :key="row.key">
-              <td class="text-no-wrap">{{ row.section }}</td>
-              <td>{{ row.text }}</td>
-              <td>{{ row.source }}</td>
-            </tr>
-          </tbody>
-        </table>
+      <!-- FR-PRESPEC-02.11: 묶음마다 개수와 펴고 접기, 960 이상은 무엇 · 어떻게 · 근거 세 칸 -->
+      <div v-for="group in groups" :key="group.key" class="prep__group">
+        <h3 class="prep__group-head">
+          <button
+            type="button"
+            class="prep__group-toggle"
+            :aria-expanded="openGroups.has(group.key)"
+            :aria-controls="`prep-group-${group.key}`"
+            @click="toggleGroup(group.key)"
+          >
+            <span class="prep__group-name">{{ group.name }}</span>
+            <span class="prep__group-count">{{ group.rows.length }}개</span>
+            <v-icon
+              :icon="openGroups.has(group.key) ? 'mdi-chevron-up' : 'mdi-chevron-down'"
+              size="18"
+              class="ml-auto"
+              aria-hidden="true"
+            />
+          </button>
+        </h3>
+        <div v-show="openGroups.has(group.key)" :id="`prep-group-${group.key}`">
+          <p v-if="group.rows.length === 0" class="prep__none ui-sub">찾은 항목이 없습니다</p>
+          <table v-else class="prep__table" role="table" :aria-label="group.name">
+            <colgroup>
+              <col class="prep__col-what" />
+              <col />
+              <col class="prep__col-source" />
+            </colgroup>
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">무엇</th>
+                <th scope="col" role="columnheader">어떻게</th>
+                <th scope="col" role="columnheader">근거</th>
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              <tr v-for="row in group.rows" :key="row.key" role="row" class="prep__row">
+                <template v-if="row.what">
+                  <th scope="row" role="rowheader" class="prep__what">{{ row.what }}</th>
+                  <td role="cell" class="prep__how">{{ row.how }}</td>
+                </template>
+                <td v-else role="cell" colspan="2" class="prep__sentence">{{ row.sentence }}</td>
+                <td role="cell" class="prep__source">
+                  <button
+                    v-if="row.canOpen"
+                    type="button"
+                    class="prep__source-toggle"
+                    :aria-expanded="openSources.has(row.key)"
+                    @click="toggleSource(row.key)"
+                  >
+                    {{ row.short }}
+                  </button>
+                  <span v-else>{{ row.short }}</span>
+                  <ul v-if="openSources.has(row.key)" class="prep__source-full">
+                    <li v-for="text in row.full" :key="text">{{ text }}</li>
+                  </ul>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
       <p v-if="madeAtText" class="prep__made text-caption ui-sub mt-2">
         {{ madeAtText }}에 만든 내용입니다
@@ -195,5 +277,137 @@ const counts = computed(() =>
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   text-align: center;
+}
+
+/* FR-PRESPEC-02.11: 묶음 · 세 칸. 줄 간격 1.65 · 낱말 단위 줄바꿈 · 14px 이상 */
+.prep__group {
+  border-top: 2px solid var(--ink);
+}
+
+.prep__group + .prep__group {
+  margin-top: 16px;
+}
+
+.prep__group-head {
+  margin: 0;
+  font-size: var(--fs-card-title);
+}
+
+.prep__group-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 4px;
+  text-align: left;
+}
+
+.prep__group-name {
+  font-weight: 700;
+}
+
+.prep__group-count {
+  color: var(--accent-strong);
+  font-size: var(--fs-small);
+  font-weight: 700;
+}
+
+.prep__none {
+  padding: 8px 4px 16px;
+  font-size: max(14px, var(--fs-small));
+}
+
+.prep__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: max(14px, var(--fs-body));
+  line-height: 1.65;
+  letter-spacing: 0;
+  table-layout: fixed;
+}
+
+.prep__table :is(th, td) {
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.prep__table thead th {
+  padding-block: 8px;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--sub);
+  font-size: var(--fs-meta);
+  font-weight: 700;
+}
+
+.prep__col-what {
+  width: 22%;
+}
+
+.prep__col-source {
+  width: 20%;
+}
+
+.prep__what {
+  font-weight: 700;
+}
+
+.prep__source {
+  color: var(--sub);
+  font-size: var(--fs-meta);
+}
+
+.prep__source-toggle {
+  color: var(--accent-strong);
+  font-weight: 700;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.prep__source-full {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 960 미만: 무엇 · 어떻게 · 근거를 위아래로 */
+@media (max-width: 959.98px) {
+  .prep__table,
+  .prep__table tbody,
+  .prep__table tr,
+  .prep__table :is(th, td) {
+    display: block;
+  }
+
+  .prep__table colgroup {
+    display: none;
+  }
+
+  .prep__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .prep__row {
+    padding: 12px 4px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .prep__table .prep__row > :is(th, td) {
+    padding: 0;
+    border: 0;
+  }
+
+  .prep__table .prep__row > .prep__source {
+    margin-top: 4px;
+  }
 }
 </style>
