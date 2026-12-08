@@ -54,10 +54,29 @@ describe('FR-BID-05 변경 내역', () => {
       '12/03추정가격없음 → 1억 2,000만원',
       '12/02첨부 추가과업지시서(2차).hwp',
     ])
-    expect(wrapper.emitted('loaded')).toEqual([
-      [{ count: 3, latestChangedAt: '2026-12-03T10:00:00+09:00' }],
-    ])
+    expect(wrapper.emitted('loaded')).toEqual([[{ latestChangedAt: '2026-12-03T10:00:00+09:00' }]])
     expect(wrapper.text()).toContain('12월 4일 09:00 기준')
+  })
+
+  it('비교 항목이 그대로인 차수(changes: [])는 「변경됨」 시각에 넣지 않는다 (정한 것 1번)', async () => {
+    await mountChanges([
+      {
+        bidNoticeOrd: '001',
+        changedAt: '2026-12-02T10:00:00+09:00',
+        changes: [{ type: 'ATTACHMENT_ADDED', oldValue: null, newValue: '과업지시서.hwp' }],
+      },
+      { bidNoticeOrd: '002', changedAt: '2026-12-03T10:00:00+09:00', changes: [] },
+    ])
+
+    expect(wrapper.emitted('loaded')).toEqual([[{ latestChangedAt: '2026-12-02T10:00:00+09:00' }]])
+  })
+
+  it('모든 차수가 changes: []이면 latestChangedAt은 null이다', async () => {
+    await mountChanges([
+      { bidNoticeOrd: '001', changedAt: '2026-12-02T10:00:00+09:00', changes: [] },
+    ])
+
+    expect(wrapper.emitted('loaded')).toEqual([[{ latestChangedAt: null }]])
   })
 
   it('변경이 없으면 안내 한 줄이다', async () => {
