@@ -42,7 +42,19 @@ class AiClientTest {
           + "{\"n\":2,\"title\":\"과업지시서\",\"location\":\"5쪽\",\"url\":null}],"
           + "\"notice\":null,\"docNotice\":\"일부 문서는 읽지 못했어요.\"}";
 
+  private static final String CHECKLIST_OK_BODY =
+      "{\"sections\":[{\"name\":\"제출 서류\",\"items\":[\"사업자등록증 [근거 1]\"]}],"
+          + "\"citations\":[{\"n\":1,\"title\":\"규격서.pdf\",\"location\":\"3쪽\",\"url\":null}],"
+          + "\"notice\":\"참고용 안내\",\"docNotice\":null}";
+  private static final String QUALIFICATION_OK_BODY =
+      "{\"items\":[{\"name\":\"기업 규모\",\"requirement\":\"중소기업\","
+          + "\"companyValue\":null,\"status\":\"UNKNOWN\",\"citations\":[]}],"
+          + "\"citations\":[],\"notice\":\"참고용 안내\",\"docNotice\":null}";
+
   private HttpServer http;
+  private final AtomicReference<String> upgradeHeader = new AtomicReference<>();
+  private final AtomicReference<String> http2SettingsHeader = new AtomicReference<>();
+  private final AtomicReference<String> connectionHeader = new AtomicReference<>();
   private final AtomicInteger requests = new AtomicInteger();
   private final AtomicReference<String> method = new AtomicReference<>();
   private final AtomicReference<String> path = new AtomicReference<>();
@@ -67,6 +79,9 @@ class AiClientTest {
           method.set(exchange.getRequestMethod());
           path.set(exchange.getRequestURI().getRawPath());
           keyHeader.set(exchange.getRequestHeaders().getFirst("X-Internal-Key"));
+          upgradeHeader.set(exchange.getRequestHeaders().getFirst("Upgrade"));
+          http2SettingsHeader.set(exchange.getRequestHeaders().getFirst("HTTP2-Settings"));
+          connectionHeader.set(exchange.getRequestHeaders().getFirst("Connection"));
           body.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
           if (delayMillis > 0) {
             try {
@@ -209,6 +224,46 @@ class AiClientTest {
         .containsEntry("targetType", "BID")
         .containsEntry("targetNo", "R26BK001")
         .containsEntry("question", "질문");
+  }
+
+  // BUG-1027
+  @ParameterizedTest
+  @ValueSource(strings = {"ask", "qualification", "checklist"})
+  void 평문_http_요청에_h2c_업그레이드_헤더를_붙이지_않고_본문을_그대로_싣는다(String call) throws IOException {
+    // Given
+    AiClient client = client();
+    String sentMarker;
+    switch (call) {
+      case "ask" -> {
+        serve(200, OK_BODY);
+        sentMarker = "targetNo";
+      }
+      case "qualification" -> {
+        serve(200, QUALIFICATION_OK_BODY);
+        sentMarker = "bidNo";
+      }
+      default -> {
+        serve(200, CHECKLIST_OK_BODY);
+        sentMarker = "preSpecNo";
+      }
+    }
+
+    // When
+    switch (call) {
+      case "ask" -> client.ask("BID", "R26BK001", "질문");
+      case "qualification" ->
+          client.qualification("R26BK001", Map.of("scale", "SME"), Map.of("region", "MET"));
+      default -> client.checklist("R26BD00310745");
+    }
+
+    // Then
+    assertThat(requests.get()).isEqualTo(1);
+    assertThat(upgradeHeader.get()).isNull();
+    assertThat(http2SettingsHeader.get()).isNull();
+    assertThat(connectionHeader.get() == null ? "" : connectionHeader.get().toLowerCase())
+        .doesNotContain("upgrade");
+    Map<String, Object> sent = MAPPER.readValue(body.get(), new TypeReference<>() {});
+    assertThat(sent).containsKey(sentMarker);
   }
 
   // ---------- 3~7 실패 분류 ----------
