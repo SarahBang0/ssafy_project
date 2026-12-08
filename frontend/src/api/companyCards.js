@@ -26,7 +26,7 @@ export function getCompanyReviews(companyId, { page = 1, size = 20 } = {}) {
 }
 
 // 회사 팔로워 GET /companies/{companyId}/followers (#951). 줄 { companyId, companyName, industry, regionName, following, followedAt, latestPostTitle }.
-// sort는 보내지 않는다 (서버 기본 정렬, 정렬 값은 01.6에서 지은에게 확인).
+// sort는 보내지 않는다 (서버 기본 recent = 팔로우한 시각 최근순, 07 「회사 팔로워 목록」).
 export function getFollowers(companyId, { page = 1, size = 20 } = {}) {
   return http.get(`/companies/${companyId}/followers`, { params: { page, size } })
 }
