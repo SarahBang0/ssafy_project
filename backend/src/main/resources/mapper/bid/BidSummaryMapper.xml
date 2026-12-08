@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.bid.mapper.BidSummaryMapper">
+
+  <select id="exists" resultType="boolean">
+    SELECT EXISTS (SELECT 1 FROM bid_summary WHERE bid_no = #{bidNo} AND bid_ord = #{bidOrd})
+  </select>
+
+  <!-- 먼저 저장된 행이 남는다. ON DUPLICATE KEY UPDATE는 연결 설정에 따라 반환 값이 1로 와서 쓰지 않고,
+       중복이면 0을 돌려주는 INSERT IGNORE를 쓴다 (넣는 값은 서비스가 검사한 3줄뿐). -->
+  <insert id="insertIgnore">
+    INSERT IGNORE INTO bid_summary (bid_no, bid_ord, lines_json, made_at)
+    VALUES (#{bidNo}, #{bidOrd}, #{linesJson}, #{madeAt})
+  </insert>
+</mapper>

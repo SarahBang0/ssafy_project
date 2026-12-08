@@ -81,7 +81,52 @@ public class AiClient {
   /** FR-AI-02.3: POST /summary. */
   public AiSummary summary(
       String bidNo, String bidOrd, com.ssafy.bidalarm.bid.domain.BidSummaryInput input) {
-    throw new UnsupportedOperationException("FR-AI-02.3 미구현");
+    if (isBlank(properties.baseUrl()) || isBlank(properties.internalKey())) {
+      log.warn("AI 서버 설정이 비어 있어요");
+      throw new AiCallException(AiErrorCode.AI_UNAVAILABLE);
+    }
+    Map<String, Object> fields = new LinkedHashMap<>();
+    fields.put("qualification", input.qualification());
+    fields.put("amount", input.amount());
+    fields.put("amountText", input.amountText());
+    fields.put("evaluation", input.evaluation());
+    fields.put("schedule", input.schedule());
+    fields.put("closeText", input.closeText());
+    Map<String, Object> payload = new LinkedHashMap<>();
+    payload.put("bidNo", bidNo);
+    payload.put("bidOrd", bidOrd);
+    payload.put("fields", fields);
+    Response response = post("/summary", payload);
+    int status = response.status();
+    if (status / 100 == 2) {
+      return parseSummary(response.body());
+    }
+    throw failure(status, response.body());
+  }
+
+  private AiSummary parseSummary(byte[] body) {
+    try {
+      JsonNode root = objectMapper.readTree(body);
+      JsonNode lines = root == null ? null : root.get("lines");
+      if (lines == null || !lines.isArray()) {
+        return malformedSummary();
+      }
+      List<String> list = new ArrayList<>();
+      for (JsonNode line : lines) {
+        if (!line.isTextual()) {
+          return malformedSummary();
+        }
+        list.add(line.asText());
+      }
+      return new AiSummary(list);
+    } catch (IOException e) {
+      return malformedSummary();
+    }
+  }
+
+  private static AiSummary malformedSummary() {
+    log.warn("AI 서버 응답 형식이 올바르지 않아요");
+    throw new AiCallException(AiErrorCode.AI_FAILED);
   }
 
   private record Response(int status, byte[] body) {}
