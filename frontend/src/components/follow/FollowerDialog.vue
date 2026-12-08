@@ -1,6 +1,7 @@
 <script setup>
 // 팔로워 창 (와이어프레임 D8): 「팔로워 N」 + 스크롤되는 회사 목록. 회사명을 누르면 그 회사 화면으로 간다.
-// 목록은 아직 API가 없어 목 데이터다 (api/companyCards.js).
+// 목록은 아직 API가 없어 목 데이터다 (api/companyCards.js). 회사 화면에서만 열리므로,
+// 가짜 데이터를 끈 배포(utils/mockMode.js)에서는 회사 화면과 함께 열 길이 없다.
 import { ref, watch } from 'vue'
 
 import { getFollowers } from '@/api/companyCards'

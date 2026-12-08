@@ -13,11 +13,13 @@ import UiBack from '@/components/ui/UiBack.vue'
 import UiChip from '@/components/ui/UiChip.vue'
 import UiEmpty from '@/components/ui/UiEmpty.vue'
 import UiMockNote from '@/components/ui/UiMockNote.vue'
+import UiNotReady from '@/components/ui/UiNotReady.vue'
 import UiStars from '@/components/ui/UiStars.vue'
 import UiStatGrid from '@/components/ui/UiStatGrid.vue'
 import UiTabs from '@/components/ui/UiTabs.vue'
 import { useAuthStore } from '@/stores/auth'
 import { formatExactTime, formatRelativeTime } from '@/utils/dateText'
+import { USE_MOCK } from '@/utils/mockMode'
 import { POST_CATEGORIES } from '@/utils/postCategories'
 import { reviewScore } from '@/utils/reviewText'
 
@@ -61,7 +63,8 @@ watch(
       router.replace('/company')
       return
     }
-    if (company.value?.companyId !== id) load(id)
+    // 가짜 데이터를 끈 배포에서는 「준비 중입니다」만 보인다 (utils/mockMode.js)
+    if (USE_MOCK && company.value?.companyId !== id) load(id)
   },
   { immediate: true },
 )
@@ -92,7 +95,8 @@ const categoryLabel = (value) => POST_CATEGORIES.find((item) => item.value === v
   <PageBody>
     <UiBack fallback="/posts" />
 
-    <div v-if="!company" role="status">
+    <UiNotReady v-if="!USE_MOCK" />
+    <div v-else-if="!company" role="status">
       <span class="d-sr-only">회사 정보를 불러오는 중입니다</span>
     </div>
 
