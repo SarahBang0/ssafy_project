@@ -6,12 +6,14 @@ import SearchResultList from '@/components/SearchResultList.vue'
 
 // FR-BID-02.14 결과 목록 (체크리스트 1~9, 10번은 사람이 화면으로 확인).
 // 하트(찜) 동작은 FR-WATCH-01.7이 SearchResultList.watch.spec.js에서 본다.
+// FR-BID-02.22(12/08)에서 고친 것 (구조·문구만): 카드 → 줄(.bid-card → .bid-row), 칩 .v-chip → .ui-chip,
+// 「등록공고」 칩이 없어져 [3]의 칩 목록이 빈 배열, 빈·쪽 초과·로딩 문구는 하십시오체. 개수·순서·이벤트 기대값은 그대로다.
 
 const NOW = new Date('2026-12-03T10:00:00+09:00')
 const ERROR_TEXT = '공고를 불러오지 못했어요'
 const RETRY_TEXT = '다시 시도'
-const EMPTY_TEXT = '조건에 맞는 공고가 없어요'
-const PAST_END_TEXT = '이 쪽에는 공고가 없어요'
+const EMPTY_TEXT = '조건에 맞는 공고가 없습니다'
+const PAST_END_TEXT = '이 쪽에는 공고가 없습니다'
 const RESET_TEXT = '필터 초기화'
 const FIRST_PAGE_TEXT = '첫 쪽으로'
 
@@ -83,9 +85,9 @@ describe('SearchResultList', () => {
       totalCount: 1,
     })
 
-    const chips = w.findAll('.v-chip').map((chip) => chip.text())
+    const chips = w.findAll('.ui-chip').map((chip) => chip.text())
     expect(chips).toContain('마감')
-    const card = w.find('.bid-card')
+    const card = w.find('.bid-row')
     expect(card.classes().join(' ')).not.toMatch(/opacity|disabled|dim|faded/)
     expect(card.attributes('style') ?? '').not.toContain('opacity')
     expect(card.element.closest('[style*="opacity"]')).toBeNull()
@@ -94,8 +96,8 @@ describe('SearchResultList', () => {
   it('[3] closeAt null → D-day 배지 없음, 「마감일 미정」', () => {
     const w = mountList({ items: [bid(1, { closeAt: null })], totalCount: 1 })
 
-    const chips = w.findAll('.v-chip').map((chip) => chip.text())
-    expect(chips).toEqual(['등록공고'])
+    const chips = w.findAll('.ui-chip').map((chip) => chip.text())
+    expect(chips).toEqual([])
     expect(chips.some((c) => /^D-|^마감$/.test(c))).toBe(false)
     expect(w.text()).toContain('마감일 미정')
   })
@@ -106,7 +108,7 @@ describe('SearchResultList', () => {
       totalCount: 3,
     })
 
-    expect(w.findAll('.bid-card')).toHaveLength(3)
+    expect(w.findAll('.bid-row')).toHaveLength(3)
     expect(w.text()).not.toContain('취소됨')
   })
 
@@ -118,7 +120,7 @@ describe('SearchResultList', () => {
     const w = mountList(props)
 
     expect(w.findAll('.bid-card-skeleton')).toHaveLength(4)
-    expect(w.find('.bid-card').exists()).toBe(false)
+    expect(w.find('.bid-row').exists()).toBe(false)
     for (const text of [EMPTY_TEXT, PAST_END_TEXT, ERROR_TEXT]) {
       expect(w.text()).not.toContain(text)
     }
@@ -126,7 +128,7 @@ describe('SearchResultList', () => {
 
     const statuses = w.findAll('[role="status"]')
     expect(statuses).toHaveLength(1)
-    expect(statuses[0].text()).toBe('공고를 불러오는 중이에요')
+    expect(statuses[0].text()).toBe('공고를 불러오는 중입니다')
     expect(statuses[0].element.closest('[aria-hidden="true"]')).toBeNull()
     expect(w.findAll('[role="alert"]')).toHaveLength(0)
     expect(w.findAll('[aria-live]')).toHaveLength(0)
@@ -185,7 +187,7 @@ describe('SearchResultList', () => {
 
     expect(w.text()).toContain(ERROR_TEXT)
     expect(w.findAll('[role="alert"]')).toHaveLength(1)
-    expect(w.find('.bid-card').exists()).toBe(false)
+    expect(w.find('.bid-row').exists()).toBe(false)
     expect(w.find('.bid-card-skeleton').exists()).toBe(false)
     expect(w.text()).not.toContain(EMPTY_TEXT)
     expect(emittedNames(w)).toEqual([])
@@ -209,6 +211,6 @@ describe('SearchResultList', () => {
     const w = mountList({ status: 'error', items: [bid(1)], totalCount: 1 })
 
     expect(w.text()).toContain(ERROR_TEXT)
-    expect(w.find('.bid-card').exists()).toBe(false)
+    expect(w.find('.bid-row').exists()).toBe(false)
   })
 })

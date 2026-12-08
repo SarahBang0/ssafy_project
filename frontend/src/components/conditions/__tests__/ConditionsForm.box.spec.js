@@ -1,3 +1,4 @@
+// FR-USER-03.15(12/08): 회사 프로필 · 맞춤 조건 입력 화면 문구를 하십시오체로 바꿔(「~어요」→「~습니다」) 기대 글자만 고쳤다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -137,14 +138,14 @@ describe('ConditionsForm 박스 모드 (FR-MATCH-01.22)', () => {
     w.unmount()
   })
 
-  it('[5] 403 FORBIDDEN이면 버튼 위에 「대표만 수정할 수 있어요」가 보이고 saved는 없다', async () => {
+  it('[5] 403 FORBIDDEN이면 버튼 위에 「대표만 수정할 수 있습니다」가 보이고 saved는 없다', async () => {
     vi.mocked(saveConditions).mockRejectedValue(new ApiError({ code: 'FORBIDDEN', status: 403 }))
     const w = mountForm()
 
     await saveButton(w).trigger('click')
     await flushPromises()
 
-    expect(w.find('form [role="alert"]').text()).toBe('대표만 수정할 수 있어요')
+    expect(w.find('form [role="alert"]').text()).toBe('대표만 수정할 수 있습니다')
     expect(w.emitted('saved')).toBeUndefined()
     expect(push).not.toHaveBeenCalled()
     w.unmount()

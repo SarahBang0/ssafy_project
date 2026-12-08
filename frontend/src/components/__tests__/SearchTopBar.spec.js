@@ -22,11 +22,12 @@ function pill(wrapper) {
 }
 
 describe('SearchTopBar', () => {
-  it('제목 h1은 「공고 검색」이다', () => {
+  // FR-BID-02.22(12/08): 확정 시안 B1 제목이 「전체 공고」로 바뀌어 기대 글자만 고쳤다
+  it('제목 h1은 「전체 공고」이다', () => {
     const headings = mountBar().findAll('h1')
 
     expect(headings).toHaveLength(1)
-    expect(headings[0].text()).toBe('공고 검색')
+    expect(headings[0].text()).toBe('전체 공고')
   })
 
   describe('기준 시각', () => {

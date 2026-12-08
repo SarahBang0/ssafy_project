@@ -26,6 +26,10 @@
     SELECT password_hash FROM member WHERE id = #{id} AND status = 'ACTIVE'
   </select>
 
+  <select id="findActiveEmailById" resultType="string">
+    SELECT email FROM member WHERE id = #{id} AND status = 'ACTIVE'
+  </select>
+
   <update id="updatePasswordHash">
     UPDATE member SET password_hash = #{passwordHash} WHERE id = #{id} AND status = 'ACTIVE'
   </update>

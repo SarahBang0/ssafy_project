@@ -1,5 +1,5 @@
-// 자격 검사 목 데이터 (api/qualification.js). 실제 판정이 아니다.
-// 판정은 BID.md FR-BID-06.4·서버 #938 응답 모양(이유의 required·missing은 면허 코드 글자 목록), AI 설명은 06.6~06.8(내 질문 조회에 task·items·citations·notice·docNotice) 모양이다.
+// 자격 검사 테스트용 응답 (서버 06.4 BidQualificationController 예시 · 06.7·06.8 내 질문 조회 모양).
+// 예전 api/mocks/qualification.js의 값을 테스트로 옮겼다 (06.10에서 가짜 데이터 파일을 걷어 냄).
 const reason = (code, values = {}) => ({
   code,
   groupNo: null,
@@ -10,7 +10,7 @@ const reason = (code, values = {}) => ({
   ...values,
 })
 
-export const MOCK_QUALIFICATION = {
+export const QUALIFICATION = {
   bidNoticeNo: 'R26BK01773383',
   bidNoticeOrd: '000',
   canceled: false,
@@ -30,11 +30,9 @@ export const MOCK_QUALIFICATION = {
   collectedAt: '2026-12-07T10:00:00+09:00',
 }
 
-// POST /api/bids/{bidNo}/qualification/explain → 202
-export const MOCK_EXPLAIN_ACCEPTED = { questionId: 9001, status: 'PENDING' }
+export const EXPLAIN_ACCEPTED = { questionId: 9001, status: 'PENDING' }
 
-// GET /api/ai/questions/{questionId} (task=QUALIFICATION, DONE)
-export const MOCK_EXPLAIN_DONE = {
+export const EXPLAIN_DONE = {
   questionId: 9001,
   task: 'QUALIFICATION',
   status: 'DONE',

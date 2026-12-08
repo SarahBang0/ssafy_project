@@ -245,14 +245,14 @@ CREATE TABLE IF NOT EXISTS plan_checklist_item (
 CREATE TABLE IF NOT EXISTS post (
     id         BIGINT       NOT NULL AUTO_INCREMENT,
     member_id  BIGINT       NOT NULL,
-    category   VARCHAR(20)  NOT NULL COMMENT 'FREE 자유 / QUESTION 질문 / BID_TALK 공고 이야기',
+    category   VARCHAR(20)  NOT NULL COMMENT 'QUESTION 질문 / INFO 정보 공유 / BID_REVIEW 입찰 후기 / FREE 자유',
     title      VARCHAR(100) NOT NULL,
     content    TEXT         NOT NULL,
     created_at DATETIME     NOT NULL,
     updated_at DATETIME     NOT NULL,
     PRIMARY KEY (id),
     CONSTRAINT fk_post_member FOREIGN KEY (member_id) REFERENCES member (id),
-    CONSTRAINT ck_post_category CHECK (category IN ('FREE', 'QUESTION', 'BID_TALK')),
+    CONSTRAINT ck_post_category CHECK (category IN ('QUESTION', 'INFO', 'BID_REVIEW', 'FREE')),
     KEY idx_post_created_at (created_at, id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 

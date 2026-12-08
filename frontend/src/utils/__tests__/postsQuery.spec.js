@@ -13,6 +13,13 @@ describe('FR-BOARD-02.5 postsQuery', () => {
     expect(parsePostsQuery({}).category).toBeUndefined()
   })
 
+  it('[01.13] 새 값 INFO·BID_REVIEW는 그대로 쓰고, 옛 값 BID_TALK은 없는 것(전체)이다', () => {
+    expect(parsePostsQuery({ category: 'INFO' }).category).toBe('INFO')
+    expect(parsePostsQuery({ category: 'BID_REVIEW' }).category).toBe('BID_REVIEW')
+    expect(parsePostsQuery({ category: 'FREE' }).category).toBe('FREE')
+    expect(parsePostsQuery({ category: 'BID_TALK' }).category).toBeUndefined()
+  })
+
   it('[3][4] 검색어는 trim하고, 비거나 100자를 넘으면 없는 것이다 (100자는 그대로)', () => {
     expect(parsePostsQuery({ keyword: '  시스템 구축 ' }).keyword).toBe('시스템 구축')
     expect(parsePostsQuery({ keyword: '   ' }).keyword).toBeUndefined()
