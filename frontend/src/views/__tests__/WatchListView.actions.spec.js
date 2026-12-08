@@ -1,3 +1,4 @@
+// FR-MYPAGE-01.8(12/08): 확정 시안 C2 · C3에 맞춰 문구만 고쳤다 (「입찰 과정 보드」→「입찰 진행 보드」, 「마감 가까운 순 · N건」→「찜한 공고 N건」, 「~어요」→하십시오체). 동작 기대값은 그대로.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { h } from 'vue'
@@ -21,7 +22,7 @@ vi.mock('@/api/watches', () => ({
 }))
 
 const COLLECTED_AT = '2026-12-03T10:00:00+09:00'
-const CONFIRM_MESSAGE = '찜을 해제하면 메모와 준비 체크리스트도 함께 지워져요'
+const CONFIRM_MESSAGE = '찜을 해제하면 메모와 준비 체크리스트도 함께 지워집니다'
 const UNWATCH_FAILED = '찜을 해제하지 못했어요'
 const WATCH_GONE = '찜이 해제된 공고예요'
 
@@ -309,7 +310,7 @@ describe('WatchListView 카드 동작 (FR-WATCH-03.8)', () => {
       await answer(1, body({ items: [watchItem(1), watchItem(3)], totalCount: 2 }))
 
       expect(cardTitles()).toEqual(['찜한 공고 1', '찜한 공고 3'])
-      expect(wrapper.text()).toContain('마감 가까운 순 · 2건')
+      expect(wrapper.text()).toContain('찜한 공고 2건')
     })
 
     it('[4] 사전규격 카드에서 「해제」를 누르면 unwatchPreSpec(사전규격번호)를 한 번 부른다', async () => {

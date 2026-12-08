@@ -71,15 +71,17 @@ afterEach(async () => {
   await setWidth(originalWidth)
 })
 
-describe('FR-MYPAGE-01.5 AppHeader 1단계 구조', () => {
-  it('[1] 로그인 PC: 로고 · 「맞춤 공고」 · 「입찰 관리」 · 「회사 설정」 · 「커뮤니티」 · 돋보기 · 알림 · 계정 순서로 이것만 있다', async () => {
+// FR-MYPAGE-01.6 (D-94 1절, 확정 시안 277:4178): 메뉴 이름 · 주소(공고 → /bids) · 로그인 전 메뉴 4개 · 계정 버튼 모양 · 서랍 네 묶음 · 강조 모양이 바뀌어 고침.
+// ▾ 없음(패널 없음) · 소제목은 눌리지 않음 · 같은 화면 눌러도 서랍 닫힘 · 줄바꿈 · 강조 주소 범위는 그대로 확인한다.
+describe('FR-MYPAGE-01.5 AppHeader 구조 (FR-MYPAGE-01.6 확정 구조)', () => {
+  it('[1] 로그인 PC: 로고 · 「공고」 · 「입찰 관리」 · 「우리 회사」 · 「커뮤니티」 · 돋보기 · 알림 · 계정 순서로 이것만 있다', async () => {
     await mountApp({ path: '/' })
 
     expect(headerControls()).toEqual([
       '입찰떡',
-      '맞춤 공고',
+      '공고',
       '입찰 관리',
-      '회사 설정',
+      '우리 회사',
       '커뮤니티',
       '공고 검색',
       '알림', // FR-NOTI-02: 돋보기와 계정 사이 (D-80 6번)
@@ -87,50 +89,55 @@ describe('FR-MYPAGE-01.5 AppHeader 1단계 구조', () => {
     ])
   })
 
-  it('[1] 로그인 PC: 글자 메뉴 주소는 /recommended · /me · /company · /posts이고 ▾(펼침 표시)는 그리지 않는다', async () => {
+  it('[1] 로그인 PC: 글자 메뉴 주소는 /bids · /me · /company · /posts이고 ▾(펼침 표시)는 그리지 않는다', async () => {
     await mountApp({ path: '/' })
 
     const links = header().findAll('nav a')
-    expect(links.map((a) => a.attributes('href'))).toEqual([
-      '/recommended',
-      '/me',
-      '/company',
-      '/posts',
-    ])
-    expect(header().find('.mdi-menu-down').exists()).toBe(false)
+    expect(links.map((a) => a.attributes('href'))).toEqual(['/bids', '/me', '/company', '/posts'])
+    expect(header().find('nav .mdi-menu-down').exists()).toBe(false)
+    expect(header().find('nav .mdi-chevron-down').exists()).toBe(false)
     expect(header().text()).not.toMatch(/[▾▼]/)
     expect(header().find('nav [aria-expanded]').exists()).toBe(false)
   })
 
-  it('[1] 로그인 PC: 「공고 검색」·「내 찜」·「입찰 과정 보드」 글자 메뉴와 「<회사명> · 내 메뉴」 버튼은 없다', async () => {
+  it('[1] 로그인 PC: 「공고 검색」·「내 찜」·「입찰 진행 보드」 글자 메뉴와 「<회사명> · 내 메뉴」 버튼은 없다', async () => {
     await mountApp({ path: '/' })
 
     const text = header().text()
-    expect(header().find('a[href="/bids"]').exists()).toBe(false)
-    for (const gone of ['내 찜', '입찰 과정 보드', '내 메뉴', '한빛소프트']) {
+    expect(
+      header()
+        .findAll('a[href="/bids"]')
+        .map((a) => a.text()),
+    ).toEqual(['공고'])
+    for (const gone of ['공고 검색', '내 찜', '입찰 진행 보드', '내 메뉴', '한빛소프트']) {
       expect(text).not.toContain(gone)
     }
   })
 
-  it('[1] 로그인 PC: 계정 버튼은 글자 없는 아이콘이고 접근 이름과 툴팁이 「내 계정」이다', async () => {
+  it('[1] 로그인 PC: 계정 버튼은 글자 없는 아이콘(사람 + ▾ 상자)이고 접근 이름과 툴팁이 「내 계정」이다', async () => {
     await mountApp({ path: '/' })
 
     const account = header().find('button[aria-label="내 계정"]')
     expect(account.exists()).toBe(true)
     expect(account.attributes('title')).toBe('내 계정')
     expect(account.text()).toBe('')
-    expect(account.find('.mdi-account-circle-outline').exists()).toBe(true)
+    expect(account.find('.mdi-account-outline').exists()).toBe(true)
+    expect(account.find('.mdi-chevron-down').exists()).toBe(true)
   })
 
-  it('[3] 비로그인 PC: 로고 · 「커뮤니티」 · 돋보기 · 로그인 · 회원가입 순서이고 글자 메뉴는 「커뮤니티」 하나다', async () => {
+  it('[3] 비로그인 PC: 로고 · 메뉴 4개 · 돋보기 · 로그인 · 회원가입 순서다', async () => {
     await mountApp({ path: '/', restore: 'guest' })
 
-    expect(headerControls()).toEqual(['입찰떡', '커뮤니티', '공고 검색', '로그인', '회원가입'])
-    expect(
-      header()
-        .findAll('nav a')
-        .map((a) => a.text()),
-    ).toEqual(['커뮤니티'])
+    expect(headerControls()).toEqual([
+      '입찰떡',
+      '공고',
+      '입찰 관리',
+      '우리 회사',
+      '커뮤니티',
+      '공고 검색',
+      '로그인',
+      '회원가입',
+    ])
   })
 
   it('[5] 로그인 360: 헤더에는 로고 · 돋보기 · 알림 · ☰만 있다', async () => {
@@ -139,41 +146,47 @@ describe('FR-MYPAGE-01.5 AppHeader 1단계 구조', () => {
     expect(headerControls()).toEqual(['입찰떡', '공고 검색', '알림', '메뉴 열기'])
   })
 
-  it('[5] 로그인 360: 서랍은 소제목 3묶음 · 소제목 없는 「커뮤니티」 · 「내 계정」이 이 순서이고 항목 주소가 맞다', async () => {
+  it('[5] 로그인 360: 서랍은 소제목 4묶음 · 「내 계정」이 이 순서이고 항목 주소가 맞다', async () => {
     await mountApp({ path: '/', width: 360 })
     await wrapper.find('[aria-label="메뉴 열기"]').trigger('click')
     await flushPromises()
 
     expect(drawerOutline(drawer())).toEqual([
-      { kind: 'subheader', text: '맞춤 공고' },
-      { kind: 'item', text: '입찰 공고' },
-      { kind: 'item', text: '사전규격' },
+      { kind: 'subheader', text: '공고' },
+      { kind: 'item', text: '전체 공고' },
+      { kind: 'item', text: '맞춤 공고' },
       { kind: 'subheader', text: '입찰 관리' },
-      { kind: 'item', text: '요약' },
+      { kind: 'item', text: '입찰 현황' },
       { kind: 'item', text: '찜한 공고' },
-      { kind: 'item', text: '입찰 과정 보드' },
-      { kind: 'subheader', text: '회사 설정' },
+      { kind: 'item', text: '입찰 진행 보드' },
+      { kind: 'subheader', text: '우리 회사' },
       { kind: 'item', text: '회사 프로필' },
       { kind: 'item', text: '맞춤 조건' },
-      { kind: 'divider' },
-      { kind: 'item', text: '커뮤니티' },
+      { kind: 'item', text: '관심 기업' },
+      { kind: 'subheader', text: '커뮤니티' },
+      { kind: 'item', text: '게시판' },
+      { kind: 'item', text: '기관 리뷰' },
       { kind: 'divider' },
       { kind: 'subheader', text: '내 계정' },
-      { kind: 'item', text: '내 정보 수정' },
+      { kind: 'item', text: '알림' },
+      { kind: 'item', text: '내 정보' },
       { kind: 'item', text: '로그아웃' },
     ])
     const hrefs = drawer()
       .findAll('a')
       .map((a) => a.attributes('href'))
     expect(hrefs).toEqual([
+      '/bids',
       '/recommended',
-      '/recommended/pre-specs',
       '/me',
       '/me/watches',
       '/plans',
       '/company',
       '/company/conditions',
+      '/me/follows',
       '/posts',
+      '/posts?tab=reviews',
+      '/me/notifications',
       '/me/account',
     ])
   })
@@ -185,9 +198,10 @@ describe('FR-MYPAGE-01.5 AppHeader 1단계 구조', () => {
 
     const subheaders = drawer().findAll('.v-list-subheader')
     expect(subheaders.map((s) => s.text())).toEqual([
-      '맞춤 공고',
+      '공고',
       '입찰 관리',
-      '회사 설정',
+      '우리 회사',
+      '커뮤니티',
       '내 계정',
     ])
     for (const subheader of subheaders) {
@@ -223,14 +237,27 @@ describe('FR-MYPAGE-01.5 AppHeader 1단계 구조', () => {
     expect(lines.every((line) => line.classes().includes('text-break'))).toBe(true)
   })
 
-  it('[5] 비로그인 360: 서랍에는 「커뮤니티」 · 「로그인」 · 「회원가입」만 있다', async () => {
+  it('[5] 비로그인 360: 서랍에는 네 묶음 · 「로그인」 · 「회원가입」만 있다', async () => {
     await mountApp({ path: '/', width: 360, restore: 'guest' })
     expect(headerControls()).toEqual(['입찰떡', '공고 검색', '메뉴 열기'])
     await wrapper.find('[aria-label="메뉴 열기"]').trigger('click')
     await flushPromises()
 
     expect(drawerOutline(drawer())).toEqual([
-      { kind: 'item', text: '커뮤니티' },
+      { kind: 'subheader', text: '공고' },
+      { kind: 'item', text: '전체 공고' },
+      { kind: 'item', text: '맞춤 공고' },
+      { kind: 'subheader', text: '입찰 관리' },
+      { kind: 'item', text: '입찰 현황' },
+      { kind: 'item', text: '찜한 공고' },
+      { kind: 'item', text: '입찰 진행 보드' },
+      { kind: 'subheader', text: '우리 회사' },
+      { kind: 'item', text: '회사 프로필' },
+      { kind: 'item', text: '맞춤 조건' },
+      { kind: 'item', text: '관심 기업' },
+      { kind: 'subheader', text: '커뮤니티' },
+      { kind: 'item', text: '게시판' },
+      { kind: 'item', text: '기관 리뷰' },
       { kind: 'divider' },
       { kind: 'item', text: '로그인' },
       { kind: 'item', text: '회원가입' },
@@ -238,37 +265,40 @@ describe('FR-MYPAGE-01.5 AppHeader 1단계 구조', () => {
   })
 })
 
-describe('FR-MYPAGE-01.5 현재 화면 강조 (묶음 기준)', () => {
-  const titles = ['맞춤 공고', '입찰 관리', '회사 설정']
+// FR-MYPAGE-01.6: 메뉴 이름(공고 · 우리 회사)과 강조 모양(밑줄 → 아래 굵은 선)이 바뀌고, 「공고」 묶음에 /bids가 들어와 표를 고침
+describe('FR-MYPAGE-01.5 현재 화면 강조 (묶음 기준, FR-MYPAGE-01.6)', () => {
+  const titles = ['공고', '입찰 관리', '우리 회사']
   const link = (title) =>
     header()
       .findAll('nav a')
       .find((a) => a.text() === title)
 
   it.each([
-    ['/recommended', '맞춤 공고'],
-    ['/recommended/pre-specs', '맞춤 공고'],
+    ['/bids', '공고'],
+    ['/bids/R25BK00000001', '공고'],
+    ['/recommended', '공고'],
+    ['/recommended/pre-specs', '공고'],
     ['/me', '입찰 관리'],
     ['/me/watches', '입찰 관리'],
     ['/plans', '입찰 관리'],
     ['/plans/1', '입찰 관리'],
-    ['/company', '회사 설정'],
-    ['/company/conditions', '회사 설정'],
+    ['/company', '우리 회사'],
+    ['/company/conditions', '우리 회사'],
+    ['/me/follows', '우리 회사'],
     ['/me/account', null],
-    ['/bids', null],
     ['/companyX', null],
     ['/members', null],
     ['/', null],
   ])('[6] %s → 강조: %s', async (path, current) => {
     await mountApp({ path })
 
-    // 메뉴마다 보이는 모양을 모아서 한 번에 비교한다. 강조는 굵게 + 밑줄, 묶음이라 aria-current는 page가 아니라 true
+    // 메뉴마다 보이는 모양을 모아서 한 번에 비교한다. 강조는 굵게 + 아래 굵은 선, 묶음이라 aria-current는 page가 아니라 true
     const seen = titles.map((title) => {
       const menu = link(title)
       return {
         title,
         bold: menu.classes().includes('font-weight-bold'),
-        underline: menu.classes().includes('text-decoration-underline'),
+        underline: menu.classes().includes('app-header__menu--current'),
         ariaCurrent: menu.attributes('aria-current'),
       }
     })
@@ -284,11 +314,11 @@ describe('FR-MYPAGE-01.5 현재 화면 강조 (묶음 기준)', () => {
 
   it('[6] 이동하면 강조가 따라 바뀐다 (/recommended → /company)', async () => {
     await mountApp({ path: '/recommended' })
-    expect(link('맞춤 공고').attributes('aria-current')).toBe('true')
+    expect(link('공고').attributes('aria-current')).toBe('true')
 
-    await link('회사 설정').trigger('click')
+    await link('우리 회사').trigger('click')
 
-    await vi.waitFor(() => expect(link('회사 설정').attributes('aria-current')).toBe('true'))
-    expect(link('맞춤 공고').attributes('aria-current')).toBeUndefined()
+    await vi.waitFor(() => expect(link('우리 회사').attributes('aria-current')).toBe('true'))
+    expect(link('공고').attributes('aria-current')).toBeUndefined()
   })
 })

@@ -1,3 +1,4 @@
+// FR-MATCH-01.26(12/08): 맞춤 공고가 카드에서 줄로 바뀌어 .bid-card → .bid-row (선택자만 고침)
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { RouterView } from 'vue-router'
@@ -81,7 +82,7 @@ async function mountAt(path) {
   await flushPromises()
 }
 
-const cards = () => wrapper.findAll('.bid-card')
+const cards = () => wrapper.findAll('.bid-row')
 const labelOf = (card) => heartOf(card).attributes('aria-label')
 
 async function press(card) {

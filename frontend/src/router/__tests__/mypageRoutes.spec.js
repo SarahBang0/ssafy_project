@@ -1,3 +1,5 @@
+// FR-MYPAGE-01.8(12/08): 확정 시안 C1에 맞춰 제목 · 문구 · 순서만 고쳤다 (「입찰 관리」→「입찰 현황」, 「찜한 공고 진행 · N건」→「찜한 공고 진행 N건」,
+// 「입찰 보드 열기 →」→「입찰 진행 보드 열기 ›」, 「찜한 공고 · 마감순」→「· 마감 임박순」, 「전체 보기 →」→「전체 보기 ›」, 찜한 공고 구역은 두 박스 뒤로). 부르는 값 · 링크 주소는 그대로.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { RouterView } from 'vue-router'
@@ -89,12 +91,12 @@ describe('FR-MYPAGE-01.1 마이페이지 화면 길', () => {
       expect(resolved.matched[0].components.default).toBe(MyPageSummaryView)
     })
 
-    it('[1] 열면 h1 「입찰 관리」 하나뿐이고 카드·「마이페이지」 글자는 없다', async () => {
+    it('[1] 열면 h1 「입찰 현황」 하나뿐이고 카드·「마이페이지」 글자는 없다', async () => {
       loggedIn()
 
       await mountRoute('/me')
 
-      expect(wrapper.findAll('h1').map((h) => h.text())).toEqual(['입찰 관리'])
+      expect(wrapper.findAll('h1').map((h) => h.text())).toEqual(['입찰 현황'])
       expect(wrapper.text()).not.toContain('마이페이지')
       expect(wrapper.findAll('.v-card')).toHaveLength(0)
     })

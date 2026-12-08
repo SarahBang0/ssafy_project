@@ -84,4 +84,18 @@ describe('FR-BID-05 변경 내역', () => {
 
     expect(rows()).toEqual(['변경된 내용이 없습니다'])
   })
+
+  it('취소된 공고(canceled)면 맨 위에 「취소된 공고입니다」 한 줄이 있고, 아니면 없다', async () => {
+    get.mockResolvedValue({ bidNoticeNo: 'R1', steps: [], collectedAt: null })
+    wrapper = mount(BidChanges, { props: { bidNo: 'R1', canceled: true } })
+    await flushPromises()
+
+    const line = wrapper.find('[data-testid="bid-changes-canceled"]')
+    expect(line.text()).toBe('취소된 공고입니다')
+    expect(wrapper.find('section').element.children[1]).toBe(line.element)
+    expect(rows()).toEqual(['변경된 내용이 없습니다'])
+
+    await wrapper.setProps({ canceled: false })
+    expect(wrapper.find('[data-testid="bid-changes-canceled"]').exists()).toBe(false)
+  })
 })

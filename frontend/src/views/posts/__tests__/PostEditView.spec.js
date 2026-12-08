@@ -323,7 +323,7 @@ describe('FR-BOARD-01.10 고치기 화면', () => {
     await mountPage()
     const replace = vi.spyOn(router, 'replace')
 
-    await chooseCategory('BID_TALK')
+    await chooseCategory('BID_REVIEW')
     await cancelButton().trigger('click')
     await vi.waitFor(() => expect(isOpen()).toBe(true))
     expect(dialog().textContent).toContain('쓰던 내용이 사라져요')
@@ -333,7 +333,7 @@ describe('FR-BOARD-01.10 고치기 화면', () => {
     await flushPromises()
     expect(isOpen()).toBe(false)
     expect(router.currentRoute.value.path).toBe('/posts/7/edit')
-    expect(wrapper.findComponent({ name: 'VSelect' }).props('modelValue')).toBe('BID_TALK')
+    expect(wrapper.findComponent({ name: 'VSelect' }).props('modelValue')).toBe('BID_REVIEW')
 
     await cancelButton().trigger('click')
     await vi.waitFor(() => expect(isOpen()).toBe(true))
