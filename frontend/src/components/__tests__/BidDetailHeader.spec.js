@@ -72,6 +72,16 @@ describe('BidDetailHeader', () => {
     expect(noAgency.find('.bid-detail-header__agency').exists()).toBe(false)
   })
 
+  it('changedAt이 있으면 「변경됨 MM/DD」 칩이 있고 null이면 없다 (FR-BID-05)', () => {
+    const header = (changedAt) =>
+      mount(BidDetailHeader, {
+        props: { bid: BID_DETAIL_MOCK, changedAt },
+        global: { plugins: [router] },
+      }).find('.bid-detail-header__changed')
+    expect(header('2026-12-03T10:00:00+09:00').text()).toBe('변경됨 12/03')
+    expect(header(null).exists()).toBe(false)
+  })
+
   it('기준 시각 칩은 「12월 3일 10:00 기준」이고 collectedAt이 null이면 없다', () => {
     expect(mountHeader().find('.bid-detail-header__collected').text()).toBe('12월 3일 10:00 기준')
     expect(mountHeader({ collectedAt: null }).find('.bid-detail-header__collected').exists()).toBe(
