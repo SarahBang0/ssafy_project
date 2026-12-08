@@ -137,3 +137,17 @@
 - 시도한 방법: 서버와 같은 48,226행을 시험용 MySQL에 넣고 한 가지씩 바꿔 쟀다. `EXPLAIN ANALYZE`에서 테이블 전체 읽기가 1.19초 중 0.75초였다. ① 메모리만 512MB → 분류 목록 1.2~3.0초가 약 0.3초, 검색도 빨라짐 ② 메모리는 그대로 두고 분류 인덱스만 추가 → 분류 목록은 0.2~0.9초로 줄었지만 검색의 목록 조회는 0.9~1.8초로 거의 그대로였고 테이블도 바꿔야 해서 버림.
 - 해결: 서버에서 `SET GLOBAL`로 먼저 늘려 효과를 확인한 뒤, `deploy/compose.yml`의 db `command`에 `--innodb-buffer-pool-size=512M`을 넣었다. 서버 메모리 3.7GB 중 쓸 수 있는 것이 2.3GB라 384MB를 더 써도 된다.
 - 배운 점 / 수치 변화: 배포 서버에서 분류 목록 3.4~4.1초 → 약 0.25초(늘린 직후 첫 번째만 2.3초), 마감 지난 공고 포함 검색 8.3~8.8초 → 0.5~0.7초. 코드와 테이블은 바꾸지 않았다. 같은 코드가 서버에서만 느리면 쿼리를 고치기 전에 데이터 크기와 DB 메모리 설정부터 비교한다.
+
+## 배포 서버에서 AI 질문·자격 설명이 모두 「답을 만들지 못했어요」인 문제 → GMS 키 만료와 앱의 HTTP/2 업그레이드 두 원인을 로그로 나눠 찾음 (2026-12-08, 방지은, BUG-1027)
+- 문제 상황: 12/08 v1.0 뒤 처음 develop을 서버에 올리고(AI 서버 첫 배포) 사이트에서 AI 질문 2번·자격 설명 3번을 했더니 모두 「답을 만들지 못했어요」였다. `ai_question` 5건이 모두 `FAILED`·`AI_FAILED`였다. 로컬 테스트는 모두 통과한 상태였다.
+- 원인: 두 가지가 겹쳤다. ① 앱의 `AiClientConfig`가 JDK `HttpClient`를 기본값(HTTP/2)으로 만들어, 평문 `http://ai:8000` 요청에 `Upgrade: h2c`·`Connection: Upgrade, HTTP2-Settings`를 붙였다. AI 서버 uvicorn(h11)은 `Unsupported upgrade request.`를 남기고 본문을 읽지 못해 400 `INVALID_INPUT`(`targetNo=-`)을 돌려줬다 (앱 로그 `AI 서버 요청 거절: status=400`). ② 서버 `.env`에 넣은 GMS 키가 만료돼 있었다 (`AuthenticationError`, GMS 응답 `Invalid or expired GMS key`).
+- 시도한 방법: AI 서버 안에서 HTTP/1.1로 직접 `/ask`를 불러 ①을 건너뛰고 안쪽만 봤다 → 500, 로그 `ask failed: AuthenticationError`. GMS `/chat/completions`를 서버와 PC에서 같은 키로 직접 불러 둘 다 401 → AWS 접근 차단이 아니라 키 문제로 좁혔다.
+- 해결: ② GMS 웹에서 새 키를 받아 서버 `.env`를 고치고 `docker compose up -d --no-build ai` → 직접 호출 200, 직접 `/ask`가 공고서 근거와 함께 답함. ① `AiClientConfig`만 `.version(HttpClient.Version.HTTP_1_1)`로 고정하고, 가짜 서버가 받은 헤더에 `Upgrade`가 없는지 보는 재현 테스트를 더함 (#1029, Red `af72e3b6`).
+- 배운 점 / 수치 변화: 재현 테스트 3개 `expected: null but was: "h2c"` → 통과, 백엔드 3,058 통과. 기존 `AiClientTest`도 진짜 HTTP 서버를 띄웠지만 JDK `HttpServer`는 Upgrade 헤더를 무시해 버그를 못 잡았다. runbook의 `curl` 확인도 HTTP/1.1이라 통과했다. 서로 다른 서버를 잇는 부분은 「받는 쪽과 같은 서버」로 한 번은 끝까지 돌려 본다. 실패가 겹치면 바깥(앱→AI 서버)과 안쪽(AI 서버→GMS)을 따로 불러 나눈다.
+
+## 첫 develop 배포에서 AI 서버 이미지가 안 만들어진 문제 → 실행 중인 옛 `deploy.sh`가 새 줄을 모르는 것이 원인, 두 번 돌려 해결 (2026-12-08, 방지은, -)
+- 문제 상황: 12/08 서버에서 `./deploy.sh develop`을 돌리자 빌드 뒤 `No such image: bidalarm-ai:latest`로 멈췄다. 앱 컨테이너는 바꾸는 중에 멈춰 사이트가 잠깐 꺼졌다.
+- 원인: `deploy.sh`는 1/4에서 `git checkout`으로 코드를 바꾸는데, 그때 실행 중인 것은 서버에 있던 v1.0 `deploy.sh`였다. v1.0에는 `docker compose build ai` 줄이 없어 AI 서버 이미지를 만들지 않은 채 `up --no-build`가 그 이미지를 찾았다.
+- 시도한 방법: 없음 (출력으로 바로 짐작하고 `git diff`로 v1.0과 develop의 `deploy.sh` 차이를 확인).
+- 해결: 이미 만든 앱부터 켜고(`docker compose up -d --no-build app nginx`) `./deploy.sh develop`을 한 번 더 돌렸다. 두 번째는 새 `deploy.sh`라 AI 서버를 빌드했고, 앱 이미지가 같아 앱은 다시 켜지지 않았다. runbook 10단계에 「`deploy.sh`가 바뀐 배포는 두 번」을 적었다.
+- 배운 점 / 수치 변화: 사이트가 꺼진 시간 약 2분. 스스로 코드를 바꾸는 스크립트는 바뀐 자기 자신을 그 실행에서 쓰지 않는다. 배포 스크립트가 바뀌는 릴리스는 미리 `git diff HEAD FETCH_HEAD -- deploy.sh`로 본다.
