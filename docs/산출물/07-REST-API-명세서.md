@@ -402,16 +402,18 @@
 
 | 요청 | 본문 | 성공 |
 |---|---|---|
-| `GET /api/members/me` | - | 200 `data`: 로그인 `member`와 같은 키 `{ id, name, email, role, companyId, companyName, admin }` |
+| `GET /api/members/me` | - | 200 `data`: 로그인 `member`의 키에 `hasPassword`(boolean, 비밀번호가 있으면 true)를 더한 `{ id, name, email, role, companyId, companyName, admin, hasPassword }`. 로그인·가입·재발급·이름 수정 응답에는 `hasPassword`가 없다 (USER-10.5) |
 | `PATCH /api/members/me` | `{ name }` (이름만 바꾼다. 1~50자, 앞뒤 공백 제거. `admin`을 넣어도 무시한다) | 200 `data`: 위와 같은 모양 (바뀐 이름) |
 | `PATCH /api/members/me/password` | `{ currentPassword, newPassword }` | 200 `data: null` + 새 Refresh 쿠키 (다른 기기의 Refresh는 모두 지워진다) |
-| `DELETE /api/members/me` | `{ password }` (Axios `http.delete(url, { data })`) | 200 `data: { rejoinableOn: "2027-01-02" }` + Refresh 쿠키 지우기 (Max-Age 0). `rejoinableOn`은 시각 없는 `yyyy-MM-dd`이고 탈퇴한 날짜(KST) + 30일이다 |
+| `DELETE /api/members/me` | `{ password }`, 비밀번호 없는 회원(구글 가입)은 `{ email }` (Axios `http.delete(url, { data })`) | 200 `data: { rejoinableOn: "2027-01-02" }` + Refresh 쿠키 지우기 (Max-Age 0). `rejoinableOn`은 시각 없는 `yyyy-MM-dd`이고 탈퇴한 날짜(KST) + 30일이다 |
 | `GET /api/members/me/rejoin-date` | - | 200 `data: { rejoinableOn: "2027-01-02" }`. 지금(오늘 KST) 탈퇴하면 다시 가입할 수 있는 날짜 (오늘 + 30일). 탈퇴 창에서 미리 보여 주는 용도이고 아무것도 바꾸지 않는다 |
 
 - 새 비밀번호 규칙은 가입과 같다 (8~64자, 영문·숫자, ASCII). 새 비밀번호 확인 칸은 프론트만 본다.
 - 에러:
   - 400 `INVALID_CURRENT_PASSWORD` 「현재 비밀번호가 맞지 않아요」: 비밀번호 변경의 현재 비밀번호, 탈퇴 비밀번호가 틀리거나 빌 때
   - 400 `INVALID_INPUT`: 이름 「이름은 1~50자로 입력해 주세요」 · 새 비밀번호 규칙 「비밀번호는 8~64자, 영문과 숫자를 포함해야 해요」 · 현재와 같음 「현재 비밀번호와 다른 비밀번호를 입력해 주세요」. 비밀번호 400은 새 규칙 → 현재 비밀번호 → 같음 순서의 첫 하나
+  - 400 `EMAIL_MISMATCH` 「가입한 이메일과 달라요」: 비밀번호 없는 회원의 탈퇴에서 `email`이 가입 이메일과 다르거나 비었거나 형식이 틀리거나 본문이 없을 때 (앞뒤 공백·대소문자는 무시, USER-10.5)
+  - 비밀번호 없는 회원의 비밀번호 변경은 새 비밀번호 규칙 검사 뒤 400 `INVALID_CURRENT_PASSWORD`이고 비밀번호는 NULL 그대로다. 비밀번호 있는 회원이 `email`만 보내 탈퇴하면 `INVALID_CURRENT_PASSWORD`
   - 401 `UNAUTHORIZED`: Access 없음·만료, 탈퇴한 회원
 - 탈퇴하면 회원 상태만 INACTIVE가 된다. 같은 이메일로 로그인 401, 탈퇴한 날짜(KST)부터 30일 동안 다시 가입 409. 30일이 지나면 매일 0시(KST)와 서버를 켤 때 실제로 지워지고, 그 뒤에는 같은 이메일로 다시 가입할 수 있다. 구글 연결 행도 이때 같이 지운다 (USER-10.3). 프론트는 탈퇴 성공 뒤 로그아웃 상태로 홈에 간다.
 
