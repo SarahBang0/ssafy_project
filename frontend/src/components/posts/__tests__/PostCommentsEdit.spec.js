@@ -1,3 +1,4 @@
+// FR-BOARD-02.7 (디자인 시안 v2): 커뮤니티 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -136,11 +137,11 @@ describe('FR-BOARD-04.12 내 댓글 고치기', () => {
     await button(1, '저장').trigger('click')
     await flushPromises()
 
-    expect(row(1).text()).toContain('댓글을 고치지 못했어요')
+    expect(row(1).text()).toContain('댓글을 고치지 못했습니다')
     expect(textarea().element.value).toBe('고친 본문')
   })
 
-  it('[5] 404 COMMENT_NOT_FOUND면 목록을 다시 불러 「이미 지워진 댓글이에요」를 보인다', async () => {
+  it('[5] 404 COMMENT_NOT_FOUND면 목록을 다시 불러 「이미 지워진 댓글입니다」를 보인다', async () => {
     get.mockResolvedValueOnce(pageBody([comment('처음 본문', 1)]))
     get.mockResolvedValueOnce(pageBody([]))
     put.mockRejectedValue(new ApiError({ code: 'COMMENT_NOT_FOUND', message: 'x', status: 404 }))
@@ -151,11 +152,11 @@ describe('FR-BOARD-04.12 내 댓글 고치기', () => {
     await flushPromises()
 
     expect(get).toHaveBeenCalledTimes(2)
-    expect(wrapper.text()).toContain('이미 지워진 댓글이에요')
+    expect(wrapper.text()).toContain('이미 지워진 댓글입니다')
     expect(row(1).exists()).toBe(false)
   })
 
-  it('[5] 다시 부른 목록이 404 POST_NOT_FOUND면 입력을 남기고 「이 글은 지워졌어요」를 보인다', async () => {
+  it('[5] 다시 부른 목록이 404 POST_NOT_FOUND면 입력을 남기고 「이 글은 지워졌습니다」를 보인다', async () => {
     get.mockResolvedValueOnce(pageBody([comment('처음 본문', 1)]))
     get.mockRejectedValueOnce(new ApiError({ code: 'POST_NOT_FOUND', message: 'x', status: 404 }))
     put.mockRejectedValue(new ApiError({ code: 'COMMENT_NOT_FOUND', message: 'x', status: 404 }))
@@ -165,7 +166,7 @@ describe('FR-BOARD-04.12 내 댓글 고치기', () => {
     await button(1, '저장').trigger('click')
     await flushPromises()
 
-    expect(row(1).text()).toContain('이 글은 지워졌어요')
+    expect(row(1).text()).toContain('이 글은 지워졌습니다')
     expect(textarea().element.value).toBe('고친 본문')
   })
 

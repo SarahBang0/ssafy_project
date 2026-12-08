@@ -45,7 +45,7 @@ const name = useId()
 }
 
 .star-input__label {
-  font-size: 0.8125rem;
+  font-size: var(--fs-meta);
   font-weight: 700;
 }
 

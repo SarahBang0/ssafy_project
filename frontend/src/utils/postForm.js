@@ -6,16 +6,16 @@ export const TITLE_MAX_LENGTH = 100
 export const CONTENT_MAX_LENGTH = 2000
 
 export const CATEGORY_MESSAGE = '분류를 선택해 주십시오'
-export const TITLE_LENGTH_MESSAGE = '제목은 1~100자로 입력해 주세요'
-export const TITLE_ONE_LINE_MESSAGE = '제목은 한 줄로 입력해 주세요'
-export const CONTENT_EMPTY_MESSAGE = '내용을 입력해 주세요'
-export const CONTENT_TOO_LONG_MESSAGE = '내용은 2,000자까지 쓸 수 있어요'
-export const TRY_LATER_MESSAGE = '잠시 후 다시 시도해 주세요'
+export const TITLE_LENGTH_MESSAGE = '제목은 1~100자로 입력해 주십시오'
+export const TITLE_ONE_LINE_MESSAGE = '제목은 한 줄로 입력해 주십시오'
+export const CONTENT_EMPTY_MESSAGE = '내용을 입력해 주십시오'
+export const CONTENT_TOO_LONG_MESSAGE = '내용은 2,000자까지 쓸 수 있습니다'
+export const TRY_LATER_MESSAGE = '잠시 후 다시 시도해 주십시오'
 
 // 서버 400 message → 칸. 서버 문구는 「카테고리」이고 화면 칸 이름은 「분류」라 화면 문구로 바꿔 보인다 (정한 것 10번).
 // 서버 문구를 바꿀 때는 함께 고친다. 여기에 없는 400 문구는 폼 위에 그대로 보인다.
 const SERVER_FIELD_BY_MESSAGE = {
-  '카테고리를 골라 주세요': { field: 'category', text: CATEGORY_MESSAGE },
+  '카테고리를 골라 주십시오': { field: 'category', text: CATEGORY_MESSAGE },
   [TITLE_LENGTH_MESSAGE]: { field: 'title', text: TITLE_LENGTH_MESSAGE },
   [TITLE_ONE_LINE_MESSAGE]: { field: 'title', text: TITLE_ONE_LINE_MESSAGE },
   [CONTENT_EMPTY_MESSAGE]: { field: 'content', text: CONTENT_EMPTY_MESSAGE },

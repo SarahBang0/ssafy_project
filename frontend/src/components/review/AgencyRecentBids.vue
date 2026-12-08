@@ -54,7 +54,7 @@ const changedBids = useChangedBids(() => props.bids)
   gap: 12px;
   padding: 12px 6px;
   border-bottom: 1px solid var(--line);
-  font-size: 0.875rem;
+  font-size: var(--fs-small);
 }
 
 .agency-recent__head {

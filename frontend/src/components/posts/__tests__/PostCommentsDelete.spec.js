@@ -1,3 +1,4 @@
+// FR-BOARD-02.7 (디자인 시안 v2): 커뮤니티 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DOMWrapper, flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -105,7 +106,7 @@ describe('FR-BOARD-04.13 내 댓글 지우기', () => {
     await mountComments()
     await openDelete(1)
 
-    expect(dialog().text()).toContain('댓글을 지울까요? 지우면 되돌릴 수 없어요.')
+    expect(dialog().text()).toContain('댓글을 지울까요? 지우면 되돌릴 수 없습니다.')
     expect(dialog().text().includes('답글이 있어서 「삭제된 댓글입니다」로 남아요')).toBe(appended)
     expect(del).not.toHaveBeenCalled()
   })
@@ -121,7 +122,7 @@ describe('FR-BOARD-04.13 내 댓글 지우기', () => {
     expect(del).toHaveBeenCalledTimes(1)
     expect(del).toHaveBeenCalledWith('/comments/1')
     expect(get).toHaveBeenCalledTimes(2)
-    expect(wrapper.text()).toContain('아직 댓글이 없어요')
+    expect(wrapper.text()).toContain('아직 댓글이 없습니다')
   })
 
   it('[5] 실패하면 창을 연 채 창 안에 문구를 보이고 댓글은 그대로다', async () => {
@@ -131,13 +132,13 @@ describe('FR-BOARD-04.13 내 댓글 지우기', () => {
     await openDelete(1)
     await confirm()
 
-    expect(dialog().text()).toContain('댓글을 지우지 못했어요')
+    expect(dialog().text()).toContain('댓글을 지우지 못했습니다')
     expect(wrapper.text()).toContain('내 댓글')
   })
 
   it.each([
-    ['목록을 다시 받으면', pageBody([]), '이미 지워진 댓글이에요'],
-    ['글까지 지워졌으면', 'POST_NOT_FOUND', '이 글은 지워졌어요'],
+    ['목록을 다시 받으면', pageBody([]), '이미 지워진 댓글입니다'],
+    ['글까지 지워졌으면', 'POST_NOT_FOUND', '이 글은 지워졌습니다'],
   ])('[6] 404 COMMENT_NOT_FOUND 뒤 %s 그 안내를 보인다', async (_label, second, text) => {
     get.mockResolvedValueOnce(pageBody([comment('내 댓글', 1)]))
     if (second === 'POST_NOT_FOUND') {

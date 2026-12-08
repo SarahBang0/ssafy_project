@@ -1,3 +1,4 @@
+// FR-BOARD-02.7 (디자인 시안 v2): 커뮤니티 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 
@@ -126,7 +127,7 @@ describe('FR-BOARD-04.9 댓글 쪽 줄', () => {
     await clickPage(2)
     await flushPromises()
 
-    expect(wrapper.find('[role="alert"]').text()).toBe('댓글을 불러오지 못했어요')
+    expect(wrapper.find('[role="alert"]').text()).toBe('댓글을 불러오지 못했습니다')
     expect(wrapper.find('h3').exists()).toBe(false)
     get.mockResolvedValueOnce(pageBody([comment('2쪽 댓글', 21)], 41, 2))
     await button('다시 시도')[0].trigger('click')
@@ -161,7 +162,7 @@ describe('FR-BOARD-04.9 댓글 쪽 줄', () => {
     await flushPromises()
 
     expect(get).toHaveBeenCalledTimes(3)
-    expect(wrapper.text()).toContain('아직 댓글이 없어요')
+    expect(wrapper.text()).toContain('아직 댓글이 없습니다')
     expect(compact(wrapper.find('h3').text())).toBe('댓글40')
   })
 

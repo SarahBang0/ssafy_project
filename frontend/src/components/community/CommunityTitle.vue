@@ -16,7 +16,7 @@ const { mdAndUp } = useDisplay()
 
 <template>
   <div class="d-flex align-center justify-space-between ga-2 mb-4">
-    <h1 class="community-title text-h5 font-weight-bold">{{ title }}</h1>
+    <h1 class="community-title">{{ title }}</h1>
     <v-btn
       v-if="!mdAndUp && showsWriteButton(route.name)"
       to="/posts/new"
@@ -32,6 +32,9 @@ const { mdAndUp } = useDisplay()
 <style scoped>
 .community-title {
   min-width: 0;
+  font-size: var(--fs-page-title);
+  font-weight: 700;
+  color: var(--ink);
   word-break: keep-all;
   overflow-wrap: anywhere;
 }

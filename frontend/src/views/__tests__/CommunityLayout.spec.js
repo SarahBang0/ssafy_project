@@ -60,12 +60,15 @@ describe('FR-BOARD-01.6 커뮤니티 틀', () => {
     await setWidth(originalWidth)
   })
 
-  it('[1][2] 960px 이상: 폭 200 LNB가 커뮤니티 → 게시판(전체·질문·정보 공유·입찰 후기·자유) → 기관 리뷰 → 글쓰기 → 이용 안내 순서로 있고 위쪽 탭은 없다', async () => {
+  // FR-BOARD-02.7 (디자인 시안 v2, D-95 2절): LNB 폭이 1440 기준 두 단계(--lnb-width 240 · 200)가 되어 style 폭 200 대신
+  // community-layout__side 상자 안에 LNB가 있는지 확인하고, 이용 안내 문구를 하십시오체(보여요 → 보입니다)로 고침. 순서 확인은 그대로다.
+  it('[1][2] 960px 이상: 폭 --lnb-width LNB가 커뮤니티 → 게시판(전체·질문·정보 공유·입찰 후기·자유) → 기관 리뷰 → 글쓰기 → 이용 안내 순서로 있고 위쪽 탭은 없다', async () => {
     await mountAt('/posts', 1280)
 
-    expect(lnb().element.closest('[style*="width: 200px"]')).not.toBeNull()
+    expect(lnb().element.closest('.community-layout__side')).not.toBeNull()
     expect(tabs().exists()).toBe(false)
-    const text = wrapper.text().replace(/\s+/g, ' ')
+    // 띠 설명(「…기관 리뷰를 확인합니다」)이 위에 생겨 순서는 LNB 상자 글자에서 본다
+    const text = wrapper.find('.community-layout__side').text().replace(/\s+/g, ' ')
     const order = [
       '커뮤니티',
       '게시판',
@@ -77,7 +80,7 @@ describe('FR-BOARD-01.6 커뮤니티 틀', () => {
       '기관 리뷰',
       '글쓰기',
       '이용 안내',
-      '글에는 회사명이 보여요',
+      '글에는 회사명이 보입니다',
     ].map((word) => text.indexOf(word))
     expect(order.every((at) => at >= 0)).toBe(true)
     expect(order).toEqual([...order].sort((a, b) => a - b))

@@ -110,9 +110,10 @@ const dateOf = (item) => formatExactTime(item.createdAt)?.slice(0, 10)
 
 <template>
   <div class="review-tab">
-    <h1 class="text-h5 font-weight-bold mb-4">기관 리뷰</h1>
+    <h1 class="review-tab__title mb-4">기관 리뷰</h1>
 
-    <form class="review-tab__search" role="search" @submit.prevent="search">
+    <!-- 디자인 시안 v2 D4 (FR-BOARD-02.7): 검색은 흰 상자(ui-card--lg) 안 한 줄 -->
+    <form class="review-tab__search ui-card ui-card--lg" role="search" @submit.prevent="search">
       <input
         v-model="text"
         type="search"
@@ -122,11 +123,11 @@ const dateOf = (item) => formatExactTime(item.createdAt)?.slice(0, 10)
         placeholder="기관명으로 검색"
         autocomplete="off"
       />
-      <UiButton type="submit" variant="primary">검색</UiButton>
+      <UiButton type="submit" variant="primary" class="review-tab__submit">검색</UiButton>
     </form>
 
     <div class="d-flex align-center justify-space-between ga-2 mt-4 mb-2">
-      <p v-if="result" class="text-body-2">
+      <p v-if="result" class="review-tab__count">
         {{ condition.keyword ? '검색 결과' : '전체' }}
         <strong>{{ result.totalCount.toLocaleString('ko-KR') }}</strong> 건
       </p>
@@ -153,7 +154,7 @@ const dateOf = (item) => formatExactTime(item.createdAt)?.slice(0, 10)
           <div class="review-tab__agency">
             <router-link
               :to="`/agencies/${encodeURIComponent(item.agencyCode)}`"
-              class="ui-link font-weight-bold"
+              class="ui-link review-tab__agency-name"
             >
               {{ item.agencyName }}
               <v-icon icon="mdi-chevron-right" size="16" aria-hidden="true" />
@@ -162,7 +163,7 @@ const dateOf = (item) => formatExactTime(item.createdAt)?.slice(0, 10)
           </div>
           <div class="review-tab__text">
             <p>{{ item.summaryLine }}</p>
-            <p class="text-caption ui-sub mt-1">
+            <p class="review-tab__meta ui-sub mt-1">
               <CompanyLink :author="item.author" />
               · {{ dateOf(item) }}
             </p>
@@ -182,22 +183,49 @@ const dateOf = (item) => formatExactTime(item.createdAt)?.slice(0, 10)
 </template>
 
 <style scoped>
+.review-tab__title {
+  font-size: var(--fs-page-title);
+  font-weight: 700;
+  color: var(--ink);
+}
+
 .review-tab__search {
   display: flex;
   gap: 8px;
-  padding: 14px;
-  border-radius: var(--radius-sm);
-  background: var(--bg);
+  padding: 15px;
+}
+
+.review-tab__submit {
+  height: var(--ctl-h) !important;
+}
+
+.review-tab__count {
+  font-size: var(--fs-small);
+  color: var(--sub);
+}
+
+.review-tab__count strong {
+  color: var(--ink);
+}
+
+.review-tab__agency-name {
+  font-size: var(--fs-card-title);
+  font-weight: 700;
+}
+
+.review-tab__meta {
+  font-size: var(--fs-meta);
 }
 
 .review-tab__input {
   flex: 1;
   min-width: 0;
-  padding: 8px 12px;
+  height: var(--ctl-h);
+  padding: 0 14px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--white);
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
 }
 
 .review-tab__input::placeholder {
@@ -208,8 +236,8 @@ const dateOf = (item) => formatExactTime(item.createdAt)?.slice(0, 10)
   display: flex;
   flex-wrap: wrap;
   gap: 8px 24px;
-  padding: 16px 8px;
-  font-size: 0.875rem;
+  padding: 18px 8px;
+  font-size: var(--fs-body);
   overflow-wrap: anywhere;
 }
 

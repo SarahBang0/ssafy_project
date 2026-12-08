@@ -1,3 +1,4 @@
+// FR-BOARD-02.7 (디자인 시안 v2): 커뮤니티 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -85,7 +86,7 @@ describe('FR-BOARD-01.9 postForm', () => {
       message,
       ...extra,
     })
-    expect(fieldErrorFromServer(bad('카테고리를 골라 주세요'))).toEqual({
+    expect(fieldErrorFromServer(bad('카테고리를 골라 주십시오'))).toEqual({
       field: 'category',
       text: CATEGORY_MESSAGE,
     })

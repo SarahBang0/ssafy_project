@@ -62,17 +62,17 @@ defineProps({
 }
 
 .community-tabs__chip {
-  border: 1px solid #bdbdbd;
+  border: 1px solid var(--border);
   border-radius: 16px;
-  color: #424242;
+  color: var(--sub);
   text-decoration: none;
   white-space: nowrap;
 }
 
 .community-tabs__chip--active {
-  background: #212121;
-  border-color: #212121;
-  color: #fff;
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--white);
   font-weight: 700;
 }
 </style>

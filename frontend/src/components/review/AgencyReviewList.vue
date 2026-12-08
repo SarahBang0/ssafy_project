@@ -184,13 +184,13 @@ const total = computed(() => body.value?.totalCount ?? null)
 
 .agency-reviews__score {
   flex: 0 0 180px;
-  font-size: 0.875rem;
+  font-size: var(--fs-small);
 }
 
 .agency-reviews__text {
   flex: 1 1 220px;
   min-width: 0;
-  font-size: 0.875rem;
+  font-size: var(--fs-small);
 }
 
 .agency-reviews__content {

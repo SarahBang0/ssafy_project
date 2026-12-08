@@ -190,8 +190,8 @@ function goPage(list, page) {
             {{ company.companyName }}
             <UiChip v-if="scaleLabel" class="ml-2">{{ scaleLabel }}</UiChip>
           </h1>
-          <p v-if="subLine" class="text-body-2 ui-sub">{{ subLine }}</p>
-          <p class="text-body-2">
+          <p v-if="subLine" class="company-head__sub ui-sub">{{ subLine }}</p>
+          <p class="company-head__sub">
             <button type="button" class="company-head__followers" @click="followersOpen = true">
               팔로워 {{ followerCount.toLocaleString('ko-KR') }}
             </button>
@@ -211,7 +211,7 @@ function goPage(list, page) {
       </header>
 
       <UiStatGrid :items="stats" :columns="3" />
-      <p class="text-caption ui-sub mt-2 mb-5">회사 프로필에서 공개한 항목만 보입니다</p>
+      <p class="company-note ui-sub mt-2 mb-5">회사 프로필에서 공개한 항목만 보입니다</p>
 
       <UiTabs v-model="tab" :tabs="tabs" label="회사 활동 구분" />
 
@@ -227,19 +227,25 @@ function goPage(list, page) {
         </div>
         <UiEmpty v-else-if="posts.body.items.length === 0" message="작성한 글이 없습니다" />
         <template v-else>
+          <!-- 디자인 시안 v2 D7 (FR-BOARD-02.7): 건수 줄 + 왼쪽 분류 칸. 정렬 고르기는 서버에 없어 두지 않는다 -->
+          <p class="company-count mt-4">
+            작성 글 <strong>{{ posts.body.totalCount.toLocaleString('ko-KR') }}</strong> 건
+          </p>
           <ul class="ui-list mt-3">
             <li v-for="post in posts.body.items" :key="post.postId" class="company-row">
-              <UiChip v-if="categoryLabel(post.category)">{{
-                categoryLabel(post.category)
-              }}</UiChip>
+              <span class="company-row__category">
+                <UiChip v-if="categoryLabel(post.category)">{{
+                  categoryLabel(post.category)
+                }}</UiChip>
+              </span>
               <div class="company-row__text">
-                <router-link :to="`/posts/${post.postId}`" class="ui-link font-weight-bold">
+                <router-link :to="`/posts/${post.postId}`" class="ui-link company-row__title">
                   {{ post.title }}
                 </router-link>
                 <span v-if="post.commentCount > 0" class="ui-sub ml-1">
                   [{{ post.commentCount }}]
                 </span>
-                <p class="text-caption ui-sub">
+                <p class="company-row__meta ui-sub">
                   <time :datetime="post.createdAt" :title="formatExactTime(post.createdAt)">
                     {{ formatRelativeTime(post.createdAt, now) }}
                   </time>
@@ -273,13 +279,13 @@ function goPage(list, page) {
               <div class="company-row__text">
                 <router-link
                   :to="`/agencies/${encodeURIComponent(review.agencyCode)}`"
-                  class="ui-link font-weight-bold"
+                  class="ui-link company-row__title"
                 >
                   {{ review.agencyName }}
                 </router-link>
                 <UiStars class="ml-3" :value="reviewScore(review)" show-value />
-                <p class="text-body-2">{{ review.summaryLine }}</p>
-                <p class="text-caption ui-sub">
+                <p class="company-row__body">{{ review.summaryLine }}</p>
+                <p class="company-row__meta ui-sub">
                   {{ formatExactTime(review.createdAt)?.slice(0, 10) }}
                 </p>
               </div>
@@ -317,8 +323,28 @@ function goPage(list, page) {
 }
 
 .company-head__name {
-  font-size: 1.5rem;
+  font-size: var(--fs-page-title);
+  font-weight: 700;
+  color: var(--ink);
   overflow-wrap: anywhere;
+}
+
+.company-head__sub {
+  margin-top: 2px;
+  font-size: var(--fs-small);
+}
+
+.company-note {
+  font-size: var(--fs-meta);
+}
+
+.company-count {
+  font-size: var(--fs-small);
+  color: var(--sub);
+}
+
+.company-count strong {
+  color: var(--ink);
 }
 
 .company-head__followers {
@@ -333,7 +359,37 @@ function goPage(list, page) {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 14px 8px;
+  padding: 18px 8px;
+}
+
+.company-row__category {
+  flex: 0 0 92px;
+}
+
+.company-row__title {
+  font-size: var(--fs-card-title);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.company-row__body {
+  font-size: var(--fs-body);
+}
+
+.company-row__meta {
+  margin-top: 2px;
+  font-size: var(--fs-meta);
+}
+
+@media (max-width: 599.98px) {
+  .company-row {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .company-row__category {
+    flex-basis: 100%;
+  }
 }
 
 .company-row__text {

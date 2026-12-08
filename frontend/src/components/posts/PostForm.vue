@@ -89,7 +89,7 @@ watch(
 
     <div class="post-form__table">
       <div class="post-form__row">
-        <label for="post-category" class="post-form__name bg-grey-lighten-5">* 분류</label>
+        <label for="post-category" class="post-form__name">* 분류</label>
         <div class="post-form__field">
           <v-select
             id="post-category"
@@ -120,13 +120,13 @@ watch(
       </div>
 
       <div class="post-form__row">
-        <label for="post-title" class="post-form__name bg-grey-lighten-5">* 제목</label>
+        <label for="post-title" class="post-form__name">* 제목</label>
         <div class="post-form__field">
           <v-text-field
             id="post-title"
             :ref="inputs.title"
             :model-value="values.title"
-            placeholder="제목을 입력해 주세요"
+            placeholder="제목을 입력해 주십시오"
             variant="outlined"
             density="comfortable"
             hide-details
@@ -142,13 +142,13 @@ watch(
       </div>
 
       <div class="post-form__row">
-        <label for="post-content" class="post-form__name bg-grey-lighten-5">* 내용</label>
+        <label for="post-content" class="post-form__name">* 내용</label>
         <div class="post-form__field">
           <v-textarea
             id="post-content"
             :ref="inputs.content"
             :model-value="values.content"
-            placeholder="내용을 입력해 주세요"
+            placeholder="내용을 입력해 주십시오"
             variant="outlined"
             rows="10"
             no-resize
@@ -166,7 +166,7 @@ watch(
             {{ errors.content }}
           </p>
           <div class="d-flex justify-space-between ga-2 text-caption text-grey-darken-1 mt-1">
-            <span>글에는 회사명이 함께 보여요.</span>
+            <span>글에는 회사명이 함께 보입니다.</span>
             <span data-testid="post-content-count">
               <span :class="contentLength() > CONTENT_MAX_LENGTH ? 'text-error' : ''">{{
                 contentLength().toLocaleString('en-US')
@@ -183,6 +183,7 @@ watch(
         type="button"
         variant="outlined"
         color="grey-darken-4"
+        class="post-form__button"
         :disabled="submitting"
         @click="onCancel"
         >취소</v-btn
@@ -191,6 +192,7 @@ watch(
         type="submit"
         variant="flat"
         color="grey-darken-4"
+        class="post-form__button"
         :loading="submitting"
         :disabled="submitting"
       >
@@ -202,24 +204,33 @@ watch(
 
 <style scoped>
 .post-form__table {
-  border-top: 2px solid #212121;
-  border-bottom: 1px solid #eeeeee;
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--line);
 }
 
 .post-form__row {
   display: grid;
   grid-template-columns: 140px minmax(0, 1fr);
-  border-bottom: 1px solid #eeeeee;
+  border-bottom: 1px solid var(--line);
 }
 
 .post-form__row:last-child {
   border-bottom: 0;
 }
 
+/* 디자인 시안 v2 D3 (FR-BOARD-02.7): 이름 칸은 회색(--bg) 바탕, 버튼은 넓게 */
 .post-form__name {
   padding: 20px 16px;
-  font-size: 0.875rem;
+  font-size: var(--fs-small);
   font-weight: 700;
+  color: var(--ink);
+  background: var(--bg);
+}
+
+.post-form__button {
+  min-width: 90px !important;
+  height: var(--ctl-h) !important;
+  font-size: var(--fs-body);
 }
 
 .post-form__field {
@@ -228,7 +239,7 @@ watch(
 }
 
 .post-form__category {
-  max-width: 220px;
+  max-width: 240px;
 }
 
 /* 360px(xs)에서는 이름 칸이 입력 위로 쌓인다 */
