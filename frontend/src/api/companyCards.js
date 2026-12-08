@@ -1,44 +1,49 @@
-// TODO(API): 아래는 서버에 아직 없는 API라 목 데이터를 돌려준다. 생기면 http 호출로 바꾸고 mock 표시를 지운다.
-//   GET /api/companies/{companyId}            회사 카드 (회사명·업종·지역·규모·면허·직접생산·가입·팔로워 수·팔로잉 수·following)
-//   GET /api/companies/{companyId}/followers  팔로워 목록
-//   GET /api/companies/{companyId}/posts      그 회사의 글
-//   GET /api/companies/{companyId}/reviews    그 회사의 리뷰
-//   GET /api/me/following · /api/me/followers 우리 회사 › 관심 기업
+import http from './http'
+
+// 회사 화면 API (FR-FOLLOW-01.5, 서버 FR-FOLLOW-01.9~01.12 · 이슈 #948~#951). 로그인 없이 부른다.
+// 관심 기업 API (FR-FOLLOW-01.6, 서버 01.13~01.15 · 이슈 #952~#954). 로그인이 필요하다.
 // 내 회사의 조건·프로필 API는 api/companies.js다.
-import {
-  MOCK_COMPANIES,
-  MOCK_COMPANY_CARD,
-  MOCK_COMPANY_POSTS,
-  MOCK_COMPANY_REVIEWS,
-} from './mocks/companyCards'
-
-const copy = (value) => structuredClone(value)
-
-// companyName: 눌러 들어온 곳에서 알고 있던 회사명 (목 카드의 이름을 대신한다)
-export async function getCompanyCard(companyId, { companyName } = {}) {
-  return {
-    ...copy(MOCK_COMPANY_CARD),
-    companyId,
-    companyName: companyName || MOCK_COMPANY_CARD.companyName,
-  }
+// 목록은 07 공통 모양 { items, page, size, totalCount }, page는 1부터, size 기본 20 (07 「공통」).
+// 회사 카드 GET /companies/{companyId} (#948).
+// { companyId, companyName, industry, regionName, scale, directProduction, licenses[], joinedAt, followerCount, followingCount, following }
+// 404 COMPANY_NOT_FOUND (없는 회사 · ACTIVE 회원이 없는 회사) · 400 · 401은 ApiError로 던진다.
+export function getCompanyCard(companyId) {
+  return http.get(`/companies/${companyId}`)
 }
 
-export async function getFollowers() {
-  return { items: copy(MOCK_COMPANIES) }
+// 회사 작성 글 GET /companies/{companyId}/posts (#949). 줄 { postId, category, title, createdAt, commentCount }, 최신순.
+export function getCompanyPosts(companyId, { page = 1, size = 20 } = {}) {
+  return http.get(`/companies/${companyId}/posts`, { params: { page, size } })
 }
 
-export async function getMyFollowing() {
-  return { items: copy(MOCK_COMPANIES.filter((company) => company.following)) }
+// 회사 작성 리뷰 GET /companies/{companyId}/reviews (#950).
+// 줄 { reviewId, agencyCode, agencyName, ratingChange, ratingPayment, ratingCommunication, summaryLine, createdAt }, 최신순.
+export function getCompanyReviews(companyId, { page = 1, size = 20 } = {}) {
+  return http.get(`/companies/${companyId}/reviews`, { params: { page, size } })
 }
 
-export async function getMyFollowers() {
-  return { items: copy(MOCK_COMPANIES) }
+// 회사 팔로워 GET /companies/{companyId}/followers (#951). 줄 { companyId, companyName, industry, regionName, following, followedAt, latestPostTitle }.
+// sort는 보내지 않는다 (서버 기본 recent = 팔로우한 시각 최근순, 07 「회사 팔로워 목록」).
+export function getFollowers(companyId, { page = 1, size = 20 } = {}) {
+  return http.get(`/companies/${companyId}/followers`, { params: { page, size } })
 }
 
-export async function getCompanyPosts() {
-  return { items: copy(MOCK_COMPANY_POSTS) }
+// 관심 기업 목록의 정렬 (07 「내 팔로잉 목록」, 서버 FOLLOW.md 정한 것 8번: recent 기본 · oldest · name).
+// 최근순은 sort를 보내지 않는다 (서버 기본 recent).
+export const FOLLOW_SORTS = { recent: null, oldest: 'oldest', name: 'name' }
+
+function listParams({ page = 1, size = 20, sort = 'recent' } = {}) {
+  const value = FOLLOW_SORTS[sort] ?? null
+  return value === null ? { page, size } : { page, size, sort: value }
 }
 
-export async function getCompanyReviews() {
-  return { items: copy(MOCK_COMPANY_REVIEWS) }
+// 내 팔로잉 GET /me/following (#952). 줄 { companyId, companyName, industry, regionName, following: true, followedAt, latestPostTitle }.
+// ACTIVE 회원이 없는 회사는 companyName 「탈퇴한 회사」, industry · regionName null로 남는다.
+export function getMyFollowing(options) {
+  return http.get('/me/following', { params: listParams(options) })
+}
+
+// 내 회사 팔로워 GET /me/followers (#953). 줄 모양은 회사 팔로워(#951)와 같다.
+export function getMyFollowers(options) {
+  return http.get('/me/followers', { params: listParams(options) })
 }

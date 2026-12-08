@@ -313,7 +313,7 @@ def collect(item: dict, question: str, on_status: Callable[[str], None] = print,
                                    "chunks": 0, "error": cand.error})
 
     # 실패한 문서가 있으면 검색어를 적지 않아, 같은 검색어로 다시 수집할 때 그 문서를 다시 받는다
-    if not any(d["status"] == FAILED for d in report["docs"]):
+    if not any(d["status"] == FAILED or d.get("error") for d in report["docs"]):
         entry["queries"].extend(new_queries)
     log.save()
     return report

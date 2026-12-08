@@ -1,10 +1,15 @@
 <script setup>
 // FR-FOLLOW-01 회사 화면 `/companies/:companyId` (와이어프레임 D7, D-84 2번). 내 회사면 회사 프로필로 보낸다.
-// 팔로우·취소는 실제 API이고, 회사 정보·팔로워·작성 글·리뷰는 API가 없어 목 데이터다 (api/companyCards.js).
-import { computed, ref, shallowRef, watch } from 'vue'
+// FR-FOLLOW-01.5: 회사 카드 · 작성 글 · 작성 리뷰를 서버 API로 받는다 (api/companyCards.js, 서버 01.9~01.11).
+// 없는 회사 · ACTIVE 회원이 없는(탈퇴한) 회사는 404 COMPANY_NOT_FOUND라 「회사를 찾을 수 없습니다」다.
+// Long을 넘는 번호는 서버가 400 INVALID_INPUT이라 다시 시도해도 같으므로 같은 안내다.
+// 「팔로잉」을 누르면 확인 창 뒤에 취소한다 (FOLLOW.md 01.4-4).
+import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { getCompanyCard, getCompanyPosts, getCompanyReviews } from '@/api/companyCards'
+import ListPagination from '@/components/ListPagination.vue'
+import RetryNotice from '@/components/RetryNotice.vue'
 import FollowButton from '@/components/follow/FollowButton.vue'
 import FollowerDialog from '@/components/follow/FollowerDialog.vue'
 import PageBody from '@/components/ui/PageBody.vue'
@@ -12,46 +17,91 @@ import UiAvatar from '@/components/ui/UiAvatar.vue'
 import UiBack from '@/components/ui/UiBack.vue'
 import UiChip from '@/components/ui/UiChip.vue'
 import UiEmpty from '@/components/ui/UiEmpty.vue'
-import UiMockNote from '@/components/ui/UiMockNote.vue'
-import UiNotReady from '@/components/ui/UiNotReady.vue'
 import UiStars from '@/components/ui/UiStars.vue'
 import UiStatGrid from '@/components/ui/UiStatGrid.vue'
 import UiTabs from '@/components/ui/UiTabs.vue'
 import { useAuthStore } from '@/stores/auth'
 import { formatExactTime, formatRelativeTime } from '@/utils/dateText'
-import { USE_MOCK } from '@/utils/mockMode'
 import { POST_CATEGORIES } from '@/utils/postCategories'
 import { reviewScore } from '@/utils/reviewText'
+
+const PAGE_SIZE = 20
+const NONE = '없음'
+const NOT_FOUND_CODES = ['COMPANY_NOT_FOUND', 'INVALID_INPUT']
+// 이름은 회사 프로필(CompanyProfileSummary)과 같다
+const SCALE_LABELS = { SMALL: '소기업', SME: '중소기업', MIDDLE: '중견기업', LARGE: '대기업' }
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 
-const company = shallowRef(null)
-const posts = shallowRef([])
-const reviews = shallowRef([])
+// phase: loading | ready | not-found | error
+const phase = ref('loading')
+const retrying = ref(false)
+const company = ref(null)
 const followerCount = ref(0)
 const tab = ref('posts')
 const followersOpen = ref(false)
 const now = new Date()
 let latest = 0
 
+// 탭 목록 하나 (쪽 · 결과 · 실패)
+function makeList(fetch) {
+  const list = reactive({ page: 1, body: null, failed: false, loading: false, seq: 0 })
+  list.load = async (id, page = list.page) => {
+    const seq = ++list.seq
+    list.page = page
+    list.loading = true
+    list.failed = false
+    try {
+      const body = await fetch(id, { page, size: PAGE_SIZE })
+      if (seq !== list.seq) return
+      list.body = body
+    } catch {
+      if (seq !== list.seq) return
+      list.failed = true
+    } finally {
+      if (seq === list.seq) list.loading = false
+    }
+  }
+  list.reset = () => {
+    list.seq += 1
+    list.page = 1
+    list.body = null
+    list.failed = false
+    list.loading = false
+  }
+  return list
+}
+const posts = makeList(getCompanyPosts)
+const reviews = makeList(getCompanyReviews)
+
 async function load(id) {
   const seq = ++latest
+  phase.value = 'loading'
   company.value = null
   followersOpen.value = false
   tab.value = 'posts'
-  const name = window.history.state?.companyName
-  const [card, postList, reviewList] = await Promise.all([
-    getCompanyCard(id, { companyName: name }),
-    getCompanyPosts(id),
-    getCompanyReviews(id),
-  ])
-  if (seq !== latest) return
-  company.value = card
-  followerCount.value = card.followerCount
-  posts.value = postList.items
-  reviews.value = reviewList.items
+  posts.reset()
+  reviews.reset()
+  posts.load(id, 1)
+  reviews.load(id, 1)
+  try {
+    const card = await getCompanyCard(id)
+    if (seq !== latest) return
+    company.value = card
+    followerCount.value = card.followerCount
+    phase.value = 'ready'
+  } catch (error) {
+    if (seq !== latest) return
+    phase.value = NOT_FOUND_CODES.includes(error?.code) ? 'not-found' : 'error'
+  }
+}
+
+async function retry() {
+  retrying.value = true
+  await load(Number(route.params.companyId))
+  retrying.value = false
 }
 
 watch(
@@ -63,8 +113,7 @@ watch(
       router.replace('/company')
       return
     }
-    // 가짜 데이터를 끈 배포에서는 「준비 중입니다」만 보인다 (utils/mockMode.js)
-    if (USE_MOCK && company.value?.companyId !== id) load(id)
+    if (company.value?.companyId !== id || phase.value !== 'ready') load(id)
   },
   { immediate: true },
 )
@@ -74,47 +123,81 @@ function onFollowChange(result) {
   if (typeof result.followerCount === 'number') followerCount.value = result.followerCount
 }
 
+const text = (value) => (typeof value === 'string' && value.trim() !== '' ? value : NONE)
+
+// joinedAt(+09:00) → 「2026.11」
+const joinedMonth = (value) =>
+  typeof value === 'string' ? value.slice(0, 7).replace('-', '.') : NONE
+
+const productionText = (value) => {
+  if (value === true) return '있음'
+  if (value === false) return NONE
+  return '모름'
+}
+
+const scaleLabel = computed(() => SCALE_LABELS[company.value?.scale] ?? null)
+const subLine = computed(() =>
+  [company.value.industry, company.value.regionName].filter((v) => v).join(' · '),
+)
+
 const stats = computed(() => [
-  { label: '업종', value: company.value.industry, small: true },
-  { label: '소재지', value: company.value.regionName, small: true },
-  { label: '기업 규모', value: company.value.sizeLabel, small: true },
-  { label: '보유 면허', value: company.value.licenses.join(' · ') || '없음', small: true },
-  { label: '직접생산확인', value: company.value.directProduction, small: true },
-  { label: '가입', value: company.value.joinedMonth, small: true },
+  { label: '업종', value: text(company.value.industry), small: true },
+  { label: '소재지', value: text(company.value.regionName), small: true },
+  { label: '기업 규모', value: scaleLabel.value ?? NONE, small: true },
+  { label: '보유 면허', value: company.value.licenses?.join(' · ') || NONE, small: true },
+  { label: '직접생산확인', value: productionText(company.value.directProduction), small: true },
+  { label: '가입', value: joinedMonth(company.value.joinedAt), small: true },
 ])
 
 const tabs = computed(() => [
-  { key: 'posts', label: `[${company.value.companyName}] 작성 글`, count: posts.value.length },
-  { key: 'reviews', label: '작성 리뷰', count: reviews.value.length },
+  {
+    key: 'posts',
+    label: `[${company.value.companyName}] 작성 글`,
+    count: posts.body?.totalCount,
+  },
+  { key: 'reviews', label: '작성 리뷰', count: reviews.body?.totalCount },
 ])
 
 const categoryLabel = (value) => POST_CATEGORIES.find((item) => item.value === value)?.label
+
+function goPage(list, page) {
+  list.load(company.value.companyId, page)
+}
 </script>
 
 <template>
   <PageBody>
     <UiBack fallback="/posts" />
 
-    <UiNotReady v-if="!USE_MOCK" />
-    <div v-else-if="!company" role="status">
+    <div v-if="phase === 'loading'" role="status">
       <span class="d-sr-only">회사 정보를 불러오는 중입니다</span>
     </div>
 
+    <UiEmpty v-else-if="phase === 'not-found'" message="회사를 찾을 수 없습니다" />
+
+    <RetryNotice
+      v-else-if="phase === 'error'"
+      message="회사 정보를 불러오지 못했습니다"
+      :retrying="retrying"
+      @retry="retry"
+    />
+
     <template v-else>
-      <div class="mb-2"><UiMockNote /></div>
       <header class="company-head mb-5">
         <UiAvatar :name="company.companyName" :size="64" />
         <div class="company-head__text">
           <h1 class="company-head__name">
             {{ company.companyName }}
-            <UiChip class="ml-2">{{ company.sizeLabel }}</UiChip>
+            <UiChip v-if="scaleLabel" class="ml-2">{{ scaleLabel }}</UiChip>
           </h1>
-          <p class="text-body-2 ui-sub">{{ company.industry }} · {{ company.regionName }}</p>
+          <p v-if="subLine" class="text-body-2 ui-sub">{{ subLine }}</p>
           <p class="text-body-2">
             <button type="button" class="company-head__followers" @click="followersOpen = true">
               팔로워 {{ followerCount.toLocaleString('ko-KR') }}
             </button>
-            <span class="ui-sub ml-4">팔로잉 {{ company.followingCount }}</span>
+            <span class="ui-sub ml-4">
+              팔로잉 {{ company.followingCount.toLocaleString('ko-KR') }}
+            </span>
           </p>
         </div>
         <FollowButton
@@ -122,6 +205,7 @@ const categoryLabel = (value) => POST_CATEGORIES.find((item) => item.value === v
           :company-id="company.companyId"
           :company-name="company.companyName"
           :following="company.following"
+          confirm-unfollow
           @change="onFollowChange"
         />
       </header>
@@ -131,48 +215,84 @@ const categoryLabel = (value) => POST_CATEGORIES.find((item) => item.value === v
 
       <UiTabs v-model="tab" :tabs="tabs" label="회사 활동 구분" />
 
-      <template v-if="tab === 'posts'">
-        <UiEmpty v-if="posts.length === 0" message="작성한 글이 없습니다" />
-        <ul v-else class="ui-list mt-3">
-          <li v-for="post in posts" :key="post.postId" class="company-row">
-            <UiChip>{{ categoryLabel(post.category) }}</UiChip>
-            <div class="company-row__text">
-              <!-- 목 글이라 글 보기 링크를 걸지 않는다 -->
-              <p class="font-weight-bold">
-                {{ post.title }}
-                <span v-if="post.commentCount > 0" class="ui-sub">[{{ post.commentCount }}]</span>
-              </p>
-              <p class="text-caption ui-sub">
-                {{ company.companyName }} ·
-                <time :datetime="post.createdAt" :title="formatExactTime(post.createdAt)">
-                  {{ formatRelativeTime(post.createdAt, now) }}
-                </time>
-              </p>
-            </div>
-          </li>
-        </ul>
-      </template>
+      <section v-if="tab === 'posts'" role="tabpanel" data-testid="company-posts">
+        <RetryNotice
+          v-if="posts.failed"
+          message="작성 글을 불러오지 못했습니다"
+          :retrying="posts.loading"
+          @retry="goPage(posts, posts.page)"
+        />
+        <div v-else-if="!posts.body" role="status">
+          <span class="d-sr-only">작성 글을 불러오는 중입니다</span>
+        </div>
+        <UiEmpty v-else-if="posts.body.items.length === 0" message="작성한 글이 없습니다" />
+        <template v-else>
+          <ul class="ui-list mt-3">
+            <li v-for="post in posts.body.items" :key="post.postId" class="company-row">
+              <UiChip v-if="categoryLabel(post.category)">{{
+                categoryLabel(post.category)
+              }}</UiChip>
+              <div class="company-row__text">
+                <router-link :to="`/posts/${post.postId}`" class="ui-link font-weight-bold">
+                  {{ post.title }}
+                </router-link>
+                <span v-if="post.commentCount > 0" class="ui-sub ml-1">
+                  [{{ post.commentCount }}]
+                </span>
+                <p class="text-caption ui-sub">
+                  <time :datetime="post.createdAt" :title="formatExactTime(post.createdAt)">
+                    {{ formatRelativeTime(post.createdAt, now) }}
+                  </time>
+                </p>
+              </div>
+            </li>
+          </ul>
+          <ListPagination
+            :page="posts.page"
+            :size="posts.body.size"
+            :total-count="posts.body.totalCount"
+            @update:page="goPage(posts, $event)"
+          />
+        </template>
+      </section>
 
-      <template v-else>
-        <UiEmpty v-if="reviews.length === 0" message="작성한 리뷰가 없습니다" />
-        <ul v-else class="ui-list mt-3">
-          <li v-for="review in reviews" :key="review.reviewId" class="company-row">
-            <div class="company-row__text">
-              <router-link
-                :to="`/agencies/${encodeURIComponent(review.agencyCode)}`"
-                class="ui-link font-weight-bold"
-              >
-                {{ review.agencyName }}
-              </router-link>
-              <UiStars class="ml-3" :value="reviewScore(review)" show-value />
-              <p class="text-body-2">{{ review.summaryLine }}</p>
-              <p class="text-caption ui-sub">
-                {{ formatExactTime(review.createdAt)?.slice(0, 10) }}
-              </p>
-            </div>
-          </li>
-        </ul>
-      </template>
+      <section v-else role="tabpanel" data-testid="company-reviews">
+        <RetryNotice
+          v-if="reviews.failed"
+          message="작성 리뷰를 불러오지 못했습니다"
+          :retrying="reviews.loading"
+          @retry="goPage(reviews, reviews.page)"
+        />
+        <div v-else-if="!reviews.body" role="status">
+          <span class="d-sr-only">작성 리뷰를 불러오는 중입니다</span>
+        </div>
+        <UiEmpty v-else-if="reviews.body.items.length === 0" message="작성한 리뷰가 없습니다" />
+        <template v-else>
+          <ul class="ui-list mt-3">
+            <li v-for="review in reviews.body.items" :key="review.reviewId" class="company-row">
+              <div class="company-row__text">
+                <router-link
+                  :to="`/agencies/${encodeURIComponent(review.agencyCode)}`"
+                  class="ui-link font-weight-bold"
+                >
+                  {{ review.agencyName }}
+                </router-link>
+                <UiStars class="ml-3" :value="reviewScore(review)" show-value />
+                <p class="text-body-2">{{ review.summaryLine }}</p>
+                <p class="text-caption ui-sub">
+                  {{ formatExactTime(review.createdAt)?.slice(0, 10) }}
+                </p>
+              </div>
+            </li>
+          </ul>
+          <ListPagination
+            :page="reviews.page"
+            :size="reviews.body.size"
+            :total-count="reviews.body.totalCount"
+            @update:page="goPage(reviews, $event)"
+          />
+        </template>
+      </section>
 
       <FollowerDialog
         v-if="followersOpen"

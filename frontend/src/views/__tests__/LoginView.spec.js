@@ -61,6 +61,8 @@ const emailInput = () => field('이메일')
 const passwordInput = () => field('비밀번호')
 const submitButton = () => wrapper.find('button[type="submit"]')
 const alerts = () => wrapper.findAll('[role="alert"]')
+// 가입 링크 (08.7에서 비밀번호 찾기 링크가 앞에 더해져 첫 a가 아니다)
+const signupLink = () => wrapper.findAll('a').find((a) => a.text() === '회원가입')
 
 async function fill(email, password) {
   await emailInput().setValue(email)
@@ -90,7 +92,7 @@ describe('LoginView 화면 (FR-USER-02.9)', () => {
     expect(passwordInput().attributes('type')).toBe('password')
     expect(submitButton().text()).toBe('로그인')
     expect(wrapper.text()).toContain('아직 계정이 없나요?')
-    expect(wrapper.find('a').text()).toBe('회원가입')
+    expect(signupLink().text()).toBe('회원가입')
   })
 
   it('[1] 열자마자 오류·다시 로그인 안내는 보이지 않는다', async () => {
@@ -391,7 +393,7 @@ describe('LoginView 회원가입 링크 (체크리스트 11)', () => {
   it('[11] redirect가 있으면 같은 값을 붙여 /signup으로 간다', async () => {
     const { router } = await mountAt('/login?redirect=%2Fbids%2FR1%3Ftab%3D2')
 
-    const href = wrapper.find('a').attributes('href')
+    const href = signupLink().attributes('href')
     expect(href).toBe(
       router.resolve({ path: '/signup', query: { redirect: '/bids/R1?tab=2' } }).href,
     )
@@ -401,7 +403,7 @@ describe('LoginView 회원가입 링크 (체크리스트 11)', () => {
   it('[11] redirect가 없으면 /signup 그대로다', async () => {
     await mountAt()
 
-    expect(wrapper.find('a').attributes('href')).toBe('/signup')
+    expect(signupLink().attributes('href')).toBe('/signup')
   })
 })
 
@@ -412,5 +414,73 @@ describe('LoginView 배치 (체크리스트 12)', () => {
     const style = wrapper.find('.v-card').attributes('style') ?? ''
     expect(style).toContain('max-width')
     expect(style).not.toMatch(/(^|[;\s])(min-)?width\s*:/)
+  })
+})
+
+describe('LoginView 비밀번호 찾기 링크 (FR-USER-08.7)', () => {
+  it('비밀번호 칸 아래 오른쪽에 「비밀번호를 잊으셨습니까?」 → /forgot-password, redirect는 넘기지 않는다', async () => {
+    await mountAt('/login?redirect=/plans')
+
+    const link = wrapper.find('[data-testid="login-forgot"]')
+    expect(link.text()).toBe('비밀번호를 잊으셨습니까?')
+    expect(link.attributes('href')).toBe('/forgot-password')
+    expect(link.element.parentElement.classList).toContain('text-right')
+    // 비밀번호 칸과 같은 칸 묶음 안, 칸 뒤에 있다
+    const passwordBlock = passwordInput().element.closest('.mb-3')
+    expect(passwordBlock.contains(link.element)).toBe(true)
+  })
+})
+
+describe('LoginView 비밀번호 바꾼 뒤 안내 (FR-USER-08.8)', () => {
+  const NOTICE = '비밀번호를 바꿨습니다. 새 비밀번호로 로그인해 주십시오'
+  const notice = () => wrapper.find('[data-testid="login-reset-done"]')
+
+  it('reset=1 → 제목 위에 안내(role=status, 오류 색 아님), 주소에서 reset만 지운다', async () => {
+    const { router } = await mountAt('/login?reset=1&redirect=/plans')
+    await flushPromises()
+
+    expect(notice().text()).toBe(NOTICE)
+    expect(notice().attributes('role')).toBe('status')
+    expect(notice().classes()).not.toContain('text-error')
+    const h1 = wrapper.find('h1').element
+    expect(
+      notice().element.compareDocumentPosition(h1) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(router.currentRoute.value.fullPath).toBe('/login?redirect=/plans')
+  })
+
+  it.each(['/login?reset=true', '/login?reset=0', '/login?reset=1&reset=1', '/login'])(
+    '%s → 안내 없음, 주소 그대로',
+    async (path) => {
+      const { router, replace } = await mountAt(path)
+      await flushPromises()
+
+      expect(notice().exists()).toBe(false)
+      expect(replace).not.toHaveBeenCalled()
+      expect(router.currentRoute.value.fullPath).toBe(path)
+    },
+  )
+
+  it('주소에서 지운 뒤에도 안내가 남고, 로그인 실패 · 입력으로 지우지 않는다', async () => {
+    vi.mocked(login).mockRejectedValue(apiError('INVALID_CREDENTIALS', 401))
+    await mountAt('/login?reset=1')
+    await flushPromises()
+
+    await fill('a@b.com', 'wrongpass1')
+    await submit()
+    await emailInput().setValue('c@d.com')
+
+    expect(notice().text()).toBe(NOTICE)
+  })
+
+  it('reset=1 로그인 성공이면 redirect가 먼저다', async () => {
+    vi.mocked(login).mockResolvedValue(loginResult)
+    const { replace } = await mountAt('/login?reset=1&redirect=/plans')
+    await flushPromises()
+
+    await fill('a@b.com', 'pass1234')
+    await submit()
+
+    expect(replace).toHaveBeenLastCalledWith('/plans')
   })
 })
