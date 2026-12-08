@@ -10,17 +10,21 @@ import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.exception.BusinessException;
 import com.ssafy.bidalarm.global.exception.ErrorCode;
 import com.ssafy.bidalarm.member.mapper.MemberMapper;
+import com.ssafy.bidalarm.notification.service.CommentNotifier;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
-/** 댓글 쓰기. FR-BOARD-04.3·04.4 */
+/** 댓글 쓰기. FR-BOARD-04.3·04.4. 저장 뒤 새 댓글 알림을 부른다(FR-NOTI-01.5, 실패해도 댓글은 유지). */
 @Service
 public class CommentCreateService {
 
+  private static final Logger log = LoggerFactory.getLogger(CommentCreateService.class);
   private static final ZoneId KST = ZoneId.of("Asia/Seoul");
 
   private final MemberMapper memberMapper;
@@ -28,18 +32,21 @@ public class CommentCreateService {
   private final CommentMapper commentMapper;
   private final CommentInputValidator validator;
   private final Clock clock;
+  private final CommentNotifier notifier;
 
   public CommentCreateService(
       MemberMapper memberMapper,
       PostMapper postMapper,
       CommentMapper commentMapper,
       CommentInputValidator validator,
-      Clock clock) {
+      Clock clock,
+      CommentNotifier notifier) {
     this.memberMapper = memberMapper;
     this.postMapper = postMapper;
     this.commentMapper = commentMapper;
     this.validator = validator;
     this.clock = clock;
+    this.notifier = notifier;
   }
 
   public CommentItem create(long postId, AuthMember writer, CommentCreateRequest request) {
@@ -67,6 +74,15 @@ public class CommentCreateService {
     CommentRow saved = commentMapper.findById(insert.getId());
     if (saved == null) {
       throw new BusinessException(ErrorCode.POST_NOT_FOUND);
+    }
+    try {
+      notifier.notifyNewComment(postId, insert.getId(), writer.memberId());
+    } catch (RuntimeException e) {
+      log.warn(
+          "새 댓글 알림 실패 {} postId={} commentId={}",
+          e.getClass().getSimpleName(),
+          postId,
+          insert.getId());
     }
     return CommentItems.toItem(saved, writer, null);
   }

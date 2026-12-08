@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.bid.mapper.BidLimitReadMapper">
+
+  <resultMap id="licenseLimit" type="com.ssafy.bidalarm.bid.domain.LicenseLimitRow">
+    <constructor>
+      <arg column="group_no" javaType="_int"/>
+      <arg column="limit_no" javaType="_int"/>
+      <arg column="license_code" javaType="string"/>
+      <arg column="license_name" javaType="string"/>
+      <arg column="permitted_industries" javaType="string"/>
+    </constructor>
+  </resultMap>
+
+  <select id="findRegionNames" resultType="java.lang.String">
+    SELECT region_name FROM bid_region_limit
+    WHERE bid_no = #{bidNo} AND bid_ord = #{bidOrd}
+    ORDER BY limit_no
+  </select>
+
+  <select id="findLicenseLimits" resultMap="licenseLimit">
+    SELECT group_no, limit_no, license_code, license_name, permitted_industries
+    FROM bid_license_limit
+    WHERE bid_no = #{bidNo} AND bid_ord = #{bidOrd}
+    ORDER BY group_no, limit_no
+  </select>
+
+</mapper>
