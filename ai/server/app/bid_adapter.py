@@ -31,6 +31,10 @@ def _citation(ev, detail_url: str) -> Citation:
     return Citation(ev.doc_title or ATTACHMENT_TITLE, f"{ev.page}쪽", ev.source_url or None)
 
 
+class DocUnavailable(Exception):
+    """공고서 PDF가 있는데 내려받기·읽기에 실패했다 (main이 500 DOC_UNAVAILABLE로 바꾼다)."""
+
+
 class _BoundRetriever:
     """질문 때 만든 공고 정보 근거를 Retriever에 붙여 그래프가 부르는 모양으로 맞춘다."""
 
@@ -157,6 +161,9 @@ class BidAdapter:
             citations.append({"n": i, "title": c.title, "location": c.location, "url": c.url})
         return {"items": items, "citations": citations,
                 "notice": None if citations else NO_CITATION_NOTICE, "docNotice": None}
+
+    def summarize(self, bid_no: str, bid_ord: str, fields: dict) -> dict:
+        raise NotImplementedError
 
     def __call__(self, target_no: str, question: str) -> RagResult:
         from bid_rag.citations import cited_numbers
