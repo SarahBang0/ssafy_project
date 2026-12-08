@@ -1,6 +1,6 @@
 # FR-NOTI-01.2 연결 알림
 
-이슈 #847 · PR (미정) · 수용 기준 [NOTI.md 「FR-NOTI-01.2」](../../requirements/NOTI.md) · 커밋 Red `29d58553` / Green `c54450fe` · `--fast`
+이슈 #847 · PR #942 · 수용 기준 [NOTI.md 「FR-NOTI-01.2」](../../requirements/NOTI.md) · 커밋 Red `29d58553` / Green `c54450fe` · `--fast`
 
 ## 빈틈 질문
 
