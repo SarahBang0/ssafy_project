@@ -929,6 +929,7 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 | 팔로워·팔로잉 | GET | (FOLLOW-01 `/req`에서 정함, D-80 5번) | — | FOLLOW-01 |
 | 회사 카드 | GET | `/api/companies/{companyId}` | — | FOLLOW-01 |
 | 회사 작성 글 (「회사 작성 글」 절) | GET | `/api/companies/{companyId}/posts?page=&size=` | — | FOLLOW-01 |
+| 회사 작성 리뷰 (「회사 작성 리뷰」 절) | GET | `/api/companies/{companyId}/reviews?page=&size=` | — | FOLLOW-01 |
 | 기관 상세 (「기관 상세」 절) | GET | `/api/agencies/{agencyCode}` | — | REVIEW-01 |
 | 사전규격 상세 (「사전규격 상세」 절) | GET | `/api/pre-specs/{preSpecNo}` | — | PRESPEC-01 |
 | 사전규격 체크리스트 조회 (「사전규격 체크리스트 조회」 절) | GET | `/api/pre-specs/{preSpecNo}/checklist` | — | PRESPEC-02 |
@@ -988,6 +989,26 @@ Access 필요. 로그인한 회원이 팔로우를 취소한다. 없는 회사·
  "data": {"items": [
    {"postId": 12, "category": "FREE", "title": "첫 입찰 후기",
     "createdAt": "2026-12-03T10:00:00+09:00", "commentCount": 2}],
+  "page": 1, "size": 20, "totalCount": 1},
+ "error": null}
+```
+
+### 회사 작성 리뷰 `GET /api/companies/{companyId}/reviews` (FOLLOW-01.11)
+
+로그인 없이 볼 수 있다. 그 회사의 활성(ACTIVE) 회원이 쓴 기관 리뷰만 최신순(같은 시각이면 id 큰 것 먼저)으로 돌려준다. 탈퇴한 회원의 리뷰는 빠진다.
+
+- 요청: `page` 기본 1(1 이상), `size` 기본 20(1~100). 빈 값은 기본값. 숫자가 아니거나 범위를 벗어나거나 int를 넘으면 400 `INVALID_INPUT`. 쪽이 범위를 넘으면 200과 빈 `items`.
+- 응답 `data: { items, page, size, totalCount }`. 한 줄은 `{ reviewId, agencyCode, agencyName, ratingChange, ratingPayment, ratingCommunication, summaryLine, createdAt }` 8개 키다. `summaryLine`은 기관 리뷰 목록과 같은 한 줄 요약(60자 초과면 `…`). `createdAt`은 ISO 8601 `+09:00`.
+- 오류: 만료·잘못된 Access 401 `UNAUTHORIZED`, `page`·`size`가 잘못되었거나 번호가 숫자가 아니거나 Long을 넘음 400 `INVALID_INPUT`, 없는 회사·활성 회원이 없는 회사 404 `COMPANY_NOT_FOUND`.
+- 확인 순서: 입력 400 → 404 (없는 회사 + `page=0`은 400).
+
+```json
+{"success": true,
+ "data": {"items": [
+   {"reviewId": 7, "agencyCode": "B552468", "agencyName": "OO시청",
+    "ratingChange": 2, "ratingPayment": 3, "ratingCommunication": 4,
+    "summaryLine": "설계 변경이 잦았다",
+    "createdAt": "2026-12-03T10:00:00+09:00"}],
   "page": 1, "size": 20, "totalCount": 1},
  "error": null}
 ```
