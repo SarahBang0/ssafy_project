@@ -24,7 +24,20 @@ const post = (postId, companyId, extra = {}) => ({
   updatedAt: '2026-12-04T14:20:00+09:00',
   ...extra,
 })
-const card = (companyId, following) => ({ companyId, companyName: `회사${companyId}`, following })
+// 07 「회사 카드」 응답 모양 (키 11개, 서버 01.9). following은 보는 회원 개인 기준이다.
+const card = (companyId, following) => ({
+  companyId,
+  companyName: `회사${companyId}`,
+  industry: 'SW 유지보수',
+  regionName: '서울특별시',
+  scale: 'SME',
+  directProduction: null,
+  licenses: [],
+  joinedAt: '2026-11-03T10:00:00+09:00',
+  followerCount: 1,
+  followingCount: 0,
+  following,
+})
 const member = (companyId) => ({
   id: 1,
   name: '홍길동',

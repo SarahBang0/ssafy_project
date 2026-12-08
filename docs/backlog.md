@@ -172,6 +172,8 @@
 - (2026-12-08, FR-FOLLOW-01.5 중 발견) 회사 화면 팔로잉 버튼은 취소 확인 창 없이 바로 취소된다 (01.4-4는 회사 화면 버튼이 확인 창을 띄운다고 함). `CompanyView`의 `FollowButton`에 `confirm-unfollow` 한 줄.
 - (2026-12-08, FR-FOLLOW-01.6 중 발견) 팔로우 화면이 실제 API로 바뀌어 `utils/mockMode.js`·`UiMockNote`·`UiNotReady`·`FollowButton`의 `mock` 속성을 쓰는 곳이 없다. 목 구역 규칙(`frontend/CLAUDE.md`)을 남길지 정한 뒤 지운다.
 - (2026-12-08, FR-FOLLOW-01.6 중 발견) `/me/follows`에 LNB가 두 번 나온다: 묶음 틀(SectionShell, `meta.section: 'company'`)의 LNB와 `FollowingView`의 `#side` `CompanySideNav`. 360에서도 위쪽 탭 아래에 LNB 상자가 또 보인다. 캡처 /private/tmp/claude-501/s/966515265222/scratchpad/shots/c16/. `FollowingView`의 `#side`를 빼면 된다 (FR-MYPAGE-01.7 틀 정리).
+- (2026-12-08) 처리됨: 회사 화면 팔로잉 버튼의 취소 확인 창 → FR-FOLLOW-01.5 브랜치(`feature/903-fr-follow-01-5`)에서 `confirm-unfollow`를 켜고 테스트를 더함.
+- (2026-12-08) 처리됨: `/me/follows` LNB 두 번 → FR-FOLLOW-01.6 브랜치(`feature/904-fr-follow-01-6`)에서 `FollowingView`의 `#side`·`PageBody`를 빼 틀의 공통 LNB 하나만 남기고 `CompanySideNav`를 지움 (1280·360 캡처로 확인).
 
 ## 방지은
 

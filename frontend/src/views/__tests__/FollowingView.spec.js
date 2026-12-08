@@ -112,6 +112,26 @@ describe('FollowingView 실제 목록 (FR-FOLLOW-01.6)', () => {
     expect(panel().find('button[aria-pressed="true"]').exists()).toBe(true)
   })
 
+  it('「탈퇴한 회사」 줄은 회사 화면 링크가 없고(서버 정한 것 5번), 다른 줄은 링크가 있다', async () => {
+    vi.mocked(getMyFollowing).mockResolvedValue(
+      pageOf([row(5, { companyName: '탈퇴한 회사', industry: null, regionName: null }), row(6)]),
+    )
+    await mountView()
+
+    const links = panel()
+      .findAll('a')
+      .map((a) => a.attributes('href'))
+    expect(links).toEqual(['/companies/6'])
+    expect(panel().text()).toContain('탈퇴한 회사')
+  })
+
+  it('왼쪽 메뉴를 따로 그리지 않는다 (묶음 틀의 공통 LNB 하나만)', async () => {
+    await mountView()
+
+    expect(wrapper.find('aside').exists()).toBe(false)
+    expect(wrapper.find('.page-body--side').exists()).toBe(false)
+  })
+
   it('팔로워 탭으로 바꾸면 팔로워 목록이고 버튼은 서버 following으로 시작한다', async () => {
     await mountView()
 

@@ -37,7 +37,20 @@ describe('api/companyCards 회사 화면 (FR-FOLLOW-01.5)', () => {
   })
 
   it('getCompanyCard(7)은 GET /companies/7을 보내고 data를 그대로 돌려준다', async () => {
-    const card = { companyId: 7, companyName: '다온', followerCount: 1 }
+    // 07 「회사 카드」 응답 모양 (키 11개, 서버 01.9)
+    const card = {
+      companyId: 7,
+      companyName: '다온',
+      industry: null,
+      regionName: '부산광역시',
+      scale: 'SME',
+      directProduction: null,
+      licenses: [],
+      joinedAt: '2026-11-03T10:00:00+09:00',
+      followerCount: 1,
+      followingCount: 0,
+      following: false,
+    }
     respondWith(200, { success: true, data: card, error: null })
 
     const result = await getCompanyCard(7)

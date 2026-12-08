@@ -1,6 +1,7 @@
 <script setup>
 // FR-FOLLOW-01 우리 회사 › 관심 기업 `/me/follows` (와이어프레임 E4). 탭 팔로잉/팔로워, 정렬 최근순·오래된순·가나다순.
 // FR-FOLLOW-01.6: 두 탭은 서버 GET /me/following · /me/followers다 (api/companyCards.js, 서버 01.13~01.15).
+// 왼쪽 메뉴와 본문 여백은 묶음 틀(SectionShell, meta.section 'company')이 준다 (회사 프로필 · 맞춤 조건과 같음).
 // 정렬은 서버가 한다 (바꾸면 두 탭 모두 1쪽부터 다시 부른다). 팔로잉을 누르면 확인 뒤 취소하고, 줄은 남겨 다시 팔로우할 수 있게 한다.
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 
@@ -8,8 +9,6 @@ import { getMyFollowers, getMyFollowing } from '@/api/companyCards'
 import ListPagination from '@/components/ListPagination.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import CompanyRow from '@/components/follow/CompanyRow.vue'
-import CompanySideNav from '@/components/follow/CompanySideNav.vue'
-import PageBody from '@/components/ui/PageBody.vue'
 import UiEmpty from '@/components/ui/UiEmpty.vue'
 import UiSortSelect from '@/components/ui/UiSortSelect.vue'
 import UiTabs from '@/components/ui/UiTabs.vue'
@@ -71,11 +70,7 @@ const failText = computed(() =>
 </script>
 
 <template>
-  <PageBody>
-    <template #side>
-      <CompanySideNav />
-    </template>
-
+  <div class="follows">
     <h1 class="text-h5 font-weight-bold mb-3">관심 기업</h1>
     <UiTabs v-model="tab" :tabs="tabs" label="관심 기업 구분">
       <template #end>
@@ -108,7 +103,7 @@ const failText = computed(() =>
         />
       </template>
     </section>
-  </PageBody>
+  </div>
 </template>
 
 <style scoped>
