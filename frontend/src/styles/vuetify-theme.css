@@ -8,8 +8,9 @@
   font-size: var(--fs-body);
 }
 
-/* 본문 폭: v-container도 최대 1176 가운데, 좁으면 좌우 --page-gutter (안쪽 여백 16을 더한 폭) */
-.v-container {
+/* 본문 폭: v-container도 최대 1176 가운데, 좁으면 좌우 --page-gutter (안쪽 여백 16을 더한 폭).
+   Vuetify 부품 CSS는 화면을 열 때 뒤늦게 들어와 단계별 max-width(1920 이상 1800 등)로 덮으므로 .v-application을 붙여 이긴다 */
+.v-application .v-container {
   max-width: min(calc(var(--content-max) + 32px), calc(100% - 2 * var(--page-gutter) + 32px));
 }
 
