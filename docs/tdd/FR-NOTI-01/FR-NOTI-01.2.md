@@ -1,6 +1,6 @@
 # FR-NOTI-01.2 연결 알림
 
-이슈 #847 · PR (미정) · 수용 기준 [NOTI.md 「FR-NOTI-01.2」](../../requirements/NOTI.md) · 커밋 Red (미정) / Green (미정) · `--fast`
+이슈 #847 · PR (미정) · 수용 기준 [NOTI.md 「FR-NOTI-01.2」](../../requirements/NOTI.md) · 커밋 Red `29d58553` / Green `c54450fe` · `--fast`
 
 ## 빈틈 질문
 
@@ -23,4 +23,7 @@
 
 ## 결과
 
-(미정)
+- 테스트 12개 추가 (H2, 표 2는 3건 묶음), 전체 2,770개 통과·포맷 검사 통과. 리뷰 ✅, 반려 0회.
+- 연결 = 찜 행(`bid_no`·`pre_spec_no` 둘 다, 포기 안 함) × 본공고 000 행 `noticed_at > watch.created_at` × 회사 ACTIVE 회원.
+- 리팩터링 제안(쓰지 않는 `clock` 필드 빼기)은 안 함: 생성자가 테스트에 고정돼 있고 01.3과 모양이 같음.
+- 범위 밖: 없음.
