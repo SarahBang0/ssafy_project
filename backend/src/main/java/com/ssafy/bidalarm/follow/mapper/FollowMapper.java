@@ -55,4 +55,13 @@ public interface FollowMapper {
       @Param("sort") String sort,
       @Param("limit") int limit,
       @Param("offset") long offset);
+
+  /** 내가 팔로우한 회사 줄 (FR-FOLLOW-01.13). sort는 RECENT·OLDEST·NAME. */
+  List<CompanyFollowerItem> findMyFollowing(
+      @Param("memberId") long memberId,
+      @Param("sort") String sort,
+      @Param("limit") int limit,
+      @Param("offset") long offset);
+
+  long countMyFollowing(@Param("memberId") long memberId);
 }

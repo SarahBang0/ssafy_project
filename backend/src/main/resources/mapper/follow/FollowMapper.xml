@@ -106,4 +106,32 @@
     </choose>
     LIMIT #{limit} OFFSET #{offset}
   </select>
+
+  <select id="findMyFollowing" resultType="com.ssafy.bidalarm.follow.dto.CompanyFollowerItem">
+    SELECT c.id AS companyId,
+           CASE WHEN EXISTS (SELECT 1 FROM member am
+                             WHERE am.company_id = c.id AND am.status = 'ACTIVE')
+                THEN c.name ELSE '탈퇴한 회사' END AS companyName,
+           CASE WHEN EXISTS (SELECT 1 FROM member am
+                             WHERE am.company_id = c.id AND am.status = 'ACTIVE')
+                THEN c.industry ELSE NULL END AS industry,
+           CASE WHEN EXISTS (SELECT 1 FROM member am
+                             WHERE am.company_id = c.id AND am.status = 'ACTIVE')
+                THEN c.region ELSE NULL END AS regionName,
+           TRUE AS following,
+           f.created_at AS followedAt
+    FROM follow f
+    JOIN company c ON c.id = f.company_id
+    WHERE f.member_id = #{memberId}
+    <choose>
+      <when test="sort == 'OLDEST'">ORDER BY f.created_at ASC, c.id ASC</when>
+      <when test="sort == 'NAME'">ORDER BY companyName ASC, c.id ASC</when>
+      <otherwise>ORDER BY f.created_at DESC, c.id DESC</otherwise>
+    </choose>
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+
+  <select id="countMyFollowing" resultType="long">
+    SELECT COUNT(*) FROM follow WHERE member_id = #{memberId}
+  </select>
 </mapper>
