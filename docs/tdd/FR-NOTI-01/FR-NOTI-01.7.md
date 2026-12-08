@@ -1,6 +1,6 @@
 # FR-NOTI-01.7 정기 실행
 
-이슈 #852 · PR (미정) · 수용 기준 [NOTI.md 「FR-NOTI-01.7」](../../requirements/NOTI.md) · 커밋 Red `b4faa127` / Green `c37fe8ac` · `--fast`
+이슈 #852 · PR #944 (#942 위에 쌓음) · 수용 기준 [NOTI.md 「FR-NOTI-01.7」](../../requirements/NOTI.md) · 커밋 Red `b4faa127` / Green `c37fe8ac` · `--fast`
 
 ## 빈틈 질문
 
