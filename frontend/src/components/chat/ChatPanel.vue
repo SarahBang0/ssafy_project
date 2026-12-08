@@ -5,6 +5,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
+import ChatAnswer from '@/components/chat/ChatAnswer.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useChatStore } from '@/stores/chat'
@@ -53,9 +54,6 @@ function onEnter(event) {
   if (event.isComposing || event.keyCode === 229) return
   send()
 }
-
-const sourceText = (citations) =>
-  citations.map((cite) => [cite.title, cite.location].filter(Boolean).join(' ')).join(' · ')
 
 watch(
   () => [chat.messages.length, chat.pending],
@@ -139,10 +137,13 @@ watch(
           </UiButton>
         </div>
         <div v-else class="chat__bubble" :class="`chat__bubble--${message.role}`">
-          <p class="chat__text" :class="{ 'ui-sub': message.error }">{{ message.text }}</p>
-          <p v-if="message.citations?.length" class="chat__source">
-            근거 · {{ sourceText(message.citations) }}
-          </p>
+          <!-- FR-AI-01.15: AI 답은 마크다운 일부와 근거 번호를 그린다. 내 질문은 글자 그대로 -->
+          <ChatAnswer
+            v-if="message.role === 'ai' && !message.error"
+            :text="message.text"
+            :citations="message.citations ?? []"
+          />
+          <p v-else class="chat__text" :class="{ 'ui-sub': message.error }">{{ message.text }}</p>
           <p v-for="notice in message.notices" :key="notice" class="chat__source">{{ notice }}</p>
           <p v-if="message.aiNotice" class="chat__source chat__ai-notice">{{ message.aiNotice }}</p>
         </div>
@@ -242,6 +243,8 @@ watch(
 }
 
 .chat__log {
+  /* FR-AI-01.15: 답 안 「이름: 값」 두 칸을 창 폭으로 위아래로 바꾼다 */
+  container: chat / inline-size;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -264,7 +267,11 @@ watch(
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--white);
-  font-size: var(--fs-body);
+  /* FR-AI-01.15: 본문 14px 이상 · 줄 간격 1.65 · 낱말 단위 줄바꿈 · 자간 0 */
+  font-size: max(14px, var(--fs-body));
+  line-height: 1.65;
+  letter-spacing: 0;
+  word-break: keep-all;
   overflow-wrap: anywhere;
 }
 
@@ -274,6 +281,7 @@ watch(
 
 .chat__bubble--ai {
   align-self: flex-start;
+  max-width: 100%;
   border-color: var(--line);
   box-shadow: var(--shadow-card);
 }
@@ -348,7 +356,7 @@ watch(
   }
 }
 
-/* 추천 질문: 입력창 바로 위 한 줄, 넘치면 가로로 넘긴다 */
+/* 추천 질문: 입력창 바로 위 한 줄, 넘치면 가로로 넘긴다. 스크롤 막대는 숨긴다 (FR-AI-01.15) */
 .chat__suggest {
   display: flex;
   flex: 0 0 auto;
@@ -356,7 +364,11 @@ watch(
   overflow-x: auto;
   padding: 4px 20px 8px;
   list-style: none;
-  scrollbar-width: thin;
+  scrollbar-width: none;
+}
+
+.chat__suggest::-webkit-scrollbar {
+  display: none;
 }
 
 .chat__suggest button {
