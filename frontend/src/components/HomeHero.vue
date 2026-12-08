@@ -174,7 +174,8 @@ function onSearch(text) {
   padding: 7px 16px;
   border-radius: var(--radius-sm);
   background: var(--accent-soft);
-  color: var(--accent-strong);
+  /* 옅은 청록 바탕 위 대비 4.5:1 이상 (#0B6B78 5.58:1) */
+  color: var(--stage-result-bg);
   font-size: var(--fs-small);
   font-weight: 500;
   text-decoration: none;

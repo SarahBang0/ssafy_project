@@ -316,7 +316,7 @@ def test_근거번호는_등장_순서대로_다시_매기고_인용도_그_순�
 
 def test_공고서를_모든_재시도에서_못_받으면_예외_없이_공고정보만_답한다(tmp_path):
     http = FakeHttp({NOTICE_URL: ConnectionError("끊김")})
-    adapter, _, _, _ = make_adapter(tmp_path, http=http)
+    adapter, _, _, _ = make_adapter(tmp_path, http=http, llm=FakeLLM())
 
     result = adapter(BID_NO, QUESTION)
 
@@ -334,7 +334,7 @@ def test_공고서를_모든_재시도에서_못_받으면_예외_없이_공고�
 )
 def test_공고서를_읽을_수_없으면_공고정보만_답한다(tmp_path, content):
     http = FakeHttp({NOTICE_URL: content})
-    adapter, _, _, _ = make_adapter(tmp_path, http=http)
+    adapter, _, _, _ = make_adapter(tmp_path, http=http, llm=FakeLLM())
 
     result = adapter(BID_NO, QUESTION)
 
@@ -351,7 +351,7 @@ def test_공고서를_읽을_수_없으면_공고정보만_답한다(tmp_path, c
 )
 def test_읽을_PDF_공고서가_없으면_내려받지_않고_공고정보만_답한다(tmp_path, attachments):
     http = FakeHttp({HWP_URL: b"hwp"})
-    adapter, _, _, _ = make_adapter(tmp_path, reader=FakeReader(attachments), http=http)
+    adapter, _, _, _ = make_adapter(tmp_path, reader=FakeReader(attachments), http=http, llm=FakeLLM())
 
     result = adapter(BID_NO, QUESTION)
 
