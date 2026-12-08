@@ -11,6 +11,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { deletePost, getPost } from '@/api/posts'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import CommunityTitle from '@/components/community/CommunityTitle.vue'
+import CompanyLink from '@/components/follow/CompanyLink.vue'
+import FollowButton from '@/components/follow/FollowButton.vue'
 import PostComments from '@/components/posts/PostComments.vue'
 import { CURRENT_POST_CATEGORY_KEY } from '@/utils/communityLayout'
 import { formatExactTime } from '@/utils/dateText'
@@ -146,17 +148,32 @@ function goList() {
           <span v-if="categoryLabel" class="text-grey-darken-1">[{{ categoryLabel }}]</span>
           {{ post.title }}
         </h2>
-        <p class="post-detail-view__meta text-body-2 text-grey-darken-1 px-4 py-3">
-          <span>작성</span>
-          <span class="font-weight-bold text-grey-darken-4 ml-2">{{ authorName }}</span>
-          <span class="mx-3" aria-hidden="true">|</span>
-          <span>작성일</span>
-          <time :datetime="post.createdAt" class="ml-2">{{ formatExactTime(post.createdAt) }}</time>
-          <template v-if="edited">
+        <!-- FR-FOLLOW-01 회사명 → 회사 화면, 줄 오른쪽에 팔로우 (와이어프레임 D2) -->
+        <div class="post-detail-view__meta-row d-flex flex-wrap align-center ga-2">
+          <p class="post-detail-view__meta text-body-2 text-grey-darken-1 px-4 py-3">
+            <span>작성</span>
+            <span class="font-weight-bold text-grey-darken-4 ml-2">
+              <CompanyLink v-if="!post.author.withdrawn" :author="post.author" />
+              <template v-else>{{ authorName }}</template>
+            </span>
             <span class="mx-3" aria-hidden="true">|</span>
-            <span>수정됨</span>
-          </template>
-        </p>
+            <span>작성일</span>
+            <time :datetime="post.createdAt" class="ml-2">{{
+              formatExactTime(post.createdAt)
+            }}</time>
+            <template v-if="edited">
+              <span class="mx-3" aria-hidden="true">|</span>
+              <span>수정됨</span>
+            </template>
+          </p>
+          <FollowButton
+            v-if="!post.author.withdrawn && post.author.companyId"
+            class="ml-auto mr-3"
+            :company-id="post.author.companyId"
+            :company-name="post.author.companyName"
+            small
+          />
+        </div>
         <!-- white-space: pre-wrap 안이라 조각 사이에 줄바꿈·들여쓰기를 두지 않는다 -->
         <div class="post-detail-view__content text-body-1 px-4 py-6">
           <template v-for="(part, index) in contentParts" :key="index"
@@ -229,7 +246,7 @@ function goList() {
   overflow-wrap: anywhere;
 }
 
-.post-detail-view__meta {
+.post-detail-view__meta-row {
   border-bottom: 1px solid #eeeeee;
 }
 

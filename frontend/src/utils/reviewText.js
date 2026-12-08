@@ -21,8 +21,3 @@ export function overallAverage(averages) {
   if (values.some((value) => value === null || value === undefined)) return null
   return Math.round((values.reduce((sum, value) => sum + value, 0) / values.length) * 10) / 10
 }
-
-/** 글쓴 회사 이름. 탈퇴한 회원이면 「탈퇴한 회원」. */
-export function reviewAuthorName(author) {
-  return author?.withdrawn ? '탈퇴한 회원' : (author?.companyName ?? '')
-}

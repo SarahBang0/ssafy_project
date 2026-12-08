@@ -5,6 +5,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 
 import { deleteReview, getAgencyReviews } from '@/api/reviews'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
+import CompanyLink from '@/components/follow/CompanyLink.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import UiButton from '@/components/ui/UiButton.vue'
@@ -13,7 +14,7 @@ import UiSectionHead from '@/components/ui/UiSectionHead.vue'
 import UiSortSelect from '@/components/ui/UiSortSelect.vue'
 import UiStars from '@/components/ui/UiStars.vue'
 import { formatExactTime } from '@/utils/dateText'
-import { RATING_FIELDS, reviewAuthorName, reviewScore } from '@/utils/reviewText'
+import { RATING_FIELDS, reviewScore } from '@/utils/reviewText'
 
 const props = defineProps({
   agencyCode: { type: String, required: true },
@@ -127,9 +128,7 @@ const total = computed(() => body.value?.totalCount ?? null)
           <div class="agency-reviews__text">
             <p class="agency-reviews__content">{{ review.content }}</p>
             <p class="text-caption ui-sub mt-1">
-              <slot name="author" :author="review.author">
-                {{ reviewAuthorName(review.author) }}
-              </slot>
+              <CompanyLink :author="review.author" />
               · {{ dateOf(review) }}
               <template v-if="review.updatedAt !== review.createdAt"> · 수정됨</template>
             </p>
