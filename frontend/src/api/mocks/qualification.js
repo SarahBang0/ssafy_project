@@ -1,5 +1,5 @@
 // 자격 검사 목 데이터 (api/qualification.js). 실제 판정이 아니다.
-// 판정은 BID.md FR-BID-06.4 응답 모양, AI 설명은 06.6~06.8(내 질문 조회에 task·items·citations·notice·docNotice) 모양이다.
+// 판정은 BID.md FR-BID-06.4·서버 #938 응답 모양(이유의 required·missing은 면허 코드 글자 목록), AI 설명은 06.6~06.8(내 질문 조회에 task·items·citations·notice·docNotice) 모양이다.
 const reason = (code, values = {}) => ({
   code,
   groupNo: null,

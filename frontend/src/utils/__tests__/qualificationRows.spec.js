@@ -31,9 +31,11 @@ describe('qualificationRows (FR-BID-06.10)', () => {
       reasonText(
         reason('LICENSE_MISSING', {
           groupNo: 2,
-          required: [{ code: '1468', name: '소프트웨어사업자' }],
-          missing: [{ code: '1468', name: '소프트웨어사업자' }],
+          required: ['1468'],
+          missing: ['1468'],
         }),
+        '',
+        new Map([['1468', '소프트웨어사업자']]),
       ),
     ).toBe('필요한 면허가 없습니다 (묶음 2: 소프트웨어사업자)')
     expect(reasonText(reason('LICENSE_CODE_EMPTY'))).toBe('공고의 면허 코드가 비어 있습니다')
@@ -71,6 +73,37 @@ describe('qualificationRows (FR-BID-06.10)', () => {
       status: 'UNKNOWN',
       profileLink: false,
     })
+  })
+
+  it('면허 이유는 코드 목록이라 같은 응답의 면허 묶음에서 이름을 찾고, 못 찾으면 코드를 보인다. 지역·면허 줄 근거에 쪽수가 없다', () => {
+    const rows = qualificationRows({
+      region: { status: 'MET', limits: [], reasons: [] },
+      license: {
+        status: 'NOT_MET',
+        groups: [
+          {
+            groupNo: 1,
+            licenses: [
+              { code: '1468', name: '소프트웨어사업자' },
+              { code: '0036', name: '정보통신공사업' },
+            ],
+          },
+        ],
+        reasons: [
+          reason('LICENSE_MISSING', {
+            groupNo: 1,
+            required: ['1468', '0036'],
+            missing: ['1468', '9999'],
+          }),
+        ],
+      },
+    })
+
+    expect(rows[1]).toMatchObject({
+      company: '필요한 면허가 없습니다 (묶음 1: 소프트웨어사업자, 9999)',
+      status: 'NOT_MET',
+    })
+    expect(rows.map((row) => row.source)).toEqual(['나라장터', '나라장터'])
   })
 
   it('AI 항목의 근거 번호를 응답 citations의 쪽수로 바꾼다', () => {
