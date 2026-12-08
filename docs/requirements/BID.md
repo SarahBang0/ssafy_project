@@ -884,7 +884,7 @@ PR #890으로 먼저 만든 화면을 기준으로 적었다.
 8. AI 근거는 비동기: `ai_question.task`에 `QUALIFICATION`을 더해 202 → 폴링 (PRESPEC-02·D-89와 같은 흐름, 429·제한 시간·복구·7일 정리 그대로) (지은).
 9. 배지(종합)는 서버 판정(지역·면허)만이다. AI는 공고서의 다른 자격 항목(기업 규모·직접생산 등)을 항목별 설명·상태·근거 쪽수로 주고, 배지에 합치지 않는다. AI는 지역·면허를 다시 판정하지 않고 서버 판정을 사실로 받는다 (지은).
 10. AI 결과는 따로 저장하지 않는다. `ai_question.answer_json`(7일)만 (지은).
-11. 기업 규모는 5값 중 선택(소상공인·소기업·중기업·중견기업·대기업, 코드 이름은 06.5 `/tdd`), 직접생산확인증명서는 보유 여부(`true`·`false`·`null`) (지은).
+11. 기업 규모는 5값 중 선택(소상공인·소기업·중기업·중견기업·대기업, 코드 이름은 06.5 `/tdd`), 직접생산확인증명서는 보유 여부(`true`·`false`·`null`) (지은). → 12/08 디자인 시안 v1에 맞춰 바꿈 (지은): 기업 규모는 4값 소기업 `SMALL`·중소기업 `SME`·중견기업 `MIDDLE`·대기업 `LARGE`, 직접생산 품목 글 한 칸(`directProductionItems`, 200자)을 더한다. 06.6 요청 `profile`에 품목을 넘길지는 06.6에서 정한다.
 12. AI 서버에 줄 회사 프로필·서버 판정은 작업 때 Spring이 다시 계산해 요청에 넣는다. AI 서버는 회원·회사 테이블을 읽지 않는다.
 13. 06.5가 늘리는 회사 프로필 키 때문에 USER-03.2·03.4의 「키 6개」 테스트·문서는 06.5 전에 작은 chore PR로 고친다. 06.5는 새 테스트만 더한다 (지은).
 14. 행·묶음 합치기: 지역 행이나 면허 묶음 중 충족이 하나라도 있으면 충족, 충족이 없고 확인 필요가 하나라도 있으면 확인 필요, 모두 미충족이면 미충족 (모를 때 미충족으로 단정하지 않는다) (지은).
@@ -935,9 +935,9 @@ PR #890으로 먼저 만든 화면을 기준으로 적었다.
 - 5. 07 명세에 절을 더한다 (필드 표, 3값, 이유 코드 표).
 
 ### FR-BID-06.5 회사 프로필 칸
-- 1. `company`에 `scale`(NULL 허용, `MICRO` 소상공인·`SMALL` 소기업·`MEDIUM` 중기업·`MIDDLE` 중견기업·`LARGE` 대기업), `direct_production`(NULL 허용) 칸. 이미 만든 DB용 `ALTER TABLE`을 runbook·배포 문서에 적는다.
-- 2. `GET /api/companies/me`에 `scale`·`directProduction` 키가 늘 있다(없으면 `null`). 기존 키 목록 테스트는 정한 것 13번 chore가 먼저 고친다.
-- 3. `PUT`은 전체 교체: 없거나 `null`이면 `null`. 목록에 없는 규모 값(앞뒤 공백·소문자 포함), 문자열이 아닌 `scale`, 불리언이 아닌 `directProduction`(문자열 `"true"` 포함)은 400 `INVALID_INPUT`. 검사 순서는 USER-03 정한 것 9번 뒤에 규모 → 직접생산.
+- 1. `company`에 `scale`(NULL 허용, `SMALL` 소기업·`SME` 중소기업·`MIDDLE` 중견기업·`LARGE` 대기업, 12/08 정한 것 11번), `direct_production`(NULL 허용), `direct_production_items`(NULL 허용, 200자) 칸. 이미 만든 DB용 `ALTER TABLE`을 runbook·배포 문서에 적는다.
+- 2. `GET /api/companies/me`에 `scale`·`directProduction`·`directProductionItems` 키가 늘 있다(없으면 `null`). 기존 키 목록 테스트는 정한 것 13번 chore가 먼저 고친다.
+- 3. `PUT`은 전체 교체: 없거나 `null`이면 `null`. 목록에 없는 규모 값(앞뒤 공백·소문자 포함), 문자열이 아닌 `scale`, 불리언이 아닌 `directProduction`(문자열 `"true"` 포함)은 400 `INVALID_INPUT`. 품목은 앞뒤 공백을 빼고 빈 글이면 `null`, 200자를 넘으면 400 「직접생산 품목은 200자까지 입력할 수 있어요」. 검사 순서는 USER-03 정한 것 9번 뒤에 규모 → 직접생산 → 품목.
 - 4. 구성원 PUT 403, 400이면 DB 그대로.
 
 ### FR-BID-06.6 AI 서버 `POST /qualification` (Python)
