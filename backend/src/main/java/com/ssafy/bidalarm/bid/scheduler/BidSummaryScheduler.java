@@ -20,7 +20,10 @@ public class BidSummaryScheduler {
     this.round = round;
   }
 
-  @Scheduled(initialDelay = 60000, fixedDelayString = "${ai.summary.delay-ms:300000}")
+  @Scheduled(
+      scheduler = "bidSummaryTaskScheduler",
+      initialDelay = 60000,
+      fixedDelayString = "${ai.summary.delay-ms:300000}")
   public void run() {
     try {
       round.runOnce();
