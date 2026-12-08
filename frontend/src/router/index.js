@@ -23,6 +23,7 @@ import PostEditView from '@/views/posts/PostEditView.vue'
 import PostListView from '@/views/posts/PostListView.vue'
 import PostNewView from '@/views/posts/PostNewView.vue'
 import RecommendedView from '@/views/RecommendedView.vue'
+import ResetPasswordView from '@/views/ResetPasswordView.vue'
 import SignupView from '@/views/SignupView.vue'
 import WatchListView from '@/views/WatchListView.vue'
 import RecommendedBidsTab from '@/views/recommended/RecommendedBidsTab.vue'
@@ -63,6 +64,8 @@ const router = createRouter({
     { path: '/signup', name: 'signup', component: SignupView },
     // 비밀번호 찾기. 로그인한 사람도 연다 (GUEST_ONLY_PATHS에 넣지 않는다, FR-USER-08.7)
     { path: '/forgot-password', name: 'forgot-password', component: ForgotPasswordView },
+    // 새 비밀번호 (메일 링크). 로그인한 사람도 연다 (FR-USER-08.8)
+    { path: '/reset-password', name: 'reset-password', component: ResetPasswordView },
     // 입찰 관리 요약 틀. 로그인한 사람만 본다. 비로그인은 requireAuth가 /login?redirect=/me로 보낸다 (FR-MYPAGE-01.1)
     {
       path: '/me',

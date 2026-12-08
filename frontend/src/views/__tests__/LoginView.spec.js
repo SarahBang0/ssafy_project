@@ -430,3 +430,57 @@ describe('LoginView 비밀번호 찾기 링크 (FR-USER-08.7)', () => {
     expect(passwordBlock.contains(link.element)).toBe(true)
   })
 })
+
+describe('LoginView 비밀번호 바꾼 뒤 안내 (FR-USER-08.8)', () => {
+  const NOTICE = '비밀번호를 바꿨습니다. 새 비밀번호로 로그인해 주십시오'
+  const notice = () => wrapper.find('[data-testid="login-reset-done"]')
+
+  it('reset=1 → 제목 위에 안내(role=status, 오류 색 아님), 주소에서 reset만 지운다', async () => {
+    const { router } = await mountAt('/login?reset=1&redirect=/plans')
+    await flushPromises()
+
+    expect(notice().text()).toBe(NOTICE)
+    expect(notice().attributes('role')).toBe('status')
+    expect(notice().classes()).not.toContain('text-error')
+    const h1 = wrapper.find('h1').element
+    expect(
+      notice().element.compareDocumentPosition(h1) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(router.currentRoute.value.fullPath).toBe('/login?redirect=/plans')
+  })
+
+  it.each(['/login?reset=true', '/login?reset=0', '/login?reset=1&reset=1', '/login'])(
+    '%s → 안내 없음, 주소 그대로',
+    async (path) => {
+      const { router, replace } = await mountAt(path)
+      await flushPromises()
+
+      expect(notice().exists()).toBe(false)
+      expect(replace).not.toHaveBeenCalled()
+      expect(router.currentRoute.value.fullPath).toBe(path)
+    },
+  )
+
+  it('주소에서 지운 뒤에도 안내가 남고, 로그인 실패 · 입력으로 지우지 않는다', async () => {
+    vi.mocked(login).mockRejectedValue(apiError('INVALID_CREDENTIALS', 401))
+    await mountAt('/login?reset=1')
+    await flushPromises()
+
+    await fill('a@b.com', 'wrongpass1')
+    await submit()
+    await emailInput().setValue('c@d.com')
+
+    expect(notice().text()).toBe(NOTICE)
+  })
+
+  it('reset=1 로그인 성공이면 redirect가 먼저다', async () => {
+    vi.mocked(login).mockResolvedValue(loginResult)
+    const { replace } = await mountAt('/login?reset=1&redirect=/plans')
+    await flushPromises()
+
+    await fill('a@b.com', 'pass1234')
+    await submit()
+
+    expect(replace).toHaveBeenLastCalledWith('/plans')
+  })
+})
