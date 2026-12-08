@@ -19,5 +19,7 @@ public interface FollowMapper {
 
   int countActiveFollowers(@Param("companyId") long companyId);
 
+  int countActiveFollowing(@Param("companyId") long companyId);
+
   boolean hasActiveMember(@Param("companyId") long companyId);
 }

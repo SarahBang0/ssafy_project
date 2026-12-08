@@ -24,6 +24,11 @@
     WHERE f.company_id = #{companyId} AND m.status = 'ACTIVE'
   </select>
 
+  <!-- 빈 껍데기 (FR-FOLLOW-01.8 Red): 구현은 Green에서 -->
+  <select id="countActiveFollowing" resultType="int">
+    SELECT -1
+  </select>
+
   <select id="hasActiveMember" resultType="boolean">
     SELECT EXISTS (
       SELECT 1 FROM member WHERE company_id = #{companyId} AND status = 'ACTIVE'
