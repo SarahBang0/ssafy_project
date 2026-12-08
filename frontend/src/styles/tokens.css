@@ -1,0 +1,92 @@
+/* 와이어프레임 합본(12/5) 색·모양 변수. 새 화면은 색을 직접 쓰지 않고 이 변수만 쓴다. 디자인은 나중에 값만 바꾼다. */
+:root {
+  --ink: #111111;
+  --sub: #666666;
+  --mute: #8c8c8c;
+  --placeholder: #a6a6a6;
+  --border: #dadada;
+  --line: #ebebeb;
+  --bg: #f2f2f2;
+  --bg2: #f7f7f7;
+  --white: #ffffff;
+  --accent: #14a3b8;
+  --accent-strong: #0e8a9c;
+  --accent-soft: #e6f6f8;
+  --stage-review-bg: #e6f6f8;
+  --stage-review-fg: #0e8a9c;
+  --stage-prep-bg: #c8eef3;
+  --stage-prep-fg: #0b6b78;
+  --stage-bid-bg: #14a3b8;
+  --stage-bid-fg: #ffffff;
+  --stage-result-bg: #0b6b78;
+  --stage-result-fg: #ffffff;
+  --ok-bg: #e7f5ec;
+  --ok-fg: #2e7d4f;
+  --warn-bg: #fff6d9;
+  --warn-fg: #9a6a00;
+  --danger: #e5484d;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 12px;
+  /* 앱 글꼴은 아직 Pretendard다 (D-69). 디자인을 입힐 때 이 변수를 쓴다. */
+  --font-sans: 'Noto Sans KR', 'Pretendard Variable', Pretendard, sans-serif;
+}
+
+/* 굵은 윗선 + 줄 구분 목록 */
+.ui-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border-top: 2px solid var(--ink);
+}
+
+.ui-list > li {
+  border-bottom: 1px solid var(--line);
+}
+
+/* 표: 굵은 윗선 + 연한 머리 + 줄 구분. 좁은 화면에서는 .ui-table-wrap 안에서만 옆으로 넘긴다 */
+.ui-table-wrap {
+  overflow-x: auto;
+}
+
+.ui-table {
+  width: 100%;
+  border-collapse: collapse;
+  border-top: 2px solid var(--ink);
+  font-size: 0.875rem;
+}
+
+.ui-table th,
+.ui-table td {
+  padding: 12px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.ui-table thead th {
+  background: var(--bg);
+  color: var(--sub);
+  font-size: 0.75rem;
+}
+
+.ui-sub {
+  color: var(--sub);
+}
+
+.ui-mute {
+  color: var(--mute);
+}
+
+.ui-danger {
+  color: var(--danger);
+}
+
+.ui-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.ui-link:hover {
+  text-decoration: underline;
+}
