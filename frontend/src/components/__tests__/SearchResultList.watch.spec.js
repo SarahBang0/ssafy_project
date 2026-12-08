@@ -15,6 +15,7 @@ import {
   waitLoginDialogText,
 } from '@/components/watch/__tests__/watchTestHelpers'
 
+// FR-BID-02.22(12/08): 검색 결과가 카드에서 줄로 바뀌어 .bid-card → .bid-row (선택자만 고침)
 // FR-WATCH-01.7 검색 결과 하트 연결 (docs/tdd/FR-WATCH-01/FR-WATCH-01.7.md 케이스 4·5·7·8·9·10·14).
 // 찜 API 모듈은 목이고, 요청마다 손에 쥔 deferred를 돌려주고 테스트가 원하는 때 푼다.
 vi.mock('@/api/watches', () => ({
@@ -81,7 +82,7 @@ function mountList(items) {
   return wrapper
 }
 
-const cards = (w) => w.findAll('.bid-card')
+const cards = (w) => w.findAll('.bid-row')
 const labelOf = (card) => heartOf(card).attributes('aria-label')
 
 async function press(card) {

@@ -10,6 +10,7 @@ import { deferred, heartOf, hold, loginAs } from '@/components/watch/__tests__/w
 import { useAuthStore } from '@/stores/auth'
 import BidSearchView from '@/views/BidSearchView.vue'
 
+// FR-BID-02.22(12/08): 검색 결과가 카드에서 줄로 바뀌어 .bid-card → .bid-row (선택자만 고침)
 // FR-WATCH-01.7 검색: 다시 불러오면 서버 값이 하트를 덮고(케이스 10), 로그인 상태가 바뀌면 다시 불러온다(케이스 12).
 vi.mock('@/api/bids')
 vi.mock('@/api/categories')
@@ -89,7 +90,7 @@ async function answer(index, response = body()) {
 }
 
 const params = () => vi.mocked(searchBids).mock.calls.map(([p]) => p)
-const firstHeart = () => heartOf(wrapper.find('.bid-card'))
+const firstHeart = () => heartOf(wrapper.find('.bid-row'))
 
 describe('FR-WATCH-01.7 BidSearchView 로그인 상태 변화', () => {
   // 로그인 상태에서 시작하는지(startLoggedIn)와 상태를 바꾸는 동작
