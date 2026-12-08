@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ssafy.bidalarm.global.auth.AccessTokenProvider;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -43,6 +44,7 @@ class AgencyDetailCollectedAtTest {
   @Autowired MockMvc mockMvc;
   @Autowired JdbcTemplate jdbc;
   @Autowired ObjectMapper objectMapper;
+  @Autowired AccessTokenProvider accessTokenProvider;
 
   @BeforeEach
   void setUp() {
@@ -57,7 +59,12 @@ class AgencyDetailCollectedAtTest {
 
   private void clean() {
     jdbc.update("DELETE FROM collect_log");
+    jdbc.update("DELETE FROM bid_notice WHERE bid_no LIKE 'RV19%'");
+    jdbc.update("DELETE FROM bid WHERE bid_no LIKE 'RV19%'");
     jdbc.update("DELETE FROM agency_review");
+    jdbc.update("DELETE FROM refresh_token WHERE member_id = 1919");
+    jdbc.update("DELETE FROM member WHERE id = 1919");
+    jdbc.update("DELETE FROM company WHERE id = 1919");
     jdbc.update("DELETE FROM agency WHERE code = 'RV19A1'");
   }
 
@@ -114,5 +121,30 @@ class AgencyDetailCollectedAtTest {
         .andExpect(status().isNotFound())
         .andExpect(jsonPath("$.error.code").value("AGENCY_NOT_FOUND"))
         .andExpect(jsonPath("$.data").doesNotExist());
+  }
+
+  // 4 (#1025 리뷰 참고 1: 로그인해 공고 카드에 찜 표시가 붙어도 collectedAt은 그대로다)
+  @Test
+  void 로그인하고_공고_카드가_있어도_collectedAt은_같은_값이다() throws Exception {
+    insertLog("BID", "SUCCESS", "2026-12-08 10:00:00");
+    jdbc.update("INSERT INTO company (id, name) VALUES (1919, '가나다건설')");
+    jdbc.update(
+        "INSERT INTO member (id, company_id, email, password_hash, name, role, status)"
+            + " VALUES (1919, 1919, 'rv19@member.test', 'x', '이름', 'MEMBER', 'ACTIVE')");
+    jdbc.update("INSERT INTO bid (bid_no) VALUES ('RV19OPEN1')");
+    jdbc.update(
+        "INSERT INTO bid_notice (bid_no, bid_ord, status, notice_kind, title,"
+            + " demand_agency_code, demand_agency_name, noticed_at, close_at,"
+            + " raw_json, collected_at) VALUES ('RV19OPEN1', '000', 'ACTIVE', '일반공고', '제목',"
+            + " 'RV19A1', '가기관', '2026-12-01 09:00:00', '2099-12-31 10:00:00', '{}',"
+            + " '2026-12-01 10:00:00')");
+    String owner = "Bearer " + accessTokenProvider.issue(1919, 1919, "MEMBER").token();
+
+    mockMvc
+        .perform(get("/api/agencies/RV19A1").header("Authorization", owner))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.openBids.items.length()").value(1))
+        .andExpect(jsonPath("$.data.openBids.items[0].watched").value(false))
+        .andExpect(jsonPath("$.data.collectedAt").value("2026-12-08T10:00:00+09:00"));
   }
 }
