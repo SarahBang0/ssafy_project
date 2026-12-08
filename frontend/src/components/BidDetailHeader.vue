@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 
-import { formatCollectedAt } from '@/utils/dateText'
+import { formatCollectedAt, formatExactTime } from '@/utils/dateText'
 import { isWebUrl } from '@/utils/urlText'
 
 // FR-BID-03.8 공고 상세 머리. 07 「공고 상세」 하나를 받아 경로 줄·배지·제목·기준 시각·찜·원문 버튼을 그린다.
@@ -14,10 +14,16 @@ const props = defineProps({
   watchBusy: { type: Boolean, default: false },
   // 찜 실패 문구. 없으면 null (문구 자리는 늘 둔다)
   watchMessage: { type: String, default: null },
+  // 마지막 변경 시각 (FR-BID-05). 없으면 「변경됨」 배지가 없다
+  changedAt: { type: String, default: null },
 })
 
 const emit = defineEmits(['toggle-watch'])
 
+const changedText = computed(() => {
+  const date = formatExactTime(props.changedAt)
+  return date ? `변경됨 ${date.slice(5, 10).replace('.', '/')}` : null
+})
 const collectedText = computed(() => formatCollectedAt(props.bid.collectedAt))
 const isWatched = computed(() => props.watched ?? props.bid.watched)
 const hasSource = computed(() => isWebUrl(props.bid.detailUrl))
@@ -50,6 +56,16 @@ const preSpecText = computed(() => {
       </v-chip>
       <v-chip v-if="bid.bidNoticeOrd" size="small" label color="grey" variant="outlined">
         차수 {{ bid.bidNoticeOrd }} (최신)
+      </v-chip>
+      <v-chip
+        v-if="changedText"
+        size="small"
+        label
+        color="grey-darken-3"
+        variant="outlined"
+        class="bid-detail-header__changed"
+      >
+        {{ changedText }}
       </v-chip>
       <v-chip
         v-if="preSpecText"

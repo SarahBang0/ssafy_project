@@ -11,6 +11,7 @@ import RecommendedSortBar from '@/components/recommended/RecommendedSortBar.vue'
 import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
 import { getRecommendedBids } from '@/api/recommended'
 import { useRecommendedList } from '@/composables/useRecommendedList'
+import { useChangedBids } from '@/composables/useChangedBids'
 import { useWatchToggle } from '@/composables/useWatchToggle'
 import { parseRecommendedQuery, toRecommendedQuery } from '@/utils/recommendedQuery'
 import { RECOMMENDED_CONDITIONS_KEY } from '@/utils/recommendedConditions'
@@ -81,6 +82,8 @@ function onSort(sort) {
 
 // 하트 (FR-MATCH-01.16). items가 새로 오면(정렬·쪽이 바뀌어 다시 불러옴) 서버 값이 진실이라 덮어쓴 값과 문구를 비운다.
 const watchToggle = useWatchToggle('bid')
+// FR-BID-05 「변경됨」 배지
+const changedBids = useChangedBids(() => items.value)
 // 로그인 안내 창은 처음 필요할 때 그린다. v-dialog는 그려져 있는 동안 라우터 이동을 한 틱 늦추기 때문이다.
 const loginMounted = ref(false)
 const loginOpen = ref(false)
@@ -145,6 +148,7 @@ watch(items, () => {
           :bid="bid"
           :now="now"
           :score="bid.score"
+          :changed="changedBids.has(bid.bidNoticeNo)"
           :watched="watchToggle.isWatched(bid.bidNoticeNo, bid.watched)"
           :watch-busy="watchToggle.isPending(bid.bidNoticeNo)"
           :watch-message="failures[bid.bidNoticeNo] ?? null"
