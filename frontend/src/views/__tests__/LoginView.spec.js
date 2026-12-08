@@ -61,6 +61,8 @@ const emailInput = () => field('이메일')
 const passwordInput = () => field('비밀번호')
 const submitButton = () => wrapper.find('button[type="submit"]')
 const alerts = () => wrapper.findAll('[role="alert"]')
+// 가입 링크 (08.7에서 비밀번호 찾기 링크가 앞에 더해져 첫 a가 아니다)
+const signupLink = () => wrapper.findAll('a').find((a) => a.text() === '회원가입')
 
 async function fill(email, password) {
   await emailInput().setValue(email)
@@ -90,7 +92,7 @@ describe('LoginView 화면 (FR-USER-02.9)', () => {
     expect(passwordInput().attributes('type')).toBe('password')
     expect(submitButton().text()).toBe('로그인')
     expect(wrapper.text()).toContain('아직 계정이 없나요?')
-    expect(wrapper.find('a').text()).toBe('회원가입')
+    expect(signupLink().text()).toBe('회원가입')
   })
 
   it('[1] 열자마자 오류·다시 로그인 안내는 보이지 않는다', async () => {
@@ -391,7 +393,7 @@ describe('LoginView 회원가입 링크 (체크리스트 11)', () => {
   it('[11] redirect가 있으면 같은 값을 붙여 /signup으로 간다', async () => {
     const { router } = await mountAt('/login?redirect=%2Fbids%2FR1%3Ftab%3D2')
 
-    const href = wrapper.find('a').attributes('href')
+    const href = signupLink().attributes('href')
     expect(href).toBe(
       router.resolve({ path: '/signup', query: { redirect: '/bids/R1?tab=2' } }).href,
     )
@@ -401,7 +403,7 @@ describe('LoginView 회원가입 링크 (체크리스트 11)', () => {
   it('[11] redirect가 없으면 /signup 그대로다', async () => {
     await mountAt()
 
-    expect(wrapper.find('a').attributes('href')).toBe('/signup')
+    expect(signupLink().attributes('href')).toBe('/signup')
   })
 })
 
@@ -412,5 +414,19 @@ describe('LoginView 배치 (체크리스트 12)', () => {
     const style = wrapper.find('.v-card').attributes('style') ?? ''
     expect(style).toContain('max-width')
     expect(style).not.toMatch(/(^|[;\s])(min-)?width\s*:/)
+  })
+})
+
+describe('LoginView 비밀번호 찾기 링크 (FR-USER-08.7)', () => {
+  it('비밀번호 칸 아래 오른쪽에 「비밀번호를 잊으셨습니까?」 → /forgot-password, redirect는 넘기지 않는다', async () => {
+    await mountAt('/login?redirect=/plans')
+
+    const link = wrapper.find('[data-testid="login-forgot"]')
+    expect(link.text()).toBe('비밀번호를 잊으셨습니까?')
+    expect(link.attributes('href')).toBe('/forgot-password')
+    expect(link.element.parentElement.classList).toContain('text-right')
+    // 비밀번호 칸과 같은 칸 묶음 안, 칸 뒤에 있다
+    const passwordBlock = passwordInput().element.closest('.mb-3')
+    expect(passwordBlock.contains(link.element)).toBe(true)
   })
 })

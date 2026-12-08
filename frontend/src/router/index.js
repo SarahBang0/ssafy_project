@@ -11,6 +11,7 @@ import CompanyConditionsView from '@/views/CompanyConditionsView.vue'
 import CompanyProfileView from '@/views/CompanyProfileView.vue'
 import CompanyView from '@/views/CompanyView.vue'
 import FollowingView from '@/views/FollowingView.vue'
+import ForgotPasswordView from '@/views/ForgotPasswordView.vue'
 import HomeView from '@/views/HomeView.vue'
 import LoginView from '@/views/LoginView.vue'
 import MyPageSummaryView from '@/views/MyPageSummaryView.vue'
@@ -60,6 +61,8 @@ const router = createRouter({
     { path: '/login', name: 'login', component: LoginView },
     // 로그인한 사람이 열면 requireAuth가 /로 보낸다 (D-93) (FR-USER-01.9)
     { path: '/signup', name: 'signup', component: SignupView },
+    // 비밀번호 찾기. 로그인한 사람도 연다 (GUEST_ONLY_PATHS에 넣지 않는다, FR-USER-08.7)
+    { path: '/forgot-password', name: 'forgot-password', component: ForgotPasswordView },
     // 입찰 관리 요약 틀. 로그인한 사람만 본다. 비로그인은 requireAuth가 /login?redirect=/me로 보낸다 (FR-MYPAGE-01.1)
     {
       path: '/me',
