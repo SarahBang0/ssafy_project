@@ -1,6 +1,6 @@
 # FR-BID-06.4 판정 서비스 + `GET /api/bids/{bidNo}/qualification`
 
-이슈 #830 · PR (미정) · 수용 기준 [BID.md 「FR-BID-06.4」](../../requirements/BID.md) · 커밋 Red (미정) / Green (미정) · `--fast` (지은 12/08, 06.1 기록과 같음). 06.2 브랜치 위에 쌓음 (06.1·06.2·06.3을 씀).
+이슈 #830 · PR (미정) · 수용 기준 [BID.md 「FR-BID-06.4」](../../requirements/BID.md) · 커밋 Red `efb2814b` / Green `33db8ea3` · `--fast` (지은 12/08, 06.1 기록과 같음). 06.2 브랜치 위에 쌓음 (06.1·06.2·06.3을 씀).
 
 ## 빈틈 질문
 
@@ -30,4 +30,8 @@ H2 + MockMvc. 기본: 공고 X 000 (등록 12/07 09:00), `BID_LIMIT` SUCCESS 구
 
 ## 결과
 
-(미정)
+- 테스트 13개 추가 (H2 + MockMvc, 토큰 없음 401은 회귀 보호), 전체 2,837개 통과·포맷 검사 통과. 리뷰 ✅, **반려 1회** (Swagger 요약·예시 누락 → `@Operation` 200·400·401·404 예시 추가).
+- **Red 뒤 테스트 수정 1건** (`47141328`, 지은 12/08 승인): 공백 공고번호 케이스가 `"%20"`을 문자열로 넘겨 MockMvc가 다시 인코딩했고, 방화벽이 본문 없는 400을 돌려줬다. 요청만 `URI.create`로 바꾸고 기대값은 그대로 (기존 `BidDetailControllerTest`와 같은 방법).
+- `collectedAt`은 `ISO_LOCAL_DATE_TIME` + `+09:00` (초 0이어도 `:00`까지).
+- 리팩터링 제안 3개(NONE·NOT_COLLECTED 분기 합치기, `OffsetDateTime`, 판정기 빈 주입)는 안 함: 작고 다른 서비스도 문자열을 이어 붙임.
+- 범위 밖: 없음.
