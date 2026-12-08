@@ -20,7 +20,9 @@
   </select>
 
   <select id="existsBidLimitSuccessCovering" resultType="boolean">
-    SELECT COUNT(*) > 0 FROM collect_log WHERE 1 = 0
+    SELECT COUNT(*) > 0 FROM collect_log
+    WHERE job_type = 'BID_LIMIT' AND status = 'SUCCESS'
+      AND range_start &lt;= #{at} AND range_end &gt;= #{at}
   </select>
 
   <insert id="insertRunning" useGeneratedKeys="true" keyProperty="id">
