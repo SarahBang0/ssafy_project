@@ -1,11 +1,13 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
+import { inject } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 import { getConditions } from '@/api/companies'
 import SectionShell from '@/components/layout/SectionShell.vue'
 import { useAuthStore } from '@/stores/auth'
+import { SECTION_CONDITIONS_KEY } from '@/utils/sectionShell'
 
 vi.mock('@/api/companies')
 
@@ -31,6 +33,7 @@ async function mountShell({
   path = '/me',
   width = 1280,
   loggedIn = true,
+  slot = '<p data-testid="slot">본문</p>',
 } = {}) {
   await setWidth(width)
   setActivePinia(createPinia())
@@ -53,7 +56,7 @@ async function mountShell({
   await router.isReady()
   wrapper = mount(SectionShell, {
     props: { section },
-    slots: { default: '<p data-testid="slot">본문</p>' },
+    slots: { default: slot },
     global: { plugins: [router] },
     attachTo: document.body,
   })
@@ -148,6 +151,58 @@ describe('FR-MYPAGE-01.7 SectionShell', () => {
 
     vi.mocked(getConditions).mockRejectedValue(new Error('down'))
     await mountShell({ section: 'manage', path: '/me' })
+    expect(wrapper.find('[data-testid="section-conditions"]').exists()).toBe(false)
+  })
+
+  // 안쪽 화면 자리: 틀이 내려 준 「요약 바꾸기」 함수를 받아 둔다
+  let syncConditions
+  const Inner = {
+    setup() {
+      syncConditions = inject(SECTION_CONDITIONS_KEY, null)
+      return () => null
+    },
+  }
+
+  it('[4] 안쪽 화면이 조건을 저장해 넘기면 상자가 다시 부르지 않고 새 조건으로 바뀐다 (#971 리뷰)', async () => {
+    await mountShell({ section: 'manage', path: '/me', slot: Inner })
+    expect(wrapper.find('[data-testid="section-conditions"]').text()).toContain('관심 3 · 제외 1')
+
+    syncConditions({
+      ...CONDITIONS,
+      includeKeywords: ['챗봇'],
+      excludeKeywords: [],
+      categories: [],
+    })
+    await flushPromises()
+
+    const box = wrapper.find('[data-testid="section-conditions"]')
+    expect(box.text()).toContain('관심 1 · 예산')
+    expect(box.text()).not.toContain('관심 3')
+    expect(box.text()).not.toContain('분류')
+    expect(box.text()).not.toContain('제외')
+    expect(getConditions).toHaveBeenCalledTimes(1)
+  })
+
+  it('[4] 저장한 조건이 비었으면 상자가 사라지고, 처음 조건 응답이 늦게 와도 저장한 값을 덮지 않는다', async () => {
+    let resolveFirst
+    vi.mocked(getConditions).mockReturnValue(new Promise((resolve) => (resolveFirst = resolve)))
+    await mountShell({ section: 'manage', path: '/me', slot: Inner })
+
+    syncConditions({ ...CONDITIONS, includeKeywords: ['챗봇'] })
+    await flushPromises()
+    resolveFirst(CONDITIONS)
+    await flushPromises()
+    expect(wrapper.find('[data-testid="section-conditions"]').text()).toContain('관심 1')
+
+    syncConditions({
+      includeKeywords: [],
+      excludeKeywords: [],
+      budgetMin: null,
+      budgetMax: null,
+      categories: [],
+      negotiationOnly: false,
+    })
+    await flushPromises()
     expect(wrapper.find('[data-testid="section-conditions"]').exists()).toBe(false)
   })
 
