@@ -1,6 +1,6 @@
 # FR-BID-06.5 회사 프로필 칸 (기업 규모·직접생산)
 
-이슈 #831 · PR (미정) · 수용 기준 [BID.md 「FR-BID-06.5」](../../requirements/BID.md) · 커밋 Red `9e2652be` / Green `b896c3e2` · `--fast` (지은 12/08, 06.1 기록과 같음). `chore/profile-key-tests`(정한 것 13번 chore) 위에 쌓음.
+이슈 #831 · PR #940 (#939 위에 쌓음) · 수용 기준 [BID.md 「FR-BID-06.5」](../../requirements/BID.md) · 커밋 Red `9e2652be` / Green `b896c3e2` · `--fast` (지은 12/08, 06.1 기록과 같음). `chore/profile-key-tests`(정한 것 13번 chore) 위에 쌓음.
 
 ## 빈틈 질문
 
