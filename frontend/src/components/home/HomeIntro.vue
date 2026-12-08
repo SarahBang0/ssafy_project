@@ -176,7 +176,8 @@ const STEPS = [
   margin-top: 24px;
   padding: 14px 24px;
   border-radius: var(--radius-sm);
-  background: var(--accent-strong);
+  /* 흰 글자 대비 4.5:1 이상 (#0B6B78 6.2:1). 누를 때도 바탕은 그대로 두고 밑줄만 */
+  background: var(--stage-result-bg);
   color: var(--white);
   font-size: var(--fs-body);
   font-weight: 700;
@@ -184,7 +185,7 @@ const STEPS = [
 }
 
 .home-intro__cta-btn:hover {
-  background: var(--accent);
+  text-decoration: underline;
 }
 
 @media (max-width: 1439.98px) {
