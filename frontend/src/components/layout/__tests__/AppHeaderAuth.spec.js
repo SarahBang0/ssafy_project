@@ -173,13 +173,15 @@ describe('AppHeader 로그인 상태·로그아웃 (FR-USER-02.10)', () => {
     expect(header().text()).not.toContain('회원가입')
   })
 
-  it('[4] 로그인 PC: 계정 버튼을 누르면 이름·이메일·회사명 글자와 「내 정보 수정」·「로그아웃」이 이 순서로 펼쳐지고 옛 항목은 없다', async () => {
+  // FR-MYPAGE-01.6 (D-94 1절): 계정 메뉴가 알림 · 내 정보 · 로그아웃으로 바뀌어 항목 목록을 고침
+  it('[4] 로그인 PC: 계정 버튼을 누르면 이름·이메일·회사명 글자와 「알림」·「내 정보」·「로그아웃」이 이 순서로 펼쳐지고 옛 항목은 없다', async () => {
     await mountApp({ restore: 'member' })
 
     await openUserMenu()
 
     expect(activeMenuItems().map((el) => el.textContent.trim())).toEqual([
-      '내 정보 수정',
+      '알림',
+      '내 정보',
       '로그아웃',
     ])
     const menuText = document.body.querySelector('.v-overlay--active').textContent
@@ -282,7 +284,8 @@ describe('AppHeader 로그인 상태·로그아웃 (FR-USER-02.10)', () => {
     expect(userButton().exists()).toBe(false)
   })
 
-  it('[11] 비로그인 360: 서랍에 「로그인」·「회원가입」이 있고(글자 메뉴·「공고 검색」은 없다) 헤더 바에는 돋보기와 ☰만 있다', async () => {
+  // FR-MYPAGE-01.6 (D-94 1절): 로그인 전에도 서랍에 네 묶음이 있어 「맞춤 공고 없음」 확인을 「내 계정 없음」으로 고침
+  it('[11] 비로그인 360: 서랍에 「로그인」·「회원가입」이 있고(「공고 검색」·「내 계정」은 없다) 헤더 바에는 돋보기와 ☰만 있다', async () => {
     await mountApp({ width: 360 })
 
     await openDrawer()
@@ -292,7 +295,7 @@ describe('AppHeader 로그인 상태·로그아웃 (FR-USER-02.10)', () => {
     expect(drawer().find('a[href="/signup"]').text()).toBe('회원가입')
     expect(text.indexOf('회원가입')).toBeGreaterThan(text.indexOf('로그인'))
     expect(text).not.toContain('공고 검색')
-    expect(text).not.toContain('맞춤 공고')
+    expect(text).not.toContain('내 계정')
     expect(wrapper.find('[aria-label="메뉴 열기"]').exists()).toBe(true)
     expect(header().find('button[aria-label="공고 검색"]').exists()).toBe(true)
     expect(header().text()).not.toContain('로그인')
@@ -304,8 +307,9 @@ describe('AppHeader 로그인 상태·로그아웃 (FR-USER-02.10)', () => {
 
     await openDrawer()
     const outline = drawerOutline(drawer())
-    expect(outline.at(-3)).toEqual({ kind: 'subheader', text: '내 계정' })
-    expect(itemsUnder(outline, '내 계정')).toEqual(['내 정보 수정', '로그아웃'])
+    // FR-MYPAGE-01.6: 「내 계정」 아래 항목이 알림 · 내 정보 · 로그아웃 세 개로 바뀌어 위치 · 목록을 고침
+    expect(outline.at(-4)).toEqual({ kind: 'subheader', text: '내 계정' })
+    expect(itemsUnder(outline, '내 계정')).toEqual(['알림', '내 정보', '로그아웃'])
     expect(drawer().text()).toContain('홍길동')
     expect(drawer().text()).toContain('a@b.com')
     expect(drawer().text()).toContain('한빛소프트')
@@ -334,6 +338,7 @@ describe('AppHeader 로그인 상태·로그아웃 (FR-USER-02.10)', () => {
 })
 
 // 01.5가 「마이페이지」 항목을 없애고 입찰 관리 요약(/me)은 글자 메뉴 「입찰 관리」·서랍 「요약」이 연다 (FR-MYPAGE-01.5)
+// FR-MYPAGE-01.6 (D-94): 「요약」 → 「입찰 현황」, 로그인 전에도 「입찰 관리」(/me)가 보여 비로그인 확인을 고침
 describe('AppHeader 마이페이지 항목이 없어짐 (FR-USER-05.7 → FR-MYPAGE-01.5)', () => {
   it('[4] 로그인 PC: 계정 메뉴에 「마이페이지」가 없고 글자 메뉴 「입찰 관리」를 누르면 /me로 간다', async () => {
     await mountApp({ path: '/bids', restore: 'member' })
@@ -353,12 +358,13 @@ describe('AppHeader 마이페이지 항목이 없어짐 (FR-USER-05.7 → FR-MYP
     expect(logout).not.toHaveBeenCalled()
   })
 
-  it('[5] 로그인 360: 서랍에 「마이페이지」가 없고 「입찰 관리」 아래 「요약」을 누르면 /me로 가며 서랍이 닫힌다', async () => {
+  it('[5] 로그인 360: 서랍에 「마이페이지」가 없고 「입찰 관리」 아래 「입찰 현황」을 누르면 /me로 가며 서랍이 닫힌다', async () => {
     await mountApp({ path: '/bids', width: 360, restore: 'member' })
 
     await openDrawer()
     expect(drawer().text()).not.toContain('마이페이지')
     expect(isDrawerOpen()).toBe(true)
+    expect(drawer().find('a[href="/me"]').text()).toBe('입찰 현황')
     await drawer().find('a[href="/me"]').trigger('click')
     await flushPromises()
 
@@ -367,20 +373,28 @@ describe('AppHeader 마이페이지 항목이 없어짐 (FR-USER-05.7 → FR-MYP
     expect(logout).not.toHaveBeenCalled()
   })
 
-  it('[6] 비로그인 PC: 헤더에 「마이페이지」가 없다', async () => {
+  it('[6] 비로그인 PC: 헤더에 「마이페이지」가 없고 /me 링크는 「입찰 관리」 하나다', async () => {
     await mountApp({ restore: 'guest' })
 
     expect(header().text()).not.toContain('마이페이지')
-    expect(header().find('a[href="/me"]').exists()).toBe(false)
+    expect(
+      header()
+        .findAll('a[href="/me"]')
+        .map((a) => a.text()),
+    ).toEqual(['입찰 관리'])
   })
 
-  it('[6] 비로그인 360: 서랍에 「마이페이지」가 없다', async () => {
+  it('[6] 비로그인 360: 서랍에 「마이페이지」가 없고 /me 링크는 「입찰 현황」 하나다', async () => {
     await mountApp({ width: 360, restore: 'guest' })
 
     await openDrawer()
 
     expect(drawer().text()).not.toContain('마이페이지')
-    expect(drawer().find('a[href="/me"]').exists()).toBe(false)
+    expect(
+      drawer()
+        .findAll('a[href="/me"]')
+        .map((a) => a.text()),
+    ).toEqual(['입찰 현황'])
   })
 
   it('[6] 복구 중에는 PC 헤더와 360 서랍 모두 「마이페이지」가 없다', async () => {
