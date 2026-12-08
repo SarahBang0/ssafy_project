@@ -71,6 +71,8 @@ class BidDetailControllerTest {
         attachments,
         collectedAt,
         false,
+        null,
+        null,
         null);
   }
 
@@ -101,7 +103,7 @@ class BidDetailControllerTest {
   }
 
   @Test
-  void data의_키는_정확히_20개이고_null_값도_키가_남는다() throws Exception {
+  void data의_키는_정확히_22개이고_null_값도_키가_남는다() throws Exception {
     given(bidDetailService.getDetail(NO)).willReturn(널_상세());
 
     Map<String, Object> data = 응답_data();
@@ -127,13 +129,26 @@ class BidDetailControllerTest {
             "attachments",
             "collectedAt",
             "watched",
-            "memo");
+            "memo",
+            "preSpecNo",
+            "preSpecLeadDays");
     assertThat(data.get("status")).isEqualTo("ACTIVE");
     assertThat(data.get("watched")).isEqualTo(false);
     assertThat(data.get("memo")).isNull();
     assertThat(data.get("noticeKind")).isNull();
     assertThat(data.get("collectedAt")).isNull();
     assertThat(data.get("attachments")).isEqualTo(List.of());
+  }
+
+  @Test
+  void 사전규격_값이_있으면_preSpecNo와_preSpecLeadDays가_그대로_나간다() throws Exception {
+    given(bidDetailService.getDetail(NO)).willReturn(널_상세().withPreSpec("R26BD00271850", 14));
+
+    mockMvc
+        .perform(get("/api/bids/" + NO))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.preSpecNo").value("R26BD00271850"))
+        .andExpect(jsonPath("$.data.preSpecLeadDays").value(14));
   }
 
   @Test

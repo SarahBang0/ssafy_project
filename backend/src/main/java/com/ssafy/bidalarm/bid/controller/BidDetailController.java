@@ -34,7 +34,8 @@ public class BidDetailController {
          "detailUrl": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01736987&bidPbancOrd=001",
          "attachments": [{"fileName": "공고서.hwp", "url": "https://..."}],
          "collectedAt": "2026-11-10T09:00:00+09:00",
-         "watched": false, "memo": null},
+         "watched": false, "memo": null,
+         "preSpecNo": "R26BD00271850", "preSpecLeadDays": 14},
        "error": null}
       """;
 

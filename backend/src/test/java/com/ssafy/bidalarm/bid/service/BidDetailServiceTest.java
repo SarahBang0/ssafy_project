@@ -10,6 +10,7 @@ import com.ssafy.bidalarm.bid.domain.BidNotice;
 import com.ssafy.bidalarm.bid.dto.BidAttachment;
 import com.ssafy.bidalarm.bid.dto.BidDetail;
 import com.ssafy.bidalarm.bid.mapper.CollectLogMapper;
+import com.ssafy.bidalarm.bid.mapper.PreSpecLeadMapper;
 import com.ssafy.bidalarm.global.exception.BusinessException;
 import com.ssafy.bidalarm.global.exception.ErrorCode;
 import java.time.LocalDateTime;
@@ -32,6 +33,7 @@ class BidDetailServiceTest {
   @Mock BidNoticeFinder finder;
   @Mock BidAttachmentReader attachmentReader;
   @Mock CollectLogMapper collectLogMapper;
+  @Mock PreSpecLeadMapper preSpecLeadMapper;
 
   @InjectMocks BidDetailService service;
 
