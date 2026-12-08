@@ -128,6 +128,18 @@ def test_줄이_앞뒤_공백을_자른_뒤_정확히_150자면_통과한다(tmp
     assert len(llm.summary_prompts) == 1
 
 
+# 3 (#1028 리뷰 참고 1: 금액 글자 대조가 없어도 151자 줄은 길이 상한에서 걸러진다)
+def test_amountText가_없어도_151자_줄은_거절하고_한_번_다시_묻는다(tmp_path):
+    adapter, llm, _ = notice_adapter(
+        tmp_path, [reply_of([GOOD_LINES[0], "가" * 151, GOOD_LINES[2]]), reply_of(GOOD_LINES)])
+    fields = {**FIELDS, "amountText": None}
+
+    result = adapter.summarize(BID_NO, "000", fields)
+
+    assert result == {"lines": GOOD_LINES}
+    assert len(llm.summary_prompts) == 2
+
+
 def test_amountText와_closeText가_없으면_글자_대조_없이_첫_답을_그대로_쓴다(tmp_path):
     lines = ["자격 줄", "금액 줄", "일정 줄"]
     adapter, llm, _ = notice_adapter(tmp_path, [reply_of(lines)])
