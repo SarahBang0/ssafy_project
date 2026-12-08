@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.bid.mapper.BidLimitReadMapper">
+
+  <select id="findRegionNames" resultType="java.lang.String">
+    SELECT region_name FROM bid_region_limit WHERE 1 = 0
+  </select>
+
+  <select id="findLicenseLimits" resultType="com.ssafy.bidalarm.bid.domain.LicenseLimitRow">
+    SELECT group_no, limit_no, license_code, license_name, permitted_industries
+    FROM bid_license_limit WHERE 1 = 0
+  </select>
+
+</mapper>

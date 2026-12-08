@@ -19,6 +19,10 @@
     WHERE job_type = 'BID_LIMIT' AND status = 'SUCCESS'
   </select>
 
+  <select id="existsBidLimitSuccessCovering" resultType="boolean">
+    SELECT COUNT(*) > 0 FROM collect_log WHERE 1 = 0
+  </select>
+
   <insert id="insertRunning" useGeneratedKeys="true" keyProperty="id">
     INSERT INTO collect_log (job_type, status, range_start, range_end, started_at)
     VALUES (#{jobType}, 'RUNNING', #{rangeStart}, #{rangeEnd}, #{startedAt})
