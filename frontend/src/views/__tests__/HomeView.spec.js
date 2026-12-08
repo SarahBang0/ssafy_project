@@ -240,3 +240,22 @@ describe('HomeView (FR-BID-01.11)', () => {
     expect(getHome).toHaveBeenCalledTimes(2)
   })
 })
+
+// FR-BID-01.16 (디자이너 검수): 메인에서만 구역마다 멈추는 스크롤. 크기 조건은 CSS 미디어 쿼리라 여기서는 켜고 끄는 자리만 본다
+describe('메인 구역 스냅 (FR-BID-01.16)', () => {
+  it('메인이 열린 동안만 html에 home-snap-root가 붙고, 비로그인 구역 4개에 home-snap이 있다', async () => {
+    vi.mocked(getHome).mockResolvedValue(homeData())
+    const w = await mountHome()
+
+    expect(document.documentElement.classList.contains('home-snap-root')).toBe(true)
+    expect(w.findAll('.home-snap')).toHaveLength(4)
+    expect(w.find('.home-hero').classes()).toContain('home-snap')
+    expect(closing(w).classes()).toContain('home-snap')
+    expect(today(w).classes()).toContain('home-snap')
+    expect(w.find('.home-intro').classes()).toContain('home-snap')
+
+    await router.push('/bids')
+    await flushPromises()
+    expect(document.documentElement.classList.contains('home-snap-root')).toBe(false)
+  })
+})

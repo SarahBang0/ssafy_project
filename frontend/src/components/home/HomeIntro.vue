@@ -32,7 +32,7 @@ const STEPS = [
 </script>
 
 <template>
-  <section class="home-intro">
+  <section class="home-intro home-snap">
     <p class="home-intro__eyebrow" aria-hidden="true">HOW IT WORKS</p>
     <h2 class="home-intro__title">
       중소기업의 공공입찰, 찾기부터 준비까지<br class="home-intro__br" />

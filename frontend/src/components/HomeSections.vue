@@ -113,7 +113,7 @@ const progress = computed(() => ((page.value + 1) / pageCount.value) * 100)
       <span class="d-sr-only">공고를 불러오는 중입니다</span>
     </div>
 
-    <section class="home-sections__closing home-sections__band">
+    <section class="home-sections__closing home-sections__band home-snap">
       <div class="home-sections__head">
         <div class="home-sections__heading">
           <p class="home-sections__eyebrow" aria-hidden="true">CLOSING SOON</p>
@@ -178,7 +178,7 @@ const progress = computed(() => ((page.value + 1) / pageCount.value) * 100)
       </template>
     </section>
 
-    <section class="home-sections__today home-sections__band">
+    <section class="home-sections__today home-sections__band home-snap">
       <div class="home-sections__head">
         <div class="home-sections__heading">
           <p class="home-sections__eyebrow" aria-hidden="true">TODAY</p>

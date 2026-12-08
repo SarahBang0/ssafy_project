@@ -54,7 +54,7 @@ function onSearch(text) {
 </script>
 
 <template>
-  <section class="home-main" aria-labelledby="home-main-title" data-testid="home-main">
+  <section class="home-main home-snap" aria-labelledby="home-main-title" data-testid="home-main">
     <div class="home-main__inner">
       <div class="home-main__left">
         <p v-if="pillText" class="home-main__pill" data-testid="home-main-pill">
