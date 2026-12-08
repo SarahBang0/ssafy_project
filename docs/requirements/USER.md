@@ -571,7 +571,7 @@
 - 함께 고침: `schema.sql`의 `region` 주석(시·군·구까지), `dummy-data.sql`의 `광주광역시` → `전남광주통합특별시 북구`.
 
 ### FR-USER-03.2 프로필 조회
-- `GET /api/companies/me` → 200 + `data`에 키 6개 `id, name, businessNo, region, industry, licenses`만.
+- `GET /api/companies/me` → 200 + `data`에 키 6개 `id, name, businessNo, region, industry, licenses`만. → FR-BID-06.5가 `scale`·`directProduction`을 더한다 (BID.md 정한 것 13번). 03.2·03.4 테스트는 이 6개 키가 **있는지**만 보고, 키 전체 목록은 06.5 테스트가 본다 (12/08).
 - 가입 직후 회사 → `name`은 가입 때 회사명, `businessNo`·`region`·`industry`는 `null`(키는 있다), `licenses`는 `[]`.
 - 값이 있는 회사 → `"1234567890"`·`"경기도 수원시"`·`"소프트웨어 개발"`이 그대로 나온다.
 - 목록에 없는 지역(`"광주광역시"`)이 저장돼 있어도 그대로 나온다 (정한 것 10번).

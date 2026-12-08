@@ -47,4 +47,7 @@ public interface CollectLogMapper {
   /** 남은 RUNNING 행을 모두 FAILED 로 바꾼다. 바뀐 행 수를 돌려준다. FR-DATA-05.8 */
   int failAllRunning(
       @Param("errorMessage") String errorMessage, @Param("finishedAt") LocalDateTime finishedAt);
+
+  /** job_type=BID_LIMIT, status=SUCCESS 행의 [range_start, range_end]가 at을 덮는지. FR-BID-06.3 */
+  boolean existsBidLimitSuccessCovering(@Param("at") LocalDateTime at);
 }

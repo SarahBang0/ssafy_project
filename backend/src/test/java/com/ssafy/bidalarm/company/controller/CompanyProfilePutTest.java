@@ -197,8 +197,7 @@ class CompanyProfilePutTest {
     JsonNode data = objectMapper.readTree(json).path("data");
     List<String> keys = new ArrayList<>();
     data.fieldNames().forEachRemaining(keys::add);
-    assertThat(keys)
-        .containsExactlyInAnyOrder("id", "name", "businessNo", "region", "industry", "licenses");
+    assertThat(keys).contains("id", "name", "businessNo", "region", "industry", "licenses");
     assertThat(data.path("id").asLong()).isEqualTo(10L);
     assertThat(data.path("name").asText()).isEqualTo("새이름건설");
     assertThat(data.path("businessNo").asText()).isEqualTo("1234567890");
