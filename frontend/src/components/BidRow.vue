@@ -42,7 +42,10 @@ const price = computed(() => {
 <template>
   <article class="bid-row">
     <div class="bid-row__left">
-      <p v-if="score >= 1" class="bid-row__score">{{ score }}개 일치</p>
+      <p v-if="score >= 1" class="bid-row__score">
+        <strong class="bid-row__score-num">{{ score }}</strong
+        >개 일치
+      </p>
       <UiDday :close-at="bid.closeAt" :now="now" />
     </div>
 
@@ -112,6 +115,14 @@ const price = computed(() => {
   font-weight: 700;
   color: var(--accent-strong);
   white-space: nowrap;
+}
+
+.bid-row__score-num {
+  display: block;
+  font-size: 1.5rem;
+  line-height: 1.1;
+  text-align: center;
+  color: var(--ink);
 }
 
 .bid-row__main {
