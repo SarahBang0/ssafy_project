@@ -15,6 +15,6 @@
 
   <select id="find" resultType="com.ssafy.bidalarm.bid.domain.BidSummaryRow">
     SELECT bid_no AS bidNo, bid_ord AS bidOrd, lines_json AS linesJson, made_at AS madeAt
-    FROM bid_summary WHERE 1 = 0
+    FROM bid_summary WHERE bid_no = #{bidNo} AND bid_ord = #{bidOrd}
   </select>
 </mapper>

@@ -216,6 +216,25 @@
 - 변경 계산이 실패한 공고는 06.5 재실행 전까지 「변화 없음」(`steps: []`)으로 나온다.
 - 기존 07 표(변경 내역 줄)와 같은 주소이며, 응답 모양은 이 절이 기준이다.
 
+### AI 3줄 요약 `GET /api/bids/{bidNo}/summary` (AI-02.5)
+
+비로그인 공개. 공고번호 하나의 **최신 차수** AI 3줄 요약을 돌려준다. 경로 값은 공고 상세와 같이 앞뒤 공백을 지우고 대문자로 바꿔 찾는다. 근거: `docs/requirements/AI.md` FR-AI-02 정한 것 10·12, 02.5.
+
+- 오류: 비었거나 정리 후 20자를 넘으면 400 `INVALID_INPUT`, 없는 공고번호면 404 `BID_NOT_FOUND`.
+
+| 필드 | 타입 | 뜻 |
+|---|---|---|
+| `bidNoticeNo` | string | 공고번호 (DB 값) |
+| `bidNoticeOrd` | string | 최신 차수 |
+| `summary` | object \| null | 요약. 없으면 `null` (키는 늘 있다) |
+| `summary.lines` | string[3] | 1줄 자격, 2줄 금액·평가방식, 3줄 일정 |
+| `summary.madeAt` | string | 요약을 만든 시각 (`2026-12-08T12:00:00+09:00` 모양) |
+
+- `summary: null`은 「만드는 중」과 「만들 수 없음」을 가르지 않는다. 저장된 줄이 3개가 아니거나 읽기 오류가 나도 `null`이다 (서버는 WARN만 남긴다).
+- 앞 차수의 요약은 쓰지 않는다. 최신 차수에 요약이 없으면 `null`이다.
+- 요약은 스케줄러가 미리 만들어 둔다. 이 API는 만들지 않고 읽기만 한다.
+- 공고 상세 응답(`GET /api/bids/{bidNo}`)은 그대로다.
+
 ### 「변경됨」 따로 묻기 `GET /api/bids/changed?bidNos=` (BID-05.4)
 
 비로그인 공개. 공고번호 여러 개 중 **변경 내역이 있는 번호만** 돌려준다. 근거: `docs/requirements/BID.md` FR-BID-05 정한 것 16번.
@@ -940,6 +959,7 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 | 전체 리뷰 목록 (「전체 리뷰 목록」 절, 기관 리뷰 탭) | GET | `/api/reviews` | ✅ | REVIEW-06 |
 | 리뷰 요약 (회사 단위 평균) ✏️ | GET | `/api/agencies/{agencyCode}/reviews/summary` | — | REVIEW-03 |
 | 변경 내역 | GET | `/api/bids/{bidNo}/changes` | — | BID-05 |
+| AI 3줄 요약 (「AI 3줄 요약」 절) | GET | `/api/bids/{bidNo}/summary` | — | AI-02.5 |
 | 「변경됨」 따로 묻기 | GET | `/api/bids/changed?bidNos=` | — | BID-05 |
 | 자격 검사 | GET | `/api/bids/{bidNo}/qualification` | ✅ | BID-06 |
 | 자격 설명 만들기 (「자격 설명 만들기」 절) | POST | `/api/bids/{bidNo}/qualification/explain` | ✅ | BID-06 |
