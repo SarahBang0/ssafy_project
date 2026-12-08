@@ -97,7 +97,7 @@ describe('HomeSections', () => {
     const text = closing(w).text()
     expect(text).toContain('마감이 가까운 공고부터 보여 드립니다')
     expect(text).not.toContain('기준')
-    expect(text).not.toMatch(/보여 드려요 ·/)
+    expect(text).not.toMatch(/보여 드립니다 ·/)
   })
 
   it('[2] 6장: 「01 / 02」와 1~3번째 카드, 첫 쪽 ‹ 막힘, › 누르면 4~6번째와 「02 / 02」, 마지막 쪽 › 막힘', async () => {
