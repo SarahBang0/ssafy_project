@@ -113,6 +113,20 @@ class AiClientSummaryTest {
     assertThat(result.lines()).isEqualTo(List.of("첫째 줄", "둘째 줄", "셋째 줄"));
   }
 
+  // 9 (#1040 참고 1) 정정 차수도 받은 차수 그대로 실어 보낸다
+  @Test
+  void 정정_차수_001로_부르면_요청_본문의_bidOrd도_001이다() throws IOException {
+    // Given
+    status = 200;
+
+    // When
+    client().summary("R26BK001", "001", input());
+
+    // Then
+    Map<String, Object> sent = MAPPER.readValue(body.get(), new TypeReference<>() {});
+    assertThat(sent).containsEntry("bidOrd", "001");
+  }
+
   // 10
   @ParameterizedTest
   @CsvSource(
