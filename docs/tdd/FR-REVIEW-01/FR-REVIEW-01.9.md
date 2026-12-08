@@ -1,6 +1,6 @@
 # FR-REVIEW-01.9 기관 상세 응답에 기준 시각 `collectedAt`
 
-이슈 #1013 · PR (미정, 요구사항 브랜치 docs/req-review-noti-server 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-01.9」](../../requirements/REVIEW.md) · Red `f98f7267` / Green `a5fb21df` · REVIEW-01.9·NOTI-02.7 케이스 표를 한 번에 승인
+이슈 #1013 · PR #1025 (#1024 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-01.9」](../../requirements/REVIEW.md) · Red `f98f7267` / Green `a5fb21df` · REVIEW-01.9·NOTI-02.7 케이스 표를 한 번에 승인
 
 ## 빈틈 질문 (2026-12-08 `/req` 때 함께 정함)
 
