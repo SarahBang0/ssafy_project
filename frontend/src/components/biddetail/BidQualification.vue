@@ -17,7 +17,7 @@ import UiSectionHead from '@/components/ui/UiSectionHead.vue'
 import { useAuthStore } from '@/stores/auth'
 import { pollQuestion } from '@/utils/aiPolling'
 import { formatCollectedAt } from '@/utils/dateText'
-import { qualificationRows, statusInfo } from '@/utils/qualificationRows'
+import { qualificationRows, sortRowsByStatus, statusInfo } from '@/utils/qualificationRows'
 
 const props = defineProps({
   bidNo: { type: String, required: true },
@@ -75,7 +75,23 @@ async function loadExplain(seq = latest) {
   }
 }
 
-const rows = computed(() => (result.value ? qualificationRows(result.value, explain.value) : []))
+// FR-BID-06.12: 미충족 → 확인 필요 → 충족 순 줄 목록
+const rows = computed(() =>
+  result.value ? sortRowsByStatus(qualificationRows(result.value, explain.value)) : [],
+)
+
+// 면허 방법마다 칩은 3개까지, 「+N」을 누르면 그 방법의 칩을 모두 보인다
+const CHIP_LIMIT = 3
+const openMethods = ref(new Set())
+const visibleChips = (names, index) =>
+  openMethods.value.has(index) ? names : names.slice(0, CHIP_LIMIT)
+function showAllChips(index) {
+  openMethods.value = new Set([...openMethods.value, index])
+}
+const licenseLead = (groups) =>
+  groups.length > 1
+    ? `아래 ${groups.length}가지 중 하나를 모두 갖춰야 합니다`
+    : '모두 갖춰야 합니다'
 const overall = computed(() => statusInfo(result.value?.status))
 const summary = computed(() => {
   const count = (status) => rows.value.filter((row) => row.status === status).length
@@ -124,52 +140,70 @@ const hasAiRows = computed(() => rows.value.some((row) => row.ai))
         </router-link>
       </div>
 
-      <div class="ui-table-wrap">
-        <table class="ui-table">
-          <thead>
-            <tr>
-              <th scope="col">항목</th>
-              <th scope="col">공고 조건</th>
-              <th scope="col">우리 회사</th>
-              <th scope="col">판정</th>
-              <th scope="col">근거</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="row in rows"
-              :key="row.key"
-              :class="`qualification__row--${statusInfo(row.status).tone}`"
-            >
-              <th scope="row">
-                {{ row.name }}
-                <UiChip v-if="row.ai" tone="line" class="ml-1">AI</UiChip>
-              </th>
-              <td>{{ row.requirement }}</td>
-              <td>
-                {{ row.company }}
-                <router-link
-                  v-if="row.profileLink"
-                  to="/company"
-                  class="qualification__profile ui-link font-weight-bold"
+      <!-- FR-BID-06.12: 표 의미는 role로 지키고, 960 미만에서는 줄마다 위아래로 쌓는다 -->
+      <table class="qualification__table" role="table">
+        <colgroup>
+          <col class="qualification__col-name" />
+          <col />
+          <col class="qualification__col-company" />
+          <col class="qualification__col-status" />
+        </colgroup>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">항목</th>
+            <th scope="col" role="columnheader">공고 조건</th>
+            <th scope="col" role="columnheader">우리 회사</th>
+            <th scope="col" role="columnheader">판정</th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          <tr v-for="row in rows" :key="row.key" role="row" class="qualification__row">
+            <th scope="row" role="rowheader" class="qualification__item">
+              <span class="qualification__name">{{ row.name }}</span>
+              <span class="qualification__source">{{ row.sourceLabel }}</span>
+            </th>
+            <td role="cell" class="qualification__requirement">
+              <template v-if="row.licenseGroups?.length">
+                <p class="qualification__lead">{{ licenseLead(row.licenseGroups) }}</p>
+                <div
+                  v-for="(names, index) in row.licenseGroups"
+                  :key="index"
+                  class="qualification__method"
+                  data-testid="license-method"
                 >
-                  회사 프로필 고치기
-                </router-link>
-              </td>
-              <td>
-                <UiChip :tone="statusInfo(row.status).tone">
-                  <v-icon :icon="statusInfo(row.status).icon" size="12" aria-hidden="true" />
-                  {{ statusInfo(row.status).label }}
-                </UiChip>
-              </td>
-              <td>{{ row.source }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <p v-if="hasAiRows" class="text-caption ui-sub mt-2" data-testid="qualification-ai-note">
-        AI가 찾은 내용입니다 · 공고문 원문을 확인해 주십시오
-      </p>
+                  <span v-if="row.licenseGroups.length > 1" class="qualification__method-name">
+                    방법 {{ index + 1 }}
+                  </span>
+                  <span class="qualification__chips">
+                    <UiChip v-for="name in visibleChips(names, index)" :key="name" tone="line">
+                      {{ name }}
+                    </UiChip>
+                    <button
+                      v-if="names.length > visibleChips(names, index).length"
+                      type="button"
+                      class="qualification__more"
+                      :aria-label="`방법 ${index + 1} 면허 ${names.length - CHIP_LIMIT}개 더 보기`"
+                      @click="showAllChips(index)"
+                    >
+                      +{{ names.length - CHIP_LIMIT }}
+                    </button>
+                  </span>
+                </div>
+              </template>
+              <template v-else>{{ row.requirement }}</template>
+            </td>
+            <td role="cell" class="qualification__company">
+              <span class="qualification__company-label">우리 회사: </span>{{ row.company }}
+            </td>
+            <td role="cell" class="qualification__status">
+              <UiChip :tone="statusInfo(row.status).tone">
+                <v-icon :icon="statusInfo(row.status).icon" size="12" aria-hidden="true" />
+                {{ statusInfo(row.status).label }}
+              </UiChip>
+            </td>
+          </tr>
+        </tbody>
+      </table>
       <p v-if="explainPhase === 'loading'" role="status" class="text-body-2 ui-sub mt-2">
         AI가 공고문에서 다른 자격 항목을 찾는 중입니다
       </p>
@@ -190,27 +224,21 @@ const hasAiRows = computed(() => rows.value.some((row) => row.ai))
         </UiButton>
       </div>
       <p v-else-if="explainNotice" class="text-body-2 ui-sub mt-2">{{ explainNotice }}</p>
-      <p
-        v-if="collectedText"
-        class="text-caption ui-sub mt-2"
-        data-testid="qualification-collected"
-      >
-        나라장터 제한 조건 · {{ collectedText }}
-      </p>
-      <p class="text-caption ui-sub mt-2">
-        지역 · 면허처럼 비교할 수 있는 항목은 서버가 판정합니다 · AI는 공고문에서 근거 쪽수만
-        찾습니다
+      <!-- FR-BID-06.12: 안내 문구는 한 줄 -->
+      <p class="qualification__note text-caption ui-sub mt-2" data-testid="qualification-note">
+        <span v-if="collectedText" data-testid="qualification-collected"
+          >나라장터 제한 조건 · {{ collectedText }}</span
+        >
+        <span> · 지역 · 면허는 나라장터 조건으로 판정합니다</span>
+        <span v-if="hasAiRows" data-testid="qualification-ai-note">
+          · AI 항목은 공고문 원문을 확인해 주십시오</span
+        >
       </p>
     </template>
   </section>
 </template>
 
 <style scoped>
-/* 좁은 화면에서 글자가 세로로 쪼개지지 않게: 표만 옆으로 넘긴다 */
-.ui-table {
-  min-width: 560px;
-}
-
 .qualification__box {
   padding: 18px 20px;
   border: 1px solid var(--line);
@@ -233,20 +261,169 @@ const hasAiRows = computed(() => rows.value.some((row) => row.ai))
   background: var(--warn-bg);
 }
 
-.qualification__profile {
-  display: inline-block;
-  margin-left: 4px;
+/* FR-BID-06.12: 줄 목록. 줄 배경 없이 판정 칩으로만 구분한다 */
+.qualification__table {
+  width: 100%;
+  border-collapse: collapse;
+  border-top: 2px solid var(--ink);
+  font-size: max(14px, var(--fs-body));
+  line-height: 1.65;
+  letter-spacing: 0;
+  table-layout: fixed;
 }
 
-.qualification__row--ok {
-  background: var(--ok-bg);
+.qualification__table :is(th, td) {
+  padding: 14px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
-.qualification__row--warn {
-  background: var(--warn-bg);
+.qualification__table thead th {
+  padding-block: 10px;
+  color: var(--sub);
+  font-size: var(--fs-meta);
+  font-weight: 700;
 }
 
-.qualification__row--mute {
-  background: var(--bg2);
+.qualification__col-name {
+  width: 18%;
+}
+
+.qualification__col-company {
+  width: 24%;
+}
+
+.qualification__col-status {
+  width: 112px;
+}
+
+.qualification__item {
+  font-weight: 700;
+}
+
+.qualification__name,
+.qualification__source {
+  display: block;
+}
+
+.qualification__source {
+  margin-top: 2px;
+  color: var(--sub);
+  font-size: var(--fs-meta);
+  font-weight: 400;
+}
+
+.qualification__company-label {
+  display: none;
+  color: var(--sub);
+  font-weight: 700;
+}
+
+.qualification__status {
+  min-width: 96px;
+  white-space: nowrap;
+}
+
+.qualification__lead {
+  margin: 0 0 6px;
+}
+
+.qualification__method {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  padding: 6px 0;
+}
+
+.qualification__method + .qualification__method {
+  border-top: 1px dashed var(--line);
+}
+
+.qualification__method-name {
+  flex: 0 0 auto;
+  color: var(--accent-strong);
+  font-size: var(--fs-meta);
+  font-weight: 700;
+}
+
+.qualification__chips {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.qualification__more {
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--accent-strong);
+  font-size: var(--fs-chip);
+  font-weight: 700;
+}
+
+/* 960 미만: 줄마다 항목 · 공고 조건 · 우리 회사를 위아래로, 판정 칩은 오른쪽 */
+@media (max-width: 959.98px) {
+  .qualification__table,
+  .qualification__table tbody {
+    display: block;
+  }
+
+  .qualification__table colgroup {
+    display: none;
+  }
+
+  .qualification__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .qualification__row {
+    display: grid;
+    grid-template-areas:
+      'item status'
+      'requirement requirement'
+      'company company';
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .qualification__table .qualification__row > :is(th, td) {
+    padding: 0;
+    border: 0;
+  }
+
+  .qualification__item {
+    grid-area: item;
+  }
+
+  .qualification__status {
+    grid-area: status;
+    min-width: 0;
+  }
+
+  .qualification__requirement {
+    grid-area: requirement;
+    margin-top: 6px;
+  }
+
+  .qualification__company {
+    grid-area: company;
+    margin-top: 4px;
+  }
+
+  .qualification__company-label {
+    display: inline;
+  }
 }
 </style>

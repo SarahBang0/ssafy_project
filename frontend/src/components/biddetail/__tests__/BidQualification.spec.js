@@ -41,7 +41,13 @@ async function mountSection(loggedIn = true) {
   })
   await flushPromises()
 }
-const rowTexts = () => wrapper.findAll('tbody tr').map((row) => row.find('th').text())
+// FR-BID-06.12: 항목 칸에 이름 아래 근거(「나라장터」 · 「AI · 공고문 n쪽」)가 붙어 이름만 읽는다. AI 표시는 근거 줄로 옮겼다.
+const rowTexts = () =>
+  wrapper.findAll('tbody tr').map((row) => row.find('.qualification__name').text())
+const sources = () =>
+  wrapper.findAll('tbody tr').map((row) => row.find('.qualification__source').text())
+const statuses = () =>
+  wrapper.findAll('tbody tr').map((row) => row.find('.qualification__status').text())
 const judged = (overrides) => ({ ...structuredClone(QUALIFICATION), ...overrides })
 const done = (overrides) => ({ ...structuredClone(EXPLAIN_DONE), ...overrides })
 
@@ -75,19 +81,16 @@ describe('FR-BID-06 우리 회사 자격 검사', () => {
     await flushPromises()
 
     expect(api.getQualificationQuestion).toHaveBeenCalledWith(9001)
-    expect(rowTexts()).toEqual(['지역 제한', '면허', '기업 규모 AI', '직접생산확인증명서 AI'])
-    expect(wrapper.findAll('tbody tr').map((row) => row.classes()[0])).toEqual([
-      'qualification__row--mute',
-      'qualification__row--mute',
-      'qualification__row--mute',
-      'qualification__row--warn',
-    ])
-    expect(wrapper.findAll('tbody tr')[3].text()).toContain('6쪽')
+    // FR-BID-06.12: 줄 순서가 미충족 → 확인 필요 → 충족이 되고 줄 배경 대신 판정 칩으로만 구분해 기대값을 고침
+    expect(rowTexts()).toEqual(['직접생산확인증명서', '지역 제한', '면허', '기업 규모'])
+    expect(statuses()).toEqual(['미충족', '확인 필요', '확인 필요', '확인 필요'])
+    expect(sources()).toEqual(['AI · 공고문 6쪽', '나라장터', '나라장터', 'AI · 공고문 5쪽'])
     expect(wrapper.find('.qualification__overall').text()).toBe('확인 필요')
     expect(wrapper.text()).toContain('4개 항목 중 충족 0 · 확인 필요 3 · 미충족 1')
     expect(wrapper.find('[data-testid="mock-note"]').exists()).toBe(false)
+    // FR-BID-06.12: 안내 문구를 한 줄로 합쳐 AI 안내는 그 줄의 끝 조각이 됨
     expect(wrapper.find('[data-testid="qualification-ai-note"]').text()).toBe(
-      'AI가 찾은 내용입니다 · 공고문 원문을 확인해 주십시오',
+      '· AI 항목은 공고문 원문을 확인해 주십시오',
     )
   })
 
@@ -125,15 +128,21 @@ describe('FR-BID-06 우리 회사 자격 검사', () => {
     )
   })
 
-  it('회사 지역·면허가 비어서 확인 필요인 줄에만 「회사 프로필 고치기」가 있다', async () => {
+  // FR-BID-06.12: 「회사 프로필 고치기」를 줄 안에서 빼고 위 요약 상자에 한 번만 둔다 (줄마다 → 한 번으로 고침)
+  it('「회사 프로필 고치기」는 요약 상자에 한 번만 있고 줄 안에는 없다', async () => {
     await mountSection()
 
-    const [region, license] = wrapper.findAll('tbody tr')
-    expect(region.find('.qualification__profile').exists()).toBe(false)
+    const links = wrapper
+      .findAllComponents(RouterLinkStub)
+      .filter((link) => link.text().includes('회사 프로필 고치기'))
+    expect(links).toHaveLength(1)
+    expect(links[0].props('to')).toBe('/company')
+    expect(wrapper.find('.qualification__box--summary').element.contains(links[0].element)).toBe(
+      true,
+    )
+    const license = wrapper.findAll('tbody tr')[1]
     expect(license.text()).toContain('회사 프로필에 면허가 없습니다')
-    const link = license.findComponent(RouterLinkStub)
-    expect(link.text()).toBe('회사 프로필 고치기')
-    expect(link.props('to')).toBe('/company')
+    expect(license.findAllComponents(RouterLinkStub)).toHaveLength(0)
   })
 
   it('AI 설명은 누를 때마다 새로 접수하고, 다른 질문이 진행 중(429)이면 표는 두고 안내한다', async () => {
@@ -178,6 +187,110 @@ describe('FR-BID-06 우리 회사 자격 검사', () => {
     await vi.advanceTimersByTimeAsync(2000)
     await flushPromises()
 
-    expect(wrapper.findAll('tbody tr')[2].findAll('td').at(-1).text()).toBe('5쪽, 6쪽')
+    // FR-BID-06.12: 근거 칸을 없애고 항목 이름 아래 「AI · 공고문 n쪽」으로 보인다
+    expect(sources()[2]).toBe('AI · 공고문 5쪽, 6쪽')
+  })
+
+  describe('FR-BID-06.12 면허 방법 칩 · 안내 한 줄 · 표 역할', () => {
+    const licenses = (prefix, count) =>
+      Array.from({ length: count }, (_, i) => ({
+        code: `${prefix}${i}`,
+        name: `${prefix} 면허 ${i + 1}`,
+      }))
+    const twoGroups = () =>
+      judged({
+        license: {
+          status: 'NOT_MET',
+          groups: [
+            { groupNo: 1, licenses: licenses('가', 5) },
+            { groupNo: 2, licenses: licenses('나', 2) },
+          ],
+          reasons: [],
+        },
+      })
+    const methods = () => wrapper.findAll('[data-testid="license-method"]')
+    const chipTexts = (method) =>
+      method.findAll('.qualification__chips > :not(button)').map((c) => c.text())
+
+    it('[4] 묶음이 여럿이면 「아래 N가지 중 하나를 모두 갖춰야 합니다」와 방법 1 · 방법 2로 나뉜다', async () => {
+      vi.mocked(api.getQualification).mockResolvedValueOnce(twoGroups())
+      await mountSection()
+
+      expect(wrapper.find('.qualification__lead').text()).toBe(
+        '아래 2가지 중 하나를 모두 갖춰야 합니다',
+      )
+      expect(methods().map((m) => m.find('.qualification__method-name').text())).toEqual([
+        '방법 1',
+        '방법 2',
+      ])
+      expect(chipTexts(methods()[1])).toEqual(['나 면허 1', '나 면허 2'])
+    })
+
+    it('[4] 칩은 방법마다 3개까지이고 「+N」을 누르면 그 방법의 칩이 모두 보인다', async () => {
+      vi.mocked(api.getQualification).mockResolvedValueOnce(twoGroups())
+      await mountSection()
+
+      expect(chipTexts(methods()[0])).toEqual(['가 면허 1', '가 면허 2', '가 면허 3'])
+      const more = methods()[0].find('.qualification__more')
+      expect(more.text()).toBe('+2')
+      expect(methods()[1].find('.qualification__more').exists()).toBe(false)
+
+      await more.trigger('click')
+
+      expect(chipTexts(methods()[0])).toHaveLength(5)
+      expect(methods()[0].find('.qualification__more').exists()).toBe(false)
+    })
+
+    it('[4] 묶음이 하나면 「모두 갖춰야 합니다」이고 방법 이름이 없다', async () => {
+      await mountSection()
+
+      expect(wrapper.find('.qualification__lead').text()).toBe('모두 갖춰야 합니다')
+      expect(methods()).toHaveLength(1)
+      expect(methods()[0].find('.qualification__method-name').exists()).toBe(false)
+      expect(chipTexts(methods()[0])).toEqual(['소프트웨어사업자'])
+    })
+
+    it('[1] 충족 줄은 맨 뒤이고, 줄에는 배경 클래스가 없다', async () => {
+      vi.mocked(api.getQualification).mockResolvedValueOnce(
+        judged({ region: { status: 'MET', limits: ['서울특별시'], reasons: [] } }),
+      )
+      await mountSection()
+
+      expect(rowTexts()).toEqual(['면허', '지역 제한'])
+      expect(statuses()).toEqual(['확인 필요', '충족'])
+      expect(
+        wrapper
+          .findAll('tbody tr')
+          .every((row) => row.classes().join(' ') === 'qualification__row'),
+      ).toBe(true)
+    })
+
+    it('[6] 안내는 한 줄(p 하나)이다', async () => {
+      await mountSection()
+      await vi.advanceTimersByTimeAsync(2000)
+      await flushPromises()
+
+      const note = wrapper.find('[data-testid="qualification-note"]')
+      expect(note.element.tagName).toBe('P')
+      expect(note.text()).toBe(
+        '나라장터 제한 조건 · 12월 7일 10:00 기준 · 지역 · 면허는 나라장터 조건으로 판정합니다 · AI 항목은 공고문 원문을 확인해 주십시오',
+      )
+    })
+
+    it('[7] 표는 table · row · rowheader · cell 역할이고 머리 칸은 네 개다', async () => {
+      await mountSection()
+
+      expect(wrapper.find('table').attributes('role')).toBe('table')
+      expect(wrapper.findAll('thead th').map((th) => th.text())).toEqual([
+        '항목',
+        '공고 조건',
+        '우리 회사',
+        '판정',
+      ])
+      const row = wrapper.find('tbody tr')
+      expect(row.attributes('role')).toBe('row')
+      expect(row.find('th').attributes('role')).toBe('rowheader')
+      expect(row.findAll('td').map((td) => td.attributes('role'))).toEqual(['cell', 'cell', 'cell'])
+    })
   })
 })
