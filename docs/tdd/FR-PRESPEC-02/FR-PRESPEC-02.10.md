@@ -1,6 +1,6 @@
 # FR-PRESPEC-02.10 읽힌 규격서가 있는데 세 칸이 모두 비면 `/checklist` 500
 
-이슈 #999 · PR (미정, #998 브랜치 위에 쌓음) · 수용 기준 [PRESPEC.md 「FR-PRESPEC-02.10」](../../requirements/PRESPEC.md) · Red `a52fd587` / Green `be2fa1a1` · 02.9·02.10 케이스 표를 한 번에 승인
+이슈 #999 · PR #1003 (#1002 위에 쌓음) · 수용 기준 [PRESPEC.md 「FR-PRESPEC-02.10」](../../requirements/PRESPEC.md) · Red `a52fd587` / Green `be2fa1a1` · 02.9·02.10 케이스 표를 한 번에 승인
 
 ## 빈틈 질문 (2026-12-08 `/req` 때 함께 정함, 정한 것 16)
 
