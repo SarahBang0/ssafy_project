@@ -83,6 +83,14 @@
     WHERE m.company_id = #{companyId} AND m.status = 'ACTIVE'
   </select>
 
+  <sql id="latestPostTitleOfC">
+    (SELECT lp.title FROM post lp
+     JOIN member lm ON lm.id = lp.member_id
+     WHERE lm.company_id = c.id AND lm.status = 'ACTIVE'
+     ORDER BY lp.created_at DESC, lp.id DESC
+     LIMIT 1)
+  </sql>
+
   <select id="findCompanyFollowers" resultType="com.ssafy.bidalarm.follow.dto.CompanyFollowerItem">
     SELECT c.id AS companyId, c.name AS companyName, c.industry AS industry,
            c.region AS regionName,
@@ -94,11 +102,7 @@
              <otherwise>FALSE</otherwise>
            </choose> AS following,
            MIN(f.created_at) AS followedAt,
-           (SELECT lp.title FROM post lp
-            JOIN member lm ON lm.id = lp.member_id
-            WHERE lm.company_id = c.id AND lm.status = 'ACTIVE'
-            ORDER BY lp.created_at DESC, lp.id DESC
-            LIMIT 1) AS latestPostTitle
+           <include refid="latestPostTitleOfC"/> AS latestPostTitle
     FROM follow f
     JOIN member m ON m.id = f.member_id AND m.status = 'ACTIVE'
     JOIN company c ON c.id = m.company_id
@@ -126,11 +130,7 @@
                 THEN c.region ELSE NULL END AS regionName,
            TRUE AS following,
            f.created_at AS followedAt,
-           (SELECT lp.title FROM post lp
-            JOIN member lm ON lm.id = lp.member_id
-            WHERE lm.company_id = c.id AND lm.status = 'ACTIVE'
-            ORDER BY lp.created_at DESC, lp.id DESC
-            LIMIT 1) AS latestPostTitle
+           <include refid="latestPostTitleOfC"/> AS latestPostTitle
     FROM follow f
     JOIN company c ON c.id = f.company_id
     WHERE f.member_id = #{memberId}

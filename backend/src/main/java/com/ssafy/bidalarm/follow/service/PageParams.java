@@ -3,7 +3,7 @@ package com.ssafy.bidalarm.follow.service;
 import com.ssafy.bidalarm.global.exception.BusinessException;
 import com.ssafy.bidalarm.global.exception.ErrorCode;
 
-/** 쪽 검사 공통 부품. page 기본 1, size 기본 20, size 1~100. FR-FOLLOW-01.10 */
+/** 쪽 검사 공통 부품. page 기본 1, size 기본 20, size 1~100. */
 public record PageParams(int page, int size) {
 
   private static final int DEFAULT_PAGE = 1;
