@@ -269,6 +269,27 @@
 
 - `collectedAt`은 공고 목록의 기준 시각과 달리 **제한(지역·면허) 수집**의 마지막 성공 끝 시각이다. 화면은 이 시각 기준이라고 표시한다.
 
+### 자격 설명 만들기 `POST /api/bids/{bidNo}/qualification/explain` (BID-06.7)
+
+로그인 필요(Access 토큰). 요청 본문은 없다. 이 공고의 참가 자격을 내 회사 정보와 비교해 근거와 함께 설명하는 AI 질문(`task=QUALIFICATION`)을 접수하고 202를 돌려준다. 처리 결과는 작업자(06.8)가 채운다. 저장본 확인은 없다.
+
+확인 순서: 401 → 400 → 404 → 진행 중 질문 있으면 429 → 접수 202.
+
+| 상태 | 언제 | `data` |
+|---|---|---|
+| 202 | 새로 접수함 | `{ questionId: number, status: "PENDING" }` |
+| 400 `INVALID_INPUT` | 번호가 비었거나 정리 후 20자 초과 | - |
+| 401 `UNAUTHORIZED` | 토큰 없음·탈퇴 회원 | - |
+| 404 `BID_NOT_FOUND` | 없는 공고번호 | - |
+| 429 `AI_QUESTION_IN_PROGRESS` | 이 회원의 AI 질문이 진행 중 | `error.details.questionId` |
+
+- 경로 값은 GET 자격 검사와 같이 앞뒤 공백을 지우고 대문자로 바꿔 최신 차수로 찾고, 질문 행의 `target_no`에는 DB 번호를 저장한다.
+- 질문 문구는 고정: "이 공고의 참가 자격을 우리 회사 정보와 비교해 근거와 함께 설명해 줘."
+
+```json
+{ "success": true, "data": { "questionId": 12, "status": "PENDING" }, "error": null }
+```
+
 ### 사전규격 카드 `PreSpecSummary` (맞춤 사전규격 `items`, D-27)
 
 | 필드 | 타입 | 뜻 (원천 필드) |
@@ -898,6 +919,7 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 | 변경 내역 | GET | `/api/bids/{bidNo}/changes` | — | BID-05 |
 | 「변경됨」 따로 묻기 | GET | `/api/bids/changed?bidNos=` | — | BID-05 |
 | 자격 검사 | GET | `/api/bids/{bidNo}/qualification` | ✅ | BID-06 |
+| 자격 설명 만들기 (「자격 설명 만들기」 절) | POST | `/api/bids/{bidNo}/qualification/explain` | ✅ | BID-06 |
 | 지원 가능 판정 ✏️ | (정할 것) | | ✅ | BID-06 |
 | 알림 목록 | GET | `/api/notifications?page=&size=` | ✅ | NOTI-02 |
 | 안 읽은 수 | GET | `/api/notifications/unread-count` | ✅ | NOTI-02 |
