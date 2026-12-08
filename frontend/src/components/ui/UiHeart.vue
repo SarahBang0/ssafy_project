@@ -1,6 +1,7 @@
 <script setup>
-// 찜 하트 버튼 (모든 화면이 같이 쓴다, 디자이너 검수 12/08 · FR-MYPAGE-01.11).
-// 찜하면 빨간 바탕(--like) + 흰 하트, 안 했으면 흰 바탕 + 옅은 선 + 선 하트. 모서리 4, 네모 칸 --row-heart.
+// 찜 하트 버튼 (모든 화면이 같이 쓴다, 디자이너 검수 12/08 · FR-MYPAGE-01.11 → FR-WATCH-01.8).
+// 상자 없이 청록(--accent-strong) 하트만 보인다: 찜 안 함 = 선 하트, 찜 함 = 채운 하트.
+// 누르는 칸은 그대로 --row-heart 네모(보이지 않음). 마우스를 올리면 하트 뒤에 옅은 청록 동그라미.
 // 이름은 쓰는 쪽이 aria-label로 주거나(「찜하기」 · 「찜 해제」), srText로 화면 읽기용 글자를 넣는다.
 // class · aria-label · disabled · loading · @click은 v-btn에 그대로 넘어간다.
 defineProps({
@@ -35,19 +36,23 @@ defineProps({
   min-width: 0;
   height: var(--row-heart);
   padding: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--white);
-  color: var(--sub);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--accent-strong);
 }
 
-.ui-heart--on.v-btn {
-  border-color: var(--like);
-  background: var(--like);
-  color: var(--white);
+/* Vuetify 버튼의 회색 덮개 대신 옅은 청록 동그라미 */
+.ui-heart.v-btn :deep(.v-btn__overlay) {
+  display: none;
+}
+
+.ui-heart.v-btn:hover,
+.ui-heart.v-btn:focus-visible {
+  background: var(--accent-soft);
 }
 
 .ui-heart__icon {
-  font-size: calc(var(--row-heart) * 0.5);
+  font-size: calc(var(--row-heart) * 0.6);
 }
 </style>
