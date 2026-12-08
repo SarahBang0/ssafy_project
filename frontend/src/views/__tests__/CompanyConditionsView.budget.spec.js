@@ -1,12 +1,21 @@
+// FR-USER-03.15(12/08): 맞춤 조건이 먼저 보기 화면이 되어, 입력 칸을 보는 테스트는 대표로 로그인해(빈 조건이면 바로 입력) 「맞춤 조건 수정하기」를 누른 뒤 확인한다 (openConditionsEditor). 보기 화면의 맞춤 공고 건수 API는 가짜로 둔다. 기대값과 문구(「~어요」→하십시오체)만 맞췄다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { getCategories } from '@/api/categories'
 import { getConditions } from '@/api/companies'
 import CompanyConditionsView from '@/views/CompanyConditionsView.vue'
+import { useAuthStore } from '@/stores/auth'
+import { openConditionsEditor } from './companyTestHelpers'
 
 vi.mock('@/api/companies')
+vi.mock('@/api/recommended')
 vi.mock('@/api/categories')
+
+// 03.15: 입력 화면은 대표만 연다 (테스트마다 로그인을 바꾸면 그 값이 이긴다)
+beforeEach(() => {
+  useAuthStore().setLogin({ accessToken: 'owner', member: { name: '대표', role: 'OWNER' } })
+})
 
 // 예산 칸 (04.10 1~4). 칸은 접근 이름으로 찾는다.
 const EMPTY = {
@@ -18,13 +27,14 @@ const EMPTY = {
   negotiationOnly: false,
 }
 
-const RANGE_ERROR = '최소 금액이 최대 금액보다 커요'
+const RANGE_ERROR = '최소 금액이 최대 금액보다 큽니다'
 const FORMAT_ERROR = '숫자만 입력해 주세요'
 
 async function mountWith(conditions = {}) {
   vi.mocked(getConditions).mockResolvedValue({ ...EMPTY, ...conditions })
   const w = mount(CompanyConditionsView, { attachTo: document.body })
   await flushPromises()
+  await openConditionsEditor(w)
   return w
 }
 

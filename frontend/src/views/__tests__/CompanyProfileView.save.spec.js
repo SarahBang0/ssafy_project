@@ -1,3 +1,4 @@
+// FR-USER-03.15(12/08): 회사 프로필이 먼저 보기 화면이 되어, 입력 칸을 보는 테스트는 대표로 로그인해 「프로필 수정하기」를 누른 뒤 확인한다 (openProfileEditor). 기대값과 문구(「~어요」→하십시오체)만 맞췄다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -7,6 +8,7 @@ import { getProfile, saveProfile } from '@/api/companies'
 import { getRegions } from '@/api/regions'
 import { useAuthStore } from '@/stores/auth'
 import CompanyProfileView from '@/views/CompanyProfileView.vue'
+import { openProfileEditor } from './companyTestHelpers'
 
 vi.mock('@/api/companies')
 vi.mock('@/api/regions')
@@ -35,12 +37,12 @@ const PROFILE = {
 }
 const NAME_ERROR = '회사명은 1~100자로 입력해 주세요'
 const BUSINESS_NO_ERROR = '사업자번호는 숫자 10자리로 입력해 주세요'
-const INDUSTRY_ERROR = '업종은 100자까지 입력할 수 있어요'
-const FORBIDDEN = '대표만 수정할 수 있어요'
+const INDUSTRY_ERROR = '업종은 100자까지 입력할 수 있습니다'
+const FORBIDDEN = '대표만 수정할 수 있습니다'
 const INVALID = '입력한 내용을 다시 확인해 주세요'
 const TRY_LATER = '잠시 후 다시 시도해 주세요'
-const SAVED = '저장했어요'
-const MISSING_NOTE = '저장된 지역(광주광역시)은 지금 쓰는 지역 이름이 아니에요. 다시 골라 주세요'
+const SAVED = '저장했습니다'
+const MISSING_NOTE = '저장된 지역(광주광역시)은 지금 쓰는 지역 이름이 아닙니다. 다시 골라 주세요'
 
 function deferred() {
   let resolve
@@ -63,6 +65,7 @@ async function mountWith({ profile = {}, from } = {}) {
     global: { plugins: [router] },
   })
   await flushPromises()
+  await openProfileEditor(w)
   return w
 }
 
@@ -73,7 +76,8 @@ const provinceInput = (w) => w.find('#company-region-province')
 const districtInput = (w) => w.find('#company-region-district')
 const saveButton = (w) => w.findAll('button').find((b) => b.text() === '저장')
 const formAlert = (w) => w.find('form [role="alert"]')
-const status = (w) => w.find('form [role="status"]')
+// 03.15: 「저장했습니다」는 폼 밖 보기 화면 위에 보인다
+const status = (w) => w.find('[role="status"]')
 const isFocused = (input) => document.activeElement === input.element
 const isDisabled = (input) => input.attributes('disabled') !== undefined
 const selectOf = (w, id) =>
@@ -250,6 +254,8 @@ describe('CompanyProfileView 저장 (FR-USER-03.13)', () => {
 
       pending.resolve(PROFILE)
       await flushPromises()
+      // 03.15: 저장하면 보기로 돌아가므로 다시 「프로필 수정하기」를 눌러 칸을 본다
+      await openProfileEditor(w)
       expect(saveButton(w).classes()).not.toContain('v-btn--loading')
       expect(isDisabled(provinceInput(w))).toBe(false)
       w.unmount()
@@ -269,6 +275,9 @@ describe('CompanyProfileView 저장 (FR-USER-03.13)', () => {
       })
 
       await clickSave(w)
+      expect(w.find('h2').text()).toBe('새 이름(주)')
+      // 03.15: 저장하면 보기로 돌아가므로 다시 「프로필 수정하기」를 눌러 칸을 본다
+      await openProfileEditor(w)
 
       expect(nameInput(w).element.value).toBe('새 이름(주)')
       expect(businessNoInput(w).element.value).toBe('987-65-43210')
@@ -295,7 +304,8 @@ describe('CompanyProfileView 저장 (FR-USER-03.13)', () => {
       w.unmount()
     })
 
-    it('from이 없으면 이동하지 않고 「저장했어요」가 보이며, 칸을 고치면 사라진다', async () => {
+    // 03.15 2번: from이 없으면 보기로 돌아가 「저장했습니다」를 보이고, 다시 입력 화면을 열면 사라진다
+    it('from이 없으면 이동하지 않고 보기로 돌아가 「저장했습니다」가 보이며, 다시 입력 화면을 열면 사라진다', async () => {
       const w = await mountWith()
       push.mockClear()
 
@@ -303,8 +313,10 @@ describe('CompanyProfileView 저장 (FR-USER-03.13)', () => {
 
       expect(push).not.toHaveBeenCalled()
       expect(status(w).text()).toBe(SAVED)
+      expect(w.find('form').exists()).toBe(false)
+      expect(w.find('h1').text()).toBe('회사 프로필')
 
-      await industryInput(w).setValue('제조업')
+      await openProfileEditor(w)
       expect(status(w).exists()).toBe(false)
       w.unmount()
     })
@@ -409,10 +421,12 @@ describe('CompanyProfileView 저장 (FR-USER-03.13)', () => {
       w.unmount()
     })
 
-    it('시·군·구만 바꿔도 「저장했어요」가 사라진다', async () => {
+    // 03.15: 저장 뒤 보기로 돌아가므로, 다시 연 입력 화면에서 시·군·구를 바꿔도 「저장했습니다」가 없다
+    it('저장 뒤 다시 연 입력 화면에서 시·군·구만 바꿔도 「저장했습니다」가 없다', async () => {
       const w = await mountWith()
       await clickSave(w)
       expect(status(w).text()).toBe(SAVED)
+      await openProfileEditor(w)
 
       await pick(w, 'company-region-district', '성남시')
 
@@ -465,6 +479,8 @@ describe('CompanyProfileView 저장 (FR-USER-03.13)', () => {
         const w = await mountWith()
         vi.mocked(saveProfile).mockResolvedValue({ ...PROFILE, region })
         await clickSave(w)
+        // 03.15: 저장하면 보기로 돌아가므로 다시 「프로필 수정하기」를 눌러 칸을 본다
+        await openProfileEditor(w)
 
         await w
           .findAll('button')
@@ -473,7 +489,7 @@ describe('CompanyProfileView 저장 (FR-USER-03.13)', () => {
         await flushPromises()
 
         expect([provinceInput(w).element.value, districtInput(w).element.value]).toEqual(expected)
-        expect(w.text().includes(`저장된 지역(${region})은 지금 쓰는 지역 이름이 아니에요`)).toBe(
+        expect(w.text().includes(`저장된 지역(${region})은 지금 쓰는 지역 이름이 아닙니다`)).toBe(
           noteShown,
         )
         w.unmount()
@@ -528,6 +544,8 @@ describe('CompanyProfileView 저장 (FR-USER-03.13)', () => {
       vi.mocked(saveProfile).mockResolvedValue({ ...PROFILE, region: '부산광역시 북구' })
 
       await clickSave(w)
+      // 03.15: 저장하면 보기로 돌아가므로 다시 「프로필 수정하기」를 눌러 칸을 본다
+      await openProfileEditor(w)
 
       expect(savedRegionNote(w).text()).toBe('저장된 지역: 부산광역시 북구')
       w.unmount()

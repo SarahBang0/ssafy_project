@@ -1,3 +1,4 @@
+// FR-USER-03.15(12/08): 회사 프로필이 먼저 보기 화면이 되어, 입력 칸을 보는 테스트는 대표로 로그인해 「프로필 수정하기」를 누른 뒤 확인한다 (openProfileEditor). 기대값과 문구(「~어요」→하십시오체)만 맞췄다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -6,6 +7,7 @@ import { getProfile } from '@/api/companies'
 import { getRegions } from '@/api/regions'
 import { useAuthStore } from '@/stores/auth'
 import CompanyProfileView from '@/views/CompanyProfileView.vue'
+import { openProfileEditor } from './companyTestHelpers'
 
 vi.mock('@/api/companies')
 vi.mock('@/api/regions')
@@ -53,6 +55,7 @@ describe('CompanyProfileView 불러오기 (FR-USER-03.12)', () => {
     vi.mocked(getProfile).mockReset()
     vi.mocked(getRegions).mockReset()
     vi.mocked(getRegions).mockResolvedValue(REGIONS)
+    useAuthStore().setLogin({ accessToken: 'access', member: MEMBER })
   })
 
   it('[1] 들어오면 getProfile과 getRegions를 한 번씩 부른다', async () => {
@@ -70,10 +73,11 @@ describe('CompanyProfileView 불러오기 (FR-USER-03.12)', () => {
 
     const w = mount(CompanyProfileView)
     await flushPromises()
+    await openProfileEditor(w)
 
     const status = w.find('[role="status"]')
     expect(status.exists()).toBe(true)
-    expect(status.find('.d-sr-only').text()).toBe('회사 프로필을 불러오는 중이에요')
+    expect(status.find('.d-sr-only').text()).toBe('회사 프로필을 불러오는 중입니다')
     expect(w.find('.v-skeleton-loader').exists()).toBe(true)
     expect(w.find('input').exists()).toBe(false)
   })
@@ -90,7 +94,7 @@ describe('CompanyProfileView 불러오기 (FR-USER-03.12)', () => {
       const w = mount(CompanyProfileView)
       await flushPromises()
 
-      expect(w.text()).toContain('회사 프로필을 불러오지 못했어요')
+      expect(w.text()).toContain('회사 프로필을 불러오지 못했습니다')
       expect(w.find('input').exists()).toBe(false)
       expect(w.find('[role="status"]').exists()).toBe(false)
 
@@ -103,7 +107,8 @@ describe('CompanyProfileView 불러오기 (FR-USER-03.12)', () => {
 
       second.resolve(PROFILE)
       await flushPromises()
-      expect(w.text()).not.toContain('회사 프로필을 불러오지 못했어요')
+      await openProfileEditor(w)
+      expect(w.text()).not.toContain('회사 프로필을 불러오지 못했습니다')
       expect(nameInput(w).element.value).toBe('테스트(주)')
     },
   )
@@ -118,9 +123,10 @@ describe('CompanyProfileView 불러오기 (FR-USER-03.12)', () => {
 
     const w = mount(CompanyProfileView)
     await flushPromises()
+    await openProfileEditor(w)
 
     expect(auth.isLoggedIn).toBe(false)
-    expect(w.text()).not.toContain('불러오지 못했어요')
+    expect(w.text()).not.toContain('불러오지 못했')
     expect(retryButton(w)).toBeUndefined()
     expect(w.find('[role="status"]').exists()).toBe(true)
   })
@@ -132,8 +138,9 @@ describe('CompanyProfileView 불러오기 (FR-USER-03.12)', () => {
 
     const w = mount(CompanyProfileView)
     await flushPromises()
+    await openProfileEditor(w)
 
-    expect(w.text()).toContain('회사 프로필을 불러오지 못했어요')
+    expect(w.text()).toContain('회사 프로필을 불러오지 못했습니다')
     expect(retryButton(w)).toBeDefined()
   })
 
@@ -142,6 +149,7 @@ describe('CompanyProfileView 불러오기 (FR-USER-03.12)', () => {
 
     const w = mount(CompanyProfileView)
     await flushPromises()
+    await openProfileEditor(w)
 
     expect(w.find('[role="status"]').exists()).toBe(false)
     expect(nameInput(w).element.value).toBe('테스트(주)')
@@ -154,6 +162,7 @@ describe('CompanyProfileView 불러오기 (FR-USER-03.12)', () => {
 
     const w = mount(CompanyProfileView)
     await flushPromises()
+    await openProfileEditor(w)
 
     expect(businessNoInput(w).element.value).toBe('')
     expect(industryInput(w).element.value).toBe('')
@@ -168,6 +177,7 @@ describe('CompanyProfileView 불러오기 (FR-USER-03.12)', () => {
 
     const w = mount(CompanyProfileView)
     await flushPromises()
+    await openProfileEditor(w)
 
     const labelFor = (text) =>
       w
