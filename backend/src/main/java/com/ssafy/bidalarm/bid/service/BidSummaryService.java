@@ -12,6 +12,7 @@ import com.ssafy.bidalarm.bid.domain.BidSummaryInputStatus;
 import com.ssafy.bidalarm.bid.mapper.BidSummaryMapper;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -79,7 +80,7 @@ public class BidSummaryService {
     if (summary == null || summary.lines() == null || summary.lines().size() != 3) {
       return null;
     }
-    List<String> result = new java.util.ArrayList<>();
+    List<String> result = new ArrayList<>();
     for (String line : summary.lines()) {
       if (line == null || line.strip().isEmpty()) {
         return null;

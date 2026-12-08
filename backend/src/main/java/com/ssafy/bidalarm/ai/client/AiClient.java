@@ -3,6 +3,7 @@ package com.ssafy.bidalarm.ai.client;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ssafy.bidalarm.bid.domain.BidSummaryInput;
 import java.io.IOException;
 import java.net.http.HttpConnectTimeoutException;
 import java.net.http.HttpTimeoutException;
@@ -79,8 +80,7 @@ public class AiClient {
   }
 
   /** FR-AI-02.3: POST /summary. */
-  public AiSummary summary(
-      String bidNo, String bidOrd, com.ssafy.bidalarm.bid.domain.BidSummaryInput input) {
+  public AiSummary summary(String bidNo, String bidOrd, BidSummaryInput input) {
     if (isBlank(properties.baseUrl()) || isBlank(properties.internalKey())) {
       log.warn("AI 서버 설정이 비어 있어요");
       throw new AiCallException(AiErrorCode.AI_UNAVAILABLE);
