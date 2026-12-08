@@ -1,9 +1,11 @@
 <script setup>
 import { computed } from 'vue'
 
+import UiSortSelect from '@/components/ui/UiSortSelect.vue'
 import { formatCollectedAt } from '@/utils/dateText'
 
-// FR-MATCH-01.14 맞춤 공고 목록 맨 위 줄: 왼쪽 「N건」·「○시 기준」 알약, 오른쪽 정렬 글자 탭.
+// FR-MATCH-01.14 맞춤 공고 목록 맨 위 줄: 왼쪽 「N건」·「○시 기준」 알약, 오른쪽 정렬.
+// FR-MATCH-01.26: 정렬은 고르기 「점수순 ▾」 (확정 시안 공통 규칙, D-94 4절).
 // 검색 SearchResultBar·SearchTopBar와 같은 모양이고(다른 ID 코드라 고치지 않는다) 정렬 값·글자만 다르다.
 // 주소·API는 모른다: 다른 탭을 누르면 update:sort만 올린다.
 const props = defineProps({
@@ -30,7 +32,7 @@ const countText = computed(() =>
 )
 const pillText = computed(() => formatCollectedAt(props.collectedAt))
 
-// 지금 탭을 다시 누르면 이벤트가 없다.
+// 지금 정렬을 다시 고르면 이벤트가 없다.
 function onSelect(value) {
   if (value !== props.sort) emit('update:sort', value)
 }
@@ -40,27 +42,14 @@ function onSelect(value) {
   <div class="d-flex flex-wrap align-center justify-space-between ga-2">
     <div class="d-flex flex-wrap align-center ga-2">
       <p v-if="countText" class="text-body-1 font-weight-bold">{{ countText }}</p>
-      <v-chip v-if="pillText" variant="outlined" size="small">{{ pillText }}</v-chip>
+      <v-chip v-if="pillText" variant="outlined" size="small" label>{{ pillText }}</v-chip>
     </div>
 
-    <v-tabs
-      :model-value="sort"
-      aria-label="정렬"
+    <UiSortSelect
       class="ml-auto"
-      density="comfortable"
-      color="grey-darken-4"
-      hide-slider
+      :model-value="sort"
+      :options="SORT_TABS"
       @update:model-value="onSelect"
-    >
-      <v-tab
-        v-for="tab in SORT_TABS"
-        :key="tab.value"
-        :value="tab.value"
-        :class="tab.value === sort ? 'font-weight-bold' : 'text-medium-emphasis'"
-        class="text-none"
-      >
-        {{ tab.label }}
-      </v-tab>
-    </v-tabs>
+    />
   </div>
 </template>

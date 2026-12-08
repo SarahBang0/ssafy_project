@@ -38,9 +38,11 @@ async function mountAt(path, width = 1280) {
 const lnb = () => wrapper.find('nav[aria-label="커뮤니티"]')
 const tabs = () => wrapper.find('nav[aria-label="커뮤니티 메뉴"]')
 const crumbs = () => wrapper.find('nav[aria-label="경로"]')
-// 분류 링크(전체·자유·질문·공고 이야기)와 지금 표시된 것
+// 분류 링크(전체·질문·정보 공유·입찰 후기·자유, FR-BOARD-01.13)와 지금 표시된 것
 const categoryLinks = (root) =>
-  root.findAll('a').filter((a) => ['전체', '자유', '질문', '공고 이야기'].includes(a.text()))
+  root
+    .findAll('a')
+    .filter((a) => ['전체', '질문', '정보 공유', '입찰 후기', '자유'].includes(a.text()))
 const marked = (root) =>
   categoryLinks(root)
     .filter((a) => a.attributes('aria-current'))
@@ -58,7 +60,7 @@ describe('FR-BOARD-01.6 커뮤니티 틀', () => {
     await setWidth(originalWidth)
   })
 
-  it('[1][2] 960px 이상: 폭 200 LNB가 커뮤니티 → 게시판(전체·자유·질문·공고 이야기) → 기관 리뷰 → 글쓰기 → 이용 안내 순서로 있고 위쪽 탭은 없다', async () => {
+  it('[1][2] 960px 이상: 폭 200 LNB가 커뮤니티 → 게시판(전체·질문·정보 공유·입찰 후기·자유) → 기관 리뷰 → 글쓰기 → 이용 안내 순서로 있고 위쪽 탭은 없다', async () => {
     await mountAt('/posts', 1280)
 
     expect(lnb().element.closest('[style*="width: 200px"]')).not.toBeNull()
@@ -68,9 +70,10 @@ describe('FR-BOARD-01.6 커뮤니티 틀', () => {
       '커뮤니티',
       '게시판',
       '전체',
-      '자유',
       '질문',
-      '공고 이야기',
+      '정보 공유',
+      '입찰 후기',
+      '자유',
       '기관 리뷰',
       '글쓰기',
       '이용 안내',
@@ -85,9 +88,10 @@ describe('FR-BOARD-01.6 커뮤니티 틀', () => {
 
     expect(categoryLinks(lnb()).map((a) => [a.text(), a.attributes('href')])).toEqual([
       ['전체', '/posts'],
-      ['자유', '/posts?category=FREE'],
       ['질문', '/posts?category=QUESTION'],
-      ['공고 이야기', '/posts?category=BID_TALK'],
+      ['정보 공유', '/posts?category=INFO'],
+      ['입찰 후기', '/posts?category=BID_REVIEW'],
+      ['자유', '/posts?category=FREE'],
     ])
   })
 
@@ -98,6 +102,16 @@ describe('FR-BOARD-01.6 커뮤니티 틀', () => {
     await router.push('/posts?category=free')
     await flushPromises()
     expect(marked(lnb())).toEqual(['전체'])
+
+    // FR-BOARD-01.13 [4] 옛 값 BID_TALK도 「전체」이고 주소는 그대로다
+    await router.push('/posts?category=BID_TALK')
+    await flushPromises()
+    expect(marked(lnb())).toEqual(['전체'])
+    expect(router.currentRoute.value.fullPath).toBe('/posts?category=BID_TALK')
+
+    await router.push('/posts?category=BID_REVIEW')
+    await flushPromises()
+    expect(marked(lnb())).toEqual(['입찰 후기'])
   })
 
   it('[4] 글 보기는 그 글의 분류(자식이 알림)를 표시하고, 다른 글(/posts/1 → /posts/2)·글쓰기 화면에서는 지운다', async () => {
@@ -247,9 +261,10 @@ describe('FR-BOARD-01.6 커뮤니티 틀', () => {
     expect(tabs().find('a[href="/posts?tab=reviews"]').text()).toBe('기관 리뷰')
     expect(categoryLinks(tabs()).map((a) => a.text())).toEqual([
       '전체',
-      '자유',
       '질문',
-      '공고 이야기',
+      '정보 공유',
+      '입찰 후기',
+      '자유',
     ])
     expect(marked(tabs())).toEqual(['자유'])
     const write = writeLinks()
@@ -290,21 +305,22 @@ describe('FR-BOARD-02.5 분류 링크의 검색어', () => {
 
     expect(hrefs(lnb())).toEqual([
       ['전체', '/posts?keyword=%EA%B3%B5%EA%B3%A0'],
-      ['자유', '/posts?category=FREE&keyword=%EA%B3%B5%EA%B3%A0'],
       ['질문', '/posts?category=QUESTION&keyword=%EA%B3%B5%EA%B3%A0'],
-      ['공고 이야기', '/posts?category=BID_TALK&keyword=%EA%B3%B5%EA%B3%A0'],
+      ['정보 공유', '/posts?category=INFO&keyword=%EA%B3%B5%EA%B3%A0'],
+      ['입찰 후기', '/posts?category=BID_REVIEW&keyword=%EA%B3%B5%EA%B3%A0'],
+      ['자유', '/posts?category=FREE&keyword=%EA%B3%B5%EA%B3%A0'],
     ])
 
     await router.push('/posts?keyword=abc')
     await flushPromises()
     expect(marked(lnb())).toEqual(['전체'])
-    expect(hrefs(lnb())[1]).toEqual(['자유', '/posts?category=FREE&keyword=abc'])
+    expect(hrefs(lnb())[4]).toEqual(['자유', '/posts?category=FREE&keyword=abc'])
 
     await setWidth(360)
-    expect(hrefs(tabs())[2]).toEqual(['질문', '/posts?category=QUESTION&keyword=abc'])
+    expect(hrefs(tabs())[1]).toEqual(['질문', '/posts?category=QUESTION&keyword=abc'])
 
     await router.push('/posts/new?keyword=abc')
     await flushPromises()
-    expect(hrefs(tabs())[2]).toEqual(['질문', '/posts?category=QUESTION'])
+    expect(hrefs(tabs())[1]).toEqual(['질문', '/posts?category=QUESTION'])
   })
 })

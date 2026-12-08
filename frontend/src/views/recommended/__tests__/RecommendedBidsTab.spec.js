@@ -95,8 +95,17 @@ async function settleAt(path) {
   await flushPromises()
 }
 
-const sortTabs = () => wrapper.findAll('[aria-label="정렬"] [role="tab"]')
-const sortTab = (label) => sortTabs().find((t) => t.text() === label)
+// FR-MATCH-01.26(12/08)에서 고친 것 (구조 · 문구만, 부른 값 · 주소 기대값은 그대로):
+// 정렬 탭 → 고르기(select), 카드 → 줄(.bid-row, 「n개 일치」는 줄 왼쪽 글자), 로딩 · 쪽 초과 문구 하십시오체, 스켈레톤 감싸개 선택자.
+const sortSelect = () => wrapper.find('.ui-sort select')
+const SORT_VALUE = { 점수순: 'score', 마감순: 'closeAt', 금액순: 'price' }
+// 옛 탭처럼 선택 상태를 [점수순, 마감순, 금액순] 순서의 'true'/'false'로 돌려준다
+const sortTabs = () =>
+  [...sortSelect().element.options].map((o) => ({
+    attributes: () => String(o.selected),
+  }))
+// 옛 「탭 누르기」 = 그 정렬 고르기
+const sortTab = (label) => ({ trigger: () => sortSelect().setValue(SORT_VALUE[label]) })
 const pageButton = (n) =>
   wrapper.findAll('.v-pagination button').find((b) => b.text() === String(n))
 const hasPagination = () => wrapper.find('.v-pagination').exists()
@@ -174,7 +183,7 @@ describe('RecommendedBidsTab (FR-MATCH-01.14)', () => {
     it('[2] 응답 전에는 role=status 문구와 스켈레톤 4개(aria-hidden)가 있고 건수·알약은 없다', async () => {
       await mountAt('/recommended')
 
-      expect(tabArea().find('[role="status"]').text()).toBe('공고를 불러오는 중이에요')
+      expect(tabArea().find('[role="status"]').text()).toBe('공고를 불러오는 중입니다')
       const skeletons = wrapper.findAllComponents(BidCardSkeleton)
       expect(skeletons).toHaveLength(4)
       expect(wrapper.find('.v-row').attributes('aria-hidden')).toBe('true')
@@ -320,12 +329,10 @@ describe('RecommendedBidsTab (FR-MATCH-01.14)', () => {
       )
 
       expect(cardTitles()).toEqual(['공고 2', '공고 1', '공고 3'])
-      const matchChips = wrapper.findAll('.v-card').map((card) =>
-        card
-          .findAll('.v-chip')
-          .find((c) => c.text().endsWith('개 일치'))
-          ?.text(),
-      )
+      const matchChips = wrapper.findAll('.bid-row').map((row) => {
+        const score = row.find('.bid-row__score')
+        return score.exists() ? score.text().replace(/\s+/g, ' ') : undefined
+      })
       expect(matchChips).toEqual(['2개 일치', undefined, '1개 일치'])
     })
   })
@@ -353,7 +360,7 @@ describe('RecommendedBidsTab (FR-MATCH-01.14)', () => {
       await mountAt('/recommended?sort=price&page=9')
       await answer(0, body({ items: [], page: 9, totalCount: 5 }))
 
-      expect(wrapper.text()).toContain('이 쪽에는 공고가 없어요')
+      expect(wrapper.text()).toContain('이 쪽에는 공고가 없습니다')
       expect(hasPagination()).toBe(false)
       expect(url()).toBe('/recommended?sort=price&page=9') // 자동 이동 없음
 
@@ -369,7 +376,7 @@ describe('RecommendedBidsTab (FR-MATCH-01.14)', () => {
       await answer(0, body({ items: [], totalCount: 0 }))
 
       expect(wrapper.text()).toContain('표시할 공고가 없어요')
-      expect(wrapper.text()).not.toContain('이 쪽에는 공고가 없어요')
+      expect(wrapper.text()).not.toContain('이 쪽에는 공고가 없습니다')
       expect(hasPagination()).toBe(false)
     })
   })

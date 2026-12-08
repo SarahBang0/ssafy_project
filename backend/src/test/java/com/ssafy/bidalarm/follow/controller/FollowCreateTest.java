@@ -188,6 +188,24 @@ class FollowCreateTest {
     result.andExpect(status().isOk()).andExpect(jsonPath("$.data.followerCount").value(2));
   }
 
+  // 01.8-3
+  @Test
+  void 동료가_이미_팔로우한_회사를_팔로우해도_팔로워_수는_그대로_1이다() throws Exception {
+    // Given 회사 10의 동료(회원 6, ACTIVE)가 회사 20을 이미 팔로우
+    insertMember(6, OWN, "peer@member.test", "박동료", "MEMBER", "ACTIVE");
+    insertFollow(6, TARGET, "2026-12-01 09:00:00");
+
+    // When
+    ResultActions result = follow(TARGET, access(1, OWN, "OWNER"));
+
+    // Then
+    result
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.following").value(true))
+        .andExpect(jsonPath("$.data.alreadyFollowing").value(false))
+        .andExpect(jsonPath("$.data.followerCount").value(1));
+  }
+
   // 3
   @Test
   void 이미_팔로우한_회사를_다시_팔로우하면_이미_팔로우_중이고_행과_시각은_그대로다() throws Exception {

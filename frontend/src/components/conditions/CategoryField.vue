@@ -90,10 +90,10 @@ function remove(name) {
       @update:model-value="add"
     />
     <p v-if="full" :id="fullId" class="text-caption text-medium-emphasis mt-1 mb-0">
-      관심 분류는 {{ MAX_COUNT }}개까지 넣을 수 있어요
+      관심 분류는 {{ MAX_COUNT }}개까지 넣을 수 있습니다
     </p>
     <div v-if="failed" class="d-flex align-center flex-wrap ga-2 mt-1">
-      <p class="text-caption text-error mb-0">분류를 불러오지 못했어요</p>
+      <p class="text-caption text-error mb-0">분류를 불러오지 못했습니다</p>
       <v-btn
         variant="text"
         size="small"

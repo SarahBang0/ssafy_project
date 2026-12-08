@@ -10,7 +10,7 @@ import { usePlanBoard } from '@/composables/usePlanBoard'
 import { formatCollectedAt } from '@/utils/dateText'
 import { PLAN_STAGES as STAGES } from '@/utils/planStages'
 
-// 입찰 과정 보드 화면 (FR-PLAN-01.9). 응답 items를 stage로 나눠 PC는 5칸, 360은 단계 탭 한 칸씩 보인다.
+// 입찰 진행 보드 화면 (FR-PLAN-01.9). 응답 items를 stage로 나눠 PC는 5칸, 360은 단계 탭 한 칸씩 보인다.
 // 카드의 move(「…」 메뉴·360 선택)와 PC 끌어다 놓기는 같은 move 함수로 간다 (FR-PLAN-01.10). 카드의 open은 카드 대화상자를 연다 (FR-PLAN-02.8). give-up(카드 「…」 메뉴·대화상자 「포기」)은 확인 창 하나를 거쳐 giveUp으로 간다 (FR-PLAN-01.11).
 const { mdAndUp } = useDisplay()
 const {
@@ -127,15 +127,25 @@ async function confirmGiveUp() {
 }
 
 const selectedColumn = computed(() => columns.value.find((c) => c.value === selectedStage.value))
+
+// PC 단계 탭 (FR-MYPAGE-01.8): 누른 단계 칸이 보이게 옆으로 넘긴다. 칸 순서는 columns 순서다.
+const boardGrid = ref(null)
+const jumpStage = ref(null)
+function jumpTo(stage) {
+  jumpStage.value = stage
+  const index = columns.value.findIndex((c) => c.value === stage)
+  const column = boardGrid.value?.children?.[index]
+  column?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest', inline: 'start' })
+}
 </script>
 
 <template>
-  <v-container class="py-8">
-    <div class="d-flex flex-wrap align-end justify-space-between ga-2 mb-6">
+  <div class="plan-board">
+    <div class="d-flex flex-wrap align-end justify-space-between ga-2 mb-4">
       <div>
-        <h1 class="text-h5 font-weight-bold mb-1">입찰 과정 보드</h1>
+        <h1 class="plan-board__title mb-1">입찰 진행 보드</h1>
         <p class="text-body-2 text-medium-emphasis" data-testid="board-subtitle">
-          {{ mdAndUp ? '찜한 공고를 단계별로 옮기며 준비해요' : '단계 탭을 눌러 한 칸씩 봐요' }}
+          {{ mdAndUp ? '찜한 공고를 단계별로 옮기며 준비합니다' : '단계 탭을 눌러 한 칸씩 봅니다' }}
         </p>
         <p
           v-if="ready && collectedText"
@@ -150,14 +160,14 @@ const selectedColumn = computed(() => columns.value.find((c) => c.value === sele
         class="text-caption text-medium-emphasis"
         data-testid="board-hint"
       >
-        카드를 끌어 다른 칸으로 옮겨요
+        카드를 끌어 다른 칸으로 옮깁니다
       </p>
     </div>
 
     <!-- 로딩: 읽기 프로그램에는 한 번만 알리고, 스켈레톤은 감춘다 -->
     <template v-if="loading">
       <div role="status">
-        <span class="d-sr-only">보드를 불러오는 중이에요</span>
+        <span class="d-sr-only">보드를 불러오는 중입니다</span>
       </div>
       <div v-if="mdAndUp" class="board-grid" aria-hidden="true" data-testid="board-skeleton">
         <div
@@ -178,48 +188,64 @@ const selectedColumn = computed(() => columns.value.find((c) => c.value === sele
       </div>
     </template>
 
-    <RetryNotice v-else-if="error" message="보드를 불러오지 못했어요" @retry="retry" />
+    <RetryNotice v-else-if="error" message="보드를 불러오지 못했습니다" @retry="retry" />
 
     <div v-else-if="isEmpty" class="text-center py-8">
-      <p class="text-body-1 mb-2">아직 찜한 공고가 없어요</p>
-      <p class="text-body-2 text-medium-emphasis mb-4">공고를 찜하면 보드에 카드가 생겨요</p>
+      <p class="text-body-1 mb-2">아직 찜한 공고가 없습니다</p>
+      <p class="text-body-2 text-medium-emphasis mb-4">공고를 찜하면 보드에 카드가 생깁니다</p>
       <v-btn color="grey-darken-4" to="/bids">공고 검색으로</v-btn>
     </div>
 
-    <!-- PC: 5칸 나란히 -->
-    <div v-else-if="showBoard && mdAndUp" class="board-grid">
-      <section
-        v-for="column in columns"
-        :key="column.value"
-        class="bg-grey-lighten-4 rounded-lg pa-3 border-md"
-        :class="
-          overStage === column.value ? 'border-primary border-opacity-100' : 'border-opacity-0'
-        "
-        :data-testid="`board-column-${column.value}`"
-        @dragover="dragOver($event, column.value)"
-        @dragleave="dragLeave($event, column.value)"
-        @drop="drop($event, column.value)"
-      >
-        <h2 class="text-subtitle-1 font-weight-bold mb-3">
-          {{ column.title }}
-          <span class="text-body-2 font-weight-regular text-medium-emphasis">
-            {{ column.cards.length }}
-          </span>
-        </h2>
-        <PlanColumnBody
-          :stage="column.value"
-          :cards="column.cards"
-          :now="now"
-          :messages="messages"
-          draggable
-          @open="openCard"
-          @move="move"
-          @give-up="askGiveUp($event, false)"
-          @drag-start="dragStart"
-          @drag-end="dragEnd"
-        />
-      </section>
-    </div>
+    <template v-else-if="showBoard && mdAndUp">
+      <!-- PC (확정 시안 C3): 단계 탭(이름 + 개수)을 누르면 그 칸으로 옆으로 넘긴다. 칸은 옆으로 넘겨 본다 -->
+      <nav class="board-jump mb-3" aria-label="단계로 가기">
+        <button
+          v-for="column in columns"
+          :key="column.value"
+          type="button"
+          class="board-jump__tab"
+          :class="{ 'board-jump__tab--current': jumpStage === column.value }"
+          :aria-pressed="jumpStage === column.value ? 'true' : 'false'"
+          @click="jumpTo(column.value)"
+        >
+          {{ column.title }} {{ column.cards.length }}
+        </button>
+      </nav>
+      <!-- PC: 5칸 나란히, 좁으면 옆으로 넘긴다 -->
+      <div ref="boardGrid" class="board-grid">
+        <section
+          v-for="column in columns"
+          :key="column.value"
+          class="bg-grey-lighten-4 rounded-lg pa-3 border-md"
+          :class="
+            overStage === column.value ? 'border-primary border-opacity-100' : 'border-opacity-0'
+          "
+          :data-testid="`board-column-${column.value}`"
+          @dragover="dragOver($event, column.value)"
+          @dragleave="dragLeave($event, column.value)"
+          @drop="drop($event, column.value)"
+        >
+          <h2 class="text-subtitle-1 font-weight-bold mb-3">
+            {{ column.title }}
+            <span class="text-body-2 font-weight-regular text-medium-emphasis">
+              {{ column.cards.length }}
+            </span>
+          </h2>
+          <PlanColumnBody
+            :stage="column.value"
+            :cards="column.cards"
+            :now="now"
+            :messages="messages"
+            draggable
+            @open="openCard"
+            @move="move"
+            @give-up="askGiveUp($event, false)"
+            @drag-start="dragStart"
+            @drag-end="dragEnd"
+          />
+        </section>
+      </div>
+    </template>
 
     <!-- 360: 단계 탭 5개, 한 번에 한 칸 -->
     <template v-else-if="showBoard">
@@ -264,19 +290,51 @@ const selectedColumn = computed(() => columns.value.find((c) => c.value === sele
     <ConfirmDialog
       v-model="confirmOpen"
       title="보드에서 뺄까요?"
-      message="보드에서 빼요. 찜한 공고에서 되돌릴 수 있어요"
+      message="보드에서 뺍니다. 찜한 공고에서 되돌릴 수 있습니다"
       confirm-text="포기"
       cancel-text="취소"
       @confirm="confirmGiveUp"
     />
-  </v-container>
+  </div>
 </template>
 
 <style scoped>
+.plan-board__title {
+  font-size: 1.375rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* 확정 시안 C3: 칸은 220px 이상, 넘치면 옆으로 넘긴다 */
 .board-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(220px, 1fr);
   gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+
+.board-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.board-jump__tab {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  color: var(--ink);
+  font-size: 0.8125rem;
+}
+
+.board-jump__tab--current {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--white);
+  font-weight: 700;
 }
 /* v-tab은 기본 최소 폭 90px이라 5개가 360px를 넘는다. 최소 폭을 풀고 grow로 나눠 가진다 */
 .board-tabs :deep(.v-tab.v-tab.v-btn) {

@@ -152,3 +152,93 @@ describe('FR-AI-01 챗봇', () => {
     expect(input().attributes('disabled')).toBeDefined()
   })
 })
+
+// #965 AI 답 안내 문구와 실패 다시 시도
+describe('#965 챗봇 안내 · 실패', () => {
+  beforeEach(() => {
+    get.mockReset()
+    post.mockReset()
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    wrapper?.unmount()
+    document.body.innerHTML = ''
+    vi.useRealTimers()
+  })
+
+  it('공고에 물은 답 아래에 「AI가 찾은 내용입니다 · 공고문 원문을 확인해 주십시오」가 있다', async () => {
+    post.mockResolvedValue({ questionId: 3 })
+    get.mockResolvedValue({ status: 'DONE', answer: '제안서입니다', citations: [] })
+    await mountWidget()
+    await openWith()
+    await submit('질문')
+    await vi.advanceTimersByTimeAsync(2000)
+
+    const answer = wrapper.find('.chat__bubble--ai')
+    expect(answer.text()).toContain('제안서입니다')
+    expect(answer.find('.chat__ai-notice').text()).toBe(
+      'AI가 찾은 내용입니다 · 공고문 원문을 확인해 주십시오',
+    )
+    // 질문 말풍선에는 없다
+    expect(wrapper.find('.chat__bubble--user .chat__ai-notice').exists()).toBe(false)
+  })
+
+  it('사전규격에 물은 답 아래에는 「공고문」 대신 「규격서」다', async () => {
+    post.mockResolvedValue({ questionId: 3 })
+    get.mockResolvedValue({ status: 'DONE', answer: '실적 1건', citations: [] })
+    await mountWidget()
+    await openWith({ type: 'PRE_SPEC', no: 'PS1', title: '사전규격', summary: '' })
+    await submit('질문')
+    await vi.advanceTimersByTimeAsync(2000)
+
+    expect(wrapper.find('.chat__ai-notice').text()).toBe(
+      'AI가 찾은 내용입니다 · 규격서 원문을 확인해 주십시오',
+    )
+  })
+
+  it('FAILED면 답 말풍선이 아니라 실패 안내(alert)와 「다시 시도」이고, 누르면 같은 질문을 다시 보내 답을 보인다', async () => {
+    post.mockResolvedValue({ questionId: 3 })
+    get.mockResolvedValueOnce({
+      status: 'FAILED',
+      errorMessage: '답을 만들지 못했어요. 다시 물어봐 주세요',
+    })
+    await mountWidget()
+    await openWith()
+    await submit('제출 서류가 무엇입니까')
+    await vi.advanceTimersByTimeAsync(2000)
+
+    expect(wrapper.find('.chat__bubble--ai').exists()).toBe(false)
+    expect(wrapper.find('.chat__ai-notice').exists()).toBe(false)
+    const alert = wrapper.find('.chat__failed')
+    expect(alert.attributes('role')).toBe('alert')
+    expect(alert.text()).toContain('답을 만들지 못했어요. 다시 물어봐 주세요')
+    expect(alert.find('.chat__retry').text()).toBe('다시 시도')
+
+    get.mockResolvedValueOnce({ status: 'DONE', answer: '제안서입니다', citations: [] })
+    await alert.find('.chat__retry').trigger('click')
+    await vi.advanceTimersByTimeAsync(2000)
+
+    expect(post).toHaveBeenCalledTimes(2)
+    expect(post).toHaveBeenLastCalledWith('/ai/questions', {
+      targetType: 'BID',
+      targetNo: 'R1',
+      question: '제출 서류가 무엇입니까',
+    })
+    expect(wrapper.find('.chat__failed').exists()).toBe(false)
+    expect(wrapper.findAll('.chat__bubble--user')).toHaveLength(1) // 질문 말풍선은 다시 생기지 않는다
+    expect(wrapper.find('.chat__bubble--ai').text()).toContain('제안서입니다')
+  })
+
+  it('요청이 실패(429)해도 실패 안내와 「다시 시도」다', async () => {
+    post.mockRejectedValue(new ApiError({ code: 'AI_QUESTION_IN_PROGRESS', status: 429 }))
+    await mountWidget()
+    await openWith()
+    await submit('질문')
+    await flushPromises()
+
+    const alert = wrapper.find('.chat__failed')
+    expect(alert.text()).toContain('아직 만드는 중입니다')
+    expect(alert.find('.chat__retry').exists()).toBe(true)
+    expect(wrapper.find('.chat__bubble--ai').exists()).toBe(false)
+  })
+})

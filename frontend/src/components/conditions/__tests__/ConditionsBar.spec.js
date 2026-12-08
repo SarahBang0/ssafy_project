@@ -1,3 +1,4 @@
+// FR-USER-03.15(12/08): 회사 프로필 · 맞춤 조건 입력 화면 문구를 하십시오체로 바꿔(「~어요」→「~습니다」) 기대 글자만 고쳤다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -173,14 +174,14 @@ describe('ConditionsBar (FR-MATCH-01.23)', () => {
 
     await openBox()
     expect(getCategories).toHaveBeenCalledTimes(1)
-    expect(box().text()).toContain('분류를 불러오지 못했어요')
+    expect(box().text()).toContain('분류를 불러오지 못했습니다')
     expect(includeInput().exists()).toBe(true)
 
     // 실패 상태에서 닫았다 열면 다시 부른다 (이번엔 성공)
     await toggle().trigger('click')
     await openBox()
     expect(getCategories).toHaveBeenCalledTimes(2)
-    expect(box().text()).not.toContain('분류를 불러오지 못했어요')
+    expect(box().text()).not.toContain('분류를 불러오지 못했습니다')
 
     // 성공한 뒤에는 다시 열어도 부르지 않는다
     await toggle().trigger('click')
@@ -317,7 +318,7 @@ describe('ConditionsBar (FR-MATCH-01.23)', () => {
     expect(document.activeElement).toBe(toggle().element)
   })
 
-  it('[10] 저장이 403이면 박스가 열린 채 「대표만 수정할 수 있어요」가 보이고 saved는 없다', async () => {
+  it('[10] 저장이 403이면 박스가 열린 채 「대표만 수정할 수 있습니다」가 보이고 saved는 없다', async () => {
     vi.mocked(saveConditions).mockRejectedValue(
       new ApiError({ code: 'FORBIDDEN', status: 403, message: '서버문구' }),
     )
@@ -328,7 +329,7 @@ describe('ConditionsBar (FR-MATCH-01.23)', () => {
     await flushPromises()
 
     expect(box().exists()).toBe(true)
-    expect(box().find('[role="alert"]').text()).toBe('대표만 수정할 수 있어요')
+    expect(box().find('[role="alert"]').text()).toBe('대표만 수정할 수 있습니다')
     expect(wrapper.emitted('saved')).toBeUndefined()
     expect(wrapper.find('[data-testid="conditions-saved"]').exists()).toBe(false)
   })

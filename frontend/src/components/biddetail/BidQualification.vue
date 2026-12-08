@@ -1,9 +1,8 @@
 <script setup>
 // FR-BID-06 「우리 회사 자격 검사」 (와이어프레임 B3). 로그인한 회원에게만 검사한다.
 // 종합 판정은 서버 값(지역·면허, 06.4)이고, 표에는 AI가 공고문에서 찾은 항목이 「AI」 표시와 함께 이어진다.
-// AI 설명은 접수(202) 뒤 2초마다 조회한다(utils/aiPolling.js). 설명이 실패해도 서버 판정 표는 그대로 둔다 (06.10).
-// TODO(API): 서버(#830·#833·#834)가 없어 목 데이터다 (api/qualification.js만 바꾸면 된다).
-// 실제 판정으로 읽히지 않게 표시를 붙이고, 가짜 데이터를 끈 배포(utils/mockMode.js)에서는 「준비 중입니다」만 보인다.
+// AI 설명은 접수(202) 뒤 2초마다 조회한다(utils/aiPolling.js). 설명이 실패하거나 공고서를 못 읽어도(docNotice)
+// 서버 판정 표는 그대로 둔다 (06.10). 판정은 서버 06.4, 설명은 06.7·06.8 실제 API다.
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -14,13 +13,10 @@ import {
 } from '@/api/qualification'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiChip from '@/components/ui/UiChip.vue'
-import UiMockNote from '@/components/ui/UiMockNote.vue'
-import UiNotReady from '@/components/ui/UiNotReady.vue'
 import UiSectionHead from '@/components/ui/UiSectionHead.vue'
 import { useAuthStore } from '@/stores/auth'
 import { pollQuestion } from '@/utils/aiPolling'
 import { formatCollectedAt } from '@/utils/dateText'
-import { USE_MOCK } from '@/utils/mockMode'
 import { qualificationRows, statusInfo } from '@/utils/qualificationRows'
 
 const props = defineProps({
@@ -42,7 +38,7 @@ async function load() {
   failed.value = false
   explain.value = null
   explainPhase.value = 'idle'
-  if (!USE_MOCK || !auth.isLoggedIn) return
+  if (!auth.isLoggedIn) return
   try {
     const judged = await getQualification(props.bidNo)
     if (seq !== latest) return
@@ -87,6 +83,7 @@ const summary = computed(() => {
 })
 const collectedText = computed(() => formatCollectedAt(result.value?.collectedAt))
 const explainNotice = computed(() => explain.value?.docNotice || explain.value?.notice || '')
+const hasAiRows = computed(() => rows.value.some((row) => row.ai))
 </script>
 
 <template>
@@ -97,8 +94,7 @@ const explainNotice = computed(() => explain.value?.docNotice || explain.value?.
       </UiButton>
     </UiSectionHead>
 
-    <UiNotReady v-if="!USE_MOCK" />
-    <div v-else-if="!auth.isLoggedIn" class="qualification__box">
+    <div v-if="!auth.isLoggedIn" class="qualification__box">
       <p class="mb-3">로그인하면 우리 회사가 지원할 수 있는지 검사해 드립니다</p>
       <UiButton :to="{ path: '/login', query: { redirect: route.fullPath } }" small
         >로그인</UiButton
@@ -108,7 +104,6 @@ const explainNotice = computed(() => explain.value?.docNotice || explain.value?.
     <p v-else-if="!result" role="status" class="ui-sub">검사하는 중입니다</p>
 
     <template v-else>
-      <UiMockNote />
       <p
         v-if="result.canceled"
         role="status"
@@ -172,6 +167,9 @@ const explainNotice = computed(() => explain.value?.docNotice || explain.value?.
           </tbody>
         </table>
       </div>
+      <p v-if="hasAiRows" class="text-caption ui-sub mt-2" data-testid="qualification-ai-note">
+        AI가 찾은 내용입니다 · 공고문 원문을 확인해 주십시오
+      </p>
       <p v-if="explainPhase === 'loading'" role="status" class="text-body-2 ui-sub mt-2">
         AI가 공고문에서 다른 자격 항목을 찾는 중입니다
       </p>
