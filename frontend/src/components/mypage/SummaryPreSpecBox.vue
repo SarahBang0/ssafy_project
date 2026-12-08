@@ -77,19 +77,19 @@ const emptyText = computed(() => EMPTY_TEXTS[props.conditionsState])
             data-testid="pre-spec-row"
             class="summary-box__link d-flex align-center justify-space-between ga-3 py-3"
           >
+            <!-- FR-MYPAGE-01.15 (디자이너 검수 2차, 시안 377:5631): 한 줄에 제목 · 정보는 왼쪽, 「의견 D-n」은 오른쪽 -->
             <span class="summary-box__main">
-              <!-- 「의견 D-n」은 제목 바로 위 맨 왼쪽 (디자이너 검수, FR-MYPAGE-01.11) -->
-              <DdayChip
-                class="summary-box__dday flex-shrink-0"
-                :close-at="item.opinionCloseAt"
-                :now="now"
-                prefix="의견 "
-              />
               <span class="d-block summary-box__row-title">{{ item.title }}</span>
               <span class="d-block summary-box__row-meta ui-num">
                 {{ metaText(item) }}
               </span>
             </span>
+            <DdayChip
+              class="summary-box__dday flex-shrink-0"
+              :close-at="item.opinionCloseAt"
+              :now="now"
+              prefix="의견 "
+            />
           </router-link>
         </li>
       </ul>
@@ -150,8 +150,8 @@ const emptyText = computed(() => EMPTY_TEXTS[props.conditionsState])
   overflow-wrap: anywhere;
 }
 
-/* D-day는 제목 바로 위 맨 왼쪽 */
+/* 「의견 D-n」은 줄 오른쪽 */
 .summary-box__dday {
-  margin-bottom: 4px;
+  align-self: center;
 }
 </style>

@@ -3,7 +3,6 @@ import { computed } from 'vue'
 
 import BidCardSkeleton from '@/components/BidCardSkeleton.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
-import UiButton from '@/components/ui/UiButton.vue'
 import WatchCard from '@/components/watch/WatchCard.vue'
 
 // FR-MYPAGE-01.2 요약 ② 찜한 공고(마감순): 진행 중인 찜(closed === false, gaveUpAt 없음)만 서버 순서 그대로 앞 3건을 읽기 전용 카드로 보인다.
@@ -19,12 +18,22 @@ const props = defineProps({
   // 카드의 마감 계산 기준 (화면이 열 때 한 번 만든 값)
   now: { type: Date, required: true },
   retrying: { type: Boolean, default: false },
+  // FR-MYPAGE-01.15: 보드 응답 data(GET /api/plans). 줄 오른쪽 체크리스트 막대에 쓴다. 없으면 막대 없음
+  board: { type: Object, default: null },
 })
 
 const emit = defineEmits(['retry'])
 
 const MAX_CARDS = 3
 const SKELETON_COUNT = 2
+
+const checklistById = computed(() => {
+  const map = new Map()
+  for (const card of props.board?.items ?? []) {
+    map.set(card.watchId, { done: card.checklistDone ?? 0, total: card.checklistTotal ?? 0 })
+  }
+  return map
+})
 
 const showing = computed(() => props.status === 'ready' && props.data !== null)
 const cards = computed(() =>
@@ -68,12 +77,14 @@ const cards = computed(() =>
     <!-- 확정 시안 C1: 굵은 윗선 + 줄 목록 -->
     <div v-else class="summary-watches__rows">
       <div v-for="item in cards" :key="item.watchId">
-        <WatchCard :item="item" :now="now" readonly>
-          <template #actions>
-            <!-- 보조 버튼, 위 글자 줄과 왼쪽 선이 맞다 (FR-MYPAGE-01.12) -->
-            <UiButton small to="/plans">보드에서 보기</UiButton>
-          </template>
-        </WatchCard>
+        <!-- FR-MYPAGE-01.15 (디자이너 검수 2차): 찜한 공고 화면(10번)과 같은 3칸 줄. 줄마다 있던 「보드에서 보기」는 빼고
+             보드 가는 길은 위 「찜한 공고 진행」의 「입찰 진행 보드 열기 ›」 하나 -->
+        <WatchCard
+          :item="item"
+          :now="now"
+          :checklist="checklistById.get(item.watchId) ?? null"
+          readonly
+        />
       </div>
     </div>
   </section>

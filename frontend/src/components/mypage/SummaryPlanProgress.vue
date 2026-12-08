@@ -60,7 +60,7 @@ const showing = computed(() => props.status === 'ready' && props.data !== null)
     </template>
 
     <ul v-else class="summary-plan__stages">
-      <!-- 확정 시안 C1: 칸마다 테두리 상자, 위에 얇은 막대(1건 이상이면 진하게), 이름 아래 큰 숫자 -->
+      <!-- 확정 시안 C1: 칸마다 테두리 상자, 이름 아래 큰 숫자. 위 청록 막대는 뺐다 (FR-MYPAGE-01.15 디자이너 검수 2차). 0건 칸은 숫자를 옅게 -->
       <li
         v-for="stage in stages"
         :key="stage.value"
@@ -68,14 +68,6 @@ const showing = computed(() => props.status === 'ready' && props.data !== null)
         class="summary-plan__cell"
         :class="{ 'summary-plan__cell--empty': stage.count === 0 }"
       >
-        <div
-          data-testid="plan-bar"
-          :data-active="stage.count >= 1 ? 'true' : 'false'"
-          :class="[
-            'summary-plan__bar',
-            stage.count >= 1 ? 'summary-plan__bar--on' : 'summary-plan__bar--off',
-          ]"
-        />
         <p class="summary-plan__text">
           <span data-testid="plan-stage-name" class="summary-plan__stage-name">{{
             stage.title
@@ -123,17 +115,6 @@ const showing = computed(() => props.status === 'ready' && props.data !== null)
 }
 
 /* 위 얇은 막대: 1건 이상이면 청록, 0건은 옅은 회색 */
-.summary-plan__bar {
-  height: 3px;
-}
-
-.summary-plan__bar--on {
-  background: var(--accent);
-}
-
-.summary-plan__bar--off {
-  background: var(--line);
-}
 
 .summary-plan__text {
   padding: 12px 16px 14px;

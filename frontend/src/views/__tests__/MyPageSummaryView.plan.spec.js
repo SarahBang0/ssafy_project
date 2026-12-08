@@ -37,10 +37,11 @@ const stageTexts = () =>
   plan()
     .findAll('[data-testid="plan-stage"]')
     .map((e) => e.text())
-const barActive = () =>
+// FR-MYPAGE-01.15 (디자이너 검수 2차): 칸 위 청록 막대를 뺐다. 「1건 이상만 진하게」는 0건 칸 숫자를 옅게 하는 칸 클래스로 본다
+const emptyCells = () =>
   plan()
-    .findAll('[data-testid="plan-bar"]')
-    .map((e) => e.attributes('data-active'))
+    .findAll('[data-testid="plan-stage"]')
+    .map((e) => (e.classes().includes('summary-plan__cell--empty') ? 'false' : 'true'))
 
 describe('FR-MYPAGE-01.2 ① 찜한 공고 진행 [5]', () => {
   it('[5] 공고 2·준비 1이면 「3건」이고 5칸이 PLAN_STAGES 순서로 「사전규격 0」…처럼 글자로 보인다', async () => {
@@ -104,27 +105,24 @@ describe('FR-MYPAGE-01.2 ① 찜한 공고 진행 [5]', () => {
     expect(link.attributes('href')).toBe('/plans')
   })
 
-  it('[5] 막대는 칸마다 하나씩 5개이고, 개수가 1 이상인 칸만 진한 표시다', async () => {
+  // FR-MYPAGE-01.15 (디자이너 검수 2차): 막대를 빼서 막대 대신 칸의 진함(0건 칸만 옅게)을 본다. 막대는 없다
+  it('[5] 칸 위 막대는 없고, 개수가 1 이상인 칸만 진한 표시다', async () => {
     mockSummaryApis({
       board: boardBody([planCard(1, 'NOTICE'), planCard(2, 'NOTICE'), planCard(3, 'RESULT')]),
     })
 
     wrapper = await mountSummary()
 
-    expect(barActive()).toEqual(['false', 'true', 'false', 'false', 'true'])
-    const bars = plan().findAll('[data-testid="plan-bar"]')
-    // FR-MYPAGE-01.10 (디자인 시안 v2): 진한 막대가 검정(bg-grey-darken-4)에서 청록(summary-plan__bar--on)으로 바뀌어 클래스 이름을 고침
-    expect(bars[1].classes()).toContain('summary-plan__bar--on')
-    expect(bars[0].classes()).toContain('summary-plan__bar--off')
-    expect(bars[0].classes()).not.toContain('summary-plan__bar--on')
+    expect(emptyCells()).toEqual(['false', 'true', 'false', 'false', 'true'])
+    expect(plan().find('[data-testid="plan-bar"]').exists()).toBe(false)
   })
 
-  it('[5] 비어 있으면 막대 5개가 모두 연한 표시다', async () => {
+  it('[5] 비어 있으면 5칸이 모두 연한 표시다', async () => {
     mockSummaryApis({ board: boardBody([]) })
 
     wrapper = await mountSummary()
 
-    expect(barActive()).toEqual(['false', 'false', 'false', 'false', 'false'])
+    expect(emptyCells()).toEqual(['false', 'false', 'false', 'false', 'false'])
   })
 })
 

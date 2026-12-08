@@ -4,9 +4,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  boardBody,
   freezeNow,
   mockSummaryApis,
   mountSummary,
+  planCard,
   section,
   watchItem,
   watchesBody,
@@ -162,18 +164,34 @@ describe('FR-MYPAGE-01.2 ② 읽기 전용 카드 [7][8]', () => {
     expect(watches().text()).not.toContain('메모')
   })
 
-  it('[8] 카드 actions는 「보드에서 보기」(/plans) 버튼 하나뿐이다', async () => {
+  // FR-MYPAGE-01.15 (디자이너 검수 2차): 찜한 공고 화면처럼 줄마다 있던 「보드에서 보기」를 뺐다.
+  // 보드 가는 길은 「입찰 진행 보드 열기 ›」(/plans) 하나다. 줄에는 버튼이 없는 것(읽기 전용)은 그대로 본다
+  it('[8] 줄에는 「보드에서 보기」 · 버튼이 없고, 보드 가는 길은 위 「입찰 진행 보드 열기 ›」 하나다', async () => {
     await mountWith([watchItem(1), watchItem(2)])
 
     const cards = watches().findAll('.watch-row')
     expect(cards).toHaveLength(2)
     for (const card of cards) {
-      const board = card.findAll('a').filter((a) => a.text() === '보드에서 보기')
-      expect(board).toHaveLength(1)
-      expect(board[0].attributes('href')).toBe('/plans')
+      expect(card.text()).not.toContain('보드에서 보기')
       expect(card.findAll('button')).toHaveLength(0)
-      // FR-MYPAGE-01.12 (디자이너 검수): 보조 버튼
-      expect(board[0].classes()).toContain('ui-btn--line')
     }
+    const open = wrapper.findAll('a').filter((a) => a.text().includes('입찰 진행 보드 열기'))
+    expect(open).toHaveLength(1)
+    expect(open[0].attributes('href')).toBe('/plans')
+  })
+})
+
+// FR-MYPAGE-01.15 (디자이너 검수 2차): 찜한 공고 화면(10번)과 같은 줄 — 오른쪽 체크리스트 막대(보드 응답으로)
+describe('FR-MYPAGE-01.15 ② 찜한 공고 체크리스트 막대', () => {
+  it('보드 카드의 checklistDone/Total을 watchId로 붙이고, 보드에 없는 찜은 막대가 없다', async () => {
+    mockSummaryApis({
+      watches: watchesBody([watchItem(1), watchItem(2)]),
+      board: boardBody([planCard(1, 'NOTICE', { checklistDone: 3, checklistTotal: 4 })]),
+    })
+    wrapper = await mountSummary()
+
+    const rows = watches().findAll('.watch-row')
+    expect(rows[0].find('[data-testid="watch-checklist"]').text()).toContain('체크리스트 3/4')
+    expect(rows[1].find('[data-testid="watch-checklist"]').exists()).toBe(false)
   })
 })
