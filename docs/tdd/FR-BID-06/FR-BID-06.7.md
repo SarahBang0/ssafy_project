@@ -1,6 +1,6 @@
 # FR-BID-06.7 근거 설명 접수 `POST /api/bids/{bidNo}/qualification/explain`
 
-이슈 #833 · PR (미정) · 수용 기준 [BID.md 「FR-BID-06.7」](../../requirements/BID.md) · 커밋 Red `eb1d583a` / Green `14ab6895` · `--fast` (지은 12/08). 06.5 브랜치 위에 쌓음 (06.4의 공고 찾기·06.5 프로필 위).
+이슈 #833 · PR #945 · 수용 기준 [BID.md 「FR-BID-06.7」](../../requirements/BID.md) · 커밋 Red `eb1d583a` / Green `14ab6895` · `--fast` (지은 12/08). 06.5 브랜치 위에 쌓음 (06.4의 공고 찾기·06.5 프로필 위).
 
 ## 빈틈 질문
 
