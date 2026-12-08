@@ -103,3 +103,27 @@ def test_내부_키가_없으면_401이고_처리_함수는_안_불린다():
 
     assert res.status_code == 401
     assert fn.calls == []
+
+
+# ② 15 (회귀 보호)
+def test_처리_함수가_TargetNotFound를_던지면_404_TARGET_NOT_FOUND다():
+    from app.rag import TargetNotFound
+
+    def fn(bid_no, profile, judgement):
+        raise TargetNotFound(bid_no)
+
+    res = post(make(fn), BODY)
+
+    assert res.status_code == 404
+    assert res.json() == {"code": "TARGET_NOT_FOUND"}
+
+
+# ② 16 (회귀 보호)
+def test_처리_함수가_예외를_던지면_500_AI_FAILED다():
+    def fn(bid_no, profile, judgement):
+        raise RuntimeError("boom")
+
+    res = post(make(fn), BODY)
+
+    assert res.status_code == 500
+    assert res.json() == {"code": "AI_FAILED"}
