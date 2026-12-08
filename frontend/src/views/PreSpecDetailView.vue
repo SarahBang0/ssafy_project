@@ -11,7 +11,7 @@ import UiHeart from '@/components/ui/UiHeart.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import PageBody from '@/components/ui/PageBody.vue'
 import UiBack from '@/components/ui/UiBack.vue'
-import UiButton from '@/components/ui/UiButton.vue'
+import UiAiButton from '@/components/ui/UiAiButton.vue'
 import UiChip from '@/components/ui/UiChip.vue'
 import UiDday from '@/components/ui/UiDday.vue'
 import UiEmpty from '@/components/ui/UiEmpty.vue'
@@ -178,10 +178,7 @@ const attachments = computed(() =>
       </div>
       <div class="pre-spec-head">
         <h1 class="pre-spec-head__title">{{ preSpec.title }}</h1>
-        <UiButton variant="primary" @click="chat.showWith(chatTarget)">
-          <v-icon icon="mdi-star-four-points" size="14" class="mr-1" aria-hidden="true" />
-          AI와 분석하기
-        </UiButton>
+        <UiAiButton class="pre-spec-head__ai" @click="chat.showWith(chatTarget)" />
       </div>
       <div class="d-flex flex-wrap align-center justify-space-between ga-2 mt-2 mb-4">
         <p class="font-weight-bold">{{ preSpec.demandAgencyName }}</p>

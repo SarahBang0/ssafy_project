@@ -113,8 +113,7 @@ watch(
       <template v-else-if="!chat.target">
         <div class="chat__guide">
           <p class="mb-3">
-            공고 상세나 사전규격 상세에서 「AI와 분석하기」를 누르면 그 문서에 대해 질문할 수
-            있습니다
+            공고 상세나 사전규격 상세에서 「AI 분석」을 누르면 그 문서에 대해 질문할 수 있습니다
           </p>
           <UiButton v-if="chat.pageTarget" small @click="chat.showWith(chat.pageTarget)">
             지금 보는 문서 연결

@@ -95,7 +95,7 @@ const preSpecText = computed(() => {
           {{ bid.title }}
         </h1>
       </div>
-      <!-- FR-AI-01 「AI와 분석하기」 자리 -->
+      <!-- FR-AI-01 「AI 분석」 자리 (UiAiButton, FR-BID-03.15) -->
       <slot name="ai" />
     </div>
 

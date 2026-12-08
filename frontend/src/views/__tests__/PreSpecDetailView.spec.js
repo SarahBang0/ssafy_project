@@ -4,6 +4,7 @@ import { RouterView, createMemoryHistory, createRouter } from 'vue-router'
 
 import ApiError from '@/api/ApiError'
 import http from '@/api/http'
+import { useChatStore } from '@/stores/chat'
 import PreSpecDetailView from '@/views/PreSpecDetailView.vue'
 
 // FR-PRESPEC-01 사전규격 상세
@@ -86,5 +87,25 @@ describe('FR-PRESPEC-01 사전규격 상세', () => {
     await mountAt()
 
     expect(wrapper.text()).toContain('사전규격을 찾을 수 없습니다')
+  })
+})
+
+// FR-BID-03.15 (디자이너 검수): 사전규격 상세도 공고 상세와 같은 공용 「AI 분석」 버튼. 누르면 챗봇 창이 열린다
+describe('AI 분석 버튼 (FR-BID-03.15)', () => {
+  beforeEach(() => get.mockReset())
+  afterEach(() => wrapper?.unmount())
+
+  it('「AI 분석」 공용 버튼이 하나 있고, 누르면 챗봇 창이 열린다', async () => {
+    get.mockImplementation((url) =>
+      Promise.resolve(String(url).endsWith('/checklist') ? { checklist: null } : detail()),
+    )
+    await mountAt()
+
+    const buttons = wrapper.findAll('.ui-ai-btn')
+    expect(buttons).toHaveLength(1)
+    expect(buttons[0].text()).toBe('AI 분석')
+
+    await buttons[0].trigger('click')
+    expect(useChatStore().open).toBe(true)
   })
 })
