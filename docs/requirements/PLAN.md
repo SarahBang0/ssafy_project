@@ -350,7 +350,7 @@ D-26: PLAN-02의 D-day·진행률은 `/tdd` (WBS 5.1.9). 밀리면 PLAN-02는 �
 ### FR-PLAN-06.3 담기 API
 - 1. `POST /api/watches/{bidNo}/checklist`(공고 찜), `POST /api/watches/pre-specs/{preSpecNo}/checklist`(사전규격 찜), 본문 `{ "titles": ["…"] }` → 200 `data: { added, skipped, items }` (정한 것 8).
 - 2. 본문 없음, `titles` 키 없음·`null`·배열이 아님 → 400 `INVALID_INPUT`. 번호 경로의 형식 검사는 찜 메모 경로와 같다.
-- 3. Access 없음·탈퇴 회원 → 401. 확인 순서는 401 → 400(본문 모양은 컨트롤러, 제목 검사는 06.1) → 404.
+- 3. Access 없음·탈퇴 회원 → 401. 확인 순서는 401 → 400 → 404. `titles` 칸 검사(없음·배열 아님·원소 형·제목)는 06.1 정리 로직 한 곳에서 하고 컨트롤러는 그 칸을 넘기기만 한다 (06.1 `/tdd` 12/08).
 - 4. 다른 회사의 찜이면 404 `WATCH_NOT_FOUND`다 (같은 회사 회원이 한 찜은 담긴다, PLAN 정한 것과 같음).
 - 5. 07 명세 「입찰 과정 보드·체크리스트」 쪽에 두 주소의 요청·응답·오류를 더하고 Swagger 설명·예시를 단다.
 - 6. 두 주소는 `/api/watches`라 `WatchController`에 두고, 처리는 `plan` 패키지의 체크리스트 서비스가 한다.
