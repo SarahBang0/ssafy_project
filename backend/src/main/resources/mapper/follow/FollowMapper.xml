@@ -18,10 +18,17 @@
   </select>
 
   <select id="countActiveFollowers" resultType="int">
-    SELECT COUNT(*)
+    SELECT COUNT(DISTINCT m.company_id)
     FROM follow f
     JOIN member m ON m.id = f.member_id
     WHERE f.company_id = #{companyId} AND m.status = 'ACTIVE'
+  </select>
+
+  <select id="countActiveFollowing" resultType="int">
+    SELECT COUNT(DISTINCT f.company_id)
+    FROM member m
+    JOIN follow f ON f.member_id = m.id
+    WHERE m.company_id = #{companyId} AND m.status = 'ACTIVE'
   </select>
 
   <select id="hasActiveMember" resultType="boolean">

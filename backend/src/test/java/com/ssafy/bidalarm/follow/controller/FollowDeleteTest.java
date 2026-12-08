@@ -153,6 +153,26 @@ class FollowDeleteTest {
     assertThat(followCount(3, TARGET)).isEqualTo(1);
   }
 
+  // 01.8-4
+  @Test
+  void 같은_회사_동료_둘이_팔로우_중이면_내가_취소해도_팔로워_수는_그대로_1이다() throws Exception {
+    // Given 회사 10의 회원 1(나)과 동료 6·7(ACTIVE)이 모두 회사 20을 팔로우
+    insertMember(6, OWN, "peer6@member.test", "박동료", "MEMBER", "ACTIVE");
+    insertMember(7, OWN, "peer7@member.test", "이동료", "MEMBER", "ACTIVE");
+    insertFollow(1, TARGET, "2026-12-01 09:00:00");
+    insertFollow(6, TARGET, "2026-12-01 10:00:00");
+    insertFollow(7, TARGET, "2026-12-01 11:00:00");
+
+    // When
+    ResultActions result = unfollow(TARGET, access(1, OWN, "OWNER"));
+
+    // Then 같은 회사는 한 곳으로 센다
+    result
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.following").value(false))
+        .andExpect(jsonPath("$.data.followerCount").value(1));
+  }
+
   // 2
   @Test
   void 팔로우하지_않은_회사를_취소해도_200이고_행은_그대로다() throws Exception {
