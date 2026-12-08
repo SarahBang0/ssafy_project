@@ -647,3 +647,13 @@ describe('SearchFilterPanel (FR-BID-02.21)', () => {
     expect(shown).not.toContain('(2)')
   })
 })
+
+describe('SearchFilterPanel 배치 (#978)', () => {
+  it('「마감 지난 공고 포함」 스위치는 체크박스와 겹치지 않게 왼쪽 여백 칸(filter-panel__switch)이다', () => {
+    const wrapper = mountPanel()
+
+    const sw = wrapper.find('#filter-include-closed').element.closest('.v-switch')
+    expect(sw.classList).toContain('filter-panel__switch')
+    expect(wrapper.find('.v-checkbox').classes()).not.toContain('filter-panel__switch')
+  })
+})

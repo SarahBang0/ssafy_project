@@ -169,6 +169,11 @@
 | 2026-12-08 | FR-PRESPEC-02.8 | 2차에서 숨긴 「체크리스트에 담기」·고르기 칸 코드(`canAddToChecklist`, 담기 처리)가 `PreSpecChecklist.vue`에 남아 있다. 쓰지 않는 코드라 뺀다 (#888 지은 리뷰). 담기(FR-PLAN-06)를 하게 되면 그때 다시 만든다 → 후속 PR | 개선 | |
 | 2026-12-08 | FR-REVIEW-06.2 | 기관 리뷰 탭의 기관명 검색·별점 낮은순을 화면이 100개씩 최대 1,000개 받아 처리한다. 리뷰가 1,000개를 넘으면 뒤는 검색·정렬에서 빠진다. 서버 `GET /api/reviews`에 `q`·`sort=rating_low`를 더해 서버에서 처리하게 지은과 정한다 (#885) | 설계 | |
 | 2026-12-08 | FR-BID-01.12 | 로그인 메인(F2) 스크롤 2(숫자 4칸·관심 키워드별 맞춤 공고 넘김)·스크롤 3(서비스 3가지)·푸터 기준 시각, 할 일 카드의 「오늘 새 맞춤 공고 수」·「새 댓글 수」(API 없음)는 이번에 하지 않았다. API를 지은과 정한 뒤 세부로 나눈다 | 기능 | |
+- (2026-12-08, FR-FOLLOW-01.5 중 발견) 회사 화면 팔로잉 버튼은 취소 확인 창 없이 바로 취소된다 (01.4-4는 회사 화면 버튼이 확인 창을 띄운다고 함). `CompanyView`의 `FollowButton`에 `confirm-unfollow` 한 줄.
+- (2026-12-08, FR-FOLLOW-01.6 중 발견) 팔로우 화면이 실제 API로 바뀌어 `utils/mockMode.js`·`UiMockNote`·`UiNotReady`·`FollowButton`의 `mock` 속성을 쓰는 곳이 없다. 목 구역 규칙(`frontend/CLAUDE.md`)을 남길지 정한 뒤 지운다.
+- (2026-12-08, FR-FOLLOW-01.6 중 발견) `/me/follows`에 LNB가 두 번 나온다: 묶음 틀(SectionShell, `meta.section: 'company'`)의 LNB와 `FollowingView`의 `#side` `CompanySideNav`. 360에서도 위쪽 탭 아래에 LNB 상자가 또 보인다. 캡처 /private/tmp/claude-501/s/966515265222/scratchpad/shots/c16/. `FollowingView`의 `#side`를 빼면 된다 (FR-MYPAGE-01.7 틀 정리).
+- (2026-12-08) 처리됨: 회사 화면 팔로잉 버튼의 취소 확인 창 → FR-FOLLOW-01.5 브랜치(`feature/903-fr-follow-01-5`)에서 `confirm-unfollow`를 켜고 테스트를 더함.
+- (2026-12-08) 처리됨: `/me/follows` LNB 두 번 → FR-FOLLOW-01.6 브랜치(`feature/904-fr-follow-01-6`)에서 `FollowingView`의 `#side`·`PageBody`를 빼 틀의 공통 LNB 하나만 남기고 `CompanySideNav`를 지움 (1280·360 캡처로 확인).
 
 ## 방지은
 
@@ -299,3 +304,4 @@
 | 2026-12-08 | FR-FOLLOW-01.10 | 회사 글·리뷰·팔로워 서비스의 「ACTIVE 회원이 있는 회사인지 → 아니면 404」 확인이 01.9 카드와 같다. 공통 메서드 하나로 합칠 수 있다 (01.10 리뷰 제안). | 리팩터링 | |
 | 2026-12-08 | FR-PRESPEC-02.9 | 「이번 답 근거엔 규격서가 없지만 DB에 그 사업 규격서 청크가 있음」에서 m≥1이면 「일부만 반영」 문구가 나오는 경로는 테스트가 없다 (`vs.count`를 0으로 가짜 처리, 리뷰어가 코드로만 확인). `unreadable_notice`가 청크 있음으로 `""`을 돌려주는 경우를 넣은 테스트 하나 (리뷰 제안) |
 | 2026-12-08 | FR-PRESPEC-02.10 | `PrespecAdapter.checklist`가 「읽힌 규격서 있음」을 `"일부만 반영" in docNotice` 글자로 판정하고, 테스트도 02.9 문구를 복사해 써서 `PARTIAL_NOTICE`가 바뀌면 500 대신 조용히 200이 된다. 판정을 `rag_graph.PARTIAL_NOTICE` 기반 함수로 모으고 테스트는 상수를 쓰게, 같이 「실패 문서」 판정(`rag_graph`·`doc_index` 두 곳)도 한 함수로 (리뷰 제안) |
+| 2026-12-08 | BUG-1027 | 조달청(`G2bClientConfig`·`G2bLimitClientConfig`·`G2bPreSpecClientConfig`)·구글(`GoogleClientConfig`) 클라이언트도 `HttpClient.newBuilder()` 기본값(HTTP/2)이라, 주소를 평문 `http://`(가짜 서버·로컬 설정 등)로 바꾸면 같은 h2c 업그레이드 문제가 생길 수 있다. 지금은 모두 https라 영향 없음 | 작업 | |
