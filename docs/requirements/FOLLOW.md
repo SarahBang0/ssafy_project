@@ -15,14 +15,14 @@
 | FR-FOLLOW-01.5 | 회사 화면 `/companies/:id` 실제 API 연결 | 프론트 | 01.4, 서버 회사 화면 API (없음) | M | #903 |
 | FR-FOLLOW-01.6 | 관심 기업 `/me/follows` (팔로잉·팔로워) 실제 API 연결 | 프론트 | 01.4, 서버 목록 API (없음) | M | #904 |
 | FR-FOLLOW-01.7 | 팔로우 버튼 처음 상태 (이미 팔로우 중인지) | 프론트 | 01.4, 서버 값 (없음) | S | #905 |
-| FR-FOLLOW-01.8 | 팔로워·팔로잉 수를 회사 단위로 (01.1 팔로워 수·01.2·01.3 응답 고침, 팔로잉 수 더함) | 백 | 01.1~01.3 | S | |
-| FR-FOLLOW-01.9 | 회사 카드 `GET /api/companies/{companyId}` (수·`following`·규모·직접생산) | 백 | 01.8, FR-BID-06.5(#940) | M | |
-| FR-FOLLOW-01.10 | 회사 작성 글 `GET /api/companies/{companyId}/posts` (쪽 검사 공통 부품을 여기서 만듦) | 백 | 01.9 | M | |
-| FR-FOLLOW-01.11 | 회사 작성 리뷰 `GET /api/companies/{companyId}/reviews` | 백 | 01.10 | M | |
-| FR-FOLLOW-01.12 | 회사 팔로워 목록 `GET /api/companies/{companyId}/followers` (쪽·정렬) | 백 | 01.10 | M | |
-| FR-FOLLOW-01.13 | 내 팔로잉 목록 `GET /api/me/following` (쪽·정렬) | 백 | 01.12 | M | |
-| FR-FOLLOW-01.14 | 내 회사 팔로워 목록 `GET /api/me/followers` (01.12 재사용) | 백 | 01.12 | S | |
-| FR-FOLLOW-01.15 | 목록 줄의 최근 글 제목 `latestPostTitle` | 백 | 01.12~01.14 | S | |
+| FR-FOLLOW-01.8 | 팔로워·팔로잉 수를 회사 단위로 (01.1 팔로워 수·01.2·01.3 응답 고침, 팔로잉 수 더함) | 백 | 01.1~01.3 | S | #947 |
+| FR-FOLLOW-01.9 | 회사 카드 `GET /api/companies/{companyId}` (수·`following`·규모·직접생산) | 백 | 01.8, FR-BID-06.5(#940) | M | #948 |
+| FR-FOLLOW-01.10 | 회사 작성 글 `GET /api/companies/{companyId}/posts` (쪽 검사 공통 부품을 여기서 만듦) | 백 | 01.9 | M | #949 |
+| FR-FOLLOW-01.11 | 회사 작성 리뷰 `GET /api/companies/{companyId}/reviews` | 백 | 01.10 | M | #950 |
+| FR-FOLLOW-01.12 | 회사 팔로워 목록 `GET /api/companies/{companyId}/followers` (쪽·정렬) | 백 | 01.10 | M | #951 |
+| FR-FOLLOW-01.13 | 내 팔로잉 목록 `GET /api/me/following` (쪽·정렬) | 백 | 01.12 | M | #952 |
+| FR-FOLLOW-01.14 | 내 회사 팔로워 목록 `GET /api/me/followers` (01.12 재사용) | 백 | 01.12 | S | #953 |
+| FR-FOLLOW-01.15 | 목록 줄의 최근 글 제목 `latestPostTitle` | 백 | 01.12~01.14 | S | #954 |
 
 구현 순서: 01.1 → 01.2 → 01.3. 서버 2차: 01.8 → 01.9 → 01.10 → 01.11 → 01.12 → 01.13 → 01.14 → 01.15 (일정이 모자라면 01.15부터 뺀다). 화면 01.5는 01.9~01.12, 01.6은 01.13~01.15, 01.7은 01.9를 기다린다.
 
