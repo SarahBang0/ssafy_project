@@ -1,6 +1,8 @@
 package com.ssafy.bidalarm.follow.mapper;
 
+import com.ssafy.bidalarm.follow.dto.CompanyCardRow;
 import java.time.LocalDateTime;
+import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -17,7 +19,17 @@ public interface FollowMapper {
 
   boolean exists(@Param("memberId") long memberId, @Param("companyId") long companyId);
 
+  /** 이 회사를 팔로우한 ACTIVE 회원들이 속한 서로 다른 회사 수 (FR-FOLLOW-01.8). */
   int countActiveFollowers(@Param("companyId") long companyId);
 
+  /** 이 회사의 ACTIVE 회원들이 팔로우한 서로 다른 회사 수 (FR-FOLLOW-01.8). */
+  int countActiveFollowing(@Param("companyId") long companyId);
+
   boolean hasActiveMember(@Param("companyId") long companyId);
+
+  /** 회사 카드용 회사 행. 없으면 null (FR-FOLLOW-01.9). */
+  CompanyCardRow findCardRow(@Param("companyId") long companyId);
+
+  /** 면허 이름, company_license.id 오름차순 (FR-FOLLOW-01.9). */
+  List<String> findLicenseNames(@Param("companyId") long companyId);
 }

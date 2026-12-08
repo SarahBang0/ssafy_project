@@ -36,6 +36,8 @@ public class SecurityConfig {
                     .authenticated()
                     .requestMatchers(HttpMethod.GET, "/api/pre-specs/recommended")
                     .authenticated()
+                    .requestMatchers(HttpMethod.GET, "/api/companies/me")
+                    .authenticated()
                     .requestMatchers(
                         HttpMethod.GET,
                         "/api/home",
@@ -44,6 +46,7 @@ public class SecurityConfig {
                         "/api/bids/*/changes",
                         "/api/pre-specs/*",
                         "/api/pre-specs/*/checklist",
+                        "/api/companies/*",
                         "/api/agencies/*",
                         "/api/agencies/*/reviews",
                         "/api/agencies/*/reviews/summary",
