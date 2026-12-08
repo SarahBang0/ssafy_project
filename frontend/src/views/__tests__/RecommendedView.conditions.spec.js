@@ -64,7 +64,12 @@ async function mountAt(path) {
 
 const url = () => router.currentRoute.value.fullPath
 const bar = () => wrapper.findComponent(ConditionsBar)
-const bidCalls = () => vi.mocked(getRecommendedBids).mock.calls.map(([params]) => params)
+// 맞춤 화면이 부른 것만 센다. 로그인 회원의 /는 로그인 메인이라 할 일 카드가 size=1로 건수만 부른다 (FR-BID-01.13, D-93).
+const bidCalls = () =>
+  vi
+    .mocked(getRecommendedBids)
+    .mock.calls.map(([params]) => params)
+    .filter((params) => params?.size !== 1)
 const preSpecCalls = () => vi.mocked(getRecommendedPreSpecs).mock.calls.map(([params]) => params)
 const tab = (title) =>
   wrapper

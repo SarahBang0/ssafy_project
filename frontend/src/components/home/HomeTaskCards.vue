@@ -1,0 +1,138 @@
+<script setup>
+import { computed, onMounted, ref } from 'vue'
+
+import { getBoard } from '@/api/plans'
+import { getRecommendedBids } from '@/api/recommended'
+
+// FR-BID-01.13 로그인 메인 「무엇을 하시겠습니까?」 할 일 카드 4개.
+// 숫자는 카드마다 따로 한 번 부른다(캐시 없음). 부르는 동안·실패하면 그 카드는 기본 설명이고 다른 곳은 그대로다.
+// 「새 맞춤 공고 수」·「새 댓글 수」는 API가 없어 넣지 않는다 (BID.md 프론트 정한 것 3번).
+const recommendedCount = ref(null)
+const board = ref(null)
+
+async function loadRecommended() {
+  try {
+    const page = await getRecommendedBids({ size: 1 })
+    recommendedCount.value = Number.isFinite(page?.totalCount) ? page.totalCount : null
+  } catch {
+    recommendedCount.value = null
+  }
+}
+
+async function loadBoard() {
+  try {
+    const result = await getBoard()
+    board.value = Array.isArray(result?.items) ? result.items : null
+  } catch {
+    board.value = null
+  }
+}
+
+onMounted(() => {
+  loadRecommended()
+  loadBoard()
+})
+
+const boardText = computed(() => {
+  if (!board.value) return '찜한 공고의 준비 단계'
+  const done = board.value.reduce((sum, card) => sum + (card.checklistDone ?? 0), 0)
+  const total = board.value.reduce((sum, card) => sum + (card.checklistTotal ?? 0), 0)
+  const progress = `진행 중 ${board.value.length}건`
+  return total > 0 ? `${progress} · 체크리스트 ${done}/${total}` : progress
+})
+
+const cards = computed(() => [
+  {
+    key: 'recommended',
+    title: '맞춤 공고 보기',
+    to: '/recommended',
+    text:
+      recommendedCount.value === null
+        ? '우리 회사 조건에 맞는 공고'
+        : `맞춤 공고 ${recommendedCount.value}건`,
+  },
+  { key: 'plans', title: '입찰 진행 보드', to: '/plans', text: boardText.value },
+  { key: 'community', title: '커뮤니티 · 기관 리뷰', to: '/posts', text: '게시판 · 기관 리뷰' },
+  { key: 'company', title: '우리 회사', to: '/company', text: '회사 프로필 · 맞춤 조건' },
+])
+</script>
+
+<template>
+  <section class="home-tasks" aria-labelledby="home-tasks-title">
+    <h2 id="home-tasks-title" class="home-tasks__title">무엇을 하시겠습니까?</h2>
+    <ul class="home-tasks__list">
+      <li v-for="card in cards" :key="card.key">
+        <router-link :to="card.to" class="home-tasks__card" :data-testid="`home-task-${card.key}`">
+          <span class="home-tasks__text">
+            <span class="home-tasks__name">{{ card.title }}</span>
+            <span class="home-tasks__desc">{{ card.text }}</span>
+          </span>
+          <v-icon icon="mdi-chevron-right" size="20" aria-hidden="true" />
+        </router-link>
+      </li>
+    </ul>
+  </section>
+</template>
+
+<style scoped>
+.home-tasks__title {
+  margin: 0 0 12px;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.home-tasks__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-tasks__card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 100%;
+  min-height: 64px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--white);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.home-tasks__card:hover,
+.home-tasks__card:focus-visible {
+  border-color: var(--ink);
+}
+
+.home-tasks__text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.home-tasks__name {
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.home-tasks__desc {
+  color: var(--sub);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 599.98px) {
+  .home-tasks__list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+</style>

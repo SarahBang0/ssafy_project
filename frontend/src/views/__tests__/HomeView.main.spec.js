@@ -6,6 +6,12 @@ import { getHome } from '@/api/home'
 import { useAuthStore } from '@/stores/auth'
 import HomeView from '@/views/HomeView.vue'
 
+// 할 일 카드의 숫자 API는 이 파일에서 보지 않는다 (FR-BID-01.13 테스트가 본다). 늘 실패로 두어 기본 설명만 나온다.
+vi.mock('@/api/plans', () => ({ getBoard: vi.fn(() => Promise.reject(new Error('mock'))) }))
+vi.mock('@/api/recommended', () => ({
+  getRecommendedBids: vi.fn(() => Promise.reject(new Error('mock'))),
+}))
+
 vi.mock('@/api/home')
 
 // FR-BID-01.12 로그인 메인: 로그인 회원은 첫 영역 대신 로그인 메인, 그 아래 두 구역은 그대로 (수용 기준 1·3)

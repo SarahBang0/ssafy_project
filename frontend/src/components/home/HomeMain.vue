@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 
+import HomeTaskCards from '@/components/home/HomeTaskCards.vue'
 import SearchBox from '@/components/SearchBox.vue'
 import PageBody from '@/components/ui/PageBody.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -35,7 +36,7 @@ function onSearch(text) {
           오늘도 우리 회사에 맞는 공고를 찾아 드리겠습니다
         </h1>
         <SearchBox class="home-main__search" placeholder="공고명으로 검색" @search="onSearch" />
-        <slot name="tasks" />
+        <HomeTaskCards />
       </div>
       <div v-if="$slots.side" class="home-main__right">
         <slot name="side" />
