@@ -305,3 +305,4 @@
 | 2026-12-08 | FR-PRESPEC-02.9 | 「이번 답 근거엔 규격서가 없지만 DB에 그 사업 규격서 청크가 있음」에서 m≥1이면 「일부만 반영」 문구가 나오는 경로는 테스트가 없다 (`vs.count`를 0으로 가짜 처리, 리뷰어가 코드로만 확인). `unreadable_notice`가 청크 있음으로 `""`을 돌려주는 경우를 넣은 테스트 하나 (리뷰 제안) |
 | 2026-12-08 | FR-PRESPEC-02.10 | `PrespecAdapter.checklist`가 「읽힌 규격서 있음」을 `"일부만 반영" in docNotice` 글자로 판정하고, 테스트도 02.9 문구를 복사해 써서 `PARTIAL_NOTICE`가 바뀌면 500 대신 조용히 200이 된다. 판정을 `rag_graph.PARTIAL_NOTICE` 기반 함수로 모으고 테스트는 상수를 쓰게, 같이 「실패 문서」 판정(`rag_graph`·`doc_index` 두 곳)도 한 함수로 (리뷰 제안) |
 | 2026-12-08 | FR-AI-02.1 | AI 서버 프롬프트 `render`는 넣는 값(`fields`·자격 입력)에 `{{x}}` 모양 글자가 있으면 `KeyError`로 500 `AI_FAILED`가 된다 (`summarize`·`qualify` 같은 한계, 정보는 안 샘). 값 안의 `{{`를 그대로 두게 고치기 (리뷰 제안) | 버그 | - |
+| 2026-12-08 | BUG-1027 | 조달청(`G2bClientConfig`·`G2bLimitClientConfig`·`G2bPreSpecClientConfig`)·구글(`GoogleClientConfig`) 클라이언트도 `HttpClient.newBuilder()` 기본값(HTTP/2)이라, 주소를 평문 `http://`(가짜 서버·로컬 설정 등)로 바꾸면 같은 h2c 업그레이드 문제가 생길 수 있다. 지금은 모두 https라 영향 없음 | 작업 | |
