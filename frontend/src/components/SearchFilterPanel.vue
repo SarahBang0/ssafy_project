@@ -334,8 +334,9 @@ defineExpose({
   line-height: var(--ctl-h);
 }
 
-/* 360px: 칸 이름(금액 · 마감일)은 칸 위 한 줄로 올려 입력 칸 폭을 지킨다 */
-@media (max-width: 599.98px) {
+/* 1440px 미만(1280 · 태블릿 · 360): 칸 이름(금액 · 마감일)은 칸 위 한 줄로 올려 입력 칸 폭을 지킨다.
+   옆에 두면 1280에서 날짜 칸이 141px로 좁아 달력 아이콘이 잘린다 (FR-BID-02.23) */
+@media (max-width: 1439.98px) {
   .filter-panel__group {
     flex-wrap: wrap;
   }
@@ -343,6 +344,19 @@ defineExpose({
   .filter-panel__label--inline {
     flex-basis: 100%;
     line-height: 1.5;
+  }
+
+  /* 날짜 칸은 안쪽 여백을 줄여 「연도. 월. 일.」과 달력 아이콘이 함께 들어가게 한다 */
+  .filter-panel__group :deep(input[type='date']) {
+    padding-inline: 10px;
+  }
+}
+
+/* 600~1439px: 두 칸이 한 줄에 나란히 남게 줄어들 수 있게 한다 (360은 위아래로 내려감) */
+@media (min-width: 600px) and (max-width: 1439.98px) {
+  .filter-panel__group > :deep(.v-input) {
+    flex: 1 1 0;
+    min-width: 0;
   }
 }
 
