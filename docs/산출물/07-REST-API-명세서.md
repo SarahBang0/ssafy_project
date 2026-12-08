@@ -926,7 +926,7 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 | 댓글 수정(「댓글 고치기」 절)·삭제(「댓글 지우기」 절) | PUT / DELETE | `/api/comments/{commentId}` | ✅ | BOARD-04 |
 | 공고 관련 글 (Should) | GET | `/api/bids/{bidNo}/posts` | — | BID-04 |
 | 팔로우 (「회사 팔로우」 절) / 취소 (「회사 팔로우 취소」 절) | POST / DELETE | `/api/companies/{companyId}/follow` | ✅ | FOLLOW-01 |
-| 팔로워·팔로잉 | GET | (FOLLOW-01 `/req`에서 정함, D-80 5번) | — | FOLLOW-01 |
+| 회사 팔로워 (「회사 팔로워 목록」 절) | GET | `/api/companies/{companyId}/followers?page=&size=&sort=` | — | FOLLOW-01 |
 | 회사 카드 | GET | `/api/companies/{companyId}` | — | FOLLOW-01 |
 | 회사 작성 글 (「회사 작성 글」 절) | GET | `/api/companies/{companyId}/posts?page=&size=` | — | FOLLOW-01 |
 | 회사 작성 리뷰 (「회사 작성 리뷰」 절) | GET | `/api/companies/{companyId}/reviews?page=&size=` | — | FOLLOW-01 |
@@ -1009,6 +1009,28 @@ Access 필요. 로그인한 회원이 팔로우를 취소한다. 없는 회사·
     "ratingChange": 2, "ratingPayment": 3, "ratingCommunication": 4,
     "summaryLine": "설계 변경이 잦았다",
     "createdAt": "2026-12-03T10:00:00+09:00"}],
+  "page": 1, "size": 20, "totalCount": 1},
+ "error": null}
+```
+
+### 회사 팔로워 목록 `GET /api/companies/{companyId}/followers` (FOLLOW-01.12)
+
+로그인 없이 볼 수 있다. 그 회사를 팔로우한 활성(ACTIVE) 회원들을 **회사 단위 한 줄**로 묶어 돌려준다. 탈퇴한 회원의 팔로우는 빠진다(그 회원의 더 이른 팔로우도 `followedAt`에 쓰지 않는다).
+
+- 요청: `page` 기본 1(1 이상), `size` 기본 20(1~100), `sort` 기본 `recent`. 빈 값은 기본값. 쪽이 범위를 넘으면 200과 빈 `items`.
+  - `recent`: `followedAt` 내림차순, 같으면 회사 번호 큰 것 먼저. `oldest`: `followedAt` 오름차순, 같으면 회사 번호 작은 것 먼저. `name`: 회사명 오름차순, 같으면 회사 번호 작은 것 먼저.
+- 응답 `data: { items, page, size, totalCount }`. 한 줄은 `{ companyId, companyName, industry, regionName, following, followedAt }` 6개 키다. `followedAt`은 그 회사 활성 회원들의 팔로우 중 가장 이른 시각(ISO 8601 `+09:00`). `industry`·`regionName`이 비어 있으면 키는 있고 값은 `null`. `totalCount`는 회사 카드의 `followerCount`와 같다.
+- `following`: 보는 사람이 그 줄의 회사를 개인으로 팔로우 중인지. 비로그인·탈퇴한 회원의 Access는 모두 `false`. 같은 회사 동료의 팔로우는 보지 않는다.
+- 오류: 만료·잘못된 Access 401 `UNAUTHORIZED`, `page`·`size`·`sort`가 잘못되었거나 번호가 숫자가 아니거나 Long을 넘음 400 `INVALID_INPUT`, 없는 회사·활성 회원이 없는 회사 404 `COMPANY_NOT_FOUND`.
+- 확인 순서: 입력 400(`page`·`size`·`sort`) → 404 (없는 회사 + `sort=foo`는 400).
+- 내 팔로잉·내 회사 팔로워 줄은 FOLLOW-01.13·01.14가 더한다.
+
+```json
+{"success": true,
+ "data": {"items": [
+   {"companyId": 30, "companyName": "가전기", "industry": "전기 공사",
+    "regionName": "대전광역시", "following": true,
+    "followedAt": "2026-12-03T11:00:00+09:00"}],
   "page": 1, "size": 20, "totalCount": 1},
  "error": null}
 ```

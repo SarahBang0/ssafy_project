@@ -1,6 +1,7 @@
 package com.ssafy.bidalarm.follow.mapper;
 
 import com.ssafy.bidalarm.follow.dto.CompanyCardRow;
+import com.ssafy.bidalarm.follow.dto.CompanyFollowerItem;
 import com.ssafy.bidalarm.follow.dto.CompanyPostItem;
 import com.ssafy.bidalarm.follow.dto.CompanyReviewRow;
 import java.time.LocalDateTime;
@@ -46,4 +47,12 @@ public interface FollowMapper {
       @Param("companyId") long companyId, @Param("limit") int limit, @Param("offset") long offset);
 
   long countCompanyReviews(@Param("companyId") long companyId);
+
+  /** 이 회사를 팔로우한 ACTIVE 회원들의 회사 단위 줄 (FR-FOLLOW-01.12). sort는 RECENT·OLDEST·NAME. */
+  List<CompanyFollowerItem> findCompanyFollowers(
+      @Param("companyId") long companyId,
+      @Param("viewerMemberId") Long viewerMemberId,
+      @Param("sort") String sort,
+      @Param("limit") int limit,
+      @Param("offset") long offset);
 }
