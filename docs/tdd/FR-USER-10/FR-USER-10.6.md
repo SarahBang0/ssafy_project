@@ -1,5 +1,5 @@
 # FR-USER-10.6 비밀번호 없는 회원의 비밀번호 찾기 (안내 메일)
-이슈 #560 · PR (미정) · 수용 기준 [USER.md 「FR-USER-10.6」](../../requirements/USER.md) · 결정 [D-79](../../decisions/D-79-구글-로그인-흐름과-비밀번호-없는-회원.md) 7번 · 커밋 Red (미정) / Green (미정) · `--fast` (지은 12/08)
+이슈 #560 · PR (미정) · 수용 기준 [USER.md 「FR-USER-10.6」](../../requirements/USER.md) · 결정 [D-79](../../decisions/D-79-구글-로그인-흐름과-비밀번호-없는-회원.md) 7번 · 커밋 Red `f1591cec` / Green `59ad9b7f` · `--fast` (지은 12/08)
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-08)
 새로 물을 것이 없었다. 메일 제목·본문 문구, 반복 제한, 발송 실패, `confirm` 결과가 수용 기준에 모두 있다.
@@ -25,4 +25,8 @@ Red 때 확인 (지휘자): 4번은 처음부터 통과했다. 08.5 `confirm`이
 
 ## 결과
 
-(미정)
+- 새 테스트 7개(`PasswordlessResetTest`, 회귀 보호 4: 4~7번) 통과, 전체 백엔드 2,932 통과·`spotlessCheck` 통과.
+- 구현: `PasswordResetService.request`에서 ACTIVE 회원의 `passwordHash`가 NULL이면 `PasswordResetMailer.sendGoogleGuide`. 토큰 행·60초 제한·발송 실패 503과 행 삭제는 08.4 경로 그대로. 메일 발송은 `deliver`로 묶어 두 메일이 같이 쓴다.
+- 안내 메일 문장 끝에 마침표를 붙임 (수용 기준 문장과 같다고 리뷰어 판단).
+- 리뷰 ✅ 승인, 반려 0회, 리팩터링 제안 없음. 범위 밖: 없음.
+- 지휘자 실수: 케이스 표를 화면에 보여 주기 전에 승인을 물었다. 승인 뒤 표를 보여 드림 (12/08).
