@@ -1,12 +1,9 @@
 import http from './http'
 
 // 회사 화면 API (FR-FOLLOW-01.5, 서버 FR-FOLLOW-01.9~01.12 · 이슈 #948~#951). 로그인 없이 부른다.
+// 관심 기업 API (FR-FOLLOW-01.6, 서버 01.13~01.15 · 이슈 #952~#954). 로그인이 필요하다.
 // 내 회사의 조건·프로필 API는 api/companies.js다.
 // 목록은 07 공통 모양 { items, page, size, totalCount }, page는 1부터, size 기본 20 (07 「공통」).
-import { MOCK_COMPANIES } from './mocks/companyCards'
-
-const copy = (value) => structuredClone(value)
-
 // 회사 카드 GET /companies/{companyId} (#948).
 // { companyId, companyName, industry, regionName, scale, directProduction, licenses[], joinedAt, followerCount, followingCount, following }
 // 404 COMPANY_NOT_FOUND (없는 회사 · ACTIVE 회원이 없는 회사) · 400 · 401은 ApiError로 던진다.
@@ -31,11 +28,22 @@ export function getFollowers(companyId, { page = 1, size = 20 } = {}) {
   return http.get(`/companies/${companyId}/followers`, { params: { page, size } })
 }
 
-// TODO(API, FR-FOLLOW-01.6): 관심 기업 GET /api/me/following · /api/me/followers는 01.6에서 바꾼다. 그때까지 목 데이터다.
-export async function getMyFollowing() {
-  return { items: copy(MOCK_COMPANIES.filter((company) => company.following)) }
+// 관심 기업 목록의 정렬 (07 「내 팔로잉 목록」, 서버 FOLLOW.md 정한 것 8번: recent 기본 · oldest · name).
+// 최근순은 sort를 보내지 않는다 (서버 기본 recent).
+export const FOLLOW_SORTS = { recent: null, oldest: 'oldest', name: 'name' }
+
+function listParams({ page = 1, size = 20, sort = 'recent' } = {}) {
+  const value = FOLLOW_SORTS[sort] ?? null
+  return value === null ? { page, size } : { page, size, sort: value }
 }
 
-export async function getMyFollowers() {
-  return { items: copy(MOCK_COMPANIES) }
+// 내 팔로잉 GET /me/following (#952). 줄 { companyId, companyName, industry, regionName, following: true, followedAt, latestPostTitle }.
+// ACTIVE 회원이 없는 회사는 companyName 「탈퇴한 회사」, industry · regionName null로 남는다.
+export function getMyFollowing(options) {
+  return http.get('/me/following', { params: listParams(options) })
+}
+
+// 내 회사 팔로워 GET /me/followers (#953). 줄 모양은 회사 팔로워(#951)와 같다.
+export function getMyFollowers(options) {
+  return http.get('/me/followers', { params: listParams(options) })
 }

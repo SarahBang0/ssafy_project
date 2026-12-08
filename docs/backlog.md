@@ -169,6 +169,11 @@
 | 2026-12-08 | FR-PRESPEC-02.8 | 2차에서 숨긴 「체크리스트에 담기」·고르기 칸 코드(`canAddToChecklist`, 담기 처리)가 `PreSpecChecklist.vue`에 남아 있다. 쓰지 않는 코드라 뺀다 (#888 지은 리뷰). 담기(FR-PLAN-06)를 하게 되면 그때 다시 만든다 → 후속 PR | 개선 | |
 | 2026-12-08 | FR-REVIEW-06.2 | 기관 리뷰 탭의 기관명 검색·별점 낮은순을 화면이 100개씩 최대 1,000개 받아 처리한다. 리뷰가 1,000개를 넘으면 뒤는 검색·정렬에서 빠진다. 서버 `GET /api/reviews`에 `q`·`sort=rating_low`를 더해 서버에서 처리하게 지은과 정한다 (#885) | 설계 | |
 | 2026-12-08 | FR-BID-01.12 | 로그인 메인(F2) 스크롤 2(숫자 4칸·관심 키워드별 맞춤 공고 넘김)·스크롤 3(서비스 3가지)·푸터 기준 시각, 할 일 카드의 「오늘 새 맞춤 공고 수」·「새 댓글 수」(API 없음)는 이번에 하지 않았다. API를 지은과 정한 뒤 세부로 나눈다 | 기능 | |
+- (2026-12-08, FR-FOLLOW-01.5 중 발견) 회사 화면 팔로잉 버튼은 취소 확인 창 없이 바로 취소된다 (01.4-4는 회사 화면 버튼이 확인 창을 띄운다고 함). `CompanyView`의 `FollowButton`에 `confirm-unfollow` 한 줄.
+- (2026-12-08, FR-FOLLOW-01.6 중 발견) 팔로우 화면이 실제 API로 바뀌어 `utils/mockMode.js`·`UiMockNote`·`UiNotReady`·`FollowButton`의 `mock` 속성을 쓰는 곳이 없다. 목 구역 규칙(`frontend/CLAUDE.md`)을 남길지 정한 뒤 지운다.
+- (2026-12-08, FR-FOLLOW-01.6 중 발견) `/me/follows`에 LNB가 두 번 나온다: 묶음 틀(SectionShell, `meta.section: 'company'`)의 LNB와 `FollowingView`의 `#side` `CompanySideNav`. 360에서도 위쪽 탭 아래에 LNB 상자가 또 보인다. 캡처 /private/tmp/claude-501/s/966515265222/scratchpad/shots/c16/. `FollowingView`의 `#side`를 빼면 된다 (FR-MYPAGE-01.7 틀 정리).
+- (2026-12-08) 처리됨: 회사 화면 팔로잉 버튼의 취소 확인 창 → FR-FOLLOW-01.5 브랜치(`feature/903-fr-follow-01-5`)에서 `confirm-unfollow`를 켜고 테스트를 더함.
+- (2026-12-08) 처리됨: `/me/follows` LNB 두 번 → FR-FOLLOW-01.6 브랜치(`feature/904-fr-follow-01-6`)에서 `FollowingView`의 `#side`·`PageBody`를 빼 틀의 공통 LNB 하나만 남기고 `CompanySideNav`를 지움 (1280·360 캡처로 확인).
 
 ## 방지은
 

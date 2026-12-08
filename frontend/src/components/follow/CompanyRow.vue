@@ -10,9 +10,13 @@ const props = defineProps({
   company: { type: Object, required: true },
   showLatestPost: { type: Boolean, default: false },
   confirmUnfollow: { type: Boolean, default: false },
-  mock: { type: Boolean, default: false },
 })
 defineEmits(['navigate'])
+
+// 회원이 모두 탈퇴한 회사 줄은 서버가 이름을 「탈퇴한 회사」로 준다 (내 팔로잉에만 남음, 서버 FOLLOW.md 정한 것 5번).
+// 회사 화면이 404라 링크 없이 이름만 보인다.
+const WITHDRAWN_NAME = '탈퇴한 회사'
+const withdrawn = computed(() => props.company.companyName === WITHDRAWN_NAME)
 
 // 업종 · 지역 중 있는 것만 (서버는 없으면 null, 「탈퇴한 회사」 줄은 둘 다 null, FR-FOLLOW-01.5)
 const subLine = computed(() =>
@@ -24,7 +28,9 @@ const subLine = computed(() =>
   <div class="company-row">
     <UiAvatar :name="company.companyName" />
     <div class="company-row__text">
+      <span v-if="withdrawn" class="font-weight-bold ui-sub">{{ company.companyName }}</span>
       <router-link
+        v-else
         :to="`/companies/${company.companyId}`"
         class="ui-link font-weight-bold"
         @click="$emit('navigate')"
@@ -42,7 +48,6 @@ const subLine = computed(() =>
       :company-name="company.companyName"
       :following="company.following"
       :confirm-unfollow="confirmUnfollow"
-      :mock="mock"
       small
     />
   </div>
