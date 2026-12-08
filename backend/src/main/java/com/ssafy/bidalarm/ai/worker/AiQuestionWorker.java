@@ -8,6 +8,8 @@ import com.ssafy.bidalarm.ai.client.AiClient;
 import com.ssafy.bidalarm.ai.dto.AiQuestionTask;
 import com.ssafy.bidalarm.ai.dto.AiTargetSnapshot;
 import com.ssafy.bidalarm.ai.mapper.AiQuestionMapper;
+import com.ssafy.bidalarm.bid.service.BidQualificationService;
+import com.ssafy.bidalarm.company.service.CompanyProfileService;
 import com.ssafy.bidalarm.prespec.mapper.PreSpecChecklistMapper;
 import java.time.Clock;
 import java.time.Duration;
@@ -65,6 +67,19 @@ public class AiQuestionWorker {
     this.executor = executor;
     this.checklistMapper = checklistMapper;
     this.transactionTemplate = transactionTemplate;
+  }
+
+  /** FR-BID-06.8: 자격 설명(QUALIFICATION)까지 맡는 생성자. (껍데기, 본문 로직은 Green) */
+  public AiQuestionWorker(
+      AiClient aiClient,
+      AiQuestionMapper mapper,
+      Clock clock,
+      ExecutorService executor,
+      PreSpecChecklistMapper checklistMapper,
+      TransactionTemplate transactionTemplate,
+      CompanyProfileService profileService,
+      BidQualificationService qualificationService) {
+    this(aiClient, mapper, clock, executor, checklistMapper, transactionTemplate);
   }
 
   /** 빈 자리(최대 3) 수만큼 PENDING을 가져가 일꾼에게 맡기고 바로 돌아온다. */

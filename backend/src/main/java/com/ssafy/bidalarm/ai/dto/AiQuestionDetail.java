@@ -2,6 +2,7 @@ package com.ssafy.bidalarm.ai.dto;
 
 import com.ssafy.bidalarm.ai.client.AiChecklist;
 import com.ssafy.bidalarm.ai.client.AiCitation;
+import com.ssafy.bidalarm.ai.client.AiQualification;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -15,6 +16,7 @@ public record AiQuestionDetail(
     String task,
     String answer,
     List<AiChecklist.Section> sections,
+    List<AiQualification.Item> items,
     List<AiCitation> citations,
     String notice,
     String docNotice,

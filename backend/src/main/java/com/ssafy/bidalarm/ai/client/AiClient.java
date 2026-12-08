@@ -59,6 +59,12 @@ public class AiClient {
     throw failure(status, response.body());
   }
 
+  /** FR-BID-06.8: POST /qualification. (껍데기) */
+  public AiQualification qualification(
+      String bidNo, Map<String, Object> profile, Map<String, Object> serverJudgement) {
+    throw new UnsupportedOperationException("FR-BID-06.8 미구현");
+  }
+
   private record Response(int status, byte[] body) {}
 
   private Response send(String targetType, String targetNo, String question) {
