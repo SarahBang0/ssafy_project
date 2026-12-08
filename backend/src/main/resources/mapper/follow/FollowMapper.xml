@@ -63,4 +63,23 @@
     JOIN member m ON m.id = p.member_id
     WHERE m.company_id = #{companyId} AND m.status = 'ACTIVE'
   </select>
+
+  <select id="findCompanyReviews" resultType="com.ssafy.bidalarm.follow.dto.CompanyReviewRow">
+    SELECT r.id AS reviewId, a.code AS agencyCode, a.name AS agencyName,
+           r.rating_change AS ratingChange, r.rating_payment AS ratingPayment,
+           r.rating_communication AS ratingCommunication, r.content,
+           r.created_at AS createdAt
+    FROM agency_review r
+    JOIN agency a ON a.id = r.agency_id
+    JOIN member m ON m.id = r.member_id
+    WHERE m.company_id = #{companyId} AND m.status = 'ACTIVE'
+    ORDER BY r.created_at DESC, r.id DESC
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+
+  <select id="countCompanyReviews" resultType="long">
+    SELECT COUNT(*) FROM agency_review r
+    JOIN member m ON m.id = r.member_id
+    WHERE m.company_id = #{companyId} AND m.status = 'ACTIVE'
+  </select>
 </mapper>
