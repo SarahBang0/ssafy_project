@@ -910,6 +910,7 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 | 팔로우 (「회사 팔로우」 절) / 취소 (「회사 팔로우 취소」 절) | POST / DELETE | `/api/companies/{companyId}/follow` | ✅ | FOLLOW-01 |
 | 팔로워·팔로잉 | GET | (FOLLOW-01 `/req`에서 정함, D-80 5번) | — | FOLLOW-01 |
 | 회사 카드 | GET | `/api/companies/{companyId}` | — | FOLLOW-01 |
+| 회사 작성 글 (「회사 작성 글」 절) | GET | `/api/companies/{companyId}/posts?page=&size=` | — | FOLLOW-01 |
 | 기관 상세 (「기관 상세」 절) | GET | `/api/agencies/{agencyCode}` | — | REVIEW-01 |
 | 사전규격 상세 (「사전규격 상세」 절) | GET | `/api/pre-specs/{preSpecNo}` | — | PRESPEC-01 |
 | 사전규격 체크리스트 조회 (「사전규격 체크리스트 조회」 절) | GET | `/api/pre-specs/{preSpecNo}/checklist` | — | PRESPEC-02 |
@@ -954,6 +955,24 @@ Access 필요. 로그인한 회원이 팔로우를 취소한다. 없는 회사·
 - `industry`·`regionName`·`scale`·`directProduction`이 비어 있으면 키는 있고 값은 `null`, 면허가 없으면 `licenses`는 `[]`(회사 면허 등록 순서)다. 사업자번호·회원 이름·이메일은 주지 않는다.
 - `followerCount`·`followingCount`는 회사 단위 수(탈퇴한 회원 제외, 같은 회사 회원 여럿은 1)다. `following`은 내가 이 회사를 팔로우 중인지(동료만 팔로우 중이면 `false`)이고, 비로그인·탈퇴한 회원의 남은 Access·내 회사는 `false`다.
 - 오류: 만료·잘못된 Access 401 `UNAUTHORIZED`, 번호가 숫자가 아니거나 Long을 넘음 400 `INVALID_INPUT`, 없는 회사·활성 회원이 없는 회사 404 `COMPANY_NOT_FOUND`.
+
+### 회사 작성 글 `GET /api/companies/{companyId}/posts` (FOLLOW-01.10)
+
+로그인 없이 볼 수 있다. 그 회사의 활성(ACTIVE) 회원이 쓴 글만 최신순(같은 시각이면 id 큰 것 먼저)으로 돌려준다. 탈퇴한 회원의 글은 빠진다. `sort` 같은 다른 파라미터는 무시한다.
+
+- 요청: `page` 기본 1(1 이상), `size` 기본 20(1~100). 빈 값은 기본값. 숫자가 아니거나 범위를 벗어나거나 int를 넘으면 400 `INVALID_INPUT`. 쪽이 범위를 넘으면 200과 빈 `items`.
+- 응답 `data: { items, page, size, totalCount }`. 한 줄은 `{ postId, category, title, createdAt, commentCount }` 5개 키다. `commentCount`는 지운 댓글을 뺀 수(게시판 글 목록과 같다). `createdAt`은 ISO 8601 `+09:00`.
+- 오류: 만료·잘못된 Access 401 `UNAUTHORIZED`, `page`·`size`가 잘못되었거나 번호가 숫자가 아니거나 Long을 넘음 400 `INVALID_INPUT`, 없는 회사·활성 회원이 없는 회사 404 `COMPANY_NOT_FOUND`.
+- 확인 순서: 입력 400 → 404 (없는 회사 + `page=0`은 400).
+
+```json
+{"success": true,
+ "data": {"items": [
+   {"postId": 12, "category": "FREE", "title": "첫 입찰 후기",
+    "createdAt": "2026-12-03T10:00:00+09:00", "commentCount": 2}],
+  "page": 1, "size": 20, "totalCount": 1},
+ "error": null}
+```
 
 ### 내 알림 목록 `GET /api/notifications?page=&size=` (NOTI-02.1)
 
