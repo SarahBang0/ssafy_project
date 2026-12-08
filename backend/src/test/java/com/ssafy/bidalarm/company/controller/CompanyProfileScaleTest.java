@@ -31,7 +31,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-/** FR-BID-06.5 회사 프로필 칸(기업 규모·직접생산). H2 + 고정 시계(KST 2026-12-01 10:00). */
+/**
+ * FR-BID-06.5 회사 프로필 칸(기업 규모 4값·직접생산·직접생산 품목, 12/08 디자인 시안 v1). H2 + 고정 시계(KST 2026-12-01 10:00).
+ */
 @SpringBootTest
 @AutoConfigureMockMvc
 class CompanyProfileScaleTest {
@@ -41,6 +43,7 @@ class CompanyProfileScaleTest {
   private static final String SCALE_MSG = "기업 규모는 목록에서 골라 주세요";
   private static final String DIRECT_MSG = "직접생산 여부는 예·아니오로 골라 주세요";
   private static final String INDUSTRY_MSG = "업종은 100자까지 입력할 수 있어요";
+  private static final String ITEMS_MSG = "직접생산 품목은 200자까지 입력할 수 있어요";
 
   @TestConfiguration
   static class TestBeans {
@@ -114,7 +117,8 @@ class CompanyProfileScaleTest {
 
   private Map<String, Object> companyRow() {
     return jdbc.queryForMap(
-        "SELECT name, region, industry, scale, direct_production FROM company WHERE id = 10");
+        "SELECT name, region, industry, scale, direct_production, direct_production_items"
+            + " FROM company WHERE id = 10");
   }
 
   private void DB_두_칸은_이전_값(String scale, Boolean directProduction) {
@@ -147,7 +151,7 @@ class CompanyProfileScaleTest {
 
   // 1
   @Test
-  void 가입_직후_회사를_조회하면_키_8개가_있고_두_칸은_null이다() throws Exception {
+  void 가입_직후_회사를_조회하면_키_9개가_있고_세_칸은_null이다() throws Exception {
     // Given 두 칸이 NULL인 회사
     // When
     ResultActions result = getProfile(access(1, "OWNER"));
@@ -156,7 +160,8 @@ class CompanyProfileScaleTest {
     result
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.scale").value(Matchers.nullValue()))
-        .andExpect(jsonPath("$.data.directProduction").value(Matchers.nullValue()));
+        .andExpect(jsonPath("$.data.directProduction").value(Matchers.nullValue()))
+        .andExpect(jsonPath("$.data.directProductionItems").value(Matchers.nullValue()));
     List<String> keys = new ArrayList<>();
     dataOf(result).fieldNames().forEachRemaining(keys::add);
     assertThat(keys)
@@ -168,7 +173,8 @@ class CompanyProfileScaleTest {
             "industry",
             "licenses",
             "scale",
-            "directProduction");
+            "directProduction",
+            "directProductionItems");
   }
 
   // 2
@@ -189,36 +195,36 @@ class CompanyProfileScaleTest {
 
   // 3
   @Test
-  void 대표가_MEDIUM_false로_저장하면_응답_GET_DB가_같은_값이다() throws Exception {
+  void 대표가_SME_false로_저장하면_응답_GET_DB가_같은_값이다() throws Exception {
     // Given
     String token = access(1, "OWNER");
 
     // When
-    ResultActions put = putProfile(token, body("\"MEDIUM\"", "false"));
+    ResultActions put = putProfile(token, body("\"SME\"", "false"));
 
     // Then
     put.andExpect(status().isOk());
     JsonNode putData = dataOf(put);
-    assertThat(putData.path("scale").asText()).isEqualTo("MEDIUM");
+    assertThat(putData.path("scale").asText()).isEqualTo("SME");
     assertThat(putData.path("directProduction").isBoolean()).isTrue();
     assertThat(putData.path("directProduction").asBoolean()).isFalse();
     ResultActions get = getProfile(token);
     get.andExpect(status().isOk());
     assertThat(dataOf(get)).isEqualTo(putData);
-    DB_두_칸은_이전_값("MEDIUM", false);
+    DB_두_칸은_이전_값("SME", false);
   }
 
   // 4
   @Test
-  void 양_끝_값_MICRO와_LARGE도_저장된다() throws Exception {
+  void 양_끝_값_SMALL과_LARGE도_저장된다() throws Exception {
     // Given
     String token = access(1, "OWNER");
 
     // When / Then
-    putProfile(token, body("\"MICRO\"", null))
+    putProfile(token, body("\"SMALL\"", null))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.data.scale").value("MICRO"));
-    assertThat(companyRow().get("SCALE")).isEqualTo("MICRO");
+        .andExpect(jsonPath("$.data.scale").value("SMALL"));
+    assertThat(companyRow().get("SCALE")).isEqualTo("SMALL");
     putProfile(token, body("\"LARGE\"", null))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.scale").value("LARGE"));
@@ -360,5 +366,81 @@ class CompanyProfileScaleTest {
         .andExpect(jsonPath("$.success").value(false))
         .andExpect(jsonPath("$.error.code").value("FORBIDDEN"));
     DB_두_칸은_이전_값("MIDDLE", true);
+  }
+
+  // 10
+  @Test
+  void 예전_5값_코드_MICRO와_MEDIUM은_400_규모_문구이다() throws Exception {
+    // Given
+    회사에_MIDDLE_true를_넣는다();
+
+    // When / Then
+    응답은_400(putProfile(access(1, "OWNER"), body("\"MICRO\"", null)), SCALE_MSG);
+    응답은_400(putProfile(access(1, "OWNER"), body("\"MEDIUM\"", null)), SCALE_MSG);
+    DB_두_칸은_이전_값("MIDDLE", true);
+  }
+
+  // 11
+  @Test
+  void 직접생산_품목은_앞뒤_공백을_빼고_저장되고_GET에도_온다() throws Exception {
+    // Given
+    String token = access(1, "OWNER");
+    String json =
+        "{\"name\":\"새이름건설\",\"directProduction\":true,"
+            + "\"directProductionItems\":\"  소프트웨어 개발, 정보시스템 유지관리  \"}";
+
+    // When
+    ResultActions put = putProfile(token, json);
+
+    // Then
+    put.andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.directProductionItems").value("소프트웨어 개발, 정보시스템 유지관리"));
+    getProfile(token)
+        .andExpect(jsonPath("$.data.directProductionItems").value("소프트웨어 개발, 정보시스템 유지관리"));
+    assertThat(companyRow().get("DIRECT_PRODUCTION_ITEMS")).isEqualTo("소프트웨어 개발, 정보시스템 유지관리");
+  }
+
+  // 11
+  @Test
+  void 직접생산_품목이_200자면_저장되고_빈_글이면_null이다() throws Exception {
+    // Given
+    String token = access(1, "OWNER");
+
+    // When / Then
+    putProfile(token, "{\"name\":\"새이름건설\",\"directProductionItems\":\"" + "가".repeat(200) + "\"}")
+        .andExpect(status().isOk());
+    assertThat(companyRow().get("DIRECT_PRODUCTION_ITEMS")).isEqualTo("가".repeat(200));
+    putProfile(token, "{\"name\":\"새이름건설\",\"directProductionItems\":\"   \"}")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.directProductionItems").value(Matchers.nullValue()));
+    assertThat(companyRow().get("DIRECT_PRODUCTION_ITEMS")).isNull();
+  }
+
+  // 12
+  @Test
+  void 직접생산_품목이_201자면_400_품목_문구이고_DB는_그대로다() throws Exception {
+    // Given
+    jdbc.update("UPDATE company SET direct_production_items = '소프트웨어 개발' WHERE id = 10");
+
+    // When / Then
+    응답은_400(
+        putProfile(
+            access(1, "OWNER"),
+            "{\"name\":\"새이름건설\",\"directProductionItems\":\"" + "가".repeat(201) + "\"}"),
+        ITEMS_MSG);
+    assertThat(companyRow().get("DIRECT_PRODUCTION_ITEMS")).isEqualTo("소프트웨어 개발");
+  }
+
+  // 12
+  @Test
+  void 직접생산이_틀리고_품목도_201자면_직접생산_문구가_먼저다() throws Exception {
+    // Given
+    String json =
+        "{\"name\":\"새이름건설\",\"directProduction\":\"true\",\"directProductionItems\":\""
+            + "가".repeat(201)
+            + "\"}";
+
+    // When / Then
+    응답은_400(putProfile(access(1, "OWNER"), json), DIRECT_MSG);
   }
 }

@@ -11,10 +11,11 @@ public record CompanyProfileRequest(
     String industry,
     List<License> licenses,
     JsonNode scale,
-    JsonNode directProduction) {
+    JsonNode directProduction,
+    String directProductionItems) {
 
   public CompanyProfileRequest(
       String name, String businessNo, String region, String industry, List<License> licenses) {
-    this(name, businessNo, region, industry, licenses, null, null);
+    this(name, businessNo, region, industry, licenses, null, null, null);
   }
 }

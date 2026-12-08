@@ -26,14 +26,14 @@ public class CompanyController {
   private static final String REQUEST_EXAMPLE =
       """
       {"name": "가나다소프트", "businessNo": "123-45-67890", "region": "경기도 수원시", "industry": "소프트웨어 개발",
-       "scale": "SMALL", "directProduction": true, "licenses": [{"code": "1468"}]}
+       "scale": "SME", "directProduction": true, "directProductionItems": "소프트웨어 개발", "licenses": [{"code": "1468"}]}
       """;
 
   private static final String SAVED_EXAMPLE =
       """
       {"success": true,
        "data": {"id": 1, "name": "가나다소프트", "businessNo": "1234567890", "region": "경기도 수원시",
-                "industry": "소프트웨어 개발", "scale": "SMALL", "directProduction": true,
+                "industry": "소프트웨어 개발", "scale": "SME", "directProduction": true, "directProductionItems": "소프트웨어 개발",
                 "licenses": [{"code": "1468", "name": "소프트웨어사업자(컴퓨터관련서비스사업)"}]},
        "error": null}
       """;
@@ -79,7 +79,8 @@ public class CompanyController {
               + " 사업자번호·지역·업종은 비우거나 null로 보내면 비운 채로 저장된다."
               + " 대표(OWNER)만 저장할 수 있고, 구성원은 403이다."
               + " 값이 올바르지 않거나 본문이 없으면 400이다."
-              + " 기업 규모(scale)는 MICRO·SMALL·MEDIUM·MIDDLE·LARGE 중 하나, 직접생산(directProduction)은 true·false이고,"
+              + " 기업 규모(scale)는 SMALL·SME·MIDDLE·LARGE 중 하나, 직접생산(directProduction)은 true·false,"
+              + " 직접생산 품목(directProductionItems)은 앞뒤 공백을 뺀 200자까지의 글이고,"
               + " 비우거나 null이면 비운 채로 저장된다. 타입이 틀리면 400이다."
               + " 면허(licenses)는 20개까지 넣을 수 있고, code만 쓰며 이름은 서버 목록의 이름으로 저장한다."
               + " licenses가 없거나 null이거나 빈 배열이면 저장된 면허를 모두 지운다.",

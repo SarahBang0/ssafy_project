@@ -6,4 +6,5 @@ public record CompanyProfileInput(
     String region,
     String industry,
     String scale,
-    Boolean directProduction) {}
+    Boolean directProduction,
+    String directProductionItems) {}

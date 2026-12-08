@@ -19,7 +19,9 @@ public class CompanyProfileValidator {
 
   private static final String SCALE_MSG = "기업 규모는 목록에서 골라 주세요";
   private static final String DIRECT_MSG = "직접생산 여부는 예·아니오로 골라 주세요";
-  private static final Set<String> SCALES = Set.of("MICRO", "SMALL", "MEDIUM", "MIDDLE", "LARGE");
+  private static final String ITEMS_MSG = "직접생산 품목은 200자까지 입력할 수 있어요";
+  private static final int ITEMS_MAX = 200;
+  private static final Set<String> SCALES = Set.of("SMALL", "SME", "MIDDLE", "LARGE");
 
   private final MemberInputValidator memberInputValidator;
   private final RegionCatalog regionCatalog;
@@ -37,7 +39,20 @@ public class CompanyProfileValidator {
     String industry = industry(request.industry());
     String scale = scale(request.scale());
     Boolean directProduction = directProduction(request.directProduction());
-    return new CompanyProfileInput(name, businessNo, region, industry, scale, directProduction);
+    String directProductionItems = directProductionItems(request.directProductionItems());
+    return new CompanyProfileInput(
+        name, businessNo, region, industry, scale, directProduction, directProductionItems);
+  }
+
+  private String directProductionItems(String raw) {
+    if (raw == null || raw.isBlank()) {
+      return null;
+    }
+    String trimmed = raw.strip();
+    if (trimmed.codePointCount(0, trimmed.length()) > ITEMS_MAX) {
+      throw invalid(ITEMS_MSG);
+    }
+    return trimmed;
   }
 
   private String scale(JsonNode node) {

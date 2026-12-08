@@ -11,4 +11,5 @@ public record CompanyProfile(
     String industry,
     String scale,
     Boolean directProduction,
+    String directProductionItems,
     List<License> licenses) {}

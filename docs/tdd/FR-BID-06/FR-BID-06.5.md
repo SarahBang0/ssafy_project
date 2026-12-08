@@ -16,10 +16,10 @@ H2 + MockMvc. USER-03 테스트와 같은 회사 10(대표 김철수, 구성원 
 
 | # | 분류 | 상황 | 기대 | 기준 |
 |---|---|---|---|---|
-| 1 | 정상 | 가입 직후 회사(두 칸 NULL) GET | 200, 키 8개 정확히 (`id, name, businessNo, region, industry, licenses, scale, directProduction`), `scale null`·`directProduction null` | 2 |
+| 1 | 정상 | 가입 직후 회사(두 칸 NULL) GET | 200, 키 9개 정확히 (`id, name, businessNo, region, industry, licenses, scale, directProduction, directProductionItems`), 세 칸 `null` | 2 |
 | 2 | 정상 | DB에 `SMALL`·`TRUE` 인 회사 GET | `scale "SMALL"`, `directProduction true` | 1·2 |
-| 3 | 정상 | 대표 PUT `scale "MEDIUM"`, `directProduction false` | 200, 응답과 바로 뒤 GET이 같은 값, DB `MEDIUM`·`FALSE` | 3 |
-| 4 | 정상 | 대표 PUT `MICRO` / `LARGE` | 둘 다 200, 그 값 저장 (양 끝 값) | 1·3 |
+| 3 | 정상 | 대표 PUT `scale "SME"`, `directProduction false` | 200, 응답과 바로 뒤 GET이 같은 값, DB `SME`·`FALSE` | 3 |
+| 4 | 정상 | 대표 PUT `SMALL` / `LARGE` | 둘 다 200, 그 값 저장 (양 끝 값) | 1·3 |
 | 5 | 정상 | `MIDDLE`·`true`가 있던 회사에 두 키 없이 PUT / 두 키 `null`로 PUT | 둘 다 200, 두 칸 `null` (전체 교체) | 3 |
 | 6 | 예외 | `scale` `" SMALL"` / `"small"` / `"HUGE"` / `1` | 400 `INVALID_INPUT` 규모 문구, DB 그대로 | 3·4 |
 | 7 | 예외 | `directProduction` `"true"` / `1` | 400 `INVALID_INPUT` 직접생산 문구, DB 그대로 | 3·4 |
@@ -34,3 +34,15 @@ H2 + MockMvc. USER-03 테스트와 같은 회사 10(대표 김철수, 구성원 
 - 07 명세의 규모 이름표는 지휘자가 BID.md와 같게 고침 (소상공인·중견기업).
 - 리팩터링 제안 3개(보조 생성자는 그 테스트를 고칠 때 지우기, 규모 enum은 쓰는 곳이 생기면, schema 정렬 폭)는 안 함.
 - 범위 밖: 없음.
+
+## 12/08 요구사항 변경 (디자인 시안 v1, 지은)
+
+- 기업 규모를 5값(`MICRO`·`SMALL`·`MEDIUM`·`MIDDLE`·`LARGE`)에서 시안의 4값(`SMALL` 소기업·`SME` 중소기업·`MIDDLE` 중견기업·`LARGE` 대기업)으로, 직접생산 품목 글 칸(`directProductionItems`, 200자)을 더함. BID.md 정한 것 11번·06.5 수용 기준을 같은 커밋에서 고침.
+- 아직 push 전이라 Red 뒤 테스트를 고친 것은 **요구사항이 바뀌어서**다 (통과시키려고 고친 것이 아님). 바뀐 테스트: 1(키 9개), 3(`SME`), 4(`SMALL`·`LARGE`).
+- 작은 선택 (지휘자, 다르게 하려면 말해 주세요): 품목은 글 한 칸(쉼표로 여러 개), 앞뒤 공백을 빼고 빈 글은 `null`, 200자(업종 100자보다 길게), 문구 「직접생산 품목은 200자까지 입력할 수 있어요」, 검사는 직접생산 다음.
+
+| # | 분류 | 상황 | 기대 | 기준 |
+|---|---|---|---|---|
+| 10 | 예외 | 예전 코드 `MICRO` / `MEDIUM` | 400 규모 문구, DB 그대로 | 1·3 |
+| 11 | 정상 | 품목 `"  소프트웨어 개발, 정보시스템 유지관리  "` / 200자 / 공백만 | 앞뒤 공백 뺀 값 저장·GET / 그대로 저장 / `null` | 1·2·3 |
+| 12 | 예외 | 품목 201자 / 직접생산 `"true"` + 품목 201자 | 400 품목 문구·DB 그대로 / 직접생산 문구 먼저 | 3·4 |

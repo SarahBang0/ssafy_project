@@ -70,7 +70,8 @@ public class CompanyProfileService {
         input.region(),
         input.industry(),
         input.scale(),
-        input.directProduction());
+        input.directProduction(),
+        input.directProductionItems());
     profileMapper.deleteLicenses(companyId);
     for (License license : licenses) {
       profileMapper.insertLicense(companyId, license.code(), license.name());
@@ -91,6 +92,7 @@ public class CompanyProfileService {
         row.industry(),
         row.scale(),
         row.directProduction(),
+        row.directProductionItems(),
         profileMapper.findLicenses(member.companyId()));
   }
 }
