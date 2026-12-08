@@ -1,3 +1,4 @@
+// FR-USER-03.15(12/08): 맞춤 조건이 먼저 보기 화면이 되어, 입력 칸을 보는 테스트는 대표로 로그인해(빈 조건이면 바로 입력) 「맞춤 조건 수정하기」를 누른 뒤 확인한다 (openConditionsEditor). 보기 화면의 맞춤 공고 건수 API는 가짜로 둔다. 기대값과 문구(「~어요」→하십시오체)만 맞췄다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -5,8 +6,15 @@ import ApiError from '@/api/ApiError'
 import { getConditions } from '@/api/companies'
 import { useAuthStore } from '@/stores/auth'
 import CompanyConditionsView from '@/views/CompanyConditionsView.vue'
+import { openConditionsEditor } from './companyTestHelpers'
 
 vi.mock('@/api/companies')
+vi.mock('@/api/recommended')
+
+// 03.15: 입력 화면은 대표만 연다 (테스트마다 로그인을 바꾸면 그 값이 이긴다)
+beforeEach(() => {
+  useAuthStore().setLogin({ accessToken: 'owner', member: { name: '대표', role: 'OWNER' } })
+})
 
 // 04.8 틀 테스트(router/__tests__/companyConditionsRoute.spec.js)와 따로, 불러오기(04.9 1~5)만 본다.
 const MEMBER = {
@@ -60,10 +68,11 @@ describe('CompanyConditionsView 불러오기 (FR-USER-04.9)', () => {
 
     const w = mount(CompanyConditionsView)
     await flushPromises()
+    await openConditionsEditor(w)
 
     const status = w.find('[role="status"]')
     expect(status.exists()).toBe(true)
-    expect(status.find('.d-sr-only').text()).toBe('맞춤 조건을 불러오는 중이에요')
+    expect(status.find('.d-sr-only').text()).toBe('맞춤 조건을 불러오는 중입니다')
     expect(w.find('.v-skeleton-loader').exists()).toBe(true)
     expect(w.find('input').exists()).toBe(false)
     expect(w.find('form').exists()).toBe(false)
@@ -74,6 +83,7 @@ describe('CompanyConditionsView 불러오기 (FR-USER-04.9)', () => {
 
     const w = mount(CompanyConditionsView)
     await flushPromises()
+    await openConditionsEditor(w)
 
     expect(w.find('[role="status"]').exists()).toBe(false)
     expect(chipsOf(w, 'conditions-include-keyword')).toEqual(['클라우드', 'AI 보안', '데이터'])
@@ -92,8 +102,9 @@ describe('CompanyConditionsView 불러오기 (FR-USER-04.9)', () => {
 
       const w = mount(CompanyConditionsView)
       await flushPromises()
+      await openConditionsEditor(w)
 
-      expect(w.text()).toContain('맞춤 조건을 불러오지 못했어요')
+      expect(w.text()).toContain('맞춤 조건을 불러오지 못했습니다')
       expect(w.find('input').exists()).toBe(false)
       expect(w.find('[role="status"]').exists()).toBe(false)
 
@@ -105,7 +116,8 @@ describe('CompanyConditionsView 불러오기 (FR-USER-04.9)', () => {
 
       second.resolve(CONDITIONS)
       await flushPromises()
-      expect(w.text()).not.toContain('맞춤 조건을 불러오지 못했어요')
+      await openConditionsEditor(w)
+      expect(w.text()).not.toContain('맞춤 조건을 불러오지 못했습니다')
       expect(chipsOf(w, 'conditions-include-keyword')).toEqual(['클라우드', 'AI 보안', '데이터'])
     },
   )
@@ -117,9 +129,10 @@ describe('CompanyConditionsView 불러오기 (FR-USER-04.9)', () => {
 
     const w = mount(CompanyConditionsView)
     await flushPromises()
+    await openConditionsEditor(w)
 
     expect(auth.isLoggedIn).toBe(true)
-    expect(w.text()).toContain('맞춤 조건을 불러오지 못했어요')
+    expect(w.text()).toContain('맞춤 조건을 불러오지 못했습니다')
     expect(retryButton(w)).toBeDefined()
     expect(w.find('input').exists()).toBe(false)
   })
@@ -137,6 +150,7 @@ describe('CompanyConditionsView 불러오기 (FR-USER-04.9)', () => {
 
     const w = mount(CompanyConditionsView)
     await flushPromises()
+    await openConditionsEditor(w)
 
     expect(auth.isLoggedIn).toBe(false)
     expect(w.text()).not.toContain('불러오지 못했어요')
@@ -154,7 +168,8 @@ describe('CompanyConditionsView 불러오기 (FR-USER-04.9)', () => {
 
     const w = mount(CompanyConditionsView)
     await flushPromises()
-    expect(w.text()).toContain('맞춤 조건을 불러오지 못했어요')
+    await openConditionsEditor(w)
+    expect(w.text()).toContain('맞춤 조건을 불러오지 못했습니다')
 
     await retryButton(w).trigger('click')
     await flushPromises()

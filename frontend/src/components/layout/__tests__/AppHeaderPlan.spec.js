@@ -89,52 +89,54 @@ const pcMenuLink = (title) =>
     .findAll('nav a')
     .find((a) => a.text() === title)
 
-// 01.5가 「입찰 과정 보드」 글자 메뉴를 없애고 「입찰 관리」 묶음(360 서랍 소제목 아래)으로 옮겼다 (FR-MYPAGE-01.5)
-describe('FR-PLAN-01.7 AppHeader 「입찰 과정 보드」 → 「입찰 관리」 메뉴 (FR-MYPAGE-01.5)', () => {
-  it('[4] 로그인 PC: 글자 메뉴가 「맞춤 공고 · 입찰 관리 · 회사 설정 · 커뮤니티」 순서이고 「입찰 과정 보드」 글자 메뉴는 없다', async () => {
+// 01.5가 「입찰 과정 보드」 글자 메뉴를 없애고 「입찰 관리」 묶음으로 옮겼고, FR-MYPAGE-01.6 (D-94)이 이름을 「입찰 진행 보드」로 바꾸고 로그인 전에도 메뉴 4개를 보이게 했다.
+// 이름 · 로그인 전 메뉴가 바뀌어 고침. 로그아웃하면 「내 계정」이 빠지고 메뉴 4개는 남는지로 확인한다.
+describe('FR-PLAN-01.7 AppHeader 「입찰 진행 보드」 → 「입찰 관리」 메뉴 (FR-MYPAGE-01.6)', () => {
+  it('[4] 로그인 PC: 글자 메뉴가 「공고 · 입찰 관리 · 우리 회사 · 커뮤니티」 순서이고 「입찰 진행 보드」 글자 메뉴는 없다', async () => {
     await mountApp({ path: '/', restore: 'member' })
 
     expect(
       header()
         .findAll('nav a')
         .map((a) => a.text()),
-    ).toEqual(['맞춤 공고', '입찰 관리', '회사 설정', '커뮤니티'])
-    expect(header().text()).not.toContain('입찰 과정 보드')
+    ).toEqual(['공고', '입찰 관리', '우리 회사', '커뮤니티'])
+    expect(header().text()).not.toContain('입찰 진행 보드')
     expect(header().find('a[href="/plans"]').exists()).toBe(false)
   })
 
-  it('[5] 로그인 360: 서랍 소제목 「입찰 관리」 아래 「요약 · 찜한 공고 · 입찰 과정 보드」 순서이고 「입찰 과정 보드」를 누르면 /plans로 가고 서랍이 닫힌다', async () => {
+  it('[5] 로그인 360: 서랍 소제목 「입찰 관리」 아래 「입찰 현황 · 찜한 공고 · 입찰 진행 보드」 순서이고 「입찰 진행 보드」를 누르면 /plans로 가고 서랍이 닫힌다', async () => {
     await mountApp({ path: '/', width: 360, restore: 'member' })
 
     await openDrawer()
 
     expect(isDrawerOpen()).toBe(true)
     expect(itemsUnder(drawerOutline(drawer()), '입찰 관리')).toEqual([
-      '요약',
+      '입찰 현황',
       '찜한 공고',
-      '입찰 과정 보드',
+      '입찰 진행 보드',
     ])
-    await drawerItem('입찰 과정 보드').trigger('click')
+    await drawerItem('입찰 진행 보드').trigger('click')
     await flushPromises()
 
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/plans'))
     expect(isDrawerOpen()).toBe(false)
   })
 
-  it('[6] 비로그인 PC: 「입찰 과정 보드」가 없다', async () => {
+  it('[6] 비로그인 PC: 「입찰 진행 보드」 글자는 없고 「입찰 관리」(/me)는 있다', async () => {
     await mountApp({ path: '/', restore: 'guest' })
 
-    expect(header().text()).not.toContain('입찰 과정 보드')
+    expect(header().text()).not.toContain('입찰 진행 보드')
     expect(header().find('a[href="/plans"]').exists()).toBe(false)
+    expect(pcMenuLink('입찰 관리').attributes('href')).toBe('/me')
   })
 
-  it('[6] 비로그인 360: 서랍에 「입찰 과정 보드」가 없다', async () => {
+  it('[6] 비로그인 360: 서랍 「입찰 관리」 아래 「입찰 진행 보드」(/plans)가 있다', async () => {
     await mountApp({ path: '/', width: 360, restore: 'guest' })
 
     await openDrawer()
 
-    expect(drawer().text()).not.toContain('입찰 과정 보드')
-    expect(drawer().find('a[href="/plans"]').exists()).toBe(false)
+    expect(itemsUnder(drawerOutline(drawer()), '입찰 관리')).toContain('입찰 진행 보드')
+    expect(drawer().find('a[href="/plans"]').exists()).toBe(true)
   })
 
   it('[7] 로그인 PC: /plans에 있으면 「입찰 관리」가 현재 묶음(aria-current=true)으로 강조된다', async () => {
@@ -145,17 +147,18 @@ describe('FR-PLAN-01.7 AppHeader 「입찰 과정 보드」 → 「입찰 관리
     expect(menu.attributes('aria-current')).toBe('true')
   })
 
-  it('[7] 로그인 360: /plans에 있으면 서랍의 「입찰 과정 보드」가 현재 화면(aria-current=page)이다', async () => {
+  it('[7] 로그인 360: /plans에 있으면 서랍의 「입찰 진행 보드」가 현재 화면(aria-current=page)이다', async () => {
     await mountApp({ path: '/plans', width: 360, restore: 'member' })
 
     await openDrawer()
 
     expect(drawer().find('a[href="/plans"]').attributes('aria-current')).toBe('page')
+    expect(drawer().find('a[href="/me"]').attributes('aria-current')).toBeUndefined()
   })
 
-  it('[8] 로그인 PC: 로그아웃(clear)하면 세 메뉴가 사라지고 「커뮤니티」와 돋보기만 남는다', async () => {
+  it('[8] 로그인 PC: 로그아웃(clear)하면 계정 버튼이 빠지고 메뉴 4개와 돋보기는 남는다', async () => {
     await mountApp({ path: '/', restore: 'member' })
-    expect(pcMenuLink('입찰 관리'), '로그인 중에는 「입찰 관리」가 있어야 한다').toBeTruthy()
+    expect(header().find('button[aria-label="내 계정"]').exists()).toBe(true)
 
     auth.clear()
     await flushPromises()
@@ -164,21 +167,20 @@ describe('FR-PLAN-01.7 AppHeader 「입찰 과정 보드」 → 「입찰 관리
       header()
         .findAll('nav a')
         .map((a) => a.text()),
-    ).toEqual(['커뮤니티'])
-    expect(header().text()).not.toContain('입찰 관리')
+    ).toEqual(['공고', '입찰 관리', '우리 회사', '커뮤니티'])
+    expect(header().find('button[aria-label="내 계정"]').exists()).toBe(false)
     expect(header().find('button[aria-label="공고 검색"]').exists()).toBe(true)
   })
 
-  it('[8] 로그인 360: 로그아웃(clear)하면 서랍에서 「입찰 과정 보드」가 빠진다', async () => {
+  it('[8] 로그인 360: 로그아웃(clear)하면 서랍에서 「내 계정」이 빠지고 「입찰 진행 보드」는 남는다', async () => {
     await mountApp({ path: '/', width: 360, restore: 'member' })
     await openDrawer()
-    expect(drawer().text(), '로그인 중에는 「입찰 과정 보드」가 있어야 한다').toContain(
-      '입찰 과정 보드',
-    )
+    expect(drawer().text(), '로그인 중에는 「내 계정」이 있어야 한다').toContain('내 계정')
 
     auth.clear()
     await flushPromises()
 
-    expect(drawer().text()).not.toContain('입찰 과정 보드')
+    expect(drawer().text()).not.toContain('내 계정')
+    expect(drawer().text()).toContain('입찰 진행 보드')
   })
 })

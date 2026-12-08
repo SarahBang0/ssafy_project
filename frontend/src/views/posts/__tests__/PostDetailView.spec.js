@@ -240,7 +240,7 @@ describe('FR-BOARD-01.7 글 보기 화면', () => {
 
     second.resolve(post({ postId: 8, category: 'FREE', title: '여덟 번째 글' }))
     await flushPromises()
-    first.resolve(post({ postId: 7, category: 'BID_TALK', title: '일곱 번째 글' }))
+    first.resolve(post({ postId: 7, category: 'INFO', title: '일곱 번째 글' }))
     await flushPromises()
 
     expect(norm(wrapper.find('h2').text())).toBe('[자유] 여덟 번째 글')
@@ -288,5 +288,32 @@ describe('FR-BOARD-01.8 본문 글자·줄바꿈·링크', () => {
       expect(a.attributes('rel')).toBe('noopener noreferrer')
     }
     expect(body.element.textContent).toBe(content)
+  })
+})
+
+// FR-BOARD-01.13 화면 분류 4개 (BOARD.md 01.13 수용 기준 3)
+describe('FR-BOARD-01.13 글 보기 머리의 분류 이름', () => {
+  beforeEach(() => {
+    get.mockReset()
+    window.history.replaceState(null, '')
+  })
+  afterEach(() => {
+    wrapper?.unmount()
+    wrapper = undefined
+  })
+
+  it.each([
+    ['QUESTION', '질문'],
+    ['INFO', '정보 공유'],
+    ['BID_REVIEW', '입찰 후기'],
+    ['FREE', '자유'],
+  ])('%s 글의 머리는 「[%s] 제목」이고 틀에 그 값을 알린다', async (category, label) => {
+    const notify = vi.fn()
+    get.mockResolvedValue(post({ category, title: '제목' }))
+
+    await mountAt('/posts/7', { [CURRENT_POST_CATEGORY_KEY]: notify })
+
+    expect(norm(wrapper.find('h2').text())).toBe(`[${label}] 제목`)
+    expect(notify).toHaveBeenCalledWith(category)
   })
 })

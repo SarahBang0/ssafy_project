@@ -1,3 +1,4 @@
+// FR-MYPAGE-01.8(12/08): 확정 시안 C2 · C3에 맞춰 문구만 고쳤다 (「입찰 과정 보드」→「입찰 진행 보드」, 「마감 가까운 순 · N건」→「찜한 공고 N건」, 「~어요」→하십시오체). 동작 기대값은 그대로.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { RouterView } from 'vue-router'
@@ -20,7 +21,7 @@ const member = {
 
 let wrapper
 
-describe('FR-PLAN-01.7 입찰 과정 보드 라우트', () => {
+describe('FR-PLAN-01.7 입찰 진행 보드 라우트', () => {
   // 이동마다 앱 시작 복구가 불리므로 기본은 비로그인(쿠키 없음)으로 둔다
   beforeEach(() => {
     vi.mocked(refresh).mockRejectedValue(new Error('쿠키 없음'))
@@ -66,14 +67,14 @@ describe('FR-PLAN-01.7 입찰 과정 보드 라우트', () => {
     expect(route.meta.requiresAuth).toBe(true)
   })
 
-  it('[3] 로그인 상태로 /plans에서 RouterView를 마운트하면 제목 「입찰 과정 보드」 하나가 보인다 (라우트와 화면 연결)', async () => {
+  it('[3] 로그인 상태로 /plans에서 RouterView를 마운트하면 제목 「입찰 진행 보드」 하나가 보인다 (라우트와 화면 연결)', async () => {
     vi.mocked(refresh).mockResolvedValue({ accessToken: 'a', member })
 
     await router.push('/plans')
     wrapper = mount(RouterView, { global: { plugins: [router] } })
     await flushPromises()
 
-    expect(wrapper.findAll('h1').map((h) => h.text())).toEqual(['입찰 과정 보드'])
+    expect(wrapper.findAll('h1').map((h) => h.text())).toEqual(['입찰 진행 보드'])
   })
 
   it('[9] /plans/abc는 「페이지를 찾을 수 없어요」 화면이다', async () => {

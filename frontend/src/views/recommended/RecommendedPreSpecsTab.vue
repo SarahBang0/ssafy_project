@@ -47,6 +47,13 @@ watch(loading, (value) => {
   if (!value) retrying.value = false
 })
 
+// 틀의 탭 「사전규격 n」 (FR-MATCH-01.26). 받은 뒤에만 올리고, 실패하면 그대로 둔다.
+watch([totalCount, loading, error], () => {
+  if (conditionsShared?.counts && !loading.value && !error.value && page.value !== null) {
+    conditionsShared.counts.preSpec = totalCount.value
+  }
+})
+
 function onRetry() {
   retrying.value = true
   retry()

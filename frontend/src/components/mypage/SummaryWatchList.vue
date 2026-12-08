@@ -36,9 +36,9 @@ const cards = computed(() =>
 <template>
   <section data-testid="summary-watches" class="mb-8">
     <div class="d-flex align-center justify-space-between flex-wrap ga-2 mb-3">
-      <h2 class="text-h6 font-weight-bold">찜한 공고 · 마감순</h2>
+      <h2 class="summary-watches__title">찜한 공고 · 마감 임박순</h2>
       <v-btn variant="text" size="small" class="font-weight-bold" to="/me/watches">
-        전체 보기 →
+        전체 보기 ›
       </v-btn>
     </div>
 
@@ -64,14 +64,27 @@ const cards = computed(() =>
       진행 중인 찜한 공고가 없어요
     </p>
 
-    <v-row v-else>
-      <v-col v-for="item in cards" :key="item.watchId" cols="12">
+    <!-- 확정 시안 C1: 굵은 윗선 + 줄 목록 -->
+    <div v-else class="summary-watches__rows">
+      <div v-for="item in cards" :key="item.watchId">
         <WatchCard :item="item" :now="now" readonly>
           <template #actions>
             <v-btn size="small" variant="text" to="/plans">보드에서 보기</v-btn>
           </template>
         </WatchCard>
-      </v-col>
-    </v-row>
+      </div>
+    </div>
   </section>
 </template>
+
+<style scoped>
+.summary-watches__title {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.summary-watches__rows {
+  border-top: 2px solid var(--ink);
+}
+</style>

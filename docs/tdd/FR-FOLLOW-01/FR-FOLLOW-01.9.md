@@ -1,5 +1,5 @@
 # FR-FOLLOW-01.9 회사 카드
-이슈 #948 · PR (미정, #947 브랜치 위에 쌓음) · 수용 기준 [FOLLOW.md 「FR-FOLLOW-01.9」](../../requirements/FOLLOW.md) · 커밋 Red 2ae19f1f / Green 99c54320 · 케이스 표 8개 세부를 한 번에 승인
+이슈 #948 · PR #982 (#981 위에 쌓음) · 수용 기준 [FOLLOW.md 「FR-FOLLOW-01.9」](../../requirements/FOLLOW.md) · 커밋 Red 2ae19f1f / Green 99c54320 · 케이스 표 8개 세부를 한 번에 승인
 
 ## 빈틈 질문 (2026-12-08 `/req` 때 함께 정함)
 | 질문 | 대안 | 고른 것 | 이유 |

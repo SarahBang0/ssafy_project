@@ -124,18 +124,29 @@ watch(
         </div>
       </template>
 
-      <div
-        v-for="message in chat.messages"
-        :key="message.id"
-        class="chat__bubble"
-        :class="`chat__bubble--${message.role}`"
-      >
-        <p class="chat__text" :class="{ 'ui-sub': message.error }">{{ message.text }}</p>
-        <p v-if="message.citations?.length" class="chat__source">
-          근거 · {{ sourceText(message.citations) }}
-        </p>
-        <p v-for="notice in message.notices" :key="notice" class="chat__source">{{ notice }}</p>
-      </div>
+      <template v-for="message in chat.messages" :key="message.id">
+        <!-- 실패는 답 말풍선과 다른 모양의 안내와 「다시 시도」다 (#965) -->
+        <div v-if="message.failed" class="chat__failed" role="alert">
+          <v-icon icon="mdi-alert-circle-outline" size="16" aria-hidden="true" />
+          <p class="chat__failed-text">{{ message.text }}</p>
+          <UiButton
+            small
+            class="chat__retry"
+            :disabled="!canAsk || chat.pending"
+            @click="chat.retry(message.id)"
+          >
+            다시 시도
+          </UiButton>
+        </div>
+        <div v-else class="chat__bubble" :class="`chat__bubble--${message.role}`">
+          <p class="chat__text" :class="{ 'ui-sub': message.error }">{{ message.text }}</p>
+          <p v-if="message.citations?.length" class="chat__source">
+            근거 · {{ sourceText(message.citations) }}
+          </p>
+          <p v-for="notice in message.notices" :key="notice" class="chat__source">{{ notice }}</p>
+          <p v-if="message.aiNotice" class="chat__source chat__ai-notice">{{ message.aiNotice }}</p>
+        </div>
+      </template>
 
       <div v-if="chat.pending" class="chat__bubble chat__bubble--ai chat__pending" role="status">
         답변을 준비하고 있습니다
@@ -269,6 +280,24 @@ watch(
 
 .chat__text {
   white-space: pre-wrap;
+}
+
+.chat__failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  align-self: stretch;
+  padding: 10px 12px;
+  border: 1px dashed var(--danger);
+  border-radius: var(--radius-md);
+  color: var(--danger);
+  font-size: 0.8125rem;
+}
+
+.chat__failed-text {
+  flex: 1 1 160px;
+  overflow-wrap: anywhere;
 }
 
 .chat__source {

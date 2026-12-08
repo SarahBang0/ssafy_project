@@ -6,7 +6,10 @@ import * as qualification from '@/api/qualification'
 import BidQualification from '@/components/biddetail/BidQualification.vue'
 import { useAuthStore } from '@/stores/auth'
 
-// 가짜 데이터를 끈 배포 (VITE_USE_MOCK=false): 자격 검사는 「준비 중입니다」만 보이고 검사하지 않는다
+import { QUALIFICATION } from './qualificationFixtures'
+
+// 가짜 데이터를 끈 배포 (VITE_USE_MOCK=false): 06.10에서 실제 API로 이어 배포에서도 검사한다.
+// (06.9의 「준비 중입니다」 확인은 06.10 수용 기준 4번 「스위치를 걷어 내 배포에서도 보인다」로 바뀌어 고쳤다)
 vi.mock('@/utils/mockMode', () => ({ USE_MOCK: false, isMockEnabled: () => false }))
 
 let wrapper
@@ -16,9 +19,12 @@ afterEach(() => {
 })
 
 describe('FR-BID-06 자격 검사 · 가짜 데이터 끔', () => {
-  it('로그인해도 「준비 중입니다」만 보이고 목 판정을 부르지 않는다', async () => {
+  it('배포에서도 판정 API를 불러 표를 그리고, 「준비 중」·예시 표시는 없다', async () => {
     useAuthStore().setLogin({ accessToken: 'a', member: { companyName: '회사' } })
-    const judge = vi.spyOn(qualification, 'getQualification')
+    const judge = vi
+      .spyOn(qualification, 'getQualification')
+      .mockResolvedValue(structuredClone(QUALIFICATION))
+    vi.spyOn(qualification, 'requestQualificationExplain').mockReturnValue(new Promise(() => {}))
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [{ path: '/:any(.*)*', component: { template: '<div />' } }],
@@ -28,8 +34,9 @@ describe('FR-BID-06 자격 검사 · 가짜 데이터 끔', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain('우리 회사 자격 검사')
-    expect(wrapper.find('[data-testid="not-ready"]').text()).toContain('준비 중입니다')
+    expect(wrapper.find('[data-testid="not-ready"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="mock-note"]').exists()).toBe(false)
-    expect(judge).not.toHaveBeenCalled()
+    expect(judge).toHaveBeenCalledWith('R1')
+    expect(wrapper.findAll('tbody tr')).toHaveLength(2)
   })
 })
