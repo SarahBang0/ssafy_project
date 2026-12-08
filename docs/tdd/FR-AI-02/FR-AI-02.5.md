@@ -1,5 +1,5 @@
 # FR-AI-02.5 조회 API `GET /api/bids/{bidNo}/summary`
-이슈 #996 · PR (미정, #1040 위에 쌓음) · 수용 기준 [AI.md 「FR-AI-02.5」](../../requirements/AI.md) · 정한 것 10·12 · 커밋 Red `c2d75e01` / Green `6f8e0fa8` · `--fast` (지은 12/08)
+이슈 #996 · PR #1066 (#1040 위에 쌓음) · 수용 기준 [AI.md 「FR-AI-02.5」](../../requirements/AI.md) · 정한 것 10·12 · 커밋 Red `c2d75e01` / Green `6f8e0fa8` · `--fast` (지은 12/08)
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-08)
 
