@@ -11,6 +11,7 @@ import com.ssafy.bidalarm.plan.dto.ChecklistItemResponse;
 import com.ssafy.bidalarm.plan.dto.ChecklistResponse;
 import com.ssafy.bidalarm.plan.dto.ChecklistUpdateRequest;
 import com.ssafy.bidalarm.plan.mapper.ChecklistMapper;
+import com.ssafy.bidalarm.watch.service.WatchNumbers;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -54,7 +55,8 @@ public class ChecklistService {
   public ChecklistBatchResponse addBatchToBid(
       AuthMember authMember, String bidNo, JsonNode titles) {
     ChecklistTitleBatch batch = ChecklistTitleBatch.from(titles);
-    Long watchId = checklistMapper.findWatchIdByBid(authMember.companyId(), bidNo);
+    Long watchId =
+        checklistMapper.findWatchIdByBid(authMember.companyId(), WatchNumbers.normalize(bidNo));
     return addBatch(authMember, watchId, batch);
   }
 
@@ -62,7 +64,9 @@ public class ChecklistService {
   public ChecklistBatchResponse addBatchToPreSpec(
       AuthMember authMember, String preSpecNo, JsonNode titles) {
     ChecklistTitleBatch batch = ChecklistTitleBatch.from(titles);
-    Long watchId = checklistMapper.findWatchIdByPreSpec(authMember.companyId(), preSpecNo);
+    Long watchId =
+        checklistMapper.findWatchIdByPreSpec(
+            authMember.companyId(), WatchNumbers.normalize(preSpecNo));
     return addBatch(authMember, watchId, batch);
   }
 
