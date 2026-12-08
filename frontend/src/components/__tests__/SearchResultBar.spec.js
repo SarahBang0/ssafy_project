@@ -7,52 +7,48 @@ function mountBar(props = {}) {
   return mount(SearchResultBar, { props: { sort: 'latest', totalCount: 48, ...props } })
 }
 
-function tabs(wrapper) {
-  return wrapper.findAll('[role="tab"]')
-}
-
-function tabByLabel(wrapper, label) {
-  return tabs(wrapper).find((tab) => tab.text() === label)
-}
+// FR-BID-02.22(12/08): 정렬이 글자 탭(role=tab)에서 고르기(select 「최신순 ▾」)로 바뀌어 [8]을 고쳤다 (구조 · 이름만).
+// 이름 「최신 공고순」 → 「최신순」. 선택된 하나 · 다른 값을 고르면 update:sort 한 번 · 같은 값이면 이벤트 없음은 그대로 본다.
+const sortSelect = (wrapper) => wrapper.find('select')
+const optionTexts = (wrapper) =>
+  sortSelect(wrapper)
+    .findAll('option')
+    .map((o) => o.text())
 
 describe('SearchResultBar', () => {
-  describe('정렬 탭', () => {
-    it('[8] 탭은 「최신 공고순」·「마감 임박순」·「금액 높은순」 세 개다', () => {
-      expect(tabs(mountBar()).map((tab) => tab.text())).toEqual([
-        '최신 공고순',
-        '마감 임박순',
-        '금액 높은순',
-      ])
+  describe('정렬 고르기', () => {
+    it('[8] 선택지는 「최신순」·「마감 임박순」·「금액 높은순」 세 개다', () => {
+      expect(optionTexts(mountBar())).toEqual(['최신순', '마감 임박순', '금액 높은순'])
     })
 
-    it('[8] 탭 묶음의 이름은 「정렬」이다', () => {
-      expect(mountBar().find('[role="tablist"]').attributes('aria-label')).toBe('정렬')
+    it('[8] 고르기의 이름은 「정렬」이다', () => {
+      expect(sortSelect(mountBar()).element.closest('label').textContent).toContain('정렬')
     })
 
     it.each([
-      ['latest', '최신 공고순'],
+      ['latest', '최신순'],
       ['closeAt', '마감 임박순'],
       ['price', '금액 높은순'],
-    ])('[8] sort가 「%s」이면 「%s」만 선택돼 있다', async (sort, label) => {
+    ])('[8] sort가 「%s」이면 「%s」가 선택돼 있다', async (sort, label) => {
       const wrapper = mountBar({ sort })
-      await flushPromises() // Vuetify 탭 묶음이 선택 상태를 한 틱 뒤에 맞춘다
-      const selected = tabs(wrapper).filter((tab) => tab.attributes('aria-selected') === 'true')
+      await flushPromises()
+      const select = sortSelect(wrapper).element
 
-      expect(selected.map((tab) => tab.text())).toEqual([label])
+      expect(select.options[select.selectedIndex].text.trim()).toBe(label)
     })
 
-    it('[8] 「금액 높은순」을 누르면 update:sort가 「price」로 한 번 올라온다', async () => {
+    it('[8] 「금액 높은순」을 고르면 update:sort가 「price」로 한 번 올라온다', async () => {
       const wrapper = mountBar({ sort: 'closeAt' })
 
-      await tabByLabel(wrapper, '금액 높은순').trigger('click')
+      await sortSelect(wrapper).setValue('price')
 
       expect(wrapper.emitted('update:sort')).toEqual([['price']])
     })
 
-    it('[8] 지금 선택된 탭을 다시 누르면 이벤트가 없다', async () => {
+    it('[8] 지금 정렬을 다시 고르면 이벤트가 없다', async () => {
       const wrapper = mountBar({ sort: 'closeAt' })
 
-      await tabByLabel(wrapper, '마감 임박순').trigger('click')
+      await sortSelect(wrapper).setValue('closeAt')
 
       expect(wrapper.emitted('update:sort')).toBeUndefined()
     })

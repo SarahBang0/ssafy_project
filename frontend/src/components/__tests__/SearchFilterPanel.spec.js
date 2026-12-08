@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { DOMWrapper, mount } from '@vue/test-utils'
 
 import SearchFilterPanel from '@/components/SearchFilterPanel.vue'
 
@@ -48,6 +48,9 @@ const fieldValues = (wrapper) => ({
   closeTo: input(wrapper, 'filter-close-to').element.value,
 })
 const select = (wrapper) => wrapper.findComponent({ name: 'VSelect' })
+// 입력 칸 하나를 감싼 .v-input (FR-BID-02.22에서 칸 순서가 바뀌어 순번 대신 id로 찾는다)
+const fieldOf = (wrapper, id) =>
+  new DOMWrapper(wrapper.find(`input#${id}`).element.closest('.v-input'))
 
 describe('SearchFilterPanel (FR-BID-02.12)', () => {
   it('[1] filter 값이 칸의 처음 값이다 (예산은 쉼표 없이 글자로)', () => {
@@ -111,24 +114,24 @@ describe('SearchFilterPanel (FR-BID-02.12)', () => {
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })
 
-  it('[3] 칸: 제목 「필터」와 칸 이름 4개, 자리 표시, 수요기관 maxlength 100, 마감일 type=date', () => {
+  // FR-BID-02.22(12/08): 확정 시안 B1에 맞춰 제목 「필터」 → 「조건 검색」, 「예산 범위 (원)」 → 「금액 (원)」,
+  // 금액 자리 표시 「최소」·「최대」 → 「최소 금액」·「최대 금액」, 마감일 두 칸은 가로로 놓고 「~」로 잇는다 (구조 · 문구만 고침).
+  it('[3] 칸: 제목 「조건 검색」과 칸 이름 4개, 자리 표시, 수요기관 maxlength 100, 마감일 type=date', () => {
     const wrapper = mountPanel()
     const text = wrapper.text()
 
-    for (const name of ['필터', '수요기관', '예산 범위 (원)', '마감일', '공공조달분류']) {
+    for (const name of ['조건 검색', '수요기관', '금액 (원)', '마감일', '공공조달분류']) {
       expect(text).toContain(name)
     }
-    expect(wrapper.find('h2').text()).toBe('필터')
+    expect(wrapper.find('h2').text()).toBe('조건 검색')
     expect(input(wrapper, 'filter-agency').attributes('placeholder')).toBe('기관 이름')
     expect(input(wrapper, 'filter-agency').attributes('maxlength')).toBe('100')
-    expect(input(wrapper, 'filter-min-price').attributes('placeholder')).toBe('최소')
-    expect(input(wrapper, 'filter-max-price').attributes('placeholder')).toBe('최대')
+    expect(input(wrapper, 'filter-min-price').attributes('placeholder')).toBe('최소 금액')
+    expect(input(wrapper, 'filter-max-price').attributes('placeholder')).toBe('최대 금액')
     expect(input(wrapper, 'filter-close-from').attributes('type')).toBe('date')
     expect(input(wrapper, 'filter-close-to').attributes('type')).toBe('date')
-    // 마감일 두 칸은 위아래로 쌓고 접두어로 시작·끝을 보인다 (「~」 없음)
-    const prefixes = wrapper.findAll('.v-text-field__prefix').map((el) => el.text())
-    expect(prefixes).toStrictEqual(['시작', '끝'])
-    expect(wrapper.text()).not.toContain('마감일~')
+    expect(input(wrapper, 'filter-close-from').attributes('aria-label')).toBe('마감일 시작')
+    expect(input(wrapper, 'filter-close-to').attributes('aria-label')).toBe('마감일 끝')
     expect(input(wrapper, 'filter-category').attributes('placeholder')).toBe('중분류 선택')
   })
 
@@ -190,9 +193,9 @@ describe('SearchFilterPanel (FR-BID-02.12)', () => {
 
       await input(wrapper, 'filter-min-price').setValue(value)
 
-      const messages = wrapper.findAll('.v-input')[1].find('.v-messages').text()
+      const messages = fieldOf(wrapper, 'filter-min-price').find('.v-messages').text()
       expect(messages).toBe('숫자만 입력해 주세요')
-      expect(wrapper.findAll('.v-input')[2].find('.v-messages__message').exists()).toBe(false)
+      expect(fieldOf(wrapper, 'filter-max-price').find('.v-messages__message').exists()).toBe(false)
     },
   )
 
@@ -203,18 +206,20 @@ describe('SearchFilterPanel (FR-BID-02.12)', () => {
 
       await input(wrapper, 'filter-max-price').setValue(value)
 
-      expect(wrapper.findAll('.v-input')[2].find('.v-messages').text()).toBe('숫자만 입력해 주세요')
-      expect(wrapper.findAll('.v-input')[1].find('.v-messages__message').exists()).toBe(false)
+      expect(fieldOf(wrapper, 'filter-max-price').find('.v-messages').text()).toBe(
+        '숫자만 입력해 주세요',
+      )
+      expect(fieldOf(wrapper, 'filter-min-price').find('.v-messages__message').exists()).toBe(false)
     },
   )
 
-  it('[7] 최소 5000 > 최대 1000 → 예산 칸 아래 「최소 금액이 최대 금액보다 커요」, 같은 값이면 없다', async () => {
+  it('[7] 최소 5000 > 최대 1000 → 예산 칸 아래 「최소 금액이 최대 금액보다 큽니다」, 같은 값이면 없다', async () => {
     const wrapper = mountPanel()
     await input(wrapper, 'filter-min-price').setValue('5000')
     await input(wrapper, 'filter-max-price').setValue('1000')
 
     const error = wrapper.find('.filter-price-error')
-    expect(error.text()).toBe('최소 금액이 최대 금액보다 커요')
+    expect(error.text()).toBe('최소 금액이 최대 금액보다 큽니다')
     // 예산 칸 묶음 안, 마감일 묶음보다 앞에 있다
     expect(
       wrapper.find('#filter-max-price').element.compareDocumentPosition(error.element) &
@@ -229,19 +234,20 @@ describe('SearchFilterPanel (FR-BID-02.12)', () => {
     expect(wrapper.find('.filter-price-error').exists()).toBe(false)
   })
 
-  it('[8] 시작 2026-12-10 > 끝 2026-12-03 → 마감일 칸 아래 「시작일이 종료일보다 늦어요」, 같은 날이면 없다', async () => {
+  it('[8] 시작 2026-12-10 > 끝 2026-12-03 → 마감일 칸 아래 「시작일이 종료일보다 늦습니다」, 같은 날이면 없다', async () => {
     const wrapper = mountPanel()
     await input(wrapper, 'filter-close-from').setValue('2026-12-10')
     await input(wrapper, 'filter-close-to').setValue('2026-12-03')
 
     const error = wrapper.find('.filter-date-error')
-    expect(error.text()).toBe('시작일이 종료일보다 늦어요')
+    expect(error.text()).toBe('시작일이 종료일보다 늦습니다')
     expect(
       wrapper.find('#filter-close-to').element.compareDocumentPosition(error.element) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
     expect(
-      error.element.compareDocumentPosition(wrapper.find('#filter-category').element) &
+      // 02.22에서 분류 칸이 맨 앞으로 옮겨 가 「다음 칸」을 협상 토글로 본다 (위치만 고침)
+      error.element.compareDocumentPosition(wrapper.find('#filter-negotiation').element) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
 
@@ -439,46 +445,60 @@ describe('SearchFilterPanel (FR-BID-02.13)', () => {
     expect(negotiation(wrapper).element.checked).toBe(false)
   })
 
-  describe('접기 (md 미만)', () => {
-    const toggle = (wrapper) => button(wrapper, '필터')
+  // FR-BID-02.22(12/08): 접기가 md 미만 「필터」 버튼에서 모든 폭의 「조건 검색 접기/펼치기」로 바뀌어 [7]·[8]을 새 동작으로 고쳤다.
+  // 그대로 보는 것: aria-expanded · aria-controls, 적용 성공 · 초기화 뒤 접힘, 오류로 막히면 펼친 채.
+  // 바뀐 것: 처음 상태(적용 조건이 없으면 펼침, 있으면 접힘), 버튼 글자 「접기」/「펼치기」, PC도 접힌다.
+  describe('조건 검색 접기 (모든 폭)', () => {
+    const toggle = (wrapper) =>
+      wrapper.findAll('button[aria-controls]').find((el) => ['접기', '펼치기'].includes(el.text()))
 
-    it('[7] 처음에는 접혀 칸이 안 보이고 「필터」 버튼이 aria-expanded=false·aria-controls를 가진다', async () => {
-      const wrapper = await mountAt(MOBILE)
+    it('[7] 적용한 조건이 없으면 처음에 펼쳐 있고 버튼은 「접기」, aria-expanded=true·aria-controls가 칸 묶음을 가리킨다', async () => {
+      const wrapper = await mountAt(PC)
 
-      expect(wrapper.find('input#filter-agency').isVisible()).toBe(false)
-      expect(button(wrapper, '적용').isVisible()).toBe(false)
-      expect(toggle(wrapper).attributes('aria-expanded')).toBe('false')
+      expect(toggle(wrapper).text()).toBe('접기')
+      expect(toggle(wrapper).attributes('aria-expanded')).toBe('true')
+      expect(wrapper.find('input#filter-agency').isVisible()).toBe(true)
       const controls = toggle(wrapper).attributes('aria-controls')
-      expect(wrapper.find(`#${controls}`).exists()).toBe(true)
       expect(
         wrapper.find(`#${controls}`).element.contains(input(wrapper, 'filter-agency').element),
       ).toBe(true)
     })
 
-    it('[7] 좁은 화면에서도 제목 h2 「필터」가 있고, 그 안에 「필터」 버튼이 있다', async () => {
+    it.each([[MOBILE], [PC]])(
+      '[7] 폭 %i에서 적용한 조건이 있으면 처음에 접혀 있고 버튼은 「펼치기」다',
+      async (width) => {
+        const wrapper = await mountAt(width, { filter: APPLIED })
+
+        expect(toggle(wrapper).text()).toBe('펼치기')
+        expect(toggle(wrapper).attributes('aria-expanded')).toBe('false')
+        expect(wrapper.find('input#filter-agency').isVisible()).toBe(false)
+        expect(button(wrapper, '적용').isVisible()).toBe(false)
+      },
+    )
+
+    it('[7] 「접기」를 누르면 접히고(false) 「펼치기」를 누르면 다시 펼쳐진다', async () => {
       const wrapper = await mountAt(MOBILE)
-
-      const headings = wrapper.findAll('h2')
-      expect(headings).toHaveLength(1)
-      expect(headings[0].text()).toBe('필터')
-      expect(headings[0].element.contains(toggle(wrapper).element)).toBe(true)
-    })
-
-    it('[7] 「필터」를 누르면 펼쳐지고(true) 다시 누르면 접힌다', async () => {
-      const wrapper = await mountAt(MOBILE)
-
-      await toggle(wrapper).trigger('click')
-      expect(toggle(wrapper).attributes('aria-expanded')).toBe('true')
-      expect(wrapper.find('input#filter-agency').isVisible()).toBe(true)
 
       await toggle(wrapper).trigger('click')
       expect(toggle(wrapper).attributes('aria-expanded')).toBe('false')
       expect(wrapper.find('input#filter-agency').isVisible()).toBe(false)
+
+      await toggle(wrapper).trigger('click')
+      expect(toggle(wrapper).attributes('aria-expanded')).toBe('true')
+      expect(wrapper.find('input#filter-agency').isVisible()).toBe(true)
+    })
+
+    it('[7] 제목 h2 「조건 검색」은 하나이고 버튼은 그 밖에 있다', async () => {
+      const wrapper = await mountAt(MOBILE)
+
+      const headings = wrapper.findAll('h2')
+      expect(headings).toHaveLength(1)
+      expect(headings[0].text()).toBe('조건 검색')
+      expect(headings[0].element.contains(toggle(wrapper).element)).toBe(false)
     })
 
     it('[7] 적용이 성공하면 접힌다', async () => {
       const wrapper = await mountAt(MOBILE)
-      await toggle(wrapper).trigger('click')
       await input(wrapper, 'filter-agency').setValue('행정안전부')
 
       await button(wrapper, '적용').trigger('click')
@@ -490,7 +510,6 @@ describe('SearchFilterPanel (FR-BID-02.13)', () => {
 
     it('[7] 초기화 뒤에도 접힌다', async () => {
       const wrapper = await mountAt(MOBILE)
-      await toggle(wrapper).trigger('click')
 
       await button(wrapper, '초기화').trigger('click')
 
@@ -501,7 +520,6 @@ describe('SearchFilterPanel (FR-BID-02.13)', () => {
 
     it('[7] 오류로 적용이 막히면 펼친 채로 있다', async () => {
       const wrapper = await mountAt(MOBILE)
-      await toggle(wrapper).trigger('click')
       await input(wrapper, 'filter-min-price').setValue('abc')
 
       await button(wrapper, '적용').trigger('click')
@@ -512,15 +530,67 @@ describe('SearchFilterPanel (FR-BID-02.13)', () => {
     })
   })
 
-  it('[8] PC(md 이상)는 「필터」 버튼 없이 늘 펼쳐 있다', async () => {
-    const wrapper = await mountAt(PC)
+  // FR-BID-02.22 [3]: 접혀 있을 때 적용한 조건 칩, ×는 그 조건만 뺀 필터를 apply로 올린다
+  describe('적용한 조건 칩 (FR-BID-02.22)', () => {
+    const chips = (wrapper) => wrapper.find('[data-testid="filter-chips"]')
+    const chipTexts = (wrapper) =>
+      chips(wrapper)
+        .findAll('.ui-chip')
+        .map((el) => el.text().replace('×', '').trim())
+    const removeButton = (wrapper, label) => wrapper.find(`button[aria-label="${label} 조건 빼기"]`)
 
-    expect(wrapper.find('button[aria-expanded]').exists()).toBe(false)
-    expect(wrapper.find('button[aria-controls]').exists()).toBe(false)
-    expect(wrapper.find('input#filter-agency').isVisible()).toBe(true)
-    expect(button(wrapper, '적용').isVisible()).toBe(true)
-    expect(button(wrapper, '초기화').isVisible()).toBe(true)
-    expect(button(wrapper, '필터')).toBeUndefined()
+    it('[3] 접혀 있으면 적용한 조건이 분류 · 수요기관 · 금액 · 마감일 · 토글 순 칩으로 보인다', async () => {
+      const wrapper = await mountAt(PC, {
+        filter: { ...APPLIED, negotiation: true, includeClosed: true },
+      })
+
+      expect(chipTexts(wrapper)).toEqual([
+        '분류: 정보통신',
+        '수요기관: 조달청',
+        '금액: 1,000원 ~ 5,000원',
+        '마감일: 12/03 ~ 12/10',
+        '협상에 의한 계약만',
+        '마감 지난 공고 포함',
+      ])
+    })
+
+    it('[3] 펼쳐 있으면 칩 줄이 없다', async () => {
+      const wrapper = await mountAt(PC)
+
+      expect(chips(wrapper).exists()).toBe(false)
+    })
+
+    it('[3] 수요기관 칩의 ×를 누르면 수요기관만 뺀 필터로 apply가 한 번 올라온다', async () => {
+      const wrapper = await mountAt(PC, { filter: APPLIED })
+
+      await removeButton(wrapper, '수요기관: 조달청').trigger('click')
+
+      expect(wrapper.emitted('apply')).toStrictEqual([
+        [
+          {
+            minPrice: 1000,
+            maxPrice: 5000,
+            closeFrom: '2026-12-03',
+            closeTo: '2026-12-10',
+            category: '정보통신',
+            negotiation: false,
+            includeClosed: false,
+          },
+        ],
+      ])
+    })
+
+    it('[3] 금액 칩의 ×는 최소 · 최대를 함께 빼고, 협상 칩의 ×는 negotiation을 false로 올린다', async () => {
+      const wrapper = await mountAt(PC, { filter: { minPrice: 1000, negotiation: true } })
+
+      await removeButton(wrapper, '금액: 1,000원 ~').trigger('click')
+      await removeButton(wrapper, '협상에 의한 계약만').trigger('click')
+
+      expect(wrapper.emitted('apply')).toStrictEqual([
+        [{ negotiation: true, includeClosed: false }],
+        [{ minPrice: 1000, negotiation: false, includeClosed: false }],
+      ])
+    })
   })
 })
 

@@ -1,10 +1,13 @@
+// FR-USER-03.15(12/08): 회사 프로필이 먼저 보기 화면이 되어, 입력 칸을 보는 테스트는 대표로 로그인해 「프로필 수정하기」를 누른 뒤 확인한다 (openProfileEditor). 기대값과 문구(「~어요」→하십시오체)만 맞췄다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import ApiError from '@/api/ApiError'
 import { getProfile } from '@/api/companies'
 import { getRegions } from '@/api/regions'
+import { useAuthStore } from '@/stores/auth'
 import CompanyProfileView from '@/views/CompanyProfileView.vue'
+import { openProfileEditor } from './companyTestHelpers'
 
 vi.mock('@/api/companies')
 vi.mock('@/api/regions')
@@ -26,8 +29,8 @@ const PROFILE = {
 }
 const NONE = '선택 안 함'
 const MISSING_NOTE = (region) =>
-  `저장된 지역(${region})은 지금 쓰는 지역 이름이 아니에요. 다시 골라 주세요`
-const LIST_FAILED = '지역 목록을 불러오지 못했어요'
+  `저장된 지역(${region})은 지금 쓰는 지역 이름이 아닙니다. 다시 골라 주세요`
+const LIST_FAILED = '지역 목록을 불러오지 못했습니다'
 
 function deferred() {
   let resolve
@@ -43,6 +46,7 @@ async function mountWith(region) {
   vi.mocked(getProfile).mockResolvedValue({ ...PROFILE, region })
   const w = mount(CompanyProfileView, { attachTo: document.body })
   await flushPromises()
+  await openProfileEditor(w)
   return w
 }
 
@@ -69,6 +73,7 @@ describe('CompanyProfileView 지역 (FR-USER-03.12)', () => {
     vi.mocked(getProfile).mockReset()
     vi.mocked(getRegions).mockReset()
     vi.mocked(getRegions).mockResolvedValue(REGIONS)
+    useAuthStore().setLogin({ accessToken: 'a', member: { name: '대표', role: 'OWNER' } })
   })
 
   it.each([
@@ -80,7 +85,7 @@ describe('CompanyProfileView 지역 (FR-USER-03.12)', () => {
 
     expect(shown(w)).toEqual(expected)
     expect(isDisabled(districtInput(w))).toBe(districtOff)
-    expect(w.text()).not.toContain('지금 쓰는 지역 이름이 아니에요')
+    expect(w.text()).not.toContain('지금 쓰는 지역 이름이 아닙니다')
     w.unmount()
   })
 
@@ -159,7 +164,7 @@ describe('CompanyProfileView 지역 (FR-USER-03.12)', () => {
 
       await pick(w, 'company-region-province', '부산광역시')
 
-      expect(w.text()).not.toContain('지금 쓰는 지역 이름이 아니에요')
+      expect(w.text()).not.toContain('지금 쓰는 지역 이름이 아닙니다')
       expect(shown(w)).toEqual(['부산광역시', NONE])
       w.unmount()
     },
@@ -186,6 +191,7 @@ describe('CompanyProfileView 지역 (FR-USER-03.12)', () => {
 
     profile.resolve({ ...PROFILE, region: '경기도 수원시' })
     await flushPromises()
+    await openProfileEditor(w)
 
     expect(shown(w)).toEqual(['경기도', '수원시'])
     w.unmount()
@@ -217,7 +223,7 @@ describe('CompanyProfileView 지역 (FR-USER-03.12)', () => {
       vi.mocked(getRegions).mockImplementation(regionsCall)
       const w = await mountWith(region)
 
-      expect(w.text()).not.toContain('지금 쓰는 지역 이름이 아니에요')
+      expect(w.text()).not.toContain('지금 쓰는 지역 이름이 아닙니다')
       w.unmount()
     },
   )
@@ -227,7 +233,7 @@ describe('CompanyProfileView 지역 (FR-USER-03.12)', () => {
       .mockRejectedValueOnce(new ApiError({ code: 'NETWORK_ERROR' }))
       .mockResolvedValueOnce(REGIONS)
     const w = await mountWith('광주광역시')
-    expect(w.text()).not.toContain('지금 쓰는 지역 이름이 아니에요')
+    expect(w.text()).not.toContain('지금 쓰는 지역 이름이 아닙니다')
 
     await retryButton(w).trigger('click')
     await flushPromises()

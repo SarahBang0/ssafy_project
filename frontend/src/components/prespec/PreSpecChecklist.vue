@@ -141,10 +141,18 @@ const counts = computed(() =>
         <v-progress-linear indeterminate class="mt-3" aria-hidden="true" />
       </template>
       <template v-else>
-        <p class="mb-3">아직 정리한 내용이 없습니다</p>
-        <UiButton variant="primary" class="prep__make" @click="make">준비할 것 만들기</UiButton>
-        <p v-if="docNotice" role="status" class="prep__doc-notice ui-sub mt-3">{{ docNotice }}</p>
-        <p v-if="makeError" role="alert" class="ui-danger mt-3">{{ makeError }}</p>
+        <!-- 만들기 실패는 결과처럼 보이지 않게 실패 안내 + 「다시 시도」다 (#965) -->
+        <template v-if="makeError">
+          <p role="alert" class="ui-danger mb-3">{{ makeError }}</p>
+          <UiButton class="prep__make" @click="make">다시 시도</UiButton>
+        </template>
+        <template v-else>
+          <p class="mb-3">아직 정리한 내용이 없습니다</p>
+          <UiButton variant="primary" class="prep__make" @click="make">준비할 것 만들기</UiButton>
+          <p v-if="docNotice" role="status" class="prep__doc-notice ui-sub mt-3">
+            {{ docNotice }}
+          </p>
+        </template>
       </template>
     </div>
 
@@ -172,9 +180,7 @@ const counts = computed(() =>
         {{ madeAtText }}에 만든 내용입니다
       </p>
       <p v-if="checklist.notice" class="text-caption ui-sub mt-2">{{ checklist.notice }}</p>
-      <p class="text-caption ui-sub mt-2">
-        AI가 사전규격서를 읽고 정리한 내용입니다 · 원문 쪽수를 꼭 확인해 주십시오
-      </p>
+      <p class="text-caption ui-sub mt-2">AI가 찾은 내용입니다 · 규격서 원문을 확인해 주십시오</p>
     </template>
   </section>
 </template>
