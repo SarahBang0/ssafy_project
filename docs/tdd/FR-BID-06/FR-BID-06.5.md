@@ -1,6 +1,6 @@
 # FR-BID-06.5 회사 프로필 칸 (기업 규모·직접생산)
 
-이슈 #831 · PR (미정) · 수용 기준 [BID.md 「FR-BID-06.5」](../../requirements/BID.md) · 커밋 Red (미정) / Green (미정) · `--fast` (지은 12/08, 06.1 기록과 같음). `chore/profile-key-tests`(정한 것 13번 chore) 위에 쌓음.
+이슈 #831 · PR (미정) · 수용 기준 [BID.md 「FR-BID-06.5」](../../requirements/BID.md) · 커밋 Red `9e2652be` / Green `b896c3e2` · `--fast` (지은 12/08, 06.1 기록과 같음). `chore/profile-key-tests`(정한 것 13번 chore) 위에 쌓음.
 
 ## 빈틈 질문
 
@@ -28,4 +28,9 @@ H2 + MockMvc. USER-03 테스트와 같은 회사 10(대표 김철수, 구성원 
 
 ## 결과
 
-(미정)
+- 테스트 15개 추가 (회귀 보호 2개: 업종 문구 먼저·구성원 403), 전체 2,852개 통과·포맷 검사 통과. 리뷰 ✅, 반려 0회.
+- 요청의 두 칸은 `JsonNode`로 받는다. Jackson 기본 설정이 숫자 `1`→`"1"`, `"true"`→`true`로 바꿔 400이 안 나기 때문 (`AgencyReviewRequest`와 같은 방법).
+- `CompanyProfileRequest`에 5개 인자 보조 생성자를 남겼다: 기존 `CompanyProfileValidatorTest`가 5개로 만들어서, 테스트를 고치지 않으려고. 리뷰어도 괜찮다고 봄.
+- 07 명세의 규모 이름표는 지휘자가 BID.md와 같게 고침 (소상공인·중견기업).
+- 리팩터링 제안 3개(보조 생성자는 그 테스트를 고칠 때 지우기, 규모 enum은 쓰는 곳이 생기면, schema 정렬 폭)는 안 함.
+- 범위 밖: 없음.
