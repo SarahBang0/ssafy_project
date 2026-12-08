@@ -1,6 +1,6 @@
 # FR-BID-06.8 작업자 처리·조회 (`task=QUALIFICATION`)
 
-이슈 #834 · PR (미정) · 수용 기준 [BID.md 「FR-BID-06.8」](../../requirements/BID.md) · 커밋 Red `697d0eeb` / Green `a6d9b18a` · `--fast` (지은 12/08). 06.7 브랜치 위에 쌓음.
+이슈 #834 · PR #946 (#945 위에 쌓음) · 수용 기준 [BID.md 「FR-BID-06.8」](../../requirements/BID.md) · 커밋 Red `697d0eeb` / Green `a6d9b18a` · `--fast` (지은 12/08). 06.7 브랜치 위에 쌓음.
 
 ## 빈틈 질문
 
