@@ -1,5 +1,5 @@
 # FR-PLAN-06.2 일괄 추가 서비스
-이슈 #1032 · PR (미정, 06.1 #1039 위에 쌓음) · 수용 기준 [PLAN.md 「FR-PLAN-06.2」](../../requirements/PLAN.md) · 정한 것 2·4·8 · 커밋 Red `28aaefab` / Green `3ddc5c70` · Refactor `144e974c` · `--fast`처럼 표 승인 뒤 자동 (지은 12/08)
+이슈 #1032 · PR #1041 (#1039 위에 쌓음) · 수용 기준 [PLAN.md 「FR-PLAN-06.2」](../../requirements/PLAN.md) · 정한 것 2·4·8 · 커밋 Red `28aaefab` / Green `3ddc5c70` · Refactor `144e974c` · `--fast`처럼 표 승인 뒤 자동 (지은 12/08)
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-08)
 
