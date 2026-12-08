@@ -70,7 +70,7 @@ function load(target) {
 watch(
   conditionKey,
   () => {
-    if (route.name !== 'posts') return // 다른 화면으로 떠나는 중
+    if (route.name !== 'posts' || route.query.tab === 'reviews') return // 다른 화면으로 떠나는 중
     retrying.value = false
     load(condition.value)
   },
@@ -82,7 +82,7 @@ watch(
 watch(
   conditionKey,
   () => {
-    if (route.name !== 'posts') return // 다른 화면으로 떠나는 중
+    if (route.name !== 'posts' || route.query.tab === 'reviews') return // 다른 화면으로 떠나는 중
     keyword.value = condition.value.keyword ?? ''
   },
   { immediate: true },
