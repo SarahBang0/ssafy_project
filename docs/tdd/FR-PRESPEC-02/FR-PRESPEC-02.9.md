@@ -1,6 +1,6 @@
 # FR-PRESPEC-02.9 규격서를 일부만 읽으면 `docNotice` 안내, 실패 문서는 다시 받기
 
-이슈 #998 · PR (미정, 요구사항 브랜치 docs/req-prespec-02-partial 위에 쌓음) · 수용 기준 [PRESPEC.md 「FR-PRESPEC-02.9」](../../requirements/PRESPEC.md) · Red `6b6dd8d6` / Green `6a5fecbc` · 02.9·02.10 케이스 표를 한 번에 승인
+이슈 #998 · PR #1002 (#1001 위에 쌓음) · 수용 기준 [PRESPEC.md 「FR-PRESPEC-02.9」](../../requirements/PRESPEC.md) · Red `6b6dd8d6` / Green `6a5fecbc` · 02.9·02.10 케이스 표를 한 번에 승인
 
 ## 빈틈 질문 (2026-12-08 `/req` 때 함께 정함, 정한 것 12~15)
 
