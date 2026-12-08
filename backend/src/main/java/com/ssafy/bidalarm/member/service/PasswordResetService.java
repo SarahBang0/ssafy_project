@@ -54,7 +54,11 @@ public class PasswordResetService {
     }
     if ("ACTIVE".equals(member.status())) {
       try {
-        mailer.send(member.email(), token);
+        if (member.passwordHash() == null) {
+          mailer.sendGoogleGuide(member.email());
+        } else {
+          mailer.send(member.email(), token);
+        }
       } catch (BusinessException e) {
         tokenService.delete(token);
         throw e;
