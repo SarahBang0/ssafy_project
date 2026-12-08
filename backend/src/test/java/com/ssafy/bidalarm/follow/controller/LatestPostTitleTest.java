@@ -239,7 +239,7 @@ class LatestPostTitleTest {
 
     // When
     JsonNode mine = items("/api/me/followers", access(1, A));
-    JsonNode expected = companyFollowers();
+    JsonNode expected = items("/api/companies/" + A + "/followers", access(1, A));
 
     // Then
     assertThat(line(mine, C).path("latestPostTitle").asText()).isEqualTo("C의 글");

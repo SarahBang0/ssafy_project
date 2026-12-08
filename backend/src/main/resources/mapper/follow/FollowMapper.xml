@@ -93,7 +93,12 @@
              </when>
              <otherwise>FALSE</otherwise>
            </choose> AS following,
-           MIN(f.created_at) AS followedAt
+           MIN(f.created_at) AS followedAt,
+           (SELECT lp.title FROM post lp
+            JOIN member lm ON lm.id = lp.member_id
+            WHERE lm.company_id = c.id AND lm.status = 'ACTIVE'
+            ORDER BY lp.created_at DESC, lp.id DESC
+            LIMIT 1) AS latestPostTitle
     FROM follow f
     JOIN member m ON m.id = f.member_id AND m.status = 'ACTIVE'
     JOIN company c ON c.id = m.company_id
@@ -107,19 +112,25 @@
     LIMIT #{limit} OFFSET #{offset}
   </select>
 
+  <sql id="hasActiveMemberOfC">
+    EXISTS (SELECT 1 FROM member am WHERE am.company_id = c.id AND am.status = 'ACTIVE')
+  </sql>
+
   <select id="findMyFollowing" resultType="com.ssafy.bidalarm.follow.dto.CompanyFollowerItem">
     SELECT c.id AS companyId,
-           CASE WHEN EXISTS (SELECT 1 FROM member am
-                             WHERE am.company_id = c.id AND am.status = 'ACTIVE')
+           CASE WHEN <include refid="hasActiveMemberOfC"/>
                 THEN c.name ELSE '탈퇴한 회사' END AS companyName,
-           CASE WHEN EXISTS (SELECT 1 FROM member am
-                             WHERE am.company_id = c.id AND am.status = 'ACTIVE')
+           CASE WHEN <include refid="hasActiveMemberOfC"/>
                 THEN c.industry ELSE NULL END AS industry,
-           CASE WHEN EXISTS (SELECT 1 FROM member am
-                             WHERE am.company_id = c.id AND am.status = 'ACTIVE')
+           CASE WHEN <include refid="hasActiveMemberOfC"/>
                 THEN c.region ELSE NULL END AS regionName,
            TRUE AS following,
-           f.created_at AS followedAt
+           f.created_at AS followedAt,
+           (SELECT lp.title FROM post lp
+            JOIN member lm ON lm.id = lp.member_id
+            WHERE lm.company_id = c.id AND lm.status = 'ACTIVE'
+            ORDER BY lp.created_at DESC, lp.id DESC
+            LIMIT 1) AS latestPostTitle
     FROM follow f
     JOIN company c ON c.id = f.company_id
     WHERE f.member_id = #{memberId}

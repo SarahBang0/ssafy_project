@@ -9,4 +9,5 @@ public record CompanyFollowerItem(
     String industry,
     String regionName,
     boolean following,
-    LocalDateTime followedAt) {}
+    LocalDateTime followedAt,
+    String latestPostTitle) {}
