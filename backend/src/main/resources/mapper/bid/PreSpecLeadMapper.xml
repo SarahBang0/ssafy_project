@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.bid.mapper.PreSpecLeadMapper">
+
+  <select id="findFirstNotice" resultType="com.ssafy.bidalarm.bid.domain.FirstNoticeRaw">
+    SELECT raw_json AS rawJson, noticed_at AS noticedAt
+    FROM bid_notice
+    WHERE bid_no = #{bidNo} AND bid_ord = '000'
+  </select>
+
+  <select id="findPreSpec" resultType="com.ssafy.bidalarm.bid.domain.PreSpecRegistered">
+    SELECT pre_spec_no AS preSpecNo, registered_at AS registeredAt
+    FROM pre_spec
+    WHERE pre_spec_no = #{preSpecNo}
+  </select>
+</mapper>

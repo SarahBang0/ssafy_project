@@ -37,7 +37,8 @@ class BidDetailAgencyCodeTest {
         new BidDetailService(
             new BidNoticeFinder(mapper),
             mock(BidAttachmentReader.class),
-            mock(com.ssafy.bidalarm.bid.mapper.CollectLogMapper.class));
+            mock(com.ssafy.bidalarm.bid.mapper.CollectLogMapper.class),
+            mock(PreSpecLeadMapper.class));
   }
 
   private void insertWithCode(String bidNo, String bidOrd, String code) {

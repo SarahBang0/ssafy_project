@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.notification.mapper.CommentNotifyMapper">
+
+  <resultMap id="target" type="com.ssafy.bidalarm.notification.dto.NewNotification">
+    <constructor>
+      <arg column="member_id" javaType="_long"/>
+      <arg column="type" javaType="string"/>
+      <arg column="target_key" javaType="string"/>
+      <arg column="link_id" javaType="string"/>
+    </constructor>
+  </resultMap>
+
+  <!-- FR-NOTI-01.5 (정한 것 9): 글쓴이가 ACTIVE이고 댓글 쓴 사람이 아니면 한 행 -->
+  <select id="findTargets" resultMap="target">
+    SELECT m.id AS member_id, 'COMMENT_NEW' AS type,
+           CONCAT('', #{commentId}) AS target_key, CONCAT('', p.id) AS link_id
+    FROM post p
+    JOIN member m ON m.id = p.member_id AND m.status = 'ACTIVE'
+    WHERE p.id = #{postId}
+      AND p.member_id &lt;&gt; #{writerId}
+  </select>
+</mapper>

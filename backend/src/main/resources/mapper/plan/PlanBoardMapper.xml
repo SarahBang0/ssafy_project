@@ -36,6 +36,7 @@
       JOIN pre_spec ps ON ps.pre_spec_no = w.pre_spec_no
       LEFT JOIN bid_notice bn ON 1 = 0
       WHERE w.company_id = #{companyId}
+        AND w.bid_no IS NULL -- FR-DATA-10.4: 본공고가 연결된 찜은 공고 갈래에서만
         AND w.gave_up_at IS NULL
     ) t
     LEFT JOIN (

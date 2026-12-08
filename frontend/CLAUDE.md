@@ -19,6 +19,7 @@
   Vuetify 컴포넌트는 자동 import라 따로 import하지 않는다 (`vite-plugin-vuetify`).
   단, `<component :is>`로 고를 때는 `'v-row'` 같은 글자가 앱에서 풀리지 않으므로 `VRow`처럼 `vuetify/components`에서 직접 import한다 (동작만 보는 테스트는 그대로 통과하므로 배치를 보는 테스트를 하나 둔다, FR-MATCH-01.22).
 - 글꼴·Vuetify SASS 변수는 `src/styles/settings.scss` 한 곳에서 바꾼다 (D-69). 화면·컴포넌트에 `font-family`를 따로 적지 않는다.
+- 색은 `src/styles/tokens.css`의 CSS 변수만 쓰고 hex·rgb를 직접 적지 않는다. 여러 화면이 쓰는 부품은 `components/ui/`에 `Ui` 접두사로 둔다 (D-91).
 
 ## 규칙
 - API 호출은 `api/` 모듈에서만 한다. 컴포넌트에서 Axios를 직접 부르지 않는다.
