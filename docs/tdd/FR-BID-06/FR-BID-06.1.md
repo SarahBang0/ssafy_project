@@ -1,6 +1,6 @@
 # FR-BID-06.1 지역 판정 (순수 로직)
 
-이슈 #827 · PR (미정) · 수용 기준 [BID.md 「FR-BID-06.1」](../../requirements/BID.md) · 커밋 Red `6746cc53` / Green `ae2ee837` · `--fast` (지은 12/08 「NOTI-01.2·01.7 뒤 BID-06까지 빠른 모드로 끝까지, 표 승인 없이, PR은 마지막에 한 번에」)
+이슈 #827 · PR #935 · 수용 기준 [BID.md 「FR-BID-06.1」](../../requirements/BID.md) · 커밋 Red `6746cc53` / Green `ae2ee837` · `--fast` (지은 12/08 「NOTI-01.2·01.7 뒤 BID-06까지 빠른 모드로 끝까지, 표 승인 없이, PR은 마지막에 한 번에」)
 
 ## 빈틈 질문
 
