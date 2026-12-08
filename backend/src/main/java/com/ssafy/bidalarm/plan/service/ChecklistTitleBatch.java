@@ -28,14 +28,20 @@ public record ChecklistTitleBatch(List<String> titles, int skippedInRequest) {
     Set<String> unique = new LinkedHashSet<>();
     int skipped = 0;
     for (JsonNode element : titlesNode) {
-      String cleaned = element.asText().strip();
-      if (cleaned.isEmpty() || cleaned.codePointCount(0, cleaned.length()) > MAX_TITLE_LENGTH) {
-        throw new BusinessException(ErrorCode.INVALID_INPUT);
-      }
+      String cleaned = cleanTitle(element.asText());
       if (!unique.add(cleaned)) {
         skipped++;
       }
     }
     return new ChecklistTitleBatch(List.copyOf(unique), skipped);
+  }
+
+  /** 제목 정리·검사. 비거나 100자(코드포인트) 초과면 400. */
+  static String cleanTitle(String raw) {
+    String cleaned = raw.strip();
+    if (cleaned.isEmpty() || cleaned.codePointCount(0, cleaned.length()) > MAX_TITLE_LENGTH) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT);
+    }
+    return cleaned;
   }
 }

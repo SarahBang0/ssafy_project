@@ -20,8 +20,6 @@ import org.springframework.stereotype.Service;
 @Service
 public class ChecklistService {
 
-  private static final int MAX_TITLE_LENGTH = 100;
-
   private final ChecklistMapper checklistMapper;
 
   public ChecklistService(ChecklistMapper checklistMapper) {
@@ -53,22 +51,23 @@ public class ChecklistService {
   }
 
   /** 공고 찜에 항목 여러 개 추가. FR-PLAN-06.2 */
-  public ChecklistBatchResponse addBatchToBid(AuthMember member, String bidNo, JsonNode titles) {
+  public ChecklistBatchResponse addBatchToBid(
+      AuthMember authMember, String bidNo, JsonNode titles) {
     ChecklistTitleBatch batch = ChecklistTitleBatch.from(titles);
-    Long watchId = checklistMapper.findWatchIdByBid(member.companyId(), bidNo);
-    return addBatch(member, watchId, batch);
+    Long watchId = checklistMapper.findWatchIdByBid(authMember.companyId(), bidNo);
+    return addBatch(authMember, watchId, batch);
   }
 
   /** 사전규격 찜에 항목 여러 개 추가. FR-PLAN-06.2 */
   public ChecklistBatchResponse addBatchToPreSpec(
-      AuthMember member, String preSpecNo, JsonNode titles) {
+      AuthMember authMember, String preSpecNo, JsonNode titles) {
     ChecklistTitleBatch batch = ChecklistTitleBatch.from(titles);
-    Long watchId = checklistMapper.findWatchIdByPreSpec(member.companyId(), preSpecNo);
-    return addBatch(member, watchId, batch);
+    Long watchId = checklistMapper.findWatchIdByPreSpec(authMember.companyId(), preSpecNo);
+    return addBatch(authMember, watchId, batch);
   }
 
   private ChecklistBatchResponse addBatch(
-      AuthMember member, Long watchId, ChecklistTitleBatch batch) {
+      AuthMember authMember, Long watchId, ChecklistTitleBatch batch) {
     if (watchId == null) {
       throw new BusinessException(ErrorCode.WATCH_NOT_FOUND);
     }
@@ -78,7 +77,7 @@ public class ChecklistService {
     if (toAdd.isEmpty()) {
       return new ChecklistBatchResponse(0, skipped, List.of());
     }
-    if (checklistMapper.insertItems(watchId, member.companyId(), toAdd) == 0) {
+    if (checklistMapper.insertItems(watchId, authMember.companyId(), toAdd) == 0) {
       throw new BusinessException(ErrorCode.WATCH_NOT_FOUND);
     }
     // 방금 넣은 제목만 새 항목이다 (기존 제목은 toAdd에서 빠졌다). findItems가 sort_order 순이라 넣은 순서가 된다.
@@ -97,7 +96,7 @@ public class ChecklistService {
     if (request == null || !request.hasValidFields()) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
-    String title = request.title() == null ? null : cleanTitle(request.title());
+    String title = request.title() == null ? null : ChecklistTitleBatch.cleanTitle(request.title());
     Boolean done = request.done();
     checklistMapper.updateItem(itemId, authMember.companyId(), title, done);
     // 없는 항목·다른 회사·방금 지워진 항목은 모두 다시 읽으면 없다
@@ -120,14 +119,6 @@ public class ChecklistService {
     if (request == null || !request.hasTextTitle()) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
-    return cleanTitle(request.text());
-  }
-
-  private String cleanTitle(String raw) {
-    String cleaned = raw.strip();
-    if (cleaned.isEmpty() || cleaned.codePointCount(0, cleaned.length()) > MAX_TITLE_LENGTH) {
-      throw new BusinessException(ErrorCode.INVALID_INPUT);
-    }
-    return cleaned;
+    return ChecklistTitleBatch.cleanTitle(request.text());
   }
 }
