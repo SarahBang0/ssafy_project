@@ -215,7 +215,8 @@ const hasAiRows = computed(() => rows.value.some((row) => row.ai))
   padding: 18px 20px;
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
-  font-size: 0.875rem;
+  background: var(--white);
+  font-size: var(--fs-small);
 }
 
 .qualification__box--summary {
@@ -223,7 +224,7 @@ const hasAiRows = computed(() => rows.value.some((row) => row.ai))
 }
 
 .qualification__overall {
-  font-size: 1.5rem;
+  font-size: var(--fs-page-title);
 }
 
 .qualification__canceled {

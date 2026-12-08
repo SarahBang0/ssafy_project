@@ -136,7 +136,7 @@ const collectedText = computed(() => formatCollectedAt(body.value?.collectedAt))
   padding: 10px 14px;
   border-radius: var(--radius-sm);
   background: var(--warn-bg);
-  font-size: 0.875rem;
+  font-size: var(--fs-small);
   font-weight: 700;
 }
 
@@ -145,7 +145,7 @@ const collectedText = computed(() => formatCollectedAt(body.value?.collectedAt))
   flex-wrap: wrap;
   gap: 4px 16px;
   padding: 12px 10px;
-  font-size: 0.875rem;
+  font-size: var(--fs-small);
 }
 
 .bid-changes__text {
