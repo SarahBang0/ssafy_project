@@ -147,7 +147,10 @@ class MyFollowersTest {
   // 2
   @Test
   void sort와_size가_01_12와_같게_넘겨진다() throws Exception {
-    // Given
+    // Given C의 팔로우를 늦춰 최신순 첫 줄(C)과 이름순 첫 줄(가설비 D)이 다르게 한다 (#987 예진 리뷰 참고 1)
+    jdbc.update(
+        "UPDATE follow SET created_at = '2026-12-03 12:00:00' WHERE member_id = 3 AND company_id = ?",
+        A);
     String token = access(1, A);
 
     // When
@@ -158,6 +161,7 @@ class MyFollowersTest {
     // Then
     mine.andExpect(status().isOk());
     assertThat(expected.path("items").size()).isEqualTo(1);
+    assertThat(data(mine).path("items").get(0).path("companyId").asLong()).isEqualTo(D);
     assertThat(data(mine)).isEqualTo(expected);
   }
 
