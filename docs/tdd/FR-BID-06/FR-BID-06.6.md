@@ -1,6 +1,6 @@
 # FR-BID-06.6 AI 서버 `POST /qualification` (Python)
 
-이슈 #832 · PR (미정) · 수용 기준 [BID.md 「FR-BID-06.6」](../../requirements/BID.md) · 커밋 ① Red `de7de1ef` / Green `d20d52b3` · ② Red `e5279c9f` / Green `f222cb42` · `--fast` (지은 12/08). Python만이라 `develop`에서 바로 만듦 (06.1~06.5 위에 쌓지 않음).
+이슈 #832 · PR #943 · 수용 기준 [BID.md 「FR-BID-06.6」](../../requirements/BID.md) · 커밋 ① Red `de7de1ef` / Green `d20d52b3` · ② Red `e5279c9f` / Green `f222cb42` · `--fast` (지은 12/08). Python만이라 `develop`에서 바로 만듦 (06.1~06.5 위에 쌓지 않음).
 
 ## 빈틈 질문
 
