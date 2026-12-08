@@ -12,6 +12,7 @@ CHUNK_CFG = {"size": 1000, "overlap": 200, "split_by_page": True}
 RETRIEVE_CFG = {"bid_doc_k": 5, "search_type": "hybrid", "hybrid_fetch_k": 20, "rrf_k": 60,
                 "mmr_fetch_k": 20, "mmr_lambda": 0.5}
 
+QUALIFICATION_QUERY = "입찰참가자격 기업 규모 중소기업 직접생산확인 참가 자격 요건"
 DOWNLOAD_TIMEOUT_SEC = 60
 DOWNLOAD_RETRIES = 3
 DOWNLOAD_MIN_INTERVAL_SEC = 0.3

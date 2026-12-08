@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 
 import DdayChip from '@/components/DdayChip.vue'
+import UiChangedBadge from '@/components/ui/UiChangedBadge.vue'
 import WatchMemoLine from '@/components/watch/WatchMemoLine.vue'
 import { formatDeadline, formatOpinionDeadline } from '@/utils/dateText'
 import { formatPrice } from '@/utils/moneyText'
@@ -17,6 +18,8 @@ const props = defineProps({
   unwatchError: { type: String, default: '' },
   // FR-MYPAGE-01.2 읽기 전용(입찰 관리 요약). true면 「♥ 찜 해제」·메모 수정을 숨기고, 메모는 있을 때만 「메모: …」 글로 보인다.
   readonly: { type: Boolean, default: false },
+  // FR-BID-05.7 변경 내역이 있는 공고면 true. 제목 옆에 「변경됨」 배지가 붙는다 (공고만, 사전규격은 늘 false).
+  changed: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['unwatch', 'memo-saved', 'watch-gone'])
@@ -90,14 +93,17 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
       />
     </div>
 
-    <h3 class="text-subtitle-1 font-weight-bold text-break">
-      <router-link v-if="isBid" :to="`/bids/${target.bidNoticeNo}`" class="watch-card__link">{{
-        target.title
-      }}</router-link>
-      <router-link v-else :to="`/pre-specs/${target.preSpecNo}`" class="watch-card__link"
-        >{{ target.title }} (사전규격)</router-link
-      >
-    </h3>
+    <div class="d-flex align-start ga-2">
+      <h3 class="text-subtitle-1 font-weight-bold text-break">
+        <router-link v-if="isBid" :to="`/bids/${target.bidNoticeNo}`" class="watch-card__link">{{
+          target.title
+        }}</router-link>
+        <router-link v-else :to="`/pre-specs/${target.preSpecNo}`" class="watch-card__link"
+          >{{ target.title }} (사전규격)</router-link
+        >
+      </h3>
+      <UiChangedBadge v-if="isBid && changed" :bid-no="target.bidNoticeNo" />
+    </div>
 
     <p data-testid="watch-info" class="text-body-2 text-medium-emphasis mt-1 text-break">
       {{ infoLine }}

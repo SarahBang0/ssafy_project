@@ -1,0 +1,86 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createMemoryHistory, createRouter } from 'vue-router'
+
+import { getHome } from '@/api/home'
+import { useAuthStore } from '@/stores/auth'
+import HomeView from '@/views/HomeView.vue'
+
+// 할 일 카드의 숫자 API는 이 파일에서 보지 않는다 (FR-BID-01.13 테스트가 본다). 늘 실패로 두어 기본 설명만 나온다.
+vi.mock('@/api/plans', () => ({ getBoard: vi.fn(() => Promise.reject(new Error('mock'))) }))
+vi.mock('@/api/recommended', () => ({
+  getRecommendedBids: vi.fn(() => Promise.reject(new Error('mock'))),
+}))
+// AI 상자의 찜 목록도 늘 실패로 둔다 (FR-AI-01.14 테스트가 본다).
+vi.mock('@/api/watches', async (importOriginal) => ({
+  ...(await importOriginal()),
+  getWatches: vi.fn(() => Promise.reject(new Error('mock'))),
+}))
+
+vi.mock('@/api/home')
+
+// FR-BID-01.12 로그인 메인: 로그인 회원은 첫 영역 대신 로그인 메인, 그 아래 두 구역은 그대로 (수용 기준 1·3)
+
+const HOME = {
+  collectedAt: '2026-12-08T10:00:00+09:00',
+  closingSoon: { totalCount: 0, items: [] },
+  today: { totalCount: 5, items: [] },
+}
+
+let wrapper
+
+beforeEach(() => {
+  vi.mocked(getHome).mockReset().mockResolvedValue(HOME)
+})
+
+afterEach(() => {
+  wrapper?.unmount()
+  wrapper = undefined
+})
+
+async function mountHome() {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/:pathMatch(.*)*', component: { template: '<div />' } }],
+  })
+  await router.push('/')
+  wrapper = mount(HomeView, { global: { plugins: [router] } })
+  await flushPromises()
+  return wrapper
+}
+
+const hasMain = (w) => w.find('[data-testid="home-main"]').exists()
+const hasHeroTitle = (w) => w.text().includes('오늘 올라온 공공입찰 공고를 한눈에')
+const hasSections = (w) =>
+  w.find('.home-sections__closing').exists() && w.find('.home-sections__today').exists()
+
+describe('HomeView 로그인 메인 (FR-BID-01.12)', () => {
+  it('[1] 로그인 회원은 로그인 메인이 보이고 비로그인 첫 영역은 없으며, 두 구역은 그대로 있다', async () => {
+    useAuthStore().setLogin({ accessToken: 'a', member: { id: 1, name: '홍길동' } })
+    const w = await mountHome()
+
+    expect(hasMain(w)).toBe(true)
+    expect(hasHeroTitle(w)).toBe(false)
+    expect(hasSections(w)).toBe(true)
+  })
+
+  it('[3] 비로그인은 지금 홈 첫 영역 그대로이고 로그인 메인이 없다', async () => {
+    const w = await mountHome()
+
+    expect(hasMain(w)).toBe(false)
+    expect(hasHeroTitle(w)).toBe(true)
+    expect(hasSections(w)).toBe(true)
+  })
+
+  it('[3] 로그아웃하면 그 자리에서 비로그인 첫 영역으로 바뀐다', async () => {
+    const auth = useAuthStore()
+    auth.setLogin({ accessToken: 'a', member: { id: 1, name: '홍길동' } })
+    const w = await mountHome()
+
+    auth.clear()
+    await flushPromises()
+
+    expect(hasMain(w)).toBe(false)
+    expect(hasHeroTitle(w)).toBe(true)
+  })
+})

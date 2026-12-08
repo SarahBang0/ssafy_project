@@ -10,6 +10,7 @@ import PreSpecLinkedBanner from '@/components/watch/PreSpecLinkedBanner.vue'
 import WatchCard from '@/components/watch/WatchCard.vue'
 import { undoGiveUp } from '@/api/plans'
 import { unwatchBid, unwatchPreSpec } from '@/api/watches'
+import { useChangedBids } from '@/composables/useChangedBids'
 import { useWatchList } from '@/composables/useWatchList'
 import { formatCollectedAt } from '@/utils/dateText'
 import { undoGiveUpFailureMessage } from '@/utils/watchMessage'
@@ -21,6 +22,11 @@ import { undoGiveUpFailureMessage } from '@/utils/watchMessage'
 const route = useRoute()
 const router = useRouter()
 const { loading, error, items, totalCount, page, size, collectedAt, load, retry } = useWatchList()
+
+// FR-BID-05.7 「변경됨」: 이 쪽의 찜한 공고 번호로 한 번 묻는다. 찜한 사전규격은 묻지 않는다.
+const changedBids = useChangedBids(() =>
+  items.value.filter((item) => item.targetType === 'BID').map((item) => item.bid),
+)
 
 const SKELETON_COUNT = 4 // 검색 결과(SearchResultList)와 같은 개수
 
@@ -169,6 +175,7 @@ function goPage(next) {
           <WatchCard
             :item="item"
             :now="now"
+            :changed="item.targetType === 'BID' && changedBids.has(item.bid?.bidNoticeNo)"
             :busy="Boolean(busyIds[item.watchId])"
             :unwatch-error="unwatchErrors[item.watchId] ?? ''"
             @unwatch="askUnwatch"

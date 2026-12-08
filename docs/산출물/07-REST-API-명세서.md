@@ -269,6 +269,28 @@
 
 - `collectedAt`은 공고 목록의 기준 시각과 달리 **제한(지역·면허) 수집**의 마지막 성공 끝 시각이다. 화면은 이 시각 기준이라고 표시한다.
 
+### 자격 설명 만들기 `POST /api/bids/{bidNo}/qualification/explain` (BID-06.7)
+
+로그인 필요(Access 토큰). 요청 본문은 없다. 이 공고의 참가 자격을 내 회사 정보와 비교해 근거와 함께 설명하는 AI 질문(`task=QUALIFICATION`)을 접수하고 202를 돌려준다. 처리 결과는 작업자(06.8)가 채운다. 저장본 확인은 없다.
+
+확인 순서: 401 → 400 → 404 → 진행 중 질문 있으면 429 → 접수 202.
+
+| 상태 | 언제 | `data` |
+|---|---|---|
+| 202 | 새로 접수함 | `{ questionId: number, status: "PENDING" }` |
+| 400 `INVALID_INPUT` | 번호가 비었거나 정리 후 20자 초과 | - |
+| 401 `UNAUTHORIZED` | 토큰 없음·탈퇴 회원 | - |
+| 404 `BID_NOT_FOUND` | 없는 공고번호 | - |
+| 429 `AI_QUESTION_IN_PROGRESS` | 이 회원의 AI 질문이 진행 중 | `error.details.questionId` |
+
+- 결과는 내 질문 조회(`GET /api/ai/questions/{questionId}`, AI-01.9)로 본다.
+- 경로 값은 GET 자격 검사와 같이 앞뒤 공백을 지우고 대문자로 바꿔 최신 차수로 찾고, 질문 행의 `target_no`에는 DB 번호를 저장한다.
+- 질문 문구는 고정: "이 공고의 참가 자격을 우리 회사 정보와 비교해 근거와 함께 설명해 줘."
+
+```json
+{ "success": true, "data": { "questionId": 12, "status": "PENDING" }, "error": null }
+```
+
 ### 사전규격 카드 `PreSpecSummary` (맞춤 사전규격 `items`, D-27)
 
 | 필드 | 타입 | 뜻 (원천 필드) |
@@ -402,15 +424,18 @@
 | `businessNo` | string \| null | 사업자번호 (선택). 숫자 10자리 (예: `1234567890`). 하이픈을 넣어 보내도 빼고 저장한다. 화면이 하이픈을 붙여 보여 준다 |
 | `region` | string \| null | 소재 지역 (선택). 「시·도」 또는 「시·도 시·군·구」(공백 한 칸), 조달청 참가가능지역(`prtcptPsblRgnNm`) 표기 그대로 (예: `경기도`, `경기도 수원시`). 선택지는 아래 「지역 목록」 |
 | `industry` | string \| null | 업종 (선택, 화면 표시용 글, 100자까지) |
+| `scale` | string \| null | 기업 규모 (선택, FR-BID-06.5). `SMALL`(소기업)·`SME`(중소기업)·`MIDDLE`(중견기업)·`LARGE`(대기업) 중 하나 (디자인 시안 v1, 12/08). 대소문자·앞뒤 공백까지 정확히 맞아야 한다. `null`은 아직 안 정함 |
+| `directProduction` | boolean \| null | 직접생산확인 여부 (선택, FR-BID-06.5). `true`·`false` JSON 불리언만. `null`은 아직 안 정함 |
+| `directProductionItems` | string \| null | 직접생산 품목 (선택, FR-BID-06.5, 12/08). 글 하나에 여러 품목을 적는다 (예: `소프트웨어 개발, 정보시스템 유지관리`). 앞뒤 공백을 빼고 200자까지, 빈 글은 `null`. `directProduction`과 따로 저장한다 |
 | `licenses` | `{ code, name }[]` | 보유 면허 (20개까지, 저장한 순서). 조달청 면허제한(`lcnsLmtNm` "이름/코드")과 같은 숫자 4자리 코드 (예: `0036`). 선택지는 아래 「면허 검색」 |
 
 PUT 요청은 `id`를 뺀 같은 모양. 대표만 수정할 수 있고 구성원은 403 (D-08). 수정 버튼을 보일지는 로그인·내 정보 응답의 역할로 정한다 (USER-02·05).
-- PUT은 전체 교체이고 성공하면 200 + GET과 같은 모양(저장된 값). 빠진 칸과 빈 글은 `null`, 빠진 `licenses`는 `[]`. `name`은 꼭 있어야 한다. 면허는 `code`만 쓰고 `name`은 서버 목록의 이름으로 저장한다.
+- PUT은 전체 교체이고 성공하면 200 + GET과 같은 모양(저장된 값). `scale`·`directProduction`·`directProductionItems`는 응답에 늘 있고(`null`일 수 있음) 요청에서 빠지거나 `null`이면 `null`로 저장된다. 빠진 칸과 빈 글은 `null`, 빠진 `licenses`는 `[]`. `name`은 꼭 있어야 한다. 면허는 `code`만 쓰고 `name`은 서버 목록의 이름으로 저장한다.
 - 회사명을 바꾸면 내 정보·로그인 응답의 `companyName`도 바뀐다 (헤더 회사명은 화면이 새로 읽는다).
 - 에러 (검사 순서대로 첫 하나, USER.md FR-USER-03 정한 것 9번):
   - 401 `UNAUTHORIZED`: Access 없음·만료, 탈퇴한 회원
   - 403 `FORBIDDEN` 「대표만 수정할 수 있어요」: 구성원의 PUT (값이 틀리거나 본문이 없어도 403. JSON 깨짐·형식 오류는 누구든 400)
-  - 400 `INVALID_INPUT`: 「회사명은 1~100자로 입력해 주세요」 → 「사업자번호는 숫자 10자리로 입력해 주세요」 → 「소재 지역은 목록에서 골라 주세요」 → 「업종은 100자까지 입력할 수 있어요」 → 「면허는 목록에서 골라 주세요」 → 「보유 면허는 20개까지 넣을 수 있어요」. 동시에 저장해 면허가 겹치면 「같은 면허가 들어 있어요」
+  - 400 `INVALID_INPUT`: 「회사명은 1~100자로 입력해 주세요」 → 「사업자번호는 숫자 10자리로 입력해 주세요」 → 「소재 지역은 목록에서 골라 주세요」 → 「업종은 100자까지 입력할 수 있어요」 → 「기업 규모는 목록에서 골라 주세요」(목록 밖 값·문자열 아님) → 「직접생산 여부는 예·아니오로 골라 주세요」(불리언 아님. `"true"`·`1`도 400, JSON 깨짐 아님) → 「직접생산 품목은 200자까지 입력할 수 있어요」 → 「면허는 목록에서 골라 주세요」 → 「보유 면허는 20개까지 넣을 수 있어요」. 동시에 저장해 면허가 겹치면 「같은 면허가 들어 있어요」
 
 ### 지역 목록 `GET /api/regions` (USER-03, D-68)
 
@@ -895,6 +920,7 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 | 변경 내역 | GET | `/api/bids/{bidNo}/changes` | — | BID-05 |
 | 「변경됨」 따로 묻기 | GET | `/api/bids/changed?bidNos=` | — | BID-05 |
 | 자격 검사 | GET | `/api/bids/{bidNo}/qualification` | ✅ | BID-06 |
+| 자격 설명 만들기 (「자격 설명 만들기」 절) | POST | `/api/bids/{bidNo}/qualification/explain` | ✅ | BID-06 |
 | 지원 가능 판정 ✏️ | (정할 것) | | ✅ | BID-06 |
 | 알림 목록 | GET | `/api/notifications?page=&size=` | ✅ | NOTI-02 |
 | 안 읽은 수 | GET | `/api/notifications/unread-count` | ✅ | NOTI-02 |
@@ -995,6 +1021,7 @@ Access 필요 (FR-AI-01.9).
 - `status`가 `DONE`이 아니면 `answer`·`citations`·`notice`·`docNotice`·`canceled`·`collectedAt`·`answeredAt`은 `null`이다. `FAILED`면 `errorCode`와 화면에 보일 `errorMessage`가 있다.
 - `canceled`는 공고(`BID`)일 때만 `true`/`false`, 사전규격이면 `null`이다.
 - 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 남의 질문·없는 번호(`0`·`-1` 포함)·접수 뒤 168시간 이상 지난 질문 404 `AI_QUESTION_NOT_FOUND`(행이 남아 있어도 시간으로 판정), 번호가 숫자가 아니거나 Long을 넘음 400 `INVALID_INPUT`.
+- `items`(FR-BID-06.8): `task=QUALIFICATION`이고 `DONE`이면 요건 배열 `[{ name, requirement, companyValue, status, citations }]`(`citations`는 근거 번호 배열), 그 밖에는 `null`이다. 이때 `answer`·`sections`는 `null`이고 `citations`·`notice`·`docNotice`는 다른 task와 같은 모양이다.
 - 폴링은 2초마다 한다 (접수 절).
 
 ## 할 일

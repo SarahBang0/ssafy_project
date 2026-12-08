@@ -2,6 +2,8 @@ package com.ssafy.bidalarm.ai.worker;
 
 import com.ssafy.bidalarm.ai.client.AiClient;
 import com.ssafy.bidalarm.ai.mapper.AiQuestionMapper;
+import com.ssafy.bidalarm.bid.service.BidQualificationService;
+import com.ssafy.bidalarm.company.service.CompanyProfileService;
 import com.ssafy.bidalarm.prespec.mapper.PreSpecChecklistMapper;
 import java.time.Clock;
 import java.util.concurrent.ExecutorService;
@@ -41,7 +43,9 @@ public class AiQuestionWorkerConfig {
       ExecutorService aiQuestionExecutor,
       AiQuestionRecovery recovery,
       PreSpecChecklistMapper checklistMapper,
-      PlatformTransactionManager transactionManager) {
+      PlatformTransactionManager transactionManager,
+      CompanyProfileService profileService,
+      BidQualificationService qualificationService) {
     return aiQuestionWorker(
         aiClient,
         mapper,
@@ -49,7 +53,9 @@ public class AiQuestionWorkerConfig {
         aiQuestionExecutor,
         recovery,
         checklistMapper,
-        new TransactionTemplate(transactionManager));
+        new TransactionTemplate(transactionManager),
+        profileService,
+        qualificationService);
   }
 
   /** 복구만 돌리고 질문 CHAT 전용 작업자를 만든다 (FR-AI-01.12 복구 테스트가 쓰는 모양). */
@@ -59,7 +65,8 @@ public class AiQuestionWorkerConfig {
       Clock clock,
       ExecutorService aiQuestionExecutor,
       AiQuestionRecovery recovery) {
-    return aiQuestionWorker(aiClient, mapper, clock, aiQuestionExecutor, recovery, null, null);
+    return aiQuestionWorker(
+        aiClient, mapper, clock, aiQuestionExecutor, recovery, null, null, null, null);
   }
 
   private AiQuestionWorker aiQuestionWorker(
@@ -69,7 +76,9 @@ public class AiQuestionWorkerConfig {
       ExecutorService aiQuestionExecutor,
       AiQuestionRecovery recovery,
       PreSpecChecklistMapper checklistMapper,
-      TransactionTemplate transactionTemplate) {
+      TransactionTemplate transactionTemplate,
+      CompanyProfileService profileService,
+      BidQualificationService qualificationService) {
     try {
       recovery.recover();
     } catch (RuntimeException e) {
@@ -78,7 +87,14 @@ public class AiQuestionWorkerConfig {
     return checklistMapper == null
         ? new AiQuestionWorker(aiClient, mapper, clock, aiQuestionExecutor)
         : new AiQuestionWorker(
-            aiClient, mapper, clock, aiQuestionExecutor, checklistMapper, transactionTemplate);
+            aiClient,
+            mapper,
+            clock,
+            aiQuestionExecutor,
+            checklistMapper,
+            transactionTemplate,
+            profileService,
+            qualificationService);
   }
 
   /** 앞 돌기가 끝난 뒤 1초 쉬고 다시 돈다. */
