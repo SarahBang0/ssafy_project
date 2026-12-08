@@ -10,6 +10,11 @@ vi.mock('@/api/plans', () => ({ getBoard: vi.fn(() => Promise.reject(new Error('
 vi.mock('@/api/recommended', () => ({
   getRecommendedBids: vi.fn(() => Promise.reject(new Error('mock'))),
 }))
+// AI 상자의 찜 목록도 늘 실패로 둔다 (FR-AI-01.14 테스트가 본다).
+vi.mock('@/api/watches', async (importOriginal) => ({
+  ...(await importOriginal()),
+  getWatches: vi.fn(() => Promise.reject(new Error('mock'))),
+}))
 
 // FR-BID-01.12 로그인 메인 틀: 인사·제목·검색 (수용 기준 1·2)
 
@@ -87,5 +92,18 @@ describe('HomeMain (FR-BID-01.12)', () => {
     await flushPromises()
 
     expect(router.currentRoute.value.fullPath).toBe('/bids')
+  })
+})
+
+describe('HomeMain AI 상자 자리 (FR-AI-01.14)', () => {
+  it('[6] 찜 목록을 못 불러도 AI 상자 안에만 안내가 있고 인사·검색·할 일 카드는 그대로다', async () => {
+    login({ id: 1, name: '홍길동', companyName: '(주)한빛소프트' })
+    const w = await mountMain()
+
+    const box = w.find('[data-testid="home-ai"]')
+    expect(box.text()).toContain('찜한 사업을 불러오지 못했습니다')
+    expect(w.find('[data-testid="home-main-greeting"]').exists()).toBe(true)
+    expect(w.find('input[aria-label="공고명 검색"]').exists()).toBe(true)
+    expect(w.findAll('[data-testid^="home-task-"]')).toHaveLength(4)
   })
 })
