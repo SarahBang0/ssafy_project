@@ -180,9 +180,10 @@ class TestGraph(unittest.TestCase):
         out = self.run_graph(llm)
         self.assertIn("공고 원문과 발주기관에 확인하세요", out["notice"])
 
-    def test_llm_failure_hidden(self):
-        out = self.run_graph(BrokenLLM())
-        self.assertEqual(out["answer"], ANSWER_FAILED)   # 예외 내용은 화면에 안 나감 (NF2004)
+    def test_llm_failure_raises(self):
+        # LLM 호출 실패를 정상 답(ANSWER_FAILED)으로 숨기지 않고 올린다 (BUG-989, AI.md 정한 것 44)
+        with self.assertRaises(Exception):
+            self.run_graph(BrokenLLM())
 
     def test_no_evidence(self):
         out = self.run_graph(FakeListChatModel(responses=["x"]), ev=[])
