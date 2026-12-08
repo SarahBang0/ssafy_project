@@ -3,7 +3,7 @@ import re
 import threading
 from pathlib import Path
 
-from app.rag import Citation, RagResult
+from app.rag import NO_CITATION_NOTICE, Citation, RagResult
 
 DOC_NOTICE = "읽을 수 있는 공고서가 없어 공고 정보만 보고 답했어요."
 
@@ -83,8 +83,63 @@ class BidAdapter:
         with self._init_lock:
             return self._bid_locks.setdefault(bid_no, threading.Lock())
 
+    def _prepare(self, target_no: str, question: str):
+        """공고 읽기 → 수집 → (bid, collector, retriever, meta 근거 포함 BoundRetriever, llm)."""
+        from bid_rag.bid_fields import normalize_bid
+        from bid_rag.item_text import build_item_text
+        from bid_rag.retriever import Evidence
+
+        target = self._reader.read_bid(target_no)  # TargetNotFound는 그대로 올린다
+        bid = normalize_bid(target.raw or {"bidNtceNo": target.bid_no})
+        bid["bid_no"] = bid["bid_no"] or target.bid_no
+        bid["title"] = bid["title"] or target.title
+        llm, collector, retriever = self._setup()
+        with self._lock_for(target_no):
+            collector.collect(target_no, bid["attachments"], question)
+        meta = Evidence(id=f"META:{target_no}", text=build_item_text(bid), scope="meta",
+                        source_type="공고 메타데이터")
+        return bid, llm, _BoundRetriever(retriever, meta)
+
     def qualify(self, bid_no: str, profile: dict, server_judgement: dict) -> dict:
-        raise NotImplementedError
+        import json
+
+        from bid_rag import config
+        from bid_rag.citations import format_evidence
+        from bid_rag.llm import call_json, load_prompt, render
+
+        bid, llm, retriever = self._prepare(bid_no, config.QUALIFICATION_QUERY)
+        evidence = retriever.retrieve(bid_no, config.QUALIFICATION_QUERY)
+        prompt = render(load_prompt("p_qualification.txt"),
+                        profile=json.dumps(profile, ensure_ascii=False),
+                        judgement=json.dumps(server_judgement, ensure_ascii=False),
+                        evidence=format_evidence(evidence))
+        reply = call_json(llm, prompt, "p_qualification")
+        raw_items = reply.get("items") if reply else None
+        if not isinstance(raw_items, list):
+            raise ValueError("invalid qualification reply")
+
+        new_no: dict[int, int] = {}
+        used = []
+        items = []
+        for raw in raw_items:
+            if not isinstance(raw, dict) or raw.get("status") not in ("MET", "NOT_MET", "UNKNOWN"):
+                raise ValueError("invalid qualification item")
+            nums = [n for n in raw.get("citations") or []
+                    if isinstance(n, int) and 1 <= n <= len(evidence)]
+            status = raw["status"] if nums else "UNKNOWN"
+            for n in nums:
+                if n not in new_no:
+                    new_no[n] = len(new_no) + 1
+                    used.append(evidence[n - 1])
+            items.append({"name": raw.get("name"), "requirement": raw.get("requirement"),
+                          "companyValue": raw.get("companyValue"), "status": status,
+                          "citations": [new_no[n] for n in nums]})
+        citations = []
+        for i, ev in enumerate(used, start=1):
+            c = _citation(ev, bid["detail_url"])
+            citations.append({"n": i, "title": c.title, "location": c.location, "url": c.url})
+        return {"items": items, "citations": citations,
+                "notice": None if citations else NO_CITATION_NOTICE, "docNotice": None}
 
     def __call__(self, target_no: str, question: str) -> RagResult:
         from bid_rag.bid_fields import normalize_bid
