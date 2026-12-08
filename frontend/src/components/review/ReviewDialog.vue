@@ -67,6 +67,8 @@ async function submit() {
       existingId.value = failure.details?.reviewId ?? null
       error.value = '이 기관에는 이미 리뷰를 쓰셨습니다'
     } else if (failure?.code === 'REVIEW_NOT_FOUND') {
+      // 고치던 리뷰가 지워졌다: 쓴 별점·글은 두고 새로 쓰기로 바꾼다. 다시 누르면 새 리뷰로 등록된다 (BUG-919)
+      targetId.value = null
       error.value = '이미 지워진 리뷰입니다'
       emit('saved') // 목록을 새로 받는다
     } else {
