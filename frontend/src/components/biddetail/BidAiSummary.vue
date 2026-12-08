@@ -55,12 +55,12 @@ const visible = computed(() => lines.value.length > 0)
 </template>
 
 <style scoped>
+/* 판정 상자와 같은 미색 상자: 테두리 없음, 모서리 6 (디자이너 검수 FR-BID-06.13) */
 .bid-ai-summary {
   min-width: 0;
-  padding: 18px 20px;
-  border: 1px solid var(--line);
+  padding: 20px 24px;
   border-radius: var(--radius-md);
-  background: var(--white);
+  background: var(--surface-soft);
 }
 
 .bid-ai-summary__title {
@@ -68,14 +68,15 @@ const visible = computed(() => lines.value.length > 0)
   align-items: center;
   gap: 6px;
   color: var(--ink);
-  font-size: var(--fs-body);
+  font-size: var(--fs-verdict);
   font-weight: 700;
+  line-height: 1.4;
 }
 
 .bid-ai-summary__ai {
   padding: 0 6px;
   border-radius: var(--radius-sm);
-  background: var(--bg);
+  background: var(--white);
   color: var(--sub);
   font-size: var(--fs-chip);
   font-weight: 500;
@@ -85,7 +86,7 @@ const visible = computed(() => lines.value.length > 0)
   margin-top: 10px;
   padding: 0;
   list-style: none;
-  font-size: var(--fs-small);
+  font-size: var(--fs-summary);
 }
 
 .bid-ai-summary__line {

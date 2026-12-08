@@ -130,12 +130,13 @@ describe('FR-BID-06 우리 회사 자격 검사', () => {
   })
 
   // FR-BID-06.12: 「회사 프로필 고치기」를 줄 안에서 빼고 위 요약 상자에 한 번만 둔다 (줄마다 → 한 번으로 고침)
-  it('「회사 프로필 고치기」는 요약 상자에 한 번만 있고 줄 안에는 없다', async () => {
+  // FR-BID-06.13: 링크 글자가 「회사 프로필 확인하기」 버튼 모양으로 바뀌어 찾는 글자만 고쳤다 (가는 곳 · 한 번만 · 줄 안에 없음은 그대로)
+  it('「회사 프로필 확인하기」는 요약 상자에 한 번만 있고 줄 안에는 없다', async () => {
     await mountSection()
 
     const links = wrapper
       .findAllComponents(RouterLinkStub)
-      .filter((link) => link.text().includes('회사 프로필 고치기'))
+      .filter((link) => link.text().includes('회사 프로필 확인하기'))
     expect(links).toHaveLength(1)
     expect(links[0].props('to')).toBe('/company')
     expect(wrapper.find('.qualification__box--summary').element.contains(links[0].element)).toBe(
@@ -327,5 +328,30 @@ describe('FR-BID-03.14 판정 상자 옆 aside 칸', () => {
     expect(children).toHaveLength(2)
     expect(children[0].textContent).toContain('로그인하면 우리 회사가 지원할 수 있는지')
     expect(children[1].dataset.testid).toBe('aside')
+  })
+})
+
+// FR-BID-06.13 (디자이너 검수): 판정 글자 아래 줄에 항목 수 설명, 그 아래 「회사 프로필 확인하기」 버튼
+describe('판정 상자 배치 (FR-BID-06.13)', () => {
+  afterEach(() => {
+    wrapper?.unmount()
+    vi.useRealTimers()
+  })
+
+  it('판정 글자 · 항목 수 설명 · 버튼이 차례로 따로 놓이고, 옛 「고치기」 글자는 없다', async () => {
+    await mountSection()
+
+    const box = wrapper.find('.qualification__box--summary')
+    const order = [...box.element.children].map((el) => el.className.split(' ')[0])
+    expect(order.slice(-3)).toEqual([
+      'qualification__overall',
+      'qualification__counts',
+      'qualification__profile-btn',
+    ])
+    expect(box.find('.qualification__counts').text()).toMatch(
+      /^\d+개 항목 중 충족 \d+ · 확인 필요 \d+ · 미충족 \d+$/,
+    )
+    expect(box.find('.qualification__profile-btn').text()).toBe('회사 프로필 확인하기')
+    expect(wrapper.text()).not.toContain('회사 프로필 고치기')
   })
 })

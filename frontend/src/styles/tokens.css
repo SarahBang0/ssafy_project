@@ -25,6 +25,8 @@
   /* AI 버튼 마우스 올림: --accent-strong보다 한 단계 진하게 (FR-BID-03.15) */
   --accent-deep: #0b6f7e;
   --accent-soft: #e6f6f8;
+  /* 자격 검사 판정 · 3줄 요약 상자 미색 바탕 (FR-BID-06.13) */
+  --surface-soft: #f7f6f2;
   --stage-review-bg: #e6f6f8;
   --stage-review-fg: #1a7f99;
   --stage-prep-bg: #c8eef3;
@@ -100,6 +102,9 @@
   --fs-row-title: 18px;
   --fs-price: 20px;
   --fs-score: 26px;
+  /* 자격 검사 판정 글자 · 3줄 요약 제목(20) · 요약 본문(15) (FR-BID-06.13) */
+  --fs-verdict: 20px;
+  --fs-summary: 15px;
   --row-heart: 38px;
 }
 
@@ -255,6 +260,8 @@
     --fs-row-title: 15px;
     --fs-price: 17px;
     --fs-score: 22px;
+    --fs-verdict: 17px;
+    --fs-summary: 13px;
     --row-heart: 32px;
   }
 }
