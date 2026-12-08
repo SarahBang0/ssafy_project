@@ -46,4 +46,103 @@
   <select id="findLicenseNames" resultType="string">
     SELECT license_name FROM company_license WHERE company_id = #{companyId} ORDER BY id
   </select>
+
+  <select id="findCompanyPosts" resultType="com.ssafy.bidalarm.follow.dto.CompanyPostItem">
+    SELECT p.id AS postId, p.category, p.title, p.created_at AS createdAt,
+           (SELECT COUNT(*) FROM comment cm
+            WHERE cm.post_id = p.id AND cm.deleted_at IS NULL) AS commentCount
+    FROM post p
+    JOIN member m ON m.id = p.member_id
+    WHERE m.company_id = #{companyId} AND m.status = 'ACTIVE'
+    ORDER BY p.created_at DESC, p.id DESC
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+
+  <select id="countCompanyPosts" resultType="long">
+    SELECT COUNT(*) FROM post p
+    JOIN member m ON m.id = p.member_id
+    WHERE m.company_id = #{companyId} AND m.status = 'ACTIVE'
+  </select>
+
+  <select id="findCompanyReviews" resultType="com.ssafy.bidalarm.follow.dto.CompanyReviewRow">
+    SELECT r.id AS reviewId, a.code AS agencyCode, a.name AS agencyName,
+           r.rating_change AS ratingChange, r.rating_payment AS ratingPayment,
+           r.rating_communication AS ratingCommunication, r.content,
+           r.created_at AS createdAt
+    FROM agency_review r
+    JOIN agency a ON a.id = r.agency_id
+    JOIN member m ON m.id = r.member_id
+    WHERE m.company_id = #{companyId} AND m.status = 'ACTIVE'
+    ORDER BY r.created_at DESC, r.id DESC
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+
+  <select id="countCompanyReviews" resultType="long">
+    SELECT COUNT(*) FROM agency_review r
+    JOIN member m ON m.id = r.member_id
+    WHERE m.company_id = #{companyId} AND m.status = 'ACTIVE'
+  </select>
+
+  <sql id="latestPostTitleOfC">
+    (SELECT lp.title FROM post lp
+     JOIN member lm ON lm.id = lp.member_id
+     WHERE lm.company_id = c.id AND lm.status = 'ACTIVE'
+     ORDER BY lp.created_at DESC, lp.id DESC
+     LIMIT 1)
+  </sql>
+
+  <select id="findCompanyFollowers" resultType="com.ssafy.bidalarm.follow.dto.CompanyFollowerItem">
+    SELECT c.id AS companyId, c.name AS companyName, c.industry AS industry,
+           c.region AS regionName,
+           <choose>
+             <when test="viewerMemberId != null">
+               EXISTS (SELECT 1 FROM follow vf
+                       WHERE vf.member_id = #{viewerMemberId} AND vf.company_id = c.id)
+             </when>
+             <otherwise>FALSE</otherwise>
+           </choose> AS following,
+           MIN(f.created_at) AS followedAt,
+           <include refid="latestPostTitleOfC"/> AS latestPostTitle
+    FROM follow f
+    JOIN member m ON m.id = f.member_id AND m.status = 'ACTIVE'
+    JOIN company c ON c.id = m.company_id
+    WHERE f.company_id = #{companyId}
+    GROUP BY c.id, c.name, c.industry, c.region
+    <choose>
+      <when test="sort == 'OLDEST'">ORDER BY MIN(f.created_at) ASC, c.id ASC</when>
+      <when test="sort == 'NAME'">ORDER BY c.name ASC, c.id ASC</when>
+      <otherwise>ORDER BY MIN(f.created_at) DESC, c.id DESC</otherwise>
+    </choose>
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+
+  <sql id="hasActiveMemberOfC">
+    EXISTS (SELECT 1 FROM member am WHERE am.company_id = c.id AND am.status = 'ACTIVE')
+  </sql>
+
+  <select id="findMyFollowing" resultType="com.ssafy.bidalarm.follow.dto.CompanyFollowerItem">
+    SELECT c.id AS companyId,
+           CASE WHEN <include refid="hasActiveMemberOfC"/>
+                THEN c.name ELSE '탈퇴한 회사' END AS companyName,
+           CASE WHEN <include refid="hasActiveMemberOfC"/>
+                THEN c.industry ELSE NULL END AS industry,
+           CASE WHEN <include refid="hasActiveMemberOfC"/>
+                THEN c.region ELSE NULL END AS regionName,
+           TRUE AS following,
+           f.created_at AS followedAt,
+           <include refid="latestPostTitleOfC"/> AS latestPostTitle
+    FROM follow f
+    JOIN company c ON c.id = f.company_id
+    WHERE f.member_id = #{memberId}
+    <choose>
+      <when test="sort == 'OLDEST'">ORDER BY f.created_at ASC, c.id ASC</when>
+      <when test="sort == 'NAME'">ORDER BY companyName ASC, c.id ASC</when>
+      <otherwise>ORDER BY f.created_at DESC, c.id DESC</otherwise>
+    </choose>
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+
+  <select id="countMyFollowing" resultType="long">
+    SELECT COUNT(*) FROM follow WHERE member_id = #{memberId}
+  </select>
 </mapper>
