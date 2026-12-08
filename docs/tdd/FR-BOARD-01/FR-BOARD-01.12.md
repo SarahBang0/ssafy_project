@@ -1,6 +1,6 @@
 # FR-BOARD-01.12 게시판 분류 4개 (`QUESTION`·`INFO`·`BID_REVIEW`·`FREE`)
 
-이슈 #955 · PR (미정) · 수용 기준 [BOARD.md 「FR-BOARD-01.12」](../../requirements/BOARD.md) · 커밋 Red `46219b22` / Green `082ec8cc` · `--fast` (지은 12/08). 요구사항 커밋(`/req`) 위에서 시작.
+이슈 #955 · PR #963 · 수용 기준 [BOARD.md 「FR-BOARD-01.12」](../../requirements/BOARD.md) · 커밋 Red `46219b22` / Green `082ec8cc` · `--fast` (지은 12/08). 요구사항 커밋(`/req`) 위에서 시작.
 
 ## 빈틈 질문
 
