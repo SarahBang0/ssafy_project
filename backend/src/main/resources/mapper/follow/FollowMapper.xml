@@ -82,4 +82,28 @@
     JOIN member m ON m.id = r.member_id
     WHERE m.company_id = #{companyId} AND m.status = 'ACTIVE'
   </select>
+
+  <select id="findCompanyFollowers" resultType="com.ssafy.bidalarm.follow.dto.CompanyFollowerItem">
+    SELECT c.id AS companyId, c.name AS companyName, c.industry AS industry,
+           c.region AS regionName,
+           <choose>
+             <when test="viewerMemberId != null">
+               EXISTS (SELECT 1 FROM follow vf
+                       WHERE vf.member_id = #{viewerMemberId} AND vf.company_id = c.id)
+             </when>
+             <otherwise>FALSE</otherwise>
+           </choose> AS following,
+           MIN(f.created_at) AS followedAt
+    FROM follow f
+    JOIN member m ON m.id = f.member_id AND m.status = 'ACTIVE'
+    JOIN company c ON c.id = m.company_id
+    WHERE f.company_id = #{companyId}
+    GROUP BY c.id, c.name, c.industry, c.region
+    <choose>
+      <when test="sort == 'OLDEST'">ORDER BY MIN(f.created_at) ASC, c.id ASC</when>
+      <when test="sort == 'NAME'">ORDER BY c.name ASC, c.id ASC</when>
+      <otherwise>ORDER BY MIN(f.created_at) DESC, c.id DESC</otherwise>
+    </choose>
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
 </mapper>
