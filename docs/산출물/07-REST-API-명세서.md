@@ -964,6 +964,15 @@ Access 필요. 로그인한 회원이 팔로우를 취소한다. 없는 회사·
 - 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 번호가 숫자가 아니거나 Long을 넘음 400 `INVALID_INPUT`.
 - 확인 순서: Access 없음·만료 401 → 번호가 숫자 아님 400 → 탈퇴한 회원 401 → 삭제 → 200.
 
+### 회사 카드 `GET /api/companies/{companyId}` (FOLLOW-01.9)
+
+로그인 없이 볼 수 있다 (Access가 있으면 `following`을 채운다). `/api/companies/me`는 그대로 회사 프로필(Access 필요)이다.
+
+- 응답 200 `data` 예시: `{ "companyId": 20, "companyName": "라마바설비", "industry": "설비 공사", "regionName": "부산광역시", "scale": "SME", "directProduction": true, "licenses": ["기계설비공사업", "철강구조물공사업"], "joinedAt": "2026-11-03T10:00:00+09:00", "followerCount": 2, "followingCount": 1, "following": false }`. 키는 항상 11개다.
+- `industry`·`regionName`·`scale`·`directProduction`이 비어 있으면 키는 있고 값은 `null`, 면허가 없으면 `licenses`는 `[]`(회사 면허 등록 순서)다. 사업자번호·회원 이름·이메일은 주지 않는다.
+- `followerCount`·`followingCount`는 회사 단위 수(탈퇴한 회원 제외, 같은 회사 회원 여럿은 1)다. `following`은 내가 이 회사를 팔로우 중인지(동료만 팔로우 중이면 `false`)이고, 비로그인·탈퇴한 회원의 남은 Access·내 회사는 `false`다.
+- 오류: 만료·잘못된 Access 401 `UNAUTHORIZED`, 번호가 숫자가 아니거나 Long을 넘음 400 `INVALID_INPUT`, 없는 회사·활성 회원이 없는 회사 404 `COMPANY_NOT_FOUND`.
+
 ### 내 알림 목록 `GET /api/notifications?page=&size=` (NOTI-02.1)
 
 Access 필요. 내 알림만 최신순(같은 시각이면 id 큰 것 먼저)으로 돌려준다. 응답 `data: { items, page, size, totalCount }`.
