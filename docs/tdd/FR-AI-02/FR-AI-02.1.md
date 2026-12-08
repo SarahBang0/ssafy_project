@@ -1,5 +1,5 @@
 # FR-AI-02.1 AI 서버 `POST /summary`
-이슈 #992 · PR (미정) · 수용 기준 [AI.md 「FR-AI-02.1」](../../requirements/AI.md) · 정한 것 4·5·7 · 커밋 Red `1230ecf5` / Green `c2da6e24` · `--fast`처럼 표 승인 뒤 자동 (지은 12/08)
+이슈 #992 · PR #1028 · 수용 기준 [AI.md 「FR-AI-02.1」](../../requirements/AI.md) · 정한 것 4·5·7 · 커밋 Red `1230ecf5` / Green `c2da6e24` · `--fast`처럼 표 승인 뒤 자동 (지은 12/08)
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-08)
 
