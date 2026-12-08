@@ -3,9 +3,10 @@ import re
 import threading
 from pathlib import Path
 
-from app.rag import Citation, RagResult
+from app.rag import NO_CITATION_NOTICE, Citation, RagResult
 
 DOC_NOTICE = "읽을 수 있는 공고서가 없어 공고 정보만 보고 답했어요."
+QUAL_DOC_NOTICE = "읽을 수 있는 공고서가 없어 자격 항목을 확인하지 못했어요. 원문을 확인해 주세요."
 
 META_TITLE = "공고 정보"
 GLOSSARY_TITLE = "용어 설명"
@@ -83,10 +84,9 @@ class BidAdapter:
         with self._init_lock:
             return self._bid_locks.setdefault(bid_no, threading.Lock())
 
-    def __call__(self, target_no: str, question: str) -> RagResult:
+    def _prepare(self, target_no: str, question: str):
+        """공고 읽기 → 수집 → (bid, llm, meta 근거 포함 BoundRetriever, 공고서 색인 여부)."""
         from bid_rag.bid_fields import normalize_bid
-        from bid_rag.citations import cited_numbers
-        from bid_rag.graph import build_graph
         from bid_rag.item_text import build_item_text
         from bid_rag.retriever import Evidence
 
@@ -95,8 +95,6 @@ class BidAdapter:
         bid["bid_no"] = bid["bid_no"] or target.bid_no
         bid["title"] = bid["title"] or target.title
         llm, collector, retriever = self._setup()
-
-        # 같은 공고의 내려받기·색인은 한 번에 하나만 (먼저 끝난 쪽이 만든 색인을 다음 질문이 그대로 쓴다)
         with self._lock_for(target_no):
             collector.collect(target_no, bid["attachments"], question)
         notice_indexed = any(
@@ -104,11 +102,68 @@ class BidAdapter:
             and collector.log.has_doc(target_no, a["doc_id"])
             for a in bid["attachments"]
         )
-
         meta = Evidence(id=f"META:{target_no}", text=build_item_text(bid), scope="meta",
                         source_type="공고 메타데이터")
-        state = build_graph(_BoundRetriever(retriever, meta), llm).invoke(
-            {"bid_no": target_no, "question": question})
+        return bid, llm, _BoundRetriever(retriever, meta), notice_indexed
+
+    def qualify(self, bid_no: str, profile: dict, server_judgement: dict) -> dict:
+        import json
+
+        from bid_rag import config
+        from bid_rag.citations import format_evidence
+        from bid_rag.llm import load_prompt, parse_json, render
+
+        bid, llm, retriever, notice_indexed = self._prepare(bid_no, config.QUALIFICATION_QUERY)
+        if not notice_indexed:
+            return {"items": [], "citations": [], "notice": NO_CITATION_NOTICE, "docNotice": QUAL_DOC_NOTICE}
+        evidence = retriever.retrieve(bid_no, config.QUALIFICATION_QUERY)
+        prompt = render(load_prompt("p_qualification.txt"),
+                        profile=json.dumps(profile, ensure_ascii=False),
+                        judgement=json.dumps(server_judgement, ensure_ascii=False),
+                        evidence=format_evidence(evidence))
+        raw_items = None
+        for _ in range(2):  # JSON 깨짐·모양 틀림 합쳐 최대 2번
+            try:
+                reply = parse_json(llm.invoke(prompt).content)
+            except Exception:
+                continue
+            candidate = reply.get("items") if reply else None
+            if isinstance(candidate, list) and all(
+                    isinstance(r, dict) and r.get("status") in ("MET", "NOT_MET", "UNKNOWN") for r in candidate):
+                raw_items = candidate
+                break
+        if raw_items is None:
+            raise ValueError("invalid qualification reply")
+
+        new_no: dict[int, int] = {}
+        used = []
+        items = []
+        for raw in raw_items:
+            nums = []
+            for n in raw.get("citations") or []:
+                if isinstance(n, int) and not isinstance(n, bool) and 1 <= n <= len(evidence) and n not in nums:
+                    nums.append(n)
+            status = raw["status"] if nums else "UNKNOWN"
+            for n in nums:
+                if n not in new_no:
+                    new_no[n] = len(new_no) + 1
+                    used.append(evidence[n - 1])
+            items.append({"name": raw.get("name"), "requirement": raw.get("requirement"),
+                          "companyValue": raw.get("companyValue"), "status": status,
+                          "citations": [new_no[n] for n in nums]})
+        citations = []
+        for i, ev in enumerate(used, start=1):
+            c = _citation(ev, bid["detail_url"])
+            citations.append({"n": i, "title": c.title, "location": c.location, "url": c.url})
+        return {"items": items, "citations": citations,
+                "notice": None if citations else NO_CITATION_NOTICE, "docNotice": None}
+
+    def __call__(self, target_no: str, question: str) -> RagResult:
+        from bid_rag.citations import cited_numbers
+        from bid_rag.graph import build_graph
+
+        bid, llm, retriever, notice_indexed = self._prepare(target_no, question)
+        state = build_graph(retriever, llm).invoke({"bid_no": target_no, "question": question})
 
         evidence = state.get("evidence", [])
         answer = state["answer"]
