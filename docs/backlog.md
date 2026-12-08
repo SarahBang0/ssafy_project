@@ -288,3 +288,7 @@
 | 2026-12-08 | FR-BOARD-01.12 | `docs/산출물/02-유스케이스-다이어그램.md` 46행 S-12 「카테고리(자유·질문·공고 이야기)」가 옛 분류 그대로다. 01.12 수용 5번 대상(schema·07·ERD·Swagger) 밖이라 이번에 안 고침. 산출물 정리 때 「질문·정보 공유·입찰 후기·자유」로 (01.12 리뷰) | 개선 | |
 | 2026-12-08 | FR-USER-10.4 | 더미 해시 상수(`DUMMY_HASH`)가 `AuthService`와 `GoogleLinkService`에 같은 값으로 두 번 있다 (10.5 `PasswordlessMemberTest`도 문자열을 복사함). #966(10.5)·10.4 PR이 모두 머지된 뒤 `AuthService`의 패키지 공개 상수 하나로 모은다 (10.4 리뷰 제안 1, AuthService 충돌 피하려고 미룸) | 개선 | |
 | 2026-12-08 | FR-USER-10.4 | 위 더미 해시 상수 모으기를 할 때 `GoogleLinkService`가 회원 없음·비밀번호 없음에서 `passwordEncoder.matches(…, DUMMY_HASH)`를 한 번 부르는지 보는 테스트도 더한다 (10.5 `PasswordlessMemberTest`의 스파이 방식). 지금은 401 결과만 봐서 그 줄이 지워져도 통과한다 (#977 예진 리뷰 참고 1) | 개선 | |
+| 2026-12-08 | BUG-989 | 사전규격 질문(`prespec_rag/rag_graph.py` 81행)은 LLM이 빈 답을 주면 「사전규격 문서에서 확인되지 않습니다」로 DONE이 된다. 빈 답을 실패(FAILED)로 볼지 AI.md에서 먼저 정한다 (BUG-989 조사). | 설계 | |
+| 2026-12-08 | BUG-989 | 준비할 것(`app/checklist.py` `to_checklist`)은 LLM 답이 `##` 섹션 모양이 아니어도 항목이 모두 빈 200이 나가 DONE이 된다. 모양이 깨지면 실패로 볼지 PRESPEC-02에서 정한다 (BUG-989 조사). | 설계 | |
+| 2026-12-08 | BUG-989 | 공고 질문(`bid_rag/graph.py` 39~40행)은 근거가 없으면 「근거 없음」 답으로 DONE이 된다. 지금은 「없음」 정책으로 보이지만 실패와 구분되는지 AI.md에 한 줄 적는다 (BUG-989 조사). | 개선 | |
+| 2026-12-08 | BUG-989 | `bid_rag/graph.py`의 `ANSWER_FAILED` 상수는 이제 코드에서 안 쓰이고 `tests/bid_rag/test_answer.py` import·주석만 쓴다. 다음에 그 테스트를 손댈 때 같이 지운다 (BUG-989 리뷰). | 리팩터링 | |
