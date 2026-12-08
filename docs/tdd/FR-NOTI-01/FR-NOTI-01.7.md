@@ -1,6 +1,6 @@
 # FR-NOTI-01.7 정기 실행
 
-이슈 #852 · PR (미정) · 수용 기준 [NOTI.md 「FR-NOTI-01.7」](../../requirements/NOTI.md) · 커밋 Red (미정) / Green (미정) · `--fast`
+이슈 #852 · PR (미정) · 수용 기준 [NOTI.md 「FR-NOTI-01.7」](../../requirements/NOTI.md) · 커밋 Red `b4faa127` / Green `c37fe8ac` · `--fast`
 
 ## 빈틈 질문
 
@@ -20,4 +20,7 @@
 
 ## 결과
 
-(미정)
+- 테스트 6개 추가 (Mockito·어노테이션 검사), 전체 2,776개 통과·포맷 검사 통과. 리뷰 ✅, 반려 0회.
+- 운영 순서: 수집 :00 → 사전규격 연결 :20 → 알림 :40 (2시간마다, 같은 `collect.schedule.enabled`).
+- 리팩터링 제안 2개(cron 값 상수로 모으기, 로그 라벨을 한 곳에)는 안 함: 다른 스케줄러도 각자 cron을 두는 모양이라 맞춤.
+- 범위 밖: 없음.
