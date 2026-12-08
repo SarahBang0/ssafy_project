@@ -9,7 +9,7 @@ const KIND_LABEL = { include: '관심', exclude: '제외' }
 
 const DUPLICATE_ERROR = '이미 넣은 키워드입니다'
 const OVERLAP_ERROR = '같은 키워드를 관심과 제외에 둘 다 넣을 수 없습니다'
-const PRICE_FORMAT_ERROR = '숫자만 입력해 주세요'
+const PRICE_FORMAT_ERROR = '숫자만 입력해 주십시오'
 const PRICE_RANGE_ERROR = '최소 금액이 최대 금액보다 큽니다'
 
 // 칸 글자 → 문자열 (없음·null은 빈 글자)

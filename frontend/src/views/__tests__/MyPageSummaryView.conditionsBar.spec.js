@@ -1,3 +1,4 @@
+// FR-USER-03.16 (디자인 시안 v2): 우리 회사 · 마이페이지 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 // FR-MYPAGE-01.10 (디자인 시안 v2): 입찰 관리(찜 · 보드 · 요약) 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 // FR-MYPAGE-01.8(12/08): 확정 시안 C1에 맞춰 제목 · 문구 · 순서만 고쳤다 (「입찰 관리」→「입찰 현황」, 「찜한 공고 진행 · N건」→「찜한 공고 진행 N건」,
 // 「입찰 보드 열기 →」→「입찰 진행 보드 열기 ›」, 「찜한 공고 · 마감순」→「· 마감 임박순」, 「전체 보기 →」→「전체 보기 ›」, 찜한 공고 구역은 두 박스 뒤로). 부르는 값 · 링크 주소는 그대로.
@@ -160,7 +161,7 @@ describe('입찰 관리 요약의 맞춤 조건 줄 (FR-MATCH-01.25)', () => {
     expect(getConditions).toHaveBeenCalledTimes(1)
     expect(wrapper.findComponent(ConditionBadges).props('conditions')).toEqual(sent)
     expect(badgeTexts()).toEqual(['클라우드', '챗봇'])
-    expect(line().find('[data-testid="conditions-saved"]').text()).toBe('조건을 저장했어요')
+    expect(line().find('[data-testid="conditions-saved"]').text()).toBe('조건을 저장했습니다')
   })
 
   it('[5] 저장한 조건이 비면 두 박스는 응답이 있어도 「조건을 저장하면 보입니다」 한 줄이다', async () => {
@@ -172,7 +173,7 @@ describe('입찰 관리 요약의 맞춤 조건 줄 (FR-MATCH-01.25)', () => {
 
     await emitSaved(conditionsBody())
 
-    expect(line().text()).toContain('아직 맞춤 조건이 없어요')
+    expect(line().text()).toContain('아직 맞춤 조건이 없습니다')
     expect(emptyLine(preSpecs())).toEqual(['조건을 저장하면 보입니다'])
     expect(emptyLine(deadlines())).toEqual(['조건을 저장하면 보입니다'])
     expect(preSpecs().text()).not.toContain('사전규격 1')

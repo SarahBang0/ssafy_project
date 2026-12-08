@@ -1,3 +1,4 @@
+// FR-USER-03.16 (디자인 시안 v2): 우리 회사 · 마이페이지 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -8,7 +9,7 @@ import WithdrawCard from '@/components/mypage/WithdrawCard.vue'
 vi.mock('@/api/members')
 
 // FR-BOARD-01.9 수용 기준 8: 탈퇴 확인 창에 쓴 글 안내 한 줄이 늘 보이고 기존 안내·비밀번호 칸·버튼은 그대로다.
-const POSTS_NOTICE = '쓴 글과 댓글이 있다면 탈퇴한 뒤에도 남고, 지울 수 없어요'
+const POSTS_NOTICE = '쓴 글과 댓글이 있다면 탈퇴한 뒤에도 남고, 지울 수 없습니다'
 
 let wrapper
 
@@ -49,9 +50,9 @@ describe('FR-BOARD-01.9 탈퇴 창의 쓴 글 안내', () => {
 
     const dialog = document.body.querySelector('[role="dialog"]')
     expect(dialog.textContent).toContain(POSTS_NOTICE)
-    expect(dialog.textContent).toContain('탈퇴하면 이 계정으로 다시 로그인할 수 없어요.')
+    expect(dialog.textContent).toContain('탈퇴하면 이 계정으로 다시 로그인할 수 없습니다')
     expect(dialog.textContent).toContain(
-      '탈퇴하고 30일 뒤부터 같은 이메일로 다시 가입할 수 있어요.',
+      '탈퇴하고 30일 뒤부터 같은 이메일로 다시 가입할 수 있습니다',
     )
     expect(dialog.querySelector('#withdraw-password')).not.toBeNull()
     expect([...dialog.querySelectorAll('button')].map((b) => b.textContent.trim())).toEqual(

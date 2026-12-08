@@ -130,7 +130,7 @@ function onSaved(payload) {
       </h2>
       <div class="conditions-bar__content">
         <div v-if="status === 'loading'" role="status">
-          <span class="d-sr-only">맞춤 조건을 불러오는 중이에요</span>
+          <span class="d-sr-only">맞춤 조건을 불러오는 중입니다</span>
           <div class="d-flex ga-2" aria-hidden="true">
             <v-skeleton-loader
               v-for="n in 3"
@@ -143,12 +143,14 @@ function onSaved(payload) {
         </div>
         <RetryNotice
           v-else-if="status === 'error'"
-          message="맞춤 조건을 불러오지 못했어요"
+          message="맞춤 조건을 불러오지 못했습니다"
           :retrying="retrying"
           @retry="emit('retry')"
         />
         <template v-else-if="showing">
-          <span v-if="empty" class="text-body-2 text-medium-emphasis">아직 맞춤 조건이 없어요</span>
+          <span v-if="empty" class="text-body-2 text-medium-emphasis"
+            >아직 맞춤 조건이 없습니다</span
+          >
           <ConditionBadges v-else :conditions="conditions" :dimmed-kinds="dimmedKinds" />
         </template>
       </div>
@@ -168,13 +170,13 @@ function onSaved(payload) {
         >
           {{ empty ? '조건 정하기' : '조건 바꾸기' }}
         </v-btn>
-        <span v-else class="text-body-2 text-medium-emphasis">조건은 대표만 바꿀 수 있어요</span>
+        <span v-else class="text-body-2 text-medium-emphasis">조건은 대표만 바꿀 수 있습니다</span>
       </div>
     </div>
 
     <!-- 저장 안내: 자리를 먼저 두어야 읽기 프로그램이 바뀐 글자를 알린다 -->
     <div role="status" class="text-body-2 mt-2">
-      <span v-if="saved" data-testid="conditions-saved">조건을 저장했어요</span>
+      <span v-if="saved" data-testid="conditions-saved">조건을 저장했습니다</span>
     </div>
 
     <!-- 박스는 열 때마다 새로 그린다: 폼이 그때의 조건으로 시작하고 고치던 입력은 남지 않는다 -->
@@ -199,7 +201,7 @@ function onSaved(payload) {
         />
       </div>
       <p class="text-caption text-medium-emphasis mb-4">
-        저장하면 아래 목록이 바로 바뀌어요. 회사 조건은 대표만 바꿀 수 있어요.
+        저장하면 아래 목록이 바로 바뀝니다. 회사 조건은 대표만 바꿀 수 있습니다
       </p>
       <ConditionsForm
         ref="form"

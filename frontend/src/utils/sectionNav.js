@@ -27,6 +27,15 @@ export const SECTIONS = {
       { key: 'follows', label: '관심 기업', to: '/me/follows' },
     ],
   },
+  // 디자인 시안 v2 E1 377:8604 (FR-USER-03.16): 마이페이지 묶음. 시안의 「내 활동(내 글 · 댓글 · 내 리뷰)」은 서버가 없어 뺀다 (12/08 예진)
+  mypage: {
+    title: '마이페이지',
+    description: '알림과 내 정보를 확인합니다',
+    items: [
+      { key: 'notifications', label: '알림', to: '/me/notifications' },
+      { key: 'account', label: '내 정보', to: '/me/account' },
+    ],
+  },
 }
 
 const isUnder = (path, base) => path === base || path.startsWith(`${base}/`)

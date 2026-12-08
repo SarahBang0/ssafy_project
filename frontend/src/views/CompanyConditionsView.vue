@@ -129,20 +129,19 @@ loadCategories()
         </h1>
         <v-btn
           v-if="phase === 'ready' && !editing && isOwner"
-          variant="outlined"
-          rounded="pill"
+          variant="flat"
+          color="grey-darken-4"
+          class="company-conditions__edit"
           @click="startEdit"
         >
           맞춤 조건 수정하기
         </v-btn>
         <v-btn v-if="editing && canCancel" variant="text" @click="cancelEdit">취소</v-btn>
       </div>
-      <p class="text-body-2 text-medium-emphasis">
-        저장하면 우리 회사 모두의 맞춤 공고가 바로 바뀝니다.
-      </p>
+      <p class="company-conditions__desc">저장하면 우리 회사 모두의 맞춤 공고가 바로 바뀝니다</p>
     </div>
     <v-row>
-      <v-col cols="12" md="10" lg="8">
+      <v-col cols="12">
         <template v-if="phase === 'ready'">
           <ConditionsForm
             v-if="editing"
@@ -189,8 +188,9 @@ loadCategories()
 </template>
 
 <style scoped>
+/* 디자인 시안 v2 E3 377:8312 (FR-USER-03.16): 검정 수정 버튼, 회색 건수 줄, 회색 이름 칸 표(ConditionsSummary) */
 .company-conditions__title {
-  font-size: 1.375rem;
+  font-size: var(--fs-page-title);
   font-weight: 700;
   color: var(--ink);
 }
@@ -199,7 +199,17 @@ loadCategories()
   padding: 12px 16px;
   background: var(--bg);
   border-radius: var(--radius-md);
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
   color: var(--ink);
+}
+
+.company-conditions__desc {
+  font-size: var(--fs-small);
+  color: var(--sub);
+}
+
+.company-conditions__edit {
+  height: var(--ctl-h) !important;
+  font-size: var(--fs-body);
 }
 </style>

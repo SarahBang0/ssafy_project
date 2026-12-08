@@ -78,7 +78,7 @@ const router = createRouter({
       path: '/me/account',
       name: 'me-account',
       component: MyPageView,
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, section: 'mypage' },
     },
     // 찜한 공고. 이름 watches는 쪽 이동·쪽 초과 보정이 쓰므로 그대로 둔다. 비로그인은 /login?redirect=/me/watches로 보낸다 (FR-MYPAGE-01.1, FR-WATCH-03.5)
     {
@@ -171,7 +171,7 @@ const router = createRouter({
       path: '/me/notifications',
       name: 'notifications',
       component: NotificationsView,
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, section: 'mypage' },
     },
     // 없는 주소는 맨 아래에 둔다
     { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView },

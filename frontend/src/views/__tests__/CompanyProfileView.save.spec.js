@@ -1,3 +1,4 @@
+// FR-USER-03.16 (디자인 시안 v2): 우리 회사 · 마이페이지 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 // FR-USER-03.15(12/08): 회사 프로필이 먼저 보기 화면이 되어, 입력 칸을 보는 테스트는 대표로 로그인해 「프로필 수정하기」를 누른 뒤 확인한다 (openProfileEditor). 기대값과 문구(「~어요」→하십시오체)만 맞췄다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -36,13 +37,13 @@ const PROFILE = {
   licenses: [],
 }
 const NAME_ERROR = '회사명은 1~100자로 입력해 주세요'
-const BUSINESS_NO_ERROR = '사업자번호는 숫자 10자리로 입력해 주세요'
+const BUSINESS_NO_ERROR = '사업자번호는 숫자 10자리로 입력해 주십시오'
 const INDUSTRY_ERROR = '업종은 100자까지 입력할 수 있습니다'
 const FORBIDDEN = '대표만 수정할 수 있습니다'
-const INVALID = '입력한 내용을 다시 확인해 주세요'
-const TRY_LATER = '잠시 후 다시 시도해 주세요'
+const INVALID = '입력한 내용을 다시 확인해 주십시오'
+const TRY_LATER = '잠시 후 다시 시도해 주십시오'
 const SAVED = '저장했습니다'
-const MISSING_NOTE = '저장된 지역(광주광역시)은 지금 쓰는 지역 이름이 아닙니다. 다시 골라 주세요'
+const MISSING_NOTE = '저장된 지역(광주광역시)은 지금 쓰는 지역 이름이 아닙니다. 다시 골라 주십시오'
 
 function deferred() {
   let resolve

@@ -30,9 +30,9 @@ function readLicenses(list) {
   return (list ?? []).map(({ code, name }) => ({ code, name }))
 }
 
-const INVALID_ERROR = '입력한 내용을 다시 확인해 주세요'
+const INVALID_ERROR = '입력한 내용을 다시 확인해 주십시오'
 const FORBIDDEN_ERROR = '대표만 수정할 수 있습니다'
-const TRY_LATER = '잠시 후 다시 시도해 주세요'
+const TRY_LATER = '잠시 후 다시 시도해 주십시오'
 
 const props = defineProps({
   // 불러온 프로필 (9키 객체)

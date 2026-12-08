@@ -37,7 +37,11 @@ async function mountShell({
 } = {}) {
   await setWidth(width)
   setActivePinia(createPinia())
-  if (loggedIn) useAuthStore().setLogin({ accessToken: 't', member: { id: 1, role: 'OWNER' } })
+  if (loggedIn)
+    useAuthStore().setLogin({
+      accessToken: 't',
+      member: { id: 1, role: 'OWNER', name: '홍길동', companyId: 3, companyName: '한빛소프트' },
+    })
   const page = { render: () => null }
   const router = createRouter({
     history: createMemoryHistory(),
@@ -50,6 +54,8 @@ async function mountShell({
       '/company',
       '/company/conditions',
       '/me/follows',
+      '/me/notifications',
+      '/me/account',
     ].map((p) => ({ path: p, component: page })),
   })
   router.push(path)
@@ -238,5 +244,36 @@ describe('FR-MYPAGE-01.7 SectionShell', () => {
     expect(wrapper.find('[data-testid="slot"]').element.parentElement.classList).toContain(
       'section-shell__main',
     )
+  })
+
+  // FR-USER-03.16 (디자인 시안 v2 E1, 12/08 예진): 내 정보 · 알림이 마이페이지 묶음 틀에 들어옴
+  it('마이페이지: 띠 제목 · LNB(알림 · 내 정보)이고 「내 활동」은 없으며, LNB 아래에 이름 · 역할 · 회사 상자가 있고 조건은 부르지 않는다', async () => {
+    await mountShell({ section: 'mypage', path: '/me/notifications' })
+
+    expect(wrapper.find('.section-shell__title').text()).toBe('마이페이지')
+    expect(lnbLinks().map((a) => [a.text(), a.attributes('href')])).toEqual([
+      ['알림', '/me/notifications'],
+      ['내 정보', '/me/account'],
+    ])
+    expect(wrapper.text()).not.toContain('내 활동')
+    expect(wrapper.find('[aria-current="page"]').text()).toBe('알림')
+    const box = wrapper.find('[data-testid="section-me"]')
+    expect(box.findAll('p').map((p) => p.text())).toEqual(['홍길동 · 대표', '한빛소프트'])
+    expect(wrapper.find('[data-testid="section-conditions"]').exists()).toBe(false)
+    expect(getConditions).not.toHaveBeenCalled()
+  })
+
+  it('우리 회사: LNB 아래에 회사 이름과 「회사 화면에서 보기」(/companies/내 회사) 상자가 있고, 대표가 아니면 「대표만 고칠 수 있습니다」가 붙는다', async () => {
+    await mountShell({ section: 'company', path: '/me/follows' })
+
+    let box = wrapper.find('[data-testid="section-company"]')
+    expect(box.findAll('p').map((p) => p.text())).toEqual(['한빛소프트'])
+    expect(box.find('a').text()).toBe('회사 화면에서 보기 ›')
+    expect(box.find('a').attributes('href')).toBe('/companies/3')
+
+    useAuthStore().member.role = 'MEMBER'
+    await flushPromises()
+    box = wrapper.find('[data-testid="section-company"]')
+    expect(box.findAll('p').map((p) => p.text())).toEqual(['한빛소프트', '대표만 고칠 수 있습니다'])
   })
 })

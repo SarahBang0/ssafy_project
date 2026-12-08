@@ -56,10 +56,11 @@ load()
 </script>
 
 <template>
-  <v-container class="py-8">
-    <h1 class="text-h5 font-weight-bold mb-6">내 정보</h1>
+  <!-- 마이페이지 띠 · LNB는 SectionShell이 그린다 (route meta.section 'mypage', 시안 v2 E6, FR-USER-03.16) -->
+  <div class="my-page">
+    <h1 class="my-page__title mb-6">내 정보</h1>
     <v-row>
-      <v-col cols="12" md="8" lg="6">
+      <v-col cols="12">
         <MyInfoCard
           :status="phase"
           :member="me"
@@ -71,5 +72,13 @@ load()
         <WithdrawCard />
       </v-col>
     </v-row>
-  </v-container>
+  </div>
 </template>
+
+<style scoped>
+.my-page__title {
+  font-size: var(--fs-page-title);
+  font-weight: 700;
+  color: var(--ink);
+}
+</style>

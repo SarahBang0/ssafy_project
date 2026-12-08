@@ -1,3 +1,4 @@
+// FR-USER-03.16 (디자인 시안 v2): 우리 회사 · 마이페이지 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 // FR-MATCH-01.26(12/08): 탭 이름 뒤에 받은 건수가 붙어(「입찰 공고 3」) 탭 이름은 건수를 떼고 비교한다 (구조만 고침)
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
@@ -168,7 +169,7 @@ describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
     vi.mocked(getConditions).mockRejectedValueOnce(new ApiError('INTERNAL', '서버 오류', 500))
 
     await mountAt('/recommended')
-    expect(bar().text()).toContain('맞춤 조건을 불러오지 못했어요')
+    expect(bar().text()).toContain('맞춤 조건을 불러오지 못했습니다')
     expect(
       bar()
         .findAll('button')

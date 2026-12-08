@@ -1,3 +1,4 @@
+// FR-USER-03.16 (디자인 시안 v2): 우리 회사 · 마이페이지 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -100,7 +101,7 @@ describe('MyPageView 내 정보 불러오기 (FR-USER-05.8)', () => {
       await flushPromises()
 
       expect(card(w).props('status')).toBe('error')
-      expect(w.text()).toContain('내 정보를 불러오지 못했어요')
+      expect(w.text()).toContain('내 정보를 불러오지 못했습니다')
       expect(editButton(w)).toBeUndefined()
       expect(auth.member).toEqual(STORE_MEMBER)
 
@@ -147,7 +148,7 @@ describe('MyPageView 내 정보 불러오기 (FR-USER-05.8)', () => {
 
     expect(auth.isLoggedIn).toBe(true)
     expect(card(w).props('status')).toBe('error')
-    expect(w.text()).toContain('내 정보를 불러오지 못했어요')
+    expect(w.text()).toContain('내 정보를 불러오지 못했습니다')
     expect(retryButton(w)).toBeDefined()
   })
 
@@ -160,7 +161,7 @@ describe('MyPageView 내 정보 불러오기 (FR-USER-05.8)', () => {
 
     const w = mount(MyPageView)
     await flushPromises()
-    expect(w.text()).toContain('내 정보를 불러오지 못했어요')
+    expect(w.text()).toContain('내 정보를 불러오지 못했습니다')
 
     await retryButton(w).trigger('click')
     await flushPromises()

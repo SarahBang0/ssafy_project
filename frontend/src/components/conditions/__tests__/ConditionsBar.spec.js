@@ -1,3 +1,4 @@
+// FR-USER-03.16 (디자인 시안 v2): 우리 회사 · 마이페이지 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 // FR-USER-03.15(12/08): 회사 프로필 · 맞춤 조건 입력 화면 문구를 하십시오체로 바꿔(「~어요」→「~습니다」) 기대 글자만 고쳤다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -98,16 +99,16 @@ describe('ConditionsBar (FR-MATCH-01.23)', () => {
     expect(box().attributes('id')).toBe(controls)
   })
 
-  it('[2] 빈 조건이면 「아직 맞춤 조건이 없어요」와 「조건 정하기」이고, 제외 키워드만 있으면 빈 조건이 아니다', () => {
+  it('[2] 빈 조건이면 「아직 맞춤 조건이 없습니다」와 「조건 정하기」이고, 제외 키워드만 있으면 빈 조건이 아니다', () => {
     mountBar({ conditions: EMPTY })
 
-    expect(wrapper.text()).toContain('아직 맞춤 조건이 없어요')
+    expect(wrapper.text()).toContain('아직 맞춤 조건이 없습니다')
     expect(toggle().text()).toBe('조건 정하기')
     expect(wrapper.findComponent(ConditionBadges).exists()).toBe(false)
 
     wrapper.unmount()
     mountBar({ conditions: { ...EMPTY, excludeKeywords: ['공사'] } })
-    expect(wrapper.text()).not.toContain('아직 맞춤 조건이 없어요')
+    expect(wrapper.text()).not.toContain('아직 맞춤 조건이 없습니다')
     expect(toggle().text()).toBe('조건 바꾸기')
     expect(wrapper.findComponent(ConditionBadges).exists()).toBe(true)
   })
@@ -115,11 +116,11 @@ describe('ConditionsBar (FR-MATCH-01.23)', () => {
   it('[3] loading은 role="status" 안내만(버튼 없음), error는 RetryNotice이고 다시 시도는 retry를 올리며 retrying이면 막힌다', async () => {
     mountBar({ status: 'loading', conditions: null })
     const status = wrapper.find('[role="status"]')
-    expect(status.text()).toContain('맞춤 조건을 불러오는 중이에요')
+    expect(status.text()).toContain('맞춤 조건을 불러오는 중입니다')
     expect(toggle().exists()).toBe(false)
 
     await wrapper.setProps({ status: 'error' })
-    expect(wrapper.text()).toContain('맞춤 조건을 불러오지 못했어요')
+    expect(wrapper.text()).toContain('맞춤 조건을 불러오지 못했습니다')
     expect(toggle().exists()).toBe(false)
     await buttonByText('다시 시도').trigger('click')
     expect(wrapper.emitted('retry')).toHaveLength(1)
@@ -130,14 +131,14 @@ describe('ConditionsBar (FR-MATCH-01.23)', () => {
   })
 
   it.each([['MEMBER'], [null]])(
-    '[4] 대표가 아니면(role=%s) 버튼 대신 「조건은 대표만 바꿀 수 있어요」 글자이고 배지는 보인다',
+    '[4] 대표가 아니면(role=%s) 버튼 대신 「조건은 대표만 바꿀 수 있습니다」 글자이고 배지는 보인다',
     (role) => {
       login(role)
       mountBar()
 
       expect(toggle().exists()).toBe(false)
       expect(wrapper.findAll('button').map((b) => b.text())).not.toContain('조건 바꾸기')
-      expect(wrapper.text()).toContain('조건은 대표만 바꿀 수 있어요')
+      expect(wrapper.text()).toContain('조건은 대표만 바꿀 수 있습니다')
       expect(wrapper.findComponent(ConditionBadges).exists()).toBe(true)
     },
   )
@@ -151,7 +152,7 @@ describe('ConditionsBar (FR-MATCH-01.23)', () => {
     const title = wrapper.find(`#${box().attributes('aria-labelledby')}`)
     expect(title.text()).toBe('맞춤 조건 바꾸기')
     expect(box().text()).toContain(
-      '저장하면 아래 목록이 바로 바뀌어요. 회사 조건은 대표만 바꿀 수 있어요.',
+      '저장하면 아래 목록이 바로 바뀝니다. 회사 조건은 대표만 바꿀 수 있습니다',
     )
     expect(box().find('[aria-label="닫기"]').exists()).toBe(true)
     expect(box().text()).toContain('챗봇')
@@ -284,7 +285,7 @@ describe('ConditionsBar (FR-MATCH-01.23)', () => {
     expect(wrapper.emitted('saved')).toHaveLength(1)
   })
 
-  it('[9] 저장에 성공하면 박스가 닫히고 saved(6키)가 1번, 「조건을 저장했어요」가 보이고 포커스는 버튼이며, 다시 열면 안내가 사라진다', async () => {
+  it('[9] 저장에 성공하면 박스가 닫히고 saved(6키)가 1번, 「조건을 저장했습니다」가 보이고 포커스는 버튼이며, 다시 열면 안내가 사라진다', async () => {
     mountBar()
     await openBox()
 
@@ -296,7 +297,7 @@ describe('ConditionsBar (FR-MATCH-01.23)', () => {
     expect(wrapper.emitted('saved')[0][0]).toEqual(SAVED)
     expect(Object.keys(wrapper.emitted('saved')[0][0]).sort()).toEqual(Object.keys(EMPTY).sort())
     const notice = wrapper.find('[data-testid="conditions-saved"]')
-    expect(notice.text()).toBe('조건을 저장했어요')
+    expect(notice.text()).toBe('조건을 저장했습니다')
     expect(notice.element.closest('[role="status"]')).not.toBeNull()
     expect(document.activeElement).toBe(toggle().element)
 

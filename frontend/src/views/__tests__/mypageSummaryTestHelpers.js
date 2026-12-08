@@ -1,3 +1,4 @@
+// FR-USER-03.16 (디자인 시안 v2): 우리 회사 · 마이페이지 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -199,7 +200,7 @@ export async function mountSummary({ attach = false } = {}) {
 // 구역 찾기 (data-testid: summary-plan · summary-watches · summary-conditions · summary-pre-specs · summary-deadlines)
 export const section = (wrapper, name) => wrapper.find(`[data-testid="summary-${name}"]`)
 
-// 글자가 빈 role=status는 뺀다: 맞춤 조건 줄(ConditionsBar)의 「조건을 저장했어요」 자리는 읽기 프로그램이 알리려고 늘 비워 둔 채 있다 (FR-MATCH-01.25)
+// 글자가 빈 role=status는 뺀다: 맞춤 조건 줄(ConditionsBar)의 「조건을 저장했습니다」 자리는 읽기 프로그램이 알리려고 늘 비워 둔 채 있다 (FR-MATCH-01.25)
 export const statusTexts = (wrapper) =>
   wrapper
     .findAll('[role="status"]')

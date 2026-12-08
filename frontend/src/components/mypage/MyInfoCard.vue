@@ -29,8 +29,8 @@ const emit = defineEmits(['retry', 'updated'])
 const auth = useAuthStore()
 
 const ROW_COUNT = 4
-const FORM_INVALID = '입력한 내용을 다시 확인해 주세요'
-const TRY_LATER = '잠시 후 다시 시도해 주세요'
+const FORM_INVALID = '입력한 내용을 다시 확인해 주십시오'
+const TRY_LATER = '잠시 후 다시 시도해 주십시오'
 
 const editing = ref(false)
 const draft = ref('')
@@ -104,12 +104,16 @@ async function save() {
 </script>
 
 <template>
-  <v-card data-testid="mypage-card-profile" variant="outlined" class="my-info-card pa-6 mb-4">
+  <v-card
+    data-testid="mypage-card-profile"
+    variant="flat"
+    class="my-info-card mypage-section mb-10"
+  >
     <form novalidate @submit.prevent="save">
       <!-- 제목 줄: 제목 왼쪽, 「정보 수정」 오른쪽 (360px에서도 한 줄). 버튼은 불러온 뒤에만 보인다.
          편집 중에는 같은 자리에 「저장」·「취소」 -->
       <div class="d-flex align-center justify-space-between ga-2">
-        <h2 class="text-h6 font-weight-bold">내 정보</h2>
+        <h2 class="mypage-section__title">내 정보</h2>
         <template v-if="status === 'ready'">
           <v-btn
             v-if="!editing"
@@ -117,7 +121,6 @@ async function save() {
             class="flex-shrink-0"
             color="grey-darken-4"
             variant="outlined"
-            rounded="pill"
             @click="startEdit"
           >
             정보 수정
@@ -127,7 +130,6 @@ async function save() {
               type="submit"
               color="grey-darken-4"
               variant="flat"
-              rounded="pill"
               :loading="saving"
               :disabled="saving"
             >
@@ -137,7 +139,6 @@ async function save() {
               type="button"
               color="grey-darken-4"
               variant="outlined"
-              rounded="pill"
               :disabled="saving"
               @click="cancelEdit"
             >
@@ -149,7 +150,7 @@ async function save() {
 
       <!-- 로딩: 읽기 프로그램에는 한 번만 알리고, 스켈레톤 조각은 감춘다 -->
       <div v-if="status === 'loading'" class="mt-4" role="status">
-        <span class="d-sr-only">내 정보를 불러오는 중이에요</span>
+        <span class="d-sr-only">내 정보를 불러오는 중입니다</span>
         <div aria-hidden="true">
           <v-skeleton-loader v-for="n in ROW_COUNT" :key="n" boilerplate type="text" />
         </div>
@@ -157,33 +158,32 @@ async function save() {
 
       <RetryNotice
         v-else-if="status === 'error'"
-        message="내 정보를 불러오지 못했어요"
+        message="내 정보를 불러오지 못했습니다"
         :retrying="retrying"
         @retry="emit('retry')"
       />
 
       <template v-else>
-        <dl class="my-info-card__list mt-4">
-          <template v-for="(row, index) in rows" :key="row.key">
+        <dl class="my-info-card__list mt-3">
+          <template v-for="row in rows" :key="row.key">
             <v-row
               tag="div"
               no-gutters
-              class="py-3"
-              :class="{ 'border-t': index > 0 }"
+              class="my-info-card__row"
               :data-testid="`my-info-row-${row.key}`"
             >
-              <v-col
-                tag="dt"
-                cols="12"
-                sm="3"
-                class="my-info-card__col text-body-2 text-medium-emphasis"
-              >
+              <v-col tag="dt" cols="12" sm="3" class="my-info-card__col my-info-card__name">
                 <label v-if="editing && row.key === 'name'" for="my-info-name">{{
                   row.label
                 }}</label>
                 <template v-else>{{ row.label }}</template>
               </v-col>
-              <v-col tag="dd" cols="12" sm="9" class="my-info-card__col text-body-1 text-break">
+              <v-col
+                tag="dd"
+                cols="12"
+                sm="9"
+                class="my-info-card__col my-info-card__value text-break"
+              >
                 <template v-if="editing && row.key === 'name'">
                   <v-text-field
                     id="my-info-name"
@@ -221,7 +221,43 @@ async function save() {
 </template>
 
 <style scoped>
+.mypage-section {
+  padding: 0;
+  overflow: visible;
+  background: transparent !important;
+}
+
+.mypage-section__title {
+  font-size: var(--fs-section);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* 디자인 시안 v2 E6 377:8813 (FR-USER-03.16): 굵은 윗선 + 회색 이름 칸 표 */
+.my-info-card__list {
+  border-top: 2px solid var(--ink);
+}
+
+.my-info-card__row {
+  border-bottom: 1px solid var(--line);
+}
+
 .my-info-card__col {
   min-width: 0;
+  padding: 12px 16px !important; /* v-row no-gutters가 칸 여백을 0으로 덮는다 */
+}
+
+.my-info-card__name {
+  display: flex;
+  align-items: center;
+  font-size: var(--fs-small);
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--bg);
+}
+
+.my-info-card__value {
+  font-size: var(--fs-body);
+  color: var(--ink);
 }
 </style>

@@ -111,14 +111,12 @@ loadRegions()
           {{ editing && !fromSignup ? '회사 프로필 수정' : '회사 프로필' }}
         </h1>
         <div class="d-flex align-center ga-3">
-          <router-link to="/me/follows" class="ui-link text-body-2 font-weight-bold">
-            관심 기업
-            <v-icon icon="mdi-chevron-right" size="16" aria-hidden="true" />
-          </router-link>
+          <!-- 디자인 시안 v2 E2 (FR-USER-03.16): 「관심 기업 ›」은 왼쪽 LNB에 있어 뺀다 (12/08 예진, 시안과 다르게 둠). 직원 초대하기는 범위 밖 -->
           <v-btn
             v-if="phase === 'ready' && !showForm && isOwner"
-            variant="outlined"
-            rounded="pill"
+            variant="flat"
+            color="grey-darken-4"
+            class="company-profile__edit"
             @click="startEdit"
           >
             프로필 수정하기
@@ -126,12 +124,10 @@ loadRegions()
           <v-btn v-if="editing && !fromSignup" variant="text" @click="cancelEdit">취소</v-btn>
         </div>
       </div>
-      <p class="text-body-2 text-medium-emphasis">
-        맞춤 공고를 고를 때 쓰입니다. 대표만 수정할 수 있습니다.
-      </p>
+      <p class="company-profile__desc">맞춤 공고를 고를 때 쓰입니다. 대표만 수정할 수 있습니다</p>
     </div>
     <v-row>
-      <v-col cols="12" md="10" lg="8">
+      <v-col cols="12">
         <template v-if="phase === 'ready'">
           <CompanyProfileForm
             v-if="showForm"
@@ -171,8 +167,18 @@ loadRegions()
 
 <style scoped>
 .company-profile__title {
-  font-size: 1.375rem;
+  font-size: var(--fs-page-title);
   font-weight: 700;
   color: var(--ink);
+}
+
+.company-profile__desc {
+  font-size: var(--fs-small);
+  color: var(--sub);
+}
+
+.company-profile__edit {
+  height: var(--ctl-h) !important;
+  font-size: var(--fs-body);
 }
 </style>

@@ -1,3 +1,4 @@
+// FR-USER-03.16 (디자인 시안 v2): 우리 회사 · 마이페이지 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 // FR-USER-03.15(12/08): 맞춤 조건이 먼저 보기 화면이 되어, 입력 칸을 보는 테스트는 대표로 로그인해(빈 조건이면 바로 입력) 「맞춤 조건 수정하기」를 누른 뒤 확인한다 (openConditionsEditor). 보기 화면의 맞춤 공고 건수 API는 가짜로 둔다. 기대값과 문구(「~어요」→하십시오체)만 맞췄다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -28,7 +29,7 @@ const EMPTY = {
 }
 
 const RANGE_ERROR = '최소 금액이 최대 금액보다 큽니다'
-const FORMAT_ERROR = '숫자만 입력해 주세요'
+const FORMAT_ERROR = '숫자만 입력해 주십시오'
 
 async function mountWith(conditions = {}) {
   vi.mocked(getConditions).mockResolvedValue({ ...EMPTY, ...conditions })
@@ -124,7 +125,7 @@ describe('CompanyConditionsView 예산 칸 (FR-USER-04.10)', () => {
     w.unmount()
   })
 
-  it('[3] 입력만 하면 오류가 없고, 칸을 떠나면 그 칸 아래 「숫자만 입력해 주세요」가 도움 글자 대신 보인다', async () => {
+  it('[3] 입력만 하면 오류가 없고, 칸을 떠나면 그 칸 아래 「숫자만 입력해 주십시오」가 도움 글자 대신 보인다', async () => {
     const w = await mountWith({ budgetMax: 500000000 })
 
     await type(minInput(w), 'abc')
