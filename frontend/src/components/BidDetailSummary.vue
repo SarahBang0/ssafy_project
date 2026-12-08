@@ -46,8 +46,12 @@ const cells = computed(() => [
       <div class="bid-detail-summary__label">
         {{ cell.label }}
       </div>
-      <div class="bid-detail-summary__value" :class="cell.colorClass">
-        {{ cell.value }}
+      <!-- 「날짜 · D-1」은 「 · 」에서만 줄을 바꾼다 (360에서 「D-」 / 「1」로 갈리지 않게) -->
+      <div class="bid-detail-summary__value ui-num" :class="cell.colorClass">
+        <template v-for="(part, index) in cell.value.split(' · ')" :key="index"
+          ><template v-if="index"> · </template
+          ><span class="bid-detail-summary__part">{{ part }}</span></template
+        >
       </div>
     </div>
   </div>
@@ -76,6 +80,10 @@ const cells = computed(() => [
 }
 
 /* 한글은 띄어쓰기에서 줄을 바꾸고(「마감」이 「마 / 감」으로 갈리지 않게), 너무 긴 덩어리만 아무 데서나 자른다 */
+.bid-detail-summary__part {
+  display: inline-block;
+}
+
 .bid-detail-summary__value {
   margin-top: 4px;
   font-size: var(--fs-body);

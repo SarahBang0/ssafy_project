@@ -248,7 +248,8 @@ const hasAiRows = computed(() => rows.value.some((row) => row.ai))
 }
 
 .qualification__box--summary {
-  border-color: var(--ink);
+  /* 진한 선 상자는 쓰지 않는다 (디자이너 검수, FR-BID-03.14) */
+  border-color: var(--line);
 }
 
 .qualification__overall {
