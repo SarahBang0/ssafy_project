@@ -34,7 +34,8 @@ public class AgencyController {
                   "budgetAmount": 110000000, "closeAt": "2026-12-07T10:00:00+09:00",
                   "noticeKind": "일반공고", "isNegotiation": false, "watched": false}],
                   "totalCount": 1},
-                "recentBids": {"items": [], "totalCount": 0}},
+                "recentBids": {"items": [], "totalCount": 0},
+                "collectedAt": "2026-12-07T10:00:00+09:00"},
        "error": null}
       """;
 
@@ -59,7 +60,8 @@ public class AgencyController {
           "로그인 없이 부른다. 코드는 받은 글자 그대로(대소문자·공백 구분) 찾고, 없으면 404."
               + " openBids(마감 전, 마감 가까운 순)·recentBids(마감 지난 것 포함, 최신순)는 각 최대 10개와 전체 건수(totalCount)다."
               + " reviewSummary는 리뷰 요약 API(/api/agencies/{agencyCode}/reviews/summary)의 data와 같다."
-              + " 로그인하면(Authorization 헤더) 카드의 watched가 그 회사의 찜 여부다.",
+              + " 로그인하면(Authorization 헤더) 카드의 watched가 그 회사의 찜 여부다."
+              + " collectedAt은 공고 수집 마지막 성공 시각(검색·상세와 같음), 기록이 없으면 null.",
       responses = {
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
             responseCode = "200",

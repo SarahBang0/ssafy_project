@@ -174,12 +174,18 @@ class AgencyDetailReviewSummaryTest {
 
   // 3
   @Test
-  void 상세_data의_키는_정확히_다섯_개이고_이_순서다() throws Exception {
+  void 상세_data의_키는_정확히_여섯_개이고_이_순서다() throws Exception {
     JsonNode data = objectMapper.readTree(raw("/api/agencies/A1")).path("data");
 
     List<String> names = new ArrayList<>();
     data.fieldNames().forEachRemaining(names::add);
     assertThat(names)
-        .containsExactly("agencyCode", "agencyName", "reviewSummary", "openBids", "recentBids");
+        .containsExactly(
+            "agencyCode",
+            "agencyName",
+            "reviewSummary",
+            "openBids",
+            "recentBids",
+            "collectedAt"); // 01.9에서 collectedAt 추가
   }
 }
