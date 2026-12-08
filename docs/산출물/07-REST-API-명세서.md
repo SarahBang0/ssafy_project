@@ -229,6 +229,46 @@
 - 정정 차수가 있어도 비교하는 항목이 그대로면(변경 행이 없으면) 들어가지 않는다. 취소된 공고도 변경 행이 있으면 들어간다.
 - 화면 사용법: 홈·검색·기관 상세·맞춤·찜 목록을 받은 뒤, 그 쪽 카드의 공고번호를 모아 한 번 묻고 「변경됨」 배지를 단다.
 
+### 자격 검사 `GET /api/bids/{bidNo}/qualification` (BID-06.4)
+
+로그인 필요. 공고 하나가 **내 회사의 지역·면허 조건에 맞는지** 서버가 판정한다. 경로 값은 공고 상세와 같이 앞뒤 공백을 지우고 대문자로 바꿔 최신 차수로 찾는다. 근거: `docs/requirements/BID.md` FR-BID-06.4.
+
+- 오류: 비었거나 정리 후 20자를 넘으면 400 `INVALID_INPUT`, 없는 공고번호면 404 `BID_NOT_FOUND`, 토큰이 없거나 만료됐거나 탈퇴한 회원이면 401 `UNAUTHORIZED`.
+- 값이 `null`이어도 키는 늘 있다.
+
+| 필드 | 타입 | 뜻 |
+|---|---|---|
+| `bidNoticeNo` | string | 공고번호 (DB 값) |
+| `bidNoticeOrd` | string | 판정에 쓴 최신 차수 |
+| `canceled` | boolean | 최신 차수가 취소공고면 `true` (200으로 내려주고 판정은 그대로 계산) |
+| `status` | string | 종합 판정 (3값) |
+| `region.status` | string | 지역 판정 (3값) |
+| `region.limits` | string[] | 공고의 지역 제한 이름. 제한이 없거나 아직 못 받았으면 `[]` |
+| `region.reasons` | array | 판정 이유 (아래 표). 충족이면 `[]` |
+| `license.status` | string | 면허 판정 (3값) |
+| `license.groups` | array | 면허 제한 묶음. 묶음 안은 모두 필요, 묶음끼리는 하나만 맞으면 된다 |
+| `license.groups[].groupNo` | number | 묶음 번호 |
+| `license.groups[].licenses[]` | array | `{ code, name }` 면허 |
+| `license.reasons` | array | 판정 이유 (아래 표). 충족이면 `[]` |
+| `collectedAt` | string \| null | 제한 정보를 마지막으로 성공 수집한 끝 시각 (`2026-12-07T10:00:00+09:00`). 없으면 `null` |
+
+- 3값: `MET` 충족, `NOT_MET` 미충족, `UNKNOWN` 확인 필요(회사 정보가 비었거나 공고 값이 모호하거나 제한을 아직 못 받음).
+- 종합 규칙: 지역·면허 중 나쁜 쪽을 따른다 (`NOT_MET` > `UNKNOWN` > `MET`). 예) 지역 충족 + 면허 확인 필요 → 확인 필요, 지역 미충족 + 면허 확인 필요 → 미충족, 둘 다 제한 없음 → 충족(회사 지역·면허가 비어 있어도).
+- 이유 하나는 `{ code, groupNo, required, missing, limits, companyRegion }` 모양이고, 그 코드에 쓰는 칸만 값이 있으며 나머지는 `null`이다.
+
+| `code` | 뜻 | 쓰는 칸 |
+|---|---|---|
+| `REGION_MISMATCH` | 회사 지역이 공고 제한 어디에도 안 맞음 | `limits`, `companyRegion` |
+| `REGION_DETAIL_UNKNOWN` | 시·군·구까지 맞는지 알 수 없음 | `limits`(알 수 없는 제한), `companyRegion` |
+| `REGION_NAME_EMPTY` | 공고 지역 제한 이름이 비어 있음 | 없음 |
+| `COMPANY_REGION_EMPTY` | 회사 지역이 비어 있음 | 없음 |
+| `LICENSE_MISSING` | 그 묶음에서 회사에 없는 면허가 있음 | `groupNo`, `required`, `missing` |
+| `LICENSE_CODE_EMPTY` | 그 묶음에 면허 코드가 없는 행이 있어 비교 못 함 | `groupNo` |
+| `COMPANY_LICENSE_EMPTY` | 회사 면허가 비어 있음 | 없음 |
+| `LIMIT_NOT_COLLECTED` | 이 공고의 제한 정보를 아직 받지 못함 (지역·면허 각각 `UNKNOWN`) | 없음 |
+
+- `collectedAt`은 공고 목록의 기준 시각과 달리 **제한(지역·면허) 수집**의 마지막 성공 끝 시각이다. 화면은 이 시각 기준이라고 표시한다.
+
 ### 사전규격 카드 `PreSpecSummary` (맞춤 사전규격 `items`, D-27)
 
 | 필드 | 타입 | 뜻 (원천 필드) |
@@ -854,6 +894,7 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 | 리뷰 요약 (회사 단위 평균) ✏️ | GET | `/api/agencies/{agencyCode}/reviews/summary` | — | REVIEW-03 |
 | 변경 내역 | GET | `/api/bids/{bidNo}/changes` | — | BID-05 |
 | 「변경됨」 따로 묻기 | GET | `/api/bids/changed?bidNos=` | — | BID-05 |
+| 자격 검사 | GET | `/api/bids/{bidNo}/qualification` | ✅ | BID-06 |
 | 지원 가능 판정 ✏️ | (정할 것) | | ✅ | BID-06 |
 | 알림 목록 | GET | `/api/notifications?page=&size=` | ✅ | NOTI-02 |
 | 안 읽은 수 | GET | `/api/notifications/unread-count` | ✅ | NOTI-02 |
