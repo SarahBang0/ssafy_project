@@ -49,13 +49,14 @@ async function mountAt() {
 
 describe('FR-PRESPEC-01 사전규격 상세', () => {
   beforeEach(() => {
-    // 상세만 응답하고 다른 조회(체크리스트)는 비어 있게 둔다
     get.mockReset()
   })
   afterEach(() => wrapper?.unmount())
 
   it('제목·정보 요약·첨부(순번 이름)를 보이고, 본공고가 없으면 알림 안내를 보인다', async () => {
-    get.mockResolvedValue(detail())
+    get.mockImplementation((url) =>
+      Promise.resolve(url.endsWith('/checklist') ? { checklist: null } : detail()),
+    )
     await mountAt()
 
     expect(get).toHaveBeenCalledWith('/pre-specs/R26BD00271675')
@@ -67,7 +68,11 @@ describe('FR-PRESPEC-01 사전규격 상세', () => {
   })
 
   it('본공고가 있으면 공고 상세 링크를 보인다', async () => {
-    get.mockResolvedValue(detail({ bidNoticeNos: ['R26BK01'] }))
+    get.mockImplementation((url) =>
+      Promise.resolve(
+        url.endsWith('/checklist') ? { checklist: null } : detail({ bidNoticeNos: ['R26BK01'] }),
+      ),
+    )
     await mountAt()
 
     expect(wrapper.find('a[href="/bids/R26BK01"]').exists()).toBe(true)

@@ -6,3 +6,13 @@ import http from './http'
 export function getPreSpec(preSpecNo) {
   return http.get(`/pre-specs/${encodeURIComponent(preSpecNo)}`)
 }
+
+// FR-PRESPEC-02 저장된 「준비할 것」. data: { preSpecNo, checklist: null | { sections, citations, notice, madeAt } }
+export function getPreSpecChecklist(preSpecNo) {
+  return http.get(`/pre-specs/${encodeURIComponent(preSpecNo)}/checklist`)
+}
+
+// 만들기 (로그인 필요). 저장본이 있으면 조회와 같은 data, 새로 접수하면 { questionId, status }
+export function makePreSpecChecklist(preSpecNo) {
+  return http.post(`/pre-specs/${encodeURIComponent(preSpecNo)}/checklist`)
+}

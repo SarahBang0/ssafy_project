@@ -1,11 +1,12 @@
 <script setup>
 // FR-PRESPEC-01 사전규격 상세 `/pre-specs/:preSpecNo` (와이어프레임 B4). 로그인 없이 본다.
-// 위에서부터: 배지·제목·하트 → 정보 요약 6칸 → 첨부 문서 → 본공고 연결 구역.
+// 위에서부터: 배지·제목·하트 → 정보 요약 6칸 → 첨부 문서 → 준비할 것(FR-PRESPEC-02) → 본공고 연결 구역.
 // 서버가 주지 않는 값(분류·협상 여부·원문 주소·수요기관 코드)은 그리지 않는다.
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 import { getPreSpec } from '@/api/preSpecs'
+import PreSpecChecklist from '@/components/prespec/PreSpecChecklist.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import PageBody from '@/components/ui/PageBody.vue'
 import UiBack from '@/components/ui/UiBack.vue'
@@ -165,9 +166,6 @@ const attachments = computed(() =>
       </div>
       <div class="pre-spec-head">
         <h1 class="pre-spec-head__title">{{ preSpec.title }}</h1>
-        <div class="pre-spec-head__actions">
-          <slot name="actions" />
-        </div>
       </div>
       <div class="d-flex flex-wrap align-center justify-space-between ga-2 mt-2 mb-4">
         <p class="font-weight-bold">{{ preSpec.demandAgencyName }}</p>
@@ -211,7 +209,7 @@ const attachments = computed(() =>
         </ul>
       </section>
 
-      <slot name="checklist" :pre-spec="preSpec" />
+      <PreSpecChecklist :pre-spec-no="preSpec.preSpecNo" :watched="watched" />
 
       <section class="mt-8" aria-label="본공고">
         <UiSectionHead title="본공고" />
