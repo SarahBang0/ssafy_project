@@ -1,6 +1,6 @@
 # FR-BID-06.4 판정 서비스 + `GET /api/bids/{bidNo}/qualification`
 
-이슈 #830 · PR (미정) · 수용 기준 [BID.md 「FR-BID-06.4」](../../requirements/BID.md) · 커밋 Red `efb2814b` / Green `33db8ea3` · `--fast` (지은 12/08, 06.1 기록과 같음). 06.2 브랜치 위에 쌓음 (06.1·06.2·06.3을 씀).
+이슈 #830 · PR #938 (#937 위에 쌓음) · 수용 기준 [BID.md 「FR-BID-06.4」](../../requirements/BID.md) · 커밋 Red `efb2814b` / Green `33db8ea3` · `--fast` (지은 12/08, 06.1 기록과 같음). 06.2 브랜치 위에 쌓음 (06.1·06.2·06.3을 씀).
 
 ## 빈틈 질문
 
