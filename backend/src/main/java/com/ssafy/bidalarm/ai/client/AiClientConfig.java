@@ -26,7 +26,11 @@ public class AiClientConfig {
   public AiClient aiClient(AiClientProperties properties, ObjectMapper objectMapper) {
     JdkClientHttpRequestFactory factory =
         new JdkClientHttpRequestFactory(
-            HttpClient.newBuilder().connectTimeout(properties.connectTimeout()).build());
+            HttpClient.newBuilder()
+                // BUG-1027: uvicorn이 h2c 업그레이드 요청의 본문을 버려서 HTTP/1.1로 고정
+                .version(HttpClient.Version.HTTP_1_1)
+                .connectTimeout(properties.connectTimeout())
+                .build());
     factory.setReadTimeout(properties.readTimeout());
     return new AiClient(RestClient.builder().requestFactory(factory), properties, objectMapper);
   }
