@@ -2,7 +2,7 @@
 // 공고 · 입찰 관리 · 우리 회사 화면의 틀 (FR-MYPAGE-01.7, 확정 시안 B1 · C1 · E2, D-94 2절).
 // 위에 묶음 머리띠(제목 · 한 줄 설명), 아래 md 이상은 LNB 200 + 본문, md 미만은 위쪽 탭 + 본문. 경로 줄은 없다.
 // 상세 화면(공고 · 사전규격 · 기관)은 라우트에 section이 없어 이 틀을 쓰지 않는다.
-import { computed, ref, watch } from 'vue'
+import { computed, provide, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useDisplay } from 'vuetify'
 
@@ -12,6 +12,7 @@ import SideNav from '@/components/layout/SideNav.vue'
 import { useAuthStore } from '@/stores/auth'
 import { toConditionBadgeGroups } from '@/utils/conditionBadges'
 import { SECTIONS, sectionItems } from '@/utils/sectionNav'
+import { SECTION_CONDITIONS_KEY } from '@/utils/sectionShell'
 
 const props = defineProps({
   section: { type: String, required: true },
@@ -52,19 +53,28 @@ function toLines(conditions) {
     negotiation ? '협상에 의한 계약만' : '',
   ].filter(Boolean)
 }
+let conditionsRequest = 0 // 마지막 요청 · 저장만 반영한다 (저장 뒤에 늦게 온 처음 응답이 덮지 않게)
 watch(
   () => [props.section, auth.isLoggedIn],
   async ([section, loggedIn]) => {
+    const requestId = ++conditionsRequest
     conditionLines.value = []
     if (section !== 'manage' || !loggedIn) return
     try {
-      conditionLines.value = toLines(await getConditions())
+      const conditions = await getConditions()
+      if (requestId === conditionsRequest) conditionLines.value = toLines(conditions)
     } catch {
-      conditionLines.value = []
+      if (requestId === conditionsRequest) conditionLines.value = []
     }
   },
   { immediate: true },
 )
+// 같은 묶음 안의 화면(입찰 현황 맞춤 조건 줄)이 조건을 저장하면 그 조건으로 상자를 바로 바꾼다 (#971 리뷰)
+provide(SECTION_CONDITIONS_KEY, (conditions) => {
+  if (props.section !== 'manage' || !auth.isLoggedIn) return
+  conditionsRequest += 1
+  conditionLines.value = toLines(conditions)
+})
 </script>
 
 <template>
