@@ -4,7 +4,7 @@ import com.ssafy.bidalarm.notification.mapper.PreSpecBidOpenedMapper;
 import java.time.Clock;
 import org.springframework.stereotype.Component;
 
-/** 찜한 사전규격의 본공고 공개 알림 만들기. FR-NOTI-01.2 (빈 껍데기) */
+/** 찜한 사전규격의 본공고 공개 알림 만들기. FR-NOTI-01.2 (정한 것 5·11·13·14·15) */
 @Component
 public class PreSpecBidOpenedNotifier {
 
@@ -21,6 +21,6 @@ public class PreSpecBidOpenedNotifier {
 
   /** 새로 저장된 알림 건수를 돌려준다. */
   public int run() {
-    return 0; // 빈 껍데기: 로직은 Green에서
+    return writer.saveAll(mapper.findOpenedTargets());
   }
 }

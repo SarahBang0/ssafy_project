@@ -11,10 +11,16 @@
     </constructor>
   </resultMap>
 
-  <!-- FR-NOTI-01.2: 빈 껍데기 (Red). 구현은 Green에서 -->
+  <!-- FR-NOTI-01.2: 찜 이후 본공고 최초 차수(000)가 공개된 연결 찜 행의 ACTIVE 회원마다 한 행 -->
   <select id="findOpenedTargets" resultMap="target">
-    SELECT m.id AS member_id, 'PRE_SPEC_BID_OPENED' AS type, '' AS target_key, '' AS link_id
-    FROM member m
-    WHERE 1 = 0
+    SELECT m.id AS member_id, 'PRE_SPEC_BID_OPENED' AS type, w.bid_no AS target_key, w.bid_no AS link_id
+    FROM watch w
+    JOIN bid_notice n ON n.bid_no = w.bid_no AND n.bid_ord = '000'
+    JOIN member m ON m.company_id = w.company_id AND m.status = 'ACTIVE'
+    WHERE w.gave_up_at IS NULL
+      AND w.bid_no IS NOT NULL
+      AND w.pre_spec_no IS NOT NULL
+      AND n.noticed_at IS NOT NULL
+      AND n.noticed_at &gt; w.created_at
   </select>
 </mapper>
