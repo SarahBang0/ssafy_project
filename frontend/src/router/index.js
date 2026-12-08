@@ -34,7 +34,7 @@ export async function waitForAuthRestore() {
 
 const GUEST_ONLY_PATHS = ['/login', '/signup']
 
-// 비로그인은 보호 화면에서 로그인으로, 로그인한 사람은 로그인·가입에서 맞춤 목록으로 보낸다 (FR-USER-02.8).
+// 비로그인은 보호 화면에서 로그인으로, 로그인한 사람은 로그인·가입에서 로그인 메인 /로 보낸다 (FR-USER-02.8, D-93).
 // redirect가 내부 경로인지는 02.9가 본다.
 export function requireAuth(to) {
   const auth = useAuthStore()
@@ -42,7 +42,7 @@ export function requireAuth(to) {
     return { path: '/login', query: { redirect: to.fullPath } }
   }
   if (auth.isLoggedIn && GUEST_ONLY_PATHS.includes(to.path)) {
-    return { path: '/recommended' }
+    return { path: '/' }
   }
   return true
 }
@@ -55,9 +55,9 @@ const router = createRouter({
     { path: '/bids', name: 'bids', component: BidSearchView },
     // 공고 상세는 로그인 없이 본다 (FR-BID-03.12)
     { path: '/bids/:bidNo', name: 'bid-detail', component: BidDetailView },
-    // 로그인한 사람이 열면 requireAuth가 /recommended로 보낸다 (FR-USER-02.9)
+    // 로그인한 사람이 열면 requireAuth가 /로 보낸다 (D-93) (FR-USER-02.9)
     { path: '/login', name: 'login', component: LoginView },
-    // 로그인한 사람이 열면 requireAuth가 /recommended로 보낸다 (FR-USER-01.9)
+    // 로그인한 사람이 열면 requireAuth가 /로 보낸다 (D-93) (FR-USER-01.9)
     { path: '/signup', name: 'signup', component: SignupView },
     // 입찰 관리 요약 틀. 로그인한 사람만 본다. 비로그인은 requireAuth가 /login?redirect=/me로 보낸다 (FR-MYPAGE-01.1)
     { path: '/me', name: 'me', component: MyPageSummaryView, meta: { requiresAuth: true } },
