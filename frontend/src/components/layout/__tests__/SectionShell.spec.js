@@ -171,4 +171,17 @@ describe('FR-MYPAGE-01.7 SectionShell', () => {
     ])
     expect(wrapper.find('[data-testid="slot"]').exists()).toBe(true)
   })
+
+  it('[#978] 360px: 본문은 좌우 여백이 있는 쌓기 칸 안에 있다 (PC는 쌓기 칸이 없다)', async () => {
+    await mountShell({ section: 'manage', path: '/me', width: 360 })
+    const slot = wrapper.find('[data-testid="slot"]')
+    expect(slot.element.parentElement.classList).toContain('section-shell__main--stacked')
+    wrapper.unmount()
+
+    await mountShell({ section: 'manage', path: '/me', width: 1280 })
+    expect(wrapper.find('[data-testid="section-main-stacked"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="slot"]').element.parentElement.classList).toContain(
+      'section-shell__main',
+    )
+  })
 })
