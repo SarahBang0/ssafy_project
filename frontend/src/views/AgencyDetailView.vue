@@ -11,6 +11,7 @@ import AgencyOpenBids from '@/components/review/AgencyOpenBids.vue'
 import AgencyRecentBids from '@/components/review/AgencyRecentBids.vue'
 import AgencyReviewList from '@/components/review/AgencyReviewList.vue'
 import ReviewDialog from '@/components/review/ReviewDialog.vue'
+import ReviewSummaryPanel from '@/components/review/ReviewSummaryPanel.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import PageBody from '@/components/ui/PageBody.vue'
 import UiAvatar from '@/components/ui/UiAvatar.vue'
@@ -155,23 +156,29 @@ const tabs = computed(() => [
 
       <UiStatGrid :items="stats" :columns="4" class="mb-6" />
 
-      <UiTabs v-model="tab" :tabs="tabs" label="기관 정보 구분" class="mb-2" />
-      <section role="tabpanel">
-        <AgencyOpenBids v-if="tab === 'open'" :bids="agency.openBids.items" :now="now" />
-        <AgencyRecentBids
-          v-else-if="tab === 'recent'"
-          :bids="agency.recentBids.items"
-          :agency-name="agency.agencyName"
-          :now="now"
-        />
-        <AgencyReviewList
-          v-else
-          :agency-code="agency.agencyCode"
-          :reload-key="reviewReload"
-          @edit="openDialog"
-          @changed="onReviewChanged"
-        />
-      </section>
+      <!-- 왼쪽 탭·목록 + 오른쪽 리뷰 요약 (FR-REVIEW-03). md 미만에서는 요약이 아래로 간다 -->
+      <div class="agency-columns">
+        <div class="agency-columns__main">
+          <UiTabs v-model="tab" :tabs="tabs" label="기관 정보 구분" class="mb-2" />
+          <section role="tabpanel">
+            <AgencyOpenBids v-if="tab === 'open'" :bids="agency.openBids.items" :now="now" />
+            <AgencyRecentBids
+              v-else-if="tab === 'recent'"
+              :bids="agency.recentBids.items"
+              :agency-name="agency.agencyName"
+              :now="now"
+            />
+            <AgencyReviewList
+              v-else
+              :agency-code="agency.agencyCode"
+              :reload-key="reviewReload"
+              @edit="openDialog"
+              @changed="onReviewChanged"
+            />
+          </section>
+        </div>
+        <ReviewSummaryPanel :summary="agency.reviewSummary" @write="openDialog()" />
+      </div>
 
       <ReviewDialog
         v-if="dialogOpen"
@@ -191,6 +198,22 @@ const tabs = computed(() => [
   flex-wrap: wrap;
   align-items: center;
   gap: 16px;
+}
+
+.agency-columns {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+}
+
+.agency-columns__main {
+  min-width: 0;
+}
+
+@media (min-width: 960px) {
+  .agency-columns {
+    grid-template-columns: minmax(0, 1fr) 260px;
+  }
 }
 
 .agency-head__write {
