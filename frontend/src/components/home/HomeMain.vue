@@ -1,23 +1,50 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
-import HomeAiBox from '@/components/home/HomeAiBox.vue'
+import { getRecommendedBids } from '@/api/recommended'
+import HomeHeroVisual from '@/components/home/HomeHeroVisual.vue'
+import HomePickCards from '@/components/home/HomePickCards.vue'
 import HomeTaskCards from '@/components/home/HomeTaskCards.vue'
 import SearchBox from '@/components/SearchBox.vue'
-import PageBody from '@/components/ui/PageBody.vue'
 import { useAuthStore } from '@/stores/auth'
+import { formatCollectedAt } from '@/utils/dateText'
 
-// FR-BID-01.12 로그인 메인(F2) 첫 화면: 인사 · 제목 · 공고명 검색.
-// PC는 왼쪽(인사·검색·할 일)과 오른쪽(AI 상자) 두 칸, 360px은 위아래로 쌓는다.
-// 숫자 API가 없어 피그마 제목의 「오늘 맞춤 공고 n건」은 숫자 없는 문장으로 둔다 (BID.md 프론트 정한 것 3번).
+// FR-BID-01.12 로그인 메인(F2) 첫 화면: 인사 · 제목 · 공고명 검색 · 할 일 카드.
+// FR-BID-01.15 (디자인 시안 v2 F2 377:10797): 비로그인 히어로와 같은 두 칸. 왼쪽 글 열, 오른쪽 맞춤 공고 카드 묶음과 찰떡 말풍선.
+// 「AI에게 묻기」 상자(FR-AI-01.14)는 뺐다 (D-95). 챗봇 창은 찰떡 말풍선 · 오른쪽 아래 버튼으로 연다.
+// 숫자 API가 없어 시안 제목의 「오늘 맞춤 공고 n건」은 숫자 없는 문장으로 둔다 (BID.md 프론트 정한 것 3번).
+// 맞춤 공고를 못 받았거나 0건이면 오른쪽은 히어로 오브젝트(정지 그림)다.
+const PICK_SIZE = 3
+
 const router = useRouter()
 const auth = useAuthStore()
+
+const picks = ref([])
+const collectedAt = ref(null)
+
+onMounted(async () => {
+  try {
+    const page = await getRecommendedBids({ size: PICK_SIZE })
+    picks.value = Array.isArray(page?.items) ? page.items.slice(0, PICK_SIZE) : []
+    collectedAt.value = page?.collectedAt ?? null
+  } catch {
+    picks.value = []
+  }
+})
 
 const greeting = computed(() => {
   const member = auth.member ?? {}
   const name = member.name ? `${member.name} 님` : ''
   return [name, member.companyName].filter(Boolean).join(', ')
+})
+
+// 「12월 5일 09:00 기준 · (주)한빛소프트 맞춤 조건」. 둘 다 없으면 알약이 없다.
+const pillText = computed(() => {
+  const company = auth.member?.companyName
+  return [formatCollectedAt(collectedAt.value), company && `${company} 맞춤 조건`]
+    .filter(Boolean)
+    .join(' · ')
 })
 
 // 비면 /bids, 아니면 /bids?keyword=<검색어> (SearchBox가 앞뒤 공백을 지워 준다)
@@ -27,29 +54,45 @@ function onSearch(text) {
 </script>
 
 <template>
-  <PageBody>
-    <section class="home-main" aria-labelledby="home-main-title" data-testid="home-main">
+  <section class="home-main" aria-labelledby="home-main-title" data-testid="home-main">
+    <div class="home-main__inner">
       <div class="home-main__left">
+        <p v-if="pillText" class="home-main__pill" data-testid="home-main-pill">
+          <span class="home-main__dot" aria-hidden="true" />{{ pillText }}
+        </p>
         <p v-if="greeting" class="home-main__greeting" data-testid="home-main-greeting">
           {{ greeting }}
         </p>
         <h1 id="home-main-title" class="home-main__title">
-          오늘도 우리 회사에 맞는 공고를 찾아 드리겠습니다
+          <span class="home-main__line">오늘도 </span>
+          <span class="home-main__line home-main__line--accent">우리 회사에 맞는 공고를 </span>
+          <span class="home-main__line">찾아 드리겠습니다</span>
         </h1>
-        <SearchBox class="home-main__search" placeholder="공고명으로 검색" @search="onSearch" />
+        <SearchBox
+          class="home-main__search"
+          placeholder="공고명으로 검색하십시오"
+          @search="onSearch"
+        />
         <HomeTaskCards />
+        <router-link to="/recommended" class="home-main__more">맞춤 공고 전체 보기 →</router-link>
       </div>
       <div class="home-main__right">
-        <HomeAiBox />
+        <HomePickCards v-if="picks.length" :bids="picks" />
+        <HomeHeroVisual v-else class="home-main__visual" />
       </div>
-    </section>
-  </PageBody>
+    </div>
+  </section>
 </template>
 
 <style scoped>
 .home-main {
+  padding: 96px var(--page-pad) 88px;
+  background: var(--page-bg);
+}
+
+.home-main__inner {
   display: grid;
-  gap: 32px;
+  gap: 40px;
   min-width: 0;
 }
 
@@ -58,37 +101,116 @@ function onSearch(text) {
   min-width: 0;
 }
 
+.home-main__pill {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--ink);
+  font-size: var(--fs-meta);
+  overflow-wrap: anywhere;
+}
+
+.home-main__dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
 .home-main__greeting {
-  margin: 0 0 8px;
+  margin: 28px 0 8px;
   color: var(--sub);
-  font-size: 14px;
+  font-size: var(--fs-card-title);
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 
 .home-main__title {
-  margin: 0 0 20px;
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 32px;
   color: var(--ink);
-  font-size: 28px;
+  font-size: calc(var(--fs-hero) * 0.8);
   font-weight: 700;
-  line-height: 1.35;
+  line-height: 1.24;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
 
+.home-main__line {
+  animation: home-main-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.home-main__line:nth-child(2) {
+  animation-delay: 0.12s;
+}
+
+.home-main__line:nth-child(3) {
+  animation-delay: 0.24s;
+}
+
+.home-main__line--accent {
+  color: var(--accent-strong);
+}
+
+@keyframes home-main-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-main__line {
+    animation: none;
+  }
+}
+
 .home-main__search {
+  max-width: 624px;
   margin-bottom: 28px;
 }
 
+.home-main__more {
+  display: inline-block;
+  margin-top: 24px;
+  color: var(--accent-strong);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.home-main__more:hover {
+  text-decoration: underline;
+}
+
 @media (min-width: 960px) {
-  .home-main {
+  .home-main__inner {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: start;
+    align-items: center;
+    gap: 64px;
   }
 }
 
 @media (max-width: 599.98px) {
+  .home-main {
+    padding-top: 40px;
+    padding-bottom: 48px;
+  }
+
   .home-main__title {
-    font-size: 22px;
+    font-size: var(--fs-hero);
   }
 }
 </style>
