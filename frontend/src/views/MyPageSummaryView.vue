@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, inject } from 'vue'
 
 import { getBoard } from '@/api/plans'
 import { getConditions } from '@/api/companies'
@@ -13,6 +13,7 @@ import SummaryWatchList from '@/components/mypage/SummaryWatchList.vue'
 import { useSummaryRequest } from '@/composables/useSummaryRequest'
 import { formatCollectedAt } from '@/utils/dateText'
 import { isEmptyConditions } from '@/utils/recommendedQuery'
+import { SECTION_CONDITIONS_KEY } from '@/utils/sectionShell'
 
 // 입찰 관리 요약 (FR-MYPAGE-01.1 틀, FR-MYPAGE-01.2 ①②, FR-MYPAGE-01.3 ④, FR-MATCH-01.25 맞춤 조건 줄). 들어오면 보드·찜 목록·맞춤 조건·사전규격 박스·마감 박스를 병렬로 한 번씩 부른다.
 // 구역마다 로딩·실패를 따로 가진다. 조건 응답(conditions.data)은 화면이 갖고 있어 맞춤 조건 줄과 ④의 두 박스(빈 문구)가 같이 쓴다.
@@ -52,8 +53,11 @@ const conditionsState = computed(() => {
 
 // 맞춤 조건 줄에서 저장하면 보낸 6키가 새 조건이다 (다시 부르지 않는다, 정한 것 43번). 그다음 두 박스만 다시 부른다 (정한 것 50번).
 // 보드·찜 목록은 다시 부르지 않는다. 저장 중 화면을 떠나면 이 화면이 사라져 saved가 오지 않는다.
+// 입찰 관리 틀(SectionShell)의 LNB 「맞춤 조건 요약」도 같은 조건으로 바꾼다. 틀 밖에서 열면 없다 (#971 리뷰).
+const syncSectionConditions = inject(SECTION_CONDITIONS_KEY, null)
 function onSaved(payload) {
   conditions.data.value = payload
+  syncSectionConditions?.(payload)
   preSpecs.reload()
   deadlines.reload()
 }
