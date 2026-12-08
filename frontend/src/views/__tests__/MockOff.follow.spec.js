@@ -30,13 +30,29 @@ describe('가짜 데이터 끔: 회사 화면·관심 기업', () => {
     vi.restoreAllMocks()
   })
 
-  it('회사 화면은 「준비 중입니다」만 보이고 회사 정보를 부르지 않는다', async () => {
-    const card = vi.spyOn(companyCards, 'getCompanyCard')
+  it('회사 화면은 가짜 데이터 스위치와 상관없이 서버 카드를 부르고 「준비 중입니다」가 없다 (FR-FOLLOW-01.5)', async () => {
+    const card = vi.spyOn(companyCards, 'getCompanyCard').mockResolvedValue({
+      companyId: 3,
+      companyName: '다온',
+      industry: null,
+      regionName: null,
+      scale: null,
+      directProduction: null,
+      licenses: [],
+      joinedAt: '2026-11-03T10:00:00+09:00',
+      followerCount: 0,
+      followingCount: 0,
+      following: false,
+    })
+    const empty = { items: [], page: 1, size: 20, totalCount: 0 }
+    vi.spyOn(companyCards, 'getCompanyPosts').mockResolvedValue(empty)
+    vi.spyOn(companyCards, 'getCompanyReviews').mockResolvedValue(empty)
     await mountAt('/companies/3')
 
-    expect(wrapper.find('[data-testid="not-ready"]').text()).toContain('준비 중입니다')
+    expect(card).toHaveBeenCalledWith(3)
+    expect(wrapper.find('[data-testid="not-ready"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="mock-note"]').exists()).toBe(false)
-    expect(card).not.toHaveBeenCalled()
+    expect(wrapper.find('h1').text()).toContain('다온')
   })
 
   it('관심 기업은 제목만 두고 목록 자리에 「준비 중입니다」를 보인다', async () => {
