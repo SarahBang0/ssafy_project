@@ -9,6 +9,11 @@ import { pollQuestion } from '@/utils/aiPolling'
 // 대상(target): { type: 'BID' | 'PRE_SPEC', no, title, summary }. 서버는 대상 없는 질문을 받지 않는다.
 const BUSY_TEXT = '이전 질문의 답변을 아직 만드는 중입니다. 잠시 후 다시 시도해 주십시오'
 const FAILED_TEXT = '답변하지 못했습니다. 잠시 후 다시 시도해 주십시오'
+// AI 답 아래 안내 한 줄 (#965). 사전규격은 공고문 대신 규격서다.
+export const AI_NOTICE = {
+  BID: 'AI가 찾은 내용입니다 · 공고문 원문을 확인해 주십시오',
+  PRE_SPEC: 'AI가 찾은 내용입니다 · 규격서 원문을 확인해 주십시오',
+}
 
 export const useChatStore = defineStore('chat', () => {
   const open = ref(false)
@@ -67,9 +72,22 @@ export const useChatStore = defineStore('chat', () => {
   async function ask(text) {
     const question = text.trim()
     if (!question || pending.value || !target.value) return
+    push({ role: 'user', text: question })
+    await send(question)
+  }
+
+  // 실패 안내의 「다시 시도」: 그 안내를 지우고 같은 질문을 다시 보낸다 (질문 말풍선은 이미 있다)
+  async function retry(id) {
+    const failed = messages.value.find((message) => message.id === id && message.failed)
+    if (!failed || pending.value || !target.value) return
+    messages.value = messages.value.filter((message) => message.id !== id)
+    await send(failed.question)
+  }
+
+  // 실패는 답 말풍선이 아니라 실패 안내(failed)로 남기고 다시 보낼 질문을 같이 둔다 (#965)
+  async function send(question) {
     const current = ++generation
     const isActive = () => current === generation
-    push({ role: 'user', text: question })
     pending.value = true
     try {
       const created = await askQuestion({
@@ -82,12 +100,13 @@ export const useChatStore = defineStore('chat', () => {
       if (!result) return
       // 실패 문구는 서버가 주는 것을 그대로 쓴다 (FR-AI-01.9)
       if (result.status === 'FAILED') {
-        push({ role: 'ai', text: result.errorMessage || FAILED_TEXT, error: true })
+        push({ role: 'ai', text: result.errorMessage || FAILED_TEXT, failed: true, question })
       } else {
         push({
           role: 'ai',
           text: result.answer,
           citations: result.citations ?? [],
+          aiNotice: AI_NOTICE[target.value?.type] ?? AI_NOTICE.BID,
           notices: [
             result.canceled ? '취소된 공고입니다' : null, // 정한 것 15번
             result.docNotice,
@@ -99,7 +118,7 @@ export const useChatStore = defineStore('chat', () => {
     } catch (error) {
       if (!isActive()) return
       const busy = error?.code === 'AI_QUESTION_IN_PROGRESS'
-      push({ role: 'ai', text: busy ? BUSY_TEXT : FAILED_TEXT, error: true })
+      push({ role: 'ai', text: busy ? BUSY_TEXT : FAILED_TEXT, failed: true, question })
     }
     pending.value = false
   }
@@ -125,6 +144,7 @@ export const useChatStore = defineStore('chat', () => {
     end,
     disconnect,
     ask,
+    retry,
     stop,
   }
 })
