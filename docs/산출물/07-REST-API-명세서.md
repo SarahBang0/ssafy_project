@@ -944,7 +944,7 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 | 자격 검사 | GET | `/api/bids/{bidNo}/qualification` | ✅ | BID-06 |
 | 자격 설명 만들기 (「자격 설명 만들기」 절) | POST | `/api/bids/{bidNo}/qualification/explain` | ✅ | BID-06 |
 | 지원 가능 판정 ✏️ | (정할 것) | | ✅ | BID-06 |
-| 알림 목록 | GET | `/api/notifications?page=&size=` | ✅ | NOTI-02 |
+| 알림 목록 | GET | `/api/notifications?page=&size=&group=` | ✅ | NOTI-02 |
 | 안 읽은 수 | GET | `/api/notifications/unread-count` | ✅ | NOTI-02 |
 | 읽음 처리 | PATCH | `/api/notifications/{id}/read`, `/api/notifications/read-all` | ✅ | NOTI-02 |
 | 질의응답 | POST | `/api/ai/chat` (body: message, target, history) | ✅ | AI-01 |
@@ -1064,11 +1064,12 @@ Access 필요. 내 회사 번호로 「회사 팔로워 목록」(`GET /api/comp
 
 - 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, `page`·`size`·`sort` 400 `INVALID_INPUT`. 확인 순서: 401 → 400.
 
-### 내 알림 목록 `GET /api/notifications?page=&size=` (NOTI-02.1)
+### 내 알림 목록 `GET /api/notifications?page=&size=&group=` (NOTI-02.1·02.7)
 
 Access 필요. 내 알림만 최신순(같은 시각이면 id 큰 것 먼저)으로 돌려준다. 응답 `data: { items, page, size, totalCount }`.
 
 - 요청: `page` 기본 1(1 이상), `size` 기본 20(1~100). 숫자가 아니거나 범위를 벗어나면 400 `INVALID_INPUT`. 쪽이 범위를 넘으면 200과 빈 `items`.
+- `group`(02.7): `BID`(공고 알림 5종)·`COMMUNITY`(`COMMENT_NEW`). 없으면 전체. 그 밖의 값(소문자·빈 값·여러 번·쉼표·공백 포함)은 400 `INVALID_INPUT`. `totalCount`는 거른 결과의 건수.
 - 한 줄: `{ id, type, linkId, title, read, createdAt }`. `read`는 읽었으면 `true`. `createdAt`은 ISO 8601 `+09:00`. `targetKey`는 내리지 않는다.
 - `type`: `PRE_SPEC_BID_OPENED`·`WATCH_DEADLINE`·`WATCH_CHANGED`·`WATCH_CANCELED`·`COMMENT_NEW`·`MATCH_NEW`.
 - `linkId`: 공고 알림 종류는 공고번호(bidNo), `COMMENT_NEW`는 글 id.
