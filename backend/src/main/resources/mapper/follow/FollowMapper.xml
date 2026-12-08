@@ -18,15 +18,32 @@
   </select>
 
   <select id="countActiveFollowers" resultType="int">
-    SELECT COUNT(*)
+    SELECT COUNT(DISTINCT m.company_id)
     FROM follow f
     JOIN member m ON m.id = f.member_id
     WHERE f.company_id = #{companyId} AND m.status = 'ACTIVE'
+  </select>
+
+  <select id="countActiveFollowing" resultType="int">
+    SELECT COUNT(DISTINCT f.company_id)
+    FROM member m
+    JOIN follow f ON f.member_id = m.id
+    WHERE m.company_id = #{companyId} AND m.status = 'ACTIVE'
   </select>
 
   <select id="hasActiveMember" resultType="boolean">
     SELECT EXISTS (
       SELECT 1 FROM member WHERE company_id = #{companyId} AND status = 'ACTIVE'
     )
+  </select>
+
+  <select id="findCardRow" resultType="com.ssafy.bidalarm.follow.dto.CompanyCardRow">
+    SELECT id, name, industry, region, scale, direct_production AS directProduction,
+           created_at AS createdAt
+    FROM company WHERE id = #{companyId}
+  </select>
+
+  <select id="findLicenseNames" resultType="string">
+    SELECT license_name FROM company_license WHERE company_id = #{companyId} ORDER BY id
   </select>
 </mapper>
