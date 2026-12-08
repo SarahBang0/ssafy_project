@@ -31,10 +31,15 @@ public class WithdrawService {
 
   /** 탈퇴한 날짜 + 30일(다시 가입할 수 있는 날)을 돌려준다. */
   public LocalDate withdraw(long memberId, String password) {
+    return withdraw(memberId, password, null);
+  }
+
+  /** 비밀번호 없는 회원은 password 대신 email로 확인한다. FR-USER-10.5 */
+  public LocalDate withdraw(long memberId, String password, String email) {
     LocalDate withdrawnOn = LocalDate.now(clock);
     transactionTemplate.executeWithoutResult(
         status -> {
-          memberService.withdraw(memberId, password, withdrawnOn);
+          memberService.withdraw(memberId, password, email, withdrawnOn);
           refreshTokenService.deleteAllByMember(memberId);
         });
     return withdrawnOn.plusDays(REJOIN_WAIT_DAYS);

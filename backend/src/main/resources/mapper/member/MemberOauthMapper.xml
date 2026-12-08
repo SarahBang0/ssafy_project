@@ -24,6 +24,11 @@
     VALUES (#{memberId}, 'GOOGLE', #{sub})
   </insert>
 
+  <insert id="insertGoogleIfActive">
+    INSERT INTO member_oauth (member_id, provider, provider_user_id)
+    SELECT id, 'GOOGLE', #{sub} FROM member WHERE id = #{memberId} AND status = 'ACTIVE'
+  </insert>
+
   <delete id="deleteByMember">
     DELETE FROM member_oauth WHERE member_id = #{memberId}
   </delete>

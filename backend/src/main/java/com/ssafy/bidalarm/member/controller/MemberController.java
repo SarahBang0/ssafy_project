@@ -4,6 +4,7 @@ import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.auth.IssuedToken;
 import com.ssafy.bidalarm.global.response.ApiResponse;
 import com.ssafy.bidalarm.member.dto.MemberInfo;
+import com.ssafy.bidalarm.member.dto.MemberMeInfo;
 import com.ssafy.bidalarm.member.dto.MemberUpdateRequest;
 import com.ssafy.bidalarm.member.dto.PasswordChangeRequest;
 import com.ssafy.bidalarm.member.dto.WithdrawRequest;
@@ -43,8 +44,8 @@ public class MemberController {
   }
 
   @GetMapping("/me")
-  public ApiResponse<MemberInfo> me(@AuthenticationPrincipal AuthMember authMember) {
-    return ApiResponse.ok(memberService.getMyInfo(authMember.memberId()));
+  public ApiResponse<MemberMeInfo> me(@AuthenticationPrincipal AuthMember authMember) {
+    return ApiResponse.ok(memberService.getMyProfile(authMember.memberId()));
   }
 
   @PatchMapping("/me")
@@ -72,7 +73,9 @@ public class MemberController {
       HttpServletResponse response) {
     LocalDate rejoinableOn =
         withdrawService.withdraw(
-            authMember.memberId(), request == null ? null : request.password());
+            authMember.memberId(),
+            request == null ? null : request.password(),
+            request == null ? null : request.email());
     refreshCookies.clear(response);
     return ApiResponse.ok(new WithdrawResponse(rejoinableOn));
   }
