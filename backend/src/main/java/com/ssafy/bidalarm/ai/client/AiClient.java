@@ -78,6 +78,12 @@ public class AiClient {
     throw failure(status, response.body());
   }
 
+  /** FR-AI-02.3: POST /summary. */
+  public AiSummary summary(
+      String bidNo, String bidOrd, com.ssafy.bidalarm.bid.domain.BidSummaryInput input) {
+    throw new UnsupportedOperationException("FR-AI-02.3 미구현");
+  }
+
   private record Response(int status, byte[] body) {}
 
   private Response send(String targetType, String targetNo, String question) {
