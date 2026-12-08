@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.ssafy.bidalarm.global.auth.AccessTokenProvider;
+import java.net.URI;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -278,7 +279,10 @@ class BidQualificationControllerTest {
   @Test
   void 공고번호가_공백만이면_400_INVALID_INPUT이다() throws Exception {
     // When / Then
-    call("/api/bids/%20/qualification", token(1, "OWNER"))
+    mockMvc
+        .perform(
+            get(URI.create("/api/bids/%20/qualification"))
+                .header("Authorization", "Bearer " + token(1, "OWNER")))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.success").value(false))
         .andExpect(jsonPath("$.error.code").value("INVALID_INPUT"));
