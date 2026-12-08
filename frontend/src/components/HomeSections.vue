@@ -6,6 +6,7 @@ import BidCardSkeleton from '@/components/BidCardSkeleton.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import SectionHeading from '@/components/SectionHeading.vue'
 import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
+import { useChangedBids } from '@/composables/useChangedBids'
 import { useWatchToggle } from '@/composables/useWatchToggle'
 import { formatCollectedAt } from '@/utils/dateText'
 import { watchFailureMessage } from '@/utils/watchMessage'
@@ -39,6 +40,8 @@ const view = computed(() => {
 
 const closingItems = computed(() => (props.data?.closingSoon?.items ?? []).slice(0, MAX_CARDS))
 const todayItems = computed(() => (props.data?.today?.items ?? []).slice(0, MAX_CARDS))
+// FR-BID-05 「변경됨」 배지: 두 구역 카드를 합쳐 한 번 묻는다
+const changedBids = useChangedBids(() => [...closingItems.value, ...todayItems.value])
 
 const closingSubtitle = computed(() => {
   const base = '마감이 가까운 공고부터 보여 드려요'
@@ -133,6 +136,7 @@ const progress = computed(() => ((page.value + 1) / pageCount.value) * 100)
             <v-col v-for="bid in pageItems" :key="bid.bidNoticeNo" cols="12" md="4">
               <BidCard
                 :bid="bid"
+                :changed="changedBids.has(bid.bidNoticeNo)"
                 :watched="watchToggle.isWatched(bid.bidNoticeNo, bid.watched)"
                 :watch-busy="watchToggle.isPending(bid.bidNoticeNo)"
                 :watch-message="failureOf(bid, 'closing')"
@@ -208,6 +212,7 @@ const progress = computed(() => ((page.value + 1) / pageCount.value) * 100)
           <v-col v-for="bid in todayItems" :key="bid.bidNoticeNo" cols="12" md="4">
             <BidCard
               :bid="bid"
+              :changed="changedBids.has(bid.bidNoticeNo)"
               :watched="watchToggle.isWatched(bid.bidNoticeNo, bid.watched)"
               :watch-busy="watchToggle.isPending(bid.bidNoticeNo)"
               :watch-message="failureOf(bid, 'today')"

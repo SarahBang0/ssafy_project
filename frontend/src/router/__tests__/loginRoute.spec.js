@@ -40,11 +40,11 @@ describe('로그인 라우트 (FR-USER-02.9)', () => {
     expect(router.currentRoute.value.name).toBe('login')
   })
 
-  it('[1] 로그인한 사람이 /login을 열면 /recommended로 간다 (실제 라우터)', async () => {
+  it('[1] 로그인한 사람이 /login을 열면 로그인 메인 /로 간다 (D-93) (실제 라우터)', async () => {
     vi.mocked(refresh).mockResolvedValue({ accessToken: 'a', member })
 
     await router.push('/login')
 
-    expect(router.currentRoute.value.path).toBe('/recommended')
+    expect(router.currentRoute.value.path).toBe('/')
   })
 })

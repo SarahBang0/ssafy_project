@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 
-import { formatCollectedAt } from '@/utils/dateText'
+import { formatCollectedAt, formatExactTime } from '@/utils/dateText'
 import { isWebUrl } from '@/utils/urlText'
 
 // FR-BID-03.8 공고 상세 머리. 07 「공고 상세」 하나를 받아 경로 줄·배지·제목·기준 시각·찜·원문 버튼을 그린다.
@@ -14,13 +14,26 @@ const props = defineProps({
   watchBusy: { type: Boolean, default: false },
   // 찜 실패 문구. 없으면 null (문구 자리는 늘 둔다)
   watchMessage: { type: String, default: null },
+  // 마지막 변경 시각 (FR-BID-05). 없으면 「변경됨」 배지가 없다
+  changedAt: { type: String, default: null },
 })
 
 const emit = defineEmits(['toggle-watch'])
 
+const changedText = computed(() => {
+  const date = formatExactTime(props.changedAt)
+  return date ? `변경됨 ${date.slice(5, 10).replace('.', '/')}` : null
+})
 const collectedText = computed(() => formatCollectedAt(props.bid.collectedAt))
 const isWatched = computed(() => props.watched ?? props.bid.watched)
 const hasSource = computed(() => isWebUrl(props.bid.detailUrl))
+// FR-DATA-10 「사전규격 ○일 먼저 공개」. 번호가 있으면 사전규격 상세 링크, 일수를 모르면 「사전규격 보기」
+const preSpecText = computed(() => {
+  const { preSpecNo, preSpecLeadDays: days } = props.bid
+  if (!preSpecNo) return null
+  if (days === null || days === undefined) return '사전규격 보기'
+  return days === 0 ? '사전규격 같은 날 공개' : `사전규격 ${days}일 먼저 공개`
+})
 </script>
 
 <template>
@@ -44,6 +57,27 @@ const hasSource = computed(() => isWebUrl(props.bid.detailUrl))
       <v-chip v-if="bid.bidNoticeOrd" size="small" label color="grey" variant="outlined">
         차수 {{ bid.bidNoticeOrd }} (최신)
       </v-chip>
+      <v-chip
+        v-if="changedText"
+        size="small"
+        label
+        color="grey-darken-3"
+        variant="outlined"
+        class="bid-detail-header__changed"
+      >
+        {{ changedText }}
+      </v-chip>
+      <v-chip
+        v-if="preSpecText"
+        :to="`/pre-specs/${bid.preSpecNo}`"
+        size="small"
+        label
+        color="grey-darken-3"
+        variant="outlined"
+        class="bid-detail-header__pre-spec"
+      >
+        {{ preSpecText }}
+      </v-chip>
     </div>
 
     <div class="d-flex flex-column flex-sm-row justify-sm-space-between align-sm-end ga-2">
@@ -55,9 +89,19 @@ const hasSource = computed(() => isWebUrl(props.bid.detailUrl))
           v-if="bid.demandAgencyName"
           class="bid-detail-header__agency text-body-2 text-grey-darken-1"
         >
-          {{ bid.demandAgencyName }}
+          <!-- FR-REVIEW-01.6 수요기관 코드가 있을 때만 기관 상세로 가는 링크 -->
+          <router-link
+            v-if="bid.demandAgencyCode"
+            :to="`/agencies/${encodeURIComponent(bid.demandAgencyCode)}`"
+            class="bid-detail-header__agency-link"
+          >
+            {{ bid.demandAgencyName }}
+          </router-link>
+          <template v-else>{{ bid.demandAgencyName }}</template>
         </p>
       </div>
+      <!-- FR-AI-01 「AI와 분석하기」 자리 -->
+      <slot name="ai" />
 
       <v-chip
         v-if="collectedText"
@@ -119,7 +163,8 @@ const hasSource = computed(() => isWebUrl(props.bid.detailUrl))
   min-width: 0;
 }
 
-.bid-detail-header__crumb {
+.bid-detail-header__crumb,
+.bid-detail-header__agency-link {
   color: inherit;
 }
 

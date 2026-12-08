@@ -1,11 +1,16 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
 import { useAuthStore } from '@/stores/auth'
+import AgencyDetailView from '@/views/AgencyDetailView.vue'
+import NotificationsView from '@/views/NotificationsView.vue'
+import PreSpecDetailView from '@/views/PreSpecDetailView.vue'
 import BidDetailView from '@/views/BidDetailView.vue'
 import BidSearchView from '@/views/BidSearchView.vue'
 import CommunityLayout from '@/views/CommunityLayout.vue'
 import CompanyConditionsView from '@/views/CompanyConditionsView.vue'
 import CompanyProfileView from '@/views/CompanyProfileView.vue'
+import CompanyView from '@/views/CompanyView.vue'
+import FollowingView from '@/views/FollowingView.vue'
 import HomeView from '@/views/HomeView.vue'
 import LoginView from '@/views/LoginView.vue'
 import MyPageSummaryView from '@/views/MyPageSummaryView.vue'
@@ -29,7 +34,7 @@ export async function waitForAuthRestore() {
 
 const GUEST_ONLY_PATHS = ['/login', '/signup']
 
-// 비로그인은 보호 화면에서 로그인으로, 로그인한 사람은 로그인·가입에서 맞춤 목록으로 보낸다 (FR-USER-02.8).
+// 비로그인은 보호 화면에서 로그인으로, 로그인한 사람은 로그인·가입에서 로그인 메인 /로 보낸다 (FR-USER-02.8, D-93).
 // redirect가 내부 경로인지는 02.9가 본다.
 export function requireAuth(to) {
   const auth = useAuthStore()
@@ -37,7 +42,7 @@ export function requireAuth(to) {
     return { path: '/login', query: { redirect: to.fullPath } }
   }
   if (auth.isLoggedIn && GUEST_ONLY_PATHS.includes(to.path)) {
-    return { path: '/recommended' }
+    return { path: '/' }
   }
   return true
 }
@@ -50,9 +55,9 @@ const router = createRouter({
     { path: '/bids', name: 'bids', component: BidSearchView },
     // 공고 상세는 로그인 없이 본다 (FR-BID-03.12)
     { path: '/bids/:bidNo', name: 'bid-detail', component: BidDetailView },
-    // 로그인한 사람이 열면 requireAuth가 /recommended로 보낸다 (FR-USER-02.9)
+    // 로그인한 사람이 열면 requireAuth가 /로 보낸다 (D-93) (FR-USER-02.9)
     { path: '/login', name: 'login', component: LoginView },
-    // 로그인한 사람이 열면 requireAuth가 /recommended로 보낸다 (FR-USER-01.9)
+    // 로그인한 사람이 열면 requireAuth가 /로 보낸다 (D-93) (FR-USER-01.9)
     { path: '/signup', name: 'signup', component: SignupView },
     // 입찰 관리 요약 틀. 로그인한 사람만 본다. 비로그인은 requireAuth가 /login?redirect=/me로 보낸다 (FR-MYPAGE-01.1)
     { path: '/me', name: 'me', component: MyPageSummaryView, meta: { requiresAuth: true } },
@@ -131,6 +136,25 @@ const router = createRouter({
           meta: { requiresAuth: true },
         },
       ],
+    },
+    // 기관 상세는 로그인 없이 본다 (FR-REVIEW-01)
+    { path: '/agencies/:agencyCode', name: 'agency-detail', component: AgencyDetailView },
+    // 회사 화면과 관심 기업 (FR-FOLLOW-01)
+    { path: '/companies/:companyId(\\d+)', name: 'company-view', component: CompanyView },
+    {
+      path: '/me/follows',
+      name: 'follows',
+      component: FollowingView,
+      meta: { requiresAuth: true },
+    },
+    // 사전규격 상세는 로그인 없이 본다 (FR-PRESPEC-01)
+    { path: '/pre-specs/:preSpecNo', name: 'pre-spec-detail', component: PreSpecDetailView },
+    // 알림함 (FR-NOTI-02)
+    {
+      path: '/me/notifications',
+      name: 'notifications',
+      component: NotificationsView,
+      meta: { requiresAuth: true },
     },
     // 없는 주소는 맨 아래에 둔다
     { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView },

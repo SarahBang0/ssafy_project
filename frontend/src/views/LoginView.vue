@@ -7,7 +7,8 @@ import { useAuthStore } from '@/stores/auth'
 import { validateEmail } from '@/utils/emailRule'
 
 // 로그인 화면 (FR-USER-02.9)
-const DEFAULT_PATH = '/recommended'
+// 로그인 뒤 첫 화면은 로그인 메인 / (D-93, FR-BID-01.12)
+const DEFAULT_PATH = '/'
 const EMAIL_EMPTY = '이메일을 입력해 주세요'
 const EMAIL_INVALID = '이메일 형식이 올바르지 않아요'
 const PASSWORD_EMPTY = '비밀번호를 입력해 주세요'

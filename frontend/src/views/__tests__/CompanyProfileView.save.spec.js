@@ -201,6 +201,9 @@ describe('CompanyProfileView 저장 (FR-USER-03.13)', () => {
         region: '서울특별시 강남구',
         industry: '제조업',
         licenses: [],
+        scale: null,
+        directProduction: null,
+        directProductionItems: null,
       })
       w.unmount()
     })
@@ -219,6 +222,9 @@ describe('CompanyProfileView 저장 (FR-USER-03.13)', () => {
         region: null,
         industry: null,
         licenses: [],
+        scale: null,
+        directProduction: null,
+        directProductionItems: null,
       })
       w.unmount()
     })

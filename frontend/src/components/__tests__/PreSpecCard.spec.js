@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { RouterLinkStub, mount } from '@vue/test-utils'
 
 import PreSpecCard from '@/components/PreSpecCard.vue'
 
@@ -20,6 +20,7 @@ const samplePreSpec = {
 function mountCard(overrides = {}, props = {}) {
   return mount(PreSpecCard, {
     props: { preSpec: { ...samplePreSpec, ...overrides }, now: NOW, ...props },
+    global: { stubs: { RouterLink: RouterLinkStub } },
   })
 }
 
@@ -27,7 +28,7 @@ const heart = (wrapper) => wrapper.find('.pre-spec-card__heart')
 const message = (wrapper) => wrapper.find('[data-testid="watch-message"]')
 
 describe('PreSpecCard', () => {
-  it('[1] 사업명·수요기관·배정예산·의견 마감 줄·칩·하트를 보여 주고 사업명은 링크가 아니다', () => {
+  it('[1] 사업명·수요기관·배정예산·의견 마감 줄·칩·하트를 보여 주고 사업명은 사전규격 상세 링크다', () => {
     const wrapper = mountCard()
 
     expect(wrapper.find('h3').text()).toBe('2026년 스마트 민원 안내 시스템 구축 사업')
@@ -36,8 +37,11 @@ describe('PreSpecCard', () => {
     expect(wrapper.text()).toContain('의견 마감 12/04 (금)')
     expect(wrapper.find('[data-testid="dday-chip"]').text()).toBe('의견 D-2')
     expect(heart(wrapper).exists()).toBe(true)
-    expect(wrapper.find('h3 a').exists()).toBe(false)
-    expect(wrapper.find('a').attributes('href')).toBe(samplePreSpec.attachmentUrl)
+    // FR-PRESPEC-01: 상세 화면이 생겨 제목이 링크가 됐다
+    expect(wrapper.find('h3 a').exists()).toBe(true)
+    expect(wrapper.find('.pre-spec-card__download').attributes('href')).toBe(
+      samplePreSpec.attachmentUrl,
+    )
   })
 
   it('[1] registeredAt은 어떤 모양으로도 보이지 않는다', () => {
@@ -48,10 +52,10 @@ describe('PreSpecCard', () => {
     expect(wrapper.text()).not.toContain('등록')
   })
 
-  it('[1] 링크가 없는 카드에는 a 태그가 하나도 없다', () => {
+  it('[1] 첨부가 없는 카드의 링크는 제목 하나뿐이다', () => {
     const wrapper = mountCard({ attachmentUrl: null })
 
-    expect(wrapper.find('a').exists()).toBe(false)
+    expect(wrapper.findAll('a')).toHaveLength(1)
   })
 
   it('now를 주지 않으면 현재 시각으로 칩과 마감 줄을 만든다', () => {
@@ -95,7 +99,7 @@ describe('PreSpecCard', () => {
   it('[4] 웹 주소면 「사전규격서 내려받기」 링크가 그 주소로 새 탭에 열린다', () => {
     const wrapper = mountCard({ attachmentUrl: 'https://example.go.kr/spec/a.hwp' })
 
-    const link = wrapper.find('a')
+    const link = wrapper.find('a.pre-spec-card__download')
     expect(link.text()).toContain('사전규격서 내려받기')
     expect(link.attributes('href')).toBe('https://example.go.kr/spec/a.hwp')
     expect(link.attributes('target')).toBe('_blank')
@@ -107,7 +111,7 @@ describe('PreSpecCard', () => {
     (attachmentUrl) => {
       const wrapper = mountCard({ attachmentUrl })
 
-      expect(wrapper.find('a').exists()).toBe(false)
+      expect(wrapper.find('a.pre-spec-card__download').exists()).toBe(false)
       expect(wrapper.text()).not.toContain('사전규격서 내려받기')
     },
   )
@@ -162,7 +166,7 @@ describe('PreSpecCard', () => {
   it('[5] 내려받기 링크를 눌러도 toggle-watch는 올라오지 않는다', async () => {
     const wrapper = mountCard()
 
-    await wrapper.find('a').trigger('click')
+    await wrapper.find('a.pre-spec-card__download').trigger('click')
 
     expect(wrapper.emitted('toggle-watch')).toBeUndefined()
   })
@@ -176,7 +180,9 @@ describe('PreSpecCard', () => {
     expect(wrapper.text()).toContain('배정예산 2억 5,000만원')
     expect(wrapper.text()).toContain('의견 마감 12/04 (금)')
     expect(wrapper.find('[data-testid="dday-chip"]').text()).toBe('의견 D-2')
-    expect(wrapper.find('a').attributes('href')).toBe(samplePreSpec.attachmentUrl)
+    expect(wrapper.find('a.pre-spec-card__download').attributes('href')).toBe(
+      samplePreSpec.attachmentUrl,
+    )
     expect(heart(wrapper).exists()).toBe(true)
   })
 })

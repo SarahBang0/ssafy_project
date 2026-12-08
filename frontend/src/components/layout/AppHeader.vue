@@ -1,14 +1,24 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
 
 import HeaderSearch from '@/components/layout/HeaderSearch.vue'
+import NotificationBell from '@/components/notification/NotificationBell.vue'
 import { useAuthStore } from '@/stores/auth'
+import { useNotificationStore } from '@/stores/notifications'
 
 const { mdAndUp } = useDisplay()
 const auth = useAuthStore()
 const route = useRoute()
+const notifications = useNotificationStore()
+// 로그아웃하면 안 읽은 수를 비운다 (다음 사람에게 보이지 않게)
+watch(
+  () => auth.isLoggedIn,
+  (loggedIn) => {
+    if (!loggedIn) notifications.clear()
+  },
+)
 
 // 로그인 후 글자 메뉴 3개 (FR-MYPAGE-01.5, D-76 1절) + 「커뮤니티」(아래). 1단계라 글자를 누르면 기본 화면(`to`)으로 바로 간다 (▾·패널은 2단계).
 // items는 360px 서랍에 묶음으로 나열된다. bases는 현재 화면이 이 묶음에 속하는지 가르는 주소, except는 묶음에서 뺄 주소다.
@@ -17,7 +27,7 @@ const menuGroups = [
   {
     title: '맞춤 공고',
     to: '/recommended',
-    bases: ['/recommended'],
+    bases: ['/recommended', '/pre-specs'],
     except: [],
     items: [
       { title: '입찰 공고', to: '/recommended' },
@@ -28,7 +38,7 @@ const menuGroups = [
     title: '입찰 관리',
     to: '/me',
     bases: ['/me', '/plans'],
-    except: ['/me/account'],
+    except: ['/me/account', '/me/follows', '/me/notifications'],
     items: [
       { title: '요약', to: '/me' },
       { title: '찜한 공고', to: '/me/watches' },
@@ -38,7 +48,7 @@ const menuGroups = [
   {
     title: '회사 설정',
     to: '/company',
-    bases: ['/company'],
+    bases: ['/company', '/me/follows'],
     except: [],
     items: [
       { title: '회사 프로필', to: '/company' },
@@ -49,7 +59,12 @@ const menuGroups = [
 
 // 「커뮤니티」는 로그인 전에도 보이는 메뉴다 (FR-BOARD-01.5, D-85 1절). 묶음이 아니라 항목 하나라 items가 없고 서랍에서도 소제목이 없다.
 // 게시판 하위 주소(/posts/7 · /posts/new)에서도 강조하려고 같은 bases 방식을 쓴다. 「기관 리뷰」는 헤더에 두지 않는다 (D-84 1번).
-const communityMenu = { title: '커뮤니티', to: '/posts', bases: ['/posts'], except: [] }
+const communityMenu = {
+  title: '커뮤니티',
+  to: '/posts',
+  bases: ['/posts', '/agencies', '/companies'],
+  except: [],
+}
 
 const isUnder = (path, base) => path === base || path.startsWith(`${base}/`)
 const isCurrent = (group) =>
@@ -106,6 +121,8 @@ async function handleLogout() {
       <!-- 오른쪽 끝: 돋보기 · 계정(또는 로그인·회원가입). 앱 시작 복구가 끝나기 전에는 로그인 상태 영역만 비운다 -->
       <div class="d-flex align-center ga-1">
         <HeaderSearch />
+        <!-- FR-NOTI-02 알림 종: 돋보기와 계정 사이 (D-80 6번) -->
+        <NotificationBell v-if="!auth.isRestoring && auth.isLoggedIn" />
         <template v-if="mdAndUp">
           <template v-if="!auth.isRestoring">
             <v-menu v-if="auth.isLoggedIn">

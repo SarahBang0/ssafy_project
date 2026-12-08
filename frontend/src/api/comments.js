@@ -22,3 +22,16 @@ export function createComment(postId, { content, parentId }) {
   const body = parentId === undefined || parentId === null ? { content } : { content, parentId }
   return http.post(`/posts/${postId}/comments`, body)
 }
+
+// FR-BOARD-04.12 내 댓글을 고친다 (Access 필요). 보내는 것은 content 하나다.
+// 돌려주는 값: 고친 댓글 한 줄 (07 「댓글 고치기」, replies 없음).
+// 오류는 ApiError (없는·지운 댓글 404 COMMENT_NOT_FOUND, 남의 댓글 403 FORBIDDEN, 입력 400 INVALID_INPUT, 401).
+export function updateComment(commentId, { content }) {
+  return http.put(`/comments/${commentId}`, { content })
+}
+
+// FR-BOARD-04.13 내 댓글을 지운다 (Access 필요). 돌려주는 data는 null이다.
+// 오류는 ApiError (없는·지운 댓글 404 COMMENT_NOT_FOUND, 남의 댓글 403 FORBIDDEN, 401).
+export function deleteComment(commentId) {
+  return http.delete(`/comments/${commentId}`)
+}

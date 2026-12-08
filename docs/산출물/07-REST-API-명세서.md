@@ -229,6 +229,68 @@
 - 정정 차수가 있어도 비교하는 항목이 그대로면(변경 행이 없으면) 들어가지 않는다. 취소된 공고도 변경 행이 있으면 들어간다.
 - 화면 사용법: 홈·검색·기관 상세·맞춤·찜 목록을 받은 뒤, 그 쪽 카드의 공고번호를 모아 한 번 묻고 「변경됨」 배지를 단다.
 
+### 자격 검사 `GET /api/bids/{bidNo}/qualification` (BID-06.4)
+
+로그인 필요. 공고 하나가 **내 회사의 지역·면허 조건에 맞는지** 서버가 판정한다. 경로 값은 공고 상세와 같이 앞뒤 공백을 지우고 대문자로 바꿔 최신 차수로 찾는다. 근거: `docs/requirements/BID.md` FR-BID-06.4.
+
+- 오류: 비었거나 정리 후 20자를 넘으면 400 `INVALID_INPUT`, 없는 공고번호면 404 `BID_NOT_FOUND`, 토큰이 없거나 만료됐거나 탈퇴한 회원이면 401 `UNAUTHORIZED`.
+- 값이 `null`이어도 키는 늘 있다.
+
+| 필드 | 타입 | 뜻 |
+|---|---|---|
+| `bidNoticeNo` | string | 공고번호 (DB 값) |
+| `bidNoticeOrd` | string | 판정에 쓴 최신 차수 |
+| `canceled` | boolean | 최신 차수가 취소공고면 `true` (200으로 내려주고 판정은 그대로 계산) |
+| `status` | string | 종합 판정 (3값) |
+| `region.status` | string | 지역 판정 (3값) |
+| `region.limits` | string[] | 공고의 지역 제한 이름. 제한이 없거나 아직 못 받았으면 `[]` |
+| `region.reasons` | array | 판정 이유 (아래 표). 충족이면 `[]` |
+| `license.status` | string | 면허 판정 (3값) |
+| `license.groups` | array | 면허 제한 묶음. 묶음 안은 모두 필요, 묶음끼리는 하나만 맞으면 된다 |
+| `license.groups[].groupNo` | number | 묶음 번호 |
+| `license.groups[].licenses[]` | array | `{ code, name }` 면허 |
+| `license.reasons` | array | 판정 이유 (아래 표). 충족이면 `[]` |
+| `collectedAt` | string \| null | 제한 정보를 마지막으로 성공 수집한 끝 시각 (`2026-12-07T10:00:00+09:00`). 없으면 `null` |
+
+- 3값: `MET` 충족, `NOT_MET` 미충족, `UNKNOWN` 확인 필요(회사 정보가 비었거나 공고 값이 모호하거나 제한을 아직 못 받음).
+- 종합 규칙: 지역·면허 중 나쁜 쪽을 따른다 (`NOT_MET` > `UNKNOWN` > `MET`). 예) 지역 충족 + 면허 확인 필요 → 확인 필요, 지역 미충족 + 면허 확인 필요 → 미충족, 둘 다 제한 없음 → 충족(회사 지역·면허가 비어 있어도).
+- 이유 하나는 `{ code, groupNo, required, missing, limits, companyRegion }` 모양이고, 그 코드에 쓰는 칸만 값이 있으며 나머지는 `null`이다.
+
+| `code` | 뜻 | 쓰는 칸 |
+|---|---|---|
+| `REGION_MISMATCH` | 회사 지역이 공고 제한 어디에도 안 맞음 | `limits`, `companyRegion` |
+| `REGION_DETAIL_UNKNOWN` | 시·군·구까지 맞는지 알 수 없음 | `limits`(알 수 없는 제한), `companyRegion` |
+| `REGION_NAME_EMPTY` | 공고 지역 제한 이름이 비어 있음 | 없음 |
+| `COMPANY_REGION_EMPTY` | 회사 지역이 비어 있음 | 없음 |
+| `LICENSE_MISSING` | 그 묶음에서 회사에 없는 면허가 있음 | `groupNo`, `required`, `missing` |
+| `LICENSE_CODE_EMPTY` | 그 묶음에 면허 코드가 없는 행이 있어 비교 못 함 | `groupNo` |
+| `COMPANY_LICENSE_EMPTY` | 회사 면허가 비어 있음 | 없음 |
+| `LIMIT_NOT_COLLECTED` | 이 공고의 제한 정보를 아직 받지 못함 (지역·면허 각각 `UNKNOWN`) | 없음 |
+
+- `collectedAt`은 공고 목록의 기준 시각과 달리 **제한(지역·면허) 수집**의 마지막 성공 끝 시각이다. 화면은 이 시각 기준이라고 표시한다.
+
+### 자격 설명 만들기 `POST /api/bids/{bidNo}/qualification/explain` (BID-06.7)
+
+로그인 필요(Access 토큰). 요청 본문은 없다. 이 공고의 참가 자격을 내 회사 정보와 비교해 근거와 함께 설명하는 AI 질문(`task=QUALIFICATION`)을 접수하고 202를 돌려준다. 처리 결과는 작업자(06.8)가 채운다. 저장본 확인은 없다.
+
+확인 순서: 401 → 400 → 404 → 진행 중 질문 있으면 429 → 접수 202.
+
+| 상태 | 언제 | `data` |
+|---|---|---|
+| 202 | 새로 접수함 | `{ questionId: number, status: "PENDING" }` |
+| 400 `INVALID_INPUT` | 번호가 비었거나 정리 후 20자 초과 | - |
+| 401 `UNAUTHORIZED` | 토큰 없음·탈퇴 회원 | - |
+| 404 `BID_NOT_FOUND` | 없는 공고번호 | - |
+| 429 `AI_QUESTION_IN_PROGRESS` | 이 회원의 AI 질문이 진행 중 | `error.details.questionId` |
+
+- 결과는 내 질문 조회(`GET /api/ai/questions/{questionId}`, AI-01.9)로 본다.
+- 경로 값은 GET 자격 검사와 같이 앞뒤 공백을 지우고 대문자로 바꿔 최신 차수로 찾고, 질문 행의 `target_no`에는 DB 번호를 저장한다.
+- 질문 문구는 고정: "이 공고의 참가 자격을 우리 회사 정보와 비교해 근거와 함께 설명해 줘."
+
+```json
+{ "success": true, "data": { "questionId": 12, "status": "PENDING" }, "error": null }
+```
+
 ### 사전규격 카드 `PreSpecSummary` (맞춤 사전규격 `items`, D-27)
 
 | 필드 | 타입 | 뜻 (원천 필드) |
@@ -362,15 +424,18 @@
 | `businessNo` | string \| null | 사업자번호 (선택). 숫자 10자리 (예: `1234567890`). 하이픈을 넣어 보내도 빼고 저장한다. 화면이 하이픈을 붙여 보여 준다 |
 | `region` | string \| null | 소재 지역 (선택). 「시·도」 또는 「시·도 시·군·구」(공백 한 칸), 조달청 참가가능지역(`prtcptPsblRgnNm`) 표기 그대로 (예: `경기도`, `경기도 수원시`). 선택지는 아래 「지역 목록」 |
 | `industry` | string \| null | 업종 (선택, 화면 표시용 글, 100자까지) |
+| `scale` | string \| null | 기업 규모 (선택, FR-BID-06.5). `SMALL`(소기업)·`SME`(중소기업)·`MIDDLE`(중견기업)·`LARGE`(대기업) 중 하나 (디자인 시안 v1, 12/08). 대소문자·앞뒤 공백까지 정확히 맞아야 한다. `null`은 아직 안 정함 |
+| `directProduction` | boolean \| null | 직접생산확인 여부 (선택, FR-BID-06.5). `true`·`false` JSON 불리언만. `null`은 아직 안 정함 |
+| `directProductionItems` | string \| null | 직접생산 품목 (선택, FR-BID-06.5, 12/08). 글 하나에 여러 품목을 적는다 (예: `소프트웨어 개발, 정보시스템 유지관리`). 앞뒤 공백을 빼고 200자까지, 빈 글은 `null`. `directProduction`과 따로 저장한다 |
 | `licenses` | `{ code, name }[]` | 보유 면허 (20개까지, 저장한 순서). 조달청 면허제한(`lcnsLmtNm` "이름/코드")과 같은 숫자 4자리 코드 (예: `0036`). 선택지는 아래 「면허 검색」 |
 
 PUT 요청은 `id`를 뺀 같은 모양. 대표만 수정할 수 있고 구성원은 403 (D-08). 수정 버튼을 보일지는 로그인·내 정보 응답의 역할로 정한다 (USER-02·05).
-- PUT은 전체 교체이고 성공하면 200 + GET과 같은 모양(저장된 값). 빠진 칸과 빈 글은 `null`, 빠진 `licenses`는 `[]`. `name`은 꼭 있어야 한다. 면허는 `code`만 쓰고 `name`은 서버 목록의 이름으로 저장한다.
+- PUT은 전체 교체이고 성공하면 200 + GET과 같은 모양(저장된 값). `scale`·`directProduction`·`directProductionItems`는 응답에 늘 있고(`null`일 수 있음) 요청에서 빠지거나 `null`이면 `null`로 저장된다. 빠진 칸과 빈 글은 `null`, 빠진 `licenses`는 `[]`. `name`은 꼭 있어야 한다. 면허는 `code`만 쓰고 `name`은 서버 목록의 이름으로 저장한다.
 - 회사명을 바꾸면 내 정보·로그인 응답의 `companyName`도 바뀐다 (헤더 회사명은 화면이 새로 읽는다).
 - 에러 (검사 순서대로 첫 하나, USER.md FR-USER-03 정한 것 9번):
   - 401 `UNAUTHORIZED`: Access 없음·만료, 탈퇴한 회원
   - 403 `FORBIDDEN` 「대표만 수정할 수 있어요」: 구성원의 PUT (값이 틀리거나 본문이 없어도 403. JSON 깨짐·형식 오류는 누구든 400)
-  - 400 `INVALID_INPUT`: 「회사명은 1~100자로 입력해 주세요」 → 「사업자번호는 숫자 10자리로 입력해 주세요」 → 「소재 지역은 목록에서 골라 주세요」 → 「업종은 100자까지 입력할 수 있어요」 → 「면허는 목록에서 골라 주세요」 → 「보유 면허는 20개까지 넣을 수 있어요」. 동시에 저장해 면허가 겹치면 「같은 면허가 들어 있어요」
+  - 400 `INVALID_INPUT`: 「회사명은 1~100자로 입력해 주세요」 → 「사업자번호는 숫자 10자리로 입력해 주세요」 → 「소재 지역은 목록에서 골라 주세요」 → 「업종은 100자까지 입력할 수 있어요」 → 「기업 규모는 목록에서 골라 주세요」(목록 밖 값·문자열 아님) → 「직접생산 여부는 예·아니오로 골라 주세요」(불리언 아님. `"true"`·`1`도 400, JSON 깨짐 아님) → 「직접생산 품목은 200자까지 입력할 수 있어요」 → 「면허는 목록에서 골라 주세요」 → 「보유 면허는 20개까지 넣을 수 있어요」. 동시에 저장해 면허가 겹치면 「같은 면허가 들어 있어요」
 
 ### 지역 목록 `GET /api/regions` (USER-03, D-68)
 
@@ -854,6 +919,8 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 | 리뷰 요약 (회사 단위 평균) ✏️ | GET | `/api/agencies/{agencyCode}/reviews/summary` | — | REVIEW-03 |
 | 변경 내역 | GET | `/api/bids/{bidNo}/changes` | — | BID-05 |
 | 「변경됨」 따로 묻기 | GET | `/api/bids/changed?bidNos=` | — | BID-05 |
+| 자격 검사 | GET | `/api/bids/{bidNo}/qualification` | ✅ | BID-06 |
+| 자격 설명 만들기 (「자격 설명 만들기」 절) | POST | `/api/bids/{bidNo}/qualification/explain` | ✅ | BID-06 |
 | 지원 가능 판정 ✏️ | (정할 것) | | ✅ | BID-06 |
 | 알림 목록 | GET | `/api/notifications?page=&size=` | ✅ | NOTI-02 |
 | 안 읽은 수 | GET | `/api/notifications/unread-count` | ✅ | NOTI-02 |
@@ -879,6 +946,63 @@ Access 필요. 로그인한 회원이 팔로우를 취소한다. 없는 회사·
 - 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 번호가 숫자가 아니거나 Long을 넘음 400 `INVALID_INPUT`.
 - 확인 순서: Access 없음·만료 401 → 번호가 숫자 아님 400 → 탈퇴한 회원 401 → 삭제 → 200.
 
+### 내 알림 목록 `GET /api/notifications?page=&size=` (NOTI-02.1)
+
+Access 필요. 내 알림만 최신순(같은 시각이면 id 큰 것 먼저)으로 돌려준다. 응답 `data: { items, page, size, totalCount }`.
+
+- 요청: `page` 기본 1(1 이상), `size` 기본 20(1~100). 숫자가 아니거나 범위를 벗어나면 400 `INVALID_INPUT`. 쪽이 범위를 넘으면 200과 빈 `items`.
+- 한 줄: `{ id, type, linkId, title, read, createdAt }`. `read`는 읽었으면 `true`. `createdAt`은 ISO 8601 `+09:00`. `targetKey`는 내리지 않는다.
+- `type`: `PRE_SPEC_BID_OPENED`·`WATCH_DEADLINE`·`WATCH_CHANGED`·`WATCH_CANCELED`·`COMMENT_NEW`·`MATCH_NEW`.
+- `linkId`: 공고 알림 종류는 공고번호(bidNo), `COMMENT_NEW`는 글 id.
+- `title`: 조회 때 붙인다. `COMMENT_NEW`는 글 제목, 나머지는 그 공고번호의 최신 차수 공고명. 대상이 없으면 `null`.
+- 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, `page`·`size` 400 `INVALID_INPUT`.
+
+```json
+{"success": true,
+ "data": {"items": [
+   {"id": 31, "type": "WATCH_DEADLINE", "linkId": "R26BK00000001",
+    "title": "OO시 도로 보수 공사", "read": false,
+    "createdAt": "2026-12-07T10:00:00+09:00"}],
+  "page": 1, "size": 20, "totalCount": 1},
+ "error": null}
+```
+
+### 안 읽은 수 `GET /api/notifications/unread-count` (NOTI-02.2)
+
+Access 필요. 내 알림 중 아직 읽지 않은(`read_at`이 비어 있는) 건수. 응답 `data: { unreadCount }`.
+
+- 같은 회사의 다른 회원 알림은 세지 않는다. 캐시 없이 호출마다 센다. 0건이면 0.
+- 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`.
+
+```json
+{"success": true, "data": {"unreadCount": 3}, "error": null}
+```
+
+### 한 건 읽음 `PATCH /api/notifications/{id}/read` (NOTI-02.3)
+
+Access 필요. 내 알림 한 건을 읽음으로 바꾼다. 요청 본문은 없다. 응답 200 `data: null`.
+
+- 안 읽은 알림이면 `read_at`을 지금 시각(KST)으로 저장한다. 이미 읽은 알림이면 처음 시각을 그대로 두고 200이다 (여러 번 눌러도 같은 결과).
+- 없는 번호(`0`·`-1` 포함)와 같은 회사 다른 회원의 알림은 모두 404 `NOTIFICATION_NOT_FOUND` 「알림을 찾을 수 없어요」다. 남의 알림이라고 403으로 알리지 않는다 (알림 존재 여부를 숨김). 남의 알림은 읽음 처리되지 않는다.
+- 오류: 번호가 숫자가 아니거나 Long을 넘음 400 `INVALID_INPUT`, Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 없는·남의 알림 404 `NOTIFICATION_NOT_FOUND`.
+
+```json
+{"success": true, "data": null, "error": null}
+```
+
+### 모두 읽음 `PATCH /api/notifications/read-all` (NOTI-02.4)
+
+Access 필요. 내 안 읽은 알림을 모두 읽음으로 바꾼다. 요청 본문은 없다.
+
+- 응답 200 `data: { "updatedCount": 3 }`. 이번에 바뀐 건수다. 안 읽은 알림이 없으면 0이다.
+- 안 읽은 알림의 `read_at`을 지금 시각(KST)으로 저장한다. 이미 읽은 알림은 처음 시각을 그대로 둔다. 같은 회사 다른 회원의 알림은 바뀌지 않는다.
+- `/read-all`은 `{id}` 자리로 해석되지 않는다 (한 건 읽음과 다른 경로).
+- 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`.
+
+```json
+{"success": true, "data": {"updatedCount": 3}, "error": null}
+```
+
 ### AI 질문 접수 `POST /api/ai/questions` (AI-01.7)
 
 Access 필요. 공고나 사전규격에 대한 질문을 접수한다. 답은 바로 오지 않고, 접수 뒤 결과 조회로 받는다.
@@ -897,6 +1021,7 @@ Access 필요 (FR-AI-01.9).
 - `status`가 `DONE`이 아니면 `answer`·`citations`·`notice`·`docNotice`·`canceled`·`collectedAt`·`answeredAt`은 `null`이다. `FAILED`면 `errorCode`와 화면에 보일 `errorMessage`가 있다.
 - `canceled`는 공고(`BID`)일 때만 `true`/`false`, 사전규격이면 `null`이다.
 - 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 남의 질문·없는 번호(`0`·`-1` 포함)·접수 뒤 168시간 이상 지난 질문 404 `AI_QUESTION_NOT_FOUND`(행이 남아 있어도 시간으로 판정), 번호가 숫자가 아니거나 Long을 넘음 400 `INVALID_INPUT`.
+- `items`(FR-BID-06.8): `task=QUALIFICATION`이고 `DONE`이면 요건 배열 `[{ name, requirement, companyValue, status, citations }]`(`citations`는 근거 번호 배열), 그 밖에는 `null`이다. 이때 `answer`·`sections`는 `null`이고 `citations`·`notice`·`docNotice`는 다른 task와 같은 모양이다.
 - 폴링은 2초마다 한다 (접수 절).
 
 ## 할 일
@@ -905,7 +1030,7 @@ Access 필요 (FR-AI-01.9).
 - [x] 공고 상세(`GET /api/bids/{bidNo}`) 응답에 로그인했으면 찜 여부·메모 포함 (선택 인증, PR #32 리뷰). 목록은 공고 카드 `watched`로 해결 → `watched`·`memo` 두 필드 (「찜·보드」, D-37)
 - [x] 관심 분류(중분류)·면허 코드 선택지를 어디서 줄지 (목록 API 또는 고정 목록, D-28)
   - → 관심 분류(중분류)는 D-61: `GET /api/bids/categories` (FR-BID-02.18). 면허 코드는 D-68: `GET /api/licenses` (FR-USER-03.6).
-- [ ] 에러 코드 목록 (예: `BID_NOT_FOUND`, `UNAUTHORIZED`). 상세가 쓰는 것: `BID_NOT_FOUND`(404)·`INVALID_INPUT`(400) (FR-BID-03, D-54). 찜·보드가 쓰는 것: `PRE_SPEC_NOT_FOUND`·`WATCH_NOT_FOUND`·`WATCH_GAVE_UP` (D-37). 인증이 쓰는 것: `INVALID_CREDENTIALS`·`UNAUTHORIZED` (USER-02). 가입이 쓰는 것: `EMAIL_ALREADY_EXISTS`(409)·`INVALID_INPUT`(400) (USER-01). 내 정보·탈퇴가 쓰는 것: `INVALID_CURRENT_PASSWORD`(400)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-05, D-62). 새 비밀번호 저장이 쓰는 것: `INVALID_RESET_TOKEN`(400)·`INVALID_INPUT`(400) (USER-08.5). 재설정 요청이 쓰는 것: `EMAIL_NOT_REGISTERED`(404)·`INVALID_INPUT`(400) (USER-08.3)·`TOO_MANY_REQUESTS`(429)·`MAIL_SEND_FAILED`(503) (USER-08.4). 회사 조건·프로필이 쓰는 것: `FORBIDDEN`(403)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-03·04). 글 보기가 쓰는 것: `POST_NOT_FOUND`(404)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (BOARD-01.1). 글 쓰기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (BOARD-01.2). 글 고치기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`FORBIDDEN`(403)·`POST_NOT_FOUND`(404) (BOARD-01.3). 글 지우기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`FORBIDDEN`(403)·`POST_NOT_FOUND`(404) (BOARD-01.4). 회사 팔로우가 쓰는 것: `CANNOT_FOLLOW_OWN_COMPANY`(400)·`COMPANY_NOT_FOUND`(404)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (FOLLOW-01.2). 기관 상세가 쓰는 것: `AGENCY_NOT_FOUND`(404)·`UNAUTHORIZED`(401) (REVIEW-01.2). 리뷰 쓰기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`AGENCY_NOT_FOUND`(404)·`REVIEW_ALREADY_EXISTS`(409, `details.reviewId`) (REVIEW-02.1). 리뷰 목록이 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`AGENCY_NOT_FOUND`(404) (REVIEW-02.2). 리뷰 고치기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`FORBIDDEN`(403)·`REVIEW_NOT_FOUND`(404) (REVIEW-02.3). 리뷰 지우기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`FORBIDDEN`(403)·`REVIEW_NOT_FOUND`(404) (REVIEW-02.4). 리뷰 요약이 쓰는 것: `UNAUTHORIZED`(401)·`AGENCY_NOT_FOUND`(404) (REVIEW-03.1)
+- [ ] 에러 코드 목록 (예: `BID_NOT_FOUND`, `UNAUTHORIZED`). 상세가 쓰는 것: `BID_NOT_FOUND`(404)·`INVALID_INPUT`(400) (FR-BID-03, D-54). 찜·보드가 쓰는 것: `PRE_SPEC_NOT_FOUND`·`WATCH_NOT_FOUND`·`WATCH_GAVE_UP` (D-37). 인증이 쓰는 것: `INVALID_CREDENTIALS`·`UNAUTHORIZED` (USER-02). 가입이 쓰는 것: `EMAIL_ALREADY_EXISTS`(409)·`INVALID_INPUT`(400) (USER-01). 내 정보·탈퇴가 쓰는 것: `INVALID_CURRENT_PASSWORD`(400)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-05, D-62). 새 비밀번호 저장이 쓰는 것: `INVALID_RESET_TOKEN`(400)·`INVALID_INPUT`(400) (USER-08.5). 재설정 요청이 쓰는 것: `EMAIL_NOT_REGISTERED`(404)·`INVALID_INPUT`(400) (USER-08.3)·`TOO_MANY_REQUESTS`(429)·`MAIL_SEND_FAILED`(503) (USER-08.4). 회사 조건·프로필이 쓰는 것: `FORBIDDEN`(403)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-03·04). 글 보기가 쓰는 것: `POST_NOT_FOUND`(404)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (BOARD-01.1). 글 쓰기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (BOARD-01.2). 글 고치기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`FORBIDDEN`(403)·`POST_NOT_FOUND`(404) (BOARD-01.3). 글 지우기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`FORBIDDEN`(403)·`POST_NOT_FOUND`(404) (BOARD-01.4). 회사 팔로우가 쓰는 것: `CANNOT_FOLLOW_OWN_COMPANY`(400)·`COMPANY_NOT_FOUND`(404)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (FOLLOW-01.2). 기관 상세가 쓰는 것: `AGENCY_NOT_FOUND`(404)·`UNAUTHORIZED`(401) (REVIEW-01.2). 리뷰 쓰기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`AGENCY_NOT_FOUND`(404)·`REVIEW_ALREADY_EXISTS`(409, `details.reviewId`) (REVIEW-02.1). 리뷰 목록이 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`AGENCY_NOT_FOUND`(404) (REVIEW-02.2). 리뷰 고치기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`FORBIDDEN`(403)·`REVIEW_NOT_FOUND`(404) (REVIEW-02.3). 리뷰 지우기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`FORBIDDEN`(403)·`REVIEW_NOT_FOUND`(404) (REVIEW-02.4). 리뷰 요약이 쓰는 것: `UNAUTHORIZED`(401)·`AGENCY_NOT_FOUND`(404) (REVIEW-03.1). 알림 읽음이 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`NOTIFICATION_NOT_FOUND`(404) (NOTI-02.3)
 - [x] `agencyCode`가 API에 있는지 확인 (없으면 내부 id) — 5회차 DDL의 "(확인 필요)"
   - → 있다 (`dminsttCd`, 샘플 100건 모두 값이 있음). 기관 주소는 `/api/agencies/{agencyCode}` (D-88 1번, REVIEW-01.2)
 - [x] 목록 응답 모양 → D-24 1번 (안: `data: { items, page, size, totalCount }`, 예진 제안) — 검색·맞춤·찜·게시판·알림 목록이 같은 페이지 컴포넌트를 쓴다

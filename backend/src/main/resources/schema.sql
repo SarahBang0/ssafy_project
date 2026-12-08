@@ -11,6 +11,9 @@ CREATE TABLE IF NOT EXISTS company (
     business_no      VARCHAR(20)  NULL COMMENT '사업자번호 (선택)',
     region           VARCHAR(30)  NULL COMMENT '소재 지역 시·도 또는 "시·도 시·군·구", 조달청 참가가능지역 표기 (D-68)',
     industry         VARCHAR(100) NULL COMMENT '업종 (표시용 글)',
+    scale            VARCHAR(10) NULL COMMENT '기업 규모 SMALL/SME/MIDDLE/LARGE (FR-BID-06.5)',
+    direct_production BOOLEAN NULL COMMENT '직접생산 확인 여부 (FR-BID-06.5)',
+    direct_production_items VARCHAR(200) NULL COMMENT '직접생산 품목 (글, FR-BID-06.5)',
     budget_min       BIGINT       NULL COMMENT '회사 조건: 예산 하한 (원)',
     budget_max       BIGINT       NULL COMMENT '회사 조건: 예산 상한 (원)',
     negotiation_only BOOLEAN      NOT NULL DEFAULT FALSE COMMENT '회사 조건: 협상계약만 보기',
@@ -374,7 +377,7 @@ CREATE TABLE IF NOT EXISTS ai_question (
     member_id    BIGINT       NOT NULL,
     target_type  VARCHAR(10)  NOT NULL COMMENT 'BID 공고 / PRE_SPEC 사전규격',
     target_no    VARCHAR(40)  NOT NULL COMMENT '대상 번호 (공고 bid_no 또는 사전규격 pre_spec_no)',
-    task         VARCHAR(10)  NOT NULL DEFAULT 'CHAT' COMMENT 'CHAT 질문 / CHECKLIST 준비할 것 만들기 (FR-PRESPEC-02.4)',
+    task         VARCHAR(20)  NOT NULL DEFAULT 'CHAT' COMMENT 'CHAT 질문 / CHECKLIST 준비할 것 만들기 (FR-PRESPEC-02.4) / QUALIFICATION 자격 설명 (FR-BID-06.7)',
     question     VARCHAR(1000) NOT NULL COMMENT '코드포인트 500자는 서비스가 검사. H2가 UTF-16으로 세서 여유',
     status       VARCHAR(10)  NOT NULL COMMENT 'PENDING 접수 / RUNNING 처리 중 / DONE 완료 / FAILED 실패',
     answer_json  MEDIUMTEXT   NULL COMMENT '완료한 답 (JSON)',
@@ -387,10 +390,26 @@ CREATE TABLE IF NOT EXISTS ai_question (
     PRIMARY KEY (id),
     CONSTRAINT fk_ai_question_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE,
     CONSTRAINT ck_ai_question_type CHECK (target_type IN ('BID', 'PRE_SPEC')),
-    CONSTRAINT ck_ai_question_task CHECK (task IN ('CHAT', 'CHECKLIST')),
+    CONSTRAINT ck_ai_question_task CHECK (task IN ('CHAT', 'CHECKLIST', 'QUALIFICATION')),
     CONSTRAINT ck_ai_question_status CHECK (status IN ('PENDING', 'RUNNING', 'DONE', 'FAILED')),
     INDEX idx_ai_question_member_status (member_id, status),
     INDEX idx_ai_question_status_created (status, created_at)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+-- 알림 (FR-NOTI-01.1). 같은 (회원, 종류, 대상)은 한 번만 저장한다. 회원 삭제 때 같이 지운다.
+CREATE TABLE IF NOT EXISTS notification (
+    id         BIGINT      NOT NULL AUTO_INCREMENT,
+    member_id  BIGINT      NOT NULL,
+    type       VARCHAR(30) NOT NULL COMMENT '알림 종류 (PRE_SPEC_BID_OPENED·WATCH_DEADLINE·WATCH_CHANGED·WATCH_CANCELED·COMMENT_NEW·MATCH_NEW)',
+    target_key VARCHAR(60) NOT NULL COMMENT '중복 방지용 대상 키',
+    link_id    VARCHAR(40) NOT NULL COMMENT '눌렀을 때 이동할 대상 번호',
+    read_at    DATETIME    NULL COMMENT '읽은 시각 (KST). 안 읽었으면 NULL',
+    created_at DATETIME    NOT NULL COMMENT '만든 시각 (KST)',
+    PRIMARY KEY (id),
+    CONSTRAINT fk_notification_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE,
+    CONSTRAINT ck_notification_type CHECK (type IN ('PRE_SPEC_BID_OPENED', 'WATCH_DEADLINE', 'WATCH_CHANGED', 'WATCH_CANCELED', 'COMMENT_NEW', 'MATCH_NEW')),
+    CONSTRAINT uk_notification_member_type_target UNIQUE (member_id, type, target_key),
+    KEY idx_notification_member_created (member_id, created_at, id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
 -- 사전규격 체크리스트 저장본 (FR-PRESPEC-02.3). 한 사전규격에 한 행. 번호 칸은 pre_spec과 달리 utf8mb4_bin으로 대소문자를 구분한다 (콜레이션이 달라 pre_spec에 FK를 걸지 않는다).
