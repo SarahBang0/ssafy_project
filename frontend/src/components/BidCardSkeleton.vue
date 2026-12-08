@@ -4,7 +4,7 @@
 </script>
 
 <template>
-  <v-card variant="outlined" rounded="lg" class="bid-card-skeleton pa-4" aria-hidden="true">
+  <v-card variant="outlined" class="bid-card-skeleton pa-4" aria-hidden="true">
     <!-- boilerplate: 조각마다 role="alert"·aria-live가 붙지 않는다 -->
     <v-skeleton-loader
       boilerplate

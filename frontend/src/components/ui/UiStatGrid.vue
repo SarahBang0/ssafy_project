@@ -10,7 +10,7 @@ defineProps({
   <dl class="ui-stats" :style="{ '--ui-stats-columns': columns }">
     <div v-for="item in items" :key="item.label" class="ui-stats__cell">
       <dt>{{ item.label }}</dt>
-      <dd :class="{ 'ui-stats__value--small': item.small }">{{ item.value }}</dd>
+      <dd class="ui-num" :class="{ 'ui-stats__value--small': item.small }">{{ item.value }}</dd>
     </div>
   </dl>
 </template>

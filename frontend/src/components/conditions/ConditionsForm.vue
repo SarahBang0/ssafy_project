@@ -206,7 +206,6 @@ defineExpose({ focus, saving })
           v-if="inBox"
           type="button"
           variant="outlined"
-          rounded="pill"
           size="large"
           :style="smAndDown ? 'flex: 1 1 0' : undefined"
           :disabled="saving"
@@ -221,7 +220,6 @@ defineExpose({ focus, saving })
         <v-btn
           type="button"
           color="grey-darken-4"
-          rounded="pill"
           size="large"
           :block="smAndDown && !inBox"
           :style="inBox && smAndDown ? 'flex: 1 1 0' : undefined"

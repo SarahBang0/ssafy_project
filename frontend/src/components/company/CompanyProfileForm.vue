@@ -328,7 +328,6 @@ defineExpose({ name, businessNo, industry, province, district, missingRegion, or
         <v-btn
           type="button"
           color="grey-darken-4"
-          rounded="pill"
           size="large"
           :block="smAndDown"
           :loading="saving"

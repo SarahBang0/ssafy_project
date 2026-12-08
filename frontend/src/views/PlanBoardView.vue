@@ -7,7 +7,7 @@ import RetryNotice from '@/components/RetryNotice.vue'
 import PlanCardDialog from '@/components/plan/PlanCardDialog.vue'
 import PlanColumnBody from '@/components/plan/PlanColumnBody.vue'
 import { usePlanBoard } from '@/composables/usePlanBoard'
-import { formatCollectedAt } from '@/utils/dateText'
+import { useSectionCollectedAt } from '@/composables/useSectionCollectedAt'
 import { PLAN_STAGES as STAGES } from '@/utils/planStages'
 
 // 입찰 진행 보드 화면 (FR-PLAN-01.9). 응답 items를 stage로 나눠 PC는 5칸, 360은 단계 탭 한 칸씩 보인다.
@@ -29,6 +29,8 @@ const {
   addChecklistDone,
   addChecklistTotal,
 } = usePlanBoard()
+// 수집 시각은 LNB 아래 기준 시각 상자로 보낸다 (FR-MYPAGE-01.11)
+useSectionCollectedAt(() => collectedAt.value)
 
 // 로딩 스켈레톤: 칸마다 카드 틀 몇 장 (PC 5칸 틀)
 const SKELETON_CARDS = [2, 2, 2, 1, 1]
@@ -41,7 +43,6 @@ load()
 const ready = computed(() => !loading.value && !error.value)
 const isEmpty = computed(() => ready.value && items.value.length === 0)
 const showBoard = computed(() => ready.value && items.value.length > 0)
-const collectedText = computed(() => formatCollectedAt(collectedAt.value))
 
 // 칸 안 순서는 서버가 준 그대로다 (다시 정렬하지 않는다)
 const columns = computed(() =>
@@ -147,13 +148,6 @@ function jumpTo(stage) {
         <p class="text-body-2 text-medium-emphasis" data-testid="board-subtitle">
           {{ mdAndUp ? '찜한 공고를 단계별로 옮기며 준비합니다' : '단계 탭을 눌러 한 칸씩 봅니다' }}
         </p>
-        <p
-          v-if="ready && collectedText"
-          class="text-caption text-medium-emphasis"
-          data-testid="board-collected"
-        >
-          {{ collectedText }}
-        </p>
       </div>
       <p
         v-if="showBoard && mdAndUp"
@@ -176,13 +170,13 @@ function jumpTo(stage) {
           class="bg-grey-lighten-4 rounded-lg pa-3 d-flex flex-column ga-3"
         >
           <v-skeleton-loader boilerplate type="text" color="transparent" />
-          <v-card v-for="n in count" :key="n" variant="outlined" rounded="lg" class="pa-3">
+          <v-card v-for="n in count" :key="n" variant="outlined" class="pa-3">
             <v-skeleton-loader boilerplate type="chip, heading, text" color="transparent" />
           </v-card>
         </div>
       </div>
       <div v-else class="d-flex flex-column ga-3" aria-hidden="true" data-testid="board-skeleton">
-        <v-card v-for="n in 2" :key="n" variant="outlined" rounded="lg" class="pa-3">
+        <v-card v-for="n in 2" :key="n" variant="outlined" class="pa-3">
           <v-skeleton-loader boilerplate type="chip, heading, text" color="transparent" />
         </v-card>
       </div>

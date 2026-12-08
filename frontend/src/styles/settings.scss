@@ -1,13 +1,14 @@
-// 앱 글꼴 Noto Sans KR (D-95, D-69의 적용 방식 그대로: npm 패키지 + Vuetify SASS 변수). 글꼴 CSS는 main.js에서 불러온다.
+// 앱 글꼴 Pretendard (D-96: D-95의 Noto Sans KR을 되돌림, D-69 방식 그대로: npm 패키지 + Vuetify SASS 변수). 글꼴 CSS는 main.js에서 불러온다.
 // v-container 최대 폭은 tokens.css의 본문 폭(최대 1176 가운데, 좁으면 좌우 150)을 따르도록 vuetify-theme.css에서 덮는다.
 @use 'vuetify/settings' with (
   $body-font-family: (
-    'Noto Sans KR Variable',
-    'Noto Sans KR',
+    'Pretendard Variable',
+    Pretendard,
     -apple-system,
     BlinkMacSystemFont,
     system-ui,
     'Apple SD Gothic Neo',
+    'Noto Sans KR',
     'Malgun Gothic',
     sans-serif,
   )

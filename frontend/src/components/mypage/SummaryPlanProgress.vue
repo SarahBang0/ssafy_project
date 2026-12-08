@@ -35,7 +35,9 @@ const showing = computed(() => props.status === 'ready' && props.data !== null)
   <section data-testid="summary-plan" class="mb-8">
     <div class="d-flex align-center justify-space-between flex-wrap ga-2 mb-3">
       <h2 class="summary-plan__title">
-        찜한 공고 진행<span v-if="showing" class="summary-plan__total">{{ ' ' }}{{ total }}건</span>
+        찜한 공고 진행<span v-if="showing" class="summary-plan__total ui-num"
+          >{{ ' ' }}{{ total }}건</span
+        >
       </h2>
       <v-btn variant="text" size="small" class="font-weight-bold" to="/plans">
         입찰 진행 보드 열기 ›

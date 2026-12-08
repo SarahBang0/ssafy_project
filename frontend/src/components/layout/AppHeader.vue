@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
 
-import chaltteokMark from '@/assets/chaltteok/mark-64.png'
+import chaltteokMark from '@/assets/chaltteok/mark-72.png'
 import HeaderSearch from '@/components/layout/HeaderSearch.vue'
 import NotificationBell from '@/components/notification/NotificationBell.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -177,13 +177,7 @@ async function handleLogout() {
                   <div v-else class="app-header__account-sub">{{ member?.companyName }}</div>
                 </div>
                 <v-divider />
-                <v-list-item to="/me/notifications" title="알림">
-                  <template v-if="notifications.unreadCount > 0" #append>
-                    <span class="app-header__account-unread" data-testid="account-unread">
-                      {{ notifications.unreadCount }}
-                    </span>
-                  </template>
-                </v-list-item>
+                <!-- 「알림」은 옆의 종이 맡아 계정 메뉴에 두지 않는다 (디자이너 검수, FR-MYPAGE-01.11) -->
                 <v-list-item title="내 정보" to="/me/account" />
                 <v-list-item title="로그아웃" @click="handleLogout" />
               </v-list>
@@ -206,10 +200,11 @@ async function handleLogout() {
   </v-app-bar>
 
   <!-- 360px 서랍 (A1 360): 네 묶음과 그 안 화면, 맨 아래 내 계정(로그인) 또는 로그인 · 회원가입. 묶음 소제목은 눌리지 않는 글자다 -->
+  <!-- 대분류는 굵게 · 세부보다 2px 크게 · 옅은 청록 바탕, 세부는 보통 굵기 · 흰 바탕 (디자이너 검수, FR-MYPAGE-01.11) -->
   <v-navigation-drawer v-if="!mdAndUp" v-model="drawer" temporary location="end">
-    <v-list nav>
+    <v-list nav class="app-drawer">
       <template v-for="group in menuGroups" :key="group.to">
-        <v-list-subheader>{{ group.title }}</v-list-subheader>
+        <v-list-subheader class="app-drawer__group">{{ group.title }}</v-list-subheader>
         <v-list-item
           v-for="item in group.items"
           :key="item.to"
@@ -222,14 +217,13 @@ async function handleLogout() {
       </template>
       <template v-if="!auth.isRestoring && auth.isLoggedIn">
         <v-divider class="my-2" />
-        <v-list-subheader>내 계정</v-list-subheader>
+        <v-list-subheader class="app-drawer__group">내 계정</v-list-subheader>
         <!-- 서랍은 폭이 좁아 긴 이메일·회사명은 줄바꿈한다 (PC 계정 메뉴는 메뉴가 넓어져 그대로) -->
         <div class="px-4 py-2" data-testid="drawer-account-info">
           <div class="font-weight-bold text-break">{{ member?.name }}</div>
           <div class="text-body-2 text-break">{{ member?.email }}</div>
           <div class="text-body-2 text-break">{{ member?.companyName }}</div>
         </div>
-        <v-list-item to="/me/notifications" title="알림" @click="drawer = false" />
         <v-list-item to="/me/account" title="내 정보" @click="drawer = false" />
         <v-list-item title="로그아웃" @click="handleLogout" />
       </template>
@@ -263,11 +257,11 @@ async function handleLogout() {
   color: var(--ink);
 }
 
+/* 찰떡은 「입찰떡」 글자 높이만큼. 그림은 빈 여백을 잘라 둔 것(mark-72.png)이라 높이만 맞추고 폭은 비율대로 */
 .app-header__mark {
-  width: var(--logo-mark);
-  height: var(--logo-mark);
-  border-radius: 7px;
-  object-fit: cover;
+  display: block;
+  height: 1.05em;
+  width: auto;
 }
 
 .app-header__nav {
@@ -321,16 +315,6 @@ async function handleLogout() {
   font-size: var(--fs-small);
 }
 
-.app-header__account-unread {
-  min-width: 18px;
-  padding: 0 5px;
-  border-radius: var(--radius-xs);
-  background: var(--ink);
-  color: var(--white);
-  font-size: var(--fs-chip);
-  text-align: center;
-}
-
 .app-header__account {
   min-width: 0;
   height: var(--account-h);
@@ -338,7 +322,7 @@ async function handleLogout() {
   gap: 2px;
   color: var(--ink);
   border: 1px solid var(--border);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
 }
 
 .app-header__account-icon {
@@ -351,6 +335,32 @@ async function handleLogout() {
 
 .app-header__text-btn {
   color: var(--ink);
+}
+
+.app-drawer {
+  padding: 0;
+}
+
+.app-drawer__group {
+  min-height: 0;
+  margin: 0;
+  padding: 12px 16px !important;
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-size: calc(var(--fs-body) + 2px);
+  font-weight: 700;
+  opacity: 1;
+}
+
+.app-drawer :deep(.v-list-item) {
+  margin: 0;
+  border-radius: 0;
+  background: var(--white);
+}
+
+.app-drawer :deep(.v-list-item-title) {
+  font-size: var(--fs-body);
+  font-weight: 400;
 }
 
 .app-header__signup {

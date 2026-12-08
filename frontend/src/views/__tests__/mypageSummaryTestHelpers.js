@@ -9,6 +9,7 @@ import { getRecommendedBids, getRecommendedPreSpecs } from '@/api/recommended'
 import { getWatches } from '@/api/watches'
 import { useAuthStore } from '@/stores/auth'
 import MyPageSummaryView from '@/views/MyPageSummaryView.vue'
+import { SECTION_COLLECTED_KEY } from '@/utils/sectionShell'
 
 // FR-MYPAGE-01.2·01.3 입찰 관리 요약 화면 테스트가 같이 쓰는 도우미 (spec 파일이 아니라 모으지 않는다).
 // 쓰는 spec 파일은 '@/api/plans'·'@/api/companies'·'@/api/watches'를 vi.mock으로 막아 둔다 (getBoard·getConditions·getWatches).
@@ -172,8 +173,13 @@ export function setOwner() {
   })
 }
 
+// 화면이 묶음 틀(SectionShell)로 넘긴 기준 시각들 (FR-MYPAGE-01.11: 제목 옆 알약 대신 LNB 상자). mountSummary마다 비운다.
+let reported = []
+export const reportedCollectedAt = () => reported
+
 // attach: true면 문서에 붙여 그린다 (박스 폼의 입력·포커스를 쓰는 테스트)
 export async function mountSummary({ attach = false } = {}) {
+  reported = []
   const blank = { render: () => null }
   const router = createRouter({
     history: createMemoryHistory(),
@@ -191,7 +197,10 @@ export async function mountSummary({ attach = false } = {}) {
   await router.isReady()
   const wrapper = mount(MyPageSummaryView, {
     attachTo: attach ? document.body : undefined,
-    global: { plugins: [router] },
+    global: {
+      plugins: [router],
+      provide: { [SECTION_COLLECTED_KEY]: (value) => reported.push(value) },
+    },
   })
   await flushPromises()
   return wrapper

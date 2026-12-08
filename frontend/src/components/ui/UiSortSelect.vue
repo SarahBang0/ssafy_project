@@ -36,10 +36,10 @@ defineEmits(['update:modelValue'])
   height: var(--account-h);
   padding: 0 32px 0 14px;
   border: 1px solid var(--border);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   background: var(--white);
   color: var(--ink);
-  font-size: var(--fs-small);
+  font-size: var(--fs-body);
   font-weight: 500;
   cursor: pointer;
 }

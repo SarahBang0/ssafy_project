@@ -21,7 +21,7 @@ defineProps({
   min-width: 1.4em;
   margin-left: 2px;
   padding: 0 4px;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: var(--accent-soft);
   color: var(--accent-strong);
   font-size: var(--fs-chip);

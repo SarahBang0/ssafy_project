@@ -230,7 +230,7 @@ onBeforeUnmount(() => {
   max-width: 100%;
   height: auto;
   min-height: 32px;
-  border-radius: 16px;
+  border-radius: var(--radius-sm);
 }
 .license-field__chip :deep(.v-chip__content) {
   white-space: normal;

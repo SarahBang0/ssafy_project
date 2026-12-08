@@ -107,7 +107,7 @@ function onSearch(text) {
   max-width: 100%;
   padding: 6px 14px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: var(--white);
   color: var(--ink);
   font-size: var(--fs-meta);

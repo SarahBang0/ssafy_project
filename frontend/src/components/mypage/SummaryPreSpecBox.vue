@@ -3,7 +3,6 @@ import { computed } from 'vue'
 
 import DdayChip from '@/components/DdayChip.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
-import { formatCollectedAt } from '@/utils/dateText'
 import { formatPrice } from '@/utils/moneyText'
 
 // FR-MYPAGE-01.3 요약 ④ 왼쪽 박스 「곧 나올 사전규격」: 서버 순서 그대로 줄(서버가 3건까지 준다). 하트·찜 없음.
@@ -39,7 +38,6 @@ const EMPTY_TEXTS = {
 
 const showing = computed(() => props.status === 'ready' && props.data !== null)
 const rows = computed(() => props.data?.items ?? [])
-const collectedText = computed(() => formatCollectedAt(props.data?.collectedAt ?? null))
 // 「수요기관 · 금액」 (수요기관이 null이면 금액만)
 function metaText(item) {
   const price = formatPrice(null, item.budgetAmount)
@@ -53,14 +51,6 @@ const emptyText = computed(() => EMPTY_TEXTS[props.conditionsState])
   <section data-testid="summary-pre-specs" class="summary-box pa-4 h-100">
     <div class="d-flex align-center flex-wrap ga-2 mb-3">
       <h2 class="summary-box__title">곧 나올 사전규격</h2>
-      <v-chip
-        v-if="collectedText"
-        data-testid="pre-specs-collected-at"
-        size="small"
-        variant="outlined"
-      >
-        {{ collectedText }}
-      </v-chip>
     </div>
 
     <RetryNotice
@@ -88,17 +78,18 @@ const emptyText = computed(() => EMPTY_TEXTS[props.conditionsState])
             class="summary-box__link d-flex align-center justify-space-between ga-3 py-3"
           >
             <span class="summary-box__main">
+              <!-- 「의견 D-n」은 제목 바로 위 맨 왼쪽 (디자이너 검수, FR-MYPAGE-01.11) -->
+              <DdayChip
+                class="summary-box__dday flex-shrink-0"
+                :close-at="item.opinionCloseAt"
+                :now="now"
+                prefix="의견 "
+              />
               <span class="d-block summary-box__row-title">{{ item.title }}</span>
-              <span class="d-block summary-box__row-meta">
+              <span class="d-block summary-box__row-meta ui-num">
                 {{ metaText(item) }}
               </span>
             </span>
-            <DdayChip
-              class="flex-shrink-0"
-              :close-at="item.opinionCloseAt"
-              :now="now"
-              prefix="의견 "
-            />
           </router-link>
         </li>
       </ul>
@@ -157,5 +148,10 @@ const emptyText = computed(() => EMPTY_TEXTS[props.conditionsState])
 .summary-box__main {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* D-day는 제목 바로 위 맨 왼쪽 */
+.summary-box__dday {
+  margin-bottom: 4px;
 }
 </style>

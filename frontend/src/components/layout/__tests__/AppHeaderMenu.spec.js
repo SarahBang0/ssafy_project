@@ -168,7 +168,7 @@ describe('FR-MYPAGE-01.5 AppHeader 구조 (FR-MYPAGE-01.6 확정 구조)', () =>
       { kind: 'item', text: '기관 리뷰' },
       { kind: 'divider' },
       { kind: 'subheader', text: '내 계정' },
-      { kind: 'item', text: '알림' },
+      // FR-MYPAGE-01.11: 「알림」을 뺐다 (헤더 종이 맡는다)
       { kind: 'item', text: '내 정보' },
       { kind: 'item', text: '로그아웃' },
     ])
@@ -186,7 +186,6 @@ describe('FR-MYPAGE-01.5 AppHeader 구조 (FR-MYPAGE-01.6 확정 구조)', () =>
       '/me/follows',
       '/posts',
       '/posts?tab=reviews',
-      '/me/notifications',
       '/me/account',
     ])
   })

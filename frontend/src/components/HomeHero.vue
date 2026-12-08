@@ -98,7 +98,7 @@ function onSearch(text) {
 
 .home-hero__pill.v-chip {
   height: auto;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   padding: 6px 14px;
   border-color: var(--line);
   background: var(--white);

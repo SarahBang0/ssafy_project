@@ -10,6 +10,7 @@ import SearchResultBar from '@/components/SearchResultBar.vue'
 import SearchResultList from '@/components/SearchResultList.vue'
 import SearchTopBar from '@/components/SearchTopBar.vue'
 import { useBidSearch } from '@/composables/useBidSearch'
+import { useSectionCollectedAt } from '@/composables/useSectionCollectedAt'
 import { useAuthStore } from '@/stores/auth'
 import { parseSearchQuery, toSearchQuery } from '@/utils/searchQuery'
 
@@ -19,6 +20,8 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const { loading, error, items, totalCount, page, size, collectedAt, search, retry } = useBidSearch()
+// 수집 시각은 LNB 아래 기준 시각 상자로 보낸다 (FR-MYPAGE-01.11)
+useSectionCollectedAt(() => collectedAt.value)
 
 const PANEL_KEYS = [
   'agency',
@@ -122,11 +125,7 @@ getCategories().then(
 <template>
   <!-- FR-BID-02.22 전체 공고 (확정 시안 B1): 공고 LNB 안 제목 · 회색 상자(검색 + 조건 검색) · 결과 줄 · 줄 목록 -->
   <div class="bid-search">
-    <SearchTopBar
-      :keyword="condition.keyword"
-      :collected-at="ready ? collectedAt : null"
-      @update:keyword="go({ keyword: $event, page: 1 })"
-    >
+    <SearchTopBar :keyword="condition.keyword" @update:keyword="go({ keyword: $event, page: 1 })">
       <SearchFilterPanel :filter="panelFilter" :categories="categories" @apply="applyFilter" />
     </SearchTopBar>
 

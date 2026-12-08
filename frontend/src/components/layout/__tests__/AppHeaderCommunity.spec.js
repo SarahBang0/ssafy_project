@@ -193,7 +193,8 @@ describe('FR-BOARD-01.5 AppHeader 가운데 글자 메뉴와 「커뮤니티」 
     await mountApp({ path: '/', width: 360 })
     await openDrawer()
 
-    expect(drawerFlow()).toEqual([...GROUPS, '---', '내 계정', '알림', '내 정보', '로그아웃'])
+    // FR-MYPAGE-01.11: 「내 계정」 아래 「알림」을 뺐다
+    expect(drawerFlow()).toEqual([...GROUPS, '---', '내 계정', '내 정보', '로그아웃'])
     expect(drawerItem('기관 리뷰').attributes('href')).toBe('/posts?tab=reviews')
     expect(isDrawerOpen()).toBe(true)
 

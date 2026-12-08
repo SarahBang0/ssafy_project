@@ -14,6 +14,7 @@ import {
   freezeNow,
   mockSummaryApis,
   mountSummary,
+  reportedCollectedAt,
   preSpecItem,
   preSpecsBody,
   recommendedMocks,
@@ -260,10 +261,12 @@ describe('FR-MYPAGE-01.3 박스 실패·다시 시도 [9]', () => {
   })
 })
 
+// FR-MYPAGE-01.11 (디자이너 검수 12/08): 「입찰 관리」 옆 알약을 없애고 같은 값을 묶음 틀(LNB 상자)로 넘긴다
 describe('FR-MYPAGE-01.3 collectedAt 세 번째 후보 [10]', () => {
   const pill = () => wrapper.find('[data-testid="collected-at"]')
+  const lastReported = () => reportedCollectedAt().at(-1)
 
-  it('[10] 보드·찜이 모두 실패하면 마감 박스 응답 시각이 「입찰 관리」 옆에 보인다', async () => {
+  it('[10] 보드·찜이 모두 실패하면 마감 박스 응답 시각을 넘긴다', async () => {
     mockSummaryApis({
       board: failure(),
       watches: failure(),
@@ -272,7 +275,8 @@ describe('FR-MYPAGE-01.3 collectedAt 세 번째 후보 [10]', () => {
 
     wrapper = await mountSummary()
 
-    expect(pill().text()).toBe('12월 3일 08:30 기준')
+    expect(lastReported()).toBe('2026-12-03T08:30:00+09:00')
+    expect(pill().exists()).toBe(false)
   })
 
   it('[10] 보드·찜이 모두 null이어도 마감 박스 응답 시각이다', async () => {
@@ -284,7 +288,8 @@ describe('FR-MYPAGE-01.3 collectedAt 세 번째 후보 [10]', () => {
 
     wrapper = await mountSummary()
 
-    expect(pill().text()).toBe('12월 3일 08:30 기준')
+    expect(lastReported()).toBe('2026-12-03T08:30:00+09:00')
+    expect(pill().exists()).toBe(false)
   })
 
   it('[10] 보드나 찜에 값이 있으면 마감 박스 값은 쓰지 않는다', async () => {
@@ -296,7 +301,7 @@ describe('FR-MYPAGE-01.3 collectedAt 세 번째 후보 [10]', () => {
 
     wrapper = await mountSummary()
 
-    expect(pill().text()).toBe('12월 3일 09:00 기준')
+    expect(lastReported()).toBe('2026-12-03T09:00:00+09:00')
   })
 
   it('[10] 마감 박스도 실패하면 알약이 없다', async () => {
@@ -304,10 +309,11 @@ describe('FR-MYPAGE-01.3 collectedAt 세 번째 후보 [10]', () => {
 
     wrapper = await mountSummary()
 
+    expect(reportedCollectedAt()).toEqual([])
     expect(pill().exists()).toBe(false)
   })
 
-  it('[10] 사전규격 박스 응답 시각은 h1 옆 알약 후보가 아니다', async () => {
+  it('[10] 사전규격 박스 응답 시각은 기준 시각 후보가 아니다', async () => {
     mockSummaryApis({
       board: failure(),
       watches: failure(),
@@ -317,6 +323,7 @@ describe('FR-MYPAGE-01.3 collectedAt 세 번째 후보 [10]', () => {
 
     wrapper = await mountSummary()
 
+    expect(reportedCollectedAt()).toEqual([])
     expect(pill().exists()).toBe(false)
   })
 })

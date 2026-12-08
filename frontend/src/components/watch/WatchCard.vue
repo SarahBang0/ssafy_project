@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 
 import DdayChip from '@/components/DdayChip.vue'
+import UiHeart from '@/components/ui/UiHeart.vue'
 import UiChangedBadge from '@/components/ui/UiChangedBadge.vue'
 import WatchMemoLine from '@/components/watch/WatchMemoLine.vue'
 import { formatDeadline, formatOpinionDeadline } from '@/utils/dateText'
@@ -72,17 +73,15 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
 
 <template>
   <article class="watch-row">
-    <div class="watch-row__left">
-      <DdayChip
-        v-if="!item.canceled"
-        :close-at="item.closeAt"
-        :now="now"
-        :prefix="isBid ? '' : '의견 '"
-      />
-    </div>
-
     <div class="watch-row__main">
-      <div v-if="chips.length" class="d-flex flex-wrap align-center ga-1 mb-1">
+      <!-- D-day(사전규격은 「의견 D-n」)는 제목 바로 위 칩 줄 맨 앞 (디자이너 검수, FR-MYPAGE-01.11) -->
+      <div class="watch-row__chips d-flex flex-wrap align-center ga-1 mb-1">
+        <DdayChip
+          v-if="!item.canceled"
+          :close-at="item.closeAt"
+          :now="now"
+          :prefix="isBid ? '' : '의견 '"
+        />
         <v-chip
           v-for="chip in chips"
           :key="chip.text"
@@ -109,7 +108,7 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
         <UiChangedBadge v-if="isBid && changed" :bid-no="target.bidNoticeNo" />
       </div>
 
-      <p data-testid="watch-info" class="watch-row__info text-break">
+      <p data-testid="watch-info" class="watch-row__info ui-num text-break">
         {{ infoLine }}
       </p>
 
@@ -135,16 +134,14 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
 
     <div v-if="!readonly" class="watch-row__right">
       <!-- 디자인 시안 v2 C2: 청록 하트. 「찜 해제」는 화면 읽기용 글자로 남긴다 -->
-      <v-btn
-        variant="text"
+      <UiHeart
+        watched
         class="watch-row__unwatch"
         :disabled="busy"
         :loading="busy"
+        sr-text="찜 해제"
         @click="emit('unwatch', item)"
-      >
-        <v-icon icon="mdi-heart" aria-hidden="true" />
-        <span class="d-sr-only">찜 해제</span>
-      </v-btn>
+      />
       <span v-if="unwatchError" class="text-caption text-error" role="alert">
         {{ unwatchError }}
       </span>
@@ -155,16 +152,15 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
 <style scoped>
 .watch-row {
   display: grid;
-  grid-template-columns: 72px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 16px;
   align-items: center;
-  padding: 18px 8px 18px 16px;
+  padding: 18px 8px 18px 0;
   border-bottom: 1px solid var(--line);
 }
 
-.watch-row__left {
-  display: flex;
-  justify-content: center;
+.watch-row__chips:empty {
+  display: none;
 }
 
 .watch-row__title {
@@ -189,11 +185,7 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
 }
 
 .watch-row__unwatch {
-  width: var(--row-heart);
-  min-width: 0 !important;
-  height: var(--row-heart) !important;
-  padding: 0;
-  color: var(--accent-strong);
+  position: relative;
 }
 
 /* 색이 없는 칩(보드 단계 등)은 회색 테두리 · 모서리 3 */
@@ -218,16 +210,12 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
   overflow-wrap: anywhere;
 }
 
-/* 360px: D-day는 위로 올리고 찜 해제는 아래로 */
+/* 360px: 찜 해제는 아래로 */
 @media (max-width: 599.98px) {
   .watch-row {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
     padding-inline: 4px;
-  }
-
-  .watch-row__left {
-    justify-content: flex-start;
   }
 
   .watch-row__right {

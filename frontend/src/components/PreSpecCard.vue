@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 
 import DdayChip from '@/components/DdayChip.vue'
+import UiHeart from '@/components/ui/UiHeart.vue'
 import { formatOpinionDeadline } from '@/utils/dateText'
 import { formatPrice } from '@/utils/moneyText'
 import { isWebUrl } from '@/utils/urlText'
@@ -29,7 +30,7 @@ const hasAttachment = computed(() => isWebUrl(props.preSpec.attachmentUrl))
 </script>
 
 <template>
-  <v-card variant="outlined" rounded="lg" class="pre-spec-card pa-4">
+  <v-card variant="outlined" class="pre-spec-card pa-4">
     <div class="d-flex align-center justify-space-between ga-2 mb-2">
       <div class="d-flex flex-wrap align-center ga-1">
         <DdayChip :close-at="preSpec.opinionCloseAt" :now="now" prefix="의견 " />
@@ -42,15 +43,11 @@ const hasAttachment = computed(() => isWebUrl(props.preSpec.attachmentUrl))
           aria-live="polite"
           >{{ watchMessage }}</span
         >
-        <v-btn
+        <UiHeart
           class="pre-spec-card__heart"
-          :icon="isWatched ? 'mdi-heart' : 'mdi-heart-outline'"
-          :color="isWatched ? 'error' : undefined"
+          :watched="isWatched"
+          :busy="watchBusy"
           :aria-label="isWatched ? '찜 해제' : '찜하기'"
-          :aria-busy="watchBusy ? 'true' : undefined"
-          size="small"
-          variant="outlined"
-          density="comfortable"
           @click="emit('toggle-watch', preSpec.preSpecNo)"
         />
       </div>
@@ -79,7 +76,6 @@ const hasAttachment = computed(() => isWebUrl(props.preSpec.attachmentUrl))
       class="pre-spec-card__download mt-3"
       size="small"
       variant="outlined"
-      rounded="pill"
       prepend-icon="mdi-download"
       :href="preSpec.attachmentUrl"
       target="_blank"

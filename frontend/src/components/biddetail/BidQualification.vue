@@ -361,7 +361,7 @@ const hasAiRows = computed(() => rows.value.some((row) => row.ai))
 .qualification__more {
   padding: 0 8px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   color: var(--accent-strong);
   font-size: var(--fs-chip);
   font-weight: 700;

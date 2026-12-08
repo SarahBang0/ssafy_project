@@ -27,13 +27,7 @@ const ROW_COUNT = 7
         <!-- 머리: 경로 줄·칩 3개·제목 한 줄·버튼 두 개 -->
         <!-- chip·button 조각은 가로로 놓으면 폭이 0이 되어 크기를 직접 주는 ossein 조각을 쓴다 -->
         <div class="bid-detail-state__header">
-          <v-skeleton-loader
-            boilerplate
-            type="ossein"
-            width="120"
-            height="12"
-            class="rounded-pill mb-3"
-          />
+          <v-skeleton-loader boilerplate type="ossein" width="120" height="12" class="mb-3" />
           <div class="d-flex flex-wrap ga-1 mb-3">
             <v-skeleton-loader
               v-for="n in 3"
@@ -59,7 +53,7 @@ const ROW_COUNT = 7
               boilerplate
               type="ossein"
               height="36"
-              class="bid-detail-state__button rounded-pill"
+              class="bid-detail-state__button"
             />
           </div>
         </div>

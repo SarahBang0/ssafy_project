@@ -17,6 +17,7 @@ import {
   waitLoginDialogText,
 } from '@/components/watch/__tests__/watchTestHelpers'
 import router from '@/router'
+import { SECTION_COLLECTED_KEY } from '@/utils/sectionShell'
 import { useAuthStore } from '@/stores/auth'
 
 // FR-MATCH-01.18 맞춤 사전규격 탭 (체크리스트 1~11, 12는 사람이 본다)
@@ -80,6 +81,7 @@ function body(overrides = {}) {
 }
 
 let requests
+let reportedCollectedAt = []
 let wrapper
 
 const calls = () => vi.mocked(getRecommendedPreSpecs).mock.calls.map(([params]) => params)
@@ -88,7 +90,14 @@ const url = () => router.currentRoute.value.fullPath
 async function mountAt(path) {
   await router.push('/')
   await router.push(path)
-  wrapper = mount(RouterView, { attachTo: document.body, global: { plugins: [router] } })
+  reportedCollectedAt = []
+  wrapper = mount(RouterView, {
+    attachTo: document.body,
+    global: {
+      plugins: [router],
+      provide: { [SECTION_COLLECTED_KEY]: (value) => reportedCollectedAt.push(value) },
+    },
+  })
   await flushPromises()
 }
 
@@ -233,12 +242,14 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
   })
 
   describe('[5] 건수·기준 시각', () => {
-    it('성공하면 「1,234건」과 「12월 3일 09:00 기준」 알약이 보인다', async () => {
+    // FR-MYPAGE-01.11 (디자이너 검수 12/08): 제목 옆 기준 시각 알약을 없애고 LNB 상자(SectionShell)로 넘긴다
+    it('성공하면 「1,234건」이 보이고 응답 기준 시각을 묶음 틀로 넘기며 알약은 없다', async () => {
       await mountAt('/recommended/pre-specs')
       await answer(0, body({ totalCount: 1234 }))
 
       expect(wrapper.text()).toContain('1,234건')
-      expect(pill().text()).toBe('12월 3일 09:00 기준')
+      expect(reportedCollectedAt.at(-1)).toBe(COLLECTED_AT)
+      expect(pill()).toBeUndefined()
     })
 
     it('collectedAt이 null이면 알약만 없고 건수·카드는 보인다', async () => {

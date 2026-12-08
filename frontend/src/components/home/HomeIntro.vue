@@ -144,7 +144,7 @@ const STEPS = [
   overflow: hidden;
   margin-top: 80px;
   padding: 52px 56px;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--page-bg);
   box-shadow: var(--shadow-card);
 }

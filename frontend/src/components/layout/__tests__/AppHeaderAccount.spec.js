@@ -129,13 +129,14 @@ describe('FR-MYPAGE-01.1 AppHeader 「내 정보」 메뉴 (FR-MYPAGE-01.6)', ()
     expect(logout).not.toHaveBeenCalled()
   })
 
-  it('[6] 로그인 PC: 계정 메뉴에서 「내 정보」는 「알림」 다음, 「로그아웃」 바로 앞이다', async () => {
+  // FR-MYPAGE-01.11 (디자이너 검수 12/08): 계정 메뉴 · 서랍 「내 계정」에서 「알림」을 뺐다 (알림은 헤더 종이 맡는다). 목록 기대값을 고침
+  it('[6] 로그인 PC: 계정 메뉴에서 「내 정보」는 맨 앞, 「로그아웃」 바로 앞이다', async () => {
     await mountApp({ restore: 'member' })
 
     await openUserMenu()
 
     const titles = activeMenuTitles()
-    expect(titles.indexOf('내 정보')).toBe(1)
+    expect(titles.indexOf('내 정보')).toBe(0)
     expect(titles.indexOf('내 정보')).toBe(titles.indexOf('로그아웃') - 1)
   })
 
@@ -143,7 +144,7 @@ describe('FR-MYPAGE-01.1 AppHeader 「내 정보」 메뉴 (FR-MYPAGE-01.6)', ()
     await mountApp({ path: '/bids', width: 360, restore: 'member' })
 
     await openDrawer()
-    expect(itemsUnder(drawerOutline(drawer()), '내 계정')).toEqual(['알림', '내 정보', '로그아웃'])
+    expect(itemsUnder(drawerOutline(drawer()), '내 계정')).toEqual(['내 정보', '로그아웃'])
     expect(isDrawerOpen()).toBe(true)
     await drawerItem('내 정보').trigger('click')
     await flushPromises()
@@ -187,17 +188,17 @@ describe('FR-MYPAGE-01.6 계정 메뉴 「알림」 안 읽은 수', () => {
     await setWidth(originalWidth)
   })
 
-  it('[4] 안 읽은 알림이 있으면 「알림」 옆에 수가 보이고 /me/notifications로 가며, 0이면 수가 없다', async () => {
+  // FR-MYPAGE-01.11 (디자이너 검수 12/08): 계정 메뉴 · 서랍 「내 계정」에서 「알림」을 뺐다 (알림은 헤더 종이 맡는다). 목록 기대값을 고침
+  it('[4] 안 읽은 알림이 있어도 계정 메뉴에는 「알림」 · 수가 없고, 안 읽은 수는 헤더 종이 알린다', async () => {
     await mountApp({ restore: 'member' })
     useNotificationStore().unreadCount = 3
     await openUserMenu()
 
-    const item = activeMenuItems().find((el) => el.textContent.includes('알림'))
-    expect(item.getAttribute('href')).toBe('/me/notifications')
-    expect(item.querySelector('[data-testid="account-unread"]').textContent.trim()).toBe('3')
-
-    useNotificationStore().unreadCount = 0
-    await flushPromises()
+    expect(activeMenuItems().some((el) => el.textContent.includes('알림'))).toBe(false)
+    expect(activeMenuItems().some((el) => el.getAttribute('href') === '/me/notifications')).toBe(
+      false,
+    )
     expect(document.body.querySelector('[data-testid="account-unread"]')).toBeNull()
+    expect(header().find('[aria-label="알림, 안 읽음 3건"]').exists()).toBe(true)
   })
 })

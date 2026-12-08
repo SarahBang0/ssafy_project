@@ -10,6 +10,7 @@ import RetryNotice from '@/components/RetryNotice.vue'
 import PlanCard from '@/components/plan/PlanCard.vue'
 import { formatCollectedAt } from '@/utils/dateText'
 import PlanBoardView from '@/views/PlanBoardView.vue'
+import { SECTION_COLLECTED_KEY } from '@/utils/sectionShell'
 
 // FR-PLAN-01.9 `/plans` 보드 화면 (체크리스트 1~10번, 11번 배치는 사람이 본다).
 // getBoard(FR-PLAN-01.6)는 목이다. 호출마다 테스트가 쥔 deferred promise를 돌려준다.
@@ -67,6 +68,7 @@ const SERVER_ITEMS = [
 const board = (overrides = {}) => ({ items: SERVER_ITEMS, collectedAt: COLLECTED_AT, ...overrides })
 
 let requests
+let reportedCollectedAt = []
 let router
 let wrapper
 
@@ -88,7 +90,13 @@ async function mountBoard({ width = PC_WIDTH, path = '/plans' } = {}) {
   })
   await router.push(path)
   await router.isReady()
-  wrapper = mount(PlanBoardView, { global: { plugins: [router] } })
+  reportedCollectedAt = []
+  wrapper = mount(PlanBoardView, {
+    global: {
+      plugins: [router],
+      provide: { [SECTION_COLLECTED_KEY]: (value) => reportedCollectedAt.push(value) },
+    },
+  })
   await flushPromises()
 }
 
@@ -236,23 +244,21 @@ describe('PlanBoardView (FR-PLAN-01.9) PC', () => {
     expect(link.attributes('href')).toBe('/bids')
   })
 
-  it('[9] 머리에 「○시 기준」이 보인다', async () => {
+  // FR-MYPAGE-01.11 (디자이너 검수 12/08): 제목 옆 기준 시각 글자를 없애고 LNB 상자(SectionShell)로 넘긴다. 상자 글자는 SectionShell 테스트가 본다
+  it('[9] 응답 기준 시각을 묶음 틀로 넘기고, 머리에는 「○시 기준」 글자가 없다', async () => {
     await mountBoard()
     await answer(0)
 
-    const collected = wrapper.find('[data-testid="board-collected"]')
-    expect(collected.text()).toBe(formatCollectedAt(COLLECTED_AT))
-    expect(collected.text()).toBe('12월 3일 10:00 기준')
-    expect(collected.classes()).toEqual(
-      expect.arrayContaining(['text-caption', 'text-medium-emphasis']),
-    )
+    expect(reportedCollectedAt).toEqual([COLLECTED_AT])
+    expect(wrapper.find('[data-testid="board-collected"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain(formatCollectedAt(COLLECTED_AT))
   })
 
-  it('[9] collectedAt이 null이면 「기준」 글자가 없다', async () => {
+  it('[9] collectedAt이 null이면 묶음 틀로 넘기지 않고 「기준」 글자도 없다', async () => {
     await mountBoard()
     await answer(0, board({ collectedAt: null }))
 
-    expect(wrapper.find('[data-testid="board-collected"]').exists()).toBe(false)
+    expect(reportedCollectedAt).toEqual([])
     expect(wrapper.text()).not.toContain('기준')
   })
 
@@ -407,15 +413,16 @@ describe('PlanBoardView (FR-PLAN-01.9) 360', () => {
     expect(link.attributes('href')).toBe('/bids')
   })
 
-  it('[9] 360에서도 「○시 기준」이 보이고 null이면 없다', async () => {
+  // FR-MYPAGE-01.11 (디자이너 검수 12/08): 제목 옆 기준 시각 글자를 없애고 LNB 상자(SectionShell)로 넘긴다. 상자 글자는 SectionShell 테스트가 본다
+  it('[9] 360에서도 기준 시각을 묶음 틀로 넘기고 null이면 넘기지 않는다', async () => {
     await mountBoard({ width: MOBILE_WIDTH })
     await answer(0)
-    expect(wrapper.find('[data-testid="board-collected"]').text()).toBe('12월 3일 10:00 기준')
+    expect(reportedCollectedAt).toEqual([COLLECTED_AT])
     wrapper.unmount()
 
     await mountBoard({ width: MOBILE_WIDTH })
     await answer(1, board({ collectedAt: null }))
-    expect(wrapper.find('[data-testid="board-collected"]').exists()).toBe(false)
+    expect(reportedCollectedAt).toEqual([])
   })
 
   it('[10] 선택한 칸의 카드에도 같은 now가 내려가고 message·포기 리스너는 붙이지 않는다', async () => {

@@ -14,12 +14,41 @@
   max-width: min(calc(var(--content-max) + 32px), calc(100% - 2 * var(--page-gutter) + 32px));
 }
 
-/* 버튼: 모서리 4, 굵게, 글자 사이 0, 대문자 없음 */
+/* 버튼: 모서리 4, 굵게, 글자 사이 0, 대문자 없음.
+   종류는 세 가지만 (디자이너 검수, FR-MYPAGE-01.11): 기본(검정 채움) · 보조(흰 바탕 + 옅은 선) · 글자 링크(text).
+   Vuetify 크기별 글자 사이(size-small 등)도 0으로 덮는다 */
 .v-btn {
   border-radius: var(--radius-sm);
   font-weight: 700;
-  letter-spacing: 0;
+  letter-spacing: 0 !important;
   text-transform: none;
+}
+
+/* 보조: outlined · tonal은 흰 바탕 + 옅은 선 + 검정 글자 (빨간 위험 버튼은 글자 · 선 색 그대로) */
+.v-btn--variant-outlined,
+.v-btn--variant-tonal {
+  background: var(--white);
+  border: 1px solid var(--border);
+}
+
+.v-btn--variant-outlined:not(.text-error),
+.v-btn--variant-tonal:not(.text-error) {
+  color: var(--ink) !important;
+}
+
+.v-btn--variant-outlined.text-error {
+  border-color: currentColor;
+}
+
+.v-btn--variant-tonal .v-btn__underlay {
+  display: none;
+}
+
+/* 숫자: 금액 · 날짜 · D-day · 건수가 들어가는 칩 · 쪽 번호 · 표는 숫자 폭을 맞춘다 (D-96) */
+.v-chip,
+.v-pagination,
+.ui-table {
+  font-variant-numeric: tabular-nums;
 }
 
 .v-btn--size-default {
@@ -33,7 +62,7 @@
 
 .v-btn--icon,
 .v-btn--icon.v-btn--density-default {
-  border-radius: 50%;
+  border-radius: var(--radius-sm);
 }
 
 /* 입력 칸 · 고르기: 흰 바탕, 테두리 #DADADA, 모서리 6, 글자 본문 크기 */
@@ -99,6 +128,34 @@
   border-bottom: 1px solid var(--line);
 }
 
+/* 스위치: 글자 높이 정도로 작게 (디자이너 검수, FR-MYPAGE-01.11) */
+.v-switch .v-selection-control {
+  min-height: 0;
+}
+
+.v-switch .v-switch__track {
+  height: 1em;
+  min-width: 1.9em;
+}
+
+.v-switch .v-switch__thumb {
+  width: 0.8em;
+  height: 0.8em;
+}
+
+.v-switch .v-selection-control__wrapper,
+.v-switch .v-selection-control__input {
+  height: 1.2em;
+  width: auto;
+}
+
+/* 고르기 칸 글자는 주변 본문과 같은 크기 */
+.v-select .v-select__selection-text,
+.v-autocomplete .v-autocomplete__selection-text,
+.v-list-item-title {
+  font-size: var(--fs-body);
+}
+
 /* 칩: 모서리 3, 작은 굵은 글자 */
 .v-chip.v-chip--label {
   border-radius: var(--radius-xs);
@@ -128,6 +185,27 @@
   border-color: var(--ink);
   color: var(--white);
   font-weight: 700;
+}
+
+/* 모서리 묶음 (디자이너 검수 12/08, FR-MYPAGE-01.11): 알약 · 크게 둥근 모양을 쓰지 않는다.
+   Vuetify 모서리 클래스도 4 / 6으로 덮는다 (프로필 사진 v-avatar · 알림 점 · 챗봇 버튼은 각 부품이 따로 둥글린다) */
+.rounded-pill,
+.rounded-xl,
+.rounded-shaped {
+  border-radius: var(--radius-sm) !important;
+}
+
+.rounded-lg {
+  border-radius: var(--radius-md) !important;
+}
+
+/* 상자: 진한 선 상자는 쓰지 않는다. 테두리 카드(outlined)는 옅은 선 --line, 모서리 6 */
+.v-application .v-card {
+  border-radius: var(--radius-md);
+}
+
+.v-application .v-card--variant-outlined {
+  border: 1px solid var(--line);
 }
 
 /* 카드: 흰 바탕 + 테두리 + 그림자 두 겹 + 모서리 6 (화면이 variant를 정한 카드는 그 모양) */
