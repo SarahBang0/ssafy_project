@@ -3,9 +3,11 @@
 // 하트는 이 컴포넌트가 useWatchToggle로 처리하고, 비로그인이면 로그인 안내 창을 연다.
 import { nextTick, ref, watch } from 'vue'
 
+import UiChangedBadge from '@/components/ui/UiChangedBadge.vue'
 import UiDday from '@/components/ui/UiDday.vue'
 import UiEmpty from '@/components/ui/UiEmpty.vue'
 import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
+import { useChangedBids } from '@/composables/useChangedBids'
 import { useWatchToggle } from '@/composables/useWatchToggle'
 import { formatDeadline } from '@/utils/dateText'
 import { formatPrice } from '@/utils/moneyText'
@@ -17,6 +19,8 @@ const props = defineProps({
 })
 
 const watchToggle = useWatchToggle('bid')
+// FR-BID-05.7 「변경됨」: 이 목록의 공고 번호로 한 번 묻고, 실패하면 배지만 없다
+const changedBids = useChangedBids(() => props.bids)
 const messages = ref({}) // bidNoticeNo → 실패 문구
 const loginMounted = ref(false)
 const loginOpen = ref(false)
@@ -51,9 +55,12 @@ async function toggle(bid) {
     <li v-for="bid in bids" :key="bid.bidNoticeNo" class="agency-bids__row">
       <UiDday :close-at="bid.closeAt" :now="now" />
       <div class="agency-bids__text">
-        <router-link :to="`/bids/${bid.bidNoticeNo}`" class="ui-link font-weight-bold">
-          {{ bid.title }}
-        </router-link>
+        <div class="agency-bids__head">
+          <router-link :to="`/bids/${bid.bidNoticeNo}`" class="ui-link font-weight-bold">
+            {{ bid.title }}
+          </router-link>
+          <UiChangedBadge v-if="changedBids.has(bid.bidNoticeNo)" :bid-no="bid.bidNoticeNo" />
+        </div>
         <p class="text-caption ui-sub">
           {{ formatPrice(bid.estimatedPrice, bid.budgetAmount) }} ·
           {{ formatDeadline(bid.closeAt, now) }}
@@ -88,6 +95,12 @@ async function toggle(bid) {
   gap: 12px;
   padding: 14px 6px;
   border-bottom: 1px solid var(--line);
+}
+
+.agency-bids__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
 }
 
 .agency-bids__text {
