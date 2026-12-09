@@ -9,15 +9,22 @@ public class PostInsert {
   private final String category;
   private final String title;
   private final String content;
+  private final String bidNo;
   private final LocalDateTime now;
   private long id;
 
   public PostInsert(
-      long memberId, String category, String title, String content, LocalDateTime now) {
+      long memberId,
+      String category,
+      String title,
+      String content,
+      String bidNo,
+      LocalDateTime now) {
     this.memberId = memberId;
     this.category = category;
     this.title = title;
     this.content = content;
+    this.bidNo = bidNo;
     this.now = now;
   }
 
@@ -35,6 +42,10 @@ public class PostInsert {
 
   public String getContent() {
     return content;
+  }
+
+  public String getBidNo() {
+    return bidNo;
   }
 
   public LocalDateTime getNow() {
