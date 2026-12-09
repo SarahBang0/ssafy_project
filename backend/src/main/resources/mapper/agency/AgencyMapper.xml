@@ -70,6 +70,7 @@
   </select>
 
   <select id="countRecentYearBids" resultType="long">
-    SELECT 0
+    <!-- FR-REVIEW-01.10 -->
+    SELECT COUNT(*) <include refid="agencyLatest"/> AND bn.noticed_at &gt;= #{since}
   </select>
 </mapper>
