@@ -140,6 +140,7 @@ public class WatchController {
            "closeAt": "2026-12-24T18:00:00+09:00", "closed": false, "canceled": false
          }],
          "page": 1, "size": 20, "totalCount": 2,
+         "counts": {"all": 2, "active": 2, "closed": 0, "stopped": 0},
          "collectedAt": "2026-12-01T10:00:00+09:00"
        },
        "error": null}
@@ -174,6 +175,8 @@ public class WatchController {
               + " sort=closeAt(생략·빈 값도 같음)은 공고·사전규격을 섞어 마감 전 찜을 마감 빠른 순, 마감 지난 찜을 최근 마감 먼저,"
               + " 마감 없는 찜을 맨 뒤에 두고 같은 마감이면 나중에 찜한 것이 먼저다."
               + " page(기본 1)·size(기본 20, 1~100)로 쪽을 나누며 마지막 쪽을 넘으면 items가 빈 배열이다."
+              + " status(ACTIVE 진행 중·CLOSED 마감 지남·STOPPED 포기·취소)와 type(BID·PRE_SPEC)으로 거를 수 있고, 생략·빈 값은 전체다."
+              + " counts(all·active·closed·stopped)는 탭 건수로 type만 반영하고 status는 반영하지 않는다."
               + " 값이 범위 밖이거나 숫자가 아니거나 sort가 closeAt이 아니면 400이다."
               + " 공고 데이터가 없는 공고 찜은 목록과 totalCount에서 빠진다. collectedAt은 마지막 성공 수집 끝 시각(없으면 null)이다.",
       responses = {
@@ -186,7 +189,8 @@ public class WatchController {
                     examples = @ExampleObject(name = "목록", value = LIST_EXAMPLE))),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
             responseCode = "400",
-            description = "page·size 범위 밖이거나 숫자 아님, sort가 closeAt이 아님",
+            description =
+                "page·size 범위 밖이거나 숫자 아님, sort가 closeAt이 아님, status·type이 정한 값이 아님(소문자·공백·두 번 포함)",
             content =
                 @Content(
                     mediaType = "application/json",
@@ -203,7 +207,12 @@ public class WatchController {
   public ApiResponse<WatchListResponse> list(
       @AuthenticationPrincipal AuthMember authMember, @Valid WatchListRequest request) {
     return ApiResponse.ok(
-        watchListService.list(authMember, request.pageOrDefault(), request.sizeOrDefault()));
+        watchListService.list(
+            authMember,
+            request.pageOrDefault(),
+            request.sizeOrDefault(),
+            request.statusOrNull(),
+            request.typeOrNull()));
   }
 
   @Operation(

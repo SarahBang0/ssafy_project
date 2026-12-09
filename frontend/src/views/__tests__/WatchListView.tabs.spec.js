@@ -163,7 +163,7 @@ const choose = async (key) => {
 // 옛 FR-MYPAGE-01.14 탭 테스트(지금 쪽 안에서 거르기 · 보드로 건수 세기 · 「지금 쪽 안에서 거른 결과입니다」 ·
 // 「이 쪽에 해당하는 찜이 없습니다」)는 그 방식을 03.10이 대신해 새 기준으로 바꿨다 (03.10 머리글 「대신한다」).
 // 탭 4개 · 이름 · 「포기 · 취소」 한 탭은 그대로 확인한다.
-// TODO(API): status · type 요청과 counts 응답은 서버 FR-WATCH-03.9(#1121, develop 머지 전) 모양의 가짜 값이다.
+// status · type 요청과 counts 응답은 서버 FR-WATCH-03.9(#1150) 실제 모양과 같다 (2026-12-09 확인).
 const COUNTS = { all: 5, active: 2, closed: 1, stopped: 2 }
 const lastCall = () => vi.mocked(getWatches).mock.calls.at(-1)[0]
 const kind = (key) => wrapper.find(`[data-testid="watch-kind-${key}"]`)
