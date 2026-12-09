@@ -37,7 +37,7 @@ const edited = computed(
     <span v-if="reply" class="post-comment-item__arrow text-grey-darken-1" aria-hidden="true">
       ㄴ
     </span>
-    <p v-if="comment.deleted" class="text-grey-darken-1">삭제된 댓글입니다.</p>
+    <p v-if="comment.deleted" class="text-grey-darken-1">삭제된 댓글입니다</p>
     <template v-else>
       <div class="d-flex align-center justify-space-between ga-2">
         <p class="post-comment-item__info">

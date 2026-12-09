@@ -116,7 +116,7 @@ afterEach(async () => {
 const apiError = (status = 500) => new ApiError({ code: 'X', message: '오류', status })
 const overlays = () => [...document.body.querySelectorAll('[role="dialog"].v-overlay--active')]
 const cardDialog = () => overlays().find((d) => d.querySelector('[data-testid="dialog-title"]'))
-const confirmWindow = () => overlays().find((d) => d.textContent.includes('보드에서 뺄까요?'))
+const confirmWindow = () => overlays().find((d) => d.textContent.includes('보드에서 빼시겠습니까?'))
 const buttonIn = (root, text) =>
   [...root.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
 const click = async (element) => {
@@ -181,7 +181,7 @@ describe('PlanBoardView 보드 쪽 포기 (FR-PLAN-01.11)', () => {
 
     const confirm = confirmWindow()
     expect(confirm).toBeTruthy()
-    expect(confirm.querySelector('h2').textContent.trim()).toBe('보드에서 뺄까요?')
+    expect(confirm.querySelector('h2').textContent.trim()).toBe('보드에서 빼시겠습니까?')
     expect(confirm.textContent).toContain('보드에서 뺍니다. 찜한 공고에서 되돌릴 수 있습니다')
     expect(buttonIn(confirm, '포기')).toBeTruthy()
     expect(buttonIn(confirm, '취소')).toBeTruthy()
@@ -202,7 +202,7 @@ describe('PlanBoardView 보드 쪽 포기 (FR-PLAN-01.11)', () => {
 
     await giveUpFromDialog()
 
-    expect(confirmWindow().querySelector('h2').textContent.trim()).toBe('보드에서 뺄까요?')
+    expect(confirmWindow().querySelector('h2').textContent.trim()).toBe('보드에서 빼시겠습니까?')
     expect(giveUp).not.toHaveBeenCalled()
   })
 

@@ -71,8 +71,8 @@ describe('ForgotPasswordView (FR-USER-08.7)', () => {
   it.each([
     ['', '이메일을 입력해 주십시오'],
     ['   ', '이메일을 입력해 주십시오'],
-    ['abc', '이메일 형식이 올바르지 않아요'],
-    ['a@b@c', '이메일 형식이 올바르지 않아요'],
+    ['abc', '이메일 형식이 올바르지 않습니다'],
+    ['a@b@c', '이메일 형식이 올바르지 않습니다'],
   ])('이메일 %j → 칸 아래 「%s」, 요청 없음, 칸에 포커스', async (value, message) => {
     await mountView()
     await emailInput().setValue(value)

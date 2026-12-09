@@ -283,7 +283,7 @@ function jumpTo(stage) {
 
     <ConfirmDialog
       v-model="confirmOpen"
-      title="보드에서 뺄까요?"
+      title="보드에서 빼시겠습니까?"
       message="보드에서 뺍니다. 찜한 공고에서 되돌릴 수 있습니다"
       confirm-text="포기"
       cancel-text="취소"

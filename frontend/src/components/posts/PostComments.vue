@@ -412,9 +412,9 @@ async function submitEdit() {
 
 const DELETE_FAILED_TEXT = '댓글을 지우지 못했습니다'
 const deleteMessage = computed(() => {
-  const base = '댓글을 지울까요? 지우면 되돌릴 수 없습니다.'
+  const base = '댓글을 지우시겠습니까? 지우면 되돌릴 수 없습니다.'
   return deleteTarget.value?.replies?.length > 0
-    ? `${base} 답글이 있어서 「삭제된 댓글입니다」로 남아요`
+    ? `${base} 답글이 있어서 「삭제된 댓글입니다」로 남습니다`
     : base
 })
 

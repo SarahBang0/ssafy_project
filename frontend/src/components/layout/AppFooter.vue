@@ -38,4 +38,11 @@
   font-size: var(--fs-meta);
   color: var(--mute);
 }
+
+/* 360: 떠 있는 AI 버튼(ChatWidget)이 출처 글을 가리지 않게, 맨 아래까지 내렸을 때 글이 버튼 위에 오도록 아래 여백을 둔다 (디자이너 검수 FR-USER-03.17) */
+@media (max-width: 599.98px) {
+  .app-footer {
+    padding-bottom: calc(var(--chatbot-size) + var(--chatbot-edge) + 12px);
+  }
+}
 </style>

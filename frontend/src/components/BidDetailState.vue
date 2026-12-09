@@ -78,7 +78,7 @@ const ROW_COUNT = 7
       v-else-if="status === 'not-found'"
       class="bid-detail-state__not-found text-center py-16"
     >
-      <h1 class="text-h5 mb-6">찾을 수 없는 공고예요</h1>
+      <h1 class="text-h5 mb-6">찾을 수 없는 공고입니다</h1>
       <v-btn class="bid-detail-state__to-search" to="/bids" color="grey-darken-4">
         공고 검색으로
       </v-btn>

@@ -14,6 +14,7 @@ import { getRecommendedBids } from '@/api/recommended'
 import ConditionsForm from '@/components/conditions/ConditionsForm.vue'
 import ConditionsSummary from '@/components/conditions/ConditionsSummary.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
+import UiButton from '@/components/ui/UiButton.vue'
 import { useAuthStore } from '@/stores/auth'
 import { toCategoryItems } from '@/utils/categoryItems'
 
@@ -127,15 +128,6 @@ loadCategories()
         <h1 class="company-conditions__title mb-1">
           {{ editing ? '맞춤 조건 수정' : '맞춤 조건' }}
         </h1>
-        <v-btn
-          v-if="phase === 'ready' && !editing && isOwner"
-          variant="flat"
-          color="grey-darken-4"
-          class="company-conditions__edit"
-          @click="startEdit"
-        >
-          맞춤 조건 수정하기
-        </v-btn>
         <v-btn v-if="editing && canCancel" variant="text" @click="cancelEdit">취소</v-btn>
       </div>
       <p class="company-conditions__desc">저장하면 우리 회사 모두의 맞춤 공고가 바로 바뀝니다</p>
@@ -165,6 +157,12 @@ loadCategories()
               </router-link>
             </p>
             <ConditionsSummary :conditions="conditions" />
+            <!-- 「맞춤 조건 수정하기」는 내용 아래 오른쪽 (디자이너 검수 FR-USER-03.17) -->
+            <div v-if="isOwner" class="d-flex justify-end mt-6">
+              <UiButton variant="primary" class="company-conditions__edit" @click="startEdit">
+                맞춤 조건 수정하기
+              </UiButton>
+            </div>
           </template>
         </template>
         <v-card v-else variant="outlined" class="pa-6">

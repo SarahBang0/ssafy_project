@@ -106,8 +106,10 @@ describe('FR-BOARD-04.13 내 댓글 지우기', () => {
     await mountComments()
     await openDelete(1)
 
-    expect(dialog().text()).toContain('댓글을 지울까요? 지우면 되돌릴 수 없습니다.')
-    expect(dialog().text().includes('답글이 있어서 「삭제된 댓글입니다」로 남아요')).toBe(appended)
+    expect(dialog().text()).toContain('댓글을 지우시겠습니까? 지우면 되돌릴 수 없습니다.')
+    expect(dialog().text().includes('답글이 있어서 「삭제된 댓글입니다」로 남습니다')).toBe(
+      appended,
+    )
     expect(del).not.toHaveBeenCalled()
   })
 

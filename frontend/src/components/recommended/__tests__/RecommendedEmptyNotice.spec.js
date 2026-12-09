@@ -115,7 +115,7 @@ describe('RecommendedEmptyNotice (FR-MATCH-01.15)', () => {
 
     expect(lines()).toEqual([
       '조건에 맞는 공고가 없습니다',
-      '예산을 넣으면 금액이 공개되지 않은 공고는 나오지 않아요',
+      '예산을 넣으면 금액이 공개되지 않은 공고는 나오지 않습니다',
     ])
   })
 
@@ -148,7 +148,7 @@ describe('RecommendedEmptyNotice (FR-MATCH-01.15)', () => {
 
       expect(lines()).toEqual([
         '조건에 맞는 사전규격이 없습니다',
-        '예산을 넣으면 금액이 공개되지 않은 사전규격은 나오지 않아요',
+        '예산을 넣으면 금액이 공개되지 않은 사전규격은 나오지 않습니다',
       ])
     })
 
@@ -182,7 +182,7 @@ describe('RecommendedEmptyNotice (FR-MATCH-01.15)', () => {
       expect(lines()).toEqual([
         '조건에 맞는 공고가 없습니다',
         '관심 키워드나 분류를 넓혀 보십시오',
-        '예산을 넣으면 금액이 공개되지 않은 공고는 나오지 않아요',
+        '예산을 넣으면 금액이 공개되지 않은 공고는 나오지 않습니다',
       ])
     })
 

@@ -10,9 +10,9 @@ import { validateEmail } from '@/utils/emailRule'
 // 로그인 뒤 첫 화면은 로그인 메인 / (D-93, FR-BID-01.12)
 const DEFAULT_PATH = '/'
 const EMAIL_EMPTY = '이메일을 입력해 주십시오'
-const EMAIL_INVALID = '이메일 형식이 올바르지 않아요'
+const EMAIL_INVALID = '이메일 형식이 올바르지 않습니다'
 const PASSWORD_EMPTY = '비밀번호를 입력해 주십시오'
-const CREDENTIALS_FAILED = '이메일 또는 비밀번호가 맞지 않아요'
+const CREDENTIALS_FAILED = '이메일 또는 비밀번호가 맞지 않습니다'
 const TRY_LATER = '잠시 후 다시 시도해 주십시오'
 
 const route = useRoute()

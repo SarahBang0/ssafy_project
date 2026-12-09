@@ -88,3 +88,19 @@ describe('FR-REVIEW-06 기관 리뷰 탭', () => {
     expect(wrapper.text()).toContain('아직 리뷰가 없습니다')
   })
 })
+
+// FR-USER-03.17 (디자이너 검수): 기관명 뒤 「›」가 혼자 다음 줄로 가지 않게 마지막 글자와 한 덩어리
+describe('기관 리뷰 기관명 줄바꿈 (FR-USER-03.17)', () => {
+  beforeEach(() => get.mockReset())
+  afterEach(() => wrapper?.unmount())
+
+  it('링크 글자는 기관명 그대로이고, 마지막 글자와 화살표가 줄바꿈 없는 덩어리 안에 있다', async () => {
+    get.mockResolvedValue(body([review(1, '한국지능정보사회진흥원', 4)]))
+    await mountAt()
+
+    expect(names()).toEqual(['한국지능정보사회진흥원'])
+    const tail = wrapper.find('.review-tab__agency a .text-no-wrap')
+    expect(tail.text()).toBe('원')
+    expect(tail.find('.v-icon').exists()).toBe(true)
+  })
+})

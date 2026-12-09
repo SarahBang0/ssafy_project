@@ -96,7 +96,7 @@ describe('BidDetailView (FR-BID-03.12)', () => {
     await flushPromises()
 
     expect(state(wrapper).props('status')).toBe('not-found')
-    expect(wrapper.text()).toContain('찾을 수 없는 공고예요')
+    expect(wrapper.text()).toContain('찾을 수 없는 공고입니다')
     expect(contentFound(wrapper)).toBe(false)
   })
 

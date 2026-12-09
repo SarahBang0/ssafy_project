@@ -132,9 +132,19 @@ const cards = computed(() => [
   overflow-wrap: anywhere;
 }
 
+/* 360도 2열 2줄 (디자이너 검수 FR-USER-03.17). 좁으니 안쪽 여백을 줄이고 낱말 중간에서 끊지 않는다 */
 @media (max-width: 599.98px) {
   .home-tasks__list {
-    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .home-tasks__card {
+    padding: 12px;
+  }
+
+  .home-tasks__name,
+  .home-tasks__desc {
+    word-break: keep-all;
   }
 }
 </style>

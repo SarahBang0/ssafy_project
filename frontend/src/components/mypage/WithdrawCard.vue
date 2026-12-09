@@ -15,7 +15,7 @@ import { useAuthStore } from '@/stores/auth'
 import { formatRejoinDate } from '@/utils/dateText'
 
 const PASSWORD_EMPTY = '비밀번호를 입력해 주십시오'
-const PASSWORD_WRONG = '현재 비밀번호가 맞지 않아요'
+const PASSWORD_WRONG = '현재 비밀번호가 맞지 않습니다'
 const FORM_INVALID = '입력한 내용을 다시 확인해 주십시오'
 const POSTS_NOTICE = '쓴 글과 댓글이 있다면 탈퇴한 뒤에도 남고, 지울 수 없습니다'
 const TRY_LATER = '잠시 후 다시 시도해 주십시오'

@@ -8,7 +8,7 @@ import { serverMessageOr } from '@/utils/serverMessage'
 // 비밀번호 찾기 화면 (FR-USER-08.7). 로그인 여부와 상관없이 열린다 (USER-08 정한 것 16번).
 // 검사 문구는 로그인 화면과 같은 글자를 쓰고, 이 화면에서 새로 쓴 문구는 하십시오체다 (2026-12-08).
 const EMAIL_EMPTY = '이메일을 입력해 주십시오'
-const EMAIL_INVALID = '이메일 형식이 올바르지 않아요'
+const EMAIL_INVALID = '이메일 형식이 올바르지 않습니다'
 const EMAIL_NOT_REGISTERED = '가입되지 않은 이메일입니다'
 const TRY_LATER = '잠시 후 다시 시도해 주십시오'
 

@@ -149,7 +149,7 @@ describe('FR-BOARD-04.8 댓글 구역 보기', () => {
     expect(child.text()).toContain('ㄴ')
     expect(child.text()).toContain('감사합니다')
     expect(child.findAll('.v-btn')).toHaveLength(0)
-    expect(deleted.text()).toBe('삭제된 댓글입니다.')
+    expect(deleted.text()).toBe('삭제된 댓글입니다')
     expect(deleted.find('time').exists()).toBe(false)
     expect(deleted.findAll('.v-btn')).toHaveLength(0)
     expect(orphan.text()).toContain('남은 답글')
