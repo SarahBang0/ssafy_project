@@ -105,9 +105,38 @@ public class AiClient {
     throw failure(status, response.body());
   }
 
-  /** FR-AI-06.3: POST /change-note. (빈 껍데기) */
+  /** FR-AI-06.3: POST /change-note. */
   public AiChangeNote changeNote(String bidNo, String bidOrd, BidChangeNoteInput input) {
-    throw new UnsupportedOperationException();
+    if (isBlank(properties.baseUrl()) || isBlank(properties.internalKey())) {
+      log.warn("AI 서버 설정이 비어 있어요");
+      throw new AiCallException(AiErrorCode.AI_UNAVAILABLE);
+    }
+    Map<String, Object> payload = new LinkedHashMap<>();
+    payload.put("bidNo", bidNo);
+    payload.put("bidOrd", bidOrd);
+    payload.put("facts", input.facts());
+    payload.put("addedFiles", input.addedFiles());
+    Response response = post("/change-note", payload);
+    int status = response.status();
+    if (status / 100 == 2) {
+      return parseChangeNote(response.body());
+    }
+    throw failure(status, response.body());
+  }
+
+  private AiChangeNote parseChangeNote(byte[] body) {
+    try {
+      JsonNode root = objectMapper.readTree(body);
+      JsonNode text = root == null ? null : root.get("text");
+      if (text == null || !text.isTextual()) {
+        log.warn("AI 서버 응답 형식이 올바르지 않아요");
+        throw new AiCallException(AiErrorCode.AI_FAILED);
+      }
+      return new AiChangeNote(text.asText());
+    } catch (IOException e) {
+      log.warn("AI 서버 응답 형식이 올바르지 않아요");
+      throw new AiCallException(AiErrorCode.AI_FAILED);
+    }
   }
 
   private AiSummary parseSummary(byte[] body) {
