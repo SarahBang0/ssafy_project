@@ -23,7 +23,7 @@ export function getPost(postId) {
 // FR-BOARD-03.4: bidNo(관련 공고번호)는 늘 담는다. 없거나 undefined면 null (BOARD.md FR-BOARD-03 정한 것 4 · 6번).
 // 돌려주는 값: 인터셉터가 꺼낸 data (07 「글 쓰기」 201, 「글 보기」와 같은 모양, postId로 그 글로 간다),
 // 오류는 ApiError (입력 400 INVALID_INPUT, 없는 공고 404 BID_NOT_FOUND, Access 없음·탈퇴한 회원 401).
-// TODO(API): bidNo는 서버 FR-BOARD-03.1(#1082, PR #1091) 머지 후 실제 서버로 확인한다.
+// 서버 FR-BOARD-03.1(#1082, PR #1091)이 develop에 들어와 실제 서버로 bidNo(연결 · null · 없는 공고 404)를 확인했다 (2026-12-09).
 export function createPost({ category, title, content, bidNo }) {
   return http.post('/posts', { category, title, content, bidNo: bidNo ?? null })
 }
@@ -33,7 +33,7 @@ export function createPost({ category, title, content, bidNo }) {
 // FR-BOARD-03.4: bidNo는 늘 담는다. 없으면 null이고 서버는 공고를 뺀다 (BOARD.md FR-BOARD-03 정한 것 6번).
 // 돌려주는 값: 인터셉터가 꺼낸 data (07 「글 고치기」 200, 「글 보기」와 같은 모양),
 // 오류는 ApiError (남의 글 403 FORBIDDEN, 없는 글 404 POST_NOT_FOUND, 없는 공고 404 BID_NOT_FOUND, 입력 400 INVALID_INPUT, Access 없음 401).
-// TODO(API): bidNo는 서버 FR-BOARD-03.3(#1084) 머지 후 실제 서버로 확인한다.
+// 서버 FR-BOARD-03.3(#1084, PR #1115)이 develop에 들어와 실제 서버로 bidNo(바꾸기 · null로 빼기 · 없는 공고 404)를 확인했다 (2026-12-09).
 export function updatePost(postId, { category, title, content, bidNo }) {
   return http.put(`/posts/${postId}`, { category, title, content, bidNo: bidNo ?? null })
 }
