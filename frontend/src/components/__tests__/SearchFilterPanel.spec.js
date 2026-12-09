@@ -4,6 +4,7 @@ import { DOMWrapper, mount } from '@vue/test-utils'
 import SearchFilterPanel from '@/components/SearchFilterPanel.vue'
 
 // FR-BID-02.12 필터 패널: 입력 칸·칸별 검증 (체크리스트 1~9)
+// FR-BID-02.24: 예산 형식 오류 문구가 하십시오체 「숫자만 입력하십시오」로 바뀌어 기대 글자만 고침.
 // 아래 02.13 항목의 번호는 02.13 체크리스트 번호다.
 const APPLIED = {
   agency: '조달청',
@@ -186,32 +187,32 @@ describe('SearchFilterPanel (FR-BID-02.12)', () => {
     await input(wrapper, 'filter-min-price').setValue('   ')
     await input(wrapper, 'filter-max-price').setValue('')
     expect(wrapper.vm.values).toStrictEqual({})
-    expect(wrapper.text()).not.toContain('숫자만 입력해 주세요')
+    expect(wrapper.text()).not.toContain('숫자만 입력하십시오')
     expect(wrapper.vm.canApply).toBe(true)
   })
 
   it.each([['abc'], ['-1'], ['1.5']])(
-    '[6] 최소 예산 %j → 최소 칸 아래에 「숫자만 입력해 주세요」',
+    '[6] 최소 예산 %j → 최소 칸 아래에 「숫자만 입력하십시오」',
     async (value) => {
       const wrapper = mountPanel()
 
       await input(wrapper, 'filter-min-price').setValue(value)
 
       const messages = fieldOf(wrapper, 'filter-min-price').find('.v-messages').text()
-      expect(messages).toBe('숫자만 입력해 주세요')
+      expect(messages).toBe('숫자만 입력하십시오')
       expect(fieldOf(wrapper, 'filter-max-price').find('.v-messages__message').exists()).toBe(false)
     },
   )
 
   it.each([['abc'], ['-1'], ['1.5']])(
-    '[6] 최대 예산 %j → 최대 칸 아래에 「숫자만 입력해 주세요」',
+    '[6] 최대 예산 %j → 최대 칸 아래에 「숫자만 입력하십시오」',
     async (value) => {
       const wrapper = mountPanel()
 
       await input(wrapper, 'filter-max-price').setValue(value)
 
       expect(fieldOf(wrapper, 'filter-max-price').find('.v-messages').text()).toBe(
-        '숫자만 입력해 주세요',
+        '숫자만 입력하십시오',
       )
       expect(fieldOf(wrapper, 'filter-min-price').find('.v-messages__message').exists()).toBe(false)
     },
@@ -338,25 +339,22 @@ describe('SearchFilterPanel (FR-BID-02.13)', () => {
     expect(includeClosed(onlyOne).element.checked).toBe(false)
   })
 
-  it('[2] 칸을 입력하고 토글을 눌러도 apply가 없다', async () => {
+  // FR-BID-02.24: 체크 칸은 누르면 바로 올라가게 바뀌어 [2]는 칸 글자만 본다. 체크 칸은 아래 「체크 칸 바로 적용」에서 본다.
+  it('[2] 칸을 입력해도 apply가 없다', async () => {
     const wrapper = await mountAt(PC)
 
     await input(wrapper, 'filter-agency').setValue('행정안전부')
     await input(wrapper, 'filter-min-price').setValue('1000')
-    await negotiation(wrapper).setValue(true)
-    await includeClosed(wrapper).setValue(true)
 
-    expect(negotiation(wrapper).element.checked).toBe(true)
-    expect(includeClosed(wrapper).element.checked).toBe(true)
     expect(wrapper.emitted('apply')).toBeUndefined()
   })
 
+  // FR-BID-02.24: 체크 칸을 누르면 그때 바로 apply가 올라가므로, 켜진 체크 칸은 적용한 필터로 받아 「적용」 한 번만 센다.
   it('[3] 「적용」을 누르면 칸·토글 값을 담아 apply가 정확히 한 번, 검색어·정렬·쪽 없이 올라온다', async () => {
-    const wrapper = await mountAt(PC)
+    const wrapper = await mountAt(PC, { filter: { includeClosed: true } })
     await input(wrapper, 'filter-agency').setValue('행정안전부')
     await input(wrapper, 'filter-min-price').setValue('1000')
     select(wrapper).vm.$emit('update:modelValue', 'SW 및 시스템 개발')
-    await includeClosed(wrapper).setValue(true)
 
     await button(wrapper, '적용').trigger('click')
 
@@ -372,13 +370,13 @@ describe('SearchFilterPanel (FR-BID-02.13)', () => {
     ])
   })
 
+  // FR-BID-02.24: 협상을 켠 상태는 적용한 필터로 받는다 (누르면 바로 올라가 「적용」 결과가 두 번째가 되므로)
   it('[3] 협상 토글을 켜면 negotiation이 true, 칸이 모두 비어도 두 토글은 늘 들어간다', async () => {
-    const wrapper = await mountAt(PC)
-    await negotiation(wrapper).setValue(true)
+    const wrapper = await mountAt(PC, { filter: { negotiation: true } })
 
     await button(wrapper, '적용').trigger('click')
 
-    expect(wrapper.emitted('apply')[0]).toStrictEqual([{ negotiation: true, includeClosed: false }])
+    expect(wrapper.emitted('apply')).toStrictEqual([[{ negotiation: true, includeClosed: false }]])
   })
 
   it('[4] 최소 예산이 숫자가 아니면 「적용」이 비활성이고 눌러도 apply가 없다', async () => {
@@ -427,7 +425,7 @@ describe('SearchFilterPanel (FR-BID-02.13)', () => {
 
     expect(wrapper.emitted('apply')).toHaveLength(2)
     expect(input(wrapper, 'filter-min-price').element.value).toBe('')
-    expect(wrapper.text()).not.toContain('숫자만 입력해 주세요')
+    expect(wrapper.text()).not.toContain('숫자만 입력하십시오')
   })
 
   it('[6] filter 속성이 바뀌면 칸과 토글이 그 값으로 다시 채워진다', async () => {
@@ -502,25 +500,40 @@ describe('SearchFilterPanel (FR-BID-02.13)', () => {
       expect(headings[0].element.contains(toggle(wrapper).element)).toBe(false)
     })
 
-    it('[7] 적용이 성공하면 접힌다', async () => {
-      const wrapper = await mountAt(MOBILE)
+    // FR-BID-02.24: 「적용」 · 「초기화」를 눌러도 접지 않고 「접기」만 접는다 (적용 성공 · 초기화 뒤 접힘 → 펼친 채로 고침)
+    it.each([[MOBILE], [PC]])('[7] 폭 %i에서 적용이 성공해도 펼친 채로 있다', async (width) => {
+      const wrapper = await mountAt(width)
       await input(wrapper, 'filter-agency').setValue('행정안전부')
 
       await button(wrapper, '적용').trigger('click')
 
       expect(wrapper.emitted('apply')).toHaveLength(1)
-      expect(toggle(wrapper).attributes('aria-expanded')).toBe('false')
-      expect(wrapper.find('input#filter-agency').isVisible()).toBe(false)
+      expect(toggle(wrapper).attributes('aria-expanded')).toBe('true')
+      expect(wrapper.find('input#filter-agency').isVisible()).toBe(true)
     })
 
-    it('[7] 초기화 뒤에도 접힌다', async () => {
+    it('[7] 초기화 뒤에도 펼친 채로 있다', async () => {
       const wrapper = await mountAt(MOBILE)
 
       await button(wrapper, '초기화').trigger('click')
 
       expect(wrapper.emitted('apply')).toHaveLength(1)
+      expect(toggle(wrapper).attributes('aria-expanded')).toBe('true')
+      expect(wrapper.find('input#filter-agency').isVisible()).toBe(true)
+    })
+
+    it('[7] 적용 뒤 부모가 새 필터를 내려 줘도 펼친 채이고, 「접기」를 눌러야 접혀 칩이 보인다', async () => {
+      const wrapper = await mountAt(PC)
+      await input(wrapper, 'filter-agency').setValue('행정안전부')
+      await button(wrapper, '적용').trigger('click')
+
+      await wrapper.setProps({ filter: { agency: '행정안전부' } })
+      expect(toggle(wrapper).attributes('aria-expanded')).toBe('true')
+      expect(wrapper.find('[data-testid="filter-chips"]').exists()).toBe(false)
+
+      await toggle(wrapper).trigger('click')
       expect(toggle(wrapper).attributes('aria-expanded')).toBe('false')
-      expect(wrapper.find('input#filter-agency').isVisible()).toBe(false)
+      expect(wrapper.find('[data-testid="filter-chips"]').text()).toContain('수요기관: 행정안전부')
     })
 
     it('[7] 오류로 적용이 막히면 펼친 채로 있다', async () => {
@@ -531,6 +544,75 @@ describe('SearchFilterPanel (FR-BID-02.13)', () => {
 
       expect(wrapper.emitted('apply')).toBeUndefined()
       expect(toggle(wrapper).attributes('aria-expanded')).toBe('true')
+      expect(wrapper.find('input#filter-agency').isVisible()).toBe(true)
+    })
+  })
+
+  // FR-BID-02.24 [1]: 체크 칸은 누르면 바로 apply. 값은 지금 적용한 필터에 그 칸만 바꾼 것이고, 적용 안 한 칸 글자는 보내지도 지우지도 않는다.
+  describe('체크 칸 바로 적용 (FR-BID-02.24)', () => {
+    it.each([
+      ['협상에 의한 계약만', negotiation, { negotiation: true, includeClosed: false }],
+      ['마감 지난 공고 포함', includeClosed, { negotiation: false, includeClosed: true }],
+    ])('[1] 「%s」를 누르면 apply가 바로 한 번 올라온다', async (_, checkbox, toggles) => {
+      const wrapper = await mountAt(PC)
+
+      await checkbox(wrapper).setValue(true)
+
+      expect(wrapper.emitted('apply')).toStrictEqual([[toggles]])
+    })
+
+    it('[1] 적용한 조건은 그대로 담고, 적용하지 않은 칸 글자는 보내지 않는다', async () => {
+      const wrapper = await mountAt(PC, { filter: { agency: '조달청', includeClosed: true } })
+      await input(wrapper, 'filter-agency').setValue('행정안전부')
+      await input(wrapper, 'filter-min-price').setValue('1000')
+
+      await negotiation(wrapper).setValue(true)
+
+      expect(wrapper.emitted('apply')).toStrictEqual([
+        [{ agency: '조달청', negotiation: true, includeClosed: true }],
+      ])
+    })
+
+    it('[1] 부모가 체크 칸만 바뀐 필터를 내려 줘도 적용하지 않은 칸 글자는 지워지지 않는다', async () => {
+      const wrapper = await mountAt(PC, { filter: { agency: '조달청' } })
+      await input(wrapper, 'filter-agency').setValue('행정안전부')
+      await input(wrapper, 'filter-min-price').setValue('1000')
+      await includeClosed(wrapper).setValue(true)
+
+      await wrapper.setProps({ filter: { agency: '조달청', includeClosed: true } })
+
+      expect(input(wrapper, 'filter-agency').element.value).toBe('행정안전부')
+      expect(input(wrapper, 'filter-min-price').element.value).toBe('1000')
+      expect(includeClosed(wrapper).element.checked).toBe(true)
+    })
+
+    it('[1] 체크 칸을 끄면 false로 바로 올라온다', async () => {
+      const wrapper = await mountAt(PC, { filter: { negotiation: true } })
+
+      await negotiation(wrapper).setValue(false)
+
+      expect(wrapper.emitted('apply')).toStrictEqual([
+        [{ negotiation: false, includeClosed: false }],
+      ])
+    })
+
+    it('[1] 다른 칸에 오류가 있어도 체크 칸은 적용한 값으로 바로 올라온다', async () => {
+      const wrapper = await mountAt(PC)
+      await input(wrapper, 'filter-min-price').setValue('abc')
+
+      await includeClosed(wrapper).setValue(true)
+
+      expect(wrapper.emitted('apply')).toStrictEqual([
+        [{ negotiation: false, includeClosed: true }],
+      ])
+      expect(input(wrapper, 'filter-min-price').element.value).toBe('abc')
+    })
+
+    it('[2] 체크 칸을 눌러도 조건 칸은 접히지 않는다', async () => {
+      const wrapper = await mountAt(MOBILE)
+
+      await negotiation(wrapper).setValue(true)
+
       expect(wrapper.find('input#filter-agency').isVisible()).toBe(true)
     })
   })
