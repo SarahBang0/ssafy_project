@@ -91,3 +91,39 @@ describe('HomeView 로그인 메인 (FR-BID-01.12)', () => {
     expect(hasHeroTitle(w)).toBe(true)
   })
 })
+
+// FR-BID-01.19: 로그인 상태가 HomeSections의 member로 간다 (요청은 그대로 getHome 한 번)
+describe('HomeView 로그인 메인 목록 줄이기 (FR-BID-01.19)', () => {
+  const rows = (n) =>
+    Array.from({ length: n }, (_, i) => ({
+      bidNoticeNo: `R26BK0000${100 + i}`,
+      bidNoticeOrd: '000',
+      title: `오늘 공고 ${i + 1}`,
+      demandAgencyName: '기관',
+      closeAt: '2026-12-20T18:00:00+09:00',
+      estimatedPrice: 1000,
+      budgetAmount: null,
+      watched: false,
+    }))
+
+  it('로그인 회원은 오늘 올라온 공고 3개, 오늘 구역에 home-snap이 없다', async () => {
+    vi.mocked(getHome).mockResolvedValue({ ...HOME, today: { totalCount: 9, items: rows(6) } })
+    useAuthStore().setLogin({ accessToken: 'a', member: { id: 1, name: '홍길동' } })
+    const w = await mountHome()
+
+    const today = w.find('[data-testid="home-today"]')
+    expect(today.findAll('h3')).toHaveLength(3)
+    expect(today.find('h2').text()).toBe('오늘 올라온 공고 · 9건')
+    expect(today.classes()).not.toContain('home-snap')
+    expect(getHome).toHaveBeenCalledTimes(1)
+  })
+
+  it('비로그인은 6개 그대로, home-snap이 있다', async () => {
+    vi.mocked(getHome).mockResolvedValue({ ...HOME, today: { totalCount: 9, items: rows(8) } })
+    const w = await mountHome()
+
+    const today = w.find('[data-testid="home-today"]')
+    expect(today.findAll('h3')).toHaveLength(6)
+    expect(today.classes()).toContain('home-snap')
+  })
+})

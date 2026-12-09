@@ -43,3 +43,24 @@ export function requestPasswordReset(email) {
 export function confirmPasswordReset({ token, newPassword }) {
   return http.post('/auth/password-reset/confirm', { token, newPassword })
 }
+
+// 구글 로그인 (FR-USER-10.8, 서버 10.2). POST /auth/google, 본문 { code, nonce } 그대로.
+// 결과 data.status: LOGGED_IN(accessToken · member) · SIGNUP_REQUIRED(ticket · email · name) · PASSWORD_REQUIRED(ticket · email) · WITHDRAWN(rejoinableOn).
+// 400 INVALID_INPUT · GOOGLE_AUTH_FAILED · GOOGLE_EMAIL_NOT_VERIFIED · 409 GOOGLE_ACCOUNT_CONFLICT · 503 GOOGLE_UNAVAILABLE는 ApiError로 던진다.
+// code는 한 번만 쓸 수 있어 timeout을 두지 않는다.
+export function googleLogin({ code, nonce }) {
+  return http.post('/auth/google', { code, nonce })
+}
+
+// 처음 온 사람의 구글 가입 (FR-USER-10.8, 서버 10.3). 본문 { ticket, name, companyName } 그대로, 결과는 가입과 같은 { accessToken, member }.
+// 400 INVALID_INPUT · INVALID_GOOGLE_TICKET · 409 EMAIL_ALREADY_EXISTS · GOOGLE_ACCOUNT_CONFLICT는 ApiError로 던진다.
+export function googleSignup({ ticket, name, companyName }) {
+  return http.post('/auth/google/signup', { ticket, name, companyName })
+}
+
+// 이미 가입한 회원에 구글 잇기 (FR-USER-10.8, 서버 10.4). 본문 { ticket, password } 그대로, 결과는 로그인과 같은 { accessToken, member }.
+// 401 INVALID_CREDENTIALS · 400 INVALID_INPUT · INVALID_GOOGLE_TICKET · 409 GOOGLE_ACCOUNT_CONFLICT는 ApiError로 던진다.
+// 401은 재발급 대상이 아니다 (authInterceptor AUTH_API_PATHS).
+export function googleLink({ ticket, password }) {
+  return http.post('/auth/google/link', { ticket, password })
+}

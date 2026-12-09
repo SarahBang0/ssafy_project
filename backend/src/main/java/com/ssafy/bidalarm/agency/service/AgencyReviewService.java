@@ -170,7 +170,7 @@ public class AgencyReviewService {
 
   public AgencyReviewListResponse list(
       AuthMember viewer, String agencyCode, AgencyReviewListRequest request) {
-    ListParams p = ListParams.of(request);
+    ListParams p = ListParams.of(request, false);
     String sort = p.sort();
     int page = p.page();
     int size = p.size();
@@ -205,10 +205,11 @@ public class AgencyReviewService {
 
   /** FR-REVIEW-06.1 전체 리뷰 목록. */
   public ReviewListResponse listAll(AuthMember viewer, AgencyReviewListRequest request) {
-    ListParams p = ListParams.of(request);
+    ListParams p = ListParams.of(request, true);
+    String q = searchTerm(request.q());
     long offset = (long) (p.page() - 1) * p.size();
     List<ReviewListItem> items =
-        agencyReviewMapper.findAllPage(p.sort(), p.size(), offset).stream()
+        agencyReviewMapper.findAllPage(p.sort(), q, p.size(), offset).stream()
             .map(
                 r -> {
                   PostAuthor author =
@@ -230,15 +231,34 @@ public class AgencyReviewService {
                       r.updatedAt());
                 })
             .toList();
-    return new ReviewListResponse(items, p.page(), p.size(), agencyReviewMapper.countAll());
+    return new ReviewListResponse(items, p.page(), p.size(), agencyReviewMapper.countAll(q));
+  }
+
+  /** FR-REVIEW-06.3 검색어. 공백을 뺀 뒤 비면 null, 100자(코드포인트) 넘으면 400. LIKE 특수문자는 '!'로 막는다. */
+  private static String searchTerm(String raw) {
+    if (raw == null) {
+      return null;
+    }
+    String q = raw.strip();
+    if (q.isEmpty()) {
+      return null;
+    }
+    if (q.codePointCount(0, q.length()) > 100) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT);
+    }
+    return q.replace("!", "!!").replace("%", "!%").replace("_", "!_");
   }
 
   private record ListParams(String sort, int page, int size) {
-    static ListParams of(AgencyReviewListRequest request) {
+    static ListParams of(AgencyReviewListRequest request, boolean allowRatingAsc) {
       String sort = request.sort() == null || request.sort().isEmpty() ? "latest" : request.sort();
       int page = request.page() == null ? 1 : request.page();
       int size = request.size() == null ? 20 : request.size();
-      if (!("latest".equals(sort) || "rating".equals(sort)) || page < 1 || size < 1 || size > 100) {
+      boolean sortOk =
+          "latest".equals(sort)
+              || "rating".equals(sort)
+              || (allowRatingAsc && "rating_asc".equals(sort));
+      if (!sortOk || page < 1 || size < 1 || size > 100) {
         throw new BusinessException(ErrorCode.INVALID_INPUT);
       }
       return new ListParams(sort, page, size);

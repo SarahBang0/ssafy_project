@@ -108,6 +108,8 @@ def test_첫_답이_틀리면_한_번_다시_물어_둘째_답으로_성공하�
     assert result == {"text": GOOD}
     assert len(llm.prompts) == 2
     assert "숫자는 아라비아 숫자로" in llm.prompts[1]
+    # 기본 프롬프트 규칙에도 같은 말이 있어, 다시 물을 때 한 줄이 더 붙었는지를 센다 (#1169 리뷰 참고 1)
+    assert llm.prompts[1].count("숫자는 아라비아 숫자로") == llm.prompts[0].count("숫자는 아라비아 숫자로") + 1
 
 
 # 3

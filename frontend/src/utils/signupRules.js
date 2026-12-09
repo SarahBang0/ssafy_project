@@ -2,11 +2,17 @@
 // 칸마다 통과면 null, 틀리면 칸 아래에 보일 문구를 돌려준다.
 import { validateEmail } from '@/utils/emailRule'
 
-export const EMAIL_MESSAGE = '이메일 형식이 올바르지 않아요'
-export const PASSWORD_MESSAGE = '비밀번호는 8~64자, 영문과 숫자를 포함해야 해요'
+// FR-MYPAGE-01.17: 화면 글은 하십시오체
+export const EMAIL_MESSAGE = '이메일 형식이 올바르지 않습니다'
+export const PASSWORD_MESSAGE = '비밀번호는 8~64자, 영문과 숫자를 포함해야 합니다'
 export const PASSWORD_CONFIRM_MESSAGE = '비밀번호가 서로 달라요'
 export const NAME_MESSAGE = '이름은 1~50자로 입력해 주세요'
 export const COMPANY_NAME_MESSAGE = '회사명은 1~100자로 입력해 주세요'
+
+// 가입 400 서버 원문(백엔드 MemberInputValidator). 화면 글과 다르며 서버 문구와 글자로 비교할 때만 쓴다.
+// 서버 문구를 바꿀 때 함께 고친다 (USER.md FR-USER-01 정한 것 18번, FR-MYPAGE-01.17)
+export const SERVER_EMAIL_MESSAGE = '이메일 형식이 올바르지 않아요'
+export const SERVER_PASSWORD_MESSAGE = '비밀번호는 8~64자, 영문과 숫자를 포함해야 해요'
 
 export const NAME_MAX_LENGTH = 50
 export const COMPANY_NAME_MAX_LENGTH = 100

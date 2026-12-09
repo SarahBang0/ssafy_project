@@ -1,8 +1,11 @@
 <script setup>
 // 공고 상세의 구역 바로 가기 (와이어프레임 B3). 주소는 바꾸지 않고 그 구역으로 스크롤한다.
 // 기관 코드가 있으면 「기관 정보」는 기관 상세 링크다.
+// FR-BID-04.2 (시안 377:4924): 맨 끝에 「이 공고 이야기 n」(관련 게시물 구역 #bid-posts로). n은 관련 게시물 전체 건수이고,
+// 아직 모르면(불러오는 중 · 실패) 숫자 없이 「이 공고 이야기」다.
 defineProps({
   agencyCode: { type: String, default: null },
+  postCount: { type: Number, default: null },
 })
 
 const SECTIONS = [
@@ -24,6 +27,12 @@ function go(id) {
     <router-link v-if="agencyCode" :to="`/agencies/${encodeURIComponent(agencyCode)}`">
       기관 정보
     </router-link>
+    <button type="button" data-testid="bid-anchor-posts" @click="go('bid-posts')">
+      {{ postCount === null ? '이 공고 이야기' : '이 공고 이야기 '
+      }}<span v-if="postCount !== null" class="ui-num">{{
+        postCount.toLocaleString('ko-KR')
+      }}</span>
+    </button>
   </nav>
 </template>
 

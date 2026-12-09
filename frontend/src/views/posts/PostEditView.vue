@@ -44,7 +44,12 @@ function load() {
         phase.value = 'not-mine'
         return
       }
-      initial.value = { category: body.category, title: body.title, content: body.content }
+      initial.value = {
+        category: body.category,
+        title: body.title,
+        content: body.content,
+        bid: body.bid ?? null, // FR-BOARD-03.4: 글의 bid로 「관련 공고」를 채운다
+      }
       phase.value = 'ready'
     },
     (error) => {
@@ -77,8 +82,14 @@ async function onSubmit(payload) {
   }
 }
 
-// 403·404는 이 화면이 폼 위에 보이므로 PostForm에는 넘기지 않는다 (「잠시 후 다시 시도」가 겹치지 않게)
+// 403·404(글)는 이 화면이 폼 위에 보이므로 PostForm에는 넘기지 않는다 (「잠시 후 다시 시도」가 겹치지 않게).
+// FR-BOARD-03.4: 404 BID_NOT_FOUND(없는 공고)는 글이 지워진 것이 아니라서 PostForm이 관련 공고 줄 아래에 보인다.
+function isBidNotFound(failure) {
+  return failure?.status === 404 && failure?.code === 'BID_NOT_FOUND'
+}
+
 function formErrorOf(failure) {
+  if (isBidNotFound(failure)) return failure
   return [403, 404].includes(failure?.status) ? null : failure
 }
 
@@ -114,7 +125,11 @@ function leave() {
         <p class="text-body-1 mb-3">내가 쓴 글만 고칠 수 있습니다</p>
         <v-btn :to="postPath" exact color="grey-darken-4">글로 돌아가기</v-btn>
       </div>
-      <div v-else-if="saveError?.status === 404" role="alert" class="text-center mb-6">
+      <div
+        v-else-if="saveError?.status === 404 && !isBidNotFound(saveError)"
+        role="alert"
+        class="text-center mb-6"
+      >
         <p class="text-body-1 mb-3">이미 지워진 글입니다</p>
         <v-btn to="/posts" exact color="grey-darken-4">목록으로</v-btn>
       </div>
@@ -149,7 +164,7 @@ function leave() {
 
     <ConfirmDialog
       v-model="confirmingCancel"
-      title="쓰던 내용이 사라져요"
+      title="쓰던 내용이 사라집니다"
       message="나가면 지금까지 쓴 내용을 되찾을 수 없습니다"
       @confirm="leave"
     />

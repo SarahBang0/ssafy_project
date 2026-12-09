@@ -31,6 +31,20 @@ async function load(bidNo) {
 watch(() => props.bidNo, load, { immediate: true })
 
 const visible = computed(() => lines.value.length > 0)
+
+// FR-AI-02.6: 「이름 · 내용」이고 첫 「 · 」 앞이 1~8자(문자 단위)이면 이름만 굵게. 아니면 줄 그대로
+const NAME_MAX = 8
+const SEPARATOR = ' · '
+function splitLine(line) {
+  const text = line.trim()
+  const at = text.indexOf(SEPARATOR)
+  if (at < 0) return { name: '', rest: text }
+  const name = text.slice(0, at).trim()
+  const rest = text.slice(at + SEPARATOR.length).trim()
+  if (!name || !rest || [...name].length > NAME_MAX) return { name: '', rest: text }
+  return { name, rest }
+}
+const parts = computed(() => lines.value.map(splitLine))
 </script>
 
 <template>
@@ -46,9 +60,14 @@ const visible = computed(() => lines.value.length > 0)
       <span class="bid-ai-summary__ai">AI</span>
     </h3>
     <ol class="bid-ai-summary__lines">
-      <li v-for="(line, index) in lines" :key="index" class="bid-ai-summary__line">
+      <li v-for="(part, index) in parts" :key="index" class="bid-ai-summary__line">
         <span class="bid-ai-summary__num ui-num" aria-hidden="true">{{ index + 1 }}</span>
-        <span>{{ line }}</span>
+        <span
+          ><template v-if="part.name"
+            ><strong class="bid-ai-summary__name">{{ part.name }}</strong
+            >{{ SEPARATOR }}</template
+          >{{ part.rest }}</span
+        >
       </li>
     </ol>
   </section>
@@ -99,6 +118,10 @@ const visible = computed(() => lines.value.length > 0)
 
 .bid-ai-summary__line + .bid-ai-summary__line {
   margin-top: 4px;
+}
+
+.bid-ai-summary__name {
+  font-weight: 700;
 }
 
 .bid-ai-summary__num {

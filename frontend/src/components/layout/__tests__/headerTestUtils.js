@@ -18,6 +18,8 @@ export function headerRoutes(page = { render: () => null }) {
     { path: '/plans', component: page, ...auth },
     { path: '/company', component: page, ...auth },
     { path: '/company/conditions', component: page, ...auth },
+    // 관리자 계정 메뉴 「수집 이력」 (FR-ADMIN-01.4)
+    { path: '/admin/collect-logs', component: page, ...auth },
     // 강조 판정 경계 확인용 (앞부분만 같은 주소는 묶음이 아니다)
     { path: '/plans/:id', component: page, ...auth },
     { path: '/companyX', component: page },

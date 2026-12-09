@@ -27,6 +27,8 @@ const props = defineProps({
   },
   // 다시 부르는 중인가. true면 「다시 시도」 버튼이 모두 막힌다.
   retrying: { type: Boolean, default: false },
+  // FR-BID-01.19 로그인 메인인가: 오늘 올라온 공고는 3개 · 불러오는 중 3줄, 구역은 내용 높이 · 멈춤 없음
+  member: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['retry'])
@@ -34,7 +36,8 @@ const emit = defineEmits(['retry'])
 const MAX_CARDS = 6 // 구역마다 최대 6장 (BID.md 정한 것 8번)
 const PAGE_SIZE = 3 // 마감 임박은 3장씩 넘긴다 (정한 것 28번)
 const CLOSING_SKELETON_COUNT = 3
-const TODAY_SKELETON_COUNT = 6
+const MEMBER_TODAY_ROWS = 3 // FR-BID-01.19 로그인 메인 오늘 올라온 공고
+const todayLimit = computed(() => (props.member ? MEMBER_TODAY_ROWS : MAX_CARDS))
 
 // 자료가 없는 ready는 로딩처럼 보인다.
 const view = computed(() => {
@@ -43,7 +46,7 @@ const view = computed(() => {
 })
 
 const closingItems = computed(() => (props.data?.closingSoon?.items ?? []).slice(0, MAX_CARDS))
-const todayItems = computed(() => (props.data?.today?.items ?? []).slice(0, MAX_CARDS))
+const todayItems = computed(() => (props.data?.today?.items ?? []).slice(0, todayLimit.value))
 // FR-BID-05 「변경됨」 배지: 두 구역 카드를 합쳐 한 번 묻는다
 const changedBids = useChangedBids(() => [...closingItems.value, ...todayItems.value])
 
@@ -215,7 +218,12 @@ const progress = computed(() => ((page.value + 1) / pageCount.value) * 100)
       </template>
     </section>
 
-    <section class="home-sections__today home-sections__band home-snap">
+    <!-- FR-BID-01.19: 로그인 메인에서는 한 화면 높이 · 멈춤(home-snap)을 빼고 내용 높이로 -->
+    <section
+      class="home-sections__today home-sections__band"
+      :class="{ 'home-snap': !member }"
+      data-testid="home-today"
+    >
       <div class="home-sections__head">
         <div class="home-sections__heading">
           <p class="home-sections__eyebrow" aria-hidden="true">TODAY</p>
@@ -227,7 +235,7 @@ const progress = computed(() => ((page.value + 1) / pageCount.value) * 100)
 
       <div v-if="view === 'loading'" class="home-sections__list" aria-hidden="true">
         <v-skeleton-loader
-          v-for="n in TODAY_SKELETON_COUNT"
+          v-for="n in todayLimit"
           :key="n"
           boilerplate
           type="list-item-two-line"

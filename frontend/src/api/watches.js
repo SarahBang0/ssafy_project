@@ -50,3 +50,17 @@ export function savePreSpecMemo(preSpecNo, memo) {
 export function getWatches({ page, size, sort } = {}) {
   return http.get('/watches', { params: { page, size, sort } })
 }
+
+// FR-PLAN-06.4 체크리스트에 담기 (서버 FR-PLAN-06.3, 07 「입찰 과정 보드·체크리스트」 621행).
+// 제목 여러 개를 그 찜의 보드 카드 체크리스트 맨 뒤에 한 번에 담는다. 제목은 고치지 않고 그대로 보낸다
+// (99자 + 「…」 자르기는 utils/checklistPick.js toChecklistTitle, 앞뒤 공백 정리 · 같은 제목 건너뛰기는 서버).
+// 돌려주는 값: data `{ added, skipped, items }` (items는 새로 담은 ChecklistItem만).
+// 오류: 400 INVALID_INPUT(0개 · 21개 이상 · 빈 제목 · 100자 초과), 401, 404 WATCH_NOT_FOUND(찜하지 않음 · 찜이 풀림),
+// 응답 없음 NETWORK_ERROR. 화면은 ApiError의 status · code로 나눈다.
+export function addBidChecklist(bidNo, titles) {
+  return withNo(bidNo, (no) => http.post(`/watches/${no}/checklist`, { titles }))
+}
+
+export function addPreSpecChecklist(preSpecNo, titles) {
+  return withNo(preSpecNo, (no) => http.post(`/watches/pre-specs/${no}/checklist`, { titles }))
+}

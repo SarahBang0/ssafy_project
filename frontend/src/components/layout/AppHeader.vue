@@ -83,6 +83,7 @@ const isCurrent = (group) =>
 const router = useRouter()
 const drawer = ref(false)
 const member = computed(() => auth.member)
+const isAdmin = computed(() => auth.member?.admin === true)
 
 // 서랍 항목의 현재 화면 표시. 하위 주소(/plans/1 · /posts/7)는 그 묶음 첫 화면이 아니라 가장 긴 주소가 맞는 항목 하나만 켠다.
 // 「기관 리뷰」(/posts?tab=reviews)는 주소가 /posts라 쿼리로 가른다.
@@ -317,6 +318,8 @@ async function handleLogout() {
                 <v-divider />
                 <!-- 「알림」은 옆의 종이 맡아 계정 메뉴에 두지 않는다 (디자이너 검수, FR-MYPAGE-01.11) -->
                 <v-list-item title="내 정보" to="/me/account" />
+                <!-- 관리자만 「수집 이력」 (FR-ADMIN-01.4). 막는 것은 서버 403이고 이 값은 메뉴를 보일지만 정한다 -->
+                <v-list-item v-if="isAdmin" title="수집 이력" to="/admin/collect-logs" />
                 <v-list-item title="로그아웃" @click="handleLogout" />
               </v-list>
             </v-menu>
@@ -363,6 +366,12 @@ async function handleLogout() {
           <div class="text-body-2 text-break">{{ member?.companyName }}</div>
         </div>
         <v-list-item to="/me/account" title="내 정보" @click="drawer = false" />
+        <v-list-item
+          v-if="isAdmin"
+          to="/admin/collect-logs"
+          title="수집 이력"
+          @click="drawer = false"
+        />
         <v-list-item title="로그아웃" @click="handleLogout" />
       </template>
       <!-- 로그인 전: 로그인 · 회원가입은 앱 시작 복구가 끝난 뒤에만 보인다 -->

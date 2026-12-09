@@ -46,7 +46,14 @@
     JOIN agency a ON a.id = r.agency_id
     JOIN member m ON m.id = r.member_id
     JOIN company c ON c.id = m.company_id
+    <if test="q != null">
+      WHERE LOWER(a.name) LIKE CONCAT('%', LOWER(#{q}), '%') ESCAPE '!'
+    </if>
     <choose>
+      <when test="sort == 'rating_asc'">
+        ORDER BY (r.rating_change + r.rating_payment + r.rating_communication) ASC,
+                 r.created_at DESC, r.id DESC
+      </when>
       <when test="sort == 'rating'">
         ORDER BY (r.rating_change + r.rating_payment + r.rating_communication) DESC,
                  r.created_at DESC, r.id DESC
@@ -59,7 +66,11 @@
   </select>
 
   <select id="countAll" resultType="long">
-    SELECT COUNT(*) FROM agency_review
+    SELECT COUNT(*) FROM agency_review r
+    <if test="q != null">
+      JOIN agency a ON a.id = r.agency_id
+      WHERE LOWER(a.name) LIKE CONCAT('%', LOWER(#{q}), '%') ESCAPE '!'
+    </if>
   </select>
 
   <select id="count" resultType="long">
