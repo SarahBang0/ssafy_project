@@ -172,6 +172,22 @@ class AgencyDetailReviewSummaryTest {
     assertThat(averages.path("communication").decimalValue()).isEqualByComparingTo("4.5");
   }
 
+  // FR-REVIEW-03.4 연결
+  @Test
+  void 상세의_reviewSummary_averages에_종합_평균이_있다() throws Exception {
+    insertReview(101, 1, 5, 4, 3);
+
+    JsonNode averages =
+        objectMapper
+            .readTree(raw("/api/agencies/A1"))
+            .path("data")
+            .path("reviewSummary")
+            .path("averages");
+
+    assertThat(averages.path("overall").isNumber()).isTrue();
+    assertThat(averages.path("overall").decimalValue()).isEqualByComparingTo("4.0");
+  }
+
   // 3
   @Test
   void 상세_data의_키는_정확히_일곱_개이고_이_순서다() throws Exception {
