@@ -58,9 +58,10 @@
     SELECT COUNT(*) FROM notification WHERE member_id = #{memberId} AND read_at IS NULL
   </select>
 
-  <!-- FR-BID-01.22 (껍데기) -->
+  <!-- FR-BID-01.22 -->
   <select id="countUnreadByType" resultType="long">
-    SELECT 0
+    SELECT COUNT(*) FROM notification
+    WHERE member_id = #{memberId} AND read_at IS NULL AND type = #{type}
   </select>
 
   <!-- FR-NOTI-02.3: 안 읽은 것만 바꾼다 (이미 읽었으면 처음 시각 유지). -->
