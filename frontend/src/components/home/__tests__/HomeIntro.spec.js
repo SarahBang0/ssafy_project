@@ -34,8 +34,9 @@ describe('HomeIntro', () => {
   it('가입 띠는 「매일 확인해 보십시오」이고 버튼은 /signup이다', async () => {
     const w = await mountIntro()
 
+    // FR-BID-01.28(지시 16): 얇은 띠라 두 줄(<br>)이 아닌 한 줄 문구로 바뀌어 기대 문자열에 띄어쓰기가 들어간다
     expect(w.find('.home-intro__cta-title').text()).toBe(
-      '우리 회사에 맞는 공고,매일 확인해 보십시오',
+      '우리 회사에 맞는 공고, 매일 확인해 보십시오',
     )
     const cta = w.find('.home-intro__cta-btn')
     expect(cta.text()).toBe('회원가입하고 맞춤 공고 받기 →')
@@ -49,22 +50,24 @@ describe('HomeIntro', () => {
   })
 })
 
-// FR-BID-01.28 소개(한 화면 · 멈춤)와 가입 상자(푸터와 함께 마지막 화면)를 두 구역으로 나눈다
-describe('HomeIntro 구역 나누기 (FR-BID-01.28)', () => {
-  it('[1·2] 로그인 전: 소개와 가입 상자는 다른 구역이고, 멈춤(home-snap)은 소개에만 있다', async () => {
+// FR-BID-01.28 (12/09 예진 지시 16으로 바뀜): 소개 세 칸 + 얇은 가입 띠가 한 구역이고, 푸터와 함께 마지막 화면이다.
+// 지시 12의 「두 구역」 테스트([1·2] 다른 구역 · [3])를 새 수용 기준 [1] · [2] · [3]으로 바꿨다 (요구사항이 바뀜)
+describe('HomeIntro 한 구역 + 얇은 띠 (FR-BID-01.28)', () => {
+  it('[1·2] 로그인 전: 소개 세 칸과 가입 띠가 한 구역(멈춤 · 마지막)이고 띠는 세 칸 뒤에 있다', async () => {
     const w = await mountIntro({ cta: true })
 
     const sections = w.findAll('section')
-    expect(sections.map((s) => s.classes().includes('home-snap'))).toEqual([true, false])
-    const [intro, ctaSection] = sections
-    expect(intro.find('.home-intro__steps').exists()).toBe(true)
-    expect(intro.find('.home-intro__cta').exists()).toBe(false)
-    expect(ctaSection.classes()).toContain('home-intro-cta')
-    expect(ctaSection.find('.home-intro__cta-btn').attributes('href')).toBe('/signup')
-    expect(intro.classes()).not.toContain('home-intro--last')
+    expect(sections).toHaveLength(1)
+    expect(sections[0].classes()).toEqual(
+      expect.arrayContaining(['home-intro', 'home-snap', 'home-intro--last']),
+    )
+    const children = sections[0].element.children
+    const order = [...children].map((el) => el.className)
+    expect(order.indexOf('home-intro__steps')).toBeLessThan(order.indexOf('home-intro__cta'))
+    expect(sections[0].find('.home-intro__cta-btn').attributes('href')).toBe('/signup')
   })
 
-  it('[3] 로그인 후: 가입 상자 구역이 없고 소개가 마지막 구역이다', async () => {
+  it('[3] 로그인 후: 가입 띠가 없고 소개가 마지막 구역이다', async () => {
     const w = await mountIntro({ cta: false })
 
     const sections = w.findAll('section')
@@ -72,7 +75,6 @@ describe('HomeIntro 구역 나누기 (FR-BID-01.28)', () => {
     expect(sections[0].classes()).toEqual(
       expect.arrayContaining(['home-intro', 'home-snap', 'home-intro--last']),
     )
-    expect(w.find('.home-intro-cta').exists()).toBe(false)
     expect(w.find('.home-intro__cta').exists()).toBe(false)
   })
 })
