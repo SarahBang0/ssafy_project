@@ -1,5 +1,5 @@
 // FR-BID-04.2 공고 상세의 관련 게시물: 변경 내역 아래 자리, 탭 줄 「이 공고 이야기 n」, 이 구역만 실패해도 나머지는 그대로.
-// 응답은 07 「글 목록」 한 줄 모양의 가짜 값이다 (서버 FR-BID-04.1 #1087 머지 전).
+// 응답은 서버 FR-BID-04.1(#1087)과 같은 07 「글 목록」 한 줄 모양의 가짜 값이다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'

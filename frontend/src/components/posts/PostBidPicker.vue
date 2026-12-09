@@ -10,6 +10,7 @@
 //  - 키보드: 위아래 화살표로 옮기고 Enter로 고르고 Esc로 닫는다. 마우스로 눌러도 고른다. 칸 밖으로 초점이 나가면 닫는다.
 // 고르면 검색 칸 대신 고른 공고(제목 · 수요기관 · 마감)와 「빼기」. 「빼기」를 누르면 null로 돌아가고 검색 칸에 초점이 간다.
 // error: 부모가 404 BID_NOT_FOUND일 때 내려 주는 문구. 이 줄 아래에 보인다.
+// labelledby: 부모의 「관련 공고」 이름표 id. 고른 뒤에는 검색 칸이 없으므로 고른 공고 묶음(role="group")이 이 이름표로 읽힌다 (FR-BOARD-03.6).
 import { computed, nextTick, ref, useId } from 'vue'
 
 import { searchBids } from '@/api/bids'
@@ -21,6 +22,7 @@ const PAGE_SIZE = 5
 const model = defineModel({ type: Object, default: null })
 defineProps({
   error: { type: String, default: '' },
+  labelledby: { type: String, default: undefined },
 })
 
 const uid = useId()
@@ -139,7 +141,14 @@ defineExpose({ focus })
 
 <template>
   <div ref="root" class="post-bid-picker" @focusout="onFocusout">
-    <div v-if="model" class="post-bid-picker__picked" data-testid="post-bid-picked">
+    <div
+      v-if="model"
+      class="post-bid-picker__picked"
+      role="group"
+      :aria-labelledby="labelledby"
+      :aria-describedby="error ? ids.error : undefined"
+      data-testid="post-bid-picked"
+    >
       <div class="post-bid-picker__picked-main">
         <p class="post-bid-picker__title">{{ model.title }}</p>
         <p v-if="bidLineParts(model, now, { price: false }).length" class="post-bid-picker__meta">
