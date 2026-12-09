@@ -6,6 +6,7 @@ import { getWatches } from '@/api/watches'
 // - 쪽 크기(size)는 보내지 않는다. 서버 기본값을 쓰고 응답의 size를 그대로 받는다.
 // - FR-WATCH-03.10: 거르기 { status, type }는 값이 있을 때만 보낸다. 응답 counts(탭 건수)는 { all, active, closed, stopped }가 모두 수일 때만 쓰고 아니면 null.
 // - 새로 부르기 시작하면 error만 비운다. 결과는 새 응답이 올 때까지 그대로 둔다.
+//   단 counts는 실패하면 비운다: 고른 탭 · 종류와 다른 앞 응답의 건수가 남지 않게 (03.10 수용 기준 2번 「오류면 건수 없이 탭만」, PR #1160 리뷰)
 // - 요청이 겹치면 마지막으로 시작한 요청의 응답만 반영한다. 앞 요청의 성공·실패는 버린다.
 const COUNT_KEYS = ['all', 'active', 'closed', 'stopped']
 
@@ -51,6 +52,7 @@ export function useWatchList() {
       (failure) => {
         if (requestId !== latestRequest) return
         error.value = { code: failure.code, message: failure.message }
+        counts.value = null
         loading.value = false
       },
     )

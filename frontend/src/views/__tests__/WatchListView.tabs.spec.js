@@ -315,6 +315,22 @@ describe('FR-WATCH-03.10 상태 탭 (서버 거르기)', () => {
     expect(titles().length).toBeGreaterThan(0)
   })
 
+  it('[2] 「공고」를 눌러 요청이 실패하면 앞 종류의 건수 없이 탭만 남는다 (PR #1160 리뷰)', async () => {
+    await mountList()
+    expect(tab('all').text()).toBe('전체 5')
+    vi.mocked(getWatches).mockRejectedValueOnce(new Error('네트워크'))
+    await kind('BID').trigger('click')
+    await settle()
+    expect(wrapper.text()).toContain('찜 목록을 불러오지 못했습니다')
+    expect(kind('BID').attributes('aria-pressed')).toBe('true')
+    expect(STATUS_KEYS.map((key) => tab(key).text())).toEqual([
+      '전체',
+      '진행 중',
+      '마감 지남',
+      '포기 · 취소',
+    ])
+  })
+
   it('주소의 탭 · 종류 · 쪽으로 열고, 뒤로 가기하면 앞 조건으로 다시 부른다', async () => {
     await mountAt('/watches?status=STOPPED&type=PRE_SPEC&page=2')
     expect(lastCall()).toEqual({ page: 2, sort: 'closeAt', status: 'STOPPED', type: 'PRE_SPEC' })

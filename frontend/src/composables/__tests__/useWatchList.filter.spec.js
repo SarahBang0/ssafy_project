@@ -38,6 +38,25 @@ describe('useWatchList 거르기 · counts (FR-WATCH-03.10)', () => {
     expect(vi.mocked(getWatches).mock.calls[1][0]).toEqual({ page: 2, sort: 'closeAt' })
   })
 
+  it('실패하면 counts를 비운다 (앞 응답의 건수가 남지 않는다, PR #1160 리뷰)', async () => {
+    const state = useWatchList()
+    vi.mocked(getWatches).mockResolvedValueOnce(response({ counts: COUNTS }))
+    state.load(1)
+    await flushPromises()
+    expect(state.counts.value).toEqual(COUNTS)
+
+    vi.mocked(getWatches).mockRejectedValueOnce({ code: 'NETWORK_ERROR', message: 'x' })
+    state.load(1, { type: 'BID' })
+    await flushPromises()
+    expect(state.error.value).toEqual({ code: 'NETWORK_ERROR', message: 'x' })
+    expect(state.counts.value).toBeNull()
+
+    vi.mocked(getWatches).mockResolvedValueOnce(response({ counts: COUNTS }))
+    state.retry()
+    await flushPromises()
+    expect(state.counts.value).toEqual(COUNTS)
+  })
+
   it('counts가 네 키 모두 수이면 그대로, 아니면 null', async () => {
     const state = useWatchList()
     vi.mocked(getWatches).mockResolvedValueOnce(response({ counts: COUNTS }))
