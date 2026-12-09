@@ -1,6 +1,8 @@
 package com.ssafy.bidalarm.bid.mapper;
 
+import com.ssafy.bidalarm.bid.domain.BidChangeNoteTarget;
 import java.time.LocalDateTime;
+import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -16,4 +18,8 @@ public interface BidChangeNoteMapper {
       @Param("bidOrd") String bidOrd,
       @Param("noteText") String noteText,
       @Param("madeAt") LocalDateTime madeAt);
+
+  /** 해설을 만들 후보를 등록 시각 최신순으로 읽는다. FR-AI-06.4 */
+  List<BidChangeNoteTarget> findTargets(
+      @Param("now") LocalDateTime now, @Param("limit") int limit, @Param("offset") long offset);
 }
