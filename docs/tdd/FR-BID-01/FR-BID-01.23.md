@@ -1,5 +1,5 @@
 # FR-BID-01.23 맞춤 공고 응답에 「이번 주 마감」 수
-이슈 #1191 · PR (미정) · 수용 기준 [BID.md 「FR-BID-01.23」](../../requirements/BID.md) · 커밋 Red (미정) / Green (미정) · 케이스 표 승인 뒤 끝까지 이어서 (01.22와 함께)
+이슈 #1191 · PR (미정, #1190 01.22 위에 쌓음) · 수용 기준 [BID.md 「FR-BID-01.23」](../../requirements/BID.md) · 커밋 Red 6eb2f636 / Green c9fd4068 · 케이스 표 승인 뒤 끝까지 이어서 (01.22와 함께)
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-09)
 | 질문 | 대안 | 고른 것 | 이유 |
@@ -21,3 +21,8 @@
 | 7 | 경계 (UTC 서버) | 시계 2026-12-13T15:00:00Z (KST 월 12-14 00:00). 마감 12-20 23:59:59 · 12-21 00:00 | 같음 | 1 (다음 주로 넘어감) | 리더 |
 | 8 | 예외 | 조건이 모두 빈 회사 | 맞춤 조회 | `closingThisWeekCount` 0 | 서비스 |
 | 9 | 정상 (연결) | 서비스가 값 2를 돌려줌 | `GET /api/bids/recommended` | `data.closingThisWeekCount` 2, 키 순서 `items, page, size, totalCount, closingThisWeekCount, collectedAt` | 컨트롤러 |
+
+## 결과 (2026-12-09)
+- 테스트: 새 9개 (리더 7 · 서비스 1 · 컨트롤러 1). Red에서 6개 실패(이번 주 마감 수 0), 4·8·9는 껍데기로 통과(4는 Green 뒤 실제 쿼리로 검증). 기존 테스트는 컴파일용 생성자 인자 `0`, 키 목록에 칸 추가, 키 개수 이름 「5개」→「6개」만 고침(수용 1번 응답 모양). 백엔드 전체 3,373 통과(01.22 포함) · `spotlessCheck` 통과.
+- 구현: `countClosingBefore` = 맞춤 `baseWhere` + `close_at IS NOT NULL AND close_at < weekEnd`. 리더가 같은 `now`로 `next(MONDAY)` 00:00을 계산. `WatchedBidMarker`는 새 칸을 넘기기만. Swagger·07 「맞춤 목록」에 한 줄.
+- 리뷰: ✅ 승인, 반려 0, Red 이후 테스트 변경 없음, 범위 밖 0. 리팩터링 제안 2개(`weekEnd` 계산을 메서드로, 8개 인자를 파라미터 객체로)는 적용 안 함 — 필수 아님, 기존 `count`와 같은 모양 유지.
