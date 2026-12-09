@@ -374,6 +374,21 @@ describe('마감 임박 양옆 카드 (FR-BID-01.17)', () => {
     expect(peek(w, 'right').text()).toContain(rangeTitles(1, 1)[0])
   })
 
+  // PR #1102 리뷰: 3의 배수가 아니면 마지막 쪽 오른쪽이 첫 공고가 아니었다 (4건은 양옆에 같은 공고).
+  it.each([
+    [4, 3],
+    [5, 3],
+  ])('%i장 마지막 쪽: 왼쪽은 %i번째, 오른쪽은 첫 공고다', async (count, leftNo) => {
+    const w = mountHome({ data: homeData({ closing: bids(1, count) }) })
+
+    await button(closing(w), '다음 공고').trigger('click')
+    expect(titlesIn(closing(w))).toEqual(rangeTitles(4, count))
+    expect(peek(w, 'left').text()).toContain(rangeTitles(leftNo, leftNo)[0])
+    expect(peek(w, 'right').text()).toContain(rangeTitles(1, 1)[0])
+    expect(peek(w, 'right').text()).not.toContain(rangeTitles(2, 2)[0])
+    expect(peek(w, 'right').text()).not.toContain(rangeTitles(3, 3)[0])
+  })
+
   it('3장 이하이면 양옆 카드가 없다 (없는 공고를 만들지 않는다)', () => {
     const w = mountHome({ data: homeData({ closing: bids(1, 3) }) })
 
