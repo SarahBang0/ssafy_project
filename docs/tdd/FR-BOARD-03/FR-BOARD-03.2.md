@@ -1,6 +1,6 @@
 # FR-BOARD-03.2 글 응답의 공고 카드
 
-이슈 #1083 · PR (미정) (#1091 위에 쌓음) · 수용 기준 [BOARD.md 「FR-BOARD-03.2」](../../requirements/BOARD.md) · 커밋 Red (미정) / Green (미정)
+이슈 #1083 · PR (미정) (#1091 위에 쌓음) · 수용 기준 [BOARD.md 「FR-BOARD-03.2」](../../requirements/BOARD.md) · 커밋 Red 9fc9f38e / Green 404dce66
 
 ## 빈틈 질문
 
@@ -27,4 +27,4 @@
 
 ## 결과
 
-(미정)
+새 테스트 9개(값 10개) + 기존 키 목록 3곳 · 백엔드 전체 3208개 통과 · reviewer ✅ (반려 0) · 리팩터링 제안 2개(카드 만드는 코드를 `PostBidCard`로, `PostRow` 공고 칸 묶기) 적용 안 함 · 범위 밖 1개(`findById`를 쓰는 다른 서비스도 JOIN을 탐) backlog.
