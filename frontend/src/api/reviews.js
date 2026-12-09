@@ -7,7 +7,7 @@ const agencyPath = (agencyCode) => `/agencies/${encodeURIComponent(agencyCode)}/
 // FR-REVIEW-06 모든 기관의 리뷰 목록. 한 줄에는 content 대신 summaryLine이 온다.
 // FR-REVIEW-06.4: q는 기관명 검색(앞뒤 공백 정리는 화면, 100자까지), sort: 'latest' | 'rating' | 'rating_asc' (서버 06.3).
 // undefined인 조건은 axios가 쿼리에서 뺀다.
-// TODO(API): 서버 FR-REVIEW-06.3(#1154)이 develop에 들어오면 실제 응답으로 확인하고 이 줄을 지운다.
+// 서버 06.3(#1154) 실제 응답으로 확인함 (2026-12-09: q 대소문자 무시 · % 글자 그대로 · rating_asc · 101자 400).
 export function getReviews({ q, sort, page, size } = {}) {
   return http.get('/reviews', { params: { q, sort, page, size } })
 }
