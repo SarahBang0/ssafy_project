@@ -15,7 +15,8 @@ import { watchFailureMessage } from '@/utils/watchMessage'
 // FR-BID-01.10 홈 두 구역: 마감 임박·오늘 올라온 공고. API 연결·조립은 01.11.
 // FR-BID-01.14 (디자인 시안 v2 F1 377:10612 · 377:10715): 왼쪽 정렬 머리(영문 작은 제목 + 큰 제목), 오늘 올라온 공고는 줄 목록(BidRow)이다.
 // 시안 왼쪽의 분야 탭은 서버가 분야별 건수를 주지 않아 만들지 않는다.
-// FR-BID-01.20 A6 · A8: 마감 임박은 ‹ › 버튼 · 양옆 꾸밈 카드 없이 가로로 넘기는 카드 줄(UiCardRail: 5초 자동 넘김 · 스크롤 스냅 · 작은 막대)이고,
+// FR-BID-01.20 A6 · A8: 마감 임박은 ‹ › 버튼 없이 가로로 넘기는 카드 줄(UiCardRail: 5초 자동 넘김 · 스크롤 스냅 · 작은 막대)이고,
+// FR-BID-01.27: 960 이상 · 4건 이상이면 줄이 화면 끝까지 이어지며 양옆에 앞 · 다음 카드(꾸밈)와 가장자리 그라데이션이 보인다(loop),
 // 오늘 올라온 공고는 두 홈 모두 3줄 + 아래 「전체 공고 보기 →」 한 번 더다.
 // 하트(toggle-watch)는 FR-WATCH-01.7: 이 컴포넌트가 두 구역 카드의 찜 상태·로그인 안내·실패 문구를 함께 가진다.
 const props = defineProps({
@@ -133,6 +134,7 @@ watch(
         :key="railKey"
         label="마감 임박 공고"
         :count="closingItems.length"
+        loop
         class="home-sections__rail"
         data-testid="closing-rail"
       >
@@ -146,6 +148,19 @@ watch(
             @toggle-watch="onToggleWatch(bid, 'closing')"
           />
         </div>
+        <!-- FR-BID-01.27 양옆 · 이어 보이는 꾸밈 카드 (카드 줄이 aria-hidden · inert로 감싼다) -->
+        <template #clone="{ index }">
+          <div class="home-sections__card">
+            <BidCard
+              :bid="closingItems[index]"
+              :changed="changedBids.has(closingItems[index].bidNoticeNo)"
+              :watched="
+                watchToggle.isWatched(closingItems[index].bidNoticeNo, closingItems[index].watched)
+              "
+              decorative
+            />
+          </div>
+        </template>
       </UiCardRail>
     </section>
 
@@ -218,6 +233,8 @@ watch(
 }
 
 .home-sections__closing {
+  /* FR-BID-01.27: 화면 끝까지 이어진 카드 줄이 가로 스크롤을 만들지 않게 */
+  overflow-x: clip;
   background:
     radial-gradient(60% 50% at 0% 0%, var(--accent-soft), transparent 70%),
     radial-gradient(50% 50% at 100% 100%, var(--accent-soft), transparent 70%), var(--page-bg);
@@ -264,18 +281,26 @@ watch(
   overflow-wrap: anywhere;
 }
 
-/* 마감 임박 카드: 시안 F1 흰 카드 · 그림자 · 테두리 없음. 줄 폭 · 넘김은 UiCardRail이 정한다 (FR-BID-01.20 A6) */
-.home-sections__card {
-  min-height: 317px;
-}
-
+/* 마감 임박 카드: 시안 F1 흰 카드 · 그림자 · 테두리 없음. 줄 폭 · 넘김은 UiCardRail이 정한다 (FR-BID-01.20 A6)
+   FR-BID-01.27: 높이는 내용만큼(고정 없음), 한 줄 카드는 가장 긴 카드 높이로 같고 금액 · 마감은 카드 아래에 붙는다 */
 .home-sections__card :deep(.bid-card) {
+  display: flex;
+  flex-direction: column;
   height: 100%;
   padding: 30px !important;
   border: 0;
   border-radius: var(--radius-md);
   background: var(--white);
   box-shadow: var(--shadow-card);
+}
+
+.home-sections__card :deep(.bid-card > .v-divider) {
+  margin-top: auto !important;
+}
+
+/* 가장 긴 카드도 구분선 위 간격(12px)은 남긴다 */
+.home-sections__card :deep(.bid-card > :has(+ .v-divider)) {
+  margin-bottom: 12px;
 }
 
 .home-sections__all {
@@ -315,10 +340,6 @@ watch(
   /* 1150×800에서 오늘 구역(제목 ~ 3번째 줄 + 아래 링크)이 한 화면(727)을 넘지 않게 */
   .home-sections__band {
     padding-block: 72px;
-  }
-
-  .home-sections__card {
-    min-height: 0;
   }
 }
 
