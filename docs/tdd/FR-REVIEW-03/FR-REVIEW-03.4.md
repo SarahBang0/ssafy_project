@@ -1,5 +1,5 @@
 # FR-REVIEW-03.4 리뷰 요약에 전체 평균
-이슈 #1157 · PR (미정, #1156 01.10 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-03.4」](../../requirements/REVIEW.md) · 커밋 Red 3a14c4c2 / Green 3e5bf735 · 케이스 표 승인 뒤 끝까지 이어서 (01.10과 함께)
+이슈 #1157 · PR #1200 (#1199 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-03.4」](../../requirements/REVIEW.md) · 커밋 Red 3a14c4c2 / Green 3e5bf735 · 케이스 표 승인 뒤 끝까지 이어서 (01.10과 함께)
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-09)
 | 질문 | 대안 | 고른 것 | 이유 |
