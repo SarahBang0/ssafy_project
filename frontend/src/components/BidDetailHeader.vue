@@ -2,12 +2,13 @@
 import UiHeart from '@/components/ui/UiHeart.vue'
 import { computed } from 'vue'
 
-import { formatCollectedAt, formatExactTime } from '@/utils/dateText'
+import { formatExactTime } from '@/utils/dateText'
 import { isWebUrl } from '@/utils/urlText'
 
-// FR-BID-03.8 공고 상세 머리. 07 「공고 상세」 하나를 받아 경로 줄·배지·제목·기준 시각·찜·원문 버튼을 그린다.
+// FR-BID-03.8 공고 상세 머리. 07 「공고 상세」 하나를 받아 경로 줄·배지·제목·찜·원문 버튼을 그린다.
 // 찜은 모양만 그리고 toggle-watch 이벤트만 올린다 (찜 동작은 부모, FR-WATCH-01.7).
-// FR-BID-03.13 디자인 시안 v2 B3(377:4808): 「‹ 전체 공고」 · 칩 줄 · 제목(오른쪽 AI 버튼) · 기관 · 공고번호 · 기준 시각(오른쪽 하트 칸 · 검정 「나라장터 원문」).
+// FR-BID-03.13 디자인 시안 v2 B3(377:4808): 「‹ 전체 공고」 · 칩 줄 · 제목(오른쪽 위 AI 버튼) · 기관 · 공고번호(오른쪽 하트 칸 · 검정 「나라장터 원문」).
+// FR-BID-03.14 (디자이너 검수 12/08): 머리의 기준 시각 글자는 뺀다 (기준 시각은 자격 검사 · 변경 내역 아래 글에 있다).
 // 하트 칸과 원문 버튼의 긴 이름(「찜하기」 · 「보기 (새 탭)」)은 화면 읽기용 글자로 남긴다.
 const props = defineProps({
   bid: { type: Object, required: true },
@@ -27,7 +28,6 @@ const changedText = computed(() => {
   const date = formatExactTime(props.changedAt)
   return date ? `변경됨 ${date.slice(5, 10).replace('.', '/')}` : null
 })
-const collectedText = computed(() => formatCollectedAt(props.bid.collectedAt))
 const isWatched = computed(() => props.watched ?? props.bid.watched)
 const hasSource = computed(() => isWebUrl(props.bid.detailUrl))
 // FR-DATA-10 「사전규격 ○일 먼저 공개」. 번호가 있으면 사전규격 상세 링크, 일수를 모르면 「사전규격 보기」
@@ -115,9 +115,6 @@ const preSpecText = computed(() => {
           <template v-else>{{ bid.demandAgencyName }}</template>
         </p>
         <span class="bid-detail-header__no">공고번호 {{ bid.bidNoticeNo }}</span>
-        <span v-if="collectedText" class="bid-detail-header__collected">
-          {{ collectedText }}
-        </span>
       </div>
 
       <div class="d-flex align-start ga-2 flex-0-0">
@@ -204,10 +201,6 @@ const preSpecText = computed(() => {
 
 .bid-detail-header__agency-link {
   color: inherit;
-}
-
-.bid-detail-header__collected {
-  font-size: var(--fs-meta);
 }
 
 /* 하트 칸: 원문 버튼과 같은 높이의 정사각형 (색은 UiHeart) */

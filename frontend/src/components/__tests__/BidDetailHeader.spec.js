@@ -85,11 +85,11 @@ describe('BidDetailHeader', () => {
     expect(header(null).exists()).toBe(false)
   })
 
-  it('기준 시각 칩은 「12월 3일 10:00 기준」이고 collectedAt이 null이면 없다', () => {
-    expect(mountHeader().find('.bid-detail-header__collected').text()).toBe('12월 3일 10:00 기준')
-    expect(mountHeader({ collectedAt: null }).find('.bid-detail-header__collected').exists()).toBe(
-      false,
-    )
+  // FR-BID-03.14 (디자이너 검수 12/08): 머리의 기준 시각 글자를 뺐다 (자격 검사 · 변경 내역 아래 글에 남는다)
+  it('머리에는 collectedAt이 있어도 기준 시각 글자가 없다', () => {
+    const wrapper = mountHeader()
+    expect(wrapper.find('.bid-detail-header__collected').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('10:00 기준')
   })
 
   it('watched false면 빈 하트·「찜하기」, true면 찬 하트·「찜함」이다', () => {

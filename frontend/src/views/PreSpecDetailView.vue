@@ -140,11 +140,11 @@ const stats = computed(() => {
   ]
 })
 
-// 서버가 파일 이름을 주지 않으면 순번을 붙인다
+// 서버가 파일 이름을 주지 않으면 「사전규격서 1」처럼 순번을 붙인다 (디자이너 검수, FR-BID-03.14)
 const attachments = computed(() =>
   (preSpec.value.attachments ?? [])
     .filter((file) => isWebUrl(file.url))
-    .map((file, index) => ({ url: file.url, name: file.fileName || `첨부 파일 ${index + 1}` })),
+    .map((file, index) => ({ url: file.url, name: file.fileName || `사전규격서 ${index + 1}` })),
 )
 </script>
 

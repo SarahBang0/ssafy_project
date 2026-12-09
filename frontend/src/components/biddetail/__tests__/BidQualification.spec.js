@@ -26,7 +26,7 @@ vi.mock('@/api/qualification', async () => {
 })
 
 let wrapper
-async function mountSection(loggedIn = true) {
+async function mountSection(loggedIn = true, slots = {}) {
   if (loggedIn) {
     useAuthStore().setLogin({ accessToken: 'a', member: { companyName: '(주)한빛소프트' } })
   }
@@ -37,6 +37,7 @@ async function mountSection(loggedIn = true) {
   await router.push('/bids/R1')
   wrapper = mount(BidQualification, {
     props: { bidNo: 'R1' },
+    slots,
     global: { plugins: [router], stubs: { RouterLink: RouterLinkStub } },
   })
   await flushPromises()
@@ -292,5 +293,39 @@ describe('FR-BID-06 우리 회사 자격 검사', () => {
       expect(row.find('th').attributes('role')).toBe('rowheader')
       expect(row.findAll('td').map((td) => td.attributes('role'))).toEqual(['cell', 'cell', 'cell'])
     })
+  })
+})
+
+// FR-BID-03.14: 판정 상자 오른쪽(1:1)에 aside 칸(3줄 요약). aside가 없으면 판정 상자 하나만 줄에 있다.
+describe('FR-BID-03.14 판정 상자 옆 aside 칸', () => {
+  const ASIDE = { aside: '<section data-testid="aside">요약</section>' }
+  const topChildren = () => wrapper.find('[data-testid="qualification-top"]').element.children
+
+  afterEach(() => wrapper?.unmount())
+
+  it('로그인: 판정 상자 바로 다음(같은 줄)에 aside가 있다', async () => {
+    await mountSection(true, ASIDE)
+
+    const children = [...topChildren()]
+    expect(children).toHaveLength(2)
+    expect(children[0].classList).toContain('qualification__box--summary')
+    expect(children[1].dataset.testid).toBe('aside')
+  })
+
+  it('aside가 없으면 판정 상자 하나만 있다 (줄 전체를 쓴다)', async () => {
+    await mountSection(true)
+
+    const children = [...topChildren()]
+    expect(children).toHaveLength(1)
+    expect(children[0].classList).toContain('qualification__box--summary')
+  })
+
+  it('비로그인: 「로그인하면 …」 안내 상자 오른쪽에 aside가 있다', async () => {
+    await mountSection(false, ASIDE)
+
+    const children = [...topChildren()]
+    expect(children).toHaveLength(2)
+    expect(children[0].textContent).toContain('로그인하면 우리 회사가 지원할 수 있는지')
+    expect(children[1].dataset.testid).toBe('aside')
   })
 })

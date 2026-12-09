@@ -63,7 +63,9 @@ describe('FR-PRESPEC-01 사전규격 상세', () => {
     expect(wrapper.find('h1').text()).toBe('2027 스마트 민원 안내 시스템 구축')
     expect(wrapper.text()).toContain('1억 3,200만원')
     expect(wrapper.text()).toContain('계약일부터 180일')
-    expect(wrapper.text()).toContain('첨부 파일 1')
+    // FR-BID-03.14: 이름 없는 첨부는 「사전규격서 n」
+    expect(wrapper.text()).toContain('사전규격서 1')
+    expect(wrapper.text()).not.toContain('첨부 파일 1')
     expect(wrapper.text()).toContain('본공고가 올라오면')
   })
 
