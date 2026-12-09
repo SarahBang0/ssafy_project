@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 import HomeTaskCards from '@/components/home/HomeTaskCards.vue'
+import taskCardsSource from '@/components/home/HomeTaskCards.vue?raw'
 
 // FR-BID-01.13 로그인 메인 할 일 카드.
 // FR-BID-01.18 (디자이너 검수 2차): 카드가 「맞춤 공고 보기 · 입찰 진행 보드 · 커뮤니티 · 우리 회사」 설명 카드에서
@@ -100,14 +101,32 @@ describe('HomeTaskCards 숫자 4칸 (FR-BID-01.13 · 01.18)', () => {
     const w = mountCards(null)
 
     expect(w.findAll('.home-tasks__num')).toHaveLength(0)
-    expect(w.findAll('.home-tasks__go')).toHaveLength(4)
+    // FR-BID-01.21 (C1): 커뮤니티는 큰 화살표 대신 큰 말풍선 아이콘이라 큰 화살표는 3개 (지시로 바뀜)
+    expect(w.findAll('.home-tasks__go')).toHaveLength(3)
     expect(w.findAll('[data-testid^="home-task-"]')).toHaveLength(4)
   })
 
-  it('커뮤니티는 셀 API가 없어 늘 숫자 없는 바로가기다', () => {
+  it('커뮤니티는 셀 API가 없어 늘 숫자 없는 바로가기다 (숫자 자리 말풍선 아이콘, 오른쪽 위 화살표)', () => {
     const w = mountCards([card()])
 
     expect(num(w, 'community').exists()).toBe(false)
-    expect(tile(w, 'community').find('.home-tasks__go').exists()).toBe(true)
+    expect(tile(w, 'community').find('.home-tasks__go').exists()).toBe(false)
+    expect(tile(w, 'community').find('.home-tasks__chat').classes()).toContain('mdi-chat-outline')
+    expect(tile(w, 'community').find('.home-tasks__icon').classes()).toContain(
+      'mdi-arrow-top-right',
+    )
+  })
+})
+
+// FR-BID-01.21 (C1): 4칸 기본 모양이 모두 같다
+describe('HomeTaskCards 기본 상태 (FR-BID-01.21)', () => {
+  it('처음부터 고른 모양인 칸이 없다 (첫 칸만 다르게 하는 규칙이 없고, 4칸 클래스가 같다)', () => {
+    const w = mountCards([card()])
+
+    expect(taskCardsSource).not.toMatch(/first-child|nth-child/)
+    const classes = ['closing', 'prep', 'checklist', 'community'].map((k) =>
+      tile(w, k).classes().join(' '),
+    )
+    expect(new Set(classes).size).toBe(1)
   })
 })
