@@ -4,6 +4,9 @@ WORKDIR /src
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+# 구글 로그인 버튼 (FR-USER-10.7, BUG-1168). 비어 있으면 버튼을 그리지 않는다. 값은 deploy/compose.yml이 넘긴다
+ARG VITE_GOOGLE_CLIENT_ID=
+ENV VITE_GOOGLE_CLIENT_ID=$VITE_GOOGLE_CLIENT_ID
 RUN npm run build
 
 FROM nginx:1.30-alpine
