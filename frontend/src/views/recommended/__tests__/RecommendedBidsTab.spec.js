@@ -1,3 +1,4 @@
+// FR-USER-02.11 (디자인 시안 v2): 빈 · 오류 안내 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { RouterView } from 'vue-router'
@@ -11,7 +12,7 @@ import router from '@/router'
 // FR-MATCH-01.14 맞춤 공고 탭 (체크리스트 1~11, 12는 사람이 본다)
 // 실제 라우터(@/router)로 /recommended…를 열고, getRecommendedBids는 호출마다 테스트가 쥔 deferred를 돌려주는 목이다.
 vi.mock('@/api/auth')
-// 빈 목록 안내(FR-MATCH-01.15)가 부르는 내 조건 API. 값을 정하지 않아 [10]은 「표시할 공고가 없어요」 쪽이다
+// 빈 목록 안내(FR-MATCH-01.15)가 부르는 내 조건 API. 값을 정하지 않아 [10]은 「표시할 공고가 없습니다」 쪽이다
 vi.mock('@/api/companies')
 vi.mock('@/api/recommended')
 
@@ -204,18 +205,18 @@ describe('RecommendedBidsTab (FR-MATCH-01.14)', () => {
     it('[3] 실패하면 RetryNotice가 보이고, 다시 시도는 응답이 올 때까지 막혔다가 성공하면 카드가 보인다', async () => {
       await mountAt('/recommended')
       await fail(0, new ApiError({ code: 'INTERNAL', message: 'x', status: 500 }))
-      expect(wrapper.text()).toContain('공고를 불러오지 못했어요')
+      expect(wrapper.text()).toContain('공고를 불러오지 못했습니다')
 
       await buttonByText('다시 시도').trigger('click')
       await flushPromises()
 
       expect(requests).toHaveLength(2)
-      expect(wrapper.text()).toContain('공고를 불러오지 못했어요')
+      expect(wrapper.text()).toContain('공고를 불러오지 못했습니다')
       expect(buttonByText('다시 시도').attributes('disabled')).toBeDefined()
 
       await answer(1)
 
-      expect(wrapper.text()).not.toContain('공고를 불러오지 못했어요')
+      expect(wrapper.text()).not.toContain('공고를 불러오지 못했습니다')
       expect(cardTitles()).toEqual(['공고 1', '공고 2', '공고 3'])
     })
 
@@ -225,7 +226,7 @@ describe('RecommendedBidsTab (FR-MATCH-01.14)', () => {
       await buttonByText('다시 시도').trigger('click')
       await fail(1, new ApiError({ code: 'INTERNAL', message: 'x', status: 500 }))
 
-      expect(wrapper.text()).toContain('공고를 불러오지 못했어요')
+      expect(wrapper.text()).toContain('공고를 불러오지 못했습니다')
       expect(buttonByText('다시 시도').attributes('disabled')).toBeUndefined()
     })
   })
@@ -371,11 +372,11 @@ describe('RecommendedBidsTab (FR-MATCH-01.14)', () => {
   })
 
   describe('빈 목록', () => {
-    it('[10] totalCount 0이면 「표시할 공고가 없어요」이고 쪽 줄은 없다', async () => {
+    it('[10] totalCount 0이면 「표시할 공고가 없습니다」이고 쪽 줄은 없다', async () => {
       await mountAt('/recommended')
       await answer(0, body({ items: [], totalCount: 0 }))
 
-      expect(wrapper.text()).toContain('표시할 공고가 없어요')
+      expect(wrapper.text()).toContain('표시할 공고가 없습니다')
       expect(wrapper.text()).not.toContain('이 쪽에는 공고가 없습니다')
       expect(hasPagination()).toBe(false)
     })

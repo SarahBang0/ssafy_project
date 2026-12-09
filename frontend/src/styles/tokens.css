@@ -65,6 +65,8 @@
   --chatbot-size: 62px;
   --chatbot-face: 58px;
   --chatbot-edge: 34px;
+  --chat-panel: 672px;
+  --noti-panel: 430px;
   --logo-mark: 26px;
   --menu-gap: 67px;
   --header-end-gap: 19px;
@@ -100,6 +102,42 @@
 
 .ui-card--lg {
   border-radius: var(--radius-lg);
+}
+
+/* 계정 화면(로그인 · 가입 · 비밀번호 찾기 · 새 비밀번호): 회색 바탕 가운데 흰 카드 (시안 v2 377:6555, FR-USER-02.11) */
+.ui-auth {
+  padding: 64px 16px 96px;
+  background: var(--page-bg);
+}
+
+.ui-auth__card.v-card {
+  margin-inline: auto;
+  padding: 36px 38px;
+  background: var(--white);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-float);
+}
+
+.ui-auth__title {
+  font-size: var(--fs-page-title);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.ui-auth__submit.v-btn {
+  height: var(--ctl-h);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-body);
+}
+
+@media (max-width: 599.98px) {
+  .ui-auth {
+    padding: 32px 16px 48px;
+  }
+
+  .ui-auth__card.v-card {
+    padding: 28px 20px;
+  }
 }
 
 /* 굵은 윗선 + 줄 구분 목록 */
@@ -175,6 +213,8 @@
     --chatbot-size: 52px;
     --chatbot-face: 48px;
     --chatbot-edge: 28px;
+    --chat-panel: 560px;
+    --noti-panel: 360px;
     --logo-mark: 22px;
     --menu-gap: 56px;
     --header-end-gap: 16px;

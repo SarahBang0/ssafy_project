@@ -7,7 +7,7 @@ import { serverMessageOr } from '@/utils/serverMessage'
 
 // 비밀번호 찾기 화면 (FR-USER-08.7). 로그인 여부와 상관없이 열린다 (USER-08 정한 것 16번).
 // 검사 문구는 로그인 화면과 같은 글자를 쓰고, 이 화면에서 새로 쓴 문구는 하십시오체다 (2026-12-08).
-const EMAIL_EMPTY = '이메일을 입력해 주세요'
+const EMAIL_EMPTY = '이메일을 입력해 주십시오'
 const EMAIL_INVALID = '이메일 형식이 올바르지 않아요'
 const EMAIL_NOT_REGISTERED = '가입되지 않은 이메일입니다'
 const TRY_LATER = '잠시 후 다시 시도해 주십시오'
@@ -64,9 +64,9 @@ function showFailure(error) {
 </script>
 
 <template>
-  <v-container class="py-8 py-md-16">
-    <v-card max-width="420" class="mx-auto pa-6" variant="outlined">
-      <h1 class="text-h5 font-weight-bold mb-2">비밀번호 찾기</h1>
+  <div class="ui-auth">
+    <v-card max-width="500" variant="flat" class="ui-auth__card">
+      <h1 class="ui-auth__title mb-2">비밀번호 찾기</h1>
 
       <div v-if="sentTo !== null" data-testid="forgot-sent">
         <p role="status" class="text-body-1 font-weight-bold mb-2">
@@ -117,8 +117,7 @@ function showFailure(error) {
           <v-btn
             type="submit"
             block
-            rounded="pill"
-            size="large"
+            class="ui-auth__submit"
             color="grey-darken-4"
             :loading="loading"
             :disabled="loading"
@@ -134,7 +133,7 @@ function showFailure(error) {
         </p>
       </template>
     </v-card>
-  </v-container>
+  </div>
 </template>
 
 <style scoped>

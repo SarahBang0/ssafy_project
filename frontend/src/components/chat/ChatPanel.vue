@@ -174,6 +174,7 @@ watch(
         @keydown.enter.prevent="onEnter"
       />
       <UiButton v-if="chat.pending" variant="primary" class="chat__stop" @click="chat.stop()">
+        <v-icon icon="mdi-send" size="16" class="mr-1" aria-hidden="true" />
         답변 중지
       </UiButton>
       <UiButton
@@ -183,6 +184,7 @@ watch(
         class="chat__send"
         :disabled="!canAsk || !draft.trim()"
       >
+        <v-icon icon="mdi-send" size="16" class="mr-1" aria-hidden="true" />
         보내기
       </UiButton>
     </form>
@@ -193,31 +195,32 @@ watch(
 .chat {
   display: flex;
   flex-direction: column;
-  width: min(560px, calc(100vw - 24px));
-  height: min(560px, calc(100dvh - 120px));
+  /* 디자인 시안 v2 A3 377:3874 (FR-USER-02.11): 1920 프레임 672 정사각, 떠 있는 창은 테두리 없이 그림자 */
+  width: min(var(--chat-panel), calc(100vw - 24px));
+  height: min(var(--chat-panel), calc(100dvh - 120px));
   overflow: hidden;
-  border: 1px solid var(--ink);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   background: var(--white);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+  box-shadow: var(--shadow-float);
 }
 
 .chat__head {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 12px 10px 16px;
+  padding: 12px 14px 12px 20px;
   border-bottom: 1px solid var(--line);
 }
 
 .chat__title {
-  font-size: 0.9375rem;
+  font-size: var(--fs-card-title);
+  font-weight: 700;
 }
 
 .chat__target {
-  padding: 10px 16px;
+  padding: 14px 20px;
   background: var(--bg);
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
 }
 
 .chat__target-label,
@@ -227,7 +230,8 @@ watch(
 
 .chat__target-title {
   min-width: 0;
-  font-size: 0.8125rem;
+  margin: 2px 0;
+  font-size: var(--fs-body);
   font-weight: 700;
   overflow-wrap: anywhere;
 }
@@ -244,22 +248,23 @@ watch(
   gap: 12px;
   min-height: 0;
   overflow-y: auto;
-  padding: 16px;
+  padding: 18px 20px;
 }
 
 .chat__guide {
   margin: auto;
   color: var(--sub);
-  font-size: 0.8125rem;
+  font-size: var(--fs-small);
   text-align: center;
 }
 
 .chat__bubble {
-  max-width: 330px;
-  padding: 10px 12px;
+  max-width: min(400px, 85%);
+  padding: 12px 14px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  font-size: 0.8125rem;
+  background: var(--white);
+  font-size: var(--fs-body);
   overflow-wrap: anywhere;
 }
 
@@ -270,12 +275,14 @@ watch(
 .chat__bubble--ai {
   align-self: flex-start;
   border-color: var(--line);
-  background: var(--bg2);
+  box-shadow: var(--shadow-card);
 }
 
-/* 답변 중 표시는 대화 맨 아래(입력창 바로 위)에 둔다 */
+/* 답변 중 표시는 대화 맨 아래(입력창 바로 위)에 둔다. 시안 A4: 회색 바탕 */
 .chat__pending {
   margin-top: auto;
+  background: var(--bg);
+  box-shadow: none;
 }
 
 .chat__text {
@@ -292,7 +299,7 @@ watch(
   border: 1px dashed var(--danger);
   border-radius: var(--radius-md);
   color: var(--danger);
-  font-size: 0.8125rem;
+  font-size: var(--fs-small);
 }
 
 .chat__failed-text {
@@ -303,7 +310,7 @@ watch(
 .chat__source {
   margin-top: 6px;
   color: var(--sub);
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
 }
 
 .chat__dots i {
@@ -347,7 +354,7 @@ watch(
   flex: 0 0 auto;
   gap: 6px;
   overflow-x: auto;
-  padding: 4px 16px 8px;
+  padding: 4px 20px 8px;
   list-style: none;
   scrollbar-width: thin;
 }
@@ -357,24 +364,30 @@ watch(
   border-radius: var(--radius-sm);
   background: var(--accent-soft);
   color: var(--accent-strong);
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   white-space: nowrap;
 }
 
 .chat__form {
   display: flex;
   gap: 8px;
-  padding: 12px 16px;
+  padding: 12px 20px 14px;
   border-top: 1px solid var(--line);
 }
 
 .chat__input {
   flex: 1;
   min-width: 0;
-  padding: 8px 12px;
+  height: var(--ctl-h);
+  padding: 0 14px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  font-size: 0.8125rem;
+  font-size: var(--fs-body);
+}
+
+.chat__send,
+.chat__stop {
+  height: var(--ctl-h);
 }
 
 .chat__input::placeholder {

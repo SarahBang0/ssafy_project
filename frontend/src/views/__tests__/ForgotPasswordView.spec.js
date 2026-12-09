@@ -1,3 +1,4 @@
+// FR-USER-02.11 (디자인 시안 v2): 계정 화면 문구를 하십시오체로 바꿔(…요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -68,8 +69,8 @@ describe('ForgotPasswordView (FR-USER-08.7)', () => {
   })
 
   it.each([
-    ['', '이메일을 입력해 주세요'],
-    ['   ', '이메일을 입력해 주세요'],
+    ['', '이메일을 입력해 주십시오'],
+    ['   ', '이메일을 입력해 주십시오'],
     ['abc', '이메일 형식이 올바르지 않아요'],
     ['a@b@c', '이메일 형식이 올바르지 않아요'],
   ])('이메일 %j → 칸 아래 「%s」, 요청 없음, 칸에 포커스', async (value, message) => {
@@ -156,7 +157,7 @@ describe('ForgotPasswordView (FR-USER-08.7)', () => {
 
   it.each([
     ['TOO_MANY_REQUESTS', 429, '잠시 후 다시 요청해 주세요'],
-    ['MAIL_SEND_FAILED', 503, '메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요'],
+    ['MAIL_SEND_FAILED', 503, '메일을 보내지 못했어요. 잠시 후 다시 시도해 주십시오'],
     ['INVALID_INPUT', 400, '이메일 형식이 올바르지 않아요'],
   ])('%s(%i) → 서버 message를 폼 오류 줄(role=alert)에 그대로', async (code, status, message) => {
     vi.mocked(requestPasswordReset).mockRejectedValue(apiError(code, status, message))

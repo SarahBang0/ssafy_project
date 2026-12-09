@@ -1,3 +1,4 @@
+// FR-USER-02.11 (디자인 시안 v2): 빈 · 오류 안내 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
@@ -11,7 +12,7 @@ vi.mock('@/api/home')
 
 // FR-BID-01.11 홈 API 연결. 07 홈 응답 모양의 목 데이터. getHome은 목이고 응답 시점은 테스트가 정한다.
 
-const ERROR_TEXT = '공고를 불러오지 못했어요'
+const ERROR_TEXT = '공고를 불러오지 못했습니다'
 const RETRY_TEXT = '다시 시도'
 const PILL_TEXT = '12월 3일 10:00 기준 · 오늘 올라온 공고 48건'
 
@@ -139,7 +140,7 @@ describe('HomeView (FR-BID-01.11)', () => {
     ['INTERNAL_ERROR(500)', apiError('INTERNAL_ERROR', 500)],
     ['NETWORK_ERROR', apiError('NETWORK_ERROR', undefined)],
   ])(
-    '[5] %s로 실패하면 「공고를 불러오지 못했어요」와 「다시 시도」가 보이고 알약은 없다',
+    '[5] %s로 실패하면 「공고를 불러오지 못했습니다」와 「다시 시도」가 보이고 알약은 없다',
     async (_name, err) => {
       vi.mocked(getHome).mockRejectedValue(err)
 

@@ -1,3 +1,4 @@
+// FR-USER-02.11 (디자인 시안 v2): 빈 · 오류 안내 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -10,7 +11,7 @@ import SearchResultList from '@/components/SearchResultList.vue'
 // 「등록공고」 칩이 없어져 [3]의 칩 목록이 빈 배열, 빈·쪽 초과·로딩 문구는 하십시오체. 개수·순서·이벤트 기대값은 그대로다.
 
 const NOW = new Date('2026-12-03T10:00:00+09:00')
-const ERROR_TEXT = '공고를 불러오지 못했어요'
+const ERROR_TEXT = '공고를 불러오지 못했습니다'
 const RETRY_TEXT = '다시 시도'
 const EMPTY_TEXT = '조건에 맞는 공고가 없습니다'
 const PAST_END_TEXT = '이 쪽에는 공고가 없습니다'

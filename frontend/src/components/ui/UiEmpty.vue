@@ -20,6 +20,7 @@ defineProps({
 
 .ui-empty__message {
   margin-bottom: 16px;
+  font-size: var(--fs-body);
   color: var(--sub);
 }
 </style>

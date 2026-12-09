@@ -1,3 +1,4 @@
+// FR-USER-02.11 (디자인 시안 v2): 빈 · 오류 안내 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 // FR-MATCH-01.26(12/08): 맞춤 공고가 카드에서 줄로 바뀌어 .bid-card → .bid-row (선택자만 고침)
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
@@ -99,7 +100,7 @@ describe('RecommendedBidsTab 빈 목록 안내 (FR-MATCH-01.15)', () => {
     await mountAt('/recommended')
 
     expect(getConditions).toHaveBeenCalledTimes(1)
-    expect(wrapper.text()).toContain('조건을 저장하면 맞춤 공고가 보여요')
+    expect(wrapper.text()).toContain('조건을 저장하면 맞춤 공고가 보입니다')
     expect(wrapper.find('.v-pagination').exists()).toBe(false)
   })
 
@@ -119,30 +120,30 @@ describe('RecommendedBidsTab 빈 목록 안내 (FR-MATCH-01.15)', () => {
     vi.mocked(getConditions).mockResolvedValue(EMPTY_CONDITIONS)
     responses = [list(), list()]
     await mountAt('/recommended')
-    expect(wrapper.text()).toContain('조건을 저장하면 맞춤 공고가 보여요')
+    expect(wrapper.text()).toContain('조건을 저장하면 맞춤 공고가 보입니다')
 
     await goTo('/recommended?sort=closeAt')
 
     expect(getConditions).toHaveBeenCalledTimes(1)
-    expect(wrapper.text()).toContain('조건을 저장하면 맞춤 공고가 보여요')
+    expect(wrapper.text()).toContain('조건을 저장하면 맞춤 공고가 보입니다')
   })
 
-  it('[8] 틀의 조건 응답이 늦으면 목록이 바뀌어도 「확인하는 중이에요」이고, 응답이 오면 판정한다', async () => {
+  it('[8] 틀의 조건 응답이 늦으면 목록이 바뀌어도 「확인하는 중입니다」이고, 응답이 오면 판정한다', async () => {
     const late = deferred()
     vi.mocked(getConditions).mockReturnValueOnce(late.promise)
     responses = [list(), list()]
     await mountAt('/recommended')
-    expect(wrapper.text()).toContain('확인하는 중이에요')
+    expect(wrapper.text()).toContain('확인하는 중입니다')
 
     await goTo('/recommended?sort=price')
-    expect(wrapper.text()).toContain('확인하는 중이에요')
+    expect(wrapper.text()).toContain('확인하는 중입니다')
 
     late.resolve(SAVED_CONDITIONS)
     await flushPromises()
 
     expect(getConditions).toHaveBeenCalledTimes(1)
-    expect(wrapper.text()).toContain('조건에 맞는 공고가 없어요')
-    expect(wrapper.text()).not.toContain('확인하는 중이에요')
+    expect(wrapper.text()).toContain('조건에 맞는 공고가 없습니다')
+    expect(wrapper.text()).not.toContain('확인하는 중입니다')
   })
 
   it('[8] 빈 목록에서 목록이 있는 쪽으로 바뀌면 안내가 사라지고 늦게 온 조건 응답도 보이지 않는다', async () => {
@@ -157,7 +158,7 @@ describe('RecommendedBidsTab 빈 목록 안내 (FR-MATCH-01.15)', () => {
 
     expect(getConditions).toHaveBeenCalledTimes(1)
     expect(wrapper.findAll('.bid-row')).toHaveLength(1)
-    expect(wrapper.text()).not.toContain('조건을 저장하면 맞춤 공고가 보여요')
-    expect(wrapper.text()).not.toContain('확인하는 중이에요')
+    expect(wrapper.text()).not.toContain('조건을 저장하면 맞춤 공고가 보입니다')
+    expect(wrapper.text()).not.toContain('확인하는 중입니다')
   })
 })

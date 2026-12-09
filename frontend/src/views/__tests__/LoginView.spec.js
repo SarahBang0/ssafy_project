@@ -1,3 +1,4 @@
+// FR-USER-02.11 (디자인 시안 v2): 계정 화면 문구를 하십시오체로 바꿔(…요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -62,7 +63,8 @@ const passwordInput = () => field('비밀번호')
 const submitButton = () => wrapper.find('button[type="submit"]')
 const alerts = () => wrapper.findAll('[role="alert"]')
 // 가입 링크 (08.7에서 비밀번호 찾기 링크가 앞에 더해져 첫 a가 아니다)
-const signupLink = () => wrapper.findAll('a').find((a) => a.text() === '회원가입')
+// FR-USER-02.11 (디자인 시안 v2): 가입 링크 글자가 「회원가입」에서 「회사 등록하고 가입하기」로, 앞 문구가 「회사 대표이십니까?」로 바뀜. 이동 확인은 그대로다
+const signupLink = () => wrapper.findAll('a').find((a) => a.text() === '회사 등록하고 가입하기')
 
 async function fill(email, password) {
   await emailInput().setValue(email)
@@ -86,31 +88,31 @@ describe('LoginView 화면 (FR-USER-02.9)', () => {
     await mountAt()
 
     expect(wrapper.find('h1').text()).toBe('로그인')
-    expect(wrapper.text()).toContain('로그인하면 보던 화면으로 돌아가요')
+    expect(wrapper.text()).toContain('로그인하면 보던 화면으로 돌아갑니다')
     expect(emailInput().attributes('placeholder')).toBe('name@company.com')
     expect(passwordInput().attributes('placeholder')).toBe('비밀번호')
     expect(passwordInput().attributes('type')).toBe('password')
     expect(submitButton().text()).toBe('로그인')
-    expect(wrapper.text()).toContain('아직 계정이 없나요?')
-    expect(signupLink().text()).toBe('회원가입')
+    expect(wrapper.text()).toContain('회사 대표이십니까?')
+    expect(signupLink().text()).toBe('회사 등록하고 가입하기')
   })
 
   it('[1] 열자마자 오류·다시 로그인 안내는 보이지 않는다', async () => {
     await mountAt()
 
     expect(alerts()).toHaveLength(0)
-    expect(wrapper.text()).not.toContain('다시 로그인해 주세요')
+    expect(wrapper.text()).not.toContain('다시 로그인해 주십시오')
     expect(login).not.toHaveBeenCalled()
   })
 })
 
 describe('LoginView 사전 검사 (정한 것·체크리스트 3)', () => {
-  it('[3] 이메일 빈 값 → 「이메일을 입력해 주세요」, 요청 없음, 이메일 칸 포커스', async () => {
+  it('[3] 이메일 빈 값 → 「이메일을 입력해 주십시오」, 요청 없음, 이메일 칸 포커스', async () => {
     await mountAt()
     await passwordInput().setValue('pw')
     await submit()
 
-    expect(wrapper.text()).toContain('이메일을 입력해 주세요')
+    expect(wrapper.text()).toContain('이메일을 입력해 주십시오')
     expect(login).not.toHaveBeenCalled()
     expect(document.activeElement).toBe(emailInput().element)
   })
@@ -124,7 +126,7 @@ describe('LoginView 사전 검사 (정한 것·체크리스트 3)', () => {
 
     expect(emailInput().attributes('aria-invalid')).toBe('true')
     const describedBy = emailInput().attributes('aria-describedby')
-    expect(wrapper.find(`#${describedBy}`).text()).toBe('이메일을 입력해 주세요')
+    expect(wrapper.find(`#${describedBy}`).text()).toBe('이메일을 입력해 주십시오')
     expect(passwordInput().attributes('aria-invalid')).not.toBe('true')
     expect(passwordInput().attributes('aria-describedby') ?? '').not.toContain(
       'login-password-error',
@@ -136,7 +138,7 @@ describe('LoginView 사전 검사 (정한 것·체크리스트 3)', () => {
     await fill('   ', 'pw')
     await submit()
 
-    expect(wrapper.text()).toContain('이메일을 입력해 주세요')
+    expect(wrapper.text()).toContain('이메일을 입력해 주십시오')
     expect(login).not.toHaveBeenCalled()
   })
 
@@ -153,12 +155,12 @@ describe('LoginView 사전 검사 (정한 것·체크리스트 3)', () => {
     },
   )
 
-  it('[3] 비밀번호 빈 값 → 「비밀번호를 입력해 주세요」, 비밀번호 칸 포커스', async () => {
+  it('[3] 비밀번호 빈 값 → 「비밀번호를 입력해 주십시오」, 비밀번호 칸 포커스', async () => {
     await mountAt()
     await emailInput().setValue('a@b.com')
     await submit()
 
-    expect(wrapper.text()).toContain('비밀번호를 입력해 주세요')
+    expect(wrapper.text()).toContain('비밀번호를 입력해 주십시오')
     expect(login).not.toHaveBeenCalled()
     expect(document.activeElement).toBe(passwordInput().element)
   })
@@ -167,8 +169,8 @@ describe('LoginView 사전 검사 (정한 것·체크리스트 3)', () => {
     await mountAt()
     await submit()
 
-    expect(wrapper.text()).toContain('이메일을 입력해 주세요')
-    expect(wrapper.text()).toContain('비밀번호를 입력해 주세요')
+    expect(wrapper.text()).toContain('이메일을 입력해 주십시오')
+    expect(wrapper.text()).toContain('비밀번호를 입력해 주십시오')
     expect(document.activeElement).toBe(emailInput().element)
   })
 
@@ -177,11 +179,11 @@ describe('LoginView 사전 검사 (정한 것·체크리스트 3)', () => {
     await submit()
 
     await emailInput().setValue('a')
-    expect(wrapper.text()).not.toContain('이메일을 입력해 주세요')
-    expect(wrapper.text()).toContain('비밀번호를 입력해 주세요')
+    expect(wrapper.text()).not.toContain('이메일을 입력해 주십시오')
+    expect(wrapper.text()).toContain('비밀번호를 입력해 주십시오')
 
     await passwordInput().setValue('p')
-    expect(wrapper.text()).not.toContain('비밀번호를 입력해 주세요')
+    expect(wrapper.text()).not.toContain('비밀번호를 입력해 주십시오')
   })
 
   it('[3] 공백만 있는 비밀번호는 빈 값이 아니라 그대로 보낸다', async () => {
@@ -288,17 +290,20 @@ describe('LoginView 실패 (체크리스트 6~8)', () => {
     ['403', apiError('FORBIDDEN', 403)],
     ['UNKNOWN_ERROR', apiError('UNKNOWN_ERROR', 502)],
     ['ApiError가 아닌 오류', new Error('이상한 오류')],
-  ])('[8] %s이면 「잠시 후 다시 시도해 주세요」(role=alert), 입력 그대로', async (_name, error) => {
-    await mountAt()
-    vi.mocked(login).mockRejectedValue(error)
-    await fill('a@b.com', 'pw')
-    await submit()
+  ])(
+    '[8] %s이면 「잠시 후 다시 시도해 주십시오」(role=alert), 입력 그대로',
+    async (_name, error) => {
+      await mountAt()
+      vi.mocked(login).mockRejectedValue(error)
+      await fill('a@b.com', 'pw')
+      await submit()
 
-    expect(alerts()).toHaveLength(1)
-    expect(alerts()[0].text()).toBe('잠시 후 다시 시도해 주세요')
-    expect(emailInput().element.value).toBe('a@b.com')
-    expect(passwordInput().element.value).toBe('pw')
-  })
+      expect(alerts()).toHaveLength(1)
+      expect(alerts()[0].text()).toBe('잠시 후 다시 시도해 주십시오')
+      expect(emailInput().element.value).toBe('a@b.com')
+      expect(passwordInput().element.value).toBe('pw')
+    },
+  )
 })
 
 describe('LoginView 요청 중 (체크리스트 9)', () => {
@@ -369,7 +374,7 @@ describe('LoginView 다시 로그인 안내 (체크리스트 10)', () => {
     useAuthStore().sessionExpired = true
     await mountAt()
 
-    expect(wrapper.text()).toContain('다시 로그인해 주세요')
+    expect(wrapper.text()).toContain('다시 로그인해 주십시오')
     expect(useAuthStore().sessionExpired).toBe(false)
   })
 
@@ -377,7 +382,7 @@ describe('LoginView 다시 로그인 안내 (체크리스트 10)', () => {
     useAuthStore().sessionExpired = false
     await mountAt()
 
-    expect(wrapper.text()).not.toContain('다시 로그인해 주세요')
+    expect(wrapper.text()).not.toContain('다시 로그인해 주십시오')
   })
 
   it('[10] 스토어를 되돌려도 안내는 그 화면에 그대로 남는다 (지역 상태)', async () => {
@@ -385,7 +390,7 @@ describe('LoginView 다시 로그인 안내 (체크리스트 10)', () => {
     await mountAt()
     await flushPromises()
 
-    expect(wrapper.text()).toContain('다시 로그인해 주세요')
+    expect(wrapper.text()).toContain('다시 로그인해 주십시오')
   })
 })
 

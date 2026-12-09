@@ -1,3 +1,4 @@
+// FR-USER-02.11 (디자인 시안 v2): 빈 · 오류 안내 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { RouterView } from 'vue-router'
@@ -397,8 +398,8 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
       await answer(0, body({ items: [], totalCount: 0 }))
 
       expect(getConditions).toHaveBeenCalledTimes(1)
-      expect(wrapper.text()).toContain('조건에 맞는 사전규격이 없어요')
-      expect(wrapper.text()).toContain('관심 키워드를 넓혀 보세요')
+      expect(wrapper.text()).toContain('조건에 맞는 사전규격이 없습니다')
+      expect(wrapper.text()).toContain('관심 키워드를 넓혀 보십시오')
       expect(hasPagination()).toBe(false)
     })
 
@@ -419,7 +420,7 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
       await answer(1, body({ items: [], totalCount: 0, page: 2 }))
 
       expect(getConditions).toHaveBeenCalledTimes(1)
-      expect(wrapper.text()).toContain('조건을 저장하면 맞춤 사전규격이 보여요')
+      expect(wrapper.text()).toContain('조건을 저장하면 맞춤 사전규격이 보입니다')
     })
   })
 
