@@ -86,3 +86,62 @@ describe('BidAiSummary (FR-BID-03.14)', () => {
     expect(box().text()).not.toContain('첫 번째 공고')
   })
 })
+
+describe('FR-AI-02.6 3줄 요약 「이름 · 내용」의 이름 굵게', () => {
+  const show = async (lines) => {
+    vi.mocked(getBidSummary).mockResolvedValue(body({ lines, madeAt: null }))
+    await mountBox()
+  }
+  const items = () => box().findAll('li')
+  const bold = (index) => items()[index].find('strong')
+
+  it('[1] 첫 「 · 」 앞이 8자 이하면 앞만 굵게, 「 · 」와 뒤는 보통 굵기', async () => {
+    await show(['자격 · 서울 소재 소프트웨어사업자', '평가 방식 · 협상에 의한 계약'])
+
+    expect(bold(0).text()).toBe('자격')
+    expect(bold(0).classes()).toContain('bid-ai-summary__name')
+    expect(items()[0].text()).toBe('1자격 · 서울 소재 소프트웨어사업자')
+    expect(items()[0].findAll('strong')).toHaveLength(1)
+    expect(bold(1).text()).toBe('평가 방식')
+  })
+
+  it.each([
+    ['정확히 8자', '가나다라마바사아 · 내용', '가나다라마바사아'],
+    ['영문 · 숫자', 'D-3 · 마감 12/12 18:00', 'D-3'],
+    ['이모지도 1자', '📌가나다라마바사 · 내용', '📌가나다라마바사'],
+    ['앞뒤 공백은 빼고 센다', '  일정  · 12/12 마감  ', '일정'],
+  ])('[1][4] %s', async (_, line, name) => {
+    await show([line])
+
+    expect(bold(0).text()).toBe(name)
+  })
+
+  it.each([
+    ['「 · 」 없음', '민원 안내 챗봇을 만드는 사업입니다'],
+    ['앞이 9자', '가나다라마바사아자 · 내용'],
+    ['앞이 빔', ' · 내용만 있습니다'],
+    ['뒤가 빔', '자격 · '],
+    ['띄어 쓰지 않은 가운뎃점', '자격·서울 소재'],
+    ['한쪽만 띄운 가운뎃점', '자격 ·서울 소재'],
+  ])('[2] %s이면 줄 전체가 보통 굵기', async (_, line) => {
+    await show([line])
+
+    expect(items()[0].find('strong').exists()).toBe(false)
+    expect(items()[0].text()).toBe(`1${line.trim()}`)
+  })
+
+  it('[3] 둘째 「 · 」부터는 내용 글자 그대로', async () => {
+    await show(['금액 · 추정가격 14억 · 배정예산 15억'])
+
+    expect(bold(0).text()).toBe('금액')
+    expect(items()[0].findAll('strong')).toHaveLength(1)
+    expect(items()[0].text()).toBe('1금액 · 추정가격 14억 · 배정예산 15억')
+  })
+
+  it('[5] 줄마다 따로 정하고, 줄 번호 · 줄 수는 그대로', async () => {
+    await show(['자격 · 서울', '협상 계약입니다', '일정 · 12/12 마감'])
+
+    expect(items().map((li) => li.find('.bid-ai-summary__num').text())).toEqual(['1', '2', '3'])
+    expect(items().map((li) => li.find('strong').exists())).toEqual([true, false, true])
+  })
+})
