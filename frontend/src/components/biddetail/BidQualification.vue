@@ -313,6 +313,7 @@ function pickTitle(row) {
             v-if="aiPending"
             role="row"
             class="qualification__row qualification__row--pending"
+            :class="{ 'qualification__row--pick': canPick }"
             data-testid="qualification-ai-pending"
           >
             <td v-if="canPick" role="cell" class="qualification__pick"></td>
