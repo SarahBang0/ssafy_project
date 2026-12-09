@@ -37,6 +37,7 @@ public class RecommendedBidReader {
     return new RecommendedBidResult(
         mapper.count(
             now, negotiationCode, excludeWords, budgetMin, budgetMax, includeWords, categories),
+        0,
         mapper.find(
             now,
             negotiationCode,

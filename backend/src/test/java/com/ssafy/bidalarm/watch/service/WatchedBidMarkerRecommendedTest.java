@@ -39,7 +39,7 @@ class WatchedBidMarkerRecommendedTest {
   }
 
   private RecommendedBidResponse response(List<RecommendedBidSummary> items) {
-    return new RecommendedBidResponse(items, 2, 10, 25, COLLECTED_AT);
+    return new RecommendedBidResponse(items, 2, 10, 25, 0, COLLECTED_AT);
   }
 
   @Test
