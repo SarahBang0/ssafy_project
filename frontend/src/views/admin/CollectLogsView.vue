@@ -266,6 +266,11 @@ const rows = computed(() => items.value.map(row))
   vertical-align: middle;
 }
 
+/* 칸 이름은 한 줄로 (1280에서 「신규」 · 「변경」 · 「실패」가 한 글자씩 꺾였다) */
+.collect-logs__table th {
+  white-space: nowrap;
+}
+
 .collect-logs__num {
   text-align: right !important;
 }
