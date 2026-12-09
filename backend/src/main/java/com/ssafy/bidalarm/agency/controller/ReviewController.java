@@ -77,7 +77,7 @@ public class ReviewController {
       summary = "전체 리뷰 목록 (기관 가리지 않고 최신순·별점순)",
       description =
           "기관 리뷰 탭. 로그인 없이 열린다. 한 줄은 글 전문 대신 summaryLine(공백 정리, 60자 넘으면 …)과 기관 코드·이름을 준다."
-              + " sort는 latest(기본)·rating, page 1 이상, size 1~100(기본 20). 한 건 조회 GET /api/reviews/{reviewId}는 없다.",
+              + " sort는 latest(기본)·rating·rating_asc(별점 낮은순), q는 기관명 검색(앞뒤 공백 제거, 대소문자 무시, 100자 이하), page 1 이상, size 1~100(기본 20). 한 건 조회 GET /api/reviews/{reviewId}는 없다.",
       responses = {
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
             responseCode = "200",
@@ -88,7 +88,7 @@ public class ReviewController {
                     examples = @ExampleObject(name = "목록", value = LIST_EXAMPLE))),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
             responseCode = "400",
-            description = "sort·page·size가 틀림",
+            description = "sort·page·size·q가 틀림",
             content =
                 @Content(
                     mediaType = "application/json",
