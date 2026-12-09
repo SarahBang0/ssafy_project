@@ -17,7 +17,8 @@ const ME = {
   companyId: 10,
   companyName: '테스트(주)',
 }
-const RULE = '비밀번호는 8~64자, 영문과 숫자를 포함해야 해요'
+// FR-MYPAGE-01.17: 화면 글이 하십시오체로 바뀌어 기대 글자를 고침
+const RULE = '비밀번호는 8~64자, 영문과 숫자를 포함해야 합니다'
 const MISMATCH = '비밀번호가 서로 달라요'
 const CURRENT_EMPTY = '현재 비밀번호를 입력해 주십시오'
 const CURRENT_WRONG = '현재 비밀번호가 맞지 않습니다'

@@ -282,7 +282,8 @@ describe('FR-BOARD-01.9 글쓰기 화면', () => {
     await type('post-title', ' ') // 공백만 쳐도 채운 것이다
     await cancelButton().trigger('click')
     await vi.waitFor(() => expect(isOpen()).toBe(true))
-    expect(dialog().textContent).toContain('쓰던 내용이 사라져요')
+    // FR-MYPAGE-01.17: 하십시오체로 바뀌어 기대 글자를 고침
+    expect(dialog().textContent).toContain('쓰던 내용이 사라집니다')
 
     dialogButton('취소').click()
     await flushPromises()

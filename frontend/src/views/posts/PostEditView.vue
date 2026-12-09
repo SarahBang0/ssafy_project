@@ -164,7 +164,7 @@ function leave() {
 
     <ConfirmDialog
       v-model="confirmingCancel"
-      title="쓰던 내용이 사라져요"
+      title="쓰던 내용이 사라집니다"
       message="나가면 지금까지 쓴 내용을 되찾을 수 없습니다"
       @confirm="leave"
     />

@@ -11,7 +11,8 @@ import ResetPasswordView from '@/views/ResetPasswordView.vue'
 vi.mock('@/api/auth')
 
 const apiError = (code, status, message = '서버 메시지') => new ApiError({ code, message, status })
-const RULE = '비밀번호는 8~64자, 영문과 숫자를 포함해야 해요'
+// FR-MYPAGE-01.17: 화면 글이 하십시오체로 바뀌어 기대 글자를 고침
+const RULE = '비밀번호는 8~64자, 영문과 숫자를 포함해야 합니다'
 const LINK_INVALID = '링크가 만료되었거나 이미 사용됐습니다'
 const member = {
   id: 1,
