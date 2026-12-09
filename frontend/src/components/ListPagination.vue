@@ -2,7 +2,8 @@
 import { computed } from 'vue'
 import { useDisplay } from 'vuetify'
 
-// FR-BID-02.15 공통 페이지 컴포넌트. 검색·맞춤·찜 목록이 함께 쓴다 (BID.md 정한 것 31번).
+// FR-BID-02.15 공통 페이지 컴포넌트. 모양은 디자인 시안 v2 쪽 번호 377:4364 (FR-BID-02.23): 테두리 칸, 지금 쪽은 검정 채움, 앞뒤는 ‹ ›.
+// 검색·맞춤·찜 목록이 함께 쓴다 (BID.md 정한 것 31번).
 const props = defineProps({
   // 현재 쪽 (1부터)
   page: { type: Number, required: true },
@@ -38,22 +39,19 @@ const totalVisible = computed(() => (xs.value ? SMALL_VISIBLE : WIDE_VISIBLE))
     <template #prev="{ onClick, disabled }">
       <v-btn
         variant="outlined"
-        rounded="0"
-        size="small"
-        height="40"
         min-width="0"
-        class="px-3"
+        class="list-pagination__btn"
+        icon="mdi-chevron-left"
+        aria-label="이전 쪽"
         :disabled="disabled"
         @click="onClick"
-      >
-        이전
-      </v-btn>
+      />
     </template>
 
     <template #item="{ isActive, page: itemPage, props: itemProps }">
       <v-sheet
         v-if="itemProps.ellipsis"
-        height="40"
+        height="36"
         color="transparent"
         class="d-flex align-center justify-center px-1"
       >
@@ -62,8 +60,8 @@ const totalVisible = computed(() => (xs.value ? SMALL_VISIBLE : WIDE_VISIBLE))
       <v-btn
         v-else
         v-bind="itemProps"
-        rounded="0"
-        size="small"
+        min-width="0"
+        class="list-pagination__btn"
         :variant="isActive ? 'flat' : 'outlined'"
         :color="isActive ? 'grey-darken-4' : undefined"
       >
@@ -74,16 +72,25 @@ const totalVisible = computed(() => (xs.value ? SMALL_VISIBLE : WIDE_VISIBLE))
     <template #next="{ onClick, disabled }">
       <v-btn
         variant="outlined"
-        rounded="0"
-        size="small"
-        height="40"
         min-width="0"
-        class="px-3"
+        class="list-pagination__btn"
+        icon="mdi-chevron-right"
+        aria-label="다음 쪽"
         :disabled="disabled"
         @click="onClick"
-      >
-        다음
-      </v-btn>
+      />
     </template>
   </v-pagination>
 </template>
+
+<style scoped>
+.list-pagination__btn {
+  width: var(--page-btn) !important;
+  min-width: 0 !important;
+  height: var(--page-btn) !important;
+  padding: 0;
+  border-color: var(--border);
+  border-radius: 5px;
+  font-size: var(--fs-small);
+}
+</style>

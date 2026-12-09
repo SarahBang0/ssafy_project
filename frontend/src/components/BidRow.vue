@@ -7,7 +7,8 @@ import UiDday from '@/components/ui/UiDday.vue'
 import { formatDeadline } from '@/utils/dateText'
 import { formatPrice } from '@/utils/moneyText'
 
-// 공고 한 줄 (확정 시안 B1 · B2, FR-BID-02.22). 07 BidSummary 하나를 그린다. BidCard와 같은 값 · 이벤트를 받는다.
+// 공고 한 줄 (확정 시안 B1 · B2, FR-BID-02.22 · 디자인 시안 v2 377:4126 · 377:4609, FR-BID-02.23).
+// v2: 맞춤 점수가 있으면 왼쪽은 「n개 일치」만 두고 D-day는 가운데 칩 줄 맨 앞으로 간다 (B2). 점수는 100점이 아니라 일치 수 그대로다. 07 BidSummary 하나를 그린다. BidCard와 같은 값 · 이벤트를 받는다.
 // 왼쪽 D-day(맞춤이면 위에 「n개 일치」), 가운데 대분류 · 협상 · 「변경됨」 · 제목 · 기관 · 공고번호, 오른쪽 금액 · 마감 · 하트.
 // 「등록공고」(noticeKind) 배지는 없고 찜은 하트 아이콘 하나다 (D-94 4절).
 // 시안의 대분류 칩은 07 BidSummary에 분류 필드가 없어 그리지 않는다 (서버 값이 생기면 이 자리에 넣는다).
@@ -27,6 +28,7 @@ const props = defineProps({
 
 const emit = defineEmits(['toggle-watch'])
 
+const hasScore = computed(() => props.score >= 1)
 const isWatched = computed(() => props.watched ?? props.bid.watched)
 const deadline = computed(() => formatDeadline(props.bid.closeAt, props.now))
 // 「추정가격 1억 2,000만원」 → 이름(작은 글자)과 금액(굵게)으로 나눈다. 「금액 미공개」는 이름이 없다.
@@ -42,15 +44,19 @@ const price = computed(() => {
 <template>
   <article class="bid-row">
     <div class="bid-row__left">
-      <p v-if="score >= 1" class="bid-row__score">
+      <p v-if="hasScore" class="bid-row__score">
         <strong class="bid-row__score-num">{{ score }}</strong
         >개 일치
       </p>
-      <UiDday :close-at="bid.closeAt" :now="now" />
+      <UiDday v-else :close-at="bid.closeAt" :now="now" class="bid-row__dday" />
     </div>
 
     <div class="bid-row__main">
-      <div v-if="bid.isNegotiation || changed" class="d-flex flex-wrap align-center ga-1 mb-1">
+      <div
+        v-if="hasScore || bid.isNegotiation || changed"
+        class="bid-row__chips d-flex flex-wrap align-center"
+      >
+        <UiDday v-if="hasScore" :close-at="bid.closeAt" :now="now" class="bid-row__dday" />
         <UiChip v-if="bid.isNegotiation" tone="soft">협상</UiChip>
         <UiChangedBadge v-if="changed" :bid-no="bid.bidNoticeNo" class="bid-row__over" />
       </div>
@@ -92,15 +98,16 @@ const price = computed(() => {
 .bid-row {
   position: relative;
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) auto 44px;
-  gap: 16px;
+  grid-template-columns: 74px minmax(0, 1fr) auto var(--row-heart);
+  gap: 20px;
   align-items: center;
-  padding: 20px 8px 20px 16px;
+  min-height: 124px;
+  padding: 20px 6px 20px 0;
   border-bottom: 1px solid var(--line);
 }
 
 .bid-row:hover {
-  background: var(--bg2);
+  background: var(--white);
 }
 
 .bid-row__left {
@@ -110,8 +117,14 @@ const price = computed(() => {
   gap: 4px;
 }
 
+/* D-day 칩: 시안 높이 28 (작은 칩보다 크다) */
+.bid-row__dday {
+  padding: 4px 10px;
+  font-size: var(--fs-meta);
+}
+
 .bid-row__score {
-  font-size: 0.75rem;
+  font-size: var(--fs-meta);
   font-weight: 700;
   color: var(--accent-strong);
   white-space: nowrap;
@@ -119,7 +132,7 @@ const price = computed(() => {
 
 .bid-row__score-num {
   display: block;
-  font-size: 1.5rem;
+  font-size: var(--fs-score);
   line-height: 1.1;
   text-align: center;
   color: var(--ink);
@@ -129,8 +142,13 @@ const price = computed(() => {
   min-width: 0;
 }
 
+.bid-row__chips {
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
 .bid-row__title {
-  font-size: 1rem;
+  font-size: var(--fs-row-title);
   font-weight: 700;
   line-height: 1.4;
   color: var(--ink);
@@ -160,8 +178,8 @@ const price = computed(() => {
 }
 
 .bid-row__meta {
-  margin-top: 4px;
-  font-size: 0.75rem;
+  margin-top: 6px;
+  font-size: var(--fs-small);
   color: var(--sub);
   overflow-wrap: anywhere;
 }
@@ -172,18 +190,19 @@ const price = computed(() => {
 }
 
 .bid-row__price-label {
-  font-size: 0.6875rem;
+  font-size: var(--fs-chip);
   color: var(--mute);
 }
 
 .bid-row__price {
-  font-size: 1rem;
+  font-size: var(--fs-price);
   font-weight: 700;
+  line-height: 1.4;
   color: var(--ink);
 }
 
 .bid-row__deadline {
-  font-size: 0.75rem;
+  font-size: var(--fs-small);
   color: var(--ink);
 }
 
@@ -193,12 +212,16 @@ const price = computed(() => {
   align-items: center;
 }
 
+/* 하트: 청록 (토큰 「찜 하트」 #0E8A9C) */
 .bid-row__heart {
-  color: var(--ink);
+  width: var(--row-heart);
+  height: var(--row-heart);
+  color: var(--accent-strong);
+  font-size: 1.1rem;
 }
 
 .bid-row__message {
-  font-size: 0.6875rem;
+  font-size: var(--fs-chip);
   color: var(--danger);
   text-align: center;
 }
@@ -206,9 +229,10 @@ const price = computed(() => {
 /* 360px: 금액 · 마감은 제목 아래로 내린다 */
 @media (max-width: 599.98px) {
   .bid-row {
-    grid-template-columns: 52px minmax(0, 1fr) 40px;
+    grid-template-columns: 52px minmax(0, 1fr) var(--row-heart);
     gap: 10px;
-    padding-inline: 4px;
+    min-height: 0;
+    padding: 16px 0;
   }
 
   .bid-row__right {

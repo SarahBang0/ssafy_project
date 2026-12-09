@@ -94,7 +94,7 @@ defineExpose({
 <template>
   <section class="filter-panel">
     <div class="filter-panel__head d-flex align-center justify-space-between">
-      <h2 class="text-body-2 font-weight-bold">조건 검색</h2>
+      <h2 class="filter-panel__title">조건 검색</h2>
       <v-btn
         variant="text"
         size="small"
@@ -110,8 +110,10 @@ defineExpose({
 
     <!-- 접혀 있을 때: 적용한 조건 칩 (× 하나 빼기) -->
     <div v-if="!expanded" class="d-flex flex-wrap align-center ga-2" data-testid="filter-chips">
-      <span v-if="chips.length === 0" class="text-body-2 ui-mute">적용한 조건이 없습니다</span>
-      <UiChip v-for="chip in chips" :key="chip.key" tone="line" class="filter-panel__chip">
+      <span v-if="chips.length === 0" class="filter-panel__none ui-mute"
+        >적용한 조건이 없습니다</span
+      >
+      <UiChip v-for="chip in chips" :key="chip.key" tone="keyword" class="filter-panel__chip">
         {{ chip.label }}
         <button
           type="button"
@@ -127,12 +129,12 @@ defineExpose({
     <div v-show="showBody" id="filter-panel-body">
       <v-row dense>
         <v-col cols="12" md="5">
-          <label for="filter-category" class="filter-panel__label">공공조달분류</label>
+          <label for="filter-category" class="d-sr-only">공공조달분류</label>
           <v-select
             id="filter-category"
             v-model="form.category"
             :items="categories"
-            placeholder="중분류 선택"
+            placeholder="공공조달분류 (중분류)"
             variant="outlined"
             density="comfortable"
             bg-color="white"
@@ -143,11 +145,11 @@ defineExpose({
           </v-select>
         </v-col>
         <v-col cols="12" md="7">
-          <label for="filter-agency" class="filter-panel__label">수요기관</label>
+          <label for="filter-agency" class="d-sr-only">수요기관</label>
           <v-text-field
             id="filter-agency"
             v-model="form.agency"
-            placeholder="기관 이름"
+            placeholder="수요기관"
             variant="outlined"
             density="comfortable"
             bg-color="white"
@@ -157,12 +159,18 @@ defineExpose({
         </v-col>
 
         <v-col cols="12" md="6">
-          <div id="filter-price-label" class="filter-panel__label">금액 (원)</div>
-          <div class="d-flex align-start ga-2" role="group" aria-labelledby="filter-price-label">
+          <div
+            class="filter-panel__group d-flex align-start ga-2"
+            role="group"
+            aria-labelledby="filter-price-label"
+          >
+            <div id="filter-price-label" class="filter-panel__label filter-panel__label--inline">
+              금액
+            </div>
             <v-text-field
               id="filter-min-price"
               v-model="form.minPrice"
-              placeholder="최소 금액"
+              placeholder="최소 금액 (원)"
               aria-label="예산 최소"
               inputmode="numeric"
               variant="outlined"
@@ -175,7 +183,7 @@ defineExpose({
             <v-text-field
               id="filter-max-price"
               v-model="form.maxPrice"
-              placeholder="최대 금액"
+              placeholder="최대 금액 (원)"
               aria-label="예산 최대"
               inputmode="numeric"
               variant="outlined"
@@ -195,8 +203,14 @@ defineExpose({
         </v-col>
 
         <v-col cols="12" md="6">
-          <div id="filter-date-label" class="filter-panel__label">마감일</div>
-          <div class="d-flex align-start ga-2" role="group" aria-labelledby="filter-date-label">
+          <div
+            class="filter-panel__group d-flex align-start ga-2"
+            role="group"
+            aria-labelledby="filter-date-label"
+          >
+            <div id="filter-date-label" class="filter-panel__label filter-panel__label--inline">
+              마감일
+            </div>
             <v-text-field
               id="filter-close-from"
               v-model="form.closeFrom"
@@ -229,6 +243,7 @@ defineExpose({
         </v-col>
       </v-row>
 
+      <!-- 협상 · 마감 지난 공고 포함은 둘 다 체크 칸 (디자인 시안 v2 377:4160, FR-BID-02.23) -->
       <div class="d-flex flex-wrap align-center ga-2 mt-2">
         <v-checkbox
           id="filter-negotiation"
@@ -239,14 +254,14 @@ defineExpose({
           hide-details
           class="flex-0-0"
         />
-        <v-switch
+        <v-checkbox
           id="filter-include-closed"
           v-model="form.includeClosed"
           label="마감 지난 공고 포함"
           color="grey-darken-4"
           density="compact"
           hide-details
-          class="filter-panel__switch flex-0-0"
+          class="filter-panel__closed flex-0-0"
         />
         <v-spacer />
         <v-btn variant="outlined" class="filter-panel__reset" @click="reset">초기화</v-btn>
@@ -259,37 +274,80 @@ defineExpose({
 </template>
 
 <style scoped>
-/* 스위치의 누르는 자리(28px)가 왼쪽으로 10px 나와 체크박스 글자와 겹치지 않게 (#978) */
-.filter-panel__switch {
-  margin-left: 12px;
+/* 디자인 시안 v2 조건 검색 377:4160 (FR-BID-02.23): 제목 16 굵게 · 「접기」 청록 · 칸 높이 48 · 버튼 40 */
+.filter-panel__head {
+  margin: 12px 0 10px;
+  padding-inline: 4px;
+  color: var(--ink);
 }
 
-.filter-panel__head {
-  margin: 12px 0 8px;
-  color: var(--ink);
+.filter-panel__title {
+  font-size: var(--fs-body);
+  font-weight: 700;
 }
 
 .filter-panel__toggle {
   color: var(--accent-strong);
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+
+.filter-panel__none {
+  font-size: var(--fs-small);
 }
 
 .filter-panel__label {
   display: block;
   margin-bottom: 4px;
-  font-size: 0.8125rem;
+  font-size: var(--fs-small);
   font-weight: 700;
   color: var(--ink);
 }
 
-.filter-panel__chip {
-  background: var(--white);
+.filter-panel__label--inline {
+  flex: 0 0 auto;
+  margin: 0;
+  line-height: var(--ctl-h);
+}
+
+/* 1440px 미만(1280 · 태블릿 · 360): 칸 이름(금액 · 마감일)은 칸 위 한 줄로 올려 입력 칸 폭을 지킨다.
+   옆에 두면 1280에서 날짜 칸이 141px로 좁아 달력 아이콘이 잘린다 (FR-BID-02.23) */
+@media (max-width: 1439.98px) {
+  .filter-panel__group {
+    flex-wrap: wrap;
+  }
+
+  .filter-panel__label--inline {
+    flex-basis: 100%;
+    line-height: 1.5;
+  }
+
+  /* 날짜 칸은 안쪽 여백을 줄여 「연도. 월. 일.」과 달력 아이콘이 함께 들어가게 한다 */
+  .filter-panel__group :deep(input[type='date']) {
+    padding-inline: 10px;
+  }
+}
+
+/* 600~1439px: 두 칸이 한 줄에 나란히 남게 줄어들 수 있게 한다 (360은 위아래로 내려감) */
+@media (min-width: 600px) and (max-width: 1439.98px) {
+  .filter-panel__group > :deep(.v-input) {
+    flex: 1 1 0;
+    min-width: 0;
+  }
 }
 
 .filter-panel__chip-x {
   margin-left: 2px;
-  font-size: 0.875rem;
+  font-size: var(--fs-small);
   line-height: 1;
-  color: var(--sub);
+  color: var(--accent-strong);
+}
+
+.filter-panel__reset,
+.filter-panel__apply {
+  height: var(--ctl-h-sm) !important;
+  padding-inline: 17px;
+  font-size: var(--fs-small);
 }
 
 .filter-panel__reset {
