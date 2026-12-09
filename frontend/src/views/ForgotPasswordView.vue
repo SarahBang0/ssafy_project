@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 
 import { requestPasswordReset } from '@/api/auth'
+import AuthMochi from '@/components/auth/AuthMochi.vue'
 import { validateEmail } from '@/utils/emailRule'
 import { serverMessageOr } from '@/utils/serverMessage'
 
@@ -64,7 +65,7 @@ function showFailure(error) {
 </script>
 
 <template>
-  <div class="ui-auth">
+  <div class="ui-auth ui-auth--glow">
     <v-card max-width="500" variant="flat" class="ui-auth__card">
       <h1 class="ui-auth__title mb-2">비밀번호 찾기</h1>
 
@@ -133,6 +134,7 @@ function showFailure(error) {
         </p>
       </template>
     </v-card>
+    <AuthMochi />
   </div>
 </template>
 

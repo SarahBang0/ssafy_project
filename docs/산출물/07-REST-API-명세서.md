@@ -167,6 +167,7 @@
 | `budgetAmount` | number \| null | 배정예산(원). 원본 그대로 |
 | `closeAt` | string \| null | 입찰 마감. 마감이 비어 있으면 개찰일시로 채운 값 (FR-DATA-04) |
 | `openAt` | string \| null | 개찰일시 |
+| `noticedAt` | string \| null | 공고일. 최신 차수 기준, `+09:00`, 없으면 `null` (FR-BID-03.17) |
 | `contractMethod` | string \| null | 계약방법 |
 | `awardMethodName` | string \| null | 낙찰방법 |
 | `isNegotiation` | boolean | 협상에 의한 계약(낙찰방법 코드 `낙030005`)이면 `true` |
