@@ -103,6 +103,7 @@ async function onSubmit() {
         label="현재 비밀번호"
         placeholder="현재 비밀번호"
         autocomplete="current-password"
+        row
         :readonly="saving"
         :error="errors.current"
         @update:model-value="onInput('current', $event)"
@@ -114,6 +115,7 @@ async function onSubmit() {
         label="새 비밀번호"
         placeholder="새 비밀번호"
         autocomplete="new-password"
+        row
         :readonly="saving"
         :error="errors.next"
         :hint="PASSWORD_MESSAGE"
@@ -126,16 +128,17 @@ async function onSubmit() {
         label="새 비밀번호 확인"
         placeholder="새 비밀번호 다시 입력"
         autocomplete="new-password"
+        row
         :readonly="saving"
         :error="errors.confirm"
         @update:model-value="onInput('confirm', $event)"
         @blur="onConfirmBlur"
       />
 
-      <p v-if="formError" role="alert" class="text-body-2 text-error mb-2">{{ formError }}</p>
-      <p v-if="success" role="status" class="text-body-2 text-success mb-2">{{ SUCCESS }}</p>
+      <p v-if="formError" role="alert" class="text-body-2 text-error mt-3 mb-0">{{ formError }}</p>
+      <p v-if="success" role="status" class="text-body-2 text-success mt-3 mb-0">{{ SUCCESS }}</p>
 
-      <div class="d-flex justify-end">
+      <div class="d-flex justify-end mt-4">
         <v-btn
           type="submit"
           color="grey-darken-4"
@@ -164,12 +167,8 @@ async function onSubmit() {
   color: var(--ink);
 }
 
+/* FR-USER-05.12 (디자이너 검수 2차): 내 정보와 같은 표 — 굵은 윗선 아래 「이름 칸 | 입력 칸」 줄 */
 .password-card__form {
-  padding-top: 16px;
   border-top: 2px solid var(--ink);
-}
-
-.password-card__form :deep(.v-input) {
-  max-width: 460px;
 }
 </style>

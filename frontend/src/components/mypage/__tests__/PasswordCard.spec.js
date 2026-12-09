@@ -428,3 +428,31 @@ describe('PasswordCard 비밀번호 변경 폼 (FR-USER-05.10)', () => {
     expect(w.find('#password-new-message').text()).toBe(RULE)
   })
 })
+
+// FR-USER-05.12 (디자이너 검수 2차, 시안 377:8813): 내 정보와 같은 표 모양 — 줄마다 왼쪽 이름 칸(label) + 오른쪽 입력 칸
+describe('FR-USER-05.12 비밀번호 변경 표 모양', () => {
+  afterEach(() => {
+    wrapper?.unmount()
+    wrapper = undefined
+  })
+
+  it('세 칸이 표 줄이고, 줄마다 이름 칸(label for=입력 id)과 입력 칸 · 안내가 한 줄에 있다', () => {
+    const w = mountCard()
+
+    const rows = w.findAll('.password-field--row')
+    expect(rows).toHaveLength(3)
+    expect(rows.map((r) => r.find('.password-field__name').text())).toEqual([
+      '현재 비밀번호',
+      '새 비밀번호',
+      '새 비밀번호 확인',
+    ])
+    expect(rows.map((r) => r.find('label').attributes('for'))).toEqual([
+      'password-current',
+      'password-new',
+      'password-confirm',
+    ])
+    expect(rows[1].find('.password-field__value').text()).toContain(RULE)
+    // 「변경」 버튼은 표 밖 아래
+    expect(rows.some((r) => r.find('button[type="submit"]').exists())).toBe(false)
+  })
+})
