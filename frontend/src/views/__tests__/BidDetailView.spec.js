@@ -11,6 +11,7 @@ import BidDetailInfo from '@/components/BidDetailInfo.vue'
 import BidDetailState from '@/components/BidDetailState.vue'
 import BidDetailSummary from '@/components/BidDetailSummary.vue'
 import BidChanges from '@/components/biddetail/BidChanges.vue'
+import { useChatStore } from '@/stores/chat'
 import BidDetailView from '@/views/BidDetailView.vue'
 import { stubVisualViewport } from '@/components/watch/__tests__/watchTestHelpers'
 
@@ -308,5 +309,28 @@ describe('BidDetailView (FR-BID-03.12)', () => {
     const active = await mountAt('/bids/R26BK01736987')
     await flushPromises()
     expect(active.wrapper.findComponent(BidChanges).props('canceled')).toBe(false)
+  })
+})
+
+// FR-BID-03.15 (디자이너 검수): AI 버튼은 공용 UiAiButton 「AI 분석」. 누르면 지금처럼 이 공고로 챗봇 창이 열린다
+describe('AI 분석 버튼 (FR-BID-03.15)', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('「AI 분석」 공용 버튼이 하나 있고, 누르면 이 공고로 챗봇 창이 열린다', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(FIXED_NOW)
+    vi.mocked(getBidDetail).mockReset().mockResolvedValue(BID_DETAIL_MOCK)
+    const { wrapper } = await mountAt(`/bids/${BID_DETAIL_MOCK.bidNoticeNo}`)
+    await flushPromises()
+
+    const buttons = wrapper.findAll('.ui-ai-btn')
+    expect(buttons).toHaveLength(1)
+    expect(buttons[0].text()).toBe('AI 분석')
+    expect(wrapper.text()).not.toContain('AI와 분석하기')
+
+    await buttons[0].trigger('click')
+    const chat = useChatStore()
+    expect(chat.open).toBe(true)
+    expect(chat.target).not.toBeNull()
   })
 })

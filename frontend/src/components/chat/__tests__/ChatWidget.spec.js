@@ -141,7 +141,8 @@ describe('FR-AI-01 챗봇', () => {
     await openWith()
     await wrapper.find('.chat__disconnect').trigger('click')
 
-    expect(wrapper.text()).toContain('「AI와 분석하기」')
+    // FR-BID-03.15: 버튼 이름이 「AI 분석」으로 바뀌어 안내 글의 버튼 이름 기대값만 고쳤다
+    expect(wrapper.text()).toContain('「AI 분석」')
     expect(input().attributes('disabled')).toBeDefined()
   })
 

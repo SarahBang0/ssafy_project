@@ -14,7 +14,7 @@ import BidAiSummary from '@/components/biddetail/BidAiSummary.vue'
 import BidChanges from '@/components/biddetail/BidChanges.vue'
 import BidDetailAnchors from '@/components/biddetail/BidDetailAnchors.vue'
 import BidQualification from '@/components/biddetail/BidQualification.vue'
-import UiButton from '@/components/ui/UiButton.vue'
+import UiAiButton from '@/components/ui/UiAiButton.vue'
 import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
 import WatchMemoLine from '@/components/watch/WatchMemoLine.vue'
 import { useChatPageTarget } from '@/composables/useChatPageTarget'
@@ -142,14 +142,7 @@ function onMemoUnwatched() {
       @toggle-watch="onToggleWatch"
     >
       <template #ai>
-        <UiButton
-          variant="primary"
-          class="bid-detail__ai flex-0-0 ml-sm-auto"
-          @click="chat.showWith(chatTarget)"
-        >
-          <v-icon icon="mdi-star-four-points" size="14" class="mr-1" aria-hidden="true" />
-          AI와 분석하기
-        </UiButton>
+        <UiAiButton class="bid-detail__ai ml-sm-auto" @click="chat.showWith(chatTarget)" />
       </template>
     </BidDetailHeader>
     <WatchMemoLine

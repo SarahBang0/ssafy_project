@@ -22,6 +22,8 @@
   --white: #ffffff;
   --accent: #14a3b8;
   --accent-strong: #0e8a9c;
+  /* AI 버튼 마우스 올림: --accent-strong보다 한 단계 진하게 (FR-BID-03.15) */
+  --accent-deep: #0b6f7e;
   --accent-soft: #e6f6f8;
   --stage-review-bg: #e6f6f8;
   --stage-review-fg: #1a7f99;
