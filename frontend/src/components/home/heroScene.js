@@ -1,8 +1,12 @@
 // 홈 히어로 찰떡 3D 장면 (FR-BID-01.26, D-98). HomeHeroVisual.vue가 import()로만 부른다:
 // 이 파일과 three · 모델은 3D를 쓸 수 있는 화면(960px 이상 · 움직임 줄이기 아님 · WebGL)에서만 내려받는다.
 // 3D 그림 자체는 테스트하지 않는다 (D-98 4). 모델은 블렌더 hero.blend 1.7초 자세에서 내보낸 glb로,
-// 모양 변형 6개(Basis · Squash · Cube · Plate · Slab · Blob)를 morph target으로 담았다. 움직임은 Squash만 쓴다
+// 모양 변형 6개(Basis · Squash · Cube · Plate · Slab · Blob)를 morph target으로 담았다. 숨쉬기에 Squash만 쓴다
 // (블렌더 숨쉬기와 같은 식: 1당 높이 -3%, 폭 +1.5%. 속살 · 눈도 같은 Squash를 갖고 있어 함께 눌린다).
+// 잡아당기기(지시 10-3 추가-3): 누른 채 끌면 누른 자리 가까이의 껍질 · 속살 · 눈 정점이 거리에 따라 마우스 쪽으로
+// 끌려온다(정점 셰이더 heroPull). 바닥은 붙어 있고, 많이 끌수록 가늘어지며, 놓으면 스프링으로 출렁이다 멈춘다.
+// 뒤 빛(지시 10-3 추가): 히어로 구역 전체를 덮는 캔버스에 옅은 빛 덩어리 셋 · 궤도 선 다섯 · 빛 점 54개 ·
+// 첫 고리를 따라 도는 작은 빛(껍질 반사가 바뀐다). 3D를 못 쓰는 화면의 빛 덩어리는 HomeHeroVisual.vue의 CSS.
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -17,38 +21,103 @@ const FOLLOW_RATE = 5
 const RETURN_RATE = 1.2
 const BREATH_PERIOD = 5 // 초
 const BREATH_SQUASH = 0.4 // 숨쉬기 Squash 폭 (±1.2% 높이)
-const SQUASH_PER_UNIT = 0.03 // Squash 1 = 높이 3%
 
-// 쫀득한 움직임 (스프링: 진동수 Hz, 감쇠비 ζ). ζ가 작을수록 더 출렁인다.
-const STRETCH_MAX = 0.08 // 움직이는 방향으로 늘어나는 최대 비율
-const STRETCH_GAIN = 0.55 // 고개 돌리는 빠르기(1초에 최대 회전의 몇 배) → 늘어남
-const STRETCH_SPRING = { hz: 2.0, zeta: 0.42 }
-const PRESS_DEPTH = 0.15 // 누르면 납작해지는 높이 비율
-const PRESS_SPRING = { hz: 6.0, zeta: 0.9 } // 누를 때: 빠르게 눌리고 거의 안 튐
-const BOUNCE_SPRING = { hz: 2.4, zeta: 0.22 } // 뗄 때: 두세 번 출렁이고 멈춤
-const HOVER_KICK = -0.42 // 찰떡 위에 올렸을 때 Squash 속도(살짝 눌렸다 부풂)
-const HOVER_SPRING = { hz: 2.6, zeta: 0.35 }
-const LIFT_KICK = 1.1 // 뗄 때 튀어 오르는 속도(m/s) → 약 6cm(찰떡 키의 4%)
-const LIFT_SPRING = { hz: 2.2, zeta: 0.5 }
-const SHIFT_MAX = 0.1 // 마우스 쪽으로 몸이 옮겨 가는 거리(m). 뒤 프리즘은 이보다 적게 움직인다
-const PRISM_SHIFT = 0.008 // 뒤 프리즘이 움직이는 거리(칸 폭 비율) — 찰떡(약 0.015)보다 적게
+// 잡아당기기 (스프링: 진동수 Hz, 감쇠비 ζ. ζ가 작을수록 더 출렁인다). 길이는 찰떡 키(h) · 반폭(r) 기준
+const PULL_RADIUS = 0.42 // 끌려오는 범위(가우스 반경, r 비율): 누른 곳 가까이는 많이, 멀수록 적게
+const PULL_MAX = 0.4 // 가장 많이 늘어나는 길이(h 비율). 넘으면 더 늘지 않는다
+const PULL_THIN = 0.5 // 가장 많이 끌었을 때 늘어난 부분이 가늘어지는 비율
+const DRAG_SPRING = { hz: 7, zeta: 0.85 } // 끄는 동안: 마우스를 바로 따라온다
+const RELEASE_SPRING = { hz: 3.2, zeta: 0.16 } // 놓으면: 고무줄처럼 돌아와 몇 번 출렁이고 멈춘다
+const HOVER_PULL = 0.04 // 누르지 않고 가까이 오면 그쪽 껍질이 끌려오는 길이(h 비율)
+const HOVER_REACH = 0.6 // 껍질 바깥 이만큼(r 비율) 안으로 오면 끌리기 시작한다
+const HOVER_SPRING = { hz: 3, zeta: 0.7 }
+const SHIFT_MAX = 0.1 // 마우스 쪽으로 몸이 옮겨 가는 거리(m). 뒤 빛은 이보다 적게 움직인다
+const HALO_FOLLOW = 0.35 // 선 · 빛 점이 찰떡 회전을 따라가는 비율 (깊이감: 찰떡보다 적게)
+const GLOW_SHIFT = 0.006 // 빛 덩어리가 마우스에 따라 움직이는 거리(칸 폭 비율) — 찰떡(약 0.015)보다 적게
+const ENV_SWAY = 0.35 // 반사 환경이 천천히 흔들리는 폭(라디안, 32초에 한 번)
 
-// 감쇠 스프링 한 단계 (반암시적 오일러). s = { x, v }
+// 궤도 선 (찰떡 반폭 r · 키 h 기준, 중심은 찰떡). 1920에서 r ≈ 200px라 가장 큰 고리는 히어로 높이를 넘는다.
+// spin: 한 바퀴 초(음수면 반대로), head: 선 위 짧은 빛이 한 바퀴 도는 초
+const RINGS = [
+  {
+    rx: 1.6,
+    rz: 1.3,
+    y: 0.5,
+    tilt: [0.22, -0.14],
+    spin: 120,
+    head: 13,
+    color: [0.62, 0.69, 0.73],
+    opacity: 0.5,
+  },
+  {
+    rx: 2.5,
+    rz: 2.0,
+    y: 0.62,
+    tilt: [0.36, 0.16],
+    spin: -160,
+    head: 19,
+    color: [0.33, 0.69, 0.76],
+    opacity: 0.42,
+  },
+  {
+    rx: 3.6,
+    rz: 2.9,
+    y: 0.35,
+    tilt: [0.14, -0.08],
+    spin: 210,
+    head: 26,
+    color: [0.68, 0.74, 0.78],
+    opacity: 0.38,
+  },
+  {
+    rx: 5.0,
+    rz: 4.0,
+    y: 0.75,
+    tilt: [0.42, 0.1],
+    spin: -260,
+    head: 34,
+    color: [0.45, 0.75, 0.8],
+    opacity: 0.32,
+  },
+  {
+    rx: 6.8,
+    rz: 5.4,
+    y: 0.2,
+    tilt: [0.26, -0.2],
+    spin: 320,
+    head: 45,
+    color: [0.7, 0.75, 0.79],
+    opacity: 0.28,
+  },
+]
+const GLINT_POWER = 1.4 // 첫 고리를 따라 도는 작은 빛의 세기
+const FREE_DOTS = 40 // 히어로 전체에 떠다니는 빛 점
+const RING_DOTS = [3, 3, 3, 3, 2] // 궤도 선을 따라 움직이는 빛 점
+// 가만히 있을 때는 30fps, 마우스 · 출렁임이 있을 때는 60fps로 그린다 (120Hz 화면에서도 더 그리지 않는다)
+const IDLE_FPS = 30
+const ACTIVE_FPS = 60
+const ACTIVE_HOLD = 1.5 // 마지막 마우스 움직임 뒤 60fps를 유지하는 초
+
+// 감쇠 스프링 한 단계 (반암시적 오일러, 3차원). s = { x: Vector3, v: Vector3 }
+const springForce = new THREE.Vector3()
 function springStep(s, target, { hz, zeta }, dt) {
   const w = 2 * Math.PI * hz
-  const a = -w * w * (s.x - target) - 2 * zeta * w * s.v
-  s.v += a * dt
-  s.x += s.v * dt
+  springForce
+    .subVectors(s.x, target)
+    .multiplyScalar(-w * w)
+    .addScaledVector(s.v, -2 * zeta * w)
+  s.v.addScaledVector(springForce, dt)
+  s.x.addScaledVector(s.v, dt)
 }
 
 // three 장면을 host 안에 만들고 정리 함수를 돌려준다. 어느 단계에서든 실패하면 throw → 부른 쪽이 영상으로.
-// host: 캔버스를 넣을 칸, area: 마우스를 듣는 히어로 영역, isCancelled: 그사이 컴포넌트가 사라졌는지,
+// host: 캔버스를 넣을 칸(히어로 구역 전체), frame: 찰떡을 그릴 16:9 칸(poster · 영상과 같은 자리 · 크기),
+// area: 마우스를 듣는 히어로 영역, isCancelled: 그사이 컴포넌트가 사라졌는지,
 // onLost: 그리는 중 WebGL 문맥을 잃었을 때(정리는 여기서 끝낸 뒤 부른다).
-// prism: 뒤 프리즘 층(있으면 마우스에 따라 찰떡보다 적게 옮긴다).
 export async function startHeroScene({
   host,
+  frame = host,
   area,
-  prism = null,
   isCancelled = () => false,
   onLost = () => {},
 }) {
@@ -117,6 +186,14 @@ export async function startHeroScene({
     Eye: new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.12 }),
   }
   rimShell(materials.Chaltteok)
+  // 잡아당기기: 세 재질이 같은 값(잡은 점 · 끌린 길이)을 함께 쓴다
+  const pull = {
+    uGrab: { value: new THREE.Vector3(0, 0.7, 1) },
+    uPull: { value: new THREE.Vector3() },
+    uPullRadius: { value: PULL_RADIUS },
+    uPullThin: { value: 0 },
+  }
+  for (const [name, material] of Object.entries(materials)) pullable(material, pull, name)
   const model = gltf.scene
   const unused = []
   model.traverse((obj) => {
@@ -143,17 +220,20 @@ export async function startHeroScene({
     if (obj.isMesh && obj.morphTargetInfluences) obj.morphTargetInfluences.fill(0)
     if (obj.isMesh && index !== undefined) squashers.push({ mesh: obj, index })
   })
-  // 모델 원점은 바닥 가운데. pivot: 돌리기 · 옮기기, body: 바닥 기준 늘리기 · 기울이기(행렬)
+  // 모델 원점은 바닥 가운데. pivot: 마우스 쪽으로 돌리기 · 옮기기
   const pivot = new THREE.Group()
-  const body = new THREE.Group()
-  body.matrixAutoUpdate = false
-  body.add(model)
-  pivot.add(body)
+  pivot.add(model)
   scene.add(pivot)
-  // 찰떡 위에 포인터가 있는지 (껍질에 광선을 쏴서 본다)
+  // 찰떡 위에 포인터가 있는지 (껍질에 광선을 쏴서 본다). 크기(r · h)는 껍질 기본 모양으로 잰다
   const shell = model.getObjectByName('Chaltteok')
   const raycaster = new THREE.Raycaster()
   const ndc = new THREE.Vector2()
+  const shellBox = shell
+    ? new THREE.Box3().setFromBufferAttribute(shell.geometry.attributes.position)
+    : new THREE.Box3(new THREE.Vector3(-1, 0, -1), new THREE.Vector3(1, 1.4, 1))
+  const mochiR = (shellBox.max.x - shellBox.min.x) / 2
+  const mochiH = shellBox.max.y - shellBox.min.y
+  pull.uPullRadius.value = PULL_RADIUS * mochiR
 
   // 바닥 그림자: 키 빛 반대쪽(오른쪽 뒤)으로 번지는 옅은 타원
   const shadowCanvas = document.createElement('canvas')
@@ -187,53 +267,115 @@ export async function startHeroScene({
   contact.position.y = 0.003
   scene.add(shadow, contact)
 
+  // 뒤 빛: 빛 덩어리(맨 먼저 그린다) · 궤도 선 · 빛 점 · 선을 따라 도는 작은 빛
+  const glow = createGlow()
+  scene.add(glow.mesh)
+  const halo = createHalo(model)
+  scene.add(halo.group)
+
   host.appendChild(canvas)
 
   // 크기 맞추기
+  const bufferSize = new THREE.Vector2()
+  // 캔버스는 히어로 구역 전체, 카메라는 frame 칸을 기준으로 둔다 (setViewOffset: 칸 밖까지 넓혀 그린다)
   function resize() {
     const w = host.clientWidth
     const h = host.clientHeight
     if (!w || !h) return
+    const hostBox = host.getBoundingClientRect()
+    const frameBox = frame.getBoundingClientRect()
+    const fw = frameBox.width || w
+    const fh = frameBox.height || h
     renderer.setSize(w, h, false)
-    camera.aspect = w / h
-    camera.updateProjectionMatrix()
+    camera.setViewOffset(fw, fh, hostBox.left - frameBox.left, hostBox.top - frameBox.top, w, h)
+    renderer.getDrawingBufferSize(bufferSize)
+    halo.resize(bufferSize, (fh * bufferSize.y) / h, camera.fov)
+    glow.resize(bufferSize, w, h)
   }
   resize()
   const resizeObserver =
     typeof window.ResizeObserver === 'function' ? new window.ResizeObserver(resize) : null
   resizeObserver?.observe(host)
+  if (frame !== host) resizeObserver?.observe(frame)
   if (!resizeObserver) window.addEventListener('resize', resize)
 
-  // 마우스: 히어로 영역 안에서 포인터 쪽으로 돌리고 기울인다
+  // 마우스: 히어로 영역 안에서 포인터 쪽으로 돌리고 기울인다. 찰떡을 누른 채 끌면 잡아당긴다
   const zone = area ?? host
   const target = { yaw: 0, pitch: 0, roll: 0 }
   const current = { yaw: 0, pitch: 0, roll: 0 }
   let pointerInside = false
-  let overMochi = false
-  let pressed = false
-  // 스프링 상태: 늘어남(가로 · 세로), 눌림(Squash 높이 비율, +면 납작), 튀어 오름(m)
-  const stretchX = { x: 0, v: 0 }
-  const stretchY = { x: 0, v: 0 }
-  const squash = { x: 0, v: 0 }
-  const lift = { x: 0, v: 0 }
-  let squashSpring = HOVER_SPRING
+  let lastPointer = -Infinity
+  // 끌린 길이(모델 좌표) 스프링과 목표, 지금 쓰는 스프링
+  const pullState = { x: new THREE.Vector3(), v: new THREE.Vector3() }
+  const pullTarget = new THREE.Vector3()
+  let pullSpring = HOVER_SPRING
+  let drag = null // { plane } 끄는 중
+  let releasing = false // 놓은 뒤 출렁이는 중 (잡은 점을 옮기지 않는다)
+  const camDir = new THREE.Vector3()
+  const hitPoint = new THREE.Vector3()
+  const local = new THREE.Vector3()
+  const mochiCenter = new THREE.Vector3(0, mochiH * 0.32, 0) // 껍질을 타원체로 볼 때 가운데 (모델 좌표)
+  const mochiSemi = new THREE.Vector3(mochiR, mochiH * 0.68, mochiR)
+  const centerPlane = new THREE.Plane()
+  const maxPull = PULL_MAX * mochiH
 
-  function hitMochi(event) {
-    if (!shell) return false
+  function aimRay(event) {
     const box = host.getBoundingClientRect()
     if (!box.width || !box.height) return false
     ndc.set(
       ((event.clientX - box.left) / box.width) * 2 - 1,
       -((event.clientY - box.top) / box.height) * 2 + 1,
     )
+    pivot.updateMatrixWorld(true)
     raycaster.setFromCamera(ndc, camera)
-    return raycaster.intersectObject(shell, false).length > 0
+    return true
   }
+  function hitMochi(event) {
+    if (!shell || !aimRay(event)) return null
+    return raycaster.intersectObject(shell, false)[0] ?? null
+  }
+  // 끌 때: 잡은 점을 지나 카메라를 보는 평면 위로 포인터를 옮기고, 잡은 점에서 그곳까지(최대 maxPull)
+  function dragTo(event) {
+    if (!aimRay(event) || !raycaster.ray.intersectPlane(drag.plane, hitPoint)) return
+    shell.worldToLocal(local.copy(hitPoint))
+    pullTarget.subVectors(local, pull.uGrab.value)
+    const length = pullTarget.length()
+    // 한계에 가까울수록 덜 늘어나고, 넘으면 더 늘지 않는다
+    if (length > 1e-6) pullTarget.setLength(maxPull * Math.tanh(length / maxPull))
+  }
+  // 누르지 않고 가까이 올 때: 찰떡 가운데를 지나는 평면에서 포인터 쪽 껍질을 살짝 끌어온다
+  function hoverTo(event) {
+    if (!aimRay(event)) return
+    camera.getWorldDirection(camDir)
+    centerPlane.setFromNormalAndCoplanarPoint(camDir, shell.localToWorld(local.copy(mochiCenter)))
+    if (!raycaster.ray.intersectPlane(centerPlane, hitPoint)) return
+    shell.worldToLocal(local.copy(hitPoint)).sub(mochiCenter)
+    const reach = local.clone().divide(mochiSemi).length() // 1이면 껍질 가장자리
+    if (reach < 1e-3) {
+      pullTarget.set(0, 0, 0)
+      return
+    }
+    const strength =
+      (1 - THREE.MathUtils.smoothstep(reach - 1, 0, HOVER_REACH)) *
+      THREE.MathUtils.smoothstep(reach, 0.35, 0.85)
+    if (!releasing) pull.uGrab.value.copy(local).divideScalar(reach).add(mochiCenter)
+    pullTarget
+      .copy(local)
+      .normalize()
+      .multiplyScalar(HOVER_PULL * mochiH * strength)
+  }
+
   function onPointerMove(event) {
     const isMouse =
       !event.pointerType || event.pointerType === 'mouse' || event.pointerType === 'pen'
     if (!isMouse) return
-    const box = host.getBoundingClientRect()
+    pointerInside = true
+    lastPointer = performance.now()
+    if (drag) {
+      dragTo(event)
+      return
+    }
+    const box = frame.getBoundingClientRect()
     const areaBox = zone.getBoundingClientRect()
     const cx = box.left + box.width / 2
     const cy = box.top + box.height / 2
@@ -242,32 +384,45 @@ export async function startHeroScene({
     target.yaw = nx * MAX_YAW
     target.pitch = ny * MAX_PITCH
     target.roll = -nx * MAX_ROLL
-    pointerInside = true
-    const over = hitMochi(event)
-    if (over && !overMochi && !pressed) {
-      // 올리면 살짝 눌렸다 부푼다
-      squashSpring = HOVER_SPRING
-      squash.v += -HOVER_KICK
-    }
-    overMochi = over
+    hoverTo(event)
+    zone.style.cursor = hitMochi(event) ? 'grab' : ''
   }
   function onPointerLeave() {
+    if (drag) return
     target.yaw = target.pitch = target.roll = 0
     pointerInside = false
-    overMochi = false
+    pullTarget.set(0, 0, 0)
+    zone.style.cursor = ''
   }
   function onPointerDown(event) {
     if (event.button !== undefined && event.button !== 0) return
-    if (!hitMochi(event)) return
-    pressed = true
-    squashSpring = PRESS_SPRING
+    const hit = hitMochi(event)
+    if (!hit) return
+    // 끄는 동안 글자가 선택되거나 페이지가 움직이지 않게
+    event.preventDefault()
+    zone.setPointerCapture?.(event.pointerId)
+    document.documentElement.style.userSelect = 'none'
+    zone.style.cursor = 'grabbing'
+    camera.getWorldDirection(camDir)
+    drag = { plane: new THREE.Plane().setFromNormalAndCoplanarPoint(camDir, hit.point) }
+    releasing = false
+    pull.uGrab.value.copy(shell.worldToLocal(local.copy(hit.point)))
+    pullState.x.set(0, 0, 0)
+    pullTarget.set(0, 0, 0)
+    // 끄는 동안 몸은 그 자세에서 멈춘다 (잡은 자리가 손을 따라가게)
+    Object.assign(target, current)
+    pullSpring = DRAG_SPRING
   }
-  function onPointerUp() {
-    if (!pressed) return
-    pressed = false
-    // 떼면 튀어 오르며 두세 번 출렁이고 멈춘다
-    squashSpring = BOUNCE_SPRING
-    lift.v += LIFT_KICK
+  function onPointerUp(event) {
+    if (!drag) return
+    drag = null
+    if (event?.pointerId !== undefined) zone.releasePointerCapture?.(event.pointerId)
+    document.documentElement.style.userSelect = ''
+    zone.style.cursor = ''
+    // 놓으면 고무줄처럼 제자리로 돌아오며 몇 번 출렁이다 멈춘다
+    releasing = true
+    pullSpring = RELEASE_SPRING
+    pullTarget.set(0, 0, 0)
   }
   zone.addEventListener('pointermove', onPointerMove)
   zone.addEventListener('pointerleave', onPointerLeave)
@@ -276,81 +431,69 @@ export async function startHeroScene({
   window.addEventListener('pointercancel', onPointerUp)
 
   // 그리기: 화면 안이고 탭이 보일 때만
-  let frame = 0
+  let raf = 0
   let last = 0
   let visible = true
   const startedAt = performance.now()
-  const deform = new THREE.Matrix4()
-  let prismX = ''
   function tick(now) {
-    frame = window.requestAnimationFrame(tick)
+    raf = window.requestAnimationFrame(tick)
+    const moving =
+      Boolean(drag) ||
+      now - lastPointer < ACTIVE_HOLD * 1000 ||
+      pullState.v.lengthSq() + pullState.x.lengthSq() > 1e-6
+    const interval = 1000 / (moving ? ACTIVE_FPS : IDLE_FPS)
+    // 화면 주사율보다 적게 그린다 (조금 이르게 와도 그리도록 여유 2ms)
+    if (last && now - last < interval - 2) return
     const dt = Math.min((now - (last || now)) / 1000, 0.05)
     last = now
-    const rate = pointerInside ? FOLLOW_RATE : RETURN_RATE
+    const rate = pointerInside || drag ? FOLLOW_RATE : RETURN_RATE
     const k = 1 - Math.exp(-rate * dt)
-    const before = { yaw: current.yaw, pitch: current.pitch }
     for (const axis of ['yaw', 'pitch', 'roll']) {
       current[axis] += (target[axis] - current[axis]) * k
     }
-    // 고개가 도는 빠르기만큼 그 방향으로 늘어나고, 멈추면 스프링처럼 살짝 넘쳐 돌아온다
-    const speedX = dt > 0 ? (current.yaw - before.yaw) / MAX_YAW / dt : 0
-    const speedY = dt > 0 ? (current.pitch - before.pitch) / MAX_PITCH / dt : 0
-    const clampS = (v) => Math.max(-STRETCH_MAX, Math.min(STRETCH_MAX, v))
-    springStep(stretchX, clampS(speedX * STRETCH_GAIN * STRETCH_MAX), STRETCH_SPRING, dt)
-    springStep(stretchY, clampS(-speedY * STRETCH_GAIN * STRETCH_MAX), STRETCH_SPRING, dt)
-    springStep(squash, pressed ? PRESS_DEPTH : 0, squashSpring, dt)
-    springStep(lift, 0, LIFT_SPRING, dt)
-    if (lift.x < 0) {
-      lift.x = 0
-      lift.v = Math.max(0, lift.v)
+
+    // 잡아당기기: 스프링으로 따라가고, 다 돌아오면 출렁임을 끝낸다
+    springStep(pullState, pullTarget, pullSpring, dt)
+    if (releasing && pullState.x.lengthSq() + pullState.v.lengthSq() < 1e-7) {
+      releasing = false
+      pullSpring = HOVER_SPRING
     }
+    pull.uPull.value.copy(pullState.x)
+    pull.uPullThin.value = PULL_THIN * Math.min(1, pullState.x.length() / maxPull) ** 1.5
 
-    const sx = clampS(stretchX.x)
-    const sy = clampS(stretchY.x)
-    // 바닥 기준: 가로로 움직이면 윗부분이 그쪽으로 기울며 늘어나고, 세로로 움직이면 키가 늘거나 준다
-    const wide = 1 + Math.abs(sx) * 0.5
-    const tall = (1 + sy) / Math.sqrt(wide)
-    const thin = 1 / Math.sqrt(1 + sy)
-    deform.set(wide * thin, sx * 1.1, 0, 0, 0, tall, 0, 0, 0, 0, thin, 0, 0, 0, 0, 1)
-    body.matrix.copy(deform)
-    body.matrixWorldNeedsUpdate = true
-
-    // 눌림 + 숨쉬기 → Squash morph (속살 · 눈도 같이)
+    // 숨쉬기 → Squash morph (속살 · 눈도 같이)
     const breath = Math.sin(((now - startedAt) / 1000 / BREATH_PERIOD) * Math.PI * 2)
-    const influence = squash.x / SQUASH_PER_UNIT + breath * BREATH_SQUASH
-    for (const { mesh, index } of squashers) mesh.morphTargetInfluences[index] = influence
+    for (const { mesh, index } of squashers) {
+      mesh.morphTargetInfluences[index] = breath * BREATH_SQUASH
+    }
 
     const lean = current.yaw / MAX_YAW
     pivot.rotation.set(current.pitch, current.yaw, current.roll, 'YXZ')
-    pivot.position.set(lean * SHIFT_MAX, lift.x, 0)
-    // 튀어 오르면 닿는 그림자가 옅어지고, 눌리면 조금 넓어진다
-    contact.material.opacity = 0.45 * Math.max(0.3, 1 - lift.x * 5)
-    contact.scale.setScalar(1 + Math.max(0, squash.x) * 0.6)
+    pivot.position.set(lean * SHIFT_MAX, 0, 0)
     contact.position.x = lean * SHIFT_MAX
     shadow.position.x = 0.7 + lean * SHIFT_MAX
-    if (prism) {
-      const box = host.clientWidth
-      const next = `translate3d(${(lean * PRISM_SHIFT * box).toFixed(1)}px, ${(
-        (current.pitch / MAX_PITCH) *
-        PRISM_SHIFT *
-        0.5 *
-        box
-      ).toFixed(1)}px, 0)`
-      if (next !== prismX) {
-        prism.style.transform = next
-        prismX = next
-      }
-    }
+
+    // 뒤 빛: 시간에 따라 흐르고 돌고 반짝이며, 마우스에는 찰떡보다 적게 따라온다
+    const t = (now - startedAt) / 1000
+    halo.group.rotation.y = current.yaw * HALO_FOLLOW
+    halo.group.position.x = lean * SHIFT_MAX * HALO_FOLLOW
+    halo.update(t)
+    glow.update(
+      t,
+      lean * GLOW_SHIFT * frame.clientWidth,
+      (current.pitch / MAX_PITCH) * GLOW_SHIFT * 0.5 * frame.clientWidth,
+    )
+    scene.environmentRotation.y = Math.sin((t / 32) * Math.PI * 2) * ENV_SWAY
     renderer.render(scene, camera)
   }
   function updateLoop() {
     const run = visible && !document.hidden
-    if (run && !frame) {
+    if (run && !raf) {
       last = 0
-      frame = window.requestAnimationFrame(tick)
-    } else if (!run && frame) {
-      window.cancelAnimationFrame(frame)
-      frame = 0
+      raf = window.requestAnimationFrame(tick)
+    } else if (!run && raf) {
+      window.cancelAnimationFrame(raf)
+      raf = 0
     }
   }
   const viewObserver =
@@ -372,8 +515,8 @@ export async function startHeroScene({
   canvas.addEventListener('webglcontextlost', onContextLost)
 
   cleanup = () => {
-    if (frame) window.cancelAnimationFrame(frame)
-    frame = 0
+    if (raf) window.cancelAnimationFrame(raf)
+    raf = 0
     viewObserver?.disconnect()
     resizeObserver?.disconnect()
     if (!resizeObserver) window.removeEventListener('resize', resize)
@@ -383,7 +526,8 @@ export async function startHeroScene({
     zone.removeEventListener('pointerdown', onPointerDown)
     window.removeEventListener('pointerup', onPointerUp)
     window.removeEventListener('pointercancel', onPointerUp)
-    if (prism) prism.style.transform = ''
+    if (drag) document.documentElement.style.userSelect = ''
+    zone.style.cursor = ''
     canvas.removeEventListener('webglcontextlost', onContextLost)
     disposeScene(scene)
     Object.values(materials).forEach((m) => m.dispose())
@@ -405,6 +549,330 @@ export async function startHeroScene({
   }
   updateLoop()
   return cleanup
+}
+
+// 정해진 씨앗으로 같은 배치를 만드는 작은 난수 (mulberry32)
+function seeded(seed) {
+  let a = seed >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = a
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+// 화면 왼쪽(글 · 검색창)으로 갈수록 아주 옅게: 캔버스 가로 위치 30%까지 14%, 66%부터 그대로
+const SIDE_FADE = `
+uniform vec2 uBuffer;
+float heroSide() {
+  return mix(0.14, 1.0, smoothstep(0.3, 0.66, gl_FragCoord.x / uBuffer.x));
+}`
+const RING_VERTEX = `
+attribute float aT;
+varying float vT;
+varying vec3 vWorld;
+void main() {
+  vT = aT;
+  vec4 world = modelMatrix * vec4(position, 1.0);
+  vWorld = world.xyz;
+  gl_Position = projectionMatrix * viewMatrix * world;
+}`
+// 궤도 선: 찰떡 앞(얼굴 자리)을 지나는 부분만 지운다. 선 위를 짧은 빛이 지나간다.
+const RING_FRAGMENT = `
+uniform vec3 uColor;
+uniform float uOpacity;
+uniform float uHead;
+uniform vec3 uFace; // 찰떡 가운데 x · z, 반폭 r
+${SIDE_FADE}
+varying float vT;
+varying vec3 vWorld;
+void main() {
+  float front = smoothstep(uFace.y + uFace.z * 0.15, uFace.y + uFace.z * 1.1, vWorld.z);
+  front *= 1.0 - smoothstep(uFace.z * 1.5, uFace.z * 2.2, abs(vWorld.x - uFace.x));
+  float comet = exp(-fract(uHead - vT) * 22.0);
+  vec3 color = mix(uColor, vec3(0.93, 0.99, 1.0), comet * 0.6);
+  float alpha = (uOpacity + comet * 0.45) * (1.0 - 0.92 * front) * heroSide();
+  gl_FragColor = vec4(color, alpha);
+}`
+const DOT_VERTEX = `
+attribute float aSize;
+attribute float aPhase;
+attribute float aRate;
+uniform float uTime;
+uniform float uScale;
+varying float vSpark;
+void main() {
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  // 가끔 짧게 반짝 (sin의 꼭대기만 남긴다)
+  vSpark = pow(max(sin(uTime * aRate + aPhase), 0.0), 28.0);
+  gl_PointSize = aSize * uScale * (1.0 + vSpark * 1.3) / -mv.z;
+  gl_Position = projectionMatrix * mv;
+}`
+const DOT_FRAGMENT = `
+${SIDE_FADE}
+varying float vSpark;
+void main() {
+  float d = length(gl_PointCoord - 0.5) * 2.0;
+  if (d > 1.0) discard;
+  float core = 1.0 - smoothstep(0.0, 0.45, d);
+  float glow = 1.0 - smoothstep(0.15, 1.0, d);
+  vec3 color = mix(vec3(0.42, 0.76, 0.82), vec3(1.0), core * (0.35 + 0.65 * vSpark));
+  gl_FragColor = vec4(color, glow * (0.4 + 0.55 * vSpark) * heroSide());
+}`
+
+// 궤도 선 · 빛 점 · 첫 고리를 따라 도는 작은 빛. 찰떡 크기에 맞춰 놓고, update(t)로 움직인다.
+function createHalo(model) {
+  // 크기는 껍질의 기본 모양으로 잰다 (Box3.setFromObject는 모양 변형 Plate · Slab까지 넣어 넓게 잡힌다)
+  const shellMesh = model.getObjectByName('Chaltteok')
+  const bounds = shellMesh
+    ? new THREE.Box3().setFromBufferAttribute(shellMesh.geometry.attributes.position)
+    : new THREE.Box3().setFromObject(model)
+  const size = bounds.getSize(new THREE.Vector3())
+  const center = bounds.getCenter(new THREE.Vector3())
+  const r = Math.max(size.x, size.z) / 2
+  const h = size.y
+  const group = new THREE.Group()
+  const buffer = { value: new THREE.Vector2(1, 1) } // 모든 재질이 함께 쓰는 캔버스 크기
+
+  const rings = RINGS.map((def) => {
+    const segments = Math.round(160 + def.rx * 40)
+    const positions = new Float32Array(segments * 3)
+    const ts = new Float32Array(segments)
+    for (let i = 0; i < segments; i += 1) {
+      const a = (i / segments) * Math.PI * 2
+      positions.set([Math.cos(a) * def.rx * r, 0, Math.sin(a) * def.rz * r], i * 3)
+      ts[i] = i / segments
+    }
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+    geometry.setAttribute('aT', new THREE.BufferAttribute(ts, 1))
+    const material = new THREE.ShaderMaterial({
+      vertexShader: RING_VERTEX,
+      fragmentShader: RING_FRAGMENT,
+      uniforms: {
+        uColor: { value: new THREE.Vector3(...def.color) },
+        uOpacity: { value: def.opacity },
+        uHead: { value: 0 },
+        uFace: { value: new THREE.Vector3(center.x, center.z, r) },
+        uBuffer: buffer,
+      },
+      transparent: true,
+      depthWrite: false,
+    })
+    const tilt = new THREE.Group()
+    tilt.position.set(center.x, bounds.min.y + def.y * h, center.z)
+    tilt.rotation.set(def.tilt[0], 0, def.tilt[1])
+    const spin = new THREE.LineLoop(geometry, material)
+    spin.frustumCulled = false
+    tilt.add(spin)
+    group.add(tilt)
+    return { def, spin, material }
+  })
+
+  // 빛 점: 히어로 전체(찰떡 왼쪽 7r · 오른쪽 4r · 위 4.5r · 뒤 4r)에 흩어 두고, 얼굴 앞은 피한다
+  const random = seeded(1206)
+  const total = FREE_DOTS + RING_DOTS.reduce((sum, n) => sum + n, 0)
+  const base = []
+  while (base.length < FREE_DOTS) {
+    const x = center.x + r * (-7.5 + random() * 11.5)
+    const y = bounds.min.y + r * (-0.8 + random() * 5.3)
+    const z = center.z + r * (-4 + random() * 5.5)
+    if (Math.abs(x - center.x) < r * 1.4 && y < bounds.max.y * 1.3 && z > center.z - r * 1.2) {
+      continue
+    }
+    base.push({
+      x,
+      y,
+      z,
+      amp: r * (0.05 + random() * 0.12),
+      f: 0.04 + random() * 0.07,
+      p: random() * Math.PI * 2,
+    })
+  }
+  const riders = []
+  RING_DOTS.forEach((count, ring) => {
+    for (let i = 0; i < count; i += 1) riders.push({ ring, offset: (i + random() * 0.4) / count })
+  })
+  const positions = new Float32Array(total * 3)
+  const sizes = new Float32Array(total)
+  const phases = new Float32Array(total)
+  const rates = new Float32Array(total)
+  for (let i = 0; i < total; i += 1) {
+    // 작은 점이 많고 큰 점은 드물게
+    sizes[i] = 0.014 + random() ** 2 * 0.05
+    phases[i] = random() * Math.PI * 2
+    rates[i] = 0.3 + random() * 0.45
+  }
+  const dotGeometry = new THREE.BufferGeometry()
+  const positionAttribute = new THREE.BufferAttribute(positions, 3)
+  positionAttribute.setUsage(THREE.DynamicDrawUsage)
+  dotGeometry.setAttribute('position', positionAttribute)
+  dotGeometry.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1))
+  dotGeometry.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1))
+  dotGeometry.setAttribute('aRate', new THREE.BufferAttribute(rates, 1))
+  const dotMaterial = new THREE.ShaderMaterial({
+    vertexShader: DOT_VERTEX,
+    fragmentShader: DOT_FRAGMENT,
+    uniforms: { uTime: { value: 0 }, uScale: { value: 1 }, uBuffer: buffer },
+    transparent: true,
+    depthWrite: false,
+  })
+  const dots = new THREE.Points(dotGeometry, dotMaterial)
+  dots.frustumCulled = false
+  group.add(dots)
+
+  // 첫 고리를 따라 도는 작은 빛: 지나가는 쪽 껍질 반사가 바뀐다
+  const glint = new THREE.PointLight(0xf4fdff, GLINT_POWER, r * 2.6, 2)
+  group.add(glint)
+
+  const point = new THREE.Vector3()
+  const toGroup = new THREE.Matrix4()
+  function ringPoint(ring, turn, out) {
+    const { def, spin } = rings[ring]
+    const a = turn * Math.PI * 2
+    out.set(Math.cos(a) * def.rx * r, 0, Math.sin(a) * def.rz * r)
+    // 선 → group 좌표 (group 자신의 회전은 빼고)
+    toGroup.multiplyMatrices(spin.parent.matrix, spin.matrix)
+    return out.applyMatrix4(toGroup)
+  }
+
+  function update(t) {
+    for (const { def, spin, material } of rings) {
+      spin.rotation.y = (t / def.spin) * Math.PI * 2
+      spin.updateMatrix()
+      spin.parent.updateMatrix()
+      material.uniforms.uHead.value = (t / def.head) % 1
+    }
+    base.forEach((d, i) => {
+      positions[i * 3] = d.x + Math.sin(t * d.f * 6.283 + d.p) * d.amp
+      positions[i * 3 + 1] = d.y + Math.sin(t * d.f * 4.7 + d.p * 1.7) * d.amp * 1.4
+      positions[i * 3 + 2] = d.z + Math.cos(t * d.f * 5.3 + d.p) * d.amp
+    })
+    riders.forEach((d, j) => {
+      // 큰 고리일수록 천천히 돈다 (선 위 빠르기가 비슷하게)
+      ringPoint(d.ring, d.offset + t / (45 * RINGS[d.ring].rx), point)
+      positions.set([point.x, point.y, point.z], (FREE_DOTS + j) * 3)
+    })
+    positionAttribute.needsUpdate = true
+    dotMaterial.uniforms.uTime.value = t
+    // 옆 · 뒤를 지날 때만 켠다 (앞을 지나면 얼굴 위에 둥근 얼룩이 생긴다) → 껍질 가장자리 반사가 바뀐다
+    ringPoint(0, (t / rings[0].def.head) % 1, glint.position)
+    const front = THREE.MathUtils.smoothstep(glint.position.z - center.z, -r * 0.1, r * 0.7)
+    glint.intensity = GLINT_POWER * (1 - front)
+  }
+
+  // 캔버스 크기 · 빛 점 크기(1m가 깊이 1에서 몇 픽셀인지: frame 칸 높이가 세로 화각)
+  function resize(bufferSize, framePixels, fov) {
+    buffer.value.copy(bufferSize)
+    dotMaterial.uniforms.uScale.value = framePixels / (2 * Math.tan((fov * Math.PI) / 360))
+  }
+
+  update(0)
+  return { group, update, resize }
+}
+
+// 잡아당기기 정점 셰이더: 잡은 점(uGrab)에서 가까운 정점일수록 많이 uPull만큼 끌려오고(가우스),
+// 바닥 쪽은 붙잡아 두며, 끌린 방향에 수직인 거리는 uPullThin만큼 줄여 늘어난 부분이 가늘어진다.
+const PULL_GLSL = `
+uniform vec3 uGrab;
+uniform vec3 uPull;
+uniform float uPullRadius;
+uniform float uPullThin;
+vec3 heroPull(vec3 p) {
+  vec3 rel = p - uGrab;
+  float w = exp(-dot(rel, rel) / (uPullRadius * uPullRadius)) * smoothstep(0.02, 0.5, p.y);
+  float len = length(uPull);
+  vec3 dir = len > 1e-5 ? uPull / len : vec3(0.0);
+  vec3 across = rel - dot(rel, dir) * dir;
+  return p + uPull * w - across * (w * uPullThin);
+}`
+// 끌린 모양에 맞춰 면 방향(노멀)도 다시 구한다: 정점 옆 두 점을 같이 옮겨 본 뒤 외적
+const PULL_NORMAL = `
+if (dot(uPull, uPull) > 1e-8) {
+  vec3 heroT1 = normalize(abs(objectNormal.y) < 0.9 ? cross(objectNormal, vec3(0.0, 1.0, 0.0)) : cross(objectNormal, vec3(1.0, 0.0, 0.0)));
+  vec3 heroT2 = cross(objectNormal, heroT1);
+  vec3 heroP0 = heroPull(position);
+  vec3 heroN = cross(heroPull(position + heroT1 * 0.01) - heroP0, heroPull(position + heroT2 * 0.01) - heroP0);
+  if (dot(heroN, heroN) > 1e-12) objectNormal = normalize(heroN);
+}
+#include <defaultnormal_vertex>`
+
+function pullable(material, uniforms, name) {
+  const before = material.onBeforeCompile
+  material.onBeforeCompile = (shader, renderer) => {
+    before?.call(material, shader, renderer)
+    Object.assign(shader.uniforms, uniforms)
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\n${PULL_GLSL}`)
+      .replace('#include <defaultnormal_vertex>', PULL_NORMAL)
+      .replace(
+        '#include <morphtarget_vertex>',
+        '#include <morphtarget_vertex>\ntransformed = heroPull(transformed);',
+      )
+  }
+  // 재질마다 다른 셰이더로 만들게 (껍질의 테두리 셰이더가 속살 · 눈에 섞이지 않게)
+  material.customProgramCacheKey = () => `hero-pull-${name}`
+}
+
+// 빛 덩어리 셋: 캔버스 전체에 한 번 그리는 사각형. 찰떡 쪽(오른쪽)에 모여 각자 다른 길로 천천히 흐른다
+// (26 · 34 · 43초에 한 바퀴). 3D를 못 쓰는 화면의 CSS 빛 덩어리와 같은 색 · 크기 · 자리.
+const GLOW_VERTEX = `
+void main() {
+  gl_Position = vec4(position.xy, 0.0, 1.0);
+}`
+const GLOW_FRAGMENT = `
+uniform vec2 uBuffer;
+uniform vec2 uView;
+uniform float uTime;
+uniform vec2 uShift;
+vec4 heroBlob(vec4 acc, vec2 p, vec2 at, float width, vec3 color, float period, float phase) {
+  float a = uTime / period * 6.2831853 + phase;
+  vec2 size = vec2(width, width / 1.25);
+  vec2 c = at * uView + vec2(sin(a) * 0.16, cos(a * 0.8 + 1.3) * 0.13) * size + uShift;
+  float d = length((p - c) / (size * 0.5 * (1.0 + 0.07 * sin(a * 1.3))));
+  float alpha = d < 0.55 ? mix(1.0, 0.58, d / 0.55) : mix(0.58, 0.0, clamp((d - 0.55) / 0.45, 0.0, 1.0));
+  return vec4(acc.rgb * (1.0 - alpha) + color * alpha, acc.a * (1.0 - alpha) + alpha);
+}
+void main() {
+  vec2 p = vec2(gl_FragCoord.x, uBuffer.y - gl_FragCoord.y) / uBuffer * uView;
+  float width = max(0.44 * uView.x, 560.0);
+  vec4 acc = vec4(0.0);
+  acc = heroBlob(acc, p, vec2(0.68, 0.54), width, vec3(0.86, 0.95, 0.96), 26.0, 0.0);
+  acc = heroBlob(acc, p, vec2(0.84, 0.3), width * 0.8, vec3(0.88, 0.93, 0.98), 34.0, 2.1);
+  acc = heroBlob(acc, p, vec2(0.62, 0.78), width * 0.7, vec3(0.92, 0.9, 0.98), 43.0, 4.2);
+  gl_FragColor = acc; // 곱해진 색 (캔버스는 premultiplied)
+}`
+
+function createGlow() {
+  const material = new THREE.ShaderMaterial({
+    vertexShader: GLOW_VERTEX,
+    fragmentShader: GLOW_FRAGMENT,
+    uniforms: {
+      uBuffer: { value: new THREE.Vector2(1, 1) },
+      uView: { value: new THREE.Vector2(1, 1) },
+      uTime: { value: 0 },
+      uShift: { value: new THREE.Vector2() },
+    },
+    // 맨 먼저(불투명 목록 맨 앞) 비어 있는 캔버스에 그대로 쓴다: 섞기 · 깊이 없음
+    depthTest: false,
+    depthWrite: false,
+  })
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material)
+  mesh.frustumCulled = false
+  mesh.renderOrder = -10
+  return {
+    mesh,
+    update(t, shiftX, shiftY) {
+      material.uniforms.uTime.value = t
+      material.uniforms.uShift.value.set(shiftX, shiftY)
+    },
+    resize(bufferSize, width, height) {
+      material.uniforms.uBuffer.value.copy(bufferSize)
+      material.uniforms.uView.value.set(width, height)
+    },
+  }
 }
 
 // 껍질 가장자리일수록 덜 비치게 (보는 방향과 면이 비스듬할수록 불투명) 셰이더 한 줄을 더한다

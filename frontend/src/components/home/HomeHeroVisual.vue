@@ -5,9 +5,12 @@
 // - 3D를 쓸 수 있는 화면(960px 이상 · 움직임 줄이기 아님 · WebGL 됨): 장면 코드(heroScene.js)와 three ·
 //   모델을 import()로 늦게 불러온다. 불러오는 동안은 poster, 뜨면 캔버스, 실패하면 01.25 영상.
 // - WebGL이 없거나 폭을 알 수 없으면(matchMedia 없음) 01.25 영상.
-// 영상 · 3D 모두 화면 밖으로 나가면 IntersectionObserver로 멈춘다.
+// 영상 · 3D · 뒤 빛 모두 화면 밖으로 나가면 IntersectionObserver로 멈춘다 (탭이 숨겨져도).
 // 지시 10-3: poster · 영상 · 3D는 같은 16:9 칸(frame)을 쓰고, 960px 이상에서는 이 칸을 키워(1920에서 찰떡 폭
-// 약 390px) 오른쪽 칸 가운데 · 찰떡 바닥이 검색창 높이에 오게 둔다. 칸 뒤에는 유리 종이 28장 렌더(프리즘)를 깐다.
+// 약 390px) 오른쪽 칸 가운데 · 찰떡 바닥이 검색창 높이에 오게 둔다.
+// 뒤 빛(지시 10-3 추가): 옅은 빛 덩어리 셋이 CSS로 천천히 흘러 다닌다(모든 화면, 움직임 줄이기면 멈춘 한 장면).
+// 궤도 선 · 빛 점 · 지나가는 반사는 3D 장면 안(heroScene.js)에만 있다. 960px 이상에서는 빛 덩어리 층과 3D 캔버스가
+// 히어로 구역 전체(헤더 아래 ~ 히어로 끝, 화면 폭 끝에서 끝)를 덮는다: 구역 위치를 재서 CSS 변수로 넘긴다.
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 
 const VIDEO_SRC = '/hero/hero-loop.mp4'
@@ -39,29 +42,77 @@ const scene3d = ref(try3d ? 'loading' : 'off')
 const root = ref(null)
 const video = ref(null)
 const stage = ref(null)
-const prism = ref(null)
+const frame = ref(null)
+// 뒤 빛을 멈출지 (화면 밖이거나 탭이 숨겨짐)
+const still = ref(false)
 
-let videoObserver = null
+let viewObserver = null
+let areaObserver = null
+let inView = true
 let disposed = false
 let cleanup3d = null
 
-function watchVideo() {
+// 화면 안팎 · 탭 숨김에 맞춰 영상을 재생 · 멈추고, 뒤 빛도 멈춘다 (감시자는 하나: 이 컴포넌트 전체를 본다)
+function applyView() {
+  still.value = !inView || (typeof document !== 'undefined' && document.hidden)
   const el = video.value
-  if (!el || videoObserver || typeof window.IntersectionObserver !== 'function') return
-  videoObserver = new window.IntersectionObserver(([entry]) => {
-    if (entry.isIntersecting) {
-      // 자동 재생이 막힌 브라우저에서는 poster가 그대로 보인다
-      el.play()?.catch?.(() => {})
-    } else {
-      el.pause()
-    }
-  })
-  videoObserver.observe(el)
+  if (!el) return
+  if (inView) {
+    // 자동 재생이 막힌 브라우저에서는 poster가 그대로 보인다
+    el.play()?.catch?.(() => {})
+  } else {
+    el.pause()
+  }
 }
 
-function stopVideo() {
-  videoObserver?.disconnect()
-  videoObserver = null
+function watchView() {
+  if (!root.value || viewObserver || typeof window.IntersectionObserver !== 'function') return
+  viewObserver = new window.IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting
+    applyView()
+  })
+  viewObserver.observe(root.value)
+}
+
+function onVisibility() {
+  still.value = !inView || document.hidden
+}
+
+// 히어로 구역(section)이 이 컴포넌트 기준으로 어디 있는지 → --hero-area-l · t · w · h
+function measureArea() {
+  const el = root.value
+  const section = el?.closest('section')
+  if (!el || !section) return
+  const box = el.getBoundingClientRect()
+  const area = section.getBoundingClientRect()
+  el.style.setProperty('--hero-area-l', `${area.left - box.left}px`)
+  el.style.setProperty('--hero-area-t', `${area.top - box.top}px`)
+  el.style.setProperty('--hero-area-w', `${area.width}px`)
+  el.style.setProperty('--hero-area-h', `${area.height}px`)
+}
+
+function watchArea() {
+  measureArea()
+  if (typeof window.ResizeObserver === 'function') {
+    areaObserver = new window.ResizeObserver(measureArea)
+    areaObserver.observe(root.value)
+    const section = root.value?.closest('section')
+    if (section) areaObserver.observe(section)
+  } else {
+    window.addEventListener('resize', measureArea)
+  }
+}
+
+function stopArea() {
+  areaObserver?.disconnect()
+  areaObserver = null
+  window.removeEventListener('resize', measureArea)
+}
+
+function stopView() {
+  viewObserver?.disconnect()
+  viewObserver = null
+  document.removeEventListener('visibilitychange', onVisibility)
 }
 
 // 3D를 못 쓰게 되면 01.25 영상으로 바꾼다
@@ -70,7 +121,7 @@ async function fallBackToVideo() {
   cleanup3d = null
   scene3d.value = 'failed'
   await nextTick()
-  watchVideo()
+  if (!inView) video.value?.pause()
 }
 
 async function start3d() {
@@ -79,8 +130,8 @@ async function start3d() {
     if (disposed || !stage.value) return
     const cleanup = await startHeroScene({
       host: stage.value,
+      frame: frame.value ?? stage.value,
       area: root.value?.closest('section') ?? root.value?.parentElement,
-      prism: prism.value,
       isCancelled: () => disposed,
       onLost: fallBackToVideo,
     })
@@ -98,13 +149,16 @@ async function start3d() {
 }
 
 onMounted(() => {
-  watchVideo()
+  watchArea()
+  watchView()
+  document.addEventListener('visibilitychange', onVisibility)
   if (try3d) start3d()
 })
 
 onBeforeUnmount(() => {
   disposed = true
-  stopVideo()
+  stopView()
+  stopArea()
   cleanup3d?.()
   cleanup3d = null
 })
@@ -114,12 +168,16 @@ onBeforeUnmount(() => {
   <div
     ref="root"
     class="hero-visual"
-    :class="{ 'hero-visual--3d': scene3d === 'ready' }"
+    :class="{ 'hero-visual--3d': scene3d === 'ready', 'hero-visual--still': still }"
     aria-hidden="true"
   >
-    <div class="hero-visual__frame">
-      <!-- 뒤 프리즘: 3D를 못 쓰는 화면에서도 poster · 영상 뒤에 보인다 -->
-      <div ref="prism" class="hero-visual__prism" />
+    <!-- 뒤 빛: 옅은 빛 덩어리 셋 (3D를 못 쓰는 화면). 3D가 뜨면 같은 덩어리를 캔버스 안에서 그리고 이 층은 숨긴다 -->
+    <div class="hero-visual__glow">
+      <span class="hero-visual__blob hero-visual__blob--teal" />
+      <span class="hero-visual__blob hero-visual__blob--sky" />
+      <span class="hero-visual__blob hero-visual__blob--violet" />
+    </div>
+    <div ref="frame" class="hero-visual__frame">
       <img
         v-if="posterOnly || scene3d === 'loading'"
         :src="POSTER_SRC"
@@ -142,12 +200,13 @@ onBeforeUnmount(() => {
       >
         <source :src="VIDEO_SRC" type="video/mp4" />
       </video>
-      <div
-        v-if="scene3d === 'loading' || scene3d === 'ready'"
-        ref="stage"
-        class="hero-visual__stage"
-      />
     </div>
+    <!-- 3D 캔버스: 히어로 구역 전체. 찰떡은 frame 칸과 같은 자리 · 크기로 그린다 -->
+    <div
+      v-if="scene3d === 'loading' || scene3d === 'ready'"
+      ref="stage"
+      class="hero-visual__stage"
+    />
   </div>
 </template>
 
@@ -164,26 +223,125 @@ onBeforeUnmount(() => {
   aspect-ratio: 16 / 9;
 }
 
-/* 유리 종이 28장 렌더 (같은 카메라, 투명 배경). 3D에서는 마우스에 따라 찰떡보다 적게 움직인다 */
-.hero-visual__prism {
-  position: absolute;
-  inset: 0;
-  background: url('/hero/hero-prism.webp') center / 100% 100% no-repeat;
-  will-change: transform;
-}
-
 /*
- * poster · 영상일 때는 찰떡 몸 자리만큼 프리즘을 부드럽게 비운다(곱하기로 섞어 하얀 속살 위로 선이 비치지 않게).
- * 3D에서는 캔버스의 속살이 직접 가리므로 비우지 않는다. 자리는 같은 카메라 렌더 기준(칸의 35~65%, 36~78%).
+ * 뒤 빛 덩어리: 테두리 없이 흐려지는 원 셋이 각자 다른 길(26 · 34 · 43초에 한 바퀴)로 흘러 다닌다.
+ * 움직임은 transform만 써서(합성만, 다시 그리기 없음) 가볍다. 글 쪽(왼쪽)으로 갈수록 마스크로 아주 옅게 한다.
  */
-.hero-visual:not(.hero-visual--3d) .hero-visual__prism {
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 900'%3E%3Cfilter id='b'%3E%3CfeGaussianBlur stdDeviation='10'/%3E%3C/filter%3E%3Cpath filter='url%28%23b%29' fill-rule='evenodd' d='M-50-50H1650V950H-50Z M575 700V520C575 385 685 325 800 325S1025 385 1025 520V700Z'/%3E%3C/svg%3E")
-    center / 100% 100% no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 900'%3E%3Cfilter id='b'%3E%3CfeGaussianBlur stdDeviation='10'/%3E%3C/filter%3E%3Cpath filter='url%28%23b%29' fill-rule='evenodd' d='M-50-50H1650V950H-50Z M575 700V520C575 385 685 325 800 325S1025 385 1025 520V700Z'/%3E%3C/svg%3E")
-    center / 100% 100% no-repeat;
+.hero-visual__glow {
+  --hero-glow: 92vw;
+
+  position: absolute;
+  inset: -64px -16px -48px;
+  z-index: 0;
+  pointer-events: none;
 }
 
-/* 영상 가장자리가 화면 바탕에 녹도록 둥글게 흐려 내고, 바탕(거의 흰색)은 곱하기로 섞어 뒤 프리즘이 비치게 한다 */
+.hero-visual__blob {
+  --blob-x: 50%;
+  --blob-y: 50%;
+
+  position: absolute;
+  left: var(--blob-x);
+  top: var(--blob-y);
+  width: var(--hero-glow);
+  aspect-ratio: 1.25;
+  border-radius: 50%;
+  will-change: transform;
+  animation: hero-glow-a 26s ease-in-out infinite;
+}
+
+.hero-visual__blob--teal {
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--accent-soft) 55%, var(--teal-100)),
+    color-mix(in srgb, var(--teal-50) 60%, transparent) 55%,
+    transparent
+  );
+}
+
+.hero-visual__blob--sky {
+  width: calc(var(--hero-glow) * 0.8);
+  background: radial-gradient(closest-side, #e1eefb, rgb(232 242 252 / 0.55) 55%, transparent);
+  animation-name: hero-glow-b;
+  animation-duration: 34s;
+}
+
+.hero-visual__blob--violet {
+  width: calc(var(--hero-glow) * 0.7);
+  background: radial-gradient(closest-side, #ebe6fa, rgb(238 234 251 / 0.5) 55%, transparent);
+  animation-name: hero-glow-c;
+  animation-duration: 43s;
+}
+
+/* 화면 밖이거나 탭이 숨겨지면 멈춘다 */
+.hero-visual--still .hero-visual__blob {
+  animation-play-state: paused;
+}
+
+/* 3D가 뜨면 캔버스가 빛 덩어리까지 그린다(30fps): 이 층은 흐려 숨기고 멈춘다 (120Hz 합성을 줄인다) */
+.hero-visual__glow {
+  transition:
+    opacity 0.4s ease,
+    visibility 0s linear 0.4s;
+}
+
+.hero-visual--3d .hero-visual__glow {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.hero-visual--3d .hero-visual__blob {
+  animation-play-state: paused;
+}
+
+/* 움직임 줄이기: 멈춘 한 장면 (첫 자리) */
+@media (prefers-reduced-motion: reduce) {
+  .hero-visual__blob {
+    animation: none;
+    transform: translate(-50%, -50%) translate(-12%, 2%);
+  }
+}
+
+@keyframes hero-glow-a {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) translate(-12%, 2%) scale(1);
+  }
+  35% {
+    transform: translate(-50%, -50%) translate(6%, -10%) scale(1.08);
+  }
+  70% {
+    transform: translate(-50%, -50%) translate(-4%, 12%) scale(0.94);
+  }
+}
+
+@keyframes hero-glow-b {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) translate(24%, -18%) scale(1);
+  }
+  40% {
+    transform: translate(-50%, -50%) translate(2%, 10%) scale(1.1);
+  }
+  75% {
+    transform: translate(-50%, -50%) translate(30%, 14%) scale(0.92);
+  }
+}
+
+@keyframes hero-glow-c {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) translate(10%, 26%) scale(1);
+  }
+  30% {
+    transform: translate(-50%, -50%) translate(34%, 0%) scale(0.9);
+  }
+  65% {
+    transform: translate(-50%, -50%) translate(-14%, -16%) scale(1.06);
+  }
+}
+
+/* 영상 가장자리가 화면 바탕에 녹도록 둥글게 흐려 내고, 바탕(거의 흰색)은 곱하기로 섞어 뒤 빛이 비치게 한다 */
 .hero-visual__media {
   position: relative;
   display: block;
@@ -195,10 +353,13 @@ onBeforeUnmount(() => {
   mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, transparent 100%);
 }
 
-/* 3D 캔버스 자리: 영상과 같은 칸. 준비되기 전에는 보이지 않는다 */
+/* 3D 캔버스 자리: 히어로 구역 전체(재기 전에는 이 컴포넌트). 준비되기 전에는 보이지 않는다 */
 .hero-visual__stage {
   position: absolute;
-  inset: 0;
+  left: var(--hero-area-l, 0);
+  top: var(--hero-area-t, 0);
+  width: var(--hero-area-w, 100%);
+  height: var(--hero-area-h, 100%);
   opacity: 0;
   transition: opacity 0.4s ease;
 }
@@ -224,6 +385,36 @@ onBeforeUnmount(() => {
     --hero-floor: 124px;
 
     align-self: stretch;
+  }
+
+  /*
+   * 히어로 구역 전체(화면 폭 끝에서 끝, 헤더 아래 ~ 히어로 끝). 빛 덩어리는 화면 폭의 3분의 1 이상,
+   * 찰떡 쪽(오른쪽)에 모아 글 · 검색창 쪽(왼쪽 절반)에는 가장자리만 아주 옅게 닿게 한다.
+   * (마스크를 씌우면 움직일 때마다 층 전체를 다시 합성해 GPU를 많이 쓴다 → 쓰지 않는다)
+   */
+  .hero-visual__glow {
+    --hero-glow: max(44vw, 560px);
+
+    inset: auto;
+    left: var(--hero-area-l, -50vw);
+    top: var(--hero-area-t, -120px);
+    width: var(--hero-area-w, 150vw);
+    height: var(--hero-area-h, calc(100% + 216px));
+  }
+
+  .hero-visual__blob--teal {
+    --blob-x: 68%;
+    --blob-y: 54%;
+  }
+
+  .hero-visual__blob--sky {
+    --blob-x: 84%;
+    --blob-y: 30%;
+  }
+
+  .hero-visual__blob--violet {
+    --blob-x: 62%;
+    --blob-y: 78%;
   }
 
   .hero-visual__frame {

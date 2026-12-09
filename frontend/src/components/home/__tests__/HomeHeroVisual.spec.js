@@ -170,16 +170,16 @@ describe('FR-BID-01.26 3D를 못 쓰면 지금 화면', () => {
     expect(wrapper.attributes('aria-hidden')).toBe('true')
   })
 
-  it('[9] 3D를 못 쓰는 poster 화면에도 뒤 프리즘 층이 있다', async () => {
+  it('[9] 3D를 못 쓰는 poster 화면에도 뒤 빛 덩어리 셋이 있다', async () => {
     setMedia({ wide: false })
     setWebGL(true)
     const wrapper = mount(HomeHeroVisual)
     await flushPromises()
     expect(wrapper.find('img').exists()).toBe(true)
-    expect(wrapper.find('.hero-visual__prism').exists()).toBe(true)
+    expect(wrapper.findAll('.hero-visual__glow .hero-visual__blob')).toHaveLength(3)
   })
 
-  it('[9] 불러오기가 실패해 영상이 되어도 뒤 프리즘 층이 있다', async () => {
+  it('[9] 불러오기가 실패해 영상이 되어도 뒤 빛 덩어리 셋이 있다', async () => {
     setMedia({ wide: true })
     setWebGL(true)
     scene.start.mockRejectedValue(new Error('404'))
@@ -187,6 +187,36 @@ describe('FR-BID-01.26 3D를 못 쓰면 지금 화면', () => {
     await vi.waitFor(() => expect(scene.start).toHaveBeenCalled())
     await flushPromises()
     expect(wrapper.find('video').exists()).toBe(true)
-    expect(wrapper.find('.hero-visual__prism').exists()).toBe(true)
+    expect(wrapper.findAll('.hero-visual__glow .hero-visual__blob')).toHaveLength(3)
+  })
+
+  it('[9] 화면 밖이거나 탭이 숨겨지면 뒤 빛을 멈추고, 돌아오면 다시 움직인다', async () => {
+    let view
+    window.IntersectionObserver = class {
+      constructor(cb) {
+        view = cb
+        this.disconnect = vi.fn()
+      }
+      observe() {}
+    }
+    setMedia({ wide: false })
+    const wrapper = mount(HomeHeroVisual)
+    await flushPromises()
+    expect(wrapper.classes()).not.toContain('hero-visual--still')
+    view([{ isIntersecting: false }])
+    await flushPromises()
+    expect(wrapper.classes()).toContain('hero-visual--still')
+    view([{ isIntersecting: true }])
+    await flushPromises()
+    expect(wrapper.classes()).not.toContain('hero-visual--still')
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+    document.dispatchEvent(new Event('visibilitychange'))
+    await flushPromises()
+    expect(wrapper.classes()).toContain('hero-visual--still')
+    hidden.mockReturnValue(false)
+    document.dispatchEvent(new Event('visibilitychange'))
+    await flushPromises()
+    expect(wrapper.classes()).not.toContain('hero-visual--still')
+    wrapper.unmount()
   })
 })
