@@ -104,3 +104,56 @@ describe('FR-REVIEW-01 기관 상세', () => {
     expect(wrapper.text()).toContain(text)
   })
 })
+
+// FR-REVIEW-01.8: 기관 상세 공고 목록 기준 시각 = 서버 collectedAt (FR-REVIEW-01.9, 07 기관 상세)
+describe('FR-REVIEW-01.8 기관 상세 기준 시각', () => {
+  beforeEach(() => {
+    get.mockReset()
+  })
+  afterEach(() => wrapper?.unmount())
+
+  const collected = () => wrapper.find('[data-testid="agency-collected"]')
+
+  it('collectedAt이 있으면 공고 탭 위에 「M월 D일 HH:mm 기준 · 실시간이 아닙니다」를 KST로 보인다', async () => {
+    get.mockResolvedValue(agency({ collectedAt: '2026-12-08T10:00:00+09:00' }))
+    await mountAt()
+
+    expect(collected().text()).toBe('12월 8일 10:00 기준 · 실시간이 아닙니다')
+
+    await wrapper.find('[data-tab="recent"]').trigger('click')
+    expect(collected().text()).toBe('12월 8일 10:00 기준 · 실시간이 아닙니다')
+  })
+
+  it('다른 시간대로 와도 KST로 바꿔 보인다', async () => {
+    get.mockResolvedValue(agency({ collectedAt: '2026-12-08T01:30:00Z' }))
+    await mountAt()
+
+    expect(collected().text()).toBe('12월 8일 10:30 기준 · 실시간이 아닙니다')
+  })
+
+  it.each([
+    ['null', null],
+    ['없음', undefined],
+    ['읽을 수 없는 값', 'not-a-date'],
+  ])('collectedAt이 %s이면 기준 시각 줄을 숨기고 나머지는 그대로 보인다', async (_, value) => {
+    get.mockResolvedValue(agency({ collectedAt: value }))
+    await mountAt()
+
+    expect(collected().exists()).toBe(false)
+    expect(wrapper.find('h1').text()).toBe('서울특별시교육청')
+    expect(wrapper.text()).toContain('공고 1')
+  })
+
+  it('리뷰 탭에서는 기준 시각 줄이 없다 (공공데이터가 아니다)', async () => {
+    get.mockImplementation((url) =>
+      url === '/agencies/7010000'
+        ? Promise.resolve(agency({ collectedAt: '2026-12-08T10:00:00+09:00' }))
+        : Promise.resolve({ items: [], page: 1, size: 20, totalCount: 0 }),
+    )
+    await mountAt()
+    await wrapper.find('[data-tab="review"]').trigger('click')
+    await flushPromises()
+
+    expect(collected().exists()).toBe(false)
+  })
+})
