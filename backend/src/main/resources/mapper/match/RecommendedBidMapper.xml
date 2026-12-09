@@ -63,7 +63,11 @@
   </select>
 
   <select id="countClosingBefore" resultType="long">
-    SELECT 0
+    <!-- FR-BID-01.23: 목록과 같은 거르기 + 다음 월요일 00:00 미만 -->
+    SELECT COUNT(*)
+    FROM bid_notice bn
+    <include refid="baseWhere"/>
+      AND bn.close_at IS NOT NULL AND bn.close_at &lt; #{weekEnd}
   </select>
 
   <select id="find" resultType="com.ssafy.bidalarm.match.domain.ScoredBidNotice">
