@@ -100,7 +100,7 @@ const describedBy = computed(() => (props.missingRegion != null ? noteId.value :
       </v-col>
     </v-row>
     <p v-if="missingRegion != null" :id="noteId" class="text-caption text-error mt-1 mb-0">
-      저장된 지역({{ missingRegion }})은 지금 쓰는 지역 이름이 아닙니다. 다시 골라 주세요
+      저장된 지역({{ missingRegion }})은 지금 쓰는 지역 이름이 아닙니다. 다시 골라 주십시오
     </p>
     <div v-if="failed" class="d-flex align-center flex-wrap ga-2 mt-1">
       <p class="text-caption text-error mb-0">지역 목록을 불러오지 못했습니다</p>

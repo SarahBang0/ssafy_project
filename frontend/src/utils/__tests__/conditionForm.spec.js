@@ -1,3 +1,4 @@
+// FR-USER-03.16 (디자인 시안 v2): 우리 회사 · 마이페이지 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 // FR-USER-03.15(12/08): 회사 프로필 · 맞춤 조건 입력 화면 문구를 하십시오체로 바꿔(「~어요」→「~습니다」) 기대 글자만 고쳤다.
 import { describe, expect, it } from 'vitest'
 
@@ -19,7 +20,7 @@ const MSG = {
   overlap: '같은 키워드를 관심과 제외에 둘 다 넣을 수 없습니다',
   includeFull: '관심 키워드는 20개까지 넣을 수 있습니다',
   excludeFull: '제외 키워드는 20개까지 넣을 수 있습니다',
-  digitsOnly: '숫자만 입력해 주세요',
+  digitsOnly: '숫자만 입력해 주십시오',
   range: '최소 금액이 최대 금액보다 큽니다',
 }
 
@@ -211,7 +212,7 @@ describe('readBudget (FR-USER-04.7)', () => {
   })
 
   it.each([['-1'], ['1.5'], ['abc'], ['9007199254740992']])(
-    '[9] 최소 %j는 최소 칸 오류 「숫자만 입력해 주세요」이고 값은 null이다',
+    '[9] 최소 %j는 최소 칸 오류 「숫자만 입력해 주십시오」이고 값은 null이다',
     (min) => {
       expect(readBudget(min, '')).toStrictEqual({
         budgetMin: null,
@@ -221,7 +222,7 @@ describe('readBudget (FR-USER-04.7)', () => {
     },
   )
 
-  it('[9] 최대 「abc」는 최대 칸 오류 「숫자만 입력해 주세요」다', () => {
+  it('[9] 최대 「abc」는 최대 칸 오류 「숫자만 입력해 주십시오」다', () => {
     expect(readBudget('', 'abc')).toStrictEqual({
       budgetMin: null,
       budgetMax: null,

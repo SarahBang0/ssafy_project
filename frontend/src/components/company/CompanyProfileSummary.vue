@@ -30,6 +30,13 @@ const licenses = computed(() =>
   (props.profile.licenses ?? []).map((item) => item.name ?? item.code),
 )
 
+// 이름 카드 둘째 줄: 업종 · 소재지 (있는 것만)
+const subLine = computed(() =>
+  [props.profile.industry, props.profile.region]
+    .filter((v) => typeof v === 'string' && v.trim() !== '')
+    .join(' · '),
+)
+
 const productionText = computed(() => {
   if (props.profile.directProduction === true) return '있음'
   if (props.profile.directProduction === false) return NONE
@@ -37,9 +44,13 @@ const productionText = computed(() => {
 })
 </script>
 
+<!-- 디자인 시안 v2 E2 377:7993 (FR-USER-03.16): 이름 카드 · 기본 정보 칸(3열 카드) · 면허 · 인증 칸. 줄은 dt · dd 그대로 -->
 <template>
   <section class="company-view">
-    <h2 class="company-view__name">{{ text(profile.name) }}</h2>
+    <div class="company-view__head ui-card">
+      <h2 class="company-view__name">{{ text(profile.name) }}</h2>
+      <p v-if="subLine" class="company-view__sub">{{ subLine }}</p>
+    </div>
 
     <h3 class="company-view__heading">기본 정보</h3>
     <dl class="company-view__table" data-testid="company-basic">
@@ -55,7 +66,10 @@ const productionText = computed(() => {
         <dt>보유 면허</dt>
         <dd>
           <span v-if="licenses.length" class="d-flex flex-wrap ga-1">
-            <UiChip v-for="name in licenses" :key="name" tone="line">{{ name }}</UiChip>
+            <UiChip v-for="name in licenses" :key="name" tone="ok">
+              <v-icon icon="mdi-check" size="12" aria-hidden="true" />
+              {{ name }}
+            </UiChip>
           </span>
           <template v-else>{{ NONE }}</template>
         </dd>
@@ -73,48 +87,87 @@ const productionText = computed(() => {
 </template>
 
 <style scoped>
+.company-view__head {
+  padding: 26px 24px;
+}
+
 .company-view__name {
-  font-size: 1.25rem;
+  font-size: var(--fs-section);
   font-weight: 700;
   color: var(--ink);
-  padding-bottom: 16px;
-  border-bottom: 2px solid var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.company-view__sub {
+  margin-top: 4px;
+  font-size: var(--fs-meta);
+  color: var(--sub);
 }
 
 .company-view__heading {
-  margin-top: 24px;
-  margin-bottom: 8px;
-  font-size: 1rem;
+  margin-top: 32px;
+  margin-bottom: 12px;
+  font-size: var(--fs-section);
   font-weight: 700;
   color: var(--ink);
 }
 
+/* 칸: 카드 안 3열, 칸 사이 선 (UiStatGrid와 같은 모양) */
 .company-view__table {
-  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  overflow: hidden;
+  background: var(--white);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
 }
 
 .company-view__row {
-  display: grid;
-  grid-template-columns: 140px 1fr;
-  gap: 12px;
-  padding: 12px 0;
+  min-width: 0;
+  padding: 18px 20px;
+  border-right: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
-  font-size: 0.875rem;
+}
+
+.company-view__row:nth-child(3n) {
+  border-right: 0;
 }
 
 .company-view__row dt {
+  font-size: var(--fs-meta);
   color: var(--sub);
 }
 
 .company-view__row dd {
+  margin-top: 4px;
+  font-size: var(--fs-body);
+  font-weight: 500;
   color: var(--ink);
-  word-break: break-all;
+  overflow-wrap: anywhere;
 }
 
-@media (max-width: 599px) {
+@media (max-width: 959.98px) {
+  .company-view__table {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .company-view__row:nth-child(3n) {
+    border-right: 1px solid var(--line);
+  }
+
+  .company-view__row:nth-child(2n) {
+    border-right: 0;
+  }
+}
+
+@media (max-width: 599.98px) {
+  .company-view__table {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .company-view__row {
-    grid-template-columns: 1fr;
-    gap: 4px;
+    border-right: 0 !important;
   }
 }
 </style>

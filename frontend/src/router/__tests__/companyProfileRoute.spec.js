@@ -1,3 +1,4 @@
+// FR-USER-03.16 (디자인 시안 v2): 문장 끝 온점을 빼 기대 글자를 고침. 확인하는 동작은 그대로다.
 // FR-USER-03.15(12/08): 회사 프로필 · 맞춤 조건 입력 화면 문구를 하십시오체로 바꿔(「~어요」→「~습니다」) 기대 글자만 고쳤다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
@@ -44,7 +45,7 @@ describe('회사 프로필 라우트 (FR-USER-03.11)', () => {
 
     expect(router.currentRoute.value.name).toBe('company-profile')
     expect(wrapper.findAll('h1').map((h) => h.text())).toEqual(['회사 프로필'])
-    expect(wrapper.text()).toContain('맞춤 공고를 고를 때 쓰입니다. 대표만 수정할 수 있습니다.')
+    expect(wrapper.text()).toContain('맞춤 공고를 고를 때 쓰입니다. 대표만 수정할 수 있습니다')
     wrapper.unmount()
   })
 

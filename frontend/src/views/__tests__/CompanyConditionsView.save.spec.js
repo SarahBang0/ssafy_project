@@ -1,3 +1,4 @@
+// FR-USER-03.16 (디자인 시안 v2): 우리 회사 · 마이페이지 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 // FR-USER-03.15(12/08): 맞춤 조건이 먼저 보기 화면이 되어, 입력 칸을 보는 테스트는 대표로 로그인해(빈 조건이면 바로 입력) 「맞춤 조건 수정하기」를 누른 뒤 확인한다 (openConditionsEditor). 보기 화면의 맞춤 공고 건수 API는 가짜로 둔다. 기대값과 문구(「~어요」→하십시오체)만 맞췄다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -30,14 +31,14 @@ const EMPTY = {
   negotiationOnly: false,
 }
 
-const LEFTOVER = 'Enter를 눌러 키워드를 추가해 주세요'
-const FORMAT_ERROR = '숫자만 입력해 주세요'
+const LEFTOVER = 'Enter를 눌러 키워드를 추가해 주십시오'
+const FORMAT_ERROR = '숫자만 입력해 주십시오'
 const RANGE_ERROR = '최소 금액이 최대 금액보다 큽니다'
 const OVERLAP = '같은 키워드를 관심과 제외에 둘 다 넣을 수 없습니다'
 const DUPLICATE = '이미 넣은 키워드입니다'
 const FORBIDDEN = '대표만 수정할 수 있습니다'
-const INVALID = '입력한 내용을 다시 확인해 주세요'
-const TRY_LATER = '잠시 후 다시 시도해 주세요'
+const INVALID = '입력한 내용을 다시 확인해 주십시오'
+const TRY_LATER = '잠시 후 다시 시도해 주십시오'
 
 function deferred() {
   let resolve
@@ -621,7 +622,7 @@ describe('CompanyConditionsView 저장하고 맞춤 공고 보기 (FR-USER-04.11
     },
   )
 
-  it('[8] 재발급 뒤에도 남은 401(로그인 상태 그대로)은 「잠시 후 다시 시도해 주세요」다', async () => {
+  it('[8] 재발급 뒤에도 남은 401(로그인 상태 그대로)은 「잠시 후 다시 시도해 주십시오」다', async () => {
     const auth = useAuthStore()
     auth.setLogin({ accessToken: 'access', member: { name: '홍길동', role: 'OWNER' } })
     vi.mocked(saveConditions).mockRejectedValueOnce(

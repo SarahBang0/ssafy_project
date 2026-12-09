@@ -1,3 +1,4 @@
+// FR-USER-03.16 (디자인 시안 v2): 우리 회사 · 마이페이지 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -18,12 +19,12 @@ const ME = {
 }
 const RULE = '비밀번호는 8~64자, 영문과 숫자를 포함해야 해요'
 const MISMATCH = '비밀번호가 서로 달라요'
-const CURRENT_EMPTY = '현재 비밀번호를 입력해 주세요'
+const CURRENT_EMPTY = '현재 비밀번호를 입력해 주십시오'
 const CURRENT_WRONG = '현재 비밀번호가 맞지 않아요'
-const SAME = '현재 비밀번호와 다른 비밀번호를 입력해 주세요'
-const SUCCESS = '비밀번호를 바꿨어요. 다른 기기에서는 다시 로그인해야 해요.'
-const FORM_INVALID = '입력한 내용을 다시 확인해 주세요'
-const TRY_LATER = '잠시 후 다시 시도해 주세요'
+const SAME = '현재 비밀번호와 다른 비밀번호를 입력해 주십시오'
+const SUCCESS = '비밀번호를 바꿨습니다. 다른 기기에서는 다시 로그인해야 합니다'
+const FORM_INVALID = '입력한 내용을 다시 확인해 주십시오'
+const TRY_LATER = '잠시 후 다시 시도해 주십시오'
 
 function deferred() {
   let resolve
@@ -130,7 +131,7 @@ describe('PasswordCard 비밀번호 변경 폼 (FR-USER-05.10)', () => {
     expect(changePassword).not.toHaveBeenCalled()
   })
 
-  it('[3] 현재 비밀번호가 비면 「현재 비밀번호를 입력해 주세요」, 규칙 밖 값(짧은 값)이어도 규칙 문구가 아니다', async () => {
+  it('[3] 현재 비밀번호가 비면 「현재 비밀번호를 입력해 주십시오」, 규칙 밖 값(짧은 값)이어도 규칙 문구가 아니다', async () => {
     const w = mountCard()
     await next(w).setValue('newpass12')
     await confirm(w).setValue('newpass12')
@@ -335,7 +336,7 @@ describe('PasswordCard 비밀번호 변경 폼 (FR-USER-05.10)', () => {
     expect(w.find('#password-current-message').exists()).toBe(false)
   })
 
-  it('[10] 400 INVALID_INPUT → 서버 message와 상관없이 role="alert" 「입력한 내용을 다시 확인해 주세요」, 입력 유지', async () => {
+  it('[10] 400 INVALID_INPUT → 서버 message와 상관없이 role="alert" 「입력한 내용을 다시 확인해 주십시오」, 입력 유지', async () => {
     vi.mocked(changePassword).mockRejectedValue(
       new ApiError({ code: 'INVALID_INPUT', status: 400, message: RULE }),
     )
@@ -360,7 +361,7 @@ describe('PasswordCard 비밀번호 변경 폼 (FR-USER-05.10)', () => {
     ['400인데 모르는 코드', new ApiError({ code: 'SOMETHING', status: 400 })],
     ['Error 객체', new Error('x')],
   ])(
-    '[10] %s → role="alert" 「잠시 후 다시 시도해 주세요」, 입력 유지, 다시 누를 수 있다',
+    '[10] %s → role="alert" 「잠시 후 다시 시도해 주십시오」, 입력 유지, 다시 누를 수 있다',
     async (_l, error) => {
       vi.mocked(changePassword).mockRejectedValueOnce(error).mockResolvedValue(null)
       const w = mountCard()
@@ -379,7 +380,7 @@ describe('PasswordCard 비밀번호 변경 폼 (FR-USER-05.10)', () => {
     },
   )
 
-  it('[10] 401인데 로그인 상태가 그대로면(재발급 뒤 다시 401) role="alert" 「잠시 후 다시 시도해 주세요」, 입력 유지', async () => {
+  it('[10] 401인데 로그인 상태가 그대로면(재발급 뒤 다시 401) role="alert" 「잠시 후 다시 시도해 주십시오」, 입력 유지', async () => {
     const auth = useAuthStore()
     auth.setLogin({ accessToken: 'access', member: ME })
     vi.mocked(changePassword).mockRejectedValue(new ApiError({ code: 'UNAUTHORIZED', status: 401 }))

@@ -1,7 +1,7 @@
 // FR-USER-03.10 사업자번호·지역·업종 함수 (순수 함수).
 // 회사 프로필 폼(03.12·03.13)이 칸 글자 ↔ 보낼 값을 바꾸는 데 쓴다. Vue·API를 부르지 않는다.
 
-const BUSINESS_NO_ERROR = '사업자번호는 숫자 10자리로 입력해 주세요'
+const BUSINESS_NO_ERROR = '사업자번호는 숫자 10자리로 입력해 주십시오'
 const INDUSTRY_LENGTH_ERROR = '업종은 100자까지 입력할 수 있습니다'
 const INDUSTRY_MAX_LENGTH = 100
 

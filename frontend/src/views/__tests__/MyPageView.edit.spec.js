@@ -1,3 +1,4 @@
+// FR-USER-03.16 (디자인 시안 v2): 우리 회사 · 마이페이지 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -65,7 +66,7 @@ describe('MyPageView 이름 수정 (FR-USER-05.9)', () => {
     await button(w, '저장').trigger('click')
     await flushPromises()
 
-    expect(w.find('[role="alert"]').text()).toBe('잠시 후 다시 시도해 주세요')
+    expect(w.find('[role="alert"]').text()).toBe('잠시 후 다시 시도해 주십시오')
     expect(auth.member).toEqual(ME)
     expect(w.find('#my-info-name').element.value).toBe('김철수')
   })

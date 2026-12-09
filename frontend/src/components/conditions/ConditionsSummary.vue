@@ -46,31 +46,42 @@ const rows = computed(() => {
 </template>
 
 <style scoped>
+/* 디자인 시안 v2 E3 377:8312 (FR-USER-03.16): 굵은 윗선 + 회색 이름 칸 */
 .conditions-view {
   border-top: 2px solid var(--ink);
 }
 
 .conditions-view__row {
   display: grid;
-  grid-template-columns: 140px 1fr;
-  gap: 12px;
-  padding: 14px 0;
+  grid-template-columns: 140px minmax(0, 1fr);
   border-bottom: 1px solid var(--line);
-  font-size: 0.875rem;
 }
 
 .conditions-view__row dt {
-  color: var(--sub);
+  display: flex;
+  align-items: center;
+  padding: 14px 16px;
+  font-size: var(--fs-small);
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--bg);
 }
 
 .conditions-view__row dd {
+  min-width: 0;
+  padding: 12px 16px;
+  font-size: var(--fs-body);
   color: var(--ink);
+  overflow-wrap: anywhere;
 }
 
-@media (max-width: 599px) {
+@media (max-width: 599.98px) {
   .conditions-view__row {
-    grid-template-columns: 1fr;
-    gap: 4px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .conditions-view__row dt {
+    padding: 8px 12px;
   }
 }
 </style>

@@ -13,12 +13,12 @@ import {
   validateSignupPasswordConfirm,
 } from '@/utils/signupRules'
 
-const CURRENT_EMPTY = '현재 비밀번호를 입력해 주세요'
+const CURRENT_EMPTY = '현재 비밀번호를 입력해 주십시오'
 const CURRENT_WRONG = '현재 비밀번호가 맞지 않아요'
-const SAME_AS_CURRENT = '현재 비밀번호와 다른 비밀번호를 입력해 주세요'
-const SUCCESS = '비밀번호를 바꿨어요. 다른 기기에서는 다시 로그인해야 해요.'
-const FORM_INVALID = '입력한 내용을 다시 확인해 주세요'
-const TRY_LATER = '잠시 후 다시 시도해 주세요'
+const SAME_AS_CURRENT = '현재 비밀번호와 다른 비밀번호를 입력해 주십시오'
+const SUCCESS = '비밀번호를 바꿨습니다. 다른 기기에서는 다시 로그인해야 합니다'
+const FORM_INVALID = '입력한 내용을 다시 확인해 주십시오'
+const TRY_LATER = '잠시 후 다시 시도해 주십시오'
 
 // 화면 순서. 첫 오류 칸 포커스도 이 순서다
 const FIELD_KEYS = ['current', 'next', 'confirm']
@@ -93,9 +93,9 @@ async function onSubmit() {
 </script>
 
 <template>
-  <v-card data-testid="mypage-card-password" variant="outlined" class="pa-6 mb-4">
-    <h2 class="text-h6 font-weight-bold mb-4">비밀번호 변경</h2>
-    <form novalidate @submit.prevent="onSubmit">
+  <v-card data-testid="mypage-card-password" variant="flat" class="mypage-section mb-10">
+    <h2 class="mypage-section__title mb-3">비밀번호 변경</h2>
+    <form novalidate class="password-card__form" @submit.prevent="onSubmit">
       <PasswordField
         id="password-current"
         :ref="inputs.current"
@@ -140,7 +140,6 @@ async function onSubmit() {
           type="submit"
           color="grey-darken-4"
           variant="flat"
-          rounded="pill"
           :loading="saving"
           :disabled="saving"
         >
@@ -150,3 +149,27 @@ async function onSubmit() {
     </form>
   </v-card>
 </template>
+
+<style scoped>
+/* 디자인 시안 v2 E6 377:8813 (FR-USER-03.16): 카드 테두리 없이 제목 + 굵은 윗선 아래 칸 */
+.mypage-section {
+  padding: 0;
+  overflow: visible;
+  background: transparent !important;
+}
+
+.mypage-section__title {
+  font-size: var(--fs-section);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.password-card__form {
+  padding-top: 16px;
+  border-top: 2px solid var(--ink);
+}
+
+.password-card__form :deep(.v-input) {
+  max-width: 460px;
+}
+</style>

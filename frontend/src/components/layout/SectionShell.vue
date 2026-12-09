@@ -13,6 +13,7 @@ import NavLink from '@/components/layout/NavLink.vue'
 import SideNav from '@/components/layout/SideNav.vue'
 import { useAuthStore } from '@/stores/auth'
 import { toConditionBadgeGroups } from '@/utils/conditionBadges'
+import { formatRole } from '@/utils/roleText'
 import { SECTIONS, sectionItems } from '@/utils/sectionNav'
 import { SECTION_CONDITIONS_KEY } from '@/utils/sectionShell'
 
@@ -91,7 +92,30 @@ provide(SECTION_CONDITIONS_KEY, (conditions) => {
 
     <div v-if="mdAndUp" class="section-shell__body d-flex">
       <SideNav :title="info.title" :groups="groups" class="flex-0-0">
-        <template v-if="conditionLines.length" #footer>
+        <!-- 마이페이지 LNB 아래 내 이름 · 역할 · 회사 (시안 v2 E1, FR-USER-03.16) -->
+        <template v-if="section === 'mypage' && auth.member" #footer>
+          <div class="section-shell__box" data-testid="section-me">
+            <p class="section-shell__box-title">
+              {{ auth.member.name }} · {{ formatRole(auth.member.role) }}
+            </p>
+            <p class="ui-sub">{{ auth.member.companyName }}</p>
+          </div>
+        </template>
+        <!-- 우리 회사 LNB 아래 회사 이름 · 회사 화면 바로가기 (시안 v2 E4, FR-USER-03.16) -->
+        <template v-else-if="section === 'company' && auth.member?.companyName" #footer>
+          <div class="section-shell__box" data-testid="section-company">
+            <p class="section-shell__box-title">{{ auth.member.companyName }}</p>
+            <p v-if="auth.member.role !== 'OWNER'" class="ui-sub">대표만 고칠 수 있습니다</p>
+            <router-link
+              v-if="auth.member.companyId"
+              :to="`/companies/${auth.member.companyId}`"
+              class="ui-link ui-sub d-inline-block mt-1"
+            >
+              회사 화면에서 보기 ›
+            </router-link>
+          </div>
+        </template>
+        <template v-else-if="conditionLines.length" #footer>
           <div class="section-shell__box" data-testid="section-conditions">
             <p class="section-shell__box-title">맞춤 조건 요약</p>
             <p v-for="line in conditionLines" :key="line" class="ui-sub">{{ line }}</p>

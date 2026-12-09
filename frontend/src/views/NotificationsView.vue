@@ -8,14 +8,11 @@ import { useRouter } from 'vue-router'
 import { getNotifications } from '@/api/notifications'
 import ListPagination from '@/components/ListPagination.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
-import SideNav from '@/components/layout/SideNav.vue'
 import NotificationRow from '@/components/notification/NotificationRow.vue'
-import PageBody from '@/components/ui/PageBody.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiChip from '@/components/ui/UiChip.vue'
 import UiEmpty from '@/components/ui/UiEmpty.vue'
 import UiTabs from '@/components/ui/UiTabs.vue'
-import { useAuthStore } from '@/stores/auth'
 import { useNotificationStore } from '@/stores/notifications'
 import { notificationGroup, notificationTarget } from '@/utils/notificationText'
 
@@ -26,12 +23,7 @@ const TABS = [
   { key: 'bid', label: '공고' },
   { key: 'community', label: '커뮤니티' },
 ]
-const GROUPS = [
-  { key: 'noti', title: '알림', to: '/me/notifications', selected: true },
-  { key: 'account', title: '내 정보', to: '/me/account' },
-]
 
-const auth = useAuthStore()
 const store = useNotificationStore()
 const router = useRouter()
 
@@ -105,20 +97,10 @@ async function readAll() {
 </script>
 
 <template>
-  <PageBody>
-    <template #side>
-      <SideNav title="마이페이지" :groups="GROUPS">
-        <template #footer>
-          <div class="noti-me">
-            <p class="font-weight-bold">{{ auth.member?.name }}</p>
-            <p class="ui-sub">{{ auth.member?.companyName }}</p>
-          </div>
-        </template>
-      </SideNav>
-    </template>
-
+  <!-- 마이페이지 띠 · LNB(알림 · 내 정보) · 내 이름 상자는 SectionShell이 그린다 (route meta.section 'mypage', FR-USER-03.16) -->
+  <div class="noti">
     <div class="d-flex align-center ga-3 mb-2">
-      <h1 class="text-h5 font-weight-bold">알림</h1>
+      <h1 class="noti__title">알림</h1>
       <UiChip v-if="store.unreadCount" tone="ink">안 읽음 {{ store.unreadCount }}</UiChip>
       <UiButton class="noti-read-all ml-auto" small :disabled="!store.unreadCount" @click="readAll">
         모두 읽음
@@ -148,16 +130,13 @@ async function readAll() {
         />
       </div>
     </template>
-  </PageBody>
+  </div>
 </template>
 
 <style scoped>
-.noti-me {
-  margin-top: 12px;
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  font-size: 0.75rem;
-  overflow-wrap: anywhere;
+.noti__title {
+  font-size: var(--fs-page-title);
+  font-weight: 700;
+  color: var(--ink);
 }
 </style>

@@ -12,8 +12,8 @@ const DEBOUNCE_MS = 300
 const MAX_LICENSES = 20
 const MAX_RESULTS = 20
 const NO_RESULT = '찾는 면허가 없습니다'
-const MORE_RESULTS = '20개까지 보여요. 더 자세히 입력해 주세요'
-const SEARCH_FAILED = '면허를 찾지 못했습니다. 잠시 후 다시 시도해 주세요'
+const MORE_RESULTS = '20개까지 보입니다. 더 자세히 입력해 주십시오'
+const SEARCH_FAILED = '면허를 찾지 못했습니다. 잠시 후 다시 시도해 주십시오'
 const LIMIT_NOTE = '보유 면허는 20개까지 넣을 수 있습니다'
 
 const props = defineProps({

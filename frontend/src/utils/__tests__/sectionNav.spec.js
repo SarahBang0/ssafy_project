@@ -4,7 +4,7 @@ import { SECTIONS, sectionItems } from '@/utils/sectionNav'
 
 // FR-MYPAGE-01.7 수용 기준 2: 묶음과 항목 이름 · 주소, 지금 항목은 하나만
 describe('FR-MYPAGE-01.7 sectionNav', () => {
-  it('세 묶음의 제목과 항목 이름 · 주소가 시안 순서다', () => {
+  it('네 묶음의 제목과 항목 이름 · 주소가 시안 순서다', () => {
     const outline = Object.fromEntries(
       Object.entries(SECTIONS).map(([key, s]) => [
         key,
@@ -20,6 +20,8 @@ describe('FR-MYPAGE-01.7 sectionNav', () => {
         '맞춤 조건 /company/conditions',
         '관심 기업 /me/follows',
       ],
+      // FR-USER-03.16 (디자인 시안 v2 E1, 12/08 예진): 내 정보 · 알림이 마이페이지 묶음 틀에 들어가 네 번째 묶음이 생김. 「내 활동」은 서버가 없어 없다
+      mypage: ['마이페이지', '알림 /me/notifications', '내 정보 /me/account'],
     })
   })
 

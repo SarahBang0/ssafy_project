@@ -1,3 +1,4 @@
+// FR-USER-03.16 (디자인 시안 v2): 우리 회사 · 마이페이지 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -75,7 +76,7 @@ describe('MyPageView 회원 탈퇴 카드 (FR-USER-05.11)', () => {
 
     const card = w.find('[data-testid="mypage-card-withdraw"]')
     expect(card.find('h2').text()).toBe('회원 탈퇴')
-    expect(card.text()).toContain('탈퇴하면 이 계정으로 다시 로그인할 수 없어요.')
+    expect(card.text()).toContain('탈퇴하면 이 계정으로 다시 로그인할 수 없습니다')
     expect(button(w, '탈퇴하기')).toBeTruthy()
     expect(withdraw).not.toHaveBeenCalled()
   })
