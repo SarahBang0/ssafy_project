@@ -35,7 +35,11 @@ public class GoogleClientConfig {
       Clock clock) {
     JdkClientHttpRequestFactory factory =
         new JdkClientHttpRequestFactory(
-            HttpClient.newBuilder().connectTimeout(properties.connectTimeout()).build());
+            HttpClient.newBuilder()
+                // BUG-1183: 닫힌 h2 연결을 재사용해 시간 초과가 나서 HTTP/1.1로 고정
+                .version(HttpClient.Version.HTTP_1_1)
+                .connectTimeout(properties.connectTimeout())
+                .build());
     factory.setReadTimeout(properties.readTimeout());
     return new GoogleClient(
         RestClient.builder().requestFactory(factory), properties, validator, objectMapper, clock);

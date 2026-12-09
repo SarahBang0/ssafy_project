@@ -23,6 +23,9 @@ export const useChatStore = defineStore('chat', () => {
   const pageTarget = ref(null) // 지금 화면의 대상 (상세 화면이 알려 준다)
   const messages = ref([])
   const pending = ref(false)
+  // FR-AI-01.17: 창을 닫아 둔 사이 온 답. unread는 버튼 점, arrived는 짧은 알림을 다시 띄우는 신호(올 때마다 1 늘린다)
+  const unread = ref(false)
+  const arrived = ref(0)
   let generation = 0 // 중지·종료 뒤에 늦게 온 답은 버린다
   let sequence = 0
 
@@ -36,6 +39,7 @@ export const useChatStore = defineStore('chat', () => {
     generation += 1
     messages.value = []
     pending.value = false
+    unread.value = false
   }
 
   function connect(next) {
@@ -47,12 +51,14 @@ export const useChatStore = defineStore('chat', () => {
   function show() {
     if (!target.value && pageTarget.value) connect(pageTarget.value)
     open.value = true
+    unread.value = false
   }
 
   // 「AI와 분석하기」: 그 대상을 연결해 연다
   function showWith(next) {
     connect(next)
     open.value = true
+    unread.value = false
   }
 
   function close() {
@@ -116,6 +122,10 @@ export const useChatStore = defineStore('chat', () => {
             formatCollectedAt(result.collectedAt), // 실시간이 아닌 데이터의 기준 시각
           ].filter(Boolean),
         })
+        if (!open.value) {
+          unread.value = true
+          arrived.value += 1
+        }
       }
     } catch (error) {
       if (!isActive()) return
@@ -140,6 +150,8 @@ export const useChatStore = defineStore('chat', () => {
     pageTarget,
     messages,
     pending,
+    unread,
+    arrived,
     hasMessages: computed(() => messages.value.length > 0),
     show,
     showWith,
