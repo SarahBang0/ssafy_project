@@ -5,7 +5,7 @@ import { getWatches } from '@/api/watches'
 import { useWatchList } from '../useWatchList.js'
 
 // FR-WATCH-03.10: load(쪽, { status, type })는 값이 있을 때만 보내고, 응답 counts를 받는다.
-// TODO(API): counts는 서버 FR-WATCH-03.9(#1121, develop 머지 전) 모양(WATCH.md 정한 것 33번)의 가짜 값이다.
+// counts는 서버 FR-WATCH-03.9(#1150) 실제 응답과 같은 모양이다 (WATCH.md 정한 것 33번, 2026-12-09 확인).
 vi.mock('@/api/watches', () => ({ getWatches: vi.fn() }))
 
 const COUNTS = { all: 7, active: 3, closed: 1, stopped: 3 }

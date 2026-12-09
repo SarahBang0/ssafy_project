@@ -47,7 +47,6 @@ export function savePreSpecMemo(preSpecNo, memo) {
 }
 
 // 찜 목록 한 쪽. undefined인 조건은 axios가 쿼리에서 뺀다.
-// TODO(API): 서버 FR-WATCH-03.9(#1121)가 develop에 들어오면 실제 응답으로 확인하고 이 줄을 지운다.
 // FR-WATCH-03.10: status(ACTIVE · CLOSED · STOPPED) · type(BID · PRE_SPEC)으로 서버가 거르고, 응답 counts로 탭 건수를 준다 (서버 03.9, WATCH.md 정한 것 31~34번).
 export function getWatches({ page, size, sort, status, type } = {}) {
   return http.get('/watches', { params: { page, size, sort, status, type } })
