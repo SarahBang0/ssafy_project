@@ -47,7 +47,7 @@ export function getBidSummary(bidNo) {
 // 돌려주는 값: 인터셉터가 꺼낸 data `{ items, page, size, totalCount }` (items 한 줄은 「글 목록」 한 줄과 같은 모양
 // `{ postId, category, title, author, createdAt, commentCount }`), 오류는 ApiError (없는 공고 404 BID_NOT_FOUND).
 // 빈 값('', null, undefined)은 요청 없이 400 INVALID_INPUT으로 reject한다 (getBidDetail과 같다).
-// TODO(API): 서버 FR-BID-04.1(#1087) 머지 후 실제 서버로 응답 모양을 확인한다.
+// 서버 FR-BID-04.1(#1087, PR #1116)이 develop에 들어와 실제 서버로 응답 모양(목록 · 한 줄 키 · 없는 공고 404)을 확인했다 (2026-12-09).
 export function getBidPosts(bidNo, { size = 5 } = {}) {
   if (bidNo === '' || bidNo == null) {
     return Promise.reject(

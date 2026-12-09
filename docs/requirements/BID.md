@@ -943,6 +943,7 @@ FR-BID-04.2 (#1088, 디자인 시안 v2 377:4808 맨 아래 「구역/이 공고
 4. 상세 탭 줄 맨 끝에 「이 공고 이야기 n」(시안 377:4924)을 두고 누르면 이 구역으로 스크롤한다. n은 전체 건수이고, 불러오는 중 · 실패면 숫자 없이 「이 공고 이야기」다.
 5. 시안의 「글쓰기 ›」 링크는 넣지 않는다 (BOARD.md FR-BOARD-03 범위 밖 「이 공고로 글쓰기」).
 6. API 함수는 `getBidPosts(bidNo, { size = 5 })` (`api/bids.js`). 서버 04.1 머지 전이라 `// TODO(API)`를 달았다.
+7. 서버 04.1(PR #1116)이 develop에 들어와 실제 서버로 확인하고 `// TODO(API)`를 지웠다 (2026-12-09). 응답은 `{ items, page, size, totalCount }`, 한 줄 `{ postId, category, title, author, createdAt, commentCount }`, 없는 공고 404 `BID_NOT_FOUND`로 6번 그대로다.
 
 ## FR-BID-05 변경 내역 표시 (#818)
 
