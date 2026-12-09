@@ -46,6 +46,15 @@ async function mountChecklist(props = {}, { loggedIn = true } = {}) {
   })
   await flushPromises()
 }
+// FR-PRESPEC-02.12: 960 이상은 분류 박스 + 한 표로 바뀌었다. 아래 기존 테스트는 960 미만 묶음 목록의 동작이라
+// 폭만 600으로 정해 둔다 (기대값은 그대로). 넓은 배치는 맨 아래 「FR-PRESPEC-02.12」에서 1280으로 본다.
+function setWidth(width) {
+  window.innerWidth = width
+  window.dispatchEvent(new Event('resize'))
+}
+beforeEach(() => setWidth(600))
+afterEach(() => setWidth(1024))
+
 const click = async (selector) => {
   await wrapper.find(selector).trigger('click')
   await flushPromises()
@@ -309,5 +318,107 @@ describe('#965 준비할 것 미리보기 안내 · 실패', () => {
       expect(row.attributes('role')).toBe('row')
       expect(row.find('th').attributes('role')).toBe('rowheader')
     })
+  })
+})
+
+describe('FR-PRESPEC-02.12 960 이상: 분류 박스 + 구분 · 준비할 것 · 근거 표', () => {
+  const data = {
+    preSpecNo: 'PS1',
+    checklist: {
+      sections: [
+        { name: '제출 서류', items: ['제안서 — 30쪽 이내 [근거 1]', '정보보호 서약서'] },
+        { name: '투입 인력', items: [] },
+        { name: '수행 실적', items: ['유사 실적 1건'] },
+      ],
+      citations: [{ n: 1, title: '규격서.pdf', location: '12쪽', url: null }],
+      notice: null,
+      madeAt: '2026-12-07T10:00:00+09:00',
+    },
+  }
+  beforeEach(() => {
+    get.mockReset()
+    post.mockReset()
+    setWidth(1280)
+  })
+  afterEach(() => wrapper?.unmount())
+
+  const boxes = () => wrapper.findAll('.prep__box')
+  const rows = () =>
+    wrapper
+      .findAll('tbody tr')
+      .map((tr) => [
+        tr.find('.prep__group-cell').text(),
+        tr.find('.prep__item').text(),
+        tr.find('.prep__source').text(),
+      ])
+
+  it('AI 배지가 제목 앞에 있다', async () => {
+    get.mockResolvedValue(data)
+    await mountChecklist()
+
+    const badge = wrapper.find('[data-testid="prep-ai-badge"]')
+    expect(badge.text()).toBe('AI')
+    expect(badge.element.nextElementSibling.tagName).toBe('H2')
+  })
+
+  it('0개 분류도 박스가 있고, 표는 모든 분류의 줄을 구분 · 준비할 것 · 근거로 보이며 체크 칸이 없다', async () => {
+    get.mockResolvedValue(data)
+    await mountChecklist()
+
+    expect(boxes().map((b) => b.text())).toEqual(['제출 서류2개', '투입 인력0개', '수행 실적1개'])
+    expect(boxes().every((b) => b.find('.prep__box-icon').exists())).toBe(true)
+    expect(wrapper.findAll('thead th').map((th) => th.text())).toEqual([
+      '구분',
+      '준비할 것',
+      '근거',
+    ])
+    expect(rows()).toEqual([
+      ['제출 서류', '제안서 — 30쪽 이내', '12쪽'],
+      ['제출 서류', '정보보호 서약서', '-'],
+      ['수행 실적', '유사 실적 1건', '-'],
+    ])
+    expect(wrapper.find('input[type="checkbox"]').exists()).toBe(false)
+    expect(wrapper.find('.prep__group-toggle').exists()).toBe(false)
+  })
+
+  it('박스를 누르면 그 분류만 거르고 고른 박스만 눌림이며, 다시 누르면 모두 보인다', async () => {
+    get.mockResolvedValue(data)
+    await mountChecklist()
+
+    await boxes()[2].trigger('click')
+    expect(rows().map((r) => r[0])).toEqual(['수행 실적'])
+    expect(boxes().map((b) => b.attributes('aria-pressed'))).toEqual(['false', 'false', 'true'])
+    expect(boxes()[2].classes()).toContain('prep__box--picked')
+
+    await boxes()[2].trigger('click')
+    expect(rows()).toHaveLength(3)
+    expect(boxes().some((b) => b.classes().includes('prep__box--picked'))).toBe(false)
+  })
+
+  it('0개 분류 박스를 누르면 표 대신 「찾은 항목이 없습니다」다', async () => {
+    get.mockResolvedValue(data)
+    await mountChecklist()
+
+    await boxes()[1].trigger('click')
+    expect(wrapper.find('table').exists()).toBe(false)
+    expect(wrapper.find('.prep__none').text()).toBe('찾은 항목이 없습니다')
+  })
+
+  it('근거가 여럿이면 넓은 표에서도 눌러 전체를 본다 · 만든 시각과 안내 줄도 그대로다', async () => {
+    get.mockResolvedValue({
+      ...data,
+      checklist: {
+        ...data.checklist,
+        citations: [{ n: 1, title: '과업지시서.hwp', location: 'Ⅱ. 과업내용 > 제3조', url: null }],
+      },
+    })
+    await mountChecklist()
+
+    const toggle = wrapper.find('.prep__source-toggle')
+    expect(toggle.text()).toBe('제3조')
+    await toggle.trigger('click')
+    expect(wrapper.find('.prep__source-full').text()).toBe('과업지시서.hwp > Ⅱ. 과업내용 > 제3조')
+    expect(wrapper.find('.prep__made').text()).toBe('2026.12.07 10:00에 만든 내용입니다')
+    expect(wrapper.text()).toContain('AI가 찾은 내용입니다 · 규격서 원문을 확인해 주십시오')
   })
 })

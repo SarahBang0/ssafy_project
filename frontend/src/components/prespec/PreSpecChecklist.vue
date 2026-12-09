@@ -3,10 +3,10 @@
 // 「고른 항목 체크리스트에 담기」는 2차에서 두지 않는다: 담기 요구사항(FR-PLAN-06)이 아직 정해지지 않았다 (12/08 예진, #921에서 코드도 뺌).
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useDisplay } from 'vuetify'
 
 import { getPreSpecChecklist, makePreSpecChecklist } from '@/api/preSpecs'
 import UiButton from '@/components/ui/UiButton.vue'
-import UiChip from '@/components/ui/UiChip.vue'
 import { useAuthStore } from '@/stores/auth'
 import { pollQuestion } from '@/utils/aiPolling'
 import { formatExactTime } from '@/utils/dateText'
@@ -18,6 +18,8 @@ const props = defineProps({
 })
 
 const auth = useAuthStore()
+// FR-PRESPEC-02.12: 960 이상은 분류 박스 + 한 표, 960 미만은 묶음 목록 그대로
+const { mdAndUp } = useDisplay()
 const route = useRoute()
 const router = useRouter()
 
@@ -148,6 +150,25 @@ function toggleGroup(key) {
   else next.add(key)
   openGroups.value = next
 }
+// FR-PRESPEC-02.12 (960 이상): 분류 박스. 박스를 누르면 그 분류만 거르고, 다시 누르면 모두 보인다
+const GROUP_ICONS = {
+  '제출 서류': 'mdi-file-document-outline',
+  '투입 인력': 'mdi-account-group-outline',
+  '수행 실적': 'mdi-briefcase-check-outline',
+}
+const groupIcon = (name) => GROUP_ICONS[name] ?? 'mdi-clipboard-text-outline'
+const pickedGroup = ref('')
+watch(groups, () => {
+  pickedGroup.value = ''
+})
+function pickGroup(key) {
+  pickedGroup.value = pickedGroup.value === key ? '' : key
+}
+const tableRows = computed(() =>
+  groups.value
+    .filter((group) => !pickedGroup.value || group.key === pickedGroup.value)
+    .flatMap((group) => group.rows.map((row) => ({ ...row, groupName: group.name }))),
+)
 const openSources = ref(new Set())
 function toggleSource(key) {
   const next = new Set(openSources.value)
@@ -162,8 +183,9 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
 <template>
   <section class="prep mt-8" aria-label="준비할 것 미리보기">
     <div class="d-flex flex-wrap align-center ga-2 mb-3">
+      <!-- FR-PRESPEC-02.12: AI 배지는 제목 앞, 청록 바탕 흰 글자 -->
+      <span class="prep__ai" data-testid="prep-ai-badge">AI</span>
       <h2 class="prep__title">준비할 것 미리보기</h2>
-      <UiChip>AI</UiChip>
       <span class="text-caption ui-sub">사전규격서 기준 · 근거 쪽수를 확인하십시오</span>
     </div>
 
@@ -194,6 +216,74 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
         </template>
       </template>
     </div>
+
+    <template v-else-if="mdAndUp">
+      <!-- FR-PRESPEC-02.12: 960 이상은 분류 박스 3개 + 구분 · 준비할 것 · 근거 표 (체크 칸 없음) -->
+      <div class="prep__boxes" role="group" aria-label="분류로 거르기">
+        <button
+          v-for="group in groups"
+          :key="group.key"
+          type="button"
+          class="prep__box"
+          :class="{ 'prep__box--picked': pickedGroup === group.key }"
+          :aria-pressed="pickedGroup === group.key"
+          @click="pickGroup(group.key)"
+        >
+          <span class="prep__box-name">{{ group.name }}</span>
+          <strong class="prep__box-count">{{ group.rows.length }}개</strong>
+          <v-icon
+            :icon="groupIcon(group.name)"
+            size="22"
+            class="prep__box-icon"
+            aria-hidden="true"
+          />
+        </button>
+      </div>
+      <p v-if="tableRows.length === 0" class="prep__none prep__none--wide ui-sub">
+        찾은 항목이 없습니다
+      </p>
+      <table v-else class="prep__table prep__table--wide" role="table" aria-label="준비할 것">
+        <colgroup>
+          <col class="prep__col-group" />
+          <col />
+          <col class="prep__col-source" />
+        </colgroup>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">구분</th>
+            <th scope="col" role="columnheader">준비할 것</th>
+            <th scope="col" role="columnheader">근거</th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          <tr v-for="row in tableRows" :key="row.key" role="row" class="prep__row">
+            <td role="cell" class="prep__group-cell">{{ row.groupName }}</td>
+            <th scope="row" role="rowheader" class="prep__item">
+              <template v-if="row.what">
+                <span class="prep__what">{{ row.what }}</span>
+                <span class="prep__how"> — {{ row.how }}</span>
+              </template>
+              <span v-else class="prep__sentence">{{ row.sentence }}</span>
+            </th>
+            <td role="cell" class="prep__source">
+              <button
+                v-if="row.canOpen"
+                type="button"
+                class="prep__source-toggle"
+                :aria-expanded="openSources.has(row.key)"
+                @click="toggleSource(row.key)"
+              >
+                {{ row.short }}
+              </button>
+              <span v-else>{{ row.short }}</span>
+              <ul v-if="openSources.has(row.key)" class="prep__source-full">
+                <li v-for="text in row.full" :key="text">{{ text }}</li>
+              </ul>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </template>
 
     <template v-else>
       <!-- FR-PRESPEC-02.11: 묶음마다 개수와 펴고 접기, 960 이상은 무엇 · 어떻게 · 근거 세 칸 -->
@@ -258,6 +348,9 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
           </table>
         </div>
       </div>
+    </template>
+
+    <template v-if="phase === 'ready' && checklist">
       <p v-if="madeAtText" class="prep__made text-caption ui-sub mt-2">
         {{ madeAtText }}에 만든 내용입니다
       </p>
@@ -270,6 +363,89 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
 <style scoped>
 .prep__title {
   font-size: 1.125rem;
+}
+
+.prep__ai {
+  padding: 1px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-strong);
+  color: var(--white);
+  font-size: var(--fs-chip);
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+/* FR-PRESPEC-02.12: 분류 박스 (960 이상) */
+.prep__boxes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.prep__box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--white);
+  text-align: left;
+}
+
+.prep__box:hover {
+  border-color: var(--accent);
+}
+
+.prep__box--picked,
+.prep__box--picked:hover {
+  border-color: var(--accent-strong);
+  box-shadow: inset 0 0 0 1px var(--accent-strong);
+}
+
+.prep__box-name {
+  color: var(--sub);
+  font-size: var(--fs-small);
+}
+
+.prep__box-count {
+  font-size: var(--fs-price);
+  font-weight: 700;
+}
+
+.prep__box-icon {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  color: var(--accent-strong);
+}
+
+.prep__table--wide {
+  border-top: 2px solid var(--ink);
+}
+
+.prep__table--wide thead th {
+  border-top: 0;
+}
+
+.prep__col-group {
+  width: 16%;
+}
+
+.prep__item {
+  font-weight: 400;
+}
+
+.prep__item .prep__what {
+  font-weight: 700;
+}
+
+.prep__none--wide {
+  padding: 24px 4px;
+  border-top: 2px solid var(--ink);
+  text-align: center;
 }
 
 .prep__empty {
