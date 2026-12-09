@@ -584,6 +584,15 @@ describe('FR-BID-06.14 AI 줄 분석 중 · 종합 판정 「확인 중」', () 
     )
   })
 
+  it('[2] 찜해서 체크 칸이 있으면 읽는 중 줄도 다른 줄과 같은 시작선(--pick)이고 체크 칸은 비어 있다', async () => {
+    await mountSection()
+    await wrapper.setProps({ watched: true })
+
+    expect(pending().classes()).toContain('qualification__row--pick')
+    expect(pending().find('.qualification__pick').exists()).toBe(true)
+    expect(pending().find('input').exists()).toBe(false)
+  })
+
   it('[4] 「AI 설명 다시 받기」를 누르면 다시 읽는 중 줄과 「확인 중」으로 돌아간다', async () => {
     vi.mocked(api.requestQualificationExplain).mockRejectedValueOnce(new Error('x'))
     await mountSection()
