@@ -383,13 +383,14 @@ describe('HomeSections 오늘 올라온 공고 3줄 · 구역 멈춤 (FR-BID-01.
   })
 })
 
-// FR-BID-01.27: 960 이상 · 4건 이상이면 양옆 카드(앞에 마지막 공고 · 뒤에 처음 공고들)가 꾸밈으로 붙는다
+// FR-BID-01.27: 1200 이상 · 4건 이상이면 양옆 카드(앞에 마지막 공고 · 뒤에 처음 공고들)가 꾸밈으로 붙는다
 describe('HomeSections 마감 임박 양옆 카드 (FR-BID-01.27)', () => {
   const stubWidth = (wide) =>
     vi.stubGlobal(
       'matchMedia',
       vi.fn((query) => ({
-        matches: wide && query.includes('min-width'),
+        // 폭을 숫자로 흉내 내 min-width 값과 비교한다. 좁은 쪽은 1000px(960 이상 · 1200 미만, 지시 14-2)
+        matches: Number(/min-width:\s*(\d+)/.exec(query)?.[1] ?? Infinity) <= (wide ? 1920 : 1000),
         addEventListener() {},
         removeEventListener() {},
       })),
@@ -423,7 +424,8 @@ describe('HomeSections 마감 임박 양옆 카드 (FR-BID-01.27)', () => {
 
   it.each([
     ['3장 이하', 3, true],
-    ['960 미만', 6, false],
+    // 12/09 지시 14-2: 기준을 960 → 1200으로 올려 1000px(전에는 양옆 카드)에서 없는지 본다
+    ['1200 미만(1000px)', 6, false],
   ])('%s이면 양옆 카드가 없다', async (_, count, wide) => {
     stubWidth(wide)
     const w = mountHome({ data: homeData({ closing: bids(1, count) }) })

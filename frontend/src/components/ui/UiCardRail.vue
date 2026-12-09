@@ -7,7 +7,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 // 탭이 안 보일 때(document.hidden) · 움직임 줄이기에서는 자동으로 넘기지 않는다. 일시정지 버튼으로 사용자가 직접 멈출 수도 있다.
 // 아래에 작은 막대(손잡이 끌기 · 트랙 누르기) + 「01 / 02」 + 일시정지 버튼. 세로 휠을 가로로 바꾸지 않는다 (wheel은 듣기만 한다).
 // 줄이 초점을 받고 ←/→로 한 장씩 움직인다. 카드가 한 번에 보이는 수(visible) 이하이면 막대 · 쪽 번호 · 버튼이 없다.
-// loop (FR-BID-01.27, 홈 마감 임박): 960px 이상이고 카드가 3장보다 많으면 줄이 화면 양 끝까지 이어지고, 앞에 마지막 카드 2장 ·
+// loop (FR-BID-01.27, 홈 마감 임박): 1200px 이상이고 카드가 3장보다 많으면 줄이 화면 양 끝까지 이어지고, 앞에 마지막 카드 2장 ·
 // 뒤에 처음 카드 5장을 꾸밈으로 덧붙여(clone 슬롯, 누를 수 없고 읽기 프로그램에서 감춘다) 양옆 카드가 보이고 끝없이 이어진다.
 // 덧붙인 카드 자리에 멈추면 같은 모양의 진짜 카드 자리로 순간 옮긴다(마지막 다음은 앞으로 한 장 넘어가 처음). 양끝은 배경으로 사라진다(마스크).
 const props = defineProps({
@@ -22,8 +22,8 @@ const props = defineProps({
 const AUTO_MS = 5000
 // 아직 못 쟀을 때(첫 그림 전) 보이는 카드 수로 치는 값 (3장 줄)
 const DEFAULT_VISIBLE = 3
-// loop: 이 폭 이상에서만 (그 아래는 01.20 그대로). 앞에 덧붙이는 수 · 뒤에 덧붙이는 수 (보이는 3장 + 넘어가는 자리 + 양옆)
-const LOOP_QUERY = '(min-width: 960px)'
+// loop: 이 폭 이상에서만 (그 아래는 01.20 그대로: 960~1199는 가운데 3장만, 12/09 예진 지시 14-2. 960에서는 양옆 카드가 8px만 보였다). 앞에 덧붙이는 수 · 뒤에 덧붙이는 수 (보이는 3장 + 넘어가는 자리 + 양옆)
+const LOOP_QUERY = '(min-width: 1200px)'
 const LOOP_VISIBLE = 3
 const LEAD = 2
 const TAIL = LOOP_VISIBLE + LEAD

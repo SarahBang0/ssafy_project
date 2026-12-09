@@ -132,7 +132,7 @@ describe('UiCardRail (FR-BID-01.20 A6)', () => {
   })
 })
 
-// FR-BID-01.27 loop: 960 이상 · 4장 이상이면 앞에 마지막 2장 · 뒤에 처음 5장을 꾸밈으로 덧붙여 양옆 카드가 보이고 끝없이 이어진다.
+// FR-BID-01.27 loop: 1200 이상 · 4장 이상이면 앞에 마지막 2장 · 뒤에 처음 5장을 꾸밈으로 덧붙여 양옆 카드가 보이고 끝없이 이어진다.
 // 크기는 형제 순서로 정한다 (카드 하나 350, 보이는 폭 1000 = 3장). 진짜 첫 카드는 덧붙인 2장 뒤 → 처음 자리 700.
 describe('UiCardRail loop (FR-BID-01.27)', () => {
   const ORIGIN = STEP * 2
@@ -142,7 +142,8 @@ describe('UiCardRail loop (FR-BID-01.27)', () => {
     vi.stubGlobal(
       'matchMedia',
       vi.fn((query) => ({
-        matches: wide && query.includes('min-width'),
+        // 폭을 숫자로 흉내 내 min-width 값과 비교한다. 좁은 쪽은 1000px(960 이상 · 1200 미만, 지시 14-2)
+        matches: Number(/min-width:\s*(\d+)/.exec(query)?.[1] ?? Infinity) <= (wide ? 1920 : 1000),
         addEventListener() {},
         removeEventListener() {},
       })),
@@ -256,7 +257,8 @@ describe('UiCardRail loop (FR-BID-01.27)', () => {
 
   it.each([
     ['3장 이하', 3, true],
-    ['960 미만', 6, false],
+    // 12/09 지시 14-2: 기준을 960 → 1200으로 올려 1000px(전에는 loop)에서 loop가 아닌지 본다
+    ['1200 미만(1000px)', 6, false],
   ])('%s이면 덧붙인 카드가 없고 loop가 아니다', async (_, count, wide) => {
     stubLayout({ wide })
     await mountLoop(count)
