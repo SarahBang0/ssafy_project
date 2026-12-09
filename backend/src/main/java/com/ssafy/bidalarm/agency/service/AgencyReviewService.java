@@ -295,7 +295,7 @@ public class AgencyReviewService {
             distribution(rows, AgencyReviewRatingRow::ratingCommunication));
     if (rows.isEmpty()) {
       return new AgencyReviewSummary(
-          0, 0, new AgencyReviewSummary.Averages(null, null, null), distributions);
+          0, 0, new AgencyReviewSummary.Averages(null, null, null, null), distributions);
     }
     return new AgencyReviewSummary(
         rows.size(),
@@ -303,7 +303,8 @@ public class AgencyReviewService {
         new AgencyReviewSummary.Averages(
             average(byCompany, AgencyReviewRatingRow::ratingChange),
             average(byCompany, AgencyReviewRatingRow::ratingPayment),
-            average(byCompany, AgencyReviewRatingRow::ratingCommunication)),
+            average(byCompany, AgencyReviewRatingRow::ratingCommunication),
+            null),
         distributions);
   }
 
