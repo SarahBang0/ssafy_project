@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 
 import { requestPasswordReset } from '@/api/auth'
+import AuthMochi from '@/components/auth/AuthMochi.vue'
 import { validateEmail } from '@/utils/emailRule'
 import { serverMessageOr } from '@/utils/serverMessage'
 
@@ -133,6 +134,7 @@ function showFailure(error) {
         </p>
       </template>
     </v-card>
+    <AuthMochi />
   </div>
 </template>
 

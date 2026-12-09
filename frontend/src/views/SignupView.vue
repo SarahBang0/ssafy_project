@@ -3,6 +3,7 @@ import { computed, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { checkEmail, signup } from '@/api/auth'
+import AuthMochi from '@/components/auth/AuthMochi.vue'
 import GoogleLoginButton from '@/components/auth/GoogleLoginButton.vue'
 import { useAuthStore } from '@/stores/auth'
 import {
@@ -392,5 +393,6 @@ async function onSubmit() {
         <router-link :to="loginTo" class="font-weight-bold text-high-emphasis">로그인</router-link>
       </p>
     </v-card>
+    <AuthMochi />
   </div>
 </template>

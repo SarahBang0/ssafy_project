@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { login } from '@/api/auth'
+import AuthMochi from '@/components/auth/AuthMochi.vue'
 import GoogleLoginButton from '@/components/auth/GoogleLoginButton.vue'
 import { useAuthStore } from '@/stores/auth'
 import { validateEmail } from '@/utils/emailRule'
@@ -217,5 +218,6 @@ function showFailure(error) {
         >
       </p>
     </v-card>
+    <AuthMochi />
   </div>
 </template>
