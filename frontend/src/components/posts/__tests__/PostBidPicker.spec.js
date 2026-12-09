@@ -272,3 +272,20 @@ describe('FR-BOARD-03.4 PostBidPicker', () => {
     expect(input().attributes('aria-invalid')).toBe('true')
   })
 })
+
+// FR-BOARD-03.6: 고른 뒤에는 검색 칸이 없으므로 고른 공고 묶음이 부모의 「관련 공고」 이름표로 읽혀야 한다
+describe('FR-BOARD-03.6 고른 공고 묶음의 이름표', () => {
+  it('고른 공고 묶음은 role="group"이고 labelledby로 받은 이름표를 가리킨다', () => {
+    mountPicker({ modelValue: bid(1), labelledby: 'post-bid-label' })
+    const picked = wrapper.get('[data-testid="post-bid-picked"]')
+    expect(picked.attributes('role')).toBe('group')
+    expect(picked.attributes('aria-labelledby')).toBe('post-bid-label')
+  })
+
+  it('고른 상태에서 error 문구가 있으면 묶음이 그 문구도 가리킨다', () => {
+    mountPicker({ modelValue: bid(1), labelledby: 'post-bid-label', error: '오류 문구' })
+    const picked = wrapper.get('[data-testid="post-bid-picked"]')
+    const alert = wrapper.get('[role="alert"]')
+    expect(picked.attributes('aria-describedby')).toBe(alert.attributes('id'))
+  })
+})

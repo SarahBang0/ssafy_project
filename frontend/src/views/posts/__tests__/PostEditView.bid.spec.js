@@ -8,7 +8,7 @@ import { getPost, updatePost } from '@/api/posts'
 import PostEditView from '@/views/posts/PostEditView.vue'
 
 // FR-BOARD-03.4 고치기의 「관련 공고」 (BOARD.md FR-BOARD-03.4 수용 기준 2 · 3 · 4).
-// 글 보기 응답의 bid는 BOARD.md FR-BOARD-03 정한 것 7번 모양의 가짜 값이다 (서버 03.2 머지 전).
+// 글 보기 응답의 bid는 BOARD.md FR-BOARD-03 정한 것 7번(서버 03.2) 모양의 가짜 값이다.
 vi.mock('@/api/posts')
 vi.mock('@/api/bids')
 
@@ -176,5 +176,39 @@ describe('FR-BOARD-03.4 고치기의 관련 공고', () => {
     await submit()
     expect(wrapper.text()).toContain('이미 지워진 글입니다')
     expect(wrapper.find('[data-testid="post-bid-row"] [role="alert"]').exists()).toBe(false)
+  })
+})
+
+// FR-BOARD-03.6: 고른 공고가 있을 때도 「관련 공고」 이름표가 화면 읽기 프로그램에 읽힌다
+describe('FR-BOARD-03.6 고른 관련 공고의 이름표', () => {
+  beforeEach(() => {
+    vi.mocked(getPost).mockReset()
+    vi.mocked(getPost).mockResolvedValue(post())
+    vi.mocked(searchBids).mockReset()
+  })
+  afterEach(() => {
+    wrapper?.unmount()
+    wrapper = undefined
+    document.body.innerHTML = ''
+  })
+
+  it('[1·2·3] 고른 상태: 묶음이 「관련 공고」 이름표로 읽히고, 이름표의 for는 없는 칸을 가리키지 않는다', async () => {
+    await mountPage()
+    const labelId = picked().attributes('aria-labelledby')
+    const label = wrapper.find(`#${labelId}`)
+    expect(label.exists()).toBe(true)
+    expect(label.text()).toBe('관련 공고')
+    expect(picked().attributes('role')).toBe('group')
+    expect(label.attributes('for')).toBeUndefined()
+  })
+
+  it('[2] 「빼기」를 누르면 이름표가 다시 검색 칸을 가리키고 초점도 검색 칸으로 간다', async () => {
+    await mountPage()
+    await button('빼기').trigger('click')
+    await flushPromises()
+    const label = wrapper.find('#post-bid-label')
+    expect(label.attributes('for')).toBe('post-bid')
+    expect(wrapper.find('#post-bid').exists()).toBe(true)
+    expect(document.activeElement?.id).toBe('post-bid')
   })
 })

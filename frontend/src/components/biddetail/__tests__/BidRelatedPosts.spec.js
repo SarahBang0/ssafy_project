@@ -6,7 +6,7 @@ import { getBidPosts } from '@/api/bids'
 import BidRelatedPosts from '@/components/biddetail/BidRelatedPosts.vue'
 
 // FR-BID-04.2 공고 상세 「해당 공고 관련 게시물」 (BID.md FR-BID-04.2 수용 기준 1 · 2 · 프론트 정한 것 2026-12-09).
-// 응답은 07 「글 목록」 한 줄 모양(BID.md FR-BID-04 정한 것 1번)의 가짜 값이다 (서버 04.1 머지 전).
+// 응답은 서버 FR-BID-04.1과 같은 07 「글 목록」 한 줄 모양(BID.md FR-BID-04 정한 것 1번)의 가짜 값이다.
 vi.mock('@/api/bids')
 
 const NOW = new Date('2026-12-09T12:00:00+09:00')

@@ -56,7 +56,7 @@ async function catchError(call) {
   throw new Error('오류가 던져지지 않았다')
 }
 
-// 07 체크리스트 응답 모양 (API 연결 전 목). sortOrder 순.
+// 07 체크리스트 응답 모양의 가짜 값. sortOrder 순.
 const CHECKLIST = {
   items: [
     { itemId: 31, title: '서류 확인', done: true, sortOrder: 1 },

@@ -172,11 +172,15 @@ watch(
 
       <!-- FR-BOARD-03.4 (시안 377:7243): 제목과 내용 사이 「관련 공고」 줄 -->
       <div class="post-form__row" data-testid="post-bid-row">
-        <label for="post-bid" class="post-form__name">관련 공고</label>
+        <!-- FR-BOARD-03.6: 고른 뒤에는 검색 칸이 없어 for를 떼고, 고른 공고 묶음이 이 이름표를 aria-labelledby로 가리킨다 -->
+        <label id="post-bid-label" :for="bid ? undefined : 'post-bid'" class="post-form__name"
+          >관련 공고</label
+        >
         <div class="post-form__field">
           <PostBidPicker
             ref="bidPicker"
             :model-value="bid"
+            labelledby="post-bid-label"
             :error="bidError"
             @update:model-value="onBidChange"
           />

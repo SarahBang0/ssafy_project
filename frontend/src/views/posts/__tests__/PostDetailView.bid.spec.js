@@ -6,7 +6,7 @@ import { getPost } from '@/api/posts'
 import PostDetailView from '@/views/posts/PostDetailView.vue'
 
 // FR-BOARD-03.5 글 보기의 연결된 공고 카드: 글 머리와 본문 사이, bid가 null이거나 키가 없으면 자리가 없다.
-// 카드를 누르면 /bids/<bidNoticeNo>로 간다. 글 보기 응답 모양은 BOARD.md FR-BOARD-03 정한 것 7번(서버 03.2, 머지 전)이라
+// 카드를 누르면 /bids/<bidNoticeNo>로 간다. 글 보기 응답 모양은 BOARD.md FR-BOARD-03 정한 것 7번(서버 03.2)이고
 // 이 테스트의 bid는 그 모양의 가짜 응답이다.
 vi.mock('@/api/posts')
 vi.mock('@/api/companyCards')

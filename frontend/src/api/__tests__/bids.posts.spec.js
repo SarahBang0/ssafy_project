@@ -6,7 +6,7 @@ import http from '../http'
 import { getBidPosts } from '../bids'
 
 // FR-BID-04.2 공고별 관련 글 GET /api/bids/{bidNo}/posts?size=5 (서버 FR-BID-04.1 #1087 모양, BID.md FR-BID-04 정한 것 1번).
-// 서버가 머지 전이라 응답은 07 「글 목록」과 같은 모양의 가짜 값이다.
+// 응답은 서버(FR-BID-04.1)와 같은 07 「글 목록」 모양의 가짜 값이다.
 const originalAdapter = http.defaults.adapter
 let captured
 let callCount
