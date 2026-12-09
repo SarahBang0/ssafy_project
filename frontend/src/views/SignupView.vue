@@ -3,6 +3,7 @@ import { computed, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { checkEmail, signup } from '@/api/auth'
+import AuthMochi from '@/components/auth/AuthMochi.vue'
 import GoogleLoginButton from '@/components/auth/GoogleLoginButton.vue'
 import { useAuthStore } from '@/stores/auth'
 import {
@@ -211,7 +212,7 @@ async function onSubmit() {
 </script>
 
 <template>
-  <div class="ui-auth">
+  <div class="ui-auth ui-auth--glow">
     <v-card max-width="500" variant="flat" class="ui-auth__card">
       <h1 class="ui-auth__title mb-2">회원가입</h1>
       <p class="text-body-2 text-medium-emphasis mb-4">새 회사를 등록하고 대표로 가입합니다</p>
@@ -392,5 +393,6 @@ async function onSubmit() {
         <router-link :to="loginTo" class="font-weight-bold text-high-emphasis">로그인</router-link>
       </p>
     </v-card>
+    <AuthMochi />
   </div>
 </template>

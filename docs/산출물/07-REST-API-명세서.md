@@ -167,6 +167,7 @@
 | `budgetAmount` | number \| null | 배정예산(원). 원본 그대로 |
 | `closeAt` | string \| null | 입찰 마감. 마감이 비어 있으면 개찰일시로 채운 값 (FR-DATA-04) |
 | `openAt` | string \| null | 개찰일시 |
+| `noticedAt` | string \| null | 공고일. 최신 차수 기준, `+09:00`, 없으면 `null` (FR-BID-03.17) |
 | `contractMethod` | string \| null | 계약방법 |
 | `awardMethodName` | string \| null | 낙찰방법 |
 | `isNegotiation` | boolean | 협상에 의한 계약(낙찰방법 코드 `낙030005`)이면 `true` |
@@ -197,6 +198,7 @@
 | `steps[].changes[].type` | string | 바뀐 항목 (아래 표) |
 | `steps[].changes[].oldValue` | string \| null | 앞 값 |
 | `steps[].changes[].newValue` | string \| null | 뒤 값 |
+| `steps[].explanation` | object \| null | 이 차수의 변경 해설 `{ text, madeAt }`. 키는 항상 있고, `madeAt`은 `2026-12-09T12:00:00+09:00` 모양 (FR-AI-06.5) |
 | `collectedAt` | string \| null | 마지막 성공 수집 끝 시각. 없으면 `null` |
 
 | `type` | 뜻 | 앞 값 → 뒤 값 |
@@ -214,6 +216,7 @@
 - 비교하는 항목이 그대로인 정정 차수는 `changes: []`로 나온다.
 - 같은 이름인데 내용만 바뀐 첨부는 알 수 없어 변경으로 나오지 않는다.
 - 변경 계산이 실패한 공고는 06.5 재실행 전까지 「변화 없음」(`steps: []`)으로 나온다.
+- `explanation: null`은 「아직 만드는 중」과 「만들 수 없음」을 가르지 않는다. 해설이 없거나 읽기에 실패해도 나머지 응답은 그대로 나온다.
 - 기존 07 표(변경 내역 줄)와 같은 주소이며, 응답 모양은 이 절이 기준이다.
 
 ### AI 3줄 요약 `GET /api/bids/{bidNo}/summary` (AI-02.5)
@@ -765,6 +768,7 @@ Access 필요. 쓴 회원 본인만 지울 수 있다. 답글도 같은 주소�
 | `reviewSummary` | object | 리뷰 요약 (REVIEW-01.4). 「리뷰 요약」 절의 `data`와 같은 모양·값 (리뷰가 없으면 0·null·0 분포) |
 | `openBids` | object | 진행 중 공고 `{ items: BidSummary[], totalCount }` (REVIEW-01.3). 마감 전(정각 포함)이거나 마감이 없는 공고, 마감 가까운 순(마감 없음은 맨 끝). 최대 10개, `totalCount`는 개수 제한과 상관없는 전체 |
 | `recentBids` | object | 최근 공고 `{ items: BidSummary[], totalCount }` (REVIEW-01.3). 마감 지난 공고도 넣고, 첫 차수 공고일시 내림차순(정정된 옛 공고가 위로 오지 않음, 없음은 맨 끝). 최대 10개 |
+| `recentYearBidCount` | number | 최근 1년(지금부터 1년 전 같은 시각 이후, 미래 포함) 최신 차수 공고일 기준 공고 수. 취소·공고일 빈 것 제외. 늘 있음, 없으면 0 (REVIEW-01.10) |
 | `collectedAt` | string \| null | 마지막 공고 수집 성공 끝 시각 (+09:00, 검색·상세와 같음). 성공 수집이 없으면 `null` |
 
 - 없는 기관 404면 `data`가 없다 (`data: null`, `error`만 있음).
@@ -835,8 +839,9 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 
 비로그인 공개 (선택 인증). 부를 때마다 계산한다(캐시 없음). 같은 요약이 기관 상세에도 들어간다(REVIEW-01.4).
 
-- 응답 200 `data`: `{ "reviewCount": 3, "companyCount": 2, "averages": { "change": 4.0, "payment": 3.0, "communication": 3.0 }, "distributions": { "change": {"1":1,"2":0,"3":0,"4":0,"5":2}, "payment": {"1":0,"2":0,"3":3,"4":0,"5":0}, "communication": {"1":0,"2":0,"3":3,"4":0,"5":0} } }`.
+- 응답 200 `data`: `{ "reviewCount": 3, "companyCount": 2, "averages": { "change": 4.0, "payment": 3.0, "communication": 3.0, "overall": 3.3 }, "distributions": { "change": {"1":1,"2":0,"3":0,"4":0,"5":2}, "payment": {"1":0,"2":0,"3":3,"4":0,"5":0}, "communication": {"1":0,"2":0,"3":3,"4":0,"5":0} } }`.
 - **평균은 회사 단위다** (D-08): 항목마다 같은 회사(읽는 때 회원의 회사) 리뷰를 먼저 평균 내 그 회사의 한 표로 보고, 회사 표들을 평균 낸다. 마지막에 한 번만 소수 첫째 자리로 반올림(HALF_UP)하고 늘 소수 한 자리로 내린다(`4.0`). 예: 회사 A 회원 둘이 5·1, 회사 B 회원 하나가 5 → 4.0 (리뷰 단위였다면 3.7).
+- `averages.overall`(FR-REVIEW-03.4): 세 항목 회사 평균(반올림 전)의 평균. 마지막에 한 번 소수 한 자리 HALF_UP, 리뷰가 없으면 `null`. 위 예시는 (4.0+3.0+3.0)/3 = 3.3.
 - 탈퇴한 회원의 리뷰도 들어간다. `companyCount`는 평균에 들어간 회사 수다 (와이어프레임 뒤 뺄 수 있음).
 - `distributions`(REVIEW-03.2): `{ "change": {"1":1,"2":0,"3":0,"4":0,"5":2}, "payment": {…}, "communication": {…} }`. **분포는 리뷰 개수다** (평균은 회사 단위, 분포는 리뷰 단위로 기준이 다르다). 키는 늘 `"1"`~`"5"` 다섯 개이고 없는 별점은 0, 항목마다 합이 `reviewCount`다.
 - 리뷰가 없으면 `reviewCount`·`companyCount` 0, 평균 세 칸 `null`(키는 있음), 분포는 다섯 칸 모두 0.

@@ -248,6 +248,47 @@ class AgencyReviewSummaryTest {
     assertThat(averages.path("communication").isNull()).isTrue();
   }
 
+  // FR-REVIEW-03.4 경계
+  @Test
+  void 종합_평균은_항목을_먼저_반올림하지_않고_마지막에_한_번만_반올림한다() throws Exception {
+    insertReview(101, agencyA1, 1, 1, 1, 1);
+    insertReview(102, agencyA1, 2, 1, 1, 2);
+    insertReview(103, agencyA1, 6, 1, 1, 2);
+    insertReview(104, agencyA1, 7, 2, 2, 2);
+
+    ResultActions result = summary("A1", null).andExpect(status().isOk());
+
+    JsonNode averages = objectMapper.readTree(raw(result)).path("data").path("averages");
+    assertThat(averages.path("overall").decimalValue()).isEqualByComparingTo("1.4");
+  }
+
+  // FR-REVIEW-03.4 정상
+  @Test
+  void 종합_평균은_회사마다_한_표로_세_항목_평균의_평균이다() throws Exception {
+    insertReview(101, agencyA1, 1, 5, 5, 5);
+    insertReview(102, agencyA1, 2, 5, 5, 5);
+    insertReview(103, agencyA1, 6, 5, 5, 5);
+    insertReview(104, agencyA1, 3, 1, 1, 1);
+
+    ResultActions result = summary("A1", null).andExpect(status().isOk());
+
+    JsonNode averages = objectMapper.readTree(raw(result)).path("data").path("averages");
+    assertThat(averages.path("change").decimalValue()).isEqualByComparingTo("3.0");
+    assertThat(averages.path("payment").decimalValue()).isEqualByComparingTo("3.0");
+    assertThat(averages.path("communication").decimalValue()).isEqualByComparingTo("3.0");
+    assertThat(averages.path("overall").decimalValue()).isEqualByComparingTo("3.0");
+  }
+
+  // FR-REVIEW-03.4 예외
+  @Test
+  void 리뷰_없는_기관은_종합_평균_키가_있고_null이다() throws Exception {
+    ResultActions result = summary("B1", null).andExpect(status().isOk());
+
+    JsonNode averages = objectMapper.readTree(raw(result)).path("data").path("averages");
+    assertThat(averages.has("overall")).isTrue();
+    assertThat(averages.path("overall").isNull()).isTrue();
+  }
+
   // 4b
   @Test
   void 없는_기관은_404_AGENCY_NOT_FOUND다() throws Exception {

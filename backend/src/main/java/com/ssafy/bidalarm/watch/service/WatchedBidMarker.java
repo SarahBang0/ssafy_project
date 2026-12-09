@@ -75,6 +75,7 @@ public class WatchedBidMarker {
         agency.reviewSummary(),
         new AgencyBidList(apply(open, watched), agency.openBids().totalCount()),
         new AgencyBidList(apply(recent, watched), agency.recentBids().totalCount()),
+        agency.recentYearBidCount(),
         agency.collectedAt());
   }
 

@@ -154,6 +154,39 @@
   background: var(--page-bg);
 }
 
+/* 로그인 · 가입 · 비밀번호 찾기만 (FR-USER-02.12): 홈 띠 배너와 같은 청록 glow(--band-glow*)를 왼쪽 위 · 오른쪽 아래에 (B1).
+   세 단계 색 멈춤이라 띠가 생기지 않는다. 찰떡(AuthMochi)이 이 자리 변수를 쓴다 */
+.ui-auth--glow {
+  --auth-pad-top: 64px;
+  --auth-pad-x: 16px;
+  --auth-mochi: 120px;
+  position: relative;
+  background:
+    radial-gradient(
+      ellipse 60% 70% at 0% 0%,
+      var(--band-glow) 0%,
+      var(--band-glow-mid) 60%,
+      var(--band-glow-end) 100%
+    ),
+    radial-gradient(
+      ellipse 60% 70% at 100% 100%,
+      var(--band-glow) 0%,
+      var(--band-glow-mid) 60%,
+      var(--band-glow-end) 100%
+    ),
+    var(--band-bg);
+}
+
+/* 화면이 짧아도 glow가 푸터 위까지 이어지도록 바탕이 본문 높이를 다 채운다 (아래 모서리 glow가 잘려 보이지 않게) */
+.v-main:has(> .ui-auth--glow) {
+  display: flex;
+  flex-direction: column;
+}
+
+.v-main > .ui-auth--glow {
+  flex: 1 0 auto;
+}
+
 .ui-auth__card.v-card {
   margin-inline: auto;
   padding: 36px 38px;
@@ -177,6 +210,20 @@
 @media (max-width: 599.98px) {
   .ui-auth {
     padding: 32px 16px 48px;
+  }
+
+  /* B3: 찰떡 72px, glow는 왼쪽 위 하나만 */
+  .ui-auth--glow {
+    --auth-pad-top: 32px;
+    --auth-mochi: 72px;
+    background:
+      radial-gradient(
+        ellipse 90% 50% at 0% 0%,
+        var(--band-glow) 0%,
+        var(--band-glow-mid) 60%,
+        var(--band-glow-end) 100%
+      ),
+      var(--band-bg);
   }
 
   .ui-auth__card.v-card {
