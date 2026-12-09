@@ -1,6 +1,6 @@
 # FR-BID-04.1 공고별 관련 글
 
-이슈 #1087 · PR (미정) (#1115 위에 쌓음) · 수용 기준 [BID.md 「FR-BID-04.1」](../../requirements/BID.md) · 커밋 Red 8a29f8e2 / Green 5174ecb5
+이슈 #1087 · PR #1116 (#1115 위에 쌓음) · 수용 기준 [BID.md 「FR-BID-04.1」](../../requirements/BID.md) · 커밋 Red 8a29f8e2 / Green 5174ecb5
 
 ## 빈틈 질문
 
