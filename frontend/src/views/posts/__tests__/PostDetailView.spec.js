@@ -104,8 +104,9 @@ describe('FR-BOARD-01.7 글 보기 화면', () => {
     expect(norm(wrapper.find('h2').text())).toBe(
       '[질문] 적격심사 서류 중 실적증명은 어디서 떼나요?',
     )
+    // FR-BOARD-02.8 (디자이너 검수 2차): 구분 글자만 「|」 → 「·」로 바뀜. 「작성」 · 「작성일」은 화면 읽기용으로 그대로 있다
     expect(compact(wrapper.find('p.post-detail-view__meta').text())).toBe(
-      '작성(주)한빛소프트|작성일2026.12.0414:20',
+      '작성(주)한빛소프트·작성일2026.12.0414:20',
     )
     const time = wrapper.find('time')
     expect(time.attributes('datetime')).toBe('2026-12-04T14:20:00+09:00')
@@ -127,7 +128,8 @@ describe('FR-BOARD-01.7 글 보기 화면', () => {
     await mountAt('/posts/7')
 
     const meta = compact(wrapper.find('p.post-detail-view__meta').text())
-    expect(meta).toBe('작성탈퇴한회원|작성일2026.12.0414:20|수정됨')
+    // FR-BOARD-02.8: 구분 글자만 「|」 → 「·」 (모양 변경)
+    expect(meta).toBe('작성탈퇴한회원·작성일2026.12.0414:20·수정됨')
     wrapper.unmount()
 
     // 같은 시각이면 문자열 모양이 달라도 「수정됨」이 없다
@@ -316,5 +318,33 @@ describe('FR-BOARD-01.13 글 보기 머리의 분류 이름', () => {
 
     expect(norm(wrapper.find('h2').text())).toBe(`[${label}] 제목`)
     expect(notify).toHaveBeenCalledWith(category)
+  })
+})
+
+// FR-BOARD-02.8 (디자이너 검수 2차, 시안 377:7024): 분류 칩 · 버튼 자리
+describe('FR-BOARD-02.8 글 상세 머리 · 버튼 자리', () => {
+  beforeEach(() => {
+    get.mockReset()
+    window.history.replaceState(null, '')
+  })
+  afterEach(() => {
+    wrapper?.unmount()
+    wrapper = undefined
+  })
+
+  it('분류는 칩이고, 수정 · 삭제는 댓글보다 앞(본문 아래), 「목록」은 댓글 뒤 맨 아래에 있다', async () => {
+    get.mockResolvedValue(post({ mine: true }))
+    await mountAt('/posts/7')
+
+    expect(wrapper.find('h2 .ui-chip').text()).toBe('[질문]')
+    const html = wrapper.find('article').html()
+    const owner = html.indexOf('data-testid="post-owner-actions"')
+    const comments = html.indexOf('post-comments')
+    const list = html.indexOf('data-testid="post-list-action"')
+    expect(owner).toBeGreaterThan(-1)
+    expect(owner).toBeLessThan(comments)
+    expect(comments).toBeLessThan(list)
+    expect(norm(wrapper.find('[data-testid="post-owner-actions"]').text())).toBe('수정 삭제')
+    expect(wrapper.find('[data-testid="post-list-action"]').text()).toBe('목록')
   })
 })

@@ -68,7 +68,7 @@ defineExpose({ focus })
       @update:model-value="emit('update:modelValue', $event ?? '')"
       @keydown.esc="onEscape"
     />
-    <div class="d-flex align-center justify-space-between ga-2 px-3 pb-2">
+    <div class="post-comment-input__bar d-flex align-center justify-space-between ga-2">
       <span class="text-caption text-grey-darken-1" data-testid="comment-count">
         <span :class="overLimit ? 'text-error' : ''">{{ length }}</span>
         / {{ COMMENT_MAX_LENGTH }}
@@ -100,10 +100,20 @@ defineExpose({ focus })
 </template>
 
 <style scoped>
+/* FR-BOARD-02.8 (디자이너 검수 2차, 시안 377:7024): 흰 카드 + 아래 옅은 띠에 「0 / 500」과 「등록」 */
 .post-comment-input {
   min-width: 0;
-  border: 1px solid var(--border);
-  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-md);
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+}
+
+.post-comment-input__bar {
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
 }
 
 .post-comment-input:focus-within {
@@ -111,6 +121,6 @@ defineExpose({ focus })
 }
 
 .post-comment-input__field {
-  padding: 4px 12px 0;
+  padding: 8px 12px 4px;
 }
 </style>
