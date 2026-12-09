@@ -244,3 +244,9 @@
   background: var(--line) !important;
   opacity: 1 !important;
 }
+
+/* 프로그램이 제목으로 옮긴 초점 (FR-BID-01.20 D1): 단계가 바뀌는 화면이 제목에 tabindex="-1"을 주고 초점을 옮기면,
+   사용자가 키보드로 옮기지 않은 경우(:focus-visible이 아닌 초점)에는 테두리를 그리지 않는다. 초점 이동 자체와 키보드 focus-visible 링은 그대로 */
+:is(h1, h2, h3)[tabindex='-1']:focus:not(:focus-visible) {
+  outline: none;
+}

@@ -56,7 +56,7 @@ const price = computed(() => formatPrice(props.bid.estimatedPrice, props.bid.bud
 
       <div class="bid-card__watch d-flex align-center justify-end ga-2">
         <span
-          class="bid-card__watch-message text-caption text-error text-end"
+          class="bid-card__watch-message text-body-2 text-error text-end"
           data-testid="watch-message"
           aria-live="polite"
           >{{ watchMessage }}</span
@@ -87,7 +87,7 @@ const price = computed(() => formatPrice(props.bid.estimatedPrice, props.bid.bud
       </router-link>
     </div>
 
-    <p v-if="bid.demandAgencyName" class="bid-card__agency text-caption text-grey-darken-1 mt-1">
+    <p v-if="bid.demandAgencyName" class="bid-card__agency text-body-2 text-grey-darken-1 mt-1">
       {{ bid.demandAgencyName }}
     </p>
 
@@ -102,6 +102,12 @@ const price = computed(() => formatPrice(props.bid.estimatedPrice, props.bid.bud
 .bid-card {
   position: relative;
   min-width: 0;
+}
+
+/* FR-BID-01.20 A1: 칩 글자도 14px 아래로 내려가지 않는다 (Vuetify x-small 칩은 10px). 칩 높이는 글자에 맞춰 24px */
+.bid-card :deep(.v-chip) {
+  height: 24px;
+  font-size: var(--fs-chip);
 }
 
 .bid-card__title {
@@ -149,7 +155,7 @@ const price = computed(() => formatPrice(props.bid.estimatedPrice, props.bid.bud
   border-radius: var(--radius-sm);
   background: var(--accent-soft);
   color: var(--accent-strong);
-  font-size: 0.6875rem;
+  font-size: var(--fs-small);
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;

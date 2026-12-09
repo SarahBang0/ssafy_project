@@ -372,7 +372,7 @@ describe('FR-AI-01.17 창을 닫아 둔 사이 온 답 알림', () => {
     await askThenClose()
     expect(dot().exists()).toBe(false)
     expect(status().text()).toBe('')
-    expect(chatButton().attributes('aria-label')).toBe('AI에게 묻기')
+    expect(chatButton().attributes('aria-label')).toBe('입찰떡 AI에게 물어보기')
 
     await answer()
 
@@ -380,7 +380,7 @@ describe('FR-AI-01.17 창을 닫아 둔 사이 온 답 알림', () => {
     expect(dot().attributes('aria-hidden')).toBe('true')
     expect(status().attributes('role')).toBe('status')
     expect(toast().text()).toBe('답변이 도착했습니다')
-    expect(chatButton().attributes('aria-label')).toBe('AI에게 묻기, 새 답변 있음')
+    expect(chatButton().attributes('aria-label')).toBe('입찰떡 AI에게 물어보기, 새 답변 있음')
   })
 
   it('[2] 알림은 4초 뒤 사라지고 점은 남는다', async () => {
@@ -436,7 +436,7 @@ describe('FR-AI-01.17 창을 닫아 둔 사이 온 답 알림', () => {
 
     expect(dot().exists()).toBe(false)
     expect(toast().exists()).toBe(false)
-    expect(chatButton().attributes('aria-label')).toBe('AI에게 묻기')
+    expect(chatButton().attributes('aria-label')).toBe('입찰떡 AI에게 물어보기')
   })
 
   it('[3] 「AI와 분석하기」로 열어도 점이 사라진다', async () => {

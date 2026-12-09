@@ -108,6 +108,13 @@ async function readAll() {
 </template>
 
 <style scoped>
+/* 종 위 안 읽은 수: 글자 14px 미만 없음 (FR-BID-01.20 A1, Vuetify 기본은 12px) */
+.noti-bell :deep(.v-badge__badge) {
+  min-width: 22px;
+  height: 22px;
+  font-size: var(--fs-small);
+}
+
 /* 디자인 시안 v2 A2 377:4052 (FR-USER-02.11): 1920 프레임 폭 430, 떠 있는 창은 그림자 */
 .noti-panel {
   width: var(--noti-panel);
