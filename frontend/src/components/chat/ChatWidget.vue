@@ -132,6 +132,12 @@ watch(
   .chat-widget__button {
     transition: none;
   }
+
+  /* FR-MYPAGE-01.19: 동작 줄이기면 떠오르기 · 들어가기 없이 바탕 · 그늘만 바뀐다 */
+  .chat-widget__button:hover,
+  .chat-widget__button:active {
+    transform: none;
+  }
 }
 
 /* FR-AI-01.17: 새 답 점 (청록, 흰 테두리로 버튼과 떼어 보인다) */
