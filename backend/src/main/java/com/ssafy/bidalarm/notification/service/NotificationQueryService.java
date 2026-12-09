@@ -7,6 +7,8 @@ import com.ssafy.bidalarm.member.mapper.MemberMapper;
 import com.ssafy.bidalarm.notification.dto.NotificationListResponse;
 import com.ssafy.bidalarm.notification.dto.UnreadCountResponse;
 import com.ssafy.bidalarm.notification.mapper.NotificationMapper;
+import java.util.List;
+import java.util.Map;
 import org.springframework.stereotype.Service;
 
 /** 알림함 조회. FR-NOTI-02.1 */
@@ -15,6 +17,18 @@ public class NotificationQueryService {
 
   private static final int DEFAULT_SIZE = 20;
   private static final int MAX_SIZE = 100;
+
+  private static final Map<String, List<String>> GROUP_TYPES =
+      Map.of(
+          "BID",
+          List.of(
+              "WATCH_DEADLINE",
+              "WATCH_CHANGED",
+              "WATCH_CANCELED",
+              "PRE_SPEC_BID_OPENED",
+              "MATCH_NEW"),
+          "COMMUNITY",
+          List.of("COMMENT_NEW"));
 
   private final MemberMapper memberMapper;
   private final NotificationMapper notificationMapper;
@@ -26,18 +40,30 @@ public class NotificationQueryService {
   }
 
   public NotificationListResponse list(AuthMember member, Integer page, Integer size) {
+    return list(member, page, size, null);
+  }
+
+  public NotificationListResponse list(
+      AuthMember member, Integer page, Integer size, String group) {
     requireActive(member);
     int p = page == null ? 1 : page;
     int s = size == null ? DEFAULT_SIZE : size;
     if (p < 1 || s < 1 || s > MAX_SIZE) {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
+    List<String> types = null;
+    if (group != null) {
+      types = GROUP_TYPES.get(group);
+      if (types == null) {
+        throw new BusinessException(ErrorCode.INVALID_INPUT);
+      }
+    }
     long offset = (long) (p - 1) * s;
     return new NotificationListResponse(
-        notificationMapper.findPage(member.memberId(), s, offset),
+        notificationMapper.findPage(member.memberId(), types, s, offset),
         p,
         s,
-        notificationMapper.count(member.memberId()));
+        notificationMapper.count(member.memberId(), types));
   }
 
   /** FR-NOTI-02.2 안 읽은 알림 수. 캐시 없이 매번 센다. */
