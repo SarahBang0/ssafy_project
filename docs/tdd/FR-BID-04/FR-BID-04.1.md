@@ -1,6 +1,6 @@
 # FR-BID-04.1 공고별 관련 글
 
-이슈 #1087 · PR (미정) (#1115 위에 쌓음) · 수용 기준 [BID.md 「FR-BID-04.1」](../../requirements/BID.md) · 커밋 Red (미정) / Green (미정)
+이슈 #1087 · PR (미정) (#1115 위에 쌓음) · 수용 기준 [BID.md 「FR-BID-04.1」](../../requirements/BID.md) · 커밋 Red 8a29f8e2 / Green 5174ecb5
 
 ## 빈틈 질문
 
@@ -25,4 +25,4 @@
 
 ## 결과
 
-(미정)
+새 테스트 10개 · 백엔드 전체 3228개 통과 · reviewer ✅ (반려 0) · Red 전 지휘자가 6번 호출을 `URI.create`로 고침(`%20` 이중 인코딩, `BidDetailControllerTest`와 같은 방식) · 리뷰 제안 4개 중 2개(07 표 행, `List.of()`) 적용, 1개(`int[]` → record)는 파일이 늘어 안 함, 1개는 기록 칸 · 범위 밖 없음.
