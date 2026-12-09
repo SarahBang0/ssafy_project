@@ -170,7 +170,7 @@ function ask() {
         :class="{ 'pick__mochi--jump': phase !== 'idle' }"
         aria-hidden="true"
       >
-        <img :src="pickMochi" alt="" width="225" height="225" />
+        <img :src="pickMochi" alt="" width="800" height="679" />
       </span>
     </button>
 
@@ -399,23 +399,18 @@ function ask() {
   }
 }
 
+/* 투명 배경 찰떡: 폭만 정하고 높이는 그림 비율(800×679)을 따른다 */
 .pick__mochi {
   position: relative;
   flex: none;
   width: 122px;
-  height: 86px;
-  overflow: hidden;
-  border-radius: 61px 61px 26px 26px;
   transform-origin: 50% 100%;
 }
 
 .pick__mochi img {
-  position: absolute;
-  top: -73px;
-  left: -50px;
-  width: 225px;
-  height: 225px;
-  mix-blend-mode: multiply;
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 /* ① 찰떡이 눌렸다가 8px 튀고 내려앉는다 (450ms, squash-stretch) */
@@ -502,14 +497,6 @@ function ask() {
 
   .pick__mochi {
     width: 92px;
-    height: 66px;
-  }
-
-  .pick__mochi img {
-    top: -58px;
-    left: -40px;
-    width: 172px;
-    height: 172px;
   }
 
   .pick__card {
