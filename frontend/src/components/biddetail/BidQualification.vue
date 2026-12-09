@@ -642,7 +642,8 @@ function pickTitle(row) {
   padding: 0 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  color: var(--accent-strong);
+  /* 작은 청록 글자 링크는 흰 바탕 대비 4.5 이상인 --accent-deep (5.85, FR-MYPAGE-01.19) */
+  color: var(--accent-deep);
   font-size: var(--fs-chip);
   font-weight: 700;
 }

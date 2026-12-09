@@ -225,7 +225,8 @@ function onSearch(text) {
 .home-main__more {
   display: inline-block;
   margin-top: 24px;
-  color: var(--accent-strong);
+  /* 작은 청록 글자 링크는 흰 바탕 대비 4.5 이상인 --accent-deep (5.85, FR-MYPAGE-01.19) */
+  color: var(--accent-deep);
   font-size: var(--fs-small);
   font-weight: 700;
   text-decoration: none;
