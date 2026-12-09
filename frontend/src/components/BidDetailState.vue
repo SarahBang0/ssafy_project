@@ -21,7 +21,7 @@ const ROW_COUNT = 7
   <div class="bid-detail-state">
     <!-- 로딩: 읽기 프로그램에는 한 번만 알리고, 스켈레톤 조각은 감춘다 -->
     <div v-if="status === 'loading'" class="bid-detail-state__loading" role="status">
-      <span class="d-sr-only">공고를 불러오는 중이에요</span>
+      <span class="d-sr-only">공고를 불러오는 중입니다</span>
 
       <div class="bid-detail-state__skeleton" aria-hidden="true">
         <!-- 머리: 경로 줄·칩 3개·제목 한 줄·버튼 두 개 -->
@@ -92,7 +92,7 @@ const ROW_COUNT = 7
 
     <v-container v-else class="bid-detail-state__error text-center py-16">
       <div role="alert">
-        <h1 class="text-h5 mb-6">공고를 불러오지 못했어요</h1>
+        <h1 class="text-h5 mb-6">공고를 불러오지 못했습니다</h1>
       </div>
       <v-btn
         class="bid-detail-state__retry"

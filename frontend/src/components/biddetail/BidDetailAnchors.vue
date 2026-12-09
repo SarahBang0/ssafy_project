@@ -28,19 +28,31 @@ function go(id) {
 </template>
 
 <style scoped>
+/* FR-BID-03.13 디자인 시안 v2 B3: 탭 모양 바로가기 (회색 보통 글자, 첫 칸은 검정 굵게 + 청록 밑줄) */
 .bid-anchors {
   display: flex;
-  gap: 24px;
+  gap: 29px;
   overflow-x: auto;
   border-bottom: 1px solid var(--line);
 }
 
 .bid-anchors > * {
-  padding: 10px 2px;
-  color: var(--ink);
-  font-size: 0.9375rem;
-  font-weight: 700;
+  padding: 0 2px 12px;
+  border-bottom: 2px solid transparent;
+  color: var(--mute);
+  font-size: var(--fs-tab);
+  font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
+}
+
+.bid-anchors > :first-child {
+  border-bottom-color: var(--accent-strong);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.bid-anchors > :hover {
+  color: var(--ink);
 }
 </style>

@@ -1,3 +1,4 @@
+// FR-BID-03.13 (디자인 시안 v2): 상세 화면 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -135,7 +136,7 @@ describe('BidDetailView (FR-BID-03.12)', () => {
       expect(state(wrapper).props('status')).toBe('error')
       expect(state(wrapper).props('retrying')).toBe(true)
       expect(wrapper.find('.bid-detail-state__retry').attributes('disabled')).toBeDefined()
-      expect(wrapper.text()).toContain('공고를 불러오지 못했어요')
+      expect(wrapper.text()).toContain('공고를 불러오지 못했습니다')
 
       retryCall.resolve(BID_DETAIL_MOCK)
       await flushPromises()

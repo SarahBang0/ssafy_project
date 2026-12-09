@@ -40,31 +40,61 @@ const cells = computed(() => [
 </script>
 
 <template>
-  <v-row class="bid-detail-summary" dense>
-    <v-col v-for="cell in cells" :key="cell.label" cols="6" md="3" class="bid-detail-summary__col">
-      <v-sheet color="grey-lighten-4" rounded="lg" class="bid-detail-summary__cell pa-3 h-100">
-        <div class="bid-detail-summary__label text-caption text-grey-darken-1">
-          {{ cell.label }}
-        </div>
-        <div
-          class="bid-detail-summary__value text-subtitle-1 font-weight-bold"
-          :class="cell.colorClass"
-        >
-          {{ cell.value }}
-        </div>
-      </v-sheet>
-    </v-col>
-  </v-row>
+  <!-- FR-BID-03.13 디자인 시안 v2 B3: 흰 카드 하나에 칸을 나란히(360은 두 칸씩), 칸 사이는 연한 선 -->
+  <div class="bid-detail-summary ui-card">
+    <div v-for="cell in cells" :key="cell.label" class="bid-detail-summary__cell">
+      <div class="bid-detail-summary__label">
+        {{ cell.label }}
+      </div>
+      <div class="bid-detail-summary__value" :class="cell.colorClass">
+        {{ cell.value }}
+      </div>
+    </div>
+  </div>
 </template>
 
 <style scoped>
-.bid-detail-summary__col {
+.bid-detail-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  overflow: hidden;
+}
+
+.bid-detail-summary__cell {
   min-width: 0;
+  padding: 17px 20px;
+  border-left: 1px solid var(--line);
+}
+
+.bid-detail-summary__cell:first-child {
+  border-left: 0;
+}
+
+.bid-detail-summary__label {
+  font-size: var(--fs-chip);
+  color: var(--mute);
 }
 
 /* 한글은 띄어쓰기에서 줄을 바꾸고(「마감」이 「마 / 감」으로 갈리지 않게), 너무 긴 덩어리만 아무 데서나 자른다 */
 .bid-detail-summary__value {
+  margin-top: 4px;
+  font-size: var(--fs-body);
+  font-weight: 700;
   word-break: keep-all;
   overflow-wrap: anywhere;
+}
+
+@media (max-width: 959.98px) {
+  .bid-detail-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bid-detail-summary__cell:nth-child(odd) {
+    border-left: 0;
+  }
+
+  .bid-detail-summary__cell:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
 }
 </style>

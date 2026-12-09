@@ -194,7 +194,7 @@ const attachments = computed(() =>
             :aria-label="watched ? '찜 해제' : '찜하기'"
             :aria-busy="watchToggle.isPending(preSpec.preSpecNo) ? 'true' : undefined"
             variant="outlined"
-            density="comfortable"
+            rounded="sm"
             @click="toggleWatch"
           />
         </div>
@@ -261,7 +261,8 @@ const attachments = computed(() =>
 .pre-spec-head__title {
   flex: 1 1 320px;
   min-width: 0;
-  font-size: 1.625rem;
+  font-size: var(--fs-page-title);
+  font-weight: 700;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
@@ -274,7 +275,7 @@ const attachments = computed(() =>
   border-top: 2px solid var(--ink);
   border-bottom: 1px solid var(--ink);
   list-style: none;
-  font-size: 0.875rem;
+  font-size: var(--fs-small);
 }
 
 .pre-spec-files li {
@@ -285,8 +286,17 @@ const attachments = computed(() =>
 .pre-spec-linked {
   padding: 14px 16px;
   border-radius: var(--radius-sm);
-  background: var(--bg2);
-  font-size: 0.875rem;
+  background: var(--bg);
+  font-size: var(--fs-small);
+}
+
+/* 하트 칸: 정사각형 테두리 + 청록 하트 (디자인 시안 v2 B4, FR-BID-03.13) */
+.pre-spec-head__heart {
+  width: var(--ctl-h-sm) !important;
+  height: var(--ctl-h-sm) !important;
+  border-color: var(--border);
+  border-radius: var(--radius-sm) !important;
+  color: var(--accent-strong);
 }
 
 .pre-spec-linked__list {

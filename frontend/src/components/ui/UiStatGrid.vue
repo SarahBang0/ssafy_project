@@ -22,9 +22,11 @@ defineProps({
   gap: 1px;
   margin: 0;
   overflow: hidden;
-  border: 1px solid var(--border);
+  /* 디자인 시안 v2 카드 (FR-BID-03.13 B4): 연한 테두리 + 그림자, 칸 사이 1px 선 */
+  border: 1px solid var(--card-border);
   border-radius: var(--radius-md);
   background: var(--line);
+  box-shadow: var(--shadow-card);
 }
 
 .ui-stats__cell {
@@ -35,18 +37,18 @@ defineProps({
 
 .ui-stats dt {
   color: var(--mute);
-  font-size: 0.75rem;
+  font-size: var(--fs-chip);
 }
 
 .ui-stats dd {
   margin: 4px 0 0;
-  font-size: 1.0625rem;
+  font-size: var(--fs-body);
   font-weight: 700;
   overflow-wrap: anywhere;
 }
 
 .ui-stats dd.ui-stats__value--small {
-  font-size: 0.875rem;
+  font-size: var(--fs-small);
   font-weight: 500;
 }
 
