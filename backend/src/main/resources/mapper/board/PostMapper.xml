@@ -21,6 +21,7 @@
 
   <sql id="listCondition">
     <where>
+      <if test="bidNo != null">AND p.bid_no = #{bidNo}</if>
       <if test="category != null">AND p.category = #{category}</if>
       <foreach collection="keywords" item="w">
         AND (LOWER(p.title) LIKE CONCAT('%', LOWER(#{w}), '%') ESCAPE '!'

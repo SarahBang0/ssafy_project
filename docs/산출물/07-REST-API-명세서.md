@@ -955,7 +955,7 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 | 게시글 상세·수정·삭제 | GET / PUT / DELETE | `/api/posts/{postId}` (상세 응답은 「글 보기」 절, 수정은 「글 고치기」 절, 삭제는 「글 지우기」 절) | 수정·삭제 ✅ | BOARD-01 |
 | 댓글 목록·작성 (목록 응답은 「댓글 목록」 절, 작성은 「댓글 쓰기」 절) | GET / POST | `/api/posts/{postId}/comments` | 작성 ✅ | BOARD-04 |
 | 댓글 수정(「댓글 고치기」 절)·삭제(「댓글 지우기」 절) | PUT / DELETE | `/api/comments/{commentId}` | ✅ | BOARD-04 |
-| 공고 관련 글 (Should) | GET | `/api/bids/{bidNo}/posts` | — | BID-04 |
+| 공고 관련 글 (Should, 「공고별 관련 글」 절) | GET | `/api/bids/{bidNo}/posts?page=&size=` | ✅ | BID-04 |
 | 팔로우 (「회사 팔로우」 절) / 취소 (「회사 팔로우 취소」 절) | POST / DELETE | `/api/companies/{companyId}/follow` | ✅ | FOLLOW-01 |
 | 회사 팔로워 (「회사 팔로워 목록」 절) | GET | `/api/companies/{companyId}/followers?page=&size=&sort=` | — | FOLLOW-01 |
 | 내 팔로잉 (「내 팔로잉 목록」 절) | GET | `/api/me/following?page=&size=&sort=` | ✅ | FOLLOW-01 |
@@ -983,6 +983,15 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 | 핵심 카드 (Should) | GET | `/api/bids/{bidNo}/summary` | — | AI-02 |
 
 노션 v2에 있던 `/api/bids/{bidNo}/match-reason`(AI-03), `/api/ai/search-filters`(AI-04)는 기능이 제외돼 뺐다 (D-05).
+
+### 공고별 관련 글 `GET /api/bids/{bidNo}/posts` (BID-04.1)
+
+로그인 없이 부른다. 이 공고에 붙은 글(`post.bid_no`가 같은 글)만 최신순(`created_at` 내림, 같으면 `id` 내림)으로 준다.
+
+- 요청: `page`(기본 1)·`size`(기본 20, 1~100)만 받는다. `category`·`keyword`는 받지 않는다. 경로 공고번호는 앞뒤 공백을 지우고 대문자로 바꿔 찾는다.
+- 응답 `data`: 「글 목록」과 같은 `{ items, page, size, totalCount }`, `items`의 한 줄도 같다 (`postId`·`category`·`title`·`author`·`createdAt`·`commentCount`). 붙은 글이 없으면 빈 `items`와 `totalCount` 0. 탈퇴한 회원의 글도 나오고 `author.withdrawn`이 true다.
+- 오류: 400 `INVALID_INPUT` (공고번호가 비었거나 20자 초과, `page`<1, `size`<1 또는 >100), 404 `BID_NOT_FOUND` (없는 공고).
+- 확인 순서: 입력 400(공고번호 형식·page·size) 먼저, 그다음 공고 존재 404. 그래서 없는 공고번호에 `page=0`이 같이 오면 400이다.
 
 ### 회사 팔로우 `POST /api/companies/{companyId}/follow` (FOLLOW-01.2)
 
