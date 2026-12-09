@@ -6,10 +6,16 @@
     SELECT p.id, p.category, p.title, p.content,
            p.member_id AS memberId, m.status AS memberStatus,
            c.id AS companyId, c.name AS companyName,
+           bn.bid_no AS bidNoticeNo, bn.title AS bidTitle,
+           bn.demand_agency_name AS bidDemandAgencyName,
+           bn.estimated_price AS bidEstimatedPrice, bn.budget_amount AS bidBudgetAmount,
+           bn.close_at AS bidCloseAt, bn.status AS bidStatus,
            p.created_at AS createdAt, p.updated_at AS updatedAt
     FROM post p
     JOIN member m ON m.id = p.member_id
     JOIN company c ON c.id = m.company_id
+    LEFT JOIN bid_notice bn ON bn.bid_no = p.bid_no
+      AND bn.bid_ord = (SELECT MAX(lo.bid_ord) FROM bid_notice lo WHERE lo.bid_no = p.bid_no)
     WHERE p.id = #{postId}
   </select>
 

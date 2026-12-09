@@ -12,5 +12,12 @@ public record PostRow(
     String memberStatus,
     Long companyId,
     String companyName,
+    String bidNoticeNo,
+    String bidTitle,
+    String bidDemandAgencyName,
+    Long bidEstimatedPrice,
+    Long bidBudgetAmount,
+    LocalDateTime bidCloseAt,
+    String bidStatus,
     LocalDateTime createdAt,
     LocalDateTime updatedAt) {}

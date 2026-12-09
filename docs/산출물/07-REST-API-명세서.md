@@ -651,8 +651,11 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 | `content` | string | 본문. 저장된 글자 그대로 (HTML을 지우거나 바꾸지 않음) |
 | `author` | object | 글쓴이. `{ companyId: number \| null, companyName: string \| null, withdrawn: boolean }`. 이름·이메일·회원 번호는 없다. 회사명은 볼 때의 `company.name`. 글쓴이가 탈퇴했으면 `{ null, null, true }` |
 | `mine` | boolean | 쓴 회원이 볼 때만 `true`. 비로그인·같은 회사의 다른 회원·탈퇴한 글쓴이면 `false` |
+| `bid` | object \| null | 글에 붙은 공고의 최신 차수 카드 (BOARD-03.2). `{ bidNoticeNo: string, title: string, demandAgencyName: string \| null, estimatedPrice: number \| null, budgetAmount: number \| null, closeAt: string \| null, status: string }`. 금액은 정수 원, `closeAt`은 `2026-12-20T10:00:00+09:00`, 취소된 공고도 `status: "CANCELED"`로 그대로 준다. 공고를 안 붙였거나 `bid_notice` 행이 없으면 `null` (키는 있다) |
 | `createdAt` | string | 쓴 시각 `2026-12-03T10:00:00+09:00` |
 | `updatedAt` | string | 고친 시각 |
+
+예시 (`bid`만): `"bid": { "bidNoticeNo": "R26BK01736987", "title": "카드 공고 제목", "demandAgencyName": "서울시청", "estimatedPrice": 1000000, "budgetAmount": 1200000, "closeAt": "2026-12-20T10:00:00+09:00", "status": "ACTIVE" }`
 
 - 오류: 없는 글(`0`·`-1` 포함) 404 `POST_NOT_FOUND` 「글을 찾을 수 없어요」, 숫자가 아니거나 Long을 넘는 번호 400 `INVALID_INPUT`, Access가 만료·잘못되면 401 `UNAUTHORIZED`.
 - 이 모양은 글 쓰기·고치기 응답도 같다 (BOARD-01.2·01.3). 키는 늘 있고 값이 없으면 `null`이다.
