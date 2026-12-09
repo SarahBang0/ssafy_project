@@ -361,3 +361,49 @@ describe('ConditionsBar (FR-MATCH-01.23)', () => {
     both.unmount()
   })
 })
+
+// FR-MYPAGE-01.12 (디자이너 검수): 입찰 현황은 boxed — 옅은 미색 상자 하나에 「이름 | 배지들」 줄, 버튼은 보조 버튼
+describe('ConditionsBar boxed (FR-MYPAGE-01.12)', () => {
+  beforeEach(() => login('OWNER'))
+  afterEach(() => {
+    wrapper?.unmount()
+    document.body.innerHTML = ''
+  })
+
+  it('boxed면 상자 모양이고 묶음마다 이름 칸이 배지 묶음보다 앞에 하나씩 있다', () => {
+    mountBar({ boxed: true, conditions: { ...SAVED, negotiationOnly: true } })
+
+    expect(wrapper.find('.conditions-bar--boxed').exists()).toBe(true)
+    expect(wrapper.find('.condition-badges--rows').exists()).toBe(true)
+    for (const group of wrapper.findAll('[data-testid^="condition-group-"]')) {
+      const children = [...group.element.children]
+      expect(children).toHaveLength(2)
+      expect(children[0].classList).toContain('condition-badges__name')
+      expect(children[1].classList).toContain('condition-badges__values')
+      // 배지는 모두 이름 칸 뒤 묶음 안에 있다 (이름이 배지 사이에 끼지 않는다)
+      expect(children[1].querySelectorAll('[data-testid="condition-badge"]').length).toBe(
+        group.findAll('[data-testid="condition-badge"]').length,
+      )
+    }
+    // 협상 묶음은 머리글 글자 없이 빈 이름 칸만 둔다
+    const negotiation = wrapper.find('[data-testid="condition-group-negotiation"]')
+    expect(negotiation.find('.condition-badges__name').text()).toBe('')
+    expect(negotiation.find('span.text-caption').exists()).toBe(false)
+  })
+
+  it('boxed여도 「조건 바꾸기」는 보조 버튼이고 눌러 박스를 연다', async () => {
+    mountBar({ boxed: true })
+
+    expect(toggle().classes()).toContain('ui-btn--line')
+    await openBox()
+    expect(box().exists()).toBe(true)
+    expect(toggle().attributes('aria-expanded')).toBe('true')
+  })
+
+  it('boxed가 아니면(맞춤 공고) 상자 · 줄 모양이 없다', () => {
+    mountBar()
+
+    expect(wrapper.find('.conditions-bar--boxed').exists()).toBe(false)
+    expect(wrapper.find('.condition-badges--rows').exists()).toBe(false)
+  })
+})

@@ -79,6 +79,7 @@ function onSaved(payload) {
       data-testid="summary-conditions"
       class="mt-6 mb-8"
       heading="always"
+      boxed
       :status="conditions.phase.value"
       :conditions="conditions.data.value"
       :retrying="conditions.retrying.value"

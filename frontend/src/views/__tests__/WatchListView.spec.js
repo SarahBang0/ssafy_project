@@ -189,12 +189,14 @@ describe('WatchListView (FR-WATCH-03.7)', () => {
       expect(getWatches).toHaveBeenCalledWith({ page: 1, sort: 'closeAt' })
     })
 
-    it('[1] 제목 「찜한 공고」와 「찜한 공고 3건」이 보인다', async () => {
+    it('[1] 제목 「찜한 공고」 옆에 건수 「3」이 보인다', async () => {
       await mountAt('/watches')
       await answer(0)
 
       expect(wrapper.findAll('h1').map((h) => h.text())).toEqual(['찜한 공고'])
-      expect(wrapper.text()).toContain('찜한 공고 3건')
+      // FR-MYPAGE-01.12 (디자이너 검수): 건수는 제목 옆 글자(읽기용 「건」), 「찜한 공고 n건」 줄은 없다
+      expect(wrapper.find('[data-testid="watch-count"]').text()).toBe('3건')
+      expect(wrapper.text()).not.toContain('찜한 공고 3건')
     })
 
     // FR-MYPAGE-01.11 (디자이너 검수 12/08): 제목 옆 기준 시각 글자를 없애고 LNB 상자(SectionShell)로 넘긴다. 상자 글자는 SectionShell 테스트가 본다
@@ -206,12 +208,12 @@ describe('WatchListView (FR-WATCH-03.7)', () => {
       expect(wrapper.text()).not.toContain(formatCollectedAt(COLLECTED_AT))
     })
 
-    it('[2] collectedAt이 null이면 묶음 틀로 넘기지 않고 「기준」 글자는 없고 건수 줄은 그대로 있다', async () => {
+    it('[2] collectedAt이 null이면 묶음 틀로 넘기지 않고 「기준」 글자는 없고 건수는 그대로 있다', async () => {
       await mountAt('/watches')
       await answer(0, body({ collectedAt: null }))
 
       expect(reportedCollectedAt).toEqual([])
-      expect(wrapper.text()).toContain('찜한 공고 3건')
+      expect(wrapper.find('[data-testid="watch-count"]').text()).toBe('3건')
       expect(wrapper.text()).not.toContain('기준')
     })
   })
@@ -283,7 +285,7 @@ describe('WatchListView (FR-WATCH-03.7)', () => {
       await answer(0, body({ items: [], totalCount: 0 }))
 
       expect(wrapper.text()).toContain('아직 찜한 공고가 없습니다')
-      expect(wrapper.text()).toContain('찜한 공고 0건')
+      expect(wrapper.find('[data-testid="watch-count"]').text()).toBe('0건')
       expect(cards()).toHaveLength(0)
     })
 

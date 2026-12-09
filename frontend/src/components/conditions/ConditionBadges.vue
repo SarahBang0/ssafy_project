@@ -11,6 +11,8 @@ const props = defineProps({
   conditions: { type: Object, default: null },
   // 흐리게 보일 배지 종류 (예: 사전규격에 적용 안 되는 ['category', 'negotiation'])
   dimmedKinds: { type: Array, default: () => [] },
+  // 묶음마다 「이름 | 배지들」 한 줄 (입찰 현황 상자, 디자이너 검수 FR-MYPAGE-01.12). 협상 묶음은 이름 칸을 비워 줄만 맞춘다
+  rows: { type: Boolean, default: false },
 })
 
 const MAX_VISIBLE = 5
@@ -75,6 +77,7 @@ watch(
   <div
     ref="root"
     class="condition-badges d-flex flex-wrap align-center ga-2"
+    :class="{ 'condition-badges--rows': rows }"
     data-testid="condition-badges"
   >
     <div
@@ -83,35 +86,40 @@ watch(
       class="condition-badges__group d-flex flex-wrap align-center ga-2"
       :data-testid="`condition-group-${group.kind}`"
     >
-      <span v-if="group.title" class="text-caption text-medium-emphasis">{{ group.title }}</span>
-      <v-chip
-        v-for="(value, index) in group.shown"
-        :key="index"
-        data-testid="condition-badge"
-        class="condition-badges__badge"
-        :class="{
-          'condition-badge--exclude': group.kind === 'exclude',
-          'condition-badge--dimmed': group.dimmed,
-        }"
-        size="small"
-        label
-        color="grey-darken-3"
-        variant="tonal"
-      >
-        {{ value }}
-      </v-chip>
-      <v-btn
-        v-if="group.hidden > 0"
-        data-testid="condition-more"
-        class="condition-badges__button"
-        size="small"
-        variant="outlined"
-        :aria-label="group.moreLabel"
-        @click="expand"
-      >
-        +{{ group.hidden }}
-      </v-btn>
-      <span v-if="group.dimmed" class="d-sr-only">사전규격에는 적용 안 돼요</span>
+      <span v-if="group.title" class="condition-badges__name text-caption text-medium-emphasis">{{
+        group.title
+      }}</span>
+      <span v-else-if="rows" class="condition-badges__name" aria-hidden="true"></span>
+      <span class="condition-badges__values">
+        <v-chip
+          v-for="(value, index) in group.shown"
+          :key="index"
+          data-testid="condition-badge"
+          class="condition-badges__badge"
+          :class="{
+            'condition-badge--exclude': group.kind === 'exclude',
+            'condition-badge--dimmed': group.dimmed,
+          }"
+          size="small"
+          label
+          color="grey-darken-3"
+          variant="tonal"
+        >
+          {{ value }}
+        </v-chip>
+        <v-btn
+          v-if="group.hidden > 0"
+          data-testid="condition-more"
+          class="condition-badges__button"
+          size="small"
+          variant="outlined"
+          :aria-label="group.moreLabel"
+          @click="expand"
+        >
+          +{{ group.hidden }}
+        </v-btn>
+        <span v-if="group.dimmed" class="d-sr-only">사전규격에는 적용 안 돼요</span>
+      </span>
     </div>
     <v-btn
       v-if="canCollapse"
@@ -128,6 +136,34 @@ watch(
 </template>
 
 <style scoped>
+/* 줄 모양에서는 배지 묶음 칸이 따로 없는 것처럼 (원래 배치 그대로) */
+.condition-badges__values {
+  display: contents;
+}
+.condition-badges--rows {
+  flex-direction: column;
+  align-items: stretch !important;
+}
+.condition-badges--rows .condition-badges__group {
+  display: grid !important;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: start;
+}
+/* 「이름 |」: 이름 칸 오른쪽 옅은 세로선 */
+.condition-badges--rows .condition-badges__name {
+  min-height: 24px;
+  display: flex;
+  align-items: center;
+  border-right: 1px solid var(--border);
+  font-size: var(--fs-small) !important;
+  font-weight: 700;
+}
+.condition-badges--rows .condition-badges__values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
 .condition-badges__group {
   max-width: 100%;
   min-width: 0;

@@ -219,6 +219,11 @@ describe('PlanCard 360 단계 선택 (FR-PLAN-01.8 8)', () => {
     expect(vselect.find('input').attributes('aria-label')).toBe('단계 옮기기')
   })
 
+  // FR-MYPAGE-01.12 (디자이너 검수): 글자 크기를 본문(--fs-body)에 맞추는 칸 클래스가 있다
+  it('단계 선택 칸에 본문 크기 클래스(plan-card__move)가 붙는다', () => {
+    expect(selectOf(mountCard()).classes()).toContain('plan-card__move')
+  })
+
   it('[8] 다른 칸을 고르면 move(card, 단계)를 올린다', async () => {
     const wrapper = mountCard()
 

@@ -7,6 +7,7 @@ import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import PreSpecLinkedBanner from '@/components/watch/PreSpecLinkedBanner.vue'
+import UiButton from '@/components/ui/UiButton.vue'
 import WatchCard from '@/components/watch/WatchCard.vue'
 import { undoGiveUp } from '@/api/plans'
 import { unwatchBid, unwatchPreSpec } from '@/api/watches'
@@ -139,16 +140,14 @@ function goPage(next) {
 
 <template>
   <div class="watch-list">
-    <!-- FR-MYPAGE-01.8 (확정 시안 C2): 제목 옆 기준 시각, 「찜한 공고 n건」, 굵은 윗선 + 줄 목록 -->
-    <div class="d-flex align-center flex-wrap ga-2 mb-2">
+    <!-- FR-MYPAGE-01.8 (확정 시안 C2): 굵은 윗선 + 줄 목록.
+         FR-MYPAGE-01.12 (디자이너 검수): 제목 옆에 건수만 연한 회색 얇은 글자, 아래 「찜한 공고 n건」 줄은 없다 -->
+    <div class="d-flex align-baseline mb-4">
       <h1 class="watch-list__title">찜한 공고</h1>
-    </div>
-
-    <p v-if="ready" class="mb-4">
-      <span class="text-body-1 font-weight-bold"
-        >찜한 공고 {{ totalCount.toLocaleString('ko-KR') }}건</span
+      <span v-if="ready" class="watch-list__count ui-num" data-testid="watch-count"
+        >{{ totalCount.toLocaleString('ko-KR') }}<span class="d-sr-only">건</span></span
       >
-    </p>
+    </div>
 
     <p v-if="goneNotice" role="status" class="text-body-2 mb-4">찜이 해제된 공고입니다</p>
 
@@ -187,19 +186,19 @@ function goPage(next) {
           >
             <template #actions>
               <template v-if="item.gaveUpAt !== null && item.gaveUpAt !== undefined">
-                <v-btn
-                  size="small"
-                  variant="outlined"
+                <UiButton
+                  small
                   :loading="Boolean(undoBusyIds[item.watchId])"
                   @click="undoGiveUpOf(item)"
                 >
                   포기 되돌리기
-                </v-btn>
+                </UiButton>
                 <span v-if="undoErrors[item.watchId]" class="text-caption text-error" role="alert">
                   {{ undoErrors[item.watchId] }}
                 </span>
               </template>
-              <v-btn v-else size="small" variant="text" to="/plans">보드에서 보기</v-btn>
+              <!-- 보조 버튼, 위 글자 줄과 왼쪽 선이 맞다 (FR-MYPAGE-01.12) -->
+              <UiButton v-else small to="/plans">보드에서 보기</UiButton>
             </template>
           </WatchCard>
         </div>
@@ -231,6 +230,13 @@ function goPage(next) {
   font-size: 1.375rem;
   font-weight: 700;
   color: var(--ink);
+}
+
+.watch-list__count {
+  margin-left: 8px;
+  color: var(--mute);
+  font-size: 1.375rem;
+  font-weight: 400;
 }
 
 .watch-list__rows {

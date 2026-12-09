@@ -153,11 +153,26 @@ const showing = computed(() => props.status === 'ready' && props.data !== null)
   color: var(--ink);
 }
 
-/* Vuetify xs(600px 미만): 다섯 칸 모두 이름 / 숫자 두 줄 */
+/* Vuetify xs(600px 미만): 다섯 칸 모두 이름 / 숫자 두 줄.
+   이름은 한 줄(「사전규격」), 칸 높이는 같고, 모자라면 줄이 옆으로 넘어간다 (디자이너 검수 FR-MYPAGE-01.12) */
 @media (max-width: 599.98px) {
+  .summary-plan__stages {
+    grid-template-columns: repeat(5, minmax(76px, 1fr));
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .summary-plan__text {
+    padding: 12px 12px 14px;
+  }
+
   .summary-plan__stage-name,
   .summary-plan__stage-count {
     display: block;
+  }
+
+  .summary-plan__stage-name {
+    white-space: nowrap;
   }
 }
 </style>

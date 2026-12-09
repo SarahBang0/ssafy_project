@@ -313,7 +313,7 @@ describe('WatchListView 카드 동작 (FR-WATCH-03.8)', () => {
       await answer(1, body({ items: [watchItem(1), watchItem(3)], totalCount: 2 }))
 
       expect(cardTitles()).toEqual(['찜한 공고 1', '찜한 공고 3'])
-      expect(wrapper.text()).toContain('찜한 공고 2건')
+      expect(wrapper.find('[data-testid="watch-count"]').text()).toBe('2건')
     })
 
     it('[4] 사전규격 카드에서 「해제」를 누르면 unwatchPreSpec(사전규격번호)를 한 번 부른다', async () => {

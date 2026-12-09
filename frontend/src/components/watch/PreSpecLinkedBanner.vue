@@ -29,8 +29,9 @@ const first = computed(() => moved.value[0])
 <template>
   <div v-if="first" class="linked-banner" role="status">
     <UiChip tone="ink">NEW</UiChip>
+    <!-- 첫 줄 「본공고가 올라왔습니다」, 다음 줄에 나머지 (디자이너 검수 FR-MYPAGE-01.12) -->
     <p class="linked-banner__text">
-      <strong>본공고가 올라왔습니다</strong> ·
+      <strong class="linked-banner__lead">본공고가 올라왔습니다</strong>
       <router-link :to="`/bids/${first.bid.bidNoticeNo}`" class="ui-link">
         「{{ first.bid.title }}」
       </router-link>
@@ -43,13 +44,17 @@ const first = computed(() => moved.value[0])
 <style scoped>
 .linked-banner {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
   margin-bottom: 16px;
   padding: 12px 16px;
   border-radius: var(--radius-md);
   background: var(--warn-bg);
   font-size: var(--fs-small);
+}
+
+.linked-banner__lead {
+  display: block;
 }
 
 .linked-banner__text {

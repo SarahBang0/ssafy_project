@@ -10,6 +10,8 @@
   --bg: #f2f2f2;
   /* 페이지 바탕 (12/8 저녁, 예전 #F7F7F7) */
   --bg2: #fafafb;
+  /* 옅은 미색 상자 (입찰 현황 맞춤 조건, 디자이너 검수 FR-MYPAGE-01.12) */
+  --cream: #faf7ef;
   --page-bg: #fafafb;
   --card-border: #e8ecee;
   --band-bg: #f8f9fa;

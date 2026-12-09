@@ -238,7 +238,8 @@ describe('WatchListView 포기 되돌리기·보드에서 보기 (FR-PLAN-01.12)
     await mountList()
 
     const link = buttonIn(cards()[1], '보드에서 보기')
-    expect(link.classes()).toContain('v-btn--variant-text')
+    // FR-MYPAGE-01.12 (디자이너 검수): 「보드에서 보기」는 보조 버튼
+    expect(link.classes()).toContain('ui-btn--line')
     expect(link.attributes('href')).toBe('/plans')
 
     await link.trigger('click')
