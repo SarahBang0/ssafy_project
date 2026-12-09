@@ -481,6 +481,19 @@ describe('FR-AI-01.17 창을 닫아 둔 사이 온 답 알림', () => {
     expect(toast().exists()).toBe(false)
   })
 
+  it('[5] 알림이 떠 있는 동안 「대화 종료」하면 알림도 사라진다', async () => {
+    get.mockResolvedValue(done())
+    await askThenClose()
+    await answer()
+    expect(toast().exists()).toBe(true)
+
+    useChatStore().end()
+    await flushPromises()
+
+    expect(toast().exists()).toBe(false)
+    expect(status().exists()).toBe(true)
+  })
+
   it('[5] 「대화 종료」와 로그아웃은 점을 지운다', async () => {
     get.mockResolvedValue(done())
     await askThenClose()

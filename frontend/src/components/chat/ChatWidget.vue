@@ -33,6 +33,13 @@ watch(
     if (open) hideToast()
   },
 )
+// 「대화 종료」 · 로그아웃으로 점이 지워지면 떠 있던 알림도 없앤다 (누르면 빈 창이 열리므로)
+watch(
+  () => chat.unread,
+  (unread) => {
+    if (!unread) hideToast()
+  },
+)
 onBeforeUnmount(() => clearTimeout(timer))
 const buttonLabel = computed(() => (chat.unread ? 'AI에게 묻기, 새 답변 있음' : 'AI에게 묻기'))
 
