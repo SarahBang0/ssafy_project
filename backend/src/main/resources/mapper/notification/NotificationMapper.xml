@@ -37,12 +37,20 @@
            END AS title
     FROM notification n
     WHERE n.member_id = #{memberId}
+    <if test="types != null">
+      AND n.type IN
+      <foreach collection="types" item="t" open="(" separator="," close=")">#{t}</foreach>
+    </if>
     ORDER BY n.created_at DESC, n.id DESC
     LIMIT #{size} OFFSET #{offset}
   </select>
 
   <select id="count" resultType="long">
-    SELECT COUNT(*) FROM notification WHERE member_id = #{memberId}
+    SELECT COUNT(*) FROM notification n WHERE n.member_id = #{memberId}
+    <if test="types != null">
+      AND n.type IN
+      <foreach collection="types" item="t" open="(" separator="," close=")">#{t}</foreach>
+    </if>
   </select>
 
   <!-- FR-NOTI-02.2 -->

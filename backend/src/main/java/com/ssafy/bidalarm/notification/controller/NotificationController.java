@@ -34,8 +34,9 @@ public class NotificationController {
   public ApiResponse<NotificationListResponse> list(
       @RequestParam(required = false) Integer page,
       @RequestParam(required = false) Integer size,
+      @RequestParam(required = false) String group,
       @AuthenticationPrincipal AuthMember member) {
-    return ApiResponse.ok(queryService.list(member, page, size));
+    return ApiResponse.ok(queryService.list(member, page, size, group));
   }
 
   @GetMapping("/unread-count")
