@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 public class BidChangeNoteReadService {
 
   private static final Logger log = LoggerFactory.getLogger(BidChangeNoteReadService.class);
-  private static final DateTimeFormatter ISO_SECONDS = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
+  private static final DateTimeFormatter ISO_LOCAL = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
 
   private final BidChangeNoteMapper mapper;
 
@@ -33,7 +33,7 @@ public class BidChangeNoteReadService {
         }
         result.put(
             row.bidOrd(),
-            new BidChangeNoteView(row.noteText(), row.madeAt().format(ISO_SECONDS) + "+09:00"));
+            new BidChangeNoteView(row.noteText(), row.madeAt().format(ISO_LOCAL) + "+09:00"));
       }
       return result;
     } catch (RuntimeException e) {
