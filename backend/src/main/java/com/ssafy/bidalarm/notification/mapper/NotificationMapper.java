@@ -27,6 +27,9 @@ public interface NotificationMapper {
   /** FR-NOTI-02.2 안 읽은 알림 수. */
   long countUnread(@Param("memberId") long memberId);
 
+  /** FR-BID-01.22 안 읽은 알림 중 종류 하나의 수. */
+  long countUnreadByType(@Param("memberId") long memberId, @Param("type") String type);
+
   /** FR-NOTI-02.3 내 안 읽은 알림 한 건을 읽음으로. 바뀐 행 수(0 또는 1). */
   int markRead(
       @Param("id") long id, @Param("memberId") long memberId, @Param("now") LocalDateTime now);
