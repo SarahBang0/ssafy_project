@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { qualificationRows, reasonText } from '@/utils/qualificationRows'
+import { qualificationRows, reasonText, sortRowsByStatus } from '@/utils/qualificationRows'
 
 // FR-BID-06.10 이유 코드 → 문장 (BID.md 06.1·06.2·06.3의 코드 8개), 판정 표 줄
 const reason = (code, values = {}) => ({
@@ -37,7 +37,7 @@ describe('qualificationRows (FR-BID-06.10)', () => {
         '',
         new Map([['1468', '소프트웨어사업자']]),
       ),
-    ).toBe('필요한 면허가 없습니다 (묶음 2: 소프트웨어사업자)')
+    ).toBe('필요한 면허가 없습니다 (방법 2: 소프트웨어사업자)')
     expect(reasonText(reason('LICENSE_CODE_EMPTY'))).toBe('공고의 면허 코드가 비어 있습니다')
     expect(reasonText(reason('COMPANY_LICENSE_EMPTY'))).toBe('회사 프로필에 면허가 없습니다')
     expect(reasonText(reason('NEW_CODE_FROM_SERVER'))).toBe('확인 필요')
@@ -100,7 +100,7 @@ describe('qualificationRows (FR-BID-06.10)', () => {
     })
 
     expect(rows[1]).toMatchObject({
-      company: '필요한 면허가 없습니다 (묶음 1: 소프트웨어사업자, 9999)',
+      company: '필요한 면허가 없습니다 (방법 1: 소프트웨어사업자, 9999)',
       status: 'NOT_MET',
     })
     expect(rows.map((row) => row.source)).toEqual(['나라장터', '나라장터'])
@@ -130,5 +130,70 @@ describe('qualificationRows (FR-BID-06.10)', () => {
     )
 
     expect(rows[2]).toMatchObject({ name: '기업 규모', source: '5쪽, 과업지시서', ai: true })
+  })
+})
+
+// FR-BID-06.12: 면허 이유의 「묶음 n」을 공고 조건 칸과 같은 「방법 n」으로 바꿔 위 두 기대 글자를 고침.
+// FR-BID-06.12: 판정 순서 · 면허 묶음 이름 · 항목 아래 근거 글
+describe('qualificationRows 줄 목록 (FR-BID-06.12)', () => {
+  it('[1] sortRowsByStatus는 미충족 → 확인 필요 → 충족이고 같은 판정 안은 받은 순서다', () => {
+    const rows = [
+      { key: 'a', status: 'MET' },
+      { key: 'b', status: 'UNKNOWN' },
+      { key: 'c', status: 'NOT_MET' },
+      { key: 'd', status: 'UNKNOWN' },
+      { key: 'e', status: 'NOT_MET' },
+    ]
+    expect(sortRowsByStatus(rows).map((row) => row.key)).toEqual(['c', 'e', 'b', 'd', 'a'])
+  })
+
+  it('[4] 면허 줄은 묶음마다 이름 배열을 licenseGroups로 준다 (이름이 없으면 코드, 빈 묶음은 뺀다)', () => {
+    const [, license] = qualificationRows({
+      region: { status: 'MET', limits: [], reasons: [] },
+      license: {
+        status: 'NOT_MET',
+        groups: [
+          {
+            groupNo: 1,
+            licenses: [
+              { code: '1', name: '가' },
+              { code: '2', name: '' },
+            ],
+          },
+          { groupNo: 2, licenses: [] },
+          { groupNo: 3, licenses: [{ code: '3', name: '다' }] },
+        ],
+        reasons: [],
+      },
+    })
+    expect(license.licenseGroups).toEqual([['가', '2'], ['다']])
+  })
+
+  it('[2] 근거 글: 서버 줄은 「나라장터」, AI 줄은 쪽수가 있으면 「AI · 공고문 n쪽」, 없으면 문서 이름, 둘 다 없으면 「AI」', () => {
+    const rows = qualificationRows(
+      {
+        region: { status: 'MET', limits: [], reasons: [] },
+        license: { status: 'MET', groups: [], reasons: [] },
+      },
+      {
+        items: [
+          { name: '가', status: 'MET', citations: [1, 2] },
+          { name: '나', status: 'MET', citations: [3] },
+          { name: '다', status: 'MET', citations: [] },
+        ],
+        citations: [
+          { n: 1, title: '공고문.hwp', location: '2쪽' },
+          { n: 2, title: '공고문.hwp', location: '2쪽' },
+          { n: 3, title: '과업지시서.pdf', location: '' },
+        ],
+      },
+    )
+    expect(rows.map((row) => row.sourceLabel)).toEqual([
+      '나라장터',
+      '나라장터',
+      'AI · 공고문 2쪽',
+      'AI · 과업지시서.pdf',
+      'AI',
+    ])
   })
 })

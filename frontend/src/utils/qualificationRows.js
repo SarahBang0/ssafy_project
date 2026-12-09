@@ -31,7 +31,8 @@ const REASONS = {
   LIMIT_NOT_COLLECTED: () => '나라장터 제한 조건을 아직 받지 못했습니다',
   LICENSE_MISSING: (r, _limits, names) => {
     const missing = licenseNames(r.missing, names) || licenseNames(r.required, names)
-    const group = r.groupNo ? `묶음 ${r.groupNo}: ` : ''
+    // FR-BID-06.12: 공고 조건 칸의 「방법 n」과 같은 이름
+    const group = r.groupNo ? `방법 ${r.groupNo}: ` : ''
     return missing ? `필요한 면허가 없습니다 (${group}${missing})` : '필요한 면허가 없습니다'
   },
   LICENSE_CODE_EMPTY: () => '공고의 면허 코드가 비어 있습니다',
@@ -56,6 +57,13 @@ function licenseText(groups = []) {
     .join(' 또는 ')
 }
 
+// FR-BID-06.12: 면허 묶음을 이름 배열의 배열로 (빈 묶음은 뺀다). 화면이 「방법 1 · 방법 2」 칩으로 그린다
+function licenseGroupNames(groups = []) {
+  return groups
+    .map((group) => (group.licenses ?? []).map((license) => license.name || license.code))
+    .filter((names) => names.length > 0)
+}
+
 // 지역·면허 줄은 서버 판정이라 근거는 「나라장터」이고 공고문 쪽수를 넣지 않는다
 function serverRow(key, name, judged, requirement, names) {
   const reasons = judged?.reasons ?? []
@@ -67,6 +75,7 @@ function serverRow(key, name, judged, requirement, names) {
     company: judged?.status === 'MET' ? '조건에 맞습니다' : texts.join(' · ') || '확인 필요',
     status: QUALIFICATION_STATUS[judged?.status] ? judged.status : 'UNKNOWN',
     source: '나라장터',
+    sourceLabel: '나라장터',
     profileLink: reasons.some((reason) => PROFILE_REASONS.has(reason.code)),
   }
 }
@@ -81,6 +90,30 @@ function sourceText(itemCitations, citations) {
   return [...new Set(names)].join(', ') || '-'
 }
 
+// FR-BID-06.12: 항목 이름 아래 작은 근거. 쪽수가 있으면 「AI · 공고문 2쪽」, 없으면 문서 이름, 둘 다 없으면 「AI」
+function aiSourceLabel(itemCitations, citations) {
+  const byNumber = new Map((citations ?? []).map((cite) => [cite.n, cite]))
+  const cites = (itemCitations ?? [])
+    .map((cite) => (typeof cite === 'object' && cite !== null ? cite : byNumber.get(cite)))
+    .filter(Boolean)
+  const pages = [...new Set(cites.map((cite) => cite.location).filter(Boolean))]
+  if (pages.length) return `AI · 공고문 ${pages.join(', ')}`
+  const titles = [...new Set(cites.map((cite) => cite.title).filter(Boolean))]
+  return titles.length ? `AI · ${titles.join(', ')}` : 'AI'
+}
+
+// FR-BID-06.12: 미충족 → 확인 필요 → 충족 (같은 판정 안은 받은 순서 그대로)
+const STATUS_ORDER = { NOT_MET: 0, UNKNOWN: 1, MET: 2 }
+export function sortRowsByStatus(rows) {
+  return rows
+    .map((row, index) => ({ row, index }))
+    .sort(
+      (a, b) =>
+        (STATUS_ORDER[a.row.status] ?? 1) - (STATUS_ORDER[b.row.status] ?? 1) || a.index - b.index,
+    )
+    .map(({ row }) => row)
+}
+
 export function qualificationRows(qualification, explain) {
   const { region, license } = qualification
   const names = new Map(
@@ -90,7 +123,10 @@ export function qualificationRows(qualification, explain) {
   )
   const server = [
     serverRow('region', '지역 제한', region, list(region?.limits), names),
-    serverRow('license', '면허', license, licenseText(license?.groups), names),
+    {
+      ...serverRow('license', '면허', license, licenseText(license?.groups), names),
+      licenseGroups: licenseGroupNames(license?.groups),
+    },
   ]
   const ai = (explain?.items ?? []).map((item, index) => ({
     key: `ai-${index}`,
@@ -99,6 +135,7 @@ export function qualificationRows(qualification, explain) {
     company: item.companyValue || '-',
     status: QUALIFICATION_STATUS[item.status] ? item.status : 'UNKNOWN',
     source: sourceText(item.citations, explain.citations),
+    sourceLabel: aiSourceLabel(item.citations, explain.citations),
     ai: true,
   }))
   return [...server, ...ai]
