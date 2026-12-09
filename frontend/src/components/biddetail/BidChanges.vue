@@ -2,6 +2,8 @@
 // FR-BID-05 공고 상세 「변경 내역」 (와이어프레임 B3). 최근 변경이 위.
 // 다 불러오면 loaded({ latestChangedAt })를 올린다 (머리의 「변경됨」 배지가 쓴다).
 // 비교 항목이 그대로인 차수(changes: [])는 넣지 않는다: 목록 배지와 같은 기준 (정한 것 1번).
+// FR-AI-06.6: 차수마다 바뀐 값 줄 아래에 AI 해설 한 칸 (steps[].explanation, AI.md 06.6). 글자로만 넣는다 (v-html 없음).
+// TODO(API): explanation은 서버 FR-AI-06.5가 develop에 들어오면 실제 응답으로 확인하고 이 줄을 지운다.
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 
 import { getBidChanges } from '@/api/bidChanges'
@@ -68,14 +70,31 @@ const rows = computed(() =>
           },
         ]
       }
-      return step.changes.map((change, index) => ({
+      const changed = step.changes.map((change, index) => ({
         key: `${step.bidNoticeOrd}-${index}`,
         date,
         label: LABELS[change.type] ?? change.type,
         text: changeText(change),
       }))
+      const note = explanationOf(step)
+      return note
+        ? [...changed, { key: `${step.bidNoticeOrd}-note`, note: true, ...note }]
+        : changed
     }),
 )
+
+// 해설: text가 비지 않은 글자일 때만. 만든 시각은 읽을 수 있을 때만 붙인다
+function explanationOf(step) {
+  const explanation = step.explanation
+  if (!explanation || typeof explanation !== 'object') return null
+  const { text, madeAt } = explanation
+  if (typeof text !== 'string' || !text.trim()) return null
+  const madeText = formatCollectedAt(madeAt)
+  return { text: text.trim(), madeAt: madeText ? madeAt : null, madeText }
+}
+
+// 머리 건수: 바뀐 값 줄만 센다 (해설 칸은 세지 않는다)
+const changeCount = computed(() => rows.value.filter((row) => !row.note).length)
 
 async function load() {
   const seq = ++latest
@@ -108,7 +127,7 @@ const collectedText = computed(() => formatCollectedAt(body.value?.collectedAt))
 
 <template>
   <section id="bid-changes" class="bid-changes" aria-label="변경 내역">
-    <UiSectionHead title="변경 내역" :count="body ? rows.length : null" />
+    <UiSectionHead title="변경 내역" :count="body ? changeCount : null" />
     <p v-if="canceled" class="bid-changes__canceled" data-testid="bid-changes-canceled">
       취소된 공고입니다
     </p>
@@ -117,11 +136,22 @@ const collectedText = computed(() => formatCollectedAt(body.value?.collectedAt))
     <template v-else>
       <ul class="ui-list">
         <li v-if="rows.length === 0" class="bid-changes__row ui-sub">변경된 내용이 없습니다</li>
-        <li v-for="row in rows" :key="row.key" class="bid-changes__row">
-          <span class="ui-mute">{{ row.date }}</span>
-          <strong>{{ row.label }}</strong>
-          <span class="bid-changes__text">{{ row.text }}</span>
-        </li>
+        <template v-for="row in rows" :key="row.key">
+          <li v-if="row.note" class="bid-changes__note-row" data-testid="bid-change-note">
+            <div class="bid-changes__note">
+              <span class="bid-changes__note-chip">AI 해설</span>
+              <p class="bid-changes__note-text">{{ row.text }}</p>
+              <time v-if="row.madeText" class="bid-changes__note-time" :datetime="row.madeAt">{{
+                row.madeText
+              }}</time>
+            </div>
+          </li>
+          <li v-else class="bid-changes__row">
+            <span class="ui-mute">{{ row.date }}</span>
+            <strong>{{ row.label }}</strong>
+            <span class="bid-changes__text">{{ row.text }}</span>
+          </li>
+        </template>
       </ul>
       <p class="text-caption ui-sub mt-2">
         나라장터 차수 기준<template v-if="collectedText"> · {{ collectedText }}</template>
@@ -151,5 +181,44 @@ const collectedText = computed(() => formatCollectedAt(body.value?.collectedAt))
 .bid-changes__text {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* FR-AI-06.6 AI 해설 칸: 그 차수 바뀐 값 줄 아래, 옅은 청록 바탕 */
+.bid-changes__note-row {
+  padding: 0 10px 12px;
+}
+
+.bid-changes__note {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+}
+
+.bid-changes__note-chip {
+  padding: 1px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  color: var(--accent-deep);
+  font-size: var(--fs-chip);
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.bid-changes__note-text {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--fs-small);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.bid-changes__note-time {
+  /* --mute는 옅은 청록 위에서 대비가 3:1 남짓이라 --sub (약 5:1) */
+  color: var(--sub);
+  font-size: var(--fs-meta);
 }
 </style>
