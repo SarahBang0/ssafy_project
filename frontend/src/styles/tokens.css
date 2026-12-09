@@ -144,6 +144,54 @@
   --row-left: 68px;
 }
 
+/* 맞춤 공고 링크 (홈 히어로 · 로그인 후 홈, FR-MYPAGE-01.20): 진한 청록 글자(흰 바탕 5.86, 예진 선택 --accent-deep) + 얇은 밑줄.
+   화살표는 5초마다 4px 밀렸다 돌아오고, 마우스 · 키보드 초점이면 밑줄이 진해지고 6px 나간다. 동작 줄이기면 움직이지 않는다 */
+.ui-more-link {
+  color: var(--accent-deep);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  text-decoration-color: color-mix(in srgb, var(--accent-deep) 35%, transparent);
+  transition: text-decoration-color 0.2s ease;
+}
+.ui-more-link:hover,
+.ui-more-link:focus-visible {
+  text-decoration-color: var(--accent-deep);
+}
+.ui-more-link__arrow {
+  /* 밑줄은 글자에만(인라인 블록에는 밑줄이 이어지지 않는다), 화살표는 따로 움직인다.
+     띄어쓰기는 화살표 칸 안에 두어 밑줄이 띄어쓰기 밑으로 이어지지 않게 하고, 칸 첫 공백은 접히므로 간격은 margin으로 */
+  display: inline-block;
+  margin-left: 0.3em;
+  animation: ui-more-nudge 5s ease-in-out infinite;
+  transition: transform 0.2s ease;
+}
+.ui-more-link:hover .ui-more-link__arrow,
+.ui-more-link:focus-visible .ui-more-link__arrow {
+  animation: none;
+  transform: translateX(6px);
+}
+@keyframes ui-more-nudge {
+  0%,
+  84%,
+  100% {
+    transform: none;
+  }
+  90% {
+    transform: translateX(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-more-link__arrow,
+  .ui-more-link:hover .ui-more-link__arrow,
+  .ui-more-link:focus-visible .ui-more-link__arrow {
+    animation: none;
+    transform: none;
+    transition: none;
+  }
+}
+
 /* 카드: 흰 바탕 + 테두리 + 그림자 두 겹 + 모서리 6. 검색 · 조건 상자(.ui-card--lg)도 상자라 6이다 (창만 12, FR-MYPAGE-01.11) */
 .ui-card {
   background: var(--white);

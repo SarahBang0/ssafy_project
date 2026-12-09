@@ -66,8 +66,9 @@ function onSearch(text) {
           </li>
         </ul>
 
-        <router-link to="/recommended" class="home-hero__more">
-          {{ auth.isLoggedIn ? '맞춤 공고 보기 →' : '로그인하고 맞춤 공고 보기 →' }}
+        <router-link to="/recommended" class="home-hero__more ui-more-link">
+          {{ auth.isLoggedIn ? '맞춤 공고 보기' : '로그인하고 맞춤 공고 보기'
+          }}<span class="ui-more-link__arrow" aria-hidden="true"> →</span>
         </router-link>
       </div>
 
@@ -189,15 +190,7 @@ function onSearch(text) {
 .home-hero__more {
   display: inline-block;
   margin-top: 28px;
-  /* 작은 청록 글자 링크는 흰 바탕 대비 4.5 이상인 --accent-deep (5.85, FR-MYPAGE-01.19) */
-  color: var(--accent-deep);
   font-size: var(--fs-hero-sub);
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.home-hero__more:hover {
-  text-decoration: underline;
 }
 
 .home-hero__visual {

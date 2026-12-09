@@ -106,7 +106,11 @@ function onSearch(text) {
           @search="onSearch"
         />
         <HomeTaskCards :board="board" />
-        <router-link to="/recommended" class="home-main__more">맞춤 공고 전체 보기 →</router-link>
+        <router-link to="/recommended" class="home-main__more ui-more-link"
+          >맞춤 공고 전체 보기<span class="ui-more-link__arrow" aria-hidden="true">
+            →</span
+          ></router-link
+        >
       </div>
       <div class="home-main__right">
         <HomePickCards v-if="picks.length" :bids="picks" />
@@ -225,15 +229,7 @@ function onSearch(text) {
 .home-main__more {
   display: inline-block;
   margin-top: 24px;
-  /* 작은 청록 글자 링크는 흰 바탕 대비 4.5 이상인 --accent-deep (5.85, FR-MYPAGE-01.19) */
-  color: var(--accent-deep);
   font-size: var(--fs-small);
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.home-main__more:hover {
-  text-decoration: underline;
 }
 
 @media (min-width: 960px) {

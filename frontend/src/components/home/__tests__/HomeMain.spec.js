@@ -106,6 +106,16 @@ const PICKS = [1, 2, 3].map((n) => ({
 }))
 
 describe('HomeMain 맞춤 공고 카드 묶음 (FR-BID-01.15)', () => {
+  // FR-MYPAGE-01.20: 비로그인 히어로 링크와 같은 모양 (밑줄 · 화살표 움직임은 공통 클래스)
+  it('[01.20] 「맞춤 공고 전체 보기 →」는 ui-more-link이고 화살표는 aria-hidden 칸이다', async () => {
+    const w = await mountMain()
+    const link = w.find('.home-main__more')
+
+    expect(link.text()).toBe('맞춤 공고 전체 보기 →')
+    expect(link.classes()).toContain('ui-more-link')
+    expect(link.find('.ui-more-link__arrow').attributes('aria-hidden')).toBe('true')
+  })
+
   it('[4] AI 상자는 없다', async () => {
     login({ id: 1, name: '홍길동', companyName: '(주)한빛소프트' })
     const w = await mountMain()
