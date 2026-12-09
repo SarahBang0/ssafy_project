@@ -317,5 +317,6 @@
 | 2026-12-09 | FR-BOARD-03.2 | 글 하나 읽기(`PostMapper.findById`)에 공고 LEFT JOIN을 붙여 글 삭제·고치기·댓글 쓰기·댓글 목록도 JOIN을 한 번 더 탐 (동작 같음). 느려지면 카드 조회를 따로 떼기 | 리팩터링 | |
 | 2026-12-09 | FR-AI-06.1 | AI 서버 중복 3곳(기존 함수를 고치지 않는 규칙 5a 때문에 둠): `TargetReader._to_target`이 `read_bid`의 첨부 만드는 코드를 복사, `BidAdapter._setup_fetcher`가 `_setup`의 `DocFetcher(...)` 생성과 같음, `/change-note` 핸들러가 `/summary` 등의 `finish`·`invalid` 틀과 같음. 합치는 리팩터링 | 리팩터링 | |
 | 2026-12-09 | FR-AI-06.1 | 06.1 수용 기준 「실제 모델은 `/tdd` 중 한 번 돌려 본다」를 못 함 (GMS 키는 `.env`에만 있어 Claude가 읽지 않음). 06.3 연결 뒤 지은 님 PC에서 한 번 돌려 보기 | 확인 | |
+| 2026-12-09 | FR-AI-06.4 | `BidChangeNoteRound`와 `BidSummaryRound`(AI-02.4)가 같은 틀(쉬는 차수 맵·쪽 반복·결과 분기)이다. 둘이 안정된 뒤 공통으로 묶기 | 리팩터링 | |
 | 2026-12-09 | BUG-1183 | 조달청 호출 클라이언트 3개(`G2bClientConfig`·`G2bLimitClientConfig`·`G2bPreSpecClientConfig`)도 JDK `HttpClient` 버전을 정하지 않아 기본 HTTP/2다. 구글처럼 닫힌 h2 연결 재사용으로 시간 초과가 나는지는 확인 안 함 (서버 로그에서 수집 `HttpTimeoutException`을 먼저 볼 것) | 설계 | |
 | 2026-12-09 | BUG-1183 | `GoogleClient`의 「구글 호출 실패」 로그가 예외 클래스 이름만 남겨 연결·읽기 시간 초과를 가리지 못함 (메시지도 남기면 원인 찾기가 쉬움) | 개선 | |
