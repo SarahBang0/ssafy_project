@@ -16,10 +16,13 @@ public interface NotificationMapper {
 
   /** FR-NOTI-02.1 내 알림 한 쪽 (최신순, 같은 시각이면 id 내림차순). */
   List<NotificationItem> findPage(
-      @Param("memberId") long memberId, @Param("size") int size, @Param("offset") long offset);
+      @Param("memberId") long memberId,
+      @Param("types") List<String> types,
+      @Param("size") int size,
+      @Param("offset") long offset);
 
   /** FR-NOTI-02.1 내 알림 전체 건수. */
-  long count(@Param("memberId") long memberId);
+  long count(@Param("memberId") long memberId, @Param("types") List<String> types);
 
   /** FR-NOTI-02.2 안 읽은 알림 수. */
   long countUnread(@Param("memberId") long memberId);
