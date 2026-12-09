@@ -396,3 +396,44 @@ describe('마감 임박 양옆 카드 (FR-BID-01.17)', () => {
     expect(peek(w, 'right').exists()).toBe(false)
   })
 })
+
+// FR-BID-01.19 로그인 메인 목록 줄이기 (BID.md 1 · 3 · 4번)
+describe('HomeSections 로그인 메인(member) (FR-BID-01.19)', () => {
+  it('[1] 오늘 올라온 공고는 앞 3개만, 제목의 전체 건수와 「전체 공고 보기 →」는 그대로', () => {
+    const w = mountHome({ member: true, data: homeData({ today: bids(101, 6), totalCount: 48 }) })
+
+    expect(titlesIn(today(w))).toEqual(rangeTitles(101, 103))
+    expect(today(w).find('h2').text()).toBe('오늘 올라온 공고 · 48건')
+    expect(today(w).find('a[href="/bids"]').text()).toBe('전체 공고 보기 →')
+  })
+
+  it('[1] 불러오는 중 자리도 3줄이다 (로그인 전은 6줄 그대로)', () => {
+    const member = mountHome({ member: true, status: 'loading' })
+    expect(today(member).findAll('.home-sections__row-skeleton')).toHaveLength(3)
+    member.unmount()
+
+    const guest = mountHome({ status: 'loading' })
+    expect(today(guest).findAll('.home-sections__row-skeleton')).toHaveLength(6)
+  })
+
+  it('[3] 오늘 구역은 멈춤 · 한 화면 높이(home-snap)가 없고, 마감 임박은 그대로 있다', () => {
+    const w = mountHome({ member: true, data: homeData() })
+
+    expect(today(w).classes()).not.toContain('home-snap')
+    expect(closing(w).classes()).toContain('home-snap')
+  })
+
+  it('[4] 로그인 전은 그대로: 오늘 구역 최대 6개 · home-snap', () => {
+    const w = mountHome({ data: homeData({ today: bids(101, 8) }) })
+
+    expect(titlesIn(today(w))).toEqual(rangeTitles(101, 106))
+    expect(today(w).classes()).toContain('home-snap')
+  })
+
+  it('[3] 마감 임박은 로그인 메인에서도 6장 · 3장씩 넘기기 그대로', () => {
+    const w = mountHome({ member: true, data: homeData({ closing: bids(1, 8) }) })
+
+    expect(titlesIn(closing(w))).toEqual(rangeTitles(1, 3))
+    expect(closing(w).text()).toContain('01 / 02')
+  })
+})

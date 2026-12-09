@@ -10,8 +10,10 @@ import CommunityLayout from '@/views/CommunityLayout.vue'
 import CompanyConditionsView from '@/views/CompanyConditionsView.vue'
 import CompanyProfileView from '@/views/CompanyProfileView.vue'
 import CompanyView from '@/views/CompanyView.vue'
+import CollectLogsView from '@/views/admin/CollectLogsView.vue'
 import FollowingView from '@/views/FollowingView.vue'
 import ForgotPasswordView from '@/views/ForgotPasswordView.vue'
+import GoogleCallbackView from '@/views/GoogleCallbackView.vue'
 import HomeView from '@/views/HomeView.vue'
 import LoginView from '@/views/LoginView.vue'
 import MyPageSummaryView from '@/views/MyPageSummaryView.vue'
@@ -34,7 +36,8 @@ export async function waitForAuthRestore() {
   await useAuthStore().restore()
 }
 
-const GUEST_ONLY_PATHS = ['/login', '/signup']
+// 구글 로그인 돌아오는 화면도 로그인하지 않은 사람만 쓴다 (FR-USER-10.8)
+const GUEST_ONLY_PATHS = ['/login', '/signup', '/auth/google/callback']
 
 // 비로그인은 보호 화면에서 로그인으로, 로그인한 사람은 로그인·가입에서 로그인 메인 /로 보낸다 (FR-USER-02.8, D-93).
 // redirect가 내부 경로인지는 02.9가 본다.
@@ -64,6 +67,8 @@ const router = createRouter({
     { path: '/signup', name: 'signup', component: SignupView },
     // 비밀번호 찾기. 로그인한 사람도 연다 (GUEST_ONLY_PATHS에 넣지 않는다, FR-USER-08.7)
     { path: '/forgot-password', name: 'forgot-password', component: ForgotPasswordView },
+    // 구글 로그인에서 돌아오는 화면. 로그인 없이 연다 (FR-USER-10.8)
+    { path: '/auth/google/callback', name: 'google-callback', component: GoogleCallbackView },
     // 새 비밀번호 (메일 링크). 로그인한 사람도 연다 (FR-USER-08.8)
     { path: '/reset-password', name: 'reset-password', component: ResetPasswordView },
     // 입찰 관리 요약 틀. 로그인한 사람만 본다. 비로그인은 requireAuth가 /login?redirect=/me로 보낸다 (FR-MYPAGE-01.1)
@@ -172,6 +177,13 @@ const router = createRouter({
       name: 'notifications',
       component: NotificationsView,
       meta: { requiresAuth: true, section: 'mypage' },
+    },
+    // 수집 이력 (관리자). 비로그인은 로그인으로, 관리자가 아니면 화면이 「볼 수 있는 권한이 없습니다」를 보인다 (FR-ADMIN-01.4)
+    {
+      path: '/admin/collect-logs',
+      name: 'collect-logs',
+      component: CollectLogsView,
+      meta: { requiresAuth: true },
     },
     // 없는 주소는 맨 아래에 둔다
     { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView },

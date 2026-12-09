@@ -3,12 +3,15 @@ import { computed, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { checkEmail, signup } from '@/api/auth'
+import GoogleLoginButton from '@/components/auth/GoogleLoginButton.vue'
 import { useAuthStore } from '@/stores/auth'
 import {
   COMPANY_NAME_MESSAGE,
   EMAIL_MESSAGE,
   NAME_MESSAGE,
   PASSWORD_MESSAGE,
+  SERVER_EMAIL_MESSAGE,
+  SERVER_PASSWORD_MESSAGE,
   validateSignupCompanyName,
   validateSignupEmail,
   validateSignupName,
@@ -27,12 +30,18 @@ const FORM_INVALID = '입력한 내용을 다시 확인해 주십시오'
 // 가입 뒤에는 회사 프로필로 보낸다. from=signup이면 저장한 뒤 내 조건으로 간다 (USER-01 정한 것 14번, USER-03 프론트 정한 것 33번)
 const SUCCESS_PATH = '/company?from=signup'
 
-// 서버 400 message가 01.1 문구와 글자까지 같으면 그 칸 문구로 본다 (정한 것 18번)
+// 서버 400 message가 01.1 문구와 글자까지 같으면 그 칸 문구로 본다 (정한 것 18번).
+// FR-MYPAGE-01.17: 이메일 · 비밀번호는 화면 글(하십시오체)과 서버 원문이 달라 서버 원문으로 비교하고, 칸에는 화면 글을 보인다
 const SERVER_FIELD_BY_MESSAGE = {
-  [EMAIL_MESSAGE]: 'email',
-  [PASSWORD_MESSAGE]: 'password',
+  [SERVER_EMAIL_MESSAGE]: 'email',
+  [SERVER_PASSWORD_MESSAGE]: 'password',
   [NAME_MESSAGE]: 'name',
   [COMPANY_NAME_MESSAGE]: 'companyName',
+}
+const FIELD_MESSAGE = {
+  password: PASSWORD_MESSAGE,
+  name: NAME_MESSAGE,
+  companyName: COMPANY_NAME_MESSAGE,
 }
 
 // 화면 순서. 첫 오류 칸 포커스도 이 순서다
@@ -149,7 +158,7 @@ function showFailure(error) {
     emailError.value = { kind: 'format', text: EMAIL_MESSAGE }
     inputs.email.value?.focus()
   } else if (field) {
-    errors[field] = error.message
+    errors[field] = FIELD_MESSAGE[field]
     inputs[field].value?.focus()
   } else if (error?.status === 409 && error?.code === 'EMAIL_ALREADY_EXISTS') {
     emailCheck.status = 'taken'
@@ -374,6 +383,9 @@ async function onSubmit() {
           가입하기
         </v-btn>
       </form>
+
+      <!-- FR-USER-10.7: 구글로 가입. 처음 온 사람은 돌아오는 화면에서 이름 · 회사명을 받는다 -->
+      <GoogleLoginButton :redirect="redirect" />
 
       <p class="text-body-2 text-medium-emphasis text-center mt-4 mb-0">
         이미 계정이 있으십니까?

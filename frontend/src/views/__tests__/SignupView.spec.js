@@ -8,17 +8,19 @@ import * as authApi from '@/api/auth'
 import { useAuthStore } from '@/stores/auth'
 import {
   COMPANY_NAME_MESSAGE,
-  EMAIL_MESSAGE as SERVER_EMAIL_MESSAGE,
   NAME_MESSAGE as SERVER_NAME_MESSAGE,
-  PASSWORD_MESSAGE,
   PASSWORD_CONFIRM_MESSAGE,
 } from '@/utils/signupRules'
 import SignupView from '@/views/SignupView.vue'
 
 vi.mock('@/api/auth')
 
-const HINT = '비밀번호는 8~64자, 영문과 숫자를 포함해야 해요'
-const EMAIL_MESSAGE = '이메일 형식이 올바르지 않아요'
+// FR-MYPAGE-01.17: 화면 글이 하십시오체로 바뀌어 기대 글자를 고침. 서버 400 원문(백엔드 MemberInputValidator)은
+// 「~해요」 그대로라 아래 SERVER_* 로 따로 둔다 (서버 원문과 비교해 칸을 고르고, 칸에는 화면 글을 보인다)
+const HINT = '비밀번호는 8~64자, 영문과 숫자를 포함해야 합니다'
+const EMAIL_MESSAGE = '이메일 형식이 올바르지 않습니다'
+const SERVER_EMAIL_MESSAGE = '이메일 형식이 올바르지 않아요'
+const SERVER_PASSWORD_MESSAGE = '비밀번호는 8~64자, 영문과 숫자를 포함해야 해요'
 const CONFIRM_MESSAGE = '비밀번호가 서로 달라요'
 const NAME_MESSAGE = '이름은 1~50자로 입력해 주세요'
 
@@ -447,7 +449,7 @@ describe('SignupView 중복 확인 결과 (체크리스트 7.5)', () => {
 })
 
 describe('SignupView 중복 확인 실패 (체크리스트 7.6)', () => {
-  it('[6] 400이면 서버 message와 상관없이 「이메일 형식이 올바르지 않아요」', async () => {
+  it('[6] 400이면 서버 message와 상관없이 「이메일 형식이 올바르지 않습니다」', async () => {
     checkEmailMock().mockRejectedValue(apiError(400))
     await mountWithEmail()
     await clickCheck()
@@ -953,41 +955,54 @@ describe('SignupView 가입 제출 (FR-USER-01.8)', () => {
       [
         '이메일',
         SERVER_EMAIL_MESSAGE,
+        EMAIL_MESSAGE,
         () => emailInput(),
         () => wrapper.find('#signup-email-message'),
       ],
       [
         '비밀번호',
-        PASSWORD_MESSAGE,
+        SERVER_PASSWORD_MESSAGE,
+        HINT,
         () => passwordInput(),
         () => wrapper.find('#signup-password-help'),
       ],
-      ['이름', SERVER_NAME_MESSAGE, () => nameInput(), () => wrapper.find('#signup-name-error')],
+      [
+        '이름',
+        SERVER_NAME_MESSAGE,
+        SERVER_NAME_MESSAGE,
+        () => nameInput(),
+        () => wrapper.find('#signup-name-error'),
+      ],
       [
         '회사명',
+        COMPANY_NAME_MESSAGE,
         COMPANY_NAME_MESSAGE,
         () => companyInput(),
         () => wrapper.find('#signup-company-name-error'),
       ],
-    ])('[6] %s 문구 400이면 그 칸 아래에 그 문구와 포커스', async (_l, message, input, target) => {
-      signupMock().mockRejectedValue(serverError(400, 'INVALID_INPUT', message))
-      await readyToSubmit()
-      await submit()
-      await flush()
+    ])(
+      '[6] %s 문구 400이면 그 칸 아래에 화면 문구와 포커스',
+      async (_l, message, shown, input, target) => {
+        signupMock().mockRejectedValue(serverError(400, 'INVALID_INPUT', message))
+        await readyToSubmit()
+        await submit()
+        await flush()
 
-      expect(target().text()).toBe(message)
-      expect(input().attributes('aria-invalid')).toBe('true')
-      expect(document.activeElement).toBe(input().element)
-      expect(alerts()).toHaveLength(0)
-    })
+        expect(target().text()).toBe(shown)
+        expect(input().attributes('aria-invalid')).toBe('true')
+        expect(document.activeElement).toBe(input().element)
+        expect(alerts()).toHaveLength(0)
+      },
+    )
 
     it('[6] 비밀번호 문구 400은 안내 자리를 대신하고 같은 문장은 하나뿐이다', async () => {
-      signupMock().mockRejectedValue(serverError(400, 'INVALID_INPUT', PASSWORD_MESSAGE))
+      signupMock().mockRejectedValue(serverError(400, 'INVALID_INPUT', SERVER_PASSWORD_MESSAGE))
       await readyToSubmit()
       await submit()
       await flush()
 
       expect(wrapper.text().split(HINT).length - 1).toBe(1)
+      expect(wrapper.text()).not.toContain(SERVER_PASSWORD_MESSAGE)
       expect(wrapper.find('#signup-password-help').classes()).toContain('text-error')
     })
   })

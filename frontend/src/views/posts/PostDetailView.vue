@@ -5,6 +5,8 @@
 // 「삭제」(내 글만, 01.11)는 확인 창을 열고, 「삭제」를 확인하면 deletePost를 한 번 보낸다. 보내는 동안 창은 busy다.
 // 200·404(이미 지워짐)면 router.replace('/posts'), 403·그 밖의 실패는 창 안에 문구를 보이고 창은 열어 둔다.
 // 보내는 중 화면을 떠났으면 응답이 와도 이동·상태 변경을 하지 않는다 (PostNewView와 같다).
+// FR-BOARD-03.5: 글 머리와 본문 사이에 글의 bid로 「연결된 공고」 카드(PostBidCard). bid가 null이면 자리가 없다.
+// 카드의 마감 판단 시각(now)은 글을 받을 때마다 새로 잡는다 (찜 목록과 같다).
 import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -14,6 +16,7 @@ import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import CommunityTitle from '@/components/community/CommunityTitle.vue'
 import CompanyLink from '@/components/follow/CompanyLink.vue'
 import FollowButton from '@/components/follow/FollowButton.vue'
+import PostBidCard from '@/components/posts/PostBidCard.vue'
 import PostComments from '@/components/posts/PostComments.vue'
 import UiChip from '@/components/ui/UiChip.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -39,6 +42,7 @@ const retrying = ref(false)
 const confirmingDelete = ref(false)
 const deleting = ref(false)
 const deleteError = ref('')
+const now = ref(new Date()) // 공고 카드의 마감 계산 기준
 
 let unmounted = false
 let latestRequest = 0 // 요청마다 올리는 번호. 마지막 번호의 응답만 반영한다
@@ -75,6 +79,7 @@ function load(postId) {
   getPost(postId).then(
     (body) => {
       if (requestId !== latestRequest) return
+      now.value = new Date()
       post.value = body
       loadFollowing(body)
       phase.value = 'ready'
@@ -211,6 +216,10 @@ function goList() {
             />
           </div>
         </div>
+        <!-- FR-BOARD-03.5 (시안 377:7092): 글 머리와 본문 사이의 연결된 공고 카드 -->
+        <div v-if="post.bid?.bidNoticeNo" class="post-detail-view__bid">
+          <PostBidCard :bid="post.bid" :now="now" />
+        </div>
         <!-- white-space: pre-wrap 안이라 조각 사이에 줄바꿈·들여쓰기를 두지 않는다 -->
         <div class="post-detail-view__content">
           <template v-for="(part, index) in contentParts" :key="index"
@@ -316,6 +325,10 @@ function goList() {
 .post-detail-view__author {
   font-weight: 700;
   color: var(--ink);
+}
+
+.post-detail-view__bid {
+  padding: 28px 20px 0;
 }
 
 .post-detail-view__content {

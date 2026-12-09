@@ -3,8 +3,10 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { login } from '@/api/auth'
+import GoogleLoginButton from '@/components/auth/GoogleLoginButton.vue'
 import { useAuthStore } from '@/stores/auth'
 import { validateEmail } from '@/utils/emailRule'
+import { internalPath } from '@/utils/redirectPath'
 
 // 로그인 화면 (FR-USER-02.9)
 // 로그인 뒤 첫 화면은 로그인 메인 / (D-93, FR-BID-01.12)
@@ -25,9 +27,17 @@ auth.sessionExpired = false
 
 // 비밀번호를 바꾸고 온 경우 (/login?reset=1, FR-USER-08.8 정한 것 17번). 열릴 때 한 번 읽어 두고 주소에서는 reset만 지운다.
 const resetDone = ref(route.query.reset === '1')
-if (resetDone.value) {
+// 구글 로그인에서 돌아온 경우 (/login?google=canceled|failed, FR-USER-10.8). 같은 방식으로 한 번 읽고 주소에서 지운다.
+const GOOGLE_NOTICES = {
+  canceled: '구글 로그인을 취소했습니다',
+  failed: '구글 로그인에 실패했습니다. 다시 시도해 주십시오',
+}
+const googleKind = route.query.google
+const googleNotice = ref(Object.hasOwn(GOOGLE_NOTICES, googleKind) ? googleKind : null)
+if (resetDone.value || googleKind !== undefined) {
   const rest = { ...route.query }
   delete rest.reset
+  delete rest.google
   router.replace({ query: rest, hash: route.hash })
 }
 
@@ -46,11 +56,8 @@ const redirect = computed(() => {
   return typeof value === 'string' && value !== '' ? value : null
 })
 
-// 「/」로 시작하고 「//」로 시작하지 않는 내부 경로만 따른다 (정한 것 13번)
-const successPath = computed(() => {
-  const value = redirect.value
-  return value !== null && value.startsWith('/') && !value.startsWith('//') ? value : DEFAULT_PATH
-})
+// 「/」로 시작하고 「//」로 시작하지 않는 내부 경로만 따른다 (정한 것 13번, 구글 로그인과 같은 규칙 utils/redirectPath)
+const successPath = computed(() => internalPath(redirect.value) ?? DEFAULT_PATH)
 
 const signupTo = computed(() =>
   redirect.value === null ? '/signup' : { path: '/signup', query: { redirect: redirect.value } },
@@ -111,6 +118,15 @@ function showFailure(error) {
       </p>
       <p v-if="resetDone" role="status" class="text-body-2 mb-4" data-testid="login-reset-done">
         비밀번호를 바꿨습니다. 새 비밀번호로 로그인해 주십시오
+      </p>
+      <p
+        v-if="googleNotice"
+        role="status"
+        class="text-body-2 mb-4"
+        :class="{ 'text-error': googleNotice === 'failed' }"
+        data-testid="login-google-notice"
+      >
+        {{ GOOGLE_NOTICES[googleNotice] }}
       </p>
       <h1 class="ui-auth__title mb-2">로그인</h1>
       <p class="text-body-2 text-medium-emphasis mb-4">로그인하면 보던 화면으로 돌아갑니다</p>
@@ -190,8 +206,11 @@ function showFailure(error) {
         </v-btn>
       </form>
 
+      <!-- FR-USER-10.7: 클라이언트 ID가 없으면 그리지 않는다 -->
+      <GoogleLoginButton :redirect="redirect" />
+
       <p class="text-body-2 text-medium-emphasis text-center mt-4 mb-0">
-        <!-- 시안 v2 377:6555: 가입은 새 회사를 등록하는 대표만 (직원 초대 · Google 로그인 줄은 서버가 없어 뺌) -->
+        <!-- 시안 v2 377:6555: 가입은 새 회사를 등록하는 대표만 (직원 초대 줄은 서버가 없어 뺌. Google 로그인은 위 FR-USER-10.7) -->
         회사 대표이십니까?
         <router-link :to="signupTo" class="font-weight-bold text-high-emphasis ml-1"
           >회사 등록하고 가입하기</router-link

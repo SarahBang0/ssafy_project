@@ -14,11 +14,13 @@ import ListPagination from '@/components/ListPagination.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import SearchBox from '@/components/SearchBox.vue'
 import { formatExactTime, formatRelativeTime } from '@/utils/dateText'
-import { POST_CATEGORIES } from '@/utils/postCategories'
 import { parsePostsQuery, toPostsQuery } from '@/utils/postsQuery'
+import {
+  postAuthorName as authorName,
+  postCategoryLabel as categoryLabel,
+} from '@/utils/postRowText'
 
 const SKELETON_COUNT = 5
-const WITHDRAWN_NAME = '탈퇴한 회원'
 
 const route = useRoute()
 const router = useRouter()
@@ -111,14 +113,6 @@ function onRetry() {
 // 조건(분류·검색어·쪽)을 모두 지우고 1쪽으로 간다. 조건이 있을 때만 보이는 버튼이라 지금 주소와 같을 일은 없다.
 function resetSearch() {
   router.push({ name: 'posts', query: {} })
-}
-
-function categoryLabel(category) {
-  return POST_CATEGORIES.find((item) => item.value === category)?.label ?? ''
-}
-
-function authorName(author) {
-  return author.withdrawn ? WITHDRAWN_NAME : author.companyName
 }
 
 // 검색어(검색창이 앞뒤 공백을 지워 준다)를 넣고 1쪽으로 간다. 분류는 남기고, 비면 검색어를 뺀다.

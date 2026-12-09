@@ -8,8 +8,9 @@ import {
   validateSignupPasswordConfirm,
 } from '@/utils/signupRules'
 
-const EMAIL_MESSAGE = '이메일 형식이 올바르지 않아요'
-const PASSWORD_MESSAGE = '비밀번호는 8~64자, 영문과 숫자를 포함해야 해요'
+// FR-MYPAGE-01.17: 화면 글이 하십시오체로 바뀌어 기대 글자를 고침 (확인하는 규칙은 그대로)
+const EMAIL_MESSAGE = '이메일 형식이 올바르지 않습니다'
+const PASSWORD_MESSAGE = '비밀번호는 8~64자, 영문과 숫자를 포함해야 합니다'
 const CONFIRM_MESSAGE = '비밀번호가 서로 달라요'
 const NAME_MESSAGE = '이름은 1~50자로 입력해 주세요'
 const COMPANY_MESSAGE = '회사명은 1~100자로 입력해 주세요'

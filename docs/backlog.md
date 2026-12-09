@@ -174,6 +174,8 @@
 - (2026-12-08, FR-FOLLOW-01.6 중 발견) `/me/follows`에 LNB가 두 번 나온다: 묶음 틀(SectionShell, `meta.section: 'company'`)의 LNB와 `FollowingView`의 `#side` `CompanySideNav`. 360에서도 위쪽 탭 아래에 LNB 상자가 또 보인다. 캡처 /private/tmp/claude-501/s/966515265222/scratchpad/shots/c16/. `FollowingView`의 `#side`를 빼면 된다 (FR-MYPAGE-01.7 틀 정리).
 - (2026-12-08) 처리됨: 회사 화면 팔로잉 버튼의 취소 확인 창 → FR-FOLLOW-01.5 브랜치(`feature/903-fr-follow-01-5`)에서 `confirm-unfollow`를 켜고 테스트를 더함.
 - (2026-12-08) 처리됨: `/me/follows` LNB 두 번 → FR-FOLLOW-01.6 브랜치(`feature/904-fr-follow-01-6`)에서 `FollowingView`의 `#side`·`PageBody`를 빼 틀의 공통 LNB 하나만 남기고 `CompanySideNav`를 지움 (1280·360 캡처로 확인).
+- (2026-12-09, FR-BOARD-03.4 중 발견) 글 속 공고 카드(`PostBidCard`, 03.5)와 관련 공고 고르기(`utils/bidPickText.js`, 03.4)가 「수요기관 · 금액 · 마감」 칸 고르기를 따로 갖고 있다. 카드가 `bidLineParts` · `isClosedBid`를 쓰게 합치면 된다 (동작 같음, 리팩터링).
+- (2026-12-09, FR-MYPAGE-01.17 중 발견) 지시 목록 밖에 남은 해요체 화면 문구: `utils/signupRules.js` 「비밀번호가 서로 달라요」(7번째 줄) · 「이름은 1~50자로 입력해 주세요」 · 「회사명은 1~100자로 입력해 주세요」(8 · 9번째 줄, 서버 원문과 같아 비교에도 쓰임), `api/http.js` 「네트워크 연결을 확인해 주세요.」. 바꾸려면 8 · 9번째 줄은 01.17처럼 서버 원문 상수를 따로 둔다.
 
 ## 방지은
 

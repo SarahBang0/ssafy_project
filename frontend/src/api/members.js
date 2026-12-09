@@ -41,3 +41,10 @@ export async function withdraw(password) {
   const data = await http.delete('/members/me', { data: { password } })
   return data?.rejoinableOn ?? null
 }
+
+// 비밀번호 없는 회원(구글 가입)의 탈퇴 (FR-USER-10.9, 서버 10.5). DELETE /members/me 본문 { email } 하나. 값은 가공하지 않는다 (서버가 정규화).
+// 결과는 withdraw와 같은 날짜 문자열 또는 null. 400 EMAIL_MISMATCH · 401 · 500 · 네트워크 오류는 ApiError로 던진다.
+export async function withdrawWithEmail(email) {
+  const data = await http.delete('/members/me', { data: { email } })
+  return data?.rejoinableOn ?? null
+}
