@@ -70,7 +70,8 @@ describe('FR-AI-01 챗봇', () => {
 
     await vi.advanceTimersByTimeAsync(2000)
     expect(wrapper.text()).toContain('제안서입니다')
-    expect(wrapper.text()).toContain('근거 · 제안요청서 12쪽')
+    // FR-AI-01.15: 근거가 「근거 · 문서 쪽」 한 줄에서 번호를 맞춘 「근거 1 문서 쪽」 목록으로 바뀌어 기대 글자를 고침
+    expect(wrapper.text()).toContain('근거 1 제안요청서 12쪽')
     expect(input().attributes('disabled')).toBeUndefined()
   })
 
