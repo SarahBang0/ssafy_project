@@ -1,8 +1,12 @@
 // 홈 히어로 찰떡 3D 장면 (FR-BID-01.26, D-98). HomeHeroVisual.vue가 import()로만 부른다:
 // 이 파일과 three · 모델은 3D를 쓸 수 있는 화면(960px 이상 · 움직임 줄이기 아님 · WebGL)에서만 내려받는다.
 // 3D 그림 자체는 테스트하지 않는다 (D-98 4). 모델은 블렌더 hero.blend 1.7초 자세에서 내보낸 glb로,
-// 모양 변형 6개(Basis · Squash · Cube · Plate · Slab · Blob)를 morph target으로 담았다. 숨쉬기에 Squash만 쓴다
-// (블렌더 숨쉬기와 같은 식: 1당 높이 -3%, 폭 +1.5%. 속살 · 눈도 같은 Squash를 갖고 있어 함께 눌린다).
+// 모양 변형 6개(Basis · Squash · Cube · Plate · Slab · Blob)를 morph target으로 담았다.
+// 움직임(지시 17): hero.blend의 17초(408프레임 · 24fps) 키 애니메이션을 glb에 함께 담아 AnimationMixer로 계속 돌린다
+// (숨쉬기 → 네모 → 뛰어 한 바퀴 → 흰 판 → 종이 28장이 쌓임 → 다시 찰떡, 바뀌는 구간만 1.75배 빠르게). glTF가 못 담는 재질 값(유리 → 흰 종이 paper_mix ·
+// 키 조명 세기 · 껍질 높이)은 뿌리 노드 extras(heroAnim)에 프레임마다 있어 같은 시각으로 읽는다. 잡으면 움직임을
+// 0.35초에 걸쳐 쉬는 자세(돔)로 내려놓고 멈추며, 놓으면 출렁인 뒤 찰떡 구간이면 그 자리에서, 아니면 316프레임(찰떡이 다시
+// 된 곳)부터 이어 간다.
 // 잡아당기기(지시 10-3 추가-3): 누른 채 끌면 누른 자리 가까이의 껍질 · 속살 · 눈 정점이 거리에 따라 마우스 쪽으로
 // 끌려온다(정점 셰이더 heroPull). 바닥은 붙어 있고, 많이 끌수록 가늘어지며, 놓으면 스프링으로 출렁이다 멈춘다.
 // 뒤 빛(지시 10-3 추가): 히어로 구역 전체를 덮는 캔버스에 옅은 빛 덩어리 셋 · 궤도 선 다섯 · 빛 점 54개 ·
@@ -15,8 +19,11 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 
 const MODEL_SRC = '/hero/hero-mochi.glb'
-const ENV_SRC = '/hero/hero-env.hdr' // 512×256 등장방형, 찰떡 가운데(높이 0.7)에서 본 hero.blend 조명 · 바닥 · 월드
-const SHADOW_SRC = '/hero/hero-shadow.webp' // 위에서 본 바닥 그림자 · 빛 얼룩 5m × 5m (블렌더 그림자 받이)
+const ENV_SRC = '/hero/hero-env.hdr' // 1024×512 등장방형, 찰떡 가운데(높이 0.7)에서 본 hero.blend 조명 · 바닥 · 월드
+// 위에서 본 바닥 그림자 · 빛 얼룩 5m × 5m (블렌더 그림자 받이, 1024px). 모양마다 하나: 돔 · 네모 · 흰 판 · 종이 더미 (지시 17)
+const SHADOW_SRCS = ['dome', 'cube', 'plate', 'stack'].map(
+  (name) => `/hero/hero-shadow-${name}.webp`,
+)
 const SHADOW_CENTER = [0.43, -0.06] // 그림자 그림 가운데 (three x · z)
 const SHADOW_SIZE = 5
 
@@ -26,8 +33,23 @@ const MAX_PITCH = (8 * Math.PI) / 180
 const MAX_ROLL = (5 * Math.PI) / 180
 const FOLLOW_RATE = 5
 const RETURN_RATE = 1.2
-const BREATH_PERIOD = 5 // 초
-const BREATH_SQUASH = 0.4 // 숨쉬기 Squash 폭 (±1.2% 높이)
+// 블렌더 움직임 (지시 17): 24fps, 쉬는 자세는 42프레임, 놓은 뒤 이어 갈 찰떡 구간, 잡고 놓을 때 넘어가는 빠르기
+const ANIM_FPS = 24
+const ANIM_REST = 42
+const ANIM_MOCHI = [
+  [1, 95],
+  [316, 408],
+]
+const ANIM_RESUME = 316
+// 바뀌는 구간(지시 18): 눈이 사라지는 95프레임부터 다시 찰떡이 되는 316프레임까지만 1.75배 빠르게, 앞뒤 8프레임에 걸쳐 넘어간다.
+// 숨쉬기(가만히 있는 움직임)는 블렌더 그대로
+const ANIM_CHANGE = [95, 316]
+const ANIM_CHANGE_SPEED = 1.75
+const ANIM_CHANGE_RAMP = 8
+const ANIM_GRAB_RATE = 9 // 잡을 때: 약 0.35초에 움직임이 멈추고 돔으로
+const ANIM_RESUME_RATE = 4 // 놓은 뒤: 약 0.7초에 다시 움직임으로
+const ANIM_RESUME_DELAY = 0.9 // 놓고 이만큼(초) 출렁인 뒤 움직임을 되살린다
+const KEY_LIGHT_BOOST = 0.25 // 블렌더 키 조명 248 → 450(흰 판 구간)일 때 환경 빛을 더 밝히는 비율
 
 // 잡아당기기 (스프링: 진동수 Hz, 감쇠비 ζ. ζ가 작을수록 더 출렁인다). 길이는 찰떡 키(h) · 반폭(r) 기준
 const PULL_RADIUS = 0.42 // 끌려오는 범위(가우스 반경, r 비율): 누른 곳 가까이는 많이, 멀수록 적게
@@ -105,12 +127,13 @@ const IDLE_FPS = 30
 // 질감 (지시 10-4): 해 세기(블렌더 W/m²), 속살이 스스로 밝히는 정도, 그리는 해상도 상한, 투과 그림 크기
 const SUN_POWER = 1.6
 const FLESH_GLOW = 0.03
-const PIXEL_RATIO_MAX = 1.5
+const PIXEL_RATIO_MAX = 2 // 레티나에서도 흐리지 않게 (지시 17)
 const TRANSMISSION_SCALE = 1
 // 껍질 가장자리 유리 빛깔 (poster에서 잰 테두리 색 ÷ 바탕색 0.7~0.78에서, 지시 15로 잿빛을 덜어 밝게)
 const RIM_TINT = [0.86, 0.88, 0.92]
 // 가장자리 무지갯빛 (지시 15): poster 테두리의 보라 · 파랑 · 노랑 기운을 얇은 막 두께 물결에 따라 비친 빛에 입히는 세기
 const RIM_RAINBOW = 0.22
+const CUBE_THICKNESS = 0.9 // 네모 · 덩어리 모양일 때 더하는 투과 두께 (지시 18)
 const SHELL_THICKNESS = 0.03 // 아주 얇은 벽: 분산(dispersion)이 보일 만큼만, 속살은 거의 부풀지 않는다
 // 글 · 검색창 뒤 옅게 (지시 10-4): 선 · 점은 20%, 빛 덩어리는 20%만 남기고, 묶음 밖 96px에 걸쳐 되살린다
 const GUARD_LINE = 0.2
@@ -143,15 +166,16 @@ export async function startHeroScene({
   isCancelled = () => false,
   onLost = () => {},
 }) {
-  const [gltf, envMap, shadowTexture] = await Promise.all([
+  const textureLoader = new THREE.TextureLoader()
+  const [gltf, envMap, ...shadowTextures] = await Promise.all([
     new GLTFLoader().loadAsync(MODEL_SRC),
     new HDRLoader().loadAsync(ENV_SRC),
-    new THREE.TextureLoader().loadAsync(SHADOW_SRC),
+    ...SHADOW_SRCS.map((src) => textureLoader.loadAsync(src)),
   ])
   if (isCancelled()) {
     disposeScene(gltf.scene)
     envMap.dispose()
-    shadowTexture.dispose()
+    shadowTextures.forEach((texture) => texture.dispose())
     return null
   }
 
@@ -161,7 +185,7 @@ export async function startHeroScene({
   } catch (error) {
     disposeScene(gltf.scene)
     envMap.dispose()
-    shadowTexture.dispose()
+    shadowTextures.forEach((texture) => texture.dispose())
     throw error
   }
   renderer.setClearColor(0x000000, 0)
@@ -204,9 +228,13 @@ export async function startHeroScene({
       transmission: 1,
       thickness: SHELL_THICKNESS,
       dispersion: 0.6,
+      // 두꺼운 곳(네모일 때 두께를 늘림)을 지나는 빛은 유리처럼 살짝 푸른 잿빛으로 (얇은 껍질에서는 거의 0)
+      attenuationColor: new THREE.Color().setRGB(0.78, 0.84, 0.88),
+      attenuationDistance: 1.2,
       iridescence: 1,
       iridescenceIOR: 1.33,
-      iridescenceThicknessRange: [200, 800],
+      iridescenceThicknessMinimum: 200,
+      iridescenceThicknessMaximum: 800,
       specularIntensity: 1,
       // 껍질 너머가 빈 곳(속살 밖 테두리)은 투과 그림이 반투명이라, 캔버스(premultiplied)에 맞게 색에 알파를 곱해 내보낸다.
       // 안 곱하면 바탕과 더해져 테두리가 하얗게 타 버린다
@@ -221,6 +249,11 @@ export async function startHeroScene({
       sheenColor: 0xffffff,
       emissive: new THREE.Color().setRGB(1, 0.975, 0.95),
       emissiveIntensity: FLESH_GLOW,
+    }),
+    // 종이 (블렌더 M_Paper: 흰 종이, 변신 중 판 위로 날아와 쌓인다)
+    Paper: new THREE.MeshStandardMaterial({
+      color: new THREE.Color().setRGB(0.96, 0.96, 0.95),
+      roughness: 0.6,
     }),
     // 눈 (블렌더 M_Eye: 거의 검정 · 거칠기 0.12 · 코트 1)
     Eye: new THREE.MeshPhysicalMaterial({
@@ -238,7 +271,10 @@ export async function startHeroScene({
     uPullRadius: { value: PULL_RADIUS },
     uPullThin: { value: 0 },
   }
-  for (const [name, material] of Object.entries(materials)) pullable(material, pull, name)
+  // 종이는 잡아당기지 않는다 (잡으면 움직임이 내려놓여 종이는 사라진다)
+  for (const [name, material] of Object.entries(materials)) {
+    if (name !== 'Paper') pullable(material, pull, name)
+  }
   const model = gltf.scene
   const unused = []
   model.traverse((obj) => {
@@ -249,6 +285,8 @@ export async function startHeroScene({
       unused.push(obj)
     } else if (obj.name.startsWith('Eye')) {
       obj.material = materials.Eye
+    } else if (obj.name.startsWith('Paper')) {
+      obj.material = materials.Paper
     } else {
       obj.material = materials[obj.name] ?? materials.Flesh
     }
@@ -257,14 +295,21 @@ export async function startHeroScene({
     obj.geometry.dispose()
     obj.removeFromParent()
   }
-  // Squash morph를 가진 메시들 (껍질 · 속살 · 눈)
-  const squashers = []
+  // 모양 변형은 모두 0(Basis 돔)에서 시작한다. 이 상태가 움직임을 내려놓았을 때(가중치 0)의 쉬는 자세다
   model.traverse((obj) => {
-    const index = obj.morphTargetDictionary?.Squash
-    // 모양 변형은 모두 0(Basis 돔)에서 시작한다
     if (obj.isMesh && obj.morphTargetInfluences) obj.morphTargetInfluences.fill(0)
-    if (obj.isMesh && index !== undefined) squashers.push({ mesh: obj, index })
   })
+  // 블렌더 움직임: 물체마다 나뉜 클립을 한 클립으로 합쳐 같은 시각으로 돌린다
+  const mixer = new THREE.AnimationMixer(model)
+  const clip = new THREE.AnimationClip(
+    'hero',
+    -1,
+    gltf.animations.flatMap((c) => c.tracks),
+  )
+  const action = mixer.clipAction(clip)
+  action.play()
+  const anim = { weight: 1, speed: 1, toWeight: 1, toSpeed: 1, rate: ANIM_RESUME_RATE, resumeAt: 0 }
+  const frames = readHeroFrames(model)
   // 모델 원점은 바닥 가운데. pivot: 마우스 쪽으로 돌리기 · 옮기기
   const pivot = new THREE.Group()
   pivot.add(model)
@@ -281,24 +326,32 @@ export async function startHeroScene({
   pull.uPullRadius.value = PULL_RADIUS * mochiR
 
   // 바닥 그림자: 블렌더 그림자 받이를 위에서 구운 그림 (해 · area 조명이 만든 부드럽고 긴 그림자 + 껍질이 모은 빛 얼룩).
-  // 불투명 목록에서 빛 덩어리 다음 · 찰떡 앞에 섞어 그려, 껍질 너머로 비쳐 보이는 그림에도 들어가게 한다
-  shadowTexture.colorSpace = THREE.SRGBColorSpace
-  const shadow = new THREE.Mesh(
-    new THREE.PlaneGeometry(SHADOW_SIZE, SHADOW_SIZE),
-    new THREE.MeshBasicMaterial({
-      map: shadowTexture,
-      blending: THREE.CustomBlending,
-      blendSrc: THREE.SrcAlphaFactor,
-      blendDst: THREE.OneMinusSrcAlphaFactor,
-      blendSrcAlpha: THREE.OneFactor,
-      blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
-      depthWrite: false,
-    }),
-  )
-  shadow.rotation.x = -Math.PI / 2
-  shadow.position.set(SHADOW_CENTER[0], 0.001, SHADOW_CENTER[1])
-  shadow.renderOrder = -5
-  scene.add(shadow)
+  // 불투명 목록에서 빛 덩어리 다음 · 찰떡 앞에 섞어 그려, 껍질 너머로 비쳐 보이는 그림에도 들어가게 한다.
+  // 모양(돔 · 네모 · 흰 판 · 종이 더미)마다 구운 넷을 지금 모양 가중치만큼 겹친다 (지시 17)
+  const shadowGeometry = new THREE.PlaneGeometry(SHADOW_SIZE, SHADOW_SIZE)
+  const shadows = shadowTextures.map((texture) => {
+    texture.colorSpace = THREE.SRGBColorSpace
+    const mesh = new THREE.Mesh(
+      shadowGeometry,
+      new THREE.MeshBasicMaterial({
+        map: texture,
+        blending: THREE.CustomBlending,
+        blendSrc: THREE.SrcAlphaFactor,
+        blendDst: THREE.OneMinusSrcAlphaFactor,
+        blendSrcAlpha: THREE.OneFactor,
+        blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+        depthWrite: false,
+      }),
+    )
+    mesh.rotation.x = -Math.PI / 2
+    mesh.position.set(SHADOW_CENTER[0], 0.001, SHADOW_CENTER[1])
+    mesh.renderOrder = -5
+    scene.add(mesh)
+    return mesh
+  })
+  const morphIndex = (name) => shell?.morphTargetDictionary?.[name] ?? -1
+  const shapeIndex = ['Cube', 'Plate', 'Slab', 'Blob'].map(morphIndex)
+  let mochiness = 1 // 지금 모양이 찰떡(돔)에 얼마나 가까운지: 가까이 올 때 끌리는 정도에 곱한다
 
   // 뒤 빛: 빛 덩어리(맨 먼저 그린다) · 궤도 선 · 빛 점 · 선을 따라 도는 작은 빛
   // 글 · 검색창 묶음 자리 (빛 · 선 · 점을 그 뒤에서 옅게): resize에서 잰다
@@ -413,7 +466,7 @@ export async function startHeroScene({
     pullTarget
       .copy(local)
       .normalize()
-      .multiplyScalar(HOVER_PULL * mochiH * strength)
+      .multiplyScalar(HOVER_PULL * mochiH * strength * mochiness)
   }
 
   function onPointerMove(event) {
@@ -463,6 +516,8 @@ export async function startHeroScene({
     // 끄는 동안 몸은 그 자세에서 멈춘다 (잡은 자리가 손을 따라가게)
     Object.assign(target, current)
     pullSpring = DRAG_SPRING
+    // 블렌더 움직임은 멈추며 쉬는 자세(돔)로 내려놓는다
+    Object.assign(anim, { toWeight: 0, toSpeed: 0, rate: ANIM_GRAB_RATE, resumeAt: 0 })
   }
   function onPointerUp(event) {
     if (!drag) return
@@ -474,6 +529,7 @@ export async function startHeroScene({
     releasing = true
     pullSpring = RELEASE_SPRING
     pullTarget.set(0, 0, 0)
+    anim.resumeAt = performance.now() + ANIM_RESUME_DELAY * 1000
   }
   zone.addEventListener('pointermove', onPointerMove)
   zone.addEventListener('pointerleave', onPointerLeave)
@@ -486,6 +542,54 @@ export async function startHeroScene({
   let last = 0
   let visible = true
   const startedAt = performance.now()
+  // 블렌더 움직임 한 단계: 가중치 · 빠르기를 목표로 부드럽게 옮기고, 재질 · 그림자를 같은 프레임 값으로 맞춘다
+  function stepAnimation(now, dt) {
+    if (anim.resumeAt && now >= anim.resumeAt && !drag) {
+      anim.resumeAt = 0
+      // 찰떡 구간이면 멈춘 자리에서, 변신 중이었으면 다시 찰떡이 된 곳부터
+      const frame = action.time * ANIM_FPS
+      if (!ANIM_MOCHI.some(([a, b]) => frame >= a && frame <= b))
+        action.time = ANIM_RESUME / ANIM_FPS
+      Object.assign(anim, { toWeight: 1, toSpeed: 1, rate: ANIM_RESUME_RATE })
+    }
+    const k = 1 - Math.exp(-anim.rate * dt)
+    anim.weight += (anim.toWeight - anim.weight) * k
+    anim.speed += (anim.toSpeed - anim.speed) * k
+    action.setEffectiveWeight(anim.weight)
+    const [from, to] = ANIM_CHANGE
+    const now24 = action.time * ANIM_FPS
+    const changing =
+      THREE.MathUtils.smoothstep(now24, from, from + ANIM_CHANGE_RAMP) *
+      (1 - THREE.MathUtils.smoothstep(now24, to - ANIM_CHANGE_RAMP, to))
+    mixer.update(dt * anim.speed * (1 + (ANIM_CHANGE_SPEED - 1) * changing))
+    const w = anim.weight
+    const at = (list) => {
+      const rest = list[ANIM_REST - 1]
+      return rest + (sampleFrames(list, action.time * ANIM_FPS) - rest) * w
+    }
+    if (frames) {
+      paperLook(materials.Chaltteok, at(frames.paperMix))
+      const key = at(frames.keyLight)
+      const keyRest = frames.keyLight[ANIM_REST - 1]
+      scene.environmentIntensity = 1 + (KEY_LIGHT_BOOST * (key - keyRest)) / keyRest
+    }
+    // 그림자: 돔 · 네모 · 판(판 위 종이가 쌓인 만큼 종이 더미)으로 나누고, 뛰어오르면 옅게
+    const morph = shell?.morphTargetInfluences ?? []
+    const [cube, plate, slab, blob] = shapeIndex.map((i) => (i >= 0 ? morph[i] : 0))
+    const flat = Math.min(1, plate + slab)
+    const stacked = frames ? at(frames.stack) : 0
+    const dome = Math.max(0, 1 - cube - flat)
+    const lift = frames ? Math.max(0, (at(frames.shellZ) - frames.shellZ[ANIM_REST - 1]) / 0.45) : 0
+    const fade = 1 - 0.4 * Math.min(1, lift)
+    const weights = [dome, cube, flat * (1 - stacked), flat * stacked]
+    shadows.forEach((mesh, i) => {
+      mesh.visible = weights[i] > 0.01
+      mesh.material.opacity = Math.min(1, weights[i]) * fade
+    })
+    mochiness = Math.max(0, 1 - cube - flat - blob)
+    // 네모일 때는 블렌더처럼 두꺼운 유리 덩어리: 투과 두께를 늘려 뒤(바닥 · 그림자)가 굴절돼 비치고 가장자리가 갈라져 보이게 (지시 18)
+    materials.Chaltteok.thickness = SHELL_THICKNESS + CUBE_THICKNESS * Math.min(1, cube + blob)
+  }
   function tick(now) {
     raf = window.requestAnimationFrame(tick)
     const moving =
@@ -509,19 +613,14 @@ export async function startHeroScene({
       releasing = false
       pullSpring = HOVER_SPRING
     }
+    stepAnimation(now, dt)
     pull.uPull.value.copy(pullState.x)
     pull.uPullThin.value = PULL_THIN * Math.min(1, pullState.x.length() / maxPull) ** 1.5
-
-    // 숨쉬기 → Squash morph (속살 · 눈도 같이)
-    const breath = Math.sin(((now - startedAt) / 1000 / BREATH_PERIOD) * Math.PI * 2)
-    for (const { mesh, index } of squashers) {
-      mesh.morphTargetInfluences[index] = breath * BREATH_SQUASH
-    }
 
     const lean = current.yaw / MAX_YAW
     pivot.rotation.set(current.pitch, current.yaw, current.roll, 'YXZ')
     pivot.position.set(lean * SHIFT_MAX, 0, 0)
-    shadow.position.x = SHADOW_CENTER[0] + lean * SHIFT_MAX
+    for (const mesh of shadows) mesh.position.x = SHADOW_CENTER[0] + lean * SHIFT_MAX
 
     // 뒤 빛: 시간에 따라 흐르고 돌고 반짝이며, 마우스에는 찰떡보다 적게 따라온다
     const t = (now - startedAt) / 1000
@@ -579,9 +678,11 @@ export async function startHeroScene({
     if (drag) document.documentElement.style.userSelect = ''
     zone.style.cursor = ''
     canvas.removeEventListener('webglcontextlost', onContextLost)
+    mixer.stopAllAction()
+    mixer.uncacheRoot(model)
     disposeScene(scene)
     Object.values(materials).forEach((m) => m.dispose())
-    shadowTexture.dispose()
+    shadowTextures.forEach((texture) => texture.dispose())
     envTexture.dispose()
     pmrem.dispose()
     renderer.dispose()
@@ -934,14 +1035,17 @@ function createGlow(veil) {
 
 // 유리 껍질의 얇은 막: 블렌더처럼 가장자리(Layer Weight 0.4~0.62)에만 생기고, 두께는 자리마다 200~800nm로 물결친다
 function glassShell(material) {
+  const paper = { value: 0 }
+  material.userData.heroPaper = paper
   material.onBeforeCompile = (shader) => {
+    shader.uniforms.uHeroPaper = paper
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vHeroLocal;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHeroLocal = position;')
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
-        `#include <common>\nvarying vec3 vHeroLocal;\nconst vec3 RIM_TINT = vec3(${RIM_TINT.join(', ')});\nconst float RIM_RAINBOW = ${RIM_RAINBOW.toFixed(3)};`,
+        `#include <common>\nvarying vec3 vHeroLocal;\nconst vec3 RIM_TINT = vec3(${RIM_TINT.join(', ')});\nconst float RIM_RAINBOW = ${RIM_RAINBOW.toFixed(3)};\nuniform float uHeroPaper;`,
       )
       .replace(
         '#include <lights_physical_fragment>',
@@ -959,9 +1063,44 @@ function glassShell(material) {
         `#include <transmission_fragment>
         float heroRim = smoothstep(0.3, 0.85, heroFacing);
         vec3 heroIri = 0.5 + 0.5 * cos(6.2832 * (heroWave * 1.3 + heroFacing * 0.9 + vec3(0.0, 0.33, 0.67)));
-        totalDiffuse *= mix(vec3(1.0), RIM_TINT * mix(vec3(1.0), 0.75 + 0.5 * heroIri, RIM_RAINBOW * 4.0 * heroRim), heroRim);`,
+        totalDiffuse *= mix(vec3(1.0), RIM_TINT * mix(vec3(1.0), 0.75 + 0.5 * heroIri, RIM_RAINBOW * 4.0 * heroRim), heroRim * (1.0 - uHeroPaper));`,
       )
   }
+}
+
+// 블렌더 paper_mix (0 유리 → 1 흰 종이): 투과 · 무지갯빛을 줄이고 거칠게. 0을 넘나들면 셰이더를 다시 만들므로 아주 작게 남긴다
+function paperLook(material, mix) {
+  const m = Math.min(1, Math.max(0, mix))
+  material.transmission = Math.max(0.001, 1 - m)
+  material.iridescence = Math.max(0.001, 1 - m)
+  material.roughness = 0.03 + 0.5 * m
+  material.userData.heroPaper.value = m
+}
+
+// glb 뿌리 노드 extras의 프레임별 값 (export_glb_anim.py). 없거나 깨졌으면 null → 재질 값은 그대로 둔다
+function readHeroFrames(model) {
+  let raw = null
+  model.traverse((obj) => {
+    if (!raw && typeof obj.userData?.heroAnim === 'string') raw = obj.userData.heroAnim
+  })
+  if (!raw) return null
+  try {
+    const frames = JSON.parse(raw)
+    // 판 위에 종이가 쌓인 정도 (보이는 종이 수 / 전체)
+    const papers = frames.paperFade
+    frames.stack = papers[0].map((_, i) => papers.reduce((sum, p) => sum + p[i], 0) / papers.length)
+    return frames
+  } catch {
+    return null
+  }
+}
+
+// 프레임 배열(1프레임부터)에서 소수 프레임 값을 직선으로 읽는다
+function sampleFrames(list, frame) {
+  const x = Math.min(Math.max(frame - 1, 0), list.length - 1)
+  const i = Math.floor(x)
+  const j = Math.min(i + 1, list.length - 1)
+  return list[i] + (list[j] - list[i]) * (x - i)
 }
 
 // 장면 안의 형상 · 재질 · 그림을 모두 정리한다
