@@ -195,3 +195,51 @@ def test_읽다가_예외가_나도_연결을_한번_닫고_예외를_그대로_
     with pytest.raises(RuntimeError, match="db down"):
         reader_for(conn).read_bid("B1")
     assert conn.closed == 1
+
+
+# ---- FR-AI-06.1 차수를 지정해 읽기 (13)
+
+
+class OrdConn(FakeConn):
+    """차수별 행 사전을 가진 가짜 연결: 보낸 파라미터의 차수(둘째 값)로 행을 고른다."""
+
+    def __init__(self, rows):
+        super().__init__()
+        self.rows = rows
+
+    def cursor(self):
+        conn = self
+
+        class Cursor(FakeCursor):
+            def fetchone(self):
+                params = conn.executed[-1][1]
+                return conn.rows.get(params[1])
+
+        return Cursor(self)
+
+
+def ord_rows():
+    return {
+        "000": bid_row({"ntceSpecFileNm1": "공고서0.pdf", "ntceSpecDocUrl1": "https://e.test/0.pdf"}, title="0차"),
+        "001": bid_row({"ntceSpecFileNm1": "공고서1.pdf", "ntceSpecDocUrl1": "https://e.test/1.pdf"}, title="1차"),
+        "002": bid_row({"ntceSpecFileNm1": "공고서2.pdf", "ntceSpecDocUrl1": "https://e.test/2.pdf"}, title="2차"),
+    }
+
+
+@pytest.mark.parametrize("ord_", ["001", "1"], ids=["세_자리", "앞_0_없음"])
+def test_차수를_지정해_읽으면_세_자리로_채운_001_조건으로_조회하고_그_차수의_제목과_첨부가_나온다(ord_):
+    conn = OrdConn(ord_rows())
+
+    t = reader_for(conn).read_bid_ord("R26BK001", ord_)
+
+    sql, params = conn.executed[0]
+    assert "BINARY" in sql
+    assert "bid_ord" in sql
+    assert params == ("R26BK001", "001")
+    assert t.title == "1차"
+    assert t.attachments == [Attachment("공고서1.pdf", "https://e.test/1.pdf")]
+
+
+def test_지정한_차수가_없으면_대상없음_예외가_난다():
+    with pytest.raises(TargetNotFound):
+        reader_for(OrdConn(ord_rows())).read_bid_ord("R26BK001", "003")

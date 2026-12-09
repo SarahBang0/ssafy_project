@@ -204,6 +204,9 @@ class BidAdapter:
             return {"lines": lines}
         raise ValueError("invalid summary reply")
 
+    def change_note(self, bid_no: str, bid_ord: str, facts: list[str], added_files: list[str]) -> dict:
+        raise NotImplementedError
+
     def __call__(self, target_no: str, question: str) -> RagResult:
         from bid_rag.citations import cited_numbers
         from bid_rag.graph import build_graph

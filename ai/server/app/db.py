@@ -82,6 +82,9 @@ class TargetReader:
                     attachments.append(Attachment(_clean(raw.get(f"ntceSpecFileNm{n}")), url))
         return BidTarget(bid_no, row["title"], raw, attachments)
 
+    def read_bid_ord(self, bid_no: str, bid_ord: str) -> BidTarget:
+        raise NotImplementedError
+
     def read_pre_spec(self, pre_spec_no: str) -> PreSpecTarget:
         row = self._fetch(_PRE_SPEC_SQL, pre_spec_no)
         raw = _parse(row["raw_json"])
