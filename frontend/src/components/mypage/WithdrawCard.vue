@@ -6,20 +6,29 @@
 // FR-USER-09.7: 창을 열 때마다 다시 가입할 수 있는 날짜를 조회해 안내 두 번째 줄에 보인다. 응답 전·실패·날짜가 아닌 값은 「30일 뒤」 문구.
 // 완료 상태에는 탈퇴 응답의 날짜로 같은 문구를 보인다. 늦은 응답은 요청 번호로 거른다.
 // 탈퇴 요청 직전에 진행 중인 조회를 취소한다: 늦은 조회가 401이면 인터셉터가 완료 화면에서 로그인으로 보내기 때문이다 (정한 것 17번).
+// FR-USER-10.9: hasPassword가 false(구글로 가입해 비밀번호 없는 회원)면 비밀번호 칸 대신 이메일 칸을 보이고 { email }로 보낸다.
 import { computed, nextTick, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
-import { getRejoinDate, withdraw } from '@/api/members'
+import { getRejoinDate, withdraw, withdrawWithEmail } from '@/api/members'
 import PasswordField from '@/components/mypage/PasswordField.vue'
 import { useAuthStore } from '@/stores/auth'
 import { formatRejoinDate } from '@/utils/dateText'
 
 const PASSWORD_EMPTY = '비밀번호를 입력해 주십시오'
 const PASSWORD_WRONG = '현재 비밀번호가 맞지 않습니다'
+const EMAIL_EMPTY = '이메일을 입력해 주십시오'
+const EMAIL_MISMATCH = '가입한 이메일과 다릅니다'
+const EMAIL_HINT = '확인을 위해 가입한 이메일을 입력해 주십시오'
 const FORM_INVALID = '입력한 내용을 다시 확인해 주십시오'
 const POSTS_NOTICE = '쓴 글과 댓글이 있다면 탈퇴한 뒤에도 남고, 지울 수 없습니다'
 const TRY_LATER = '잠시 후 다시 시도해 주십시오'
 const REJOIN_AFTER_30_DAYS = '탈퇴하고 30일 뒤부터 같은 이메일로 다시 가입할 수 있습니다'
+
+const props = defineProps({
+  // 내 정보(GET /members/me)의 hasPassword. false일 때만 이메일로 확인한다 (불러오는 중 · 실패는 비밀번호, USER-10 프론트 정한 것 11번)
+  hasPassword: { type: Boolean, default: true },
+})
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -96,7 +105,11 @@ function onInput(value) {
 }
 
 function showFailure(error) {
-  if (error?.status === 400 && error?.code === 'INVALID_CURRENT_PASSWORD') {
+  if (error?.status === 400 && error?.code === 'EMAIL_MISMATCH') {
+    passwordError.value = EMAIL_MISMATCH
+    password.value = ''
+    focusField()
+  } else if (error?.status === 400 && error?.code === 'INVALID_CURRENT_PASSWORD') {
     passwordError.value = PASSWORD_WRONG
     password.value = ''
     focusField()
@@ -110,7 +123,9 @@ function showFailure(error) {
 async function onSubmit() {
   if (saving.value) return
   formError.value = ''
-  passwordError.value = password.value === '' ? PASSWORD_EMPTY : ''
+  // 이메일 모드도 같은 칸 값(password ref)을 쓴다. 이메일 · 비밀번호 칸은 한 창에 하나만 있다
+  const emptyMessage = props.hasPassword ? PASSWORD_EMPTY : EMAIL_EMPTY
+  passwordError.value = password.value === '' ? emptyMessage : ''
   if (passwordError.value) {
     focusField()
     return
@@ -120,7 +135,9 @@ async function onSubmit() {
   cancelRejoinDate()
   saving.value = true
   try {
-    const rejoinableOn = await withdraw(password.value)
+    const rejoinableOn = props.hasPassword
+      ? await withdraw(password.value)
+      : await withdrawWithEmail(password.value)
     rejoinRequestId += 1
     rejoinDate.value = formatRejoinDate(rejoinableOn)
     auth.clear()
@@ -172,6 +189,7 @@ function goHome() {
             <p class="text-body-2 mb-4">{{ POSTS_NOTICE }}</p>
 
             <PasswordField
+              v-if="hasPassword"
               id="withdraw-password"
               ref="field"
               :model-value="password"
@@ -182,6 +200,36 @@ function goHome() {
               :error="passwordError"
               @update:model-value="onInput"
             />
+            <!-- FR-USER-10.9: 비밀번호 없는 회원은 가입한 이메일로 확인한다 -->
+            <div v-else class="mb-3">
+              <label for="withdraw-email" class="d-block text-body-2 font-weight-bold mb-1">
+                이메일
+              </label>
+              <v-text-field
+                id="withdraw-email"
+                ref="field"
+                :model-value="password"
+                placeholder="name@company.com"
+                type="text"
+                inputmode="email"
+                autocomplete="email"
+                variant="outlined"
+                density="comfortable"
+                hide-details
+                :readonly="saving"
+                :error="Boolean(passwordError)"
+                :aria-invalid="Boolean(passwordError)"
+                aria-describedby="withdraw-email-message"
+                @update:model-value="onInput"
+              />
+              <p
+                id="withdraw-email-message"
+                class="text-caption mt-1 mb-0"
+                :class="passwordError ? 'text-error' : 'text-medium-emphasis'"
+              >
+                {{ passwordError || EMAIL_HINT }}
+              </p>
+            </div>
 
             <p v-if="formError" role="alert" class="text-body-2 text-error mb-2">
               {{ formError }}
