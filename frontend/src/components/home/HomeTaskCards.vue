@@ -132,12 +132,17 @@ const cards = computed(() => [
     border-color 150ms ease;
 }
 
-/* 마우스 올림 · 초점: 테두리 없이 연한 청록 바탕만 (테두리 색을 바탕과 같게 해 굵기는 그대로) */
+/* 마우스 올림 · 초점: 테두리 없이 연한 청록 바탕 (테두리 색을 바탕과 같게 해 굵기는 그대로) */
 .home-tasks__card:hover,
 .home-tasks__card:focus-visible {
   border-color: var(--teal-50);
   background: var(--teal-50);
-  outline: none;
+}
+
+/* 키보드 초점은 바탕에 더해 청록 외곽선으로 보이게 한다 (마우스 올림은 바탕만) */
+.home-tasks__card:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
 }
 
 .home-tasks__num {
