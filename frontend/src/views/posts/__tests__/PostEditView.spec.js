@@ -323,14 +323,15 @@ describe('FR-BOARD-01.10 고치기 화면', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/posts/7'))
   })
 
-  it('[9] 취소: 하나라도 다르면 「쓰던 내용이 사라져요」 확인 창이 떠서 취소는 화면 그대로, 확인은 router.replace(/posts/7)다', async () => {
+  it('[9] 취소: 하나라도 다르면 「쓰던 내용이 사라집니다」 확인 창이 떠서 취소는 화면 그대로, 확인은 router.replace(/posts/7)다', async () => {
     await mountPage()
     const replace = vi.spyOn(router, 'replace')
 
     await chooseCategory('BID_REVIEW')
     await cancelButton().trigger('click')
     await vi.waitFor(() => expect(isOpen()).toBe(true))
-    expect(dialog().textContent).toContain('쓰던 내용이 사라져요')
+    // FR-MYPAGE-01.17: 하십시오체로 바뀌어 기대 글자를 고침
+    expect(dialog().textContent).toContain('쓰던 내용이 사라집니다')
     expect(replace).not.toHaveBeenCalled()
 
     dialogButton('취소').click()
