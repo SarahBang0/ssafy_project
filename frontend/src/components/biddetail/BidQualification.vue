@@ -3,7 +3,11 @@
 // 종합 판정은 서버 값(지역·면허, 06.4)이고, 표에는 AI가 공고문에서 찾은 항목이 「AI」 표시와 함께 이어진다.
 // AI 설명은 접수(202) 뒤 2초마다 조회한다(utils/aiPolling.js). 설명이 실패하거나 공고서를 못 읽어도(docNotice)
 // 서버 판정 표는 그대로 둔다 (06.10). 판정은 서버 06.4, 설명은 06.7·06.8 실제 API다.
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+// FR-PLAN-06.5 (시안 v2 377:4808): 로그인했고 찜했으면 「미충족」 · 「확인 필요」 줄 맨 왼쪽에 체크 칸, 표 아래 오른쪽에
+// 「고른 항목 체크리스트에 담기」 하나 (시안의 줄마다 담기 버튼 대신). 「충족」 줄에는 체크 칸이 없다.
+// AI 항목은 AI 설명(근거)이 화면에 보인 뒤에만 고른다. 담는 글은 PLAN.md FR-PLAN-06 정한 것 6번.
+// 찜하지 않았으면 그 자리에 「찜하면 체크리스트에 담을 수 있습니다」. 담다가 404면 unwatched를 올려 상세가 다시 부른다.
+import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 import {
@@ -11,17 +15,25 @@ import {
   getQualificationQuestion,
   requestQualificationExplain,
 } from '@/api/qualification'
+import { addBidChecklist } from '@/api/watches'
+import ChecklistPickButton from '@/components/checklist/ChecklistPickButton.vue'
+import ChecklistPickStatus from '@/components/checklist/ChecklistPickStatus.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiChip from '@/components/ui/UiChip.vue'
 import UiSectionHead from '@/components/ui/UiSectionHead.vue'
+import { useChecklistPick } from '@/composables/useChecklistPick'
 import { useAuthStore } from '@/stores/auth'
 import { pollQuestion } from '@/utils/aiPolling'
+import { PICK_WATCH_NEEDED_MESSAGE } from '@/utils/checklistPick'
 import { formatCollectedAt } from '@/utils/dateText'
 import { qualificationRows, sortRowsByStatus, statusInfo } from '@/utils/qualificationRows'
 
 const props = defineProps({
   bidNo: { type: String, required: true },
+  // FR-PLAN-06.5 이 공고를 찜했는가 (상세의 하트와 같은 값, 누르면 바로 바뀐다)
+  watched: { type: Boolean, default: false },
 })
+const emit = defineEmits(['unwatched'])
 
 const auth = useAuthStore()
 const route = useRoute()
@@ -105,6 +117,28 @@ const hasAiRows = computed(() => rows.value.some((row) => row.ai))
 const hasPages = computed(() => rows.value.some((row) => row.pages?.length))
 const hasUnknown = computed(() => rows.value.some((row) => row.status === 'UNKNOWN'))
 const ROW_TONE = { MET: 'qualification__row--met', NOT_MET: 'qualification__row--not-met' }
+
+// FR-PLAN-06.5 체크리스트에 담기. 고르기 상태는 06.6과 같은 useChecklistPick
+const pick = reactive(useChecklistPick((titles) => addBidChecklist(props.bidNo, titles)))
+const canPick = computed(() => auth.isLoggedIn && props.watched && !pick.watchLost)
+const needWatch = computed(() => auth.isLoggedIn && !canPick.value)
+watch([() => props.bidNo, () => props.watched, () => auth.isLoggedIn, result], () => pick.reset())
+watch(
+  () => pick.watchLost,
+  (lost) => {
+    if (lost) emit('unwatched')
+  },
+)
+// 고를 수 있는 줄: 미충족 · 확인 필요. AI 항목은 설명(근거)이 화면에 보인 뒤에만
+const pickableRow = (row) =>
+  (row.status === 'NOT_MET' || row.status === 'UNKNOWN') &&
+  (!row.ai || explainPhase.value === 'done')
+// 담는 글 (정한 것 6번): AI 항목은 「{항목 이름} 준비」(미충족) · 「{항목 이름} 확인」(확인 필요),
+// 서버 판정(지역 · 면허) 줄은 「우리 회사」 칸에 보이는 문장 그대로 (문장이 「확인 필요」뿐이면 「{항목 이름} 확인」)
+function pickTitle(row) {
+  if (row.ai) return `${row.name} ${row.status === 'NOT_MET' ? '준비' : '확인'}`
+  return row.company && row.company !== '확인 필요' ? row.company : `${row.name} 확인`
+}
 </script>
 
 <template>
@@ -149,6 +183,7 @@ const ROW_TONE = { MET: 'qualification__row--met', NOT_MET: 'qualification__row-
       <!-- FR-BID-06.12: 표 의미는 role로 지키고, 960 미만에서는 줄마다 위아래로 쌓는다 -->
       <table class="qualification__table" role="table">
         <colgroup>
+          <col v-if="canPick" class="qualification__col-pick" />
           <col class="qualification__col-name" />
           <col />
           <col class="qualification__col-company" />
@@ -158,6 +193,9 @@ const ROW_TONE = { MET: 'qualification__row--met', NOT_MET: 'qualification__row-
         </colgroup>
         <thead role="rowgroup">
           <tr role="row">
+            <th v-if="canPick" scope="col" role="columnheader" class="qualification__pick">
+              <span class="d-sr-only">고르기</span>
+            </th>
             <th scope="col" role="columnheader">항목</th>
             <th scope="col" role="columnheader">공고 조건</th>
             <th scope="col" role="columnheader">우리 회사</th>
@@ -172,8 +210,19 @@ const ROW_TONE = { MET: 'qualification__row--met', NOT_MET: 'qualification__row-
             :key="row.key"
             role="row"
             class="qualification__row"
-            :class="ROW_TONE[row.status]"
+            :class="[ROW_TONE[row.status], { 'qualification__row--pick': canPick }]"
           >
+            <td v-if="canPick" role="cell" class="qualification__pick">
+              <input
+                v-if="pickableRow(row)"
+                type="checkbox"
+                class="qualification__check"
+                :checked="pick.isPicked(row.key)"
+                :disabled="!pick.canPick(row.key)"
+                :aria-label="`${row.name} 고르기`"
+                @change="pick.toggle(row.key, pickTitle(row))"
+              />
+            </td>
             <th scope="row" role="rowheader" class="qualification__item">
               <span class="qualification__name">{{ row.name }}</span>
               <span class="qualification__source">{{ row.sourceLabel }}</span>
@@ -232,6 +281,23 @@ const ROW_TONE = { MET: 'qualification__row--met', NOT_MET: 'qualification__row-
           </tr>
         </tbody>
       </table>
+      <!-- FR-PLAN-06.5: 표 아래 오른쪽에 담기 버튼 하나 (찜 안 했으면 안내) -->
+      <div class="qualification__pick-bar" data-testid="qualification-pick-bar">
+        <ChecklistPickButton
+          v-if="canPick"
+          :count="pick.count"
+          :sending="pick.sending"
+          @pick="pick.submit()"
+        />
+        <p
+          v-else-if="needWatch"
+          class="qualification__watch-note"
+          data-testid="checklist-watch-note"
+        >
+          {{ PICK_WATCH_NEEDED_MESSAGE }}
+        </p>
+      </div>
+      <ChecklistPickStatus v-if="canPick" :pick="pick" class="qualification__pick-status" />
       <p v-if="explainPhase === 'loading'" role="status" class="text-body-2 ui-sub mt-2">
         AI가 공고문에서 다른 자격 항목을 찾는 중입니다
       </p>
@@ -368,6 +434,52 @@ const ROW_TONE = { MET: 'qualification__row--met', NOT_MET: 'qualification__row-
 
 .qualification__col-name {
   width: 18%;
+}
+
+/* FR-PLAN-06.5 체크 칸 (06.6과 같은 52px 칸, 검정 채움) */
+.qualification__col-pick {
+  width: 52px;
+}
+
+.qualification__table :is(th, td).qualification__pick {
+  padding-inline: 0;
+  text-align: center;
+}
+
+.qualification__check {
+  width: 18px;
+  height: 18px;
+  margin-top: 4px;
+  accent-color: var(--ink);
+  cursor: pointer;
+}
+
+.qualification__check:disabled {
+  cursor: not-allowed;
+}
+
+.qualification__pick-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.qualification__pick-bar:empty {
+  display: none;
+}
+
+.qualification__pick-status {
+  text-align: right;
+}
+
+.qualification__pick-status :deep(.pick-status__result) {
+  justify-content: flex-end;
+}
+
+.qualification__watch-note {
+  margin: 0;
+  color: var(--sub);
+  font-size: var(--fs-small);
 }
 
 .qualification__col-company {
@@ -564,6 +676,18 @@ const ROW_TONE = { MET: 'qualification__row--met', NOT_MET: 'qualification__row-
   .qualification__table .qualification__action {
     grid-area: action;
     margin-top: 6px;
+  }
+
+  /* FR-PLAN-06.5: 체크 칸은 줄 왼쪽 위에 */
+  .qualification__row--pick {
+    position: relative;
+    padding-left: 40px;
+  }
+
+  .qualification__table .qualification__row--pick > .qualification__pick {
+    position: absolute;
+    top: 14px;
+    left: 10px;
   }
 }
 </style>
