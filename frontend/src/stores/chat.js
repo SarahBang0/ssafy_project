@@ -8,6 +8,8 @@ import { pollQuestion } from '@/utils/aiPolling'
 // AI 챗봇 상태 (FR-AI-01). 창을 닫아도 대화는 남고, 「대화 종료」나 다른 대상을 연결하면 비운다.
 // 대상(target): { type: 'BID' | 'PRE_SPEC', no, title, summary }. 서버는 대상 없는 질문을 받지 않는다.
 const BUSY_TEXT = '이전 질문의 답변을 아직 만드는 중입니다. 잠시 후 다시 시도해 주십시오'
+// FR-AI-01.16: 사전규격은 「준비할 것 미리보기」를 만드는 동안 서버가 새 질문을 429로 받지 않는다 (화면은 입력을 막지 않는다)
+const BUSY_TEXT_BY_TYPE = { PRE_SPEC: '준비할 것을 만드는 중입니다. 끝난 뒤 다시 물어 주십시오' }
 const FAILED_TEXT = '답변하지 못했습니다. 잠시 후 다시 시도해 주십시오'
 // AI 답 아래 안내 한 줄 (#965). 사전규격은 공고문 대신 규격서다.
 export const AI_NOTICE = {
@@ -118,7 +120,8 @@ export const useChatStore = defineStore('chat', () => {
     } catch (error) {
       if (!isActive()) return
       const busy = error?.code === 'AI_QUESTION_IN_PROGRESS'
-      push({ role: 'ai', text: busy ? BUSY_TEXT : FAILED_TEXT, failed: true, question })
+      const busyText = BUSY_TEXT_BY_TYPE[target.value?.type] ?? BUSY_TEXT
+      push({ role: 'ai', text: busy ? busyText : FAILED_TEXT, failed: true, question })
     }
     pending.value = false
   }

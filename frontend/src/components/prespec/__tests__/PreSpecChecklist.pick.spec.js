@@ -80,7 +80,8 @@ describe('FR-PLAN-06.6 준비할 것 미리보기 담기', () => {
     await mountChecklist()
 
     expect(checks()).toHaveLength(3)
-    wrapper.findAll('tbody tr').forEach((tr) => {
+    // FR-PRESPEC-02.13: 넓은 표에 분류 머리줄(체크 칸 없음)이 생겨 항목 줄(.prep__row)만 본다
+    wrapper.findAll('tbody tr.prep__row').forEach((tr) => {
       expect(tr.element.firstElementChild.querySelector('input[type="checkbox"]')).not.toBeNull()
     })
     expect(button().attributes('disabled')).toBeDefined()
@@ -162,7 +163,7 @@ describe('FR-PLAN-06.6 준비할 것 미리보기 담기', () => {
 
     expect(wrapper.get('[role="alert"]').text()).toBe('체크리스트에 담지 못했습니다')
     expect(checks()[1].element.checked).toBe(true)
-    expect(wrapper.findAll('tbody tr')).toHaveLength(3)
+    expect(wrapper.findAll('tbody tr.prep__row')).toHaveLength(3) // FR-PRESPEC-02.13: 머리줄은 빼고 센다
 
     await wrapper.get('.retry-notice__button').trigger('click')
     await flushPromises()
