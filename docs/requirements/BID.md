@@ -29,6 +29,7 @@
 | FR-BID-01.17 | 디자이너 검수: 홈 마감 임박 가운데 3장 + 양옆 카드 (12/08) | 프론트 | 01.16 | M | #1073 |
 | FR-BID-01.18 | 디자이너 검수: 로그인 메인 할 일 4칸 · 우리 회사 맞춤 공고 · 서비스 소개 (12/08) | 프론트 | 01.17 | M | #1074 |
 | FR-BID-01.19 | 로그인 메인 목록 줄이기: 오늘 올라온 공고 3개 · 맞춤 공고 4개 · 오늘 구역 내용 높이 (12/09) | 프론트 | 01.18 | S | #1117 |
+| FR-BID-01.25 | 홈 히어로 찰떡 영상과 파비콘 (12/09) | 프론트 | 01.14 | S | #1197 |
 
 구현 순서: 01.1 · 01.2 · 01.3 (지금 가능) → 01.4 → 01.5 (공통 응답·예외 뒤)
 프론트 구현 순서: 01.6 · 01.7 → 01.8 → 01.10 (목 데이터, 지금 가능) · 01.9 (FR-USER-02.6 인증 스토어 뒤) → 01.11 (공통 응답 처리 뒤. 실제 서버 확인은 백 01.5 뒤)
@@ -295,6 +296,15 @@
 - 2. 「우리 회사 맞춤 공고」 줄은 상위 4개다 (시안 377:10797). 카드 묶음(앞 3건) · 요약 칸은 그대로다.
 - 3. 「오늘 올라온 공고」 구역은 한 화면 높이(01.16 1번)를 채우지 않고 내용 높이 + 지금 위아래 여백만 둔다. 이 구역에는 스크롤이 멈추지 않는다 (01.16 3번에서 이 구역만 뺀다). 앞 구역(마감 임박)과 뒤 구역(서비스 소개)의 멈춤은 그대로다.
 - 4. 로그인 전 홈은 01.14 · 01.16 그대로다: 오늘 올라온 공고 최대 6개 · 불러오는 중 6줄 · 한 화면 높이 · 멈춤.
+
+### FR-BID-01.25 홈 히어로 찰떡 영상과 파비콘 (#1197, 2026-12-09 김예진, 배포 화면 검수 E)
+두 홈(로그인 전 홈, 로그인 후 홈에서 추천 카드가 없을 때)의 히어로 정지 그림을 찰떡 순환 영상으로 바꾸고, 파비콘 · 홈 화면 아이콘을 새 찰떡 아이콘으로 정리한다. 영상 · 그림 파일은 3D 작업 폴더에서 받은 그대로 쓴다.
+- 1. `frontend/public/hero/`에 `hero-loop.mp4` · `hero-poster.jpg` · `hero-mochi-alpha.png` 세 개만 둔다(webm · poster.png는 넣지 않는다). 예전 정지 그림 `src/assets/home/hero-chaltteok.jpg`와 그 참조는 지운다.
+- 2. 히어로는 `<video autoplay muted loop playsinline preload="metadata" poster="/hero/hero-poster.jpg">`에 소스 mp4 하나다. 장식이라 `aria-hidden`이고 초점을 받지 않는다.
+- 3. 영상 가장자리는 CSS `mask-image: radial-gradient(…)`로 바탕에 녹는다.
+- 4. `prefers-reduced-motion`이면 영상 없이 poster 그림만 둔다. 영상이 화면 밖으로 나가면 `IntersectionObserver`로 멈추고, 다시 들어오면 재생한다.
+- 5. `frontend/public/`에 `favicon.ico` · `favicon-16.png` · `favicon-32.png` · `apple-touch-icon.png` · `icon-192.png` · `icon-512.png`를 두고 예전 파비콘은 지운다. `index.html`은 `<link rel="icon">`(ico + 16 · 32 png), `<link rel="apple-touch-icon">`, `<meta name="theme-color" content="#D9EFF1">`, `<link rel="manifest" href="/site.webmanifest">`를 둔다.
+- 6. `site.webmanifest`: `name` · `short_name` 입찰떡, `icons`는 192 · 512 png, `theme_color` · `background_color` #D9EFF1(파스텔 파비콘 바탕).
 
 ## FR-BID-02 공고 검색·필터 (#127)
 
