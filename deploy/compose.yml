@@ -109,6 +109,9 @@ services:
       context: ../frontend
       additional_contexts:
         conf: ./nginx
+      args:
+        # 구글 로그인 버튼 (BUG-1168). 서버 .env의 GOOGLE_CLIENT_ID를 화면 빌드에도 넣는다 (ID는 공개 값, 시크릿은 넘기지 않음)
+        VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     restart: unless-stopped
     logging: *logging
     depends_on:

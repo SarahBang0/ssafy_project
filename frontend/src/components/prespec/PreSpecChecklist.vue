@@ -1,25 +1,37 @@
 <script setup>
 // FR-PRESPEC-02 「준비할 것 미리보기」 (와이어프레임 B4). 저장본이 있으면 바로 보이고, 없으면 만들기(로그인)를 누른다.
-// 「고른 항목 체크리스트에 담기」는 2차에서 두지 않는다: 담기 요구사항(FR-PLAN-06)이 아직 정해지지 않았다 (12/08 예진, #921에서 코드도 뺌).
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+// FR-PLAN-06.6 (시안 v2 377:5148): 로그인했고 찜했으면 모든 줄 맨 왼쪽에 체크 칸, 제목 줄 오른쪽에 「고른 항목 체크리스트에 담기」.
+// 360(600 미만)에서는 버튼을 목록 아래 전체 폭으로 둔다. 분류 박스로 걸러도 고른 것은 남는다. 담는 글은 [근거 n]을 뺀 본문이다.
+// 찜하지 않았으면 체크 칸 · 버튼 대신 「찜하면 체크리스트에 담을 수 있습니다」, 비로그인은 아무것도 더하지 않는다.
+// 담다가 404(찜이 풀림)면 unwatched를 올려 상세가 다시 불러오게 한다. (전에는 FR-PLAN-06이 정해지지 않아 2차에서 숨겼다, #921)
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
 
 import { getPreSpecChecklist, makePreSpecChecklist } from '@/api/preSpecs'
+import { addPreSpecChecklist } from '@/api/watches'
+import ChecklistPickButton from '@/components/checklist/ChecklistPickButton.vue'
+import ChecklistPickStatus from '@/components/checklist/ChecklistPickStatus.vue'
 import UiButton from '@/components/ui/UiButton.vue'
+import { useChecklistPick } from '@/composables/useChecklistPick'
 import { useAuthStore } from '@/stores/auth'
 import { pollQuestion } from '@/utils/aiPolling'
+import { PICK_WATCH_NEEDED_MESSAGE } from '@/utils/checklistPick'
 import { formatExactTime } from '@/utils/dateText'
 
 const CITE = /\s*\[근거\s*([\d,\s]+)\]/g
 
 const props = defineProps({
   preSpecNo: { type: String, required: true },
+  // FR-PLAN-06.6 이 사전규격을 찜했는가 (상세의 하트와 같은 값, 누르면 바로 바뀐다)
+  watched: { type: Boolean, default: false },
 })
+const emit = defineEmits(['unwatched'])
 
 const auth = useAuthStore()
 // FR-PRESPEC-02.12: 960 이상은 분류 박스 + 한 표, 960 미만은 묶음 목록 그대로
-const { mdAndUp } = useDisplay()
+// FR-PLAN-06.6: 600 미만(360)은 담기 버튼을 목록 아래 전체 폭으로
+const { mdAndUp, xs } = useDisplay()
 const route = useRoute()
 const router = useRouter()
 
@@ -118,9 +130,11 @@ function toRow(sectionName, raw, index) {
   const cites = [...new Set(numbers)].map((n) => citations.value.get(n)).filter(Boolean)
   const full = [...new Set(cites.map(fullSource).filter(Boolean))]
   const short = cites.length ? shortSource(cites[0]) : ''
+  const text = raw.replace(CITE, ' ').replace(/\s+/g, ' ').trim()
   return {
     key: `${sectionName}-${index}`,
-    ...splitItem(raw.replace(CITE, ' ').replace(/\s+/g, ' ').trim()),
+    text, // 담는 글 ([근거 n]을 뺀 본문)
+    ...splitItem(text),
     short: short || '-',
     full,
     canOpen: full.length > 1 || (full.length === 1 && full[0] !== short),
@@ -164,11 +178,13 @@ watch(groups, () => {
 function pickGroup(key) {
   pickedGroup.value = pickedGroup.value === key ? '' : key
 }
-const tableRows = computed(() =>
-  groups.value
-    .filter((group) => !pickedGroup.value || group.key === pickedGroup.value)
-    .flatMap((group) => group.rows.map((row) => ({ ...row, groupName: group.name }))),
+// FR-PRESPEC-02.13: 표는 분류마다 묶음(머리줄 + 줄). 0개 분류는 표에 머리줄을 두지 않는다
+const tableGroups = computed(() =>
+  groups.value.filter(
+    (group) => group.rows.length > 0 && (!pickedGroup.value || group.key === pickedGroup.value),
+  ),
 )
+const wideColumns = computed(() => (canPick.value ? 3 : 2))
 const openSources = ref(new Set())
 function toggleSource(key) {
   const next = new Set(openSources.value)
@@ -176,6 +192,20 @@ function toggleSource(key) {
   else next.add(key)
   openSources.value = next
 }
+// FR-PLAN-06.6 담기. 고르기 상태는 06.5와 같은 useChecklistPick
+const pick = reactive(useChecklistPick((titles) => addPreSpecChecklist(props.preSpecNo, titles)))
+const canPick = computed(() => auth.isLoggedIn && props.watched && !pick.watchLost)
+const needWatch = computed(() => auth.isLoggedIn && !canPick.value)
+watch([() => props.preSpecNo, () => props.watched, () => auth.isLoggedIn, checklist], () =>
+  pick.reset(),
+)
+watch(
+  () => pick.watchLost,
+  (lost) => {
+    if (lost) emit('unwatched')
+  },
+)
+
 // 기준 시각은 만든 시각 (정한 것 6·11번)
 const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
 </script>
@@ -187,6 +217,22 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
       <span class="prep__ai" data-testid="prep-ai-badge">AI</span>
       <h2 class="prep__title">준비할 것 미리보기</h2>
       <span class="text-caption ui-sub">사전규격서 기준 · 근거 쪽수를 확인하십시오</span>
+      <template v-if="phase === 'ready' && checklist && !xs">
+        <ChecklistPickButton
+          v-if="canPick"
+          :count="pick.count"
+          :sending="pick.sending"
+          class="ml-auto"
+          @pick="pick.submit()"
+        />
+        <p
+          v-else-if="needWatch"
+          class="prep__watch-note ml-auto"
+          data-testid="checklist-watch-note"
+        >
+          {{ PICK_WATCH_NEEDED_MESSAGE }}
+        </p>
+      </template>
     </div>
 
     <p v-if="phase === 'loading'" role="status" class="ui-sub">불러오는 중입니다</p>
@@ -239,25 +285,54 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
           />
         </button>
       </div>
-      <p v-if="tableRows.length === 0" class="prep__none prep__none--wide ui-sub">
+      <p v-if="tableGroups.length === 0" class="prep__none prep__none--wide ui-sub">
         찾은 항목이 없습니다
       </p>
       <table v-else class="prep__table prep__table--wide" role="table" aria-label="준비할 것">
         <colgroup>
-          <col class="prep__col-group" />
+          <col v-if="canPick" class="prep__col-pick" />
           <col />
           <col class="prep__col-source" />
         </colgroup>
         <thead role="rowgroup">
           <tr role="row">
-            <th scope="col" role="columnheader">구분</th>
+            <th v-if="canPick" scope="col" role="columnheader" class="prep__pick">
+              <span class="d-sr-only">고르기</span>
+            </th>
             <th scope="col" role="columnheader">준비할 것</th>
             <th scope="col" role="columnheader">근거</th>
           </tr>
         </thead>
-        <tbody role="rowgroup">
-          <tr v-for="row in tableRows" :key="row.key" role="row" class="prep__row">
-            <td role="cell" class="prep__group-cell">{{ row.groupName }}</td>
+        <tbody
+          v-for="group in tableGroups"
+          :key="group.key"
+          role="rowgroup"
+          class="prep__group-body"
+          data-testid="prep-group-body"
+        >
+          <tr role="row" class="prep__group-row">
+            <th scope="rowgroup" role="rowheader" :colspan="wideColumns" class="prep__group-title">
+              <v-icon
+                :icon="groupIcon(group.name)"
+                size="18"
+                class="prep__group-icon"
+                aria-hidden="true"
+              />
+              <span class="prep__group-name">{{ group.name }}</span>
+              <span class="prep__group-count">{{ group.rows.length }}개</span>
+            </th>
+          </tr>
+          <tr v-for="row in group.rows" :key="row.key" role="row" class="prep__row">
+            <td v-if="canPick" role="cell" class="prep__pick">
+              <input
+                type="checkbox"
+                class="prep__check"
+                :checked="pick.isPicked(row.key)"
+                :disabled="!pick.canPick(row.key)"
+                :aria-label="`${row.text} 고르기`"
+                @change="pick.toggle(row.key, row.text)"
+              />
+            </td>
             <th scope="row" role="rowheader" class="prep__item">
               <template v-if="row.what">
                 <span class="prep__what">{{ row.what }}</span>
@@ -310,19 +385,39 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
           <p v-if="group.rows.length === 0" class="prep__none ui-sub">찾은 항목이 없습니다</p>
           <table v-else class="prep__table" role="table" :aria-label="group.name">
             <colgroup>
+              <col v-if="canPick" class="prep__col-pick" />
               <col class="prep__col-what" />
               <col />
               <col class="prep__col-source" />
             </colgroup>
             <thead role="rowgroup">
               <tr role="row">
+                <th v-if="canPick" scope="col" role="columnheader" class="prep__pick">
+                  <span class="d-sr-only">고르기</span>
+                </th>
                 <th scope="col" role="columnheader">무엇</th>
                 <th scope="col" role="columnheader">어떻게</th>
                 <th scope="col" role="columnheader">근거</th>
               </tr>
             </thead>
             <tbody role="rowgroup">
-              <tr v-for="row in group.rows" :key="row.key" role="row" class="prep__row">
+              <tr
+                v-for="row in group.rows"
+                :key="row.key"
+                role="row"
+                class="prep__row"
+                :class="{ 'prep__row--pick': canPick }"
+              >
+                <td v-if="canPick" role="cell" class="prep__pick">
+                  <input
+                    type="checkbox"
+                    class="prep__check"
+                    :checked="pick.isPicked(row.key)"
+                    :disabled="!pick.canPick(row.key)"
+                    :aria-label="`${row.text} 고르기`"
+                    @change="pick.toggle(row.key, row.text)"
+                  />
+                </td>
                 <template v-if="row.what">
                   <th scope="row" role="rowheader" class="prep__what">{{ row.what }}</th>
                   <td role="cell" class="prep__how">{{ row.how }}</td>
@@ -351,6 +446,20 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
     </template>
 
     <template v-if="phase === 'ready' && checklist">
+      <template v-if="xs">
+        <ChecklistPickButton
+          v-if="canPick"
+          :count="pick.count"
+          :sending="pick.sending"
+          block
+          class="mt-4"
+          @pick="pick.submit()"
+        />
+        <p v-else-if="needWatch" class="prep__watch-note mt-4" data-testid="checklist-watch-note">
+          {{ PICK_WATCH_NEEDED_MESSAGE }}
+        </p>
+      </template>
+      <ChecklistPickStatus v-if="canPick" :pick="pick" />
       <p v-if="madeAtText" class="prep__made text-caption ui-sub mt-2">
         {{ madeAtText }}에 만든 내용입니다
       </p>
@@ -430,8 +539,58 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
   border-top: 0;
 }
 
-.prep__col-group {
-  width: 16%;
+/* FR-PRESPEC-02.13: 분류 머리줄(아이콘 · 이름 · n개), 둘째 묶음부터 위를 띄운다 */
+.prep__table--wide .prep__group-title {
+  padding-block: 12px 8px;
+  border-bottom: 1px solid var(--ink);
+  color: var(--ink);
+  font-size: max(14px, var(--fs-body));
+  font-weight: 700;
+}
+
+.prep__table--wide .prep__group-body + .prep__group-body .prep__group-title {
+  padding-top: 32px;
+}
+
+.prep__group-title :is(.prep__group-icon, .prep__group-name, .prep__group-count) {
+  vertical-align: middle;
+}
+
+.prep__group-icon {
+  margin-right: 6px;
+  color: var(--accent-strong);
+}
+
+.prep__group-title .prep__group-count {
+  margin-left: 6px;
+}
+
+/* FR-PLAN-06.6 체크 칸 (시안 377:5277: 52.8 폭, 검정 채움 체크) */
+.prep__col-pick {
+  width: 52px;
+}
+
+.prep__table :is(th, td).prep__pick {
+  padding-inline: 0;
+  text-align: center;
+}
+
+.prep__check {
+  width: 18px;
+  height: 18px;
+  margin-top: 4px;
+  accent-color: var(--ink);
+  cursor: pointer;
+}
+
+.prep__check:disabled {
+  cursor: not-allowed;
+}
+
+.prep__watch-note {
+  margin: 0;
+  color: var(--sub);
+  font-size: var(--fs-small);
 }
 
 .prep__item {
@@ -584,6 +743,18 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
 
   .prep__table .prep__row > .prep__source {
     margin-top: 4px;
+  }
+
+  /* FR-PLAN-06.6: 체크 칸은 줄 왼쪽 위에 */
+  .prep__row--pick {
+    position: relative;
+    padding-left: 36px;
+  }
+
+  .prep__table .prep__row--pick > .prep__pick {
+    position: absolute;
+    top: 12px;
+    left: 4px;
   }
 }
 </style>

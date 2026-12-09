@@ -58,7 +58,7 @@
 | 공고 찜 / 해제 ✏️ | POST / DELETE | `/api/watches/{bidNo}` | ✅ | WATCH-01 |
 | 사전규격 찜 / 해제 ✏️ | POST / DELETE | `/api/watches/pre-specs/{preSpecNo}` (D-30 2번, D-37 1번) | ✅ | WATCH-01 |
 | 메모 | PATCH | `/api/watches/{bidNo}/memo` · `/api/watches/pre-specs/{preSpecNo}/memo` (D-37 1번) | ✅ | WATCH-02 |
-| 내 찜 목록 ✏️ | GET | `/api/watches?sort=closeAt&page=&size=` (공고·사전규격 찜을 한 목록, D-37 2번) | ✅ | WATCH-03 |
+| 내 찜 목록 ✏️ | GET | `/api/watches?sort=closeAt&page=&size=&status=&type=` (공고·사전규격 찜을 한 목록, D-37 2번. status: ACTIVE·CLOSED·STOPPED, type: BID·PRE_SPEC, 빈 값은 전체) | ✅ | WATCH-03 |
 | 보드 ✏️ | GET | `/api/plans` (페이지 없음, D-37 4번) | ✅ | PLAN-01 |
 | 단계 변경 ✏️ | PATCH | `/api/plans/{watchId}/stage` | ✅ | PLAN-01 |
 | 포기 / 되돌리기 ✏️ | POST / DELETE | `/api/plans/{watchId}/give-up` (D-30 5번, D-37 3번) | ✅ | PLAN-01 |
@@ -560,7 +560,10 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 | `DELETE` (위 두 경로) | `null` | 체크리스트도 함께 지운다 (FK `ON DELETE CASCADE`). 찜하지 않았어도 성공 (멱등). 번호를 정리한 뒤 비었거나 20자를 넘을 때만 400 `INVALID_INPUT` (FR-WATCH /req) |
 | `PATCH …/memo` (위 두 경로 + `/memo`) | `{ watchId, memo }` | 요청 `{ "memo": "…" }`. `null`이나 빈 문자열이면 메모를 지운다. 최대 2000자. 찜하지 않았으면 404 `WATCH_NOT_FOUND`. 앞뒤 공백(전각 포함)을 지운 뒤 비면 삭제이고, 2000자는 지운 뒤 글자(코드포인트) 수 기준이며 넘으면 400 `INVALID_INPUT`. `memo` 키가 없는 `{}`나 본문 없음도 400 (FR-WATCH /req) |
 
-**내 찜 목록** `GET /api/watches?sort=closeAt&page=&size=` → `data: { items: [WatchItem], page, size, totalCount, collectedAt }` (D-37 2번)
+**내 찜 목록** `GET /api/watches?sort=closeAt&page=&size=&status=&type=` → `data: { items: [WatchItem], page, size, totalCount, collectedAt, counts }` (D-37 2번)
+
+- 요청 `status`(ACTIVE·CLOSED·STOPPED)·`type`(BID·PRE_SPEC): 빈 값·생략은 전체, 다른 값·반복은 400 `INVALID_INPUT` (FR-WATCH-03.9).
+- 응답 `counts`: `{ all, active, closed, stopped }` 탭 건수. `type`만 반영하고 `status`는 반영하지 않으며, 찜이 없으면 모두 0 (FR-WATCH-03.9).
 
 | 필드 | 타입 | 뜻 |
 |---|---|---|
@@ -805,13 +808,14 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 - 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 번호가 숫자가 아님 400 `INVALID_INPUT`, 없는 리뷰 404 `REVIEW_NOT_FOUND`, 남의 리뷰 403 `FORBIDDEN` 「내가 쓴 리뷰만 지울 수 있어요」.
 - 확인 순서: 401 → 탈퇴한 회원 401 → 없는 리뷰 404 → 남의 리뷰 403. 같은 리뷰를 동시에 두 번 지우면 하나는 200, 하나는 404.
 
-### 전체 리뷰 목록 `GET /api/reviews?sort=&page=&size=` (REVIEW-06.1, D-88)
+### 전체 리뷰 목록 `GET /api/reviews?sort=&page=&size=&q=` (REVIEW-06.1·06.3, D-88)
 
 기관 리뷰 탭. 비로그인 공개 (선택 인증, `GET /api/reviews` 그 주소만 열린다). 응답 `data: { items, page, size, totalCount }`. 모든 기관의 리뷰가 나온다.
 
 - 한 줄: `{ reviewId, agencyCode, agencyName, ratingChange, ratingPayment, ratingCommunication, summaryLine, author, mine, createdAt, updatedAt }`. `content`는 내리지 않는다 (전문은 기관 상세의 기관별 목록에서).
 - `summaryLine`: 줄바꿈·탭을 공백 하나로, 이어진 공백을 하나로 줄이고 앞뒤 공백을 뺀 글. 60자(코드포인트, 이모지 1자) 이하면 그대로, 넘으면 앞 60자에서 끝 공백을 빼고 `…`을 붙인다. 전각 공백·NBSP는 바꾸지 않는다.
 - `sort`·`page`·`size`·`author`·`mine`·오류는 「기관별 리뷰 목록」과 같다 (없는 기관 404만 없음). 리뷰가 없으면 200과 빈 `items`.
+- 06.3: `q`는 기관명 검색(앞뒤 공백 전각 포함 제거, 대소문자 무시, 부분 일치, `%`·`_`는 글자 그대로). 비면 거르지 않고 100자(코드포인트) 넘으면 400 `INVALID_INPUT`. `sort=rating_asc`(별점 합 낮은 순)는 이 목록에서만 허용하고 기관별 목록은 계속 400. `totalCount`는 거른 건수.
 - `GET /api/reviews/{reviewId}`(한 건 조회)는 없다. 비로그인이면 401.
 
 ```json

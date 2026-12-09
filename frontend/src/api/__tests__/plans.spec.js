@@ -55,7 +55,7 @@ async function catchError(call) {
   throw new Error('오류가 던져지지 않았다')
 }
 
-// 07 보드 응답 모양 (API 연결 전 목). 공고 찜 카드와 사전규격 찜 카드 하나씩.
+// 07 보드 응답 모양의 가짜 값. 공고 찜 카드와 사전규격 찜 카드 하나씩.
 const BOARD = {
   items: [
     {

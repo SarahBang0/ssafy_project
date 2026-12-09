@@ -244,3 +244,95 @@ describe('#965 챗봇 안내 · 실패', () => {
     expect(wrapper.find('.chat__bubble--ai').exists()).toBe(false)
   })
 })
+
+describe('FR-AI-01.16 준비할 것을 만드는 중일 때 챗봇 안내', () => {
+  const preSpec = { type: 'PRE_SPEC', no: 'P1', title: '사전규격', summary: '' }
+  const busy = () => new ApiError({ code: 'AI_QUESTION_IN_PROGRESS', status: 429 })
+
+  beforeEach(() => {
+    get.mockReset()
+    post.mockReset()
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    wrapper?.unmount()
+    document.body.innerHTML = ''
+    vi.useRealTimers()
+  })
+
+  it('[1] 사전규격에 묻다가 진행 중(429)이면 「준비할 것을 만드는 중입니다…」와 「다시 시도」', async () => {
+    post.mockRejectedValueOnce(busy())
+    await mountWidget()
+    await openWith(preSpec)
+    await submit('준비할 서류가 무엇입니까')
+    await flushPromises()
+
+    const alert = wrapper.find('.chat__failed')
+    expect(alert.text()).toContain('준비할 것을 만드는 중입니다. 끝난 뒤 다시 물어 주십시오')
+    expect(alert.text()).not.toContain('이전 질문의 답변을')
+    expect(alert.find('.chat__retry').exists()).toBe(true)
+  })
+
+  it('[1] 「다시 시도」는 같은 질문을 사전규격으로 다시 보낸다', async () => {
+    post.mockRejectedValueOnce(busy()).mockResolvedValueOnce({ questionId: 7, status: 'PENDING' })
+    get.mockResolvedValue({ status: 'DONE', answer: '제안서입니다', citations: [] })
+    await mountWidget()
+    await openWith(preSpec)
+    await submit('준비할 서류가 무엇입니까')
+    await flushPromises()
+
+    await wrapper.find('.chat__retry').trigger('click')
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+
+    expect(post).toHaveBeenLastCalledWith('/ai/questions', {
+      targetType: 'PRE_SPEC',
+      targetNo: 'P1',
+      question: '준비할 서류가 무엇입니까',
+    })
+    expect(wrapper.find('.chat__failed').exists()).toBe(false)
+    expect(wrapper.find('.chat__bubble--ai').text()).toContain('제안서입니다')
+  })
+
+  it('[2] 공고에 묻다가 진행 중(429)이면 지금 문구 그대로', async () => {
+    post.mockRejectedValueOnce(busy())
+    await mountWidget()
+    await openWith()
+    await submit('질문')
+    await flushPromises()
+
+    expect(wrapper.find('.chat__failed').text()).toContain(
+      '이전 질문의 답변을 아직 만드는 중입니다. 잠시 후 다시 시도해 주십시오',
+    )
+    expect(wrapper.text()).not.toContain('준비할 것을 만드는 중입니다')
+  })
+
+  it('[3] 사전규격이라도 다른 오류는 지금 실패 문구 그대로', async () => {
+    post.mockRejectedValueOnce(new ApiError({ code: 'UNKNOWN_ERROR', status: 500 }))
+    await mountWidget()
+    await openWith(preSpec)
+    await submit('질문')
+    await flushPromises()
+
+    expect(wrapper.find('.chat__failed').text()).toContain(
+      '답변하지 못했습니다. 잠시 후 다시 시도해 주십시오',
+    )
+  })
+
+  it('[3] 답을 기다리는 동안만 입력이 잠기고, 실패 안내 뒤에는 다시 쓸 수 있다', async () => {
+    let reject
+    post.mockReturnValueOnce(new Promise((_, no) => (reject = no)))
+    await mountWidget()
+    await openWith(preSpec)
+    expect(input().attributes('disabled')).toBeUndefined()
+
+    await submit('질문')
+    await flushPromises()
+    expect(input().attributes('disabled')).toBeDefined()
+
+    reject(busy())
+    await flushPromises()
+
+    expect(input().attributes('disabled')).toBeUndefined()
+  })
+})

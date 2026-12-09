@@ -115,4 +115,13 @@ describe('http 응답 인터셉터', () => {
     expect(error.code).toBe('UNKNOWN_ERROR')
     expect(error.status).toBe(502)
   })
+
+  // FR-MYPAGE-01.17: 서버가 message를 주지 않았을 때의 기본 글은 하십시오체 (문장 끝 온점 없음)
+  it('본문에 error가 없으면 message는 「알 수 없는 오류가 발생했습니다」다', async () => {
+    fakeResponse(502, '<html><body>Bad Gateway</body></html>')
+
+    const error = await catchError(http.get('/bids'))
+
+    expect(error.message).toBe('알 수 없는 오류가 발생했습니다')
+  })
 })

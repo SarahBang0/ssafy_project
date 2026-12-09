@@ -220,7 +220,11 @@ const attachments = computed(() =>
         </ul>
       </section>
 
-      <PreSpecChecklist :pre-spec-no="preSpec.preSpecNo" />
+      <PreSpecChecklist
+        :pre-spec-no="preSpec.preSpecNo"
+        :watched="watched"
+        @unwatched="load(preSpec.preSpecNo)"
+      />
 
       <section class="mt-8" aria-label="본공고">
         <UiSectionHead title="본공고" />

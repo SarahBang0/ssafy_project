@@ -1,3 +1,5 @@
+// FR-BOARD-03.4: 요청에 늘 bidNo(관련 공고, 없으면 null)를 담게 되어 기대 본문에 bidNo: null을 더함. 「다른 칸을 섞지 않는다」 확인은 그대로다.
+// FR-BOARD-03.4: 제목과 내용 사이에 「관련 공고」 줄이 생겨 이름 칸 목록 기대값에 넣음 (자리까지 확인한다).
 // FR-BOARD-02.7 (디자인 시안 v2): 커뮤니티 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
@@ -97,7 +99,12 @@ describe('FR-BOARD-01.9 글쓰기 화면', () => {
     await mountPage()
 
     expect(wrapper.findAll('h1').map((h) => h.text())).toEqual(['글쓰기'])
-    expect(wrapper.findAll('label').map((l) => l.text())).toEqual(['* 분류', '* 제목', '* 내용'])
+    expect(wrapper.findAll('label').map((l) => l.text())).toEqual([
+      '* 분류',
+      '* 제목',
+      '관련 공고',
+      '* 내용',
+    ])
     expect(wrapper.find('#post-title').attributes('placeholder')).toBe('제목을 입력해 주십시오')
     expect(wrapper.find('#post-content').element.tagName).toBe('TEXTAREA')
     expect(wrapper.find('#post-content').attributes('placeholder')).toBe('내용을 입력해 주십시오')
@@ -172,7 +179,12 @@ describe('FR-BOARD-01.9 글쓰기 화면', () => {
     await submit()
 
     expect(post).toHaveBeenCalledTimes(1)
-    expect(post).toHaveBeenCalledWith('/posts', { category: 'BID_REVIEW', title, content })
+    expect(post).toHaveBeenCalledWith('/posts', {
+      category: 'BID_REVIEW',
+      title,
+      content,
+      bidNo: null,
+    })
     expect(replace).toHaveBeenCalledWith('/posts/31')
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/posts/31'))
   })
@@ -270,7 +282,8 @@ describe('FR-BOARD-01.9 글쓰기 화면', () => {
     await type('post-title', ' ') // 공백만 쳐도 채운 것이다
     await cancelButton().trigger('click')
     await vi.waitFor(() => expect(isOpen()).toBe(true))
-    expect(dialog().textContent).toContain('쓰던 내용이 사라져요')
+    // FR-MYPAGE-01.17: 하십시오체로 바뀌어 기대 글자를 고침
+    expect(dialog().textContent).toContain('쓰던 내용이 사라집니다')
 
     dialogButton('취소').click()
     await flushPromises()
