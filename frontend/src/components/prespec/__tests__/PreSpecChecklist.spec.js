@@ -469,14 +469,15 @@ describe('FR-PRESPEC-02.13 960 이상 표: 분류 머리줄 · 「구분」 칸 
     expect(boxes()[1].text()).toBe('투입 인력0개')
   })
 
-  it('[1] 머리줄은 묶음 첫 줄의 제목 칸(scope="colgroup")이고 모든 칸을 합친다, 항목 줄이 그 아래 이어진다', async () => {
+  it('[1] 머리줄은 묶음 첫 줄의 묶음 제목 칸(scope="rowgroup")이고 모든 칸을 합친다, 항목 줄이 그 아래 이어진다', async () => {
     get.mockResolvedValue(data)
     await mountChecklist()
 
     const first = bodies()[0].findAll('tr')
     expect(first[0].classes()).toContain('prep__group-row')
     expect(titles()[0].element.tagName).toBe('TH')
-    expect(titles()[0].attributes('scope')).toBe('colgroup')
+    expect(titles()[0].attributes('scope')).toBe('rowgroup')
+    expect(titles()[0].attributes('role')).toBe('rowheader')
     expect(titles()[0].attributes('colspan')).toBe('2')
     expect(first.slice(1).map((tr) => tr.find('.prep__item').text())).toEqual([
       '제안서 — 30쪽 이내',

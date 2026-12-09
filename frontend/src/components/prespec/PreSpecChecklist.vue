@@ -311,12 +311,7 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
           data-testid="prep-group-body"
         >
           <tr role="row" class="prep__group-row">
-            <th
-              scope="colgroup"
-              role="columnheader"
-              :colspan="wideColumns"
-              class="prep__group-title"
-            >
+            <th scope="rowgroup" role="rowheader" :colspan="wideColumns" class="prep__group-title">
               <v-icon
                 :icon="groupIcon(group.name)"
                 size="18"
