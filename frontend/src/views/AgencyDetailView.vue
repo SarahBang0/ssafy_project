@@ -21,6 +21,7 @@ import UiEmpty from '@/components/ui/UiEmpty.vue'
 import UiStatGrid from '@/components/ui/UiStatGrid.vue'
 import UiTabs from '@/components/ui/UiTabs.vue'
 import { useAuthStore } from '@/stores/auth'
+import { formatCollectedAt } from '@/utils/dateText'
 
 const route = useRoute()
 const router = useRouter()
@@ -115,6 +116,10 @@ const stats = computed(() => {
   ]
 })
 
+// FR-REVIEW-01.8: 공고 탭(진행 중 · 최근)의 기준 시각은 서버의 collectedAt(공고 수집 마지막 성공 시각, FR-REVIEW-01.9).
+// 값이 없거나(null) 읽을 수 없으면 그 줄을 숨긴다. 리뷰 탭은 공공데이터가 아니라 보이지 않는다.
+const collectedText = computed(() => formatCollectedAt(agency.value?.collectedAt))
+
 const tabs = computed(() => [
   { key: 'open', label: '진행 중 공고', count: agency.value.openBids.totalCount },
   { key: 'recent', label: '최근 공고', count: agency.value.recentBids.totalCount },
@@ -160,6 +165,13 @@ const tabs = computed(() => [
       <div class="agency-columns">
         <div class="agency-columns__main">
           <UiTabs v-model="tab" :tabs="tabs" label="기관 정보 구분" class="mb-2" />
+          <p
+            v-if="collectedText && tab !== 'review'"
+            class="agency-collected ui-num"
+            data-testid="agency-collected"
+          >
+            {{ collectedText }} · 실시간이 아닙니다
+          </p>
           <section role="tabpanel">
             <AgencyOpenBids v-if="tab === 'open'" :bids="agency.openBids.items" :now="now" />
             <AgencyRecentBids
@@ -198,6 +210,13 @@ const tabs = computed(() => [
   flex-wrap: wrap;
   align-items: center;
   gap: 16px;
+}
+
+.agency-collected {
+  margin: 0 0 8px;
+  font-size: var(--fs-meta);
+  color: var(--sub);
+  text-align: right;
 }
 
 .agency-columns {
