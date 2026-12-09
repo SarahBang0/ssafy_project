@@ -44,6 +44,7 @@ public class SecurityConfig {
                         "/api/bids",
                         "/api/bids/*",
                         "/api/bids/*/changes",
+                        "/api/bids/*/summary",
                         "/api/pre-specs/*",
                         "/api/pre-specs/*/checklist",
                         "/api/companies/*",

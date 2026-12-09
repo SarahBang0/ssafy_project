@@ -38,4 +38,20 @@ public interface ChecklistMapper {
 
   /** 찜에 기본 항목 4개(서류 확인·제안서·가격 결정·투찰)를 넣는다. FR-PLAN-02.5 */
   void insertDefaultItems(@Param("watchId") long watchId);
+
+  /** 그 회사의 공고 찜 id. 없으면 null. 포기한 찜도 찾는다. FR-PLAN-06.2 */
+  Long findWatchIdByBid(@Param("companyId") long companyId, @Param("bidNo") String bidNo);
+
+  /** 그 회사의 사전규격 찜 id. 없으면 null. 포기한 찜도 찾는다. FR-PLAN-06.2 */
+  Long findWatchIdByPreSpec(
+      @Param("companyId") long companyId, @Param("preSpecNo") String preSpecNo);
+
+  /** 찜에 이미 있는 항목 제목들. FR-PLAN-06.2 */
+  List<String> findTitles(@Param("watchId") long watchId);
+
+  /** 그 회사의 찜일 때만 제목들을 맨 뒤부터 차례로 한 문장으로 넣고 넣은 행 수를 돌려준다. FR-PLAN-06.2 */
+  int insertItems(
+      @Param("watchId") long watchId,
+      @Param("companyId") long companyId,
+      @Param("titles") List<String> titles);
 }

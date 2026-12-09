@@ -1,13 +1,16 @@
 package com.ssafy.bidalarm.watch.controller;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.response.ApiResponse;
+import com.ssafy.bidalarm.plan.dto.ChecklistBatchResponse;
 import com.ssafy.bidalarm.watch.dto.WatchAddResponse;
 import com.ssafy.bidalarm.watch.dto.WatchListRequest;
 import com.ssafy.bidalarm.watch.dto.WatchListResponse;
 import com.ssafy.bidalarm.watch.dto.WatchMemoRequest;
 import com.ssafy.bidalarm.watch.dto.WatchMemoResponse;
 import com.ssafy.bidalarm.watch.service.WatchAddResult;
+import com.ssafy.bidalarm.watch.service.WatchChecklistService;
 import com.ssafy.bidalarm.watch.service.WatchListService;
 import com.ssafy.bidalarm.watch.service.WatchService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -101,6 +104,19 @@ public class WatchController {
           + " memo 키가 없거나 문자열이 아니거나 본문이 없어도 400이다. 같은 회사 회원이면 누가 찜했든 바꿀 수 있고,"
           + " 메모만 바뀐다(단계·포기 상태는 그대로). 찜하지 않은 번호는 404 WATCH_NOT_FOUND.";
 
+  private static final String BATCH_EXAMPLE =
+      """
+      {"success": true,
+       "data": {"added": 1, "skipped": 1,
+                "items": [{"itemId": 31, "title": "면허 확인", "done": false, "sortOrder": 5}]},
+       "error": null}
+      """;
+
+  private static final String BATCH_DESCRIPTION =
+      "요청 {\"titles\": [\"…\"]}. 제목마다 앞뒤 공백을 정리하고, 이미 있거나 요청 안에서 겹치는 제목은 건너뛰어(skipped)"
+          + " 나머지만 순서대로 담는다(added, items). titles 키가 없거나 null이거나 배열이 아니거나 본문이 없어도 400이다."
+          + " 확인 순서는 401, 400, 404이고 찜하지 않은 번호(또는 다른 회사 찜)는 404 WATCH_NOT_FOUND다.";
+
   private static final String LIST_EXAMPLE =
       """
       {"success": true,
@@ -137,10 +153,15 @@ public class WatchController {
 
   private final WatchService watchService;
   private final WatchListService watchListService;
+  private final WatchChecklistService watchChecklistService;
 
-  public WatchController(WatchService watchService, WatchListService watchListService) {
+  public WatchController(
+      WatchService watchService,
+      WatchListService watchListService,
+      WatchChecklistService watchChecklistService) {
     this.watchService = watchService;
     this.watchListService = watchListService;
+    this.watchChecklistService = watchChecklistService;
   }
 
   @Operation(
@@ -400,5 +421,93 @@ public class WatchController {
       @PathVariable String preSpecNo,
       @RequestBody WatchMemoRequest request) {
     return ApiResponse.ok(watchService.updatePreSpecMemo(authMember, preSpecNo, request));
+  }
+
+  @Operation(
+      summary = "공고 찜 체크리스트에 항목 여러 개 담기",
+      description = BATCH_DESCRIPTION,
+      responses = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "담음 (모두 건너뛰면 added 0, items 빈 배열)",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "담기", value = BATCH_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "400",
+            description = "titles 칸이 올바르지 않음, 본문 없음, 번호가 비었거나 20자 초과",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "잘못된 입력", value = INVALID_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "401",
+            description = "로그인 안 됨·탈퇴 회원",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "인증 실패", value = UNAUTHORIZED_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "404",
+            description = "찜하지 않은 공고",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "찜 없음", value = WATCH_NOT_FOUND_EXAMPLE)))
+      })
+  @PostMapping("/{bidNo}/checklist")
+  public ApiResponse<ChecklistBatchResponse> addBidChecklist(
+      @AuthenticationPrincipal AuthMember authMember,
+      @PathVariable String bidNo,
+      @RequestBody JsonNode body) {
+    return ApiResponse.ok(watchChecklistService.addToBid(authMember, bidNo, titlesOf(body)));
+  }
+
+  @Operation(
+      summary = "사전규격 찜 체크리스트에 항목 여러 개 담기",
+      description = BATCH_DESCRIPTION,
+      responses = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200",
+            description = "담음 (모두 건너뛰면 added 0, items 빈 배열)",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "담기", value = BATCH_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "400",
+            description = "titles 칸이 올바르지 않음, 본문 없음, 번호가 비었거나 20자 초과",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "잘못된 입력", value = INVALID_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "401",
+            description = "로그인 안 됨·탈퇴 회원",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "인증 실패", value = UNAUTHORIZED_EXAMPLE))),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "404",
+            description = "찜하지 않은 사전규격",
+            content =
+                @Content(
+                    mediaType = "application/json",
+                    examples = @ExampleObject(name = "찜 없음", value = WATCH_NOT_FOUND_EXAMPLE)))
+      })
+  @PostMapping("/pre-specs/{preSpecNo}/checklist")
+  public ApiResponse<ChecklistBatchResponse> addPreSpecChecklist(
+      @AuthenticationPrincipal AuthMember authMember,
+      @PathVariable String preSpecNo,
+      @RequestBody JsonNode body) {
+    return ApiResponse.ok(
+        watchChecklistService.addToPreSpec(authMember, preSpecNo, titlesOf(body)));
+  }
+
+  /** titles 칸만 꺼내 넘긴다. 객체가 아니거나 키가 없으면 null이고 검사는 ChecklistTitleBatch가 한다. */
+  private static JsonNode titlesOf(JsonNode body) {
+    return body != null && body.isObject() ? body.get("titles") : null;
   }
 }
