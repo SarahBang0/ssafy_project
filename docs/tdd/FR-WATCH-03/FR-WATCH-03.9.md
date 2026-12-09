@@ -1,6 +1,6 @@
 # FR-WATCH-03.9 찜 목록 서버 거르기·탭 건수
 
-이슈 #1121 · PR (미정, #1123 위에 쌓음) · 수용 기준 [WATCH.md 「FR-WATCH-03.9」](../../requirements/WATCH.md) · 커밋 Red fda93bdc / Green 3dac5d0e
+이슈 #1121 · PR #1150 (#1123 위에 쌓음) · 수용 기준 [WATCH.md 「FR-WATCH-03.9」](../../requirements/WATCH.md) · 커밋 Red fda93bdc / Green 3dac5d0e
 
 ## 빈틈 질문
 
