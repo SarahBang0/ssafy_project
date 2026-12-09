@@ -21,7 +21,8 @@ const props = defineProps({
   now: { type: Date, default: () => new Date() },
 })
 
-const ROWS = 5
+// FR-BID-01.19 (시안 377:10797): 상위 4개. 요청은 01.18 그대로 size=5 (카드 묶음이 같은 응답을 쓴다)
+const ROWS = 4
 
 const rows = computed(() => props.items.slice(0, ROWS))
 
