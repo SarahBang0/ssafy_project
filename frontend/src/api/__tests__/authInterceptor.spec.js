@@ -191,6 +191,23 @@ describe('installAuthInterceptor', () => {
       },
     )
 
+    // FR-USER-10.8: 구글 세 API도 인증 API다. 잇기의 401은 비밀번호가 틀린 것이라 재발급하지 않는다
+    it.each(['/auth/google', '/auth/google/signup', '/auth/google/link'])(
+      '[FR-USER-10.8] 구글 API %s의 401은 재발급 없이 그대로 실패한다',
+      async (url) => {
+        const calls = fakeServer(() => ({
+          status: 401,
+          body: { success: false, error: { code: 'INVALID_CREDENTIALS', message: '맞지 않아요' } },
+        }))
+
+        const error = await catchError(http.post(url))
+
+        expect(error.code).toBe('INVALID_CREDENTIALS')
+        expect(calls).toHaveLength(1)
+        expect(auth.sessionExpired).toBe(false)
+      },
+    )
+
     it('[5] 요청 3개가 함께 401이면 재발급은 한 번만 하고 셋 다 새 Access로 다시 보내 성공한다', async () => {
       auth.setLogin({ accessToken: 'old-access', member })
       const calls = protectedServer()

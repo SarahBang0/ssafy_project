@@ -2,7 +2,15 @@ import ApiError from './ApiError'
 import { refresh } from './auth'
 
 // 인증 API의 401은 재발급 대상이 아니다 (재발급 자체가 401이어도 반복하지 않는다).
-const AUTH_API_PATHS = ['/auth/login', '/auth/refresh', '/auth/logout']
+// 구글 세 API도 Access 없이 부른다. 잇기의 401은 비밀번호가 틀린 것이지 로그인 만료가 아니다 (USER.md FR-USER-10 프론트 정한 것 10번).
+const AUTH_API_PATHS = [
+  '/auth/login',
+  '/auth/refresh',
+  '/auth/logout',
+  '/auth/google',
+  '/auth/google/signup',
+  '/auth/google/link',
+]
 // 이미 한 번 다시 보낸 요청에 다는 표시. 두 번째 재발급을 막는다.
 const RETRIED = '__authRetried'
 

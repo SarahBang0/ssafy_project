@@ -71,3 +71,27 @@ describe('FR-USER-10.7 로그인 · 가입 화면의 Google 버튼', () => {
     expect(savedRedirect()).toBe(expected)
   })
 })
+
+// FR-USER-10.8 수용 기준 1: 돌아오는 화면이 보낸 google=canceled|failed 안내를 한 번 보이고 주소에서 지운다
+describe('FR-USER-10.8 로그인 화면의 구글 안내', () => {
+  afterEach(() => {
+    wrapper?.unmount()
+    wrapper = undefined
+    document.body.innerHTML = ''
+  })
+
+  it.each([
+    ['canceled', '구글 로그인을 취소했습니다'],
+    ['failed', '구글 로그인에 실패했습니다. 다시 시도해 주십시오'],
+  ])('google=%s → 「%s」, 주소에는 redirect만 남는다', async (kind, text) => {
+    await mountAt(LoginView, `/login?google=${kind}&redirect=/me`)
+    await vi.waitFor(() => expect(wrapper.vm.$route.query).toEqual({ redirect: '/me' }))
+    expect(wrapper.get('[data-testid="login-google-notice"]').text()).toBe(text)
+  })
+
+  it('모르는 값이면 안내 없이 주소에서만 지운다', async () => {
+    await mountAt(LoginView, '/login?google=weird')
+    await vi.waitFor(() => expect(wrapper.vm.$route.query).toEqual({}))
+    expect(wrapper.find('[data-testid="login-google-notice"]').exists()).toBe(false)
+  })
+})
