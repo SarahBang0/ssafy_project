@@ -336,3 +336,170 @@ describe('FR-AI-01.16 준비할 것을 만드는 중일 때 챗봇 안내', () =
     expect(input().attributes('disabled')).toBeUndefined()
   })
 })
+
+describe('FR-AI-01.17 창을 닫아 둔 사이 온 답 알림', () => {
+  beforeEach(() => {
+    get.mockReset()
+    post.mockReset()
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    wrapper?.unmount()
+    document.body.innerHTML = ''
+    vi.useRealTimers()
+  })
+
+  const chatButton = () => wrapper.find('.chat-widget__button')
+  const dot = () => wrapper.find('.chat-widget__dot')
+  const toast = () => wrapper.find('.chat-widget__toast')
+  const status = () => wrapper.find('[data-testid="chat-arrived-status"]')
+  const done = () => ({ status: 'DONE', answer: '제안서입니다', citations: [] })
+  async function askThenClose() {
+    post.mockResolvedValue({ questionId: 3, status: 'PENDING' })
+    await mountWidget()
+    await openWith()
+    await submit('제출 서류가 무엇입니까')
+    await flushPromises()
+    await wrapper.find('.chat__close').trigger('click')
+  }
+  const answer = async () => {
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+  }
+
+  it('[1][2][4] 닫은 사이 답이 오면 점 · 「답변이 도착했습니다」 · 버튼 이름 「새 답변 있음」', async () => {
+    get.mockResolvedValue(done())
+    await askThenClose()
+    expect(dot().exists()).toBe(false)
+    expect(status().text()).toBe('')
+    expect(chatButton().attributes('aria-label')).toBe('AI에게 묻기')
+
+    await answer()
+
+    expect(dot().exists()).toBe(true)
+    expect(dot().attributes('aria-hidden')).toBe('true')
+    expect(status().attributes('role')).toBe('status')
+    expect(toast().text()).toBe('답변이 도착했습니다')
+    expect(chatButton().attributes('aria-label')).toBe('AI에게 묻기, 새 답변 있음')
+  })
+
+  it('[2] 알림은 4초 뒤 사라지고 점은 남는다', async () => {
+    get.mockResolvedValue(done())
+    await askThenClose()
+    await answer()
+
+    await vi.advanceTimersByTimeAsync(3999)
+    expect(toast().exists()).toBe(true)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(toast().exists()).toBe(false)
+    expect(status().exists()).toBe(true)
+    expect(dot().exists()).toBe(true)
+  })
+
+  it('[2] 또 오면 다시 4초다', async () => {
+    get.mockResolvedValue(done())
+    await askThenClose()
+    await answer()
+    await vi.advanceTimersByTimeAsync(3000)
+
+    await openWith()
+    await submit('둘째 질문')
+    await flushPromises()
+    await wrapper.find('.chat__close').trigger('click')
+    await answer()
+    await vi.advanceTimersByTimeAsync(3000)
+
+    expect(toast().exists()).toBe(true)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(toast().exists()).toBe(false)
+  })
+
+  it('[2][3] 알림을 누르면 창이 열리고 점과 알림이 사라진다', async () => {
+    get.mockResolvedValue(done())
+    await askThenClose()
+    await answer()
+
+    await toast().trigger('click')
+
+    expect(useChatStore().open).toBe(true)
+    expect(dot().exists()).toBe(false)
+    expect(toast().exists()).toBe(false)
+    expect(wrapper.find('.chat__bubble--ai').text()).toContain('제안서입니다')
+  })
+
+  it('[3] 버튼으로 열어도 점과 알림이 사라진다', async () => {
+    get.mockResolvedValue(done())
+    await askThenClose()
+    await answer()
+
+    await chatButton().trigger('click')
+
+    expect(dot().exists()).toBe(false)
+    expect(toast().exists()).toBe(false)
+    expect(chatButton().attributes('aria-label')).toBe('AI에게 묻기')
+  })
+
+  it('[3] 「AI와 분석하기」로 열어도 점이 사라진다', async () => {
+    get.mockResolvedValue(done())
+    await askThenClose()
+    await answer()
+
+    await openWith()
+
+    expect(dot().exists()).toBe(false)
+  })
+
+  it('[3] 창이 열려 있을 때 온 답에는 점 · 알림이 없다', async () => {
+    get.mockResolvedValue(done())
+    post.mockResolvedValue({ questionId: 3, status: 'PENDING' })
+    await mountWidget()
+    await openWith()
+    await submit('제출 서류가 무엇입니까')
+    await answer()
+
+    expect(wrapper.find('.chat__bubble--ai').exists()).toBe(true)
+    expect(dot().exists()).toBe(false)
+    expect(toast().exists()).toBe(false)
+  })
+
+  it('[5] 닫은 사이 실패 결과가 와도 점 · 알림이 없다', async () => {
+    get.mockResolvedValue({ status: 'FAILED', errorMessage: '지금 AI를 쓸 수 없어요' })
+    await askThenClose()
+    await answer()
+
+    expect(dot().exists()).toBe(false)
+    expect(toast().exists()).toBe(false)
+  })
+
+  it('[5] 「답변 중지」로 버린 늦은 답에는 점 · 알림이 없다', async () => {
+    get.mockResolvedValue(done())
+    await askThenClose()
+    useChatStore().stop()
+    await answer()
+
+    expect(dot().exists()).toBe(false)
+    expect(toast().exists()).toBe(false)
+  })
+
+  it('[5] 「대화 종료」와 로그아웃은 점을 지운다', async () => {
+    get.mockResolvedValue(done())
+    await askThenClose()
+    await answer()
+    expect(dot().exists()).toBe(true)
+
+    useChatStore().end()
+    await flushPromises()
+    expect(dot().exists()).toBe(false)
+
+    await openWith()
+    await submit('둘째 질문')
+    await flushPromises()
+    await wrapper.find('.chat__close').trigger('click')
+    await answer()
+    expect(dot().exists()).toBe(true)
+
+    useAuthStore().clear()
+    await flushPromises()
+    expect(dot().exists()).toBe(false)
+  })
+})
