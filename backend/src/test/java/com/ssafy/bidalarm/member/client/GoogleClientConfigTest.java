@@ -82,8 +82,11 @@ class GoogleClientConfigTest {
     GoogleClientConfig config = new GoogleClientConfig();
     GoogleClientProperties props =
         config.googleClientProperties(
-            "", "", "http://localhost:5173/auth/google/callback",
-            Duration.ofSeconds(5), Duration.ofSeconds(5));
+            "",
+            "",
+            "http://localhost:5173/auth/google/callback",
+            Duration.ofSeconds(5),
+            Duration.ofSeconds(5));
     GoogleClient googleClient =
         config.googleClient(
             props,
