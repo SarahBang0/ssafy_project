@@ -1,5 +1,5 @@
 # FR-REVIEW-01.10 기관 상세에 최근 1년 공고 수
-이슈 #1156 · PR (미정) · 수용 기준 [REVIEW.md 「FR-REVIEW-01.10」](../../requirements/REVIEW.md) · 커밋 Red (미정) / Green (미정) · 케이스 표 승인 뒤 끝까지 이어서 (03.4와 함께)
+이슈 #1156 · PR (미정) · 수용 기준 [REVIEW.md 「FR-REVIEW-01.10」](../../requirements/REVIEW.md) · 커밋 Red 3bc3b524 / Green 3e16ee74 · 케이스 표 승인 뒤 끝까지 이어서 (03.4와 함께)
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-09)
 | 질문 | 대안 | 고른 것 | 이유 |
@@ -21,3 +21,8 @@
 | 7 | 정상 | 시계 2026-12-09 10:00 KST, 매퍼가 3을 돌려줌 | `getDetail` | 매퍼에 기준 2025-12-09T10:00을 넘기고 `recentYearBidCount` 3 | 서비스 (목) |
 | 8 | 경계 | 시계 2028-02-29 10:00 KST | `getDetail` | 기준 2027-02-28T10:00 | 서비스 (목) |
 | 9 | 정상 | 공고 없는 기관 | `GET /api/agencies/{code}` | `data.recentYearBidCount` = 0 (숫자, 키 있음). 기존 키 목록 검사에 `recentYearBidCount` 더함 | 컨트롤러 |
+
+## 결과 (2026-12-09)
+- 테스트: 새 9개 (`AgencyRecentYearCountTest` 7 · `AgencyServiceRecentYearTest` 2 · `AgencyDetailRecentYearTest` 1, 케이스 5는 취소·빈 공고일 2개). Red에서 6개 실패(건수 0·매퍼 안 부름), 기대 0인 5·6·9는 껍데기로 통과. 기존 `AgencyDetailReviewSummaryTest` 키 목록에 `recentYearBidCount`를 더하고 이름 「여섯 개」→「일곱 개」(수용 4번). 백엔드 전체 3,315 통과 · `spotlessCheck` 통과.
+- 구현: `countRecentYearBids`는 01.3 `agencyLatest` 조각 + `noticed_at >= since`. 서비스가 주입 시계의 지금에서 `minusYears(1)`. `WatchedBidMarker`는 새 칸을 넘기기만(컴파일). 07 명세·Swagger 예시에 한 줄.
+- 리뷰: ✅ 승인, 반려 0, Red 이후 테스트 변경 없음, 리팩터링 제안 없음, 범위 밖 0.
