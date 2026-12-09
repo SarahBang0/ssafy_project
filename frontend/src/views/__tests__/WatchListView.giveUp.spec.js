@@ -155,16 +155,19 @@ describe('WatchListView 포기 되돌리기·보드에서 보기 (FR-PLAN-01.12)
     expect(document.body.querySelector('[role="dialog"].v-overlay--active')).toBeNull()
   })
 
-  it('[2] 성공하면 그 카드만 바뀐다: 포기 칩이 사라지고 「보드: 단계」가 되고 버튼이 「보드에서 보기」가 된다', async () => {
+  // FR-MYPAGE-01.14 (디자이너 검수 2차): 단계 칩은 왼쪽 칸(watch-stage)으로 옮겼고, 줄마다 있던 「보드에서 보기」는 빠졌다
+  it('[2] 성공하면 그 카드만 바뀐다: 포기 칩이 사라지고 「보드: 단계」 칩이 생기고 되돌리기 버튼이 사라진다', async () => {
     vi.mocked(undoGiveUp).mockResolvedValue({ watchId: 1, stage: 'BID', gaveUpAt: null })
     await mountList()
     expect(chipTexts(0)).toEqual(['포기', '보드에서 빠짐'])
+    expect(cards()[0].find('[data-testid="watch-stage"]').exists()).toBe(false)
 
     await press(undoButton(0))
 
-    expect(chipTexts(0)).toEqual(['보드: 투찰'])
+    expect(chipTexts(0)).toEqual([])
+    expect(cards()[0].find('[data-testid="watch-stage"]').text()).toBe('보드: 투찰')
     expect(undoButton(0)).toBeUndefined()
-    expect(buttonIn(cards()[0], '보드에서 보기')).toBeTruthy()
+    expect(buttonIn(cards()[0], '보드에서 보기')).toBeUndefined()
   })
 
   it('[2] 성공해도 목록을 다시 부르지 않고 다른 카드·메모·순서는 그대로다', async () => {
@@ -234,12 +237,13 @@ describe('WatchListView 포기 되돌리기·보드에서 보기 (FR-PLAN-01.12)
     expect(cards()[0].find('[role="alert"]').text()).toBe('찾을 수 없는 찜입니다')
   })
 
-  it('[5] 포기하지 않은 카드의 「보드에서 보기」를 누르면 /plans로 간다 (쿼리 없음)', async () => {
+  // FR-MYPAGE-01.14 (디자이너 검수 2차): 줄마다 있던 보조 버튼 대신 목록 위 작은 글자 링크 하나로 바뀌었다. 가는 곳(/plans, 쿼리 없음)은 같다
+  it('[5] 목록 위 「보드에서 보기 →」 링크 하나를 누르면 /plans로 간다 (쿼리 없음)', async () => {
     await mountList()
 
-    const link = buttonIn(cards()[1], '보드에서 보기')
-    // FR-MYPAGE-01.12 (디자이너 검수): 「보드에서 보기」는 보조 버튼
-    expect(link.classes()).toContain('ui-btn--line')
+    expect(buttonIn(cards()[1], '보드에서 보기')).toBeUndefined()
+    const link = wrapper.find('[data-testid="watch-board-link"]')
+    expect(link.text()).toBe('보드에서 보기 →')
     expect(link.attributes('href')).toBe('/plans')
 
     await link.trigger('click')

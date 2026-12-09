@@ -4,11 +4,15 @@ import { computed } from 'vue'
 import DdayChip from '@/components/DdayChip.vue'
 import UiHeart from '@/components/ui/UiHeart.vue'
 import UiChangedBadge from '@/components/ui/UiChangedBadge.vue'
+import UiChip from '@/components/ui/UiChip.vue'
 import WatchMemoLine from '@/components/watch/WatchMemoLine.vue'
 import { formatDeadline, formatOpinionDeadline } from '@/utils/dateText'
 import { formatPrice } from '@/utils/moneyText'
 
-// FR-MYPAGE-01.8 (확정 시안 C1 · C2): 카드 대신 줄. 왼쪽 D-day, 가운데 단계 칩 · 제목 · 정보 · 메모 · 버튼, 오른쪽 해제 버튼.
+// FR-MYPAGE-01.8 (확정 시안 C1 · C2): 카드 대신 줄.
+// FR-MYPAGE-01.14 (디자이너 검수 2차, 시안 377:5813): 3칸이다. 왼쪽 고정 폭 칸에 D-day와 보드 단계 칩(단계 색),
+// 가운데 상태 칩(취소됨 · 마감 지남 · 포기 · 보드에서 빠짐 · 사전규격에서 넘어옴) · 제목 · 정보 · 메모 · 버튼,
+// 오른쪽 체크리스트 진행 막대(부모가 보드 응답의 checklistDone/Total을 줄 때만)와 해제 하트.
 // FR-WATCH-03.6 찜 카드. 07 WatchItem 하나를 그린다. 확인 창·DELETE·다시 불러오기는 부모(03.8) 몫이고, 카드는 busy·unwatchError만 받아 그린다.
 const props = defineProps({
   item: { type: Object, required: true },
@@ -22,6 +26,8 @@ const props = defineProps({
   readonly: { type: Boolean, default: false },
   // FR-BID-05.7 변경 내역이 있는 공고면 true. 제목 옆에 「변경됨」 배지가 붙는다 (공고만, 사전규격은 늘 false).
   changed: { type: Boolean, default: false },
+  // FR-MYPAGE-01.14 체크리스트 진행 { done, total }. 보드(GET /api/plans)에 있는 찜만 값이 있다(포기한 찜은 없음). null이면 막대 없음
+  checklist: { type: Object, default: null },
 })
 
 const emit = defineEmits(['unwatch', 'memo-saved', 'watch-gone'])
@@ -34,20 +40,27 @@ const STAGE_LABELS = {
   RESULT: '결과',
 }
 
+// 보드 단계 칩 색: 청록이 짙을수록 마감에 가깝다 (시안 「단계 색 범례」). 사전규격은 흰 바탕 테두리
+const STAGE_TONES = {
+  PRE_SPEC: 'line',
+  NOTICE: 'stage-review',
+  PREP: 'stage-prep',
+  BID: 'stage-bid',
+  RESULT: 'stage-result',
+}
+
 const isBid = computed(() => props.item.targetType === 'BID')
 const target = computed(() => (isBid.value ? props.item.bid : props.item.preSpec))
 const gaveUp = computed(() => props.item.gaveUpAt !== null && props.item.gaveUpAt !== undefined)
 
-// 왼쪽 위 칩: 빨간 테두리 취소됨 · 마감 지남 · 포기, 이어서 회색 테두리 보드 단계(포기하면 「보드에서 빠짐」)
+// 제목 위 상태 칩: 빨간 테두리 취소됨 · 마감 지남 · 포기, 포기하면 회색 「보드에서 빠짐」.
+// 보드 단계는 왼쪽 칸 단계 칩으로 옮겼다 (FR-MYPAGE-01.14)
 const chips = computed(() => {
   const list = []
   if (props.item.canceled) list.push({ text: '취소됨', color: 'error' })
   if (props.item.closed) list.push({ text: '마감 지남', color: 'error' })
   if (gaveUp.value) list.push({ text: '포기', color: 'error' })
-  const board = gaveUp.value
-    ? '보드에서 빠짐'
-    : `보드: ${STAGE_LABELS[props.item.stage] ?? props.item.stage}`
-  list.push({ text: board, color: 'grey' })
+  if (gaveUp.value) list.push({ text: '보드에서 빠짐', color: 'grey' })
   // FR-DATA-10 사전규격에서 본공고로 넘어온 찜 (서버가 값을 줄 때만)
   if (props.item.fromPreSpec === true) list.push({ text: '사전규격에서 넘어옴', color: 'grey' })
   return list
@@ -68,20 +81,35 @@ const price = computed(
 const infoLine = computed(() =>
   [target.value.demandAgencyName, deadline.value, price.value].filter(Boolean).join(' · '),
 )
+const stageLabel = computed(() => STAGE_LABELS[props.item.stage] ?? props.item.stage)
+const stageTone = computed(() => STAGE_TONES[props.item.stage] ?? 'line')
+
+// 체크리스트 막대 너비(%)
+const progress = computed(() => {
+  const { done = 0, total = 0 } = props.checklist ?? {}
+  return total > 0 ? Math.round((Math.min(done, total) / total) * 100) : 0
+})
+
 const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : target.value.preSpecNo))
 </script>
 
 <template>
-  <article class="watch-row">
+  <article class="watch-row" :class="{ 'watch-row--readonly': readonly }">
+    <!-- 왼쪽 고정 폭 칸: D-day(사전규격은 「의견 D-n」) + 보드 단계 칩 (FR-MYPAGE-01.14) -->
+    <div class="watch-row__left">
+      <DdayChip
+        v-if="!item.canceled"
+        :close-at="item.closeAt"
+        :now="now"
+        :prefix="isBid ? '' : '의견 '"
+      />
+      <UiChip v-if="!gaveUp" :tone="stageTone" class="watch-row__stage" data-testid="watch-stage"
+        ><span class="d-sr-only">보드: </span>{{ stageLabel }}</UiChip
+      >
+    </div>
+
     <div class="watch-row__main">
-      <!-- D-day(사전규격은 「의견 D-n」)는 제목 바로 위 칩 줄 맨 앞 (디자이너 검수, FR-MYPAGE-01.11) -->
-      <div class="watch-row__chips d-flex flex-wrap align-center ga-1 mb-1">
-        <DdayChip
-          v-if="!item.canceled"
-          :close-at="item.closeAt"
-          :now="now"
-          :prefix="isBid ? '' : '의견 '"
-        />
+      <div v-if="chips.length" class="watch-row__chips d-flex flex-wrap align-center ga-1 mb-1">
         <v-chip
           v-for="chip in chips"
           :key="chip.text"
@@ -132,6 +160,22 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
       </div>
     </div>
 
+    <div v-if="checklist" class="watch-row__progress" data-testid="watch-checklist">
+      <p class="watch-row__progress-text ui-num">
+        체크리스트 {{ checklist.done }}/{{ checklist.total }}
+      </p>
+      <div
+        class="watch-row__bar"
+        role="progressbar"
+        aria-label="체크리스트 진행"
+        :aria-valuenow="checklist.done"
+        aria-valuemin="0"
+        :aria-valuemax="checklist.total"
+      >
+        <span class="watch-row__bar-fill" :style="{ width: `${progress}%` }" />
+      </div>
+    </div>
+
     <div v-if="!readonly" class="watch-row__right">
       <!-- 디자인 시안 v2 C2: 청록 하트. 「찜 해제」는 화면 읽기용 글자로 남긴다 -->
       <UiHeart
@@ -152,15 +196,56 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
 <style scoped>
 .watch-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  /* 왼쪽 칸은 공고 줄(--row-left)보다 조금 넓다: 단계 칩 「사전규격」이 들어가야 한다 (시안 76.8) */
+  grid-template-columns: calc(var(--row-left) + 8px) minmax(0, 1fr) auto auto;
   gap: 16px;
   align-items: center;
-  padding: 18px 8px 18px 0;
+  padding: 18px 8px;
   border-bottom: 1px solid var(--line);
 }
 
-.watch-row__chips:empty {
-  display: none;
+.watch-row--readonly {
+  grid-template-columns: calc(var(--row-left) + 8px) minmax(0, 1fr) auto;
+}
+
+.watch-row__left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.watch-row__stage {
+  white-space: nowrap;
+}
+
+.watch-row__main {
+  min-width: 0;
+}
+
+/* 시안 「체크리스트 2/4」 + 진행 막대 (폭 144) */
+.watch-row__progress {
+  width: 144px;
+}
+
+.watch-row__progress-text {
+  margin-bottom: 4px;
+  color: var(--sub);
+  font-size: var(--fs-meta);
+}
+
+.watch-row__bar {
+  overflow: hidden;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+.watch-row__bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent-strong);
 }
 
 .watch-row__title {
@@ -210,17 +295,25 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
   overflow-wrap: anywhere;
 }
 
-/* 360px: 찜 해제는 아래로 */
+/* 360px: 왼쪽 칸 · 가운데 · 하트는 그대로, 체크리스트 막대는 가운데 칸 아래로 */
 @media (max-width: 599.98px) {
-  .watch-row {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-    padding-inline: 4px;
+  .watch-row,
+  .watch-row--readonly {
+    grid-template-columns: var(--row-left) minmax(0, 1fr) auto;
+    gap: 8px 10px;
+    align-items: start;
+    padding-inline: 0 4px;
+  }
+
+  .watch-row__progress {
+    grid-column: 2;
+    grid-row: 2;
+    width: min(100%, 144px);
   }
 
   .watch-row__right {
-    flex-direction: row;
-    justify-content: flex-end;
+    grid-column: 3;
+    grid-row: 1;
   }
 }
 </style>

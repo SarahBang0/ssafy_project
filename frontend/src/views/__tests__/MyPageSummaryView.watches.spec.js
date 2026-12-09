@@ -124,10 +124,9 @@ describe('FR-MYPAGE-01.2 ② 찜한 공고 [6]', () => {
     await mountWith([watchItem(1, { canceled: true })])
 
     const card = watches().find('.watch-row')
-    expect(card.findAll('[data-testid="watch-chip"]').map((c) => c.text())).toEqual([
-      '취소됨',
-      '보드: 공고',
-    ])
+    // FR-MYPAGE-01.14 (디자이너 검수 2차): 보드 단계 칩은 왼쪽 칸 단계 칩으로 옮겼다 (글자는 같다)
+    expect(card.findAll('[data-testid="watch-chip"]').map((c) => c.text())).toEqual(['취소됨'])
+    expect(card.find('[data-testid="watch-stage"]').text()).toBe('보드: 공고')
     expect(card.find('[data-testid="dday-chip"]').exists()).toBe(false)
   })
 
