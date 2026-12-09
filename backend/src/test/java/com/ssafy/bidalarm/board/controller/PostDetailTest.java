@@ -148,7 +148,15 @@ class PostDetailTest {
     JsonNode data = objectMapper.readTree(body).path("data");
     assertThat(keys(data))
         .containsExactlyInAnyOrder(
-            "postId", "category", "title", "content", "author", "mine", "createdAt", "updatedAt");
+            "postId",
+            "category",
+            "title",
+            "content",
+            "author",
+            "mine",
+            "createdAt",
+            "updatedAt",
+            "bid");
     assertThat(keys(data.path("author")))
         .containsExactlyInAnyOrder("companyId", "companyName", "withdrawn");
     assertThat(data.path("createdAt").asText()).isEqualTo("2026-12-03T10:00:00+09:00");

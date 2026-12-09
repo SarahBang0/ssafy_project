@@ -200,7 +200,15 @@ class PostCreateTest {
       JsonNode created = data(result);
       assertThat(keys(created))
           .containsExactlyInAnyOrder(
-              "postId", "category", "title", "content", "author", "mine", "createdAt", "updatedAt");
+              "postId",
+              "category",
+              "title",
+              "content",
+              "author",
+              "mine",
+              "createdAt",
+              "updatedAt",
+              "bid");
       assertThat(keys(created.path("author")))
           .containsExactlyInAnyOrder("companyId", "companyName", "withdrawn");
       long newId = jdbc.queryForObject("SELECT id FROM post WHERE title = ?", Long.class, title);
