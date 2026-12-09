@@ -107,7 +107,11 @@ const SUN_POWER = 1.6
 const FLESH_GLOW = 0.03
 const PIXEL_RATIO_MAX = 1.5
 const TRANSMISSION_SCALE = 1
-const RIM_TINT = [0.7, 0.74, 0.78] // 껍질 가장자리 유리 빛깔 (poster에서 잰 테두리 색 ÷ 바탕색)
+// 껍질 가장자리 유리 빛깔 (poster에서 잰 테두리 색 ÷ 바탕색 0.7~0.78에서, 지시 15로 잿빛을 덜어 밝게)
+const RIM_TINT = [0.86, 0.88, 0.92]
+// 가장자리 무지갯빛 (지시 15): poster 테두리의 보라 · 파랑 · 노랑 기운을 얇은 막 두께 물결에 따라 비친 빛에 입히는 세기
+const RIM_RAINBOW = 0.22
+const SHELL_THICKNESS = 0.03 // 아주 얇은 벽: 분산(dispersion)이 보일 만큼만, 속살은 거의 부풀지 않는다
 // 글 · 검색창 뒤 옅게 (지시 10-4): 선 · 점은 20%, 빛 덩어리는 20%만 남기고, 묶음 밖 96px에 걸쳐 되살린다
 const GUARD_LINE = 0.2
 const GUARD_GLOW = 0.2
@@ -198,8 +202,8 @@ export async function startHeroScene({
       roughness: 0.03,
       ior: 1.45,
       transmission: 1,
-      thickness: 0, // 얇은 벽: 비친 속살이 굴절로 부풀지 않게 (껍질 두께 0.08은 화면에서 굴절이 거의 안 보인다)
-      dispersion: 0.25,
+      thickness: SHELL_THICKNESS,
+      dispersion: 0.6,
       iridescence: 1,
       iridescenceIOR: 1.33,
       iridescenceThicknessRange: [200, 800],
@@ -937,23 +941,25 @@ function glassShell(material) {
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
-        `#include <common>\nvarying vec3 vHeroLocal;\nconst vec3 RIM_TINT = vec3(${RIM_TINT.join(', ')});`,
+        `#include <common>\nvarying vec3 vHeroLocal;\nconst vec3 RIM_TINT = vec3(${RIM_TINT.join(', ')});\nconst float RIM_RAINBOW = ${RIM_RAINBOW.toFixed(3)};`,
       )
       .replace(
         '#include <lights_physical_fragment>',
         `#include <lights_physical_fragment>
         float heroFacing = 1.0 - abs(dot(normalize(normal), normalize(vViewPosition)));
-        float heroEdge = smoothstep(0.4, 0.62, heroFacing);
+        float heroEdge = smoothstep(0.2, 0.75, heroFacing); // 가운데는 0(하얗게), 가장자리로 갈수록 진하게
         vec3 heroQ = vHeroLocal * 1.4;
         float heroWave = 0.5 + 0.25 * sin(heroQ.x * 2.3 + heroQ.y * 1.7) + 0.25 * sin(heroQ.z * 2.9 - heroQ.y * 2.1);
         material.iridescence *= heroEdge;
-        material.iridescenceThickness = mix(200.0, 800.0, heroWave);`,
+        material.iridescenceThickness = mix(250.0, 650.0, heroWave);`,
       )
       // 가장자리(속살 밖 유리만 지나는 곳)는 비친 빛이 유리 속을 길게 지나며 잿빛 · 푸른빛으로 어두워진다 (poster의 테두리)
       .replace(
         '#include <transmission_fragment>',
         `#include <transmission_fragment>
-        totalDiffuse *= mix(vec3(1.0), RIM_TINT, smoothstep(0.3, 0.85, heroFacing));`,
+        float heroRim = smoothstep(0.3, 0.85, heroFacing);
+        vec3 heroIri = 0.5 + 0.5 * cos(6.2832 * (heroWave * 1.3 + heroFacing * 0.9 + vec3(0.0, 0.33, 0.67)));
+        totalDiffuse *= mix(vec3(1.0), RIM_TINT * mix(vec3(1.0), 0.75 + 0.5 * heroIri, RIM_RAINBOW * 4.0 * heroRim), heroRim);`,
       )
   }
 }
