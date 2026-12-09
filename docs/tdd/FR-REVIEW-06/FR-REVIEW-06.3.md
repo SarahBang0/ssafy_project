@@ -1,6 +1,6 @@
 # FR-REVIEW-06.3 전체 리뷰 목록 기관명 검색·별점 낮은순
 
-이슈 #1151 · PR (미정, #1153 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-06.3」](../../requirements/REVIEW.md) · 커밋 Red 7b03f082 / Green 92caac84
+이슈 #1151 · PR #1154 · 수용 기준 [REVIEW.md 「FR-REVIEW-06.3」](../../requirements/REVIEW.md) · 커밋 Red 7b03f082 / Green 92caac84
 
 ## 빈틈 질문
 
