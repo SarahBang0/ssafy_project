@@ -3,8 +3,8 @@ import { computed, nextTick, reactive, ref, watch } from 'vue'
 
 import BidCard from '@/components/BidCard.vue'
 import BidCardSkeleton from '@/components/BidCardSkeleton.vue'
+import BidRow from '@/components/BidRow.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
-import SectionHeading from '@/components/SectionHeading.vue'
 import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
 import { useChangedBids } from '@/composables/useChangedBids'
 import { useWatchToggle } from '@/composables/useWatchToggle'
@@ -12,6 +12,8 @@ import { formatCollectedAt } from '@/utils/dateText'
 import { watchFailureMessage } from '@/utils/watchMessage'
 
 // FR-BID-01.10 홈 두 구역: 마감 임박(3장씩 넘기기)·오늘 올라온 공고. API 연결·조립은 01.11.
+// FR-BID-01.14 (디자인 시안 v2 F1 377:10612 · 377:10715): 왼쪽 정렬 머리(영문 작은 제목 + 큰 제목), 마감 임박은 ←→ 버튼이 머리 오른쪽·진행 막대가 카드 아래,
+// 오늘 올라온 공고는 줄 목록(BidRow)이다. 시안 왼쪽의 분야 탭은 서버가 분야별 건수를 주지 않아 만들지 않는다.
 // 하트(toggle-watch)는 FR-WATCH-01.7: 이 컴포넌트가 두 구역 카드의 찜 상태·로그인 안내·실패 문구를 함께 가진다.
 const props = defineProps({
   // 07 홈 응답 data. 불러오기 전·실패면 null.
@@ -44,7 +46,7 @@ const todayItems = computed(() => (props.data?.today?.items ?? []).slice(0, MAX_
 const changedBids = useChangedBids(() => [...closingItems.value, ...todayItems.value])
 
 const closingSubtitle = computed(() => {
-  const base = '마감이 가까운 공고부터 보여 드려요'
+  const base = '마감이 가까운 공고부터 보여 드립니다'
   const collected = view.value === 'ready' ? formatCollectedAt(props.data.collectedAt) : null
   return collected ? `${base} · ${collected}` : base
 })
@@ -108,125 +110,118 @@ const progress = computed(() => ((page.value + 1) / pageCount.value) * 100)
   <div class="home-sections">
     <!-- 로딩: 읽기 프로그램에는 한 번만 알리고, 스켈레톤은 감춘다 -->
     <div v-if="view === 'loading'" role="status">
-      <span class="d-sr-only">공고를 불러오는 중이에요</span>
+      <span class="d-sr-only">공고를 불러오는 중입니다</span>
     </div>
 
-    <section class="home-sections__closing bg-white py-12">
-      <v-container>
-        <SectionHeading title="마감 임박 · D-3 이내" :subtitle="closingSubtitle" />
-
-        <v-row v-if="view === 'loading'" aria-hidden="true">
-          <v-col v-for="n in CLOSING_SKELETON_COUNT" :key="n" cols="12" md="4">
-            <BidCardSkeleton />
-          </v-col>
-        </v-row>
-
-        <!-- 알림(role="alert")은 첫 구역만. 두 구역이 함께 실패해도 읽기 프로그램은 한 번만 읽는다 -->
-        <RetryNotice v-else-if="view === 'error'" :retrying="retrying" @retry="emit('retry')" />
-
-        <p
-          v-else-if="closingItems.length === 0"
-          class="home-sections__empty text-body-1 text-medium-emphasis text-center py-8"
+    <section class="home-sections__closing home-sections__band">
+      <div class="home-sections__head">
+        <div class="home-sections__heading">
+          <p class="home-sections__eyebrow" aria-hidden="true">CLOSING SOON</p>
+          <h2 class="home-sections__title">마감 임박 · D-3 이내</h2>
+          <p class="home-sections__sub">{{ closingSubtitle }}</p>
+        </div>
+        <div
+          v-if="view === 'ready' && hasPager"
+          class="home-sections__pager d-flex align-center ga-2"
         >
-          3일 안에 마감되는 공고가 없어요
-        </p>
+          <span class="home-sections__page">{{ pageText }}</span>
+          <v-btn
+            icon="mdi-arrow-left"
+            aria-label="이전 공고"
+            variant="outlined"
+            class="home-sections__nav"
+            :disabled="page === 0"
+            @click="page -= 1"
+          />
+          <v-btn
+            icon="mdi-arrow-right"
+            aria-label="다음 공고"
+            variant="outlined"
+            class="home-sections__nav"
+            :disabled="page === pageCount - 1"
+            @click="page += 1"
+          />
+        </div>
+      </div>
 
-        <template v-else>
-          <v-row justify="center">
-            <v-col v-for="bid in pageItems" :key="bid.bidNoticeNo" cols="12" md="4">
-              <BidCard
-                :bid="bid"
-                :changed="changedBids.has(bid.bidNoticeNo)"
-                :watched="watchToggle.isWatched(bid.bidNoticeNo, bid.watched)"
-                :watch-busy="watchToggle.isPending(bid.bidNoticeNo)"
-                :watch-message="failureOf(bid, 'closing')"
-                @toggle-watch="onToggleWatch(bid, 'closing')"
-              />
-            </v-col>
-          </v-row>
+      <v-row v-if="view === 'loading'" aria-hidden="true">
+        <v-col v-for="n in CLOSING_SKELETON_COUNT" :key="n" cols="12" md="4">
+          <BidCardSkeleton />
+        </v-col>
+      </v-row>
 
-          <div
-            v-if="hasPager"
-            class="home-sections__pager d-flex align-center justify-center ga-3 mt-4"
-          >
-            <v-btn
-              icon="mdi-chevron-left"
-              aria-label="이전 공고"
-              variant="outlined"
-              density="comfortable"
-              :disabled="page === 0"
-              @click="page -= 1"
-            />
-            <v-btn
-              icon="mdi-chevron-right"
-              aria-label="다음 공고"
-              variant="flat"
-              color="grey-darken-4"
-              density="comfortable"
-              :disabled="page === pageCount - 1"
-              @click="page += 1"
-            />
-            <span class="home-sections__page text-body-2 text-no-wrap">{{ pageText }}</span>
-            <!-- 막대 폭은 이 시트가 고정한다 (v-progress-linear는 자기 폭이 100%라 max-width가 먹지 않는다) -->
-            <v-sheet width="80" color="transparent" class="flex-shrink-0">
-              <v-progress-linear
-                class="home-sections__progress"
-                aria-hidden="true"
-                :model-value="progress"
-                color="grey-darken-4"
-                bg-color="grey-lighten-2"
-                bg-opacity="1"
-                rounded
-              />
-            </v-sheet>
-          </div>
-        </template>
-      </v-container>
-    </section>
+      <!-- 알림(role="alert")은 첫 구역만. 두 구역이 함께 실패해도 읽기 프로그램은 한 번만 읽는다 -->
+      <RetryNotice v-else-if="view === 'error'" :retrying="retrying" @retry="emit('retry')" />
 
-    <section class="home-sections__today bg-grey-lighten-4 py-12">
-      <v-container>
-        <SectionHeading :title="todayTitle" subtitle="오늘 나라장터에 올라온 용역 공고예요" />
+      <p v-else-if="closingItems.length === 0" class="home-sections__empty">
+        3일 안에 마감되는 공고가 없습니다
+      </p>
 
-        <v-row v-if="view === 'loading'" aria-hidden="true">
-          <v-col v-for="n in TODAY_SKELETON_COUNT" :key="n" cols="12" md="4">
-            <BidCardSkeleton />
-          </v-col>
-        </v-row>
-
-        <RetryNotice
-          v-else-if="view === 'error'"
-          :retrying="retrying"
-          :announce="false"
-          @retry="emit('retry')"
-        />
-
-        <p
-          v-else-if="todayItems.length === 0"
-          class="home-sections__empty text-body-1 text-medium-emphasis text-center py-8"
-        >
-          오늘 올라온 공고가 아직 없어요
-        </p>
-
-        <v-row v-else>
-          <v-col v-for="bid in todayItems" :key="bid.bidNoticeNo" cols="12" md="4">
+      <template v-else>
+        <v-row justify="center" class="home-sections__cards">
+          <v-col v-for="bid in pageItems" :key="bid.bidNoticeNo" cols="12" md="4">
             <BidCard
               :bid="bid"
               :changed="changedBids.has(bid.bidNoticeNo)"
               :watched="watchToggle.isWatched(bid.bidNoticeNo, bid.watched)"
               :watch-busy="watchToggle.isPending(bid.bidNoticeNo)"
-              :watch-message="failureOf(bid, 'today')"
-              @toggle-watch="onToggleWatch(bid, 'today')"
+              :watch-message="failureOf(bid, 'closing')"
+              @toggle-watch="onToggleWatch(bid, 'closing')"
             />
           </v-col>
         </v-row>
 
-        <div class="text-center mt-6">
-          <v-btn to="/bids" variant="outlined" rounded="pill" color="grey-darken-4">
-            전체 공고 보기 →
-          </v-btn>
+        <!-- 진행 막대: 본문 폭 전체 줄 위에 지금 쪽만큼 진하게 -->
+        <div v-if="hasPager" class="home-sections__progress" aria-hidden="true">
+          <span :style="{ width: `${progress}%` }" />
         </div>
-      </v-container>
+      </template>
+    </section>
+
+    <section class="home-sections__today home-sections__band">
+      <div class="home-sections__head">
+        <div class="home-sections__heading">
+          <p class="home-sections__eyebrow" aria-hidden="true">TODAY</p>
+          <h2 class="home-sections__title">{{ todayTitle }}</h2>
+          <p class="home-sections__sub">오늘 나라장터에 올라온 용역 공고입니다</p>
+        </div>
+        <router-link to="/bids" class="home-sections__all">전체 공고 보기 →</router-link>
+      </div>
+
+      <div v-if="view === 'loading'" class="home-sections__list" aria-hidden="true">
+        <v-skeleton-loader
+          v-for="n in TODAY_SKELETON_COUNT"
+          :key="n"
+          boilerplate
+          type="list-item-two-line"
+          color="transparent"
+          class="bid-card-skeleton home-sections__row-skeleton"
+        />
+      </div>
+
+      <RetryNotice
+        v-else-if="view === 'error'"
+        :retrying="retrying"
+        :announce="false"
+        @retry="emit('retry')"
+      />
+
+      <p v-else-if="todayItems.length === 0" class="home-sections__empty">
+        오늘 올라온 공고가 아직 없습니다
+      </p>
+
+      <div v-else class="home-sections__list">
+        <BidRow
+          v-for="bid in todayItems"
+          :key="bid.bidNoticeNo"
+          :bid="bid"
+          :changed="changedBids.has(bid.bidNoticeNo)"
+          :watched="watchToggle.isWatched(bid.bidNoticeNo, bid.watched)"
+          :watch-busy="watchToggle.isPending(bid.bidNoticeNo)"
+          :watch-message="failureOf(bid, 'today')"
+          @toggle-watch="onToggleWatch(bid, 'today')"
+        />
+      </div>
     </section>
 
     <WatchLoginDialog v-if="loginMounted" v-model="loginOpen" />
@@ -236,5 +231,149 @@ const progress = computed(() => ((page.value + 1) / pageCount.value) * 100)
 <style scoped>
 .home-sections {
   min-width: 0;
+}
+
+.home-sections__band {
+  padding: 120px var(--page-pad);
+}
+
+.home-sections__closing {
+  background:
+    radial-gradient(60% 50% at 0% 0%, var(--accent-soft), transparent 70%),
+    radial-gradient(50% 50% at 100% 100%, var(--accent-soft), transparent 70%), var(--page-bg);
+}
+
+.home-sections__today {
+  background: var(--white);
+}
+
+.home-sections__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 24px;
+  margin-bottom: 48px;
+}
+
+.home-sections__heading {
+  min-width: 0;
+}
+
+.home-sections__eyebrow {
+  margin-bottom: 12px;
+  color: var(--accent-strong);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.home-sections__title {
+  color: var(--ink);
+  font-size: var(--fs-display);
+  font-weight: 700;
+  line-height: 1.24;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.home-sections__sub {
+  margin-top: 8px;
+  color: var(--sub);
+  font-size: var(--fs-small);
+  overflow-wrap: anywhere;
+}
+
+.home-sections__page {
+  margin-right: 8px;
+  color: var(--sub);
+  font-size: var(--fs-meta);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.home-sections__nav.v-btn {
+  width: var(--ctl-h);
+  height: var(--ctl-h);
+  border-color: var(--border);
+  background: var(--white);
+  color: var(--ink);
+}
+
+/* 마감 임박 카드: 시안 F1 흰 카드 · 그림자 · 테두리 없음 */
+.home-sections__cards :deep(.bid-card) {
+  height: 100%;
+  padding: 30px !important;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+}
+
+.home-sections__progress {
+  position: relative;
+  height: 2px;
+  margin-top: 40px;
+  background: var(--line);
+}
+
+.home-sections__progress span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--ink);
+  transition: width 0.4s ease;
+}
+
+.home-sections__all {
+  color: var(--ink);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.home-sections__all:hover {
+  text-decoration: underline;
+}
+
+.home-sections__list {
+  border-top: 2px solid var(--ink);
+}
+
+.home-sections__row-skeleton {
+  border-bottom: 1px solid var(--line);
+}
+
+.home-sections__empty {
+  padding: 32px 0;
+  color: var(--sub);
+  font-size: var(--fs-body);
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-sections__progress span {
+    transition: none;
+  }
+}
+
+@media (max-width: 1439.98px) {
+  .home-sections__band {
+    padding-block: 88px;
+  }
+}
+
+@media (max-width: 599.98px) {
+  .home-sections__band {
+    padding-block: 56px;
+  }
+
+  .home-sections__head {
+    margin-bottom: 28px;
+  }
+
+  .home-sections__cards :deep(.bid-card) {
+    padding: 20px !important;
+  }
 }
 </style>

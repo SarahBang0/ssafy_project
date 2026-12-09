@@ -50,7 +50,8 @@ async function mountHome() {
 }
 
 const hasMain = (w) => w.find('[data-testid="home-main"]').exists()
-const hasHeroTitle = (w) => w.text().includes('오늘 올라온 공공입찰 공고를 한눈에')
+// FR-BID-01.14 (디자인 시안 v2 F1): 비로그인 첫 영역 제목이 「우리 회사에 맞는 / 공공입찰 공고, / 찰떡같이 알려 드립니다」로 바뀜
+const hasHeroTitle = (w) => w.text().includes('찰떡같이 알려 드립니다')
 const hasSections = (w) =>
   w.find('.home-sections__closing').exists() && w.find('.home-sections__today').exists()
 
@@ -62,6 +63,8 @@ describe('HomeView 로그인 메인 (FR-BID-01.12)', () => {
     expect(hasMain(w)).toBe(true)
     expect(hasHeroTitle(w)).toBe(false)
     expect(hasSections(w)).toBe(true)
+    // FR-BID-01.14: 서비스 소개 · 가입 띠는 비로그인 홈에만 있다
+    expect(w.find('.home-intro').exists()).toBe(false)
   })
 
   it('[3] 비로그인은 지금 홈 첫 영역 그대로이고 로그인 메인이 없다', async () => {
@@ -70,6 +73,7 @@ describe('HomeView 로그인 메인 (FR-BID-01.12)', () => {
     expect(hasMain(w)).toBe(false)
     expect(hasHeroTitle(w)).toBe(true)
     expect(hasSections(w)).toBe(true)
+    expect(w.find('.home-intro').exists()).toBe(true)
   })
 
   it('[3] 로그아웃하면 그 자리에서 비로그인 첫 영역으로 바뀐다', async () => {

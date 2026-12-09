@@ -3,6 +3,7 @@ import { onMounted, ref, watch } from 'vue'
 
 import { getHome } from '@/api/home'
 import HomeHero from '@/components/HomeHero.vue'
+import HomeIntro from '@/components/home/HomeIntro.vue'
 import HomeMain from '@/components/home/HomeMain.vue'
 import HomeSections from '@/components/HomeSections.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -55,4 +56,6 @@ watch(
   <HomeMain v-if="auth.isLoggedIn" />
   <HomeHero v-else :collected-at="data?.collectedAt" :today-count="data?.today.totalCount" />
   <HomeSections :data="data" :status="status" :retrying="retrying" @retry="retry" />
+  <!-- FR-BID-01.14: 비로그인 홈 아래 서비스 소개 · 가입 띠 -->
+  <HomeIntro v-if="!auth.isLoggedIn" />
 </template>

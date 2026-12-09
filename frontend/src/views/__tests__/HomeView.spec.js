@@ -93,6 +93,8 @@ async function mountHome() {
 const closing = (w) => w.find('.home-sections__closing')
 const today = (w) => w.find('.home-sections__today')
 const titlesIn = (section) => section.findAll('h3').map((h) => h.text())
+// FR-BID-01.14 (디자인 시안 v2 F1): 비로그인 홈 아래 서비스 소개 세 칸에 h3가 생겨, 공고 카드 제목은 두 구역 안에서 센다
+const cardTitles = (w) => w.find('.home-sections').findAll('h3')
 const rangeTitles = (from, to) =>
   Array.from({ length: to - from + 1 }, (_, i) => `테스트 공고 ${from + i}`)
 const retryButtons = (w) => w.findAll('button').filter((b) => b.text() === RETRY_TEXT)
@@ -110,7 +112,7 @@ describe('HomeView (FR-BID-01.11)', () => {
 
     expect(getHome).toHaveBeenCalledTimes(1)
     expect(w.findAll('.bid-card-skeleton')).toHaveLength(9)
-    expect(w.findAll('h3')).toHaveLength(0)
+    expect(cardTitles(w)).toHaveLength(0)
     expect(pill(w)).toBeNull()
 
     pending.resolve(homeData())
@@ -130,9 +132,9 @@ describe('HomeView (FR-BID-01.11)', () => {
 
     expect(getHome).toHaveBeenCalledTimes(1)
     expect(pill(w)).toBe('오늘 올라온 공고 0건')
-    expect(closing(w).text()).toContain('3일 안에 마감되는 공고가 없어요')
-    expect(today(w).text()).toContain('오늘 올라온 공고가 아직 없어요')
-    expect(w.findAll('h3')).toHaveLength(0)
+    expect(closing(w).text()).toContain('3일 안에 마감되는 공고가 없습니다')
+    expect(today(w).text()).toContain('오늘 올라온 공고가 아직 없습니다')
+    expect(cardTitles(w)).toHaveLength(0)
     expect(w.text()).not.toContain(ERROR_TEXT)
   })
 
@@ -153,7 +155,7 @@ describe('HomeView (FR-BID-01.11)', () => {
       }
       expect(pill(w)).toBeNull()
       expect(w.find('.bid-card-skeleton').exists()).toBe(false)
-      expect(w.findAll('h3')).toHaveLength(0)
+      expect(cardTitles(w)).toHaveLength(0)
     },
   )
 
@@ -219,7 +221,7 @@ describe('HomeView (FR-BID-01.11)', () => {
     const buttons = retryButtons(w)
     expect(buttons).toHaveLength(2)
     for (const b of buttons) expect(b.attributes('disabled')).toBeUndefined()
-    expect(w.findAll('h3')).toHaveLength(0)
+    expect(cardTitles(w)).toHaveLength(0)
     expect(pill(w)).toBeNull()
   })
 
