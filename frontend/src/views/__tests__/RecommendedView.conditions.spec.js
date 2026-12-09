@@ -69,7 +69,9 @@ const url = () => router.currentRoute.value.fullPath
 const bar = () => wrapper.findComponent(ConditionsBar)
 // 맞춤 화면이 부른 것만 센다. 로그인 회원의 /는 로그인 메인이라 할 일 카드가 size=1로 건수만 부른다 (FR-BID-01.13, D-93).
 // FR-BID-01.15 (디자인 시안 v2 F2): 로그인 메인 오른쪽 카드 묶음도 size=3으로 앞 3건을 부른다
-const HOME_SIZES = [1, 3]
+// FR-BID-01.18 (디자이너 검수 2차): 로그인 메인은 이제 size=5로 한 번만 부른다 (할 일 숫자는 보드로 세고, 2구역이 상위 5건).
+// 홈이 부르는 크기만 바뀌었고 맞춤 화면 호출을 세는 기대값은 그대로다
+const HOME_SIZES = [5]
 const bidCalls = () =>
   vi
     .mocked(getRecommendedBids)

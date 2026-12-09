@@ -59,11 +59,11 @@ watch(
 </script>
 
 <template>
-  <HomeMain v-if="auth.isLoggedIn" />
+  <HomeMain v-if="auth.isLoggedIn" :today-count="data?.today.totalCount ?? null" />
   <HomeHero v-else :collected-at="data?.collectedAt" :today-count="data?.today.totalCount" />
   <HomeSections :data="data" :status="status" :retrying="retrying" @retry="retry" />
-  <!-- FR-BID-01.14: 비로그인 홈 아래 서비스 소개 · 가입 띠 -->
-  <HomeIntro v-if="!auth.isLoggedIn" />
+  <!-- FR-BID-01.14: 홈 아래 서비스 소개 · 가입 띠. FR-BID-01.18: 로그인 메인도 같은 소개를 두고 가입 띠만 뺀다 -->
+  <HomeIntro :cta="!auth.isLoggedIn" />
 </template>
 
 <style>

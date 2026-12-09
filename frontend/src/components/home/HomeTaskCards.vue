@@ -1,59 +1,63 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed } from 'vue'
 
-import { getBoard } from '@/api/plans'
-import { getRecommendedBids } from '@/api/recommended'
+import { formatDday } from '@/utils/dateText'
 
-// FR-BID-01.13 로그인 메인 「무엇을 하시겠습니까?」 할 일 카드 4개.
-// 숫자는 카드마다 따로 한 번 부른다(캐시 없음). 부르는 동안·실패하면 그 카드는 기본 설명이고 다른 곳은 그대로다.
-// 「새 맞춤 공고 수」·「새 댓글 수」는 API가 없어 넣지 않는다 (BID.md 프론트 정한 것 3번).
-const recommendedCount = ref(null)
-const board = ref(null)
-
-async function loadRecommended() {
-  try {
-    const page = await getRecommendedBids({ size: 1 })
-    recommendedCount.value = Number.isFinite(page?.totalCount) ? page.totalCount : null
-  } catch {
-    recommendedCount.value = null
-  }
-}
-
-async function loadBoard() {
-  try {
-    const result = await getBoard()
-    board.value = Array.isArray(result?.items) ? result.items : null
-  } catch {
-    board.value = null
-  }
-}
-
-onMounted(() => {
-  loadRecommended()
-  loadBoard()
+// FR-BID-01.13 로그인 메인 할 일 카드.
+// FR-BID-01.18 (디자이너 검수 2차, 시안 377:11012): 검색창 폭 한 줄에 4칸. 숫자 + 오른쪽 위 청록 아이콘, 첫 칸만 연한 청록.
+// 숫자는 정확히 셀 수 있는 것만 보드(GET /api/plans, 포기한 카드는 서버가 뺌)로 센다:
+//   마감 임박 = 마감 전 · 취소 아님이고 D-3 이내(D-day 포함), 준비 중 = 「준비」 칸, 체크리스트 = 완료/전체 합.
+// 「새 댓글」은 셀 API가 없어 같은 모양의 커뮤니티 바로가기다. 보드를 부르는 중 · 실패면 숫자 대신 화살표다.
+// 보드는 HomeMain이 한 번 불러 넘긴다 (2구역 「찜 진행 중」과 같은 응답).
+const props = defineProps({
+  // 보드 카드 목록. null이면 부르는 중이거나 실패
+  board: { type: Array, default: null },
+  now: { type: Date, default: () => new Date() },
 })
 
-const boardText = computed(() => {
-  if (!board.value) return '찜한 공고의 준비 단계'
-  const done = board.value.reduce((sum, card) => sum + (card.checklistDone ?? 0), 0)
-  const total = board.value.reduce((sum, card) => sum + (card.checklistTotal ?? 0), 0)
-  const progress = `진행 중 ${board.value.length}건`
-  return total > 0 ? `${progress} · 체크리스트 ${done}/${total}` : progress
+const CLOSING_DAYS = 3
+
+function isClosingSoon(card) {
+  if (card.closed || card.canceled) return false
+  const dday = formatDday(card.closeAt, props.now)
+  if (!dday || dday === '마감') return false
+  return dday === 'D-day' || Number(dday.slice(2)) <= CLOSING_DAYS
+}
+
+const counts = computed(() => {
+  if (!props.board) return null
+  const done = props.board.reduce((sum, card) => sum + (card.checklistDone ?? 0), 0)
+  const total = props.board.reduce((sum, card) => sum + (card.checklistTotal ?? 0), 0)
+  return {
+    closing: String(props.board.filter(isClosingSoon).length),
+    prep: String(props.board.filter((card) => card.stage === 'PREP').length),
+    checklist: `${done}/${total}`,
+  }
 })
 
 const cards = computed(() => [
   {
-    key: 'recommended',
-    title: '맞춤 공고 보기',
-    to: '/recommended',
-    text:
-      recommendedCount.value === null
-        ? '우리 회사 조건에 맞는 공고'
-        : `맞춤 공고 ${recommendedCount.value}건`,
+    key: 'closing',
+    title: '마감 임박',
+    to: '/plans',
+    icon: 'mdi-clock-outline',
+    value: counts.value?.closing,
   },
-  { key: 'plans', title: '입찰 진행 보드', to: '/plans', text: boardText.value },
-  { key: 'community', title: '커뮤니티 · 기관 리뷰', to: '/posts', text: '게시판 · 기관 리뷰' },
-  { key: 'company', title: '우리 회사', to: '/company', text: '회사 프로필 · 맞춤 조건' },
+  {
+    key: 'prep',
+    title: '준비 중',
+    to: '/plans',
+    icon: 'mdi-file-document-outline',
+    value: counts.value?.prep,
+  },
+  {
+    key: 'checklist',
+    title: '체크리스트',
+    to: '/plans',
+    icon: 'mdi-checkbox-marked-outline',
+    value: counts.value?.checklist,
+  },
+  { key: 'community', title: '커뮤니티', to: '/posts', icon: 'mdi-message-outline', value: null },
 ])
 </script>
 
@@ -64,11 +68,16 @@ const cards = computed(() => [
     <ul class="home-tasks__list">
       <li v-for="card in cards" :key="card.key">
         <router-link :to="card.to" class="home-tasks__card" :data-testid="`home-task-${card.key}`">
-          <span class="home-tasks__text">
-            <span class="home-tasks__name">{{ card.title }}</span>
-            <span class="home-tasks__desc">{{ card.text }}</span>
-          </span>
-          <v-icon icon="mdi-chevron-right" size="20" aria-hidden="true" />
+          <span v-if="card.value != null" class="home-tasks__num ui-num">{{ card.value }}</span>
+          <v-icon
+            v-else
+            icon="mdi-arrow-right"
+            size="28"
+            class="home-tasks__go"
+            aria-hidden="true"
+          />
+          <span class="home-tasks__name">{{ card.title }}</span>
+          <v-icon :icon="card.icon" size="22" class="home-tasks__icon" aria-hidden="true" />
         </router-link>
       </li>
     </ul>
@@ -78,7 +87,7 @@ const cards = computed(() => [
 <style scoped>
 .home-tasks__list {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
   max-width: 624px;
   margin: 0;
@@ -86,15 +95,17 @@ const cards = computed(() => [
   list-style: none;
 }
 
-/* 시안 F2 「내 할 일 요약 · 안 A」: 흰 카드 · 옅은 테두리, 첫 카드는 청록 테두리 · 옅은 청록 바탕 */
+/* 시안 F2 「내 할 일 요약 · 안 A」: 흰 카드 · 옅은 테두리, 첫 칸은 청록 테두리 · 옅은 청록 바탕.
+   숫자(크게) 아래 이름, 오른쪽 위 청록 아이콘 */
 .home-tasks__card {
+  position: relative;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 4px;
   height: 100%;
-  min-height: 72px;
-  padding: 16px 18px;
+  min-height: 118px;
+  padding: 18px 20px;
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--white);
@@ -113,38 +124,47 @@ const cards = computed(() => [
   border-color: var(--accent-strong);
 }
 
-.home-tasks__text {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
+.home-tasks__num {
+  font-size: var(--fs-band-title);
+  font-weight: 700;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-tasks__go {
+  color: var(--ink);
 }
 
 .home-tasks__name {
-  font-size: var(--fs-card-title);
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-
-.home-tasks__desc {
   color: var(--sub);
-  font-size: var(--fs-meta);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  word-break: keep-all;
   overflow-wrap: anywhere;
 }
 
-/* 360도 2열 2줄 (디자이너 검수 FR-USER-03.17). 좁으니 안쪽 여백을 줄이고 낱말 중간에서 끊지 않는다 */
+.home-tasks__icon {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  color: var(--accent);
+}
+
+/* 360은 2열 2줄. 좁으니 안쪽 여백을 줄인다 */
 @media (max-width: 599.98px) {
   .home-tasks__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
 
   .home-tasks__card {
-    padding: 12px;
+    min-height: 92px;
+    padding: 14px;
   }
 
-  .home-tasks__name,
-  .home-tasks__desc {
-    word-break: keep-all;
+  .home-tasks__icon {
+    top: 12px;
+    right: 12px;
   }
 }
 </style>

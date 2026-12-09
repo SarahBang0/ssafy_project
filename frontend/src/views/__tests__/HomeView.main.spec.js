@@ -63,8 +63,10 @@ describe('HomeView 로그인 메인 (FR-BID-01.12)', () => {
     expect(hasMain(w)).toBe(true)
     expect(hasHeroTitle(w)).toBe(false)
     expect(hasSections(w)).toBe(true)
-    // FR-BID-01.14: 서비스 소개 · 가입 띠는 비로그인 홈에만 있다
-    expect(w.find('.home-intro').exists()).toBe(false)
+    // FR-BID-01.14: 가입 띠는 비로그인 홈에만 있다.
+    // FR-BID-01.18 (디자이너 검수 2차): 로그인 메인 3구역도 같은 서비스 소개를 둔다 (지시로 바뀜). 가입 띠만 없다
+    expect(w.find('.home-intro').exists()).toBe(true)
+    expect(w.find('.home-intro__cta').exists()).toBe(false)
   })
 
   it('[3] 비로그인은 지금 홈 첫 영역 그대로이고 로그인 메인이 없다', async () => {
@@ -74,6 +76,7 @@ describe('HomeView 로그인 메인 (FR-BID-01.12)', () => {
     expect(hasHeroTitle(w)).toBe(true)
     expect(hasSections(w)).toBe(true)
     expect(w.find('.home-intro').exists()).toBe(true)
+    expect(w.find('.home-intro__cta').exists()).toBe(true)
   })
 
   it('[3] 로그아웃하면 그 자리에서 비로그인 첫 영역으로 바뀐다', async () => {
