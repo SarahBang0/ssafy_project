@@ -130,7 +130,7 @@ function onMemoSaved(value) {
   memo.value = value
 }
 
-// 메모 저장이 404 WATCH_NOT_FOUND: 상세를 다시 불러 서버 값을 따른다
+// 메모 저장 · 체크리스트 담기(FR-PLAN-06.5)가 404 WATCH_NOT_FOUND: 상세를 다시 불러 서버 값을 따른다
 function onMemoUnwatched() {
   load(route.params.bidNo)
 }
@@ -167,7 +167,12 @@ function onMemoUnwatched() {
       <BidDetailInfo :bid="bid" class="mt-6" />
     </div>
     <!-- FR-BID-06 자격 검사 · FR-BID-03.14 판정 상자 오른쪽에 3줄 요약 (없으면 숨는다) -->
-    <BidQualification :bid-no="bid.bidNoticeNo" class="mt-8">
+    <BidQualification
+      :bid-no="bid.bidNoticeNo"
+      :watched="watched"
+      class="mt-8"
+      @unwatched="onMemoUnwatched"
+    >
       <template #aside>
         <BidAiSummary :bid-no="bid.bidNoticeNo" />
       </template>
