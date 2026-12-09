@@ -126,4 +126,16 @@ class BidNoticeMapperTest {
     assertThat(mapper.findLatestByBidNo("")).isEmpty();
     assertThat(mapper.findLatestByBidNo("  ")).isEmpty();
   }
+
+  @Test
+  void 차수가_여러_개면_최신_차수_행의_공고일시를_돌려준다() {
+    fixture.insertTimed(A, "000", "ACTIVE", "2026-12-01 10:00:00", null);
+    fixture.insertTimed(A, "001", "ACTIVE", "2026-12-05 14:00:00", null);
+
+    Optional<BidNotice> result = mapper.findLatestByBidNo(A);
+
+    assertThat(result).isPresent();
+    assertThat(result.get().getBidOrd()).isEqualTo("001");
+    assertThat(result.get().getNoticedAt()).isEqualTo(LocalDateTime.of(2026, 12, 5, 14, 0, 0));
+  }
 }
