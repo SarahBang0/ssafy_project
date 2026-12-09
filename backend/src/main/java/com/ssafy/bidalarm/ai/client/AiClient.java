@@ -35,10 +35,7 @@ public class AiClient {
   }
 
   public AiAnswer ask(String targetType, String targetNo, String question) {
-    if (isBlank(properties.baseUrl()) || isBlank(properties.internalKey())) {
-      log.warn("AI 서버 설정이 비어 있어요");
-      throw new AiCallException(AiErrorCode.AI_UNAVAILABLE);
-    }
+    requireSettings();
     Response response = send(targetType, targetNo, question);
     int status = response.status();
     if (status / 100 == 2) {
@@ -49,10 +46,7 @@ public class AiClient {
 
   /** FR-PRESPEC-02.5: POST /checklist. */
   public AiChecklist checklist(String preSpecNo) {
-    if (isBlank(properties.baseUrl()) || isBlank(properties.internalKey())) {
-      log.warn("AI 서버 설정이 비어 있어요");
-      throw new AiCallException(AiErrorCode.AI_UNAVAILABLE);
-    }
+    requireSettings();
     Response response = post("/checklist", Map.of("preSpecNo", preSpecNo));
     int status = response.status();
     if (status / 100 == 2) {
@@ -64,10 +58,7 @@ public class AiClient {
   /** FR-BID-06.8: POST /qualification. */
   public AiQualification qualification(
       String bidNo, Map<String, Object> profile, Map<String, Object> serverJudgement) {
-    if (isBlank(properties.baseUrl()) || isBlank(properties.internalKey())) {
-      log.warn("AI 서버 설정이 비어 있어요");
-      throw new AiCallException(AiErrorCode.AI_UNAVAILABLE);
-    }
+    requireSettings();
     Map<String, Object> payload = new LinkedHashMap<>();
     payload.put("bidNo", bidNo);
     payload.put("profile", profile);
@@ -82,10 +73,7 @@ public class AiClient {
 
   /** FR-AI-02.3: POST /summary. */
   public AiSummary summary(String bidNo, String bidOrd, BidSummaryInput input) {
-    if (isBlank(properties.baseUrl()) || isBlank(properties.internalKey())) {
-      log.warn("AI 서버 설정이 비어 있어요");
-      throw new AiCallException(AiErrorCode.AI_UNAVAILABLE);
-    }
+    requireSettings();
     Map<String, Object> fields = new LinkedHashMap<>();
     fields.put("qualification", input.qualification());
     fields.put("amount", input.amount());
@@ -107,10 +95,7 @@ public class AiClient {
 
   /** FR-AI-06.3: POST /change-note. */
   public AiChangeNote changeNote(String bidNo, String bidOrd, BidChangeNoteInput input) {
-    if (isBlank(properties.baseUrl()) || isBlank(properties.internalKey())) {
-      log.warn("AI 서버 설정이 비어 있어요");
-      throw new AiCallException(AiErrorCode.AI_UNAVAILABLE);
-    }
+    requireSettings();
     Map<String, Object> payload = new LinkedHashMap<>();
     payload.put("bidNo", bidNo);
     payload.put("bidOrd", bidOrd);
@@ -162,6 +147,13 @@ public class AiClient {
   private static AiSummary malformedSummary() {
     log.warn("AI 서버 응답 형식이 올바르지 않아요");
     throw new AiCallException(AiErrorCode.AI_FAILED);
+  }
+
+  private void requireSettings() {
+    if (isBlank(properties.baseUrl()) || isBlank(properties.internalKey())) {
+      log.warn("AI 서버 설정이 비어 있어요");
+      throw new AiCallException(AiErrorCode.AI_UNAVAILABLE);
+    }
   }
 
   private record Response(int status, byte[] body) {}

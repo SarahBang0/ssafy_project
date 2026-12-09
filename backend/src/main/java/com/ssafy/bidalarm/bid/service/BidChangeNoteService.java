@@ -26,6 +26,7 @@ public class BidChangeNoteService {
   private final BidChangeNoteInputBuilder inputBuilder;
   private final AiClient aiClient;
   private final Clock clock;
+  private final BidChangeTimelineAssembler assembler = new BidChangeTimelineAssembler();
 
   public BidChangeNoteService(
       BidChangeNoteMapper noteMapper,
@@ -48,11 +49,10 @@ public class BidChangeNoteService {
         return BidChangeNoteResult.EXISTS;
       }
       Optional<BidChangeNoteInput> input =
-          new BidChangeTimelineAssembler()
-              .assemble(changeMapper.findByBidNo(bidNo), readMapper.findOrds(bidNo)).stream()
-                  .filter(s -> bidOrd.equals(s.bidNoticeOrd()))
-                  .findFirst()
-                  .flatMap(inputBuilder::build);
+          assembler.assemble(changeMapper.findByBidNo(bidNo), readMapper.findOrds(bidNo)).stream()
+              .filter(s -> bidOrd.equals(s.bidNoticeOrd()))
+              .findFirst()
+              .flatMap(inputBuilder::build);
       if (input.isEmpty()) {
         return BidChangeNoteResult.NOT_TARGET;
       }
