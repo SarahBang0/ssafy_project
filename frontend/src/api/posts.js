@@ -13,7 +13,7 @@ export function getPosts(params) {
 // 돌려주는 값: 인터셉터가 꺼낸 data (07 「글 보기」 postId·category·title·content·author·mine·createdAt·updatedAt),
 // 오류는 ApiError (없는 글 404 POST_NOT_FOUND, 번호가 틀리면 400 INVALID_INPUT).
 // FR-BOARD-03.5: data.bid(연결된 공고 카드, 없으면 null)를 글 보기 화면이 카드로 그린다 (BOARD.md FR-BOARD-03 정한 것 7번).
-// TODO(API): bid 키는 서버 FR-BOARD-03.2(#1083) 머지 후 실제 응답으로 확인한다. 그 전에는 키가 없어 카드가 숨는다.
+// 서버 FR-BOARD-03.2(#1083, PR #1113)가 develop에 들어와 실제 응답으로 bid 키 · 카드 칸을 확인했다 (2026-12-09).
 export function getPost(postId) {
   return http.get(`/posts/${postId}`)
 }
