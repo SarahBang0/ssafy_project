@@ -248,12 +248,15 @@ CREATE TABLE IF NOT EXISTS post (
     category   VARCHAR(20)  NOT NULL COMMENT 'QUESTION 질문 / INFO 정보 공유 / BID_REVIEW 입찰 후기 / FREE 자유',
     title      VARCHAR(100) NOT NULL,
     content    TEXT         NOT NULL,
+    bid_no     VARCHAR(20)  NULL COMMENT '붙인 공고번호 (FR-BOARD-03.1)',
     created_at DATETIME     NOT NULL,
     updated_at DATETIME     NOT NULL,
     PRIMARY KEY (id),
     CONSTRAINT fk_post_member FOREIGN KEY (member_id) REFERENCES member (id),
+    CONSTRAINT fk_post_bid FOREIGN KEY (bid_no) REFERENCES bid (bid_no),
     CONSTRAINT ck_post_category CHECK (category IN ('QUESTION', 'INFO', 'BID_REVIEW', 'FREE')),
-    KEY idx_post_created_at (created_at, id)
+    KEY idx_post_created_at (created_at, id),
+    KEY idx_post_bid (bid_no, created_at, id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
 -- 댓글과 답글(1단계, FR-BOARD-04). parent_id가 NULL이면 최상위. 지우면 행을 남기고 deleted_at을 적는다.
