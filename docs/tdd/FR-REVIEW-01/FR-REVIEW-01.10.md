@@ -1,5 +1,5 @@
 # FR-REVIEW-01.10 기관 상세에 최근 1년 공고 수
-이슈 #1156 · PR (미정) · 수용 기준 [REVIEW.md 「FR-REVIEW-01.10」](../../requirements/REVIEW.md) · 커밋 Red 3bc3b524 / Green 3e16ee74 · 케이스 표 승인 뒤 끝까지 이어서 (03.4와 함께)
+이슈 #1156 · PR #1199 · 수용 기준 [REVIEW.md 「FR-REVIEW-01.10」](../../requirements/REVIEW.md) · 커밋 Red 3bc3b524 / Green 3e16ee74 · 케이스 표 승인 뒤 끝까지 이어서 (03.4와 함께)
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-09)
 | 질문 | 대안 | 고른 것 | 이유 |
