@@ -1,6 +1,8 @@
 // 홈 히어로 찰떡 3D 장면 (FR-BID-01.26, D-98). HomeHeroVisual.vue가 import()로만 부른다:
 // 이 파일과 three · 모델은 3D를 쓸 수 있는 화면(960px 이상 · 움직임 줄이기 아님 · WebGL)에서만 내려받는다.
-// 3D 그림 자체는 테스트하지 않는다 (D-98 4). 모델은 블렌더 hero.blend 2초 자세에서 내보낸 glb.
+// 3D 그림 자체는 테스트하지 않는다 (D-98 4). 모델은 블렌더 hero.blend 1.7초 자세에서 내보낸 glb로,
+// 모양 변형 6개(Basis · Squash · Cube · Plate · Slab · Blob)를 morph target으로 담았다. 움직임은 Squash만 쓴다
+// (블렌더 숨쉬기와 같은 식: 1당 높이 -3%, 폭 +1.5%. 속살 · 눈도 같은 Squash를 갖고 있어 함께 눌린다).
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -14,11 +16,42 @@ const MAX_ROLL = (5 * Math.PI) / 180
 const FOLLOW_RATE = 5
 const RETURN_RATE = 1.2
 const BREATH_PERIOD = 5 // 초
+const BREATH_SQUASH = 0.4 // 숨쉬기 Squash 폭 (±1.2% 높이)
+const SQUASH_PER_UNIT = 0.03 // Squash 1 = 높이 3%
+
+// 쫀득한 움직임 (스프링: 진동수 Hz, 감쇠비 ζ). ζ가 작을수록 더 출렁인다.
+const STRETCH_MAX = 0.08 // 움직이는 방향으로 늘어나는 최대 비율
+const STRETCH_GAIN = 0.55 // 고개 돌리는 빠르기(1초에 최대 회전의 몇 배) → 늘어남
+const STRETCH_SPRING = { hz: 2.0, zeta: 0.42 }
+const PRESS_DEPTH = 0.15 // 누르면 납작해지는 높이 비율
+const PRESS_SPRING = { hz: 6.0, zeta: 0.9 } // 누를 때: 빠르게 눌리고 거의 안 튐
+const BOUNCE_SPRING = { hz: 2.4, zeta: 0.22 } // 뗄 때: 두세 번 출렁이고 멈춤
+const HOVER_KICK = -0.42 // 찰떡 위에 올렸을 때 Squash 속도(살짝 눌렸다 부풂)
+const HOVER_SPRING = { hz: 2.6, zeta: 0.35 }
+const LIFT_KICK = 1.1 // 뗄 때 튀어 오르는 속도(m/s) → 약 6cm(찰떡 키의 4%)
+const LIFT_SPRING = { hz: 2.2, zeta: 0.5 }
+const SHIFT_MAX = 0.1 // 마우스 쪽으로 몸이 옮겨 가는 거리(m). 뒤 프리즘은 이보다 적게 움직인다
+const PRISM_SHIFT = 0.008 // 뒤 프리즘이 움직이는 거리(칸 폭 비율) — 찰떡(약 0.015)보다 적게
+
+// 감쇠 스프링 한 단계 (반암시적 오일러). s = { x, v }
+function springStep(s, target, { hz, zeta }, dt) {
+  const w = 2 * Math.PI * hz
+  const a = -w * w * (s.x - target) - 2 * zeta * w * s.v
+  s.v += a * dt
+  s.x += s.v * dt
+}
 
 // three 장면을 host 안에 만들고 정리 함수를 돌려준다. 어느 단계에서든 실패하면 throw → 부른 쪽이 영상으로.
 // host: 캔버스를 넣을 칸, area: 마우스를 듣는 히어로 영역, isCancelled: 그사이 컴포넌트가 사라졌는지,
 // onLost: 그리는 중 WebGL 문맥을 잃었을 때(정리는 여기서 끝낸 뒤 부른다).
-export async function startHeroScene({ host, area, isCancelled = () => false, onLost = () => {} }) {
+// prism: 뒤 프리즘 층(있으면 마우스에 따라 찰떡보다 적게 옮긴다).
+export async function startHeroScene({
+  host,
+  area,
+  prism = null,
+  isCancelled = () => false,
+  onLost = () => {},
+}) {
   const gltf = await new GLTFLoader().loadAsync(MODEL_SRC)
   if (isCancelled()) {
     disposeScene(gltf.scene)
@@ -33,7 +66,7 @@ export async function startHeroScene({ host, area, isCancelled = () => false, on
     throw error
   }
   renderer.setClearColor(0x000000, 0)
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
   renderer.toneMapping = THREE.NeutralToneMapping
   renderer.toneMappingExposure = 1.0
   const canvas = renderer.domElement
@@ -102,10 +135,25 @@ export async function startHeroScene({ host, area, isCancelled = () => false, on
     obj.geometry.dispose()
     obj.removeFromParent()
   }
-  // 모델 원점은 바닥 가운데. 그 점을 기준으로 돌린다.
+  // Squash morph를 가진 메시들 (껍질 · 속살 · 눈)
+  const squashers = []
+  model.traverse((obj) => {
+    const index = obj.morphTargetDictionary?.Squash
+    // 모양 변형은 모두 0(Basis 돔)에서 시작한다
+    if (obj.isMesh && obj.morphTargetInfluences) obj.morphTargetInfluences.fill(0)
+    if (obj.isMesh && index !== undefined) squashers.push({ mesh: obj, index })
+  })
+  // 모델 원점은 바닥 가운데. pivot: 돌리기 · 옮기기, body: 바닥 기준 늘리기 · 기울이기(행렬)
   const pivot = new THREE.Group()
-  pivot.add(model)
+  const body = new THREE.Group()
+  body.matrixAutoUpdate = false
+  body.add(model)
+  pivot.add(body)
   scene.add(pivot)
+  // 찰떡 위에 포인터가 있는지 (껍질에 광선을 쏴서 본다)
+  const shell = model.getObjectByName('Chaltteok')
+  const raycaster = new THREE.Raycaster()
+  const ndc = new THREE.Vector2()
 
   // 바닥 그림자: 키 빛 반대쪽(오른쪽 뒤)으로 번지는 옅은 타원
   const shadowCanvas = document.createElement('canvas')
@@ -161,8 +209,30 @@ export async function startHeroScene({ host, area, isCancelled = () => false, on
   const target = { yaw: 0, pitch: 0, roll: 0 }
   const current = { yaw: 0, pitch: 0, roll: 0 }
   let pointerInside = false
+  let overMochi = false
+  let pressed = false
+  // 스프링 상태: 늘어남(가로 · 세로), 눌림(Squash 높이 비율, +면 납작), 튀어 오름(m)
+  const stretchX = { x: 0, v: 0 }
+  const stretchY = { x: 0, v: 0 }
+  const squash = { x: 0, v: 0 }
+  const lift = { x: 0, v: 0 }
+  let squashSpring = HOVER_SPRING
+
+  function hitMochi(event) {
+    if (!shell) return false
+    const box = host.getBoundingClientRect()
+    if (!box.width || !box.height) return false
+    ndc.set(
+      ((event.clientX - box.left) / box.width) * 2 - 1,
+      -((event.clientY - box.top) / box.height) * 2 + 1,
+    )
+    raycaster.setFromCamera(ndc, camera)
+    return raycaster.intersectObject(shell, false).length > 0
+  }
   function onPointerMove(event) {
-    if (event.pointerType && event.pointerType !== 'mouse' && event.pointerType !== 'pen') return
+    const isMouse =
+      !event.pointerType || event.pointerType === 'mouse' || event.pointerType === 'pen'
+    if (!isMouse) return
     const box = host.getBoundingClientRect()
     const areaBox = zone.getBoundingClientRect()
     const cx = box.left + box.width / 2
@@ -173,32 +243,104 @@ export async function startHeroScene({ host, area, isCancelled = () => false, on
     target.pitch = ny * MAX_PITCH
     target.roll = -nx * MAX_ROLL
     pointerInside = true
+    const over = hitMochi(event)
+    if (over && !overMochi && !pressed) {
+      // 올리면 살짝 눌렸다 부푼다
+      squashSpring = HOVER_SPRING
+      squash.v += -HOVER_KICK
+    }
+    overMochi = over
   }
   function onPointerLeave() {
     target.yaw = target.pitch = target.roll = 0
     pointerInside = false
+    overMochi = false
+  }
+  function onPointerDown(event) {
+    if (event.button !== undefined && event.button !== 0) return
+    if (!hitMochi(event)) return
+    pressed = true
+    squashSpring = PRESS_SPRING
+  }
+  function onPointerUp() {
+    if (!pressed) return
+    pressed = false
+    // 떼면 튀어 오르며 두세 번 출렁이고 멈춘다
+    squashSpring = BOUNCE_SPRING
+    lift.v += LIFT_KICK
   }
   zone.addEventListener('pointermove', onPointerMove)
   zone.addEventListener('pointerleave', onPointerLeave)
+  zone.addEventListener('pointerdown', onPointerDown)
+  window.addEventListener('pointerup', onPointerUp)
+  window.addEventListener('pointercancel', onPointerUp)
 
   // 그리기: 화면 안이고 탭이 보일 때만
   let frame = 0
   let last = 0
   let visible = true
   const startedAt = performance.now()
+  const deform = new THREE.Matrix4()
+  let prismX = ''
   function tick(now) {
     frame = window.requestAnimationFrame(tick)
     const dt = Math.min((now - (last || now)) / 1000, 0.05)
     last = now
     const rate = pointerInside ? FOLLOW_RATE : RETURN_RATE
     const k = 1 - Math.exp(-rate * dt)
+    const before = { yaw: current.yaw, pitch: current.pitch }
     for (const axis of ['yaw', 'pitch', 'roll']) {
       current[axis] += (target[axis] - current[axis]) * k
     }
-    pivot.rotation.set(current.pitch, current.yaw, current.roll, 'YXZ')
-    // 아주 느린 숨쉬기: 높이 ±1.2%, 폭은 반대로 조금
+    // 고개가 도는 빠르기만큼 그 방향으로 늘어나고, 멈추면 스프링처럼 살짝 넘쳐 돌아온다
+    const speedX = dt > 0 ? (current.yaw - before.yaw) / MAX_YAW / dt : 0
+    const speedY = dt > 0 ? (current.pitch - before.pitch) / MAX_PITCH / dt : 0
+    const clampS = (v) => Math.max(-STRETCH_MAX, Math.min(STRETCH_MAX, v))
+    springStep(stretchX, clampS(speedX * STRETCH_GAIN * STRETCH_MAX), STRETCH_SPRING, dt)
+    springStep(stretchY, clampS(-speedY * STRETCH_GAIN * STRETCH_MAX), STRETCH_SPRING, dt)
+    springStep(squash, pressed ? PRESS_DEPTH : 0, squashSpring, dt)
+    springStep(lift, 0, LIFT_SPRING, dt)
+    if (lift.x < 0) {
+      lift.x = 0
+      lift.v = Math.max(0, lift.v)
+    }
+
+    const sx = clampS(stretchX.x)
+    const sy = clampS(stretchY.x)
+    // 바닥 기준: 가로로 움직이면 윗부분이 그쪽으로 기울며 늘어나고, 세로로 움직이면 키가 늘거나 준다
+    const wide = 1 + Math.abs(sx) * 0.5
+    const tall = (1 + sy) / Math.sqrt(wide)
+    const thin = 1 / Math.sqrt(1 + sy)
+    deform.set(wide * thin, sx * 1.1, 0, 0, 0, tall, 0, 0, 0, 0, thin, 0, 0, 0, 0, 1)
+    body.matrix.copy(deform)
+    body.matrixWorldNeedsUpdate = true
+
+    // 눌림 + 숨쉬기 → Squash morph (속살 · 눈도 같이)
     const breath = Math.sin(((now - startedAt) / 1000 / BREATH_PERIOD) * Math.PI * 2)
-    pivot.scale.set(1 - breath * 0.006, 1 + breath * 0.012, 1 - breath * 0.006)
+    const influence = squash.x / SQUASH_PER_UNIT + breath * BREATH_SQUASH
+    for (const { mesh, index } of squashers) mesh.morphTargetInfluences[index] = influence
+
+    const lean = current.yaw / MAX_YAW
+    pivot.rotation.set(current.pitch, current.yaw, current.roll, 'YXZ')
+    pivot.position.set(lean * SHIFT_MAX, lift.x, 0)
+    // 튀어 오르면 닿는 그림자가 옅어지고, 눌리면 조금 넓어진다
+    contact.material.opacity = 0.45 * Math.max(0.3, 1 - lift.x * 5)
+    contact.scale.setScalar(1 + Math.max(0, squash.x) * 0.6)
+    contact.position.x = lean * SHIFT_MAX
+    shadow.position.x = 0.7 + lean * SHIFT_MAX
+    if (prism) {
+      const box = host.clientWidth
+      const next = `translate3d(${(lean * PRISM_SHIFT * box).toFixed(1)}px, ${(
+        (current.pitch / MAX_PITCH) *
+        PRISM_SHIFT *
+        0.5 *
+        box
+      ).toFixed(1)}px, 0)`
+      if (next !== prismX) {
+        prism.style.transform = next
+        prismX = next
+      }
+    }
     renderer.render(scene, camera)
   }
   function updateLoop() {
@@ -238,6 +380,10 @@ export async function startHeroScene({ host, area, isCancelled = () => false, on
     document.removeEventListener('visibilitychange', updateLoop)
     zone.removeEventListener('pointermove', onPointerMove)
     zone.removeEventListener('pointerleave', onPointerLeave)
+    zone.removeEventListener('pointerdown', onPointerDown)
+    window.removeEventListener('pointerup', onPointerUp)
+    window.removeEventListener('pointercancel', onPointerUp)
+    if (prism) prism.style.transform = ''
     canvas.removeEventListener('webglcontextlost', onContextLost)
     disposeScene(scene)
     Object.values(materials).forEach((m) => m.dispose())
