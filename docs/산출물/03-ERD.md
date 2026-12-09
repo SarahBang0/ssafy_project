@@ -13,11 +13,11 @@
 - 시계열은 (대상 ID, 날짜) 인덱스. 이름은 snake_case. DB `bidalarm`(`application.yml`), utf8mb4.
 - 모든 FK는 `CREATE TABLE` 안에 둔다 (순환 참조·ALTER 없음 → ERD 도구 임포트 결과가 SQL과 같다).
 
-## 지금 있는 테이블 (schema.sql, 24개)
+## 지금 있는 테이블 (schema.sql, 27개)
 
 | 구분 | 테이블 | 역할 | 키 |
 |---|---|---|---|
-| 사용자 파생 | `company` | 회사 프로필 + 회사 조건(예산 범위·협상만). 남은 회원이 없으면 name은 「탈퇴한 회사」·business_no는 NULL로 지움(FR-USER-09.4) | |
+| 사용자 파생 | `company` | 회사 프로필(이름·사업자번호·소재 지역 D-68·업종, 자격 검사용 기업 규모 scale `SMALL`·`SME`·`MIDDLE`·`LARGE`·직접생산 여부·직접생산 품목, 모두 NULL 가능, FR-BID-06.5) + 회사 조건(예산 범위·협상만). 남은 회원이 없으면 name은 「탈퇴한 회사」·business_no는 NULL로 지움(FR-USER-09.4) | |
 | 사용자 파생 | `member` | 회원. 로그인 ID = 이메일, role OWNER/MEMBER, status ACTIVE/INACTIVE, admin 서비스 관리자 여부(기본 false), withdrawn_on 탈퇴한 날짜 KST(DATE, 탈퇴 전 NULL, D-78), password_hash는 NULL 허용(NULL이면 비밀번호 없음, 구글로 가입, FR-USER-10.3, D-79), 탈퇴 30일 뒤 email은 `withdrawn-<id>`·name은 「탈퇴한 회원」·password_hash는 빈 문자열로 지움(FR-USER-09.3) | UK email |
 | 사용자 파생 | `refresh_token` | Refresh 토큰 해시·만료 (D-13). 로그아웃하면 삭제 | UK token_hash |
 | 사용자 파생 | `password_reset_token` | 비밀번호 재설정 토큰 해시·만료 (D-75). 회원당 1행, 다시 발급하면 덮어씀 | UK member_id, UK token_hash |
@@ -31,7 +31,7 @@
 | 공공데이터 | `bid_license_limit` | 공고 차수의 면허 제한 한 행 (FR-DATA-07.4). group_no(묶음)·limit_no(순번), license_code(`0036`처럼 앞 0이 있어 문자열)·license_name·permitted_industries(대신 인정 업종, TEXT) 모두 NULL 가능, registered_at, collected_at. FK 없음, 저장 방식은 `bid_region_limit`과 같다 | UK (bid_no, bid_ord, group_no, limit_no) |
 | 공공데이터 | `agency` | 수요기관 (FR-REVIEW-01.1, D-88 1번). 공고를 받을 때 새 코드만 넣고 이미 있는 코드는 이름도 바꾸지 않음(처음 이름). 이름이 없으면 코드로 채움. code는 `utf8mb4_bin`(대소문자를 구분), 기관 저장이 실패해도 공고 저장은 성공 | UK code |
 | 공공데이터 | `pre_spec` | 사전규격. `bid_notice_nos`가 있으면 맞춤에서 숨김 (D-27), `raw_json` | PK pre_spec_no |
-| 계산 | `pre_spec_checklist` | 사전규격 체크리스트 저장본 (FR-PRESPEC-02.3). pre_spec_no가 PK, result_json(JSON, sections·citations·notice), made_at(KST). **FK 없음**: pre_spec_no는 `utf8mb4_bin`(대소문자를 구분)이라 기본 콜레이션인 `pre_spec`과 달라 FK를 걸 수 없다. 만들기(02.4)는 사전규격 404를 확인한 뒤에만 저장한다 | PK pre_spec_no |
+| 계산 | `pre_spec_checklist` | 사전규격 체크리스트 저장본 (FR-PRESPEC-02.3). pre_spec_no가 PK, result_json(JSON, sections·citations·notice), made_at(KST). **FK 없음**: pre_spec_no는 `utf8mb4_bin`(대소문자를 구분)이라 기본 콜레이션인 `pre_spec`과 달라 FK를 걸 수 없다. 만들기(02.4)는 사전규격 404를 확인한 뒤에만 접수하고, 작업자(02.5)가 저장한다 | PK pre_spec_no |
 | 계산 | `bid_summary` | 공고 3줄 요약 저장본 (FR-AI-02.3). (bid_no, bid_ord)가 PK, lines_json(TEXT, 문자열 3개 배열), made_at(KST). 한 번 저장하면 다시 만들지 않는다. **FK 없음**: bid_no·bid_ord는 `utf8mb4_bin`이라 `bid_notice`와 콜레이션이 달라 FK를 걸 수 없다. 만들기는 공고가 있는 걸 확인한 뒤에만 저장한다 | PK (bid_no, bid_ord) |
 | 사용자 파생 | `watch` | 찜 = 보드 카드. bid_no·pre_spec_no 중 하나 이상 (CHECK), status 5칸 + 포기 시각 `gave_up_at` (D-30, PR #37 리뷰) | UK (company, bid_no), (company, pre_spec_no) |
 | 사용자 파생 | `plan_checklist_item` | 준비 체크리스트 (FR-PLAN-02) | FK watch |
@@ -81,7 +81,8 @@
 | 변경 추적 | `bid_change` | 계산 | 2 |
 | 알림 | `notification` (UK 회원·대상·종류) | 계산 | 2 |
 | AI 질문 | `ai_question` (FR-AI-01.7) | 사용자 파생 | 2 |
-| AI 요약 | (Should) `ai_summary` | 계산 | 2 |
+| AI 요약 | `bid_summary` (FR-AI-02.3) | 계산 | 2 |
+| 사전규격 준비할 것 | `pre_spec_checklist` (FR-PRESPEC-02.3) | 계산 | 2 |
 
 ## 다른 점 → 정함
 
