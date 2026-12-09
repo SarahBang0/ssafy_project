@@ -130,14 +130,12 @@ const hasAiRows = computed(() => rows.value.some((row) => row.ai))
       <p v-else-if="!result" role="status" class="ui-sub">검사하는 중입니다</p>
       <div v-else class="qualification__box qualification__box--summary">
         <p class="text-caption ui-sub">{{ auth.member?.companyName }} 지원 판정</p>
-        <p>
-          <strong class="qualification__overall">{{ overall?.label }}</strong>
-          <span class="text-body-2 ui-sub ml-2">{{ summary }}</span>
-        </p>
-        <router-link to="/company" class="ui-link text-body-2 font-weight-bold">
-          회사 프로필 고치기
-          <v-icon icon="mdi-chevron-right" size="16" aria-hidden="true" />
-        </router-link>
+        <!-- FR-BID-06.13: 판정 글자 아래 줄에 항목 수 설명, 그 아래 「회사 프로필 확인하기」 버튼(가는 곳은 /company 그대로) -->
+        <strong class="qualification__overall">{{ overall?.label }}</strong>
+        <p class="qualification__counts">{{ summary }}</p>
+        <router-link to="/company" class="qualification__profile-btn"
+          >회사 프로필 확인하기</router-link
+        >
       </div>
       <slot name="aside" />
     </div>
@@ -242,11 +240,11 @@ const hasAiRows = computed(() => rows.value.some((row) => row.ai))
 </template>
 
 <style scoped>
+/* 판정 · 3줄 요약 상자: 테두리 없이 미색 바탕, 모서리 6 (디자이너 검수 FR-BID-06.13). 높이는 .qualification__top이 늘려 같게 */
 .qualification__box {
-  padding: 18px 20px;
-  border: 1px solid var(--line);
+  padding: 20px 24px;
   border-radius: var(--radius-md);
-  background: var(--white);
+  background: var(--surface-soft);
   font-size: var(--fs-small);
 }
 
@@ -268,12 +266,44 @@ const hasAiRows = computed(() => rows.value.some((row) => row.ai))
 }
 
 .qualification__box--summary {
-  /* 진한 선 상자는 쓰지 않는다 (디자이너 검수, FR-BID-03.14) */
-  border-color: var(--line);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
 
+/* 판정 글자와 3줄 요약 제목은 같은 크기(1440 이상 20 Bold) */
 .qualification__overall {
-  font-size: var(--fs-page-title);
+  display: block;
+  margin-top: 6px;
+  font-size: var(--fs-verdict);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.qualification__counts {
+  margin-top: 4px;
+  color: var(--sub);
+  font-size: var(--fs-small);
+}
+
+/* 「회사 프로필 확인하기」: 흰 바탕 · 테두리 없음 · 카드 그림자 · 높이 40 · 모서리 6 */
+.qualification__profile-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  margin-top: 16px;
+  padding-inline: 16px;
+  border-radius: var(--radius-md);
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+  color: var(--ink);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.qualification__profile-btn:hover {
+  background: var(--accent-soft);
 }
 
 .qualification__canceled {
