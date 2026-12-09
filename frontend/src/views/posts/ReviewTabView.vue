@@ -1,9 +1,9 @@
 <script setup>
-// TODO(API): GET /api/reviews에 기관명 검색(keyword)과 sort=rating_asc(별점 낮은순)가 없다.
-// 둘 중 하나를 고르면 100개씩 모두 받아 화면에서 거르고 정렬한다 (최대 1,000개). API가 생기면 파라미터로 바꾼다.
-//
 // FR-REVIEW-06 커뮤니티 「기관 리뷰」 탭 `/posts?tab=reviews` (와이어프레임 D4). 로그인 없이 본다.
 // 주소의 q·sort·page가 유일한 출처다. 리뷰는 기관 상세에서만 쓴다.
+// FR-REVIEW-06.4: 기관명 검색(q)과 「별점 낮은순」(sort=rating_asc)은 서버가 거르고 정렬한다 (서버 06.3).
+// 쪽마다 size=20으로 한 번만 부른다. 주소의 sort 값은 06.2 그대로(rating_low)이고 요청에서만 rating_asc로 바꾼다.
+// TODO(API): 서버 FR-REVIEW-06.3(#1154)이 develop에 들어오면 실제 응답으로 확인하고 이 줄을 지운다.
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -19,22 +19,27 @@ import { formatExactTime } from '@/utils/dateText'
 import { reviewScore } from '@/utils/reviewText'
 
 const PAGE_SIZE = 20
-const FETCH_SIZE = 100
-const MAX_FETCH_PAGES = 10
+// value는 주소 값, request는 서버에 보내는 sort 값
 const SORT_OPTIONS = [
-  { value: 'latest', label: '최신순' },
-  { value: 'rating', label: '별점 높은순' },
-  { value: 'rating_low', label: '별점 낮은순' },
+  { value: 'latest', label: '최신순', request: 'latest' },
+  { value: 'rating', label: '별점 높은순', request: 'rating' },
+  { value: 'rating_low', label: '별점 낮은순', request: 'rating_asc' },
 ]
+const requestSort = (sort) => SORT_OPTIONS.find((option) => option.value === sort).request
 
 const route = useRoute()
 const router = useRouter()
+
+// 서버는 q가 100자(코드포인트)를 넘으면 400이다. 입력칸은 100자까지만 받고, 주소로 더 길게 와도 앞 100자로 찾는다.
+const KEYWORD_MAX = 100
+const keywordOf = (q) =>
+  typeof q === 'string' ? [...q.trim()].slice(0, KEYWORD_MAX).join('').trim() : ''
 
 const condition = computed(() => {
   const { q, sort, page } = route.query
   const number = Number(page)
   return {
-    keyword: typeof q === 'string' ? q.trim() : '',
+    keyword: keywordOf(q),
     sort: SORT_OPTIONS.some((option) => option.value === sort) ? sort : 'latest',
     page: Number.isInteger(number) && number >= 1 ? number : 1,
   }
@@ -45,37 +50,20 @@ const failed = ref(false)
 const text = ref('')
 let latest = 0
 
-async function fetchAll(sort) {
-  const items = []
-  for (let page = 1; page <= MAX_FETCH_PAGES; page += 1) {
-    const body = await getReviews({ sort, page, size: FETCH_SIZE })
-    items.push(...body.items)
-    if (items.length >= body.totalCount || body.items.length === 0) break
-  }
-  return items
-}
-
 async function load() {
   const seq = ++latest
   const { keyword, sort, page } = condition.value
   failed.value = false
   result.value = null
   try {
-    if (!keyword && sort !== 'rating_low') {
-      const body = await getReviews({ sort, page, size: PAGE_SIZE })
-      if (seq === latest) result.value = { items: body.items, totalCount: body.totalCount }
-      return
-    }
-    let items = await fetchAll(sort === 'rating_low' ? 'latest' : sort)
-    if (keyword) {
-      const needle = keyword.toLowerCase()
-      items = items.filter((item) => item.agencyName.toLowerCase().includes(needle))
-    }
-    // sort는 같은 값의 순서(최신순)를 지킨다
-    if (sort === 'rating_low') items = [...items].sort((a, b) => reviewScore(a) - reviewScore(b))
-    if (seq !== latest) return
-    const from = (page - 1) * PAGE_SIZE
-    result.value = { items: items.slice(from, from + PAGE_SIZE), totalCount: items.length }
+    // 검색어가 비면(앞뒤 공백뿐 포함) q를 보내지 않는다
+    const body = await getReviews({
+      q: keyword || undefined,
+      sort: requestSort(sort),
+      page,
+      size: PAGE_SIZE,
+    })
+    if (seq === latest) result.value = { items: body.items, totalCount: body.totalCount }
   } catch {
     if (seq === latest) failed.value = true
   }
@@ -118,7 +106,7 @@ const dateOf = (item) => formatExactTime(item.createdAt)?.slice(0, 10)
         v-model="text"
         type="search"
         class="review-tab__input"
-        maxlength="100"
+        :maxlength="KEYWORD_MAX"
         aria-label="기관명 검색"
         placeholder="기관명으로 검색"
         autocomplete="off"
