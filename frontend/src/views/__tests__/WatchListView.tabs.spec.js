@@ -289,6 +289,32 @@ describe('FR-WATCH-03.10 상태 탭 (서버 거르기)', () => {
     expect(tab('closed').text()).toBe('마감 지남 0')
   })
 
+  it('탭을 눌러 다시 부르는 동안에도 탭 줄은 남는다 (깜빡이지 않음)', async () => {
+    await mountList()
+    let resolve
+    vi.mocked(getWatches).mockReturnValue(new Promise((r) => (resolve = r)))
+    await choose('active')
+    await settle() // 주소 이동까지만 끝낸다. 목록 응답은 아직 오지 않았다
+    expect(wrapper.find('[role="status"]').text()).toContain('불러오는 중')
+    expect(wrapper.find('[data-testid="watch-filters"]').exists()).toBe(true)
+    expect(tab('active').attributes('aria-pressed')).toBe('true')
+    resolve(list({ counts: COUNTS }))
+    await settle()
+    expect(wrapper.find('[data-testid="watch-filters"]').exists()).toBe(true)
+  })
+
+  it('목록을 못 받아도 탭 줄이 남아 다른 탭으로 바꿀 수 있다', async () => {
+    await mountList()
+    vi.mocked(getWatches).mockRejectedValueOnce(new Error('네트워크'))
+    await choose('closed')
+    await settle()
+    expect(wrapper.text()).toContain('찜 목록을 불러오지 못했습니다')
+    await choose('all')
+    await settle()
+    expect(lastCall()).toEqual({ page: 1, sort: 'closeAt' })
+    expect(titles().length).toBeGreaterThan(0)
+  })
+
   it('주소의 탭 · 종류 · 쪽으로 열고, 뒤로 가기하면 앞 조건으로 다시 부른다', async () => {
     await mountAt('/watches?status=STOPPED&type=PRE_SPEC&page=2')
     expect(lastCall()).toEqual({ page: 2, sort: 'closeAt', status: 'STOPPED', type: 'PRE_SPEC' })

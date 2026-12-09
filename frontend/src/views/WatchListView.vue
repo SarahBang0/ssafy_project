@@ -175,6 +175,16 @@ const showPagination = computed(
   () => ready.value && items.value.length > 0 && totalCount.value > size.value,
 )
 
+// 탭 줄: 한 번 그린 뒤에는 다시 부르는 동안 · 오류일 때도 둔다 (탭을 누를 때마다 서버를 다시 부르므로).
+// 주소에 거르기가 있으면 처음부터 둔다. 찜이 하나도 없으면(isEmpty) 두지 않는다
+const filtersSeen = ref(false)
+watch(ready, (value) => {
+  if (value && !isEmpty.value) filtersSeen.value = true
+})
+const showFilters = computed(
+  () => !isEmpty.value && (ready.value || hasFilter.value || filtersSeen.value),
+)
+
 // 쪽 초과(빈 목록인데 건수가 있음)이면 마지막 쪽으로 맞춘다. 기록을 쌓지 않는다(replace).
 watch(ready, (value) => {
   if (!value || route.name !== 'watches') return
@@ -265,6 +275,40 @@ function goPage(next) {
 
     <p v-if="goneNotice" role="status" class="text-body-2 mb-4">찜이 해제된 공고입니다</p>
 
+    <PreSpecLinkedBanner v-if="ready && !isEmpty" :items="items" />
+    <!-- FR-MYPAGE-01.14 상태 탭 · FR-WATCH-03.10 종류 칩(탭 줄 오른쪽, 360px은 탭 아래 줄).
+         다시 부르는 동안 · 오류일 때도 남겨 두어 깜빡이지 않고 조건을 바꿀 수 있다 -->
+    <div v-if="showFilters" class="watch-list__filters" data-testid="watch-filters">
+      <div class="watch-list__tabs" role="group" aria-label="상태로 거르기">
+        <button
+          v-for="tab in STATUS_TABS"
+          :key="tab.key"
+          type="button"
+          class="watch-list__tab"
+          :class="{ 'watch-list__tab--on': statusTab === tab.key }"
+          :aria-pressed="statusTab === tab.key ? 'true' : 'false'"
+          :data-testid="`watch-tab-${tab.key}`"
+          @click="chooseStatus(tab)"
+        >
+          {{ tab.label }}
+          <span v-if="counts" class="ui-num">{{ counts[tab.key].toLocaleString('ko-KR') }}</span>
+        </button>
+      </div>
+      <div class="watch-list__kinds" role="group" aria-label="종류로 거르기">
+        <button
+          v-for="chip in TYPE_CHIPS"
+          :key="chip.key"
+          type="button"
+          class="watch-list__kind"
+          :class="{ 'watch-list__kind--on': chip.type === typeParam }"
+          :aria-pressed="chip.type === typeParam ? 'true' : 'false'"
+          :data-testid="`watch-kind-${chip.key}`"
+          @click="chooseType(chip)"
+        >
+          {{ chip.label }}
+        </button>
+      </div>
+    </div>
     <!-- 로딩: 읽기 프로그램에는 한 번만 알리고, 스켈레톤은 감춘다 -->
     <template v-if="loading">
       <div role="status">
@@ -285,39 +329,6 @@ function goPage(next) {
     </div>
 
     <template v-else-if="ready">
-      <PreSpecLinkedBanner :items="items" />
-      <!-- FR-MYPAGE-01.14 상태 탭 · FR-WATCH-03.10 종류 칩(탭 줄 오른쪽, 360px은 탭 아래 줄) -->
-      <div class="watch-list__filters">
-        <div class="watch-list__tabs" role="group" aria-label="상태로 거르기">
-          <button
-            v-for="tab in STATUS_TABS"
-            :key="tab.key"
-            type="button"
-            class="watch-list__tab"
-            :class="{ 'watch-list__tab--on': statusTab === tab.key }"
-            :aria-pressed="statusTab === tab.key ? 'true' : 'false'"
-            :data-testid="`watch-tab-${tab.key}`"
-            @click="chooseStatus(tab)"
-          >
-            {{ tab.label }}
-            <span v-if="counts" class="ui-num">{{ counts[tab.key].toLocaleString('ko-KR') }}</span>
-          </button>
-        </div>
-        <div class="watch-list__kinds" role="group" aria-label="종류로 거르기">
-          <button
-            v-for="chip in TYPE_CHIPS"
-            :key="chip.key"
-            type="button"
-            class="watch-list__kind"
-            :class="{ 'watch-list__kind--on': chip.type === typeParam }"
-            :aria-pressed="chip.type === typeParam ? 'true' : 'false'"
-            :data-testid="`watch-kind-${chip.key}`"
-            @click="chooseType(chip)"
-          >
-            {{ chip.label }}
-          </button>
-        </div>
-      </div>
       <div class="watch-list__head">
         <p class="watch-list__legend" data-testid="watch-stage-legend">
           <span class="watch-list__legend-title">보드 단계</span>
