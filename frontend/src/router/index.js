@@ -10,6 +10,7 @@ import CommunityLayout from '@/views/CommunityLayout.vue'
 import CompanyConditionsView from '@/views/CompanyConditionsView.vue'
 import CompanyProfileView from '@/views/CompanyProfileView.vue'
 import CompanyView from '@/views/CompanyView.vue'
+import CollectLogsView from '@/views/admin/CollectLogsView.vue'
 import FollowingView from '@/views/FollowingView.vue'
 import ForgotPasswordView from '@/views/ForgotPasswordView.vue'
 import HomeView from '@/views/HomeView.vue'
@@ -172,6 +173,13 @@ const router = createRouter({
       name: 'notifications',
       component: NotificationsView,
       meta: { requiresAuth: true, section: 'mypage' },
+    },
+    // 수집 이력 (관리자). 비로그인은 로그인으로, 관리자가 아니면 화면이 「볼 수 있는 권한이 없습니다」를 보인다 (FR-ADMIN-01.4)
+    {
+      path: '/admin/collect-logs',
+      name: 'collect-logs',
+      component: CollectLogsView,
+      meta: { requiresAuth: true },
     },
     // 없는 주소는 맨 아래에 둔다
     { path: '/:pathMatch(.*)*', name: 'not-found', component: NotFoundView },
