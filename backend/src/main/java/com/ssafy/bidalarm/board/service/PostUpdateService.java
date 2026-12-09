@@ -25,6 +25,7 @@ public class PostUpdateService {
   private final PostMapper postMapper;
   private final PostInputValidator validator;
   private final PostDetailService postDetailService;
+  private final PostBidTagResolver bidTagResolver;
   private final Clock clock;
 
   public PostUpdateService(
@@ -32,11 +33,13 @@ public class PostUpdateService {
       PostMapper postMapper,
       PostInputValidator validator,
       PostDetailService postDetailService,
+      PostBidTagResolver bidTagResolver,
       Clock clock) {
     this.memberMapper = memberMapper;
     this.postMapper = postMapper;
     this.validator = validator;
     this.postDetailService = postDetailService;
+    this.bidTagResolver = bidTagResolver;
     this.clock = clock;
   }
 
@@ -56,10 +59,12 @@ public class PostUpdateService {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
     String title = validator.validate(request);
+    String bidNo = bidTagResolver.resolve(request.bidNo());
     LocalDateTime now = LocalDateTime.now(clock.withZone(KST)).truncatedTo(ChronoUnit.SECONDS);
     int changed =
         postMapper.update(
-            new PostUpdate(postId, memberId, request.category(), title, request.content(), now));
+            new PostUpdate(
+                postId, memberId, request.category(), title, request.content(), bidNo, now));
     if (changed == 0) {
       throw new BusinessException(ErrorCode.POST_NOT_FOUND);
     }
