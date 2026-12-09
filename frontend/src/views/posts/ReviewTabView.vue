@@ -3,7 +3,6 @@
 // 주소의 q·sort·page가 유일한 출처다. 리뷰는 기관 상세에서만 쓴다.
 // FR-REVIEW-06.4: 기관명 검색(q)과 「별점 낮은순」(sort=rating_asc)은 서버가 거르고 정렬한다 (서버 06.3).
 // 쪽마다 size=20으로 한 번만 부른다. 주소의 sort 값은 06.2 그대로(rating_low)이고 요청에서만 rating_asc로 바꾼다.
-// TODO(API): 서버 FR-REVIEW-06.3(#1154)이 develop에 들어오면 실제 응답으로 확인하고 이 줄을 지운다.
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
