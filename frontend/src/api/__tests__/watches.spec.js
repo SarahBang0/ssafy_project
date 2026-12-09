@@ -172,6 +172,20 @@ describe('api/watches (FR-WATCH-01.5)', () => {
     expect(result).toEqual(data)
   })
 
+  // FR-WATCH-03.10: 서버 거르기 status · type (TODO(API): 서버 FR-WATCH-03.9 #1121 머지 전, WATCH.md 정한 것 31번 모양)
+  it('[FR-WATCH-03.10] status · type도 쿼리로 보낸다', async () => {
+    fakeSuccess({ items: [], page: 1, size: 20, totalCount: 0, collectedAt: null })
+
+    await getWatches({ page: 1, sort: 'closeAt', status: 'STOPPED', type: 'PRE_SPEC' })
+
+    expect(queryOf(captured)).toEqual([
+      ['page', '1'],
+      ['sort', 'closeAt'],
+      ['status', 'STOPPED'],
+      ['type', 'PRE_SPEC'],
+    ])
+  })
+
   it('[4] 값이 undefined인 조건은 쿼리에서 빠진다', async () => {
     fakeSuccess({ items: [], page: 1, size: 20, totalCount: 0, collectedAt: null })
 
