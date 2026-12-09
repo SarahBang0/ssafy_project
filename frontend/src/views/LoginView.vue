@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { login } from '@/api/auth'
+import AuthMochi from '@/components/auth/AuthMochi.vue'
 import GoogleLoginButton from '@/components/auth/GoogleLoginButton.vue'
 import { useAuthStore } from '@/stores/auth'
 import { validateEmail } from '@/utils/emailRule'
@@ -111,7 +112,7 @@ function showFailure(error) {
 </script>
 
 <template>
-  <div class="ui-auth">
+  <div class="ui-auth ui-auth--glow">
     <v-card max-width="500" variant="flat" class="ui-auth__card">
       <p v-if="sessionExpired" role="status" class="text-body-2 text-error mb-4">
         다시 로그인해 주십시오
@@ -217,5 +218,6 @@ function showFailure(error) {
         >
       </p>
     </v-card>
+    <AuthMochi />
   </div>
 </template>
