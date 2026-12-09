@@ -186,7 +186,8 @@ public class WatchController {
                     examples = @ExampleObject(name = "목록", value = LIST_EXAMPLE))),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
             responseCode = "400",
-            description = "page·size 범위 밖이거나 숫자 아님, sort가 closeAt이 아님",
+            description =
+                "page·size 범위 밖이거나 숫자 아님, sort가 closeAt이 아님, status·type이 정한 값이 아님(소문자·공백·두 번 포함)",
             content =
                 @Content(
                     mediaType = "application/json",
@@ -203,7 +204,12 @@ public class WatchController {
   public ApiResponse<WatchListResponse> list(
       @AuthenticationPrincipal AuthMember authMember, @Valid WatchListRequest request) {
     return ApiResponse.ok(
-        watchListService.list(authMember, request.pageOrDefault(), request.sizeOrDefault()));
+        watchListService.list(
+            authMember,
+            request.pageOrDefault(),
+            request.sizeOrDefault(),
+            request.statusOrNull(),
+            request.typeOrNull()));
   }
 
   @Operation(
