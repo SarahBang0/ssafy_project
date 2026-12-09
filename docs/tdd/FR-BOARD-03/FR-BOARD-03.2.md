@@ -1,6 +1,6 @@
 # FR-BOARD-03.2 글 응답의 공고 카드
 
-이슈 #1083 · PR (미정) (#1091 위에 쌓음) · 수용 기준 [BOARD.md 「FR-BOARD-03.2」](../../requirements/BOARD.md) · 커밋 Red 9fc9f38e / Green 404dce66
+이슈 #1083 · PR #1113 (#1091 위에 쌓음) · 수용 기준 [BOARD.md 「FR-BOARD-03.2」](../../requirements/BOARD.md) · 커밋 Red 9fc9f38e / Green 404dce66
 
 ## 빈틈 질문
 
