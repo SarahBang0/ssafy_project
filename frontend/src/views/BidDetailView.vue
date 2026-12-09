@@ -15,6 +15,7 @@ import BidAiSummary from '@/components/biddetail/BidAiSummary.vue'
 import BidChanges from '@/components/biddetail/BidChanges.vue'
 import BidDetailAnchors from '@/components/biddetail/BidDetailAnchors.vue'
 import BidQualification from '@/components/biddetail/BidQualification.vue'
+import BidRelatedPosts from '@/components/biddetail/BidRelatedPosts.vue'
 import UiAiButton from '@/components/ui/UiAiButton.vue'
 import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
 import WatchMemoLine from '@/components/watch/WatchMemoLine.vue'
@@ -58,6 +59,8 @@ const changedAt = ref(null)
 function onChangesLoaded({ latestChangedAt }) {
   changedAt.value = latestChangedAt
 }
+// FR-BID-04.2 관련 게시물 전체 건수 (탭 줄 「이 공고 이야기 n」). 모르면 null
+const postCount = ref(null)
 
 // FR-AI-01 챗봇에 지금 보는 공고를 알려 준다
 const chat = useChatStore()
@@ -93,6 +96,7 @@ function startLoad(bidNo) {
   phase.value = 'loading'
   bid.value = null
   changedAt.value = null
+  postCount.value = null
   load(bidNo)
 }
 
@@ -158,7 +162,7 @@ function onMemoUnwatched() {
     <!-- FR-BID-03.16 (디자이너 검수 2차): 제목 아래 기관 요약 카드. 기관 코드가 없거나 못 받으면 없다 -->
     <BidAgencyCard :agency-code="bid.demandAgencyCode" class="mt-4" />
     <BidDetailSummary :bid="bid" :now="now" class="mt-6" />
-    <BidDetailAnchors :agency-code="bid.demandAgencyCode" class="mt-6" />
+    <BidDetailAnchors :agency-code="bid.demandAgencyCode" :post-count="postCount" class="mt-6" />
     <div id="bid-info">
       <BidDetailInfo :bid="bid" class="mt-6" />
     </div>
@@ -175,6 +179,8 @@ function onMemoUnwatched() {
       class="mt-8"
       @loaded="onChangesLoaded"
     />
+    <!-- FR-BID-04.2 해당 공고 관련 게시물 (실패해도 이 구역만 안내, 나머지는 그대로) -->
+    <BidRelatedPosts :bid-no="bid.bidNoticeNo" class="mt-8" @loaded="postCount = $event" />
   </v-container>
 
   <v-container v-else-if="phase === 'loading'" class="bid-detail">
