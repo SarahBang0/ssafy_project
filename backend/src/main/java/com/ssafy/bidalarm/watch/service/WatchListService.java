@@ -63,7 +63,8 @@ public class WatchListService {
         page,
         size,
         mapper.countWatches(companyId),
-        collectLogMapper.findLastBidSuccessEnd().orElse(null));
+        collectLogMapper.findLastBidSuccessEnd().orElse(null),
+        null);
   }
 
   /** 공고 행이 없는 찜은 목록에서 빠진다. 데이터 이상이라 한 건마다 WARN 한 줄을 남긴다 (1쪽 요청일 때만 부른다). */
