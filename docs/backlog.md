@@ -316,3 +316,4 @@
 | 2026-12-09 | FR-BOARD-03.2 | 글 하나 읽기(`PostMapper.findById`)에 공고 LEFT JOIN을 붙여 글 삭제·고치기·댓글 쓰기·댓글 목록도 JOIN을 한 번 더 탐 (동작 같음). 느려지면 카드 조회를 따로 떼기 | 리팩터링 | |
 | 2026-12-09 | FR-AI-06.1 | AI 서버 중복 3곳(기존 함수를 고치지 않는 규칙 5a 때문에 둠): `TargetReader._to_target`이 `read_bid`의 첨부 만드는 코드를 복사, `BidAdapter._setup_fetcher`가 `_setup`의 `DocFetcher(...)` 생성과 같음, `/change-note` 핸들러가 `/summary` 등의 `finish`·`invalid` 틀과 같음. 합치는 리팩터링 | 리팩터링 | |
 | 2026-12-09 | FR-AI-06.1 | 06.1 수용 기준 「실제 모델은 `/tdd` 중 한 번 돌려 본다」를 못 함 (GMS 키는 `.env`에만 있어 Claude가 읽지 않음). 06.3 연결 뒤 지은 님 PC에서 한 번 돌려 보기 | 확인 | |
+| 2026-12-09 | FR-AI-06.4 | `BidChangeNoteRound`와 `BidSummaryRound`(AI-02.4)가 같은 틀(쉬는 차수 맵·쪽 반복·결과 분기)이다. 둘이 안정된 뒤 공통으로 묶기 | 리팩터링 | |
