@@ -1,5 +1,5 @@
 # FR-AI-06.1 AI 서버 `POST /change-note`
-이슈 #1144 · PR (미정) · 수용 기준 [AI.md 「FR-AI-06.1」](../../requirements/AI.md) · 정한 것 7·11·14 · 커밋 Red `3914d093` / Green `e1d5b472` · `--fast`처럼 표 승인 뒤 자동 (지은 12/09)
+이슈 #1144 · PR #1169 · 수용 기준 [AI.md 「FR-AI-06.1」](../../requirements/AI.md) · 정한 것 7·11·14 · 커밋 Red `3914d093` / Green `e1d5b472` · `--fast`처럼 표 승인 뒤 자동 (지은 12/09)
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-09)
 
