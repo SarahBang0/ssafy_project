@@ -74,7 +74,8 @@ public class WatchedBidMarker {
         agency.agencyName(),
         agency.reviewSummary(),
         new AgencyBidList(apply(open, watched), agency.openBids().totalCount()),
-        new AgencyBidList(apply(recent, watched), agency.recentBids().totalCount()));
+        new AgencyBidList(apply(recent, watched), agency.recentBids().totalCount()),
+        agency.collectedAt());
   }
 
   /** 맞춤 목록: 카드의 공고번호로 한 번 조회한다. FR-MATCH-01.4 */
