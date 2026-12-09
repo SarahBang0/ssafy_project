@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.ssafy.bidalarm.bid.dto.BidChangeTimelineResponse;
+import com.ssafy.bidalarm.bid.service.BidChangeNoteReadService;
 import com.ssafy.bidalarm.bid.service.BidChangeTimelineService;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -24,6 +25,7 @@ class BidChangeTimelineSecurityTest {
   @Autowired MockMvc mockMvc;
 
   @MockitoBean BidChangeTimelineService timelineService;
+  @MockitoBean BidChangeNoteReadService noteReadService;
 
   // 케이스 5
   @Test
