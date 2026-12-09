@@ -135,10 +135,6 @@ const cells = computed(() => [
     border-top: 1px solid var(--line);
   }
 
-  .bid-detail-summary__cell:last-child:nth-child(3n + 1) {
-    grid-column: auto;
-  }
-
   .bid-detail-summary__cell:last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }
