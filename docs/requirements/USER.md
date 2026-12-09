@@ -1268,6 +1268,9 @@ Figma 「디자인 시안 v1 (12/8 · 확정 구조)」. 맞춤 조건 보기도
 | FR-USER-10.4 | 이미 가입한 회원에 구글 잇기 `POST /api/auth/google/link` | 백 | 10.2 | S | #558 |
 | FR-USER-10.5 | 비밀번호 없는 회원의 탈퇴(내 이메일 입력)·로그인·비밀번호 변경과 내 정보의 `hasPassword` | 백 | 10.3 · 09.1 | M | #559 |
 | FR-USER-10.6 | 비밀번호 없는 회원의 비밀번호 찾기 (안내 메일) | 백 | 10.3 · 08.4 · 08.5 | S | #560 |
+| FR-USER-10.7 | 로그인 · 가입 화면의 「Google로 계속하기」와 구글로 보내기 (프론트) | 프론트 | 10.2 | S | #1134 |
+| FR-USER-10.8 | 돌아오는 화면 `/auth/google/callback`: state 확인 · 네 가지 응답 · 가입 · 잇기 (프론트) | 프론트 | 10.2 · 10.3 · 10.4 · 10.7 | M | #1135 |
+| FR-USER-10.9 | 비밀번호 없는 회원의 탈퇴 창(이메일 칸) · 비밀번호 변경 숨김 (프론트) | 프론트 | 10.5 | S | #1136 |
 
 구현 순서: 10.1 → 10.2 → 10.3 → 10.5 → 10.4 → 10.6. 10.5는 10.3 바로 다음에 한다. 그 사이에는 비밀번호 없는 회원이 탈퇴나 비밀번호 변경을 하면 401을 받는다.
 
@@ -1382,6 +1385,42 @@ Figma 「디자인 시안 v1 (12/8 · 확정 구조)」. 맞춤 조건 보기도
 - `authInterceptor.js`의 `AUTH_API_PATHS`에 `/auth/google/link`를 더한다. 빠지면 비밀번호가 틀렸을 때의 401을 로그인 만료로 보고 재발급을 부른다.
 - 확인표는 메모리에만 둔다. 새로고침하거나 `INVALID_GOOGLE_TICKET`이면 구글 로그인부터 다시 한다.
 - 탈퇴 창은 `hasPassword`가 false면 비밀번호 대신 이메일 칸을 보이고, 비밀번호 변경 카드는 숨긴다. `hasPassword`는 `GET /api/members/me`에만 있으므로 이름 수정 응답으로 덮어쓰지 않는다.
+
+### 프론트 정한 것 (2026-12-09 예진)
+위 「프론트 초안」을 그대로 따르고, 비어 있던 것을 아래처럼 정했다. 화면 문구는 하십시오체다 (서버 문구 「~요」는 화면에 쓰지 않는다).
+1. 버튼 문구는 「Google로 계속하기」다. 구글 브랜드 안내대로 이름은 영문 `Google`, 흰 바탕 · 회색 테두리 · 진회색 글자 · 네 색 G 로고(공식 모양 그대로, 색 바꾸지 않음)이고 로고와 글자가 한 버튼 안에 있다. 색은 `tokens.css`에 `--google-*` 변수로 둔다. 글꼴은 앱 글꼴(Pretendard)을 쓴다 (화면별 글꼴 금지, D-69).
+2. 버튼 자리: 로그인 화면은 「로그인」 버튼 아래, 가입 화면은 「가입하기」 버튼 아래에 「또는」 구분 줄과 함께 둔다. `VITE_GOOGLE_CLIENT_ID`가 비었으면(공백뿐 포함) 버튼과 구분 줄을 그리지 않는다. 값은 레포에 넣지 않는다 (`frontend/.env.local`, runbook).
+3. `state` · `nonce`는 브라우저 무작위(`crypto.getRandomValues`) 32바이트를 base64url로 쓴다. `sessionStorage`의 키 하나(`googleAuth`)에 `{ state, nonce, redirect }`로 두고, 돌아오는 화면이 읽자마자 지운다 (한 번만 쓴다).
+4. 구글 주소: `https://accounts.google.com/o/oauth2/v2/auth` + `client_id` · `redirect_uri`(지금 주소의 origin + `/auth/google/callback`) · `response_type=code` · `scope=openid email profile` · `state` · `nonce`. 누른 뒤에는 버튼이 로딩 상태라 두 번 보내지 않는다.
+5. 로그인 화면의 `redirect`는 로그인과 같은 규칙(02 정한 것 13번)을 통과한 값만 둔다. 가입 화면에서 누르면 가입 화면 주소의 `redirect`를 같은 규칙으로 둔다.
+6. 돌아오는 화면은 로그인 없이 연다. 열리면 먼저 주소의 `code` · `state` · `error`를 읽고 주소를 `/auth/google/callback`(쿼리 없음)으로 바꾼다. 저장한 값이 없거나(새로고침 · 다른 탭) `state`가 다르거나 `code`가 없으면 서버를 부르지 않고 `/login?google=failed`로 보낸다. `error=access_denied`(구글에서 취소)는 `/login?google=canceled`, 그 밖의 `error`는 `failed`다. 로그인 화면은 `google`을 한 번 읽어 「구글 로그인을 취소했습니다」 / 「구글 로그인에 실패했습니다. 다시 시도해 주십시오」를 보이고 주소에서 지운다 (`reset=1`과 같은 방식).
+7. 서버 응답: `LOGGED_IN` → 로그인과 같이 저장하고 둔 `redirect`(없으면 `/`)로 바꿔 간다. `SIGNUP_REQUIRED` → 이메일(글자로만) · 이름(구글 이름이 채워짐) · 회사명 칸, 「가입하기」. 가입 뒤는 회원가입과 같이 `/company?from=signup`. `PASSWORD_REQUIRED` → 「이미 가입한 이메일입니다. 비밀번호를 한 번 입력하면 구글 로그인과 연결됩니다」 + 이메일(글자) + 비밀번호 칸 + 「연결하고 로그인」. 성공은 `LOGGED_IN`과 같다. `WITHDRAWN` → 「탈퇴한 계정입니다」 + 「yyyy년 M월 d일부터 같은 이메일로 다시 가입할 수 있습니다」(`rejoinableOn`이 없거나 날짜가 아니면 「탈퇴하고 30일 뒤부터 …」) + 「홈으로」.
+8. 오류 문구 (서버 `code`로 가른다): `GOOGLE_AUTH_FAILED` · `INVALID_INPUT`(로그인) 「구글 로그인에 실패했습니다. 다시 시도해 주십시오」 · `GOOGLE_EMAIL_NOT_VERIFIED` 「구글 계정의 이메일을 확인할 수 없습니다」 · `GOOGLE_ACCOUNT_CONFLICT` 「이미 다른 구글 계정이 연결된 회원입니다」 · `GOOGLE_UNAVAILABLE` 「구글에 연결하지 못했습니다. 잠시 후 다시 시도해 주십시오」 · `INVALID_GOOGLE_TICKET` 「시간이 지났습니다. 구글 로그인을 다시 해 주십시오」 · 가입 `EMAIL_ALREADY_EXISTS` 「이미 가입된 이메일입니다. 다시 구글 로그인을 해 주십시오」 · 잇기 `INVALID_CREDENTIALS` 「비밀번호가 맞지 않습니다」(비밀번호 칸 비움) · 그 밖 「잠시 후 다시 시도해 주십시오」. 첫 요청 실패와 확인표 실패 화면에는 「Google로 다시 시도」(1번 버튼) · 「로그인 화면으로」를 둔다. 가입 400은 회원가입과 같이 서버 `message`가 이름 · 회사명 문구와 같으면 그 칸에 보인다.
+9. 확인표 · 구글 이름 · 이메일은 이 화면의 메모리에만 있다. `code`는 화면이 열릴 때 한 번만 보낸다 (주소에서 지운 뒤라 다시 열어도 보내지 않는다).
+10. `authInterceptor.js`의 `AUTH_API_PATHS`에 `/auth/google`, `/auth/google/signup`, `/auth/google/link`를 더한다 (세 API는 Access 없이 부른다, 정한 것 14번).
+11. 내 정보 화면: `hasPassword`가 `false`일 때만 비밀번호 변경 카드를 숨기고 탈퇴 창을 이메일 칸으로 바꾼다. 불러오는 중 · 실패 · 키 없음은 지금처럼 비밀번호로 본다. 이름 수정 응답에는 `hasPassword`가 없으므로 앞서 받은 값을 지킨다.
+12. 탈퇴 창의 이메일 칸: 이름표 「이메일」, 안내 「확인을 위해 가입한 이메일을 입력해 주십시오」, 빈 값 「이메일을 입력해 주십시오」, `EMAIL_MISMATCH` 「가입한 이메일과 다릅니다」(칸 비우고 초점). 값은 가공하지 않고 `{ email }`로 보낸다 (서버가 정규화).
+
+### FR-USER-10.7 로그인 · 가입 화면의 「Google로 계속하기」 (프론트)
+- 1. `VITE_GOOGLE_CLIENT_ID`가 있으면 로그인 · 가입 화면에 버튼이 보이고, 비었거나 공백뿐이면 버튼과 「또는」 줄이 없다.
+- 2. 누르면 `sessionStorage`에 `state` · `nonce`(서로 다르고 누를 때마다 새 값) · `redirect`를 두고, 4번 주소로 이동한다 (쿼리 값 하나하나 확인).
+- 3. 로그인 화면 `?redirect=/bids/X` → 저장 `redirect`가 `/bids/X`. `//evil.com` · 없음 → `null`.
+- 4. 버튼에 G 로고(장식, 읽지 않음)와 「Google로 계속하기」 글자가 있고, 색은 CSS 변수다.
+
+### FR-USER-10.8 돌아오는 화면 `/auth/google/callback` (프론트)
+- 1. 저장 값 없음 · `state` 다름 · `code` 없음 → 서버를 부르지 않고 `/login?google=failed`. `error=access_denied` → `/login?google=canceled`. 로그인 화면은 6번 문구를 보이고 `google`을 주소에서 지운다.
+- 2. 맞으면 `googleLogin({ code, nonce })`를 한 번 부르고, 부르기 전에 주소창에서 쿼리를 지우며 저장 값도 지운다.
+- 3. `LOGGED_IN` → 스토어 저장 후 저장 `redirect`(없으면 `/`)로 바꿔 간다.
+- 4. `SIGNUP_REQUIRED` → 이름이 구글 이름으로 채워진 두 칸. 칸 검사는 회원가입 규칙 그대로. 가입 성공 → 저장 후 `/company?from=signup`. 400 칸 문구 · `INVALID_GOOGLE_TICKET` · 409 두 가지 · 그 밖.
+- 5. `PASSWORD_REQUIRED` → 비밀번호 칸. 빈 값 「비밀번호를 입력해 주십시오」(서버 안 부름). 성공 → 3번과 같다. 401 → 「비밀번호가 맞지 않습니다」, 인터셉터 재발급을 부르지 않는다.
+- 6. `WITHDRAWN` → 날짜 문구 · 날짜 없음 문구.
+- 7. 첫 요청 실패 코드별 문구 (정한 것 8번), 로딩 중 「구글 계정을 확인하는 중입니다」.
+
+### FR-USER-10.9 비밀번호 없는 회원의 탈퇴 · 비밀번호 변경 (프론트)
+- 1. 내 정보 `hasPassword: false` → 비밀번호 변경 카드가 없다. `true` · 불러오는 중 · 실패 → 있다.
+- 2. 이름을 고친 뒤에도(응답에 `hasPassword` 없음) 1번이 유지된다.
+- 3. `false`면 탈퇴 창에 이메일 칸(비밀번호 칸 없음). 빈 값 → 서버 안 부름. 보내면 `DELETE /members/me` 본문이 `{ email }` 하나다. 성공 처리는 지금 탈퇴와 같다.
+- 4. `EMAIL_MISMATCH` → 「가입한 이메일과 다릅니다」, 칸 비우고 초점. 그 밖은 지금 탈퇴와 같다.
 
 ### 범위 밖
 - 카카오 로그인 (D-75 5번, 이 흐름이 끝난 뒤) · 구글 연결 끊기 · 로그인한 채 내 정보에서 구글 잇기 · 비밀번호 없는 회원이 비밀번호를 새로 만들기 · 여러 구글 계정 잇기
