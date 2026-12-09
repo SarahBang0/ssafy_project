@@ -72,3 +72,8 @@ ai:
     enabled: ${AI_SUMMARY_ENABLED:true}
     batch-size: 5
     delay-ms: 300000
+  # 변경 해설 만들기: 5분마다 최대 5건 (FR-AI-06.4)
+  changenote:
+    enabled: ${AI_CHANGENOTE_ENABLED:true}
+    batch-size: 5
+    fixed-delay: 300000
