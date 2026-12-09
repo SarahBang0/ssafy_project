@@ -19,7 +19,8 @@ describe('홈 공통 디자인 (FR-BID-01.20)', () => {
     expect(Math.min(...sizes)).toBeGreaterThanOrEqual(14)
   })
 
-  it('D1 tabindex="-1" 제목에 프로그램이 준 초점은 테두리가 없다 (키보드 focus-visible 링은 그대로)', () => {
-    expect(theme).toMatch(/\[tabindex='-1'\]:focus:not\(:focus-visible\)\s*\{\s*outline:\s*none/)
+  it('D1 tabindex="-1" 제목에 프로그램이 준 초점은 테두리가 없다 (Tab으로 갈 수 없는 제목만, 다른 요소의 focus-visible 링은 그대로)', () => {
+    expect(theme).toMatch(/:is\(h1, h2, h3\)\[tabindex='-1'\]:focus\s*\{\s*outline:\s*none/)
+    expect(theme).not.toMatch(/(^|\n)\s*:focus-visible\s*\{\s*outline:\s*none/)
   })
 })

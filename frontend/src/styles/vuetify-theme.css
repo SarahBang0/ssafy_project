@@ -245,8 +245,9 @@
   opacity: 1 !important;
 }
 
-/* 프로그램이 제목으로 옮긴 초점 (FR-BID-01.20 D1): 단계가 바뀌는 화면이 제목에 tabindex="-1"을 주고 초점을 옮기면,
-   사용자가 키보드로 옮기지 않은 경우(:focus-visible이 아닌 초점)에는 테두리를 그리지 않는다. 초점 이동 자체와 키보드 focus-visible 링은 그대로 */
-:is(h1, h2, h3)[tabindex='-1']:focus:not(:focus-visible) {
+/* 프로그램이 제목으로 옮긴 초점 (FR-BID-01.20 D1): 단계가 바뀌는 화면이 제목에 tabindex="-1"을 주고 초점을 옮기면 테두리를 그리지 않는다.
+   :not(:focus-visible)만으로는 부족하다: 다른 페이지에서 막 돌아온 화면(구글 로그인 뒤 가입 단계)은 Chrome이 프로그램 초점도 focus-visible로 본다.
+   tabindex="-1" 제목은 Tab으로 갈 수 없어 키보드 링을 잃지 않는다. 초점 이동 자체(화면 읽기 프로그램 안내)와 다른 요소의 focus-visible 링은 그대로 */
+:is(h1, h2, h3)[tabindex='-1']:focus {
   outline: none;
 }
