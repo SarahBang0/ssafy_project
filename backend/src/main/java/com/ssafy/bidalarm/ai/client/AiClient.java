@@ -3,6 +3,7 @@ package com.ssafy.bidalarm.ai.client;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ssafy.bidalarm.bid.domain.BidChangeNoteInput;
 import com.ssafy.bidalarm.bid.domain.BidSummaryInput;
 import java.io.IOException;
 import java.net.http.HttpConnectTimeoutException;
@@ -102,6 +103,11 @@ public class AiClient {
       return parseSummary(response.body());
     }
     throw failure(status, response.body());
+  }
+
+  /** FR-AI-06.3: POST /change-note. (빈 껍데기) */
+  public AiChangeNote changeNote(String bidNo, String bidOrd, BidChangeNoteInput input) {
+    throw new UnsupportedOperationException();
   }
 
   private AiSummary parseSummary(byte[] body) {
