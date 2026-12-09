@@ -2,6 +2,8 @@
    새 화면은 색 · 크기를 직접 쓰지 않고 이 변수만 쓴다. 1440px 미만 값은 맨 아래 미디어 쿼리 한 곳에서 바뀐다. */
 :root {
   --ink: #111111;
+  /* 카드 이름 글자 (FR-BID-01.21) */
+  --ink-soft: #333333;
   --sub: #666666;
   --mute: #8c8c8c;
   --placeholder: #a6a6a6;
@@ -25,6 +27,8 @@
   /* AI 버튼 마우스 올림: --accent-strong보다 한 단계 진하게 (FR-BID-03.15) */
   --accent-deep: #0b6f7e;
   --accent-soft: #e6f6f8;
+  /* 연한 청록 바탕: 요약 카드 마우스 올림 · AI 말풍선 (FR-BID-01.21) */
+  --teal-50: #eef7f8;
   /* 자격 검사 판정 · 3줄 요약 상자 미색 바탕 (FR-BID-06.13) */
   --surface-soft: #f7f6f2;
   --stage-review-bg: #e6f6f8;
