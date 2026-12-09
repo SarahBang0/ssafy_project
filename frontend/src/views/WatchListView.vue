@@ -47,7 +47,7 @@ const busyIds = ref({}) // watchId → true. 해제 요청 중인 카드
 const unwatchErrors = ref({}) // watchId → 실패 문구
 const goneNotice = ref(false) // 메모 저장 중 찜이 이미 해제된 걸 알게 됐을 때 목록 위에 남기는 안내
 
-const UNWATCH_FAILED = '찜을 해제하지 못했어요'
+const UNWATCH_FAILED = '찜을 해제하지 못했습니다'
 
 watch(
   currentPage,
@@ -152,7 +152,7 @@ function goPage(next) {
       >
     </p>
 
-    <p v-if="goneNotice" role="status" class="text-body-2 mb-4">찜이 해제된 공고예요</p>
+    <p v-if="goneNotice" role="status" class="text-body-2 mb-4">찜이 해제된 공고입니다</p>
 
     <!-- 로딩: 읽기 프로그램에는 한 번만 알리고, 스켈레톤은 감춘다 -->
     <template v-if="loading">

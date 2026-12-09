@@ -1,3 +1,4 @@
+// FR-MYPAGE-01.10 (디자인 시안 v2): D-3 이내 칩 색이 빨강(error)에서 청록(secondary)으로 바뀌어 기대 클래스를 bg-secondary로 고침. 날수 경계 확인은 그대로다.
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
@@ -41,12 +42,12 @@ describe('FR-WATCH-03.6 DdayChip', () => {
   })
 
   it.each([
-    ['2026-12-03T17:00:00+09:00', 'D-day', 'bg-error'],
-    ['2026-12-06T10:00:00+09:00', 'D-3', 'bg-error'],
+    ['2026-12-03T17:00:00+09:00', 'D-day', 'bg-secondary'],
+    ['2026-12-06T10:00:00+09:00', 'D-3', 'bg-secondary'],
     ['2026-12-07T10:00:00+09:00', 'D-4', 'text-primary'],
     ['2026-12-03T09:59:00+09:00', '마감', 'text-grey'],
   ])(
-    '[D-5] 마감 %s이면 「%s」 칩에 %s 클래스가 붙는다 (D-3 이내만 빨강)',
+    '[D-5] 마감 %s이면 「%s」 칩에 %s 클래스가 붙는다 (D-3 이내만 청록)',
     (closeAt, label, cls) => {
       const wrapper = mountChip({ closeAt })
 

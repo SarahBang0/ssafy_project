@@ -15,9 +15,9 @@ const emit = defineEmits(['saved', 'unwatched'])
 
 const MAX_LENGTH = 2000
 const MESSAGES = {
-  failed: '메모를 저장하지 못했어요',
-  tooLong: '2000자까지 쓸 수 있어요',
-  unwatched: '찜이 해제된 공고예요',
+  failed: '메모를 저장하지 못했습니다',
+  tooLong: '2000자까지 쓸 수 있습니다',
+  unwatched: '찜이 해제된 공고입니다',
 }
 
 // 서버 02.1의 공백 정리(Java String.strip, Character.isWhitespace)와 같은 범위.

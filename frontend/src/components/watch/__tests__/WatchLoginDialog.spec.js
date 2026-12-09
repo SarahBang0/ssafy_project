@@ -1,3 +1,4 @@
+// FR-MYPAGE-01.10 (디자인 시안 v2): 입찰 관리(찜 · 보드 · 요약) 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h, ref } from 'vue'
@@ -5,7 +6,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 
 import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
 
-const TITLE = '로그인하면 찜할 수 있어요'
+const TITLE = '로그인하면 찜할 수 있습니다'
 const SEARCH_PATH = '/bids?keyword=도로&page=2'
 const DETAIL_PATH = '/bids/R26BK01736987'
 

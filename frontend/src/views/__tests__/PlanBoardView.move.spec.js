@@ -1,3 +1,4 @@
+// FR-MYPAGE-01.10 (디자인 시안 v2): 입찰 관리(찜 · 보드 · 요약) 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -223,7 +224,7 @@ describe('PlanBoardView 카드 옮기기 (FR-PLAN-01.10) PC', () => {
       ])
     expect(messages).toEqual(
       expect.arrayContaining([
-        ['카드 2', '포기한 카드예요'],
+        ['카드 2', '포기한 카드입니다'],
         ['카드 1', ''],
         ['카드 3', ''],
       ]),
@@ -239,7 +240,7 @@ describe('PlanBoardView 카드 옮기기 (FR-PLAN-01.10) PC', () => {
     moves[0].reject(new ApiError({ code: 'INTERNAL_ERROR', message: 'x', status: 500 }))
     await flushPromises()
     expect(planCardOf('카드 2').find('[data-testid="plan-message"]').text()).toBe(
-      '단계를 옮기지 못했어요',
+      '단계를 옮기지 못했습니다',
     )
 
     await dragTo('카드 2', 'NOTICE')
@@ -328,7 +329,7 @@ describe('PlanBoardView 카드 옮기기 (FR-PLAN-01.10) 360', () => {
     expect(titles(wrapper)).toEqual(['카드 1', '카드 2', '카드 3'])
     expect(tabs().find((t) => t.attributes('aria-label') === '준비 3건')).toBeDefined()
     expect(planCardOf('카드 2').find('[data-testid="plan-message"]').text()).toBe(
-      '찾을 수 없는 카드예요',
+      '찾을 수 없는 카드입니다',
     )
   })
 

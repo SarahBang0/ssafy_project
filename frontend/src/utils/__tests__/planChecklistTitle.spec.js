@@ -1,3 +1,4 @@
+// FR-MYPAGE-01.10 (디자인 시안 v2): 입찰 관리(찜 · 보드 · 요약) 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { describe, expect, it } from 'vitest'
 
 import { countTrimmed, isServerWhitespace } from '@/utils/planChecklistTitle'
@@ -64,7 +65,7 @@ describe('추가·삭제 실패 문구', () => {
   })
 
   it('추가 실패가 오류 객체가 아니어도 일반 문구다', () => {
-    expect(addFailureMessage(null)).toBe('항목을 추가하지 못했어요')
+    expect(addFailureMessage(null)).toBe('항목을 추가하지 못했습니다')
   })
 
   it.each([

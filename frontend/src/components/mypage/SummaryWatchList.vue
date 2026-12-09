@@ -44,14 +44,14 @@ const cards = computed(() =>
 
     <RetryNotice
       v-if="status === 'error'"
-      message="찜한 공고를 불러오지 못했어요"
+      message="찜한 공고를 불러오지 못했습니다"
       :retrying="retrying"
       @retry="emit('retry')"
     />
 
     <template v-else-if="!showing">
       <div role="status">
-        <span class="d-sr-only">찜한 공고를 불러오는 중이에요</span>
+        <span class="d-sr-only">찜한 공고를 불러오는 중입니다</span>
       </div>
       <v-row aria-hidden="true">
         <v-col v-for="n in SKELETON_COUNT" :key="n" cols="12">
@@ -61,7 +61,7 @@ const cards = computed(() =>
     </template>
 
     <p v-else-if="cards.length === 0" class="text-body-1 text-medium-emphasis py-4">
-      진행 중인 찜한 공고가 없어요
+      진행 중인 찜한 공고가 없습니다
     </p>
 
     <!-- 확정 시안 C1: 굵은 윗선 + 줄 목록 -->
@@ -79,7 +79,7 @@ const cards = computed(() =>
 
 <style scoped>
 .summary-watches__title {
-  font-size: 1.125rem;
+  font-size: var(--fs-section);
   font-weight: 700;
   color: var(--ink);
 }

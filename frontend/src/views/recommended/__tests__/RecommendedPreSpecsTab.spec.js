@@ -290,7 +290,8 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
     })
 
     it.each([
-      ['500', '찜하지 못했어요', serverError()],
+      // FR-MYPAGE-01.10 (디자인 시안 v2): 찜 실패 문구(watchMessage.js)가 하십시오체로 바뀌어 고침
+      ['500', '찜하지 못했습니다', serverError()],
       [
         '404 PRE_SPEC_NOT_FOUND',
         '찾을 수 없는 사전규격이에요',

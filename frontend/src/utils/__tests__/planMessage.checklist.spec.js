@@ -1,3 +1,4 @@
+// FR-MYPAGE-01.10 (디자인 시안 v2): 입찰 관리(찜 · 보드 · 요약) 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { describe, expect, it } from 'vitest'
 
 import ApiError from '@/api/ApiError'
@@ -14,14 +15,14 @@ const apiError = (status, code) => new ApiError({ code, message: '서버 메시�
 
 describe('checkFailureMessage (FR-PLAN-02.8)', () => {
   it('[6] 상수 글자가 정해진 문구다', () => {
-    expect(ITEM_NOT_FOUND).toBe('찾을 수 없는 항목이에요')
-    expect(ITEM_SAVE_FAILED).toBe('저장하지 못했어요')
-    expect(CHECKLIST_CARD_NOT_FOUND).toBe('찾을 수 없는 카드예요')
-    expect(CHECKLIST_LOAD_FAILED).toBe('체크리스트를 불러오지 못했어요')
+    expect(ITEM_NOT_FOUND).toBe('찾을 수 없는 항목입니다')
+    expect(ITEM_SAVE_FAILED).toBe('저장하지 못했습니다')
+    expect(CHECKLIST_CARD_NOT_FOUND).toBe('찾을 수 없는 카드입니다')
+    expect(CHECKLIST_LOAD_FAILED).toBe('체크리스트를 불러오지 못했습니다')
   })
 
-  it('[6] 404는 「찾을 수 없는 항목이에요」다', () => {
-    expect(checkFailureMessage(apiError(404, 'WATCH_NOT_FOUND'))).toBe('찾을 수 없는 항목이에요')
+  it('[6] 404는 「찾을 수 없는 항목입니다」다', () => {
+    expect(checkFailureMessage(apiError(404, 'WATCH_NOT_FOUND'))).toBe('찾을 수 없는 항목입니다')
   })
 
   it.each([
@@ -29,7 +30,7 @@ describe('checkFailureMessage (FR-PLAN-02.8)', () => {
     ['400', apiError(400, 'INVALID_INPUT')],
     ['네트워크 오류(status 없음)', new Error('Network Error')],
     ['undefined', undefined],
-  ])('[6] %s는 「저장하지 못했어요」다', (_name, failure) => {
-    expect(checkFailureMessage(failure)).toBe('저장하지 못했어요')
+  ])('[6] %s는 「저장하지 못했습니다」다', (_name, failure) => {
+    expect(checkFailureMessage(failure)).toBe('저장하지 못했습니다')
   })
 })

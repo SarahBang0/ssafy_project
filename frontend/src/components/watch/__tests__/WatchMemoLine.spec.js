@@ -1,3 +1,4 @@
+// FR-MYPAGE-01.10 (디자인 시안 v2): 입찰 관리(찜 · 보드 · 요약) 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -15,9 +16,9 @@ vi.mock('@/api/watches', () => ({
 
 const NO = 'R26BK01736987'
 const PRE_SPEC_NO = 'R26BD00271700'
-const SAVE_FAILED = '메모를 저장하지 못했어요'
-const TOO_LONG = '2000자까지 쓸 수 있어요'
-const UNWATCHED = '찜이 해제된 공고예요'
+const SAVE_FAILED = '메모를 저장하지 못했습니다'
+const TOO_LONG = '2000자까지 쓸 수 있습니다'
+const UNWATCHED = '찜이 해제된 공고입니다'
 
 let wrapper
 
@@ -215,7 +216,7 @@ describe('WatchMemoLine (FR-WATCH-02.2)', () => {
     expect(locked).toBe(true)
   })
 
-  it('[6] 2001자면 「2000자까지 쓸 수 있어요」가 보인다', async () => {
+  it('[6] 2001자면 「2000자까지 쓸 수 있습니다」가 보인다', async () => {
     const w = mountLine()
     await startEdit(w)
     await type(w, 'a'.repeat(2001))
@@ -258,7 +259,7 @@ describe('WatchMemoLine (FR-WATCH-02.2)', () => {
   ]
 
   it.each(FAILURES)(
-    '[7] %s이면 입력창과 쓴 글자를 그대로 두고 「메모를 저장하지 못했어요」를 보인다',
+    '[7] %s이면 입력창과 쓴 글자를 그대로 두고 「메모를 저장하지 못했습니다」를 보인다',
     async (_label, error) => {
       const request = hold(saveBidMemo)
       const w = mountLine()
@@ -295,7 +296,7 @@ describe('WatchMemoLine (FR-WATCH-02.2)', () => {
     },
   )
 
-  it('[8] 404 WATCH_NOT_FOUND이면 「찜이 해제된 공고예요」를 보인다', async () => {
+  it('[8] 404 WATCH_NOT_FOUND이면 「찜이 해제된 공고입니다」를 보인다', async () => {
     const request = hold(saveBidMemo)
     const w = mountLine()
     await startEdit(w)
@@ -322,7 +323,7 @@ describe('WatchMemoLine (FR-WATCH-02.2)', () => {
     expect(w.emitted('saved')).toBeUndefined()
   })
 
-  it('[9] 401인데 로그인이 남아 있으면 「메모를 저장하지 못했어요」를 보인다', async () => {
+  it('[9] 401인데 로그인이 남아 있으면 「메모를 저장하지 못했습니다」를 보인다', async () => {
     const request = hold(saveBidMemo)
     const w = mountLine()
     await startEdit(w)

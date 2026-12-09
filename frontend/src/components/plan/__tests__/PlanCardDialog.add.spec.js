@@ -1,3 +1,4 @@
+// FR-MYPAGE-01.10 (디자인 시안 v2): 입찰 관리(찜 · 보드 · 요약) 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -190,8 +191,8 @@ describe('PlanCardDialog 입력 줄 (FR-PLAN-02.9)', () => {
   })
 
   it.each([
-    [500, '체크리스트를 불러오지 못했어요'],
-    [404, '찾을 수 없는 카드예요'],
+    [500, '체크리스트를 불러오지 못했습니다'],
+    [404, '찾을 수 없는 카드입니다'],
   ])('[1] 불러오기가 실패(%s)하면 안 보인다', async (status, text) => {
     await mountDialog({ answerLoad: false })
     loads[0].reject(apiError(status))
@@ -282,10 +283,10 @@ describe('PlanCardDialog 추가 (FR-PLAN-02.9)', () => {
   )
 
   it.each([
-    ['빈 글', '', '항목 이름을 입력해 주세요'],
-    ['공백만', ' 　 ', '항목 이름을 입력해 주세요'],
-    ['101자', '가'.repeat(101), '100자까지 쓸 수 있어요'],
-    ['앞뒤 공백 빼고 101자', ` ${'가'.repeat(101)} `, '100자까지 쓸 수 있어요'],
+    ['빈 글', '', '항목 이름을 입력해 주십시오'],
+    ['공백만', ' 　 ', '항목 이름을 입력해 주십시오'],
+    ['101자', '가'.repeat(101), '100자까지 쓸 수 있습니다'],
+    ['앞뒤 공백 빼고 101자', ` ${'가'.repeat(101)} `, '100자까지 쓸 수 있습니다'],
   ])('[5] %s이면 요청 없이 안내가 뜬다', async (_name, text, message) => {
     await mountDialog()
     await type(text)
@@ -315,7 +316,7 @@ describe('PlanCardDialog 추가 (FR-PLAN-02.9)', () => {
     await mountDialog()
     await type('가'.repeat(101))
     await click(addButton())
-    expect(addMessage()).toBe('100자까지 쓸 수 있어요')
+    expect(addMessage()).toBe('100자까지 쓸 수 있습니다')
 
     await type('가'.repeat(100))
 
@@ -333,9 +334,9 @@ describe('PlanCardDialog 추가 (FR-PLAN-02.9)', () => {
   })
 
   it.each([
-    [404, '찾을 수 없는 카드예요'],
-    [500, '항목을 추가하지 못했어요'],
-    [400, '항목을 추가하지 못했어요'],
+    [404, '찾을 수 없는 카드입니다'],
+    [500, '항목을 추가하지 못했습니다'],
+    [400, '항목을 추가하지 못했습니다'],
   ])('[6] 실패(%s)하면 입력은 그대로이고 입력창 아래에 문구가 뜬다', async (status, message) => {
     await mountDialog()
     await type('새 항목')
@@ -358,7 +359,7 @@ describe('PlanCardDialog 추가 (FR-PLAN-02.9)', () => {
     adds[0].reject(new Error('network'))
     await flushPromises()
 
-    expect(addMessage()).toBe('항목을 추가하지 못했어요')
+    expect(addMessage()).toBe('항목을 추가하지 못했습니다')
   })
 
   it('[10] 같은 제목을 두 번 추가하면 두 항목이다', async () => {
@@ -471,8 +472,8 @@ describe('PlanCardDialog 삭제 (FR-PLAN-02.9)', () => {
   })
 
   it.each([
-    [404, '찾을 수 없는 항목이에요'],
-    [500, '삭제하지 못했어요'],
+    [404, '찾을 수 없는 항목입니다'],
+    [500, '삭제하지 못했습니다'],
   ])('[8] 실패(%s)하면 항목 그대로이고 그 항목 옆에 문구가 뜬다', async (status, message) => {
     await mountDialog()
     await click(deleteButton('제안서'))

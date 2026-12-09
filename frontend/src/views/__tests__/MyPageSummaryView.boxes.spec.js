@@ -1,3 +1,4 @@
+// FR-MYPAGE-01.10 (디자인 시안 v2): 입찰 관리(찜 · 보드 · 요약) 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -88,9 +89,9 @@ describe('FR-MYPAGE-01.3 요청 [2]', () => {
 
     wrapper = await mountSummary()
 
-    expect(preSpecs().find('[role="status"]').text()).toBe('사전규격을 불러오는 중이에요')
+    expect(preSpecs().find('[role="status"]').text()).toBe('사전규격을 불러오는 중입니다')
     expect(deadlines().find('[role="status"]').text()).toBe(
-      '마감이 가까운 맞춤 공고를 불러오는 중이에요',
+      '마감이 가까운 맞춤 공고를 불러오는 중입니다',
     )
     expect(wrapper.find('[data-testid="pre-spec-row"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="deadline-row"]').exists()).toBe(false)
@@ -106,7 +107,7 @@ describe('FR-MYPAGE-01.3 요청 [2]', () => {
     wrapper = await mountSummary()
 
     expect(wrapper.find('.retry-notice').exists()).toBe(false)
-    expect(preSpecs().find('[role="status"]').text()).toBe('사전규격을 불러오는 중이에요')
+    expect(preSpecs().find('[role="status"]').text()).toBe('사전규격을 불러오는 중입니다')
     expect(deadlines().find('[role="status"]').exists()).toBe(true)
   })
 
@@ -116,7 +117,7 @@ describe('FR-MYPAGE-01.3 요청 [2]', () => {
 
     wrapper = await mountSummary()
 
-    expect(deadlines().text()).toContain('공고를 불러오지 못했어요')
+    expect(deadlines().text()).toContain('공고를 불러오지 못했습니다')
   })
 
   it('[2] 겹친 요청은 마지막 요청의 응답만 반영한다 (다시 시도 중 앞 요청의 늦은 응답은 버린다)', async () => {
@@ -184,8 +185,8 @@ describe('FR-MYPAGE-01.3 배치 [3]', () => {
 
 describe('FR-MYPAGE-01.3 박스 실패·다시 시도 [9]', () => {
   it.each([
-    ['pre-specs', '사전규격을 불러오지 못했어요'],
-    ['deadlines', '공고를 불러오지 못했어요'],
+    ['pre-specs', '사전규격을 불러오지 못했습니다'],
+    ['deadlines', '공고를 불러오지 못했습니다'],
   ])(
     '[9] %s 박스만 실패하면 그 박스에 「%s」 + 「다시 시도」, 다른 박스·01.2 구역은 정상이다',
     async (name, message) => {

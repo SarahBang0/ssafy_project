@@ -91,6 +91,7 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
           label
           :color="chip.color"
           variant="outlined"
+          class="watch-row__chip"
         >
           {{ chip.text }}
         </v-chip>
@@ -133,15 +134,16 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
     </div>
 
     <div v-if="!readonly" class="watch-row__right">
+      <!-- 디자인 시안 v2 C2: 청록 하트. 「찜 해제」는 화면 읽기용 글자로 남긴다 -->
       <v-btn
-        size="small"
         variant="text"
         class="watch-row__unwatch"
         :disabled="busy"
         :loading="busy"
         @click="emit('unwatch', item)"
       >
-        ♥ 찜 해제
+        <v-icon icon="mdi-heart" aria-hidden="true" />
+        <span class="d-sr-only">찜 해제</span>
       </v-btn>
       <span v-if="unwatchError" class="text-caption text-error" role="alert">
         {{ unwatchError }}
@@ -166,7 +168,7 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
 }
 
 .watch-row__title {
-  font-size: 1rem;
+  font-size: var(--fs-card-title);
   font-weight: 700;
   line-height: 1.4;
   color: var(--ink);
@@ -174,7 +176,7 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
 
 .watch-row__info {
   margin-top: 2px;
-  font-size: 0.8125rem;
+  font-size: var(--fs-meta);
   color: var(--sub);
 }
 
@@ -187,7 +189,21 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
 }
 
 .watch-row__unwatch {
-  color: var(--ink);
+  width: var(--row-heart);
+  min-width: 0 !important;
+  height: var(--row-heart) !important;
+  padding: 0;
+  color: var(--accent-strong);
+}
+
+/* 색이 없는 칩(보드 단계 등)은 회색 테두리 · 모서리 3 */
+.watch-row__chip {
+  border-radius: var(--radius-xs);
+}
+
+.watch-row__chip:not([class*='text-']) {
+  border-color: var(--border);
+  color: var(--sub);
 }
 
 /* 공고 제목 링크: 검정 · 밑줄 없이 */
