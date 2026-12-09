@@ -178,11 +178,13 @@ watch(groups, () => {
 function pickGroup(key) {
   pickedGroup.value = pickedGroup.value === key ? '' : key
 }
-const tableRows = computed(() =>
-  groups.value
-    .filter((group) => !pickedGroup.value || group.key === pickedGroup.value)
-    .flatMap((group) => group.rows.map((row) => ({ ...row, groupName: group.name }))),
+// FR-PRESPEC-02.13: 표는 분류마다 묶음(머리줄 + 줄). 0개 분류는 표에 머리줄을 두지 않는다
+const tableGroups = computed(() =>
+  groups.value.filter(
+    (group) => group.rows.length > 0 && (!pickedGroup.value || group.key === pickedGroup.value),
+  ),
 )
+const wideColumns = computed(() => (canPick.value ? 3 : 2))
 const openSources = ref(new Set())
 function toggleSource(key) {
   const next = new Set(openSources.value)
@@ -283,13 +285,12 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
           />
         </button>
       </div>
-      <p v-if="tableRows.length === 0" class="prep__none prep__none--wide ui-sub">
+      <p v-if="tableGroups.length === 0" class="prep__none prep__none--wide ui-sub">
         찾은 항목이 없습니다
       </p>
       <table v-else class="prep__table prep__table--wide" role="table" aria-label="준비할 것">
         <colgroup>
           <col v-if="canPick" class="prep__col-pick" />
-          <col class="prep__col-group" />
           <col />
           <col class="prep__col-source" />
         </colgroup>
@@ -298,13 +299,35 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
             <th v-if="canPick" scope="col" role="columnheader" class="prep__pick">
               <span class="d-sr-only">고르기</span>
             </th>
-            <th scope="col" role="columnheader">구분</th>
             <th scope="col" role="columnheader">준비할 것</th>
             <th scope="col" role="columnheader">근거</th>
           </tr>
         </thead>
-        <tbody role="rowgroup">
-          <tr v-for="row in tableRows" :key="row.key" role="row" class="prep__row">
+        <tbody
+          v-for="group in tableGroups"
+          :key="group.key"
+          role="rowgroup"
+          class="prep__group-body"
+          data-testid="prep-group-body"
+        >
+          <tr role="row" class="prep__group-row">
+            <th
+              scope="colgroup"
+              role="columnheader"
+              :colspan="wideColumns"
+              class="prep__group-title"
+            >
+              <v-icon
+                :icon="groupIcon(group.name)"
+                size="18"
+                class="prep__group-icon"
+                aria-hidden="true"
+              />
+              <span class="prep__group-name">{{ group.name }}</span>
+              <span class="prep__group-count">{{ group.rows.length }}개</span>
+            </th>
+          </tr>
+          <tr v-for="row in group.rows" :key="row.key" role="row" class="prep__row">
             <td v-if="canPick" role="cell" class="prep__pick">
               <input
                 type="checkbox"
@@ -315,7 +338,6 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
                 @change="pick.toggle(row.key, row.text)"
               />
             </td>
-            <td role="cell" class="prep__group-cell">{{ row.groupName }}</td>
             <th scope="row" role="rowheader" class="prep__item">
               <template v-if="row.what">
                 <span class="prep__what">{{ row.what }}</span>
@@ -522,8 +544,30 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
   border-top: 0;
 }
 
-.prep__col-group {
-  width: 16%;
+/* FR-PRESPEC-02.13: 분류 머리줄(아이콘 · 이름 · n개), 둘째 묶음부터 위를 띄운다 */
+.prep__table--wide .prep__group-title {
+  padding-block: 12px 8px;
+  border-bottom: 1px solid var(--ink);
+  color: var(--ink);
+  font-size: max(14px, var(--fs-body));
+  font-weight: 700;
+}
+
+.prep__table--wide .prep__group-body + .prep__group-body .prep__group-title {
+  padding-top: 32px;
+}
+
+.prep__group-title :is(.prep__group-icon, .prep__group-name, .prep__group-count) {
+  vertical-align: middle;
+}
+
+.prep__group-icon {
+  margin-right: 6px;
+  color: var(--accent-strong);
+}
+
+.prep__group-title .prep__group-count {
+  margin-left: 6px;
 }
 
 /* FR-PLAN-06.6 체크 칸 (시안 377:5277: 52.8 폭, 검정 채움 체크) */
