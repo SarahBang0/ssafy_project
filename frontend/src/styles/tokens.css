@@ -154,10 +154,12 @@
 /* 계정 화면(로그인 · 가입 · 비밀번호 찾기 · 새 비밀번호): 회색 바탕 가운데 흰 카드 (시안 v2 377:6555, FR-USER-02.11) */
 .ui-auth {
   padding: 64px 16px 96px;
-  background: var(--page-bg);
+  /* 바탕은 비워 둔다: 뒤에 사이트 배경 그래픽(FR-MYPAGE-01.18) */
+  background: transparent;
 }
 
 /* 로그인 · 가입 · 비밀번호 찾기만 (FR-USER-02.12): 홈 띠 배너와 같은 청록 glow(--band-glow*)를 왼쪽 위 · 오른쪽 아래에 (B1).
+   FR-MYPAGE-01.18: 밑색(--band-bg)은 빼고 glow만 남겨 뒤의 사이트 배경 그래픽이 보이게 한다.
    세 단계 색 멈춤이라 띠가 생기지 않는다. 찰떡(AuthMochi)이 이 자리 변수를 쓴다 */
 .ui-auth--glow {
   --auth-pad-top: 64px;
@@ -176,8 +178,7 @@
       var(--band-glow) 0%,
       var(--band-glow-mid) 60%,
       var(--band-glow-end) 100%
-    ),
-    var(--band-bg);
+    );
 }
 
 /* 화면이 짧아도 glow가 푸터 위까지 이어지도록 바탕이 본문 높이를 다 채운다 (아래 모서리 glow가 잘려 보이지 않게) */
@@ -219,14 +220,12 @@
   .ui-auth--glow {
     --auth-pad-top: 32px;
     --auth-mochi: 72px;
-    background:
-      radial-gradient(
-        ellipse 90% 50% at 0% 0%,
-        var(--band-glow) 0%,
-        var(--band-glow-mid) 60%,
-        var(--band-glow-end) 100%
-      ),
-      var(--band-bg);
+    background: radial-gradient(
+      ellipse 90% 50% at 0% 0%,
+      var(--band-glow) 0%,
+      var(--band-glow-mid) 60%,
+      var(--band-glow-end) 100%
+    );
   }
 
   .ui-auth__card.v-card {

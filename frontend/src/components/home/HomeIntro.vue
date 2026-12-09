@@ -69,7 +69,8 @@ const STEPS = [
 <style scoped>
 .home-intro {
   padding: 120px var(--page-pad);
-  background: var(--page-bg);
+  /* 바탕은 비워 둔다: 뒤에 사이트 배경 그래픽(SiteBackdrop, FR-MYPAGE-01.18)이 보인다 */
+  background: transparent;
 }
 
 .home-intro__eyebrow {
