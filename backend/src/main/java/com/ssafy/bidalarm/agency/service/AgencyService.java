@@ -5,6 +5,7 @@ import com.ssafy.bidalarm.agency.dto.AgencyDetail;
 import com.ssafy.bidalarm.agency.mapper.AgencyMapper;
 import com.ssafy.bidalarm.bid.domain.BidNotice;
 import com.ssafy.bidalarm.bid.dto.BidSummary;
+import com.ssafy.bidalarm.bid.mapper.CollectLogMapper;
 import com.ssafy.bidalarm.global.exception.BusinessException;
 import com.ssafy.bidalarm.global.exception.ErrorCode;
 import java.time.Clock;
@@ -22,12 +23,17 @@ public class AgencyService {
 
   private final AgencyMapper agencyMapper;
   private final AgencyReviewService agencyReviewService;
+  private final CollectLogMapper collectLogMapper;
   private final Clock clock;
 
   public AgencyService(
-      AgencyMapper agencyMapper, AgencyReviewService agencyReviewService, Clock clock) {
+      AgencyMapper agencyMapper,
+      AgencyReviewService agencyReviewService,
+      CollectLogMapper collectLogMapper,
+      Clock clock) {
     this.agencyMapper = agencyMapper;
     this.agencyReviewService = agencyReviewService;
+    this.collectLogMapper = collectLogMapper;
     this.clock = clock;
   }
 
@@ -51,7 +57,8 @@ public class AgencyService {
         agency.agencyName(),
         agencyReviewService.summaryByCode(code),
         open,
-        recent);
+        recent,
+        collectLogMapper.findLastBidSuccessEnd().orElse(null));
   }
 
   private AgencyBidList toBidList(List<BidNotice> bids, long total) {

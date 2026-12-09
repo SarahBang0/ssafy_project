@@ -1,6 +1,7 @@
 import hmac
 import logging
 import os
+import re
 import time
 from collections.abc import Callable, Mapping
 
@@ -8,7 +9,7 @@ from fastapi import FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 
-from app.bid_adapter import BidAdapter
+from app.bid_adapter import BidAdapter, DocUnavailable
 from app.db import TargetReader, connect_from_env
 from app.prespec_adapter import PrespecAdapter
 from app.rag import NO_CITATION_NOTICE, Citation, RagFn, RagResult, TargetNotFound
@@ -16,6 +17,8 @@ from app.rag import NO_CITATION_NOTICE, Citation, RagFn, RagResult, TargetNotFou
 logger = logging.getLogger(__name__)
 
 TARGET_TYPES = ("BID", "PRE_SPEC")
+SUMMARY_CONTENT_FIELDS = ("qualification", "amount", "evaluation", "schedule")
+SUMMARY_FIELDS = SUMMARY_CONTENT_FIELDS + ("amountText", "closeText")
 
 
 def _parse_ask(body) -> tuple[str, str, str] | None:
@@ -89,6 +92,7 @@ def create_app(
     prespec_rag: RagFn | None = None,
     prespec_checklist: Callable[[str], dict] | None = None,
     bid_qualification: Callable[[str, dict, dict], dict] | None = None,
+    bid_summary: Callable[[str, str, dict], dict] | None = None,
 ) -> FastAPI:
     _enable_app_logs()
     if env is None:
@@ -115,6 +119,9 @@ def create_app(
     if bid_qualification is None:
         bid_qualification = getattr(bid_rag, "qualify", None)
     app.state.bid_qualification = bid_qualification
+    if bid_summary is None:
+        bid_summary = getattr(bid_rag, "summarize", None)
+    app.state.bid_summary = bid_summary
 
     @app.middleware("http")
     async def check_internal_key(request: Request, call_next):
@@ -228,6 +235,49 @@ def create_app(
             return finish("TARGET_NOT_FOUND", 404, {"code": "TARGET_NOT_FOUND"})
         except Exception as e:
             logger.error("qualification failed: %s", type(e).__name__)
+            return finish("AI_FAILED", 500, {"code": "AI_FAILED"})
+
+        return finish("OK", 200, content)
+
+    @app.post("/summary")
+    async def summary(request: Request):
+        started = time.monotonic()
+        bid_no = "-"
+
+        def finish(code: str, status: int, content: dict):
+            ms = int((time.monotonic() - started) * 1000)
+            logger.info("summary bidNo=%s result=%s elapsedMs=%d", bid_no, code, ms)
+            return JSONResponse(content, status_code=status)
+
+        try:
+            body = await request.json()
+        except Exception:
+            body = None
+        invalid = lambda: finish("INVALID_INPUT", 400, {"code": "INVALID_INPUT"})  # noqa: E731
+        if not isinstance(body, dict):
+            return invalid()
+        no, ord_, fields = body.get("bidNo"), body.get("bidOrd"), body.get("fields")
+        if (not isinstance(no, str) or not 1 <= len(no) <= 40
+                or not isinstance(ord_, str) or not re.fullmatch(r"\d{1,3}", ord_)
+                or not isinstance(fields, dict)):
+            return invalid()
+        normalized = {k: fields.get(k) for k in SUMMARY_FIELDS}
+        if not all(v is None or isinstance(v, str) for v in normalized.values()):
+            return invalid()
+        if not any((normalized[k] or "").strip() for k in SUMMARY_CONTENT_FIELDS):
+            return invalid()
+        bid_no = no
+
+        try:
+            if app.state.bid_summary is None:
+                raise RuntimeError("summary not configured")
+            content = await run_in_threadpool(app.state.bid_summary, bid_no, ord_, normalized)
+        except TargetNotFound:
+            return finish("TARGET_NOT_FOUND", 404, {"code": "TARGET_NOT_FOUND"})
+        except DocUnavailable:
+            return finish("DOC_UNAVAILABLE", 500, {"code": "DOC_UNAVAILABLE"})
+        except Exception as e:
+            logger.error("summary failed: %s", type(e).__name__)
             return finish("AI_FAILED", 500, {"code": "AI_FAILED"})
 
         return finish("OK", 200, content)
