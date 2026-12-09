@@ -100,6 +100,7 @@ function onSearch(text) {
           <span class="home-main__line">찾아 드리겠습니다</span>
         </h1>
         <SearchBox
+          hero
           class="home-main__search"
           placeholder="공고명으로 검색하십시오"
           @search="onSearch"

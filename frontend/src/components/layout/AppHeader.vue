@@ -97,8 +97,8 @@ function isItemCurrent(group, item) {
   return best === item
 }
 
-// FR-MYPAGE-01.16 2번 하위 메뉴 패널 (PC만, 시안 A1 377:3994): 헤더 바로 아래 화면 폭 흰 띠에 네 묶음을 열로 보인다.
-// 메뉴 이름 · ⌄에 마우스를 올리면 열리고 메뉴 · 패널 밖으로 나가면 닫힌다. ⌄는 누를 때마다 열고 닫는다.
+// FR-MYPAGE-01.16 2번 하위 메뉴 패널 (PC만, 시안 A1 377:3994): 헤더 바로 아래 화면 폭 띠에 네 묶음을 열로 보인다.
+// 메뉴 이름 · ⌄에 마우스를 올리면 80ms 뒤 열리고(이미 열려 있으면 바로 바뀐다) 메뉴 · 패널 밖으로 나가면 150ms 뒤 닫힌다 (FR-BID-01.20 A9). ⌄는 누를 때마다 열고 닫는다.
 // 키보드로 ⌄를 열면(Enter · Space) 그 묶음의 첫 링크로 초점이 가고, Esc는 닫고 초점을 ⌄로 돌린다.
 // 초점이 메뉴 · 패널 밖으로 나가거나 화면이 바뀌면 닫힌다. 패널 링크는 서랍과 같은 항목(지금 있는 화면)뿐이다.
 const openIndex = ref(null)
@@ -110,6 +110,9 @@ const panelCols = ref([])
 const colLayout = ref({ start: 0, widths: [] })
 const PANEL_ID = 'app-header-menu-panel'
 const COL_PAD = 16
+const OPEN_DELAY_MS = 80
+const CLOSE_DELAY_MS = 150
+let openTimer = null
 let closeTimer = null
 
 function measurePanel() {
@@ -133,18 +136,28 @@ const colStyle = (index) => {
 }
 
 function openPanel(index) {
+  clearTimeout(openTimer)
   clearTimeout(closeTimer)
   if (openIndex.value === null) measurePanel()
   openIndex.value = index
 }
 function closePanel() {
+  clearTimeout(openTimer)
   clearTimeout(closeTimer)
   openIndex.value = null
 }
+// 마우스를 올렸을 때: 닫혀 있으면 잠깐(80ms) 기다렸다 연다 (스쳐 지나가기만 하면 열리지 않게). 열려 있으면 바로 그 묶음으로 바꾼다.
+function hoverOpen(index) {
+  if (openIndex.value !== null) return openPanel(index)
+  clearTimeout(openTimer)
+  clearTimeout(closeTimer)
+  openTimer = setTimeout(() => openPanel(index), OPEN_DELAY_MS)
+}
 // 마우스가 메뉴에서 패널로 옮겨 가는 사이 닫히지 않게 조금 기다린다
 function scheduleClose() {
+  clearTimeout(openTimer)
   clearTimeout(closeTimer)
-  closeTimer = setTimeout(closePanel, 150)
+  closeTimer = setTimeout(closePanel, CLOSE_DELAY_MS)
 }
 async function onToggle(index, event) {
   if (openIndex.value === index) {
@@ -212,7 +225,7 @@ async function handleLogout() {
           v-for="(menu, index) in menuGroups"
           :key="menu.to"
           class="app-header__menu-item d-flex align-center align-self-stretch"
-          @mouseenter="openPanel(index)"
+          @mouseenter="hoverOpen(index)"
         >
           <router-link :to="menu.to" custom>
             <template #default="{ href, navigate }">
@@ -242,39 +255,41 @@ async function handleLogout() {
             <v-icon icon="mdi-chevron-down" size="12" aria-hidden="true" />
           </button>
         </div>
-        <div
-          v-if="openIndex !== null"
-          :id="PANEL_ID"
-          class="app-header__panel"
-          data-testid="header-menu-panel"
-          @mouseenter="openPanel(openIndex)"
-        >
-          <div class="app-header__panel-inner" :style="{ paddingLeft: `${colLayout.start}px` }">
-            <div
-              v-for="(group, index) in menuGroups"
-              :key="group.to"
-              :ref="(el) => (panelCols[index] = el)"
-              class="app-header__panel-col"
-              :class="{ 'app-header__panel-col--open': openIndex === index }"
-              :style="colStyle(index)"
-              :data-testid="`header-panel-col-${index}`"
-            >
-              <p class="app-header__panel-title">{{ group.title }}</p>
-              <ul class="app-header__panel-list">
-                <li v-for="item in group.items" :key="item.to">
-                  <router-link
-                    :to="item.to"
-                    class="app-header__panel-link"
-                    :class="{ 'app-header__panel-link--current': isItemCurrent(group, item) }"
-                    :aria-current="isItemCurrent(group, item) ? 'page' : undefined"
-                    @click="closePanel"
-                    >{{ item.title }}</router-link
-                  >
-                </li>
-              </ul>
+        <Transition name="app-header-panel">
+          <div
+            v-if="openIndex !== null"
+            :id="PANEL_ID"
+            class="app-header__panel"
+            data-testid="header-menu-panel"
+            @mouseenter="openPanel(openIndex)"
+          >
+            <div class="app-header__panel-inner" :style="{ paddingLeft: `${colLayout.start}px` }">
+              <div
+                v-for="(group, index) in menuGroups"
+                :key="group.to"
+                :ref="(el) => (panelCols[index] = el)"
+                class="app-header__panel-col"
+                :class="{ 'app-header__panel-col--open': openIndex === index }"
+                :style="colStyle(index)"
+                :data-testid="`header-panel-col-${index}`"
+              >
+                <p class="app-header__panel-title">{{ group.title }}</p>
+                <ul class="app-header__panel-list">
+                  <li v-for="item in group.items" :key="item.to">
+                    <router-link
+                      :to="item.to"
+                      class="app-header__panel-link"
+                      :class="{ 'app-header__panel-link--current': isItemCurrent(group, item) }"
+                      :aria-current="isItemCurrent(group, item) ? 'page' : undefined"
+                      @click="closePanel"
+                      >{{ item.title }}</router-link
+                    >
+                  </li>
+                </ul>
+              </div>
             </div>
           </div>
-        </div>
+        </Transition>
       </nav>
 
       <v-spacer />
@@ -421,7 +436,8 @@ async function handleLogout() {
   border-radius: 0;
   color: var(--ink);
   font-size: var(--fs-menu);
-  font-weight: 500;
+  /* FR-BID-01.20 A2: 메뉴 굵기는 늘 600 (현재 화면 · 마우스 올림도 같다. Vuetify font-weight-bold의 !important를 이긴다) */
+  font-weight: 600 !important;
   letter-spacing: 0;
 }
 
@@ -440,13 +456,9 @@ async function handleLogout() {
   border: 0;
   border-radius: var(--radius-sm);
   background: none;
-  color: var(--sub);
-  cursor: pointer;
-}
-
-.app-header__menu-toggle:hover,
-.app-header__menu-toggle[aria-expanded='true'] {
+  /* FR-BID-01.20 A2: 화살표 색은 메뉴 글자 색(.app-header__menu)과 같다 */
   color: var(--ink);
+  cursor: pointer;
 }
 
 .app-header__menu-toggle:focus-visible {
@@ -464,9 +476,36 @@ async function handleLogout() {
   top: 100%;
   left: 0;
   right: 0;
-  background: var(--white);
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
+  /* FR-BID-01.20 A10: 헤더 바는 흰색, 열린 패널은 파스텔 청록 바탕 + 청록 그림자 */
+  background: var(--teal-50);
+  box-shadow: var(--shadow-teal-panel);
+}
+
+/* FR-BID-01.20 A9: 열릴 때 opacity 0→1 + 위에서 8px 내려옴 220ms, 닫힐 때 160ms (같은 곡선).
+   높이는 움직이지 않는다. 움직임 줄이기를 고른 사용자는 opacity만 */
+.app-header-panel-enter-active {
+  transition:
+    opacity 220ms var(--ease-menu),
+    transform 220ms var(--ease-menu);
+}
+
+.app-header-panel-leave-active {
+  transition:
+    opacity 160ms var(--ease-menu),
+    transform 160ms var(--ease-menu);
+}
+
+.app-header-panel-enter-from,
+.app-header-panel-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-header-panel-enter-from,
+  .app-header-panel-leave-to {
+    transform: none;
+  }
 }
 
 .app-header__panel-inner {
@@ -483,7 +522,7 @@ async function handleLogout() {
 }
 
 .app-header__panel-col--open {
-  background: var(--bg2);
+  background: var(--white);
 }
 
 .app-header__panel-title {
@@ -495,22 +534,31 @@ async function handleLogout() {
 
 .app-header__panel-list {
   list-style: none;
-  margin: 0;
+  margin: 0 -8px;
   padding: 0;
   display: grid;
-  gap: 8px;
+  gap: 2px;
 }
 
+/* FR-BID-01.20 A10: 패널 글자 16px. 마우스 올림은 한 단계 진한 청록 바탕(모서리 6), 현재 쪽은 청록 글자 + 600 */
 .app-header__panel-link {
+  display: block;
+  padding: 6px 8px;
+  border-radius: var(--radius-md);
   font-size: var(--fs-body);
   color: var(--sub);
   text-decoration: none;
 }
 
-.app-header__panel-link:hover,
-.app-header__panel-link--current {
+.app-header__panel-link:hover {
+  background: var(--teal-100);
   color: var(--ink);
-  font-weight: 700;
+}
+
+.app-header__panel-link--current {
+  /* 옅은 청록 바탕 위 대비 4.5:1 이상 (#0B6F7E) */
+  color: var(--accent-deep);
+  font-weight: 600;
 }
 
 .app-header__panel-link:focus-visible {
@@ -518,16 +566,11 @@ async function handleLogout() {
   outline-offset: 2px;
 }
 
-.app-header__menu:hover {
-  font-weight: 700;
-}
-
 .app-header__menu :deep(.v-btn__overlay) {
   display: none;
 }
 
 .app-header__menu--current {
-  font-weight: 700;
   box-shadow: inset 0 -2px 0 var(--accent-strong);
 }
 
@@ -575,6 +618,7 @@ async function handleLogout() {
 
 .app-header__text-btn {
   color: var(--ink);
+  font-size: var(--fs-menu);
 }
 
 .app-drawer {
@@ -607,5 +651,6 @@ async function handleLogout() {
   color: var(--white);
   background: var(--ink);
   border-radius: var(--radius-sm);
+  font-size: var(--fs-menu);
 }
 </style>
