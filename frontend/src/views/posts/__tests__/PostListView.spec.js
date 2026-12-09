@@ -544,6 +544,8 @@ describe('FR-BOARD-01.13 목록의 분류 이름과 옛 주소', () => {
 
 // FR-BOARD-02.8 (디자이너 검수 2차, 시안 377:6835): 검색창 앞 「제목+내용」, 건수 줄 오른쪽 「최신순」.
 // 서버는 제목+본문 검색 · 최신순만 주므로 선택지는 하나씩이고 요청 값은 그대로다.
+// FR-MYPAGE-01.16 6번(디자이너 3차 정리): 고를 것이 없는 고르기 상자 두 개를 빼고 「최신순」 작은 글자만 두라는 결정으로
+// 첫 테스트의 기대값(고르기 상자 · 선택지)을 「고르기 상자 없음 + 건수 줄 오른쪽 글자」로 고쳤다. 요청 값 테스트는 그대로다.
 describe('FR-BOARD-02.8 검색 범위 · 정렬 고르기', () => {
   beforeEach(() => {
     get.mockReset()
@@ -554,17 +556,16 @@ describe('FR-BOARD-02.8 검색 범위 · 정렬 고르기', () => {
     wrapper = undefined
   })
 
-  it('검색 범위는 「제목+내용」, 정렬은 「최신순」 하나씩이고 이름이 붙어 있다', async () => {
+  it('고르기 상자는 없고, 건수 줄 오른쪽에 「최신순」 글자만 있다 (FR-MYPAGE-01.16 6번)', async () => {
     await mountAt('/posts')
 
-    const scope = wrapper.find('[data-testid="post-search-scope"]')
-    const sort = wrapper.find('[data-testid="post-sort"]')
-    expect(scope.findAll('option').map((o) => o.text())).toEqual(['제목+내용'])
-    expect(scope.text()).toContain('검색 범위')
-    expect(sort.findAll('option').map((o) => o.text())).toEqual(['최신순'])
-    expect(sort.text()).toContain('정렬')
-    // 건수 줄 안에 정렬이 있다
-    expect(wrapper.find('.post-list-view__count-row [data-testid="post-sort"]').exists()).toBe(true)
+    expect(wrapper.find('select').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="post-search-scope"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('제목+내용')
+    const sort = wrapper.find('.post-list-view__count-row [data-testid="post-sort"]')
+    expect(sort.exists()).toBe(true)
+    expect(sort.text()).toBe('최신순')
+    expect(sort.element.tagName).toBe('SPAN')
   })
 
   it('검색 요청은 전과 같이 keyword만 보낸다 (범위 · 정렬 값을 보내지 않는다)', async () => {

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
 
@@ -25,8 +25,8 @@ watch(
 )
 
 // 헤더 메뉴 4개 (FR-MYPAGE-01.6, 확정 시안 277:4178, D-94 1절). 로그인 전에도 4개가 보이고, 글자를 누르면 그 묶음 LNB의 첫 화면(`to`)으로 간다.
-// 로그인이 필요한 화면은 라우터 가드가 로그인 뒤 돌려보낸다. 메뉴 이름 옆에 작은 ⌄를 둔다 (시안 377:4127 icon/down 12, 디자이너 검수 FR-MYPAGE-01.13).
-// 메뉴 패널(A1 펼침)은 아직 없어 누르면 지금처럼 그 묶음 첫 화면으로 간다.
+// 로그인이 필요한 화면은 라우터 가드가 로그인 뒤 돌려보낸다. 메뉴 이름 옆 작은 ⌄(시안 377:4127 icon/down 12)는
+// 하위 메뉴 패널(A1 펼침 377:3994)을 여는 버튼이다 (FR-MYPAGE-01.16 2번).
 // items는 360px 서랍에 묶음으로 나열된다 (LNB와 같은 항목). bases는 현재 화면이 이 묶음에 속하는지 가르는 주소, except는 묶음에서 뺄 주소다.
 // `/me/account`(내 정보) · `/me/notifications`(알림)는 계정 메뉴 쪽이라 「입찰 관리」 강조에서 뺀다. `/me/follows`(관심 기업)는 「우리 회사」 묶음이다.
 const menuGroups = [
@@ -96,6 +96,86 @@ function isItemCurrent(group, item) {
   return best === item
 }
 
+// FR-MYPAGE-01.16 2번 하위 메뉴 패널 (PC만, 시안 A1 377:3994): 헤더 바로 아래 화면 폭 흰 띠에 네 묶음을 열로 보인다.
+// 메뉴 이름 · ⌄에 마우스를 올리면 열리고 메뉴 · 패널 밖으로 나가면 닫힌다. ⌄는 누를 때마다 열고 닫는다.
+// 키보드로 ⌄를 열면(Enter · Space) 그 묶음의 첫 링크로 초점이 가고, Esc는 닫고 초점을 ⌄로 돌린다.
+// 초점이 메뉴 · 패널 밖으로 나가거나 화면이 바뀌면 닫힌다. 패널 링크는 서랍과 같은 항목(지금 있는 화면)뿐이다.
+const openIndex = ref(null)
+const navEl = ref(null)
+const menuEls = ref([])
+const toggleEls = ref([])
+const panelCols = ref([])
+// 열마다 왼쪽을 그 메뉴 이름의 왼쪽에 맞춘다 (메뉴 사이 너비 = 열 너비). 재지 못하면(첫 그림 전) 간격 없이 나란히 둔다.
+const colLayout = ref({ start: 0, widths: [] })
+const PANEL_ID = 'app-header-menu-panel'
+const COL_PAD = 16
+let closeTimer = null
+
+function measurePanel() {
+  const nav = navEl.value
+  if (!nav) return
+  const base = nav.closest('.v-toolbar__content') ?? nav
+  const baseLeft = base.getBoundingClientRect().left
+  const lefts = menuEls.value.map((el) => el.getBoundingClientRect().left - baseLeft)
+  if (!lefts.length || lefts.every((left) => left === 0)) {
+    colLayout.value = { start: 0, widths: [] }
+    return
+  }
+  colLayout.value = {
+    start: Math.max(lefts[0] - COL_PAD, 0),
+    widths: lefts.slice(1).map((left, i) => left - lefts[i]),
+  }
+}
+const colStyle = (index) => {
+  const width = colLayout.value.widths[index]
+  return width ? { width: `${width}px` } : undefined
+}
+
+function openPanel(index) {
+  clearTimeout(closeTimer)
+  if (openIndex.value === null) measurePanel()
+  openIndex.value = index
+}
+function closePanel() {
+  clearTimeout(closeTimer)
+  openIndex.value = null
+}
+// 마우스가 메뉴에서 패널로 옮겨 가는 사이 닫히지 않게 조금 기다린다
+function scheduleClose() {
+  clearTimeout(closeTimer)
+  closeTimer = setTimeout(closePanel, 150)
+}
+async function onToggle(index, event) {
+  if (openIndex.value === index) {
+    closePanel()
+    return
+  }
+  openPanel(index)
+  // 키보드(Enter · Space)로 누른 클릭은 detail이 0이다: 그 묶음의 첫 링크로 초점을 옮긴다
+  if (event?.detail === 0) {
+    await nextTick()
+    panelCols.value[index]?.querySelector('a')?.focus()
+  }
+}
+function onNavKeydown(event) {
+  if (event.key !== 'Escape' || openIndex.value === null) return
+  const index = openIndex.value
+  closePanel()
+  toggleEls.value[index]?.focus()
+}
+function onNavFocusout(event) {
+  if (openIndex.value === null) return
+  if (navEl.value?.contains(event.relatedTarget)) return
+  closePanel()
+}
+watch(
+  () => route.fullPath,
+  () => closePanel(),
+)
+watch(mdAndUp, (pc) => {
+  if (!pc) closePanel()
+})
+
 // 로그아웃 (FR-USER-02.10). 스토어가 요청 한 번을 보장하고 실패해도 비우므로, 끝나면 홈으로 보낸다.
 async function handleLogout() {
   drawer.value = false
@@ -117,32 +197,83 @@ async function handleLogout() {
 
       <!-- 가운데: 메뉴 4개 (로고 ─ spacer ─ nav ─ spacer ─ 오른쪽 묶음). 현재 화면이 속한 메뉴는 굵게 + 아래 굵은 선, aria-current="true" (묶음이라 page가 아니다).
            마우스를 올리면 그 글자만 굵어진다. 선택 밑줄은 청록(#0E8A9C), 글자 사이는 --menu-gap (시안 67) -->
+      <!-- 하위 메뉴 패널 (FR-MYPAGE-01.16 2번, A1 377:3994): 메뉴 이름 링크 + ⌄ 버튼. 패널은 nav 안에 두어 Tab 순서가 메뉴 뒤로 이어진다 -->
       <nav
         v-if="mdAndUp"
+        ref="navEl"
         aria-label="주 메뉴"
         class="app-header__nav d-flex align-center align-self-stretch"
+        @mouseleave="scheduleClose"
+        @keydown="onNavKeydown"
+        @focusout="onNavFocusout"
       >
-        <router-link v-for="menu in menuGroups" :key="menu.to" :to="menu.to" custom>
-          <template #default="{ href, navigate }">
-            <v-btn
-              :href="href"
-              variant="text"
-              :ripple="false"
-              class="app-header__menu px-0"
-              :class="isCurrent(menu) ? 'font-weight-bold app-header__menu--current' : undefined"
-              :aria-current="isCurrent(menu) ? 'true' : undefined"
-              @click="navigate"
+        <div
+          v-for="(menu, index) in menuGroups"
+          :key="menu.to"
+          class="app-header__menu-item d-flex align-center align-self-stretch"
+          @mouseenter="openPanel(index)"
+        >
+          <router-link :to="menu.to" custom>
+            <template #default="{ href, navigate }">
+              <v-btn
+                :ref="(el) => (menuEls[index] = el?.$el ?? el)"
+                :href="href"
+                variant="text"
+                :ripple="false"
+                class="app-header__menu px-0"
+                :class="isCurrent(menu) ? 'font-weight-bold app-header__menu--current' : undefined"
+                :aria-current="isCurrent(menu) ? 'true' : undefined"
+                @click="navigate"
+              >
+                {{ menu.title }}
+              </v-btn>
+            </template>
+          </router-link>
+          <button
+            :ref="(el) => (toggleEls[index] = el)"
+            type="button"
+            class="app-header__menu-toggle"
+            :aria-label="`${menu.title} 하위 메뉴`"
+            :aria-expanded="openIndex === index ? 'true' : 'false'"
+            :aria-controls="PANEL_ID"
+            @click="onToggle(index, $event)"
+          >
+            <v-icon icon="mdi-chevron-down" size="12" aria-hidden="true" />
+          </button>
+        </div>
+        <div
+          v-if="openIndex !== null"
+          :id="PANEL_ID"
+          class="app-header__panel"
+          data-testid="header-menu-panel"
+          @mouseenter="openPanel(openIndex)"
+        >
+          <div class="app-header__panel-inner" :style="{ paddingLeft: `${colLayout.start}px` }">
+            <div
+              v-for="(group, index) in menuGroups"
+              :key="group.to"
+              :ref="(el) => (panelCols[index] = el)"
+              class="app-header__panel-col"
+              :class="{ 'app-header__panel-col--open': openIndex === index }"
+              :style="colStyle(index)"
+              :data-testid="`header-panel-col-${index}`"
             >
-              {{ menu.title }}
-              <v-icon
-                icon="mdi-chevron-down"
-                size="12"
-                class="app-header__menu-caret"
-                aria-hidden="true"
-              />
-            </v-btn>
-          </template>
-        </router-link>
+              <p class="app-header__panel-title">{{ group.title }}</p>
+              <ul class="app-header__panel-list">
+                <li v-for="item in group.items" :key="item.to">
+                  <router-link
+                    :to="item.to"
+                    class="app-header__panel-link"
+                    :class="{ 'app-header__panel-link--current': isItemCurrent(group, item) }"
+                    :aria-current="isItemCurrent(group, item) ? 'page' : undefined"
+                    @click="closePanel"
+                    >{{ item.title }}</router-link
+                  >
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
       </nav>
 
       <v-spacer />
@@ -285,9 +416,97 @@ async function handleLogout() {
   letter-spacing: 0;
 }
 
-.app-header__menu-caret {
-  margin-left: 5px;
+.app-header__menu-item {
+  gap: 2px;
+}
+
+/* ⌄ 버튼: 글자 옆 작은 누름 칸 (시안 icon/down 12) */
+.app-header__menu-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
   color: var(--sub);
+  cursor: pointer;
+}
+
+.app-header__menu-toggle:hover,
+.app-header__menu-toggle[aria-expanded='true'] {
+  color: var(--ink);
+}
+
+.app-header__menu-toggle:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+}
+
+/* 앱 바 안쪽 칸은 넘치는 것을 자르므로, 헤더 아래로 내려오는 패널이 보이게 푼다 */
+.app-header :deep(.v-toolbar__content) {
+  overflow: visible;
+}
+
+.app-header__panel {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: var(--white);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.app-header__panel-inner {
+  display: flex;
+  align-items: stretch;
+  padding-block: 12px;
+}
+
+.app-header__panel-col {
+  flex: 0 0 auto;
+  min-width: 120px;
+  padding: 14px 16px 18px;
+  border-radius: var(--radius-md);
+}
+
+.app-header__panel-col--open {
+  background: var(--bg2);
+}
+
+.app-header__panel-title {
+  margin: 0 0 10px;
+  font-size: var(--fs-body);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.app-header__panel-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.app-header__panel-link {
+  font-size: var(--fs-body);
+  color: var(--sub);
+  text-decoration: none;
+}
+
+.app-header__panel-link:hover,
+.app-header__panel-link--current {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.app-header__panel-link:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
 }
 
 .app-header__menu:hover {

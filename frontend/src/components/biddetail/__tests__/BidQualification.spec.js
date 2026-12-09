@@ -42,11 +42,14 @@ async function mountSection(loggedIn = true, slots = {}) {
   })
   await flushPromises()
 }
-// FR-BID-06.12: 항목 칸에 이름 아래 근거(「나라장터」 · 「AI · 공고문 n쪽」)가 붙어 이름만 읽는다. AI 표시는 근거 줄로 옮겼다.
+// FR-BID-06.12: 항목 칸에 이름 아래 근거(「나라장터」 · 「AI」)가 붙어 이름만 읽는다. AI 표시는 근거 줄로 옮겼다.
+// FR-MYPAGE-01.16 3번: 공고문 쪽수는 「근거」 칸(.qualification__pages)에만 있어 쪽수 기대값을 그 칸으로 옮겼다.
 const rowTexts = () =>
   wrapper.findAll('tbody tr').map((row) => row.find('.qualification__name').text())
 const sources = () =>
   wrapper.findAll('tbody tr').map((row) => row.find('.qualification__source').text())
+const pageCells = () =>
+  wrapper.findAll('tbody tr').map((row) => row.find('.qualification__pages').text())
 const statuses = () =>
   wrapper.findAll('tbody tr').map((row) => row.find('.qualification__status').text())
 const judged = (overrides) => ({ ...structuredClone(QUALIFICATION), ...overrides })
@@ -85,7 +88,8 @@ describe('FR-BID-06 우리 회사 자격 검사', () => {
     // FR-BID-06.12: 줄 순서가 미충족 → 확인 필요 → 충족이 되고 줄 배경 대신 판정 칩으로만 구분해 기대값을 고침
     expect(rowTexts()).toEqual(['직접생산확인증명서', '지역 제한', '면허', '기업 규모'])
     expect(statuses()).toEqual(['미충족', '확인 필요', '확인 필요', '확인 필요'])
-    expect(sources()).toEqual(['AI · 공고문 6쪽', '나라장터', '나라장터', 'AI · 공고문 5쪽'])
+    expect(sources()).toEqual(['AI', '나라장터', '나라장터', 'AI'])
+    expect(pageCells()).toEqual(['6쪽', '-', '-', '5쪽'])
     expect(wrapper.find('.qualification__overall').text()).toBe('확인 필요')
     expect(wrapper.text()).toContain('4개 항목 중 충족 0 · 확인 필요 3 · 미충족 1')
     expect(wrapper.find('[data-testid="mock-note"]').exists()).toBe(false)
@@ -193,8 +197,9 @@ describe('FR-BID-06 우리 회사 자격 검사', () => {
     await vi.advanceTimersByTimeAsync(2000)
     await flushPromises()
 
-    // FR-BID-06.12: 근거 칸을 없애고 항목 이름 아래 「AI · 공고문 n쪽」으로 보인다
-    expect(sources()[2]).toBe('AI · 공고문 5쪽, 6쪽')
+    // FR-MYPAGE-01.16 3번: 쪽수는 「근거」 칸에만 보이고 이름 아래는 「AI」다
+    expect(pageCells()[2]).toBe('5쪽, 6쪽')
+    expect(sources()[2]).toBe('AI')
   })
 
   describe('FR-BID-06.12 면허 방법 칩 · 안내 한 줄 · 표 역할', () => {

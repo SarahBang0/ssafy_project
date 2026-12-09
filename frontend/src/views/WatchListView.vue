@@ -21,7 +21,7 @@ import { undoGiveUpFailureMessage } from '@/utils/watchMessage'
 // 쪽이 바뀌면 useWatchList.load로 다시 부르고, 쪽 이동은 router.push로 주소만 바꾼다.
 // FR-PLAN-01.12 카드 왼쪽 아래: 포기한 카드는 「포기 되돌리기」(undoGiveUp, 성공하면 그 카드만 갱신).
 // FR-MYPAGE-01.14 (디자이너 검수 2차, 시안 377:5813): 줄마다 있던 「보드에서 보기」는 빼고 목록 위 작은 링크 하나로(/plans).
-// 목록 위 상태 탭(전체 · 진행 중 · 마감 지남 · 포기 · 취소)과 보드 단계 범례. 찜 목록 API에 상태 거르기가 없어
+// 목록 위 상태 탭(전체 · 진행 중 · 마감 지남 · 포기 · 취소)과 보드 단계 범례. 「포기」 · 「취소」는 한 탭 「포기 · 취소」다 (FR-MYPAGE-01.16 4번). 찜 목록 API에 상태 거르기가 없어
 // 탭은 지금 쪽의 줄을 서버 값(gaveUpAt · canceled · closed)으로 거른다. 건수는 보드(GET /api/plans, 포기 뺀 전부 · 쪽 없음)로 센다:
 // 진행 중 · 마감 지남 · 취소는 보드 카드, 포기는 전체 − 보드 카드 수. 보드를 못 받으면 건수 없이 탭만 둔다.
 // 체크리스트 막대도 보드 카드의 checklistDone/Total을 watchId로 붙인다.
@@ -80,10 +80,10 @@ const checklistById = computed(() => {
   return map
 })
 
-// 상태 탭: 한 줄은 한 탭에만 든다 (포기 > 취소 > 마감 지남 > 진행 중)
+// 상태 탭: 한 줄은 한 탭에만 든다 (포기 · 취소 > 마감 지남 > 진행 중). 포기한 줄과 취소된 줄은 「포기 · 취소」 한 탭이다
+const isGaveUp = (item) => item.gaveUpAt !== null && item.gaveUpAt !== undefined
 function statusOf(item) {
-  if (item.gaveUpAt !== null && item.gaveUpAt !== undefined) return 'gaveUp'
-  if (item.canceled) return 'canceled'
+  if (isGaveUp(item) || item.canceled) return 'stopped'
   if (item.closed) return 'closed'
   return 'active'
 }
@@ -91,8 +91,7 @@ const STATUS_TABS = [
   { key: 'all', label: '전체' },
   { key: 'active', label: '진행 중' },
   { key: 'closed', label: '마감 지남' },
-  { key: 'gaveUp', label: '포기' },
-  { key: 'canceled', label: '취소' },
+  { key: 'stopped', label: '포기 · 취소' },
 ]
 const statusTab = ref('all')
 const tabCounts = computed(() => {
@@ -101,9 +100,9 @@ const tabCounts = computed(() => {
   if (!cards || !Number.isFinite(totalCount.value)) return counts
   counts.active = cards.filter((card) => !card.closed && !card.canceled).length
   counts.closed = cards.filter((card) => card.closed && !card.canceled).length
-  counts.canceled = cards.filter((card) => card.canceled).length
+  // 포기 · 취소 = 포기(전체 − 보드 카드 수) + 취소(보드 카드 중 취소)
   const gaveUp = totalCount.value - cards.length
-  if (gaveUp >= 0) counts.gaveUp = gaveUp
+  if (gaveUp >= 0) counts.stopped = gaveUp + cards.filter((card) => card.canceled).length
   return counts
 })
 const visibleItems = computed(() =>
@@ -298,7 +297,7 @@ function goPage(next) {
             @memo-saved="onMemoSaved(item, $event)"
             @watch-gone="onWatchGone"
           >
-            <template v-if="statusOf(item) === 'gaveUp'" #actions>
+            <template v-if="isGaveUp(item)" #actions>
               <UiButton
                 small
                 :loading="Boolean(undoBusyIds[item.watchId])"
