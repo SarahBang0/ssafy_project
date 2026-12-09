@@ -1,6 +1,6 @@
 # FR-BOARD-03.1 글 쓰기에 공고 붙이기
 
-이슈 #1082 · PR (미정) (#1090 위에 쌓음) · 수용 기준 [BOARD.md 「FR-BOARD-03.1」](../../requirements/BOARD.md) · 커밋 Red f8dc5f59 / Green 5eb81ead
+이슈 #1082 · PR #1091 (#1090 위에 쌓음) · 수용 기준 [BOARD.md 「FR-BOARD-03.1」](../../requirements/BOARD.md) · 커밋 Red f8dc5f59 / Green 5eb81ead
 
 ## 빈틈 질문
 
