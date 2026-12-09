@@ -223,15 +223,18 @@ class ReviewListSearchTest {
     assertThat(totalCount(body)).isZero();
   }
 
-  // 5 (#1154 리뷰 참고 1): 이스케이프 글자 느낌표도 글자 그대로라 잘못된 패턴(500)이 되지 않는다
+  // 5 (#1154 리뷰 참고 1·재리뷰 참고 1): 이스케이프 글자 느낌표도 글자 그대로 찾는다.
+  // 기관명에 「!」가 든 리뷰를 넣어야 느낌표 이스케이프가 빠졌을 때(「%!%」가 「끝이 %」로 읽혀 0건) 실패한다
   @Test
-  void 검색어가_느낌표면_글자_그대로_찾아서_0건이다() throws Exception {
+  void 검색어가_느낌표면_이름에_느낌표가_든_기관_리뷰만_나온다() throws Exception {
     seedFour();
+    long bang = insertAgency("B1", "느낌표!공단");
+    insertReview(105, bang, 1, 3, "2026-12-04 10:00:00");
 
     JsonNode body = json(list("q", "!").andExpect(status().isOk()));
 
-    assertThat(reviewIds(body)).isEmpty();
-    assertThat(totalCount(body)).isZero();
+    assertThat(reviewIds(body)).containsExactly(105L);
+    assertThat(totalCount(body)).isEqualTo(1);
   }
 
   // 4 (#1154 리뷰 참고 1): 길이는 코드포인트로 센다. 이모지 100개는 UTF-16으로 200칸이어도 100자다
