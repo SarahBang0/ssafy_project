@@ -1,7 +1,7 @@
 <script setup>
 import NavLink from '@/components/layout/NavLink.vue'
 
-// 왼쪽 메뉴(LNB, 폭 200). 확정 시안 C1 모양 (FR-MYPAGE-01.7): 검은 머리(묶음 이름), 항목 줄, 지금 항목은 왼쪽 강조선 + 연한 바탕 + 굵게.
+// 왼쪽 메뉴(LNB, 폭 --lnb-width: 1440 이상 240 · 미만 200). 디자인 시안 v2 LNB 377:4136 (FR-MYPAGE-01.9, 처음 모양 FR-MYPAGE-01.7): 검은 머리(묶음 이름), 항목 줄, 지금 항목은 왼쪽 강조선 + 연한 바탕 + 굵게.
 // 커뮤니티(D-86)와 공고 · 입찰 관리 · 우리 회사(SectionShell)가 같이 쓴다.
 // groups: [{ key, title, to, selected, items: [{ key, label, to, active }], disabled, badge }]
 // - selected: 지금 있는 항목. 하위 메뉴(items)가 없으면 aria-current="page", 있으면 그 아래 항목이 aria-current를 갖는다.
@@ -66,16 +66,17 @@ defineProps({
 
 <style scoped>
 .side-nav {
-  width: 200px;
+  width: var(--lnb-width);
 }
 
 .side-nav__box {
+  background: var(--white);
   border: 1px solid var(--line);
 }
 
 .side-nav__head {
-  padding: 16px 18px;
-  font-size: 1rem;
+  padding: 1em 1.15em;
+  font-size: var(--fs-lnb-head);
   font-weight: 700;
   color: var(--white);
   background: var(--ink);
@@ -83,21 +84,23 @@ defineProps({
 
 .side-nav__group {
   border-top: 1px solid var(--line);
-  border-left: 3px solid transparent;
+  border-left: 4px solid transparent;
 }
 
 .side-nav__group:first-of-type {
   border-top: 0;
 }
 
+/* 지금 항목: 회색 바탕 + 왼쪽 청록 선 (화면 377:4136 #14A3B8, 토큰 표와 다르면 화면을 따른다) */
 .side-nav__group--selected {
   border-left-color: var(--accent);
-  background: var(--bg2);
+  background: var(--bg);
 }
 
 .side-nav__group-title {
-  padding: 12px 16px;
-  font-size: 0.875rem;
+  padding: 0.9em 1.35em 0.9em calc(1.35em - 4px);
+  font-size: var(--fs-lnb-item);
+  font-weight: 500;
   color: var(--ink);
   text-decoration: none;
 }
@@ -111,6 +114,7 @@ defineProps({
 }
 
 .side-nav__item {
+  font-size: var(--fs-small);
   color: var(--sub);
   text-decoration: none;
 }

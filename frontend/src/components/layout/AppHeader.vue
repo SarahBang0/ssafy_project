@@ -3,12 +3,15 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
 
+import chaltteokMark from '@/assets/chaltteok/mark-64.png'
 import HeaderSearch from '@/components/layout/HeaderSearch.vue'
 import NotificationBell from '@/components/notification/NotificationBell.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useNotificationStore } from '@/stores/notifications'
 
-const { mdAndUp } = useDisplay()
+const { mdAndUp, width } = useDisplay()
+// 헤더 높이: 1440px 이상 시안 88, 미만 73 (tokens.css --header-h와 같은 값, D-95 2절)
+const headerHeight = computed(() => (width.value >= 1440 ? 88 : 73))
 const auth = useAuthStore()
 const route = useRoute()
 const notifications = useNotificationStore()
@@ -100,25 +103,30 @@ async function handleLogout() {
 </script>
 
 <template>
-  <v-app-bar flat border="b" color="white" height="72">
+  <!-- 디자인 시안 v2 헤더 377:4127 (FR-MYPAGE-01.9): 흰 바탕 + 아래 선, 본문과 같은 폭(최대 1176 가운데) -->
+  <v-app-bar flat color="white" :height="headerHeight" class="app-header">
     <div class="app-header__inner d-flex align-center">
       <router-link to="/" class="app-header__logo text-decoration-none">
-        <span class="app-header__mark" aria-hidden="true" />
+        <img :src="chaltteokMark" alt="" class="app-header__mark" />
         입찰떡
       </router-link>
 
       <v-spacer />
 
       <!-- 가운데: 메뉴 4개 (로고 ─ spacer ─ nav ─ spacer ─ 오른쪽 묶음). 현재 화면이 속한 메뉴는 굵게 + 아래 굵은 선, aria-current="true" (묶음이라 page가 아니다).
-           마우스를 올리면 그 글자만 굵어진다. 글자와 글자 사이 56 = 버튼 안쪽 여백 8 + 버튼 사이 40 + 8 -->
-      <nav v-if="mdAndUp" aria-label="주 메뉴" class="d-flex align-center ga-10 align-self-stretch">
+           마우스를 올리면 그 글자만 굵어진다. 선택 밑줄은 청록(#0E8A9C), 글자 사이는 --menu-gap (시안 67) -->
+      <nav
+        v-if="mdAndUp"
+        aria-label="주 메뉴"
+        class="app-header__nav d-flex align-center align-self-stretch"
+      >
         <router-link v-for="menu in menuGroups" :key="menu.to" :to="menu.to" custom>
           <template #default="{ href, navigate }">
             <v-btn
               :href="href"
               variant="text"
               :ripple="false"
-              class="app-header__menu px-2"
+              class="app-header__menu px-0"
               :class="isCurrent(menu) ? 'font-weight-bold app-header__menu--current' : undefined"
               :aria-current="isCurrent(menu) ? 'true' : undefined"
               @click="navigate"
@@ -132,7 +140,7 @@ async function handleLogout() {
       <v-spacer />
 
       <!-- 오른쪽 끝: 돋보기 · 알림 종 · 계정(또는 로그인·회원가입). 앱 시작 복구가 끝나기 전에는 로그인 상태 영역만 비운다 -->
-      <div class="d-flex align-center ga-2">
+      <div class="app-header__end d-flex align-center">
         <HeaderSearch />
         <!-- FR-NOTI-02 알림 종: 돋보기와 계정 사이 (D-80 6번) -->
         <NotificationBell v-if="!auth.isRestoring && auth.isLoggedIn" />
@@ -147,8 +155,8 @@ async function handleLogout() {
                   aria-label="내 계정"
                   title="내 계정"
                 >
-                  <v-icon icon="mdi-account-outline" size="20" />
-                  <v-icon icon="mdi-chevron-down" size="16" />
+                  <v-icon icon="mdi-account-outline" class="app-header__account-icon" />
+                  <v-icon icon="mdi-chevron-down" class="app-header__account-caret" />
                 </v-btn>
               </template>
               <v-list min-width="220">
@@ -225,26 +233,34 @@ async function handleLogout() {
 </template>
 
 <style scoped>
+.app-header {
+  border-bottom: 1px solid var(--line) !important;
+}
+
 .app-header__inner {
   width: 100%;
   height: 100%;
-  padding-inline: var(--page-gutter);
+  padding-inline: var(--page-pad);
 }
 
 .app-header__logo {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 1.25rem;
+  gap: 10px;
+  font-size: var(--fs-logo);
   font-weight: 700;
   color: var(--ink);
 }
 
 .app-header__mark {
-  width: 22px;
-  height: 22px;
-  border-radius: var(--radius-sm);
-  background: var(--ink);
+  width: var(--logo-mark);
+  height: var(--logo-mark);
+  border-radius: 7px;
+  object-fit: cover;
+}
+
+.app-header__nav {
+  gap: var(--menu-gap);
 }
 
 .app-header__menu {
@@ -252,6 +268,7 @@ async function handleLogout() {
   min-width: 0;
   border-radius: 0;
   color: var(--ink);
+  font-size: var(--fs-menu);
   font-weight: 500;
   letter-spacing: 0;
 }
@@ -266,17 +283,29 @@ async function handleLogout() {
 
 .app-header__menu--current {
   font-weight: 700;
-  box-shadow: inset 0 -2px 0 var(--ink);
+  box-shadow: inset 0 -2px 0 var(--accent-strong);
+}
+
+.app-header__end {
+  gap: var(--header-end-gap);
 }
 
 .app-header__account {
   min-width: 0;
-  height: 32px;
-  padding-inline: 8px;
+  height: var(--account-h);
+  padding-inline: 10px;
   gap: 2px;
   color: var(--ink);
-  border-color: var(--border);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+
+.app-header__account-icon {
+  font-size: var(--account-icon);
+}
+
+.app-header__account-caret {
+  font-size: 14px;
 }
 
 .app-header__text-btn {

@@ -1,5 +1,5 @@
 <script setup>
-// 본문 틀: 1280px에서 좌우 여백 150 (내용 폭 980). side 슬롯이 있으면 왼쪽 메뉴(200) + 내용. md 미만에서는 위아래로 쌓인다.
+// 본문 틀: 최대 1176 가운데, 좁으면 좌우 --page-gutter (FR-MYPAGE-01.9, D-95). side 슬롯이 있으면 왼쪽 메뉴(--lnb-width) + 내용. md 미만에서는 위아래로 쌓인다.
 </script>
 
 <template>
@@ -15,9 +15,7 @@
 
 <style scoped>
 .page-body {
-  max-width: 1012px;
-  margin: 0 auto;
-  padding: 36px 16px 64px;
+  padding: var(--section-top) var(--page-pad) 64px;
 }
 
 .page-body__main {
@@ -27,8 +25,8 @@
 @media (min-width: 960px) {
   .page-body--side {
     display: grid;
-    grid-template-columns: 200px minmax(0, 1fr);
-    gap: 40px;
+    grid-template-columns: var(--lnb-width) minmax(0, 1fr);
+    gap: var(--lnb-gap);
     align-items: start;
   }
 }

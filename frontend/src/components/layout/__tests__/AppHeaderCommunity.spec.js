@@ -89,6 +89,8 @@ afterEach(async () => {
 
 // FR-MYPAGE-01.6 (D-94 1절): 메뉴 이름 · 로그인 전 메뉴 4개 · 글자 사이 56 · 강조 모양(밑줄 → 아래 굵은 선) · 서랍 「커뮤니티」 묶음(게시판 · 기관 리뷰)이 바뀌어 고침.
 // 가운데 배치 구조 · 강조 주소 범위 · 이동 · 서랍 닫힘은 그대로 확인한다.
+// FR-MYPAGE-01.9 (디자인 시안 v2, D-95 2절): 글자 사이가 1440 기준 두 단계(67 · 56)가 되어 Vuetify 간격 글자(ga-10 · px-2) 대신
+// tokens.css의 --menu-gap을 쓰는 app-header__nav · 안쪽 여백 0(px-0)을 확인하도록 고침. 메뉴 · 순서 · 구조 확인은 그대로다.
 describe('FR-BOARD-01.5 AppHeader 가운데 글자 메뉴와 「커뮤니티」 (FR-MYPAGE-01.6)', () => {
   it('[1][2] 로그인 PC: 가운데 글자 메뉴는 「공고 · 입찰 관리 · 우리 회사 · 커뮤니티」이고 「기관 리뷰」는 없다. 로고 ─ 빈 칸 ─ 메뉴 ─ 빈 칸 ─ 오른쪽 묶음 순서이고 글자 사이는 56이다', async () => {
     await mountApp({ path: '/' })
@@ -110,9 +112,9 @@ describe('FR-BOARD-01.5 AppHeader 가운데 글자 메뉴와 「커뮤니티」 
       element.nextElementSibling.nextElementSibling.querySelector('[aria-label="공고 검색"]'),
     ).not.toBeNull()
     expect(nav().classes()).not.toContain('ms-6')
-    // 글자와 글자 사이 56 = 버튼 안쪽 여백 8 + 버튼 사이 40 + 8
-    expect(nav().classes()).toContain('ga-10')
-    for (const a of navLinks()) expect(a.classes()).toContain('px-2')
+    // 글자와 글자 사이는 버튼 안쪽 여백 없이 nav의 gap(--menu-gap: 1440 이상 67, 미만 56)
+    expect(nav().classes()).toContain('app-header__nav')
+    for (const a of navLinks()) expect(a.classes()).toContain('px-0')
   })
 
   it('[3] 비로그인 PC: 글자 메뉴 4개가 그대로이고 「로그인」·「회원가입」은 그대로다', async () => {

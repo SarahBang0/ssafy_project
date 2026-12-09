@@ -1,5 +1,6 @@
 <script setup>
-// 공통 작은 칩. tone으로 색을 고른다 (색 값은 styles/tokens.css 변수).
+// 공통 작은 칩. tone으로 색을 고른다 (색 값은 styles/tokens.css 변수). 모양은 디자인 시안 v2 칩(377:8916): 패딩 3×8, 모서리 3, 작은 굵은 글자.
+// keyword: 연한 청록 바탕 + 청록 글자 (FR-MYPAGE-01.9)
 defineProps({
   tone: {
     type: String,
@@ -7,6 +8,7 @@ defineProps({
     validator: (v) =>
       [
         'soft',
+        'keyword',
         'line',
         'ink',
         'accent',
@@ -35,8 +37,8 @@ defineProps({
   flex: 0 0 auto;
   padding: 2px 8px;
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  font-size: 0.75rem;
+  border-radius: var(--radius-xs);
+  font-size: var(--fs-chip);
   font-weight: 700;
   line-height: 1.5;
   white-space: nowrap;
@@ -45,6 +47,11 @@ defineProps({
 .ui-chip--soft {
   background: var(--bg);
   color: var(--sub);
+}
+
+.ui-chip--keyword {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
 }
 
 .ui-chip--line {
