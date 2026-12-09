@@ -1,5 +1,5 @@
 # FR-BID-01.22 안 읽은 수 응답에 「새 댓글」 수
-이슈 #1190 · PR (미정) · 수용 기준 [BID.md 「FR-BID-01.22」](../../requirements/BID.md) · 커밋 Red 36d1bafa / Green 70add9d3 · 케이스 표 승인 뒤 끝까지 이어서 (01.23과 함께)
+이슈 #1190 · PR #1203 · 수용 기준 [BID.md 「FR-BID-01.22」](../../requirements/BID.md) · 커밋 Red 36d1bafa / Green 70add9d3 · 케이스 표 승인 뒤 끝까지 이어서 (01.23과 함께)
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-09)
 | 질문 | 대안 | 고른 것 | 이유 |
