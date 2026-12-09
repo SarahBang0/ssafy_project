@@ -313,7 +313,7 @@ D-26: WATCH-03의 마감순·마감 지남은 `/tdd`. 백 세부는 모두 김�
 
 ### 정한 것 (2026-12-09, 03.9·03.10, 방지은 `/req`)
 여유 기간 ①(D-97). 찜한 공고 화면(`WatchListView.vue`)의 상태 탭이 받아 온 쪽(20줄) 안에서만 걸러 쪽이 여럿이면 결과가 빠지고, 탭 건수는 보드(`GET /api/plans`)로 돌아서 센다 (12/09 예진). 서버가 거르고 센다. 03.1~03.8은 예진이 만들었고 03.9는 지은, 03.10은 예진이다.
-31. 요청에 `status`·`type`을 더한다: `GET /api/watches?sort=closeAt&status=&type=&page=&size=`. `status`는 `ACTIVE`(진행 중)·`CLOSED`(마감 지남)·`STOPPED`(포기 · 취소), `type`은 `BID`·`PRE_SPEC`. 생략·빈 값은 거르지 않음(전체). 다른 값은 400 `INVALID_INPUT`이다. 정확히 같은 글자만 받는다: 소문자·앞뒤 공백·같은 이름 두 번(`status=ACTIVE&status=CLOSED`)은 400 (정한 것 9·10번과 같은 방식, 12/09 지은).
+31. 요청에 `status`·`type`을 더한다: `GET /api/watches?sort=closeAt&status=&type=&page=&size=`. `status`는 `ACTIVE`(진행 중)·`CLOSED`(마감 지남)·`STOPPED`(포기 · 취소), `type`은 `BID`·`PRE_SPEC`. 생략·빈 값은 거르지 않음(전체). 다른 값은 400 `INVALID_INPUT`이다. 정확히 같은 글자만 받는다: 소문자·앞뒤 공백·같은 이름 두 번(`status=ACTIVE&status=CLOSED`)은 400 (정한 것 9번의 `sort`와 같은 방식, 12/09 지은).
 32. 한 찜은 한 상태에만 든다. 겹치면 `STOPPED` > `CLOSED` > `ACTIVE`: 포기했거나(`gaveUpAt` 있음) 취소됐으면(`canceled`) `STOPPED`, 아니고 마감 지났으면(`closed`) `CLOSED`, 나머지 `ACTIVE` (지금 화면 규칙 그대로). `closed`·`canceled`는 03.2와 같은 계산이고 같은 `now`를 쓴다. 사전규격은 취소가 없어 포기만 `STOPPED`다.
 33. 응답 `data`에 `counts: { all, active, closed, stopped }`를 더한다. `type` 거르기는 반영하고 `status`는 반영하지 않는다 (탭을 바꿔도 건수가 같게). `all`은 네 상태 합과 같다. `totalCount`는 `status`·`type`을 모두 반영한 건수다. 둘 다 없으면 03.3 7번 그대로 전체 찜 수다.
 34. 정렬·쪽·`sort` 규칙은 03.3·03.4 그대로다. 거른 뒤의 목록에 같은 순서·쪽을 쓴다.
