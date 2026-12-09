@@ -3,6 +3,7 @@ import { computed, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { checkEmail, signup } from '@/api/auth'
+import GoogleLoginButton from '@/components/auth/GoogleLoginButton.vue'
 import { useAuthStore } from '@/stores/auth'
 import {
   COMPANY_NAME_MESSAGE,
@@ -382,6 +383,9 @@ async function onSubmit() {
           가입하기
         </v-btn>
       </form>
+
+      <!-- FR-USER-10.7: 구글로 가입. 처음 온 사람은 돌아오는 화면에서 이름 · 회사명을 받는다 -->
+      <GoogleLoginButton :redirect="redirect" />
 
       <p class="text-body-2 text-medium-emphasis text-center mt-4 mb-0">
         이미 계정이 있으십니까?

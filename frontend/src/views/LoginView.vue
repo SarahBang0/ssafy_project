@@ -3,8 +3,10 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { login } from '@/api/auth'
+import GoogleLoginButton from '@/components/auth/GoogleLoginButton.vue'
 import { useAuthStore } from '@/stores/auth'
 import { validateEmail } from '@/utils/emailRule'
+import { internalPath } from '@/utils/redirectPath'
 
 // 로그인 화면 (FR-USER-02.9)
 // 로그인 뒤 첫 화면은 로그인 메인 / (D-93, FR-BID-01.12)
@@ -46,11 +48,8 @@ const redirect = computed(() => {
   return typeof value === 'string' && value !== '' ? value : null
 })
 
-// 「/」로 시작하고 「//」로 시작하지 않는 내부 경로만 따른다 (정한 것 13번)
-const successPath = computed(() => {
-  const value = redirect.value
-  return value !== null && value.startsWith('/') && !value.startsWith('//') ? value : DEFAULT_PATH
-})
+// 「/」로 시작하고 「//」로 시작하지 않는 내부 경로만 따른다 (정한 것 13번, 구글 로그인과 같은 규칙 utils/redirectPath)
+const successPath = computed(() => internalPath(redirect.value) ?? DEFAULT_PATH)
 
 const signupTo = computed(() =>
   redirect.value === null ? '/signup' : { path: '/signup', query: { redirect: redirect.value } },
@@ -190,8 +189,11 @@ function showFailure(error) {
         </v-btn>
       </form>
 
+      <!-- FR-USER-10.7: 클라이언트 ID가 없으면 그리지 않는다 -->
+      <GoogleLoginButton :redirect="redirect" />
+
       <p class="text-body-2 text-medium-emphasis text-center mt-4 mb-0">
-        <!-- 시안 v2 377:6555: 가입은 새 회사를 등록하는 대표만 (직원 초대 · Google 로그인 줄은 서버가 없어 뺌) -->
+        <!-- 시안 v2 377:6555: 가입은 새 회사를 등록하는 대표만 (직원 초대 줄은 서버가 없어 뺌. Google 로그인은 위 FR-USER-10.7) -->
         회사 대표이십니까?
         <router-link :to="signupTo" class="font-weight-bold text-high-emphasis ml-1"
           >회사 등록하고 가입하기</router-link
