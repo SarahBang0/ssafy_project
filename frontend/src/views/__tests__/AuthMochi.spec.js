@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 import ForgotPasswordView from '@/views/ForgotPasswordView.vue'
+import NotFoundView from '@/views/NotFoundView.vue'
 import LoginView from '@/views/LoginView.vue'
 import SignupView from '@/views/SignupView.vue'
 
@@ -49,5 +50,16 @@ describe('FR-USER-02.12 인증 화면 찰떡', () => {
   it.each(cases)('[4] %s 화면의 문구는 그대로다', async (_n, path, view, text) => {
     const wrapper = await mountAt(path, view)
     expect(wrapper.find('.ui-auth__card').text()).toContain(text)
+  })
+
+  it.each(cases)('[1] %s 화면 바탕에 glow 클래스가 붙는다', async (_n, path, view) => {
+    const wrapper = await mountAt(path, view)
+    expect(wrapper.find('.ui-auth').classes()).toContain('ui-auth--glow')
+  })
+
+  it('[1] 요구사항 밖 인증 레이아웃(찾을 수 없음)에는 glow도 찰떡도 없다', async () => {
+    const wrapper = await mountAt('/none', NotFoundView)
+    expect(wrapper.find('.ui-auth').classes()).not.toContain('ui-auth--glow')
+    expect(wrapper.find('img.auth-mochi__img').exists()).toBe(false)
   })
 })

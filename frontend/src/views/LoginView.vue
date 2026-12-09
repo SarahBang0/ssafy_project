@@ -112,7 +112,7 @@ function showFailure(error) {
 </script>
 
 <template>
-  <div class="ui-auth">
+  <div class="ui-auth ui-auth--glow">
     <v-card max-width="500" variant="flat" class="ui-auth__card">
       <p v-if="sessionExpired" role="status" class="text-body-2 text-error mb-4">
         다시 로그인해 주십시오

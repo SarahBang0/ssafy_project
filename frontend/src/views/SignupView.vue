@@ -212,7 +212,7 @@ async function onSubmit() {
 </script>
 
 <template>
-  <div class="ui-auth">
+  <div class="ui-auth ui-auth--glow">
     <v-card max-width="500" variant="flat" class="ui-auth__card">
       <h1 class="ui-auth__title mb-2">회원가입</h1>
       <p class="text-body-2 text-medium-emphasis mb-4">새 회사를 등록하고 대표로 가입합니다</p>

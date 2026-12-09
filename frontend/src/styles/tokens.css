@@ -135,12 +135,17 @@
 
 /* 계정 화면(로그인 · 가입 · 비밀번호 찾기 · 새 비밀번호): 회색 바탕 가운데 흰 카드 (시안 v2 377:6555, FR-USER-02.11) */
 .ui-auth {
+  padding: 64px 16px 96px;
+  background: var(--page-bg);
+}
+
+/* 로그인 · 가입 · 비밀번호 찾기만 (FR-USER-02.12): 홈 띠 배너와 같은 청록 glow(--band-glow*)를 왼쪽 위 · 오른쪽 아래에 (B1).
+   세 단계 색 멈춤이라 띠가 생기지 않는다. 찰떡(AuthMochi)이 이 자리 변수를 쓴다 */
+.ui-auth--glow {
   --auth-pad-top: 64px;
   --auth-pad-x: 16px;
   --auth-mochi: 120px;
   position: relative;
-  padding: var(--auth-pad-top) var(--auth-pad-x) 96px;
-  /* 홈 띠 배너와 같은 청록 glow(--band-glow*)를 왼쪽 위 · 오른쪽 아래에 (FR-USER-02.12, B1). 세 단계 색 멈춤이라 띠가 생기지 않는다 */
   background:
     radial-gradient(
       ellipse 60% 70% at 0% 0%,
@@ -158,12 +163,12 @@
 }
 
 /* 화면이 짧아도 glow가 푸터 위까지 이어지도록 바탕이 본문 높이를 다 채운다 (아래 모서리 glow가 잘려 보이지 않게) */
-.v-main:has(> .ui-auth) {
+.v-main:has(> .ui-auth--glow) {
   display: flex;
   flex-direction: column;
 }
 
-.v-main > .ui-auth {
+.v-main > .ui-auth--glow {
   flex: 1 0 auto;
 }
 
@@ -188,11 +193,14 @@
 }
 
 @media (max-width: 599.98px) {
-  /* B3: 찰떡 72px, glow는 왼쪽 위 하나만 */
   .ui-auth {
+    padding: 32px 16px 48px;
+  }
+
+  /* B3: 찰떡 72px, glow는 왼쪽 위 하나만 */
+  .ui-auth--glow {
     --auth-pad-top: 32px;
     --auth-mochi: 72px;
-    padding-bottom: 48px;
     background:
       radial-gradient(
         ellipse 90% 50% at 0% 0%,
