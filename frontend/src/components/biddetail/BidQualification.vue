@@ -3,6 +3,8 @@
 // 종합 판정은 서버 값(지역·면허, 06.4)이고, 표에는 AI가 공고문에서 찾은 항목이 「AI」 표시와 함께 이어진다.
 // AI 설명은 접수(202) 뒤 2초마다 조회한다(utils/aiPolling.js). 설명이 실패하거나 공고서를 못 읽어도(docNotice)
 // 서버 판정 표는 그대로 둔다 (06.10). 판정은 서버 06.4, 설명은 06.7·06.8 실제 API다.
+// FR-BID-06.14: 설명을 기다리는 동안 표 맨 아래 「AI가 공고문을 읽는 중입니다」 줄을 두고 종합 판정은 「확인 중」,
+// 설명이 실패하면 「AI 항목」 줄 하나를 「확인 필요」로 남긴다.
 // FR-PLAN-06.5 (시안 v2 377:4808): 로그인했고 찜했으면 「미충족」 · 「확인 필요」 줄 맨 왼쪽에 체크 칸, 표 아래 오른쪽에
 // 「고른 항목 체크리스트에 담기」 하나 (시안의 줄마다 담기 버튼 대신). 「충족」 줄에는 체크 칸이 없다.
 // AI 항목은 AI 설명(근거)이 화면에 보인 뒤에만 고른다. 담는 글은 PLAN.md FR-PLAN-06 정한 것 6번.
@@ -87,9 +89,30 @@ async function loadExplain(seq = latest) {
   }
 }
 
+// FR-BID-06.14: AI가 실패하면(조회 실패 · 요청 오류 · 다른 AI 질문 진행 중) AI 줄 하나를 「확인 필요」로 둔다.
+// 체크 칸(설명이 보인 뒤에만)과 「프로필 채우기」는 없다
+const AI_FAILED_ROW = {
+  key: 'ai-failed',
+  name: 'AI 항목',
+  requirement: '공고문을 읽지 못했습니다',
+  company: '-',
+  status: 'UNKNOWN',
+  sourceLabel: 'AI',
+  ai: true,
+  aiFailed: true,
+}
+const aiFailed = computed(() => explainPhase.value === 'failed' || explainPhase.value === 'busy')
+// FR-BID-06.14: AI 설명을 기다리는 동안은 표 맨 아래 「읽는 중」 줄을 따로 그리고(개수에 들지 않는다) 종합 판정은 「확인 중」
+const aiPending = computed(() => explainPhase.value === 'loading')
+
 // FR-BID-06.12: 미충족 → 확인 필요 → 충족 순 줄 목록
 const rows = computed(() =>
-  result.value ? sortRowsByStatus(qualificationRows(result.value, explain.value)) : [],
+  result.value
+    ? sortRowsByStatus([
+        ...qualificationRows(result.value, explain.value),
+        ...(aiFailed.value ? [AI_FAILED_ROW] : []),
+      ])
+    : [],
 )
 
 // 면허 방법마다 칩은 3개까지, 「+N」을 누르면 그 방법의 칩을 모두 보인다
@@ -104,18 +127,24 @@ const licenseLead = (groups) =>
   groups.length > 1
     ? `아래 ${groups.length}가지 중 하나를 모두 갖춰야 합니다`
     : '모두 갖춰야 합니다'
-const overall = computed(() => statusInfo(result.value?.status))
+const overall = computed(() =>
+  aiPending.value ? { label: '확인 중' } : statusInfo(result.value?.status),
+)
 const summary = computed(() => {
   const count = (status) => rows.value.filter((row) => row.status === status).length
   return `${rows.value.length}개 항목 중 충족 ${count('MET')} · 확인 필요 ${count('UNKNOWN')} · 미충족 ${count('NOT_MET')}`
 })
 const collectedText = computed(() => formatCollectedAt(result.value?.collectedAt))
 const explainNotice = computed(() => explain.value?.docNotice || explain.value?.notice || '')
-const hasAiRows = computed(() => rows.value.some((row) => row.ai))
+const hasAiRows = computed(() => rows.value.some((row) => row.ai && !row.aiFailed))
 // FR-BID-03.16 (디자이너 검수 2차): 근거 쪽수는 서버(AI 설명)가 준 줄이 하나라도 있을 때만 「근거」 칸을 둔다.
 // 「확인 필요」 줄 오른쪽에는 회사 프로필로 가는 「프로필 채우기」 보조 버튼을 둔다 (그런 줄이 있을 때만 칸을 둔다).
 const hasPages = computed(() => rows.value.some((row) => row.pages?.length))
-const hasUnknown = computed(() => rows.value.some((row) => row.status === 'UNKNOWN'))
+const hasUnknown = computed(() =>
+  rows.value.some((row) => row.status === 'UNKNOWN' && !row.aiFailed),
+)
+// 「읽는 중」 줄은 항목 칸 뒤 나머지 칸을 하나로 합친다
+const pendingSpan = computed(() => 3 + (hasPages.value ? 1 : 0) + (hasUnknown.value ? 1 : 0))
 const ROW_TONE = { MET: 'qualification__row--met', NOT_MET: 'qualification__row--not-met' }
 
 // FR-PLAN-06.5 체크리스트에 담기. 고르기 상태는 06.6과 같은 useChecklistPick
@@ -271,12 +300,32 @@ function pickTitle(row) {
             </td>
             <td v-if="hasUnknown" role="cell" class="qualification__action">
               <router-link
-                v-if="row.status === 'UNKNOWN'"
+                v-if="row.status === 'UNKNOWN' && !row.aiFailed"
                 to="/company"
                 class="qualification__fill"
                 data-testid="qualification-fill"
                 >프로필 채우기</router-link
               >
+            </td>
+          </tr>
+          <!-- FR-BID-06.14: AI 설명을 기다리는 동안 맨 아래 AI 줄 -->
+          <tr
+            v-if="aiPending"
+            role="row"
+            class="qualification__row qualification__row--pending"
+            :class="{ 'qualification__row--pick': canPick }"
+            data-testid="qualification-ai-pending"
+          >
+            <td v-if="canPick" role="cell" class="qualification__pick"></td>
+            <th scope="row" role="rowheader" class="qualification__item">
+              <span class="qualification__name">AI 항목</span>
+              <span class="qualification__source">AI</span>
+            </th>
+            <td role="cell" :colspan="pendingSpan" class="qualification__pending">
+              <span role="status" class="qualification__pending-text">
+                <v-progress-circular indeterminate size="14" width="2" aria-hidden="true" />
+                AI가 공고문을 읽는 중입니다
+              </span>
             </td>
           </tr>
         </tbody>
@@ -298,14 +347,7 @@ function pickTitle(row) {
         </p>
       </div>
       <ChecklistPickStatus v-if="canPick" :pick="pick" class="qualification__pick-status" />
-      <p v-if="explainPhase === 'loading'" role="status" class="text-body-2 ui-sub mt-2">
-        AI가 공고문에서 다른 자격 항목을 찾는 중입니다
-      </p>
-      <div
-        v-else-if="explainPhase === 'failed' || explainPhase === 'busy'"
-        role="alert"
-        class="d-flex flex-wrap align-center ga-2 mt-2"
-      >
+      <div v-if="aiFailed" role="alert" class="d-flex flex-wrap align-center ga-2 mt-2">
         <span class="text-body-2 ui-danger">
           {{
             explainPhase === 'busy'
@@ -498,6 +540,13 @@ function pickTitle(row) {
   width: 140px;
 }
 
+.qualification__pending-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--sub);
+}
+
 .qualification__row--met {
   background: var(--ok-bg);
 }
@@ -656,6 +705,15 @@ function pickTitle(row) {
 
   .qualification__company-label {
     display: inline;
+  }
+
+  .qualification__pending {
+    grid-area: requirement;
+    margin-top: 6px;
+  }
+
+  .qualification__table .qualification__row--pending > .qualification__pick {
+    display: none;
   }
 
   /* 바탕색이 있는 줄과 없는 줄의 글자 시작선을 맞춘다 */
