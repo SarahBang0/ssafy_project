@@ -58,7 +58,7 @@
 | 공고 찜 / 해제 ✏️ | POST / DELETE | `/api/watches/{bidNo}` | ✅ | WATCH-01 |
 | 사전규격 찜 / 해제 ✏️ | POST / DELETE | `/api/watches/pre-specs/{preSpecNo}` (D-30 2번, D-37 1번) | ✅ | WATCH-01 |
 | 메모 | PATCH | `/api/watches/{bidNo}/memo` · `/api/watches/pre-specs/{preSpecNo}/memo` (D-37 1번) | ✅ | WATCH-02 |
-| 내 찜 목록 ✏️ | GET | `/api/watches?sort=closeAt&page=&size=` (공고·사전규격 찜을 한 목록, D-37 2번) | ✅ | WATCH-03 |
+| 내 찜 목록 ✏️ | GET | `/api/watches?sort=closeAt&page=&size=&status=&type=` (공고·사전규격 찜을 한 목록, D-37 2번. status: ACTIVE·CLOSED·STOPPED, type: BID·PRE_SPEC, 빈 값은 전체) | ✅ | WATCH-03 |
 | 보드 ✏️ | GET | `/api/plans` (페이지 없음, D-37 4번) | ✅ | PLAN-01 |
 | 단계 변경 ✏️ | PATCH | `/api/plans/{watchId}/stage` | ✅ | PLAN-01 |
 | 포기 / 되돌리기 ✏️ | POST / DELETE | `/api/plans/{watchId}/give-up` (D-30 5번, D-37 3번) | ✅ | PLAN-01 |
@@ -560,7 +560,10 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 | `DELETE` (위 두 경로) | `null` | 체크리스트도 함께 지운다 (FK `ON DELETE CASCADE`). 찜하지 않았어도 성공 (멱등). 번호를 정리한 뒤 비었거나 20자를 넘을 때만 400 `INVALID_INPUT` (FR-WATCH /req) |
 | `PATCH …/memo` (위 두 경로 + `/memo`) | `{ watchId, memo }` | 요청 `{ "memo": "…" }`. `null`이나 빈 문자열이면 메모를 지운다. 최대 2000자. 찜하지 않았으면 404 `WATCH_NOT_FOUND`. 앞뒤 공백(전각 포함)을 지운 뒤 비면 삭제이고, 2000자는 지운 뒤 글자(코드포인트) 수 기준이며 넘으면 400 `INVALID_INPUT`. `memo` 키가 없는 `{}`나 본문 없음도 400 (FR-WATCH /req) |
 
-**내 찜 목록** `GET /api/watches?sort=closeAt&page=&size=` → `data: { items: [WatchItem], page, size, totalCount, collectedAt }` (D-37 2번)
+**내 찜 목록** `GET /api/watches?sort=closeAt&page=&size=&status=&type=` → `data: { items: [WatchItem], page, size, totalCount, collectedAt, counts }` (D-37 2번)
+
+- 요청 `status`(ACTIVE·CLOSED·STOPPED)·`type`(BID·PRE_SPEC): 빈 값·생략은 전체, 다른 값·반복은 400 `INVALID_INPUT` (FR-WATCH-03.9).
+- 응답 `counts`: `{ all, active, closed, stopped }` 탭 건수. `type`만 반영하고 `status`는 반영하지 않으며, 찜이 없으면 모두 0 (FR-WATCH-03.9).
 
 | 필드 | 타입 | 뜻 |
 |---|---|---|
