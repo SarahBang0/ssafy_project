@@ -8,8 +8,12 @@
 //    서버 400이 맞는 칸의 문구면 그 칸 아래에, 맞는 칸이 없는 400은 폼 위에 서버 문구 그대로, 그 밖(5xx·네트워크)은 「잠시 후 다시 시도해 주세요」를 보인다.
 //  - emit `submit`({ category, title, content }): 검사를 통과했을 때만. 제목은 입력 그대로다.
 //  - emit `cancel`(changed): 「취소」를 눌렀다. changed는 세 칸 중 하나라도 처음 값(initial)과 다른지 (글쓰기는 빈 값과 다른 것, 공백만 쳐도 채운 것).
+// FR-BOARD-03.4: 제목과 내용 사이에 「관련 공고」 줄(PostBidPicker). initial.bid(글의 bid, 없으면 null)로 채우고,
+//   submit에는 늘 bidNo(고른 공고번호, 없으면 null)를 담는다. 「관련 공고」를 바꿔도 changed다.
+//   부모의 error가 404 BID_NOT_FOUND면 입력을 남기고 관련 공고 줄 아래에 BID_NOT_FOUND_MESSAGE를 보인다 (공고를 다시 고르면 사라진다).
 import { nextTick, reactive, ref, watch } from 'vue'
 
+import PostBidPicker from '@/components/posts/PostBidPicker.vue'
 import { POST_CATEGORIES } from '@/utils/postCategories'
 import {
   CONTENT_MAX_LENGTH,
@@ -20,8 +24,13 @@ import {
   validatePost,
 } from '@/utils/postForm'
 
+const BID_NOT_FOUND_MESSAGE = '공고를 찾을 수 없습니다. 다시 선택해 주십시오'
+
 const props = defineProps({
-  initial: { type: Object, default: () => ({ category: null, title: '', content: '' }) },
+  initial: {
+    type: Object,
+    default: () => ({ category: null, title: '', content: '', bid: null }),
+  },
   submitLabel: { type: String, default: '등록' },
   submitting: { type: Boolean, default: false },
   error: { type: Object, default: null },
@@ -33,6 +42,9 @@ const values = reactive({
   title: props.initial.title,
   content: props.initial.content,
 })
+const bid = ref(props.initial.bid?.bidNoticeNo ? props.initial.bid : null)
+const bidError = ref('')
+const bidPicker = ref(null)
 const errors = reactive({ category: '', title: '', content: '' })
 const formError = ref('')
 const inputs = { category: ref(null), title: ref(null), content: ref(null) }
@@ -57,14 +69,26 @@ function onSubmit() {
     focusField(first)
     return
   }
-  emit('submit', { category: values.category, title: values.title, content: values.content })
+  bidError.value = ''
+  emit('submit', {
+    category: values.category,
+    title: values.title,
+    content: values.content,
+    bidNo: bid.value?.bidNoticeNo ?? null,
+  })
+}
+
+function onBidChange(next) {
+  bid.value = next
+  bidError.value = ''
 }
 
 function onCancel() {
   const changed =
     values.category !== props.initial.category ||
     values.title !== props.initial.title ||
-    values.content !== props.initial.content
+    values.content !== props.initial.content ||
+    (bid.value?.bidNoticeNo ?? null) !== (props.initial.bid?.bidNoticeNo ?? null)
   emit('cancel', changed)
 }
 
@@ -72,6 +96,11 @@ watch(
   () => props.error,
   (error) => {
     if (!error) return
+    if (error.status === 404 && error.code === 'BID_NOT_FOUND') {
+      bidError.value = BID_NOT_FOUND_MESSAGE
+      nextTick(() => bidPicker.value?.focus())
+      return
+    }
     const hit = fieldErrorFromServer(error)
     if (hit) {
       errors[hit.field] = hit.text
@@ -138,6 +167,19 @@ watch(
           <p v-if="errors.title" id="post-title-error" class="text-caption text-error mt-1 mb-0">
             {{ errors.title }}
           </p>
+        </div>
+      </div>
+
+      <!-- FR-BOARD-03.4 (시안 377:7243): 제목과 내용 사이 「관련 공고」 줄 -->
+      <div class="post-form__row" data-testid="post-bid-row">
+        <label for="post-bid" class="post-form__name">관련 공고</label>
+        <div class="post-form__field">
+          <PostBidPicker
+            ref="bidPicker"
+            :model-value="bid"
+            :error="bidError"
+            @update:model-value="onBidChange"
+          />
         </div>
       </div>
 
