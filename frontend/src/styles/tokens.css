@@ -98,14 +98,17 @@
   --fs-body: 16px;
   --fs-small: 14px;
   --fs-meta: 13px;
-  --fs-chip: 12px;
+  /* 1920 시안 프레임 값 (FR-MYPAGE-01.13): 칩 13 · 줄 금액 19 */
+  --fs-chip: 13px;
   --fs-row-title: 18px;
-  --fs-price: 20px;
+  --fs-price: 19px;
   --fs-score: 26px;
   /* 자격 검사 판정 글자 · 3줄 요약 제목(20) · 요약 본문(15) (FR-BID-06.13) */
   --fs-verdict: 20px;
   --fs-summary: 15px;
   --row-heart: 38px;
+  /* 목록 줄 왼쪽 D-day 칸 고정 폭 (시안 67.2, FR-MYPAGE-01.13) */
+  --row-left: 68px;
 }
 
 /* 카드: 흰 바탕 + 테두리 + 그림자 두 겹 + 모서리 6. 검색 · 조건 상자(.ui-card--lg)도 상자라 6이다 (창만 12, FR-MYPAGE-01.11) */
@@ -258,11 +261,12 @@
     --fs-meta: 12px;
     --fs-chip: 12px;
     --fs-row-title: 15px;
-    --fs-price: 17px;
+    --fs-price: 16px;
     --fs-score: 22px;
     --fs-verdict: 17px;
     --fs-summary: 13px;
     --row-heart: 32px;
+    --row-left: 58px;
   }
 }
 

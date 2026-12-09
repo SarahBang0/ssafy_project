@@ -72,7 +72,7 @@ afterEach(async () => {
 })
 
 // FR-MYPAGE-01.6 (D-94 1절, 확정 시안 277:4178): 메뉴 이름 · 주소(공고 → /bids) · 로그인 전 메뉴 4개 · 계정 버튼 모양 · 서랍 네 묶음 · 강조 모양이 바뀌어 고침.
-// ▾ 없음(패널 없음) · 소제목은 눌리지 않음 · 같은 화면 눌러도 서랍 닫힘 · 줄바꿈 · 강조 주소 범위는 그대로 확인한다.
+// ⌄는 장식(패널 없음, FR-MYPAGE-01.13) · 소제목은 눌리지 않음 · 같은 화면 눌러도 서랍 닫힘 · 줄바꿈 · 강조 주소 범위는 그대로 확인한다.
 describe('FR-MYPAGE-01.5 AppHeader 구조 (FR-MYPAGE-01.6 확정 구조)', () => {
   it('[1] 로그인 PC: 로고 · 「공고」 · 「입찰 관리」 · 「우리 회사」 · 「커뮤니티」 · 돋보기 · 알림 · 계정 순서로 이것만 있다', async () => {
     await mountApp({ path: '/' })
@@ -89,13 +89,17 @@ describe('FR-MYPAGE-01.5 AppHeader 구조 (FR-MYPAGE-01.6 확정 구조)', () =>
     ])
   })
 
-  it('[1] 로그인 PC: 글자 메뉴 주소는 /bids · /me · /company · /posts이고 ▾(펼침 표시)는 그리지 않는다', async () => {
+  // FR-MYPAGE-01.13 (디자이너 검수 2차): 메뉴 이름 옆에 작은 ⌄를 그리라는 지시로 「⌄ 없음」 기대값만 「메뉴마다 ⌄ 하나(aria-hidden)」로 고쳤다.
+  // 펼침 패널은 아직 없으므로 주소 · aria-expanded 없음은 그대로 확인한다.
+  it('[1] 로그인 PC: 글자 메뉴 주소는 /bids · /me · /company · /posts이고 이름 옆 ⌄는 장식이다 (패널 없음)', async () => {
     await mountApp({ path: '/' })
 
     const links = header().findAll('nav a')
     expect(links.map((a) => a.attributes('href'))).toEqual(['/bids', '/me', '/company', '/posts'])
-    expect(header().find('nav .mdi-menu-down').exists()).toBe(false)
-    expect(header().find('nav .mdi-chevron-down').exists()).toBe(false)
+    expect(links.map((a) => a.findAll('.mdi-chevron-down').length)).toEqual([1, 1, 1, 1])
+    expect(
+      links.every((a) => a.find('.mdi-chevron-down').attributes('aria-hidden') === 'true'),
+    ).toBe(true)
     expect(header().text()).not.toMatch(/[▾▼]/)
     expect(header().find('nav [aria-expanded]').exists()).toBe(false)
   })

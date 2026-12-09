@@ -9,7 +9,8 @@ import { formatDeadline } from '@/utils/dateText'
 import { formatPrice } from '@/utils/moneyText'
 
 // 공고 한 줄 (확정 시안 B1 · B2, FR-BID-02.22 · 디자인 시안 v2 377:4126 · 377:4609, FR-BID-02.23).
-// D-day는 늘 제목 바로 위 칩 줄 맨 앞이다 (디자이너 검수 12/08, FR-MYPAGE-01.11). 왼쪽 칸은 맞춤 「n개 일치」가 있을 때만 있고, 없으면 왼쪽에 빈 칸이 없다.
+// FR-MYPAGE-01.13 (디자이너 검수 2차): 3칸이다. 왼쪽 고정 폭 칸에 D-day(맞춤이면 그 아래 「n개 일치」),
+// 가운데 칩(협상 · 변경됨)과 제목을 한 줄에 + 정보 줄, 오른쪽 금액 · 마감 · 하트. 칩을 제목 위 따로 줄로 쌓지 않는다.
 // 점수는 100점이 아니라 일치 수 그대로다. 07 BidSummary 하나를 그린다. BidCard와 같은 값 · 이벤트를 받는다.
 // (맞춤이면 왼쪽 「n개 일치」), 가운데 D-day · 협상 · 「변경됨」 · 제목 · 기관 · 공고번호, 오른쪽 금액 · 마감 · 하트.
 // 「등록공고」(noticeKind) 배지는 없고 찜은 하트 아이콘 하나다 (D-94 4절).
@@ -45,24 +46,26 @@ const price = computed(() => {
 
 <template>
   <article class="bid-row" :class="{ 'bid-row--score': hasScore }">
-    <div v-if="hasScore" class="bid-row__left">
-      <p class="bid-row__score">
+    <div class="bid-row__left">
+      <UiDday :close-at="bid.closeAt" :now="now" class="bid-row__dday" />
+      <p v-if="hasScore" class="bid-row__score">
         <strong class="bid-row__score-num ui-num">{{ score }}</strong
         >개 일치
       </p>
     </div>
 
     <div class="bid-row__main">
-      <div class="bid-row__chips d-flex flex-wrap align-center">
-        <UiDday :close-at="bid.closeAt" :now="now" class="bid-row__dday" />
-        <UiChip v-if="bid.isNegotiation" tone="soft">협상</UiChip>
-        <UiChangedBadge v-if="changed" :bid-no="bid.bidNoticeNo" class="bid-row__over" />
+      <div class="bid-row__head">
+        <span v-if="bid.isNegotiation || changed" class="bid-row__chips">
+          <UiChip v-if="bid.isNegotiation" tone="soft">협상</UiChip>
+          <UiChangedBadge v-if="changed" :bid-no="bid.bidNoticeNo" class="bid-row__over" />
+        </span>
+        <h3 class="bid-row__title">
+          <router-link :to="`/bids/${bid.bidNoticeNo}`" class="bid-row__link">
+            {{ bid.title }}
+          </router-link>
+        </h3>
       </div>
-      <h3 class="bid-row__title">
-        <router-link :to="`/bids/${bid.bidNoticeNo}`" class="bid-row__link">
-          {{ bid.title }}
-        </router-link>
-      </h3>
       <p class="bid-row__meta">
         <span v-if="bid.demandAgencyName">{{ bid.demandAgencyName }} · </span>공고번호
         {{ bid.bidNoticeNo }}
@@ -94,16 +97,12 @@ const price = computed(() => {
 .bid-row {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto var(--row-heart);
+  grid-template-columns: var(--row-left) minmax(0, 1fr) auto var(--row-heart);
   gap: 20px;
   align-items: center;
   min-height: 124px;
   padding: 20px 6px 20px 0;
   border-bottom: 1px solid var(--line);
-}
-
-.bid-row--score {
-  grid-template-columns: 74px minmax(0, 1fr) auto var(--row-heart);
 }
 
 .bid-row:hover {
@@ -141,9 +140,17 @@ const price = computed(() => {
   min-width: 0;
 }
 
+/* 칩은 제목 글줄 맨 앞에 붙는다. 제목이 길면 칩 아래로 감싸 흐르고, 칩이 따로 한 줄을 차지하지 않는다 */
 .bid-row__chips {
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
-  margin-bottom: 6px;
+  margin-right: 8px;
+  vertical-align: 2px;
+}
+
+.bid-row__head .bid-row__title {
+  display: inline;
 }
 
 .bid-row__title {
@@ -204,6 +211,7 @@ const price = computed(() => {
 .bid-row__deadline {
   font-variant-numeric: tabular-nums;
   font-size: var(--fs-small);
+  font-weight: 500;
   color: var(--ink);
 }
 
@@ -222,33 +230,22 @@ const price = computed(() => {
 /* 360px: 금액 · 마감은 제목 아래로 내린다 */
 @media (max-width: 599.98px) {
   .bid-row {
-    grid-template-columns: minmax(0, 1fr) var(--row-heart);
+    grid-template-columns: var(--row-left) minmax(0, 1fr) var(--row-heart);
     gap: 10px;
+    align-items: start;
     min-height: 0;
     padding: 16px 0;
   }
 
-  .bid-row--score {
-    grid-template-columns: 52px minmax(0, 1fr) var(--row-heart);
-  }
-
   .bid-row__right {
-    grid-column: 1;
+    grid-column: 2;
     grid-row: 2;
     text-align: left;
   }
 
-  .bid-row--score .bid-row__right {
-    grid-column: 2;
-  }
-
   .bid-row__watch {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  .bid-row--score .bid-row__watch {
     grid-column: 3;
+    grid-row: 1;
   }
 }
 </style>
