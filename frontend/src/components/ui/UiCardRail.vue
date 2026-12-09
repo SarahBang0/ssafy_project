@@ -139,7 +139,8 @@ function onScroll() {
   if (!looping.value) return
   clearTimeout(settle)
   settle = setTimeout(() => {
-    if (!dragging.value) jumpHome()
+    // 손잡이 · 손가락으로 끄는 중에는 옮기지 않는다 (놓을 때 다시 본다)
+    if (!dragging.value && !pressing) jumpHome()
   }, SETTLE_MS)
 }
 
@@ -153,6 +154,7 @@ function moveTo(left) {
 
 // 한 장씩 (방향 +1 · -1)
 function moveBy(direction) {
+  jumpHome()
   update()
   const { left, step } = metrics.value
   if (!(step > 0)) return
@@ -222,6 +224,7 @@ function onRelease() {
   if (!pressing) return
   pressing = false
   reschedule()
+  onScroll()
 }
 // 휠 · 손가락 움직임 · 키: 직접 움직이는 중이다. 5초를 다시 센다 (가로채지 않는다)
 const onGesture = () => reschedule()
