@@ -67,3 +67,8 @@ ai:
   # 질문 작업자: PENDING 질문을 1초마다 최대 3개씩 AI 서버에 맡긴다 (FR-AI-01.8)
   worker:
     enabled: true
+  # 3줄 요약 만들기: 5분마다 최대 5건 (FR-AI-02.4)
+  summary:
+    enabled: ${AI_SUMMARY_ENABLED:true}
+    batch-size: 5
+    delay-ms: 300000
