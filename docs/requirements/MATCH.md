@@ -44,7 +44,7 @@
 12. `watched`: 공고는 홈·검색과 같은 방식(우리 회사 찜 공고번호를 한 번 읽어 표시, 같은 회사 다른 사람·포기한 찜도 `true`, WATCH-01.3). `WatchedBidMarker`에 맞춤 응답용 메서드를 더한다 (01.4). 사전규격은 우리 회사 사전규격 찜 번호를 한 번에 읽는 조회를 `WatchMapper`에 더해 같은 방식으로 채운다 (01.7, 서비스가 `PreSpecSummary.from(…, watched)`로 만든다). WATCH 코드를 건드리므로 예진 님에게 먼저 알린다.
 13. 로그인 필수: Access 없음·잘못됨·만료 401 `UNAUTHORIZED`. 구성원(`MEMBER`)도 같은 회사 조건으로 200 (조회는 누구나, D-08). `SecurityConfig`의 `GET /api/bids/*` 공개 규칙이 이 주소까지 열지 않게 한다 (backlog 12/01 두 줄의 처리). 맞춤 사전규격 `GET /api/pre-specs/recommended`도 같고, `/api/**` 기본 보호 규칙에 걸리므로 `SecurityConfig`를 고치지 않는다.
 14. 응답 `items`는 맞춤 전용 레코드(`BidSummary` 필드 전부 + `score`)다. 기존 `BidSummary`·검색 응답에는 `score`를 더하지 않는다 (07 81행 「맞춤 목록에만」). `score`는 JSON 정수다. 맞춤 사전규격 `items`는 `PreSpecSummary` 그대로다 (`score`는 정렬에만 쓰고 내리지 않는다, 12/02).
-15. 응답 모양 (12/02 변경): 맞춤 공고 `data: { items, page, size, totalCount, collectedAt }` (`preSpecs` 칸 없음). 맞춤 사전규격 `GET /api/pre-specs/recommended?page=&size=` → `data: { items, page, size, totalCount, collectedAt }`. 대시보드는 맞춤 공고를 `sort=closeAt&size=3`으로(D-3 이내 거르기는 화면), 맞춤 사전규격을 `size=3`으로 부른다. 사전규격 「전체 보기」는 같은 API로 쪽을 넘긴다. 주소는 찜 API(`/api/watches/pre-specs/…`)와 같은 하이픈 표기다 (12/02 예진 질문 1번).
+15. 응답 모양 (12/02 변경): 맞춤 공고 `data: { items, page, size, totalCount, collectedAt }` (`preSpecs` 칸 없음). 맞춤 사전규격 `GET /api/pre-specs/recommended?page=&size=` → `data: { items, page, size, totalCount, collectedAt }`. 대시보드는 맞춤 공고를 `sort=closeAt&size=3`으로(D-3 이내 거르기는 화면), 맞춤 사전규격을 `size=3`으로 부른다. 사전규격 「전체 보기」는 같은 API로 쪽을 넘긴다. 주소는 찜 API(`/api/watches/pre-specs/…`)와 같은 하이픈 표기다 (12/02 예진 질문 1번). → 12/09 맞춤 공고 응답에 `closingThisWeekCount` 칸 추가 (FR-BID-01.21, D-97).
 
 ### FR-MATCH-01.1 기본 거르기 SQL
 H2에 `bid_notice`를 직접 넣고 고정 시각 2026-12-03 10:00 KST로 본다. 조건 + 지금을 받아 거르기를 통과한 공고를 돌려준다 (키워드·예산은 01.2, 점수·정렬은 01.3).
