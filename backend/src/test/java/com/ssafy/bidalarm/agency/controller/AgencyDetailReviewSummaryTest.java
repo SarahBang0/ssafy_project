@@ -174,7 +174,7 @@ class AgencyDetailReviewSummaryTest {
 
   // 3
   @Test
-  void 상세_data의_키는_정확히_여섯_개이고_이_순서다() throws Exception {
+  void 상세_data의_키는_정확히_일곱_개이고_이_순서다() throws Exception {
     JsonNode data = objectMapper.readTree(raw("/api/agencies/A1")).path("data");
 
     List<String> names = new ArrayList<>();
@@ -186,6 +186,7 @@ class AgencyDetailReviewSummaryTest {
             "reviewSummary",
             "openBids",
             "recentBids",
-            "collectedAt"); // 01.9에서 collectedAt 추가
+            "recentYearBidCount",
+            "collectedAt"); // 01.9에서 collectedAt, 01.10에서 recentYearBidCount 추가
   }
 }

@@ -9,6 +9,7 @@ public record AgencyDetail(
     AgencyReviewSummary reviewSummary,
     AgencyBidList openBids,
     AgencyBidList recentBids,
+    long recentYearBidCount,
     LocalDateTime collectedAt) {
 
   /**
@@ -16,6 +17,6 @@ public record AgencyDetail(
    * null을 가정하지 않는다.
    */
   public AgencyDetail(String agencyCode, String agencyName) {
-    this(agencyCode, agencyName, null, null, null, null);
+    this(agencyCode, agencyName, null, null, null, 0, null);
   }
 }

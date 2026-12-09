@@ -35,4 +35,7 @@ public interface AgencyMapper {
 
   /** 최근 공고, 첫 차수 공고일 내림차순. FR-REVIEW-01.3 */
   List<BidNotice> findRecentBids(@Param("code") String code, @Param("limit") int limit);
+
+  /** 최근 1년(공고일 since 이후) 공고 수. FR-REVIEW-01.10 */
+  long countRecentYearBids(@Param("code") String code, @Param("since") LocalDateTime since);
 }

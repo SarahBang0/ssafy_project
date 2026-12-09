@@ -35,6 +35,7 @@ public class AgencyController {
                   "noticeKind": "일반공고", "isNegotiation": false, "watched": false}],
                   "totalCount": 1},
                 "recentBids": {"items": [], "totalCount": 0},
+                "recentYearBidCount": 0,
                 "collectedAt": "2026-12-07T10:00:00+09:00"},
        "error": null}
       """;
