@@ -13,6 +13,15 @@ GLOSSARY_TITLE = "용어 설명"
 ATTACHMENT_TITLE = "공고 첨부"
 
 _NUMBER = re.compile(r"\d+")
+_HANGUL_WORDS = ("하루", "이틀", "사흘", "나흘", "닷새", "엿새", "이레", "여드레", "아흐레", "열흘",
+                 "다섯", "여섯", "일곱", "여덟", "아홉")
+_HANGUL_AMOUNT = re.compile(r"[일이삼사오육칠팔구]?[십백천]?[일이삼사오육칠팔구]?(억|천만|백만|십만)")
+CHANGE_NOTE_MAX_CHARS = 300
+CHANGE_NOTE_PIECE_CHARS = 4000
+
+
+def _digits(text: str) -> set[str]:
+    return {n.lstrip("0") or "0" for n in _NUMBER.findall(text.replace(",", ""))}
 
 
 def _renumber(answer: str, order: list[int]) -> str:
@@ -204,8 +213,73 @@ class BidAdapter:
             return {"lines": lines}
         raise ValueError("invalid summary reply")
 
+    def _change_note_pieces(self, bid_no: str, bid_ord: str, added_files: list[str]) -> str:
+        """더해진 공고서 PDF에서 정정·변경이 든 쪽을 앞에 두고 4,000자까지 모은다 (색인·수집 기록에는 넣지 않는다)."""
+        from bid_rag.bid_fields import normalize_bid
+        from bid_rag.doc_fetcher import DocFetchError
+
+        target = self._reader.read_bid_ord(bid_no, bid_ord)
+        bid = normalize_bid(target.raw or {"bidNtceNo": target.bid_no})
+        names = {n.strip() for n in added_files}
+        chosen = [a for a in bid["attachments"]
+                  if (a.get("name") or "").strip() in names
+                  and a["doc_type"] == "공고서" and a["ext"] == "pdf" and a["url"] and not a["is_noise"]]
+        if not chosen:
+            return ""
+        fetcher = self._setup_fetcher()
+        budget = CHANGE_NOTE_PIECE_CHARS
+        pieces: list[str] = []
+        for a in chosen:
+            try:
+                path, _ = fetcher.fetch(a["url"], a["doc_id"])
+                pages = fetcher.extract_pages(path)
+            except DocFetchError as e:
+                raise DocUnavailable("notice pdf unreadable") from e
+            marked = [t for _, t in pages if "정정" in t or "변경" in t]
+            rest = [t for _, t in pages if not ("정정" in t or "변경" in t)]
+            for t in marked + rest:
+                if budget <= 0:
+                    break
+                pieces.append(t[:budget])
+                budget -= len(pieces[-1])
+        return "\n\n".join(pieces)
+
+    def _setup_fetcher(self):
+        from bid_rag import config
+        from bid_rag.doc_fetcher import DocFetcher
+
+        return DocFetcher(self._data_dir / "cache", timeout=config.DOWNLOAD_TIMEOUT_SEC,
+                          retries=config.DOWNLOAD_RETRIES, min_interval=config.DOWNLOAD_MIN_INTERVAL_SEC,
+                          http_get=self._http_get, sleep=self._sleep)
+
     def change_note(self, bid_no: str, bid_ord: str, facts: list[str], added_files: list[str]) -> dict:
-        raise NotImplementedError
+        from bid_rag.llm import load_prompt, parse_json, render
+
+        pieces = self._change_note_pieces(bid_no, bid_ord, added_files)
+        llm = self._llm
+        if llm is None:
+            llm = self._setup()[0]
+        allowed = _digits("\n".join(facts) + "\n" + pieces)
+        base = render(load_prompt("p_change_note.txt"), facts="\n".join(f"- {f}" for f in facts),
+                      pieces=pieces or "(없음)")
+        prompts = [base, base + "\n숫자는 아라비아 숫자로 쓴다. 한글로 풀어 쓰지 않는다."]
+        for prompt in prompts:  # 호출 예외·검증 실패 합쳐 최대 2번
+            try:
+                reply = parse_json(llm.invoke(prompt).content)
+            except Exception:
+                continue
+            text = reply.get("text") if isinstance(reply, dict) else None
+            if not isinstance(text, str):
+                continue
+            text = text.strip()
+            if not text or "\n" in text or "\r" in text or len(text) > CHANGE_NOTE_MAX_CHARS:
+                continue
+            if not _digits(text) <= allowed:
+                continue
+            if any(w in text for w in _HANGUL_WORDS) or _HANGUL_AMOUNT.search(text):
+                continue
+            return {"text": text}
+        raise ValueError("invalid change note reply")
 
     def __call__(self, target_no: str, question: str) -> RagResult:
         from bid_rag.citations import cited_numbers

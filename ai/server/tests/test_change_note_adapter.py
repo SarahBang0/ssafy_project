@@ -260,7 +260,7 @@ def test_찾은_공고서를_내려받거나_읽지_못하면_DocUnavailable이�
 # 12
 def test_그_차수가_DB에_없으면_TargetNotFound를_올리고_LLM은_안_부른다(tmp_path):
     llm = FakeChangeLLM([reply_of(GOOD)])
-    adapter, _, _, http = make_adapter(tmp_path, reader=OrdReader(not_found=True), http=FakeHttp({}), llm=llm)
+    adapter, _, http, _ = make_adapter(tmp_path, reader=OrdReader(not_found=True), http=FakeHttp({}), llm=llm)
 
     with pytest.raises(TargetNotFound):
         adapter.change_note(BID_NO, "001", [FACT], [])
