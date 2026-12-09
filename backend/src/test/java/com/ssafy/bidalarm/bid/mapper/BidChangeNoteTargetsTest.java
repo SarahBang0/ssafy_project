@@ -167,4 +167,21 @@ class BidChangeNoteTargetsTest {
     // Then
     assertThat(keys).containsExactly("RT64CB-001", "RT64CA-001", "RT64C1-001", "RT64C0-001");
   }
+
+  // 1 (#1184 리뷰 참고 1): 마감은 그 차수가 아니라 공고의 최신 차수로 본다
+  @Test
+  void 변경_행이_있는_앞_차수는_자기_마감이_지났어도_최신_차수가_마감_전이면_후보다() {
+    // Given: 001(변경 행 있음, 마감 12/05) · 002(최신, 변경 행 없음, 마감 12/20)
+    LocalDateTime reg = LocalDateTime.of(2026, 12, 1, 9, 0);
+    notice("RT64D1", "000", "ACTIVE", reg, LocalDateTime.of(2026, 12, 5, 10, 0), null);
+    notice("RT64D1", "001", "ACTIVE", reg.plusDays(1), LocalDateTime.of(2026, 12, 5, 10, 0), null);
+    notice("RT64D1", "002", "ACTIVE", reg.plusDays(2), LocalDateTime.of(2026, 12, 20, 10, 0), null);
+    change("RT64D1", "001", "000");
+
+    // When
+    List<String> keys = targetKeys();
+
+    // Then
+    assertThat(keys).containsExactly("RT64D1-001");
+  }
 }

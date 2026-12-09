@@ -283,4 +283,25 @@ class BidChangeNoteRoundTest {
         .containsExactlyInAnyOrder(
             "RR64I1", "RR64I2", "RR64I3", "RR64I4", "RR64I5", "RR64I6", "RR64I7", "RR64I8");
   }
+
+  // 4 (#1184 리뷰 참고 2): 건너뛴 후보가 한 쪽(50건)을 넘어도 다음 쪽을 이어 읽는다
+  @Test
+  void 앞_51건이_대상_아님이면_2쪽까지_읽어_그_뒤_정상_후보_5건을_만든다() {
+    // Given: 가장 최신 51건이 대상 아님, 그 뒤 정상 5건 (모두 56건)
+    for (int n = 1; n <= 56; n++) {
+      bid("P", n);
+    }
+    for (int n = 1; n <= 51; n++) {
+      notTarget("RR64P" + n);
+    }
+
+    // When
+    round.runOnce();
+
+    // Then
+    assertThat(aiCalledBidNos(5))
+        .containsExactly("RR64P52", "RR64P53", "RR64P54", "RR64P55", "RR64P56");
+    makeCalls("RR64P1", 1);
+    makeCalls("RR64P51", 1);
+  }
 }
