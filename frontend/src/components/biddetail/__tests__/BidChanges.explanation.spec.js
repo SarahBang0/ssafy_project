@@ -62,7 +62,9 @@ describe('FR-AI-06.6 변경 내역 AI 해설', () => {
       'N:과업지시서가 새로 붙었습니다.',
     ])
     const first = notes()[0]
-    expect(first.find('.bid-changes__note-chip').text()).toBe('AI 해설')
+    // 칩은 「AI 해설」이고, 읽기 프로그램에는 어느 차수 해설인지 함께 읽힌다
+    expect(first.find('.bid-changes__note-chip').text()).toBe('AI 해설 차수 002')
+    expect(first.find('.bid-changes__note-chip .d-sr-only').text()).toBe('차수 002')
     const time = first.get('time')
     expect(time.text()).toBe('12월 4일 09:00 기준')
     expect(time.attributes('datetime')).toBe(MADE_AT)

@@ -78,7 +78,10 @@ const rows = computed(() =>
       }))
       const note = explanationOf(step)
       return note
-        ? [...changed, { key: `${step.bidNoticeOrd}-note`, note: true, ...note }]
+        ? [
+            ...changed,
+            { key: `${step.bidNoticeOrd}-note`, note: true, ord: step.bidNoticeOrd, ...note },
+          ]
         : changed
     }),
 )
@@ -139,7 +142,9 @@ const collectedText = computed(() => formatCollectedAt(body.value?.collectedAt))
         <template v-for="row in rows" :key="row.key">
           <li v-if="row.note" class="bid-changes__note-row" data-testid="bid-change-note">
             <div class="bid-changes__note">
-              <span class="bid-changes__note-chip">AI 해설</span>
+              <span class="bid-changes__note-chip"
+                >AI 해설<span class="d-sr-only"> 차수 {{ row.ord }}</span></span
+              >
               <p class="bid-changes__note-text">{{ row.text }}</p>
               <time v-if="row.madeText" class="bid-changes__note-time" :datetime="row.madeAt">{{
                 row.madeText
@@ -183,7 +188,11 @@ const collectedText = computed(() => formatCollectedAt(body.value?.collectedAt))
   overflow-wrap: anywhere;
 }
 
-/* FR-AI-06.6 AI 해설 칸: 그 차수 바뀐 값 줄 아래, 옅은 청록 바탕 */
+/* FR-AI-06.6 AI 해설 칸: 그 차수 바뀐 값 줄 아래, 옅은 청록 바탕. 위 줄의 구분선은 빼서 한 묶음으로 보이게 */
+.bid-changes__row:has(+ .bid-changes__note-row) {
+  border-bottom: 0;
+}
+
 .bid-changes__note-row {
   padding: 0 10px 12px;
 }
