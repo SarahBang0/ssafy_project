@@ -27,9 +27,17 @@ auth.sessionExpired = false
 
 // 비밀번호를 바꾸고 온 경우 (/login?reset=1, FR-USER-08.8 정한 것 17번). 열릴 때 한 번 읽어 두고 주소에서는 reset만 지운다.
 const resetDone = ref(route.query.reset === '1')
-if (resetDone.value) {
+// 구글 로그인에서 돌아온 경우 (/login?google=canceled|failed, FR-USER-10.8). 같은 방식으로 한 번 읽고 주소에서 지운다.
+const GOOGLE_NOTICES = {
+  canceled: '구글 로그인을 취소했습니다',
+  failed: '구글 로그인에 실패했습니다. 다시 시도해 주십시오',
+}
+const googleKind = route.query.google
+const googleNotice = ref(Object.hasOwn(GOOGLE_NOTICES, googleKind) ? googleKind : null)
+if (resetDone.value || googleKind !== undefined) {
   const rest = { ...route.query }
   delete rest.reset
+  delete rest.google
   router.replace({ query: rest, hash: route.hash })
 }
 
@@ -110,6 +118,15 @@ function showFailure(error) {
       </p>
       <p v-if="resetDone" role="status" class="text-body-2 mb-4" data-testid="login-reset-done">
         비밀번호를 바꿨습니다. 새 비밀번호로 로그인해 주십시오
+      </p>
+      <p
+        v-if="googleNotice"
+        role="status"
+        class="text-body-2 mb-4"
+        :class="{ 'text-error': googleNotice === 'failed' }"
+        data-testid="login-google-notice"
+      >
+        {{ GOOGLE_NOTICES[googleNotice] }}
       </p>
       <h1 class="ui-auth__title mb-2">로그인</h1>
       <p class="text-body-2 text-medium-emphasis mb-4">로그인하면 보던 화면으로 돌아갑니다</p>
