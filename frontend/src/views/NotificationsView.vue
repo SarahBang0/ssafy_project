@@ -1,7 +1,6 @@
 <script setup>
-// TODO(API): GET /api/notifications에 종류 묶음 필터가 없다. 「공고」·「커뮤니티」 탭은 최근 100개를 받아 화면에서 거른다.
-//
 // FR-NOTI-02 알림함 `/me/notifications` (와이어프레임 E1). 줄을 누르면 읽음 + 해당 화면.
+// 「공고」 · 「커뮤니티」 탭은 서버 거르기(group=BID · COMMUNITY, FR-NOTI-02.7)로 전체 알림에서 쪽을 나눈다 (FR-NOTI-02.6).
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -14,14 +13,14 @@ import UiChip from '@/components/ui/UiChip.vue'
 import UiEmpty from '@/components/ui/UiEmpty.vue'
 import UiTabs from '@/components/ui/UiTabs.vue'
 import { useNotificationStore } from '@/stores/notifications'
-import { notificationGroup, notificationTarget } from '@/utils/notificationText'
+import { notificationTarget } from '@/utils/notificationText'
 
 const PAGE_SIZE = 20
-const FILTER_SIZE = 100
+// 탭 → 서버 group 값 (전체는 group 없음)
 const TABS = [
-  { key: 'all', label: '전체' },
-  { key: 'bid', label: '공고' },
-  { key: 'community', label: '커뮤니티' },
+  { key: 'all', label: '전체', group: undefined },
+  { key: 'bid', label: '공고', group: 'BID' },
+  { key: 'community', label: '커뮤니티', group: 'COMMUNITY' },
 ]
 
 const store = useNotificationStore()
@@ -42,9 +41,8 @@ async function load() {
   failed.value = false
   now.value = new Date()
   try {
-    const result = await getNotifications(
-      current === 'all' ? { page: page.value, size: PAGE_SIZE } : { page: 1, size: FILTER_SIZE },
-    )
+    const group = TABS.find((t) => t.key === current)?.group
+    const result = await getNotifications({ page: page.value, size: PAGE_SIZE, group })
     if (seq !== latest) return
     body.value = result
   } catch {
@@ -63,10 +61,7 @@ watch([tab, page], ([nextTab], [prevTab] = []) => {
 })
 load()
 
-const items = computed(() => {
-  const list = body.value?.items ?? []
-  return tab.value === 'all' ? list : list.filter((item) => notificationGroup(item) === tab.value)
-})
+const items = computed(() => body.value?.items ?? [])
 
 async function openItem(item) {
   if (!item.read) {
@@ -118,10 +113,7 @@ async function readAll() {
           <NotificationRow :item="item" :now="now" arrow @open="openItem" />
         </li>
       </ul>
-      <p v-if="tab !== 'all'" class="text-caption ui-mute mt-2">
-        최근 {{ FILTER_SIZE }}개 알림에서 고른 것입니다
-      </p>
-      <div v-else class="d-flex justify-center">
+      <div class="d-flex justify-center">
         <ListPagination
           :page="page"
           :size="body.size"

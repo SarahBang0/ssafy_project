@@ -49,13 +49,15 @@ describe('FR-NOTI-02 알림', () => {
   beforeEach(() => {
     get.mockReset()
     patch.mockReset()
-    get.mockImplementation((url) =>
-      Promise.resolve(
-        url === '/notifications/unread-count'
-          ? { unreadCount: 1 }
-          : { items: ITEMS, page: 1, size: 20, totalCount: 2 },
-      ),
-    )
+    // FR-NOTI-02.6: 알림함 탭이 서버 거르기(group)를 쓰므로, 가짜 서버도 group에 맞는 알림만 돌려준다 (전에는 화면이 걸렀다)
+    get.mockImplementation((url, config) => {
+      if (url === '/notifications/unread-count') return Promise.resolve({ unreadCount: 1 })
+      const group = config?.params?.group
+      const items = ITEMS.filter(
+        (row) => !group || (group === 'COMMUNITY') === (row.type === 'COMMENT_NEW'),
+      )
+      return Promise.resolve({ items, page: 1, size: 20, totalCount: items.length })
+    })
     patch.mockResolvedValue(null)
     vi.stubGlobal('visualViewport', {
       width: window.innerWidth,
@@ -95,6 +97,10 @@ describe('FR-NOTI-02 알림', () => {
     await wrapper.find('[data-tab="community"]').trigger('click')
     await flushPromises()
 
+    expect(get).toHaveBeenLastCalledWith('/notifications', {
+      params: { page: 1, size: 20, group: 'COMMUNITY' },
+    })
+
     const rows = wrapper.findAll('.noti-row')
     expect(rows).toHaveLength(1)
     await rows[0].trigger('click')
@@ -111,5 +117,90 @@ describe('FR-NOTI-02 알림', () => {
     expect(patch).toHaveBeenCalledWith('/notifications/read-all')
     expect(wrapper.findAll('.noti-row--unread')).toHaveLength(0)
     expect(wrapper.text()).not.toContain('안 읽음 1')
+  })
+
+  // FR-NOTI-02.6: 「공고」 · 「커뮤니티」 탭을 서버 거르기(group=BID · COMMUNITY)로 (FR-NOTI-02.7, 07 알림 목록)
+  describe('FR-NOTI-02.6 알림함 탭 서버 거르기', () => {
+    const lastParams = () =>
+      get.mock.calls.filter(([url]) => url === '/notifications').at(-1)[1].params
+
+    it('「전체」는 group 없이 20개씩, 「공고」는 group=BID, 「커뮤니티」는 group=COMMUNITY로 1쪽부터 부른다', async () => {
+      await mountWith(RouterView, '/me/notifications')
+      expect(lastParams()).toEqual({ page: 1, size: 20 })
+
+      await wrapper.find('[data-tab="bid"]').trigger('click')
+      await flushPromises()
+      expect(lastParams()).toEqual({ page: 1, size: 20, group: 'BID' })
+      expect(wrapper.findAll('.noti-row')).toHaveLength(1)
+      expect(wrapper.text()).toContain('제목 1')
+
+      await wrapper.find('[data-tab="community"]').trigger('click')
+      await flushPromises()
+      expect(lastParams()).toEqual({ page: 1, size: 20, group: 'COMMUNITY' })
+
+      await wrapper.find('[data-tab="all"]').trigger('click')
+      await flushPromises()
+      expect(lastParams()).toEqual({ page: 1, size: 20 })
+    })
+
+    it('「최근 100개 알림에서 고른 것입니다」 안내가 없고 100개를 한 번에 부르지 않는다', async () => {
+      await mountWith(RouterView, '/me/notifications')
+      await wrapper.find('[data-tab="bid"]').trigger('click')
+      await flushPromises()
+
+      expect(wrapper.text()).not.toContain('최근 100개')
+      expect(get.mock.calls.some(([, config]) => config?.params?.size === 100)).toBe(false)
+    })
+
+    it('거른 탭도 서버 totalCount로 쪽을 나누고, 다음 쪽은 같은 group으로 부른다', async () => {
+      get.mockImplementation((url, config) => {
+        if (url === '/notifications/unread-count') return Promise.resolve({ unreadCount: 0 })
+        const { page = 1, group } = config?.params ?? {}
+        return Promise.resolve({
+          items: [item(page * 100, group === 'COMMUNITY' ? 'COMMENT_NEW' : 'WATCH_DEADLINE')],
+          page,
+          size: 20,
+          totalCount: 45,
+        })
+      })
+      await mountWith(RouterView, '/me/notifications')
+      await wrapper.find('[data-tab="bid"]').trigger('click')
+      await flushPromises()
+
+      const next = wrapper
+        .findAll('button')
+        .find((b) => b.attributes('aria-label')?.includes('2') || b.text() === '2')
+      expect(next).toBeTruthy()
+      await next.trigger('click')
+      await flushPromises()
+
+      expect(lastParams()).toEqual({ page: 2, size: 20, group: 'BID' })
+      expect(wrapper.text()).toContain('제목 200')
+    })
+
+    it('탭을 바꾸면 1쪽으로 돌아가 그 group으로 부른다', async () => {
+      get.mockImplementation((url, config) => {
+        if (url === '/notifications/unread-count') return Promise.resolve({ unreadCount: 0 })
+        const { page = 1 } = config?.params ?? {}
+        return Promise.resolve({
+          items: [item(page, 'WATCH_DEADLINE')],
+          page,
+          size: 20,
+          totalCount: 45,
+        })
+      })
+      await mountWith(RouterView, '/me/notifications')
+      const toPage2 = wrapper
+        .findAll('button')
+        .find((b) => b.attributes('aria-label')?.includes('2') || b.text() === '2')
+      await toPage2.trigger('click')
+      await flushPromises()
+      expect(lastParams()).toEqual({ page: 2, size: 20 })
+
+      await wrapper.find('[data-tab="community"]').trigger('click')
+      await flushPromises()
+
+      expect(lastParams()).toEqual({ page: 1, size: 20, group: 'COMMUNITY' })
+    })
   })
 })

@@ -3,8 +3,11 @@ import http from './http'
 // 알림 API (FR-NOTI-02). 모두 로그인이 필요하다.
 
 // data: { items[{ id, type, linkId, title, read, createdAt }], page, size, totalCount }
-export function getNotifications({ page, size } = {}) {
-  return http.get('/notifications', { params: { page, size } })
+// group(FR-NOTI-02.7 · 02.6): 'BID'(공고 알림) · 'COMMUNITY'(댓글 알림). 없으면 전체이고 요청에 넣지 않는다. totalCount는 거른 결과 기준이다.
+export function getNotifications({ page, size, group } = {}) {
+  const params = { page, size }
+  if (group) params.group = group
+  return http.get('/notifications', { params })
 }
 
 // data: { unreadCount }
