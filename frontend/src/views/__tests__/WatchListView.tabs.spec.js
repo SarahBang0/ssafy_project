@@ -157,16 +157,20 @@ const choose = async (key) => {
   await flushPromises()
 }
 
+// FR-MYPAGE-01.16 4번(디자이너 3차 정리): 「포기」 · 「취소」 탭을 「포기 · 취소」 하나로 합쳐 탭 목록 · 건수(포기 1 + 취소 1) ·
+// 거르기 기대값을 그 탭으로 옮겼다. 포기한 줄과 취소된 줄이 둘 다 보이는지는 그대로 확인한다.
 describe('FR-MYPAGE-01.14 찜한 공고 상태 탭', () => {
-  it('탭 5개(전체 · 진행 중 · 마감 지남 · 포기 · 취소)에 건수: 전체는 totalCount, 나머지는 보드로 센다', async () => {
+  it('탭 4개(전체 · 진행 중 · 마감 지남 · 포기 · 취소)에 건수: 전체는 totalCount, 나머지는 보드로 센다', async () => {
     await mountList()
 
-    expect(['all', 'active', 'closed', 'gaveUp', 'canceled'].map((k) => tab(k).text())).toEqual([
+    expect(
+      wrapper.findAll('[data-testid^="watch-tab-"]').map((el) => el.attributes('data-testid')),
+    ).toEqual(['watch-tab-all', 'watch-tab-active', 'watch-tab-closed', 'watch-tab-stopped'])
+    expect(['all', 'active', 'closed', 'stopped'].map((k) => tab(k).text())).toEqual([
       '전체 5',
       '진행 중 2',
       '마감 지남 1',
-      '포기 1',
-      '취소 1',
+      '포기 · 취소 2',
     ])
     expect(getBoard).toHaveBeenCalledTimes(1)
     expect(tab('all').attributes('aria-pressed')).toBe('true')
@@ -175,10 +179,9 @@ describe('FR-MYPAGE-01.14 찜한 공고 상태 탭', () => {
   it.each([
     ['active', ['찜한 공고 1', '찜한 공고 5']],
     ['closed', ['찜한 공고 2']],
-    ['gaveUp', ['찜한 공고 4']],
-    ['canceled', ['찜한 공고 3']],
+    ['stopped', ['찜한 공고 3', '찜한 공고 4']],
   ])(
-    '「%s」 탭은 서버 값(gaveUpAt > canceled > closed)으로 지금 쪽을 거른다',
+    '「%s」 탭은 서버 값(gaveUpAt · canceled > closed)으로 지금 쪽을 거른다',
     async (key, expected) => {
       await mountList()
 
@@ -204,8 +207,8 @@ describe('FR-MYPAGE-01.14 찜한 공고 상태 탭', () => {
 
     expect(tab('all').text()).toBe('전체 5')
     expect(tab('active').text()).toBe('진행 중')
-    await choose('canceled')
-    expect(titles()).toEqual(['찜한 공고 3'])
+    await choose('stopped')
+    expect(titles()).toEqual(['찜한 공고 3', '찜한 공고 4'])
   })
 
   it('쪽이 여럿이면 거를 때 「지금 쪽 안에서 거른 결과입니다」를 알린다', async () => {
@@ -225,7 +228,7 @@ describe('FR-MYPAGE-01.14 찜한 공고 상태 탭', () => {
     vi.mocked(getBoard).mockResolvedValue({ items: [card(1)], collectedAt: null })
     await mountList()
 
-    await choose('gaveUp')
+    await choose('stopped')
 
     expect(titles()).toEqual([])
     expect(wrapper.text()).toContain('이 쪽에 해당하는 찜이 없습니다')

@@ -90,14 +90,14 @@ function sourceText(itemCitations, citations) {
   return [...new Set(names)].join(', ') || '-'
 }
 
-// FR-BID-06.12: 항목 이름 아래 작은 근거. 쪽수가 있으면 「AI · 공고문 2쪽」, 없으면 문서 이름, 둘 다 없으면 「AI」
+// FR-BID-06.12: 항목 이름 아래 작은 근거. 쪽수가 있으면 「AI」만(쪽수는 「근거」 칸에만, FR-MYPAGE-01.16 3번),
+// 쪽수 없이 문서 이름만 있으면 「AI · 문서 이름」, 둘 다 없으면 「AI」
 function aiSourceLabel(itemCitations, citations) {
   const byNumber = new Map((citations ?? []).map((cite) => [cite.n, cite]))
   const cites = (itemCitations ?? [])
     .map((cite) => (typeof cite === 'object' && cite !== null ? cite : byNumber.get(cite)))
     .filter(Boolean)
-  const pages = [...new Set(cites.map((cite) => cite.location).filter(Boolean))]
-  if (pages.length) return `AI · 공고문 ${pages.join(', ')}`
+  if (cites.some((cite) => cite.location)) return 'AI'
   const titles = [...new Set(cites.map((cite) => cite.title).filter(Boolean))]
   return titles.length ? `AI · ${titles.join(', ')}` : 'AI'
 }

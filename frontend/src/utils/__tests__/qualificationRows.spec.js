@@ -169,7 +169,9 @@ describe('qualificationRows 줄 목록 (FR-BID-06.12)', () => {
     expect(license.licenseGroups).toEqual([['가', '2'], ['다']])
   })
 
-  it('[2] 근거 글: 서버 줄은 「나라장터」, AI 줄은 쪽수가 있으면 「AI · 공고문 n쪽」, 없으면 문서 이름, 둘 다 없으면 「AI」', () => {
+  // FR-MYPAGE-01.16 3번(디자이너 3차 정리): 쪽수는 「근거」 칸(row.pages)에만 보이므로 이름 아래 글의 「AI · 공고문 n쪽」 기대값만 「AI」로 고침.
+  // 쪽수 목록은 아래 pages 기대값으로 그대로 확인한다.
+  it('[2] 근거 글: 서버 줄은 「나라장터」, AI 줄은 쪽수가 있으면 「AI」(쪽수는 pages), 없으면 문서 이름, 둘 다 없으면 「AI」', () => {
     const rows = qualificationRows(
       {
         region: { status: 'MET', limits: [], reasons: [] },
@@ -191,9 +193,10 @@ describe('qualificationRows 줄 목록 (FR-BID-06.12)', () => {
     expect(rows.map((row) => row.sourceLabel)).toEqual([
       '나라장터',
       '나라장터',
-      'AI · 공고문 2쪽',
+      'AI',
       'AI · 과업지시서.pdf',
       'AI',
     ])
+    expect(rows.map((row) => row.pages ?? [])).toEqual([[], [], ['2쪽'], [], []])
   })
 })
