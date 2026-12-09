@@ -212,6 +212,39 @@ class ReviewListSearchTest {
     assertThat(totalCount(body)).isZero();
   }
 
+  // 5 (#1154 리뷰 참고 1): 밑줄도 글자 그대로라 한 글자 아무거나와 맞지 않는다
+  @Test
+  void 검색어가_밑줄이면_글자_그대로_찾아서_0건이다() throws Exception {
+    seedFour();
+
+    JsonNode body = json(list("q", "_").andExpect(status().isOk()));
+
+    assertThat(reviewIds(body)).isEmpty();
+    assertThat(totalCount(body)).isZero();
+  }
+
+  // 5 (#1154 리뷰 참고 1): 이스케이프 글자 느낌표도 글자 그대로라 잘못된 패턴(500)이 되지 않는다
+  @Test
+  void 검색어가_느낌표면_글자_그대로_찾아서_0건이다() throws Exception {
+    seedFour();
+
+    JsonNode body = json(list("q", "!").andExpect(status().isOk()));
+
+    assertThat(reviewIds(body)).isEmpty();
+    assertThat(totalCount(body)).isZero();
+  }
+
+  // 4 (#1154 리뷰 참고 1): 길이는 코드포인트로 센다. 이모지 100개는 UTF-16으로 200칸이어도 100자다
+  @Test
+  void 검색어가_이모지_100개면_200이다() throws Exception {
+    seedFour();
+    String q = "😀".repeat(100);
+    assertThat(q.codePointCount(0, q.length())).isEqualTo(100);
+    assertThat(q.length()).isEqualTo(200);
+
+    list("q", q).andExpect(status().isOk());
+  }
+
   // 6
   @Test
   void 별점_낮은순은_합이_같으면_나중에_쓴_글이_먼저고_합이_큰_글이_마지막이다() throws Exception {
