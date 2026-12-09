@@ -5,8 +5,11 @@ import { getAgency } from '@/api/agencies'
 
 // FR-BID-03.16 공고 상세 제목 아래 기관 요약 카드 (디자이너 검수 2차, 시안 377:4873).
 // 기관 상세 API(GET /api/agencies/{agencyCode})에서 정확히 있는 값만 보인다:
-//   진행 중 = openBids.totalCount, 리뷰 = reviewSummary.reviewCount, 대금 지급 = reviewSummary.averages.payment.
-// 시안의 「최근 1년 공고」는 기간별 건수 API가 없고(recentBids는 최대 10건), 「리뷰 평균」은 항목별 평균만 있어 넣지 않는다.
+//   최근 1년 공고 = recentYearBidCount, 진행 중 = openBids.totalCount, 리뷰 = reviewSummary.reviewCount,
+//   리뷰 평균 = reviewSummary.averages.overall, 대금 지급 = reviewSummary.averages.payment.
+// FR-BID-03.18: 「최근 1년 공고」(서버 REVIEW-01.10)는 키가 없으면 그 칸을 숨기고, 「리뷰 평균」(서버 REVIEW-03.4)은
+// 대금 지급처럼 소수 한 자리, null이면 「-」다. 칸 순서는 시안대로 최근 1년 공고 · 진행 중 · 리뷰 · 리뷰 평균 · 대금 지급.
+// TODO(API): 서버 REVIEW-01.10 · 03.4(#1159 기준)가 develop에 들어오면 실제 응답으로 확인하고 이 줄을 지운다.
 // 기관 코드가 없거나 부르는 중 · 실패(404 포함)면 카드를 그리지 않는다. 기관명은 기관 상세로 가는 링크다.
 const props = defineProps({
   agencyCode: { type: String, default: null },
@@ -33,17 +36,18 @@ const stats = computed(() => {
   const data = agency.value
   if (!data) return []
   const summary = data.reviewSummary ?? {}
-  const payment = summary.averages?.payment
   return [
+    { key: 'recent-year', label: '최근 1년 공고', value: count(data.recentYearBidCount) },
     { key: 'open', label: '진행 중', value: count(data.openBids?.totalCount) },
     { key: 'reviews', label: '리뷰', value: count(summary.reviewCount) },
-    {
-      key: 'payment',
-      label: '대금 지급',
-      value: Number.isFinite(payment) ? payment.toFixed(1) : '-',
-    },
+    { key: 'overall', label: '리뷰 평균', value: average(summary.averages?.overall) },
+    { key: 'payment', label: '대금 지급', value: average(summary.averages?.payment) },
   ].filter((stat) => stat.value !== null)
 })
+
+function average(value) {
+  return Number.isFinite(value) ? value.toFixed(1) : '-'
+}
 
 function count(value) {
   return Number.isFinite(value) ? `${value}건` : null
