@@ -234,7 +234,15 @@ class PostUpdateTest {
     JsonNode updated = data(result);
     assertThat(keys(updated))
         .containsExactlyInAnyOrder(
-            "postId", "category", "title", "content", "author", "mine", "createdAt", "updatedAt");
+            "postId",
+            "category",
+            "title",
+            "content",
+            "author",
+            "mine",
+            "createdAt",
+            "updatedAt",
+            "bid");
     JsonNode viewed = data(view(TARGET, token).andExpect(status().isOk()));
     assertThat(viewed).isEqualTo(updated);
     Map<String, Object> after = row(TARGET);

@@ -651,8 +651,11 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 | `content` | string | 본문. 저장된 글자 그대로 (HTML을 지우거나 바꾸지 않음) |
 | `author` | object | 글쓴이. `{ companyId: number \| null, companyName: string \| null, withdrawn: boolean }`. 이름·이메일·회원 번호는 없다. 회사명은 볼 때의 `company.name`. 글쓴이가 탈퇴했으면 `{ null, null, true }` |
 | `mine` | boolean | 쓴 회원이 볼 때만 `true`. 비로그인·같은 회사의 다른 회원·탈퇴한 글쓴이면 `false` |
+| `bid` | object \| null | 글에 붙은 공고의 최신 차수 카드 (BOARD-03.2). `{ bidNoticeNo: string, title: string, demandAgencyName: string \| null, estimatedPrice: number \| null, budgetAmount: number \| null, closeAt: string \| null, status: string }`. 금액은 정수 원, `closeAt`은 `2026-12-20T10:00:00+09:00`, 취소된 공고도 `status: "CANCELED"`로 그대로 준다. 공고를 안 붙였거나 `bid_notice` 행이 없으면 `null` (키는 있다) |
 | `createdAt` | string | 쓴 시각 `2026-12-03T10:00:00+09:00` |
 | `updatedAt` | string | 고친 시각 |
+
+예시 (`bid`만): `"bid": { "bidNoticeNo": "R26BK01736987", "title": "카드 공고 제목", "demandAgencyName": "서울시청", "estimatedPrice": 1000000, "budgetAmount": 1200000, "closeAt": "2026-12-20T10:00:00+09:00", "status": "ACTIVE" }`
 
 - 오류: 없는 글(`0`·`-1` 포함) 404 `POST_NOT_FOUND` 「글을 찾을 수 없어요」, 숫자가 아니거나 Long을 넘는 번호 400 `INVALID_INPUT`, Access가 만료·잘못되면 401 `UNAUTHORIZED`.
 - 이 모양은 글 쓰기·고치기 응답도 같다 (BOARD-01.2·01.3). 키는 늘 있고 값이 없으면 `null`이다.
@@ -668,21 +671,27 @@ Access 필요. 대표·구성원 모두 쓸 수 있다. 201과 「글 보기」�
 | | 가운데에 줄바꿈이 없는 한 줄 | 「제목은 한 줄로 입력해 주세요」 |
 | `content` | 공백·줄바꿈뿐이면 안 된다 | 「내용을 입력해 주세요」 |
 | | 2,000자까지. 앞뒤 공백·줄바꿈·HTML 글자도 받은 그대로 저장한다 | 「내용은 2,000자까지 쓸 수 있어요」 |
+| `bidNo` | 붙일 공고번호 (BOARD-03.1). 생략·`null`이면 공고 없음. 앞뒤 공백을 빼고 대문자로 바꿔 찾고 DB의 공고번호로 저장한다. 마감·취소된 공고도 된다 | 비었거나 20자 초과: 「요청 값이 올바르지 않습니다.」 / 없는 공고: 404 `BID_NOT_FOUND` 「공고를 찾을 수 없습니다.」 |
 
 - 글자는 코드포인트로 센다 (이모지 1자, `\r\n`은 2자). 여러 칸이 틀리면 카테고리 → 제목 → 본문 순서의 첫 문구만 준다.
 - `memberId`·`postId`·`createdAt`·`author` 같은 다른 필드는 무시한다. `createdAt`과 `updatedAt`은 서버 시각(초 미만 자름)이고 서로 같다.
 - 같은 요청을 두 번 보내면 글이 두 개 생긴다 (화면이 보내는 동안 버튼을 막는다).
-- 확인 순서: Access 없음·만료 401 → 요청 본문 없음·깨진 JSON 400 → 탈퇴한 회원 401 → 입력 400.
+- 확인 순서: Access 없음·만료 401 → 요청 본문 없음·깨진 JSON 400 → 탈퇴한 회원 401 → 입력 400(카테고리·제목·본문, 그다음 `bidNo`) → 없는 공고 404.
 
 ### 글 고치기 `PUT /api/posts/{postId}` (BOARD-01.3, D-80)
 
 Access 필요. 글쓴이 본인만 고칠 수 있다. 200과 「글 보기」와 같은 모양을 주고 `mine`은 `true`다.
 
 - 요청 필드와 입력 규칙은 「글 쓰기」 표와 같다 (`category`·`title`·`content` 세 칸을 모두 보낸다). 모르는 필드는 무시한다.
-- 바뀌는 칸: `category`·`title`·`content`·`updatedAt`(서버 시각, 초 미만 자름). 안 바뀌는 칸: 글 번호·글쓴이·`createdAt`.
+
+| 요청 필드 | 규칙 | 틀리면 |
+|---|---|---|
+| `bidNo` | 붙일 공고번호 (BOARD-03.3). 「글 쓰기」 `bidNo`와 같은 규칙. 생략·`null`이면 붙어 있던 공고가 빠진다 (화면은 고치기 폼의 공고를 늘 담아 보낸다) | 비었거나 20자 초과: 「요청 값이 올바르지 않습니다.」 / 없는 공고: 404 `BID_NOT_FOUND` 「공고를 찾을 수 없습니다.」 (글은 그대로) |
+
+- 바뀌는 칸: `category`·`title`·`content`·`bidNo`·`updatedAt`(서버 시각, 초 미만 자름). 안 바뀌는 칸: 글 번호·글쓴이·`createdAt`.
 - 같은 글을 동시에 고치면 나중에 저장한 내용이 남는다.
-- 오류: 번호가 숫자가 아님·요청 본문 없음·깨진 JSON·입력 규칙 위반 400 `INVALID_INPUT`, Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 없는 글 404 `POST_NOT_FOUND`, 남의 글 403 `FORBIDDEN` 「내가 쓴 글만 고칠 수 있어요」.
-- 확인 순서: Access 없음·만료 401 → 번호가 숫자 아님·요청 본문 없음·깨진 JSON 400 → 탈퇴한 회원 401 → 없는 글 404 → 남의 글 403 → 입력 400.
+- 오류: 번호가 숫자가 아님·요청 본문 없음·깨진 JSON·입력 규칙 위반 400 `INVALID_INPUT`, Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 없는 글 404 `POST_NOT_FOUND`, 남의 글 403 `FORBIDDEN` 「내가 쓴 글만 고칠 수 있어요」, 없는 공고 404 `BID_NOT_FOUND`.
+- 확인 순서: Access 없음·만료 401 → 번호가 숫자 아님·요청 본문 없음·깨진 JSON 400 → 탈퇴한 회원 401 → 없는 글 404 → 남의 글 403 → 입력 400(카테고리·제목·본문, 그다음 `bidNo`) → 없는 공고 404.
 
 ### 글 지우기 `DELETE /api/posts/{postId}` (BOARD-01.4, D-80)
 
@@ -946,7 +955,7 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 | 게시글 상세·수정·삭제 | GET / PUT / DELETE | `/api/posts/{postId}` (상세 응답은 「글 보기」 절, 수정은 「글 고치기」 절, 삭제는 「글 지우기」 절) | 수정·삭제 ✅ | BOARD-01 |
 | 댓글 목록·작성 (목록 응답은 「댓글 목록」 절, 작성은 「댓글 쓰기」 절) | GET / POST | `/api/posts/{postId}/comments` | 작성 ✅ | BOARD-04 |
 | 댓글 수정(「댓글 고치기」 절)·삭제(「댓글 지우기」 절) | PUT / DELETE | `/api/comments/{commentId}` | ✅ | BOARD-04 |
-| 공고 관련 글 (Should) | GET | `/api/bids/{bidNo}/posts` | — | BID-04 |
+| 공고 관련 글 (Should, 「공고별 관련 글」 절) | GET | `/api/bids/{bidNo}/posts?page=&size=` | ✅ | BID-04 |
 | 팔로우 (「회사 팔로우」 절) / 취소 (「회사 팔로우 취소」 절) | POST / DELETE | `/api/companies/{companyId}/follow` | ✅ | FOLLOW-01 |
 | 회사 팔로워 (「회사 팔로워 목록」 절) | GET | `/api/companies/{companyId}/followers?page=&size=&sort=` | — | FOLLOW-01 |
 | 내 팔로잉 (「내 팔로잉 목록」 절) | GET | `/api/me/following?page=&size=&sort=` | ✅ | FOLLOW-01 |
@@ -974,6 +983,15 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 | 핵심 카드 (Should) | GET | `/api/bids/{bidNo}/summary` | — | AI-02 |
 
 노션 v2에 있던 `/api/bids/{bidNo}/match-reason`(AI-03), `/api/ai/search-filters`(AI-04)는 기능이 제외돼 뺐다 (D-05).
+
+### 공고별 관련 글 `GET /api/bids/{bidNo}/posts` (BID-04.1)
+
+로그인 없이 부른다. 이 공고에 붙은 글(`post.bid_no`가 같은 글)만 최신순(`created_at` 내림, 같으면 `id` 내림)으로 준다.
+
+- 요청: `page`(기본 1)·`size`(기본 20, 1~100)만 받는다. `category`·`keyword`는 받지 않는다. 경로 공고번호는 앞뒤 공백을 지우고 대문자로 바꿔 찾는다.
+- 응답 `data`: 「글 목록」과 같은 `{ items, page, size, totalCount }`, `items`의 한 줄도 같다 (`postId`·`category`·`title`·`author`·`createdAt`·`commentCount`). 붙은 글이 없으면 빈 `items`와 `totalCount` 0. 탈퇴한 회원의 글도 나오고 `author.withdrawn`이 true다.
+- 오류: 400 `INVALID_INPUT` (공고번호가 비었거나 20자 초과, `page`<1, `size`<1 또는 >100), 404 `BID_NOT_FOUND` (없는 공고).
+- 확인 순서: 입력 400(공고번호 형식·page·size) 먼저, 그다음 공고 존재 404. 그래서 없는 공고번호에 `page=0`이 같이 오면 400이다.
 
 ### 회사 팔로우 `POST /api/companies/{companyId}/follow` (FOLLOW-01.2)
 
@@ -1172,7 +1190,7 @@ Access 필요 (FR-AI-01.9).
 - [x] 공고 상세(`GET /api/bids/{bidNo}`) 응답에 로그인했으면 찜 여부·메모 포함 (선택 인증, PR #32 리뷰). 목록은 공고 카드 `watched`로 해결 → `watched`·`memo` 두 필드 (「찜·보드」, D-37)
 - [x] 관심 분류(중분류)·면허 코드 선택지를 어디서 줄지 (목록 API 또는 고정 목록, D-28)
   - → 관심 분류(중분류)는 D-61: `GET /api/bids/categories` (FR-BID-02.18). 면허 코드는 D-68: `GET /api/licenses` (FR-USER-03.6).
-- [ ] 에러 코드 목록 (예: `BID_NOT_FOUND`, `UNAUTHORIZED`). 상세가 쓰는 것: `BID_NOT_FOUND`(404)·`INVALID_INPUT`(400) (FR-BID-03, D-54). 찜·보드가 쓰는 것: `PRE_SPEC_NOT_FOUND`·`WATCH_NOT_FOUND`·`WATCH_GAVE_UP` (D-37). 인증이 쓰는 것: `INVALID_CREDENTIALS`·`UNAUTHORIZED` (USER-02). 가입이 쓰는 것: `EMAIL_ALREADY_EXISTS`(409)·`INVALID_INPUT`(400) (USER-01). 내 정보·탈퇴가 쓰는 것: `INVALID_CURRENT_PASSWORD`(400)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-05, D-62). 새 비밀번호 저장이 쓰는 것: `INVALID_RESET_TOKEN`(400)·`INVALID_INPUT`(400) (USER-08.5). 재설정 요청이 쓰는 것: `EMAIL_NOT_REGISTERED`(404)·`INVALID_INPUT`(400) (USER-08.3)·`TOO_MANY_REQUESTS`(429)·`MAIL_SEND_FAILED`(503) (USER-08.4). 회사 조건·프로필이 쓰는 것: `FORBIDDEN`(403)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-03·04). 글 보기가 쓰는 것: `POST_NOT_FOUND`(404)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (BOARD-01.1). 글 쓰기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (BOARD-01.2). 글 고치기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`FORBIDDEN`(403)·`POST_NOT_FOUND`(404) (BOARD-01.3). 글 지우기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`FORBIDDEN`(403)·`POST_NOT_FOUND`(404) (BOARD-01.4). 회사 팔로우가 쓰는 것: `CANNOT_FOLLOW_OWN_COMPANY`(400)·`COMPANY_NOT_FOUND`(404)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (FOLLOW-01.2). 기관 상세가 쓰는 것: `AGENCY_NOT_FOUND`(404)·`UNAUTHORIZED`(401) (REVIEW-01.2). 리뷰 쓰기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`AGENCY_NOT_FOUND`(404)·`REVIEW_ALREADY_EXISTS`(409, `details.reviewId`) (REVIEW-02.1). 리뷰 목록이 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`AGENCY_NOT_FOUND`(404) (REVIEW-02.2). 리뷰 고치기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`FORBIDDEN`(403)·`REVIEW_NOT_FOUND`(404) (REVIEW-02.3). 리뷰 지우기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`FORBIDDEN`(403)·`REVIEW_NOT_FOUND`(404) (REVIEW-02.4). 리뷰 요약이 쓰는 것: `UNAUTHORIZED`(401)·`AGENCY_NOT_FOUND`(404) (REVIEW-03.1). 알림 읽음이 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`NOTIFICATION_NOT_FOUND`(404) (NOTI-02.3)
+- [ ] 에러 코드 목록 (예: `BID_NOT_FOUND`, `UNAUTHORIZED`). 상세가 쓰는 것: `BID_NOT_FOUND`(404)·`INVALID_INPUT`(400) (FR-BID-03, D-54). 찜·보드가 쓰는 것: `PRE_SPEC_NOT_FOUND`·`WATCH_NOT_FOUND`·`WATCH_GAVE_UP` (D-37). 인증이 쓰는 것: `INVALID_CREDENTIALS`·`UNAUTHORIZED` (USER-02). 가입이 쓰는 것: `EMAIL_ALREADY_EXISTS`(409)·`INVALID_INPUT`(400) (USER-01). 내 정보·탈퇴가 쓰는 것: `INVALID_CURRENT_PASSWORD`(400)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-05, D-62). 새 비밀번호 저장이 쓰는 것: `INVALID_RESET_TOKEN`(400)·`INVALID_INPUT`(400) (USER-08.5). 재설정 요청이 쓰는 것: `EMAIL_NOT_REGISTERED`(404)·`INVALID_INPUT`(400) (USER-08.3)·`TOO_MANY_REQUESTS`(429)·`MAIL_SEND_FAILED`(503) (USER-08.4). 회사 조건·프로필이 쓰는 것: `FORBIDDEN`(403)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-03·04). 글 보기가 쓰는 것: `POST_NOT_FOUND`(404)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (BOARD-01.1). 글 쓰기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (BOARD-01.2)·`BID_NOT_FOUND`(404) (BOARD-03.1). 글 고치기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`FORBIDDEN`(403)·`POST_NOT_FOUND`(404) (BOARD-01.3). 글 지우기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`FORBIDDEN`(403)·`POST_NOT_FOUND`(404) (BOARD-01.4). 회사 팔로우가 쓰는 것: `CANNOT_FOLLOW_OWN_COMPANY`(400)·`COMPANY_NOT_FOUND`(404)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (FOLLOW-01.2). 기관 상세가 쓰는 것: `AGENCY_NOT_FOUND`(404)·`UNAUTHORIZED`(401) (REVIEW-01.2). 리뷰 쓰기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`AGENCY_NOT_FOUND`(404)·`REVIEW_ALREADY_EXISTS`(409, `details.reviewId`) (REVIEW-02.1). 리뷰 목록이 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`AGENCY_NOT_FOUND`(404) (REVIEW-02.2). 리뷰 고치기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`FORBIDDEN`(403)·`REVIEW_NOT_FOUND`(404) (REVIEW-02.3). 리뷰 지우기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`FORBIDDEN`(403)·`REVIEW_NOT_FOUND`(404) (REVIEW-02.4). 리뷰 요약이 쓰는 것: `UNAUTHORIZED`(401)·`AGENCY_NOT_FOUND`(404) (REVIEW-03.1). 알림 읽음이 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`NOTIFICATION_NOT_FOUND`(404) (NOTI-02.3)
 - [x] `agencyCode`가 API에 있는지 확인 (없으면 내부 id) — 5회차 DDL의 "(확인 필요)"
   - → 있다 (`dminsttCd`, 샘플 100건 모두 값이 있음). 기관 주소는 `/api/agencies/{agencyCode}` (D-88 1번, REVIEW-01.2)
 - [x] 목록 응답 모양 → D-24 1번 (안: `data: { items, page, size, totalCount }`, 예진 제안) — 검색·맞춤·찜·게시판·알림 목록이 같은 페이지 컴포넌트를 쓴다

@@ -1,6 +1,7 @@
 package com.ssafy.bidalarm.board.service;
 
 import com.ssafy.bidalarm.board.dto.PostAuthor;
+import com.ssafy.bidalarm.board.dto.PostBidCard;
 import com.ssafy.bidalarm.board.dto.PostDetail;
 import com.ssafy.bidalarm.board.dto.PostRow;
 import com.ssafy.bidalarm.board.mapper.PostMapper;
@@ -34,7 +35,22 @@ public class PostDetailService {
         row.content(),
         author,
         mine,
+        card(row),
         row.createdAt(),
         row.updatedAt());
+  }
+
+  private static PostBidCard card(PostRow row) {
+    if (row.bidNoticeNo() == null) {
+      return null;
+    }
+    return new PostBidCard(
+        row.bidNoticeNo(),
+        row.bidTitle(),
+        row.bidDemandAgencyName(),
+        row.bidEstimatedPrice(),
+        row.bidBudgetAmount(),
+        row.bidCloseAt(),
+        row.bidStatus());
   }
 }

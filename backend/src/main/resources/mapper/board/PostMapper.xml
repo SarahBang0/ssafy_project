@@ -6,15 +6,22 @@
     SELECT p.id, p.category, p.title, p.content,
            p.member_id AS memberId, m.status AS memberStatus,
            c.id AS companyId, c.name AS companyName,
+           bn.bid_no AS bidNoticeNo, bn.title AS bidTitle,
+           bn.demand_agency_name AS bidDemandAgencyName,
+           bn.estimated_price AS bidEstimatedPrice, bn.budget_amount AS bidBudgetAmount,
+           bn.close_at AS bidCloseAt, bn.status AS bidStatus,
            p.created_at AS createdAt, p.updated_at AS updatedAt
     FROM post p
     JOIN member m ON m.id = p.member_id
     JOIN company c ON c.id = m.company_id
+    LEFT JOIN bid_notice bn ON bn.bid_no = p.bid_no
+      AND bn.bid_ord = (SELECT MAX(lo.bid_ord) FROM bid_notice lo WHERE lo.bid_no = p.bid_no)
     WHERE p.id = #{postId}
   </select>
 
   <sql id="listCondition">
     <where>
+      <if test="bidNo != null">AND p.bid_no = #{bidNo}</if>
       <if test="category != null">AND p.category = #{category}</if>
       <foreach collection="keywords" item="w">
         AND (LOWER(p.title) LIKE CONCAT('%', LOWER(#{w}), '%') ESCAPE '!'
@@ -42,13 +49,14 @@
   </select>
 
   <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
-    INSERT INTO post (member_id, category, title, content, created_at, updated_at)
-    VALUES (#{memberId}, #{category}, #{title}, #{content}, #{now}, #{now})
+    INSERT INTO post (member_id, category, title, content, bid_no, created_at, updated_at)
+    VALUES (#{memberId}, #{category}, #{title}, #{content}, #{bidNo, jdbcType=VARCHAR}, #{now}, #{now})
   </insert>
 
   <update id="update">
     UPDATE post
-    SET category = #{category}, title = #{title}, content = #{content}, updated_at = #{now}
+    SET category = #{category}, title = #{title}, content = #{content},
+        bid_no = #{bidNo, jdbcType=VARCHAR}, updated_at = #{now}
     WHERE id = #{postId} AND member_id = #{memberId}
   </update>
 
