@@ -119,13 +119,17 @@ describe('FR-PRESPEC-02 준비할 것 미리보기', () => {
     expect(wrapper.text()).not.toContain('만들지 못했습니다')
   })
 
-  it('2차 기본값: 체크박스와 「체크리스트에 담기」를 숨긴다 (FR-PLAN-06 미정)', async () => {
+  // FR-PLAN-06.6 (12/09 지시 6 추가 ①): 담기 요구사항이 정해져 「2차 기본값: 체크박스와 담기를 숨긴다」를 새 기준으로 바꿈.
+  // 같은 조건(찜함 · 저장본 있음)에서 이제는 줄마다 체크 칸과 담기 버튼이 있어야 한다. 줄 수 확인은 그대로 둔다.
+  it('FR-PLAN-06.6: 찜했으면 줄마다 체크 칸과 「고른 항목 체크리스트에 담기」가 있다', async () => {
     get.mockResolvedValue(saved)
     await mountChecklist({ watched: true })
 
     expect(wrapper.findAll('tbody tr')).toHaveLength(2)
-    expect(wrapper.find('input[type="checkbox"]').exists()).toBe(false)
-    expect(wrapper.find('.prep__add').exists()).toBe(false)
+    expect(wrapper.findAll('tbody input[type="checkbox"]')).toHaveLength(2)
+    expect(wrapper.find('[data-testid="checklist-pick-button"]').text()).toContain(
+      '고른 항목 체크리스트에 담기',
+    )
   })
 
   it('비로그인이 만들기를 누르면 로그인 화면으로 간다', async () => {
