@@ -1,3 +1,4 @@
+// FR-BOARD-03.4: 요청에 늘 bidNo(관련 공고, 없으면 null)를 담게 되어 기대 본문에 bidNo: null을 더함. 「다른 칸을 섞지 않는다」 확인은 그대로다.
 // FR-BOARD-02.7 (디자인 시안 v2): 커뮤니티 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
@@ -211,6 +212,7 @@ describe('FR-BOARD-01.10 고치기 화면', () => {
       category: 'QUESTION',
       title: '원래 제목',
       content: '원래 본문\n두 줄',
+      bidNo: null,
     })
   })
 
@@ -245,6 +247,7 @@ describe('FR-BOARD-01.10 고치기 화면', () => {
       category: 'FREE',
       title: '고친 제목',
       content: '원래 본문\n두 줄',
+      bidNo: null,
     })
     expect(replace).toHaveBeenCalledWith('/posts/7')
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/posts/7'))

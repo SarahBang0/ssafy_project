@@ -1,3 +1,4 @@
+// FR-BOARD-03.4: 요청에 늘 bidNo(관련 공고, 없으면 null)를 담게 되어 기대 본문에 bidNo: null을 더함. 「다른 칸을 섞지 않는다」 확인은 그대로다.
 import { afterEach, describe, expect, it } from 'vitest'
 
 import http from '../http'
@@ -39,6 +40,7 @@ describe('FR-BOARD-01.9 createPost', () => {
       category: 'FREE',
       title: ' 제목 ',
       content: '본문',
+      bidNo: null,
     })
     expect(result).toEqual(created)
   })
