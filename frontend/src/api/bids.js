@@ -41,3 +41,18 @@ export function getBidSummary(bidNo) {
   }
   return http.get(`/bids/${encodeURIComponent(bidNo)}/summary`)
 }
+
+// 공고 상세의 관련 게시물 (FR-BID-04.2, 서버 FR-BID-04.1 #1087). 로그인 없이 본다.
+// 인자: bidNo 공고번호 (URL 경로용으로 인코딩만 한다), size 한 쪽 크기 (화면은 5, BID.md FR-BID-04 정한 것 5번).
+// 돌려주는 값: 인터셉터가 꺼낸 data `{ items, page, size, totalCount }` (items 한 줄은 「글 목록」 한 줄과 같은 모양
+// `{ postId, category, title, author, createdAt, commentCount }`), 오류는 ApiError (없는 공고 404 BID_NOT_FOUND).
+// 빈 값('', null, undefined)은 요청 없이 400 INVALID_INPUT으로 reject한다 (getBidDetail과 같다).
+// TODO(API): 서버 FR-BID-04.1(#1087) 머지 후 실제 서버로 응답 모양을 확인한다.
+export function getBidPosts(bidNo, { size = 5 } = {}) {
+  if (bidNo === '' || bidNo == null) {
+    return Promise.reject(
+      new ApiError({ code: 'INVALID_INPUT', message: '공고번호가 비어 있습니다.', status: 400 }),
+    )
+  }
+  return http.get(`/bids/${encodeURIComponent(bidNo)}/posts`, { params: { size } })
+}
