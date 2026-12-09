@@ -11,7 +11,8 @@ const props = defineProps({
   conditions: { type: Object, default: null },
   // 흐리게 보일 배지 종류 (예: 사전규격에 적용 안 되는 ['category', 'negotiation'])
   dimmedKinds: { type: Array, default: () => [] },
-  // 묶음마다 「이름 | 배지들」 한 줄 (입찰 현황 상자, 디자이너 검수 FR-MYPAGE-01.12). 협상 묶음은 이름 칸을 비워 줄만 맞춘다
+  // 입찰 현황 카드: 묶음마다 「이름(작은 회색) 배지들」을 한 줄에 잇고 묶음 사이에 세로선 (디자이너 검수 2차 FR-MYPAGE-01.15).
+  // 협상 묶음은 이름이 없다
   rows: { type: Boolean, default: false },
 })
 
@@ -141,29 +142,52 @@ watch(
   display: contents;
 }
 .condition-badges--rows {
-  flex-direction: column;
-  align-items: stretch !important;
+  row-gap: 10px !important;
+  column-gap: 0 !important;
 }
+
+/* 묶음 사이 세로선: 묶음마다 왼쪽에 옅은 선 + 좌우 여백 (첫 묶음은 선 없음) */
 .condition-badges--rows .condition-badges__group {
-  display: grid !important;
-  grid-template-columns: 40px minmax(0, 1fr);
-  align-items: start;
+  flex-wrap: nowrap !important;
+  padding: 0 16px;
+  border-left: 1px solid var(--line);
 }
-/* 「이름 |」: 이름 칸 오른쪽 옅은 세로선 */
+
+.condition-badges--rows .condition-badges__group:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
 .condition-badges--rows .condition-badges__name {
-  min-height: 24px;
-  display: flex;
-  align-items: center;
-  border-right: 1px solid var(--border);
-  font-size: var(--fs-small) !important;
-  font-weight: 700;
+  flex: none;
+  color: var(--sub) !important;
+  font-size: var(--fs-meta) !important;
 }
+
+.condition-badges--rows .condition-badges__name:empty {
+  display: none;
+}
+
+/* 360: 줄바꿈이 잦아 세로선 대신 묶음 사이 빈칸만 둔다 */
+@media (max-width: 599.98px) {
+  .condition-badges--rows {
+    column-gap: 16px !important;
+  }
+
+  .condition-badges--rows .condition-badges__group {
+    flex-wrap: wrap !important;
+    padding: 0;
+    border-left: 0;
+  }
+}
+
 .condition-badges--rows .condition-badges__values {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
 }
+
 .condition-badges__group {
   max-width: 100%;
   min-width: 0;

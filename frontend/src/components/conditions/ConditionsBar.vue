@@ -30,7 +30,8 @@ const props = defineProps({
   },
   // 흐리게 보일 배지 종류 (ConditionBadges에 그대로 넘긴다)
   dimmedKinds: { type: Array, default: () => [] },
-  // 입찰 현황: 옅은 미색 상자 하나에 「이름 | 배지들」 줄, 버튼은 오른쪽 위 (디자이너 검수 FR-MYPAGE-01.12)
+  // 입찰 현황: 흰 카드 한 줄 — 제목 다음 조건마다 「이름(작은 회색) + 배지들」 묶음, 묶음 사이 세로선, 넘치면 다음 줄,
+  // 「조건 바꾸기」는 오른쪽 끝 (디자이너 검수 2차 FR-MYPAGE-01.15. 01.12의 미색 상자 · 세로 표를 바꿈)
   boxed: { type: Boolean, default: false },
 })
 
@@ -254,23 +255,14 @@ function onSaved(payload) {
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
 }
-/* 입찰 현황 상자: [제목 … 버튼] 위, 아래 「이름 | 배지들」 줄. 폭과 상관없이 같은 배치 */
+/* 입찰 현황 카드: 흰 바탕 · 카드 그림자. 배치는 맞춤 공고 줄과 같다(960 이상 [제목][묶음 …][버튼] 한 줄, 미만은 [제목 … 버튼] + 아래 묶음) */
 .conditions-bar--boxed .conditions-bar__head {
-  align-items: flex-start !important;
-  padding: 16px 20px;
+  column-gap: 20px !important;
+  padding: 14px 20px;
+  border: 1px solid var(--card-border);
   border-radius: var(--radius-md);
-  background: var(--cream);
-}
-.conditions-bar--boxed .conditions-bar__title {
-  order: 1;
-  flex: 1 1 auto;
-}
-.conditions-bar--boxed .conditions-bar__action {
-  order: 2;
-}
-.conditions-bar--boxed .conditions-bar__content {
-  order: 3;
-  flex: 1 1 100%;
+  background: var(--white);
+  box-shadow: var(--shadow-card);
 }
 @media (min-width: 960px) {
   .conditions-bar__title {

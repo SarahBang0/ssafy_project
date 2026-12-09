@@ -118,6 +118,7 @@ function onSaved(payload) {
     <SummaryWatchList
       :status="watches.phase.value"
       :data="watches.data.value"
+      :board="board.data.value"
       :now="now"
       :retrying="watches.retrying.value"
       @retry="watches.retry"
