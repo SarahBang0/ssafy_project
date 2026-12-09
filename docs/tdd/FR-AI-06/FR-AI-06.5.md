@@ -1,5 +1,5 @@
 # FR-AI-06.5 `GET /api/bids/{bidNo}/changes`에 해설 더하기
-이슈 #1148 · PR (미정) · 수용 기준 [AI.md 「FR-AI-06.5」](../../requirements/AI.md) · 정한 것 4·5 · 커밋 Red `5a8aa4c5` / Green `20b2d597` · `--fast`처럼 표 승인 뒤 자동 (지은 12/09)
+이슈 #1148 · PR #1185 · 수용 기준 [AI.md 「FR-AI-06.5」](../../requirements/AI.md) · 정한 것 4·5 · 커밋 Red `5a8aa4c5` / Green `20b2d597` · `--fast`처럼 표 승인 뒤 자동 (지은 12/09)
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-09)
 
