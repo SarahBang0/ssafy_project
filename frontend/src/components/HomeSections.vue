@@ -105,12 +105,14 @@ const pageItems = computed(() =>
 )
 // FR-BID-01.17 (디자이너 검수 2차, 시안 377:10612): 960 이상은 가운데 3장 + 양옆에 살짝 보이는 카드 1장씩.
 // 양옆 카드는 꾸밈이다(누를 수 없음, 읽기 프로그램에서 감춤). 앞 쪽의 마지막 · 다음 쪽의 첫 공고를 돌려 보이고, 4건 미만이면 두지 않는다.
+// 마지막 쪽의 오른쪽은 늘 첫 공고다 (3의 배수가 아닌 4 · 5건도, PR #1102 리뷰).
 const peeks = computed(() => {
   const items = closingItems.value
   const n = items.length
   if (n <= PAGE_SIZE) return null
   const start = page.value * PAGE_SIZE
-  return { left: items[(start - 1 + n) % n], right: items[(start + PAGE_SIZE) % n] }
+  const right = start + PAGE_SIZE >= n ? items[0] : items[start + PAGE_SIZE]
+  return { left: items[(start - 1 + n) % n], right }
 })
 const peekPrice = (bid) => formatPrice(bid.estimatedPrice, bid.budgetAmount)
 const peekNow = new Date()

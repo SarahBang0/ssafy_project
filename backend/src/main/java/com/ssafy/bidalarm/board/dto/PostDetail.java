@@ -10,5 +10,6 @@ public record PostDetail(
     String content,
     PostAuthor author,
     boolean mine,
+    PostBidCard bid,
     LocalDateTime createdAt,
     LocalDateTime updatedAt) {}
