@@ -320,12 +320,17 @@ describe('FR-AI-01.16 준비할 것을 만드는 중일 때 챗봇 안내', () =
   })
 
   it('[3] 답을 기다리는 동안만 입력이 잠기고, 실패 안내 뒤에는 다시 쓸 수 있다', async () => {
-    post.mockRejectedValueOnce(busy())
+    let reject
+    post.mockReturnValueOnce(new Promise((_, no) => (reject = no)))
     await mountWidget()
     await openWith(preSpec)
     expect(input().attributes('disabled')).toBeUndefined()
 
     await submit('질문')
+    await flushPromises()
+    expect(input().attributes('disabled')).toBeDefined()
+
+    reject(busy())
     await flushPromises()
 
     expect(input().attributes('disabled')).toBeUndefined()
