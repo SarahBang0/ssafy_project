@@ -516,3 +516,69 @@ describe('FR-AI-01.17 창을 닫아 둔 사이 온 답 알림', () => {
     expect(dot().exists()).toBe(false)
   })
 })
+
+describe('FR-AI-01.18 추천 질문 말투', () => {
+  beforeEach(() => {
+    get.mockReset()
+    post.mockReset()
+  })
+  afterEach(() => {
+    wrapper?.unmount()
+    document.body.innerHTML = ''
+  })
+
+  const suggestTexts = () => wrapper.findAll('.chat__suggest button').map((b) => b.text())
+
+  it('[1][4] 공고는 사용자 말투 5개', async () => {
+    await mountWidget()
+    await openWith()
+    expect(suggestTexts()).toEqual([
+      '이 공고 우리 회사가 낼 수 있나요?',
+      '마감까지 뭘 준비해야 하나요?',
+      '지역 제한이 있나요?',
+      '공동수급도 되나요?',
+      '평가는 어떻게 하나요?',
+    ])
+  })
+
+  it('[1][4] 사전규격은 사용자 말투 4개', async () => {
+    await mountWidget()
+    await openWith({ type: 'PRE_SPEC', no: 'PS1', title: '차세대 시스템 사전규격' })
+    expect(suggestTexts()).toEqual([
+      '이 사업 우리 회사가 할 수 있나요?',
+      '어떤 서류를 준비해야 하나요?',
+      '투입 인력 조건이 있나요?',
+      '사업 내용을 요약해 주세요',
+    ])
+  })
+
+  it('[1] 추천 질문은 하십시오체(「~십시오」 · 「~니까」)로 끝나지 않는다', async () => {
+    await mountWidget()
+    await openWith()
+    suggestTexts().forEach((text) => expect(text).not.toMatch(/(십시오|니까)\??$/))
+  })
+
+  it('[2] 누르면 버튼 글 그대로 보내고 내 말풍선도 그 글이다', async () => {
+    post.mockResolvedValue({ questionId: 9, status: 'PENDING' })
+    get.mockResolvedValue({ status: 'PENDING' })
+    await mountWidget()
+    await openWith()
+
+    await wrapper.findAll('.chat__suggest button')[0].trigger('click')
+    await flushPromises()
+
+    expect(post).toHaveBeenCalledWith('/ai/questions', {
+      targetType: 'BID',
+      targetNo: 'R1',
+      question: '이 공고 우리 회사가 낼 수 있나요?',
+    })
+    expect(wrapper.find('.chat__bubble--user').text()).toBe('이 공고 우리 회사가 낼 수 있나요?')
+  })
+
+  it('[3] 입력 칸 안내 · 대상 표시는 하십시오체 그대로', async () => {
+    await mountWidget()
+    await openWith()
+    expect(input().attributes('placeholder')).toBe('질문을 입력해 주십시오')
+    expect(wrapper.find('.chat__suggest').attributes('aria-label')).toBe('추천 질문')
+  })
+})
