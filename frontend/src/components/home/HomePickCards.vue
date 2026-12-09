@@ -56,7 +56,7 @@ function ask() {
           front.title
         }}</router-link>
       </h2>
-      <p class="pick__meta">
+      <p class="pick__meta ui-num">
         <span class="pick__price">{{ price(front) }}</span>
         <span class="pick__bar" aria-hidden="true" />
         <span>{{ deadline(front) }}</span>
@@ -197,7 +197,7 @@ function ask() {
   margin-bottom: 70px;
   padding: 12px 16px 12px 18px;
   border: 1px solid var(--accent);
-  border-radius: 16px;
+  border-radius: var(--radius-md);
   background: var(--white);
   box-shadow: var(--shadow-card);
   color: var(--ink);
@@ -238,7 +238,7 @@ function ask() {
 .pick__ask:focus-visible {
   outline: 2px solid var(--accent-strong);
   outline-offset: 4px;
-  border-radius: 16px;
+  border-radius: var(--radius-md);
 }
 
 @keyframes pick-bob {

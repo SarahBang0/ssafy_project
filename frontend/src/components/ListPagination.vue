@@ -90,7 +90,7 @@ const totalVisible = computed(() => (xs.value ? SMALL_VISIBLE : WIDE_VISIBLE))
   height: var(--page-btn) !important;
   padding: 0;
   border-color: var(--border);
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
   font-size: var(--fs-small);
 }
 </style>

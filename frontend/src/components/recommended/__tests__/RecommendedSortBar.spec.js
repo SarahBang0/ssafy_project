@@ -68,8 +68,10 @@ describe('RecommendedSortBar', () => {
     expect(mountBar({ totalCount: null }).text()).not.toMatch(/\d건/)
   })
 
-  it('[4] collectedAt이 있으면 「12월 3일 10:00 기준」 알약이 보인다', () => {
-    expect(pill(mountBar({ collectedAt: COLLECTED_AT }))).toBe('12월 3일 10:00 기준')
+  // FR-MYPAGE-01.11 (디자이너 검수 12/08): 제목 옆 기준 시각 알약을 없애고 LNB 상자(SectionShell)로 넘긴다
+  it('[4] collectedAt이 있어도 줄에 기준 시각 알약이 없다', () => {
+    expect(pill(mountBar({ collectedAt: COLLECTED_AT }))).toBeNull()
+    expect(mountBar({ collectedAt: COLLECTED_AT }).text()).not.toContain('기준')
   })
 
   it('[4] collectedAt이 null이면 알약이 없다', () => {

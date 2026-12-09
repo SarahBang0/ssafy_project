@@ -11,7 +11,7 @@ import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
 import { getRecommendedPreSpecs } from '@/api/recommended'
 import { useRecommendedList } from '@/composables/useRecommendedList'
 import { useWatchToggle } from '@/composables/useWatchToggle'
-import { formatCollectedAt } from '@/utils/dateText'
+import { useSectionCollectedAt } from '@/composables/useSectionCollectedAt'
 import { parseRecommendedPreSpecQuery, toRecommendedQuery } from '@/utils/recommendedQuery'
 import { RECOMMENDED_CONDITIONS_KEY } from '@/utils/recommendedConditions'
 import { watchFailureMessage } from '@/utils/watchMessage'
@@ -24,6 +24,8 @@ const router = useRouter()
 const conditionsShared = inject(RECOMMENDED_CONDITIONS_KEY, null)
 const { loading, error, items, totalCount, page, size, collectedAt, load, retry } =
   useRecommendedList(getRecommendedPreSpecs)
+// 수집 시각은 LNB 아래 기준 시각 상자로 보낸다 (FR-MYPAGE-01.11)
+useSectionCollectedAt(() => collectedAt.value)
 
 const SKELETON_COUNT = 4 // 공고 탭과 같은 개수
 
@@ -69,7 +71,6 @@ const ready = computed(() => view.value !== 'error' && view.value !== 'loading')
 const countText = computed(() =>
   ready.value ? `${totalCount.value.toLocaleString('ko-KR')}건` : null,
 )
-const pillText = computed(() => (ready.value ? formatCollectedAt(collectedAt.value) : null))
 const showPagination = computed(
   () => view.value === 'cards' && Math.ceil(totalCount.value / size.value) >= 2,
 )
@@ -128,7 +129,6 @@ watch(items, () => {
 
     <div v-if="countText" class="d-flex flex-wrap align-center ga-2 mb-4">
       <p class="text-body-1 font-weight-bold">{{ countText }}</p>
-      <v-chip v-if="pillText" variant="outlined" size="small">{{ pillText }}</v-chip>
     </div>
 
     <template v-if="view === 'loading'">

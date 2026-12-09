@@ -179,11 +179,8 @@ describe('AppHeader 로그인 상태·로그아웃 (FR-USER-02.10)', () => {
 
     await openUserMenu()
 
-    expect(activeMenuItems().map((el) => el.textContent.trim())).toEqual([
-      '알림',
-      '내 정보',
-      '로그아웃',
-    ])
+    // FR-MYPAGE-01.11: 「알림」을 뺐다 (헤더 종이 맡는다)
+    expect(activeMenuItems().map((el) => el.textContent.trim())).toEqual(['내 정보', '로그아웃'])
     const menuText = document.body.querySelector('.v-overlay--active').textContent
     expect(menuText).toContain('홍길동')
     expect(menuText).toContain('a@b.com')
@@ -308,8 +305,9 @@ describe('AppHeader 로그인 상태·로그아웃 (FR-USER-02.10)', () => {
     await openDrawer()
     const outline = drawerOutline(drawer())
     // FR-MYPAGE-01.6: 「내 계정」 아래 항목이 알림 · 내 정보 · 로그아웃 세 개로 바뀌어 위치 · 목록을 고침
-    expect(outline.at(-4)).toEqual({ kind: 'subheader', text: '내 계정' })
-    expect(itemsUnder(outline, '내 계정')).toEqual(['알림', '내 정보', '로그아웃'])
+    // FR-MYPAGE-01.11: 「알림」을 빼 내 정보 · 로그아웃 두 개가 됐다
+    expect(outline.at(-3)).toEqual({ kind: 'subheader', text: '내 계정' })
+    expect(itemsUnder(outline, '내 계정')).toEqual(['내 정보', '로그아웃'])
     expect(drawer().text()).toContain('홍길동')
     expect(drawer().text()).toContain('a@b.com')
     expect(drawer().text()).toContain('한빛소프트')

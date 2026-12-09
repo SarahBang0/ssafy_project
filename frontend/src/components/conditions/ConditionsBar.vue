@@ -236,11 +236,11 @@ function onSaved(payload) {
 .conditions-bar__toggle--saving {
   opacity: 0.5;
 }
-/* 박스: 검은 1px 한 겹, 둥근 모서리. 가로는 부모 폭 전체 */
+/* 박스: 옅은 선 한 겹, 모서리 6 (진한 선 상자는 쓰지 않는다, FR-MYPAGE-01.11). 가로는 부모 폭 전체 */
 .conditions-bar__box {
   width: 100%;
-  border: 1px solid rgb(var(--v-theme-on-surface));
-  border-radius: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
 }
 @media (min-width: 960px) {
   .conditions-bar__title {

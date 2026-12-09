@@ -1,13 +1,13 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { inject } from 'vue'
+import { h, inject } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 import { getConditions } from '@/api/companies'
 import SectionShell from '@/components/layout/SectionShell.vue'
 import { useAuthStore } from '@/stores/auth'
-import { SECTION_CONDITIONS_KEY } from '@/utils/sectionShell'
+import { SECTION_COLLECTED_KEY } from '@/utils/sectionShell'
 
 vi.mock('@/api/companies')
 
@@ -131,94 +131,90 @@ describe('FR-MYPAGE-01.7 SectionShell', () => {
     ).toBeUndefined()
   })
 
-  it('[4] 입찰 관리: 조건이 있으면 LNB 아래 「맞춤 조건 요약」(개수 · 예산 · 분류)과 바꾸기 링크가 있다', async () => {
-    await mountShell({ section: 'manage', path: '/me' })
-
-    const box = wrapper.find('[data-testid="section-conditions"]')
-    expect(getConditions).toHaveBeenCalledTimes(1)
-    expect(box.text()).toContain('맞춤 조건 요약')
-    expect(box.text()).toContain('관심 3 · 제외 1 · 예산')
-    expect(box.text()).toContain('분류 정보시스템 개발')
-    expect(box.find('a').attributes('href')).toBe('/company/conditions')
-  })
-
-  it('[4] 입찰 관리: 조건이 비었거나 못 받으면 상자가 없다', async () => {
-    vi.mocked(getConditions).mockResolvedValue({
-      includeKeywords: [],
-      excludeKeywords: [],
-      budgetMin: null,
-      budgetMax: null,
-      categories: [],
-      negotiationOnly: false,
-    })
-    await mountShell({ section: 'manage', path: '/me' })
-    expect(wrapper.find('[data-testid="section-conditions"]').exists()).toBe(false)
-    wrapper.unmount()
-
-    vi.mocked(getConditions).mockRejectedValue(new Error('down'))
-    await mountShell({ section: 'manage', path: '/me' })
-    expect(wrapper.find('[data-testid="section-conditions"]').exists()).toBe(false)
-  })
-
-  // 안쪽 화면 자리: 틀이 내려 준 「요약 바꾸기」 함수를 받아 둔다
-  let syncConditions
+  // FR-MYPAGE-01.11 (디자이너 검수 12/08): LNB 아래 「맞춤 조건 요약」을 없애고, 공고 · 입찰 관리 묶음에는
+  // 「기준 시각 MM/DD HH:mm」 + 수집 안내 상자를 둔다. 시각은 안쪽 화면이 응답 collectedAt을 넘긴다 (360은 목록 위 한 줄).
+  let reportCollected
   const Inner = {
     setup() {
-      syncConditions = inject(SECTION_CONDITIONS_KEY, null)
-      return () => null
+      reportCollected = inject(SECTION_COLLECTED_KEY, null)
+      return () => h('p', { 'data-testid': 'slot' }, '본문')
     },
   }
+  const COLLECT_NOTE = '나라장터 공공데이터를 2시간마다 수집하여 갱신합니다'
 
-  it('[4] 안쪽 화면이 조건을 저장해 넘기면 상자가 다시 부르지 않고 새 조건으로 바뀐다 (#971 리뷰)', async () => {
-    await mountShell({ section: 'manage', path: '/me', slot: Inner })
-    expect(wrapper.find('[data-testid="section-conditions"]').text()).toContain('관심 3 · 제외 1')
+  it('[4] 입찰 관리: 「맞춤 조건 요약」이 없고 조건도 부르지 않는다', async () => {
+    await mountShell({ section: 'manage', path: '/me' })
 
-    syncConditions({
-      ...CONDITIONS,
-      includeKeywords: ['챗봇'],
-      excludeKeywords: [],
-      categories: [],
-    })
-    await flushPromises()
-
-    const box = wrapper.find('[data-testid="section-conditions"]')
-    expect(box.text()).toContain('관심 1 · 예산')
-    expect(box.text()).not.toContain('관심 3')
-    expect(box.text()).not.toContain('분류')
-    expect(box.text()).not.toContain('제외')
-    expect(getConditions).toHaveBeenCalledTimes(1)
-  })
-
-  it('[4] 저장한 조건이 비었으면 상자가 사라지고, 처음 조건 응답이 늦게 와도 저장한 값을 덮지 않는다', async () => {
-    let resolveFirst
-    vi.mocked(getConditions).mockReturnValue(new Promise((resolve) => (resolveFirst = resolve)))
-    await mountShell({ section: 'manage', path: '/me', slot: Inner })
-
-    syncConditions({ ...CONDITIONS, includeKeywords: ['챗봇'] })
-    await flushPromises()
-    resolveFirst(CONDITIONS)
-    await flushPromises()
-    expect(wrapper.find('[data-testid="section-conditions"]').text()).toContain('관심 1')
-
-    syncConditions({
-      includeKeywords: [],
-      excludeKeywords: [],
-      budgetMin: null,
-      budgetMax: null,
-      categories: [],
-      negotiationOnly: false,
-    })
-    await flushPromises()
+    expect(wrapper.text()).not.toContain('맞춤 조건 요약')
     expect(wrapper.find('[data-testid="section-conditions"]').exists()).toBe(false)
-  })
-
-  it('[4] 공고 · 우리 회사 묶음은 조건을 부르지 않고 상자도 없다', async () => {
-    await mountShell({ section: 'bids', path: '/bids' })
-    expect(wrapper.find('[data-testid="section-conditions"]').exists()).toBe(false)
-    wrapper.unmount()
-    await mountShell({ section: 'company', path: '/company' })
-
     expect(getConditions).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['bids', '/bids'],
+    ['manage', '/me'],
+  ])(
+    '[4] %s: 안쪽 화면이 기준 시각을 넘기면 LNB 아래 상자에 「기준 시각 12/03 10:00」과 수집 안내가 보인다',
+    async (section, path) => {
+      await mountShell({ section, path, slot: Inner })
+      expect(wrapper.find('[data-testid="section-collected"]').exists()).toBe(false)
+
+      reportCollected('2026-12-03T10:00:00+09:00')
+      await flushPromises()
+
+      const box = wrapper.find('.side-nav [data-testid="section-collected"]')
+      expect(box.text()).toContain('기준 시각 12/03 10:00')
+      expect(box.text()).toContain(COLLECT_NOTE)
+    },
+  )
+
+  it('[4] 기준 시각은 KST로 보이고, 같은 묶음에서 다시 넘기면 새 값으로 바뀐다', async () => {
+    await mountShell({ section: 'bids', path: '/bids', slot: Inner })
+
+    reportCollected('2026-12-03T01:05:00Z')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="section-collected"]').text()).toContain(
+      '기준 시각 12/03 10:05',
+    )
+
+    reportCollected('2026-12-08T10:00:00+09:00')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="section-collected"]').text()).toContain(
+      '기준 시각 12/08 10:00',
+    )
+  })
+
+  it('[4] 읽을 수 없는 값이면 상자가 없다', async () => {
+    await mountShell({ section: 'bids', path: '/bids', slot: Inner })
+
+    reportCollected('아님')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="section-collected"]').exists()).toBe(false)
+  })
+
+  it('[4] 우리 회사 묶음은 기준 시각을 넘겨도 상자가 없고 조건도 부르지 않는다', async () => {
+    await mountShell({ section: 'company', path: '/company', slot: Inner })
+    reportCollected?.('2026-12-03T10:00:00+09:00')
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="section-collected"]').exists()).toBe(false)
+    expect(getConditions).not.toHaveBeenCalled()
+  })
+
+  it('[4] 360px: LNB가 없으면 목록 위에 연한 작은 글자 한 줄로 보인다', async () => {
+    await mountShell({ section: 'bids', path: '/bids', width: 360, slot: Inner })
+    reportCollected('2026-12-03T10:00:00+09:00')
+    await flushPromises()
+
+    const line = wrapper.find('[data-testid="section-collected"]')
+    expect(line.classes()).toContain('section-shell__collected-line')
+    expect(line.text()).toBe(`기준 시각 12/03 10:00 · ${COLLECT_NOTE}`)
+    // 목록(본문)보다 앞에 있다
+    const slot = wrapper.find('[data-testid="slot"]').element
+    expect(
+      line.element.compareDocumentPosition(slot) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
   })
 
   it('[5] 360px: LNB 대신 위쪽 탭(같은 항목)이고 지금 탭이 aria-current="page"다', async () => {

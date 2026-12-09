@@ -7,6 +7,7 @@ import {
   freezeNow,
   mockSummaryApis,
   mountSummary,
+  reportedCollectedAt,
   preSpecItem,
   preSpecsBody,
   section,
@@ -153,16 +154,19 @@ describe('FR-MYPAGE-01.3 사전규격 줄 [4]', () => {
   })
 })
 
+// FR-MYPAGE-01.11 (디자이너 검수 12/08): 제목 옆 기준 시각 알약을 모두 없앴다. 사전규격 상자 알약도 없고,
+// 묶음 틀(LNB 상자)로 넘기는 기준 시각 후보도 아니다 (보드 → 찜 → 마감 순서, [10]).
 describe('FR-MYPAGE-01.3 사전규격 「○시 기준」 [5]', () => {
-  it('[5] 응답 collectedAt을 formatCollectedAt으로 보인다 (12월 3일 10:00 기준)', async () => {
+  it('[5] 응답 collectedAt이 있어도 사전규격 상자에 「○시 기준」 알약이 없다', async () => {
     mockSummaryApis({ preSpecs: preSpecsBody([], '2026-12-03T10:00:00+09:00') })
 
     wrapper = await mountSummary()
 
-    expect(pill().text()).toBe('12월 3일 10:00 기준')
+    expect(pill().exists()).toBe(false)
+    expect(section(wrapper, 'pre-specs').text()).not.toContain('기준')
   })
 
-  it('[5] 공고 쪽 알약과 다른 값이 보일 수 있다', async () => {
+  it('[5] 공고 쪽 값만 묶음 틀로 넘기고 사전규격 값은 넘기지 않는다', async () => {
     mockSummaryApis({
       board: { items: [], collectedAt: '2026-12-03T09:00:00+09:00' },
       preSpecs: preSpecsBody([], '2026-12-03T07:30:00+09:00'),
@@ -170,11 +174,12 @@ describe('FR-MYPAGE-01.3 사전규격 「○시 기준」 [5]', () => {
 
     wrapper = await mountSummary()
 
-    expect(wrapper.find('[data-testid="collected-at"]').text()).toBe('12월 3일 09:00 기준')
-    expect(pill().text()).toBe('12월 3일 07:30 기준')
+    expect(reportedCollectedAt()).toContain('2026-12-03T09:00:00+09:00')
+    expect(reportedCollectedAt()).not.toContain('2026-12-03T07:30:00+09:00')
+    expect(pill().exists()).toBe(false)
   })
 
-  it('[5] collectedAt이 null이면 그 알약만 없다', async () => {
+  it('[5] collectedAt이 null이어도 목록은 그대로 보이고 알약은 없다', async () => {
     mockSummaryApis({
       board: { items: [], collectedAt: '2026-12-03T09:00:00+09:00' },
       preSpecs: preSpecsBody([preSpecItem(1)], null),
@@ -183,7 +188,7 @@ describe('FR-MYPAGE-01.3 사전규격 「○시 기준」 [5]', () => {
     wrapper = await mountSummary()
 
     expect(pill().exists()).toBe(false)
-    expect(wrapper.find('[data-testid="collected-at"]').exists()).toBe(true)
+    expect(rows()).toHaveLength(1)
   })
 
   it('[5] 불러오기 전에는 알약이 없다', async () => {

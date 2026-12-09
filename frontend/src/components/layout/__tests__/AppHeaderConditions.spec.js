@@ -123,7 +123,7 @@ describe('FR-USER-04.8 AppHeader 「맞춤 조건」 메뉴 (FR-MYPAGE-01.6: 우
     await openUserMenu()
 
     expect(activeMenuTitles()).not.toContain('맞춤 조건')
-    expect(activeMenuTitles()).toEqual(['알림', '내 정보', '로그아웃'])
+    expect(activeMenuTitles()).toEqual(['내 정보', '로그아웃']) // FR-MYPAGE-01.11: 「알림」 뺌
   })
 
   it('[5] 구성원(MEMBER)으로 로그인해도 360 서랍 「우리 회사」 아래 「맞춤 조건」이 있다', async () => {

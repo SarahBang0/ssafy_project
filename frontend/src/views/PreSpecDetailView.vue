@@ -7,6 +7,7 @@ import { useRoute } from 'vue-router'
 
 import { getPreSpec } from '@/api/preSpecs'
 import PreSpecChecklist from '@/components/prespec/PreSpecChecklist.vue'
+import UiHeart from '@/components/ui/UiHeart.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import PageBody from '@/components/ui/PageBody.vue'
 import UiBack from '@/components/ui/UiBack.vue'
@@ -188,13 +189,11 @@ const attachments = computed(() =>
           <span v-if="watchError" role="alert" class="text-caption ui-danger">{{
             watchError
           }}</span>
-          <v-btn
+          <UiHeart
             class="pre-spec-head__heart"
-            :icon="watched ? 'mdi-heart' : 'mdi-heart-outline'"
+            :watched="watched"
+            :busy="watchToggle.isPending(preSpec.preSpecNo)"
             :aria-label="watched ? '찜 해제' : '찜하기'"
-            :aria-busy="watchToggle.isPending(preSpec.preSpecNo) ? 'true' : undefined"
-            variant="outlined"
-            rounded="sm"
             @click="toggleWatch"
           />
         </div>
@@ -273,7 +272,7 @@ const attachments = computed(() =>
   gap: 8px 32px;
   padding: 14px 8px;
   border-top: 2px solid var(--ink);
-  border-bottom: 1px solid var(--ink);
+  border-bottom: 1px solid var(--line);
   list-style: none;
   font-size: var(--fs-small);
 }
@@ -290,13 +289,10 @@ const attachments = computed(() =>
   font-size: var(--fs-small);
 }
 
-/* 하트 칸: 정사각형 테두리 + 청록 하트 (디자인 시안 v2 B4, FR-BID-03.13) */
-.pre-spec-head__heart {
-  width: var(--ctl-h-sm) !important;
-  height: var(--ctl-h-sm) !important;
-  border-color: var(--border);
-  border-radius: var(--radius-sm) !important;
-  color: var(--accent-strong);
+/* 하트 칸: 원문 버튼과 같은 높이의 정사각형 (색 · 모양은 UiHeart) */
+.pre-spec-head__heart.v-btn {
+  width: var(--ctl-h-sm);
+  height: var(--ctl-h-sm);
 }
 
 .pre-spec-linked__list {

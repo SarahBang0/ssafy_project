@@ -80,6 +80,19 @@ export function formatCollectedAt(collectedAt) {
 }
 
 /**
+ * 수집 기준 시각 짧은 글자 (LNB 아래 기준 시각 상자, FR-MYPAGE-01.11).
+ * @param {string|null} collectedAt 수집 일시(ISO 8601)
+ * @returns {string|null} KST 「MM/DD HH:mm」, null·읽을 수 없으면 null
+ */
+export function formatCollectedShort(collectedAt) {
+  const collected = toDate(collectedAt)
+  if (collected === null) return null
+
+  const p = kstParts(collected)
+  return `${p.month}/${p.day} ${p.hour}:${p.minute}`
+}
+
+/**
  * 날짜·시각 글자 (「마감」 글자 없이 값만).
  * @param {string|Date|null} value 일시(ISO 8601 또는 Date)
  * @param {Date} now 현재 시각 (연도 표시 여부 판단용)

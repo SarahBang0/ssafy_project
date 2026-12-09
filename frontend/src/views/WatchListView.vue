@@ -12,7 +12,7 @@ import { undoGiveUp } from '@/api/plans'
 import { unwatchBid, unwatchPreSpec } from '@/api/watches'
 import { useChangedBids } from '@/composables/useChangedBids'
 import { useWatchList } from '@/composables/useWatchList'
-import { formatCollectedAt } from '@/utils/dateText'
+import { useSectionCollectedAt } from '@/composables/useSectionCollectedAt'
 import { undoGiveUpFailureMessage } from '@/utils/watchMessage'
 
 // 찜 목록 화면 (FR-WATCH-03.5 제목, FR-WATCH-03.7 목록). 주소(route.query.page)가 유일한 출처다.
@@ -22,6 +22,8 @@ import { undoGiveUpFailureMessage } from '@/utils/watchMessage'
 const route = useRoute()
 const router = useRouter()
 const { loading, error, items, totalCount, page, size, collectedAt, load, retry } = useWatchList()
+// 수집 시각은 LNB 아래 기준 시각 상자로 보낸다 (FR-MYPAGE-01.11)
+useSectionCollectedAt(() => collectedAt.value)
 
 // FR-BID-05.7 「변경됨」: 이 쪽의 찜한 공고 번호로 한 번 묻는다. 찜한 사전규격은 묻지 않는다.
 const changedBids = useChangedBids(() =>
@@ -65,7 +67,6 @@ const isEmpty = computed(() => ready.value && totalCount.value === 0)
 const showPagination = computed(
   () => ready.value && items.value.length > 0 && totalCount.value > size.value,
 )
-const collectedText = computed(() => formatCollectedAt(collectedAt.value))
 
 // 쪽 초과(빈 목록인데 건수가 있음)이면 마지막 쪽으로 맞춘다. 기록을 쌓지 않는다(replace).
 watch(ready, (value) => {
@@ -141,9 +142,6 @@ function goPage(next) {
     <!-- FR-MYPAGE-01.8 (확정 시안 C2): 제목 옆 기준 시각, 「찜한 공고 n건」, 굵은 윗선 + 줄 목록 -->
     <div class="d-flex align-center flex-wrap ga-2 mb-2">
       <h1 class="watch-list__title">찜한 공고</h1>
-      <v-chip v-if="ready && collectedText" size="small" variant="outlined" label>
-        {{ collectedText }}
-      </v-chip>
     </div>
 
     <p v-if="ready" class="mb-4">

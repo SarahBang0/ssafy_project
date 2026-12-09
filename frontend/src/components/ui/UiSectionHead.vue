@@ -11,7 +11,9 @@ defineProps({
   <div class="ui-section-head">
     <component :is="`h${level}`" class="ui-section-head__title">
       {{ title }}
-      <span v-if="count !== null" class="ui-sub ml-1">{{ count.toLocaleString('ko-KR') }}</span>
+      <span v-if="count !== null" class="ui-sub ui-num ml-1">{{
+        count.toLocaleString('ko-KR')
+      }}</span>
     </component>
     <div class="ui-section-head__end">
       <slot />

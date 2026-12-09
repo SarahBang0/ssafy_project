@@ -16,6 +16,7 @@ import SearchResultList from '@/components/SearchResultList.vue'
 import SearchTopBar from '@/components/SearchTopBar.vue'
 import realRouter from '@/router'
 import BidSearchView from '@/views/BidSearchView.vue'
+import { SECTION_COLLECTED_KEY } from '@/utils/sectionShell'
 
 // FR-BID-02.17 `/bids` 화면 조립: 라우트·주소↔화면·뒤로 가기·패널 맞춤.
 // 02.10 searchBids는 목으로 바꾼다. 호출마다 테스트가 쥔 deferred promise를 돌려주고 응답 순서는 테스트가 정한다.
@@ -71,6 +72,7 @@ function body(overrides = {}) {
 }
 
 // 02.10 호출마다 하나씩 쌓이는 deferred (호출 순서대로)
+let reportedCollectedAt = []
 let requests
 let router
 let wrapper
@@ -113,12 +115,22 @@ async function mountAt(path, usedRouter = createTestRouter()) {
   router = usedRouter
   await router.push(path)
   await router.isReady()
-  wrapper = mount({ render: () => h(RouterView) }, { global: { plugins: [router] } })
+  // 묶음 틀(SectionShell)이 받는 기준 시각 (FR-MYPAGE-01.11: 제목 옆 알약 대신 LNB 상자에 보인다)
+  wrapper = mount(
+    { render: () => h(RouterView) },
+    {
+      global: {
+        plugins: [router],
+        provide: { [SECTION_COLLECTED_KEY]: (value) => reportedCollectedAt.push(value) },
+      },
+    },
+  )
   await settle()
 }
 
 beforeEach(() => {
   requests = []
+  reportedCollectedAt = []
   vi.mocked(getCategories).mockReset()
   vi.mocked(getCategories).mockImplementation(() => new Promise(() => {}))
   vi.mocked(searchBids).mockReset()
@@ -457,7 +469,8 @@ describe('BidSearchView (FR-BID-02.17)', () => {
       expect(wrapper.text()).not.toContain('기준')
     })
 
-    it('[15] 성공하면 카드와 「검색 결과 1,284건」과 기준 시각 알약이 보인다', async () => {
+    // FR-MYPAGE-01.11: 기준 시각은 제목 옆 알약이 아니라 LNB 상자로 넘긴다 (상자 글자는 SectionShell 테스트)
+    it('[15] 성공하면 카드와 「검색 결과 1,284건」이 보이고 응답 기준 시각을 묶음 틀로 넘긴다', async () => {
       await mountAt('/bids')
 
       await answer(0, body({ totalCount: 1284 }))
@@ -465,7 +478,8 @@ describe('BidSearchView (FR-BID-02.17)', () => {
       expect(wrapper.findAllComponents(BidRow)).toHaveLength(2)
       expect(wrapper.text()).toContain('테스트 공고 1')
       expect(wrapper.text()).toContain('검색 결과 1,284건')
-      expect(wrapper.find('.v-chip').text()).toBe('12월 3일 10:00 기준')
+      expect(reportedCollectedAt.at(-1)).toBe(COLLECTED_AT)
+      expect(wrapper.text()).not.toContain('10:00 기준')
     })
 
     it('[15] 성공하면 응답의 page·size·totalCount가 페이지 컴포넌트 속성이 된다', async () => {

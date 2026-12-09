@@ -305,7 +305,7 @@ const progress = computed(() => ((page.value + 1) / pageCount.value) * 100)
   height: 100%;
   padding: 30px !important;
   border: 0;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   background: var(--white);
   box-shadow: var(--shadow-card);
 }

@@ -63,7 +63,7 @@ defineProps({
 
 .community-tabs__chip {
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: var(--radius-sm);
   color: var(--sub);
   text-decoration: none;
   white-space: nowrap;

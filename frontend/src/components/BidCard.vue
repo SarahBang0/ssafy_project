@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 
 import DdayChip from '@/components/DdayChip.vue'
+import UiHeart from '@/components/ui/UiHeart.vue'
 import { formatDeadline } from '@/utils/dateText'
 import { formatPrice } from '@/utils/moneyText'
 
@@ -31,7 +32,7 @@ const price = computed(() => formatPrice(props.bid.estimatedPrice, props.bid.bud
 </script>
 
 <template>
-  <v-card variant="outlined" rounded="lg" class="bid-card pa-4">
+  <v-card variant="outlined" class="bid-card pa-4">
     <div class="d-flex align-center justify-space-between ga-2 mb-2">
       <div class="d-flex flex-wrap align-center ga-1">
         <DdayChip :close-at="bid.closeAt" :now="now" />
@@ -60,15 +61,11 @@ const price = computed(() => formatPrice(props.bid.estimatedPrice, props.bid.bud
           aria-live="polite"
           >{{ watchMessage }}</span
         >
-        <v-btn
+        <UiHeart
           class="bid-card__heart"
-          :icon="isWatched ? 'mdi-heart' : 'mdi-heart-outline'"
-          :color="isWatched ? 'error' : undefined"
+          :watched="isWatched"
+          :busy="watchBusy"
           :aria-label="isWatched ? '찜 해제' : '찜하기'"
-          :aria-busy="watchBusy ? 'true' : undefined"
-          size="small"
-          variant="outlined"
-          density="comfortable"
           @click="emit('toggle-watch', bid.bidNoticeNo)"
         />
       </div>
@@ -96,8 +93,8 @@ const price = computed(() => formatPrice(props.bid.estimatedPrice, props.bid.bud
 
     <v-divider class="my-3" />
 
-    <p class="bid-card__text text-body-2">{{ price }}</p>
-    <p class="bid-card__text text-body-2 font-weight-bold mt-1">{{ deadline }}</p>
+    <p class="bid-card__text ui-num text-body-2">{{ price }}</p>
+    <p class="bid-card__text ui-num text-body-2 font-weight-bold mt-1">{{ deadline }}</p>
   </v-card>
 </template>
 
@@ -137,8 +134,8 @@ const price = computed(() => formatPrice(props.bid.estimatedPrice, props.bid.bud
 .bid-card__link:focus-visible::after {
   outline: 2px solid rgb(var(--v-theme-primary));
   outline-offset: -2px;
-  /* inherit은 링크(<a>)를 따라 각지므로 카드 rounded="lg"와 같은 값으로 둔다 */
-  border-radius: 8px;
+  /* inherit은 링크(<a>)를 따라 각지므로 카드 모서리(6)와 같은 값으로 둔다 */
+  border-radius: var(--radius-md);
 }
 
 /* 「변경됨」: 카드 전체 링크 위에 둔다 (하트처럼) */

@@ -35,7 +35,7 @@ function onSelect(value) {
 
 <template>
   <div class="d-flex flex-wrap align-center justify-space-between ga-2">
-    <p v-if="countText" class="search-result-bar__count">
+    <p v-if="countText" class="search-result-bar__count ui-num">
       검색 결과 <strong>{{ countText.replace('검색 결과 ', '') }}</strong>
     </p>
     <span v-else />

@@ -66,7 +66,6 @@ function onModelUpdate(value) {
           type="button"
           color="grey-darken-4"
           variant="outlined"
-          rounded="pill"
           :disabled="busy"
           @click="cancel"
         >
@@ -76,7 +75,6 @@ function onModelUpdate(value) {
           type="button"
           color="primary"
           variant="flat"
-          rounded="pill"
           :disabled="busy"
           :loading="busy"
           @click="emit('confirm')"

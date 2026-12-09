@@ -10,10 +10,17 @@ import SectionShell from '@/components/layout/SectionShell.vue'
 import { useAuthStore } from '@/stores/auth'
 import MyPageSummaryView from '@/views/MyPageSummaryView.vue'
 
-import { conditionsBody, freezeNow, mockSummaryApis } from './mypageSummaryTestHelpers'
+import { formatCollectedShort } from '@/utils/dateText'
 
-// #971 리뷰: 입찰 현황(/me)에서 맞춤 조건을 저장하면 입찰 관리 틀(SectionShell)의 LNB 「맞춤 조건 요약」도 바로 새 조건이다.
-// 본문 맞춤 조건 줄(MATCH-01.25)과 「조건 바꾸기」는 그대로다.
+import {
+  COLLECTED_AT,
+  conditionsBody,
+  freezeNow,
+  mockSummaryApis,
+} from './mypageSummaryTestHelpers'
+
+// #971 리뷰: 입찰 현황(/me)에서 맞춤 조건을 저장하면 본문 맞춤 조건 줄(MATCH-01.25)이 바로 새 조건이고 「조건 바꾸기」는 그대로다.
+// FR-MYPAGE-01.11 (디자이너 검수 12/08): LNB 「맞춤 조건 요약」을 없앴다. 대신 LNB 아래에 기준 시각 상자가 있다 (틀과 화면을 함께 그려 확인).
 vi.mock('@/api/plans', () => ({ getBoard: vi.fn() }))
 vi.mock('@/api/companies', () => ({ getConditions: vi.fn(), saveConditions: vi.fn() }))
 vi.mock('@/api/categories', () => ({ getCategories: vi.fn() }))
@@ -72,24 +79,31 @@ async function mountMe() {
   )
   await flushPromises()
 }
-const box = () => wrapper.find('[data-testid="section-conditions"]')
+const conditionsBox = () => wrapper.find('[data-testid="section-conditions"]')
+const collectedBox = () => wrapper.find('[data-testid="section-collected"]')
 
-describe('입찰 현황에서 저장하면 LNB 맞춤 조건 요약도 바뀐다 (FR-MYPAGE-01.7, #971 리뷰)', () => {
-  it('/me에서 저장하면 상자 글자가 새 조건으로 바뀐다 (본문 줄 · 「조건 바꾸기」도 그대로 있다)', async () => {
+describe('입찰 현황 틀 안 (FR-MYPAGE-01.7 · FR-MYPAGE-01.11)', () => {
+  it('LNB에 맞춤 조건 요약이 없고, 보드 기준 시각이 LNB 상자에 보인다', async () => {
     await mountMe()
-    expect(box().text()).toContain('관심 2 · 제외 1')
+
+    expect(conditionsBox().exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('맞춤 조건 요약')
+    expect(collectedBox().text()).toContain(`기준 시각 ${formatCollectedShort(COLLECTED_AT)}`)
+    expect(collectedBox().text()).toContain('나라장터 공공데이터를 2시간마다 수집하여 갱신합니다')
+  })
+
+  it('/me에서 저장하면 본문 줄이 새 조건으로 바뀌고 「조건 바꾸기」도 그대로 있다 (LNB 요약 없음)', async () => {
+    await mountMe()
 
     wrapper.findComponent(ConditionsBar).vm.$emit('saved', NEXT)
     await flushPromises()
 
-    expect(box().text()).toContain('관심 3 · 예산 5,000만원 이상')
-    expect(box().text()).not.toContain('관심 2')
-    expect(box().text()).not.toContain('제외')
     const badges = wrapper
       .find('[data-testid="summary-conditions"]')
       .findAll('[data-testid="condition-badge"]')
       .map((b) => b.text())
     expect(badges.join(' ')).toContain('챗봇')
     expect(wrapper.find('[data-testid="conditions-toggle"]').text()).toBe('조건 바꾸기')
+    expect(conditionsBox().exists()).toBe(false)
   })
 })

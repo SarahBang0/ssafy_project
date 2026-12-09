@@ -1,4 +1,5 @@
 <script setup>
+import UiHeart from '@/components/ui/UiHeart.vue'
 import { computed } from 'vue'
 
 import { formatCollectedAt, formatExactTime } from '@/utils/dateText'
@@ -121,16 +122,14 @@ const preSpecText = computed(() => {
 
       <div class="d-flex align-start ga-2 flex-0-0">
         <div class="bid-detail-header__watch-area d-flex flex-column align-center">
-          <v-btn
+          <UiHeart
             class="bid-detail-header__watch"
             :class="{ 'bid-detail-header__watch--on': isWatched }"
-            variant="outlined"
-            :aria-busy="watchBusy ? 'true' : undefined"
+            :watched="isWatched"
+            :busy="watchBusy"
+            :sr-text="isWatched ? '찜함' : '찜하기'"
             @click="emit('toggle-watch', bid.bidNoticeNo)"
-          >
-            <v-icon :icon="isWatched ? 'mdi-heart' : 'mdi-heart-outline'" aria-hidden="true" />
-            <span class="d-sr-only">{{ isWatched ? '찜함' : '찜하기' }}</span>
-          </v-btn>
+          />
         </div>
 
         <div class="d-flex flex-column align-end">
@@ -211,14 +210,10 @@ const preSpecText = computed(() => {
   font-size: var(--fs-meta);
 }
 
-/* 하트 칸: 원문 버튼과 같은 높이의 정사각형, 청록 하트 */
-.bid-detail-header__watch {
+/* 하트 칸: 원문 버튼과 같은 높이의 정사각형 (색은 UiHeart) */
+.bid-detail-header__watch.v-btn {
   width: var(--ctl-h-sm);
-  min-width: 0 !important;
-  height: var(--ctl-h-sm) !important;
-  padding: 0;
-  border-color: var(--border);
-  color: var(--accent-strong);
+  height: var(--ctl-h-sm);
 }
 
 .bid-detail-header__source {

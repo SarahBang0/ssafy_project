@@ -16,11 +16,6 @@ function mountBar(props = {}) {
   return mount(SearchTopBar, { props })
 }
 
-function pill(wrapper) {
-  const chip = wrapper.find('.v-chip')
-  return chip.exists() ? chip.text() : null
-}
-
 describe('SearchTopBar', () => {
   // FR-BID-02.22(12/08): 확정 시안 B1 제목이 「전체 공고」로 바뀌어 기대 글자만 고쳤다
   it('제목 h1은 「전체 공고」이다', () => {
@@ -30,17 +25,17 @@ describe('SearchTopBar', () => {
     expect(headings[0].text()).toBe('전체 공고')
   })
 
+  // FR-MYPAGE-01.11 (디자이너 검수 12/08): 제목 옆 기준 시각 알약을 모두 없앴다. 기준 시각은 LNB 상자(SectionShell)가 보인다
   describe('기준 시각', () => {
-    it('[1] collectedAt이 있으면 「12월 3일 10:00 기준」 알약이 보인다', () => {
-      expect(pill(mountBar({ collectedAt: COLLECTED_AT }))).toBe('12월 3일 10:00 기준')
-    })
+    it.each([[COLLECTED_AT], [null], [undefined]])(
+      '[1] collectedAt(%s)과 상관없이 머리에 기준 시각 알약이 없다',
+      (collectedAt) => {
+        const wrapper = mountBar({ collectedAt })
 
-    it.each([[null], [undefined]])('[1] collectedAt이 %s이면 알약이 없다', (collectedAt) => {
-      const wrapper = mountBar({ collectedAt })
-
-      expect(wrapper.find('.v-chip').exists()).toBe(false)
-      expect(wrapper.text()).not.toContain('기준')
-    })
+        expect(wrapper.find('.v-chip').exists()).toBe(false)
+        expect(wrapper.text()).not.toContain('기준')
+      },
+    )
   })
 
   describe('검색창 처음 값', () => {

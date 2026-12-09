@@ -56,8 +56,15 @@ function pickStage(stage) {
         @keydown.enter.prevent="open"
         @keydown.space.prevent="open"
       >
-        <div class="d-flex align-start justify-space-between ga-2 mb-2 plan-card__top">
+        <!-- D-day는 제목 바로 위 칩 줄 맨 앞 (디자이너 검수, FR-MYPAGE-01.11) -->
+        <div class="d-flex align-start ga-2 mb-2 plan-card__top">
           <div class="d-flex flex-wrap align-center ga-1">
+            <DdayChip
+              v-if="!card.canceled"
+              :close-at="card.closeAt"
+              :now="now"
+              :prefix="isBid ? '' : '의견 '"
+            />
             <v-chip
               v-for="chip in chips"
               :key="chip"
@@ -70,12 +77,6 @@ function pickStage(stage) {
               {{ chip }}
             </v-chip>
           </div>
-          <DdayChip
-            v-if="!card.canceled"
-            :close-at="card.closeAt"
-            :now="now"
-            :prefix="isBid ? '' : '의견 '"
-          />
         </div>
 
         <p class="plan-card__title text-break" data-testid="plan-title">
@@ -90,7 +91,7 @@ function pickStage(stage) {
         </p>
 
         <p
-          class="plan-card__meta mt-2"
+          class="plan-card__meta ui-num mt-2"
           :class="{ 'text-medium-emphasis': ratio === null }"
           data-testid="plan-checklist"
         >

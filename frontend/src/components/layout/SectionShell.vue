@@ -7,15 +7,14 @@ import { computed, provide, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useDisplay } from 'vuetify'
 
-import { getConditions } from '@/api/companies'
 import bandMascot from '@/assets/chaltteok/band-420.jpg'
 import NavLink from '@/components/layout/NavLink.vue'
 import SideNav from '@/components/layout/SideNav.vue'
 import { useAuthStore } from '@/stores/auth'
-import { toConditionBadgeGroups } from '@/utils/conditionBadges'
+import { formatCollectedShort } from '@/utils/dateText'
 import { formatRole } from '@/utils/roleText'
 import { SECTIONS, sectionItems } from '@/utils/sectionNav'
-import { SECTION_CONDITIONS_KEY } from '@/utils/sectionShell'
+import { SECTION_COLLECTED_KEY } from '@/utils/sectionShell'
 
 const props = defineProps({
   section: { type: String, required: true },
@@ -36,48 +35,20 @@ const groups = computed(() =>
   })),
 )
 
-// 입찰 관리 LNB 아래 「맞춤 조건 요약」 (C1). 조건이 있을 때만 보이고, 못 받으면 상자 없이 둔다.
-const conditionLines = ref([])
-const SUMMARY_TITLES = { include: '관심', exclude: '제외', budget: '예산' }
-function toLines(conditions) {
-  const groupsOf = toConditionBadgeGroups(conditions)
-  const first = groupsOf
-    .filter((g) => SUMMARY_TITLES[g.kind])
-    .map((g) =>
-      g.kind === 'budget'
-        ? `${SUMMARY_TITLES.budget} ${g.values.join(' ')}`
-        : `${SUMMARY_TITLES[g.kind]} ${g.values.length}`,
-    )
-  const category = groupsOf.find((g) => g.kind === 'category')
-  const negotiation = groupsOf.some((g) => g.kind === 'negotiation')
-  return [
-    first.join(' · '),
-    category ? `분류 ${category.values.join(', ')}` : '',
-    negotiation ? '협상에 의한 계약만' : '',
-  ].filter(Boolean)
-}
-let conditionsRequest = 0 // 마지막 요청 · 저장만 반영한다 (저장 뒤에 늦게 온 처음 응답이 덮지 않게)
+// 공고 · 입찰 관리 LNB 아래 기준 시각 상자 (디자이너 검수 12/08, FR-MYPAGE-01.11. 예전 「맞춤 조건 요약」 상자는 뺐다).
+// 안쪽 화면이 응답의 collectedAt을 보내면(useSectionCollectedAt) 보인다. 묶음이 바뀌면 비운다. 960 미만은 목록 위 연한 글자 한 줄.
+const COLLECTED_SECTIONS = ['bids', 'manage']
+const showCollected = computed(() => COLLECTED_SECTIONS.includes(props.section))
+const collectedAt = ref(null)
+const collectedText = computed(() => formatCollectedShort(collectedAt.value))
 watch(
-  () => [props.section, auth.isLoggedIn],
-  async ([section, loggedIn]) => {
-    const requestId = ++conditionsRequest
-    conditionLines.value = []
-    if (section !== 'manage' || !loggedIn) return
-    try {
-      const conditions = await getConditions()
-      if (requestId === conditionsRequest) conditionLines.value = toLines(conditions)
-    } catch {
-      if (requestId === conditionsRequest) conditionLines.value = []
-    }
-  },
-  { immediate: true },
+  () => props.section,
+  () => (collectedAt.value = null),
 )
-// 같은 묶음 안의 화면(입찰 현황 맞춤 조건 줄)이 조건을 저장하면 그 조건으로 상자를 바로 바꾼다 (#971 리뷰)
-provide(SECTION_CONDITIONS_KEY, (conditions) => {
-  if (props.section !== 'manage' || !auth.isLoggedIn) return
-  conditionsRequest += 1
-  conditionLines.value = toLines(conditions)
+provide(SECTION_COLLECTED_KEY, (value) => {
+  collectedAt.value = value
 })
+const COLLECT_NOTE = '나라장터 공공데이터를 2시간마다 수집하여 갱신합니다'
 </script>
 
 <template>
@@ -115,13 +86,10 @@ provide(SECTION_CONDITIONS_KEY, (conditions) => {
             </router-link>
           </div>
         </template>
-        <template v-else-if="conditionLines.length" #footer>
-          <div class="section-shell__box" data-testid="section-conditions">
-            <p class="section-shell__box-title">맞춤 조건 요약</p>
-            <p v-for="line in conditionLines" :key="line" class="ui-sub">{{ line }}</p>
-            <router-link to="/company/conditions" class="ui-link ui-sub d-inline-block mt-1">
-              우리 회사에서 바꾸기 ›
-            </router-link>
+        <template v-else-if="showCollected && collectedText" #footer>
+          <div class="section-shell__box" data-testid="section-collected">
+            <p class="section-shell__box-title ui-num">기준 시각 {{ collectedText }}</p>
+            <p>{{ COLLECT_NOTE }}</p>
           </div>
         </template>
       </SideNav>
@@ -147,6 +115,13 @@ provide(SECTION_CONDITIONS_KEY, (conditions) => {
         class="section-shell__main section-shell__main--stacked"
         data-testid="section-main-stacked"
       >
+        <p
+          v-if="showCollected && collectedText"
+          class="section-shell__collected-line"
+          data-testid="section-collected"
+        >
+          <span class="ui-num">기준 시각 {{ collectedText }}</span> · {{ COLLECT_NOTE }}
+        </p>
         <slot />
       </div>
     </template>
@@ -233,6 +208,13 @@ provide(SECTION_CONDITIONS_KEY, (conditions) => {
   color: var(--ink);
 }
 
+.section-shell__collected-line {
+  margin-bottom: 12px;
+  font-size: var(--fs-meta);
+  line-height: 1.5;
+  color: var(--mute);
+}
+
 .section-shell__tabs {
   gap: 4px;
   padding-inline: var(--page-pad);
@@ -258,6 +240,13 @@ provide(SECTION_CONDITIONS_KEY, (conditions) => {
 /* 좁은 화면: 찰떡을 빼고 글만 (360에서 글과 겹치지 않게) */
 @media (max-width: 959.98px) {
   .section-shell__mascot {
+    display: none;
+  }
+}
+
+/* 360px: 띠의 연한 설명 글은 뺀다 (PC는 그대로, 디자이너 검수 FR-MYPAGE-01.11) */
+@media (max-width: 599.98px) {
+  .section-shell__desc {
     display: none;
   }
 }

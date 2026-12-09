@@ -52,12 +52,8 @@ function goLogin() {
         로그인하면 찜할 수 있습니다
       </h2>
       <div class="d-flex justify-end ga-2">
-        <v-btn type="button" color="grey-darken-4" variant="outlined" rounded="pill" @click="close">
-          닫기
-        </v-btn>
-        <v-btn type="button" color="primary" variant="flat" rounded="pill" @click="goLogin">
-          로그인
-        </v-btn>
+        <v-btn type="button" color="grey-darken-4" variant="outlined" @click="close"> 닫기 </v-btn>
+        <v-btn type="button" color="primary" variant="flat" @click="goLogin"> 로그인 </v-btn>
       </div>
     </v-card>
   </v-dialog>

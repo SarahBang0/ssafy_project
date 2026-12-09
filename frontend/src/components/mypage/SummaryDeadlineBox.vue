@@ -86,15 +86,16 @@ const emptyText = computed(() => EMPTY_TEXTS[props.conditionsState])
           data-testid="deadline-row"
           class="summary-box__row d-flex align-center ga-3 py-3"
         >
-          <DdayChip class="flex-shrink-0" :close-at="item.closeAt" :now="now" />
           <span class="summary-box__main flex-grow-1">
+            <!-- D-day는 제목 바로 위 맨 왼쪽 (디자이너 검수, FR-MYPAGE-01.11) -->
+            <DdayChip class="summary-box__dday flex-shrink-0" :close-at="item.closeAt" :now="now" />
             <router-link
               :to="`/bids/${item.bidNoticeNo}`"
               class="summary-box__link d-block summary-box__row-title"
             >
               {{ item.title }}
             </router-link>
-            <span class="d-block summary-box__row-meta">
+            <span class="d-block summary-box__row-meta ui-num">
               {{ metaText(item) }}
             </span>
           </span>
@@ -166,5 +167,10 @@ const emptyText = computed(() => EMPTY_TEXTS[props.conditionsState])
 .summary-box__main {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* D-day는 제목 바로 위 맨 왼쪽 */
+.summary-box__dday {
+  margin-bottom: 4px;
 }
 </style>

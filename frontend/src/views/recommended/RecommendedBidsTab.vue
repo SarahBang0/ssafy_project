@@ -12,6 +12,7 @@ import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
 import { getRecommendedBids } from '@/api/recommended'
 import { useRecommendedList } from '@/composables/useRecommendedList'
 import { useChangedBids } from '@/composables/useChangedBids'
+import { useSectionCollectedAt } from '@/composables/useSectionCollectedAt'
 import { useWatchToggle } from '@/composables/useWatchToggle'
 import { parseRecommendedQuery, toRecommendedQuery } from '@/utils/recommendedQuery'
 import { RECOMMENDED_CONDITIONS_KEY } from '@/utils/recommendedConditions'
@@ -27,6 +28,8 @@ const router = useRouter()
 const conditionsShared = inject(RECOMMENDED_CONDITIONS_KEY, null)
 const { loading, error, items, totalCount, page, size, collectedAt, load, retry } =
   useRecommendedList(getRecommendedBids)
+// 수집 시각은 LNB 아래 기준 시각 상자로 보낸다 (FR-MYPAGE-01.11)
+useSectionCollectedAt(() => collectedAt.value)
 
 const SKELETON_COUNT = 4 // 검색 결과(SearchResultList)와 같은 개수
 
@@ -132,7 +135,6 @@ watch(items, () => {
       class="mb-4"
       :sort="condition.sort"
       :total-count="ready ? totalCount : null"
-      :collected-at="ready ? collectedAt : null"
       @update:sort="onSort"
     />
 

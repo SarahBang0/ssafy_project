@@ -127,7 +127,7 @@ describe('FR-USER-03.11 AppHeader 「회사 프로필」 → 「우리 회사」
 
     await openUserMenu()
 
-    expect(activeMenuTitles()).toEqual(['알림', '내 정보', '로그아웃'])
+    expect(activeMenuTitles()).toEqual(['내 정보', '로그아웃']) // FR-MYPAGE-01.11: 「알림」 뺌
   })
 
   it('[4] 로그인 PC: 글자 메뉴 「우리 회사」(/company)를 누르면 회사 프로필로 가고 로그아웃은 부르지 않는다', async () => {

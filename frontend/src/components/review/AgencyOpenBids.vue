@@ -4,6 +4,7 @@
 import { nextTick, ref, watch } from 'vue'
 
 import UiChangedBadge from '@/components/ui/UiChangedBadge.vue'
+import UiHeart from '@/components/ui/UiHeart.vue'
 import UiDday from '@/components/ui/UiDday.vue'
 import UiEmpty from '@/components/ui/UiEmpty.vue'
 import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
@@ -69,12 +70,10 @@ async function toggle(bid) {
           {{ messages[bid.bidNoticeNo] }}
         </p>
       </div>
-      <v-btn
-        :icon="isWatched(bid) ? 'mdi-heart' : 'mdi-heart-outline'"
+      <UiHeart
+        :watched="isWatched(bid)"
+        :busy="watchToggle.isPending(bid.bidNoticeNo)"
         :aria-label="isWatched(bid) ? '찜 해제' : '찜하기'"
-        :aria-busy="watchToggle.isPending(bid.bidNoticeNo) ? 'true' : undefined"
-        variant="text"
-        size="small"
         class="agency-bids__heart"
         @click="toggle(bid)"
       />
@@ -111,6 +110,6 @@ async function toggle(bid) {
 
 /* 디자인 시안 v2 D5 (FR-BOARD-02.7): 찜 하트는 청록 */
 .agency-bids__heart {
-  color: var(--accent-strong);
+  flex: 0 0 auto;
 }
 </style>

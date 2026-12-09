@@ -61,7 +61,7 @@ function onEnter(event) {
 }
 
 .search-box__field :deep(.v-field) {
-  border-radius: 7px;
+  border-radius: var(--radius-sm);
 }
 
 .search-box__icon {

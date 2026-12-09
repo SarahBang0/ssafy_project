@@ -1,7 +1,7 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 
-import '@fontsource-variable/noto-sans-kr'
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
 import 'vuetify/styles'
 import '@mdi/font/css/materialdesignicons.css'
 import './styles/tokens.css'

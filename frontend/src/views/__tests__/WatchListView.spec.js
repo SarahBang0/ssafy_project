@@ -11,6 +11,7 @@ import RetryNotice from '@/components/RetryNotice.vue'
 import WatchCard from '@/components/watch/WatchCard.vue'
 import { formatCollectedAt } from '@/utils/dateText'
 import WatchListView from '@/views/WatchListView.vue'
+import { SECTION_COLLECTED_KEY } from '@/utils/sectionShell'
 
 // FR-WATCH-03.7 `/watches` 내 찜 화면 (docs/tdd/FR-WATCH-03/FR-WATCH-03.7.md 케이스 1~14, 15는 수동)
 // getWatches(FR-WATCH-01.5)는 목이다. 호출마다 테스트가 쥔 deferred promise를 돌려주고 응답 순서는 테스트가 정한다.
@@ -80,6 +81,7 @@ function body(overrides = {}) {
 
 // getWatches 호출마다 하나씩 쌓이는 deferred (호출 순서대로)
 let requests
+let reportedCollectedAt = []
 let router
 let wrapper
 
@@ -122,7 +124,16 @@ async function mountAt(path) {
   await router.push('/')
   await router.push(path)
   await router.isReady()
-  wrapper = mount({ render: () => h(RouterView) }, { global: { plugins: [router] } })
+  reportedCollectedAt = []
+  wrapper = mount(
+    { render: () => h(RouterView) },
+    {
+      global: {
+        plugins: [router],
+        provide: { [SECTION_COLLECTED_KEY]: (value) => reportedCollectedAt.push(value) },
+      },
+    },
+  )
   await settle()
 }
 
@@ -186,19 +197,20 @@ describe('WatchListView (FR-WATCH-03.7)', () => {
       expect(wrapper.text()).toContain('찜한 공고 3건')
     })
 
-    it('[1] 건수 줄 옆에 formatCollectedAt(collectedAt) 글자 「○시 기준」이 보인다', async () => {
+    // FR-MYPAGE-01.11 (디자이너 검수 12/08): 제목 옆 기준 시각 글자를 없애고 LNB 상자(SectionShell)로 넘긴다. 상자 글자는 SectionShell 테스트가 본다
+    it('[1] 응답 기준 시각을 묶음 틀로 넘기고, 건수 줄 옆에는 「○시 기준」 글자가 없다', async () => {
       await mountAt('/watches')
       await answer(0)
 
-      const text = formatCollectedAt(COLLECTED_AT)
-      expect(text).toBe('12월 3일 10:00 기준')
-      expect(wrapper.text()).toContain(text)
+      expect(reportedCollectedAt.at(-1)).toBe(COLLECTED_AT)
+      expect(wrapper.text()).not.toContain(formatCollectedAt(COLLECTED_AT))
     })
 
-    it('[2] collectedAt이 null이면 「기준」 글자는 없고 건수 줄은 그대로 있다', async () => {
+    it('[2] collectedAt이 null이면 묶음 틀로 넘기지 않고 「기준」 글자는 없고 건수 줄은 그대로 있다', async () => {
       await mountAt('/watches')
       await answer(0, body({ collectedAt: null }))
 
+      expect(reportedCollectedAt).toEqual([])
       expect(wrapper.text()).toContain('찜한 공고 3건')
       expect(wrapper.text()).not.toContain('기준')
     })
