@@ -59,7 +59,8 @@ const cards = computed(() => [
 
 <template>
   <section class="home-tasks" aria-labelledby="home-tasks-title">
-    <h2 id="home-tasks-title" class="home-tasks__title">무엇을 하시겠습니까?</h2>
+    <!-- FR-BID-01.15 (디자인 시안 v2 F2): 시안에 제목 글자가 없어 읽기 프로그램에만 둔다 -->
+    <h2 id="home-tasks-title" class="home-tasks__title d-sr-only">무엇을 하시겠습니까?</h2>
     <ul class="home-tasks__list">
       <li v-for="card in cards" :key="card.key">
         <router-link :to="card.to" class="home-tasks__card" :data-testid="`home-task-${card.key}`">
@@ -75,40 +76,41 @@ const cards = computed(() => [
 </template>
 
 <style scoped>
-.home-tasks__title {
-  margin: 0 0 12px;
-  color: var(--ink);
-  font-size: 16px;
-  font-weight: 700;
-}
-
 .home-tasks__list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+  max-width: 624px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* 시안 F2 「내 할 일 요약 · 안 A」: 흰 카드 · 옅은 테두리, 첫 카드는 청록 테두리 · 옅은 청록 바탕 */
 .home-tasks__card {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   height: 100%;
-  min-height: 64px;
-  padding: 14px 16px;
-  border: 1px solid var(--border);
+  min-height: 72px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--white);
+  box-shadow: var(--shadow-card);
   color: var(--ink);
   text-decoration: none;
 }
 
+.home-tasks__list li:first-child .home-tasks__card {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
 .home-tasks__card:hover,
 .home-tasks__card:focus-visible {
-  border-color: var(--ink);
+  border-color: var(--accent-strong);
 }
 
 .home-tasks__text {
@@ -119,14 +121,14 @@ const cards = computed(() => [
 }
 
 .home-tasks__name {
-  font-size: 15px;
+  font-size: var(--fs-card-title);
   font-weight: 700;
   overflow-wrap: anywhere;
 }
 
 .home-tasks__desc {
   color: var(--sub);
-  font-size: 13px;
+  font-size: var(--fs-meta);
   overflow-wrap: anywhere;
 }
 
