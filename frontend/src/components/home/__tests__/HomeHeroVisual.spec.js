@@ -1,7 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 
 import HomeHeroVisual from '@/components/home/HomeHeroVisual.vue'
+
+// FR-BID-01.26: three와 모델 불러오기는 가짜로 바꾼다 (3D 그림 자체는 테스트하지 않는다, D-98 4)
+const three = vi.hoisted(() => ({ loadAsync: vi.fn(), loaderMade: vi.fn() }))
+vi.mock('three', () => ({}))
+vi.mock('three/addons/loaders/GLTFLoader.js', () => ({
+  GLTFLoader: class {
+    constructor() {
+      three.loaderMade()
+    }
+    loadAsync(url) {
+      return three.loadAsync(url)
+    }
+  },
+}))
+vi.mock('three/addons/environments/RoomEnvironment.js', () => ({ RoomEnvironment: class {} }))
 
 // FR-BID-01.25 홈 히어로 찰떡 영상
 describe('FR-BID-01.25 홈 히어로 찰떡 영상', () => {
@@ -66,5 +81,102 @@ describe('FR-BID-01.25 홈 히어로 찰떡 영상', () => {
     expect(play).toHaveBeenCalledTimes(1)
     wrapper.unmount()
     expect(io.disconnect).toHaveBeenCalled()
+  })
+})
+
+// FR-BID-01.26 홈 히어로 찰떡 3D: 3D를 못 쓰는 분기는 모두 지금 화면(01.25)이다
+describe('FR-BID-01.26 3D를 못 쓰면 지금 화면', () => {
+  function setMedia({ wide, reduce = false }) {
+    window.matchMedia = vi.fn((query) => ({
+      matches: query.includes('min-width: 960px')
+        ? wide
+        : query.includes('prefers-reduced-motion')
+          ? reduce
+          : false,
+    }))
+  }
+  function setWebGL(ok) {
+    if (ok) {
+      window.WebGLRenderingContext = function WebGLRenderingContext() {}
+      vi.spyOn(window.HTMLCanvasElement.prototype, 'getContext').mockReturnValue({})
+    } else {
+      delete window.WebGLRenderingContext
+    }
+  }
+
+  beforeEach(() => {
+    window.IntersectionObserver = class {
+      constructor() {
+        this.disconnect = vi.fn()
+      }
+      observe() {}
+    }
+    vi.spyOn(window.HTMLMediaElement.prototype, 'play').mockResolvedValue()
+    vi.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+    three.loadAsync.mockReset()
+    three.loaderMade.mockReset()
+  })
+
+  afterEach(() => {
+    delete window.IntersectionObserver
+    delete window.matchMedia
+    delete window.WebGLRenderingContext
+    vi.restoreAllMocks()
+  })
+
+  it('[1] 960px 미만이면 영상 없이 poster만, three를 부르지 않는다', async () => {
+    setMedia({ wide: false })
+    setWebGL(true)
+    const wrapper = mount(HomeHeroVisual)
+    await flushPromises()
+    expect(wrapper.find('video').exists()).toBe(false)
+    expect(wrapper.find('img').attributes('src')).toBe('/hero/hero-poster.jpg')
+    expect(wrapper.find('.hero-visual__stage').exists()).toBe(false)
+    expect(three.loaderMade).not.toHaveBeenCalled()
+  })
+
+  it('[1] 960px 이상이어도 움직임 줄이기면 poster만, three를 부르지 않는다', async () => {
+    setMedia({ wide: true, reduce: true })
+    setWebGL(true)
+    const wrapper = mount(HomeHeroVisual)
+    await flushPromises()
+    expect(wrapper.find('video').exists()).toBe(false)
+    expect(wrapper.find('img').attributes('src')).toBe('/hero/hero-poster.jpg')
+    expect(three.loaderMade).not.toHaveBeenCalled()
+  })
+
+  it('[1] 960px 이상이어도 WebGL이 없으면 01.25 영상 그대로, three를 부르지 않는다', async () => {
+    setMedia({ wide: true })
+    setWebGL(false)
+    const wrapper = mount(HomeHeroVisual)
+    await flushPromises()
+    expect(wrapper.find('video source').attributes('src')).toBe('/hero/hero-loop.mp4')
+    expect(wrapper.find('.hero-visual__stage').exists()).toBe(false)
+    expect(three.loaderMade).not.toHaveBeenCalled()
+  })
+
+  it('[2] 불러오는 동안은 01.25 영상 그대로', async () => {
+    setMedia({ wide: true })
+    setWebGL(true)
+    three.loadAsync.mockReturnValue(new Promise(() => {}))
+    const wrapper = mount(HomeHeroVisual)
+    await vi.waitFor(() => expect(three.loadAsync).toHaveBeenCalledWith('/hero/hero-mochi.glb'))
+    await flushPromises()
+    expect(wrapper.find('video source').attributes('src')).toBe('/hero/hero-loop.mp4')
+    expect(wrapper.classes()).not.toContain('hero-visual--3d')
+    expect(wrapper.find('canvas').exists()).toBe(false)
+  })
+
+  it('[2] 모델 불러오기가 실패하면 01.25 영상 그대로', async () => {
+    setMedia({ wide: true })
+    setWebGL(true)
+    three.loadAsync.mockRejectedValue(new Error('404'))
+    const wrapper = mount(HomeHeroVisual)
+    await vi.waitFor(() => expect(three.loadAsync).toHaveBeenCalled())
+    await flushPromises()
+    expect(wrapper.find('video source').attributes('src')).toBe('/hero/hero-loop.mp4')
+    expect(wrapper.classes()).not.toContain('hero-visual--3d')
+    expect(wrapper.find('canvas').exists()).toBe(false)
+    expect(wrapper.attributes('aria-hidden')).toBe('true')
   })
 })
