@@ -297,15 +297,23 @@ public class AgencyReviewService {
       return new AgencyReviewSummary(
           0, 0, new AgencyReviewSummary.Averages(null, null, null, null), distributions);
     }
+    BigDecimal change = rawAverage(byCompany, AgencyReviewRatingRow::ratingChange);
+    BigDecimal payment = rawAverage(byCompany, AgencyReviewRatingRow::ratingPayment);
+    BigDecimal communication = rawAverage(byCompany, AgencyReviewRatingRow::ratingCommunication);
+    BigDecimal overall = change.add(payment).add(communication).divide(BigDecimal.valueOf(3), MC);
     return new AgencyReviewSummary(
         rows.size(),
         byCompany.size(),
         new AgencyReviewSummary.Averages(
-            average(byCompany, AgencyReviewRatingRow::ratingChange),
-            average(byCompany, AgencyReviewRatingRow::ratingPayment),
-            average(byCompany, AgencyReviewRatingRow::ratingCommunication),
-            null),
+            oneDecimal(change),
+            oneDecimal(payment),
+            oneDecimal(communication),
+            oneDecimal(overall)),
         distributions);
+  }
+
+  private BigDecimal oneDecimal(BigDecimal value) {
+    return value.setScale(1, RoundingMode.HALF_UP);
   }
 
   /** FR-REVIEW-03.2 별점 1~5마다 리뷰 개수. 없는 별점은 0, 키 순서는 1→5. */
@@ -321,8 +329,8 @@ public class AgencyReviewService {
     return counts;
   }
 
-  /** 회사마다 평균을 낸 뒤 그 평균들의 평균. 마지막에만 소수 한 자리로 반올림한다. */
-  private BigDecimal average(
+  /** 회사마다 평균을 낸 뒤 그 평균들의 평균. 반올림하지 않은 값 (반올림은 마지막에 한 번). */
+  private BigDecimal rawAverage(
       Map<Long, List<AgencyReviewRatingRow>> byCompany,
       ToIntFunction<AgencyReviewRatingRow> rating) {
     BigDecimal sum = BigDecimal.ZERO;
@@ -330,7 +338,7 @@ public class AgencyReviewService {
       long total = group.stream().mapToInt(rating).sum();
       sum = sum.add(BigDecimal.valueOf(total).divide(BigDecimal.valueOf(group.size()), MC));
     }
-    return sum.divide(BigDecimal.valueOf(byCompany.size()), MC).setScale(1, RoundingMode.HALF_UP);
+    return sum.divide(BigDecimal.valueOf(byCompany.size()), MC);
   }
 
   private BusinessException alreadyExists(long reviewId) {

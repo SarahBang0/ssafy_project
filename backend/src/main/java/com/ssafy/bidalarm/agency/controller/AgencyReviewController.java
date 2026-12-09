@@ -93,7 +93,7 @@ public class AgencyReviewController {
       {"success": true,
        "data": {
          "reviewCount": 3, "companyCount": 2,
-         "averages": {"change": 4.0, "payment": 3.0, "communication": 3.0},
+         "averages": {"change": 4.0, "payment": 3.0, "communication": 3.0, "overall": 3.3},
          "distributions": {
            "change": {"1": 1, "2": 0, "3": 0, "4": 0, "5": 2},
            "payment": {"1": 0, "2": 0, "3": 3, "4": 0, "5": 0},
