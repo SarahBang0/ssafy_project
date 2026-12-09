@@ -141,7 +141,8 @@ describe('HomeMain 맞춤 공고 카드 묶음 (FR-BID-01.15)', () => {
 
     const ask = w.find('[data-testid="home-pick-ask"]')
     expect(ask.element.tagName).toBe('BUTTON')
-    expect(ask.text()).toBe('이 공고, AI에게 물어보시겠습니까? →')
+    // FR-BID-01.21 (C3): 말풍선에서 화살표(→)를 뺐다 (지시로 바뀜)
+    expect(ask.text()).toBe('이 공고, AI에게 물어보시겠습니까?')
     expect(w.find('[data-testid="home-pick"]').text()).not.toMatch(/\d+점|오늘 새로/)
   })
 
