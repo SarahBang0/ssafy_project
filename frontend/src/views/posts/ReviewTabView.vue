@@ -2,7 +2,7 @@
 // FR-REVIEW-06 커뮤니티 「기관 리뷰」 탭 `/posts?tab=reviews` (와이어프레임 D4). 로그인 없이 본다.
 // 주소의 q·sort·page가 유일한 출처다. 리뷰는 기관 상세에서만 쓴다.
 // FR-REVIEW-06.4: 기관명 검색(q)과 「별점 낮은순」(sort=rating_asc)은 서버가 거르고 정렬한다 (서버 06.3).
-// 쪽마다 size=20으로 한 번만 부른다. 주소의 sort 값은 06.2 그대로(rating_low)이고 요청에서만 rating_asc로 바꾼다.
+// 쪽마다 size=8(FR-BID-02.25)로 한 번만 부른다. 주소의 sort 값은 06.2 그대로(rating_low)이고 요청에서만 rating_asc로 바꾼다.
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -15,9 +15,10 @@ import UiEmpty from '@/components/ui/UiEmpty.vue'
 import UiSortSelect from '@/components/ui/UiSortSelect.vue'
 import UiStars from '@/components/ui/UiStars.vue'
 import { formatExactTime } from '@/utils/dateText'
+import { LIST_PAGE_SIZE } from '@/utils/listPageSize'
 import { reviewScore } from '@/utils/reviewText'
 
-const PAGE_SIZE = 20
+const PAGE_SIZE = LIST_PAGE_SIZE // 한 쪽 8개 (FR-BID-02.25, 전에는 20)
 // value는 주소 값, request는 서버에 보내는 sort 값
 const SORT_OPTIONS = [
   { value: 'latest', label: '최신순', request: 'latest' },

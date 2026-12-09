@@ -127,6 +127,7 @@ afterEach(async () => {
   await router.replace('/')
 })
 
+// FR-BID-02.25: 목록 한 쪽 8개로 고정해 요청에 size=8이 붙는다 (12/09 예진 지시 13-2)
 describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
   it('[1] 두 주소 어디로 들어와도 getConditions는 한 번이고, 탭을 오가도 다시 부르지 않는다', async () => {
     await mountAt('/recommended/pre-specs')
@@ -193,9 +194,9 @@ describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
     expect(bar().text()).not.toContain('불러오지 못했어요')
   })
 
-  it('[5] 공고 탭 ?sort=price&page=3에서 박스로 저장하면 주소는 ?sort=price, 목록은 {sort:price,page:1} 한 번 더, 조건은 다시 부르지 않고 배지는 보낸 값이다', async () => {
+  it('[5] 공고 탭 ?sort=price&page=3에서 박스로 저장하면 주소는 ?sort=price, 목록은 {sort:price,page:1,size:8} 한 번 더, 조건은 다시 부르지 않고 배지는 보낸 값이다', async () => {
     await mountAt('/recommended?sort=price&page=3')
-    expect(bidCalls()).toEqual([{ sort: 'price', page: 3 }])
+    expect(bidCalls()).toEqual([{ sort: 'price', page: 3, size: 8 }])
 
     await saveThroughBox('챗봇')
 
@@ -203,8 +204,8 @@ describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
     expect(sent.includeKeywords).toEqual(['클라우드', '챗봇'])
     expect(url()).toBe('/recommended?sort=price')
     expect(bidCalls()).toEqual([
-      { sort: 'price', page: 3 },
-      { sort: 'price', page: 1 },
+      { sort: 'price', page: 3, size: 8 },
+      { sort: 'price', page: 1, size: 8 },
     ])
     expect(getConditions).toHaveBeenCalledTimes(1)
     expect(wrapper.findComponent(ConditionBadges).props('conditions')).toEqual(sent)
@@ -212,7 +213,7 @@ describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
 
   // /recommended?from=%2Fme: 우리가 안 쓰는 값이 인코딩돼 있어도 다시 부른다 (#636 지은 참고 1)
   it.each(['/recommended', '/recommended?sort=score', '/recommended?from=%2Fme'])(
-    '[6] %s(이미 1쪽)에서 저장하면 주소는 그대로이고 {sort:score,page:1}로 정확히 한 번 더 부른다',
+    '[6] %s(이미 1쪽)에서 저장하면 주소는 그대로이고 {sort:score,page:1,size:8}로 정확히 한 번 더 부른다',
     async (path) => {
       await mountAt(path)
       expect(bidCalls()).toHaveLength(1)
@@ -221,21 +222,24 @@ describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
 
       expect(url()).toBe(path)
       expect(bidCalls()).toEqual([
-        { sort: 'score', page: 1 },
-        { sort: 'score', page: 1 },
+        { sort: 'score', page: 1, size: 8 },
+        { sort: 'score', page: 1, size: 8 },
       ])
       expect(getConditions).toHaveBeenCalledTimes(1)
     },
   )
 
-  it('[7] 사전규격 탭 ?page=2에서 저장하면 쿼리 없는 주소이고 {page:1}로 한 번 더 부른다', async () => {
+  it('[7] 사전규격 탭 ?page=2에서 저장하면 쿼리 없는 주소이고 {page:1,size:8}로 한 번 더 부른다', async () => {
     await mountAt('/recommended/pre-specs?page=2')
-    expect(preSpecCalls()).toEqual([{ page: 2 }])
+    expect(preSpecCalls()).toEqual([{ page: 2, size: 8 }])
 
     await emitSaved(NEXT)
 
     expect(url()).toBe('/recommended/pre-specs')
-    expect(preSpecCalls()).toEqual([{ page: 2 }, { page: 1 }])
+    expect(preSpecCalls()).toEqual([
+      { page: 2, size: 8 },
+      { page: 1, size: 8 },
+    ])
     expect(getRecommendedBids).not.toHaveBeenCalled()
     expect(wrapper.findComponent(ConditionBadges).props('conditions')).toEqual(NEXT)
   })
@@ -252,13 +256,16 @@ describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
     await tab('사전규격').trigger('click')
     await vi.waitFor(() => expect(url()).toBe('/recommended/pre-specs'))
     await flushPromises()
-    expect(preSpecCalls()).toEqual([{ page: 1 }])
+    expect(preSpecCalls()).toEqual([{ page: 1, size: 8 }])
     expect(box().exists()).toBe(true)
     pending.resolve()
     await flushPromises()
 
-    expect(preSpecCalls()).toEqual([{ page: 1 }, { page: 1 }])
-    expect(bidCalls()).toEqual([{ sort: 'score', page: 2 }])
+    expect(preSpecCalls()).toEqual([
+      { page: 1, size: 8 },
+      { page: 1, size: 8 },
+    ])
+    expect(bidCalls()).toEqual([{ sort: 'score', page: 2, size: 8 }])
   })
 
   it('[8] 저장 요청 중 맞춤 공고 화면을 떠나면 저장이 끝나도 목록을 다시 부르지 않는다', async () => {
@@ -276,7 +283,7 @@ describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
     await flushPromises()
 
     expect(url()).toBe('/')
-    expect(bidCalls()).toEqual([{ sort: 'score', page: 2 }])
+    expect(bidCalls()).toEqual([{ sort: 'score', page: 2, size: 8 }])
     expect(preSpecCalls()).toEqual([])
     expect(getConditions).toHaveBeenCalledTimes(1)
   })

@@ -100,8 +100,9 @@ const price = computed(() => {
   grid-template-columns: var(--row-left) minmax(0, 1fr) auto var(--row-heart);
   gap: 20px;
   align-items: center;
-  min-height: 124px;
-  padding: 20px 6px 20px 0;
+  /* 목록 화면은 한 쪽 8줄이 한 화면에 들어가도록 줄을 낮춘다 (FR-BID-02.25, --bid-row-min · --bid-row-pad-y). 홈은 그대로 124 */
+  min-height: var(--bid-row-min, 124px);
+  padding: var(--bid-row-pad-y, 20px) 6px var(--bid-row-pad-y, 20px) 0;
   border-bottom: 1px solid var(--line);
 }
 

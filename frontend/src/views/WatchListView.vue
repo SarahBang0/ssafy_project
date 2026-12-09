@@ -398,6 +398,11 @@ function goPage(next) {
 </template>
 
 <style scoped>
+.watch-list {
+  /* 한 쪽 8줄 (FR-BID-02.25): 찜 줄 위아래 여백 18 → 10 */
+  --watch-row-pad-y: 10px;
+}
+
 .watch-list__title {
   font-size: 1.375rem;
   font-weight: 700;

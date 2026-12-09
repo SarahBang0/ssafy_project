@@ -43,18 +43,19 @@ async function mountAt(path = '/posts?tab=reviews') {
 }
 const names = () => wrapper.findAll('.review-tab__agency a').map((a) => a.text())
 
+// FR-BID-02.25: 목록 한 쪽 8개로 고정해 요청에 size=8이 붙는다 (12/09 예진 지시 13-2)
 describe('FR-REVIEW-06 기관 리뷰 탭', () => {
   beforeEach(() => {
     get.mockReset()
   })
   afterEach(() => wrapper?.unmount())
 
-  it('최신순 20개를 받아 기관명 링크·총점·한 줄·쓴 회사·날짜를 보인다', async () => {
+  it('최신순 8개를 받아 기관명 링크·총점·한 줄·쓴 회사·날짜를 보인다', async () => {
     get.mockResolvedValue(body([review(1, '서울특별시교육청', 4)]))
     await mountAt()
 
     expect(get).toHaveBeenCalledWith('/reviews', {
-      params: { sort: 'latest', page: 1, size: 20 },
+      params: { sort: 'latest', page: 1, size: 8 },
     })
     expect(wrapper.find('.review-tab__agency a').attributes('href')).toBe('/agencies/A1')
     expect(wrapper.text()).toContain('4.0')
@@ -75,7 +76,7 @@ describe('FR-REVIEW-06 기관 리뷰 탭', () => {
 
     expect(router.currentRoute.value.query.q).toBe('경기')
     expect(get).toHaveBeenLastCalledWith('/reviews', {
-      params: { q: '경기', sort: 'latest', page: 1, size: 20 },
+      params: { q: '경기', sort: 'latest', page: 1, size: 8 },
     })
     expect(names()).toEqual(['경기도청'])
     expect(wrapper.find('.review-tab__count').text()).toBe('검색 결과 1 건')
@@ -87,7 +88,7 @@ describe('FR-REVIEW-06 기관 리뷰 탭', () => {
 
     expect(get).toHaveBeenCalledTimes(1)
     expect(get).toHaveBeenCalledWith('/reviews', {
-      params: { q: undefined, sort: 'rating_asc', page: 1, size: 20 },
+      params: { q: undefined, sort: 'rating_asc', page: 1, size: 8 },
     })
     expect(names()).toEqual(['나기관', '가기관'])
   })
@@ -117,25 +118,26 @@ describe('기관 리뷰 기관명 줄바꿈 (FR-USER-03.17)', () => {
 })
 
 // FR-REVIEW-06.4 서버 검색 · 낮은순 (REVIEW.md 06.4 1~4번)
+// FR-BID-02.25: 목록 한 쪽 8개로 고정해 요청에 size=8이 붙는다 (12/09 예진 지시 13-2)
 describe('FR-REVIEW-06.4 기관 리뷰 탭이 서버 검색 · 낮은순을 쓴다', () => {
   beforeEach(() => get.mockReset())
   afterEach(() => wrapper?.unmount())
 
   const lastParams = () => get.mock.calls.at(-1)[1].params
 
-  it('[1] 검색어와 낮은순을 함께 주면 q · rating_asc · page · size=20으로 한 번만 부른다', async () => {
+  it('[1] 검색어와 낮은순을 함께 주면 q · rating_asc · page · size=8로 한 번만 부른다', async () => {
     get.mockResolvedValue(body([review(1, '서울특별시교육청', 1)]))
     await mountAt('/posts?tab=reviews&q=교육청&sort=rating_low&page=2')
 
     expect(get).toHaveBeenCalledTimes(1)
-    expect(lastParams()).toEqual({ q: '교육청', sort: 'rating_asc', page: 2, size: 20 })
+    expect(lastParams()).toEqual({ q: '교육청', sort: 'rating_asc', page: 2, size: 8 })
   })
 
   it('[1] 100개씩 여러 번 받지 않는다 (size=100 요청 없음)', async () => {
     get.mockResolvedValue({ items: [review(1, '가기관', 3)], page: 1, size: 20, totalCount: 2500 })
     await mountAt('/posts?tab=reviews&q=기관&sort=rating_low')
 
-    expect(get.mock.calls.every(([, config]) => config.params.size === 20)).toBe(true)
+    expect(get.mock.calls.every(([, config]) => config.params.size === 8)).toBe(true)
     expect(get).toHaveBeenCalledTimes(1)
   })
 
@@ -168,7 +170,7 @@ describe('FR-REVIEW-06.4 기관 리뷰 탭이 서버 검색 · 낮은순을 쓴�
       q: '기관',
       sort: 'rating_low',
     })
-    expect(lastParams()).toEqual({ q: '기관', sort: 'rating_asc', page: 1, size: 20 })
+    expect(lastParams()).toEqual({ q: '기관', sort: 'rating_asc', page: 1, size: 8 })
   })
 
   it('[3] 2쪽에서 검색어를 바꾸면 1쪽부터, 정렬은 남는다', async () => {
@@ -183,7 +185,7 @@ describe('FR-REVIEW-06.4 기관 리뷰 탭이 서버 검색 · 낮은순을 쓴�
       q: '조달청',
       sort: 'rating_low',
     })
-    expect(lastParams()).toEqual({ q: '조달청', sort: 'rating_asc', page: 1, size: 20 })
+    expect(lastParams()).toEqual({ q: '조달청', sort: 'rating_asc', page: 1, size: 8 })
   })
 
   it('[3] 쪽을 넘기면 그 쪽만 한 번 부르고, 뒤로 가기하면 앞 쪽을 다시 부른다', async () => {
@@ -195,14 +197,14 @@ describe('FR-REVIEW-06.4 기관 리뷰 탭이 서버 검색 · 낮은순을 쓴�
 
     expect(router.currentRoute.value.query.page).toBe('2')
     expect(get).toHaveBeenCalledTimes(1)
-    expect(lastParams()).toEqual({ q: '기관', sort: 'rating_asc', page: 2, size: 20 })
+    expect(lastParams()).toEqual({ q: '기관', sort: 'rating_asc', page: 2, size: 8 })
 
     router.back()
     await flushPromises()
     await new Promise((resolve) => setTimeout(resolve))
     await flushPromises()
     expect(router.currentRoute.value.query.page).toBeUndefined()
-    expect(lastParams()).toEqual({ q: '기관', sort: 'rating_asc', page: 1, size: 20 })
+    expect(lastParams()).toEqual({ q: '기관', sort: 'rating_asc', page: 1, size: 8 })
     expect(wrapper.find('input').element.value).toBe('기관')
   })
 
