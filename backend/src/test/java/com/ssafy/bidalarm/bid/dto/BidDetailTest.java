@@ -250,4 +250,46 @@ class BidDetailTest {
     assertThat(d.attachments()).isNotNull().isEmpty();
     assertThat(d.collectedAt()).isNull();
   }
+
+  // ---- FR-BID-03.17 ----
+  @Test
+  void 공고일시가_있으면_noticedAt에_그대로_담긴다() {
+    // Given
+    BidNotice notice = withAwardCode(null);
+    ReflectionTestUtils.setField(notice, "noticedAt", dt("2026-12-05T14:00:00"));
+
+    // When
+    BidDetail d = BidDetail.from(notice, List.of(), null);
+
+    // Then
+    assertThat(d.noticedAt()).isEqualTo(dt("2026-12-05T14:00:00"));
+  }
+
+  @Test
+  void 공고일시가_null이면_noticedAt만_null이고_다른_칸은_그대로다() {
+    // Given
+    BidNotice notice = withAwardCode(null);
+    ReflectionTestUtils.setField(notice, "closeAt", dt("2026-12-10T10:00:00"));
+
+    // When
+    BidDetail d = BidDetail.from(notice, List.of(), null);
+
+    // Then
+    assertThat(d.noticedAt()).isNull();
+    assertThat(d.title()).isEqualTo("테스트 공고");
+    assertThat(d.closeAt()).isEqualTo(dt("2026-12-10T10:00:00"));
+  }
+
+  @Test
+  void withWatch를_거쳐도_noticedAt이_유지된다() {
+    // Given
+    BidNotice notice = withAwardCode(null);
+    ReflectionTestUtils.setField(notice, "noticedAt", dt("2026-12-05T14:00:00"));
+
+    // When
+    BidDetail d = BidDetail.from(notice, List.of(), null).withWatch(true, "m");
+
+    // Then
+    assertThat(d.noticedAt()).isEqualTo(dt("2026-12-05T14:00:00"));
+  }
 }

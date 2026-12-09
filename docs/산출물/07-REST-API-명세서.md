@@ -167,6 +167,7 @@
 | `budgetAmount` | number \| null | 배정예산(원). 원본 그대로 |
 | `closeAt` | string \| null | 입찰 마감. 마감이 비어 있으면 개찰일시로 채운 값 (FR-DATA-04) |
 | `openAt` | string \| null | 개찰일시 |
+| `noticedAt` | string \| null | 공고일. 최신 차수 기준, `+09:00`, 없으면 `null` (FR-BID-03.17) |
 | `contractMethod` | string \| null | 계약방법 |
 | `awardMethodName` | string \| null | 낙찰방법 |
 | `isNegotiation` | boolean | 협상에 의한 계약(낙찰방법 코드 `낙030005`)이면 `true` |
@@ -197,6 +198,7 @@
 | `steps[].changes[].type` | string | 바뀐 항목 (아래 표) |
 | `steps[].changes[].oldValue` | string \| null | 앞 값 |
 | `steps[].changes[].newValue` | string \| null | 뒤 값 |
+| `steps[].explanation` | object \| null | 이 차수의 변경 해설 `{ text, madeAt }`. 키는 항상 있고, `madeAt`은 `2026-12-09T12:00:00+09:00` 모양 (FR-AI-06.5) |
 | `collectedAt` | string \| null | 마지막 성공 수집 끝 시각. 없으면 `null` |
 
 | `type` | 뜻 | 앞 값 → 뒤 값 |
@@ -214,6 +216,7 @@
 - 비교하는 항목이 그대로인 정정 차수는 `changes: []`로 나온다.
 - 같은 이름인데 내용만 바뀐 첨부는 알 수 없어 변경으로 나오지 않는다.
 - 변경 계산이 실패한 공고는 06.5 재실행 전까지 「변화 없음」(`steps: []`)으로 나온다.
+- `explanation: null`은 「아직 만드는 중」과 「만들 수 없음」을 가르지 않는다. 해설이 없거나 읽기에 실패해도 나머지 응답은 그대로 나온다.
 - 기존 07 표(변경 내역 줄)와 같은 주소이며, 응답 모양은 이 절이 기준이다.
 
 ### AI 3줄 요약 `GET /api/bids/{bidNo}/summary` (AI-02.5)
