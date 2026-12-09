@@ -1,6 +1,6 @@
 # FR-BOARD-03.3 고치기에서 공고 바꾸기·빼기
 
-이슈 #1084 · PR (미정) (#1113 위에 쌓음) · 수용 기준 [BOARD.md 「FR-BOARD-03.3」](../../requirements/BOARD.md) · 커밋 Red 2204d674 / Green 511dabd0
+이슈 #1084 · PR #1115 (#1113 위에 쌓음) · 수용 기준 [BOARD.md 「FR-BOARD-03.3」](../../requirements/BOARD.md) · 커밋 Red 2204d674 / Green 511dabd0
 
 ## 빈틈 질문
 
