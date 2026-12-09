@@ -10,6 +10,7 @@ import BidDetailHeader from '@/components/BidDetailHeader.vue'
 import BidDetailInfo from '@/components/BidDetailInfo.vue'
 import BidDetailState from '@/components/BidDetailState.vue'
 import BidDetailSummary from '@/components/BidDetailSummary.vue'
+import BidAgencyCard from '@/components/biddetail/BidAgencyCard.vue'
 import BidAiSummary from '@/components/biddetail/BidAiSummary.vue'
 import BidChanges from '@/components/biddetail/BidChanges.vue'
 import BidDetailAnchors from '@/components/biddetail/BidDetailAnchors.vue'
@@ -154,6 +155,8 @@ function onMemoUnwatched() {
       @saved="onMemoSaved"
       @unwatched="onMemoUnwatched"
     />
+    <!-- FR-BID-03.16 (디자이너 검수 2차): 제목 아래 기관 요약 카드. 기관 코드가 없거나 못 받으면 없다 -->
+    <BidAgencyCard :agency-code="bid.demandAgencyCode" class="mt-4" />
     <BidDetailSummary :bid="bid" :now="now" class="mt-6" />
     <BidDetailAnchors :agency-code="bid.demandAgencyCode" class="mt-6" />
     <div id="bid-info">

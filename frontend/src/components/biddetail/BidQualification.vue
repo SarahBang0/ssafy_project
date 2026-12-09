@@ -100,6 +100,11 @@ const summary = computed(() => {
 const collectedText = computed(() => formatCollectedAt(result.value?.collectedAt))
 const explainNotice = computed(() => explain.value?.docNotice || explain.value?.notice || '')
 const hasAiRows = computed(() => rows.value.some((row) => row.ai))
+// FR-BID-03.16 (디자이너 검수 2차): 근거 쪽수는 서버(AI 설명)가 준 줄이 하나라도 있을 때만 「근거」 칸을 둔다.
+// 「확인 필요」 줄 오른쪽에는 회사 프로필로 가는 「프로필 채우기」 보조 버튼을 둔다 (그런 줄이 있을 때만 칸을 둔다).
+const hasPages = computed(() => rows.value.some((row) => row.pages?.length))
+const hasUnknown = computed(() => rows.value.some((row) => row.status === 'UNKNOWN'))
+const ROW_TONE = { MET: 'qualification__row--met', NOT_MET: 'qualification__row--not-met' }
 </script>
 
 <template>
@@ -148,6 +153,8 @@ const hasAiRows = computed(() => rows.value.some((row) => row.ai))
           <col />
           <col class="qualification__col-company" />
           <col class="qualification__col-status" />
+          <col v-if="hasPages" class="qualification__col-pages" />
+          <col v-if="hasUnknown" class="qualification__col-action" />
         </colgroup>
         <thead role="rowgroup">
           <tr role="row">
@@ -155,10 +162,18 @@ const hasAiRows = computed(() => rows.value.some((row) => row.ai))
             <th scope="col" role="columnheader">공고 조건</th>
             <th scope="col" role="columnheader">우리 회사</th>
             <th scope="col" role="columnheader">판정</th>
+            <th v-if="hasPages" scope="col" role="columnheader">근거</th>
+            <td v-if="hasUnknown" role="cell" aria-hidden="true"></td>
           </tr>
         </thead>
         <tbody role="rowgroup">
-          <tr v-for="row in rows" :key="row.key" role="row" class="qualification__row">
+          <tr
+            v-for="row in rows"
+            :key="row.key"
+            role="row"
+            class="qualification__row"
+            :class="ROW_TONE[row.status]"
+          >
             <th scope="row" role="rowheader" class="qualification__item">
               <span class="qualification__name">{{ row.name }}</span>
               <span class="qualification__source">{{ row.sourceLabel }}</span>
@@ -201,6 +216,18 @@ const hasAiRows = computed(() => rows.value.some((row) => row.ai))
                 <v-icon :icon="statusInfo(row.status).icon" size="12" aria-hidden="true" />
                 {{ statusInfo(row.status).label }}
               </UiChip>
+            </td>
+            <td v-if="hasPages" role="cell" class="qualification__pages ui-num">
+              {{ row.pages?.length ? row.pages.join(', ') : '-' }}
+            </td>
+            <td v-if="hasUnknown" role="cell" class="qualification__action">
+              <router-link
+                v-if="row.status === 'UNKNOWN'"
+                to="/company"
+                class="qualification__fill"
+                data-testid="qualification-fill"
+                >프로필 채우기</router-link
+              >
             </td>
           </tr>
         </tbody>
@@ -312,7 +339,7 @@ const hasAiRows = computed(() => rows.value.some((row) => row.ai))
   background: var(--warn-bg);
 }
 
-/* FR-BID-06.12: 줄 목록. 줄 배경 없이 판정 칩으로만 구분한다 */
+/* FR-BID-06.12: 줄 목록. FR-BID-03.16 (디자이너 검수 2차): 충족 줄은 연초록, 미충족 줄은 연노랑 바탕 */
 .qualification__table {
   width: 100%;
   border-collapse: collapse;
@@ -349,6 +376,47 @@ const hasAiRows = computed(() => rows.value.some((row) => row.ai))
 
 .qualification__col-status {
   width: 112px;
+}
+
+.qualification__col-pages {
+  width: 72px;
+}
+
+.qualification__col-action {
+  width: 140px;
+}
+
+.qualification__row--met {
+  background: var(--ok-bg);
+}
+
+.qualification__row--not-met {
+  background: var(--warn-bg);
+}
+
+.qualification__table .qualification__action {
+  text-align: right;
+}
+
+/* 흰 바탕 · 회색 테두리 보조 버튼 (시안 「버튼/프로필 채우기」) */
+.qualification__fill {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  color: var(--ink);
+  font-size: var(--fs-meta);
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.qualification__fill:hover,
+.qualification__fill:focus-visible {
+  border-color: var(--accent-strong);
 }
 
 .qualification__item {
@@ -442,7 +510,8 @@ const hasAiRows = computed(() => rows.value.some((row) => row.ai))
     grid-template-areas:
       'item status'
       'requirement requirement'
-      'company company';
+      'company company'
+      'pages action';
     grid-template-columns: minmax(0, 1fr) auto;
     column-gap: 12px;
     padding: 14px 0;
@@ -475,6 +544,26 @@ const hasAiRows = computed(() => rows.value.some((row) => row.ai))
 
   .qualification__company-label {
     display: inline;
+  }
+
+  /* 바탕색이 있는 줄과 없는 줄의 글자 시작선을 맞춘다 */
+  .qualification__row {
+    padding-inline: 10px;
+  }
+
+  .qualification__pages {
+    grid-area: pages;
+    margin-top: 4px;
+    color: var(--sub);
+  }
+
+  .qualification__pages::before {
+    content: '근거 ';
+  }
+
+  .qualification__table .qualification__action {
+    grid-area: action;
+    margin-top: 6px;
   }
 }
 </style>

@@ -24,10 +24,13 @@ function cell(wrapper, index) {
   }
 }
 
+// FR-BID-03.16 (디자이너 검수 2차): 3칸 × 2줄로 바뀌어 칸 번호만 옮겼다 (입찰 방식 · 기준 시각이 새로 들어옴)
 const AMOUNT = 0
 const BUDGET = 1
-const CLOSE = 2
-const OPEN = 3
+const METHOD = 2
+const CLOSE = 3
+const OPEN = 4
+const COLLECTED = 5
 
 // 실행 환경 시간대가 UTC여도 KST여도 같은 글자가 나와야 한다 (FR-BID-03 정한 것 18번)
 describe.each(['UTC', 'Asia/Seoul'])('실행 환경 시간대 %s', (tz) => {
@@ -50,10 +53,18 @@ describe.each(['UTC', 'Asia/Seoul'])('실행 환경 시간대 %s', (tz) => {
     expect(new Date('2026-12-03T00:00:00Z').getTimezoneOffset()).toBe(expectedOffset)
   })
 
-  it('[1] 칸 이름이 추정가격·배정예산·입찰마감·개찰일시 순서다', () => {
+  // FR-BID-03.16: 4칸 → 3칸 × 2줄(입찰 방식 · 기준 시각 추가) 지시로 칸 이름 목록이 바뀌었다
+  it('[1] 칸 이름이 추정가격·배정예산·입찰 방식 / 입찰마감·개찰일시·기준 시각 순서다', () => {
     const wrapper = mountSummary()
     const labels = wrapper.findAll('.bid-detail-summary__label').map((label) => label.text())
-    expect(labels).toEqual(['추정가격', '배정예산', '입찰마감', '개찰일시'])
+    expect(labels).toEqual([
+      '추정가격',
+      '배정예산',
+      '입찰 방식',
+      '입찰마감',
+      '개찰일시',
+      '기준 시각',
+    ])
   })
 
   it('[2] 샘플 금액은 「14억 181만원」·「15억 5,356만원」이다', () => {
@@ -160,4 +171,21 @@ describe.each(['UTC', 'Asia/Seoul'])('실행 환경 시간대 %s', (tz) => {
       expect(value.classes()).toContain('text-error')
     },
   )
+})
+
+// FR-BID-03.16 (디자이너 검수 2차, 시안 377:4893): 입찰 방식 · 기준 시각 칸
+describe('FR-BID-03.16 입찰 방식 · 기준 시각 칸', () => {
+  it('입찰 방식은 계약방법 그대로, 없으면 「-」', () => {
+    expect(cell(mountSummary({ contractMethod: '협상에 의한 계약' }), METHOD).value.text()).toBe(
+      '협상에 의한 계약',
+    )
+    expect(cell(mountSummary({ contractMethod: null }), METHOD).value.text()).toBe('-')
+  })
+
+  it('기준 시각은 「MM/DD HH:mm 수집 · 실시간 아님」(KST), 없으면 「-」', () => {
+    const wrapper = mountSummary({ collectedAt: '2026-12-04T09:00:00+09:00' })
+    expect(cell(wrapper, COLLECTED).label).toBe('기준 시각')
+    expect(cell(wrapper, COLLECTED).value.text()).toBe('12/04 09:00 수집 · 실시간 아님')
+    expect(cell(mountSummary({ collectedAt: null }), COLLECTED).value.text()).toBe('-')
+  })
 })
