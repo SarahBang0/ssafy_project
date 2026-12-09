@@ -19,3 +19,6 @@
 
 ## 영향
 - 바뀐 파일: `frontend/package.json` · `package-lock.json`, `frontend/src/main.js`, `frontend/src/styles/settings.scss` · `tokens.css`, `settings.spec.js`의 글꼴 기대값.
+
+## 상태
+- 확정 12/9 · 지은 공유 (김예진 12/09, 디자이너 3차 정리). Pretendard 유지, 피그마의 Noto Sans KR은 크기 · 굵기 참고용. 세부: `MYPAGE.md` FR-MYPAGE-01.16 1번.
