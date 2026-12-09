@@ -54,7 +54,8 @@
 
   <update id="update">
     UPDATE post
-    SET category = #{category}, title = #{title}, content = #{content}, updated_at = #{now}
+    SET category = #{category}, title = #{title}, content = #{content},
+        bid_no = #{bidNo, jdbcType=VARCHAR}, updated_at = #{now}
     WHERE id = #{postId} AND member_id = #{memberId}
   </update>
 
