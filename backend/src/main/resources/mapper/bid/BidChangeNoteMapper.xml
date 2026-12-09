@@ -11,4 +11,9 @@
     INSERT IGNORE INTO bid_change_note (bid_no, bid_ord, note_text, made_at)
     VALUES (#{bidNo}, #{bidOrd}, #{noteText}, #{madeAt})
   </insert>
+
+  <select id="findByBidNo" resultType="com.ssafy.bidalarm.bid.domain.BidChangeNoteRow">
+    SELECT bid_no AS bidNo, bid_ord AS bidOrd, note_text AS noteText, made_at AS madeAt
+    FROM bid_change_note WHERE bid_no = #{bidNo}
+  </select>
 </mapper>
