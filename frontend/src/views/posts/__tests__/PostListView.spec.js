@@ -1,3 +1,4 @@
+// FR-BOARD-02.7 (디자인 시안 v2): 커뮤니티 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { RouterView, createMemoryHistory, createRouter } from 'vue-router'
@@ -323,11 +324,11 @@ describe('FR-BOARD-02.6 빈 화면·오류 화면', () => {
   const button = (label) => wrapper.findAll('button, a').find((el) => el.text() === label)
   const empty = (overrides = {}) => body({ items: [], totalCount: 0, ...overrides })
 
-  it('(02.6)[1][2] 조건 없이 글이 없으면 「아직 글이 없어요」와 /posts/new로 가는 「첫 글 쓰기」가 보이고 건수는 「전체 0」이다', async () => {
+  it('(02.6)[1][2] 조건 없이 글이 없으면 「아직 글이 없습니다」와 /posts/new로 가는 「첫 글 쓰기」가 보이고 건수는 「전체 0」이다', async () => {
     get.mockResolvedValue(empty())
     await mountAt('/posts')
 
-    expect(text()).toContain('아직 글이 없어요')
+    expect(text()).toContain('아직 글이 없습니다')
     expect(text()).toContain('전체 0')
     expect(wrapper.find('li').exists()).toBe(false)
     expect(wrapper.find('.v-pagination').exists()).toBe(false)
@@ -336,13 +337,13 @@ describe('FR-BOARD-02.6 빈 화면·오류 화면', () => {
     expect(write.attributes('href')).toBe('/posts/new')
   })
 
-  it('(02.6)[3][4] 2쪽·분류·검색어에서 0건이면 「조건에 맞는 글이 없어요」, 「검색 초기화」는 조건을 모두 지우고 1쪽을 한 번 이동·다시 부른다', async () => {
+  it('(02.6)[3][4] 2쪽·분류·검색어에서 0건이면 「조건에 맞는 글이 없습니다」, 「검색 초기화」는 조건을 모두 지우고 1쪽을 한 번 이동·다시 부른다', async () => {
     get.mockResolvedValue(empty({ page: 2 }))
     await mountAt('/posts?category=QUESTION&keyword=abc&page=2')
 
-    expect(text()).toContain('조건에 맞는 글이 없어요')
+    expect(text()).toContain('조건에 맞는 글이 없습니다')
     expect(text()).toContain('검색 결과 0')
-    expect(text()).not.toContain('아직 글이 없어요')
+    expect(text()).not.toContain('아직 글이 없습니다')
     expect(input().element.value).toBe('abc')
 
     const push = vi.spyOn(router, 'push')
@@ -359,20 +360,20 @@ describe('FR-BOARD-02.6 빈 화면·오류 화면', () => {
     expect(wrapper.find('li').exists()).toBe(true)
   })
 
-  it('(02.6)[3] 분류만 있어도 0건이면 「조건에 맞는 글이 없어요」다', async () => {
+  it('(02.6)[3] 분류만 있어도 0건이면 「조건에 맞는 글이 없습니다」다', async () => {
     get.mockResolvedValue(empty())
     await mountAt('/posts?category=FREE')
 
-    expect(text()).toContain('조건에 맞는 글이 없어요')
+    expect(text()).toContain('조건에 맞는 글이 없습니다')
     expect(button('검색 초기화')).toBeTruthy()
   })
 
-  it('(02.6)[5][6] 쪽이 넘치면 「이 쪽에는 글이 없어요」, 쪽 줄 없음, 저절로 이동 없음. 「첫 쪽으로」는 page만 빼고 분류·검색어는 남긴다', async () => {
+  it('(02.6)[5][6] 쪽이 넘치면 「이 쪽에는 글이 없습니다」, 쪽 줄 없음, 저절로 이동 없음. 「첫 쪽으로」는 page만 빼고 분류·검색어는 남긴다', async () => {
     const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
     get.mockResolvedValue(body({ items: [], page: 9, totalCount: 45 }))
     await mountAt('/posts?category=FREE&keyword=abc&page=9')
 
-    expect(text()).toContain('이 쪽에는 글이 없어요')
+    expect(text()).toContain('이 쪽에는 글이 없습니다')
     expect(text()).toContain('검색 결과 45')
     expect(wrapper.find('.v-pagination').exists()).toBe(false)
     expect(get).toHaveBeenCalledTimes(1)
@@ -389,11 +390,11 @@ describe('FR-BOARD-02.6 빈 화면·오류 화면', () => {
     expect(scrollTo).toHaveBeenCalledWith({ top: 0 })
   })
 
-  it('(02.6)[7][9] 실패하면 「글 목록을 불러오지 못했어요」와 「다시 시도」가 보이고 건수·쪽 줄은 없고 검색창은 남는다', async () => {
+  it('(02.6)[7][9] 실패하면 「글 목록을 불러오지 못했습니다」와 「다시 시도」가 보이고 건수·쪽 줄은 없고 검색창은 남는다', async () => {
     get.mockRejectedValue(new Error('network'))
     await mountAt('/posts')
 
-    expect(text()).toContain('글 목록을 불러오지 못했어요')
+    expect(text()).toContain('글 목록을 불러오지 못했습니다')
     expect(button('다시 시도').attributes('disabled')).toBeUndefined()
     expect(wrapper.text()).not.toContain('전체')
     expect(wrapper.find('.v-pagination').exists()).toBe(false)
@@ -424,14 +425,14 @@ describe('FR-BOARD-02.6 빈 화면·오류 화면', () => {
 
     expect(get).toHaveBeenCalledTimes(2)
     expect(get).toHaveBeenLastCalledWith('/posts', { params: { page: 1, category: 'FREE' } })
-    expect(text()).toContain('글 목록을 불러오지 못했어요')
+    expect(text()).toContain('글 목록을 불러오지 못했습니다')
     expect(button('다시 시도').attributes('disabled')).toBeDefined()
     expect(wrapper.find('li').exists()).toBe(false)
 
     pending.resolve(body())
     await flushPromises()
 
-    expect(text()).not.toContain('글 목록을 불러오지 못했어요')
+    expect(text()).not.toContain('글 목록을 불러오지 못했습니다')
     expect(wrapper.findAll('li')).toHaveLength(2)
   })
 
@@ -448,7 +449,7 @@ describe('FR-BOARD-02.6 빈 화면·오류 화면', () => {
     pending.resolve(Promise.reject(new Error('500')))
     await flushPromises()
 
-    expect(text()).toContain('글 목록을 불러오지 못했어요')
+    expect(text()).toContain('글 목록을 불러오지 못했습니다')
     expect(button('다시 시도').attributes('disabled')).toBeUndefined()
   })
 

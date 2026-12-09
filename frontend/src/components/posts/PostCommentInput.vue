@@ -102,12 +102,12 @@ defineExpose({ focus })
 <style scoped>
 .post-comment-input {
   min-width: 0;
-  border: 1px solid #bdbdbd;
+  border: 1px solid var(--border);
   border-radius: 4px;
 }
 
 .post-comment-input:focus-within {
-  border-color: #212121;
+  border-color: var(--ink);
 }
 
 .post-comment-input__field {

@@ -77,11 +77,11 @@ const score = (value) => (value === null || value === undefined ? '-' : value.to
 }
 
 .review-summary__title {
-  font-size: 0.875rem;
+  font-size: var(--fs-small);
 }
 
 .review-summary__overall {
-  font-size: 2rem;
+  font-size: var(--fs-score);
 }
 
 .review-summary__bars {
@@ -94,7 +94,7 @@ const score = (value) => (value === null || value === undefined ? '-' : value.to
   align-items: center;
   gap: 8px;
   color: var(--sub);
-  font-size: 0.75rem;
+  font-size: var(--fs-chip);
   line-height: 2;
 }
 
@@ -120,7 +120,7 @@ const score = (value) => (value === null || value === undefined ? '-' : value.to
   margin: 12px 0 0;
   padding-top: 8px;
   border-top: 1px solid var(--line);
-  font-size: 0.8125rem;
+  font-size: var(--fs-meta);
 }
 
 .review-summary__items div {

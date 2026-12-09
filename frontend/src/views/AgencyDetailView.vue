@@ -222,7 +222,9 @@ const tabs = computed(() => [
 
 .agency-head__name {
   min-width: 0;
-  font-size: 1.5rem;
+  font-size: var(--fs-page-title);
+  font-weight: 700;
+  color: var(--ink);
   word-break: keep-all;
   overflow-wrap: anywhere;
 }

@@ -2,9 +2,12 @@
 // 커뮤니티 틀 (FR-BOARD-01.6, D-86): 경로 줄 + md 이상 왼쪽 LNB / md 미만 위쪽 탭. 안쪽 화면은 중첩 라우트(router-view)가 채운다.
 // 틀은 안쪽 화면의 제목(h1)·document.title을 정하지 않는다. 제목은 안쪽 화면이 CommunityTitle로 그린다.
 // FR-REVIEW-06 `/posts?tab=reviews`면 router-view 대신 기관 리뷰 탭을 그린다 (D-84 1번: 화면 안 「게시판 · 기관 리뷰」).
+// 디자인 시안 v2 D1 377:6835 (FR-BOARD-02.7): 위에 묶음 띠(SectionShell과 같은 모양), 본문은 --page-pad 안쪽에 LNB(--lnb-width) + 사이 --lnb-gap.
 import { computed, provide, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 import { useRoute, useRouter } from 'vue-router'
+
+import bandMascot from '@/assets/chaltteok/band-420.jpg'
 
 import CommunityTabs from '@/components/community/CommunityTabs.vue'
 import NavLink from '@/components/layout/NavLink.vue'
@@ -75,39 +78,45 @@ const crumbs = computed(() => {
 </script>
 
 <template>
-  <v-container class="py-8">
-    <v-row>
-      <v-col v-if="mdAndUp" cols="auto">
-        <div class="community-layout__side" style="width: 200px">
-          <SideNav title="커뮤니티" :groups="groups">
-            <template #footer>
-              <v-btn
-                v-if="showsWriteButton(route.name) && !reviewTab"
-                to="/posts/new"
-                block
-                color="grey-darken-4"
-                prepend-icon="mdi-pencil"
-                class="mt-4"
-              >
-                글쓰기
-              </v-btn>
-              <div class="community-layout__guide text-caption text-grey-darken-1 mt-4 pa-3">
-                <p class="text-body-2 font-weight-bold text-grey-darken-4 mb-1">이용 안내</p>
-                <template v-if="reviewTab">
-                  <p>리뷰에는 회사명이 보입니다</p>
-                  <p>리뷰는 기관마다 1개입니다</p>
-                </template>
-                <p v-else>글에는 회사명이 보여요</p>
-              </div>
-            </template>
-          </SideNav>
-        </div>
-      </v-col>
+  <div class="community-layout">
+    <div class="community-layout__band">
+      <div class="community-layout__band-text">
+        <p class="community-layout__band-title">커뮤니티</p>
+        <p class="community-layout__band-desc">공공입찰 경험을 나누고 기관 리뷰를 확인합니다</p>
+      </div>
+      <img :src="bandMascot" alt="" class="community-layout__mascot" />
+    </div>
 
-      <v-col class="community-layout__main">
+    <div class="community-layout__body" :class="{ 'community-layout__body--side': mdAndUp }">
+      <div v-if="mdAndUp" class="community-layout__side flex-0-0">
+        <SideNav title="커뮤니티" :groups="groups">
+          <template #footer>
+            <v-btn
+              v-if="showsWriteButton(route.name) && !reviewTab"
+              to="/posts/new"
+              block
+              color="grey-darken-4"
+              prepend-icon="mdi-pencil"
+              class="community-layout__write mt-4"
+            >
+              글쓰기
+            </v-btn>
+            <div class="community-layout__guide mt-4">
+              <p class="community-layout__guide-title">이용 안내</p>
+              <template v-if="reviewTab">
+                <p>리뷰에는 회사명이 보입니다</p>
+                <p>리뷰는 기관마다 1개입니다</p>
+              </template>
+              <p v-else>글에는 회사명이 보입니다</p>
+            </div>
+          </template>
+        </SideNav>
+      </div>
+
+      <div class="community-layout__main">
         <CommunityTabs v-if="!mdAndUp" :chips="items" :review="reviewTab" />
 
-        <nav v-if="!reviewTab" aria-label="경로" class="text-caption text-grey-darken-1 mb-2">
+        <nav v-if="!reviewTab" aria-label="경로" class="community-layout__crumbs mb-2">
           <template v-for="(crumb, index) in crumbs" :key="index">
             <span v-if="index > 0" class="mx-1" aria-hidden="true">&gt;</span>
             <NavLink v-if="crumb.to" :to="crumb.to" class="community-layout__crumb">
@@ -119,22 +128,113 @@ const crumbs = computed(() => {
 
         <ReviewTabView v-if="reviewTab" />
         <router-view v-else />
-      </v-col>
-    </v-row>
-  </v-container>
+      </div>
+    </div>
+  </div>
 </template>
 
 <style scoped>
-.community-layout__main {
+/* 띠: SectionShell(.section-shell__band)과 같은 모양 */
+.community-layout__band {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: var(--band-h);
+  padding: 20px var(--page-pad);
+  overflow: hidden;
+  background:
+    radial-gradient(
+      60% 160% at 0% 0%,
+      var(--band-glow) 0%,
+      var(--band-glow-mid) 60%,
+      var(--band-glow-end) 100%
+    ),
+    var(--band-bg);
+}
+
+.community-layout__band-text {
+  position: relative;
+  z-index: 1;
   min-width: 0;
+}
+
+.community-layout__band-title {
+  font-size: var(--fs-band-title);
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.community-layout__band-desc {
+  margin-top: 5px;
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  color: var(--sub);
+}
+
+.community-layout__mascot {
+  position: absolute;
+  top: calc(var(--band-mascot) * -0.123);
+  right: calc(var(--page-pad) - var(--band-mascot) * 0.224);
+  width: var(--band-mascot);
+  height: var(--band-mascot);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.community-layout__body {
+  padding: 24px var(--page-pad) 48px;
+}
+
+.community-layout__body--side {
+  display: flex;
+  gap: var(--lnb-gap);
+  padding-top: var(--section-top);
+  padding-bottom: 64px;
+}
+
+.community-layout__side {
+  width: var(--lnb-width);
+}
+
+.community-layout__main {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.community-layout__crumbs {
+  font-size: var(--fs-meta);
+  color: var(--mute);
 }
 
 .community-layout__crumb {
   color: inherit;
 }
 
+.community-layout__write {
+  height: var(--ctl-h) !important;
+  font-size: var(--fs-body);
+}
+
 .community-layout__guide {
-  border: 1px solid #e0e0e0;
-  border-radius: 4px;
+  padding: 17px;
+  font-size: var(--fs-meta);
+  line-height: 1.8;
+  color: var(--sub);
+  background: var(--white);
+  border: 1px solid var(--line);
+}
+
+.community-layout__guide-title {
+  margin-bottom: 6px;
+  font-size: var(--fs-small);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+@media (max-width: 959.98px) {
+  .community-layout__mascot {
+    display: none;
+  }
 }
 </style>

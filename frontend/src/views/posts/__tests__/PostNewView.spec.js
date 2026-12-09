@@ -1,3 +1,4 @@
+// FR-BOARD-02.7 (디자인 시안 v2): 커뮤니티 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { RouterView, createMemoryHistory, createRouter } from 'vue-router'
@@ -97,9 +98,9 @@ describe('FR-BOARD-01.9 글쓰기 화면', () => {
 
     expect(wrapper.findAll('h1').map((h) => h.text())).toEqual(['글쓰기'])
     expect(wrapper.findAll('label').map((l) => l.text())).toEqual(['* 분류', '* 제목', '* 내용'])
-    expect(wrapper.find('#post-title').attributes('placeholder')).toBe('제목을 입력해 주세요')
+    expect(wrapper.find('#post-title').attributes('placeholder')).toBe('제목을 입력해 주십시오')
     expect(wrapper.find('#post-content').element.tagName).toBe('TEXTAREA')
-    expect(wrapper.find('#post-content').attributes('placeholder')).toBe('내용을 입력해 주세요')
+    expect(wrapper.find('#post-content').attributes('placeholder')).toBe('내용을 입력해 주십시오')
     expect(wrapper.find('#post-category').attributes('placeholder')).toBe('분류를 선택해 주십시오')
     const select = wrapper.findComponent({ name: 'VSelect' })
     expect(select.props('items').map((item) => item.value)).toEqual([
@@ -114,7 +115,7 @@ describe('FR-BOARD-01.9 글쓰기 화면', () => {
       '입찰 후기',
       '자유',
     ])
-    expect(wrapper.text()).toContain('글에는 회사명이 함께 보여요.')
+    expect(wrapper.text()).toContain('글에는 회사명이 함께 보입니다.')
     expect(wrapper.find('#post-content').attributes('maxlength')).toBeUndefined()
     expect(wrapper.find('.v-counter').exists()).toBe(false)
     expect(text('[data-testid="post-content-count"]')).toBe('0 / 2,000')
@@ -138,8 +139,8 @@ describe('FR-BOARD-01.9 글쓰기 화면', () => {
     await submit()
     expect(post).not.toHaveBeenCalled()
     expect(errorText('post-category')).toBe('분류를 선택해 주십시오')
-    expect(errorText('post-title')).toBe('제목은 1~100자로 입력해 주세요')
-    expect(errorText('post-content')).toBe('내용을 입력해 주세요')
+    expect(errorText('post-title')).toBe('제목은 1~100자로 입력해 주십시오')
+    expect(errorText('post-content')).toBe('내용을 입력해 주십시오')
     expect(wrapper.find('#post-category-error').classes()).toContain('text-error')
     expect(document.activeElement.id).toBe('post-category')
 
@@ -151,8 +152,8 @@ describe('FR-BOARD-01.9 글쓰기 화면', () => {
     await type('post-title', '\u3000 ') // 공백뿐 (input은 줄바꿈을 받지 않으므로 한 줄 검사는 utils가 본다)
     await type('post-content', '가'.repeat(2001))
     await submit()
-    expect(errorText('post-title')).toBe('제목은 1~100자로 입력해 주세요')
-    expect(errorText('post-content')).toBe('내용은 2,000자까지 쓸 수 있어요')
+    expect(errorText('post-title')).toBe('제목은 1~100자로 입력해 주십시오')
+    expect(errorText('post-content')).toBe('내용은 2,000자까지 쓸 수 있습니다')
     expect(document.activeElement.id).toBe('post-title')
 
     await type('post-title', '제목')
@@ -213,14 +214,14 @@ describe('FR-BOARD-01.9 글쓰기 화면', () => {
     expect(router.currentRoute.value.path).toBe('/posts')
   })
 
-  it('[7] 5xx·네트워크 실패는 입력이 남고 버튼이 풀리며 폼 위에 「잠시 후 다시 시도해 주세요」가 보인다', async () => {
+  it('[7] 5xx·네트워크 실패는 입력이 남고 버튼이 풀리며 폼 위에 「잠시 후 다시 시도해 주십시오」가 보인다', async () => {
     post.mockRejectedValueOnce(apiError(500, 'INTERNAL_ERROR'))
     await mountPage()
     await fill({ title: '남을 제목', content: '남을 본문' })
 
     await submit()
 
-    expect(wrapper.find('[role="alert"]').text()).toBe('잠시 후 다시 시도해 주세요')
+    expect(wrapper.find('[role="alert"]').text()).toBe('잠시 후 다시 시도해 주십시오')
     expect(wrapper.find('#post-title').element.value).toBe('남을 제목')
     expect(wrapper.find('#post-content').element.value).toBe('남을 본문')
     expect(submitButton().attributes('disabled')).toBeUndefined()
@@ -229,7 +230,7 @@ describe('FR-BOARD-01.9 글쓰기 화면', () => {
     // 다시 눌러 네트워크 오류가 나도 같은 문구고, 성공하면 이동한다
     post.mockRejectedValueOnce(apiError(undefined, 'NETWORK_ERROR'))
     await submit()
-    expect(wrapper.find('[role="alert"]').text()).toBe('잠시 후 다시 시도해 주세요')
+    expect(wrapper.find('[role="alert"]').text()).toBe('잠시 후 다시 시도해 주십시오')
     await submit()
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/posts/31'))
   })
@@ -246,11 +247,11 @@ describe('FR-BOARD-01.9 글쓰기 화면', () => {
 
     post.mockRejectedValueOnce(apiError(400, 'INVALID_INPUT', '제목은 한 줄로 입력해 주세요'))
     await submit()
-    expect(errorText('post-title')).toBe('제목은 한 줄로 입력해 주세요')
+    expect(errorText('post-title')).toBe('제목은 한 줄로 입력해 주십시오')
 
     post.mockRejectedValueOnce(apiError(400, 'INVALID_INPUT', '내용은 2,000자까지 쓸 수 있어요'))
     await submit()
-    expect(errorText('post-content')).toBe('내용은 2,000자까지 쓸 수 있어요')
+    expect(errorText('post-content')).toBe('내용은 2,000자까지 쓸 수 있습니다')
 
     post.mockRejectedValueOnce(apiError(400, 'INVALID_INPUT', '맞는 칸이 없는 문구'))
     await submit()

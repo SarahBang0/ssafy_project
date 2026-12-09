@@ -1,3 +1,4 @@
+// FR-BOARD-02.7 (디자인 시안 v2): 커뮤니티 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { RouterView, createMemoryHistory, createRouter } from 'vue-router'
@@ -86,7 +87,7 @@ describe('FR-BOARD-01.7 글 보기 화면', () => {
 
     expect(get).toHaveBeenCalledTimes(1)
     expect(get).toHaveBeenCalledWith('/posts/7')
-    expect(wrapper.find('[role="status"]').text()).toBe('글을 불러오는 중이에요')
+    expect(wrapper.find('[role="status"]').text()).toBe('글을 불러오는 중입니다')
     expect(wrapper.find('article').exists()).toBe(false)
 
     pending.resolve(post())
@@ -189,12 +190,12 @@ describe('FR-BOARD-01.7 글 보기 화면', () => {
     expect(router.currentRoute.value.fullPath).toBe('/posts')
   })
 
-  it('[6][9] 404와 400(/posts/0 포함)이면 「글을 찾을 수 없어요」와 /posts로 가는 「목록」 버튼이다', async () => {
+  it('[6][9] 404와 400(/posts/0 포함)이면 「글을 찾을 수 없습니다」와 /posts로 가는 「목록」 버튼이다', async () => {
     get.mockRejectedValue(apiError(404, 'POST_NOT_FOUND'))
     await mountAt('/posts/0')
 
     expect(get).toHaveBeenCalledWith('/posts/0')
-    expect(wrapper.text()).toContain('글을 찾을 수 없어요')
+    expect(wrapper.text()).toContain('글을 찾을 수 없습니다')
     expect(wrapper.text()).not.toContain('불러오지 못했어요')
     expect(button('목록').attributes('href')).toBe('/posts')
     expect(button('다시 시도')).toBeUndefined()
@@ -202,22 +203,22 @@ describe('FR-BOARD-01.7 글 보기 화면', () => {
 
     get.mockRejectedValue(apiError(400, 'INVALID_INPUT'))
     await mountAt('/posts/99999999999999999999')
-    expect(wrapper.text()).toContain('글을 찾을 수 없어요')
+    expect(wrapper.text()).toContain('글을 찾을 수 없습니다')
   })
 
-  it('[7] 5xx·네트워크 실패면 「글을 불러오지 못했어요」와 「다시 시도」이고, 누르면 다시 요청해 글을 보인다', async () => {
+  it('[7] 5xx·네트워크 실패면 「글을 불러오지 못했습니다」와 「다시 시도」이고, 누르면 다시 요청해 글을 보인다', async () => {
     get.mockRejectedValueOnce(apiError(500, 'INTERNAL_ERROR'))
     await mountAt('/posts/7')
 
-    expect(wrapper.find('[role="alert"]').text()).toBe('글을 불러오지 못했어요')
-    expect(wrapper.text()).not.toContain('글을 찾을 수 없어요')
+    expect(wrapper.find('[role="alert"]').text()).toBe('글을 불러오지 못했습니다')
+    expect(wrapper.text()).not.toContain('글을 찾을 수 없습니다')
     expect(get).toHaveBeenCalledTimes(1)
 
     get.mockRejectedValueOnce(new ApiError({ code: 'NETWORK_ERROR', message: '끊김' }))
     await button('다시 시도').trigger('click')
     await flushPromises()
     expect(get).toHaveBeenCalledTimes(2)
-    expect(wrapper.find('[role="alert"]').text()).toBe('글을 불러오지 못했어요')
+    expect(wrapper.find('[role="alert"]').text()).toBe('글을 불러오지 못했습니다')
 
     await button('다시 시도').trigger('click')
     await flushPromises()

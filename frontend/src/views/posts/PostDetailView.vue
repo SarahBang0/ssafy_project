@@ -23,8 +23,8 @@ import { POST_CATEGORIES } from '@/utils/postCategories'
 
 const WITHDRAWN_NAME = '탈퇴한 회원'
 const NOT_FOUND_STATUSES = [404, 400] // 400(아주 큰 번호 등)도 못 찾음과 같은 화면이다
-const DELETE_FORBIDDEN_TEXT = '내가 쓴 글만 지울 수 있어요'
-const DELETE_FAILED_TEXT = '지우지 못했어요. 잠시 후 다시 시도해 주세요'
+const DELETE_FORBIDDEN_TEXT = '내가 쓴 글만 지울 수 있습니다'
+const DELETE_FAILED_TEXT = '지우지 못했습니다. 잠시 후 다시 시도해 주십시오'
 
 const route = useRoute()
 const router = useRouter()
@@ -163,7 +163,7 @@ function goList() {
 
     <template v-if="phase === 'loading'">
       <div role="status">
-        <span class="d-sr-only">글을 불러오는 중이에요</span>
+        <span class="d-sr-only">글을 불러오는 중입니다</span>
       </div>
       <div class="post-detail-view__frame" aria-hidden="true">
         <v-skeleton-loader boilerplate type="heading" color="transparent" class="py-4" />
@@ -174,39 +174,43 @@ function goList() {
 
     <article v-else-if="phase === 'ready'">
       <div class="post-detail-view__frame">
-        <h2 class="post-detail-view__title bg-grey-lighten-4 text-h6 font-weight-bold px-4 py-4">
-          <span v-if="categoryLabel" class="text-grey-darken-1">[{{ categoryLabel }}]</span>
-          {{ post.title }}
-        </h2>
-        <!-- FR-FOLLOW-01 회사명 → 회사 화면, 줄 오른쪽에 팔로우 (와이어프레임 D2) -->
-        <div class="post-detail-view__meta-row d-flex flex-wrap align-center ga-2">
-          <p class="post-detail-view__meta text-body-2 text-grey-darken-1 px-4 py-3">
-            <span>작성</span>
-            <span class="font-weight-bold text-grey-darken-4 ml-2">
-              <CompanyLink v-if="!post.author.withdrawn" :author="post.author" />
-              <template v-else>{{ authorName }}</template>
-            </span>
-            <span class="mx-3" aria-hidden="true">|</span>
-            <span>작성일</span>
-            <time :datetime="post.createdAt" class="ml-2">{{
-              formatExactTime(post.createdAt)
-            }}</time>
-            <template v-if="edited">
+        <!-- 디자인 시안 v2 D2 (FR-BOARD-02.7): 회색 머리 안에 분류 · 제목 · 글쓴이 줄 -->
+        <div class="post-detail-view__head">
+          <h2 class="post-detail-view__title">
+            <span v-if="categoryLabel" class="post-detail-view__category"
+              >[{{ categoryLabel }}]</span
+            >
+            {{ post.title }}
+          </h2>
+          <!-- FR-FOLLOW-01 회사명 → 회사 화면, 줄 오른쪽에 팔로우 (와이어프레임 D2) -->
+          <div class="post-detail-view__meta-row d-flex flex-wrap align-center ga-2">
+            <p class="post-detail-view__meta">
+              <span>작성</span>
+              <span class="post-detail-view__author ml-2">
+                <CompanyLink v-if="!post.author.withdrawn" :author="post.author" />
+                <template v-else>{{ authorName }}</template>
+              </span>
               <span class="mx-3" aria-hidden="true">|</span>
-              <span>수정됨</span>
-            </template>
-          </p>
-          <FollowButton
-            v-if="!post.author.withdrawn && post.author.companyId && authorFollowing !== null"
-            class="ml-auto mr-3"
-            :company-id="post.author.companyId"
-            :company-name="post.author.companyName"
-            :following="authorFollowing"
-            small
-          />
+              <span>작성일</span>
+              <time :datetime="post.createdAt" class="ml-2">{{
+                formatExactTime(post.createdAt)
+              }}</time>
+              <template v-if="edited">
+                <span class="mx-3" aria-hidden="true">|</span>
+                <span>수정됨</span>
+              </template>
+            </p>
+            <FollowButton
+              v-if="!post.author.withdrawn && post.author.companyId && authorFollowing !== null"
+              :company-id="post.author.companyId"
+              :company-name="post.author.companyName"
+              :following="authorFollowing"
+              small
+            />
+          </div>
         </div>
         <!-- white-space: pre-wrap 안이라 조각 사이에 줄바꿈·들여쓰기를 두지 않는다 -->
-        <div class="post-detail-view__content text-body-1 px-4 py-6">
+        <div class="post-detail-view__content">
           <template v-for="(part, index) in contentParts" :key="index"
             ><a
               v-if="part.type === 'link'"
@@ -235,7 +239,7 @@ function goList() {
         v-if="post.mine"
         v-model="confirmingDelete"
         title="글 삭제"
-        message="지우면 되돌릴 수 없어요. 댓글도 함께 지워져요"
+        message="지우면 되돌릴 수 없습니다. 댓글도 함께 지워집니다"
         confirm-text="삭제"
         :busy="deleting"
         :error="deleteError"
@@ -245,14 +249,14 @@ function goList() {
     </article>
 
     <div v-else-if="phase === 'not-found'" class="text-center py-12">
-      <p class="text-h6 mb-6">글을 찾을 수 없어요</p>
+      <p class="post-detail-view__state mb-6">글을 찾을 수 없습니다</p>
       <!-- exact: /posts는 커뮤니티 틀의 빈 경로 자식이라, 없으면 /posts/0에서도 「지금 화면」(aria-current)으로 잡힌다 -->
       <v-btn to="/posts" exact color="grey-darken-4">목록</v-btn>
     </div>
 
     <div v-else class="text-center py-12">
       <div role="alert">
-        <p class="text-h6 mb-6">글을 불러오지 못했어요</p>
+        <p class="post-detail-view__state mb-6">글을 불러오지 못했습니다</p>
       </div>
       <v-btn color="grey-darken-4" :disabled="retrying" :loading="retrying" @click="retry">
         다시 시도
@@ -267,23 +271,58 @@ function goList() {
 }
 
 .post-detail-view__frame {
-  border-top: 2px solid #212121;
-  border-bottom: 1px solid #eeeeee;
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--line);
+}
+
+.post-detail-view__head {
+  padding: 20px 20px 16px;
+  background: var(--bg);
 }
 
 .post-detail-view__title {
   min-width: 0;
+  font-size: var(--fs-row-title);
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--ink);
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
 
+.post-detail-view__category {
+  margin-right: 4px;
+  font-size: var(--fs-meta);
+  font-weight: 400;
+  color: var(--sub);
+}
+
 .post-detail-view__meta-row {
-  border-bottom: 1px solid #eeeeee;
+  margin-top: 10px;
+}
+
+.post-detail-view__meta {
+  font-size: var(--fs-meta);
+  color: var(--sub);
+}
+
+.post-detail-view__author {
+  font-weight: 700;
+  color: var(--ink);
 }
 
 .post-detail-view__content {
   min-width: 0;
+  padding: 24px 20px;
+  font-size: var(--fs-body);
+  line-height: 1.75;
+  color: var(--ink);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+
+.post-detail-view__state {
+  font-size: var(--fs-section);
+  font-weight: 700;
 }
 </style>

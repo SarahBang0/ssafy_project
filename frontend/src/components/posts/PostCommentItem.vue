@@ -32,7 +32,7 @@ const edited = computed(
 <template>
   <div
     class="post-comment-item text-body-2 pr-5 py-4"
-    :class="{ 'post-comment-item--reply bg-grey-lighten-4': reply }"
+    :class="{ 'post-comment-item--reply': reply }"
   >
     <span v-if="reply" class="post-comment-item__arrow text-grey-darken-1" aria-hidden="true">
       ㄴ
@@ -112,13 +112,15 @@ const edited = computed(
 <style scoped>
 .post-comment-item {
   position: relative;
+  font-size: var(--fs-small) !important;
   min-width: 0;
   padding-left: 20px;
-  border-bottom: 1px solid #eeeeee;
+  border-bottom: 1px solid var(--line);
 }
 
 .post-comment-item--reply {
   padding-left: 65px;
+  background: var(--bg);
 }
 
 .post-comment-item__arrow {

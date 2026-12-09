@@ -9,7 +9,7 @@ defineProps({
 <template>
   <div v-if="error" role="alert" class="mt-2">
     <template v-if="error === 'gone'">
-      <p class="text-body-2 mb-2">이 글은 지워졌어요</p>
+      <p class="text-body-2 mb-2">이 글은 지워졌습니다</p>
       <v-btn to="/posts" exact color="grey-darken-4" size="small">목록으로</v-btn>
     </template>
     <p v-else class="text-body-2 text-error mb-0">{{ failedText }}</p>

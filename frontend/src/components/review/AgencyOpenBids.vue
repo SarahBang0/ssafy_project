@@ -108,4 +108,9 @@ async function toggle(bid) {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* 디자인 시안 v2 D5 (FR-BOARD-02.7): 찜 하트는 청록 */
+.agency-bids__heart {
+  color: var(--accent-strong);
+}
 </style>

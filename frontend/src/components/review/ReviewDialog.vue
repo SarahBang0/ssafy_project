@@ -149,7 +149,7 @@ function switchToEdit() {
   border-radius: var(--radius-sm);
   background: var(--bg2);
   color: var(--sub);
-  font-size: 0.8125rem;
+  font-size: var(--fs-meta);
 }
 
 .review-dialog__text {
@@ -157,7 +157,7 @@ function switchToEdit() {
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
   resize: vertical;
 }
 

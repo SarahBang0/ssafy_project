@@ -142,25 +142,24 @@ async function goPage(next) {
   <div>
     <CommunityTitle title="게시판" />
 
-    <div class="d-flex align-center ga-3 mb-4">
-      <div class="post-list-view__search">
-        <SearchBox
-          v-model="keyword"
-          placeholder="제목·내용 검색"
-          aria-label="게시판 검색"
-          @search="onSearch"
-        />
-      </div>
-      <p v-if="ready" class="post-list-view__count text-body-2 text-no-wrap ml-auto">
-        <span class="font-weight-bold">{{ hasCondition ? '검색 결과' : '전체' }}</span>
-        {{ totalCount.toLocaleString('ko-KR') }}
-      </p>
+    <!-- 디자인 시안 v2 D1 (FR-BOARD-02.7): 검색은 흰 상자 안 한 줄, 그 아래 건수 줄 -->
+    <div class="post-list-view__search-card ui-card ui-card--lg mb-6">
+      <SearchBox
+        v-model="keyword"
+        placeholder="제목·내용 검색"
+        aria-label="게시판 검색"
+        @search="onSearch"
+      />
     </div>
+    <p v-if="ready" class="post-list-view__count text-no-wrap mb-3">
+      {{ hasCondition ? '검색 결과' : '전체' }}
+      <span class="font-weight-bold">{{ totalCount.toLocaleString('ko-KR') }}</span>
+    </p>
 
     <div class="post-list-view__list">
       <template v-if="view === 'loading'">
         <div role="status">
-          <span class="d-sr-only">글 목록을 불러오는 중이에요</span>
+          <span class="d-sr-only">글 목록을 불러오는 중입니다</span>
         </div>
         <div aria-hidden="true">
           <v-skeleton-loader
@@ -175,7 +174,7 @@ async function goPage(next) {
 
       <RetryNotice
         v-else-if="view === 'error'"
-        message="글 목록을 불러오지 못했어요"
+        message="글 목록을 불러오지 못했습니다"
         :retrying="retrying"
         @retry="onRetry"
       />
@@ -183,7 +182,7 @@ async function goPage(next) {
       <ul v-else-if="view === 'rows'" class="post-list-view__rows">
         <li v-for="item in items" :key="item.postId" class="post-list-view__row">
           <router-link :to="`/posts/${item.postId}`" class="post-list-view__link">
-            <span class="d-flex align-center ga-2">
+            <span class="post-list-view__category">
               <v-chip
                 v-if="categoryLabel(item.category)"
                 size="small"
@@ -194,25 +193,29 @@ async function goPage(next) {
               >
                 {{ categoryLabel(item.category) }}
               </v-chip>
-              <span class="post-list-view__title text-body-1 font-weight-bold text-truncate">
-                {{ item.title }}
-              </span>
-              <!-- FR-BOARD-04.14 댓글 수: 0이면 숨기고, 제목이 길면 제목이 줄고 수는 남는다 -->
-              <span
-                v-if="item.commentCount > 0"
-                class="post-list-view__comment-count flex-0-0 text-body-2 font-weight-bold"
-                data-testid="post-comment-count"
-              >
-                <span class="d-sr-only">댓글 </span>[{{ item.commentCount }}]
-              </span>
             </span>
-            <span class="d-block text-body-2 mt-1">
-              <span class="font-weight-bold">{{ authorName(item.author) }}</span>
-              <span class="text-grey-darken-1">
-                ·
-                <time :datetime="item.createdAt" :title="formatExactTime(item.createdAt)">
-                  {{ formatRelativeTime(item.createdAt, now) }}
-                </time>
+            <span class="post-list-view__body">
+              <span class="d-flex align-center ga-2">
+                <span class="post-list-view__title text-truncate">
+                  {{ item.title }}
+                </span>
+                <!-- FR-BOARD-04.14 댓글 수: 0이면 숨기고, 제목이 길면 제목이 줄고 수는 남는다 -->
+                <span
+                  v-if="item.commentCount > 0"
+                  class="post-list-view__comment-count flex-0-0"
+                  data-testid="post-comment-count"
+                >
+                  <span class="d-sr-only">댓글 </span>[{{ item.commentCount }}]
+                </span>
+              </span>
+              <span class="post-list-view__meta d-block mt-1">
+                <span class="post-list-view__author">{{ authorName(item.author) }}</span>
+                <span>
+                  ·
+                  <time :datetime="item.createdAt" :title="formatExactTime(item.createdAt)">
+                    {{ formatRelativeTime(item.createdAt, now) }}
+                  </time>
+                </span>
               </span>
             </span>
           </router-link>
@@ -220,17 +223,17 @@ async function goPage(next) {
       </ul>
 
       <div v-else-if="view === 'past-end'" class="text-center py-8">
-        <p class="text-body-1 mb-4">이 쪽에는 글이 없어요</p>
+        <p class="text-body-1 mb-4">이 쪽에는 글이 없습니다</p>
         <v-btn color="grey-darken-4" @click="goPage(1)">첫 쪽으로</v-btn>
       </div>
 
       <div v-else-if="view === 'no-match'" class="text-center py-8">
-        <p class="text-body-1 mb-4">조건에 맞는 글이 없어요</p>
+        <p class="text-body-1 mb-4">조건에 맞는 글이 없습니다</p>
         <v-btn color="grey-darken-4" @click="resetSearch">검색 초기화</v-btn>
       </div>
 
       <div v-else class="text-center py-8">
-        <p class="text-body-1 mb-4">아직 글이 없어요</p>
+        <p class="text-body-1 mb-4">아직 글이 없습니다</p>
         <v-btn color="grey-darken-4" to="/posts/new">첫 글 쓰기</v-btn>
       </div>
     </div>
@@ -242,14 +245,21 @@ async function goPage(next) {
 </template>
 
 <style scoped>
-.post-list-view__search {
-  flex: 1 1 0;
-  min-width: 0;
-  max-width: 360px;
+.post-list-view__search-card {
+  padding: 15px;
+}
+
+.post-list-view__count {
+  font-size: var(--fs-small);
+  color: var(--sub);
+}
+
+.post-list-view__count .font-weight-bold {
+  color: var(--ink);
 }
 
 .post-list-view__list {
-  border-top: 2px solid #212121;
+  border-top: 2px solid var(--ink);
 }
 
 .post-list-view__rows {
@@ -259,22 +269,51 @@ async function goPage(next) {
 }
 
 .post-list-view__row {
-  border-bottom: 1px solid #eeeeee;
+  border-bottom: 1px solid var(--line);
 }
 
+/* 왼쪽 분류 칸(시안 108) + 제목 · 글쓴이 줄 */
 .post-list-view__link {
-  display: block;
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr);
+  align-items: center;
   min-width: 0;
-  padding: 16px 8px;
+  padding: 18px 8px;
   color: inherit;
   text-decoration: none;
 }
 
-.post-list-view__title {
+.post-list-view__body {
   min-width: 0;
 }
 
+.post-list-view__title {
+  min-width: 0;
+  font-size: var(--fs-card-title);
+  font-weight: 700;
+  color: var(--ink);
+}
+
 .post-list-view__comment-count {
-  color: #666666;
+  font-size: var(--fs-small);
+  color: var(--mute);
+}
+
+.post-list-view__meta {
+  font-size: var(--fs-meta);
+  color: var(--mute);
+}
+
+.post-list-view__author {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* 360: 분류 칸은 제목 위로 */
+@media (max-width: 599.98px) {
+  .post-list-view__link {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
 }
 </style>
