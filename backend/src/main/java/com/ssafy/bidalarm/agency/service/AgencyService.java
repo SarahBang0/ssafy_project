@@ -58,6 +58,7 @@ public class AgencyService {
         agencyReviewService.summaryByCode(code),
         open,
         recent,
+        0,
         collectLogMapper.findLastBidSuccessEnd().orElse(null));
   }
 

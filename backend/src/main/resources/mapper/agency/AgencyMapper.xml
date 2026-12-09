@@ -68,4 +68,8 @@
     ORDER BY (f.noticed_at IS NULL) ASC, f.noticed_at DESC, bn.bid_no ASC
     LIMIT #{limit}
   </select>
+
+  <select id="countRecentYearBids" resultType="long">
+    SELECT 0
+  </select>
 </mapper>
