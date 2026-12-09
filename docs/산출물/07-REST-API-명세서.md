@@ -216,6 +216,25 @@
 - 변경 계산이 실패한 공고는 06.5 재실행 전까지 「변화 없음」(`steps: []`)으로 나온다.
 - 기존 07 표(변경 내역 줄)와 같은 주소이며, 응답 모양은 이 절이 기준이다.
 
+### AI 3줄 요약 `GET /api/bids/{bidNo}/summary` (AI-02.5)
+
+비로그인 공개. 공고번호 하나의 **최신 차수** AI 3줄 요약을 돌려준다. 경로 값은 공고 상세와 같이 앞뒤 공백을 지우고 대문자로 바꿔 찾는다. 근거: `docs/requirements/AI.md` FR-AI-02 정한 것 10·12, 02.5.
+
+- 오류: 비었거나 정리 후 20자를 넘으면 400 `INVALID_INPUT`, 없는 공고번호면 404 `BID_NOT_FOUND`.
+
+| 필드 | 타입 | 뜻 |
+|---|---|---|
+| `bidNoticeNo` | string | 공고번호 (DB 값) |
+| `bidNoticeOrd` | string | 최신 차수 |
+| `summary` | object \| null | 요약. 없으면 `null` (키는 늘 있다) |
+| `summary.lines` | string[3] | 1줄 자격, 2줄 금액·평가방식, 3줄 일정 |
+| `summary.madeAt` | string | 요약을 만든 시각 (`2026-12-08T12:00:00+09:00` 모양) |
+
+- `summary: null`은 「만드는 중」과 「만들 수 없음」을 가르지 않는다. 저장된 줄이 3개가 아니거나 읽기 오류가 나도 `null`이다 (서버는 WARN만 남긴다).
+- 앞 차수의 요약은 쓰지 않는다. 최신 차수에 요약이 없으면 `null`이다.
+- 요약은 스케줄러가 미리 만들어 둔다. 이 API는 만들지 않고 읽기만 한다.
+- 공고 상세 응답(`GET /api/bids/{bidNo}`)은 그대로다.
+
 ### 「변경됨」 따로 묻기 `GET /api/bids/changed?bidNos=` (BID-05.4)
 
 비로그인 공개. 공고번호 여러 개 중 **변경 내역이 있는 번호만** 돌려준다. 근거: `docs/requirements/BID.md` FR-BID-05 정한 것 16번.
@@ -599,6 +618,7 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 | `POST /api/plans/{watchId}/checklist` | `ChecklistItem` (201) | 요청 `{ "title": "…" }`. 앞뒤 공백(전각 포함)을 지운 뒤 비면 400 `INVALID_INPUT`, 100자(코드포인트) 초과도 400. 같은 제목·개수 제한은 없고 맨 뒤에 붙는다 (FR-PLAN /req) |
 | `PATCH /api/checklist-items/{itemId}` | `ChecklistItem` | 요청 `{ "title"?, "done"? }`. `title` 규칙은 추가와 같고, 둘 다 없는 `{}`는 400. 없는 `itemId`·다른 회사 항목은 404 `WATCH_NOT_FOUND` (FR-PLAN /req) |
 | `DELETE /api/checklist-items/{itemId}` | `null` | 기본 항목도 지울 수 있다. 없는 `itemId`·다른 회사 항목은 404 `WATCH_NOT_FOUND` (FR-PLAN /req) |
+| `POST /api/watches/{bidNo}/checklist` · `POST /api/watches/pre-specs/{preSpecNo}/checklist` | `{ added, skipped, items: [ChecklistItem] }` (200) | 요청 `{ "titles": ["…"] }`. 항목 여러 개를 한 번에 담는다. 이미 있거나 요청 안에서 겹치는 제목은 건너뛰고(`skipped`) 나머지만 순서대로 맨 뒤에 붙인다(`added`, `items`는 새로 담은 것만). `titles`가 없음·`null`·배열 아님이거나 본문이 없으면 400 `INVALID_INPUT`, 번호가 비었거나 20자를 넘어도 400 (찜 메모 경로와 같음). Access 없음·탈퇴 회원은 401. 확인 순서는 401 → 400 → 404이고 찜하지 않은 번호·다른 회사 찜은 404 `WATCH_NOT_FOUND`. 같은 회사 회원이 한 찜은 담긴다 (FR-PLAN-06.3) |
 
 **공고 상세의 찜 필드** (아래 「할 일」 2번): `GET /api/bids/{bidNo}` 응답에 `watched` (boolean)·`memo` (string \| null)를 넣는다.
 로그인하지 않았거나 찜하지 않았으면 `false`·`null`. 메모 저장은 `PATCH /api/watches/{bidNo}/memo`라 상세에 `watchId`는 필요 없다 (D-37 1번). 상세 응답의 나머지 필드는 「공고 상세」 절. FR-WATCH-01.4가 채운다 (그 전 FR-BID-03은 로그인과 관계없이 늘 `false`·`null`이었다).
@@ -733,7 +753,9 @@ Access 필요. 쓴 회원 본인만 지울 수 있다. 답글도 같은 주소�
 | `reviewSummary` | object | 리뷰 요약 (REVIEW-01.4). 「리뷰 요약」 절의 `data`와 같은 모양·값 (리뷰가 없으면 0·null·0 분포) |
 | `openBids` | object | 진행 중 공고 `{ items: BidSummary[], totalCount }` (REVIEW-01.3). 마감 전(정각 포함)이거나 마감이 없는 공고, 마감 가까운 순(마감 없음은 맨 끝). 최대 10개, `totalCount`는 개수 제한과 상관없는 전체 |
 | `recentBids` | object | 최근 공고 `{ items: BidSummary[], totalCount }` (REVIEW-01.3). 마감 지난 공고도 넣고, 첫 차수 공고일시 내림차순(정정된 옛 공고가 위로 오지 않음, 없음은 맨 끝). 최대 10개 |
+| `collectedAt` | string \| null | 마지막 공고 수집 성공 끝 시각 (+09:00, 검색·상세와 같음). 성공 수집이 없으면 `null` |
 
+- 없는 기관 404면 `data`가 없다 (`data: null`, `error`만 있음).
 - 오류: 없는 코드(대소문자만 다름·앞뒤 공백·한글·`.` 포함) 404 `AGENCY_NOT_FOUND` 「기관을 찾을 수 없어요」, Access가 만료·잘못되면 401 `UNAUTHORIZED`. 형식 검사로 400을 내지 않는다.
 - `%2F`·`%5C`·`;`가 든 주소는 Spring Security가 컨트롤러 전에 400(본문 없음)으로 막는다.
 
@@ -940,11 +962,12 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 | 전체 리뷰 목록 (「전체 리뷰 목록」 절, 기관 리뷰 탭) | GET | `/api/reviews` | ✅ | REVIEW-06 |
 | 리뷰 요약 (회사 단위 평균) ✏️ | GET | `/api/agencies/{agencyCode}/reviews/summary` | — | REVIEW-03 |
 | 변경 내역 | GET | `/api/bids/{bidNo}/changes` | — | BID-05 |
+| AI 3줄 요약 (「AI 3줄 요약」 절) | GET | `/api/bids/{bidNo}/summary` | — | AI-02.5 |
 | 「변경됨」 따로 묻기 | GET | `/api/bids/changed?bidNos=` | — | BID-05 |
 | 자격 검사 | GET | `/api/bids/{bidNo}/qualification` | ✅ | BID-06 |
 | 자격 설명 만들기 (「자격 설명 만들기」 절) | POST | `/api/bids/{bidNo}/qualification/explain` | ✅ | BID-06 |
 | 지원 가능 판정 ✏️ | (정할 것) | | ✅ | BID-06 |
-| 알림 목록 | GET | `/api/notifications?page=&size=` | ✅ | NOTI-02 |
+| 알림 목록 | GET | `/api/notifications?page=&size=&group=` | ✅ | NOTI-02 |
 | 안 읽은 수 | GET | `/api/notifications/unread-count` | ✅ | NOTI-02 |
 | 읽음 처리 | PATCH | `/api/notifications/{id}/read`, `/api/notifications/read-all` | ✅ | NOTI-02 |
 | 질의응답 | POST | `/api/ai/chat` (body: message, target, history) | ✅ | AI-01 |
@@ -1064,11 +1087,12 @@ Access 필요. 내 회사 번호로 「회사 팔로워 목록」(`GET /api/comp
 
 - 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, `page`·`size`·`sort` 400 `INVALID_INPUT`. 확인 순서: 401 → 400.
 
-### 내 알림 목록 `GET /api/notifications?page=&size=` (NOTI-02.1)
+### 내 알림 목록 `GET /api/notifications?page=&size=&group=` (NOTI-02.1·02.7)
 
 Access 필요. 내 알림만 최신순(같은 시각이면 id 큰 것 먼저)으로 돌려준다. 응답 `data: { items, page, size, totalCount }`.
 
 - 요청: `page` 기본 1(1 이상), `size` 기본 20(1~100). 숫자가 아니거나 범위를 벗어나면 400 `INVALID_INPUT`. 쪽이 범위를 넘으면 200과 빈 `items`.
+- `group`(02.7): `BID`(공고 알림 5종)·`COMMUNITY`(`COMMENT_NEW`). 없으면 전체. 그 밖의 값(소문자·빈 값·여러 번·쉼표·공백 포함)은 400 `INVALID_INPUT`. `totalCount`는 거른 결과의 건수.
 - 한 줄: `{ id, type, linkId, title, read, createdAt }`. `read`는 읽었으면 `true`. `createdAt`은 ISO 8601 `+09:00`. `targetKey`는 내리지 않는다.
 - `type`: `PRE_SPEC_BID_OPENED`·`WATCH_DEADLINE`·`WATCH_CHANGED`·`WATCH_CANCELED`·`COMMENT_NEW`·`MATCH_NEW`.
 - `linkId`: 공고 알림 종류는 공고번호(bidNo), `COMMENT_NEW`는 글 id.
