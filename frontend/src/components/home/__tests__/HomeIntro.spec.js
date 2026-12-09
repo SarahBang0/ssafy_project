@@ -5,7 +5,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import HomeIntro from '@/components/home/HomeIntro.vue'
 
 // FR-BID-01.14 홈 서비스 소개 · 가입 띠 (디자인 시안 v2 F1 377:10768)
-async function mountIntro() {
+async function mountIntro(props = {}) {
   const page = { render: () => null }
   const router = createRouter({
     history: createMemoryHistory(),
@@ -16,7 +16,7 @@ async function mountIntro() {
   })
   router.push('/')
   await router.isReady()
-  return mount(HomeIntro, { global: { plugins: [router] } })
+  return mount(HomeIntro, { props, global: { plugins: [router] } })
 }
 
 describe('HomeIntro', () => {
@@ -46,5 +46,33 @@ describe('HomeIntro', () => {
     const w = await mountIntro()
 
     for (const img of w.findAll('img')) expect(img.attributes('alt')).toBe('')
+  })
+})
+
+// FR-BID-01.28 소개(한 화면 · 멈춤)와 가입 상자(푸터와 함께 마지막 화면)를 두 구역으로 나눈다
+describe('HomeIntro 구역 나누기 (FR-BID-01.28)', () => {
+  it('[1·2] 로그인 전: 소개와 가입 상자는 다른 구역이고, 멈춤(home-snap)은 소개에만 있다', async () => {
+    const w = await mountIntro({ cta: true })
+
+    const sections = w.findAll('section')
+    expect(sections.map((s) => s.classes().includes('home-snap'))).toEqual([true, false])
+    const [intro, ctaSection] = sections
+    expect(intro.find('.home-intro__steps').exists()).toBe(true)
+    expect(intro.find('.home-intro__cta').exists()).toBe(false)
+    expect(ctaSection.classes()).toContain('home-intro-cta')
+    expect(ctaSection.find('.home-intro__cta-btn').attributes('href')).toBe('/signup')
+    expect(intro.classes()).not.toContain('home-intro--last')
+  })
+
+  it('[3] 로그인 후: 가입 상자 구역이 없고 소개가 마지막 구역이다', async () => {
+    const w = await mountIntro({ cta: false })
+
+    const sections = w.findAll('section')
+    expect(sections).toHaveLength(1)
+    expect(sections[0].classes()).toEqual(
+      expect.arrayContaining(['home-intro', 'home-snap', 'home-intro--last']),
+    )
+    expect(w.find('.home-intro-cta').exists()).toBe(false)
+    expect(w.find('.home-intro__cta').exists()).toBe(false)
   })
 })
