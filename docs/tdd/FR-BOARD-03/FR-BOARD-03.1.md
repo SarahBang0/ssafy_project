@@ -1,6 +1,6 @@
 # FR-BOARD-03.1 글 쓰기에 공고 붙이기
 
-이슈 #1082 · PR (미정) (#1090 위에 쌓음) · 수용 기준 [BOARD.md 「FR-BOARD-03.1」](../../requirements/BOARD.md) · 커밋 Red (미정) / Green (미정)
+이슈 #1082 · PR (미정) (#1090 위에 쌓음) · 수용 기준 [BOARD.md 「FR-BOARD-03.1」](../../requirements/BOARD.md) · 커밋 Red f8dc5f59 / Green 5eb81ead
 
 ## 빈틈 질문
 
@@ -29,4 +29,5 @@
 
 ## 결과
 
-(미정)
+새 테스트 11/11 통과 (처음부터 통과한 회귀 보호 3개: 8·9·10번), 백엔드 전체 3199개 통과 · Green 1회 · 리뷰 ✅ 승인, 반려 0 · 리팩터링 제안 1개(`bidNo` 분기 공용 메서드)는 03.3에서 같은 분기가 생길 때 보기로 하고 적용 안 함 · 범위 밖 발견 없음 · 07 「글 쓰기」 요청 표에 `bidNo`와 `BID_NOT_FOUND` 더함
+- **MySQL 8.4 확인 (2026-12-09, 로컬 `bidalarm` DB)**: `배포.md`의 `ALTER TABLE post …` 한 묶음이 오류 없이 돌고, `SHOW CREATE TABLE post`에 `bid_no varchar(20) DEFAULT NULL` · `KEY idx_post_bid (bid_no, created_at, id)` · `CONSTRAINT fk_post_bid FOREIGN KEY (bid_no) REFERENCES bid (bid_no)`가 생겼다.
