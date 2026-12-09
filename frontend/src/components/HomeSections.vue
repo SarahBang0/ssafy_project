@@ -5,10 +5,12 @@ import BidCard from '@/components/BidCard.vue'
 import BidCardSkeleton from '@/components/BidCardSkeleton.vue'
 import BidRow from '@/components/BidRow.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
+import UiDday from '@/components/ui/UiDday.vue'
 import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
 import { useChangedBids } from '@/composables/useChangedBids'
 import { useWatchToggle } from '@/composables/useWatchToggle'
-import { formatCollectedAt } from '@/utils/dateText'
+import { formatCollectedAt, formatDeadline } from '@/utils/dateText'
+import { formatPrice } from '@/utils/moneyText'
 import { watchFailureMessage } from '@/utils/watchMessage'
 
 // FR-BID-01.10 홈 두 구역: 마감 임박(3장씩 넘기기)·오늘 올라온 공고. API 연결·조립은 01.11.
@@ -101,6 +103,20 @@ const hasPager = computed(() => closingItems.value.length > PAGE_SIZE)
 const pageItems = computed(() =>
   closingItems.value.slice(page.value * PAGE_SIZE, (page.value + 1) * PAGE_SIZE),
 )
+// FR-BID-01.17 (디자이너 검수 2차, 시안 377:10612): 960 이상은 가운데 3장 + 양옆에 살짝 보이는 카드 1장씩.
+// 양옆 카드는 꾸밈이다(누를 수 없음, 읽기 프로그램에서 감춤). 앞 쪽의 마지막 · 다음 쪽의 첫 공고를 돌려 보이고, 4건 미만이면 두지 않는다.
+// 마지막 쪽의 오른쪽은 늘 첫 공고다 (3의 배수가 아닌 4 · 5건도, PR #1102 리뷰).
+const peeks = computed(() => {
+  const items = closingItems.value
+  const n = items.length
+  if (n <= PAGE_SIZE) return null
+  const start = page.value * PAGE_SIZE
+  const right = start + PAGE_SIZE >= n ? items[0] : items[start + PAGE_SIZE]
+  return { left: items[(start - 1 + n) % n], right }
+})
+const peekPrice = (bid) => formatPrice(bid.estimatedPrice, bid.budgetAmount)
+const peekNow = new Date()
+const peekDeadline = (bid) => formatDeadline(bid.closeAt, peekNow)
 const pad = (n) => String(n).padStart(2, '0')
 const pageText = computed(() => `${pad(page.value + 1)} / ${pad(pageCount.value)}`)
 const progress = computed(() => ((page.value + 1) / pageCount.value) * 100)
@@ -158,18 +174,39 @@ const progress = computed(() => ((page.value + 1) / pageCount.value) * 100)
       </p>
 
       <template v-else>
-        <v-row justify="center" class="home-sections__cards">
-          <v-col v-for="bid in pageItems" :key="bid.bidNoticeNo" cols="12" md="4">
-            <BidCard
-              :bid="bid"
-              :changed="changedBids.has(bid.bidNoticeNo)"
-              :watched="watchToggle.isWatched(bid.bidNoticeNo, bid.watched)"
-              :watch-busy="watchToggle.isPending(bid.bidNoticeNo)"
-              :watch-message="failureOf(bid, 'closing')"
-              @toggle-watch="onToggleWatch(bid, 'closing')"
-            />
-          </v-col>
-        </v-row>
+        <div class="home-sections__rail" data-testid="closing-rail">
+          <v-row justify="center" no-gutters class="home-sections__cards">
+            <div v-for="bid in pageItems" :key="bid.bidNoticeNo" class="home-sections__card">
+              <BidCard
+                :bid="bid"
+                :changed="changedBids.has(bid.bidNoticeNo)"
+                :watched="watchToggle.isWatched(bid.bidNoticeNo, bid.watched)"
+                :watch-busy="watchToggle.isPending(bid.bidNoticeNo)"
+                :watch-message="failureOf(bid, 'closing')"
+                @toggle-watch="onToggleWatch(bid, 'closing')"
+              />
+            </div>
+          </v-row>
+          <template v-if="peeks">
+            <div
+              v-for="side in ['left', 'right']"
+              :key="side"
+              :class="['home-sections__peek', `home-sections__peek--${side}`]"
+              :data-testid="`closing-peek-${side}`"
+              aria-hidden="true"
+              inert
+            >
+              <UiDday :close-at="peeks[side].closeAt" :now="peekNow" />
+              <p class="home-sections__peek-title">{{ peeks[side].title }}</p>
+              <p class="home-sections__peek-agency">{{ peeks[side].demandAgencyName }}</p>
+              <p class="home-sections__peek-price">{{ peekPrice(peeks[side]) }}</p>
+              <p class="home-sections__peek-agency">{{ peekDeadline(peeks[side]) }}</p>
+            </div>
+          </template>
+          <!-- 양쪽 가장자리: 배경색으로 흐려지는 그라데이션 (카드가 이 사이로 흐르는 느낌) -->
+          <span class="home-sections__fade home-sections__fade--left" aria-hidden="true" />
+          <span class="home-sections__fade home-sections__fade--right" aria-hidden="true" />
+        </div>
 
         <!-- 진행 막대: 본문 폭 전체 줄 위에 지금 쪽만큼 진하게 -->
         <div v-if="hasPager" class="home-sections__progress" aria-hidden="true">
@@ -308,6 +345,128 @@ const progress = computed(() => ((page.value + 1) / pageCount.value) * 100)
   border-radius: var(--radius-md);
   background: var(--white);
   box-shadow: var(--shadow-card);
+}
+
+/* FR-BID-01.17: 가운데 3장(1920에서 360 × 317, 사이 48) + 양옆 카드 + 가장자리 그라데이션 */
+.home-sections__closing {
+  overflow-x: clip;
+}
+
+.home-sections__rail {
+  --closing-gap: 48px;
+  --closing-card: calc((100% - 2 * var(--closing-gap)) / 3);
+  position: relative;
+}
+
+.home-sections__cards {
+  flex-wrap: nowrap;
+  gap: var(--closing-gap);
+}
+
+.home-sections__card {
+  flex: 0 0 var(--closing-card);
+  min-width: 0;
+  min-height: 317px;
+}
+
+.home-sections__peek {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--closing-card);
+  padding: 30px;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+  pointer-events: none;
+}
+
+.home-sections__peek--left {
+  left: calc(-1 * (var(--closing-card) + var(--closing-gap)));
+}
+
+.home-sections__peek--right {
+  right: calc(-1 * (var(--closing-card) + var(--closing-gap)));
+}
+
+.home-sections__peek-title {
+  margin-top: 19px;
+  color: var(--ink);
+  font-size: var(--fs-row-title);
+  font-weight: 700;
+  line-height: 1.4;
+  word-break: keep-all;
+}
+
+.home-sections__peek-agency {
+  margin-top: 7px;
+  color: var(--mute);
+  font-size: var(--fs-small);
+}
+
+.home-sections__peek-price {
+  margin-top: 28px;
+  color: var(--ink);
+  font-size: var(--fs-price);
+  font-weight: 700;
+}
+
+/* 화면 끝에서 본문 안쪽 48px까지: 배경색 → 45% 지점 85% → 투명 (시안 377:10708) */
+.home-sections__fade {
+  position: absolute;
+  z-index: 1;
+  top: -32px;
+  bottom: -32px;
+  width: calc(50vw - 50% + var(--closing-gap));
+  pointer-events: none;
+}
+
+.home-sections__fade--left {
+  left: calc(50% - 50vw);
+  background: linear-gradient(
+    to right,
+    var(--page-bg),
+    color-mix(in srgb, var(--page-bg) 85%, transparent) 45%,
+    transparent
+  );
+}
+
+.home-sections__fade--right {
+  right: calc(50% - 50vw);
+  background: linear-gradient(
+    to left,
+    var(--page-bg),
+    color-mix(in srgb, var(--page-bg) 85%, transparent) 45%,
+    transparent
+  );
+}
+
+@media (max-width: 1439.98px) {
+  .home-sections__rail {
+    --closing-gap: 32px;
+  }
+
+  .home-sections__card {
+    min-height: 0;
+  }
+}
+
+/* 960 미만: 한 줄에 한 장씩 쌓고 양옆 카드 · 그라데이션은 없다 */
+@media (max-width: 959.98px) {
+  .home-sections__cards {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .home-sections__card {
+    flex-basis: auto;
+  }
+
+  .home-sections__peek,
+  .home-sections__fade {
+    display: none;
+  }
 }
 
 .home-sections__progress {

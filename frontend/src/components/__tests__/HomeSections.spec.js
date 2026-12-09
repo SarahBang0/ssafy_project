@@ -346,3 +346,53 @@ describe('HomeSections', () => {
     expect(rows.map((row) => row.find('h3').text())).toEqual(rangeTitles(101, 106))
   })
 })
+
+// FR-BID-01.17 (디자이너 검수 2차, 시안 377:10612): 가운데 3장 + 양옆에 살짝 보이는 카드 + 가장자리 그라데이션.
+// 양옆 카드는 꾸밈(aria-hidden · inert, 제목은 h3가 아님)이고 4건 이상일 때 앞 · 뒤 쪽 공고를 돌려 보인다.
+describe('마감 임박 양옆 카드 (FR-BID-01.17)', () => {
+  const peek = (w, side) => closing(w).find(`[data-testid="closing-peek-${side}"]`)
+
+  it('6장 첫 쪽: 왼쪽은 6번째, 오른쪽은 4번째 공고이고 누를 수 없는 꾸밈이다', () => {
+    const w = mountHome({ data: homeData({ closing: bids(1, 6) }) })
+
+    expect(peek(w, 'left').text()).toContain(rangeTitles(6, 6)[0])
+    expect(peek(w, 'right').text()).toContain(rangeTitles(4, 4)[0])
+    for (const side of ['left', 'right']) {
+      expect(peek(w, side).attributes('aria-hidden')).toBe('true')
+      expect(peek(w, side).attributes('inert')).toBeDefined()
+      expect(peek(w, side).find('a, button, h3').exists()).toBe(false)
+    }
+    expect(titlesIn(closing(w))).toEqual(rangeTitles(1, 3))
+    expect(closing(w).findAll('.home-sections__fade')).toHaveLength(2)
+  })
+
+  it('다음 쪽으로 넘기면 양옆 카드도 그 쪽의 앞 · 뒤로 바뀐다', async () => {
+    const w = mountHome({ data: homeData({ closing: bids(1, 6) }) })
+
+    await button(closing(w), '다음 공고').trigger('click')
+    expect(peek(w, 'left').text()).toContain(rangeTitles(3, 3)[0])
+    expect(peek(w, 'right').text()).toContain(rangeTitles(1, 1)[0])
+  })
+
+  // PR #1102 리뷰: 3의 배수가 아니면 마지막 쪽 오른쪽이 첫 공고가 아니었다 (4건은 양옆에 같은 공고).
+  it.each([
+    [4, 3],
+    [5, 3],
+  ])('%i장 마지막 쪽: 왼쪽은 %i번째, 오른쪽은 첫 공고다', async (count, leftNo) => {
+    const w = mountHome({ data: homeData({ closing: bids(1, count) }) })
+
+    await button(closing(w), '다음 공고').trigger('click')
+    expect(titlesIn(closing(w))).toEqual(rangeTitles(4, count))
+    expect(peek(w, 'left').text()).toContain(rangeTitles(leftNo, leftNo)[0])
+    expect(peek(w, 'right').text()).toContain(rangeTitles(1, 1)[0])
+    expect(peek(w, 'right').text()).not.toContain(rangeTitles(2, 2)[0])
+    expect(peek(w, 'right').text()).not.toContain(rangeTitles(3, 3)[0])
+  })
+
+  it('3장 이하이면 양옆 카드가 없다 (없는 공고를 만들지 않는다)', () => {
+    const w = mountHome({ data: homeData({ closing: bids(1, 3) }) })
+
+    expect(peek(w, 'left').exists()).toBe(false)
+    expect(peek(w, 'right').exists()).toBe(false)
+  })
+})
