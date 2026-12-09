@@ -11,6 +11,8 @@
 // 뒤 빛(지시 10-3 추가): 옅은 빛 덩어리 셋이 CSS로 천천히 흘러 다닌다(모든 화면, 움직임 줄이기면 멈춘 한 장면).
 // 궤도 선 · 빛 점 · 지나가는 반사는 3D 장면 안(heroScene.js)에만 있다. 960px 이상에서는 빛 덩어리 층과 3D 캔버스가
 // 히어로 구역 전체(헤더 아래 ~ 히어로 끝, 화면 폭 끝에서 끝)를 덮는다: 구역 위치를 재서 CSS 변수로 넘긴다.
+// 지시 10-4: 폭은 처음 한 번만 재지 않고 바뀔 때마다 따른다. 좁게 열었다가 960px 이상으로 넓히면 3D를 켜고,
+// 다시 좁히면 3D를 끄고 poster로 (어느 폭에서 열었든 960px 이상이면 같은 3D).
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 
 const VIDEO_SRC = '/hero/hero-loop.mp4'
@@ -31,10 +33,11 @@ function hasWebGL() {
   }
 }
 
+const WIDE_QUERY = '(min-width: 960px)'
 const reduceMotion = media('(prefers-reduced-motion: reduce)') === true
-const wide = media('(min-width: 960px)')
-const posterOnly = reduceMotion || wide === false
-const try3d = !posterOnly && wide === true && hasWebGL()
+const wide = media(WIDE_QUERY)
+const posterOnly = ref(reduceMotion || wide === false)
+const try3d = !posterOnly.value && wide === true && hasWebGL()
 
 // 3D 상태: loading(poster) → ready(캔버스) 또는 failed(영상)
 const scene3d = ref(try3d ? 'loading' : 'off')
@@ -51,6 +54,8 @@ let areaObserver = null
 let inView = true
 let disposed = false
 let cleanup3d = null
+let run3d = 0 // 3D를 켤 때마다 1씩: 폭이 바뀌어 그사이 끈 3D가 뒤늦게 뜨지 않게
+let wideList = null
 
 // 화면 안팎 · 탭 숨김에 맞춰 영상을 재생 · 멈추고, 뒤 빛도 멈춘다 (감시자는 하나: 이 컴포넌트 전체를 본다)
 function applyView() {
@@ -125,18 +130,21 @@ async function fallBackToVideo() {
 }
 
 async function start3d() {
+  const run = ++run3d
+  const stale = () => disposed || run !== run3d
   try {
     const { startHeroScene } = await import('./heroScene.js')
-    if (disposed || !stage.value) return
+    if (stale() || !stage.value) return
     const cleanup = await startHeroScene({
       host: stage.value,
       frame: frame.value ?? stage.value,
       area: root.value?.closest('section') ?? root.value?.parentElement,
-      isCancelled: () => disposed,
+      guard: root.value?.closest('section')?.querySelector('.home-hero__text') ?? null,
+      isCancelled: stale,
       onLost: fallBackToVideo,
     })
     if (!cleanup) return
-    if (disposed) {
+    if (stale()) {
       cleanup()
       return
     }
@@ -144,19 +152,50 @@ async function start3d() {
     scene3d.value = 'ready'
   } catch {
     // 장면 코드 · three · 모델 불러오기나 첫 그리기 실패
-    fallBackToVideo()
+    if (!stale()) fallBackToVideo()
   }
+}
+
+// 폭이 960px을 넘나들 때: 넓어지면 (움직임 줄이기가 아니고 WebGL이 되면) 3D, 좁아지면 3D를 끄고 poster
+async function onWideChange(event) {
+  if (disposed) return
+  if (event.matches && posterOnly.value && !reduceMotion) {
+    posterOnly.value = false
+    if (!hasWebGL()) {
+      scene3d.value = 'failed'
+      return
+    }
+    scene3d.value = 'loading'
+    await nextTick()
+    start3d()
+  } else if (!event.matches && !posterOnly.value) {
+    run3d += 1
+    cleanup3d?.()
+    cleanup3d = null
+    scene3d.value = 'off'
+    posterOnly.value = true
+  }
+}
+
+function watchWide() {
+  const list = typeof window.matchMedia === 'function' ? window.matchMedia(WIDE_QUERY) : null
+  if (typeof list?.addEventListener !== 'function') return
+  wideList = list
+  wideList.addEventListener('change', onWideChange)
 }
 
 onMounted(() => {
   watchArea()
   watchView()
+  watchWide()
   document.addEventListener('visibilitychange', onVisibility)
   if (try3d) start3d()
 })
 
 onBeforeUnmount(() => {
   disposed = true
+  wideList?.removeEventListener('change', onWideChange)
+  wideList = null
   stopView()
   stopArea()
   cleanup3d?.()

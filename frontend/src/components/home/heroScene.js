@@ -7,11 +7,18 @@
 // 끌려온다(정점 셰이더 heroPull). 바닥은 붙어 있고, 많이 끌수록 가늘어지며, 놓으면 스프링으로 출렁이다 멈춘다.
 // 뒤 빛(지시 10-3 추가): 히어로 구역 전체를 덮는 캔버스에 옅은 빛 덩어리 셋 · 궤도 선 다섯 · 빛 점 54개 ·
 // 첫 고리를 따라 도는 작은 빛(껍질 반사가 바뀐다). 3D를 못 쓰는 화면의 빛 덩어리는 HomeHeroVisual.vue의 CSS.
+// 질감(지시 10-4): 블렌더 poster와 같게. 반사 · 주변광은 hero.blend의 조명 · 월드를 찰떡 자리에서 구운 환경 맵,
+// 껍질은 투과 유리(블렌더 값: 거칠기 0.03 · IOR 1.45 · 가장자리에만 얇은 막 무지갯빛), 속살은 하얀 무광,
+// 바닥 그림자는 같은 장면을 위에서 구운 그림자 받이 그림. 블렌더 Standard 보기처럼 톤 매핑 없이 그린다.
 import * as THREE from 'three'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 
 const MODEL_SRC = '/hero/hero-mochi.glb'
+const ENV_SRC = '/hero/hero-env.hdr' // 512×256 등장방형, 찰떡 가운데(높이 0.7)에서 본 hero.blend 조명 · 바닥 · 월드
+const SHADOW_SRC = '/hero/hero-shadow.webp' // 위에서 본 바닥 그림자 · 빛 얼룩 5m × 5m (블렌더 그림자 받이)
+const SHADOW_CENTER = [0.43, -0.06] // 그림자 그림 가운데 (three x · z)
+const SHADOW_SIZE = 5
 
 // 마우스 쪽으로 돌리는 최대 각도(라디안)와 따라가는 빠르기(1초에 남은 거리의 몇 배를 줄이나)
 const MAX_YAW = (15 * Math.PI) / 180
@@ -95,6 +102,16 @@ const FREE_DOTS = 40 // 히어로 전체에 떠다니는 빛 점
 const RING_DOTS = [3, 3, 3, 3, 2] // 궤도 선을 따라 움직이는 빛 점
 // 가만히 있을 때는 30fps, 마우스 · 출렁임이 있을 때는 60fps로 그린다 (120Hz 화면에서도 더 그리지 않는다)
 const IDLE_FPS = 30
+// 질감 (지시 10-4): 해 세기(블렌더 W/m²), 속살이 스스로 밝히는 정도, 그리는 해상도 상한, 투과 그림 크기
+const SUN_POWER = 1.6
+const FLESH_GLOW = 0.03
+const PIXEL_RATIO_MAX = 1.5
+const TRANSMISSION_SCALE = 1
+const RIM_TINT = [0.7, 0.74, 0.78] // 껍질 가장자리 유리 빛깔 (poster에서 잰 테두리 색 ÷ 바탕색)
+// 글 · 검색창 뒤 옅게 (지시 10-4): 선 · 점은 20%, 빛 덩어리는 20%만 남기고, 묶음 밖 96px에 걸쳐 되살린다
+const GUARD_LINE = 0.2
+const GUARD_GLOW = 0.2
+const GUARD_SOFT = 96
 const ACTIVE_FPS = 60
 const ACTIVE_HOLD = 1.5 // 마지막 마우스 움직임 뒤 60fps를 유지하는 초
 
@@ -112,18 +129,25 @@ function springStep(s, target, { hz, zeta }, dt) {
 
 // three 장면을 host 안에 만들고 정리 함수를 돌려준다. 어느 단계에서든 실패하면 throw → 부른 쪽이 영상으로.
 // host: 캔버스를 넣을 칸(히어로 구역 전체), frame: 찰떡을 그릴 16:9 칸(poster · 영상과 같은 자리 · 크기),
-// area: 마우스를 듣는 히어로 영역, isCancelled: 그사이 컴포넌트가 사라졌는지,
+// area: 마우스를 듣는 히어로 영역, guard: 글 · 검색창 묶음(그 뒤의 빛 · 선 · 점을 옅게), isCancelled: 그사이 컴포넌트가 사라졌는지,
 // onLost: 그리는 중 WebGL 문맥을 잃었을 때(정리는 여기서 끝낸 뒤 부른다).
 export async function startHeroScene({
   host,
   frame = host,
   area,
+  guard = null,
   isCancelled = () => false,
   onLost = () => {},
 }) {
-  const gltf = await new GLTFLoader().loadAsync(MODEL_SRC)
+  const [gltf, envMap, shadowTexture] = await Promise.all([
+    new GLTFLoader().loadAsync(MODEL_SRC),
+    new HDRLoader().loadAsync(ENV_SRC),
+    new THREE.TextureLoader().loadAsync(SHADOW_SRC),
+  ])
   if (isCancelled()) {
     disposeScene(gltf.scene)
+    envMap.dispose()
+    shadowTexture.dispose()
     return null
   }
 
@@ -132,19 +156,25 @@ export async function startHeroScene({
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
   } catch (error) {
     disposeScene(gltf.scene)
+    envMap.dispose()
+    shadowTexture.dispose()
     throw error
   }
   renderer.setClearColor(0x000000, 0)
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
-  renderer.toneMapping = THREE.NeutralToneMapping
-  renderer.toneMappingExposure = 1.0
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, PIXEL_RATIO_MAX))
+  // 블렌더 보기 변환이 Standard(곡선 없이 자름)라 톤 매핑을 쓰지 않는다
+  renderer.toneMapping = THREE.NoToneMapping
+  // 껍질 너머(속살 · 눈 · 뒤 빛)를 그리는 투과용 그림 크기 (눈이 흐려지지 않게 화면과 같게)
+  renderer.transmissionResolutionScale = TRANSMISSION_SCALE
   const canvas = renderer.domElement
   canvas.setAttribute('aria-hidden', 'true')
   canvas.className = 'hero-visual__canvas'
 
   const scene = new THREE.Scene()
   const pmrem = new THREE.PMREMGenerator(renderer)
-  const envTexture = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+  envMap.mapping = THREE.EquirectangularReflectionMapping
+  const envTexture = pmrem.fromEquirectangular(envMap).texture
+  envMap.dispose()
   scene.environment = envTexture
 
   // 블렌더 카메라와 같은 각도 (블렌더 Z 위 → three Y 위: (x, y, z) → (x, z, -y)).
@@ -153,39 +183,50 @@ export async function startHeroScene({
   camera.position.set(0, 2.793, 8.999)
   camera.rotation.set(-(Math.PI / 2 - 1.3614), 0, 0)
 
-  // 빛: 왼쪽 위 키 · 오른쪽 채움 · 뒤 테두리 + 부드러운 하늘빛 (블렌더 위치 그대로, 세기는 화면 보고 맞춤)
-  const key = new THREE.DirectionalLight(0xffffff, 1.6)
-  key.position.set(-5.5, 7, 4.5)
-  const fill = new THREE.DirectionalLight(0xf4fbfc, 0.5)
-  fill.position.set(6, 3.2, 3.5)
-  const rim = new THREE.DirectionalLight(0xe6f6f8, 1.0)
-  rim.position.set(0.5, 7.5, -5.5)
-  scene.add(key, fill, rim, new THREE.HemisphereLight(0xffffff, 0xd9eff1, 0.6))
+  // 빛: area 조명 세 개(키 · 채움 · 테두리)와 월드는 환경 맵에 들어 있다. 해(Sun_Window 1.5 + 속살만 받는 Sun_Flesh 0.27)만
+  // 따로 둔다 (블렌더 회전 (0.89, 0, -135°) → 왼쪽 뒤 위에서 온다)
+  const sun = new THREE.DirectionalLight(0xffffff, SUN_POWER)
+  sun.position.set(-0.55, 0.63, -0.55).multiplyScalar(10)
+  scene.add(sun)
 
   const materials = {
-    // 투명한 껍질: 정면은 거의 비치고 가장자리로 갈수록 회색 · 무지개빛이 짙어진다 (아래 rimShell)
+    // 유리 껍질 (블렌더 M_Shell: 투과 1 · 거칠기 0.03 · IOR 1.45, R/G/B를 1.444/1.45/1.456으로 나눠 퍼뜨림,
+    // 가장자리에만 두께 200~800nm · IOR 1.33 얇은 막 → 아래 glassShell)
     Chaltteok: new THREE.MeshPhysicalMaterial({
-      color: 0x7f8990,
-      specularIntensity: 0.55,
-      roughness: 0.06,
-      transparent: true,
-      opacity: 0.06,
-      depthWrite: false,
-      iridescence: 0.35,
-      iridescenceIOR: 1.3,
-      iridescenceThicknessRange: [250, 420],
-      envMapIntensity: 1.4,
+      color: 0xffffff,
+      metalness: 0,
+      roughness: 0.03,
+      ior: 1.45,
+      transmission: 1,
+      thickness: 0, // 얇은 벽: 비친 속살이 굴절로 부풀지 않게 (껍질 두께 0.08은 화면에서 굴절이 거의 안 보인다)
+      dispersion: 0.25,
+      iridescence: 1,
+      iridescenceIOR: 1.33,
+      iridescenceThicknessRange: [200, 800],
+      specularIntensity: 1,
+      // 껍질 너머가 빈 곳(속살 밖 테두리)은 투과 그림이 반투명이라, 캔버스(premultiplied)에 맞게 색에 알파를 곱해 내보낸다.
+      // 안 곱하면 바탕과 더해져 테두리가 하얗게 타 버린다
+      premultipliedAlpha: true,
     }),
+    // 속살 (블렌더 M_Flesh: (1, 0.975, 0.95) · 거칠기 0.45 · 속 산란 0.4 · 결 0.15). 속 산란 대신 같은 색을 조금 스스로 밝혀
+    // 그늘이 회색으로 가라앉지 않게 한다
     Flesh: new THREE.MeshPhysicalMaterial({
-      color: 0xfbfaf8,
-      roughness: 0.32,
-      clearcoat: 0.6,
-      clearcoatRoughness: 0.12,
-      envMapIntensity: 0.9,
+      color: new THREE.Color().setRGB(1, 0.975, 0.95),
+      roughness: 0.45,
+      sheen: 0.15,
+      sheenColor: 0xffffff,
+      emissive: new THREE.Color().setRGB(1, 0.975, 0.95),
+      emissiveIntensity: FLESH_GLOW,
     }),
-    Eye: new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.12 }),
+    // 눈 (블렌더 M_Eye: 거의 검정 · 거칠기 0.12 · 코트 1)
+    Eye: new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color().setRGB(0.008, 0.008, 0.01),
+      roughness: 0.12,
+      clearcoat: 1,
+      clearcoatRoughness: 0.03,
+    }),
   }
-  rimShell(materials.Chaltteok)
+  glassShell(materials.Chaltteok)
   // 잡아당기기: 세 재질이 같은 값(잡은 점 · 끌린 길이)을 함께 쓴다
   const pull = {
     uGrab: { value: new THREE.Vector3(0, 0.7, 1) },
@@ -235,42 +276,35 @@ export async function startHeroScene({
   const mochiH = shellBox.max.y - shellBox.min.y
   pull.uPullRadius.value = PULL_RADIUS * mochiR
 
-  // 바닥 그림자: 키 빛 반대쪽(오른쪽 뒤)으로 번지는 옅은 타원
-  const shadowCanvas = document.createElement('canvas')
-  shadowCanvas.width = shadowCanvas.height = 128
-  const ctx = shadowCanvas.getContext('2d')
-  const grad = ctx.createRadialGradient(64, 64, 0, 64, 64, 64)
-  grad.addColorStop(0, 'rgba(60, 66, 72, 0.6)')
-  grad.addColorStop(0.5, 'rgba(60, 66, 72, 0.3)')
-  grad.addColorStop(1, 'rgba(60, 66, 72, 0)')
-  ctx.fillStyle = grad
-  ctx.fillRect(0, 0, 128, 128)
-  const shadowTexture = new THREE.CanvasTexture(shadowCanvas)
+  // 바닥 그림자: 블렌더 그림자 받이를 위에서 구운 그림 (해 · area 조명이 만든 부드럽고 긴 그림자 + 껍질이 모은 빛 얼룩).
+  // 불투명 목록에서 빛 덩어리 다음 · 찰떡 앞에 섞어 그려, 껍질 너머로 비쳐 보이는 그림에도 들어가게 한다
+  shadowTexture.colorSpace = THREE.SRGBColorSpace
   const shadow = new THREE.Mesh(
-    new THREE.PlaneGeometry(3.8, 2.2),
-    new THREE.MeshBasicMaterial({ map: shadowTexture, transparent: true, depthWrite: false }),
-  )
-  // 블렌더 해(왼쪽 위 뒤)에서 오른쪽 앞으로 길게 떨어지는 그림자
-  shadow.rotation.set(-Math.PI / 2, 0, -0.45)
-  shadow.position.set(0.7, 0.002, 0.35)
-  // 바닥에 닿는 곳의 짙은 그림자
-  const contact = new THREE.Mesh(
-    new THREE.PlaneGeometry(2.3, 2.3),
+    new THREE.PlaneGeometry(SHADOW_SIZE, SHADOW_SIZE),
     new THREE.MeshBasicMaterial({
       map: shadowTexture,
-      transparent: true,
-      opacity: 0.45,
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.SrcAlphaFactor,
+      blendDst: THREE.OneMinusSrcAlphaFactor,
+      blendSrcAlpha: THREE.OneFactor,
+      blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
       depthWrite: false,
     }),
   )
-  contact.rotation.x = -Math.PI / 2
-  contact.position.y = 0.003
-  scene.add(shadow, contact)
+  shadow.rotation.x = -Math.PI / 2
+  shadow.position.set(SHADOW_CENTER[0], 0.001, SHADOW_CENTER[1])
+  shadow.renderOrder = -5
+  scene.add(shadow)
 
   // 뒤 빛: 빛 덩어리(맨 먼저 그린다) · 궤도 선 · 빛 점 · 선을 따라 도는 작은 빛
-  const glow = createGlow()
+  // 글 · 검색창 묶음 자리 (빛 · 선 · 점을 그 뒤에서 옅게): resize에서 잰다
+  const veil = {
+    uGuard: { value: new THREE.Vector4(-1e5, -1e5, -1e5, -1e5) },
+    uGuardSoft: { value: 1 },
+  }
+  const glow = createGlow(veil)
   scene.add(glow.mesh)
-  const halo = createHalo(model)
+  const halo = createHalo(model, veil)
   scene.add(halo.group)
 
   host.appendChild(canvas)
@@ -289,14 +323,27 @@ export async function startHeroScene({
     renderer.setSize(w, h, false)
     camera.setViewOffset(fw, fh, hostBox.left - frameBox.left, hostBox.top - frameBox.top, w, h)
     renderer.getDrawingBufferSize(bufferSize)
-    halo.resize(bufferSize, (fh * bufferSize.y) / h, camera.fov)
+    halo.resize((fh * bufferSize.y) / h, camera.fov)
     glow.resize(bufferSize, w, h)
+    const scale = bufferSize.x / w
+    const g = guard?.getBoundingClientRect()
+    if (g?.width) {
+      const bottom = hostBox.top + h
+      veil.uGuard.value.set(
+        (g.left - hostBox.left) * scale,
+        (bottom - g.bottom) * scale,
+        (g.right - hostBox.left) * scale,
+        (bottom - g.top) * scale,
+      )
+    }
+    veil.uGuardSoft.value = GUARD_SOFT * scale
   }
   resize()
   const resizeObserver =
     typeof window.ResizeObserver === 'function' ? new window.ResizeObserver(resize) : null
   resizeObserver?.observe(host)
   if (frame !== host) resizeObserver?.observe(frame)
+  if (guard) resizeObserver?.observe(guard)
   if (!resizeObserver) window.addEventListener('resize', resize)
 
   // 마우스: 히어로 영역 안에서 포인터 쪽으로 돌리고 기울인다. 찰떡을 누른 채 끌면 잡아당긴다
@@ -470,8 +517,7 @@ export async function startHeroScene({
     const lean = current.yaw / MAX_YAW
     pivot.rotation.set(current.pitch, current.yaw, current.roll, 'YXZ')
     pivot.position.set(lean * SHIFT_MAX, 0, 0)
-    contact.position.x = lean * SHIFT_MAX
-    shadow.position.x = 0.7 + lean * SHIFT_MAX
+    shadow.position.x = SHADOW_CENTER[0] + lean * SHIFT_MAX
 
     // 뒤 빛: 시간에 따라 흐르고 돌고 반짝이며, 마우스에는 찰떡보다 적게 따라온다
     const t = (now - startedAt) / 1000
@@ -563,11 +609,15 @@ function seeded(seed) {
   }
 }
 
-// 화면 왼쪽(글 · 검색창)으로 갈수록 아주 옅게: 캔버스 가로 위치 30%까지 14%, 66%부터 그대로
-const SIDE_FADE = `
-uniform vec2 uBuffer;
-float heroSide() {
-  return mix(0.14, 1.0, smoothstep(0.3, 0.66, gl_FragCoord.x / uBuffer.x));
+// 빛 · 선 · 점은 히어로 전체를 덮되, 글 · 검색창 묶음(uGuard) 뒤에서는 inside 비율로 옅게. 묶음 밖 uGuardSoft 픽셀에 걸쳐 되살아난다
+const VEIL = `
+uniform vec4 uGuard; // 캔버스 픽셀(아래에서 위로): 왼쪽 · 아래 · 오른쪽 · 위
+uniform float uGuardSoft;
+const float GUARD_LINE = ${GUARD_LINE.toFixed(2)};
+const float GUARD_GLOW = ${GUARD_GLOW.toFixed(2)};
+float heroVeil(float inside) {
+  vec2 q = max(max(uGuard.xy - gl_FragCoord.xy, gl_FragCoord.xy - uGuard.zw), 0.0);
+  return mix(inside, 1.0, smoothstep(0.0, uGuardSoft, length(q)));
 }`
 const RING_VERTEX = `
 attribute float aT;
@@ -585,7 +635,7 @@ uniform vec3 uColor;
 uniform float uOpacity;
 uniform float uHead;
 uniform vec3 uFace; // 찰떡 가운데 x · z, 반폭 r
-${SIDE_FADE}
+${VEIL}
 varying float vT;
 varying vec3 vWorld;
 void main() {
@@ -593,7 +643,7 @@ void main() {
   front *= 1.0 - smoothstep(uFace.z * 1.5, uFace.z * 2.2, abs(vWorld.x - uFace.x));
   float comet = exp(-fract(uHead - vT) * 22.0);
   vec3 color = mix(uColor, vec3(0.93, 0.99, 1.0), comet * 0.6);
-  float alpha = (uOpacity + comet * 0.45) * (1.0 - 0.92 * front) * heroSide();
+  float alpha = (uOpacity + comet * 0.45) * (1.0 - 0.92 * front) * heroVeil(GUARD_LINE);
   gl_FragColor = vec4(color, alpha);
 }`
 const DOT_VERTEX = `
@@ -611,7 +661,7 @@ void main() {
   gl_Position = projectionMatrix * mv;
 }`
 const DOT_FRAGMENT = `
-${SIDE_FADE}
+${VEIL}
 varying float vSpark;
 void main() {
   float d = length(gl_PointCoord - 0.5) * 2.0;
@@ -619,11 +669,11 @@ void main() {
   float core = 1.0 - smoothstep(0.0, 0.45, d);
   float glow = 1.0 - smoothstep(0.15, 1.0, d);
   vec3 color = mix(vec3(0.42, 0.76, 0.82), vec3(1.0), core * (0.35 + 0.65 * vSpark));
-  gl_FragColor = vec4(color, glow * (0.4 + 0.55 * vSpark) * heroSide());
+  gl_FragColor = vec4(color, glow * (0.4 + 0.55 * vSpark) * heroVeil(GUARD_LINE));
 }`
 
 // 궤도 선 · 빛 점 · 첫 고리를 따라 도는 작은 빛. 찰떡 크기에 맞춰 놓고, update(t)로 움직인다.
-function createHalo(model) {
+function createHalo(model, veil) {
   // 크기는 껍질의 기본 모양으로 잰다 (Box3.setFromObject는 모양 변형 Plate · Slab까지 넣어 넓게 잡힌다)
   const shellMesh = model.getObjectByName('Chaltteok')
   const bounds = shellMesh
@@ -634,7 +684,6 @@ function createHalo(model) {
   const r = Math.max(size.x, size.z) / 2
   const h = size.y
   const group = new THREE.Group()
-  const buffer = { value: new THREE.Vector2(1, 1) } // 모든 재질이 함께 쓰는 캔버스 크기
 
   const rings = RINGS.map((def) => {
     const segments = Math.round(160 + def.rx * 40)
@@ -656,7 +705,7 @@ function createHalo(model) {
         uOpacity: { value: def.opacity },
         uHead: { value: 0 },
         uFace: { value: new THREE.Vector3(center.x, center.z, r) },
-        uBuffer: buffer,
+        ...veil,
       },
       transparent: true,
       depthWrite: false,
@@ -715,7 +764,7 @@ function createHalo(model) {
   const dotMaterial = new THREE.ShaderMaterial({
     vertexShader: DOT_VERTEX,
     fragmentShader: DOT_FRAGMENT,
-    uniforms: { uTime: { value: 0 }, uScale: { value: 1 }, uBuffer: buffer },
+    uniforms: { uTime: { value: 0 }, uScale: { value: 1 }, ...veil },
     transparent: true,
     depthWrite: false,
   })
@@ -763,9 +812,8 @@ function createHalo(model) {
     glint.intensity = GLINT_POWER * (1 - front)
   }
 
-  // 캔버스 크기 · 빛 점 크기(1m가 깊이 1에서 몇 픽셀인지: frame 칸 높이가 세로 화각)
-  function resize(bufferSize, framePixels, fov) {
-    buffer.value.copy(bufferSize)
+  // 빛 점 크기(1m가 깊이 1에서 몇 픽셀인지: frame 칸 높이가 세로 화각)
+  function resize(framePixels, fov) {
     dotMaterial.uniforms.uScale.value = framePixels / (2 * Math.tan((fov * Math.PI) / 360))
   }
 
@@ -823,6 +871,7 @@ void main() {
   gl_Position = vec4(position.xy, 0.0, 1.0);
 }`
 const GLOW_FRAGMENT = `
+${VEIL}
 uniform vec2 uBuffer;
 uniform vec2 uView;
 uniform float uTime;
@@ -842,10 +891,13 @@ void main() {
   acc = heroBlob(acc, p, vec2(0.68, 0.54), width, vec3(0.86, 0.95, 0.96), 26.0, 0.0);
   acc = heroBlob(acc, p, vec2(0.84, 0.3), width * 0.8, vec3(0.88, 0.93, 0.98), 34.0, 2.1);
   acc = heroBlob(acc, p, vec2(0.62, 0.78), width * 0.7, vec3(0.92, 0.9, 0.98), 43.0, 4.2);
-  gl_FragColor = acc; // 곱해진 색 (캔버스는 premultiplied)
+  // 글 · 검색창 쪽 (지시 10-4): 검색창 아래 · 왼쪽 위로 옅은 둘
+  acc = heroBlob(acc, p, vec2(0.3, 0.7), width * 0.85, vec3(0.89, 0.93, 0.98), 38.0, 1.2);
+  acc = heroBlob(acc, p, vec2(0.1, 0.26), width * 0.7, vec3(0.88, 0.95, 0.96), 31.0, 3.3);
+  gl_FragColor = acc * heroVeil(GUARD_GLOW); // 곱해진 색 (캔버스는 premultiplied)
 }`
 
-function createGlow() {
+function createGlow(veil) {
   const material = new THREE.ShaderMaterial({
     vertexShader: GLOW_VERTEX,
     fragmentShader: GLOW_FRAGMENT,
@@ -854,6 +906,7 @@ function createGlow() {
       uView: { value: new THREE.Vector2(1, 1) },
       uTime: { value: 0 },
       uShift: { value: new THREE.Vector2() },
+      ...veil,
     },
     // 맨 먼저(불투명 목록 맨 앞) 비어 있는 캔버스에 그대로 쓴다: 섞기 · 깊이 없음
     depthTest: false,
@@ -875,18 +928,33 @@ function createGlow() {
   }
 }
 
-// 껍질 가장자리일수록 덜 비치게 (보는 방향과 면이 비스듬할수록 불투명) 셰이더 한 줄을 더한다
-function rimShell(material) {
+// 유리 껍질의 얇은 막: 블렌더처럼 가장자리(Layer Weight 0.4~0.62)에만 생기고, 두께는 자리마다 200~800nm로 물결친다
+function glassShell(material) {
   material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <opaque_fragment>',
-      `float heroRim = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.2);
-      diffuseColor.a = mix(diffuseColor.a, 0.92, heroRim);
-      // 밝은 반사(창 모양 하이라이트)는 비침과 상관없이 보이게
-      float heroSpec = smoothstep(0.9, 1.15, max(max(outgoingLight.r, outgoingLight.g), outgoingLight.b));
-      diffuseColor.a = max(diffuseColor.a, heroSpec);
-      #include <opaque_fragment>`,
-    )
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vHeroLocal;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHeroLocal = position;')
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>\nvarying vec3 vHeroLocal;\nconst vec3 RIM_TINT = vec3(${RIM_TINT.join(', ')});`,
+      )
+      .replace(
+        '#include <lights_physical_fragment>',
+        `#include <lights_physical_fragment>
+        float heroFacing = 1.0 - abs(dot(normalize(normal), normalize(vViewPosition)));
+        float heroEdge = smoothstep(0.4, 0.62, heroFacing);
+        vec3 heroQ = vHeroLocal * 1.4;
+        float heroWave = 0.5 + 0.25 * sin(heroQ.x * 2.3 + heroQ.y * 1.7) + 0.25 * sin(heroQ.z * 2.9 - heroQ.y * 2.1);
+        material.iridescence *= heroEdge;
+        material.iridescenceThickness = mix(200.0, 800.0, heroWave);`,
+      )
+      // 가장자리(속살 밖 유리만 지나는 곳)는 비친 빛이 유리 속을 길게 지나며 잿빛 · 푸른빛으로 어두워진다 (poster의 테두리)
+      .replace(
+        '#include <transmission_fragment>',
+        `#include <transmission_fragment>
+        totalDiffuse *= mix(vec3(1.0), RIM_TINT, smoothstep(0.3, 0.85, heroFacing));`,
+      )
   }
 }
 

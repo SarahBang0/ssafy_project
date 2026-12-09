@@ -143,6 +143,56 @@ describe('FR-BID-01.26 3D를 못 쓰면 지금 화면', () => {
     expect(scene.start).not.toHaveBeenCalled()
   })
 
+  // 지시 10-4: 폭이 바뀌면 따라간다 (처음 연 폭에 묶이지 않는다)
+  function setResizableMedia(wide) {
+    const state = { wide, listeners: [] }
+    window.matchMedia = vi.fn((query) => {
+      const isWide = query.includes('min-width: 960px')
+      return {
+        get matches() {
+          return isWide ? state.wide : false
+        },
+        addEventListener: (type, cb) => isWide && state.listeners.push(cb),
+        removeEventListener: vi.fn(),
+      }
+    })
+    return (next) => {
+      state.wide = next
+      state.listeners.forEach((cb) => cb({ matches: next }))
+    }
+  }
+
+  it('[1] 960px 미만에서 열었다가 넓히면 3D를 불러 켠다', async () => {
+    const resize = setResizableMedia(false)
+    setWebGL(true)
+    const cleanup = vi.fn()
+    scene.start.mockResolvedValue(cleanup)
+    const wrapper = mount(HomeHeroVisual)
+    await flushPromises()
+    expect(scene.start).not.toHaveBeenCalled()
+    resize(true)
+    await vi.waitFor(() => expect(scene.start).toHaveBeenCalled())
+    await flushPromises()
+    expect(wrapper.classes()).toContain('hero-visual--3d')
+    expect(wrapper.find('img').exists()).toBe(false)
+  })
+
+  it('[1] 3D가 뜬 뒤 960px 미만으로 좁히면 3D를 정리하고 poster만', async () => {
+    const resize = setResizableMedia(true)
+    setWebGL(true)
+    const cleanup = vi.fn()
+    scene.start.mockResolvedValue(cleanup)
+    const wrapper = mount(HomeHeroVisual)
+    await vi.waitFor(() => expect(wrapper.classes()).toContain('hero-visual--3d'))
+    resize(false)
+    await flushPromises()
+    expect(cleanup).toHaveBeenCalledTimes(1)
+    expect(wrapper.classes()).not.toContain('hero-visual--3d')
+    expect(wrapper.find('.hero-visual__stage').exists()).toBe(false)
+    expect(wrapper.find('video').exists()).toBe(false)
+    expect(wrapper.find('img').attributes('src')).toBe('/hero/hero-poster.jpg')
+  })
+
   it('[2] 3D를 쓸 수 있는 화면은 불러오는 동안 영상 없이 poster', async () => {
     setMedia({ wide: true })
     setWebGL(true)
