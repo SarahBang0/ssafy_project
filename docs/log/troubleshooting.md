@@ -137,3 +137,31 @@
 - 시도한 방법: 서버와 같은 48,226행을 시험용 MySQL에 넣고 한 가지씩 바꿔 쟀다. `EXPLAIN ANALYZE`에서 테이블 전체 읽기가 1.19초 중 0.75초였다. ① 메모리만 512MB → 분류 목록 1.2~3.0초가 약 0.3초, 검색도 빨라짐 ② 메모리는 그대로 두고 분류 인덱스만 추가 → 분류 목록은 0.2~0.9초로 줄었지만 검색의 목록 조회는 0.9~1.8초로 거의 그대로였고 테이블도 바꿔야 해서 버림.
 - 해결: 서버에서 `SET GLOBAL`로 먼저 늘려 효과를 확인한 뒤, `deploy/compose.yml`의 db `command`에 `--innodb-buffer-pool-size=512M`을 넣었다. 서버 메모리 3.7GB 중 쓸 수 있는 것이 2.3GB라 384MB를 더 써도 된다.
 - 배운 점 / 수치 변화: 배포 서버에서 분류 목록 3.4~4.1초 → 약 0.25초(늘린 직후 첫 번째만 2.3초), 마감 지난 공고 포함 검색 8.3~8.8초 → 0.5~0.7초. 코드와 테이블은 바꾸지 않았다. 같은 코드가 서버에서만 느리면 쿼리를 고치기 전에 데이터 크기와 DB 메모리 설정부터 비교한다.
+
+## 배포 서버에서 AI 질문·자격 설명이 모두 「답을 만들지 못했어요」인 문제 → GMS 키 만료와 앱의 HTTP/2 업그레이드 두 원인을 로그로 나눠 찾음 (2026-12-08, 방지은, BUG-1027)
+- 문제 상황: 12/08 v1.0 뒤 처음 develop을 서버에 올리고(AI 서버 첫 배포) 사이트에서 AI 질문 2번·자격 설명 3번을 했더니 모두 「답을 만들지 못했어요」였다. `ai_question` 5건이 모두 `FAILED`·`AI_FAILED`였다. 로컬 테스트는 모두 통과한 상태였다.
+- 원인: 두 가지가 겹쳤다. ① 앱의 `AiClientConfig`가 JDK `HttpClient`를 기본값(HTTP/2)으로 만들어, 평문 `http://ai:8000` 요청에 `Upgrade: h2c`·`Connection: Upgrade, HTTP2-Settings`를 붙였다. AI 서버 uvicorn(h11)은 `Unsupported upgrade request.`를 남기고 본문을 읽지 못해 400 `INVALID_INPUT`(`targetNo=-`)을 돌려줬다 (앱 로그 `AI 서버 요청 거절: status=400`). ② 서버 `.env`에 넣은 GMS 키가 만료돼 있었다 (`AuthenticationError`, GMS 응답 `Invalid or expired GMS key`).
+- 시도한 방법: AI 서버 안에서 HTTP/1.1로 직접 `/ask`를 불러 ①을 건너뛰고 안쪽만 봤다 → 500, 로그 `ask failed: AuthenticationError`. GMS `/chat/completions`를 서버와 PC에서 같은 키로 직접 불러 둘 다 401 → AWS 접근 차단이 아니라 키 문제로 좁혔다.
+- 해결: ② GMS 웹에서 새 키를 받아 서버 `.env`를 고치고 `docker compose up -d --no-build ai` → 직접 호출 200, 직접 `/ask`가 공고서 근거와 함께 답함. ① `AiClientConfig`만 `.version(HttpClient.Version.HTTP_1_1)`로 고정하고, 가짜 서버가 받은 헤더에 `Upgrade`가 없는지 보는 재현 테스트를 더함 (#1029, Red `af72e3b6`).
+- 배운 점 / 수치 변화: 재현 테스트 3개 `expected: null but was: "h2c"` → 통과, 백엔드 3,058 통과. 기존 `AiClientTest`도 진짜 HTTP 서버를 띄웠지만 JDK `HttpServer`는 Upgrade 헤더를 무시해 버그를 못 잡았다. runbook의 `curl` 확인도 HTTP/1.1이라 통과했다. 서로 다른 서버를 잇는 부분은 「받는 쪽과 같은 서버」로 한 번은 끝까지 돌려 본다. 실패가 겹치면 바깥(앱→AI 서버)과 안쪽(AI 서버→GMS)을 따로 불러 나눈다.
+
+## 첫 develop 배포에서 AI 서버 이미지가 안 만들어진 문제 → 실행 중인 옛 `deploy.sh`가 새 줄을 모르는 것이 원인, 두 번 돌려 해결 (2026-12-08, 방지은, -)
+- 문제 상황: 12/08 서버에서 `./deploy.sh develop`을 돌리자 빌드 뒤 `No such image: bidalarm-ai:latest`로 멈췄다. 앱 컨테이너는 바꾸는 중에 멈춰 사이트가 잠깐 꺼졌다.
+- 원인: `deploy.sh`는 1/4에서 `git checkout`으로 코드를 바꾸는데, 그때 실행 중인 것은 서버에 있던 v1.0 `deploy.sh`였다. v1.0에는 `docker compose build ai` 줄이 없어 AI 서버 이미지를 만들지 않은 채 `up --no-build`가 그 이미지를 찾았다.
+- 시도한 방법: 없음 (출력으로 바로 짐작하고 `git diff`로 v1.0과 develop의 `deploy.sh` 차이를 확인).
+- 해결: 이미 만든 앱부터 켜고(`docker compose up -d --no-build app nginx`) `./deploy.sh develop`을 한 번 더 돌렸다. 두 번째는 새 `deploy.sh`라 AI 서버를 빌드했고, 앱 이미지가 같아 앱은 다시 켜지지 않았다. runbook 10단계에 「`deploy.sh`가 바뀐 배포는 두 번」을 적었다.
+- 배운 점 / 수치 변화: 사이트가 꺼진 시간 약 2분. 스스로 코드를 바꾸는 스크립트는 바뀐 자기 자신을 그 실행에서 쓰지 않는다. 배포 스크립트가 바뀌는 릴리스는 미리 `git diff HEAD FETCH_HEAD -- deploy.sh`로 본다.
+
+## 공고 AI 질문의 LLM 실패가 「정상 답」으로 저장된 문제 → 예외를 삼키던 한 줄을 다시 올려 실패로, 그 버그에 가려 통과하던 테스트 5개도 찾음 (2026-12-08, 방지은, BUG-989)
+- 문제 상황: 12/08 예진 님 보고. 공고(BID) AI 질문에서 LLM 호출이 실패해도 결과 조회가 `status: DONE`이고 답 칸에 「답변을 만들지 못했습니다. 잠시 후 다시 시도하세요」가 들어 있었다. 화면은 DONE이라 실패 안내(「공고문 원문을 확인해 주십시오」)를 보여 주지 못했다.
+- 원인: AI 서버 `ai/server/bid_rag/graph.py`의 `generate`가 LLM 호출 예외를 잡아 고정 문구를 정상 답으로 돌려줬다 (200). 백엔드 작업자는 200이면 DONE으로 저장한다. 사전규격 질문·준비할 것·자격 설명은 예외를 올려 500이 되므로 공고 질문만의 문제였다. 기존 테스트 `test_llm_failure_hidden`이 이 동작을 정답으로 두고 있었다.
+- 시도한 방법: 없음 (이슈 #989에 원인 줄까지 적고 바로 재현 테스트).
+- 해결: 로그는 남기고 예외를 다시 올려(`raise`) `main.py`의 기존 처리로 500 `{"code":"AI_FAILED"}` → 작업자가 FAILED로 저장 (#990). 백엔드·화면 코드는 바꾸지 않았다. 고친 뒤 `test_bid_adapter.py`의 5개 케이스가 깨졌는데, 기본 가짜 LLM이 공고서 없는 상황에서 스스로 `KeyError`를 내던 것을 이 버그가 삼켜 통과하던 것이었다. 지은 님 승인을 받아 그 케이스에 `llm=FakeLLM()`만 넘기고 단언은 그대로 뒀다.
+- 배운 점 / 수치 변화: AI 서버 테스트 193 통과. 실패를 그럴듯한 답으로 바꾸면 사용자뿐 아니라 **테스트도 속는다**. 실패는 경계(HTTP 상태·작업 상태)까지 실패로 올리고, 「실패를 감추는 동작」을 정답으로 둔 테스트가 있는지 같이 본다.
+
+## 같은 폴더를 두 세션이 함께 쓰다 브랜치가 바뀐 문제 → 세션마다 git worktree 폴더를 따로 둠 (2026-12-08, 방지은, -)
+- 문제 상황: 12/08 18:55~19:40 사이 배포·AI-02 세션(f3)이 메인 폴더 `ssafy_project`에서 브랜치를 세 번 바꿨다 (`fix/1027` → `docs/deploy-1208-runbook` → `feature/994`). 그 폴더는 다른 세션(ff)이 `feature/993-fr-ai-02-2` 작업에 쓰던 곳이었다. 다행히 그 사이 ff의 커밋되지 않은 변경은 없었다.
+- 원인: Claude 세션은 각자 브랜치를 바꾸지만 폴더(작업 트리)는 하나라, 한 세션의 `git switch`가 다른 세션의 작업 중인 브랜치를 바꾼다. 세션끼리 「어느 폴더를 쓰는지」를 정해 두지 않았다.
+- 시도한 방법: 없음.
+- 해결: 메인 폴더를 `feature/993-fr-ai-02-2`로 되돌리고, f3은 `git worktree add ../ssafy_project-ai023`로 만든 폴더에서만 작업하게 했다. ff 세션에 바꾼 시간·브랜치를 메시지로 알렸다. 그 뒤 다른 PR 충돌을 풀 때도 PR마다 worktree(`ssafy_project-rb1208` 등)를 따로 만들었다.
+- 배운 점 / 수치 변화: 측정 없음. 세션을 둘 이상 띄우면 **메인 폴더는 한 세션만** 쓰고, 나머지는 worktree에서 시작한다. 남의 브랜치를 바꾸기 전에 `git worktree list`와 세션 목록을 먼저 본다.
