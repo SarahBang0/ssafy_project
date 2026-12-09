@@ -3,20 +3,9 @@ import { flushPromises, mount } from '@vue/test-utils'
 
 import HomeHeroVisual from '@/components/home/HomeHeroVisual.vue'
 
-// FR-BID-01.26: three와 모델 불러오기는 가짜로 바꾼다 (3D 그림 자체는 테스트하지 않는다, D-98 4)
-const three = vi.hoisted(() => ({ loadAsync: vi.fn(), loaderMade: vi.fn() }))
-vi.mock('three', () => ({}))
-vi.mock('three/addons/loaders/GLTFLoader.js', () => ({
-  GLTFLoader: class {
-    constructor() {
-      three.loaderMade()
-    }
-    loadAsync(url) {
-      return three.loadAsync(url)
-    }
-  },
-}))
-vi.mock('three/addons/environments/RoomEnvironment.js', () => ({ RoomEnvironment: class {} }))
+// FR-BID-01.26: 3D 장면(heroScene.js, three · 모델)은 가짜로 바꾼다 (3D 그림 자체는 테스트하지 않는다, D-98 4)
+const scene = vi.hoisted(() => ({ start: vi.fn() }))
+vi.mock('@/components/home/heroScene.js', () => ({ startHeroScene: scene.start }))
 
 // FR-BID-01.25 홈 히어로 찰떡 영상
 describe('FR-BID-01.25 홈 히어로 찰떡 영상', () => {
@@ -113,8 +102,7 @@ describe('FR-BID-01.26 3D를 못 쓰면 지금 화면', () => {
     }
     vi.spyOn(window.HTMLMediaElement.prototype, 'play').mockResolvedValue()
     vi.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
-    three.loadAsync.mockReset()
-    three.loaderMade.mockReset()
+    scene.start.mockReset()
   })
 
   afterEach(() => {
@@ -132,7 +120,7 @@ describe('FR-BID-01.26 3D를 못 쓰면 지금 화면', () => {
     expect(wrapper.find('video').exists()).toBe(false)
     expect(wrapper.find('img').attributes('src')).toBe('/hero/hero-poster.jpg')
     expect(wrapper.find('.hero-visual__stage').exists()).toBe(false)
-    expect(three.loaderMade).not.toHaveBeenCalled()
+    expect(scene.start).not.toHaveBeenCalled()
   })
 
   it('[1] 960px 이상이어도 움직임 줄이기면 poster만, three를 부르지 않는다', async () => {
@@ -142,7 +130,7 @@ describe('FR-BID-01.26 3D를 못 쓰면 지금 화면', () => {
     await flushPromises()
     expect(wrapper.find('video').exists()).toBe(false)
     expect(wrapper.find('img').attributes('src')).toBe('/hero/hero-poster.jpg')
-    expect(three.loaderMade).not.toHaveBeenCalled()
+    expect(scene.start).not.toHaveBeenCalled()
   })
 
   it('[1] 960px 이상이어도 WebGL이 없으면 01.25 영상 그대로, three를 부르지 않는다', async () => {
@@ -152,31 +140,33 @@ describe('FR-BID-01.26 3D를 못 쓰면 지금 화면', () => {
     await flushPromises()
     expect(wrapper.find('video source').attributes('src')).toBe('/hero/hero-loop.mp4')
     expect(wrapper.find('.hero-visual__stage').exists()).toBe(false)
-    expect(three.loaderMade).not.toHaveBeenCalled()
+    expect(scene.start).not.toHaveBeenCalled()
   })
 
-  it('[2] 불러오는 동안은 01.25 영상 그대로', async () => {
+  it('[2] 3D를 쓸 수 있는 화면은 불러오는 동안 영상 없이 poster', async () => {
     setMedia({ wide: true })
     setWebGL(true)
-    three.loadAsync.mockReturnValue(new Promise(() => {}))
+    scene.start.mockReturnValue(new Promise(() => {}))
     const wrapper = mount(HomeHeroVisual)
-    await vi.waitFor(() => expect(three.loadAsync).toHaveBeenCalledWith('/hero/hero-mochi.glb'))
+    await vi.waitFor(() => expect(scene.start).toHaveBeenCalled())
     await flushPromises()
-    expect(wrapper.find('video source').attributes('src')).toBe('/hero/hero-loop.mp4')
+    expect(wrapper.find('video').exists()).toBe(false)
+    expect(wrapper.find('img').attributes('src')).toBe('/hero/hero-poster.jpg')
     expect(wrapper.classes()).not.toContain('hero-visual--3d')
     expect(wrapper.find('canvas').exists()).toBe(false)
   })
 
-  it('[2] 모델 불러오기가 실패하면 01.25 영상 그대로', async () => {
+  it('[2] 불러오기가 실패하면 poster에서 01.25 영상으로', async () => {
     setMedia({ wide: true })
     setWebGL(true)
-    three.loadAsync.mockRejectedValue(new Error('404'))
+    scene.start.mockRejectedValue(new Error('404'))
     const wrapper = mount(HomeHeroVisual)
-    await vi.waitFor(() => expect(three.loadAsync).toHaveBeenCalled())
+    await vi.waitFor(() => expect(scene.start).toHaveBeenCalled())
     await flushPromises()
     expect(wrapper.find('video source').attributes('src')).toBe('/hero/hero-loop.mp4')
+    expect(wrapper.find('img').exists()).toBe(false)
     expect(wrapper.classes()).not.toContain('hero-visual--3d')
-    expect(wrapper.find('canvas').exists()).toBe(false)
+    expect(wrapper.find('.hero-visual__stage').exists()).toBe(false)
     expect(wrapper.attributes('aria-hidden')).toBe('true')
   })
 })

@@ -37,3 +37,4 @@
 ## 상태
 - 12/09: 3D 작업 폴더에 `.blend`만 있고 .glb · .gltf가 없어 구현은 모델 파일을 받은 뒤 시작한다.
 - 12/09 저녁: 바깥 hero.blend(최종 영상의 원본)에서 .glb를 내보내(`public/hero/hero-mochi.glb`, 830,564 B) 구현함. 블렌더 렌더와 같은 카메라로 외곽이 맞는 것을 확인했다.
+- 12/09 밤 (예진): 장면 코드를 `components/home/heroScene.js`로 빼서 HomeHeroVisual이 `import()`로 부른다(첫 JS를 그대로 두려고). 3D를 쓸 수 있는 화면은 불러오는 동안 영상 대신 poster(영상 2.3MB를 받지 않음), 실패면 영상. 정한 것 2 · 3의 뜻은 그대로다.
