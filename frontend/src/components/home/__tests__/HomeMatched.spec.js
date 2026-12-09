@@ -37,11 +37,15 @@ function mountMatched(props) {
 }
 
 describe('HomeMatched (FR-BID-01.18)', () => {
-  it('상위 5건만 줄로 보이고, 줄마다 「n개 일치」 · D-day · 제목 링크 · 금액이다', () => {
+  // FR-BID-01.19 (예진 지시 12/09, 시안 377:10797): 줄 수 기준이 5 → 4로 바뀌어 기대값을 고침. 5건이 와도 4줄만 보이는지를 그대로 확인한다
+  it('상위 4건만 줄로 보이고, 줄마다 「n개 일치」 · D-day · 제목 링크 · 금액이다', () => {
     const w = mountMatched({ items: [1, 2, 3, 4, 5, 6].map((n) => bid(n)), totalCount: 6 })
 
     const rows = w.findAll('.home-matched__row')
-    expect(rows).toHaveLength(5)
+    expect(rows).toHaveLength(4)
+    expect(rows.map((row) => row.find('a').attributes('href'))).toEqual(
+      [1, 2, 3, 4].map((n) => `/bids/R26BK0000000${n}`),
+    )
     expect(rows[0].text()).toContain('2개 일치')
     expect(rows[0].text()).toContain('D-3')
     expect(rows[0].find('a').attributes('href')).toBe('/bids/R26BK00000001')
