@@ -15,4 +15,15 @@ describe('App', () => {
     expect(wrapper.find('.v-application').exists()).toBe(true)
     expect(wrapper.text()).toContain('입찰떡')
   })
+
+  // FR-MYPAGE-01.18: 배경 그래픽은 앱 틀에 하나만 있어 모든 화면 뒤에 깔린다
+  it('모든 화면 뒤에 사이트 배경 그래픽을 하나 깐다', async () => {
+    router.push('/login')
+    await router.isReady()
+
+    const wrapper = mount(App, { global: { plugins: [router] } })
+
+    expect(wrapper.findAll('.site-backdrop')).toHaveLength(1)
+    expect(wrapper.find('.v-application .site-backdrop').exists()).toBe(true)
+  })
 })

@@ -232,16 +232,18 @@ watch(
   padding: 120px var(--page-pad);
 }
 
+/* FR-MYPAGE-01.18: 밑색은 빼고 glow만 (뒤의 사이트 배경 그래픽이 보이게) */
 .home-sections__closing {
   /* FR-BID-01.27: 화면 끝까지 이어진 카드 줄이 가로 스크롤을 만들지 않게 */
   overflow-x: clip;
   background:
     radial-gradient(60% 50% at 0% 0%, var(--accent-soft), transparent 70%),
-    radial-gradient(50% 50% at 100% 100%, var(--accent-soft), transparent 70%), var(--page-bg);
+    radial-gradient(50% 50% at 100% 100%, var(--accent-soft), transparent 70%);
 }
 
+/* 흰 띠는 그대로 두되 조금 비치게 (FR-MYPAGE-01.18: 양옆 빈 곳에 배경 그래픽이 옅게 보인다) */
 .home-sections__today {
-  background: var(--white);
+  background: rgb(255 255 255 / 0.7);
 }
 
 .home-sections__head {
