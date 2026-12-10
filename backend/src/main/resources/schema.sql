@@ -67,7 +67,7 @@ CREATE TABLE IF NOT EXISTS password_reset_token (
 CREATE TABLE IF NOT EXISTS member_oauth (
     id               BIGINT       NOT NULL AUTO_INCREMENT,
     member_id        BIGINT       NOT NULL,
-    provider         VARCHAR(10)  NOT NULL COMMENT '지금은 GOOGLE만 (FR-USER-10)',
+    provider         VARCHAR(10)  NOT NULL COMMENT 'GOOGLE·NAVER (FR-USER-10)',
     provider_user_id VARCHAR(255) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT '구글 sub. 대소문자를 구분한다',
     created_at       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),

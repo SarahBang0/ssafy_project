@@ -42,6 +42,7 @@
 | 구글로 가입 | POST | `/api/auth/google/signup` | — | USER-10 |
 | 구글 잇기 | POST | `/api/auth/google/link` | — | USER-10 |
 | 네이버 로그인 | POST | `/api/auth/naver` | — | USER-10 |
+| 네이버로 가입 | POST | `/api/auth/naver/signup` | — | USER-10 |
 | 내 정보 조회·수정 | GET / PATCH | `/api/members/me` | ✅ | USER-05 |
 | 비밀번호 변경 | PATCH | `/api/members/me/password` | ✅ | USER-05 |
 | 탈퇴 | DELETE | `/api/members/me` | ✅ | USER-05 |
@@ -448,6 +449,19 @@
   - 400 `INVALID_GOOGLE_TICKET` 「시간이 지났어요. 구글 로그인을 다시 해 주세요」: 확인표가 없거나 만료·변조·용도가 다름
   - 409 `EMAIL_ALREADY_EXISTS`: 같은 이메일의 회원이 있음 (탈퇴한 회원 포함)
   - 409 `GOOGLE_ACCOUNT_CONFLICT` 「이미 연결된 구글 계정이 있어요」: 그 구글 계정이 이미 이어져 있음
+  - 동시에 같은 가입이 겹쳐 저장 단계에서 UNIQUE에 걸려도 같은 409이고, 아무것도 남지 않는다.
+
+### 네이버로 가입 `POST /api/auth/naver/signup` (USER-10.13)
+
+세부·수용 기준은 `docs/requirements/USER.md` FR-USER-10. Access 없이 부른다. 네이버 로그인이 `SIGNUP_REQUIRED`로 준 확인표(`ticket`)를 쓴다.
+
+- 요청 `{ ticket, name, companyName }`. 이메일은 보내지 않고 확인표에 든 네이버 이메일로 가입한다. 이름은 1~50자, 회사명은 1~100자(앞뒤 공백 제거 뒤).
+- 성공 201 `data: { accessToken, member }` (로그인 응답과 같음) + Refresh 쿠키. 대표(OWNER)로 가입하고 비밀번호는 없다 (`member.password_hash` NULL). 회사·회원·네이버 연결(`member_oauth.provider='NAVER'`)은 한 트랜잭션으로 저장하고, 토큰은 커밋 뒤에 발급한다.
+- 에러 (순서대로 본다)
+  - 400 `INVALID_INPUT`: 이름 → 회사명 순서의 첫 틀린 칸 (메시지는 가입과 같음). 확인표가 틀려도 이 400이 먼저
+  - 400 `INVALID_NAVER_TICKET` 「시간이 지났어요. 네이버 로그인을 다시 해 주세요」: 확인표가 없거나 만료·변조·용도가 다름
+  - 409 `EMAIL_ALREADY_EXISTS`: 같은 이메일의 회원이 있음 (탈퇴한 회원 포함)
+  - 409 `NAVER_ACCOUNT_CONFLICT` 「이미 연결된 네이버 계정이 있어요」: 그 네이버 계정이 이미 이어져 있음
   - 동시에 같은 가입이 겹쳐 저장 단계에서 UNIQUE에 걸려도 같은 409이고, 아무것도 남지 않는다.
 
 ### 구글 잇기 `POST /api/auth/google/link` (USER-10.4)
