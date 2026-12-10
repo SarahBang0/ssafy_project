@@ -121,7 +121,14 @@ function onSearch(text) {
         >
       </div>
       <div class="home-main__right">
-        <HomePickCards v-if="picks.length" :bids="picks" />
+        <!-- BUG-1245: 추천을 받는 동안은 큰 히어로 찰떡 대신 카드 묶음 높이만큼 빈 자리를 둔다 (깜빡임 · 화면 밀림 방지) -->
+        <div
+          v-if="matchedStatus === 'loading'"
+          class="home-main__pick-placeholder"
+          data-testid="home-main-pick-placeholder"
+          aria-hidden="true"
+        ></div>
+        <HomePickCards v-else-if="picks.length" :bids="picks" />
         <HomeHeroVisual v-else class="home-main__visual" />
       </div>
     </div>
@@ -153,6 +160,11 @@ function onSearch(text) {
 .home-main__left,
 .home-main__right {
   min-width: 0;
+}
+
+/* HomePickCards 루트 실측 높이(폭 600 이상 421px, 599.98px 이하 363px)와 맞춰 카드가 나올 때 밀리지 않게 한다 */
+.home-main__pick-placeholder {
+  min-height: 421px;
 }
 
 .home-main__pill {
@@ -258,6 +270,10 @@ function onSearch(text) {
 
   .home-main__title {
     font-size: var(--fs-hero);
+  }
+
+  .home-main__pick-placeholder {
+    min-height: 363px;
   }
 }
 </style>
