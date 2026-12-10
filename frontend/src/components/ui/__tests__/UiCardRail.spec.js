@@ -467,3 +467,65 @@ describe('UiCardRail 멈춤 · 넘김 움직임 (FR-BID-01.29)', () => {
     expect(reducedSet).not.toHaveBeenCalled()
   })
 })
+
+// FR-BID-01.33 (배포 검수 3 · 10): 좌우 화살표 · 마우스 끌기(6px 넘으면 끌기, 그 클릭은 무시) · 쪽수 글자는 읽기 프로그램에만
+describe('UiCardRail 화살표 · 끌기 (FR-BID-01.33)', () => {
+  const mouseAt = (x) => new MouseEvent('pointermove', { clientX: x })
+
+  it('쪽수 글자는 화면에서 감추고, 「다음 카드」는 한 장 · 끝 다음은 처음, 「이전 카드」는 처음에서 맨 끝으로 간다', async () => {
+    const { track } = mountRail()
+    expect(wrapper.find('[data-testid="rail-page"]').classes()).toContain('d-sr-only')
+    const next = wrapper.find('[data-testid="rail-next"]')
+    const prev = wrapper.find('[data-testid="rail-prev"]')
+    expect(next.attributes('aria-label')).toBe('다음 카드')
+    expect(prev.attributes('aria-label')).toBe('이전 카드')
+    expect(next.element.tagName).toBe('BUTTON')
+
+    await next.trigger('click')
+    expect(lefts(track)).toEqual([STEP])
+    track.scrollLeft = 1050
+    await next.trigger('click')
+    expect(lefts(track).at(-1)).toBe(0)
+    await prev.trigger('click')
+    expect(lefts(track).at(-1)).toBe(1050)
+  })
+
+  it('마우스로 6px 넘게 끌면 줄이 따라 움직이고, 놓으면 가까운 카드 앞에 멈추며 그 클릭(링크)은 무시한다', async () => {
+    const { track } = mountRail()
+    const card = track.children[1]
+    await wrapper
+      .find('.ui-card-rail__track > :nth-child(2)')
+      .trigger('pointerdown', { pointerType: 'mouse', button: 0, clientX: 500 })
+    window.dispatchEvent(mouseAt(380))
+    await flushPromises()
+    expect(track.scrollLeft).toBe(120)
+    expect(wrapper.find('.ui-card-rail').classes()).toContain('ui-card-rail--pulling')
+
+    window.dispatchEvent(mouseAt(250))
+    window.dispatchEvent(new Event('pointerup'))
+    await flushPromises()
+    expect(lefts(track).at(-1)).toBe(STEP)
+    expect(wrapper.find('.ui-card-rail').classes()).not.toContain('ui-card-rail--pulling')
+
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true })
+    card.dispatchEvent(click)
+    expect(click.defaultPrevented).toBe(true)
+  })
+
+  it('6px 이하로 움직이고 놓으면 줄은 그대로이고 클릭은 그대로 간다', async () => {
+    const { track } = mountRail()
+    const card = track.children[1]
+    await wrapper
+      .find('.ui-card-rail__track > :nth-child(2)')
+      .trigger('pointerdown', { pointerType: 'mouse', button: 0, clientX: 500 })
+    window.dispatchEvent(mouseAt(494))
+    window.dispatchEvent(new Event('pointerup'))
+    await flushPromises()
+    expect(track.scrollLeft).toBe(0)
+    expect(track.scrollTo).not.toHaveBeenCalled()
+
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true })
+    card.dispatchEvent(click)
+    expect(click.defaultPrevented).toBe(false)
+  })
+})
