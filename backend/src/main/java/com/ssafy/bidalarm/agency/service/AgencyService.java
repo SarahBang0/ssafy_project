@@ -6,8 +6,11 @@ import com.ssafy.bidalarm.agency.mapper.AgencyMapper;
 import com.ssafy.bidalarm.bid.domain.BidNotice;
 import com.ssafy.bidalarm.bid.dto.BidSummary;
 import com.ssafy.bidalarm.bid.mapper.CollectLogMapper;
+import com.ssafy.bidalarm.follow.mapper.AgencyFollowMapper;
+import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.exception.BusinessException;
 import com.ssafy.bidalarm.global.exception.ErrorCode;
+import com.ssafy.bidalarm.member.mapper.MemberMapper;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -24,20 +27,31 @@ public class AgencyService {
   private final AgencyMapper agencyMapper;
   private final AgencyReviewService agencyReviewService;
   private final CollectLogMapper collectLogMapper;
+  private final AgencyFollowMapper agencyFollowMapper;
+  private final MemberMapper memberMapper;
   private final Clock clock;
 
   public AgencyService(
       AgencyMapper agencyMapper,
       AgencyReviewService agencyReviewService,
       CollectLogMapper collectLogMapper,
+      AgencyFollowMapper agencyFollowMapper,
+      MemberMapper memberMapper,
       Clock clock) {
     this.agencyMapper = agencyMapper;
     this.agencyReviewService = agencyReviewService;
     this.collectLogMapper = collectLogMapper;
+    this.agencyFollowMapper = agencyFollowMapper;
+    this.memberMapper = memberMapper;
     this.clock = clock;
   }
 
   public AgencyDetail getDetail(String code) {
+    return getDetail(code, null);
+  }
+
+  /** viewer는 로그인하지 않았으면 null이다. 로그인한 ACTIVE 회원일 때만 following을 채운다. FR-FOLLOW-03.4 */
+  public AgencyDetail getDetail(String code, AuthMember viewer) {
     AgencyDetail agency =
         agencyMapper
             .findByCode(code)
@@ -60,7 +74,16 @@ public class AgencyService {
         recent,
         agencyMapper.countRecentYearBids(code, now.minusYears(1)),
         collectLogMapper.findLastBidSuccessEnd().orElse(null),
-        false);
+        isFollowing(viewer, code));
+  }
+
+  private boolean isFollowing(AuthMember viewer, String code) {
+    return viewer != null
+        && memberMapper.findActiveInfoById(viewer.memberId()) != null
+        && agencyMapper
+            .findIdByCode(code)
+            .map(agencyId -> agencyFollowMapper.exists(viewer.memberId(), agencyId))
+            .orElse(false);
   }
 
   private AgencyBidList toBidList(List<BidNotice> bids, long total) {
