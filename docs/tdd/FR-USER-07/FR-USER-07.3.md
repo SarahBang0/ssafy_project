@@ -1,6 +1,6 @@
 # FR-USER-07.3 가입 세 갈래 규칙 검사
 
-이슈 #1295 · PR (미정) (07.2 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-07.3」](../../requirements/USER.md) · 커밋 Red (미정) / Green (미정)
+이슈 #1295 · PR (미정) (07.2 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-07.3」](../../requirements/USER.md) · 커밋 Red 3d69f61f / Green 84755285
 
 ## 빈틈 질문
 
@@ -28,4 +28,4 @@ DB 없는 단위 테스트 (`MemberInputValidator`). 값만 다른 입력은 `@P
 
 ## 결과
 
-(미정)
+새 테스트 19개(파라미터 포함) 통과, 기존 `MemberInputValidatorTest` 43개 통과 (전체는 PR CI). reviewer ✅ 반려 0. 리팩터링 제안 2개(종류 판정을 private 메서드로, `"COMPANY"`·`"PERSONAL"` 상수화)는 배치 끝에 묻기로 함. 정한 것: 회사명·코드는 `isBlank`가 아닐 때만 「있음」(전각 공백도 공백). 범위 밖: 없음.
