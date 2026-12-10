@@ -10,12 +10,16 @@ import java.time.ZoneId;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /** FR-AI-01.20 오래 걸린 질문 풀기. 고정 시계(KST 2026-12-10 10:00:00) + H2. 기준은 접수 시각이 지금 - 5분 이하. */
 @SpringBootTest
+@ExtendWith(OutputCaptureExtension.class)
 class AiQuestionExpiryTest {
 
   private static final ZoneId KST = ZoneId.of("Asia/Seoul");
@@ -199,5 +203,22 @@ class AiQuestionExpiryTest {
     assertThat(text(id, "error_code")).isEqualTo("AI_TIMEOUT");
     assertThat(text(id, "answer_json")).isNull();
     assertThat(time(id, "finished_at")).isEqualTo(NOW);
+  }
+
+  // 리뷰 반영 (#1242 예진 참고 1): 1분마다 돌므로 바뀐 행이 없을 때 「만료 0건」 줄을 남기지 않는다
+  @Test
+  void 만료할_질문이_없으면_로그를_남기지_않고_만료한_행이_있으면_건수를_남긴다(CapturedOutput output) {
+    // Given 만료할 질문이 없다
+    // When
+    expiry.expire();
+    // Then
+    assertThat(output.getAll()).doesNotContain("AI 질문 만료");
+
+    // Given 6분 전 PENDING 하나
+    insert("PENDING", "2026-12-10 09:54:00");
+    // When
+    expiry.expire();
+    // Then
+    assertThat(output.getAll()).contains("AI 질문 만료 1건");
   }
 }
