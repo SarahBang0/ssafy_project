@@ -1,6 +1,6 @@
 # FR-USER-07.6 구글 가입 세 갈래
 
-이슈 #1298 · PR (미정) · 수용 기준 [USER.md 「FR-USER-07.6」](../../requirements/USER.md) · 커밋 Red (미정) / Green (미정)
+이슈 #1298 · PR (미정) · 수용 기준 [USER.md 「FR-USER-07.6」](../../requirements/USER.md) · 커밋 Red 280bc3fd / Green 55b6f0e3
 
 ## 빈틈 질문
 
@@ -20,3 +20,9 @@
 | 4 | 예외 | 틀린 확인표 + 틀린 코드 | 400 `INVALID_GOOGLE_TICKET`, 회사·회원·연결 행 없음 | 3 |
 | 5 | 예외 | 맞는 확인표 + 없는 코드 | 400 `INVITE_CODE_INVALID`, 회사·회원·연결 행 없음 | 3 |
 | 6 | 예외 | `memberType=COMPANY` · 회사명·코드 둘 다 없음 | 400 `INVALID_INPUT` + 07.3 메시지 | 4 |
+
+Red(12/10): 테스트 6개, 2~6번 실패(회사명이 꼭 있어야 해서 400 `INVALID_INPUT`), 1번은 처음부터 통과(회귀 보호). 가입·권한이라 경계와 실패까지 둔다 (D-70).
+
+## 결과
+
+테스트 6개 추가(`GoogleSignupRouteTest`), 백엔드 전체 3,798개 통과 · 리뷰 ✅ 반려 0 · 리팩터링 제안(`validateRoute`의 쓰지 않는 지역변수 `e`·`p`) 적용 안 함 · 범위 밖 없음. 회사 정하기는 `SignupCompany`로 꺼내 이메일·구글 가입이 같이 쓴다 (07.7 네이버도 그대로 쓴다).
