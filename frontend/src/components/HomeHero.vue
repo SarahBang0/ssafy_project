@@ -82,7 +82,8 @@ function onSearch(text) {
   position: relative;
   overflow: hidden;
   padding: 120px var(--page-pad) 96px;
-  background: var(--page-bg);
+  /* BUG-1305: 바탕은 비워 둔다. 3D가 뜨기 전에도 뒤의 사이트 배경 그래픽(SiteBackdrop: 궤도 선 · 빛 점 · 빛 덩어리)이 보인다 */
+  background: transparent;
 }
 
 .home-hero__inner {
@@ -98,12 +99,14 @@ function onSearch(text) {
   min-width: 0;
 }
 
+/* FR-BID-01.33 6번(배포 검수 20): 테두리 없이 모서리 12 · 연한 청록 그림자만 */
 .home-hero__pill.v-chip {
   height: auto;
-  border-radius: var(--radius-sm);
+  border: 0;
+  border-radius: var(--radius-lg);
   padding: 6px 14px;
-  border-color: var(--line);
   background: var(--white);
+  box-shadow: var(--shadow-card);
   color: var(--ink);
   font-size: var(--fs-meta);
   white-space: normal;
@@ -121,7 +124,8 @@ function onSearch(text) {
 .home-hero__title {
   display: flex;
   flex-direction: column;
-  margin: 34px 0 38px;
+  /* FR-BID-01.33 6번(배포 검수 19): 알약과 제목 사이 34 → 20 */
+  margin: 20px 0 38px;
   color: var(--ink);
   font-size: var(--fs-hero);
   font-weight: 700;
@@ -176,6 +180,8 @@ function onSearch(text) {
   padding: 7px 16px;
   border-radius: var(--radius-sm);
   background: var(--accent-soft);
+  /* FR-BID-01.33 6번(배포 검수 21): 칩 버튼마다 연한 청록 그림자 */
+  box-shadow: var(--shadow-card);
   /* 옅은 청록 바탕 위 대비 4.5:1 이상 (#0B6B78 5.58:1) */
   color: var(--stage-result-bg);
   font-size: var(--fs-hero-sub);
