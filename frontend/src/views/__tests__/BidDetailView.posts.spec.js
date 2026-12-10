@@ -1,4 +1,5 @@
 // FR-BID-04.2 공고 상세의 관련 게시물: 변경 내역 아래 자리, 탭 줄 「이 공고 이야기 n」, 이 구역만 실패해도 나머지는 그대로.
+// FR-BID-03.19 (배포 검수 51 · 52): 탭 이름이 「해당 공고 관련 게시물」이고 개수 숫자가 없어져, 탭 글자 기대값을 새 이름 하나로 바꿨다.
 // 응답은 서버 FR-BID-04.1(#1087)과 같은 07 「글 목록」 한 줄 모양의 가짜 값이다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -67,7 +68,7 @@ describe('BidDetailView 관련 게시물 (FR-BID-04.2)', () => {
     expect(changes.nextElementSibling).toBe(posts)
   })
 
-  it('탭 줄 맨 끝 「이 공고 이야기 n」은 전체 건수를 잇고, 누르면 #bid-posts로 스크롤한다', async () => {
+  it('탭 줄 맨 끝 「해당 공고 관련 게시물」은 건수가 많아도 숫자 없이, 누르면 #bid-posts로 스크롤한다', async () => {
     vi.mocked(getBidPosts).mockResolvedValue({
       items: [post(1)],
       page: 1,
@@ -79,7 +80,7 @@ describe('BidDetailView 관련 게시물 (FR-BID-04.2)', () => {
     const nav = wrapper.get('nav[aria-label="공고 구역"]')
     const last = nav.element.lastElementChild
     expect(last.dataset.testid).toBe('bid-anchor-posts')
-    expect(tab(wrapper)).toBe('이 공고 이야기 1,234')
+    expect(tab(wrapper)).toBe('해당 공고 관련 게시물')
 
     const scroll = vi.fn()
     document.getElementById('bid-posts').scrollIntoView = scroll
@@ -87,10 +88,10 @@ describe('BidDetailView 관련 게시물 (FR-BID-04.2)', () => {
     expect(scroll).toHaveBeenCalledTimes(1)
   })
 
-  it('글이 0개면 탭은 「이 공고 이야기 0」이다', async () => {
+  it('글이 0개여도 탭은 숫자 없이 「해당 공고 관련 게시물」이다', async () => {
     vi.mocked(getBidPosts).mockResolvedValue({ items: [], page: 1, size: 5, totalCount: 0 })
     wrapper = await mountAt(`/bids/${BID_DETAIL_MOCK.bidNoticeNo}`)
-    expect(tab(wrapper)).toBe('이 공고 이야기 0')
+    expect(tab(wrapper)).toBe('해당 공고 관련 게시물')
     expect(wrapper.text()).toContain('아직 관련 게시물이 없습니다')
   })
 
@@ -104,12 +105,12 @@ describe('BidDetailView 관련 게시물 (FR-BID-04.2)', () => {
     expect(wrapper.findComponent(BidDetailHeader).exists()).toBe(true)
     expect(wrapper.findComponent(BidDetailInfo).exists()).toBe(true)
     expect(wrapper.findComponent(BidChanges).exists()).toBe(true)
-    expect(tab(wrapper)).toBe('이 공고 이야기')
+    expect(tab(wrapper)).toBe('해당 공고 관련 게시물')
   })
 
-  it('불러오는 중에는 탭이 숫자 없이 「이 공고 이야기」다', async () => {
+  it('불러오는 중에도 탭은 「해당 공고 관련 게시물」이다', async () => {
     vi.mocked(getBidPosts).mockReturnValue(new Promise(() => {}))
     wrapper = await mountAt(`/bids/${BID_DETAIL_MOCK.bidNoticeNo}`)
-    expect(tab(wrapper)).toBe('이 공고 이야기')
+    expect(tab(wrapper)).toBe('해당 공고 관련 게시물')
   })
 })

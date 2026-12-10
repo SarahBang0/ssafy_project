@@ -45,25 +45,26 @@ describe('BidDetailHeader', () => {
     expect(nav.text()).toContain('공고 상세')
   })
 
-  it('배지는 변경공고·협상·차수 순서다', () => {
-    expect(badgeTexts(mountHeader())).toEqual(['변경공고', '협상', '차수 001 (최신)'])
+  // FR-BID-03.19 3번(배포 검수 43): 배지 이름을 뜻이 바로 보이게 바꿔 아래 네 검사의 기대 글자만 새 이름으로 고쳤다
+  // 12/10 예진 결정 4: 변경공고 · 등록공고 · 차수 배지를 빼서 기대 배지 목록에서 그 글자를 뺐다
+  it('배지는 협상만 있다 (변경공고 · 차수 배지는 없다)', () => {
+    expect(badgeTexts(mountHeader())).toEqual(['협상으로 계약'])
   })
 
   it('noticeKind가 null이면 그 칩이 없고, isNegotiation이 false면 「협상」이 없다', () => {
-    expect(badgeTexts(mountHeader({ noticeKind: null }))).toEqual(['협상', '차수 001 (최신)'])
-    expect(badgeTexts(mountHeader({ isNegotiation: false }))).toEqual([
-      '변경공고',
-      '차수 001 (최신)',
+    expect(badgeTexts(mountHeader({ noticeKind: null }))).toEqual(['협상으로 계약'])
+    expect(badgeTexts(mountHeader({ noticeKind: '재공고', isNegotiation: false }))).toEqual([
+      '다시 낸 공고',
     ])
   })
 
   it('CANCELED면 맨 앞에 빨간 「취소됨」이 있고, ACTIVE·그 밖의 값이면 없다', () => {
     const canceled = mountHeader({ status: 'CANCELED' })
-    expect(badgeTexts(canceled)[0]).toBe('취소됨')
+    expect(badgeTexts(canceled)[0]).toBe('취소된 공고')
     expect(canceled.find('.bid-detail-header__badges .v-chip').classes()).toContain('bg-error')
 
-    expect(badgeTexts(mountHeader({ status: 'ACTIVE' }))).not.toContain('취소됨')
-    expect(badgeTexts(mountHeader({ status: 'UNKNOWN' }))).not.toContain('취소됨')
+    expect(badgeTexts(mountHeader({ status: 'ACTIVE' }))).not.toContain('취소된 공고')
+    expect(badgeTexts(mountHeader({ status: 'UNKNOWN' }))).not.toContain('취소된 공고')
   })
 
   it('제목은 h1에 그대로, 그 아래 수요기관이 보이고 null이면 그 줄이 없다', () => {
@@ -81,8 +82,33 @@ describe('BidDetailHeader', () => {
         props: { bid: BID_DETAIL_MOCK, changedAt },
         global: { plugins: [router] },
       }).find('.bid-detail-header__changed')
-    expect(header('2026-12-03T10:00:00+09:00').text()).toBe('변경됨 12/03')
+    expect(header('2026-12-03T10:00:00+09:00').text()).toBe('12/03 내용 변경')
     expect(header(null).exists()).toBe(false)
+  })
+
+  it('공고 종류는 뜻이 보이는 이름이고, 표에 없는 값은 그대로다. 취소면 「취소된 공고」 하나만 (FR-BID-03.19)', () => {
+    // 12/10 예진 결정 4: 등록공고 · 변경공고는 배지가 없고 차수 배지도 없다
+    expect(badgeTexts(mountHeader({ noticeKind: '등록공고', isNegotiation: false }))).toEqual([])
+    expect(badgeTexts(mountHeader({ noticeKind: '변경공고', isNegotiation: false }))).toEqual([])
+    expect(badgeTexts(mountHeader({ noticeKind: '재공고', isNegotiation: false }))[0]).toBe(
+      '다시 낸 공고',
+    )
+    expect(badgeTexts(mountHeader({ noticeKind: '긴급공고', isNegotiation: false }))[0]).toBe(
+      '긴급공고',
+    )
+    const canceled = badgeTexts(mountHeader({ status: 'CANCELED', noticeKind: '취소공고' }))
+    expect(canceled.filter((text) => text === '취소된 공고')).toHaveLength(1)
+  })
+
+  it('찜 하트는 「AI 분석」 자리 왼쪽(같은 묶음)에 있다 (FR-BID-03.19)', () => {
+    const wrapper = mount(BidDetailHeader, {
+      props: { bid: BID_DETAIL_MOCK },
+      slots: { ai: '<button class="ai-slot">AI</button>' },
+      global: { plugins: [router] },
+    })
+    const actions = wrapper.find('.bid-detail-header__actions').element.children
+    expect(actions[0].classList.contains('bid-detail-header__watch')).toBe(true)
+    expect(actions[1].classList.contains('ai-slot')).toBe(true)
   })
 
   // FR-BID-03.14 (디자이너 검수 12/08): 머리의 기준 시각 글자를 뺐다 (자격 검사 · 변경 내역 아래 글에 남는다)

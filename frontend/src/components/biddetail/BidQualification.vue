@@ -171,8 +171,9 @@ function pickTitle(row) {
 </script>
 
 <template>
-  <section id="bid-qualification" class="qualification" aria-label="우리 회사 자격 검사">
-    <UiSectionHead title="우리 회사 자격 검사">
+  <!-- FR-BID-03.19 2번(배포 검수 40): 구역 제목을 탭 이름 「자격 검사」와 같게 -->
+  <section id="bid-qualification" class="qualification" aria-label="자격 검사">
+    <UiSectionHead title="자격 검사">
       <UiButton v-if="result" variant="text" small class="qualification__again" @click="load">
         다시 검사
       </UiButton>
@@ -287,7 +288,9 @@ function pickTitle(row) {
               <template v-else>{{ row.requirement }}</template>
             </td>
             <td role="cell" class="qualification__company">
-              <span class="qualification__company-label">우리 회사: </span>{{ row.company }}
+              <span class="qualification__company-label"
+                >우리 회사<span class="qualification__colon">: </span></span
+              >{{ row.company }}
             </td>
             <td role="cell" class="qualification__status">
               <UiChip :tone="statusInfo(row.status).tone">
@@ -448,11 +451,13 @@ function pickTitle(row) {
 }
 
 /* FR-BID-06.12: 줄 목록. FR-BID-03.16 (디자이너 검수 2차): 충족 줄은 연초록, 미충족 줄은 연노랑 바탕 */
+/* FR-BID-03.20 1번(배포 검수 41): 머리줄은 회색 바탕 · 진한 글자 · 아래 진한 선, 칸 사이 세로선, 줄 사이 선을 한 단계 진하게.
+   본문 글자는 상세 공통 14px (47) */
 .qualification__table {
   width: 100%;
   border-collapse: collapse;
   border-top: 2px solid var(--ink);
-  font-size: max(14px, var(--fs-body));
+  font-size: var(--fs-small);
   line-height: 1.65;
   letter-spacing: 0;
   table-layout: fixed;
@@ -460,18 +465,24 @@ function pickTitle(row) {
 
 .qualification__table :is(th, td) {
   padding: 14px 12px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--border);
   text-align: left;
   vertical-align: top;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
 
-.qualification__table thead th {
+.qualification__table thead :is(th, td) {
   padding-block: 10px;
-  color: var(--sub);
+  border-bottom: 1px solid var(--ink);
+  background: var(--bg);
+  color: var(--ink);
   font-size: var(--fs-meta);
   font-weight: 700;
+}
+
+.qualification__table :is(th, td) + :is(th, td) {
+  border-left: 1px solid var(--line);
 }
 
 .qualification__col-name {
@@ -677,12 +688,30 @@ function pickTitle(row) {
     grid-template-columns: minmax(0, 1fr) auto;
     column-gap: 12px;
     padding: 14px 0;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--border);
   }
 
   .qualification__table .qualification__row > :is(th, td) {
     padding: 0;
     border: 0;
+  }
+
+  /* 960 미만은 머리줄이 숨으므로 칸마다 이름(공고 조건 · 우리 회사)을 위에 작게 붙이고 점선으로 나눈다 */
+  .qualification__table .qualification__row > .qualification__requirement,
+  .qualification__table .qualification__row > .qualification__company {
+    padding-top: 8px;
+    border-top: 1px dashed var(--border);
+  }
+
+  /* 머리줄은 낭독기에 그대로 읽히므로 이 글자는 읽지 않게 대체 글자를 비운다 (지원 안 하는 브라우저는 윗줄) */
+  .qualification__requirement::before {
+    content: '공고 조건';
+    content: '공고 조건' / '';
+    display: block;
+    margin-bottom: 2px;
+    color: var(--sub);
+    font-size: var(--fs-meta);
+    font-weight: 700;
   }
 
   .qualification__item {
@@ -696,16 +725,22 @@ function pickTitle(row) {
 
   .qualification__requirement {
     grid-area: requirement;
-    margin-top: 6px;
+    margin-top: 10px;
   }
 
   .qualification__company {
     grid-area: company;
-    margin-top: 4px;
+    margin-top: 8px;
   }
 
   .qualification__company-label {
-    display: inline;
+    display: block;
+    margin-bottom: 2px;
+    font-size: var(--fs-meta);
+  }
+
+  .qualification__colon {
+    display: none;
   }
 
   .qualification__pending {
