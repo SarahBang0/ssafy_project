@@ -2,6 +2,8 @@
 import { computed, reactive, ref, watch } from 'vue'
 
 import UiChip from '@/components/ui/UiChip.vue'
+import UiRangeField from '@/components/ui/UiRangeField.vue'
+import UiToggleChip from '@/components/ui/UiToggleChip.vue'
 import { toFilterChips } from '@/utils/filterChips'
 import { readFilterForm } from '@/utils/filterForm'
 
@@ -62,6 +64,10 @@ watch(
 
 const result = computed(() => readFilterForm(form))
 const errors = computed(() => result.value.errors)
+// 금액 칸 아래 한 줄: 최소 > 최대가 먼저, 다음 형식 오류 (두 입력이 한 칸이라 글도 한 곳, FR-BID-02.27)
+const priceError = computed(
+  () => errors.value.price ?? errors.value.minPrice ?? errors.value.maxPrice ?? '',
+)
 const canApply = computed(() => result.value.canApply)
 
 const chips = computed(() => toFilterChips(props.filter))
@@ -149,115 +155,88 @@ defineExpose({
     </div>
 
     <div v-show="showBody" id="filter-panel-body">
+      <!-- FR-BID-02.27 S1: 이름표는 모두 칸 위(분류 · 수요기관 · 금액 (원) · 마감일), 칸은 01.35 G2 모양 -->
       <v-row dense>
         <v-col cols="12" md="5">
-          <label for="filter-category" class="d-sr-only">공공조달분류</label>
+          <label for="filter-category" class="ui-field-label">분류</label>
           <v-select
             id="filter-category"
             v-model="form.category"
             :items="categories"
-            placeholder="공공조달분류 (중분류)"
+            placeholder="중분류"
             variant="outlined"
             density="comfortable"
-            bg-color="white"
             hide-details
             clearable
+            class="ui-field"
             :menu-props="{ contentClass: 'filter-panel__category-menu' }"
           >
             <template #selection="{ item }">{{ item.value }}</template>
           </v-select>
         </v-col>
         <v-col cols="12" md="7">
-          <label for="filter-agency" class="d-sr-only">수요기관</label>
+          <label for="filter-agency" class="ui-field-label">수요기관</label>
           <v-text-field
             id="filter-agency"
             v-model="form.agency"
             placeholder="수요기관"
             variant="outlined"
             density="comfortable"
-            bg-color="white"
             hide-details
+            class="ui-field"
             :maxlength="MAX_AGENCY_LENGTH"
           />
         </v-col>
 
+        <!-- 금액: 한 칸 안에 「최소 ~ 최대」. 칸을 누르면 최소, Tab이면 최대. 1,000 단위 쉼표 -->
         <v-col cols="12" md="6">
-          <div
-            class="filter-panel__group d-flex align-start ga-2"
-            role="group"
-            aria-labelledby="filter-price-label"
-          >
-            <div id="filter-price-label" class="filter-panel__label filter-panel__label--inline">
-              금액
-            </div>
-            <v-text-field
-              id="filter-min-price"
-              v-model="form.minPrice"
-              placeholder="최소 금액 (원)"
-              aria-label="예산 최소"
-              inputmode="numeric"
-              variant="outlined"
-              density="comfortable"
-              bg-color="white"
-              hide-details="auto"
-              :error-messages="errors.minPrice"
-            />
-            <span class="ui-mute py-3">~</span>
-            <v-text-field
-              id="filter-max-price"
-              v-model="form.maxPrice"
-              placeholder="최대 금액 (원)"
-              aria-label="예산 최대"
-              inputmode="numeric"
-              variant="outlined"
-              density="comfortable"
-              bg-color="white"
-              hide-details="auto"
-              :error-messages="errors.maxPrice"
+          <div role="group" aria-labelledby="filter-price-label">
+            <div id="filter-price-label" class="ui-field-label">금액 (원)</div>
+            <UiRangeField
+              v-model:from="form.minPrice"
+              v-model:to="form.maxPrice"
+              type="price"
+              from-id="filter-min-price"
+              to-id="filter-max-price"
+              from-label="예산 최소"
+              to-label="예산 최대"
+              from-placeholder="최소"
+              to-placeholder="최대"
+              :from-invalid="Boolean(errors.minPrice || errors.price)"
+              :to-invalid="Boolean(errors.maxPrice || errors.price)"
+              :describedby="priceError ? 'filter-price-error' : undefined"
             />
           </div>
           <div
-            v-if="errors.price"
+            v-if="priceError"
+            id="filter-price-error"
             class="filter-price-error text-caption text-error mt-1"
             role="alert"
           >
-            {{ errors.price }}
+            {{ priceError }}
           </div>
         </v-col>
 
+        <!-- 마감일: 한 칸 안에 시작 · 끝 날짜(브라우저 달력) -->
         <v-col cols="12" md="6">
-          <div
-            class="filter-panel__group d-flex align-start ga-2"
-            role="group"
-            aria-labelledby="filter-date-label"
-          >
-            <div id="filter-date-label" class="filter-panel__label filter-panel__label--inline">
-              마감일
-            </div>
-            <v-text-field
-              id="filter-close-from"
-              v-model="form.closeFrom"
+          <div role="group" aria-labelledby="filter-date-label">
+            <div id="filter-date-label" class="ui-field-label">마감일</div>
+            <UiRangeField
+              v-model:from="form.closeFrom"
+              v-model:to="form.closeTo"
               type="date"
-              aria-label="마감일 시작"
-              variant="outlined"
-              density="comfortable"
-              bg-color="white"
-              hide-details
-            />
-            <span class="ui-mute py-3">~</span>
-            <v-text-field
-              id="filter-close-to"
-              v-model="form.closeTo"
-              type="date"
-              aria-label="마감일 끝"
-              variant="outlined"
-              density="comfortable"
-              bg-color="white"
-              hide-details
+              from-id="filter-close-from"
+              to-id="filter-close-to"
+              from-label="마감일 시작"
+              to-label="마감일 끝"
+              :from-invalid="Boolean(errors.closeDate)"
+              :to-invalid="Boolean(errors.closeDate)"
+              :describedby="errors.closeDate ? 'filter-date-error' : undefined"
             />
           </div>
           <div
             v-if="errors.closeDate"
+            id="filter-date-error"
             class="filter-date-error text-caption text-error mt-1"
             role="alert"
           >
@@ -266,30 +245,23 @@ defineExpose({
         </v-col>
       </v-row>
 
-      <!-- 협상 · 마감 지난 공고 포함은 둘 다 체크 칸 (디자인 시안 v2 377:4160, FR-BID-02.23) -->
-      <div class="d-flex flex-wrap align-center ga-2 mt-2">
-        <v-checkbox
-          id="filter-negotiation"
+      <!-- 협상 · 마감 지난 공고 포함은 토글 칩(01.35 G4), 누르면 바로 적용(02.24). 「초기화」는 글자 링크, 「적용」은 검정 -->
+      <div class="filter-panel__actions d-flex flex-wrap align-center ga-2 mt-4">
+        <UiToggleChip
+          input-id="filter-negotiation"
           :model-value="form.negotiation"
           label="협상에 의한 계약만"
           @update:model-value="toggleNow('negotiation', $event)"
-          color="grey-darken-4"
-          density="compact"
-          hide-details
-          class="flex-0-0"
         />
-        <v-checkbox
-          id="filter-include-closed"
+        <UiToggleChip
+          input-id="filter-include-closed"
           :model-value="form.includeClosed"
           label="마감 지난 공고 포함"
+          class="filter-panel__closed"
           @update:model-value="toggleNow('includeClosed', $event)"
-          color="grey-darken-4"
-          density="compact"
-          hide-details
-          class="filter-panel__closed flex-0-0"
         />
         <v-spacer />
-        <v-btn variant="outlined" class="filter-panel__reset" @click="reset">초기화</v-btn>
+        <button type="button" class="filter-panel__reset" @click="reset">초기화</button>
         <v-btn variant="flat" class="filter-panel__apply" :disabled="!canApply" @click="apply">
           적용
         </v-btn>
@@ -300,6 +272,7 @@ defineExpose({
 
 <style scoped>
 /* 디자인 시안 v2 조건 검색 377:4160 (FR-BID-02.23): 제목 16 굵게 · 「접기」 청록 · 칸 높이 48 · 버튼 40 */
+/* FR-BID-02.27 S1(배포 검수 1.5차): 칸 높이 40(--field-h) · 모서리 6, 토글 칩 · 「적용」 모서리 4, 이름표는 칸 위 */
 .filter-panel__head {
   margin: 12px 0 10px;
   padding-inline: 4px;
@@ -322,46 +295,6 @@ defineExpose({
   font-size: var(--fs-small);
 }
 
-.filter-panel__label {
-  display: block;
-  margin-bottom: 4px;
-  font-size: var(--fs-small);
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.filter-panel__label--inline {
-  flex: 0 0 auto;
-  margin: 0;
-  line-height: var(--ctl-h);
-}
-
-/* 1440px 미만(1280 · 태블릿 · 360): 칸 이름(금액 · 마감일)은 칸 위 한 줄로 올려 입력 칸 폭을 지킨다.
-   옆에 두면 1280에서 날짜 칸이 141px로 좁아 달력 아이콘이 잘린다 (FR-BID-02.23) */
-@media (max-width: 1439.98px) {
-  .filter-panel__group {
-    flex-wrap: wrap;
-  }
-
-  .filter-panel__label--inline {
-    flex-basis: 100%;
-    line-height: 1.5;
-  }
-
-  /* 날짜 칸은 안쪽 여백을 줄여 「연도. 월. 일.」과 달력 아이콘이 함께 들어가게 한다 */
-  .filter-panel__group :deep(input[type='date']) {
-    padding-inline: 10px;
-  }
-}
-
-/* 600~1439px: 두 칸이 한 줄에 나란히 남게 줄어들 수 있게 한다 (360은 위아래로 내려감) */
-@media (min-width: 600px) and (max-width: 1439.98px) {
-  .filter-panel__group > :deep(.v-input) {
-    flex: 1 1 0;
-    min-width: 0;
-  }
-}
-
 .filter-panel__chip-x {
   margin-left: 2px;
   font-size: var(--fs-small);
@@ -369,22 +302,30 @@ defineExpose({
   color: var(--accent-strong);
 }
 
-.filter-panel__reset,
 .filter-panel__apply {
-  height: var(--ctl-h-sm) !important;
-  padding-inline: 17px;
+  height: var(--field-h) !important;
+  padding-inline: 20px;
+  border-radius: var(--radius-sm);
   font-size: var(--fs-small);
-}
-
-.filter-panel__reset {
-  color: var(--ink);
-  border-color: var(--border);
-  background: var(--white);
-}
-
-.filter-panel__apply {
   color: var(--white);
   background: var(--ink);
+}
+
+/* 「초기화」: 글자 링크 (보조 회색 글자, 마우스 · 키보드 초점이면 밑줄) */
+.filter-panel__reset {
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--sub);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.filter-panel__reset:hover,
+.filter-panel__reset:focus-visible {
+  color: var(--ink);
+  text-decoration: underline;
 }
 </style>
 

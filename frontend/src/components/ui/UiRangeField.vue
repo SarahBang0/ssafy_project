@@ -1,0 +1,149 @@
+<script setup>
+// 범위 칸 (FR-BID-02.27 S1, 맞춤 조건 예산 칸도 같이 씀): 입력 칸 하나(01.35 G2 모양) 안에 「시작 ~ 끝」 두 입력.
+// 칸의 빈 곳을 누르면 시작 입력으로 가고, Tab이면 끝 입력으로 간다.
+// type="price": 숫자만 쓰면 1,000 단위 쉼표로 보이고 v-model에는 쉼표 없는 숫자 글자가 들어간다. 숫자가 아닌 글자는 그대로 둔다(검증은 부모 몫).
+// type="date": 브라우저 달력 입력 두 개 (YYYY-MM-DD).
+const from = defineModel('from', { type: String, default: '' })
+const to = defineModel('to', { type: String, default: '' })
+const props = defineProps({
+  type: { type: String, default: 'price', validator: (value) => ['price', 'date'].includes(value) },
+  fromId: { type: String, default: undefined },
+  toId: { type: String, default: undefined },
+  // 읽기 프로그램용 입력 이름 (보이는 이름표는 칸 위에 부모가 둔다)
+  fromLabel: { type: String, required: true },
+  toLabel: { type: String, required: true },
+  fromPlaceholder: { type: String, default: '' },
+  toPlaceholder: { type: String, default: '' },
+  fromInvalid: { type: Boolean, default: false },
+  toInvalid: { type: Boolean, default: false },
+  // 칸 아래 오류 글의 id (aria-describedby)
+  describedby: { type: String, default: undefined },
+})
+
+const DIGITS = /^[\d,\s]*$/
+const withCommas = (digits) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+const shown = (value) =>
+  props.type === 'price' && /^\d+$/.test(value ?? '') ? withCommas(value) : (value ?? '')
+
+// 쉼표를 다시 넣은 뒤에도 커서가 같은 숫자 뒤에 남게 한다
+function onPriceInput(event, model) {
+  const el = event.target
+  const raw = el.value
+  if (!DIGITS.test(raw)) {
+    model.value = raw
+    return
+  }
+  const digitsBeforeCaret = raw.slice(0, el.selectionStart ?? raw.length).replace(/\D/g, '').length
+  const digits = raw.replace(/\D/g, '')
+  model.value = digits
+  const next = withCommas(digits)
+  el.value = next
+  let caret = 0
+  for (let seen = 0; caret < next.length && seen < digitsBeforeCaret; caret += 1) {
+    if (/\d/.test(next[caret])) seen += 1
+  }
+  el.setSelectionRange?.(caret, caret)
+}
+
+// 템플릿에서는 ref가 풀려 글자만 넘어오므로 어느 쪽인지 이름으로 받는다
+const models = { from, to }
+function onInput(event, side) {
+  const model = models[side]
+  if (props.type === 'price') onPriceInput(event, model)
+  else model.value = event.target.value
+}
+
+const fromRef = { value: null }
+function setFromRef(el) {
+  fromRef.value = el
+}
+// 칸의 빈 곳(물결 · 여백)을 누르면 시작 입력으로
+function focusFrom(event) {
+  if (event.target.tagName !== 'INPUT') fromRef.value?.focus()
+}
+</script>
+
+<template>
+  <div
+    class="ui-range"
+    :class="{ 'ui-range--invalid': fromInvalid || toInvalid, 'ui-range--date': type === 'date' }"
+    @mousedown="focusFrom"
+  >
+    <input
+      :id="fromId"
+      :ref="setFromRef"
+      :type="type === 'date' ? 'date' : 'text'"
+      :inputmode="type === 'price' ? 'numeric' : undefined"
+      :value="shown(from)"
+      :placeholder="fromPlaceholder"
+      :aria-label="fromLabel"
+      :aria-invalid="fromInvalid ? 'true' : undefined"
+      :aria-describedby="describedby"
+      class="ui-range__input"
+      @input="onInput($event, 'from')"
+    />
+    <span class="ui-range__sep" aria-hidden="true">~</span>
+    <input
+      :id="toId"
+      :type="type === 'date' ? 'date' : 'text'"
+      :inputmode="type === 'price' ? 'numeric' : undefined"
+      :value="shown(to)"
+      :placeholder="toPlaceholder"
+      :aria-label="toLabel"
+      :aria-invalid="toInvalid ? 'true' : undefined"
+      :aria-describedby="describedby"
+      class="ui-range__input"
+      @input="onInput($event, 'to')"
+    />
+  </div>
+</template>
+
+<style scoped>
+/* 01.35 G2 입력 칸: 테두리 없이 --bg, 높이 --field-h, 모서리 6, 누르면 청록 1px, 오류면 빨간 1px */
+.ui-range {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--field-h);
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  cursor: text;
+}
+
+.ui-range:focus-within {
+  border-color: var(--accent-strong);
+}
+
+.ui-range--invalid,
+.ui-range--invalid:focus-within {
+  border-color: var(--danger);
+}
+
+.ui-range__input {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--fs-small);
+  outline: none;
+}
+
+.ui-range__input::placeholder {
+  color: var(--placeholder);
+}
+
+.ui-range__sep {
+  flex: none;
+  color: var(--mute);
+}
+
+/* 날짜 칸은 「연도. 월. 일.」과 달력 아이콘이 함께 들어가게 간격을 줄인다 */
+.ui-range--date {
+  gap: 4px;
+  padding-inline: 8px;
+}
+</style>

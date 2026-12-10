@@ -6,6 +6,8 @@ const model = defineModel({ type: Boolean, default: false })
 defineProps({
   label: { type: String, required: true },
   disabled: { type: Boolean, default: false },
+  // 안쪽 체크박스 id (화면 테스트 · 바깥 이름표가 찾는 곳, FR-BID-02.27)
+  inputId: { type: String, default: undefined },
 })
 </script>
 
@@ -14,7 +16,13 @@ defineProps({
     class="ui-toggle-chip"
     :class="{ 'ui-toggle-chip--on': model, 'ui-toggle-chip--disabled': disabled }"
   >
-    <input v-model="model" type="checkbox" class="ui-toggle-chip__input" :disabled="disabled" />
+    <input
+      :id="inputId"
+      v-model="model"
+      type="checkbox"
+      class="ui-toggle-chip__input"
+      :disabled="disabled"
+    />
     <v-icon
       v-if="model"
       icon="mdi-check"
