@@ -1,4 +1,32 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.ssafy.bidalarm.follow.mapper.AgencyFollowMapper">
+
+  <insert id="insert">
+    INSERT INTO agency_follow (member_id, agency_id, created_at)
+    VALUES (#{memberId}, #{agencyId}, #{createdAt})
+  </insert>
+
+  <delete id="delete">
+    DELETE FROM agency_follow WHERE member_id = #{memberId} AND agency_id = #{agencyId}
+  </delete>
+
+  <select id="exists" resultType="boolean">
+    SELECT EXISTS (
+      SELECT 1 FROM agency_follow WHERE member_id = #{memberId} AND agency_id = #{agencyId}
+    )
+  </select>
+
+  <select id="findMyFollowing" resultType="com.ssafy.bidalarm.follow.dto.FollowingAgencyItem">
+    SELECT a.code AS agencyCode, a.name AS agencyName, f.created_at AS followedAt
+    FROM agency_follow f
+    JOIN agency a ON a.id = f.agency_id
+    WHERE f.member_id = #{memberId}
+    ORDER BY f.created_at DESC, f.id DESC
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+
+  <select id="countMyFollowing" resultType="long">
+    SELECT COUNT(*) FROM agency_follow WHERE member_id = #{memberId}
+  </select>
 </mapper>
