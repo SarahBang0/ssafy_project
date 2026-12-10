@@ -568,6 +568,7 @@ export async function startHeroScene({
       const frame = action.time * ANIM_FPS
       if (!ANIM_MOCHI.some(([a, b]) => frame >= a && frame <= b))
         action.time = ANIM_RESUME / ANIM_FPS
+      timelinePhase = null
       Object.assign(anim, { toWeight: 1, toSpeed: 1, rate: ANIM_RESUME_RATE })
     }
     const k = 1 - Math.exp(-anim.rate * dt)
@@ -575,7 +576,9 @@ export async function startHeroScene({
     anim.speed += (anim.toSpeed - anim.speed) * k
     action.setEffectiveWeight(anim.weight)
     const frameNow = action.time * ANIM_FPS
-    const next = stepTimeline(frameNow, dt, timelinePhase, anim.speed)
+    // 잡은 동안(놓고 다시 움직이기 전 포함)은 큐브 머묾 · 천천히 가기를 시작하지 않는다
+    const grabbed = Boolean(drag) || anim.toSpeed === 0
+    const next = stepTimeline(frameNow, dt, timelinePhase, anim.speed, grabbed)
     if (next.phase || timelinePhase) {
       // 큐브에서 머무는 동안 · 큐브 → 찰떡을 천천히 가는 동안은 프레임을 직접 정한다
       action.time = next.frame / ANIM_FPS

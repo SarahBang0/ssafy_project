@@ -30,7 +30,7 @@ describe('heroTimeline (FR-BID-01.30)', () => {
     expect(next.frame - frame).toBeCloseTo(0.1 * 24 * rate, 5)
   })
 
-  it('종이가 큐브가 되는 296프레임을 넘는 걸음에서 296에 멈추고 0.8초 그대로 둔다', () => {
+  it('종이가 큐브가 되는 296프레임을 넘는 걸음에서 296에 멈추고 1.5초 그대로 둔다', () => {
     const start = atCube()
     expect(start.frame).toBe(CUBE_FRAME)
     const held = run(start, CUBE_HOLD - STEP)
@@ -61,5 +61,55 @@ describe('heroTimeline (FR-BID-01.30)', () => {
     const next = stepTimeline(held.frame, 0.1, null)
     expect(next.phase).toBeNull()
     expect(next.frame - CUBE_FRAME).toBeCloseTo(0.1 * 24 * 1.75, 5)
+  })
+
+  // 잡기 식(heroScene.js): 빠르기를 rate 9로 0까지 줄인다, 한 걸음 1/60초
+  const GRAB_DT = 1 / 60
+  const GRAB_RATE = 9
+  function grabbedRun(start, seconds, speed = 1) {
+    let state = start
+    let s = speed
+    const k = 1 - Math.exp(-GRAB_RATE * GRAB_DT)
+    const seen = []
+    for (let t = 0; t < seconds - 1e-9; t += GRAB_DT) {
+      s += (0 - s) * k
+      state = stepTimeline(state.frame, GRAB_DT, state.phase, s, true)
+      seen.push(state)
+    }
+    return { state, seen, speed: s }
+  }
+
+  it.each([292, 293, 294, 295])(
+    '잡은 동안은 296을 넘어도 머묾을 시작하지 않는다 (%s프레임에서 잡음)',
+    (frame) => {
+      const { seen } = grabbedRun({ frame, phase: null }, 2)
+      expect(seen.some((s) => s.frame > CUBE_FRAME)).toBe(true)
+      for (const s of seen) expect(s.phase).toBeNull()
+    },
+  )
+
+  it('잡은 동안은 남아 있던 머묾도 지운다', () => {
+    const held = run(atCube(), 0.3)
+    expect(held.phase).not.toBeNull()
+    const next = stepTimeline(held.frame, GRAB_DT, held.phase, 0, true)
+    expect(next).toEqual({ frame: CUBE_FRAME, phase: null })
+  })
+
+  it('놓은 뒤 316에서 이어 가고 ease로 되돌아가지 않는다', () => {
+    // 머묾 중에 잡았다가 놓으면 heroScene.js가 316으로 옮기고 머묾을 지운다
+    const held = run(atCube(), 0.3)
+    const grabbed = grabbedRun(held, 1)
+    expect(grabbed.state.phase).toBeNull()
+    let state = { frame: 316, phase: null }
+    let s = grabbed.speed
+    const k = 1 - Math.exp(-GRAB_RATE * GRAB_DT)
+    for (let t = 0; t < 2; t += GRAB_DT) {
+      s += (1 - s) * k
+      const next = stepTimeline(state.frame, GRAB_DT, state.phase, s, false)
+      expect(next.phase).toBeNull()
+      expect(next.frame).toBeGreaterThanOrEqual(state.frame)
+      state = next
+    }
+    expect(state.frame).toBeGreaterThan(316)
   })
 })
