@@ -57,4 +57,9 @@
     INSERT INTO member_oauth (member_id, provider, provider_user_id)
     VALUES (#{memberId}, 'NAVER', #{id})
   </insert>
+
+  <insert id="insertNaverIfActive">
+    INSERT INTO member_oauth (member_id, provider, provider_user_id)
+    SELECT id, 'NAVER', #{id} FROM member WHERE id = #{memberId} AND status = 'ACTIVE'
+  </insert>
 </mapper>
