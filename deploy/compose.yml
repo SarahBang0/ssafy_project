@@ -67,6 +67,8 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_REDIRECT_URI: https://${DOMAIN}/auth/google/callback
+      NAVER_CLIENT_ID: ${NAVER_CLIENT_ID:-}
+      NAVER_CLIENT_SECRET: ${NAVER_CLIENT_SECRET:-}
       # AI 서버 (FR-AI-01.11). 같은 키로 서로 확인한다
       AI_BASE_URL: http://ai:8000
       AI_INTERNAL_KEY: ${AI_INTERNAL_KEY:?deploy/.env에 값이 없습니다}
