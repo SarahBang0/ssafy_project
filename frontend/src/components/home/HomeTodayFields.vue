@@ -17,6 +17,10 @@ const ROW_COUNT = 5
 const AUTO_MS = 5000
 
 const fields = ref([])
+// 분류 목록을 불러오는 중인가 (그동안은 분야 카드 · 줄 자리 뼈대)
+const loadingFields = ref(true)
+// 응답이 오기 전에 화면을 떠났으면 타이머 · 상태를 더 만들지 않는다
+let alive = true
 const selected = ref(0)
 // 분야 이름 → { status: 'loading' | 'ready' | 'error', items }
 const lists = reactive({})
@@ -28,9 +32,10 @@ async function loadList(name) {
   lists[name] = { status: 'loading', items: [] }
   try {
     const page = await searchBids({ category: name, sort: 'latest', page: 1, size: ROW_COUNT })
+    if (!alive) return
     lists[name] = { status: 'ready', items: (page?.items ?? []).slice(0, ROW_COUNT) }
   } catch {
-    lists[name] = { status: 'error', items: [] }
+    if (alive) lists[name] = { status: 'error', items: [] }
   }
 }
 
@@ -45,6 +50,9 @@ async function loadFields() {
   } catch {
     fields.value = []
   }
+  if (!alive) return
+  loadingFields.value = false
+  // 세 분야 줄을 한 번에 받아 두고, 분야를 다시 고를 때는 받아 둔 줄을 쓴다
   fields.value.forEach((field) => loadList(field.name))
   reschedule()
 }
@@ -73,6 +81,7 @@ const canRun = () =>
 function reschedule() {
   clearTimeout(timer)
   timer = null
+  if (!alive) return
   running.value = canRun()
   round.value += 1
   if (!running.value) return
@@ -133,6 +142,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  alive = false
   clearTimeout(timer)
   motionQuery?.removeEventListener?.('change', onMotionChange)
   document.removeEventListener('visibilitychange', reschedule)
@@ -141,8 +151,36 @@ onBeforeUnmount(() => {
 
 <template>
   <div>
+    <!-- 분류 목록을 불러오는 중: 분야 카드 3칸 · 줄 5칸 뼈대 -->
     <div
-      v-if="fields.length"
+      v-if="loadingFields"
+      class="today-fields"
+      aria-hidden="true"
+      data-testid="today-fields-loading"
+    >
+      <div class="today-fields__tabs">
+        <v-skeleton-loader
+          v-for="n in FIELD_COUNT"
+          :key="n"
+          boilerplate
+          type="list-item-two-line"
+          color="transparent"
+          class="bid-card-skeleton today-fields__tab-skeleton"
+        />
+      </div>
+      <div class="today-fields__panel">
+        <v-skeleton-loader
+          v-for="n in ROW_COUNT"
+          :key="n"
+          boilerplate
+          type="list-item-two-line"
+          color="transparent"
+          class="bid-card-skeleton today-fields__row-skeleton"
+        />
+      </div>
+    </div>
+    <div
+      v-else-if="fields.length"
       class="today-fields"
       data-testid="today-fields"
       @pointerenter="setHover(true)"
@@ -180,7 +218,9 @@ onBeforeUnmount(() => {
             />
           </button>
         </div>
-        <p class="today-fields__hint">5초마다 자동 전환 · 마우스를 올리면 멈춥니다</p>
+        <p v-if="!reduced" class="today-fields__hint">
+          5초마다 자동 전환 · 마우스를 올리면 멈춥니다
+        </p>
       </div>
 
       <div
@@ -327,6 +367,10 @@ onBeforeUnmount(() => {
 .today-fields__panel {
   min-width: 0;
   border-top: 2px solid var(--ink);
+}
+
+.today-fields__tab-skeleton {
+  border-left: 3px solid var(--line);
 }
 
 .today-fields__row-skeleton {

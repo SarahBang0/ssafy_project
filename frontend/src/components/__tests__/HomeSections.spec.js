@@ -3,6 +3,7 @@
 // 그래서 쪽 단위 · 양옆 카드 · 6줄 기대값을 새 규칙으로 고쳤다 (검사는 줄이지 않고 같은 자리에서 새 모양을 본다).
 // FR-BID-01.33 (배포 검수 4 · 8 · 9): 마감 임박 소제목 · 오늘 안내 문구 · 아래 「전체 공고 보기」를 없애서, 그 글자가 「있다」던 기대를 「없다」로 고쳤다.
 // 오늘 구역 분야 카드는 분류 목록을 받아야 보이므로, 기존 검사는 분류 목록 실패(오늘 3줄 그대로)로 두고 분야 카드는 아래 새 검사로 본다.
+// 분류 목록을 불러오는 동안은 분야 카드 · 줄 뼈대라, 오늘 3줄을 보는 기존 검사는 마운트 뒤 응답(실패)을 기다리는 줄(await flushPromises)만 더했다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -171,8 +172,9 @@ describe('HomeSections', () => {
     expect(titlesIn(closing(w))).toEqual(rangeTitles(201, 206))
   })
 
-  it('[4] 오늘 구역: 제목에 totalCount, 안내 문구 없음, 받은 순서 그대로 3줄, 넘기기 없음, 「전체 공고 보기 →」는 제목 줄 한 곳만 /bids (01.33 4번)', () => {
+  it('[4] 오늘 구역: 제목에 totalCount, 안내 문구 없음, 받은 순서 그대로 3줄, 넘기기 없음, 「전체 공고 보기 →」는 제목 줄 한 곳만 /bids (01.33 4번)', async () => {
     const w = mountHome({ data: homeData({ today: bids(101, 6), totalCount: 48 }) })
+    await flushPromises() // 분야 목록(실패)을 받은 뒤 오늘 3줄 (01.33)
     const sec = today(w)
 
     expect(sec.find('h2').text()).toBe('오늘 올라온 공고 · 48건')
@@ -190,24 +192,27 @@ describe('HomeSections', () => {
     expect(sec.find('[data-testid="today-all-bottom"]').exists()).toBe(false)
   })
 
-  it('[4] 오늘 구역에 4개 넘게 오면 앞 3개만 보인다', () => {
+  it('[4] 오늘 구역에 4개 넘게 오면 앞 3개만 보인다', async () => {
     const w = mountHome({ data: homeData({ today: bids(101, 8) }) })
+    await flushPromises() // 분야 목록(실패)을 받은 뒤 오늘 3줄 (01.33)
 
     expect(titlesIn(today(w))).toEqual(rangeTitles(101, 103))
   })
 
-  it('[5] 같은 공고가 두 구역에 있으면 두 곳 모두 카드가 보인다', () => {
+  it('[5] 같은 공고가 두 구역에 있으면 두 곳 모두 카드가 보인다', async () => {
     const same = bid(7, { title: '두 구역에 모두 있는 공고' })
     const w = mountHome({
       data: homeData({ closing: [same, ...bids(1, 2)], today: [same, ...bids(101, 2)] }),
     })
+    await flushPromises() // 분야 목록(실패)을 받은 뒤 오늘 3줄 (01.33)
 
     expect(titlesIn(closing(w))).toContain('두 구역에 모두 있는 공고')
     expect(titlesIn(today(w))).toContain('두 구역에 모두 있는 공고')
   })
 
-  it('[6] 마감 임박이 비면 문구를 보이고 제목·넘기기 없음, 오늘 구역은 그대로다', () => {
+  it('[6] 마감 임박이 비면 문구를 보이고 제목·넘기기 없음, 오늘 구역은 그대로다', async () => {
     const w = mountHome({ data: homeData({ closing: [] }) })
+    await flushPromises() // 분야 목록(실패)을 받은 뒤 오늘 3줄 (01.33)
 
     expect(closing(w).find('h2').text()).toBe('마감 임박 · D-3 이내')
     expect(closing(w).text()).toContain('3일 안에 마감되는 공고가 없습니다')
@@ -217,8 +222,9 @@ describe('HomeSections', () => {
     expect(today(w).text()).not.toContain('오늘 올라온 공고가 아직 없습니다')
   })
 
-  it('[6] 오늘 구역이 비면 문구를 보이고 「전체 공고 보기 →」는 그대로다', () => {
+  it('[6] 오늘 구역이 비면 문구를 보이고 「전체 공고 보기 →」는 그대로다', async () => {
     const w = mountHome({ data: homeData({ today: [], totalCount: 0 }) })
+    await flushPromises() // 분야 목록(실패)을 받은 뒤 오늘 3줄 (01.33)
 
     expect(today(w).text()).toContain('오늘 올라온 공고가 아직 없습니다')
     expect(titlesIn(today(w))).toHaveLength(0)
@@ -230,8 +236,9 @@ describe('HomeSections', () => {
     expect(closing(w).text()).not.toContain('3일 안에 마감되는 공고가 없습니다')
   })
 
-  it('[6] 둘 다 비어도 각각 문구가 보인다', () => {
+  it('[6] 둘 다 비어도 각각 문구가 보인다', async () => {
     const w = mountHome({ data: homeData({ closing: [], today: [], totalCount: 0 }) })
+    await flushPromises() // 분야 목록(실패)을 받은 뒤 오늘 3줄 (01.33)
 
     expect(closing(w).text()).toContain('3일 안에 마감되는 공고가 없습니다')
     expect(today(w).text()).toContain('오늘 올라온 공고가 아직 없습니다')
@@ -339,8 +346,9 @@ describe('HomeSections', () => {
 
   // FR-BID-01.14 (디자인 시안 v2 F1 377:10715): 오늘 올라온 공고는 3열 카드 그리드에서 줄 목록으로 바뀌었다.
   // 가운데로 모이는 카드 줄이 없다는 BUG-604의 뜻은 그대로 본다 (줄은 본문 폭 전체).
-  it('[9] BUG-604 오늘 올라온 공고는 카드 줄(v-row)이 아니라 줄 목록 3줄이다', () => {
+  it('[9] BUG-604 오늘 올라온 공고는 카드 줄(v-row)이 아니라 줄 목록 3줄이다', async () => {
     const w = mountHome({ data: homeData({ closing: bids(1, 2) }) })
+    await flushPromises() // 분야 목록(실패)을 받은 뒤 오늘 3줄 (01.33)
 
     expect(cardRowIn(today(w))).toBeUndefined()
     const rows = today(w).findAll('.home-sections__list .bid-row')
@@ -363,8 +371,9 @@ describe('마감 임박 카드 줄 (FR-BID-01.20 A6)', () => {
 
 // FR-BID-01.19 로그인 메인 목록 줄이기를 FR-BID-01.20 A3 · A8이 두 홈 공통으로 바꿨다 (오늘 올라온 공고 3줄 · 모든 구역 멈춤)
 describe('HomeSections 오늘 올라온 공고 3줄 · 구역 멈춤 (FR-BID-01.20)', () => {
-  it('[1] 오늘 올라온 공고는 앞 3개만, 제목의 전체 건수와 「전체 공고 보기 →」는 그대로', () => {
+  it('[1] 오늘 올라온 공고는 앞 3개만, 제목의 전체 건수와 「전체 공고 보기 →」는 그대로', async () => {
     const w = mountHome({ data: homeData({ today: bids(101, 6), totalCount: 48 }) })
+    await flushPromises() // 분야 목록(실패)을 받은 뒤 오늘 3줄 (01.33)
 
     expect(titlesIn(today(w))).toEqual(rangeTitles(101, 103))
     expect(today(w).find('h2').text()).toBe('오늘 올라온 공고 · 48건')
@@ -535,6 +544,23 @@ describe('HomeSections 오늘 분야 카드 (FR-BID-01.33)', () => {
     vi.advanceTimersByTime(12000)
     await flushPromises()
     expect(selectedName(w)).toBe('ICT 서비스')
+  })
+
+  it('분류 목록을 불러오는 중에는 분야 카드 · 줄 뼈대만 있고, 실패하면 오늘 공고 3줄이다', async () => {
+    let fail
+    vi.mocked(getCategories).mockReturnValue(new Promise((_, reject) => (fail = reject)))
+    const w = mountHome({ data: homeData({ today: bids(101, 6) }) })
+    await flushPromises()
+
+    const loading = today(w).find('[data-testid="today-fields-loading"]')
+    expect(loading.attributes('aria-hidden')).toBe('true')
+    expect(loading.findAll('.bid-card-skeleton')).toHaveLength(8)
+    expect(titlesIn(today(w))).toEqual([])
+
+    fail(new Error('mock'))
+    await flushPromises()
+    expect(today(w).find('[data-testid="today-fields-loading"]').exists()).toBe(false)
+    expect(titlesIn(today(w))).toEqual(rangeTitles(101, 103))
   })
 
   it('분류 목록이 비면 분야 카드 없이 오늘 공고 3줄이다', async () => {

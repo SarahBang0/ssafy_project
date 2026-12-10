@@ -502,14 +502,19 @@ describe('UiCardRail 화살표 · 끌기 (FR-BID-01.33)', () => {
     expect(wrapper.find('.ui-card-rail').classes()).toContain('ui-card-rail--pulling')
 
     window.dispatchEvent(mouseAt(250))
+    // 브라우저처럼 놓기 바로 뒤(같은 차례)에 그 자리의 클릭이 온다
     window.dispatchEvent(new Event('pointerup'))
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true })
+    card.dispatchEvent(click)
+    expect(click.defaultPrevented).toBe(true)
     await flushPromises()
     expect(lefts(track).at(-1)).toBe(STEP)
     expect(wrapper.find('.ui-card-rail').classes()).not.toContain('ui-card-rail--pulling')
 
-    const click = new MouseEvent('click', { bubbles: true, cancelable: true })
-    card.dispatchEvent(click)
-    expect(click.defaultPrevented).toBe(true)
+    // 다음 클릭은 그대로 간다
+    const next = new MouseEvent('click', { bubbles: true, cancelable: true })
+    card.dispatchEvent(next)
+    expect(next.defaultPrevented).toBe(false)
   })
 
   it('6px 이하로 움직이고 놓으면 줄은 그대로이고 클릭은 그대로 간다', async () => {
