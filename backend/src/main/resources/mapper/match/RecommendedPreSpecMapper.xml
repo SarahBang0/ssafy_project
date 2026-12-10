@@ -42,7 +42,7 @@
     <include refid="baseWhere"/>
   </select>
 
-  <select id="find" resultType="com.ssafy.bidalarm.prespec.domain.PreSpec">
+  <select id="find" resultType="com.ssafy.bidalarm.match.domain.ScoredPreSpec">
     SELECT ps.pre_spec_no, ps.title, ps.demand_agency_name, ps.budget_amount,
       ps.opinion_close_at, ps.registered_at, ps.spec_doc_url,
       (
