@@ -119,7 +119,9 @@ const withoutPanel = Object.fromEntries(PANEL_KEYS.map((key) => [key, undefined]
 // BUG-1395 수요기관 코드는 패널에 없으므로, 패널이 올린 기관명이 지금과 같을 때만 남기고 아니면 뺀다
 function applyFilter(filter = {}) {
   const agencyCode =
-    filter.agency === condition.value.agency ? condition.value.agencyCode : undefined
+    filter.agency !== undefined && filter.agency === condition.value.agency
+      ? condition.value.agencyCode
+      : undefined
   go({ ...withoutPanel, negotiation: false, includeClosed: false, ...filter, agencyCode, page: 1 })
 }
 
