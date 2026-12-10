@@ -1,36 +1,76 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 
 import { isWebUrl } from '@/utils/urlText'
 
 // FR-BID-03.10 공고 상세 공고 정보 표 + 첨부 목록. 07 「공고 상세」 하나를 받아 두 구역을 그린다.
 // 값이 null·undefined·''이면 「-」, 첨부 URL이 웹 주소(http·https)가 아니면 그 줄은 파일명만 보인다.
+// FR-BID-03.20 2번(배포 검수 47): 공고 정보는 두 칸씩(공고번호 · 차수 한 칸, 수요기관은 기관 상세 링크), 600 미만은 한 칸씩.
+// 첨부는 이름에 「공고서」가 든 파일을 맨 위에 강조하고, 4개 이상이면 3개만 보이고 「나머지 n개 더 보기」로 연다.
+// 긴 이름은 한 줄 말줄임(마우스를 올리면 title로 전체), 확장자 칩(HWPX · PDF …), 내려받기는 아이콘 링크다.
 const props = defineProps({
   bid: { type: Object, required: true },
 })
 
 const EMPTY = '-'
+const FILE_LIMIT = 3
 const isBlank = (value) => value === null || value === undefined || value === ''
 const orEmpty = (value) => (isBlank(value) ? EMPTY : value)
 
-const rows = computed(() => [
-  { label: '공고번호', value: orEmpty(props.bid.bidNoticeNo) },
-  {
-    label: '차수',
-    value: isBlank(props.bid.bidNoticeOrd) ? EMPTY : `${props.bid.bidNoticeOrd} (최신)`,
-  },
-  { label: '수요기관', value: orEmpty(props.bid.demandAgencyName) },
-  { label: '공고기관', value: orEmpty(props.bid.noticeAgencyName) },
-  { label: '계약방법', value: orEmpty(props.bid.contractMethod) },
-  { label: '낙찰방법', value: orEmpty(props.bid.awardMethodName) },
-  { label: '공고종류', value: orEmpty(props.bid.noticeKind) },
-])
+const cells = computed(() => {
+  const number = orEmpty(props.bid.bidNoticeNo)
+  const ord = isBlank(props.bid.bidNoticeOrd) ? '' : ` · ${props.bid.bidNoticeOrd}차 (최신)`
+  const agencyCode = props.bid.demandAgencyCode
+  return [
+    { label: '공고번호 · 차수', value: `${number}${ord}` },
+    {
+      label: '수요기관',
+      value: orEmpty(props.bid.demandAgencyName),
+      to:
+        !isBlank(agencyCode) && !isBlank(props.bid.demandAgencyName)
+          ? `/agencies/${encodeURIComponent(agencyCode)}`
+          : null,
+    },
+    { label: '공고기관', value: orEmpty(props.bid.noticeAgencyName) },
+    { label: '계약방법', value: orEmpty(props.bid.contractMethod) },
+    { label: '낙찰방법', value: orEmpty(props.bid.awardMethodName) },
+    { label: '공고종류', value: orEmpty(props.bid.noticeKind) },
+  ]
+})
 
-const files = computed(() =>
-  (props.bid.attachments ?? []).map((file, index) => {
+// 두 칸씩 한 줄
+const pairs = computed(() => {
+  const list = []
+  for (let i = 0; i < cells.value.length; i += 2) list.push(cells.value.slice(i, i + 2))
+  return list
+})
+
+const extOf = (name) => {
+  const match = /\.([A-Za-z0-9]{1,5})$/.exec(name)
+  return match ? match[1].toUpperCase() : null
+}
+
+const files = computed(() => {
+  const all = (props.bid.attachments ?? []).map((file, index) => {
     const name = isBlank(file.fileName) ? `첨부 파일 ${index + 1}` : file.fileName
-    return { name, url: file.url, downloadable: isWebUrl(file.url) }
-  }),
+    return {
+      key: index,
+      name,
+      url: file.url,
+      ext: extOf(name),
+      notice: name.includes('공고서'),
+      downloadable: isWebUrl(file.url),
+    }
+  })
+  return [...all.filter((file) => file.notice), ...all.filter((file) => !file.notice)]
+})
+
+const showAll = ref(false)
+const hiddenCount = computed(() =>
+  files.value.length > FILE_LIMIT ? files.value.length - FILE_LIMIT : 0,
+)
+const visibleFiles = computed(() =>
+  hiddenCount.value > 0 && !showAll.value ? files.value.slice(0, FILE_LIMIT) : files.value,
 )
 
 const filesTitle = computed(() =>
@@ -40,29 +80,40 @@ const filesTitle = computed(() =>
 
 <template>
   <div class="bid-detail-info">
-    <section class="mb-6">
+    <section class="mb-8">
       <h2 class="bid-detail-info__heading">공고 정보</h2>
-      <v-table class="bid-detail-info__table">
-        <tbody>
-          <tr v-for="row in rows" :key="row.label" class="bid-detail-info__row">
-            <th scope="row" class="bid-detail-info__label">
-              {{ row.label }}
-            </th>
-            <td class="bid-detail-info__value">{{ row.value }}</td>
+      <table class="bid-detail-info__table" role="table">
+        <tbody role="rowgroup">
+          <tr v-for="(pair, index) in pairs" :key="index" role="row" class="bid-detail-info__row">
+            <template v-for="cell in pair" :key="cell.label">
+              <th scope="row" role="rowheader" class="bid-detail-info__label">
+                {{ cell.label }}
+              </th>
+              <td role="cell" class="bid-detail-info__value">
+                <router-link v-if="cell.to" :to="cell.to" class="bid-detail-info__link">{{
+                  cell.value
+                }}</router-link>
+                <template v-else>{{ cell.value }}</template>
+              </td>
+            </template>
           </tr>
         </tbody>
-      </v-table>
+      </table>
     </section>
 
     <section>
       <h2 class="bid-detail-info__heading">{{ filesTitle }}</h2>
-      <ul v-if="files.length > 0" class="bid-detail-info__files">
+      <ul v-if="files.length > 0" id="bid-detail-files" class="bid-detail-info__files">
         <li
-          v-for="(file, index) in files"
-          :key="index"
-          class="bid-detail-info__file d-flex align-start justify-space-between ga-3"
+          v-for="file in visibleFiles"
+          :key="file.key"
+          class="bid-detail-info__file"
+          :class="{ 'bid-detail-info__file--notice': file.notice }"
         >
-          <span class="bid-detail-info__file-name">{{ file.name }}</span>
+          <span v-if="file.ext" class="bid-detail-info__ext" aria-hidden="true">{{
+            file.ext
+          }}</span>
+          <span class="bid-detail-info__file-name" :title="file.name">{{ file.name }}</span>
           <a
             v-if="file.downloadable"
             class="bid-detail-info__download"
@@ -70,12 +121,29 @@ const filesTitle = computed(() =>
             target="_blank"
             rel="noopener noreferrer"
             :aria-label="`${file.name} 내려받기 (새 탭)`"
+            :title="`${file.name} 내려받기`"
           >
-            내려받기<v-icon icon="mdi-download" size="16" aria-hidden="true" />
+            <v-icon icon="mdi-download" size="20" aria-hidden="true" />
           </a>
         </li>
       </ul>
       <p v-else class="bid-detail-info__no-files">첨부 파일이 없습니다</p>
+      <button
+        v-if="hiddenCount > 0"
+        type="button"
+        class="bid-detail-info__more"
+        data-testid="bid-files-more"
+        :aria-expanded="showAll ? 'true' : 'false'"
+        aria-controls="bid-detail-files"
+        @click="showAll = !showAll"
+      >
+        {{ showAll ? '접기' : `나머지 ${hiddenCount}개 더 보기` }}
+        <v-icon
+          :icon="showAll ? 'mdi-chevron-up' : 'mdi-chevron-down'"
+          size="18"
+          aria-hidden="true"
+        />
+      </button>
     </section>
   </div>
 </template>
@@ -86,56 +154,67 @@ const filesTitle = computed(() =>
   min-width: 0;
 }
 
+/* FR-BID-03.20: 섹션 제목 18 Bold */
 .bid-detail-info__heading {
   margin-bottom: 14px;
-  font-size: var(--fs-section);
+  font-size: var(--fs-detail-section);
   font-weight: 700;
   color: var(--ink);
 }
 
 .bid-detail-info__table,
 .bid-detail-info__files {
+  width: 100%;
+  border-collapse: collapse;
   background: transparent;
   border-top: 2px solid var(--ink);
 }
 
-.bid-detail-info__table :deep(tr > th),
-.bid-detail-info__table :deep(tr > td) {
-  border-bottom: 1px solid var(--line) !important;
+.bid-detail-info__table {
+  table-layout: fixed;
+}
+
+.bid-detail-info__label,
+.bid-detail-info__value {
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+  text-align: left;
+  font-size: var(--fs-small);
+  line-height: 1.6;
 }
 
 .bid-detail-info__label {
   width: 8.5em;
-  min-width: 7em;
-  text-align: left;
-  font-size: var(--fs-meta);
   font-weight: 700;
   color: var(--ink);
   background: var(--bg);
 }
 
-/* 이름·값을 같은 줄 높이에 맞춘다. 값이 여러 줄이면 이름은 첫 줄에 붙는다.
-   v-table 기본 칸 규칙(padding 0 16px, 높이 52px)보다 앞서도록 표 클래스를 붙인다 */
-.bid-detail-info__table .bid-detail-info__label,
-.bid-detail-info__table .bid-detail-info__value {
-  height: auto;
-  padding-top: 11px;
-  padding-bottom: 11px;
-  vertical-align: top;
-}
-
+/* 표 안 값은 Medium */
 .bid-detail-info__value {
-  font-size: var(--fs-small);
+  font-weight: 500;
   color: var(--ink);
 }
 
 /* 한글은 띄어쓰기에서 줄을 바꾸고, 띄어쓰기 없는 긴 덩어리만 아무 데서나 자른다 */
-.bid-detail-info__value,
-.bid-detail-info__file-name {
+.bid-detail-info__value {
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
 
+.bid-detail-info__link {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.bid-detail-info__link:hover,
+.bid-detail-info__link:focus-visible {
+  color: var(--accent-deep);
+}
+
+/* 첨부: 확장자 칩 · 한 줄 말줄임 이름 · 내려받기 아이콘 */
 .bid-detail-info__files {
   list-style: none;
   padding: 0;
@@ -143,23 +222,75 @@ const filesTitle = computed(() =>
 }
 
 .bid-detail-info__file {
-  padding: 11px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 16px;
   font-size: var(--fs-small);
+  font-weight: 500;
   border-bottom: 1px solid var(--line);
 }
 
+/* 공고서는 맨 위, 옅은 청록 바탕 · 굵게 */
+.bid-detail-info__file--notice {
+  background: var(--teal-50);
+  font-weight: 700;
+}
+
+.bid-detail-info__ext {
+  flex: 0 0 auto;
+  width: 58px;
+  padding: 1px 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  color: var(--sub);
+  font-size: var(--fs-chip);
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: center;
+}
+
 .bid-detail-info__file-name {
-  min-width: 0;
   flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .bid-detail-info__download {
   display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+}
+
+.bid-detail-info__download:hover,
+.bid-detail-info__download:focus-visible {
+  background: var(--teal-50);
+  color: var(--accent-deep);
+}
+
+.bid-detail-info__more {
+  display: inline-flex;
   align-items: center;
   gap: 2px;
-  flex: 0 0 auto;
-  color: var(--ink);
-  white-space: nowrap;
+  margin-top: 10px;
+  padding: 4px 0;
+  color: var(--accent-deep);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.bid-detail-info__more:hover,
+.bid-detail-info__more:focus-visible {
+  text-decoration: underline;
 }
 
 .bid-detail-info__no-files {
@@ -167,5 +298,36 @@ const filesTitle = computed(() =>
   font-size: var(--fs-small);
   color: var(--sub);
   border-bottom: 1px solid var(--line);
+}
+
+/* 600 미만: 공고 정보는 한 칸씩 (이름 · 값이 한 줄) */
+@media (max-width: 599.98px) {
+  .bid-detail-info__table,
+  .bid-detail-info__table tbody {
+    display: block;
+  }
+
+  .bid-detail-info__row {
+    display: grid;
+    grid-template-columns: 7.5em minmax(0, 1fr);
+  }
+
+  .bid-detail-info__label {
+    width: auto;
+  }
+
+  .bid-detail-info__label,
+  .bid-detail-info__value {
+    padding: 10px 12px;
+  }
+
+  .bid-detail-info__file {
+    gap: 8px;
+    padding: 8px 12px;
+  }
+
+  .bid-detail-info__ext {
+    width: 50px;
+  }
 }
 </style>
