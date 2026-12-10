@@ -77,6 +77,18 @@ describe('getCategories (FR-BID-02.21)', () => {
     expect(result).toStrictEqual(data)
   })
 
+  it('[BUG-1394] 조건을 주면 그 객체를 params로 GET /bids/categories를 부른다', async () => {
+    fakeResponse(200, { success: true, data: { groups: [], collectedAt: null }, error: null })
+    const params = { keyword: '청소', includeClosed: true }
+
+    await getCategories(params)
+
+    expect(callCount).toBe(1)
+    expect(captured.method).toBe('get')
+    expect(captured.url).toBe('/bids/categories')
+    expect(captured.params).toStrictEqual(params)
+  })
+
   it('[2] 서버가 500이면 같은 code·status의 ApiError로 거절한다', async () => {
     fakeResponse(500, {
       success: false,
