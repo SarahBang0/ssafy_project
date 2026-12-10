@@ -1,6 +1,6 @@
 # FR-USER-07.7 네이버 가입 세 갈래
 
-이슈 #1299 · PR (미정, 07.6 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-07.7」](../../requirements/USER.md) · 커밋 Red 735982ec / Green 20b0aef6
+이슈 #1299 · PR #1371 (#1370 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-07.7」](../../requirements/USER.md) · 커밋 Red 735982ec / Green 20b0aef6
 
 ## 빈틈 질문
 
