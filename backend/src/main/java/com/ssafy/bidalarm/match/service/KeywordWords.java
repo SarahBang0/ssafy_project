@@ -27,6 +27,29 @@ final class KeywordWords {
     return result;
   }
 
+  /** toKeywordWords와 같은 규칙(공백뿐인 키워드 제외)으로 거른 키워드 원문 목록. matchFlags와 짝짓는다. */
+  static List<String> toKeywordTexts(List<String> keywords) {
+    List<String> result = new ArrayList<>();
+    if (keywords == null) {
+      return result;
+    }
+    for (String keyword : keywords) {
+      if (hasWord(keyword)) {
+        result.add(keyword);
+      }
+    }
+    return result;
+  }
+
+  private static boolean hasWord(String keyword) {
+    for (String word : keyword.split(" ")) {
+      if (!word.isEmpty()) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   private static String escapeLike(String s) {
     return s.replace("!", "!!").replace("%", "!%").replace("_", "!_");
   }
