@@ -12,6 +12,6 @@ describe('notificationSettingText', () => {
   })
 
   it('모르는 종류는 「기타 알림」이고 설명이 없다', () => {
-    expect(notificationSettingText('AGENCY_NEW')).toEqual({ name: '기타 알림', description: '' })
+    expect(notificationSettingText('UNKNOWN_TYPE')).toEqual({ name: '기타 알림', description: '' })
   })
 })

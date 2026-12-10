@@ -1,4 +1,5 @@
 // 알림 설정 화면의 종류별 이름·설명 (FR-NOTI-04.5, 하십시오체). 모르는 종류는 「기타 알림」이고 설명은 없다.
+// FR-FOLLOW-03.11: AGENCY_NEW(관심 기관 새 공고)를 더했다.
 const TEXT = {
   PRE_SPEC_BID_OPENED: {
     name: '사전규격 → 본공고 공개',
@@ -14,6 +15,10 @@ const TEXT = {
   MATCH_NEW: {
     name: '맞춤 새 공고',
     description: '맞춤 조건에 맞는 새 공고가 나오면 알려 드립니다',
+  },
+  AGENCY_NEW: {
+    name: '관심 기관 새 공고',
+    description: '팔로우한 기관에 새 공고가 올라오면 알려 드립니다',
   },
 }
 

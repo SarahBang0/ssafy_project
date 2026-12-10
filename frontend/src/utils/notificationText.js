@@ -27,6 +27,11 @@ const TYPES = {
     group: 'bid',
     text: (title) => `맞춤 새 공고${quoted(title)} 건이 올라왔습니다`,
   },
+  AGENCY_NEW: {
+    chip: '관심 기관',
+    group: 'bid',
+    text: (title) => `팔로우한 기관에${quoted(title)} 공고가 올라왔습니다`,
+  },
   COMMENT_NEW: {
     chip: '댓글',
     group: 'community',
