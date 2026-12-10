@@ -13,4 +13,24 @@ public record NaverLoginResponse(
     String email,
     String name,
     LocalDate rejoinableOn,
-    String provider) {}
+    String provider) {
+  public static NaverLoginResponse loggedIn(String accessToken, MemberInfo member) {
+    return new NaverLoginResponse("LOGGED_IN", accessToken, member, null, null, null, null, null);
+  }
+
+  public static NaverLoginResponse signupRequired(String ticket, String email, String name) {
+    return new NaverLoginResponse("SIGNUP_REQUIRED", null, null, ticket, email, name, null, null);
+  }
+
+  public static NaverLoginResponse passwordRequired(String ticket, String email) {
+    return new NaverLoginResponse("PASSWORD_REQUIRED", null, null, ticket, email, null, null, null);
+  }
+
+  public static NaverLoginResponse withdrawn(LocalDate rejoinableOn) {
+    return new NaverLoginResponse("WITHDRAWN", null, null, null, null, null, rejoinableOn, null);
+  }
+
+  public static NaverLoginResponse otherProvider(String provider) {
+    return new NaverLoginResponse("OTHER_PROVIDER", null, null, null, null, null, null, provider);
+  }
+}
