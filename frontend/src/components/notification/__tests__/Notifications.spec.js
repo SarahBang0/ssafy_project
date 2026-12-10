@@ -110,6 +110,35 @@ describe('FR-NOTI-02 알림', () => {
     expect(router.currentRoute.value.path).toBe('/posts/7')
   })
 
+  // FR-FOLLOW-03.11
+  it('AGENCY_NEW 줄은 「공고」 탭에 칩 「관심 기관」·문구로 보이고, 누르면 읽음 처리 뒤 공고로 간다', async () => {
+    get.mockImplementation((url) =>
+      url === '/notifications/unread-count'
+        ? Promise.resolve({ unreadCount: 1 })
+        : Promise.resolve({
+            items: [item(9, 'AGENCY_NEW', { linkId: 'R26BK00009', title: '도로 보수' })],
+            page: 1,
+            size: 20,
+            totalCount: 1,
+          }),
+    )
+    await mountWith(RouterView, '/me/notifications')
+    await wrapper.find('[data-tab="bid"]').trigger('click')
+    await flushPromises()
+
+    expect(get).toHaveBeenLastCalledWith('/notifications', {
+      params: { page: 1, size: 20, group: 'BID' },
+    })
+    const row = wrapper.find('.noti-row')
+    expect(row.text()).toContain('관심 기관')
+    expect(row.text()).toContain('팔로우한 기관에 「도로 보수」 공고가 올라왔습니다')
+
+    await row.trigger('click')
+    await flushPromises()
+    expect(patch).toHaveBeenCalledWith('/notifications/9/read')
+    expect(router.currentRoute.value.path).toBe('/bids/R26BK00009')
+  })
+
   // FR-NOTI-04.7
   it('톱니 링크(접근 이름 알림 설정)를 누르면 설정 화면으로 간다', async () => {
     await mountWith(NotificationsView, '/me/notifications')
