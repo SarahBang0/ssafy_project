@@ -3,7 +3,10 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 // 가로 카드 줄 (FR-BID-01.20 A6, 홈 마감 임박). 카드는 slot에 넣는다 (카드 하나 = slot 자식 하나).
 // ‹ › 버튼 없이: 5초마다 한 장씩 넘어가고(마지막 다음은 처음), 줄은 x 방향 scroll-snap으로 카드 앞에서 멈춘다.
-// 마우스 올림 · 키보드 초점 · 직접 움직이는 중(누름 · 손가락 · 휠 · 키)에는 멈추고, 손을 뗀 뒤 5초 지나면 다시 간다.
+// 직접 움직이는 중(누름 · 손가락 · 휠 · 키)에는 멈추고, 손을 뗀 뒤 5초 지나면 다시 간다.
+// FR-BID-01.29: 마우스는 본문 폭 안에 다 보이는 카드 하나 위에 있을 때만 멈춘다(빈칸 · 위아래 여백 · 양옆 카드 · 막대 위는 아님).
+// 초점은 키보드 초점(:focus-visible)일 때만 멈춘다(마우스로 누른 뒤 남은 초점은 세지 않는다).
+// 넘김은 브라우저 smooth(길이 · 곡선을 브라우저가 거리로 정함)가 아니라, 바로 옮긴 뒤 카드를 450ms ease-out으로 움직여 보인다.
 // 탭이 안 보일 때(document.hidden) · 움직임 줄이기에서는 자동으로 넘기지 않는다. 일시정지 버튼으로 사용자가 직접 멈출 수도 있다.
 // 아래에 작은 막대(손잡이 끌기 · 트랙 누르기) + 「01 / 02」 + 일시정지 버튼. 세로 휠을 가로로 바꾸지 않는다 (wheel은 듣기만 한다).
 // 줄이 초점을 받고 ←/→로 한 장씩 움직인다. 카드가 한 번에 보이는 수(visible) 이하이면 막대 · 쪽 번호 · 버튼이 없다.
@@ -29,6 +32,9 @@ const LEAD = 2
 const TAIL = LOOP_VISIBLE + LEAD
 // 덧붙인 카드 자리에 멈춘 뒤 진짜 자리로 옮기기까지 (스크롤이 이만큼 조용하면 멈춘 것으로 본다)
 const SETTLE_MS = 150
+// 한 장 넘어가는 움직임 (FR-BID-01.29 4번)
+const MOVE_MS = 450
+const MOVE_EASE = 'ease-out'
 
 const trackRef = ref(null)
 const barRef = ref(null)
@@ -136,6 +142,8 @@ function jumpHome() {
 let settle = null
 function onScroll() {
   update()
+  // 손으로 넘기면(휠 · 손가락) 마우스 아래 카드가 바뀐다. 넘김 움직임 중에는 끝난 뒤 다시 본다
+  if (!moveTimer) recheckHover()
   if (!looping.value) return
   clearTimeout(settle)
   settle = setTimeout(() => {
@@ -144,12 +152,51 @@ function onScroll() {
   }, SETTLE_MS)
 }
 
+// 넘김 움직임: 스크롤은 바로 옮기고, 카드(줄의 자식)를 옮기기 전 자리에서 0까지 translate로 움직인다.
+// 움직이는 중에 다시 넘기면 지금 보이는 자리(남은 translate)에서 이어 간다
+let moveTimer = null
+function shiftOf(el) {
+  const first = el.firstElementChild
+  const value = first ? parseFloat(window.getComputedStyle(first).translate) : NaN
+  return Number.isFinite(value) ? value : 0
+}
+function endMove(el = trackEl()) {
+  clearTimeout(moveTimer)
+  moveTimer = null
+  el?.style.removeProperty('--rail-shift')
+  el?.style.removeProperty('--rail-move')
+  el?.style.removeProperty('scroll-snap-type')
+}
+// 누름 · 휠 · 손가락 · 손잡이: 움직임을 끝 자리로 바로 마친다
+function finishMove() {
+  if (moveTimer) endMove()
+}
+
 function moveTo(left) {
   const el = trackEl()
   if (!el) return
   const target = Math.min(Math.max(left, 0), maxLeft.value)
-  if (el.scrollTo) el.scrollTo({ left: target, behavior: reduced.value ? 'auto' : 'smooth' })
+  const from = el.scrollLeft
+  const carry = moveTimer ? shiftOf(el) : 0
+  endMove(el)
+  if (el.scrollTo) el.scrollTo({ left: target, behavior: 'instant' })
   else el.scrollLeft = target
+  update()
+  const shift = carry + (el.scrollLeft - from)
+  if (reduced.value || Math.abs(shift) < 0.5) return
+  // 스냅 자리는 옮긴(translate) 카드 상자를 따라가므로, 움직이는 동안 스냅을 끈다 (켜 두면 한 장 더 넘어간다)
+  el.style.setProperty('scroll-snap-type', 'none')
+  el.style.setProperty('--rail-move', 'none')
+  el.style.setProperty('--rail-shift', `${shift}px`)
+  // 시작 자리를 먼저 그리게 한 뒤 0으로 옮겨야 움직임이 생긴다
+  void el.offsetWidth
+  el.style.setProperty('--rail-move', `translate ${MOVE_MS}ms ${MOVE_EASE}`)
+  el.style.setProperty('--rail-shift', '0px')
+  moveTimer = setTimeout(() => {
+    endMove(el)
+    // 마우스를 그대로 둔 채 카드가 넘어와 그 아래에 왔을 수 있다
+    recheckHover()
+  }, MOVE_MS)
 }
 
 // 한 장씩 (방향 +1 · -1)
@@ -176,6 +223,7 @@ function advance() {
 }
 
 // 자동 넘김: 멈출 이유가 하나도 없을 때만 5초 뒤 한 장. 이유가 바뀔 때마다 5초를 처음부터 센다 (손 뗀 뒤 5초 후 다시)
+// hover: 마우스가 본문 폭 안에 다 보이는 진짜 카드 위에 있다 (FR-BID-01.29 1번)
 let hover = false
 let focused = false
 let pressing = false
@@ -199,24 +247,60 @@ function reschedule() {
   }, AUTO_MS)
 }
 
-function onEnter() {
-  hover = true
+// 이 자리(화면 좌표)에 본문 폭 안에 다 보이는 진짜 카드가 있는가. 덧붙인 꾸밈 카드(inert) · 걸친 카드 · 빈칸은 아니다
+function cardAt(x, y) {
+  const el = trackEl()
+  if (!el) return false
+  const box = el.getBoundingClientRect()
+  const style = window.getComputedStyle(el)
+  const inLeft = box.left + (parseFloat(style.paddingLeft) || 0)
+  const inRight = box.right - (parseFloat(style.paddingRight) || 0)
+  for (const card of el.children) {
+    if (card.hasAttribute('inert')) continue
+    const r = card.getBoundingClientRect()
+    if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue
+    return r.left >= inLeft - 1 && r.right <= inRight + 1
+  }
+  return false
+}
+// 마지막 마우스 자리 (줄 밖으로 나가면 없음). 넘김 뒤 그 자리에 카드가 왔는지 다시 볼 때 쓴다
+let pointer = null
+function setHover(next) {
+  if (next === hover) return
+  hover = next
   reschedule()
 }
-function onLeave() {
-  hover = false
-  reschedule()
+function recheckHover() {
+  if (pointer) setHover(cardAt(pointer.x, pointer.y))
 }
-// 카드 줄(카드 · 줄 자신)에 초점이 있을 때만 멈춘다. 일시정지 버튼의 초점은 세지 않는다 (누른 뒤에도 초점이 남아 「재생」이 안 먹는 것을 막는다)
+function onPointerMove(event) {
+  if (event.pointerType === 'touch') return
+  pointer = { x: event.clientX, y: event.clientY }
+  setHover(cardAt(pointer.x, pointer.y))
+}
+function onPointerLeave() {
+  pointer = null
+  setHover(false)
+}
+// 키보드 초점인가 (:focus-visible). 모르는 브라우저면 초점으로 본다
+function keyboardFocus(el) {
+  try {
+    return el.matches(':focus-visible')
+  } catch {
+    return true
+  }
+}
+// 카드 줄(카드 · 줄 자신)에 키보드 초점이 있을 때만 멈춘다. 일시정지 버튼의 초점은 세지 않는다 (누른 뒤에도 초점이 남아 「재생」이 안 먹는 것을 막는다)
 function onFocusIn(event) {
-  focused = trackEl().contains(event.target)
+  focused = trackEl().contains(event.target) && keyboardFocus(event.target)
   reschedule()
 }
 function onFocusOut(event) {
-  focused = trackEl().contains(event.relatedTarget)
+  focused = trackEl().contains(event.relatedTarget) && keyboardFocus(event.relatedTarget)
   reschedule()
 }
 function onPress() {
+  finishMove()
   pressing = true
   reschedule()
 }
@@ -227,11 +311,16 @@ function onRelease() {
   onScroll()
 }
 // 휠 · 손가락 움직임 · 키: 직접 움직이는 중이다. 5초를 다시 센다 (가로채지 않는다)
-const onGesture = () => reschedule()
+const onGesture = () => {
+  finishMove()
+  reschedule()
+}
 
 function onKeydown(event) {
   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
   event.preventDefault()
+  // 마우스로 누른 초점이 남은 채 ←/→를 누르면 그때부터 키보드 초점이다 (FR-BID-01.29 2번)
+  focused = true
   moveBy(event.key === 'ArrowRight' ? 1 : -1)
   reschedule()
 }
@@ -261,6 +350,7 @@ function onThumbPress(event) {
   const rect = barRef.value.getBoundingClientRect()
   if (!(rect.width > 0)) return
   event.preventDefault()
+  finishMove()
   dragging.value = true
   const span = looping.value ? props.count * metrics.value.step : metrics.value.scroll
   drag = { x: event.clientX, left: trackEl().scrollLeft, ratio: span / rect.width }
@@ -309,6 +399,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   clearTimeout(timer)
   clearTimeout(settle)
+  clearTimeout(moveTimer)
   wideQuery?.removeEventListener?.('change', onWideChange)
   observer?.disconnect()
   motionQuery?.removeEventListener?.('change', onMotionChange)
@@ -349,8 +440,8 @@ watch(
   <div
     class="ui-card-rail"
     :class="{ 'ui-card-rail--loop': looping }"
-    @mouseenter="onEnter"
-    @mouseleave="onLeave"
+    @pointermove="onPointerMove"
+    @pointerleave="onPointerLeave"
     @focusin="onFocusIn"
     @focusout="onFocusOut"
     @pointerdown="onPress"
@@ -462,6 +553,9 @@ watch(
   flex: 0 0 calc((100% - (var(--rail-visible) - 1) * var(--rail-gap)) / var(--rail-visible));
   min-width: 0;
   scroll-snap-align: start;
+  /* 넘김 움직임 (FR-BID-01.29 4번): 줄이 --rail-shift · --rail-move를 넘기는 동안만 준다 */
+  translate: var(--rail-shift, none);
+  transition: var(--rail-move, none);
 }
 
 /* loop: 줄이 화면 양 끝까지. 본문 폭은 카드 줄 상자 폭(100cqw)이다: scroll-padding의 %는 스크롤 칸(화면 폭) 기준이라

@@ -51,8 +51,9 @@ public class RecommendedBidService {
       return new RecommendedBidResponse(List.of(), page, size, 0, 0, collectedAt);
     }
     RecommendedBidResult result = reader.apply(conditions);
+    List<String> keywordTexts = KeywordWords.toKeywordTexts(conditions.includeKeywords());
     return new RecommendedBidResponse(
-        result.items().stream().map(RecommendedBidSummary::from).toList(),
+        result.items().stream().map(n -> RecommendedBidSummary.from(n, keywordTexts)).toList(),
         page,
         size,
         result.totalCount(),

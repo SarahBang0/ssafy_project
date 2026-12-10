@@ -3,7 +3,7 @@
 // 3D 그림 자체는 테스트하지 않는다 (D-98 4). 모델은 블렌더 hero.blend 1.7초 자세에서 내보낸 glb로,
 // 모양 변형 6개(Basis · Squash · Cube · Plate · Slab · Blob)를 morph target으로 담았다.
 // 움직임(지시 17): hero.blend의 17초(408프레임 · 24fps) 키 애니메이션을 glb에 함께 담아 AnimationMixer로 계속 돌린다
-// (숨쉬기 → 네모 → 뛰어 한 바퀴 → 흰 판 → 종이 28장이 쌓임 → 다시 찰떡, 바뀌는 구간만 1.75배 빠르게). glTF가 못 담는 재질 값(유리 → 흰 종이 paper_mix ·
+// (숨쉬기 → 네모 → 뛰어 한 바퀴 → 흰 판 → 종이 28장이 쌓임 → 큐브에서 머묾 → 다시 찰떡, 빠르기는 heroTimeline.js). glTF가 못 담는 재질 값(유리 → 흰 종이 paper_mix ·
 // 키 조명 세기 · 껍질 높이)은 뿌리 노드 extras(heroAnim)에 프레임마다 있어 같은 시각으로 읽는다. 잡으면 움직임을
 // 0.35초에 걸쳐 쉬는 자세(돔)로 내려놓고 멈추며, 놓으면 출렁인 뒤 찰떡 구간이면 그 자리에서, 아니면 316프레임(찰떡이 다시
 // 된 곳)부터 이어 간다.
@@ -17,6 +17,7 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
+import { ANIM_FPS, stepTimeline } from './heroTimeline.js'
 
 const MODEL_SRC = '/hero/hero-mochi.glb'
 const ENV_SRC = '/hero/hero-env.hdr' // 1024×512 등장방형, 찰떡 가운데(높이 0.7)에서 본 hero.blend 조명 · 바닥 · 월드
@@ -34,18 +35,13 @@ const MAX_ROLL = (5 * Math.PI) / 180
 const FOLLOW_RATE = 5
 const RETURN_RATE = 1.2
 // 블렌더 움직임 (지시 17): 24fps, 쉬는 자세는 42프레임, 놓은 뒤 이어 갈 찰떡 구간, 잡고 놓을 때 넘어가는 빠르기
-const ANIM_FPS = 24
+// 빠르기(바뀌는 구간 1.75배 · 큐브에서 머묾 · 큐브 → 찰떡 천천히)는 heroTimeline.js가 계산한다 (FR-BID-01.30)
 const ANIM_REST = 42
 const ANIM_MOCHI = [
   [1, 95],
   [316, 408],
 ]
 const ANIM_RESUME = 316
-// 바뀌는 구간(지시 18): 눈이 사라지는 95프레임부터 다시 찰떡이 되는 316프레임까지만 1.75배 빠르게, 앞뒤 8프레임에 걸쳐 넘어간다.
-// 숨쉬기(가만히 있는 움직임)는 블렌더 그대로
-const ANIM_CHANGE = [95, 316]
-const ANIM_CHANGE_SPEED = 1.75
-const ANIM_CHANGE_RAMP = 8
 const ANIM_GRAB_RATE = 9 // 잡을 때: 약 0.35초에 움직임이 멈추고 돔으로
 const ANIM_RESUME_RATE = 4 // 놓은 뒤: 약 0.7초에 다시 움직임으로
 const ANIM_RESUME_DELAY = 0.9 // 놓고 이만큼(초) 출렁인 뒤 움직임을 되살린다
@@ -309,6 +305,7 @@ export async function startHeroScene({
   const action = mixer.clipAction(clip)
   action.play()
   const anim = { weight: 1, speed: 1, toWeight: 1, toSpeed: 1, rate: ANIM_RESUME_RATE, resumeAt: 0 }
+  let timelinePhase = null // 큐브에서 머묾 · 큐브 → 찰떡 천천히 (heroTimeline.js)
   const frames = readHeroFrames(model)
   // 모델 원점은 바닥 가운데. pivot: 마우스 쪽으로 돌리기 · 옮기기
   const pivot = new THREE.Group()
@@ -516,8 +513,9 @@ export async function startHeroScene({
     // 끄는 동안 몸은 그 자세에서 멈춘다 (잡은 자리가 손을 따라가게)
     Object.assign(target, current)
     pullSpring = DRAG_SPRING
-    // 블렌더 움직임은 멈추며 쉬는 자세(돔)로 내려놓는다
+    // 블렌더 움직임은 멈추며 쉬는 자세(돔)로 내려놓는다 (큐브 머묾 · 천천히 가기도 그만둔다)
     Object.assign(anim, { toWeight: 0, toSpeed: 0, rate: ANIM_GRAB_RATE, resumeAt: 0 })
+    timelinePhase = null
   }
   function onPointerUp(event) {
     if (!drag) return
@@ -550,18 +548,25 @@ export async function startHeroScene({
       const frame = action.time * ANIM_FPS
       if (!ANIM_MOCHI.some(([a, b]) => frame >= a && frame <= b))
         action.time = ANIM_RESUME / ANIM_FPS
+      timelinePhase = null
       Object.assign(anim, { toWeight: 1, toSpeed: 1, rate: ANIM_RESUME_RATE })
     }
     const k = 1 - Math.exp(-anim.rate * dt)
     anim.weight += (anim.toWeight - anim.weight) * k
     anim.speed += (anim.toSpeed - anim.speed) * k
     action.setEffectiveWeight(anim.weight)
-    const [from, to] = ANIM_CHANGE
-    const now24 = action.time * ANIM_FPS
-    const changing =
-      THREE.MathUtils.smoothstep(now24, from, from + ANIM_CHANGE_RAMP) *
-      (1 - THREE.MathUtils.smoothstep(now24, to - ANIM_CHANGE_RAMP, to))
-    mixer.update(dt * anim.speed * (1 + (ANIM_CHANGE_SPEED - 1) * changing))
+    const frameNow = action.time * ANIM_FPS
+    // 잡은 동안(놓고 다시 움직이기 전 포함)은 큐브 머묾 · 천천히 가기를 시작하지 않는다
+    const grabbed = Boolean(drag) || anim.toSpeed === 0
+    const next = stepTimeline(frameNow, dt, timelinePhase, anim.speed, grabbed)
+    if (next.phase || timelinePhase) {
+      // 큐브에서 머무는 동안 · 큐브 → 찰떡을 천천히 가는 동안은 프레임을 직접 정한다
+      action.time = next.frame / ANIM_FPS
+      mixer.update(0)
+    } else {
+      mixer.update((next.frame - frameNow) / ANIM_FPS)
+    }
+    timelinePhase = next.phase
     const w = anim.weight
     const at = (list) => {
       const rest = list[ANIM_REST - 1]
