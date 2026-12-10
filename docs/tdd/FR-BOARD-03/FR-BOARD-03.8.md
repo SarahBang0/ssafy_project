@@ -1,6 +1,6 @@
 # FR-BOARD-03.8 글 목록·관련 글 한 줄의 공고 요약
 
-이슈 #1225 · PR (미정) (#1228 위에 쌓음) · 수용 기준 [BOARD.md 「FR-BOARD-03.8」](../../requirements/BOARD.md) · 커밋 Red 60cb0abc / Green 0c6f140f
+이슈 #1225 · PR #1232 (#1228 위에 쌓음) · 수용 기준 [BOARD.md 「FR-BOARD-03.8」](../../requirements/BOARD.md) · 커밋 Red 60cb0abc / Green 0c6f140f
 
 ## 빈틈 질문
 
