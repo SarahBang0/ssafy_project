@@ -7,6 +7,7 @@ import { getRecommendedBids } from '@/api/recommended'
 import HomeMain from '@/components/home/HomeMain.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useChatStore } from '@/stores/chat'
+import { useNotificationStore } from '@/stores/notifications'
 
 // 할 일 카드의 숫자 API는 이 파일에서 보지 않는다 (FR-BID-01.13 테스트가 본다). 늘 실패로 두어 기본 설명만 나온다.
 vi.mock('@/api/plans', () => ({ getBoard: vi.fn(() => Promise.reject(new Error('mock'))) }))
@@ -244,5 +245,46 @@ describe('HomeMain 할 일 숫자 · 2구역 (FR-BID-01.18)', () => {
     expect(w.findAll('.home-tasks__num')).toHaveLength(0)
     expect(w.find('[data-testid="home-stat-watching"]').exists()).toBe(false)
     expect(w.findAll('.home-matched__row')).toHaveLength(3)
+  })
+})
+
+// FR-BID-01.24 로그인 메인 두 숫자: 맞춤 응답의 이번 주 마감 · 헤더 종이 받아 둔 새 댓글 수
+describe('HomeMain 두 숫자 (FR-BID-01.24)', () => {
+  it('맞춤 응답 closingThisWeekCount를 2구역 「이번 주 마감」에 쓰고 맞춤 API는 size=5로 한 번만 부른다', async () => {
+    vi.mocked(getRecommendedBids).mockResolvedValue({
+      items: [],
+      totalCount: 9,
+      closingThisWeekCount: 2,
+    })
+    login({ id: 1, name: '홍길동' })
+    const w = await mountMain()
+
+    expect(getRecommendedBids).toHaveBeenCalledTimes(1)
+    expect(getRecommendedBids).toHaveBeenCalledWith({ size: 5 })
+    expect(w.find('[data-testid="home-stat-closing-week"]').text()).toContain('2건')
+  })
+
+  it('closingThisWeekCount가 없거나 수가 아니면 「이번 주 마감」 칸이 없다', async () => {
+    vi.mocked(getRecommendedBids).mockResolvedValue({
+      items: [],
+      totalCount: 9,
+      closingThisWeekCount: '2',
+    })
+    login({ id: 1, name: '홍길동' })
+    const w = await mountMain()
+
+    expect(w.find('[data-testid="home-stat-matched"]').exists()).toBe(true)
+    expect(w.find('[data-testid="home-stat-closing-week"]').exists()).toBe(false)
+  })
+
+  it('알림 저장소의 새 댓글 수를 넷째 칸에 쓰고, 모르면 커뮤니티 바로가기다', async () => {
+    login({ id: 1, name: '홍길동' })
+    const store = useNotificationStore()
+    let w = await mountMain()
+    expect(w.find('[data-testid="home-task-community"]').exists()).toBe(true)
+
+    store.commentUnreadCount = 7
+    await flushPromises()
+    expect(w.find('[data-testid="home-task-comments"] .home-tasks__num').text()).toBe('7')
   })
 })

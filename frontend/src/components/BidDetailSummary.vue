@@ -6,8 +6,11 @@ import { formatAmount } from '@/utils/moneyText'
 
 // FR-BID-03.9 공고 상세 요약 칸.
 // FR-BID-03.16 (디자이너 검수 2차, 시안 377:4893): 3칸 × 2줄. 추정가격 · 배정예산 · 입찰 방식(계약방법) /
-// 입찰마감(D-day) · 개찰일시 · 기준 시각(수집 시각, 실시간 아님). 시안의 「공고일」은 상세 응답에 공고일 필드가 없어
-// 그 자리에 있던 개찰일시를 그대로 둔다.
+// 입찰마감(D-day) · 개찰일시 · 기준 시각(수집 시각, 실시간 아님).
+// FR-BID-03.18: 시안 자리(둘째 줄 첫 칸)에 공고일(noticedAt, 서버 BID-03.17)을 더한다. 형식은 다른 날짜 칸과 같은
+// formatDateTime이고, null이거나 읽을 수 없으면 그 칸을 그리지 않는다(지금의 6칸 그대로).
+// 7칸이면 마지막 기준 시각이 줄에 혼자 남으므로 그 줄을 다 쓴다 (CSS :last-child).
+// 서버 BID-03.17(#1194) 응답으로 확인함 (+09:00, 12/10 로컬 서버).
 const props = defineProps({
   bid: { type: Object, required: true },
   // 현재 시각. 화면이 열 때 한 번 정해 내려보낸다 (BID.md FR-BID-03 정한 것 33번).
@@ -36,10 +39,13 @@ const collectedText = computed(() => {
   return short ? `${short} 수집 · 실시간 아님` : '-'
 })
 
+const noticedText = computed(() => formatDateTime(props.bid.noticedAt, props.now))
+
 const cells = computed(() => [
   { label: '추정가격', value: formatAmount(props.bid.estimatedPrice), colorClass: null },
   { label: '배정예산', value: formatAmount(props.bid.budgetAmount), colorClass: null },
   { label: '입찰 방식', value: props.bid.contractMethod || '-', colorClass: null },
+  ...(noticedText.value ? [{ label: '공고일', value: noticedText.value, colorClass: null }] : []),
   { label: '입찰마감', value: deadline.value.text, colorClass: deadline.value.colorClass },
   {
     label: '개찰일시',
@@ -89,6 +95,11 @@ const cells = computed(() => [
   border-top: 1px solid var(--line);
 }
 
+/* 공고일이 있어 7칸이면 마지막 칸(기준 시각)이 줄에 혼자 남는다: 그 줄을 다 쓴다 (FR-BID-03.18) */
+.bid-detail-summary__cell:last-child:nth-child(3n + 1) {
+  grid-column: 1 / -1;
+}
+
 .bid-detail-summary__label {
   font-size: var(--fs-chip);
   color: var(--mute);
@@ -122,6 +133,10 @@ const cells = computed(() => [
 
   .bid-detail-summary__cell:nth-child(n + 3) {
     border-top: 1px solid var(--line);
+  }
+
+  .bid-detail-summary__cell:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 }
 </style>

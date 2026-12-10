@@ -72,12 +72,15 @@ describe('BidAgencyCard (FR-BID-03.16)', () => {
     expect(stat(w, 'payment').text()).toBe('대금 지급-')
   })
 
-  it('시안의 「최근 1년 공고」 · 「리뷰 평균」은 셀 API가 없어 없다', async () => {
+  // FR-BID-03.18이 03.16 5번(「최근 1년 공고」 · 「리뷰 평균」은 넣지 않는다)을 대신한다 (BID.md 03.18 2번).
+  // 그래서 「두 칸이 없다」 대신 「키가 없으면 최근 1년 칸은 없고, 평균이 없으면 「-」」를 본다.
+  it('서버가 두 값을 주지 않으면 「최근 1년 공고」 칸은 없고 「리뷰 평균」은 「-」', async () => {
     vi.mocked(getAgency).mockResolvedValue(agency())
     const w = await mountCard()
 
     expect(w.text()).not.toContain('최근 1년')
-    expect(w.text()).not.toContain('리뷰 평균')
+    expect(stat(w, 'recent-year').exists()).toBe(false)
+    expect(stat(w, 'overall').text()).toBe('리뷰 평균-')
   })
 
   it('기관 코드가 없으면 부르지 않고 카드도 없다', async () => {
@@ -99,5 +102,74 @@ describe('BidAgencyCard (FR-BID-03.16)', () => {
     )
     const w = await mountCard()
     expect(w.find('[data-testid="bid-agency-card"]').exists()).toBe(false)
+  })
+})
+
+// FR-BID-03.18 기관 카드 두 값 (BID.md 03.18 2번, 서버 REVIEW-01.10 · 03.4 모양)
+describe('BidAgencyCard 최근 1년 공고 · 리뷰 평균 (FR-BID-03.18)', () => {
+  const withValues = (recentYearBidCount, overall, payment = 4.6) =>
+    agency({
+      recentYearBidCount,
+      reviewSummary: {
+        reviewCount: 18,
+        companyCount: 9,
+        averages: { change: 4.1, payment, communication: 3.9, overall },
+      },
+    })
+
+  it('칸 순서는 시안대로 최근 1년 공고 · 진행 중 · 리뷰 · 리뷰 평균 · 대금 지급', async () => {
+    vi.mocked(getAgency).mockResolvedValue(withValues(42, 4.3))
+    const w = await mountCard()
+
+    expect(w.findAll('.bid-agency__label').map((label) => label.text())).toEqual([
+      '최근 1년 공고',
+      '진행 중',
+      '리뷰',
+      '리뷰 평균',
+      '대금 지급',
+    ])
+    expect(stat(w, 'recent-year').text()).toBe('최근 1년 공고42건')
+    expect(stat(w, 'overall').text()).toBe('리뷰 평균4.3')
+  })
+
+  it('최근 1년 공고가 0이면 「0건」', async () => {
+    vi.mocked(getAgency).mockResolvedValue(withValues(0, 4.3))
+    const w = await mountCard()
+
+    expect(stat(w, 'recent-year').text()).toBe('최근 1년 공고0건')
+  })
+
+  it('리뷰 평균은 소수 한 자리(4 → 「4.0」)', async () => {
+    vi.mocked(getAgency).mockResolvedValue(withValues(5, 4))
+    const w = await mountCard()
+    expect(stat(w, 'overall').text()).toBe('리뷰 평균4.0')
+  })
+
+  it('리뷰가 없어 overall이 null이면 「-」이고 다른 칸은 그대로', async () => {
+    vi.mocked(getAgency).mockResolvedValue(
+      agency({
+        recentYearBidCount: 7,
+        reviewSummary: {
+          reviewCount: 0,
+          companyCount: 0,
+          averages: { change: null, payment: null, communication: null, overall: null },
+        },
+      }),
+    )
+    const w = await mountCard()
+
+    expect(stat(w, 'overall').text()).toBe('리뷰 평균-')
+    expect(stat(w, 'payment').text()).toBe('대금 지급-')
+    expect(stat(w, 'recent-year').text()).toBe('최근 1년 공고7건')
+    expect(stat(w, 'reviews').text()).toBe('리뷰0건')
+  })
+
+  it('recentYearBidCount가 null이면 그 칸만 숨긴다', async () => {
+    vi.mocked(getAgency).mockResolvedValue(withValues(null, 4.3))
+    const w = await mountCard()
+
+    expect(stat(w, 'recent-year').exists()).toBe(false)
+    expect(stat(w, 'open').text()).toBe('진행 중2건')
+    expect(stat(w, 'overall').text()).toBe('리뷰 평균4.3')
   })
 })

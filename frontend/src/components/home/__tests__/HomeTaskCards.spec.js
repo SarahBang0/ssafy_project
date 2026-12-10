@@ -30,12 +30,15 @@ afterEach(() => {
   wrapper = undefined
 })
 
-function mountCards(board) {
+function mountCards(board, extra = {}) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: '/:pathMatch(.*)*', component: { template: '<div />' } }],
   })
-  wrapper = mount(HomeTaskCards, { props: { board, now: NOW }, global: { plugins: [router] } })
+  wrapper = mount(HomeTaskCards, {
+    props: { board, now: NOW, ...extra },
+    global: { plugins: [router] },
+  })
   return wrapper
 }
 
@@ -106,7 +109,8 @@ describe('HomeTaskCards 숫자 4칸 (FR-BID-01.13 · 01.18)', () => {
     expect(w.findAll('[data-testid^="home-task-"]')).toHaveLength(4)
   })
 
-  it('커뮤니티는 셀 API가 없어 늘 숫자 없는 바로가기다 (숫자 자리 말풍선 아이콘, 오른쪽 위 화살표)', () => {
+  // FR-BID-01.24: 새 댓글 수를 모를 때(받기 전 · 실패 · 칸 없음)의 모양으로 남는다
+  it('새 댓글 수를 모르면 커뮤니티는 숫자 없는 바로가기다 (숫자 자리 말풍선 아이콘, 오른쪽 위 화살표)', () => {
     const w = mountCards([card()])
 
     expect(num(w, 'community').exists()).toBe(false)
@@ -125,6 +129,43 @@ describe('HomeTaskCards 기본 상태 (FR-BID-01.21)', () => {
 
     expect(taskCardsSource).not.toMatch(/first-child|nth-child/)
     const classes = ['closing', 'prep', 'checklist', 'community'].map((k) =>
+      tile(w, k).classes().join(' '),
+    )
+    expect(new Set(classes).size).toBe(1)
+  })
+})
+
+// FR-BID-01.24 로그인 메인 넷째 칸 「새 댓글 n」 (안 읽은 COMMENT_NEW 수, FR-BID-01.22)
+describe('HomeTaskCards 새 댓글 수 (FR-BID-01.24)', () => {
+  it('수를 받으면 넷째 칸은 「새 댓글」 숫자이고 알림함으로 간다 (커뮤니티 바로가기는 없다)', () => {
+    const w = mountCards([card()], { commentCount: 3 })
+
+    expect(tile(w, 'community').exists()).toBe(false)
+    expect(num(w, 'comments').text()).toBe('3')
+    expect(tile(w, 'comments').find('.home-tasks__name').text()).toBe('새 댓글')
+    expect(tile(w, 'comments').attributes('href')).toBe('/me/notifications')
+    expect(tile(w, 'comments').find('.home-tasks__chat').exists()).toBe(false)
+    expect(tile(w, 'comments').find('.home-tasks__icon').classes()).toContain('mdi-chat-outline')
+    expect(w.findAll('[data-testid^="home-task-"]')).toHaveLength(4)
+  })
+
+  it('0도 숫자 「0」으로 보인다', () => {
+    const w = mountCards([card()], { commentCount: 0 })
+
+    expect(num(w, 'comments').text()).toBe('0')
+  })
+
+  it('보드가 실패해도 새 댓글 수는 따로 보인다 (세 칸만 화살표)', () => {
+    const w = mountCards(null, { commentCount: 5 })
+
+    expect(w.findAll('.home-tasks__go')).toHaveLength(3)
+    expect(num(w, 'comments').text()).toBe('5')
+  })
+
+  it('새 댓글 칸도 다른 세 칸과 클래스가 같다', () => {
+    const w = mountCards([card()], { commentCount: 2 })
+
+    const classes = ['closing', 'prep', 'checklist', 'comments'].map((k) =>
       tile(w, k).classes().join(' '),
     )
     expect(new Set(classes).size).toBe(1)

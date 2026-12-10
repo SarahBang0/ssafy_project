@@ -40,7 +40,7 @@ watch(open, async (value) => {
 
 function openItem(item) {
   open.value = false
-  if (!item.read) store.markRead(item.id)
+  if (!item.read) store.markRead(item.id, item.type)
   const target = notificationTarget(item)
   if (target) router.push(target)
 }
