@@ -164,6 +164,8 @@
   --row-heart: 38px;
   /* 목록 줄 왼쪽 D-day 칸 고정 폭 (시안 67.2, FR-MYPAGE-01.13) */
   --row-left: 68px;
+  /* 맞은 조건 칩 한 개의 최대 폭: 넘치면 한 줄 말줄임 (FR-MATCH-02.5) */
+  --match-chip-max: 160px;
 }
 
 /* 맞춤 공고 링크 (홈 히어로 · 로그인 후 홈, FR-MYPAGE-01.20): 진한 청록 글자(흰 바탕 5.86, 예진 선택 --accent-deep) + 얇은 밑줄.
