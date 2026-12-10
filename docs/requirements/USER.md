@@ -1486,22 +1486,23 @@ Figma 「디자인 시안 v1 (12/8 · 확정 구조)」. 맞춤 조건 보기도
 
 | 코드 | HTTP | 문구 | 언제 |
 |---|---|---|---|
-| `NAVER_AUTH_FAILED` | 400 | 네이버 로그인에 실패했어요. 다시 시도해 주세요 | 토큰 응답 `error`가 `invalid_request`(코드 만료·이미 씀·state 다름, 확인 필요) |
+| `NAVER_AUTH_FAILED` | 400 | 네이버 로그인에 실패했어요. 다시 시도해 주세요 | 토큰 응답 `error`가 `invalid_request`(code 이미 씀·없는 code, 12/10 실제 응답 `no valid data in session`). 단 설명이 `wrong client id / client secret pair`면 503 |
 | `NAVER_EMAIL_NOT_PROVIDED` | 400 | 네이버 계정의 이메일을 받지 못했어요. 이메일 제공에 동의해 주세요 | 이메일 없음·빈 값·01.1 규칙에 안 맞음 |
 | `INVALID_NAVER_TICKET` | 400 | 시간이 지났어요. 네이버 로그인을 다시 해 주세요 | 확인표가 없음·만료·위조·용도 다름·provider 다름 |
 | `NAVER_ACCOUNT_CONFLICT` | 409 | 이미 연결된 네이버 계정이 있어요 | 회원에 다른 네이버 계정이 이어져 있음, 그 네이버 계정이 이미 이어져 있음 |
-| `NAVER_UNAVAILABLE` | 503 | 네이버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요 | 그 밖의 토큰 `error`(`invalid_client` 등 우리 설정), 정한 것 13번, 4xx·5xx·연결 실패·시간 초과·`access_token` 없음, 빈 설정 |
+| `NAVER_UNAVAILABLE` | 503 | 네이버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요 | 그 밖의 토큰 `error`, `invalid_request`이면서 설명이 정확히 `wrong client id / client secret pair`(우리 시크릿 틀림, 12/10 실제 응답), 정한 것 13번, 4xx·5xx·연결 실패·시간 초과·`access_token` 없음, 빈 설정 |
 
 ### FR-USER-10.10 네이버 확인
 - 토큰 `error` 값·이메일 거부 응답·실패 응답 모양은 **실제 응답을 확인하기 전 임시 기준**이다. 10.10을 시작할 때 실제 계정으로 응답을 받아 `docs/samples/`에 (토큰·이메일을 가려) 저장하고, 다르면 이 기준을 고친다 (구글 10.2 때와 같은 방식).
+  - 12/10 확인 (`docs/samples/naver/`): 오류도 HTTP 200이고, code 다시 씀·없는 code·**시크릿 틀림**이 모두 `invalid_request`다. 설명(`error_description`)으로만 나뉜다. 회원 정보 실패는 401 + `resultcode: "024"`. 네이버는 토큰 단계에서 `state`를 검사하지 않는다(다른 `state`로도 토큰이 나옴). `state` 비교는 화면이 한다(정한 것 10번).
 - 테스트는 HTTP를 가짜로 바꾼다. 실제 네이버에 접속하지 않는다.
 - 입력은 `code`·`state`, 결과는 `id`·이메일(01.1로 정규화)·이름이다. 토큰 주소에 `grant_type=authorization_code`·`client_id`·`client_secret`·`code`·`state`를 폼으로 보낸다. `state`에 `&`·`+`·`=`·한글이 있어도 그대로 전달된다 (폼 인코딩). 받은 `access_token`을 `Authorization: Bearer`로 회원 정보 주소에 보낸다. 토큰은 저장하지 않는다.
-- 토큰 응답에 `error`가 있으면(HTTP 200이어도) `invalid_request` → `NAVER_AUTH_FAILED`, 그 밖 → `NAVER_UNAVAILABLE`. 나머지 실패는 정한 것 14번 표대로. 다시 시도하지 않는다. 연결·읽기 제한은 각 5초이고 설정값으로 확인한다.
+- 토큰 응답에 `error`가 있으면(HTTP 200이어도) `invalid_request` → `NAVER_AUTH_FAILED`, 그 밖 → `NAVER_UNAVAILABLE`. 단 `invalid_request`라도 `error_description`이 정확히 `wrong client id / client secret pair`면 우리 설정 실수라 `NAVER_UNAVAILABLE`이다 (12/10, 지은). 나머지 실패는 정한 것 14번 표대로. 다시 시도하지 않는다. 연결·읽기 제한은 각 5초이고 설정값으로 확인한다.
 - `response.id`: 없음·`""` → 503. 255자 → 통과, 256자 → 503. ASCII 밖 글자 → 503. `"AbC"`와 `"abc"`는 다른 계정이다.
 - `response.email`이 없거나 `""`이거나 01.1 규칙에 어긋나면(101자 등) `NAVER_EMAIL_NOT_PROVIDED`.
 - 이름은 앞뒤 공백을 빼고 50자(코드포인트)까지. 없으면 `""`이고 실패가 아니다.
 - `client_id`나 `client_secret`이 비어 있으면 네이버를 부르지 않고 `NAVER_UNAVAILABLE`. 네이버 환경변수가 하나도 없어도 스프링 컨텍스트가 뜬다.
-- 성공과 실패를 한 번씩 낸 뒤 예외 메시지와 잡아 둔 로그에 `code`·`state`·`client_secret`·토큰·이메일이 없다. 네이버가 준 에러 이름만 남긴다.
+- 성공과 실패를 한 번씩 낸 뒤 예외 메시지와 잡아 둔 로그에 `code`·`state`·`client_secret`·토큰·이메일이 없다. 네이버가 준 에러 이름과 설명만 남긴다 (설명은 영문·숫자·공백·`/`·`_`·`-`·`.`·`,`로 된 100자 이하일 때만).
 - `ErrorCode`에 `NAVER_AUTH_FAILED`·`NAVER_EMAIL_NOT_PROVIDED`·`NAVER_UNAVAILABLE`을 더한다. `application.yml`·`deploy/.env.example`·`deploy/compose.yml`에 두 환경변수를 더한다.
 
 ### FR-USER-10.11 구글 쪽 변경
@@ -1565,6 +1566,7 @@ Figma 「디자인 시안 v1 (12/8 · 확정 구조)」. 맞춤 조건 보기도
 
 ### 확인 필요
 - 실제 응답으로 확인 (10.10 시작 때, 실제 계정으로): 코드 만료·재사용·`state` 다름일 때 토큰 응답의 `error` 값, `response.id`의 모양(ASCII·길이), 이메일 제공을 거부했을 때 `email` 키가 없는지 빈 값인지, 회원 정보 실패 응답, 사용자가 동의 화면에서 취소했을 때 `error`가 `access_denied`인지.
+  - 12/10 확인함: 재사용·`state` 다름·시크릿 틀림·`id` 모양(43자 영문·숫자)·회원 정보 실패(401·`024`). 아직 못 봄: code 만료, 동의 취소, 이메일 거부(필수 항목이라 거부 불가). 돌아오는 주소의 `state`는 `&`·`+`·`=`가 인코딩되지 않아 화면은 영문·숫자로만 만든다(10.18).
 - 개발자센터: 앱 등록(로그인 API, 서비스 URL `https://bidtteok.duckdns.org`, Callback URL 로컬 `http://localhost:5173/auth/naver/callback`·배포 `https://bidtteok.duckdns.org/auth/naver/callback`), 이메일·이름 필수 제공, 멤버관리 테스트 아이디 최대 몇 명인지, 검수 서류와 기간 (지은). runbook에 「네이버 로그인을 켤 때」를 적는다.
 - 예진: 화면 10.16~10.18 모양과 문구.
 

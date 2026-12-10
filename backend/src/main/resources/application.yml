@@ -41,6 +41,13 @@ google:
   connect-timeout: 5s
   read-timeout: 5s
 
+# 네이버 로그인 (FR-USER-10.10). 비밀값은 환경변수로만 읽는다
+naver:
+  client-id: ${NAVER_CLIENT_ID:}
+  client-secret: ${NAVER_CLIENT_SECRET:}
+  connect-timeout: 5s
+  read-timeout: 5s
+
 mybatis:
   mapper-locations: classpath:mapper/**/*.xml
   configuration:
