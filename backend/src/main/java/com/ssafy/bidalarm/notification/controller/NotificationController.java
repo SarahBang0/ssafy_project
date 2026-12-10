@@ -3,6 +3,7 @@ package com.ssafy.bidalarm.notification.controller;
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.response.ApiResponse;
 import com.ssafy.bidalarm.notification.dto.NotificationListResponse;
+import com.ssafy.bidalarm.notification.dto.NotificationSettingItem;
 import com.ssafy.bidalarm.notification.dto.NotificationSettingsResponse;
 import com.ssafy.bidalarm.notification.dto.ReadAllResponse;
 import com.ssafy.bidalarm.notification.dto.UnreadCountResponse;
@@ -13,6 +14,8 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -56,6 +59,15 @@ public class NotificationController {
   public ApiResponse<NotificationSettingsResponse> settings(
       @AuthenticationPrincipal AuthMember member) {
     return ApiResponse.ok(settingService.settings(member));
+  }
+
+  /** FR-NOTI-04.4 알림 종류 켜기·끄기. 본문 검증 순서(탈퇴 401 먼저) 때문에 원문 그대로 서비스에 넘긴다. */
+  @PutMapping("/settings/{type}")
+  public ApiResponse<NotificationSettingItem> updateSetting(
+      @PathVariable String type,
+      @RequestBody(required = false) String body,
+      @AuthenticationPrincipal AuthMember member) {
+    return ApiResponse.ok(settingService.update(member, type, body));
   }
 
   @PatchMapping("/{id}/read")
