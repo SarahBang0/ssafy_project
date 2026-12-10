@@ -33,6 +33,8 @@ export const SECTIONS = {
     description: '알림과 내 정보를 확인합니다',
     items: [
       { key: 'notifications', label: '알림', to: '/me/notifications' },
+      // FR-NOTI-04.7: 알림 설정 화면 탭. 가장 긴 주소만 켜지므로 설정 화면에서 「알림」은 꺼진다
+      { key: 'notification-settings', label: '알림 설정', to: '/me/notifications/settings' },
       { key: 'account', label: '내 정보', to: '/me/account' },
     ],
   },

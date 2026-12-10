@@ -163,3 +163,17 @@ describe('BidDetailState', () => {
     expect(document.body.querySelector('.v-snackbar')).toBeNull()
   })
 })
+
+// BUG-1309: 응답이 빨리 오면 뼈대 화면이 번쩍이지 않게, 뼈대 묶음은 처음 잠깐 투명했다가 나타나는 공통 클래스를 단다
+describe('BidDetailState 뼈대 늦게 보이기 (BUG-1309)', () => {
+  it('로딩 뼈대 묶음에 ui-skeleton-delay가 있고, 읽기 프로그램 알림(role=status)은 그 밖에 있다', () => {
+    const w = mount(BidDetailState, {
+      props: { status: 'loading' },
+      global: { stubs: { RouterLink: true } },
+    })
+    const skeleton = w.find('.bid-detail-state__skeleton')
+    expect(skeleton.classes()).toContain('ui-skeleton-delay')
+    expect(skeleton.find('[role="status"]').exists()).toBe(false)
+    expect(w.find('[role="status"]').text()).toContain('공고를 불러오는 중입니다')
+  })
+})

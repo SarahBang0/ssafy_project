@@ -21,7 +21,13 @@ describe('FR-MYPAGE-01.7 sectionNav', () => {
         '관심 기업 /me/follows',
       ],
       // FR-USER-03.16 (디자인 시안 v2 E1, 12/08 예진): 내 정보 · 알림이 마이페이지 묶음 틀에 들어가 네 번째 묶음이 생김. 「내 활동」은 서버가 없어 없다
-      mypage: ['마이페이지', '알림 /me/notifications', '내 정보 /me/account'],
+      // FR-NOTI-04.7: 「알림」 아래에 「알림 설정」 탭이 더해짐 (요구사항이 항목을 더해서 기대값을 바꿈)
+      mypage: [
+        '마이페이지',
+        '알림 /me/notifications',
+        '알림 설정 /me/notifications/settings',
+        '내 정보 /me/account',
+      ],
     })
   })
 
@@ -33,6 +39,8 @@ describe('FR-MYPAGE-01.7 sectionNav', () => {
     ['manage', '/plans', '입찰 진행 보드'],
     ['company', '/company/conditions', '맞춤 조건'],
     ['company', '/me/follows', '관심 기업'],
+    ['mypage', '/me/notifications/settings', '알림 설정'],
+    ['mypage', '/me/notifications', '알림'],
   ])('%s %s → 지금 항목은 「%s」 하나', (section, path, label) => {
     const active = sectionItems(section, path).filter((i) => i.active)
     expect(active.map((i) => i.label)).toEqual([label])
