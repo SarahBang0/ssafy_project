@@ -820,6 +820,7 @@
 - 상세 컨트롤러(03.4)와 같은 컨텍스트에서 `GET /api/bids/categories`가 상세 서비스를 `"categories"`로 부르지 않는다. GET만 정하고 다른 메서드는 공통 규칙 그대로다.
 - 리뷰에서 확인 (수용 기준 아님): 컨트롤러에 로직이 없다, Swagger 요약·응답 예시, 07에 「분류 목록 `GET /api/bids/categories`」 절을 더했다.
 - → 컨트롤러는 새 `BidCategoryController`(`bid/controller`, 검색·상세처럼 따로). 보안은 기존 `GET /api/bids/*` 공개 규칙에 이미 걸려 설정을 바꾸지 않는다 (`/tdd` 2026-12-01).
+- → (BUG-1306, 2026-12-10 지은) 검색(`GET /api/bids`)과 같은 조건(`keyword`·`agency`·금액·마감일 범위·`negotiation`·`includeClosed`)을 받아 검색과 같은 조건문(`searchWhere`)으로 센다. `category`·`page`·`size`·`sort`는 받아도 무시하고(고른 중분류 말고 다른 중분류 건수도 보이게), 검증 400은 검색과 같다. 조건에 맞지만 다 마감된 분류는 지금처럼 0건 행, 조건에 안 맞는 분류는 행이 없다. 조건이 없으면 지금 결과 그대로.
 
 ### FR-BID-02.21 분류 선택지 API 연결 (프론트)
 - `getCategories()`: `GET /bids/categories`를 인자 없이 한 번 부르고 `{ groups, collectedAt }`을 돌려준다 (http 목으로 경로 확인). 실패하면 `ApiError`로 거절한다. 상수 목 데이터가 없다.

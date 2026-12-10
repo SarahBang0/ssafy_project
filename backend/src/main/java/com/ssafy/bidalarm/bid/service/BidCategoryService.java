@@ -41,7 +41,7 @@ public class BidCategoryService {
   public BidCategoryResponse read(BidCategoryFilterRequest filter) {
     // 51 전: 현재 시각은 Clock이 UTC여도 KST
     LocalDateTime now = LocalDateTime.now(clock.withZone(KST));
-    List<BidCategoryCount> rows = mapper.countByCategory(now);
+    List<BidCategoryCount> rows = count(filter, now);
 
     // 51 대소문자 합치기: 소문자 키가 같은 행은 한 중분류
     Map<String, List<BidCategoryCount>> byKey =
@@ -77,6 +77,25 @@ public class BidCategoryService {
 
     // 55 기준 시각: 마지막 성공 수집 끝
     return new BidCategoryResponse(groups, collectLogMapper.findLastBidSuccessEnd().orElse(null));
+  }
+
+  private List<BidCategoryCount> count(BidCategoryFilterRequest filter, LocalDateTime now) {
+    if (BidCategoryFilterRequest.empty().equals(filter)) {
+      return mapper.countByCategory(now);
+    }
+    // includeClosed는 WHERE에서 마감 필터를 빼려고 true로 고정하고, 건수에만 요청 값을 쓴다 (category는 반영 안 함)
+    return mapper.countByFilter(
+        now,
+        Boolean.TRUE.equals(filter.includeClosed()),
+        true,
+        SearchParams.toKeywords(filter.keyword()),
+        SearchParams.toAgency(filter.agency()),
+        filter.minPrice(),
+        filter.maxPrice(),
+        SearchParams.toCloseFromAt(filter.closeFrom()),
+        SearchParams.toCloseToBefore(filter.closeTo()),
+        null,
+        SearchParams.toNegotiationCode(filter.negotiation()));
   }
 
   /** 52 대분류별 건수 합이 가장 큰 대분류. 같으면 이름 앞, null은 동점이면 진다. */

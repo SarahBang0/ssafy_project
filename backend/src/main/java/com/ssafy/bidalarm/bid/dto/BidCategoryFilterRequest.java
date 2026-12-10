@@ -1,5 +1,7 @@
 package com.ssafy.bidalarm.bid.dto;
 
+import com.ssafy.bidalarm.bid.service.BlankText;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.PositiveOrZero;
 import java.time.LocalDate;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -14,6 +16,28 @@ public record BidCategoryFilterRequest(
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate closeTo,
     Boolean negotiation,
     Boolean includeClosed) {
+
+  private static final int MAX_TEXT = 100;
+
+  @AssertTrue
+  private boolean isPriceRangeValid() {
+    return minPrice == null || maxPrice == null || minPrice <= maxPrice;
+  }
+
+  @AssertTrue
+  private boolean isCloseRangeValid() {
+    return closeFrom == null || closeTo == null || !closeFrom.isAfter(closeTo);
+  }
+
+  @AssertTrue
+  private boolean isTextLengthValid() {
+    return fits(keyword) && fits(agency);
+  }
+
+  private static boolean fits(String s) {
+    String trimmed = BlankText.trim(s);
+    return trimmed == null || trimmed.length() <= MAX_TEXT;
+  }
 
   /** 조건 없음. */
   public static BidCategoryFilterRequest empty() {

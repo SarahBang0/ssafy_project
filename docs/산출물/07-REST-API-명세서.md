@@ -50,7 +50,7 @@
 | 탈퇴 창용 다시 가입 날짜 조회 | GET | `/api/members/me/rejoin-date` | ✅ | USER-09 |
 | 홈 | GET | `/api/home` | — | BID-01 |
 | 공고 검색 | GET | `/api/bids?keyword=&agency=&minPrice=&maxPrice=&closeFrom=&closeTo=&category=&negotiation=&includeClosed=&page=&size=&sort=` | — | BID-02 |
-| 분류 목록 | GET | `/api/bids/categories` | — | BID-02 |
+| 분류 목록 | GET | `/api/bids/categories` | 검색 조건 | BID-02 |
 | 공고 상세 | GET | `/api/bids/{bidNo}` | — | BID-03 |
 | 회사 프로필 ✏️ | GET / PUT | `/api/companies/me` | ✅ (수정은 대표) | USER-03 |
 | 지역 목록 ✏️ | GET | `/api/regions` | ✅ | USER-03 |
@@ -135,7 +135,15 @@
 
 ### 분류 목록 `GET /api/bids/categories` (BID-02, D-61)
 
-비로그인 공개. 파라미터 없음. 검색 화면의 분류 선택지를 대분류로 묶어 돌려준다.
+비로그인 공개. 검색 화면의 분류 선택지를 대분류로 묶어 돌려준다. 건수는 공고 검색과 **같은 조건**으로 센다 (BUG-1306). 조건은 모두 선택이고 서로 AND다.
+
+| 파라미터 | 뜻 |
+|---|---|
+| `keyword`·`agency`·`minPrice`·`maxPrice`·`closeFrom`·`closeTo`·`negotiation`·`includeClosed` | 공고 검색과 같다 (위 「공고 검색」 표) |
+| `category`·`page`·`size`·`sort` | 무시한다 (다른 분류 건수가 그대로 보이게) |
+
+- 조건이 없으면 마감 전 전체 공고 건수다. 조건에 맞는 공고가 없는 분류는 목록에 없고, 맞는 공고가 모두 마감된 분류(`includeClosed` 아님)는 건수 0으로 남는다.
+- 400 `INVALID_INPUT`: 금액이 음수이거나 `minPrice` > `maxPrice`, `closeFrom` > `closeTo`, 날짜·숫자·불리언 형식 오류, `keyword`·`agency`가 정리 후 100자 초과 (검색과 같은 규칙).
 
 응답 `data`: `{ groups: [{ largeName, count, categories: [{ name, count }] }], collectedAt }`
 

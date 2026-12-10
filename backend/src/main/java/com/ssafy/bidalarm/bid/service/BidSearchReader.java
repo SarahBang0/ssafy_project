@@ -1,10 +1,8 @@
 package com.ssafy.bidalarm.bid.service;
 
-import com.ssafy.bidalarm.bid.dto.BidSummary;
 import com.ssafy.bidalarm.bid.mapper.BidSearchMapper;
 import java.time.Clock;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Service;
 
@@ -24,17 +22,14 @@ public class BidSearchReader {
     LocalDateTime now = LocalDateTime.now(clock.withZone(TodayBidReader.KST));
     long offset = ((long) condition.getPage() - 1) * condition.getSize();
     boolean includeClosed = condition.isIncludeClosed();
-    List<String> keywords = toKeywords(condition.getKeyword());
-    String agency = toAgency(condition.getAgency());
+    List<String> keywords = SearchParams.toKeywords(condition.getKeyword());
+    String agency = SearchParams.toAgency(condition.getAgency());
     Long minPrice = condition.getMinPrice();
     Long maxPrice = condition.getMaxPrice();
-    String category = toCategory(condition.getCategory());
-    String negotiationCode =
-        Boolean.TRUE.equals(condition.getNegotiation()) ? BidSummary.NEGOTIATION_CODE : null;
-    LocalDateTime closeFromAt =
-        condition.getCloseFrom() == null ? null : condition.getCloseFrom().atStartOfDay();
-    LocalDateTime closeToBefore =
-        condition.getCloseTo() == null ? null : condition.getCloseTo().plusDays(1).atStartOfDay();
+    String category = SearchParams.toCategory(condition.getCategory());
+    String negotiationCode = SearchParams.toNegotiationCode(condition.getNegotiation());
+    LocalDateTime closeFromAt = SearchParams.toCloseFromAt(condition.getCloseFrom());
+    LocalDateTime closeToBefore = SearchParams.toCloseToBefore(condition.getCloseTo());
     return new BidSearchResult(
         mapper.count(
             includeClosed,
@@ -61,40 +56,5 @@ public class BidSearchReader {
             condition.getSort(),
             condition.getSize(),
             offset));
-  }
-
-  private static List<String> toKeywords(String keyword) {
-    List<String> words = new ArrayList<>();
-    if (keyword == null) {
-      return words;
-    }
-    StringBuilder word = new StringBuilder();
-    for (char c : keyword.toCharArray()) {
-      if (BlankText.isBlank(c)) {
-        if (word.length() > 0) {
-          words.add(escapeLike(word.toString()));
-          word.setLength(0);
-        }
-      } else {
-        word.append(c);
-      }
-    }
-    if (word.length() > 0) {
-      words.add(escapeLike(word.toString()));
-    }
-    return words;
-  }
-
-  private static String toAgency(String agency) {
-    String trimmed = BlankText.trim(agency);
-    return trimmed == null ? null : escapeLike(trimmed);
-  }
-
-  private static String toCategory(String category) {
-    return BlankText.trim(category);
-  }
-
-  private static String escapeLike(String s) {
-    return s.replace("!", "!!").replace("%", "!%").replace("_", "!_");
   }
 }
