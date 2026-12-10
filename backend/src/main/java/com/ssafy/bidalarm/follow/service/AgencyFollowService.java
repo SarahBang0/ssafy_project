@@ -15,7 +15,7 @@ import java.time.temporal.ChronoUnit;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
-/** 기관 팔로우. FR-FOLLOW-03.2 */
+/** 기관 팔로우. FR-FOLLOW-03.2·03.3 */
 @Service
 public class AgencyFollowService {
 
@@ -61,6 +61,13 @@ public class AgencyFollowService {
   }
 
   public AgencyUnfollowResult unfollow(String agencyCode, AuthMember member) {
-    throw new UnsupportedOperationException("FR-FOLLOW-03.3 미구현");
+    long memberId = member.memberId();
+    if (memberMapper.findActiveInfoById(memberId) == null) {
+      throw new BusinessException(ErrorCode.UNAUTHORIZED);
+    }
+    agencyMapper
+        .findIdByCode(agencyCode)
+        .ifPresent(agencyId -> agencyFollowMapper.delete(memberId, agencyId));
+    return new AgencyUnfollowResult(false);
   }
 }

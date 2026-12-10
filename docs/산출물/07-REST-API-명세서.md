@@ -967,7 +967,7 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 | 댓글 수정(「댓글 고치기」 절)·삭제(「댓글 지우기」 절) | PUT / DELETE | `/api/comments/{commentId}` | ✅ | BOARD-04 |
 | 공고 관련 글 (Should, 「공고별 관련 글」 절) | GET | `/api/bids/{bidNo}/posts?page=&size=` | ✅ | BID-04 |
 | 팔로우 (「회사 팔로우」 절) / 취소 (「회사 팔로우 취소」 절) | POST / DELETE | `/api/companies/{companyId}/follow` | ✅ | FOLLOW-01 |
-| 기관 팔로우 (「기관 팔로우」 절) | POST | `/api/agencies/{agencyCode}/follow` | ✅ | FOLLOW-03 |
+| 기관 팔로우 (「기관 팔로우」 절) / 취소 (「기관 팔로우 취소」 절) | POST / DELETE | `/api/agencies/{agencyCode}/follow` | ✅ | FOLLOW-03 |
 | 회사 팔로워 (「회사 팔로워 목록」 절) | GET | `/api/companies/{companyId}/followers?page=&size=&sort=` | — | FOLLOW-01 |
 | 내 팔로잉 (「내 팔로잉 목록」 절) | GET | `/api/me/following?page=&size=&sort=` | ✅ | FOLLOW-01 |
 | 내 회사 팔로워 (「내 회사 팔로워 목록」 절) | GET | `/api/me/followers?page=&size=&sort=` | ✅ | FOLLOW-01 |
@@ -1019,6 +1019,14 @@ Access 필요. 로그인한 회원이 기관을 팔로우한다. 이미 팔로�
 - 응답 200 `data` 예시: `{ "following": true, "alreadyFollowing": false }`. `alreadyFollowing`은 이미 팔로우 중이었으면 `true`다.
 - 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 없는 기관 404 `AGENCY_NOT_FOUND` 「기관을 찾을 수 없어요」.
 - 확인 순서: Access 없음·만료 401 → 탈퇴한 회원 401 → 없는 기관 404 → 이미 팔로우 중이면 200 → 저장.
+
+### 기관 팔로우 취소 `DELETE /api/agencies/{agencyCode}/follow` (FOLLOW-03.3)
+
+Access 필요. 로그인한 회원이 기관 팔로우를 취소한다. 팔로우 안 한 기관·없는 기관 코드도 200이다 (여러 번 눌러도 같은 결과, 기관을 확인하지 않는다). 지우는 것은 내 팔로우뿐이다.
+
+- 응답 200 `data` 예시: `{ "following": false }`.
+- 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`.
+- 확인 순서: Access 없음·만료 401 → 탈퇴한 회원 401 → 삭제 → 200.
 
 ### 회사 팔로우 취소 `DELETE /api/companies/{companyId}/follow` (FOLLOW-01.3)
 
