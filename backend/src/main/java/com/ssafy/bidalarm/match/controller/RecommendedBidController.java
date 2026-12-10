@@ -30,6 +30,7 @@ public class RecommendedBidController {
                     "closeAt": "2026-11-11T10:00:00+09:00", "noticeKind": "변경공고",
                     "isNegotiation": true, "watched": false, "score": 2}],
          "page": 1, "size": 20, "totalCount": 1,
+         "closingThisWeekCount": 1,
          "collectedAt": "2026-11-10T09:00:00+09:00"},
        "error": null}
       """;

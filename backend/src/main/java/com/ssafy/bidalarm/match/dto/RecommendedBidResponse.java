@@ -9,4 +9,5 @@ public record RecommendedBidResponse(
     int page,
     int size,
     long totalCount,
+    long closingThisWeekCount,
     LocalDateTime collectedAt) {}
