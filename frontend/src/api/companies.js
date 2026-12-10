@@ -67,3 +67,15 @@ export function saveProfile({
     directProductionItems,
   })
 }
+
+// 초대 코드 (FR-USER-07.10, 서버 07.2). 기업 대표(OWNER + COMPANY)만 쓸 수 있다.
+// 조회 GET /companies/me/invite-code: 없으면 서버가 처음 부를 때 만든다. 결과는 { inviteCode }.
+// 재발급 POST /companies/me/invite-code: 새 코드로 바꾸고 { inviteCode }를 준다. 옛 코드는 바로 못 쓴다.
+// 401 UNAUTHORIZED · 403 FORBIDDEN(구성원 · 개인 회원) · 500 · 네트워크 오류는 ApiError로 던진다.
+export function getInviteCode() {
+  return http.get('/companies/me/invite-code')
+}
+
+export function reissueInviteCode() {
+  return http.post('/companies/me/invite-code')
+}

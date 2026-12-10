@@ -5,6 +5,7 @@
 // FR-USER-03.15 (확정 시안 E2): 먼저 보기 화면(CompanyProfileSummary). 대표(OWNER)에게만 「프로필 수정하기」가 있고,
 // 누르면 같은 주소에서 입력 화면(제목 「회사 프로필 수정」, 「취소」 · 「저장」)이 된다. 저장하거나 취소하면 보기로 돌아온다.
 // 가입 직후(from=signup)는 지금처럼 바로 입력 화면이고 저장하면 맞춤 조건으로 간다.
+// FR-USER-07.10: 보기 화면 맨 위(제목 아래)에 기업 대표만 보는 「초대 코드」 카드를 둔다. 입력 화면에서는 그리지 않는다.
 import { computed, ref, shallowRef } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -12,6 +13,7 @@ import { getProfile } from '@/api/companies'
 import { getRegions } from '@/api/regions'
 import CompanyProfileForm from '@/components/company/CompanyProfileForm.vue'
 import CompanyProfileSummary from '@/components/company/CompanyProfileSummary.vue'
+import InviteCodeCard from '@/components/company/InviteCodeCard.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -119,6 +121,7 @@ loadRegions()
       </div>
       <p class="company-profile__desc">맞춤 공고를 고를 때 쓰입니다. 대표만 수정할 수 있습니다</p>
     </div>
+    <InviteCodeCard v-if="!showForm" />
     <v-row>
       <v-col cols="12">
         <template v-if="phase === 'ready'">
