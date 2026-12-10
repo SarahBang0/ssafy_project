@@ -10,6 +10,7 @@ import HomePickCards from '@/components/home/HomePickCards.vue'
 import HomeTaskCards from '@/components/home/HomeTaskCards.vue'
 import SearchBox from '@/components/SearchBox.vue'
 import { useAuthStore } from '@/stores/auth'
+import { useNotificationStore } from '@/stores/notifications'
 import { formatCollectedAt } from '@/utils/dateText'
 
 // FR-BID-01.12 로그인 메인(F2) 첫 화면: 인사 · 제목 · 공고명 검색 · 할 일 카드.
@@ -19,6 +20,8 @@ import { formatCollectedAt } from '@/utils/dateText'
 // 맞춤 공고를 못 받았거나 0건이면 오른쪽은 히어로 오브젝트(정지 그림)다.
 // FR-BID-01.18 (디자이너 검수 2차): 2구역 「우리 회사 맞춤 공고」가 상위 5건을 쓰므로 맞춤 공고는 size=5로 한 번 부르고
 // 앞 3건을 카드 묶음에 쓴다. 보드도 여기서 한 번 불러 할 일 카드 숫자와 2구역 「찜 진행 중」이 같이 쓴다.
+// FR-BID-01.24: 맞춤 응답의 closingThisWeekCount를 2구역 「이번 주 마감」에, 헤더 종이 받아 둔 안 읽은 수 응답의
+// commentUnreadCount를 할 일 넷째 칸에 쓴다 (따로 다시 부르지 않는다).
 const PICK_SIZE = 3
 const MATCHED_SIZE = 5
 
@@ -29,9 +32,11 @@ const props = defineProps({
 
 const router = useRouter()
 const auth = useAuthStore()
+const notifications = useNotificationStore()
 
 const matched = ref([])
 const matchedTotal = ref(null)
+const closingThisWeek = ref(null)
 const matchedStatus = ref('loading')
 const picks = computed(() => matched.value.slice(0, PICK_SIZE))
 const collectedAt = ref(null)
@@ -42,6 +47,9 @@ async function loadMatched() {
     const page = await getRecommendedBids({ size: MATCHED_SIZE })
     matched.value = Array.isArray(page?.items) ? page.items.slice(0, MATCHED_SIZE) : []
     matchedTotal.value = Number.isFinite(page?.totalCount) ? page.totalCount : null
+    closingThisWeek.value = Number.isFinite(page?.closingThisWeekCount)
+      ? page.closingThisWeekCount
+      : null
     collectedAt.value = page?.collectedAt ?? null
     matchedStatus.value = 'ready'
   } catch {
@@ -105,7 +113,7 @@ function onSearch(text) {
           placeholder="공고명으로 검색하십시오"
           @search="onSearch"
         />
-        <HomeTaskCards :board="board" />
+        <HomeTaskCards :board="board" :comment-count="notifications.commentUnreadCount" />
         <router-link to="/recommended" class="home-main__more ui-more-link"
           >맞춤 공고 전체 보기<span class="ui-more-link__arrow" aria-hidden="true">
             →</span
@@ -122,6 +130,7 @@ function onSearch(text) {
     :status="matchedStatus"
     :items="matched"
     :total-count="matchedTotal"
+    :closing-this-week-count="closingThisWeek"
     :board="board"
     :today-count="props.todayCount"
     :company-name="auth.member?.companyName ?? null"

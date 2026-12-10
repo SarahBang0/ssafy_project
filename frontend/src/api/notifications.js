@@ -10,7 +10,7 @@ export function getNotifications({ page, size, group } = {}) {
   return http.get('/notifications', { params })
 }
 
-// data: { unreadCount }
+// data: { unreadCount, commentUnreadCount } (commentUnreadCount는 안 읽은 COMMENT_NEW 수, FR-BID-01.22)
 export function getUnreadCount() {
   return http.get('/notifications/unread-count')
 }

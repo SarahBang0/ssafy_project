@@ -65,7 +65,7 @@ const items = computed(() => body.value?.items ?? [])
 
 async function openItem(item) {
   if (!item.read) {
-    store.markRead(item.id)
+    store.markRead(item.id, item.type)
     body.value = {
       ...body.value,
       items: body.value.items.map((row) => (row.id === item.id ? { ...row, read: true } : row)),
