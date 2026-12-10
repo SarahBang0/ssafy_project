@@ -36,3 +36,30 @@ describe('BidDetailAnchors (FR-BID-01.20 D2)', () => {
     expect(chips[0].classes()).not.toContain('bid-anchors__current')
   })
 })
+
+// BUG-1308: 탭을 누르면 구역 위 끝이 고정 헤더 아래 끝 + 16px에 온다 (scrollIntoView block start는 헤더 밑으로 가렸다)
+describe('BidDetailAnchors 구역으로 가기 (BUG-1308)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('「공고 정보」를 누르면 구역에 헤더 아래 끝 + 16px만큼 scroll-margin-top을 주고 그 구역으로 scrollIntoView 한다', async () => {
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    const header = document.createElement('header')
+    header.className = 'v-app-bar'
+    header.getBoundingClientRect = () => ({ top: 0, bottom: 88, height: 88 })
+    const section = document.createElement('section')
+    section.id = 'bid-info'
+    document.body.append(header, section)
+    const router = createRouter({ history: createMemoryHistory(), routes: [] })
+    wrapper = mount(BidDetailAnchors, { props: { postCount: 0 }, global: { plugins: [router] } })
+
+    await wrapper.findAll('nav button')[0].trigger('click')
+
+    const toSection = scrollIntoView.mock.contexts.findIndex((el) => el === section)
+    expect(toSection).toBeGreaterThanOrEqual(0)
+    expect(scrollIntoView.mock.calls[toSection][0]).toMatchObject({ block: 'start' })
+    expect(section.style.scrollMarginTop).toBe('104px')
+  })
+})

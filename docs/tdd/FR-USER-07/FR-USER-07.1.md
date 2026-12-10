@@ -1,6 +1,6 @@
 # FR-USER-07.1 칸 두 개와 내 정보의 회원 종류
 
-이슈 #1293 · PR (미정) (#1300 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-07.1」](../../requirements/USER.md) · 커밋 Red 6ccb2b34 / Green 1a51c0bd
+이슈 #1293 · PR #1334 (#1300 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-07.1」](../../requirements/USER.md) · 커밋 Red 6ccb2b34 / Green 1a51c0bd
 
 ## 빈틈 질문
 

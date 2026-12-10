@@ -21,6 +21,7 @@ describe('FR-MYPAGE-01.7 라우트 meta.section', () => {
     // FR-USER-03.16 (디자인 시안 v2 E1 · E6, 12/08 예진): 내 정보 · 알림은 마이페이지 묶음 틀(띠 + LNB) 안으로 옮김
     ['/me/account', 'mypage'],
     ['/me/notifications', 'mypage'],
+    ['/me/notifications/settings', 'mypage'],
     ['/', undefined],
   ])('%s → %s', (path, section) => {
     expect(router.resolve(path).meta.section).toBe(section)

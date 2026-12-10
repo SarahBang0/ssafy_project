@@ -358,6 +358,19 @@ CREATE TABLE IF NOT EXISTS agency (
     CONSTRAINT uk_agency_code UNIQUE (code)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
+-- 기관 팔로우 (FR-FOLLOW-03.1). 회원→기관. 회원이 지워지면 팔로우 행도 함께 지운다.
+CREATE TABLE IF NOT EXISTS agency_follow (
+    id         BIGINT   NOT NULL AUTO_INCREMENT,
+    member_id  BIGINT   NOT NULL,
+    agency_id  BIGINT   NOT NULL,
+    created_at DATETIME NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT uk_agency_follow_member_agency UNIQUE (member_id, agency_id),
+    CONSTRAINT fk_agency_follow_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE,
+    CONSTRAINT fk_agency_follow_agency FOREIGN KEY (agency_id) REFERENCES agency (id),
+    KEY idx_agency_follow_agency (agency_id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
 -- 기관 리뷰 (FR-REVIEW-02). 회원당 기관 1개. 시각 두 칸은 post처럼 DEFAULT·ON UPDATE 없이 서버가 주입한 시계(KST)로 넣는다.
 CREATE TABLE IF NOT EXISTS agency_review (
     id                    BIGINT   NOT NULL AUTO_INCREMENT,
@@ -407,14 +420,14 @@ CREATE TABLE IF NOT EXISTS ai_question (
 CREATE TABLE IF NOT EXISTS notification (
     id         BIGINT      NOT NULL AUTO_INCREMENT,
     member_id  BIGINT      NOT NULL,
-    type       VARCHAR(30) NOT NULL COMMENT '알림 종류 (PRE_SPEC_BID_OPENED·WATCH_DEADLINE·WATCH_CHANGED·WATCH_CANCELED·COMMENT_NEW·MATCH_NEW)',
+    type       VARCHAR(30) NOT NULL COMMENT '알림 종류 (PRE_SPEC_BID_OPENED·WATCH_DEADLINE·WATCH_CHANGED·WATCH_CANCELED·COMMENT_NEW·MATCH_NEW·AGENCY_NEW)',
     target_key VARCHAR(60) NOT NULL COMMENT '중복 방지용 대상 키',
     link_id    VARCHAR(40) NOT NULL COMMENT '눌렀을 때 이동할 대상 번호',
     read_at    DATETIME    NULL COMMENT '읽은 시각 (KST). 안 읽었으면 NULL',
     created_at DATETIME    NOT NULL COMMENT '만든 시각 (KST)',
     PRIMARY KEY (id),
     CONSTRAINT fk_notification_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE,
-    CONSTRAINT ck_notification_type CHECK (type IN ('PRE_SPEC_BID_OPENED', 'WATCH_DEADLINE', 'WATCH_CHANGED', 'WATCH_CANCELED', 'COMMENT_NEW', 'MATCH_NEW')),
+    CONSTRAINT ck_notification_type CHECK (type IN ('PRE_SPEC_BID_OPENED', 'WATCH_DEADLINE', 'WATCH_CHANGED', 'WATCH_CANCELED', 'COMMENT_NEW', 'MATCH_NEW', 'AGENCY_NEW')),
     CONSTRAINT uk_notification_member_type_target UNIQUE (member_id, type, target_key),
     KEY idx_notification_member_created (member_id, created_at, id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
@@ -426,7 +439,7 @@ CREATE TABLE IF NOT EXISTS notification_mute (
     created_at DATETIME    NOT NULL COMMENT '끈 시각 (KST)',
     PRIMARY KEY (member_id, type),
     CONSTRAINT fk_notification_mute_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE,
-    CONSTRAINT ck_notification_mute_type CHECK (type IN ('PRE_SPEC_BID_OPENED', 'WATCH_DEADLINE', 'WATCH_CHANGED', 'WATCH_CANCELED', 'COMMENT_NEW', 'MATCH_NEW'))
+    CONSTRAINT ck_notification_mute_type CHECK (type IN ('PRE_SPEC_BID_OPENED', 'WATCH_DEADLINE', 'WATCH_CHANGED', 'WATCH_CANCELED', 'COMMENT_NEW', 'MATCH_NEW', 'AGENCY_NEW'))
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
 -- 사전규격 체크리스트 저장본 (FR-PRESPEC-02.3). 한 사전규격에 한 행. 번호 칸은 pre_spec과 달리 utf8mb4_bin으로 대소문자를 구분한다 (콜레이션이 달라 pre_spec에 FK를 걸지 않는다).

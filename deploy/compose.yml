@@ -45,6 +45,9 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      # 요약·변경 해설 스케줄러가 켠 1분 뒤 첫 회차에 AI를 부르므로 AI가 준비된 뒤 켠다 (#1302 리뷰)
+      ai:
+        condition: service_healthy
     environment:
       TZ: Asia/Seoul
       DB_URL: jdbc:mysql://db:3306/bidalarm?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
