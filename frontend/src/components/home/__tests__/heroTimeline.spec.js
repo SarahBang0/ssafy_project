@@ -30,7 +30,7 @@ describe('heroTimeline (FR-BID-01.30)', () => {
     expect(next.frame - frame).toBeCloseTo(0.1 * 24 * rate, 5)
   })
 
-  it('종이가 큐브가 되는 296프레임을 넘는 걸음에서 296에 멈추고 0.8초 그대로 둔다', () => {
+  it('종이가 큐브가 되는 296프레임을 넘는 걸음에서 296에 멈추고 1.5초 그대로 둔다', () => {
     const start = atCube()
     expect(start.frame).toBe(CUBE_FRAME)
     const held = run(start, CUBE_HOLD - STEP)
