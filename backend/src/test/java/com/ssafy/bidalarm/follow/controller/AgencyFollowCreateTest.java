@@ -105,7 +105,7 @@ class AgencyFollowCreateTest {
   }
 
   private ResultActions follow(String agencyCode, String accessToken) throws Exception {
-    var request = post("/api/agencies/" + agencyCode + "/follow");
+    var request = post(java.net.URI.create("/api/agencies/" + agencyCode + "/follow"));
     if (accessToken != null) {
       request.header("Authorization", "Bearer " + accessToken);
     }
@@ -181,7 +181,7 @@ class AgencyFollowCreateTest {
     String token = access(1);
 
     // When / Then
-    for (String code : new String[] {"NOPE", "a1", "%20A1", "기관", "A.1"}) {
+    for (String code : new String[] {"NOPE", "a1", "%20A1", "%EA%B8%B0%EA%B4%80", "A.1"}) {
       expectNotFound(follow(code, token));
     }
     assertThat(followCount()).isZero();
