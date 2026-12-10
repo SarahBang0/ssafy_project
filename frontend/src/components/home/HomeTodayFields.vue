@@ -371,11 +371,11 @@ onBeforeUnmount(() => {
 
 .today-fields__hint {
   position: absolute;
-  /* 묶음 폭(216)보다 조금 길어도 한 줄 (오른쪽 목록과의 간격 안으로 넘친다) */
-  white-space: nowrap;
   top: 100%;
   left: 0;
   margin-top: 14px;
+  /* 묶음 폭(216)보다 조금 길어도 한 줄 (오른쪽 목록과의 간격 안으로 넘친다) */
+  white-space: nowrap;
   color: var(--mute);
   font-size: calc(var(--fs-small) - 2px);
 }

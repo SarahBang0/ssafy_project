@@ -90,6 +90,7 @@ public class BidCategoryService {
         true,
         SearchParams.toKeywords(filter.keyword()),
         SearchParams.toAgency(filter.agency()),
+        SearchParams.toAgencyCode(filter.agencyCode()),
         filter.minPrice(),
         filter.maxPrice(),
         SearchParams.toCloseFromAt(filter.closeFrom()),

@@ -78,6 +78,8 @@ const STEPS = [
   position: relative;
   isolation: isolate;
   padding: 120px var(--page-pad);
+  /* 흰 판이 칸 양옆으로 160px 나가도 화면 폭(960~1280 여백 40~150)을 넘겨 가로 스크롤을 만들지 않게 */
+  overflow-x: clip;
   /* 바탕은 비워 둔다: 뒤에 사이트 배경 그래픽(SiteBackdrop, FR-MYPAGE-01.18)이 보인다 */
   background: transparent;
 }

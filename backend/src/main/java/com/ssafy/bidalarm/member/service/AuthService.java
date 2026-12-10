@@ -11,7 +11,6 @@ import com.ssafy.bidalarm.member.dto.LoginRequest;
 import com.ssafy.bidalarm.member.dto.LoginResponse;
 import com.ssafy.bidalarm.member.dto.MemberInfo;
 import com.ssafy.bidalarm.member.dto.MemberRow;
-import com.ssafy.bidalarm.member.dto.SignupKind;
 import com.ssafy.bidalarm.member.dto.SignupRequest;
 import com.ssafy.bidalarm.member.dto.SignupRoute;
 import com.ssafy.bidalarm.member.mapper.MemberMapper;
@@ -99,23 +98,11 @@ public class AuthService {
       throw new BusinessException(ErrorCode.EMAIL_ALREADY_EXISTS);
     }
 
-    long companyId;
-    String companyName = route.companyName();
-    String role = "OWNER";
-    String memberType = route.kind() == SignupKind.PERSONAL ? "PERSONAL" : "COMPANY";
-    if (route.kind() == SignupKind.COMPANY_JOIN) {
-      Long found = memberMapper.findCompanyIdByInviteCode(route.inviteCode());
-      if (found == null) {
-        throw new BusinessException(ErrorCode.INVITE_CODE_INVALID);
-      }
-      companyId = found;
-      companyName = memberMapper.findCompanyName(companyId);
-      role = "MEMBER";
-    } else {
-      GeneratedId generatedCompany = new GeneratedId();
-      memberMapper.insertCompany(companyName, generatedCompany);
-      companyId = generatedCompany.getId();
-    }
+    SignupCompany.Result company = SignupCompany.resolve(memberMapper, route);
+    long companyId = company.companyId();
+    String companyName = company.companyName();
+    String role = company.role();
+    String memberType = company.memberType();
     GeneratedId memberId = new GeneratedId();
     try {
       memberMapper.insertMemberWithRole(
