@@ -1,5 +1,5 @@
 # FR-USER-10.13 처음 온 사람의 네이버 가입 `POST /api/auth/naver/signup`
-이슈 #1279 · PR (미정) · 수용 기준 [USER.md 「FR-USER-10.13」](../../requirements/USER.md) · 결정 [D-100](../../decisions/D-100-네이버-로그인은-구글과-같은-틀로-따로-두고-다른-쪽-가입-회원은-안내한다.md) 6·11번 · 커밋 Red (미정) / Green (미정) · `--fast`
+이슈 #1279 · PR #1330 (#1329 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-10.13」](../../requirements/USER.md) · 결정 [D-100](../../decisions/D-100-네이버-로그인은-구글과-같은-틀로-따로-두고-다른-쪽-가입-회원은-안내한다.md) 6·11번 · 커밋 Red cd75a7ef / Green 2cbb143a · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-10)
 지은이 「백엔드 USER-10은 TDD를 쭉 돌리고 PR만 마지막에 승인」으로 정해, 지휘자가 정하고 알린다.
@@ -27,4 +27,5 @@
 - 테스트가 아니라 리뷰로 보는 것: 07 명세에 API, `schema.sql`·`03-ERD`의 `member_oauth.provider` 설명에 `NAVER`.
 
 ## 결과
-(미정)
+테스트 35/35 통과 (NaverSignupTest 34·NaverSignupRollbackTest 1, 전체 3,625) · 리뷰 ✅ 반려 0 · 리뷰 지적 「03-ERD `member_oauth` 설명에 NAVER 없음」은 수용 기준 그대로라 이 기록 커밋에서 고침 · 리팩터링 제안(구글·네이버 가입 저장 흐름 묶기)은 적용 안 함(D-100 2번), 매퍼 XML 빈 줄은 PR 전에 정리 · 범위 밖 없음
+- 정한 것 (지휘자, 지은 지시 「쭉 돌리기」): 매퍼 이름 `existsByNaverId`·`insertNaver` 그대로, 구글의 500 롤백·Refresh 실패 테스트는 옮기지 않음(같은 트랜잭션 코드 모양이라 UNIQUE 롤백 하나로 봄)

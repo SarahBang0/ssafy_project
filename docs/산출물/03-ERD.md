@@ -21,7 +21,7 @@
 | 사용자 파생 | `member` | 회원. 로그인 ID = 이메일, role OWNER/MEMBER, status ACTIVE/INACTIVE, admin 서비스 관리자 여부(기본 false), withdrawn_on 탈퇴한 날짜 KST(DATE, 탈퇴 전 NULL, D-78), password_hash는 NULL 허용(NULL이면 비밀번호 없음, 구글로 가입, FR-USER-10.3, D-79), 탈퇴 30일 뒤 email은 `withdrawn-<id>`·name은 「탈퇴한 회원」·password_hash는 빈 문자열로 지움(FR-USER-09.3) | UK email |
 | 사용자 파생 | `refresh_token` | Refresh 토큰 해시·만료 (D-13). 로그아웃하면 삭제 | UK token_hash |
 | 사용자 파생 | `password_reset_token` | 비밀번호 재설정 토큰 해시·만료 (D-75). 회원당 1행, 다시 발급하면 덮어씀 | UK member_id, UK token_hash |
-| 사용자 파생 | `member_oauth` | 회원에 이어진 구글 계정 (D-79). 탈퇴 30일 뒤 회원 정보를 지울 때 이 행도 지움(FR-USER-10.3). 회원 행을 삭제하면 따라서 삭제됨(CASCADE). `provider_user_id`는 구글 계정 번호(`sub`, 대소문자 구분 `ascii_bin`). 구글이 준 토큰은 저장하지 않음 | UK (provider, provider_user_id), UK (member_id, provider) |
+| 사용자 파생 | `member_oauth` | 회원에 이어진 구글·네이버 계정 (D-79·D-100). `provider`는 `GOOGLE`·`NAVER`. 탈퇴 30일 뒤 회원 정보를 지울 때 이 행도 지움(FR-USER-10.3). 회원 행을 삭제하면 따라서 삭제됨(CASCADE). `provider_user_id`는 구글 계정 번호(`sub`)나 네이버 회원 id(`id`), 대소문자 구분 `ascii_bin`. 받은 토큰은 저장하지 않음 | UK (provider, provider_user_id), UK (member_id, provider) |
 | 사용자 파생 | `company_license` · `company_keyword` · `company_category` | 보유 면허 `{code,name}` · 포함/제외 키워드 · 관심 중분류 이름 (D-28) | UK (company, …) |
 | 공공데이터 | `bid` | 공고번호. 찜이 붙는 기준 | PK bid_no |
 | 공공데이터 | `bid_notice` | 차수마다 한 행. 기관 코드·이름, 분류번호·대·중분류명은 칼럼 (D-32 3·6번), `raw_json` | UK (bid_no, bid_ord) |
