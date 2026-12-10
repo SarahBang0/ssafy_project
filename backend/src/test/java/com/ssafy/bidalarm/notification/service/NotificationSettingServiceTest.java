@@ -30,7 +30,8 @@ class NotificationSettingServiceTest {
           "WATCH_CHANGED",
           "WATCH_CANCELED",
           "COMMENT_NEW",
-          "MATCH_NEW");
+          "MATCH_NEW",
+          "AGENCY_NEW");
 
   @Autowired NotificationSettingService service;
   @Autowired NotificationMuteMapper muteMapper;
@@ -72,7 +73,7 @@ class NotificationSettingServiceTest {
 
   // 1
   @Test
-  void 끈_것이_없으면_6개_모두_켜짐이고_순서가_정해져_있다() {
+  void 끈_것이_없으면_7개_모두_켜짐이고_순서가_정해져_있다() {
     // Given 끈 행 없음
     // When
     List<NotificationSettingItem> items = service.settings(ME).items();
@@ -92,7 +93,7 @@ class NotificationSettingServiceTest {
     List<NotificationSettingItem> items = service.settings(ME).items();
 
     // Then
-    assertThat(items).hasSize(6);
+    assertThat(items).hasSize(7);
     assertThat(items)
         .filteredOn(i -> !i.enabled())
         .extracting(NotificationSettingItem::type)
@@ -101,7 +102,7 @@ class NotificationSettingServiceTest {
 
   // 3
   @Test
-  void 다른_회원만_COMMENT_NEW를_껐으면_내_것은_6개_모두_true다() {
+  void 다른_회원만_COMMENT_NEW를_껐으면_내_것은_7개_모두_true다() {
     // Given
     mute(2, "COMMENT_NEW");
 
@@ -109,7 +110,7 @@ class NotificationSettingServiceTest {
     List<NotificationSettingItem> items = service.settings(ME).items();
 
     // Then
-    assertThat(items).hasSize(6);
+    assertThat(items).hasSize(7);
     assertThat(items).extracting(NotificationSettingItem::enabled).containsOnly(true);
   }
 

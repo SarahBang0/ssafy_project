@@ -46,22 +46,15 @@ describe('BidDetailHeader', () => {
   })
 
   // FR-BID-03.19 3번(배포 검수 43): 배지 이름을 뜻이 바로 보이게 바꿔 아래 네 검사의 기대 글자만 새 이름으로 고쳤다
-  it('배지는 변경공고·협상·차수 순서다', () => {
-    expect(badgeTexts(mountHeader())).toEqual([
-      '내용을 고친 공고',
-      '협상으로 계약',
-      '001차 공고 (최신)',
-    ])
+  // 12/10 예진 결정 4: 변경공고 · 등록공고 · 차수 배지를 빼서 기대 배지 목록에서 그 글자를 뺐다
+  it('배지는 협상만 있다 (변경공고 · 차수 배지는 없다)', () => {
+    expect(badgeTexts(mountHeader())).toEqual(['협상으로 계약'])
   })
 
   it('noticeKind가 null이면 그 칩이 없고, isNegotiation이 false면 「협상」이 없다', () => {
-    expect(badgeTexts(mountHeader({ noticeKind: null }))).toEqual([
-      '협상으로 계약',
-      '001차 공고 (최신)',
-    ])
-    expect(badgeTexts(mountHeader({ isNegotiation: false }))).toEqual([
-      '내용을 고친 공고',
-      '001차 공고 (최신)',
+    expect(badgeTexts(mountHeader({ noticeKind: null }))).toEqual(['협상으로 계약'])
+    expect(badgeTexts(mountHeader({ noticeKind: '재공고', isNegotiation: false }))).toEqual([
+      '다시 낸 공고',
     ])
   })
 
@@ -94,9 +87,9 @@ describe('BidDetailHeader', () => {
   })
 
   it('공고 종류는 뜻이 보이는 이름이고, 표에 없는 값은 그대로다. 취소면 「취소된 공고」 하나만 (FR-BID-03.19)', () => {
-    expect(badgeTexts(mountHeader({ noticeKind: '등록공고', isNegotiation: false }))[0]).toBe(
-      '처음 낸 공고',
-    )
+    // 12/10 예진 결정 4: 등록공고 · 변경공고는 배지가 없고 차수 배지도 없다
+    expect(badgeTexts(mountHeader({ noticeKind: '등록공고', isNegotiation: false }))).toEqual([])
+    expect(badgeTexts(mountHeader({ noticeKind: '변경공고', isNegotiation: false }))).toEqual([])
     expect(badgeTexts(mountHeader({ noticeKind: '재공고', isNegotiation: false }))[0]).toBe(
       '다시 낸 공고',
     )

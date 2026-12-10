@@ -2,6 +2,7 @@ package com.ssafy.bidalarm.global.config;
 
 import com.ssafy.bidalarm.global.auth.AccessTokenProvider;
 import com.ssafy.bidalarm.global.auth.GoogleTicketProvider;
+import com.ssafy.bidalarm.global.auth.NaverTicketProvider;
 import com.ssafy.bidalarm.global.auth.RefreshTokenProvider;
 import java.time.Clock;
 import org.springframework.beans.factory.annotation.Value;
@@ -24,6 +25,12 @@ public class AuthConfig {
   public GoogleTicketProvider googleTicketProvider(
       @Value("${auth.jwt.secret:}") String secret, Clock clock) {
     return new GoogleTicketProvider(secret, clock);
+  }
+
+  @Bean
+  public NaverTicketProvider naverTicketProvider(
+      @Value("${auth.jwt.secret:}") String secret, Clock clock) {
+    return new NaverTicketProvider(secret, clock);
   }
 
   @Bean

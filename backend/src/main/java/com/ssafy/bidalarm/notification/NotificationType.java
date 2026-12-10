@@ -10,7 +10,8 @@ public enum NotificationType {
   WATCH_CHANGED("BID"),
   WATCH_CANCELED("BID"),
   COMMENT_NEW("COMMUNITY"),
-  MATCH_NEW("BID");
+  MATCH_NEW("BID"),
+  AGENCY_NEW("BID");
 
   private final String group;
 
