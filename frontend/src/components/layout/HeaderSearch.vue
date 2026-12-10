@@ -46,6 +46,7 @@ watch(
         v-bind="props"
         icon="mdi-magnify"
         variant="text"
+        class="ui-icon-hover"
         aria-label="공고 검색"
         title="공고 검색"
       />

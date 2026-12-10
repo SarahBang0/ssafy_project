@@ -4,6 +4,8 @@
 // FR-BID-01.33 (배포 검수 4 · 8 · 9): 마감 임박 소제목 · 오늘 안내 문구 · 아래 「전체 공고 보기」를 없애서, 그 글자가 「있다」던 기대를 「없다」로 고쳤다.
 // 오늘 구역 분야 카드는 분류 목록을 받아야 보이므로, 기존 검사는 분류 목록 실패(오늘 3줄 그대로)로 두고 분야 카드는 아래 새 검사로 본다.
 // 분류 목록을 불러오는 동안은 분야 카드 · 줄 뼈대라, 오늘 3줄을 보는 기존 검사는 마운트 뒤 응답(실패)을 기다리는 줄(await flushPromises)만 더했다.
+// FR-BID-01.36 (배포 검수 1.5차 H2 · H3): 마감 임박 제목이 「마감 임박 · D-3」, 오늘 분야 줄이 5 → 4줄, 자동 넘김이 5 → 3.5초로 바뀌어
+// 제목 글자 · size · 줄 범위 · 뼈대 수(3+4) · 타이머 기대값을 고쳤다. 3.5초 직전(3499ms)에는 넘어가지 않는 검사를 더했다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -97,10 +99,10 @@ const button = (root, label) =>
 const retryButtons = (w) => w.findAll('button').filter((b) => b.text() === RETRY_TEXT)
 
 describe('HomeSections', () => {
-  it('[1] 마감 임박 머리: 제목 「마감 임박 · D-3 이내」만 있고 소제목(안내 · 기준 시각)은 없다 (01.33 4번)', () => {
+  it('[1] 마감 임박 머리: 제목 「마감 임박 · D-3」만 있고 소제목(안내 · 기준 시각)은 없다 (01.33 4번)', () => {
     const w = mountHome({ data: homeData() })
 
-    expect(closing(w).find('h2').text()).toBe('마감 임박 · D-3 이내')
+    expect(closing(w).find('h2').text()).toBe('마감 임박 · D-3')
     expect(closing(w).text()).not.toContain('마감이 가까운 공고부터 보여 드립니다')
     expect(closing(w).text()).not.toContain('12월 3일 10:00 기준')
   })
@@ -214,7 +216,7 @@ describe('HomeSections', () => {
     const w = mountHome({ data: homeData({ closing: [] }) })
     await flushPromises() // 분야 목록(실패)을 받은 뒤 오늘 3줄 (01.33)
 
-    expect(closing(w).find('h2').text()).toBe('마감 임박 · D-3 이내')
+    expect(closing(w).find('h2').text()).toBe('마감 임박 · D-3')
     expect(closing(w).text()).toContain('3일 안에 마감되는 공고가 없습니다')
     expect(titlesIn(closing(w))).toHaveLength(0)
     expect(button(closing(w), '다음 공고')).toBeUndefined()
@@ -252,7 +254,7 @@ describe('HomeSections', () => {
   it('[7] 로딩: 두 제목(건수·기준 시각 없이), 스켈레톤 마감 임박 3장·오늘 3줄, 카드·버튼 없음', () => {
     const w = mountHome({ status: 'loading', data: null })
 
-    expect(closing(w).find('h2').text()).toBe('마감 임박 · D-3 이내')
+    expect(closing(w).find('h2').text()).toBe('마감 임박 · D-3')
     expect(closing(w).text()).not.toContain('마감이 가까운 공고부터 보여 드립니다')
     expect(closing(w).text()).not.toContain('기준')
     expect(today(w).find('h2').text()).toBe('오늘 올라온 공고')
@@ -287,7 +289,7 @@ describe('HomeSections', () => {
   it('[8] 실패: 두 제목(건수 없음), 구역마다 문구와 「다시 시도」, 카드·스켈레톤 없음', () => {
     const w = mountHome({ status: 'error', data: null })
 
-    expect(closing(w).find('h2').text()).toBe('마감 임박 · D-3 이내')
+    expect(closing(w).find('h2').text()).toBe('마감 임박 · D-3')
     expect(today(w).find('h2').text()).toBe('오늘 올라온 공고')
     for (const sec of [closing(w), today(w)]) {
       expect(sec.text()).toContain(ERROR_TEXT)
@@ -478,7 +480,7 @@ describe('HomeSections 오늘 분야 카드 (FR-BID-01.33)', () => {
     ],
     collectedAt: '2026-12-03T10:00:00+09:00',
   }
-  const page = (from) => ({ items: bids(from, 5), page: 1, size: 5, totalCount: 9 })
+  const page = (from) => ({ items: bids(from, 4), page: 1, size: 4, totalCount: 9 })
   const tabs = (w) => today(w).findAll('[data-testid="today-field"]')
   const selectedName = (w) =>
     tabs(w)
@@ -494,7 +496,7 @@ describe('HomeSections 오늘 분야 카드 (FR-BID-01.33)', () => {
   })
   afterEach(() => vi.useRealTimers())
 
-  it('건수 많은 중분류 3장(이름 · 건수)과 첫 분야 최신 5줄이 보이고, 「전체 공고 보기 →」는 그 분야 검색이다', async () => {
+  it('건수 많은 중분류 3장(이름 · 건수)과 첫 분야 최신 4줄이 보이고, 「전체 공고 보기 →」는 그 분야 검색이다', async () => {
     const w = mountHome({ data: homeData() })
     await flushPromises()
 
@@ -509,15 +511,15 @@ describe('HomeSections 오늘 분야 카드 (FR-BID-01.33)', () => {
       category: 'ICT 서비스',
       sort: 'latest',
       page: 1,
-      size: 5,
+      size: 4,
     })
-    expect(titlesIn(today(w))).toEqual(rangeTitles(301, 305))
+    expect(titlesIn(today(w))).toEqual(rangeTitles(301, 304))
     expect(today(w).find('[data-testid="today-all"]').attributes('href')).toBe(
       '/bids?category=ICT+%EC%84%9C%EB%B9%84%EC%8A%A4',
     )
   })
 
-  it('분야 카드를 누르면 그 분야 줄로 바뀌고, 5초 지나면 다음 분야(마지막 다음은 처음)로 넘어간다', async () => {
+  it('분야 카드를 누르면 그 분야 줄로 바뀌고, 3.5초 지나면 다음 분야(마지막 다음은 처음)로 넘어간다', async () => {
     vi.useFakeTimers()
     const w = mountHome({ data: homeData() })
     await flushPromises()
@@ -525,12 +527,15 @@ describe('HomeSections 오늘 분야 카드 (FR-BID-01.33)', () => {
     await tabs(w)[2].trigger('click')
     await flushPromises()
     expect(selectedName(w)).toBe('학술연구')
-    expect(titlesIn(today(w))).toEqual(rangeTitles(501, 505))
+    expect(titlesIn(today(w))).toEqual(rangeTitles(501, 504))
 
-    vi.advanceTimersByTime(5000)
+    vi.advanceTimersByTime(3499)
+    await flushPromises()
+    expect(selectedName(w)).toBe('학술연구')
+    vi.advanceTimersByTime(1)
     await flushPromises()
     expect(selectedName(w)).toBe('ICT 서비스')
-    vi.advanceTimersByTime(5000)
+    vi.advanceTimersByTime(3500)
     await flushPromises()
     expect(selectedName(w)).toBe('시설관리')
   })
@@ -554,7 +559,7 @@ describe('HomeSections 오늘 분야 카드 (FR-BID-01.33)', () => {
 
     const loading = today(w).find('[data-testid="today-fields-loading"]')
     expect(loading.attributes('aria-hidden')).toBe('true')
-    expect(loading.findAll('.bid-card-skeleton')).toHaveLength(8)
+    expect(loading.findAll('.bid-card-skeleton')).toHaveLength(7)
     expect(titlesIn(today(w))).toEqual([])
 
     fail(new Error('mock'))

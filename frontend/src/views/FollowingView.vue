@@ -4,6 +4,7 @@
 // 왼쪽 메뉴와 본문 여백은 묶음 틀(SectionShell, meta.section 'company')이 준다 (회사 프로필 · 맞춤 조건과 같음).
 // FR-FOLLOW-03.10: 셋째 탭 「관심 기관」은 GET /me/following-agencies다 (팔로우 최신순 고정이라 정렬 상자 없음, 정렬을 바꿔도 다시 안 부른다).
 // 정렬은 서버가 한다 (바꾸면 팔로잉·팔로워 탭을 1쪽부터 다시 부른다). 팔로잉을 누르면 확인 뒤 취소하고, 줄은 남겨 다시 팔로우할 수 있게 한다.
+// BUG-1373: 회사 줄도 관심 기관 탭처럼 성공한 결과를 목록 값에 적는다 (탭을 오가도 마지막 결과, 실패하면 그대로).
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 
 import { getFollowingAgencies } from '@/api/agencies'
@@ -88,6 +89,14 @@ function onAgencyChange({ agencyCode, following }) {
   const item = lists.agencies.body?.items.find((row) => row.agencyCode === agencyCode)
   if (item) item.following = following
 }
+
+// 같은 회사가 팔로잉·팔로워 두 탭에 다 있으면(맞팔로우) 두 줄 모두 적는다
+function onCompanyChange({ companyId, following }) {
+  for (const list of [lists.following, lists.followers]) {
+    const item = list.body?.items.find((row) => row.companyId === companyId)
+    if (item) item.following = following
+  }
+}
 </script>
 
 <template>
@@ -127,7 +136,12 @@ function onAgencyChange({ agencyCode, following }) {
           </template>
           <template v-else>
             <li v-for="company in current.body.items" :key="`${tab}-${company.companyId}`">
-              <CompanyRow :company="company" show-latest-post confirm-unfollow />
+              <CompanyRow
+                :company="company"
+                show-latest-post
+                confirm-unfollow
+                @change="onCompanyChange"
+              />
             </li>
           </template>
         </ul>

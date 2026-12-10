@@ -32,12 +32,3 @@ const section = computed(() => route.meta.section)
     <ChatWidget />
   </v-app>
 </template>
-
-<style scoped>
-/* FR-BID-01.32 2: 600 미만은 본문 아래에 챗봇 높이 + 여백만큼 빈자리를 둬 마지막 줄(스위치 등)을 챗봇이 가리지 않는다 */
-@media (max-width: 599.98px) {
-  .app-main {
-    padding-bottom: calc(var(--chatbot-size) + var(--chatbot-edge) + 12px) !important;
-  }
-}
-</style>

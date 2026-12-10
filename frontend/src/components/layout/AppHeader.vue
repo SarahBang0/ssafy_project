@@ -611,6 +611,16 @@ async function handleLogout() {
   border-radius: var(--radius-sm);
 }
 
+/* 계정 버튼은 보조 버튼(G3 회색 바탕)이 아니라 흰 바탕 + 옅은 선 그대로. 마우스를 올리면 헤더 반응색 --teal-50 (FR-BID-01.35 G6) */
+.app-header__end .app-header__account.v-btn {
+  background: var(--white);
+}
+
+.app-header__end .app-header__account.v-btn:hover,
+.app-header__end .app-header__account.v-btn[aria-expanded='true'] {
+  background: var(--teal-50);
+}
+
 .app-header__account-icon {
   font-size: var(--account-icon);
 }
@@ -622,6 +632,17 @@ async function handleLogout() {
 .app-header__text-btn {
   color: var(--ink);
   font-size: var(--fs-menu);
+}
+
+/* FR-BID-01.35 G6: 로그인 버튼은 마우스를 올리거나 로그인 화면(현재 화면)이면 회색 겹 바탕 대신 --teal-50 바탕 · 검정 글자 */
+.app-header__text-btn :deep(.v-btn__overlay) {
+  display: none;
+}
+
+.app-header__text-btn:hover,
+.app-header__text-btn.v-btn--active {
+  background: var(--teal-50);
+  color: var(--ink);
 }
 
 .app-drawer {
