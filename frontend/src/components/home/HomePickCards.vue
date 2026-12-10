@@ -179,13 +179,14 @@ async function start3d() {
   }
 }
 
-// 찰떡을 누른 뒤 1px이라도 움직였으면(끌었으면) 놓아도 챗봇을 열지 않는다
+// 3D 찰떡을 누른 뒤 끌었으면 놓아도 챗봇을 열지 않는다. 마우스·펜은 1px이라도, 손가락은 8px 이상 움직여야 끌기다 (PNG는 끌기를 세지 않는다)
+const TOUCH_DRAG_PX = 8
 let pressAt = null
 let dragged = false
 
 function onMochiDown(event) {
   if (event.button !== undefined && event.button !== 0) return
-  pressAt = { x: event.clientX, y: event.clientY }
+  pressAt = { x: event.clientX, y: event.clientY, touch: event.pointerType === 'touch' }
   dragged = false
   pressed.value = true
   window.addEventListener('pointermove', onPressMove)
@@ -194,7 +195,10 @@ function onMochiDown(event) {
 }
 
 function onPressMove(event) {
-  if (pressAt && (event.clientX !== pressAt.x || event.clientY !== pressAt.y)) dragged = true
+  if (!pressAt || scene3d.value !== 'ready') return
+  const dx = event.clientX - pressAt.x
+  const dy = event.clientY - pressAt.y
+  if (pressAt.touch ? Math.hypot(dx, dy) >= TOUCH_DRAG_PX : dx !== 0 || dy !== 0) dragged = true
 }
 
 function onPressEnd() {
