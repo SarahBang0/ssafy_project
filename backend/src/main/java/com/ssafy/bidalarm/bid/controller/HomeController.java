@@ -32,7 +32,12 @@ public class HomeController {
            {"bidNoticeNo": "R26BK01773383", "bidNoticeOrd": "000", "title": "홈페이지 구축",
             "demandAgencyName": null, "estimatedPrice": null, "budgetAmount": 50000000,
             "closeAt": null, "noticeKind": "등록공고",
-            "isNegotiation": false, "watched": false}]}},
+            "isNegotiation": false, "watched": false}],
+          "fields": [{"name": "정보시스템개발서비스", "count": 12, "items": [
+           {"bidNoticeNo": "R26BK01773383", "bidNoticeOrd": "000", "title": "홈페이지 구축",
+            "demandAgencyName": null, "estimatedPrice": null, "budgetAmount": 50000000,
+            "closeAt": null, "noticeKind": "등록공고",
+            "isNegotiation": false, "watched": false}]}]}},
        "error": null}
       """;
 
@@ -48,7 +53,8 @@ public class HomeController {
       summary = "홈 화면: 마감 임박(D-3)·오늘 올라온 공고·수집 기준 시각",
       description =
           "로그인 없이 부른다. 구역마다 카드 최대 6개 + 전체 건수. 수집 기록이 없으면 collectedAt은 null (D-51)."
-              + " 로그인하면(Authorization 헤더) 카드의 watched가 그 회사의 찜 여부다.",
+              + " 로그인하면(Authorization 헤더) 카드의 watched가 그 회사의 찜 여부다."
+              + " today.fields는 오늘 건수 많은 중분류 최대 3개와 분야별 최신 공고 5개다.",
       responses =
           @io.swagger.v3.oas.annotations.responses.ApiResponse(
               responseCode = "200",

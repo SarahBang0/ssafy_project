@@ -10,8 +10,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ssafy.bidalarm.bid.dto.BidSummary;
-import com.ssafy.bidalarm.bid.dto.HomeResponse;
 import com.ssafy.bidalarm.bid.dto.HomeFieldResponse;
+import com.ssafy.bidalarm.bid.dto.HomeResponse;
 import com.ssafy.bidalarm.bid.dto.HomeSectionResponse;
 import com.ssafy.bidalarm.bid.dto.HomeTodayResponse;
 import com.ssafy.bidalarm.bid.service.HomeService;

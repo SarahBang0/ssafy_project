@@ -62,8 +62,7 @@ class HomeBidMapperTodayFieldTest {
     fixture.insertTodayField("N01", "000", "ACTIVE", TODAY_AM, null, null);
     fixture.insertTodayField("E01", "000", "ACTIVE", TODAY_AM, null, "");
 
-    List<TodayFieldCount> fields =
-        mapper.findTodayFieldCounts(TODAY_START, TOMORROW_START, NOW, 3);
+    List<TodayFieldCount> fields = mapper.findTodayFieldCounts(TODAY_START, TOMORROW_START, NOW, 3);
 
     assertThat(fields)
         .containsExactly(
@@ -86,10 +85,11 @@ class HomeBidMapperTodayFieldTest {
     fixture.insertTodayField("R09", "001", "ACTIVE", "2026-12-03 09:30:00", null, "A분야");
     fixture.insertTodayField("R10", "000", "ACTIVE", "2026-12-03 09:50:00", null, "B분야");
 
-    List<BidNotice> rows =
-        mapper.findTodayByField(TODAY_START, TOMORROW_START, NOW, "A분야", 5);
+    List<BidNotice> rows = mapper.findTodayByField(TODAY_START, TOMORROW_START, NOW, "A분야", 5);
 
-    assertThat(rows).extracting(BidNotice::getBidNo).containsExactly("R09", "R06", "R07", "R05", "R04");
+    assertThat(rows)
+        .extracting(BidNotice::getBidNo)
+        .containsExactly("R09", "R06", "R07", "R05", "R04");
     assertThat(rows.get(0).getBidOrd()).isEqualTo("001");
     assertThat(rows).extracting(BidNotice::getBidNo).doesNotContain("R08", "R10");
   }

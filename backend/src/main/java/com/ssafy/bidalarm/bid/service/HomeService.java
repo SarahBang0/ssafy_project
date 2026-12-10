@@ -1,6 +1,7 @@
 package com.ssafy.bidalarm.bid.service;
 
 import com.ssafy.bidalarm.bid.dto.BidSummary;
+import com.ssafy.bidalarm.bid.dto.HomeFieldResponse;
 import com.ssafy.bidalarm.bid.dto.HomeResponse;
 import com.ssafy.bidalarm.bid.dto.HomeSectionResponse;
 import com.ssafy.bidalarm.bid.dto.HomeTodayResponse;
@@ -31,14 +32,19 @@ public class HomeService {
     return new HomeResponse(
         collectLogMapper.findLastBidSuccessEnd().orElse(null),
         toResponse(closingSoonBidReader.read(SECTION_LIMIT)),
-        toTodayResponse(todayBidReader.read(SECTION_LIMIT)));
+        toTodayResponse(todayBidReader.read(SECTION_LIMIT), todayBidReader.readFields()));
   }
 
-  private static HomeTodayResponse toTodayResponse(HomeSection section) {
+  private static HomeTodayResponse toTodayResponse(HomeSection section, List<TodayField> fields) {
     return new HomeTodayResponse(
         section.totalCount(),
         section.items().stream().map(BidSummary::from).toList(),
-        List.of());
+        fields.stream()
+            .map(
+                f ->
+                    new HomeFieldResponse(
+                        f.name(), f.count(), f.items().stream().map(BidSummary::from).toList()))
+            .toList());
   }
 
   private static HomeSectionResponse toResponse(HomeSection section) {

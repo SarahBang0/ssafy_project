@@ -5,6 +5,7 @@ import com.ssafy.bidalarm.agency.dto.AgencyDetail;
 import com.ssafy.bidalarm.bid.dto.BidDetail;
 import com.ssafy.bidalarm.bid.dto.BidSearchResponse;
 import com.ssafy.bidalarm.bid.dto.BidSummary;
+import com.ssafy.bidalarm.bid.dto.HomeFieldResponse;
 import com.ssafy.bidalarm.bid.dto.HomeResponse;
 import com.ssafy.bidalarm.bid.dto.HomeSectionResponse;
 import com.ssafy.bidalarm.bid.dto.HomeTodayResponse;
@@ -36,8 +37,13 @@ public class WatchedBidMarker {
   public HomeResponse mark(AuthMember member, HomeResponse home) {
     List<BidSummary> closingSoon = home.closingSoon().items();
     List<BidSummary> today = home.today().items();
-    Set<String> watched =
-        findWatched(member, Stream.concat(closingSoon.stream(), today.stream()).toList());
+    List<HomeFieldResponse> fields = home.today().fields();
+    List<BidSummary> all =
+        Stream.concat(
+                Stream.concat(closingSoon.stream(), today.stream()),
+                fields.stream().flatMap(f -> f.items().stream()))
+            .toList();
+    Set<String> watched = findWatched(member, all);
     if (watched == null) {
       return home;
     }
@@ -45,7 +51,11 @@ public class WatchedBidMarker {
         home.collectedAt(),
         new HomeSectionResponse(home.closingSoon().totalCount(), apply(closingSoon, watched)),
         new HomeTodayResponse(
-            home.today().totalCount(), apply(today, watched), home.today().fields()));
+            home.today().totalCount(),
+            apply(today, watched),
+            fields.stream()
+                .map(f -> new HomeFieldResponse(f.name(), f.count(), apply(f.items(), watched)))
+                .toList()));
   }
 
   /** 검색: 결과 카드의 공고번호로 한 번 조회한다. totalCount·page·size·collectedAt은 그대로. */

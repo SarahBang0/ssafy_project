@@ -59,7 +59,9 @@ class HomeServiceTodayFieldsTest {
 
     assertThat(res.today().totalCount()).isEqualTo(9);
     assertThat(res.today().items()).extracting(BidSummary::bidNoticeNo).containsExactly("T1");
-    assertThat(res.today().fields()).extracting(HomeFieldResponse::name).containsExactly("토목공사", "전기공사");
+    assertThat(res.today().fields())
+        .extracting(HomeFieldResponse::name)
+        .containsExactly("토목공사", "전기공사");
     assertThat(res.today().fields()).extracting(HomeFieldResponse::count).containsExactly(5L, 2L);
     assertThat(res.today().fields().get(0).items())
         .extracting(BidSummary::bidNoticeNo)
