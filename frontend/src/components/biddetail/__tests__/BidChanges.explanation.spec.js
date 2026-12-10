@@ -6,7 +6,7 @@ import BidChanges from '@/components/biddetail/BidChanges.vue'
 import UiSectionHead from '@/components/ui/UiSectionHead.vue'
 
 // FR-AI-06.6 변경 내역 차수마다 「AI 해설」 한 칸 (docs/requirements/AI.md 06.6 1~6번)
-// TODO(API): steps[].explanation은 서버 FR-AI-06.5(develop 머지 전) 모양(AI-06 정한 것 5)의 가짜 응답이다.
+// steps[].explanation은 서버 FR-AI-06.5(#1185) 응답 모양(AI-06 정한 것 5)이다. 12/10 로컬 서버 응답과 같은 것을 확인했다.
 vi.mock('@/api/http', () => ({ default: { get: vi.fn() } }))
 
 const get = vi.mocked(http.get)

@@ -3,7 +3,7 @@
 // 다 불러오면 loaded({ latestChangedAt })를 올린다 (머리의 「변경됨」 배지가 쓴다).
 // 비교 항목이 그대로인 차수(changes: [])는 넣지 않는다: 목록 배지와 같은 기준 (정한 것 1번).
 // FR-AI-06.6: 차수마다 바뀐 값 줄 아래에 AI 해설 한 칸 (steps[].explanation, AI.md 06.6). 글자로만 넣는다 (v-html 없음).
-// TODO(API): explanation은 서버 FR-AI-06.5가 develop에 들어오면 실제 응답으로 확인하고 이 줄을 지운다.
+//   explanation은 서버 FR-AI-06.5(#1185) 응답 { text, madeAt }(+09:00) 그대로다 (12/10 로컬 서버로 확인).
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 
 import { getBidChanges } from '@/api/bidChanges'
