@@ -46,6 +46,11 @@ public class PasswordResetMailer {
     deliver(to, "[" + appName + "] 구글로 가입한 계정이에요", googleGuideBody(baseUrl() + "/login"));
   }
 
+  /** 비밀번호 없이 네이버로 가입한 회원에게 보내는 안내 메일 (FR-USER-10.15). 재설정 링크는 넣지 않는다. */
+  public void sendNaverGuide(String to) {
+    deliver(to, "[" + appName + "] 네이버로 가입한 계정이에요", naverGuideBody(baseUrl() + "/login"));
+  }
+
   private void deliver(String to, String subject, String text) {
     if (isBlank(username) || isBlank(password)) {
       throw new BusinessException(ErrorCode.MAIL_SEND_FAILED);
@@ -73,6 +78,16 @@ public class PasswordResetMailer {
         + appName
         + "예요.\n"
         + "비밀번호 없이 구글로 로그인하는 계정이에요. 로그인 화면에서 구글로 로그인해 주세요.\n\n"
+        + loginUrl
+        + "\n\n"
+        + "요청하지 않았다면 이 메일을 무시해 주세요.\n";
+  }
+
+  private String naverGuideBody(String loginUrl) {
+    return "안녕하세요, "
+        + appName
+        + "예요.\n"
+        + "비밀번호 없이 네이버로 로그인하는 계정이에요. 로그인 화면에서 네이버로 로그인해 주세요.\n\n"
         + loginUrl
         + "\n\n"
         + "요청하지 않았다면 이 메일을 무시해 주세요.\n";
