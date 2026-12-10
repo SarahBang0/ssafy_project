@@ -323,4 +323,54 @@ describe('FR-USER-10.8 구글 로그인 돌아오는 화면', () => {
       )
     })
   })
+
+  describe('FR-USER-10.16 OTHER_PROVIDER (다른 방법으로 가입한 계정)', () => {
+    const otherProvider = (provider) => ({ status: 'OTHER_PROVIDER', provider })
+    const loginLink = () => wrapper.findAll('a').find((a) => a.text() === '로그인 화면으로')
+
+    it('NAVER → 제목 · 본문 · 버튼, 제목에 초점, 오류 문구 · 다시 시도 없음, 서버는 한 번만', async () => {
+      save()
+      vi.mocked(googleLogin).mockResolvedValue(otherProvider('NAVER'))
+      await open()
+      expect(wrapper.get('h1').text()).toBe('네이버로 가입한 계정입니다')
+      expect(wrapper.get('h1').element).toBe(document.activeElement)
+      expect(wrapper.text()).toContain('네이버로 로그인해 주십시오')
+      expect(loginLink()).toBeTruthy()
+      expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+      expect(button('Google로 다시 시도')).toBeUndefined()
+      expect(wrapper.text()).not.toContain('Google로 다시 시도')
+      expect(googleLogin).toHaveBeenCalledTimes(1)
+      expect(googleSignup).not.toHaveBeenCalled()
+      expect(googleLink).not.toHaveBeenCalled()
+      expect(useAuthStore().accessToken).toBeNull()
+    })
+
+    it.each([
+      ['저장 redirect 있음', '/bids/R26BK01736987', { redirect: '/bids/R26BK01736987' }],
+      ['저장 redirect 없음', null, {}],
+    ])('버튼을 누르면 로그인 화면으로 (%s)', async (_label, redirect, query) => {
+      save({ state: 'S1', nonce: 'N1', redirect })
+      vi.mocked(googleLogin).mockResolvedValue(otherProvider('NAVER'))
+      await open()
+      await loginLink().trigger('click')
+      await flushPromises()
+      expect(route().path).toBe('/login')
+      expect(route().query).toEqual(query)
+    })
+
+    it.each([
+      ['없음', undefined],
+      ['null', null],
+      ['GOOGLE', 'GOOGLE'],
+      ['KAKAO', 'KAKAO'],
+    ])('provider %s → 「다른 방법으로 가입한 계정입니다」', async (_label, provider) => {
+      save()
+      vi.mocked(googleLogin).mockResolvedValue(otherProvider(provider))
+      await open()
+      expect(wrapper.get('h1').text()).toBe('다른 방법으로 가입한 계정입니다')
+      expect(wrapper.text()).toContain('처음 가입한 방법으로 로그인해 주십시오')
+      expect(wrapper.text()).not.toContain('네이버')
+      expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    })
+  })
 })

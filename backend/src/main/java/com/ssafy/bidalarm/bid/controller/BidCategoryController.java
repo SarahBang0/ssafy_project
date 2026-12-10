@@ -39,7 +39,7 @@ public class BidCategoryController {
   @Operation(
       summary = "분류 목록: 대분류로 묶은 중분류와 마감 전 공고 건수",
       description =
-          "로그인 없이 부른다. 공고 검색과 같은 조건(keyword·agency·minPrice·maxPrice·closeFrom·closeTo·negotiation·includeClosed)으로 센다. category·page·size·sort는 무시하고, 잘못된 값은 400. 조건이 없으면 마감 전 전체다. 대분류로 묶고, 그 안은 마감 전 공고가 많은 순으로 나온다. "
+          "로그인 없이 부른다. 공고 검색과 같은 조건(keyword·agency·agencyCode·minPrice·maxPrice·closeFrom·closeTo·negotiation·includeClosed)으로 센다. category·page·size·sort는 무시하고, 잘못된 값은 400. 조건이 없으면 마감 전 전체다. 대분류로 묶고, 그 안은 마감 전 공고가 많은 순으로 나온다. "
               + "대분류가 없는 묶음은 largeName이 null(화면 「기타」)이며 맨 끝에 온다. "
               + "건수는 마감 전(마감 시각이 지금 이후이거나 없음) 최신 차수·취소 제외 공고 수다.",
       responses = {

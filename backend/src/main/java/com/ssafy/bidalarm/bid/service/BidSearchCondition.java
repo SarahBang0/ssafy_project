@@ -15,6 +15,7 @@ public class BidSearchCondition {
   private BidSort sort = BidSort.LATEST;
   private String keyword;
   private String agency;
+  private String agencyCode;
   private Long minPrice;
   private Long maxPrice;
   private LocalDate closeFrom;

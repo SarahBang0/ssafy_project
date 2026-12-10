@@ -13,6 +13,7 @@ const props = defineProps({
   agencyCode: { type: String, required: true },
   agencyName: { type: String, default: '' },
   following: { type: Boolean, default: false },
+  small: { type: Boolean, default: false },
 })
 const emit = defineEmits(['change'])
 
@@ -63,6 +64,7 @@ function onClick() {
   <span class="agency-follow">
     <UiButton
       variant="line"
+      :small="small"
       class="agency-follow__button"
       :aria-pressed="current"
       :aria-label="`${agencyName} ${current ? '팔로잉' : '팔로우'}`.trim()"

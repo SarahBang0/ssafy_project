@@ -202,3 +202,16 @@ export function formatExactTime(value) {
   const p = kstParts(date)
   return `${p.year}.${p.month}.${p.day} ${p.hour}:${p.minute}`
 }
+
+/**
+ * 월·일 짧은 글자 (관심 기관 줄의 팔로우한 날, FR-FOLLOW-03.10).
+ * @param {string|Date|null|undefined} value 일시(ISO 8601 또는 Date)
+ * @returns {string} KST 「MM/DD」, null·읽을 수 없으면 빈 글자
+ */
+export function formatMonthDay(value) {
+  const date = toDate(value)
+  if (date === null) return ''
+
+  const p = kstParts(date)
+  return `${p.month}/${p.day}`
+}
