@@ -23,6 +23,21 @@ import {
 
 const SKELETON_COUNT = 5
 
+// FR-BOARD-03.7 목록 한 줄의 공고 칩. bid: { bidNoticeNo, title, status } (03.2 bid와 같은 키), 공고가 없으면 null.
+// 객체이고 title이 빈 글자가 아닌 문자열일 때만 칩을 그린다. 취소(CANCELED)면 툴팁 · 읽기 글자에 「취소됨」.
+// TODO(API): 서버(GET /api/posts 한 줄의 bid)가 develop에 들어오면 실제 응답으로 확인하고 이 줄을 지운다.
+function bidChipOf(item) {
+  const bid = item?.bid
+  if (!bid || typeof bid !== 'object' || typeof bid.title !== 'string') return null
+  const title = bid.title.trim()
+  if (!title) return null
+  const canceled = bid.status === 'CANCELED'
+  return {
+    tooltip: canceled ? `${title} · 취소됨` : title,
+    label: canceled ? `공고 연결: ${title}, 취소됨` : `공고 연결: ${title}`,
+  }
+}
+
 const route = useRoute()
 const router = useRouter()
 
@@ -202,6 +217,17 @@ async function goPage(next) {
                 <span class="post-list-view__title text-truncate">
                   {{ item.title }}
                 </span>
+                <!-- FR-BOARD-03.7 공고 칩: 줄 링크 안의 글자라 따로 가지 않는다. 마우스를 올리면 공고 제목 -->
+                <span
+                  v-if="bidChipOf(item)"
+                  class="post-list-view__bid flex-0-0"
+                  data-testid="post-bid-chip"
+                >
+                  <v-icon icon="mdi-link-variant" size="14" aria-hidden="true" />
+                  <span aria-hidden="true">공고</span>
+                  <span class="d-sr-only">{{ bidChipOf(item).label }}</span>
+                  <v-tooltip activator="parent" location="top" :text="bidChipOf(item).tooltip" />
+                </span>
                 <!-- FR-BOARD-04.14 댓글 수: 0이면 숨기고, 제목이 길면 제목이 줄고 수는 남는다 -->
                 <span
                   v-if="item.commentCount > 0"
@@ -316,6 +342,20 @@ async function goPage(next) {
   font-size: var(--fs-card-title);
   font-weight: 700;
   color: var(--ink);
+}
+
+/* FR-BOARD-03.7 공고 칩: 모서리 4 · 옅은 청록 바탕 (03.5 「연결된 공고」 칩을 줄인 모양) */
+.post-list-view__bid {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .post-list-view__comment-count {
