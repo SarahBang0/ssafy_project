@@ -109,6 +109,7 @@ const cards = computed(() => [
   margin: 0;
   padding: 0;
   list-style: none;
+  container-type: inline-size;
 }
 
 /* 시안 F2 「내 할 일 요약 · 안 A」: 흰 카드 · 옅은 테두리. 숫자(크게) 아래 이름, 오른쪽 위 청록 아이콘 */
@@ -173,6 +174,29 @@ const cards = computed(() => [
   top: 16px;
   right: 16px;
   color: var(--accent);
+}
+
+/* 4열인데 목록이 좁으면(960~1440px, 칸 폭 93~126px) 숫자가 아이콘과 겹치고 「체크리스트」가 끊긴다 (BUG-1223).
+   목록 폭으로 재서 글자 · 여백을 줄이고 아이콘을 모서리로 붙인다 (아이콘 크기는 size 속성이 인라인이라 그대로). 1920(목록 556px)과 2열인 360은 그대로 둔다 */
+@media (min-width: 600px) {
+  @container (max-width: 549.98px) {
+    .home-tasks__card {
+      padding: 14px 12px;
+    }
+
+    .home-tasks__num {
+      font-size: 24px;
+    }
+
+    .home-tasks__name {
+      font-size: 14px;
+    }
+
+    .home-tasks__icon {
+      top: 10px;
+      right: 10px;
+    }
+  }
 }
 
 /* 360은 2열 2줄. 좁으니 안쪽 여백을 줄인다 */
