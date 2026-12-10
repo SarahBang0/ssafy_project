@@ -101,7 +101,9 @@ class RecommendedBidServiceTest {
                 "일반",
                 true,
                 false,
-                2),
+                2,
+                List.of(),
+                null),
             new RecommendedBidSummary(
                 "B",
                 "000",
@@ -113,7 +115,9 @@ class RecommendedBidServiceTest {
                 "일반",
                 false,
                 false,
-                0));
+                0,
+                List.of(),
+                null));
     assertThat(res.page()).isEqualTo(2);
     assertThat(res.size()).isEqualTo(10);
     assertThat(res.totalCount()).isEqualTo(25);
@@ -121,7 +125,7 @@ class RecommendedBidServiceTest {
   }
 
   @Test
-  @DisplayName("2. 카드 JSON 키가 정확히 정해진 11개다")
+  @DisplayName("2. 카드 JSON 키가 정확히 정해진 13개다")
   void 카드_JSON_키가_정해진_이름이다() {
     RecommendedBidResponse res = recommendTwoCards();
 
@@ -141,7 +145,9 @@ class RecommendedBidServiceTest {
             "noticeKind",
             "isNegotiation",
             "watched",
-            "score");
+            "score",
+            "matchedKeywords",
+            "matchedCategory");
   }
 
   @Test

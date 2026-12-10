@@ -51,7 +51,19 @@ class RecommendedBidControllerTest {
 
   private static RecommendedBidSummary 카드(String no, int score) {
     return new RecommendedBidSummary(
-        no, "000", "제목-" + no, "기관", 1000L, 2000L, null, "일반공고", false, false, score);
+        no,
+        "000",
+        "제목-" + no,
+        "기관",
+        1000L,
+        2000L,
+        null,
+        "일반공고",
+        false,
+        false,
+        score,
+        List.of(),
+        null);
   }
 
   private static RecommendedBidResponse 응답(RecommendedBidSummary... 카드들) {

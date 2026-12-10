@@ -1431,7 +1431,7 @@ Figma 「디자인 시안 v1 (12/8 · 확정 구조)」. 맞춤 조건 보기도
 - 4. `EMAIL_MISMATCH` → 「가입한 이메일과 다릅니다」, 칸 비우고 초점. 그 밖은 지금 탈퇴와 같다.
 
 ### 범위 밖
-- 카카오 로그인 (D-75 5번, 이 흐름이 끝난 뒤) · 구글 연결 끊기 · 로그인한 채 내 정보에서 구글 잇기 · 비밀번호 없는 회원이 비밀번호를 새로 만들기 · 여러 구글 계정 잇기
+- 카카오 로그인 (D-99 2번에서 네이버로 바뀜, 아래 「FR-USER-10 소셜 로그인 (네이버)」) · 구글 연결 끊기 · 로그인한 채 내 정보에서 구글 잇기 · 비밀번호 없는 회원이 비밀번호를 새로 만들기 · 여러 구글 계정 잇기
 - 탈퇴할 때 구글 쪽 권한 취소 · 구글 프로필 사진 · 가입 때 이메일 인증 · 로그인·잇기의 틀린 횟수 제한
 
 ### 확인 필요
@@ -1441,3 +1441,129 @@ Figma 「디자인 시안 v1 (12/8 · 확정 구조)」. 맞춤 조건 보기도
 - ~~실제 ID 토큰의 필드(`nonce`·`email_verified`)~~ → 확인함 (12/03, 10.2에서 실제 Gmail 계정으로). 10.1의 검사를 그대로 통과했고, `nonce`가 다르면 `GOOGLE_AUTH_FAILED`였다.
 - 예진과 정할 것: 화면 주소 `/auth/google/callback` · 응답의 `status` 값 이름 · 이름·회사명 화면과 비밀번호 확인 화면의 모양 · 담당과 날짜 (12/4 회의).
   - → 12/04: 담당은 서버 지은, 화면 예진 (2차 분담과 같음). 날짜는 여유 기간 12/14~12/17, 비밀번호 찾기 화면 다음 (예진). 화면 세부는 화면 `/req`에서 정한다
+
+## FR-USER-10 소셜 로그인 (네이버) (#554)
+
+상위: `features.md` 5장 FR-USER-10 (Should, 백·프론트, 필수 5). D-99에서 카카오 대신 네이버, 여유 기간 ④. `/req` 2026-12-10 방지은. 범위: **구글(10.1~10.9)과 같은 네 가지 흐름(로그인 · 처음 가입 · 같은 이메일 회원 잇기 · 비밀번호 없는 회원)을 네이버로.** 서버와 구글 화면 10.16은 확정, 네이버 화면 10.17·10.18은 초안이고 예진 확인 전이다.
+
+네이버 사실 (공식 문서 원본 GitHub `naver/naver-openapi-guide`의 `ko/login/devguide`·`api`·`profile`, 2026-11-24 갱신본을 12/10에 읽음. developers.naver.com은 자동으로 열리지 않음)
+- 인가 `https://nid.naver.com/oauth2.0/authorize?response_type=code&client_id&redirect_uri&state`. 돌아올 때 `code`·`state`, 실패면 `state`·`error`·`error_description`.
+- 토큰 `https://nid.naver.com/oauth2.0/token` (GET/POST): `grant_type=authorization_code`·`client_id`·`client_secret`·`code`·`state`가 필수이고 `redirect_uri`는 필수가 아니다. 응답 `access_token`·`refresh_token`·`token_type`·`expires_in` 또는 `error`·`error_description`.
+- 회원 정보 `https://openapi.naver.com/v1/nid/me` (Authorization: Bearer). 응답 `{ resultcode: "00", message, response: { id, email, name, … } }`. `id`는 「네이버 아이디마다 고유하게 발급되는 값」.
+- `email`은 「내정보의 기본 이메일(`아이디@naver.com`), 사용자가 외부 메일로 바꾸면 그 주소」다. 확인됐다는 표시가 없다. 사용자가 제공에 동의하지 않은 항목은 오지 않는다.
+- OIDC(`nid.naver.com/oauth2/…`, `scope=openid`, `nonce`, `id_token`)가 있지만 이름·이메일은 `id_token`에 없고 회원 정보 API로 받아야 한다.
+- 「검수가 완료되어 승인이 될 경우에만 로그인 가능한 아이디의 제한 없이」 쓸 수 있다. 검수 전에는 개발자센터 멤버관리에 등록한 네이버 아이디만 로그인된다.
+
+| ID | 세부 요구사항 | 담당 | 의존 | 크기 | 이슈 |
+|---|---|---|---|---|---|
+| FR-USER-10.10 | 네이버 확인: `code`·`state`로 토큰을 받고 회원 정보 API로 `id`·이메일·이름을 얻음 | 백 | - | M | #1276 |
+| FR-USER-10.11 | 구글 쪽 변경: 확인표에 provider, 구글 로그인의 `OTHER_PROVIDER` | 백 | 10.2 | S | #1277 |
+| FR-USER-10.12 | 네이버 로그인 `POST /api/auth/naver`: 상황 다섯 가지 | 백 | 10.10 · 10.11 | M | #1278 |
+| FR-USER-10.13 | 처음 온 사람의 네이버 가입 `POST /api/auth/naver/signup` (비밀번호 비움) | 백 | 10.12 · 10.3 | M | #1279 |
+| FR-USER-10.14 | 이미 가입한 회원에 네이버 잇기 `POST /api/auth/naver/link` | 백 | 10.12 · 10.4 | S | #1280 |
+| FR-USER-10.15 | 비밀번호 없는 네이버 회원의 비밀번호 찾기 안내 메일 | 백 | 10.13 · 10.6 | S | #1281 |
+| FR-USER-10.16 | 구글 돌아오는 화면의 `OTHER_PROVIDER` 안내 (프론트) | 프론트 | 10.11 | S | #1282 |
+| FR-USER-10.17 | 로그인 · 가입 화면의 「네이버로 계속하기」 (프론트 초안) | 프론트 | 10.12 | S | #1283 |
+| FR-USER-10.18 | 돌아오는 화면 `/auth/naver/callback` (프론트 초안, 크면 둘로 나눈다) | 프론트 | 10.12~10.14 · 10.17 | M | #1284 |
+
+구현 순서: 10.10 → 10.11 → 10.12 → 10.13 → 10.14 → 10.15. 화면 10.16 → 10.17 → 10.18. **10.11과 10.16은 같은 배포에 올린다** (10.11만 올라가면 구글 화면이 `OTHER_PROVIDER`를 몰라 그 회원에게 「잠시 후 다시 시도해 주십시오」가 보인다). 구글 10.9(내 정보의 `hasPassword`)는 provider와 상관없어 네이버 회원에게도 그대로다.
+
+### 정한 것 (2026-12-10, D-100)
+1. 흐름은 D-79 3번과 같다: 화면이 받은 `code`를 서버에 보내고 서버가 네이버에 확인한다. 새 라이브러리는 없다. 네이버 OIDC는 쓰지 않는다 (이름·이메일 때문에 회원 정보 API를 어차피 불러야 해서).
+2. 주소는 구글과 같은 틀 `/api/auth/naver`·`/naver/signup`·`/naver/link`이고, 서버는 네이버용 클래스(확인·확인표 검사·서비스·컨트롤러)를 따로 둔다 (지은). 구글 코드는 10.11(확인표 provider, `OTHER_PROVIDER`)과 10.15(비밀번호 찾기 안내 메일) 말고는 바꾸지 않는다. 확인표 서명 키·만료는 구글과 같은 것을 쓴다.
+3. 오류 코드는 구글과 짝인 `NAVER_*`를 따로 둔다 (지은).
+4. 네이버 계정은 `response.id`로 구분한다. 대소문자를 구분하고 다듬지 않고 그대로 저장한다. `member_oauth`에 `provider = 'NAVER'`, `provider_user_id = id`. 테이블 구조는 바꾸지 않는다. UNIQUE(`member_id`, `provider`)라 한 회원에 구글 하나·네이버 하나까지 이을 수 있다.
+5. 이메일이 있으면 믿고(구글 정한 것 8번과 같은 이유: 우리 가입도 메일 확인이 없고, 기존 회원 잇기는 비밀번호로 확인한다), 없거나 01.1 규칙에 어긋나면 거절한다 (지은). 개발자센터에서 이메일을 필수 제공 항목으로 둔다.
+6. 비밀번호 없는 회원이 다른 provider로 같은 이메일로 오면 비밀번호 확인 대신 `OTHER_PROVIDER`로 「처음 가입한 쪽으로 로그인해 주세요」를 안내한다. 양쪽 모두다 (지은). 비밀번호 없는 회원이 provider 둘을 갖는 길은 셋이 막는다: 로그인은 `OTHER_PROVIDER`, 잇기는 비밀번호 없음 401(10.4), 가입은 같은 이메일 409(10.3).
+7. 같은 이메일 ACTIVE 회원의 판단 순서는 구글·네이버가 같다: ⓪ 같은 이메일 회원이 INACTIVE → `WITHDRAWN` ① 그 회원이 이미 같은 provider의 다른 계정과 이어짐 → 409 ② 비밀번호 없음이고 다른 provider가 이어짐 → `OTHER_PROVIDER` + `provider`(그 회원에 이어진 쪽) ③ 그 밖 → `PASSWORD_REQUIRED`. 비밀번호도 없고 이어진 provider도 없는 회원(개발용 더미)은 ③이다 (지은).
+8. 비밀번호 없는 회원의 비밀번호 찾기 안내 메일은 연결된 쪽 이름으로 보낸다. 구글 회원은 지금 그대로다. 제목·본문은 이름(「구글」·「네이버」)만 다르다 (지은).
+9. 환경변수: `NAVER_CLIENT_ID`·`NAVER_CLIENT_SECRET` 둘. 토큰 요청에 돌아올 주소가 필요 없어 `NAVER_REDIRECT_URI`는 없다. 비어 있어도 앱은 켜지고, 부르면 네이버에 접속하지 않고 503이다 (구글 정한 것 12번과 같음) (지은).
+10. `state`는 화면이 만들고 화면이 비교한다(구글 13번과 같음). 서버는 받은 `state`를 토큰 요청에 그대로 실어 보내기만 한다. `nonce`는 없다.
+11. 확인표는 구글 정한 것 5번과 같고 provider(`GOOGLE`·`NAVER`)를 더 담는다. 다른 provider의 확인표는 무효다. provider가 없는 확인표(10.11 배포 전에 발급, 10분 안)는 `GOOGLE`로 본다.
+12. 시연: 검수 전에는 지은·예진·시연용 네이버 아이디를 개발자센터 멤버관리에 등록해 쓴다. 검수는 같이 신청하고 결과를 기다리지 않는다. runbook에 적는다 (지은).
+13. 네이버 응답이 이상하면(`id`가 비었거나 255자를 넘거나 ASCII 밖 글자, `resultcode` ≠ `"00"`, 깨진 JSON) 네이버 문제로 보고 503이다 (지은).
+14. 에러 코드
+
+| 코드 | HTTP | 문구 | 언제 |
+|---|---|---|---|
+| `NAVER_AUTH_FAILED` | 400 | 네이버 로그인에 실패했어요. 다시 시도해 주세요 | 토큰 응답 `error`가 `invalid_request`(코드 만료·이미 씀·state 다름, 확인 필요) |
+| `NAVER_EMAIL_NOT_PROVIDED` | 400 | 네이버 계정의 이메일을 받지 못했어요. 이메일 제공에 동의해 주세요 | 이메일 없음·빈 값·01.1 규칙에 안 맞음 |
+| `INVALID_NAVER_TICKET` | 400 | 시간이 지났어요. 네이버 로그인을 다시 해 주세요 | 확인표가 없음·만료·위조·용도 다름·provider 다름 |
+| `NAVER_ACCOUNT_CONFLICT` | 409 | 이미 연결된 네이버 계정이 있어요 | 회원에 다른 네이버 계정이 이어져 있음, 그 네이버 계정이 이미 이어져 있음 |
+| `NAVER_UNAVAILABLE` | 503 | 네이버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요 | 그 밖의 토큰 `error`(`invalid_client` 등 우리 설정), 정한 것 13번, 4xx·5xx·연결 실패·시간 초과·`access_token` 없음, 빈 설정 |
+
+### FR-USER-10.10 네이버 확인
+- 토큰 `error` 값·이메일 거부 응답·실패 응답 모양은 **실제 응답을 확인하기 전 임시 기준**이다. 10.10을 시작할 때 실제 계정으로 응답을 받아 `docs/samples/`에 (토큰·이메일을 가려) 저장하고, 다르면 이 기준을 고친다 (구글 10.2 때와 같은 방식).
+- 테스트는 HTTP를 가짜로 바꾼다. 실제 네이버에 접속하지 않는다.
+- 입력은 `code`·`state`, 결과는 `id`·이메일(01.1로 정규화)·이름이다. 토큰 주소에 `grant_type=authorization_code`·`client_id`·`client_secret`·`code`·`state`를 폼으로 보낸다. `state`에 `&`·`+`·`=`·한글이 있어도 그대로 전달된다 (폼 인코딩). 받은 `access_token`을 `Authorization: Bearer`로 회원 정보 주소에 보낸다. 토큰은 저장하지 않는다.
+- 토큰 응답에 `error`가 있으면(HTTP 200이어도) `invalid_request` → `NAVER_AUTH_FAILED`, 그 밖 → `NAVER_UNAVAILABLE`. 나머지 실패는 정한 것 14번 표대로. 다시 시도하지 않는다. 연결·읽기 제한은 각 5초이고 설정값으로 확인한다.
+- `response.id`: 없음·`""` → 503. 255자 → 통과, 256자 → 503. ASCII 밖 글자 → 503. `"AbC"`와 `"abc"`는 다른 계정이다.
+- `response.email`이 없거나 `""`이거나 01.1 규칙에 어긋나면(101자 등) `NAVER_EMAIL_NOT_PROVIDED`.
+- 이름은 앞뒤 공백을 빼고 50자(코드포인트)까지. 없으면 `""`이고 실패가 아니다.
+- `client_id`나 `client_secret`이 비어 있으면 네이버를 부르지 않고 `NAVER_UNAVAILABLE`. 네이버 환경변수가 하나도 없어도 스프링 컨텍스트가 뜬다.
+- 성공과 실패를 한 번씩 낸 뒤 예외 메시지와 잡아 둔 로그에 `code`·`state`·`client_secret`·토큰·이메일이 없다. 네이버가 준 에러 이름만 남긴다.
+- `ErrorCode`에 `NAVER_AUTH_FAILED`·`NAVER_EMAIL_NOT_PROVIDED`·`NAVER_UNAVAILABLE`을 더한다. `application.yml`·`deploy/.env.example`·`deploy/compose.yml`에 두 환경변수를 더한다.
+
+### FR-USER-10.11 구글 쪽 변경
+- 구글 확인표에 provider `GOOGLE`을 담는다. 구글 가입·잇기는 provider가 `GOOGLE`이거나 없는 확인표만 받는다. provider 없는 `signup`·`link` 확인표 → 구글 가입·잇기 정상. provider `NAVER`인 확인표 → `INVALID_GOOGLE_TICKET` (가입·잇기 각각).
+- 10.2의 같은 이메일 회원 판단을 정한 것 7번 순서로 바꾼다. 새로 생기는 것은 ②뿐이다: 이어진 구글 계정이 없고, 같은 이메일의 ACTIVE 회원이 비밀번호가 없고 `NAVER`가 이어져 있으면 200 + `data`의 키가 정확히 `status: "OTHER_PROVIDER"`·`provider: "NAVER"`. 쿠키·확인표 없음, 네 테이블 행 수 그대로.
+- 지금 그대로인 것 (회귀): 비밀번호 있는 회원 → `PASSWORD_REQUIRED`. 같은 이메일 회원이 다른 구글 계정과 이어짐 → 409 `GOOGLE_ACCOUNT_CONFLICT` (비밀번호 없는 회원이어도 409가 먼저). 비밀번호도 이어진 provider도 없는 회원 → `PASSWORD_REQUIRED`. 같은 이메일이 INACTIVE → `WITHDRAWN`.
+- 기존 구글 테스트는 고치지 않고 통과한다 (`GoogleLoginTest`의 같은 이메일 회원은 비밀번호가 있다, 12/10 확인). 확인표 형식이 바뀌어 `GoogleTicket` 관련 테스트를 고쳐야 하면 케이스 표 승인 때 함께 확인받고 Red 커밋에 넣는다.
+- 07에 `OTHER_PROVIDER`를 더한다.
+
+### FR-USER-10.12 네이버 로그인
+- `POST /api/auth/naver`, 요청 `{ code, state }`. 성공은 200이고 `data.status`로 나뉜다. `LOGGED_IN`·`SIGNUP_REQUIRED`·`PASSWORD_REQUIRED`·`WITHDRAWN`의 뜻·키·쿠키·행 수·`rejoinableOn`은 10.2와 같다 (구글 → 네이버, `sub` → `id`).
+- 순서: 입력 400 → 네이버 확인(10.10의 400·503) → `NAVER`+`id`로 찾기 → 이메일로 찾기(정한 것 7번). `id`로 이어진 회원이 있으면 이메일은 보지 않는다.
+- `OTHER_PROVIDER`: 같은 이메일 ACTIVE 회원이 비밀번호가 없고 `GOOGLE`이 이어져 있음 → `data`의 키가 정확히 `status`·`provider: "GOOGLE"`. 쿠키·확인표 없음.
+- 409 `NAVER_ACCOUNT_CONFLICT`: 같은 이메일 ACTIVE 회원이 다른 네이버 계정과 이어짐 (비밀번호 유무 상관없음).
+- `PASSWORD_REQUIRED`: 비밀번호 있는 회원 (구글만 이어진 회원 포함, 잇고 나면 둘 다).
+- `code`나 `state`가 null·`""`·공백뿐, 본문 없음·JSON 깨짐 → 400 `INVALID_INPUT`, 네이버를 부르지 않는다.
+- 확인표에 provider `NAVER`를 담는다. 12:00:00에 만들면 12:09:59까지 유효, 12:10:00부터 무효. 네이버 `id`와 구글 `sub`가 같은 글자여도 provider가 달라 서로의 회원으로 로그인되지 않는다.
+- `SIGNUP_REQUIRED`를 한 번 낸 뒤 잡아 둔 로그에 확인표·`code`·`state`·이메일이 없다.
+- 07에 API를, `ErrorCode`에 `NAVER_ACCOUNT_CONFLICT`·`INVALID_NAVER_TICKET`을 더한다.
+
+### FR-USER-10.13 처음 온 사람의 네이버 가입
+- `POST /api/auth/naver/signup`, 요청 `{ ticket, name, companyName }`. 10.3과 같다 (201 + 로그인 데이터 + 쿠키, 한 트랜잭션, `password_hash` NULL, `email` 무시, 오류 순서, UNIQUE 409, 같은 확인표 두 번 → 두 번째 409). 다른 것만:
+- `member_oauth`는 `provider = 'NAVER'`. 같은 네이버 계정 409는 `NAVER_ACCOUNT_CONFLICT`. 확인표 오류는 `INVALID_NAVER_TICKET`이고, 구글 확인표(provider `GOOGLE`·없음)도 여기 든다.
+- 같은 이메일의 비밀번호 없는 구글 회원이 있으면 409 `EMAIL_ALREADY_EXISTS`. 같은 이메일로 구글 가입 → 네이버 가입을 연달아 하면 두 번째가 409이고 회원은 하나다.
+- 가입한 뒤 같은 네이버 계정으로 10.12 → `LOGGED_IN`.
+- 탈퇴 30일 뒤 지우기(09.3)가 그 회원의 `NAVER` 행도 지운다. 지금 쿼리가 provider와 상관없이 지우므로 코드 변경 없이 통과하는 회귀 테스트다. 지운 뒤 같은 네이버 계정으로 10.12 → `SIGNUP_REQUIRED`.
+- 07에, `schema.sql`·`03-ERD`의 `member_oauth.provider` 설명(「지금은 GOOGLE만」)에 `NAVER`를 더한다.
+
+### FR-USER-10.14 이미 가입한 회원에 네이버 잇기
+- `POST /api/auth/naver/link`, 요청 `{ ticket, password }`. 10.4와 같다 (200 + 로그인 데이터 + 쿠키, 비밀번호 401·400, 회원 탈퇴·없음 401, ACTIVE일 때만 저장, 동시 요청은 행 하나·진 쪽 409, 오류 순서). 다른 것만:
+- 생기는 행은 `NAVER`. 409는 `NAVER_ACCOUNT_CONFLICT`. 확인표 오류는 `INVALID_NAVER_TICKET`이고 구글 확인표도 여기 든다.
+- 대상이 비밀번호 없는 구글 회원이면 401 `INVALID_CREDENTIALS`이고 행이 생기지 않는다 (확인표를 직접 만들어 넣는 케이스).
+- 구글이 이어진 비밀번호 회원에 이으면 행이 둘이 되고, 이후 구글 `LOGGED_IN`·네이버 `LOGGED_IN`·비밀번호 로그인이 모두 된다.
+- 07에 더한다.
+
+### FR-USER-10.15 비밀번호 없는 네이버 회원의 비밀번호 찾기
+- `NAVER`만 이어진 비밀번호 없는 ACTIVE 회원이 `POST /api/auth/password-reset/request` → 200 + 안내 메일 한 통. 제목 「[{app.name}] 네이버로 가입한 계정이에요」, 본문 「비밀번호 없이 네이버로 로그인하는 계정이에요. 로그인 화면에서 네이버로 로그인해 주세요」 + `{APP_BASE_URL}/login` + 「요청하지 않았다면 이 메일을 무시해 주세요」, `reset-password`·토큰 없음.
+- 60초 제한·발송 실패 503(토큰 행 삭제)·`confirm` 400은 10.6과 같다.
+- 구글 회원의 안내 메일은 제목·본문이 지금 그대로다 (기존 10.6 테스트가 고치지 않고 통과).
+- 회귀 확인(코드 변경 없음): 네이버 회원의 탈퇴(이메일 입력)·로그인 401(더미 해시 비교)·비밀번호 변경 400·`hasPassword: false`가 10.5와 같다.
+
+### FR-USER-10.16 구글 돌아오는 화면의 `OTHER_PROVIDER` (프론트)
+- 구글 로그인 응답이 `OTHER_PROVIDER` + `provider: "NAVER"`이면 「네이버로 가입한 계정입니다. 네이버로 로그인해 주십시오」와 「로그인 화면으로」를 보인다. 네이버 버튼(10.17)이 생긴 뒤에는 「네이버로 계속하기」도 보이고, 두었던 `redirect`를 `naverAuth`로 넘긴다.
+- 기존 구글 화면 테스트는 고치지 않고 통과한다.
+
+### FR-USER-10.17 「네이버로 계속하기」 (프론트 초안, 예진 확인 전)
+- 10.7과 같은 방식. `VITE_NAVER_CLIENT_ID`가 비었거나 공백뿐이면 버튼이 없다. 「또는」 줄은 구글·네이버 버튼이 둘 다 없을 때만 없다 (구글 ID만 · 네이버 ID만 · 둘 다 · 둘 다 없음 네 경우).
+- 누르면 `state`(32바이트 base64url, 누를 때마다 새 값)와 `redirect`(02 정한 것 13번 규칙)를 `sessionStorage`의 `naverAuth`에 두고 `https://nid.naver.com/oauth2.0/authorize?response_type=code&client_id&redirect_uri(지금 origin + /auth/naver/callback)&state`로 간다. 두 번 누르지 않게 로딩 상태.
+- 버튼 모양은 네이버 로그인 버튼 안내(초록 바탕·N 로고)를 따르고 색은 `tokens.css`의 `--naver-*` 변수. 자리·순서·문구는 예진이 정한다.
+
+### FR-USER-10.18 돌아오는 화면 `/auth/naver/callback` (프론트 초안, 예진 확인 전)
+- 10.8과 같은 방식. 저장 값 없음·`state` 다름·`code` 없음 → 서버를 부르지 않고 `/login?naver=failed`. `error=access_denied` → `/login?naver=canceled`, 그 밖 `error` → `failed`. 로그인 화면은 `naver`를 한 번 읽어 「네이버 로그인을 취소했습니다」 / 「네이버 로그인에 실패했습니다. 다시 시도해 주십시오」를 보이고 주소에서 지운다.
+- 맞으면 쿼리와 저장 값을 지운 뒤 `{ code, state }`로 한 번만 부른다.
+- 응답 다섯 가지: 넷은 10.8과 같고 문구의 「구글」을 「네이버」로 바꾼다 (`PASSWORD_REQUIRED` 「…비밀번호를 한 번 입력하면 네이버 로그인과 연결됩니다」). `OTHER_PROVIDER` + `provider: "GOOGLE"` → 「구글로 가입한 계정입니다. 구글로 로그인해 주십시오」 + 「Google로 계속하기」(`VITE_GOOGLE_CLIENT_ID`가 비었으면 버튼 없이 문구만, 두었던 `redirect`를 `googleAuth`로 넘김).
+- `NAVER_*` 코드별 문구. `authInterceptor.js`의 `AUTH_API_PATHS`에 `/auth/naver`·`/auth/naver/signup`·`/auth/naver/link`.
+- 크면 진입·오류·`LOGGED_IN`·`WITHDRAWN` / 가입·잇기·`OTHER_PROVIDER` 둘로 나눈다.
+
+### 범위 밖
+- 구글·네이버를 `/api/auth/{provider}` 하나로 합치기 · 오류 코드 공통화 · 카카오 · 연결 끊기 · 로그인한 채 내 정보에서 네이버 잇기 · 네이버 토큰 폐기(`oauth2.0/revoke`) · 네이버 OIDC · 프로필 사진·전화번호 · 비밀번호 없는 회원이 두 번째 provider 잇기
+- 알려진 위험(정한 것 5번의 대가): 네이버 이메일은 확인 표시가 없어, 남의 이메일을 연락 메일로 둔 네이버 계정으로 먼저 가입하면 그 이메일 주인은 같은 이메일로 가입할 수 없고 구글로 와도 `OTHER_PROVIDER`로 막힌다.
+
+### 확인 필요
+- 실제 응답으로 확인 (10.10 시작 때, 실제 계정으로): 코드 만료·재사용·`state` 다름일 때 토큰 응답의 `error` 값, `response.id`의 모양(ASCII·길이), 이메일 제공을 거부했을 때 `email` 키가 없는지 빈 값인지, 회원 정보 실패 응답, 사용자가 동의 화면에서 취소했을 때 `error`가 `access_denied`인지.
+- 개발자센터: 앱 등록(로그인 API, 서비스 URL `https://bidtteok.duckdns.org`, Callback URL 로컬 `http://localhost:5173/auth/naver/callback`·배포 `https://bidtteok.duckdns.org/auth/naver/callback`), 이메일·이름 필수 제공, 멤버관리 테스트 아이디 최대 몇 명인지, 검수 서류와 기간 (지은). runbook에 「네이버 로그인을 켤 때」를 적는다.
+- 예진: 화면 10.16~10.18 모양과 문구.

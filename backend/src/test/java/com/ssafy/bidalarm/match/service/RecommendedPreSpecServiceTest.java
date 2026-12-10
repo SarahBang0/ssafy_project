@@ -19,10 +19,10 @@ import com.ssafy.bidalarm.company.service.CompanyConditionService;
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.exception.BusinessException;
 import com.ssafy.bidalarm.global.exception.ErrorCode;
+import com.ssafy.bidalarm.match.domain.ScoredPreSpec;
 import com.ssafy.bidalarm.match.dto.RecommendedPreSpecResponse;
 import com.ssafy.bidalarm.match.dto.RecommendedPreSpecResult;
-import com.ssafy.bidalarm.prespec.domain.PreSpec;
-import com.ssafy.bidalarm.prespec.dto.PreSpecSummary;
+import com.ssafy.bidalarm.match.dto.RecommendedPreSpecSummary;
 import com.ssafy.bidalarm.watch.mapper.WatchMapper;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -73,8 +73,8 @@ class RecommendedPreSpecServiceTest {
     given(watchMapper.findWatchedPreSpecNos(anyLong(), anyCollection())).willReturn(List.of());
   }
 
-  private PreSpec preSpec(String no, Long budget, String attachmentUrl) {
-    PreSpec p = new PreSpec();
+  private ScoredPreSpec preSpec(String no, Long budget, String attachmentUrl) {
+    ScoredPreSpec p = new ScoredPreSpec();
     ReflectionTestUtils.setField(p, "preSpecNo", no);
     ReflectionTestUtils.setField(p, "title", "사업-" + no);
     ReflectionTestUtils.setField(p, "demandAgencyName", "기관-" + no);
@@ -85,11 +85,11 @@ class RecommendedPreSpecServiceTest {
     return p;
   }
 
-  private PreSpec preSpecA() {
+  private ScoredPreSpec preSpecA() {
     return preSpec("A", 0L, null);
   }
 
-  private PreSpec preSpecB() {
+  private ScoredPreSpec preSpecB() {
     return preSpec("B", 5000L, "http://doc/B");
   }
 
@@ -112,7 +112,7 @@ class RecommendedPreSpecServiceTest {
 
     assertThat(res.items())
         .containsExactly(
-            new PreSpecSummary(
+            new RecommendedPreSpecSummary(
                 "A",
                 "사업-A",
                 "기관-A",
@@ -120,8 +120,9 @@ class RecommendedPreSpecServiceTest {
                 LocalDateTime.of(2026, 12, 10, 18, 0),
                 LocalDateTime.of(2026, 12, 1, 9, 0),
                 null,
-                false),
-            new PreSpecSummary(
+                false,
+                List.of()),
+            new RecommendedPreSpecSummary(
                 "B",
                 "사업-B",
                 "기관-B",
@@ -129,14 +130,15 @@ class RecommendedPreSpecServiceTest {
                 LocalDateTime.of(2026, 12, 10, 18, 0),
                 LocalDateTime.of(2026, 12, 1, 9, 0),
                 "http://doc/B",
-                false));
+                false,
+                List.of()));
     assertThat(res.page()).isEqualTo(2);
     assertThat(res.size()).isEqualTo(10);
     assertThat(res.totalCount()).isEqualTo(25);
   }
 
   @Test
-  @DisplayName("2. 응답 JSON 최상위 5개 키, 카드 8개 키이고 score는 없다")
+  @DisplayName("2. 응답 JSON 최상위 5개 키, 카드 9개 키이고 score는 없다")
   void 응답_JSON_키가_정해진_이름이다() {
     RecommendedPreSpecResponse res = recommendTwoCards();
 
@@ -153,7 +155,8 @@ class RecommendedPreSpecServiceTest {
             "opinionCloseAt",
             "registeredAt",
             "attachmentUrl",
-            "watched");
+            "watched",
+            "matchedKeywords");
   }
 
   @Test
@@ -221,7 +224,9 @@ class RecommendedPreSpecServiceTest {
 
     RecommendedPreSpecResponse res = service.recommend(REPRESENTATIVE, 1, 20);
 
-    assertThat(res.items()).extracting(PreSpecSummary::watched).containsExactly(true, false);
+    assertThat(res.items())
+        .extracting(RecommendedPreSpecSummary::watched)
+        .containsExactly(true, false);
     verify(watchMapper, times(1)).findWatchedPreSpecNos(10L, List.of("A", "B"));
   }
 

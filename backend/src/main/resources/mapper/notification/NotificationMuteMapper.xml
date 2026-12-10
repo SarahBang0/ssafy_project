@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.notification.mapper.NotificationMuteMapper">
+
+  <!-- FR-NOTI-04.1: 이미 꺼져 있으면 그대로 둔다. INSERT IGNORE는 쓰지 않는다 (CHECK·FK 위반이 사라지기 때문). -->
+  <insert id="mute">
+    INSERT INTO notification_mute (member_id, type, created_at)
+    VALUES (#{memberId}, #{type}, #{now})
+    ON DUPLICATE KEY UPDATE member_id = member_id
+  </insert>
+
+  <delete id="unmute">
+    DELETE FROM notification_mute WHERE member_id = #{memberId} AND type = #{type}
+  </delete>
+
+  <select id="findMutedTypes" resultType="string">
+    SELECT type FROM notification_mute WHERE member_id = #{memberId}
+  </select>
+</mapper>

@@ -3,7 +3,9 @@ package com.ssafy.bidalarm.match.dto;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.ssafy.bidalarm.bid.dto.BidSummary;
 import com.ssafy.bidalarm.match.domain.ScoredBidNotice;
+import com.ssafy.bidalarm.match.service.KeywordWords;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /** 맞춤 공고 카드 한 장 (BidSummary 10칸 + score). FR-MATCH-01.4 */
 public record RecommendedBidSummary(
@@ -17,9 +19,17 @@ public record RecommendedBidSummary(
     String noticeKind,
     @JsonProperty("isNegotiation") boolean isNegotiation,
     boolean watched,
-    int score) {
+    int score,
+    List<String> matchedKeywords,
+    String matchedCategory) {
 
   public static RecommendedBidSummary from(ScoredBidNotice n) {
+    return from(n, List.of());
+  }
+
+  /** includeKeywords: 공백뿐인 키워드를 뺀 원문 목록(SQL과 같은 순서). i번째 matchFlags가 '1'이면 맞은 키워드. */
+  public static RecommendedBidSummary from(ScoredBidNotice n, List<String> includeKeywords) {
+    List<String> matched = KeywordWords.matchedKeywords(n.getMatchFlags(), includeKeywords);
     return new RecommendedBidSummary(
         n.getBidNo(),
         n.getBidOrd(),
@@ -31,7 +41,9 @@ public record RecommendedBidSummary(
         n.getNoticeKind(),
         BidSummary.NEGOTIATION_CODE.equals(n.getAwardMethodCode()),
         false,
-        n.getScore());
+        n.getScore(),
+        matched,
+        n.getMatchedCategory());
   }
 
   public RecommendedBidSummary withWatched(boolean watched) {
@@ -46,6 +58,8 @@ public record RecommendedBidSummary(
         noticeKind,
         isNegotiation,
         watched,
-        score);
+        score,
+        matchedKeywords,
+        matchedCategory);
   }
 }
