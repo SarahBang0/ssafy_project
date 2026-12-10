@@ -84,7 +84,7 @@ describe('FR-NOTI-02 알림', () => {
     await bell.trigger('click')
     await flushPromises()
     expect(get).toHaveBeenCalledWith('/notifications', { params: { page: 1, size: 5 } })
-    expect(body().text()).toContain('찜한 공고 「제목 1」 마감 D-3입니다')
+    expect(body().text()).toContain('찜한 「제목 1」 공고 마감이 3일 남았습니다')
 
     await body().find('.noti-row').trigger('click')
     await flushPromises()
