@@ -320,7 +320,7 @@ describe('CompanyView 작성 글 · 리뷰 (FR-FOLLOW-01.5)', () => {
     await mountAt('/companies/7')
 
     const two = wrapper
-      .findAll('[data-testid="company-posts"] .v-pagination button')
+      .findAll('[data-testid="company-posts"] .list-pagination button')
       .find((b) => b.text() === '2')
     await two.trigger('click')
     await flushPromises()

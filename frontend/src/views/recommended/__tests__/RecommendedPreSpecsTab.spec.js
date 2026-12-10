@@ -133,8 +133,8 @@ const buttonByText = (text) =>
     .find((b) => b.text() === text)
 const pill = () => wrapper.findAll('.v-chip').find((c) => c.text().endsWith('기준'))
 const pageButton = (n) =>
-  wrapper.findAll('.v-pagination button').find((b) => b.text() === String(n))
-const hasPagination = () => wrapper.find('.v-pagination').exists()
+  wrapper.findAll('.list-pagination button').find((b) => b.text() === String(n))
+const hasPagination = () => wrapper.find('.list-pagination').exists()
 
 async function press(card) {
   await heartOf(card).trigger('click')
