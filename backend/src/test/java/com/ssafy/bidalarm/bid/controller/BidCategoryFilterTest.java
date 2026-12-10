@@ -181,4 +181,23 @@ class BidCategoryFilterTest {
         .andExpect(jsonPath(countOf(MID_A)).value(1))
         .andExpect(jsonPath(countOf(MID_B)).value(1));
   }
+
+  @Test
+  void negotiation이_true면_협상_공고만_센다() throws Exception {
+    insert("B1", "협상 공고", "가기관", 100L, OPEN, MID_A);
+    insert("B2", "일반 공고", "가기관", 100L, OPEN, MID_B);
+    jdbc.update("UPDATE bid_notice SET award_method_code = '낙030005' WHERE bid_no = 'B1'");
+    jdbc.update("UPDATE bid_notice SET award_method_code = '낙030001' WHERE bid_no = 'B2'");
+
+    call("negotiation", "true")
+        .andExpect(jsonPath(countOf(MID_A)).value(1))
+        .andExpect(jsonPath(countOf(MID_B)).isEmpty());
+  }
+
+  @Test
+  void 조건에_맞지만_모두_마감된_분류는_0건으로_남는다() throws Exception {
+    insert("B1", "정보시스템 구축", "가기관", 100L, CLOSED, "물품");
+
+    call("keyword", "정보").andExpect(jsonPath(countOf("물품")).value(0));
+  }
 }
