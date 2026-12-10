@@ -10,6 +10,8 @@ import { isWebUrl } from '@/utils/urlText'
 // FR-BID-03.13 디자인 시안 v2 B3(377:4808): 「‹ 전체 공고」 · 칩 줄 · 제목(오른쪽 위 AI 버튼) · 기관 · 공고번호(오른쪽 하트 칸 · 검정 「나라장터 원문」).
 // FR-BID-03.14 (디자이너 검수 12/08): 머리의 기준 시각 글자는 뺀다 (기준 시각은 자격 검사 · 변경 내역 아래 글에 있다).
 // 하트 칸과 원문 버튼의 긴 이름(「찜하기」 · 「보기 (새 탭)」)은 화면 읽기용 글자로 남긴다.
+// FR-BID-03.19 (배포 검수 43 · 44 · 45 · 57): 배지 이름을 뜻이 한 번에 보이게 바꾸고(아래 NOTICE_KIND_TEXT 등),
+// 「‹ 전체 공고」와 배지 줄 사이를 배지 높이 2배쯤 띄우고, 찜 하트를 「✦ AI 분석」 왼쪽으로 옮긴다.
 const props = defineProps({
   bid: { type: Object, required: true },
   // 덮어쓴 찜 값. 안 주면 bid.watched를 따른다.
@@ -24,9 +26,25 @@ const props = defineProps({
 
 const emit = defineEmits(['toggle-watch'])
 
+// 공고 종류(나라장터 ntceKindNm) → 배지 이름. 표에 없는 값은 그대로 보인다
+const NOTICE_KIND_TEXT = {
+  등록공고: '처음 낸 공고',
+  변경공고: '내용을 고친 공고',
+  재공고: '다시 낸 공고',
+  취소공고: '취소된 공고',
+}
+const isCanceled = computed(() => props.bid.status === 'CANCELED')
+// 취소면 「취소된 공고」 배지 하나만 (공고 종류가 취소공고여도 두 번 보이지 않게)
+const kindText = computed(() => {
+  const kind = props.bid.noticeKind
+  if (!kind) return null
+  const text = NOTICE_KIND_TEXT[kind] ?? kind
+  return isCanceled.value && text === '취소된 공고' ? null : text
+})
+
 const changedText = computed(() => {
   const date = formatExactTime(props.changedAt)
-  return date ? `변경됨 ${date.slice(5, 10).replace('.', '/')}` : null
+  return date ? `${date.slice(5, 10).replace('.', '/')} 내용 변경` : null
 })
 const isWatched = computed(() => props.watched ?? props.bid.watched)
 const hasSource = computed(() => isWebUrl(props.bid.detailUrl))
@@ -41,7 +59,7 @@ const preSpecText = computed(() => {
 
 <template>
   <header class="bid-detail-header">
-    <nav aria-label="경로" class="bid-detail-header__crumbs mb-3">
+    <nav aria-label="경로" class="bid-detail-header__crumbs">
       <router-link to="/bids" class="bid-detail-header__crumb">
         <v-icon icon="mdi-chevron-left" size="16" aria-hidden="true" />전체 공고
       </router-link>
@@ -49,14 +67,14 @@ const preSpecText = computed(() => {
     </nav>
 
     <div class="bid-detail-header__badges d-flex flex-wrap align-center ga-1 mb-2">
-      <v-chip v-if="bid.status === 'CANCELED'" size="small" label color="error" variant="flat">
-        취소됨
+      <v-chip v-if="isCanceled" size="small" label color="error" variant="flat">
+        취소된 공고
       </v-chip>
-      <v-chip v-if="bid.noticeKind" size="small" label class="bid-detail-header__chip--soft">
-        {{ bid.noticeKind }}
+      <v-chip v-if="kindText" size="small" label class="bid-detail-header__chip--soft">
+        {{ kindText }}
       </v-chip>
       <v-chip v-if="bid.isNegotiation" size="small" label class="bid-detail-header__chip--soft">
-        협상
+        협상으로 계약
       </v-chip>
       <v-chip
         v-if="bid.bidNoticeOrd"
@@ -65,7 +83,7 @@ const preSpecText = computed(() => {
         variant="outlined"
         class="bid-detail-header__chip--line"
       >
-        차수 {{ bid.bidNoticeOrd }} (최신)
+        {{ bid.bidNoticeOrd }}차 공고 (최신)
       </v-chip>
       <v-chip
         v-if="changedText"
@@ -95,8 +113,18 @@ const preSpecText = computed(() => {
           {{ bid.title }}
         </h1>
       </div>
-      <!-- FR-AI-01 「AI 분석」 자리 (UiAiButton, FR-BID-03.15) -->
-      <slot name="ai" />
+      <!-- FR-BID-03.19 7번(배포 검수 45): 찜 하트는 「AI 분석」 왼쪽. FR-AI-01 「AI 분석」 자리 (UiAiButton, FR-BID-03.15) -->
+      <div class="bid-detail-header__actions d-flex align-center ga-2 flex-0-0">
+        <UiHeart
+          class="bid-detail-header__watch"
+          :class="{ 'bid-detail-header__watch--on': isWatched }"
+          :watched="isWatched"
+          :busy="watchBusy"
+          :sr-text="isWatched ? '찜함' : '찜하기'"
+          @click="emit('toggle-watch', bid.bidNoticeNo)"
+        />
+        <slot name="ai" />
+      </div>
     </div>
 
     <div
@@ -118,17 +146,6 @@ const preSpecText = computed(() => {
       </div>
 
       <div class="d-flex align-start ga-2 flex-0-0">
-        <div class="bid-detail-header__watch-area d-flex flex-column align-center">
-          <UiHeart
-            class="bid-detail-header__watch"
-            :class="{ 'bid-detail-header__watch--on': isWatched }"
-            :watched="isWatched"
-            :busy="watchBusy"
-            :sr-text="isWatched ? '찜함' : '찜하기'"
-            @click="emit('toggle-watch', bid.bidNoticeNo)"
-          />
-        </div>
-
         <div class="d-flex flex-column align-end">
           <v-btn
             class="bid-detail-header__source"
@@ -158,6 +175,11 @@ const preSpecText = computed(() => {
 <style scoped>
 .bid-detail-header {
   min-width: 0;
+}
+
+/* 배지 높이(약 24px)의 2배쯤 띄운다 (배포 검수 44) */
+.bid-detail-header__crumbs {
+  margin-bottom: 48px;
 }
 
 .bid-detail-header__crumb {
@@ -203,10 +225,16 @@ const preSpecText = computed(() => {
   color: inherit;
 }
 
-/* 하트 칸: 원문 버튼과 같은 높이의 정사각형 (색은 UiHeart) */
+/* 하트 칸: AI 분석 버튼과 같은 높이의 정사각형 (색은 UiHeart) */
 .bid-detail-header__watch.v-btn {
   width: var(--ctl-h-sm);
   height: var(--ctl-h-sm);
+}
+
+@media (max-width: 599.98px) {
+  .bid-detail-header__crumbs {
+    margin-bottom: 32px;
+  }
 }
 
 .bid-detail-header__source {

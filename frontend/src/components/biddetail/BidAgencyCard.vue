@@ -11,11 +11,13 @@ import { getAgency } from '@/api/agencies'
 // 대금 지급처럼 소수 한 자리, null이면 「-」다. 칸 순서는 시안대로 최근 1년 공고 · 진행 중 · 리뷰 · 리뷰 평균 · 대금 지급.
 //   두 값은 서버 REVIEW-01.10(#1199) · 03.4(#1200) 응답 그대로다 (12/10 로컬 서버로 확인).
 // 기관 코드가 없거나 부르는 중 · 실패(404 포함)면 카드를 그리지 않는다. 기관명은 기관 상세로 가는 링크다.
+// FR-BID-03.19 1번(배포 검수 42): 숫자 칸은 처음에 접혀 있고(기관명 줄만), 오른쪽 「펼치기」로 열고 「접기」로 닫는다.
 const props = defineProps({
   agencyCode: { type: String, default: null },
 })
 
 const agency = ref(null)
+const open = ref(false)
 let latest = 0
 
 async function load(code) {
@@ -64,7 +66,18 @@ function count(value) {
     <router-link :to="`/agencies/${encodeURIComponent(agencyCode)}`" class="bid-agency__name">{{
       agency.agencyName
     }}</router-link>
-    <dl class="bid-agency__stats">
+    <button
+      type="button"
+      class="bid-agency__toggle"
+      :aria-expanded="open ? 'true' : 'false'"
+      aria-controls="bid-agency-stats"
+      data-testid="bid-agency-toggle"
+      @click="open = !open"
+    >
+      {{ open ? '접기' : '기관 정보 펼치기' }}
+      <v-icon :icon="open ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="18" aria-hidden="true" />
+    </button>
+    <dl v-show="open" id="bid-agency-stats" class="bid-agency__stats">
       <div
         v-for="stat in stats"
         :key="stat.key"
@@ -85,7 +98,23 @@ function count(value) {
   flex-wrap: wrap;
   align-items: center;
   gap: 16px 44px;
-  padding: 28px 24px;
+  padding: 18px 24px;
+}
+
+/* 펼치기 · 접기: 카드 오른쪽 끝, 펼치면 숫자 칸이 기관명 아래 줄 전체를 쓴다 */
+.bid-agency__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  color: var(--accent-deep);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.bid-agency__toggle:hover,
+.bid-agency__toggle:focus-visible {
+  text-decoration: underline;
 }
 
 .bid-agency__name {
@@ -104,6 +133,7 @@ function count(value) {
 .bid-agency__stats {
   display: flex;
   flex-wrap: wrap;
+  flex-basis: 100%;
   gap: 12px 44px;
   margin: 0;
 }
@@ -122,7 +152,7 @@ function count(value) {
 @media (max-width: 599.98px) {
   .bid-agency {
     gap: 12px;
-    padding: 18px 16px;
+    padding: 14px 16px;
   }
 
   .bid-agency__stats {

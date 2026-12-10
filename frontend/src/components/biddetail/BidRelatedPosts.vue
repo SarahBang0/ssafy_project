@@ -62,7 +62,8 @@ watch(() => props.bidNo, load, { immediate: true })
 
 <template>
   <section id="bid-posts" class="bid-posts" aria-label="해당 공고 관련 게시물">
-    <UiSectionHead title="해당 공고 관련 게시물" :count="body ? (body.totalCount ?? 0) : null" />
+    <!-- FR-BID-03.19 2번(배포 검수 52): 제목 옆 개수 숫자 없음 -->
+    <UiSectionHead title="해당 공고 관련 게시물" />
     <RetryNotice
       v-if="failed"
       message="관련 게시물을 불러오지 못했습니다"

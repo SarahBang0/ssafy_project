@@ -173,3 +173,27 @@ describe('BidAgencyCard 최근 1년 공고 · 리뷰 평균 (FR-BID-03.18)', () 
     expect(stat(w, 'overall').text()).toBe('리뷰 평균4.3')
   })
 })
+
+// FR-BID-03.19 1번(배포 검수 42): 숫자 칸은 처음에 접혀 있고 「펼치기」 · 「접기」로 연다 · 닫는다
+describe('BidAgencyCard 접기 · 펼치기 (FR-BID-03.19)', () => {
+  it('처음에는 접혀 있고(기관명만 보임), 펼치기를 누르면 숫자 칸이 보이고 다시 누르면 접힌다', async () => {
+    vi.mocked(getAgency).mockResolvedValue(agency())
+    const wrapper = await mountCard()
+    const toggle = wrapper.find('[data-testid="bid-agency-toggle"]')
+    const stats = wrapper.find('#bid-agency-stats')
+    const shown = () => stats.element.style.display !== 'none'
+
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    expect(toggle.attributes('aria-controls')).toBe('bid-agency-stats')
+    expect(toggle.text()).toBe('기관 정보 펼치기')
+    expect(shown()).toBe(false)
+
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    expect(toggle.text()).toBe('접기')
+    expect(shown()).toBe(true)
+
+    await toggle.trigger('click')
+    expect(shown()).toBe(false)
+  })
+})
