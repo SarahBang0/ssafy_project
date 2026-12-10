@@ -176,7 +176,7 @@ describe('FollowingView 실제 목록 (FR-FOLLOW-01.6)', () => {
     await flushPromises()
 
     const two = panel()
-      .findAll('.v-pagination button')
+      .findAll('.list-pagination button')
       .find((b) => b.text() === '2')
     await two.trigger('click')
     await flushPromises()

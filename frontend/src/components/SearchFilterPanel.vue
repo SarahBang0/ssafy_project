@@ -162,6 +162,7 @@ defineExpose({
             bg-color="white"
             hide-details
             clearable
+            :menu-props="{ contentClass: 'filter-panel__category-menu' }"
           >
             <template #selection="{ item }">{{ item.value }}</template>
           </v-select>
@@ -384,5 +385,28 @@ defineExpose({
 .filter-panel__apply {
   color: var(--white);
   background: var(--ink);
+}
+</style>
+
+<!-- FR-BID-02.26 1번(배포 검수 30): 분류 목록은 body로 옮겨 그려져 scoped가 닿지 않는다. 대분류 묶음 제목은 굵은 짙은 글자 · 연한 청록 바탕,
+     둘째 묶음부터 위에 선을 두어 묶음끼리 나누고, 중분류 항목은 한 칸 들여 묶음 아래에 있음을 보인다 -->
+<style>
+.filter-panel__category-menu .v-list-subheader {
+  min-height: 36px;
+  padding-inline: 16px !important;
+  background: var(--teal-50);
+  color: var(--ink);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  opacity: 1;
+}
+
+.filter-panel__category-menu .v-list-subheader ~ .v-list-subheader {
+  margin-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.filter-panel__category-menu .v-list-item {
+  padding-inline-start: 28px !important;
 }
 </style>

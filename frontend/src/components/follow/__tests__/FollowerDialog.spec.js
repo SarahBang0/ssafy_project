@@ -102,7 +102,7 @@ describe('FollowerDialog 실제 목록 (FR-FOLLOW-01.5)', () => {
     vi.mocked(getFollowers).mockResolvedValue(pageOf([row(1)], { totalCount: 25 }))
     await mountDialog()
 
-    const two = wrapper.findAll('.v-pagination button').find((b) => b.text() === '2')
+    const two = wrapper.findAll('.list-pagination button').find((b) => b.text() === '2')
     await two.trigger('click')
     await flushPromises()
 
