@@ -4,7 +4,7 @@
 // 한 줄: 분류 칩 · 제목 · 댓글 수(0이면 숨김), 오른쪽 「회사명 · 상대 날짜」. 줄 전체가 /posts/<postId> 링크다.
 // 분류 이름 · 글쓴이(탈퇴한 회원) · 상대 날짜는 게시판 목록과 같은 코드(utils/postRowText · formatRelativeTime)다.
 // 없으면 「아직 관련 게시물이 없습니다」. 실패하면 이 구역에만 문구와 「다시 시도」를 보이고 공고 상세 나머지는 그대로다.
-// 다 불러오면 loaded(totalCount)를 올리고(상세 탭 줄 「이 공고 이야기 n」), 불러오는 중 · 실패면 loaded(null)이다.
+// 다 불러오면 loaded(totalCount)를 올리고, 불러오는 중 · 실패면 loaded(null)이다 (FR-BID-03.19부터 상세 탭 줄은 숫자를 쓰지 않는다).
 // 시안의 「글쓰기」 링크는 범위 밖이라 넣지 않는다 (BOARD.md FR-BOARD-03 범위 밖 「이 공고로 글쓰기」).
 import { ref, shallowRef, watch } from 'vue'
 
