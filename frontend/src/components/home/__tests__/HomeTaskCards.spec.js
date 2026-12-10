@@ -171,3 +171,40 @@ describe('HomeTaskCards 새 댓글 수 (FR-BID-01.24)', () => {
     expect(new Set(classes).size).toBe(1)
   })
 })
+
+// BUG-1223: 960~1440px에서 칸 폭이 93~126px로 좁아지면 「6/12」가 오른쪽 위 아이콘과 겹치고
+// 「체크리스트」가 두 줄로 끊겼다. jsdom은 배치를 계산하지 못하므로, 좁은 칸 규칙이 있는지를 소스로 본다
+// (실제 폭별 측정은 PR 본문의 playwright 결과).
+describe('HomeTaskCards 좁은 칸 (BUG-1223)', () => {
+  const style = taskCardsSource.slice(taskCardsSource.indexOf('<style'))
+  const narrow = () => {
+    const m = style.match(/@container\s*\(max-width:\s*([\d.]+)px\)\s*\{([\s\S]*?)\n {2}\}/)
+    return m ? { max: Number(m[1]), body: m[2] } : null
+  }
+
+  it('칸 목록이 자기 폭을 재는 상자다 (container-type: inline-size)', () => {
+    expect(style).toMatch(/\.home-tasks__list\s*\{[^}]*container-type:\s*inline-size/)
+  })
+
+  it('목록 폭이 4칸 · 126px 칸(540px)일 때까지 좁은 칸 규칙이 걸리고, 1920 칸(556px)에는 걸리지 않는다', () => {
+    const rule = narrow()
+    expect(rule).not.toBeNull()
+    expect(rule.max).toBeGreaterThanOrEqual(540)
+    expect(rule.max).toBeLessThan(556)
+  })
+
+  it('좁은 칸에서는 이름 · 숫자 글자와 안쪽 여백을 줄인다', () => {
+    const { body } = narrow()
+    const px = (sel, prop) => {
+      const m = body.match(new RegExp(`\\${sel}\\s*\\{[^}]*${prop}:\\s*([\\d.]+)px`))
+      return m ? Number(m[1]) : null
+    }
+    expect(px('.home-tasks__name', 'font-size')).toBeLessThan(16)
+    expect(px('.home-tasks__num', 'font-size')).toBeLessThan(29)
+    expect(body).toMatch(/\.home-tasks__card\s*\{[^}]*padding:/)
+  })
+
+  it('2열인 360px(600px 미만)에는 좁은 칸 규칙을 걸지 않는다', () => {
+    expect(style).toMatch(/@media \(min-width:\s*600px\)\s*\{\s*@container/)
+  })
+})
