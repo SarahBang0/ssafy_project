@@ -32,4 +32,16 @@
     INSERT INTO company_license (company_id, license_code, license_name)
     VALUES (#{companyId}, #{code}, #{name})
   </insert>
+  <select id="findInviteCode" resultType="string">
+    SELECT invite_code FROM company WHERE id = #{companyId}
+  </select>
+
+  <update id="updateInviteCodeIfAbsent">
+    UPDATE company SET invite_code = #{code} WHERE id = #{companyId} AND invite_code IS NULL
+  </update>
+
+  <update id="updateInviteCode">
+    UPDATE company SET invite_code = #{code} WHERE id = #{companyId}
+  </update>
+
 </mapper>
