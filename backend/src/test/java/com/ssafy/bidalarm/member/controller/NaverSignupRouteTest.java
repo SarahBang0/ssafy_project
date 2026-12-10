@@ -138,6 +138,7 @@ class NaverSignupRouteTest {
     // Then
     result
         .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.data.member.role").value("MEMBER"))
         .andExpect(jsonPath("$.data.member.companyName").value("가나다건설"));
     Map<String, Object> row =
         jdbc.queryForMap("SELECT company_id, role, member_type FROM member WHERE email = ?", EMAIL);
