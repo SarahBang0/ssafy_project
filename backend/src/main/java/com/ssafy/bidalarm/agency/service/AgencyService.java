@@ -59,7 +59,8 @@ public class AgencyService {
         open,
         recent,
         agencyMapper.countRecentYearBids(code, now.minusYears(1)),
-        collectLogMapper.findLastBidSuccessEnd().orElse(null));
+        collectLogMapper.findLastBidSuccessEnd().orElse(null),
+        false);
   }
 
   private AgencyBidList toBidList(List<BidNotice> bids, long total) {
