@@ -1,6 +1,6 @@
 # FR-USER-07.2 대표의 초대 코드 보기·재발급
 
-이슈 #1294 · PR (미정) (07.1 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-07.2」](../../requirements/USER.md) · 커밋 Red daa188ad / Green 6d56ab20
+이슈 #1294 · PR #1335 (07.1 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-07.2」](../../requirements/USER.md) · 커밋 Red daa188ad / Green 6d56ab20
 
 ## 빈틈 질문
 

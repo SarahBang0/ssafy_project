@@ -13,6 +13,8 @@
 // 히어로 구역 전체(헤더 아래 ~ 히어로 끝, 화면 폭 끝에서 끝)를 덮는다: 구역 위치를 재서 CSS 변수로 넘긴다.
 // 지시 10-4: 폭은 처음 한 번만 재지 않고 바뀔 때마다 따른다. 좁게 열었다가 960px 이상으로 넓히면 3D를 켜고,
 // 다시 좁히면 3D를 끄고 poster로 (어느 폭에서 열었든 960px 이상이면 같은 3D).
+// BUG-1305: 3D를 불러오는 동안의 poster는 CSS로 아주 살짝 숨쉰다(멈춘 그림으로 보이지 않게). 히어로 구역 바탕은 비워(HomeHero)
+// 처음부터 뒤의 사이트 배경 그래픽(궤도 선 · 빛 점)이 보인다.
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import { hasWebGL } from '@/components/home/webgl'
@@ -216,6 +218,7 @@ onBeforeUnmount(() => {
         width="1600"
         height="900"
         class="hero-visual__media"
+        :class="{ 'hero-visual__media--breathe': scene3d === 'loading' }"
       />
       <video
         v-else-if="scene3d !== 'ready'"
@@ -382,6 +385,29 @@ onBeforeUnmount(() => {
   mix-blend-mode: multiply;
   -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, transparent 100%);
   mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, transparent 100%);
+}
+
+/* BUG-1305: 3D를 불러오는 동안(약 1초, 느린 망에서는 더) poster가 멈춘 그림으로 보이지 않게 찰떡 바닥을 기준으로 아주 살짝 숨쉰다.
+   크기 ±2% 안 · 3.2초 주기 · transform만 (합성만). 960 미만 · 동작 줄이기 poster(D-98)는 이 클래스가 없어 그대로 멈춘 그림이다 */
+.hero-visual__media--breathe {
+  transform-origin: 50% 78.5%;
+  animation: hero-poster-breathe 3.2s ease-in-out infinite;
+}
+
+@keyframes hero-poster-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.02, 0.985);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-visual__media--breathe {
+    animation: none;
+  }
 }
 
 /* 3D 캔버스 자리: 히어로 구역 전체(재기 전에는 이 컴포넌트). 준비되기 전에는 보이지 않는다 */
