@@ -95,6 +95,15 @@ public class MemberInputValidator {
       String inviteCode) {
     String e = normalizeEmail(email);
     String p = validatePassword(password);
+    SignupRoute r = validateRoute(name, memberType, companyName, inviteCode);
+    return new SignupRoute(e, p, r.name(), r.kind(), r.companyName(), r.inviteCode());
+  }
+
+  /** 이메일·비밀번호 없이 이름과 세 갈래만 본다 (소셜 가입 공용). email·password는 null. */
+  public SignupRoute validateRoute(
+      String name, String memberType, String companyName, String inviteCode) {
+    String e = null;
+    String p = null;
     String n = normalizeName(name);
     boolean personal;
     if (memberType == null || memberType.isEmpty() || "COMPANY".equals(memberType)) {
