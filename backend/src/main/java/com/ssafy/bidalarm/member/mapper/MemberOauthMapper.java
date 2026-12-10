@@ -34,4 +34,10 @@ public interface MemberOauthMapper {
 
   /** 그 회원에 이어진 네이버 계정이 있는지. FR-USER-10.12 */
   boolean existsNaverByMemberId(@Param("memberId") long memberId);
+
+  /** 그 네이버 id가 이미 이어져 있는지 (가입 전 미리 조회). FR-USER-10.13 */
+  boolean existsByNaverId(@Param("id") String id);
+
+  /** 회원에 네이버 계정을 잇는다. FR-USER-10.13 */
+  void insertNaver(@Param("memberId") long memberId, @Param("id") String id);
 }
