@@ -1,4 +1,28 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.ssafy.bidalarm.notification.mapper.AgencyNewBidMapper">
+
+  <resultMap id="agencyNewTarget" type="com.ssafy.bidalarm.notification.dto.AgencyNewTarget">
+    <constructor>
+      <arg column="member_id" javaType="_long"/>
+      <arg column="bid_no" javaType="string"/>
+    </constructor>
+  </resultMap>
+
+  <!-- FR-FOLLOW-03.7: since 이상에 처음 수집된 공고 x 최신 차수(취소 제외) 수요기관 팔로우 ACTIVE 회원.
+       bid_notice.demand_agency_code 칸 콜레이션이 agency.code(utf8mb4_bin)와 다를 수 있어 BINARY로 비교한다. -->
+  <select id="findTargets" resultMap="agencyNewTarget">
+    SELECT f.member_id AS member_id, b.bid_no AS bid_no
+    FROM bid b
+    JOIN bid_notice n ON n.bid_no = b.bid_no
+      AND n.bid_ord = (SELECT MAX(l.bid_ord) FROM bid_notice l WHERE l.bid_no = b.bid_no)
+      AND n.status != 'CANCELED'
+      AND n.demand_agency_code IS NOT NULL
+      AND n.demand_agency_code != ''
+    JOIN agency a ON CAST(a.code AS BINARY(80)) = CAST(n.demand_agency_code AS BINARY(80))
+    JOIN agency_follow f ON f.agency_id = a.id AND b.created_at &gt; f.created_at
+    JOIN member m ON m.id = f.member_id AND m.status = 'ACTIVE'
+    WHERE b.created_at &gt;= #{since}
+    ORDER BY f.member_id, b.bid_no
+  </select>
 </mapper>
