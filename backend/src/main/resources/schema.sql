@@ -415,6 +415,16 @@ CREATE TABLE IF NOT EXISTS notification (
     KEY idx_notification_member_created (member_id, created_at, id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
+-- 회원이 끈 알림 종류 (FR-NOTI-04.1). 행이 있으면 그 종류는 끈 것이다. 회원 삭제 때 같이 지운다.
+CREATE TABLE IF NOT EXISTS notification_mute (
+    member_id  BIGINT      NOT NULL,
+    type       VARCHAR(30) NOT NULL COMMENT '끈 알림 종류 (notification.type과 같은 6종)',
+    created_at DATETIME    NOT NULL COMMENT '끈 시각 (KST)',
+    PRIMARY KEY (member_id, type),
+    CONSTRAINT fk_notification_mute_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE,
+    CONSTRAINT ck_notification_mute_type CHECK (type IN ('PRE_SPEC_BID_OPENED', 'WATCH_DEADLINE', 'WATCH_CHANGED', 'WATCH_CANCELED', 'COMMENT_NEW', 'MATCH_NEW'))
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
 -- 사전규격 체크리스트 저장본 (FR-PRESPEC-02.3). 한 사전규격에 한 행. 번호 칸은 pre_spec과 달리 utf8mb4_bin으로 대소문자를 구분한다 (콜레이션이 달라 pre_spec에 FK를 걸지 않는다).
 -- FK를 두지 않는다: 만들기(02.5)는 사전규격이 있는 걸 확인한 뒤에만 저장한다.
 CREATE TABLE IF NOT EXISTS pre_spec_checklist (
