@@ -75,7 +75,7 @@ describe('FR-BOARD-04.9 댓글 쪽 줄', () => {
 
     await mountComments()
 
-    expect(wrapper.find('.v-pagination').exists()).toBe(visible)
+    expect(wrapper.find('.list-pagination').exists()).toBe(visible)
   })
 
   it('[2] 「2」를 누르면 page 2로 부르고 그 쪽 댓글을 그리며 머리로 스크롤한다', async () => {
@@ -101,11 +101,11 @@ describe('FR-BOARD-04.9 댓글 쪽 줄', () => {
     get.mockReturnValueOnce(second.promise).mockReturnValueOnce(third.promise)
 
     await clickPage(2)
-    const active = wrapper.findAll('.v-pagination .v-btn[aria-current="true"]')
+    const active = wrapper.findAll('.list-pagination [aria-current="page"]')
     expect(active.map((b) => b.text())).toEqual(['2'])
     expect(wrapper.find('[role="status"]').text()).toContain('불러오는 중')
     expect(wrapper.find('h3').exists()).toBe(true)
-    expect(wrapper.find('.v-pagination').exists()).toBe(true)
+    expect(wrapper.find('.list-pagination').exists()).toBe(true)
     expect(wrapper.text()).not.toContain('1쪽 댓글')
 
     await clickPage(3)

@@ -3,6 +3,8 @@
 // 위에 묶음 머리띠(제목 · 한 줄 설명 · 오른쪽 찰떡), 아래 md 이상은 LNB(--lnb-width) + 본문, md 미만은 위쪽 탭 + 본문. 경로 줄은 없다.
 // 디자인 시안 v2 페이지 띠 377:4128 · LNB 377:4136 (FR-MYPAGE-01.9): 띠는 연한 회색 + 왼쪽 위 청록 빛, 찰떡은 꾸밈 그림(alt 없음).
 // 상세 화면(공고 · 사전규격 · 기관)은 라우트에 section이 없어 이 틀을 쓰지 않는다.
+// FR-BID-02.26 (배포 검수 31 · 32 · 33): 띠 아래 아주 연한 청록 그림자, 띠 바로 아래는 흰빛이 녹아내려 밝고 그 아래로 배경 그림이 보인다,
+// 찰떡은 CSS로 아주 살짝 숨쉰다(동작 줄이기면 멈춤).
 import { computed, provide, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useDisplay } from 'vuetify'
@@ -133,9 +135,11 @@ const COLLECT_NOTE = '나라장터 공공데이터를 2시간마다 수집하여
   position: relative;
   display: flex;
   align-items: center;
+  z-index: 1;
   min-height: var(--band-h);
   padding: 20px var(--page-pad);
   overflow: hidden;
+  box-shadow: var(--shadow-band);
   background:
     radial-gradient(
       60% 160% at 0% 0%,
@@ -175,6 +179,32 @@ const COLLECT_NOTE = '나라장터 공공데이터를 2시간마다 수집하여
   height: var(--band-mascot);
   mix-blend-mode: multiply;
   pointer-events: none;
+  /* 숨쉬기: 아래 가운데를 기준으로 98% ↔ 102%, 4초에 한 번 */
+  transform-origin: 50% 100%;
+  animation: section-shell-breathe 4s ease-in-out infinite;
+}
+
+@keyframes section-shell-breathe {
+  0%,
+  100% {
+    transform: scale(0.98);
+  }
+
+  50% {
+    transform: scale(1.02);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section-shell__mascot {
+    animation: none;
+  }
+}
+
+/* 띠 바로 아래는 흰빛(--band-fade)이 240px에 걸쳐 녹아 사라져 띠 경계가 끊겨 보이지 않고, 그 아래로 배경 그림(SiteBackdrop)이 보인다 */
+.section-shell__body,
+.section-shell__main--stacked {
+  background: linear-gradient(to bottom, var(--band-fade), transparent 240px) no-repeat;
 }
 
 .section-shell__body {

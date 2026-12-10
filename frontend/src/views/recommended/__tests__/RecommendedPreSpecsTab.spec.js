@@ -133,8 +133,8 @@ const buttonByText = (text) =>
     .find((b) => b.text() === text)
 const pill = () => wrapper.findAll('.v-chip').find((c) => c.text().endsWith('기준'))
 const pageButton = (n) =>
-  wrapper.findAll('.v-pagination button').find((b) => b.text() === String(n))
-const hasPagination = () => wrapper.find('.v-pagination').exists()
+  wrapper.findAll('.list-pagination button').find((b) => b.text() === String(n))
+const hasPagination = () => wrapper.find('.list-pagination').exists()
 
 async function press(card) {
   await heartOf(card).trigger('click')
@@ -273,6 +273,22 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
 
     expect(wrapper.findAllComponents(PreSpecCard)).toHaveLength(3)
     expect(cardTitles()).toEqual(['사전규격 3', '사전규격 1', '사전규격 2'])
+  })
+
+  it('[FR-MATCH-02.5] preSpec.matchedKeywords가 「n개 일치」와 칩으로 보이고, 키가 없는 카드는 없다', async () => {
+    await mountAt('/recommended/pre-specs')
+    await answer(
+      0,
+      body({ items: [preSpec(1, { matchedKeywords: ['AI', '클라우드'] }), preSpec(2)] }),
+    )
+
+    const [first, second] = wrapper.findAllComponents(PreSpecCard)
+    expect(first.find('.pre-spec-card__score').text().replace(/\s+/g, '')).toBe('2개일치')
+    expect(
+      first.findAll('.matched-chips [role="listitem"]').map((c) => c.attributes('title')),
+    ).toEqual(['AI', '클라우드'])
+    expect(second.find('.matched-chips').exists()).toBe(false)
+    expect(second.find('.pre-spec-card__score').exists()).toBe(false)
   })
 
   describe('[7] 하트', () => {

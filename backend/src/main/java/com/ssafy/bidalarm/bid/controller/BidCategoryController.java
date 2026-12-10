@@ -1,11 +1,13 @@
 package com.ssafy.bidalarm.bid.controller;
 
+import com.ssafy.bidalarm.bid.dto.BidCategoryFilterRequest;
 import com.ssafy.bidalarm.bid.dto.BidCategoryResponse;
 import com.ssafy.bidalarm.bid.service.BidCategoryService;
 import com.ssafy.bidalarm.global.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -37,7 +39,7 @@ public class BidCategoryController {
   @Operation(
       summary = "분류 목록: 대분류로 묶은 중분류와 마감 전 공고 건수",
       description =
-          "로그인 없이 부른다. 파라미터는 없다. 대분류로 묶고, 그 안은 마감 전 공고가 많은 순으로 나온다. "
+          "로그인 없이 부른다. 공고 검색과 같은 조건(keyword·agency·minPrice·maxPrice·closeFrom·closeTo·negotiation·includeClosed)으로 센다. category·page·size·sort는 무시하고, 잘못된 값은 400. 조건이 없으면 마감 전 전체다. 대분류로 묶고, 그 안은 마감 전 공고가 많은 순으로 나온다. "
               + "대분류가 없는 묶음은 largeName이 null(화면 「기타」)이며 맨 끝에 온다. "
               + "건수는 마감 전(마감 시각이 지금 이후이거나 없음) 최신 차수·취소 제외 공고 수다.",
       responses = {
@@ -50,7 +52,7 @@ public class BidCategoryController {
                     examples = @ExampleObject(name = "분류 목록", value = OK_EXAMPLE)))
       })
   @GetMapping("/categories")
-  public ApiResponse<BidCategoryResponse> getCategories() {
-    return ApiResponse.ok(bidCategoryService.read());
+  public ApiResponse<BidCategoryResponse> getCategories(@Valid BidCategoryFilterRequest filter) {
+    return ApiResponse.ok(bidCategoryService.read(filter));
   }
 }

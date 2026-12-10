@@ -28,4 +28,11 @@ public interface CompanyProfileMapper {
 
   int insertLicense(
       @Param("companyId") long companyId, @Param("code") String code, @Param("name") String name);
+
+  /** FR-USER-07.2 */
+  String findInviteCode(@Param("companyId") long companyId);
+
+  int updateInviteCodeIfAbsent(@Param("companyId") long companyId, @Param("code") String code);
+
+  int updateInviteCode(@Param("companyId") long companyId, @Param("code") String code);
 }

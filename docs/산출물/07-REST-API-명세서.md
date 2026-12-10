@@ -43,13 +43,14 @@
 | 구글 잇기 | POST | `/api/auth/google/link` | — | USER-10 |
 | 네이버 로그인 | POST | `/api/auth/naver` | — | USER-10 |
 | 네이버로 가입 | POST | `/api/auth/naver/signup` | — | USER-10 |
+| 네이버 잇기 | POST | `/api/auth/naver/link` | — | USER-10 |
 | 내 정보 조회·수정 | GET / PATCH | `/api/members/me` | ✅ | USER-05 |
 | 비밀번호 변경 | PATCH | `/api/members/me/password` | ✅ | USER-05 |
 | 탈퇴 | DELETE | `/api/members/me` | ✅ | USER-05 |
 | 탈퇴 창용 다시 가입 날짜 조회 | GET | `/api/members/me/rejoin-date` | ✅ | USER-09 |
 | 홈 | GET | `/api/home` | — | BID-01 |
 | 공고 검색 | GET | `/api/bids?keyword=&agency=&minPrice=&maxPrice=&closeFrom=&closeTo=&category=&negotiation=&includeClosed=&page=&size=&sort=` | — | BID-02 |
-| 분류 목록 | GET | `/api/bids/categories` | — | BID-02 |
+| 분류 목록 | GET | `/api/bids/categories` | 검색 조건 | BID-02 |
 | 공고 상세 | GET | `/api/bids/{bidNo}` | — | BID-03 |
 | 회사 프로필 ✏️ | GET / PUT | `/api/companies/me` | ✅ (수정은 대표) | USER-03 |
 | 지역 목록 ✏️ | GET | `/api/regions` | ✅ | USER-03 |
@@ -134,7 +135,15 @@
 
 ### 분류 목록 `GET /api/bids/categories` (BID-02, D-61)
 
-비로그인 공개. 파라미터 없음. 검색 화면의 분류 선택지를 대분류로 묶어 돌려준다.
+비로그인 공개. 검색 화면의 분류 선택지를 대분류로 묶어 돌려준다. 건수는 공고 검색과 **같은 조건**으로 센다 (BUG-1306). 조건은 모두 선택이고 서로 AND다.
+
+| 파라미터 | 뜻 |
+|---|---|
+| `keyword`·`agency`·`minPrice`·`maxPrice`·`closeFrom`·`closeTo`·`negotiation`·`includeClosed` | 공고 검색과 같다 (위 「공고 검색」 표) |
+| `category`·`page`·`size`·`sort` | 무시한다 (다른 분류 건수가 그대로 보이게) |
+
+- 조건이 없으면 마감 전 전체 공고 건수다. 조건에 맞는 공고가 없는 분류는 목록에 없고, 맞는 공고가 모두 마감된 분류(`includeClosed` 아님)는 건수 0으로 남는다.
+- 400 `INVALID_INPUT`: 금액이 음수이거나 `minPrice` > `maxPrice`, `closeFrom` > `closeTo`, 날짜·숫자·불리언 형식 오류, `keyword`·`agency`가 정리 후 100자 초과 (검색과 같은 규칙).
 
 응답 `data`: `{ groups: [{ largeName, count, categories: [{ name, count }] }], collectedAt }`
 
@@ -357,14 +366,17 @@
 
 세부·수용 기준은 `docs/requirements/USER.md` FR-USER-01. 둘 다 Access 없이 부른다.
 
-- 가입 요청 `{ email, password, name, companyName }`. 새 회사 하나를 만들고 가입자가 대표(OWNER)가 된다 (D-10).
+- 가입 요청 `{ email, password, name, memberType?, companyName?, inviteCode? }` (USER-07.4). 세 갈래 중 하나다.
+  - 새 회사(`memberType` 없음 또는 `COMPANY`, `companyName`만): 새 회사를 만들고 가입자가 대표(OWNER)가 된다 (D-10).
+  - 개인(`memberType: PERSONAL`): 회사명이 없으면 이름으로 회사를 만들고 대표(OWNER)가 된다. 초대 코드는 함께 못 보낸다.
+  - 기존 회사 합류(`COMPANY` + `inviteCode`만, `companyName` 없이): 회사를 새로 만들지 않고 그 회사의 일반 회원(`role: MEMBER`)이 된다. 응답 `member.role`은 `MEMBER`, `companyId`·`companyName`은 그 회사.
   - 이메일: 앞뒤 공백을 빼고 `@Email` 규칙, 소문자로 저장 (로그인과 같음). 100자까지.
   - 비밀번호: 8~64자, 영문·숫자 각 1자 이상, ASCII 인쇄 문자(공백 포함)만. 앞뒤 공백도 그대로 저장.
   - 이름 1~50자 · 회사명 1~100자 (앞뒤 공백·전각 공백을 빼고 글자 수로 센다).
   - 요청에 `admin`을 넣어도 무시한다. 가입한 회원의 `admin`은 늘 `false`다 (ADMIN-01.1).
 - 가입 성공: **201** + 로그인과 같은 `data: { accessToken, member: { … } }` + 로그인과 같은 Refresh 쿠키 (가입하면 바로 로그인).
 - 이메일 중복 확인 성공: 200 `data: { available: true | false }`. 탈퇴(INACTIVE)한 회원의 이메일도 `false`.
-- 에러: 입력 오류 400 `INVALID_INPUT` (메시지는 틀린 칸 하나: 이메일 → 비밀번호 → 이름 → 회사명 순서의 첫 칸) · 이미 가입된 이메일 409 `EMAIL_ALREADY_EXISTS` 「이미 가입된 이메일이에요」 (탈퇴한 이메일 포함).
+- 에러: 입력 오류 400 `INVALID_INPUT` (메시지는 틀린 칸 하나: 이메일 → 비밀번호 → 이름 → 회원 종류 「회원 종류가 올바르지 않아요」 → 갈래 조합 → 회사명 순서의 첫 칸. 조합: 기업인데 회사명·코드 둘 다 없거나 둘 다 있으면 「회사명이나 초대 코드 중 하나만 입력해 주세요」, 개인 + 코드 「개인 회원은 초대 코드를 쓸 수 없어요」. 단, 기업에 코드가 없고 회사명 칸을 보냈는데 비어 있으면 「회사명은 1~100자로 입력해 주세요」) · 없거나 바뀐 코드·대표가 탈퇴한 회사의 코드 400 `INVITE_CODE_INVALID` 「초대 코드가 올바르지 않아요」 · 이미 가입된 이메일 409 `EMAIL_ALREADY_EXISTS` 「이미 가입된 이메일이에요」 (탈퇴한 이메일 포함).
 
 ### 비밀번호 재설정 요청 `POST /api/auth/password-reset/request` (USER-08.3)
 
@@ -372,7 +384,7 @@
 
 - 요청 `{ email }`. 이메일 규칙은 가입과 같다 (앞뒤 공백 제거, 소문자로 찾는다).
 - 성공: 200 `data: null` (쿠키·토큰 없음). 가입된(ACTIVE) 이메일이면 재설정 링크 메일을 한 번 보낸다. 탈퇴(INACTIVE)한 이메일도 200이지만 메일은 보내지 않는다. 같은 회원이 다시 요청하면 새 링크만 유효하다.
-- 비밀번호 없이 구글로 가입한 ACTIVE 회원(password_hash 없음)이면 재설정 링크 대신 「구글로 가입한 계정이에요」 안내 메일(로그인 화면 링크, 토큰 없음)을 보낸다. 응답 200, 60초 제한·503 처리는 같다 (USER-10.6).
+- 비밀번호 없이 구글로 가입한 ACTIVE 회원(password_hash 없음)이면 재설정 링크 대신 「구글로 가입한 계정이에요」 안내 메일(로그인 화면 링크, 토큰 없음)을 보낸다. 응답 200, 60초 제한·503 처리는 같다. 안내 메일은 연결된 쪽(구글·네이버) 이름으로 간다 (USER-10.6·10.15).
 - 에러: 이메일이 없거나 형식 오류·101자 400 `INVALID_INPUT` 「이메일 형식이 올바르지 않아요」 (본문이 없거나 JSON이 깨지면 같은 코드에 공통 문구) · 가입되지 않은 이메일 404 `EMAIL_NOT_REGISTERED` 「가입되지 않은 이메일이에요」. 검증 순서는 입력 400 → 가입 여부 404 → 반복 429 → 발급·발송.
   - 429 `TOO_MANY_REQUESTS` 「잠시 후 다시 요청해 주세요」: 같은 회원이 마지막 발급 뒤 60초 안에 다시 요청 (탈퇴 회원 포함, 메일 없음). 동시에 여러 번 와도 하나만 발급·발송한다.
   - 503 `MAIL_SEND_FAILED` 「메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요」: 메일 발송 실패. 그 요청의 토큰은 지워지므로 바로 다시 요청할 수 있다. 이전에 받은 링크가 있었다면 그것도 쓸 수 없다 (#531 리뷰).
@@ -476,13 +488,25 @@
   - 401 `INVALID_CREDENTIALS`: 그 이메일의 ACTIVE 회원이 없거나(탈퇴 포함) 비밀번호가 없거나 틀림. 틀려도 확인표는 그대로 다시 쓸 수 있다
   - 409 `GOOGLE_ACCOUNT_CONFLICT` 「이미 연결된 구글 계정이 있어요」: 그 회원에 구글이 이미 이어졌거나 그 구글 계정이 다른 회원에 이어져 있음. 동시에 두 번 보내 UNIQUE에 걸려도 같은 409 (하나만 200)
 
+### 네이버 잇기 `POST /api/auth/naver/link` (USER-10.14)
+
+세부·수용 기준은 `docs/requirements/USER.md` FR-USER-10. Access 없이 부른다. 네이버 로그인이 `PASSWORD_REQUIRED`로 준 확인표(`ticket`)를 쓴다.
+
+- 요청 `{ ticket, password }`. 이메일은 보내지 않고 확인표에 든 네이버 이메일의 회원을 비밀번호로 확인한다.
+- 성공 200 `data: { accessToken, member }` (로그인 응답과 같음) + Refresh 쿠키. 회원·회사·비밀번호는 그대로 두고 `member_oauth`에 네이버 연결만 한 행 더한다. 토큰은 커밋 뒤에 발급한다.
+- 에러 (순서대로 본다)
+  - 400 `INVALID_INPUT`: 비밀번호가 없거나 빈 문자열·공백뿐 (확인표가 틀려도 이 400이 먼저), 본문이 없거나 JSON이 깨짐
+  - 400 `INVALID_NAVER_TICKET` 「시간이 지났어요. 네이버 로그인을 다시 해 주세요」: 확인표가 없거나 만료·변조·용도가 다름
+  - 401 `INVALID_CREDENTIALS`: 그 이메일의 ACTIVE 회원이 없거나(탈퇴 포함) 비밀번호가 없거나 틀림. 틀려도 확인표는 그대로 다시 쓸 수 있다
+  - 409 `NAVER_ACCOUNT_CONFLICT` 「이미 연결된 네이버 계정이 있어요」: 그 회원에 네이버가 이미 이어졌거나 그 네이버 계정이 다른 회원에 이어져 있음. 동시에 두 번 보내 UNIQUE에 걸려도 같은 409 (하나만 200)
+
 ### 내 정보·비밀번호·탈퇴 `GET·PATCH·DELETE /api/members/me` · `PATCH /api/members/me/password` (USER-05, D-62)
 
 세부·수용 기준은 `docs/requirements/USER.md` FR-USER-05. 모두 Access 필요. Access는 유효해도 탈퇴(INACTIVE)한 회원이면 다섯 API 모두 401 `UNAUTHORIZED`.
 
 | 요청 | 본문 | 성공 |
 |---|---|---|
-| `GET /api/members/me` | - | 200 `data`: 로그인 `member`의 키에 `hasPassword`(boolean, 비밀번호가 있으면 true)를 더한 `{ id, name, email, role, companyId, companyName, admin, hasPassword }`. 로그인·가입·재발급·이름 수정 응답에는 `hasPassword`가 없다 (USER-10.5) |
+| `GET /api/members/me` | - | 200 `data`: 로그인 `member`의 키에 `hasPassword`(boolean, 비밀번호가 있으면 true)를 더한 `{ id, name, email, role, companyId, companyName, admin, hasPassword, memberType }`. `memberType`은 `"PERSONAL"`(개인) 또는 `"COMPANY"`(기업, 기존 회원 기본값). 예: `"hasPassword": true, "memberType": "COMPANY"`. 로그인·가입·재발급·이름 수정 응답에는 `hasPassword`·`memberType`이 없다 (USER-10.5, USER-07.1) |
 | `PATCH /api/members/me` | `{ name }` (이름만 바꾼다. 1~50자, 앞뒤 공백 제거. `admin`을 넣어도 무시한다) | 200 `data`: 위와 같은 모양 (바뀐 이름) |
 | `PATCH /api/members/me/password` | `{ currentPassword, newPassword }` | 200 `data: null` + 새 Refresh 쿠키 (다른 기기의 Refresh는 모두 지워진다) |
 | `DELETE /api/members/me` | `{ password }`, 비밀번호 없는 회원(구글 가입)은 `{ email }` (Axios `http.delete(url, { data })`) | 200 `data: { rejoinableOn: "2027-01-02" }` + Refresh 쿠키 지우기 (Max-Age 0). `rejoinableOn`은 시각 없는 `yyyy-MM-dd`이고 탈퇴한 날짜(KST) + 30일이다 |
@@ -493,6 +517,7 @@
   - 400 `INVALID_CURRENT_PASSWORD` 「현재 비밀번호가 맞지 않아요」: 비밀번호 변경의 현재 비밀번호, 탈퇴 비밀번호가 틀리거나 빌 때
   - 400 `INVALID_INPUT`: 이름 「이름은 1~50자로 입력해 주세요」 · 새 비밀번호 규칙 「비밀번호는 8~64자, 영문과 숫자를 포함해야 해요」 · 현재와 같음 「현재 비밀번호와 다른 비밀번호를 입력해 주세요」. 비밀번호 400은 새 규칙 → 현재 비밀번호 → 같음 순서의 첫 하나
   - 400 `EMAIL_MISMATCH` 「가입한 이메일과 달라요」: 비밀번호 없는 회원의 탈퇴에서 `email`이 가입 이메일과 다르거나 비었거나 형식이 틀리거나 본문이 없을 때 (앞뒤 공백·대소문자는 무시, USER-10.5)
+  - 409 `OWNER_HAS_MEMBERS` 「구성원이 있는 대표는 탈퇴할 수 없어요」: 탈퇴에서 대표(OWNER)인데 같은 회사에 다른 ACTIVE 회원이 있을 때 (비밀번호·이메일 확인 뒤에 봄, USER-07.5)
   - 비밀번호 없는 회원의 비밀번호 변경은 새 비밀번호 규칙 검사 뒤 400 `INVALID_CURRENT_PASSWORD`이고 비밀번호는 NULL 그대로다. 비밀번호 있는 회원이 `email`만 보내 탈퇴하면 `INVALID_CURRENT_PASSWORD`
   - 401 `UNAUTHORIZED`: Access 없음·만료, 탈퇴한 회원
 - 탈퇴하면 회원 상태만 INACTIVE가 된다. 같은 이메일로 로그인 401, 탈퇴한 날짜(KST)부터 30일 동안 다시 가입 409. 30일이 지나면 매일 0시(KST)와 서버를 켤 때 실제로 지워지고, 그 뒤에는 같은 이메일로 다시 가입할 수 있다. 구글 연결 행도 이때 같이 지운다 (USER-10.3). 프론트는 탈퇴 성공 뒤 로그아웃 상태로 홈에 간다.
@@ -556,6 +581,17 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
   - 401 `UNAUTHORIZED`: Access 없음·만료, 탈퇴한 회원
   - 403 `FORBIDDEN` 「대표만 수정할 수 있어요」: 구성원의 PUT (값이 틀리거나 본문이 없어도 403. JSON 깨짐·형식 오류는 누구든 400)
   - 400 `INVALID_INPUT`: 키워드·분류 길이·개수 초과 (칸마다 문구 6개, 예: 「관심 키워드는 한 개에 50자까지 넣을 수 있어요」·「관심 분류는 20개까지 넣을 수 있어요」, USER.md 정한 것 14번) · 같은 키워드가 관심과 제외에 둘 다 「같은 키워드를 관심과 제외에 둘 다 넣을 수 없어요」 · 예산 음수 「예산은 0원 이상으로 넣어 주세요」 · `budgetMin` > `budgetMax` 「예산 하한이 상한보다 클 수 없어요」 · 대표가 본문 없이 PUT · 저장 중 DB 중복 충돌 「같은 키워드가 들어 있어요」
+
+### 초대 코드 `GET·POST /api/companies/me/invite-code` (USER-07.2)
+
+응답 `data`: `{ "inviteCode": "ABCD2345" }`. 코드는 영문 대문자+숫자 8자(0·O·1·I 제외).
+- `GET`: 저장된 코드를 준다. 없으면 처음 GET 때 만들어 저장하고 준다. 두 번 불러도 같은 코드.
+- `POST`: 새 코드로 바꾸고(재발급) 새 코드를 준다. 옛 코드는 더 쓸 수 없다.
+- 기업 대표(`OWNER`이면서 회원 종류 `COMPANY`)만 쓸 수 있다.
+- 에러:
+  - 401 `UNAUTHORIZED`: Access 없음·만료, 탈퇴한 회원
+  - 403 `FORBIDDEN` 「기업 대표만 초대 코드를 볼 수 있어요」: 구성원·개인 회원 (코드는 만들어지지 않는다)
+  - 500 `INTERNAL_ERROR`: 뽑은 코드가 다른 회사 코드와 5번 연속 겹침 (저장된 값은 그대로)
 
 ### 맞춤 목록 `GET /api/bids/recommended?sort=&page=&size=` (MATCH-01)
 

@@ -9,4 +9,5 @@ public record MemberMeInfo(
     long companyId,
     String companyName,
     boolean admin,
-    boolean hasPassword) {}
+    boolean hasPassword,
+    String memberType) {}

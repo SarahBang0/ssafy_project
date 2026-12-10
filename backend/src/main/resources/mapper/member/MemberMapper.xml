@@ -30,6 +30,10 @@
     SELECT email FROM member WHERE id = #{id} AND status = 'ACTIVE'
   </select>
 
+  <select id="findActiveMemberTypeById" resultType="string">
+    SELECT member_type FROM member WHERE id = #{id} AND status = 'ACTIVE'
+  </select>
+
   <update id="updatePasswordHash">
     UPDATE member SET password_hash = #{passwordHash} WHERE id = #{id} AND status = 'ACTIVE'
   </update>
@@ -37,6 +41,13 @@
   <update id="updateStatusInactive">
     UPDATE member SET status = 'INACTIVE', withdrawn_on = #{withdrawnOn} WHERE id = #{id} AND status = 'ACTIVE'
   </update>
+
+  <select id="existsOtherActiveMemberOfOwner" resultType="boolean">
+    SELECT EXISTS (
+      SELECT 1 FROM member me
+      JOIN member o ON o.company_id = me.company_id AND o.role = 'MEMBER' AND o.status = 'ACTIVE'
+      WHERE me.id = #{id} AND me.role = 'OWNER')
+  </select>
 
   <sql id="purgeable">
     status = 'INACTIVE' AND withdrawn_on &lt;= #{withdrawnUntil} AND email LIKE '%@%'
@@ -97,5 +108,21 @@
   <insert id="insertMember" useGeneratedKeys="true" keyProperty="generated.id" keyColumn="id">
     INSERT INTO member (company_id, email, password_hash, name, role, status)
     VALUES (#{companyId}, #{email}, #{passwordHash,jdbcType=VARCHAR}, #{name}, 'OWNER', 'ACTIVE')
+  </insert>
+
+  <select id="findCompanyIdByInviteCode" resultType="java.lang.Long">
+    SELECT c.id FROM company c
+    WHERE c.invite_code = #{code}
+      AND EXISTS (SELECT 1 FROM member m
+                  WHERE m.company_id = c.id AND m.role = 'OWNER' AND m.status = 'ACTIVE')
+  </select>
+
+  <select id="findCompanyName" resultType="java.lang.String">
+    SELECT name FROM company WHERE id = #{companyId}
+  </select>
+
+  <insert id="insertMemberWithRole" useGeneratedKeys="true" keyProperty="generated.id" keyColumn="id">
+    INSERT INTO member (company_id, email, password_hash, name, role, member_type, status)
+    VALUES (#{companyId}, #{email}, #{passwordHash,jdbcType=VARCHAR}, #{name}, #{role}, #{memberType}, 'ACTIVE')
   </insert>
 </mapper>

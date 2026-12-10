@@ -101,7 +101,7 @@ describe('RecommendedBidsTab 빈 목록 안내 (FR-MATCH-01.15)', () => {
 
     expect(getConditions).toHaveBeenCalledTimes(1)
     expect(wrapper.text()).toContain('조건을 저장하면 맞춤 공고가 보입니다')
-    expect(wrapper.find('.v-pagination').exists()).toBe(false)
+    expect(wrapper.find('.list-pagination').exists()).toBe(false)
   })
 
   it.each([
