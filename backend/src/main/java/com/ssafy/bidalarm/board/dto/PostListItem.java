@@ -8,5 +8,6 @@ public record PostListItem(
     String category,
     String title,
     PostAuthor author,
+    PostListBid bid,
     LocalDateTime createdAt,
     long commentCount) {}

@@ -58,6 +58,7 @@ public class PostController {
        "data": {
          "items": [{"postId": 7, "category": "QUESTION", "title": "지역 제한 공고 질문",
                     "author": {"companyId": 3, "companyName": "우리정보", "withdrawn": false},
+                    "bid": {"bidNoticeNo": "R26BK01736987", "title": "공고 제목", "status": "ACTIVE"},
                     "createdAt": "2026-12-03T10:00:00+09:00", "commentCount": 0}],
          "page": 1, "size": 20, "totalCount": 1},
        "error": null}

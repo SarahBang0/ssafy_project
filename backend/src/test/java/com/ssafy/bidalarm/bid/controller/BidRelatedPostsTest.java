@@ -150,7 +150,7 @@ class BidRelatedPostsTest {
         .containsExactlyInAnyOrderElementsOf(keys(listItem));
     assertThat(keys(data.path("items").path(0)))
         .containsExactlyInAnyOrder(
-            "postId", "category", "title", "author", "createdAt", "commentCount");
+            "postId", "category", "title", "author", "createdAt", "commentCount", "bid");
   }
 
   // 2

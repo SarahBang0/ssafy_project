@@ -2,6 +2,7 @@ package com.ssafy.bidalarm.board.service;
 
 import com.ssafy.bidalarm.bid.service.BlankText;
 import com.ssafy.bidalarm.board.dto.PostAuthor;
+import com.ssafy.bidalarm.board.dto.PostListBid;
 import com.ssafy.bidalarm.board.dto.PostListItem;
 import com.ssafy.bidalarm.board.dto.PostListRequest;
 import com.ssafy.bidalarm.board.dto.PostListResponse;
@@ -54,6 +55,9 @@ public class PostListService {
                         r.category(),
                         r.title(),
                         PostAuthor.of(r.memberStatus(), r.companyId(), r.companyName()),
+                        r.bidNoticeNo() == null
+                            ? null
+                            : new PostListBid(r.bidNoticeNo(), r.bidTitle(), r.bidStatus()),
                         r.createdAt(),
                         r.commentCount()))
             .toList();
