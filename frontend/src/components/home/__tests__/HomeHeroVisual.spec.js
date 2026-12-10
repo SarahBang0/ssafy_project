@@ -206,6 +206,24 @@ describe('FR-BID-01.26 3D를 못 쓰면 지금 화면', () => {
     expect(wrapper.find('canvas').exists()).toBe(false)
   })
 
+  // BUG-1305: 3D를 불러오는 동안 poster가 멈춘 그림으로 보이지 않게 숨쉰다. 960 미만 · 동작 줄이기 poster(D-98)는 그대로 멈춘 그림
+  it('[BUG-1305] 3D를 불러오는 동안 poster는 숨쉬기 클래스가 있다', async () => {
+    setMedia({ wide: true })
+    setWebGL(true)
+    scene.start.mockReturnValue(new Promise(() => {}))
+    const wrapper = mount(HomeHeroVisual)
+    await vi.waitFor(() => expect(scene.start).toHaveBeenCalled())
+    await flushPromises()
+    expect(wrapper.find('img').classes()).toContain('hero-visual__media--breathe')
+  })
+
+  it('[BUG-1305] 960px 미만 · 동작 줄이기 poster는 숨쉬지 않는다 (D-98)', () => {
+    setMedia({ wide: false })
+    expect(mount(HomeHeroVisual).find('img').classes()).not.toContain('hero-visual__media--breathe')
+    setMedia({ wide: true, reduce: true })
+    expect(mount(HomeHeroVisual).find('img').classes()).not.toContain('hero-visual__media--breathe')
+  })
+
   it('[2] 불러오기가 실패하면 poster에서 01.25 영상으로', async () => {
     setMedia({ wide: true })
     setWebGL(true)

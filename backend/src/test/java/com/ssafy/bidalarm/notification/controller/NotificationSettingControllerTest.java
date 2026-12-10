@@ -50,14 +50,14 @@ class NotificationSettingControllerTest {
 
   // 1 (응답 모양)
   @Test
-  void 설정을_부르면_200과_data_items_6개_type_enabled를_돌려준다() throws Exception {
+  void 설정을_부르면_200과_data_items_7개_type_enabled를_돌려준다() throws Exception {
     // Given 로그인한 회원
     // When / Then
     mockMvc
         .perform(get("/api/notifications/settings").header("Authorization", bearer()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.success").value(true))
-        .andExpect(jsonPath("$.data.items.length()").value(6))
+        .andExpect(jsonPath("$.data.items.length()").value(7))
         .andExpect(jsonPath("$.data.items[0].type").value("PRE_SPEC_BID_OPENED"))
         .andExpect(jsonPath("$.data.items[0].enabled").value(true));
   }

@@ -8,6 +8,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.ssafy.bidalarm.notification.service.AgencyNewBidNotifier;
 import com.ssafy.bidalarm.notification.service.MatchNewBidNotifier;
 import com.ssafy.bidalarm.notification.service.PreSpecBidOpenedNotifier;
 import com.ssafy.bidalarm.notification.service.WatchChangeNotifier;
@@ -31,6 +32,7 @@ class NotificationSchedulerTest {
   private WatchDeadlineNotifier deadline;
   private WatchChangeNotifier change;
   private MatchNewBidNotifier match;
+  private AgencyNewBidNotifier agency;
   private NotificationScheduler scheduler;
 
   @BeforeEach
@@ -39,7 +41,8 @@ class NotificationSchedulerTest {
     deadline = mock(WatchDeadlineNotifier.class);
     change = mock(WatchChangeNotifier.class);
     match = mock(MatchNewBidNotifier.class);
-    scheduler = new NotificationScheduler(opened, deadline, change, match);
+    agency = mock(AgencyNewBidNotifier.class);
+    scheduler = new NotificationScheduler(opened, deadline, change, match, agency);
   }
 
   private List<String> infoLines(CapturedOutput output) {
@@ -155,5 +158,71 @@ class NotificationSchedulerTest {
         .contains("마감 실패")
         .contains("변경·취소 3")
         .contains("맞춤 4");
+  }
+
+  // 03.8-1
+  @Test
+  void 다섯_알림이_모두_정상이면_맞춤_다음에_기관을_부르고_끝_로그에_기관_건수가_있다(CapturedOutput output) {
+    // Given
+    when(opened.run()).thenReturn(1);
+    when(deadline.run()).thenReturn(2);
+    when(change.run()).thenReturn(3);
+    when(match.run()).thenReturn(4);
+    when(agency.run()).thenReturn(5);
+
+    // When
+    scheduler.run();
+
+    // Then
+    InOrder order = inOrder(opened, deadline, change, match, agency);
+    order.verify(opened, times(1)).run();
+    order.verify(deadline, times(1)).run();
+    order.verify(change, times(1)).run();
+    order.verify(match, times(1)).run();
+    order.verify(agency, times(1)).run();
+    List<String> lines = infoLines(output);
+    assertThat(lines).hasSize(1);
+    assertThat(lines.get(0)).contains("맞춤 4").contains("기관 5");
+  }
+
+  // 03.8-2
+  @Test
+  void 기관_알림이_예외여도_앞_네_단계는_끝나고_WARN_한_줄과_끝_로그에_기관_실패가_남는다(CapturedOutput output) {
+    // Given
+    when(opened.run()).thenReturn(1);
+    when(deadline.run()).thenReturn(2);
+    when(change.run()).thenReturn(3);
+    when(match.run()).thenReturn(4);
+    when(agency.run()).thenThrow(new RuntimeException("기관 오류"));
+
+    // When
+    assertThatCode(scheduler::run).doesNotThrowAnyException();
+
+    // Then
+    verify(opened, times(1)).run();
+    verify(deadline, times(1)).run();
+    verify(change, times(1)).run();
+    verify(match, times(1)).run();
+    long warnLines =
+        Arrays.stream(output.getAll().split("\\R"))
+            .filter(line -> line.contains("WARN") && line.contains("기관 오류"))
+            .count();
+    assertThat(warnLines).isEqualTo(1);
+    List<String> lines = infoLines(output);
+    assertThat(lines).hasSize(1);
+    assertThat(lines.get(0)).contains("맞춤 4").contains("기관 실패");
+  }
+
+  // 03.8-3
+  @Test
+  void 맞춤_알림이_예외여도_기관_알림은_그래도_돈다() {
+    // Given
+    when(match.run()).thenThrow(new RuntimeException("맞춤 오류"));
+
+    // When
+    assertThatCode(scheduler::run).doesNotThrowAnyException();
+
+    // Then
+    verify(agency, times(1)).run();
   }
 }
