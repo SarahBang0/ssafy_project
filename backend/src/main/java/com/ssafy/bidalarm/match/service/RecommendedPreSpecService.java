@@ -48,12 +48,13 @@ public class RecommendedPreSpecService {
       watched = new HashSet<>(watchMapper.findWatchedPreSpecNos(member.companyId(), nos));
     }
     Set<String> watchedNos = watched;
+    List<String> keywordTexts = KeywordWords.toKeywordTexts(conditions.includeKeywords());
     return new RecommendedPreSpecResponse(
         result.items().stream()
             .map(
                 p ->
                     RecommendedPreSpecSummary.from(
-                        p, watchedNos.contains(p.getPreSpecNo()), List.of()))
+                        p, watchedNos.contains(p.getPreSpecNo()), keywordTexts))
             .toList(),
         page,
         size,

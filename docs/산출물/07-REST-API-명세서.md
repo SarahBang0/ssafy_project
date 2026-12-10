@@ -532,9 +532,9 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 ### 맞춤 사전규격 `GET /api/pre-specs/recommended?page=&size=` (MATCH-01)
 
 ```json
-{ "items": [PreSpecSummary], "page": 1, "size": 20, "totalCount": 0, "collectedAt": "2026-12-03T10:00:00+09:00" }
+{ "items": [PreSpecSummary + matchedKeywords], "page": 1, "size": 20, "totalCount": 0, "collectedAt": "2026-12-03T10:00:00+09:00" }
 ```
-- 회사 조건(제외 키워드·예산)으로 거르고, 관심 키워드를 저장했으면 하나라도 맞는 것만 나온다 (D-74). 관심 키워드 점수 높은 순 → 등록일 최신 순. 점수는 내려주지 않는다. 본공고가 나온 것·의견 마감이 지난 것은 나오지 않는다.
+- 회사 조건(제외 키워드·예산)으로 거르고, 관심 키워드를 저장했으면 하나라도 맞는 것만 나온다 (D-74). 관심 키워드 점수 높은 순 → 등록일 최신 순. `score`는 없다. 대신 각 `items[]`에 `matchedKeywords`(맞은 관심 키워드, 저장한 글자 그대로·저장 순서, 맞은 것이 없어도 키는 늘 있고 `[]`)가 있다. 예: `"watched": false, "matchedKeywords": ["콘텐츠"]` (FR-MATCH-02.4). 본공고가 나온 것·의견 마감이 지난 것은 나오지 않는다.
 - `collectedAt`은 마지막 사전규격 수집 시각. 조건이 모두 비었으면 200 + `items: []`·`totalCount: 0`.
 - 대시보드 「곧 나올 사전규격」은 `size=3`, 「전체 보기」는 같은 API로 쪽을 넘긴다.
 - 로그인 필수 (Access 없음 401). 규칙은 `docs/requirements/MATCH.md` FR-MATCH-01.6~01.8·01.20.

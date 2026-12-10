@@ -1,6 +1,7 @@
 package com.ssafy.bidalarm.match.dto;
 
 import com.ssafy.bidalarm.match.domain.ScoredPreSpec;
+import com.ssafy.bidalarm.match.service.KeywordWords;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -28,6 +29,6 @@ public record RecommendedPreSpecSummary(
         p.getRegisteredAt(),
         p.getSpecDocUrl(),
         watched,
-        List.of());
+        KeywordWords.matchedKeywords(p.getMatchFlags(), includeKeywords));
   }
 }
