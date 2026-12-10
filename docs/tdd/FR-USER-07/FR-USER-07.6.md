@@ -1,6 +1,6 @@
 # FR-USER-07.6 구글 가입 세 갈래
 
-이슈 #1298 · PR (미정) · 수용 기준 [USER.md 「FR-USER-07.6」](../../requirements/USER.md) · 커밋 Red 280bc3fd / Green 55b6f0e3
+이슈 #1298 · PR #1370 · 수용 기준 [USER.md 「FR-USER-07.6」](../../requirements/USER.md) · 커밋 Red 280bc3fd / Green 55b6f0e3
 
 ## 빈틈 질문
 
