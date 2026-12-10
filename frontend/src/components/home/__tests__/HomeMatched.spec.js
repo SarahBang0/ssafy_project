@@ -103,10 +103,38 @@ describe('HomeMatched (FR-BID-01.18)', () => {
     expect(w.find('.home-matched__list').exists()).toBe(false)
   })
 
-  it('시안의 「이번 주 마감」 칸 · 키워드 탭은 셀 API가 없어 없다', () => {
+  // FR-BID-01.24: 「이번 주 마감」은 값이 있을 때만 생긴다 (아래 describe). 값을 넘기지 않으면 지금처럼 없다
+  it('이번 주 마감 값을 받지 않으면 그 칸이 없고, 키워드 탭은 셀 API가 없어 없다', () => {
     const w = mountMatched({ items: [bid(1)], totalCount: 1, todayCount: 1, board: [] })
 
     expect(w.text()).not.toContain('이번 주 마감')
     expect(w.find('[role="tablist"]').exists()).toBe(false)
+  })
+})
+
+// FR-BID-01.24 2구역 요약에 「이번 주 마감 n」 (맞춤 응답 closingThisWeekCount, FR-BID-01.23)
+describe('HomeMatched 이번 주 마감 (FR-BID-01.24)', () => {
+  it('값을 받으면 「우리 회사 맞춤」 다음 칸에 「이번 주 마감 n건」이다', () => {
+    const w = mountMatched({
+      items: [bid(1)],
+      totalCount: 23,
+      closingThisWeekCount: 4,
+      todayCount: 128,
+      board: [{}, {}],
+    })
+
+    expect(w.findAll('.home-matched__stat').map((s) => s.text())).toEqual([
+      '오늘 새 공고128건',
+      '우리 회사 맞춤23건',
+      '이번 주 마감4건',
+      '찜 진행 중2건',
+    ])
+    expect(w.find('[data-testid="home-stat-closing-week"]').text()).toContain('4건')
+  })
+
+  it('0이면 「0건」으로 보인다', () => {
+    const w = mountMatched({ items: [], totalCount: 0, closingThisWeekCount: 0 })
+
+    expect(w.find('[data-testid="home-stat-closing-week"]').text()).toBe('이번 주 마감0건')
   })
 })
