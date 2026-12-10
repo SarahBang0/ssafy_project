@@ -1,6 +1,6 @@
 # FR-NOTI-04.1 끈 종류 저장 테이블과 매퍼
 
-이슈 #1252 · PR (미정) (#1256 위에 쌓음) · 수용 기준 [NOTI.md 「FR-NOTI-04.1」](../../requirements/NOTI.md) · 커밋 Red (미정) / Green (미정)
+이슈 #1252 · PR (미정) (#1256 위에 쌓음) · 수용 기준 [NOTI.md 「FR-NOTI-04.1」](../../requirements/NOTI.md) · 커밋 Red ce044c21 / Green 283e5af8
 
 ## 빈틈 질문
 
@@ -28,4 +28,4 @@ H2, 회원은 SQL로 넣는다.
 
 ## 결과
 
-(미정)
+테스트 9개 추가, 전체 3,403 통과 · 리뷰 ✅ (반려 0) · 리팩터링 제안 없음 · 범위 밖 없음 · `ON DUPLICATE KEY UPDATE`가 H2 MySQL 모드에서 그대로 돎 (INSERT IGNORE는 CHECK·FK 위반을 숨겨서 안 씀)
