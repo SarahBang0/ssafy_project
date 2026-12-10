@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.ssafy.bidalarm.bid.dto.BidSummary;
 import com.ssafy.bidalarm.match.domain.ScoredBidNotice;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /** 맞춤 공고 카드 한 장 (BidSummary 10칸 + score). FR-MATCH-01.4 */
 public record RecommendedBidSummary(
@@ -17,7 +18,9 @@ public record RecommendedBidSummary(
     String noticeKind,
     @JsonProperty("isNegotiation") boolean isNegotiation,
     boolean watched,
-    int score) {
+    int score,
+    List<String> matchedKeywords,
+    String matchedCategory) {
 
   public static RecommendedBidSummary from(ScoredBidNotice n) {
     return new RecommendedBidSummary(
@@ -31,7 +34,13 @@ public record RecommendedBidSummary(
         n.getNoticeKind(),
         BidSummary.NEGOTIATION_CODE.equals(n.getAwardMethodCode()),
         false,
-        n.getScore());
+        n.getScore(),
+        List.of(),
+        null);
+  }
+
+  public static RecommendedBidSummary from(ScoredBidNotice n, List<String> includeKeywords) {
+    return from(n);
   }
 
   public RecommendedBidSummary withWatched(boolean watched) {
@@ -46,6 +55,8 @@ public record RecommendedBidSummary(
         noticeKind,
         isNegotiation,
         watched,
-        score);
+        score,
+        matchedKeywords,
+        matchedCategory);
   }
 }
