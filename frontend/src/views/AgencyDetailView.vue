@@ -138,6 +138,7 @@ const tabs = computed(() => [
         boilerplate
         type="heading, paragraph, paragraph"
         color="transparent"
+        class="ui-skeleton-delay"
       />
     </div>
 
