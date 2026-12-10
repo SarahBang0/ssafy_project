@@ -870,6 +870,16 @@ describe('BidSearchView 수요기관 코드 (BUG-1395)', () => {
     expect(lastCategoriesArgs()).toStrictEqual([])
   })
 
+  it('[C4] 주소에 agencyCode만 있고 agency가 없어도 패널 초기화로 agencyCode가 빠진다', async () => {
+    await mountAt('/bids?agencyCode=4610000')
+    expect(calls()[0].agencyCode).toBe('4610000')
+
+    await raise(SearchFilterPanel, 'apply', applyOf({ negotiation: false, includeClosed: false }))
+
+    expect(query()).toStrictEqual({})
+    expect(calls().at(-1)).toStrictEqual({ sort: 'latest', page: 1, size: 8 })
+  })
+
   it('[C4] 결과 「필터 초기화」를 누르면 agencyCode가 빠진다', async () => {
     await enter()
 
