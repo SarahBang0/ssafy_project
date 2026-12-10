@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import { isWebUrl } from '@/utils/urlText'
 
@@ -66,6 +66,11 @@ const files = computed(() => {
 })
 
 const showAll = ref(false)
+// 다른 공고로 바뀌면 다시 3개만
+watch(
+  () => props.bid.bidNoticeNo,
+  () => (showAll.value = false),
+)
 const hiddenCount = computed(() =>
   files.value.length > FILE_LIMIT ? files.value.length - FILE_LIMIT : 0,
 )

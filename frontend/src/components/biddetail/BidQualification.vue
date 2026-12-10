@@ -703,8 +703,10 @@ function pickTitle(row) {
     border-top: 1px dashed var(--border);
   }
 
+  /* 머리줄은 낭독기에 그대로 읽히므로 이 글자는 읽지 않게 대체 글자를 비운다 (지원 안 하는 브라우저는 윗줄) */
   .qualification__requirement::before {
     content: '공고 조건';
+    content: '공고 조건' / '';
     display: block;
     margin-bottom: 2px;
     color: var(--sub);

@@ -189,6 +189,14 @@ describe('BidDetailInfo 공고 정보 · 첨부 정리 (FR-BID-03.20)', () => {
     expect(names(wrapper)).toHaveLength(3)
   })
 
+  it('확장자가 없는 이름은 칩 없이 이름만이다', () => {
+    const wrapper = mountInfo({
+      attachments: [{ fileName: '제안요청서', url: 'https://www.g2b.go.kr/d' }],
+    })
+    expect(wrapper.find('.bid-detail-info__ext').exists()).toBe(false)
+    expect(names(wrapper)).toEqual(['제안요청서'])
+  })
+
   it('3개 이하면 「더 보기」가 없다', () => {
     const wrapper = mountInfo({ attachments: [ATT_1, ATT_2] })
     expect(wrapper.find('[data-testid="bid-files-more"]').exists()).toBe(false)

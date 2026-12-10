@@ -168,6 +168,33 @@ describe('FR-BID-03.20 변경 내역 정리', () => {
     expect(wrapper.find('[data-testid="bid-change-files"]').exists()).toBe(false)
   })
 
+  it('날짜 · 시간 변경이 여럿이면 받은 순서 그대로 앞에 둔다', async () => {
+    await mountChanges([
+      {
+        bidNoticeOrd: '002',
+        changedAt: '2026-12-03T10:00:00+09:00',
+        changes: [
+          { type: 'TITLE', oldValue: '가', newValue: '나' },
+          {
+            type: 'OPEN_AT',
+            oldValue: '2026-12-04T11:00:00+09:00',
+            newValue: '2026-12-06T11:00:00+09:00',
+          },
+          {
+            type: 'CLOSE_AT',
+            oldValue: '2026-12-03T18:00:00+09:00',
+            newValue: '2026-12-05T18:00:00+09:00',
+          },
+        ],
+      },
+    ])
+    expect(wrapper.findAll('.bid-changes__row strong').map((el) => el.text())).toEqual([
+      '개찰 일시',
+      '입찰 마감',
+      '공고명',
+    ])
+  })
+
   it('바뀐 뒤 값은 청록 강조 글자(bid-changes__new)로 따로 감싼다', async () => {
     await mountChanges([
       {
