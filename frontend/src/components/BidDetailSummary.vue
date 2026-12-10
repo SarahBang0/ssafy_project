@@ -10,7 +10,7 @@ import { formatAmount } from '@/utils/moneyText'
 // FR-BID-03.18: 시안 자리(둘째 줄 첫 칸)에 공고일(noticedAt, 서버 BID-03.17)을 더한다. 형식은 다른 날짜 칸과 같은
 // formatDateTime이고, null이거나 읽을 수 없으면 그 칸을 그리지 않는다(지금의 6칸 그대로).
 // 7칸이면 마지막 기준 시각이 줄에 혼자 남으므로 그 줄을 다 쓴다 (CSS :last-child).
-//   noticedAt은 서버 BID-03.17(#1194) 응답 그대로다 (+09:00, 12/10 로컬 서버로 확인).
+// 서버 BID-03.17(#1194) 응답으로 확인함 (+09:00, 12/10 로컬 서버).
 const props = defineProps({
   bid: { type: Object, required: true },
   // 현재 시각. 화면이 열 때 한 번 정해 내려보낸다 (BID.md FR-BID-03 정한 것 33번).
