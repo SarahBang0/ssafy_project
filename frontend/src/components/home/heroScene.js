@@ -57,6 +57,10 @@ const HOVER_PULL = 0.04 // 누르지 않고 가까이 오면 그쪽 껍질이 �
 const HOVER_REACH = 0.6 // 껍질 바깥 이만큼(r 비율) 안으로 오면 끌리기 시작한다
 const HOVER_SPRING = { hz: 3, zeta: 0.7 }
 const SHIFT_MAX = 0.1 // 마우스 쪽으로 몸이 옮겨 가는 거리(m). 뒤 빛은 이보다 적게 움직인다
+// 작은 찰떡 모드 (FR-BID-01.31, 로그인 후 홈 추천 카드): 찰떡 그림(hero-mochi-alpha.png 800×679)에서 찰떡이 차지하는 자리
+// (불투명 부분: 왼쪽 57 · 오른쪽 743 · 아래 597px)에 3D 찰떡을 맞추고, 쉬는 자세에서 천천히 숨쉬기만 한다
+const MINI_FIT = { left: 57 / 800, right: 743 / 800, bottom: 597 / 679 }
+const MINI_BREATH = { seconds: 3.6, amount: 0.018 } // 한 번 숨쉬는 초, 키가 늘고 주는 비율
 const HALO_FOLLOW = 0.35 // 선 · 빛 점이 찰떡 회전을 따라가는 비율 (깊이감: 찰떡보다 적게)
 const GLOW_SHIFT = 0.006 // 빛 덩어리가 마우스에 따라 움직이는 거리(칸 폭 비율) — 찰떡(약 0.015)보다 적게
 const ENV_SWAY = 0.35 // 반사 환경이 천천히 흔들리는 폭(라디안, 32초에 한 번)
@@ -154,11 +158,14 @@ function springStep(s, target, { hz, zeta }, dt) {
 // host: 캔버스를 넣을 칸(히어로 구역 전체), frame: 찰떡을 그릴 16:9 칸(poster · 영상과 같은 자리 · 크기),
 // area: 마우스를 듣는 히어로 영역, guard: 글 · 검색창 묶음(그 뒤의 빛 · 선 · 점을 옅게), isCancelled: 그사이 컴포넌트가 사라졌는지,
 // onLost: 그리는 중 WebGL 문맥을 잃었을 때(정리는 여기서 끝낸 뒤 부른다).
+// mini(FR-BID-01.31): 작은 찰떡 모드. frame은 찰떡 그림(PNG) 칸이고 찰떡을 그 자리 · 크기에 그린다. 뒤 빛 · 궤도 선 · 변신 움직임은 없고
+// 쉬는 자세에서 숨쉬기 · 잡아당기기만 한다. host는 잡아당긴 모양이 잘리지 않게 frame보다 조금 넓은 칸, area는 눌림을 받는 칸이다.
 export async function startHeroScene({
   host,
   frame = host,
   area,
   guard = null,
+  mini = false,
   isCancelled = () => false,
   onLost = () => {},
 }) {
@@ -304,7 +311,9 @@ export async function startHeroScene({
   )
   const action = mixer.clipAction(clip)
   action.play()
-  const anim = { weight: 1, speed: 1, toWeight: 1, toSpeed: 1, rate: ANIM_RESUME_RATE, resumeAt: 0 }
+  const anim = mini
+    ? { weight: 0, speed: 0, toWeight: 0, toSpeed: 0, rate: ANIM_RESUME_RATE, resumeAt: 0 }
+    : { weight: 1, speed: 1, toWeight: 1, toSpeed: 1, rate: ANIM_RESUME_RATE, resumeAt: 0 }
   let timelinePhase = null // 큐브에서 머묾 · 큐브 → 찰떡 천천히 (heroTimeline.js)
   const frames = readHeroFrames(model)
   // 모델 원점은 바닥 가운데. pivot: 마우스 쪽으로 돌리기 · 옮기기
@@ -356,10 +365,12 @@ export async function startHeroScene({
     uGuard: { value: new THREE.Vector4(-1e5, -1e5, -1e5, -1e5) },
     uGuardSoft: { value: 1 },
   }
-  const glow = createGlow(veil)
-  scene.add(glow.mesh)
-  const halo = createHalo(model, veil)
-  scene.add(halo.group)
+  const glow = mini ? null : createGlow(veil)
+  if (glow) scene.add(glow.mesh)
+  const halo = mini ? null : createHalo(model, veil)
+  if (halo) scene.add(halo.group)
+  // 작은 찰떡: 16:9 카메라 칸에서 찰떡 왼쪽 · 오른쪽 · 앞 아래 끝이 있는 자리(칸 폭 · 높이 비율)
+  const miniSpan = mini ? measureMochi(camera, mochiR, mochiH) : null
 
   host.appendChild(canvas)
 
@@ -375,6 +386,15 @@ export async function startHeroScene({
     const fw = frameBox.width || w
     const fh = frameBox.height || h
     renderer.setSize(w, h, false)
+    if (miniSpan) {
+      // 찰떡 그림의 찰떡 폭 · 아래 끝에 맞도록 16:9 카메라 칸을 정한다
+      const cw = ((MINI_FIT.right - MINI_FIT.left) * fw) / (miniSpan.right - miniSpan.left)
+      const ch = (cw * 9) / 16
+      const cl = frameBox.left + MINI_FIT.left * fw - miniSpan.left * cw
+      const ct = frameBox.top + MINI_FIT.bottom * fh - miniSpan.bottom * ch
+      camera.setViewOffset(cw, ch, hostBox.left - cl, hostBox.top - ct, w, h)
+      return
+    }
     camera.setViewOffset(fw, fh, hostBox.left - frameBox.left, hostBox.top - frameBox.top, w, h)
     renderer.getDrawingBufferSize(bufferSize)
     halo.resize((fh * bufferSize.y) / h, camera.fov)
@@ -527,7 +547,7 @@ export async function startHeroScene({
     releasing = true
     pullSpring = RELEASE_SPRING
     pullTarget.set(0, 0, 0)
-    anim.resumeAt = performance.now() + ANIM_RESUME_DELAY * 1000
+    if (!mini) anim.resumeAt = performance.now() + ANIM_RESUME_DELAY * 1000
   }
   zone.addEventListener('pointermove', onPointerMove)
   zone.addEventListener('pointerleave', onPointerLeave)
@@ -626,14 +646,21 @@ export async function startHeroScene({
 
     // 뒤 빛: 시간에 따라 흐르고 돌고 반짝이며, 마우스에는 찰떡보다 적게 따라온다
     const t = (now - startedAt) / 1000
-    halo.group.rotation.y = current.yaw * HALO_FOLLOW
-    halo.group.position.x = lean * SHIFT_MAX * HALO_FOLLOW
-    halo.update(t)
-    glow.update(
+    if (halo) {
+      halo.group.rotation.y = current.yaw * HALO_FOLLOW
+      halo.group.position.x = lean * SHIFT_MAX * HALO_FOLLOW
+      halo.update(t)
+    }
+    glow?.update(
       t,
       lean * GLOW_SHIFT * frame.clientWidth,
       (current.pitch / MAX_PITCH) * GLOW_SHIFT * 0.5 * frame.clientWidth,
     )
+    if (mini) {
+      // 숨쉬기: 바닥은 붙인 채 키가 조금 늘고 줄며, 그만큼 옆으로 조금 줄고 는다
+      const breath = Math.sin((t / MINI_BREATH.seconds) * Math.PI * 2) * MINI_BREATH.amount
+      pivot.scale.set(1 - breath / 2, 1 + breath, 1 - breath / 2)
+    }
     scene.environmentRotation.y = Math.sin((t / 32) * Math.PI * 2) * ENV_SWAY
     renderer.render(scene, camera)
   }
@@ -702,6 +729,16 @@ export async function startHeroScene({
   }
   updateLoop()
   return cleanup
+}
+
+// 작은 찰떡 모드: 쉬는 자세 찰떡의 왼쪽 · 오른쪽 끝(가운데 높이)과 앞 아래 끝이 16:9 카메라 칸의 어디에 오는지 (0~1, 위에서부터)
+function measureMochi(camera, r, h) {
+  camera.updateMatrixWorld(true)
+  const at = (x, y, z) => {
+    const p = new THREE.Vector3(x, y, z).project(camera)
+    return { u: (p.x + 1) / 2, v: (1 - p.y) / 2 }
+  }
+  return { left: at(-r, h * 0.3, 0).u, right: at(r, h * 0.3, 0).u, bottom: at(0, 0, r).v }
 }
 
 // 정해진 씨앗으로 같은 배치를 만드는 작은 난수 (mulberry32)
