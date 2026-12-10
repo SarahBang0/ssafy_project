@@ -1,5 +1,5 @@
 # FR-MATCH-02.2 맞춤 공고 응답에 `matchedKeywords` · `matchedCategory`
-이슈 #1231 · PR (미정) (02.1 위에 쌓음) · 수용 기준 [MATCH.md 「FR-MATCH-02.2」](../../requirements/MATCH.md) · 커밋 Red 286f92bd / Green fe7d4097 · 빠른 모드 (케이스 표 승인 뒤 끝까지 이어서)
+이슈 #1231 · PR #1248 (#1247 위에 쌓음) · 수용 기준 [MATCH.md 「FR-MATCH-02.2」](../../requirements/MATCH.md) · 커밋 Red 286f92bd / Green fe7d4097 · 빠른 모드 (케이스 표 승인 뒤 끝까지 이어서)
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-10)
 | 질문 | 대안 | 고른 것 | 이유 |

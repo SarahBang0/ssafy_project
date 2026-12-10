@@ -1,5 +1,5 @@
 # FR-MATCH-02.1 맞춤 공고 SQL: 키워드별 맞음 글자 · 맞은 분류
-이슈 #1230 · PR (미정) (#1236 위에 쌓음) · 수용 기준 [MATCH.md 「FR-MATCH-02.1」](../../requirements/MATCH.md) · 커밋 Red 743ddd62 / Green 35bff00d · 빠른 모드 (케이스 표 승인 뒤 끝까지 이어서)
+이슈 #1230 · PR #1247 · 수용 기준 [MATCH.md 「FR-MATCH-02.1」](../../requirements/MATCH.md) · 커밋 Red 743ddd62 / Green 35bff00d · 빠른 모드 (케이스 표 승인 뒤 끝까지 이어서)
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-10)
 | 질문 | 대안 | 고른 것 | 이유 |
