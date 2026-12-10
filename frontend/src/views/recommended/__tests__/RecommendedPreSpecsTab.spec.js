@@ -160,12 +160,13 @@ afterEach(async () => {
   await router.replace('/')
 })
 
+// FR-BID-02.25: 목록 한 쪽 8개로 고정해 요청에 size=8이 붙는다 (12/09 예진 지시 13-2)
 describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
   describe('불러오기', () => {
     it('[1] ?sort=price&page=abc는 { page: 1 }로 한 번 부르고(sort 무시) 주소는 그대로다', async () => {
       await mountAt('/recommended/pre-specs?sort=price&page=abc')
 
-      expect(calls()).toEqual([{ page: 1 }])
+      expect(calls()).toEqual([{ page: 1, size: 8 }])
       expect(getRecommendedBids).not.toHaveBeenCalled()
       expect(url()).toBe('/recommended/pre-specs?sort=price&page=abc')
     })
@@ -178,7 +179,11 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
       router.back()
       await settleAt('/recommended/pre-specs')
 
-      expect(calls()).toEqual([{ page: 1 }, { page: 3 }, { page: 1 }])
+      expect(calls()).toEqual([
+        { page: 1, size: 8 },
+        { page: 3, size: 8 },
+        { page: 1, size: 8 },
+      ])
     })
 
     it('[1] 공고 탭으로 떠나면 사전규격을 다시 부르지 않는다', async () => {
@@ -189,7 +194,7 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
       await router.push('/recommended?page=2')
       await settleAt('/recommended?page=2')
 
-      expect(calls()).toEqual([{ page: 2 }])
+      expect(calls()).toEqual([{ page: 2, size: 8 }])
     })
   })
 
@@ -372,7 +377,10 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
       await pageButton(2).trigger('click')
       await settleAt('/recommended/pre-specs?page=2')
 
-      expect(calls()).toEqual([{ page: 1 }, { page: 2 }])
+      expect(calls()).toEqual([
+        { page: 1, size: 8 },
+        { page: 2, size: 8 },
+      ])
     })
 
     it('[8] 총 쪽수가 1이면 쪽 줄이 없다', async () => {

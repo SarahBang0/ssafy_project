@@ -180,13 +180,14 @@ const buttonByText = (text) => wrapper.findAll('button').find((b) => b.text() ==
 const pageButton = (n) =>
   wrapper.findAll('.v-pagination button').find((b) => b.text() === String(n))
 
+// FR-BID-02.25: 목록 한 쪽 8개로 고정해 요청에 size=8이 붙는다 (12/09 예진 지시 13-2)
 describe('WatchListView (FR-WATCH-03.7)', () => {
   describe('진입·머리말', () => {
     it('[1] /watches에 들어오면 getWatches를 쪽 1·마감순으로 한 번 부른다', async () => {
       await mountAt('/watches')
 
       expect(getWatches).toHaveBeenCalledTimes(1)
-      expect(getWatches).toHaveBeenCalledWith({ page: 1, sort: 'closeAt' })
+      expect(getWatches).toHaveBeenCalledWith({ page: 1, size: 8, sort: 'closeAt' })
     })
 
     it('[1] 제목 「찜한 공고」 옆에 건수 「3」이 보인다', async () => {
@@ -273,8 +274,8 @@ describe('WatchListView (FR-WATCH-03.7)', () => {
       await settle()
 
       expect(calls()).toEqual([
-        { page: 2, sort: 'closeAt' },
-        { page: 2, sort: 'closeAt' },
+        { page: 2, size: 8, sort: 'closeAt' },
+        { page: 2, size: 8, sort: 'closeAt' },
       ])
     })
   })
@@ -337,8 +338,8 @@ describe('WatchListView (FR-WATCH-03.7)', () => {
       await settle()
 
       expect(calls()).toEqual([
-        { page: 1, sort: 'closeAt' },
-        { page: 2, sort: 'closeAt' },
+        { page: 1, size: 8, sort: 'closeAt' },
+        { page: 2, size: 8, sort: 'closeAt' },
       ])
     })
 
@@ -357,7 +358,7 @@ describe('WatchListView (FR-WATCH-03.7)', () => {
     ])('[9] page=%s이면 1쪽으로 부른다', async (_value, path) => {
       await mountAt(path)
 
-      expect(calls()).toEqual([{ page: 1, sort: 'closeAt' }])
+      expect(calls()).toEqual([{ page: 1, size: 8, sort: 'closeAt' }])
     })
 
     it.each([
@@ -375,7 +376,7 @@ describe('WatchListView (FR-WATCH-03.7)', () => {
     it('[10] /watches?page=3으로 들어오면 3쪽을 부른다', async () => {
       await mountAt('/watches?page=3')
 
-      expect(calls()).toEqual([{ page: 3, sort: 'closeAt' }])
+      expect(calls()).toEqual([{ page: 3, size: 8, sort: 'closeAt' }])
     })
 
     it('[10] 2쪽으로 옮겼다가 뒤로 가면 주소가 ?page=3으로 돌아오고 3쪽을 다시 부른다', async () => {
@@ -389,9 +390,9 @@ describe('WatchListView (FR-WATCH-03.7)', () => {
 
       expect(url()).toBe('/watches?page=3')
       expect(calls()).toEqual([
-        { page: 3, sort: 'closeAt' },
-        { page: 2, sort: 'closeAt' },
-        { page: 3, sort: 'closeAt' },
+        { page: 3, size: 8, sort: 'closeAt' },
+        { page: 2, size: 8, sort: 'closeAt' },
+        { page: 3, size: 8, sort: 'closeAt' },
       ])
     })
 
@@ -409,8 +410,8 @@ describe('WatchListView (FR-WATCH-03.7)', () => {
       await answer(0, body({ items: [], page: 5, size: 20, totalCount: 25 }))
 
       expect(calls()).toEqual([
-        { page: 5, sort: 'closeAt' },
-        { page: 2, sort: 'closeAt' },
+        { page: 5, size: 8, sort: 'closeAt' },
+        { page: 2, size: 8, sort: 'closeAt' },
       ])
     })
 
@@ -453,8 +454,8 @@ describe('WatchListView (FR-WATCH-03.7)', () => {
       await settle()
 
       expect(calls()).toEqual([
-        { page: 1, sort: 'closeAt' },
-        { page: 1, sort: 'closeAt' },
+        { page: 1, size: 8, sort: 'closeAt' },
+        { page: 1, size: 8, sort: 'closeAt' },
       ])
     })
 

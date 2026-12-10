@@ -200,7 +200,8 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
   grid-template-columns: calc(var(--row-left) + 8px) minmax(0, 1fr) auto auto;
   gap: 16px;
   align-items: center;
-  padding: 18px 8px;
+  /* 찜한 공고 화면은 한 쪽 8줄을 위해 조금 낮춘다 (FR-BID-02.25, --watch-row-pad-y). 입찰 현황 요약은 그대로 18 */
+  padding: var(--watch-row-pad-y, 18px) 8px;
   border-bottom: 1px solid var(--line);
 }
 
