@@ -1,6 +1,6 @@
 # FR-USER-07.3 가입 세 갈래 규칙 검사
 
-이슈 #1295 · PR (미정) (07.2 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-07.3」](../../requirements/USER.md) · 커밋 Red 3d69f61f / Green 84755285
+이슈 #1295 · PR #1336 (07.2 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-07.3」](../../requirements/USER.md) · 커밋 Red 3d69f61f / Green 84755285
 
 ## 빈틈 질문
 
