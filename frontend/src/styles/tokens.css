@@ -140,6 +140,8 @@
   --fs-hero: 68px;
   --fs-display: 38px;
   --fs-section: 19px;
+  /* 공고 상세 섹션 제목 18 Bold (FR-BID-03.20, 배포 검수 47) */
+  --fs-detail-section: 18px;
   --fs-menu: 17px;
   --fs-tab: 17px;
   --fs-card-title: 17px;
@@ -428,6 +430,7 @@
     --fs-hero: 56px;
     --fs-display: 32px;
     --fs-section: 16px;
+    --fs-detail-section: 16px;
     --fs-menu: 16px;
     --fs-tab: 14px;
     --fs-card-title: 14px;

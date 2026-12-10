@@ -201,6 +201,11 @@ function onMemoUnwatched() {
   padding-bottom: 120px;
 }
 
+/* FR-BID-03.20 2번(배포 검수 47): 상세 구역 제목은 18 Bold (자격 검사 · 변경 내역 · 관련 게시물) */
+.bid-detail :deep(.ui-section-head__title) {
+  font-size: var(--fs-detail-section);
+}
+
 @media (max-width: 599.98px) {
   .bid-detail {
     padding-bottom: 72px;
