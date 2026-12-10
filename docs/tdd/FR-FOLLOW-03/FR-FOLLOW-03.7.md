@@ -1,5 +1,5 @@
 # FR-FOLLOW-03.7 기관 새 공고 알림 만들기
-이슈 #1265 · PR (미정) (03.5·03.6 브랜치를 합친 위에 쌓음) · 수용 기준 [FOLLOW.md 「FR-FOLLOW-03.7」](../../requirements/FOLLOW.md) · 커밋 Red f9ecfec4 / Green 751a58f8 · 빠른 모드
+이슈 #1265 · PR #1320 (03.5·03.6 브랜치를 합친 위에 쌓음) · 수용 기준 [FOLLOW.md 「FR-FOLLOW-03.7」](../../requirements/FOLLOW.md) · 커밋 Red f9ecfec4 / Green 751a58f8 · 빠른 모드
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-10)
 지은 님이 FOLLOW-03 서버를 끝까지 돌린 뒤 PR 전에 한 번에 승인하기로 해서(12/10), 새로 물을 빈틈은 없었다. 빈틈은 /req에서 정한 것 8~13번으로 닫혔다.

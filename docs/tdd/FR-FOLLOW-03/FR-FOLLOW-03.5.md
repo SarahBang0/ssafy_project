@@ -1,5 +1,5 @@
 # FR-FOLLOW-03.5 내가 팔로우한 기관 목록
-이슈 #1263 · PR (미정) (03.4 위에 쌓음) · 수용 기준 [FOLLOW.md 「FR-FOLLOW-03.5」](../../requirements/FOLLOW.md) · 커밋 Red 08736def / Green ac1a52e5 · 빠른 모드
+이슈 #1263 · PR #1318 (03.4 위에 쌓음) · 수용 기준 [FOLLOW.md 「FR-FOLLOW-03.5」](../../requirements/FOLLOW.md) · 커밋 Red 08736def / Green ac1a52e5 · 빠른 모드
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-10)
 지은 님이 FOLLOW-03 서버를 끝까지 돌린 뒤 PR 전에 한 번에 승인하기로 해서(12/10), 새로 물을 빈틈은 없었다.

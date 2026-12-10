@@ -1,5 +1,5 @@
 # FR-FOLLOW-03.6 알림 종류 `AGENCY_NEW`
-이슈 #1264 · PR (미정) (NOTI-04.4 #1275가 머지돼 develop에서 시작) · 수용 기준 [FOLLOW.md 「FR-FOLLOW-03.6」](../../requirements/FOLLOW.md) · 커밋 Red 6aa7bb4f / Green 2df03dd7 · 빠른 모드
+이슈 #1264 · PR #1319 (NOTI-04.4 #1275가 머지돼 develop에서 시작) · 수용 기준 [FOLLOW.md 「FR-FOLLOW-03.6」](../../requirements/FOLLOW.md) · 커밋 Red 6aa7bb4f / Green 2df03dd7 · 빠른 모드
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-10)
 지은 님이 FOLLOW-03 서버를 끝까지 돌린 뒤 PR 전에 한 번에 승인하기로 해서(12/10), 새로 물을 빈틈은 없었다.
