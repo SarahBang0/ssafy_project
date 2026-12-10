@@ -54,6 +54,7 @@ async function mountAt(path) {
   await flushPromises()
 }
 
+// FR-BID-02.25: 목록 한 쪽 8개로 고정해 요청에 size=8이 붙는다 (12/09 예진 지시 13-2)
 describe('FR-BOARD-02.4 게시판 목록 화면', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] })
@@ -76,7 +77,7 @@ describe('FR-BOARD-02.4 게시판 목록 화면', () => {
     await mountAt(path)
 
     expect(get).toHaveBeenCalledTimes(1)
-    expect(get).toHaveBeenCalledWith('/posts', { params: { page: expected } })
+    expect(get).toHaveBeenCalledWith('/posts', { params: { page: expected, size: 8 } })
   })
 
   it('[3] 한 줄: 분류 배지 + 제목 / 회사명 · 상대 날짜(time datetime·title), 줄 전체가 글 링크다', async () => {
@@ -202,15 +203,15 @@ describe('FR-BOARD-02.5 분류·검색어', () => {
   it('[2][4][6] 요청에는 정리한 분류·검색어만 싣고, 틀린 분류·101자 검색어는 키를 빼며 주소는 고치지 않는다', async () => {
     await mountAt('/posts?category=QUESTION&keyword=%20%EA%B3%B5%EA%B3%A0%20&page=2')
     expect(get).toHaveBeenLastCalledWith('/posts', {
-      params: { page: 2, category: 'QUESTION', keyword: '공고' },
+      params: { page: 2, size: 8, category: 'QUESTION', keyword: '공고' },
     })
 
     const long = 'a'.repeat(101)
     await router.push(`/posts?category=FREE%20&keyword=${long}`)
     await flushPromises()
     const params = get.mock.lastCall[1].params
-    expect(params).toEqual({ page: 1 })
-    expect(Object.keys(params)).toEqual(['page'])
+    expect(params).toEqual({ page: 1, size: 8 })
+    expect(Object.keys(params)).toEqual(['page', 'size'])
     expect(router.currentRoute.value.query).toEqual({ category: 'FREE ', keyword: long })
   })
 
@@ -226,7 +227,7 @@ describe('FR-BOARD-02.5 분류·검색어', () => {
       keyword: '시스템 구축',
     })
     expect(get).toHaveBeenLastCalledWith('/posts', {
-      params: { page: 1, category: 'QUESTION', keyword: '시스템 구축' },
+      params: { page: 1, size: 8, category: 'QUESTION', keyword: '시스템 구축' },
     })
 
     await search('   ')
@@ -356,7 +357,7 @@ describe('FR-BOARD-02.6 빈 화면·오류 화면', () => {
     expect(router.currentRoute.value.fullPath).toBe('/posts')
     expect(input().element.value).toBe('')
     expect(get).toHaveBeenCalledTimes(1)
-    expect(get).toHaveBeenLastCalledWith('/posts', { params: { page: 1 } })
+    expect(get).toHaveBeenLastCalledWith('/posts', { params: { page: 1, size: 8 } })
     expect(wrapper.find('li').exists()).toBe(true)
   })
 
@@ -385,7 +386,7 @@ describe('FR-BOARD-02.6 빈 화면·오류 화면', () => {
 
     expect(router.currentRoute.value.query).toEqual({ category: 'FREE', keyword: 'abc' })
     expect(get).toHaveBeenLastCalledWith('/posts', {
-      params: { page: 1, category: 'FREE', keyword: 'abc' },
+      params: { page: 1, size: 8, category: 'FREE', keyword: 'abc' },
     })
     expect(scrollTo).toHaveBeenCalledWith({ top: 0 })
   })
@@ -424,7 +425,9 @@ describe('FR-BOARD-02.6 빈 화면·오류 화면', () => {
     await flushPromises()
 
     expect(get).toHaveBeenCalledTimes(2)
-    expect(get).toHaveBeenLastCalledWith('/posts', { params: { page: 1, category: 'FREE' } })
+    expect(get).toHaveBeenLastCalledWith('/posts', {
+      params: { page: 1, size: 8, category: 'FREE' },
+    })
     expect(text()).toContain('글 목록을 불러오지 못했습니다')
     expect(button('다시 시도').attributes('disabled')).toBeDefined()
     expect(wrapper.find('li').exists()).toBe(false)
@@ -465,7 +468,7 @@ describe('FR-BOARD-02.6 빈 화면·오류 화면', () => {
     await router.push('/posts?page=2')
     await flushPromises()
 
-    expect(get).toHaveBeenLastCalledWith('/posts', { params: { page: 2 } })
+    expect(get).toHaveBeenLastCalledWith('/posts', { params: { page: 2, size: 8 } })
     expect(button('다시 시도').attributes('disabled')).toBeUndefined()
   })
 })
@@ -530,7 +533,7 @@ describe('FR-BOARD-01.13 목록의 분류 이름과 옛 주소', () => {
     await mountAt('/posts?category=BID_TALK')
 
     expect(get).toHaveBeenCalledTimes(1)
-    expect(get).toHaveBeenCalledWith('/posts', { params: { page: 1 } })
+    expect(get).toHaveBeenCalledWith('/posts', { params: { page: 1, size: 8 } })
     expect(router.currentRoute.value.fullPath).toBe('/posts?category=BID_TALK')
   })
 
@@ -538,7 +541,7 @@ describe('FR-BOARD-01.13 목록의 분류 이름과 옛 주소', () => {
     get.mockResolvedValue(body())
     await mountAt('/posts?category=INFO')
 
-    expect(get).toHaveBeenCalledWith('/posts', { params: { page: 1, category: 'INFO' } })
+    expect(get).toHaveBeenCalledWith('/posts', { params: { page: 1, size: 8, category: 'INFO' } })
   })
 })
 
@@ -575,6 +578,8 @@ describe('FR-BOARD-02.8 검색 범위 · 정렬 고르기', () => {
     await wrapper.find('.search-box__btn').trigger('click')
     await flushPromises()
 
-    expect(get).toHaveBeenLastCalledWith('/posts', { params: { page: 1, keyword: '적격' } })
+    expect(get).toHaveBeenLastCalledWith('/posts', {
+      params: { page: 1, size: 8, keyword: '적격' },
+    })
   })
 })

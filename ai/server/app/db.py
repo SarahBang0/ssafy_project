@@ -35,6 +35,7 @@ _BID_SQL = (
     "SELECT title, raw_json FROM bid_notice "
     "WHERE bid_no = BINARY %s ORDER BY bid_ord DESC LIMIT 1"
 )
+_BID_ORD_SQL = "SELECT title, raw_json FROM bid_notice WHERE bid_no = BINARY %s AND bid_ord = %s"
 _PRE_SPEC_SQL = "SELECT title, raw_json FROM pre_spec WHERE pre_spec_no = BINARY %s"
 
 
@@ -71,6 +72,17 @@ class TargetReader:
             raise TargetNotFound(no)
         return row
 
+    @staticmethod
+    def _to_target(bid_no: str, row: dict) -> BidTarget:
+        raw = _parse(row["raw_json"])
+        attachments: list[Attachment] = []
+        if raw is not None:
+            for n in range(1, 11):
+                url = _clean(raw.get(f"ntceSpecDocUrl{n}"))
+                if url:
+                    attachments.append(Attachment(_clean(raw.get(f"ntceSpecFileNm{n}")), url))
+        return BidTarget(bid_no, row["title"], raw, attachments)
+
     def read_bid(self, bid_no: str) -> BidTarget:
         row = self._fetch(_BID_SQL, bid_no)
         raw = _parse(row["raw_json"])
@@ -81,6 +93,18 @@ class TargetReader:
                 if url:
                     attachments.append(Attachment(_clean(raw.get(f"ntceSpecFileNm{n}")), url))
         return BidTarget(bid_no, row["title"], raw, attachments)
+
+    def read_bid_ord(self, bid_no: str, bid_ord: str) -> BidTarget:
+        conn = self._connect()
+        try:
+            with conn.cursor() as cur:
+                cur.execute(_BID_ORD_SQL, (bid_no, bid_ord.zfill(3)))
+                row = cur.fetchone()
+        finally:
+            conn.close()
+        if row is None:
+            raise TargetNotFound(bid_no)
+        return self._to_target(bid_no, row)
 
     def read_pre_spec(self, pre_spec_no: str) -> PreSpecTarget:
         row = self._fetch(_PRE_SPEC_SQL, pre_spec_no)

@@ -114,7 +114,7 @@
 ### 정한 것 (2026-12-07)
 1. 목록 한 줄에 공고명·글 제목을 조회 때 붙여 `title` 하나로 준다. 대상이 지워졌거나 없으면 `null`이고 목록에서 빼지 않는다. 저장 칸은 늘리지 않는다 (지은).
 2. 남의 알림(같은 회사 다른 회원 포함)과 없는 알림 번호는 둘 다 404 `NOTIFICATION_NOT_FOUND`. 리뷰의 「남의 것 403」과 다르다는 것을 07에 한 줄 적는다 (지은).
-3. 안 읽은 수는 `data: { unreadCount }` (지은).
+3. 안 읽은 수는 `data: { unreadCount }` (지은). → 12/09 `commentUnreadCount` 칸 추가 (FR-BID-01.22, D-97).
 4. 쪽 규칙은 다른 목록과 같다: `page` 1부터 기본 1, `size` 기본 20·1~100, `data: { items, page, size, totalCount }`, 범위 밖 쪽은 빈 `items`. 알림은 회원 한 명의 것이다.
 5. 인증: Access 없음·만료·탈퇴 회원 → 401 `UNAUTHORIZED`.
 

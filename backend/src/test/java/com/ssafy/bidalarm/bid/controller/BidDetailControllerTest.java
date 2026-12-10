@@ -51,6 +51,15 @@ class BidDetailControllerTest {
       LocalDateTime openAt,
       LocalDateTime collectedAt,
       List<BidAttachment> attachments) {
+    return 상세(closeAt, openAt, null, collectedAt, attachments);
+  }
+
+  private static BidDetail 상세(
+      LocalDateTime closeAt,
+      LocalDateTime openAt,
+      LocalDateTime noticedAt,
+      LocalDateTime collectedAt,
+      List<BidAttachment> attachments) {
     return new BidDetail(
         NO,
         "000",
@@ -64,6 +73,7 @@ class BidDetailControllerTest {
         900_000L,
         closeAt,
         openAt,
+        noticedAt,
         null,
         null,
         false,
@@ -103,7 +113,7 @@ class BidDetailControllerTest {
   }
 
   @Test
-  void data의_키는_정확히_22개이고_null_값도_키가_남는다() throws Exception {
+  void data의_키는_정확히_23개이고_null_값도_키가_남는다() throws Exception {
     given(bidDetailService.getDetail(NO)).willReturn(널_상세());
 
     Map<String, Object> data = 응답_data();
@@ -122,6 +132,7 @@ class BidDetailControllerTest {
             "budgetAmount",
             "closeAt",
             "openAt",
+            "noticedAt",
             "contractMethod",
             "awardMethodName",
             "isNegotiation",
@@ -137,6 +148,7 @@ class BidDetailControllerTest {
     assertThat(data.get("memo")).isNull();
     assertThat(data.get("noticeKind")).isNull();
     assertThat(data.get("collectedAt")).isNull();
+    assertThat(data.get("noticedAt")).isNull();
     assertThat(data.get("attachments")).isEqualTo(List.of());
   }
 
@@ -175,6 +187,17 @@ class BidDetailControllerTest {
         .andExpect(jsonPath("$.data.attachments[1]").value(hasKey("fileName")))
         .andExpect(jsonPath("$.data.attachments[1].fileName").value(nullValue()))
         .andExpect(jsonPath("$.data.attachments[1].url").value("https://example.com/b"));
+  }
+
+  @Test
+  void 공고일시는_KST_오프셋이_붙은_ISO로_나간다() throws Exception {
+    given(bidDetailService.getDetail(NO))
+        .willReturn(상세(null, null, LocalDateTime.of(2026, 12, 5, 14, 0), null, List.of()));
+
+    mockMvc
+        .perform(get("/api/bids/" + NO))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.noticedAt").value("2026-12-05T14:00:00+09:00"));
   }
 
   @Test

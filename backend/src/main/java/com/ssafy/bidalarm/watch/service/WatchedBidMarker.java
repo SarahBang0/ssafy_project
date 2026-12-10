@@ -75,6 +75,7 @@ public class WatchedBidMarker {
         agency.reviewSummary(),
         new AgencyBidList(apply(open, watched), agency.openBids().totalCount()),
         new AgencyBidList(apply(recent, watched), agency.recentBids().totalCount()),
+        agency.recentYearBidCount(),
         agency.collectedAt());
   }
 
@@ -94,6 +95,7 @@ public class WatchedBidMarker {
         response.page(),
         response.size(),
         response.totalCount(),
+        response.closingThisWeekCount(),
         response.collectedAt());
   }
 

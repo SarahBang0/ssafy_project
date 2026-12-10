@@ -23,6 +23,7 @@ describe('useWatchList 거르기 · counts (FR-WATCH-03.10)', () => {
     vi.mocked(getWatches).mockReset()
   })
 
+  // FR-BID-02.25: 목록 한 쪽 8개로 고정해 요청에 size=8이 붙는다 (12/09 예진 지시 13-2)
   it('status · type은 값이 있을 때만 보낸다', async () => {
     vi.mocked(getWatches).mockResolvedValue(response())
     const state = useWatchList()
@@ -31,11 +32,31 @@ describe('useWatchList 거르기 · counts (FR-WATCH-03.10)', () => {
     await flushPromises()
     expect(getWatches).toHaveBeenNthCalledWith(1, {
       page: 1,
+      size: 8,
       sort: 'closeAt',
       status: 'ACTIVE',
       type: 'BID',
     })
-    expect(vi.mocked(getWatches).mock.calls[1][0]).toEqual({ page: 2, sort: 'closeAt' })
+    expect(vi.mocked(getWatches).mock.calls[1][0]).toEqual({ page: 2, size: 8, sort: 'closeAt' })
+  })
+
+  it('실패하면 counts를 비운다 (앞 응답의 건수가 남지 않는다, PR #1160 리뷰)', async () => {
+    const state = useWatchList()
+    vi.mocked(getWatches).mockResolvedValueOnce(response({ counts: COUNTS }))
+    state.load(1)
+    await flushPromises()
+    expect(state.counts.value).toEqual(COUNTS)
+
+    vi.mocked(getWatches).mockRejectedValueOnce({ code: 'NETWORK_ERROR', message: 'x' })
+    state.load(1, { type: 'BID' })
+    await flushPromises()
+    expect(state.error.value).toEqual({ code: 'NETWORK_ERROR', message: 'x' })
+    expect(state.counts.value).toBeNull()
+
+    vi.mocked(getWatches).mockResolvedValueOnce(response({ counts: COUNTS }))
+    state.retry()
+    await flushPromises()
+    expect(state.counts.value).toEqual(COUNTS)
   })
 
   it('counts가 네 키 모두 수이면 그대로, 아니면 null', async () => {
@@ -58,6 +79,7 @@ describe('useWatchList 거르기 · counts (FR-WATCH-03.10)', () => {
     }
   })
 
+  // FR-BID-02.25: 목록 한 쪽 8개로 고정해 요청에 size=8이 붙는다 (12/09 예진 지시 13-2)
   it('retry는 마지막 쪽 · 거르기로 다시 부른다', async () => {
     vi.mocked(getWatches).mockRejectedValueOnce(new Error('x'))
     vi.mocked(getWatches).mockResolvedValueOnce(response())
@@ -68,6 +90,7 @@ describe('useWatchList 거르기 · counts (FR-WATCH-03.10)', () => {
     await flushPromises()
     expect(vi.mocked(getWatches).mock.calls[1][0]).toEqual({
       page: 3,
+      size: 8,
       sort: 'closeAt',
       status: 'CLOSED',
       type: 'PRE_SPEC',

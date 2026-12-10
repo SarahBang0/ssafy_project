@@ -181,6 +181,7 @@ async function mountAt(path) {
   await settle()
 }
 
+// FR-BID-02.25: 목록 한 쪽 8개로 고정해 요청에 size=8이 붙는다 (12/09 예진 지시 13-2)
 describe('FR-WATCH-03.10 상태 탭 (서버 거르기)', () => {
   beforeEach(() => {
     vi.mocked(getWatches).mockResolvedValue(list({ counts: COUNTS }))
@@ -215,7 +216,7 @@ describe('FR-WATCH-03.10 상태 탭 (서버 거르기)', () => {
       )
       await choose(key)
       await settle()
-      expect(lastCall()).toEqual({ page: 1, sort: 'closeAt', status })
+      expect(lastCall()).toEqual({ page: 1, size: 8, sort: 'closeAt', status })
       expect(query()).toEqual({ status, page: '1' })
       expect(titles()).toEqual(['찜한 공고 1', '찜한 공고 2'])
       expect(tab(key).attributes('aria-pressed')).toBe('true')
@@ -224,13 +225,13 @@ describe('FR-WATCH-03.10 상태 탭 (서버 거르기)', () => {
 
   it('[1] 2쪽을 보다 탭을 바꾸면 1쪽부터, 「전체」로 돌아오면 status 없이', async () => {
     await mountAt('/watches?page=2')
-    expect(lastCall()).toEqual({ page: 2, sort: 'closeAt' })
+    expect(lastCall()).toEqual({ page: 2, size: 8, sort: 'closeAt' })
     await choose('closed')
     await settle()
-    expect(lastCall()).toEqual({ page: 1, sort: 'closeAt', status: 'CLOSED' })
+    expect(lastCall()).toEqual({ page: 1, size: 8, sort: 'closeAt', status: 'CLOSED' })
     await choose('all')
     await settle()
-    expect(lastCall()).toEqual({ page: 1, sort: 'closeAt' })
+    expect(lastCall()).toEqual({ page: 1, size: 8, sort: 'closeAt' })
     expect(query()).toEqual({ page: '1' })
   })
 
@@ -311,21 +312,55 @@ describe('FR-WATCH-03.10 상태 탭 (서버 거르기)', () => {
     expect(wrapper.text()).toContain('찜 목록을 불러오지 못했습니다')
     await choose('all')
     await settle()
-    expect(lastCall()).toEqual({ page: 1, sort: 'closeAt' })
+    expect(lastCall()).toEqual({ page: 1, size: 8, sort: 'closeAt' })
     expect(titles().length).toBeGreaterThan(0)
+  })
+
+  it('[2] 「공고」를 눌러 요청이 실패하면 앞 종류의 건수 없이 탭만 남는다 (PR #1160 리뷰)', async () => {
+    await mountList()
+    expect(tab('all').text()).toBe('전체 5')
+    vi.mocked(getWatches).mockRejectedValueOnce(new Error('네트워크'))
+    await kind('BID').trigger('click')
+    await settle()
+    expect(wrapper.text()).toContain('찜 목록을 불러오지 못했습니다')
+    expect(kind('BID').attributes('aria-pressed')).toBe('true')
+    expect(STATUS_KEYS.map((key) => tab(key).text())).toEqual([
+      '전체',
+      '진행 중',
+      '마감 지남',
+      '포기 · 취소',
+    ])
   })
 
   it('주소의 탭 · 종류 · 쪽으로 열고, 뒤로 가기하면 앞 조건으로 다시 부른다', async () => {
     await mountAt('/watches?status=STOPPED&type=PRE_SPEC&page=2')
-    expect(lastCall()).toEqual({ page: 2, sort: 'closeAt', status: 'STOPPED', type: 'PRE_SPEC' })
+    expect(lastCall()).toEqual({
+      page: 2,
+      size: 8,
+      sort: 'closeAt',
+      status: 'STOPPED',
+      type: 'PRE_SPEC',
+    })
     expect(tab('stopped').attributes('aria-pressed')).toBe('true')
     expect(kind('PRE_SPEC').attributes('aria-pressed')).toBe('true')
     await choose('active')
     await settle()
-    expect(lastCall()).toEqual({ page: 1, sort: 'closeAt', status: 'ACTIVE', type: 'PRE_SPEC' })
+    expect(lastCall()).toEqual({
+      page: 1,
+      size: 8,
+      sort: 'closeAt',
+      status: 'ACTIVE',
+      type: 'PRE_SPEC',
+    })
     router.back()
     await settle()
-    expect(lastCall()).toEqual({ page: 2, sort: 'closeAt', status: 'STOPPED', type: 'PRE_SPEC' })
+    expect(lastCall()).toEqual({
+      page: 2,
+      size: 8,
+      sort: 'closeAt',
+      status: 'STOPPED',
+      type: 'PRE_SPEC',
+    })
     expect(tab('stopped').attributes('aria-pressed')).toBe('true')
   })
 
@@ -333,7 +368,7 @@ describe('FR-WATCH-03.10 상태 탭 (서버 거르기)', () => {
     '주소 %s처럼 글자가 다르면 거르지 않는다 (전체)',
     async (search) => {
       await mountAt(`/watches${search}`)
-      expect(lastCall()).toEqual({ page: 1, sort: 'closeAt' })
+      expect(lastCall()).toEqual({ page: 1, size: 8, sort: 'closeAt' })
       expect(tab('all').attributes('aria-pressed')).toBe('true')
     },
   )
@@ -362,13 +397,13 @@ describe('FR-WATCH-03.10 종류 칩 (전체 · 공고 · 사전규격)', () => {
     )
     await kind('BID').trigger('click')
     await settle()
-    expect(lastCall()).toEqual({ page: 1, sort: 'closeAt', status: 'ACTIVE', type: 'BID' })
+    expect(lastCall()).toEqual({ page: 1, size: 8, sort: 'closeAt', status: 'ACTIVE', type: 'BID' })
     expect(query()).toEqual({ status: 'ACTIVE', type: 'BID', page: '1' })
     expect(tab('all').text()).toBe('전체 3')
     expect(kind('BID').attributes('aria-pressed')).toBe('true')
     await kind('all').trigger('click')
     await settle()
-    expect(lastCall()).toEqual({ page: 1, sort: 'closeAt', status: 'ACTIVE' })
+    expect(lastCall()).toEqual({ page: 1, size: 8, sort: 'closeAt', status: 'ACTIVE' })
   })
 
   it('종류만 골랐는데 비면 「이 종류의 찜이 없습니다」', async () => {

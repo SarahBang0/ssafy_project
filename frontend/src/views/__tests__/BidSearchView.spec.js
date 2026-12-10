@@ -200,13 +200,19 @@ function selectedTabs() {
 
 const applyOf = (filter) => ({ negotiation: false, includeClosed: false, ...filter })
 
+// FR-BID-02.25: 목록 한 쪽 8개로 고정해 요청에 size=8이 붙는다 (12/09 예진 지시 13-2)
 describe('BidSearchView (FR-BID-02.17)', () => {
   describe('진입·주소 읽기', () => {
     it('[1] /bids?keyword=시스템이면 keyword·sort·page로 한 번 부르고 주소는 그대로다', async () => {
       await mountAt('/bids?keyword=시스템')
 
       expect(searchBids).toHaveBeenCalledTimes(1)
-      expect(searchBids).toHaveBeenCalledWith({ keyword: '시스템', sort: 'latest', page: 1 })
+      expect(searchBids).toHaveBeenCalledWith({
+        keyword: '시스템',
+        sort: 'latest',
+        page: 1,
+        size: 8,
+      })
       expect(url()).toBe('/bids?keyword=시스템')
     })
 
@@ -221,7 +227,7 @@ describe('BidSearchView (FR-BID-02.17)', () => {
       await mountAt('/bids?page=0&sort=foo')
 
       expect(searchBids).toHaveBeenCalledTimes(1)
-      expect(searchBids).toHaveBeenCalledWith({ sort: 'latest', page: 1 })
+      expect(searchBids).toHaveBeenCalledWith({ sort: 'latest', page: 1, size: 8 })
       expect(url()).toBe('/bids?page=0&sort=foo')
     })
 
@@ -235,18 +241,19 @@ describe('BidSearchView (FR-BID-02.17)', () => {
       await mountAt('/bids?minPrice=5000&maxPrice=1000')
 
       expect(searchBids).toHaveBeenCalledTimes(1)
-      expect(searchBids).toHaveBeenCalledWith({ sort: 'latest', page: 1 })
+      expect(searchBids).toHaveBeenCalledWith({ sort: 'latest', page: 1, size: 8 })
       expect(wrapper.find('input#filter-min-price').element.value).toBe('')
       expect(wrapper.find('input#filter-max-price').element.value).toBe('')
       expect(wrapper.text()).not.toContain('최소 금액이 최대 금액보다 큽니다')
     })
 
-    it('[4] 주소에 size=50이 있어도 호출에 size가 없다', async () => {
+    // FR-BID-02.25: 목록 한 쪽 8개로 고정해 요청에 size=8이 붙는다 (12/09 예진 지시 13-2)
+    it('[4] 주소에 size=50이 있어도 호출 size는 8이다', async () => {
       await mountAt('/bids?size=50')
 
       expect(searchBids).toHaveBeenCalledTimes(1)
-      expect(searchBids.mock.calls[0][0]).not.toHaveProperty('size')
-      expect(calls()[0]).toEqual({ sort: 'latest', page: 1 })
+      expect(searchBids.mock.calls[0][0].size).toBe(8)
+      expect(calls()[0]).toEqual({ sort: 'latest', page: 1, size: 8 })
     })
   })
 
@@ -257,7 +264,7 @@ describe('BidSearchView (FR-BID-02.17)', () => {
       await raise(SearchTopBar, 'update:keyword', 'b')
 
       expect(searchBids).toHaveBeenCalledTimes(2)
-      expect(calls()[1]).toEqual({ keyword: 'b', sort: 'latest', page: 1 })
+      expect(calls()[1]).toEqual({ keyword: 'b', sort: 'latest', page: 1, size: 8 })
       expect(url()).toBe('/bids?keyword=b')
     })
 
@@ -270,7 +277,7 @@ describe('BidSearchView (FR-BID-02.17)', () => {
 
       expect(url()).toBe('/bids?keyword=a&page=3')
       expect(searchBids).toHaveBeenCalledTimes(3)
-      expect(calls()[2]).toEqual({ keyword: 'a', sort: 'latest', page: 3 })
+      expect(calls()[2]).toEqual({ keyword: 'a', sort: 'latest', page: 3, size: 8 })
       expect(searchInput().element.value).toBe('a')
     })
 
@@ -280,7 +287,7 @@ describe('BidSearchView (FR-BID-02.17)', () => {
       await raise(SearchResultBar, 'update:sort', 'price')
 
       expect(searchBids).toHaveBeenCalledTimes(2)
-      expect(calls()[1]).toEqual({ keyword: 'a', sort: 'price', page: 1 })
+      expect(calls()[1]).toEqual({ keyword: 'a', sort: 'price', page: 1, size: 8 })
       expect(url()).toBe('/bids?keyword=a&sort=price')
     })
 
@@ -291,7 +298,7 @@ describe('BidSearchView (FR-BID-02.17)', () => {
       await raise(ListPagination, 'update:page', 3)
 
       expect(searchBids).toHaveBeenCalledTimes(2)
-      expect(calls()[1]).toEqual({ keyword: 'a', agency: 'x', sort: 'price', page: 3 })
+      expect(calls()[1]).toEqual({ keyword: 'a', agency: 'x', sort: 'price', page: 3, size: 8 })
       expect(url()).toBe('/bids?keyword=a&agency=x&sort=price&page=3')
     })
 
@@ -306,6 +313,7 @@ describe('BidSearchView (FR-BID-02.17)', () => {
         agency: '행정안전부',
         sort: 'price',
         page: 1,
+        size: 8,
       })
       expect(url()).toBe('/bids?keyword=시스템&agency=행정안전부&sort=price')
     })
@@ -318,7 +326,7 @@ describe('BidSearchView (FR-BID-02.17)', () => {
       await raise(SearchTopBar, 'update:keyword', 'b')
 
       expect(searchBids).toHaveBeenCalledTimes(2)
-      expect(calls()[1]).toEqual({ keyword: 'b', sort: 'latest', page: 1 })
+      expect(calls()[1]).toEqual({ keyword: 'b', sort: 'latest', page: 1, size: 8 })
       expect(url()).toBe('/bids?keyword=b')
     })
 
@@ -347,7 +355,7 @@ describe('BidSearchView (FR-BID-02.17)', () => {
       await act()
 
       expect(searchBids).toHaveBeenCalledTimes(2)
-      expect(calls()[1]).toEqual({ keyword: 'a', sort: 'latest', page: 1 })
+      expect(calls()[1]).toEqual({ keyword: 'a', sort: 'latest', page: 1, size: 8 })
       expect(url()).toBe('/bids?keyword=a')
     })
   })
@@ -401,7 +409,7 @@ describe('BidSearchView (FR-BID-02.17)', () => {
       await goBack()
 
       expect(searchBids).toHaveBeenCalledTimes(4)
-      expect(calls()[3]).toEqual({ agency: 'A', sort: 'latest', page: 1 })
+      expect(calls()[3]).toEqual({ agency: 'A', sort: 'latest', page: 1, size: 8 })
       expect(agencyInput().element.value).toBe('A')
     })
 
@@ -415,7 +423,7 @@ describe('BidSearchView (FR-BID-02.17)', () => {
       await goForward()
 
       expect(searchBids).toHaveBeenCalledTimes(5)
-      expect(calls()[4]).toEqual({ agency: 'B', sort: 'latest', page: 1 })
+      expect(calls()[4]).toEqual({ agency: 'B', sort: 'latest', page: 1, size: 8 })
       expect(agencyInput().element.value).toBe('B')
     })
 
@@ -449,7 +457,7 @@ describe('BidSearchView (FR-BID-02.17)', () => {
       await raise(SearchResultBar, 'update:sort', 'closeAt')
       await raise(SearchResultBar, 'update:sort', 'price')
       expect(searchBids).toHaveBeenCalledTimes(3)
-      expect(calls()[2]).toEqual({ sort: 'price', page: 1 })
+      expect(calls()[2]).toEqual({ sort: 'price', page: 1, size: 8 })
 
       await answer(2, body({ items: [bid(31, { title: '금액순 응답 공고' })], totalCount: 1 }))
       await answer(1, body({ items: [bid(32, { title: '마감순 응답 공고' })], totalCount: 1 }))
@@ -531,7 +539,7 @@ describe('BidSearchView (FR-BID-02.17)', () => {
       await raise(SearchResultList, 'first-page')
 
       expect(searchBids).toHaveBeenCalledTimes(2)
-      expect(calls()[1]).toEqual({ keyword: 'a', sort: 'latest', page: 1 })
+      expect(calls()[1]).toEqual({ keyword: 'a', sort: 'latest', page: 1, size: 8 })
       expect(url()).toBe('/bids?keyword=a')
     })
 
@@ -668,7 +676,12 @@ describe('BidSearchView (FR-BID-02.21)', () => {
     await mountAt('/bids?category=교육서비스')
 
     expect(searchBids).toHaveBeenCalledTimes(1)
-    expect(searchBids).toHaveBeenCalledWith({ category: '교육서비스', sort: 'latest', page: 1 })
+    expect(searchBids).toHaveBeenCalledWith({
+      category: '교육서비스',
+      sort: 'latest',
+      page: 1,
+      size: 8,
+    })
     expect(wrapper.find('.v-select__selection').text()).toBe('교육서비스')
   })
 })
@@ -700,6 +713,7 @@ describe('BidSearchView 체크 칸 바로 적용 (FR-BID-02.24)', () => {
       negotiation: true,
       sort: 'price',
       page: 1,
+      size: 8,
     })
     expect(url()).toBe('/bids?keyword=시스템&agency=조달청&negotiation=true&sort=price')
     expect(agencyInput().element.value).toBe('행정안전부')
@@ -712,7 +726,13 @@ describe('BidSearchView 체크 칸 바로 적용 (FR-BID-02.24)', () => {
     await checkbox('filter-include-closed').setValue(true)
     await settle()
 
-    expect(calls()[1]).toEqual({ keyword: 'a', includeClosed: true, sort: 'latest', page: 1 })
+    expect(calls()[1]).toEqual({
+      keyword: 'a',
+      includeClosed: true,
+      sort: 'latest',
+      page: 1,
+      size: 8,
+    })
     expect(url()).toBe('/bids?keyword=a&includeClosed=true')
   })
 
@@ -733,7 +753,13 @@ describe('BidSearchView 체크 칸 바로 적용 (FR-BID-02.24)', () => {
     await goBack()
 
     expect(url()).toBe(START)
-    expect(calls()[2]).toEqual({ keyword: '시스템', agency: '조달청', sort: 'price', page: 3 })
+    expect(calls()[2]).toEqual({
+      keyword: '시스템',
+      agency: '조달청',
+      sort: 'price',
+      page: 3,
+      size: 8,
+    })
     expect(checkbox('filter-negotiation').element.checked).toBe(false)
   })
 
@@ -748,6 +774,12 @@ describe('BidSearchView 체크 칸 바로 적용 (FR-BID-02.24)', () => {
     await settle()
 
     expect(url()).toBe('/bids?keyword=시스템&agency=조달청&sort=price')
-    expect(calls().at(-1)).toEqual({ keyword: '시스템', agency: '조달청', sort: 'price', page: 1 })
+    expect(calls().at(-1)).toEqual({
+      keyword: '시스템',
+      agency: '조달청',
+      sort: 'price',
+      page: 1,
+      size: 8,
+    })
   })
 })

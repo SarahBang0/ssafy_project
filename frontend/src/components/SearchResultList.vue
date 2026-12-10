@@ -127,6 +127,10 @@ watch(
 
 <style scoped>
 .search-result-list {
+  /* 한 쪽 8줄 + 쪽 넘김이 1920×1080 한 화면에 들어가게 줄 높이 124 → 100 (FR-BID-02.25) */
+  --bid-row-min: 100px;
+  --bid-row-pad-y: 8px;
+
   min-width: 0;
 }
 

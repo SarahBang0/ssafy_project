@@ -1,10 +1,11 @@
 import { ref } from 'vue'
 import { searchBids } from '@/api/bids'
+import { LIST_PAGE_SIZE } from '@/utils/listPageSize'
 import { toSearchParams } from '@/utils/searchQuery'
 
 // FR-BID-02.16 검색 상태 (컴포저블).
 // search(조건)로 공고 검색을 부르고 결과·로딩·에러 상태를 내준다. 라우터·화면에 기대지 않는다.
-// - 조건은 02.9 toSearchParams로 요청 파라미터로 바꿔 02.10 searchBids에 넘긴다.
+// - 조건은 02.9 toSearchParams로 요청 파라미터로 바꿔 02.10 searchBids에 넘긴다. 한 쪽 개수 size=8을 붙인다 (FR-BID-02.25).
 // - 새 검색을 시작하면 error만 비운다. 결과는 새 응답이 올 때까지 그대로 둔다.
 // - 요청이 겹치면 마지막으로 시작한 요청의 응답만 반영한다. 앞 요청의 성공·실패는 버린다.
 // - 같은 조건 거르기·안내(토스트)는 하지 않는다.
@@ -22,7 +23,7 @@ export function useBidSearch() {
 
   function search(condition) {
     // 먼저 바꾼다: 여기서 던져도 loading이 true로 남지 않는다 (리뷰 제안)
-    const params = toSearchParams(condition)
+    const params = { ...toSearchParams(condition), size: LIST_PAGE_SIZE }
     lastCondition = condition
     const requestId = ++latestRequest
     loading.value = true

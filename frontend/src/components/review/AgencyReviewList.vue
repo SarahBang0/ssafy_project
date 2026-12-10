@@ -4,6 +4,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 
 import { deleteReview, getAgencyReviews } from '@/api/reviews'
+import { LIST_PAGE_SIZE } from '@/utils/listPageSize'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import CompanyLink from '@/components/follow/CompanyLink.vue'
 import ListPagination from '@/components/ListPagination.vue'
@@ -37,7 +38,11 @@ async function load() {
   const seq = ++latest
   failed.value = false
   try {
-    const result = await getAgencyReviews(props.agencyCode, { sort: sort.value, page: page.value })
+    const result = await getAgencyReviews(props.agencyCode, {
+      sort: sort.value,
+      page: page.value,
+      size: LIST_PAGE_SIZE, // 한 쪽 8개 (FR-BID-02.25)
+    })
     if (seq !== latest) return
     // 마지막 쪽의 하나뿐인 리뷰를 지우면 빈 쪽이 되므로 앞 쪽으로 간다
     if (result.items.length === 0 && result.totalCount > 0 && page.value > 1) {
