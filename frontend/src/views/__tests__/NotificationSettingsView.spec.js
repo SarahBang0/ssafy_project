@@ -168,15 +168,19 @@ describe('FR-NOTI-04.5 알림 설정 화면', () => {
     expect(second.find('li').exists()).toBe(false)
   })
 
-  it('스위치는 읽기 전용이라 눌러도 PUT이 불리지 않고 값이 그대로다', async () => {
+  // FR-NOTI-04.6에서 읽기 전용이 풀렸다: 누르면 그 종류 하나만 PUT하고 다른 줄 값은 그대로다
+  it('스위치를 누르면 그 종류 하나만 PUT하고 다른 줄 값은 그대로다', async () => {
     get.mockResolvedValue(settings())
+    put.mockResolvedValue({ type: 'WATCH_CHANGED', enabled: false })
     const wrapper = await mountView()
 
     const input = wrapper.find('[data-type="WATCH_CHANGED"] input')
     await input.trigger('click')
     await flushPromises()
 
-    expect(put).not.toHaveBeenCalled()
-    expect(wrapper.find('[data-type="WATCH_CHANGED"] input').element.checked).toBe(true)
+    expect(put).toHaveBeenCalledTimes(1)
+    expect(put).toHaveBeenCalledWith('/notifications/settings/WATCH_CHANGED', { enabled: false })
+    expect(wrapper.find('[data-type="WATCH_CHANGED"] input').element.checked).toBe(false)
+    expect(wrapper.find('[data-type="WATCH_DEADLINE"] input').element.checked).toBe(true)
   })
 })

@@ -1,9 +1,10 @@
 <script setup>
 // FR-NOTI-04.5 알림 설정 `/me/notifications/settings`. 종류별 켜짐 여부를 받은 순서 그대로 보인다.
-// 스위치는 아직 읽기 전용이다 (누르면 바뀌게 하는 것은 FR-NOTI-04.6).
+// FR-NOTI-04.6 스위치를 누르면 그 종류 하나만 바로 바꾸고(낙관적 갱신) PUT한다. 실패하면 되돌린다.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 
-import { getNotificationSettings } from '@/api/notifications'
+import ApiError from '@/api/ApiError'
+import { getNotificationSettings, updateNotificationSetting } from '@/api/notifications'
 import RetryNotice from '@/components/RetryNotice.vue'
 import UiEmpty from '@/components/ui/UiEmpty.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -13,12 +14,19 @@ const auth = useAuthStore()
 
 const body = ref(null)
 const failed = ref(false)
+// 요청 중인 종류와 줄 아래 문구 ('revisit' 다시 켤 때 안내 · 'failed' 실패). 줄마다 하나만 둔다
+const busy = ref({})
+const notices = ref({})
+// 다시 켜면 아직 조건에 맞는 공고가 다음 확인 때 알림으로 올 수 있는 종류
+const REVISIT_TYPES = ['PRE_SPEC_BID_OPENED', 'WATCH_DEADLINE', 'WATCH_CHANGED', 'WATCH_CANCELED']
 let latest = 0
 
 async function load() {
   const seq = ++latest
   body.value = null
   failed.value = false
+  busy.value = {}
+  notices.value = {}
   try {
     const result = await getNotificationSettings()
     if (seq !== latest) return
@@ -42,6 +50,33 @@ watch(
 load()
 
 const items = computed(() => body.value?.items ?? [])
+
+async function toggle(item, next) {
+  const type = item.type
+  notices.value = {}
+  if (busy.value[type]) return
+  const seq = latest
+  const before = item.enabled
+  item.enabled = next
+  busy.value = { ...busy.value, [type]: true }
+  try {
+    const result = await updateNotificationSetting(type, next)
+    if (seq !== latest) return
+    item.enabled = result.enabled
+    if (!before && result.enabled && REVISIT_TYPES.includes(type)) {
+      notices.value = { ...notices.value, [type]: 'revisit' }
+    }
+  } catch (e) {
+    if (seq !== latest) return
+    item.enabled = before
+    // 401은 http.js가 로그인으로 보낸다. 실패 문구는 띄우지 않는다
+    if (!(e instanceof ApiError && e.status === 401)) {
+      notices.value = { ...notices.value, [type]: 'failed' }
+    }
+  } finally {
+    if (seq === latest) busy.value = { ...busy.value, [type]: false }
+  }
+}
 </script>
 
 <template>
@@ -58,20 +93,32 @@ const items = computed(() => body.value?.items ?? [])
         :key="item.type"
         class="noti-settings__row d-flex align-center ga-3 py-3"
         :data-type="item.type"
+        :aria-busy="busy[item.type] ? 'true' : undefined"
       >
         <div class="noti-settings__text">
           <div class="noti-settings__name">{{ notificationSettingText(item.type).name }}</div>
           <div v-if="notificationSettingText(item.type).description" class="ui-sub text-body-2">
             {{ notificationSettingText(item.type).description }}
           </div>
+          <p v-if="notices[item.type] === 'failed'" role="alert" class="ui-danger text-body-2 mt-1">
+            설정을 바꾸지 못했습니다
+          </p>
+          <p
+            v-else-if="notices[item.type] === 'revisit'"
+            role="status"
+            class="ui-sub text-body-2 mt-1"
+          >
+            다시 켜면 아직 조건에 맞는 공고는 다음 확인 때 알림이 올 수 있습니다
+          </p>
         </div>
         <v-switch
-          class="ml-auto flex-grow-0"
+          class="ml-auto flex-0-0"
           :model-value="item.enabled"
           :aria-label="notificationSettingText(item.type).name"
-          readonly
+          :disabled="!!busy[item.type]"
           hide-details
           inset
+          @update:model-value="toggle(item, $event)"
         />
       </li>
     </ul>
