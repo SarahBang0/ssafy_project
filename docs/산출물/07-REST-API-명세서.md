@@ -90,6 +90,8 @@
 | `isNegotiation` | boolean | 협상에 의한 계약 여부 (낙찰방법코드로 판별) |
 | `watched` | boolean | 우리 회사가 찜했는지. 비로그인이면 `false` (공개 API는 선택 인증) |
 | `score` | number | **맞춤 목록에만**. 맞은 항목 수(정수): 관심 키워드마다 +1 · 관심 분류 +1. 예산은 세지 않는다 (D-74). 관심 키워드·분류를 둘 다 저장하지 않은 회사는 0 (`docs/requirements/MATCH.md` 정한 것 3번) |
+| `matchedKeywords` | string[] | **맞춤 공고 목록에만**. 맞은 관심 키워드, 저장한 글자 그대로·저장 순서. 맞은 것이 없어도 키는 늘 있고 `[]` (FR-MATCH-02.2) |
+| `matchedCategory` | string \| null | **맞춤 공고 목록에만**. 맞은 관심 분류(공고의 중분류 이름 그대로). 안 맞거나 관심 분류가 없으면 `null`. `matchedKeywords` 개수 + (`matchedCategory`가 `null`이 아니면 1) = `score` |
 
 ### 홈 `GET /api/home` (BID-01, D-51)
 
@@ -516,10 +518,11 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 ### 맞춤 목록 `GET /api/bids/recommended?sort=&page=&size=` (MATCH-01)
 
 ```json
-{ "items": [BidSummary + score], "page": 1, "size": 20, "totalCount": 0, "closingThisWeekCount": 0, "collectedAt": "2026-12-03T10:00:00+09:00" }
+{ "items": [BidSummary + score + matchedKeywords + matchedCategory], "page": 1, "size": 20, "totalCount": 0, "closingThisWeekCount": 0, "collectedAt": "2026-12-03T10:00:00+09:00" }
 ```
 - `closingThisWeekCount`: 이번 주(KST 월~일) 마감 수. 목록과 같은 거르기 중 마감이 지금 이상 다음 월요일 00:00 미만인 공고 수. 마감 없는 공고 제외, 쪽·정렬과 무관, 빈 조건 0 (FR-BID-01.23).
 - 사전규격은 이 응답에 없다. 아래 「맞춤 사전규격」으로 따로 받는다.
+- 점수 근거: 각 `items[]`에 `matchedKeywords`(맞은 관심 키워드 글자 배열)·`matchedCategory`(맞은 분류 글자 또는 `null`)가 늘 있다. 예: `"score": 2, "matchedKeywords": ["AI"], "matchedCategory": "소프트웨어개발"`, 맞은 것이 없으면 `"score": 0, "matchedKeywords": [], "matchedCategory": null` (MATCH.md FR-MATCH-02 정한 것 2·4·5·6·7번).
 - `sort`: `score`(기본, 점수 높은 순) · `closeAt`(마감 가까운 순, 마감 없음 맨 뒤) · `price`(표시 금액 높은 순, 금액 없음 맨 뒤). `closeAt`·`price`가 같으면 점수 높은 순 → 공고번호 순. 검색의 `latest`는 쓰지 않는다. 생략·빈 값은 `score`, 그 밖의 값은 400 `INVALID_INPUT`.
 - 조건이 모두 비었으면 200 + `items: []`·`totalCount: 0` (`page`·`size`·`collectedAt`은 정상). 화면은 내 조건 GET으로 「조건 없음」 안내를 정한다 (06 맞춤 목록 행, MATCH.md 정한 것 8번).
 - 관심 키워드·관심 분류를 저장한 회사에는 둘 중 하나라도 맞는 공고만 나온다. 둘 다 없으면 나머지 조건으로만 거른다 (D-74).
@@ -529,9 +532,9 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 ### 맞춤 사전규격 `GET /api/pre-specs/recommended?page=&size=` (MATCH-01)
 
 ```json
-{ "items": [PreSpecSummary], "page": 1, "size": 20, "totalCount": 0, "collectedAt": "2026-12-03T10:00:00+09:00" }
+{ "items": [PreSpecSummary + matchedKeywords], "page": 1, "size": 20, "totalCount": 0, "collectedAt": "2026-12-03T10:00:00+09:00" }
 ```
-- 회사 조건(제외 키워드·예산)으로 거르고, 관심 키워드를 저장했으면 하나라도 맞는 것만 나온다 (D-74). 관심 키워드 점수 높은 순 → 등록일 최신 순. 점수는 내려주지 않는다. 본공고가 나온 것·의견 마감이 지난 것은 나오지 않는다.
+- 회사 조건(제외 키워드·예산)으로 거르고, 관심 키워드를 저장했으면 하나라도 맞는 것만 나온다 (D-74). 관심 키워드 점수 높은 순 → 등록일 최신 순. `score`는 없다. 대신 각 `items[]`에 `matchedKeywords`(맞은 관심 키워드, 저장한 글자 그대로·저장 순서, 맞은 것이 없어도 키는 늘 있고 `[]`)가 있다. 예: `"watched": false, "matchedKeywords": ["콘텐츠"]` (FR-MATCH-02.4). 본공고가 나온 것·의견 마감이 지난 것은 나오지 않는다.
 - `collectedAt`은 마지막 사전규격 수집 시각. 조건이 모두 비었으면 200 + `items: []`·`totalCount: 0`.
 - 대시보드 「곧 나올 사전규격」은 `size=3`, 「전체 보기」는 같은 API로 쪽을 넘긴다.
 - 로그인 필수 (Access 없음 401). 규칙은 `docs/requirements/MATCH.md` FR-MATCH-01.6~01.8·01.20.
@@ -1181,6 +1184,7 @@ Access 필요. 공고나 사전규격에 대한 질문을 접수한다. 답은 �
 - 요청: `{ "targetType": "BID", "targetNo": "R26BK001", "question": "참가 자격이 어떻게 되나요?" }`. `targetType`은 `BID`·`PRE_SPEC` 두 값만(대소문자 그대로). `targetNo`는 받은 그대로 1~40자(공백도 그대로). `question`은 앞뒤 공백을 빼고 저장하며 뺀 뒤 1~500자(코드포인트).
 - 응답 202 `data`: `{ "questionId": 12, "status": "PENDING" }`.
 - 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 입력이 틀림 400 `INVALID_INPUT`(「질문은 1~500자로 써 주세요」·「대상 종류가 올바르지 않아요」·「대상 번호가 올바르지 않아요」), 없는 공고 404 `BID_NOT_FOUND`, 없는 사전규격 404 `PRE_SPEC_NOT_FOUND`(번호는 대소문자까지 그대로 비교), 답을 기다리는 질문이 있음 429 `AI_QUESTION_IN_PROGRESS` 「답을 기다리는 질문이 있어요. 답이 나온 뒤 다시 물어봐 주세요」(`error.details.questionId`에 기다리는 질문 번호).
+- 접수 5분이 지나면 기다리던 질문은 `FAILED` `AI_TIMEOUT`으로 풀려 다시 물을 수 있다 (FR-AI-01.20).
 - 확인 순서: 401 → 400 → 404 → 429. 같은 회원이 동시에 보내도 행은 하나이고 나머지는 429다.
 - 폴링: 202를 받으면 `GET /api/ai/questions/{questionId}`를 **2초마다** 불러 `status`가 `DONE`이나 `FAILED`가 될 때까지 기다린다.
 

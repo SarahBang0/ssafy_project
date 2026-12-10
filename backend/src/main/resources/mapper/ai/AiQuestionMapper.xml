@@ -83,6 +83,12 @@
     WHERE status IN ('PENDING', 'RUNNING') AND created_at &lt; #{startedAt}
   </update>
 
+  <update id="failStaleCreatedAtOrBefore">
+    UPDATE ai_question
+    SET status = 'FAILED', error_code = 'AI_TIMEOUT', finished_at = #{finishedAt}
+    WHERE status IN ('PENDING', 'RUNNING') AND created_at &lt;= #{cutoff}
+  </update>
+
   <delete id="deleteCreatedAtOrBefore">
     DELETE FROM ai_question WHERE created_at &lt;= #{cutoff}
   </delete>

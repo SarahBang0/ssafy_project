@@ -85,7 +85,23 @@
         CASE WHEN <include refid="categoryMatch"/> THEN 1 ELSE 0 END +
       </if>
       0
-      ) AS score
+      ) AS score,
+      <choose>
+        <when test="includeWords != null and !includeWords.isEmpty()">
+          CONCAT('',
+          <foreach collection="includeWords" item="words" separator=", ">
+            CASE WHEN (<include refid="keywordMatch"/>) THEN '1' ELSE '0' END
+          </foreach>
+          )
+        </when>
+        <otherwise>''</otherwise>
+      </choose> AS match_flags,
+      <choose>
+        <when test="categories != null and !categories.isEmpty()">
+          CASE WHEN <include refid="categoryMatch"/> THEN bn.category_mid_name ELSE NULL END
+        </when>
+        <otherwise>NULL</otherwise>
+      </choose> AS matched_category
     FROM bid_notice bn
     LEFT JOIN bid_notice f ON f.bid_no = bn.bid_no AND f.bid_ord = '000'
     <include refid="baseWhere"/>

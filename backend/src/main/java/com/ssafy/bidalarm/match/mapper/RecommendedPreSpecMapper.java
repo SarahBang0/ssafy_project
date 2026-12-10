@@ -1,6 +1,6 @@
 package com.ssafy.bidalarm.match.mapper;
 
-import com.ssafy.bidalarm.prespec.domain.PreSpec;
+import com.ssafy.bidalarm.match.domain.ScoredPreSpec;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
@@ -17,7 +17,7 @@ public interface RecommendedPreSpecMapper {
       @Param("budgetMax") Long budgetMax,
       @Param("includeWords") List<List<String>> includeWords);
 
-  List<PreSpec> find(
+  List<ScoredPreSpec> find(
       @Param("now") LocalDateTime now,
       @Param("excludeWords") List<List<String>> excludeWords,
       @Param("budgetMin") Long budgetMin,
