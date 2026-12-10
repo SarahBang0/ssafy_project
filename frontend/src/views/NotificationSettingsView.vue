@@ -1,7 +1,8 @@
 <script setup>
 // FR-NOTI-04.5 알림 설정 `/me/notifications/settings`. 종류별 켜짐 여부를 받은 순서 그대로 보인다.
 // FR-NOTI-04.6 스위치를 누르면 그 종류 하나만 바로 바꾸고(낙관적 갱신) PUT한다. 실패하면 되돌린다.
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+// FR-NOTI-04.7 키보드로 누르면 요청 중 스위치가 disabled가 되어 초점이 body로 빠진다. 요청이 끝나면 그 스위치로 초점을 돌린다.
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 
 import ApiError from '@/api/ApiError'
 import { getNotificationSettings, updateNotificationSetting } from '@/api/notifications'
@@ -59,6 +60,12 @@ async function toggle(item, next) {
   const before = item.enabled
   item.enabled = next
   busy.value = { ...busy.value, [type]: true }
+  // 이 스위치에 초점이 있었으면 기억해 둔다 (요청이 끝난 뒤 body에 있을 때만 돌려준다)
+  const active = document.activeElement
+  const focused =
+    active instanceof HTMLInputElement && active.closest('[data-type]')?.dataset.type === type
+      ? active
+      : null
   try {
     const result = await updateNotificationSetting(type, next)
     if (seq !== latest) return
@@ -74,7 +81,14 @@ async function toggle(item, next) {
       notices.value = { ...notices.value, [type]: 'failed' }
     }
   } finally {
-    if (seq === latest) busy.value = { ...busy.value, [type]: false }
+    if (seq === latest) {
+      busy.value = { ...busy.value, [type]: false }
+      if (focused) {
+        await nextTick()
+        const now = document.activeElement
+        if (focused.isConnected && (!now || now === document.body)) focused.focus()
+      }
+    }
   }
 }
 </script>

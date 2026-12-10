@@ -60,6 +60,24 @@ function deferred() {
   return { promise, resolve, reject }
 }
 
+// jsdom은 disabled가 된 요소의 초점을 놓지 않아서, 브라우저처럼 activeElement가 body가 된 척한다. el.focus()가 불리면 다시 el로 돌아온다
+function dropFocus(el) {
+  const real = Object.getOwnPropertyDescriptor(Document.prototype, 'activeElement').get
+  let dropped = true
+  Object.defineProperty(document, 'activeElement', {
+    configurable: true,
+    get: () => (dropped ? document.body : real.call(document)),
+  })
+  const focus = vi.spyOn(el, 'focus').mockImplementation(() => {
+    dropped = false
+  })
+  expect(document.activeElement).toBe(document.body)
+  return () => {
+    delete document.activeElement
+    focus.mockRestore()
+  }
+}
+
 describe('FR-NOTI-04.6 알림 종류 켜기·끄기', () => {
   beforeEach(() => {
     get.mockReset()
@@ -163,6 +181,45 @@ describe('FR-NOTI-04.6 알림 종류 켜기·끄기', () => {
     await flushPromises()
     expect(row(wrapper, 'WATCH_DEADLINE').attributes('aria-busy')).toBeUndefined()
     expect(input(wrapper, 'WATCH_DEADLINE').element.disabled).toBe(false)
+  })
+
+  // FR-NOTI-04.7: 키보드로 누르면 요청 중 disabled로 초점이 body로 빠진다 (브라우저 동작은 blur로 흉내). 끝나면 그 스위치로 돌려준다
+  it.each([
+    ['성공', true],
+    ['실패', false],
+  ])('초점이 있던 스위치는 요청이 %s로 끝나면 초점을 되찾는다', async (_label, ok) => {
+    const req = deferred()
+    put.mockReturnValueOnce(req.promise)
+    const wrapper = await mountView(['WATCH_DEADLINE'])
+    const el = input(wrapper, 'WATCH_DEADLINE').element
+
+    el.focus()
+    await press(wrapper, 'WATCH_DEADLINE')
+    const restore = dropFocus(el)
+
+    if (ok) req.resolve({ type: 'WATCH_DEADLINE', enabled: true })
+    else req.reject(new ApiError({ code: 'INTERNAL', status: 500 }))
+    await flushPromises()
+    const activeAfter = document.activeElement
+    restore()
+    expect(el.disabled).toBe(false)
+    expect(activeAfter).toBe(el)
+  })
+
+  it('요청 중 다른 곳으로 초점을 옮겼으면 끝나도 건드리지 않는다', async () => {
+    const req = deferred()
+    put.mockReturnValueOnce(req.promise)
+    const wrapper = await mountView(['WATCH_DEADLINE'])
+    const el = input(wrapper, 'WATCH_DEADLINE').element
+    const other = input(wrapper, 'WATCH_CHANGED').element
+
+    el.focus()
+    await press(wrapper, 'WATCH_DEADLINE')
+    other.focus()
+
+    req.resolve({ type: 'WATCH_DEADLINE', enabled: true })
+    await flushPromises()
+    expect(document.activeElement).toBe(other)
   })
 
   it('성공하면 보낸 값이 아니라 응답 값으로 확정한다 (보낸 true, 응답 false)', async () => {
