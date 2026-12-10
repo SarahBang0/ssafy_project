@@ -11,6 +11,10 @@
     WHERE NOT EXISTS (
       SELECT 1 FROM notification
       WHERE member_id = #{n.memberId} AND type = #{n.type} AND target_key = #{n.targetKey})
+    <!-- FR-NOTI-04.2: 끈 종류(notification_mute)는 저장하지 않는다. -->
+    AND NOT EXISTS (
+      SELECT 1 FROM notification_mute
+      WHERE member_id = #{n.memberId} AND type = #{n.type})
     ON DUPLICATE KEY UPDATE id = id
   </insert>
 
