@@ -184,3 +184,27 @@ describe('FR-NOTI-04.5 알림 설정 화면', () => {
     expect(wrapper.find('[data-type="WATCH_DEADLINE"] input').element.checked).toBe(true)
   })
 })
+
+// FR-NOTI-04.8 디자이너 검수: 크기 · 색은 jsdom이 계산하지 않아 캡처(👀)로 보고, 여기서는 스타일이 붙는 자리만 본다
+describe('FR-NOTI-04.8 스위치 · 줄 글자 자리', () => {
+  beforeEach(() => {
+    get.mockReset()
+    put.mockReset()
+  })
+  afterEach(() => {
+    mounted.forEach((w) => w.unmount())
+    mounted = []
+  })
+
+  it('줄마다 얇은 스위치 클래스와 이름 · 설명 글자 클래스가 붙는다', async () => {
+    get.mockResolvedValue(settings())
+    const wrapper = await mountView()
+
+    for (const type of ORDER) {
+      const row = wrapper.find(`[data-type="${type}"]`)
+      expect(row.find('.v-switch').classes()).toContain('noti-settings__switch')
+      expect(row.find('.noti-settings__name').text()).toBe(NAMES[type][0])
+      expect(row.find('.noti-settings__desc').text()).toBe(NAMES[type][1])
+    }
+  })
+})
