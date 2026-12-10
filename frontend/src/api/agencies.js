@@ -19,3 +19,9 @@ export function followAgency(agencyCode) {
 export function unfollowAgency(agencyCode) {
   return http.delete(`/agencies/${encodeURIComponent(agencyCode)}/follow`)
 }
+
+// 내가 팔로우한 기관 목록 (FR-FOLLOW-03.10). 로그인이 필요하고 팔로우한 최신순이라 정렬은 보내지 않는다.
+// 돌려주는 값: 07 「내가 팔로우한 기관 목록」 { items: [{ agencyCode, agencyName, followedAt }], page, size, totalCount }, 오류는 ApiError (401 UNAUTHORIZED, 400 INVALID_INPUT).
+export function getFollowingAgencies({ page, size }) {
+  return http.get('/me/following-agencies', { params: { page, size } })
+}
