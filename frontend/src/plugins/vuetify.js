@@ -39,7 +39,6 @@ export default createVuetify({
     VSwitch: { color: 'secondary', inset: true },
     VTabs: { color: 'primary', sliderColor: 'secondary' },
     VChip: { label: true },
-    VPagination: { variant: 'outlined', activeColor: 'primary', density: 'comfortable' },
     VProgressLinear: { color: 'secondary' },
   },
 })

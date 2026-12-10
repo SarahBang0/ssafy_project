@@ -58,7 +58,7 @@
 
 /* 숫자: 금액 · 날짜 · D-day · 건수가 들어가는 칩 · 쪽 번호 · 표는 숫자 폭을 맞춘다 (D-96) */
 .v-chip,
-.v-pagination,
+.list-pagination,
 .ui-table {
   font-variant-numeric: tabular-nums;
 }
@@ -176,27 +176,6 @@
 .v-chip {
   font-weight: 700;
   font-size: var(--fs-chip);
-}
-
-/* 쪽 번호: 테두리 칸, 지금 쪽은 검정 채움 */
-.v-pagination__item .v-btn,
-.v-pagination__prev .v-btn,
-.v-pagination__next .v-btn,
-.v-pagination__first .v-btn,
-.v-pagination__last .v-btn {
-  width: var(--page-btn);
-  height: var(--page-btn);
-  border-radius: var(--radius-sm);
-  border-color: var(--border);
-  font-size: var(--fs-small);
-  font-weight: 400;
-}
-
-.v-pagination__item--is-active .v-btn {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--white);
-  font-weight: 700;
 }
 
 /* 모서리 묶음 (디자이너 검수 12/08, FR-MYPAGE-01.11): 알약 · 크게 둥근 모양을 쓰지 않는다.

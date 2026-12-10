@@ -117,8 +117,8 @@ const sortTabs = () =>
 // 옛 「탭 누르기」 = 그 정렬 고르기
 const sortTab = (label) => ({ trigger: () => sortSelect().setValue(SORT_VALUE[label]) })
 const pageButton = (n) =>
-  wrapper.findAll('.v-pagination button').find((b) => b.text() === String(n))
-const hasPagination = () => wrapper.find('.v-pagination').exists()
+  wrapper.findAll('.list-pagination button').find((b) => b.text() === String(n))
+const hasPagination = () => wrapper.find('.list-pagination').exists()
 const cardTitles = () => wrapper.findAll('h3').map((h) => h.text())
 // 01.24: 틀이 맞춤 조건 줄(h2·role=status·「다시 시도」)을 같이 그리므로 탭 안(section)에서만 찾는다
 const tabArea = () => wrapper.find('[data-testid="recommended-bids-tab"]')

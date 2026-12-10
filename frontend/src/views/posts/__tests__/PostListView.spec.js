@@ -120,12 +120,12 @@ describe('FR-BOARD-02.4 게시판 목록 화면', () => {
   it('[7] 쪽 줄은 총 쪽수가 2 이상일 때만 보인다', async () => {
     get.mockResolvedValue(body({ totalCount: 20 }))
     await mountAt('/posts')
-    expect(wrapper.find('.v-pagination').exists()).toBe(false)
+    expect(wrapper.find('.list-pagination').exists()).toBe(false)
 
     wrapper.unmount()
     get.mockResolvedValue(body({ totalCount: 21 }))
     await mountAt('/posts')
-    expect(wrapper.find('.v-pagination').exists()).toBe(true)
+    expect(wrapper.find('.list-pagination').exists()).toBe(true)
   })
 
   it('[8] 쪽을 바꾸면 주소의 page만 바뀌고, 1쪽은 주소에서 빠지며 다른 query는 남고, 목록 위로 올라간다', async () => {
@@ -152,7 +152,7 @@ describe('FR-BOARD-02.4 게시판 목록 화면', () => {
     expect(wrapper.findAll('.v-skeleton-loader').length).toBeGreaterThan(0)
     expect(wrapper.find('li').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('전체')
-    expect(wrapper.find('.v-pagination').exists()).toBe(false)
+    expect(wrapper.find('.list-pagination').exists()).toBe(false)
 
     pending.resolve(body({ totalCount: 100 }))
     await flushPromises()
@@ -332,7 +332,7 @@ describe('FR-BOARD-02.6 빈 화면·오류 화면', () => {
     expect(text()).toContain('아직 글이 없습니다')
     expect(text()).toContain('전체 0')
     expect(wrapper.find('li').exists()).toBe(false)
-    expect(wrapper.find('.v-pagination').exists()).toBe(false)
+    expect(wrapper.find('.list-pagination').exists()).toBe(false)
     const write = button('첫 글 쓰기')
     expect(write.element.tagName).toBe('A')
     expect(write.attributes('href')).toBe('/posts/new')
@@ -376,7 +376,7 @@ describe('FR-BOARD-02.6 빈 화면·오류 화면', () => {
 
     expect(text()).toContain('이 쪽에는 글이 없습니다')
     expect(text()).toContain('검색 결과 45')
-    expect(wrapper.find('.v-pagination').exists()).toBe(false)
+    expect(wrapper.find('.list-pagination').exists()).toBe(false)
     expect(get).toHaveBeenCalledTimes(1)
     expect(router.currentRoute.value.query).toEqual({ category: 'FREE', keyword: 'abc', page: '9' })
 
@@ -398,7 +398,7 @@ describe('FR-BOARD-02.6 빈 화면·오류 화면', () => {
     expect(text()).toContain('글 목록을 불러오지 못했습니다')
     expect(button('다시 시도').attributes('disabled')).toBeUndefined()
     expect(wrapper.text()).not.toContain('전체')
-    expect(wrapper.find('.v-pagination').exists()).toBe(false)
+    expect(wrapper.find('.list-pagination').exists()).toBe(false)
     expect(wrapper.find('li').exists()).toBe(false)
     expect(wrapper.find('h1').text()).toBe('게시판')
     expect(input().exists()).toBe(true)
