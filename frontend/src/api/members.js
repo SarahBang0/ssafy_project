@@ -7,6 +7,14 @@ export function getMe() {
   return http.get('/members/me')
 }
 
+// 회원 종류만 읽는다 (FR-USER-07.8). GET /members/me의 memberType("PERSONAL" | "COMPANY").
+// 로그인 · 재발급 응답에는 이 값이 없어서(서버 USER-07 정한 것 7번) 로그인한 뒤 스토어가 한 번 부른다.
+// 응답에 값이 없으면 null. 오류는 getMe와 같이 ApiError로 던진다.
+export async function getMyMemberType() {
+  const me = await http.get('/members/me')
+  return me?.memberType ?? null
+}
+
 // 이름 변경. PATCH /members/me. 본문은 { name } 그대로(값을 가공하지 않는다). 결과는 member.
 // 400 INVALID_INPUT · 401 UNAUTHORIZED · 500 · 네트워크 오류는 ApiError로 던진다.
 // timeout은 정하지 않는다: 서버는 바꿨는데 화면만 실패로 보이는 일을 막기 위해서다.
