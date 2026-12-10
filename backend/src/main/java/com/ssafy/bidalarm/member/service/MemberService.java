@@ -36,6 +36,9 @@ public class MemberService {
     } else if (password == null || !passwordEncoder.matches(password, hash)) {
       throw new BusinessException(ErrorCode.INVALID_CURRENT_PASSWORD);
     }
+    if (memberMapper.existsOtherActiveMemberOfOwner(memberId)) {
+      throw new BusinessException(ErrorCode.OWNER_HAS_MEMBERS);
+    }
     if (memberMapper.updateStatusInactive(memberId, withdrawnOn) == 0) {
       throw new BusinessException(ErrorCode.UNAUTHORIZED);
     }

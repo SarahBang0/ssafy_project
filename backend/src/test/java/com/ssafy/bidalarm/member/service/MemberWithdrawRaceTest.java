@@ -36,6 +36,7 @@ class MemberWithdrawRaceTest {
               calls.add(method.getName());
               return switch (method.getName()) {
                 case "findActivePasswordHashById" -> hash;
+                case "existsOtherActiveMemberOfOwner" -> false; // FR-USER-07.5 구성원 확인 (12/10 지은 승인)
                 case "updateStatusInactive" -> 0;
                 case "deleteRefreshTokensByMember" -> null;
                 default -> throw new UnsupportedOperationException(method.getName());
