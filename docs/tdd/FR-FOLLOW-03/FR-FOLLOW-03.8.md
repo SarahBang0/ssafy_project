@@ -1,5 +1,5 @@
 # FR-FOLLOW-03.8 정기 실행에 붙이기
-이슈 #1266 · PR (미정) (03.7 위에 쌓음) · 수용 기준 [FOLLOW.md 「FR-FOLLOW-03.8」](../../requirements/FOLLOW.md) · 커밋 Red a64f5167 / Green 7346291c · 빠른 모드
+이슈 #1266 · PR #1322 (03.7 위에 쌓음) · 수용 기준 [FOLLOW.md 「FR-FOLLOW-03.8」](../../requirements/FOLLOW.md) · 커밋 Red a64f5167 / Green 7346291c · 빠른 모드
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-10)
 지은 님이 FOLLOW-03 서버를 끝까지 돌린 뒤 PR 전에 한 번에 승인하기로 해서(12/10), 새로 물을 빈틈은 없었다.
