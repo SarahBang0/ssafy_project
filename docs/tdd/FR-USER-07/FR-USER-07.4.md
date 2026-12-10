@@ -1,6 +1,6 @@
 # FR-USER-07.4 이메일 가입이 갈래대로 회사 정하기
 
-이슈 #1296 · PR (미정) (07.3 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-07.4」](../../requirements/USER.md) · 커밋 Red e48fdb80 / Green c1bed8e8
+이슈 #1296 · PR #1337 (07.3 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-07.4」](../../requirements/USER.md) · 커밋 Red e48fdb80 / Green c1bed8e8
 
 ## 빈틈 질문
 
