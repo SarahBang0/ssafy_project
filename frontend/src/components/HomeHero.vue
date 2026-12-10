@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 
 import HomeHeroVisual from '@/components/home/HomeHeroVisual.vue'
 import SearchBox from '@/components/SearchBox.vue'
+import UiMoreLink from '@/components/ui/UiMoreLink.vue'
 import { useAuthStore } from '@/stores/auth'
 import { formatCollectedAt } from '@/utils/dateText'
 
@@ -66,10 +67,9 @@ function onSearch(text) {
           </li>
         </ul>
 
-        <router-link to="/recommended" class="home-hero__more ui-more-link">
-          {{ auth.isLoggedIn ? '맞춤 공고 보기' : '로그인하고 맞춤 공고 보기'
-          }}<span class="ui-more-link__arrow" aria-hidden="true"> →</span>
-        </router-link>
+        <UiMoreLink to="/recommended" class="home-hero__more">{{
+          auth.isLoggedIn ? '맞춤 공고 보기' : '로그인하고 맞춤 공고 보기'
+        }}</UiMoreLink>
       </div>
 
       <HomeHeroVisual class="home-hero__visual" />

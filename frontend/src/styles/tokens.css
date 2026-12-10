@@ -10,6 +10,8 @@
   --border: #dadada;
   --line: #ebebeb;
   --bg: #f2f2f2;
+  /* FR-BID-01.35 G3: 회색 보조 버튼(바탕 --bg)에 마우스를 올리면 한 단계 진한 회색 */
+  --bg-hover: #e6e6e6;
   /* 페이지 바탕 (12/8 저녁, 예전 #F7F7F7) */
   --bg2: #fafafb;
   /* 옅은 미색 상자 (입찰 현황 맞춤 조건, 디자이너 검수 FR-MYPAGE-01.12) */
@@ -21,6 +23,8 @@
   --band-glow-mid: rgba(47, 199, 214, 0.049);
   --band-glow-end: rgba(47, 199, 214, 0);
   --footer-bg: #f5f5f5;
+  /* FR-BID-01.35 G7: 푸터는 위 선 없이 --teal-50 바탕 + 위로 퍼지는 아주 연한 청록 그림자 */
+  --shadow-footer: 0 -6px 18px rgba(14, 138, 156, 0.05);
   --white: #ffffff;
   --accent: #14a3b8;
   --accent-strong: #0e8a9c;
@@ -121,6 +125,8 @@
   --section-top: 43px;
   --ctl-h: 48px;
   --ctl-h-sm: 40px;
+  /* FR-BID-01.35 G2: 조건 입력 칸(.ui-field) 높이. 폭과 관계없이 약 40 */
+  --field-h: 40px;
   --page-btn: 36px;
   --check: 19px;
   --chatbot-size: 60px;
@@ -172,52 +178,108 @@
   --match-chip-max: 160px;
 }
 
-/* 맞춤 공고 링크 (홈 히어로 · 로그인 후 홈, FR-MYPAGE-01.20): 진한 청록 글자(흰 바탕 5.86, 예진 선택 --accent-deep) + 얇은 밑줄.
-   화살표는 5초마다 4px 밀렸다 돌아오고, 마우스 · 키보드 초점이면 밑줄이 진해지고 6px 나간다. 동작 줄이기면 움직이지 않는다 */
+/* 링크 효과 (FR-BID-01.35 G5, 예전 FR-MYPAGE-01.20): 「로그인하고 맞춤 공고 보기 →」 · 「전체 공고 보기 →」 · 「맞춤 조건 바꾸기 →」.
+   진한 청록 글자(--accent-deep, 흰 바탕 5.9:1) + 평소 옅은 청록 밑줄. 마우스 · 키보드 초점이면 화살표가 오른쪽으로 살짝 나가고,
+   밑줄 위로 청록 그라데이션 빛이 왼쪽에서 오른쪽으로 한 번 지나간다. 동작 줄이기면 색(밑줄이 진해짐)만 바뀐다.
+   밑줄은 글자에만(화살표 칸 · 띄어쓰기 밑으로는 이어지지 않는다): 글자를 .ui-more-link__text로 감싼다 */
 .ui-more-link {
   color: var(--accent-deep);
   font-weight: 700;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.25em;
-  text-decoration-color: color-mix(in srgb, var(--accent-deep) 35%, transparent);
-  transition: text-decoration-color 0.2s ease;
+  text-decoration: none;
 }
-.ui-more-link:hover,
-.ui-more-link:focus-visible {
-  text-decoration-color: var(--accent-deep);
+.ui-more-link__text {
+  background-image:
+    linear-gradient(90deg, transparent, var(--accent) 45%, var(--teal-50) 55%, transparent),
+    linear-gradient(
+      color-mix(in srgb, var(--accent-deep) 30%, transparent),
+      color-mix(in srgb, var(--accent-deep) 30%, transparent)
+    );
+  background-repeat: no-repeat;
+  background-size:
+    40% 2px,
+    100% 1px;
+  background-position:
+    -60% 100%,
+    0 100%;
+  padding-bottom: 0.15em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-size 0.2s ease;
+}
+.ui-more-link:hover .ui-more-link__text,
+.ui-more-link:focus-visible .ui-more-link__text {
+  animation: ui-more-glint 0.7s ease-out 1 forwards;
 }
 .ui-more-link__arrow {
-  /* 밑줄은 글자에만(인라인 블록에는 밑줄이 이어지지 않는다), 화살표는 따로 움직인다.
-     띄어쓰기는 화살표 칸 안에 두어 밑줄이 띄어쓰기 밑으로 이어지지 않게 하고, 칸 첫 공백은 접히므로 간격은 margin으로 */
+  /* 띄어쓰기는 화살표 칸 안에 두고 칸 첫 공백은 접히므로 간격은 margin으로 */
   display: inline-block;
   margin-left: 0.3em;
-  animation: ui-more-nudge 5s ease-in-out infinite;
   transition: transform 0.2s ease;
 }
 .ui-more-link:hover .ui-more-link__arrow,
 .ui-more-link:focus-visible .ui-more-link__arrow {
-  animation: none;
-  transform: translateX(6px);
+  transform: translateX(4px);
 }
-@keyframes ui-more-nudge {
-  0%,
-  84%,
-  100% {
-    transform: none;
+@keyframes ui-more-glint {
+  from {
+    background-position:
+      -60% 100%,
+      0 100%;
   }
-  90% {
-    transform: translateX(4px);
+  to {
+    background-position:
+      160% 100%,
+      0 100%;
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .ui-more-link:hover .ui-more-link__text,
+  .ui-more-link:focus-visible .ui-more-link__text {
+    animation: none;
+    background-image: linear-gradient(var(--accent-deep), var(--accent-deep));
+    background-size: 100% 1px;
+    background-position: 0 100%;
+  }
   .ui-more-link__arrow,
   .ui-more-link:hover .ui-more-link__arrow,
   .ui-more-link:focus-visible .ui-more-link__arrow {
-    animation: none;
     transform: none;
     transition: none;
   }
+}
+
+/* 입력 칸 (FR-BID-01.35 G2): 모든 outlined 칸은 테두리 없이 --bg 바탕 · 모서리 6 · 누르면 청록 테두리 (vuetify-theme.css).
+   조건 상자처럼 칸 위에 이름표를 두는 곳은 칸에 .ui-field(높이 --field-h)를 주고, 이름표는 .ui-field-label(칸 위 작은 회색 글자) */
+.ui-field-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: var(--fs-meta);
+  font-weight: 500;
+  color: var(--sub);
+}
+.ui-field.v-input {
+  --v-input-control-height: var(--field-h);
+  --v-field-padding-top: 0px;
+  --v-field-padding-bottom: 0px;
+  --v-field-input-padding-top: 0px;
+  --v-field-input-padding-bottom: 0px;
+}
+.ui-field .v-field__input {
+  min-height: var(--field-h);
+}
+
+/* 헤더 아이콘 버튼(검색 · 알림 종, FR-BID-01.35 G6): 마우스를 올리거나 펼치면 민트 원 바탕(--teal-50). 회색 겹 바탕은 끈다.
+   원은 모서리 4 · 6 · 12 규칙의 예외다 (프로필 사진 · 챗봇 버튼 · 알림 점처럼) */
+.ui-icon-hover.v-btn.v-btn--icon {
+  border-radius: 50%;
+  transition: background-color 0.16s ease;
+}
+.ui-icon-hover.v-btn > .v-btn__overlay {
+  display: none;
+}
+.ui-icon-hover.v-btn:hover,
+.ui-icon-hover.v-btn[aria-expanded='true'] {
+  background: var(--teal-50);
 }
 
 /* BUG-1309 뼈대 화면 늦게 보이기: 자리는 그대로 차지하고 300ms 동안 투명했다가 0.2초에 나타난다.

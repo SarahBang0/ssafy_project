@@ -9,6 +9,7 @@ import HomeMatched from '@/components/home/HomeMatched.vue'
 import HomePickCards from '@/components/home/HomePickCards.vue'
 import HomeTaskCards from '@/components/home/HomeTaskCards.vue'
 import SearchBox from '@/components/SearchBox.vue'
+import UiMoreLink from '@/components/ui/UiMoreLink.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useNotificationStore } from '@/stores/notifications'
 import { formatCollectedAt } from '@/utils/dateText'
@@ -114,11 +115,7 @@ function onSearch(text) {
           @search="onSearch"
         />
         <HomeTaskCards :board="board" :comment-count="notifications.commentUnreadCount" />
-        <router-link to="/recommended" class="home-main__more ui-more-link"
-          >맞춤 공고 전체 보기<span class="ui-more-link__arrow" aria-hidden="true">
-            →</span
-          ></router-link
-        >
+        <UiMoreLink to="/recommended" class="home-main__more">맞춤 공고 전체 보기</UiMoreLink>
       </div>
       <div class="home-main__right">
         <!-- BUG-1245: 추천을 받는 동안은 큰 히어로 찰떡 대신 카드 묶음 높이만큼 빈 자리를 둔다 (깜빡임 · 화면 밀림 방지) -->
