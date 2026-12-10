@@ -715,6 +715,17 @@ describe('SearchFilterPanel (FR-BID-02.21)', () => {
     expect(wrapper.vm.values).toStrictEqual({})
   })
 
+  it('[9] 분류 목록은 묶음 제목을 꾸미는 class 안에 그려진다 (FR-BID-02.26 1번)', async () => {
+    const wrapper = mountPanel({ categories: CATEGORY_ITEMS })
+
+    await openCategoryMenu(wrapper)
+
+    expect(menuTexts('.filter-panel__category-menu .v-list-subheader')).toStrictEqual([
+      '용역',
+      '기타',
+    ])
+  })
+
   it('[8] 「SW 및 시스템 개발 (2)」를 고르고 「적용」하면 값은 이름만이고, 칸에도 「(2)」 없이 이름만 보인다', async () => {
     const wrapper = mountPanel({ categories: CATEGORY_ITEMS })
     await openCategoryMenu(wrapper)
