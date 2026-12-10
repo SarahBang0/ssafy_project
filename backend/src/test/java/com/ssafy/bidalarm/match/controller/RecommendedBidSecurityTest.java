@@ -103,7 +103,8 @@ class RecommendedBidSecurityTest {
   void 유효_토큰이면_맞춤_서비스만_불리고_상세_서비스는_안_불린다() throws Exception {
     given(recommendedBidService.recommend(any(), any(), anyInt(), anyInt()))
         .willReturn(
-            new RecommendedBidResponse(List.of(), 1, 20, 0, LocalDateTime.of(2026, 12, 1, 8, 0)));
+            new RecommendedBidResponse(
+                List.of(), 1, 20, 0, 0, LocalDateTime.of(2026, 12, 1, 8, 0)));
 
     mockMvc.perform(get(PATH).header("Authorization", "Bearer " + 유효토큰()));
 

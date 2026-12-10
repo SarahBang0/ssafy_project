@@ -1,5 +1,6 @@
 package com.ssafy.bidalarm.match.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.BDDMockito.given;
@@ -10,6 +11,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.config.JacksonConfig;
 import com.ssafy.bidalarm.global.exception.BusinessException;
@@ -22,6 +24,7 @@ import com.ssafy.bidalarm.match.service.RecommendedBidSort;
 import com.ssafy.bidalarm.watch.mapper.WatchMapper;
 import com.ssafy.bidalarm.watch.service.WatchedBidMarker;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -53,7 +56,7 @@ class RecommendedBidControllerTest {
 
   private static RecommendedBidResponse 응답(RecommendedBidSummary... 카드들) {
     return new RecommendedBidResponse(
-        List.of(카드들), 1, 20, 카드들.length, LocalDateTime.of(2026, 12, 2, 8, 0));
+        List.of(카드들), 1, 20, 카드들.length, 0, LocalDateTime.of(2026, 12, 2, 8, 0));
   }
 
   private ResultActions 호출(String... 이름_값) throws Exception {
@@ -85,6 +88,28 @@ class RecommendedBidControllerTest {
         .andExpect(jsonPath("$.data.collectedAt").value("2026-12-02T08:00:00+09:00"));
 
     verify(recommendedBidService).recommend(MEMBER, RecommendedBidSort.SCORE, 1, 20);
+  }
+
+  // FR-BID-01.23 케이스 9
+  @Test
+  void 서비스가_돌려준_이번_주_마감_수가_totalCount_다음_순서로_나간다() throws Exception {
+    given(recommendedBidService.recommend(any(), any(), anyInt(), anyInt()))
+        .willReturn(
+            new RecommendedBidResponse(
+                List.of(카드("A", 2)), 1, 20, 1, 2, LocalDateTime.of(2026, 12, 2, 8, 0)));
+
+    String body =
+        호출().andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.closingThisWeekCount").value(2))
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+
+    List<String> keys = new ArrayList<>();
+    new ObjectMapper().readTree(body).get("data").fieldNames().forEachRemaining(keys::add);
+    assertThat(keys)
+        .containsExactly(
+            "items", "page", "size", "totalCount", "closingThisWeekCount", "collectedAt");
   }
 
   // 케이스 3
