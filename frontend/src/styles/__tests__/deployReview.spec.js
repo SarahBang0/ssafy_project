@@ -23,6 +23,11 @@ describe('배포 검수 공통 토큰 (FR-BID-01.32)', () => {
     expect(edges).toEqual([48, 40, 20])
     const sizes = [...tokens.matchAll(/--chatbot-size:\s*(\d+)px/g)].map((m) => Number(m[1]))
     expect(new Set(sizes)).toEqual(new Set([60]))
+    // 600 미만은 본문 아래에 챗봇 높이 + 여백만큼 빈자리 (마지막 줄을 가리지 않게)
+    const app = read('src/App.vue')
+    expect(app).toMatch(
+      /max-width:\s*599\.98px\)\s*\{\s*\.app-main\s*\{\s*padding-bottom:\s*calc\(var\(--chatbot-size\) \+ var\(--chatbot-edge\)/,
+    )
   })
 
   it('5(D2) 베벨은 AI 관련에만이라는 주석과 AI 해설 상자용 안쪽 베벨 토큰이 있다', () => {
