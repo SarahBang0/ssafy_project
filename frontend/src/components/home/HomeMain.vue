@@ -79,8 +79,16 @@ const greeting = computed(() => {
   return name ? `${name} 님,` : ''
 })
 
-// 큰 제목 가운데 줄 「{회사 이름}에 맞는 공고를」. 회사 이름이 없으면 「우리 회사」 (개인 회원 문구는 다음에)
+// 큰 제목 가운데 줄 「{회사 이름}에 맞는 공고를」. 회사 이름이 없으면 「우리 회사」.
+// FR-USER-07.16: 개인 회원이면 「내게 맞는 공고를」. 회원 종류를 받기 전에는 기업 문구로 자리만 잡고 글자를 가린다
+// (07.11 메뉴 이름과 같은 방식, visibility: hidden). 회원 종류는 stores/auth.js memberType (07.8).
 const titleCompany = computed(() => auth.member?.companyName || '우리 회사')
+const titlePending = computed(
+  () => auth.isRestoring || (auth.isLoggedIn && auth.memberType === null),
+)
+const titleWho = computed(() =>
+  !titlePending.value && auth.memberType === 'PERSONAL' ? '내게' : `${titleCompany.value}에`,
+)
 
 // 「12월 5일 09:00 기준 · (주)한빛소프트 맞춤 조건」. 둘 다 없으면 알약이 없다.
 const pillText = computed(() => {
@@ -108,8 +116,11 @@ function onSearch(text) {
         </p>
         <h1 id="home-main-title" class="home-main__title">
           <span class="home-main__line">오늘도 </span>
-          <span class="home-main__line home-main__line--accent" data-testid="home-main-company"
-            >{{ titleCompany }}에 맞는 공고를
+          <span
+            class="home-main__line home-main__line--accent"
+            :class="{ 'home-main__line--pending': titlePending }"
+            data-testid="home-main-company"
+            >{{ titleWho }} 맞는 공고를
           </span>
           <span class="home-main__line">찾아 드리겠습니다</span>
         </h1>
@@ -222,6 +233,10 @@ function onSearch(text) {
 
 .home-main__line:nth-child(3) {
   animation-delay: 0.24s;
+}
+
+.home-main__line--pending {
+  visibility: hidden;
 }
 
 .home-main__line--accent {
