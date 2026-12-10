@@ -32,12 +32,16 @@
 
   <select id="findPage" resultType="com.ssafy.bidalarm.board.dto.PostListRow">
     SELECT p.id, p.category, p.title, m.status AS memberStatus,
-           c.id AS companyId, c.name AS companyName, p.created_at AS createdAt,
+           c.id AS companyId, c.name AS companyName,
+           bn.bid_no AS bidNoticeNo, bn.title AS bidTitle, bn.status AS bidStatus,
+           p.created_at AS createdAt,
            (SELECT COUNT(*) FROM comment cm
             WHERE cm.post_id = p.id AND cm.deleted_at IS NULL) AS commentCount
     FROM post p
     JOIN member m ON m.id = p.member_id
     JOIN company c ON c.id = m.company_id
+    LEFT JOIN bid_notice bn ON bn.bid_no = p.bid_no
+      AND bn.bid_ord = (SELECT MAX(lo.bid_ord) FROM bid_notice lo WHERE lo.bid_no = p.bid_no)
     <include refid="listCondition"/>
     ORDER BY p.created_at DESC, p.id DESC
     LIMIT #{limit} OFFSET #{offset}

@@ -10,5 +10,8 @@ public record PostListRow(
     String memberStatus,
     Long companyId,
     String companyName,
+    String bidNoticeNo,
+    String bidTitle,
+    String bidStatus,
     LocalDateTime createdAt,
     long commentCount) {}
