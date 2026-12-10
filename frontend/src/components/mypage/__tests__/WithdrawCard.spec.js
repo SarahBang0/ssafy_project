@@ -5,7 +5,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 
 import ApiError from '@/api/ApiError'
 import { logout } from '@/api/auth'
-import { getRejoinDate, withdraw } from '@/api/members'
+import { getRejoinDate, withdraw, withdrawWithEmail } from '@/api/members'
 import WithdrawCard from '@/components/mypage/WithdrawCard.vue'
 import { useAuthStore } from '@/stores/auth'
 
@@ -788,5 +788,89 @@ describe('WithdrawCard 다시 가입할 수 있는 날짜 (FR-USER-09.7)', () =>
 
     expect(noticeLine()).toBe(dateNotice('2027년 1월 2일'))
     expect(getRejoinDate).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('WithdrawCard 구성원 있는 대표 (FR-USER-07.9)', () => {
+  const OWNER_HAS_MEMBERS = '구성원이 있는 대표는 탈퇴할 수 없습니다'
+  const OWNER_HAS_MEMBERS_NEXT = '구성원이 모두 탈퇴한 뒤에 다시 시도해 주십시오'
+  const ownerHasMembers = () =>
+    new ApiError({
+      code: 'OWNER_HAS_MEMBERS',
+      message: '구성원이 있는 대표는 탈퇴할 수 없어요',
+      status: 409,
+    })
+
+  beforeEach(() => {
+    vi.stubGlobal('visualViewport', {
+      width: window.innerWidth,
+      height: window.innerHeight,
+      offsetLeft: 0,
+      offsetTop: 0,
+      scale: 1,
+      addEventListener() {},
+      removeEventListener() {},
+    })
+    vi.mocked(withdraw).mockReset()
+    vi.mocked(withdrawWithEmail).mockReset()
+    vi.mocked(getRejoinDate).mockReset().mockResolvedValue(null)
+    vi.mocked(logout).mockReset().mockResolvedValue(null)
+  })
+  afterEach(() => {
+    wrapper?.unmount()
+    wrapper = undefined
+    vi.unstubAllGlobals()
+  })
+
+  it('409 OWNER_HAS_MEMBERS면 창 안 폼 오류에 이유와 다음에 할 일 두 줄, 창·로그인·입력 유지', async () => {
+    const auth = useAuthStore()
+    auth.setLogin({ accessToken: 'access', member: ME })
+    vi.mocked(withdraw).mockRejectedValue(ownerHasMembers())
+    mountCard()
+    await open()
+
+    await submitWith('secret12')
+
+    expect(alertEl().textContent).toContain(OWNER_HAS_MEMBERS)
+    expect(alertEl().textContent).toContain(OWNER_HAS_MEMBERS_NEXT)
+    expect(alertEl().textContent).not.toContain('없어요')
+    expect(isOpen()).toBe(true)
+    expect(auth.isLoggedIn).toBe(true)
+    expect(field().value).toBe('secret12')
+    expect(inDialog('#withdraw-password-message')).toBeNull()
+  })
+
+  it('이메일로 확인하는 회원(비밀번호 없음)도 같은 두 줄이다', async () => {
+    vi.mocked(withdrawWithEmail).mockRejectedValue(ownerHasMembers())
+    router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/', component: { render: () => null } }],
+    })
+    wrapper = mount(WithdrawCard, {
+      props: { hasPassword: false },
+      attachTo: document.body,
+      global: { plugins: [router], stubs: { transition: false } },
+    })
+    await open()
+    const input = document.body.querySelector('#withdraw-email')
+    input.value = 'hong@example.com'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await flushPromises()
+
+    await press('탈퇴')
+
+    expect(withdrawWithEmail).toHaveBeenCalledWith('hong@example.com')
+    expect(alertEl().textContent).toContain(OWNER_HAS_MEMBERS)
+    expect(alertEl().textContent).toContain(OWNER_HAS_MEMBERS_NEXT)
+  })
+
+  it('code가 다른 409는 지금처럼 「잠시 후」 한 줄이다', async () => {
+    vi.mocked(withdraw).mockRejectedValue(new ApiError({ code: 'CONFLICT', status: 409 }))
+    mountCard()
+    await open()
+
+    await submitWith('secret12')
+
+    expect(alertEl().textContent.trim()).toBe(TRY_LATER)
   })
 })
