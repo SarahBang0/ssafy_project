@@ -6,8 +6,8 @@ import com.ssafy.bidalarm.company.service.CompanyConditionService;
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.match.dto.RecommendedPreSpecResponse;
 import com.ssafy.bidalarm.match.dto.RecommendedPreSpecResult;
+import com.ssafy.bidalarm.match.dto.RecommendedPreSpecSummary;
 import com.ssafy.bidalarm.prespec.domain.PreSpec;
-import com.ssafy.bidalarm.prespec.dto.PreSpecSummary;
 import com.ssafy.bidalarm.watch.mapper.WatchMapper;
 import java.time.LocalDateTime;
 import java.util.HashSet;
@@ -50,7 +50,10 @@ public class RecommendedPreSpecService {
     Set<String> watchedNos = watched;
     return new RecommendedPreSpecResponse(
         result.items().stream()
-            .map(p -> PreSpecSummary.from(p, watchedNos.contains(p.getPreSpecNo())))
+            .map(
+                p ->
+                    RecommendedPreSpecSummary.from(
+                        p, watchedNos.contains(p.getPreSpecNo()), List.of()))
             .toList(),
         page,
         size,
