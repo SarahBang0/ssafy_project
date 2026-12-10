@@ -4,6 +4,8 @@
 // 세 칸은 이미 있는 화면으로 가는 링크만 있다. 가입 띠 문구는 「매일 확인해 보십시오」 (12/08 예진).
 // FR-BID-01.28 (12/09 예진 지시 16): 소개 세 칸 + 얇은 가입 띠가 한 구역(멈춤)이고, 푸터와 함께 홈의 마지막 화면이다.
 // 그림 바탕은 순백(255)이라 multiply로 칸 배경과 같은 색이 된다.
+// FR-BID-01.34 (배포 검수 11 · 12 · 14~16 · 22~25): 제목 한 문장(「공공입찰」만 청록), 세 칸 문구 확정 · 그림 오른쪽 · ㄱ자 청록 윗선,
+// 「바로 가기 →」 청록 글자 + 지나가는 밑줄, 가입 띠는 문구 대신 뒤집은 유리 그림 · 다른 청록 버튼과 같은 색.
 import stepAsk from '@/assets/home/step-ask.jpg'
 import stepFind from '@/assets/home/step-find.jpg'
 import stepPrepare from '@/assets/home/step-prepare.jpg'
@@ -16,22 +18,22 @@ defineProps({
 const STEPS = [
   {
     no: '01',
-    title: '찾기',
-    lines: ['공고와 사전규격을', '우리 회사 조건으로 골라 드립니다'],
+    title: '맞춤 공고',
+    desc: '회사 업종·지역·금액에 맞는 공고만 모아 보여 드립니다',
     link: { to: '/recommended', text: '맞춤 공고 바로 가기 →' },
     image: stepFind,
   },
   {
     no: '02',
-    title: '준비',
-    lines: ['자격 검사 · 체크리스트 · 입찰 진행 보드로', '마감까지 놓치지 않습니다'],
+    title: '입찰 준비',
+    desc: '참가 자격을 미리 확인하고, 마감까지 할 일을 보드에서 챙깁니다',
     link: { to: '/plans', text: '입찰 진행 보드 바로 가기 →' },
     image: stepPrepare,
   },
   {
     no: '03',
-    title: '묻고 나누기',
-    lines: ['AI에게 공고를 묻고,', '다른 회사의 경험과 기관 리뷰를 봅니다'],
+    title: '질문과 리뷰',
+    desc: '공고 내용은 AI에게 묻고, 발주 기관 이야기는 다른 회사 리뷰로 확인합니다',
     link: { to: '/posts', text: '커뮤니티 바로 가기 →' },
     image: stepAsk,
   },
@@ -42,26 +44,27 @@ const STEPS = [
   <section class="home-intro home-snap home-intro--last">
     <p class="home-intro__eyebrow" aria-hidden="true">HOW IT WORKS</p>
     <h2 class="home-intro__title">
-      중소기업의 공공입찰, 찾기부터 준비까지<br class="home-intro__br" />
-      입찰떡이 돕습니다
+      중소기업의 <span class="home-intro__accent">공공입찰</span>,
+      <span class="home-intro__keep">입찰떡이 돕습니다</span>
     </h2>
 
     <ol class="home-intro__steps">
       <li v-for="step in STEPS" :key="step.no" class="home-intro__step">
-        <img :src="step.image" alt="" width="112" height="112" class="home-intro__img" />
-        <p class="home-intro__no">{{ step.no }}</p>
-        <h3 class="home-intro__step-title">{{ step.title }}</h3>
-        <p class="home-intro__desc">
-          <template v-for="(line, i) in step.lines" :key="line"><br v-if="i" />{{ line }}</template>
-        </p>
-        <router-link :to="step.link.to" class="home-intro__link">{{ step.link.text }}</router-link>
+        <div class="home-intro__body">
+          <p class="home-intro__no">{{ step.no }}</p>
+          <h3 class="home-intro__step-title">{{ step.title }}</h3>
+          <p class="home-intro__desc">{{ step.desc }}</p>
+          <router-link :to="step.link.to" class="home-intro__link">{{
+            step.link.text
+          }}</router-link>
+        </div>
+        <img :src="step.image" alt="" width="96" height="96" class="home-intro__img" />
       </li>
     </ol>
 
-    <!-- FR-BID-01.28 2: 로그인 전만 있는 얇은 가입 띠 (한 줄: 왼쪽 글 · 오른쪽 버튼, 960 미만은 두 줄) -->
+    <!-- FR-BID-01.28 2: 로그인 전만 있는 얇은 가입 띠. FR-BID-01.34 5번: 왼쪽은 문구 대신 좌우로 뒤집은 유리 그림, 오른쪽 버튼 -->
     <div v-if="cta" class="home-intro__cta">
       <img :src="ctaGlass" alt="" class="home-intro__glass" aria-hidden="true" />
-      <p class="home-intro__cta-title">우리 회사에 맞는 공고, 매일 확인해 보십시오</p>
       <router-link to="/signup" class="home-intro__cta-btn"
         >회원가입하고 맞춤 공고 받기 →</router-link
       >
@@ -79,7 +82,8 @@ const STEPS = [
 .home-intro__eyebrow {
   margin-bottom: 12px;
   color: var(--accent-strong);
-  font-size: var(--fs-small);
+  /* FR-BID-01.34 1번(배포 검수 16): 2px 키움 */
+  font-size: calc(var(--fs-small) + 2px);
   font-weight: 700;
   letter-spacing: 0.04em;
 }
@@ -93,6 +97,15 @@ const STEPS = [
   overflow-wrap: anywhere;
 }
 
+.home-intro__accent {
+  color: var(--accent-strong);
+}
+
+/* 「입찰떡이 돕습니다」는 줄이 바뀌어도 한 덩어리 (배포 검수 14) */
+.home-intro__keep {
+  white-space: nowrap;
+}
+
 .home-intro__steps {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -101,19 +114,52 @@ const STEPS = [
   list-style: none;
 }
 
+/* FR-BID-01.34 3 · 4번: 왼쪽 글(번호 · 제목 · 설명 · 링크) · 오른쪽 위 그림. 검은 윗선 대신 ㄱ자 청록 그라데이션 선
+   (위: 연한 청록 → 청록, 오른쪽: 청록 → 투명) + 연한 청록 그늘. 박스 베벨이 아닌 선이다 (베벨은 AI에만, 01.32) */
 .home-intro__step {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+  padding: 28px 20px 8px 0;
+}
+
+.home-intro__step::before,
+.home-intro__step::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  pointer-events: none;
+}
+
+.home-intro__step::before {
+  left: 0;
+  height: 2px;
+  box-shadow: var(--shadow-teal-line);
+  background: linear-gradient(to right, var(--accent-soft), var(--accent-strong));
+}
+
+.home-intro__step::after {
+  width: 2px;
+  height: 64px;
+  background: linear-gradient(to bottom, var(--accent-strong), var(--board-white-0));
+}
+
+.home-intro__body {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 14px;
+  gap: 10px;
   min-width: 0;
-  padding-top: 28px;
-  border-top: 2px solid var(--ink);
 }
 
 .home-intro__img {
-  width: 112px;
-  height: 112px;
+  flex: none;
+  width: 96px;
+  height: 96px;
   mix-blend-mode: multiply;
 }
 
@@ -137,15 +183,28 @@ const STEPS = [
   overflow-wrap: anywhere;
 }
 
+/* FR-BID-01.34 3번: 청록 글자(대비 4.5:1 이상). 마우스 · 키보드 초점이면 청록 그라데이션 밑줄이 왼쪽에서 오른쪽으로 지나가며 그어진다 */
 .home-intro__link {
-  color: var(--ink);
+  margin-top: 4px;
+  padding-bottom: 3px;
+  background: linear-gradient(to right, var(--accent-soft), var(--accent), var(--accent-deep)) left
+    bottom / 0 2px no-repeat;
+  color: var(--accent-deep);
   font-size: var(--fs-body);
-  font-weight: 500;
+  font-weight: 600;
   text-decoration: none;
+  transition: background-size 0.45s ease-out;
 }
 
-.home-intro__link:hover {
-  text-decoration: underline;
+.home-intro__link:hover,
+.home-intro__link:focus-visible {
+  background-size: 100% 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-intro__link {
+    transition: none;
+  }
 }
 
 /* FR-BID-01.28 2: 얇은 가입 띠. 높이 100~120 · 한 줄 (왼쪽 글, 오른쪽 버튼) */
@@ -153,7 +212,8 @@ const STEPS = [
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  /* 문구가 없어 버튼만 오른쪽 */
+  justify-content: flex-end;
   gap: 24px;
   min-height: 108px;
   margin-top: 56px;
@@ -164,32 +224,23 @@ const STEPS = [
   box-shadow: var(--shadow-card);
 }
 
-/* 유리 종이 그림은 띠 오른쪽에 작게. 띠 끝에 닿는 위 · 아래 · 오른쪽 가장자리가 부드럽게 사라진다 (딱 잘린 선 없음) */
+/* FR-BID-01.34 5번(배포 검수 11): 문구 자리(왼쪽)에 유리 그림을 좌우로 뒤집어 둔다. 띠 끝에 닿는 위 · 아래 · 왼쪽 가장자리는 부드럽게 사라진다 */
 .home-intro__glass {
   position: absolute;
   top: 0;
-  right: 0;
-  width: min(36%, 420px);
+  left: 0;
+  width: min(48%, 560px);
   height: 100%;
   object-fit: cover;
   object-position: right 40%;
-  opacity: 0.8;
+  opacity: 0.85;
   mix-blend-mode: multiply;
   pointer-events: none;
+  transform: scaleX(-1);
   mask-image:
-    linear-gradient(to left, transparent, #000 28%, #000 70%, transparent),
+    linear-gradient(to left, transparent, #000 22%, #000 72%, transparent),
     linear-gradient(to bottom, transparent, #000 30%, #000 70%, transparent);
   mask-composite: intersect;
-}
-
-.home-intro__cta-title {
-  position: relative;
-  min-width: 0;
-  color: var(--ink);
-  font-size: calc(var(--fs-display) * 0.6);
-  font-weight: 700;
-  line-height: 1.35;
-  word-break: keep-all;
 }
 
 .home-intro__cta-btn {
@@ -198,16 +249,22 @@ const STEPS = [
   display: inline-block;
   padding: 14px 24px;
   border-radius: var(--radius-sm);
-  /* 흰 글자 대비 4.5:1 이상 (#0B6B78 6.2:1). 누를 때도 바탕은 그대로 두고 밑줄만 */
-  background: var(--stage-result-bg);
+  /* FR-BID-01.34 5번(배포 검수 12): 다른 청록 버튼(「✦ AI 분석」 UiAiButton)과 같은 색. 마우스 올리면 한 단계 진하게 */
+  background: var(--accent-strong);
   color: var(--white);
   font-size: var(--fs-body);
   font-weight: 700;
   text-decoration: none;
+  transition: background-color 0.2s ease;
 }
 
 .home-intro__cta-btn:hover {
-  text-decoration: underline;
+  background: var(--accent-deep);
+}
+
+.home-intro__cta-btn:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
 }
 
 @media (max-width: 1439.98px) {
@@ -232,7 +289,6 @@ const STEPS = [
   }
 
   .home-intro__step {
-    gap: 10px;
     padding-top: 20px;
   }
 
@@ -251,20 +307,8 @@ const STEPS = [
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .home-intro__br {
-    display: none;
-  }
-
   .home-intro__cta {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 16px;
-    padding: 28px 32px;
-  }
-
-  .home-intro__glass {
-    width: 60%;
-    opacity: 0.35;
+    padding: 20px 32px;
   }
 }
 
@@ -273,8 +317,28 @@ const STEPS = [
     padding-block: 56px;
   }
 
+  /* 600 미만: 그림이 위, 버튼이 아래 (버튼 글자를 그림이 덮지 않게) */
   .home-intro__cta {
-    padding: 24px 20px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 0 0 20px;
+  }
+
+  .home-intro__glass {
+    position: static;
+    width: 100%;
+    height: 120px;
+  }
+
+  .home-intro__cta-btn {
+    margin-inline: 20px;
+    text-align: center;
+  }
+
+  .home-intro__img {
+    width: 72px;
+    height: 72px;
   }
 }
 </style>
