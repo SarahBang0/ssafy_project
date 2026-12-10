@@ -1,6 +1,6 @@
 # FR-NOTI-04.1 끈 종류 저장 테이블과 매퍼
 
-이슈 #1252 · PR (미정) (#1256 위에 쌓음) · 수용 기준 [NOTI.md 「FR-NOTI-04.1」](../../requirements/NOTI.md) · 커밋 Red ce044c21 / Green 283e5af8
+이슈 #1252 · PR #1271 · 수용 기준 [NOTI.md 「FR-NOTI-04.1」](../../requirements/NOTI.md) · 커밋 Red ce044c21 / Green 283e5af8
 
 ## 빈틈 질문
 
