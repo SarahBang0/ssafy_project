@@ -41,6 +41,7 @@
 | 구글 로그인 | POST | `/api/auth/google` | — | USER-10 |
 | 구글로 가입 | POST | `/api/auth/google/signup` | — | USER-10 |
 | 구글 잇기 | POST | `/api/auth/google/link` | — | USER-10 |
+| 네이버 로그인 | POST | `/api/auth/naver` | — | USER-10 |
 | 내 정보 조회·수정 | GET / PATCH | `/api/members/me` | ✅ | USER-05 |
 | 비밀번호 변경 | PATCH | `/api/members/me/password` | ✅ | USER-05 |
 | 탈퇴 | DELETE | `/api/members/me` | ✅ | USER-05 |
@@ -409,6 +410,32 @@
   - 400 `GOOGLE_EMAIL_NOT_VERIFIED` 「구글 계정의 이메일을 확인할 수 없어요」
   - 503 `GOOGLE_UNAVAILABLE` 「구글에 연결하지 못했어요. 잠시 후 다시 시도해 주세요」: 구글 장애·시간 초과, 서버의 구글 값이 비었거나 틀림. 구글이 답하지 않으면 5초쯤 뒤에 온다
   - 409 `GOOGLE_ACCOUNT_CONFLICT` 「이미 연결된 구글 계정이 있어요」: 같은 이메일의 회원이 다른 구글 계정과 이어져 있음
+
+### 네이버 로그인 `POST /api/auth/naver` (USER-10.12)
+
+세부·수용 기준은 `docs/requirements/USER.md` FR-USER-10. Access 없이 부른다.
+
+- 요청 `{ code, state }`. `code`는 네이버가 `/auth/naver/callback`으로 돌려준 값(한 번만 쓸 수 있다), `state`는 네이버로 보낼 때 화면이 만든 무작위 값. 돌아올 주소는 보내지 않는다 (서버 설정값을 쓴다).
+- 성공은 모두 200이고 `data.status`로 나뉜다. 표에 없는 키는 응답에 들어가지 않는다.
+
+| `status` | 언제 | 다른 키 | 화면이 할 일 |
+|---|---|---|---|
+| `LOGGED_IN` | 네이버 계정이 이어진 회원 | `accessToken`, `member` (로그인 응답과 같음) + Refresh 쿠키 | 로그인과 같은 처리 |
+| `SIGNUP_REQUIRED` | 처음 온 사람 | `ticket`, `email`, `name` (없으면 `""`) | 이름·회사명을 받아 가입 |
+| `PASSWORD_REQUIRED` | 같은 이메일로 이미 가입한 회원 | `ticket`, `email` | 비밀번호를 한 번 받아 잇기 |
+| `WITHDRAWN` | 탈퇴한 회원 (네이버가 이어졌던 회원, 이메일만 같은 회원) | `rejoinableOn` (`yyyy-MM-dd`, 탈퇴한 날짜 + 30일) | 다시 가입할 수 있는 날짜 안내 |
+| `OTHER_PROVIDER` | 같은 이메일 회원이 비밀번호 없이 다른 방법(예: `GOOGLE`)으로만 가입함 | `provider` (쿠키 없음) | 그 방법으로 로그인하라고 안내 |
+
+- `ticket`(확인표)은 서버가 서명한 10분짜리 값이다. 주소·로그·저장소에 쓰지 않고 화면 메모리에만 둔다. Access 토큰으로는 쓸 수 없고, 구글 확인표로도 쓸 수 없다.
+- `rejoinableOn`은 탈퇴한 날짜를 모르는 회원이면 없다.
+- 회원은 이메일이 아니라 네이버 계정 번호(`id`)로 먼저 찾는다. 이어진 뒤에는 네이버 이메일이 바뀌어도 같은 회원이고 `member.email`은 그대로다.
+- `LOGGED_IN`이 아니면 쿠키가 없고 저장되는 것도 없다.
+- 에러 (순서대로 본다)
+  - 400 `INVALID_INPUT`: `code`나 `state`가 없거나 빈 값·공백, 본문 없음·JSON 깨짐
+  - 400 `NAVER_AUTH_FAILED` 「네이버 로그인에 실패했어요. 다시 시도해 주세요」: 코드가 만료됐거나 이미 씀, 정보 확인 실패
+  - 400 `NAVER_EMAIL_NOT_PROVIDED` 「네이버 계정의 이메일을 받지 못했어요. 이메일 제공에 동의해 주세요」
+  - 503 `NAVER_UNAVAILABLE` 「네이버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요」: 네이버 장애·시간 초과, 서버의 네이버 값이 비었거나 틀림
+  - 409 `NAVER_ACCOUNT_CONFLICT` 「이미 연결된 네이버 계정이 있어요」: 같은 이메일의 회원이 다른 네이버 계정과 이어져 있음
 
 ### 구글로 가입 `POST /api/auth/google/signup` (USER-10.3)
 

@@ -36,6 +36,8 @@ public enum ErrorCode {
   NAVER_AUTH_FAILED(HttpStatus.BAD_REQUEST, "네이버 로그인에 실패했어요. 다시 시도해 주세요"),
   NAVER_EMAIL_NOT_PROVIDED(HttpStatus.BAD_REQUEST, "네이버 계정의 이메일을 받지 못했어요. 이메일 제공에 동의해 주세요"),
   NAVER_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "네이버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요"),
+  INVALID_NAVER_TICKET(HttpStatus.BAD_REQUEST, "시간이 지났어요. 네이버 로그인을 다시 해 주세요"),
+  NAVER_ACCOUNT_CONFLICT(HttpStatus.CONFLICT, "이미 연결된 네이버 계정이 있어요"),
   NOTIFICATION_NOT_FOUND(HttpStatus.NOT_FOUND, "알림을 찾을 수 없어요"),
   INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버에서 오류가 발생했습니다.");
 

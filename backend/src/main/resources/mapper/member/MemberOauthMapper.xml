@@ -36,4 +36,17 @@
   <delete id="deleteByMember">
     DELETE FROM member_oauth WHERE member_id = #{memberId}
   </delete>
+
+  <select id="findMemberByNaverId" resultType="com.ssafy.bidalarm.member.dto.MemberRow">
+    SELECT m.id, m.company_id, m.email, m.password_hash, m.name, m.role, m.status,
+           c.name AS company_name, m.admin
+    FROM member_oauth o
+    JOIN member m ON m.id = o.member_id
+    JOIN company c ON c.id = m.company_id
+    WHERE o.provider = 'NAVER' AND o.provider_user_id = #{id}
+  </select>
+
+  <select id="existsNaverByMemberId" resultType="boolean">
+    SELECT EXISTS (SELECT 1 FROM member_oauth WHERE member_id = #{memberId} AND provider = 'NAVER')
+  </select>
 </mapper>

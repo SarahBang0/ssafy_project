@@ -28,4 +28,10 @@ public interface MemberOauthMapper {
 
   /** 회원의 연결 행을 지운다. FR-USER-10.3 */
   void deleteByMember(@Param("memberId") long memberId);
+
+  /** 네이버 id로 이어진 회원(상태 무관)과 회사명. 없으면 null. FR-USER-10.12 */
+  MemberRow findMemberByNaverId(@Param("id") String id);
+
+  /** 그 회원에 이어진 네이버 계정이 있는지. FR-USER-10.12 */
+  boolean existsNaverByMemberId(@Param("memberId") long memberId);
 }
