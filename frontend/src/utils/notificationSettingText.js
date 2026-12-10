@@ -1,0 +1,22 @@
+// 알림 설정 화면의 종류별 이름·설명 (FR-NOTI-04.5, 하십시오체). 모르는 종류는 「기타 알림」이고 설명은 없다.
+const TEXT = {
+  PRE_SPEC_BID_OPENED: {
+    name: '사전규격 → 본공고 공개',
+    description: '찜한 사전규격이 본공고로 올라오면 알려 드립니다',
+  },
+  WATCH_DEADLINE: {
+    name: '찜한 공고 마감 임박',
+    description: '찜한 공고 마감 3일 전에 알려 드립니다',
+  },
+  WATCH_CHANGED: { name: '찜한 공고 변경', description: '찜한 공고가 정정되면 알려 드립니다' },
+  WATCH_CANCELED: { name: '찜한 공고 취소', description: '찜한 공고가 취소되면 알려 드립니다' },
+  COMMENT_NEW: { name: '내 글의 새 댓글', description: '내가 쓴 글에 댓글이 달리면 알려 드립니다' },
+  MATCH_NEW: {
+    name: '맞춤 새 공고',
+    description: '맞춤 조건에 맞는 새 공고가 나오면 알려 드립니다',
+  },
+}
+
+export function notificationSettingText(type) {
+  return TEXT[type] ?? { name: '기타 알림', description: '' }
+}
