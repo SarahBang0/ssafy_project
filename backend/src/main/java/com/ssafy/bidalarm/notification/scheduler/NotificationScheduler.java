@@ -1,5 +1,6 @@
 package com.ssafy.bidalarm.notification.scheduler;
 
+import com.ssafy.bidalarm.notification.service.AgencyNewBidNotifier;
 import com.ssafy.bidalarm.notification.service.MatchNewBidNotifier;
 import com.ssafy.bidalarm.notification.service.PreSpecBidOpenedNotifier;
 import com.ssafy.bidalarm.notification.service.WatchChangeNotifier;
@@ -22,16 +23,19 @@ public class NotificationScheduler {
   private final WatchDeadlineNotifier watchDeadlineNotifier;
   private final WatchChangeNotifier watchChangeNotifier;
   private final MatchNewBidNotifier matchNewBidNotifier;
+  private final AgencyNewBidNotifier agencyNewBidNotifier;
 
   public NotificationScheduler(
       PreSpecBidOpenedNotifier preSpecBidOpenedNotifier,
       WatchDeadlineNotifier watchDeadlineNotifier,
       WatchChangeNotifier watchChangeNotifier,
-      MatchNewBidNotifier matchNewBidNotifier) {
+      MatchNewBidNotifier matchNewBidNotifier,
+      AgencyNewBidNotifier agencyNewBidNotifier) {
     this.preSpecBidOpenedNotifier = preSpecBidOpenedNotifier;
     this.watchDeadlineNotifier = watchDeadlineNotifier;
     this.watchChangeNotifier = watchChangeNotifier;
     this.matchNewBidNotifier = matchNewBidNotifier;
+    this.agencyNewBidNotifier = agencyNewBidNotifier;
   }
 
   @Scheduled(cron = "0 40 0/2 * * *", zone = "Asia/Seoul")
