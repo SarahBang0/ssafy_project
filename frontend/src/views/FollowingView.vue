@@ -165,4 +165,24 @@ function onCompanyChange({ companyId, following }) {
 .follow-list li {
   border-bottom: 1px solid var(--line);
 }
+
+/* BUG-1385: 좁은 폭에서는 탭 셋(팔로잉 · 팔로워 · 관심 기관)과 정렬 상자가 한 줄에 다 들어가지 않아 셋째 탭이 가린다.
+   탭 줄을 꽉 채우고 정렬 상자를 다음 줄 오른쪽으로 내린다. 밑줄이 탭 바로 아래 오도록 경계선도 탭 줄로 옮긴다.
+   공용 UiTabs는 그대로 두고 이 화면에서만 바꾼다. */
+@media (max-width: 599.98px) {
+  .follows :deep(.ui-tabs) {
+    flex-wrap: wrap;
+    row-gap: 12px;
+    border-bottom: 0;
+  }
+
+  .follows :deep(.ui-tabs__list) {
+    flex-basis: 100%;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .follows :deep(.ui-sort) {
+    margin-left: auto;
+  }
+}
 </style>
