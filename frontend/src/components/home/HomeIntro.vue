@@ -145,7 +145,7 @@ const STEPS = [
 .home-intro__step::after {
   width: 2px;
   height: 64px;
-  background: linear-gradient(to bottom, var(--accent-strong), var(--board-white-0));
+  background: linear-gradient(to bottom, var(--accent-strong), transparent);
 }
 
 .home-intro__body {
@@ -249,17 +249,17 @@ const STEPS = [
   display: inline-block;
   padding: 14px 24px;
   border-radius: var(--radius-sm);
-  /* FR-BID-01.34 5번(배포 검수 12): 다른 청록 버튼(「✦ AI 분석」 UiAiButton)과 같은 색. 마우스 올리면 한 단계 진하게 */
-  background: var(--accent-strong);
+  /* FR-BID-01.34 5번(배포 검수 12): 다른 청록 버튼과 같은 청록 계열. 흰 글자 대비 4.5:1을 지키려고 한 단계 진한 --accent-deep(5.9:1).
+     --accent-strong(UiAiButton 바탕)은 4.1:1이라 16px 글자에 모자란다. 마우스 올리면 밑줄 */
+  background: var(--accent-deep);
   color: var(--white);
   font-size: var(--fs-body);
   font-weight: 700;
   text-decoration: none;
-  transition: background-color 0.2s ease;
 }
 
 .home-intro__cta-btn:hover {
-  background: var(--accent-deep);
+  text-decoration: underline;
 }
 
 .home-intro__cta-btn:focus-visible {
