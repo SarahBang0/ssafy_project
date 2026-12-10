@@ -1,5 +1,5 @@
 # FR-USER-10.13 처음 온 사람의 네이버 가입 `POST /api/auth/naver/signup`
-이슈 #1279 · PR (미정) · 수용 기준 [USER.md 「FR-USER-10.13」](../../requirements/USER.md) · 결정 [D-100](../../decisions/D-100-네이버-로그인은-구글과-같은-틀로-따로-두고-다른-쪽-가입-회원은-안내한다.md) 6·11번 · 커밋 Red cd75a7ef / Green 2cbb143a · `--fast`
+이슈 #1279 · PR #1330 (#1329 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-10.13」](../../requirements/USER.md) · 결정 [D-100](../../decisions/D-100-네이버-로그인은-구글과-같은-틀로-따로-두고-다른-쪽-가입-회원은-안내한다.md) 6·11번 · 커밋 Red cd75a7ef / Green 2cbb143a · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-10)
 지은이 「백엔드 USER-10은 TDD를 쭉 돌리고 PR만 마지막에 승인」으로 정해, 지휘자가 정하고 알린다.
