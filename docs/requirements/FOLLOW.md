@@ -185,23 +185,23 @@ PR #886으로 먼저 만든 화면을 기준으로 적었다. 서버가 있는 �
 - 글 보기 응답의 `following` (서버 정한 것 9번), 글 목록·댓글의 회사명 링크.
 - 「내 회사 동료가 팔로우 중」 표시, 같은 회사 안에서 누가 팔로우했는지 보이기, 시안 v1의 회사 프로필 추가 칸·공개 설정 (3차).
 
-## FR-FOLLOW-03 수요기관 팔로우 (서버)
+## FR-FOLLOW-03 수요기관 팔로우 (서버) (#1258)
 
 상위: `features.md` 190행 (Should, 화면 B). 여유 기간 ③ (D-99, NOTI-04 다음). `/req` 2026-12-10 방지은. 범위: **회원이 수요기관을 팔로우·취소하고, 기관 상세에서 팔로우 여부를 보고, 내가 팔로우한 기관을 모아 보고, 팔로우한 기관의 새 본공고를 알림으로 받는다.** 사전규격은 기관 코드가 없어 빠진다 (D-88). 화면은 예진 `/req`.
 
 | ID | 세부 요구사항 | 담당 | 의존 | 크기 | 이슈 |
 |---|---|---|---|---|---|
-| FR-FOLLOW-03.1 | `agency_follow` 테이블과 매퍼 (넣기·지우기·있는지·내 목록) | 백 | REVIEW-01.1 (`agency`) | S~M | |
-| FR-FOLLOW-03.2 | 기관 팔로우 `POST /api/agencies/{agencyCode}/follow` | 백 | 03.1 | M | |
-| FR-FOLLOW-03.3 | 기관 팔로우 취소 `DELETE /api/agencies/{agencyCode}/follow` | 백 | 03.1 | S | |
-| FR-FOLLOW-03.4 | 기관 상세 `GET /api/agencies/{agencyCode}`에 `following` | 백 | 03.1 | S | |
-| FR-FOLLOW-03.5 | 내가 팔로우한 기관 목록 `GET /api/me/following-agencies` | 백 | 03.1 | S~M | |
-| FR-FOLLOW-03.6 | 알림 종류 `AGENCY_NEW` 추가 (종류 7개, CHECK 둘, 설정·묶음·제목) | 백 | NOTI-04.1~04.4 머지 | S | |
-| FR-FOLLOW-03.7 | 기관 새 공고 알림 만들기 | 백 | 03.1, 03.6, NOTI-01.1 | M | |
-| FR-FOLLOW-03.8 | 정기 실행(NOTI-01.7)에 03.7 붙이기 | 백 | 03.7 | S | |
-| FR-FOLLOW-03.9 | (프론트, 예진 `/req`) 기관 상세의 팔로우·팔로잉 버튼 | 프론트 | 03.2~03.4 | - | |
-| FR-FOLLOW-03.10 | (프론트, 예진 `/req`) 내 팔로우 기관 목록 화면 | 프론트 | 03.5 | - | |
-| FR-FOLLOW-03.11 | (프론트, 예진 `/req`) 알림함의 `AGENCY_NEW` 줄·알림 설정 스위치 | 프론트 | 03.6 | - | |
+| FR-FOLLOW-03.1 | `agency_follow` 테이블과 매퍼 (넣기·지우기·있는지·내 목록) | 백 | REVIEW-01.1 (`agency`) | S~M | #1259 |
+| FR-FOLLOW-03.2 | 기관 팔로우 `POST /api/agencies/{agencyCode}/follow` | 백 | 03.1 | M | #1260 |
+| FR-FOLLOW-03.3 | 기관 팔로우 취소 `DELETE /api/agencies/{agencyCode}/follow` | 백 | 03.1 | S | #1261 |
+| FR-FOLLOW-03.4 | 기관 상세 `GET /api/agencies/{agencyCode}`에 `following` | 백 | 03.1 | S | #1262 |
+| FR-FOLLOW-03.5 | 내가 팔로우한 기관 목록 `GET /api/me/following-agencies` | 백 | 03.1 | S~M | #1263 |
+| FR-FOLLOW-03.6 | 알림 종류 `AGENCY_NEW` 추가 (종류 7개, CHECK 둘, 설정·묶음·제목) | 백 | NOTI-04.1~04.4 머지 | S | #1264 |
+| FR-FOLLOW-03.7 | 기관 새 공고 알림 만들기 | 백 | 03.1, 03.6, NOTI-01.1 | M | #1265 |
+| FR-FOLLOW-03.8 | 정기 실행(NOTI-01.7)에 03.7 붙이기 | 백 | 03.7 | S | #1266 |
+| FR-FOLLOW-03.9 | (프론트, 예진 `/req`) 기관 상세의 팔로우·팔로잉 버튼 | 프론트 | 03.2~03.4 | - | #1267 |
+| FR-FOLLOW-03.10 | (프론트, 예진 `/req`) 내 팔로우 기관 목록 화면 | 프론트 | 03.5 | - | #1268 |
+| FR-FOLLOW-03.11 | (프론트, 예진 `/req`) 알림함의 `AGENCY_NEW` 줄·알림 설정 스위치 | 프론트 | 03.6 | - | #1269 |
 
 구현 순서: 03.1 → 03.2 → 03.3 → 03.4 → 03.5는 바로. 03.6 → 03.7 → 03.8은 **NOTI-04(04.1~04.4)가 develop에 머지된 뒤** (`notification_mute` CHECK·끈 종류 거르기가 있어야 한다). 일정이 모자라면 03.5부터 뺀다.
 
