@@ -95,7 +95,8 @@ watch(
 }
 
 .chat-widget__button {
-  /* FR-BID-01.20 A7: 60px 파스텔 청록 원 + 1px 테두리 + 청록 그림자, 안에 찰떡 36px. 마우스를 올리면 한 단계 진해지며 2px 떠오르고 키보드 초점에는 링 */
+  /* FR-BID-01.20 A7 → FR-MYPAGE-01.19: 60px 옅은 청록 원(테두리 없음) + 베벨 그림자, 안에 찰떡 36px.
+     마우스를 올리면 한 단계 진해지며 2px 떠오르고, 누르면 1px 내려가며 안쪽 그늘로 들어가 보인다. 키보드 초점에는 링 */
   position: relative;
   display: inline-flex;
   width: var(--chatbot-size);
@@ -103,17 +104,23 @@ watch(
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  border: 1px solid var(--fab-border);
+  border: 0;
   background: var(--fab-bg);
   box-shadow: var(--fab-shadow);
   transition:
     transform 160ms var(--ease-menu),
-    background-color 160ms var(--ease-menu);
+    background-color 160ms var(--ease-menu),
+    box-shadow 160ms var(--ease-menu);
 }
 
 .chat-widget__button:hover {
   background: var(--fab-bg-hover);
   transform: translateY(-2px);
+}
+
+.chat-widget__button:active {
+  box-shadow: var(--fab-shadow-press);
+  transform: translateY(1px);
 }
 
 .chat-widget__button:focus-visible {
@@ -124,6 +131,12 @@ watch(
 @media (prefers-reduced-motion: reduce) {
   .chat-widget__button {
     transition: none;
+  }
+
+  /* FR-MYPAGE-01.19: 동작 줄이기면 떠오르기 · 들어가기 없이 바탕 · 그늘만 바뀐다 */
+  .chat-widget__button:hover,
+  .chat-widget__button:active {
+    transform: none;
   }
 }
 

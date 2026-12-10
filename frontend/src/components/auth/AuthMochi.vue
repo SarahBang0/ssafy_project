@@ -20,12 +20,13 @@ const mochiSrc = '/hero/hero-mochi-alpha.png'
 </template>
 
 <style scoped>
-/* 카드 폭(최대 500)과 같은 자리를 잡는 빈 상자. 카드 윗변 = 이 상자의 윗변 */
+/* 카드 폭(최대 500)과 같은 자리를 잡는 빈 상자. 카드와 같은 grid 칸(.ui-auth--glow)의 위에 붙어 카드 윗변 = 이 상자의 윗변
+   (FR-MYPAGE-01.19: 카드가 세로 가운데로 움직여도 따라간다) */
 .auth-mochi {
-  position: absolute;
-  top: var(--auth-pad-top);
-  right: var(--auth-pad-x);
-  left: var(--auth-pad-x);
+  position: relative;
+  grid-area: 1 / 1;
+  align-self: start;
+  width: 100%;
   max-width: 500px;
   margin-inline: auto;
   height: 0;
