@@ -93,7 +93,8 @@ public class MemberService {
         m.companyId(),
         m.companyName(),
         m.admin(),
-        hasPassword);
+        hasPassword,
+        memberMapper.findActiveMemberTypeById(memberId));
   }
 
   public MemberInfo getMyInfo(long memberId) {

@@ -440,7 +440,7 @@
 
 | 요청 | 본문 | 성공 |
 |---|---|---|
-| `GET /api/members/me` | - | 200 `data`: 로그인 `member`의 키에 `hasPassword`(boolean, 비밀번호가 있으면 true)를 더한 `{ id, name, email, role, companyId, companyName, admin, hasPassword }`. 로그인·가입·재발급·이름 수정 응답에는 `hasPassword`가 없다 (USER-10.5) |
+| `GET /api/members/me` | - | 200 `data`: 로그인 `member`의 키에 `hasPassword`(boolean, 비밀번호가 있으면 true)를 더한 `{ id, name, email, role, companyId, companyName, admin, hasPassword, memberType }`. `memberType`은 `"PERSONAL"`(개인) 또는 `"COMPANY"`(기업, 기존 회원 기본값). 예: `"hasPassword": true, "memberType": "COMPANY"`. 로그인·가입·재발급·이름 수정 응답에는 `hasPassword`·`memberType`이 없다 (USER-10.5, USER-07.1) |
 | `PATCH /api/members/me` | `{ name }` (이름만 바꾼다. 1~50자, 앞뒤 공백 제거. `admin`을 넣어도 무시한다) | 200 `data`: 위와 같은 모양 (바뀐 이름) |
 | `PATCH /api/members/me/password` | `{ currentPassword, newPassword }` | 200 `data: null` + 새 Refresh 쿠키 (다른 기기의 Refresh는 모두 지워진다) |
 | `DELETE /api/members/me` | `{ password }`, 비밀번호 없는 회원(구글 가입)은 `{ email }` (Axios `http.delete(url, { data })`) | 200 `data: { rejoinableOn: "2027-01-02" }` + Refresh 쿠키 지우기 (Max-Age 0). `rejoinableOn`은 시각 없는 `yyyy-MM-dd`이고 탈퇴한 날짜(KST) + 30일이다 |
