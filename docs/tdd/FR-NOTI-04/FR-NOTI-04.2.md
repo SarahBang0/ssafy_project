@@ -1,6 +1,6 @@
 # FR-NOTI-04.2 끈 종류의 알림은 만들지 않기
 
-이슈 #1253 · PR (미정) (#1271 위에 쌓음) · 수용 기준 [NOTI.md 「FR-NOTI-04.2」](../../requirements/NOTI.md) · 커밋 Red (미정) / Green (미정)
+이슈 #1253 · PR (미정) (#1271 위에 쌓음) · 수용 기준 [NOTI.md 「FR-NOTI-04.2」](../../requirements/NOTI.md) · 커밋 Red e47fa54e / Green 3a9e5cf1
 
 ## 빈틈 질문
 
@@ -21,4 +21,4 @@ H2, `NotificationWriter.saveAll`로 저장, 끈 행은 SQL로 넣는다.
 
 ## 결과
 
-(미정)
+테스트 10개 추가(2·9번 회귀 보호, 2번은 Red에서 처음부터 통과해 표시), 알림 쪽 176 통과 · 전체는 PR CI (PC 메모리 부족) · 리뷰 ✅ (반려 0) · 리팩터링 제안 없음 · 범위 밖 없음 · 바뀐 것은 `insertIfAbsent` 조건 한 곳, 6종류 모두 이 SQL만 지남 (리뷰 grep)
