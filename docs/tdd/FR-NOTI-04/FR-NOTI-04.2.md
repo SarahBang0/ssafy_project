@@ -1,6 +1,6 @@
 # FR-NOTI-04.2 끈 종류의 알림은 만들지 않기
 
-이슈 #1253 · PR (미정) (#1271 위에 쌓음) · 수용 기준 [NOTI.md 「FR-NOTI-04.2」](../../requirements/NOTI.md) · 커밋 Red e47fa54e / Green 3a9e5cf1
+이슈 #1253 · PR #1273 (#1271 위에 쌓음) · 수용 기준 [NOTI.md 「FR-NOTI-04.2」](../../requirements/NOTI.md) · 커밋 Red e47fa54e / Green 3a9e5cf1
 
 ## 빈틈 질문
 
