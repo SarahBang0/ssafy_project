@@ -82,14 +82,14 @@ describe('FR-NOTI-04.5 알림 설정 화면', () => {
     expect(types(wrapper)).toEqual(order)
   })
 
-  it('7개(AGENCY_NEW 포함)면 7줄이고 AGENCY_NEW는 「기타 알림」에 설명이 없다', async () => {
+  it('7개(AGENCY_NEW 포함)면 7줄이고 AGENCY_NEW는 「관심 기관 새 공고」 이름과 설명이 보인다', async () => {
     get.mockResolvedValue(settings([...ORDER, 'AGENCY_NEW']))
     const wrapper = await mountView()
 
     expect(types(wrapper)).toHaveLength(7)
     const row = wrapper.find('[data-type="AGENCY_NEW"]')
-    expect(row.text()).toBe('기타 알림')
-    expect(row.find('.ui-sub').exists()).toBe(false)
+    expect(row.text()).toContain('관심 기관 새 공고')
+    expect(row.text()).toContain('팔로우한 기관에 새 공고가 올라오면 알려 드립니다')
   })
 
   it('6종 줄의 이름·설명 문구와 스위치 접근 이름이 정한 대로다', async () => {
