@@ -1,6 +1,6 @@
 # FR-NOTI-04.4 종류 하나 켜기·끄기
 
-이슈 #1255 · PR (미정) (#1274 위에 쌓음) · 수용 기준 [NOTI.md 「FR-NOTI-04.4」](../../requirements/NOTI.md) · 커밋 Red (미정) / Green (미정)
+이슈 #1255 · PR (미정) (#1274 위에 쌓음) · 수용 기준 [NOTI.md 「FR-NOTI-04.4」](../../requirements/NOTI.md) · 커밋 Red 3548ce02 / Green 11b98434
 
 ## 빈틈 질문
 
@@ -27,4 +27,4 @@
 
 ## 결과
 
-(미정)
+테스트 19개 추가(9·11번은 Red에서 처음부터 통과해 회귀 보호로 표시), 알림 쪽 152 통과 · 전체는 PR CI (PC 메모리 부족) · 리뷰 ✅ (반려 0) · 리팩터링 제안 3개 중 적용 없음 (Swagger 본문 예시는 알림 API 전체에 한 번에 → backlog) · 본문을 원문 글자로 받아 서비스에서 `isBoolean()` 확인: `@RequestBody JsonNode`면 깨진 JSON이 탈퇴 401보다 먼저 400이 돼 정한 것 7번 순서가 깨짐
