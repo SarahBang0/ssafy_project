@@ -6,6 +6,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 
 import { getConditions } from '@/api/companies'
 import SectionShell from '@/components/layout/SectionShell.vue'
+import shellSource from '@/components/layout/SectionShell.vue?raw'
 import { useAuthStore } from '@/stores/auth'
 import { SECTION_COLLECTED_KEY } from '@/utils/sectionShell'
 
@@ -292,5 +293,21 @@ describe('FR-MYPAGE-01.7 SectionShell', () => {
     await flushPromises()
     box = wrapper.find('[data-testid="section-company"]')
     expect(box.findAll('p').map((p) => p.text())).toEqual(['한빛소프트', '대표만 고칠 수 있습니다'])
+  })
+})
+
+// FR-BID-02.26 4번(배포 검수 33): 찰떡 숨쉬기는 CSS라 jsdom이 그리지 않아 소스로 본다. 모양은 캡처.
+describe('SectionShell 머리띠 찰떡 숨쉬기 (FR-BID-02.26)', () => {
+  it('찰떡은 98% ↔ 102%를 4초에 오가고, 동작 줄이기면 멈춘다', () => {
+    const keyframes =
+      shellSource.match(/@keyframes section-shell-breathe \{[\s\S]*?\n\}/)?.[0] ?? ''
+    expect(keyframes).toContain('scale(0.98)')
+    expect(keyframes).toContain('scale(1.02)')
+    expect(shellSource).toMatch(
+      /\.section-shell__mascot \{[^}]*animation: section-shell-breathe 4s ease-in-out infinite;/,
+    )
+    expect(shellSource).toMatch(
+      /@media \(prefers-reduced-motion: reduce\) \{\s*\.section-shell__mascot \{\s*animation: none;/,
+    )
   })
 })

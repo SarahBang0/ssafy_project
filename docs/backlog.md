@@ -181,6 +181,7 @@
   - → 12/09 D-98에서 `three` 0.187.0 고정으로 정함 (올릴 때는 질감 확인 후, #1217 커밋 13b2b83).
 - (2026-12-10, FR-NOTI-04.5 중 발견) 로컬에서 `SignupView.spec.js` 「[5] 카드 안 폼 아래에 「이미 계정이 있으십니까?」…」(FR-USER-01.9)가 실패한다 (폼 다음 형제가 구글 로그인 블록). develop CI는 통과하므로 `frontend/.env.local`의 구글 설정 값에 따라 갈리는 듯하다. 테스트가 환경 값을 고정(`vi.stubEnv`)하게 할지 정한다.
 
+- (2026-12-10, FR-BID-02.26 중 발견) 쪽 넘김(`ListPagination`)이 `v-pagination`을 쓰지 않게 되어, `plugins/vuetify.js`의 `VPagination` 기본값과 `styles/vuetify-theme.css`의 `.v-pagination*` 규칙은 쓰는 곳이 없다. 지울지 정리 작업으로 정해야 한다.
 
 ## 방지은
 
