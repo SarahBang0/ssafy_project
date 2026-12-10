@@ -12,7 +12,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-/** 알림 4종을 2시간마다 실행한다 (FR-NOTI-01.7). */
+/** 알림 5종을 2시간마다 실행한다 (FR-NOTI-01.7, FR-FOLLOW-03.8). */
 @Component
 @ConditionalOnProperty(name = "collect.schedule.enabled", havingValue = "true")
 public class NotificationScheduler {
@@ -44,7 +44,14 @@ public class NotificationScheduler {
     String deadline = runOne("마감", watchDeadlineNotifier::run);
     String change = runOne("변경·취소", watchChangeNotifier::run);
     String match = runOne("맞춤", matchNewBidNotifier::run);
-    log.info("알림 실행 결과: 연결 {} · 마감 {} · 변경·취소 {} · 맞춤 {}", opened, deadline, change, match);
+    String agency = runOne("기관", agencyNewBidNotifier::run);
+    log.info(
+        "알림 실행 결과: 연결 {} · 마감 {} · 변경·취소 {} · 맞춤 {} · 기관 {}",
+        opened,
+        deadline,
+        change,
+        match,
+        agency);
   }
 
   private String runOne(String name, IntSupplier notifier) {
