@@ -157,4 +157,19 @@ class NotificationMuteMapperTest {
     // Then
     assertThat(muteRows(a)).isZero();
   }
+
+  // 10 리뷰 반영 (#1271 예진 참고 1): 켜기는 그 회원의 행만 지운다
+  @Test
+  void 한_회원이_켜도_다른_회원이_끈_같은_종류는_남는다() {
+    // Given 두 회원이 같은 종류를 껐다
+    mapper.mute(a, "WATCH_CHANGED", T);
+    mapper.mute(b, "WATCH_CHANGED", T);
+
+    // When a만 켠다
+    mapper.unmute(a, "WATCH_CHANGED");
+
+    // Then
+    assertThat(muteRows(a)).isZero();
+    assertThat(muteRows(b)).isEqualTo(1);
+  }
 }
