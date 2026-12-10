@@ -157,3 +157,19 @@ describe('FR-REVIEW-01.8 기관 상세 기준 시각', () => {
     expect(collected().exists()).toBe(false)
   })
 })
+
+// BUG-1309: 응답이 빨리 오면 뼈대 화면이 번쩍이지 않게, 뼈대 조각은 처음 잠깐 투명했다가 나타나는 공통 클래스를 단다
+describe('기관 상세 뼈대 화면 늦게 보이기 (BUG-1309)', () => {
+  beforeEach(() => {
+    get.mockReset()
+  })
+  afterEach(() => wrapper?.unmount())
+
+  it('불러오는 동안 뼈대 조각에 ui-skeleton-delay가 있고, 「불러오는 중」 알림은 바로 있다', async () => {
+    get.mockReturnValue(new Promise(() => {}))
+    await mountAt()
+
+    expect(wrapper.find('.v-skeleton-loader').classes()).toContain('ui-skeleton-delay')
+    expect(wrapper.find('[role="status"]').text()).toContain('기관 정보를 불러오는 중입니다')
+  })
+})

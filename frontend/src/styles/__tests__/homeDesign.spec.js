@@ -24,3 +24,14 @@ describe('홈 공통 디자인 (FR-BID-01.20)', () => {
     expect(theme).not.toMatch(/(^|\n)\s*:focus-visible\s*\{\s*outline:\s*none/)
   })
 })
+
+// BUG-1309: 뼈대 화면은 자리를 차지한 채 300ms 동안 투명했다가 나타난다 (빠른 응답이면 번쩍이지 않는다)
+describe('뼈대 화면 늦게 보이기 (BUG-1309)', () => {
+  it('.ui-skeleton-delay는 처음 투명하고 300ms 뒤에 나타나는 애니메이션이다', () => {
+    const rule = tokens.match(/\.ui-skeleton-delay\s*\{([^}]*)\}/)
+    expect(rule).not.toBeNull()
+    expect(rule[1]).toMatch(/opacity:\s*0/)
+    expect(rule[1]).toMatch(/animation:[^;]*300ms/)
+    expect(rule[1]).not.toMatch(/display:\s*none|visibility:\s*hidden/)
+  })
+})
