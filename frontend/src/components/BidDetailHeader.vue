@@ -12,6 +12,7 @@ import { isWebUrl } from '@/utils/urlText'
 // 하트 칸과 원문 버튼의 긴 이름(「찜하기」 · 「보기 (새 탭)」)은 화면 읽기용 글자로 남긴다.
 // FR-BID-03.19 (배포 검수 43 · 44 · 45 · 57): 배지 이름을 뜻이 한 번에 보이게 바꾸고(아래 NOTICE_KIND_TEXT 등),
 // 「‹ 전체 공고」와 배지 줄 사이를 배지 높이 2배쯤 띄우고, 찜 하트를 「✦ AI 분석」 왼쪽으로 옮긴다.
+// 12/10 예진 결정 4: 「차수 (최신)」 배지는 뺀다 (공고 정보 표에 공고번호 · 차수가 있다).
 const props = defineProps({
   bid: { type: Object, required: true },
   // 덮어쓴 찜 값. 안 주면 bid.watched를 따른다.
@@ -26,10 +27,11 @@ const props = defineProps({
 
 const emit = defineEmits(['toggle-watch'])
 
-// 공고 종류(나라장터 ntceKindNm) → 배지 이름. 표에 없는 값은 그대로 보인다
+// 공고 종류(나라장터 ntceKindNm) → 배지 이름. 표에 없는 값은 그대로 보인다.
+// 12/10 예진 결정 4: 등록공고 · 변경공고는 배지를 두지 않는다(변경은 「MM/DD 내용 변경」 하나로 보인다)
 const NOTICE_KIND_TEXT = {
-  등록공고: '처음 낸 공고',
-  변경공고: '내용을 고친 공고',
+  등록공고: null,
+  변경공고: null,
   재공고: '다시 낸 공고',
   취소공고: '취소된 공고',
 }
@@ -38,7 +40,7 @@ const isCanceled = computed(() => props.bid.status === 'CANCELED')
 const kindText = computed(() => {
   const kind = props.bid.noticeKind
   if (!kind) return null
-  const text = NOTICE_KIND_TEXT[kind] ?? kind
+  const text = kind in NOTICE_KIND_TEXT ? NOTICE_KIND_TEXT[kind] : kind
   return isCanceled.value && text === '취소된 공고' ? null : text
 })
 
@@ -75,15 +77,6 @@ const preSpecText = computed(() => {
       </v-chip>
       <v-chip v-if="bid.isNegotiation" size="small" label class="bid-detail-header__chip--soft">
         협상으로 계약
-      </v-chip>
-      <v-chip
-        v-if="bid.bidNoticeOrd"
-        size="small"
-        label
-        variant="outlined"
-        class="bid-detail-header__chip--line"
-      >
-        {{ bid.bidNoticeOrd }}차 공고 (최신)
       </v-chip>
       <v-chip
         v-if="changedText"

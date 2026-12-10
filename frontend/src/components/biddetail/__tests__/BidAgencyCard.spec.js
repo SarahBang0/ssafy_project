@@ -196,4 +196,26 @@ describe('BidAgencyCard 접기 · 펼치기 (FR-BID-03.19)', () => {
     await toggle.trigger('click')
     expect(shown()).toBe(false)
   })
+
+  // 12/10 예진 결정 5: 제목 줄 오른쪽 화살표(펼치면 돌아감), 제목 줄 빈 곳을 눌러도 펼침, 기관명 링크는 펼치지 않음
+  it('제목 줄 빈 곳을 누르면 펼치고 화살표가 돌며, 기관명 링크를 누르면 펼치지 않는다', async () => {
+    vi.mocked(getAgency).mockResolvedValue(agency())
+    const wrapper = await mountCard()
+    const head = wrapper.find('[data-testid="bid-agency-head"]')
+    const toggle = wrapper.find('[data-testid="bid-agency-toggle"]')
+    const arrow = () => wrapper.find('[data-testid="bid-agency-arrow"]')
+
+    expect(head.element.contains(toggle.element)).toBe(true)
+    expect(arrow().classes()).not.toContain('bid-agency__arrow--open')
+
+    await wrapper.find('.bid-agency__name').trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+
+    await head.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    expect(arrow().classes()).toContain('bid-agency__arrow--open')
+
+    await head.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+  })
 })
