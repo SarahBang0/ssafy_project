@@ -799,6 +799,123 @@ describe('BidSearchView 분류 건수 다시 부르기 (BUG-1394)', () => {
   })
 })
 
+// BUG-1395: 기관 상세 「전체 공고에서 보기」가 넘기는 수요기관 코드 agencyCode. 주소 · 검색 · 분류 건수 요청에 담고, 패널에는 넘기지 않는다.
+// 패널에서 올라온 agency가 지금 주소의 agency와 같을 때만 코드를 두고, 다르면(고침 · 지움 · 초기화) 주소에서도 뺀다.
+describe('BidSearchView 수요기관 코드 (BUG-1395)', () => {
+  const ENTRY = '/bids?agency=충청남도 예산군&agencyCode=4610000&includeClosed=true'
+  const query = () => router.currentRoute.value.query
+  const lastCategoriesArgs = () => vi.mocked(getCategories).mock.calls.at(-1)
+
+  // 들어올 때 요청에 코드가 실렸는지 먼저 확인한다 (기능 전에도 지워지는 경우를 잡아 낸다)
+  async function enter() {
+    await mountAt(ENTRY)
+    expect(calls()[0].agencyCode, '들어올 때 검색 요청에 agencyCode가 있어야 한다').toBe('4610000')
+  }
+
+  it('[C1] 주소로 들어오면 검색과 분류 건수 요청에 agencyCode를 담는다', async () => {
+    await mountAt(ENTRY)
+
+    expect(searchBids).toHaveBeenCalledTimes(1)
+    expect(calls()[0]).toStrictEqual({
+      agency: '충청남도 예산군',
+      agencyCode: '4610000',
+      includeClosed: true,
+      sort: 'latest',
+      page: 1,
+      size: 8,
+    })
+    expect(getCategories).toHaveBeenCalledTimes(1)
+    expect(getCategories).toHaveBeenCalledWith({
+      agency: '충청남도 예산군',
+      agencyCode: '4610000',
+      includeClosed: true,
+    })
+  })
+
+  it('[C2] 패널 filter에는 agency만 있고 agencyCode 키는 없다', async () => {
+    await mountAt(ENTRY)
+
+    const filter = child(SearchFilterPanel).props('filter')
+    expect(filter.agency).toBe('충청남도 예산군')
+    expect(filter).not.toHaveProperty('agencyCode')
+  })
+
+  it('[C3] 패널이 수요기관 이름을 바꿔 적용하면 agencyCode가 주소 · 검색 · 분류 건수에서 빠진다', async () => {
+    await enter()
+
+    await raise(
+      SearchFilterPanel,
+      'apply',
+      applyOf({ agency: '충청남도', includeClosed: true, negotiation: false }),
+    )
+
+    expect(query()).toStrictEqual({ agency: '충청남도', includeClosed: 'true' })
+    expect(calls().at(-1)).toStrictEqual({
+      agency: '충청남도',
+      includeClosed: true,
+      sort: 'latest',
+      page: 1,
+      size: 8,
+    })
+    expect(lastCategoriesArgs()).toStrictEqual([{ agency: '충청남도', includeClosed: true }])
+  })
+
+  it('[C4] 패널이 수요기관 없이 적용하면(지움 · 초기화) agencyCode가 빠진다', async () => {
+    await enter()
+
+    await raise(SearchFilterPanel, 'apply', applyOf({ negotiation: false, includeClosed: false }))
+
+    expect(query()).toStrictEqual({})
+    expect(calls().at(-1)).toStrictEqual({ sort: 'latest', page: 1, size: 8 })
+    expect(lastCategoriesArgs()).toStrictEqual([])
+  })
+
+  it('[C4] 결과 「필터 초기화」를 누르면 agencyCode가 빠진다', async () => {
+    await enter()
+
+    await raise(SearchResultList, 'reset-filter')
+
+    expect(query()).toStrictEqual({})
+    expect(calls().at(-1)).toStrictEqual({ sort: 'latest', page: 1, size: 8 })
+    expect(lastCategoriesArgs()).toStrictEqual([])
+  })
+
+  it('[C5] 패널이 같은 수요기관 이름으로 다른 칸만 바꿔 적용하면 agencyCode가 남는다', async () => {
+    await enter()
+
+    await raise(
+      SearchFilterPanel,
+      'apply',
+      applyOf({ agency: '충청남도 예산군', negotiation: true, includeClosed: true }),
+    )
+
+    expect(query().agencyCode).toBe('4610000')
+    expect(calls().at(-1)).toStrictEqual({
+      agency: '충청남도 예산군',
+      agencyCode: '4610000',
+      negotiation: true,
+      includeClosed: true,
+      sort: 'latest',
+      page: 1,
+      size: 8,
+    })
+  })
+
+  it.each([
+    ['검색어 변경', () => raise(SearchTopBar, 'update:keyword', '도로')],
+    ['정렬 변경', () => raise(SearchResultBar, 'update:sort', 'price')],
+    ['쪽 이동', () => raise(ListPagination, 'update:page', 3)],
+  ])('[C6] %s은 agencyCode를 남긴다', async (_label, change) => {
+    await enter()
+    await answer(0, body({ totalCount: 100 }))
+
+    await change()
+
+    expect(query().agencyCode).toBe('4610000')
+    expect(calls().at(-1).agencyCode).toBe('4610000')
+  })
+})
+
 // FR-BID-02.24: 체크 칸 바로 적용 · 적용해도 펼친 채. 주소 · 뒤로 가기 · 칩 · 첫 쪽 동작은 그대로인지 화면 전체로 본다.
 describe('BidSearchView 체크 칸 바로 적용 (FR-BID-02.24)', () => {
   const checkbox = (id) => wrapper.find(`input#${id}`)
