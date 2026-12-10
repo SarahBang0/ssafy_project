@@ -4,14 +4,19 @@ import { computed } from 'vue'
 import { formatDday } from '@/utils/dateText'
 
 // FR-BID-01.13 로그인 메인 할 일 카드.
-// FR-BID-01.18 (디자이너 검수 2차, 시안 377:11012): 검색창 폭 한 줄에 4칸. 숫자 + 오른쪽 위 청록 아이콘, 첫 칸만 연한 청록.
+// FR-BID-01.18 (디자이너 검수 2차, 시안 377:11012): 검색창 폭 한 줄에 4칸. 숫자 + 오른쪽 위 청록 아이콘.
+// FR-BID-01.21 (C1): 4칸 기본 모양이 같다(첫 칸만 청록이던 규칙을 뺐다). 마우스 올림 · 초점은 테두리 없이 연한 청록 바탕.
+//   커뮤니티는 숫자 자리에 둥근 말풍선 아이콘, 오른쪽 위에 작은 화살표다.
 // 숫자는 정확히 셀 수 있는 것만 보드(GET /api/plans, 포기한 카드는 서버가 뺌)로 센다:
 //   마감 임박 = 마감 전 · 취소 아님이고 D-3 이내(D-day 포함), 준비 중 = 「준비」 칸, 체크리스트 = 완료/전체 합.
-// 「새 댓글」은 셀 API가 없어 같은 모양의 커뮤니티 바로가기다. 보드를 부르는 중 · 실패면 숫자 대신 화살표다.
-// 보드는 HomeMain이 한 번 불러 넘긴다 (2구역 「찜 진행 중」과 같은 응답).
+// 보드를 부르는 중 · 실패면 숫자 대신 화살표다. 보드는 HomeMain이 한 번 불러 넘긴다 (2구역 「찜 진행 중」과 같은 응답).
+// FR-BID-01.24: 넷째 칸은 「새 댓글 n」(안 읽은 COMMENT_NEW 수, 종 배지와 같은 응답)이고 알림함으로 간다. 0도 숫자로 보인다.
+//   수를 모르면(받기 전 · 실패 · 칸 없음) 예전 커뮤니티 바로가기(말풍선 아이콘 · 게시판)로 둔다.
 const props = defineProps({
   // 보드 카드 목록. null이면 부르는 중이거나 실패
   board: { type: Array, default: null },
+  // 안 읽은 「새 댓글」 수 (FR-BID-01.22). null이면 모름
+  commentCount: { type: Number, default: null },
   now: { type: Date, default: () => new Date() },
 })
 
@@ -57,7 +62,22 @@ const cards = computed(() => [
     icon: 'mdi-checkbox-marked-outline',
     value: counts.value?.checklist,
   },
-  { key: 'community', title: '커뮤니티', to: '/posts', icon: 'mdi-message-outline', value: null },
+  Number.isFinite(props.commentCount)
+    ? {
+        key: 'comments',
+        title: '새 댓글',
+        to: '/me/notifications',
+        icon: 'mdi-chat-outline',
+        value: String(props.commentCount),
+      }
+    : {
+        key: 'community',
+        title: '커뮤니티',
+        to: '/posts',
+        icon: 'mdi-arrow-top-right',
+        chatIcon: 'mdi-chat-outline',
+        value: null,
+      },
 ])
 </script>
 
@@ -69,6 +89,13 @@ const cards = computed(() => [
       <li v-for="card in cards" :key="card.key">
         <router-link :to="card.to" class="home-tasks__card" :data-testid="`home-task-${card.key}`">
           <span v-if="card.value != null" class="home-tasks__num ui-num">{{ card.value }}</span>
+          <v-icon
+            v-else-if="card.chatIcon"
+            :icon="card.chatIcon"
+            size="32"
+            class="home-tasks__chat"
+            aria-hidden="true"
+          />
           <v-icon
             v-else
             icon="mdi-arrow-right"
@@ -95,8 +122,7 @@ const cards = computed(() => [
   list-style: none;
 }
 
-/* 시안 F2 「내 할 일 요약 · 안 A」: 흰 카드 · 옅은 테두리, 첫 칸은 청록 테두리 · 옅은 청록 바탕.
-   숫자(크게) 아래 이름, 오른쪽 위 청록 아이콘 */
+/* 시안 F2 「내 할 일 요약 · 안 A」: 흰 카드 · 옅은 테두리. 숫자(크게) 아래 이름, 오른쪽 위 청록 아이콘 */
 .home-tasks__card {
   position: relative;
   display: flex;
@@ -112,16 +138,22 @@ const cards = computed(() => [
   box-shadow: var(--shadow-card);
   color: var(--ink);
   text-decoration: none;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
 }
 
-.home-tasks__list li:first-child .home-tasks__card {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-
+/* 마우스 올림 · 초점: 테두리 없이 연한 청록 바탕 (테두리 색을 바탕과 같게 해 굵기는 그대로) */
 .home-tasks__card:hover,
 .home-tasks__card:focus-visible {
-  border-color: var(--accent-strong);
+  border-color: var(--teal-50);
+  background: var(--teal-50);
+}
+
+/* 키보드 초점은 바탕에 더해 청록 외곽선으로 보이게 한다 (마우스 올림은 바탕만) */
+.home-tasks__card:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
 }
 
 .home-tasks__num {
@@ -135,10 +167,14 @@ const cards = computed(() => [
   color: var(--ink);
 }
 
+.home-tasks__chat {
+  color: var(--accent);
+}
+
 .home-tasks__name {
-  color: var(--sub);
-  font-size: var(--fs-small);
-  font-weight: 500;
+  color: var(--ink-soft);
+  font-size: 16px;
+  font-weight: 600;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }

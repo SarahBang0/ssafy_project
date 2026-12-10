@@ -10,6 +10,7 @@ import RecommendedEmptyNotice from '@/components/recommended/RecommendedEmptyNot
 import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
 import { getRecommendedPreSpecs } from '@/api/recommended'
 import { useRecommendedList } from '@/composables/useRecommendedList'
+import { LIST_PAGE_SIZE } from '@/utils/listPageSize'
 import { useWatchToggle } from '@/composables/useWatchToggle'
 import { useSectionCollectedAt } from '@/composables/useSectionCollectedAt'
 import { parseRecommendedPreSpecQuery, toRecommendedQuery } from '@/utils/recommendedQuery'
@@ -40,7 +41,7 @@ watch(
     if (route.name !== 'recommended-pre-specs') return // 다른 탭·화면으로 떠나는 중
     now.value = new Date()
     retrying.value = false
-    load(parseRecommendedPreSpecQuery(query))
+    load({ ...parseRecommendedPreSpecQuery(query), size: LIST_PAGE_SIZE }) // 한 쪽 8개 (FR-BID-02.25)
   },
   { immediate: true },
 )

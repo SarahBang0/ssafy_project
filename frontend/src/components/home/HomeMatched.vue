@@ -8,13 +8,16 @@ import { formatPrice } from '@/utils/moneyText'
 // 맞춤 API 상위 5건(점수 높은 순)을 줄로 보인다. 점수는 100점이 아니라 「n개 일치」(D-74).
 // 요약 칸은 정확히 셀 수 있는 것만: 오늘 새 공고(홈 응답 today.totalCount) · 우리 회사 맞춤(맞춤 totalCount) ·
 // 찜 진행 중(보드 카드 수, 포기한 카드는 서버가 뺌). 값이 없으면 그 칸은 없다.
-// 시안의 「이번 주 마감」 칸 · 관심 키워드 탭 · 오른쪽 요약 상자는 셀 API가 없어 넣지 않는다.
+// 시안의 관심 키워드 탭 · 오른쪽 요약 상자는 셀 API가 없어 넣지 않는다.
+// FR-BID-01.24: 「이번 주 마감」은 맞춤 응답 closingThisWeekCount(FR-BID-01.23)로 「우리 회사 맞춤」 다음 칸에 둔다.
 // 맞춤 공고 · 보드는 HomeMain이 한 번 불러 넘긴다.
 const props = defineProps({
   // 'loading' | 'ready' | 'error'
   status: { type: String, required: true },
   items: { type: Array, default: () => [] },
   totalCount: { type: Number, default: null },
+  // 맞춤 공고 중 이번 주(KST 일요일 끝까지) 마감 수. null이면 그 칸이 없다
+  closingThisWeekCount: { type: Number, default: null },
   board: { type: Array, default: null },
   todayCount: { type: Number, default: null },
   companyName: { type: String, default: null },
@@ -30,6 +33,7 @@ const stats = computed(() =>
   [
     { key: 'today', label: '오늘 새 공고', value: props.todayCount },
     { key: 'matched', label: '우리 회사 맞춤', value: props.totalCount },
+    { key: 'closing-week', label: '이번 주 마감', value: props.closingThisWeekCount },
     { key: 'watching', label: '찜 진행 중', value: props.board ? props.board.length : null },
   ].filter((stat) => Number.isFinite(stat.value)),
 )
@@ -101,7 +105,8 @@ const price = (bid) => formatPrice(bid.estimatedPrice, bid.budgetAmount)
 <style scoped>
 .home-matched {
   padding: 96px var(--page-pad);
-  background: var(--page-bg);
+  /* 바탕은 비워 둔다: 뒤에 사이트 배경 그래픽(SiteBackdrop, FR-MYPAGE-01.18)이 보인다 */
+  background: transparent;
 }
 
 .home-matched__head {
@@ -129,7 +134,8 @@ const price = (bid) => formatPrice(bid.estimatedPrice, bid.budgetAmount)
 }
 
 .home-matched__link {
-  color: var(--accent-strong);
+  /* 작은 청록 글자 링크는 흰 바탕 대비 4.5 이상인 --accent-deep (5.85, FR-MYPAGE-01.19) */
+  color: var(--accent-deep);
   font-size: var(--fs-small);
   font-weight: 700;
   text-decoration: none;

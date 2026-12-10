@@ -170,7 +170,7 @@ public class AgencyReviewService {
 
   public AgencyReviewListResponse list(
       AuthMember viewer, String agencyCode, AgencyReviewListRequest request) {
-    ListParams p = ListParams.of(request);
+    ListParams p = ListParams.of(request, false);
     String sort = p.sort();
     int page = p.page();
     int size = p.size();
@@ -205,10 +205,11 @@ public class AgencyReviewService {
 
   /** FR-REVIEW-06.1 전체 리뷰 목록. */
   public ReviewListResponse listAll(AuthMember viewer, AgencyReviewListRequest request) {
-    ListParams p = ListParams.of(request);
+    ListParams p = ListParams.of(request, true);
+    String q = searchTerm(request.q());
     long offset = (long) (p.page() - 1) * p.size();
     List<ReviewListItem> items =
-        agencyReviewMapper.findAllPage(p.sort(), p.size(), offset).stream()
+        agencyReviewMapper.findAllPage(p.sort(), q, p.size(), offset).stream()
             .map(
                 r -> {
                   PostAuthor author =
@@ -230,15 +231,34 @@ public class AgencyReviewService {
                       r.updatedAt());
                 })
             .toList();
-    return new ReviewListResponse(items, p.page(), p.size(), agencyReviewMapper.countAll());
+    return new ReviewListResponse(items, p.page(), p.size(), agencyReviewMapper.countAll(q));
+  }
+
+  /** FR-REVIEW-06.3 검색어. 공백을 뺀 뒤 비면 null, 100자(코드포인트) 넘으면 400. LIKE 특수문자는 '!'로 막는다. */
+  private static String searchTerm(String raw) {
+    if (raw == null) {
+      return null;
+    }
+    String q = raw.strip();
+    if (q.isEmpty()) {
+      return null;
+    }
+    if (q.codePointCount(0, q.length()) > 100) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT);
+    }
+    return q.replace("!", "!!").replace("%", "!%").replace("_", "!_");
   }
 
   private record ListParams(String sort, int page, int size) {
-    static ListParams of(AgencyReviewListRequest request) {
+    static ListParams of(AgencyReviewListRequest request, boolean allowRatingAsc) {
       String sort = request.sort() == null || request.sort().isEmpty() ? "latest" : request.sort();
       int page = request.page() == null ? 1 : request.page();
       int size = request.size() == null ? 20 : request.size();
-      if (!("latest".equals(sort) || "rating".equals(sort)) || page < 1 || size < 1 || size > 100) {
+      boolean sortOk =
+          "latest".equals(sort)
+              || "rating".equals(sort)
+              || (allowRatingAsc && "rating_asc".equals(sort));
+      if (!sortOk || page < 1 || size < 1 || size > 100) {
         throw new BusinessException(ErrorCode.INVALID_INPUT);
       }
       return new ListParams(sort, page, size);
@@ -275,16 +295,25 @@ public class AgencyReviewService {
             distribution(rows, AgencyReviewRatingRow::ratingCommunication));
     if (rows.isEmpty()) {
       return new AgencyReviewSummary(
-          0, 0, new AgencyReviewSummary.Averages(null, null, null), distributions);
+          0, 0, new AgencyReviewSummary.Averages(null, null, null, null), distributions);
     }
+    BigDecimal change = rawAverage(byCompany, AgencyReviewRatingRow::ratingChange);
+    BigDecimal payment = rawAverage(byCompany, AgencyReviewRatingRow::ratingPayment);
+    BigDecimal communication = rawAverage(byCompany, AgencyReviewRatingRow::ratingCommunication);
+    BigDecimal overall = change.add(payment).add(communication).divide(BigDecimal.valueOf(3), MC);
     return new AgencyReviewSummary(
         rows.size(),
         byCompany.size(),
         new AgencyReviewSummary.Averages(
-            average(byCompany, AgencyReviewRatingRow::ratingChange),
-            average(byCompany, AgencyReviewRatingRow::ratingPayment),
-            average(byCompany, AgencyReviewRatingRow::ratingCommunication)),
+            oneDecimal(change),
+            oneDecimal(payment),
+            oneDecimal(communication),
+            oneDecimal(overall)),
         distributions);
+  }
+
+  private BigDecimal oneDecimal(BigDecimal value) {
+    return value.setScale(1, RoundingMode.HALF_UP);
   }
 
   /** FR-REVIEW-03.2 별점 1~5마다 리뷰 개수. 없는 별점은 0, 키 순서는 1→5. */
@@ -300,8 +329,8 @@ public class AgencyReviewService {
     return counts;
   }
 
-  /** 회사마다 평균을 낸 뒤 그 평균들의 평균. 마지막에만 소수 한 자리로 반올림한다. */
-  private BigDecimal average(
+  /** 회사마다 평균을 낸 뒤 그 평균들의 평균. 반올림하지 않은 값 (반올림은 마지막에 한 번). */
+  private BigDecimal rawAverage(
       Map<Long, List<AgencyReviewRatingRow>> byCompany,
       ToIntFunction<AgencyReviewRatingRow> rating) {
     BigDecimal sum = BigDecimal.ZERO;
@@ -309,7 +338,7 @@ public class AgencyReviewService {
       long total = group.stream().mapToInt(rating).sum();
       sum = sum.add(BigDecimal.valueOf(total).divide(BigDecimal.valueOf(group.size()), MC));
     }
-    return sum.divide(BigDecimal.valueOf(byCompany.size()), MC).setScale(1, RoundingMode.HALF_UP);
+    return sum.divide(BigDecimal.valueOf(byCompany.size()), MC);
   }
 
   private BusinessException alreadyExists(long reviewId) {

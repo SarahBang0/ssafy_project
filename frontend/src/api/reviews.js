@@ -4,9 +4,12 @@ import http from './http'
 
 const agencyPath = (agencyCode) => `/agencies/${encodeURIComponent(agencyCode)}/reviews`
 
-// FR-REVIEW-06 모든 기관의 리뷰 목록. sort: 'latest' | 'rating'. 한 줄에는 content 대신 summaryLine이 온다.
-export function getReviews({ sort, page, size } = {}) {
-  return http.get('/reviews', { params: { sort, page, size } })
+// FR-REVIEW-06 모든 기관의 리뷰 목록. 한 줄에는 content 대신 summaryLine이 온다.
+// FR-REVIEW-06.4: q는 기관명 검색(앞뒤 공백 정리는 화면, 100자까지), sort: 'latest' | 'rating' | 'rating_asc' (서버 06.3).
+// undefined인 조건은 axios가 쿼리에서 뺀다.
+// 서버 06.3(#1154) 실제 응답으로 확인함 (2026-12-09: q 대소문자 무시 · % 글자 그대로 · rating_asc · 101자 400).
+export function getReviews({ q, sort, page, size } = {}) {
+  return http.get('/reviews', { params: { q, sort, page, size } })
 }
 
 // 기관별 리뷰 목록. sort: 'latest' | 'rating'. data: { items, page, size, totalCount }

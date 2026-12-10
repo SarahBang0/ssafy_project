@@ -3,7 +3,8 @@
 // FR-AI-01.17: 창을 닫아 둔 사이 답이 오면 버튼에 청록 점, 버튼 위에 「답변이 도착했습니다」를 4초 띄운다. 창을 열면 둘 다 없앤다.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 
-import chaltteokChat from '@/assets/chaltteok/chat-128.png'
+// 버튼 안 찰떡 그림: 투명 배경 찰떡 public/hero/hero-mochi-alpha.png. 경로는 이 한 줄뿐이다 (FR-BID-01.20 A7).
+const chaltteokChat = '/hero/hero-mochi-alpha.png'
 import ChatPanel from '@/components/chat/ChatPanel.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useChatStore } from '@/stores/chat'
@@ -41,7 +42,10 @@ watch(
   },
 )
 onBeforeUnmount(() => clearTimeout(timer))
-const buttonLabel = computed(() => (chat.unread ? 'AI에게 묻기, 새 답변 있음' : 'AI에게 묻기'))
+// FR-BID-01.20 A7: 이름은 「입찰떡 AI에게 물어보기」. 새 답 표시는 그대로 뒤에 붙는다 (FR-AI-01.17)
+const buttonLabel = computed(() =>
+  chat.unread ? '입찰떡 AI에게 물어보기, 새 답변 있음' : '입찰떡 AI에게 물어보기',
+)
 
 watch(
   () => auth.isLoggedIn,
@@ -91,7 +95,8 @@ watch(
 }
 
 .chat-widget__button {
-  /* 디자인 시안 v2 챗봇 버튼 383:3955 (FR-MYPAGE-01.9): 흰 원 + 그림자, 안에 찰떡 */
+  /* FR-BID-01.20 A7 → FR-MYPAGE-01.19: 60px 옅은 청록 원(테두리 없음) + 베벨 그림자, 안에 찰떡 36px.
+     마우스를 올리면 한 단계 진해지며 2px 떠오르고, 누르면 1px 내려가며 안쪽 그늘로 들어가 보인다. 키보드 초점에는 링 */
   position: relative;
   display: inline-flex;
   width: var(--chatbot-size);
@@ -99,8 +104,40 @@ watch(
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: var(--white);
-  box-shadow: var(--shadow-float);
+  border: 0;
+  background: var(--fab-bg);
+  box-shadow: var(--fab-shadow);
+  transition:
+    transform 160ms var(--ease-menu),
+    background-color 160ms var(--ease-menu),
+    box-shadow 160ms var(--ease-menu);
+}
+
+.chat-widget__button:hover {
+  background: var(--fab-bg-hover);
+  transform: translateY(-2px);
+}
+
+.chat-widget__button:active {
+  box-shadow: var(--fab-shadow-press);
+  transform: translateY(1px);
+}
+
+.chat-widget__button:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-widget__button {
+    transition: none;
+  }
+
+  /* FR-MYPAGE-01.19: 동작 줄이기면 떠오르기 · 들어가기 없이 바탕 · 그늘만 바뀐다 */
+  .chat-widget__button:hover,
+  .chat-widget__button:active {
+    transform: none;
+  }
 }
 
 /* FR-AI-01.17: 새 답 점 (청록, 흰 테두리로 버튼과 떼어 보인다) */
@@ -133,10 +170,10 @@ watch(
   white-space: nowrap;
 }
 
+/* 투명 배경 찰떡이라 원으로 자르지 않고 상자 안에 통째로 넣는다 */
 .chat-widget__face {
   width: var(--chatbot-face);
   height: var(--chatbot-face);
-  border-radius: 50%;
-  object-fit: cover;
+  object-fit: contain;
 }
 </style>

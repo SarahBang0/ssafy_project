@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.bid.mapper.BidChangeNoteMapper">
+
+  <select id="exists" resultType="boolean">
+    SELECT EXISTS (SELECT 1 FROM bid_change_note WHERE bid_no = #{bidNo} AND bid_ord = #{bidOrd})
+  </select>
+
+  <!-- 먼저 저장된 행이 남는다. 중복이면 0을 돌려주는 INSERT IGNORE를 쓴다 (넣는 값은 서비스가 검사한 글뿐). -->
+  <insert id="insertIgnore">
+    INSERT IGNORE INTO bid_change_note (bid_no, bid_ord, note_text, made_at)
+    VALUES (#{bidNo}, #{bidOrd}, #{noteText}, #{madeAt})
+  </insert>
+
+  <select id="findByBidNo" resultType="com.ssafy.bidalarm.bid.domain.BidChangeNoteRow">
+    SELECT bid_no AS bidNo, bid_ord AS bidOrd, note_text AS noteText, made_at AS madeAt
+    FROM bid_change_note WHERE bid_no = #{bidNo}
+  </select>
+
+  <resultMap id="targetMap" type="com.ssafy.bidalarm.bid.domain.BidChangeNoteTarget">
+    <constructor>
+      <arg column="bid_no" javaType="java.lang.String"/>
+      <arg column="bid_ord" javaType="java.lang.String"/>
+    </constructor>
+  </resultMap>
+
+  <!-- FR-AI-06.4: 변경 행이 있는 차수 중 최신 차수가 취소 아님·마감(없으면 개찰) 전이고 해설이 없는 것. 그 차수 등록 시각 최신순(NULL은 맨 뒤). -->
+  <select id="findTargets" resultMap="targetMap">
+    SELECT bn.bid_no, bn.bid_ord
+    FROM bid_notice bn
+    JOIN bid_notice latest ON latest.bid_no = bn.bid_no
+      AND <include refid="com.ssafy.bidalarm.bid.mapper.BidNoticeMapper.latestOrdOnly"><property name="alias" value="latest"/></include>
+    WHERE EXISTS (SELECT 1 FROM bid_change bc WHERE bc.bid_no = bn.bid_no AND bc.bid_ord = bn.bid_ord)
+      AND latest.status &lt;&gt; 'CANCELED'
+      AND COALESCE(latest.close_at, latest.open_at) &gt; #{now}
+      AND NOT EXISTS (SELECT 1 FROM bid_change_note n WHERE n.bid_no = bn.bid_no AND n.bid_ord = bn.bid_ord)
+    ORDER BY (bn.registered_at IS NULL), bn.registered_at DESC, bn.bid_no DESC, bn.bid_ord DESC
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+</mapper>

@@ -372,7 +372,7 @@ describe('FR-AI-01.17 창을 닫아 둔 사이 온 답 알림', () => {
     await askThenClose()
     expect(dot().exists()).toBe(false)
     expect(status().text()).toBe('')
-    expect(chatButton().attributes('aria-label')).toBe('AI에게 묻기')
+    expect(chatButton().attributes('aria-label')).toBe('입찰떡 AI에게 물어보기')
 
     await answer()
 
@@ -380,7 +380,7 @@ describe('FR-AI-01.17 창을 닫아 둔 사이 온 답 알림', () => {
     expect(dot().attributes('aria-hidden')).toBe('true')
     expect(status().attributes('role')).toBe('status')
     expect(toast().text()).toBe('답변이 도착했습니다')
-    expect(chatButton().attributes('aria-label')).toBe('AI에게 묻기, 새 답변 있음')
+    expect(chatButton().attributes('aria-label')).toBe('입찰떡 AI에게 물어보기, 새 답변 있음')
   })
 
   it('[2] 알림은 4초 뒤 사라지고 점은 남는다', async () => {
@@ -436,7 +436,7 @@ describe('FR-AI-01.17 창을 닫아 둔 사이 온 답 알림', () => {
 
     expect(dot().exists()).toBe(false)
     expect(toast().exists()).toBe(false)
-    expect(chatButton().attributes('aria-label')).toBe('AI에게 묻기')
+    expect(chatButton().attributes('aria-label')).toBe('입찰떡 AI에게 물어보기')
   })
 
   it('[3] 「AI와 분석하기」로 열어도 점이 사라진다', async () => {
@@ -517,6 +517,7 @@ describe('FR-AI-01.17 창을 닫아 둔 사이 온 답 알림', () => {
   })
 })
 
+// 첫 질문은 FR-AI-01.19로 바뀐 글이다 (회사 정보 없이 공고문으로 답할 수 있는 질문)
 describe('FR-AI-01.18 추천 질문 말투', () => {
   beforeEach(() => {
     get.mockReset()
@@ -533,7 +534,7 @@ describe('FR-AI-01.18 추천 질문 말투', () => {
     await mountWidget()
     await openWith()
     expect(suggestTexts()).toEqual([
-      '이 공고 우리 회사가 낼 수 있나요?',
+      '참가 자격이 어떻게 되나요?',
       '마감까지 뭘 준비해야 하나요?',
       '지역 제한이 있나요?',
       '공동수급도 되나요?',
@@ -545,7 +546,7 @@ describe('FR-AI-01.18 추천 질문 말투', () => {
     await mountWidget()
     await openWith({ type: 'PRE_SPEC', no: 'PS1', title: '차세대 시스템 사전규격' })
     expect(suggestTexts()).toEqual([
-      '이 사업 우리 회사가 할 수 있나요?',
+      '참가 조건이 어떻게 되나요?',
       '어떤 서류를 준비해야 하나요?',
       '투입 인력 조건이 있나요?',
       '사업 내용을 요약해 주세요',
@@ -570,9 +571,9 @@ describe('FR-AI-01.18 추천 질문 말투', () => {
     expect(post).toHaveBeenCalledWith('/ai/questions', {
       targetType: 'BID',
       targetNo: 'R1',
-      question: '이 공고 우리 회사가 낼 수 있나요?',
+      question: '참가 자격이 어떻게 되나요?',
     })
-    expect(wrapper.find('.chat__bubble--user').text()).toBe('이 공고 우리 회사가 낼 수 있나요?')
+    expect(wrapper.find('.chat__bubble--user').text()).toBe('참가 자격이 어떻게 되나요?')
   })
 
   it('[3] 입력 칸 안내 · 대상 표시는 하십시오체 그대로', async () => {
@@ -580,5 +581,58 @@ describe('FR-AI-01.18 추천 질문 말투', () => {
     await openWith()
     expect(input().attributes('placeholder')).toBe('질문을 입력해 주십시오')
     expect(wrapper.find('.chat__suggest').attributes('aria-label')).toBe('추천 질문')
+  })
+})
+
+describe('FR-AI-01.19 첫 추천 질문은 공고문으로 답할 수 있는 질문', () => {
+  beforeEach(() => {
+    get.mockReset()
+    post.mockReset()
+  })
+  afterEach(() => {
+    wrapper?.unmount()
+    document.body.innerHTML = ''
+  })
+
+  const suggestTexts = () => wrapper.findAll('.chat__suggest button').map((b) => b.text())
+
+  it('[1] 공고의 첫 추천 질문은 「참가 자격이 어떻게 되나요?」', async () => {
+    await mountWidget()
+    await openWith()
+    expect(suggestTexts()[0]).toBe('참가 자격이 어떻게 되나요?')
+  })
+
+  it('[1] 사전규격의 첫 추천 질문은 「참가 조건이 어떻게 되나요?」', async () => {
+    await mountWidget()
+    await openWith({ type: 'PRE_SPEC', no: 'PS1', title: '차세대 시스템 사전규격' })
+    expect(suggestTexts()[0]).toBe('참가 조건이 어떻게 되나요?')
+  })
+
+  it('[3] 공고 · 사전규격 추천 질문 어디에도 「우리 회사」가 없다', async () => {
+    await mountWidget()
+    await openWith()
+    const bid = suggestTexts()
+    wrapper.unmount()
+    document.body.innerHTML = ''
+    await mountWidget()
+    await openWith({ type: 'PRE_SPEC', no: 'PS1', title: '차세대 시스템 사전규격' })
+    ;[...bid, ...suggestTexts()].forEach((text) => expect(text).not.toContain('우리 회사'))
+  })
+
+  it('[2] 첫 추천 질문을 누르면 그 글 그대로 보낸다', async () => {
+    post.mockResolvedValue({ questionId: 9, status: 'PENDING' })
+    get.mockResolvedValue({ status: 'PENDING' })
+    await mountWidget()
+    await openWith({ type: 'PRE_SPEC', no: 'PS1', title: '차세대 시스템 사전규격' })
+
+    await wrapper.findAll('.chat__suggest button')[0].trigger('click')
+    await flushPromises()
+
+    expect(post).toHaveBeenCalledWith('/ai/questions', {
+      targetType: 'PRE_SPEC',
+      targetNo: 'PS1',
+      question: '참가 조건이 어떻게 되나요?',
+    })
+    expect(wrapper.find('.chat__bubble--user').text()).toBe('참가 조건이 어떻게 되나요?')
   })
 })

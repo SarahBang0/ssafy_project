@@ -22,6 +22,8 @@ const props = defineProps({
   score: { type: Number, default: null },
   // FR-BID-05 변경 내역이 있는 공고. 공고명 옆 「변경됨」 배지를 누르면 상세의 변경 내역 구역으로 간다.
   changed: { type: Boolean, default: false },
+  // 꾸밈 카드 (FR-BID-01.27 홈 마감 임박 양옆 카드): 모양은 같고 제목 요소 · 링크가 없다. 누르기 · 숨기기는 부모가 한다
+  decorative: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['toggle-watch'])
@@ -56,7 +58,7 @@ const price = computed(() => formatPrice(props.bid.estimatedPrice, props.bid.bud
 
       <div class="bid-card__watch d-flex align-center justify-end ga-2">
         <span
-          class="bid-card__watch-message text-caption text-error text-end"
+          class="bid-card__watch-message text-body-2 text-error text-end"
           data-testid="watch-message"
           aria-live="polite"
           >{{ watchMessage }}</span
@@ -72,13 +74,17 @@ const price = computed(() => formatPrice(props.bid.estimatedPrice, props.bid.bud
     </div>
 
     <div class="d-flex align-start ga-2">
-      <h3 class="bid-card__title text-subtitle-1 font-weight-bold">
+      <p v-if="decorative" class="bid-card__title text-subtitle-1 font-weight-bold">
+        <span class="bid-card__link">{{ bid.title }}</span>
+      </p>
+      <h3 v-else class="bid-card__title text-subtitle-1 font-weight-bold">
         <router-link :to="`/bids/${bid.bidNoticeNo}`" class="bid-card__link">
           {{ bid.title }}
         </router-link>
       </h3>
+      <span v-if="changed && decorative" class="bid-card__changed">변경됨</span>
       <router-link
-        v-if="changed"
+        v-else-if="changed"
         :to="{ path: `/bids/${bid.bidNoticeNo}`, hash: '#bid-changes' }"
         class="bid-card__changed"
         aria-label="변경됨, 변경 내역 보기"
@@ -87,7 +93,7 @@ const price = computed(() => formatPrice(props.bid.estimatedPrice, props.bid.bud
       </router-link>
     </div>
 
-    <p v-if="bid.demandAgencyName" class="bid-card__agency text-caption text-grey-darken-1 mt-1">
+    <p v-if="bid.demandAgencyName" class="bid-card__agency text-body-2 text-grey-darken-1 mt-1">
       {{ bid.demandAgencyName }}
     </p>
 
@@ -102,6 +108,12 @@ const price = computed(() => formatPrice(props.bid.estimatedPrice, props.bid.bud
 .bid-card {
   position: relative;
   min-width: 0;
+}
+
+/* FR-BID-01.20 A1: 칩 글자도 14px 아래로 내려가지 않는다 (Vuetify x-small 칩은 10px). 칩 높이는 글자에 맞춰 24px */
+.bid-card :deep(.v-chip) {
+  height: 24px;
+  font-size: var(--fs-chip);
 }
 
 .bid-card__title {
@@ -149,7 +161,7 @@ const price = computed(() => formatPrice(props.bid.estimatedPrice, props.bid.bud
   border-radius: var(--radius-sm);
   background: var(--accent-soft);
   color: var(--accent-strong);
-  font-size: 0.6875rem;
+  font-size: var(--fs-small);
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;

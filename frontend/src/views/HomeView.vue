@@ -5,6 +5,7 @@ import { getHome } from '@/api/home'
 import HomeHero from '@/components/HomeHero.vue'
 import HomeIntro from '@/components/home/HomeIntro.vue'
 import HomeMain from '@/components/home/HomeMain.vue'
+import HomeScrollProgress from '@/components/home/HomeScrollProgress.vue'
 import HomeSections from '@/components/HomeSections.vue'
 import { useAuthStore } from '@/stores/auth'
 
@@ -44,8 +45,8 @@ async function retry() {
 
 onMounted(load)
 
-// FR-BID-01.16 (디자이너 검수): 메인에서만 구역마다 멈추는 스크롤. html에 클래스를 붙여 켜고, 화면을 떠나면 뗀다.
-// 실제 규칙(폭 960 · 높이 700 이상에서만)은 아래 style의 미디어 쿼리가 정한다.
+// FR-BID-01.16 · FR-BID-01.20 A3: 두 홈에서만 구역마다 멈추는 스크롤. html에 클래스를 붙여 켜고, 화면을 떠나면 뗀다.
+// 실제 규칙(폭 960 · 높이 700 이상 · 움직임 줄이기 아님)은 아래 style의 미디어 쿼리가 정한다.
 const SNAP_ROOT = 'home-snap-root'
 onMounted(() => document.documentElement.classList.add(SNAP_ROOT))
 onUnmounted(() => document.documentElement.classList.remove(SNAP_ROOT))
@@ -59,42 +60,43 @@ watch(
 </script>
 
 <template>
+  <!-- FR-BID-01.20 A4: 왼쪽 세로 진행 표시 (두 홈 · 폭 960 이상) -->
+  <HomeScrollProgress />
   <HomeMain v-if="auth.isLoggedIn" :today-count="data?.today.totalCount ?? null" />
   <HomeHero v-else :collected-at="data?.collectedAt" :today-count="data?.today.totalCount" />
-  <HomeSections
-    :data="data"
-    :status="status"
-    :retrying="retrying"
-    :member="auth.isLoggedIn"
-    @retry="retry"
-  />
+  <HomeSections :data="data" :status="status" :retrying="retrying" @retry="retry" />
   <!-- FR-BID-01.14: 홈 아래 서비스 소개 · 가입 띠. FR-BID-01.18: 로그인 메인도 같은 소개를 두고 가입 띠만 뺀다 -->
   <HomeIntro :cta="!auth.isLoggedIn" />
 </template>
 
 <style>
-/* FR-BID-01.16 메인 구역 높이 (디자이너 검수): 폭 960 · 높이 700 이상에서만 구역마다 한 화면, 내용은 세로 가운데.
+/* FR-BID-01.16 · FR-BID-01.20 A3 구역 높이: 폭 960 · 높이 700 이상에서만 구역마다 한 화면, 내용은 세로 가운데.
    헤더(v-app-bar)가 위에 고정이라 구역 높이는 「화면 높이 − 헤더」로 두어 구역 경계가 화면 경계와 맞게 한다 (min-height라 내용이 길면 늘어난다).
-   지금 위아래 여백은 그대로 최소 여백으로 남는다. 작은 화면(360 포함)은 내용 높이 그대로, 스냅 없음 */
+   내용이 화면보다 길면 그 구역 안에서는 자유롭게 스크롤된다. 작은 화면(360 포함)은 내용 높이 그대로 */
 @media (min-width: 960px) and (min-height: 700px) {
-  html.home-snap-root {
-    scroll-snap-type: y proximity;
-    scroll-padding-top: var(--header-h);
-  }
-
   .home-snap {
     display: flex;
     flex-direction: column;
     justify-content: center;
     min-height: calc(100svh - var(--header-h));
-    scroll-snap-align: start;
   }
 }
 
-/* 부드러운 스크롤은 움직임 줄이기를 고르지 않은 경우에만 */
-@media (prefers-reduced-motion: no-preference) {
+/* 구역 넘김(scroll-snap · 부드러운 스크롤)은 움직임 줄이기를 고르지 않은 경우에만. CSS만 쓰고 wheel 이벤트는 가로채지 않는다.
+   푸터는 end에 맞춰 맨 아래까지 내려갈 수 있다 */
+@media (min-width: 960px) and (min-height: 700px) and (prefers-reduced-motion: no-preference) {
   html.home-snap-root {
+    scroll-snap-type: y mandatory;
     scroll-behavior: smooth;
+    scroll-padding-top: var(--header-h);
+  }
+
+  .home-snap {
+    scroll-snap-align: start;
+  }
+
+  html.home-snap-root .app-footer {
+    scroll-snap-align: end;
   }
 }
 </style>

@@ -432,3 +432,12 @@ CREATE TABLE IF NOT EXISTS bid_summary (
     made_at    DATETIME NOT NULL COMMENT '만든 시각(KST)',
     PRIMARY KEY (bid_no, bid_ord)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '공고 3줄 요약 저장본';
+
+-- 공고 변경 해설 저장본 (FR-AI-06.3). 한 (공고번호, 차수)에 한 행. FK를 두지 않는다(만들기는 변경 행이 있는 걸 확인한 뒤에만 저장).
+CREATE TABLE IF NOT EXISTS bid_change_note (
+    bid_no    VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '공고번호. 대소문자를 구분한다',
+    bid_ord   VARCHAR(3) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '공고차수',
+    note_text TEXT     NOT NULL COMMENT '변경 해설 글',
+    made_at   DATETIME NOT NULL COMMENT '만든 시각(KST)',
+    PRIMARY KEY (bid_no, bid_ord)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '공고 변경 해설 저장본';

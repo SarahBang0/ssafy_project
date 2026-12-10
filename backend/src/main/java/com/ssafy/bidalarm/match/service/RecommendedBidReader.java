@@ -5,8 +5,10 @@ import com.ssafy.bidalarm.company.dto.CompanyConditions;
 import com.ssafy.bidalarm.match.dto.RecommendedBidResult;
 import com.ssafy.bidalarm.match.mapper.RecommendedBidMapper;
 import java.time.Clock;
+import java.time.DayOfWeek;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 import org.springframework.stereotype.Service;
 
@@ -27,6 +29,8 @@ public class RecommendedBidReader {
   public RecommendedBidResult read(
       CompanyConditions conditions, RecommendedBidSort sort, int page, int size) {
     LocalDateTime now = LocalDateTime.now(clock.withZone(KST));
+    LocalDateTime weekEnd =
+        now.toLocalDate().with(TemporalAdjusters.next(DayOfWeek.MONDAY)).atStartOfDay();
     String negotiationCode = conditions.negotiationOnly() ? BidSummary.NEGOTIATION_CODE : null;
     long offset = ((long) page - 1) * size;
     List<List<String>> excludeWords = KeywordWords.toKeywordWords(conditions.excludeKeywords());
@@ -37,6 +41,15 @@ public class RecommendedBidReader {
     return new RecommendedBidResult(
         mapper.count(
             now, negotiationCode, excludeWords, budgetMin, budgetMax, includeWords, categories),
+        mapper.countClosingBefore(
+            now,
+            weekEnd,
+            negotiationCode,
+            excludeWords,
+            budgetMin,
+            budgetMax,
+            includeWords,
+            categories),
         mapper.find(
             now,
             negotiationCode,

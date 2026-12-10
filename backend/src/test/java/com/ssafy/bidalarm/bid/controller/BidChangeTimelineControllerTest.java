@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.ssafy.bidalarm.bid.domain.BidChange;
 import com.ssafy.bidalarm.bid.domain.BidChangeType;
 import com.ssafy.bidalarm.bid.dto.BidChangeTimelineResponse;
+import com.ssafy.bidalarm.bid.service.BidChangeNoteReadService;
 import com.ssafy.bidalarm.bid.service.BidChangeTimelineService;
 import com.ssafy.bidalarm.global.config.JacksonConfig;
 import com.ssafy.bidalarm.global.exception.BusinessException;
@@ -36,6 +37,7 @@ class BidChangeTimelineControllerTest {
   @Autowired MockMvc mockMvc;
 
   @MockitoBean BidChangeTimelineService timelineService;
+  @MockitoBean BidChangeNoteReadService noteReadService;
 
   // 케이스 1
   @Test

@@ -7,6 +7,7 @@ import { getRecommendedBids } from '@/api/recommended'
 import HomeMain from '@/components/home/HomeMain.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useChatStore } from '@/stores/chat'
+import { useNotificationStore } from '@/stores/notifications'
 
 // 할 일 카드의 숫자 API는 이 파일에서 보지 않는다 (FR-BID-01.13 테스트가 본다). 늘 실패로 두어 기본 설명만 나온다.
 vi.mock('@/api/plans', () => ({ getBoard: vi.fn(() => Promise.reject(new Error('mock'))) }))
@@ -106,6 +107,16 @@ const PICKS = [1, 2, 3].map((n) => ({
 }))
 
 describe('HomeMain 맞춤 공고 카드 묶음 (FR-BID-01.15)', () => {
+  // FR-MYPAGE-01.20: 비로그인 히어로 링크와 같은 모양 (밑줄 · 화살표 움직임은 공통 클래스)
+  it('[01.20] 「맞춤 공고 전체 보기 →」는 ui-more-link이고 화살표는 aria-hidden 칸이다', async () => {
+    const w = await mountMain()
+    const link = w.find('.home-main__more')
+
+    expect(link.text()).toBe('맞춤 공고 전체 보기 →')
+    expect(link.classes()).toContain('ui-more-link')
+    expect(link.find('.ui-more-link__arrow').attributes('aria-hidden')).toBe('true')
+  })
+
   it('[4] AI 상자는 없다', async () => {
     login({ id: 1, name: '홍길동', companyName: '(주)한빛소프트' })
     const w = await mountMain()
@@ -141,7 +152,8 @@ describe('HomeMain 맞춤 공고 카드 묶음 (FR-BID-01.15)', () => {
 
     const ask = w.find('[data-testid="home-pick-ask"]')
     expect(ask.element.tagName).toBe('BUTTON')
-    expect(ask.text()).toBe('이 공고, AI에게 물어보시겠습니까? →')
+    // FR-BID-01.21 (C3): 말풍선에서 화살표(→)를 뺐다 (지시로 바뀜)
+    expect(ask.text()).toBe('이 공고, AI에게 물어보시겠습니까?')
     expect(w.find('[data-testid="home-pick"]').text()).not.toMatch(/\d+점|오늘 새로/)
   })
 
@@ -233,5 +245,46 @@ describe('HomeMain 할 일 숫자 · 2구역 (FR-BID-01.18)', () => {
     expect(w.findAll('.home-tasks__num')).toHaveLength(0)
     expect(w.find('[data-testid="home-stat-watching"]').exists()).toBe(false)
     expect(w.findAll('.home-matched__row')).toHaveLength(3)
+  })
+})
+
+// FR-BID-01.24 로그인 메인 두 숫자: 맞춤 응답의 이번 주 마감 · 헤더 종이 받아 둔 새 댓글 수
+describe('HomeMain 두 숫자 (FR-BID-01.24)', () => {
+  it('맞춤 응답 closingThisWeekCount를 2구역 「이번 주 마감」에 쓰고 맞춤 API는 size=5로 한 번만 부른다', async () => {
+    vi.mocked(getRecommendedBids).mockResolvedValue({
+      items: [],
+      totalCount: 9,
+      closingThisWeekCount: 2,
+    })
+    login({ id: 1, name: '홍길동' })
+    const w = await mountMain()
+
+    expect(getRecommendedBids).toHaveBeenCalledTimes(1)
+    expect(getRecommendedBids).toHaveBeenCalledWith({ size: 5 })
+    expect(w.find('[data-testid="home-stat-closing-week"]').text()).toContain('2건')
+  })
+
+  it('closingThisWeekCount가 없거나 수가 아니면 「이번 주 마감」 칸이 없다', async () => {
+    vi.mocked(getRecommendedBids).mockResolvedValue({
+      items: [],
+      totalCount: 9,
+      closingThisWeekCount: '2',
+    })
+    login({ id: 1, name: '홍길동' })
+    const w = await mountMain()
+
+    expect(w.find('[data-testid="home-stat-matched"]').exists()).toBe(true)
+    expect(w.find('[data-testid="home-stat-closing-week"]').exists()).toBe(false)
+  })
+
+  it('알림 저장소의 새 댓글 수를 넷째 칸에 쓰고, 모르면 커뮤니티 바로가기다', async () => {
+    login({ id: 1, name: '홍길동' })
+    const store = useNotificationStore()
+    let w = await mountMain()
+    expect(w.find('[data-testid="home-task-community"]').exists()).toBe(true)
+
+    store.commentUnreadCount = 7
+    await flushPromises()
+    expect(w.find('[data-testid="home-task-comments"] .home-tasks__num').text()).toBe('7')
   })
 })

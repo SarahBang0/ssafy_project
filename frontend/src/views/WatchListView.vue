@@ -21,14 +21,15 @@ import { undoGiveUpFailureMessage } from '@/utils/watchMessage'
 // 쪽이 바뀌면 useWatchList.load로 다시 부르고, 쪽 이동은 router.push로 주소만 바꾼다.
 // FR-PLAN-01.12 카드 왼쪽 아래: 포기한 카드는 「포기 되돌리기」(undoGiveUp, 성공하면 그 카드만 갱신).
 // FR-MYPAGE-01.14 (디자이너 검수 2차, 시안 377:5813): 줄마다 있던 「보드에서 보기」는 빼고 목록 위 작은 링크 하나로(/plans).
-// 목록 위 상태 탭(전체 · 진행 중 · 마감 지남 · 포기 · 취소)과 보드 단계 범례. 「포기」 · 「취소」는 한 탭 「포기 · 취소」다 (FR-MYPAGE-01.16 4번). 찜 목록 API에 상태 거르기가 없어
-// 탭은 지금 쪽의 줄을 서버 값(gaveUpAt · canceled · closed)으로 거른다. 건수는 보드(GET /api/plans, 포기 뺀 전부 · 쪽 없음)로 센다:
-// 진행 중 · 마감 지남 · 취소는 보드 카드, 포기는 전체 − 보드 카드 수. 보드를 못 받으면 건수 없이 탭만 둔다.
-// 체크리스트 막대도 보드 카드의 checklistDone/Total을 watchId로 붙인다.
+// 목록 위 상태 탭(전체 · 진행 중 · 마감 지남 · 포기 · 취소)과 보드 단계 범례. 「포기」 · 「취소」는 한 탭 「포기 · 취소」다 (FR-MYPAGE-01.16 4번).
+// FR-WATCH-03.10: 탭(status)과 종류 칩(type)은 서버가 거르고(GET /api/watches?status=&type=), 탭 건수는 응답 counts를 쓴다.
+// 탭 · 종류 · 쪽은 주소(?status=ACTIVE&type=BID&page=2)에 남겨 뒤로 가기에도 유지된다. 거르기를 바꾸면 1쪽으로 간다.
+// counts가 없으면 건수 없이 탭만 둔다. 체크리스트 막대는 그대로 보드 카드(GET /api/plans)의 checklistDone/Total을 watchId로 붙인다.
 // FR-WATCH-03.8 카드 동작: 찜 해제(확인 창 → DELETE → 같은 쪽 다시 부르기)와 메모 저장·사라진 찜 처리를 카드와 연결한다.
 const route = useRoute()
 const router = useRouter()
-const { loading, error, items, totalCount, page, size, collectedAt, load, retry } = useWatchList()
+const { loading, error, items, totalCount, counts, page, size, collectedAt, load, retry } =
+  useWatchList()
 // 수집 시각은 LNB 아래 기준 시각 상자로 보낸다 (FR-MYPAGE-01.11)
 useSectionCollectedAt(() => collectedAt.value)
 
@@ -47,6 +48,30 @@ const currentPage = computed(() => {
   return parsed >= 1 ? parsed : 1
 })
 
+// FR-WATCH-03.10 주소의 거르기. 서버 값과 글자까지 같을 때만 쓰고, 아니면 전체로 보되 주소는 고쳐 쓰지 않는다
+const STATUS_VALUES = ['ACTIVE', 'CLOSED', 'STOPPED']
+const TYPE_VALUES = ['BID', 'PRE_SPEC']
+const statusParam = computed(() => {
+  const raw = route.query.status
+  return STATUS_VALUES.includes(raw) ? raw : undefined
+})
+const typeParam = computed(() => {
+  const raw = route.query.type
+  return TYPE_VALUES.includes(raw) ? raw : undefined
+})
+
+// 쪽 · 거르기로 주소 쿼리를 만든다. 전체(거르지 않음)는 넣지 않고, 쪽은 지금처럼 늘 넣는다
+// 「전체」는 status · type을 undefined로 넘기므로 기본값(구조 분해 기본값)이 아니라 키가 있는지로 가른다
+function listQuery(change = {}) {
+  const status = 'status' in change ? change.status : statusParam.value
+  const type = 'type' in change ? change.type : typeParam.value
+  const query = {}
+  if (status) query.status = status
+  if (type) query.type = type
+  query.page = change.page ?? 1
+  return query
+}
+
 const now = ref(new Date()) // 카드의 마감 계산 기준. 불러올 때마다 새로 잡는다
 
 // FR-WATCH-03.8 찜 해제 상태
@@ -58,7 +83,7 @@ const goneNotice = ref(false) // 메모 저장 중 찜이 이미 해제된 걸 �
 
 const UNWATCH_FAILED = '찜을 해제하지 못했습니다'
 
-// FR-MYPAGE-01.14 보드 (체크리스트 막대 · 탭 건수). 실패하면 null
+// FR-MYPAGE-01.14 보드 (체크리스트 막대). 실패하면 null
 const board = ref(null)
 let boardRequest = 0
 async function loadBoard() {
@@ -80,43 +105,43 @@ const checklistById = computed(() => {
   return map
 })
 
-// 상태 탭: 한 줄은 한 탭에만 든다 (포기 · 취소 > 마감 지남 > 진행 중). 포기한 줄과 취소된 줄은 「포기 · 취소」 한 탭이다
+// 상태 탭. key는 응답 counts의 키, status는 요청 값 (WATCH.md 정한 것 31 · 33번)
 const isGaveUp = (item) => item.gaveUpAt !== null && item.gaveUpAt !== undefined
-function statusOf(item) {
-  if (isGaveUp(item) || item.canceled) return 'stopped'
-  if (item.closed) return 'closed'
-  return 'active'
-}
 const STATUS_TABS = [
-  { key: 'all', label: '전체' },
-  { key: 'active', label: '진행 중' },
-  { key: 'closed', label: '마감 지남' },
-  { key: 'stopped', label: '포기 · 취소' },
+  { key: 'all', label: '전체', status: undefined },
+  { key: 'active', label: '진행 중', status: 'ACTIVE' },
+  { key: 'closed', label: '마감 지남', status: 'CLOSED' },
+  { key: 'stopped', label: '포기 · 취소', status: 'STOPPED' },
 ]
-const statusTab = ref('all')
-const tabCounts = computed(() => {
-  const counts = { all: totalCount.value }
-  const cards = board.value
-  if (!cards || !Number.isFinite(totalCount.value)) return counts
-  counts.active = cards.filter((card) => !card.closed && !card.canceled).length
-  counts.closed = cards.filter((card) => card.closed && !card.canceled).length
-  // 포기 · 취소 = 포기(전체 − 보드 카드 수) + 취소(보드 카드 중 취소)
-  const gaveUp = totalCount.value - cards.length
-  if (gaveUp >= 0) counts.stopped = gaveUp + cards.filter((card) => card.canceled).length
-  return counts
+// 종류 칩 (FR-WATCH-03.10 4번)
+const TYPE_CHIPS = [
+  { key: 'all', label: '전체', type: undefined },
+  { key: 'BID', label: '공고', type: 'BID' },
+  { key: 'PRE_SPEC', label: '사전규격', type: 'PRE_SPEC' },
+]
+const statusTab = computed(
+  () => STATUS_TABS.find((tab) => tab.status === statusParam.value)?.key ?? 'all',
+)
+const hasFilter = computed(() => Boolean(statusParam.value || typeParam.value))
+// 제목 옆 건수: 고른 종류의 전체 찜 수(counts.all). counts가 없으면 거르지 않았을 때만 totalCount
+const headCount = computed(() => {
+  if (counts.value) return counts.value.all
+  return hasFilter.value ? null : totalCount.value
 })
-const visibleItems = computed(() =>
-  statusTab.value === 'all'
-    ? items.value
-    : items.value.filter((item) => statusOf(item) === statusTab.value),
+// 거른 결과가 비었을 때의 문구. 상태를 골랐으면 상태, 종류만 골랐으면 종류
+const filteredEmptyText = computed(() =>
+  statusParam.value ? '이 상태의 찜이 없습니다' : '이 종류의 찜이 없습니다',
 )
-// 쪽이 여럿이면 탭은 지금 쪽 안에서만 거른다는 것을 알린다
-const filterNote = computed(
-  () =>
-    statusTab.value !== 'all' &&
-    Number.isFinite(totalCount.value) &&
-    totalCount.value > items.value.length,
-)
+
+function chooseStatus(tab) {
+  if (tab.status === statusParam.value) return
+  router.push({ name: 'watches', query: listQuery({ status: tab.status }) })
+}
+
+function chooseType(chip) {
+  if (chip.type === typeParam.value) return
+  router.push({ name: 'watches', query: listQuery({ type: chip.type }) })
+}
 
 // 보드 단계 범례 (시안 「단계 색 범례」: 청록이 짙을수록 마감에 가까움)
 const STAGE_LEGEND = [
@@ -127,28 +152,47 @@ const STAGE_LEGEND = [
   { label: '결과', tone: 'stage-result' },
 ]
 
+// 지금 조건. 주소가 바뀌면(쪽 · 탭 · 종류) 다시 부른다
+function reload() {
+  load(currentPage.value, { status: statusParam.value, type: typeParam.value })
+}
+
 watch(
-  currentPage,
-  (target) => {
+  () => [currentPage.value, statusParam.value, typeParam.value],
+  () => {
     if (route.name !== 'watches') return // 다른 화면으로 떠나는 중
     now.value = new Date()
     goneNotice.value = false
-    load(target)
+    reload()
   },
   { immediate: true },
 )
 
 const ready = computed(() => !loading.value && !error.value && page.value !== null)
-const isEmpty = computed(() => ready.value && totalCount.value === 0)
+// 찜이 하나도 없음 (거르지 않았을 때만). 거른 결과가 빈 것은 탭을 두고 목록 자리에 문구를 보인다
+const isEmpty = computed(() => ready.value && !hasFilter.value && totalCount.value === 0)
 const showPagination = computed(
   () => ready.value && items.value.length > 0 && totalCount.value > size.value,
+)
+
+// 탭 줄: 한 번 그린 뒤에는 다시 부르는 동안 · 오류일 때도 둔다 (탭을 누를 때마다 서버를 다시 부르므로).
+// 주소에 거르기가 있으면 처음부터 둔다. 찜이 하나도 없으면(isEmpty) 두지 않는다
+const filtersSeen = ref(false)
+watch(ready, (value) => {
+  if (value && !isEmpty.value) filtersSeen.value = true
+})
+const showFilters = computed(
+  () => !isEmpty.value && (ready.value || hasFilter.value || filtersSeen.value),
 )
 
 // 쪽 초과(빈 목록인데 건수가 있음)이면 마지막 쪽으로 맞춘다. 기록을 쌓지 않는다(replace).
 watch(ready, (value) => {
   if (!value || route.name !== 'watches') return
   if (items.value.length > 0 || !(totalCount.value > 0)) return
-  router.replace({ name: 'watches', query: { page: Math.ceil(totalCount.value / size.value) } })
+  router.replace({
+    name: 'watches',
+    query: listQuery({ page: Math.ceil(totalCount.value / size.value) }),
+  })
 })
 
 function askUnwatch(item) {
@@ -169,7 +213,7 @@ async function confirmUnwatch() {
   try {
     if (item.targetType === 'BID') await unwatchBid(item.bid.bidNoticeNo)
     else await unwatchPreSpec(item.preSpec.preSpecNo)
-    load(currentPage.value)
+    reload()
     loadBoard()
   } catch {
     unwatchErrors.value = { ...unwatchErrors.value, [id]: UNWATCH_FAILED }
@@ -207,11 +251,11 @@ function onMemoSaved(item, memo) {
 // 메모 저장이 404(이미 해제된 찜): 카드가 다시 부르면 사라지므로 안내를 목록 위에 남기고 같은 쪽을 다시 부른다
 function onWatchGone() {
   goneNotice.value = true
-  load(currentPage.value)
+  reload()
 }
 
 function goPage(next) {
-  router.push({ name: 'watches', query: { page: next } })
+  router.push({ name: 'watches', query: listQuery({ page: next }) })
 }
 </script>
 
@@ -221,13 +265,50 @@ function goPage(next) {
          FR-MYPAGE-01.12 (디자이너 검수): 제목 옆에 건수만 연한 회색 얇은 글자, 아래 「찜한 공고 n건」 줄은 없다 -->
     <div class="d-flex align-baseline mb-4">
       <h1 class="watch-list__title">찜한 공고</h1>
-      <span v-if="ready" class="watch-list__count ui-num" data-testid="watch-count"
-        >{{ totalCount.toLocaleString('ko-KR') }}<span class="d-sr-only">건</span></span
+      <span
+        v-if="ready && Number.isFinite(headCount)"
+        class="watch-list__count ui-num"
+        data-testid="watch-count"
+        >{{ headCount.toLocaleString('ko-KR') }}<span class="d-sr-only">건</span></span
       >
     </div>
 
     <p v-if="goneNotice" role="status" class="text-body-2 mb-4">찜이 해제된 공고입니다</p>
 
+    <PreSpecLinkedBanner v-if="ready && !isEmpty" :items="items" />
+    <!-- FR-MYPAGE-01.14 상태 탭 · FR-WATCH-03.10 종류 칩(탭 줄 오른쪽, 360px은 탭 아래 줄).
+         다시 부르는 동안 · 오류일 때도 남겨 두어 깜빡이지 않고 조건을 바꿀 수 있다 -->
+    <div v-if="showFilters" class="watch-list__filters" data-testid="watch-filters">
+      <div class="watch-list__tabs" role="group" aria-label="상태로 거르기">
+        <button
+          v-for="tab in STATUS_TABS"
+          :key="tab.key"
+          type="button"
+          class="watch-list__tab"
+          :class="{ 'watch-list__tab--on': statusTab === tab.key }"
+          :aria-pressed="statusTab === tab.key ? 'true' : 'false'"
+          :data-testid="`watch-tab-${tab.key}`"
+          @click="chooseStatus(tab)"
+        >
+          {{ tab.label }}
+          <span v-if="counts" class="ui-num">{{ counts[tab.key].toLocaleString('ko-KR') }}</span>
+        </button>
+      </div>
+      <div class="watch-list__kinds" role="group" aria-label="종류로 거르기">
+        <button
+          v-for="chip in TYPE_CHIPS"
+          :key="chip.key"
+          type="button"
+          class="watch-list__kind"
+          :class="{ 'watch-list__kind--on': chip.type === typeParam }"
+          :aria-pressed="chip.type === typeParam ? 'true' : 'false'"
+          :data-testid="`watch-kind-${chip.key}`"
+          @click="chooseType(chip)"
+        >
+          {{ chip.label }}
+        </button>
+      </div>
+    </div>
     <!-- 로딩: 읽기 프로그램에는 한 번만 알리고, 스켈레톤은 감춘다 -->
     <template v-if="loading">
       <div role="status">
@@ -248,25 +329,6 @@ function goPage(next) {
     </div>
 
     <template v-else-if="ready">
-      <PreSpecLinkedBanner :items="items" />
-      <!-- FR-MYPAGE-01.14 상태 탭 -->
-      <div class="watch-list__tabs" role="group" aria-label="상태로 거르기">
-        <button
-          v-for="tab in STATUS_TABS"
-          :key="tab.key"
-          type="button"
-          class="watch-list__tab"
-          :class="{ 'watch-list__tab--on': statusTab === tab.key }"
-          :aria-pressed="statusTab === tab.key ? 'true' : 'false'"
-          :data-testid="`watch-tab-${tab.key}`"
-          @click="statusTab = tab.key"
-        >
-          {{ tab.label }}
-          <span v-if="Number.isFinite(tabCounts[tab.key])" class="ui-num">{{
-            tabCounts[tab.key].toLocaleString('ko-KR')
-          }}</span>
-        </button>
-      </div>
       <div class="watch-list__head">
         <p class="watch-list__legend" data-testid="watch-stage-legend">
           <span class="watch-list__legend-title">보드 단계</span>
@@ -278,14 +340,15 @@ function goPage(next) {
           >보드에서 보기 →</router-link
         >
       </div>
-      <p v-if="filterNote" class="watch-list__note" data-testid="watch-filter-note">
-        지금 쪽 안에서 거른 결과입니다
-      </p>
       <div class="watch-list__rows">
-        <p v-if="!visibleItems.length" class="watch-list__note py-6 text-center">
-          이 쪽에 해당하는 찜이 없습니다
+        <p
+          v-if="!items.length"
+          class="watch-list__note py-6 text-center"
+          data-testid="watch-filtered-empty"
+        >
+          {{ filteredEmptyText }}
         </p>
-        <div v-for="item in visibleItems" :key="item.watchId">
+        <div v-for="item in items" :key="item.watchId">
           <WatchCard
             :item="item"
             :now="now"
@@ -335,6 +398,11 @@ function goPage(next) {
 </template>
 
 <style scoped>
+.watch-list {
+  /* 한 쪽 8줄 (FR-BID-02.25): 찜 줄 위아래 여백 18 → 10 */
+  --watch-row-pad-y: 10px;
+}
+
 .watch-list__title {
   font-size: 1.375rem;
   font-weight: 700;
@@ -352,12 +420,55 @@ function goPage(next) {
   border-top: 2px solid var(--ink);
 }
 
+/* 상태 탭 줄: 탭 왼쪽 · 종류 칩 오른쪽. 600 미만은 칩이 탭 아래 줄로 (FR-WATCH-03.10) */
+.watch-list__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 20px;
+}
+
 /* 시안 「상태 고르기」: 고른 것은 검정 바탕 흰 글자, 나머지는 회색 바탕 */
 .watch-list__tabs {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-bottom: 20px;
+}
+
+/* 종류 칩: 탭보다 작은 테두리 칩. 고른 것은 검정 테두리 · 굵은 글자 */
+.watch-list__kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.watch-list__kind {
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  background: var(--white);
+  color: var(--sub);
+  font-size: var(--fs-meta);
+  line-height: 1.7;
+}
+
+.watch-list__kind--on {
+  border-color: var(--ink);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.watch-list__kind:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (max-width: 599.98px) {
+  .watch-list__kinds {
+    flex-basis: 100%;
+  }
 }
 
 .watch-list__tab {

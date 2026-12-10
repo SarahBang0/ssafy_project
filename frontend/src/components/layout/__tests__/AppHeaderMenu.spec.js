@@ -368,7 +368,8 @@ describe('FR-MYPAGE-01.16 헤더 하위 메뉴 패널', () => {
 
     await menuItem(1).trigger('mouseenter')
 
-    expect(panel().exists()).toBe(true)
+    // FR-BID-01.20 A9: 닫혀 있을 때는 80ms 뒤에 열린다
+    await vi.waitFor(() => expect(panel().exists()).toBe(true))
     expect(panel().attributes('id')).toBe('app-header-menu-panel')
     const columns = [0, 1, 2, 3].map((i) => ({
       title: column(i).find('.app-header__panel-title').text(),
@@ -419,7 +420,7 @@ describe('FR-MYPAGE-01.16 헤더 하위 메뉴 패널', () => {
   it('메뉴 · 패널 밖으로 마우스가 나가면 닫힌다', async () => {
     await mountApp({ path: '/' })
     await menuItem(0).trigger('mouseenter')
-    expect(panel().exists()).toBe(true)
+    await vi.waitFor(() => expect(panel().exists()).toBe(true))
 
     await header().find('nav').trigger('mouseleave')
 
@@ -471,6 +472,7 @@ describe('FR-MYPAGE-01.16 헤더 하위 메뉴 패널', () => {
   it('지금 보고 있는 화면 링크는 굵게 + aria-current="page"이고, 패널 링크를 누르면 그 화면으로 가며 닫힌다', async () => {
     await mountApp({ path: '/me/watches' })
     await menuItem(1).trigger('mouseenter')
+    await vi.waitFor(() => expect(panel().exists()).toBe(true))
 
     const current = header().findAll('.app-header__panel-link[aria-current="page"]')
     expect(current.map((a) => a.text())).toEqual(['찜한 공고'])
@@ -483,6 +485,35 @@ describe('FR-MYPAGE-01.16 헤더 하위 메뉴 패널', () => {
 
     await vi.waitFor(() => expect(wrapper.vm.$route.path).toBe('/plans'))
     expect(panel().exists()).toBe(false)
+  })
+
+  // FR-BID-01.20 A9: 열기 80ms · 닫기 150ms 지연. 열려 있는 동안 다른 메뉴로 옮기면 바로 바뀐다
+  it('마우스를 올리면 80ms 뒤에 열리고, 나가면 150ms 뒤에 닫히며, 그 사이 다시 들어오면 닫히지 않는다', async () => {
+    await mountApp({ path: '/' })
+    vi.useFakeTimers()
+    try {
+      await menuItem(0).trigger('mouseenter')
+      await vi.advanceTimersByTimeAsync(79)
+      expect(panel().exists()).toBe(false)
+      await vi.advanceTimersByTimeAsync(1)
+      expect(panel().exists()).toBe(true)
+
+      await menuItem(2).trigger('mouseenter')
+      expect(openColumns()).toEqual(['우리 회사'])
+
+      await header().find('nav').trigger('mouseleave')
+      await vi.advanceTimersByTimeAsync(149)
+      expect(panel().exists()).toBe(true)
+      await panel().trigger('mouseenter')
+      await vi.advanceTimersByTimeAsync(500)
+      expect(panel().exists()).toBe(true)
+
+      await header().find('nav').trigger('mouseleave')
+      await vi.advanceTimersByTimeAsync(150)
+      expect(panel().exists()).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('360: ⌄ 버튼과 패널이 없고 서랍은 그대로다', async () => {

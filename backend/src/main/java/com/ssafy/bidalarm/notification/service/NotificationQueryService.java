@@ -69,7 +69,9 @@ public class NotificationQueryService {
   /** FR-NOTI-02.2 안 읽은 알림 수. 캐시 없이 매번 센다. */
   public UnreadCountResponse unreadCount(AuthMember member) {
     requireActive(member);
-    return new UnreadCountResponse(notificationMapper.countUnread(member.memberId()));
+    return new UnreadCountResponse(
+        notificationMapper.countUnread(member.memberId()),
+        notificationMapper.countUnreadByType(member.memberId(), "COMMENT_NEW"));
   }
 
   private void requireActive(AuthMember member) {
