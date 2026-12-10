@@ -116,8 +116,11 @@ function go(changes) {
 const withoutPanel = Object.fromEntries(PANEL_KEYS.map((key) => [key, undefined]))
 
 // 패널 「적용」·「초기화」(빈 필터)와 결과 「필터 초기화」는 같은 처리: 패널 키를 모두 바꾸고 쪽 1
+// BUG-1395 수요기관 코드는 패널에 없으므로, 패널이 올린 기관명이 지금과 같을 때만 남기고 아니면 뺀다
 function applyFilter(filter = {}) {
-  go({ ...withoutPanel, negotiation: false, includeClosed: false, ...filter, page: 1 })
+  const agencyCode =
+    filter.agency === condition.value.agency ? condition.value.agencyCode : undefined
+  go({ ...withoutPanel, negotiation: false, includeClosed: false, ...filter, agencyCode, page: 1 })
 }
 
 function onRetry() {

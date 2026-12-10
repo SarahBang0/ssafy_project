@@ -1,5 +1,5 @@
 <script setup>
-// FR-REVIEW-01 기관 상세 「최근 공고」 목록. 최대 10개이고, 「전체 공고에서 보기」는 기관명 검색으로 간다.
+// FR-REVIEW-01 기관 상세 「최근 공고」 목록. 최대 10개이고, 「전체 공고에서 보기」는 기관명과 수요기관 코드로 검색한다 (BUG-1395).
 import UiChangedBadge from '@/components/ui/UiChangedBadge.vue'
 import UiEmpty from '@/components/ui/UiEmpty.vue'
 import { useChangedBids } from '@/composables/useChangedBids'
@@ -8,6 +8,7 @@ import { formatDeadline } from '@/utils/dateText'
 const props = defineProps({
   bids: { type: Array, required: true },
   agencyName: { type: String, required: true },
+  agencyCode: { type: String, required: true },
   now: { type: Date, required: true },
 })
 
@@ -33,7 +34,7 @@ const changedBids = useChangedBids(() => props.bids)
     </ul>
     <div class="text-right mt-3">
       <router-link
-        :to="{ path: '/bids', query: { agency: agencyName } }"
+        :to="{ path: '/bids', query: { agency: agencyName, agencyCode, includeClosed: 'true' } }"
         class="ui-link text-body-2 font-weight-bold"
       >
         전체 공고에서 보기<v-icon icon="mdi-chevron-right" size="16" aria-hidden="true" />
