@@ -4,8 +4,11 @@
 // 오류는 칸을 떠날 때(blur) readBudget으로 두 칸을 읽어 보이고, 칸을 고치면 그 칸 형식 오류와 역전 오류를 지운다.
 // 04.11: 저장 때 폼이 validate()로 두 칸을 새로 읽어 오류를 보이고 결과를 받는다, focus로 칸에 포커스한다. 저장 중에는 readonly.
 // 04.11: 칸에서 Enter를 치면 enter를 올려 폼이 저장 버튼과 같이 저장한다 (정한 것 41번). 한글 조합 중 Enter는 무시한다.
+// FR-MATCH-02.6 M4(1.5차): 공고 검색 금액(02.27)과 같은 한 칸 「최소 ~ 최대」(UiRangeField, 1,000 단위 쉼표).
+// 도움 · 오류 글은 칸 아래 두 칸(왼쪽 최소, 오른쪽 최대)에 두고 입력마다 따로 잇는다.
 import { computed, ref } from 'vue'
 
+import UiRangeField from '@/components/ui/UiRangeField.vue'
 import { budgetHint, readBudget } from '@/utils/conditionForm'
 
 const props = defineProps({
@@ -23,8 +26,8 @@ const emit = defineEmits(['update:min', 'update:max', 'enter'])
 const labelId = computed(() => `${props.idBase}-label`)
 const rangeId = computed(() => `${props.idBase}-range`)
 
-// 두 입력 칸 (화면 순서: 최소, 최대). 화면을 다시 그릴 일이 없어 반응형으로 두지 않는다.
-const inputEls = []
+// 범위 칸 (UiRangeField, 화면 순서: 최소, 최대)
+const rangeEl = ref(null)
 
 // 보이는 오류 (readBudget의 errors 모양: budgetMin·budgetMax·range)
 const errors = ref({})
@@ -95,7 +98,7 @@ function validate() {
 
 // 'min' | 'max' 칸에 포커스
 function focus(which) {
-  inputEls[which === 'max' ? 1 : 0]?.focus()
+  rangeEl.value?.focus(which === 'max' ? 'to' : 'from')
 }
 
 defineExpose({ validate, focus })
@@ -103,41 +106,44 @@ defineExpose({ validate, focus })
 
 <template>
   <div>
-    <div :id="labelId" class="text-body-2 font-weight-medium mb-2">예산 범위 (원)</div>
-    <div class="d-flex align-start ga-2" role="group" :aria-labelledby="labelId">
-      <template v-for="(field, index) in FIELDS" :key="field.key">
-        <span v-if="index === 1" class="text-medium-emphasis py-3">~</span>
-        <div class="budget-field__cell flex-1-1-0">
-          <v-text-field
-            :id="field.id"
-            :ref="(el) => (inputEls[index] = el)"
-            :model-value="field.value"
-            type="text"
-            :placeholder="field.placeholder"
-            :aria-label="field.label"
-            inputmode="numeric"
-            variant="outlined"
-            density="comfortable"
-            hide-details
-            autocomplete="off"
-            :readonly="readonly"
-            :error="invalid(index)"
-            :aria-invalid="invalid(index)"
-            :aria-describedby="describedBy(index)"
-            @update:model-value="onInput(field, $event)"
-            @blur="onBlur"
-            @keydown="onKeydown"
-          />
+    <div :id="labelId" class="ui-field-label">예산 범위 (원)</div>
+    <div role="group" :aria-labelledby="labelId">
+      <UiRangeField
+        ref="rangeEl"
+        type="price"
+        :from="min"
+        :to="max"
+        :from-id="FIELDS[0].id"
+        :to-id="FIELDS[1].id"
+        :from-label="FIELDS[0].label"
+        :to-label="FIELDS[1].label"
+        :from-placeholder="FIELDS[0].placeholder"
+        :to-placeholder="FIELDS[1].placeholder"
+        :from-invalid="invalid(0)"
+        :to-invalid="invalid(1)"
+        :from-describedby="describedBy(0)"
+        :to-describedby="describedBy(1)"
+        :readonly="readonly"
+        @update:from="onInput(FIELDS[0], $event)"
+        @update:to="onInput(FIELDS[1], $event)"
+        @blur="onBlur"
+        @keydown="onKeydown"
+      />
+      <div v-if="notes[0].text || notes[1].text" class="budget-field__notes">
+        <template v-for="(field, index) in FIELDS" :key="field.key">
           <p
             v-if="notes[index].text"
             :id="field.noteId"
             class="text-caption mt-1 mb-0"
-            :class="notes[index].error ? 'text-error' : 'text-medium-emphasis'"
+            :class="[
+              notes[index].error ? 'text-error' : 'text-medium-emphasis',
+              `budget-field__note--${index === 0 ? 'min' : 'max'}`,
+            ]"
           >
             {{ notes[index].text }}
           </p>
-        </div>
-      </template>
+        </template>
+      </div>
     </div>
     <p v-if="errors.range" :id="rangeId" class="text-caption text-error mt-1 mb-0">
       {{ errors.range }}
@@ -146,9 +152,18 @@ defineExpose({ validate, focus })
 </template>
 
 <style scoped>
-/* 칸이 flex 안에서 줄어들 수 있게 해 360px에서도 가로로 넘치지 않는다.
-   flex-1-1-0(기준 폭 0)이라 한 칸에만 오류 글이 생겨도 두 칸은 늘 반반이다 */
-.budget-field__cell {
-  min-width: 0;
+/* 칸 아래 글은 두 칸으로 나눠 최소 글은 왼쪽, 최대 글은 오른쪽 반에 둔다 (한쪽만 있어도 자리를 지킨다) */
+.budget-field__notes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 8px;
+}
+
+.budget-field__note--min {
+  grid-column: 1;
+}
+
+.budget-field__note--max {
+  grid-column: 2;
 }
 </style>

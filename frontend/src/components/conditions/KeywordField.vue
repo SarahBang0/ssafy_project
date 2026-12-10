@@ -103,12 +103,14 @@ defineExpose({ draft, showError, focus })
 
 <template>
   <div>
-    <label :for="inputId" class="d-block text-body-2 font-weight-medium mb-2">{{ label }}</label>
+    <label :for="inputId" class="ui-field-label">{{ label }}</label>
     <div v-if="modelValue.length > 0" class="d-flex flex-wrap ga-2 mb-2">
       <v-chip
         v-for="keyword in modelValue"
         :key="keyword"
         class="keyword-field__chip"
+        :class="`keyword-field__chip--${kind}`"
+        variant="flat"
         closable
         :disabled="readonly"
         :close-label="`${keyword} 삭제`"
@@ -122,6 +124,7 @@ defineExpose({ draft, showError, focus })
       ref="inputRef"
       :model-value="draft"
       type="text"
+      class="ui-field"
       placeholder="키워드 입력 후 Enter"
       variant="outlined"
       density="comfortable"
@@ -139,11 +142,21 @@ defineExpose({ draft, showError, focus })
 </template>
 
 <style scoped>
-/* 긴 키워드는 칩 안에서 줄바꿈해 360px에서도 가로로 넘치지 않는다 */
+/* 긴 키워드는 칩 안에서 줄바꿈해 360px에서도 가로로 넘치지 않는다.
+   FR-MATCH-02.6 M4(1.5차): 모서리 4, 관심 키워드는 연한 청록, 제외 키워드는 연한 회색 */
 .keyword-field__chip {
   max-width: 100%;
   height: auto;
   min-height: 32px;
+  border-radius: var(--radius-sm);
+}
+.keyword-field__chip--include {
+  background: var(--teal-50);
+  color: var(--accent-deep);
+}
+.keyword-field__chip--exclude {
+  background: var(--bg);
+  color: var(--sub);
 }
 .keyword-field__chip :deep(.v-chip__content) {
   white-space: normal;

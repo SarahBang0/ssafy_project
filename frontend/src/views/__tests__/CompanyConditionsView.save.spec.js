@@ -902,7 +902,8 @@ describe('CompanyConditionsView 저장하고 맞춤 공고 보기 (FR-USER-04.11
     const w = await mountWith()
 
     expect(w.find('[role="group"]').html()).not.toContain('style="min-width')
-    expect(w.find('.budget-field__cell').exists()).toBe(true)
+    // FR-MATCH-02.6 M4(1.5차): 두 칸이 한 칸(UiRangeField)이 되어 칸 부품 이름만 고침
+    expect(w.find('.ui-range').exists()).toBe(true)
     w.unmount()
   })
 })
