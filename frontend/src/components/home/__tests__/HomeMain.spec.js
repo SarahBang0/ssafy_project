@@ -4,7 +4,9 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 
 import { getBoard } from '@/api/plans'
 import { getRecommendedBids } from '@/api/recommended'
+import HomeHeroVisual from '@/components/home/HomeHeroVisual.vue'
 import HomeMain from '@/components/home/HomeMain.vue'
+import HomePickCards from '@/components/home/HomePickCards.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useChatStore } from '@/stores/chat'
 import { useNotificationStore } from '@/stores/notifications'
@@ -286,5 +288,68 @@ describe('HomeMain 두 숫자 (FR-BID-01.24)', () => {
     store.commentUnreadCount = 7
     await flushPromises()
     expect(w.find('[data-testid="home-task-comments"] .home-tasks__num').text()).toBe('7')
+  })
+})
+
+// BUG-1245: 추천을 불러오는 동안 오른쪽 칸에 큰 히어로 찰떡이 잠깐 보였다가 추천 카드로 바뀌던 깜빡임
+describe('HomeMain 오른쪽 칸 불러오는 동안 (BUG-1245)', () => {
+  const PLACEHOLDER = '[data-testid="home-main-pick-placeholder"]'
+
+  function deferredPicks() {
+    let resolve
+    let reject
+    const promise = new Promise((res, rej) => {
+      resolve = res
+      reject = rej
+    })
+    vi.mocked(getRecommendedBids).mockReturnValue(promise)
+    return { resolve, reject }
+  }
+
+  // 불러오는 중 상태를 보려면 flushPromises 뒤에도 끝나지 않은 요청이어야 한다
+  function mountPending() {
+    login({ id: 1, name: '홍길동', companyName: '(주)한빛소프트' })
+    wrapper = mount(HomeMain, { global: { plugins: [router] }, attachTo: document.body })
+    return flushPromises().then(() => wrapper)
+  }
+
+  it('추천을 불러오는 동안에는 히어로 찰떡도 카드 묶음도 없고 카드 자리만큼의 빈 자리가 있다', async () => {
+    deferredPicks()
+    const w = await mountPending()
+
+    expect(w.findComponent(HomeHeroVisual).exists()).toBe(false)
+    expect(w.findComponent(HomePickCards).exists()).toBe(false)
+    const placeholder = w.find(PLACEHOLDER)
+    expect(placeholder.exists()).toBe(true)
+    expect(placeholder.attributes('aria-hidden')).toBe('true')
+  })
+
+  it('불러오는 중 → 카드 묶음으로 바뀔 때 히어로 찰떡이 끼지 않고 빈 자리도 사라진다', async () => {
+    const { resolve } = deferredPicks()
+    const w = await mountPending()
+    expect(w.findComponent(HomeHeroVisual).exists()).toBe(false)
+
+    resolve({ items: PICKS, totalCount: 3 })
+    await flushPromises()
+
+    expect(w.findComponent(HomePickCards).exists()).toBe(true)
+    expect(w.findComponent(HomeHeroVisual).exists()).toBe(false)
+    expect(w.find(PLACEHOLDER).exists()).toBe(false)
+  })
+
+  it.each([
+    ['0건으로 끝나면', (d) => d.resolve({ items: [], totalCount: 0 })],
+    ['불러오기에 실패하면', (d) => d.reject(new Error('mock'))],
+  ])('%s 히어로 찰떡이 있고 빈 자리 · 카드 묶음은 없다', async (_name, finish) => {
+    const deferred = deferredPicks()
+    const w = await mountPending()
+    expect(w.findComponent(HomeHeroVisual).exists()).toBe(false)
+
+    finish(deferred)
+    await flushPromises()
+
+    expect(w.findComponent(HomeHeroVisual).exists()).toBe(true)
+    expect(w.find(PLACEHOLDER).exists()).toBe(false)
+    expect(w.findComponent(HomePickCards).exists()).toBe(false)
   })
 })
