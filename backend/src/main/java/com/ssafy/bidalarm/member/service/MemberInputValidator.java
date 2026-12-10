@@ -3,6 +3,7 @@ package com.ssafy.bidalarm.member.service;
 import com.ssafy.bidalarm.global.exception.BusinessException;
 import com.ssafy.bidalarm.global.exception.ErrorCode;
 import com.ssafy.bidalarm.member.dto.SignupInput;
+import com.ssafy.bidalarm.member.dto.SignupRoute;
 import jakarta.validation.Validator;
 import jakarta.validation.constraints.Email;
 import java.util.Locale;
@@ -78,6 +79,16 @@ public class MemberInputValidator {
     String n = normalizeName(name);
     String c = normalizeCompanyName(companyName);
     return new SignupInput(e, p, n, c);
+  }
+
+  public SignupRoute validateSignupRoute(
+      String email,
+      String password,
+      String name,
+      String memberType,
+      String companyName,
+      String inviteCode) {
+    throw new UnsupportedOperationException("FR-USER-07.3 미구현");
   }
 
   private String stripWithin(String raw, int max, String message) {
