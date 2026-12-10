@@ -42,6 +42,13 @@
     UPDATE member SET status = 'INACTIVE', withdrawn_on = #{withdrawnOn} WHERE id = #{id} AND status = 'ACTIVE'
   </update>
 
+  <select id="existsOtherActiveMemberOfOwner" resultType="boolean">
+    SELECT EXISTS (
+      SELECT 1 FROM member me
+      JOIN member o ON o.company_id = me.company_id AND o.role = 'MEMBER' AND o.status = 'ACTIVE'
+      WHERE me.id = #{id} AND me.role = 'OWNER')
+  </select>
+
   <sql id="purgeable">
     status = 'INACTIVE' AND withdrawn_on &lt;= #{withdrawnUntil} AND email LIKE '%@%'
   </sql>

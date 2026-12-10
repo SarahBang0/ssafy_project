@@ -37,6 +37,9 @@ public interface MemberMapper {
   /** ACTIVE 회원을 INACTIVE로 바꾼다. 바뀐 행 수(그사이 탈퇴했으면 0). FR-USER-05.5 */
   int updateStatusInactive(@Param("id") long id, @Param("withdrawnOn") LocalDate withdrawnOn);
 
+  /** 내가 OWNER이고 같은 회사에 role MEMBER·ACTIVE 회원이 있는지. FR-USER-07.5 */
+  boolean existsOtherActiveMemberOfOwner(@Param("id") long id);
+
   /** 지울 회원 id(id 오름차순). INACTIVE·withdrawn_on이 withdrawnUntil 이전(같은 날 포함)·이메일에 @. FR-USER-09.3 */
   List<Long> findPurgeableIds(@Param("withdrawnUntil") LocalDate withdrawnUntil);
 
