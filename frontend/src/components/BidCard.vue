@@ -22,6 +22,8 @@ const props = defineProps({
   score: { type: Number, default: null },
   // FR-BID-05 변경 내역이 있는 공고. 공고명 옆 「변경됨」 배지를 누르면 상세의 변경 내역 구역으로 간다.
   changed: { type: Boolean, default: false },
+  // 꾸밈 카드 (FR-BID-01.27 홈 마감 임박 양옆 카드): 모양은 같고 제목 요소 · 링크가 없다. 누르기 · 숨기기는 부모가 한다
+  decorative: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['toggle-watch'])
@@ -72,13 +74,17 @@ const price = computed(() => formatPrice(props.bid.estimatedPrice, props.bid.bud
     </div>
 
     <div class="d-flex align-start ga-2">
-      <h3 class="bid-card__title text-subtitle-1 font-weight-bold">
+      <p v-if="decorative" class="bid-card__title text-subtitle-1 font-weight-bold">
+        <span class="bid-card__link">{{ bid.title }}</span>
+      </p>
+      <h3 v-else class="bid-card__title text-subtitle-1 font-weight-bold">
         <router-link :to="`/bids/${bid.bidNoticeNo}`" class="bid-card__link">
           {{ bid.title }}
         </router-link>
       </h3>
+      <span v-if="changed && decorative" class="bid-card__changed">변경됨</span>
       <router-link
-        v-if="changed"
+        v-else-if="changed"
         :to="{ path: `/bids/${bid.bidNoticeNo}`, hash: '#bid-changes' }"
         class="bid-card__changed"
         aria-label="변경됨, 변경 내역 보기"

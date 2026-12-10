@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 
 import UiCardRail from '@/components/ui/UiCardRail.vue'
 
@@ -129,5 +129,141 @@ describe('UiCardRail (FR-BID-01.20 A6)', () => {
 
     await trackWrapper.trigger('keydown', { key: 'ArrowLeft' })
     expect(lefts(track).at(-1)).toBe(STEP)
+  })
+})
+
+// FR-BID-01.27 loop: 1200 이상 · 4장 이상이면 앞에 마지막 2장 · 뒤에 처음 5장을 꾸밈으로 덧붙여 양옆 카드가 보이고 끝없이 이어진다.
+// 크기는 형제 순서로 정한다 (카드 하나 350, 보이는 폭 1000 = 3장). 진짜 첫 카드는 덧붙인 2장 뒤 → 처음 자리 700.
+describe('UiCardRail loop (FR-BID-01.27)', () => {
+  const ORIGIN = STEP * 2
+  const SETTLE_MS = 150
+
+  function stubLayout({ wide = true } = {}) {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query) => ({
+        // 폭을 숫자로 흉내 내 min-width 값과 비교한다. 좁은 쪽은 1000px(960 이상 · 1200 미만, 지시 14-2)
+        matches: Number(/min-width:\s*(\d+)/.exec(query)?.[1] ?? Infinity) <= (wide ? 1920 : 1000),
+        addEventListener() {},
+        removeEventListener() {},
+      })),
+    )
+    vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(function () {
+      return this.parentElement ? Array.from(this.parentElement.children).indexOf(this) * STEP : 0
+    })
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(300)
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(1000)
+    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function () {
+      return this.children.length * STEP - 50
+    })
+    Element.prototype.scrollTo = vi.fn(function ({ left }) {
+      this.scrollLeft = left
+    })
+  }
+
+  afterEach(() => {
+    delete Element.prototype.scrollTo
+  })
+
+  async function mountLoop(count = 6) {
+    wrapper = mount(UiCardRail, {
+      props: { label: '테스트 카드 줄', count, loop: true },
+      slots: {
+        default: Array.from(
+          { length: count },
+          (_, i) => `<div class="card">카드 ${i + 1}</div>`,
+        ).join(''),
+        clone: ({ index }) => `복제 ${index + 1}`,
+      },
+      attachTo: document.body,
+    })
+    await flushPromises()
+    return wrapper.find('.ui-card-rail__track').element
+  }
+
+  const clones = () => wrapper.findAll('[data-testid="rail-clone"]')
+  const calls = (track) => track.scrollTo.mock.calls.map(([arg]) => arg)
+
+  it('앞에 마지막 2장 · 뒤에 처음 5장이 누를 수 없는 꾸밈으로 붙고, 처음에는 진짜 첫 카드가 본문 왼쪽에 온다', async () => {
+    stubLayout()
+    const track = await mountLoop()
+
+    expect(wrapper.find('.ui-card-rail').classes()).toContain('ui-card-rail--loop')
+    expect(clones().map((c) => c.text())).toEqual([
+      '복제 5',
+      '복제 6',
+      '복제 1',
+      '복제 2',
+      '복제 3',
+      '복제 4',
+      '복제 5',
+    ])
+    for (const clone of clones()) {
+      expect(clone.attributes('aria-hidden')).toBe('true')
+      expect(clone.attributes('inert')).toBeDefined()
+    }
+    expect(Array.from(track.children).map((c) => c.textContent)[2]).toBe('카드 1')
+    expect(track.scrollLeft).toBe(ORIGIN)
+    expect(wrapper.find('[data-testid="rail-page"]').text()).toBe('01 / 02')
+  })
+
+  it('마지막 카드 다음은 앞으로 한 장 넘어가(덧붙인 처음 카드) 멈춘 뒤 같은 모양의 처음 자리로 순간 옮긴다', async () => {
+    stubLayout()
+    vi.useFakeTimers()
+    const track = await mountLoop()
+    track.scrollTo.mockClear()
+
+    await vi.advanceTimersByTimeAsync(AUTO_MS * 6)
+    expect(calls(track).map((c) => c.left)).toEqual(
+      [1, 2, 3, 4, 5, 6].map((n) => ORIGIN + n * STEP),
+    )
+    expect(calls(track).every((c) => c.behavior === 'smooth')).toBe(true)
+
+    await wrapper.find('.ui-card-rail__track').trigger('scroll')
+    await vi.advanceTimersByTimeAsync(SETTLE_MS)
+    expect(calls(track).at(-1)).toEqual({ left: ORIGIN, behavior: 'instant' })
+    expect(track.scrollLeft).toBe(ORIGIN)
+    expect(wrapper.find('[data-testid="rail-page"]').text()).toBe('01 / 02')
+  })
+
+  it('덧붙인 처음 카드 자리에서 바로 다음 넘김이 오면, 처음 자리로 옮긴 뒤 두 번째 카드로 간다 (덧붙인 카드 끝으로 가지 않는다)', async () => {
+    stubLayout()
+    vi.useFakeTimers()
+    const track = await mountLoop()
+
+    await vi.advanceTimersByTimeAsync(AUTO_MS * 6)
+    expect(track.scrollLeft).toBe(ORIGIN + 6 * STEP)
+    track.scrollTo.mockClear()
+
+    await vi.advanceTimersByTimeAsync(AUTO_MS)
+    expect(calls(track)).toEqual([
+      { left: ORIGIN, behavior: 'instant' },
+      { left: ORIGIN + STEP, behavior: 'smooth' },
+    ])
+  })
+
+  it('첫 카드에서 ←를 누르면 왼쪽 덧붙인 카드(마지막 공고)로 가고, 멈추면 마지막 공고의 진짜 자리로 옮긴다', async () => {
+    stubLayout()
+    vi.useFakeTimers()
+    const track = await mountLoop()
+
+    await wrapper.find('.ui-card-rail__track').trigger('keydown', { key: 'ArrowLeft' })
+    expect(track.scrollLeft).toBe(ORIGIN - STEP)
+    await wrapper.find('.ui-card-rail__track').trigger('scroll')
+    await vi.advanceTimersByTimeAsync(SETTLE_MS)
+    expect(track.scrollLeft).toBe(ORIGIN + 5 * STEP)
+    expect(wrapper.find('[data-testid="rail-page"]').text()).toBe('02 / 02')
+  })
+
+  it.each([
+    ['3장 이하', 3, true],
+    // 12/09 지시 14-2: 기준을 960 → 1200으로 올려 1000px(전에는 loop)에서 loop가 아닌지 본다
+    ['1200 미만(1000px)', 6, false],
+  ])('%s이면 덧붙인 카드가 없고 loop가 아니다', async (_, count, wide) => {
+    stubLayout({ wide })
+    await mountLoop(count)
+
+    expect(clones()).toHaveLength(0)
+    expect(wrapper.find('.ui-card-rail').classes()).not.toContain('ui-card-rail--loop')
   })
 })

@@ -48,7 +48,7 @@ public class RecommendedBidService {
     CompanyConditions conditions = companyConditionService.getConditions(member.memberId());
     LocalDateTime collectedAt = collectLogMapper.findLastBidSuccessEnd().orElse(null);
     if (CompanyConditionCheck.isEmpty(conditions)) {
-      return new RecommendedBidResponse(List.of(), page, size, 0, collectedAt);
+      return new RecommendedBidResponse(List.of(), page, size, 0, 0, collectedAt);
     }
     RecommendedBidResult result = reader.apply(conditions);
     return new RecommendedBidResponse(
@@ -56,6 +56,7 @@ public class RecommendedBidService {
         page,
         size,
         result.totalCount(),
+        result.closingThisWeekCount(),
         collectedAt);
   }
 }

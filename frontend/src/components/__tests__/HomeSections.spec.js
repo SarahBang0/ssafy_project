@@ -1,8 +1,8 @@
 // FR-USER-02.11 (디자인 시안 v2): 빈 · 오류 안내 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 // FR-BID-01.20 (A6 · A8): 마감 임박은 ‹ › 버튼 · 3장씩 쪽 넘기기 대신 6장이 한 줄에 모두 있는 카드 줄(UiCardRail)이고, 오늘 올라온 공고는 두 홈 모두 3줄이다.
 // 그래서 쪽 단위 · 양옆 카드 · 6줄 기대값을 새 규칙으로 고쳤다 (검사는 줄이지 않고 같은 자리에서 새 모양을 본다).
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 import HomeSections from '@/components/HomeSections.vue'
@@ -380,5 +380,58 @@ describe('HomeSections 오늘 올라온 공고 3줄 · 구역 멈춤 (FR-BID-01.
 
     expect(titlesIn(closing(w))).toEqual(rangeTitles(1, 6))
     expect(closing(w).text()).toContain('01 / 02')
+  })
+})
+
+// FR-BID-01.27: 1200 이상 · 4건 이상이면 양옆 카드(앞에 마지막 공고 · 뒤에 처음 공고들)가 꾸밈으로 붙는다
+describe('HomeSections 마감 임박 양옆 카드 (FR-BID-01.27)', () => {
+  const stubWidth = (wide) =>
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query) => ({
+        // 폭을 숫자로 흉내 내 min-width 값과 비교한다. 좁은 쪽은 1000px(960 이상 · 1200 미만, 지시 14-2)
+        matches: Number(/min-width:\s*(\d+)/.exec(query)?.[1] ?? Infinity) <= (wide ? 1920 : 1000),
+        addEventListener() {},
+        removeEventListener() {},
+      })),
+    )
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  const clonesIn = (section) => section.findAll('[data-testid="rail-clone"]')
+
+  it('6장: 앞에 5 · 6번째, 뒤에 1~5번째 공고가 누를 수 없는 꾸밈 카드로 붙고, 진짜 카드(h3)는 6장 그대로다', async () => {
+    stubWidth(true)
+    const w = mountHome({ data: homeData() })
+    await flushPromises()
+    const sec = closing(w)
+
+    const clones = clonesIn(sec)
+    expect(clones.map((c) => c.find('.bid-card__title').text())).toEqual([
+      ...rangeTitles(5, 6),
+      ...rangeTitles(1, 5),
+    ])
+    for (const clone of clones) {
+      expect(clone.attributes('aria-hidden')).toBe('true')
+      expect(clone.attributes('inert')).toBeDefined()
+      expect(clone.find('h3, a').exists()).toBe(false)
+    }
+    expect(titlesIn(sec)).toEqual(rangeTitles(1, 6))
+    expect(sec.find('.ui-card-rail').classes()).toContain('ui-card-rail--loop')
+  })
+
+  it.each([
+    ['3장 이하', 3, true],
+    // 12/09 지시 14-2: 기준을 960 → 1200으로 올려 1000px(전에는 양옆 카드)에서 없는지 본다
+    ['1200 미만(1000px)', 6, false],
+  ])('%s이면 양옆 카드가 없다', async (_, count, wide) => {
+    stubWidth(wide)
+    const w = mountHome({ data: homeData({ closing: bids(1, count) }) })
+    await flushPromises()
+
+    expect(clonesIn(closing(w))).toHaveLength(0)
+    expect(titlesIn(closing(w))).toEqual(rangeTitles(1, count))
   })
 })
