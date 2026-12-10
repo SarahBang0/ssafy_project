@@ -4,11 +4,14 @@ import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.exception.BusinessException;
 import com.ssafy.bidalarm.global.exception.ErrorCode;
 import com.ssafy.bidalarm.member.mapper.MemberMapper;
+import com.ssafy.bidalarm.notification.NotificationType;
 import com.ssafy.bidalarm.notification.dto.NotificationListResponse;
 import com.ssafy.bidalarm.notification.dto.UnreadCountResponse;
 import com.ssafy.bidalarm.notification.mapper.NotificationMapper;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 /** 알림함 조회. FR-NOTI-02.1 */
@@ -19,16 +22,11 @@ public class NotificationQueryService {
   private static final int MAX_SIZE = 100;
 
   private static final Map<String, List<String>> GROUP_TYPES =
-      Map.of(
-          "BID",
-          List.of(
-              "WATCH_DEADLINE",
-              "WATCH_CHANGED",
-              "WATCH_CANCELED",
-              "PRE_SPEC_BID_OPENED",
-              "MATCH_NEW"),
-          "COMMUNITY",
-          List.of("COMMENT_NEW"));
+      Arrays.stream(NotificationType.values())
+          .collect(
+              Collectors.groupingBy(
+                  NotificationType::group,
+                  Collectors.mapping(NotificationType::name, Collectors.toList())));
 
   private final MemberMapper memberMapper;
   private final NotificationMapper notificationMapper;
