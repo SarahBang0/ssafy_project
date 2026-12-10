@@ -774,6 +774,7 @@ Access 필요. 쓴 회원 본인만 지울 수 있다. 답글도 같은 주소�
 | `recentBids` | object | 최근 공고 `{ items: BidSummary[], totalCount }` (REVIEW-01.3). 마감 지난 공고도 넣고, 첫 차수 공고일시 내림차순(정정된 옛 공고가 위로 오지 않음, 없음은 맨 끝). 최대 10개 |
 | `recentYearBidCount` | number | 최근 1년(지금부터 1년 전 같은 시각 이후, 미래 포함) 최신 차수 공고일 기준 공고 수. 취소·공고일 빈 것 제외. 늘 있음, 없으면 0 (REVIEW-01.10) |
 | `collectedAt` | string \| null | 마지막 공고 수집 성공 끝 시각 (+09:00, 검색·상세와 같음). 성공 수집이 없으면 `null` |
+| `following` | boolean | 내가 이 기관을 팔로우 중인지 (FOLLOW-03.4). 같은 회사 동료의 팔로우는 보지 않는다. 비로그인·탈퇴한 회원의 남은 Access는 `false`. 늘 있음 |
 
 - 없는 기관 404면 `data`가 없다 (`data: null`, `error`만 있음).
 - 오류: 없는 코드(대소문자만 다름·앞뒤 공백·한글·`.` 포함) 404 `AGENCY_NOT_FOUND` 「기관을 찾을 수 없어요」, Access가 만료·잘못되면 401 `UNAUTHORIZED`. 형식 검사로 400을 내지 않는다.
