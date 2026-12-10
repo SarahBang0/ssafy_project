@@ -1,5 +1,5 @@
 <script setup>
-// 범위 칸 (FR-BID-02.27 S1, 맞춤 조건 예산 칸도 같이 씀): 입력 칸 하나(01.35 G2 모양) 안에 「시작 ~ 끝」 두 입력.
+// 범위 칸 (FR-BID-02.27 S1): 입력 칸 하나(01.35 G2 모양) 안에 「시작 ~ 끝」 두 입력.
 // 칸의 빈 곳을 누르면 시작 입력으로 가고, Tab이면 끝 입력으로 간다.
 // type="price": 숫자만 쓰면 1,000 단위 쉼표로 보이고 v-model에는 쉼표 없는 숫자 글자가 들어간다. 숫자가 아닌 글자는 그대로 둔다(검증은 부모 몫).
 // type="date": 브라우저 달력 입력 두 개 (YYYY-MM-DD).
@@ -58,8 +58,11 @@ function setFromRef(el) {
   fromRef.value = el
 }
 // 칸의 빈 곳(물결 · 여백)을 누르면 시작 입력으로
+// mousedown 기본 동작이 초점을 다시 빼 가지 않게 막는다
 function focusFrom(event) {
-  if (event.target.tagName !== 'INPUT') fromRef.value?.focus()
+  if (event.target.tagName === 'INPUT') return
+  event.preventDefault()
+  fromRef.value?.focus()
 }
 </script>
 
