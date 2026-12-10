@@ -2,6 +2,7 @@ package com.ssafy.bidalarm.follow.service;
 
 import com.ssafy.bidalarm.agency.mapper.AgencyMapper;
 import com.ssafy.bidalarm.follow.dto.AgencyFollowResult;
+import com.ssafy.bidalarm.follow.dto.AgencyUnfollowResult;
 import com.ssafy.bidalarm.follow.mapper.AgencyFollowMapper;
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.exception.BusinessException;
@@ -57,5 +58,9 @@ public class AgencyFollowService {
       already = true;
     }
     return new AgencyFollowResult(true, already);
+  }
+
+  public AgencyUnfollowResult unfollow(String agencyCode, AuthMember member) {
+    throw new UnsupportedOperationException("FR-FOLLOW-03.3 미구현");
   }
 }

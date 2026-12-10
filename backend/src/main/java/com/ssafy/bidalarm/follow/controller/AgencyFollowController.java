@@ -1,6 +1,7 @@
 package com.ssafy.bidalarm.follow.controller;
 
 import com.ssafy.bidalarm.follow.dto.AgencyFollowResult;
+import com.ssafy.bidalarm.follow.dto.AgencyUnfollowResult;
 import com.ssafy.bidalarm.follow.service.AgencyFollowService;
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.response.ApiResponse;
@@ -8,6 +9,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -74,5 +76,11 @@ public class AgencyFollowController {
   public ApiResponse<AgencyFollowResult> follow(
       @PathVariable String agencyCode, @AuthenticationPrincipal AuthMember member) {
     return ApiResponse.ok(agencyFollowService.follow(agencyCode, member));
+  }
+
+  @DeleteMapping
+  public ApiResponse<AgencyUnfollowResult> unfollow(
+      @PathVariable String agencyCode, @AuthenticationPrincipal AuthMember member) {
+    return ApiResponse.ok(agencyFollowService.unfollow(agencyCode, member));
   }
 }
