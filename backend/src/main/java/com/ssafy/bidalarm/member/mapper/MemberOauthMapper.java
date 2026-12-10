@@ -40,4 +40,7 @@ public interface MemberOauthMapper {
 
   /** 회원에 네이버 계정을 잇는다. FR-USER-10.13 */
   void insertNaver(@Param("memberId") long memberId, @Param("id") String id);
+
+  /** 회원이 ACTIVE일 때만 네이버 계정을 잇는다. 넣은 행 수(0 또는 1). FR-USER-10.14 */
+  int insertNaverIfActive(@Param("memberId") long memberId, @Param("id") String id);
 }
