@@ -972,6 +972,7 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 | 회사 팔로워 (「회사 팔로워 목록」 절) | GET | `/api/companies/{companyId}/followers?page=&size=&sort=` | — | FOLLOW-01 |
 | 내 팔로잉 (「내 팔로잉 목록」 절) | GET | `/api/me/following?page=&size=&sort=` | ✅ | FOLLOW-01 |
 | 내 회사 팔로워 (「내 회사 팔로워 목록」 절) | GET | `/api/me/followers?page=&size=&sort=` | ✅ | FOLLOW-01 |
+| 내가 팔로우한 기관 (「내가 팔로우한 기관 목록」 절) | GET | `/api/me/following-agencies?page=&size=` | ✅ | FOLLOW-03 |
 | 회사 카드 | GET | `/api/companies/{companyId}` | — | FOLLOW-01 |
 | 회사 작성 글 (「회사 작성 글」 절) | GET | `/api/companies/{companyId}/posts?page=&size=` | — | FOLLOW-01 |
 | 회사 작성 리뷰 (「회사 작성 리뷰」 절) | GET | `/api/companies/{companyId}/reviews?page=&size=` | — | FOLLOW-01 |
@@ -1132,6 +1133,23 @@ Access 필요. 내가 한 팔로우만(취소할 수 있는 것만) 회사 한 �
 Access 필요. 내 회사 번호로 「회사 팔로워 목록」(`GET /api/companies/{companyId}/followers`)을 부른 것과 같은 응답을 돌려준다. 요청(`page`·`size`·`sort`)과 응답 모양(`latestPostTitle` 포함)·`following`(보는 사람은 나)도 그대로다.
 
 - 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, `page`·`size`·`sort` 400 `INVALID_INPUT`. 확인 순서: 401 → 400.
+
+### 내가 팔로우한 기관 목록 `GET /api/me/following-agencies` (FOLLOW-03.5)
+
+Access 필요. 내가 팔로우한 기관만 팔로우한 최신순(같은 시각이면 나중에 한 것 먼저)으로 돌려준다. 동료가 한 팔로우는 없다.
+
+- 요청: `page` 기본 1(1 이상), `size` 기본 20(1~100). 쪽이 범위를 넘으면 200과 빈 `items`.
+- 응답 `data: { items, page, size, totalCount }`. 한 줄은 `{ agencyCode, agencyName, followedAt }` 3개 키(`followedAt`은 ISO 8601 `+09:00`). 팔로우가 없으면 200과 빈 `items`, `totalCount` 0.
+- 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, `page`·`size` 400 `INVALID_INPUT`. 확인 순서: 401 → 400.
+
+```json
+{"success": true,
+ "data": {"items": [
+   {"agencyCode": "A1", "agencyName": "기관1",
+    "followedAt": "2026-12-03T10:00:00+09:00"}],
+  "page": 1, "size": 20, "totalCount": 1},
+ "error": null}
+```
 
 ### 내 알림 목록 `GET /api/notifications?page=&size=&group=` (NOTI-02.1·02.7)
 
