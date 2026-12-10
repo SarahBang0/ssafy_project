@@ -40,6 +40,7 @@ public record BidSearchRequest(
     @Schema(description = "쪽 크기 (1~100). 기본 20") @Min(1) @Max(100) Integer size) {
 
   private static final int MAX_TEXT = 100;
+  private static final int MAX_CODE = 20;
 
   @AssertTrue
   private boolean isPriceRangeValid() {
@@ -53,7 +54,7 @@ public record BidSearchRequest(
 
   @AssertTrue
   private boolean isTextLengthValid() {
-    return fits(keyword) && fits(agency) && fits(category);
+    return fits(keyword) && fits(agency) && fits(category) && fitsCode(agencyCode);
   }
 
   private static boolean fits(String s) {
@@ -61,11 +62,17 @@ public record BidSearchRequest(
     return trimmed == null || trimmed.length() <= MAX_TEXT;
   }
 
+  private static boolean fitsCode(String s) {
+    String trimmed = BlankText.trim(s);
+    return trimmed == null || trimmed.length() <= MAX_CODE;
+  }
+
   /** 빈 값에 기본값(page 1·size 20·latest·includeClosed false)을 채워 검색 조건으로 바꾼다. */
   public BidSearchCondition toCondition() {
     BidSearchCondition c = new BidSearchCondition();
     c.setKeyword(keyword);
     c.setAgency(agency);
+    c.setAgencyCode(agencyCode);
     c.setMinPrice(minPrice);
     c.setMaxPrice(maxPrice);
     c.setCloseFrom(closeFrom);

@@ -20,6 +20,7 @@ public record BidCategoryFilterRequest(
     Boolean includeClosed) {
 
   private static final int MAX_TEXT = 100;
+  private static final int MAX_CODE = 20;
 
   @AssertTrue
   private boolean isPriceRangeValid() {
@@ -33,12 +34,17 @@ public record BidCategoryFilterRequest(
 
   @AssertTrue
   private boolean isTextLengthValid() {
-    return fits(keyword) && fits(agency);
+    return fits(keyword) && fits(agency) && fitsCode(agencyCode);
   }
 
   private static boolean fits(String s) {
     String trimmed = BlankText.trim(s);
     return trimmed == null || trimmed.length() <= MAX_TEXT;
+  }
+
+  private static boolean fitsCode(String s) {
+    String trimmed = BlankText.trim(s);
+    return trimmed == null || trimmed.length() <= MAX_CODE;
   }
 
   /** 조건 없음. */

@@ -12,7 +12,8 @@ public interface BidCategoryMapper {
 
   /** 최신 차수 기준 (대분류, 중분류)별 마감 전 공고 건수. 조건 없음. */
   default List<BidCategoryCount> countByCategory(LocalDateTime now) {
-    return countByFilter(now, false, true, List.of(), null, null, null, null, null, null, null);
+    return countByFilter(
+        now, false, true, List.of(), null, null, null, null, null, null, null, null);
   }
 
   /**
@@ -25,6 +26,7 @@ public interface BidCategoryMapper {
       @Param("includeClosed") boolean includeClosed,
       @Param("keywords") List<String> keywords,
       @Param("agency") String agency,
+      @Param("agencyCode") String agencyCode,
       @Param("minPrice") Long minPrice,
       @Param("maxPrice") Long maxPrice,
       @Param("closeFromAt") LocalDateTime closeFromAt,
