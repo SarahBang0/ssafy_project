@@ -1,6 +1,6 @@
 # FR-USER-07.1 칸 두 개와 내 정보의 회원 종류
 
-이슈 #1293 · PR (미정) (#1300 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-07.1」](../../requirements/USER.md) · 커밋 Red (미정) / Green (미정)
+이슈 #1293 · PR (미정) (#1300 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-07.1」](../../requirements/USER.md) · 커밋 Red 6ccb2b34 / Green 1a51c0bd
 
 ## 빈틈 질문
 
@@ -23,4 +23,4 @@
 
 ## 결과
 
-(미정)
+테스트 새 8개(스키마 4·내 정보 2·기존 `MemberMeTest` 2곳 맞춤) 모두 통과, `member.*` 488개 통과 (전체는 PR CI). reviewer ✅ 반려 0, 리팩터링 제안 없음. 정한 것: 로그인·가입 응답을 그대로 두려고 회원 종류만 읽는 쿼리 `findActiveMemberTypeById`를 따로 둠 (내 정보 쿼리 하나 더). 범위 밖: 07 명세 `PATCH /me` 행 「위와 같은 모양」 모순 → backlog.
