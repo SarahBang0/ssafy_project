@@ -5,7 +5,37 @@
 //   움직임은 transform만 써서(합성만, 다시 그리기 없음) 가볍다.
 // - 화면에 고정(스크롤해도 제자리)이고 맨 뒤(z-index −1, .v-application이 쌓임 기준)라 누를 수 없고 읽기 프로그램에서 감춘다.
 // - 본문 폭(카드 · 목록 · 글자) 안쪽은 마스크로 아주 옅게(4%), 본문 밖 양옆은 그대로.
-// - 「동작 줄이기」면 멈춘 한 장면. 홈 히어로는 자기 배경이 덮는다(이 그림은 그 아래 구역부터 보인다).
+// - 「동작 줄이기」면 멈춘 한 장면.
+// FR-BID-01.32 4(배포 검수 26 · 34 · 56): 화면에 고정하지 않고 페이지 전체 높이에 한 장으로 깐다.
+//   한 화면 높이마다 빛 덩어리 · 궤도 선 · 빛 점 한 벌(칸)을 이어 붙이고, 짝수 번째 칸은 좌우를 뒤집어 같은 무늬가 되풀이되어 보이지 않게 한다.
+//   이 그림의 높이는 앱 틀(.v-application__wrap) 높이와 같고, 그 높이가 바뀌면 칸 수를 다시 센다.
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+
+const root = ref(null)
+const tiles = ref(1)
+const tileH = ref(0)
+let observer = null
+
+// 칸 수 = 페이지 높이 ÷ 화면 높이 올림 (최소 1)
+function measure() {
+  const viewport = window.innerHeight || 0
+  const height = root.value?.getBoundingClientRect().height || 0
+  tileH.value = viewport
+  tiles.value = viewport > 0 ? Math.max(1, Math.ceil(height / viewport)) : 1
+}
+
+onMounted(() => {
+  measure()
+  if (typeof ResizeObserver === 'function') {
+    observer = new ResizeObserver(measure)
+    observer.observe(root.value)
+  }
+  window.addEventListener('resize', measure, { passive: true })
+})
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  window.removeEventListener('resize', measure)
+})
 
 // 궤도 선: 화면 가운데를 지나는 크고 납작한 타원 넷 (viewBox 1600×1000 기준, 기울기 도)
 const ORBITS = [
@@ -41,36 +71,50 @@ const DOTS = [
 </script>
 
 <template>
-  <div class="site-backdrop" aria-hidden="true">
-    <span class="site-backdrop__blob site-backdrop__blob--teal" />
-    <span class="site-backdrop__blob site-backdrop__blob--sky" />
-    <span class="site-backdrop__blob site-backdrop__blob--violet" />
-    <svg
-      class="site-backdrop__lines"
-      viewBox="0 0 1600 1000"
-      preserveAspectRatio="xMidYMid slice"
-      focusable="false"
+  <div
+    ref="root"
+    class="site-backdrop"
+    aria-hidden="true"
+    :style="tileH ? { '--tile-h': `${tileH}px` } : undefined"
+  >
+    <div
+      v-for="n in tiles"
+      :key="n"
+      class="site-backdrop__tile"
+      :class="{ 'site-backdrop__tile--flip': n % 2 === 0 }"
+      :style="{ top: `calc(var(--tile-h) * ${n - 1})` }"
+      data-testid="site-backdrop-tile"
     >
-      <ellipse
-        v-for="(orbit, i) in ORBITS"
-        :key="`o${i}`"
-        class="site-backdrop__orbit"
-        cx="800"
-        cy="500"
-        :rx="orbit.rx"
-        :ry="orbit.ry"
-        :transform="`rotate(${orbit.tilt} 800 500)`"
-        :stroke-opacity="orbit.opacity"
-      />
-      <circle
-        v-for="([x, y, r], i) in DOTS"
-        :key="`d${i}`"
-        class="site-backdrop__dot"
-        :cx="x"
-        :cy="y"
-        :r="r"
-      />
-    </svg>
+      <span class="site-backdrop__blob site-backdrop__blob--teal" />
+      <span class="site-backdrop__blob site-backdrop__blob--sky" />
+      <span class="site-backdrop__blob site-backdrop__blob--violet" />
+      <svg
+        class="site-backdrop__lines"
+        viewBox="0 0 1600 1000"
+        preserveAspectRatio="xMidYMid slice"
+        focusable="false"
+      >
+        <ellipse
+          v-for="(orbit, i) in ORBITS"
+          :key="`o${i}`"
+          class="site-backdrop__orbit"
+          cx="800"
+          cy="500"
+          :rx="orbit.rx"
+          :ry="orbit.ry"
+          :transform="`rotate(${orbit.tilt} 800 500)`"
+          :stroke-opacity="orbit.opacity"
+        />
+        <circle
+          v-for="([x, y, r], i) in DOTS"
+          :key="`d${i}`"
+          class="site-backdrop__dot"
+          :cx="x"
+          :cy="y"
+          :r="r"
+        />
+      </svg>
+    </div>
   </div>
 </template>
 
@@ -79,8 +123,10 @@ const DOTS = [
   /* 본문 폭 안쪽(카드 · 목록 줄 · 글자 뒤)은 아주 옅게: 본문 가장자리 80px 안에서 4%로 내려간다 (좁은 화면은 전체가 4%). 줄 목록은 흰 바탕이 없어 30%면 회색 작은 글자 대비가 5.5 → 4.4로 떨어졌다 */
   --backdrop-inner: rgb(0 0 0 / 0.04);
   --backdrop-half: calc(var(--content-max) / 2);
+  --tile-h: 100vh;
 
-  position: fixed;
+  /* FR-BID-01.32 4: 화면 고정(fixed) 대신 앱 틀(.v-application__wrap, position relative) 전체 높이 */
+  position: absolute;
   inset: 0;
   z-index: -1;
   overflow: hidden;
@@ -99,6 +145,20 @@ const DOTS = [
     var(--backdrop-inner) calc(50% + var(--backdrop-half) - 80px),
     #000 calc(50% + var(--backdrop-half) + 80px)
   );
+}
+
+/* 한 화면 높이 칸. 짝수 번째 칸은 좌우를 뒤집는다 */
+.site-backdrop__tile {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: var(--tile-h);
+  /* 빛 덩어리 · 궤도 선이 칸 경계에서 잘리지 않고 옆 칸으로 번져 이어진다 (페이지 밖은 바깥 틀이 자른다) */
+  overflow: visible;
+}
+
+.site-backdrop__tile--flip {
+  transform: scaleX(-1);
 }
 
 /* 빛 덩어리: 테두리 없이 흐려지는 원. 히어로와 같은 청록 · 하늘 · 보라 */
@@ -145,6 +205,7 @@ const DOTS = [
   inset: 0;
   width: 100%;
   height: 100%;
+  overflow: visible;
 }
 
 .site-backdrop__orbit {
