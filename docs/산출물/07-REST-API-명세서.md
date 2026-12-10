@@ -90,6 +90,8 @@
 | `isNegotiation` | boolean | 협상에 의한 계약 여부 (낙찰방법코드로 판별) |
 | `watched` | boolean | 우리 회사가 찜했는지. 비로그인이면 `false` (공개 API는 선택 인증) |
 | `score` | number | **맞춤 목록에만**. 맞은 항목 수(정수): 관심 키워드마다 +1 · 관심 분류 +1. 예산은 세지 않는다 (D-74). 관심 키워드·분류를 둘 다 저장하지 않은 회사는 0 (`docs/requirements/MATCH.md` 정한 것 3번) |
+| `matchedKeywords` | string[] | **맞춤 공고 목록에만**. 맞은 관심 키워드, 저장한 글자 그대로·저장 순서. 맞은 것이 없어도 키는 늘 있고 `[]` (FR-MATCH-02.2) |
+| `matchedCategory` | string \| null | **맞춤 공고 목록에만**. 맞은 관심 분류(공고의 중분류 이름 그대로). 안 맞거나 관심 분류가 없으면 `null`. `matchedKeywords` 개수 + (`matchedCategory`가 `null`이 아니면 1) = `score` |
 
 ### 홈 `GET /api/home` (BID-01, D-51)
 
@@ -516,10 +518,11 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 ### 맞춤 목록 `GET /api/bids/recommended?sort=&page=&size=` (MATCH-01)
 
 ```json
-{ "items": [BidSummary + score], "page": 1, "size": 20, "totalCount": 0, "closingThisWeekCount": 0, "collectedAt": "2026-12-03T10:00:00+09:00" }
+{ "items": [BidSummary + score + matchedKeywords + matchedCategory], "page": 1, "size": 20, "totalCount": 0, "closingThisWeekCount": 0, "collectedAt": "2026-12-03T10:00:00+09:00" }
 ```
 - `closingThisWeekCount`: 이번 주(KST 월~일) 마감 수. 목록과 같은 거르기 중 마감이 지금 이상 다음 월요일 00:00 미만인 공고 수. 마감 없는 공고 제외, 쪽·정렬과 무관, 빈 조건 0 (FR-BID-01.23).
 - 사전규격은 이 응답에 없다. 아래 「맞춤 사전규격」으로 따로 받는다.
+- 점수 근거: 각 `items[]`에 `matchedKeywords`(맞은 관심 키워드 글자 배열)·`matchedCategory`(맞은 분류 글자 또는 `null`)가 늘 있다. 예: `"score": 2, "matchedKeywords": ["AI"], "matchedCategory": "소프트웨어개발"`, 맞은 것이 없으면 `"score": 0, "matchedKeywords": [], "matchedCategory": null` (MATCH.md FR-MATCH-02 정한 것 2·4·5·6·7번).
 - `sort`: `score`(기본, 점수 높은 순) · `closeAt`(마감 가까운 순, 마감 없음 맨 뒤) · `price`(표시 금액 높은 순, 금액 없음 맨 뒤). `closeAt`·`price`가 같으면 점수 높은 순 → 공고번호 순. 검색의 `latest`는 쓰지 않는다. 생략·빈 값은 `score`, 그 밖의 값은 400 `INVALID_INPUT`.
 - 조건이 모두 비었으면 200 + `items: []`·`totalCount: 0` (`page`·`size`·`collectedAt`은 정상). 화면은 내 조건 GET으로 「조건 없음」 안내를 정한다 (06 맞춤 목록 행, MATCH.md 정한 것 8번).
 - 관심 키워드·관심 분류를 저장한 회사에는 둘 중 하나라도 맞는 공고만 나온다. 둘 다 없으면 나머지 조건으로만 거른다 (D-74).
