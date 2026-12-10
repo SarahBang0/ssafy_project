@@ -198,6 +198,8 @@ function onPressMove(event) {
 }
 
 function onPressEnd() {
+  // 놓은 자리에서 오는 click 다음에 지운다 (버튼 밖에서 놓아 click이 안 오면 다음 키보드 누름까지 막지 않게)
+  if (pressAt) setTimeout(() => (dragged = false), 0)
   pressAt = null
   pressed.value = false
   window.removeEventListener('pointermove', onPressMove)
