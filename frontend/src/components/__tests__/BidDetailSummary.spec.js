@@ -189,3 +189,51 @@ describe('FR-BID-03.16 입찰 방식 · 기준 시각 칸', () => {
     expect(cell(mountSummary({ collectedAt: null }), COLLECTED).value.text()).toBe('-')
   })
 })
+
+// FR-BID-03.18 공고일 칸 (BID.md 03.18 1번, 서버 BID-03.17 noticedAt 모양)
+describe('FR-BID-03.18 공고일 칸', () => {
+  const labels = (wrapper) =>
+    wrapper.findAll('.bid-detail-summary__label').map((label) => label.text())
+
+  it('noticedAt이 있으면 시안 자리(입찰 방식 다음, 입찰마감 앞)에 「공고일」을 둔다', () => {
+    const wrapper = mountSummary({ noticedAt: '2026-12-01T10:30:00+09:00' })
+
+    expect(labels(wrapper)).toEqual([
+      '추정가격',
+      '배정예산',
+      '입찰 방식',
+      '공고일',
+      '입찰마감',
+      '개찰일시',
+      '기준 시각',
+    ])
+    expect(cell(wrapper, 3).value.text()).toBe('12/01 (화) 10:30')
+  })
+
+  it('공고일은 다른 날짜 칸과 같은 형식이라 해가 다르면 연도를 붙인다', () => {
+    const wrapper = mountSummary({ noticedAt: '2025-12-31T23:00:00+09:00' })
+    expect(cell(wrapper, 3).value.text()).toBe('2025/12/31 (수) 23:00')
+  })
+
+  it('UTC로 와도 KST로 보인다 (12/01 01:00Z → 12/01 10:00)', () => {
+    const wrapper = mountSummary({ noticedAt: '2026-12-01T01:00:00Z' })
+    expect(cell(wrapper, 3).value.text()).toBe('12/01 (화) 10:00')
+  })
+
+  it.each([
+    ['null', null],
+    ['키 없음', undefined],
+    ['읽을 수 없는 값', 'not-a-date'],
+  ])('noticedAt이 %s이면 공고일 칸을 그리지 않고 6칸 그대로다', (_, noticedAt) => {
+    const wrapper = mountSummary({ noticedAt })
+    expect(labels(wrapper)).not.toContain('공고일')
+    expect(labels(wrapper)).toHaveLength(6)
+  })
+
+  it('7칸이면 마지막 칸(기준 시각)이 마지막이다 (줄을 다 쓰는 CSS가 이 칸에 걸린다)', () => {
+    const wrapper = mountSummary({ noticedAt: '2026-12-01T10:30:00+09:00' })
+    const cells = wrapper.findAll('.bid-detail-summary__cell')
+    expect(cells).toHaveLength(7)
+    expect(cells.at(-1).find('.bid-detail-summary__label').text()).toBe('기준 시각')
+  })
+})

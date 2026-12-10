@@ -1,18 +1,23 @@
 <script setup>
 // FR-REVIEW-03 리뷰 요약 (기관 상세 오른쪽, 와이어프레임 D5). summary: 07 reviewSummary. 값은 서버가 계산한 것을 쓴다.
-// 서버는 전체 평균과 합친 분포를 주지 않으므로, 큰 숫자는 세 항목 평균의 평균이고 막대는 세 항목 분포의 합이다.
+// 서버는 합친 분포를 주지 않으므로 막대는 세 항목 분포의 합이다.
+// FR-BID-03.18 3번: 큰 숫자는 화면 계산 대신 서버 averages.overall(REVIEW-03.4)이다. 수가 아니면 「-」.
+//   공고 상세 기관 카드의 「리뷰 평균」과 같은 값이라 같은 기관이 두 화면에서 같은 숫자로 보인다.
 import { computed } from 'vue'
 
 import UiButton from '@/components/ui/UiButton.vue'
 import UiStars from '@/components/ui/UiStars.vue'
-import { RATING_FIELDS, overallAverage } from '@/utils/reviewText'
+import { RATING_FIELDS } from '@/utils/reviewText'
 
 const props = defineProps({
   summary: { type: Object, required: true },
 })
 defineEmits(['write'])
 
-const overall = computed(() => overallAverage(props.summary.averages))
+const overall = computed(() => {
+  const value = props.summary.averages?.overall
+  return Number.isFinite(value) ? value : null
+})
 
 const bars = computed(() => {
   const counts = [5, 4, 3, 2, 1].map((point) => ({

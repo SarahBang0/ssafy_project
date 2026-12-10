@@ -10,7 +10,8 @@ function summary(over = {}) {
   return {
     reviewCount: 3,
     companyCount: 3,
-    averages: { change: 4.0, payment: 4.6, communication: 4.2 },
+    // FR-BID-03.18: 서버 REVIEW-03.4(#1200) 응답처럼 overall이 함께 온다
+    averages: { change: 4.0, payment: 4.6, communication: 4.2, overall: 4.3 },
     distributions: { change: dist(2, 1), payment: dist(3, 0), communication: dist(1, 2) },
     ...over,
   }
@@ -31,7 +32,7 @@ describe('FR-REVIEW-03 리뷰 요약', () => {
       props: {
         summary: summary({
           reviewCount: 0,
-          averages: { change: null, payment: null, communication: null },
+          averages: { change: null, payment: null, communication: null, overall: null },
         }),
       },
     })
@@ -45,5 +46,35 @@ describe('FR-REVIEW-03 리뷰 요약', () => {
     await wrapper.find('.v-btn').trigger('click')
 
     expect(wrapper.emitted('write')).toHaveLength(1)
+  })
+})
+
+// FR-BID-03.18 3번: 큰 평균은 화면 계산 대신 서버 averages.overall
+describe('리뷰 요약 큰 평균 (FR-BID-03.18)', () => {
+  it('세 항목으로 다시 계산하지 않고 서버 overall을 그대로 보인다 (계산하면 1.4, 서버 값 1.5)', () => {
+    const wrapper = mount(ReviewSummaryPanel, {
+      props: {
+        summary: summary({
+          averages: { change: 1.0, payment: 1.5, communication: 1.6, overall: 1.5 },
+        }),
+      },
+    })
+
+    expect(wrapper.find('.review-summary__overall').text()).toBe('1.5')
+  })
+
+  it('overall이 null이거나 없거나 수가 아니면 세 항목 값이 있어도 「-」이다', () => {
+    for (const overall of [null, undefined, '4.3']) {
+      const wrapper = mount(ReviewSummaryPanel, {
+        props: {
+          summary: summary({
+            averages: { change: 4.0, payment: 4.6, communication: 4.2, overall },
+          }),
+        },
+      })
+      expect(wrapper.find('.review-summary__overall').text()).toBe('-')
+      expect(wrapper.find('.review-summary__items').text()).toContain('4.6')
+      wrapper.unmount()
+    }
   })
 })
