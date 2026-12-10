@@ -430,6 +430,18 @@ describe('UiCardRail 멈춤 · 넘김 움직임 (FR-BID-01.29)', () => {
     expect(track.style.getPropertyValue('scroll-snap-type')).toBe('')
   })
 
+  it('넘어가는 동안 줄을 누르면 움직임을 끝 자리로 바로 마친다', async () => {
+    vi.useFakeTimers()
+    const track = await mountLoopRail()
+
+    await vi.advanceTimersByTimeAsync(AUTO_MS + 100)
+    expect(track.style.getPropertyValue('--rail-move')).toBe('translate 450ms ease-out')
+    await wrapper.find('.ui-card-rail').trigger('pointerdown')
+    expect(track.style.getPropertyValue('--rail-move')).toBe('')
+    expect(track.style.getPropertyValue('--rail-shift')).toBe('')
+    expect(track.scrollLeft).toBe(ORIGIN + STEP)
+  })
+
   it('끝에서 처음으로 돌아갈 때(1200 미만)도 거리와 관계없이 같은 450ms이고, 동작 줄이기면 움직임 없이 바로 옮긴다', async () => {
     vi.useFakeTimers()
     const { track } = mountRail()
