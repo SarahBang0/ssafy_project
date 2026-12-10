@@ -354,6 +354,19 @@ CREATE TABLE IF NOT EXISTS agency (
     CONSTRAINT uk_agency_code UNIQUE (code)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
+-- 기관 팔로우 (FR-FOLLOW-03.1). 회원→기관. 회원이 지워지면 팔로우 행도 함께 지운다.
+CREATE TABLE IF NOT EXISTS agency_follow (
+    id         BIGINT   NOT NULL AUTO_INCREMENT,
+    member_id  BIGINT   NOT NULL,
+    agency_id  BIGINT   NOT NULL,
+    created_at DATETIME NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT uk_agency_follow_member_agency UNIQUE (member_id, agency_id),
+    CONSTRAINT fk_agency_follow_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE,
+    CONSTRAINT fk_agency_follow_agency FOREIGN KEY (agency_id) REFERENCES agency (id),
+    KEY idx_agency_follow_agency (agency_id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
 -- 기관 리뷰 (FR-REVIEW-02). 회원당 기관 1개. 시각 두 칸은 post처럼 DEFAULT·ON UPDATE 없이 서버가 주입한 시계(KST)로 넣는다.
 CREATE TABLE IF NOT EXISTS agency_review (
     id                    BIGINT   NOT NULL AUTO_INCREMENT,
