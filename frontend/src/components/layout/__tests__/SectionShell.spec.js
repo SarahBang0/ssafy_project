@@ -55,6 +55,7 @@ async function mountShell({
       '/company/conditions',
       '/me/follows',
       '/me/notifications',
+      '/me/notifications/settings',
       '/me/account',
     ].map((p) => ({ path: p, component: page })),
   })
@@ -249,6 +250,7 @@ describe('FR-MYPAGE-01.7 SectionShell', () => {
     expect(wrapper.find('.section-shell__title').text()).toBe('마이페이지')
     expect(lnbLinks().map((a) => [a.text(), a.attributes('href')])).toEqual([
       ['알림', '/me/notifications'],
+      ['알림 설정', '/me/notifications/settings'],
       ['내 정보', '/me/account'],
     ])
     expect(wrapper.text()).not.toContain('내 활동')
@@ -257,6 +259,25 @@ describe('FR-MYPAGE-01.7 SectionShell', () => {
     expect(box.findAll('p').map((p) => p.text())).toEqual(['홍길동 · 대표', '한빛소프트'])
     expect(wrapper.find('[data-testid="section-conditions"]').exists()).toBe(false)
     expect(getConditions).not.toHaveBeenCalled()
+  })
+
+  // FR-NOTI-04.7: 설정 주소에서는 「알림 설정」만, 알림함 주소에서는 「알림」만 현재 표시 (PC LNB와 360 탭 모두)
+  it.each([
+    ['/me/notifications/settings', '알림 설정'],
+    ['/me/notifications', '알림'],
+  ])('마이페이지 %s → LNB와 360 탭 모두 「%s」만 aria-current="page"다', async (path, label) => {
+    await mountShell({ section: 'mypage', path })
+    const current = () => wrapper.findAll('a[aria-current="page"]').map((a) => a.text())
+    expect(current()).toEqual([label])
+    wrapper.unmount()
+
+    await mountShell({ section: 'mypage', path, width: 360 })
+    expect(wrapper.findAll('.section-shell__tabs a').map((a) => a.text())).toEqual([
+      '알림',
+      '알림 설정',
+      '내 정보',
+    ])
+    expect(current()).toEqual([label])
   })
 
   it('우리 회사: LNB 아래에 회사 이름과 「회사 화면에서 보기」(/companies/내 회사) 상자가 있고, 대표가 아니면 「대표만 고칠 수 있습니다」가 붙는다', async () => {

@@ -1,5 +1,5 @@
 # FR-FOLLOW-03.1 `agency_follow` 테이블과 매퍼
-이슈 #1259 · PR (미정) (#1270 위에 쌓음) · 수용 기준 [FOLLOW.md 「FR-FOLLOW-03.1」](../../requirements/FOLLOW.md) · 커밋 Red 305f8b28 / Green 26a1da1d · 빠른 모드
+이슈 #1259 · PR #1314 (#1270 위에 쌓음) · 수용 기준 [FOLLOW.md 「FR-FOLLOW-03.1」](../../requirements/FOLLOW.md) · 커밋 Red 305f8b28 / Green 26a1da1d · 빠른 모드
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-10)
 지은 님이 FOLLOW-03 서버를 끝까지 돌린 뒤 PR 전에 한 번에 승인하기로 해서(12/10, FOLLOW-01과 같은 방식), 새로 물을 빈틈은 없었다. 수용 기준과 「정한 것」 1~14번으로 케이스를 만들었다.
