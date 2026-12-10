@@ -8,6 +8,7 @@ import HeaderSearch from '@/components/layout/HeaderSearch.vue'
 import NotificationBell from '@/components/notification/NotificationBell.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useNotificationStore } from '@/stores/notifications'
+import { companyMenuNames } from '@/utils/memberMenu'
 import { formatRole } from '@/utils/roleText'
 
 const { mdAndUp, width } = useDisplay()
@@ -29,7 +30,7 @@ watch(
 // 하위 메뉴 패널(A1 펼침 377:3994)을 여는 버튼이다 (FR-MYPAGE-01.16 2번).
 // items는 360px 서랍에 묶음으로 나열된다 (LNB와 같은 항목). bases는 현재 화면이 이 묶음에 속하는지 가르는 주소, except는 묶음에서 뺄 주소다.
 // `/me/account`(내 정보) · `/me/notifications`(알림)는 계정 메뉴 쪽이라 「입찰 관리」 강조에서 뺀다. `/me/follows`(관심 기업)는 「우리 회사」 묶음이다.
-const menuGroups = [
+const MENU_GROUPS = [
   {
     title: '공고',
     to: '/bids',
@@ -74,6 +75,27 @@ const menuGroups = [
     ],
   },
 ]
+
+// 「우리 회사」 묶음은 개인 회원이면 「내 조건」 · 첫 항목 「내 프로필」이다. 회원 종류를 받기 전(pending)에는
+// 기업 이름으로 자리만 잡고 글자를 가린다 (FR-USER-07.11, 가리는 줄은 class app-header__name--pending).
+const menuGroups = computed(() => {
+  const names = companyMenuNames(auth)
+  return MENU_GROUPS.map((group) =>
+    group.to !== '/company'
+      ? group
+      : {
+          ...group,
+          title: names.title,
+          pending: names.pending,
+          items: group.items.map((item) =>
+            item.to === '/company'
+              ? { ...item, title: names.profile, pending: names.pending }
+              : item,
+          ),
+        },
+  )
+})
+const pendingClass = (entry) => (entry.pending ? 'app-header__name--pending' : undefined)
 
 const isUnder = (path, base) => path === base || path.startsWith(`${base}/`)
 const isCurrent = (group) =>
@@ -239,7 +261,7 @@ async function handleLogout() {
                 :aria-current="isCurrent(menu) ? 'true' : undefined"
                 @click="navigate"
               >
-                {{ menu.title }}
+                <span :class="pendingClass(menu)">{{ menu.title }}</span>
               </v-btn>
             </template>
           </router-link>
@@ -273,13 +295,18 @@ async function handleLogout() {
                 :style="colStyle(index)"
                 :data-testid="`header-panel-col-${index}`"
               >
-                <p class="app-header__panel-title">{{ group.title }}</p>
+                <p class="app-header__panel-title" :class="pendingClass(group)">
+                  {{ group.title }}
+                </p>
                 <ul class="app-header__panel-list">
                   <li v-for="item in group.items" :key="item.to">
                     <router-link
                       :to="item.to"
                       class="app-header__panel-link"
-                      :class="{ 'app-header__panel-link--current': isItemCurrent(group, item) }"
+                      :class="[
+                        { 'app-header__panel-link--current': isItemCurrent(group, item) },
+                        pendingClass(item),
+                      ]"
                       :aria-current="isItemCurrent(group, item) ? 'page' : undefined"
                       @click="closePanel"
                       >{{ item.title }}</router-link
@@ -318,7 +345,7 @@ async function handleLogout() {
               <v-list min-width="240" class="app-header__account-menu">
                 <div class="app-header__account-head">
                   <div class="app-header__account-name">
-                    {{ member?.name }} · {{ formatRole(member?.role) }}
+                    {{ member?.name }} · {{ formatRole(member?.role, auth.memberType) }}
                   </div>
                   <div class="app-header__account-sub">{{ member?.email }}</div>
                   <router-link
@@ -360,12 +387,15 @@ async function handleLogout() {
   <v-navigation-drawer v-if="!mdAndUp" v-model="drawer" temporary location="end">
     <v-list nav class="app-drawer">
       <template v-for="group in menuGroups" :key="group.to">
-        <v-list-subheader class="app-drawer__group">{{ group.title }}</v-list-subheader>
+        <v-list-subheader class="app-drawer__group" :class="pendingClass(group)">{{
+          group.title
+        }}</v-list-subheader>
         <v-list-item
           v-for="item in group.items"
           :key="item.to"
           :to="item.to"
           :title="item.title"
+          :class="pendingClass(item)"
           :active="isItemCurrent(group, item)"
           :aria-current="isItemCurrent(group, item) ? 'page' : undefined"
           @click="drawer = false"
@@ -676,5 +706,10 @@ async function handleLogout() {
   background: var(--ink);
   border-radius: var(--radius-sm);
   font-size: var(--fs-menu);
+}
+/* FR-USER-07.11 회원 종류를 받기 전: 「우리 회사」 자리만 잡고 글자는 가린다 */
+.app-header__name--pending,
+.app-drawer :deep(.app-header__name--pending .v-list-item-title) {
+  visibility: hidden;
 }
 </style>

@@ -14,6 +14,7 @@ import NavLink from '@/components/layout/NavLink.vue'
 import SideNav from '@/components/layout/SideNav.vue'
 import { useAuthStore } from '@/stores/auth'
 import { formatCollectedShort } from '@/utils/dateText'
+import { companyMenuNames } from '@/utils/memberMenu'
 import { formatRole } from '@/utils/roleText'
 import { SECTIONS, sectionItems } from '@/utils/sectionNav'
 import { SECTION_COLLECTED_KEY } from '@/utils/sectionShell'
@@ -26,8 +27,23 @@ const route = useRoute()
 const auth = useAuthStore()
 const { mdAndUp } = useDisplay()
 
-const info = computed(() => SECTIONS[props.section])
-const items = computed(() => sectionItems(props.section, route.path))
+// 「우리 회사」 묶음은 개인 회원이면 제목 「내 조건」 · 첫 항목 「내 프로필」이다. 회원 종류를 받기 전(pending)에는
+// 기업 이름으로 자리만 잡고 글자를 가린다 (FR-USER-07.11).
+const isCompany = computed(() => props.section === 'company')
+const companyNames = computed(() => companyMenuNames(auth))
+const namePending = computed(() => isCompany.value && companyNames.value.pending)
+const info = computed(() =>
+  isCompany.value
+    ? { ...SECTIONS.company, title: companyNames.value.title }
+    : SECTIONS[props.section],
+)
+const items = computed(() =>
+  sectionItems(props.section, route.path).map((item) =>
+    isCompany.value && item.key === 'profile'
+      ? { ...item, label: companyNames.value.profile }
+      : item,
+  ),
+)
 const groups = computed(() =>
   items.value.map((item) => ({
     key: item.key,
@@ -57,19 +73,26 @@ const COLLECT_NOTE = '나라장터 공공데이터를 2시간마다 수집하여
   <div class="section-shell">
     <div class="section-shell__band">
       <div class="section-shell__band-text">
-        <p class="section-shell__title">{{ info.title }}</p>
+        <p class="section-shell__title" :class="{ 'section-shell__name--pending': namePending }">
+          {{ info.title }}
+        </p>
         <p class="section-shell__desc">{{ info.description }}</p>
       </div>
       <img :src="bandMascot" alt="" class="section-shell__mascot" />
     </div>
 
     <div v-if="mdAndUp" class="section-shell__body d-flex">
-      <SideNav :title="info.title" :groups="groups" class="flex-0-0">
+      <SideNav
+        :title="info.title"
+        :groups="groups"
+        class="flex-0-0"
+        :class="{ 'section-shell__nav--pending': namePending }"
+      >
         <!-- 마이페이지 LNB 아래 내 이름 · 역할 · 회사 (시안 v2 E1, FR-USER-03.16) -->
         <template v-if="section === 'mypage' && auth.member" #footer>
           <div class="section-shell__box" data-testid="section-me">
             <p class="section-shell__box-title">
-              {{ auth.member.name }} · {{ formatRole(auth.member.role) }}
+              {{ auth.member.name }} · {{ formatRole(auth.member.role, auth.memberType) }}
             </p>
             <p class="ui-sub">{{ auth.member.companyName }}</p>
           </div>
@@ -108,7 +131,10 @@ const COLLECT_NOTE = '나라장터 공공데이터를 2시간마다 수집하여
           :to="item.to"
           :current="item.active ? 'page' : false"
           class="section-shell__tab"
-          :class="{ 'section-shell__tab--active': item.active }"
+          :class="{
+            'section-shell__tab--active': item.active,
+            'section-shell__name--pending': namePending && item.key === 'profile',
+          }"
         >
           {{ item.label }}
         </NavLink>
@@ -279,5 +305,11 @@ const COLLECT_NOTE = '나라장터 공공데이터를 2시간마다 수집하여
   .section-shell__desc {
     display: none;
   }
+}
+/* FR-USER-07.11 회원 종류를 받기 전: 「우리 회사」 · 「회사 프로필」 자리만 잡고 글자는 가린다 */
+.section-shell__name--pending,
+.section-shell__nav--pending :deep(.side-nav__head),
+.section-shell__nav--pending :deep(.side-nav__head + .side-nav__group .side-nav__group-title) {
+  visibility: hidden;
 }
 </style>
