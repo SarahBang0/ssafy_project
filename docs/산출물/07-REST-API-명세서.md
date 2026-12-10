@@ -516,8 +516,9 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 ### 맞춤 목록 `GET /api/bids/recommended?sort=&page=&size=` (MATCH-01)
 
 ```json
-{ "items": [BidSummary + score], "page": 1, "size": 20, "totalCount": 0, "collectedAt": "2026-12-03T10:00:00+09:00" }
+{ "items": [BidSummary + score], "page": 1, "size": 20, "totalCount": 0, "closingThisWeekCount": 0, "collectedAt": "2026-12-03T10:00:00+09:00" }
 ```
+- `closingThisWeekCount`: 이번 주(KST 월~일) 마감 수. 목록과 같은 거르기 중 마감이 지금 이상 다음 월요일 00:00 미만인 공고 수. 마감 없는 공고 제외, 쪽·정렬과 무관, 빈 조건 0 (FR-BID-01.23).
 - 사전규격은 이 응답에 없다. 아래 「맞춤 사전규격」으로 따로 받는다.
 - `sort`: `score`(기본, 점수 높은 순) · `closeAt`(마감 가까운 순, 마감 없음 맨 뒤) · `price`(표시 금액 높은 순, 금액 없음 맨 뒤). `closeAt`·`price`가 같으면 점수 높은 순 → 공고번호 순. 검색의 `latest`는 쓰지 않는다. 생략·빈 값은 `score`, 그 밖의 값은 400 `INVALID_INPUT`.
 - 조건이 모두 비었으면 200 + `items: []`·`totalCount: 0` (`page`·`size`·`collectedAt`은 정상). 화면은 내 조건 GET으로 「조건 없음」 안내를 정한다 (06 맞춤 목록 행, MATCH.md 정한 것 8번).
@@ -1138,13 +1139,14 @@ Access 필요. 내 알림만 최신순(같은 시각이면 id 큰 것 먼저)으
 
 ### 안 읽은 수 `GET /api/notifications/unread-count` (NOTI-02.2)
 
-Access 필요. 내 알림 중 아직 읽지 않은(`read_at`이 비어 있는) 건수. 응답 `data: { unreadCount }`.
+Access 필요. 내 알림 중 아직 읽지 않은(`read_at`이 비어 있는) 건수. 응답 `data: { unreadCount, commentUnreadCount }`.
 
+- `commentUnreadCount`: 안 읽은 「새 댓글」(`COMMENT_NEW`) 알림 수 (FR-BID-01.22).
 - 같은 회사의 다른 회원 알림은 세지 않는다. 캐시 없이 호출마다 센다. 0건이면 0.
 - 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`.
 
 ```json
-{"success": true, "data": {"unreadCount": 3}, "error": null}
+{"success": true, "data": {"unreadCount": 3, "commentUnreadCount": 1}, "error": null}
 ```
 
 ### 한 건 읽음 `PATCH /api/notifications/{id}/read` (NOTI-02.3)

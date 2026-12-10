@@ -95,6 +95,7 @@ public class WatchedBidMarker {
         response.page(),
         response.size(),
         response.totalCount(),
+        response.closingThisWeekCount(),
         response.collectedAt());
   }
 
