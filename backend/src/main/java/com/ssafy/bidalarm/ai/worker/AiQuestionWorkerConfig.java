@@ -136,6 +136,31 @@ public class AiQuestionWorkerConfig {
     }
   }
 
+  /** 오래 걸린 질문 풀기 Job. FR-AI-01.20 (빈 껍데기) */
+  @Bean
+  public AiQuestionExpiryJob aiQuestionExpiryJob(AiQuestionExpiry expiry) {
+    return new AiQuestionExpiryJob(expiry);
+  }
+
+  /** 만료 스케줄 진입점. FR-AI-01.20 */
+  public static class AiQuestionExpiryJob {
+    private final AiQuestionExpiry expiry;
+
+    AiQuestionExpiryJob(AiQuestionExpiry expiry) {
+      this.expiry = expiry;
+    }
+
+    /** 앞 돌기가 끝난 뒤 1분 쉬고 다시 돈다. 예외로 스케줄 스레드가 멈추지 않게 막는다. */
+    @Scheduled(fixedDelay = 60000)
+    public void expireStale() {
+      try {
+        expiry.expire();
+      } catch (RuntimeException e) {
+        log.error("AI 질문 만료 실패: {}", e.getClass().getSimpleName());
+      }
+    }
+  }
+
   /** 정리 스케줄 진입점. */
   public static class AiQuestionCleanupJob {
     private final AiQuestionCleanup cleanup;

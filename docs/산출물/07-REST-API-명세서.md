@@ -1181,6 +1181,7 @@ Access 필요. 공고나 사전규격에 대한 질문을 접수한다. 답은 �
 - 요청: `{ "targetType": "BID", "targetNo": "R26BK001", "question": "참가 자격이 어떻게 되나요?" }`. `targetType`은 `BID`·`PRE_SPEC` 두 값만(대소문자 그대로). `targetNo`는 받은 그대로 1~40자(공백도 그대로). `question`은 앞뒤 공백을 빼고 저장하며 뺀 뒤 1~500자(코드포인트).
 - 응답 202 `data`: `{ "questionId": 12, "status": "PENDING" }`.
 - 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 입력이 틀림 400 `INVALID_INPUT`(「질문은 1~500자로 써 주세요」·「대상 종류가 올바르지 않아요」·「대상 번호가 올바르지 않아요」), 없는 공고 404 `BID_NOT_FOUND`, 없는 사전규격 404 `PRE_SPEC_NOT_FOUND`(번호는 대소문자까지 그대로 비교), 답을 기다리는 질문이 있음 429 `AI_QUESTION_IN_PROGRESS` 「답을 기다리는 질문이 있어요. 답이 나온 뒤 다시 물어봐 주세요」(`error.details.questionId`에 기다리는 질문 번호).
+- 접수 5분이 지나면 기다리던 질문은 `FAILED` `AI_TIMEOUT`으로 풀려 다시 물을 수 있다 (FR-AI-01.20).
 - 확인 순서: 401 → 400 → 404 → 429. 같은 회원이 동시에 보내도 행은 하나이고 나머지는 429다.
 - 폴링: 202를 받으면 `GET /api/ai/questions/{questionId}`를 **2초마다** 불러 `status`가 `DONE`이나 `FAILED`가 될 때까지 기다린다.
 
