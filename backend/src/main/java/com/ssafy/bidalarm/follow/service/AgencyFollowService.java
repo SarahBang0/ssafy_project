@@ -2,6 +2,7 @@ package com.ssafy.bidalarm.follow.service;
 
 import com.ssafy.bidalarm.agency.mapper.AgencyMapper;
 import com.ssafy.bidalarm.follow.dto.AgencyFollowResult;
+import com.ssafy.bidalarm.follow.dto.AgencyUnfollowResult;
 import com.ssafy.bidalarm.follow.mapper.AgencyFollowMapper;
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.exception.BusinessException;
@@ -14,7 +15,7 @@ import java.time.temporal.ChronoUnit;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
-/** 기관 팔로우. FR-FOLLOW-03.2 */
+/** 기관 팔로우. FR-FOLLOW-03.2·03.3 */
 @Service
 public class AgencyFollowService {
 
@@ -57,5 +58,16 @@ public class AgencyFollowService {
       already = true;
     }
     return new AgencyFollowResult(true, already);
+  }
+
+  public AgencyUnfollowResult unfollow(String agencyCode, AuthMember member) {
+    long memberId = member.memberId();
+    if (memberMapper.findActiveInfoById(memberId) == null) {
+      throw new BusinessException(ErrorCode.UNAUTHORIZED);
+    }
+    agencyMapper
+        .findIdByCode(agencyCode)
+        .ifPresent(agencyId -> agencyFollowMapper.delete(memberId, agencyId));
+    return new AgencyUnfollowResult(false);
   }
 }
