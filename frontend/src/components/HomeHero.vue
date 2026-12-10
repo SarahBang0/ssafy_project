@@ -82,7 +82,8 @@ function onSearch(text) {
   position: relative;
   overflow: hidden;
   padding: 120px var(--page-pad) 96px;
-  background: var(--page-bg);
+  /* BUG-1305: 바탕은 비워 둔다. 3D가 뜨기 전에도 뒤의 사이트 배경 그래픽(SiteBackdrop: 궤도 선 · 빛 점 · 빛 덩어리)이 보인다 */
+  background: transparent;
 }
 
 .home-hero__inner {
