@@ -23,7 +23,8 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(BusinessException.class)
   public ResponseEntity<ApiResponse<Void>> handleBusiness(BusinessException e) {
     ErrorCode code = e.getErrorCode();
-    return ResponseEntity.status(code.getStatus()).body(ApiResponse.fail(code, e.getMessage()));
+    return ResponseEntity.status(code.getStatus())
+        .body(ApiResponse.fail(code, e.getMessage(), e.getDetails()));
   }
 
   @ExceptionHandler({

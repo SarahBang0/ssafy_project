@@ -15,6 +15,9 @@ public interface CollectLogMapper {
   /** job_type=PRE_SPEC, status=SUCCESS 중 range_end 최댓값. 없으면 empty. FR-DATA-09.5 */
   Optional<LocalDateTime> findLastPreSpecSuccessEnd();
 
+  /** job_type=BID_LIMIT, status=SUCCESS 중 range_end 최댓값. 없으면 empty. FR-DATA-07.5 */
+  Optional<LocalDateTime> findLastBidLimitSuccessEnd();
+
   /**
    * RUNNING 행을 쓴다. 키 jobType·rangeStart·rangeEnd·startedAt 을 받고, 생성된 id 를 "id" 키로 채워 준다.
    * FR-DATA-05.1
@@ -44,4 +47,7 @@ public interface CollectLogMapper {
   /** 남은 RUNNING 행을 모두 FAILED 로 바꾼다. 바뀐 행 수를 돌려준다. FR-DATA-05.8 */
   int failAllRunning(
       @Param("errorMessage") String errorMessage, @Param("finishedAt") LocalDateTime finishedAt);
+
+  /** job_type=BID_LIMIT, status=SUCCESS 행의 [range_start, range_end]가 at을 덮는지. FR-BID-06.3 */
+  boolean existsBidLimitSuccessCovering(@Param("at") LocalDateTime at);
 }

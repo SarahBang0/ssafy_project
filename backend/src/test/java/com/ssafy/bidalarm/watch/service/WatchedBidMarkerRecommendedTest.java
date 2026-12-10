@@ -35,11 +35,23 @@ class WatchedBidMarkerRecommendedTest {
 
   private RecommendedBidSummary card(String no, int score) {
     return new RecommendedBidSummary(
-        no, "000", "제목-" + no, "기관", 1000L, 2000L, null, "일반", false, false, score);
+        no,
+        "000",
+        "제목-" + no,
+        "기관",
+        1000L,
+        2000L,
+        null,
+        "일반",
+        false,
+        false,
+        score,
+        List.of(),
+        null);
   }
 
   private RecommendedBidResponse response(List<RecommendedBidSummary> items) {
-    return new RecommendedBidResponse(items, 2, 10, 25, COLLECTED_AT);
+    return new RecommendedBidResponse(items, 2, 10, 25, 0, COLLECTED_AT);
   }
 
   @Test

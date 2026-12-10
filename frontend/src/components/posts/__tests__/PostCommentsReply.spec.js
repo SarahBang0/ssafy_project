@@ -1,3 +1,4 @@
+// FR-BOARD-02.7 (디자인 시안 v2): 커뮤니티 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -116,7 +117,7 @@ describe('FR-BOARD-04.11 답글 쓰기', () => {
     expect(lastChild.previousElementSibling.tagName).toBe('UL') // 기존 답글들 바로 뒤
     expect(wrapper.findAll('.post-comments__reply-box')).toHaveLength(1)
     expect(textarea().attributes('placeholder')).toBe(
-      '답글을 남겨 주세요. 답글에는 회사명이 함께 보여요.',
+      '답글을 남겨 주십시오. 답글에는 회사명이 함께 보입니다.',
     )
     expect(textarea().attributes('aria-label')).toBe('답글')
     expect(boxButton('취소')).toBeDefined()
@@ -240,7 +241,7 @@ describe('FR-BOARD-04.11 답글 쓰기', () => {
     expect(document.activeElement).toBe(replyButton(1).element)
     expect(wrapper.find('[role="status"]').exists()).toBe(false) // 자리표시를 켜지 않는다
     expect(wrapper.text()).toContain('첫 댓글')
-    expect(wrapper.find('[aria-live="polite"]').text()).toBe('등록했어요')
+    expect(wrapper.find('[aria-live="polite"]').text()).toBe('등록했습니다')
 
     reload.resolve(pageBody([comment('첫 댓글', 1, [replyOf('답글이에요', 99, 1)])], 41, 2, 42))
     await flushPromises()
@@ -255,8 +256,8 @@ describe('FR-BOARD-04.11 답글 쓰기', () => {
   })
 
   it.each([
-    ['X', '답글을 등록하지 못했어요', 500],
-    ['COMMENT_NOT_FOUND', '이미 지워진 댓글이에요', 404],
+    ['X', '답글을 등록하지 못했습니다', 500],
+    ['COMMENT_NOT_FOUND', '이미 지워진 댓글입니다', 404],
   ])(
     '[8] 실패(%s)하면 상자 아래에 「%s」가 보이고 입력이 남는다',
     async (code, message, status) => {
@@ -277,7 +278,7 @@ describe('FR-BOARD-04.11 답글 쓰기', () => {
     },
   )
 
-  it('[9] 404 POST_NOT_FOUND면 「이 글은 지워졌어요」와 「목록으로」(/posts)가 보이고 입력이 남는다', async () => {
+  it('[9] 404 POST_NOT_FOUND면 「이 글은 지워졌습니다」와 「목록으로」(/posts)가 보이고 입력이 남는다', async () => {
     login()
     get.mockResolvedValue(pageBody([comment('첫 댓글', 1)], 1))
     await mountComments()
@@ -289,7 +290,7 @@ describe('FR-BOARD-04.11 답글 쓰기', () => {
     await flushPromises()
 
     const alert = replyBox().find('[role="alert"]')
-    expect(alert.text()).toContain('이 글은 지워졌어요')
+    expect(alert.text()).toContain('이 글은 지워졌습니다')
     const link = alert.find('a')
     expect(link.text()).toBe('목록으로')
     expect(link.attributes('href')).toBe('/posts')

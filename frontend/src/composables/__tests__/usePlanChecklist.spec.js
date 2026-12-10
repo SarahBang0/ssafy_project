@@ -1,3 +1,4 @@
+// FR-MYPAGE-01.10 (디자인 시안 v2): 입찰 관리(찜 · 보드 · 요약) 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 
@@ -147,7 +148,7 @@ describe('usePlanChecklist 체크', () => {
 
     expect(checklist.items.value[1].done).toBe(false)
     expect(onDoneChange).toHaveBeenLastCalledWith(7, -1)
-    expect(checklist.messages.value).toEqual({ 12: '찾을 수 없는 항목이에요' })
+    expect(checklist.messages.value).toEqual({ 12: '찾을 수 없는 항목입니다' })
   })
 
   it('[6] 다른 카드를 새로 연 뒤에 끝난 실패도 처음 카드의 값은 되돌리고, 새 항목은 건드리지 않는다', async () => {

@@ -2,6 +2,7 @@ package com.ssafy.bidalarm.board.service;
 
 import com.ssafy.bidalarm.bid.service.BlankText;
 import com.ssafy.bidalarm.board.dto.PostAuthor;
+import com.ssafy.bidalarm.board.dto.PostListBid;
 import com.ssafy.bidalarm.board.dto.PostListItem;
 import com.ssafy.bidalarm.board.dto.PostListRequest;
 import com.ssafy.bidalarm.board.dto.PostListResponse;
@@ -28,11 +29,9 @@ public class PostListService {
   }
 
   public PostListResponse list(PostListRequest request) {
-    int page = request.page() == null ? DEFAULT_PAGE : request.page();
-    int size = request.size() == null ? DEFAULT_SIZE : request.size();
-    if (page < 1 || size < 1 || size > MAX_SIZE) {
-      throw new BusinessException(ErrorCode.INVALID_INPUT);
-    }
+    int[] pageAndSize = checkPageAndSize(request.page(), request.size());
+    int page = pageAndSize[0];
+    int size = pageAndSize[1];
     String category = request.category();
     if (category != null && category.isEmpty()) {
       category = null;
@@ -41,9 +40,14 @@ public class PostListService {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
     List<String> keywords = toKeywords(request.keyword());
+    return toResponse(null, category, keywords, page, size);
+  }
+
+  private PostListResponse toResponse(
+      String bidNo, String category, List<String> keywords, int page, int size) {
     long offset = (long) (page - 1) * size;
     List<PostListItem> items =
-        postMapper.findPage(category, keywords, size, offset).stream()
+        postMapper.findPage(bidNo, category, keywords, size, offset).stream()
             .map(
                 r ->
                     new PostListItem(
@@ -51,10 +55,28 @@ public class PostListService {
                         r.category(),
                         r.title(),
                         PostAuthor.of(r.memberStatus(), r.companyId(), r.companyName()),
+                        r.bidNoticeNo() == null
+                            ? null
+                            : new PostListBid(r.bidNoticeNo(), r.bidTitle(), r.bidStatus()),
                         r.createdAt(),
                         r.commentCount()))
             .toList();
-    return new PostListResponse(items, page, size, postMapper.count(category, keywords));
+    return new PostListResponse(items, page, size, postMapper.count(bidNo, category, keywords));
+  }
+
+  /** page·size 기본값과 검사. 글 목록과 공고별 관련 글(FR-BID-04.1)이 같이 쓴다. {page, size}를 돌려준다. */
+  public static int[] checkPageAndSize(Integer pageParam, Integer sizeParam) {
+    int page = pageParam == null ? DEFAULT_PAGE : pageParam;
+    int size = sizeParam == null ? DEFAULT_SIZE : sizeParam;
+    if (page < 1 || size < 1 || size > MAX_SIZE) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT);
+    }
+    return new int[] {page, size};
+  }
+
+  /** 공고에 붙은 글 한 쪽. 공고 존재 확인은 부르는 쪽이 한다. FR-BID-04.1 */
+  public PostListResponse listByBid(String bidNo, int page, int size) {
+    return toResponse(bidNo, null, List.of(), page, size);
   }
 
   private static List<String> toKeywords(String keyword) {

@@ -1,3 +1,4 @@
+// FR-USER-02.11 (디자인 시안 v2): 빈 · 오류 안내 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
@@ -11,7 +12,7 @@ vi.mock('@/api/home')
 
 // FR-BID-01.11 홈 API 연결. 07 홈 응답 모양의 목 데이터. getHome은 목이고 응답 시점은 테스트가 정한다.
 
-const ERROR_TEXT = '공고를 불러오지 못했어요'
+const ERROR_TEXT = '공고를 불러오지 못했습니다'
 const RETRY_TEXT = '다시 시도'
 const PILL_TEXT = '12월 3일 10:00 기준 · 오늘 올라온 공고 48건'
 
@@ -92,6 +93,8 @@ async function mountHome() {
 const closing = (w) => w.find('.home-sections__closing')
 const today = (w) => w.find('.home-sections__today')
 const titlesIn = (section) => section.findAll('h3').map((h) => h.text())
+// FR-BID-01.14 (디자인 시안 v2 F1): 비로그인 홈 아래 서비스 소개 세 칸에 h3가 생겨, 공고 카드 제목은 두 구역 안에서 센다
+const cardTitles = (w) => w.find('.home-sections').findAll('h3')
 const rangeTitles = (from, to) =>
   Array.from({ length: to - from + 1 }, (_, i) => `테스트 공고 ${from + i}`)
 const retryButtons = (w) => w.findAll('button').filter((b) => b.text() === RETRY_TEXT)
@@ -108,8 +111,8 @@ describe('HomeView (FR-BID-01.11)', () => {
     const w = await mountHome()
 
     expect(getHome).toHaveBeenCalledTimes(1)
-    expect(w.findAll('.bid-card-skeleton')).toHaveLength(9)
-    expect(w.findAll('h3')).toHaveLength(0)
+    expect(w.findAll('.bid-card-skeleton')).toHaveLength(6)
+    expect(cardTitles(w)).toHaveLength(0)
     expect(pill(w)).toBeNull()
 
     pending.resolve(homeData())
@@ -117,8 +120,8 @@ describe('HomeView (FR-BID-01.11)', () => {
 
     expect(getHome).toHaveBeenCalledTimes(1)
     expect(w.find('.bid-card-skeleton').exists()).toBe(false)
-    expect(titlesIn(closing(w))).toEqual(rangeTitles(1, 3))
-    expect(titlesIn(today(w))).toEqual(rangeTitles(101, 106))
+    expect(titlesIn(closing(w))).toEqual(rangeTitles(1, 6))
+    expect(titlesIn(today(w))).toEqual(rangeTitles(101, 103))
     expect(pill(w)).toBe(PILL_TEXT)
   })
 
@@ -129,9 +132,9 @@ describe('HomeView (FR-BID-01.11)', () => {
 
     expect(getHome).toHaveBeenCalledTimes(1)
     expect(pill(w)).toBe('오늘 올라온 공고 0건')
-    expect(closing(w).text()).toContain('3일 안에 마감되는 공고가 없어요')
-    expect(today(w).text()).toContain('오늘 올라온 공고가 아직 없어요')
-    expect(w.findAll('h3')).toHaveLength(0)
+    expect(closing(w).text()).toContain('3일 안에 마감되는 공고가 없습니다')
+    expect(today(w).text()).toContain('오늘 올라온 공고가 아직 없습니다')
+    expect(cardTitles(w)).toHaveLength(0)
     expect(w.text()).not.toContain(ERROR_TEXT)
   })
 
@@ -139,7 +142,7 @@ describe('HomeView (FR-BID-01.11)', () => {
     ['INTERNAL_ERROR(500)', apiError('INTERNAL_ERROR', 500)],
     ['NETWORK_ERROR', apiError('NETWORK_ERROR', undefined)],
   ])(
-    '[5] %s로 실패하면 「공고를 불러오지 못했어요」와 「다시 시도」가 보이고 알약은 없다',
+    '[5] %s로 실패하면 「공고를 불러오지 못했습니다」와 「다시 시도」가 보이고 알약은 없다',
     async (_name, err) => {
       vi.mocked(getHome).mockRejectedValue(err)
 
@@ -152,7 +155,7 @@ describe('HomeView (FR-BID-01.11)', () => {
       }
       expect(pill(w)).toBeNull()
       expect(w.find('.bid-card-skeleton').exists()).toBe(false)
-      expect(w.findAll('h3')).toHaveLength(0)
+      expect(cardTitles(w)).toHaveLength(0)
     },
   )
 
@@ -178,9 +181,9 @@ describe('HomeView (FR-BID-01.11)', () => {
     await flushPromises()
 
     expect(w.text()).not.toContain(ERROR_TEXT)
-    expect(titlesIn(closing(w))).toEqual(rangeTitles(1, 3))
+    expect(titlesIn(closing(w))).toEqual(rangeTitles(1, 6))
     expect(closing(w).text()).toContain('01 / 02')
-    expect(titlesIn(today(w))).toEqual(rangeTitles(101, 106))
+    expect(titlesIn(today(w))).toEqual(rangeTitles(101, 103))
     expect(pill(w)).toBe(PILL_TEXT)
   })
 
@@ -218,7 +221,7 @@ describe('HomeView (FR-BID-01.11)', () => {
     const buttons = retryButtons(w)
     expect(buttons).toHaveLength(2)
     for (const b of buttons) expect(b.attributes('disabled')).toBeUndefined()
-    expect(w.findAll('h3')).toHaveLength(0)
+    expect(cardTitles(w)).toHaveLength(0)
     expect(pill(w)).toBeNull()
   })
 
@@ -235,5 +238,24 @@ describe('HomeView (FR-BID-01.11)', () => {
     await flushPromises()
 
     expect(getHome).toHaveBeenCalledTimes(2)
+  })
+})
+
+// FR-BID-01.16 (디자이너 검수): 메인에서만 구역마다 멈추는 스크롤. 크기 조건은 CSS 미디어 쿼리라 여기서는 켜고 끄는 자리만 본다
+describe('메인 구역 스냅 (FR-BID-01.16)', () => {
+  it('메인이 열린 동안만 html에 home-snap-root가 붙고, 비로그인 구역 4개에 home-snap이 있다', async () => {
+    vi.mocked(getHome).mockResolvedValue(homeData())
+    const w = await mountHome()
+
+    expect(document.documentElement.classList.contains('home-snap-root')).toBe(true)
+    expect(w.findAll('.home-snap')).toHaveLength(4)
+    expect(w.find('.home-hero').classes()).toContain('home-snap')
+    expect(closing(w).classes()).toContain('home-snap')
+    expect(today(w).classes()).toContain('home-snap')
+    expect(w.find('.home-intro').classes()).toContain('home-snap')
+
+    await router.push('/bids')
+    await flushPromises()
+    expect(document.documentElement.classList.contains('home-snap-root')).toBe(false)
   })
 })

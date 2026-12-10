@@ -1,3 +1,4 @@
+// FR-BID-03.13 (디자인 시안 v2): 상세 화면 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 
@@ -125,12 +126,12 @@ describe('BidDetailInfo 첨부 목록', () => {
     },
   )
 
-  it('0개면 제목 「첨부 파일」과 「첨부 파일이 없어요」이고 링크가 없다', () => {
+  it('0개면 제목 「첨부 파일」과 「첨부 파일이 없습니다」이고 링크가 없다', () => {
     const wrapper = mountInfo({ attachments: [] })
 
     expect(headings(wrapper)[1]).toBe('첨부 파일')
     expect(wrapper.text()).not.toContain('0개')
-    expect(wrapper.text()).toContain('첨부 파일이 없어요')
+    expect(wrapper.text()).toContain('첨부 파일이 없습니다')
     expect(wrapper.findAll('a')).toHaveLength(0)
   })
 })

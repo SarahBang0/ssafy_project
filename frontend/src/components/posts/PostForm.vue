@@ -8,8 +8,12 @@
 //    서버 400이 맞는 칸의 문구면 그 칸 아래에, 맞는 칸이 없는 400은 폼 위에 서버 문구 그대로, 그 밖(5xx·네트워크)은 「잠시 후 다시 시도해 주세요」를 보인다.
 //  - emit `submit`({ category, title, content }): 검사를 통과했을 때만. 제목은 입력 그대로다.
 //  - emit `cancel`(changed): 「취소」를 눌렀다. changed는 세 칸 중 하나라도 처음 값(initial)과 다른지 (글쓰기는 빈 값과 다른 것, 공백만 쳐도 채운 것).
+// FR-BOARD-03.4: 제목과 내용 사이에 「관련 공고」 줄(PostBidPicker). initial.bid(글의 bid, 없으면 null)로 채우고,
+//   submit에는 늘 bidNo(고른 공고번호, 없으면 null)를 담는다. 「관련 공고」를 바꿔도 changed다.
+//   부모의 error가 404 BID_NOT_FOUND면 입력을 남기고 관련 공고 줄 아래에 BID_NOT_FOUND_MESSAGE를 보인다 (공고를 다시 고르면 사라진다).
 import { nextTick, reactive, ref, watch } from 'vue'
 
+import PostBidPicker from '@/components/posts/PostBidPicker.vue'
 import { POST_CATEGORIES } from '@/utils/postCategories'
 import {
   CONTENT_MAX_LENGTH,
@@ -20,8 +24,13 @@ import {
   validatePost,
 } from '@/utils/postForm'
 
+const BID_NOT_FOUND_MESSAGE = '공고를 찾을 수 없습니다. 다시 선택해 주십시오'
+
 const props = defineProps({
-  initial: { type: Object, default: () => ({ category: null, title: '', content: '' }) },
+  initial: {
+    type: Object,
+    default: () => ({ category: null, title: '', content: '', bid: null }),
+  },
   submitLabel: { type: String, default: '등록' },
   submitting: { type: Boolean, default: false },
   error: { type: Object, default: null },
@@ -33,6 +42,9 @@ const values = reactive({
   title: props.initial.title,
   content: props.initial.content,
 })
+const bid = ref(props.initial.bid?.bidNoticeNo ? props.initial.bid : null)
+const bidError = ref('')
+const bidPicker = ref(null)
 const errors = reactive({ category: '', title: '', content: '' })
 const formError = ref('')
 const inputs = { category: ref(null), title: ref(null), content: ref(null) }
@@ -57,14 +69,26 @@ function onSubmit() {
     focusField(first)
     return
   }
-  emit('submit', { category: values.category, title: values.title, content: values.content })
+  bidError.value = ''
+  emit('submit', {
+    category: values.category,
+    title: values.title,
+    content: values.content,
+    bidNo: bid.value?.bidNoticeNo ?? null,
+  })
+}
+
+function onBidChange(next) {
+  bid.value = next
+  bidError.value = ''
 }
 
 function onCancel() {
   const changed =
     values.category !== props.initial.category ||
     values.title !== props.initial.title ||
-    values.content !== props.initial.content
+    values.content !== props.initial.content ||
+    (bid.value?.bidNoticeNo ?? null) !== (props.initial.bid?.bidNoticeNo ?? null)
   emit('cancel', changed)
 }
 
@@ -72,6 +96,11 @@ watch(
   () => props.error,
   (error) => {
     if (!error) return
+    if (error.status === 404 && error.code === 'BID_NOT_FOUND') {
+      bidError.value = BID_NOT_FOUND_MESSAGE
+      nextTick(() => bidPicker.value?.focus())
+      return
+    }
     const hit = fieldErrorFromServer(error)
     if (hit) {
       errors[hit.field] = hit.text
@@ -89,7 +118,7 @@ watch(
 
     <div class="post-form__table">
       <div class="post-form__row">
-        <label for="post-category" class="post-form__name bg-grey-lighten-5">* 분류</label>
+        <label for="post-category" class="post-form__name">* 분류</label>
         <div class="post-form__field">
           <v-select
             id="post-category"
@@ -98,7 +127,7 @@ watch(
             :items="POST_CATEGORIES"
             item-title="label"
             item-value="value"
-            placeholder="분류를 골라 주세요"
+            placeholder="분류를 선택해 주십시오"
             persistent-placeholder
             variant="outlined"
             density="comfortable"
@@ -120,13 +149,13 @@ watch(
       </div>
 
       <div class="post-form__row">
-        <label for="post-title" class="post-form__name bg-grey-lighten-5">* 제목</label>
+        <label for="post-title" class="post-form__name">* 제목</label>
         <div class="post-form__field">
           <v-text-field
             id="post-title"
             :ref="inputs.title"
             :model-value="values.title"
-            placeholder="제목을 입력해 주세요"
+            placeholder="제목을 입력해 주십시오"
             variant="outlined"
             density="comfortable"
             hide-details
@@ -141,14 +170,31 @@ watch(
         </div>
       </div>
 
+      <!-- FR-BOARD-03.4 (시안 377:7243): 제목과 내용 사이 「관련 공고」 줄 -->
+      <div class="post-form__row" data-testid="post-bid-row">
+        <!-- FR-BOARD-03.6: 고른 뒤에는 검색 칸이 없어 for를 떼고, 고른 공고 묶음이 이 이름표를 aria-labelledby로 가리킨다 -->
+        <label id="post-bid-label" :for="bid ? undefined : 'post-bid'" class="post-form__name"
+          >관련 공고</label
+        >
+        <div class="post-form__field">
+          <PostBidPicker
+            ref="bidPicker"
+            :model-value="bid"
+            labelledby="post-bid-label"
+            :error="bidError"
+            @update:model-value="onBidChange"
+          />
+        </div>
+      </div>
+
       <div class="post-form__row">
-        <label for="post-content" class="post-form__name bg-grey-lighten-5">* 내용</label>
+        <label for="post-content" class="post-form__name">* 내용</label>
         <div class="post-form__field">
           <v-textarea
             id="post-content"
             :ref="inputs.content"
             :model-value="values.content"
-            placeholder="내용을 입력해 주세요"
+            placeholder="내용을 입력해 주십시오"
             variant="outlined"
             rows="10"
             no-resize
@@ -166,7 +212,7 @@ watch(
             {{ errors.content }}
           </p>
           <div class="d-flex justify-space-between ga-2 text-caption text-grey-darken-1 mt-1">
-            <span>글에는 회사명이 함께 보여요.</span>
+            <span>글에는 회사명이 함께 보입니다</span>
             <span data-testid="post-content-count">
               <span :class="contentLength() > CONTENT_MAX_LENGTH ? 'text-error' : ''">{{
                 contentLength().toLocaleString('en-US')
@@ -183,6 +229,7 @@ watch(
         type="button"
         variant="outlined"
         color="grey-darken-4"
+        class="post-form__button"
         :disabled="submitting"
         @click="onCancel"
         >취소</v-btn
@@ -191,6 +238,7 @@ watch(
         type="submit"
         variant="flat"
         color="grey-darken-4"
+        class="post-form__button"
         :loading="submitting"
         :disabled="submitting"
       >
@@ -202,24 +250,33 @@ watch(
 
 <style scoped>
 .post-form__table {
-  border-top: 2px solid #212121;
-  border-bottom: 1px solid #eeeeee;
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--line);
 }
 
 .post-form__row {
   display: grid;
   grid-template-columns: 140px minmax(0, 1fr);
-  border-bottom: 1px solid #eeeeee;
+  border-bottom: 1px solid var(--line);
 }
 
 .post-form__row:last-child {
   border-bottom: 0;
 }
 
+/* 디자인 시안 v2 D3 (FR-BOARD-02.7): 이름 칸은 회색(--bg) 바탕, 버튼은 넓게 */
 .post-form__name {
   padding: 20px 16px;
-  font-size: 0.875rem;
+  font-size: var(--fs-small);
   font-weight: 700;
+  color: var(--ink);
+  background: var(--bg);
+}
+
+.post-form__button {
+  min-width: 90px !important;
+  height: var(--ctl-h) !important;
+  font-size: var(--fs-body);
 }
 
 .post-form__field {
@@ -228,7 +285,7 @@ watch(
 }
 
 .post-form__category {
-  max-width: 220px;
+  max-width: 240px;
 }
 
 /* 360px(xs)에서는 이름 칸이 입력 위로 쌓인다 */

@@ -28,18 +28,18 @@ const props = defineProps({
 // 조사(가·이, 는·은)가 달라 낱말만 바꿔 끼우지 않고 문구를 통째로 둔다.
 const TEXTS = {
   bid: {
-    noConditions: '조건을 저장하면 맞춤 공고가 보여요',
-    noMatch: '조건에 맞는 공고가 없어요',
-    widen: '관심 키워드나 분류를 넓혀 보세요',
-    budget: '예산을 넣으면 금액이 공개되지 않은 공고는 나오지 않아요',
-    unknown: '표시할 공고가 없어요',
+    noConditions: '조건을 저장하면 맞춤 공고가 보입니다',
+    noMatch: '조건에 맞는 공고가 없습니다',
+    widen: '관심 키워드나 분류를 넓혀 보십시오',
+    budget: '예산을 넣으면 금액이 공개되지 않은 공고는 나오지 않습니다',
+    unknown: '표시할 공고가 없습니다',
   },
   preSpec: {
-    noConditions: '조건을 저장하면 맞춤 사전규격이 보여요',
-    noMatch: '조건에 맞는 사전규격이 없어요',
-    widen: '관심 키워드를 넓혀 보세요',
-    budget: '예산을 넣으면 금액이 공개되지 않은 사전규격은 나오지 않아요',
-    unknown: '표시할 사전규격이 없어요',
+    noConditions: '조건을 저장하면 맞춤 사전규격이 보입니다',
+    noMatch: '조건에 맞는 사전규격이 없습니다',
+    widen: '관심 키워드를 넓혀 보십시오',
+    budget: '예산을 넣으면 금액이 공개되지 않은 사전규격은 나오지 않습니다',
+    unknown: '표시할 사전규격이 없습니다',
   },
 }
 const text = computed(() => TEXTS[props.kind])
@@ -89,7 +89,7 @@ onMounted(async () => {
 <template>
   <div class="recommended-empty-notice text-center py-8">
     <div v-if="state === 'checking'" role="status">
-      <p class="text-body-1 text-medium-emphasis">확인하는 중이에요</p>
+      <p class="text-body-1 text-medium-emphasis">확인하는 중입니다</p>
     </div>
 
     <template v-else-if="state === 'no-match'">

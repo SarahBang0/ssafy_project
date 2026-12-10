@@ -30,9 +30,9 @@ function dragStart(event, card) {
     v-if="cards.length === 0 && stage === 'RESULT'"
     class="board-result-empty border rounded-lg pa-3 text-body-2 text-medium-emphasis"
   >
-    옮겨 두기만 해요. 낙찰·유찰 같은 결과 입력은 아직 없어요
+    옮겨 두기만 합니다. 낙찰·유찰 같은 결과 입력은 아직 없습니다
   </div>
-  <p v-else-if="cards.length === 0" class="text-body-2 text-medium-emphasis">카드가 없어요</p>
+  <p v-else-if="cards.length === 0" class="text-body-2 text-medium-emphasis">카드가 없습니다</p>
   <div v-else class="d-flex flex-column ga-3">
     <div
       v-for="card in cards"

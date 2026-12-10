@@ -1,3 +1,5 @@
+// FR-USER-03.16 (디자인 시안 v2): 우리 회사 · 마이페이지 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
+// FR-USER-03.15(12/08): 회사 프로필 · 맞춤 조건 입력 화면 문구를 하십시오체로 바꿔(「~어요」→「~습니다」) 기대 글자만 고쳤다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -97,16 +99,16 @@ describe('ConditionsBar (FR-MATCH-01.23)', () => {
     expect(box().attributes('id')).toBe(controls)
   })
 
-  it('[2] 빈 조건이면 「아직 맞춤 조건이 없어요」와 「조건 정하기」이고, 제외 키워드만 있으면 빈 조건이 아니다', () => {
+  it('[2] 빈 조건이면 「아직 맞춤 조건이 없습니다」와 「조건 정하기」이고, 제외 키워드만 있으면 빈 조건이 아니다', () => {
     mountBar({ conditions: EMPTY })
 
-    expect(wrapper.text()).toContain('아직 맞춤 조건이 없어요')
+    expect(wrapper.text()).toContain('아직 맞춤 조건이 없습니다')
     expect(toggle().text()).toBe('조건 정하기')
     expect(wrapper.findComponent(ConditionBadges).exists()).toBe(false)
 
     wrapper.unmount()
     mountBar({ conditions: { ...EMPTY, excludeKeywords: ['공사'] } })
-    expect(wrapper.text()).not.toContain('아직 맞춤 조건이 없어요')
+    expect(wrapper.text()).not.toContain('아직 맞춤 조건이 없습니다')
     expect(toggle().text()).toBe('조건 바꾸기')
     expect(wrapper.findComponent(ConditionBadges).exists()).toBe(true)
   })
@@ -114,11 +116,11 @@ describe('ConditionsBar (FR-MATCH-01.23)', () => {
   it('[3] loading은 role="status" 안내만(버튼 없음), error는 RetryNotice이고 다시 시도는 retry를 올리며 retrying이면 막힌다', async () => {
     mountBar({ status: 'loading', conditions: null })
     const status = wrapper.find('[role="status"]')
-    expect(status.text()).toContain('맞춤 조건을 불러오는 중이에요')
+    expect(status.text()).toContain('맞춤 조건을 불러오는 중입니다')
     expect(toggle().exists()).toBe(false)
 
     await wrapper.setProps({ status: 'error' })
-    expect(wrapper.text()).toContain('맞춤 조건을 불러오지 못했어요')
+    expect(wrapper.text()).toContain('맞춤 조건을 불러오지 못했습니다')
     expect(toggle().exists()).toBe(false)
     await buttonByText('다시 시도').trigger('click')
     expect(wrapper.emitted('retry')).toHaveLength(1)
@@ -129,14 +131,14 @@ describe('ConditionsBar (FR-MATCH-01.23)', () => {
   })
 
   it.each([['MEMBER'], [null]])(
-    '[4] 대표가 아니면(role=%s) 버튼 대신 「조건은 대표만 바꿀 수 있어요」 글자이고 배지는 보인다',
+    '[4] 대표가 아니면(role=%s) 버튼 대신 「조건은 대표만 바꿀 수 있습니다」 글자이고 배지는 보인다',
     (role) => {
       login(role)
       mountBar()
 
       expect(toggle().exists()).toBe(false)
       expect(wrapper.findAll('button').map((b) => b.text())).not.toContain('조건 바꾸기')
-      expect(wrapper.text()).toContain('조건은 대표만 바꿀 수 있어요')
+      expect(wrapper.text()).toContain('조건은 대표만 바꿀 수 있습니다')
       expect(wrapper.findComponent(ConditionBadges).exists()).toBe(true)
     },
   )
@@ -150,7 +152,7 @@ describe('ConditionsBar (FR-MATCH-01.23)', () => {
     const title = wrapper.find(`#${box().attributes('aria-labelledby')}`)
     expect(title.text()).toBe('맞춤 조건 바꾸기')
     expect(box().text()).toContain(
-      '저장하면 아래 목록이 바로 바뀌어요. 회사 조건은 대표만 바꿀 수 있어요.',
+      '저장하면 아래 목록이 바로 바뀝니다. 회사 조건은 대표만 바꿀 수 있습니다',
     )
     expect(box().find('[aria-label="닫기"]').exists()).toBe(true)
     expect(box().text()).toContain('챗봇')
@@ -173,14 +175,14 @@ describe('ConditionsBar (FR-MATCH-01.23)', () => {
 
     await openBox()
     expect(getCategories).toHaveBeenCalledTimes(1)
-    expect(box().text()).toContain('분류를 불러오지 못했어요')
+    expect(box().text()).toContain('분류를 불러오지 못했습니다')
     expect(includeInput().exists()).toBe(true)
 
     // 실패 상태에서 닫았다 열면 다시 부른다 (이번엔 성공)
     await toggle().trigger('click')
     await openBox()
     expect(getCategories).toHaveBeenCalledTimes(2)
-    expect(box().text()).not.toContain('분류를 불러오지 못했어요')
+    expect(box().text()).not.toContain('분류를 불러오지 못했습니다')
 
     // 성공한 뒤에는 다시 열어도 부르지 않는다
     await toggle().trigger('click')
@@ -283,7 +285,7 @@ describe('ConditionsBar (FR-MATCH-01.23)', () => {
     expect(wrapper.emitted('saved')).toHaveLength(1)
   })
 
-  it('[9] 저장에 성공하면 박스가 닫히고 saved(6키)가 1번, 「조건을 저장했어요」가 보이고 포커스는 버튼이며, 다시 열면 안내가 사라진다', async () => {
+  it('[9] 저장에 성공하면 박스가 닫히고 saved(6키)가 1번, 「조건을 저장했습니다」가 보이고 포커스는 버튼이며, 다시 열면 안내가 사라진다', async () => {
     mountBar()
     await openBox()
 
@@ -295,7 +297,7 @@ describe('ConditionsBar (FR-MATCH-01.23)', () => {
     expect(wrapper.emitted('saved')[0][0]).toEqual(SAVED)
     expect(Object.keys(wrapper.emitted('saved')[0][0]).sort()).toEqual(Object.keys(EMPTY).sort())
     const notice = wrapper.find('[data-testid="conditions-saved"]')
-    expect(notice.text()).toBe('조건을 저장했어요')
+    expect(notice.text()).toBe('조건을 저장했습니다')
     expect(notice.element.closest('[role="status"]')).not.toBeNull()
     expect(document.activeElement).toBe(toggle().element)
 
@@ -317,7 +319,7 @@ describe('ConditionsBar (FR-MATCH-01.23)', () => {
     expect(document.activeElement).toBe(toggle().element)
   })
 
-  it('[10] 저장이 403이면 박스가 열린 채 「대표만 수정할 수 있어요」가 보이고 saved는 없다', async () => {
+  it('[10] 저장이 403이면 박스가 열린 채 「대표만 수정할 수 있습니다」가 보이고 saved는 없다', async () => {
     vi.mocked(saveConditions).mockRejectedValue(
       new ApiError({ code: 'FORBIDDEN', status: 403, message: '서버문구' }),
     )
@@ -328,7 +330,7 @@ describe('ConditionsBar (FR-MATCH-01.23)', () => {
     await flushPromises()
 
     expect(box().exists()).toBe(true)
-    expect(box().find('[role="alert"]').text()).toBe('대표만 수정할 수 있어요')
+    expect(box().find('[role="alert"]').text()).toBe('대표만 수정할 수 있습니다')
     expect(wrapper.emitted('saved')).toBeUndefined()
     expect(wrapper.find('[data-testid="conditions-saved"]').exists()).toBe(false)
   })
@@ -357,5 +359,51 @@ describe('ConditionsBar (FR-MATCH-01.23)', () => {
     const [a, b] = both.findAll('[data-testid="conditions-toggle"]')
     expect(a.attributes('aria-controls')).not.toBe(b.attributes('aria-controls'))
     both.unmount()
+  })
+})
+
+// FR-MYPAGE-01.12 (디자이너 검수): 입찰 현황은 boxed — 옅은 미색 상자 하나에 「이름 | 배지들」 줄, 버튼은 보조 버튼
+describe('ConditionsBar boxed (FR-MYPAGE-01.12)', () => {
+  beforeEach(() => login('OWNER'))
+  afterEach(() => {
+    wrapper?.unmount()
+    document.body.innerHTML = ''
+  })
+
+  it('boxed면 상자 모양이고 묶음마다 이름 칸이 배지 묶음보다 앞에 하나씩 있다', () => {
+    mountBar({ boxed: true, conditions: { ...SAVED, negotiationOnly: true } })
+
+    expect(wrapper.find('.conditions-bar--boxed').exists()).toBe(true)
+    expect(wrapper.find('.condition-badges--rows').exists()).toBe(true)
+    for (const group of wrapper.findAll('[data-testid^="condition-group-"]')) {
+      const children = [...group.element.children]
+      expect(children).toHaveLength(2)
+      expect(children[0].classList).toContain('condition-badges__name')
+      expect(children[1].classList).toContain('condition-badges__values')
+      // 배지는 모두 이름 칸 뒤 묶음 안에 있다 (이름이 배지 사이에 끼지 않는다)
+      expect(children[1].querySelectorAll('[data-testid="condition-badge"]').length).toBe(
+        group.findAll('[data-testid="condition-badge"]').length,
+      )
+    }
+    // 협상 묶음은 머리글 글자 없이 빈 이름 칸만 둔다
+    const negotiation = wrapper.find('[data-testid="condition-group-negotiation"]')
+    expect(negotiation.find('.condition-badges__name').text()).toBe('')
+    expect(negotiation.find('span.text-caption').exists()).toBe(false)
+  })
+
+  it('boxed여도 「조건 바꾸기」는 보조 버튼이고 눌러 박스를 연다', async () => {
+    mountBar({ boxed: true })
+
+    expect(toggle().classes()).toContain('ui-btn--line')
+    await openBox()
+    expect(box().exists()).toBe(true)
+    expect(toggle().attributes('aria-expanded')).toBe('true')
+  })
+
+  it('boxed가 아니면(맞춤 공고) 상자 · 줄 모양이 없다', () => {
+    mountBar()
+
+    expect(wrapper.find('.conditions-bar--boxed').exists()).toBe(false)
+    expect(wrapper.find('.condition-badges--rows').exists()).toBe(false)
   })
 })

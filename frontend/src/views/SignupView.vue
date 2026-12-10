@@ -3,12 +3,16 @@ import { computed, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { checkEmail, signup } from '@/api/auth'
+import AuthMochi from '@/components/auth/AuthMochi.vue'
+import GoogleLoginButton from '@/components/auth/GoogleLoginButton.vue'
 import { useAuthStore } from '@/stores/auth'
 import {
   COMPANY_NAME_MESSAGE,
   EMAIL_MESSAGE,
   NAME_MESSAGE,
   PASSWORD_MESSAGE,
+  SERVER_EMAIL_MESSAGE,
+  SERVER_PASSWORD_MESSAGE,
   validateSignupCompanyName,
   validateSignupEmail,
   validateSignupName,
@@ -19,20 +23,26 @@ import {
 // 가입 화면 (FR-USER-01.6: 칸 5개·사전 검사, 01.7: 이메일 중복 확인, 01.8: 가입 제출, 01.9: 라우트·제목·로그인 링크)
 // 비밀번호 규칙 안내는 오류 문구와 같은 문장이다 (정한 것 23번)
 const PASSWORD_HINT = PASSWORD_MESSAGE
-const EMAIL_AVAILABLE = '사용할 수 있는 이메일이에요'
-const EMAIL_TAKEN = '이미 가입된 이메일이에요'
-const EMAIL_UNCHECKED = '이메일 중복 확인을 해 주세요'
-const TRY_LATER = '잠시 후 다시 시도해 주세요'
-const FORM_INVALID = '입력한 내용을 다시 확인해 주세요'
+const EMAIL_AVAILABLE = '사용할 수 있는 이메일입니다'
+const EMAIL_TAKEN = '이미 가입된 이메일입니다'
+const EMAIL_UNCHECKED = '이메일 중복 확인을 해 주십시오'
+const TRY_LATER = '잠시 후 다시 시도해 주십시오'
+const FORM_INVALID = '입력한 내용을 다시 확인해 주십시오'
 // 가입 뒤에는 회사 프로필로 보낸다. from=signup이면 저장한 뒤 내 조건으로 간다 (USER-01 정한 것 14번, USER-03 프론트 정한 것 33번)
 const SUCCESS_PATH = '/company?from=signup'
 
-// 서버 400 message가 01.1 문구와 글자까지 같으면 그 칸 문구로 본다 (정한 것 18번)
+// 서버 400 message가 01.1 문구와 글자까지 같으면 그 칸 문구로 본다 (정한 것 18번).
+// FR-MYPAGE-01.17: 이메일 · 비밀번호는 화면 글(하십시오체)과 서버 원문이 달라 서버 원문으로 비교하고, 칸에는 화면 글을 보인다
 const SERVER_FIELD_BY_MESSAGE = {
-  [EMAIL_MESSAGE]: 'email',
-  [PASSWORD_MESSAGE]: 'password',
+  [SERVER_EMAIL_MESSAGE]: 'email',
+  [SERVER_PASSWORD_MESSAGE]: 'password',
   [NAME_MESSAGE]: 'name',
   [COMPANY_NAME_MESSAGE]: 'companyName',
+}
+const FIELD_MESSAGE = {
+  password: PASSWORD_MESSAGE,
+  name: NAME_MESSAGE,
+  companyName: COMPANY_NAME_MESSAGE,
 }
 
 // 화면 순서. 첫 오류 칸 포커스도 이 순서다
@@ -149,7 +159,7 @@ function showFailure(error) {
     emailError.value = { kind: 'format', text: EMAIL_MESSAGE }
     inputs.email.value?.focus()
   } else if (field) {
-    errors[field] = error.message
+    errors[field] = FIELD_MESSAGE[field]
     inputs[field].value?.focus()
   } else if (error?.status === 409 && error?.code === 'EMAIL_ALREADY_EXISTS') {
     emailCheck.status = 'taken'
@@ -202,12 +212,10 @@ async function onSubmit() {
 </script>
 
 <template>
-  <v-container class="py-8 py-md-16">
-    <v-card max-width="420" class="mx-auto pa-6" variant="outlined">
-      <h1 class="text-h5 font-weight-bold mb-2">회원가입</h1>
-      <p class="text-body-2 text-medium-emphasis mb-4">
-        새 회사로 가입해요. 가입하면 그 회사의 대표가 돼요.
-      </p>
+  <div class="ui-auth ui-auth--glow">
+    <v-card max-width="500" variant="flat" class="ui-auth__card">
+      <h1 class="ui-auth__title mb-2">회원가입</h1>
+      <p class="text-body-2 text-medium-emphasis mb-4">새 회사를 등록하고 대표로 가입합니다</p>
 
       <form novalidate @submit.prevent="onSubmit">
         <div class="mb-3">
@@ -234,7 +242,6 @@ async function onSubmit() {
             <v-btn
               type="button"
               variant="outlined"
-              rounded="pill"
               color="grey-darken-4"
               height="48"
               class="flex-shrink-0 text-no-wrap"
@@ -369,8 +376,7 @@ async function onSubmit() {
         <v-btn
           type="submit"
           block
-          rounded="pill"
-          size="large"
+          class="ui-auth__submit"
           color="grey-darken-4"
           :loading="submitting"
           :disabled="checking || submitting"
@@ -379,10 +385,14 @@ async function onSubmit() {
         </v-btn>
       </form>
 
+      <!-- FR-USER-10.7: 구글로 가입. 처음 온 사람은 돌아오는 화면에서 이름 · 회사명을 받는다 -->
+      <GoogleLoginButton :redirect="redirect" />
+
       <p class="text-body-2 text-medium-emphasis text-center mt-4 mb-0">
-        이미 계정이 있나요?
+        이미 계정이 있으십니까?
         <router-link :to="loginTo" class="font-weight-bold text-high-emphasis">로그인</router-link>
       </p>
     </v-card>
-  </v-container>
+    <AuthMochi />
+  </div>
 </template>

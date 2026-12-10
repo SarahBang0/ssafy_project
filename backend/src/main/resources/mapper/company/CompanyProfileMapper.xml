@@ -3,14 +3,17 @@
 <mapper namespace="com.ssafy.bidalarm.company.mapper.CompanyProfileMapper">
 
   <select id="findProfile" resultType="com.ssafy.bidalarm.company.dto.CompanyProfileRow">
-    SELECT id, name, business_no, region, industry
+    SELECT id, name, business_no, region, industry, scale, direct_production AS directProduction,
+           direct_production_items AS directProductionItems
     FROM company
     WHERE id = #{companyId}
   </select>
 
   <update id="updateProfile">
     UPDATE company
-    SET name = #{name}, business_no = #{businessNo}, region = #{region}, industry = #{industry}
+    SET name = #{name}, business_no = #{businessNo}, region = #{region}, industry = #{industry},
+        scale = #{scale}, direct_production = #{directProduction},
+        direct_production_items = #{directProductionItems}
     WHERE id = #{companyId}
   </update>
 

@@ -1,3 +1,4 @@
+// FR-USER-02.11 (디자인 시안 v2): 빈 · 오류 안내 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { RouterView } from 'vue-router'
@@ -7,11 +8,12 @@ import { refresh } from '@/api/auth'
 import { getRecommendedBids, getRecommendedPreSpecs } from '@/api/recommended'
 import BidCardSkeleton from '@/components/BidCardSkeleton.vue'
 import router from '@/router'
+import { SECTION_COLLECTED_KEY } from '@/utils/sectionShell'
 
 // FR-MATCH-01.14 맞춤 공고 탭 (체크리스트 1~11, 12는 사람이 본다)
 // 실제 라우터(@/router)로 /recommended…를 열고, getRecommendedBids는 호출마다 테스트가 쥔 deferred를 돌려주는 목이다.
 vi.mock('@/api/auth')
-// 빈 목록 안내(FR-MATCH-01.15)가 부르는 내 조건 API. 값을 정하지 않아 [10]은 「표시할 공고가 없어요」 쪽이다
+// 빈 목록 안내(FR-MATCH-01.15)가 부르는 내 조건 API. 값을 정하지 않아 [10]은 「표시할 공고가 없습니다」 쪽이다
 vi.mock('@/api/companies')
 vi.mock('@/api/recommended')
 
@@ -65,6 +67,7 @@ function body(overrides = {}) {
 }
 
 let requests
+let reportedCollectedAt = []
 let wrapper
 
 const calls = () => vi.mocked(getRecommendedBids).mock.calls.map(([params]) => params)
@@ -73,7 +76,14 @@ const url = () => router.currentRoute.value.fullPath
 async function mountAt(path) {
   await router.push('/')
   await router.push(path)
-  wrapper = mount(RouterView, { attachTo: document.body, global: { plugins: [router] } })
+  reportedCollectedAt = []
+  wrapper = mount(RouterView, {
+    attachTo: document.body,
+    global: {
+      plugins: [router],
+      provide: { [SECTION_COLLECTED_KEY]: (value) => reportedCollectedAt.push(value) },
+    },
+  })
   await flushPromises()
 }
 
@@ -95,8 +105,17 @@ async function settleAt(path) {
   await flushPromises()
 }
 
-const sortTabs = () => wrapper.findAll('[aria-label="정렬"] [role="tab"]')
-const sortTab = (label) => sortTabs().find((t) => t.text() === label)
+// FR-MATCH-01.26(12/08)에서 고친 것 (구조 · 문구만, 부른 값 · 주소 기대값은 그대로):
+// 정렬 탭 → 고르기(select), 카드 → 줄(.bid-row, 「n개 일치」는 줄 왼쪽 글자), 로딩 · 쪽 초과 문구 하십시오체, 스켈레톤 감싸개 선택자.
+const sortSelect = () => wrapper.find('.ui-sort select')
+const SORT_VALUE = { 점수순: 'score', 마감순: 'closeAt', 금액순: 'price' }
+// 옛 탭처럼 선택 상태를 [점수순, 마감순, 금액순] 순서의 'true'/'false'로 돌려준다
+const sortTabs = () =>
+  [...sortSelect().element.options].map((o) => ({
+    attributes: () => String(o.selected),
+  }))
+// 옛 「탭 누르기」 = 그 정렬 고르기
+const sortTab = (label) => ({ trigger: () => sortSelect().setValue(SORT_VALUE[label]) })
 const pageButton = (n) =>
   wrapper.findAll('.v-pagination button').find((b) => b.text() === String(n))
 const hasPagination = () => wrapper.find('.v-pagination').exists()
@@ -128,12 +147,13 @@ afterEach(async () => {
   await router.replace('/')
 })
 
+// FR-BID-02.25: 목록 한 쪽 8개로 고정해 요청에 size=8이 붙는다 (12/09 예진 지시 13-2)
 describe('RecommendedBidsTab (FR-MATCH-01.14)', () => {
   describe('불러오기', () => {
     it('[1] ?sort=latest&page=abc는 { sort: score, page: 1 }로 한 번 부르고 주소는 그대로다', async () => {
       await mountAt('/recommended?sort=latest&page=abc')
 
-      expect(calls()).toEqual([{ sort: 'score', page: 1 }])
+      expect(calls()).toEqual([{ sort: 'score', page: 1, size: 8 }])
       expect(url()).toBe('/recommended?sort=latest&page=abc')
     })
 
@@ -142,17 +162,17 @@ describe('RecommendedBidsTab (FR-MATCH-01.14)', () => {
       await router.push('/recommended?sort=price&page=3')
       await flushPromises()
       expect(calls()).toEqual([
-        { sort: 'score', page: 1 },
-        { sort: 'price', page: 3 },
+        { sort: 'score', page: 1, size: 8 },
+        { sort: 'price', page: 3, size: 8 },
       ])
 
       router.back()
       await settleAt('/recommended')
 
       expect(calls()).toEqual([
-        { sort: 'score', page: 1 },
-        { sort: 'price', page: 3 },
-        { sort: 'score', page: 1 },
+        { sort: 'score', page: 1, size: 8 },
+        { sort: 'price', page: 3, size: 8 },
+        { sort: 'score', page: 1, size: 8 },
       ])
     })
 
@@ -166,7 +186,7 @@ describe('RecommendedBidsTab (FR-MATCH-01.14)', () => {
       await router.push(path)
       await settleAt(path)
 
-      expect(calls()).toEqual([{ sort: 'price', page: 1 }])
+      expect(calls()).toEqual([{ sort: 'price', page: 1, size: 8 }])
     })
   })
 
@@ -174,7 +194,7 @@ describe('RecommendedBidsTab (FR-MATCH-01.14)', () => {
     it('[2] 응답 전에는 role=status 문구와 스켈레톤 4개(aria-hidden)가 있고 건수·알약은 없다', async () => {
       await mountAt('/recommended')
 
-      expect(tabArea().find('[role="status"]').text()).toBe('공고를 불러오는 중이에요')
+      expect(tabArea().find('[role="status"]').text()).toBe('공고를 불러오는 중입니다')
       const skeletons = wrapper.findAllComponents(BidCardSkeleton)
       expect(skeletons).toHaveLength(4)
       expect(wrapper.find('.v-row').attributes('aria-hidden')).toBe('true')
@@ -195,18 +215,18 @@ describe('RecommendedBidsTab (FR-MATCH-01.14)', () => {
     it('[3] 실패하면 RetryNotice가 보이고, 다시 시도는 응답이 올 때까지 막혔다가 성공하면 카드가 보인다', async () => {
       await mountAt('/recommended')
       await fail(0, new ApiError({ code: 'INTERNAL', message: 'x', status: 500 }))
-      expect(wrapper.text()).toContain('공고를 불러오지 못했어요')
+      expect(wrapper.text()).toContain('공고를 불러오지 못했습니다')
 
       await buttonByText('다시 시도').trigger('click')
       await flushPromises()
 
       expect(requests).toHaveLength(2)
-      expect(wrapper.text()).toContain('공고를 불러오지 못했어요')
+      expect(wrapper.text()).toContain('공고를 불러오지 못했습니다')
       expect(buttonByText('다시 시도').attributes('disabled')).toBeDefined()
 
       await answer(1)
 
-      expect(wrapper.text()).not.toContain('공고를 불러오지 못했어요')
+      expect(wrapper.text()).not.toContain('공고를 불러오지 못했습니다')
       expect(cardTitles()).toEqual(['공고 1', '공고 2', '공고 3'])
     })
 
@@ -216,18 +236,20 @@ describe('RecommendedBidsTab (FR-MATCH-01.14)', () => {
       await buttonByText('다시 시도').trigger('click')
       await fail(1, new ApiError({ code: 'INTERNAL', message: 'x', status: 500 }))
 
-      expect(wrapper.text()).toContain('공고를 불러오지 못했어요')
+      expect(wrapper.text()).toContain('공고를 불러오지 못했습니다')
       expect(buttonByText('다시 시도').attributes('disabled')).toBeUndefined()
     })
   })
 
   describe('건수·기준 시각·제목', () => {
-    it('[4] 성공하면 「3건」과 「12월 3일 10:00 기준」 알약이 보인다', async () => {
+    // FR-MYPAGE-01.11 (디자이너 검수 12/08): 제목 옆 기준 시각 알약을 없애고 LNB 상자(SectionShell)로 넘긴다
+    it('[4] 성공하면 「3건」이 보이고 응답 기준 시각을 묶음 틀로 넘기며 알약은 없다', async () => {
       await mountAt('/recommended')
       await answer(0)
 
       expect(wrapper.text()).toContain('3건')
-      expect(pill().text()).toBe('12월 3일 10:00 기준')
+      expect(reportedCollectedAt.at(-1)).toBe(COLLECTED_AT)
+      expect(pill()).toBeUndefined()
     })
 
     it('[4] 건수는 천 단위 쉼표다', async () => {
@@ -284,7 +306,7 @@ describe('RecommendedBidsTab (FR-MATCH-01.14)', () => {
       await sortTab('마감순').trigger('click')
 
       await settleAt('/recommended?sort=closeAt')
-      expect(calls().at(-1)).toEqual({ sort: 'closeAt', page: 1 })
+      expect(calls().at(-1)).toEqual({ sort: 'closeAt', page: 1, size: 8 })
     })
 
     it('[5] 「점수순」을 누르면 쿼리 없는 /recommended로 간다', async () => {
@@ -294,7 +316,7 @@ describe('RecommendedBidsTab (FR-MATCH-01.14)', () => {
       await sortTab('점수순').trigger('click')
 
       await settleAt('/recommended')
-      expect(calls().at(-1)).toEqual({ sort: 'score', page: 1 })
+      expect(calls().at(-1)).toEqual({ sort: 'score', page: 1, size: 8 })
     })
 
     it('[5] 지금 정렬을 누르면 이동도 다시 부르기도 없다', async () => {
@@ -320,12 +342,10 @@ describe('RecommendedBidsTab (FR-MATCH-01.14)', () => {
       )
 
       expect(cardTitles()).toEqual(['공고 2', '공고 1', '공고 3'])
-      const matchChips = wrapper.findAll('.v-card').map((card) =>
-        card
-          .findAll('.v-chip')
-          .find((c) => c.text().endsWith('개 일치'))
-          ?.text(),
-      )
+      const matchChips = wrapper.findAll('.bid-row').map((row) => {
+        const score = row.find('.bid-row__score')
+        return score.exists() ? score.text().replace(/\s+/g, ' ') : undefined
+      })
       expect(matchChips).toEqual(['2개 일치', undefined, '1개 일치'])
     })
   })
@@ -339,7 +359,7 @@ describe('RecommendedBidsTab (FR-MATCH-01.14)', () => {
       await pageButton(2).trigger('click')
 
       await settleAt('/recommended?sort=price&page=2')
-      expect(calls().at(-1)).toEqual({ sort: 'price', page: 2 })
+      expect(calls().at(-1)).toEqual({ sort: 'price', page: 2, size: 8 })
     })
 
     it('[8] 총 쪽수가 1이면 쪽 줄이 없다', async () => {
@@ -353,7 +373,7 @@ describe('RecommendedBidsTab (FR-MATCH-01.14)', () => {
       await mountAt('/recommended?sort=price&page=9')
       await answer(0, body({ items: [], page: 9, totalCount: 5 }))
 
-      expect(wrapper.text()).toContain('이 쪽에는 공고가 없어요')
+      expect(wrapper.text()).toContain('이 쪽에는 공고가 없습니다')
       expect(hasPagination()).toBe(false)
       expect(url()).toBe('/recommended?sort=price&page=9') // 자동 이동 없음
 
@@ -364,12 +384,12 @@ describe('RecommendedBidsTab (FR-MATCH-01.14)', () => {
   })
 
   describe('빈 목록', () => {
-    it('[10] totalCount 0이면 「표시할 공고가 없어요」이고 쪽 줄은 없다', async () => {
+    it('[10] totalCount 0이면 「표시할 공고가 없습니다」이고 쪽 줄은 없다', async () => {
       await mountAt('/recommended')
       await answer(0, body({ items: [], totalCount: 0 }))
 
-      expect(wrapper.text()).toContain('표시할 공고가 없어요')
-      expect(wrapper.text()).not.toContain('이 쪽에는 공고가 없어요')
+      expect(wrapper.text()).toContain('표시할 공고가 없습니다')
+      expect(wrapper.text()).not.toContain('이 쪽에는 공고가 없습니다')
       expect(hasPagination()).toBe(false)
     })
   })

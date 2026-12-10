@@ -1,0 +1,752 @@
+<script setup>
+// FR-BID-06 「우리 회사 자격 검사」 (와이어프레임 B3). 로그인한 회원에게만 검사한다.
+// 종합 판정은 서버 값(지역·면허, 06.4)이고, 표에는 AI가 공고문에서 찾은 항목이 「AI」 표시와 함께 이어진다.
+// AI 설명은 접수(202) 뒤 2초마다 조회한다(utils/aiPolling.js). 설명이 실패하거나 공고서를 못 읽어도(docNotice)
+// 서버 판정 표는 그대로 둔다 (06.10). 판정은 서버 06.4, 설명은 06.7·06.8 실제 API다.
+// FR-BID-06.14: 설명을 기다리는 동안 표 맨 아래 「AI가 공고문을 읽는 중입니다」 줄을 두고 종합 판정은 「확인 중」,
+// 설명이 실패하면 「AI 항목」 줄 하나를 「확인 필요」로 남긴다.
+// FR-PLAN-06.5 (시안 v2 377:4808): 로그인했고 찜했으면 「미충족」 · 「확인 필요」 줄 맨 왼쪽에 체크 칸, 표 아래 오른쪽에
+// 「고른 항목 체크리스트에 담기」 하나 (시안의 줄마다 담기 버튼 대신). 「충족」 줄에는 체크 칸이 없다.
+// AI 항목은 AI 설명(근거)이 화면에 보인 뒤에만 고른다. 담는 글은 PLAN.md FR-PLAN-06 정한 것 6번.
+// 찜하지 않았으면 그 자리에 「찜하면 체크리스트에 담을 수 있습니다」. 담다가 404면 unwatched를 올려 상세가 다시 부른다.
+import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
+import { useRoute } from 'vue-router'
+
+import {
+  getQualification,
+  getQualificationQuestion,
+  requestQualificationExplain,
+} from '@/api/qualification'
+import { addBidChecklist } from '@/api/watches'
+import ChecklistPickButton from '@/components/checklist/ChecklistPickButton.vue'
+import ChecklistPickStatus from '@/components/checklist/ChecklistPickStatus.vue'
+import UiButton from '@/components/ui/UiButton.vue'
+import UiChip from '@/components/ui/UiChip.vue'
+import UiSectionHead from '@/components/ui/UiSectionHead.vue'
+import { useChecklistPick } from '@/composables/useChecklistPick'
+import { useAuthStore } from '@/stores/auth'
+import { pollQuestion } from '@/utils/aiPolling'
+import { PICK_WATCH_NEEDED_MESSAGE } from '@/utils/checklistPick'
+import { formatCollectedAt } from '@/utils/dateText'
+import { qualificationRows, sortRowsByStatus, statusInfo } from '@/utils/qualificationRows'
+
+const props = defineProps({
+  bidNo: { type: String, required: true },
+  // FR-PLAN-06.5 이 공고를 찜했는가 (상세의 하트와 같은 값, 누르면 바로 바뀐다)
+  watched: { type: Boolean, default: false },
+})
+const emit = defineEmits(['unwatched'])
+
+const auth = useAuthStore()
+const route = useRoute()
+
+const result = shallowRef(null)
+const failed = ref(false)
+const explain = shallowRef(null)
+const explainPhase = ref('idle') // 'idle' | 'loading' | 'done' | 'failed' | 'busy'
+let latest = 0
+
+async function load() {
+  const seq = ++latest
+  result.value = null
+  failed.value = false
+  explain.value = null
+  explainPhase.value = 'idle'
+  if (!auth.isLoggedIn) return
+  try {
+    const judged = await getQualification(props.bidNo)
+    if (seq !== latest) return
+    result.value = judged
+  } catch {
+    if (seq === latest) failed.value = true
+    return
+  }
+  loadExplain(seq)
+}
+watch(() => [props.bidNo, auth.isLoggedIn], load, { immediate: true })
+onBeforeUnmount(() => {
+  latest += 1
+})
+
+async function loadExplain(seq = latest) {
+  const isActive = () => seq === latest
+  explain.value = null
+  explainPhase.value = 'loading'
+  try {
+    const accepted = await requestQualificationExplain(props.bidNo)
+    if (!isActive()) return
+    const answer = await pollQuestion(accepted.questionId, {
+      isActive,
+      fetchQuestion: getQualificationQuestion,
+    })
+    if (!answer) return
+    if (answer.status !== 'DONE') throw new Error('failed')
+    explain.value = answer
+    explainPhase.value = 'done'
+  } catch (error) {
+    if (!isActive()) return
+    explainPhase.value = error?.code === 'AI_QUESTION_IN_PROGRESS' ? 'busy' : 'failed'
+  }
+}
+
+// FR-BID-06.14: AI가 실패하면(조회 실패 · 요청 오류 · 다른 AI 질문 진행 중) AI 줄 하나를 「확인 필요」로 둔다.
+// 체크 칸(설명이 보인 뒤에만)과 「프로필 채우기」는 없다
+const AI_FAILED_ROW = {
+  key: 'ai-failed',
+  name: 'AI 항목',
+  requirement: '공고문을 읽지 못했습니다',
+  company: '-',
+  status: 'UNKNOWN',
+  sourceLabel: 'AI',
+  ai: true,
+  aiFailed: true,
+}
+const aiFailed = computed(() => explainPhase.value === 'failed' || explainPhase.value === 'busy')
+// FR-BID-06.14: AI 설명을 기다리는 동안은 표 맨 아래 「읽는 중」 줄을 따로 그리고(개수에 들지 않는다) 종합 판정은 「확인 중」
+const aiPending = computed(() => explainPhase.value === 'loading')
+
+// FR-BID-06.12: 미충족 → 확인 필요 → 충족 순 줄 목록
+const rows = computed(() =>
+  result.value
+    ? sortRowsByStatus([
+        ...qualificationRows(result.value, explain.value),
+        ...(aiFailed.value ? [AI_FAILED_ROW] : []),
+      ])
+    : [],
+)
+
+// 면허 방법마다 칩은 3개까지, 「+N」을 누르면 그 방법의 칩을 모두 보인다
+const CHIP_LIMIT = 3
+const openMethods = ref(new Set())
+const visibleChips = (names, index) =>
+  openMethods.value.has(index) ? names : names.slice(0, CHIP_LIMIT)
+function showAllChips(index) {
+  openMethods.value = new Set([...openMethods.value, index])
+}
+const licenseLead = (groups) =>
+  groups.length > 1
+    ? `아래 ${groups.length}가지 중 하나를 모두 갖춰야 합니다`
+    : '모두 갖춰야 합니다'
+const overall = computed(() =>
+  aiPending.value ? { label: '확인 중' } : statusInfo(result.value?.status),
+)
+const summary = computed(() => {
+  const count = (status) => rows.value.filter((row) => row.status === status).length
+  return `${rows.value.length}개 항목 중 충족 ${count('MET')} · 확인 필요 ${count('UNKNOWN')} · 미충족 ${count('NOT_MET')}`
+})
+const collectedText = computed(() => formatCollectedAt(result.value?.collectedAt))
+const explainNotice = computed(() => explain.value?.docNotice || explain.value?.notice || '')
+const hasAiRows = computed(() => rows.value.some((row) => row.ai && !row.aiFailed))
+// FR-BID-03.16 (디자이너 검수 2차): 근거 쪽수는 서버(AI 설명)가 준 줄이 하나라도 있을 때만 「근거」 칸을 둔다.
+// 「확인 필요」 줄 오른쪽에는 회사 프로필로 가는 「프로필 채우기」 보조 버튼을 둔다 (그런 줄이 있을 때만 칸을 둔다).
+const hasPages = computed(() => rows.value.some((row) => row.pages?.length))
+const hasUnknown = computed(() =>
+  rows.value.some((row) => row.status === 'UNKNOWN' && !row.aiFailed),
+)
+// 「읽는 중」 줄은 항목 칸 뒤 나머지 칸을 하나로 합친다
+const pendingSpan = computed(() => 3 + (hasPages.value ? 1 : 0) + (hasUnknown.value ? 1 : 0))
+const ROW_TONE = { MET: 'qualification__row--met', NOT_MET: 'qualification__row--not-met' }
+
+// FR-PLAN-06.5 체크리스트에 담기. 고르기 상태는 06.6과 같은 useChecklistPick
+const pick = reactive(useChecklistPick((titles) => addBidChecklist(props.bidNo, titles)))
+const canPick = computed(() => auth.isLoggedIn && props.watched && !pick.watchLost)
+const needWatch = computed(() => auth.isLoggedIn && !canPick.value)
+watch([() => props.bidNo, () => props.watched, () => auth.isLoggedIn, result], () => pick.reset())
+watch(
+  () => pick.watchLost,
+  (lost) => {
+    if (lost) emit('unwatched')
+  },
+)
+// 고를 수 있는 줄: 미충족 · 확인 필요. AI 항목은 설명(근거)이 화면에 보인 뒤에만
+const pickableRow = (row) =>
+  (row.status === 'NOT_MET' || row.status === 'UNKNOWN') &&
+  (!row.ai || explainPhase.value === 'done')
+// 담는 글 (정한 것 6번): AI 항목은 「{항목 이름} 준비」(미충족) · 「{항목 이름} 확인」(확인 필요),
+// 서버 판정(지역 · 면허) 줄은 「우리 회사」 칸에 보이는 문장 그대로 (문장이 「확인 필요」뿐이면 「{항목 이름} 확인」)
+function pickTitle(row) {
+  if (row.ai) return `${row.name} ${row.status === 'NOT_MET' ? '준비' : '확인'}`
+  return row.company && row.company !== '확인 필요' ? row.company : `${row.name} 확인`
+}
+</script>
+
+<template>
+  <section id="bid-qualification" class="qualification" aria-label="우리 회사 자격 검사">
+    <UiSectionHead title="우리 회사 자격 검사">
+      <UiButton v-if="result" variant="text" small class="qualification__again" @click="load">
+        다시 검사
+      </UiButton>
+    </UiSectionHead>
+
+    <p
+      v-if="auth.isLoggedIn && !failed && result?.canceled"
+      role="status"
+      class="qualification__canceled text-body-2 mb-3"
+      data-testid="qualification-canceled"
+    >
+      취소된 공고입니다 · 마지막 차수 기준으로 판정했습니다
+    </p>
+    <!-- FR-BID-03.14: 판정 상자 오른쪽(1:1)에 aside 칸(3줄 요약). aside가 비면 판정 상자가 줄을 다 쓴다. 960 미만은 아래로 -->
+    <div class="qualification__top mb-3" data-testid="qualification-top">
+      <div v-if="!auth.isLoggedIn" class="qualification__box">
+        <p class="mb-3">로그인하면 우리 회사가 지원할 수 있는지 검사해 드립니다</p>
+        <UiButton :to="{ path: '/login', query: { redirect: route.fullPath } }" small
+          >로그인</UiButton
+        >
+      </div>
+      <p v-else-if="failed" role="alert" class="ui-danger">자격을 검사하지 못했습니다</p>
+      <p v-else-if="!result" role="status" class="ui-sub">검사하는 중입니다</p>
+      <div v-else class="qualification__box qualification__box--summary">
+        <p class="text-caption ui-sub">{{ auth.member?.companyName }} 지원 판정</p>
+        <!-- FR-BID-06.13: 판정 글자 아래 줄에 항목 수 설명, 그 아래 「회사 프로필 확인하기」 버튼(가는 곳은 /company 그대로) -->
+        <strong class="qualification__overall">{{ overall?.label }}</strong>
+        <p class="qualification__counts">{{ summary }}</p>
+        <router-link to="/company" class="qualification__profile-btn"
+          >회사 프로필 확인하기</router-link
+        >
+      </div>
+      <slot name="aside" />
+    </div>
+
+    <template v-if="auth.isLoggedIn && !failed && result">
+      <!-- FR-BID-06.12: 표 의미는 role로 지키고, 960 미만에서는 줄마다 위아래로 쌓는다 -->
+      <table class="qualification__table" role="table">
+        <colgroup>
+          <col v-if="canPick" class="qualification__col-pick" />
+          <col class="qualification__col-name" />
+          <col />
+          <col class="qualification__col-company" />
+          <col class="qualification__col-status" />
+          <col v-if="hasPages" class="qualification__col-pages" />
+          <col v-if="hasUnknown" class="qualification__col-action" />
+        </colgroup>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th v-if="canPick" scope="col" role="columnheader" class="qualification__pick">
+              <span class="d-sr-only">고르기</span>
+            </th>
+            <th scope="col" role="columnheader">항목</th>
+            <th scope="col" role="columnheader">공고 조건</th>
+            <th scope="col" role="columnheader">우리 회사</th>
+            <th scope="col" role="columnheader">판정</th>
+            <th v-if="hasPages" scope="col" role="columnheader">근거</th>
+            <td v-if="hasUnknown" role="cell" aria-hidden="true"></td>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          <tr
+            v-for="row in rows"
+            :key="row.key"
+            role="row"
+            class="qualification__row"
+            :class="[ROW_TONE[row.status], { 'qualification__row--pick': canPick }]"
+          >
+            <td v-if="canPick" role="cell" class="qualification__pick">
+              <input
+                v-if="pickableRow(row)"
+                type="checkbox"
+                class="qualification__check"
+                :checked="pick.isPicked(row.key)"
+                :disabled="!pick.canPick(row.key)"
+                :aria-label="`${row.name} 고르기`"
+                @change="pick.toggle(row.key, pickTitle(row))"
+              />
+            </td>
+            <th scope="row" role="rowheader" class="qualification__item">
+              <span class="qualification__name">{{ row.name }}</span>
+              <span class="qualification__source">{{ row.sourceLabel }}</span>
+            </th>
+            <td role="cell" class="qualification__requirement">
+              <template v-if="row.licenseGroups?.length">
+                <p class="qualification__lead">{{ licenseLead(row.licenseGroups) }}</p>
+                <div
+                  v-for="(names, index) in row.licenseGroups"
+                  :key="index"
+                  class="qualification__method"
+                  data-testid="license-method"
+                >
+                  <span v-if="row.licenseGroups.length > 1" class="qualification__method-name">
+                    방법 {{ index + 1 }}
+                  </span>
+                  <span class="qualification__chips">
+                    <UiChip v-for="name in visibleChips(names, index)" :key="name" tone="line">
+                      {{ name }}
+                    </UiChip>
+                    <button
+                      v-if="names.length > visibleChips(names, index).length"
+                      type="button"
+                      class="qualification__more"
+                      :aria-label="`방법 ${index + 1} 면허 ${names.length - CHIP_LIMIT}개 더 보기`"
+                      @click="showAllChips(index)"
+                    >
+                      +{{ names.length - CHIP_LIMIT }}
+                    </button>
+                  </span>
+                </div>
+              </template>
+              <template v-else>{{ row.requirement }}</template>
+            </td>
+            <td role="cell" class="qualification__company">
+              <span class="qualification__company-label">우리 회사: </span>{{ row.company }}
+            </td>
+            <td role="cell" class="qualification__status">
+              <UiChip :tone="statusInfo(row.status).tone">
+                <v-icon :icon="statusInfo(row.status).icon" size="12" aria-hidden="true" />
+                {{ statusInfo(row.status).label }}
+              </UiChip>
+            </td>
+            <td v-if="hasPages" role="cell" class="qualification__pages ui-num">
+              {{ row.pages?.length ? row.pages.join(', ') : '-' }}
+            </td>
+            <td v-if="hasUnknown" role="cell" class="qualification__action">
+              <router-link
+                v-if="row.status === 'UNKNOWN' && !row.aiFailed"
+                to="/company"
+                class="qualification__fill"
+                data-testid="qualification-fill"
+                >프로필 채우기</router-link
+              >
+            </td>
+          </tr>
+          <!-- FR-BID-06.14: AI 설명을 기다리는 동안 맨 아래 AI 줄 -->
+          <tr
+            v-if="aiPending"
+            role="row"
+            class="qualification__row qualification__row--pending"
+            :class="{ 'qualification__row--pick': canPick }"
+            data-testid="qualification-ai-pending"
+          >
+            <td v-if="canPick" role="cell" class="qualification__pick"></td>
+            <th scope="row" role="rowheader" class="qualification__item">
+              <span class="qualification__name">AI 항목</span>
+              <span class="qualification__source">AI</span>
+            </th>
+            <td role="cell" :colspan="pendingSpan" class="qualification__pending">
+              <span role="status" class="qualification__pending-text">
+                <v-progress-circular indeterminate size="14" width="2" aria-hidden="true" />
+                AI가 공고문을 읽는 중입니다
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <!-- FR-PLAN-06.5: 표 아래 오른쪽에 담기 버튼 하나 (찜 안 했으면 안내) -->
+      <div class="qualification__pick-bar" data-testid="qualification-pick-bar">
+        <ChecklistPickButton
+          v-if="canPick"
+          :count="pick.count"
+          :sending="pick.sending"
+          @pick="pick.submit()"
+        />
+        <p
+          v-else-if="needWatch"
+          class="qualification__watch-note"
+          data-testid="checklist-watch-note"
+        >
+          {{ PICK_WATCH_NEEDED_MESSAGE }}
+        </p>
+      </div>
+      <ChecklistPickStatus v-if="canPick" :pick="pick" class="qualification__pick-status" />
+      <div v-if="aiFailed" role="alert" class="d-flex flex-wrap align-center ga-2 mt-2">
+        <span class="text-body-2 ui-danger">
+          {{
+            explainPhase === 'busy'
+              ? '다른 AI 질문에 답하는 중입니다. 끝난 뒤 다시 눌러 주십시오'
+              : 'AI 설명을 불러오지 못했습니다'
+          }}
+        </span>
+        <UiButton small class="qualification__explain-again" @click="loadExplain()">
+          AI 설명 다시 받기
+        </UiButton>
+      </div>
+      <p v-else-if="explainNotice" class="text-body-2 ui-sub mt-2">{{ explainNotice }}</p>
+      <!-- FR-BID-06.12: 안내 문구는 한 줄 -->
+      <p class="qualification__note text-caption ui-sub mt-2" data-testid="qualification-note">
+        <span v-if="collectedText" data-testid="qualification-collected"
+          >나라장터 제한 조건 · {{ collectedText }}</span
+        >
+        <span> · 지역 · 면허는 나라장터 조건으로 판정합니다</span>
+        <span v-if="hasAiRows" data-testid="qualification-ai-note">
+          · AI 항목은 공고문 원문을 확인해 주십시오</span
+        >
+      </p>
+    </template>
+  </section>
+</template>
+
+<style scoped>
+/* 판정 · 3줄 요약 상자: 테두리 없이 미색 바탕, 모서리 6 (디자이너 검수 FR-BID-06.13). 높이는 .qualification__top이 늘려 같게 */
+.qualification__box {
+  padding: 20px 24px;
+  border-radius: var(--radius-md);
+  background: var(--surface-soft);
+  font-size: var(--fs-small);
+}
+
+.qualification__top {
+  display: flex;
+  gap: 16px;
+  align-items: stretch;
+}
+
+.qualification__top > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+@media (max-width: 959.98px) {
+  .qualification__top {
+    flex-direction: column;
+  }
+}
+
+.qualification__box--summary {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* 판정 글자와 3줄 요약 제목은 같은 크기(1440 이상 20 Bold) */
+.qualification__overall {
+  display: block;
+  margin-top: 6px;
+  font-size: var(--fs-verdict);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.qualification__counts {
+  margin-top: 4px;
+  color: var(--sub);
+  font-size: var(--fs-small);
+}
+
+/* 「회사 프로필 확인하기」: 흰 바탕 · 테두리 없음 · 카드 그림자 · 높이 40 · 모서리 6 */
+.qualification__profile-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  margin-top: 16px;
+  padding-inline: 16px;
+  border-radius: var(--radius-md);
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+  color: var(--ink);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.qualification__profile-btn:hover {
+  background: var(--accent-soft);
+}
+
+.qualification__canceled {
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--warn-bg);
+}
+
+/* FR-BID-06.12: 줄 목록. FR-BID-03.16 (디자이너 검수 2차): 충족 줄은 연초록, 미충족 줄은 연노랑 바탕 */
+.qualification__table {
+  width: 100%;
+  border-collapse: collapse;
+  border-top: 2px solid var(--ink);
+  font-size: max(14px, var(--fs-body));
+  line-height: 1.65;
+  letter-spacing: 0;
+  table-layout: fixed;
+}
+
+.qualification__table :is(th, td) {
+  padding: 14px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.qualification__table thead th {
+  padding-block: 10px;
+  color: var(--sub);
+  font-size: var(--fs-meta);
+  font-weight: 700;
+}
+
+.qualification__col-name {
+  width: 18%;
+}
+
+/* FR-PLAN-06.5 체크 칸 (06.6과 같은 52px 칸, 검정 채움) */
+.qualification__col-pick {
+  width: 52px;
+}
+
+.qualification__table :is(th, td).qualification__pick {
+  padding-inline: 0;
+  text-align: center;
+}
+
+.qualification__check {
+  width: 18px;
+  height: 18px;
+  margin-top: 4px;
+  accent-color: var(--ink);
+  cursor: pointer;
+}
+
+.qualification__check:disabled {
+  cursor: not-allowed;
+}
+
+.qualification__pick-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.qualification__pick-bar:empty {
+  display: none;
+}
+
+.qualification__pick-status {
+  text-align: right;
+}
+
+.qualification__pick-status :deep(.pick-status__result) {
+  justify-content: flex-end;
+}
+
+.qualification__watch-note {
+  margin: 0;
+  color: var(--sub);
+  font-size: var(--fs-small);
+}
+
+.qualification__col-company {
+  width: 24%;
+}
+
+.qualification__col-status {
+  width: 112px;
+}
+
+.qualification__col-pages {
+  width: 72px;
+}
+
+.qualification__col-action {
+  width: 140px;
+}
+
+.qualification__pending-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--sub);
+}
+
+.qualification__row--met {
+  background: var(--ok-bg);
+}
+
+.qualification__row--not-met {
+  background: var(--warn-bg);
+}
+
+.qualification__table .qualification__action {
+  text-align: right;
+}
+
+/* 흰 바탕 · 회색 테두리 보조 버튼 (시안 「버튼/프로필 채우기」) */
+.qualification__fill {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  color: var(--ink);
+  font-size: var(--fs-meta);
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.qualification__fill:hover,
+.qualification__fill:focus-visible {
+  border-color: var(--accent-strong);
+}
+
+.qualification__item {
+  font-weight: 700;
+}
+
+.qualification__name,
+.qualification__source {
+  display: block;
+}
+
+.qualification__source {
+  margin-top: 2px;
+  color: var(--sub);
+  font-size: var(--fs-meta);
+  font-weight: 400;
+}
+
+.qualification__company-label {
+  display: none;
+  color: var(--sub);
+  font-weight: 700;
+}
+
+.qualification__status {
+  min-width: 96px;
+  white-space: nowrap;
+}
+
+.qualification__lead {
+  margin: 0 0 6px;
+}
+
+.qualification__method {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  padding: 6px 0;
+}
+
+.qualification__method + .qualification__method {
+  border-top: 1px dashed var(--line);
+}
+
+.qualification__method-name {
+  flex: 0 0 auto;
+  color: var(--accent-strong);
+  font-size: var(--fs-meta);
+  font-weight: 700;
+}
+
+.qualification__chips {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.qualification__more {
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  /* 작은 청록 글자 링크는 흰 바탕 대비 4.5 이상인 --accent-deep (5.85, FR-MYPAGE-01.19) */
+  color: var(--accent-deep);
+  font-size: var(--fs-chip);
+  font-weight: 700;
+}
+
+/* 960 미만: 줄마다 항목 · 공고 조건 · 우리 회사를 위아래로, 판정 칩은 오른쪽 */
+@media (max-width: 959.98px) {
+  .qualification__table,
+  .qualification__table tbody {
+    display: block;
+  }
+
+  .qualification__table colgroup {
+    display: none;
+  }
+
+  .qualification__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .qualification__row {
+    display: grid;
+    grid-template-areas:
+      'item status'
+      'requirement requirement'
+      'company company'
+      'pages action';
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .qualification__table .qualification__row > :is(th, td) {
+    padding: 0;
+    border: 0;
+  }
+
+  .qualification__item {
+    grid-area: item;
+  }
+
+  .qualification__status {
+    grid-area: status;
+    min-width: 0;
+  }
+
+  .qualification__requirement {
+    grid-area: requirement;
+    margin-top: 6px;
+  }
+
+  .qualification__company {
+    grid-area: company;
+    margin-top: 4px;
+  }
+
+  .qualification__company-label {
+    display: inline;
+  }
+
+  .qualification__pending {
+    grid-area: requirement;
+    margin-top: 6px;
+  }
+
+  .qualification__table .qualification__row--pending > .qualification__pick {
+    display: none;
+  }
+
+  /* 바탕색이 있는 줄과 없는 줄의 글자 시작선을 맞춘다 */
+  .qualification__row {
+    padding-inline: 10px;
+  }
+
+  .qualification__pages {
+    grid-area: pages;
+    margin-top: 4px;
+    color: var(--sub);
+  }
+
+  .qualification__pages::before {
+    content: '근거 ';
+  }
+
+  .qualification__table .qualification__action {
+    grid-area: action;
+    margin-top: 6px;
+  }
+
+  /* FR-PLAN-06.5: 체크 칸은 줄 왼쪽 위에 */
+  .qualification__row--pick {
+    position: relative;
+    padding-left: 40px;
+  }
+
+  .qualification__table .qualification__row--pick > .qualification__pick {
+    position: absolute;
+    top: 14px;
+    left: 10px;
+  }
+}
+</style>

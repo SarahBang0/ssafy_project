@@ -1,9 +1,14 @@
+// FR-MYPAGE-01.10 (디자인 시안 v2): 입찰 관리(찜 · 보드 · 요약) 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
+// FR-MYPAGE-01.8(12/08): 찜 카드가 줄이 되어 .v-card → .watch-row. 확정 시안 C1에 맞춰 제목 · 문구 · 순서만 고쳤다 (「입찰 관리」→「입찰 현황」, 「찜한 공고 진행 · N건」→「찜한 공고 진행 N건」,
+// 「입찰 보드 열기 →」→「입찰 진행 보드 열기 ›」, 「찜한 공고 · 마감순」→「· 마감 임박순」, 「전체 보기 →」→「전체 보기 ›」, 찜한 공고 구역은 두 박스 뒤로). 부르는 값 · 링크 주소는 그대로.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  boardBody,
   freezeNow,
   mockSummaryApis,
   mountSummary,
+  planCard,
   section,
   watchItem,
   watchesBody,
@@ -18,7 +23,7 @@ vi.mock('@/api/watches', () => ({
   savePreSpecMemo: vi.fn(),
 }))
 
-const EMPTY_TEXT = '진행 중인 찜한 공고가 없어요'
+const EMPTY_TEXT = '진행 중인 찜한 공고가 없습니다'
 const PAST = '2026-12-02T17:00:00+09:00'
 
 let wrapper
@@ -84,13 +89,13 @@ describe('FR-MYPAGE-01.2 ② 찜한 공고 [6]', () => {
       '전부 포기',
       [watchItem(1, { gaveUpAt: '2026-12-01T09:00:00+09:00' }), watchItem(2, { gaveUpAt: 'x' })],
     ],
-  ])('[6] %s이면 빈 문구 한 줄이고 제목·「전체 보기 →」는 둔다', async (_name, items) => {
+  ])('[6] %s이면 빈 문구 한 줄이고 제목·「전체 보기 ›」는 둔다', async (_name, items) => {
     await mountWith(items)
 
     expect(watches().text()).toContain(EMPTY_TEXT)
     expect(titles()).toEqual([])
-    expect(watches().find('h2').text()).toBe('찜한 공고 · 마감순')
-    expect(buttonTexts()).toContain('전체 보기 →')
+    expect(watches().find('h2').text()).toBe('찜한 공고 · 마감 임박순')
+    expect(buttonTexts()).toContain('전체 보기 ›')
   })
 
   it('[6] gaveUpAt이 없는 키(undefined)여도 진행 중으로 본다', async () => {
@@ -120,20 +125,19 @@ describe('FR-MYPAGE-01.2 ② 찜한 공고 [6]', () => {
   it('[6] 취소공고(canceled, closed false)도 보이고 「취소됨」 칩이 있으며 D-day 칩은 없다', async () => {
     await mountWith([watchItem(1, { canceled: true })])
 
-    const card = watches().find('.v-card')
-    expect(card.findAll('[data-testid="watch-chip"]').map((c) => c.text())).toEqual([
-      '취소됨',
-      '보드: 공고',
-    ])
+    const card = watches().find('.watch-row')
+    // FR-MYPAGE-01.14 (디자이너 검수 2차): 보드 단계 칩은 왼쪽 칸 단계 칩으로 옮겼다 (글자는 같다)
+    expect(card.findAll('[data-testid="watch-chip"]').map((c) => c.text())).toEqual(['취소됨'])
+    expect(card.find('[data-testid="watch-stage"]').text()).toBe('보드: 공고')
     expect(card.find('[data-testid="dday-chip"]').exists()).toBe(false)
   })
 
-  it('[6] 「전체 보기 →」 링크가 /me/watches로 간다', async () => {
+  it('[6] 「전체 보기 ›」 링크가 /me/watches로 간다', async () => {
     await mountWith([watchItem(1)])
 
     const link = watches()
       .findAll('a')
-      .find((a) => a.text() === '전체 보기 →')
+      .find((a) => a.text() === '전체 보기 ›')
     expect(link.attributes('href')).toBe('/me/watches')
   })
 
@@ -160,16 +164,34 @@ describe('FR-MYPAGE-01.2 ② 읽기 전용 카드 [7][8]', () => {
     expect(watches().text()).not.toContain('메모')
   })
 
-  it('[8] 카드 actions는 「보드에서 보기」(/plans) 버튼 하나뿐이다', async () => {
+  // FR-MYPAGE-01.15 (디자이너 검수 2차): 찜한 공고 화면처럼 줄마다 있던 「보드에서 보기」를 뺐다.
+  // 보드 가는 길은 「입찰 진행 보드 열기 ›」(/plans) 하나다. 줄에는 버튼이 없는 것(읽기 전용)은 그대로 본다
+  it('[8] 줄에는 「보드에서 보기」 · 버튼이 없고, 보드 가는 길은 위 「입찰 진행 보드 열기 ›」 하나다', async () => {
     await mountWith([watchItem(1), watchItem(2)])
 
-    const cards = watches().findAll('.v-card')
+    const cards = watches().findAll('.watch-row')
     expect(cards).toHaveLength(2)
     for (const card of cards) {
-      const board = card.findAll('a').filter((a) => a.text() === '보드에서 보기')
-      expect(board).toHaveLength(1)
-      expect(board[0].attributes('href')).toBe('/plans')
+      expect(card.text()).not.toContain('보드에서 보기')
       expect(card.findAll('button')).toHaveLength(0)
     }
+    const open = wrapper.findAll('a').filter((a) => a.text().includes('입찰 진행 보드 열기'))
+    expect(open).toHaveLength(1)
+    expect(open[0].attributes('href')).toBe('/plans')
+  })
+})
+
+// FR-MYPAGE-01.15 (디자이너 검수 2차): 찜한 공고 화면(10번)과 같은 줄 — 오른쪽 체크리스트 막대(보드 응답으로)
+describe('FR-MYPAGE-01.15 ② 찜한 공고 체크리스트 막대', () => {
+  it('보드 카드의 checklistDone/Total을 watchId로 붙이고, 보드에 없는 찜은 막대가 없다', async () => {
+    mockSummaryApis({
+      watches: watchesBody([watchItem(1), watchItem(2)]),
+      board: boardBody([planCard(1, 'NOTICE', { checklistDone: 3, checklistTotal: 4 })]),
+    })
+    wrapper = await mountSummary()
+
+    const rows = watches().findAll('.watch-row')
+    expect(rows[0].find('[data-testid="watch-checklist"]').text()).toContain('체크리스트 3/4')
+    expect(rows[1].find('[data-testid="watch-checklist"]').exists()).toBe(false)
   })
 })

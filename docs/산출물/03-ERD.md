@@ -13,11 +13,11 @@
 - 시계열은 (대상 ID, 날짜) 인덱스. 이름은 snake_case. DB `bidalarm`(`application.yml`), utf8mb4.
 - 모든 FK는 `CREATE TABLE` 안에 둔다 (순환 참조·ALTER 없음 → ERD 도구 임포트 결과가 SQL과 같다).
 
-## 지금 있는 테이블 (schema.sql, 18개)
+## 지금 있는 테이블 (schema.sql, 27개)
 
 | 구분 | 테이블 | 역할 | 키 |
 |---|---|---|---|
-| 사용자 파생 | `company` | 회사 프로필 + 회사 조건(예산 범위·협상만). 남은 회원이 없으면 name은 「탈퇴한 회사」·business_no는 NULL로 지움(FR-USER-09.4) | |
+| 사용자 파생 | `company` | 회사 프로필(이름·사업자번호·소재 지역 D-68·업종, 자격 검사용 기업 규모 scale `SMALL`·`SME`·`MIDDLE`·`LARGE`·직접생산 여부·직접생산 품목, 모두 NULL 가능, FR-BID-06.5) + 회사 조건(예산 범위·협상만). 남은 회원이 없으면 name은 「탈퇴한 회사」·business_no는 NULL로 지움(FR-USER-09.4) | |
 | 사용자 파생 | `member` | 회원. 로그인 ID = 이메일, role OWNER/MEMBER, status ACTIVE/INACTIVE, admin 서비스 관리자 여부(기본 false), withdrawn_on 탈퇴한 날짜 KST(DATE, 탈퇴 전 NULL, D-78), password_hash는 NULL 허용(NULL이면 비밀번호 없음, 구글로 가입, FR-USER-10.3, D-79), 탈퇴 30일 뒤 email은 `withdrawn-<id>`·name은 「탈퇴한 회원」·password_hash는 빈 문자열로 지움(FR-USER-09.3) | UK email |
 | 사용자 파생 | `refresh_token` | Refresh 토큰 해시·만료 (D-13). 로그아웃하면 삭제 | UK token_hash |
 | 사용자 파생 | `password_reset_token` | 비밀번호 재설정 토큰 해시·만료 (D-75). 회원당 1행, 다시 발급하면 덮어씀 | UK member_id, UK token_hash |
@@ -27,12 +27,23 @@
 | 공공데이터 | `bid_notice` | 차수마다 한 행. 기관 코드·이름, 분류번호·대·중분류명은 칼럼 (D-32 3·6번), `raw_json` | UK (bid_no, bid_ord) |
 | 공공데이터 | `bid_attachment` | 첨부 1~10. **1차 상세는 쓰지 않는다** (첨부는 최신 차수 `raw_json`에서 읽음, D-54·FR-BID-03.5) | UK (notice_id, seq) |
 | 계산 | `bid_change` | 같은 공고번호의 앞뒤 차수에서 달라진 항목. 항목 하나(첨부는 파일 하나)에 한 행 (FR-DATA-06.2). bid_no FK(`ON DELETE CASCADE`), bid_ord 뒤 차수, prev_bid_ord 앞 차수, change_type 7개(CHECK), old_value·new_value(없으면 NULL), changed_at 뒤 차수의 등록 시각. **계산 시각 칸이 없다**: 결과가 달라졌을 때만 행을 바꾸므로 쓸 곳이 없다. **금액도 문자열이다**: 한 칸에 일시·금액·이름이 모두 들어간다 (`2026-10-20T10:00:00`, `1401818182`) | 인덱스 (bid_no, bid_ord) |
+| 공공데이터 | `bid_region_limit` | 공고 차수의 참가 가능 지역 한 곳에 한 행 (FR-DATA-07.4). bid_no·bid_ord·limit_no(순번), region_name(NULL 가능), registered_at, collected_at. **FK 없음**: `bid_notice`에 없는 공고도 저장한다. 같은 공고 차수의 지역을 받은 목록과 비교해 같으면 그대로 두고, 다르면 그 차수의 행을 지우고 다시 넣는다 | UK (bid_no, bid_ord, limit_no) |
+| 공공데이터 | `bid_license_limit` | 공고 차수의 면허 제한 한 행 (FR-DATA-07.4). group_no(묶음)·limit_no(순번), license_code(`0036`처럼 앞 0이 있어 문자열)·license_name·permitted_industries(대신 인정 업종, TEXT) 모두 NULL 가능, registered_at, collected_at. FK 없음, 저장 방식은 `bid_region_limit`과 같다 | UK (bid_no, bid_ord, group_no, limit_no) |
+| 공공데이터 | `agency` | 수요기관 (FR-REVIEW-01.1, D-88 1번). 공고를 받을 때 새 코드만 넣고 이미 있는 코드는 이름도 바꾸지 않음(처음 이름). 이름이 없으면 코드로 채움. code는 `utf8mb4_bin`(대소문자를 구분), 기관 저장이 실패해도 공고 저장은 성공 | UK code |
 | 공공데이터 | `pre_spec` | 사전규격. `bid_notice_nos`가 있으면 맞춤에서 숨김 (D-27), `raw_json` | PK pre_spec_no |
+| 계산 | `pre_spec_checklist` | 사전규격 체크리스트 저장본 (FR-PRESPEC-02.3). pre_spec_no가 PK, result_json(JSON, sections·citations·notice), made_at(KST). **FK 없음**: pre_spec_no는 `utf8mb4_bin`(대소문자를 구분)이라 기본 콜레이션인 `pre_spec`과 달라 FK를 걸 수 없다. 만들기(02.4)는 사전규격 404를 확인한 뒤에만 접수하고, 작업자(02.5)가 저장한다 | PK pre_spec_no |
+| 계산 | `bid_summary` | 공고 3줄 요약 저장본 (FR-AI-02.3). (bid_no, bid_ord)가 PK, lines_json(TEXT, 문자열 3개 배열), made_at(KST). 한 번 저장하면 다시 만들지 않는다. **FK 없음**: bid_no·bid_ord는 `utf8mb4_bin`이라 `bid_notice`와 콜레이션이 달라 FK를 걸 수 없다. 만들기는 공고가 있는 걸 확인한 뒤에만 저장한다 | PK (bid_no, bid_ord) |
+| 계산 | `bid_change_note` | 공고 변경 해설 저장본 (FR-AI-06.3). (bid_no, bid_ord)가 PK, note_text(TEXT, 해설 글), made_at(KST). 한 번 저장하면 다시 만들지 않는다. **FK 없음**: bid_no·bid_ord는 `utf8mb4_bin`이라 `bid_notice`와 콜레이션이 달라 FK를 걸 수 없다. 만들기는 변경 행이 있는 차수만 저장한다 | PK (bid_no, bid_ord) |
 | 사용자 파생 | `watch` | 찜 = 보드 카드. bid_no·pre_spec_no 중 하나 이상 (CHECK), status 5칸 + 포기 시각 `gave_up_at` (D-30, PR #37 리뷰) | UK (company, bid_no), (company, pre_spec_no) |
 | 사용자 파생 | `plan_checklist_item` | 준비 체크리스트 (FR-PLAN-02) | FK watch |
-| 사용자 파생 | `post` | 게시판 글 (FR-BOARD-01.1). member_id FK(쓴 회원), category `FREE`·`QUESTION`·`BID_TALK`(CHECK), title 100자, content TEXT. created_at·updated_at은 DEFAULT·ON UPDATE 없이 서버가 주입한 KST 시각(초 미만 자름). 지우면 행을 완전히 지우고 댓글은 `post_id` FK `ON DELETE CASCADE`로 함께 지움(BOARD-04). 글쓴이의 회사명은 읽을 때 member→company로 따라가고 저장하지 않음. 목록 정렬 인덱스 `idx_post_created_at (created_at, id)`(BOARD-02.1), 본문 검색용 인덱스는 두지 않음(BOARD-02 정한 것 8번) | FK member |
+| 사용자 파생 | `post` | 게시판 글 (FR-BOARD-01.1). member_id FK(쓴 회원), bid_no NULL 가능(붙은 공고, FK `bid`), category `QUESTION`·`INFO`·`BID_REVIEW`·`FREE`(CHECK), title 100자, content TEXT. created_at·updated_at은 DEFAULT·ON UPDATE 없이 서버가 주입한 KST 시각(초 미만 자름). 지우면 행을 완전히 지우고 댓글은 `post_id` FK `ON DELETE CASCADE`로 함께 지움(BOARD-04). 글쓴이의 회사명은 읽을 때 member→company로 따라가고 저장하지 않음. 목록 정렬 인덱스 `idx_post_created_at (created_at, id)`(BOARD-02.1), 본문 검색용 인덱스는 두지 않음(BOARD-02 정한 것 8번) | FK member |
 | 사용자 파생 | `comment` | 게시판 댓글·답글 (FR-BOARD-04.1). post_id FK(`ON DELETE CASCADE`), parent_id NULL이면 최상위·아니면 `comment.id` FK(`ON DELETE CASCADE`, 답글은 한 단계), member_id FK(쓴 회원), content TEXT, deleted_at NULL(지운 자리 표시, 04.6). created_at·updated_at은 `post`처럼 DEFAULT·ON UPDATE 없이 서버가 주입한 KST 시각. 인덱스 `idx_comment_post_parent (post_id, parent_id, created_at, id)`·`idx_comment_parent (parent_id, created_at, id)`. 글쓴이의 회사명은 읽을 때 member→company로 따라가고 저장하지 않음 | FK post, comment(parent), member |
-| 운영 | `collect_log` | 수집 이력. job_type BID/PRE_SPEC, 다음 구간 = 마지막 SUCCESS range_end | |
+| 사용자 파생 | `follow` | 회원이 회사를 팔로우한 한 건 (FR-FOLLOW-01.1, D-80 5번). member_id FK(팔로우한 회원), company_id FK(받는 회사), created_at은 서버가 주입한 KST 시각. `ON DELETE` 없음: 회원·회사는 탈퇴해도 행을 지우지 않고(FR-USER-09.3·09.4) 팔로우 행도 남긴다. 팔로워 수는 ACTIVE 회원의 행만 센다. 인덱스 `idx_follow_company (company_id)` | UK (member_id, company_id), FK member, company |
+| 사용자 파생 | `agency_review` | 회원이 기관에 쓴 리뷰 (FR-REVIEW-02.1, D-88). agency_id FK, member_id FK(쓴 회원), 별점 rating_change·rating_payment·rating_communication TINYINT CHECK 1~5, content TEXT(앞뒤 공백을 뺀 1~1,000자). created_at·updated_at은 `post`처럼 DEFAULT·ON UPDATE 없이 서버가 주입한 KST 시각. 회원이 탈퇴해도 행을 남김. 글쓴이의 회사명은 읽을 때 member→company로 따라감 | UK (member_id, agency_id), FK agency, member |
+| 사용자 파생 | `ai_question` | 회원이 공고·사전규격에 한 AI 질문과 그 처리 결과 (FR-AI-01.7). member_id FK(`ON DELETE CASCADE`), target_type `BID`·`PRE_SPEC`(CHECK), target_no VARCHAR(40), task VARCHAR(20) NOT NULL DEFAULT `CHAT`(`CHAT`·`CHECKLIST`·`QUALIFICATION`, CHECK, FR-PRESPEC-02.4·FR-BID-06.7), question VARCHAR(1000)(서비스가 앞뒤 공백을 뺀 코드포인트 1~500자를 검사하고, H2가 UTF-16으로 세므로 칼럼은 여유), status `PENDING`·`RUNNING`·`DONE`·`FAILED`(CHECK). answer_json MEDIUMTEXT·error_code·canceled·collected_at·started_at·finished_at은 NULL(처리 뒤 채움). created_at은 서버가 주입한 KST 시각. 인덱스 `idx_ai_question_member_status (member_id, status)`·`idx_ai_question_status_created (status, created_at)` | FK member |
+| 계산 | `notification` | 알림 한 건 (FR-NOTI-01.1). member_id FK(`ON DELETE CASCADE`, 회원을 지우면 알림도 지움), type VARCHAR(30) 6종(CHECK: PRE_SPEC_BID_OPENED·WATCH_DEADLINE·WATCH_CHANGED·WATCH_CANCELED·COMMENT_NEW·MATCH_NEW), target_key VARCHAR(60)(중복 방지용 대상 키), link_id VARCHAR(40)(눌렀을 때 이동할 번호), read_at NULL(안 읽음), created_at은 서버가 주입한 KST 시각. 같은 (회원, 종류, 대상)은 NOT EXISTS + UK로 한 번만 저장 | UK (member_id, type, target_key), FK member, KEY (member_id, created_at, id) 내 알림 목록(NOTI-02.1) |
+| 계산 | `notification_mute` | 회원이 끈 알림 종류 (FR-NOTI-04.1). 행이 있으면 그 종류는 끈 것. PK (member_id, type), member_id FK(`ON DELETE CASCADE`), type VARCHAR(30) 6종(CHECK, notification.type과 같은 목록), created_at은 서버가 주입한 KST 시각. 다시 끄면 행을 늘리지 않는다(`ON DUPLICATE KEY UPDATE`) | PK (member_id, type), FK member |
+| 운영 | `collect_log` | 수집 이력. job_type BID/PRE_SPEC/BID_LIMIT, 다음 구간 = 마지막 SUCCESS range_end | |
 
 ## 5회차 DDL (MVP 10개, 2026-10-29)
 
@@ -67,11 +78,15 @@
 | 보드 체크리스트 | `plan_checklist_item` | 사용자 파생 | 1 |
 | 게시판·댓글 | `post`, `comment`, (Should) `post_bid_tag` | 사용자 파생 | 2 |
 | 팔로우 | `follow` (회원→회사, D-80), (Should) `agency_follow` | 사용자 파생 | 2 |
-| 기관 리뷰 | `agency_review` (회원당 기관 1개, D-08) | 사용자 파생 | 2 |
+| 기관 리뷰 | `agency`(D-88), `agency_review` (회원당 기관 1개, D-08) | 사용자 파생 | 2 |
 | 지역·면허 제한 | `bid_region_limit`, `bid_license_limit` | 공공데이터 | 2 |
 | 변경 추적 | `bid_change` | 계산 | 2 |
 | 알림 | `notification` (UK 회원·대상·종류) | 계산 | 2 |
-| AI 요약 | (Should) `ai_summary` | 계산 | 2 |
+| 알림 끈 종류 | `notification_mute` (FR-NOTI-04.1, PK 회원·종류) | 사용자 파생 | 2 |
+| AI 질문 | `ai_question` (FR-AI-01.7) | 사용자 파생 | 2 |
+| AI 요약 | `bid_summary` (FR-AI-02.3) | 계산 | 2 |
+| AI 변경 해설 | `bid_change_note` (FR-AI-06.3) | 계산 | 2 |
+| 사전규격 준비할 것 | `pre_spec_checklist` (FR-PRESPEC-02.3) | 계산 | 2 |
 
 ## 다른 점 → 정함
 

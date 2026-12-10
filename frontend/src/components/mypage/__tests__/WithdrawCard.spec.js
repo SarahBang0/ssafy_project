@@ -1,3 +1,4 @@
+// FR-USER-03.16 (디자인 시안 v2): 우리 회사 · 마이페이지 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -19,12 +20,12 @@ const ME = {
   companyId: 10,
   companyName: '테스트(주)',
 }
-const CARD_NOTICE = '탈퇴하면 이 계정으로 다시 로그인할 수 없어요.'
-const DIALOG_NOTICE_2 = '탈퇴하고 30일 뒤부터 같은 이메일로 다시 가입할 수 있어요.'
-const EMPTY = '비밀번호를 입력해 주세요'
-const WRONG = '현재 비밀번호가 맞지 않아요'
-const FORM_INVALID = '입력한 내용을 다시 확인해 주세요'
-const TRY_LATER = '잠시 후 다시 시도해 주세요'
+const CARD_NOTICE = '탈퇴하면 이 계정으로 다시 로그인할 수 없습니다'
+const DIALOG_NOTICE_2 = '탈퇴하고 30일 뒤부터 같은 이메일로 다시 가입할 수 있습니다'
+const EMPTY = '비밀번호를 입력해 주십시오'
+const WRONG = '현재 비밀번호가 맞지 않습니다'
+const FORM_INVALID = '입력한 내용을 다시 확인해 주십시오'
+const TRY_LATER = '잠시 후 다시 시도해 주십시오'
 
 function deferred() {
   let resolve
@@ -160,7 +161,7 @@ describe('WithdrawCard 탈퇴 (FR-USER-05.11)', () => {
     expect(lines).toEqual([
       CARD_NOTICE,
       DIALOG_NOTICE_2,
-      '쓴 글과 댓글이 있다면 탈퇴한 뒤에도 남고, 지울 수 없어요.',
+      '쓴 글과 댓글이 있다면 탈퇴한 뒤에도 남고, 지울 수 없습니다',
     ])
     expect(dialog().querySelectorAll('input')).toHaveLength(1)
     expect(field().getAttribute('type')).toBe('password')
@@ -323,7 +324,7 @@ describe('WithdrawCard 탈퇴 (FR-USER-05.11)', () => {
     expect(field().hasAttribute('readonly')).toBe(false)
   })
 
-  it('[6] 400 INVALID_INPUT은 「잠시 후」가 아니라 폼 오류 「입력한 내용을 다시 확인해 주세요」로 보인다', async () => {
+  it('[6] 400 INVALID_INPUT은 「잠시 후」가 아니라 폼 오류 「입력한 내용을 다시 확인해 주십시오」로 보인다', async () => {
     vi.mocked(withdraw).mockRejectedValue(new ApiError({ code: 'INVALID_INPUT', status: 400 }))
     mountCard()
     await open()
@@ -412,7 +413,7 @@ describe('WithdrawCard 탈퇴 (FR-USER-05.11)', () => {
     expect(logout).not.toHaveBeenCalled()
   })
 
-  it('[9] 성공하면 창이 「탈퇴했어요」(role=status)와 「홈으로」로 바뀌고 칸·「취소」·「탈퇴」는 사라지며 포커스가 「홈으로」로 간다', async () => {
+  it('[9] 성공하면 창이 「탈퇴했습니다」(role=status)와 「홈으로」로 바뀌고 칸·「취소」·「탈퇴」는 사라지며 포커스가 「홈으로」로 간다', async () => {
     mountCard()
     await open()
 
@@ -420,7 +421,7 @@ describe('WithdrawCard 탈퇴 (FR-USER-05.11)', () => {
 
     expect(isOpen()).toBe(true)
     const status = inDialog('[role="status"]')
-    expect(status.textContent.trim()).toBe('탈퇴했어요')
+    expect(status.textContent.trim()).toBe('탈퇴했습니다')
     expect(dialog().getAttribute('aria-labelledby')).toBe(status.id)
     expect(dialogButton('홈으로')).toBeTruthy()
     expect(field()).toBeNull()
@@ -457,7 +458,7 @@ describe('WithdrawCard 탈퇴 (FR-USER-05.11)', () => {
 })
 
 // FR-USER-09.7 탈퇴 창과 완료 화면의 다시 가입할 수 있는 날짜 안내
-const dateNotice = (text) => `${text}부터 같은 이메일로 다시 가입할 수 있어요.`
+const dateNotice = (text) => `${text}부터 같은 이메일로 다시 가입할 수 있습니다`
 const THIRTY_DAYS = DIALOG_NOTICE_2
 // 창 안내의 두 번째 줄 / 완료 상태의 안내 줄
 const noticeLine = () => dialog()?.querySelectorAll('form p')[1]?.textContent
@@ -663,7 +664,7 @@ describe('WithdrawCard 다시 가입할 수 있는 날짜 (FR-USER-09.7)', () =>
     expect(doneNotice()).toBe(dateNotice('2027년 1월 2일'))
   })
 
-  it('[18] 탈퇴하면 「탈퇴했어요」 아래에 탈퇴 응답의 날짜로 안내한다 (창을 열 때 조회한 날짜가 아니다)', async () => {
+  it('[18] 탈퇴하면 「탈퇴했습니다」 아래에 탈퇴 응답의 날짜로 안내한다 (창을 열 때 조회한 날짜가 아니다)', async () => {
     vi.mocked(getRejoinDate).mockResolvedValue('2027-01-02')
     vi.mocked(withdraw).mockResolvedValue('2027-01-03')
     mountCard()
@@ -671,7 +672,7 @@ describe('WithdrawCard 다시 가입할 수 있는 날짜 (FR-USER-09.7)', () =>
 
     await submitWith('secret12')
 
-    expect(inDialog('[role="status"]').textContent.trim()).toBe('탈퇴했어요')
+    expect(inDialog('[role="status"]').textContent.trim()).toBe('탈퇴했습니다')
     expect(doneNotice()).toBe(dateNotice('2027년 1월 3일'))
     expect(inDialog('[aria-live]')).toBeNull()
   })

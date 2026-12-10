@@ -61,4 +61,31 @@
       (#{watchId}, '가격 결정', FALSE, 3),
       (#{watchId}, '투찰', FALSE, 4)
   </insert>
+
+  <!-- 일괄 추가 (FR-PLAN-06.2) -->
+  <select id="findWatchIdByBid" resultType="java.lang.Long">
+    SELECT id FROM watch WHERE company_id = #{companyId} AND bid_no = #{bidNo}
+  </select>
+
+  <select id="findWatchIdByPreSpec" resultType="java.lang.Long">
+    SELECT id FROM watch WHERE company_id = #{companyId} AND pre_spec_no = #{preSpecNo}
+  </select>
+
+  <select id="findTitles" resultType="java.lang.String">
+    SELECT title FROM plan_checklist_item WHERE watch_id = #{watchId}
+  </select>
+
+  <!-- 그 회사의 찜일 때만 제목들을 요청 순서대로 맨 뒤(최댓값 + 순번)부터 한 문장으로 넣는다. 0행이면 찜이 없다 -->
+  <insert id="insertItems">
+    INSERT INTO plan_checklist_item (watch_id, title, sort_order)
+    SELECT w.id, t.title,
+           (SELECT COALESCE(MAX(c.sort_order), 0) FROM plan_checklist_item c WHERE c.watch_id = w.id) + t.seq
+    FROM watch w
+    JOIN (
+      <foreach collection="titles" item="title" index="idx" separator=" UNION ALL ">
+        SELECT CAST(#{title} AS CHAR(100)) AS title, CAST(#{idx} AS SIGNED) + 1 AS seq
+      </foreach>
+    ) t ON 1 = 1
+    WHERE w.id = #{watchId} AND w.company_id = #{companyId}
+  </insert>
 </mapper>

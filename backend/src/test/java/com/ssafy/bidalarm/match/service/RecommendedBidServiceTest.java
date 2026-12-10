@@ -56,7 +56,7 @@ class RecommendedBidServiceTest {
     given(companyConditionService.getConditions(1L)).willReturn(AI_CONDITIONS);
     given(companyConditionService.getConditions(2L)).willReturn(AI_CONDITIONS);
     given(recommendedBidReader.read(any(), anyInt(), anyInt()))
-        .willReturn(new RecommendedBidResult(0, List.of()));
+        .willReturn(new RecommendedBidResult(0, 0, List.of()));
     given(collectLogMapper.findLastBidSuccessEnd()).willReturn(Optional.empty());
   }
 
@@ -79,7 +79,7 @@ class RecommendedBidServiceTest {
     ScoredBidNotice a = notice("A", "낙030005", 2);
     ScoredBidNotice b = notice("B", "낙010001", 0);
     given(recommendedBidReader.read(AI_CONDITIONS, 2, 10))
-        .willReturn(new RecommendedBidResult(25, List.of(a, b)));
+        .willReturn(new RecommendedBidResult(25, 0, List.of(a, b)));
     return service.recommend(REPRESENTATIVE, 2, 10);
   }
 
@@ -101,7 +101,9 @@ class RecommendedBidServiceTest {
                 "일반",
                 true,
                 false,
-                2),
+                2,
+                List.of(),
+                null),
             new RecommendedBidSummary(
                 "B",
                 "000",
@@ -113,7 +115,9 @@ class RecommendedBidServiceTest {
                 "일반",
                 false,
                 false,
-                0));
+                0,
+                List.of(),
+                null));
     assertThat(res.page()).isEqualTo(2);
     assertThat(res.size()).isEqualTo(10);
     assertThat(res.totalCount()).isEqualTo(25);
@@ -121,7 +125,7 @@ class RecommendedBidServiceTest {
   }
 
   @Test
-  @DisplayName("2. 카드 JSON 키가 정확히 정해진 11개다")
+  @DisplayName("2. 카드 JSON 키가 정확히 정해진 13개다")
   void 카드_JSON_키가_정해진_이름이다() {
     RecommendedBidResponse res = recommendTwoCards();
 
@@ -141,7 +145,9 @@ class RecommendedBidServiceTest {
             "noticeKind",
             "isNegotiation",
             "watched",
-            "score");
+            "score",
+            "matchedKeywords",
+            "matchedCategory");
   }
 
   @Test
@@ -159,7 +165,7 @@ class RecommendedBidServiceTest {
   @DisplayName("3-2. 수집 기록이 없으면 collectedAt이 null이고 목록은 정상이다")
   void 수집_기록이_없으면_collectedAt이_null이다() {
     given(recommendedBidReader.read(AI_CONDITIONS, 1, 20))
-        .willReturn(new RecommendedBidResult(1, List.of(notice("A", null, 1))));
+        .willReturn(new RecommendedBidResult(1, 0, List.of(notice("A", null, 1))));
 
     RecommendedBidResponse res = service.recommend(REPRESENTATIVE, 1, 20);
 
@@ -234,7 +240,7 @@ class RecommendedBidServiceTest {
   @DisplayName("7. 구성원도 자기 id로 조건을 읽고 대표와 같은 조건이면 같은 응답이다")
   void 구성원도_대표와_같은_응답을_받는다() {
     given(recommendedBidReader.read(AI_CONDITIONS, 1, 20))
-        .willReturn(new RecommendedBidResult(1, List.of(notice("A", null, 1))));
+        .willReturn(new RecommendedBidResult(1, 0, List.of(notice("A", null, 1))));
 
     RecommendedBidResponse staff = service.recommend(STAFF, 1, 20);
     RecommendedBidResponse representative = service.recommend(REPRESENTATIVE, 1, 20);
@@ -251,17 +257,29 @@ class RecommendedBidServiceTest {
   }
 
   @Test
-  @DisplayName("10. 응답 JSON 최상위 키가 정확히 5개이고 preSpecs는 없다")
+  @DisplayName("12. FR-BID-01.23 조건이 모두 빈 회사는 closingThisWeekCount가 0이다")
+  void 빈_조건이면_이번_주_마감_수가_0이다() {
+    given(companyConditionService.getConditions(1L))
+        .willReturn(new CompanyConditions(List.of(), List.of(), null, null, List.of(), false));
+
+    RecommendedBidResponse res = service.recommend(REPRESENTATIVE, 1, 20);
+
+    assertThat(res.closingThisWeekCount()).isZero();
+  }
+
+  @Test
+  @DisplayName("10. 응답 JSON 최상위 키가 정확히 6개이고 preSpecs는 없다")
   void 응답_JSON_최상위_키에_preSpecs가_없다() {
     RecommendedBidResponse res = recommendTwoCards();
 
     assertThat(topLevelKeys(res))
-        .containsExactlyInAnyOrder("items", "page", "size", "totalCount", "collectedAt");
+        .containsExactlyInAnyOrder(
+            "items", "page", "size", "totalCount", "closingThisWeekCount", "collectedAt");
   }
 
   @Test
-  @DisplayName("11. 빈 조건 응답도 같은 5개 키이고 items는 빈 배열, totalCount는 0이다")
-  void 빈_조건_응답도_같은_5개_키다() {
+  @DisplayName("11. 빈 조건 응답도 같은 6개 키이고 items는 빈 배열, totalCount는 0이다")
+  void 빈_조건_응답도_같은_6개_키다() {
     given(companyConditionService.getConditions(1L))
         .willReturn(new CompanyConditions(List.of(), List.of(), null, null, List.of(), false));
 
@@ -269,7 +287,8 @@ class RecommendedBidServiceTest {
 
     JsonNode json = new ObjectMapper().findAndRegisterModules().valueToTree(res);
     assertThat(topLevelKeys(res))
-        .containsExactlyInAnyOrder("items", "page", "size", "totalCount", "collectedAt");
+        .containsExactlyInAnyOrder(
+            "items", "page", "size", "totalCount", "closingThisWeekCount", "collectedAt");
     assertThat(json.get("items").isArray()).isTrue();
     assertThat(json.get("items")).isEmpty();
     assertThat(json.get("totalCount").asLong()).isZero();

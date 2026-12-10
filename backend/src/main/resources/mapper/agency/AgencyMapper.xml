@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.agency.mapper.AgencyMapper">
+
+  <!-- FR-REVIEW-01.1: 코드가 이미 있으면 아무것도 바꾸지 않는다 (INSERT IGNORE는 쓰지 않는다). -->
+  <insert id="insertIfAbsent">
+    INSERT INTO agency (code, name) VALUES (#{code}, #{name}) ON DUPLICATE KEY UPDATE code = code
+  </insert>
+  <!-- FR-REVIEW-01.5: 정렬한 순서대로 넣어 같은 코드의 처음 행(첫 차수 이름)이 이기고 뒤 행은 중복 키로 넘어간다.
+       대소문자 구분은 agency.code(utf8mb4_bin)의 UNIQUE 키가 맡는다.
+       MySQL에서 같은 문자셋의 _bin과 _ci 비교는 _bin으로 되어 a.code = n.demand_agency_code에 정렬 섞임 오류가 없다. -->
+  <insert id="fillFromNotices">
+    INSERT INTO agency (code, name)
+    SELECT n.demand_agency_code, COALESCE(n.demand_agency_name, n.demand_agency_code)
+    FROM bid_notice n
+    WHERE n.demand_agency_code IS NOT NULL AND TRIM(n.demand_agency_code) &lt;&gt; ''
+      AND NOT EXISTS (SELECT 1 FROM agency a WHERE a.code = n.demand_agency_code)
+    ORDER BY n.noticed_at IS NULL, n.noticed_at, n.bid_no, n.bid_ord
+    ON DUPLICATE KEY UPDATE code = code
+  </insert>
+  <!-- FR-REVIEW-01.2: agency.code는 utf8mb4_bin이라 받은 글자 그대로 비교한다. -->
+  <select id="findByCode" resultType="com.ssafy.bidalarm.agency.dto.AgencyDetail">
+    SELECT code AS agencyCode, name AS agencyName FROM agency WHERE code = #{code}
+  </select>
+
+  <!-- #767 리뷰: agency.code는 utf8mb4_bin이지만 PAD SPACE라 MySQL에서는 'A1 '로도 A1 행이 나온다.
+       바이트로 바꿔 한 번 더 비교해 받은 글자 그대로인 기관만 찾는다 (01.3과 같은 방법, 길이 80 = 20자 × 4바이트).
+       리뷰 쓰기·목록·요약이 모두 이 조회로 기관을 찾는다. 앞 조건은 유일 키 인덱스로 좁히려고 둔다. -->
+  <select id="findIdByCode" resultType="long">
+    SELECT id FROM agency
+    WHERE code = #{code}
+      AND CAST(code AS BINARY(80)) = CAST(#{code} AS BINARY(80))
+  </select>
+
+  <!-- FR-REVIEW-01.3: 최신 차수만(latestOrdOnly), 취소 제외, 기관 코드는 최신 차수의 demand_agency_code. 카드 컬럼은 홈과 같은 조각. -->
+  <sql id="agencyLatest">
+    FROM bid_notice bn
+    LEFT JOIN bid_notice f ON f.bid_no = bn.bid_no AND f.bid_ord = '000'
+    WHERE <include refid="com.ssafy.bidalarm.bid.mapper.BidNoticeMapper.latestOrdOnly"><property name="alias" value="bn"/></include>
+      AND bn.status = 'ACTIVE'
+      AND bn.demand_agency_code = #{code}
+      <!-- #759 리뷰: bid_notice.demand_agency_code는 MySQL 기본 규칙(대소문자 안 가림)이라 위 줄만으로는 abc 공고도 걸린다.
+           바이트로 바꿔 비교해 글자 그대로인 공고만 남긴다 (MySQL·H2 같은 문법, 길이 80 = 20자 × 4바이트). 위 줄은 인덱스로 좁히려고 둔다. -->
+      AND CAST(bn.demand_agency_code AS BINARY(80)) = CAST(#{code} AS BINARY(80))
+  </sql>
+  <sql id="openOnly">
+    AND (bn.close_at IS NULL OR bn.close_at &gt;= #{now})
+  </sql>
+
+  <select id="countOpenBids" resultType="long">
+    SELECT COUNT(*) <include refid="agencyLatest"/> <include refid="openOnly"/>
+  </select>
+
+  <select id="findOpenBids" resultType="com.ssafy.bidalarm.bid.domain.BidNotice">
+    SELECT <include refid="com.ssafy.bidalarm.bid.mapper.HomeBidMapper.noticeColumns"/>
+    <include refid="agencyLatest"/> <include refid="openOnly"/>
+    ORDER BY (bn.close_at IS NULL) ASC, bn.close_at ASC, bn.bid_no ASC
+    LIMIT #{limit}
+  </select>
+
+  <select id="countRecentBids" resultType="long">
+    SELECT COUNT(*) <include refid="agencyLatest"/>
+  </select>
+
+  <select id="findRecentBids" resultType="com.ssafy.bidalarm.bid.domain.BidNotice">
+    SELECT <include refid="com.ssafy.bidalarm.bid.mapper.HomeBidMapper.noticeColumns"/>
+    <include refid="agencyLatest"/>
+    ORDER BY (f.noticed_at IS NULL) ASC, f.noticed_at DESC, bn.bid_no ASC
+    LIMIT #{limit}
+  </select>
+
+  <select id="countRecentYearBids" resultType="long">
+    <!-- FR-REVIEW-01.10 -->
+    SELECT COUNT(*) <include refid="agencyLatest"/> AND bn.noticed_at &gt;= #{since}
+  </select>
+</mapper>

@@ -1,9 +1,10 @@
 <script setup>
 import { computed } from 'vue'
 
-import { formatCollectedAt } from '@/utils/dateText'
+import UiSortSelect from '@/components/ui/UiSortSelect.vue'
 
-// FR-MATCH-01.14 맞춤 공고 목록 맨 위 줄: 왼쪽 「N건」·「○시 기준」 알약, 오른쪽 정렬 글자 탭.
+// FR-MATCH-01.14 맞춤 공고 목록 맨 위 줄: 왼쪽 「N건」, 오른쪽 정렬. 기준 시각은 LNB 아래 상자로 옮겼다 (FR-MYPAGE-01.11).
+// FR-MATCH-01.26: 정렬은 고르기 「점수순 ▾」 (확정 시안 공통 규칙, D-94 4절).
 // 검색 SearchResultBar·SearchTopBar와 같은 모양이고(다른 ID 코드라 고치지 않는다) 정렬 값·글자만 다르다.
 // 주소·API는 모른다: 다른 탭을 누르면 update:sort만 올린다.
 const props = defineProps({
@@ -11,8 +12,6 @@ const props = defineProps({
   sort: { type: String, required: true },
   // 맞춤 건수. 없으면(불러오기 전·실패) 건수 글자가 없다.
   totalCount: { type: Number, default: null },
-  // 기준 시각(ISO 8601). 없으면 알약이 없다.
-  collectedAt: { type: String, default: null },
 })
 const emit = defineEmits(['update:sort'])
 
@@ -28,9 +27,8 @@ const countText = computed(() =>
     ? null
     : `${props.totalCount.toLocaleString('ko-KR')}건`,
 )
-const pillText = computed(() => formatCollectedAt(props.collectedAt))
 
-// 지금 탭을 다시 누르면 이벤트가 없다.
+// 지금 정렬을 다시 고르면 이벤트가 없다.
 function onSelect(value) {
   if (value !== props.sort) emit('update:sort', value)
 }
@@ -39,28 +37,22 @@ function onSelect(value) {
 <template>
   <div class="d-flex flex-wrap align-center justify-space-between ga-2">
     <div class="d-flex flex-wrap align-center ga-2">
-      <p v-if="countText" class="text-body-1 font-weight-bold">{{ countText }}</p>
-      <v-chip v-if="pillText" variant="outlined" size="small">{{ pillText }}</v-chip>
+      <p v-if="countText" class="recommended-sort__count">{{ countText }}</p>
     </div>
 
-    <v-tabs
-      :model-value="sort"
-      aria-label="정렬"
+    <UiSortSelect
       class="ml-auto"
-      density="comfortable"
-      color="grey-darken-4"
-      hide-slider
+      :model-value="sort"
+      :options="SORT_TABS"
       @update:model-value="onSelect"
-    >
-      <v-tab
-        v-for="tab in SORT_TABS"
-        :key="tab.value"
-        :value="tab.value"
-        :class="tab.value === sort ? 'font-weight-bold' : 'text-medium-emphasis'"
-        class="text-none"
-      >
-        {{ tab.label }}
-      </v-tab>
-    </v-tabs>
+    />
   </div>
 </template>
+
+<style scoped>
+.recommended-sort__count {
+  font-size: var(--fs-body);
+  font-weight: 700;
+  color: var(--ink);
+}
+</style>

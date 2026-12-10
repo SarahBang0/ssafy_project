@@ -9,6 +9,7 @@
 - 빌드 도구: Vite. npm, Node `^22.18` 또는 `>=24.12` (`package.json` engines).
 - 실행: `cd frontend && npm install` 뒤 `npm run dev` (http://localhost:5173). `/api` 요청은 `localhost:8080`으로 프록시된다.
 - 빌드: `npm run build` (결과 `frontend/dist/`)
+- 가짜 데이터(목) 구역: `VITE_USE_MOCK=true|false`로 켜고 끈다. 없으면 개발 서버·테스트에서만 켜지고 배포 빌드에서는 꺼져 「준비 중입니다」로 보인다 (`utils/mockMode.js`).
 
 ## 구조
 - `src/` 아래 화면 `views/` · 재사용 컴포넌트 `components/` · API 호출 `api/` · 상태 `stores/` · 라우트 `router/` · Vuetify 설정 `plugins/vuetify.js`
@@ -18,12 +19,14 @@
   Vuetify 컴포넌트는 자동 import라 따로 import하지 않는다 (`vite-plugin-vuetify`).
   단, `<component :is>`로 고를 때는 `'v-row'` 같은 글자가 앱에서 풀리지 않으므로 `VRow`처럼 `vuetify/components`에서 직접 import한다 (동작만 보는 테스트는 그대로 통과하므로 배치를 보는 테스트를 하나 둔다, FR-MATCH-01.22).
 - 글꼴·Vuetify SASS 변수는 `src/styles/settings.scss` 한 곳에서 바꾼다 (D-69). 화면·컴포넌트에 `font-family`를 따로 적지 않는다.
+- 색은 `src/styles/tokens.css`의 CSS 변수만 쓰고 hex·rgb를 직접 적지 않는다. 여러 화면이 쓰는 부품은 `components/ui/`에 `Ui` 접두사로 둔다 (D-91).
 
 ## 규칙
 - API 호출은 `api/` 모듈에서만 한다. 컴포넌트에서 Axios를 직접 부르지 않는다.
 - 응답 `{ success, data, error }` 처리는 Axios 인터셉터(`api/http.js`) 한 곳에서 한다. 성공이면 `data`만 돌려주고(`null`도 성공), 실패면 `ApiError`(`code`·`message`·`status`)를 던진다.
   토스트 같은 공통 안내는 띄우지 않는다. 사용자에게 보일 문구는 각 화면이 정한다 (서버 `message`는 개발자용, `BID.md` 정한 것 30번).
   예외: 가입 400은 서버 `message`를 01.1 칸 문구 4개(`utils/signupRules.js` 상수)와 글자로 비교해 그 칸에 보일지만 정한다. 서버 문구를 그대로 화면에 쓰지는 않고, 서버 문구를 바꿀 때는 함께 고친다 (`USER.md` FR-USER-01 정한 것 18번).
+  예외: 비밀번호 찾기(08.7 429·503·400, 08.8 400 `INVALID_INPUT`)는 서버 `message`를 그대로 보인다. 비었거나 `UNKNOWN_ERROR`면 「잠시 후 다시 시도해 주십시오」 (`utils/serverMessage.js`, `USER.md` FR-USER-08 정한 것 24번).
 - 인증: Access 토큰은 Pinia(메모리)에만 둔다. Refresh는 HttpOnly 쿠키라 JS에서 읽지 않는다.
   401이면 재발급을 한 번 시도하고, 실패하면 로그인 화면으로 보낸다.
   앱 시작 시(라우터 가드보다 먼저) 재발급을 호출해 Access를 복구한다. 새로고침해도 로그인이 유지돼야 한다.

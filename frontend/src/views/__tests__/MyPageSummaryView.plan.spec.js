@@ -1,3 +1,5 @@
+// FR-MYPAGE-01.8(12/08): 확정 시안 C1에 맞춰 제목 · 문구 · 순서만 고쳤다 (「입찰 관리」→「입찰 현황」, 「찜한 공고 진행 · N건」→「찜한 공고 진행 N건」,
+// 「입찰 보드 열기 →」→「입찰 진행 보드 열기 ›」, 「찜한 공고 · 마감순」→「· 마감 임박순」, 「전체 보기 →」→「전체 보기 ›」, 찜한 공고 구역은 두 박스 뒤로). 부르는 값 · 링크 주소는 그대로.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -35,10 +37,11 @@ const stageTexts = () =>
   plan()
     .findAll('[data-testid="plan-stage"]')
     .map((e) => e.text())
-const barActive = () =>
+// FR-MYPAGE-01.15 (디자이너 검수 2차): 칸 위 청록 막대를 뺐다. 「1건 이상만 진하게」는 0건 칸 숫자를 옅게 하는 칸 클래스로 본다
+const emptyCells = () =>
   plan()
-    .findAll('[data-testid="plan-bar"]')
-    .map((e) => e.attributes('data-active'))
+    .findAll('[data-testid="plan-stage"]')
+    .map((e) => (e.classes().includes('summary-plan__cell--empty') ? 'false' : 'true'))
 
 describe('FR-MYPAGE-01.2 ① 찜한 공고 진행 [5]', () => {
   it('[5] 공고 2·준비 1이면 「3건」이고 5칸이 PLAN_STAGES 순서로 「사전규격 0」…처럼 글자로 보인다', async () => {
@@ -48,7 +51,7 @@ describe('FR-MYPAGE-01.2 ① 찜한 공고 진행 [5]', () => {
 
     wrapper = await mountSummary()
 
-    expect(plan().find('h2').text()).toBe('찜한 공고 진행 · 3건')
+    expect(plan().find('h2').text()).toBe('찜한 공고 진행 3건')
     expect(stageTexts()).toEqual(['사전규격 0', '공고 2', '준비 1', '투찰 0', '결과 0'])
   })
 
@@ -64,7 +67,7 @@ describe('FR-MYPAGE-01.2 ① 찜한 공고 진행 [5]', () => {
 
     wrapper = await mountSummary()
 
-    expect(plan().find('h2').text()).toBe('찜한 공고 진행 · 4건')
+    expect(plan().find('h2').text()).toBe('찜한 공고 진행 4건')
     expect(stageTexts()).toEqual(['사전규격 1', '공고 0', '준비 0', '투찰 1', '결과 2'])
   })
 
@@ -79,7 +82,7 @@ describe('FR-MYPAGE-01.2 ① 찜한 공고 진행 [5]', () => {
 
     wrapper = await mountSummary()
 
-    expect(plan().find('h2').text()).toBe('찜한 공고 진행 · 3건')
+    expect(plan().find('h2').text()).toBe('찜한 공고 진행 3건')
     expect(stageTexts()).toContain('공고 2')
   })
 
@@ -88,40 +91,38 @@ describe('FR-MYPAGE-01.2 ① 찜한 공고 진행 [5]', () => {
 
     wrapper = await mountSummary()
 
-    expect(plan().find('h2').text()).toBe('찜한 공고 진행 · 0건')
+    expect(plan().find('h2').text()).toBe('찜한 공고 진행 0건')
     expect(stageTexts()).toEqual(['사전규격 0', '공고 0', '준비 0', '투찰 0', '결과 0'])
     expect(plan().find('.retry-notice').exists()).toBe(false)
   })
 
-  it('[5] 「입찰 보드 열기 →」 링크가 /plans로 간다', async () => {
+  it('[5] 「입찰 진행 보드 열기 ›」 링크가 /plans로 간다', async () => {
     wrapper = await mountSummary()
 
     const link = plan()
       .findAll('a')
-      .find((a) => a.text() === '입찰 보드 열기 →')
+      .find((a) => a.text() === '입찰 진행 보드 열기 ›')
     expect(link.attributes('href')).toBe('/plans')
   })
 
-  it('[5] 막대는 칸마다 하나씩 5개이고, 개수가 1 이상인 칸만 진한 표시다', async () => {
+  // FR-MYPAGE-01.15 (디자이너 검수 2차): 막대를 빼서 막대 대신 칸의 진함(0건 칸만 옅게)을 본다. 막대는 없다
+  it('[5] 칸 위 막대는 없고, 개수가 1 이상인 칸만 진한 표시다', async () => {
     mockSummaryApis({
       board: boardBody([planCard(1, 'NOTICE'), planCard(2, 'NOTICE'), planCard(3, 'RESULT')]),
     })
 
     wrapper = await mountSummary()
 
-    expect(barActive()).toEqual(['false', 'true', 'false', 'false', 'true'])
-    const bars = plan().findAll('[data-testid="plan-bar"]')
-    expect(bars[1].classes()).toContain('bg-grey-darken-4')
-    expect(bars[0].classes()).toContain('bg-grey-lighten-2')
-    expect(bars[0].classes()).not.toContain('bg-grey-darken-4')
+    expect(emptyCells()).toEqual(['false', 'true', 'false', 'false', 'true'])
+    expect(plan().find('[data-testid="plan-bar"]').exists()).toBe(false)
   })
 
-  it('[5] 비어 있으면 막대 5개가 모두 연한 표시다', async () => {
+  it('[5] 비어 있으면 5칸이 모두 연한 표시다', async () => {
     mockSummaryApis({ board: boardBody([]) })
 
     wrapper = await mountSummary()
 
-    expect(barActive()).toEqual(['false', 'false', 'false', 'false', 'false'])
+    expect(emptyCells()).toEqual(['false', 'false', 'false', 'false', 'false'])
   })
 })
 

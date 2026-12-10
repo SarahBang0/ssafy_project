@@ -1,3 +1,4 @@
+// FR-MYPAGE-01.8(12/08): 확정 시안 C2 · C3에 맞춰 문구만 고쳤다 (「입찰 과정 보드」→「입찰 진행 보드」, 「마감 가까운 순 · N건」→「찜한 공고 N건」, 「~어요」→하십시오체). 동작 기대값은 그대로.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { h } from 'vue'
@@ -10,6 +11,7 @@ import RetryNotice from '@/components/RetryNotice.vue'
 import WatchCard from '@/components/watch/WatchCard.vue'
 import { formatCollectedAt } from '@/utils/dateText'
 import WatchListView from '@/views/WatchListView.vue'
+import { SECTION_COLLECTED_KEY } from '@/utils/sectionShell'
 
 // FR-WATCH-03.7 `/watches` 내 찜 화면 (docs/tdd/FR-WATCH-03/FR-WATCH-03.7.md 케이스 1~14, 15는 수동)
 // getWatches(FR-WATCH-01.5)는 목이다. 호출마다 테스트가 쥔 deferred promise를 돌려주고 응답 순서는 테스트가 정한다.
@@ -60,6 +62,7 @@ function watchItem(n, overrides = {}) {
     closeAt,
     closed: false,
     canceled: false,
+    fromPreSpec: false,
     ...overrides,
   }
 }
@@ -78,6 +81,7 @@ function body(overrides = {}) {
 
 // getWatches 호출마다 하나씩 쌓이는 deferred (호출 순서대로)
 let requests
+let reportedCollectedAt = []
 let router
 let wrapper
 
@@ -120,7 +124,16 @@ async function mountAt(path) {
   await router.push('/')
   await router.push(path)
   await router.isReady()
-  wrapper = mount({ render: () => h(RouterView) }, { global: { plugins: [router] } })
+  reportedCollectedAt = []
+  wrapper = mount(
+    { render: () => h(RouterView) },
+    {
+      global: {
+        plugins: [router],
+        provide: { [SECTION_COLLECTED_KEY]: (value) => reportedCollectedAt.push(value) },
+      },
+    },
+  )
   await settle()
 }
 
@@ -167,37 +180,41 @@ const buttonByText = (text) => wrapper.findAll('button').find((b) => b.text() ==
 const pageButton = (n) =>
   wrapper.findAll('.v-pagination button').find((b) => b.text() === String(n))
 
+// FR-BID-02.25: 목록 한 쪽 8개로 고정해 요청에 size=8이 붙는다 (12/09 예진 지시 13-2)
 describe('WatchListView (FR-WATCH-03.7)', () => {
   describe('진입·머리말', () => {
     it('[1] /watches에 들어오면 getWatches를 쪽 1·마감순으로 한 번 부른다', async () => {
       await mountAt('/watches')
 
       expect(getWatches).toHaveBeenCalledTimes(1)
-      expect(getWatches).toHaveBeenCalledWith({ page: 1, sort: 'closeAt' })
+      expect(getWatches).toHaveBeenCalledWith({ page: 1, size: 8, sort: 'closeAt' })
     })
 
-    it('[1] 제목 「찜한 공고」와 「마감 가까운 순 · 3건」이 보인다', async () => {
+    it('[1] 제목 「찜한 공고」 옆에 건수 「3」이 보인다', async () => {
       await mountAt('/watches')
       await answer(0)
 
       expect(wrapper.findAll('h1').map((h) => h.text())).toEqual(['찜한 공고'])
-      expect(wrapper.text()).toContain('마감 가까운 순 · 3건')
+      // FR-MYPAGE-01.12 (디자이너 검수): 건수는 제목 옆 글자(읽기용 「건」), 「찜한 공고 n건」 줄은 없다
+      expect(wrapper.find('[data-testid="watch-count"]').text()).toBe('3건')
+      expect(wrapper.text()).not.toContain('찜한 공고 3건')
     })
 
-    it('[1] 건수 줄 옆에 formatCollectedAt(collectedAt) 글자 「○시 기준」이 보인다', async () => {
+    // FR-MYPAGE-01.11 (디자이너 검수 12/08): 제목 옆 기준 시각 글자를 없애고 LNB 상자(SectionShell)로 넘긴다. 상자 글자는 SectionShell 테스트가 본다
+    it('[1] 응답 기준 시각을 묶음 틀로 넘기고, 건수 줄 옆에는 「○시 기준」 글자가 없다', async () => {
       await mountAt('/watches')
       await answer(0)
 
-      const text = formatCollectedAt(COLLECTED_AT)
-      expect(text).toBe('12월 3일 10:00 기준')
-      expect(wrapper.text()).toContain(text)
+      expect(reportedCollectedAt.at(-1)).toBe(COLLECTED_AT)
+      expect(wrapper.text()).not.toContain(formatCollectedAt(COLLECTED_AT))
     })
 
-    it('[2] collectedAt이 null이면 「기준」 글자는 없고 건수 줄은 그대로 있다', async () => {
+    it('[2] collectedAt이 null이면 묶음 틀로 넘기지 않고 「기준」 글자는 없고 건수는 그대로 있다', async () => {
       await mountAt('/watches')
       await answer(0, body({ collectedAt: null }))
 
-      expect(wrapper.text()).toContain('마감 가까운 순 · 3건')
+      expect(reportedCollectedAt).toEqual([])
+      expect(wrapper.find('[data-testid="watch-count"]').text()).toBe('3건')
       expect(wrapper.text()).not.toContain('기준')
     })
   })
@@ -210,15 +227,17 @@ describe('WatchListView (FR-WATCH-03.7)', () => {
       expect(cardTitles()).toEqual(['찜한 공고 3', '찜한 공고 1', '찜한 공고 2'])
     })
 
-    it('[3] 카드는 한 줄에 하나씩, 열이 나뉘지 않는 한 열(v-col-12)에 그려진다', async () => {
+    // FR-MYPAGE-01.8(12/08): v-col 격자 대신 굵은 윗선 아래 줄 목록이 되어, 「한 줄에 하나씩」을 줄 묶음 구조로 확인한다
+    it('[3] 카드는 한 줄에 하나씩, 열이 나뉘지 않는 줄 목록(.watch-list__rows)에 그려진다', async () => {
       await mountAt('/watches')
       await answer(0)
 
       expect(cards()).toHaveLength(3)
-      const columnClasses = cards().map((card) => [...card.element.closest('.v-col').classList])
-      expect(columnClasses).toEqual(Array(3).fill(expect.arrayContaining(['v-col-12'])))
-      for (const classes of columnClasses) {
-        expect(classes.filter((name) => /^v-col-(sm|md|lg|xl|xxl)-/.test(name))).toEqual([])
+      const rows = wrapper.find('.watch-list__rows')
+      expect(rows.exists()).toBe(true)
+      for (const card of cards()) {
+        expect(card.element.closest('.watch-list__rows')).toBe(rows.element)
+        expect(card.element.closest('.v-col')).toBeNull()
       }
     })
 
@@ -234,7 +253,7 @@ describe('WatchListView (FR-WATCH-03.7)', () => {
 
       expect(getWatches).toHaveBeenCalledTimes(1)
       expect(cards()).toHaveLength(0)
-      expect(wrapper.text()).not.toContain('아직 찜한 공고가 없어요')
+      expect(wrapper.text()).not.toContain('아직 찜한 공고가 없습니다')
       expect(wrapper.findComponent(RetryNotice).exists()).toBe(false)
     })
 
@@ -255,19 +274,19 @@ describe('WatchListView (FR-WATCH-03.7)', () => {
       await settle()
 
       expect(calls()).toEqual([
-        { page: 2, sort: 'closeAt' },
-        { page: 2, sort: 'closeAt' },
+        { page: 2, size: 8, sort: 'closeAt' },
+        { page: 2, size: 8, sort: 'closeAt' },
       ])
     })
   })
 
   describe('빈 목록', () => {
-    it('[6] 찜이 0건이면 「아직 찜한 공고가 없어요」와 「0건」이 보인다', async () => {
+    it('[6] 찜이 0건이면 「아직 찜한 공고가 없습니다」와 「0건」이 보인다', async () => {
       await mountAt('/watches')
       await answer(0, body({ items: [], totalCount: 0 }))
 
-      expect(wrapper.text()).toContain('아직 찜한 공고가 없어요')
-      expect(wrapper.text()).toContain('마감 가까운 순 · 0건')
+      expect(wrapper.text()).toContain('아직 찜한 공고가 없습니다')
+      expect(wrapper.find('[data-testid="watch-count"]').text()).toBe('0건')
       expect(cards()).toHaveLength(0)
     })
 
@@ -286,7 +305,7 @@ describe('WatchListView (FR-WATCH-03.7)', () => {
       await mountAt('/watches')
       await answer(0, body({ items: [], totalCount: 0 }))
 
-      expect(wrapper.text()).toContain('아직 찜한 공고가 없어요')
+      expect(wrapper.text()).toContain('아직 찜한 공고가 없습니다')
       expect(hasPagination()).toBe(false)
     })
   })
@@ -319,8 +338,8 @@ describe('WatchListView (FR-WATCH-03.7)', () => {
       await settle()
 
       expect(calls()).toEqual([
-        { page: 1, sort: 'closeAt' },
-        { page: 2, sort: 'closeAt' },
+        { page: 1, size: 8, sort: 'closeAt' },
+        { page: 2, size: 8, sort: 'closeAt' },
       ])
     })
 
@@ -339,7 +358,7 @@ describe('WatchListView (FR-WATCH-03.7)', () => {
     ])('[9] page=%s이면 1쪽으로 부른다', async (_value, path) => {
       await mountAt(path)
 
-      expect(calls()).toEqual([{ page: 1, sort: 'closeAt' }])
+      expect(calls()).toEqual([{ page: 1, size: 8, sort: 'closeAt' }])
     })
 
     it.each([
@@ -357,7 +376,7 @@ describe('WatchListView (FR-WATCH-03.7)', () => {
     it('[10] /watches?page=3으로 들어오면 3쪽을 부른다', async () => {
       await mountAt('/watches?page=3')
 
-      expect(calls()).toEqual([{ page: 3, sort: 'closeAt' }])
+      expect(calls()).toEqual([{ page: 3, size: 8, sort: 'closeAt' }])
     })
 
     it('[10] 2쪽으로 옮겼다가 뒤로 가면 주소가 ?page=3으로 돌아오고 3쪽을 다시 부른다', async () => {
@@ -371,9 +390,9 @@ describe('WatchListView (FR-WATCH-03.7)', () => {
 
       expect(url()).toBe('/watches?page=3')
       expect(calls()).toEqual([
-        { page: 3, sort: 'closeAt' },
-        { page: 2, sort: 'closeAt' },
-        { page: 3, sort: 'closeAt' },
+        { page: 3, size: 8, sort: 'closeAt' },
+        { page: 2, size: 8, sort: 'closeAt' },
+        { page: 3, size: 8, sort: 'closeAt' },
       ])
     })
 
@@ -391,8 +410,8 @@ describe('WatchListView (FR-WATCH-03.7)', () => {
       await answer(0, body({ items: [], page: 5, size: 20, totalCount: 25 }))
 
       expect(calls()).toEqual([
-        { page: 5, sort: 'closeAt' },
-        { page: 2, sort: 'closeAt' },
+        { page: 5, size: 8, sort: 'closeAt' },
+        { page: 2, size: 8, sort: 'closeAt' },
       ])
     })
 
@@ -420,7 +439,7 @@ describe('WatchListView (FR-WATCH-03.7)', () => {
 
       await answer(0, body({ items: [], page: 3, totalCount: 0 }))
 
-      expect(wrapper.text()).toContain('아직 찜한 공고가 없어요')
+      expect(wrapper.text()).toContain('아직 찜한 공고가 없습니다')
     })
   })
 
@@ -435,18 +454,19 @@ describe('WatchListView (FR-WATCH-03.7)', () => {
       await settle()
 
       expect(calls()).toEqual([
-        { page: 1, sort: 'closeAt' },
-        { page: 1, sort: 'closeAt' },
+        { page: 1, size: 8, sort: 'closeAt' },
+        { page: 1, size: 8, sort: 'closeAt' },
       ])
     })
 
     // FR-PLAN-01.12로 바뀜: 포기하지 않은 카드에 「보드에서 보기」가 생겼다 (새 테스트는 WatchListView.giveUp.spec.js [5])
-    it('[14] 포기하지 않은 카드마다 「보드에서 보기」가 있다 (FR-PLAN-01.12로 바뀜)', async () => {
+    // FR-MYPAGE-01.14 (디자이너 검수 2차)로 다시 바뀜: 줄마다 빼고 목록 위 작은 링크 하나만 둔다
+    it('[14] 「보드에서 보기」는 목록 위에 하나뿐이다 (FR-MYPAGE-01.14로 바뀜)', async () => {
       await mountAt('/watches')
       await answer(0)
 
       expect(cards()).toHaveLength(3)
-      expect(wrapper.text().match(/보드에서 보기/g)).toHaveLength(3)
+      expect(wrapper.text().match(/보드에서 보기/g)).toHaveLength(1)
     })
   })
 })

@@ -1,3 +1,4 @@
+// FR-USER-02.11 (디자인 시안 v2): 계정 화면 문구를 하십시오체로 바꿔(…요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { RouterView } from 'vue-router'
@@ -75,7 +76,7 @@ describe('FR-WATCH-03.5·FR-MYPAGE-01.1 찜 목록 라우트', () => {
     expect(wrapper.findAll('h1').map((h) => h.text())).toEqual(['찜한 공고'])
   })
 
-  it('[7] /watches/abc는 「페이지를 찾을 수 없어요」 화면이다', async () => {
+  it('[7] /watches/abc는 「페이지를 찾을 수 없습니다」 화면이다', async () => {
     vi.mocked(refresh).mockResolvedValue({ accessToken: 'a', member })
 
     await router.push('/watches/abc')
@@ -83,6 +84,6 @@ describe('FR-WATCH-03.5·FR-MYPAGE-01.1 찜 목록 라우트', () => {
     await flushPromises()
 
     expect(router.currentRoute.value.name).toBe('not-found')
-    expect(wrapper.text()).toContain('페이지를 찾을 수 없어요')
+    expect(wrapper.text()).toContain('페이지를 찾을 수 없습니다')
   })
 })

@@ -46,6 +46,10 @@ public class WatchListService {
   }
 
   public WatchListResponse list(AuthMember member, int page, int size) {
+    return list(member, page, size, null, null);
+  }
+
+  public WatchListResponse list(AuthMember member, int page, int size, String status, String type) {
     long companyId = member.companyId();
     // 요청당 한 번만 읽어 모든 항목에 같은 now를 쓴다. 서버 시계가 UTC여도 KST
     LocalDateTime now = LocalDateTime.ofInstant(clock.instant(), KST);
@@ -55,15 +59,16 @@ public class WatchListService {
     // 건너뛸 개수는 long으로: page가 int 최댓값이어도 넘치지 않는다
     long offset = (long) (page - 1) * size;
     List<WatchItem> items =
-        mapper.findWatches(companyId, now, size, offset).stream()
+        mapper.findWatches(companyId, now, size, offset, status, type).stream()
             .map(row -> toItem(row, now))
             .toList();
     return new WatchListResponse(
         items,
         page,
         size,
-        mapper.countWatches(companyId),
-        collectLogMapper.findLastBidSuccessEnd().orElse(null));
+        mapper.countWatches(companyId, now, status, type),
+        collectLogMapper.findLastBidSuccessEnd().orElse(null),
+        mapper.countTabs(companyId, now, type));
   }
 
   /** 공고 행이 없는 찜은 목록에서 빠진다. 데이터 이상이라 한 건마다 WARN 한 줄을 남긴다 (1쪽 요청일 때만 부른다). */
@@ -94,7 +99,8 @@ public class WatchListService {
         row.getGaveUpAt(),
         watched.closeAt(),
         watched.closeAt() != null && watched.closeAt().isBefore(now),
-        notice.getStatus() == BidStatus.CANCELED);
+        notice.getStatus() == BidStatus.CANCELED,
+        row.isFromPreSpec());
   }
 
   /** 사전규격 찜: closeAt은 의견 등록 마감이고, 마감이 없으면 closed는 false다. 취소 개념이 없어 canceled는 false. */
@@ -111,6 +117,7 @@ public class WatchListService {
         row.getGaveUpAt(),
         closeAt,
         closeAt != null && closeAt.isBefore(now),
+        false,
         false);
   }
 }

@@ -1,3 +1,4 @@
+// FR-BID-03.13 (디자인 시안 v2): 상세 화면 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -6,9 +7,9 @@ import BidDetailState from '@/components/BidDetailState.vue'
 
 // FR-BID-03.11 공고 상세 상태 화면 (체크리스트 1~7, 8번은 사람이 화면으로 확인)
 
-const LOADING_TEXT = '공고를 불러오는 중이에요'
-const NOT_FOUND_TEXT = '찾을 수 없는 공고예요'
-const ERROR_TEXT = '공고를 불러오지 못했어요'
+const LOADING_TEXT = '공고를 불러오는 중입니다'
+const NOT_FOUND_TEXT = '찾을 수 없는 공고입니다'
+const ERROR_TEXT = '공고를 불러오지 못했습니다'
 const RETRY_TEXT = '다시 시도'
 const TO_SEARCH_TEXT = '공고 검색으로'
 

@@ -1,3 +1,4 @@
+// FR-USER-03.16 (디자인 시안 v2): 우리 회사 · 마이페이지 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -22,7 +23,7 @@ vi.mock('@/api/watches', () => ({
   savePreSpecMemo: vi.fn(),
 }))
 
-const EMPTY_TEXT = '아직 맞춤 조건이 없어요'
+const EMPTY_TEXT = '아직 맞춤 조건이 없습니다'
 
 let wrapper
 
@@ -134,7 +135,7 @@ describe('FR-MYPAGE-01.2 맞춤 조건 배지 [9] (FR-MATCH-01.25: 종류별 배
     expect(line().text()).not.toContain(EMPTY_TEXT)
   })
 
-  it('[9] 조건이 비었으면 배지 대신 「아직 맞춤 조건이 없어요」와 「조건 정하기」 버튼이 보인다', async () => {
+  it('[9] 조건이 비었으면 배지 대신 「아직 맞춤 조건이 없습니다」와 「조건 정하기」 버튼이 보인다', async () => {
     await mountWith({})
 
     expect(badges()).toEqual([])
@@ -142,7 +143,7 @@ describe('FR-MYPAGE-01.2 맞춤 조건 배지 [9] (FR-MATCH-01.25: 종류별 배
     expect(line().find('[data-testid="conditions-toggle"]').text()).toBe('조건 정하기')
   })
 
-  it('[9] 조건이 있으면 「아직 맞춤 조건이 없어요」는 없고 「조건 바꾸기」 버튼이 있다', async () => {
+  it('[9] 조건이 있으면 「아직 맞춤 조건이 없습니다」는 없고 「조건 바꾸기」 버튼이 있다', async () => {
     await mountWith({ negotiationOnly: true })
 
     expect(line().text()).not.toContain(EMPTY_TEXT)
@@ -164,7 +165,7 @@ describe('FR-MYPAGE-01.2 맞춤 조건 배지 [9] (FR-MATCH-01.25: 종류별 배
 })
 
 describe('FR-MYPAGE-01.2 맞춤 조건 실패 [10]', () => {
-  it('[10] 실패하면 「맞춤 조건을 불러오지 못했어요」 + 「다시 시도」, 제목은 두고 「조건 바꾸기」 버튼은 없다 (정한 것 47번)', async () => {
+  it('[10] 실패하면 「맞춤 조건을 불러오지 못했습니다」 + 「다시 시도」, 제목은 두고 「조건 바꾸기」 버튼은 없다 (정한 것 47번)', async () => {
     const failing = Promise.reject(
       new ApiError({ code: 'INTERNAL_ERROR', message: 'x', status: 500 }),
     )
@@ -173,7 +174,7 @@ describe('FR-MYPAGE-01.2 맞춤 조건 실패 [10]', () => {
 
     wrapper = await mountSummary()
 
-    expect(line().text()).toContain('맞춤 조건을 불러오지 못했어요')
+    expect(line().text()).toContain('맞춤 조건을 불러오지 못했습니다')
     expect(line().find('.retry-notice__button').text()).toBe('다시 시도')
     expect(line().find('h2').text()).toBe('맞춤 조건')
     expect(line().find('[data-testid="conditions-toggle"]').exists()).toBe(false)

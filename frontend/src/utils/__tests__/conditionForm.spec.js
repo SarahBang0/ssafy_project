@@ -1,3 +1,5 @@
+// FR-USER-03.16 (디자인 시안 v2): 우리 회사 · 마이페이지 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
+// FR-USER-03.15(12/08): 회사 프로필 · 맞춤 조건 입력 화면 문구를 하십시오체로 바꿔(「~어요」→「~습니다」) 기대 글자만 고쳤다.
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -12,14 +14,14 @@ import {
 // 보이지 않는 글자는 이스케이프로 쓴다: U+3000 전각 공백, 탭(\t), U+00A0 NBSP
 
 const MSG = {
-  includeLong: '관심 키워드는 한 개에 50자까지 넣을 수 있어요',
-  excludeLong: '제외 키워드는 한 개에 50자까지 넣을 수 있어요',
-  duplicate: '이미 넣은 키워드예요',
-  overlap: '같은 키워드를 관심과 제외에 둘 다 넣을 수 없어요',
-  includeFull: '관심 키워드는 20개까지 넣을 수 있어요',
-  excludeFull: '제외 키워드는 20개까지 넣을 수 있어요',
-  digitsOnly: '숫자만 입력해 주세요',
-  range: '최소 금액이 최대 금액보다 커요',
+  includeLong: '관심 키워드는 한 개에 50자까지 넣을 수 있습니다',
+  excludeLong: '제외 키워드는 한 개에 50자까지 넣을 수 있습니다',
+  duplicate: '이미 넣은 키워드입니다',
+  overlap: '같은 키워드를 관심과 제외에 둘 다 넣을 수 없습니다',
+  includeFull: '관심 키워드는 20개까지 넣을 수 있습니다',
+  excludeFull: '제외 키워드는 20개까지 넣을 수 있습니다',
+  digitsOnly: '숫자만 입력해 주십시오',
+  range: '최소 금액이 최대 금액보다 큽니다',
 }
 
 const chips = (count) => Array.from({ length: count }, (_, i) => `키워드${i + 1}`)
@@ -109,7 +111,7 @@ describe('judgeKeyword (FR-USER-04.7)', () => {
       'include',
     ],
   ])(
-    '[5] 같은 칸에 있는 값과 %s이면 「이미 넣은 키워드예요」로 거절한다',
+    '[5] 같은 칸에 있는 값과 %s이면 「이미 넣은 키워드입니다」로 거절한다',
     (_label, text, same, kind) => {
       expect(judgeKeyword(text, same, [], kind)).toStrictEqual({
         action: 'reject',
@@ -122,7 +124,7 @@ describe('judgeKeyword (FR-USER-04.7)', () => {
     ['제외에 「보안 」을 넣는데 관심에 「보안」이 있다', '보안 ', [], ['보안'], 'exclude'],
     ['관심에 「legacy」를 넣는데 제외에 「Legacy」가 있다', 'legacy', [], ['Legacy'], 'include'],
   ])(
-    '[6] %s: 「같은 키워드를 관심과 제외에 둘 다 넣을 수 없어요」로 거절한다',
+    '[6] %s: 「같은 키워드를 관심과 제외에 둘 다 넣을 수 없습니다」로 거절한다',
     (_label, text, same, other, kind) => {
       expect(judgeKeyword(text, same, other, kind)).toStrictEqual({
         action: 'reject',
@@ -210,7 +212,7 @@ describe('readBudget (FR-USER-04.7)', () => {
   })
 
   it.each([['-1'], ['1.5'], ['abc'], ['9007199254740992']])(
-    '[9] 최소 %j는 최소 칸 오류 「숫자만 입력해 주세요」이고 값은 null이다',
+    '[9] 최소 %j는 최소 칸 오류 「숫자만 입력해 주십시오」이고 값은 null이다',
     (min) => {
       expect(readBudget(min, '')).toStrictEqual({
         budgetMin: null,
@@ -220,7 +222,7 @@ describe('readBudget (FR-USER-04.7)', () => {
     },
   )
 
-  it('[9] 최대 「abc」는 최대 칸 오류 「숫자만 입력해 주세요」다', () => {
+  it('[9] 최대 「abc」는 최대 칸 오류 「숫자만 입력해 주십시오」다', () => {
     expect(readBudget('', 'abc')).toStrictEqual({
       budgetMin: null,
       budgetMax: null,
@@ -228,7 +230,7 @@ describe('readBudget (FR-USER-04.7)', () => {
     })
   })
 
-  it('[9] 최소 1000 > 최대 999이면 범위 오류 「최소 금액이 최대 금액보다 커요」다', () => {
+  it('[9] 최소 1000 > 최대 999이면 범위 오류 「최소 금액이 최대 금액보다 큽니다」다', () => {
     expect(readBudget('1000', '999')).toStrictEqual({
       budgetMin: 1000,
       budgetMax: 999,

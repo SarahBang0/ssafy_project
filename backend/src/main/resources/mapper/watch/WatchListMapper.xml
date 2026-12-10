@@ -13,6 +13,7 @@
     <result column="watch_status" property="status"/>
     <result column="watch_memo" property="memo"/>
     <result column="watch_gave_up_at" property="gaveUpAt"/>
+    <result column="from_pre_spec" property="fromPreSpec"/>
     <association property="bid" resultMap="bidNoticeMap"/>
     <association property="preSpec" resultMap="preSpecMap" columnPrefix="ps_"/>
   </resultMap>
@@ -42,12 +43,16 @@
     JOIN pre_spec ps ON ps.pre_spec_no = w.pre_spec_no
   </sql>
 
+  <!-- FR-DATA-10.4: 본공고가 연결된 찜(bid_no 있음)은 공고 갈래에서만 나온다. -->
   <sql id="preSpecWatchWhere">
     WHERE w.company_id = #{companyId}
+      AND w.bid_no IS NULL
   </sql>
 
   <!--
-    마감순 정렬의 세 값 (FR-WATCH-03.3 수용 기준 6). 순서는 (sort_zone, sort_key, watch.id DESC)로만 정해진다.
+    마감순 정렬의 네 값 (FR-WATCH-03.3 수용 기준 6, FR-DATA-10.5). 순서는 (front_zone, sort_zone, sort_key, watch.id DESC)로만 정해진다.
+    - front_zone: 사전규격에서 이어진 찜(pre_spec_no 있음)이 NOTICE 단계·포기 안 함·마감 전·취소 아님이면 0(맨 앞), 아니면 1.
+      0끼리는 sort_zone·sort_key 없이 watch.id DESC로만 가른다.
     - sort_zone: 마감 전(close_at >= now) 0, 마감 지남 1, close_at 없음 2
     - sort_key: 한 칸에 오름차순으로 담는다. 마감 전은 now부터 마감까지 남은 초, 마감 지남은 마감부터 now까지 지난 초
       (최근에 지난 것이 작다), 없음은 0. 정각은 마감 전이다.
@@ -67,36 +72,78 @@
     같은 컬럼 목록을 그대로 고른다 (값은 전부 NULL, 타입은 원래 컬럼 그대로).
     바깥 SELECT는 파생 테이블(t)에서 정렬해 H2·MySQL에서 같게 동작한다.
   -->
-  <select id="findWatches" resultMap="watchRowMap">
-    SELECT t.*
-    FROM (
-      SELECT w.id AS watch_id, 'BID' AS target_type, w.status AS watch_status,
+  <!-- 공고 찜 + 사전규격 찜. state는 포기·취소 STOPPED, 마감 지남 CLOSED, 나머지 ACTIVE (FR-WATCH-03.9). -->
+  <sql id="watchUnion">
+    SELECT w.id AS watch_id, 'BID' AS target_type, w.status AS watch_status,
              w.memo AS watch_memo, w.gave_up_at AS watch_gave_up_at,
+             CASE WHEN w.pre_spec_no IS NOT NULL THEN TRUE ELSE FALSE END AS from_pre_spec,
+             CASE WHEN w.pre_spec_no IS NOT NULL AND w.status = 'NOTICE' AND w.gave_up_at IS NULL
+                       AND bn.close_at IS NOT NULL AND bn.close_at &gt;= #{now}
+                       AND bn.status &lt;&gt; 'CANCELED' THEN 0 ELSE 1 END AS front_zone,
              <include refid="com.ssafy.bidalarm.bid.mapper.HomeBidMapper.noticeColumns"/>,
              <include refid="preSpecColumns"/>,
-             <include refid="closeSortColumns"><property name="closeAt" value="bn.close_at"/></include>
+             <include refid="closeSortColumns"><property name="closeAt" value="bn.close_at"/></include>,
+             CASE WHEN w.gave_up_at IS NOT NULL OR bn.status = 'CANCELED' THEN 'STOPPED'
+                  WHEN bn.close_at IS NOT NULL AND bn.close_at &lt; #{now} THEN 'CLOSED'
+                  ELSE 'ACTIVE' END AS state
       <include refid="bidWatchFrom"/>
       LEFT JOIN pre_spec ps ON 1 = 0
       <include refid="bidWatchWhere"/>
       UNION ALL
       SELECT w.id AS watch_id, 'PRE_SPEC' AS target_type, w.status AS watch_status,
              w.memo AS watch_memo, w.gave_up_at AS watch_gave_up_at,
+             FALSE AS from_pre_spec, 1 AS front_zone,
              <include refid="com.ssafy.bidalarm.bid.mapper.HomeBidMapper.noticeColumns"/>,
              <include refid="preSpecColumns"/>,
-             <include refid="closeSortColumns"><property name="closeAt" value="ps.opinion_close_at"/></include>
+             <include refid="closeSortColumns"><property name="closeAt" value="ps.opinion_close_at"/></include>,
+             CASE WHEN w.gave_up_at IS NOT NULL THEN 'STOPPED'
+                  WHEN ps.opinion_close_at IS NOT NULL AND ps.opinion_close_at &lt; #{now} THEN 'CLOSED'
+                  ELSE 'ACTIVE' END AS state
       <include refid="preSpecWatchFrom"/>
       LEFT JOIN bid_notice bn ON 1 = 0
       <include refid="preSpecWatchWhere"/>
+  </sql>
+
+  <select id="findWatches" resultMap="watchRowMap">
+    SELECT t.*
+    FROM (
+      <include refid="watchUnion"/>
     ) t
-    ORDER BY t.sort_zone ASC, t.sort_key ASC, t.watch_id DESC
+    <where>
+      <if test="status != null">t.state = #{status}</if>
+      <if test="type != null">AND t.target_type = #{type}</if>
+    </where>
+    ORDER BY t.front_zone ASC,
+             CASE WHEN t.front_zone = 0 THEN 0 ELSE t.sort_zone END ASC,
+             CASE WHEN t.front_zone = 0 THEN 0 ELSE t.sort_key END ASC,
+             t.watch_id DESC
     LIMIT #{limit} OFFSET #{offset}
   </select>
 
-  <!-- findWatches와 같은 두 갈래의 건수 합. -->
+  <!-- findWatches와 같은 거르기를 건 전체 건수. -->
   <select id="countWatches" resultType="long">
-    SELECT
-      (SELECT COUNT(*) <include refid="bidWatchFrom"/> <include refid="bidWatchWhere"/>)
-      + (SELECT COUNT(*) <include refid="preSpecWatchFrom"/> <include refid="preSpecWatchWhere"/>)
+    SELECT COUNT(*)
+    FROM (
+      <include refid="watchUnion"/>
+    ) t
+    <where>
+      <if test="status != null">t.state = #{status}</if>
+      <if test="type != null">AND t.target_type = #{type}</if>
+    </where>
+  </select>
+
+  <!-- 탭 건수: type만 반영하고 status는 반영하지 않는다. -->
+  <select id="countTabs" resultType="com.ssafy.bidalarm.watch.dto.WatchCounts">
+    SELECT COUNT(*) AS `all`,
+           COALESCE(SUM(CASE WHEN t.state = 'ACTIVE' THEN 1 ELSE 0 END), 0) AS active,
+           COALESCE(SUM(CASE WHEN t.state = 'CLOSED' THEN 1 ELSE 0 END), 0) AS closed,
+           COALESCE(SUM(CASE WHEN t.state = 'STOPPED' THEN 1 ELSE 0 END), 0) AS stopped
+    FROM (
+      <include refid="watchUnion"/>
+    ) t
+    <where>
+      <if test="type != null">t.target_type = #{type}</if>
+    </where>
   </select>
 
   <select id="findBidWatchesWithoutNotice" resultType="com.ssafy.bidalarm.watch.domain.BrokenWatch">

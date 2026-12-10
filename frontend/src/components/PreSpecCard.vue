@@ -2,12 +2,13 @@
 import { computed } from 'vue'
 
 import DdayChip from '@/components/DdayChip.vue'
+import UiHeart from '@/components/ui/UiHeart.vue'
 import { formatOpinionDeadline } from '@/utils/dateText'
 import { formatPrice } from '@/utils/moneyText'
 import { isWebUrl } from '@/utils/urlText'
 
 // FR-MATCH-01.17 사전규격 카드. 07 PreSpecSummary 하나를 그린다 (맞춤 사전규격 탭).
-// BidCard 틀을 따르되 사업명은 링크가 아니다 (사전규격 상세가 없다). 등록일시는 보이지 않는다.
+// BidCard 틀을 따르고 사업명은 사전규격 상세 링크다 (FR-PRESPEC-01, D-84 4번). 등록일시는 보이지 않는다.
 const props = defineProps({
   preSpec: { type: Object, required: true },
   // 현재 시각. 안 주면 카드를 그리는 때의 시각.
@@ -29,7 +30,7 @@ const hasAttachment = computed(() => isWebUrl(props.preSpec.attachmentUrl))
 </script>
 
 <template>
-  <v-card variant="outlined" rounded="lg" class="pre-spec-card pa-4">
+  <v-card variant="outlined" class="pre-spec-card pa-4">
     <div class="d-flex align-center justify-space-between ga-2 mb-2">
       <div class="d-flex flex-wrap align-center ga-1">
         <DdayChip :close-at="preSpec.opinionCloseAt" :now="now" prefix="의견 " />
@@ -42,21 +43,21 @@ const hasAttachment = computed(() => isWebUrl(props.preSpec.attachmentUrl))
           aria-live="polite"
           >{{ watchMessage }}</span
         >
-        <v-btn
+        <UiHeart
           class="pre-spec-card__heart"
-          :icon="isWatched ? 'mdi-heart' : 'mdi-heart-outline'"
-          :color="isWatched ? 'error' : undefined"
+          :watched="isWatched"
+          :busy="watchBusy"
           :aria-label="isWatched ? '찜 해제' : '찜하기'"
-          :aria-busy="watchBusy ? 'true' : undefined"
-          size="small"
-          variant="outlined"
-          density="comfortable"
           @click="emit('toggle-watch', preSpec.preSpecNo)"
         />
       </div>
     </div>
 
-    <h3 class="pre-spec-card__title text-subtitle-1 font-weight-bold">{{ preSpec.title }}</h3>
+    <h3 class="pre-spec-card__title text-subtitle-1 font-weight-bold">
+      <router-link :to="`/pre-specs/${preSpec.preSpecNo}`" class="pre-spec-card__link">
+        {{ preSpec.title }}
+      </router-link>
+    </h3>
 
     <p
       v-if="preSpec.demandAgencyName"
@@ -75,7 +76,6 @@ const hasAttachment = computed(() => isWebUrl(props.preSpec.attachmentUrl))
       class="pre-spec-card__download mt-3"
       size="small"
       variant="outlined"
-      rounded="pill"
       prepend-icon="mdi-download"
       :href="preSpec.attachmentUrl"
       target="_blank"
@@ -94,6 +94,11 @@ const hasAttachment = computed(() => isWebUrl(props.preSpec.attachmentUrl))
 .pre-spec-card__title {
   line-height: 1.4;
   overflow-wrap: anywhere;
+}
+
+.pre-spec-card__link {
+  color: inherit;
+  text-decoration: none;
 }
 
 .pre-spec-card__agency,

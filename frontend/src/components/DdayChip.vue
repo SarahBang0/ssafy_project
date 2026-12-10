@@ -3,7 +3,7 @@ import { computed } from 'vue'
 
 import { ddayUrgency, formatDday } from '@/utils/dateText'
 
-// 마감 날수 칩 (BidCard·WatchCard 공통). D-day·D-3 이하는 빨강, D-4 이상은 파랑, 「마감」은 회색.
+// 마감 날수 칩 (BidCard·WatchCard 공통). D-day·D-3 이하는 청록(secondary, 디자인 시안 v2 FR-MYPAGE-01.10), D-4 이상은 검정 옅은 바탕, 「마감」은 회색.
 const props = defineProps({
   closeAt: { type: String, default: null },
   // 현재 시각
@@ -17,7 +17,7 @@ const dday = computed(() => formatDday(props.closeAt, props.now))
 const style = computed(() => {
   const urgency = ddayUrgency(dday.value)
   if (urgency === 'closed') return { color: 'grey', variant: 'tonal' }
-  if (urgency === 'urgent') return { color: 'error', variant: 'flat' }
+  if (urgency === 'urgent') return { color: 'secondary', variant: 'flat' }
   return { color: 'primary', variant: 'tonal' }
 })
 </script>

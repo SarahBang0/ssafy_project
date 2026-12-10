@@ -12,12 +12,14 @@ public record BidDetail(
     String title,
     String status,
     String noticeKind,
+    String demandAgencyCode,
     String demandAgencyName,
     String noticeAgencyName,
     Long estimatedPrice,
     Long budgetAmount,
     LocalDateTime closeAt,
     LocalDateTime openAt,
+    LocalDateTime noticedAt,
     String contractMethod,
     String awardMethodName,
     @JsonProperty("isNegotiation") boolean isNegotiation,
@@ -25,7 +27,9 @@ public record BidDetail(
     List<BidAttachment> attachments,
     LocalDateTime collectedAt,
     boolean watched,
-    String memo) {
+    String memo,
+    String preSpecNo,
+    Integer preSpecLeadDays) {
 
   public static BidDetail from(
       BidNotice notice, List<BidAttachment> attachments, LocalDateTime collectedAt) {
@@ -35,12 +39,16 @@ public record BidDetail(
         notice.getTitle(),
         notice.getStatus() == null ? null : notice.getStatus().name(),
         notice.getNoticeKind(),
+        notice.getDemandAgencyCode() == null || notice.getDemandAgencyCode().isEmpty()
+            ? null
+            : notice.getDemandAgencyCode(),
         notice.getDemandAgencyName(),
         notice.getNoticeAgencyName(),
         notice.getEstimatedPrice(),
         notice.getBudgetAmount(),
         notice.getCloseAt(),
         notice.getOpenAt(),
+        notice.getNoticedAt(),
         notice.getContractMethod(),
         notice.getAwardMethodName(),
         BidSummary.NEGOTIATION_CODE.equals(notice.getAwardMethodCode()),
@@ -48,6 +56,8 @@ public record BidDetail(
         attachments,
         collectedAt,
         false,
+        null,
+        null,
         null);
   }
 
@@ -59,12 +69,14 @@ public record BidDetail(
         title,
         status,
         noticeKind,
+        demandAgencyCode,
         demandAgencyName,
         noticeAgencyName,
         estimatedPrice,
         budgetAmount,
         closeAt,
         openAt,
+        noticedAt,
         contractMethod,
         awardMethodName,
         isNegotiation,
@@ -72,6 +84,36 @@ public record BidDetail(
         attachments,
         collectedAt,
         watched,
-        memo);
+        memo,
+        preSpecNo,
+        preSpecLeadDays);
+  }
+
+  /** 사전규격 번호·먼저 공개 일수만 바꾼 새 상세. FR-DATA-10.1 */
+  public BidDetail withPreSpec(String preSpecNo, Integer preSpecLeadDays) {
+    return new BidDetail(
+        bidNoticeNo,
+        bidNoticeOrd,
+        title,
+        status,
+        noticeKind,
+        demandAgencyCode,
+        demandAgencyName,
+        noticeAgencyName,
+        estimatedPrice,
+        budgetAmount,
+        closeAt,
+        openAt,
+        noticedAt,
+        contractMethod,
+        awardMethodName,
+        isNegotiation,
+        detailUrl,
+        attachments,
+        collectedAt,
+        watched,
+        memo,
+        preSpecNo,
+        preSpecLeadDays);
   }
 }

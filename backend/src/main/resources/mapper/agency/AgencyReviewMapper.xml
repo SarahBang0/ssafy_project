@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.agency.mapper.AgencyReviewMapper">
+
+  <select id="findReviewId" resultType="long">
+    SELECT id FROM agency_review WHERE member_id = #{memberId} AND agency_id = #{agencyId}
+  </select>
+
+  <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+    INSERT INTO agency_review (agency_id, member_id, rating_change, rating_payment,
+                               rating_communication, content, created_at, updated_at)
+    VALUES (#{agencyId}, #{memberId}, #{ratingChange}, #{ratingPayment},
+            #{ratingCommunication}, #{content}, #{now}, #{now})
+  </insert>
+
+  <select id="findPage" resultType="com.ssafy.bidalarm.agency.dto.AgencyReviewRow">
+    SELECT r.id, r.rating_change AS ratingChange, r.rating_payment AS ratingPayment,
+           r.rating_communication AS ratingCommunication, r.content,
+           r.member_id AS memberId, m.status AS memberStatus,
+           c.id AS companyId, c.name AS companyName,
+           r.created_at AS createdAt, r.updated_at AS updatedAt
+    FROM agency_review r
+    JOIN member m ON m.id = r.member_id
+    JOIN company c ON c.id = m.company_id
+    WHERE r.agency_id = #{agencyId}
+    <choose>
+      <when test="sort == 'rating'">
+        ORDER BY (r.rating_change + r.rating_payment + r.rating_communication) DESC,
+                 r.created_at DESC, r.id DESC
+      </when>
+      <otherwise>
+        ORDER BY r.created_at DESC, r.id DESC
+      </otherwise>
+    </choose>
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+
+  <select id="findAllPage" resultType="com.ssafy.bidalarm.agency.dto.ReviewListRow">
+    SELECT r.id, a.code AS agencyCode, a.name AS agencyName,
+           r.rating_change AS ratingChange, r.rating_payment AS ratingPayment,
+           r.rating_communication AS ratingCommunication, r.content,
+           r.member_id AS memberId, m.status AS memberStatus,
+           c.id AS companyId, c.name AS companyName,
+           r.created_at AS createdAt, r.updated_at AS updatedAt
+    FROM agency_review r
+    JOIN agency a ON a.id = r.agency_id
+    JOIN member m ON m.id = r.member_id
+    JOIN company c ON c.id = m.company_id
+    <if test="q != null">
+      WHERE LOWER(a.name) LIKE CONCAT('%', LOWER(#{q}), '%') ESCAPE '!'
+    </if>
+    <choose>
+      <when test="sort == 'rating_asc'">
+        ORDER BY (r.rating_change + r.rating_payment + r.rating_communication) ASC,
+                 r.created_at DESC, r.id DESC
+      </when>
+      <when test="sort == 'rating'">
+        ORDER BY (r.rating_change + r.rating_payment + r.rating_communication) DESC,
+                 r.created_at DESC, r.id DESC
+      </when>
+      <otherwise>
+        ORDER BY r.created_at DESC, r.id DESC
+      </otherwise>
+    </choose>
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+
+  <select id="countAll" resultType="long">
+    SELECT COUNT(*) FROM agency_review r
+    <if test="q != null">
+      JOIN agency a ON a.id = r.agency_id
+      WHERE LOWER(a.name) LIKE CONCAT('%', LOWER(#{q}), '%') ESCAPE '!'
+    </if>
+  </select>
+
+  <select id="count" resultType="long">
+    SELECT COUNT(*) FROM agency_review WHERE agency_id = #{agencyId}
+  </select>
+
+  <select id="findOwnerId" resultType="long">
+    SELECT member_id FROM agency_review WHERE id = #{reviewId}
+  </select>
+
+  <update id="update">
+    UPDATE agency_review
+    SET rating_change = #{ratingChange}, rating_payment = #{ratingPayment},
+        rating_communication = #{ratingCommunication}, content = #{content},
+        updated_at = #{updatedAt}
+    WHERE id = #{reviewId} AND member_id = #{memberId}
+  </update>
+
+  <delete id="delete">
+    DELETE FROM agency_review WHERE id = #{reviewId} AND member_id = #{memberId}
+  </delete>
+
+  <select id="findRow" resultType="com.ssafy.bidalarm.agency.dto.AgencyReviewRow">
+    SELECT r.id, r.rating_change AS ratingChange, r.rating_payment AS ratingPayment,
+           r.rating_communication AS ratingCommunication, r.content,
+           r.member_id AS memberId, m.status AS memberStatus,
+           c.id AS companyId, c.name AS companyName,
+           r.created_at AS createdAt, r.updated_at AS updatedAt
+    FROM agency_review r
+    JOIN member m ON m.id = r.member_id
+    JOIN company c ON c.id = m.company_id
+    WHERE r.id = #{reviewId}
+  </select>
+
+  <select id="findRatings" resultType="com.ssafy.bidalarm.agency.dto.AgencyReviewRatingRow">
+    SELECT m.company_id AS companyId, r.rating_change AS ratingChange,
+           r.rating_payment AS ratingPayment, r.rating_communication AS ratingCommunication
+    FROM agency_review r
+    JOIN member m ON m.id = r.member_id
+    WHERE r.agency_id = #{agencyId}
+  </select>
+
+  <select id="findRatingsByCode" resultType="com.ssafy.bidalarm.agency.dto.AgencyReviewRatingRow">
+    SELECT m.company_id AS companyId, r.rating_change AS ratingChange,
+           r.rating_payment AS ratingPayment, r.rating_communication AS ratingCommunication
+    FROM agency_review r
+    JOIN agency a ON a.id = r.agency_id
+    JOIN member m ON m.id = r.member_id
+    WHERE a.code = #{code}
+  </select>
+</mapper>

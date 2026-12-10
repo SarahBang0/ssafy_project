@@ -1,3 +1,4 @@
+// FR-BID-03.13 (디자인 시안 v2): 상세 화면 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -9,6 +10,8 @@ import BidDetailHeader from '@/components/BidDetailHeader.vue'
 import BidDetailInfo from '@/components/BidDetailInfo.vue'
 import BidDetailState from '@/components/BidDetailState.vue'
 import BidDetailSummary from '@/components/BidDetailSummary.vue'
+import BidChanges from '@/components/biddetail/BidChanges.vue'
+import { useChatStore } from '@/stores/chat'
 import BidDetailView from '@/views/BidDetailView.vue'
 import { stubVisualViewport } from '@/components/watch/__tests__/watchTestHelpers'
 
@@ -94,7 +97,7 @@ describe('BidDetailView (FR-BID-03.12)', () => {
     await flushPromises()
 
     expect(state(wrapper).props('status')).toBe('not-found')
-    expect(wrapper.text()).toContain('찾을 수 없는 공고예요')
+    expect(wrapper.text()).toContain('찾을 수 없는 공고입니다')
     expect(contentFound(wrapper)).toBe(false)
   })
 
@@ -134,7 +137,7 @@ describe('BidDetailView (FR-BID-03.12)', () => {
       expect(state(wrapper).props('status')).toBe('error')
       expect(state(wrapper).props('retrying')).toBe(true)
       expect(wrapper.find('.bid-detail-state__retry').attributes('disabled')).toBeDefined()
-      expect(wrapper.text()).toContain('공고를 불러오지 못했어요')
+      expect(wrapper.text()).toContain('공고를 불러오지 못했습니다')
 
       retryCall.resolve(BID_DETAIL_MOCK)
       await flushPromises()
@@ -294,5 +297,40 @@ describe('BidDetailView (FR-BID-03.12)', () => {
     expect(router.currentRoute.value.fullPath).toBe('/bids/R26BK01736987')
     expect(wrapper.findComponent(BidDetailHeader).props('bid')).toBe(BID_DETAIL_MOCK)
     expect(state(wrapper).exists()).toBe(false)
+  })
+
+  it('FR-BID-05.6 공고 상세 status가 CANCELED일 때만 변경 내역에 canceled를 넘긴다', async () => {
+    vi.mocked(getBidDetail).mockResolvedValue({ ...BID_DETAIL_MOCK, status: 'CANCELED' })
+    const { wrapper } = await mountAt('/bids/R26BK01736987')
+    await flushPromises()
+    expect(wrapper.findComponent(BidChanges).props('canceled')).toBe(true)
+
+    vi.mocked(getBidDetail).mockResolvedValue({ ...BID_DETAIL_MOCK, status: 'ACTIVE' })
+    const active = await mountAt('/bids/R26BK01736987')
+    await flushPromises()
+    expect(active.wrapper.findComponent(BidChanges).props('canceled')).toBe(false)
+  })
+})
+
+// FR-BID-03.15 (디자이너 검수): AI 버튼은 공용 UiAiButton 「AI 분석」. 누르면 지금처럼 이 공고로 챗봇 창이 열린다
+describe('AI 분석 버튼 (FR-BID-03.15)', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('「AI 분석」 공용 버튼이 하나 있고, 누르면 이 공고로 챗봇 창이 열린다', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(FIXED_NOW)
+    vi.mocked(getBidDetail).mockReset().mockResolvedValue(BID_DETAIL_MOCK)
+    const { wrapper } = await mountAt(`/bids/${BID_DETAIL_MOCK.bidNoticeNo}`)
+    await flushPromises()
+
+    const buttons = wrapper.findAll('.ui-ai-btn')
+    expect(buttons).toHaveLength(1)
+    expect(buttons[0].text()).toBe('AI 분석')
+    expect(wrapper.text()).not.toContain('AI와 분석하기')
+
+    await buttons[0].trigger('click')
+    const chat = useChatStore()
+    expect(chat.open).toBe(true)
+    expect(chat.target).not.toBeNull()
   })
 })

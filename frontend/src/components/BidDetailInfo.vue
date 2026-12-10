@@ -41,69 +41,77 @@ const filesTitle = computed(() =>
 <template>
   <div class="bid-detail-info">
     <section class="mb-6">
-      <h2 class="text-h6 font-weight-bold mb-3">공고 정보</h2>
+      <h2 class="bid-detail-info__heading">공고 정보</h2>
       <v-table class="bid-detail-info__table">
         <tbody>
           <tr v-for="row in rows" :key="row.label" class="bid-detail-info__row">
-            <th scope="row" class="bid-detail-info__label text-caption text-grey-darken-1">
+            <th scope="row" class="bid-detail-info__label">
               {{ row.label }}
             </th>
-            <td class="bid-detail-info__value text-body-2">{{ row.value }}</td>
+            <td class="bid-detail-info__value">{{ row.value }}</td>
           </tr>
         </tbody>
       </v-table>
     </section>
 
     <section>
-      <h2 class="text-h6 font-weight-bold mb-3">{{ filesTitle }}</h2>
+      <h2 class="bid-detail-info__heading">{{ filesTitle }}</h2>
       <ul v-if="files.length > 0" class="bid-detail-info__files">
         <li
           v-for="(file, index) in files"
           :key="index"
           class="bid-detail-info__file d-flex align-start justify-space-between ga-3"
         >
-          <span class="bid-detail-info__file-name text-body-2">{{ file.name }}</span>
+          <span class="bid-detail-info__file-name">{{ file.name }}</span>
           <a
             v-if="file.downloadable"
-            class="bid-detail-info__download text-body-2 text-grey-darken-1"
+            class="bid-detail-info__download"
             :href="file.url"
             target="_blank"
             rel="noopener noreferrer"
             :aria-label="`${file.name} 내려받기 (새 탭)`"
           >
-            내려받기
+            내려받기<v-icon icon="mdi-download" size="16" aria-hidden="true" />
           </a>
         </li>
       </ul>
-      <p v-else class="bid-detail-info__no-files text-body-2 text-grey-darken-1">
-        첨부 파일이 없어요
-      </p>
+      <p v-else class="bid-detail-info__no-files">첨부 파일이 없습니다</p>
     </section>
   </div>
 </template>
 
 <style scoped>
+/* FR-BID-03.13 디자인 시안 v2 B3: 굵은 윗선 + 왼쪽 회색 이름 칸 표, 첨부도 같은 줄 모양 */
 .bid-detail-info {
   min-width: 0;
 }
 
-.bid-detail-info__table,
-.bid-detail-info__files {
-  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
-  border-radius: 8px;
-  overflow: hidden;
+.bid-detail-info__heading {
+  margin-bottom: 14px;
+  font-size: var(--fs-section);
+  font-weight: 700;
+  color: var(--ink);
 }
 
-.bid-detail-info__table :deep(tr:not(:last-child) > th),
-.bid-detail-info__table :deep(tr:not(:last-child) > td) {
-  border-bottom: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
+.bid-detail-info__table,
+.bid-detail-info__files {
+  background: transparent;
+  border-top: 2px solid var(--ink);
+}
+
+.bid-detail-info__table :deep(tr > th),
+.bid-detail-info__table :deep(tr > td) {
+  border-bottom: 1px solid var(--line) !important;
 }
 
 .bid-detail-info__label {
-  width: 6.5em;
-  min-width: 6.5em;
+  width: 8.5em;
+  min-width: 7em;
   text-align: left;
-  font-weight: normal;
+  font-size: var(--fs-meta);
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--bg);
 }
 
 /* 이름·값을 같은 줄 높이에 맞춘다. 값이 여러 줄이면 이름은 첫 줄에 붙는다.
@@ -111,9 +119,14 @@ const filesTitle = computed(() =>
 .bid-detail-info__table .bid-detail-info__label,
 .bid-detail-info__table .bid-detail-info__value {
   height: auto;
-  padding-top: 12px;
-  padding-bottom: 12px;
+  padding-top: 11px;
+  padding-bottom: 11px;
   vertical-align: top;
+}
+
+.bid-detail-info__value {
+  font-size: var(--fs-small);
+  color: var(--ink);
 }
 
 /* 한글은 띄어쓰기에서 줄을 바꾸고, 띄어쓰기 없는 긴 덩어리만 아무 데서나 자른다 */
@@ -130,11 +143,9 @@ const filesTitle = computed(() =>
 }
 
 .bid-detail-info__file {
-  padding: 12px 16px;
-}
-
-.bid-detail-info__file:not(:last-child) {
-  border-bottom: thin solid rgba(var(--v-border-color), var(--v-border-opacity));
+  padding: 11px 16px;
+  font-size: var(--fs-small);
+  border-bottom: 1px solid var(--line);
 }
 
 .bid-detail-info__file-name {
@@ -143,7 +154,18 @@ const filesTitle = computed(() =>
 }
 
 .bid-detail-info__download {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   flex: 0 0 auto;
+  color: var(--ink);
   white-space: nowrap;
+}
+
+.bid-detail-info__no-files {
+  padding: 11px 16px;
+  font-size: var(--fs-small);
+  color: var(--sub);
+  border-bottom: 1px solid var(--line);
 }
 </style>

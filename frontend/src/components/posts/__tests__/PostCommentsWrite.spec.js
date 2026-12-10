@@ -1,3 +1,4 @@
+// FR-BOARD-02.7 (디자인 시안 v2): 커뮤니티 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -93,7 +94,7 @@ describe('FR-BOARD-04.10 댓글 쓰기', () => {
     await mountComments()
 
     expect(textarea().attributes('placeholder')).toBe(
-      '댓글을 남겨 주세요. 댓글에는 회사명이 함께 보여요.',
+      '댓글을 남겨 주십시오. 댓글에는 회사명이 함께 보입니다.',
     )
     expect(wrapper.find('[data-testid="comment-count"]').text().replace(/\s+/g, ' ')).toBe(
       '0 / 500',
@@ -152,7 +153,7 @@ describe('FR-BOARD-04.10 댓글 쓰기', () => {
     await flushPromises()
   })
 
-  it('[5] 성공하면 입력을 비우고 마지막 쪽을 부르며, 새 댓글로 스크롤·「등록했어요」·입력에 포커스한다', async () => {
+  it('[5] 성공하면 입력을 비우고 마지막 쪽을 부르며, 새 댓글로 스크롤·「등록했습니다」·입력에 포커스한다', async () => {
     login()
     get.mockResolvedValueOnce(pageBody([comment('첫 댓글')], 20))
     await mountComments()
@@ -168,7 +169,7 @@ describe('FR-BOARD-04.10 댓글 쓰기', () => {
     expect(textarea().element.value).toBe('')
     expect(wrapper.find('h3').exists()).toBe(true)
     expect(wrapper.find('[role="status"]').text()).toContain('불러오는 중')
-    expect(wrapper.find('[aria-live="polite"]').text()).toBe('등록했어요')
+    expect(wrapper.find('[aria-live="polite"]').text()).toBe('등록했습니다')
     expect(document.activeElement).toBe(textarea().element)
 
     reload.resolve(pageBody([comment('안녕하세요', 99)], 21, 2, 21))
@@ -183,7 +184,7 @@ describe('FR-BOARD-04.10 댓글 쓰기', () => {
     expect(document.activeElement).toBe(textarea().element)
   })
 
-  it('[6] 실패하면 상자 아래에 「댓글을 등록하지 못했어요」가 보이고 입력이 남는다', async () => {
+  it('[6] 실패하면 상자 아래에 「댓글을 등록하지 못했습니다」가 보이고 입력이 남는다', async () => {
     login()
     get.mockResolvedValue(pageBody([comment('첫 댓글')], 1))
     await mountComments()
@@ -193,13 +194,13 @@ describe('FR-BOARD-04.10 댓글 쓰기', () => {
     await submitButton().trigger('click')
     await flushPromises()
 
-    expect(wrapper.find('[role="alert"]').text()).toBe('댓글을 등록하지 못했어요')
+    expect(wrapper.find('[role="alert"]').text()).toBe('댓글을 등록하지 못했습니다')
     expect(textarea().element.value).toBe('안녕하세요')
     expect(textarea().attributes('disabled')).toBeUndefined()
     expect(get).toHaveBeenCalledTimes(1)
   })
 
-  it('[7] 404 POST_NOT_FOUND면 「이 글은 지워졌어요」와 「목록으로」(/posts)가 보이고 입력이 남는다', async () => {
+  it('[7] 404 POST_NOT_FOUND면 「이 글은 지워졌습니다」와 「목록으로」(/posts)가 보이고 입력이 남는다', async () => {
     login()
     get.mockResolvedValue(pageBody([comment('첫 댓글')], 1))
     await mountComments()
@@ -210,8 +211,8 @@ describe('FR-BOARD-04.10 댓글 쓰기', () => {
     await flushPromises()
 
     const alert = wrapper.find('[role="alert"]')
-    expect(alert.text()).toContain('이 글은 지워졌어요')
-    expect(alert.text()).not.toContain('댓글을 등록하지 못했어요')
+    expect(alert.text()).toContain('이 글은 지워졌습니다')
+    expect(alert.text()).not.toContain('댓글을 등록하지 못했습니다')
     const link = alert.find('a')
     expect(link.text()).toBe('목록으로')
     expect(link.attributes('href')).toBe('/posts')
@@ -223,7 +224,7 @@ describe('FR-BOARD-04.10 댓글 쓰기', () => {
     await mountComments()
 
     expect(textarea().exists()).toBe(false)
-    expect(wrapper.text()).toContain('로그인하면 댓글을 쓸 수 있어요')
+    expect(wrapper.text()).toContain('로그인하면 댓글을 쓸 수 있습니다')
     await wrapper
       .findAll('.v-btn')
       .find((b) => b.text() === '로그인')
@@ -248,7 +249,7 @@ describe('FR-BOARD-04.10 댓글 쓰기', () => {
     await flushPromises()
 
     expect(textarea().exists()).toBe(false)
-    expect(wrapper.text()).toContain('로그인하면 댓글을 쓸 수 있어요')
+    expect(wrapper.text()).toContain('로그인하면 댓글을 쓸 수 있습니다')
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
 
     login()
@@ -265,7 +266,7 @@ describe('FR-BOARD-04.10 댓글 쓰기', () => {
     await mountComments()
 
     expect(textarea().exists()).toBe(false)
-    expect(wrapper.text()).not.toContain('로그인하면 댓글을 쓸 수 있어요')
+    expect(wrapper.text()).not.toContain('로그인하면 댓글을 쓸 수 있습니다')
     expect(wrapper.text()).toContain('첫 댓글')
   })
 
@@ -280,7 +281,7 @@ describe('FR-BOARD-04.10 댓글 쓰기', () => {
     first.reject(new ApiError({ code: 'X', message: '개발자용', status: 500 }))
     await flushPromises()
 
-    expect(wrapper.find('[role="alert"]').text()).toBe('댓글을 불러오지 못했어요')
+    expect(wrapper.find('[role="alert"]').text()).toBe('댓글을 불러오지 못했습니다')
     expect(textarea().exists()).toBe(false)
   })
 

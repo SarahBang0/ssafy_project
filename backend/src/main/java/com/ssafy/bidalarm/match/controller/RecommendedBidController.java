@@ -28,8 +28,10 @@ public class RecommendedBidController {
                     "title": "국세청 AI 시스템 구축 ISMP 수립", "demandAgencyName": "국세청",
                     "estimatedPrice": 1401818182, "budgetAmount": 1553562760,
                     "closeAt": "2026-11-11T10:00:00+09:00", "noticeKind": "변경공고",
-                    "isNegotiation": true, "watched": false, "score": 2}],
+                    "isNegotiation": true, "watched": false, "score": 2,
+                    "matchedKeywords": ["AI"], "matchedCategory": "소프트웨어개발"}],
          "page": 1, "size": 20, "totalCount": 1,
+         "closingThisWeekCount": 1,
          "collectedAt": "2026-11-10T09:00:00+09:00"},
        "error": null}
       """;

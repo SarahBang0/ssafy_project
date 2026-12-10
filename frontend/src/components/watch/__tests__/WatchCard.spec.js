@@ -42,6 +42,7 @@ const bidItem = {
   closeAt: '2026-12-05T17:00:00+09:00',
   closed: false,
   canceled: false,
+  fromPreSpec: false,
 }
 
 const preSpecItem = {
@@ -64,6 +65,7 @@ const preSpecItem = {
   closeAt: '2026-12-04T10:00:00+09:00',
   closed: false,
   canceled: false,
+  fromPreSpec: false,
 }
 
 // 공고 찜: 공고 마감(closeAt)을 item·bid 양쪽에 같이 바꾼다
@@ -113,6 +115,9 @@ function mountCard(item = bidItem, options = {}) {
 }
 
 const chipTexts = (w) => w.findAll('[data-testid="watch-chip"]').map((chip) => chip.text())
+// FR-MYPAGE-01.14 (디자이너 검수 2차): 보드 단계 칩은 제목 위 칩 줄에서 왼쪽 칸으로 옮겨 따로 찾는다.
+// 화면 읽기 글자 「보드: 」를 앞에 붙여 두어 칩 글자(text)는 예전과 같다.
+const stageChip = (w) => w.find('[data-testid="watch-stage"]')
 const ddayChip = (w) => w.find('[data-testid="dday-chip"]')
 const buttonOf = (w, text) => w.findAll('button').find((b) => b.text().includes(text))
 
@@ -120,7 +125,9 @@ describe('FR-WATCH-03.6 WatchCard', () => {
   it('[1] 마감 전 공고 찜이면 보드 단계·D-day·제목 링크·정보 줄·메모 줄·찜 해제 버튼을 그린다', () => {
     const w = mountCard()
 
-    expect(chipTexts(w)).toEqual(['보드: 공고'])
+    // FR-MYPAGE-01.14: 단계 칩이 왼쪽 칸으로 옮겨 상태 칩 줄은 비고, 단계 칩을 따로 본다
+    expect(chipTexts(w)).toEqual([])
+    expect(stageChip(w).text()).toBe('보드: 공고')
     expect(ddayChip(w).text()).toBe('D-2')
     const link = w.find('a')
     expect(link.text()).toBe(BID_TITLE)
@@ -138,16 +145,20 @@ describe('FR-WATCH-03.6 WatchCard', () => {
     ['PREP', '보드: 준비'],
     ['BID', '보드: 투찰'],
     ['RESULT', '보드: 결과'],
-  ])('[2] 단계가 %s이면 회색 칩 「%s」를 그린다', (stage, expected) => {
+  ])('[2] 단계가 %s이면 단계 칩 「%s」를 그린다', (stage, expected) => {
     const w = mountCard(makeBid({ stage }))
 
-    expect(chipTexts(w)).toEqual([expected])
+    // FR-MYPAGE-01.14: 단계 칩은 왼쪽 칸의 단계 색 칩으로 옮겼다 (글자는 같다)
+    expect(chipTexts(w)).toEqual([])
+    expect(stageChip(w).text()).toBe(expected)
   })
 
   it('[3] 취소된 공고면 「취소됨」 칩을 그리고 D-day 칩은 없으며 마감 줄은 그대로다', () => {
     const w = mountCard(makeBid({ canceled: true }))
 
-    expect(chipTexts(w)).toEqual(['취소됨', '보드: 공고'])
+    // FR-MYPAGE-01.14: 단계 칩은 왼쪽 칸으로 옮겨 따로 본다
+    expect(chipTexts(w)).toEqual(['취소됨'])
+    expect(stageChip(w).text()).toBe('보드: 공고')
     expect(ddayChip(w).exists()).toBe(false)
     expect(w.text()).toContain('마감 12/05 (토) 17:00')
   })
@@ -155,7 +166,9 @@ describe('FR-WATCH-03.6 WatchCard', () => {
   it('[4] 마감이 지난 찜이면 「마감 지남」 칩과 「마감」 D-day 칩을 그린다', () => {
     const w = mountCard(makeBid({ closed: true, closeAt: '2026-12-02T18:00:00+09:00' }))
 
-    expect(chipTexts(w)).toEqual(['마감 지남', '보드: 공고'])
+    // FR-MYPAGE-01.14: 단계 칩은 왼쪽 칸으로 옮겨 따로 본다
+    expect(chipTexts(w)).toEqual(['마감 지남'])
+    expect(stageChip(w).text()).toBe('보드: 공고')
     expect(ddayChip(w).text()).toBe('마감')
   })
 
@@ -163,6 +176,7 @@ describe('FR-WATCH-03.6 WatchCard', () => {
     const w = mountCard(makeBid({ gaveUpAt: '2026-12-01T09:00:00+09:00' }))
 
     expect(chipTexts(w)).toEqual(['포기', '보드에서 빠짐'])
+    expect(stageChip(w).exists()).toBe(false)
   })
 
   it('[6] 취소·마감 지남·포기가 모두 해당하면 세 칩을 이 순서로 그린다', () => {
@@ -197,15 +211,18 @@ describe('FR-WATCH-03.6 WatchCard', () => {
     expect(w.text()).toContain('금액 미공개')
   })
 
-  it('[10] 사전규격 찜이면 「사업명 (사전규격)」을 링크 없이 그리고 의견 마감·배정예산을 보인다', () => {
+  it('[10] 사전규격 찜이면 「사업명 (사전규격)」을 상세 링크로 그리고 의견 마감·배정예산을 보인다', () => {
     const w = mountCard(preSpecItem)
 
     expect(w.text()).toContain('○○센터 통합 유지관리 용역 (사전규격)')
-    expect(w.find('a').exists()).toBe(false)
+    // FR-PRESPEC-01: 사전규격 상세 화면이 생겨 링크가 됐다
+    expect(w.find('h3 a').exists()).toBe(true)
     expect(w.text()).toContain('○○공사')
     expect(w.text()).toContain('의견 마감 12/04 (금)')
     expect(w.text()).toContain('배정예산 8,800만원')
-    expect(chipTexts(w)).toEqual(['보드: 사전규격'])
+    // FR-MYPAGE-01.14: 단계 칩은 왼쪽 칸으로 옮겨 따로 본다
+    expect(chipTexts(w)).toEqual([])
+    expect(stageChip(w).text()).toBe('보드: 사전규격')
   })
 
   it.each([
@@ -351,13 +368,17 @@ describe('FR-WATCH-03.6 WatchCard', () => {
     },
   )
 
-  it('[20] 포기가 아니면 「보드: <단계>」 칩은 회색 테두리 칩이다', () => {
-    const w = mountCard(bidItem)
+  // FR-MYPAGE-01.14 (디자이너 검수 2차): 회색 테두리 → 단계 색(청록이 짙을수록 마감에 가까움, 사전규격은 흰 바탕 테두리)
+  it.each([
+    ['PRE_SPEC', 'ui-chip--line'],
+    ['NOTICE', 'ui-chip--stage-review'],
+    ['PREP', 'ui-chip--stage-prep'],
+    ['BID', 'ui-chip--stage-bid'],
+    ['RESULT', 'ui-chip--stage-result'],
+  ])('[20] 포기가 아니면 단계 %s 칩은 %s 색이다', (stage, toneClass) => {
+    const w = mountCard(makeBid({ stage }))
 
-    const chip = w.findAll('[data-testid="watch-chip"]').find((c) => c.text() === '보드: 공고')
-    expect(chip.classes()).toEqual(
-      expect.arrayContaining(['text-grey', 'v-chip--variant-outlined']),
-    )
+    expect(stageChip(w).classes()).toContain(toneClass)
   })
 
   it('[17] 긴 제목은 제목 요소가 줄바꿈을 막지 않는다 (text-truncate·text-no-wrap 없음)', () => {
@@ -371,11 +392,61 @@ describe('FR-WATCH-03.6 WatchCard', () => {
     expect(titleClasses).not.toContain('text-no-wrap')
   })
 
+  it('[FR-DATA-10.7] fromPreSpec이 true면 회색 「사전규격에서 넘어옴」 칩을 그린다', () => {
+    const w = mountCard(makeBid({ fromPreSpec: true }))
+
+    // FR-MYPAGE-01.14: 보드 단계 칩이 왼쪽 칸으로 옮겨 칩 줄에는 이 칩만 남는다
+    expect(chipTexts(w)).toEqual(['사전규격에서 넘어옴'])
+    expect(stageChip(w).text()).toBe('보드: 공고')
+    const chip = w.findAll('[data-testid="watch-chip"]')[0]
+    expect(chip.classes()).toEqual(
+      expect.arrayContaining(['text-grey', 'v-chip--variant-outlined']),
+    )
+  })
+
+  it('[FR-DATA-10.7] 포기·마감 지남이어도 fromPreSpec이 true면 칩은 남는다 (서버 값 true 그대로)', () => {
+    const w = mountCard(makeBid({ fromPreSpec: true, gaveUpAt: '2026-12-01T09:00:00+09:00' }))
+
+    expect(chipTexts(w)).toContain('사전규격에서 넘어옴')
+  })
+
+  it('[FR-DATA-10.7] fromPreSpec이 false면 「사전규격에서 넘어옴」 칩이 없다', () => {
+    expect(chipTexts(mountCard(makeBid({ fromPreSpec: false })))).not.toContain(
+      '사전규격에서 넘어옴',
+    )
+  })
+
   it('[BUG-615] 입찰 공고 제목 링크는 watch-card__link 클래스로 검색 카드처럼 검정·밑줄 없이 보인다', () => {
     const w = mountCard()
 
     const link = w.find('a')
     expect(link.attributes('href')).toBe(`/bids/${BID_NO}`)
     expect(link.classes()).toContain('watch-card__link')
+  })
+})
+
+// FR-MYPAGE-01.14 (디자이너 검수 2차, 시안 377:5813): 오른쪽 체크리스트 진행 막대
+describe('FR-MYPAGE-01.14 WatchCard 체크리스트 막대', () => {
+  it('checklist를 주면 「체크리스트 2/4」와 50% 막대를 그린다', () => {
+    const w = mountCard(bidItem, {
+      props: { item: bidItem, now: NOW, checklist: { done: 2, total: 4 } },
+    })
+
+    const box = w.find('[data-testid="watch-checklist"]')
+    expect(box.text()).toContain('체크리스트 2/4')
+    const bar = box.find('[role="progressbar"]')
+    expect(bar.attributes('aria-valuenow')).toBe('2')
+    expect(bar.attributes('aria-valuemax')).toBe('4')
+    expect(bar.find('.watch-row__bar-fill').attributes('style')).toContain('width: 50%')
+  })
+
+  it('전체가 0이면 0% 막대, checklist가 없으면(포기 · 보드 못 받음) 막대가 없다', () => {
+    const zero = mountCard(bidItem, {
+      props: { item: bidItem, now: NOW, checklist: { done: 0, total: 0 } },
+    })
+    expect(zero.find('.watch-row__bar-fill').attributes('style')).toContain('width: 0%')
+
+    const none = mountCard()
+    expect(none.find('[data-testid="watch-checklist"]').exists()).toBe(false)
   })
 })

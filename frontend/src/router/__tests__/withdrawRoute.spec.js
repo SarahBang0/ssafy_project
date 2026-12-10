@@ -1,3 +1,4 @@
+// FR-USER-03.16 (디자인 시안 v2): 우리 회사 · 마이페이지 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -72,7 +73,7 @@ describe('탈퇴 뒤 홈 이동 (FR-USER-05.11, 실제 라우터)', () => {
     await withdrawOnMyPage()
 
     expect(router.currentRoute.value.path).toBe('/me/account')
-    expect(dialog().textContent).toContain('탈퇴했어요')
+    expect(dialog().textContent).toContain('탈퇴했습니다')
     expect(dialogButton('홈으로')).toBeTruthy()
     expect(header().find('a[href="/login"]').exists()).toBe(true)
     expect(header().find('a[href="/signup"]').exists()).toBe(true)

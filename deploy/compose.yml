@@ -45,6 +45,9 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      # 요약·변경 해설 스케줄러가 켠 1분 뒤 첫 회차에 AI를 부르므로 AI가 준비된 뒤 켠다 (#1302 리뷰)
+      ai:
+        condition: service_healthy
     environment:
       TZ: Asia/Seoul
       DB_URL: jdbc:mysql://db:3306/bidalarm?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
@@ -56,6 +59,7 @@ services:
       # 초기 적재는 성공 이력이 있으면 건너뛰므로 켜 둔 채로 둔다. COLLECT_ENABLED=false는 자동 검사에서만 쓴다.
       COLLECT_INITIALLOAD_ENABLED: ${COLLECT_ENABLED:-true}
       COLLECT_INITIALLOAD_PRESPEC_ENABLED: ${COLLECT_ENABLED:-true}
+      COLLECT_INITIALLOAD_LIMIT_ENABLED: ${COLLECT_ENABLED:-true}
       COLLECT_SCHEDULE_ENABLED: ${COLLECT_ENABLED:-true}
       # 저장된 공고의 변경 내역을 한 번 채울 때만 켠다 (배포.md 11단계). 켜 두면 앱을 켤 때마다 모두 다시 계산한다.
       COLLECT_BIDCHANGE_BACKFILL_ENABLED: ${BID_CHANGE_BACKFILL:-false}
@@ -66,6 +70,41 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_REDIRECT_URI: https://${DOMAIN}/auth/google/callback
+      # AI 서버 (FR-AI-01.11). 같은 키로 서로 확인한다
+      AI_BASE_URL: http://ai:8000
+      AI_INTERNAL_KEY: ${AI_INTERNAL_KEY:?deploy/.env에 값이 없습니다}
+
+  # AI 서버 (FR-AI-01.11). ports가 없어 밖에서 못 부르고 app만 compose 네트워크로 부른다.
+  ai:
+    image: bidalarm-ai
+    build: ../ai/server
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      db:
+        condition: service_healthy
+    # 처음 값. 질문 세 개를 동시에 돌려 잰 값은 docs/runbook/배포.md 17단계 (정한 것 58)
+    mem_limit: 1536m
+    environment:
+      TZ: Asia/Seoul
+      AI_INTERNAL_KEY: ${AI_INTERNAL_KEY:?deploy/.env에 값이 없습니다}
+      GMS_KEY: ${GMS_KEY:?deploy/.env에 값이 없습니다}
+      GMS_BASE_URL: ${GMS_BASE_URL:?deploy/.env에 값이 없습니다}
+      AI_DB_HOST: db
+      AI_DB_PORT: '3306'
+      AI_DB_NAME: bidalarm
+      # 읽기 전용 계정. 만드는 법은 배포.md 17단계 (정한 것 57)
+      AI_DB_USER: bidalarm_ai
+      AI_DB_PASSWORD: ${AI_DB_PASSWORD:?deploy/.env에 값이 없습니다}
+    volumes:
+      # Chroma 색인과 내려받은 문서. 컨테이너를 다시 만들어도 남는다
+      - ai-data:/data
+    healthcheck:
+      test: ['CMD', 'python', '-c', "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 60s
 
   nginx:
     image: bidalarm-nginx
@@ -73,6 +112,9 @@ services:
       context: ../frontend
       additional_contexts:
         conf: ./nginx
+      args:
+        # 구글 로그인 버튼 (BUG-1168). 서버 .env의 GOOGLE_CLIENT_ID를 화면 빌드에도 넣는다 (ID는 공개 값, 시크릿은 넘기지 않음)
+        VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     restart: unless-stopped
     logging: *logging
     depends_on:
@@ -100,5 +142,6 @@ services:
 
 volumes:
   db-data:
+  ai-data:
   certs:
   acme:

@@ -2,9 +2,10 @@
 // 패널은 이 결과를 그리기만 한다. 값이 없는 칸은 키 자체를 두지 않는다 (02.8 출력과 같은 방식).
 import { parsePrice } from './searchQuery.js'
 
-const PRICE_FORMAT_ERROR = '숫자만 입력해 주세요'
-const PRICE_RANGE_ERROR = '최소 금액이 최대 금액보다 커요'
-const DATE_RANGE_ERROR = '시작일이 종료일보다 늦어요'
+// FR-BID-02.24: 하십시오체 (디자인 시안 v2 문구 규칙)
+const PRICE_FORMAT_ERROR = '숫자만 입력하십시오'
+const PRICE_RANGE_ERROR = '최소 금액이 최대 금액보다 큽니다'
+const DATE_RANGE_ERROR = '시작일이 종료일보다 늦습니다'
 
 // 칸 글자 → 문자열 (없음·null은 빈 글자)
 const text = (value) => String(value ?? '')

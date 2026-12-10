@@ -1,3 +1,4 @@
+// FR-BID-03.13 (디자인 시안 v2): 상세 화면 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { beforeEach, describe, expect, it } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -31,13 +32,15 @@ const badgeTexts = (wrapper) =>
   wrapper.findAll('.bid-detail-header__badges .v-chip').map((chip) => chip.text())
 
 describe('BidDetailHeader', () => {
-  it('경로 줄: 「공고 검색」은 /bids 링크이고 「공고 상세」는 링크가 아닌 글자다', () => {
+  // FR-BID-03.13 (디자인 시안 v2 B3): 경로 줄 글자가 「공고 검색 > 공고 상세」에서 「‹ 전체 공고」로 바뀌어 고침.
+  // 링크 주소(/bids)와 「공고 상세」가 링크가 아닌 글자(화면 읽기용)인 것은 그대로 확인한다.
+  it('경로 줄: 「전체 공고」는 /bids 링크이고 「공고 상세」는 링크가 아닌 글자다', () => {
     const wrapper = mountHeader()
 
     const nav = wrapper.find('nav[aria-label="경로"]')
     const links = nav.findAll('a')
     expect(links).toHaveLength(1)
-    expect(links[0].text()).toBe('공고 검색')
+    expect(links[0].text()).toBe('전체 공고')
     expect(links[0].attributes('href')).toBe('/bids')
     expect(nav.text()).toContain('공고 상세')
   })
@@ -72,11 +75,21 @@ describe('BidDetailHeader', () => {
     expect(noAgency.find('.bid-detail-header__agency').exists()).toBe(false)
   })
 
-  it('기준 시각 칩은 「12월 3일 10:00 기준」이고 collectedAt이 null이면 없다', () => {
-    expect(mountHeader().find('.bid-detail-header__collected').text()).toBe('12월 3일 10:00 기준')
-    expect(mountHeader({ collectedAt: null }).find('.bid-detail-header__collected').exists()).toBe(
-      false,
-    )
+  it('changedAt이 있으면 「변경됨 MM/DD」 칩이 있고 null이면 없다 (FR-BID-05)', () => {
+    const header = (changedAt) =>
+      mount(BidDetailHeader, {
+        props: { bid: BID_DETAIL_MOCK, changedAt },
+        global: { plugins: [router] },
+      }).find('.bid-detail-header__changed')
+    expect(header('2026-12-03T10:00:00+09:00').text()).toBe('변경됨 12/03')
+    expect(header(null).exists()).toBe(false)
+  })
+
+  // FR-BID-03.14 (디자이너 검수 12/08): 머리의 기준 시각 글자를 뺐다 (자격 검사 · 변경 내역 아래 글에 남는다)
+  it('머리에는 collectedAt이 있어도 기준 시각 글자가 없다', () => {
+    const wrapper = mountHeader()
+    expect(wrapper.find('.bid-detail-header__collected').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('10:00 기준')
   })
 
   it('watched false면 빈 하트·「찜하기」, true면 찬 하트·「찜함」이다', () => {
@@ -110,7 +123,7 @@ describe('BidDetailHeader', () => {
     expect(link.attributes('target')).toBe('_blank')
     expect(link.attributes('rel')).toContain('noopener')
     expect(link.attributes('rel')).toContain('noreferrer')
-    expect(wrapper.text()).not.toContain('원문 링크가 없어요')
+    expect(wrapper.text()).not.toContain('원문 링크가 없습니다')
   })
 
   it('대문자 HTTPS://로 시작하는 주소도 링크다', () => {
@@ -121,7 +134,7 @@ describe('BidDetailHeader', () => {
   })
 
   it.each([[null], ['javascript:alert(1)'], [' https://www.g2b.go.kr/x']])(
-    'detailUrl이 %j면 버튼이 비활성이고 「원문 링크가 없어요」가 보인다',
+    'detailUrl이 %j면 버튼이 비활성이고 「원문 링크가 없습니다」가 보인다',
     (detailUrl) => {
       const wrapper = mountHeader({ detailUrl })
 
@@ -129,7 +142,7 @@ describe('BidDetailHeader', () => {
       const button = wrapper.find('.bid-detail-header__source')
       expect(button.attributes('href')).toBeUndefined()
       expect(button.attributes('disabled')).toBeDefined()
-      expect(wrapper.find('.bid-detail-header__no-source').text()).toBe('원문 링크가 없어요')
+      expect(wrapper.find('.bid-detail-header__no-source').text()).toBe('원문 링크가 없습니다')
     },
   )
 })

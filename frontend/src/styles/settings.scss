@@ -1,4 +1,5 @@
-// 앱 글꼴 (D-69). Vuetify 기본 Roboto 대신 Pretendard를 쓴다.
+// 앱 글꼴 Pretendard (D-96: D-95의 Noto Sans KR을 되돌림, D-69 방식 그대로: npm 패키지 + Vuetify SASS 변수). 글꼴 CSS는 main.js에서 불러온다.
+// v-container 최대 폭은 tokens.css의 본문 폭(최대 1176 가운데, 좁으면 좌우 150)을 따르도록 vuetify-theme.css에서 덮는다.
 @use 'vuetify/settings' with (
   $body-font-family: (
     'Pretendard Variable',

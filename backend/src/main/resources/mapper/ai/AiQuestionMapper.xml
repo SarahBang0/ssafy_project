@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.ai.mapper.AiQuestionMapper">
+
+  <!-- FR-AI-01.7: 같은 회원의 동시 접수를 한 줄로 세우려고 회원 행을 잠근다 (정한 것 19). 없거나 탈퇴면 null. -->
+  <select id="lockActiveMember" resultType="long">
+    SELECT id FROM member WHERE id = #{memberId} AND status = 'ACTIVE' FOR UPDATE
+  </select>
+
+  <!-- 대상 번호는 받은 글자 그대로 비교한다 (정한 것 22). 길이 160 = 40자 x 4바이트. -->
+  <select id="existsBid" resultType="boolean">
+    SELECT COUNT(*) > 0 FROM bid
+    WHERE bid_no = #{no} AND CAST(bid_no AS BINARY(160)) = CAST(#{no} AS BINARY(160))
+  </select>
+
+  <select id="existsPreSpec" resultType="boolean">
+    SELECT COUNT(*) > 0 FROM pre_spec
+    WHERE pre_spec_no = #{no} AND CAST(pre_spec_no AS BINARY(160)) = CAST(#{no} AS BINARY(160))
+  </select>
+
+  <select id="findInProgressId" resultType="long">
+    SELECT id FROM ai_question
+    WHERE member_id = #{memberId} AND status IN ('PENDING', 'RUNNING')
+    ORDER BY id LIMIT 1
+  </select>
+
+  <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+    INSERT INTO ai_question (member_id, target_type, target_no, task, question, status, created_at)
+    VALUES (#{memberId}, #{targetType}, #{targetNo}, #{task}, #{question}, 'PENDING', #{createdAt})
+  </insert>
+
+  <!-- FR-AI-01.8: 작업자 -->
+  <select id="findPending" resultType="com.ssafy.bidalarm.ai.dto.AiQuestionTask">
+    SELECT id, target_type AS targetType, target_no AS targetNo, question, task,
+      member_id AS memberId
+    FROM ai_question
+    WHERE status = 'PENDING'
+    ORDER BY created_at, id
+    LIMIT #{limit}
+  </select>
+
+  <update id="claim">
+    UPDATE ai_question SET status = 'RUNNING', started_at = #{startedAt}
+    WHERE id = #{id} AND status = 'PENDING'
+  </update>
+
+  <resultMap id="targetSnapshot" type="com.ssafy.bidalarm.ai.dto.AiTargetSnapshot">
+    <constructor>
+      <arg column="collected_at" javaType="java.time.LocalDateTime"/>
+      <arg column="canceled" javaType="java.lang.Boolean"/>
+    </constructor>
+  </resultMap>
+
+  <!-- 공고는 최신 차수, 사전규격은 canceled 없음 (null). 번호 비교는 existsBid와 같은 방식 -->
+  <select id="findTargetSnapshot" resultMap="targetSnapshot">
+    <if test="targetType == 'BID'">
+      SELECT collected_at, (status = 'CANCELED') AS canceled FROM bid_notice
+      WHERE bid_no = #{targetNo} AND CAST(bid_no AS BINARY(160)) = CAST(#{targetNo} AS BINARY(160))
+      ORDER BY bid_ord DESC LIMIT 1
+    </if>
+    <if test="targetType == 'PRE_SPEC'">
+      SELECT collected_at, NULL AS canceled FROM pre_spec
+      WHERE pre_spec_no = #{targetNo}
+        AND CAST(pre_spec_no AS BINARY(160)) = CAST(#{targetNo} AS BINARY(160))
+    </if>
+  </select>
+
+  <update id="markDone">
+    UPDATE ai_question
+    SET status = 'DONE', answer_json = #{answerJson}, collected_at = #{collectedAt},
+        canceled = #{canceled}, finished_at = #{finishedAt}
+    WHERE id = #{id} AND status = 'RUNNING'
+  </update>
+
+  <update id="markFailed">
+    UPDATE ai_question SET status = 'FAILED', error_code = #{errorCode}, finished_at = #{finishedAt}
+    WHERE id = #{id} AND status = 'RUNNING'
+  </update>
+
+  <update id="failStaleOnStartup">
+    UPDATE ai_question
+    SET status = 'FAILED', error_code = 'SERVER_RESTARTED', finished_at = #{finishedAt}
+    WHERE status IN ('PENDING', 'RUNNING') AND created_at &lt; #{startedAt}
+  </update>
+
+  <update id="failStaleCreatedAtOrBefore">
+    UPDATE ai_question
+    SET status = 'FAILED', error_code = 'AI_TIMEOUT', finished_at = #{finishedAt}
+    WHERE status IN ('PENDING', 'RUNNING') AND created_at &lt;= #{cutoff}
+  </update>
+
+  <delete id="deleteCreatedAtOrBefore">
+    DELETE FROM ai_question WHERE created_at &lt;= #{cutoff}
+  </delete>
+
+  <resultMap id="questionRow" type="com.ssafy.bidalarm.ai.dto.AiQuestionRow">
+    <constructor>
+      <idArg column="id" javaType="java.lang.Long"/>
+      <arg column="member_id" javaType="java.lang.Long"/>
+      <arg column="target_type" javaType="java.lang.String"/>
+      <arg column="target_no" javaType="java.lang.String"/>
+      <arg column="question" javaType="java.lang.String"/>
+      <arg column="task" javaType="java.lang.String"/>
+      <arg column="status" javaType="java.lang.String"/>
+      <arg column="answer_json" javaType="java.lang.String"/>
+      <arg column="error_code" javaType="java.lang.String"/>
+      <arg column="canceled" javaType="java.lang.Boolean"/>
+      <arg column="collected_at" javaType="java.time.LocalDateTime"/>
+      <arg column="created_at" javaType="java.time.LocalDateTime"/>
+      <arg column="finished_at" javaType="java.time.LocalDateTime"/>
+    </constructor>
+  </resultMap>
+
+  <!-- FR-AI-01.9: 결과 조회. 잠그지 않고 탈퇴 여부만 본다 -->
+  <select id="findActiveMemberId" resultType="long">
+    SELECT id FROM member WHERE id = #{memberId} AND status = 'ACTIVE'
+  </select>
+
+  <select id="findById" resultMap="questionRow">
+    SELECT id, member_id, target_type, target_no, question, task, status, answer_json, error_code,
+           canceled, collected_at, created_at, finished_at
+    FROM ai_question WHERE id = #{id}
+  </select>
+</mapper>

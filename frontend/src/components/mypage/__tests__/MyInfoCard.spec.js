@@ -1,3 +1,4 @@
+// FR-USER-03.16 (디자인 시안 v2): 우리 회사 · 마이페이지 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
@@ -52,10 +53,10 @@ describe('MyInfoCard (FR-USER-05.8)', () => {
     expect(unknown.text()).not.toContain('ADMIN')
   })
 
-  it('[6] 실패: 「내 정보를 불러오지 못했어요」와 「다시 시도」가 있고 누르면 retry가 한 번 올라온다', async () => {
+  it('[6] 실패: 「내 정보를 불러오지 못했습니다」와 「다시 시도」가 있고 누르면 retry가 한 번 올라온다', async () => {
     const w = mountCard({ status: 'error' })
 
-    expect(w.text()).toContain('내 정보를 불러오지 못했어요')
+    expect(w.text()).toContain('내 정보를 불러오지 못했습니다')
     expect(editButton(w)).toBeUndefined()
     await retryButton(w).trigger('click')
     expect(w.emitted('retry')).toHaveLength(1)

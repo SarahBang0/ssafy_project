@@ -1,3 +1,4 @@
+// FR-BOARD-02.7 (디자인 시안 v2): 커뮤니티 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { RouterView, createMemoryHistory, createRouter } from 'vue-router'
@@ -53,6 +54,7 @@ async function mountAt(path) {
   await flushPromises()
 }
 
+// FR-BID-02.25: 목록 한 쪽 8개로 고정해 요청에 size=8이 붙는다 (12/09 예진 지시 13-2)
 describe('FR-BOARD-02.4 게시판 목록 화면', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] })
@@ -75,7 +77,7 @@ describe('FR-BOARD-02.4 게시판 목록 화면', () => {
     await mountAt(path)
 
     expect(get).toHaveBeenCalledTimes(1)
-    expect(get).toHaveBeenCalledWith('/posts', { params: { page: expected } })
+    expect(get).toHaveBeenCalledWith('/posts', { params: { page: expected, size: 8 } })
   })
 
   it('[3] 한 줄: 분류 배지 + 제목 / 회사명 · 상대 날짜(time datetime·title), 줄 전체가 글 링크다', async () => {
@@ -201,15 +203,15 @@ describe('FR-BOARD-02.5 분류·검색어', () => {
   it('[2][4][6] 요청에는 정리한 분류·검색어만 싣고, 틀린 분류·101자 검색어는 키를 빼며 주소는 고치지 않는다', async () => {
     await mountAt('/posts?category=QUESTION&keyword=%20%EA%B3%B5%EA%B3%A0%20&page=2')
     expect(get).toHaveBeenLastCalledWith('/posts', {
-      params: { page: 2, category: 'QUESTION', keyword: '공고' },
+      params: { page: 2, size: 8, category: 'QUESTION', keyword: '공고' },
     })
 
     const long = 'a'.repeat(101)
     await router.push(`/posts?category=FREE%20&keyword=${long}`)
     await flushPromises()
     const params = get.mock.lastCall[1].params
-    expect(params).toEqual({ page: 1 })
-    expect(Object.keys(params)).toEqual(['page'])
+    expect(params).toEqual({ page: 1, size: 8 })
+    expect(Object.keys(params)).toEqual(['page', 'size'])
     expect(router.currentRoute.value.query).toEqual({ category: 'FREE ', keyword: long })
   })
 
@@ -225,7 +227,7 @@ describe('FR-BOARD-02.5 분류·검색어', () => {
       keyword: '시스템 구축',
     })
     expect(get).toHaveBeenLastCalledWith('/posts', {
-      params: { page: 1, category: 'QUESTION', keyword: '시스템 구축' },
+      params: { page: 1, size: 8, category: 'QUESTION', keyword: '시스템 구축' },
     })
 
     await search('   ')
@@ -323,11 +325,11 @@ describe('FR-BOARD-02.6 빈 화면·오류 화면', () => {
   const button = (label) => wrapper.findAll('button, a').find((el) => el.text() === label)
   const empty = (overrides = {}) => body({ items: [], totalCount: 0, ...overrides })
 
-  it('(02.6)[1][2] 조건 없이 글이 없으면 「아직 글이 없어요」와 /posts/new로 가는 「첫 글 쓰기」가 보이고 건수는 「전체 0」이다', async () => {
+  it('(02.6)[1][2] 조건 없이 글이 없으면 「아직 글이 없습니다」와 /posts/new로 가는 「첫 글 쓰기」가 보이고 건수는 「전체 0」이다', async () => {
     get.mockResolvedValue(empty())
     await mountAt('/posts')
 
-    expect(text()).toContain('아직 글이 없어요')
+    expect(text()).toContain('아직 글이 없습니다')
     expect(text()).toContain('전체 0')
     expect(wrapper.find('li').exists()).toBe(false)
     expect(wrapper.find('.v-pagination').exists()).toBe(false)
@@ -336,13 +338,13 @@ describe('FR-BOARD-02.6 빈 화면·오류 화면', () => {
     expect(write.attributes('href')).toBe('/posts/new')
   })
 
-  it('(02.6)[3][4] 2쪽·분류·검색어에서 0건이면 「조건에 맞는 글이 없어요」, 「검색 초기화」는 조건을 모두 지우고 1쪽을 한 번 이동·다시 부른다', async () => {
+  it('(02.6)[3][4] 2쪽·분류·검색어에서 0건이면 「조건에 맞는 글이 없습니다」, 「검색 초기화」는 조건을 모두 지우고 1쪽을 한 번 이동·다시 부른다', async () => {
     get.mockResolvedValue(empty({ page: 2 }))
     await mountAt('/posts?category=QUESTION&keyword=abc&page=2')
 
-    expect(text()).toContain('조건에 맞는 글이 없어요')
+    expect(text()).toContain('조건에 맞는 글이 없습니다')
     expect(text()).toContain('검색 결과 0')
-    expect(text()).not.toContain('아직 글이 없어요')
+    expect(text()).not.toContain('아직 글이 없습니다')
     expect(input().element.value).toBe('abc')
 
     const push = vi.spyOn(router, 'push')
@@ -355,24 +357,24 @@ describe('FR-BOARD-02.6 빈 화면·오류 화면', () => {
     expect(router.currentRoute.value.fullPath).toBe('/posts')
     expect(input().element.value).toBe('')
     expect(get).toHaveBeenCalledTimes(1)
-    expect(get).toHaveBeenLastCalledWith('/posts', { params: { page: 1 } })
+    expect(get).toHaveBeenLastCalledWith('/posts', { params: { page: 1, size: 8 } })
     expect(wrapper.find('li').exists()).toBe(true)
   })
 
-  it('(02.6)[3] 분류만 있어도 0건이면 「조건에 맞는 글이 없어요」다', async () => {
+  it('(02.6)[3] 분류만 있어도 0건이면 「조건에 맞는 글이 없습니다」다', async () => {
     get.mockResolvedValue(empty())
     await mountAt('/posts?category=FREE')
 
-    expect(text()).toContain('조건에 맞는 글이 없어요')
+    expect(text()).toContain('조건에 맞는 글이 없습니다')
     expect(button('검색 초기화')).toBeTruthy()
   })
 
-  it('(02.6)[5][6] 쪽이 넘치면 「이 쪽에는 글이 없어요」, 쪽 줄 없음, 저절로 이동 없음. 「첫 쪽으로」는 page만 빼고 분류·검색어는 남긴다', async () => {
+  it('(02.6)[5][6] 쪽이 넘치면 「이 쪽에는 글이 없습니다」, 쪽 줄 없음, 저절로 이동 없음. 「첫 쪽으로」는 page만 빼고 분류·검색어는 남긴다', async () => {
     const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
     get.mockResolvedValue(body({ items: [], page: 9, totalCount: 45 }))
     await mountAt('/posts?category=FREE&keyword=abc&page=9')
 
-    expect(text()).toContain('이 쪽에는 글이 없어요')
+    expect(text()).toContain('이 쪽에는 글이 없습니다')
     expect(text()).toContain('검색 결과 45')
     expect(wrapper.find('.v-pagination').exists()).toBe(false)
     expect(get).toHaveBeenCalledTimes(1)
@@ -384,16 +386,16 @@ describe('FR-BOARD-02.6 빈 화면·오류 화면', () => {
 
     expect(router.currentRoute.value.query).toEqual({ category: 'FREE', keyword: 'abc' })
     expect(get).toHaveBeenLastCalledWith('/posts', {
-      params: { page: 1, category: 'FREE', keyword: 'abc' },
+      params: { page: 1, size: 8, category: 'FREE', keyword: 'abc' },
     })
     expect(scrollTo).toHaveBeenCalledWith({ top: 0 })
   })
 
-  it('(02.6)[7][9] 실패하면 「글 목록을 불러오지 못했어요」와 「다시 시도」가 보이고 건수·쪽 줄은 없고 검색창은 남는다', async () => {
+  it('(02.6)[7][9] 실패하면 「글 목록을 불러오지 못했습니다」와 「다시 시도」가 보이고 건수·쪽 줄은 없고 검색창은 남는다', async () => {
     get.mockRejectedValue(new Error('network'))
     await mountAt('/posts')
 
-    expect(text()).toContain('글 목록을 불러오지 못했어요')
+    expect(text()).toContain('글 목록을 불러오지 못했습니다')
     expect(button('다시 시도').attributes('disabled')).toBeUndefined()
     expect(wrapper.text()).not.toContain('전체')
     expect(wrapper.find('.v-pagination').exists()).toBe(false)
@@ -423,15 +425,17 @@ describe('FR-BOARD-02.6 빈 화면·오류 화면', () => {
     await flushPromises()
 
     expect(get).toHaveBeenCalledTimes(2)
-    expect(get).toHaveBeenLastCalledWith('/posts', { params: { page: 1, category: 'FREE' } })
-    expect(text()).toContain('글 목록을 불러오지 못했어요')
+    expect(get).toHaveBeenLastCalledWith('/posts', {
+      params: { page: 1, size: 8, category: 'FREE' },
+    })
+    expect(text()).toContain('글 목록을 불러오지 못했습니다')
     expect(button('다시 시도').attributes('disabled')).toBeDefined()
     expect(wrapper.find('li').exists()).toBe(false)
 
     pending.resolve(body())
     await flushPromises()
 
-    expect(text()).not.toContain('글 목록을 불러오지 못했어요')
+    expect(text()).not.toContain('글 목록을 불러오지 못했습니다')
     expect(wrapper.findAll('li')).toHaveLength(2)
   })
 
@@ -448,7 +452,7 @@ describe('FR-BOARD-02.6 빈 화면·오류 화면', () => {
     pending.resolve(Promise.reject(new Error('500')))
     await flushPromises()
 
-    expect(text()).toContain('글 목록을 불러오지 못했어요')
+    expect(text()).toContain('글 목록을 불러오지 못했습니다')
     expect(button('다시 시도').attributes('disabled')).toBeUndefined()
   })
 
@@ -464,7 +468,118 @@ describe('FR-BOARD-02.6 빈 화면·오류 화면', () => {
     await router.push('/posts?page=2')
     await flushPromises()
 
-    expect(get).toHaveBeenLastCalledWith('/posts', { params: { page: 2 } })
+    expect(get).toHaveBeenLastCalledWith('/posts', { params: { page: 2, size: 8 } })
     expect(button('다시 시도').attributes('disabled')).toBeUndefined()
+  })
+})
+
+// FR-BOARD-04.14 글 목록 댓글 수
+describe('FR-BOARD-04.14 글 목록 댓글 수', () => {
+  beforeEach(() => get.mockReset())
+  afterEach(() => wrapper?.unmount())
+
+  it('[1] 1 이상이면 제목 뒤에 「[3]」처럼 붙고, 0이면 숨긴다', async () => {
+    get.mockResolvedValue(
+      body({ items: [post(1, { commentCount: 3 }), post(2, { commentCount: 0 })] }),
+    )
+    await mountAt('/posts')
+
+    const counts = wrapper.findAll('[data-testid="post-comment-count"]')
+    expect(counts).toHaveLength(1)
+    expect(counts[0].text()).toContain('[3]')
+  })
+
+  it('[2] 숫자가 커도 수는 줄어들지 않는 칸에 그대로 보인다', async () => {
+    get.mockResolvedValue(body({ items: [post(1, { commentCount: 1000 })] }))
+    await mountAt('/posts')
+
+    const count = wrapper.find('[data-testid="post-comment-count"]')
+    expect(count.text()).toContain('[1000]')
+    expect(count.classes()).toContain('flex-0-0')
+  })
+})
+
+// FR-BOARD-01.13 화면 분류 4개 (BOARD.md 01.13 수용 기준 3·4)
+describe('FR-BOARD-01.13 목록의 분류 이름과 옛 주소', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(NOW)
+    get.mockReset()
+  })
+  afterEach(() => {
+    wrapper?.unmount()
+    wrapper = undefined
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  it('[3] 줄의 분류 배지는 질문 · 정보 공유 · 입찰 후기 · 자유다', async () => {
+    const items = ['QUESTION', 'INFO', 'BID_REVIEW', 'FREE'].map((category, i) =>
+      post(i + 1, { category }),
+    )
+    get.mockResolvedValue(body({ items, totalCount: 4 }))
+    await mountAt('/posts')
+
+    expect(wrapper.findAll('li').map((li) => li.find('.v-chip').text())).toEqual([
+      '질문',
+      '정보 공유',
+      '입찰 후기',
+      '자유',
+    ])
+  })
+
+  it('[4] 옛 주소 ?category=BID_TALK은 분류 없이(전체) 요청하고 주소는 고치지 않는다', async () => {
+    get.mockResolvedValue(body())
+    await mountAt('/posts?category=BID_TALK')
+
+    expect(get).toHaveBeenCalledTimes(1)
+    expect(get).toHaveBeenCalledWith('/posts', { params: { page: 1, size: 8 } })
+    expect(router.currentRoute.value.fullPath).toBe('/posts?category=BID_TALK')
+  })
+
+  it('[1] 새 값 ?category=INFO는 그 분류로 요청한다', async () => {
+    get.mockResolvedValue(body())
+    await mountAt('/posts?category=INFO')
+
+    expect(get).toHaveBeenCalledWith('/posts', { params: { page: 1, size: 8, category: 'INFO' } })
+  })
+})
+
+// FR-BOARD-02.8 (디자이너 검수 2차, 시안 377:6835): 검색창 앞 「제목+내용」, 건수 줄 오른쪽 「최신순」.
+// 서버는 제목+본문 검색 · 최신순만 주므로 선택지는 하나씩이고 요청 값은 그대로다.
+// FR-MYPAGE-01.16 6번(디자이너 3차 정리): 고를 것이 없는 고르기 상자 두 개를 빼고 「최신순」 작은 글자만 두라는 결정으로
+// 첫 테스트의 기대값(고르기 상자 · 선택지)을 「고르기 상자 없음 + 건수 줄 오른쪽 글자」로 고쳤다. 요청 값 테스트는 그대로다.
+describe('FR-BOARD-02.8 검색 범위 · 정렬 고르기', () => {
+  beforeEach(() => {
+    get.mockReset()
+    get.mockResolvedValue(body())
+  })
+  afterEach(() => {
+    wrapper?.unmount()
+    wrapper = undefined
+  })
+
+  it('고르기 상자는 없고, 건수 줄 오른쪽에 「최신순」 글자만 있다 (FR-MYPAGE-01.16 6번)', async () => {
+    await mountAt('/posts')
+
+    expect(wrapper.find('select').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="post-search-scope"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('제목+내용')
+    const sort = wrapper.find('.post-list-view__count-row [data-testid="post-sort"]')
+    expect(sort.exists()).toBe(true)
+    expect(sort.text()).toBe('최신순')
+    expect(sort.element.tagName).toBe('SPAN')
+  })
+
+  it('검색 요청은 전과 같이 keyword만 보낸다 (범위 · 정렬 값을 보내지 않는다)', async () => {
+    await mountAt('/posts')
+
+    await wrapper.find('input').setValue('적격')
+    await wrapper.find('.search-box__btn').trigger('click')
+    await flushPromises()
+
+    expect(get).toHaveBeenLastCalledWith('/posts', {
+      params: { page: 1, size: 8, keyword: '적격' },
+    })
   })
 })

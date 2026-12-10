@@ -1,3 +1,5 @@
+// FR-MYPAGE-01.10 (디자인 시안 v2): 입찰 관리(찜 · 보드 · 요약) 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
+// FR-MATCH-01.26(12/08): 맞춤 공고가 카드에서 줄로 바뀌어 .bid-card → .bid-row (선택자만 고침)
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { RouterView } from 'vue-router'
@@ -81,7 +83,7 @@ async function mountAt(path) {
   await flushPromises()
 }
 
-const cards = () => wrapper.findAll('.bid-card')
+const cards = () => wrapper.findAll('.bid-row')
 const labelOf = (card) => heartOf(card).attributes('aria-label')
 
 async function press(card) {
@@ -152,10 +154,10 @@ describe('RecommendedBidsTab 찜 하트 (FR-MATCH-01.16)', () => {
   })
 
   it.each([
-    ['500', '찜하지 못했어요', serverError()],
+    ['500', '찜하지 못했습니다', serverError()],
     [
       '404 BID_NOT_FOUND',
-      '찾을 수 없는 공고예요',
+      '찾을 수 없는 공고입니다',
       new ApiError({ code: 'BID_NOT_FOUND', message: 'x', status: 404 }),
     ],
   ])(
@@ -174,7 +176,7 @@ describe('RecommendedBidsTab 찜 하트 (FR-MATCH-01.16)', () => {
     },
   )
 
-  it('[4] 찜 해제가 실패하면 찬 하트로 되돌아가고 「찜을 해제하지 못했어요」가 보인다', async () => {
+  it('[4] 찜 해제가 실패하면 찬 하트로 되돌아가고 「찜을 해제하지 못했습니다」가 보인다', async () => {
     serverItems = [bid(1, { watched: true }), bid(2)]
     const request = hold(unwatchBid)
     await mountAt('/recommended')
@@ -184,7 +186,7 @@ describe('RecommendedBidsTab 찜 하트 (FR-MATCH-01.16)', () => {
     await flushPromises()
 
     expect(labelOf(cards()[0])).toBe(LABEL_ON)
-    expect(messageOf(cards()[0])).toBe('찜을 해제하지 못했어요')
+    expect(messageOf(cards()[0])).toBe('찜을 해제하지 못했습니다')
   })
 
   it('[5] 실패 문구가 보이는 하트를 다시 누르면 문구가 지워진다', async () => {
@@ -200,7 +202,7 @@ describe('RecommendedBidsTab 찜 하트 (FR-MATCH-01.16)', () => {
     expect(messageOf(cards()[0])).toBe('')
   })
 
-  it('[6] 로그인이 비어 있으면 찜 요청 없이 「로그인하면 찜할 수 있어요」 창이 열린다', async () => {
+  it('[6] 로그인이 비어 있으면 찜 요청 없이 「로그인하면 찜할 수 있습니다」 창이 열린다', async () => {
     await mountAt('/recommended')
     useAuthStore().clear()
     await flushPromises()
@@ -231,7 +233,7 @@ describe('RecommendedBidsTab 찜 하트 (FR-MATCH-01.16)', () => {
     await press(cards()[0])
     request.reject(serverError())
     await flushPromises()
-    expect(messageOf(cards()[0])).toBe('찜하지 못했어요')
+    expect(messageOf(cards()[0])).toBe('찜하지 못했습니다')
 
     serverItems = [bid(1, { watched: true }), bid(2)]
     await router.push('/recommended?page=2')

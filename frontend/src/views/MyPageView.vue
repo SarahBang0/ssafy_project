@@ -3,7 +3,9 @@
 // 화면에 보이는 값은 응답이다. 스토어 member는 성공하면 응답으로 갱신만 하고 화면에서는 읽지 않는다.
 // FR-USER-05.10·05.11 비밀번호 변경·회원 탈퇴 카드는 자기 요청(changePassword·withdraw)을 부른다.
 // 두 카드는 내 정보 로딩·실패와 관계없다.
-import { ref, shallowRef } from 'vue'
+// FR-USER-10.9: 내 정보의 hasPassword가 false(구글로 가입해 비밀번호 없음)일 때만 비밀번호 변경 카드를 숨기고 탈퇴 창을 이메일 칸으로 바꾼다.
+// 불러오는 중 · 실패 · 키 없음은 지금처럼 비밀번호로 본다.
+import { computed, ref, shallowRef } from 'vue'
 
 import { getMe } from '@/api/members'
 import MyInfoCard from '@/components/mypage/MyInfoCard.vue'
@@ -17,10 +19,15 @@ const auth = useAuthStore()
 const phase = ref('loading')
 const me = shallowRef(null)
 const retrying = ref(false)
+const hasPassword = computed(() => me.value?.hasPassword !== false)
 
 // 이름 수정 성공(05.9): 카드가 올린 응답 member로 화면 값과 스토어를 바꾼다
+// hasPassword는 내 정보 응답에만 있어 이름 수정 응답으로 지우지 않는다 (USER-10 정한 것 9번)
 function onUpdated(member) {
-  me.value = member
+  me.value =
+    me.value && 'hasPassword' in me.value
+      ? { ...member, hasPassword: me.value.hasPassword }
+      : member
   auth.setMember(member)
 }
 
@@ -56,10 +63,11 @@ load()
 </script>
 
 <template>
-  <v-container class="py-8">
-    <h1 class="text-h5 font-weight-bold mb-6">내 정보</h1>
+  <!-- 마이페이지 띠 · LNB는 SectionShell이 그린다 (route meta.section 'mypage', 시안 v2 E6, FR-USER-03.16) -->
+  <div class="my-page">
+    <h1 class="my-page__title mb-6">내 정보</h1>
     <v-row>
-      <v-col cols="12" md="8" lg="6">
+      <v-col cols="12">
         <MyInfoCard
           :status="phase"
           :member="me"
@@ -67,9 +75,17 @@ load()
           @retry="retry"
           @updated="onUpdated"
         />
-        <PasswordCard />
-        <WithdrawCard />
+        <PasswordCard v-if="hasPassword" />
+        <WithdrawCard :has-password="hasPassword" />
       </v-col>
     </v-row>
-  </v-container>
+  </div>
 </template>
+
+<style scoped>
+.my-page__title {
+  font-size: var(--fs-page-title);
+  font-weight: 700;
+  color: var(--ink);
+}
+</style>

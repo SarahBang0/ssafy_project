@@ -10,10 +10,20 @@ import BidDetailHeader from '@/components/BidDetailHeader.vue'
 import BidDetailInfo from '@/components/BidDetailInfo.vue'
 import BidDetailState from '@/components/BidDetailState.vue'
 import BidDetailSummary from '@/components/BidDetailSummary.vue'
+import BidAgencyCard from '@/components/biddetail/BidAgencyCard.vue'
+import BidAiSummary from '@/components/biddetail/BidAiSummary.vue'
+import BidChanges from '@/components/biddetail/BidChanges.vue'
+import BidDetailAnchors from '@/components/biddetail/BidDetailAnchors.vue'
+import BidQualification from '@/components/biddetail/BidQualification.vue'
+import BidRelatedPosts from '@/components/biddetail/BidRelatedPosts.vue'
+import UiAiButton from '@/components/ui/UiAiButton.vue'
 import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
 import WatchMemoLine from '@/components/watch/WatchMemoLine.vue'
+import { useChatPageTarget } from '@/composables/useChatPageTarget'
 import { useWatchToggle } from '@/composables/useWatchToggle'
 import { useAuthStore } from '@/stores/auth'
+import { useChatStore } from '@/stores/chat'
+import { bidChatTarget } from '@/utils/chatTarget'
 import { watchFailureMessage } from '@/utils/watchMessage'
 
 // 찾을 수 없음으로 보이는 오류 코드. 그 밖은 모두 오류 화면이다.
@@ -44,6 +54,18 @@ const watched = computed(() => watchToggle.isWatched(bid.value?.bidNoticeNo, bid
 // 메모 줄에 보일 메모 (FR-WATCH-02.3). 상세 응답이 올 때마다 응답 값으로, 저장하면 서버가 돌려준 값으로,
 // 해제가 성공하면 null로 맞춘다. 찜·해제가 실패해 되돌아가도 그대로 둔다.
 const memo = ref(null)
+// 마지막 변경 시각 (FR-BID-05 「변경됨」 배지). 변경 내역 구역이 알려 준다.
+const changedAt = ref(null)
+function onChangesLoaded({ latestChangedAt }) {
+  changedAt.value = latestChangedAt
+}
+// FR-BID-04.2 관련 게시물 전체 건수 (탭 줄 「이 공고 이야기 n」). 모르면 null
+const postCount = ref(null)
+
+// FR-AI-01 챗봇에 지금 보는 공고를 알려 준다
+const chat = useChatStore()
+const chatTarget = computed(() => (bid.value ? bidChatTarget(bid.value, now.value) : null))
+useChatPageTarget(() => chatTarget.value)
 
 // 요청마다 올리는 번호. 마지막 요청의 응답만 반영한다 (정한 것 30번).
 let requestSeq = 0
@@ -73,6 +95,8 @@ function startLoad(bidNo) {
   retrying.value = false
   phase.value = 'loading'
   bid.value = null
+  changedAt.value = null
+  postCount.value = null
   load(bidNo)
 }
 
@@ -106,7 +130,7 @@ function onMemoSaved(value) {
   memo.value = value
 }
 
-// 메모 저장이 404 WATCH_NOT_FOUND: 상세를 다시 불러 서버 값을 따른다
+// 메모 저장 · 체크리스트 담기(FR-PLAN-06.5)가 404 WATCH_NOT_FOUND: 상세를 다시 불러 서버 값을 따른다
 function onMemoUnwatched() {
   load(route.params.bidNo)
 }
@@ -119,8 +143,13 @@ function onMemoUnwatched() {
       :watched="watched"
       :watch-busy="watchToggle.isPending(bid.bidNoticeNo)"
       :watch-message="watchMessage"
+      :changed-at="changedAt"
       @toggle-watch="onToggleWatch"
-    />
+    >
+      <template #ai>
+        <UiAiButton class="bid-detail__ai ml-sm-auto" @click="chat.showWith(chatTarget)" />
+      </template>
+    </BidDetailHeader>
     <WatchMemoLine
       v-if="watched"
       kind="BID"
@@ -130,8 +159,33 @@ function onMemoUnwatched() {
       @saved="onMemoSaved"
       @unwatched="onMemoUnwatched"
     />
+    <!-- FR-BID-03.16 (디자이너 검수 2차): 제목 아래 기관 요약 카드. 기관 코드가 없거나 못 받으면 없다 -->
+    <BidAgencyCard :agency-code="bid.demandAgencyCode" class="mt-4" />
     <BidDetailSummary :bid="bid" :now="now" class="mt-6" />
-    <BidDetailInfo :bid="bid" class="mt-6" />
+    <BidDetailAnchors :agency-code="bid.demandAgencyCode" :post-count="postCount" class="mt-6" />
+    <div id="bid-info">
+      <BidDetailInfo :bid="bid" class="mt-6" />
+    </div>
+    <!-- FR-BID-06 자격 검사 · FR-BID-03.14 판정 상자 오른쪽에 3줄 요약 (없으면 숨는다) -->
+    <BidQualification
+      :bid-no="bid.bidNoticeNo"
+      :watched="watched"
+      class="mt-8"
+      @unwatched="onMemoUnwatched"
+    >
+      <template #aside>
+        <BidAiSummary :bid-no="bid.bidNoticeNo" />
+      </template>
+    </BidQualification>
+    <!-- FR-BID-05 변경 내역 -->
+    <BidChanges
+      :bid-no="bid.bidNoticeNo"
+      :canceled="bid.status === 'CANCELED'"
+      class="mt-8"
+      @loaded="onChangesLoaded"
+    />
+    <!-- FR-BID-04.2 해당 공고 관련 게시물 (실패해도 이 구역만 안내, 나머지는 그대로) -->
+    <BidRelatedPosts :bid-no="bid.bidNoticeNo" class="mt-8" @loaded="postCount = $event" />
   </v-container>
 
   <v-container v-else-if="phase === 'loading'" class="bid-detail">

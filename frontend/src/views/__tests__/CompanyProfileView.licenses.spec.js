@@ -1,3 +1,5 @@
+// FR-USER-03.16 (디자인 시안 v2): 우리 회사 · 마이페이지 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
+// FR-USER-03.15(12/08): 회사 프로필이 먼저 보기 화면이 되어, 입력 칸을 보는 테스트는 대표로 로그인해 「프로필 수정하기」를 누른 뒤 확인한다 (openProfileEditor). 기대값과 문구(「~어요」→하십시오체)만 맞췄다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -8,6 +10,7 @@ import { searchLicenses } from '@/api/licenses'
 import { getRegions } from '@/api/regions'
 import { useAuthStore } from '@/stores/auth'
 import CompanyProfileView from '@/views/CompanyProfileView.vue'
+import { openProfileEditor } from './companyTestHelpers'
 
 vi.mock('@/api/companies')
 vi.mock('@/api/regions')
@@ -35,11 +38,11 @@ const PROFILE = {
 }
 const FOUND_A = { code: '4473', name: '상인회' }
 const FOUND_B = { code: '4474', name: '상인회' }
-const NO_RESULT = '찾는 면허가 없어요'
-const MORE_RESULTS = '20개까지 보여요. 더 자세히 입력해 주세요'
-const SEARCH_FAILED = '면허를 찾지 못했어요. 잠시 후 다시 시도해 주세요'
-const LIMIT_NOTE = '보유 면허는 20개까지 넣을 수 있어요'
-const INVALID = '입력한 내용을 다시 확인해 주세요'
+const NO_RESULT = '찾는 면허가 없습니다'
+const MORE_RESULTS = '20개까지 보입니다. 더 자세히 입력해 주십시오'
+const SEARCH_FAILED = '면허를 찾지 못했습니다. 잠시 후 다시 시도해 주십시오'
+const LIMIT_NOTE = '보유 면허는 20개까지 넣을 수 있습니다'
+const INVALID = '입력한 내용을 다시 확인해 주십시오'
 
 // jsdom에는 visualViewport가 없다. v-menu가 열릴 때 위치를 계산하며 쓰므로 빈 구현으로 채운다 (SearchFilterPanel 테스트와 같다).
 vi.stubGlobal('visualViewport', {
@@ -78,6 +81,7 @@ async function mountWith({ licenses = PROFILE.licenses } = {}) {
   const w = mount(CompanyProfileView, { attachTo: document.body, global: { plugins: [router] } })
   wrappers.push(w)
   await flushPromises()
+  await openProfileEditor(w)
   return w
 }
 
@@ -340,7 +344,7 @@ describe('CompanyProfileView 보유 면허 (FR-USER-03.14)', () => {
   })
 
   describe('[4] 0건·20건', () => {
-    it('0건이면 목록에 「찾는 면허가 없어요」가 보이고, 검색 전에는 보이지 않는다', async () => {
+    it('0건이면 목록에 「찾는 면허가 없습니다」가 보이고, 검색 전에는 보이지 않는다', async () => {
       const w = await mountWith()
       expect(bodyText()).not.toContain(NO_RESULT)
 
@@ -353,7 +357,7 @@ describe('CompanyProfileView 보유 면허 (FR-USER-03.14)', () => {
       [1, false],
       [19, false],
       [20, true],
-    ])('%i건이면 「20개까지 보여요…」 안내가 %s', async (count, shown) => {
+    ])('%i건이면 「20개까지 보입니다…」 안내가 %s', async (count, shown) => {
       const w = await mountWith({ licenses: [] })
 
       await search(w, '면허', manyLicenses(count))
@@ -480,6 +484,8 @@ describe('CompanyProfileView 보유 면허 (FR-USER-03.14)', () => {
       expect(saveProfile).toHaveBeenLastCalledWith(
         expect.objectContaining({ licenses: [{ code: '0036' }] }),
       )
+      // 03.15: 저장하면 보기로 돌아가므로 다시 「프로필 수정하기」를 눌러 칸을 본다
+      await openProfileEditor(w)
       expect(chipTexts(w)).toEqual([TELECOM.name])
 
       await closeButton(w, TELECOM.name).trigger('click')
@@ -488,14 +494,16 @@ describe('CompanyProfileView 보유 면허 (FR-USER-03.14)', () => {
       expect(saveProfile).toHaveBeenLastCalledWith(expect.objectContaining({ licenses: [] }))
     })
 
-    it('칩을 고치면 「저장했어요」가 사라진다', async () => {
+    // 03.15 2번: 저장하면 보기로 돌아가 「저장했습니다」를 보이고, 다시 입력 화면을 열면 사라진다 (옛 「칩을 고치면 사라진다」 대신)
+    it('저장하면 보기에 「저장했습니다」가 보이고, 다시 입력 화면을 열면 사라진다', async () => {
       const w = await mountWith()
       await clickSave(w)
-      expect(w.find('form [role="status"]').exists()).toBe(true)
+      expect(w.find('form').exists()).toBe(false)
+      expect(w.find('[role="status"]').text()).toBe('저장했습니다')
 
-      await closeButton(w, SOFTWARE.name).trigger('click')
+      await openProfileEditor(w)
 
-      expect(w.find('form [role="status"]').exists()).toBe(false)
+      expect(w.find('[role="status"]').exists()).toBe(false)
     })
   })
 
@@ -508,6 +516,11 @@ describe('CompanyProfileView 보유 면허 (FR-USER-03.14)', () => {
       })
 
       await clickSave(w)
+      expect(w.find('[data-testid="company-licenses"]').text()).toContain(
+        '정보통신공사업(서버 이름)',
+      )
+      // 03.15: 저장하면 보기로 돌아가므로 다시 「프로필 수정하기」를 눌러 칸을 본다
+      await openProfileEditor(w)
 
       expect(chipTexts(w)).toEqual(['정보통신공사업(서버 이름)'])
     })
@@ -552,6 +565,8 @@ describe('CompanyProfileView 보유 면허 (FR-USER-03.14)', () => {
 
       pending.resolve(PROFILE)
       await flushPromises()
+      // 03.15: 저장하면 보기로 돌아가므로 다시 「프로필 수정하기」를 눌러 칸을 본다
+      await openProfileEditor(w)
       expect(isDisabled(licenseInput(w))).toBe(false)
     })
 

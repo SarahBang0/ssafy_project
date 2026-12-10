@@ -13,8 +13,6 @@ import {
 } from '@/components/__tests__/searchBoxCases'
 
 const COLLECTED_AT = '2026-12-03T10:00:00+09:00'
-const DESCRIPTION = '나라장터 공고를 모아 보여 드려요.'
-const LOGIN_HINT = '로그인하면 우리 회사 조건에 맞는 공고만 골라 드려요.'
 
 let router
 
@@ -47,10 +45,6 @@ function pill(wrapper) {
   return chip.exists() ? chip.text() : null
 }
 
-function paragraph(wrapper) {
-  return wrapper.find('p').text().replace(/\s+/g, ' ')
-}
-
 function recommendedLink(wrapper) {
   return wrapper.find('a[href="/recommended"]')
 }
@@ -78,27 +72,44 @@ describe('HomeHero', () => {
     })
   })
 
-  it('[2] h1은 「오늘 올라온 공공입찰 공고를 한눈에」다', () => {
+  // FR-BID-01.14 (디자인 시안 v2 F1 377:10583): 제목이 세 줄 「우리 회사에 맞는 / 공공입찰 공고, / 찰떡같이 알려 드립니다」로 바뀜
+  it('[2] h1은 세 줄 「우리 회사에 맞는 · 공공입찰 공고, · 찰떡같이 알려 드립니다」이고 가운데 줄이 강조다', () => {
     const headings = mountHero().findAll('h1')
 
     expect(headings).toHaveLength(1)
-    expect(headings[0].text()).toBe('오늘 올라온 공공입찰 공고를 한눈에')
+    const lines = headings[0].findAll('.home-hero__line')
+    expect(lines.map((line) => line.text())).toEqual([
+      '우리 회사에 맞는',
+      '공공입찰 공고,',
+      '찰떡같이 알려 드립니다',
+    ])
+    expect(lines[1].classes()).toContain('home-hero__line--accent')
   })
 
-  it('[3] 비로그인이면 설명 전체와 「로그인하고 맞춤 공고 보기 →」가 보인다', () => {
+  // FR-BID-01.14: 시안(377:10585)에서 설명 문단을 숨겨 뺐다. 링크 문구는 그대로 본다
+  it('[3] 비로그인이면 설명 문단 없이 「로그인하고 맞춤 공고 보기 →」가 보인다', () => {
     const wrapper = mountHero()
 
-    expect(paragraph(wrapper)).toBe(`${DESCRIPTION} ${LOGIN_HINT}`)
+    expect(wrapper.text()).not.toContain('나라장터 공고를 모아')
     expect(recommendedLink(wrapper).text()).toBe('로그인하고 맞춤 공고 보기 →')
   })
 
-  it('[4] 로그인하면 설명은 「나라장터 공고를 모아 보여 드려요.」뿐이고 버튼은 「맞춤 공고 보기 →」다', () => {
+  it('[4] 로그인하면 「로그인」 글자가 없고 링크는 「맞춤 공고 보기 →」다', () => {
     login()
     const wrapper = mountHero()
 
-    expect(paragraph(wrapper)).toBe(DESCRIPTION)
     expect(wrapper.text()).not.toContain('로그인')
     expect(recommendedLink(wrapper).text()).toBe('맞춤 공고 보기 →')
+  })
+
+  // FR-MYPAGE-01.20: 모양(밑줄 · 화살표 움직임)은 공통 클래스가 맡고, 화살표는 읽지 않게 따로 둔다
+  it('[01.20] 맞춤 링크는 ui-more-link이고 화살표는 aria-hidden 칸이다', () => {
+    const link = recommendedLink(mountHero())
+    const arrow = link.find('.ui-more-link__arrow')
+
+    expect(link.classes()).toContain('ui-more-link')
+    expect(arrow.text()).toBe('→')
+    expect(arrow.attributes('aria-hidden')).toBe('true')
   })
 
   it('[5] 맞춤 링크는 비로그인·로그인 모두 /recommended다', () => {
@@ -111,9 +122,24 @@ describe('HomeHero', () => {
   it('[6] 검색창이 자리 표시·읽기 프로그램용 이름·최대 100자로 들어 있다', () => {
     const input = mountHero().find('input')
 
-    expect(input.attributes('placeholder')).toBe('공고명으로 검색 (예: 시스템 구축)')
+    // FR-BID-01.14 (디자인 시안 v2 F1 377:10591): 홈 검색창 자리 표시는 하십시오체
+    expect(input.attributes('placeholder')).toBe('공고명으로 검색하십시오 (예: 시스템 구축)')
     expect(input.attributes('aria-label')).toBe('공고명 검색')
     expect(input.attributes('maxlength')).toBe('100')
+  })
+
+  it('[FR-BID-01.14] 분야 키워드 칩은 그 검색어의 /bids?keyword= 링크다', () => {
+    const links = mountHero().findAll('.home-hero__keyword')
+
+    expect(links.map((a) => [a.text(), a.attributes('href')])).toEqual([
+      [
+        '정보시스템 개발',
+        '/bids?keyword=%EC%A0%95%EB%B3%B4%EC%8B%9C%EC%8A%A4%ED%85%9C+%EA%B0%9C%EB%B0%9C',
+      ],
+      ['홈페이지 구축', '/bids?keyword=%ED%99%88%ED%8E%98%EC%9D%B4%EC%A7%80+%EA%B5%AC%EC%B6%95'],
+      ['시설관리', '/bids?keyword=%EC%8B%9C%EC%84%A4%EA%B4%80%EB%A6%AC'],
+      ['홍보 · 행사', '/bids?keyword=%ED%99%8D%EB%B3%B4+%C2%B7+%ED%96%89%EC%82%AC'],
+    ])
   })
 
   describe('검색 이동', () => {

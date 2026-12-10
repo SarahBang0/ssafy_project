@@ -34,17 +34,19 @@ const showing = computed(() => props.status === 'ready' && props.data !== null)
 <template>
   <section data-testid="summary-plan" class="mb-8">
     <div class="d-flex align-center justify-space-between flex-wrap ga-2 mb-3">
-      <h2 class="text-h6 font-weight-bold">
-        {{ showing ? `찜한 공고 진행 · ${total}건` : '찜한 공고 진행' }}
+      <h2 class="summary-plan__title">
+        찜한 공고 진행<span v-if="showing" class="summary-plan__total ui-num"
+          >{{ ' ' }}{{ total }}건</span
+        >
       </h2>
       <v-btn variant="text" size="small" class="font-weight-bold" to="/plans">
-        입찰 보드 열기 →
+        입찰 진행 보드 열기 ›
       </v-btn>
     </div>
 
     <template v-if="status === 'error'">
       <RetryNotice
-        message="찜한 공고 진행을 불러오지 못했어요"
+        message="찜한 공고 진행을 불러오지 못했습니다"
         :retrying="retrying"
         @retry="emit('retry')"
       />
@@ -52,22 +54,21 @@ const showing = computed(() => props.status === 'ready' && props.data !== null)
 
     <template v-else-if="!showing">
       <div role="status">
-        <span class="d-sr-only">찜한 공고 진행을 불러오는 중이에요</span>
+        <span class="d-sr-only">찜한 공고 진행을 불러오는 중입니다</span>
       </div>
       <v-skeleton-loader boilerplate type="text" color="transparent" aria-hidden="true" />
     </template>
 
     <ul v-else class="summary-plan__stages">
-      <li v-for="stage in stages" :key="stage.value" data-testid="plan-stage">
-        <div
-          data-testid="plan-bar"
-          :data-active="stage.count >= 1 ? 'true' : 'false'"
-          :class="[
-            'summary-plan__bar',
-            stage.count >= 1 ? 'bg-grey-darken-4' : 'bg-grey-lighten-2',
-          ]"
-        />
-        <p class="text-body-2 text-medium-emphasis mt-1">
+      <!-- 확정 시안 C1: 칸마다 테두리 상자, 이름 아래 큰 숫자. 위 청록 막대는 뺐다 (FR-MYPAGE-01.15 디자이너 검수 2차). 0건 칸은 숫자를 옅게 -->
+      <li
+        v-for="stage in stages"
+        :key="stage.value"
+        data-testid="plan-stage"
+        class="summary-plan__cell"
+        :class="{ 'summary-plan__cell--empty': stage.count === 0 }"
+      >
+        <p class="summary-plan__text">
           <span data-testid="plan-stage-name" class="summary-plan__stage-name">{{
             stage.title
           }}</span
@@ -90,16 +91,69 @@ const showing = computed(() => props.status === 'ready' && props.data !== null)
   padding: 0;
 }
 
-.summary-plan__bar {
-  height: 6px;
-  border-radius: 3px;
+.summary-plan__title {
+  font-size: var(--fs-section);
+  font-weight: 700;
+  color: var(--ink);
 }
 
-/* Vuetify xs(600px 미만): 다섯 칸 모두 이름 / 숫자 두 줄 */
+.summary-plan__total {
+  color: var(--sub);
+}
+
+.summary-plan__cell {
+  overflow: hidden;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-md);
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+}
+
+/* 디자인 시안 v2 C1: 0건 칸은 숫자를 옅게 */
+.summary-plan__cell--empty .summary-plan__stage-count {
+  color: var(--placeholder);
+}
+
+/* 위 얇은 막대: 1건 이상이면 청록, 0건은 옅은 회색 */
+
+.summary-plan__text {
+  padding: 12px 16px 14px;
+  font-size: var(--fs-meta);
+  color: var(--sub);
+}
+
+.summary-plan__stage-name {
+  display: block;
+}
+
+.summary-plan__stage-count {
+  display: block;
+  margin-top: 4px;
+  font-size: var(--fs-score);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* Vuetify xs(600px 미만): 다섯 칸 모두 이름 / 숫자 두 줄.
+   이름은 한 줄(「사전규격」), 칸 높이는 같고, 모자라면 줄이 옆으로 넘어간다 (디자이너 검수 FR-MYPAGE-01.12) */
 @media (max-width: 599.98px) {
+  .summary-plan__stages {
+    grid-template-columns: repeat(5, minmax(76px, 1fr));
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .summary-plan__text {
+    padding: 12px 12px 14px;
+  }
+
   .summary-plan__stage-name,
   .summary-plan__stage-count {
     display: block;
+  }
+
+  .summary-plan__stage-name {
+    white-space: nowrap;
   }
 }
 </style>

@@ -1,3 +1,5 @@
+// FR-MYPAGE-01.10 (디자인 시안 v2): 입찰 관리(찜 · 보드 · 요약) 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
+// FR-MYPAGE-01.8(12/08): 확정 시안 C2 · C3에 맞춰 문구만 고쳤다 (「입찰 과정 보드」→「입찰 진행 보드」, 「마감 가까운 순 · N건」→「찜한 공고 N건」, 「~어요」→하십시오체). 동작 기대값은 그대로.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -114,7 +116,7 @@ afterEach(async () => {
 const apiError = (status = 500) => new ApiError({ code: 'X', message: '오류', status })
 const overlays = () => [...document.body.querySelectorAll('[role="dialog"].v-overlay--active')]
 const cardDialog = () => overlays().find((d) => d.querySelector('[data-testid="dialog-title"]'))
-const confirmWindow = () => overlays().find((d) => d.textContent.includes('보드에서 뺄까요?'))
+const confirmWindow = () => overlays().find((d) => d.textContent.includes('보드에서 빼시겠습니까?'))
 const buttonIn = (root, text) =>
   [...root.querySelectorAll('button')].find((b) => b.textContent.trim() === text)
 const click = async (element) => {
@@ -179,8 +181,8 @@ describe('PlanBoardView 보드 쪽 포기 (FR-PLAN-01.11)', () => {
 
     const confirm = confirmWindow()
     expect(confirm).toBeTruthy()
-    expect(confirm.querySelector('h2').textContent.trim()).toBe('보드에서 뺄까요?')
-    expect(confirm.textContent).toContain('보드에서 빼요. 찜한 공고에서 되돌릴 수 있어요')
+    expect(confirm.querySelector('h2').textContent.trim()).toBe('보드에서 빼시겠습니까?')
+    expect(confirm.textContent).toContain('보드에서 뺍니다. 찜한 공고에서 되돌릴 수 있습니다')
     expect(buttonIn(confirm, '포기')).toBeTruthy()
     expect(buttonIn(confirm, '취소')).toBeTruthy()
     expect(giveUp).not.toHaveBeenCalled()
@@ -200,7 +202,7 @@ describe('PlanBoardView 보드 쪽 포기 (FR-PLAN-01.11)', () => {
 
     await giveUpFromDialog()
 
-    expect(confirmWindow().querySelector('h2').textContent.trim()).toBe('보드에서 뺄까요?')
+    expect(confirmWindow().querySelector('h2').textContent.trim()).toBe('보드에서 빼시겠습니까?')
     expect(giveUp).not.toHaveBeenCalled()
   })
 
@@ -261,9 +263,9 @@ describe('PlanBoardView 보드 쪽 포기 (FR-PLAN-01.11)', () => {
   })
 
   it.each([
-    ['404', apiError(404), '찾을 수 없는 카드예요'],
-    ['500', apiError(500), '포기하지 못했어요'],
-    ['네트워크 오류', new Error('Network Error'), '포기하지 못했어요'],
+    ['404', apiError(404), '찾을 수 없는 카드입니다'],
+    ['500', apiError(500), '포기하지 못했습니다'],
+    ['네트워크 오류', new Error('Network Error'), '포기하지 못했습니다'],
   ])(
     '[5] 메뉴에서 한 포기가 %s로 실패하면 카드는 그대로고 그 카드 안에만 문구가 보인다',
     async (_name, failure, expected) => {
@@ -291,7 +293,7 @@ describe('PlanBoardView 보드 쪽 포기 (FR-PLAN-01.11)', () => {
     await flushPromises()
 
     const message = cardDialog().querySelector('[data-testid="give-up-message"]')
-    expect(message.textContent.trim()).toBe('포기하지 못했어요')
+    expect(message.textContent.trim()).toBe('포기하지 못했습니다')
     expect(message.getAttribute('aria-live')).toBe('polite')
     expect(message.classList.contains('text-error')).toBe(true)
     expect(titles()).toContain('카드 2')
@@ -309,7 +311,7 @@ describe('PlanBoardView 보드 쪽 포기 (FR-PLAN-01.11)', () => {
     giveUps[0].reject(apiError(500))
     await flushPromises()
 
-    expect(cardMessage('카드 2')).toBe('포기하지 못했어요')
+    expect(cardMessage('카드 2')).toBe('포기하지 못했습니다')
   })
 
   it('[6] 요청 중에는 대화상자 버튼이 loading이고, 같은 카드를 다시 포기해도 요청은 한 번이다', async () => {
@@ -335,7 +337,7 @@ describe('PlanBoardView 보드 쪽 포기 (FR-PLAN-01.11)', () => {
     await confirmGiveUp()
     giveUps[0].reject(apiError(500))
     await flushPromises()
-    expect(cardMessage('카드 2')).toBe('포기하지 못했어요')
+    expect(cardMessage('카드 2')).toBe('포기하지 못했습니다')
 
     await giveUpFromMenu('카드 2')
     await confirmGiveUp()
@@ -350,7 +352,7 @@ describe('PlanBoardView 보드 쪽 포기 (FR-PLAN-01.11)', () => {
     await confirmGiveUp()
     giveUps[0].reject(apiError(404))
     await flushPromises()
-    expect(cardMessage('카드 2')).toBe('찾을 수 없는 카드예요')
+    expect(cardMessage('카드 2')).toBe('찾을 수 없는 카드입니다')
 
     planCardOf('카드 2').vm.$emit('move', ITEMS[2], 'BID')
     await flushPromises()

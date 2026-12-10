@@ -165,7 +165,7 @@ class PostListTest {
     JsonNode item = data.path("items").path(0);
     assertThat(keys(item))
         .containsExactlyInAnyOrder(
-            "postId", "category", "title", "author", "createdAt", "commentCount");
+            "postId", "category", "title", "author", "createdAt", "commentCount", "bid");
     assertThat(keys(item.path("author")))
         .containsExactlyInAnyOrder("companyId", "companyName", "withdrawn");
     assertThat(body)

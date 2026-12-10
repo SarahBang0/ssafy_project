@@ -1,3 +1,4 @@
+// FR-MATCH-01.26(12/08): 탭 이름 뒤에 받은 건수가 붙어(「입찰 공고 3」) 탭 이름은 건수를 떼고 비교한다 (구조만 고침)
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { RouterView } from 'vue-router'
@@ -25,8 +26,13 @@ async function mountAt(path) {
 }
 
 // 공고 탭 안의 정렬 바(aria-label="정렬", FR-MATCH-01.14)도 role=tab이라 제외한다
+const tabName = (t) =>
+  t
+    .text()
+    .replace(/[\d,]+$/, '')
+    .trim()
 const tabs = () => wrapper.findAll('[role="tablist"]:not([aria-label="정렬"]) [role="tab"]')
-const tab = (title) => tabs().find((t) => t.text() === title)
+const tab = (title) => tabs().find((t) => tabName(t) === title)
 
 describe('FR-MATCH-01.12 맞춤 공고 라우트·탭 틀', () => {
   // 이동마다 앱 시작 복구가 불리므로 기본은 비로그인(쿠키 없음)으로 둔다
@@ -81,7 +87,8 @@ describe('FR-MATCH-01.12 맞춤 공고 라우트·탭 틀', () => {
     await mountAt('/recommended')
 
     expect(wrapper.findAll('h1').map((h) => h.text())).toEqual(['맞춤 공고'])
-    expect(wrapper.find('h1').classes()).toContain('text-h5')
+    // FR-BID-02.23: 제목 글자 크기가 Vuetify text-h5에서 tokens.css 변수(recommended__title)로 바뀌어 고침
+    expect(wrapper.find('h1').classes()).toContain('recommended__title')
     expect(wrapper.find('h1').element.nextElementSibling).toBe(
       wrapper.find('[data-testid="conditions-bar"]').element,
     )
@@ -93,7 +100,7 @@ describe('FR-MATCH-01.12 맞춤 공고 라우트·탭 틀', () => {
 
     await mountAt('/recommended')
 
-    expect(tabs().map((t) => t.text())).toEqual(['입찰 공고', '사전규격'])
+    expect(tabs().map(tabName)).toEqual(['입찰 공고', '사전규격'])
     expect(tabs().map((t) => t.attributes('aria-selected'))).toEqual(['true', 'false'])
   })
 

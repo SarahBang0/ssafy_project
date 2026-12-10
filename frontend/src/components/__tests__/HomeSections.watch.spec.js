@@ -1,3 +1,4 @@
+// FR-MYPAGE-01.10 (디자인 시안 v2): 입찰 관리(찜 · 보드 · 요약) 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -97,7 +98,8 @@ function mountHome(data) {
 
 const closing = (w) => w.find('.home-sections__closing')
 const today = (w) => w.find('.home-sections__today')
-const cardAt = (section, index = 0) => section.findAll('.bid-card')[index]
+// FR-BID-01.14 (디자인 시안 v2 F1): 오늘 올라온 공고는 카드(BidCard) 대신 줄 목록(BidRow)이다. 하트 · 문구는 같다
+const cardAt = (section, index = 0) => section.findAll('.bid-card, .bid-row')[index]
 const labelOf = (card) => heartOf(card).attributes('aria-label')
 
 async function press(card) {
@@ -196,16 +198,16 @@ describe('FR-WATCH-01.7 HomeSections 하트 연결', () => {
     request.reject(serverError())
     await flushPromises()
 
-    expect(messageOf(cardAt(closing(w)))).toBe('찜하지 못했어요')
+    expect(messageOf(cardAt(closing(w)))).toBe('찜하지 못했습니다')
     expect(messageOf(cardAt(today(w)))).toBe('')
   })
 
   it.each([
-    ['찜 실패', '찜하지 못했어요', {}, serverError()],
-    ['해제 실패', '찜을 해제하지 못했어요', { watched: true }, serverError()],
+    ['찜 실패', '찜하지 못했습니다', {}, serverError()],
+    ['해제 실패', '찜을 해제하지 못했습니다', { watched: true }, serverError()],
     [
       '404 BID_NOT_FOUND',
-      '찾을 수 없는 공고예요',
+      '찾을 수 없는 공고입니다',
       {},
       new ApiError({ code: 'BID_NOT_FOUND', message: '서버 메시지', status: 404 }),
     ],
@@ -257,7 +259,7 @@ describe('FR-WATCH-01.7 HomeSections 하트 연결', () => {
     expect(labelOf(cardAt(closing(w)))).toBe(LABEL_OFF)
   })
 
-  it('[5] 비로그인이 하트를 누르면 「로그인하면 찜할 수 있어요」 창이 열린다', async () => {
+  it('[5] 비로그인이 하트를 누르면 「로그인하면 찜할 수 있습니다」 창이 열린다', async () => {
     const w = mountHome(homeData())
 
     await press(cardAt(closing(w)))

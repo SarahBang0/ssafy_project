@@ -1,0 +1,279 @@
+<script setup>
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+
+import { getBoard } from '@/api/plans'
+import { getRecommendedBids } from '@/api/recommended'
+import HomeHeroVisual from '@/components/home/HomeHeroVisual.vue'
+import HomeMatched from '@/components/home/HomeMatched.vue'
+import HomePickCards from '@/components/home/HomePickCards.vue'
+import HomeTaskCards from '@/components/home/HomeTaskCards.vue'
+import SearchBox from '@/components/SearchBox.vue'
+import { useAuthStore } from '@/stores/auth'
+import { useNotificationStore } from '@/stores/notifications'
+import { formatCollectedAt } from '@/utils/dateText'
+
+// FR-BID-01.12 로그인 메인(F2) 첫 화면: 인사 · 제목 · 공고명 검색 · 할 일 카드.
+// FR-BID-01.15 (디자인 시안 v2 F2 377:10797): 비로그인 히어로와 같은 두 칸. 왼쪽 글 열, 오른쪽 맞춤 공고 카드 묶음과 찰떡 말풍선.
+// 「AI에게 묻기」 상자(FR-AI-01.14)는 뺐다 (D-95). 챗봇 창은 찰떡 말풍선 · 오른쪽 아래 버튼으로 연다.
+// 숫자 API가 없어 시안 제목의 「오늘 맞춤 공고 n건」은 숫자 없는 문장으로 둔다 (BID.md 프론트 정한 것 3번).
+// 맞춤 공고를 못 받았거나 0건이면 오른쪽은 히어로 오브젝트(정지 그림)다.
+// FR-BID-01.18 (디자이너 검수 2차): 2구역 「우리 회사 맞춤 공고」가 상위 5건을 쓰므로 맞춤 공고는 size=5로 한 번 부르고
+// 앞 3건을 카드 묶음에 쓴다. 보드도 여기서 한 번 불러 할 일 카드 숫자와 2구역 「찜 진행 중」이 같이 쓴다.
+// FR-BID-01.24: 맞춤 응답의 closingThisWeekCount를 2구역 「이번 주 마감」에, 헤더 종이 받아 둔 안 읽은 수 응답의
+// commentUnreadCount를 할 일 넷째 칸에 쓴다 (따로 다시 부르지 않는다).
+const PICK_SIZE = 3
+const MATCHED_SIZE = 5
+
+const props = defineProps({
+  // 홈 응답 today.totalCount (2구역 「오늘 새 공고」). 없으면 그 칸이 없다
+  todayCount: { type: Number, default: null },
+})
+
+const router = useRouter()
+const auth = useAuthStore()
+const notifications = useNotificationStore()
+
+const matched = ref([])
+const matchedTotal = ref(null)
+const closingThisWeek = ref(null)
+const matchedStatus = ref('loading')
+const picks = computed(() => matched.value.slice(0, PICK_SIZE))
+const collectedAt = ref(null)
+const board = ref(null)
+
+async function loadMatched() {
+  try {
+    const page = await getRecommendedBids({ size: MATCHED_SIZE })
+    matched.value = Array.isArray(page?.items) ? page.items.slice(0, MATCHED_SIZE) : []
+    matchedTotal.value = Number.isFinite(page?.totalCount) ? page.totalCount : null
+    closingThisWeek.value = Number.isFinite(page?.closingThisWeekCount)
+      ? page.closingThisWeekCount
+      : null
+    collectedAt.value = page?.collectedAt ?? null
+    matchedStatus.value = 'ready'
+  } catch {
+    matched.value = []
+    matchedStatus.value = 'error'
+  }
+}
+
+async function loadBoard() {
+  try {
+    const result = await getBoard()
+    board.value = Array.isArray(result?.items) ? result.items : null
+  } catch {
+    board.value = null
+  }
+}
+
+onMounted(() => {
+  loadMatched()
+  loadBoard()
+})
+
+const greeting = computed(() => {
+  const member = auth.member ?? {}
+  const name = member.name ? `${member.name} 님` : ''
+  return [name, member.companyName].filter(Boolean).join(', ')
+})
+
+// 「12월 5일 09:00 기준 · (주)한빛소프트 맞춤 조건」. 둘 다 없으면 알약이 없다.
+const pillText = computed(() => {
+  const company = auth.member?.companyName
+  return [formatCollectedAt(collectedAt.value), company && `${company} 맞춤 조건`]
+    .filter(Boolean)
+    .join(' · ')
+})
+
+// 비면 /bids, 아니면 /bids?keyword=<검색어> (SearchBox가 앞뒤 공백을 지워 준다)
+function onSearch(text) {
+  router.push(text ? { path: '/bids', query: { keyword: text } } : { path: '/bids' })
+}
+</script>
+
+<template>
+  <section class="home-main home-snap" aria-labelledby="home-main-title" data-testid="home-main">
+    <div class="home-main__inner">
+      <div class="home-main__left">
+        <p v-if="pillText" class="home-main__pill" data-testid="home-main-pill">
+          <span class="home-main__dot" aria-hidden="true" />{{ pillText }}
+        </p>
+        <p v-if="greeting" class="home-main__greeting" data-testid="home-main-greeting">
+          {{ greeting }}
+        </p>
+        <h1 id="home-main-title" class="home-main__title">
+          <span class="home-main__line">오늘도 </span>
+          <span class="home-main__line home-main__line--accent">우리 회사에 맞는 공고를 </span>
+          <span class="home-main__line">찾아 드리겠습니다</span>
+        </h1>
+        <SearchBox
+          hero
+          class="home-main__search"
+          placeholder="공고명으로 검색하십시오"
+          @search="onSearch"
+        />
+        <HomeTaskCards :board="board" :comment-count="notifications.commentUnreadCount" />
+        <router-link to="/recommended" class="home-main__more ui-more-link"
+          >맞춤 공고 전체 보기<span class="ui-more-link__arrow" aria-hidden="true">
+            →</span
+          ></router-link
+        >
+      </div>
+      <div class="home-main__right">
+        <!-- BUG-1245: 추천을 받는 동안은 큰 히어로 찰떡 대신 카드 묶음 높이만큼 빈 자리를 둔다 (깜빡임 · 화면 밀림 방지) -->
+        <div
+          v-if="matchedStatus === 'loading'"
+          class="home-main__pick-placeholder"
+          data-testid="home-main-pick-placeholder"
+          aria-hidden="true"
+        ></div>
+        <HomePickCards v-else-if="picks.length" :bids="picks" />
+        <HomeHeroVisual v-else class="home-main__visual" />
+      </div>
+    </div>
+  </section>
+  <HomeMatched
+    :status="matchedStatus"
+    :items="matched"
+    :total-count="matchedTotal"
+    :closing-this-week-count="closingThisWeek"
+    :board="board"
+    :today-count="props.todayCount"
+    :company-name="auth.member?.companyName ?? null"
+  />
+</template>
+
+<style scoped>
+.home-main {
+  padding: 96px var(--page-pad) 88px;
+  /* 바탕은 비워 둔다: 뒤에 사이트 배경 그래픽(SiteBackdrop, FR-MYPAGE-01.18)이 보인다 */
+  background: transparent;
+}
+
+.home-main__inner {
+  display: grid;
+  gap: 40px;
+  min-width: 0;
+}
+
+.home-main__left,
+.home-main__right {
+  min-width: 0;
+}
+
+/* HomePickCards 루트 실측 높이(폭 600 이상 421px, 599.98px 이하 363px)와 맞춰 카드가 나올 때 밀리지 않게 한다 */
+.home-main__pick-placeholder {
+  min-height: 421px;
+}
+
+.home-main__pill {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  color: var(--ink);
+  font-size: var(--fs-meta);
+  overflow-wrap: anywhere;
+}
+
+.home-main__dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.home-main__greeting {
+  margin: 28px 0 8px;
+  color: var(--sub);
+  font-size: var(--fs-card-title);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.home-main__title {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 32px;
+  color: var(--ink);
+  font-size: calc(var(--fs-hero) * 0.8);
+  font-weight: 700;
+  line-height: 1.24;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.home-main__line {
+  animation: home-main-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.home-main__line:nth-child(2) {
+  animation-delay: 0.12s;
+}
+
+.home-main__line:nth-child(3) {
+  animation-delay: 0.24s;
+}
+
+.home-main__line--accent {
+  color: var(--accent-strong);
+}
+
+@keyframes home-main-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-main__line {
+    animation: none;
+  }
+}
+
+.home-main__search {
+  max-width: 624px;
+  margin-bottom: 28px;
+}
+
+.home-main__more {
+  display: inline-block;
+  margin-top: 24px;
+  font-size: var(--fs-small);
+}
+
+@media (min-width: 960px) {
+  .home-main__inner {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 64px;
+  }
+}
+
+@media (max-width: 599.98px) {
+  .home-main {
+    padding-top: 40px;
+    padding-bottom: 48px;
+  }
+
+  .home-main__title {
+    font-size: var(--fs-hero);
+  }
+
+  .home-main__pick-placeholder {
+    min-height: 363px;
+  }
+}
+</style>

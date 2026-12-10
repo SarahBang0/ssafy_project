@@ -1,3 +1,4 @@
+// FR-MYPAGE-01.10 (디자인 시안 v2): 입찰 관리(찜 · 보드 · 요약) 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -15,6 +16,7 @@ import {
   waitLoginDialogText,
 } from '@/components/watch/__tests__/watchTestHelpers'
 
+// FR-BID-02.22(12/08): 검색 결과가 카드에서 줄로 바뀌어 .bid-card → .bid-row (선택자만 고침)
 // FR-WATCH-01.7 검색 결과 하트 연결 (docs/tdd/FR-WATCH-01/FR-WATCH-01.7.md 케이스 4·5·7·8·9·10·14).
 // 찜 API 모듈은 목이고, 요청마다 손에 쥔 deferred를 돌려주고 테스트가 원하는 때 푼다.
 vi.mock('@/api/watches', () => ({
@@ -81,7 +83,7 @@ function mountList(items) {
   return wrapper
 }
 
-const cards = (w) => w.findAll('.bid-card')
+const cards = (w) => w.findAll('.bid-row')
 const labelOf = (card) => heartOf(card).attributes('aria-label')
 
 async function press(card) {
@@ -126,7 +128,7 @@ describe('FR-WATCH-01.7 SearchResultList 하트 연결', () => {
     expect(labelOf(cards(w)[0])).toBe(LABEL_OFF)
   })
 
-  it('[4] 찜이 실패하면 하트가 되돌아가고 누른 카드 옆에만 「찜하지 못했어요」가 보인다', async () => {
+  it('[4] 찜이 실패하면 하트가 되돌아가고 누른 카드 옆에만 「찜하지 못했습니다」가 보인다', async () => {
     loginAs()
     const request = hold(watchBid)
     const w = mountList([bid(1), bid(2)])
@@ -136,7 +138,7 @@ describe('FR-WATCH-01.7 SearchResultList 하트 연결', () => {
     await flushPromises()
 
     expect(labelOf(cards(w)[0])).toBe(LABEL_OFF)
-    expect(messageOf(cards(w)[0])).toBe('찜하지 못했어요')
+    expect(messageOf(cards(w)[0])).toBe('찜하지 못했습니다')
     expect(messageOf(cards(w)[1])).toBe('')
   })
 
@@ -154,7 +156,7 @@ describe('FR-WATCH-01.7 SearchResultList 하트 연결', () => {
     expect(messageOf(cards(w)[0])).toBe('')
   })
 
-  it('[5] 비로그인이 하트를 누르면 찜 요청은 없고 「로그인하면 찜할 수 있어요」 창이 열린다', async () => {
+  it('[5] 비로그인이 하트를 누르면 찜 요청은 없고 「로그인하면 찜할 수 있습니다」 창이 열린다', async () => {
     const w = mountList([bid(1), bid(2)])
 
     await press(cards(w)[0])

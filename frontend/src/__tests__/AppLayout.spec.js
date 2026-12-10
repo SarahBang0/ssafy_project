@@ -1,3 +1,4 @@
+// FR-USER-02.11 (디자인 시안 v2): 계정 화면 문구를 하십시오체로 바꿔(…요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { describe, it, expect, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 
@@ -21,10 +22,10 @@ describe('공통 레이아웃', () => {
     expect(wrapper.find('footer').exists()).toBe(true)
   })
 
-  it('없는 주소는 「페이지를 찾을 수 없어요」와 「홈으로」 버튼을 보여 주고, 버튼은 /로 간다', async () => {
+  it('없는 주소는 「페이지를 찾을 수 없습니다」와 「홈으로」 버튼을 보여 주고, 버튼은 /로 간다', async () => {
     const wrapper = await mountAt('/없는/주소')
 
-    expect(wrapper.find('main').text()).toContain('페이지를 찾을 수 없어요')
+    expect(wrapper.find('main').text()).toContain('페이지를 찾을 수 없습니다')
     const home = wrapper.find('main a[href="/"]')
     expect(home.text()).toBe('홈으로')
 

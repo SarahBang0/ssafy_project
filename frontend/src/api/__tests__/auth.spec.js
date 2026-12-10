@@ -2,7 +2,15 @@ import { afterEach, beforeEach, describe, it, expect } from 'vitest'
 
 import http from '../http'
 import ApiError from '../ApiError'
-import { checkEmail, login, logout, refresh, signup } from '../auth'
+import {
+  checkEmail,
+  confirmPasswordReset,
+  login,
+  logout,
+  refresh,
+  requestPasswordReset,
+  signup,
+} from '../auth'
 
 const originalAdapter = http.defaults.adapter
 
@@ -261,4 +269,101 @@ describe('api/auth logout (FR-USER-02.10)', () => {
     expect([null, undefined]).toContain(captured.data)
     expect(captured.timeout).toBe(5000)
   })
+})
+
+describe('api/auth 비밀번호 찾기 (FR-USER-08.6)', () => {
+  let captured
+  let calls
+
+  function respondWith(status, body) {
+    http.defaults.adapter = (config) => {
+      captured = config
+      calls += 1
+      const response = { data: body, status, statusText: '', headers: {}, config, request: {} }
+      if (status >= 200 && status < 300) return Promise.resolve(response)
+      const error = new Error(`Request failed with status code ${status}`)
+      error.config = config
+      error.response = response
+      return Promise.reject(error)
+    }
+  }
+
+  const call = {
+    request: () => requestPasswordReset(' A@B.com '),
+    confirm: () => confirmPasswordReset({ token: 'tok-1', newPassword: ' pass1234 ' }),
+  }
+
+  beforeEach(() => {
+    captured = undefined
+    calls = 0
+  })
+  afterEach(() => {
+    http.defaults.adapter = originalAdapter
+  })
+
+  it('requestPasswordReset(email)은 POST /auth/password-reset/request에 { email }만 가공 없이 한 번 싣고 결과는 null이다', async () => {
+    respondWith(200, { success: true, data: null, error: null })
+
+    const result = await call.request()
+
+    expect(calls).toBe(1)
+    expect(captured.method).toBe('post')
+    expect(captured.baseURL).toBe('/api')
+    expect(captured.url).toBe('/auth/password-reset/request')
+    expect(JSON.parse(captured.data)).toEqual({ email: ' A@B.com ' })
+    expect(captured.timeout).toBe(0)
+    expect(result).toBeNull()
+  })
+
+  it('confirmPasswordReset({ token, newPassword })는 POST /auth/password-reset/confirm에 두 키만 가공 없이 싣고 결과는 null이다', async () => {
+    respondWith(200, { success: true, data: null, error: null })
+
+    const result = await confirmPasswordReset({
+      token: 'tok-1',
+      newPassword: ' pass1234 ',
+      extra: 'x',
+    })
+
+    expect(calls).toBe(1)
+    expect(captured.method).toBe('post')
+    expect(captured.url).toBe('/auth/password-reset/confirm')
+    expect(JSON.parse(captured.data)).toEqual({ token: 'tok-1', newPassword: ' pass1234 ' })
+    expect(captured.timeout).toBe(0)
+    expect(result).toBeNull()
+  })
+
+  it.each([
+    ['request', 400, 'INVALID_INPUT', '이메일 형식이 올바르지 않아요'],
+    ['request', 404, 'EMAIL_NOT_REGISTERED', '가입되지 않은 이메일이에요'],
+    ['request', 429, 'TOO_MANY_REQUESTS', '잠시 후 다시 요청해 주세요'],
+    ['request', 503, 'MAIL_SEND_FAILED', '메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요'],
+    ['request', 500, 'INTERNAL_ERROR', '서버 오류'],
+    ['confirm', 400, 'INVALID_RESET_TOKEN', '링크가 만료되었거나 이미 사용됐어요'],
+    ['confirm', 400, 'INVALID_INPUT', '이전과 다른 비밀번호를 입력해 주세요'],
+    ['confirm', 500, 'INTERNAL_ERROR', '서버 오류'],
+  ])(
+    '%s %i %s → code · status · message가 그대로인 ApiError',
+    async (name, status, code, message) => {
+      respondWith(status, { success: false, data: null, error: { code, message } })
+
+      const failure = await call[name]().catch((e) => e)
+
+      expect(failure).toBeInstanceOf(ApiError)
+      expect(failure.code).toBe(code)
+      expect(failure.status).toBe(status)
+      expect(failure.message).toBe(message)
+    },
+  )
+
+  it.each(['request', 'confirm'])(
+    '%s: 응답이 없으면(네트워크) NETWORK_ERROR인 ApiError',
+    async (name) => {
+      http.defaults.adapter = () => Promise.reject(new Error('Network Error'))
+
+      const failure = await call[name]().catch((e) => e)
+
+      expect(failure).toBeInstanceOf(ApiError)
+      expect(failure.code).toBe('NETWORK_ERROR')
+    },
+  )
 })

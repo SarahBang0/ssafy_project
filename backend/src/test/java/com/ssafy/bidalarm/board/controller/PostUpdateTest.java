@@ -91,7 +91,7 @@ class PostUpdateTest {
     insertMember(5, 10, "fifth@member.test", "정다섯", "MEMBER", "ACTIVE");
     insertPost(TARGET, 2, "FREE", "옛 제목", "옛 본문", "2026-12-03 12:00:00", "2026-12-03 12:30:45");
     insertPost(OTHER, 3, "QUESTION", "남의 글", "남의 본문", "2026-12-03 10:00:00", "2026-12-03 11:30:15");
-    insertPost(GONE, 4, "BID_TALK", "탈퇴 글", "탈퇴 본문", "2026-12-03 09:00:00", "2026-12-03 09:10:20");
+    insertPost(GONE, 4, "FREE", "탈퇴 글", "탈퇴 본문", "2026-12-03 09:00:00", "2026-12-03 09:10:20");
   }
 
   @AfterEach
@@ -234,7 +234,15 @@ class PostUpdateTest {
     JsonNode updated = data(result);
     assertThat(keys(updated))
         .containsExactlyInAnyOrder(
-            "postId", "category", "title", "content", "author", "mine", "createdAt", "updatedAt");
+            "postId",
+            "category",
+            "title",
+            "content",
+            "author",
+            "mine",
+            "createdAt",
+            "updatedAt",
+            "bid");
     JsonNode viewed = data(view(TARGET, token).andExpect(status().isOk()));
     assertThat(viewed).isEqualTo(updated);
     Map<String, Object> after = row(TARGET);

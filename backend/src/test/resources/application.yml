@@ -26,3 +26,9 @@ app:
 member:
   purge:
     enabled: false
+
+ai:
+  worker:
+    enabled: false
+  summary:
+    enabled: false

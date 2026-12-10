@@ -1,3 +1,4 @@
+// FR-MYPAGE-01.10 (디자인 시안 v2): 입찰 관리(찜 · 보드 · 요약) 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -107,7 +108,7 @@ describe('FR-WATCH-01.7 BidDetailView 찜하기 연결', () => {
     expect(watchButton(w).find('.mdi-heart').exists()).toBe(true)
   })
 
-  it('[11] 찜이 실패하면 버튼이 「찜하기」로 되돌아가고 헤더 하트 옆에 「찜하지 못했어요」가 보인다', async () => {
+  it('[11] 찜이 실패하면 버튼이 「찜하기」로 되돌아가고 헤더 하트 옆에 「찜하지 못했습니다」가 보인다', async () => {
     loginAs()
     vi.mocked(getBidDetail).mockResolvedValue(detail({ watched: false }))
     const request = hold(watchBid)
@@ -118,10 +119,10 @@ describe('FR-WATCH-01.7 BidDetailView 찜하기 연결', () => {
     await flushPromises()
 
     expect(watchButton(w).text()).toBe('찜하기')
-    expect(messageOf(header(w))).toBe('찜하지 못했어요')
+    expect(messageOf(header(w))).toBe('찜하지 못했습니다')
   })
 
-  it('[4] 해제가 실패하면 헤더 하트 옆에 「찜을 해제하지 못했어요」가 보인다', async () => {
+  it('[4] 해제가 실패하면 헤더 하트 옆에 「찜을 해제하지 못했습니다」가 보인다', async () => {
     loginAs()
     vi.mocked(getBidDetail).mockResolvedValue(detail({ watched: true }))
     const request = hold(unwatchBid)
@@ -131,10 +132,10 @@ describe('FR-WATCH-01.7 BidDetailView 찜하기 연결', () => {
     request.reject(serverError())
     await flushPromises()
 
-    expect(messageOf(header(w))).toBe('찜을 해제하지 못했어요')
+    expect(messageOf(header(w))).toBe('찜을 해제하지 못했습니다')
   })
 
-  it('[4] 찜 요청이 404 BID_NOT_FOUND면 「찾을 수 없는 공고예요」가 보인다', async () => {
+  it('[4] 찜 요청이 404 BID_NOT_FOUND면 「찾을 수 없는 공고입니다」가 보인다', async () => {
     loginAs()
     vi.mocked(getBidDetail).mockResolvedValue(detail({ watched: false }))
     const request = hold(watchBid)
@@ -144,7 +145,7 @@ describe('FR-WATCH-01.7 BidDetailView 찜하기 연결', () => {
     request.reject(new ApiError({ code: 'BID_NOT_FOUND', message: '서버 메시지', status: 404 }))
     await flushPromises()
 
-    expect(messageOf(header(w))).toBe('찾을 수 없는 공고예요')
+    expect(messageOf(header(w))).toBe('찾을 수 없는 공고입니다')
   })
 
   it('[4] 실패 문구가 보일 때 찜 버튼을 다시 누르면 문구가 사라진다', async () => {
@@ -162,7 +163,7 @@ describe('FR-WATCH-01.7 BidDetailView 찜하기 연결', () => {
     expect(messageOf(header(w))).toBe('')
   })
 
-  it('[5] 비로그인이 「찜하기」를 누르면 찜 요청은 없고 「로그인하면 찜할 수 있어요」 창이 열린다', async () => {
+  it('[5] 비로그인이 「찜하기」를 누르면 찜 요청은 없고 「로그인하면 찜할 수 있습니다」 창이 열린다', async () => {
     vi.mocked(getBidDetail).mockResolvedValue(detail({ watched: false }))
     const w = await mountDetail()
 

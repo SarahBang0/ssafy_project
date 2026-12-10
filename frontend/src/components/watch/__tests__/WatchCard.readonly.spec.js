@@ -35,6 +35,7 @@ const bidItem = {
   closeAt: '2026-12-05T17:00:00+09:00',
   closed: false,
   canceled: false,
+  fromPreSpec: false,
 }
 
 let wrapper
@@ -98,9 +99,9 @@ describe('FR-MYPAGE-01.2 WatchCard readonly', () => {
   it('[7] readonly여도 칩·D-day·제목 링크·정보 줄·actions 슬롯은 그대로다', async () => {
     await mountCard({ readonly: true }, { actions: '<button type="button">보드에서 보기</button>' })
 
-    expect(wrapper.findAll('[data-testid="watch-chip"]').map((c) => c.text())).toEqual([
-      '보드: 공고',
-    ])
+    // FR-MYPAGE-01.14 (디자이너 검수 2차): 보드 단계 칩은 왼쪽 칸 단계 칩으로 옮겼다 (글자는 같다)
+    expect(wrapper.findAll('[data-testid="watch-chip"]').map((c) => c.text())).toEqual([])
+    expect(wrapper.find('[data-testid="watch-stage"]').text()).toBe('보드: 공고')
     expect(wrapper.find('[data-testid="dday-chip"]').text()).toBe('D-2')
     expect(wrapper.find('a').attributes('href')).toBe('/bids/R26BK01774739')
     expect(wrapper.find('[data-testid="watch-info"]').text()).toContain('○○광역시 ○○구')

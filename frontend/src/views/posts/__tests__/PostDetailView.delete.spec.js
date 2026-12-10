@@ -1,3 +1,4 @@
+// FR-BOARD-02.7 (디자인 시안 v2): 커뮤니티 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { RouterView, createMemoryHistory, createRouter } from 'vue-router'
@@ -38,7 +39,7 @@ function post(overrides = {}) {
 }
 
 const apiError = (status, code = 'X') => new ApiError({ code, message: '개발자용', status })
-const FAILED_TEXT = '지우지 못했어요. 잠시 후 다시 시도해 주세요'
+const FAILED_TEXT = '지우지 못했습니다. 잠시 후 다시 시도해 주십시오'
 
 let router
 let wrapper
@@ -118,7 +119,7 @@ describe('FR-BOARD-01.11 글 지우기', () => {
     await openDialog()
 
     expect(dialog().querySelector('h2').textContent).toBe('글 삭제')
-    expect(dialog().textContent).toContain('지우면 되돌릴 수 없어요. 댓글도 함께 지워져요')
+    expect(dialog().textContent).toContain('지우면 되돌릴 수 없습니다. 댓글도 함께 지워집니다')
     expect(dialogButton('취소')).toBeTruthy()
     expect(dialogButton('삭제')).toBeTruthy()
     expect(alertText()).toBeUndefined()
@@ -196,7 +197,7 @@ describe('FR-BOARD-01.11 글 지우기', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/posts'))
   })
 
-  it('[6] 403이면 창 안에 「내가 쓴 글만 지울 수 있어요」가 보이고 창은 열려 있으며 이동하지 않는다', async () => {
+  it('[6] 403이면 창 안에 「내가 쓴 글만 지울 수 있습니다」가 보이고 창은 열려 있으며 이동하지 않는다', async () => {
     del.mockRejectedValue(apiError(403, 'FORBIDDEN'))
     await mountAt()
     const replace = vi.spyOn(router, 'replace')
@@ -204,7 +205,7 @@ describe('FR-BOARD-01.11 글 지우기', () => {
 
     await confirm()
 
-    expect(alertText()).toBe('내가 쓴 글만 지울 수 있어요')
+    expect(alertText()).toBe('내가 쓴 글만 지울 수 있습니다')
     expect(isOpen()).toBe(true)
     expect(dialogButton('삭제').disabled).toBe(false)
     expect(replace).not.toHaveBeenCalled()

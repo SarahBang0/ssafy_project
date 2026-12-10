@@ -48,14 +48,16 @@ public class RecommendedBidService {
     CompanyConditions conditions = companyConditionService.getConditions(member.memberId());
     LocalDateTime collectedAt = collectLogMapper.findLastBidSuccessEnd().orElse(null);
     if (CompanyConditionCheck.isEmpty(conditions)) {
-      return new RecommendedBidResponse(List.of(), page, size, 0, collectedAt);
+      return new RecommendedBidResponse(List.of(), page, size, 0, 0, collectedAt);
     }
     RecommendedBidResult result = reader.apply(conditions);
+    List<String> keywordTexts = KeywordWords.toKeywordTexts(conditions.includeKeywords());
     return new RecommendedBidResponse(
-        result.items().stream().map(RecommendedBidSummary::from).toList(),
+        result.items().stream().map(n -> RecommendedBidSummary.from(n, keywordTexts)).toList(),
         page,
         size,
         result.totalCount(),
+        result.closingThisWeekCount(),
         collectedAt);
   }
 }

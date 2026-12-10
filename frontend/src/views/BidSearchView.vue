@@ -10,6 +10,7 @@ import SearchResultBar from '@/components/SearchResultBar.vue'
 import SearchResultList from '@/components/SearchResultList.vue'
 import SearchTopBar from '@/components/SearchTopBar.vue'
 import { useBidSearch } from '@/composables/useBidSearch'
+import { useSectionCollectedAt } from '@/composables/useSectionCollectedAt'
 import { useAuthStore } from '@/stores/auth'
 import { parseSearchQuery, toSearchQuery } from '@/utils/searchQuery'
 
@@ -19,6 +20,8 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const { loading, error, items, totalCount, page, size, collectedAt, search, retry } = useBidSearch()
+// 수집 시각은 LNB 아래 기준 시각 상자로 보낸다 (FR-MYPAGE-01.11)
+useSectionCollectedAt(() => collectedAt.value)
 
 const PANEL_KEYS = [
   'agency',
@@ -120,46 +123,37 @@ getCategories().then(
 </script>
 
 <template>
-  <v-container>
-    <SearchTopBar
-      :keyword="condition.keyword"
-      :collected-at="ready ? collectedAt : null"
-      @update:keyword="go({ keyword: $event, page: 1 })"
+  <!-- FR-BID-02.22 전체 공고 (확정 시안 B1): 공고 LNB 안 제목 · 회색 상자(검색 + 조건 검색) · 결과 줄 · 줄 목록 -->
+  <div class="bid-search">
+    <SearchTopBar :keyword="condition.keyword" @update:keyword="go({ keyword: $event, page: 1 })">
+      <SearchFilterPanel :filter="panelFilter" :categories="categories" @apply="applyFilter" />
+    </SearchTopBar>
+
+    <h2 class="d-sr-only">검색 결과</h2>
+    <SearchResultBar
+      class="mt-8 mb-3"
+      :sort="condition.sort"
+      :total-count="ready ? totalCount : null"
+      @update:sort="go({ sort: $event, page: 1 })"
     />
-
-    <v-row class="mt-2">
-      <v-col cols="12" md="3">
-        <SearchFilterPanel :filter="panelFilter" :categories="categories" @apply="applyFilter" />
-      </v-col>
-
-      <v-col cols="12" md="9">
-        <h2 class="d-sr-only">검색 결과</h2>
-        <SearchResultBar
-          :sort="condition.sort"
-          :total-count="ready ? totalCount : null"
-          @update:sort="go({ sort: $event, page: 1 })"
-        />
-        <SearchResultList
-          class="mt-4"
-          :items="ready ? items : null"
-          :total-count="ready ? totalCount : null"
-          :status="status"
-          :retrying="retrying && loading"
-          :has-filter="hasFilter"
-          @retry="onRetry"
-          @reset-filter="applyFilter()"
-          @first-page="go({ page: 1 })"
-        />
-        <div class="d-flex justify-center">
-          <ListPagination
-            v-if="showPagination"
-            :page="page"
-            :size="size"
-            :total-count="totalCount"
-            @update:page="go({ page: $event })"
-          />
-        </div>
-      </v-col>
-    </v-row>
-  </v-container>
+    <SearchResultList
+      :items="ready ? items : null"
+      :total-count="ready ? totalCount : null"
+      :status="status"
+      :retrying="retrying && loading"
+      :has-filter="hasFilter"
+      @retry="onRetry"
+      @reset-filter="applyFilter()"
+      @first-page="go({ page: 1 })"
+    />
+    <div class="d-flex justify-center mt-6">
+      <ListPagination
+        v-if="showPagination"
+        :page="page"
+        :size="size"
+        :total-count="totalCount"
+        @update:page="go({ page: $event })"
+      />
+    </div>
+  </div>
 </template>

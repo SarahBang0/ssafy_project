@@ -1,3 +1,4 @@
+// FR-USER-03.16 (디자인 시안 v2): 우리 회사 · 마이페이지 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -186,7 +187,7 @@ describe('MyInfoCard 이름 수정 (FR-USER-05.9)', () => {
     expect(w.find('form').text()).not.toContain('잠시 후')
   })
 
-  it('[7] 서버 400 INVALID_INPUT은 폼 오류 「입력한 내용을 다시 확인해 주세요」이고 편집·입력이 그대로다', async () => {
+  it('[7] 서버 400 INVALID_INPUT은 폼 오류 「입력한 내용을 다시 확인해 주십시오」이고 편집·입력이 그대로다', async () => {
     vi.mocked(updateName).mockRejectedValue(
       new ApiError({ code: 'INVALID_INPUT', status: 400, message: '서버가 보낸 아무 문장' }),
     )
@@ -198,7 +199,7 @@ describe('MyInfoCard 이름 수정 (FR-USER-05.9)', () => {
     await flushPromises()
 
     const alert = w.find('[role="alert"]')
-    expect(alert.text()).toBe('입력한 내용을 다시 확인해 주세요')
+    expect(alert.text()).toBe('입력한 내용을 다시 확인해 주십시오')
     expect(w.text()).not.toContain('서버가 보낸 아무 문장')
     expect(input(w).element.value).toBe('김철수')
     expect(input(w).attributes('readonly')).toBeUndefined()
@@ -211,7 +212,7 @@ describe('MyInfoCard 이름 수정 (FR-USER-05.9)', () => {
     ['NETWORK_ERROR', new ApiError({ code: 'NETWORK_ERROR' })],
     ['UNKNOWN_ERROR', new ApiError({ code: 'UNKNOWN_ERROR', status: 502 })],
   ])(
-    '[8] %s이면 role="alert" 「잠시 후 다시 시도해 주세요」, 입력·편집 상태 유지, 다시 저장할 수 있다',
+    '[8] %s이면 role="alert" 「잠시 후 다시 시도해 주십시오」, 입력·편집 상태 유지, 다시 저장할 수 있다',
     async (_label, error) => {
       vi.mocked(updateName)
         .mockRejectedValueOnce(error)
@@ -223,7 +224,7 @@ describe('MyInfoCard 이름 수정 (FR-USER-05.9)', () => {
       await save(w)
       await flushPromises()
 
-      expect(w.find('[role="alert"]').text()).toBe('잠시 후 다시 시도해 주세요')
+      expect(w.find('[role="alert"]').text()).toBe('잠시 후 다시 시도해 주십시오')
       expect(input(w).element.value).toBe('김철수')
       expect(w.emitted('updated')).toBeUndefined()
 
@@ -257,7 +258,7 @@ describe('MyInfoCard 이름 수정 (FR-USER-05.9)', () => {
     expect(input(w).element.value).toBe('김철수')
   })
 
-  it('[8] 재발급 뒤 다시 보낸 요청이 또 401이어서 로그인 상태가 그대로면 role="alert" 「잠시 후 다시 시도해 주세요」, 입력·편집 상태 유지', async () => {
+  it('[8] 재발급 뒤 다시 보낸 요청이 또 401이어서 로그인 상태가 그대로면 role="alert" 「잠시 후 다시 시도해 주십시오」, 입력·편집 상태 유지', async () => {
     const auth = useAuthStore()
     auth.setLogin({ accessToken: 'access', member: ME })
     vi.mocked(updateName).mockRejectedValue(new ApiError({ code: 'UNAUTHORIZED', status: 401 }))
@@ -269,7 +270,7 @@ describe('MyInfoCard 이름 수정 (FR-USER-05.9)', () => {
     await flushPromises()
 
     expect(auth.isLoggedIn).toBe(true)
-    expect(w.find('[role="alert"]').text()).toBe('잠시 후 다시 시도해 주세요')
+    expect(w.find('[role="alert"]').text()).toBe('잠시 후 다시 시도해 주십시오')
     expect(input(w).element.value).toBe('김철수')
     expect(w.emitted('updated')).toBeUndefined()
   })

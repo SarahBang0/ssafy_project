@@ -1,0 +1,640 @@
+<script setup>
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+
+import HomePickProgress from '@/components/home/HomePickProgress.vue'
+import pickMochi from '@/components/home/pickMochi'
+import { hasWebGL } from '@/components/home/webgl'
+import UiDday from '@/components/ui/UiDday.vue'
+import { useChatStore } from '@/stores/chat'
+import { bidChatTarget } from '@/utils/chatTarget'
+import { formatDeadline } from '@/utils/dateText'
+import { formatPrice } from '@/utils/moneyText'
+
+// FR-BID-01.15 로그인 메인 오른쪽 맞춤 공고 카드 묶음 (디자인 시안 v2 F2 377:10797 · 찰떡 누름 377:11095).
+// FR-BID-01.21 (C2 · C3): 앞 카드를 크게, 6초마다 찰떡이 뛰고 앞 카드가 오른쪽으로 밀려 나가며 뒤 카드가 앞으로 온다.
+//   마우스 올림 · 초점 · 탭이 안 보일 때는 멈추고, 움직임 줄이기에서는 자동 넘김이 없다(첫 카드만).
+//   카드 아래 막대 · 일시정지 버튼으로 직접 넘긴다. 말풍선은 테두리 없는 길쭉한 청록 말풍선이다.
+// FR-BID-01.31: 5초마다 넘기고, 앞 카드는 오른쪽으로 밀리며 돌고 사라지고(450ms ease-in) 뒤 카드가 커지며 온다(350ms ease-out).
+//   멈춤은 마우스가 앞 카드 위에 있을 때만(FR-BID-01.29와 같은 규칙). 찰떡은 히어로와 같은 3D(heroScene.js 작은 찰떡 모드)로
+//   늦게 불러오고, 못 쓰면 PNG 그대로. 찰떡을 누르고 있는 동안은 넘기지 않고, 끌었으면 놓아도 챗봇을 열지 않는다.
+// 점수 글자 · 「오늘 새로 N」 배지는 서버 값이 없어 넣지 않는다 (01.15 수용 기준 2 · 3). 뒤 카드는 꾸밈이라 읽기 프로그램에서 감춘다.
+const props = defineProps({
+  // 맞춤 공고 (07 BidSummary) 앞에서부터 최대 3건. 처음 앞 카드는 첫 건이다.
+  bids: { type: Array, required: true },
+  now: { type: Date, default: () => new Date() },
+})
+
+const BUBBLE = '이 공고, AI에게 물어보시겠습니까?'
+const AUTO_MS = 5000
+// 찰떡이 뛰고 내려앉는 순간(450ms 뜀 중 마지막 눌림)에 앞 카드가 밀려 나가기 시작한다
+const LAND_MS = 360
+const LEAVE_MS = 450
+const RECYCLE_MS = 500
+
+const chat = useChatStore()
+const current = ref(0)
+// idle → jump(찰떡이 뜀) → leave(앞 카드가 밀려 사라짐) → 다음 카드 (current 증가)
+const phase = ref('idle')
+const recycled = ref(null)
+const paused = ref(false)
+const hovered = ref(false)
+const focused = ref(false)
+// 찰떡을 누르고 있는 중 (3D 찰떡을 잡아당기는 동안 넘기지 않는다)
+const pressed = ref(false)
+const hidden = ref(typeof document !== 'undefined' && document.hidden)
+
+const count = computed(() => props.bids.length)
+const front = computed(() => props.bids[current.value] ?? props.bids[0])
+const price = (bid) => formatPrice(bid.estimatedPrice, bid.budgetAmount)
+const deadline = (bid) => formatDeadline(bid.closeAt, props.now)
+const offsetOf = (index) => (index - current.value + count.value) % count.value
+
+const motion =
+  typeof window !== 'undefined' ? window.matchMedia?.('(prefers-reduced-motion: reduce)') : null
+// 움직임 줄이기면 자동 넘김 없이 첫 카드만 보이고, 재생 버튼을 눌러야 넘어간다
+paused.value = Boolean(motion?.matches)
+
+const running = computed(
+  () =>
+    count.value > 1 &&
+    !paused.value &&
+    !hovered.value &&
+    !focused.value &&
+    !hidden.value &&
+    !pressed.value,
+)
+
+function cardClass(index) {
+  const offset = offsetOf(index)
+  return {
+    'pick__card--front': offset === 0,
+    'pick__card--leave': offset === 0 && phase.value === 'leave',
+    'pick__card--back': offset > 0,
+    [`pick__card--back-${offset}`]: offset > 0,
+    'pick__card--recycled': recycled.value === props.bids[index].bidNoticeNo,
+  }
+}
+
+let stepTimer = null
+let recycleTimer = null
+
+function stopStep() {
+  clearTimeout(stepTimer)
+  stepTimer = null
+  phase.value = 'idle'
+}
+
+function advance() {
+  phase.value = 'jump'
+  stepTimer = setTimeout(() => {
+    phase.value = 'leave'
+    stepTimer = setTimeout(finish, LEAVE_MS)
+  }, LAND_MS)
+}
+
+function finish() {
+  recycled.value = front.value.bidNoticeNo
+  clearTimeout(recycleTimer)
+  recycleTimer = setTimeout(() => (recycled.value = null), RECYCLE_MS)
+  current.value = (current.value + 1) % count.value
+}
+
+// 멈춤 조건이 바뀌거나 카드가 바뀔 때마다 6초를 새로 센다
+watch(
+  [running, current],
+  () => {
+    stopStep()
+    if (running.value) stepTimer = setTimeout(advance, AUTO_MS)
+  },
+  { immediate: true },
+)
+
+function select(index) {
+  stopStep()
+  current.value = index
+}
+
+function onFocusIn(event) {
+  // 마우스로 누른 초점은 세지 않는다 (재생 버튼을 누른 뒤에도 넘어가야 한다)
+  try {
+    focused.value = event.target.matches(':focus-visible')
+  } catch {
+    focused.value = true
+  }
+}
+
+// 마우스(펜 포함)가 앞 카드 위에 있을 때만 멈춘다. 손가락 · 뒤 카드는 세지 않는다
+function onCardEnter(index, event) {
+  if (event.pointerType === 'touch' || offsetOf(index) !== 0) return
+  hovered.value = true
+}
+
+function onCardLeave(index, event) {
+  if (event.pointerType === 'touch') return
+  hovered.value = false
+}
+
+function onVisibility() {
+  hidden.value = document.hidden
+}
+
+// 3D 찰떡 (heroScene.js 작은 찰떡 모드): off(PNG만) → loading(PNG) → ready(캔버스) 또는 failed(PNG)
+const scene3d = ref('off')
+const stage = ref(null)
+const mochiImg = ref(null)
+const mochiBox = ref(null)
+let cleanup3d = null
+let disposed = false
+let startTimer = null
+
+function media(query) {
+  return typeof window.matchMedia === 'function' ? window.matchMedia(query).matches : false
+}
+
+async function start3d() {
+  scene3d.value = 'loading'
+  try {
+    const { startHeroScene } = await import('./heroScene.js')
+    if (disposed || !stage.value) return
+    const cleanup = await startHeroScene({
+      host: stage.value,
+      frame: mochiImg.value,
+      area: mochiBox.value,
+      mini: true,
+      isCancelled: () => disposed,
+      onLost: () => {
+        cleanup3d = null
+        scene3d.value = 'failed'
+      },
+    })
+    if (!cleanup) return
+    if (disposed) {
+      cleanup()
+      return
+    }
+    cleanup3d = cleanup
+    scene3d.value = 'ready'
+  } catch {
+    if (!disposed) scene3d.value = 'failed'
+  }
+}
+
+// 3D 찰떡을 누른 뒤 끌었으면 놓아도 챗봇을 열지 않는다. 마우스·펜은 1px이라도, 손가락은 8px 이상 움직여야 끌기다 (PNG는 끌기를 세지 않는다)
+const TOUCH_DRAG_PX = 8
+let pressAt = null
+let dragged = false
+
+function onMochiDown(event) {
+  if (event.button !== undefined && event.button !== 0) return
+  pressAt = { x: event.clientX, y: event.clientY, touch: event.pointerType === 'touch' }
+  dragged = false
+  pressed.value = true
+  window.addEventListener('pointermove', onPressMove)
+  window.addEventListener('pointerup', onPressEnd)
+  window.addEventListener('pointercancel', onPressEnd)
+}
+
+function onPressMove(event) {
+  if (!pressAt || scene3d.value !== 'ready') return
+  const dx = event.clientX - pressAt.x
+  const dy = event.clientY - pressAt.y
+  if (pressAt.touch ? Math.hypot(dx, dy) >= TOUCH_DRAG_PX : dx !== 0 || dy !== 0) dragged = true
+}
+
+function onPressEnd() {
+  // 놓은 자리에서 오는 click 다음에 지운다 (버튼 밖에서 놓아 click이 안 오면 다음 키보드 누름까지 막지 않게)
+  if (pressAt) setTimeout(() => (dragged = false), 0)
+  pressAt = null
+  pressed.value = false
+  window.removeEventListener('pointermove', onPressMove)
+  window.removeEventListener('pointerup', onPressEnd)
+  window.removeEventListener('pointercancel', onPressEnd)
+}
+
+onMounted(() => {
+  document.addEventListener('visibilitychange', onVisibility)
+  // 3D는 960px 이상 · 동작 줄이기 아님 · WebGL 될 때만, 카드가 먼저 그려진 뒤 늦게 불러온다
+  if (media('(min-width: 960px)') && !motion?.matches && hasWebGL()) {
+    const idle = window.requestIdleCallback ?? ((run) => setTimeout(run, 200))
+    startTimer = idle(() => {
+      startTimer = null
+      start3d()
+    })
+  }
+})
+onBeforeUnmount(() => {
+  disposed = true
+  document.removeEventListener('visibilitychange', onVisibility)
+  clearTimeout(stepTimer)
+  clearTimeout(recycleTimer)
+  if (startTimer !== null) (window.cancelIdleCallback ?? clearTimeout)(startTimer)
+  onPressEnd()
+  cleanup3d?.()
+  cleanup3d = null
+})
+
+function ask() {
+  if (dragged) {
+    dragged = false
+    return
+  }
+  chat.showWith(bidChatTarget(front.value, props.now))
+}
+</script>
+
+<template>
+  <div class="pick" data-testid="home-pick" @focusin="onFocusIn" @focusout="focused = false">
+    <div class="pick__stack">
+      <article
+        v-for="(bid, index) in bids"
+        :key="bid.bidNoticeNo"
+        class="pick__card"
+        :class="cardClass(index)"
+        :aria-hidden="offsetOf(index) === 0 ? undefined : 'true'"
+        @pointerenter="onCardEnter(index, $event)"
+        @pointerleave="onCardLeave(index, $event)"
+      >
+        <p class="pick__top">
+          <UiDday :close-at="bid.closeAt" :now="now" />
+          <span v-if="bid.demandAgencyName" class="pick__agency">{{ bid.demandAgencyName }}</span>
+        </p>
+        <h2 v-if="offsetOf(index) === 0" class="pick__title">
+          <router-link :to="`/bids/${bid.bidNoticeNo}`" class="pick__link">{{
+            bid.title
+          }}</router-link>
+        </h2>
+        <p v-else class="pick__title">{{ bid.title }}</p>
+        <p class="pick__meta ui-num">
+          <span class="pick__price">{{ price(bid) }}</span>
+          <span class="pick__bar" aria-hidden="true" />
+          <span>{{ deadline(bid) }}</span>
+        </p>
+      </article>
+    </div>
+
+    <!-- 찰떡은 앞 카드 윗변 오른쪽에 앉고, 말풍선은 그 왼쪽에 뜬다. 한 버튼이다 -->
+    <button type="button" class="pick__ask" data-testid="home-pick-ask" @click="ask">
+      <span :key="front.bidNoticeNo" class="pick__bubble">{{ BUBBLE }}</span>
+      <span
+        ref="mochiBox"
+        class="pick__mochi"
+        :class="{ 'pick__mochi--jump': phase !== 'idle', 'pick__mochi--3d': scene3d === 'ready' }"
+        aria-hidden="true"
+        data-testid="home-pick-mochi"
+        @pointerdown="onMochiDown"
+      >
+        <img ref="mochiImg" :src="pickMochi" alt="" width="800" height="679" />
+        <span v-if="scene3d === 'loading' || scene3d === 'ready'" ref="stage" class="pick__stage" />
+      </span>
+    </button>
+
+    <HomePickProgress
+      v-if="count > 1"
+      :count="count"
+      :index="current"
+      :paused="paused"
+      @select="select"
+      @toggle="paused = !paused"
+    />
+  </div>
+</template>
+
+<style scoped>
+.pick {
+  position: relative;
+  min-width: 0;
+  padding-top: 130px;
+}
+
+/* 카드는 한 칸에 겹쳐 쌓는다. 높이는 가장 큰 카드를 따라 모두 같다 */
+.pick__stack {
+  display: grid;
+}
+
+.pick__card {
+  display: flex;
+  flex-direction: column;
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 250px;
+  padding: 38px 48px;
+  border: 1px solid var(--white);
+  border-radius: var(--radius-md);
+  background: var(--white);
+  box-shadow: var(--shadow-float);
+  /* ③ 뒤 카드가 커지며 앞 자리로 온다 (01.31) */
+  transition:
+    transform 350ms ease-out,
+    opacity 350ms ease-out,
+    filter 350ms ease-out;
+}
+
+.pick__card--front {
+  position: relative;
+  z-index: 3;
+}
+
+.pick__card--back {
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* 뒤 카드는 꾸밈이라 글자는 감춘다 (말풍선 뒤에서 글자가 겹쳐 지저분해 보이지 않게). 앞으로 올 때 글자가 나타난다 */
+.pick__card > * {
+  transition: opacity 350ms ease-out;
+}
+
+.pick__card--back > * {
+  opacity: 0;
+}
+
+.pick__card--back-1 {
+  z-index: 2;
+  opacity: 0.7;
+  transform: translate(-3%, -52px) rotate(-3deg) scale(0.94);
+}
+
+.pick__card--back-2 {
+  z-index: 1;
+  opacity: 0.45;
+  filter: blur(1px);
+  transform: translate(-6%, -100px) rotate(-6deg) scale(0.88);
+}
+
+/* ② 앞 카드가 오른쪽으로 밀리며 살짝 돌고 사라진다 (01.31) */
+.pick__card--leave {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(40%) rotate(4deg);
+  transition:
+    transform 450ms ease-in,
+    opacity 450ms ease-in;
+}
+
+/* 밀려 나간 카드가 맨 뒤에 다시 들어올 때: 자리로 곧장 가서 살짝 나타난다 */
+.pick__card--recycled {
+  transition: none;
+  animation: pick-arrive 400ms ease-out;
+}
+
+@keyframes pick-arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+.pick__top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 16px;
+}
+
+/* D-day 배지 15px */
+.pick__top :deep(.ui-chip) {
+  font-size: 15px;
+}
+
+.pick__agency {
+  min-width: 0;
+  color: var(--sub);
+  font-size: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pick__title {
+  display: -webkit-box;
+  margin-top: 20px;
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.4;
+  word-break: keep-all;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.pick__link {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* 카드 어디를 눌러도 공고 상세로 간다 (링크를 카드 전체로 늘린다) */
+.pick__link::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.pick__link:hover {
+  text-decoration: underline;
+}
+
+.pick__link:focus-visible {
+  outline: none;
+}
+
+.pick__card:has(.pick__link:focus-visible) {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+}
+
+.pick__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: auto;
+  padding-top: 20px;
+  color: var(--sub);
+  font-size: 16px;
+}
+
+.pick__price {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.pick__bar {
+  width: 1px;
+  height: 12px;
+  background: var(--border);
+}
+
+/* 찰떡은 앞 카드 윗변 오른쪽에 걸터앉고(아래 일부가 카드 위로 겹침), 말풍선은 그 왼쪽 위에 뜬다 */
+.pick__ask {
+  position: absolute;
+  z-index: 5;
+  top: 58px;
+  right: 7%;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  max-width: calc(100% - 8px);
+  text-align: left;
+}
+
+/* 테두리 없는 길쭉한 말풍선. 꼬리는 찰떡 쪽(오른쪽) */
+.pick__bubble {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-bottom: 30px;
+  padding: 12px 20px;
+  border-radius: 999px;
+  background: var(--teal-50);
+  color: var(--accent-deep);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  word-break: keep-all;
+  animation: pick-fade 400ms ease-out;
+}
+
+.pick__bubble::after {
+  position: absolute;
+  top: 50%;
+  right: -7px;
+  width: 8px;
+  height: 12px;
+  background: var(--teal-50);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  content: '';
+  transform: translateY(-50%);
+}
+
+@keyframes pick-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* 투명 배경 찰떡: 폭만 정하고 높이는 그림 비율(800×679)을 따른다 */
+.pick__mochi {
+  position: relative;
+  flex: none;
+  width: 122px;
+  transform-origin: 50% 100%;
+}
+
+.pick__mochi img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* 3D 찰떡 캔버스 칸: 잡아당긴 모양이 잘리지 않게 그림 칸보다 넓다. 눌림은 그림 칸(.pick__mochi)이 받는다 */
+.pick__stage {
+  position: absolute;
+  inset: -60% -50% -30%;
+  pointer-events: none;
+}
+
+.pick__stage :deep(canvas) {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* 3D가 뜨면 그림은 자리만 지킨다 */
+.pick__mochi--3d img {
+  visibility: hidden;
+}
+
+/* ① 찰떡이 눌렸다가 8px 튀고 내려앉는다 (450ms, squash-stretch) */
+.pick__mochi--jump {
+  animation: pick-jump 450ms ease-out;
+}
+
+@keyframes pick-jump {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+
+  20% {
+    transform: translateY(2px) scale(1.1, 0.86);
+  }
+
+  50% {
+    transform: translateY(-8px) scale(0.94, 1.08);
+  }
+
+  80% {
+    transform: translateY(0) scale(1.06, 0.92);
+  }
+
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+.pick__ask:hover .pick__bubble,
+.pick__ask:focus-visible .pick__bubble {
+  background: var(--accent-soft);
+}
+
+.pick__ask:hover .pick__bubble::after,
+.pick__ask:focus-visible .pick__bubble::after {
+  background: var(--accent-soft);
+}
+
+.pick__ask:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 4px;
+  border-radius: var(--radius-md);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pick__card,
+  .pick__card > *,
+  .pick__card--leave {
+    transition: none;
+  }
+
+  .pick__card--recycled,
+  .pick__bubble,
+  .pick__mochi--jump {
+    animation: none;
+  }
+}
+
+/* 좁은 화면: 뒤 카드는 빼고 말풍선 · 찰떡을 카드 위에 한 줄로 둔다 */
+@media (max-width: 599.98px) {
+  .pick {
+    display: flex;
+    flex-direction: column;
+    padding-top: 0;
+  }
+
+  .pick__card--back {
+    display: none;
+  }
+
+  .pick__ask {
+    position: relative;
+    inset: auto;
+    order: -1;
+    justify-content: flex-end;
+    width: 100%;
+    margin-bottom: -18px;
+  }
+
+  .pick__bubble {
+    margin-bottom: 40px;
+  }
+
+  .pick__mochi {
+    width: 92px;
+  }
+
+  .pick__card {
+    min-height: 0;
+    padding: 24px 22px;
+  }
+}
+</style>

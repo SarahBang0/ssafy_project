@@ -196,7 +196,8 @@ describe('FR-MYPAGE-01.3 마감 줄 [7]', () => {
 
     const link = box()
       .findAll('a')
-      .find((a) => a.text() === '마감순으로 보기 →')
+      // FR-MYPAGE-01.10 (디자인 시안 v2): 화살표 → 를 › 로 바꿔 고침
+      .find((a) => a.text() === '마감순으로 보기 ›')
     expect(link.attributes('href')).toBe('/recommended?sort=closeAt')
   })
 

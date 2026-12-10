@@ -5,11 +5,14 @@
 // 저장(03.13): 검사(회사명 → 사업자번호 → 업종, 오류는 모두 보이고 첫 오류 칸에 포커스) → saveProfile 한 번
 // → 성공하면 응답으로 칸을 다시 채우고 헤더 회사명을 바꾼 뒤, 주소에 from=signup이 있으면 /company/conditions로 간다.
 // 보유 면허(03.14): 칩 목록(licenses)을 처음 한 번 불러온 프로필로 채우고, 저장 때 코드만 칩 순서대로 보낸다. 성공하면 응답 licenses로 칩을 다시 채운다.
-import { onBeforeUnmount, ref, watch } from 'vue'
+// 기업 규모·직접생산확인증명서·직접생산 품목(FR-BID-06.11): 서버 06.5 키(scale·directProduction·directProductionItems).
+//   PUT은 전체 교체라 세 키를 늘 보낸다. 품목 칸이 숨어 있어도 불러온 값을 그대로 보내 지우지 않는다.
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
 
 import { saveProfile } from '@/api/companies'
+import CompanyExtraFields from '@/components/company/CompanyExtraFields.vue'
 import LicenseField from '@/components/company/LicenseField.vue'
 import RegionField from '@/components/company/RegionField.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -27,12 +30,12 @@ function readLicenses(list) {
   return (list ?? []).map(({ code, name }) => ({ code, name }))
 }
 
-const INVALID_ERROR = '입력한 내용을 다시 확인해 주세요'
-const FORBIDDEN_ERROR = '대표만 수정할 수 있어요'
-const TRY_LATER = '잠시 후 다시 시도해 주세요'
+const INVALID_ERROR = '입력한 내용을 다시 확인해 주십시오'
+const FORBIDDEN_ERROR = '대표만 수정할 수 있습니다'
+const TRY_LATER = '잠시 후 다시 시도해 주십시오'
 
 const props = defineProps({
-  // 불러온 프로필 (6키 객체)
+  // 불러온 프로필 (9키 객체)
   profile: { type: Object, required: true },
   // 지역 목록 [{ name, districts }]와 불러오기 상태 (프로필과 따로 부른다)
   regions: { type: Array, default: () => [] },
@@ -41,7 +44,8 @@ const props = defineProps({
   regionsRetrying: { type: Boolean, default: false },
 })
 
-defineEmits(['retry-regions'])
+// FR-USER-03.15: 가입 직후가 아니면 저장 뒤 saved(응답)를 올려 화면이 보기로 돌아간다
+const emit = defineEmits(['retry-regions', 'saved'])
 
 const router = useRouter()
 const route = useRoute()
@@ -52,6 +56,12 @@ const name = ref(props.profile.name ?? '')
 const businessNo = ref(formatBusinessNo(props.profile.businessNo))
 const industry = ref(props.profile.industry ?? '')
 const licenses = ref(readLicenses(props.profile.licenses))
+
+// 06.11 세 칸 (없으면 null, 품목 칸은 빈 글자)
+const scale = ref(props.profile.scale ?? null)
+const directProduction = ref(props.profile.directProduction ?? null)
+const directProductionItems = ref(props.profile.directProductionItems ?? '')
+const isOwner = computed(() => auth.member?.role === 'OWNER')
 
 // 불러온 region 원래 값 (목록을 못 불러온 채 저장하면 이 값을 그대로 보낸다, 정한 것 25번). 저장에 성공하면 응답 값으로 바뀐다.
 const originalRegion = ref(props.profile.region ?? null)
@@ -88,7 +98,7 @@ onBeforeUnmount(() => {
   unmounted = true
 })
 
-// 사람이 칸을 고칠 때만 부른다 (저장 뒤 칸을 다시 채우는 것은 해당 없음). 그 칸 문구·폼 오류·「저장했어요」를 지운다.
+// 사람이 칸을 고칠 때만 부른다 (저장 뒤 칸을 다시 채우는 것은 해당 없음). 그 칸 문구·폼 오류·「저장했습니다」를 지운다.
 const fieldErrors = { name: nameError, businessNo: businessNoError, industry: industryError }
 function edit(field) {
   if (field) fieldErrors[field].value = ''
@@ -135,6 +145,9 @@ function applySaved(result) {
     district.value = split.district
     missingRegion.value = split.missing ? originalRegion.value : null
   }
+  scale.value = result.scale ?? null
+  directProduction.value = result.directProduction ?? null
+  directProductionItems.value = result.directProductionItems ?? ''
   if (auth.member) auth.setMember({ ...auth.member, companyName: result.name })
 }
 
@@ -162,6 +175,10 @@ async function save() {
       region: regionToSend(),
       industry: industryResult.value,
       licenses: licenses.value.map(({ code }) => ({ code })),
+      scale: scale.value,
+      directProduction: directProduction.value,
+      // 앞뒤 공백을 빼고 빈 글이면 null (서버 06.5 3번과 같음)
+      directProductionItems: directProductionItems.value.trim() || null,
     })
   } catch (error) {
     if (unmounted) return
@@ -176,9 +193,12 @@ async function save() {
   if (unmounted) return
   saving.value = false
   applySaved(result)
-  // 가입 직후(from=signup)만 내 조건으로 보낸다. 그 밖은 화면에 남아 「저장했어요」를 보인다 (정한 것 33번)
+  // 가입 직후(from=signup)만 내 조건으로 보낸다. 그 밖은 saved를 올려 보기 화면으로 돌아간다 (FR-USER-03.15 2번, 옛 정한 것 33번 대신)
   if (route?.query?.from === 'signup') router.push('/company/conditions')
-  else saved.value = true
+  else {
+    saved.value = true
+    emit('saved', result)
+  }
 }
 
 defineExpose({ name, businessNo, industry, province, district, missingRegion, originalRegion })
@@ -291,15 +311,23 @@ defineExpose({ name, businessNo, industry, province, district, missingRegion, or
         :disabled="saving"
         @update:model-value="edit()"
       />
-      <!-- 폼 오류는 버튼 위 한 줄. 버튼은 카드 오른쪽 아래, 「저장했어요」는 그 왼쪽 (360px는 버튼이 가로 꽉 참) -->
+      <CompanyExtraFields
+        v-model:scale="scale"
+        v-model:direct-production="directProduction"
+        v-model:direct-production-items="directProductionItems"
+        class="mt-6"
+        :editable="isOwner"
+        :disabled="saving"
+        @edit="edit()"
+      />
+      <!-- 폼 오류는 버튼 위 한 줄. 버튼은 카드 오른쪽 아래, 「저장했습니다」는 그 왼쪽 (360px는 버튼이 가로 꽉 참) -->
       <p v-if="formError" role="alert" class="text-body-2 text-error mt-4 mb-0">{{ formError }}</p>
       <div class="d-flex align-center justify-end flex-wrap ga-3 mt-6">
-        <span v-if="saved" role="status" class="text-body-2 text-success">저장했어요</span>
+        <span v-if="saved" role="status" class="text-body-2 text-success">저장했습니다</span>
         <!-- mousedown 기본 동작을 막아 누를 때 입력 칸이 blur되지 않게 한다 (내 조건 화면과 같다) -->
         <v-btn
           type="button"
           color="grey-darken-4"
-          rounded="pill"
           size="large"
           :block="smAndDown"
           :loading="saving"

@@ -151,7 +151,7 @@ function guardClick(event, itemId) {
       <v-card-text class="pt-0">
         <template v-if="loading">
           <div role="status">
-            <span class="d-sr-only">체크리스트를 불러오는 중이에요</span>
+            <span class="d-sr-only">체크리스트를 불러오는 중입니다</span>
           </div>
           <div aria-hidden="true" data-testid="checklist-skeleton">
             <v-skeleton-loader

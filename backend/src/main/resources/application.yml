@@ -57,3 +57,23 @@ auth:
 member:
   purge:
     enabled: true
+
+# AI 서버 (FR-AI-01.6). 키는 환경변수로만 읽는다
+ai:
+  base-url: ${AI_BASE_URL:}
+  internal-key: ${AI_INTERNAL_KEY:}
+  connect-timeout: 3s
+  read-timeout: 120s
+  # 질문 작업자: PENDING 질문을 1초마다 최대 3개씩 AI 서버에 맡긴다 (FR-AI-01.8)
+  worker:
+    enabled: true
+  # 3줄 요약 만들기: 5분마다 최대 5건 (FR-AI-02.4)
+  summary:
+    enabled: ${AI_SUMMARY_ENABLED:true}
+    batch-size: 5
+    delay-ms: 300000
+  # 변경 해설 만들기: 5분마다 최대 5건 (FR-AI-06.4)
+  changenote:
+    enabled: ${AI_CHANGENOTE_ENABLED:true}
+    batch-size: 5
+    fixed-delay: 300000

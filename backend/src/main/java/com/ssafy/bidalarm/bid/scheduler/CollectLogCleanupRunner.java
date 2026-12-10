@@ -38,7 +38,7 @@ public class CollectLogCleanupRunner implements ApplicationRunner {
     }
   }
 
-  /** 수집 설정 셋 중 하나라도 켜져 있으면 참. */
+  /** 수집 설정 넷 중 하나라도 켜져 있으면 참 (정기 수집, 공고·사전규격·제한 초기 적재). */
   static class AnyCollectEnabled extends AnyNestedCondition {
 
     AnyCollectEnabled() {
@@ -53,5 +53,8 @@ public class CollectLogCleanupRunner implements ApplicationRunner {
 
     @ConditionalOnProperty(name = "collect.initial-load.prespec.enabled", havingValue = "true")
     static class InitialPreSpecLoad {}
+
+    @ConditionalOnProperty(name = "collect.initial-load.limit.enabled", havingValue = "true")
+    static class InitialLimitLoad {}
   }
 }

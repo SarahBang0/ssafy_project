@@ -36,8 +36,9 @@ function toApiError(response, body, cause) {
   const serverError = body?.error
   return new ApiError({
     code: serverError?.code ?? 'UNKNOWN_ERROR',
-    message: serverError?.message ?? '알 수 없는 오류가 발생했어요.',
+    message: serverError?.message ?? '알 수 없는 오류가 발생했습니다',
     status: response.status,
+    details: serverError?.details,
     cause: cause ?? response,
   })
 }

@@ -9,16 +9,34 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { getPosts } from '@/api/posts'
+import { LIST_PAGE_SIZE } from '@/utils/listPageSize'
 import CommunityTitle from '@/components/community/CommunityTitle.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import SearchBox from '@/components/SearchBox.vue'
 import { formatExactTime, formatRelativeTime } from '@/utils/dateText'
-import { POST_CATEGORIES } from '@/utils/postCategories'
 import { parsePostsQuery, toPostsQuery } from '@/utils/postsQuery'
+import {
+  postAuthorName as authorName,
+  postCategoryLabel as categoryLabel,
+} from '@/utils/postRowText'
 
 const SKELETON_COUNT = 5
-const WITHDRAWN_NAME = '탈퇴한 회원'
+
+// FR-BOARD-03.7 목록 한 줄의 공고 칩. bid: { bidNoticeNo, title, status } (03.2 bid와 같은 키), 공고가 없으면 null.
+// 객체이고 title이 빈 글자가 아닌 문자열일 때만 칩을 그린다. 취소(CANCELED)면 툴팁 · 읽기 글자에 「취소됨」.
+// 서버 FR-BOARD-03.8(#1225, PR #1232)이 develop에 들어와 실제 응답으로 bid(연결 · null) · 관련 글 목록의 같은 bid를 확인했다 (2026-12-10).
+function bidChipOf(item) {
+  const bid = item?.bid
+  if (!bid || typeof bid !== 'object' || typeof bid.title !== 'string') return null
+  const title = bid.title.trim()
+  if (!title) return null
+  const canceled = bid.status === 'CANCELED'
+  return {
+    tooltip: canceled ? `${title} · 취소됨` : title,
+    label: canceled ? `공고 연결: ${title}, 취소됨` : `공고 연결: ${title}`,
+  }
+}
 
 const route = useRoute()
 const router = useRouter()
@@ -26,10 +44,12 @@ const router = useRouter()
 const loading = ref(true)
 const items = ref([])
 const page = ref(1)
-const size = ref(20)
+const size = ref(LIST_PAGE_SIZE)
 const totalCount = ref(0)
 const failed = ref(false)
 const now = ref(new Date()) // 상대 날짜 기준. 응답을 받을 때 한 번 잡는다
+// FR-MYPAGE-01.16 6번 (디자이너 3차 정리): 서버(GET /api/posts)는 keyword를 제목+본문에서만 찾고 최신순으로만 주므로
+// 고를 것이 없는 「검색 범위」 · 「정렬」 고르기 상자(FR-BOARD-02.8)를 빼고, 건수 줄 오른쪽에 「최신순」 작은 글자만 둔다.
 const keyword = ref('') // 검색창 글자. 주소의 검색어에서 채우고, 주소가 바뀌면 다시 맞춘다
 const retrying = ref(false) // 「다시 시도」를 누른 뒤 응답이 올 때까지 true. 이 동안 오류 안내를 두고 버튼을 막는다
 
@@ -48,6 +68,7 @@ function load(target) {
   const params = Object.fromEntries(
     Object.entries(target).filter(([, value]) => value !== undefined),
   )
+  params.size = LIST_PAGE_SIZE // 한 쪽 8개 (FR-BID-02.25)
   getPosts(params).then(
     (body) => {
       if (requestId !== latestRequest) return
@@ -70,7 +91,7 @@ function load(target) {
 watch(
   conditionKey,
   () => {
-    if (route.name !== 'posts') return // 다른 화면으로 떠나는 중
+    if (route.name !== 'posts' || route.query.tab === 'reviews') return // 다른 화면으로 떠나는 중
     retrying.value = false
     load(condition.value)
   },
@@ -82,7 +103,7 @@ watch(
 watch(
   conditionKey,
   () => {
-    if (route.name !== 'posts') return // 다른 화면으로 떠나는 중
+    if (route.name !== 'posts' || route.query.tab === 'reviews') return // 다른 화면으로 떠나는 중
     keyword.value = condition.value.keyword ?? ''
   },
   { immediate: true },
@@ -111,14 +132,6 @@ function resetSearch() {
   router.push({ name: 'posts', query: {} })
 }
 
-function categoryLabel(category) {
-  return POST_CATEGORIES.find((item) => item.value === category)?.label ?? ''
-}
-
-function authorName(author) {
-  return author.withdrawn ? WITHDRAWN_NAME : author.companyName
-}
-
 // 검색어(검색창이 앞뒤 공백을 지워 준다)를 넣고 1쪽으로 간다. 분류는 남기고, 비면 검색어를 뺀다.
 // 정리한 주소가 지금과 같으면 이동하지 않는다.
 function onSearch(text) {
@@ -142,25 +155,29 @@ async function goPage(next) {
   <div>
     <CommunityTitle title="게시판" />
 
-    <div class="d-flex align-center ga-3 mb-4">
-      <div class="post-list-view__search">
-        <SearchBox
-          v-model="keyword"
-          placeholder="제목·내용 검색"
-          aria-label="게시판 검색"
-          @search="onSearch"
-        />
-      </div>
-      <p v-if="ready" class="post-list-view__count text-body-2 text-no-wrap ml-auto">
-        <span class="font-weight-bold">{{ hasCondition ? '검색 결과' : '전체' }}</span>
-        {{ totalCount.toLocaleString('ko-KR') }}
+    <!-- 디자인 시안 v2 D1 (FR-BOARD-02.7): 검색은 흰 상자 안 한 줄, 그 아래 건수 줄 -->
+    <div class="post-list-view__search-card ui-card ui-card--lg mb-6">
+      <SearchBox
+        class="post-list-view__search"
+        v-model="keyword"
+        placeholder="제목·내용 검색"
+        aria-label="게시판 검색"
+        @search="onSearch"
+      />
+    </div>
+    <div v-if="ready" class="post-list-view__count-row mb-3">
+      <p class="post-list-view__count text-no-wrap">
+        {{ hasCondition ? '검색 결과' : '전체' }}
+        <span class="font-weight-bold">{{ totalCount.toLocaleString('ko-KR') }}</span>
+        건
       </p>
+      <span class="post-list-view__sort" data-testid="post-sort">최신순</span>
     </div>
 
     <div class="post-list-view__list">
       <template v-if="view === 'loading'">
         <div role="status">
-          <span class="d-sr-only">글 목록을 불러오는 중이에요</span>
+          <span class="d-sr-only">글 목록을 불러오는 중입니다</span>
         </div>
         <div aria-hidden="true">
           <v-skeleton-loader
@@ -175,7 +192,7 @@ async function goPage(next) {
 
       <RetryNotice
         v-else-if="view === 'error'"
-        message="글 목록을 불러오지 못했어요"
+        message="글 목록을 불러오지 못했습니다"
         :retrying="retrying"
         @retry="onRetry"
       />
@@ -183,7 +200,7 @@ async function goPage(next) {
       <ul v-else-if="view === 'rows'" class="post-list-view__rows">
         <li v-for="item in items" :key="item.postId" class="post-list-view__row">
           <router-link :to="`/posts/${item.postId}`" class="post-list-view__link">
-            <span class="d-flex align-center ga-2">
+            <span class="post-list-view__category">
               <v-chip
                 v-if="categoryLabel(item.category)"
                 size="small"
@@ -194,17 +211,40 @@ async function goPage(next) {
               >
                 {{ categoryLabel(item.category) }}
               </v-chip>
-              <span class="post-list-view__title text-body-1 font-weight-bold text-truncate">
-                {{ item.title }}
-              </span>
             </span>
-            <span class="d-block text-body-2 mt-1">
-              <span class="font-weight-bold">{{ authorName(item.author) }}</span>
-              <span class="text-grey-darken-1">
-                ·
-                <time :datetime="item.createdAt" :title="formatExactTime(item.createdAt)">
-                  {{ formatRelativeTime(item.createdAt, now) }}
-                </time>
+            <span class="post-list-view__body">
+              <span class="d-flex align-center ga-2">
+                <span class="post-list-view__title text-truncate">
+                  {{ item.title }}
+                </span>
+                <!-- FR-BOARD-03.7 공고 칩: 줄 링크 안의 글자라 따로 가지 않는다. 마우스를 올리면 공고 제목 -->
+                <span
+                  v-if="bidChipOf(item)"
+                  class="post-list-view__bid flex-0-0"
+                  data-testid="post-bid-chip"
+                >
+                  <v-icon icon="mdi-link-variant" size="14" aria-hidden="true" />
+                  <span aria-hidden="true">공고</span>
+                  <span class="d-sr-only">{{ bidChipOf(item).label }}</span>
+                  <v-tooltip activator="parent" location="top" :text="bidChipOf(item).tooltip" />
+                </span>
+                <!-- FR-BOARD-04.14 댓글 수: 0이면 숨기고, 제목이 길면 제목이 줄고 수는 남는다 -->
+                <span
+                  v-if="item.commentCount > 0"
+                  class="post-list-view__comment-count flex-0-0"
+                  data-testid="post-comment-count"
+                >
+                  <span class="d-sr-only">댓글 </span>[{{ item.commentCount }}]
+                </span>
+              </span>
+              <span class="post-list-view__meta d-block mt-1">
+                <span class="post-list-view__author">{{ authorName(item.author) }}</span>
+                <span>
+                  ·
+                  <time :datetime="item.createdAt" :title="formatExactTime(item.createdAt)">
+                    {{ formatRelativeTime(item.createdAt, now) }}
+                  </time>
+                </span>
               </span>
             </span>
           </router-link>
@@ -212,17 +252,17 @@ async function goPage(next) {
       </ul>
 
       <div v-else-if="view === 'past-end'" class="text-center py-8">
-        <p class="text-body-1 mb-4">이 쪽에는 글이 없어요</p>
+        <p class="text-body-1 mb-4">이 쪽에는 글이 없습니다</p>
         <v-btn color="grey-darken-4" @click="goPage(1)">첫 쪽으로</v-btn>
       </div>
 
       <div v-else-if="view === 'no-match'" class="text-center py-8">
-        <p class="text-body-1 mb-4">조건에 맞는 글이 없어요</p>
+        <p class="text-body-1 mb-4">조건에 맞는 글이 없습니다</p>
         <v-btn color="grey-darken-4" @click="resetSearch">검색 초기화</v-btn>
       </div>
 
       <div v-else class="text-center py-8">
-        <p class="text-body-1 mb-4">아직 글이 없어요</p>
+        <p class="text-body-1 mb-4">아직 글이 없습니다</p>
         <v-btn color="grey-darken-4" to="/posts/new">첫 글 쓰기</v-btn>
       </div>
     </div>
@@ -234,14 +274,42 @@ async function goPage(next) {
 </template>
 
 <style scoped>
+.post-list-view__search-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 15px;
+}
+
 .post-list-view__search {
   flex: 1 1 0;
   min-width: 0;
-  max-width: 360px;
+}
+
+/* 정렬은 고를 수 없는 작은 글자 (FR-MYPAGE-01.16 6번) */
+.post-list-view__sort {
+  font-size: var(--fs-meta);
+  color: var(--sub);
+}
+
+.post-list-view__count-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.post-list-view__count {
+  font-size: var(--fs-small);
+  color: var(--sub);
+}
+
+.post-list-view__count .font-weight-bold {
+  color: var(--ink);
 }
 
 .post-list-view__list {
-  border-top: 2px solid #212121;
+  border-top: 2px solid var(--ink);
 }
 
 .post-list-view__rows {
@@ -251,18 +319,65 @@ async function goPage(next) {
 }
 
 .post-list-view__row {
-  border-bottom: 1px solid #eeeeee;
+  border-bottom: 1px solid var(--line);
 }
 
+/* 왼쪽 분류 칸(시안 108) + 제목 · 글쓴이 줄 */
 .post-list-view__link {
-  display: block;
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr);
+  align-items: center;
   min-width: 0;
-  padding: 16px 8px;
+  padding: 18px 8px;
   color: inherit;
   text-decoration: none;
 }
 
+.post-list-view__body {
+  min-width: 0;
+}
+
 .post-list-view__title {
   min-width: 0;
+  font-size: var(--fs-card-title);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* FR-BOARD-03.7 공고 칩: 모서리 4 · 옅은 청록 바탕 (03.5 「연결된 공고」 칩을 줄인 모양) */
+.post-list-view__bid {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.post-list-view__comment-count {
+  font-size: var(--fs-small);
+  color: var(--mute);
+}
+
+.post-list-view__meta {
+  font-size: var(--fs-meta);
+  color: var(--mute);
+}
+
+.post-list-view__author {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* 360: 분류 칸은 제목 위로 */
+@media (max-width: 599.98px) {
+  .post-list-view__link {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
 }
 </style>

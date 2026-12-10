@@ -1,3 +1,4 @@
+// FR-USER-02.11 (디자인 시안 v2): 빈 · 오류 안내 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { RouterView } from 'vue-router'
@@ -16,6 +17,7 @@ import {
   waitLoginDialogText,
 } from '@/components/watch/__tests__/watchTestHelpers'
 import router from '@/router'
+import { SECTION_COLLECTED_KEY } from '@/utils/sectionShell'
 import { useAuthStore } from '@/stores/auth'
 
 // FR-MATCH-01.18 맞춤 사전규격 탭 (체크리스트 1~11, 12는 사람이 본다)
@@ -39,7 +41,7 @@ const member = {
   companyName: '테스트(주)',
 }
 const COLLECTED_AT = '2026-12-03T09:00:00+09:00'
-const NOTICE = '사전규격은 관심·제외 키워드와 예산만 반영해요'
+const NOTICE = '사전규격은 관심·제외 키워드와 예산만 반영합니다'
 const NO_1 = 'PS2026120001'
 
 function deferred() {
@@ -79,6 +81,7 @@ function body(overrides = {}) {
 }
 
 let requests
+let reportedCollectedAt = []
 let wrapper
 
 const calls = () => vi.mocked(getRecommendedPreSpecs).mock.calls.map(([params]) => params)
@@ -87,7 +90,14 @@ const url = () => router.currentRoute.value.fullPath
 async function mountAt(path) {
   await router.push('/')
   await router.push(path)
-  wrapper = mount(RouterView, { attachTo: document.body, global: { plugins: [router] } })
+  reportedCollectedAt = []
+  wrapper = mount(RouterView, {
+    attachTo: document.body,
+    global: {
+      plugins: [router],
+      provide: { [SECTION_COLLECTED_KEY]: (value) => reportedCollectedAt.push(value) },
+    },
+  })
   await flushPromises()
 }
 
@@ -150,12 +160,13 @@ afterEach(async () => {
   await router.replace('/')
 })
 
+// FR-BID-02.25: 목록 한 쪽 8개로 고정해 요청에 size=8이 붙는다 (12/09 예진 지시 13-2)
 describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
   describe('불러오기', () => {
     it('[1] ?sort=price&page=abc는 { page: 1 }로 한 번 부르고(sort 무시) 주소는 그대로다', async () => {
       await mountAt('/recommended/pre-specs?sort=price&page=abc')
 
-      expect(calls()).toEqual([{ page: 1 }])
+      expect(calls()).toEqual([{ page: 1, size: 8 }])
       expect(getRecommendedBids).not.toHaveBeenCalled()
       expect(url()).toBe('/recommended/pre-specs?sort=price&page=abc')
     })
@@ -168,7 +179,11 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
       router.back()
       await settleAt('/recommended/pre-specs')
 
-      expect(calls()).toEqual([{ page: 1 }, { page: 3 }, { page: 1 }])
+      expect(calls()).toEqual([
+        { page: 1, size: 8 },
+        { page: 3, size: 8 },
+        { page: 1, size: 8 },
+      ])
     })
 
     it('[1] 공고 탭으로 떠나면 사전규격을 다시 부르지 않는다', async () => {
@@ -179,14 +194,14 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
       await router.push('/recommended?page=2')
       await settleAt('/recommended?page=2')
 
-      expect(calls()).toEqual([{ page: 2 }])
+      expect(calls()).toEqual([{ page: 2, size: 8 }])
     })
   })
 
   it('[2] 응답 전에는 role=status 문구와 스켈레톤 4개가 있고 건수·알약은 없다', async () => {
     await mountAt('/recommended/pre-specs')
 
-    expect(tabArea().find('[role="status"]').text()).toBe('사전규격을 불러오는 중이에요')
+    expect(tabArea().find('[role="status"]').text()).toBe('사전규격을 불러오는 중입니다')
     expect(wrapper.findAllComponents(BidCardSkeleton)).toHaveLength(4)
     expect(wrapper.text()).not.toMatch(/\d건/)
     expect(pill()).toBeUndefined()
@@ -197,10 +212,10 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
     expect(wrapper.findAllComponents(BidCardSkeleton)).toHaveLength(0)
   })
 
-  it('[3] 실패하면 「사전규격을 불러오지 못했어요」, 다시 시도는 응답이 올 때까지 막혔다가 성공하면 카드가 보인다', async () => {
+  it('[3] 실패하면 「사전규격을 불러오지 못했습니다」, 다시 시도는 응답이 올 때까지 막혔다가 성공하면 카드가 보인다', async () => {
     await mountAt('/recommended/pre-specs')
     await fail(0, serverError())
-    expect(wrapper.text()).toContain('사전규격을 불러오지 못했어요')
+    expect(wrapper.text()).toContain('사전규격을 불러오지 못했습니다')
 
     await buttonByText('다시 시도').trigger('click')
     await flushPromises()
@@ -210,7 +225,7 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
 
     await answer(1)
 
-    expect(wrapper.text()).not.toContain('사전규격을 불러오지 못했어요')
+    expect(wrapper.text()).not.toContain('사전규격을 불러오지 못했습니다')
     expect(cards()).toHaveLength(3)
   })
 
@@ -232,12 +247,14 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
   })
 
   describe('[5] 건수·기준 시각', () => {
-    it('성공하면 「1,234건」과 「12월 3일 09:00 기준」 알약이 보인다', async () => {
+    // FR-MYPAGE-01.11 (디자이너 검수 12/08): 제목 옆 기준 시각 알약을 없애고 LNB 상자(SectionShell)로 넘긴다
+    it('성공하면 「1,234건」이 보이고 응답 기준 시각을 묶음 틀로 넘기며 알약은 없다', async () => {
       await mountAt('/recommended/pre-specs')
       await answer(0, body({ totalCount: 1234 }))
 
       expect(wrapper.text()).toContain('1,234건')
-      expect(pill().text()).toBe('12월 3일 09:00 기준')
+      expect(reportedCollectedAt.at(-1)).toBe(COLLECTED_AT)
+      expect(pill()).toBeUndefined()
     })
 
     it('collectedAt이 null이면 알약만 없고 건수·카드는 보인다', async () => {
@@ -290,10 +307,11 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
     })
 
     it.each([
-      ['500', '찜하지 못했어요', serverError()],
+      // FR-MYPAGE-01.10 (디자인 시안 v2): 찜 실패 문구(watchMessage.js)가 하십시오체로 바뀌어 고침
+      ['500', '찜하지 못했습니다', serverError()],
       [
         '404 PRE_SPEC_NOT_FOUND',
-        '찾을 수 없는 사전규격이에요',
+        '찾을 수 없는 사전규격입니다',
         new ApiError({ code: 'PRE_SPEC_NOT_FOUND', message: 'x', status: 404 }),
       ],
     ])(
@@ -359,7 +377,10 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
       await pageButton(2).trigger('click')
       await settleAt('/recommended/pre-specs?page=2')
 
-      expect(calls()).toEqual([{ page: 1 }, { page: 2 }])
+      expect(calls()).toEqual([
+        { page: 1, size: 8 },
+        { page: 2, size: 8 },
+      ])
     })
 
     it('[8] 총 쪽수가 1이면 쪽 줄이 없다', async () => {
@@ -369,11 +390,11 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
       expect(hasPagination()).toBe(false)
     })
 
-    it('[9] 쪽 초과면 「이 쪽에는 사전규격이 없어요」, 「첫 쪽으로」는 page를 뺀다', async () => {
+    it('[9] 쪽 초과면 「이 쪽에는 사전규격이 없습니다」, 「첫 쪽으로」는 page를 뺀다', async () => {
       await mountAt('/recommended/pre-specs?page=9')
       await answer(0, body({ items: [], totalCount: 5, page: 9 }))
 
-      expect(wrapper.text()).toContain('이 쪽에는 사전규격이 없어요')
+      expect(wrapper.text()).toContain('이 쪽에는 사전규격이 없습니다')
       expect(hasPagination()).toBe(false)
       expect(getConditions).toHaveBeenCalledTimes(1) // 틀이 한 번 부른 것뿐이다 (01.24)
 
@@ -396,8 +417,8 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
       await answer(0, body({ items: [], totalCount: 0 }))
 
       expect(getConditions).toHaveBeenCalledTimes(1)
-      expect(wrapper.text()).toContain('조건에 맞는 사전규격이 없어요')
-      expect(wrapper.text()).toContain('관심 키워드를 넓혀 보세요')
+      expect(wrapper.text()).toContain('조건에 맞는 사전규격이 없습니다')
+      expect(wrapper.text()).toContain('관심 키워드를 넓혀 보십시오')
       expect(hasPagination()).toBe(false)
     })
 
@@ -418,7 +439,7 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
       await answer(1, body({ items: [], totalCount: 0, page: 2 }))
 
       expect(getConditions).toHaveBeenCalledTimes(1)
-      expect(wrapper.text()).toContain('조건을 저장하면 맞춤 사전규격이 보여요')
+      expect(wrapper.text()).toContain('조건을 저장하면 맞춤 사전규격이 보입니다')
     })
   })
 

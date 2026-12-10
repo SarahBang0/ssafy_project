@@ -11,6 +11,9 @@ const props = defineProps({
   conditions: { type: Object, default: null },
   // 흐리게 보일 배지 종류 (예: 사전규격에 적용 안 되는 ['category', 'negotiation'])
   dimmedKinds: { type: Array, default: () => [] },
+  // 입찰 현황 카드: 묶음마다 「이름(작은 회색) 배지들」을 한 줄에 잇고 묶음 사이에 세로선 (디자이너 검수 2차 FR-MYPAGE-01.15).
+  // 협상 묶음은 이름이 없다
+  rows: { type: Boolean, default: false },
 })
 
 const MAX_VISIBLE = 5
@@ -75,6 +78,7 @@ watch(
   <div
     ref="root"
     class="condition-badges d-flex flex-wrap align-center ga-2"
+    :class="{ 'condition-badges--rows': rows }"
     data-testid="condition-badges"
   >
     <div
@@ -83,35 +87,40 @@ watch(
       class="condition-badges__group d-flex flex-wrap align-center ga-2"
       :data-testid="`condition-group-${group.kind}`"
     >
-      <span v-if="group.title" class="text-caption text-medium-emphasis">{{ group.title }}</span>
-      <v-chip
-        v-for="(value, index) in group.shown"
-        :key="index"
-        data-testid="condition-badge"
-        class="condition-badges__badge"
-        :class="{
-          'condition-badge--exclude': group.kind === 'exclude',
-          'condition-badge--dimmed': group.dimmed,
-        }"
-        size="small"
-        label
-        color="grey-darken-3"
-        variant="tonal"
-      >
-        {{ value }}
-      </v-chip>
-      <v-btn
-        v-if="group.hidden > 0"
-        data-testid="condition-more"
-        class="condition-badges__button"
-        size="small"
-        variant="outlined"
-        :aria-label="group.moreLabel"
-        @click="expand"
-      >
-        +{{ group.hidden }}
-      </v-btn>
-      <span v-if="group.dimmed" class="d-sr-only">사전규격에는 적용 안 돼요</span>
+      <span v-if="group.title" class="condition-badges__name text-caption text-medium-emphasis">{{
+        group.title
+      }}</span>
+      <span v-else-if="rows" class="condition-badges__name" aria-hidden="true"></span>
+      <span class="condition-badges__values">
+        <v-chip
+          v-for="(value, index) in group.shown"
+          :key="index"
+          data-testid="condition-badge"
+          class="condition-badges__badge"
+          :class="{
+            'condition-badge--exclude': group.kind === 'exclude',
+            'condition-badge--dimmed': group.dimmed,
+          }"
+          size="small"
+          label
+          color="grey-darken-3"
+          variant="tonal"
+        >
+          {{ value }}
+        </v-chip>
+        <v-btn
+          v-if="group.hidden > 0"
+          data-testid="condition-more"
+          class="condition-badges__button"
+          size="small"
+          variant="outlined"
+          :aria-label="group.moreLabel"
+          @click="expand"
+        >
+          +{{ group.hidden }}
+        </v-btn>
+        <span v-if="group.dimmed" class="d-sr-only">사전규격에는 적용되지 않습니다</span>
+      </span>
     </div>
     <v-btn
       v-if="canCollapse"
@@ -128,6 +137,57 @@ watch(
 </template>
 
 <style scoped>
+/* 줄 모양에서는 배지 묶음 칸이 따로 없는 것처럼 (원래 배치 그대로) */
+.condition-badges__values {
+  display: contents;
+}
+.condition-badges--rows {
+  row-gap: 10px !important;
+  column-gap: 0 !important;
+}
+
+/* 묶음 사이 세로선: 묶음마다 왼쪽에 옅은 선 + 좌우 여백 (첫 묶음은 선 없음) */
+.condition-badges--rows .condition-badges__group {
+  flex-wrap: nowrap !important;
+  padding: 0 16px;
+  border-left: 1px solid var(--line);
+}
+
+.condition-badges--rows .condition-badges__group:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.condition-badges--rows .condition-badges__name {
+  flex: none;
+  color: var(--sub) !important;
+  font-size: var(--fs-meta) !important;
+}
+
+.condition-badges--rows .condition-badges__name:empty {
+  display: none;
+}
+
+/* 360: 줄바꿈이 잦아 세로선 대신 묶음 사이 빈칸만 둔다 */
+@media (max-width: 599.98px) {
+  .condition-badges--rows {
+    column-gap: 16px !important;
+  }
+
+  .condition-badges--rows .condition-badges__group {
+    flex-wrap: wrap !important;
+    padding: 0;
+    border-left: 0;
+  }
+}
+
+.condition-badges--rows .condition-badges__values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
 .condition-badges__group {
   max-width: 100%;
   min-width: 0;

@@ -1,3 +1,6 @@
+// FR-USER-02.11 (디자인 시안 v2): 빈 · 오류 안내 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
+// FR-USER-03.16 (디자인 시안 v2): 우리 회사 · 마이페이지 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
+// FR-MATCH-01.26(12/08): 탭 이름 뒤에 받은 건수가 붙어(「입찰 공고 3」) 탭 이름은 건수를 떼고 비교한다 (구조만 고침)
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { RouterView } from 'vue-router'
@@ -64,12 +67,26 @@ async function mountAt(path) {
 
 const url = () => router.currentRoute.value.fullPath
 const bar = () => wrapper.findComponent(ConditionsBar)
-const bidCalls = () => vi.mocked(getRecommendedBids).mock.calls.map(([params]) => params)
+// 맞춤 화면이 부른 것만 센다. 로그인 회원의 /는 로그인 메인이라 할 일 카드가 size=1로 건수만 부른다 (FR-BID-01.13, D-93).
+// FR-BID-01.15 (디자인 시안 v2 F2): 로그인 메인 오른쪽 카드 묶음도 size=3으로 앞 3건을 부른다
+// FR-BID-01.18 (디자이너 검수 2차): 로그인 메인은 이제 size=5로 한 번만 부른다 (할 일 숫자는 보드로 세고, 2구역이 상위 5건).
+// 홈이 부르는 크기만 바뀌었고 맞춤 화면 호출을 세는 기대값은 그대로다
+const HOME_SIZES = [5]
+const bidCalls = () =>
+  vi
+    .mocked(getRecommendedBids)
+    .mock.calls.map(([params]) => params)
+    .filter((params) => !HOME_SIZES.includes(params?.size))
 const preSpecCalls = () => vi.mocked(getRecommendedPreSpecs).mock.calls.map(([params]) => params)
+const tabName = (t) =>
+  t
+    .text()
+    .replace(/[\d,]+$/, '')
+    .trim()
 const tab = (title) =>
   wrapper
     .findAll('[role="tablist"]:not([aria-label="정렬"]) [role="tab"]')
-    .find((t) => t.text() === title)
+    .find((t) => tabName(t) === title)
 const buttonByText = (text) => wrapper.findAll('button').find((b) => b.text() === text)
 const toggle = () => wrapper.find('[data-testid="conditions-toggle"]')
 const box = () => wrapper.find('[data-testid="conditions-box"]')
@@ -110,6 +127,7 @@ afterEach(async () => {
   await router.replace('/')
 })
 
+// FR-BID-02.25: 목록 한 쪽 8개로 고정해 요청에 size=8이 붙는다 (12/09 예진 지시 13-2)
 describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
   it('[1] 두 주소 어디로 들어와도 getConditions는 한 번이고, 탭을 오가도 다시 부르지 않는다', async () => {
     await mountAt('/recommended/pre-specs')
@@ -157,7 +175,7 @@ describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
     vi.mocked(getConditions).mockRejectedValueOnce(new ApiError('INTERNAL', '서버 오류', 500))
 
     await mountAt('/recommended')
-    expect(bar().text()).toContain('맞춤 조건을 불러오지 못했어요')
+    expect(bar().text()).toContain('맞춤 조건을 불러오지 못했습니다')
     expect(
       bar()
         .findAll('button')
@@ -176,9 +194,9 @@ describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
     expect(bar().text()).not.toContain('불러오지 못했어요')
   })
 
-  it('[5] 공고 탭 ?sort=price&page=3에서 박스로 저장하면 주소는 ?sort=price, 목록은 {sort:price,page:1} 한 번 더, 조건은 다시 부르지 않고 배지는 보낸 값이다', async () => {
+  it('[5] 공고 탭 ?sort=price&page=3에서 박스로 저장하면 주소는 ?sort=price, 목록은 {sort:price,page:1,size:8} 한 번 더, 조건은 다시 부르지 않고 배지는 보낸 값이다', async () => {
     await mountAt('/recommended?sort=price&page=3')
-    expect(bidCalls()).toEqual([{ sort: 'price', page: 3 }])
+    expect(bidCalls()).toEqual([{ sort: 'price', page: 3, size: 8 }])
 
     await saveThroughBox('챗봇')
 
@@ -186,8 +204,8 @@ describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
     expect(sent.includeKeywords).toEqual(['클라우드', '챗봇'])
     expect(url()).toBe('/recommended?sort=price')
     expect(bidCalls()).toEqual([
-      { sort: 'price', page: 3 },
-      { sort: 'price', page: 1 },
+      { sort: 'price', page: 3, size: 8 },
+      { sort: 'price', page: 1, size: 8 },
     ])
     expect(getConditions).toHaveBeenCalledTimes(1)
     expect(wrapper.findComponent(ConditionBadges).props('conditions')).toEqual(sent)
@@ -195,7 +213,7 @@ describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
 
   // /recommended?from=%2Fme: 우리가 안 쓰는 값이 인코딩돼 있어도 다시 부른다 (#636 지은 참고 1)
   it.each(['/recommended', '/recommended?sort=score', '/recommended?from=%2Fme'])(
-    '[6] %s(이미 1쪽)에서 저장하면 주소는 그대로이고 {sort:score,page:1}로 정확히 한 번 더 부른다',
+    '[6] %s(이미 1쪽)에서 저장하면 주소는 그대로이고 {sort:score,page:1,size:8}로 정확히 한 번 더 부른다',
     async (path) => {
       await mountAt(path)
       expect(bidCalls()).toHaveLength(1)
@@ -204,21 +222,24 @@ describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
 
       expect(url()).toBe(path)
       expect(bidCalls()).toEqual([
-        { sort: 'score', page: 1 },
-        { sort: 'score', page: 1 },
+        { sort: 'score', page: 1, size: 8 },
+        { sort: 'score', page: 1, size: 8 },
       ])
       expect(getConditions).toHaveBeenCalledTimes(1)
     },
   )
 
-  it('[7] 사전규격 탭 ?page=2에서 저장하면 쿼리 없는 주소이고 {page:1}로 한 번 더 부른다', async () => {
+  it('[7] 사전규격 탭 ?page=2에서 저장하면 쿼리 없는 주소이고 {page:1,size:8}로 한 번 더 부른다', async () => {
     await mountAt('/recommended/pre-specs?page=2')
-    expect(preSpecCalls()).toEqual([{ page: 2 }])
+    expect(preSpecCalls()).toEqual([{ page: 2, size: 8 }])
 
     await emitSaved(NEXT)
 
     expect(url()).toBe('/recommended/pre-specs')
-    expect(preSpecCalls()).toEqual([{ page: 2 }, { page: 1 }])
+    expect(preSpecCalls()).toEqual([
+      { page: 2, size: 8 },
+      { page: 1, size: 8 },
+    ])
     expect(getRecommendedBids).not.toHaveBeenCalled()
     expect(wrapper.findComponent(ConditionBadges).props('conditions')).toEqual(NEXT)
   })
@@ -235,13 +256,16 @@ describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
     await tab('사전규격').trigger('click')
     await vi.waitFor(() => expect(url()).toBe('/recommended/pre-specs'))
     await flushPromises()
-    expect(preSpecCalls()).toEqual([{ page: 1 }])
+    expect(preSpecCalls()).toEqual([{ page: 1, size: 8 }])
     expect(box().exists()).toBe(true)
     pending.resolve()
     await flushPromises()
 
-    expect(preSpecCalls()).toEqual([{ page: 1 }, { page: 1 }])
-    expect(bidCalls()).toEqual([{ sort: 'score', page: 2 }])
+    expect(preSpecCalls()).toEqual([
+      { page: 1, size: 8 },
+      { page: 1, size: 8 },
+    ])
+    expect(bidCalls()).toEqual([{ sort: 'score', page: 2, size: 8 }])
   })
 
   it('[8] 저장 요청 중 맞춤 공고 화면을 떠나면 저장이 끝나도 목록을 다시 부르지 않는다', async () => {
@@ -259,31 +283,31 @@ describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
     await flushPromises()
 
     expect(url()).toBe('/')
-    expect(bidCalls()).toEqual([{ sort: 'score', page: 2 }])
+    expect(bidCalls()).toEqual([{ sort: 'score', page: 2, size: 8 }])
     expect(preSpecCalls()).toEqual([])
     expect(getConditions).toHaveBeenCalledTimes(1)
   })
 
   describe('[9] 빈 목록 안내', () => {
-    it('0건이어도 화면 전체 getConditions는 한 번이고, 틀이 불러오는 중이면 「확인하는 중이에요」, 응답이 오면 판정한다', async () => {
+    it('0건이어도 화면 전체 getConditions는 한 번이고, 틀이 불러오는 중이면 「확인하는 중입니다」, 응답이 오면 판정한다', async () => {
       const late = deferred()
       vi.mocked(getConditions).mockReturnValue(late.promise)
 
       await mountAt('/recommended')
-      expect(wrapper.text()).toContain('확인하는 중이에요')
+      expect(wrapper.text()).toContain('확인하는 중입니다')
 
       late.resolve(SAVED)
       await flushPromises()
 
       expect(getConditions).toHaveBeenCalledTimes(1)
-      expect(wrapper.text()).toContain('조건에 맞는 공고가 없어요')
+      expect(wrapper.text()).toContain('조건에 맞는 공고가 없습니다')
     })
 
-    it('틀이 조건을 못 받으면 「표시할 공고가 없어요」이고, 「다시 시도」가 성공하면 새 조건으로 다시 판정한다', async () => {
+    it('틀이 조건을 못 받으면 「표시할 공고가 없습니다」이고, 「다시 시도」가 성공하면 새 조건으로 다시 판정한다', async () => {
       vi.mocked(getConditions).mockRejectedValueOnce(new ApiError('INTERNAL', '서버 오류', 500))
 
       await mountAt('/recommended')
-      expect(wrapper.text()).toContain('표시할 공고가 없어요')
+      expect(wrapper.text()).toContain('표시할 공고가 없습니다')
 
       await bar()
         .findAll('button')
@@ -291,19 +315,19 @@ describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
         .trigger('click')
       await flushPromises()
 
-      expect(wrapper.text()).toContain('조건에 맞는 공고가 없어요')
-      expect(wrapper.text()).not.toContain('표시할 공고가 없어요')
+      expect(wrapper.text()).toContain('조건에 맞는 공고가 없습니다')
+      expect(wrapper.text()).not.toContain('표시할 공고가 없습니다')
     })
 
     it('저장으로 조건이 바뀌면 안내도 새 조건으로 다시 정한다', async () => {
       vi.mocked(getConditions).mockResolvedValue(EMPTY)
       await mountAt('/recommended')
-      expect(wrapper.text()).toContain('조건을 저장하면 맞춤 공고가 보여요')
+      expect(wrapper.text()).toContain('조건을 저장하면 맞춤 공고가 보입니다')
 
       await emitSaved(SAVED)
 
-      expect(wrapper.text()).toContain('조건에 맞는 공고가 없어요')
-      expect(wrapper.text()).not.toContain('조건을 저장하면 맞춤 공고가 보여요')
+      expect(wrapper.text()).toContain('조건에 맞는 공고가 없습니다')
+      expect(wrapper.text()).not.toContain('조건을 저장하면 맞춤 공고가 보입니다')
       expect(getConditions).toHaveBeenCalledTimes(1)
     })
   })
@@ -341,5 +365,72 @@ describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
       'category',
       'negotiation',
     ])
+  })
+})
+
+// FR-MATCH-01.26 [2] 탭 「입찰 공고 n」·「사전규격 n」: 각 탭이 받은 totalCount, 아직 모르면 이름만
+describe('맞춤 공고 탭 건수 (FR-MATCH-01.26)', () => {
+  const tabText = (title) => tab(title).text().replace(/\s+/g, ' ')
+
+  it('[2] 공고 탭을 받으면 「입찰 공고 1,234」이고, 아직 안 연 사전규격 탭은 이름만이다', async () => {
+    vi.mocked(getRecommendedBids).mockResolvedValue(list({ totalCount: 1234, page: 9 }))
+
+    await mountAt('/recommended')
+
+    expect(tabText('입찰 공고')).toBe('입찰 공고1,234')
+    expect(tabText('사전규격')).toBe('사전규격')
+  })
+
+  it('[2] 사전규격 탭을 열면 그 건수가 붙고, 공고 탭 건수는 남는다', async () => {
+    vi.mocked(getRecommendedBids).mockResolvedValue(list({ totalCount: 5, page: 9 }))
+    vi.mocked(getRecommendedPreSpecs).mockResolvedValue(list({ totalCount: 0 }))
+    await mountAt('/recommended')
+
+    await tab('사전규격').trigger('click')
+    await vi.waitFor(() => expect(url()).toBe('/recommended/pre-specs'))
+    await flushPromises()
+
+    expect(tabText('입찰 공고')).toBe('입찰 공고5')
+    expect(tabText('사전규격')).toBe('사전규격0')
+  })
+
+  it('[2] 사전규격 건수가 보인 뒤 저장하면 사전규격 탭은 이름만이고, 입찰 공고 탭은 새 건수다 (#973 리뷰)', async () => {
+    vi.mocked(getRecommendedBids).mockResolvedValue(list({ totalCount: 5 }))
+    vi.mocked(getRecommendedPreSpecs).mockResolvedValue(list({ totalCount: 12 }))
+    await mountAt('/recommended/pre-specs')
+    await tab('입찰 공고').trigger('click')
+    await vi.waitFor(() => expect(url()).toBe('/recommended'))
+    await flushPromises()
+    expect(tabText('사전규격')).toBe('사전규격12')
+
+    vi.mocked(getRecommendedBids).mockResolvedValue(list({ totalCount: 7 }))
+    await emitSaved(NEXT)
+
+    expect(tabText('입찰 공고')).toBe('입찰 공고7')
+    expect(tabText('사전규격')).toBe('사전규격')
+  })
+
+  it('[2] 사전규격 탭에서 저장하면 입찰 공고 탭이 이름만이고, 사전규격 탭은 새 건수다 (#973 리뷰)', async () => {
+    vi.mocked(getRecommendedBids).mockResolvedValue(list({ totalCount: 5 }))
+    vi.mocked(getRecommendedPreSpecs).mockResolvedValue(list({ totalCount: 12 }))
+    await mountAt('/recommended')
+    await tab('사전규격').trigger('click')
+    await vi.waitFor(() => expect(url()).toBe('/recommended/pre-specs'))
+    await flushPromises()
+    expect(tabText('입찰 공고')).toBe('입찰 공고5')
+
+    vi.mocked(getRecommendedPreSpecs).mockResolvedValue(list({ totalCount: 3 }))
+    await emitSaved(NEXT)
+
+    expect(tabText('입찰 공고')).toBe('입찰 공고')
+    expect(tabText('사전규격')).toBe('사전규격3')
+  })
+
+  it('[2] 공고 목록을 못 받으면 건수 없이 이름만이다', async () => {
+    vi.mocked(getRecommendedBids).mockRejectedValue(new ApiError('INTERNAL', 'x', 500))
+
+    await mountAt('/recommended')
+
+    expect(tabText('입찰 공고')).toBe('입찰 공고')
   })
 })

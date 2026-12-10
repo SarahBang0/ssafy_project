@@ -119,20 +119,22 @@ afterEach(async () => {
   await setWidth(originalWidth)
 })
 
-describe('FR-USER-03.11 AppHeader 「회사 프로필」 → 「회사 설정」 메뉴 (FR-MYPAGE-01.5)', () => {
-  it('[3] 로그인 PC: 계정 메뉴에 「마이페이지」·「회사 프로필」·「맞춤 조건」이 없고 「내 정보 수정」·「로그아웃」만 있다', async () => {
+// FR-MYPAGE-01.6 (D-94 1절): 「회사 설정」 → 「우리 회사」, 계정 메뉴는 알림 · 내 정보 · 로그아웃, 로그인 전에도 메뉴 4개.
+// 이름 · 항목 · 로그인 전 메뉴가 바뀌어 고침. 로그인 전 「우리 회사」는 로그인 화면을 거쳐 돌아오는지로 확인한다.
+describe('FR-USER-03.11 AppHeader 「회사 프로필」 → 「우리 회사」 메뉴 (FR-MYPAGE-01.6)', () => {
+  it('[3] 로그인 PC: 계정 메뉴에 「마이페이지」·「회사 프로필」·「맞춤 조건」이 없고 「알림」·「내 정보」·「로그아웃」만 있다', async () => {
     await mountApp({ restore: 'member' })
 
     await openUserMenu()
 
-    expect(activeMenuTitles()).toEqual(['내 정보 수정', '로그아웃'])
+    expect(activeMenuTitles()).toEqual(['내 정보', '로그아웃']) // FR-MYPAGE-01.11: 「알림」 뺌
   })
 
-  it('[4] 로그인 PC: 글자 메뉴 「회사 설정」(/company)을 누르면 회사 프로필로 가고 로그아웃은 부르지 않는다', async () => {
+  it('[4] 로그인 PC: 글자 메뉴 「우리 회사」(/company)를 누르면 회사 프로필로 가고 로그아웃은 부르지 않는다', async () => {
     await mountApp({ path: '/bids', restore: 'member' })
 
-    const item = pcMenuLink('회사 설정')
-    expect(item, '헤더에 「회사 설정」 글자 메뉴가 있어야 한다').toBeTruthy()
+    const item = pcMenuLink('우리 회사')
+    expect(item, '헤더에 「우리 회사」 글자 메뉴가 있어야 한다').toBeTruthy()
     expect(item.attributes('href')).toBe('/company')
     await item.trigger('click')
 
@@ -140,11 +142,15 @@ describe('FR-USER-03.11 AppHeader 「회사 프로필」 → 「회사 설정」
     expect(logout).not.toHaveBeenCalled()
   })
 
-  it('[5] 로그인 360: 서랍 소제목 「회사 설정」 아래 「회사 프로필」이 먼저이고, 누르면 /company로 가며 서랍이 닫힌다', async () => {
+  it('[5] 로그인 360: 서랍 소제목 「우리 회사」 아래 「회사 프로필」이 먼저이고, 누르면 /company로 가며 서랍이 닫힌다', async () => {
     await mountApp({ path: '/bids', width: 360, restore: 'member' })
 
     await openDrawer()
-    expect(itemsUnder(drawerOutline(drawer()), '회사 설정')).toEqual(['회사 프로필', '맞춤 조건'])
+    expect(itemsUnder(drawerOutline(drawer()), '우리 회사')).toEqual([
+      '회사 프로필',
+      '맞춤 조건',
+      '관심 기업',
+    ])
     expect(isDrawerOpen()).toBe(true)
     await drawerItem('회사 프로필').trigger('click')
     await flushPromises()
@@ -154,27 +160,31 @@ describe('FR-USER-03.11 AppHeader 「회사 프로필」 → 「회사 설정」
     expect(logout).not.toHaveBeenCalled()
   })
 
-  it('[6] 비로그인 PC: 헤더에 「회사 설정」·「회사 프로필」이 없다', async () => {
+  it('[6] 비로그인 PC: 「우리 회사」가 보이고, 누르면 로그인 화면으로 가며 돌아올 주소가 /company다', async () => {
     await mountApp({ restore: 'guest' })
 
     expect(header().text()).not.toContain('회사 설정')
-    expect(header().text()).not.toContain('회사 프로필')
-    expect(header().find('a[href="/company"]').exists()).toBe(false)
+    const item = pcMenuLink('우리 회사')
+    expect(item.attributes('href')).toBe('/company')
+    await item.trigger('click')
+
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/login'))
+    expect(router.currentRoute.value.query.redirect).toBe('/company')
   })
 
-  it('[6] 비로그인 360: 서랍에 「회사 설정」·「회사 프로필」이 없다', async () => {
+  it('[6] 비로그인 360: 서랍 「우리 회사」 아래 「회사 프로필」이 있고 「내 계정」은 없다', async () => {
     await mountApp({ width: 360, restore: 'guest' })
 
     await openDrawer()
 
     expect(drawer().text()).not.toContain('회사 설정')
-    expect(drawer().text()).not.toContain('회사 프로필')
-    expect(drawer().find('a[href="/company"]').exists()).toBe(false)
+    expect(itemsUnder(drawerOutline(drawer()), '우리 회사')).toContain('회사 프로필')
+    expect(drawer().text()).not.toContain('내 계정')
   })
 
-  it('[7] 구성원(MEMBER)으로 로그인해도 PC 글자 메뉴에 「회사 설정」이 있다', async () => {
+  it('[7] 구성원(MEMBER)으로 로그인해도 PC 글자 메뉴에 「우리 회사」가 있다', async () => {
     await mountApp({ restore: 'member', role: 'MEMBER' })
 
-    expect(pcMenuLink('회사 설정')).toBeTruthy()
+    expect(pcMenuLink('우리 회사')).toBeTruthy()
   })
 })

@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 
 import DdayChip from '@/components/DdayChip.vue'
+import UiHeart from '@/components/ui/UiHeart.vue'
 import { formatDeadline } from '@/utils/dateText'
 import { formatPrice } from '@/utils/moneyText'
 
@@ -19,6 +20,10 @@ const props = defineProps({
   watchMessage: { type: String, default: null },
   // 맞춤 점수 (관심 키워드·분류 일치 수). 안 주면 칩이 없다.
   score: { type: Number, default: null },
+  // FR-BID-05 변경 내역이 있는 공고. 공고명 옆 「변경됨」 배지를 누르면 상세의 변경 내역 구역으로 간다.
+  changed: { type: Boolean, default: false },
+  // 꾸밈 카드 (FR-BID-01.27 홈 마감 임박 양옆 카드): 모양은 같고 제목 요소 · 링크가 없다. 누르기 · 숨기기는 부모가 한다
+  decorative: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['toggle-watch'])
@@ -29,7 +34,7 @@ const price = computed(() => formatPrice(props.bid.estimatedPrice, props.bid.bud
 </script>
 
 <template>
-  <v-card variant="outlined" rounded="lg" class="bid-card pa-4">
+  <v-card variant="outlined" class="bid-card pa-4">
     <div class="d-flex align-center justify-space-between ga-2 mb-2">
       <div class="d-flex flex-wrap align-center ga-1">
         <DdayChip :close-at="bid.closeAt" :now="now" />
@@ -53,39 +58,49 @@ const price = computed(() => formatPrice(props.bid.estimatedPrice, props.bid.bud
 
       <div class="bid-card__watch d-flex align-center justify-end ga-2">
         <span
-          class="bid-card__watch-message text-caption text-error text-end"
+          class="bid-card__watch-message text-body-2 text-error text-end"
           data-testid="watch-message"
           aria-live="polite"
           >{{ watchMessage }}</span
         >
-        <v-btn
+        <UiHeart
           class="bid-card__heart"
-          :icon="isWatched ? 'mdi-heart' : 'mdi-heart-outline'"
-          :color="isWatched ? 'error' : undefined"
+          :watched="isWatched"
+          :busy="watchBusy"
           :aria-label="isWatched ? '찜 해제' : '찜하기'"
-          :aria-busy="watchBusy ? 'true' : undefined"
-          size="small"
-          variant="outlined"
-          density="comfortable"
           @click="emit('toggle-watch', bid.bidNoticeNo)"
         />
       </div>
     </div>
 
-    <h3 class="bid-card__title text-subtitle-1 font-weight-bold">
-      <router-link :to="`/bids/${bid.bidNoticeNo}`" class="bid-card__link">
-        {{ bid.title }}
+    <div class="d-flex align-start ga-2">
+      <p v-if="decorative" class="bid-card__title text-subtitle-1 font-weight-bold">
+        <span class="bid-card__link">{{ bid.title }}</span>
+      </p>
+      <h3 v-else class="bid-card__title text-subtitle-1 font-weight-bold">
+        <router-link :to="`/bids/${bid.bidNoticeNo}`" class="bid-card__link">
+          {{ bid.title }}
+        </router-link>
+      </h3>
+      <span v-if="changed && decorative" class="bid-card__changed">변경됨</span>
+      <router-link
+        v-else-if="changed"
+        :to="{ path: `/bids/${bid.bidNoticeNo}`, hash: '#bid-changes' }"
+        class="bid-card__changed"
+        aria-label="변경됨, 변경 내역 보기"
+      >
+        변경됨
       </router-link>
-    </h3>
+    </div>
 
-    <p v-if="bid.demandAgencyName" class="bid-card__agency text-caption text-grey-darken-1 mt-1">
+    <p v-if="bid.demandAgencyName" class="bid-card__agency text-body-2 text-grey-darken-1 mt-1">
       {{ bid.demandAgencyName }}
     </p>
 
     <v-divider class="my-3" />
 
-    <p class="bid-card__text text-body-2">{{ price }}</p>
-    <p class="bid-card__text text-body-2 font-weight-bold mt-1">{{ deadline }}</p>
+    <p class="bid-card__text ui-num text-body-2">{{ price }}</p>
+    <p class="bid-card__text ui-num text-body-2 font-weight-bold mt-1">{{ deadline }}</p>
   </v-card>
 </template>
 
@@ -93,6 +108,12 @@ const price = computed(() => formatPrice(props.bid.estimatedPrice, props.bid.bud
 .bid-card {
   position: relative;
   min-width: 0;
+}
+
+/* FR-BID-01.20 A1: 칩 글자도 14px 아래로 내려가지 않는다 (Vuetify x-small 칩은 10px). 칩 높이는 글자에 맞춰 24px */
+.bid-card :deep(.v-chip) {
+  height: 24px;
+  font-size: var(--fs-chip);
 }
 
 .bid-card__title {
@@ -125,8 +146,25 @@ const price = computed(() => formatPrice(props.bid.estimatedPrice, props.bid.bud
 .bid-card__link:focus-visible::after {
   outline: 2px solid rgb(var(--v-theme-primary));
   outline-offset: -2px;
-  /* inherit은 링크(<a>)를 따라 각지므로 카드 rounded="lg"와 같은 값으로 둔다 */
-  border-radius: 8px;
+  /* inherit은 링크(<a>)를 따라 각지므로 카드 모서리(6)와 같은 값으로 둔다 */
+  border-radius: var(--radius-md);
+}
+
+/* 「변경됨」: 카드 전체 링크 위에 둔다 (하트처럼) */
+.bid-card__changed {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  margin-top: 3px;
+  padding: 1px 6px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
 }
 
 .bid-card__heart {

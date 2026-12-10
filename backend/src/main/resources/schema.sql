@@ -11,6 +11,9 @@ CREATE TABLE IF NOT EXISTS company (
     business_no      VARCHAR(20)  NULL COMMENT '사업자번호 (선택)',
     region           VARCHAR(30)  NULL COMMENT '소재 지역 시·도 또는 "시·도 시·군·구", 조달청 참가가능지역 표기 (D-68)',
     industry         VARCHAR(100) NULL COMMENT '업종 (표시용 글)',
+    scale            VARCHAR(10) NULL COMMENT '기업 규모 SMALL/SME/MIDDLE/LARGE (FR-BID-06.5)',
+    direct_production BOOLEAN NULL COMMENT '직접생산 확인 여부 (FR-BID-06.5)',
+    direct_production_items VARCHAR(200) NULL COMMENT '직접생산 품목 (글, FR-BID-06.5)',
     budget_min       BIGINT       NULL COMMENT '회사 조건: 예산 하한 (원)',
     budget_max       BIGINT       NULL COMMENT '회사 조건: 예산 상한 (원)',
     negotiation_only BOOLEAN      NOT NULL DEFAULT FALSE COMMENT '회사 조건: 협상계약만 보기',
@@ -146,7 +149,8 @@ CREATE TABLE IF NOT EXISTS bid_notice (
     CONSTRAINT fk_bid_notice_bid FOREIGN KEY (bid_no) REFERENCES bid (bid_no),
     CONSTRAINT ck_bid_notice_status CHECK (status IN ('ACTIVE', 'CANCELED')),
     KEY idx_bid_notice_close_at (close_at),
-    KEY idx_bid_notice_noticed_at (noticed_at)
+    KEY idx_bid_notice_noticed_at (noticed_at),
+    KEY idx_bid_notice_demand_agency_code (demand_agency_code)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
 -- 1차 공고 상세는 이 테이블을 쓰지 않는다. 첨부는 최신 차수 raw_json의 ntceSpecDocUrlN·ntceSpecFileNmN에서 읽는다 (D-54, FR-BID-03.5).
@@ -241,15 +245,18 @@ CREATE TABLE IF NOT EXISTS plan_checklist_item (
 CREATE TABLE IF NOT EXISTS post (
     id         BIGINT       NOT NULL AUTO_INCREMENT,
     member_id  BIGINT       NOT NULL,
-    category   VARCHAR(20)  NOT NULL COMMENT 'FREE 자유 / QUESTION 질문 / BID_TALK 공고 이야기',
+    category   VARCHAR(20)  NOT NULL COMMENT 'QUESTION 질문 / INFO 정보 공유 / BID_REVIEW 입찰 후기 / FREE 자유',
     title      VARCHAR(100) NOT NULL,
     content    TEXT         NOT NULL,
+    bid_no     VARCHAR(20)  NULL COMMENT '붙인 공고번호 (FR-BOARD-03.1)',
     created_at DATETIME     NOT NULL,
     updated_at DATETIME     NOT NULL,
     PRIMARY KEY (id),
     CONSTRAINT fk_post_member FOREIGN KEY (member_id) REFERENCES member (id),
-    CONSTRAINT ck_post_category CHECK (category IN ('FREE', 'QUESTION', 'BID_TALK')),
-    KEY idx_post_created_at (created_at, id)
+    CONSTRAINT fk_post_bid FOREIGN KEY (bid_no) REFERENCES bid (bid_no),
+    CONSTRAINT ck_post_category CHECK (category IN ('QUESTION', 'INFO', 'BID_REVIEW', 'FREE')),
+    KEY idx_post_created_at (created_at, id),
+    KEY idx_post_bid (bid_no, created_at, id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
 -- 댓글과 답글(1단계, FR-BOARD-04). parent_id가 NULL이면 최상위. 지우면 행을 남기고 deleted_at을 적는다.
@@ -272,12 +279,25 @@ CREATE TABLE IF NOT EXISTS comment (
     KEY idx_comment_parent (parent_id, created_at, id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
+-- 회사 팔로우 (FR-FOLLOW-01). 회원→회사. 회원이 탈퇴해도 행을 지우지 않는다 (팔로워 수는 ACTIVE 회원만 센다).
+CREATE TABLE IF NOT EXISTS follow (
+    id         BIGINT   NOT NULL AUTO_INCREMENT,
+    member_id  BIGINT   NOT NULL,
+    company_id BIGINT   NOT NULL,
+    created_at DATETIME NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT uk_follow_member_company UNIQUE (member_id, company_id),
+    CONSTRAINT fk_follow_member FOREIGN KEY (member_id) REFERENCES member (id),
+    CONSTRAINT fk_follow_company FOREIGN KEY (company_id) REFERENCES company (id),
+    KEY idx_follow_company (company_id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
 -- ───────── 운영: 수집 이력 (FR-DATA-05) ─────────
 
 -- 다음 수집 구간은 같은 job_type의 마지막 SUCCESS range_end에서 시작한다 (FR-DATA-01).
 CREATE TABLE IF NOT EXISTS collect_log (
     id             BIGINT        NOT NULL AUTO_INCREMENT,
-    job_type       VARCHAR(10)   NOT NULL COMMENT 'BID 용역 공고 / PRE_SPEC 사전규격',
+    job_type       VARCHAR(10)   NOT NULL COMMENT 'BID 용역 공고 / PRE_SPEC 사전규격 / BID_LIMIT 지역·면허 제한',
     range_start    DATETIME      NOT NULL,
     range_end      DATETIME      NOT NULL,
     status         VARCHAR(10)   NOT NULL COMMENT 'RUNNING / SUCCESS / FAILED',
@@ -290,8 +310,144 @@ CREATE TABLE IF NOT EXISTS collect_log (
     started_at     DATETIME      NOT NULL,
     finished_at    DATETIME      NULL COMMENT '소요 시간 = finished_at - started_at',
     PRIMARY KEY (id),
-    CONSTRAINT ck_collect_log_job_type CHECK (job_type IN ('BID', 'PRE_SPEC')),
+    CONSTRAINT ck_collect_log_job_type CHECK (job_type IN ('BID', 'PRE_SPEC', 'BID_LIMIT')),
     CONSTRAINT ck_collect_log_status CHECK (status IN ('RUNNING', 'SUCCESS', 'FAILED')),
     KEY idx_collect_log_job_status_end (job_type, status, range_end)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
+
+-- ───────── 공고 제한: 지역·면허 (FR-DATA-07.4) ─────────
+
+CREATE TABLE IF NOT EXISTS bid_region_limit (
+    id            BIGINT       NOT NULL AUTO_INCREMENT,
+    bid_no        VARCHAR(20)  NOT NULL,
+    bid_ord       VARCHAR(3)   NOT NULL,
+    limit_no      INT          NOT NULL,
+    region_name   VARCHAR(100) NULL,
+    registered_at DATETIME     NULL,
+    collected_at  DATETIME     NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_bid_region_limit (bid_no, bid_ord, limit_no)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+CREATE TABLE IF NOT EXISTS bid_license_limit (
+    id                   BIGINT       NOT NULL AUTO_INCREMENT,
+    bid_no               VARCHAR(20)  NOT NULL,
+    bid_ord              VARCHAR(3)   NOT NULL,
+    group_no             INT          NOT NULL,
+    limit_no             INT          NOT NULL,
+    license_code         VARCHAR(20)  NULL,
+    license_name         VARCHAR(300) NULL,
+    permitted_industries TEXT         NULL,
+    registered_at        DATETIME     NULL,
+    collected_at         DATETIME     NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_bid_license_limit (bid_no, bid_ord, group_no, limit_no)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+CREATE TABLE IF NOT EXISTS agency (
+    id         BIGINT       NOT NULL AUTO_INCREMENT,
+    code       VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '수요기관 코드(dminsttCd). 대소문자를 구분한다',
+    name       VARCHAR(100) NOT NULL,
+    created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    CONSTRAINT uk_agency_code UNIQUE (code)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+-- 기관 리뷰 (FR-REVIEW-02). 회원당 기관 1개. 시각 두 칸은 post처럼 DEFAULT·ON UPDATE 없이 서버가 주입한 시계(KST)로 넣는다.
+CREATE TABLE IF NOT EXISTS agency_review (
+    id                    BIGINT   NOT NULL AUTO_INCREMENT,
+    agency_id             BIGINT   NOT NULL,
+    member_id             BIGINT   NOT NULL,
+    rating_change         TINYINT  NOT NULL COMMENT '과업 변경 빈도 1~5',
+    rating_payment        TINYINT  NOT NULL COMMENT '대금 지급 1~5',
+    rating_communication  TINYINT  NOT NULL COMMENT '소통 1~5',
+    content               TEXT     NOT NULL,
+    created_at            DATETIME NOT NULL,
+    updated_at            DATETIME NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_agency_review_agency FOREIGN KEY (agency_id) REFERENCES agency (id),
+    CONSTRAINT fk_agency_review_member FOREIGN KEY (member_id) REFERENCES member (id),
+    CONSTRAINT ck_agency_review_change CHECK (rating_change BETWEEN 1 AND 5),
+    CONSTRAINT ck_agency_review_payment CHECK (rating_payment BETWEEN 1 AND 5),
+    CONSTRAINT ck_agency_review_communication CHECK (rating_communication BETWEEN 1 AND 5),
+    CONSTRAINT uk_agency_review_member_agency UNIQUE (member_id, agency_id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+-- AI 질문 (FR-AI-01.7). 접수 때 PENDING으로 넣고, 답 만들기는 다른 세부가 상태를 바꾼다. 회원 삭제 때 같이 지운다.
+CREATE TABLE IF NOT EXISTS ai_question (
+    id           BIGINT       NOT NULL AUTO_INCREMENT,
+    member_id    BIGINT       NOT NULL,
+    target_type  VARCHAR(10)  NOT NULL COMMENT 'BID 공고 / PRE_SPEC 사전규격',
+    target_no    VARCHAR(40)  NOT NULL COMMENT '대상 번호 (공고 bid_no 또는 사전규격 pre_spec_no)',
+    task         VARCHAR(20)  NOT NULL DEFAULT 'CHAT' COMMENT 'CHAT 질문 / CHECKLIST 준비할 것 만들기 (FR-PRESPEC-02.4) / QUALIFICATION 자격 설명 (FR-BID-06.7)',
+    question     VARCHAR(1000) NOT NULL COMMENT '코드포인트 500자는 서비스가 검사. H2가 UTF-16으로 세서 여유',
+    status       VARCHAR(10)  NOT NULL COMMENT 'PENDING 접수 / RUNNING 처리 중 / DONE 완료 / FAILED 실패',
+    answer_json  MEDIUMTEXT   NULL COMMENT '완료한 답 (JSON)',
+    error_code   VARCHAR(30)  NULL COMMENT '실패 이유 코드',
+    canceled     BOOLEAN      NULL COMMENT '답한 시점에 공고가 취소공고였는지. 사전규격은 NULL (정한 것 21)',
+    collected_at DATETIME     NULL COMMENT '답에 쓴 자료의 기준 시각',
+    created_at   DATETIME     NOT NULL COMMENT '접수 시각 (KST)',
+    started_at   DATETIME     NULL COMMENT '처리 시작 시각',
+    finished_at  DATETIME     NULL COMMENT '처리 끝 시각',
+    PRIMARY KEY (id),
+    CONSTRAINT fk_ai_question_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE,
+    CONSTRAINT ck_ai_question_type CHECK (target_type IN ('BID', 'PRE_SPEC')),
+    CONSTRAINT ck_ai_question_task CHECK (task IN ('CHAT', 'CHECKLIST', 'QUALIFICATION')),
+    CONSTRAINT ck_ai_question_status CHECK (status IN ('PENDING', 'RUNNING', 'DONE', 'FAILED')),
+    INDEX idx_ai_question_member_status (member_id, status),
+    INDEX idx_ai_question_status_created (status, created_at)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+-- 알림 (FR-NOTI-01.1). 같은 (회원, 종류, 대상)은 한 번만 저장한다. 회원 삭제 때 같이 지운다.
+CREATE TABLE IF NOT EXISTS notification (
+    id         BIGINT      NOT NULL AUTO_INCREMENT,
+    member_id  BIGINT      NOT NULL,
+    type       VARCHAR(30) NOT NULL COMMENT '알림 종류 (PRE_SPEC_BID_OPENED·WATCH_DEADLINE·WATCH_CHANGED·WATCH_CANCELED·COMMENT_NEW·MATCH_NEW)',
+    target_key VARCHAR(60) NOT NULL COMMENT '중복 방지용 대상 키',
+    link_id    VARCHAR(40) NOT NULL COMMENT '눌렀을 때 이동할 대상 번호',
+    read_at    DATETIME    NULL COMMENT '읽은 시각 (KST). 안 읽었으면 NULL',
+    created_at DATETIME    NOT NULL COMMENT '만든 시각 (KST)',
+    PRIMARY KEY (id),
+    CONSTRAINT fk_notification_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE,
+    CONSTRAINT ck_notification_type CHECK (type IN ('PRE_SPEC_BID_OPENED', 'WATCH_DEADLINE', 'WATCH_CHANGED', 'WATCH_CANCELED', 'COMMENT_NEW', 'MATCH_NEW')),
+    CONSTRAINT uk_notification_member_type_target UNIQUE (member_id, type, target_key),
+    KEY idx_notification_member_created (member_id, created_at, id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+-- 회원이 끈 알림 종류 (FR-NOTI-04.1). 행이 있으면 그 종류는 끈 것이다. 회원 삭제 때 같이 지운다.
+CREATE TABLE IF NOT EXISTS notification_mute (
+    member_id  BIGINT      NOT NULL,
+    type       VARCHAR(30) NOT NULL COMMENT '끈 알림 종류 (notification.type과 같은 6종)',
+    created_at DATETIME    NOT NULL COMMENT '끈 시각 (KST)',
+    PRIMARY KEY (member_id, type),
+    CONSTRAINT fk_notification_mute_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE,
+    CONSTRAINT ck_notification_mute_type CHECK (type IN ('PRE_SPEC_BID_OPENED', 'WATCH_DEADLINE', 'WATCH_CHANGED', 'WATCH_CANCELED', 'COMMENT_NEW', 'MATCH_NEW'))
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+-- 사전규격 체크리스트 저장본 (FR-PRESPEC-02.3). 한 사전규격에 한 행. 번호 칸은 pre_spec과 달리 utf8mb4_bin으로 대소문자를 구분한다 (콜레이션이 달라 pre_spec에 FK를 걸지 않는다).
+-- FK를 두지 않는다: 만들기(02.5)는 사전규격이 있는 걸 확인한 뒤에만 저장한다.
+CREATE TABLE IF NOT EXISTS pre_spec_checklist (
+    pre_spec_no VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '사전규격번호. 대소문자를 구분한다',
+    result_json JSON     NOT NULL COMMENT '체크리스트 결과(sections·citations·notice)',
+    made_at     DATETIME NOT NULL COMMENT '만든 시각(KST)',
+    PRIMARY KEY (pre_spec_no)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '사전규격 체크리스트 저장본';
+
+-- 공고 3줄 요약 저장본 (FR-AI-02.3). 한 (공고번호, 차수)에 한 행. FK를 두지 않는다(만들기는 공고가 있는 걸 확인한 뒤에만 저장).
+CREATE TABLE IF NOT EXISTS bid_summary (
+    bid_no     VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '공고번호. 대소문자를 구분한다',
+    bid_ord    VARCHAR(3) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '공고차수',
+    lines_json TEXT     NOT NULL COMMENT '3줄 요약(문자열 배열 JSON)',
+    made_at    DATETIME NOT NULL COMMENT '만든 시각(KST)',
+    PRIMARY KEY (bid_no, bid_ord)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '공고 3줄 요약 저장본';
+
+-- 공고 변경 해설 저장본 (FR-AI-06.3). 한 (공고번호, 차수)에 한 행. FK를 두지 않는다(만들기는 변경 행이 있는 걸 확인한 뒤에만 저장).
+CREATE TABLE IF NOT EXISTS bid_change_note (
+    bid_no    VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '공고번호. 대소문자를 구분한다',
+    bid_ord   VARCHAR(3) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '공고차수',
+    note_text TEXT     NOT NULL COMMENT '변경 해설 글',
+    made_at   DATETIME NOT NULL COMMENT '만든 시각(KST)',
+    PRIMARY KEY (bid_no, bid_ord)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '공고 변경 해설 저장본';

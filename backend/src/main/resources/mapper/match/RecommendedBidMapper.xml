@@ -62,6 +62,14 @@
     <include refid="baseWhere"/>
   </select>
 
+  <select id="countClosingBefore" resultType="long">
+    <!-- FR-BID-01.23: 목록과 같은 거르기 + 다음 월요일 00:00 미만 -->
+    SELECT COUNT(*)
+    FROM bid_notice bn
+    <include refid="baseWhere"/>
+      AND bn.close_at IS NOT NULL AND bn.close_at &lt; #{weekEnd}
+  </select>
+
   <select id="find" resultType="com.ssafy.bidalarm.match.domain.ScoredBidNotice">
     SELECT bn.id, bn.bid_no, bn.bid_ord, bn.status, bn.notice_kind, bn.is_renotice, bn.prev_bid_no,
       bn.title, bn.demand_agency_code, bn.demand_agency_name, bn.notice_agency_code,
@@ -77,7 +85,23 @@
         CASE WHEN <include refid="categoryMatch"/> THEN 1 ELSE 0 END +
       </if>
       0
-      ) AS score
+      ) AS score,
+      <choose>
+        <when test="includeWords != null and !includeWords.isEmpty()">
+          CONCAT('',
+          <foreach collection="includeWords" item="words" separator=", ">
+            CASE WHEN (<include refid="keywordMatch"/>) THEN '1' ELSE '0' END
+          </foreach>
+          )
+        </when>
+        <otherwise>''</otherwise>
+      </choose> AS match_flags,
+      <choose>
+        <when test="categories != null and !categories.isEmpty()">
+          CASE WHEN <include refid="categoryMatch"/> THEN bn.category_mid_name ELSE NULL END
+        </when>
+        <otherwise>NULL</otherwise>
+      </choose> AS matched_category
     FROM bid_notice bn
     LEFT JOIN bid_notice f ON f.bid_no = bn.bid_no AND f.bid_ord = '000'
     <include refid="baseWhere"/>

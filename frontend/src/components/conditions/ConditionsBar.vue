@@ -8,6 +8,7 @@ import { getCategories } from '@/api/categories'
 import ConditionBadges from '@/components/conditions/ConditionBadges.vue'
 import ConditionsForm from '@/components/conditions/ConditionsForm.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
+import UiButton from '@/components/ui/UiButton.vue'
 import { useAuthStore } from '@/stores/auth'
 import { toCategoryItems } from '@/utils/categoryItems'
 import { isEmptyConditions } from '@/utils/recommendedQuery'
@@ -29,6 +30,9 @@ const props = defineProps({
   },
   // 흐리게 보일 배지 종류 (ConditionBadges에 그대로 넘긴다)
   dimmedKinds: { type: Array, default: () => [] },
+  // 입찰 현황: 흰 카드 한 줄 — 제목 다음 조건마다 「이름(작은 회색) + 배지들」 묶음, 묶음 사이 세로선, 넘치면 다음 줄,
+  // 「조건 바꾸기」는 오른쪽 끝 (디자이너 검수 2차 FR-MYPAGE-01.15. 01.12의 미색 상자 · 세로 표를 바꿈)
+  boxed: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['retry', 'saved'])
@@ -119,7 +123,11 @@ function onSaved(payload) {
 </script>
 
 <template>
-  <div class="conditions-bar" data-testid="conditions-bar">
+  <div
+    class="conditions-bar"
+    :class="{ 'conditions-bar--boxed': boxed }"
+    data-testid="conditions-bar"
+  >
     <!-- PC: [제목][배지 …][버튼 오른쪽] 한 줄. md 미만: [제목 … 버튼] 한 줄 + 아래 배지 (CSS order) -->
     <div class="conditions-bar__head d-flex flex-wrap align-center ga-2">
       <h2
@@ -130,7 +138,7 @@ function onSaved(payload) {
       </h2>
       <div class="conditions-bar__content">
         <div v-if="status === 'loading'" role="status">
-          <span class="d-sr-only">맞춤 조건을 불러오는 중이에요</span>
+          <span class="d-sr-only">맞춤 조건을 불러오는 중입니다</span>
           <div class="d-flex ga-2" aria-hidden="true">
             <v-skeleton-loader
               v-for="n in 3"
@@ -143,22 +151,29 @@ function onSaved(payload) {
         </div>
         <RetryNotice
           v-else-if="status === 'error'"
-          message="맞춤 조건을 불러오지 못했어요"
+          message="맞춤 조건을 불러오지 못했습니다"
           :retrying="retrying"
           @retry="emit('retry')"
         />
         <template v-else-if="showing">
-          <span v-if="empty" class="text-body-2 text-medium-emphasis">아직 맞춤 조건이 없어요</span>
-          <ConditionBadges v-else :conditions="conditions" :dimmed-kinds="dimmedKinds" />
+          <span v-if="empty" class="text-body-2 text-medium-emphasis"
+            >아직 맞춤 조건이 없습니다</span
+          >
+          <ConditionBadges
+            v-else
+            :conditions="conditions"
+            :dimmed-kinds="dimmedKinds"
+            :rows="boxed"
+          />
         </template>
       </div>
       <div v-if="showing" class="conditions-bar__action">
-        <v-btn
+        <UiButton
           v-if="isOwner"
           ref="toggleButton"
           data-testid="conditions-toggle"
-          variant="outlined"
-          size="small"
+          variant="line"
+          small
           :append-icon="open ? 'mdi-chevron-up' : 'mdi-chevron-down'"
           :aria-expanded="open ? 'true' : 'false'"
           :aria-controls="boxId"
@@ -167,14 +182,14 @@ function onSaved(payload) {
           @click="toggle"
         >
           {{ empty ? '조건 정하기' : '조건 바꾸기' }}
-        </v-btn>
-        <span v-else class="text-body-2 text-medium-emphasis">조건은 대표만 바꿀 수 있어요</span>
+        </UiButton>
+        <span v-else class="text-body-2 text-medium-emphasis">조건은 대표만 바꿀 수 있습니다</span>
       </div>
     </div>
 
     <!-- 저장 안내: 자리를 먼저 두어야 읽기 프로그램이 바뀐 글자를 알린다 -->
     <div role="status" class="text-body-2 mt-2">
-      <span v-if="saved" data-testid="conditions-saved">조건을 저장했어요</span>
+      <span v-if="saved" data-testid="conditions-saved">조건을 저장했습니다</span>
     </div>
 
     <!-- 박스는 열 때마다 새로 그린다: 폼이 그때의 조건으로 시작하고 고치던 입력은 남지 않는다 -->
@@ -199,7 +214,7 @@ function onSaved(payload) {
         />
       </div>
       <p class="text-caption text-medium-emphasis mb-4">
-        저장하면 아래 목록이 바로 바뀌어요. 회사 조건은 대표만 바꿀 수 있어요.
+        저장하면 아래 목록이 바로 바뀝니다. 회사 조건은 대표만 바꿀 수 있습니다
       </p>
       <ConditionsForm
         ref="form"
@@ -234,11 +249,20 @@ function onSaved(payload) {
 .conditions-bar__toggle--saving {
   opacity: 0.5;
 }
-/* 박스: 검은 1px 한 겹, 둥근 모서리. 가로는 부모 폭 전체 */
+/* 박스: 옅은 선 한 겹, 모서리 6 (진한 선 상자는 쓰지 않는다, FR-MYPAGE-01.11). 가로는 부모 폭 전체 */
 .conditions-bar__box {
   width: 100%;
-  border: 1px solid rgb(var(--v-theme-on-surface));
-  border-radius: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+/* 입찰 현황 카드: 흰 바탕 · 카드 그림자. 배치는 맞춤 공고 줄과 같다(960 이상 [제목][묶음 …][버튼] 한 줄, 미만은 [제목 … 버튼] + 아래 묶음) */
+.conditions-bar--boxed .conditions-bar__head {
+  column-gap: 20px !important;
+  padding: 14px 20px;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-md);
+  background: var(--white);
+  box-shadow: var(--shadow-card);
 }
 @media (min-width: 960px) {
   .conditions-bar__title {

@@ -1,10 +1,11 @@
-// 헤더 테스트들이 같이 쓰는 도우미 (FR-MYPAGE-01.5). 헤더는 로그인하면 글자 메뉴 3개와 서랍 항목 7개, 그리고 「커뮤니티」(/posts, FR-BOARD-01.5)의 주소로 링크를 그리므로,
+// 헤더 테스트들이 같이 쓰는 도우미 (FR-MYPAGE-01.5 → 01.6). 헤더는 글자 메뉴 4개와 서랍 네 묶음 · 계정 메뉴(알림 · 내 정보)의 주소로 링크를 그리므로,
 // 가짜 라우터에도 그 주소가 모두 있어야 한다. 화면은 속이 빈 페이지다. 로그인이 필요한 주소는 앱과 같이 requiresAuth를 단다.
 export function headerRoutes(page = { render: () => null }) {
   const auth = { meta: { requiresAuth: true } }
   return [
     { path: '/', component: page },
     { path: '/bids', component: page },
+    { path: '/bids/:bidNo', component: page },
     { path: '/login', component: page },
     { path: '/signup', component: page },
     { path: '/recommended', component: page, ...auth },
@@ -12,9 +13,14 @@ export function headerRoutes(page = { render: () => null }) {
     { path: '/me', component: page, ...auth },
     { path: '/me/watches', component: page, ...auth },
     { path: '/me/account', component: page, ...auth },
+    { path: '/me/notifications', component: page, ...auth },
+    { path: '/me/notifications/settings', component: page, ...auth },
+    { path: '/me/follows', component: page, ...auth },
     { path: '/plans', component: page, ...auth },
     { path: '/company', component: page, ...auth },
     { path: '/company/conditions', component: page, ...auth },
+    // 관리자 계정 메뉴 「수집 이력」 (FR-ADMIN-01.4)
+    { path: '/admin/collect-logs', component: page, ...auth },
     // 강조 판정 경계 확인용 (앞부분만 같은 주소는 묶음이 아니다)
     { path: '/plans/:id', component: page, ...auth },
     { path: '/companyX', component: page },

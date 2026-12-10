@@ -1,3 +1,5 @@
+// FR-MYPAGE-01.10 (디자인 시안 v2): 입찰 관리(찜 · 보드 · 요약) 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
+// FR-MYPAGE-01.8(12/08): 확정 시안 C2 · C3에 맞춰 문구만 고쳤다 (「입찰 과정 보드」→「입찰 진행 보드」, 「마감 가까운 순 · N건」→「찜한 공고 N건」, 「~어요」→하십시오체). 동작 기대값은 그대로.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { h } from 'vue'
@@ -21,9 +23,9 @@ vi.mock('@/api/watches', () => ({
 }))
 
 const COLLECTED_AT = '2026-12-03T10:00:00+09:00'
-const CONFIRM_MESSAGE = '찜을 해제하면 메모와 준비 체크리스트도 함께 지워져요'
-const UNWATCH_FAILED = '찜을 해제하지 못했어요'
-const WATCH_GONE = '찜이 해제된 공고예요'
+const CONFIRM_MESSAGE = '찜을 해제하면 메모와 준비 체크리스트도 함께 지워집니다'
+const UNWATCH_FAILED = '찜을 해제하지 못했습니다'
+const WATCH_GONE = '찜이 해제된 공고입니다'
 
 const bidNo = (n) => `R26BK${String(n).padStart(8, '0')}`
 
@@ -52,6 +54,7 @@ function watchItem(n, overrides = {}) {
     closeAt,
     closed: false,
     canceled: false,
+    fromPreSpec: false,
     ...overrides,
   }
 }
@@ -79,6 +82,7 @@ function preSpecItem(n, overrides = {}) {
     closeAt,
     closed: false,
     canceled: false,
+    fromPreSpec: false,
     ...overrides,
   }
 }
@@ -216,6 +220,7 @@ async function saveMemoIn(index, text) {
   await flushPromises()
 }
 
+// FR-BID-02.25: 목록 한 쪽 8개로 고정해 요청에 size=8이 붙는다 (12/09 예진 지시 13-2)
 describe('WatchListView 카드 동작 (FR-WATCH-03.8)', () => {
   describe('확인 창', () => {
     it('[1] 「♥ 찜 해제」를 누르면 확인 문구가 있는 창이 뜬다', async () => {
@@ -293,8 +298,8 @@ describe('WatchListView 카드 동작 (FR-WATCH-03.8)', () => {
 
       await vi.waitFor(() => expect(getWatches).toHaveBeenCalledTimes(2))
       expect(calls()).toEqual([
-        { page: 2, sort: 'closeAt' },
-        { page: 2, sort: 'closeAt' },
+        { page: 2, size: 8, sort: 'closeAt' },
+        { page: 2, size: 8, sort: 'closeAt' },
       ])
     })
 
@@ -309,7 +314,7 @@ describe('WatchListView 카드 동작 (FR-WATCH-03.8)', () => {
       await answer(1, body({ items: [watchItem(1), watchItem(3)], totalCount: 2 }))
 
       expect(cardTitles()).toEqual(['찜한 공고 1', '찜한 공고 3'])
-      expect(wrapper.text()).toContain('마감 가까운 순 · 2건')
+      expect(wrapper.find('[data-testid="watch-count"]').text()).toBe('2건')
     })
 
     it('[4] 사전규격 카드에서 「해제」를 누르면 unwatchPreSpec(사전규격번호)를 한 번 부른다', async () => {
@@ -337,8 +342,8 @@ describe('WatchListView 카드 동작 (FR-WATCH-03.8)', () => {
 
       await vi.waitFor(() => expect(getWatches).toHaveBeenCalledTimes(2))
       expect(calls()).toEqual([
-        { page: 1, sort: 'closeAt' },
-        { page: 1, sort: 'closeAt' },
+        { page: 1, size: 8, sort: 'closeAt' },
+        { page: 1, size: 8, sort: 'closeAt' },
       ])
     })
   })
@@ -368,9 +373,9 @@ describe('WatchListView 카드 동작 (FR-WATCH-03.8)', () => {
       await answer(1, body({ items: [], page: 2, totalCount: 20 }))
 
       expect(calls()).toEqual([
-        { page: 2, sort: 'closeAt' },
-        { page: 2, sort: 'closeAt' },
-        { page: 1, sort: 'closeAt' },
+        { page: 2, size: 8, sort: 'closeAt' },
+        { page: 2, size: 8, sort: 'closeAt' },
+        { page: 1, size: 8, sort: 'closeAt' },
       ])
     })
 
@@ -452,7 +457,7 @@ describe('WatchListView 카드 동작 (FR-WATCH-03.8)', () => {
   })
 
   describe('해제 실패', () => {
-    it('[7] 해제 요청이 실패하면 그 카드에 「찜을 해제하지 못했어요」가 보인다', async () => {
+    it('[7] 해제 요청이 실패하면 그 카드에 「찜을 해제하지 못했습니다」가 보인다', async () => {
       vi.mocked(unwatchBid).mockRejectedValue(apiError('INTERNAL_ERROR', 500))
       await mountAt('/watches')
       await answer(0)
@@ -515,12 +520,12 @@ describe('WatchListView 카드 동작 (FR-WATCH-03.8)', () => {
 
       await vi.waitFor(() => expect(getWatches).toHaveBeenCalledTimes(2))
       expect(calls()).toEqual([
-        { page: 1, sort: 'closeAt' },
-        { page: 1, sort: 'closeAt' },
+        { page: 1, size: 8, sort: 'closeAt' },
+        { page: 1, size: 8, sort: 'closeAt' },
       ])
     })
 
-    it('[9] 다시 불러와 카드가 사라진 뒤에도 목록 위에 「찜이 해제된 공고예요」가 남는다', async () => {
+    it('[9] 다시 불러와 카드가 사라진 뒤에도 목록 위에 「찜이 해제된 공고입니다」가 남는다', async () => {
       vi.mocked(saveBidMemo).mockRejectedValue(apiError('WATCH_NOT_FOUND', 404))
       await mountAt('/watches')
       await answer(0)

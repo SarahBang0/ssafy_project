@@ -1,10 +1,11 @@
 <script setup>
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 
-import BidCard from '@/components/BidCard.vue'
+import BidRow from '@/components/BidRow.vue'
 import BidCardSkeleton from '@/components/BidCardSkeleton.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
+import { useChangedBids } from '@/composables/useChangedBids'
 import { useWatchToggle } from '@/composables/useWatchToggle'
 import { watchFailureMessage } from '@/utils/watchMessage'
 
@@ -31,6 +32,9 @@ const props = defineProps({
 const emit = defineEmits(['retry', 'reset-filter', 'first-page'])
 
 const SKELETON_COUNT = 4 // 와이어프레임 02 한 화면 카드 수
+
+// FR-BID-05 「변경됨」 배지
+const changedBids = useChangedBids(() => props.items)
 
 // 자료가 없는 ready는 로딩처럼 보인다 (홈 HomeSections와 같다).
 const view = computed(() => {
@@ -78,7 +82,7 @@ watch(
     <!-- 로딩: 읽기 프로그램에는 한 번만 알리고, 스켈레톤은 감춘다 -->
     <template v-if="view === 'loading'">
       <div role="status">
-        <span class="d-sr-only">공고를 불러오는 중이에요</span>
+        <span class="d-sr-only">공고를 불러오는 중입니다</span>
       </div>
       <v-row aria-hidden="true">
         <v-col v-for="n in SKELETON_COUNT" :key="n" cols="12">
@@ -89,27 +93,29 @@ watch(
 
     <RetryNotice v-else-if="view === 'error'" :retrying="retrying" @retry="emit('retry')" />
 
-    <v-row v-else-if="view === 'cards'">
-      <v-col v-for="bid in items" :key="bid.bidNoticeNo" cols="12">
-        <BidCard
+    <!-- 굵은 윗선 + 줄 목록 (확정 시안 B1, FR-BID-02.22) -->
+    <div v-else-if="view === 'cards'" class="search-result-list__rows">
+      <div v-for="bid in items" :key="bid.bidNoticeNo">
+        <BidRow
           :bid="bid"
           :now="now"
+          :changed="changedBids.has(bid.bidNoticeNo)"
           :watched="watchToggle.isWatched(bid.bidNoticeNo, bid.watched)"
           :watch-busy="watchToggle.isPending(bid.bidNoticeNo)"
           :watch-message="failures[bid.bidNoticeNo] ?? null"
           @toggle-watch="onToggleWatch(bid)"
         />
-      </v-col>
-    </v-row>
+      </div>
+    </div>
 
     <!-- 쪽 초과: 자동으로 옮기지 않고 버튼을 눌러야 첫 쪽으로 간다 -->
     <div v-else-if="view === 'past-end'" class="text-center py-8">
-      <p class="text-body-1 mb-4">이 쪽에는 공고가 없어요</p>
+      <p class="text-body-1 mb-4">이 쪽에는 공고가 없습니다</p>
       <v-btn color="grey-darken-4" @click="emit('first-page')">첫 쪽으로</v-btn>
     </div>
 
     <div v-else class="text-center py-8">
-      <p class="text-body-1" :class="hasFilter ? 'mb-4' : undefined">조건에 맞는 공고가 없어요</p>
+      <p class="text-body-1" :class="hasFilter ? 'mb-4' : undefined">조건에 맞는 공고가 없습니다</p>
       <v-btn v-if="hasFilter" color="grey-darken-4" @click="emit('reset-filter')">
         필터 초기화
       </v-btn>
@@ -121,6 +127,14 @@ watch(
 
 <style scoped>
 .search-result-list {
+  /* 한 쪽 8줄 + 쪽 넘김이 1920×1080 한 화면에 들어가게 줄 높이 124 → 100 (FR-BID-02.25) */
+  --bid-row-min: 100px;
+  --bid-row-pad-y: 8px;
+
   min-width: 0;
+}
+
+.search-result-list__rows {
+  border-top: 2px solid var(--ink);
 }
 </style>

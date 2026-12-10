@@ -1,3 +1,4 @@
+// FR-BOARD-02.7 (디자인 시안 v2): 커뮤니티 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -23,11 +24,11 @@ describe('FR-BOARD-01.9 postForm', () => {
     expect(countChars('')).toBe(0)
   })
 
-  it('분류는 세 값만 통과하고, 여러 칸이 틀리면 칸별 오류를 모두 주되 첫 틀린 칸은 분류 → 제목 → 본문 순서다', () => {
-    for (const category of ['FREE', 'QUESTION', 'BID_TALK']) {
+  it('분류는 네 값(QUESTION·INFO·BID_REVIEW·FREE)만 통과하고 옛 값 BID_TALK은 틀리며, 여러 칸이 틀리면 칸별 오류를 모두 주되 첫 틀린 칸은 분류 → 제목 → 본문 순서다', () => {
+    for (const category of ['QUESTION', 'INFO', 'BID_REVIEW', 'FREE']) {
       expect(check({ category })).toEqual({})
     }
-    for (const category of [null, '', 'free', '자유', 'FREE ']) {
+    for (const category of [null, '', 'free', '자유', 'FREE ', 'BID_TALK']) {
       expect(check({ category }).category).toBe(CATEGORY_MESSAGE)
     }
 
@@ -85,16 +86,17 @@ describe('FR-BOARD-01.9 postForm', () => {
       message,
       ...extra,
     })
+    // 서버(PostInputValidator) 400 원문 그대로 보낸다. 화면 문구는 하십시오체라 서로 달라도 매칭돼야 한다 (FR-BOARD-02.7 리뷰)
     expect(fieldErrorFromServer(bad('카테고리를 골라 주세요'))).toEqual({
       field: 'category',
       text: CATEGORY_MESSAGE,
     })
-    expect(fieldErrorFromServer(bad(TITLE_LENGTH_MESSAGE)).field).toBe('title')
-    expect(fieldErrorFromServer(bad(TITLE_ONE_LINE_MESSAGE)).field).toBe('title')
-    expect(fieldErrorFromServer(bad(CONTENT_EMPTY_MESSAGE)).field).toBe('content')
-    expect(fieldErrorFromServer(bad(CONTENT_TOO_LONG_MESSAGE)).field).toBe('content')
+    expect(fieldErrorFromServer(bad('제목은 1~100자로 입력해 주세요')).field).toBe('title')
+    expect(fieldErrorFromServer(bad('제목은 한 줄로 입력해 주세요')).field).toBe('title')
+    expect(fieldErrorFromServer(bad('내용을 입력해 주세요')).field).toBe('content')
+    expect(fieldErrorFromServer(bad('내용은 2,000자까지 쓸 수 있어요')).field).toBe('content')
     expect(fieldErrorFromServer(bad('모르는 문구'))).toBeNull()
-    expect(fieldErrorFromServer(bad(TITLE_LENGTH_MESSAGE, { status: 500 }))).toBeNull()
+    expect(fieldErrorFromServer(bad('제목은 1~100자로 입력해 주세요', { status: 500 }))).toBeNull()
     expect(fieldErrorFromServer(null)).toBeNull()
   })
 })

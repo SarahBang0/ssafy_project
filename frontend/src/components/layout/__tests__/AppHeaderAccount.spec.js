@@ -7,6 +7,7 @@ import ApiError from '@/api/ApiError'
 import { logout, refresh } from '@/api/auth'
 import { requireAuth, waitForAuthRestore } from '@/router'
 import App from '@/App.vue'
+import { useNotificationStore } from '@/stores/notifications'
 import { drawerOutline, headerRoutes, itemsUnder } from './headerTestUtils'
 
 vi.mock('@/api/auth')
@@ -114,36 +115,38 @@ afterEach(async () => {
   await setWidth(originalWidth)
 })
 
-describe('FR-MYPAGE-01.1 AppHeader 「내 정보 수정」 메뉴', () => {
-  it('[6] 로그인 PC: 「내 정보 수정」을 누르면 /me/account로 가고 로그아웃은 부르지 않는다', async () => {
+// FR-MYPAGE-01.6 (D-94 1절): 계정 메뉴 이름이 「내 정보」 → 「내 정보」, 그 앞에 「알림」이 생겨 이름 · 순서 확인을 고침 (이동 · 로그아웃 안 부름 · 비로그인 · 복구 중 없음은 그대로)
+describe('FR-MYPAGE-01.1 AppHeader 「내 정보」 메뉴 (FR-MYPAGE-01.6)', () => {
+  it('[6] 로그인 PC: 「내 정보」을 누르면 /me/account로 가고 로그아웃은 부르지 않는다', async () => {
     await mountApp({ path: '/bids', restore: 'member' })
     await openUserMenu()
 
-    const item = activeMenuItems().find((el) => el.textContent.trim() === '내 정보 수정')
-    expect(item, '메뉴에 「내 정보 수정」 항목이 있어야 한다').toBeTruthy()
+    const item = activeMenuItems().find((el) => el.textContent.trim() === '내 정보')
+    expect(item, '메뉴에 「내 정보」 항목이 있어야 한다').toBeTruthy()
     item.click()
 
     await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/me/account'))
     expect(logout).not.toHaveBeenCalled()
   })
 
-  it('[6] 로그인 PC: 계정 메뉴에서 「내 정보 수정」은 첫 항목이고 「로그아웃」 바로 앞이다', async () => {
+  // FR-MYPAGE-01.11 (디자이너 검수 12/08): 계정 메뉴 · 서랍 「내 계정」에서 「알림」을 뺐다 (알림은 헤더 종이 맡는다). 목록 기대값을 고침
+  it('[6] 로그인 PC: 계정 메뉴에서 「내 정보」는 맨 앞, 「로그아웃」 바로 앞이다', async () => {
     await mountApp({ restore: 'member' })
 
     await openUserMenu()
 
     const titles = activeMenuTitles()
-    expect(titles.indexOf('내 정보 수정')).toBe(0)
-    expect(titles.indexOf('내 정보 수정')).toBe(titles.indexOf('로그아웃') - 1)
+    expect(titles.indexOf('내 정보')).toBe(0)
+    expect(titles.indexOf('내 정보')).toBe(titles.indexOf('로그아웃') - 1)
   })
 
-  it('[6] 로그인 360: 서랍 「내 계정」 아래 「내 정보 수정」이 「로그아웃」 바로 앞에 있고, 누르면 /me/account로 가며 서랍이 닫힌다', async () => {
+  it('[6] 로그인 360: 서랍 「내 계정」 아래 「내 정보」가 「로그아웃」 바로 앞에 있고, 누르면 /me/account로 가며 서랍이 닫힌다', async () => {
     await mountApp({ path: '/bids', width: 360, restore: 'member' })
 
     await openDrawer()
-    expect(itemsUnder(drawerOutline(drawer()), '내 계정')).toEqual(['내 정보 수정', '로그아웃'])
+    expect(itemsUnder(drawerOutline(drawer()), '내 계정')).toEqual(['내 정보', '로그아웃'])
     expect(isDrawerOpen()).toBe(true)
-    await drawerItem('내 정보 수정').trigger('click')
+    await drawerItem('내 정보').trigger('click')
     await flushPromises()
 
     await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/me/account'))
@@ -151,29 +154,51 @@ describe('FR-MYPAGE-01.1 AppHeader 「내 정보 수정」 메뉴', () => {
     expect(logout).not.toHaveBeenCalled()
   })
 
-  it('[6] 비로그인 PC: 헤더에 「내 정보 수정」이 없다', async () => {
+  it('[6] 비로그인 PC: 헤더에 「내 정보」이 없다', async () => {
     await mountApp({ restore: 'guest' })
 
-    expect(header().text()).not.toContain('내 정보 수정')
+    expect(header().text()).not.toContain('내 정보')
     expect(header().find('a[href="/me/account"]').exists()).toBe(false)
   })
 
-  it('[6] 비로그인 360: 서랍에 「내 정보 수정」이 없다', async () => {
+  it('[6] 비로그인 360: 서랍에 「내 정보」이 없다', async () => {
     await mountApp({ width: 360, restore: 'guest' })
 
     await openDrawer()
 
-    expect(drawer().text()).not.toContain('내 정보 수정')
+    expect(drawer().text()).not.toContain('내 정보')
     expect(drawer().find('a[href="/me/account"]').exists()).toBe(false)
   })
 
-  it('[6] 복구 중에는 PC 헤더와 360 서랍 모두 「내 정보 수정」이 없다', async () => {
+  it('[6] 복구 중에는 PC 헤더와 360 서랍 모두 「내 정보」이 없다', async () => {
     await mountApp({ restore: 'pending' })
-    expect(header().text()).not.toContain('내 정보 수정')
+    expect(header().text()).not.toContain('내 정보')
     wrapper.unmount()
 
     await mountApp({ width: 360, restore: 'pending' })
     await openDrawer()
-    expect(drawer().text()).not.toContain('내 정보 수정')
+    expect(drawer().text()).not.toContain('내 정보')
+  })
+})
+
+// FR-MYPAGE-01.6 [4] 계정 메뉴 「알림」 옆 안 읽은 수 (리뷰 확인 필요 반영)
+describe('FR-MYPAGE-01.6 계정 메뉴 「알림」 안 읽은 수', () => {
+  afterEach(async () => {
+    wrapper?.unmount()
+    await setWidth(originalWidth)
+  })
+
+  // FR-MYPAGE-01.11 (디자이너 검수 12/08): 계정 메뉴 · 서랍 「내 계정」에서 「알림」을 뺐다 (알림은 헤더 종이 맡는다). 목록 기대값을 고침
+  it('[4] 안 읽은 알림이 있어도 계정 메뉴에는 「알림」 · 수가 없고, 안 읽은 수는 헤더 종이 알린다', async () => {
+    await mountApp({ restore: 'member' })
+    useNotificationStore().unreadCount = 3
+    await openUserMenu()
+
+    expect(activeMenuItems().some((el) => el.textContent.includes('알림'))).toBe(false)
+    expect(activeMenuItems().some((el) => el.getAttribute('href') === '/me/notifications')).toBe(
+      false,
+    )
+    expect(document.body.querySelector('[data-testid="account-unread"]')).toBeNull()
+    expect(header().find('[aria-label="알림, 안 읽음 3건"]').exists()).toBe(true)
   })
 })

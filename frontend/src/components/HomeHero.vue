@@ -2,11 +2,15 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 
+import HomeHeroVisual from '@/components/home/HomeHeroVisual.vue'
 import SearchBox from '@/components/SearchBox.vue'
 import { useAuthStore } from '@/stores/auth'
 import { formatCollectedAt } from '@/utils/dateText'
 
-// FR-BID-01.9 홈 첫 영역: 알약(기준 시각·오늘 건수) · 제목 · 설명 · 검색창 · 맞춤 공고 링크.
+// FR-BID-01.9 홈 첫 영역: 알약(기준 시각·오늘 건수) · 제목 · 검색창 · 맞춤 공고 링크.
+// FR-BID-01.14 (디자인 시안 v2 F1 377:10570): 왼쪽 글 열 + 오른쪽 히어로 오브젝트. 설명 문단은 시안에서 숨겨 뺐다.
+// FR-BID-01.20: 「SCROLL」 표시는 없애고(왼쪽 세로 진행 표시 HomeScrollProgress가 대신한다) 검색은 hero 모양(A5), 글자는 한 단계 올렸다(A1).
+// 분야 키워드 칩은 정해 둔 검색어로 /bids?keyword= 이동만 한다 (검색창과 같은 이동).
 const props = defineProps({
   // 기준 시각(ISO 8601). null이면 알약에서 기준 부분만 뺀다.
   collectedAt: { type: String, default: null },
@@ -24,35 +28,195 @@ const pillText = computed(() => {
 })
 
 // 비면 /bids, 아니면 /bids?keyword=<검색어> (BID.md FR-BID-01 정한 것 25번)
+const KEYWORDS = ['정보시스템 개발', '홈페이지 구축', '시설관리', '홍보 · 행사']
+const keywordTo = (keyword) => ({ path: '/bids', query: { keyword } })
+
 function onSearch(text) {
   router.push(text ? { path: '/bids', query: { keyword: text } } : { path: '/bids' })
 }
 </script>
 
 <template>
-  <section class="bg-grey-lighten-4 py-10 py-md-16">
-    <v-container class="text-center">
-      <v-chip v-if="pillText" class="bg-white mb-4" variant="outlined" size="small">
-        {{ pillText }}
-      </v-chip>
+  <section class="home-hero home-snap">
+    <div class="home-hero__inner">
+      <div class="home-hero__text">
+        <v-chip v-if="pillText" class="home-hero__pill" variant="outlined" size="small">
+          <span class="home-hero__dot" aria-hidden="true" />{{ pillText }}
+        </v-chip>
 
-      <h1 class="text-h4 text-md-h3 font-weight-bold mb-3">오늘 올라온 공공입찰 공고를 한눈에</h1>
+        <!-- 시안: 줄마다 아래에서 올라온다 (움직임 줄이기면 끈다) -->
+        <h1 class="home-hero__title">
+          <span class="home-hero__line">우리 회사에 맞는</span>
+          <span class="home-hero__line home-hero__line--accent">공공입찰 공고,</span>
+          <span class="home-hero__line">찰떡같이 알려 드립니다</span>
+        </h1>
 
-      <p class="text-body-1 text-medium-emphasis mb-8">
-        나라장터 공고를 모아 보여 드려요.<template v-if="!auth.isLoggedIn">
-          로그인하면 우리 회사 조건에 맞는 공고만 골라 드려요.</template
-        >
-      </p>
+        <SearchBox
+          hero
+          class="home-hero__search"
+          placeholder="공고명으로 검색하십시오 (예: 시스템 구축)"
+          @search="onSearch"
+        />
 
-      <v-row justify="center" class="mb-4">
-        <v-col cols="12" md="8" lg="7">
-          <SearchBox @search="onSearch" />
-        </v-col>
-      </v-row>
+        <ul class="home-hero__keywords" aria-label="분야 키워드로 찾기">
+          <li v-for="keyword in KEYWORDS" :key="keyword">
+            <router-link :to="keywordTo(keyword)" class="home-hero__keyword">{{
+              keyword
+            }}</router-link>
+          </li>
+        </ul>
 
-      <v-btn to="/recommended" variant="outlined" rounded="pill" class="bg-white">
-        {{ auth.isLoggedIn ? '맞춤 공고 보기 →' : '로그인하고 맞춤 공고 보기 →' }}
-      </v-btn>
-    </v-container>
+        <router-link to="/recommended" class="home-hero__more ui-more-link">
+          {{ auth.isLoggedIn ? '맞춤 공고 보기' : '로그인하고 맞춤 공고 보기'
+          }}<span class="ui-more-link__arrow" aria-hidden="true"> →</span>
+        </router-link>
+      </div>
+
+      <HomeHeroVisual class="home-hero__visual" />
+    </div>
   </section>
 </template>
+
+<style scoped>
+.home-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 120px var(--page-pad) 96px;
+  background: var(--page-bg);
+}
+
+.home-hero__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 672px) minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+}
+
+.home-hero__text {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+.home-hero__pill.v-chip {
+  height: auto;
+  border-radius: var(--radius-sm);
+  padding: 6px 14px;
+  border-color: var(--line);
+  background: var(--white);
+  color: var(--ink);
+  font-size: var(--fs-meta);
+  white-space: normal;
+}
+
+.home-hero__dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.home-hero__title {
+  display: flex;
+  flex-direction: column;
+  margin: 34px 0 38px;
+  color: var(--ink);
+  font-size: var(--fs-hero);
+  font-weight: 700;
+  line-height: 1.24;
+  letter-spacing: 0;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.home-hero__line {
+  animation: home-hero-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.home-hero__line:nth-child(2) {
+  animation-delay: 0.12s;
+}
+
+.home-hero__line:nth-child(3) {
+  animation-delay: 0.24s;
+}
+
+.home-hero__line--accent {
+  color: var(--accent-strong);
+}
+
+@keyframes home-hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.home-hero__search {
+  max-width: 624px;
+}
+
+.home-hero__keywords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+  list-style: none;
+}
+
+.home-hero__keyword {
+  display: inline-block;
+  padding: 7px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  /* 옅은 청록 바탕 위 대비 4.5:1 이상 (#0B6B78 5.58:1) */
+  color: var(--stage-result-bg);
+  font-size: var(--fs-hero-sub);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.home-hero__keyword:hover {
+  text-decoration: underline;
+}
+
+.home-hero__more {
+  display: inline-block;
+  margin-top: 28px;
+  font-size: var(--fs-hero-sub);
+}
+
+.home-hero__visual {
+  margin-right: -120px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-hero__line {
+    animation: none;
+  }
+}
+
+/* 960 미만: 그림은 글 아래 작게 */
+@media (max-width: 959.98px) {
+  .home-hero {
+    padding-top: 56px;
+    padding-bottom: 48px;
+  }
+
+  .home-hero__inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-hero__visual {
+    max-width: 480px;
+    margin: 0 auto;
+  }
+}
+</style>

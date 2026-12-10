@@ -10,6 +10,7 @@ import com.ssafy.bidalarm.bid.domain.BidNotice;
 import com.ssafy.bidalarm.bid.dto.BidAttachment;
 import com.ssafy.bidalarm.bid.dto.BidDetail;
 import com.ssafy.bidalarm.bid.mapper.CollectLogMapper;
+import com.ssafy.bidalarm.bid.mapper.PreSpecLeadMapper;
 import com.ssafy.bidalarm.global.exception.BusinessException;
 import com.ssafy.bidalarm.global.exception.ErrorCode;
 import java.time.LocalDateTime;
@@ -32,6 +33,7 @@ class BidDetailServiceTest {
   @Mock BidNoticeFinder finder;
   @Mock BidAttachmentReader attachmentReader;
   @Mock CollectLogMapper collectLogMapper;
+  @Mock PreSpecLeadMapper preSpecLeadMapper;
 
   @InjectMocks BidDetailService service;
 
@@ -109,5 +111,18 @@ class BidDetailServiceTest {
     service.getDetail(" r26bk01736987 ");
 
     verify(finder).find(" r26bk01736987 ");
+  }
+
+  @Test
+  void 공고일시는_사전규격_값을_덧붙인_뒤에도_공고_행_값이_남는다() {
+    BidNotice n = notice();
+    ReflectionTestUtils.setField(n, "noticedAt", LocalDateTime.of(2026, 12, 5, 14, 0));
+    given(finder.find("R26BK01736987")).willReturn(n);
+    given(collectLogMapper.findLastBidSuccessEnd()).willReturn(Optional.empty());
+    given(attachmentReader.read(n)).willReturn(attachments());
+
+    BidDetail res = service.getDetail("R26BK01736987");
+
+    assertThat(res.noticedAt()).isEqualTo(LocalDateTime.of(2026, 12, 5, 14, 0));
   }
 }

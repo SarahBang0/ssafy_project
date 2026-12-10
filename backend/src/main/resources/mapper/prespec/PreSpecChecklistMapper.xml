@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.prespec.mapper.PreSpecChecklistMapper">
+  <!-- FR-PRESPEC-02.3: 저장된 체크리스트 한 행. result_json은 글자 그대로 읽는다. -->
+  <select id="findByNo" resultType="com.ssafy.bidalarm.prespec.dto.PreSpecChecklistRow">
+    SELECT pre_spec_no, result_json, made_at
+    FROM pre_spec_checklist
+    WHERE pre_spec_no = #{preSpecNo}
+  </select>
+
+  <!-- FR-PRESPEC-02.5: 저장본을 덮어쓴다(없으면 넣는다). -->
+  <insert id="upsert">
+    INSERT INTO pre_spec_checklist (pre_spec_no, result_json, made_at)
+    VALUES (#{preSpecNo}, #{resultJson}<if test="_databaseId == 'h2'"> FORMAT JSON</if>, #{madeAt})
+    ON DUPLICATE KEY UPDATE result_json = VALUES(result_json), made_at = VALUES(made_at)
+  </insert>
+</mapper>

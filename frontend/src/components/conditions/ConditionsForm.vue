@@ -34,10 +34,10 @@ const router = useRouter()
 const auth = useAuthStore()
 const { smAndDown } = useDisplay()
 
-const LEFTOVER_ERROR = 'Enter를 눌러 키워드를 추가해 주세요'
-const FORBIDDEN_ERROR = '대표만 수정할 수 있어요'
-const INVALID_ERROR = '입력한 내용을 다시 확인해 주세요'
-const TRY_LATER = '잠시 후 다시 시도해 주세요'
+const LEFTOVER_ERROR = 'Enter를 눌러 키워드를 추가해 주십시오'
+const FORBIDDEN_ERROR = '대표만 수정할 수 있습니다'
+const INVALID_ERROR = '입력한 내용을 다시 확인해 주십시오'
+const TRY_LATER = '잠시 후 다시 시도해 주십시오'
 
 // 예산 칸 처음 글자: 숫자는 쉼표 없이, null은 빈 칸
 const toText = (value) => (value == null ? '' : String(value))
@@ -206,7 +206,6 @@ defineExpose({ focus, saving })
           v-if="inBox"
           type="button"
           variant="outlined"
-          rounded="pill"
           size="large"
           :style="smAndDown ? 'flex: 1 1 0' : undefined"
           :disabled="saving"
@@ -221,7 +220,6 @@ defineExpose({ focus, saving })
         <v-btn
           type="button"
           color="grey-darken-4"
-          rounded="pill"
           size="large"
           :block="smAndDown && !inBox"
           :style="inBox && smAndDown ? 'flex: 1 1 0' : undefined"

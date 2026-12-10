@@ -1,3 +1,4 @@
+// FR-USER-03.16 (디자인 시안 v2): 우리 회사 · 마이페이지 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -16,14 +17,15 @@ const ME = {
   companyId: 10,
   companyName: '테스트(주)',
 }
-const RULE = '비밀번호는 8~64자, 영문과 숫자를 포함해야 해요'
+// FR-MYPAGE-01.17: 화면 글이 하십시오체로 바뀌어 기대 글자를 고침
+const RULE = '비밀번호는 8~64자, 영문과 숫자를 포함해야 합니다'
 const MISMATCH = '비밀번호가 서로 달라요'
-const CURRENT_EMPTY = '현재 비밀번호를 입력해 주세요'
-const CURRENT_WRONG = '현재 비밀번호가 맞지 않아요'
-const SAME = '현재 비밀번호와 다른 비밀번호를 입력해 주세요'
-const SUCCESS = '비밀번호를 바꿨어요. 다른 기기에서는 다시 로그인해야 해요.'
-const FORM_INVALID = '입력한 내용을 다시 확인해 주세요'
-const TRY_LATER = '잠시 후 다시 시도해 주세요'
+const CURRENT_EMPTY = '현재 비밀번호를 입력해 주십시오'
+const CURRENT_WRONG = '현재 비밀번호가 맞지 않습니다'
+const SAME = '현재 비밀번호와 다른 비밀번호를 입력해 주십시오'
+const SUCCESS = '비밀번호를 바꿨습니다. 다른 기기에서는 다시 로그인해야 합니다'
+const FORM_INVALID = '입력한 내용을 다시 확인해 주십시오'
+const TRY_LATER = '잠시 후 다시 시도해 주십시오'
 
 function deferred() {
   let resolve
@@ -130,7 +132,7 @@ describe('PasswordCard 비밀번호 변경 폼 (FR-USER-05.10)', () => {
     expect(changePassword).not.toHaveBeenCalled()
   })
 
-  it('[3] 현재 비밀번호가 비면 「현재 비밀번호를 입력해 주세요」, 규칙 밖 값(짧은 값)이어도 규칙 문구가 아니다', async () => {
+  it('[3] 현재 비밀번호가 비면 「현재 비밀번호를 입력해 주십시오」, 규칙 밖 값(짧은 값)이어도 규칙 문구가 아니다', async () => {
     const w = mountCard()
     await next(w).setValue('newpass12')
     await confirm(w).setValue('newpass12')
@@ -309,7 +311,7 @@ describe('PasswordCard 비밀번호 변경 폼 (FR-USER-05.10)', () => {
     expect(w.find('[role="status"]').exists()).toBe(false)
   })
 
-  it('[9] 400 INVALID_CURRENT_PASSWORD → 현재 칸 아래 「현재 비밀번호가 맞지 않아요」, 현재 칸 비움·포커스, 새·확인 유지, 폼 오류 아님', async () => {
+  it('[9] 400 INVALID_CURRENT_PASSWORD → 현재 칸 아래 「현재 비밀번호가 맞지 않습니다」, 현재 칸 비움·포커스, 새·확인 유지, 폼 오류 아님', async () => {
     vi.mocked(changePassword).mockRejectedValue(
       new ApiError({
         code: 'INVALID_CURRENT_PASSWORD',
@@ -335,7 +337,7 @@ describe('PasswordCard 비밀번호 변경 폼 (FR-USER-05.10)', () => {
     expect(w.find('#password-current-message').exists()).toBe(false)
   })
 
-  it('[10] 400 INVALID_INPUT → 서버 message와 상관없이 role="alert" 「입력한 내용을 다시 확인해 주세요」, 입력 유지', async () => {
+  it('[10] 400 INVALID_INPUT → 서버 message와 상관없이 role="alert" 「입력한 내용을 다시 확인해 주십시오」, 입력 유지', async () => {
     vi.mocked(changePassword).mockRejectedValue(
       new ApiError({ code: 'INVALID_INPUT', status: 400, message: RULE }),
     )
@@ -360,7 +362,7 @@ describe('PasswordCard 비밀번호 변경 폼 (FR-USER-05.10)', () => {
     ['400인데 모르는 코드', new ApiError({ code: 'SOMETHING', status: 400 })],
     ['Error 객체', new Error('x')],
   ])(
-    '[10] %s → role="alert" 「잠시 후 다시 시도해 주세요」, 입력 유지, 다시 누를 수 있다',
+    '[10] %s → role="alert" 「잠시 후 다시 시도해 주십시오」, 입력 유지, 다시 누를 수 있다',
     async (_l, error) => {
       vi.mocked(changePassword).mockRejectedValueOnce(error).mockResolvedValue(null)
       const w = mountCard()
@@ -379,7 +381,7 @@ describe('PasswordCard 비밀번호 변경 폼 (FR-USER-05.10)', () => {
     },
   )
 
-  it('[10] 401인데 로그인 상태가 그대로면(재발급 뒤 다시 401) role="alert" 「잠시 후 다시 시도해 주세요」, 입력 유지', async () => {
+  it('[10] 401인데 로그인 상태가 그대로면(재발급 뒤 다시 401) role="alert" 「잠시 후 다시 시도해 주십시오」, 입력 유지', async () => {
     const auth = useAuthStore()
     auth.setLogin({ accessToken: 'access', member: ME })
     vi.mocked(changePassword).mockRejectedValue(new ApiError({ code: 'UNAUTHORIZED', status: 401 }))
@@ -425,5 +427,33 @@ describe('PasswordCard 비밀번호 변경 폼 (FR-USER-05.10)', () => {
     await next(w).setValue('n')
     expect(w.find('#password-new-message').classes()).not.toContain('text-error')
     expect(w.find('#password-new-message').text()).toBe(RULE)
+  })
+})
+
+// FR-USER-05.12 (디자이너 검수 2차, 시안 377:8813): 내 정보와 같은 표 모양 — 줄마다 왼쪽 이름 칸(label) + 오른쪽 입력 칸
+describe('FR-USER-05.12 비밀번호 변경 표 모양', () => {
+  afterEach(() => {
+    wrapper?.unmount()
+    wrapper = undefined
+  })
+
+  it('세 칸이 표 줄이고, 줄마다 이름 칸(label for=입력 id)과 입력 칸 · 안내가 한 줄에 있다', () => {
+    const w = mountCard()
+
+    const rows = w.findAll('.password-field--row')
+    expect(rows).toHaveLength(3)
+    expect(rows.map((r) => r.find('.password-field__name').text())).toEqual([
+      '현재 비밀번호',
+      '새 비밀번호',
+      '새 비밀번호 확인',
+    ])
+    expect(rows.map((r) => r.find('label').attributes('for'))).toEqual([
+      'password-current',
+      'password-new',
+      'password-confirm',
+    ])
+    expect(rows[1].find('.password-field__value').text()).toContain(RULE)
+    // 「변경」 버튼은 표 밖 아래
+    expect(rows.some((r) => r.find('button[type="submit"]').exists())).toBe(false)
   })
 })

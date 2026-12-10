@@ -18,12 +18,22 @@ const props = defineProps({
   // 카드의 마감 계산 기준 (화면이 열 때 한 번 만든 값)
   now: { type: Date, required: true },
   retrying: { type: Boolean, default: false },
+  // FR-MYPAGE-01.15: 보드 응답 data(GET /api/plans). 줄 오른쪽 체크리스트 막대에 쓴다. 없으면 막대 없음
+  board: { type: Object, default: null },
 })
 
 const emit = defineEmits(['retry'])
 
 const MAX_CARDS = 3
 const SKELETON_COUNT = 2
+
+const checklistById = computed(() => {
+  const map = new Map()
+  for (const card of props.board?.items ?? []) {
+    map.set(card.watchId, { done: card.checklistDone ?? 0, total: card.checklistTotal ?? 0 })
+  }
+  return map
+})
 
 const showing = computed(() => props.status === 'ready' && props.data !== null)
 const cards = computed(() =>
@@ -36,22 +46,22 @@ const cards = computed(() =>
 <template>
   <section data-testid="summary-watches" class="mb-8">
     <div class="d-flex align-center justify-space-between flex-wrap ga-2 mb-3">
-      <h2 class="text-h6 font-weight-bold">찜한 공고 · 마감순</h2>
+      <h2 class="summary-watches__title">찜한 공고 · 마감 임박순</h2>
       <v-btn variant="text" size="small" class="font-weight-bold" to="/me/watches">
-        전체 보기 →
+        전체 보기 ›
       </v-btn>
     </div>
 
     <RetryNotice
       v-if="status === 'error'"
-      message="찜한 공고를 불러오지 못했어요"
+      message="찜한 공고를 불러오지 못했습니다"
       :retrying="retrying"
       @retry="emit('retry')"
     />
 
     <template v-else-if="!showing">
       <div role="status">
-        <span class="d-sr-only">찜한 공고를 불러오는 중이에요</span>
+        <span class="d-sr-only">찜한 공고를 불러오는 중입니다</span>
       </div>
       <v-row aria-hidden="true">
         <v-col v-for="n in SKELETON_COUNT" :key="n" cols="12">
@@ -61,17 +71,33 @@ const cards = computed(() =>
     </template>
 
     <p v-else-if="cards.length === 0" class="text-body-1 text-medium-emphasis py-4">
-      진행 중인 찜한 공고가 없어요
+      진행 중인 찜한 공고가 없습니다
     </p>
 
-    <v-row v-else>
-      <v-col v-for="item in cards" :key="item.watchId" cols="12">
-        <WatchCard :item="item" :now="now" readonly>
-          <template #actions>
-            <v-btn size="small" variant="text" to="/plans">보드에서 보기</v-btn>
-          </template>
-        </WatchCard>
-      </v-col>
-    </v-row>
+    <!-- 확정 시안 C1: 굵은 윗선 + 줄 목록 -->
+    <div v-else class="summary-watches__rows">
+      <div v-for="item in cards" :key="item.watchId">
+        <!-- FR-MYPAGE-01.15 (디자이너 검수 2차): 찜한 공고 화면(10번)과 같은 3칸 줄. 줄마다 있던 「보드에서 보기」는 빼고
+             보드 가는 길은 위 「찜한 공고 진행」의 「입찰 진행 보드 열기 ›」 하나 -->
+        <WatchCard
+          :item="item"
+          :now="now"
+          :checklist="checklistById.get(item.watchId) ?? null"
+          readonly
+        />
+      </div>
+    </div>
   </section>
 </template>
+
+<style scoped>
+.summary-watches__title {
+  font-size: var(--fs-section);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.summary-watches__rows {
+  border-top: 2px solid var(--ink);
+}
+</style>

@@ -38,9 +38,11 @@ async function mountAt(path, width = 1280) {
 const lnb = () => wrapper.find('nav[aria-label="커뮤니티"]')
 const tabs = () => wrapper.find('nav[aria-label="커뮤니티 메뉴"]')
 const crumbs = () => wrapper.find('nav[aria-label="경로"]')
-// 분류 링크(전체·자유·질문·공고 이야기)와 지금 표시된 것
+// 분류 링크(전체·질문·정보 공유·입찰 후기·자유, FR-BOARD-01.13)와 지금 표시된 것
 const categoryLinks = (root) =>
-  root.findAll('a').filter((a) => ['전체', '자유', '질문', '공고 이야기'].includes(a.text()))
+  root
+    .findAll('a')
+    .filter((a) => ['전체', '질문', '정보 공유', '입찰 후기', '자유'].includes(a.text()))
 const marked = (root) =>
   categoryLinks(root)
     .filter((a) => a.attributes('aria-current'))
@@ -58,23 +60,27 @@ describe('FR-BOARD-01.6 커뮤니티 틀', () => {
     await setWidth(originalWidth)
   })
 
-  it('[1][2] 960px 이상: 폭 200 LNB가 커뮤니티 → 게시판(전체·자유·질문·공고 이야기) → 기관 리뷰 → 글쓰기 → 이용 안내 순서로 있고 위쪽 탭은 없다', async () => {
+  // FR-BOARD-02.7 (디자인 시안 v2, D-95 2절): LNB 폭이 1440 기준 두 단계(--lnb-width 240 · 200)가 되어 style 폭 200 대신
+  // community-layout__side 상자 안에 LNB가 있는지 확인하고, 이용 안내 문구를 하십시오체(보여요 → 보입니다)로 고침. 순서 확인은 그대로다.
+  it('[1][2] 960px 이상: 폭 --lnb-width LNB가 커뮤니티 → 게시판(전체·질문·정보 공유·입찰 후기·자유) → 기관 리뷰 → 글쓰기 → 이용 안내 순서로 있고 위쪽 탭은 없다', async () => {
     await mountAt('/posts', 1280)
 
-    expect(lnb().element.closest('[style*="width: 200px"]')).not.toBeNull()
+    expect(lnb().element.closest('.community-layout__side')).not.toBeNull()
     expect(tabs().exists()).toBe(false)
-    const text = wrapper.text().replace(/\s+/g, ' ')
+    // 띠 설명(「…기관 리뷰를 확인합니다」)이 위에 생겨 순서는 LNB 상자 글자에서 본다
+    const text = wrapper.find('.community-layout__side').text().replace(/\s+/g, ' ')
     const order = [
       '커뮤니티',
       '게시판',
       '전체',
-      '자유',
       '질문',
-      '공고 이야기',
+      '정보 공유',
+      '입찰 후기',
+      '자유',
       '기관 리뷰',
       '글쓰기',
       '이용 안내',
-      '글에는 회사명이 보여요',
+      '글에는 회사명이 보입니다',
     ].map((word) => text.indexOf(word))
     expect(order.every((at) => at >= 0)).toBe(true)
     expect(order).toEqual([...order].sort((a, b) => a - b))
@@ -85,9 +91,10 @@ describe('FR-BOARD-01.6 커뮤니티 틀', () => {
 
     expect(categoryLinks(lnb()).map((a) => [a.text(), a.attributes('href')])).toEqual([
       ['전체', '/posts'],
-      ['자유', '/posts?category=FREE'],
       ['질문', '/posts?category=QUESTION'],
-      ['공고 이야기', '/posts?category=BID_TALK'],
+      ['정보 공유', '/posts?category=INFO'],
+      ['입찰 후기', '/posts?category=BID_REVIEW'],
+      ['자유', '/posts?category=FREE'],
     ])
   })
 
@@ -98,6 +105,16 @@ describe('FR-BOARD-01.6 커뮤니티 틀', () => {
     await router.push('/posts?category=free')
     await flushPromises()
     expect(marked(lnb())).toEqual(['전체'])
+
+    // FR-BOARD-01.13 [4] 옛 값 BID_TALK도 「전체」이고 주소는 그대로다
+    await router.push('/posts?category=BID_TALK')
+    await flushPromises()
+    expect(marked(lnb())).toEqual(['전체'])
+    expect(router.currentRoute.value.fullPath).toBe('/posts?category=BID_TALK')
+
+    await router.push('/posts?category=BID_REVIEW')
+    await flushPromises()
+    expect(marked(lnb())).toEqual(['입찰 후기'])
   })
 
   it('[4] 글 보기는 그 글의 분류(자식이 알림)를 표시하고, 다른 글(/posts/1 → /posts/2)·글쓰기 화면에서는 지운다', async () => {
@@ -141,17 +158,20 @@ describe('FR-BOARD-01.6 커뮤니티 틀', () => {
     expect(marked(lnb())).toEqual([])
   })
 
-  it('[5] 「기관 리뷰」는 「준비 중」이 붙고 aria-disabled이며 눌러도 주소가 바뀌지 않는다', async () => {
+  it('[5] 「기관 리뷰」(FR-REVIEW-06)를 누르면 기관 리뷰 탭이 열리고 분류 표시·글쓰기가 사라진다', async () => {
     await mountAt('/posts')
 
     const review = lnb()
-      .findAll('[aria-disabled="true"]')
-      .find((el) => el.text().includes('기관 리뷰'))
-    expect(review.text()).toContain('준비 중')
-    expect(review.element.closest('a')).toBeNull()
+      .findAll('a')
+      .find((el) => el.text() === '기관 리뷰')
+    expect(review.attributes('href')).toBe('/posts?tab=reviews')
     await review.trigger('click')
     await flushPromises()
-    expect(router.currentRoute.value.fullPath).toBe('/posts')
+
+    expect(router.currentRoute.value.fullPath).toBe('/posts?tab=reviews')
+    expect(wrapper.find('h1').text()).toBe('기관 리뷰')
+    expect(marked(lnb())).toEqual([])
+    expect(writeLinks()).toHaveLength(0)
   })
 
   it('[6] LNB 「글쓰기」는 목록·글 보기에서 보이고 글쓰기·고치기에서는 숨는다', async () => {
@@ -236,17 +256,18 @@ describe('FR-BOARD-01.6 커뮤니티 틀', () => {
     expect(crumbs().find('[aria-current]').exists()).toBe(false)
   })
 
-  it('[9][10] 960px 미만: LNB 없이 위쪽 탭(게시판 · 기관 리뷰 준비 중)과 분류 칩이 나오고, 「글쓰기」는 제목 줄에 있으며 글쓰기 화면에서는 없다', async () => {
+  it('[9][10] 960px 미만: LNB 없이 위쪽 탭(게시판 · 기관 리뷰)과 분류 칩이 나오고, 「글쓰기」는 제목 줄에 있으며 글쓰기 화면에서는 없다', async () => {
     await mountAt('/posts?category=FREE', 600)
 
     expect(lnb().exists()).toBe(false)
     expect(tabs().text()).toContain('게시판')
-    expect(tabs().find('[aria-disabled="true"]').text()).toContain('준비 중')
+    expect(tabs().find('a[href="/posts?tab=reviews"]').text()).toBe('기관 리뷰')
     expect(categoryLinks(tabs()).map((a) => a.text())).toEqual([
       '전체',
-      '자유',
       '질문',
-      '공고 이야기',
+      '정보 공유',
+      '입찰 후기',
+      '자유',
     ])
     expect(marked(tabs())).toEqual(['자유'])
     const write = writeLinks()
@@ -287,21 +308,22 @@ describe('FR-BOARD-02.5 분류 링크의 검색어', () => {
 
     expect(hrefs(lnb())).toEqual([
       ['전체', '/posts?keyword=%EA%B3%B5%EA%B3%A0'],
-      ['자유', '/posts?category=FREE&keyword=%EA%B3%B5%EA%B3%A0'],
       ['질문', '/posts?category=QUESTION&keyword=%EA%B3%B5%EA%B3%A0'],
-      ['공고 이야기', '/posts?category=BID_TALK&keyword=%EA%B3%B5%EA%B3%A0'],
+      ['정보 공유', '/posts?category=INFO&keyword=%EA%B3%B5%EA%B3%A0'],
+      ['입찰 후기', '/posts?category=BID_REVIEW&keyword=%EA%B3%B5%EA%B3%A0'],
+      ['자유', '/posts?category=FREE&keyword=%EA%B3%B5%EA%B3%A0'],
     ])
 
     await router.push('/posts?keyword=abc')
     await flushPromises()
     expect(marked(lnb())).toEqual(['전체'])
-    expect(hrefs(lnb())[1]).toEqual(['자유', '/posts?category=FREE&keyword=abc'])
+    expect(hrefs(lnb())[4]).toEqual(['자유', '/posts?category=FREE&keyword=abc'])
 
     await setWidth(360)
-    expect(hrefs(tabs())[2]).toEqual(['질문', '/posts?category=QUESTION&keyword=abc'])
+    expect(hrefs(tabs())[1]).toEqual(['질문', '/posts?category=QUESTION&keyword=abc'])
 
     await router.push('/posts/new?keyword=abc')
     await flushPromises()
-    expect(hrefs(tabs())[2]).toEqual(['질문', '/posts?category=QUESTION'])
+    expect(hrefs(tabs())[1]).toEqual(['질문', '/posts?category=QUESTION'])
   })
 })

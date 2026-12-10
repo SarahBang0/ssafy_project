@@ -1,0 +1,426 @@
+/* 색·모양·크기 변수. 디자인 시안 v2 토큰(377:8916, 12/8 저녁)과 화면 프레임 값 (FR-MYPAGE-01.9, D-95).
+   새 화면은 색 · 크기를 직접 쓰지 않고 이 변수만 쓴다. 1440px 미만 값은 맨 아래 미디어 쿼리 한 곳에서 바뀐다. */
+:root {
+  --ink: #111111;
+  /* 카드 이름 글자 (FR-BID-01.21) */
+  --ink-soft: #333333;
+  --sub: #666666;
+  --mute: #8c8c8c;
+  --placeholder: #a6a6a6;
+  --border: #dadada;
+  --line: #ebebeb;
+  --bg: #f2f2f2;
+  /* 페이지 바탕 (12/8 저녁, 예전 #F7F7F7) */
+  --bg2: #fafafb;
+  /* 옅은 미색 상자 (입찰 현황 맞춤 조건, 디자이너 검수 FR-MYPAGE-01.12) */
+  --cream: #faf7ef;
+  --page-bg: #fafafb;
+  --card-border: #e8ecee;
+  --band-bg: #f8f9fa;
+  --band-glow: rgba(47, 199, 214, 0.14);
+  --band-glow-mid: rgba(47, 199, 214, 0.049);
+  --band-glow-end: rgba(47, 199, 214, 0);
+  --footer-bg: #f5f5f5;
+  --white: #ffffff;
+  --accent: #14a3b8;
+  --accent-strong: #0e8a9c;
+  /* AI 버튼 마우스 올림: --accent-strong보다 한 단계 진하게 (FR-BID-03.15) */
+  --accent-deep: #0b6f7e;
+  --accent-soft: #e6f6f8;
+  /* 연한 청록 바탕: 헤더 드롭다운 패널 (FR-BID-01.20 A10) · 요약 카드 마우스 올림 · AI 말풍선 (FR-BID-01.21) */
+  --teal-50: #eef7f8;
+  /* 헤더 드롭다운 항목 마우스 올림: --teal-50보다 한 단계 진하게 (FR-BID-01.20 A10) */
+  --teal-100: #d9edf0;
+  /* 챗봇 떠 있는 버튼 (FR-MYPAGE-01.19, 12/09 예진 지시 14-3): 옅은 청록 바탕 · 테두리 없음 · 베벨
+     (위 왼쪽 안쪽 하이라이트 + 아래 오른쪽 안쪽 그늘 + 아래 오른쪽 부드러운 그림자). 누르면 안쪽 그늘로 들어가 보인다 */
+  --fab-bg: var(--teal-50);
+  --fab-bg-hover: #e4f2f4;
+  --fab-shadow:
+    inset 2px 2px 3px rgba(255, 255, 255, 0.95), inset -3px -4px 6px rgba(14, 138, 156, 0.14),
+    5px 7px 16px rgba(14, 138, 156, 0.2), -2px -2px 6px rgba(255, 255, 255, 0.8);
+  --fab-shadow-press:
+    inset 3px 4px 7px rgba(14, 138, 156, 0.2), inset -2px -2px 4px rgba(255, 255, 255, 0.85),
+    1px 2px 5px rgba(14, 138, 156, 0.14);
+  /* 자격 검사 판정 · 3줄 요약 상자 미색 바탕 (FR-BID-06.13) */
+  --surface-soft: #f7f6f2;
+  --stage-review-bg: #e6f6f8;
+  --stage-review-fg: #1a7f99;
+  --stage-prep-bg: #c8eef3;
+  --stage-prep-fg: #0b6b78;
+  --stage-bid-bg: #14a3b8;
+  --stage-bid-fg: #ffffff;
+  --stage-result-bg: #0b6b78;
+  --stage-result-fg: #ffffff;
+  --ok-bg: #e7f5ec;
+  --ok-fg: #2e7d4f;
+  --warn-bg: #fff6d9;
+  --warn-fg: #9a6a00;
+  --danger: #e5484d;
+  /* 실패 줄 옅은 붉은 바탕 (수집 이력 FAILED, FR-ADMIN-01.4) */
+  --danger-soft: #fdeced;
+  /* 「Google로 계속하기」 버튼: 구글 브랜드 안내의 밝은 버튼 색 · 네 색 G 로고 (바꾸지 않는다, FR-USER-10.7) */
+  --google-btn-bg: #ffffff;
+  --google-btn-border: #747775;
+  --google-btn-text: #1f1f1f;
+  --google-blue: #4285f4;
+  --google-red: #ea4335;
+  --google-yellow: #fbbc05;
+  --google-green: #34a853;
+  /* 찜 하트: 찜하면 빨간 바탕 + 흰 하트 (디자이너 검수, FR-MYPAGE-01.11) */
+  --like: #e5484d;
+  /* 모서리 (디자이너 검수 12/08, FR-MYPAGE-01.11): 버튼 · 입력 칸 · 검색바 · 뱃지 4 / 카드 · 상자 6 / 창 12.
+     알약(999px)은 쓰지 않는다. 예외는 프로필 사진 · 챗봇 버튼 · 알림 점 · 작은 닫기 원뿐 */
+  --radius-xs: 4px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 12px;
+  /* 카드 그림자 두 겹 · 떠 있는 창(챗봇 · 메뉴)은 테두리 없이 그림자 */
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 28px -4px rgba(14, 138, 156, 0.07);
+  --shadow-float: 0 10px 24px rgba(0, 0, 0, 0.14);
+  /* 청록 그림자: 헤더 드롭다운 패널(A10) */
+  --shadow-teal-panel: 0 12px 24px -12px rgba(14, 138, 156, 0.18);
+  /* 헤더 드롭다운 움직임 (A9): 열릴 때 220ms · 닫힐 때 160ms */
+  --ease-menu: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* 앱 글꼴 Pretendard (D-96, settings.scss의 $body-font-family와 같다) */
+  --font-sans:
+    'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui,
+    'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+
+  /* 본문 폭: 최대 1176 가운데, 좁으면 좌우 --page-gutter (1920에서 좌우 372).
+     --page-pad는 쓰는 상자(화면 폭 전체) 기준으로 계산된다: padding-inline: var(--page-pad) */
+  --content-max: 1176px;
+  --page-gutter: 150px;
+  --page-pad: max(var(--page-gutter), calc((100% - var(--content-max)) / 2));
+
+  /* 크기: 1440px 이상은 시안(1920 프레임) 값, 1440px 미만은 약 1/1.2 (맨 아래). 글자는 14px보다 작지 않다 (FR-BID-01.20 A1) */
+  --header-h: 88px;
+  --lnb-width: 240px;
+  --lnb-gap: 48px;
+  --band-h: 134px;
+  --section-top: 43px;
+  --ctl-h: 48px;
+  --ctl-h-sm: 40px;
+  --page-btn: 36px;
+  --check: 19px;
+  --chatbot-size: 60px;
+  --chatbot-face: 36px;
+  --chatbot-edge: 34px;
+  --chat-panel: 672px;
+  --noti-panel: 430px;
+  --logo-mark: 26px;
+  --menu-gap: 67px;
+  --header-end-gap: 19px;
+  --account-h: 38px;
+  --account-icon: 20px;
+  --band-mascot: 210px;
+  --fs-logo: 22px;
+  --fs-band-title: 29px;
+  --fs-page-title: 26px;
+  /* 홈 (FR-BID-01.14, F1): 히어로 제목 68 · 구역 제목 38 */
+  --fs-hero: 68px;
+  --fs-display: 38px;
+  --fs-section: 19px;
+  --fs-menu: 17px;
+  --fs-tab: 17px;
+  --fs-card-title: 17px;
+  --fs-lnb-head: 19px;
+  --fs-lnb-item: 16px;
+  --fs-body: 16px;
+  --fs-small: 14px;
+  --fs-meta: 14px;
+  /* 1920 시안 프레임 값 (FR-MYPAGE-01.13): 칩 · 줄 금액 19. FR-BID-01.20 A1: 보조 글자도 14px 아래로 내려가지 않는다 */
+  --fs-chip: 14px;
+  --fs-row-title: 18px;
+  --fs-price: 19px;
+  --fs-score: 26px;
+  /* 홈 히어로 (FR-BID-01.20 A1): 검색 입력 글자 · 안내 17 · 추천 칩 · 「로그인하고 맞춤 공고 보기 →」 15 */
+  --fs-hero-input: 17px;
+  --fs-hero-sub: 15px;
+  /* 자격 검사 판정 글자 · 3줄 요약 제목(20) · 요약 본문(15) (FR-BID-06.13) */
+  --fs-verdict: 20px;
+  --fs-summary: 15px;
+  --row-heart: 38px;
+  /* 목록 줄 왼쪽 D-day 칸 고정 폭 (시안 67.2, FR-MYPAGE-01.13) */
+  --row-left: 68px;
+}
+
+/* 맞춤 공고 링크 (홈 히어로 · 로그인 후 홈, FR-MYPAGE-01.20): 진한 청록 글자(흰 바탕 5.86, 예진 선택 --accent-deep) + 얇은 밑줄.
+   화살표는 5초마다 4px 밀렸다 돌아오고, 마우스 · 키보드 초점이면 밑줄이 진해지고 6px 나간다. 동작 줄이기면 움직이지 않는다 */
+.ui-more-link {
+  color: var(--accent-deep);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  text-decoration-color: color-mix(in srgb, var(--accent-deep) 35%, transparent);
+  transition: text-decoration-color 0.2s ease;
+}
+.ui-more-link:hover,
+.ui-more-link:focus-visible {
+  text-decoration-color: var(--accent-deep);
+}
+.ui-more-link__arrow {
+  /* 밑줄은 글자에만(인라인 블록에는 밑줄이 이어지지 않는다), 화살표는 따로 움직인다.
+     띄어쓰기는 화살표 칸 안에 두어 밑줄이 띄어쓰기 밑으로 이어지지 않게 하고, 칸 첫 공백은 접히므로 간격은 margin으로 */
+  display: inline-block;
+  margin-left: 0.3em;
+  animation: ui-more-nudge 5s ease-in-out infinite;
+  transition: transform 0.2s ease;
+}
+.ui-more-link:hover .ui-more-link__arrow,
+.ui-more-link:focus-visible .ui-more-link__arrow {
+  animation: none;
+  transform: translateX(6px);
+}
+@keyframes ui-more-nudge {
+  0%,
+  84%,
+  100% {
+    transform: none;
+  }
+  90% {
+    transform: translateX(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-more-link__arrow,
+  .ui-more-link:hover .ui-more-link__arrow,
+  .ui-more-link:focus-visible .ui-more-link__arrow {
+    animation: none;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* 카드: 흰 바탕 + 테두리 + 그림자 두 겹 + 모서리 6. 검색 · 조건 상자(.ui-card--lg)도 상자라 6이다 (창만 12, FR-MYPAGE-01.11) */
+.ui-card {
+  background: var(--white);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+.ui-card--lg {
+  border-radius: var(--radius-md);
+}
+
+/* 계정 화면(로그인 · 가입 · 비밀번호 찾기 · 새 비밀번호): 회색 바탕 가운데 흰 카드 (시안 v2 377:6555, FR-USER-02.11) */
+.ui-auth {
+  padding: 64px 16px 96px;
+  /* 바탕은 비워 둔다: 뒤에 사이트 배경 그래픽(FR-MYPAGE-01.18) */
+  background: transparent;
+}
+
+/* 로그인 · 가입 · 비밀번호 찾기만 (FR-USER-02.12): 홈 띠 배너와 같은 청록 glow(--band-glow*)를 왼쪽 위 · 오른쪽 아래에 (B1).
+   FR-MYPAGE-01.18: 밑색(--band-bg)은 빼고 glow만 남겨 뒤의 사이트 배경 그래픽이 보이게 한다.
+   세 단계 색 멈춤이라 띠가 생기지 않는다. 찰떡(AuthMochi)이 이 자리 변수를 쓴다 */
+.ui-auth--glow {
+  /* FR-MYPAGE-01.19: 찰떡 머리(폭의 0.566배가 카드 위로 나온다)가 헤더와 40px 넘게 떨어지게 위 여백 112 (전에는 64라 머리가 헤더에 붙었다).
+     카드와 찰떡을 한 칸(grid 1/1)에 겹쳐 두고 칸을 세로 가운데에 둔다: 화면이 넉넉하면 카드가 가운데쯤, 짧으면 위 여백부터 */
+  --auth-pad-top: 112px;
+  --auth-mochi: 120px;
+  position: relative;
+  display: grid;
+  align-content: center;
+  padding-top: var(--auth-pad-top);
+  background:
+    radial-gradient(
+      ellipse 60% 70% at 0% 0%,
+      var(--band-glow) 0%,
+      var(--band-glow-mid) 60%,
+      var(--band-glow-end) 100%
+    ),
+    radial-gradient(
+      ellipse 60% 70% at 100% 100%,
+      var(--band-glow) 0%,
+      var(--band-glow-mid) 60%,
+      var(--band-glow-end) 100%
+    );
+}
+
+/* 화면이 짧아도 glow가 푸터 위까지 이어지도록 바탕이 본문 높이를 다 채운다 (아래 모서리 glow가 잘려 보이지 않게) */
+.v-main:has(> .ui-auth--glow) {
+  display: flex;
+  flex-direction: column;
+}
+
+.v-main > .ui-auth--glow {
+  flex: 1 0 auto;
+}
+
+/* 카드와 찰떡(AuthMochi)이 같은 칸: 찰떡은 칸 위(= 카드 윗변)에 높이 0으로 붙는다 */
+.ui-auth--glow > .ui-auth__card {
+  grid-area: 1 / 1;
+  width: 100%;
+}
+
+.ui-auth__card.v-card {
+  margin-inline: auto;
+  padding: 36px 38px;
+  background: var(--white);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-float);
+}
+
+.ui-auth__title {
+  font-size: var(--fs-page-title);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.ui-auth__submit.v-btn {
+  height: var(--ctl-h);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-body);
+}
+
+@media (max-width: 599.98px) {
+  .ui-auth {
+    padding: 32px 16px 48px;
+  }
+
+  /* B3: 찰떡 72px, glow는 왼쪽 위 하나만 */
+  /* 찰떡 72px: 머리가 41px 나오므로 위 여백 72 */
+  .ui-auth--glow {
+    --auth-pad-top: 72px;
+    --auth-mochi: 72px;
+    /* 위 .ui-auth(32px)보다 뒤에 두어 위 여백이 이긴다 */
+    padding-top: var(--auth-pad-top);
+    background: radial-gradient(
+      ellipse 90% 50% at 0% 0%,
+      var(--band-glow) 0%,
+      var(--band-glow-mid) 60%,
+      var(--band-glow-end) 100%
+    );
+  }
+
+  .ui-auth__card.v-card {
+    padding: 28px 20px;
+  }
+}
+
+/* 굵은 윗선 + 줄 구분 목록 */
+.ui-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border-top: 2px solid var(--ink);
+}
+
+.ui-list > li {
+  border-bottom: 1px solid var(--line);
+}
+
+/* 표: 굵은 윗선 + 연한 머리 + 줄 구분. 좁은 화면에서는 .ui-table-wrap 안에서만 옆으로 넘긴다 */
+.ui-table-wrap {
+  overflow-x: auto;
+}
+
+.ui-table {
+  width: 100%;
+  border-collapse: collapse;
+  border-top: 2px solid var(--ink);
+  font-size: var(--fs-small);
+}
+
+.ui-table th,
+.ui-table td {
+  padding: 12px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.ui-table thead th {
+  background: var(--bg);
+  color: var(--sub);
+  font-size: var(--fs-meta);
+}
+
+.ui-sub {
+  color: var(--sub);
+}
+
+/* 금액 · 날짜 · D-day · 건수: 숫자 폭을 맞춘다 (D-96) */
+.ui-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-mute {
+  color: var(--mute);
+}
+
+.ui-danger {
+  color: var(--danger);
+}
+
+.ui-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.ui-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 1439.98px) {
+  :root {
+    --header-h: 73px;
+    --lnb-width: 200px;
+    --lnb-gap: 40px;
+    --band-h: 112px;
+    --section-top: 36px;
+    --ctl-h: 40px;
+    --ctl-h-sm: 34px;
+    --page-btn: 30px;
+    --check: 16px;
+    --chatbot-size: 60px;
+    --chatbot-face: 36px;
+    --chatbot-edge: 28px;
+    --chat-panel: 560px;
+    --noti-panel: 360px;
+    --logo-mark: 22px;
+    --menu-gap: 56px;
+    --header-end-gap: 16px;
+    --account-h: 32px;
+    --account-icon: 18px;
+    --band-mascot: 175px;
+    --fs-logo: 18px;
+    --fs-band-title: 24px;
+    --fs-page-title: 22px;
+    --fs-hero: 56px;
+    --fs-display: 32px;
+    --fs-section: 16px;
+    --fs-menu: 16px;
+    --fs-tab: 14px;
+    --fs-card-title: 14px;
+    --fs-lnb-head: 16px;
+    --fs-lnb-item: 14px;
+    --fs-body: 16px;
+    --fs-small: 14px;
+    --fs-meta: 14px;
+    --fs-chip: 14px;
+    --fs-row-title: 15px;
+    --fs-price: 16px;
+    --fs-score: 22px;
+    --fs-verdict: 17px;
+    --fs-summary: 14px;
+    --row-heart: 32px;
+    --row-left: 58px;
+  }
+}
+
+@media (max-width: 1279.98px) {
+  :root {
+    --page-gutter: 40px;
+  }
+}
+
+@media (max-width: 599.98px) {
+  :root {
+    --fs-hero: 34px;
+    --fs-display: 24px;
+    --page-gutter: 16px;
+    --chatbot-edge: 16px;
+  }
+}

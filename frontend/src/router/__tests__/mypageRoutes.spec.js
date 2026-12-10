@@ -1,3 +1,6 @@
+// FR-USER-02.11 (디자인 시안 v2): 계정 화면 문구를 하십시오체로 바꿔(…요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
+// FR-MYPAGE-01.8(12/08): 확정 시안 C1에 맞춰 제목 · 문구 · 순서만 고쳤다 (「입찰 관리」→「입찰 현황」, 「찜한 공고 진행 · N건」→「찜한 공고 진행 N건」,
+// 「입찰 보드 열기 →」→「입찰 진행 보드 열기 ›」, 「찜한 공고 · 마감순」→「· 마감 임박순」, 「전체 보기 →」→「전체 보기 ›」, 찜한 공고 구역은 두 박스 뒤로). 부르는 값 · 링크 주소는 그대로.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { RouterView } from 'vue-router'
@@ -40,6 +43,7 @@ function watchItem(id) {
       closeAt: '2026-12-20T10:00:00+09:00',
       closed: false,
       canceled: false,
+      fromPreSpec: false,
     },
   }
 }
@@ -89,12 +93,12 @@ describe('FR-MYPAGE-01.1 마이페이지 화면 길', () => {
       expect(resolved.matched[0].components.default).toBe(MyPageSummaryView)
     })
 
-    it('[1] 열면 h1 「입찰 관리」 하나뿐이고 카드·「마이페이지」 글자는 없다', async () => {
+    it('[1] 열면 h1 「입찰 현황」 하나뿐이고 카드·「마이페이지」 글자는 없다', async () => {
       loggedIn()
 
       await mountRoute('/me')
 
-      expect(wrapper.findAll('h1').map((h) => h.text())).toEqual(['입찰 관리'])
+      expect(wrapper.findAll('h1').map((h) => h.text())).toEqual(['입찰 현황'])
       expect(wrapper.text()).not.toContain('마이페이지')
       expect(wrapper.findAll('.v-card')).toHaveLength(0)
     })
@@ -186,13 +190,13 @@ describe('FR-MYPAGE-01.1 마이페이지 화면 길', () => {
       expect(router.resolve({ name: 'watches' }).path).toBe('/me/watches')
     })
 
-    it('[4] /watches/abc는 여전히 「페이지를 찾을 수 없어요」 화면이다', async () => {
+    it('[4] /watches/abc는 여전히 「페이지를 찾을 수 없습니다」 화면이다', async () => {
       loggedIn()
 
       await mountRoute('/watches/abc')
 
       expect(router.currentRoute.value.name).toBe('not-found')
-      expect(wrapper.text()).toContain('페이지를 찾을 수 없어요')
+      expect(wrapper.text()).toContain('페이지를 찾을 수 없습니다')
     })
   })
 
@@ -226,12 +230,12 @@ describe('FR-MYPAGE-01.1 마이페이지 화면 길', () => {
   })
 
   describe('회귀', () => {
-    it('[8] 로그인 상태로 /login을 열면 기본 도착지 /recommended로 간다', async () => {
+    it('[8] 로그인 상태로 /login을 열면 기본 도착지 /로 간다 (D-93)', async () => {
       loggedIn()
 
       await router.push('/login')
 
-      expect(router.currentRoute.value.path).toBe('/recommended')
+      expect(router.currentRoute.value.path).toBe('/')
     })
   })
 })

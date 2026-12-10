@@ -1,3 +1,4 @@
+// FR-MYPAGE-01.10 (디자인 시안 v2): 입찰 관리(찜 · 보드 · 요약) 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -13,6 +14,7 @@ import {
   freezeNow,
   mockSummaryApis,
   mountSummary,
+  reportedCollectedAt,
   preSpecItem,
   preSpecsBody,
   recommendedMocks,
@@ -88,9 +90,9 @@ describe('FR-MYPAGE-01.3 요청 [2]', () => {
 
     wrapper = await mountSummary()
 
-    expect(preSpecs().find('[role="status"]').text()).toBe('사전규격을 불러오는 중이에요')
+    expect(preSpecs().find('[role="status"]').text()).toBe('사전규격을 불러오는 중입니다')
     expect(deadlines().find('[role="status"]').text()).toBe(
-      '마감이 가까운 맞춤 공고를 불러오는 중이에요',
+      '마감이 가까운 맞춤 공고를 불러오는 중입니다',
     )
     expect(wrapper.find('[data-testid="pre-spec-row"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="deadline-row"]').exists()).toBe(false)
@@ -106,7 +108,7 @@ describe('FR-MYPAGE-01.3 요청 [2]', () => {
     wrapper = await mountSummary()
 
     expect(wrapper.find('.retry-notice').exists()).toBe(false)
-    expect(preSpecs().find('[role="status"]').text()).toBe('사전규격을 불러오는 중이에요')
+    expect(preSpecs().find('[role="status"]').text()).toBe('사전규격을 불러오는 중입니다')
     expect(deadlines().find('[role="status"]').exists()).toBe(true)
   })
 
@@ -116,7 +118,7 @@ describe('FR-MYPAGE-01.3 요청 [2]', () => {
 
     wrapper = await mountSummary()
 
-    expect(deadlines().text()).toContain('공고를 불러오지 못했어요')
+    expect(deadlines().text()).toContain('공고를 불러오지 못했습니다')
   })
 
   it('[2] 겹친 요청은 마지막 요청의 응답만 반영한다 (다시 시도 중 앞 요청의 늦은 응답은 버린다)', async () => {
@@ -139,10 +141,11 @@ describe('FR-MYPAGE-01.3 요청 [2]', () => {
 })
 
 describe('FR-MYPAGE-01.3 배치 [3]', () => {
-  it('[3] 맞춤 조건 줄 → 진행 → 찜 구역 뒤에 사전규격 박스 → 마감 박스 순서로 나온다 (정한 것 51번)', async () => {
+  // FR-MYPAGE-01.8(12/08): 확정 시안 C1은 두 박스가 찜 구역 앞이라 순서 기대값만 고쳤다
+  it('[3] 맞춤 조건 줄 → 진행 → 사전규격 박스 → 마감 박스 → 찜 구역 순서로 나온다 (C1, 정한 것 51번을 바꿈)', async () => {
     wrapper = await mountSummary()
 
-    const order = ['conditions', 'plan', 'watches', 'pre-specs', 'deadlines'].map(
+    const order = ['conditions', 'plan', 'pre-specs', 'deadlines', 'watches'].map(
       (name) => section(wrapper, name).element,
     )
     for (let i = 1; i < order.length; i += 1) {
@@ -183,8 +186,8 @@ describe('FR-MYPAGE-01.3 배치 [3]', () => {
 
 describe('FR-MYPAGE-01.3 박스 실패·다시 시도 [9]', () => {
   it.each([
-    ['pre-specs', '사전규격을 불러오지 못했어요'],
-    ['deadlines', '공고를 불러오지 못했어요'],
+    ['pre-specs', '사전규격을 불러오지 못했습니다'],
+    ['deadlines', '공고를 불러오지 못했습니다'],
   ])(
     '[9] %s 박스만 실패하면 그 박스에 「%s」 + 「다시 시도」, 다른 박스·01.2 구역은 정상이다',
     async (name, message) => {
@@ -258,10 +261,12 @@ describe('FR-MYPAGE-01.3 박스 실패·다시 시도 [9]', () => {
   })
 })
 
+// FR-MYPAGE-01.11 (디자이너 검수 12/08): 「입찰 관리」 옆 알약을 없애고 같은 값을 묶음 틀(LNB 상자)로 넘긴다
 describe('FR-MYPAGE-01.3 collectedAt 세 번째 후보 [10]', () => {
   const pill = () => wrapper.find('[data-testid="collected-at"]')
+  const lastReported = () => reportedCollectedAt().at(-1)
 
-  it('[10] 보드·찜이 모두 실패하면 마감 박스 응답 시각이 「입찰 관리」 옆에 보인다', async () => {
+  it('[10] 보드·찜이 모두 실패하면 마감 박스 응답 시각을 넘긴다', async () => {
     mockSummaryApis({
       board: failure(),
       watches: failure(),
@@ -270,7 +275,8 @@ describe('FR-MYPAGE-01.3 collectedAt 세 번째 후보 [10]', () => {
 
     wrapper = await mountSummary()
 
-    expect(pill().text()).toBe('12월 3일 08:30 기준')
+    expect(lastReported()).toBe('2026-12-03T08:30:00+09:00')
+    expect(pill().exists()).toBe(false)
   })
 
   it('[10] 보드·찜이 모두 null이어도 마감 박스 응답 시각이다', async () => {
@@ -282,7 +288,8 @@ describe('FR-MYPAGE-01.3 collectedAt 세 번째 후보 [10]', () => {
 
     wrapper = await mountSummary()
 
-    expect(pill().text()).toBe('12월 3일 08:30 기준')
+    expect(lastReported()).toBe('2026-12-03T08:30:00+09:00')
+    expect(pill().exists()).toBe(false)
   })
 
   it('[10] 보드나 찜에 값이 있으면 마감 박스 값은 쓰지 않는다', async () => {
@@ -294,7 +301,7 @@ describe('FR-MYPAGE-01.3 collectedAt 세 번째 후보 [10]', () => {
 
     wrapper = await mountSummary()
 
-    expect(pill().text()).toBe('12월 3일 09:00 기준')
+    expect(lastReported()).toBe('2026-12-03T09:00:00+09:00')
   })
 
   it('[10] 마감 박스도 실패하면 알약이 없다', async () => {
@@ -302,10 +309,11 @@ describe('FR-MYPAGE-01.3 collectedAt 세 번째 후보 [10]', () => {
 
     wrapper = await mountSummary()
 
+    expect(reportedCollectedAt()).toEqual([])
     expect(pill().exists()).toBe(false)
   })
 
-  it('[10] 사전규격 박스 응답 시각은 h1 옆 알약 후보가 아니다', async () => {
+  it('[10] 사전규격 박스 응답 시각은 기준 시각 후보가 아니다', async () => {
     mockSummaryApis({
       board: failure(),
       watches: failure(),
@@ -315,6 +323,7 @@ describe('FR-MYPAGE-01.3 collectedAt 세 번째 후보 [10]', () => {
 
     wrapper = await mountSummary()
 
+    expect(reportedCollectedAt()).toEqual([])
     expect(pill().exists()).toBe(false)
   })
 })

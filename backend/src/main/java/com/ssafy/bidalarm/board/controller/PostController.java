@@ -58,6 +58,7 @@ public class PostController {
        "data": {
          "items": [{"postId": 7, "category": "QUESTION", "title": "지역 제한 공고 질문",
                     "author": {"companyId": 3, "companyName": "우리정보", "withdrawn": false},
+                    "bid": {"bidNoticeNo": "R26BK01736987", "title": "공고 제목", "status": "ACTIVE"},
                     "createdAt": "2026-12-03T10:00:00+09:00", "commentCount": 0}],
          "page": 1, "size": 20, "totalCount": 1},
        "error": null}
@@ -116,7 +117,7 @@ public class PostController {
       summary = "글 목록: 최신순 한 쪽",
       description =
           "로그인 없이 부른다 (선택 인증). 최신순(같은 초면 번호가 큰 글 먼저)으로 page(기본 1)·size(기본 20, 1~100)쪽씩 준다."
-              + " category는 FREE·QUESTION·BID_TALK만 쓸 수 있고 생략하거나 빈 값이면 전체다 (대소문자·공백을 고치지 않는다)."
+              + " category는 QUESTION·INFO·BID_REVIEW·FREE만 쓸 수 있고 생략하거나 빈 값이면 전체다 (대소문자·공백을 고치지 않는다)."
               + " keyword는 앞뒤 공백을 뺀 뒤 100자까지(이모지는 2자)이고, 공백으로 나눈 낱말이 모두 제목이나 본문에 있는 글만 준다"
               + " (대소문자 무시, %·_·!·\\는 글자 그대로, 빈 값·공백뿐이면 전체, 101자 이상은 400)."
               + " 한 줄에는 본문이 없고 글쓴이는 회사명만 보인다."
@@ -192,7 +193,7 @@ public class PostController {
   @Operation(
       summary = "글 쓰기: 로그인한 회원이 새 글을 쓴다",
       description =
-          "category(FREE·QUESTION·BID_TALK)·title(앞뒤 공백을 뺀 1~100자, 한 줄)·content(비어 있지 않게, 2,000자까지, 받은 그대로 저장)만 받고 모르는 키는 무시한다."
+          "category(QUESTION·INFO·BID_REVIEW·FREE)·title(앞뒤 공백을 뺀 1~100자, 한 줄)·content(비어 있지 않게, 2,000자까지, 받은 그대로 저장)만 받고 모르는 키는 무시한다."
               + " 글쓴이는 Access 토큰의 회원이다. 확인 순서는 로그인 401, 요청 본문 없음·깨진 JSON 400, 탈퇴한 회원 401, 카테고리·제목·본문 순으로 첫 문구 하나 400이다. 201과 함께 글 보기와 같은 모양을 준다.",
       responses = {
         @io.swagger.v3.oas.annotations.responses.ApiResponse(

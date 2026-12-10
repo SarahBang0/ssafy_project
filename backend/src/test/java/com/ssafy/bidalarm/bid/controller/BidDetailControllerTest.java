@@ -51,6 +51,15 @@ class BidDetailControllerTest {
       LocalDateTime openAt,
       LocalDateTime collectedAt,
       List<BidAttachment> attachments) {
+    return 상세(closeAt, openAt, null, collectedAt, attachments);
+  }
+
+  private static BidDetail 상세(
+      LocalDateTime closeAt,
+      LocalDateTime openAt,
+      LocalDateTime noticedAt,
+      LocalDateTime collectedAt,
+      List<BidAttachment> attachments) {
     return new BidDetail(
         NO,
         "000",
@@ -59,10 +68,12 @@ class BidDetailControllerTest {
         null,
         null,
         null,
+        null,
         1_000_000L,
         900_000L,
         closeAt,
         openAt,
+        noticedAt,
         null,
         null,
         false,
@@ -70,6 +81,8 @@ class BidDetailControllerTest {
         attachments,
         collectedAt,
         false,
+        null,
+        null,
         null);
   }
 
@@ -100,7 +113,7 @@ class BidDetailControllerTest {
   }
 
   @Test
-  void data의_키는_정확히_19개이고_null_값도_키가_남는다() throws Exception {
+  void data의_키는_정확히_23개이고_null_값도_키가_남는다() throws Exception {
     given(bidDetailService.getDetail(NO)).willReturn(널_상세());
 
     Map<String, Object> data = 응답_data();
@@ -112,12 +125,14 @@ class BidDetailControllerTest {
             "title",
             "status",
             "noticeKind",
+            "demandAgencyCode",
             "demandAgencyName",
             "noticeAgencyName",
             "estimatedPrice",
             "budgetAmount",
             "closeAt",
             "openAt",
+            "noticedAt",
             "contractMethod",
             "awardMethodName",
             "isNegotiation",
@@ -125,13 +140,27 @@ class BidDetailControllerTest {
             "attachments",
             "collectedAt",
             "watched",
-            "memo");
+            "memo",
+            "preSpecNo",
+            "preSpecLeadDays");
     assertThat(data.get("status")).isEqualTo("ACTIVE");
     assertThat(data.get("watched")).isEqualTo(false);
     assertThat(data.get("memo")).isNull();
     assertThat(data.get("noticeKind")).isNull();
     assertThat(data.get("collectedAt")).isNull();
+    assertThat(data.get("noticedAt")).isNull();
     assertThat(data.get("attachments")).isEqualTo(List.of());
+  }
+
+  @Test
+  void 사전규격_값이_있으면_preSpecNo와_preSpecLeadDays가_그대로_나간다() throws Exception {
+    given(bidDetailService.getDetail(NO)).willReturn(널_상세().withPreSpec("R26BD00271850", 14));
+
+    mockMvc
+        .perform(get("/api/bids/" + NO))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.preSpecNo").value("R26BD00271850"))
+        .andExpect(jsonPath("$.data.preSpecLeadDays").value(14));
   }
 
   @Test
@@ -158,6 +187,17 @@ class BidDetailControllerTest {
         .andExpect(jsonPath("$.data.attachments[1]").value(hasKey("fileName")))
         .andExpect(jsonPath("$.data.attachments[1].fileName").value(nullValue()))
         .andExpect(jsonPath("$.data.attachments[1].url").value("https://example.com/b"));
+  }
+
+  @Test
+  void 공고일시는_KST_오프셋이_붙은_ISO로_나간다() throws Exception {
+    given(bidDetailService.getDetail(NO))
+        .willReturn(상세(null, null, LocalDateTime.of(2026, 12, 5, 14, 0), null, List.of()));
+
+    mockMvc
+        .perform(get("/api/bids/" + NO))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.noticedAt").value("2026-12-05T14:00:00+09:00"));
   }
 
   @Test

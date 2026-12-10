@@ -1,3 +1,4 @@
+// FR-BOARD-02.7 (디자인 시안 v2): 커뮤니티 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { RouterView, createMemoryHistory, createRouter } from 'vue-router'
@@ -142,12 +143,13 @@ describe('FR-BOARD-04.8 댓글 구역 보기', () => {
 
     const [top, child, deleted, orphan] = wrapper.findAll('.post-comment-item')
     expect(wrapper.findAll('.post-comment-item')).toHaveLength(4)
-    expect(top.classes()).not.toContain('bg-grey-lighten-4')
-    expect(child.classes()).toContain('bg-grey-lighten-4')
+    // FR-BOARD-02.7: 답글 회색 바탕을 Vuetify 색 글자(bg-grey-lighten-4) 대신 tokens 변수(--bg)를 쓰는 post-comment-item--reply로 그려 그 클래스를 본다
+    expect(top.classes()).not.toContain('post-comment-item--reply')
+    expect(child.classes()).toContain('post-comment-item--reply')
     expect(child.text()).toContain('ㄴ')
     expect(child.text()).toContain('감사합니다')
     expect(child.findAll('.v-btn')).toHaveLength(0)
-    expect(deleted.text()).toBe('삭제된 댓글입니다.')
+    expect(deleted.text()).toBe('삭제된 댓글입니다')
     expect(deleted.find('time').exists()).toBe(false)
     expect(deleted.findAll('.v-btn')).toHaveLength(0)
     expect(orphan.text()).toContain('남은 답글')
@@ -172,13 +174,13 @@ describe('FR-BOARD-04.8 댓글 구역 보기', () => {
     expect(rows[4].findAll('.v-btn')).toHaveLength(0)
   })
 
-  it('[5] 댓글이 없으면 「댓글 0」과 「아직 댓글이 없어요」가 보인다', async () => {
+  it('[5] 댓글이 없으면 「댓글 0」과 「아직 댓글이 없습니다」가 보인다', async () => {
     get.mockResolvedValue(body([], 0))
 
     await mountComments()
 
     expect(compact(wrapper.find('h3').text())).toBe('댓글0')
-    expect(wrapper.text()).toContain('아직 댓글이 없어요')
+    expect(wrapper.text()).toContain('아직 댓글이 없습니다')
   })
 
   it('[6] 기다리는 동안 role="status" 자리 표시가 보이고 목록은 없다', async () => {
@@ -194,7 +196,7 @@ describe('FR-BOARD-04.8 댓글 구역 보기', () => {
     get.mockRejectedValueOnce(new ApiError({ code: 'X', message: '개발자용', status: 500 }))
     await mountComments()
 
-    expect(wrapper.find('[role="alert"]').text()).toBe('댓글을 불러오지 못했어요')
+    expect(wrapper.find('[role="alert"]').text()).toBe('댓글을 불러오지 못했습니다')
     const retry = deferred()
     get.mockReturnValueOnce(retry.promise)
     await button('다시 시도')[0].trigger('click')
@@ -269,7 +271,7 @@ describe('FR-BOARD-04.8 댓글 구역 보기', () => {
       await mountView(() =>
         Promise.reject(new ApiError({ code: 'POST_NOT_FOUND', message: '', status: 404 })),
       )
-      expect(view.text()).toContain('글을 찾을 수 없어요')
+      expect(view.text()).toContain('글을 찾을 수 없습니다')
       expect(view.find('h3').exists()).toBe(false)
       expect(get).not.toHaveBeenCalledWith('/posts/7/comments')
     })

@@ -1,0 +1,132 @@
+<script setup>
+import { computed, ref, watch } from 'vue'
+
+import { getAgency } from '@/api/agencies'
+
+// FR-BID-03.16 공고 상세 제목 아래 기관 요약 카드 (디자이너 검수 2차, 시안 377:4873).
+// 기관 상세 API(GET /api/agencies/{agencyCode})에서 정확히 있는 값만 보인다:
+//   최근 1년 공고 = recentYearBidCount, 진행 중 = openBids.totalCount, 리뷰 = reviewSummary.reviewCount,
+//   리뷰 평균 = reviewSummary.averages.overall, 대금 지급 = reviewSummary.averages.payment.
+// FR-BID-03.18: 「최근 1년 공고」(서버 REVIEW-01.10)는 키가 없으면 그 칸을 숨기고, 「리뷰 평균」(서버 REVIEW-03.4)은
+// 대금 지급처럼 소수 한 자리, null이면 「-」다. 칸 순서는 시안대로 최근 1년 공고 · 진행 중 · 리뷰 · 리뷰 평균 · 대금 지급.
+//   두 값은 서버 REVIEW-01.10(#1199) · 03.4(#1200) 응답 그대로다 (12/10 로컬 서버로 확인).
+// 기관 코드가 없거나 부르는 중 · 실패(404 포함)면 카드를 그리지 않는다. 기관명은 기관 상세로 가는 링크다.
+const props = defineProps({
+  agencyCode: { type: String, default: null },
+})
+
+const agency = ref(null)
+let latest = 0
+
+async function load(code) {
+  const seq = ++latest
+  agency.value = null
+  if (!code) return
+  try {
+    const data = await getAgency(code)
+    if (seq === latest) agency.value = data ?? null
+  } catch {
+    if (seq === latest) agency.value = null
+  }
+}
+
+watch(() => props.agencyCode, load, { immediate: true })
+
+const stats = computed(() => {
+  const data = agency.value
+  if (!data) return []
+  const summary = data.reviewSummary ?? {}
+  return [
+    { key: 'recent-year', label: '최근 1년 공고', value: count(data.recentYearBidCount) },
+    { key: 'open', label: '진행 중', value: count(data.openBids?.totalCount) },
+    { key: 'reviews', label: '리뷰', value: count(summary.reviewCount) },
+    { key: 'overall', label: '리뷰 평균', value: average(summary.averages?.overall) },
+    { key: 'payment', label: '대금 지급', value: average(summary.averages?.payment) },
+  ].filter((stat) => stat.value !== null)
+})
+
+function average(value) {
+  return Number.isFinite(value) ? value.toFixed(1) : '-'
+}
+
+function count(value) {
+  return Number.isFinite(value) ? `${value}건` : null
+}
+</script>
+
+<template>
+  <section
+    v-if="agency"
+    class="bid-agency ui-card"
+    aria-label="수요기관 요약"
+    data-testid="bid-agency-card"
+  >
+    <router-link :to="`/agencies/${encodeURIComponent(agencyCode)}`" class="bid-agency__name">{{
+      agency.agencyName
+    }}</router-link>
+    <dl class="bid-agency__stats">
+      <div
+        v-for="stat in stats"
+        :key="stat.key"
+        class="bid-agency__stat"
+        :data-testid="`bid-agency-${stat.key}`"
+      >
+        <dt class="bid-agency__label">{{ stat.label }}</dt>
+        <dd class="bid-agency__value ui-num">{{ stat.value }}</dd>
+      </div>
+    </dl>
+  </section>
+</template>
+
+<style scoped>
+/* 시안 「기관 정보 펼침」: 흰 카드 · 그림자, 기관명(굵게) 옆에 작은 이름 + 굵은 값 칸을 나란히 */
+.bid-agency {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 44px;
+  padding: 28px 24px;
+}
+
+.bid-agency__name {
+  color: var(--ink);
+  font-size: var(--fs-section);
+  font-weight: 700;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.bid-agency__name:hover,
+.bid-agency__name:focus-visible {
+  text-decoration: underline;
+}
+
+.bid-agency__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 44px;
+  margin: 0;
+}
+
+.bid-agency__label {
+  color: var(--sub);
+  font-size: var(--fs-meta);
+}
+
+.bid-agency__value {
+  color: var(--ink);
+  font-size: var(--fs-row-title);
+  font-weight: 700;
+}
+
+@media (max-width: 599.98px) {
+  .bid-agency {
+    gap: 12px;
+    padding: 18px 16px;
+  }
+
+  .bid-agency__stats {
+    gap: 12px 28px;
+  }
+}
+</style>

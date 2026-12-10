@@ -46,7 +46,7 @@ function pickStage(stage) {
 
 <template>
   <div class="plan-card">
-    <v-card variant="outlined" rounded="lg" class="plan-card__surface">
+    <v-card variant="flat" class="plan-card__surface ui-card">
       <div
         class="plan-card__body pa-3"
         role="button"
@@ -56,8 +56,15 @@ function pickStage(stage) {
         @keydown.enter.prevent="open"
         @keydown.space.prevent="open"
       >
-        <div class="d-flex align-start justify-space-between ga-2 mb-2 plan-card__top">
+        <!-- D-day는 제목 바로 위 칩 줄 맨 앞 (디자이너 검수, FR-MYPAGE-01.11) -->
+        <div class="d-flex align-start ga-2 mb-2 plan-card__top">
           <div class="d-flex flex-wrap align-center ga-1">
+            <DdayChip
+              v-if="!card.canceled"
+              :close-at="card.closeAt"
+              :now="now"
+              :prefix="isBid ? '' : '의견 '"
+            />
             <v-chip
               v-for="chip in chips"
               :key="chip"
@@ -70,27 +77,21 @@ function pickStage(stage) {
               {{ chip }}
             </v-chip>
           </div>
-          <DdayChip
-            v-if="!card.canceled"
-            :close-at="card.closeAt"
-            :now="now"
-            :prefix="isBid ? '' : '의견 '"
-          />
         </div>
 
-        <p class="text-subtitle-2 font-weight-bold text-break" data-testid="plan-title">
+        <p class="plan-card__title text-break" data-testid="plan-title">
           {{ card.title }}
         </p>
         <p
           v-if="card.demandAgencyName"
-          class="text-body-2 text-medium-emphasis mt-1 text-break"
+          class="plan-card__meta mt-1 text-break"
           data-testid="plan-agency"
         >
           {{ card.demandAgencyName }}
         </p>
 
         <p
-          class="text-caption mt-2"
+          class="plan-card__meta ui-num mt-2"
           :class="{ 'text-medium-emphasis': ratio === null }"
           data-testid="plan-checklist"
         >
@@ -100,8 +101,10 @@ function pickStage(stage) {
           v-if="ratio !== null"
           :model-value="ratio * 100"
           aria-label="체크리스트 진행률"
-          color="primary"
-          height="6"
+          color="secondary"
+          bg-color="grey-lighten-2"
+          bg-opacity="1"
+          height="4"
           rounded
           class="mt-1"
         />
@@ -146,6 +149,7 @@ function pickStage(stage) {
         item-title="title"
         item-value="value"
         aria-label="단계 옮기기"
+        class="plan-card__move"
         variant="outlined"
         density="compact"
         hide-details
@@ -162,6 +166,11 @@ function pickStage(stage) {
 </template>
 
 <style scoped>
+/* 360 「단계 옮기기」 글자는 본문 크기 (디자이너 검수 FR-MYPAGE-01.12) */
+.plan-card__move :deep(.v-field__input),
+.plan-card__move :deep(.v-select__selection) {
+  font-size: var(--fs-body);
+}
 .plan-card__surface {
   position: relative;
 }
@@ -181,5 +190,15 @@ function pickStage(stage) {
 }
 .plan-card__top {
   padding-right: 32px;
+}
+/* 디자인 시안 v2 C3: 제목 · 기관 · 체크리스트 글자 */
+.plan-card__title {
+  font-size: var(--fs-small);
+  font-weight: 700;
+  color: var(--ink);
+}
+.plan-card__meta {
+  font-size: var(--fs-meta);
+  color: var(--mute);
 }
 </style>

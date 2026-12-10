@@ -10,8 +10,9 @@ import RecommendedEmptyNotice from '@/components/recommended/RecommendedEmptyNot
 import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
 import { getRecommendedPreSpecs } from '@/api/recommended'
 import { useRecommendedList } from '@/composables/useRecommendedList'
+import { LIST_PAGE_SIZE } from '@/utils/listPageSize'
 import { useWatchToggle } from '@/composables/useWatchToggle'
-import { formatCollectedAt } from '@/utils/dateText'
+import { useSectionCollectedAt } from '@/composables/useSectionCollectedAt'
 import { parseRecommendedPreSpecQuery, toRecommendedQuery } from '@/utils/recommendedQuery'
 import { RECOMMENDED_CONDITIONS_KEY } from '@/utils/recommendedConditions'
 import { watchFailureMessage } from '@/utils/watchMessage'
@@ -24,6 +25,8 @@ const router = useRouter()
 const conditionsShared = inject(RECOMMENDED_CONDITIONS_KEY, null)
 const { loading, error, items, totalCount, page, size, collectedAt, load, retry } =
   useRecommendedList(getRecommendedPreSpecs)
+// 수집 시각은 LNB 아래 기준 시각 상자로 보낸다 (FR-MYPAGE-01.11)
+useSectionCollectedAt(() => collectedAt.value)
 
 const SKELETON_COUNT = 4 // 공고 탭과 같은 개수
 
@@ -38,13 +41,20 @@ watch(
     if (route.name !== 'recommended-pre-specs') return // 다른 탭·화면으로 떠나는 중
     now.value = new Date()
     retrying.value = false
-    load(parseRecommendedPreSpecQuery(query))
+    load({ ...parseRecommendedPreSpecQuery(query), size: LIST_PAGE_SIZE }) // 한 쪽 8개 (FR-BID-02.25)
   },
   { immediate: true },
 )
 
 watch(loading, (value) => {
   if (!value) retrying.value = false
+})
+
+// 틀의 탭 「사전규격 n」 (FR-MATCH-01.26). 받은 뒤에만 올리고, 실패하면 그대로 둔다.
+watch([totalCount, loading, error], () => {
+  if (conditionsShared?.counts && !loading.value && !error.value && page.value !== null) {
+    conditionsShared.counts.preSpec = totalCount.value
+  }
 })
 
 function onRetry() {
@@ -62,7 +72,6 @@ const ready = computed(() => view.value !== 'error' && view.value !== 'loading')
 const countText = computed(() =>
   ready.value ? `${totalCount.value.toLocaleString('ko-KR')}건` : null,
 )
-const pillText = computed(() => (ready.value ? formatCollectedAt(collectedAt.value) : null))
 const showPagination = computed(
   () => view.value === 'cards' && Math.ceil(totalCount.value / size.value) >= 2,
 )
@@ -83,9 +92,9 @@ async function openLogin() {
 }
 const failures = reactive({}) // 사전규격 번호 → 실패 문구
 
-// watchMessage.js의 「찾을 수 없는 공고예요」는 공고용이라 사전규격은 여기서 바꾼다 (정한 것 31번)
+// watchMessage.js의 「찾을 수 없는 공고입니다」는 공고용이라 사전규격은 여기서 바꾼다 (정한 것 31번)
 function failureText(result) {
-  if (result === 'not-found') return '찾을 수 없는 사전규격이에요'
+  if (result === 'not-found') return '찾을 수 없는 사전규격입니다'
   return watchFailureMessage(result)
 }
 
@@ -116,17 +125,16 @@ watch(items, () => {
     <h2 class="d-sr-only">맞춤 사전규격 목록</h2>
 
     <p class="text-body-2 text-medium-emphasis mb-2">
-      사전규격은 관심·제외 키워드와 예산만 반영해요
+      사전규격은 관심·제외 키워드와 예산만 반영합니다
     </p>
 
     <div v-if="countText" class="d-flex flex-wrap align-center ga-2 mb-4">
       <p class="text-body-1 font-weight-bold">{{ countText }}</p>
-      <v-chip v-if="pillText" variant="outlined" size="small">{{ pillText }}</v-chip>
     </div>
 
     <template v-if="view === 'loading'">
       <div role="status">
-        <span class="d-sr-only">사전규격을 불러오는 중이에요</span>
+        <span class="d-sr-only">사전규격을 불러오는 중입니다</span>
       </div>
       <v-row aria-hidden="true">
         <v-col v-for="n in SKELETON_COUNT" :key="n" cols="12">
@@ -137,7 +145,7 @@ watch(items, () => {
 
     <RetryNotice
       v-else-if="view === 'error'"
-      message="사전규격을 불러오지 못했어요"
+      message="사전규격을 불러오지 못했습니다"
       :retrying="retrying"
       @retry="onRetry"
     />
@@ -156,7 +164,7 @@ watch(items, () => {
     </v-row>
 
     <div v-else-if="view === 'past-end'" class="text-center py-8">
-      <p class="text-body-1 mb-4">이 쪽에는 사전규격이 없어요</p>
+      <p class="text-body-1 mb-4">이 쪽에는 사전규격이 없습니다</p>
       <v-btn color="grey-darken-4" @click="goPage(1)">첫 쪽으로</v-btn>
     </div>
 
