@@ -70,6 +70,22 @@ public interface MemberMapper {
   /** 회사 행 추가 (이름만). 생성 id는 generated.id. FR-USER-01.3 */
   void insertCompany(@Param("name") String name, @Param("generated") GeneratedId generated);
 
+  /** 초대 코드로 회사 id 찾기. 그 회사의 대표(OWNER)가 ACTIVE일 때만. 없으면 null. FR-USER-07.4 */
+  Long findCompanyIdByInviteCode(@Param("code") String code);
+
+  /** 회사 이름. FR-USER-07.4 */
+  String findCompanyName(@Param("companyId") long companyId);
+
+  /** 역할·가입 종류를 지정해 회원 행 추가 (ACTIVE). 생성 id는 generated.id. FR-USER-07.4 */
+  void insertMemberWithRole(
+      @Param("companyId") long companyId,
+      @Param("email") String email,
+      @Param("passwordHash") String passwordHash,
+      @Param("name") String name,
+      @Param("role") String role,
+      @Param("memberType") String memberType,
+      @Param("generated") GeneratedId generated);
+
   /** 대표(OWNER)·ACTIVE 회원 행 추가. 생성 id는 generated.id. FR-USER-01.3 */
   void insertMember(
       @Param("companyId") long companyId,

@@ -358,14 +358,17 @@
 
 세부·수용 기준은 `docs/requirements/USER.md` FR-USER-01. 둘 다 Access 없이 부른다.
 
-- 가입 요청 `{ email, password, name, companyName }`. 새 회사 하나를 만들고 가입자가 대표(OWNER)가 된다 (D-10).
+- 가입 요청 `{ email, password, name, memberType?, companyName?, inviteCode? }` (USER-07.4). 세 갈래 중 하나다.
+  - 새 회사(`memberType` 없음 또는 `COMPANY`, `companyName`만): 새 회사를 만들고 가입자가 대표(OWNER)가 된다 (D-10).
+  - 개인(`memberType: PERSONAL`): 회사명이 없으면 이름으로 회사를 만들고 대표(OWNER)가 된다. 초대 코드는 함께 못 보낸다.
+  - 기존 회사 합류(`COMPANY` + `inviteCode`만, `companyName` 없이): 회사를 새로 만들지 않고 그 회사의 일반 회원(`role: MEMBER`)이 된다. 응답 `member.role`은 `MEMBER`, `companyId`·`companyName`은 그 회사.
   - 이메일: 앞뒤 공백을 빼고 `@Email` 규칙, 소문자로 저장 (로그인과 같음). 100자까지.
   - 비밀번호: 8~64자, 영문·숫자 각 1자 이상, ASCII 인쇄 문자(공백 포함)만. 앞뒤 공백도 그대로 저장.
   - 이름 1~50자 · 회사명 1~100자 (앞뒤 공백·전각 공백을 빼고 글자 수로 센다).
   - 요청에 `admin`을 넣어도 무시한다. 가입한 회원의 `admin`은 늘 `false`다 (ADMIN-01.1).
 - 가입 성공: **201** + 로그인과 같은 `data: { accessToken, member: { … } }` + 로그인과 같은 Refresh 쿠키 (가입하면 바로 로그인).
 - 이메일 중복 확인 성공: 200 `data: { available: true | false }`. 탈퇴(INACTIVE)한 회원의 이메일도 `false`.
-- 에러: 입력 오류 400 `INVALID_INPUT` (메시지는 틀린 칸 하나: 이메일 → 비밀번호 → 이름 → 회사명 순서의 첫 칸) · 이미 가입된 이메일 409 `EMAIL_ALREADY_EXISTS` 「이미 가입된 이메일이에요」 (탈퇴한 이메일 포함).
+- 에러: 입력 오류 400 `INVALID_INPUT` (메시지는 틀린 칸 하나: 이메일 → 비밀번호 → 이름 → 회원 종류 「회원 종류가 올바르지 않아요」 → 갈래 조합 → 회사명 순서의 첫 칸. 조합: 기업인데 회사명·코드 둘 다 없거나 둘 다 있으면 「회사명이나 초대 코드 중 하나만 입력해 주세요」, 개인 + 코드 「개인 회원은 초대 코드를 쓸 수 없어요」. 단, 기업에 코드가 없고 회사명 칸을 보냈는데 비어 있으면 「회사명은 1~100자로 입력해 주세요」) · 없거나 바뀐 코드·대표가 탈퇴한 회사의 코드 400 `INVITE_CODE_INVALID` 「초대 코드가 올바르지 않아요」 · 이미 가입된 이메일 409 `EMAIL_ALREADY_EXISTS` 「이미 가입된 이메일이에요」 (탈퇴한 이메일 포함).
 
 ### 비밀번호 재설정 요청 `POST /api/auth/password-reset/request` (USER-08.3)
 

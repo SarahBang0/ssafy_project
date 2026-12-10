@@ -109,14 +109,26 @@ class MemberSignupRouteTest {
 
   // 6
   @ParameterizedTest
-  @ValueSource(strings = {"none", "blank", "both"})
+  @ValueSource(strings = {"none", "codeBlank", "both"})
   void COMPANY인데_회사명과_초대코드가_둘다_없거나_둘다_있으면_400이다(String kind) {
     // Given
-    String company = kind.equals("both") ? "가나다" : kind.equals("blank") ? "  " : null;
-    String code = kind.equals("both") ? "K7MX4QPA" : kind.equals("blank") ? "  " : null;
+    String company = kind.equals("both") ? "가나다" : null;
+    String code = kind.equals("both") ? "K7MX4QPA" : kind.equals("codeBlank") ? "  " : null;
 
     // When / Then
     assertInvalid(() -> route(NAME, "COMPANY", company, code), ONE_OF_MSG);
+  }
+
+  // 6-1 정한 것 5번 단서 (12/10 지은, 07.4 때 USER-01 가입 테스트와 부딪혀 정함):
+  // 회사명 칸을 보냈는데 공백뿐이고 코드가 없으면 USER-01 회사명 메시지
+  @ParameterizedTest
+  @ValueSource(strings = {"none", "blank"})
+  void COMPANY인데_회사명이_공백뿐이고_초대코드가_없으면_회사명_메시지다(String codeKind) {
+    // Given
+    String code = codeKind.equals("blank") ? "  " : null;
+
+    // When / Then
+    assertInvalid(() -> route(NAME, "COMPANY", "  ", code), "회사명은 1~100자로 입력해 주세요");
   }
 
   // 7

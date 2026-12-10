@@ -113,6 +113,9 @@ public class MemberInputValidator {
       String c = hasCompany ? normalizeCompanyName(companyName) : n;
       return new SignupRoute(e, p, n, SignupKind.PERSONAL, c, null);
     }
+    if (!hasCode && companyName != null && companyName.isBlank()) {
+      throw invalid(COMPANY_MSG);
+    }
     if (hasCompany == hasCode) {
       throw invalid(ONE_OF_MSG);
     }
