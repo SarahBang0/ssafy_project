@@ -72,6 +72,28 @@ class BidNoticeFixture {
         closeAt);
   }
 
+  /** 공고일시·마감·중분류를 지정해서 넣는다 (BUG-1348). 시각·중분류는 null 가능. */
+  void insertTodayField(
+      String bidNo,
+      String bidOrd,
+      String status,
+      String noticedAt,
+      String closeAt,
+      String categoryMidName) {
+    ensureBid(bidNo);
+    jdbc.update(
+        "INSERT INTO bid_notice (bid_no, bid_ord, status, title, noticed_at, close_at,"
+            + " category_mid_name, raw_json, collected_at)"
+            + " VALUES (?, ?, ?, ?, ?, ?, ?, '{}', '2026-11-28 10:00:00')",
+        bidNo,
+        bidOrd,
+        status,
+        "제목 " + bidNo + "-" + bidOrd,
+        noticedAt,
+        closeAt,
+        categoryMidName);
+  }
+
   /** 공고일시·마감·추정가격·배정예산을 지정해서 넣는다 (FR-BID-02.2). 모두 null 가능. */
   void insertSortable(
       String bidNo,

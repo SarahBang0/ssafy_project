@@ -107,9 +107,10 @@
 | `closingSoon.items` | `BidSummary[]` | 마감 가까운 순 최대 6개 |
 | `today.totalCount` | number | 오늘(KST) 처음 올라온 공고(첫 차수 공고일시 기준) 전체 건수. 화면 「오늘 올라온 공고 N건」 |
 | `today.items` | `BidSummary[]` | 최신순 최대 6개 |
+| `today.fields` | `{name, count, items}[]` | 오늘 올라온 공고 건수가 많은 중분류 최대 3개 (같으면 이름순, 중분류가 빈 공고는 제외). `name`은 중분류 이름, `count`는 그 분야 오늘 건수, `items`는 분야마다 오늘 최신순 `BidSummary` 최대 5개. 최신 차수 행의 중분류 기준. 오늘 0건이면 `[]` |
 
 - 두 구역 모두 최신 차수가 취소공고인 것과 이미 마감된 것은 뺀다. 마감이 없는 공고(`closeAt: null`)는 `today`에만 들어간다. 한 공고가 두 구역에 모두 들어갈 수 있다. 자세한 경계는 `docs/requirements/BID.md` FR-BID-01.
-- `items[].watched`는 로그인했으면 그 회사의 찜 여부(같은 회사 다른 사람이 찜한 것·포기한 찜도 `true`), 비로그인이면 `false` (FR-WATCH-01.3). `score`는 없다.
+- `items[].watched`·`today.fields[].items[].watched`는 로그인했으면 그 회사의 찜 여부(같은 회사 다른 사람이 찜한 것·포기한 찜도 `true`), 비로그인이면 `false` (FR-WATCH-01.3). `score`는 없다.
 
 ### 공고 검색 `GET /api/bids` (BID-02)
 
