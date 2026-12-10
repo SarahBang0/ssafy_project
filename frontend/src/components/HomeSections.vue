@@ -5,11 +5,11 @@ import BidCard from '@/components/BidCard.vue'
 import BidCardSkeleton from '@/components/BidCardSkeleton.vue'
 import BidRow from '@/components/BidRow.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
+import HomeTodayFields from '@/components/home/HomeTodayFields.vue'
 import UiCardRail from '@/components/ui/UiCardRail.vue'
 import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
 import { useChangedBids } from '@/composables/useChangedBids'
 import { useWatchToggle } from '@/composables/useWatchToggle'
-import { formatCollectedAt } from '@/utils/dateText'
 import { watchFailureMessage } from '@/utils/watchMessage'
 
 // FR-BID-01.10 홈 두 구역: 마감 임박·오늘 올라온 공고. API 연결·조립은 01.11.
@@ -18,6 +18,9 @@ import { watchFailureMessage } from '@/utils/watchMessage'
 // FR-BID-01.20 A6 · A8: 마감 임박은 ‹ › 버튼 없이 가로로 넘기는 카드 줄(UiCardRail: 5초 자동 넘김 · 스크롤 스냅 · 작은 막대)이고,
 // FR-BID-01.27: 1200 이상 · 4건 이상이면 줄이 화면 끝까지 이어지며 양옆에 앞 · 다음 카드(꾸밈)와 가장자리 그라데이션이 보인다(loop),
 // 오늘 올라온 공고는 두 홈 모두 3줄 + 아래 「전체 공고 보기 →」 한 번 더다.
+// FR-BID-01.33 (배포 검수 3~10 · 27): 마감 임박 소제목 · 오늘 안내 문구 · 아래 「전체 공고 보기」를 없앤다(기준 시각은 히어로 알약).
+// 오늘 구역은 분야 카드(HomeTodayFields: 건수 많은 중분류 3개 · 그 분야 최신 5줄, 분류 목록을 못 받으면 오늘 3줄)이고,
+// 「전체 공고 보기 →」는 제목과 한 줄 · 고른 분야 검색으로 간다. 목록 뒤에만 흰 판(위아래 경계 그라데이션)을 깐다.
 // 하트(toggle-watch)는 FR-WATCH-01.7: 이 컴포넌트가 두 구역 카드의 찜 상태·로그인 안내·실패 문구를 함께 가진다.
 const props = defineProps({
   // 07 홈 응답 data. 불러오기 전·실패면 null.
@@ -45,14 +48,18 @@ const view = computed(() => {
 
 const closingItems = computed(() => (props.data?.closingSoon?.items ?? []).slice(0, MAX_CARDS))
 const todayItems = computed(() => (props.data?.today?.items ?? []).slice(0, TODAY_ROWS))
+// 오늘 구역 분야 카드에서 고른 분야와 그 줄 (FR-BID-01.33 5번)
+const field = ref({ category: null, items: [] })
 // FR-BID-05 「변경됨」 배지: 두 구역 카드를 합쳐 한 번 묻는다
-const changedBids = useChangedBids(() => [...closingItems.value, ...todayItems.value])
-
-const closingSubtitle = computed(() => {
-  const base = '마감이 가까운 공고부터 보여 드립니다'
-  const collected = view.value === 'ready' ? formatCollectedAt(props.data.collectedAt) : null
-  return collected ? `${base} · ${collected}` : base
-})
+const changedBids = useChangedBids(() => [
+  ...closingItems.value,
+  ...todayItems.value,
+  ...field.value.items,
+])
+// 「전체 공고 보기 →」: 분야를 골랐으면 그 분야 검색
+const allTo = computed(() =>
+  field.value.category ? { path: '/bids', query: { category: field.value.category } } : '/bids',
+)
 
 const todayTitle = computed(() =>
   view.value === 'ready'
@@ -112,7 +119,6 @@ watch(
         <div class="home-sections__heading">
           <p class="home-sections__eyebrow" aria-hidden="true">CLOSING SOON</p>
           <h2 class="home-sections__title">마감 임박 · D-3 이내</h2>
-          <p class="home-sections__sub">{{ closingSubtitle }}</p>
         </div>
       </div>
 
@@ -135,7 +141,7 @@ watch(
         label="마감 임박 공고"
         :count="closingItems.length"
         loop
-        class="home-sections__rail"
+        class="home-sections__rail home-sections__board"
         data-testid="closing-rail"
       >
         <div v-for="bid in closingItems" :key="bid.bidNoticeNo" class="home-sections__card">
@@ -170,9 +176,10 @@ watch(
         <div class="home-sections__heading">
           <p class="home-sections__eyebrow" aria-hidden="true">TODAY</p>
           <h2 class="home-sections__title">{{ todayTitle }}</h2>
-          <p class="home-sections__sub">오늘 나라장터에 올라온 용역 공고입니다</p>
         </div>
-        <router-link to="/bids" class="home-sections__all">전체 공고 보기 →</router-link>
+        <router-link :to="allTo" class="home-sections__all" data-testid="today-all"
+          >전체 공고 보기 →</router-link
+        >
       </div>
 
       <div v-if="view === 'loading'" class="home-sections__list" aria-hidden="true">
@@ -193,14 +200,10 @@ watch(
         @retry="emit('retry')"
       />
 
-      <p v-else-if="todayItems.length === 0" class="home-sections__empty">
-        오늘 올라온 공고가 아직 없습니다
-      </p>
-
-      <template v-else>
-        <div class="home-sections__list">
+      <HomeTodayFields v-else class="home-sections__board" @change="field = $event">
+        <template #rows="{ items }">
           <BidRow
-            v-for="bid in todayItems"
+            v-for="bid in items"
             :key="bid.bidNoticeNo"
             :bid="bid"
             :changed="changedBids.has(bid.bidNoticeNo)"
@@ -209,14 +212,25 @@ watch(
             :watch-message="failureOf(bid, 'today')"
             @toggle-watch="onToggleWatch(bid, 'today')"
           />
-        </div>
-        <!-- FR-BID-01.20 A8: 3번째 줄 아래에 같은 링크를 한 번 더 -->
-        <p class="home-sections__more">
-          <router-link to="/bids" class="home-sections__all" data-testid="today-all-bottom"
-            >전체 공고 보기 →</router-link
-          >
-        </p>
-      </template>
+        </template>
+        <template #fallback>
+          <p v-if="todayItems.length === 0" class="home-sections__empty">
+            오늘 올라온 공고가 아직 없습니다
+          </p>
+          <div v-else class="home-sections__list">
+            <BidRow
+              v-for="bid in todayItems"
+              :key="bid.bidNoticeNo"
+              :bid="bid"
+              :changed="changedBids.has(bid.bidNoticeNo)"
+              :watched="watchToggle.isWatched(bid.bidNoticeNo, bid.watched)"
+              :watch-busy="watchToggle.isPending(bid.bidNoticeNo)"
+              :watch-message="failureOf(bid, 'today')"
+              @toggle-watch="onToggleWatch(bid, 'today')"
+            />
+          </div>
+        </template>
+      </HomeTodayFields>
     </section>
 
     <WatchLoginDialog v-if="loginMounted" v-model="loginOpen" />
@@ -229,7 +243,30 @@ watch(
 }
 
 .home-sections__band {
+  position: relative;
+  /* 흰 판(::before, z-index −1)이 사이트 배경 위 · 구역 내용 아래에 오게 */
+  isolation: isolate;
   padding: 120px var(--page-pad);
+}
+
+/* FR-BID-01.33 7번(배포 검수 27): 목록 뒤에만 흰 판. 화면 폭 끝까지, 위아래 경계는 배경으로 녹인다 */
+.home-sections__board {
+  position: relative;
+}
+
+.home-sections__board::before {
+  content: '';
+  position: absolute;
+  inset: -56px calc(50% - 50vw);
+  z-index: -1;
+  background: linear-gradient(
+    to bottom,
+    var(--board-white-0),
+    var(--board-white) 56px,
+    var(--board-white) calc(100% - 56px),
+    var(--board-white-0)
+  );
+  pointer-events: none;
 }
 
 /* FR-BID-01.32 4(배포 검수 26): 구역마다 깐 바탕(모서리 빛 · 흰 70% 띠)을 걷어 사이트 배경 한 장이 구역 경계에서 잘리지 않고 이어진다 */
@@ -240,7 +277,8 @@ watch(
 
 .home-sections__head {
   display: flex;
-  flex-wrap: wrap;
+  /* FR-BID-01.33 4번: 제목과 「전체 공고 보기 →」는 모든 폭에서 한 줄(양 끝). 좁으면 제목 안에서 줄을 바꾼다 */
+  flex-wrap: nowrap;
   align-items: flex-end;
   justify-content: space-between;
   gap: 16px 24px;
@@ -254,7 +292,8 @@ watch(
 .home-sections__eyebrow {
   margin-bottom: 12px;
   color: var(--accent-strong);
-  font-size: var(--fs-small);
+  /* FR-BID-01.33 2 · 4번(배포 검수 5 · 6): 2px 키움 */
+  font-size: calc(var(--fs-small) + 2px);
   font-weight: 700;
   letter-spacing: 0.04em;
 }
@@ -265,13 +304,6 @@ watch(
   font-weight: 700;
   line-height: 1.24;
   word-break: keep-all;
-  overflow-wrap: anywhere;
-}
-
-.home-sections__sub {
-  margin-top: 8px;
-  color: var(--sub);
-  font-size: var(--fs-small);
   overflow-wrap: anywhere;
 }
 
@@ -311,12 +343,6 @@ watch(
 
 .home-sections__list {
   border-top: 2px solid var(--ink);
-}
-
-/* FR-BID-01.20 A8: 3번째 줄 아래 같은 링크 (가운데) */
-.home-sections__more {
-  margin-top: 24px;
-  text-align: center;
 }
 
 .home-sections__row-skeleton {
