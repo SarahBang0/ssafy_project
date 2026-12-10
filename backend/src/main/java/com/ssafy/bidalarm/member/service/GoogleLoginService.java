@@ -58,6 +58,12 @@ public class GoogleLoginService {
     if (memberOauthMapper.existsGoogleByMemberId(sameEmail.id())) {
       throw new BusinessException(ErrorCode.GOOGLE_ACCOUNT_CONFLICT);
     }
+    if (sameEmail.passwordHash() == null) {
+      String other = memberOauthMapper.findProviderByMemberId(sameEmail.id());
+      if (other != null) {
+        return body(GoogleLoginResponse.otherProvider(other));
+      }
+    }
     String ticket = ticketProvider.issue(Purpose.LINK, account.sub(), account.email());
     return body(GoogleLoginResponse.passwordRequired(ticket, account.email()));
   }

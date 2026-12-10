@@ -13,6 +13,9 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 // loop (FR-BID-01.27, 홈 마감 임박): 1200px 이상이고 카드가 3장보다 많으면 줄이 화면 양 끝까지 이어지고, 앞에 마지막 카드 2장 ·
 // 뒤에 처음 카드 5장을 꾸밈으로 덧붙여(clone 슬롯, 누를 수 없고 읽기 프로그램에서 감춘다) 양옆 카드가 보이고 끝없이 이어진다.
 // 덧붙인 카드 자리에 멈추면 같은 모양의 진짜 카드 자리로 순간 옮긴다(마지막 다음은 앞으로 한 장 넘어가 처음). 양끝은 배경으로 사라진다(마스크).
+// FR-BID-01.33 3(배포 검수 10): 좌우 청록 화살표 ‹ ›(한 장씩, 다음은 마지막 다음이 처음)와 마우스 끌기를 더한다. 누른 자리에서 6px 넘게
+// 움직이면 끌기로 보고 그 클릭(카드 링크)은 무시한다. 끄는 동안은 글자 선택을 끄고 커서는 grabbing, 놓으면 가까운 카드 앞에 멈춘다.
+// 손가락 밀기는 브라우저 가로 스크롤 그대로. FR-BID-01.33 1(배포 검수 3): 막대 · 버튼은 가운데, 쪽수 글자는 화면에서 감추고 읽기 프로그램에만 남긴다.
 const props = defineProps({
   // 줄 이름 (읽기 프로그램용)
   label: { type: String, required: true },
@@ -32,6 +35,8 @@ const LEAD = 2
 const TAIL = LOOP_VISIBLE + LEAD
 // 덧붙인 카드 자리에 멈춘 뒤 진짜 자리로 옮기기까지 (스크롤이 이만큼 조용하면 멈춘 것으로 본다)
 const SETTLE_MS = 150
+// 마우스 끌기로 보는 거리 (FR-BID-01.33 3번)
+const PULL_PX = 6
 // 한 장 넘어가는 움직임 (FR-BID-01.29 4번)
 const MOVE_MS = 450
 const MOVE_EASE = 'ease-out'
@@ -299,12 +304,15 @@ function onFocusOut(event) {
   focused = trackEl().contains(event.relatedTarget) && keyboardFocus(event.relatedTarget)
   reschedule()
 }
-function onPress() {
+function onPress(event) {
   finishMove()
+  swallowClick = false
+  startPull(event)
   pressing = true
   reschedule()
 }
 function onRelease() {
+  endPull()
   if (!pressing) return
   pressing = false
   reschedule()
@@ -323,6 +331,70 @@ function onKeydown(event) {
   focused = true
   moveBy(event.key === 'ArrowRight' ? 1 : -1)
   reschedule()
+}
+
+// 화살표 (FR-BID-01.33 3번): 다음은 자동 넘김과 같고(마지막 다음은 처음), 이전은 한 장 앞(1200 미만 처음에서는 맨 끝)
+function goNext() {
+  advance()
+  reschedule()
+}
+function goPrev() {
+  if (!looping.value) {
+    update()
+    if (metrics.value.left <= 1) {
+      moveTo(maxLeft.value)
+      reschedule()
+      return
+    }
+  }
+  moveBy(-1)
+  reschedule()
+}
+
+// 마우스 끌기 (FR-BID-01.33 3번). 줄 안을 마우스 왼쪽 단추로 누르면 시작하고, 6px 넘게 움직이면 그때부터 줄을 따라 옮긴다
+let pull = null
+// 끈 뒤 놓은 자리에서 오는 클릭을 한 번 무시한다 (다음 누름에서 지운다)
+let swallowClick = false
+const pulling = ref(false)
+function startPull(event) {
+  if (event.pointerType !== 'mouse' || event.button !== 0) return
+  if (!trackEl()?.contains(event.target)) return
+  pull = { x: event.clientX, left: trackEl().scrollLeft, moved: false }
+  window.addEventListener('pointermove', onPullMove)
+}
+function onPullMove(event) {
+  if (!pull) return
+  const dx = event.clientX - pull.x
+  if (!pull.moved) {
+    if (Math.abs(dx) <= PULL_PX) return
+    pull.moved = true
+    pulling.value = true
+    dragging.value = true
+  }
+  trackEl().scrollLeft = pull.left - dx
+}
+function endPull() {
+  if (!pull) return
+  window.removeEventListener('pointermove', onPullMove)
+  const moved = pull.moved
+  pull = null
+  if (!moved) return
+  swallowClick = true
+  // 놓은 자리의 클릭은 놓기(pointerup)와 같은 차례에 온다. 그 뒤에도 남아 있으면(카드 밖에서 놓음) 지운다
+  setTimeout(() => {
+    swallowClick = false
+  }, 0)
+  pulling.value = false
+  dragging.value = false
+  update()
+  const { left, step } = metrics.value
+  if (step > 0) moveTo(Math.round(left / step) * step)
+}
+function onTrackClick(event) {
+  if (!swallowClick) return
+  swallowClick = false
+  event.preventDefault()
+  event.stopPropagation()
 }
 
 function togglePause() {
@@ -400,6 +472,7 @@ onBeforeUnmount(() => {
   clearTimeout(timer)
   clearTimeout(settle)
   clearTimeout(moveTimer)
+  window.removeEventListener('pointermove', onPullMove)
   wideQuery?.removeEventListener?.('change', onWideChange)
   observer?.disconnect()
   motionQuery?.removeEventListener?.('change', onMotionChange)
@@ -439,7 +512,7 @@ watch(
 <template>
   <div
     class="ui-card-rail"
-    :class="{ 'ui-card-rail--loop': looping }"
+    :class="{ 'ui-card-rail--loop': looping, 'ui-card-rail--pulling': pulling }"
     @pointermove="onPointerMove"
     @pointerleave="onPointerLeave"
     @focusin="onFocusIn"
@@ -459,6 +532,8 @@ watch(
       :class="{ 'ui-card-rail__track--free': dragging }"
       @scroll.passive="onScroll"
       @keydown="onKeydown"
+      @click.capture="onTrackClick"
+      @dragstart.prevent
     >
       <div
         v-for="(index, i) in leadClones"
@@ -483,6 +558,28 @@ watch(
       </div>
     </v-row>
 
+    <!-- FR-BID-01.33 3번: 좌우 화살표 (카드 줄 가운데 높이, 본문 양 끝) -->
+    <template v-if="scrollable">
+      <button
+        type="button"
+        class="ui-card-rail__arrow ui-card-rail__arrow--prev"
+        aria-label="이전 카드"
+        data-testid="rail-prev"
+        @click="goPrev"
+      >
+        <v-icon icon="mdi-chevron-left" size="28" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        class="ui-card-rail__arrow ui-card-rail__arrow--next"
+        aria-label="다음 카드"
+        data-testid="rail-next"
+        @click="goNext"
+      >
+        <v-icon icon="mdi-chevron-right" size="28" aria-hidden="true" />
+      </button>
+    </template>
+
     <div v-if="scrollable" class="ui-card-rail__controls" data-testid="rail-controls">
       <div
         ref="barRef"
@@ -500,7 +597,7 @@ watch(
           @pointercancel="onThumbRelease"
         />
       </div>
-      <span class="ui-card-rail__page ui-num" data-testid="rail-page">{{ pageText }}</span>
+      <span class="ui-card-rail__page d-sr-only" data-testid="rail-page">{{ pageText }}</span>
       <button
         type="button"
         class="ui-card-rail__pause"
@@ -516,10 +613,13 @@ watch(
 <style>
 /* 스타일은 slot으로 들어오는 카드 자식에도 닿아야 해서 scoped가 아니다 */
 .ui-card-rail {
+  position: relative;
   /* 한 번에 보이는 카드 수 · 카드 사이 간격 (좁은 화면일수록 적게 · 좁게). 카드 그림자가 잘리지 않도록 줄 안쪽에 inset을 둔다 */
   --rail-visible: 3;
   --rail-gap: 48px;
   --rail-inset: 24px;
+  /* 아래 막대 줄 높이(위 여백 40 + 버튼 20): 화살표를 카드 높이 가운데에 둘 때 뺀다 */
+  --rail-controls-h: 60px;
   min-width: 0;
 }
 
@@ -547,6 +647,54 @@ watch(
 
 .ui-card-rail__track--free.v-row {
   scroll-snap-type: none;
+}
+
+/* FR-BID-01.33 3번: 마우스로 끌 수 있는 줄. 끄는 동안은 글자 선택을 끄고 어디서든 grabbing */
+.ui-card-rail__track.v-row {
+  cursor: grab;
+}
+
+.ui-card-rail--pulling,
+.ui-card-rail--pulling * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+/* 좌우 화살표: 흰 동그라미 · 청록 화살표, 카드 높이 가운데(줄 아래 여백 40px을 뺀 자리) · 본문 양 끝에 반쯤 걸친다 */
+.ui-card-rail__arrow {
+  position: absolute;
+  top: calc((100% - var(--rail-controls-h)) / 2);
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+  color: var(--accent-strong);
+  cursor: pointer;
+  translate: 0 -50%;
+}
+
+.ui-card-rail__arrow--prev {
+  left: -24px;
+}
+
+.ui-card-rail__arrow--next {
+  right: -24px;
+}
+
+.ui-card-rail__arrow:hover {
+  background: var(--teal-50);
+}
+
+.ui-card-rail__arrow:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
 }
 
 .ui-card-rail__track.v-row > * {
@@ -599,6 +747,7 @@ watch(
 .ui-card-rail__controls {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 16px;
   margin-top: 40px;
 }
@@ -637,12 +786,6 @@ watch(
   inset: -8px 0;
 }
 
-.ui-card-rail__page {
-  color: var(--sub);
-  font-size: var(--fs-small);
-  white-space: nowrap;
-}
-
 .ui-card-rail__pause {
   position: relative;
   display: inline-flex;
@@ -654,7 +797,8 @@ watch(
   border: 0;
   border-radius: var(--radius-sm);
   background: none;
-  color: var(--ink);
+  /* FR-BID-01.33 1번: 짙은 글자색 → 연한 회색 (흰 바탕 대비 3.4:1, 그림 요소 3:1 이상) */
+  color: var(--mute);
   cursor: pointer;
 }
 
@@ -687,6 +831,24 @@ watch(
 @media (max-width: 599.98px) {
   .ui-card-rail {
     --rail-visible: 1;
+  }
+
+  /* 한 장 화면: 화살표를 작게, 화면 끝 쪽으로 붙여 카드 안쪽 여백(20px)에만 걸친다 (글자를 가리지 않게) */
+  .ui-card-rail__arrow {
+    width: 32px;
+    height: 32px;
+  }
+
+  .ui-card-rail__arrow .v-icon {
+    font-size: 22px;
+  }
+
+  .ui-card-rail__arrow--prev {
+    left: -14px;
+  }
+
+  .ui-card-rail__arrow--next {
+    right: -14px;
   }
 }
 </style>

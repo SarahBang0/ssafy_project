@@ -1486,22 +1486,23 @@ Figma 「디자인 시안 v1 (12/8 · 확정 구조)」. 맞춤 조건 보기도
 
 | 코드 | HTTP | 문구 | 언제 |
 |---|---|---|---|
-| `NAVER_AUTH_FAILED` | 400 | 네이버 로그인에 실패했어요. 다시 시도해 주세요 | 토큰 응답 `error`가 `invalid_request`(코드 만료·이미 씀·state 다름, 확인 필요) |
+| `NAVER_AUTH_FAILED` | 400 | 네이버 로그인에 실패했어요. 다시 시도해 주세요 | 토큰 응답 `error`가 `invalid_request`(code 이미 씀·없는 code, 12/10 실제 응답 `no valid data in session`). 단 설명이 `wrong client id / client secret pair`면 503 |
 | `NAVER_EMAIL_NOT_PROVIDED` | 400 | 네이버 계정의 이메일을 받지 못했어요. 이메일 제공에 동의해 주세요 | 이메일 없음·빈 값·01.1 규칙에 안 맞음 |
 | `INVALID_NAVER_TICKET` | 400 | 시간이 지났어요. 네이버 로그인을 다시 해 주세요 | 확인표가 없음·만료·위조·용도 다름·provider 다름 |
 | `NAVER_ACCOUNT_CONFLICT` | 409 | 이미 연결된 네이버 계정이 있어요 | 회원에 다른 네이버 계정이 이어져 있음, 그 네이버 계정이 이미 이어져 있음 |
-| `NAVER_UNAVAILABLE` | 503 | 네이버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요 | 그 밖의 토큰 `error`(`invalid_client` 등 우리 설정), 정한 것 13번, 4xx·5xx·연결 실패·시간 초과·`access_token` 없음, 빈 설정 |
+| `NAVER_UNAVAILABLE` | 503 | 네이버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요 | 그 밖의 토큰 `error`, `invalid_request`이면서 설명이 정확히 `wrong client id / client secret pair`(우리 시크릿 틀림, 12/10 실제 응답), 정한 것 13번, 4xx·5xx·연결 실패·시간 초과·`access_token` 없음, 빈 설정 |
 
 ### FR-USER-10.10 네이버 확인
 - 토큰 `error` 값·이메일 거부 응답·실패 응답 모양은 **실제 응답을 확인하기 전 임시 기준**이다. 10.10을 시작할 때 실제 계정으로 응답을 받아 `docs/samples/`에 (토큰·이메일을 가려) 저장하고, 다르면 이 기준을 고친다 (구글 10.2 때와 같은 방식).
+  - 12/10 확인 (`docs/samples/naver/`): 오류도 HTTP 200이고, code 다시 씀·없는 code·**시크릿 틀림**이 모두 `invalid_request`다. 설명(`error_description`)으로만 나뉜다. 회원 정보 실패는 401 + `resultcode: "024"`. 네이버는 토큰 단계에서 `state`를 검사하지 않는다(다른 `state`로도 토큰이 나옴). `state` 비교는 화면이 한다(정한 것 10번).
 - 테스트는 HTTP를 가짜로 바꾼다. 실제 네이버에 접속하지 않는다.
 - 입력은 `code`·`state`, 결과는 `id`·이메일(01.1로 정규화)·이름이다. 토큰 주소에 `grant_type=authorization_code`·`client_id`·`client_secret`·`code`·`state`를 폼으로 보낸다. `state`에 `&`·`+`·`=`·한글이 있어도 그대로 전달된다 (폼 인코딩). 받은 `access_token`을 `Authorization: Bearer`로 회원 정보 주소에 보낸다. 토큰은 저장하지 않는다.
-- 토큰 응답에 `error`가 있으면(HTTP 200이어도) `invalid_request` → `NAVER_AUTH_FAILED`, 그 밖 → `NAVER_UNAVAILABLE`. 나머지 실패는 정한 것 14번 표대로. 다시 시도하지 않는다. 연결·읽기 제한은 각 5초이고 설정값으로 확인한다.
+- 토큰 응답에 `error`가 있으면(HTTP 200이어도) `invalid_request` → `NAVER_AUTH_FAILED`, 그 밖 → `NAVER_UNAVAILABLE`. 단 `invalid_request`라도 `error_description`이 정확히 `wrong client id / client secret pair`면 우리 설정 실수라 `NAVER_UNAVAILABLE`이다 (12/10, 지은). 나머지 실패는 정한 것 14번 표대로. 다시 시도하지 않는다. 연결·읽기 제한은 각 5초이고 설정값으로 확인한다.
 - `response.id`: 없음·`""` → 503. 255자 → 통과, 256자 → 503. ASCII 밖 글자 → 503. `"AbC"`와 `"abc"`는 다른 계정이다.
 - `response.email`이 없거나 `""`이거나 01.1 규칙에 어긋나면(101자 등) `NAVER_EMAIL_NOT_PROVIDED`.
 - 이름은 앞뒤 공백을 빼고 50자(코드포인트)까지. 없으면 `""`이고 실패가 아니다.
 - `client_id`나 `client_secret`이 비어 있으면 네이버를 부르지 않고 `NAVER_UNAVAILABLE`. 네이버 환경변수가 하나도 없어도 스프링 컨텍스트가 뜬다.
-- 성공과 실패를 한 번씩 낸 뒤 예외 메시지와 잡아 둔 로그에 `code`·`state`·`client_secret`·토큰·이메일이 없다. 네이버가 준 에러 이름만 남긴다.
+- 성공과 실패를 한 번씩 낸 뒤 예외 메시지와 잡아 둔 로그에 `code`·`state`·`client_secret`·토큰·이메일이 없다. 네이버가 준 에러 이름과 설명만 남긴다 (설명은 영문·숫자·공백·`/`·`_`·`-`·`.`·`,`로 된 100자 이하일 때만).
 - `ErrorCode`에 `NAVER_AUTH_FAILED`·`NAVER_EMAIL_NOT_PROVIDED`·`NAVER_UNAVAILABLE`을 더한다. `application.yml`·`deploy/.env.example`·`deploy/compose.yml`에 두 환경변수를 더한다.
 
 ### FR-USER-10.11 구글 쪽 변경
@@ -1565,5 +1566,95 @@ Figma 「디자인 시안 v1 (12/8 · 확정 구조)」. 맞춤 조건 보기도
 
 ### 확인 필요
 - 실제 응답으로 확인 (10.10 시작 때, 실제 계정으로): 코드 만료·재사용·`state` 다름일 때 토큰 응답의 `error` 값, `response.id`의 모양(ASCII·길이), 이메일 제공을 거부했을 때 `email` 키가 없는지 빈 값인지, 회원 정보 실패 응답, 사용자가 동의 화면에서 취소했을 때 `error`가 `access_denied`인지.
+  - 12/10 확인함: 재사용·`state` 다름·시크릿 틀림·`id` 모양(43자 영문·숫자)·회원 정보 실패(401·`024`). 아직 못 봄: code 만료, 동의 취소, 이메일 거부(필수 항목이라 거부 불가). 돌아오는 주소의 `state`는 `&`·`+`·`=`가 인코딩되지 않아 화면은 영문·숫자로만 만든다(10.18).
 - 개발자센터: 앱 등록(로그인 API, 서비스 URL `https://bidtteok.duckdns.org`, Callback URL 로컬 `http://localhost:5173/auth/naver/callback`·배포 `https://bidtteok.duckdns.org/auth/naver/callback`), 이메일·이름 필수 제공, 멤버관리 테스트 아이디 최대 몇 명인지, 검수 서류와 기간 (지은). runbook에 「네이버 로그인을 켤 때」를 적는다.
 - 예진: 화면 10.16~10.18 모양과 문구.
+
+## FR-USER-07 회사 합류·개인 회원 (백엔드) (#1292)
+
+상위: `features.md` 185행 (Should · 최소만, D-99). D-90의 개인 회원 갈래를 함께 넣는다 (D-101, 12/10 지은·예진). `/req` 2026-12-10 방지은. 범위: **초대 코드로 같은 회사에 가입, 대표의 코드 보기·재발급, 구성원이 있는 대표는 탈퇴 막기, 가입 세 갈래(개인 · 기업 대표 · 초대 코드로 합류)와 회원 종류.** 화면은 예진 `/req` (가입 세 갈래, 개인에게 헤더 「우리 회사」 → 「내 조건」·탭 「회사 프로필」 → 「내 프로필」, 초대 코드 칸은 대표만·개인에게 안 보임).
+
+| ID | 세부 요구사항 | 담당 | 의존 | 크기 | 이슈 |
+|---|---|---|---|---|---|
+| FR-USER-07.1 | 칸 두 개(`company.invite_code`·`member.member_type`) + 내 정보에 `memberType` | 백 | - | S | #1293 |
+| FR-USER-07.2 | 대표의 초대 코드 보기·재발급 `GET`·`POST /api/companies/me/invite-code` | 백 | 07.1 | M | #1294 |
+| FR-USER-07.3 | 가입 세 갈래 규칙 검사 (DB 없는 400 `INVALID_INPUT`) | 백 | - | S | #1295 |
+| FR-USER-07.4 | 이메일 가입이 갈래대로 회사 정하기 (새 회사 · 초대 코드 합류 · 개인 혼자인 회사) | 백 | 07.1·07.2·07.3 | M | #1296 |
+| FR-USER-07.5 | 구성원이 있는 대표는 탈퇴 막기 | 백 | - | S | #1297 |
+| FR-USER-07.6 | 구글 가입 세 갈래 | 백 | 07.4, FR-USER-10.11 머지 | M | #1298 |
+| FR-USER-07.7 | 네이버 가입 세 갈래 | 백 | 07.4, FR-USER-10.13 머지 | S | #1299 |
+
+구현 순서: 07.1 → 07.2 → 07.3 → 07.4 → 07.5 → 07.6 → 07.7. 규칙 검사(07.3)와 회사 정하기(07.4)는 한 곳에 만들고 07.6·07.7이 그대로 쓴다. 07.6은 네이버 세션의 10.11(구글 확인표 `provider`)과 같은 파일을 고쳐 그 뒤에 한다.
+
+### 정한 것 (2026-12-10)
+1. 초대 코드: 대문자+숫자 8자, 글자는 `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`(헷갈리는 0·O·1·I 뺌)에서 무작위. 만료 없음 (지은).
+2. 코드는 `company.invite_code`(UNIQUE, 처음엔 NULL)에 둔다. 대표가 처음 `GET`할 때 생기고, `POST`(재발급)하면 새 코드로 바뀌어 옛 코드는 바로 못 쓴다 (지은). 처음 만들기는 `invite_code IS NULL`일 때만 저장하고 저장된 값을 다시 읽어 돌려준다 → 처음 `GET` 두 개가 동시에 와도 같은 코드 (작은 선택).
+3. 코드 API: `GET`·`POST /api/companies/me/invite-code` → 200 `data: { inviteCode }`. 구성원(MEMBER)·개인 회원은 403 `FORBIDDEN`, Access 없음·만료·탈퇴는 401 (지은).
+4. 가입 요청(이메일·구글·네이버)에 `memberType`(`PERSONAL`|`COMPANY`)과 `inviteCode`를 더한다 (지은). `memberType`이 없거나 `null`·`""`이면 `COMPANY`. `inviteCode`·`companyName`이 `null`·`""`·공백뿐이면 「없음」 (작은 선택).
+   - `COMPANY`: `companyName`·`inviteCode` 중 **정확히 하나**. `companyName`이면 지금처럼 새 회사 + 대표(OWNER). `inviteCode`면 그 회사의 구성원(MEMBER), 회사 행은 새로 만들지 않는다.
+   - `PERSONAL`: `inviteCode`가 있으면 400. `companyName`은 상호(선택, 있으면 1~100자), 없으면 가입 이름으로 「혼자인 회사」를 만든다. 가입자는 OWNER. 상호를 비우면 가입 이름이 게시판 글쓴이(D-80)로 보이므로 화면이 안내한다.
+5. 400 `INVALID_INPUT` 순서와 메시지 (USER-01 정한 것 8번에 이어서, 첫 칸만): 이메일 → 비밀번호 → 이름 → 회원 종류 「회원 종류가 올바르지 않아요」(모르는 값·소문자) → 갈래 조합 → 회사명 길이 「회사명은 1~100자로 입력해 주세요」(USER-01 그대로). 조합 메시지: `COMPANY` 둘 다 없음·둘 다 있음 「회사명이나 초대 코드 중 하나만 입력해 주세요」, `PERSONAL` + 초대 코드 「개인 회원은 초대 코드를 쓸 수 없어요」 (작은 선택, 화면은 이 글자를 그대로 비교).
+6. 가입 오류 순서: 400 `INVALID_INPUT` → 409 `EMAIL_ALREADY_EXISTS` → 400 `INVITE_CODE_INVALID` 「초대 코드가 올바르지 않아요」. 코드는 앞뒤 공백을 빼고 대문자로 바꿔 비교한다. 없는 코드·8자가 아닌 값·재발급으로 바뀐 옛 코드·대표가 ACTIVE가 아닌 회사의 코드 → 모두 `INVITE_CODE_INVALID` 하나 (지은, 순서는 작은 선택).
+7. 회원 종류는 `member.member_type`(`PERSONAL`|`COMPANY`, 기존 행과 기본값 `COMPANY`)에 둔다. 내 정보(`GET /api/members/me`)에만 `memberType`을 더한다. 로그인·가입 응답은 그대로 (지은·예진 요청, 응답 범위는 작은 선택).
+8. 같은 회사에 나를 뺀 ACTIVE 회원이 있는 대표가 탈퇴하면 409 `OWNER_HAS_MEMBERS` 「구성원이 있는 대표는 탈퇴할 수 없어요」. 탈퇴의 401·400·비밀번호 확인을 통과한 뒤에 본다 (남의 회사 구성원 수가 비밀번호 없이 드러나지 않게). 아무것도 바뀌지 않는다 (지은, 순서는 작은 선택).
+9. 코드가 이미 쓰는 값과 겹치면 다시 뽑는다. 새로 뽑은 값이 5번 연속 겹치면 500 (작은 선택, 32^8이라 실제로는 안 일어남). 테스트는 난수를 주입한다.
+10. 대표가 탈퇴하는 순간 같은 회사 코드로 가입이 겹치면 「대표 없는 회사」가 생길 수 있다. 막지 않는다 (지은, backlog). 30일 뒤 회사 정리(USER-09)가 이름을 지워도 `invite_code`는 비우지 않는다: 대표가 ACTIVE가 아니라 정한 것 6번으로 이미 못 쓴다 (작은 선택).
+11. 새 칸 두 개는 배포 때 `ALTER` 두 문장으로 더한다 (`docs/runbook/배포.md`).
+
+### FR-USER-07.1 칸 두 개와 내 정보의 회원 종류
+- 1. `company.invite_code`는 NULL 허용·UNIQUE다. 같은 값 두 행이면 H2에서 실패한다. NULL은 여러 행이어도 된다.
+- 2. `member.member_type`은 `PERSONAL`·`COMPANY`만 받는다(CHECK). 값을 안 주고 넣은 행은 `COMPANY`다.
+- 3. 내 정보 응답에 `memberType`: `PERSONAL` 회원 → `"PERSONAL"`, 기존 회원 → `"COMPANY"`. 다른 칸은 그대로.
+- 함께 고침: `schema.sql`, `03-ERD`, `docs/runbook/배포.md`(ALTER 두 문장), 07 「내 정보」 응답.
+
+### FR-USER-07.2 초대 코드 보기·재발급
+- 1. 코드가 없는 회사의 대표가 `GET` → 200 코드, 저장된다. 다시 `GET` → 같은 코드.
+- 2. 코드는 8자이고 정한 것 1번 글자만 쓴다 (주입하지 않은 실제 생성기로 여러 번 확인).
+- 3. `POST` → 200 새 코드(옛 코드와 다름), 저장된 값이 바뀐다. 코드가 없을 때 `POST`해도 새 코드.
+- 4. 주입한 난수가 이미 있는 코드를 먼저 내면 다음 값으로 저장된다. 5번 연속 겹치면 500, 저장된 값 그대로.
+- 5. 코드가 이미 있는 상태에서 「없을 때만 저장」이 0행이면 저장된 값을 돌려준다 (동시 처음 `GET`).
+- 6. 구성원 → 403, 개인 회원(대표) → 403, Access 없음 → 401. 403·401이면 코드는 생기지 않는다.
+- 함께 고침: 07 「초대 코드」 절.
+
+### FR-USER-07.3 가입 세 갈래 규칙 검사
+DB 없이 테스트한다 (USER-01.1처럼). 입력: 이름·`memberType`·`companyName`·`inviteCode`. 결과: 갈래(`PERSONAL`·`COMPANY_NEW`·`COMPANY_JOIN`)와 정규화한 값, 또는 400 + 정한 것 5번 메시지.
+- 1. `memberType` 없음·`null`·`""` + 회사명 → `COMPANY_NEW`. `"COMPANY"` + 회사명 → 같음.
+- 2. `COMPANY` + 코드 `" k7mx4qpa "` → `COMPANY_JOIN`, 코드 `K7MX4QPA`.
+- 3. `PERSONAL` + 상호 → `PERSONAL`, 회사명 = 상호. `PERSONAL` + 상호 없음·공백 → `PERSONAL`, 회사명 = 가입 이름.
+- 4. 회원 종류 메시지: `"personal"`·`"FOO"`.
+- 5. 조합 메시지: `COMPANY` 둘 다 없음(공백만 포함)·둘 다 있음, `PERSONAL` + 코드.
+- 6. 회사명 길이 메시지: `COMPANY` 회사명 101자, `PERSONAL` 상호 101자. 100자는 통과.
+- 7. 순서: 이름과 회원 종류가 둘 다 틀리면 이름 메시지, 회원 종류와 조합이 둘 다 틀리면 회원 종류 메시지.
+
+### FR-USER-07.4 이메일 가입이 갈래대로 회사 정하기
+- 1. `COMPANY_NEW` → 지금처럼 새 회사 1행·OWNER·`COMPANY`. 응답 모양은 USER-01.3 그대로.
+- 2. `COMPANY_JOIN`(대표가 받은 코드, 소문자·공백 포함) → 그 회사 MEMBER·`COMPANY`, `company` 행 수 그대로, 응답 `companyId`·`companyName`은 그 회사.
+- 3. `PERSONAL` → 새 회사 1행(상호 또는 가입 이름)·OWNER·`PERSONAL`.
+- 4. 400 `INVITE_CODE_INVALID`: 없는 코드, 7자 코드, 재발급 전 옛 코드, 대표가 탈퇴(INACTIVE)한 회사의 코드. `member`·`company` 행 수 그대로.
+- 5. 이미 있는 이메일 + 틀린 코드 → 409 `EMAIL_ALREADY_EXISTS` (정한 것 6번 순서). 07.3의 400 + 틀린 코드 → 400 `INVALID_INPUT`.
+- 6. 400·409이면 쿠키·`refresh_token` 행이 없다 (USER-01 그대로).
+- 함께 고침: 07 「회원가입」 요청 칸·오류.
+
+### FR-USER-07.5 구성원이 있는 대표는 탈퇴 막기
+- 1. ACTIVE 구성원 1명인 대표가 맞는 비밀번호로 탈퇴 → 409 `OWNER_HAS_MEMBERS`, 대표 상태·`refresh_token`·쿠키 그대로.
+- 2. 같은 대표가 틀린 비밀번호로 탈퇴 → 지금의 비밀번호 오류 (409가 아님).
+- 3. 구성원이 모두 INACTIVE면 지금처럼 탈퇴된다. 구성원이 없는 대표·개인 회원도 그대로.
+- 4. 구성원의 탈퇴는 지금 그대로다 (대표가 ACTIVE여도).
+- 함께 고침: 07 「탈퇴」 오류.
+
+### FR-USER-07.6 구글 가입 세 갈래
+- 1. 구글 가입 요청에 `memberType`·`inviteCode`를 더하고 07.3 규칙과 07.4 회사 정하기를 그대로 쓴다.
+- 2. `COMPANY_JOIN` → 그 회사 MEMBER·`COMPANY`, 구글 연결 행이 생긴다. `PERSONAL` → 혼자인 회사·`PERSONAL`.
+- 3. 확인표(`ticket`)가 틀리면 지금 오류가 먼저다 (틀린 코드여도). 맞는 확인표 + 틀린 코드 → 400 `INVITE_CODE_INVALID`, 회원·연결 행 없음.
+- 4. 400 `INVALID_INPUT` 대표 하나(`COMPANY` 둘 다 없음) → 07.3 메시지.
+- 함께 고침: 07 「구글 가입」 요청 칸.
+
+### FR-USER-07.7 네이버 가입 세 갈래
+- 1. 07.6과 같은 네 가지를 네이버 가입에도 적용한다. 요청 모양은 FR-USER-10.13을 따른다 (그 세부 머지 뒤 TDD 케이스 표에서 칸 이름을 맞춘다).
+
+### 범위 밖
+- 구성원 내보내기·대표 넘기기(D-99), 개인 ↔ 기업 바꾸기, 이미 가입한 회원이 코드로 다른 회사로 옮기기, 코드 막 넣기 횟수 제한, 대표 탈퇴와 코드 가입이 동시에 올 때 막기(정한 것 10번), 로그인·가입 응답의 `memberType`
+- 화면 (예진 `/req`)
+
+### 확인 필요
+- 없음

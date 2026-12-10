@@ -19,6 +19,10 @@ import {
 
 // FR-WATCH-01.7 홈 하트 연결 (docs/tdd/FR-WATCH-01/FR-WATCH-01.7.md 케이스 1~5·7·8·14).
 // 찜 API 모듈은 목이고, 요청마다 손에 쥔 deferred를 돌려주고 테스트가 원하는 때 푼다.
+// FR-BID-01.33: 오늘 구역 분야 카드의 분류 목록은 실패로 둔다 (오늘 3줄 그대로)
+vi.mock('@/api/categories', () => ({
+  getCategories: vi.fn(() => Promise.reject(new Error('mock'))),
+}))
 vi.mock('@/api/watches', () => ({
   watchBid: vi.fn(),
   unwatchBid: vi.fn(),
@@ -168,6 +172,7 @@ describe('FR-WATCH-01.7 HomeSections 하트 연결', () => {
     loginAs()
     hold(watchBid)
     const w = mountHome(sharedData())
+    await flushPromises() // 분야 목록(실패)을 받은 뒤 오늘 3줄 (01.33)
 
     await press(cardAt(today(w)))
 
