@@ -41,6 +41,11 @@
   --fab-shadow-press:
     inset 3px 4px 7px rgba(14, 138, 156, 0.2), inset -2px -2px 4px rgba(255, 255, 255, 0.85),
     1px 2px 5px rgba(14, 138, 156, 0.14);
+  /* FR-BID-01.32 5(D2): 베벨은 AI 관련에만 쓴다 (챗봇 버튼 · 추천 카드 말풍선 · 「✦ AI 분석」 버튼은 --fab-shadow, 모서리 4).
+     AI 해설 상자(변경 내역 AI 해설 · AI 3줄 요약)는 바깥 그림자 없이 안쪽 하이라이트 · 그늘만(--ai-bevel-inset), 모서리 6.
+     다른 상자 · 버튼에는 베벨을 쓰지 않는다 (배포 검수 37 「결정으로 안 함」) */
+  --ai-bevel-inset:
+    inset 2px 2px 3px rgba(255, 255, 255, 0.95), inset -3px -4px 6px rgba(14, 138, 156, 0.14);
   /* 자격 검사 판정 · 3줄 요약 상자 미색 바탕 (FR-BID-06.13) */
   --surface-soft: #f7f6f2;
   --stage-review-bg: #e6f6f8;
@@ -78,7 +83,10 @@
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 28px -4px rgba(14, 138, 156, 0.07);
   --shadow-float: 0 10px 24px rgba(0, 0, 0, 0.14);
   /* 청록 그림자: 헤더 드롭다운 패널(A10) */
-  --shadow-teal-panel: 0 12px 24px -12px rgba(14, 138, 156, 0.18);
+  /* FR-BID-01.32 1(D1): 내비게이션 바 아래 늘 · 펼친 메뉴 아래 연한 청록 그림자 (청록 8%).
+     펼친 메뉴에서 마우스를 올린 칸 · 열린 칸(--teal-50)은 모서리 0으로 메뉴 위 끝~아래 끝을 꽉 채운다: 모서리 4 · 6 · 12 규칙의 예외 */
+  --shadow-header: 0 4px 14px rgba(14, 138, 156, 0.08);
+  --shadow-header-panel: 0 8px 24px rgba(14, 138, 156, 0.08);
   /* 헤더 드롭다운 움직임 (A9): 열릴 때 220ms · 닫힐 때 160ms */
   --ease-menu: cubic-bezier(0.2, 0.8, 0.2, 1);
   /* 앱 글꼴 Pretendard (D-96, settings.scss의 $body-font-family와 같다) */
@@ -104,7 +112,10 @@
   --check: 19px;
   --chatbot-size: 60px;
   --chatbot-face: 36px;
-  --chatbot-edge: 34px;
+  /* FR-BID-01.32 3: 맨 위로 버튼 (챗봇 왼쪽) */
+  --back-to-top: 44px;
+  /* FR-BID-01.32 2: 챗봇은 모든 화면 같은 크기 · 자리, 01.20보다 조금 안쪽 (1440 이상 48 · 1440 미만 40 · 600 미만 20) */
+  --chatbot-edge: 48px;
   --chat-panel: 672px;
   --noti-panel: 430px;
   --logo-mark: 26px;
@@ -393,7 +404,7 @@
     --check: 16px;
     --chatbot-size: 60px;
     --chatbot-face: 36px;
-    --chatbot-edge: 28px;
+    --chatbot-edge: 40px;
     --chat-panel: 560px;
     --noti-panel: 360px;
     --logo-mark: 22px;
@@ -438,6 +449,6 @@
     --fs-hero: 34px;
     --fs-display: 24px;
     --page-gutter: 16px;
-    --chatbot-edge: 16px;
+    --chatbot-edge: 20px;
   }
 }

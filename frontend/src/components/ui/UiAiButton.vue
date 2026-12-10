@@ -16,8 +16,10 @@
   flex: 0 0 auto;
   height: var(--ctl-h-sm);
   padding-inline: 16px;
+  /* FR-BID-01.32 5(D2): AI 버튼은 챗봇 버튼과 같은 베벨, 모서리 4 */
   border-radius: var(--radius-sm);
   background: var(--accent-strong);
+  box-shadow: var(--fab-shadow);
   color: var(--white);
   font-size: var(--fs-small);
   font-weight: 700;

@@ -80,6 +80,8 @@ const parts = computed(() => lines.value.map(splitLine))
   padding: 20px 24px;
   border-radius: var(--radius-md);
   background: var(--surface-soft);
+  /* FR-BID-01.32 5(D2): AI가 쓴 상자라 바깥 그림자 없이 안쪽 하이라이트 · 그늘만 */
+  box-shadow: var(--ai-bevel-inset);
 }
 
 .bid-ai-summary__title {

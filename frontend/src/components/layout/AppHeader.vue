@@ -401,7 +401,8 @@ async function handleLogout() {
 
 <style scoped>
 .app-header {
-  border-bottom: 1px solid var(--line) !important;
+  /* FR-BID-01.32 1(D1): 회색 아래 선 대신 늘 연한 청록 그림자 */
+  box-shadow: var(--shadow-header) !important;
 }
 
 .app-header__inner {
@@ -476,9 +477,9 @@ async function handleLogout() {
   top: 100%;
   left: 0;
   right: 0;
-  /* FR-BID-01.20 A10: 헤더 바는 흰색, 열린 패널은 파스텔 청록 바탕 + 청록 그림자 */
-  background: var(--teal-50);
-  box-shadow: var(--shadow-teal-panel);
+  /* FR-BID-01.32 1(D1): 펼친 메뉴는 흰 바탕 + 아래 연한 청록 그림자 (01.20 A10의 청록 바탕을 바꿈) */
+  background: var(--white);
+  box-shadow: var(--shadow-header-panel);
 }
 
 /* FR-BID-01.20 A9: 열릴 때 opacity 0→1 + 위에서 8px 내려옴 220ms, 닫힐 때 160ms (같은 곡선).
@@ -511,18 +512,20 @@ async function handleLogout() {
 .app-header__panel-inner {
   display: flex;
   align-items: stretch;
-  padding-block: 12px;
 }
 
+/* FR-BID-01.32 1(D1): 마우스를 올린 칸 · 열린 메뉴의 칸은 --teal-50, 모서리 0, 메뉴 위 끝~아래 끝을 꽉 채운다
+   (위아래 12px 틈을 칸 안쪽 여백으로 옮김. 모서리 규칙 예외는 tokens.css --shadow-header-panel 주석) */
 .app-header__panel-col {
   flex: 0 0 auto;
   min-width: 120px;
-  padding: 14px 16px 18px;
-  border-radius: var(--radius-md);
+  padding: 26px 16px 30px;
+  border-radius: 0;
 }
 
-.app-header__panel-col--open {
-  background: var(--white);
+.app-header__panel-col--open,
+.app-header__panel-col:hover {
+  background: var(--teal-50);
 }
 
 .app-header__panel-title {

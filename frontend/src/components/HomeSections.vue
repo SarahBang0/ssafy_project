@@ -232,18 +232,10 @@ watch(
   padding: 120px var(--page-pad);
 }
 
-/* FR-MYPAGE-01.18: 밑색은 빼고 glow만 (뒤의 사이트 배경 그래픽이 보이게) */
+/* FR-BID-01.32 4(배포 검수 26): 구역마다 깐 바탕(모서리 빛 · 흰 70% 띠)을 걷어 사이트 배경 한 장이 구역 경계에서 잘리지 않고 이어진다 */
 .home-sections__closing {
   /* FR-BID-01.27: 화면 끝까지 이어진 카드 줄이 가로 스크롤을 만들지 않게 */
   overflow-x: clip;
-  background:
-    radial-gradient(60% 50% at 0% 0%, var(--accent-soft), transparent 70%),
-    radial-gradient(50% 50% at 100% 100%, var(--accent-soft), transparent 70%);
-}
-
-/* 흰 띠는 그대로 두되 조금 비치게 (FR-MYPAGE-01.18: 양옆 빈 곳에 배경 그래픽이 옅게 보인다) */
-.home-sections__today {
-  background: rgb(255 255 255 / 0.7);
 }
 
 .home-sections__head {
