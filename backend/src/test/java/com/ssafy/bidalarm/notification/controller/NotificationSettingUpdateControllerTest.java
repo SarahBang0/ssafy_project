@@ -230,4 +230,16 @@ class NotificationSettingUpdateControllerTest {
         .andExpect(status().isUnauthorized())
         .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"));
   }
+
+  // 12 (리뷰 반영)
+  @Test
+  void 탈퇴_회원이_깨진_본문으로_불러도_401이_먼저고_행이_생기지_않는다() throws Exception {
+    // Given 탈퇴 회원 4의 Access + 해석할 수 없는 본문
+    // When / Then
+    mockMvc
+        .perform(putJson("WATCH_CHANGED", "{", 4))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.error.code").value("UNAUTHORIZED"));
+    assertThat(muteCount()).isZero();
+  }
 }
