@@ -125,6 +125,18 @@ class BidCategoryFilterTest {
   }
 
   @Test
+  void 수요기관_코드가_같은_공고의_중분류만_센다() throws Exception {
+    insert("B1", "공고1", "충청남도 예산군", 100L, OPEN, MID_A);
+    insert("B2", "공고2", "충청남도 예산군 농업기술센터", 100L, OPEN, MID_B);
+    jdbc.update("UPDATE bid_notice SET demand_agency_code = 'A1' WHERE bid_no = 'B1'");
+    jdbc.update("UPDATE bid_notice SET demand_agency_code = 'B2' WHERE bid_no = 'B2'");
+
+    call("agencyCode", "A1")
+        .andExpect(jsonPath(countOf(MID_A)).value(1))
+        .andExpect(jsonPath(countOf(MID_B)).isEmpty());
+  }
+
+  @Test
   void 금액_범위에_맞는_공고만_센다() throws Exception {
     insert("B1", "공고1", "가기관", 1000L, OPEN, MID_A);
     insert("B2", "공고2", "가기관", 5000L, OPEN, MID_A);

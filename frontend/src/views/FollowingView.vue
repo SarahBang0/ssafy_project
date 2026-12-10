@@ -2,12 +2,16 @@
 // FR-FOLLOW-01 우리 회사 › 관심 기업 `/me/follows` (와이어프레임 E4). 탭 팔로잉/팔로워, 정렬 최근순·오래된순·가나다순.
 // FR-FOLLOW-01.6: 두 탭은 서버 GET /me/following · /me/followers다 (api/companyCards.js, 서버 01.13~01.15).
 // 왼쪽 메뉴와 본문 여백은 묶음 틀(SectionShell, meta.section 'company')이 준다 (회사 프로필 · 맞춤 조건과 같음).
-// 정렬은 서버가 한다 (바꾸면 두 탭 모두 1쪽부터 다시 부른다). 팔로잉을 누르면 확인 뒤 취소하고, 줄은 남겨 다시 팔로우할 수 있게 한다.
+// FR-FOLLOW-03.10: 셋째 탭 「관심 기관」은 GET /me/following-agencies다 (팔로우 최신순 고정이라 정렬 상자 없음, 정렬을 바꿔도 다시 안 부른다).
+// 정렬은 서버가 한다 (바꾸면 팔로잉·팔로워 탭을 1쪽부터 다시 부른다). 팔로잉을 누르면 확인 뒤 취소하고, 줄은 남겨 다시 팔로우할 수 있게 한다.
+// BUG-1373: 회사 줄도 관심 기관 탭처럼 성공한 결과를 목록 값에 적는다 (탭을 오가도 마지막 결과, 실패하면 그대로).
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 
+import { getFollowingAgencies } from '@/api/agencies'
 import { getMyFollowers, getMyFollowing } from '@/api/companyCards'
 import ListPagination from '@/components/ListPagination.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
+import AgencyRow from '@/components/follow/AgencyRow.vue'
 import CompanyRow from '@/components/follow/CompanyRow.vue'
 import UiEmpty from '@/components/ui/UiEmpty.vue'
 import UiSortSelect from '@/components/ui/UiSortSelect.vue'
@@ -32,7 +36,7 @@ function makeList(fetch) {
     list.loading = true
     list.failed = false
     try {
-      const body = await fetch({ page, size: PAGE_SIZE, sort: sort.value })
+      const body = await fetch({ page, size: PAGE_SIZE })
       if (seq !== list.seq) return
       list.body = body
     } catch {
@@ -44,36 +48,62 @@ function makeList(fetch) {
   }
   return list
 }
-const lists = { following: makeList(getMyFollowing), followers: makeList(getMyFollowers) }
+const lists = {
+  following: makeList((query) => getMyFollowing({ ...query, sort: sort.value })),
+  followers: makeList((query) => getMyFollowers({ ...query, sort: sort.value })),
+  agencies: makeList(getFollowingAgencies),
+}
 
-function loadAll() {
+function loadSorted() {
   lists.following.load(1)
   lists.followers.load(1)
 }
 
-onMounted(loadAll)
-watch(sort, loadAll)
+onMounted(() => {
+  loadSorted()
+  lists.agencies.load(1)
+})
+watch(sort, loadSorted)
 
 const tabs = computed(() => [
   { key: 'following', label: '팔로잉', count: lists.following.body?.totalCount },
   { key: 'followers', label: '팔로워', count: lists.followers.body?.totalCount },
+  { key: 'agencies', label: '관심 기관', count: lists.agencies.body?.totalCount },
 ])
 const current = computed(() => lists[tab.value])
-const emptyText = computed(() =>
-  tab.value === 'following' ? '팔로우한 회사가 없습니다' : '팔로워가 없습니다',
-)
-const failText = computed(() =>
-  tab.value === 'following'
-    ? '팔로잉 목록을 불러오지 못했습니다'
-    : '팔로워 목록을 불러오지 못했습니다',
-)
+const EMPTY_TEXTS = {
+  following: '팔로우한 회사가 없습니다',
+  followers: '팔로워가 없습니다',
+  agencies: '팔로우한 기관이 없습니다',
+}
+const FAIL_TEXTS = {
+  following: '팔로잉 목록을 불러오지 못했습니다',
+  followers: '팔로워 목록을 불러오지 못했습니다',
+  agencies: '관심 기관 목록을 불러오지 못했습니다',
+}
+const emptyText = computed(() => EMPTY_TEXTS[tab.value])
+const failText = computed(() => FAIL_TEXTS[tab.value])
+
+// 줄 버튼이 바뀐 결과를 목록에 적어 둔다 (다른 탭에 갔다 와서 줄을 다시 그려도 마지막 결과로 보이게)
+function onAgencyChange({ agencyCode, following }) {
+  const item = lists.agencies.body?.items.find((row) => row.agencyCode === agencyCode)
+  if (item) item.following = following
+}
+
+// 같은 회사가 팔로잉·팔로워 두 탭에 다 있으면(맞팔로우) 두 줄 모두 적는다
+function onCompanyChange({ companyId, following }) {
+  for (const list of [lists.following, lists.followers]) {
+    const item = list.body?.items.find((row) => row.companyId === companyId)
+    if (item) item.following = following
+  }
+}
 </script>
 
 <template>
   <div class="follows">
     <h1 class="text-h5 font-weight-bold mb-3">관심 기업</h1>
     <UiTabs v-model="tab" :tabs="tabs" label="관심 기업 구분">
-      <template #end>
+      <template v-if="tab !== 'agencies'" #end>
         <UiSortSelect v-model="sort" :options="SORT_OPTIONS" />
       </template>
     </UiTabs>
@@ -88,12 +118,32 @@ const failText = computed(() =>
       <div v-else-if="!current.body" role="status">
         <span class="d-sr-only">목록을 불러오는 중입니다</span>
       </div>
-      <UiEmpty v-else-if="current.body.items.length === 0" :message="emptyText" />
+      <UiEmpty v-else-if="current.body.items.length === 0" :message="emptyText">
+        <p v-if="tab === 'agencies'" class="text-caption ui-sub">
+          공고 상세에서 수요기관을 눌러 팔로우할 수 있습니다
+        </p>
+      </UiEmpty>
       <template v-else>
         <ul class="follow-list">
-          <li v-for="company in current.body.items" :key="`${tab}-${company.companyId}`">
-            <CompanyRow :company="company" show-latest-post confirm-unfollow />
-          </li>
+          <template v-if="tab === 'agencies'">
+            <li v-for="agency in current.body.items" :key="`agencies-${agency.agencyCode}`">
+              <AgencyRow
+                :agency="agency"
+                :following="agency.following ?? true"
+                @change="onAgencyChange"
+              />
+            </li>
+          </template>
+          <template v-else>
+            <li v-for="company in current.body.items" :key="`${tab}-${company.companyId}`">
+              <CompanyRow
+                :company="company"
+                show-latest-post
+                confirm-unfollow
+                @change="onCompanyChange"
+              />
+            </li>
+          </template>
         </ul>
         <ListPagination
           :page="current.page"

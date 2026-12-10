@@ -24,6 +24,7 @@ public class BidSearchReader {
     boolean includeClosed = condition.isIncludeClosed();
     List<String> keywords = SearchParams.toKeywords(condition.getKeyword());
     String agency = SearchParams.toAgency(condition.getAgency());
+    String agencyCode = SearchParams.toAgencyCode(condition.getAgencyCode());
     Long minPrice = condition.getMinPrice();
     Long maxPrice = condition.getMaxPrice();
     String category = SearchParams.toCategory(condition.getCategory());
@@ -36,6 +37,7 @@ public class BidSearchReader {
             now,
             keywords,
             agency,
+            agencyCode,
             minPrice,
             maxPrice,
             closeFromAt,
@@ -47,6 +49,7 @@ public class BidSearchReader {
             now,
             keywords,
             agency,
+            agencyCode,
             minPrice,
             maxPrice,
             closeFromAt,

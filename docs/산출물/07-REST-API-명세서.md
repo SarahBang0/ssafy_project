@@ -49,7 +49,7 @@
 | 탈퇴 | DELETE | `/api/members/me` | ✅ | USER-05 |
 | 탈퇴 창용 다시 가입 날짜 조회 | GET | `/api/members/me/rejoin-date` | ✅ | USER-09 |
 | 홈 | GET | `/api/home` | — | BID-01 |
-| 공고 검색 | GET | `/api/bids?keyword=&agency=&minPrice=&maxPrice=&closeFrom=&closeTo=&category=&negotiation=&includeClosed=&page=&size=&sort=` | — | BID-02 |
+| 공고 검색 | GET | `/api/bids?keyword=&agency=&agencyCode=&minPrice=&maxPrice=&closeFrom=&closeTo=&category=&negotiation=&includeClosed=&page=&size=&sort=` | — | BID-02 |
 | 분류 목록 | GET | `/api/bids/categories` | 검색 조건 | BID-02 |
 | 공고 상세 | GET | `/api/bids/{bidNo}` | — | BID-03 |
 | 회사 프로필 ✏️ | GET / PUT | `/api/companies/me` | ✅ (수정은 대표) | USER-03 |
@@ -120,6 +120,7 @@
 |---|---|---|---|
 | `keyword` | string | — | 공고명 검색어. 공백으로 나눈 낱말을 모두 포함 (대소문자 무시). 앞뒤 공백을 지운 뒤 100자 이하 |
 | `agency` | string | — | 수요기관명 일부 (공고기관은 보지 않음, 대소문자 무시). 앞뒤 공백을 지운 뒤 100자 이하 |
+| `agencyCode` | string | — | 수요기관 코드. 정확히 일치 (대소문자·뒤 공백까지 글자 그대로, 기관 상세와 같음). `agency`와 함께 오면 둘 다 맞아야 한다. 앞뒤 공백을 지운 뒤 20자 이하, 넘으면 400 |
 | `minPrice`·`maxPrice` | number | — | **표시 금액** 범위(원, 0 이상, 양 끝 포함). 표시 금액 = 추정가격이 1 초과면 추정가격, 아니면 배정예산이 1 초과면 배정예산, 둘 다 아니면 없음 (BID.md FR-BID-02 정한 것 6번). 금액이 없는 공고는 이 조건이 있으면 빠진다. `minPrice` ≤ `maxPrice` |
 | `closeFrom`·`closeTo` | string | — | 마감일 범위 `yyyy-MM-dd` (KST, 양 끝 포함: `closeFrom` 00:00 이상 ~ `closeTo` 다음 날 00:00 미만). 마감일이 없는 공고는 이 조건이 있으면 빠진다. `closeFrom` ≤ `closeTo` |
 | `category` | string | — | 공공조달 **중분류 이름**. 정확히 일치 (대소문자 무시). 앞뒤 공백을 지운 뒤 100자 이하 |
@@ -140,7 +141,7 @@
 
 | 파라미터 | 뜻 |
 |---|---|
-| `keyword`·`agency`·`minPrice`·`maxPrice`·`closeFrom`·`closeTo`·`negotiation`·`includeClosed` | 공고 검색과 같다 (위 「공고 검색」 표) |
+| `keyword`·`agency`·`agencyCode`·`minPrice`·`maxPrice`·`closeFrom`·`closeTo`·`negotiation`·`includeClosed` | 공고 검색과 같다 (위 「공고 검색」 표) |
 | `category`·`page`·`size`·`sort` | 무시한다 (다른 분류 건수가 그대로 보이게) |
 
 - 조건이 없으면 마감 전 전체 공고 건수다. 조건에 맞는 공고가 없는 분류는 목록에 없고, 맞는 공고가 모두 마감된 분류(`includeClosed` 아님)는 건수 0으로 남는다.
@@ -455,7 +456,7 @@
 
 세부·수용 기준은 `docs/requirements/USER.md` FR-USER-10. Access 없이 부른다. 구글 로그인이 `SIGNUP_REQUIRED`로 준 확인표(`ticket`)를 쓴다.
 
-- 요청 `{ ticket, name, companyName }`. 이메일은 보내지 않고 확인표에 든 구글 이메일로 가입한다. 이름은 1~50자, 회사명은 1~100자(앞뒤 공백 제거 뒤).
+- 요청 `{ ticket, name, memberType?, companyName?, inviteCode? }` (USER-07.6). 이메일은 보내지 않고 확인표에 든 구글 이메일로 가입한다. 이름은 1~50자, 회사명은 1~100자(앞뒤 공백 제거 뒤). `memberType`·`companyName`·`inviteCode`의 세 갈래(새 회사·개인·초대 코드 합류)와 오류 메시지는 위 이메일 가입 절과 같다.
 - 성공 201 `data: { accessToken, member }` (로그인 응답과 같음) + Refresh 쿠키. 대표(OWNER)로 가입하고 비밀번호는 없다 (`member.password_hash` NULL). 회사·회원·구글 연결은 한 트랜잭션으로 저장하고, 토큰은 커밋 뒤에 발급한다.
 - 에러 (순서대로 본다)
   - 400 `INVALID_INPUT`: 이름 → 회사명 순서의 첫 틀린 칸 (메시지는 가입과 같음). 확인표가 틀려도 이 400이 먼저
@@ -468,7 +469,7 @@
 
 세부·수용 기준은 `docs/requirements/USER.md` FR-USER-10. Access 없이 부른다. 네이버 로그인이 `SIGNUP_REQUIRED`로 준 확인표(`ticket`)를 쓴다.
 
-- 요청 `{ ticket, name, companyName }`. 이메일은 보내지 않고 확인표에 든 네이버 이메일로 가입한다. 이름은 1~50자, 회사명은 1~100자(앞뒤 공백 제거 뒤).
+- 요청 `{ ticket, name, memberType?, companyName?, inviteCode? }` (USER-07.7). 이메일은 보내지 않고 확인표에 든 네이버 이메일로 가입한다. 이름은 1~50자, 회사명은 1~100자(앞뒤 공백 제거 뒤). `memberType`·`companyName`·`inviteCode`의 세 갈래(새 회사·개인·초대 코드 합류)와 오류 메시지는 위 이메일 가입 절과 같다.
 - 성공 201 `data: { accessToken, member }` (로그인 응답과 같음) + Refresh 쿠키. 대표(OWNER)로 가입하고 비밀번호는 없다 (`member.password_hash` NULL). 회사·회원·네이버 연결(`member_oauth.provider='NAVER'`)은 한 트랜잭션으로 저장하고, 토큰은 커밋 뒤에 발급한다.
 - 에러 (순서대로 본다)
   - 400 `INVALID_INPUT`: 이름 → 회사명 순서의 첫 틀린 칸 (메시지는 가입과 같음). 확인표가 틀려도 이 400이 먼저

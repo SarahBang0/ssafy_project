@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import http from '../http'
-import { followAgency, unfollowAgency } from '../agencies'
+import { followAgency, getFollowingAgencies, unfollowAgency } from '../agencies'
 
 const originalAdapter = http.defaults.adapter
 
@@ -61,5 +61,17 @@ describe('api/agencies 팔로우 (FR-FOLLOW-03.9)', () => {
     await call('A 1')
 
     expect(captured.url).toBe('/agencies/A%201/follow')
+  })
+
+  it('getFollowingAgencies는 GET /me/following-agencies에 page·size만 보내고 data를 돌려준다 (FR-FOLLOW-03.10)', async () => {
+    const body = { items: [], page: 2, size: 20, totalCount: 0 }
+    respondWith(body)
+
+    const result = await getFollowingAgencies({ page: 2, size: 20 })
+
+    expect(captured.method).toBe('get')
+    expect(captured.url).toBe('/me/following-agencies')
+    expect(captured.params).toEqual({ page: 2, size: 20 })
+    expect(result).toEqual(body)
   })
 })
