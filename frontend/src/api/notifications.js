@@ -23,3 +23,13 @@ export function markNotificationRead(id) {
 export function markAllNotificationsRead() {
   return http.patch('/notifications/read-all')
 }
+
+// data: { items[{ type, enabled }] } (알림 종류별 켜짐 여부, FR-NOTI-04.5)
+export function getNotificationSettings() {
+  return http.get('/notifications/settings')
+}
+
+// data: { type, enabled } (FR-NOTI-04.4 서버, 화면은 FR-NOTI-04.6)
+export function updateNotificationSetting(type, enabled) {
+  return http.put(`/notifications/settings/${type}`, { enabled })
+}
