@@ -72,11 +72,17 @@ public class CompanyController {
     this.inviteCodeService = inviteCodeService;
   }
 
+  @Operation(
+      summary = "초대 코드 보기: 없으면 처음 부를 때 만든다",
+      description = "기업 대표(OWNER, 기업 회원)만 쓸 수 있다. 구성원·개인 회원은 403.")
   @GetMapping("/me/invite-code")
   public ApiResponse<InviteCode> inviteCode(@AuthenticationPrincipal AuthMember authMember) {
     return ApiResponse.ok(new InviteCode(inviteCodeService.getOrCreate(authMember.memberId())));
   }
 
+  @Operation(
+      summary = "초대 코드 재발급: 새 코드로 바꾼다",
+      description = "기업 대표만 쓸 수 있다. 옛 코드는 더 쓸 수 없다. 5번 연속 겹치면 500.")
   @PostMapping("/me/invite-code")
   public ApiResponse<InviteCode> reissueInviteCode(@AuthenticationPrincipal AuthMember authMember) {
     return ApiResponse.ok(new InviteCode(inviteCodeService.reissue(authMember.memberId())));
