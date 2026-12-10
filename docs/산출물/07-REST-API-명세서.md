@@ -992,6 +992,7 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 | 알림 목록 | GET | `/api/notifications?page=&size=&group=` | ✅ | NOTI-02 |
 | 안 읽은 수 | GET | `/api/notifications/unread-count` | ✅ | NOTI-02 |
 | 알림 설정 보기 | GET | `/api/notifications/settings` | ✅ | NOTI-04 |
+| 알림 종류 켜기·끄기 | PUT | `/api/notifications/settings/{type}` | ✅ | NOTI-04 |
 | 읽음 처리 | PATCH | `/api/notifications/{id}/read`, `/api/notifications/read-all` | ✅ | NOTI-02 |
 | 질의응답 | POST | `/api/ai/chat` (body: message, target, history) | ✅ | AI-01 |
 | 핵심 카드 (Should) | GET | `/api/bids/{bidNo}/summary` | — | AI-02 |
@@ -1196,6 +1197,19 @@ Access 필요. 내가 받는 알림 종류 6개와 켜짐 여부. 요청 본문�
    {"type": "COMMENT_NEW", "enabled": true},
    {"type": "MATCH_NEW", "enabled": false}]},
  "error": null}
+```
+
+### 알림 종류 켜기·끄기 `PUT /api/notifications/settings/{type}` (NOTI-04.4)
+
+Access 필요. 알림 종류 하나를 켜거나 끈다. 요청 `{ "enabled": false }`. `enabled`는 JSON `true`·`false`만 받는다(문자열 `"false"`·숫자·`null`·빈 값은 400). 응답 200 `data: { "type", "enabled" }`.
+
+- `{type}`은 6개 이름과 정확히 같아야 한다(대소문자·공백 구분). 아니면 400.
+- 끄면 끈 행을 저장하고(이미 꺼져 있어도 200, 행은 1개), 켜면 끈 행을 지운다(끈 적 없어도 200).
+- 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 주소 종류·본문이 틀림 400 `INVALID_INPUT`(본문 없음·깨진 JSON 포함, 둘 다 틀려도 400 하나).
+- 확인 순서: 401 → 주소 400 → 본문 400.
+
+```json
+{"success": true, "data": {"type": "WATCH_CHANGED", "enabled": false}, "error": null}
 ```
 
 ### AI 질문 접수 `POST /api/ai/questions` (AI-01.7)
