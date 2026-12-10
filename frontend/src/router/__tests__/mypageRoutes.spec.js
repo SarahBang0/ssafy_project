@@ -136,7 +136,7 @@ describe('FR-MYPAGE-01.1 마이페이지 화면 길', () => {
       await mountRoute('/me/watches')
 
       await wrapper
-        .findAll('.v-pagination button')
+        .findAll('.list-pagination button')
         .find((b) => b.text() === '2')
         .trigger('click')
       await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/me/watches?page=2'))

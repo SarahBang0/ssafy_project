@@ -58,12 +58,13 @@ describe('FR-BID-04.2 BidRelatedPosts', () => {
     vi.useRealTimers()
   })
 
-  it('getBidPosts(공고번호, size 5)를 한 번 부르고 제목 옆에 전체 건수를 보인다', async () => {
+  // FR-BID-03.19 2번(배포 검수 52): 제목 옆 개수 숫자를 없애 두 검사의 제목 기대값에서 숫자를 뺐다
+  it('getBidPosts(공고번호, size 5)를 한 번 부르고 제목 옆에 숫자는 없다', async () => {
     vi.mocked(getBidPosts).mockResolvedValue(page([row(1), row(2)], 12))
     await mountSection()
     expect(getBidPosts).toHaveBeenCalledTimes(1)
     expect(getBidPosts).toHaveBeenCalledWith('R26BK01774700', { size: 5 })
-    expect(heading()).toBe('해당 공고 관련 게시물 12')
+    expect(heading()).toBe('해당 공고 관련 게시물')
     expect(rows()).toHaveLength(2)
   })
 
@@ -103,11 +104,11 @@ describe('FR-BID-04.2 BidRelatedPosts', () => {
     expect(rows()[0].find('.ui-chip').exists()).toBe(false)
   })
 
-  it('글이 없으면 「아직 관련 게시물이 없습니다」이고 건수는 0', async () => {
+  it('글이 없으면 「아직 관련 게시물이 없습니다」이고 제목에 숫자는 없다', async () => {
     vi.mocked(getBidPosts).mockResolvedValue(page([], 0))
     await mountSection()
     expect(wrapper.text()).toContain('아직 관련 게시물이 없습니다')
-    expect(heading()).toBe('해당 공고 관련 게시물 0')
+    expect(heading()).toBe('해당 공고 관련 게시물')
     expect(rows()).toHaveLength(0)
   })
 

@@ -190,7 +190,7 @@ async function clickButton(text) {
   await button.trigger('click')
   await settle()
 }
-const hasPagination = () => wrapper.find('.v-pagination').exists()
+const hasPagination = () => wrapper.find('.list-pagination').exists()
 
 // 정렬 고르기(select)에서 선택된 선택지 글자 (옛 이름은 selectedTabs 그대로 둔다)
 function selectedTabs() {

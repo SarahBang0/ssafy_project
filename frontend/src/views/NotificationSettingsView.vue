@@ -2,6 +2,7 @@
 // FR-NOTI-04.5 알림 설정 `/me/notifications/settings`. 종류별 켜짐 여부를 받은 순서 그대로 보인다.
 // FR-NOTI-04.6 스위치를 누르면 그 종류 하나만 바로 바꾸고(낙관적 갱신) PUT한다. 실패하면 되돌린다.
 // FR-NOTI-04.7 키보드로 누르면 요청 중 스위치가 disabled가 되어 초점이 body로 빠진다. 요청이 끝나면 그 스위치로 초점을 돌린다.
+// FR-NOTI-04.8 디자이너 검수: 얇은 스위치(트랙 36×20 · 손잡이 16 · 누르는 영역 40) · 줄 글자 17/15/14px.
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 
 import ApiError from '@/api/ApiError'
@@ -105,28 +106,37 @@ async function toggle(item, next) {
       <li
         v-for="item in items"
         :key="item.type"
-        class="noti-settings__row d-flex align-center ga-3 py-3"
+        class="noti-settings__row d-flex align-center ga-3"
         :data-type="item.type"
         :aria-busy="busy[item.type] ? 'true' : undefined"
       >
         <div class="noti-settings__text">
           <div class="noti-settings__name">{{ notificationSettingText(item.type).name }}</div>
-          <div v-if="notificationSettingText(item.type).description" class="ui-sub text-body-2">
+          <div
+            v-if="notificationSettingText(item.type).description"
+            class="noti-settings__desc ui-sub"
+          >
             {{ notificationSettingText(item.type).description }}
           </div>
-          <p v-if="notices[item.type] === 'failed'" role="alert" class="ui-danger text-body-2 mt-1">
+          <p
+            v-if="notices[item.type] === 'failed'"
+            role="alert"
+            class="noti-settings__notice ui-danger mt-1"
+          >
             설정을 바꾸지 못했습니다
           </p>
           <p
             v-else-if="notices[item.type] === 'revisit'"
             role="status"
-            class="ui-sub text-body-2 mt-1"
+            class="noti-settings__notice ui-sub mt-1"
           >
             다시 켜면 아직 조건에 맞는 공고는 다음 확인 때 알림이 올 수 있습니다
           </p>
         </div>
         <v-switch
-          class="ml-auto flex-0-0"
+          class="noti-settings__switch ml-auto flex-0-0"
+          color="var(--accent)"
+          :ripple="false"
           :model-value="item.enabled"
           :aria-label="notificationSettingText(item.type).name"
           :disabled="!!busy[item.type]"
@@ -150,8 +160,86 @@ async function toggle(item, next) {
   min-width: 0;
 }
 
+/* 줄 글자 (FR-NOTI-04.8 디자이너 검수): 이름 17 Medium · 설명 15 · 안내 · 실패 14. 위아래 여백은 12 → 14 */
+.noti-settings__row {
+  padding-block: 14px;
+}
+
 .noti-settings__name {
-  font-weight: 700;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.4;
   color: var(--ink);
+}
+
+.noti-settings__desc {
+  margin-top: 2px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.noti-settings__notice {
+  font-size: var(--fs-small);
+  line-height: 1.5;
+}
+
+/* 얇은 스위치 (FR-NOTI-04.8): Vuetify inset 알약(52×32)을 트랙 36×20 · 손잡이 16으로 줄인다.
+   누르는 영역(손잡이 둘레 input)은 40×40을 둔다. 켜짐 --accent · 꺼짐 --border · 요청 중 흐리게 · 키보드 초점 링 */
+.noti-settings__switch :deep(.v-selection-control) {
+  min-height: 40px;
+}
+
+.noti-settings__switch :deep(.v-selection-control .v-selection-control__wrapper) {
+  width: 40px;
+  height: 40px;
+  justify-content: center;
+}
+
+.noti-settings__switch :deep(.v-selection-control .v-selection-control__input) {
+  width: 40px;
+  height: 40px;
+  transform: translateX(-8px);
+}
+
+.noti-settings__switch
+  :deep(.v-selection-control.v-selection-control--dirty .v-selection-control__input) {
+  transform: translateX(8px);
+}
+
+/* 둥근 마우스 올림 · 초점 그림자는 두지 않는다 (초점은 트랙 링으로 보인다) */
+.noti-settings__switch :deep(.v-selection-control .v-selection-control__input::before) {
+  display: none;
+}
+
+.noti-settings__switch :deep(.v-selection-control .v-switch__track) {
+  width: 36px;
+  min-width: 36px;
+  height: 20px;
+  padding: 0;
+  border-radius: var(--radius-lg);
+  background-color: var(--border);
+  opacity: 1;
+}
+
+/* 켜짐은 요청 중(disabled)에도 청록을 둔다 (Vuetify는 disabled면 color를 뗀다) */
+.noti-settings__switch :deep(.v-selection-control.v-selection-control--dirty .v-switch__track) {
+  background-color: var(--accent);
+}
+
+.noti-settings__switch :deep(.v-selection-control .v-switch__thumb) {
+  width: 16px;
+  height: 16px;
+  transform: none;
+  background-color: var(--white);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 25%, transparent);
+}
+
+.noti-settings__switch :deep(.v-selection-control--disabled) {
+  opacity: 0.45;
+}
+
+.noti-settings__switch :deep(.v-selection-control--focus-visible .v-switch__track) {
+  outline: 2px solid var(--accent-deep);
+  outline-offset: 2px;
 }
 </style>

@@ -105,6 +105,42 @@ describe('FR-REVIEW-01 기관 상세', () => {
   })
 })
 
+// FR-FOLLOW-03.9: 기관 상세 머리줄의 팔로우 버튼
+describe('FR-FOLLOW-03.9 기관 상세 팔로우 버튼', () => {
+  beforeEach(() => {
+    get.mockReset()
+  })
+  afterEach(() => wrapper?.unmount())
+
+  it('머리줄 순서는 아바타·이름·[팔로우 · 리뷰 쓰기] 묶음이다', async () => {
+    get.mockResolvedValue(agency())
+    await mountAt()
+
+    const head = wrapper.find('.agency-head')
+    const children = Array.from(head.element.children)
+    expect(children[1].tagName).toBe('H1')
+    const actions = children[2]
+    expect(children).toHaveLength(3)
+    const buttons = Array.from(actions.querySelectorAll('button'))
+    expect(buttons[0].textContent.trim()).toBe('팔로우')
+    expect(buttons[1].textContent.trim()).toBe('리뷰 쓰기')
+    expect(buttons).toHaveLength(2)
+  })
+
+  it.each([
+    [{ following: true }, '팔로잉'],
+    [{ following: false }, '팔로우'],
+    [{}, '팔로우'],
+  ])('상세 응답 %j면 버튼이 「%s」이고 기관 이름이 접근 이름에 든다', async (over, text) => {
+    get.mockResolvedValue(agency(over))
+    await mountAt()
+
+    const button = wrapper.find('.agency-follow__button')
+    expect(button.text()).toBe(text)
+    expect(button.attributes('aria-label')).toBe(`서울특별시교육청 ${text}`)
+  })
+})
+
 // FR-REVIEW-01.8: 기관 상세 공고 목록 기준 시각 = 서버 collectedAt (FR-REVIEW-01.9, 07 기관 상세)
 describe('FR-REVIEW-01.8 기관 상세 기준 시각', () => {
   beforeEach(() => {
@@ -155,5 +191,21 @@ describe('FR-REVIEW-01.8 기관 상세 기준 시각', () => {
     await flushPromises()
 
     expect(collected().exists()).toBe(false)
+  })
+})
+
+// BUG-1309: 응답이 빨리 오면 뼈대 화면이 번쩍이지 않게, 뼈대 조각은 처음 잠깐 투명했다가 나타나는 공통 클래스를 단다
+describe('기관 상세 뼈대 화면 늦게 보이기 (BUG-1309)', () => {
+  beforeEach(() => {
+    get.mockReset()
+  })
+  afterEach(() => wrapper?.unmount())
+
+  it('불러오는 동안 뼈대 조각에 ui-skeleton-delay가 있고, 「불러오는 중」 알림은 바로 있다', async () => {
+    get.mockReturnValue(new Promise(() => {}))
+    await mountAt()
+
+    expect(wrapper.find('.v-skeleton-loader').classes()).toContain('ui-skeleton-delay')
+    expect(wrapper.find('[role="status"]').text()).toContain('기관 정보를 불러오는 중입니다')
   })
 })

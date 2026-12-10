@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
+import { getFollowingAgencies, unfollowAgency } from '@/api/agencies'
 import ApiError from '@/api/ApiError'
 import { getMyFollowers, getMyFollowing } from '@/api/companyCards'
 import { unfollowCompany } from '@/api/follows'
@@ -11,6 +12,7 @@ import FollowingView from '@/views/FollowingView.vue'
 
 vi.mock('@/api/companyCards')
 vi.mock('@/api/follows')
+vi.mock('@/api/agencies')
 
 const row = (companyId, extra = {}) => ({
   companyId,
@@ -61,6 +63,8 @@ beforeEach(() => {
     .mockReset()
     .mockResolvedValue(pageOf([row(3, { following: false })]))
   vi.mocked(unfollowCompany).mockReset()
+  vi.mocked(getFollowingAgencies).mockReset().mockResolvedValue(pageOf([]))
+  vi.mocked(unfollowAgency).mockReset()
 })
 afterEach(() => {
   wrapper?.unmount()
@@ -176,7 +180,7 @@ describe('FollowingView 실제 목록 (FR-FOLLOW-01.6)', () => {
     await flushPromises()
 
     const two = panel()
-      .findAll('.v-pagination button')
+      .findAll('.list-pagination button')
       .find((b) => b.text() === '2')
     await two.trigger('click')
     await flushPromises()
@@ -203,5 +207,122 @@ describe('FollowingView 실제 목록 (FR-FOLLOW-01.6)', () => {
     await mountView()
 
     expect(panel().find('[role="status"]').text()).toContain('목록을 불러오는 중입니다')
+  })
+})
+
+const agencyRow = (agencyCode, extra = {}) => ({
+  agencyCode,
+  agencyName: `기관${agencyCode}`,
+  followedAt: '2026-12-03T10:00:00+09:00',
+  ...extra,
+})
+
+describe('FollowingView 관심 기관 탭 (FR-FOLLOW-03.10)', () => {
+  it('셋째 탭 「관심 기관 n」이고 열 때 1쪽 · 20개로 부른다 (정렬은 보내지 않는다)', async () => {
+    vi.mocked(getFollowingAgencies).mockResolvedValue(pageOf([agencyRow('A1')], { totalCount: 7 }))
+    await mountView()
+
+    const keys = wrapper.findAll('[role="tab"]').map((t) => t.attributes('data-tab'))
+    expect(keys).toEqual(['following', 'followers', 'agencies'])
+    expect(tabButton('agencies').text()).toBe('관심 기관 7')
+    expect(getFollowingAgencies).toHaveBeenCalledWith({ page: 1, size: 20 })
+  })
+
+  it('이 탭에는 정렬 상자가 없고, 다른 탭에서 정렬을 바꿔도 다시 부르지 않는다', async () => {
+    await mountView()
+    await select().setValue('name')
+    await flushPromises()
+    expect(getFollowingAgencies).toHaveBeenCalledTimes(1)
+
+    await tabButton('agencies').trigger('click')
+
+    expect(select().exists()).toBe(false)
+  })
+
+  it('줄: 기관 화면 링크(코드 인코딩) · 「12/03 팔로우」 · 「팔로잉」 버튼', async () => {
+    vi.mocked(getFollowingAgencies).mockResolvedValue(pageOf([agencyRow('A 1')]))
+    await mountView()
+
+    await tabButton('agencies').trigger('click')
+
+    expect(panel().find('a').attributes('href')).toBe('/agencies/A%201')
+    expect(panel().text()).toContain('12/03 팔로우')
+    expect(panel().find('button[aria-pressed]').attributes('aria-pressed')).toBe('true')
+    expect(panel().find('button[aria-pressed]').text()).toContain('팔로잉')
+  })
+
+  it('취소하면 줄이 남아 「팔로우」가 되고, 다른 탭에 갔다 와도 그대로다', async () => {
+    vi.mocked(getFollowingAgencies).mockResolvedValue(pageOf([agencyRow('A1')]))
+    vi.mocked(unfollowAgency).mockResolvedValue({ following: false })
+    await mountView()
+    await tabButton('agencies').trigger('click')
+
+    await panel().find('button[aria-pressed]').trigger('click')
+    await flushPromises()
+    expect(unfollowAgency).toHaveBeenCalledWith('A1')
+    expect(panel().find('button[aria-pressed]').text()).toContain('팔로우')
+    expect(panel().find('button[aria-pressed]').attributes('aria-pressed')).toBe('false')
+
+    await tabButton('followers').trigger('click')
+    await tabButton('agencies').trigger('click')
+
+    expect(panel().find('button[aria-pressed]').attributes('aria-pressed')).toBe('false')
+    expect(panel().find('button[aria-pressed]').text()).toBe('팔로우')
+  })
+
+  it('취소가 실패하면 탭을 왕복해도 「팔로잉」이다', async () => {
+    vi.mocked(getFollowingAgencies).mockResolvedValue(pageOf([agencyRow('A1')]))
+    vi.mocked(unfollowAgency).mockRejectedValue(
+      new ApiError({ code: 'INTERNAL_ERROR', message: 'x', status: 500 }),
+    )
+    await mountView()
+    await tabButton('agencies').trigger('click')
+
+    await panel().find('button[aria-pressed]').trigger('click')
+    await flushPromises()
+    await tabButton('followers').trigger('click')
+    await tabButton('agencies').trigger('click')
+
+    expect(panel().find('button[aria-pressed]').attributes('aria-pressed')).toBe('true')
+    expect(panel().find('button[aria-pressed]').text()).toBe('팔로잉')
+  })
+
+  it('비면 「팔로우한 기관이 없습니다」와 팔로우 방법 안내 한 줄', async () => {
+    await mountView()
+
+    await tabButton('agencies').trigger('click')
+
+    expect(panel().text()).toContain('팔로우한 기관이 없습니다')
+    expect(panel().text()).toContain('공고 상세에서 수요기관을 눌러 팔로우할 수 있습니다')
+  })
+
+  it('실패하면 안내와 다시 시도, 누르면 같은 쪽을 다시 부른다', async () => {
+    vi.mocked(getFollowingAgencies)
+      .mockReset()
+      .mockRejectedValueOnce(new ApiError({ code: 'INTERNAL_ERROR', message: 'x', status: 500 }))
+      .mockResolvedValueOnce(pageOf([agencyRow('A1')]))
+    await mountView()
+    await tabButton('agencies').trigger('click')
+
+    expect(panel().text()).toContain('관심 기관 목록을 불러오지 못했습니다')
+    await panel().find('.retry-notice__button').trigger('click')
+    await flushPromises()
+
+    expect(getFollowingAgencies).toHaveBeenLastCalledWith({ page: 1, size: 20 })
+    expect(panel().find('a').attributes('href')).toBe('/agencies/A1')
+  })
+
+  it('쪽이 둘 이상이면 쪽 넘김으로 2쪽을 부른다', async () => {
+    vi.mocked(getFollowingAgencies).mockResolvedValue(pageOf([agencyRow('A1')], { totalCount: 30 }))
+    await mountView()
+    await tabButton('agencies').trigger('click')
+
+    const two = panel()
+      .findAll('.list-pagination button')
+      .find((b) => b.text() === '2')
+    await two.trigger('click')
+    await flushPromises()
+
+    expect(getFollowingAgencies).toHaveBeenLastCalledWith({ page: 2, size: 20 })
   })
 })

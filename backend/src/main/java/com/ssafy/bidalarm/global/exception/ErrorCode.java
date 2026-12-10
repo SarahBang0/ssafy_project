@@ -21,7 +21,9 @@ public enum ErrorCode {
   INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 맞지 않아요"),
   INVALID_CURRENT_PASSWORD(HttpStatus.BAD_REQUEST, "현재 비밀번호가 맞지 않아요"),
   EMAIL_MISMATCH(HttpStatus.BAD_REQUEST, "가입한 이메일과 달라요"),
+  OWNER_HAS_MEMBERS(HttpStatus.CONFLICT, "구성원이 있는 대표는 탈퇴할 수 없어요"),
   EMAIL_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 가입된 이메일이에요"),
+  INVITE_CODE_INVALID(HttpStatus.BAD_REQUEST, "초대 코드가 올바르지 않아요"),
   EMAIL_NOT_REGISTERED(HttpStatus.NOT_FOUND, "가입되지 않은 이메일이에요"),
   MAIL_SEND_FAILED(HttpStatus.SERVICE_UNAVAILABLE, "메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요"),
   TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "잠시 후 다시 요청해 주세요"),
@@ -33,6 +35,11 @@ public enum ErrorCode {
   GOOGLE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "구글에 연결하지 못했어요. 잠시 후 다시 시도해 주세요"),
   INVALID_GOOGLE_TICKET(HttpStatus.BAD_REQUEST, "시간이 지났어요. 구글 로그인을 다시 해 주세요"),
   GOOGLE_ACCOUNT_CONFLICT(HttpStatus.CONFLICT, "이미 연결된 구글 계정이 있어요"),
+  NAVER_AUTH_FAILED(HttpStatus.BAD_REQUEST, "네이버 로그인에 실패했어요. 다시 시도해 주세요"),
+  NAVER_EMAIL_NOT_PROVIDED(HttpStatus.BAD_REQUEST, "네이버 계정의 이메일을 받지 못했어요. 이메일 제공에 동의해 주세요"),
+  NAVER_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "네이버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요"),
+  INVALID_NAVER_TICKET(HttpStatus.BAD_REQUEST, "시간이 지났어요. 네이버 로그인을 다시 해 주세요"),
+  NAVER_ACCOUNT_CONFLICT(HttpStatus.CONFLICT, "이미 연결된 네이버 계정이 있어요"),
   NOTIFICATION_NOT_FOUND(HttpStatus.NOT_FOUND, "알림을 찾을 수 없어요"),
   INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버에서 오류가 발생했습니다.");
 

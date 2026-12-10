@@ -7,3 +7,21 @@ import http from './http'
 export function getAgency(agencyCode) {
   return http.get(`/agencies/${encodeURIComponent(agencyCode)}`)
 }
+
+// 기관 팔로우 (FR-FOLLOW-03.9). 로그인이 필요하다. 코드는 getAgency와 같이 인코딩만 한다.
+// 돌려주는 값: 07 「기관 팔로우」 { following: true, alreadyFollowing }, 오류는 ApiError (401 UNAUTHORIZED, 404 AGENCY_NOT_FOUND).
+export function followAgency(agencyCode) {
+  return http.post(`/agencies/${encodeURIComponent(agencyCode)}/follow`)
+}
+
+// 기관 팔로우 취소 (FR-FOLLOW-03.9). 팔로우 안 한 기관도 200이다.
+// 돌려주는 값: 07 「기관 팔로우 취소」 { following: false }, 오류는 ApiError (401 UNAUTHORIZED).
+export function unfollowAgency(agencyCode) {
+  return http.delete(`/agencies/${encodeURIComponent(agencyCode)}/follow`)
+}
+
+// 내가 팔로우한 기관 목록 (FR-FOLLOW-03.10). 로그인이 필요하고 팔로우한 최신순이라 정렬은 보내지 않는다.
+// 돌려주는 값: 07 「내가 팔로우한 기관 목록」 { items: [{ agencyCode, agencyName, followedAt }], page, size, totalCount }, 오류는 ApiError (401 UNAUTHORIZED, 400 INVALID_INPUT).
+export function getFollowingAgencies({ page, size }) {
+  return http.get('/me/following-agencies', { params: { page, size } })
+}

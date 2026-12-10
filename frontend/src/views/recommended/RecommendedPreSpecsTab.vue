@@ -155,6 +155,7 @@ watch(items, () => {
         <PreSpecCard
           :pre-spec="preSpec"
           :now="now"
+          :matched-keywords="preSpec.matchedKeywords"
           :watched="watchToggle.isWatched(preSpec.preSpecNo, preSpec.watched)"
           :watch-busy="watchToggle.isPending(preSpec.preSpecNo)"
           :watch-message="failures[preSpec.preSpecNo] ?? null"

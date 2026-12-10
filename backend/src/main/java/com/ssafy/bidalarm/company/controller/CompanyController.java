@@ -4,7 +4,9 @@ import com.ssafy.bidalarm.company.dto.CompanyConditions;
 import com.ssafy.bidalarm.company.dto.CompanyConditionsRequest;
 import com.ssafy.bidalarm.company.dto.CompanyProfile;
 import com.ssafy.bidalarm.company.dto.CompanyProfileRequest;
+import com.ssafy.bidalarm.company.dto.InviteCode;
 import com.ssafy.bidalarm.company.service.CompanyConditionService;
+import com.ssafy.bidalarm.company.service.CompanyInviteCodeService;
 import com.ssafy.bidalarm.company.service.CompanyProfileService;
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.response.ApiResponse;
@@ -13,6 +15,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -58,11 +61,31 @@ public class CompanyController {
 
   private final CompanyConditionService conditionService;
   private final CompanyProfileService profileService;
+  private final CompanyInviteCodeService inviteCodeService;
 
   public CompanyController(
-      CompanyConditionService conditionService, CompanyProfileService profileService) {
+      CompanyConditionService conditionService,
+      CompanyProfileService profileService,
+      CompanyInviteCodeService inviteCodeService) {
     this.conditionService = conditionService;
     this.profileService = profileService;
+    this.inviteCodeService = inviteCodeService;
+  }
+
+  @Operation(
+      summary = "초대 코드 보기: 없으면 처음 부를 때 만든다",
+      description = "기업 대표(OWNER, 기업 회원)만 쓸 수 있다. 구성원·개인 회원은 403.")
+  @GetMapping("/me/invite-code")
+  public ApiResponse<InviteCode> inviteCode(@AuthenticationPrincipal AuthMember authMember) {
+    return ApiResponse.ok(new InviteCode(inviteCodeService.getOrCreate(authMember.memberId())));
+  }
+
+  @Operation(
+      summary = "초대 코드 재발급: 새 코드로 바꾼다",
+      description = "기업 대표만 쓸 수 있다. 옛 코드는 더 쓸 수 없다. 5번 연속 겹치면 500.")
+  @PostMapping("/me/invite-code")
+  public ApiResponse<InviteCode> reissueInviteCode(@AuthenticationPrincipal AuthMember authMember) {
+    return ApiResponse.ok(new InviteCode(inviteCodeService.reissue(authMember.memberId())));
   }
 
   @GetMapping("/me")

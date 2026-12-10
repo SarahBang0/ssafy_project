@@ -82,14 +82,14 @@ describe('FR-NOTI-04.5 알림 설정 화면', () => {
     expect(types(wrapper)).toEqual(order)
   })
 
-  it('7개(AGENCY_NEW 포함)면 7줄이고 AGENCY_NEW는 「기타 알림」에 설명이 없다', async () => {
+  it('7개(AGENCY_NEW 포함)면 7줄이고 AGENCY_NEW는 「관심 기관 새 공고」 이름과 설명이 보인다', async () => {
     get.mockResolvedValue(settings([...ORDER, 'AGENCY_NEW']))
     const wrapper = await mountView()
 
     expect(types(wrapper)).toHaveLength(7)
     const row = wrapper.find('[data-type="AGENCY_NEW"]')
-    expect(row.text()).toBe('기타 알림')
-    expect(row.find('.ui-sub').exists()).toBe(false)
+    expect(row.text()).toContain('관심 기관 새 공고')
+    expect(row.text()).toContain('팔로우한 기관에 새 공고가 올라오면 알려 드립니다')
   })
 
   it('6종 줄의 이름·설명 문구와 스위치 접근 이름이 정한 대로다', async () => {
@@ -182,5 +182,29 @@ describe('FR-NOTI-04.5 알림 설정 화면', () => {
     expect(put).toHaveBeenCalledWith('/notifications/settings/WATCH_CHANGED', { enabled: false })
     expect(wrapper.find('[data-type="WATCH_CHANGED"] input').element.checked).toBe(false)
     expect(wrapper.find('[data-type="WATCH_DEADLINE"] input').element.checked).toBe(true)
+  })
+})
+
+// FR-NOTI-04.8 디자이너 검수: 크기 · 색은 jsdom이 계산하지 않아 캡처(👀)로 보고, 여기서는 스타일이 붙는 자리만 본다
+describe('FR-NOTI-04.8 스위치 · 줄 글자 자리', () => {
+  beforeEach(() => {
+    get.mockReset()
+    put.mockReset()
+  })
+  afterEach(() => {
+    mounted.forEach((w) => w.unmount())
+    mounted = []
+  })
+
+  it('줄마다 얇은 스위치 클래스와 이름 · 설명 글자 클래스가 붙는다', async () => {
+    get.mockResolvedValue(settings())
+    const wrapper = await mountView()
+
+    for (const type of ORDER) {
+      const row = wrapper.find(`[data-type="${type}"]`)
+      expect(row.find('.v-switch').classes()).toContain('noti-settings__switch')
+      expect(row.find('.noti-settings__name').text()).toBe(NAMES[type][0])
+      expect(row.find('.noti-settings__desc').text()).toBe(NAMES[type][1])
+    }
   })
 })

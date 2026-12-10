@@ -4,6 +4,7 @@ import com.ssafy.bidalarm.global.exception.BusinessException;
 import com.ssafy.bidalarm.global.exception.ErrorCode;
 import com.ssafy.bidalarm.member.dto.MemberRow;
 import com.ssafy.bidalarm.member.mapper.MemberMapper;
+import com.ssafy.bidalarm.member.mapper.MemberOauthMapper;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -16,6 +17,7 @@ public class PasswordResetService {
 
   private final MemberInputValidator inputValidator;
   private final MemberMapper memberMapper;
+  private final MemberOauthMapper memberOauthMapper;
   private final PasswordResetTokenService tokenService;
   private final PasswordResetMailer mailer;
   private final PasswordEncoder passwordEncoder;
@@ -25,6 +27,7 @@ public class PasswordResetService {
   public PasswordResetService(
       MemberInputValidator inputValidator,
       MemberMapper memberMapper,
+      MemberOauthMapper memberOauthMapper,
       PasswordResetTokenService tokenService,
       PasswordResetMailer mailer,
       PasswordEncoder passwordEncoder,
@@ -32,6 +35,7 @@ public class PasswordResetService {
       PlatformTransactionManager transactionManager) {
     this.inputValidator = inputValidator;
     this.memberMapper = memberMapper;
+    this.memberOauthMapper = memberOauthMapper;
     this.tokenService = tokenService;
     this.mailer = mailer;
     this.passwordEncoder = passwordEncoder;
@@ -55,7 +59,11 @@ public class PasswordResetService {
     if ("ACTIVE".equals(member.status())) {
       try {
         if (member.passwordHash() == null) {
-          mailer.sendGoogleGuide(member.email());
+          if ("NAVER".equals(memberOauthMapper.findProviderByMemberId(member.id()))) {
+            mailer.sendNaverGuide(member.email());
+          } else {
+            mailer.sendGoogleGuide(member.email());
+          }
         } else {
           mailer.send(member.email(), token);
         }

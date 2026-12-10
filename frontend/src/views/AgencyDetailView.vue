@@ -2,11 +2,13 @@
 // FR-REVIEW-01 기관 상세 `/agencies/:agencyCode` (와이어프레임 D5). 로그인 없이 본다.
 // 머리 + 정보 요약 8칸 + 탭(진행 중 공고 · 최근 공고 · 리뷰, FR-REVIEW-02). 「리뷰 쓰기」는 비로그인이면 로그인으로 보낸다.
 // 주소의 코드가 바뀌면 다시 부르고 늦게 온 앞 응답은 버린다.
+// FR-FOLLOW-03.9 머리줄에 기관 팔로우 버튼을 「리뷰 쓰기」 앞에 둔다 (둘은 한 묶음, 오른쪽 끝).
 // 와이어프레임의 지역·유형·평균 추정가격·계약 방법·주요 분야는 서버가 주지 않아 서버에 있는 값으로 칸을 채웠다.
 import { computed, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { getAgency } from '@/api/agencies'
+import AgencyFollowButton from '@/components/follow/AgencyFollowButton.vue'
 import AgencyOpenBids from '@/components/review/AgencyOpenBids.vue'
 import AgencyRecentBids from '@/components/review/AgencyRecentBids.vue'
 import AgencyReviewList from '@/components/review/AgencyReviewList.vue'
@@ -138,6 +140,7 @@ const tabs = computed(() => [
         boilerplate
         type="heading, paragraph, paragraph"
         color="transparent"
+        class="ui-skeleton-delay"
       />
     </div>
 
@@ -154,9 +157,16 @@ const tabs = computed(() => [
       <header class="agency-head mb-5">
         <UiAvatar :name="agency.agencyName" :size="56" />
         <h1 class="agency-head__name">{{ agency.agencyName }}</h1>
-        <UiButton variant="primary" class="agency-head__write" @click="openDialog()">
-          <v-icon icon="mdi-pencil-outline" size="16" class="mr-1" aria-hidden="true" />리뷰 쓰기
-        </UiButton>
+        <div class="agency-head__actions">
+          <AgencyFollowButton
+            :agency-code="agency.agencyCode"
+            :agency-name="agency.agencyName"
+            :following="agency.following === true"
+          />
+          <UiButton variant="primary" class="agency-head__write" @click="openDialog()">
+            <v-icon icon="mdi-pencil-outline" size="16" class="mr-1" aria-hidden="true" />리뷰 쓰기
+          </UiButton>
+        </div>
       </header>
 
       <UiStatGrid :items="stats" :columns="4" class="mb-6" />
@@ -235,7 +245,11 @@ const tabs = computed(() => [
   }
 }
 
-.agency-head__write {
+.agency-head__actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
   margin-left: auto;
 }
 

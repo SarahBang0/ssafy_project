@@ -175,10 +175,10 @@ const goBack = () => navigate(() => router.back())
 
 const cards = () => wrapper.findAllComponents(WatchCard)
 const cardTitles = () => cards().map((card) => card.find('h3').text())
-const hasPagination = () => wrapper.find('.v-pagination').exists()
+const hasPagination = () => wrapper.find('.list-pagination').exists()
 const buttonByText = (text) => wrapper.findAll('button').find((b) => b.text() === text)
 const pageButton = (n) =>
-  wrapper.findAll('.v-pagination button').find((b) => b.text() === String(n))
+  wrapper.findAll('.list-pagination button').find((b) => b.text() === String(n))
 
 // FR-BID-02.25: 목록 한 쪽 8개로 고정해 요청에 size=8이 붙는다 (12/09 예진 지시 13-2)
 describe('WatchListView (FR-WATCH-03.7)', () => {

@@ -4,7 +4,9 @@
 // 비교 항목이 그대로인 차수(changes: [])는 넣지 않는다: 목록 배지와 같은 기준 (정한 것 1번).
 // FR-AI-06.6: 차수마다 바뀐 값 줄 아래에 AI 해설 한 칸 (steps[].explanation, AI.md 06.6). 글자로만 넣는다 (v-html 없음).
 //   explanation은 서버 FR-AI-06.5(#1185) 응답 { text, madeAt }(+09:00) 그대로다 (12/10 로컬 서버로 확인).
-import { computed, nextTick, ref, shallowRef, watch } from 'vue'
+// FR-BID-03.20 3번(배포 검수 47): 차수 안에서 날짜 · 시간 변경을 앞에, 첨부 변경은 「3개 삭제 · 1개 추가」 한 줄로 묶고
+//   「파일 보기」로 펼친다. 바뀐 뒤 값은 청록. 아래 「나라장터 차수 기준 · 시각」 줄은 없다(기준 시각은 정보 상자에 있다).
+import { computed, nextTick, reactive, ref, shallowRef, watch } from 'vue'
 
 import { getBidChanges } from '@/api/bidChanges'
 import RetryNotice from '@/components/RetryNotice.vue'
@@ -23,6 +25,7 @@ const LABELS = {
 }
 const TIME_TYPES = ['CLOSE_AT', 'OPEN_AT']
 const MONEY_TYPES = ['ESTIMATED_PRICE', 'BUDGET_AMOUNT']
+const FILE_TYPES = ['ATTACHMENT_REMOVED', 'ATTACHMENT_ADDED']
 
 const props = defineProps({
   bidNo: { type: String, required: true },
@@ -49,10 +52,30 @@ function valueText(type, value) {
   return value
 }
 
-function changeText({ type, oldValue, newValue }) {
-  if (type === 'ATTACHMENT_ADDED') return valueText(type, newValue)
-  if (type === 'ATTACHMENT_REMOVED') return valueText(type, oldValue)
-  return `${valueText(type, oldValue)} → ${valueText(type, newValue)}`
+// 날짜 · 시간 → 그 밖의 값 순서 (같은 무리 안에서는 받은 순서)
+const rank = (type) => (TIME_TYPES.includes(type) ? 0 : 1)
+
+// 첨부 변경 묶음: 「3개 삭제 · 1개 추가」와 펼칠 파일 줄들
+function fileGroup(changes, ord, date) {
+  const removed = changes.filter((change) => change.type === 'ATTACHMENT_REMOVED')
+  const added = changes.filter((change) => change.type === 'ATTACHMENT_ADDED')
+  const summary = [
+    removed.length ? `${removed.length}개 삭제` : '',
+    added.length ? `${added.length}개 추가` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  return {
+    key: `${ord}-files`,
+    date,
+    label: '첨부 변경',
+    summary,
+    weight: changes.length,
+    files: [
+      ...removed.map((change) => ({ kind: '삭제', name: valueText(change.type, change.oldValue) })),
+      ...added.map((change) => ({ kind: '추가', name: valueText(change.type, change.newValue) })),
+    ],
+  }
 }
 
 const rows = computed(() =>
@@ -70,12 +93,20 @@ const rows = computed(() =>
           },
         ]
       }
-      const changed = step.changes.map((change, index) => ({
-        key: `${step.bidNoticeOrd}-${index}`,
-        date,
-        label: LABELS[change.type] ?? change.type,
-        text: changeText(change),
-      }))
+      const values = step.changes
+        .filter((change) => !FILE_TYPES.includes(change.type))
+        .sort((a, b) => rank(a.type) - rank(b.type))
+        .map((change, index) => ({
+          key: `${step.bidNoticeOrd}-${index}`,
+          date,
+          label: LABELS[change.type] ?? change.type,
+          before: valueText(change.type, change.oldValue),
+          after: valueText(change.type, change.newValue),
+        }))
+      const fileChanges = step.changes.filter((change) => FILE_TYPES.includes(change.type))
+      const changed = fileChanges.length
+        ? [...values, fileGroup(fileChanges, step.bidNoticeOrd, date)]
+        : values
       const note = explanationOf(step)
       return note
         ? [
@@ -96,13 +127,19 @@ function explanationOf(step) {
   return { text: text.trim(), madeAt: madeText ? madeAt : null, madeText }
 }
 
-// 머리 건수: 바뀐 값 줄만 센다 (해설 칸은 세지 않는다)
-const changeCount = computed(() => rows.value.filter((row) => !row.note).length)
+// 머리 건수: 바뀐 값 줄만 센다 (해설 칸은 세지 않는다). 첨부 묶음은 묶인 변경 수만큼 센다
+const changeCount = computed(() =>
+  rows.value.filter((row) => !row.note).reduce((sum, row) => sum + (row.weight ?? 1), 0),
+)
+
+// 펼친 첨부 묶음 (key → true)
+const openFiles = reactive({})
 
 async function load() {
   const seq = ++latest
   body.value = null
   failed.value = false
+  Object.keys(openFiles).forEach((key) => delete openFiles[key])
   try {
     const result = await getBidChanges(props.bidNo)
     if (seq !== latest) return
@@ -124,8 +161,6 @@ async function load() {
   }
 }
 watch(() => props.bidNo, load, { immediate: true })
-
-const collectedText = computed(() => formatCollectedAt(body.value?.collectedAt))
 </script>
 
 <template>
@@ -151,16 +186,53 @@ const collectedText = computed(() => formatCollectedAt(body.value?.collectedAt))
               }}</time>
             </div>
           </li>
+          <li v-else-if="row.files" class="bid-changes__row bid-changes__row--files">
+            <span class="ui-mute">{{ row.date }}</span>
+            <strong>{{ row.label }}</strong>
+            <span class="bid-changes__text">{{ row.summary }}</span>
+            <button
+              type="button"
+              class="bid-changes__toggle"
+              data-testid="bid-change-files-toggle"
+              :aria-expanded="openFiles[row.key] ? 'true' : 'false'"
+              :aria-controls="`bid-change-files-${row.key}`"
+              @click="openFiles[row.key] = !openFiles[row.key]"
+            >
+              {{ openFiles[row.key] ? '접기' : '파일 보기' }}
+              <v-icon
+                :icon="openFiles[row.key] ? 'mdi-chevron-up' : 'mdi-chevron-down'"
+                size="18"
+                aria-hidden="true"
+              />
+            </button>
+            <ul
+              v-if="openFiles[row.key]"
+              :id="`bid-change-files-${row.key}`"
+              class="bid-changes__files"
+              data-testid="bid-change-files"
+            >
+              <li
+                v-for="(file, index) in row.files"
+                :key="index"
+                :class="
+                  file.kind === '추가' ? 'bid-changes__file--added' : 'bid-changes__file--removed'
+                "
+              >
+                <span class="bid-changes__file-kind">{{ file.kind }}</span
+                >{{ ' ' }}{{ file.name }}
+              </li>
+            </ul>
+          </li>
           <li v-else class="bid-changes__row">
             <span class="ui-mute">{{ row.date }}</span>
             <strong>{{ row.label }}</strong>
-            <span class="bid-changes__text">{{ row.text }}</span>
+            <span v-if="row.text" class="bid-changes__text">{{ row.text }}</span>
+            <span v-else class="bid-changes__text"
+              >{{ row.before }} → <span class="bid-changes__new">{{ row.after }}</span></span
+            >
           </li>
         </template>
       </ul>
-      <p class="text-caption ui-sub mt-2">
-        나라장터 차수 기준<template v-if="collectedText"> · {{ collectedText }}</template>
-      </p>
     </template>
   </section>
 </template>
@@ -188,6 +260,64 @@ const collectedText = computed(() => formatCollectedAt(body.value?.collectedAt))
   overflow-wrap: anywhere;
 }
 
+/* 바뀐 뒤 값은 청록 (흰 바탕 대비 4.5 이상인 --accent-deep) */
+.bid-changes__new {
+  color: var(--accent-deep);
+  font-weight: 700;
+}
+
+.bid-changes__row strong {
+  min-width: 5em;
+}
+
+.bid-changes__row--files {
+  align-items: center;
+}
+
+.bid-changes__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  color: var(--accent-deep);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.bid-changes__toggle:hover,
+.bid-changes__toggle:focus-visible {
+  text-decoration: underline;
+}
+
+/* 펼친 파일 줄: 줄 전체 폭 */
+.bid-changes__files {
+  flex-basis: 100%;
+  margin: 4px 0 0;
+  padding: 8px 12px;
+  list-style: none;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+.bid-changes__files > li {
+  padding: 3px 0;
+  overflow-wrap: anywhere;
+}
+
+.bid-changes__file-kind {
+  display: inline-block;
+  min-width: 2.5em;
+  font-weight: 700;
+}
+
+.bid-changes__file--removed {
+  color: var(--sub);
+}
+
+.bid-changes__file--added .bid-changes__file-kind {
+  color: var(--accent-deep);
+}
+
 /* FR-AI-06.6 AI 해설 칸: 그 차수 바뀐 값 줄 아래, 옅은 청록 바탕. 위 줄의 구분선은 빼서 한 묶음으로 보이게 */
 .bid-changes__row:has(+ .bid-changes__note-row) {
   border-bottom: 0;
@@ -205,6 +335,8 @@ const collectedText = computed(() => formatCollectedAt(body.value?.collectedAt))
   padding: 12px 14px;
   border-radius: var(--radius-md);
   background: var(--accent-soft);
+  /* FR-BID-01.32 5(D2): AI 해설 상자는 바깥 그림자 없이 안쪽 하이라이트 · 그늘만 */
+  box-shadow: var(--ai-bevel-inset);
 }
 
 .bid-changes__note-chip {

@@ -15,6 +15,10 @@
     SELECT EXISTS (SELECT 1 FROM member_oauth WHERE member_id = #{memberId} AND provider = 'GOOGLE')
   </select>
 
+  <select id="findProviderByMemberId" resultType="string">
+    SELECT provider FROM member_oauth WHERE member_id = #{memberId} ORDER BY id LIMIT 1
+  </select>
+
   <select id="existsByGoogleSub" resultType="boolean">
     SELECT EXISTS (SELECT 1 FROM member_oauth WHERE provider = 'GOOGLE' AND provider_user_id = #{sub})
   </select>
@@ -32,4 +36,30 @@
   <delete id="deleteByMember">
     DELETE FROM member_oauth WHERE member_id = #{memberId}
   </delete>
+
+  <select id="findMemberByNaverId" resultType="com.ssafy.bidalarm.member.dto.MemberRow">
+    SELECT m.id, m.company_id, m.email, m.password_hash, m.name, m.role, m.status,
+           c.name AS company_name, m.admin
+    FROM member_oauth o
+    JOIN member m ON m.id = o.member_id
+    JOIN company c ON c.id = m.company_id
+    WHERE o.provider = 'NAVER' AND o.provider_user_id = #{id}
+  </select>
+
+  <select id="existsNaverByMemberId" resultType="boolean">
+    SELECT EXISTS (SELECT 1 FROM member_oauth WHERE member_id = #{memberId} AND provider = 'NAVER')
+  </select>
+  <select id="existsByNaverId" resultType="boolean">
+    SELECT EXISTS (SELECT 1 FROM member_oauth WHERE provider = 'NAVER' AND provider_user_id = #{id})
+  </select>
+
+  <insert id="insertNaver">
+    INSERT INTO member_oauth (member_id, provider, provider_user_id)
+    VALUES (#{memberId}, 'NAVER', #{id})
+  </insert>
+
+  <insert id="insertNaverIfActive">
+    INSERT INTO member_oauth (member_id, provider, provider_user_id)
+    SELECT id, 'NAVER', #{id} FROM member WHERE id = #{memberId} AND status = 'ACTIVE'
+  </insert>
 </mapper>

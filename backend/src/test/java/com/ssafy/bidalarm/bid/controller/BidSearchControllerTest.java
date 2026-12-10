@@ -214,6 +214,15 @@ class BidSearchControllerTest {
     verifyNoInteractions(bidSearchService);
   }
 
+  @Test
+  void 수요기관_코드가_21자면_400_INVALID_INPUT이고_서비스를_안_부른다() throws Exception {
+    호출("agencyCode", "A".repeat(21))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.error.code").value("INVALID_INPUT"));
+
+    verifyNoInteractions(bidSearchService);
+  }
+
   @ParameterizedTest
   @ValueSource(strings = {"keyword", "agency", "category"})
   void 공백이_앞뒤에_붙은_100자는_200이다(String 이름) throws Exception {

@@ -67,8 +67,8 @@ describe('BidRow (FR-BID-02.22)', () => {
   })
 
   it('맞춤 점수가 1 이상이면 「n개 일치」, 0이면 없다', () => {
-    expect(mountRow({ score: 2 }).text()).toContain('2개 일치')
-    expect(mountRow({ score: 0 }).text()).not.toContain('개 일치')
+    expect(mountRow({ matchedKeywords: ['AI', '클라우드'] }).text()).toContain('2개 일치')
+    expect(mountRow({ matchedKeywords: [] }).text()).not.toContain('개 일치')
   })
 })
 
@@ -89,7 +89,7 @@ describe('BidRow 3칸 (FR-MYPAGE-01.13)', () => {
   })
 
   it('맞춤 점수는 왼쪽 칸 D-day 아래에 있다', () => {
-    const w = mountRow({ score: 3 })
+    const w = mountRow({ matchedKeywords: ['AI', '클라우드', '데이터'] })
 
     const left = w.find('.bid-row__left')
     expect(left.find('.bid-row__dday').text()).toBe('D-2')
@@ -101,5 +101,32 @@ describe('BidRow 3칸 (FR-MYPAGE-01.13)', () => {
 
     expect(w.find('.bid-row__chips').exists()).toBe(false)
     expect(w.find('.bid-row__head h3').text()).toBe('스마트 행정 시스템 구축')
+  })
+})
+
+// FR-MATCH-02.5: 「n개 일치」의 n은 점수가 아니라 맞은 조건 칩 개수, 칩 묶음은 정보 줄(기관 · 공고번호) 끝에 붙는다
+describe('BidRow 맞은 조건 칩 (FR-MATCH-02.5)', () => {
+  it('n은 칩 개수(키워드 + 분류)이고, 칩 묶음이 정보 줄 안에 있으며, 안 주는 속성 score는 받지 않는다', () => {
+    const w = mountRow({
+      matchedKeywords: ['AI'],
+      matchedCategory: '소프트웨어개발',
+      score: 5,
+    })
+
+    expect(w.find('.bid-row__left .bid-row__score').text().replace(/\s+/g, '')).toBe('2개일치')
+    const meta = w.find('.bid-row__meta')
+    expect(meta.text()).toContain('공고번호 R26BK00000001')
+    expect(meta.findAll('.matched-chips [role="listitem"]')).toHaveLength(2)
+    expect(w.classes()).toContain('bid-row--score')
+  })
+
+  it('맞은 조건이 0개면(속성 없음 · score만 있음 포함) 「개 일치」와 칩 묶음이 없다', () => {
+    for (const props of [{}, { score: 5 }, { matchedKeywords: [], matchedCategory: ' ' }]) {
+      const w = mountRow(props)
+
+      expect(w.text()).not.toContain('개 일치')
+      expect(w.find('.matched-chips').exists()).toBe(false)
+      expect(w.classes()).not.toContain('bid-row--score')
+    }
   })
 })

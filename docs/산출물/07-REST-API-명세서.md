@@ -41,13 +41,16 @@
 | 구글 로그인 | POST | `/api/auth/google` | — | USER-10 |
 | 구글로 가입 | POST | `/api/auth/google/signup` | — | USER-10 |
 | 구글 잇기 | POST | `/api/auth/google/link` | — | USER-10 |
+| 네이버 로그인 | POST | `/api/auth/naver` | — | USER-10 |
+| 네이버로 가입 | POST | `/api/auth/naver/signup` | — | USER-10 |
+| 네이버 잇기 | POST | `/api/auth/naver/link` | — | USER-10 |
 | 내 정보 조회·수정 | GET / PATCH | `/api/members/me` | ✅ | USER-05 |
 | 비밀번호 변경 | PATCH | `/api/members/me/password` | ✅ | USER-05 |
 | 탈퇴 | DELETE | `/api/members/me` | ✅ | USER-05 |
 | 탈퇴 창용 다시 가입 날짜 조회 | GET | `/api/members/me/rejoin-date` | ✅ | USER-09 |
 | 홈 | GET | `/api/home` | — | BID-01 |
-| 공고 검색 | GET | `/api/bids?keyword=&agency=&minPrice=&maxPrice=&closeFrom=&closeTo=&category=&negotiation=&includeClosed=&page=&size=&sort=` | — | BID-02 |
-| 분류 목록 | GET | `/api/bids/categories` | — | BID-02 |
+| 공고 검색 | GET | `/api/bids?keyword=&agency=&agencyCode=&minPrice=&maxPrice=&closeFrom=&closeTo=&category=&negotiation=&includeClosed=&page=&size=&sort=` | — | BID-02 |
+| 분류 목록 | GET | `/api/bids/categories` | 검색 조건 | BID-02 |
 | 공고 상세 | GET | `/api/bids/{bidNo}` | — | BID-03 |
 | 회사 프로필 ✏️ | GET / PUT | `/api/companies/me` | ✅ (수정은 대표) | USER-03 |
 | 지역 목록 ✏️ | GET | `/api/regions` | ✅ | USER-03 |
@@ -104,9 +107,10 @@
 | `closingSoon.items` | `BidSummary[]` | 마감 가까운 순 최대 6개 |
 | `today.totalCount` | number | 오늘(KST) 처음 올라온 공고(첫 차수 공고일시 기준) 전체 건수. 화면 「오늘 올라온 공고 N건」 |
 | `today.items` | `BidSummary[]` | 최신순 최대 6개 |
+| `today.fields` | `{name, count, items}[]` | 오늘 올라온 공고 건수가 많은 중분류 최대 3개 (같으면 이름순, 중분류가 빈 공고는 제외). `name`은 중분류 이름, `count`는 그 분야 오늘 건수, `items`는 분야마다 오늘 최신순 `BidSummary` 최대 5개. 최신 차수 행의 중분류 기준. 오늘 0건이면 `[]` |
 
 - 두 구역 모두 최신 차수가 취소공고인 것과 이미 마감된 것은 뺀다. 마감이 없는 공고(`closeAt: null`)는 `today`에만 들어간다. 한 공고가 두 구역에 모두 들어갈 수 있다. 자세한 경계는 `docs/requirements/BID.md` FR-BID-01.
-- `items[].watched`는 로그인했으면 그 회사의 찜 여부(같은 회사 다른 사람이 찜한 것·포기한 찜도 `true`), 비로그인이면 `false` (FR-WATCH-01.3). `score`는 없다.
+- `items[].watched`·`today.fields[].items[].watched`는 로그인했으면 그 회사의 찜 여부(같은 회사 다른 사람이 찜한 것·포기한 찜도 `true`), 비로그인이면 `false` (FR-WATCH-01.3). `score`는 없다.
 
 ### 공고 검색 `GET /api/bids` (BID-02)
 
@@ -116,6 +120,7 @@
 |---|---|---|---|
 | `keyword` | string | — | 공고명 검색어. 공백으로 나눈 낱말을 모두 포함 (대소문자 무시). 앞뒤 공백을 지운 뒤 100자 이하 |
 | `agency` | string | — | 수요기관명 일부 (공고기관은 보지 않음, 대소문자 무시). 앞뒤 공백을 지운 뒤 100자 이하 |
+| `agencyCode` | string | — | 수요기관 코드. 정확히 일치 (대소문자·뒤 공백까지 글자 그대로, 기관 상세와 같음). `agency`와 함께 오면 둘 다 맞아야 한다. 앞뒤 공백을 지운 뒤 20자 이하, 넘으면 400 |
 | `minPrice`·`maxPrice` | number | — | **표시 금액** 범위(원, 0 이상, 양 끝 포함). 표시 금액 = 추정가격이 1 초과면 추정가격, 아니면 배정예산이 1 초과면 배정예산, 둘 다 아니면 없음 (BID.md FR-BID-02 정한 것 6번). 금액이 없는 공고는 이 조건이 있으면 빠진다. `minPrice` ≤ `maxPrice` |
 | `closeFrom`·`closeTo` | string | — | 마감일 범위 `yyyy-MM-dd` (KST, 양 끝 포함: `closeFrom` 00:00 이상 ~ `closeTo` 다음 날 00:00 미만). 마감일이 없는 공고는 이 조건이 있으면 빠진다. `closeFrom` ≤ `closeTo` |
 | `category` | string | — | 공공조달 **중분류 이름**. 정확히 일치 (대소문자 무시). 앞뒤 공백을 지운 뒤 100자 이하 |
@@ -132,7 +137,15 @@
 
 ### 분류 목록 `GET /api/bids/categories` (BID-02, D-61)
 
-비로그인 공개. 파라미터 없음. 검색 화면의 분류 선택지를 대분류로 묶어 돌려준다.
+비로그인 공개. 검색 화면의 분류 선택지를 대분류로 묶어 돌려준다. 건수는 공고 검색과 **같은 조건**으로 센다 (BUG-1306). 조건은 모두 선택이고 서로 AND다.
+
+| 파라미터 | 뜻 |
+|---|---|
+| `keyword`·`agency`·`agencyCode`·`minPrice`·`maxPrice`·`closeFrom`·`closeTo`·`negotiation`·`includeClosed` | 공고 검색과 같다 (위 「공고 검색」 표) |
+| `category`·`page`·`size`·`sort` | 무시한다 (다른 분류 건수가 그대로 보이게) |
+
+- 조건이 없으면 마감 전 전체 공고 건수다. 조건에 맞는 공고가 없는 분류는 목록에 없고, 맞는 공고가 모두 마감된 분류(`includeClosed` 아님)는 건수 0으로 남는다.
+- 400 `INVALID_INPUT`: 금액이 음수이거나 `minPrice` > `maxPrice`, `closeFrom` > `closeTo`, 날짜·숫자·불리언 형식 오류, `keyword`·`agency`가 정리 후 100자 초과 (검색과 같은 규칙).
 
 응답 `data`: `{ groups: [{ largeName, count, categories: [{ name, count }] }], collectedAt }`
 
@@ -355,14 +368,17 @@
 
 세부·수용 기준은 `docs/requirements/USER.md` FR-USER-01. 둘 다 Access 없이 부른다.
 
-- 가입 요청 `{ email, password, name, companyName }`. 새 회사 하나를 만들고 가입자가 대표(OWNER)가 된다 (D-10).
+- 가입 요청 `{ email, password, name, memberType?, companyName?, inviteCode? }` (USER-07.4). 세 갈래 중 하나다.
+  - 새 회사(`memberType` 없음 또는 `COMPANY`, `companyName`만): 새 회사를 만들고 가입자가 대표(OWNER)가 된다 (D-10).
+  - 개인(`memberType: PERSONAL`): 회사명이 없으면 이름으로 회사를 만들고 대표(OWNER)가 된다. 초대 코드는 함께 못 보낸다.
+  - 기존 회사 합류(`COMPANY` + `inviteCode`만, `companyName` 없이): 회사를 새로 만들지 않고 그 회사의 일반 회원(`role: MEMBER`)이 된다. 응답 `member.role`은 `MEMBER`, `companyId`·`companyName`은 그 회사.
   - 이메일: 앞뒤 공백을 빼고 `@Email` 규칙, 소문자로 저장 (로그인과 같음). 100자까지.
   - 비밀번호: 8~64자, 영문·숫자 각 1자 이상, ASCII 인쇄 문자(공백 포함)만. 앞뒤 공백도 그대로 저장.
   - 이름 1~50자 · 회사명 1~100자 (앞뒤 공백·전각 공백을 빼고 글자 수로 센다).
   - 요청에 `admin`을 넣어도 무시한다. 가입한 회원의 `admin`은 늘 `false`다 (ADMIN-01.1).
 - 가입 성공: **201** + 로그인과 같은 `data: { accessToken, member: { … } }` + 로그인과 같은 Refresh 쿠키 (가입하면 바로 로그인).
 - 이메일 중복 확인 성공: 200 `data: { available: true | false }`. 탈퇴(INACTIVE)한 회원의 이메일도 `false`.
-- 에러: 입력 오류 400 `INVALID_INPUT` (메시지는 틀린 칸 하나: 이메일 → 비밀번호 → 이름 → 회사명 순서의 첫 칸) · 이미 가입된 이메일 409 `EMAIL_ALREADY_EXISTS` 「이미 가입된 이메일이에요」 (탈퇴한 이메일 포함).
+- 에러: 입력 오류 400 `INVALID_INPUT` (메시지는 틀린 칸 하나: 이메일 → 비밀번호 → 이름 → 회원 종류 「회원 종류가 올바르지 않아요」 → 갈래 조합 → 회사명 순서의 첫 칸. 조합: 기업인데 회사명·코드 둘 다 없거나 둘 다 있으면 「회사명이나 초대 코드 중 하나만 입력해 주세요」, 개인 + 코드 「개인 회원은 초대 코드를 쓸 수 없어요」. 단, 기업에 코드가 없고 회사명 칸을 보냈는데 비어 있으면 「회사명은 1~100자로 입력해 주세요」) · 없거나 바뀐 코드·대표가 탈퇴한 회사의 코드 400 `INVITE_CODE_INVALID` 「초대 코드가 올바르지 않아요」 · 이미 가입된 이메일 409 `EMAIL_ALREADY_EXISTS` 「이미 가입된 이메일이에요」 (탈퇴한 이메일 포함).
 
 ### 비밀번호 재설정 요청 `POST /api/auth/password-reset/request` (USER-08.3)
 
@@ -370,7 +386,7 @@
 
 - 요청 `{ email }`. 이메일 규칙은 가입과 같다 (앞뒤 공백 제거, 소문자로 찾는다).
 - 성공: 200 `data: null` (쿠키·토큰 없음). 가입된(ACTIVE) 이메일이면 재설정 링크 메일을 한 번 보낸다. 탈퇴(INACTIVE)한 이메일도 200이지만 메일은 보내지 않는다. 같은 회원이 다시 요청하면 새 링크만 유효하다.
-- 비밀번호 없이 구글로 가입한 ACTIVE 회원(password_hash 없음)이면 재설정 링크 대신 「구글로 가입한 계정이에요」 안내 메일(로그인 화면 링크, 토큰 없음)을 보낸다. 응답 200, 60초 제한·503 처리는 같다 (USER-10.6).
+- 비밀번호 없이 구글로 가입한 ACTIVE 회원(password_hash 없음)이면 재설정 링크 대신 「구글로 가입한 계정이에요」 안내 메일(로그인 화면 링크, 토큰 없음)을 보낸다. 응답 200, 60초 제한·503 처리는 같다. 안내 메일은 연결된 쪽(구글·네이버) 이름으로 간다 (USER-10.6·10.15).
 - 에러: 이메일이 없거나 형식 오류·101자 400 `INVALID_INPUT` 「이메일 형식이 올바르지 않아요」 (본문이 없거나 JSON이 깨지면 같은 코드에 공통 문구) · 가입되지 않은 이메일 404 `EMAIL_NOT_REGISTERED` 「가입되지 않은 이메일이에요」. 검증 순서는 입력 400 → 가입 여부 404 → 반복 429 → 발급·발송.
   - 429 `TOO_MANY_REQUESTS` 「잠시 후 다시 요청해 주세요」: 같은 회원이 마지막 발급 뒤 60초 안에 다시 요청 (탈퇴 회원 포함, 메일 없음). 동시에 여러 번 와도 하나만 발급·발송한다.
   - 503 `MAIL_SEND_FAILED` 「메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요」: 메일 발송 실패. 그 요청의 토큰은 지워지므로 바로 다시 요청할 수 있다. 이전에 받은 링크가 있었다면 그것도 쓸 수 없다 (#531 리뷰).
@@ -397,6 +413,7 @@
 | `SIGNUP_REQUIRED` | 처음 온 사람 | `ticket`, `email`, `name` (없으면 `""`) | 이름·회사명을 받아 가입 (10.3) |
 | `PASSWORD_REQUIRED` | 같은 이메일로 이미 가입한 회원 | `ticket`, `email` | 비밀번호를 한 번 받아 잇기 (10.4) |
 | `WITHDRAWN` | 탈퇴한 회원 (구글이 이어졌던 회원, 이메일만 같은 회원) | `rejoinableOn` (`yyyy-MM-dd`, 탈퇴한 날짜 + 30일) | 다시 가입할 수 있는 날짜 안내 |
+| `OTHER_PROVIDER` | 같은 이메일 회원이 비밀번호 없이 다른 방법(예: `NAVER`)으로만 가입함 (FR-USER-10.11) | `provider` (쿠키 없음) | 그 방법으로 로그인하라고 안내 |
 
 - `ticket`(확인표)은 서버가 서명한 10분짜리 값이다. 주소·로그·저장소에 쓰지 않고 화면 메모리에만 둔다. Access 토큰으로는 쓸 수 없다.
 - `rejoinableOn`은 탈퇴한 날짜를 모르는 회원이면 없다. 이때는 날짜 없이 탈퇴한 계정이라고만 안내한다. 30일이 지났지만 아직 지워지지 않았으면 지난 날짜가 올 수 있다.
@@ -408,6 +425,32 @@
   - 400 `GOOGLE_EMAIL_NOT_VERIFIED` 「구글 계정의 이메일을 확인할 수 없어요」
   - 503 `GOOGLE_UNAVAILABLE` 「구글에 연결하지 못했어요. 잠시 후 다시 시도해 주세요」: 구글 장애·시간 초과, 서버의 구글 값이 비었거나 틀림. 구글이 답하지 않으면 5초쯤 뒤에 온다
   - 409 `GOOGLE_ACCOUNT_CONFLICT` 「이미 연결된 구글 계정이 있어요」: 같은 이메일의 회원이 다른 구글 계정과 이어져 있음
+
+### 네이버 로그인 `POST /api/auth/naver` (USER-10.12)
+
+세부·수용 기준은 `docs/requirements/USER.md` FR-USER-10. Access 없이 부른다.
+
+- 요청 `{ code, state }`. `code`는 네이버가 `/auth/naver/callback`으로 돌려준 값(한 번만 쓸 수 있다), `state`는 네이버로 보낼 때 화면이 만든 무작위 값. 돌아올 주소는 보내지 않는다 (서버 설정값을 쓴다).
+- 성공은 모두 200이고 `data.status`로 나뉜다. 표에 없는 키는 응답에 들어가지 않는다.
+
+| `status` | 언제 | 다른 키 | 화면이 할 일 |
+|---|---|---|---|
+| `LOGGED_IN` | 네이버 계정이 이어진 회원 | `accessToken`, `member` (로그인 응답과 같음) + Refresh 쿠키 | 로그인과 같은 처리 |
+| `SIGNUP_REQUIRED` | 처음 온 사람 | `ticket`, `email`, `name` (없으면 `""`) | 이름·회사명을 받아 가입 |
+| `PASSWORD_REQUIRED` | 같은 이메일로 이미 가입한 회원 | `ticket`, `email` | 비밀번호를 한 번 받아 잇기 |
+| `WITHDRAWN` | 탈퇴한 회원 (네이버가 이어졌던 회원, 이메일만 같은 회원) | `rejoinableOn` (`yyyy-MM-dd`, 탈퇴한 날짜 + 30일) | 다시 가입할 수 있는 날짜 안내 |
+| `OTHER_PROVIDER` | 같은 이메일 회원이 비밀번호 없이 다른 방법(예: `GOOGLE`)으로만 가입함 | `provider` (쿠키 없음) | 그 방법으로 로그인하라고 안내 |
+
+- `ticket`(확인표)은 서버가 서명한 10분짜리 값이다. 주소·로그·저장소에 쓰지 않고 화면 메모리에만 둔다. Access 토큰으로는 쓸 수 없고, 구글 확인표로도 쓸 수 없다.
+- `rejoinableOn`은 탈퇴한 날짜를 모르는 회원이면 없다.
+- 회원은 이메일이 아니라 네이버 계정 번호(`id`)로 먼저 찾는다. 이어진 뒤에는 네이버 이메일이 바뀌어도 같은 회원이고 `member.email`은 그대로다.
+- `LOGGED_IN`이 아니면 쿠키가 없고 저장되는 것도 없다.
+- 에러 (순서대로 본다)
+  - 400 `INVALID_INPUT`: `code`나 `state`가 없거나 빈 값·공백, 본문 없음·JSON 깨짐
+  - 400 `NAVER_AUTH_FAILED` 「네이버 로그인에 실패했어요. 다시 시도해 주세요」: 코드가 만료됐거나 이미 씀, 정보 확인 실패
+  - 400 `NAVER_EMAIL_NOT_PROVIDED` 「네이버 계정의 이메일을 받지 못했어요. 이메일 제공에 동의해 주세요」
+  - 503 `NAVER_UNAVAILABLE` 「네이버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요」: 네이버 장애·시간 초과, 서버의 네이버 값이 비었거나 틀림
+  - 409 `NAVER_ACCOUNT_CONFLICT` 「이미 연결된 네이버 계정이 있어요」: 같은 이메일의 회원이 다른 네이버 계정과 이어져 있음
 
 ### 구글로 가입 `POST /api/auth/google/signup` (USER-10.3)
 
@@ -422,6 +465,19 @@
   - 409 `GOOGLE_ACCOUNT_CONFLICT` 「이미 연결된 구글 계정이 있어요」: 그 구글 계정이 이미 이어져 있음
   - 동시에 같은 가입이 겹쳐 저장 단계에서 UNIQUE에 걸려도 같은 409이고, 아무것도 남지 않는다.
 
+### 네이버로 가입 `POST /api/auth/naver/signup` (USER-10.13)
+
+세부·수용 기준은 `docs/requirements/USER.md` FR-USER-10. Access 없이 부른다. 네이버 로그인이 `SIGNUP_REQUIRED`로 준 확인표(`ticket`)를 쓴다.
+
+- 요청 `{ ticket, name, companyName }`. 이메일은 보내지 않고 확인표에 든 네이버 이메일로 가입한다. 이름은 1~50자, 회사명은 1~100자(앞뒤 공백 제거 뒤).
+- 성공 201 `data: { accessToken, member }` (로그인 응답과 같음) + Refresh 쿠키. 대표(OWNER)로 가입하고 비밀번호는 없다 (`member.password_hash` NULL). 회사·회원·네이버 연결(`member_oauth.provider='NAVER'`)은 한 트랜잭션으로 저장하고, 토큰은 커밋 뒤에 발급한다.
+- 에러 (순서대로 본다)
+  - 400 `INVALID_INPUT`: 이름 → 회사명 순서의 첫 틀린 칸 (메시지는 가입과 같음). 확인표가 틀려도 이 400이 먼저
+  - 400 `INVALID_NAVER_TICKET` 「시간이 지났어요. 네이버 로그인을 다시 해 주세요」: 확인표가 없거나 만료·변조·용도가 다름
+  - 409 `EMAIL_ALREADY_EXISTS`: 같은 이메일의 회원이 있음 (탈퇴한 회원 포함)
+  - 409 `NAVER_ACCOUNT_CONFLICT` 「이미 연결된 네이버 계정이 있어요」: 그 네이버 계정이 이미 이어져 있음
+  - 동시에 같은 가입이 겹쳐 저장 단계에서 UNIQUE에 걸려도 같은 409이고, 아무것도 남지 않는다.
+
 ### 구글 잇기 `POST /api/auth/google/link` (USER-10.4)
 
 세부·수용 기준은 `docs/requirements/USER.md` FR-USER-10. Access 없이 부른다. 구글 로그인이 `PASSWORD_REQUIRED`로 준 확인표(`ticket`)를 쓴다.
@@ -434,13 +490,25 @@
   - 401 `INVALID_CREDENTIALS`: 그 이메일의 ACTIVE 회원이 없거나(탈퇴 포함) 비밀번호가 없거나 틀림. 틀려도 확인표는 그대로 다시 쓸 수 있다
   - 409 `GOOGLE_ACCOUNT_CONFLICT` 「이미 연결된 구글 계정이 있어요」: 그 회원에 구글이 이미 이어졌거나 그 구글 계정이 다른 회원에 이어져 있음. 동시에 두 번 보내 UNIQUE에 걸려도 같은 409 (하나만 200)
 
+### 네이버 잇기 `POST /api/auth/naver/link` (USER-10.14)
+
+세부·수용 기준은 `docs/requirements/USER.md` FR-USER-10. Access 없이 부른다. 네이버 로그인이 `PASSWORD_REQUIRED`로 준 확인표(`ticket`)를 쓴다.
+
+- 요청 `{ ticket, password }`. 이메일은 보내지 않고 확인표에 든 네이버 이메일의 회원을 비밀번호로 확인한다.
+- 성공 200 `data: { accessToken, member }` (로그인 응답과 같음) + Refresh 쿠키. 회원·회사·비밀번호는 그대로 두고 `member_oauth`에 네이버 연결만 한 행 더한다. 토큰은 커밋 뒤에 발급한다.
+- 에러 (순서대로 본다)
+  - 400 `INVALID_INPUT`: 비밀번호가 없거나 빈 문자열·공백뿐 (확인표가 틀려도 이 400이 먼저), 본문이 없거나 JSON이 깨짐
+  - 400 `INVALID_NAVER_TICKET` 「시간이 지났어요. 네이버 로그인을 다시 해 주세요」: 확인표가 없거나 만료·변조·용도가 다름
+  - 401 `INVALID_CREDENTIALS`: 그 이메일의 ACTIVE 회원이 없거나(탈퇴 포함) 비밀번호가 없거나 틀림. 틀려도 확인표는 그대로 다시 쓸 수 있다
+  - 409 `NAVER_ACCOUNT_CONFLICT` 「이미 연결된 네이버 계정이 있어요」: 그 회원에 네이버가 이미 이어졌거나 그 네이버 계정이 다른 회원에 이어져 있음. 동시에 두 번 보내 UNIQUE에 걸려도 같은 409 (하나만 200)
+
 ### 내 정보·비밀번호·탈퇴 `GET·PATCH·DELETE /api/members/me` · `PATCH /api/members/me/password` (USER-05, D-62)
 
 세부·수용 기준은 `docs/requirements/USER.md` FR-USER-05. 모두 Access 필요. Access는 유효해도 탈퇴(INACTIVE)한 회원이면 다섯 API 모두 401 `UNAUTHORIZED`.
 
 | 요청 | 본문 | 성공 |
 |---|---|---|
-| `GET /api/members/me` | - | 200 `data`: 로그인 `member`의 키에 `hasPassword`(boolean, 비밀번호가 있으면 true)를 더한 `{ id, name, email, role, companyId, companyName, admin, hasPassword }`. 로그인·가입·재발급·이름 수정 응답에는 `hasPassword`가 없다 (USER-10.5) |
+| `GET /api/members/me` | - | 200 `data`: 로그인 `member`의 키에 `hasPassword`(boolean, 비밀번호가 있으면 true)를 더한 `{ id, name, email, role, companyId, companyName, admin, hasPassword, memberType }`. `memberType`은 `"PERSONAL"`(개인) 또는 `"COMPANY"`(기업, 기존 회원 기본값). 예: `"hasPassword": true, "memberType": "COMPANY"`. 로그인·가입·재발급·이름 수정 응답에는 `hasPassword`·`memberType`이 없다 (USER-10.5, USER-07.1) |
 | `PATCH /api/members/me` | `{ name }` (이름만 바꾼다. 1~50자, 앞뒤 공백 제거. `admin`을 넣어도 무시한다) | 200 `data`: 위와 같은 모양 (바뀐 이름) |
 | `PATCH /api/members/me/password` | `{ currentPassword, newPassword }` | 200 `data: null` + 새 Refresh 쿠키 (다른 기기의 Refresh는 모두 지워진다) |
 | `DELETE /api/members/me` | `{ password }`, 비밀번호 없는 회원(구글 가입)은 `{ email }` (Axios `http.delete(url, { data })`) | 200 `data: { rejoinableOn: "2027-01-02" }` + Refresh 쿠키 지우기 (Max-Age 0). `rejoinableOn`은 시각 없는 `yyyy-MM-dd`이고 탈퇴한 날짜(KST) + 30일이다 |
@@ -451,6 +519,7 @@
   - 400 `INVALID_CURRENT_PASSWORD` 「현재 비밀번호가 맞지 않아요」: 비밀번호 변경의 현재 비밀번호, 탈퇴 비밀번호가 틀리거나 빌 때
   - 400 `INVALID_INPUT`: 이름 「이름은 1~50자로 입력해 주세요」 · 새 비밀번호 규칙 「비밀번호는 8~64자, 영문과 숫자를 포함해야 해요」 · 현재와 같음 「현재 비밀번호와 다른 비밀번호를 입력해 주세요」. 비밀번호 400은 새 규칙 → 현재 비밀번호 → 같음 순서의 첫 하나
   - 400 `EMAIL_MISMATCH` 「가입한 이메일과 달라요」: 비밀번호 없는 회원의 탈퇴에서 `email`이 가입 이메일과 다르거나 비었거나 형식이 틀리거나 본문이 없을 때 (앞뒤 공백·대소문자는 무시, USER-10.5)
+  - 409 `OWNER_HAS_MEMBERS` 「구성원이 있는 대표는 탈퇴할 수 없어요」: 탈퇴에서 대표(OWNER)인데 같은 회사에 다른 ACTIVE 회원이 있을 때 (비밀번호·이메일 확인 뒤에 봄, USER-07.5)
   - 비밀번호 없는 회원의 비밀번호 변경은 새 비밀번호 규칙 검사 뒤 400 `INVALID_CURRENT_PASSWORD`이고 비밀번호는 NULL 그대로다. 비밀번호 있는 회원이 `email`만 보내 탈퇴하면 `INVALID_CURRENT_PASSWORD`
   - 401 `UNAUTHORIZED`: Access 없음·만료, 탈퇴한 회원
 - 탈퇴하면 회원 상태만 INACTIVE가 된다. 같은 이메일로 로그인 401, 탈퇴한 날짜(KST)부터 30일 동안 다시 가입 409. 30일이 지나면 매일 0시(KST)와 서버를 켤 때 실제로 지워지고, 그 뒤에는 같은 이메일로 다시 가입할 수 있다. 구글 연결 행도 이때 같이 지운다 (USER-10.3). 프론트는 탈퇴 성공 뒤 로그아웃 상태로 홈에 간다.
@@ -514,6 +583,17 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
   - 401 `UNAUTHORIZED`: Access 없음·만료, 탈퇴한 회원
   - 403 `FORBIDDEN` 「대표만 수정할 수 있어요」: 구성원의 PUT (값이 틀리거나 본문이 없어도 403. JSON 깨짐·형식 오류는 누구든 400)
   - 400 `INVALID_INPUT`: 키워드·분류 길이·개수 초과 (칸마다 문구 6개, 예: 「관심 키워드는 한 개에 50자까지 넣을 수 있어요」·「관심 분류는 20개까지 넣을 수 있어요」, USER.md 정한 것 14번) · 같은 키워드가 관심과 제외에 둘 다 「같은 키워드를 관심과 제외에 둘 다 넣을 수 없어요」 · 예산 음수 「예산은 0원 이상으로 넣어 주세요」 · `budgetMin` > `budgetMax` 「예산 하한이 상한보다 클 수 없어요」 · 대표가 본문 없이 PUT · 저장 중 DB 중복 충돌 「같은 키워드가 들어 있어요」
+
+### 초대 코드 `GET·POST /api/companies/me/invite-code` (USER-07.2)
+
+응답 `data`: `{ "inviteCode": "ABCD2345" }`. 코드는 영문 대문자+숫자 8자(0·O·1·I 제외).
+- `GET`: 저장된 코드를 준다. 없으면 처음 GET 때 만들어 저장하고 준다. 두 번 불러도 같은 코드.
+- `POST`: 새 코드로 바꾸고(재발급) 새 코드를 준다. 옛 코드는 더 쓸 수 없다.
+- 기업 대표(`OWNER`이면서 회원 종류 `COMPANY`)만 쓸 수 있다.
+- 에러:
+  - 401 `UNAUTHORIZED`: Access 없음·만료, 탈퇴한 회원
+  - 403 `FORBIDDEN` 「기업 대표만 초대 코드를 볼 수 있어요」: 구성원·개인 회원 (코드는 만들어지지 않는다)
+  - 500 `INTERNAL_ERROR`: 뽑은 코드가 다른 회사 코드와 5번 연속 겹침 (저장된 값은 그대로)
 
 ### 맞춤 목록 `GET /api/bids/recommended?sort=&page=&size=` (MATCH-01)
 
@@ -774,6 +854,7 @@ Access 필요. 쓴 회원 본인만 지울 수 있다. 답글도 같은 주소�
 | `recentBids` | object | 최근 공고 `{ items: BidSummary[], totalCount }` (REVIEW-01.3). 마감 지난 공고도 넣고, 첫 차수 공고일시 내림차순(정정된 옛 공고가 위로 오지 않음, 없음은 맨 끝). 최대 10개 |
 | `recentYearBidCount` | number | 최근 1년(지금부터 1년 전 같은 시각 이후, 미래 포함) 최신 차수 공고일 기준 공고 수. 취소·공고일 빈 것 제외. 늘 있음, 없으면 0 (REVIEW-01.10) |
 | `collectedAt` | string \| null | 마지막 공고 수집 성공 끝 시각 (+09:00, 검색·상세와 같음). 성공 수집이 없으면 `null` |
+| `following` | boolean | 내가 이 기관을 팔로우 중인지 (FOLLOW-03.4). 같은 회사 동료의 팔로우는 보지 않는다. 비로그인·탈퇴한 회원의 남은 Access는 `false`. 늘 있음 |
 
 - 없는 기관 404면 `data`가 없다 (`data: null`, `error`만 있음).
 - 오류: 없는 코드(대소문자만 다름·앞뒤 공백·한글·`.` 포함) 404 `AGENCY_NOT_FOUND` 「기관을 찾을 수 없어요」, Access가 만료·잘못되면 401 `UNAUTHORIZED`. 형식 검사로 400을 내지 않는다.
@@ -970,9 +1051,11 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 | 댓글 수정(「댓글 고치기」 절)·삭제(「댓글 지우기」 절) | PUT / DELETE | `/api/comments/{commentId}` | ✅ | BOARD-04 |
 | 공고 관련 글 (Should, 「공고별 관련 글」 절) | GET | `/api/bids/{bidNo}/posts?page=&size=` | ✅ | BID-04 |
 | 팔로우 (「회사 팔로우」 절) / 취소 (「회사 팔로우 취소」 절) | POST / DELETE | `/api/companies/{companyId}/follow` | ✅ | FOLLOW-01 |
+| 기관 팔로우 (「기관 팔로우」 절) / 취소 (「기관 팔로우 취소」 절) | POST / DELETE | `/api/agencies/{agencyCode}/follow` | ✅ | FOLLOW-03 |
 | 회사 팔로워 (「회사 팔로워 목록」 절) | GET | `/api/companies/{companyId}/followers?page=&size=&sort=` | — | FOLLOW-01 |
 | 내 팔로잉 (「내 팔로잉 목록」 절) | GET | `/api/me/following?page=&size=&sort=` | ✅ | FOLLOW-01 |
 | 내 회사 팔로워 (「내 회사 팔로워 목록」 절) | GET | `/api/me/followers?page=&size=&sort=` | ✅ | FOLLOW-01 |
+| 내가 팔로우한 기관 (「내가 팔로우한 기관 목록」 절) | GET | `/api/me/following-agencies?page=&size=` | ✅ | FOLLOW-03 |
 | 회사 카드 | GET | `/api/companies/{companyId}` | — | FOLLOW-01 |
 | 회사 작성 글 (「회사 작성 글」 절) | GET | `/api/companies/{companyId}/posts?page=&size=` | — | FOLLOW-01 |
 | 회사 작성 리뷰 (「회사 작성 리뷰」 절) | GET | `/api/companies/{companyId}/reviews?page=&size=` | — | FOLLOW-01 |
@@ -1015,6 +1098,22 @@ Access 필요. 로그인한 회원이 다른 회사를 팔로우한다. 이미 �
 - 응답 200 `data` 예시: `{ "following": true, "alreadyFollowing": false, "followerCount": 3 }`. `alreadyFollowing`은 이미 팔로우 중이었으면 `true`, `followerCount`는 그 회사를 팔로우한 회사 수(탈퇴한 회원 제외, 같은 회사 회원 여럿은 1)다.
 - 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 번호가 숫자가 아니거나 Long을 넘음 400 `INVALID_INPUT`, 내 회사 400 `CANNOT_FOLLOW_OWN_COMPANY` 「내 회사는 팔로우할 수 없어요」, 없는 회사·활성 회원이 없는 회사 404 `COMPANY_NOT_FOUND` 「회사를 찾을 수 없어요」.
 - 확인 순서: Access 없음·만료 401 → 번호가 숫자 아님 400 → 탈퇴한 회원 401 → 내 회사 400 → 이미 팔로우 중이면 200 → 없는 회사 404 → 저장.
+
+### 기관 팔로우 `POST /api/agencies/{agencyCode}/follow` (FOLLOW-03.2)
+
+Access 필요. 로그인한 회원이 기관을 팔로우한다. 이미 팔로우 중이어도 200이다 (여러 번 눌러도 같은 결과). 요청 본문은 없다. `agencyCode`는 받은 그대로 기관 코드와 맞춘다.
+
+- 응답 200 `data` 예시: `{ "following": true, "alreadyFollowing": false }`. `alreadyFollowing`은 이미 팔로우 중이었으면 `true`다.
+- 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 없는 기관 404 `AGENCY_NOT_FOUND` 「기관을 찾을 수 없어요」.
+- 확인 순서: Access 없음·만료 401 → 탈퇴한 회원 401 → 없는 기관 404 → 이미 팔로우 중이면 200 → 저장.
+
+### 기관 팔로우 취소 `DELETE /api/agencies/{agencyCode}/follow` (FOLLOW-03.3)
+
+Access 필요. 로그인한 회원이 기관 팔로우를 취소한다. 팔로우 안 한 기관·없는 기관 코드도 200이다 (여러 번 눌러도 같은 결과, 기관을 확인하지 않는다). 지우는 것은 내 팔로우뿐이다.
+
+- 응답 200 `data` 예시: `{ "following": false }`.
+- 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`.
+- 확인 순서: Access 없음·만료 401 → 탈퇴한 회원 401 → 삭제 → 200.
 
 ### 회사 팔로우 취소 `DELETE /api/companies/{companyId}/follow` (FOLLOW-01.3)
 
@@ -1120,14 +1219,31 @@ Access 필요. 내 회사 번호로 「회사 팔로워 목록」(`GET /api/comp
 
 - 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, `page`·`size`·`sort` 400 `INVALID_INPUT`. 확인 순서: 401 → 400.
 
+### 내가 팔로우한 기관 목록 `GET /api/me/following-agencies` (FOLLOW-03.5)
+
+Access 필요. 내가 팔로우한 기관만 팔로우한 최신순(같은 시각이면 나중에 한 것 먼저)으로 돌려준다. 동료가 한 팔로우는 없다.
+
+- 요청: `page` 기본 1(1 이상), `size` 기본 20(1~100). 쪽이 범위를 넘으면 200과 빈 `items`.
+- 응답 `data: { items, page, size, totalCount }`. 한 줄은 `{ agencyCode, agencyName, followedAt }` 3개 키(`followedAt`은 ISO 8601 `+09:00`). 팔로우가 없으면 200과 빈 `items`, `totalCount` 0.
+- 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, `page`·`size` 400 `INVALID_INPUT`. 확인 순서: 401 → 400.
+
+```json
+{"success": true,
+ "data": {"items": [
+   {"agencyCode": "A1", "agencyName": "기관1",
+    "followedAt": "2026-12-03T10:00:00+09:00"}],
+  "page": 1, "size": 20, "totalCount": 1},
+ "error": null}
+```
+
 ### 내 알림 목록 `GET /api/notifications?page=&size=&group=` (NOTI-02.1·02.7)
 
 Access 필요. 내 알림만 최신순(같은 시각이면 id 큰 것 먼저)으로 돌려준다. 응답 `data: { items, page, size, totalCount }`.
 
 - 요청: `page` 기본 1(1 이상), `size` 기본 20(1~100). 숫자가 아니거나 범위를 벗어나면 400 `INVALID_INPUT`. 쪽이 범위를 넘으면 200과 빈 `items`.
-- `group`(02.7): `BID`(공고 알림 5종)·`COMMUNITY`(`COMMENT_NEW`). 없으면 전체. 그 밖의 값(소문자·빈 값·여러 번·쉼표·공백 포함)은 400 `INVALID_INPUT`. `totalCount`는 거른 결과의 건수.
+- `group`(02.7): `BID`(공고 알림 6종)·`COMMUNITY`(`COMMENT_NEW`). 없으면 전체. 그 밖의 값(소문자·빈 값·여러 번·쉼표·공백 포함)은 400 `INVALID_INPUT`. `totalCount`는 거른 결과의 건수.
 - 한 줄: `{ id, type, linkId, title, read, createdAt }`. `read`는 읽었으면 `true`. `createdAt`은 ISO 8601 `+09:00`. `targetKey`는 내리지 않는다.
-- `type`: `PRE_SPEC_BID_OPENED`·`WATCH_DEADLINE`·`WATCH_CHANGED`·`WATCH_CANCELED`·`COMMENT_NEW`·`MATCH_NEW`.
+- `type`: `PRE_SPEC_BID_OPENED`·`WATCH_DEADLINE`·`WATCH_CHANGED`·`WATCH_CANCELED`·`COMMENT_NEW`·`MATCH_NEW`·`AGENCY_NEW`(관심 기관 새 공고, BID 묶음).
 - `linkId`: 공고 알림 종류는 공고번호(bidNo), `COMMENT_NEW`는 글 id.
 - `title`: 조회 때 붙인다. `COMMENT_NEW`는 글 제목, 나머지는 그 공고번호의 최신 차수 공고명. 대상이 없으면 `null`.
 - 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, `page`·`size` 400 `INVALID_INPUT`.
@@ -1181,9 +1297,9 @@ Access 필요. 내 안 읽은 알림을 모두 읽음으로 바꾼다. 요청 �
 
 ### 알림 설정 보기 `GET /api/notifications/settings` (NOTI-04.3)
 
-Access 필요. 내가 받는 알림 종류 6개와 켜짐 여부. 요청 본문은 없다. 응답 200 `data: { items: [{ type, enabled }] }`.
+Access 필요. 내가 받는 알림 종류 7개와 켜짐 여부. 요청 본문은 없다. 응답 200 `data: { items: [{ type, enabled }] }`.
 
-- `items`는 항상 6개이고 순서가 고정이다: `PRE_SPEC_BID_OPENED`, `WATCH_DEADLINE`, `WATCH_CHANGED`, `WATCH_CANCELED`, `COMMENT_NEW`, `MATCH_NEW`.
+- `items`는 항상 7개이고 순서가 고정이다: `PRE_SPEC_BID_OPENED`, `WATCH_DEADLINE`, `WATCH_CHANGED`, `WATCH_CANCELED`, `COMMENT_NEW`, `MATCH_NEW`, `AGENCY_NEW`(관심 기관 새 공고, BID 묶음).
 - 끈 종류만 `enabled: false`, 나머지는 `true`다. 끈 것이 없으면 모두 `true`다. 다른 회원이 끈 것은 영향이 없다.
 - 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`.
 
@@ -1195,7 +1311,8 @@ Access 필요. 내가 받는 알림 종류 6개와 켜짐 여부. 요청 본문�
    {"type": "WATCH_CHANGED", "enabled": true},
    {"type": "WATCH_CANCELED", "enabled": true},
    {"type": "COMMENT_NEW", "enabled": true},
-   {"type": "MATCH_NEW", "enabled": false}]},
+   {"type": "MATCH_NEW", "enabled": false},
+   {"type": "AGENCY_NEW", "enabled": true}]},
  "error": null}
 ```
 
@@ -1203,7 +1320,7 @@ Access 필요. 내가 받는 알림 종류 6개와 켜짐 여부. 요청 본문�
 
 Access 필요. 알림 종류 하나를 켜거나 끈다. 요청 `{ "enabled": false }`. `enabled`는 JSON `true`·`false`만 받는다(문자열 `"false"`·숫자·`null`·빈 값은 400). 응답 200 `data: { "type", "enabled" }`.
 
-- `{type}`은 6개 이름과 정확히 같아야 한다(대소문자·공백 구분). 아니면 400.
+- `{type}`은 7개 이름과 정확히 같아야 한다(대소문자·공백 구분). 아니면 400.
 - 끄면 끈 행을 저장하고(이미 꺼져 있어도 200, 행은 1개), 켜면 끈 행을 지운다(끈 적 없어도 200).
 - 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 주소 종류·본문이 틀림 400 `INVALID_INPUT`(본문 없음·깨진 JSON 포함, 둘 다 틀려도 400 하나).
 - 확인 순서: 401 → 주소 400 → 본문 400.
