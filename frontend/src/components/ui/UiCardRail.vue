@@ -380,6 +380,10 @@ function endPull() {
   pull = null
   if (!moved) return
   swallowClick = true
+  // 놓은 자리의 클릭은 놓기(pointerup)와 같은 차례에 온다. 그 뒤에도 남아 있으면(카드 밖에서 놓음) 지운다
+  setTimeout(() => {
+    swallowClick = false
+  }, 0)
   pulling.value = false
   dragging.value = false
   update()

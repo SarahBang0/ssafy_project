@@ -247,6 +247,8 @@ watch(
   /* 흰 판(::before, z-index −1)이 사이트 배경 위 · 구역 내용 아래에 오게 */
   isolation: isolate;
   padding: 120px var(--page-pad);
+  /* 화면 폭 흰 판(100vw)이 스크롤 막대가 폭을 차지하는 화면에서 가로 스크롤을 만들지 않게 */
+  overflow-x: clip;
 }
 
 /* FR-BID-01.33 7번(배포 검수 27): 목록 뒤에만 흰 판. 화면 폭 끝까지, 위아래 경계는 배경으로 녹인다 */
@@ -269,11 +271,8 @@ watch(
   pointer-events: none;
 }
 
-/* FR-BID-01.32 4(배포 검수 26): 구역마다 깐 바탕(모서리 빛 · 흰 70% 띠)을 걷어 사이트 배경 한 장이 구역 경계에서 잘리지 않고 이어진다 */
-.home-sections__closing {
-  /* FR-BID-01.27: 화면 끝까지 이어진 카드 줄이 가로 스크롤을 만들지 않게 */
-  overflow-x: clip;
-}
+/* FR-BID-01.32 4(배포 검수 26): 구역마다 깐 바탕(모서리 빛 · 흰 70% 띠)을 걷어 사이트 배경 한 장이 구역 경계에서 잘리지 않고 이어진다.
+   FR-BID-01.27의 마감 임박 가로 넘침 막기(overflow-x: clip)는 위 .home-sections__band가 두 구역 모두에 준다 */
 
 .home-sections__head {
   display: flex;
