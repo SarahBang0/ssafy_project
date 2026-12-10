@@ -1,7 +1,8 @@
 <script setup>
 // 구글 로그인에서 돌아오는 화면 /auth/google/callback (FR-USER-10.8, USER.md FR-USER-10 프론트 정한 것 6~9번).
 // 열리면 주소의 code · state · error를 읽고 주소에서 지운 뒤, 저장해 둔 state와 비교해 맞을 때만 서버에 code를 한 번 보낸다.
-// 서버 응답 네 가지: LOGGED_IN(로그인) · SIGNUP_REQUIRED(이름 · 회사명 받아 가입) · PASSWORD_REQUIRED(비밀번호로 잇기) · WITHDRAWN(다시 가입 날짜).
+// 서버 응답 다섯 가지: LOGGED_IN(로그인) · SIGNUP_REQUIRED(이름 · 회사명 받아 가입) · PASSWORD_REQUIRED(비밀번호로 잇기) · WITHDRAWN(다시 가입 날짜)
+// · OTHER_PROVIDER(다른 방법으로 가입한 계정, FR-USER-10.16).
 // 확인표(ticket)는 이 화면의 메모리에만 둔다. 새로고침하면 저장 값이 없어 구글 로그인부터 다시 한다.
 import { nextTick, onBeforeUnmount, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -29,6 +30,15 @@ const FORM_INVALID = '입력한 내용을 다시 확인해 주십시오'
 const PASSWORD_EMPTY = '비밀번호를 입력해 주십시오'
 const PASSWORD_WRONG = '비밀번호가 맞지 않습니다'
 const REJOIN_AFTER_30_DAYS = '탈퇴하고 30일 뒤부터 같은 이메일로 다시 가입할 수 있습니다'
+// 다른 방법으로 가입한 계정 안내 (FR-USER-10.16). provider가 NAVER가 아니거나 없으면 일반 문구
+const OTHER_PROVIDER_NAVER = {
+  title: '네이버로 가입한 계정입니다',
+  body: '네이버로 로그인해 주십시오',
+}
+const OTHER_PROVIDER_DEFAULT = {
+  title: '다른 방법으로 가입한 계정입니다',
+  body: '처음 가입한 방법으로 로그인해 주십시오',
+}
 // 서버 code별 화면 문구 (정한 것 8번). 서버 message(「~요」)는 화면에 쓰지 않는다
 const CODE_MESSAGES = {
   GOOGLE_AUTH_FAILED: LOGIN_FAILED,
@@ -45,11 +55,13 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 
-// 'loading' | 'signup' | 'link' | 'withdrawn' | 'error'
+// 'loading' | 'signup' | 'link' | 'withdrawn' | 'other-provider' | 'error'
 const phase = ref('loading')
 const errorMessage = ref('')
 const email = ref('')
 const rejoinNotice = ref(REJOIN_AFTER_30_DAYS)
+const otherProvider = ref(OTHER_PROVIDER_DEFAULT)
+const loginTarget = ref('/login')
 const formError = ref('')
 const submitting = ref(false)
 const values = reactive({ name: '', companyName: '' })
@@ -129,6 +141,13 @@ async function start() {
     rejoinNotice.value =
       date === null ? REJOIN_AFTER_30_DAYS : `${date}부터 같은 이메일로 다시 가입할 수 있습니다`
     return showPhase('withdrawn')
+  }
+  if (result?.status === 'OTHER_PROVIDER') {
+    otherProvider.value =
+      result.provider === 'NAVER' ? OTHER_PROVIDER_NAVER : OTHER_PROVIDER_DEFAULT
+    loginTarget.value =
+      redirectAfter === null ? '/login' : { path: '/login', query: { redirect: redirectAfter } }
+    return showPhase('other-provider')
   }
   showError(TRY_LATER)
 }
@@ -361,6 +380,14 @@ start()
         <p class="text-body-2 mb-6" data-testid="google-rejoin">{{ rejoinNotice }}</p>
         <v-btn block class="ui-auth__submit" color="grey-darken-4" variant="flat" to="/">
           홈으로
+        </v-btn>
+      </template>
+
+      <template v-else-if="phase === 'other-provider'">
+        <h1 ref="heading" tabindex="-1" class="ui-auth__title mb-2">{{ otherProvider.title }}</h1>
+        <p class="text-body-2 mb-6">{{ otherProvider.body }}</p>
+        <v-btn block class="ui-auth__submit" color="grey-darken-4" variant="flat" :to="loginTarget">
+          로그인 화면으로
         </v-btn>
       </template>
 
