@@ -1,6 +1,6 @@
 # FR-NOTI-04.4 종류 하나 켜기·끄기
 
-이슈 #1255 · PR (미정) (#1274 위에 쌓음) · 수용 기준 [NOTI.md 「FR-NOTI-04.4」](../../requirements/NOTI.md) · 커밋 Red 3548ce02 / Green 11b98434
+이슈 #1255 · PR #1275 · 수용 기준 [NOTI.md 「FR-NOTI-04.4」](../../requirements/NOTI.md) · 커밋 Red 3548ce02 / Green 11b98434
 
 ## 빈틈 질문
 
