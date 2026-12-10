@@ -7,7 +7,7 @@ import { useWatchToggle } from '@/composables/useWatchToggle'
 import { watchFailureMessage } from '@/utils/watchMessage'
 
 // FR-BID-01.18 로그인 메인 2구역 「우리 회사 맞춤 공고」 (디자이너 검수 2차, 시안 377:10884).
-// 맞춤 API 상위 5건(점수 높은 순)을 줄로 보인다. 점수는 100점이 아니라 「n개 일치」(D-74).
+// 맞춤 API 상위 5건(점수 높은 순)을 줄로 보인다. 100점 환산 없이 「n개 일치」(D-74), n은 맞은 조건 칩 개수(L6부터, 아래).
 // 요약 칸은 정확히 셀 수 있는 것만: 오늘 새 공고(홈 응답 today.totalCount) · 우리 회사 맞춤(맞춤 totalCount) ·
 // 찜 진행 중(보드 카드 수, 포기한 카드는 서버가 뺌). 값이 없으면 그 칸은 없다.
 // 시안의 관심 키워드 탭 · 오른쪽 요약 상자는 셀 API가 없어 넣지 않는다.
