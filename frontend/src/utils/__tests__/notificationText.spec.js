@@ -48,7 +48,7 @@ describe('AGENCY_NEW (FR-FOLLOW-03.11)', () => {
 // FR-NOTI-02.8 알림 문구 말투 맞추기. 칩·묶음·이동은 그대로다.
 describe('notificationMessage 말투 (FR-NOTI-02.8)', () => {
   it.each([
-    ['WATCH_DEADLINE', '찜한 「도로 보수」 공고 마감이 3일 남았습니다'],
+    ['WATCH_DEADLINE', '찜한 「도로 보수」 공고 마감이 3일 안으로 다가왔습니다'],
     ['WATCH_CHANGED', '찜한 「도로 보수」 공고 내용이 변경되었습니다'],
     ['WATCH_CANCELED', '찜한 「도로 보수」 공고가 취소되었습니다'],
     ['PRE_SPEC_BID_OPENED', '찜한 「도로 보수」 사전규격의 본공고가 올라왔습니다'],
@@ -60,7 +60,7 @@ describe('notificationMessage 말투 (FR-NOTI-02.8)', () => {
   })
 
   it.each([
-    ['WATCH_DEADLINE', '찜한 공고 마감이 3일 남았습니다'],
+    ['WATCH_DEADLINE', '찜한 공고 마감이 3일 안으로 다가왔습니다'],
     ['WATCH_CHANGED', '찜한 공고 내용이 변경되었습니다'],
     ['WATCH_CANCELED', '찜한 공고가 취소되었습니다'],
     ['PRE_SPEC_BID_OPENED', '찜한 사전규격의 본공고가 올라왔습니다'],

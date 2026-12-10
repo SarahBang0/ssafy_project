@@ -1,12 +1,12 @@
 // 알림 종류 → 칩 글자·문구·이동할 곳 (FR-NOTI-02, 07 「알림」). title이 없으면 따옴표 부분을 뺀다.
-// FR-NOTI-02.8 문구 말투: 「관계 「제목」 대상 …습니다」 틀, 「…되었습니다」, 마감은 「3일 남았습니다」.
+// FR-NOTI-02.8 문구 말투: 「관계 「제목」 대상 …습니다」 틀, 「…되었습니다」, 마감은 「3일 안으로 다가왔습니다」(FR-NOTI-02.9).
 const quoted = (title) => (title ? ` 「${title}」` : '')
 
 const TYPES = {
   WATCH_DEADLINE: {
     chip: '찜',
     group: 'bid',
-    text: (title) => `찜한${quoted(title)} 공고 마감이 3일 남았습니다`,
+    text: (title) => `찜한${quoted(title)} 공고 마감이 3일 안으로 다가왔습니다`,
   },
   WATCH_CHANGED: {
     chip: '변경',
