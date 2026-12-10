@@ -642,7 +642,7 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 | `keyword` | string | 앞뒤 공백을 뺀 뒤 100자까지 (이모지는 2자). 공백으로 나눈 낱말이 모두 제목이나 본문에 있는 글. 대소문자 무시, `%`·`_`·`!`·`\`는 글자 그대로. 빈 값·공백뿐이면 전체. 글쓴이 이름·회사명·이메일은 찾지 않는다 |
 
 - 응답 `data`: `{ items, page, size, totalCount }`. `totalCount`는 조건에 맞는 글 전체 수다.
-- 한 줄 `items[]`: `{ postId, category, title, author, createdAt, commentCount }`. `author`는 「글 보기」와 같은 모양 (`companyId`·`companyName`·`withdrawn`, 탈퇴한 글쓴이는 `{ null, null, true }`). 본문·글쓴이 이름·이메일은 없다. `commentCount`는 그 글의 지우지 않은 댓글과 답글 수로, 「댓글 목록」의 `commentCount`와 같은 값이다. 댓글이 없으면 0이다.
+- 한 줄 `items[]`: `{ postId, category, title, author, bid, createdAt, commentCount }`. `author`는 「글 보기」와 같은 모양 (`companyId`·`companyName`·`withdrawn`, 탈퇴한 글쓴이는 `{ null, null, true }`). `bid`는 붙은 공고의 최신 차수 요약 `{ bidNoticeNo, title, status }`(예: `{"bidNoticeNo": "R26BK01736987", "title": "공고 제목", "status": "ACTIVE"}`)이고, 공고를 안 붙였거나 공고 행이 없으면 키는 있고 값은 `null`이다 (FR-BOARD-03.8). 본문·글쓴이 이름·이메일은 없다. `commentCount`는 그 글의 지우지 않은 댓글과 답글 수로, 「댓글 목록」의 `commentCount`와 같은 값이다. 댓글이 없으면 0이다.
 - 정렬은 `createdAt` 내림차순, 같은 초면 `postId`가 큰 글 먼저다. 글을 고쳐도 순서는 그대로다.
 - 오류: `page`·`size`가 숫자가 아니거나 범위 밖, `category`가 정해진 값이 아니거나 `keyword`가 101자 이상이면 400 `INVALID_INPUT`, Access가 만료·잘못되면 401 `UNAUTHORIZED`.
 
@@ -999,7 +999,7 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 로그인 없이 부른다. 이 공고에 붙은 글(`post.bid_no`가 같은 글)만 최신순(`created_at` 내림, 같으면 `id` 내림)으로 준다.
 
 - 요청: `page`(기본 1)·`size`(기본 20, 1~100)만 받는다. `category`·`keyword`는 받지 않는다. 경로 공고번호는 앞뒤 공백을 지우고 대문자로 바꿔 찾는다.
-- 응답 `data`: 「글 목록」과 같은 `{ items, page, size, totalCount }`, `items`의 한 줄도 같다 (`postId`·`category`·`title`·`author`·`createdAt`·`commentCount`). 붙은 글이 없으면 빈 `items`와 `totalCount` 0. 탈퇴한 회원의 글도 나오고 `author.withdrawn`이 true다.
+- 응답 `data`: 「글 목록」과 같은 `{ items, page, size, totalCount }`, `items`의 한 줄도 같다 (`postId`·`category`·`title`·`author`·`bid`·`createdAt`·`commentCount`, `bid`는 `{ bidNoticeNo, title, status }`). 붙은 글이 없으면 빈 `items`와 `totalCount` 0. 탈퇴한 회원의 글도 나오고 `author.withdrawn`이 true다.
 - 오류: 400 `INVALID_INPUT` (공고번호가 비었거나 20자 초과, `page`<1, `size`<1 또는 >100), 404 `BID_NOT_FOUND` (없는 공고).
 - 확인 순서: 입력 400(공고번호 형식·page·size) 먼저, 그다음 공고 존재 404. 그래서 없는 공고번호에 `page=0`이 같이 오면 400이다.
 
