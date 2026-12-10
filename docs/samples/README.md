@@ -17,3 +17,20 @@
 | `bid/getBidPblancListInfoLicenseLimit__20261016-day-p1.json` · `-p2.json` | 입찰공고 · 면허제한 | `inqryDiv=1`, 2026-10-16 00:00~23:59, 999행씩 1·2쪽 | 2026-12-02 | 999 · 640 / 전체 1,639 | 코드 숫자 4자리(`0036` 앞 0), 이름 안의 `/`, 이름이 빈 코드 `9901`·`9902`·`9999`, 허용업종 `permsnIndstrytyList` |
 | `bid/region-names__20261016-20261115.json` | **응답 원문이 아니라 뽑은 목록** (참가가능지역 `prtcptPsblRgnNm`) | 2026-10-16~11-15, 6일씩 나눠 39,667행 (11/10~15 마지막 쪽 571행은 받지 않음). 읍·면·동은 뺌 | 2026-12-02 | 시·도 16 · 시·군·구 229 | 시·도 순서는 손으로 정함, 시·군·구는 가나다순 (FR-USER-03.1 지역 목록의 출처) |
 | `industry/getIndstrytyBaseLawrgltInfoList__20261202-all-p1.json` · `-p2.json` · `-p3.json` | 업종 및 근거법규 · 업종 목록 | 조건 없음(전체), 999행씩 1~3쪽 | 2026-12-02 | 999 · 999 · 918 / 전체 2,916 | 코드 숫자 4자리(앞 0), 이름 앞뒤 공백 3건, 같은 이름 다른 코드 3쌍, `9998` 「샘플업종명」, 104자 이름 (FR-USER-03.6 면허 목록의 출처) |
+
+## 네이버 로그인 응답 (FR-USER-10.10)
+`scratchpad`의 확인 스크립트로 지은 계정으로 받은 실제 응답이다. 토큰·`id`·이메일·이름은 `<가림: 길이, 글자 종류>`로 바꿨다. 파일 이름: `naver/<주소>__<라벨>.json` (`token` = `nid.naver.com/oauth2.0/token`, `me` = `openapi.naver.com/v1/nid/me`).
+
+| 파일 | HTTP | 상황 | 응답 요지 |
+|---|---|---|---|
+| `naver/token__ok.json` | 200 | 정상 code·state | `access_token` 91자, `token_type: "bearer"`, `expires_in: "3600"`(문자열) |
+| `naver/token__reused-code.json` | 200 | 한 번 쓴 code 다시 | `error: "invalid_request"`, `error_description: "no valid data in session"` |
+| `naver/token__bogus-code.json` | 200 | 없는 code | 위와 같음 |
+| `naver/token__wrong-state.json` | 200 | 로그인 때와 다른 `state` | **토큰이 나옴** (네이버는 토큰 단계에서 `state`를 보지 않음) |
+| `naver/token__after-wrong-state.json` | 200 | 위 code를 맞는 `state`로 다시 | `invalid_request` · `no valid data in session` (code는 한 번만 쓰임) |
+| `naver/token__wrong-secret.json` | 200 | 틀린 `client_secret` | `error: "invalid_request"`, `error_description: "wrong client id / client secret pair"` |
+| `naver/me__ok.json` | 200 | 정상 토큰 | `resultcode: "00"`, `response.id` 43자 영문 대소문자·숫자, `email`, `name` |
+| `naver/me__bad-token.json` | 401 | 틀린 토큰 | `resultcode: "024"`, `message: "Authentication failed (인증 실패하였습니다.)"` |
+
+- 받은 날 2026-12-10. 확인 못 한 것: code 만료, 동의 화면 취소(`access_denied`), 이메일 제공 거부(필수 항목이라 거부할 수 없음).
+- 네이버는 돌아오는 주소의 `state`에서 `&`·`+`·`=`를 인코딩하지 않고 돌려준다 (`state=a&b+c=d%20…`). 화면은 `state`를 영문·숫자로만 만든다.

@@ -1,0 +1,6 @@
+{
+  "access_token": "<가림: 91자, ASCII=True, 소문자+대문자+숫자+기호(-)>",
+  "refresh_token": "<가림: 134자, ASCII=True, 소문자+대문자+숫자>",
+  "token_type": "bearer",
+  "expires_in": "3600"
+}

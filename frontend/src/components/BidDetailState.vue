@@ -23,7 +23,7 @@ const ROW_COUNT = 7
     <div v-if="status === 'loading'" class="bid-detail-state__loading" role="status">
       <span class="d-sr-only">공고를 불러오는 중입니다</span>
 
-      <div class="bid-detail-state__skeleton" aria-hidden="true">
+      <div class="bid-detail-state__skeleton ui-skeleton-delay" aria-hidden="true">
         <!-- 머리: 경로 줄·칩 3개·제목 한 줄·버튼 두 개 -->
         <!-- chip·button 조각은 가로로 놓으면 폭이 0이 되어 크기를 직접 주는 ossein 조각을 쓴다 -->
         <div class="bid-detail-state__header">
