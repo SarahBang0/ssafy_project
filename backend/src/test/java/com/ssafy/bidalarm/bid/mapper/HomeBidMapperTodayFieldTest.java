@@ -4,7 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ssafy.bidalarm.bid.domain.BidNotice;
 import com.ssafy.bidalarm.bid.domain.TodayFieldCount;
+import com.ssafy.bidalarm.bid.service.TodayBidReader;
+import com.ssafy.bidalarm.bid.service.TodayField;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
@@ -99,5 +104,37 @@ class HomeBidMapperTodayFieldTest {
     fixture.insertTodayField("R01", "000", "ACTIVE", YESTERDAY, null, "A분야");
 
     assertThat(mapper.findTodayFieldCounts(TODAY_START, TOMORROW_START, NOW, 3)).isEmpty();
+  }
+
+  @Test
+  void 중분류가_4개_이상이어도_분야_3개와_분야별_공고_5개까지만_나온다() {
+    Clock clock = Clock.fixed(Instant.parse("2026-12-03T01:00:00Z"), ZoneOffset.UTC);
+    for (int i = 1; i <= 6; i++) {
+      today("A0" + i, "A분야");
+    }
+    for (int i = 1; i <= 3; i++) {
+      today("B0" + i, "B분야");
+    }
+    today("C01", "C분야");
+    today("C02", "C분야");
+    today("D01", "D분야");
+
+    List<TodayField> fields = new TodayBidReader(clock, mapper).readFields();
+
+    assertThat(fields).extracting(TodayField::name).containsExactly("A분야", "B분야", "C분야");
+    assertThat(fields.get(0).items()).hasSize(5);
+  }
+
+  @Test
+  void 중분류가_빈_문자열이거나_NULL인_공고는_많아도_분야_카드에서_빠진다() {
+    for (int i = 1; i <= 3; i++) {
+      fixture.insertTodayField("E0" + i, "000", "ACTIVE", TODAY_AM, null, "");
+      fixture.insertTodayField("N0" + i, "000", "ACTIVE", TODAY_AM, null, null);
+    }
+    today("A01", "A분야");
+
+    List<TodayFieldCount> fields = mapper.findTodayFieldCounts(TODAY_START, TOMORROW_START, NOW, 3);
+
+    assertThat(fields).containsExactly(new TodayFieldCount("A분야", 1));
   }
 }
