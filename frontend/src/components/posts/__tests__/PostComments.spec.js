@@ -135,6 +135,7 @@ describe('FR-BOARD-04.8 댓글 구역 보기', () => {
           ],
         }),
         comment({ commentId: 9, author: { companyId: null, companyName: null, withdrawn: true } }),
+        deletedSlot({ commentId: 11, replies: [] }),
       ]),
     )
     const router = createRouter({
@@ -152,6 +153,10 @@ describe('FR-BOARD-04.8 댓글 구역 보기', () => {
     expect(authors[1].text()).toBe('떡잎소프트')
     expect(authors[2].find('a').exists()).toBe(false)
     expect(authors[2].text()).toBe('탈퇴한 회원')
+    // 삭제된 자리(author null)는 회사명 자리 없이 한 줄이다
+    const slot = wrapper.findAll('li').at(-1)
+    expect(slot.text()).toBe('삭제된 댓글입니다')
+    expect(slot.find('a').exists()).toBe(false)
   })
 
   it('[3] 답글은 「ㄴ」·회색 바탕에 「답글」이 없고, 삭제된 자리는 한 줄만이며 그 아래 답글은 그대로다', async () => {
