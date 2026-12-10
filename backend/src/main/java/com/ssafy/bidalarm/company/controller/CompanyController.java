@@ -4,7 +4,9 @@ import com.ssafy.bidalarm.company.dto.CompanyConditions;
 import com.ssafy.bidalarm.company.dto.CompanyConditionsRequest;
 import com.ssafy.bidalarm.company.dto.CompanyProfile;
 import com.ssafy.bidalarm.company.dto.CompanyProfileRequest;
+import com.ssafy.bidalarm.company.dto.InviteCode;
 import com.ssafy.bidalarm.company.service.CompanyConditionService;
+import com.ssafy.bidalarm.company.service.CompanyInviteCodeService;
 import com.ssafy.bidalarm.company.service.CompanyProfileService;
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.response.ApiResponse;
@@ -13,6 +15,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -58,11 +61,25 @@ public class CompanyController {
 
   private final CompanyConditionService conditionService;
   private final CompanyProfileService profileService;
+  private final CompanyInviteCodeService inviteCodeService;
 
   public CompanyController(
-      CompanyConditionService conditionService, CompanyProfileService profileService) {
+      CompanyConditionService conditionService,
+      CompanyProfileService profileService,
+      CompanyInviteCodeService inviteCodeService) {
     this.conditionService = conditionService;
     this.profileService = profileService;
+    this.inviteCodeService = inviteCodeService;
+  }
+
+  @GetMapping("/me/invite-code")
+  public ApiResponse<InviteCode> inviteCode(@AuthenticationPrincipal AuthMember authMember) {
+    return ApiResponse.ok(new InviteCode(inviteCodeService.getOrCreate(authMember.memberId())));
+  }
+
+  @PostMapping("/me/invite-code")
+  public ApiResponse<InviteCode> reissueInviteCode(@AuthenticationPrincipal AuthMember authMember) {
+    return ApiResponse.ok(new InviteCode(inviteCodeService.reissue(authMember.memberId())));
   }
 
   @GetMapping("/me")
