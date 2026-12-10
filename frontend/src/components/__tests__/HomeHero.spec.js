@@ -102,6 +102,16 @@ describe('HomeHero', () => {
     expect(recommendedLink(wrapper).text()).toBe('맞춤 공고 보기 →')
   })
 
+  // FR-MYPAGE-01.20: 모양(밑줄 · 화살표 움직임)은 공통 클래스가 맡고, 화살표는 읽지 않게 따로 둔다
+  it('[01.20] 맞춤 링크는 ui-more-link이고 화살표는 aria-hidden 칸이다', () => {
+    const link = recommendedLink(mountHero())
+    const arrow = link.find('.ui-more-link__arrow')
+
+    expect(link.classes()).toContain('ui-more-link')
+    expect(arrow.text()).toBe('→')
+    expect(arrow.attributes('aria-hidden')).toBe('true')
+  })
+
   it('[5] 맞춤 링크는 비로그인·로그인 모두 /recommended다', () => {
     expect(recommendedLink(mountHero()).exists()).toBe(true)
 
