@@ -179,7 +179,8 @@ function onSearch(text) {
   display: inline-block;
   padding: 7px 16px;
   border-radius: var(--radius-sm);
-  background: var(--accent-soft);
+  /* FR-BID-01.36 H1: --teal-50 바탕, 마우스 · 키보드 초점이면 밑줄 없이 2px 떠오르며 --teal-100 · 큰 그림자 */
+  background: var(--teal-50);
   /* FR-BID-01.33 6번(배포 검수 21): 칩 버튼마다 연한 청록 그림자 */
   box-shadow: var(--shadow-card);
   /* 옅은 청록 바탕 위 대비 4.5:1 이상 (#0B6B78 5.58:1) */
@@ -187,10 +188,17 @@ function onSearch(text) {
   font-size: var(--fs-hero-sub);
   font-weight: 500;
   text-decoration: none;
+  transition:
+    transform 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease;
 }
 
-.home-hero__keyword:hover {
-  text-decoration: underline;
+.home-hero__keyword:hover,
+.home-hero__keyword:focus-visible {
+  transform: translateY(-2px);
+  background: var(--teal-100);
+  box-shadow: var(--shadow-card-lift);
 }
 
 .home-hero__more {
@@ -206,6 +214,16 @@ function onSearch(text) {
 @media (prefers-reduced-motion: reduce) {
   .home-hero__line {
     animation: none;
+  }
+
+  /* H1: 동작 줄이기면 떠오르지 않고 색만 바뀐다 */
+  .home-hero__keyword {
+    transition: none;
+  }
+
+  .home-hero__keyword:hover,
+  .home-hero__keyword:focus-visible {
+    transform: none;
   }
 }
 

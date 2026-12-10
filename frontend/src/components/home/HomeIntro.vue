@@ -58,7 +58,7 @@ const STEPS = [
             step.link.text
           }}</router-link>
         </div>
-        <img :src="step.image" alt="" width="96" height="96" class="home-intro__img" />
+        <img :src="step.image" alt="" width="125" height="125" class="home-intro__img" />
       </li>
     </ol>
 
@@ -74,6 +74,9 @@ const STEPS = [
 
 <style scoped>
 .home-intro {
+  /* 세 칸 뒤 흰 판(.home-intro__steps::before, z-index −1)이 사이트 배경 위 · 내용 아래에 오게 */
+  position: relative;
+  isolation: isolate;
   padding: 120px var(--page-pad);
   /* 바탕은 비워 둔다: 뒤에 사이트 배경 그래픽(SiteBackdrop, FR-MYPAGE-01.18)이 보인다 */
   background: transparent;
@@ -107,11 +110,37 @@ const STEPS = [
 }
 
 .home-intro__steps {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 30px;
+  /* FR-BID-01.36 H4: 세 칸 전체 폭은 그대로, 칸 사이를 넓혀(30 → 64) 칸 폭이 줄어든다 */
+  gap: 64px;
   margin-top: 48px;
   list-style: none;
+}
+
+/* FR-BID-01.36 H4: 세 칸 뒤 흰 그라데이션 판. 칸 양옆으로 넓게(160px) 깔아 배경 곡선이 01칸 글자 뒤로 덜 비친다.
+   가장자리 네 곳은 배경으로 녹인다 (가로는 바탕, 세로는 마스크) */
+.home-intro__steps::before {
+  content: '';
+  position: absolute;
+  inset: -48px -160px;
+  z-index: -1;
+  background: linear-gradient(
+    to right,
+    var(--board-white-0),
+    var(--board-white) 200px,
+    var(--board-white) calc(100% - 200px),
+    var(--board-white-0)
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 48px,
+    #000 calc(100% - 48px),
+    transparent
+  );
+  pointer-events: none;
 }
 
 /* FR-BID-01.34 3 · 4번: 왼쪽 글(번호 · 제목 · 설명 · 링크) · 오른쪽 위 그림. 검은 윗선 대신 ㄱ자 청록 그라데이션 선
@@ -131,21 +160,35 @@ const STEPS = [
   content: '';
   position: absolute;
   top: 0;
-  right: 0;
   pointer-events: none;
 }
 
+/* FR-BID-01.36 H4: ㄱ자 선을 한 상자의 위 · 오른쪽 테두리 자리로 그려 꺾이는 모서리를 4px 둥글게.
+   바탕 두 겹(위: 연한 청록 → 청록, 오른쪽: 청록 → 투명)을 테두리 자리에만 보이게 마스크로 안쪽을 뺀다 */
 .home-intro__step::before {
+  right: 0;
+  left: 0;
+  height: 64px;
+  border: 2px solid transparent;
+  border-bottom: 0;
+  border-left: 0;
+  border-radius: 0 var(--radius-sm) 0 0;
+  background:
+    linear-gradient(to right, var(--accent-soft), var(--accent-strong)) top / 100% 2px no-repeat
+      border-box,
+    linear-gradient(to bottom, var(--accent-strong), transparent) right / 2px 100% no-repeat
+      border-box;
+  mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000);
+  mask-clip: padding-box, border-box;
+  mask-composite: exclude;
+}
+
+/* 위 선 아래 연한 청록 그늘 (마스크 밖이라 따로) */
+.home-intro__step::after {
+  right: var(--radius-sm);
   left: 0;
   height: 2px;
   box-shadow: var(--shadow-teal-line);
-  background: linear-gradient(to right, var(--accent-soft), var(--accent-strong));
-}
-
-.home-intro__step::after {
-  width: 2px;
-  height: 64px;
-  background: linear-gradient(to bottom, var(--accent-strong), transparent);
 }
 
 .home-intro__body {
@@ -158,8 +201,9 @@ const STEPS = [
 
 .home-intro__img {
   flex: none;
-  width: 96px;
-  height: 96px;
+  /* FR-BID-01.36 H4: 찰떡 그림 약 1.3배 (96 → 125) */
+  width: 125px;
+  height: 125px;
   mix-blend-mode: multiply;
 }
 
@@ -305,6 +349,7 @@ const STEPS = [
 @media (max-width: 959.98px) {
   .home-intro__steps {
     grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
   }
 
   .home-intro__cta {
@@ -337,8 +382,12 @@ const STEPS = [
   }
 
   .home-intro__img {
-    width: 72px;
-    height: 72px;
+    width: 94px;
+    height: 94px;
+  }
+
+  .home-intro__steps::before {
+    inset: -24px calc(-1 * var(--page-pad));
   }
 }
 </style>
