@@ -1,5 +1,5 @@
 # FR-MATCH-02.3 맞춤 사전규격 SQL: 키워드별 맞음 글자
-이슈 #1233 · PR (미정) (02.2 위에 쌓음) · 수용 기준 [MATCH.md 「FR-MATCH-02.3」](../../requirements/MATCH.md) · 커밋 Red ca7a296b / Green 93312b87 · 빠른 모드 (케이스 표 승인 뒤 끝까지 이어서)
+이슈 #1233 · PR #1249 (#1248 위에 쌓음) · 수용 기준 [MATCH.md 「FR-MATCH-02.3」](../../requirements/MATCH.md) · 커밋 Red ca7a296b / Green 93312b87 · 빠른 모드 (케이스 표 승인 뒤 끝까지 이어서)
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-10)
 | 질문 | 대안 | 고른 것 | 이유 |
