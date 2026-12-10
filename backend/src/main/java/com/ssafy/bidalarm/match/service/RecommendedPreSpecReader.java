@@ -32,7 +32,6 @@ public class RecommendedPreSpecReader {
     List<List<String>> includeWords = KeywordWords.toKeywordWords(conditions.includeKeywords());
     return new RecommendedPreSpecResult(
         mapper.count(now, excludeWords, budgetMin, budgetMax, includeWords),
-        List.copyOf(
-            mapper.find(now, excludeWords, budgetMin, budgetMax, includeWords, size, offset)));
+        mapper.find(now, excludeWords, budgetMin, budgetMax, includeWords, size, offset));
   }
 }

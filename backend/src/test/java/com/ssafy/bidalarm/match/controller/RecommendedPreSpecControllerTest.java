@@ -16,8 +16,8 @@ import com.ssafy.bidalarm.global.exception.BusinessException;
 import com.ssafy.bidalarm.global.exception.ErrorCode;
 import com.ssafy.bidalarm.global.exception.GlobalExceptionHandler;
 import com.ssafy.bidalarm.match.dto.RecommendedPreSpecResponse;
+import com.ssafy.bidalarm.match.dto.RecommendedPreSpecSummary;
 import com.ssafy.bidalarm.match.service.RecommendedPreSpecService;
-import com.ssafy.bidalarm.prespec.dto.PreSpecSummary;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -44,8 +44,8 @@ class RecommendedPreSpecControllerTest {
   @MockitoBean RecommendedPreSpecService recommendedPreSpecService;
 
   private static RecommendedPreSpecResponse 응답() {
-    PreSpecSummary 카드 =
-        new PreSpecSummary(
+    RecommendedPreSpecSummary 카드 =
+        new RecommendedPreSpecSummary(
             "R26BD00000001",
             "AI 시스템 구축 사전규격",
             "국세청",
@@ -53,7 +53,8 @@ class RecommendedPreSpecControllerTest {
             LocalDateTime.of(2026, 12, 10, 18, 0),
             LocalDateTime.of(2026, 12, 1, 9, 30),
             "https://example.com/spec.hwp",
-            false);
+            false,
+            List.of());
     return new RecommendedPreSpecResponse(
         List.of(카드), 1, 20, 1, LocalDateTime.of(2026, 12, 2, 8, 0));
   }

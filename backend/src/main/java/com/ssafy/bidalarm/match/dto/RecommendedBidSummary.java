@@ -3,8 +3,8 @@ package com.ssafy.bidalarm.match.dto;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.ssafy.bidalarm.bid.dto.BidSummary;
 import com.ssafy.bidalarm.match.domain.ScoredBidNotice;
+import com.ssafy.bidalarm.match.service.KeywordWords;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 
 /** 맞춤 공고 카드 한 장 (BidSummary 10칸 + score). FR-MATCH-01.4 */
@@ -29,16 +29,7 @@ public record RecommendedBidSummary(
 
   /** includeKeywords: 공백뿐인 키워드를 뺀 원문 목록(SQL과 같은 순서). i번째 matchFlags가 '1'이면 맞은 키워드. */
   public static RecommendedBidSummary from(ScoredBidNotice n, List<String> includeKeywords) {
-    List<String> matched = new ArrayList<>();
-    String flags = n.getMatchFlags();
-    if (flags != null && includeKeywords != null) {
-      int len = Math.min(flags.length(), includeKeywords.size());
-      for (int i = 0; i < len; i++) {
-        if (flags.charAt(i) == '1') {
-          matched.add(includeKeywords.get(i));
-        }
-      }
-    }
+    List<String> matched = KeywordWords.matchedKeywords(n.getMatchFlags(), includeKeywords);
     return new RecommendedBidSummary(
         n.getBidNo(),
         n.getBidOrd(),
