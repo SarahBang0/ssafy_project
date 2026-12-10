@@ -1,6 +1,6 @@
 # FR-USER-07.5 구성원이 있는 대표는 탈퇴 막기
 
-이슈 #1297 · PR (미정) (07.4 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-07.5」](../../requirements/USER.md) · 커밋 Red 0d1acce8 / Green 62c3cd92
+이슈 #1297 · PR #1338 (07.4 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-07.5」](../../requirements/USER.md) · 커밋 Red 0d1acce8 / Green 62c3cd92
 
 ## 빈틈 질문
 
