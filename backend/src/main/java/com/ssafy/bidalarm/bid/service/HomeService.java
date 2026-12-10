@@ -3,7 +3,9 @@ package com.ssafy.bidalarm.bid.service;
 import com.ssafy.bidalarm.bid.dto.BidSummary;
 import com.ssafy.bidalarm.bid.dto.HomeResponse;
 import com.ssafy.bidalarm.bid.dto.HomeSectionResponse;
+import com.ssafy.bidalarm.bid.dto.HomeTodayResponse;
 import com.ssafy.bidalarm.bid.mapper.CollectLogMapper;
+import java.util.List;
 import org.springframework.stereotype.Service;
 
 /** 홈 응답 조립. FR-BID-01.4 */
@@ -29,7 +31,14 @@ public class HomeService {
     return new HomeResponse(
         collectLogMapper.findLastBidSuccessEnd().orElse(null),
         toResponse(closingSoonBidReader.read(SECTION_LIMIT)),
-        toResponse(todayBidReader.read(SECTION_LIMIT)));
+        toTodayResponse(todayBidReader.read(SECTION_LIMIT)));
+  }
+
+  private static HomeTodayResponse toTodayResponse(HomeSection section) {
+    return new HomeTodayResponse(
+        section.totalCount(),
+        section.items().stream().map(BidSummary::from).toList(),
+        List.of());
   }
 
   private static HomeSectionResponse toResponse(HomeSection section) {

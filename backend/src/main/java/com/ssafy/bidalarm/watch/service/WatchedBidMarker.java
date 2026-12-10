@@ -7,6 +7,7 @@ import com.ssafy.bidalarm.bid.dto.BidSearchResponse;
 import com.ssafy.bidalarm.bid.dto.BidSummary;
 import com.ssafy.bidalarm.bid.dto.HomeResponse;
 import com.ssafy.bidalarm.bid.dto.HomeSectionResponse;
+import com.ssafy.bidalarm.bid.dto.HomeTodayResponse;
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.match.dto.RecommendedBidResponse;
 import com.ssafy.bidalarm.match.dto.RecommendedBidSummary;
@@ -43,7 +44,8 @@ public class WatchedBidMarker {
     return new HomeResponse(
         home.collectedAt(),
         new HomeSectionResponse(home.closingSoon().totalCount(), apply(closingSoon, watched)),
-        new HomeSectionResponse(home.today().totalCount(), apply(today, watched)));
+        new HomeTodayResponse(
+            home.today().totalCount(), apply(today, watched), home.today().fields()));
   }
 
   /** 검색: 결과 카드의 공고번호로 한 번 조회한다. totalCount·page·size·collectedAt은 그대로. */

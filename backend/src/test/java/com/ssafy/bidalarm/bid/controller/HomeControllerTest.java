@@ -11,7 +11,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ssafy.bidalarm.bid.dto.BidSummary;
 import com.ssafy.bidalarm.bid.dto.HomeResponse;
+import com.ssafy.bidalarm.bid.dto.HomeFieldResponse;
 import com.ssafy.bidalarm.bid.dto.HomeSectionResponse;
+import com.ssafy.bidalarm.bid.dto.HomeTodayResponse;
 import com.ssafy.bidalarm.bid.service.HomeService;
 import com.ssafy.bidalarm.global.config.JacksonConfig;
 import com.ssafy.bidalarm.global.exception.GlobalExceptionHandler;
@@ -56,7 +58,7 @@ class HomeControllerTest {
     return new HomeResponse(
         collectedAt,
         new HomeSectionResponse(1, List.of(card)),
-        new HomeSectionResponse(1, List.of(card)));
+        new HomeTodayResponse(1, List.of(card), List.of()));
   }
 
   @Test
@@ -82,7 +84,27 @@ class HomeControllerTest {
 
     assertThat(data.keySet()).containsExactlyInAnyOrder("collectedAt", "closingSoon", "today");
     assertThat(구역(data, "closingSoon").keySet()).containsExactlyInAnyOrder("totalCount", "items");
-    assertThat(구역(data, "today").keySet()).containsExactlyInAnyOrder("totalCount", "items");
+    assertThat(구역(data, "today").keySet())
+        .containsExactlyInAnyOrder("totalCount", "items", "fields");
+  }
+
+  @Test
+  void 오늘_구역의_분야_카드는_이름_건수_공고목록이_JSON에_나온다() throws Exception {
+    BidSummary card = 카드(LocalDateTime.of(2026, 12, 3, 17, 0));
+    given(homeService.getHome())
+        .willReturn(
+            new HomeResponse(
+                LocalDateTime.of(2026, 12, 3, 10, 0),
+                new HomeSectionResponse(1, List.of(card)),
+                new HomeTodayResponse(
+                    1, List.of(card), List.of(new HomeFieldResponse("토목공사", 4, List.of(card))))));
+
+    mockMvc
+        .perform(get("/api/home"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.today.fields[0].name").value("토목공사"))
+        .andExpect(jsonPath("$.data.today.fields[0].count").value(4))
+        .andExpect(jsonPath("$.data.today.fields[0].items[0].bidNoticeNo").value("R26BK00000001"));
   }
 
   @Test

@@ -4,6 +4,7 @@ import com.ssafy.bidalarm.bid.mapper.HomeBidMapper;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.List;
 import org.springframework.stereotype.Service;
 
 /** 오늘 올라온 공고 조회. FR-BID-01.2 */
@@ -18,6 +19,11 @@ public class TodayBidReader {
   public TodayBidReader(Clock clock, HomeBidMapper mapper) {
     this.clock = clock;
     this.mapper = mapper;
+  }
+
+  /** 오늘 올라온 공고의 분야 카드(건수 상위, 분야별 앞쪽 공고). BUG-1348 */
+  public List<TodayField> readFields() {
+    return List.of();
   }
 
   public HomeSection read(int limit) {
