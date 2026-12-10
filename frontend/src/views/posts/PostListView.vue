@@ -25,7 +25,7 @@ const SKELETON_COUNT = 5
 
 // FR-BOARD-03.7 목록 한 줄의 공고 칩. bid: { bidNoticeNo, title, status } (03.2 bid와 같은 키), 공고가 없으면 null.
 // 객체이고 title이 빈 글자가 아닌 문자열일 때만 칩을 그린다. 취소(CANCELED)면 툴팁 · 읽기 글자에 「취소됨」.
-// TODO(API): 서버(GET /api/posts 한 줄의 bid)가 develop에 들어오면 실제 응답으로 확인하고 이 줄을 지운다.
+// 서버 FR-BOARD-03.8(#1225, PR #1232)이 develop에 들어와 실제 응답으로 bid(연결 · null) · 관련 글 목록의 같은 bid를 확인했다 (2026-12-10).
 function bidChipOf(item) {
   const bid = item?.bid
   if (!bid || typeof bid !== 'object' || typeof bid.title !== 'string') return null

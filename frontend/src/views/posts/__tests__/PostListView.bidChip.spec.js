@@ -8,7 +8,7 @@ import listSource from '@/views/posts/PostListView.vue?raw'
 
 // FR-BOARD-03.7 게시판 목록의 공고 칩 (BOARD.md 03.7 수용 기준 1~7, 12/10 확정).
 // 글 목록 한 줄의 bid: { bidNoticeNo, title, status } (키는 늘 있고 공고가 없으면 null, 03.2 bid와 같은 키 이름).
-// TODO(API): 서버(GET /api/posts 한 줄의 bid)가 develop에 들어오기 전이라 같은 모양의 가짜 응답이다.
+// 응답은 서버 FR-BOARD-03.8(#1225) 응답 모양의 가짜 값이다.
 vi.mock('@/api/http', () => ({ default: { get: vi.fn() } }))
 
 const get = vi.mocked(http.get)
