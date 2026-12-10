@@ -33,6 +33,6 @@ public record GoogleLoginResponse(
   }
 
   public static GoogleLoginResponse otherProvider(String provider) {
-    throw new UnsupportedOperationException("FR-USER-10.11 미구현");
+    return new GoogleLoginResponse("OTHER_PROVIDER", null, null, null, null, null, null, provider);
   }
 }

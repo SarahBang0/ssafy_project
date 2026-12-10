@@ -45,6 +45,7 @@ public class GoogleTicketProvider {
     Instant now = clock.instant();
     return Jwts.builder()
         .claim("purpose", purpose.value)
+        .claim("provider", "GOOGLE")
         .subject(sub)
         .claim("email", email)
         .issuedAt(Date.from(now))
@@ -73,6 +74,10 @@ public class GoogleTicketProvider {
       String ticketPurpose = claims.get("purpose", String.class);
       String sub = claims.getSubject();
       String email = claims.get("email", String.class);
+      Object provider = claims.get("provider");
+      if (provider != null && !"GOOGLE".equals(provider)) {
+        return Optional.empty();
+      }
       if (!purpose.value.equals(ticketPurpose) || sub == null || email == null) {
         return Optional.empty();
       }
