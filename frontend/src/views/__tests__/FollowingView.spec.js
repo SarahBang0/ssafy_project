@@ -318,7 +318,7 @@ describe('FollowingView 관심 기관 탭 (FR-FOLLOW-03.10)', () => {
     await tabButton('agencies').trigger('click')
 
     const two = panel()
-      .findAll('.v-pagination button')
+      .findAll('.list-pagination button')
       .find((b) => b.text() === '2')
     await two.trigger('click')
     await flushPromises()
