@@ -1,6 +1,6 @@
 # FR-NOTI-04.3 내 알림 설정 보기
 
-이슈 #1254 · PR (미정) (#1273 위에 쌓음) · 수용 기준 [NOTI.md 「FR-NOTI-04.3」](../../requirements/NOTI.md) · 커밋 Red 1aa0a0e2 / Green 0235cea2
+이슈 #1254 · PR #1274 · 수용 기준 [NOTI.md 「FR-NOTI-04.3」](../../requirements/NOTI.md) · 커밋 Red 1aa0a0e2 / Green 0235cea2
 
 ## 빈틈 질문
 
