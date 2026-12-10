@@ -455,7 +455,7 @@
 
 세부·수용 기준은 `docs/requirements/USER.md` FR-USER-10. Access 없이 부른다. 구글 로그인이 `SIGNUP_REQUIRED`로 준 확인표(`ticket`)를 쓴다.
 
-- 요청 `{ ticket, name, companyName }`. 이메일은 보내지 않고 확인표에 든 구글 이메일로 가입한다. 이름은 1~50자, 회사명은 1~100자(앞뒤 공백 제거 뒤).
+- 요청 `{ ticket, name, memberType?, companyName?, inviteCode? }` (USER-07.6). 이메일은 보내지 않고 확인표에 든 구글 이메일로 가입한다. 이름은 1~50자, 회사명은 1~100자(앞뒤 공백 제거 뒤). `memberType`·`companyName`·`inviteCode`의 세 갈래(새 회사·개인·초대 코드 합류)와 오류 메시지는 위 이메일 가입 절과 같다.
 - 성공 201 `data: { accessToken, member }` (로그인 응답과 같음) + Refresh 쿠키. 대표(OWNER)로 가입하고 비밀번호는 없다 (`member.password_hash` NULL). 회사·회원·구글 연결은 한 트랜잭션으로 저장하고, 토큰은 커밋 뒤에 발급한다.
 - 에러 (순서대로 본다)
   - 400 `INVALID_INPUT`: 이름 → 회사명 순서의 첫 틀린 칸 (메시지는 가입과 같음). 확인표가 틀려도 이 400이 먼저

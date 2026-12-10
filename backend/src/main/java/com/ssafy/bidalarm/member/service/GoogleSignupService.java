@@ -8,6 +8,7 @@ import com.ssafy.bidalarm.global.exception.ErrorCode;
 import com.ssafy.bidalarm.member.dto.GeneratedId;
 import com.ssafy.bidalarm.member.dto.GoogleSignupRequest;
 import com.ssafy.bidalarm.member.dto.MemberInfo;
+import com.ssafy.bidalarm.member.dto.SignupRoute;
 import com.ssafy.bidalarm.member.mapper.MemberMapper;
 import com.ssafy.bidalarm.member.mapper.MemberOauthMapper;
 import org.springframework.dao.DuplicateKeyException;
@@ -42,19 +43,20 @@ public class GoogleSignupService {
   }
 
   public LoginResult signup(GoogleSignupRequest request) {
-    String name = inputValidator.normalizeName(request.name());
-    String companyName = inputValidator.normalizeCompanyName(request.companyName());
+    SignupRoute route =
+        inputValidator.validateRoute(
+            request.name(), request.memberType(), request.companyName(), request.inviteCode());
     GoogleTicket ticket =
         ticketProvider
             .parse(request.ticket(), Purpose.SIGNUP)
             .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_GOOGLE_TICKET));
 
-    MemberInfo member =
-        transactionTemplate.execute(status -> saveMember(ticket, name, companyName));
+    MemberInfo member = transactionTemplate.execute(status -> saveMember(ticket, route));
     return authService.issueLogin(member);
   }
 
-  private MemberInfo saveMember(GoogleTicket ticket, String name, String companyName) {
+  private MemberInfo saveMember(GoogleTicket ticket, SignupRoute route) {
+    String name = route.name();
     if (memberMapper.existsByEmail(ticket.email())) {
       throw new BusinessException(ErrorCode.EMAIL_ALREADY_EXISTS);
     }
@@ -62,11 +64,17 @@ public class GoogleSignupService {
       throw new BusinessException(ErrorCode.GOOGLE_ACCOUNT_CONFLICT);
     }
 
-    GeneratedId companyId = new GeneratedId();
-    memberMapper.insertCompany(companyName, companyId);
+    SignupCompany.Result company = SignupCompany.resolve(memberMapper, route);
     GeneratedId memberId = new GeneratedId();
     try {
-      memberMapper.insertMember(companyId.getId(), ticket.email(), null, name, memberId);
+      memberMapper.insertMemberWithRole(
+          company.companyId(),
+          ticket.email(),
+          null,
+          name,
+          company.role(),
+          company.memberType(),
+          memberId);
     } catch (DuplicateKeyException e) {
       throw new BusinessException(ErrorCode.EMAIL_ALREADY_EXISTS);
     }
@@ -76,6 +84,12 @@ public class GoogleSignupService {
       throw new BusinessException(ErrorCode.GOOGLE_ACCOUNT_CONFLICT);
     }
     return new MemberInfo(
-        memberId.getId(), name, ticket.email(), "OWNER", companyId.getId(), companyName, false);
+        memberId.getId(),
+        name,
+        ticket.email(),
+        company.role(),
+        company.companyId(),
+        company.companyName(),
+        false);
   }
 }
