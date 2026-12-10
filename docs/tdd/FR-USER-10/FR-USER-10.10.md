@@ -1,5 +1,5 @@
 # FR-USER-10.10 네이버 확인
-이슈 #1276 · PR (미정) · 수용 기준 [USER.md 「FR-USER-10.10」](../../requirements/USER.md) · 결정 [D-100](../../decisions/D-100-네이버-로그인은-구글과-같은-틀로-따로-두고-다른-쪽-가입-회원은-안내한다.md) · 실제 응답 [`docs/samples/naver/`](../../samples/README.md) · 커밋 Red f5767b59 / Green 56f7e93c · `--fast`
+이슈 #1276 · PR #1327 · 수용 기준 [USER.md 「FR-USER-10.10」](../../requirements/USER.md) · 결정 [D-100](../../decisions/D-100-네이버-로그인은-구글과-같은-틀로-따로-두고-다른-쪽-가입-회원은-안내한다.md) · 실제 응답 [`docs/samples/naver/`](../../samples/README.md) · 커밋 Red f5767b59 / Green 56f7e93c · `--fast`
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-10)
 케이스 표 전에 지은 계정으로 실제 응답을 받았다 (확인 스크립트, 값은 가려 저장). 오류도 HTTP 200이고, code 다시 씀·없는 code·시크릿 틀림이 모두 `invalid_request`라 설명(`error_description`)으로만 나뉜다.
