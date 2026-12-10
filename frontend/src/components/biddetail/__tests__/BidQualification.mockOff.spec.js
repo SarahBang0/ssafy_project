@@ -33,7 +33,10 @@ describe('FR-BID-06 자격 검사 · 가짜 데이터 끔', () => {
     wrapper = mount(BidQualification, { props: { bidNo: 'R1' }, global: { plugins: [router] } })
     await flushPromises()
 
-    expect(wrapper.text()).toContain('우리 회사 자격 검사')
+    // FR-BID-03.19 2번(배포 검수 40): 구역 제목이 탭 이름 「자격 검사」로 바뀌었다
+    expect(wrapper.get('section[aria-label="자격 검사"] .ui-section-head__title').text()).toBe(
+      '자격 검사',
+    )
     expect(wrapper.find('[data-testid="not-ready"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="mock-note"]').exists()).toBe(false)
     expect(judge).toHaveBeenCalledWith('R1')

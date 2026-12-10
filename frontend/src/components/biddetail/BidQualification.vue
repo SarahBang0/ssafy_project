@@ -171,8 +171,9 @@ function pickTitle(row) {
 </script>
 
 <template>
-  <section id="bid-qualification" class="qualification" aria-label="우리 회사 자격 검사">
-    <UiSectionHead title="우리 회사 자격 검사">
+  <!-- FR-BID-03.19 2번(배포 검수 40): 구역 제목을 탭 이름 「자격 검사」와 같게 -->
+  <section id="bid-qualification" class="qualification" aria-label="자격 검사">
+    <UiSectionHead title="자격 검사">
       <UiButton v-if="result" variant="text" small class="qualification__again" @click="load">
         다시 검사
       </UiButton>

@@ -11,6 +11,8 @@ import { formatAmount } from '@/utils/moneyText'
 // formatDateTime이고, null이거나 읽을 수 없으면 그 칸을 그리지 않는다(지금의 6칸 그대로).
 // 7칸이면 마지막 기준 시각이 줄에 혼자 남으므로 그 줄을 다 쓴다 (CSS :last-child).
 // 서버 BID-03.17(#1194) 응답으로 확인함 (+09:00, 12/10 로컬 서버).
+// FR-BID-03.19 6번 (배포 검수 46, A안): 위에 입찰 방식 칩, 금액(추정가격 · 배정예산) 크게 한 줄, 그 줄 오른쪽 끝에 기준 시각(아래 끝 맞춤),
+// 아래에 일정(공고일 · 입찰마감 · 개찰일시) 한 줄. 칸 순서(DOM · 읽는 순서)는 그대로 두고 자리만 grid-area로 옮긴다.
 const props = defineProps({
   bid: { type: Object, required: true },
   // 현재 시각. 화면이 열 때 한 번 정해 내려보낸다 (BID.md FR-BID-03 정한 것 33번).
@@ -42,24 +44,50 @@ const collectedText = computed(() => {
 const noticedText = computed(() => formatDateTime(props.bid.noticedAt, props.now))
 
 const cells = computed(() => [
-  { label: '추정가격', value: formatAmount(props.bid.estimatedPrice), colorClass: null },
-  { label: '배정예산', value: formatAmount(props.bid.budgetAmount), colorClass: null },
-  { label: '입찰 방식', value: props.bid.contractMethod || '-', colorClass: null },
-  ...(noticedText.value ? [{ label: '공고일', value: noticedText.value, colorClass: null }] : []),
-  { label: '입찰마감', value: deadline.value.text, colorClass: deadline.value.colorClass },
   {
+    key: 'price',
+    label: '추정가격',
+    value: formatAmount(props.bid.estimatedPrice),
+    colorClass: null,
+  },
+  {
+    key: 'budget',
+    label: '배정예산',
+    value: formatAmount(props.bid.budgetAmount),
+    colorClass: null,
+  },
+  { key: 'method', label: '입찰 방식', value: props.bid.contractMethod || '-', colorClass: null },
+  ...(noticedText.value
+    ? [{ key: 'noticed', label: '공고일', value: noticedText.value, colorClass: null }]
+    : []),
+  {
+    key: 'close',
+    label: '입찰마감',
+    value: deadline.value.text,
+    colorClass: deadline.value.colorClass,
+  },
+  {
+    key: 'open',
     label: '개찰일시',
     value: formatDateTime(props.bid.openAt, props.now) ?? '미정',
     colorClass: null,
   },
-  { label: '기준 시각', value: collectedText.value, colorClass: null },
+  { key: 'collected', label: '기준 시각', value: collectedText.value, colorClass: null },
 ])
 </script>
 
 <template>
-  <!-- FR-BID-03.13 디자인 시안 v2 B3: 흰 카드 하나에 칸을 나란히(360은 두 칸씩), 칸 사이는 연한 선 -->
-  <div class="bid-detail-summary ui-card">
-    <div v-for="cell in cells" :key="cell.label" class="bid-detail-summary__cell">
+  <!-- FR-BID-03.19 6번 A안: 흰 카드 하나. 입찰 방식 칩 / 금액 두 칸(크게) · 기준 시각 / 일정 칸 -->
+  <div
+    class="bid-detail-summary ui-card"
+    :class="{ 'bid-detail-summary--noticed': Boolean(noticedText) }"
+  >
+    <div
+      v-for="cell in cells"
+      :key="cell.label"
+      class="bid-detail-summary__cell"
+      :class="`bid-detail-summary__cell--${cell.key}`"
+    >
       <div class="bid-detail-summary__label">
         {{ cell.label }}
       </div>
@@ -75,29 +103,119 @@ const cells = computed(() => [
 </template>
 
 <style scoped>
+/* 6칸 격자: 1줄 입찰 방식 칩, 2줄 추정가격 · 배정예산(각 2칸) · 기준 시각(오른쪽 2칸), 3줄 일정(공고일 · 입찰마감 · 개찰일시 각 2칸,
+   공고일이 없으면 입찰마감 · 개찰일시 각 3칸) */
 .bid-detail-summary {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  overflow: hidden;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-areas:
+    'method method method method method method'
+    'price price budget budget collected collected'
+    'close close close open open open';
+  padding: 20px 24px 0;
+}
+
+.bid-detail-summary--noticed {
+  grid-template-areas:
+    'method method method method method method'
+    'price price budget budget collected collected'
+    'noticed noticed close close open open';
 }
 
 .bid-detail-summary__cell {
   min-width: 0;
-  padding: 17px 20px;
+}
+
+.bid-detail-summary__cell--price {
+  grid-area: price;
+}
+
+.bid-detail-summary__cell--budget {
+  grid-area: budget;
+}
+
+.bid-detail-summary__cell--method {
+  grid-area: method;
+}
+
+.bid-detail-summary__cell--noticed {
+  grid-area: noticed;
+}
+
+.bid-detail-summary__cell--close {
+  grid-area: close;
+}
+
+.bid-detail-summary__cell--open {
+  grid-area: open;
+}
+
+.bid-detail-summary__cell--collected {
+  grid-area: collected;
+}
+
+/* 입찰 방식: 「입찰 방식 일반경쟁」 칩 하나 */
+.bid-detail-summary__cell--method {
+  display: inline-flex;
+  justify-self: start;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--teal-50);
+}
+
+.bid-detail-summary__cell--method .bid-detail-summary__value {
+  margin-top: 0;
+  font-size: var(--fs-small);
+  color: var(--accent-deep);
+}
+
+/* 금액: 크게 */
+.bid-detail-summary__cell--price,
+.bid-detail-summary__cell--budget {
+  padding-bottom: 18px;
+}
+
+.bid-detail-summary__cell--price .bid-detail-summary__value,
+.bid-detail-summary__cell--budget .bid-detail-summary__value {
+  font-size: var(--fs-page-title);
+  line-height: 1.3;
+}
+
+/* 기준 시각: 금액 줄 오른쪽 끝, 아래 끝을 금액과 맞춘다. 작은 연한 글자 한 줄 */
+.bid-detail-summary__cell--collected {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: baseline;
+  align-self: end;
+  gap: 0 6px;
+  padding-bottom: 22px;
+  text-align: right;
+}
+
+.bid-detail-summary__cell--collected .bid-detail-summary__value {
+  margin-top: 0;
+  font-size: var(--fs-meta);
+  font-weight: 500;
+  color: var(--sub);
+}
+
+/* 일정: 한 줄, 칸 사이 연한 선 */
+.bid-detail-summary__cell--noticed,
+.bid-detail-summary__cell--close,
+.bid-detail-summary__cell--open {
+  padding: 16px 20px 18px;
+  border-top: 1px solid var(--line);
   border-left: 1px solid var(--line);
 }
 
-.bid-detail-summary__cell:nth-child(3n + 1) {
+.bid-detail-summary--noticed .bid-detail-summary__cell--noticed,
+.bid-detail-summary:not(.bid-detail-summary--noticed) .bid-detail-summary__cell--close {
+  padding-left: 0;
   border-left: 0;
-}
-
-.bid-detail-summary__cell:nth-child(n + 4) {
-  border-top: 1px solid var(--line);
-}
-
-/* 공고일이 있어 7칸이면 마지막 칸(기준 시각)이 줄에 혼자 남는다: 그 줄을 다 쓴다 (FR-BID-03.18) */
-.bid-detail-summary__cell:last-child:nth-child(3n + 1) {
-  grid-column: 1 / -1;
 }
 
 .bid-detail-summary__label {
@@ -118,25 +236,40 @@ const cells = computed(() => [
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 959.98px) {
-  .bid-detail-summary {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+/* 600 미만: 금액은 위아래로, 기준 시각은 금액 아래 왼쪽, 일정은 한 칸씩 */
+@media (max-width: 599.98px) {
+  .bid-detail-summary,
+  .bid-detail-summary--noticed {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'method'
+      'price'
+      'budget'
+      'collected'
+      'noticed'
+      'close'
+      'open';
+    padding: 16px 16px 0;
   }
 
-  .bid-detail-summary__cell:nth-child(3n + 1) {
-    border-left: 1px solid var(--line);
+  .bid-detail-summary__cell--price,
+  .bid-detail-summary__cell--budget {
+    padding-bottom: 10px;
   }
 
-  .bid-detail-summary__cell:nth-child(odd) {
+  .bid-detail-summary__cell--collected {
+    justify-content: flex-start;
+    padding-bottom: 14px;
+    text-align: left;
+  }
+
+  .bid-detail-summary__cell--noticed,
+  .bid-detail-summary__cell--close,
+  .bid-detail-summary__cell--open,
+  .bid-detail-summary--noticed .bid-detail-summary__cell--noticed,
+  .bid-detail-summary:not(.bid-detail-summary--noticed) .bid-detail-summary__cell--close {
+    padding: 12px 0;
     border-left: 0;
-  }
-
-  .bid-detail-summary__cell:nth-child(n + 3) {
-    border-top: 1px solid var(--line);
-  }
-
-  .bid-detail-summary__cell:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
   }
 }
 </style>
