@@ -62,7 +62,7 @@ async function readAll() {
         v-bind="props"
         icon
         variant="text"
-        class="noti-bell"
+        class="noti-bell ui-icon-hover"
         :aria-label="store.unreadCount ? `알림, 안 읽음 ${store.unreadCount}건` : '알림'"
         title="알림"
       >
