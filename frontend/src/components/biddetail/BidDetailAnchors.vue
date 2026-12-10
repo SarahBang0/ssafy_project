@@ -25,9 +25,18 @@ const chips = {}
 // 줄 오른쪽에 아직 넘길 칩이 남았는가 (그라데이션을 보일지)
 const more = ref(false)
 
+// BUG-1308: 구역 위 끝이 고정 헤더(v-app-bar) 아래 끝 + 16px에 오게, 가기 전에 그 구역의 scroll-margin-top을 헤더 높이로 맞춘다.
+// 여백 없이 block start로 맞추면 구역 제목이 헤더 밑에 가렸다. 동작 줄이기면 바로 옮긴다.
+const HEADER_GAP = 16
+
 function go(id) {
   current.value = id
-  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const target = document.getElementById(id)
+  if (!target) return
+  const headerBottom = document.querySelector('.v-app-bar')?.getBoundingClientRect().bottom ?? 0
+  target.style.scrollMarginTop = `${Math.round(headerBottom) + HEADER_GAP}px`
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+  target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
 }
 
 // 현재 칩이 바뀌면 그 칩을 줄 안으로. 세로로는 움직이지 않는다 (구역으로 가는 스크롤과 다투지 않게)
