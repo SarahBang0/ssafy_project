@@ -26,7 +26,10 @@ public class AiQuestionExpiry {
   public int expire() {
     LocalDateTime now = LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
     int changed = mapper.failStaleCreatedAtOrBefore(now.minusMinutes(5), now);
-    log.info("AI 질문 만료 {}건", changed);
+    // 1분마다 돌므로 바꾼 행이 있을 때만 남긴다 (0건 줄이 하루 1440줄 쌓이지 않게)
+    if (changed > 0) {
+      log.info("AI 질문 만료 {}건", changed);
+    }
     return changed;
   }
 }
