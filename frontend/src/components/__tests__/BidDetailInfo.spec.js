@@ -1,6 +1,9 @@
 // FR-BID-03.13 (디자인 시안 v2): 상세 화면 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 // FR-BID-03.20 (배포 검수 47): 공고번호 · 차수를 한 칸으로 합치고(7칸 → 6칸, 두 칸씩 3줄), 내려받기를 아이콘으로,
 //   첨부 줄에 확장자 칩을 더해 표 · 첨부 검사의 기대값(칸 수 · 값 · 「내려받기」 글자 · 줄 글자)만 새 모양으로 고쳤다.
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { cwd } from 'node:process'
 import { describe, expect, it } from 'vitest'
 import { mount, RouterLinkStub } from '@vue/test-utils'
 
@@ -200,5 +203,18 @@ describe('BidDetailInfo 공고 정보 · 첨부 정리 (FR-BID-03.20)', () => {
   it('3개 이하면 「더 보기」가 없다', () => {
     const wrapper = mountInfo({ attachments: [ATT_1, ATT_2] })
     expect(wrapper.find('[data-testid="bid-files-more"]').exists()).toBe(false)
+  })
+})
+
+// 12/10 예진 결정 10 (FR-BID-03.20): 600 미만은 첨부 이름을 두 줄까지 보이고 넘으면 말줄임.
+// 테스트는 CSS를 그리지 않아 스타일 글자를 직접 읽는다 (deployReview.spec.js와 같은 방식)
+describe('BidDetailInfo 첨부 이름 줄 수 (예진 결정 10)', () => {
+  it('PC는 한 줄 말줄임, 600 미만은 두 줄까지 보이고 넘으면 말줄임', () => {
+    const source = readFileSync(resolve(cwd(), 'src/components/BidDetailInfo.vue'), 'utf8')
+    const [pc, narrow] = source.split('@media (max-width: 599.98px)')
+    expect(pc).toMatch(/\.bid-detail-info__file-name \{[^}]*white-space: nowrap;/)
+    expect(narrow).toMatch(
+      /\.bid-detail-info__file-name \{[^}]*-webkit-line-clamp: 2;[^}]*white-space: normal;/,
+    )
   })
 })

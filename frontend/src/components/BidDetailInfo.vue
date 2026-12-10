@@ -8,6 +8,7 @@ import { isWebUrl } from '@/utils/urlText'
 // FR-BID-03.20 2번(배포 검수 47): 공고 정보는 두 칸씩(공고번호 · 차수 한 칸, 수요기관은 기관 상세 링크), 600 미만은 한 칸씩.
 // 첨부는 이름에 「공고서」가 든 파일을 맨 위에 강조하고, 4개 이상이면 3개만 보이고 「나머지 n개 더 보기」로 연다.
 // 긴 이름은 한 줄 말줄임(마우스를 올리면 title로 전체), 확장자 칩(HWPX · PDF …), 내려받기는 아이콘 링크다.
+// 12/10 예진 결정 10: 600 미만(터치)은 마우스 올리기가 없어 이름을 두 줄까지 보이고 넘으면 말줄임.
 const props = defineProps({
   bid: { type: Object, required: true },
 })
@@ -333,6 +334,16 @@ const filesTitle = computed(() =>
 
   .bid-detail-info__ext {
     width: 50px;
+  }
+
+  /* 예진 결정 10: 이름 두 줄까지, 넘으면 말줄임 */
+  .bid-detail-info__file-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }
 </style>
