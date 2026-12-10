@@ -50,7 +50,17 @@
         CASE WHEN (<include refid="keywordMatch"/>) THEN 1 ELSE 0 END +
       </foreach>
       0
-      ) AS score
+      ) AS score,
+      <choose>
+        <when test="includeWords != null and !includeWords.isEmpty()">
+          CONCAT('',
+          <foreach collection="includeWords" item="words" separator=", ">
+            CASE WHEN (<include refid="keywordMatch"/>) THEN '1' ELSE '0' END
+          </foreach>
+          )
+        </when>
+        <otherwise>''</otherwise>
+      </choose> AS match_flags
     FROM pre_spec ps
     <include refid="baseWhere"/>
     ORDER BY score DESC, (ps.registered_at IS NULL) ASC, ps.registered_at DESC, ps.pre_spec_no ASC
