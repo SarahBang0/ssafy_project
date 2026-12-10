@@ -58,6 +58,23 @@ const frontCard = (w) => w.find('article:not([aria-hidden])')
 const mouse = { pointerType: 'mouse' }
 const count = (w) => w.find('[data-testid="home-pick-count"]').text()
 
+// jsdom에는 PointerEvent가 없을 수 있어 MouseEvent에 pointerType을 붙여 쓴다
+function pointerOnWindow(type, pointerType, clientX, clientY) {
+  const event = new MouseEvent(type, { clientX, clientY })
+  Object.defineProperty(event, 'pointerType', { value: pointerType })
+  window.dispatchEvent(event)
+}
+
+async function mount3d() {
+  setMotion(false, true)
+  setWebGL(true)
+  scene.start.mockResolvedValue(() => {})
+  const w = mountCards()
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(w.find('.pick__mochi--3d').exists()).toBe(true)
+  return w
+}
+
 beforeEach(() => {
   vi.useFakeTimers()
   setMotion(false)
@@ -217,8 +234,13 @@ describe('HomePickCards 멈춤 · 3D 찰떡 (FR-BID-01.31)', () => {
     expect(w.find('.pick__stage').exists()).toBe(false)
   })
 
-  it('찰떡을 누른 채 끌었으면 놓아도 챗봇을 열지 않고, 끌지 않고 누르면 연다', async () => {
+  it('3D일 때 찰떡을 마우스로 누른 채 끌었으면 놓아도 챗봇을 열지 않고, 끌지 않고 누르면 연다', async () => {
+    setMotion(false, true)
+    setWebGL(true)
+    scene.start.mockResolvedValue(() => {})
     const w = mountCards()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(w.find('.pick__mochi--3d').exists()).toBe(true)
     const mochi = w.find('[data-testid="home-pick-mochi"]')
     const chat = useChatStore()
 
@@ -244,5 +266,52 @@ describe('HomePickCards 멈춤 · 3D 찰떡 (FR-BID-01.31)', () => {
     window.dispatchEvent(new MouseEvent('pointerup'))
     await vi.advanceTimersByTimeAsync(ONE_STEP)
     expect(frontTitle(w)).toBe('맞춤 공고 2')
+  })
+})
+
+describe('HomePickCards 찰떡 톡 (BUG-1257)', () => {
+  it('PNG 찰떡을 손가락으로 3px 흔들며 쳐도 챗봇이 열린다', async () => {
+    const w = mountCards()
+    const chat = useChatStore()
+    expect(w.find('.pick__mochi--3d').exists()).toBe(false)
+
+    await w
+      .find('[data-testid="home-pick-mochi"]')
+      .trigger('pointerdown', { button: 0, pointerType: 'touch', clientX: 100, clientY: 100 })
+    pointerOnWindow('pointermove', 'touch', 103, 100)
+    pointerOnWindow('pointerup', 'touch', 103, 100)
+    await w.find('[data-testid="home-pick-ask"]').trigger('click')
+
+    expect(chat.open).toBe(true)
+  })
+
+  it('3D일 때 손가락은 8px 이상 움직여야 끌기다', async () => {
+    const w = await mount3d()
+    const mochi = w.find('[data-testid="home-pick-mochi"]')
+    const ask = w.find('[data-testid="home-pick-ask"]')
+    const chat = useChatStore()
+
+    await mochi.trigger('pointerdown', {
+      button: 0,
+      pointerType: 'touch',
+      clientX: 100,
+      clientY: 100,
+    })
+    pointerOnWindow('pointermove', 'touch', 103, 100)
+    pointerOnWindow('pointerup', 'touch', 103, 100)
+    await ask.trigger('click')
+    expect(chat.open).toBe(true)
+
+    chat.close()
+    await mochi.trigger('pointerdown', {
+      button: 0,
+      pointerType: 'touch',
+      clientX: 100,
+      clientY: 100,
+    })
+    pointerOnWindow('pointermove', 'touch', 108, 100)
+    pointerOnWindow('pointerup', 'touch', 108, 100)
+    await ask.trigger('click')
+    expect(chat.open).toBe(false)
   })
 })
