@@ -1,6 +1,7 @@
 package com.ssafy.bidalarm.bid.service;
 
 import com.ssafy.bidalarm.bid.domain.BidCategoryCount;
+import com.ssafy.bidalarm.bid.dto.BidCategoryFilterRequest;
 import com.ssafy.bidalarm.bid.dto.BidCategoryGroup;
 import com.ssafy.bidalarm.bid.dto.BidCategoryItem;
 import com.ssafy.bidalarm.bid.dto.BidCategoryResponse;
@@ -37,7 +38,7 @@ public class BidCategoryService {
   }
 
   /** 분류 목록 조립. 정한 것 51~56 (docs/requirements/BID.md FR-BID-02.19). */
-  public BidCategoryResponse read() {
+  public BidCategoryResponse read(BidCategoryFilterRequest filter) {
     // 51 전: 현재 시각은 Clock이 UTC여도 KST
     LocalDateTime now = LocalDateTime.now(clock.withZone(KST));
     List<BidCategoryCount> rows = mapper.countByCategory(now);

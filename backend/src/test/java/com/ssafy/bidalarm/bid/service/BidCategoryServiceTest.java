@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 import com.ssafy.bidalarm.bid.domain.BidCategoryCount;
+import com.ssafy.bidalarm.bid.dto.BidCategoryFilterRequest;
 import com.ssafy.bidalarm.bid.dto.BidCategoryGroup;
 import com.ssafy.bidalarm.bid.dto.BidCategoryItem;
 import com.ssafy.bidalarm.bid.dto.BidCategoryResponse;
@@ -47,7 +48,7 @@ class BidCategoryServiceTest {
 
   private BidCategoryResponse readWith(BidCategoryCount... rows) {
     given(mapper.countByCategory(any())).willReturn(List.of(rows));
-    return service.read();
+    return service.read(BidCategoryFilterRequest.empty());
   }
 
   private static List<String> largeNames(BidCategoryResponse r) {
@@ -188,7 +189,7 @@ class BidCategoryServiceTest {
     service = new BidCategoryService(utc, mapper, collectLogMapper);
     given(mapper.countByCategory(any())).willReturn(List.of());
 
-    service.read();
+    service.read(BidCategoryFilterRequest.empty());
 
     verify(mapper).countByCategory(LocalDateTime.of(2026, 12, 3, 10, 0));
   }

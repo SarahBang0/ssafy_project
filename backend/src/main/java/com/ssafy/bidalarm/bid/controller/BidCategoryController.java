@@ -1,5 +1,6 @@
 package com.ssafy.bidalarm.bid.controller;
 
+import com.ssafy.bidalarm.bid.dto.BidCategoryFilterRequest;
 import com.ssafy.bidalarm.bid.dto.BidCategoryResponse;
 import com.ssafy.bidalarm.bid.service.BidCategoryService;
 import com.ssafy.bidalarm.global.response.ApiResponse;
@@ -51,6 +52,6 @@ public class BidCategoryController {
       })
   @GetMapping("/categories")
   public ApiResponse<BidCategoryResponse> getCategories() {
-    return ApiResponse.ok(bidCategoryService.read());
+    return ApiResponse.ok(bidCategoryService.read(BidCategoryFilterRequest.empty()));
   }
 }
