@@ -5,6 +5,7 @@ import UiCardRail from '@/components/ui/UiCardRail.vue'
 
 // FR-BID-01.20 A6 가로 카드 줄. jsdom에는 레이아웃이 없어 크기를 가짜로 끼운다:
 // 카드 300 + 간격 50 = 한 장 350, 한 번에 3장(보이는 폭 1000), 전체 6장 → 맨 끝은 3장 넘긴 1050.
+// 화면 좌표(FR-BID-01.29 마우스 자리)는 줄이 x 0~1000 · y 0~300, 카드 i가 x i×350 − scrollLeft부터 300 · y 0~200이다.
 const STEP = 350
 const AUTO_MS = 5000
 
@@ -39,6 +40,29 @@ function mountRail() {
 }
 
 const lefts = (track) => track.scrollTo.mock.calls.map(([arg]) => arg.left)
+
+function rect(left, top, width, height) {
+  return { left, top, width, height, right: left + width, bottom: top + height, x: left, y: top }
+}
+// 줄 상자와 카드(줄의 자식) 화면 자리를 가짜로 준다. 그 밖의 요소는 0
+function stubRects() {
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
+    if (this.classList.contains('ui-card-rail__track')) return rect(0, 0, 1000, 300)
+    const track = this.parentElement
+    if (track?.classList.contains('ui-card-rail__track')) {
+      const i = Array.from(track.children).indexOf(this)
+      return rect(i * STEP - track.scrollLeft, 0, 300, 200)
+    }
+    return rect(0, 0, 0, 0)
+  })
+}
+// 마우스를 (x, y)로 옮긴다. 브라우저처럼 줄 상자에 들어오는 mouseenter · pointerenter도 함께 보낸다
+async function pointAt(x, y) {
+  const root = wrapper.find('.ui-card-rail')
+  await root.trigger('mouseenter')
+  await root.trigger('pointerenter')
+  await root.trigger('pointermove', { clientX: x, clientY: y, pointerType: 'mouse' })
+}
 const pauseButton = () => wrapper.find('.ui-card-rail__pause')
 
 afterEach(() => {
@@ -66,16 +90,18 @@ describe('UiCardRail (FR-BID-01.20 A6)', () => {
     expect(lefts(track).at(-1)).toBe(0)
   })
 
-  it('마우스를 올리면 멈추고, 뗀 뒤 5초가 지나야 다시 넘어간다', async () => {
+  // FR-BID-01.29 1번: 줄 전체가 아니라 카드 위에서만 멈춘다 (01.20의 「마우스를 올리면 멈춤」을 바꿈)
+  it('카드 위에 마우스를 올리면 멈추고, 카드에서 벗어난 뒤 5초가 지나야 다시 넘어간다', async () => {
     vi.useFakeTimers()
+    stubRects()
     const { track } = mountRail()
-    const root = wrapper.find('.ui-card-rail')
 
-    await root.trigger('mouseenter')
+    await pointAt(500, 100)
     await vi.advanceTimersByTimeAsync(AUTO_MS * 4)
     expect(track.scrollTo).not.toHaveBeenCalled()
 
-    await root.trigger('mouseleave')
+    // 줄 안의 카드 사이 빈칸으로 (줄 밖으로 나가지 않아도 벗어난 것이다)
+    await pointAt(675, 100)
     await vi.advanceTimersByTimeAsync(AUTO_MS - 1)
     expect(track.scrollTo).not.toHaveBeenCalled()
     await vi.advanceTimersByTimeAsync(1)
@@ -217,7 +243,8 @@ describe('UiCardRail loop (FR-BID-01.27)', () => {
     expect(calls(track).map((c) => c.left)).toEqual(
       [1, 2, 3, 4, 5, 6].map((n) => ORIGIN + n * STEP),
     )
-    expect(calls(track).every((c) => c.behavior === 'smooth')).toBe(true)
+    // FR-BID-01.29 4번: 브라우저 smooth가 아니라 바로 옮기고 카드를 움직여 보인다
+    expect(calls(track).every((c) => c.behavior === 'instant')).toBe(true)
 
     await wrapper.find('.ui-card-rail__track').trigger('scroll')
     await vi.advanceTimersByTimeAsync(SETTLE_MS)
@@ -238,7 +265,7 @@ describe('UiCardRail loop (FR-BID-01.27)', () => {
     await vi.advanceTimersByTimeAsync(AUTO_MS)
     expect(calls(track)).toEqual([
       { left: ORIGIN, behavior: 'instant' },
-      { left: ORIGIN + STEP, behavior: 'smooth' },
+      { left: ORIGIN + STEP, behavior: 'instant' },
     ])
   })
 
@@ -265,5 +292,178 @@ describe('UiCardRail loop (FR-BID-01.27)', () => {
 
     expect(clones()).toHaveLength(0)
     expect(wrapper.find('.ui-card-rail').classes()).not.toContain('ui-card-rail--loop')
+  })
+})
+
+// FR-BID-01.29 마감 임박 카드 줄: 카드 위에서만 멈춤 · 키보드 초점만 · 한 장 450ms ease-out
+describe('UiCardRail 멈춤 · 넘김 움직임 (FR-BID-01.29)', () => {
+  const ORIGIN = STEP * 2
+
+  // 01.27 loop 모양(앞 덧붙인 2장 · 진짜 6장 · 뒤 덧붙인 5장), 처음 scrollLeft는 ORIGIN(진짜 첫 카드가 x 0)
+  async function mountLoopRail() {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query) => ({
+        matches: /min-width/.test(query),
+        addEventListener() {},
+        removeEventListener() {},
+      })),
+    )
+    vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(function () {
+      return this.parentElement ? Array.from(this.parentElement.children).indexOf(this) * STEP : 0
+    })
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(300)
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(1000)
+    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function () {
+      return this.children.length * STEP - 50
+    })
+    Element.prototype.scrollTo = vi.fn(function ({ left }) {
+      this.scrollLeft = left
+    })
+    stubRects()
+    wrapper = mount(UiCardRail, {
+      props: { label: '테스트 카드 줄', count: 6, loop: true },
+      slots: {
+        default: Array.from({ length: 6 }, (_, i) => `<div class="card">카드 ${i + 1}</div>`).join(
+          '',
+        ),
+        clone: ({ index }) => `복제 ${index + 1}`,
+      },
+      attachTo: document.body,
+    })
+    await flushPromises()
+    const track = wrapper.find('.ui-card-rail__track').element
+    track.scrollTo.mockClear()
+    return track
+  }
+
+  afterEach(() => {
+    delete Element.prototype.scrollTo
+  })
+
+  it.each([
+    // 진짜 카드 1 · 2 사이 (x 300~350)
+    ['카드 사이 빈칸', 325, 100],
+    // 카드 아래 · 진행 막대 쪽 (줄 안, 카드 밖)
+    ['카드 아래 여백 · 진행 막대', 500, 260],
+    // 왼쪽 양옆: 앞에 덧붙인 꾸밈 카드(마지막 공고, x −350~−50)
+    ['왼쪽 양옆 덧붙인 카드', -200, 100],
+    // 오른쪽 양옆: 본문 폭(0~1000) 밖에 걸친 진짜 카드 4 (x 1050~1350)
+    ['오른쪽 양옆에 걸친 카드', 1100, 100],
+  ])('마우스가 %s 위에 있으면 멈추지 않고 5초마다 넘어간다', async (_, x, y) => {
+    vi.useFakeTimers()
+    const track = await mountLoopRail()
+
+    await pointAt(x, y)
+    await vi.advanceTimersByTimeAsync(AUTO_MS)
+    expect(track.scrollTo).toHaveBeenCalledTimes(1)
+  })
+
+  it('카드 밖에서 마우스를 계속 움직여도 5초를 다시 세지 않는다 (보고만 있어도 넘어간다)', async () => {
+    vi.useFakeTimers()
+    const track = await mountLoopRail()
+
+    // 카드 사이 빈칸 · 카드 아래 여백을 1초마다 오간다
+    for (let t = 0; t < 5; t++) {
+      await pointAt(t % 2 ? 325 : 500, t % 2 ? 100 : 260)
+      await vi.advanceTimersByTimeAsync(1000)
+    }
+    expect(track.scrollTo).toHaveBeenCalledTimes(1)
+  })
+
+  it('마우스로 누른 뒤 남은 초점(:focus-visible 아님)에는 멈추지 않고, 키보드 초점이면 멈춘다', async () => {
+    vi.useFakeTimers()
+    const track = await mountLoopRail()
+    const card = track.children[3]
+    card.setAttribute('tabindex', '0')
+
+    // 브라우저가 정하는 :focus-visible을 흉내 낸다: 마우스로 누른 초점은 아니고, Tab으로 들어온 초점은 맞다
+    let keyboard = false
+    vi.spyOn(card, 'matches').mockImplementation((selector) =>
+      selector === ':focus-visible' ? keyboard : false,
+    )
+    card.focus()
+    await vi.advanceTimersByTimeAsync(AUTO_MS)
+    expect(track.scrollTo).toHaveBeenCalledTimes(1)
+
+    card.blur()
+    keyboard = true
+    card.focus()
+    track.scrollTo.mockClear()
+    await vi.advanceTimersByTimeAsync(AUTO_MS * 3)
+    expect(track.scrollTo).not.toHaveBeenCalled()
+  })
+
+  it('마우스로 누른 초점이 남은 채 ←/→를 누르면 그때부터 키보드 초점으로 보고 멈춘다', async () => {
+    vi.useFakeTimers()
+    const track = await mountLoopRail()
+    vi.spyOn(track, 'matches').mockImplementation((selector) => selector !== ':focus-visible')
+    track.focus()
+
+    await wrapper.find('.ui-card-rail__track').trigger('keydown', { key: 'ArrowRight' })
+    track.scrollTo.mockClear()
+    await vi.advanceTimersByTimeAsync(AUTO_MS * 3)
+    expect(track.scrollTo).not.toHaveBeenCalled()
+  })
+
+  it('한 장 넘김은 바로 옮긴 뒤 카드를 옮기기 전 자리에서 450ms ease-out으로 움직이고, 끝나면 움직임 값을 지운다', async () => {
+    vi.useFakeTimers()
+    const track = await mountLoopRail()
+    const set = vi.spyOn(track.style, 'setProperty')
+
+    await vi.advanceTimersByTimeAsync(AUTO_MS)
+    expect(track.scrollTo).toHaveBeenCalledWith({ left: ORIGIN + STEP, behavior: 'instant' })
+    // 시작: 옮긴 거리만큼 되돌린 자리(움직임 없이) → 0으로 450ms ease-out. 그동안 스냅은 끈다
+    expect(set.mock.calls).toEqual([
+      ['scroll-snap-type', 'none'],
+      ['--rail-move', 'none'],
+      ['--rail-shift', `${STEP}px`],
+      ['--rail-move', 'translate 450ms ease-out'],
+      ['--rail-shift', '0px'],
+    ])
+
+    await vi.advanceTimersByTimeAsync(449)
+    expect(track.style.getPropertyValue('--rail-move')).toBe('translate 450ms ease-out')
+    await vi.advanceTimersByTimeAsync(1)
+    expect(track.style.getPropertyValue('--rail-move')).toBe('')
+    expect(track.style.getPropertyValue('--rail-shift')).toBe('')
+    expect(track.style.getPropertyValue('scroll-snap-type')).toBe('')
+  })
+
+  it('넘어가는 동안 줄을 누르면 움직임을 끝 자리로 바로 마친다', async () => {
+    vi.useFakeTimers()
+    const track = await mountLoopRail()
+
+    await vi.advanceTimersByTimeAsync(AUTO_MS + 100)
+    expect(track.style.getPropertyValue('--rail-move')).toBe('translate 450ms ease-out')
+    await wrapper.find('.ui-card-rail').trigger('pointerdown')
+    expect(track.style.getPropertyValue('--rail-move')).toBe('')
+    expect(track.style.getPropertyValue('--rail-shift')).toBe('')
+    expect(track.scrollLeft).toBe(ORIGIN + STEP)
+  })
+
+  it('끝에서 처음으로 돌아갈 때(1200 미만)도 거리와 관계없이 같은 450ms이고, 동작 줄이기면 움직임 없이 바로 옮긴다', async () => {
+    vi.useFakeTimers()
+    const { track } = mountRail()
+    track.scrollLeft = 1050
+    const set = vi.spyOn(track.style, 'setProperty')
+
+    await vi.advanceTimersByTimeAsync(AUTO_MS)
+    expect(lefts(track)).toEqual([0])
+    expect(set.mock.calls.slice(2, 4)).toEqual([
+      ['--rail-shift', '-1050px'],
+      ['--rail-move', 'translate 450ms ease-out'],
+    ])
+    wrapper.unmount()
+
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: true, addEventListener() {}, removeEventListener() {} })),
+    )
+    const reduced = mountRail()
+    const reducedSet = vi.spyOn(reduced.track.style, 'setProperty')
+    await reduced.trackWrapper.trigger('keydown', { key: 'ArrowRight' })
+    expect(lefts(reduced.track)).toEqual([STEP])
+    expect(reducedSet).not.toHaveBeenCalled()
   })
 })
