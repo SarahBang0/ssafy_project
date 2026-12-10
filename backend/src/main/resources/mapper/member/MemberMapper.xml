@@ -102,4 +102,20 @@
     INSERT INTO member (company_id, email, password_hash, name, role, status)
     VALUES (#{companyId}, #{email}, #{passwordHash,jdbcType=VARCHAR}, #{name}, 'OWNER', 'ACTIVE')
   </insert>
+
+  <select id="findCompanyIdByInviteCode" resultType="java.lang.Long">
+    SELECT c.id FROM company c
+    WHERE c.invite_code = #{code}
+      AND EXISTS (SELECT 1 FROM member m
+                  WHERE m.company_id = c.id AND m.role = 'OWNER' AND m.status = 'ACTIVE')
+  </select>
+
+  <select id="findCompanyName" resultType="java.lang.String">
+    SELECT name FROM company WHERE id = #{companyId}
+  </select>
+
+  <insert id="insertMemberWithRole" useGeneratedKeys="true" keyProperty="generated.id" keyColumn="id">
+    INSERT INTO member (company_id, email, password_hash, name, role, member_type, status)
+    VALUES (#{companyId}, #{email}, #{passwordHash,jdbcType=VARCHAR}, #{name}, #{role}, #{memberType}, 'ACTIVE')
+  </insert>
 </mapper>

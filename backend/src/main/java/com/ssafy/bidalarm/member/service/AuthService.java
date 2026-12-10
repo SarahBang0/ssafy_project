@@ -11,8 +11,9 @@ import com.ssafy.bidalarm.member.dto.LoginRequest;
 import com.ssafy.bidalarm.member.dto.LoginResponse;
 import com.ssafy.bidalarm.member.dto.MemberInfo;
 import com.ssafy.bidalarm.member.dto.MemberRow;
-import com.ssafy.bidalarm.member.dto.SignupInput;
+import com.ssafy.bidalarm.member.dto.SignupKind;
 import com.ssafy.bidalarm.member.dto.SignupRequest;
+import com.ssafy.bidalarm.member.dto.SignupRoute;
 import com.ssafy.bidalarm.member.mapper.MemberMapper;
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -86,35 +87,51 @@ public class AuthService {
   }
 
   private MemberInfo saveMember(SignupRequest request) {
-    SignupInput input =
-        inputValidator.validateSignup(
-            request.email(), request.password(), request.name(), request.companyName());
-    if (memberMapper.existsByEmail(input.email())) {
+    SignupRoute route =
+        inputValidator.validateSignupRoute(
+            request.email(),
+            request.password(),
+            request.name(),
+            request.memberType(),
+            request.companyName(),
+            request.inviteCode());
+    if (memberMapper.existsByEmail(route.email())) {
       throw new BusinessException(ErrorCode.EMAIL_ALREADY_EXISTS);
     }
 
-    GeneratedId companyId = new GeneratedId();
-    memberMapper.insertCompany(input.companyName(), companyId);
+    long companyId;
+    String companyName = route.companyName();
+    String role = "OWNER";
+    String memberType = route.kind() == SignupKind.PERSONAL ? "PERSONAL" : "COMPANY";
+    if (route.kind() == SignupKind.COMPANY_JOIN) {
+      Long found = memberMapper.findCompanyIdByInviteCode(route.inviteCode());
+      if (found == null) {
+        throw new BusinessException(ErrorCode.INVITE_CODE_INVALID);
+      }
+      companyId = found;
+      companyName = memberMapper.findCompanyName(companyId);
+      role = "MEMBER";
+    } else {
+      GeneratedId generatedCompany = new GeneratedId();
+      memberMapper.insertCompany(companyName, generatedCompany);
+      companyId = generatedCompany.getId();
+    }
     GeneratedId memberId = new GeneratedId();
     try {
-      memberMapper.insertMember(
-          companyId.getId(),
-          input.email(),
-          passwordEncoder.encode(input.password()),
-          input.name(),
+      memberMapper.insertMemberWithRole(
+          companyId,
+          route.email(),
+          passwordEncoder.encode(route.password()),
+          route.name(),
+          role,
+          memberType,
           memberId);
     } catch (DuplicateKeyException e) {
       // 동시 가입으로 UK가 먼저 막은 경우. RuntimeException이라 트랜잭션이 롤백된다.
       throw new BusinessException(ErrorCode.EMAIL_ALREADY_EXISTS);
     }
     return new MemberInfo(
-        memberId.getId(),
-        input.name(),
-        input.email(),
-        "OWNER",
-        companyId.getId(),
-        input.companyName(),
-        false);
+        memberId.getId(), route.name(), route.email(), role, companyId, companyName, false);
   }
 
   LoginResult issueLogin(MemberInfo member) {
