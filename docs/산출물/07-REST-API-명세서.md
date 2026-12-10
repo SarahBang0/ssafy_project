@@ -1161,9 +1161,9 @@ Access 필요. 내가 팔로우한 기관만 팔로우한 최신순(같은 시�
 Access 필요. 내 알림만 최신순(같은 시각이면 id 큰 것 먼저)으로 돌려준다. 응답 `data: { items, page, size, totalCount }`.
 
 - 요청: `page` 기본 1(1 이상), `size` 기본 20(1~100). 숫자가 아니거나 범위를 벗어나면 400 `INVALID_INPUT`. 쪽이 범위를 넘으면 200과 빈 `items`.
-- `group`(02.7): `BID`(공고 알림 5종)·`COMMUNITY`(`COMMENT_NEW`). 없으면 전체. 그 밖의 값(소문자·빈 값·여러 번·쉼표·공백 포함)은 400 `INVALID_INPUT`. `totalCount`는 거른 결과의 건수.
+- `group`(02.7): `BID`(공고 알림 6종)·`COMMUNITY`(`COMMENT_NEW`). 없으면 전체. 그 밖의 값(소문자·빈 값·여러 번·쉼표·공백 포함)은 400 `INVALID_INPUT`. `totalCount`는 거른 결과의 건수.
 - 한 줄: `{ id, type, linkId, title, read, createdAt }`. `read`는 읽었으면 `true`. `createdAt`은 ISO 8601 `+09:00`. `targetKey`는 내리지 않는다.
-- `type`: `PRE_SPEC_BID_OPENED`·`WATCH_DEADLINE`·`WATCH_CHANGED`·`WATCH_CANCELED`·`COMMENT_NEW`·`MATCH_NEW`.
+- `type`: `PRE_SPEC_BID_OPENED`·`WATCH_DEADLINE`·`WATCH_CHANGED`·`WATCH_CANCELED`·`COMMENT_NEW`·`MATCH_NEW`·`AGENCY_NEW`(관심 기관 새 공고, BID 묶음).
 - `linkId`: 공고 알림 종류는 공고번호(bidNo), `COMMENT_NEW`는 글 id.
 - `title`: 조회 때 붙인다. `COMMENT_NEW`는 글 제목, 나머지는 그 공고번호의 최신 차수 공고명. 대상이 없으면 `null`.
 - 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, `page`·`size` 400 `INVALID_INPUT`.
@@ -1217,9 +1217,9 @@ Access 필요. 내 안 읽은 알림을 모두 읽음으로 바꾼다. 요청 �
 
 ### 알림 설정 보기 `GET /api/notifications/settings` (NOTI-04.3)
 
-Access 필요. 내가 받는 알림 종류 6개와 켜짐 여부. 요청 본문은 없다. 응답 200 `data: { items: [{ type, enabled }] }`.
+Access 필요. 내가 받는 알림 종류 7개와 켜짐 여부. 요청 본문은 없다. 응답 200 `data: { items: [{ type, enabled }] }`.
 
-- `items`는 항상 6개이고 순서가 고정이다: `PRE_SPEC_BID_OPENED`, `WATCH_DEADLINE`, `WATCH_CHANGED`, `WATCH_CANCELED`, `COMMENT_NEW`, `MATCH_NEW`.
+- `items`는 항상 7개이고 순서가 고정이다: `PRE_SPEC_BID_OPENED`, `WATCH_DEADLINE`, `WATCH_CHANGED`, `WATCH_CANCELED`, `COMMENT_NEW`, `MATCH_NEW`, `AGENCY_NEW`(관심 기관 새 공고, BID 묶음).
 - 끈 종류만 `enabled: false`, 나머지는 `true`다. 끈 것이 없으면 모두 `true`다. 다른 회원이 끈 것은 영향이 없다.
 - 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`.
 
@@ -1231,7 +1231,8 @@ Access 필요. 내가 받는 알림 종류 6개와 켜짐 여부. 요청 본문�
    {"type": "WATCH_CHANGED", "enabled": true},
    {"type": "WATCH_CANCELED", "enabled": true},
    {"type": "COMMENT_NEW", "enabled": true},
-   {"type": "MATCH_NEW", "enabled": false}]},
+   {"type": "MATCH_NEW", "enabled": false},
+   {"type": "AGENCY_NEW", "enabled": true}]},
  "error": null}
 ```
 
@@ -1239,7 +1240,7 @@ Access 필요. 내가 받는 알림 종류 6개와 켜짐 여부. 요청 본문�
 
 Access 필요. 알림 종류 하나를 켜거나 끈다. 요청 `{ "enabled": false }`. `enabled`는 JSON `true`·`false`만 받는다(문자열 `"false"`·숫자·`null`·빈 값은 400). 응답 200 `data: { "type", "enabled" }`.
 
-- `{type}`은 6개 이름과 정확히 같아야 한다(대소문자·공백 구분). 아니면 400.
+- `{type}`은 7개 이름과 정확히 같아야 한다(대소문자·공백 구분). 아니면 400.
 - 끄면 끈 행을 저장하고(이미 꺼져 있어도 200, 행은 1개), 켜면 끈 행을 지운다(끈 적 없어도 200).
 - 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 주소 종류·본문이 틀림 400 `INVALID_INPUT`(본문 없음·깨진 JSON 포함, 둘 다 틀려도 400 하나).
 - 확인 순서: 401 → 주소 400 → 본문 400.
