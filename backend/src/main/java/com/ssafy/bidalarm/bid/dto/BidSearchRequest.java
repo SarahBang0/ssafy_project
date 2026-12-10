@@ -16,6 +16,8 @@ import org.springframework.format.annotation.DateTimeFormat;
 public record BidSearchRequest(
     @Schema(description = "공고명 검색어. 공백으로 나눈 낱말을 모두 포함 (AND, 대소문자 무시). 정리 후 100자 이하") String keyword,
     @Schema(description = "수요기관명 일부 (공고기관은 보지 않음, 대소문자 무시). 정리 후 100자 이하") String agency,
+    @Schema(description = "수요기관 코드. 정확히 일치 (대소문자·뒤 공백까지 글자 그대로, 기관 상세와 같음). 정리 후 20자 이하")
+        String agencyCode,
     @Schema(
             description =
                 "표시 금액 하한(원, 이상). 표시 금액 = 추정가격이 1 초과면 추정가격, 아니면 배정예산이 1 초과면 배정예산. 금액이 없는 공고는 금액 조건이 있으면 빠짐")

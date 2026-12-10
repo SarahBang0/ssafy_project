@@ -1,6 +1,7 @@
 package com.ssafy.bidalarm.bid.dto;
 
 import com.ssafy.bidalarm.bid.service.BlankText;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.PositiveOrZero;
 import java.time.LocalDate;
@@ -10,6 +11,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 public record BidCategoryFilterRequest(
     String keyword,
     String agency,
+    @Schema(description = "수요기관 코드. 정확히 일치 (대소문자·뒤 공백까지 글자 그대로). 정리 후 20자 이하") String agencyCode,
     @PositiveOrZero Long minPrice,
     @PositiveOrZero Long maxPrice,
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate closeFrom,
@@ -41,6 +43,6 @@ public record BidCategoryFilterRequest(
 
   /** 조건 없음. */
   public static BidCategoryFilterRequest empty() {
-    return new BidCategoryFilterRequest(null, null, null, null, null, null, null, null);
+    return new BidCategoryFilterRequest(null, null, null, null, null, null, null, null, null);
   }
 }
