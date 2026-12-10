@@ -337,7 +337,11 @@ describe('RecommendedBidsTab (FR-MATCH-01.14)', () => {
       await answer(
         0,
         body({
-          items: [bid(2, { score: 2 }), bid(1, { score: 0 }), bid(3, { score: 1 })],
+          items: [
+            bid(2, { score: 2, matchedKeywords: ['AI', '클라우드'] }),
+            bid(1, { score: 0, matchedKeywords: [] }),
+            bid(3, { score: 1, matchedKeywords: ['AI'] }),
+          ],
         }),
       )
 
@@ -347,6 +351,27 @@ describe('RecommendedBidsTab (FR-MATCH-01.14)', () => {
         return score.exists() ? score.text().replace(/\s+/g, ' ') : undefined
       })
       expect(matchChips).toEqual(['2개 일치', undefined, '1개 일치'])
+    })
+
+    it('[FR-MATCH-02.5] bid.matchedKeywords · matchedCategory가 칩으로 보이고, 키가 없는 항목은 칩 · 숫자가 없다', async () => {
+      await mountAt('/recommended')
+      await answer(
+        0,
+        body({
+          items: [
+            bid(1, { matchedKeywords: ['AI'], matchedCategory: '소프트웨어개발' }),
+            bid(2, { score: 2 }),
+          ],
+        }),
+      )
+
+      const [first, second] = wrapper.findAll('.bid-row')
+      expect(first.find('.bid-row__score').text().replace(/\s+/g, '')).toBe('2개일치')
+      expect(
+        first.findAll('.matched-chips [role="listitem"]').map((c) => c.attributes('title')),
+      ).toEqual(['AI', '소프트웨어개발'])
+      expect(second.find('.matched-chips').exists()).toBe(false)
+      expect(second.find('.bid-row__score').exists()).toBe(false)
     })
   })
 

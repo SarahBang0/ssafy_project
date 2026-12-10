@@ -186,3 +186,34 @@ describe('PreSpecCard', () => {
     expect(heart(wrapper).exists()).toBe(true)
   })
 })
+
+// FR-MATCH-02.5: 윗줄 「n개 일치」(n = 맞은 키워드 칩 개수), 수요기관 줄 다음에 칩 묶음
+describe('PreSpecCard 맞은 키워드 칩 (FR-MATCH-02.5)', () => {
+  it('「n개 일치」는 윗줄 D-day 칩 옆에, 칩 묶음은 수요기관 줄 다음에 있다', () => {
+    const wrapper = mountCard({}, { matchedKeywords: ['AI', '클라우드'] })
+
+    const top = wrapper.find('[data-testid="dday-chip"]').element.parentElement
+    expect(top.textContent.replace(/\s+/g, '')).toContain('2개일치')
+    expect(wrapper.find('.pre-spec-card__score-num').text()).toBe('2')
+    const html = wrapper.html()
+    expect(html.indexOf('pre-spec-card__agency')).toBeLessThan(html.indexOf('matched-chips'))
+    expect(
+      wrapper.findAll('.matched-chips [role="listitem"]').map((c) => c.attributes('title')),
+    ).toEqual(['AI', '클라우드'])
+  })
+
+  it('수요기관이 없고 의견 마감도 없어도 「n개 일치」와 칩이 보이고, 키가 없으면 둘 다 없다', () => {
+    const wrapper = mountCard(
+      { demandAgencyName: null, opinionCloseAt: null },
+      { matchedKeywords: ['AI'] },
+    )
+
+    expect(wrapper.find('[data-testid="dday-chip"]').exists()).toBe(false)
+    expect(wrapper.find('.pre-spec-card__score').text().replace(/\s+/g, '')).toBe('1개일치')
+    expect(wrapper.findAll('.matched-chips [role="listitem"]')).toHaveLength(1)
+
+    const none = mountCard()
+    expect(none.find('.pre-spec-card__score').exists()).toBe(false)
+    expect(none.find('.matched-chips').exists()).toBe(false)
+  })
+})

@@ -275,6 +275,22 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
     expect(cardTitles()).toEqual(['사전규격 3', '사전규격 1', '사전규격 2'])
   })
 
+  it('[FR-MATCH-02.5] preSpec.matchedKeywords가 「n개 일치」와 칩으로 보이고, 키가 없는 카드는 없다', async () => {
+    await mountAt('/recommended/pre-specs')
+    await answer(
+      0,
+      body({ items: [preSpec(1, { matchedKeywords: ['AI', '클라우드'] }), preSpec(2)] }),
+    )
+
+    const [first, second] = wrapper.findAllComponents(PreSpecCard)
+    expect(first.find('.pre-spec-card__score').text().replace(/\s+/g, '')).toBe('2개일치')
+    expect(
+      first.findAll('.matched-chips [role="listitem"]').map((c) => c.attributes('title')),
+    ).toEqual(['AI', '클라우드'])
+    expect(second.find('.matched-chips').exists()).toBe(false)
+    expect(second.find('.pre-spec-card__score').exists()).toBe(false)
+  })
+
   describe('[7] 하트', () => {
     it('빈 하트 → watchPreSpec(번호), 바로 「찜 해제」이고 요청 중 aria-busy, 다시 눌러도 요청 하나', async () => {
       const request = hold(watchPreSpec)

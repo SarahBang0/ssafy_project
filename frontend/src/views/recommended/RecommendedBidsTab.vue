@@ -158,7 +158,8 @@ watch(items, () => {
         <BidRow
           :bid="bid"
           :now="now"
-          :score="bid.score"
+          :matched-keywords="bid.matchedKeywords"
+          :matched-category="bid.matchedCategory"
           :changed="changedBids.has(bid.bidNoticeNo)"
           :watched="watchToggle.isWatched(bid.bidNoticeNo, bid.watched)"
           :watch-busy="watchToggle.isPending(bid.bidNoticeNo)"
