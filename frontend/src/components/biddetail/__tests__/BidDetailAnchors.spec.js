@@ -63,3 +63,19 @@ describe('BidDetailAnchors 구역으로 가기 (BUG-1308)', () => {
     expect(section.style.scrollMarginTop).toBe('104px')
   })
 })
+
+// FR-BID-03.19 2번(배포 검수 40 · 51 · 52 · 53): 탭은 구역 제목과 같은 이름 네 개이고, 개수 숫자 · 「기관 정보」 링크가 없다
+describe('BidDetailAnchors 탭 이름 (FR-BID-03.19)', () => {
+  it('탭은 공고 정보 · 자격 검사 · 변경 내역 · 해당 공고 관련 게시물이고 링크는 없다', () => {
+    const router = createRouter({ history: createMemoryHistory(), routes: [] })
+    wrapper = mount(BidDetailAnchors, { global: { plugins: [router] } })
+
+    expect(wrapper.findAll('nav > *').map((el) => el.text())).toEqual([
+      '공고 정보',
+      '자격 검사',
+      '변경 내역',
+      '해당 공고 관련 게시물',
+    ])
+    expect(wrapper.find('nav a').exists()).toBe(false)
+  })
+})

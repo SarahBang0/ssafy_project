@@ -11,11 +11,15 @@ import { getAgency } from '@/api/agencies'
 // 대금 지급처럼 소수 한 자리, null이면 「-」다. 칸 순서는 시안대로 최근 1년 공고 · 진행 중 · 리뷰 · 리뷰 평균 · 대금 지급.
 //   두 값은 서버 REVIEW-01.10(#1199) · 03.4(#1200) 응답 그대로다 (12/10 로컬 서버로 확인).
 // 기관 코드가 없거나 부르는 중 · 실패(404 포함)면 카드를 그리지 않는다. 기관명은 기관 상세로 가는 링크다.
+// FR-BID-03.19 1번(배포 검수 42): 숫자 칸은 처음에 접혀 있고(기관명 줄만), 오른쪽 「펼치기」로 열고 「접기」로 닫는다.
+// 12/10 예진 결정 5: 제목 줄 오른쪽 화살표 ⌄(접힘)가 펼치면 ⌃로 160ms 돌고, 제목 줄 어디를 눌러도 펼치고 접는다
+// (기관명 링크는 그대로 기관 상세로 간다). 키보드는 「펼치기」 버튼의 Enter · Space, 상태는 그 버튼의 aria-expanded.
 const props = defineProps({
   agencyCode: { type: String, default: null },
 })
 
 const agency = ref(null)
+const open = ref(false)
 let latest = 0
 
 async function load(code) {
@@ -31,6 +35,12 @@ async function load(code) {
 }
 
 watch(() => props.agencyCode, load, { immediate: true })
+
+// 제목 줄 빈 곳을 눌러도 펼친다. 링크 · 버튼은 제 동작만 한다 (버튼은 스스로 바꾼다)
+function onHeadClick(event) {
+  if (event.target.closest('a, button')) return
+  open.value = !open.value
+}
 
 const stats = computed(() => {
   const data = agency.value
@@ -61,10 +71,30 @@ function count(value) {
     aria-label="수요기관 요약"
     data-testid="bid-agency-card"
   >
-    <router-link :to="`/agencies/${encodeURIComponent(agencyCode)}`" class="bid-agency__name">{{
-      agency.agencyName
-    }}</router-link>
-    <dl class="bid-agency__stats">
+    <div class="bid-agency__head" data-testid="bid-agency-head" @click="onHeadClick">
+      <router-link :to="`/agencies/${encodeURIComponent(agencyCode)}`" class="bid-agency__name">{{
+        agency.agencyName
+      }}</router-link>
+      <button
+        type="button"
+        class="bid-agency__toggle"
+        :aria-expanded="open ? 'true' : 'false'"
+        aria-controls="bid-agency-stats"
+        data-testid="bid-agency-toggle"
+        @click="open = !open"
+      >
+        {{ open ? '접기' : '기관 정보 펼치기' }}
+        <v-icon
+          icon="mdi-chevron-down"
+          size="20"
+          class="bid-agency__arrow"
+          :class="{ 'bid-agency__arrow--open': open }"
+          aria-hidden="true"
+          data-testid="bid-agency-arrow"
+        />
+      </button>
+    </div>
+    <dl v-show="open" id="bid-agency-stats" class="bid-agency__stats">
       <div
         v-for="stat in stats"
         :key="stat.key"
@@ -85,7 +115,48 @@ function count(value) {
   flex-wrap: wrap;
   align-items: center;
   gap: 16px 44px;
-  padding: 28px 24px;
+  padding: 18px 24px;
+}
+
+/* 제목 줄: 기관명 · 오른쪽 끝 펼치기. 줄 전체를 눌러 펼친다 (예진 결정 5) */
+.bid-agency__head {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 16px;
+  cursor: pointer;
+}
+
+/* 펼치기 · 접기: 카드 오른쪽 끝, 펼치면 숫자 칸이 기관명 아래 줄 전체를 쓴다 */
+.bid-agency__toggle {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  color: var(--accent-deep);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.bid-agency__toggle:hover,
+.bid-agency__toggle:focus-visible {
+  text-decoration: underline;
+}
+
+/* 화살표 ⌄ → 펼치면 ⌃ (160ms 회전) */
+.bid-agency__arrow {
+  transition: transform 160ms ease;
+}
+
+.bid-agency__arrow--open {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bid-agency__arrow {
+    transition: none;
+  }
 }
 
 .bid-agency__name {
@@ -104,6 +175,7 @@ function count(value) {
 .bid-agency__stats {
   display: flex;
   flex-wrap: wrap;
+  flex-basis: 100%;
   gap: 12px 44px;
   margin: 0;
 }
@@ -122,7 +194,7 @@ function count(value) {
 @media (max-width: 599.98px) {
   .bid-agency {
     gap: 12px;
-    padding: 18px 16px;
+    padding: 14px 16px;
   }
 
   .bid-agency__stats {

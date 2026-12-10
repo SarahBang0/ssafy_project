@@ -49,4 +49,12 @@
   <select id="existsNaverByMemberId" resultType="boolean">
     SELECT EXISTS (SELECT 1 FROM member_oauth WHERE member_id = #{memberId} AND provider = 'NAVER')
   </select>
+  <select id="existsByNaverId" resultType="boolean">
+    SELECT EXISTS (SELECT 1 FROM member_oauth WHERE provider = 'NAVER' AND provider_user_id = #{id})
+  </select>
+
+  <insert id="insertNaver">
+    INSERT INTO member_oauth (member_id, provider, provider_user_id)
+    VALUES (#{memberId}, 'NAVER', #{id})
+  </insert>
 </mapper>

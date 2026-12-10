@@ -26,6 +26,8 @@
   --accent-strong: #0e8a9c;
   /* AI 버튼 마우스 올림: --accent-strong보다 한 단계 진하게 (FR-BID-03.15) */
   --accent-deep: #0b6f7e;
+  /* 「✦ AI 분석」 마우스 올림: 바탕이 --accent-deep(흰 글자 5.9:1)이 되어 한 단계 더 진하게 (흰 글자 7.7:1, 12/10 예진 결정 8 · FR-BID-03.19) */
+  --accent-deeper: #095c68;
   --accent-soft: #e6f6f8;
   /* 연한 청록 바탕: 헤더 드롭다운 패널 (FR-BID-01.20 A10) · 요약 카드 마우스 올림 · AI 말풍선 (FR-BID-01.21) */
   --teal-50: #eef7f8;
@@ -142,6 +144,8 @@
   --fs-hero: 68px;
   --fs-display: 38px;
   --fs-section: 19px;
+  /* 공고 상세 섹션 제목 18 Bold (FR-BID-03.20, 배포 검수 47) */
+  --fs-detail-section: 18px;
   --fs-menu: 17px;
   --fs-tab: 17px;
   --fs-card-title: 17px;
@@ -430,6 +434,7 @@
     --fs-hero: 56px;
     --fs-display: 32px;
     --fs-section: 16px;
+    --fs-detail-section: 16px;
     --fs-menu: 16px;
     --fs-tab: 14px;
     --fs-card-title: 14px;

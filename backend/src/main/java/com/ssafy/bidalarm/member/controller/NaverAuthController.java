@@ -1,14 +1,20 @@
 package com.ssafy.bidalarm.member.controller;
 
 import com.ssafy.bidalarm.global.response.ApiResponse;
+import com.ssafy.bidalarm.member.dto.LoginResponse;
 import com.ssafy.bidalarm.member.dto.NaverLoginRequest;
 import com.ssafy.bidalarm.member.dto.NaverLoginResponse;
+import com.ssafy.bidalarm.member.dto.NaverSignupRequest;
+import com.ssafy.bidalarm.member.service.LoginResult;
 import com.ssafy.bidalarm.member.service.NaverLoginResult;
 import com.ssafy.bidalarm.member.service.NaverLoginService;
+import com.ssafy.bidalarm.member.service.NaverSignupService;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** 네이버 로그인 API. FR-USER-10.12 (Red 껍데기) */
@@ -17,10 +23,15 @@ import org.springframework.web.bind.annotation.RestController;
 public class NaverAuthController {
 
   private final NaverLoginService naverLoginService;
+  private final NaverSignupService naverSignupService;
   private final RefreshCookies refreshCookies;
 
-  public NaverAuthController(NaverLoginService naverLoginService, RefreshCookies refreshCookies) {
+  public NaverAuthController(
+      NaverLoginService naverLoginService,
+      NaverSignupService naverSignupService,
+      RefreshCookies refreshCookies) {
     this.naverLoginService = naverLoginService;
+    this.naverSignupService = naverSignupService;
     this.refreshCookies = refreshCookies;
   }
 
@@ -31,6 +42,15 @@ public class NaverAuthController {
     if (result.refreshToken() != null) {
       refreshCookies.add(response, result.refreshToken());
     }
+    return ApiResponse.ok(result.response());
+  }
+
+  @PostMapping("/signup")
+  @ResponseStatus(HttpStatus.CREATED)
+  public ApiResponse<LoginResponse> signup(
+      @RequestBody NaverSignupRequest request, HttpServletResponse response) {
+    LoginResult result = naverSignupService.signup(request);
+    refreshCookies.add(response, result.refreshToken());
     return ApiResponse.ok(result.response());
   }
 }
