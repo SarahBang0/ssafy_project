@@ -136,6 +136,24 @@ public class AiQuestionWorkerConfig {
     }
   }
 
+  /** 오래 걸린 질문 풀기 Job. FR-AI-01.20 (빈 껍데기) */
+  @Bean
+  public AiQuestionExpiryJob aiQuestionExpiryJob(AiQuestionExpiry expiry) {
+    return new AiQuestionExpiryJob(expiry);
+  }
+
+  /** 만료 스케줄 진입점. FR-AI-01.20 (빈 껍데기) */
+  public static class AiQuestionExpiryJob {
+    @SuppressWarnings("unused")
+    private final AiQuestionExpiry expiry;
+
+    AiQuestionExpiryJob(AiQuestionExpiry expiry) {
+      this.expiry = expiry;
+    }
+
+    public void expireStale() {}
+  }
+
   /** 정리 스케줄 진입점. */
   public static class AiQuestionCleanupJob {
     private final AiQuestionCleanup cleanup;
