@@ -14,6 +14,7 @@ export function headerRoutes(page = { render: () => null }) {
     { path: '/me/watches', component: page, ...auth },
     { path: '/me/account', component: page, ...auth },
     { path: '/me/notifications', component: page, ...auth },
+    { path: '/me/notifications/settings', component: page, ...auth },
     { path: '/me/follows', component: page, ...auth },
     { path: '/plans', component: page, ...auth },
     { path: '/company', component: page, ...auth },

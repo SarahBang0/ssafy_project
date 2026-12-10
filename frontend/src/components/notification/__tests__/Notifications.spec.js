@@ -34,6 +34,7 @@ async function mountWith(component, path = '/') {
     routes: [
       { path: '/', component: stub },
       { path: '/me/notifications', component: NotificationsView },
+      { path: '/me/notifications/settings', component: stub },
       { path: '/me/account', component: stub },
       { path: '/bids/:bidNo', component: stub },
       { path: '/posts/:postId', component: stub },
@@ -107,6 +108,17 @@ describe('FR-NOTI-02 알림', () => {
     await flushPromises()
     expect(patch).not.toHaveBeenCalled() // 이미 읽은 알림
     expect(router.currentRoute.value.path).toBe('/posts/7')
+  })
+
+  // FR-NOTI-04.7
+  it('톱니 링크(접근 이름 알림 설정)를 누르면 설정 화면으로 간다', async () => {
+    await mountWith(NotificationsView, '/me/notifications')
+    const gear = wrapper.find('a[aria-label="알림 설정"]')
+    expect(gear.exists()).toBe(true)
+    expect(gear.find('.mdi-cog-outline').attributes('aria-hidden')).toBe('true')
+    await gear.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/me/notifications/settings')
   })
 
   it('「모두 읽음」을 누르면 안 읽음 표시가 사라진다', async () => {

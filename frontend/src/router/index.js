@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 
 import { useAuthStore } from '@/stores/auth'
 import AgencyDetailView from '@/views/AgencyDetailView.vue'
+import NotificationSettingsView from '@/views/NotificationSettingsView.vue'
 import NotificationsView from '@/views/NotificationsView.vue'
 import PreSpecDetailView from '@/views/PreSpecDetailView.vue'
 import BidDetailView from '@/views/BidDetailView.vue'
@@ -176,6 +177,13 @@ const router = createRouter({
       path: '/me/notifications',
       name: 'notifications',
       component: NotificationsView,
+      meta: { requiresAuth: true, section: 'mypage' },
+    },
+    // 알림 설정 (FR-NOTI-04.5)
+    {
+      path: '/me/notifications/settings',
+      name: 'notification-settings',
+      component: NotificationSettingsView,
       meta: { requiresAuth: true, section: 'mypage' },
     },
     // 수집 이력 (관리자). 비로그인은 로그인으로, 관리자가 아니면 화면이 「볼 수 있는 권한이 없습니다」를 보인다 (FR-ADMIN-01.4)

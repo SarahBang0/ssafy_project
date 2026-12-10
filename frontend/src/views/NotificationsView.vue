@@ -97,7 +97,14 @@ async function readAll() {
     <div class="d-flex align-center ga-3 mb-2">
       <h1 class="noti__title">알림</h1>
       <UiChip v-if="store.unreadCount" tone="ink">안 읽음 {{ store.unreadCount }}</UiChip>
-      <UiButton class="noti-read-all ml-auto" small :disabled="!store.unreadCount" @click="readAll">
+      <router-link
+        to="/me/notifications/settings"
+        class="noti__gear ml-auto d-inline-flex align-center justify-center"
+        aria-label="알림 설정"
+      >
+        <v-icon icon="mdi-cog-outline" size="22" aria-hidden="true" />
+      </router-link>
+      <UiButton class="noti-read-all" small :disabled="!store.unreadCount" @click="readAll">
         모두 읽음
       </UiButton>
     </div>
@@ -130,5 +137,23 @@ async function readAll() {
   font-size: var(--fs-page-title);
   font-weight: 700;
   color: var(--ink);
+}
+
+/* FR-NOTI-04.7 알림 설정으로 가는 톱니 (아이콘만, 누르는 칸 40x40) */
+.noti__gear {
+  width: 40px;
+  height: 40px;
+  color: var(--sub);
+  text-decoration: none;
+  border-radius: var(--radius-md);
+}
+
+.noti__gear:hover {
+  color: var(--ink);
+}
+
+.noti__gear:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
 }
 </style>
