@@ -15,22 +15,14 @@
 // 다시 좁히면 3D를 끄고 poster로 (어느 폭에서 열었든 960px 이상이면 같은 3D).
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 
+import { hasWebGL } from '@/components/home/webgl'
+
 const VIDEO_SRC = '/hero/hero-loop.mp4'
 const POSTER_SRC = '/hero/hero-poster.jpg'
 
 function media(query) {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return null
   return window.matchMedia(query).matches
-}
-
-function hasWebGL() {
-  if (typeof window === 'undefined' || !window.WebGLRenderingContext) return false
-  try {
-    const canvas = document.createElement('canvas')
-    return Boolean(canvas.getContext('webgl2') || canvas.getContext('webgl'))
-  } catch {
-    return false
-  }
 }
 
 const WIDE_QUERY = '(min-width: 960px)'
