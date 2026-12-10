@@ -92,6 +92,8 @@
   /* FR-BID-01.33 7(배포 검수 27): 홈 목록 뒤 흰 판. 위아래 경계를 배경으로 녹일 때 쓰는 투명한 흰색 */
   --board-white: rgba(255, 255, 255, 0.92);
   --board-white-0: rgba(255, 255, 255, 0);
+  /* FR-BID-01.34 4번(배포 검수 25): 홈 소개 칸 ㄱ자 청록 윗선 아래의 연한 청록 그늘 */
+  --shadow-teal-line: 0 2px 6px rgba(14, 138, 156, 0.18);
   /* 헤더 드롭다운 움직임 (A9): 열릴 때 220ms · 닫힐 때 160ms */
   --ease-menu: cubic-bezier(0.2, 0.8, 0.2, 1);
   /* 앱 글꼴 Pretendard (D-96, settings.scss의 $body-font-family와 같다) */
