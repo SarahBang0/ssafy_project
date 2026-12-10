@@ -14,6 +14,9 @@ public interface MemberOauthMapper {
   /** 그 회원에 이어진 구글 계정이 있는지. */
   boolean existsGoogleByMemberId(@Param("memberId") long memberId);
 
+  /** 그 회원에 이어진 provider 하나(없으면 null). FR-USER-10.11 */
+  String findProviderByMemberId(@Param("memberId") long memberId);
+
   /** 그 구글 sub가 이미 이어져 있는지 (가입 전 미리 조회). FR-USER-10.3 */
   boolean existsByGoogleSub(@Param("sub") String sub);
 
