@@ -991,6 +991,7 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 | 지원 가능 판정 ✏️ | (정할 것) | | ✅ | BID-06 |
 | 알림 목록 | GET | `/api/notifications?page=&size=&group=` | ✅ | NOTI-02 |
 | 안 읽은 수 | GET | `/api/notifications/unread-count` | ✅ | NOTI-02 |
+| 알림 설정 보기 | GET | `/api/notifications/settings` | ✅ | NOTI-04 |
 | 읽음 처리 | PATCH | `/api/notifications/{id}/read`, `/api/notifications/read-all` | ✅ | NOTI-02 |
 | 질의응답 | POST | `/api/ai/chat` (body: message, target, history) | ✅ | AI-01 |
 | 핵심 카드 (Should) | GET | `/api/bids/{bidNo}/summary` | — | AI-02 |
@@ -1175,6 +1176,26 @@ Access 필요. 내 안 읽은 알림을 모두 읽음으로 바꾼다. 요청 �
 
 ```json
 {"success": true, "data": {"updatedCount": 3}, "error": null}
+```
+
+### 알림 설정 보기 `GET /api/notifications/settings` (NOTI-04.3)
+
+Access 필요. 내가 받는 알림 종류 6개와 켜짐 여부. 요청 본문은 없다. 응답 200 `data: { items: [{ type, enabled }] }`.
+
+- `items`는 항상 6개이고 순서가 고정이다: `PRE_SPEC_BID_OPENED`, `WATCH_DEADLINE`, `WATCH_CHANGED`, `WATCH_CANCELED`, `COMMENT_NEW`, `MATCH_NEW`.
+- 끈 종류만 `enabled: false`, 나머지는 `true`다. 끈 것이 없으면 모두 `true`다. 다른 회원이 끈 것은 영향이 없다.
+- 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`.
+
+```json
+{"success": true,
+ "data": {"items": [
+   {"type": "PRE_SPEC_BID_OPENED", "enabled": true},
+   {"type": "WATCH_DEADLINE", "enabled": true},
+   {"type": "WATCH_CHANGED", "enabled": true},
+   {"type": "WATCH_CANCELED", "enabled": true},
+   {"type": "COMMENT_NEW", "enabled": true},
+   {"type": "MATCH_NEW", "enabled": false}]},
+ "error": null}
 ```
 
 ### AI 질문 접수 `POST /api/ai/questions` (AI-01.7)

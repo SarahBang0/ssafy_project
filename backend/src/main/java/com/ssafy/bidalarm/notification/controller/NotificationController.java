@@ -3,10 +3,12 @@ package com.ssafy.bidalarm.notification.controller;
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.response.ApiResponse;
 import com.ssafy.bidalarm.notification.dto.NotificationListResponse;
+import com.ssafy.bidalarm.notification.dto.NotificationSettingsResponse;
 import com.ssafy.bidalarm.notification.dto.ReadAllResponse;
 import com.ssafy.bidalarm.notification.dto.UnreadCountResponse;
 import com.ssafy.bidalarm.notification.service.NotificationQueryService;
 import com.ssafy.bidalarm.notification.service.NotificationReadService;
+import com.ssafy.bidalarm.notification.service.NotificationSettingService;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -24,10 +26,15 @@ public class NotificationController {
 
   private final NotificationReadService readService;
 
+  private final NotificationSettingService settingService;
+
   public NotificationController(
-      NotificationQueryService queryService, NotificationReadService readService) {
+      NotificationQueryService queryService,
+      NotificationReadService readService,
+      NotificationSettingService settingService) {
     this.queryService = queryService;
     this.readService = readService;
+    this.settingService = settingService;
   }
 
   @GetMapping
@@ -42,6 +49,13 @@ public class NotificationController {
   @GetMapping("/unread-count")
   public ApiResponse<UnreadCountResponse> unreadCount(@AuthenticationPrincipal AuthMember member) {
     return ApiResponse.ok(queryService.unreadCount(member));
+  }
+
+  /** FR-NOTI-04.3 내 알림 설정 보기 */
+  @GetMapping("/settings")
+  public ApiResponse<NotificationSettingsResponse> settings(
+      @AuthenticationPrincipal AuthMember member) {
+    return ApiResponse.ok(settingService.settings(member));
   }
 
   @PatchMapping("/{id}/read")
