@@ -7,6 +7,7 @@
 // 완료 상태에는 탈퇴 응답의 날짜로 같은 문구를 보인다. 늦은 응답은 요청 번호로 거른다.
 // 탈퇴 요청 직전에 진행 중인 조회를 취소한다: 늦은 조회가 401이면 인터셉터가 완료 화면에서 로그인으로 보내기 때문이다 (정한 것 17번).
 // FR-USER-10.9: hasPassword가 false(구글로 가입해 비밀번호 없는 회원)면 비밀번호 칸 대신 이메일 칸을 보이고 { email }로 보낸다.
+// FR-USER-07.9: 409 OWNER_HAS_MEMBERS(구성원이 있는 대표)면 폼 오류에 이유와 다음에 할 일 한 줄을 보인다 (두 모드 같음).
 import { computed, nextTick, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -23,6 +24,9 @@ const EMAIL_HINT = '확인을 위해 가입한 이메일을 입력해 주십시�
 const FORM_INVALID = '입력한 내용을 다시 확인해 주십시오'
 const POSTS_NOTICE = '쓴 글과 댓글이 있다면 탈퇴한 뒤에도 남고, 지울 수 없습니다'
 const TRY_LATER = '잠시 후 다시 시도해 주십시오'
+const OWNER_HAS_MEMBERS = '구성원이 있는 대표는 탈퇴할 수 없습니다'
+// 구성원 내보내기 · 대표 넘기기는 없다 (D-99). 구성원이 먼저 탈퇴해야 한다
+const OWNER_HAS_MEMBERS_NEXT = '구성원이 모두 탈퇴한 뒤에 다시 시도해 주십시오'
 const REJOIN_AFTER_30_DAYS = '탈퇴하고 30일 뒤부터 같은 이메일로 다시 가입할 수 있습니다'
 
 const props = defineProps({
@@ -37,6 +41,8 @@ const open = ref(false)
 const password = ref('')
 const passwordError = ref('')
 const formError = ref('')
+// 폼 오류 아래 둘째 줄 (다음에 할 일). 없으면 빈 글자
+const formNext = ref('')
 const saving = ref(false)
 const done = ref(false)
 const field = ref(null)
@@ -64,6 +70,7 @@ function reset() {
   password.value = ''
   passwordError.value = ''
   formError.value = ''
+  formNext.value = ''
 }
 
 function focusField() {
@@ -115,6 +122,9 @@ function showFailure(error) {
     focusField()
   } else if (error?.status === 400 && error?.code === 'INVALID_INPUT') {
     formError.value = FORM_INVALID
+  } else if (error?.status === 409 && error?.code === 'OWNER_HAS_MEMBERS') {
+    formError.value = OWNER_HAS_MEMBERS
+    formNext.value = OWNER_HAS_MEMBERS_NEXT
   } else {
     formError.value = TRY_LATER
   }
@@ -123,6 +133,7 @@ function showFailure(error) {
 async function onSubmit() {
   if (saving.value) return
   formError.value = ''
+  formNext.value = ''
   // 이메일 모드도 같은 칸 값(password ref)을 쓴다. 이메일 · 비밀번호 칸은 한 창에 하나만 있다
   const emptyMessage = props.hasPassword ? PASSWORD_EMPTY : EMAIL_EMPTY
   passwordError.value = password.value === '' ? emptyMessage : ''
@@ -233,6 +244,7 @@ function goHome() {
 
             <p v-if="formError" role="alert" class="text-body-2 text-error mb-2">
               {{ formError }}
+              <span v-if="formNext" class="d-block">{{ formNext }}</span>
             </p>
 
             <div class="d-flex justify-end ga-2">
