@@ -1,6 +1,6 @@
 # FR-AI-01.20 오래 걸린 질문 풀기
 
-이슈 #1237 · PR (미정) (#1238 위에 쌓음) · 수용 기준 [AI.md 「FR-AI-01.20」](../../requirements/AI.md) · 커밋 Red 4c32fcbe / Green 8bb41912
+이슈 #1237 · PR #1242 (#1238 위에 쌓음) · 수용 기준 [AI.md 「FR-AI-01.20」](../../requirements/AI.md) · 커밋 Red 4c32fcbe / Green 8bb41912
 
 ## 빈틈 질문
 
