@@ -17,9 +17,11 @@ CREATE TABLE IF NOT EXISTS company (
     budget_min       BIGINT       NULL COMMENT '회사 조건: 예산 하한 (원)',
     budget_max       BIGINT       NULL COMMENT '회사 조건: 예산 상한 (원)',
     negotiation_only BOOLEAN      NOT NULL DEFAULT FALSE COMMENT '회사 조건: 협상계약만 보기',
+    invite_code      VARCHAR(8)   NULL COMMENT '초대 코드 (FR-USER-07.2)',
     created_at       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    PRIMARY KEY (id)
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_company_invite_code (invite_code)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
 CREATE TABLE IF NOT EXISTS member (
@@ -32,13 +34,15 @@ CREATE TABLE IF NOT EXISTS member (
     admin         BOOLEAN      NOT NULL DEFAULT FALSE COMMENT '관리자 여부. role과 별개 (FR-ADMIN-01.1, D-77)',
     status        VARCHAR(10)  NOT NULL DEFAULT 'ACTIVE' COMMENT 'ACTIVE / INACTIVE 탈퇴 (FR-USER-05)',
     withdrawn_on  DATE         NULL COMMENT '탈퇴한 날짜 KST (FR-USER-09.1, D-78)',
+    member_type   VARCHAR(10)  NOT NULL DEFAULT 'COMPANY' COMMENT 'PERSONAL 개인 / COMPANY 기업 (FR-USER-07.1, D-101)',
     created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     CONSTRAINT uk_member_email UNIQUE (email),
     CONSTRAINT fk_member_company FOREIGN KEY (company_id) REFERENCES company (id),
     CONSTRAINT ck_member_role CHECK (role IN ('OWNER', 'MEMBER')),
-    CONSTRAINT ck_member_status CHECK (status IN ('ACTIVE', 'INACTIVE'))
+    CONSTRAINT ck_member_status CHECK (status IN ('ACTIVE', 'INACTIVE')),
+    CONSTRAINT ck_member_member_type CHECK (member_type IN ('PERSONAL', 'COMPANY'))
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
 CREATE TABLE IF NOT EXISTS refresh_token (
