@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.ssafy.bidalarm.bid.dto.BidCategoryFilterRequest;
 import com.ssafy.bidalarm.bid.dto.BidCategoryGroup;
 import com.ssafy.bidalarm.bid.dto.BidCategoryItem;
 import com.ssafy.bidalarm.bid.dto.BidCategoryResponse;
@@ -43,7 +44,7 @@ class BidCategoryControllerTest {
 
   @Test
   void 인증_없이_호출하면_200이고_묶음과_기준_시각이_내려온다() throws Exception {
-    given(bidCategoryService.read())
+    given(bidCategoryService.read(BidCategoryFilterRequest.empty()))
         .willReturn(
             new BidCategoryResponse(
                 List.of(
@@ -63,7 +64,7 @@ class BidCategoryControllerTest {
 
   @Test
   void 대분류와_기준_시각이_null이어도_키는_남고_값은_null이다() throws Exception {
-    given(bidCategoryService.read())
+    given(bidCategoryService.read(BidCategoryFilterRequest.empty()))
         .willReturn(
             new BidCategoryResponse(
                 List.of(new BidCategoryGroup(null, 1, List.of(new BidCategoryItem("기타", 1)))),
@@ -80,16 +81,18 @@ class BidCategoryControllerTest {
 
   @Test
   void 모르는_쿼리_파라미터가_붙어도_200이고_서비스는_한_번_부른다() throws Exception {
-    given(bidCategoryService.read()).willReturn(new BidCategoryResponse(List.of(), null));
+    given(bidCategoryService.read(BidCategoryFilterRequest.empty()))
+        .willReturn(new BidCategoryResponse(List.of(), null));
 
     mockMvc.perform(get(URL).param("foo", "1").param("category", "x")).andExpect(status().isOk());
 
-    verify(bidCategoryService, times(1)).read();
+    verify(bidCategoryService, times(1)).read(BidCategoryFilterRequest.empty());
   }
 
   @Test
   void 서비스가_예기치_못한_예외를_던지면_500_INTERNAL_ERROR이다() throws Exception {
-    given(bidCategoryService.read()).willThrow(new RuntimeException("boom"));
+    given(bidCategoryService.read(BidCategoryFilterRequest.empty()))
+        .willThrow(new RuntimeException("boom"));
 
     mockMvc
         .perform(get(URL))
@@ -100,11 +103,12 @@ class BidCategoryControllerTest {
 
   @Test
   void 상세_컨트롤러와_같이_있어도_categories는_분류_서비스로_가고_상세_서비스는_안_부른다() throws Exception {
-    given(bidCategoryService.read()).willReturn(new BidCategoryResponse(List.of(), null));
+    given(bidCategoryService.read(BidCategoryFilterRequest.empty()))
+        .willReturn(new BidCategoryResponse(List.of(), null));
 
     mockMvc.perform(get(URL));
 
-    verify(bidCategoryService).read();
+    verify(bidCategoryService).read(BidCategoryFilterRequest.empty());
     verifyNoInteractions(bidDetailService);
   }
 }

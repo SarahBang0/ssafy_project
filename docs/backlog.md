@@ -340,3 +340,4 @@
 | 2026-12-10 | FR-USER-07 | 초대 코드 막 넣기 횟수 제한이 없다 (32^8이라 맞히기는 어렵지만 가입 API로 계속 시도 가능) | 개선 | |
 | 2026-12-10 | FR-USER-07.1 | 07 명세 `PATCH /api/members/me` 행이 「위와 같은 모양」이라고 적었지만 바로 위 `GET` 행은 이름 수정 응답에 `hasPassword`·`memberType`이 없다고 해 서로 어긋난다 (USER-10.5 때부터) | 문서 | |
 | 2026-12-10 | FR-FOLLOW-03.7 | 기관 새 공고 알림 SQL은 `bid.created_at` 인덱스가 없고 기관 코드를 `CAST(… AS BINARY(80))`로 비교해 코드 인덱스를 못 쓴다. 지금은 4시간분 공고·팔로우 수가 작아 괜찮지만, 커지면 `bid(created_at)` 인덱스나 `bid_notice.demand_agency_code`를 `utf8mb4_bin`으로 바꾸는 것을 검토 | 개선 | |
+| 2026-12-10 | BUG-1306 | 분류 건수 서비스가 조건이 없으면 `countByCategory`, 있으면 `countByFilter`로 가른다(기존 목 테스트 호환용, SQL은 하나). 갈래를 없애려면 `BidCategoryServiceTest` 목 설정을 바꿔야 한다. 검색(`BidSearchRequest`)·분류(`BidCategoryFilterRequest`) 요청의 금액·마감일 범위·길이 `@AssertTrue` 3개가 겹친다. 둘 다 동작은 같다 (BUG-1306 리뷰 제안, 지은: 지금은 안 함) | 개선 | |
