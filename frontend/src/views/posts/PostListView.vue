@@ -9,6 +9,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { getPosts } from '@/api/posts'
+import { LIST_PAGE_SIZE } from '@/utils/listPageSize'
 import CommunityTitle from '@/components/community/CommunityTitle.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
@@ -28,7 +29,7 @@ const router = useRouter()
 const loading = ref(true)
 const items = ref([])
 const page = ref(1)
-const size = ref(20)
+const size = ref(LIST_PAGE_SIZE)
 const totalCount = ref(0)
 const failed = ref(false)
 const now = ref(new Date()) // 상대 날짜 기준. 응답을 받을 때 한 번 잡는다
@@ -52,6 +53,7 @@ function load(target) {
   const params = Object.fromEntries(
     Object.entries(target).filter(([, value]) => value !== undefined),
   )
+  params.size = LIST_PAGE_SIZE // 한 쪽 8개 (FR-BID-02.25)
   getPosts(params).then(
     (body) => {
       if (requestId !== latestRequest) return

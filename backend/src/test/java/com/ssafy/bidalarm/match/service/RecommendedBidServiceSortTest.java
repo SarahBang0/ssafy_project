@@ -66,7 +66,7 @@ class RecommendedBidServiceSortTest {
   void 조건이_있으면_받은_sort를_page_size와_함께_Reader에_넘기고_결과를_그대로_조립한다(RecommendedBidSort sort) {
     given(companyConditionService.getConditions(1L)).willReturn(AI_CONDITIONS);
     given(recommendedBidReader.read(AI_CONDITIONS, sort, 2, 10))
-        .willReturn(new RecommendedBidResult(25, List.of(notice("A"), notice("B"))));
+        .willReturn(new RecommendedBidResult(25, 0, List.of(notice("A"), notice("B"))));
 
     RecommendedBidResponse res = service.recommend(MEMBER, sort, 2, 10);
 

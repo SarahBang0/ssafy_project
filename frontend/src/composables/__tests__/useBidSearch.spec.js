@@ -33,7 +33,8 @@ const response = (fields = {}) => ({
 const apiError = (code, status = 500) => new ApiError({ code, message: `${code} 메시지`, status })
 
 const CONDITION = { keyword: '시스템', page: 1, sort: 'latest' }
-const PARAMS = { keyword: '시스템', sort: 'latest', page: 1 }
+// FR-BID-02.25: 목록 한 쪽 8개로 고정해 요청에 size=8이 붙는다 (12/09 예진 지시 13-2)
+const PARAMS = { keyword: '시스템', sort: 'latest', page: 1, size: 8 }
 
 // 응답을 보내고 상태에 반영될 때까지 기다린다
 async function settle(index, how, value) {

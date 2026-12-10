@@ -44,14 +44,13 @@ async function mountSection(loggedIn = true, slots = {}) {
 }
 // FR-BID-06.12: 항목 칸에 이름 아래 근거(「나라장터」 · 「AI」)가 붙어 이름만 읽는다. AI 표시는 근거 줄로 옮겼다.
 // FR-MYPAGE-01.16 3번: 공고문 쪽수는 「근거」 칸(.qualification__pages)에만 있어 쪽수 기대값을 그 칸으로 옮겼다.
-const rowTexts = () =>
-  wrapper.findAll('tbody tr').map((row) => row.find('.qualification__name').text())
-const sources = () =>
-  wrapper.findAll('tbody tr').map((row) => row.find('.qualification__source').text())
-const pageCells = () =>
-  wrapper.findAll('tbody tr').map((row) => row.find('.qualification__pages').text())
-const statuses = () =>
-  wrapper.findAll('tbody tr').map((row) => row.find('.qualification__status').text())
+// FR-BID-06.14: AI 설명을 기다리는 동안 맨 아래 「읽는 중」 줄이 생겼다. 판정 줄만 보는 아래 도우미는 그 줄을 빼고,
+// 그 줄은 「FR-BID-06.14」 묶음에서 따로 본다
+const judgedRows = () => wrapper.findAll('tbody tr:not(.qualification__row--pending)')
+const rowTexts = () => judgedRows().map((row) => row.find('.qualification__name').text())
+const sources = () => judgedRows().map((row) => row.find('.qualification__source').text())
+const pageCells = () => judgedRows().map((row) => row.find('.qualification__pages').text())
+const statuses = () => judgedRows().map((row) => row.find('.qualification__status').text())
 const judged = (overrides) => ({ ...structuredClone(QUALIFICATION), ...overrides })
 const done = (overrides) => ({ ...structuredClone(EXPLAIN_DONE), ...overrides })
 
@@ -77,7 +76,10 @@ describe('FR-BID-06 우리 회사 자격 검사', () => {
     await mountSection()
 
     expect(rowTexts()).toEqual(['지역 제한', '면허'])
-    expect(wrapper.text()).toContain('AI가 공고문에서 다른 자격 항목을 찾는 중입니다')
+    // FR-BID-06.14 2번: 표 아래 한 줄 「AI가 공고문에서 다른 자격 항목을 찾는 중입니다」를 표 안 AI 줄로 바꿨다
+    expect(wrapper.find('[data-testid="qualification-ai-pending"]').text()).toContain(
+      'AI가 공고문을 읽는 중입니다',
+    )
     expect(api.requestQualificationExplain).toHaveBeenCalledTimes(1)
     expect(api.getQualificationQuestion).not.toHaveBeenCalled()
 
@@ -109,7 +111,8 @@ describe('FR-BID-06 우리 회사 자격 검사', () => {
     await vi.advanceTimersByTimeAsync(2000)
     await flushPromises()
 
-    expect(rowTexts()).toEqual(['지역 제한', '면허'])
+    // FR-BID-06.14 4번: AI가 실패하면 AI 줄 하나가 「확인 필요」로 남는다 (전에는 줄이 없었다)
+    expect(rowTexts()).toEqual(['지역 제한', '면허', 'AI 항목'])
     expect(wrapper.find('[role="alert"]').text()).toContain('AI 설명을 불러오지 못했습니다')
     expect(wrapper.find('[data-testid="qualification-ai-note"]').exists()).toBe(false)
 
@@ -161,7 +164,8 @@ describe('FR-BID-06 우리 회사 자격 검사', () => {
     )
     await mountSection()
 
-    expect(rowTexts()).toEqual(['지역 제한', '면허'])
+    // FR-BID-06.14 4번: 다른 AI 질문 진행 중도 AI 실패라 AI 줄 하나가 「확인 필요」로 남는다
+    expect(rowTexts()).toEqual(['지역 제한', '면허', 'AI 항목'])
     expect(wrapper.find('[role="alert"]').text()).toContain('다른 AI 질문에 답하는 중입니다')
     expect(api.getQualificationQuestion).not.toHaveBeenCalled()
 
@@ -271,7 +275,7 @@ describe('FR-BID-06 우리 회사 자격 검사', () => {
 
       expect(rowTexts()).toEqual(['면허', '지역 제한'])
       expect(statuses()).toEqual(['확인 필요', '충족'])
-      expect(wrapper.findAll('tbody tr').map((row) => row.classes().join(' '))).toEqual([
+      expect(judgedRows().map((row) => row.classes().join(' '))).toEqual([
         'qualification__row',
         'qualification__row qualification__row--met',
       ])
@@ -435,5 +439,174 @@ describe('FR-BID-03.16 자격 표 줄 배경 · 프로필 채우기 · 근거 �
     expect(wrapper.find('[data-testid="qualification-fill"]').exists()).toBe(false)
     expect(wrapper.find('.qualification__action').exists()).toBe(false)
     expect(wrapper.findAll('tbody tr.qualification__row--met')).toHaveLength(2)
+  })
+})
+
+describe('FR-BID-06.14 AI 줄 분석 중 · 종합 판정 「확인 중」', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.mocked(api.requestQualificationExplain).mockClear()
+    vi.mocked(api.getQualificationQuestion).mockClear()
+  })
+  afterEach(() => {
+    wrapper?.unmount()
+    vi.useRealTimers()
+  })
+
+  const pending = () => wrapper.find('[data-testid="qualification-ai-pending"]')
+  const overallText = () => wrapper.find('.qualification__overall').text()
+  const aiFailedRow = () =>
+    judgedRows().find((row) => row.find('.qualification__name').text() === 'AI 항목')
+  const settle = async () => {
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+  }
+  const busyError = () =>
+    Object.assign(new Error('진행 중'), { code: 'AI_QUESTION_IN_PROGRESS', status: 429 })
+
+  it('[1][2] 판정 줄은 바로 보이고, 맨 아래 AI 줄에 불러오는 모양과 「AI가 공고문을 읽는 중입니다」', async () => {
+    await mountSection()
+
+    expect(rowTexts()).toEqual(['지역 제한', '면허'])
+    const row = wrapper.findAll('tbody tr').at(-1)
+    expect(row.attributes('data-testid')).toBe('qualification-ai-pending')
+    expect(row.find('.qualification__name').text()).toBe('AI 항목')
+    expect(row.find('.qualification__source').text()).toBe('AI')
+    expect(row.find('[role="status"]').text()).toBe('AI가 공고문을 읽는 중입니다')
+    expect(row.find('.v-progress-circular').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain('AI가 공고문에서 다른 자격 항목을 찾는 중입니다')
+  })
+
+  it('[2] 읽는 중 칸은 항목 칸 뒤 나머지 칸(공고 조건 · 우리 회사 · 판정 · 프로필 채우기)을 합친다', async () => {
+    await mountSection()
+
+    expect(pending().find('.qualification__pending').attributes('colspan')).toBe('4')
+    expect(wrapper.findAll('thead th, thead td')).toHaveLength(5)
+  })
+
+  it('[3] 기다리는 동안 종합 판정은 「확인 중」이고, 개수는 판정 줄만 센다', async () => {
+    vi.mocked(api.getQualification).mockResolvedValueOnce(
+      judged({
+        status: 'MET',
+        region: { status: 'MET', limits: [], reasons: [] },
+        license: { status: 'MET', groups: [], reasons: [] },
+      }),
+    )
+    await mountSection()
+
+    expect(overallText()).toBe('확인 중')
+    expect(wrapper.text()).toContain('2개 항목 중 충족 2 · 확인 필요 0 · 미충족 0')
+  })
+
+  it('[3] AI 설명이 오면 읽는 중 줄이 사라지고 종합 판정은 서버 값이다', async () => {
+    await mountSection()
+    await settle()
+
+    expect(pending().exists()).toBe(false)
+    expect(overallText()).toBe('확인 필요')
+    expect(rowTexts()).toHaveLength(4)
+  })
+
+  it('[3] 공고서를 못 읽어 항목이 없어도(docNotice) 읽는 중 줄이 사라지고 종합 판정은 서버 값이다', async () => {
+    vi.mocked(api.getQualificationQuestion).mockResolvedValueOnce(
+      done({ items: [], citations: [], docNotice: '공고서를 읽지 못했습니다' }),
+    )
+    await mountSection()
+    await settle()
+
+    expect(pending().exists()).toBe(false)
+    expect(overallText()).toBe('확인 필요')
+    expect(rowTexts()).toEqual(['지역 제한', '면허'])
+  })
+
+  it.each([
+    [
+      '조회 결과 실패',
+      () =>
+        vi.mocked(api.getQualificationQuestion).mockResolvedValueOnce({
+          questionId: 9001,
+          status: 'FAILED',
+          errorCode: 'AI_SERVER_ERROR',
+        }),
+    ],
+    [
+      '요청 오류',
+      () => vi.mocked(api.requestQualificationExplain).mockRejectedValueOnce(new Error('x')),
+    ],
+    [
+      '다른 AI 질문 진행 중',
+      () => vi.mocked(api.requestQualificationExplain).mockRejectedValueOnce(busyError()),
+    ],
+  ])(
+    '[4] %s면 AI 줄은 「공고문을 읽지 못했습니다 · - · 확인 필요」이고 개수에 든다',
+    async (_, fail) => {
+      fail()
+      await mountSection()
+      await settle()
+
+      expect(pending().exists()).toBe(false)
+      const row = aiFailedRow()
+      expect(row.find('.qualification__source').text()).toBe('AI')
+      expect(row.find('.qualification__requirement').text()).toBe('공고문을 읽지 못했습니다')
+      expect(row.find('.qualification__company').text()).toBe('우리 회사: -')
+      expect(row.find('.qualification__status').text()).toBe('확인 필요')
+      expect(wrapper.text()).toContain('3개 항목 중 충족 0 · 확인 필요 3 · 미충족 0')
+      expect(overallText()).toBe('확인 필요')
+      expect(wrapper.find('[data-testid="qualification-ai-note"]').exists()).toBe(false)
+    },
+  )
+
+  it('[4] 실패한 AI 줄은 다른 「확인 필요」 줄과 함께 정렬된다 (미충족 → 확인 필요 → 충족)', async () => {
+    vi.mocked(api.getQualification).mockResolvedValueOnce(
+      judged({ region: { status: 'MET', limits: ['서울특별시'], reasons: [] } }),
+    )
+    vi.mocked(api.requestQualificationExplain).mockRejectedValueOnce(new Error('x'))
+    await mountSection()
+
+    expect(rowTexts()).toEqual(['면허', 'AI 항목', '지역 제한'])
+  })
+
+  it('[4] 실패한 AI 줄에는 체크 칸과 「프로필 채우기」가 없다', async () => {
+    vi.mocked(api.requestQualificationExplain).mockRejectedValueOnce(new Error('x'))
+    await mountSection()
+    await wrapper.setProps({ watched: true })
+
+    const row = aiFailedRow()
+    expect(row.find('input[type="checkbox"]').exists()).toBe(false)
+    expect(row.find('[data-testid="qualification-fill"]').exists()).toBe(false)
+    const server = judgedRows().filter(
+      (each) => each.find('.qualification__name').text() !== 'AI 항목',
+    )
+    expect(server).toHaveLength(2)
+    expect(server.every((each) => each.find('input[type="checkbox"]').exists())).toBe(true)
+    expect(server.every((each) => each.find('[data-testid="qualification-fill"]').exists())).toBe(
+      true,
+    )
+  })
+
+  it('[2] 찜해서 체크 칸이 있으면 읽는 중 줄도 다른 줄과 같은 시작선(--pick)이고 체크 칸은 비어 있다', async () => {
+    await mountSection()
+    await wrapper.setProps({ watched: true })
+
+    expect(pending().classes()).toContain('qualification__row--pick')
+    expect(pending().find('.qualification__pick').exists()).toBe(true)
+    expect(pending().find('input').exists()).toBe(false)
+  })
+
+  it('[4] 「AI 설명 다시 받기」를 누르면 다시 읽는 중 줄과 「확인 중」으로 돌아간다', async () => {
+    vi.mocked(api.requestQualificationExplain).mockRejectedValueOnce(new Error('x'))
+    await mountSection()
+    expect(aiFailedRow()).toBeTruthy()
+
+    await wrapper.find('.qualification__explain-again').trigger('click')
+    await flushPromises()
+
+    expect(pending().exists()).toBe(true)
+    expect(aiFailedRow()).toBeUndefined()
+    expect(overallText()).toBe('확인 중')
+
+    await settle()
+    expect(pending().exists()).toBe(false)
+    expect(rowTexts()).toHaveLength(4)
   })
 })

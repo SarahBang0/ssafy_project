@@ -167,6 +167,7 @@
 | `budgetAmount` | number \| null | 배정예산(원). 원본 그대로 |
 | `closeAt` | string \| null | 입찰 마감. 마감이 비어 있으면 개찰일시로 채운 값 (FR-DATA-04) |
 | `openAt` | string \| null | 개찰일시 |
+| `noticedAt` | string \| null | 공고일. 최신 차수 기준, `+09:00`, 없으면 `null` (FR-BID-03.17) |
 | `contractMethod` | string \| null | 계약방법 |
 | `awardMethodName` | string \| null | 낙찰방법 |
 | `isNegotiation` | boolean | 협상에 의한 계약(낙찰방법 코드 `낙030005`)이면 `true` |
@@ -197,6 +198,7 @@
 | `steps[].changes[].type` | string | 바뀐 항목 (아래 표) |
 | `steps[].changes[].oldValue` | string \| null | 앞 값 |
 | `steps[].changes[].newValue` | string \| null | 뒤 값 |
+| `steps[].explanation` | object \| null | 이 차수의 변경 해설 `{ text, madeAt }`. 키는 항상 있고, `madeAt`은 `2026-12-09T12:00:00+09:00` 모양 (FR-AI-06.5) |
 | `collectedAt` | string \| null | 마지막 성공 수집 끝 시각. 없으면 `null` |
 
 | `type` | 뜻 | 앞 값 → 뒤 값 |
@@ -214,6 +216,7 @@
 - 비교하는 항목이 그대로인 정정 차수는 `changes: []`로 나온다.
 - 같은 이름인데 내용만 바뀐 첨부는 알 수 없어 변경으로 나오지 않는다.
 - 변경 계산이 실패한 공고는 06.5 재실행 전까지 「변화 없음」(`steps: []`)으로 나온다.
+- `explanation: null`은 「아직 만드는 중」과 「만들 수 없음」을 가르지 않는다. 해설이 없거나 읽기에 실패해도 나머지 응답은 그대로 나온다.
 - 기존 07 표(변경 내역 줄)와 같은 주소이며, 응답 모양은 이 절이 기준이다.
 
 ### AI 3줄 요약 `GET /api/bids/{bidNo}/summary` (AI-02.5)
@@ -513,8 +516,9 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 ### 맞춤 목록 `GET /api/bids/recommended?sort=&page=&size=` (MATCH-01)
 
 ```json
-{ "items": [BidSummary + score], "page": 1, "size": 20, "totalCount": 0, "collectedAt": "2026-12-03T10:00:00+09:00" }
+{ "items": [BidSummary + score], "page": 1, "size": 20, "totalCount": 0, "closingThisWeekCount": 0, "collectedAt": "2026-12-03T10:00:00+09:00" }
 ```
+- `closingThisWeekCount`: 이번 주(KST 월~일) 마감 수. 목록과 같은 거르기 중 마감이 지금 이상 다음 월요일 00:00 미만인 공고 수. 마감 없는 공고 제외, 쪽·정렬과 무관, 빈 조건 0 (FR-BID-01.23).
 - 사전규격은 이 응답에 없다. 아래 「맞춤 사전규격」으로 따로 받는다.
 - `sort`: `score`(기본, 점수 높은 순) · `closeAt`(마감 가까운 순, 마감 없음 맨 뒤) · `price`(표시 금액 높은 순, 금액 없음 맨 뒤). `closeAt`·`price`가 같으면 점수 높은 순 → 공고번호 순. 검색의 `latest`는 쓰지 않는다. 생략·빈 값은 `score`, 그 밖의 값은 400 `INVALID_INPUT`.
 - 조건이 모두 비었으면 200 + `items: []`·`totalCount: 0` (`page`·`size`·`collectedAt`은 정상). 화면은 내 조건 GET으로 「조건 없음」 안내를 정한다 (06 맞춤 목록 행, MATCH.md 정한 것 8번).
@@ -765,6 +769,7 @@ Access 필요. 쓴 회원 본인만 지울 수 있다. 답글도 같은 주소�
 | `reviewSummary` | object | 리뷰 요약 (REVIEW-01.4). 「리뷰 요약」 절의 `data`와 같은 모양·값 (리뷰가 없으면 0·null·0 분포) |
 | `openBids` | object | 진행 중 공고 `{ items: BidSummary[], totalCount }` (REVIEW-01.3). 마감 전(정각 포함)이거나 마감이 없는 공고, 마감 가까운 순(마감 없음은 맨 끝). 최대 10개, `totalCount`는 개수 제한과 상관없는 전체 |
 | `recentBids` | object | 최근 공고 `{ items: BidSummary[], totalCount }` (REVIEW-01.3). 마감 지난 공고도 넣고, 첫 차수 공고일시 내림차순(정정된 옛 공고가 위로 오지 않음, 없음은 맨 끝). 최대 10개 |
+| `recentYearBidCount` | number | 최근 1년(지금부터 1년 전 같은 시각 이후, 미래 포함) 최신 차수 공고일 기준 공고 수. 취소·공고일 빈 것 제외. 늘 있음, 없으면 0 (REVIEW-01.10) |
 | `collectedAt` | string \| null | 마지막 공고 수집 성공 끝 시각 (+09:00, 검색·상세와 같음). 성공 수집이 없으면 `null` |
 
 - 없는 기관 404면 `data`가 없다 (`data: null`, `error`만 있음).
@@ -808,13 +813,14 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 - 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 번호가 숫자가 아님 400 `INVALID_INPUT`, 없는 리뷰 404 `REVIEW_NOT_FOUND`, 남의 리뷰 403 `FORBIDDEN` 「내가 쓴 리뷰만 지울 수 있어요」.
 - 확인 순서: 401 → 탈퇴한 회원 401 → 없는 리뷰 404 → 남의 리뷰 403. 같은 리뷰를 동시에 두 번 지우면 하나는 200, 하나는 404.
 
-### 전체 리뷰 목록 `GET /api/reviews?sort=&page=&size=` (REVIEW-06.1, D-88)
+### 전체 리뷰 목록 `GET /api/reviews?sort=&page=&size=&q=` (REVIEW-06.1·06.3, D-88)
 
 기관 리뷰 탭. 비로그인 공개 (선택 인증, `GET /api/reviews` 그 주소만 열린다). 응답 `data: { items, page, size, totalCount }`. 모든 기관의 리뷰가 나온다.
 
 - 한 줄: `{ reviewId, agencyCode, agencyName, ratingChange, ratingPayment, ratingCommunication, summaryLine, author, mine, createdAt, updatedAt }`. `content`는 내리지 않는다 (전문은 기관 상세의 기관별 목록에서).
 - `summaryLine`: 줄바꿈·탭을 공백 하나로, 이어진 공백을 하나로 줄이고 앞뒤 공백을 뺀 글. 60자(코드포인트, 이모지 1자) 이하면 그대로, 넘으면 앞 60자에서 끝 공백을 빼고 `…`을 붙인다. 전각 공백·NBSP는 바꾸지 않는다.
 - `sort`·`page`·`size`·`author`·`mine`·오류는 「기관별 리뷰 목록」과 같다 (없는 기관 404만 없음). 리뷰가 없으면 200과 빈 `items`.
+- 06.3: `q`는 기관명 검색(앞뒤 공백 전각 포함 제거, 대소문자 무시, 부분 일치, `%`·`_`는 글자 그대로). 비면 거르지 않고 100자(코드포인트) 넘으면 400 `INVALID_INPUT`. `sort=rating_asc`(별점 합 낮은 순)는 이 목록에서만 허용하고 기관별 목록은 계속 400. `totalCount`는 거른 건수.
 - `GET /api/reviews/{reviewId}`(한 건 조회)는 없다. 비로그인이면 401.
 
 ```json
@@ -834,8 +840,9 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 
 비로그인 공개 (선택 인증). 부를 때마다 계산한다(캐시 없음). 같은 요약이 기관 상세에도 들어간다(REVIEW-01.4).
 
-- 응답 200 `data`: `{ "reviewCount": 3, "companyCount": 2, "averages": { "change": 4.0, "payment": 3.0, "communication": 3.0 }, "distributions": { "change": {"1":1,"2":0,"3":0,"4":0,"5":2}, "payment": {"1":0,"2":0,"3":3,"4":0,"5":0}, "communication": {"1":0,"2":0,"3":3,"4":0,"5":0} } }`.
+- 응답 200 `data`: `{ "reviewCount": 3, "companyCount": 2, "averages": { "change": 4.0, "payment": 3.0, "communication": 3.0, "overall": 3.3 }, "distributions": { "change": {"1":1,"2":0,"3":0,"4":0,"5":2}, "payment": {"1":0,"2":0,"3":3,"4":0,"5":0}, "communication": {"1":0,"2":0,"3":3,"4":0,"5":0} } }`.
 - **평균은 회사 단위다** (D-08): 항목마다 같은 회사(읽는 때 회원의 회사) 리뷰를 먼저 평균 내 그 회사의 한 표로 보고, 회사 표들을 평균 낸다. 마지막에 한 번만 소수 첫째 자리로 반올림(HALF_UP)하고 늘 소수 한 자리로 내린다(`4.0`). 예: 회사 A 회원 둘이 5·1, 회사 B 회원 하나가 5 → 4.0 (리뷰 단위였다면 3.7).
+- `averages.overall`(FR-REVIEW-03.4): 세 항목 회사 평균(반올림 전)의 평균. 마지막에 한 번 소수 한 자리 HALF_UP, 리뷰가 없으면 `null`. 위 예시는 (4.0+3.0+3.0)/3 = 3.3.
 - 탈퇴한 회원의 리뷰도 들어간다. `companyCount`는 평균에 들어간 회사 수다 (와이어프레임 뒤 뺄 수 있음).
 - `distributions`(REVIEW-03.2): `{ "change": {"1":1,"2":0,"3":0,"4":0,"5":2}, "payment": {…}, "communication": {…} }`. **분포는 리뷰 개수다** (평균은 회사 단위, 분포는 리뷰 단위로 기준이 다르다). 키는 늘 `"1"`~`"5"` 다섯 개이고 없는 별점은 0, 항목마다 합이 `reviewCount`다.
 - 리뷰가 없으면 `reviewCount`·`companyCount` 0, 평균 세 칸 `null`(키는 있음), 분포는 다섯 칸 모두 0.
@@ -1132,13 +1139,14 @@ Access 필요. 내 알림만 최신순(같은 시각이면 id 큰 것 먼저)으
 
 ### 안 읽은 수 `GET /api/notifications/unread-count` (NOTI-02.2)
 
-Access 필요. 내 알림 중 아직 읽지 않은(`read_at`이 비어 있는) 건수. 응답 `data: { unreadCount }`.
+Access 필요. 내 알림 중 아직 읽지 않은(`read_at`이 비어 있는) 건수. 응답 `data: { unreadCount, commentUnreadCount }`.
 
+- `commentUnreadCount`: 안 읽은 「새 댓글」(`COMMENT_NEW`) 알림 수 (FR-BID-01.22).
 - 같은 회사의 다른 회원 알림은 세지 않는다. 캐시 없이 호출마다 센다. 0건이면 0.
 - 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`.
 
 ```json
-{"success": true, "data": {"unreadCount": 3}, "error": null}
+{"success": true, "data": {"unreadCount": 3, "commentUnreadCount": 1}, "error": null}
 ```
 
 ### 한 건 읽음 `PATCH /api/notifications/{id}/read` (NOTI-02.3)

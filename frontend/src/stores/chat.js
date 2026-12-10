@@ -8,6 +8,8 @@ import { pollQuestion } from '@/utils/aiPolling'
 // AI 챗봇 상태 (FR-AI-01). 창을 닫아도 대화는 남고, 「대화 종료」나 다른 대상을 연결하면 비운다.
 // 대상(target): { type: 'BID' | 'PRE_SPEC', no, title, summary }. 서버는 대상 없는 질문을 받지 않는다.
 const BUSY_TEXT = '이전 질문의 답변을 아직 만드는 중입니다. 잠시 후 다시 시도해 주십시오'
+// FR-AI-01.16: 사전규격은 「준비할 것 미리보기」를 만드는 동안 서버가 새 질문을 429로 받지 않는다 (화면은 입력을 막지 않는다)
+const BUSY_TEXT_BY_TYPE = { PRE_SPEC: '준비할 것을 만드는 중입니다. 끝난 뒤 다시 물어 주십시오' }
 const FAILED_TEXT = '답변하지 못했습니다. 잠시 후 다시 시도해 주십시오'
 // AI 답 아래 안내 한 줄 (#965). 사전규격은 공고문 대신 규격서다.
 export const AI_NOTICE = {
@@ -21,6 +23,9 @@ export const useChatStore = defineStore('chat', () => {
   const pageTarget = ref(null) // 지금 화면의 대상 (상세 화면이 알려 준다)
   const messages = ref([])
   const pending = ref(false)
+  // FR-AI-01.17: 창을 닫아 둔 사이 온 답. unread는 버튼 점, arrived는 짧은 알림을 다시 띄우는 신호(올 때마다 1 늘린다)
+  const unread = ref(false)
+  const arrived = ref(0)
   let generation = 0 // 중지·종료 뒤에 늦게 온 답은 버린다
   let sequence = 0
 
@@ -34,6 +39,7 @@ export const useChatStore = defineStore('chat', () => {
     generation += 1
     messages.value = []
     pending.value = false
+    unread.value = false
   }
 
   function connect(next) {
@@ -45,12 +51,14 @@ export const useChatStore = defineStore('chat', () => {
   function show() {
     if (!target.value && pageTarget.value) connect(pageTarget.value)
     open.value = true
+    unread.value = false
   }
 
   // 「AI와 분석하기」: 그 대상을 연결해 연다
   function showWith(next) {
     connect(next)
     open.value = true
+    unread.value = false
   }
 
   function close() {
@@ -114,11 +122,16 @@ export const useChatStore = defineStore('chat', () => {
             formatCollectedAt(result.collectedAt), // 실시간이 아닌 데이터의 기준 시각
           ].filter(Boolean),
         })
+        if (!open.value) {
+          unread.value = true
+          arrived.value += 1
+        }
       }
     } catch (error) {
       if (!isActive()) return
       const busy = error?.code === 'AI_QUESTION_IN_PROGRESS'
-      push({ role: 'ai', text: busy ? BUSY_TEXT : FAILED_TEXT, failed: true, question })
+      const busyText = BUSY_TEXT_BY_TYPE[target.value?.type] ?? BUSY_TEXT
+      push({ role: 'ai', text: busy ? busyText : FAILED_TEXT, failed: true, question })
     }
     pending.value = false
   }
@@ -137,6 +150,8 @@ export const useChatStore = defineStore('chat', () => {
     pageTarget,
     messages,
     pending,
+    unread,
+    arrived,
     hasMessages: computed(() => messages.value.length > 0),
     show,
     showWith,

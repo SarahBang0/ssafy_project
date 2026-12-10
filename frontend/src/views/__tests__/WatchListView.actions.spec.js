@@ -220,6 +220,7 @@ async function saveMemoIn(index, text) {
   await flushPromises()
 }
 
+// FR-BID-02.25: 목록 한 쪽 8개로 고정해 요청에 size=8이 붙는다 (12/09 예진 지시 13-2)
 describe('WatchListView 카드 동작 (FR-WATCH-03.8)', () => {
   describe('확인 창', () => {
     it('[1] 「♥ 찜 해제」를 누르면 확인 문구가 있는 창이 뜬다', async () => {
@@ -297,8 +298,8 @@ describe('WatchListView 카드 동작 (FR-WATCH-03.8)', () => {
 
       await vi.waitFor(() => expect(getWatches).toHaveBeenCalledTimes(2))
       expect(calls()).toEqual([
-        { page: 2, sort: 'closeAt' },
-        { page: 2, sort: 'closeAt' },
+        { page: 2, size: 8, sort: 'closeAt' },
+        { page: 2, size: 8, sort: 'closeAt' },
       ])
     })
 
@@ -341,8 +342,8 @@ describe('WatchListView 카드 동작 (FR-WATCH-03.8)', () => {
 
       await vi.waitFor(() => expect(getWatches).toHaveBeenCalledTimes(2))
       expect(calls()).toEqual([
-        { page: 1, sort: 'closeAt' },
-        { page: 1, sort: 'closeAt' },
+        { page: 1, size: 8, sort: 'closeAt' },
+        { page: 1, size: 8, sort: 'closeAt' },
       ])
     })
   })
@@ -372,9 +373,9 @@ describe('WatchListView 카드 동작 (FR-WATCH-03.8)', () => {
       await answer(1, body({ items: [], page: 2, totalCount: 20 }))
 
       expect(calls()).toEqual([
-        { page: 2, sort: 'closeAt' },
-        { page: 2, sort: 'closeAt' },
-        { page: 1, sort: 'closeAt' },
+        { page: 2, size: 8, sort: 'closeAt' },
+        { page: 2, size: 8, sort: 'closeAt' },
+        { page: 1, size: 8, sort: 'closeAt' },
       ])
     })
 
@@ -519,8 +520,8 @@ describe('WatchListView 카드 동작 (FR-WATCH-03.8)', () => {
 
       await vi.waitFor(() => expect(getWatches).toHaveBeenCalledTimes(2))
       expect(calls()).toEqual([
-        { page: 1, sort: 'closeAt' },
-        { page: 1, sort: 'closeAt' },
+        { page: 1, size: 8, sort: 'closeAt' },
+        { page: 1, size: 8, sort: 'closeAt' },
       ])
     })
 

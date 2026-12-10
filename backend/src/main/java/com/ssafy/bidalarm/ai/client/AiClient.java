@@ -3,6 +3,7 @@ package com.ssafy.bidalarm.ai.client;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ssafy.bidalarm.bid.domain.BidChangeNoteInput;
 import com.ssafy.bidalarm.bid.domain.BidSummaryInput;
 import java.io.IOException;
 import java.net.http.HttpConnectTimeoutException;
@@ -34,10 +35,7 @@ public class AiClient {
   }
 
   public AiAnswer ask(String targetType, String targetNo, String question) {
-    if (isBlank(properties.baseUrl()) || isBlank(properties.internalKey())) {
-      log.warn("AI 서버 설정이 비어 있어요");
-      throw new AiCallException(AiErrorCode.AI_UNAVAILABLE);
-    }
+    requireSettings();
     Response response = send(targetType, targetNo, question);
     int status = response.status();
     if (status / 100 == 2) {
@@ -48,10 +46,7 @@ public class AiClient {
 
   /** FR-PRESPEC-02.5: POST /checklist. */
   public AiChecklist checklist(String preSpecNo) {
-    if (isBlank(properties.baseUrl()) || isBlank(properties.internalKey())) {
-      log.warn("AI 서버 설정이 비어 있어요");
-      throw new AiCallException(AiErrorCode.AI_UNAVAILABLE);
-    }
+    requireSettings();
     Response response = post("/checklist", Map.of("preSpecNo", preSpecNo));
     int status = response.status();
     if (status / 100 == 2) {
@@ -63,10 +58,7 @@ public class AiClient {
   /** FR-BID-06.8: POST /qualification. */
   public AiQualification qualification(
       String bidNo, Map<String, Object> profile, Map<String, Object> serverJudgement) {
-    if (isBlank(properties.baseUrl()) || isBlank(properties.internalKey())) {
-      log.warn("AI 서버 설정이 비어 있어요");
-      throw new AiCallException(AiErrorCode.AI_UNAVAILABLE);
-    }
+    requireSettings();
     Map<String, Object> payload = new LinkedHashMap<>();
     payload.put("bidNo", bidNo);
     payload.put("profile", profile);
@@ -81,10 +73,7 @@ public class AiClient {
 
   /** FR-AI-02.3: POST /summary. */
   public AiSummary summary(String bidNo, String bidOrd, BidSummaryInput input) {
-    if (isBlank(properties.baseUrl()) || isBlank(properties.internalKey())) {
-      log.warn("AI 서버 설정이 비어 있어요");
-      throw new AiCallException(AiErrorCode.AI_UNAVAILABLE);
-    }
+    requireSettings();
     Map<String, Object> fields = new LinkedHashMap<>();
     fields.put("qualification", input.qualification());
     fields.put("amount", input.amount());
@@ -102,6 +91,37 @@ public class AiClient {
       return parseSummary(response.body());
     }
     throw failure(status, response.body());
+  }
+
+  /** FR-AI-06.3: POST /change-note. */
+  public AiChangeNote changeNote(String bidNo, String bidOrd, BidChangeNoteInput input) {
+    requireSettings();
+    Map<String, Object> payload = new LinkedHashMap<>();
+    payload.put("bidNo", bidNo);
+    payload.put("bidOrd", bidOrd);
+    payload.put("facts", input.facts());
+    payload.put("addedFiles", input.addedFiles());
+    Response response = post("/change-note", payload);
+    int status = response.status();
+    if (status / 100 == 2) {
+      return parseChangeNote(response.body());
+    }
+    throw failure(status, response.body());
+  }
+
+  private AiChangeNote parseChangeNote(byte[] body) {
+    try {
+      JsonNode root = objectMapper.readTree(body);
+      JsonNode text = root == null ? null : root.get("text");
+      if (text == null || !text.isTextual()) {
+        log.warn("AI 서버 응답 형식이 올바르지 않아요");
+        throw new AiCallException(AiErrorCode.AI_FAILED);
+      }
+      return new AiChangeNote(text.asText());
+    } catch (IOException e) {
+      log.warn("AI 서버 응답 형식이 올바르지 않아요");
+      throw new AiCallException(AiErrorCode.AI_FAILED);
+    }
   }
 
   private AiSummary parseSummary(byte[] body) {
@@ -127,6 +147,13 @@ public class AiClient {
   private static AiSummary malformedSummary() {
     log.warn("AI 서버 응답 형식이 올바르지 않아요");
     throw new AiCallException(AiErrorCode.AI_FAILED);
+  }
+
+  private void requireSettings() {
+    if (isBlank(properties.baseUrl()) || isBlank(properties.internalKey())) {
+      log.warn("AI 서버 설정이 비어 있어요");
+      throw new AiCallException(AiErrorCode.AI_UNAVAILABLE);
+    }
   }
 
   private record Response(int status, byte[] body) {}

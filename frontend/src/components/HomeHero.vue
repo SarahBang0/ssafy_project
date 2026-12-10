@@ -9,6 +9,7 @@ import { formatCollectedAt } from '@/utils/dateText'
 
 // FR-BID-01.9 홈 첫 영역: 알약(기준 시각·오늘 건수) · 제목 · 검색창 · 맞춤 공고 링크.
 // FR-BID-01.14 (디자인 시안 v2 F1 377:10570): 왼쪽 글 열 + 오른쪽 히어로 오브젝트. 설명 문단은 시안에서 숨겨 뺐다.
+// FR-BID-01.20: 「SCROLL」 표시는 없애고(왼쪽 세로 진행 표시 HomeScrollProgress가 대신한다) 검색은 hero 모양(A5), 글자는 한 단계 올렸다(A1).
 // 분야 키워드 칩은 정해 둔 검색어로 /bids?keyword= 이동만 한다 (검색창과 같은 이동).
 const props = defineProps({
   // 기준 시각(ISO 8601). null이면 알약에서 기준 부분만 뺀다.
@@ -51,6 +52,7 @@ function onSearch(text) {
         </h1>
 
         <SearchBox
+          hero
           class="home-hero__search"
           placeholder="공고명으로 검색하십시오 (예: 시스템 구축)"
           @search="onSearch"
@@ -64,14 +66,14 @@ function onSearch(text) {
           </li>
         </ul>
 
-        <router-link to="/recommended" class="home-hero__more">
-          {{ auth.isLoggedIn ? '맞춤 공고 보기 →' : '로그인하고 맞춤 공고 보기 →' }}
+        <router-link to="/recommended" class="home-hero__more ui-more-link">
+          {{ auth.isLoggedIn ? '맞춤 공고 보기' : '로그인하고 맞춤 공고 보기'
+          }}<span class="ui-more-link__arrow" aria-hidden="true"> →</span>
         </router-link>
       </div>
 
       <HomeHeroVisual class="home-hero__visual" />
     </div>
-    <p class="home-hero__scroll" aria-hidden="true"><span />SCROLL</p>
   </section>
 </template>
 
@@ -176,7 +178,7 @@ function onSearch(text) {
   background: var(--accent-soft);
   /* 옅은 청록 바탕 위 대비 4.5:1 이상 (#0B6B78 5.58:1) */
   color: var(--stage-result-bg);
-  font-size: var(--fs-small);
+  font-size: var(--fs-hero-sub);
   font-weight: 500;
   text-decoration: none;
 }
@@ -188,34 +190,11 @@ function onSearch(text) {
 .home-hero__more {
   display: inline-block;
   margin-top: 28px;
-  color: var(--accent-strong);
-  font-size: var(--fs-small);
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.home-hero__more:hover {
-  text-decoration: underline;
+  font-size: var(--fs-hero-sub);
 }
 
 .home-hero__visual {
   margin-right: -120px;
-}
-
-.home-hero__scroll {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 72px;
-  color: var(--sub);
-  font-size: var(--fs-chip);
-  letter-spacing: 0.1em;
-}
-
-.home-hero__scroll span {
-  width: 34px;
-  height: 1px;
-  background: var(--sub);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -224,7 +203,7 @@ function onSearch(text) {
   }
 }
 
-/* 960 미만: 그림은 글 아래 작게, SCROLL 표시는 뺀다 */
+/* 960 미만: 그림은 글 아래 작게 */
 @media (max-width: 959.98px) {
   .home-hero {
     padding-top: 56px;
@@ -238,10 +217,6 @@ function onSearch(text) {
   .home-hero__visual {
     max-width: 480px;
     margin: 0 auto;
-  }
-
-  .home-hero__scroll {
-    display: none;
   }
 }
 </style>

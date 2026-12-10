@@ -111,7 +111,7 @@ describe('HomeView (FR-BID-01.11)', () => {
     const w = await mountHome()
 
     expect(getHome).toHaveBeenCalledTimes(1)
-    expect(w.findAll('.bid-card-skeleton')).toHaveLength(9)
+    expect(w.findAll('.bid-card-skeleton')).toHaveLength(6)
     expect(cardTitles(w)).toHaveLength(0)
     expect(pill(w)).toBeNull()
 
@@ -120,8 +120,8 @@ describe('HomeView (FR-BID-01.11)', () => {
 
     expect(getHome).toHaveBeenCalledTimes(1)
     expect(w.find('.bid-card-skeleton').exists()).toBe(false)
-    expect(titlesIn(closing(w))).toEqual(rangeTitles(1, 3))
-    expect(titlesIn(today(w))).toEqual(rangeTitles(101, 106))
+    expect(titlesIn(closing(w))).toEqual(rangeTitles(1, 6))
+    expect(titlesIn(today(w))).toEqual(rangeTitles(101, 103))
     expect(pill(w)).toBe(PILL_TEXT)
   })
 
@@ -181,9 +181,9 @@ describe('HomeView (FR-BID-01.11)', () => {
     await flushPromises()
 
     expect(w.text()).not.toContain(ERROR_TEXT)
-    expect(titlesIn(closing(w))).toEqual(rangeTitles(1, 3))
+    expect(titlesIn(closing(w))).toEqual(rangeTitles(1, 6))
     expect(closing(w).text()).toContain('01 / 02')
-    expect(titlesIn(today(w))).toEqual(rangeTitles(101, 106))
+    expect(titlesIn(today(w))).toEqual(rangeTitles(101, 103))
     expect(pill(w)).toBe(PILL_TEXT)
   })
 

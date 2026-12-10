@@ -11,6 +11,7 @@ import RecommendedSortBar from '@/components/recommended/RecommendedSortBar.vue'
 import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
 import { getRecommendedBids } from '@/api/recommended'
 import { useRecommendedList } from '@/composables/useRecommendedList'
+import { LIST_PAGE_SIZE } from '@/utils/listPageSize'
 import { useChangedBids } from '@/composables/useChangedBids'
 import { useSectionCollectedAt } from '@/composables/useSectionCollectedAt'
 import { useWatchToggle } from '@/composables/useWatchToggle'
@@ -47,7 +48,7 @@ watch(
     if (route.name !== 'recommended') return // 다른 탭·화면으로 떠나는 중
     now.value = new Date()
     retrying.value = false
-    load(parseRecommendedQuery(query))
+    load({ ...parseRecommendedQuery(query), size: LIST_PAGE_SIZE }) // 한 쪽 8개 (FR-BID-02.25)
   },
   { immediate: true },
 )
@@ -197,6 +198,10 @@ watch(items, () => {
 
 <style scoped>
 .recommended-bids__rows {
+  /* 한 쪽 8줄 + 쪽 넘김이 1920×1080 한 화면에 들어가게 줄 높이 124 → 100 (FR-BID-02.25) */
+  --bid-row-min: 100px;
+  --bid-row-pad-y: 8px;
+
   border-top: 2px solid var(--ink);
 }
 </style>

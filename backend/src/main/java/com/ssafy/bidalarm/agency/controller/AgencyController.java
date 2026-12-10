@@ -24,7 +24,7 @@ public class AgencyController {
       {"success": true,
        "data": {"agencyCode": "1230000", "agencyName": "국세청",
                 "reviewSummary": {"reviewCount": 3, "companyCount": 2,
-                  "averages": {"change": 4.0, "payment": 3.0, "communication": 3.0},
+                  "averages": {"change": 4.0, "payment": 3.0, "communication": 3.0, "overall": 3.3},
                   "distributions": {
                     "change": {"1": 1, "2": 0, "3": 0, "4": 0, "5": 2},
                     "payment": {"1": 0, "2": 0, "3": 3, "4": 0, "5": 0},
@@ -35,6 +35,7 @@ public class AgencyController {
                   "noticeKind": "일반공고", "isNegotiation": false, "watched": false}],
                   "totalCount": 1},
                 "recentBids": {"items": [], "totalCount": 0},
+                "recentYearBidCount": 0,
                 "collectedAt": "2026-12-07T10:00:00+09:00"},
        "error": null}
       """;

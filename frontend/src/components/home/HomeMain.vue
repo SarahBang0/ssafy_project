@@ -100,12 +100,17 @@ function onSearch(text) {
           <span class="home-main__line">찾아 드리겠습니다</span>
         </h1>
         <SearchBox
+          hero
           class="home-main__search"
           placeholder="공고명으로 검색하십시오"
           @search="onSearch"
         />
         <HomeTaskCards :board="board" />
-        <router-link to="/recommended" class="home-main__more">맞춤 공고 전체 보기 →</router-link>
+        <router-link to="/recommended" class="home-main__more ui-more-link"
+          >맞춤 공고 전체 보기<span class="ui-more-link__arrow" aria-hidden="true">
+            →</span
+          ></router-link
+        >
       </div>
       <div class="home-main__right">
         <HomePickCards v-if="picks.length" :bids="picks" />
@@ -126,7 +131,8 @@ function onSearch(text) {
 <style scoped>
 .home-main {
   padding: 96px var(--page-pad) 88px;
-  background: var(--page-bg);
+  /* 바탕은 비워 둔다: 뒤에 사이트 배경 그래픽(SiteBackdrop, FR-MYPAGE-01.18)이 보인다 */
+  background: transparent;
 }
 
 .home-main__inner {
@@ -224,14 +230,7 @@ function onSearch(text) {
 .home-main__more {
   display: inline-block;
   margin-top: 24px;
-  color: var(--accent-strong);
   font-size: var(--fs-small);
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.home-main__more:hover {
-  text-decoration: underline;
 }
 
 @media (min-width: 960px) {

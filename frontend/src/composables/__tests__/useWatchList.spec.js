@@ -40,14 +40,15 @@ async function settle(index, how, value) {
 }
 
 describe('useWatchList (FR-WATCH-03.7)', () => {
-  it('[1] load(2)는 getWatches를 쪽·마감순만으로(size 없이) 한 번 부르고 응답 전 loading은 true다', () => {
+  // FR-BID-02.25: 목록 한 쪽 8개로 고정해 요청에 size=8이 붙는다 (12/09 예진 지시 13-2)
+  it('[1] load(2)는 getWatches를 쪽·크기 8·마감순으로 한 번 부르고 응답 전 loading은 true다', () => {
     const state = useWatchList()
 
     state.load(2)
 
     expect(getWatches).toHaveBeenCalledTimes(1)
-    expect(getWatches).toHaveBeenCalledWith({ page: 2, sort: 'closeAt' })
-    expect(getWatches.mock.calls[0][0]).not.toHaveProperty('size')
+    expect(getWatches).toHaveBeenCalledWith({ page: 2, size: 8, sort: 'closeAt' })
+    expect(getWatches.mock.calls[0][0].size).toBe(8)
     expect(state.loading.value).toBe(true)
   })
 
@@ -162,6 +163,7 @@ describe('useWatchList (FR-WATCH-03.7)', () => {
     expect(state.loading.value).toBe(false)
   })
 
+  // FR-BID-02.25: 목록 한 쪽 8개로 고정해 요청에 size=8이 붙는다 (12/09 예진 지시 13-2)
   it('[9] 3쪽 load가 실패한 뒤 retry하면 같은 3쪽으로 한 번 더 불리고 성공하면 결과가 들어가며 error는 null이다', async () => {
     const state = useWatchList()
     const body = response({ page: 3, totalCount: 45 })
@@ -173,8 +175,8 @@ describe('useWatchList (FR-WATCH-03.7)', () => {
     await settle(1, 'resolve', body)
 
     expect(getWatches).toHaveBeenCalledTimes(2)
-    expect(getWatches).toHaveBeenNthCalledWith(1, { page: 3, sort: 'closeAt' })
-    expect(getWatches).toHaveBeenNthCalledWith(2, { page: 3, sort: 'closeAt' })
+    expect(getWatches).toHaveBeenNthCalledWith(1, { page: 3, size: 8, sort: 'closeAt' })
+    expect(getWatches).toHaveBeenNthCalledWith(2, { page: 3, size: 8, sort: 'closeAt' })
     expect(state.items.value).toStrictEqual(body.items)
     expect(state.error.value).toBeNull()
     expect(state.loading.value).toBe(false)
