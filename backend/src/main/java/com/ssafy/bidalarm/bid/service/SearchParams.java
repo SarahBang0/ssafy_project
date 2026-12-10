@@ -38,6 +38,10 @@ final class SearchParams {
     return trimmed == null ? null : escapeLike(trimmed);
   }
 
+  static String toAgencyCode(String agencyCode) {
+    return BlankText.trim(agencyCode);
+  }
+
   static String toCategory(String category) {
     return BlankText.trim(category);
   }
