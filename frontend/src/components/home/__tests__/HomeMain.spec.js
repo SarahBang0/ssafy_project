@@ -57,21 +57,24 @@ async function search(w, text) {
   await flushPromises()
 }
 
+// FR-BID-01.37 L5로 기대값이 바뀜: 인사는 「{이름} 님,」만, 회사 이름은 큰 제목 가운데 줄 「{회사명}에 맞는 공고를」로 옮김
+//   (회사명이 없으면 「우리 회사에 맞는 공고를」). 아래 [1] 두 개의 인사 · 제목 기대값만 바꿨다.
 describe('HomeMain (FR-BID-01.12)', () => {
-  it('[1] 「{이름} 님, {회사명}」 인사와 숫자 없는 제목, 공고명 검색 칸이 있다', async () => {
+  it('[1] 「{이름} 님,」 인사와 회사명이 든 숫자 없는 제목, 공고명 검색 칸이 있다', async () => {
     login({ id: 1, name: '홍길동', companyName: '(주)한빛소프트' })
     const w = await mountMain()
 
-    expect(w.find('[data-testid="home-main-greeting"]').text()).toBe('홍길동 님, (주)한빛소프트')
-    expect(w.find('h1').text()).toBe('오늘도 우리 회사에 맞는 공고를 찾아 드리겠습니다')
+    expect(w.find('[data-testid="home-main-greeting"]').text()).toBe('홍길동 님,')
+    expect(w.find('h1').text()).toBe('오늘도 (주)한빛소프트에 맞는 공고를 찾아 드리겠습니다')
     expect(w.find('input').attributes('aria-label')).toBe('공고명 검색')
   })
 
-  it('[1] 회사명이 없으면 「{이름} 님」만 보인다', async () => {
+  it('[1] 회사명이 없으면 인사는 「{이름} 님,」, 제목은 「우리 회사에 맞는 공고를」이다', async () => {
     login({ id: 1, name: '홍길동', companyName: null })
     const w = await mountMain()
 
-    expect(w.find('[data-testid="home-main-greeting"]').text()).toBe('홍길동 님')
+    expect(w.find('[data-testid="home-main-greeting"]').text()).toBe('홍길동 님,')
+    expect(w.find('h1').text()).toBe('오늘도 우리 회사에 맞는 공고를 찾아 드리겠습니다')
   })
 
   it('[2] 검색어를 쓰고 Enter를 누르면 앞뒤 공백을 뺀 검색어로 /bids?keyword=에 간다', async () => {

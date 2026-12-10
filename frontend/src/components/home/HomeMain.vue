@@ -73,11 +73,14 @@ onMounted(() => {
   loadBoard()
 })
 
+// FR-BID-01.37 L5: 인사는 「{이름} 님,」만 (회사 이름은 아래 큰 제목 가운데 줄로 옮겼다)
 const greeting = computed(() => {
-  const member = auth.member ?? {}
-  const name = member.name ? `${member.name} 님` : ''
-  return [name, member.companyName].filter(Boolean).join(', ')
+  const name = auth.member?.name
+  return name ? `${name} 님,` : ''
 })
+
+// 큰 제목 가운데 줄 「{회사 이름}에 맞는 공고를」. 회사 이름이 없으면 「우리 회사」 (개인 회원 문구는 다음에)
+const titleCompany = computed(() => auth.member?.companyName || '우리 회사')
 
 // 「12월 5일 09:00 기준 · (주)한빛소프트 맞춤 조건」. 둘 다 없으면 알약이 없다.
 const pillText = computed(() => {
@@ -105,7 +108,9 @@ function onSearch(text) {
         </p>
         <h1 id="home-main-title" class="home-main__title">
           <span class="home-main__line">오늘도 </span>
-          <span class="home-main__line home-main__line--accent">우리 회사에 맞는 공고를 </span>
+          <span class="home-main__line home-main__line--accent" data-testid="home-main-company"
+            >{{ titleCompany }}에 맞는 공고를
+          </span>
           <span class="home-main__line">찾아 드리겠습니다</span>
         </h1>
         <SearchBox
@@ -164,14 +169,15 @@ function onSearch(text) {
   min-height: 421px;
 }
 
+/* FR-BID-01.37 L4: 로그인 전 홈 알약(HomeHero .home-hero__pill)과 같은 모양: 테두리 없이 그림자, 모서리 12 */
 .home-main__pill {
   display: inline-flex;
   align-items: center;
   max-width: 100%;
   padding: 6px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-lg);
   background: var(--white);
+  box-shadow: var(--shadow-card);
   color: var(--ink);
   font-size: var(--fs-meta);
   overflow-wrap: anywhere;
