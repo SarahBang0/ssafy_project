@@ -7,12 +7,13 @@ import { computed, provide, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 import { useRoute, useRouter } from 'vue-router'
 
-import bandMascot from '@/assets/chaltteok/band-420.jpg'
+// FR-BOARD-02.9 M3: 커뮤니티 머리띠 그림은 말풍선 찰떡이다 (다른 구역 SectionShell은 band-420 그대로)
+import bandMascot from '@/assets/chaltteok/chat-128.png'
 
 import CommunityTabs from '@/components/community/CommunityTabs.vue'
 import NavLink from '@/components/layout/NavLink.vue'
 import SideNav from '@/components/layout/SideNav.vue'
-import { CURRENT_POST_CATEGORY_KEY, showsWriteButton } from '@/utils/communityLayout'
+import { CURRENT_POST_CATEGORY_KEY } from '@/utils/communityLayout'
 import { POST_CATEGORIES, categoryFromQuery } from '@/utils/postCategories'
 import { parsePostsQuery, toPostsQuery } from '@/utils/postsQuery'
 import ReviewTabView from '@/views/posts/ReviewTabView.vue'
@@ -91,16 +92,6 @@ const crumbs = computed(() => {
       <div v-if="mdAndUp" class="community-layout__side flex-0-0">
         <SideNav title="커뮤니티" :groups="groups">
           <template #footer>
-            <v-btn
-              v-if="showsWriteButton(route.name) && !reviewTab"
-              to="/posts/new"
-              block
-              color="grey-darken-4"
-              prepend-icon="mdi-pencil"
-              class="community-layout__write mt-4"
-            >
-              글쓰기
-            </v-btn>
             <div class="community-layout__guide mt-4">
               <p class="community-layout__guide-title">이용 안내</p>
               <template v-if="reviewTab">
@@ -180,6 +171,26 @@ const crumbs = computed(() => {
   height: var(--band-mascot);
   mix-blend-mode: multiply;
   pointer-events: none;
+  /* 숨쉬기 (FR-BOARD-02.9 M3): 아래 가운데를 기준으로 100% ↔ 103%, 4초에 한 번. transform만 바꾼다 */
+  transform-origin: 50% 100%;
+  animation: community-layout-breathe 4s ease-in-out infinite;
+}
+
+@keyframes community-layout-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.03);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .community-layout__mascot {
+    animation: none;
+  }
 }
 
 .community-layout__body {
@@ -209,11 +220,6 @@ const crumbs = computed(() => {
 
 .community-layout__crumb {
   color: inherit;
-}
-
-.community-layout__write {
-  height: var(--ctl-h) !important;
-  font-size: var(--fs-body);
 }
 
 .community-layout__guide {

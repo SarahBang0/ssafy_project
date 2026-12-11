@@ -62,7 +62,7 @@ describe('FR-BOARD-01.6 커뮤니티 틀', () => {
 
   // FR-BOARD-02.7 (디자인 시안 v2, D-95 2절): LNB 폭이 1440 기준 두 단계(--lnb-width 240 · 200)가 되어 style 폭 200 대신
   // community-layout__side 상자 안에 LNB가 있는지 확인하고, 이용 안내 문구를 하십시오체(보여요 → 보입니다)로 고침. 순서 확인은 그대로다.
-  it('[1][2] 960px 이상: 폭 --lnb-width LNB가 커뮤니티 → 게시판(전체·질문·정보 공유·입찰 후기·자유) → 기관 리뷰 → 글쓰기 → 이용 안내 순서로 있고 위쪽 탭은 없다', async () => {
+  it('[1][2] 960px 이상: 폭 --lnb-width LNB가 커뮤니티 → 게시판(전체·질문·정보 공유·입찰 후기·자유) → 기관 리뷰 → 이용 안내 순서로 있고 위쪽 탭은 없다', async () => {
     await mountAt('/posts', 1280)
 
     expect(lnb().element.closest('.community-layout__side')).not.toBeNull()
@@ -78,7 +78,6 @@ describe('FR-BOARD-01.6 커뮤니티 틀', () => {
       '입찰 후기',
       '자유',
       '기관 리뷰',
-      '글쓰기',
       '이용 안내',
       '글에는 회사명이 보입니다',
     ].map((word) => text.indexOf(word))
@@ -174,13 +173,16 @@ describe('FR-BOARD-01.6 커뮤니티 틀', () => {
     expect(writeLinks()).toHaveLength(0)
   })
 
-  it('[6] LNB 「글쓰기」는 목록·글 보기에서 보이고 글쓰기·고치기에서는 숨는다', async () => {
+  // FR-BOARD-02.9 M6: LNB 아래 「글쓰기」를 없앴다. 목록 건수 줄의 버튼 하나만 남는다 (글 보기에는 없음)
+  it('[6] 「글쓰기」는 LNB에 없고 목록 건수 줄에만 하나 있으며, 글 보기·글쓰기·고치기에는 없다', async () => {
     await mountAt('/posts')
     expect(writeLinks()).toHaveLength(1)
+    expect(wrapper.find('.community-layout__side a[href="/posts/new"]').exists()).toBe(false)
+    expect(writeLinks()[0].element.closest('.post-list-view__count-row')).not.toBeNull()
 
     await router.push('/posts/12')
     await flushPromises()
-    expect(writeLinks()).toHaveLength(1)
+    expect(writeLinks()).toHaveLength(0)
 
     await router.push('/posts/new')
     await flushPromises()
@@ -256,7 +258,7 @@ describe('FR-BOARD-01.6 커뮤니티 틀', () => {
     expect(crumbs().find('[aria-current]').exists()).toBe(false)
   })
 
-  it('[9][10] 960px 미만: LNB 없이 위쪽 탭(게시판 · 기관 리뷰)과 분류 칩이 나오고, 「글쓰기」는 제목 줄에 있으며 글쓰기 화면에서는 없다', async () => {
+  it('[9][10] 960px 미만: LNB 없이 위쪽 탭(게시판 · 기관 리뷰)과 분류 칩이 나오고, 「글쓰기」는 건수 줄 버튼 하나뿐이고(제목 줄에는 없음) 글쓰기 화면에서는 없다', async () => {
     await mountAt('/posts?category=FREE', 600)
 
     expect(lnb().exists()).toBe(false)
@@ -270,9 +272,11 @@ describe('FR-BOARD-01.6 커뮤니티 틀', () => {
       '자유',
     ])
     expect(marked(tabs())).toEqual(['자유'])
+    // FR-BOARD-02.9 M6: 600 미만 제목 줄 「글쓰기」는 없애고 목록 건수 줄 버튼 하나만 남는다
     const write = writeLinks()
     expect(write).toHaveLength(1)
-    expect(write[0].element.parentElement.querySelector('h1').textContent).toBe('게시판')
+    expect(write[0].element.closest('.post-list-view__count-row')).not.toBeNull()
+    expect(write[0].element.parentElement.querySelector('h1')).toBeNull()
 
     await router.push('/posts/new')
     await flushPromises()
