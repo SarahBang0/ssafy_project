@@ -406,7 +406,9 @@ public class AgencyReviewService {
     return summarize(agencyReviewMapper.findRatingsByCode(agencyCode));
   }
 
-  private AgencyReviewSummary summarize(List<AgencyReviewRatingRow> rows) {
+  private AgencyReviewSummary summarize(List<AgencyReviewRatingRow> allRows) {
+    List<AgencyReviewRatingRow> rows =
+        allRows.stream().filter(AgencyReviewRatingRow::verified).toList();
     Map<Long, List<AgencyReviewRatingRow>> byCompany =
         rows.stream().collect(Collectors.groupingBy(AgencyReviewRatingRow::companyId));
     AgencyReviewSummary.Distributions distributions =
@@ -416,13 +418,18 @@ public class AgencyReviewService {
             distribution(rows, AgencyReviewRatingRow::ratingCommunication));
     if (rows.isEmpty()) {
       return new AgencyReviewSummary(
-          0, 0, new AgencyReviewSummary.Averages(null, null, null, null), distributions);
+          allRows.size(),
+          0,
+          0,
+          new AgencyReviewSummary.Averages(null, null, null, null),
+          distributions);
     }
     BigDecimal change = rawAverage(byCompany, AgencyReviewRatingRow::ratingChange);
     BigDecimal payment = rawAverage(byCompany, AgencyReviewRatingRow::ratingPayment);
     BigDecimal communication = rawAverage(byCompany, AgencyReviewRatingRow::ratingCommunication);
     BigDecimal overall = change.add(payment).add(communication).divide(BigDecimal.valueOf(3), MC);
     return new AgencyReviewSummary(
+        allRows.size(),
         rows.size(),
         byCompany.size(),
         new AgencyReviewSummary.Averages(

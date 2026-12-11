@@ -92,7 +92,7 @@ public class AgencyReviewController {
       """
       {"success": true,
        "data": {
-         "reviewCount": 3, "companyCount": 2,
+         "reviewCount": 3, "verifiedCount": 3, "companyCount": 2,
          "averages": {"change": 4.0, "payment": 3.0, "communication": 3.0, "overall": 3.3},
          "distributions": {
            "change": {"1": 1, "2": 0, "3": 0, "4": 0, "5": 2},
@@ -202,7 +202,9 @@ public class AgencyReviewController {
           "로그인 없이 부른다 (선택 인증). 부를 때마다 계산한다. 항목(과업 변경·대금 지급·소통)마다 같은 회사 리뷰를 먼저 평균 내고,"
               + " 회사 평균들을 다시 평균 낸 뒤 마지막에 한 번만 소수 첫째 자리로 반올림(HALF_UP)한다."
               + " distributions는 항목마다 별점 1~5의 리뷰 개수다 (평균은 회사 단위, 분포는 리뷰 단위)."
-              + " 탈퇴한 회원의 리뷰도 들어간다. 리뷰가 없으면 개수 0과 평균 세 칸 null(키는 있음), 분포는 모두 0이다."
+              + " 평균·분포·companyCount는 입찰 참가가 확인된 회사(이 기관 코드의 참가 이력이 있는 회사)의 리뷰만 센다 (D-106)."
+              + " reviewCount는 전체 리뷰 수, verifiedCount는 확인된 리뷰 수다."
+              + " 탈퇴한 회원의 리뷰도 들어간다. 확인된 리뷰가 없으면 평균 세 칸과 overall은 null(키는 있음), 분포는 모두 0이다."
               + " 기관 코드는 받은 글자 그대로 비교한다. Access가 만료·잘못되면 401.",
       responses = {
         @io.swagger.v3.oas.annotations.responses.ApiResponse(

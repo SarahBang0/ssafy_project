@@ -158,15 +158,22 @@
 
   <select id="findRatings" resultType="com.ssafy.bidalarm.agency.dto.AgencyReviewRatingRow">
     SELECT m.company_id AS companyId, r.rating_change AS ratingChange,
-           r.rating_payment AS ratingPayment, r.rating_communication AS ratingCommunication
+           r.rating_payment AS ratingPayment, r.rating_communication AS ratingCommunication,
+           CASE WHEN EXISTS (SELECT 1 FROM company_bid_participation p
+                             WHERE p.company_id = m.company_id AND p.agency_code = a.code)
+                THEN 1 ELSE 0 END AS verified
     FROM agency_review r
+    JOIN agency a ON a.id = r.agency_id
     JOIN member m ON m.id = r.member_id
     WHERE r.agency_id = #{agencyId}
   </select>
 
   <select id="findRatingsByCode" resultType="com.ssafy.bidalarm.agency.dto.AgencyReviewRatingRow">
     SELECT m.company_id AS companyId, r.rating_change AS ratingChange,
-           r.rating_payment AS ratingPayment, r.rating_communication AS ratingCommunication
+           r.rating_payment AS ratingPayment, r.rating_communication AS ratingCommunication,
+           CASE WHEN EXISTS (SELECT 1 FROM company_bid_participation p
+                             WHERE p.company_id = m.company_id AND p.agency_code = a.code)
+                THEN 1 ELSE 0 END AS verified
     FROM agency_review r
     JOIN agency a ON a.id = r.agency_id
     JOIN member m ON m.id = r.member_id
