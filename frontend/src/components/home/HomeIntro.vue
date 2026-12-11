@@ -11,8 +11,9 @@ import stepFind from '@/assets/home/step-find.jpg'
 import stepPrepare from '@/assets/home/step-prepare.jpg'
 import ctaGlass from '@/assets/home/cta-glass.jpg'
 
+// FR-BID-01.41 5: 띠는 두 홈 모두 같은 모양이다. 로그인 회원이면 버튼만 「맞춤 공고 전체 보기 →」(/recommended)로 바뀐다.
 defineProps({
-  cta: { type: Boolean, default: true },
+  loggedIn: { type: Boolean, default: false },
 })
 
 const STEPS = [
@@ -62,12 +63,13 @@ const STEPS = [
       </li>
     </ol>
 
-    <!-- FR-BID-01.28 2: 로그인 전만 있는 얇은 가입 띠. FR-BID-01.34 5번: 왼쪽은 문구 대신 좌우로 뒤집은 유리 그림, 오른쪽 버튼 -->
-    <div v-if="cta" class="home-intro__cta">
+    <!-- FR-BID-01.28 2: 얇은 띠. FR-BID-01.34 5번: 왼쪽은 문구 대신 좌우로 뒤집은 유리 그림, 오른쪽 버튼.
+         FR-BID-01.41 5: 로그인 메인에도 둔다 (버튼만 맞춤 공고 전체 보기) -->
+    <div class="home-intro__cta">
       <img :src="ctaGlass" alt="" class="home-intro__glass" aria-hidden="true" />
-      <router-link to="/signup" class="home-intro__cta-btn"
-        >회원가입하고 맞춤 공고 받기 →</router-link
-      >
+      <router-link :to="loggedIn ? '/recommended' : '/signup'" class="home-intro__cta-btn">{{
+        loggedIn ? '맞춤 공고 전체 보기 →' : '회원가입하고 맞춤 공고 받기 →'
+      }}</router-link>
     </div>
   </section>
 </template>

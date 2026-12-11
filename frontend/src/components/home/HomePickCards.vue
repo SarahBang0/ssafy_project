@@ -45,7 +45,13 @@ const hidden = ref(typeof document !== 'undefined' && document.hidden)
 
 const count = computed(() => props.bids.length)
 const front = computed(() => props.bids[current.value] ?? props.bids[0])
-const price = (bid) => formatPrice(bid.estimatedPrice, bid.budgetAmount)
+// FR-BID-01.41 6: 「추정가격 10억 400만원」을 라벨(「추정가격」)과 값으로 나눈다. 「금액 미공개」는 라벨 없이 값 한 덩어리다 (BidRow와 같다)
+const price = (bid) => {
+  const [label, ...rest] = formatPrice(bid.estimatedPrice, bid.budgetAmount).split(' ')
+  return rest.length && label !== '금액'
+    ? { label, amount: rest.join(' ') }
+    : { label: null, amount: [label, ...rest].join(' ') }
+}
 const deadline = (bid) => formatDeadline(bid.closeAt, props.now)
 const offsetOf = (index) => (index - current.value + count.value) % count.value
 
@@ -265,7 +271,12 @@ function ask() {
         </h2>
         <p v-else class="pick__title">{{ bid.title }}</p>
         <p class="pick__meta ui-num">
-          <span class="pick__price">{{ price(bid) }}</span>
+          <span class="pick__price"
+            ><span v-if="price(bid).label" class="pick__price-label">{{
+              price(bid).label + ' '
+            }}</span
+            ><span class="pick__price-amount">{{ price(bid).amount }}</span></span
+          >
           <span class="pick__bar" aria-hidden="true" />
           <span>{{ deadline(bid) }}</span>
         </p>
@@ -456,9 +467,16 @@ function ask() {
   font-size: 16px;
 }
 
-.pick__price {
+/* FR-BID-01.41 6: 라벨(--sub 보통 굵기)과 값(--ink 600)을 나눈다 */
+.pick__price-label {
+  margin-right: 2px;
+  color: var(--sub);
+  font-weight: 400;
+}
+
+.pick__price-amount {
   color: var(--ink);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .pick__bar {
@@ -637,6 +655,8 @@ function ask() {
     display: flex;
     flex-direction: column;
     padding-top: 0;
+    /* FR-BID-01.41 7: 넘기는 중 앞 카드(pick__card--leave)가 오른쪽으로 밀려 화면 밖(약 466px)까지 나가 가로 스크롤이 생기지 않게 묶음 바깥을 자른다 */
+    overflow-x: clip;
   }
 
   .pick__card--back {

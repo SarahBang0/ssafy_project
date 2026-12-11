@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 import HomePickCards from '@/components/home/HomePickCards.vue'
+import pickSource from '@/components/home/HomePickCards.vue?raw'
 import { useChatStore } from '@/stores/chat'
 
 const scene = vi.hoisted(() => ({ start: vi.fn() }))
@@ -332,5 +333,26 @@ describe('HomePickCards 찰떡 톡 (BUG-1257)', () => {
     pointerOnWindow('pointerup', 'touch', 108, 100)
     await ask.trigger('click')
     expect(chat.open).toBe(false)
+  })
+})
+
+// FR-BID-01.41 6 · 7: 금액은 라벨 · 값을 나눠 그리고, 360에서는 넘기는 중 카드가 문서 폭을 넓히지 않도록 묶음 바깥을 가로로 자른다
+describe('HomePickCards 금액 · 가로 넘침 (FR-BID-01.41)', () => {
+  it('「추정가격 1억 2,000만원」은 라벨과 값 두 조각이고, 금액이 없으면 「금액 미공개」는 값 한 덩어리다', () => {
+    const w = mountCards([BIDS[0], { ...BIDS[1], estimatedPrice: null, budgetAmount: null }])
+    const prices = w.findAll('.pick__price')
+
+    expect(prices[0].find('.pick__price-label').text()).toBe('추정가격')
+    expect(prices[0].find('.pick__price-amount').text()).toBe('1억 2,000만원')
+    expect(prices[0].text()).toBe('추정가격 1억 2,000만원')
+    expect(prices[1].find('.pick__price-label').exists()).toBe(false)
+    expect(prices[1].find('.pick__price-amount').text()).toBe('금액 미공개')
+  })
+
+  it('600 미만에서는 카드 묶음 바깥을 가로로 자르고(overflow-x: clip) 라벨 · 값 색이 다르다', () => {
+    const mobile = pickSource.slice(pickSource.indexOf('@media (max-width: 599.98px)'))
+    expect(mobile).toMatch(/\.pick\s*\{[^}]*overflow-x:\s*clip/)
+    expect(pickSource).toMatch(/\.pick__price-label\s*\{[^}]*color:\s*var\(--sub\)/)
+    expect(pickSource).toMatch(/\.pick__price-amount\s*\{[^}]*font-weight:\s*600/)
   })
 })

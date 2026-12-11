@@ -6,6 +6,7 @@ import {
   formatDateTime,
   formatDeadline,
   formatDday,
+  endOfKstWeek,
 } from '../dateText.js'
 
 // FR-BID-01.6 날짜 글자, FR-BID-03.6 상세 글자 함수 (docs/tdd/FR-BID-03/FR-BID-03.6.md 케이스 1~5·9·10)
@@ -163,5 +164,20 @@ describe.each(['UTC', 'Asia/Seoul'])('실행 환경 시간대 %s', (tz) => {
     ])('[10] %s이면 null이다', (_label, dday) => {
       expect(ddayUrgency(dday)).toBe(null)
     })
+  })
+})
+
+// FR-BID-01.41 3: 이번 주 끝 = KST 일요일 23:59:59 (월~일 주). 시각은 시계로만 정한다
+describe('endOfKstWeek (FR-BID-01.41)', () => {
+  it('평일 · 토요일 · 일요일 어느 때든 그 주 일요일 23:59:59.999 KST이고, 월요일 0시는 다음 주다', () => {
+    const end = (iso) => endOfKstWeek(new Date(iso)).toISOString()
+    // 일요일 2026-12-13 23:59:59.999 KST = 14:59:59.999 UTC
+    expect(end('2026-12-08T10:00:00+09:00')).toBe('2026-12-13T14:59:59.999Z')
+    expect(end('2026-12-12T23:59:59+09:00')).toBe('2026-12-13T14:59:59.999Z')
+    expect(end('2026-12-13T00:00:00+09:00')).toBe('2026-12-13T14:59:59.999Z')
+    expect(end('2026-12-13T23:59:59+09:00')).toBe('2026-12-13T14:59:59.999Z')
+    expect(end('2026-12-14T00:00:00+09:00')).toBe('2026-12-20T14:59:59.999Z')
+    // UTC로는 일요일 15:00 = KST 월요일 0시 → 다음 주
+    expect(end('2026-12-13T15:00:00Z')).toBe('2026-12-20T14:59:59.999Z')
   })
 })

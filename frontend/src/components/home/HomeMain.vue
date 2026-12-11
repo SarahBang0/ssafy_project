@@ -1,9 +1,10 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import { getBoard } from '@/api/plans'
 import { getRecommendedBids } from '@/api/recommended'
+import { getWatches } from '@/api/watches'
 import HomeHeroVisual from '@/components/home/HomeHeroVisual.vue'
 import HomeMatched from '@/components/home/HomeMatched.vue'
 import HomePickCards from '@/components/home/HomePickCards.vue'
@@ -20,16 +21,14 @@ import { formatCollectedAt } from '@/utils/dateText'
 // 숫자 API가 없어 시안 제목의 「오늘 맞춤 공고 n건」은 숫자 없는 문장으로 둔다 (BID.md 프론트 정한 것 3번).
 // 맞춤 공고를 못 받았거나 0건이면 오른쪽은 히어로 오브젝트(정지 그림)다.
 // FR-BID-01.18 (디자이너 검수 2차): 2구역 「우리 회사 맞춤 공고」가 상위 5건을 쓰므로 맞춤 공고는 size=5로 한 번 부르고
-// 앞 3건을 카드 묶음에 쓴다. 보드도 여기서 한 번 불러 할 일 카드 숫자와 2구역 「찜 진행 중」이 같이 쓴다.
+// 앞 3건을 카드 묶음에 쓴다. 보드도 여기서 한 번 불러 할 일 카드 숫자에 쓴다 (2구역 「찜 진행 중」은 FR-BID-01.41부터 찜 목록 응답을 쓴다).
 // FR-BID-01.24: 맞춤 응답의 closingThisWeekCount를 2구역 「이번 주 마감」에, 헤더 종이 받아 둔 안 읽은 수 응답의
 // commentUnreadCount를 할 일 넷째 칸에 쓴다 (따로 다시 부르지 않는다).
+// FR-BID-01.41 3: 2구역 탭 「찜 진행 중」은 첫 화면에 수가 필요해 찜 목록(진행 중 · 공고 · 마감순 4건)을 처음에 한 번 부른다.
+//   「오늘 새 공고」 칸은 없앴다(홈 응답 today.totalCount는 이제 여기서 쓰지 않는다).
 const PICK_SIZE = 3
 const MATCHED_SIZE = 5
-
-const props = defineProps({
-  // 홈 응답 today.totalCount (2구역 「오늘 새 공고」). 없으면 그 칸이 없다
-  todayCount: { type: Number, default: null },
-})
+const WATCH_SIZE = 4
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -42,6 +41,29 @@ const matchedStatus = ref('loading')
 const picks = computed(() => matched.value.slice(0, PICK_SIZE))
 const collectedAt = ref(null)
 const board = ref(null)
+const watching = reactive({ status: 'loading', items: [], total: null })
+
+async function loadWatching() {
+  try {
+    const page = await getWatches({
+      status: 'ACTIVE',
+      type: 'BID',
+      sort: 'closeAt',
+      page: 1,
+      size: WATCH_SIZE,
+    })
+    watching.items = (Array.isArray(page?.items) ? page.items : [])
+      .map((item) => item?.bid)
+      .filter(Boolean)
+      .slice(0, WATCH_SIZE)
+    watching.total = Number.isFinite(page?.totalCount) ? page.totalCount : null
+    watching.status = 'ready'
+  } catch {
+    watching.items = []
+    watching.total = null
+    watching.status = 'error'
+  }
+}
 
 async function loadMatched() {
   try {
@@ -71,6 +93,7 @@ async function loadBoard() {
 onMounted(() => {
   loadMatched()
   loadBoard()
+  loadWatching()
 })
 
 // FR-BID-01.37 L5: 인사는 「{이름} 님,」만 (회사 이름은 아래 큰 제목 가운데 줄로 옮겼다)
@@ -151,8 +174,9 @@ function onSearch(text) {
     :items="matched"
     :total-count="matchedTotal"
     :closing-this-week-count="closingThisWeek"
-    :board="board"
-    :today-count="props.todayCount"
+    :watch-status="watching.status"
+    :watch-items="watching.items"
+    :watch-total="watching.total"
     :company-name="auth.member?.companyName ?? null"
   />
 </template>
