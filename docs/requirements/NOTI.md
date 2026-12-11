@@ -336,3 +336,13 @@ PR #892로 먼저 만든 화면을 기준으로 적었다. 알림을 만드는 �
 - 06에 시안이 없다. 기존 마이페이지 화면 모양을 따르고 캡처를 PR에 둔다.
 - 07 PUT 절: 지은 #1275가 쓰기로 함 → 12/10 develop에 머지되어 07 「알림 종류 켜기·끄기」 절이 있음 (확인함).
 - (지은 확인) `PRE_SPEC_BID_OPENED`가 다시 훑는 종류가 맞는지, 아니면 안내는 3종인지.
+
+## FR-USER-07.20로 더해진 종류 (2026-12-11)
+
+알림 종류 8번째 `MEMBER_JOINED`가 늘었다 (원본은 `docs/requirements/USER.md` 「FR-USER-07.20」). 위 종류 목록·묶음 표는 고치지 않고 여기에 한 줄씩 덧붙인다.
+
+| 종류 | 묶음 | 출처 | title |
+|---|---|---|---|
+| `MEMBER_JOINED` | `COMMUNITY` | FR-USER-07.20 | 새 회원 이름 (그 회원이 ACTIVE가 아니면 `null`) |
+
+- 종류 목록: `PRE_SPEC_BID_OPENED`·`WATCH_DEADLINE`·`WATCH_CHANGED`·`WATCH_CANCELED`·`COMMENT_NEW`·`MATCH_NEW`·`AGENCY_NEW`·`MEMBER_JOINED` (8종). 알림 끄기 설정 목록도 8줄이다.
