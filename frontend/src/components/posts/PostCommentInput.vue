@@ -1,5 +1,5 @@
 <script setup>
-// FR-BOARD-04.10 댓글 입력 부품 (테두리 상자 + 아랫줄 「0 / 500」·「등록」). 나중에 답글(04.11)·고치기(04.12)가 같이 쓴다.
+// FR-BOARD-04.10 댓글 입력 부품 (테두리 상자 + 아랫줄 「0 / 500」·「등록」). 「등록」은 글자가 없거나 공백뿐이면 흐리게(disabled) 보인다. 나중에 답글(04.11)·고치기(04.12)가 같이 쓴다.
 // props: modelValue (글, v-model), busy (보내는 중이면 입력·「등록」 막힘), placeholder (자리표시).
 // emits: update:modelValue, submit (「등록」이 눌렸을 때. 막혀 있으면 보내지 않는다).
 // 글자는 코드포인트로 세고(500 초과면 「등록」 막힘·숫자 경고 색, 입력은 자르지 않음), 공백뿐이어도 막는다 (서버 기준).
@@ -100,14 +100,13 @@ defineExpose({ focus })
 </template>
 
 <style scoped>
-/* FR-BOARD-02.8 (디자이너 검수 2차, 시안 377:7024): 흰 카드 + 아래 옅은 띠에 「0 / 500」과 「등록」 */
+/* FR-BOARD-01.14 C4 (02.8 4번을 바꿈): 1px --line 테두리 · 모서리 0 · 그림자 없음, 아래 연회색 띠에 「0 / 500」과 「등록」 */
 .post-comment-input {
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--card-border);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  border-radius: 0;
   background: var(--white);
-  box-shadow: var(--shadow-card);
 }
 
 .post-comment-input__bar {
