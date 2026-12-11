@@ -1,6 +1,7 @@
 package com.ssafy.bidalarm.agency.controller;
 
 import com.ssafy.bidalarm.agency.dto.AgencyDetail;
+import com.ssafy.bidalarm.agency.service.AgencyReviewService;
 import com.ssafy.bidalarm.agency.service.AgencyService;
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.response.ApiResponse;
@@ -8,6 +9,7 @@ import com.ssafy.bidalarm.watch.service.WatchedBidMarker;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
+import java.util.Map;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -51,7 +53,13 @@ public class AgencyController {
 
   private final WatchedBidMarker watchedBidMarker;
 
-  public AgencyController(AgencyService agencyService, WatchedBidMarker watchedBidMarker) {
+  private final AgencyReviewService agencyReviewService;
+
+  public AgencyController(
+      AgencyService agencyService,
+      WatchedBidMarker watchedBidMarker,
+      AgencyReviewService agencyReviewService) {
+    this.agencyReviewService = agencyReviewService;
     this.agencyService = agencyService;
     this.watchedBidMarker = watchedBidMarker;
   }
@@ -85,5 +93,13 @@ public class AgencyController {
   public ApiResponse<AgencyDetail> getDetail(
       @PathVariable String code, @AuthenticationPrincipal AuthMember member) {
     return ApiResponse.ok(watchedBidMarker.mark(member, agencyService.getDetail(code, member)));
+  }
+
+  /** FR-REVIEW-04.4 고를 공고 목록. */
+  @GetMapping("/{agencyCode}/participation-candidates")
+  public ApiResponse<java.util.Map<String, Object>> participationCandidates(
+      @PathVariable String agencyCode, @AuthenticationPrincipal AuthMember member) {
+    return ApiResponse.ok(
+        Map.of("items", agencyReviewService.participationCandidates(member, agencyCode)));
   }
 }

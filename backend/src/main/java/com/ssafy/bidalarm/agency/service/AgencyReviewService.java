@@ -9,6 +9,7 @@ import com.ssafy.bidalarm.agency.dto.AgencyReviewRatingRow;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewRequest;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewRow;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewSummary;
+import com.ssafy.bidalarm.agency.dto.ParticipationCandidate;
 import com.ssafy.bidalarm.agency.dto.ParticipationRow;
 import com.ssafy.bidalarm.agency.dto.ReviewListItem;
 import com.ssafy.bidalarm.agency.dto.ReviewListResponse;
@@ -111,6 +112,20 @@ public class AgencyReviewService {
         participationOf(member.companyId(), agencyCode),
         now,
         now);
+  }
+
+  /** FR-REVIEW-04.4 고를 공고 목록. */
+  public List<ParticipationCandidate> participationCandidates(
+      AuthMember viewer, String agencyCode) {
+    MemberInfo member = memberMapper.findActiveInfoById(viewer.memberId());
+    if (member == null) {
+      throw new BusinessException(ErrorCode.UNAUTHORIZED);
+    }
+    agencyMapper
+        .findIdByCode(agencyCode)
+        .orElseThrow(() -> new BusinessException(ErrorCode.AGENCY_NOT_FOUND));
+    LocalDateTime now = LocalDateTime.now(clock.withZone(KST));
+    return agencyReviewMapper.findParticipationCandidates(agencyCode, member.companyId(), now);
   }
 
   /** FR-REVIEW-02.3 리뷰 고치기. 단일 UPDATE라 트랜잭션은 걸지 않는다. */

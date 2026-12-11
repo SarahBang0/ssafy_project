@@ -3,8 +3,10 @@ package com.ssafy.bidalarm.agency.mapper;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewInsert;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewRatingRow;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewRow;
+import com.ssafy.bidalarm.agency.dto.ParticipationCandidate;
 import com.ssafy.bidalarm.agency.dto.ParticipationRow;
 import com.ssafy.bidalarm.agency.dto.ReviewListRow;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -64,6 +66,12 @@ public interface AgencyReviewMapper {
 
   /** FR-REVIEW-04.3 회사들의 참가 이력 전부 (공고가 없어도 한 줄, title은 null). */
   List<ParticipationRow> findParticipations(@Param("companyIds") Collection<Long> companyIds);
+
+  /** FR-REVIEW-04.4 이 기관의 개찰 끝난 공고(최신 차수, 취소 제외) 최대 20건. */
+  List<ParticipationCandidate> findParticipationCandidates(
+      @Param("agencyCode") String agencyCode,
+      @Param("companyId") long companyId,
+      @Param("now") LocalDateTime now);
 
   /** FR-REVIEW-02.3 고친 리뷰 한 건 (응답용). */
   AgencyReviewRow findRow(@Param("reviewId") long reviewId);

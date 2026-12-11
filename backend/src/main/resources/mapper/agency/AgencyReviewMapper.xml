@@ -105,6 +105,19 @@
     <foreach collection="companyIds" item="id" open="(" separator="," close=")">#{id}</foreach>
   </select>
 
+  <select id="findParticipationCandidates" resultType="com.ssafy.bidalarm.agency.dto.ParticipationCandidate">
+    SELECT bn.bid_no AS bidNo, bn.title AS bidTitle, bn.open_at AS openAt,
+           EXISTS (SELECT 1 FROM company_bid_participation p
+                   WHERE p.company_id = #{companyId} AND p.bid_no = bn.bid_no) AS verified
+    FROM bid_notice bn
+    WHERE <include refid="com.ssafy.bidalarm.bid.mapper.BidNoticeMapper.latestOrdOnly"><property name="alias" value="bn"/></include>
+      AND bn.demand_agency_code = #{agencyCode}
+      AND bn.status &lt;&gt; 'CANCELED'
+      AND bn.open_at IS NOT NULL AND bn.open_at &lt;= #{now}
+    ORDER BY bn.open_at DESC, bn.bid_no ASC
+    LIMIT 20
+  </select>
+
   <select id="findRow" resultType="com.ssafy.bidalarm.agency.dto.AgencyReviewRow">
     SELECT r.id, r.rating_change AS ratingChange, r.rating_payment AS ratingPayment,
            r.rating_communication AS ratingCommunication, r.content,
