@@ -205,6 +205,20 @@ class AgencyReviewVerifiedSummaryTest {
     assertThat(detail).isEqualTo(summary);
   }
 
+  // 4·6 (#1507 리뷰 참고: 기관 상세 쿼리도 기관 코드로 거른다)
+  @Test
+  void 기관_상세에서도_다른_기관_이력만_있는_회사의_리뷰는_세지_않는다() throws Exception {
+    insertParticipation(10, "B1");
+    insertParticipation(20, "A1");
+    insertReview(101, 1, 5);
+    insertReview(102, 3, 2);
+
+    JsonNode detail = json("/api/agencies/A1").path("reviewSummary");
+
+    assertThat(detail.path("verifiedCount").asLong()).isEqualTo(1);
+    assertThat(detail.path("averages").path("change").decimalValue()).isEqualByComparingTo("2.0");
+  }
+
   // 7
   @Test
   void 탈퇴한_회원의_리뷰도_그_회사_이력이_있으면_센다() throws Exception {
