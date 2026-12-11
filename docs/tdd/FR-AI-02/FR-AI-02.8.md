@@ -1,6 +1,6 @@
 # FR-AI-02.8 상세를 열 때 요약 만들기 대기열
 
-이슈 #1479 · PR (미정) · 수용 기준 [AI.md 「FR-AI-02.8」](../../requirements/AI.md) · 커밋 Red 0928d8ec / Green 4f2470ef
+이슈 #1479 · PR #1482 · 수용 기준 [AI.md 「FR-AI-02.8」](../../requirements/AI.md) · 커밋 Red 0928d8ec / Green 4f2470ef
 
 ## 빈틈 질문
 
