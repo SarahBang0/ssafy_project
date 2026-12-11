@@ -89,3 +89,4 @@
 | 2026-12-04 | `conventions.md` 1장 영역 목록과 `area_label.py`에 새 영역 `PRESPEC`(라벨 「영역: 사전규격」) | 12/04 회의에서 사전규격 상세를 만들기로 했다 (D-84 4번). ID가 있어야 `/req`를 하고, 짝이 없으면 라벨이 「영역: PRESPEC」으로 달린다 | 방지은 (Claude) |
 | 2026-12-04 | `mm-re-review.yml`·`re_review.py`: `pull_request` 대신 브랜치 `push` 때 돌고, 열린 PR은 브랜치 이름으로 찾는다 (D-41 5번) | 충돌 난 PR에서는 `pull_request`가 돌지 않아, 변경 요청을 반영한 #646의 「다시 승인 요청」이 안 왔다 | 방지은 (Claude) |
 | 2026-12-07 | `backend/CLAUDE.md` 「AI 기능」: AI 서버(Python) 프롬프트는 `ai/server` 안에 둔다는 한 줄 (AI.md 정한 것 46) | AI-01은 RAG·프롬프트가 FastAPI 서버에 있어 「`resources/prompts/`」 규칙과 맞지 않았다. 리뷰어가 이 규칙으로 잘못 반려하지 않게 | 방지은 (Claude) |
+| 2026-12-11 | `conventions.md` 2장 「브랜치 보호」: `main`만 GitHub 보호 규칙(PR + 승인 1명, 관리자도 같음, 강제 push·삭제 금지)을 켜고 `develop`은 그대로 훅·약속 (D-103) | 자동 배포(OPS-01.4)로 `main`에 들어간 코드가 바로 서버에서 실행된다. 훅은 Claude가 도는 PC만 막아 GitHub 웹·다른 PC·털린 계정의 직접 push를 못 막았다 | 방지은 (Claude) |
