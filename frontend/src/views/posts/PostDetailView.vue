@@ -269,7 +269,7 @@ function goList() {
     <div v-else-if="phase === 'not-found'" class="text-center py-12">
       <p class="post-detail-view__state mb-6">글을 찾을 수 없습니다</p>
       <!-- exact: /posts는 커뮤니티 틀의 빈 경로 자식이라, 없으면 /posts/0에서도 「지금 화면」(aria-current)으로 잡힌다 -->
-      <v-btn to="/posts" exact color="grey-darken-4">목록</v-btn>
+      <v-btn to="/posts" exact variant="outlined" color="grey-darken-1">목록</v-btn>
     </div>
 
     <div v-else class="text-center py-12">

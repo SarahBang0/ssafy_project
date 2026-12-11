@@ -265,9 +265,8 @@ describe('FR-BID-06 우리 회사 자격 검사', () => {
       expect(chipTexts(methods()[0])).toEqual(['소프트웨어사업자'])
     })
 
-    // FR-BID-03.16 (디자이너 검수 2차): 충족 줄 연초록 · 미충족 줄 연노랑 바탕 지시로 「배경 클래스 없음」이
-    // 「충족 줄만 --met, 확인 필요 줄은 기본」으로 바뀌었다. 충족 줄이 맨 뒤인 순서는 그대로 본다
-    it('[1] 충족 줄은 맨 뒤이고, 충족 줄만 연초록 배경 클래스다', async () => {
+    // FR-BID-03.21 2번: 줄 바탕을 없애 「충족 줄만 --met」이 다시 「배경 클래스 없음」이 됐다. 충족 줄이 맨 뒤인 순서는 그대로 본다
+    it('[1] 충족 줄은 맨 뒤이고, 줄 바탕 클래스는 어느 줄에도 없다', async () => {
       vi.mocked(api.getQualification).mockResolvedValueOnce(
         judged({ region: { status: 'MET', limits: ['서울특별시'], reasons: [] } }),
       )
@@ -277,7 +276,7 @@ describe('FR-BID-06 우리 회사 자격 검사', () => {
       expect(statuses()).toEqual(['확인 필요', '충족'])
       expect(judgedRows().map((row) => row.classes().join(' '))).toEqual([
         'qualification__row',
-        'qualification__row qualification__row--met',
+        'qualification__row',
       ])
     })
 
@@ -377,7 +376,7 @@ describe('판정 상자 배치 (FR-BID-06.13)', () => {
 })
 
 // FR-BID-03.16 (디자이너 검수 2차, 시안 377:5013): 판정별 줄 배경 · 「프로필 채우기」 · 근거 칸
-describe('FR-BID-03.16 자격 표 줄 배경 · 프로필 채우기 · 근거 칸', () => {
+describe('FR-BID-03.16 자격 표 프로필 채우기 · 근거 칸 (줄 바탕은 FR-BID-03.21에서 없앰)', () => {
   afterEach(() => vi.useRealTimers())
 
   const rowOf = (name) =>
@@ -410,13 +409,17 @@ describe('FR-BID-03.16 자격 표 줄 배경 · 프로필 채우기 · 근거 �
     expect(wrapper.find('.qualification__pages').exists()).toBe(false)
   })
 
-  it('미충족 줄은 연노랑(--not-met), 확인 필요 줄은 배경 없음 + 「프로필 채우기」(/company)', async () => {
+  // FR-BID-03.21 2번: 미충족 줄 연노랑(--not-met) 기대를 「미충족 줄도 바탕 클래스 없음」으로 고쳤다 (프로필 채우기 확인은 그대로)
+  it('미충족 줄에는 프로필 채우기가 없고 바탕 클래스도 없으며, 확인 필요 줄에는 「프로필 채우기」(/company)', async () => {
     vi.useFakeTimers()
     await mountSection()
     await vi.advanceTimersByTimeAsync(2000)
     await flushPromises()
 
-    const notMet = wrapper.findAll('tbody tr.qualification__row--not-met')
+    expect(wrapper.find('tr.qualification__row--not-met').exists()).toBe(false)
+    const notMet = judgedRows().filter(
+      (row) => row.find('.qualification__status').text() === '미충족',
+    )
     expect(notMet.length).toBeGreaterThan(0)
     expect(notMet.every((row) => !row.find('[data-testid="qualification-fill"]').exists())).toBe(
       true,
@@ -438,7 +441,69 @@ describe('FR-BID-03.16 자격 표 줄 배경 · 프로필 채우기 · 근거 �
 
     expect(wrapper.find('[data-testid="qualification-fill"]').exists()).toBe(false)
     expect(wrapper.find('.qualification__action').exists()).toBe(false)
-    expect(wrapper.findAll('tbody tr.qualification__row--met')).toHaveLength(2)
+    // FR-BID-03.21 2번: 충족 줄 연초록 클래스(--met) 개수 기대를 충족 칩 두 개로 고쳤다
+    expect(wrapper.find('tr.qualification__row--met').exists()).toBe(false)
+    expect(statuses()).toEqual(['충족', '충족'])
+  })
+})
+
+describe('FR-BID-03.21 판정 색 · 판정 상자', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    wrapper?.unmount()
+    vi.useRealTimers()
+  })
+
+  it('[1] 판정 칩: 충족 ok ✓ · 확인 필요 warn ? · 미충족 danger ✕', async () => {
+    await mountSection()
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+
+    const chipOf = (name) =>
+      judgedRows()
+        .find((row) => row.find('.qualification__name').text() === name)
+        .find('.qualification__verdict')
+    const unknown = chipOf('면허')
+    expect(unknown.classes()).toContain('ui-chip--warn')
+    expect(unknown.find('.mdi-help').exists()).toBe(true)
+    const notMet = chipOf('직접생산확인증명서')
+    expect(notMet.classes()).toContain('ui-chip--danger')
+    expect(notMet.find('.mdi-close').exists()).toBe(true)
+    wrapper.unmount()
+
+    vi.mocked(api.getQualification).mockResolvedValueOnce(
+      judged({
+        region: { status: 'MET', limits: ['서울특별시'], reasons: [] },
+        license: { status: 'MET', groups: [], reasons: [] },
+      }),
+    )
+    await mountSection()
+    const met = wrapper.find('.qualification__verdict')
+    expect(met.classes()).toContain('ui-chip--ok')
+    expect(met.find('.mdi-check').exists()).toBe(true)
+  })
+
+  it('[2] 판정 상자는 판정 색 클래스, 「확인 중」이면 판정 색이 없다', async () => {
+    await mountSection()
+    const box = () => wrapper.get('[data-testid="qualification-overall-box"]')
+    // AI 설명을 기다리는 동안은 「확인 중」
+    expect(box().text()).toContain('확인 중')
+    expect(box().classes().join(' ')).not.toMatch(/qualification__box--(ok|warn|danger)/)
+
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+    expect(box().classes()).toContain('qualification__box--warn')
+    wrapper.unmount()
+
+    vi.mocked(api.getQualification).mockResolvedValueOnce(judged({ status: 'NOT_MET' }))
+    await mountSection()
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+    expect(wrapper.get('[data-testid="qualification-overall-box"]').classes()).toContain(
+      'qualification__box--danger',
+    )
   })
 })
 

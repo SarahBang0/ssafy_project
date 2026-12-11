@@ -14,6 +14,7 @@ import CommunityTitle from '@/components/community/CommunityTitle.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import SearchBox from '@/components/SearchBox.vue'
+import UiSelect from '@/components/ui/UiSelect.vue'
 import { formatExactTime, formatRelativeTime } from '@/utils/dateText'
 import { parsePostsQuery, toPostsQuery } from '@/utils/postsQuery'
 import {
@@ -22,6 +23,8 @@ import {
 } from '@/utils/postRowText'
 
 const SKELETON_COUNT = 5
+// 서버가 최신순만 주므로 선택지는 하나다 (BOARD-02 정한 것 4번, FR-BID-01.39 5번). 고르기 칸이지만 요청은 없다
+const SORT_OPTIONS = [{ value: 'latest', label: '최신순' }]
 
 // FR-BOARD-03.7 목록 한 줄의 공고 칩. bid: { bidNoticeNo, title, status } (03.2 bid와 같은 키), 공고가 없으면 null.
 // 객체이고 title이 빈 글자가 아닌 문자열일 때만 칩을 그린다. 취소(CANCELED)면 툴팁 · 읽기 글자에 「취소됨」.
@@ -171,7 +174,7 @@ async function goPage(next) {
         <span class="font-weight-bold">{{ totalCount.toLocaleString('ko-KR') }}</span>
         건
       </p>
-      <span class="post-list-view__sort" data-testid="post-sort">최신순</span>
+      <UiSelect data-testid="post-sort" model-value="latest" :options="SORT_OPTIONS" />
     </div>
 
     <div class="post-list-view__list">
@@ -284,12 +287,6 @@ async function goPage(next) {
 .post-list-view__search {
   flex: 1 1 0;
   min-width: 0;
-}
-
-/* 정렬은 고를 수 없는 작은 글자 (FR-MYPAGE-01.16 6번) */
-.post-list-view__sort {
-  font-size: var(--fs-meta);
-  color: var(--sub);
 }
 
 .post-list-view__count-row {

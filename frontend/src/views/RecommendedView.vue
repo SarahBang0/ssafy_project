@@ -16,9 +16,7 @@ const shared = reactive({
   status: 'loading',
   conditions: null,
   reloadToken: 0,
-  counts: { bid: null, preSpec: null },
 })
-const countText = (n) => (n === null || n === undefined ? '' : n.toLocaleString('ko-KR'))
 provide(RECOMMENDED_CONDITIONS_KEY, shared)
 
 // 「다시 시도」를 누른 뒤 응답이 올 때까지 true
@@ -59,11 +57,8 @@ const dimmedKinds = computed(() =>
 // 주소에 page가 있으면 page만 빼 push하고, 없으면(이미 1쪽) reloadToken을 올려 탭이 같은 조건으로 한 번 더 부르게 한다.
 // 어느 쪽이든 목록 요청은 한 번이다. 저장 중 화면을 떠나면 이 틀이 사라져 saved가 오지 않는다.
 // 주소 글자를 비교하지 않는다: ?from=%2Fme처럼 인코딩된 값이 있으면 글자는 달라도 라우터는 같은 주소로 보고 이동하지 않는다 (#636 지은 참고 1).
-// 지금 탭이 아닌 쪽 건수는 옛 조건의 값이라 비워 이름만 보인다 (모르면 이름만, 그 탭을 열면 다시 붙는다, #973 리뷰).
 function onSaved(payload) {
   shared.conditions = payload
-  if (route.name === 'recommended-pre-specs') shared.counts.bid = null
-  else shared.counts.preSpec = null
   if (!Object.hasOwn(route.query, 'page')) {
     shared.reloadToken += 1
     return
@@ -93,17 +88,12 @@ function onSaved(payload) {
     <!-- 선택된 탭은 라우트 이름으로 정한다. Vuetify의 링크 활성(exact)은 쿼리까지 같아야 해서,
          ?sort=·?page=가 있는 공고 주소로 돌아오면 「사전규격」 선택이 남았다 (#476 리뷰).
          「공고」의 exact는 사전규격 탭에서 「공고」 링크가 같이 활성이 되지 않게 둔다 -->
+    <!-- FR-MATCH-02.6 M3(1.5차): 탭은 이름만이다. 건수는 목록 위 「n건」에만 있다 (01.26의 탭 건수를 지움) -->
     <v-tabs :model-value="route.name" align-tabs="start" class="recommended__tabs mb-4">
-      <v-tab to="/recommended" value="recommended" exact class="text-none">
-        입찰 공고<span v-if="countText(shared.counts.bid)" class="recommended__count">{{
-          countText(shared.counts.bid)
-        }}</span>
-      </v-tab>
-      <v-tab to="/recommended/pre-specs" value="recommended-pre-specs" class="text-none">
-        사전규격<span v-if="countText(shared.counts.preSpec)" class="recommended__count">{{
-          countText(shared.counts.preSpec)
-        }}</span>
-      </v-tab>
+      <v-tab to="/recommended" value="recommended" exact class="text-none">입찰 공고</v-tab>
+      <v-tab to="/recommended/pre-specs" value="recommended-pre-specs" class="text-none"
+        >사전규격</v-tab
+      >
     </v-tabs>
 
     <router-view />
@@ -111,7 +101,7 @@ function onSaved(payload) {
 </template>
 
 <style scoped>
-/* 디자인 시안 v2 맞춤 공고 377:4609 (FR-BID-02.23): 내 조건은 흰 카드, 탭은 청록 밑줄, 건수는 탭 글자와 같은 색 */
+/* 디자인 시안 v2 맞춤 공고 377:4609 (FR-BID-02.23): 내 조건은 흰 카드, 탭은 청록 밑줄 */
 .recommended__title {
   font-size: var(--fs-page-title);
   font-weight: 700;
@@ -122,8 +112,9 @@ function onSaved(payload) {
   padding: 12px 16px;
 }
 
-.recommended__count {
-  margin-left: 6px;
-  color: inherit;
+/* FR-MATCH-02.6 M4(1.5차): 공고 검색 조건 상자(02.27)와 같은 한 판. 테두리 없이 그림자, 모서리 12 */
+.recommended__conditions.ui-card {
+  border: 0;
+  border-radius: var(--radius-lg);
 }
 </style>

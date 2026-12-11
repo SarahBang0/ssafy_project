@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import HomePickProgress from '@/components/home/HomePickProgress.vue'
-import pickMochi from '@/components/home/pickMochi'
+import pickMochi, { pickMochiPoster } from '@/components/home/pickMochi'
 import { hasWebGL } from '@/components/home/webgl'
 import UiDday from '@/components/ui/UiDday.vue'
 import { useChatStore } from '@/stores/chat'
@@ -45,7 +45,13 @@ const hidden = ref(typeof document !== 'undefined' && document.hidden)
 
 const count = computed(() => props.bids.length)
 const front = computed(() => props.bids[current.value] ?? props.bids[0])
-const price = (bid) => formatPrice(bid.estimatedPrice, bid.budgetAmount)
+// FR-BID-01.41 6: 「추정가격 10억 400만원」을 라벨(「추정가격」)과 값으로 나눈다. 「금액 미공개」는 라벨 없이 값 한 덩어리다 (BidRow와 같다)
+const price = (bid) => {
+  const [label, ...rest] = formatPrice(bid.estimatedPrice, bid.budgetAmount).split(' ')
+  return rest.length && label !== '금액'
+    ? { label, amount: rest.join(' ') }
+    : { label: null, amount: [label, ...rest].join(' ') }
+}
 const deadline = (bid) => formatDeadline(bid.closeAt, props.now)
 const offsetOf = (index) => (index - current.value + count.value) % count.value
 
@@ -265,7 +271,12 @@ function ask() {
         </h2>
         <p v-else class="pick__title">{{ bid.title }}</p>
         <p class="pick__meta ui-num">
-          <span class="pick__price">{{ price(bid) }}</span>
+          <span class="pick__price"
+            ><span v-if="price(bid).label" class="pick__price-label">{{
+              price(bid).label + ' '
+            }}</span
+            ><span class="pick__price-amount">{{ price(bid).amount }}</span></span
+          >
           <span class="pick__bar" aria-hidden="true" />
           <span>{{ deadline(bid) }}</span>
         </p>
@@ -284,6 +295,7 @@ function ask() {
         @pointerdown="onMochiDown"
       >
         <img ref="mochiImg" :src="pickMochi" alt="" width="800" height="679" />
+        <img :src="pickMochiPoster" alt="" class="pick__poster" width="732" height="590" />
         <span v-if="scene3d === 'loading' || scene3d === 'ready'" ref="stage" class="pick__stage" />
       </span>
     </button>
@@ -410,7 +422,7 @@ function ask() {
   margin-top: 20px;
   color: var(--ink);
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.4;
   word-break: keep-all;
   overflow: hidden;
@@ -455,9 +467,16 @@ function ask() {
   font-size: 16px;
 }
 
-.pick__price {
+/* FR-BID-01.41 6: 라벨(--sub 보통 굵기)과 값(--ink 600)을 나눈다 */
+.pick__price-label {
+  margin-right: 2px;
+  color: var(--sub);
+  font-weight: 400;
+}
+
+.pick__price-amount {
   color: var(--ink);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .pick__bar {
@@ -486,10 +505,10 @@ function ask() {
   min-width: 0;
   margin-bottom: 30px;
   padding: 12px 20px;
-  /* FR-BID-01.32 5(D2): AI 말풍선은 챗봇 버튼과 같은 베벨, 모서리 4 */
+  /* FR-BID-01.38 P1: AI 말풍선은 베벨 대신 연한 청록 그림자만, 모서리 4 */
   border-radius: var(--radius-sm);
   background: var(--fab-bg);
-  box-shadow: var(--fab-shadow);
+  box-shadow: var(--shadow-ai);
   color: var(--accent-deep);
   font-size: 15px;
   font-weight: 600;
@@ -530,11 +549,28 @@ function ask() {
   height: auto;
 }
 
+/* 칸 크기 · 3D 자리 기준 그림(예전 PNG)은 보이지 않고 자리만 지킨다 (FR-BID-01.37 L1) */
+.pick__mochi img:not(.pick__poster) {
+  visibility: hidden;
+}
+
+/* 3D와 같은 모습으로 찍은 그림. 3D 캔버스 칸과 같은 자리 · 크기 */
+.pick__mochi .pick__poster {
+  position: absolute;
+  inset: -60% -50% -30%;
+  width: 200%;
+  height: 190%;
+  pointer-events: none;
+  transition: opacity var(--pick-swap-ms) ease;
+}
+
 /* 3D 찰떡 캔버스 칸: 잡아당긴 모양이 잘리지 않게 그림 칸보다 넓다. 눌림은 그림 칸(.pick__mochi)이 받는다 */
 .pick__stage {
   position: absolute;
   inset: -60% -50% -30%;
   pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--pick-swap-ms) ease;
 }
 
 .pick__stage :deep(canvas) {
@@ -543,9 +579,17 @@ function ask() {
   height: 100%;
 }
 
-/* 3D가 뜨면 그림은 자리만 지킨다 */
-.pick__mochi--3d img {
-  visibility: hidden;
+/* FR-BID-01.37 L1: 새로고침하면 3D가 준비될 때까지(약 0.6초) 예전 PNG 찰떡(회색 테두리)이 보이다가 한순간에 3D로 바뀌어,
+   다른 찰떡으로 갈아 끼운 것처럼 보였다. 이제 3D와 같은 모습으로 찍은 그림을 같은 자리 · 크기에 두고,
+   3D가 뜨면 그림은 흐려지고 3D는 짙어지게 겹쳐 바꾼다. 준비 중(loading)에는 캔버스가 먼저 그려져도 보이지 않는다 */
+.pick__mochi {
+  --pick-swap-ms: 450ms;
+}
+.pick__mochi--3d .pick__poster {
+  opacity: 0;
+}
+.pick__mochi--3d .pick__stage {
+  opacity: 1;
 }
 
 /* ① 찰떡이 눌렸다가 8px 튀고 내려앉는다 (450ms, squash-stretch) */
@@ -611,6 +655,8 @@ function ask() {
     display: flex;
     flex-direction: column;
     padding-top: 0;
+    /* FR-BID-01.41 7: 넘기는 중 앞 카드(pick__card--leave)가 오른쪽으로 밀려 화면 밖(약 466px)까지 나가 가로 스크롤이 생기지 않게 묶음 바깥을 자른다 */
+    overflow-x: clip;
   }
 
   .pick__card--back {
@@ -624,6 +670,8 @@ function ask() {
     justify-content: flex-end;
     width: 100%;
     margin-bottom: -18px;
+    /* 찰떡 그림(그림자 포함)이 화면 오른쪽 밖으로 나가 가로 스크롤이 생기지 않게 좌우만 자른다 (FR-BID-01.37 L1) */
+    overflow-x: clip;
   }
 
   .pick__bubble {

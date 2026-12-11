@@ -3,18 +3,20 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 
 import { searchBids } from '@/api/bids'
 import { getCategories } from '@/api/categories'
+import UiMoreLink from '@/components/ui/UiMoreLink.vue'
 
 // FR-BID-01.33 5(배포 검수 7, 시안 377:10569): 홈 「오늘 올라온 공고」 구역의 분야 카드.
 // 왼쪽 분야 카드 3장 = 분류 목록(GET /api/bids/categories)에서 마감 전 건수가 많은 중분류 3개(이름 · 건수),
-// 오른쪽 = 고른 분야의 최신 공고 5줄(GET /api/bids?category=&sort=latest&size=5). 줄 모양은 부모가 rows 슬롯으로 그린다.
-// 5초마다 다음 분야로(마지막 다음은 처음), 오른쪽 목록은 아래에서 떠오르듯 바뀐다. 마우스 · 초점이 구역 안이거나
+// 오른쪽 = 고른 분야의 최신 공고 4줄(GET /api/bids?category=&sort=latest&size=4, FR-BID-01.36 H3: 5 → 4). 줄 모양은 부모가 rows 슬롯으로 그린다.
+// 3.5초마다 다음 분야로(H3: 5 → 3.5초, 마지막 다음은 처음), 오른쪽 목록은 아래에서 떠오르듯 바뀐다.
+// H3: 왼쪽 분야 카드 묶음은 오른쪽 4줄 높이에 맞춰 늘어난다(카드 3장이 높이를 나눠 가짐). 마우스 · 초점이 구역 안이거나
 // 동작 줄이기 · 탭이 안 보일 때는 넘기지 않는다. 분류 목록을 아직 못 받았거나 실패 · 비면 fallback 슬롯(오늘 공고 3줄)을 보인다.
 // 서버가 「오늘 올라온 공고」의 분야별 건수를 주지 않아, 건수는 분류 목록의 마감 전 건수다 (backlog).
 const emit = defineEmits(['change'])
 
 const FIELD_COUNT = 3
-const ROW_COUNT = 5
-const AUTO_MS = 5000
+const ROW_COUNT = 4
+const AUTO_MS = 3500
 
 const fields = ref([])
 // 분류 목록을 불러오는 중인가 (그동안은 분야 카드 · 줄 자리 뼈대)
@@ -57,7 +59,7 @@ async function loadFields() {
   reschedule()
 }
 
-// 부모에게 지금 분야와 그 줄을 알린다 (「전체 공고 보기 →」 주소 · 변경됨 배지)
+// 부모에게 지금 분야와 그 줄을 알린다 (변경됨 배지. FR-BID-01.41부터 「전체 공고 보기 →」 주소는 분야를 따르지 않는다)
 watch(
   () => [current.value?.name, currentList.value?.items],
   () =>
@@ -67,7 +69,7 @@ watch(
     }),
 )
 
-// 자동 넘김: 멈출 이유가 없을 때만 5초 뒤 다음 분야. 이유가 바뀌거나 직접 고르면 5초를 처음부터 센다
+// 자동 넘김: 멈출 이유가 없을 때만 3.5초 뒤 다음 분야. 이유가 바뀌거나 직접 고르면 처음부터 센다
 let hover = false
 let focused = false
 let timer = null
@@ -151,7 +153,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div>
-    <!-- 분류 목록을 불러오는 중: 분야 카드 3칸 · 줄 5칸 뼈대 -->
+    <!-- 분류 목록을 불러오는 중: 분야 카드 3칸 · 줄 4칸 뼈대 -->
     <div
       v-if="loadingFields"
       class="today-fields"
@@ -219,7 +221,7 @@ onBeforeUnmount(() => {
           </button>
         </div>
         <p v-if="!reduced" class="today-fields__hint">
-          5초마다 자동 전환 · 마우스를 올리면 멈춥니다
+          3.5초마다 자동 전환 · 마우스를 올리면 멈춥니다
         </p>
       </div>
 
@@ -262,6 +264,13 @@ onBeforeUnmount(() => {
             <slot v-else name="rows" :items="currentList.items" />
           </div>
         </Transition>
+        <!-- FR-BID-01.41 4(L4 · P8): 오른쪽 목록 아래 「이 분야 전체 보기 →」. 누르면 공고 검색에 그 중분류를 건다 -->
+        <UiMoreLink
+          :to="{ path: '/bids', query: { category: current.name } }"
+          class="today-fields__all"
+          data-testid="today-field-all"
+          >이 분야 전체 보기</UiMoreLink
+        >
       </div>
     </div>
     <slot v-else name="fallback" />
@@ -274,15 +283,21 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: minmax(160px, 216px) minmax(0, 1fr);
   gap: 36px;
-  align-items: start;
+  /* FR-BID-01.36 H3: 왼쪽 분야 카드 묶음을 오른쪽 4줄 높이에 맞춘다 */
+  align-items: stretch;
 }
 
+/* 안내 글은 묶음 아래에 따로 띄워 묶음 높이(= 오른쪽 목록 높이)에 들어가지 않게 한다 */
 .today-fields__side {
+  position: relative;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
 }
 
 .today-fields__tabs {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
 }
 
@@ -292,6 +307,9 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  /* H3: 세 카드가 묶음 높이를 똑같이 나누고 글자는 카드 세로 가운데 */
+  flex: 1 1 0;
+  justify-content: center;
   gap: 4px;
   width: 100%;
   padding: 18px 20px;
@@ -337,7 +355,7 @@ onBeforeUnmount(() => {
   line-height: 1.2;
 }
 
-/* 5초 진행선: 카드 아래 끝, 청록 그라데이션 · 끝에 빛 */
+/* 진행선: 카드 아래 끝, 청록 그라데이션 · 끝에 빛 */
 .today-fields__progress {
   position: absolute;
   bottom: 0;
@@ -345,7 +363,8 @@ onBeforeUnmount(() => {
   height: 2px;
   background: linear-gradient(to right, var(--accent-soft), var(--accent));
   box-shadow: var(--shadow-progress-glow);
-  animation: today-fields-progress 5s linear forwards;
+  /* H3: 자동 넘김 3.5초(AUTO_MS)와 같은 길이 */
+  animation: today-fields-progress 3.5s linear forwards;
 }
 
 @keyframes today-fields-progress {
@@ -359,14 +378,29 @@ onBeforeUnmount(() => {
 }
 
 .today-fields__hint {
+  position: absolute;
+  top: 100%;
+  left: 0;
   margin-top: 14px;
+  /* 묶음 폭(216)보다 조금 길어도 한 줄 (오른쪽 목록과의 간격 안으로 넘친다) */
+  white-space: nowrap;
   color: var(--mute);
   font-size: calc(var(--fs-small) - 2px);
 }
 
 .today-fields__panel {
+  position: relative;
   min-width: 0;
   border-top: 2px solid var(--ink);
+}
+
+/* 목록 바로 아래. 왼쪽 분야 카드 묶음 높이(= 목록 높이)에 들어가지 않게 안내 글처럼 따로 띄운다 */
+.today-fields__all {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 14px;
+  font-size: var(--fs-small);
 }
 
 .today-fields__tab-skeleton {
@@ -423,6 +457,10 @@ onBeforeUnmount(() => {
 
   .today-fields__tabs {
     flex-direction: row;
+  }
+
+  .today-fields__side {
+    display: block;
   }
 
   .today-fields__tab {

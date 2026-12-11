@@ -1,25 +1,35 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
 
-import UiDday from '@/components/ui/UiDday.vue'
-import { formatPrice } from '@/utils/moneyText'
+import { getRecommendedBids } from '@/api/recommended'
+import BidRow from '@/components/BidRow.vue'
+import UiMoreLink from '@/components/ui/UiMoreLink.vue'
+import { useWatchToggle } from '@/composables/useWatchToggle'
+import { endOfKstWeek } from '@/utils/dateText'
+import { watchFailureMessage } from '@/utils/watchMessage'
 
 // FR-BID-01.18 로그인 메인 2구역 「우리 회사 맞춤 공고」 (디자이너 검수 2차, 시안 377:10884).
-// 맞춤 API 상위 5건(점수 높은 순)을 줄로 보인다. 점수는 100점이 아니라 「n개 일치」(D-74).
-// 요약 칸은 정확히 셀 수 있는 것만: 오늘 새 공고(홈 응답 today.totalCount) · 우리 회사 맞춤(맞춤 totalCount) ·
-// 찜 진행 중(보드 카드 수, 포기한 카드는 서버가 뺌). 값이 없으면 그 칸은 없다.
+// 맞춤 API 상위 5건(점수 높은 순)을 줄로 보인다. 100점 환산 없이 「n개 일치」(D-74), n은 맞은 조건 칩 개수(L6부터, 아래).
 // 시안의 관심 키워드 탭 · 오른쪽 요약 상자는 셀 API가 없어 넣지 않는다.
-// FR-BID-01.24: 「이번 주 마감」은 맞춤 응답 closingThisWeekCount(FR-BID-01.23)로 「우리 회사 맞춤」 다음 칸에 둔다.
-// 맞춤 공고 · 보드는 HomeMain이 한 번 불러 넘긴다.
+// 맞춤 공고 · 찜 진행 중 목록은 HomeMain이 한 번 불러 넘긴다.
+// FR-BID-01.37 L6: 줄은 맞춤 공고 목록과 같은 BidRow(FR-MATCH-02.6 M1: 왼쪽 D-day, 제목 위 「n개 일치 [칩]」, 오른쪽 금액 · 마감 · 하트).
+//   「n개 일치」의 n도 맞춤 목록과 같이 맞은 조건 칩 개수다. 하트는 맞춤 목록과 같은 찜 동작이다.
+//   「맞춤 조건 바꾸기 →」는 링크 효과(UiMoreLink, G5).
+// FR-BID-01.41 3(L3 최종 A안): 숫자 4칸 상자를 한 줄로 붙은 탭 3칸으로 바꿨다 (「오늘 새 공고」 칸은 없앴다).
+//   「우리 회사 맞춤」(맞춤 totalCount) · 「이번 주 마감」(맞춤 closingThisWeekCount) · 「찜 진행 중」(찜 목록 totalCount). 수를 모르면 「—」.
+//   고른 칸에 따라 아래 목록이 바뀐다 (처음은 맞춤, 자동 전환 없음). 이번 주 마감 목록은 그 칸을 처음 고를 때 맞춤 API를 한 번 더 불러
+//   KST 일요일 23:59:59까지 마감 · 아직 마감 전인 것만 보인다. 키보드: ←→ 초점 이동(끝에서 처음으로), Enter · Space · 누르기로 고른다.
 const props = defineProps({
-  // 'loading' | 'ready' | 'error'
+  // 'loading' | 'ready' | 'error' (맞춤 공고)
   status: { type: String, required: true },
   items: { type: Array, default: () => [] },
   totalCount: { type: Number, default: null },
-  // 맞춤 공고 중 이번 주(KST 일요일 끝까지) 마감 수. null이면 그 칸이 없다
+  // 맞춤 공고 중 이번 주(KST 일요일 끝까지) 마감 수. null이면 「—」
   closingThisWeekCount: { type: Number, default: null },
-  board: { type: Array, default: null },
-  todayCount: { type: Number, default: null },
+  // 찜 진행 중 (GET /watches?status=ACTIVE&type=BID). 목록은 items[].bid (BidSummary)
+  watchStatus: { type: String, default: 'loading' },
+  watchItems: { type: Array, default: () => [] },
+  watchTotal: { type: Number, default: null },
   companyName: { type: String, default: null },
   now: { type: Date, default: () => new Date() },
 })
@@ -27,18 +37,117 @@ const props = defineProps({
 // FR-BID-01.19 (시안 377:10797): 상위 4개. 요청은 01.18 그대로 size=5 (카드 묶음이 같은 응답을 쓴다)
 const ROWS = 4
 
-const rows = computed(() => props.items.slice(0, ROWS))
+const TABS = [
+  { key: 'matched', label: '우리 회사 맞춤' },
+  { key: 'closing-week', label: '이번 주 마감' },
+  { key: 'watching', label: '찜 진행 중' },
+]
 
-const stats = computed(() =>
-  [
-    { key: 'today', label: '오늘 새 공고', value: props.todayCount },
-    { key: 'matched', label: '우리 회사 맞춤', value: props.totalCount },
-    { key: 'closing-week', label: '이번 주 마감', value: props.closingThisWeekCount },
-    { key: 'watching', label: '찜 진행 중', value: props.board ? props.board.length : null },
-  ].filter((stat) => Number.isFinite(stat.value)),
+const tab = ref('matched')
+const tabRefs = ref([])
+
+// 이번 주 마감 목록: idle(아직 안 고름) | loading | ready | error
+const closing = reactive({ status: 'idle', items: [] })
+
+async function loadClosing() {
+  closing.status = 'loading'
+  try {
+    const page = await getRecommendedBids({ sort: 'closeAt', page: 1, size: ROWS })
+    const end = endOfKstWeek(props.now).getTime()
+    const start = props.now.getTime()
+    closing.items = (Array.isArray(page?.items) ? page.items : []).filter((bid) => {
+      const close = bid.closeAt ? new Date(bid.closeAt).getTime() : NaN
+      return close >= start && close <= end
+    })
+    closing.status = 'ready'
+  } catch {
+    closing.items = []
+    closing.status = 'error'
+  }
+}
+
+function select(key) {
+  tab.value = key
+  if (key === 'closing-week' && (closing.status === 'idle' || closing.status === 'error')) {
+    loadClosing()
+  }
+}
+
+// ←→: 초점만 옮긴다 (끝에서 처음으로 돈다). 고르는 것은 Enter · Space · 누르기 (버튼 기본 동작)
+async function onTabKeydown(event, index) {
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key]
+  if (!step) return
+  event.preventDefault()
+  const next = (index + step + TABS.length) % TABS.length
+  await nextTick()
+  tabRefs.value[next]?.focus()
+}
+
+const counts = computed(() => ({
+  matched: props.totalCount,
+  'closing-week': props.closingThisWeekCount,
+  watching: props.watchTotal,
+}))
+
+const countText = (key) =>
+  Number.isFinite(counts.value[key]) ? counts.value[key].toLocaleString('ko-KR') : null
+
+// 고른 칸의 목록 · 상태 · 안내 문구
+const panel = computed(() => {
+  if (tab.value === 'closing-week') {
+    return {
+      status: closing.status === 'idle' ? 'loading' : closing.status,
+      rows: closing.items.slice(0, ROWS),
+      loading: '이번 주 마감 공고를 불러오는 중입니다',
+      error: '이번 주 마감 공고를 불러오지 못했습니다.',
+      empty: '이번 주에 마감하는 맞춤 공고가 없습니다.',
+    }
+  }
+  if (tab.value === 'watching') {
+    return {
+      status: props.watchStatus,
+      rows: props.watchItems.slice(0, ROWS),
+      loading: '찜한 공고를 불러오는 중입니다',
+      error: '찜한 공고를 불러오지 못했습니다.',
+      empty: '진행 중인 찜한 공고가 없습니다.',
+    }
+  }
+  return {
+    status: props.status,
+    rows: props.items.slice(0, ROWS),
+    loading: '맞춤 공고를 불러오는 중입니다',
+    error: '맞춤 공고를 불러오지 못했습니다.',
+    empty: '아직 맞춤 공고가 없습니다.',
+  }
+})
+
+// 하트 (FR-WATCH-01.7, 맞춤 목록과 같다). 목록이 새로 오면 덮어쓴 값과 문구를 비운다.
+// 로그인 메인이라 'login-required'(세션 만료)는 문구 없이 둔다 (요청 쪽이 로그인 화면으로 보낸다).
+const watchToggle = useWatchToggle('bid')
+const failures = reactive({})
+
+async function onToggleWatch(bid) {
+  const no = bid.bidNoticeNo
+  delete failures[no]
+  // 찜 진행 중 줄은 하트가 켜진 채다 (찜 목록 응답이면 watched가 없어도 찜한 공고)
+  const serverWatched = tab.value === 'watching' ? (bid.watched ?? true) : bid.watched
+  const text = watchFailureMessage(await watchToggle.toggle(no, serverWatched))
+  if (text) failures[no] = text
+}
+
+const isWatched = (bid) =>
+  watchToggle.isWatched(
+    bid.bidNoticeNo,
+    tab.value === 'watching' ? (bid.watched ?? true) : bid.watched,
+  )
+
+watch(
+  () => [props.items, props.watchItems],
+  () => {
+    watchToggle.reset()
+    for (const no of Object.keys(failures)) delete failures[no]
+  },
 )
-
-const price = (bid) => formatPrice(bid.estimatedPrice, bid.budgetAmount)
 </script>
 
 <template>
@@ -53,51 +162,74 @@ const price = (bid) => formatPrice(bid.estimatedPrice, bid.budgetAmount)
           <p v-if="companyName" class="home-matched__eyebrow">FOR {{ companyName }}</p>
           <h2 id="home-matched-title" class="home-matched__title">우리 회사 맞춤 공고</h2>
         </div>
-        <router-link to="/company/conditions" class="home-matched__link"
-          >맞춤 조건 바꾸기 →</router-link
+        <UiMoreLink to="/company/conditions" class="home-matched__more"
+          >맞춤 조건 바꾸기</UiMoreLink
         >
       </div>
 
-      <dl v-if="stats.length" class="home-matched__stats">
-        <div
-          v-for="stat in stats"
-          :key="stat.key"
-          class="home-matched__stat"
-          :data-testid="`home-stat-${stat.key}`"
+      <div class="home-matched__tabs" role="tablist" aria-label="공고 보기">
+        <button
+          v-for="(item, index) in TABS"
+          :id="`home-matched-tab-${item.key}`"
+          :key="item.key"
+          ref="tabRefs"
+          type="button"
+          role="tab"
+          class="home-matched__tab"
+          :class="{ 'home-matched__tab--on': tab === item.key }"
+          :aria-selected="tab === item.key ? 'true' : 'false'"
+          aria-controls="home-matched-panel"
+          :tabindex="tab === item.key ? 0 : -1"
+          :data-testid="`home-tab-${item.key}`"
+          @click="select(item.key)"
+          @keydown="onTabKeydown($event, index)"
         >
-          <dt class="home-matched__stat-label">{{ stat.label }}</dt>
-          <dd class="home-matched__stat-value ui-num">{{ stat.value }}건</dd>
-        </div>
-      </dl>
-
-      <p v-if="status === 'loading'" class="home-matched__note">맞춤 공고를 불러오는 중입니다</p>
-      <p v-else-if="status === 'error'" class="home-matched__note">
-        맞춤 공고를 불러오지 못했습니다.
-        <router-link to="/recommended" class="home-matched__link"
-          >맞춤 공고 화면에서 보기 →</router-link
-        >
-      </p>
-      <p v-else-if="!rows.length" class="home-matched__note">
-        아직 맞춤 공고가 없습니다.
-        <router-link to="/company/conditions" class="home-matched__link"
-          >맞춤 조건 정하기 →</router-link
-        >
-      </p>
-      <ol v-else class="home-matched__list">
-        <li v-for="bid in rows" :key="bid.bidNoticeNo" class="home-matched__row">
-          <p class="home-matched__score">
-            <template v-if="bid.score >= 1"
-              ><strong class="ui-num">{{ bid.score }}</strong
-              >개 일치</template
+          <span class="home-matched__tab-name">{{ item.label }}</span>
+          <span class="home-matched__tab-count">
+            <template v-if="countText(item.key) !== null"
+              ><span class="home-matched__tab-num ui-num">{{ countText(item.key) }}</span
+              ><span class="home-matched__tab-unit">건</span></template
             >
-          </p>
-          <UiDday :close-at="bid.closeAt" :now="now" />
-          <router-link :to="`/bids/${bid.bidNoticeNo}`" class="home-matched__name">{{
-            bid.title
-          }}</router-link>
-          <p class="home-matched__price ui-num">{{ price(bid) }}</p>
-        </li>
-      </ol>
+            <span v-else class="home-matched__tab-num" aria-label="알 수 없음">—</span>
+          </span>
+        </button>
+      </div>
+
+      <div
+        id="home-matched-panel"
+        class="home-matched__panel"
+        role="tabpanel"
+        :aria-labelledby="`home-matched-tab-${tab}`"
+        data-testid="home-matched-panel"
+      >
+        <p v-if="panel.status === 'loading'" class="home-matched__note">{{ panel.loading }}</p>
+        <p v-else-if="panel.status === 'error'" class="home-matched__note">
+          {{ panel.error }}
+          <router-link v-if="tab === 'matched'" to="/recommended" class="home-matched__link"
+            >맞춤 공고 화면에서 보기 →</router-link
+          >
+        </p>
+        <p v-else-if="!panel.rows.length" class="home-matched__note">
+          {{ panel.empty }}
+          <router-link v-if="tab === 'matched'" to="/company/conditions" class="home-matched__link"
+            >맞춤 조건 정하기 →</router-link
+          >
+        </p>
+        <ol v-else class="home-matched__list">
+          <li v-for="bid in panel.rows" :key="bid.bidNoticeNo" class="home-matched__row">
+            <BidRow
+              :bid="bid"
+              :now="now"
+              :matched-keywords="bid.matchedKeywords ?? []"
+              :matched-category="bid.matchedCategory ?? null"
+              :watched="isWatched(bid)"
+              :watch-busy="watchToggle.isPending(bid.bidNoticeNo)"
+              :watch-message="failures[bid.bidNoticeNo] ?? null"
+              @toggle-watch="onToggleWatch(bid)"
+            />
+          </li>
+        </ol>
+      </div>
     </div>
   </section>
 </template>
@@ -146,35 +278,97 @@ const price = (bid) => formatPrice(bid.estimatedPrice, bid.budgetAmount)
   text-decoration: underline;
 }
 
-/* 시안 「숫자 4개」: 흰 칸을 한 줄로 이어 붙인다 */
-.home-matched__stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  margin: 40px 0 48px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+/* FR-BID-01.41 3: 한 줄로 붙은 탭 3칸. 칸 사이 세로선 없음 · 바깥만 그림자 · 모서리 4 · 흰 바탕 (할 일 카드와 같은 그림자).
+   칸마다 이름은 왼쪽, 「000건」은 오른쪽. 칸 높이 72 · 좌우 여백 24 */
+.home-matched__tabs {
+  display: flex;
+  margin: 40px 0 32px;
+  border-radius: var(--radius-sm);
   background: var(--white);
   box-shadow: var(--shadow-card);
+  overflow: hidden;
 }
 
-.home-matched__stat {
-  padding: 24px 28px;
-}
-
-.home-matched__stat + .home-matched__stat {
-  border-left: 1px solid var(--line);
-}
-
-.home-matched__stat-label {
-  color: var(--sub);
-  font-size: var(--fs-small);
-}
-
-.home-matched__stat-value {
-  margin-top: 6px;
+.home-matched__tab {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  height: 72px;
+  padding: 0 24px;
+  border: 0;
+  background: transparent;
   color: var(--ink);
-  font-size: var(--fs-band-title);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* 마우스 올림: 고른 칸보다 옅은 민트 그라데이션 */
+.home-matched__tab:hover {
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--teal-50) 55%, transparent),
+    transparent
+  );
+}
+
+/* 고른 칸: 아래에서 위로 옅어지는 민트 + 양끝이 투명해지는 청록 아래선 + 청록 글자 */
+.home-matched__tab--on,
+.home-matched__tab--on:hover {
+  background: linear-gradient(to top, var(--teal-50), transparent);
+  color: var(--accent-deep);
+}
+
+.home-matched__tab--on::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(to right, transparent, var(--accent-strong), transparent);
+}
+
+.home-matched__tab:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: -2px;
+}
+
+.home-matched__tab-name {
+  min-width: 0;
+  font-size: var(--fs-card-title);
+  font-weight: 600;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.home-matched__tab-count {
+  flex: none;
+  white-space: nowrap;
+}
+
+.home-matched__tab-num {
+  font-size: 22px;
   font-weight: 700;
+  line-height: 1.2;
+}
+
+/* 「건」은 작은 글자로 숫자와 2px 띄운다 */
+.home-matched__tab-unit {
+  margin-left: 2px;
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+
+/* 목록 높이는 BidRow 4줄로 고정한다. 3건 이하 · 문구만 있을 때도 같은 높이.
+   실측(12/11): 줄 124(아래 선 포함) × 4 + 위 굵은 선 2 = 498. 폭 360 미만 줄은 내용에 따라 205~251이라 가운데 값 220 × 4 + 2로 둔다 */
+.home-matched__panel {
+  min-height: 498px;
+  border-top: 2px solid var(--ink);
 }
 
 .home-matched__note {
@@ -183,110 +377,42 @@ const price = (bid) => formatPrice(bid.estimatedPrice, bid.budgetAmount)
   font-size: var(--fs-body);
 }
 
-/* 시안 「맞춤 공고 줄」: 위 굵은 선, 흰 바탕 줄 */
+/* FR-BID-01.37 L6: 줄은 맞춤 공고 목록과 같은 BidRow (위 굵은 선, 줄마다 흰 바탕 · 아래 선, 위아래 여백이 같다) */
+.home-matched__more {
+  font-size: var(--fs-small);
+}
+
 .home-matched__list {
   margin: 0;
   padding: 0;
-  border-top: 2px solid var(--ink);
-  background: var(--white);
-  box-shadow: var(--shadow-card);
   list-style: none;
 }
 
-.home-matched__row {
-  display: grid;
-  /* D-day 칸은 폭을 고정해 제목 시작선을 줄마다 맞춘다 */
-  grid-template-columns: var(--row-left) 64px minmax(0, 1fr) auto;
-  gap: 20px;
-  align-items: center;
-  min-height: 77px;
-  padding: 16px 20px 16px 8px;
-  border-bottom: 1px solid var(--line);
-}
-
-.home-matched__row > :nth-child(2) {
-  justify-self: start;
-}
-
-.home-matched__score {
-  color: var(--accent-strong);
-  font-size: var(--fs-meta);
-  font-weight: 700;
-  text-align: center;
-  white-space: nowrap;
-}
-
-.home-matched__score strong {
-  color: var(--ink);
-  font-size: var(--fs-price);
-}
-
-.home-matched__name {
-  color: var(--ink);
-  font-size: var(--fs-row-title);
-  font-weight: 700;
-  text-decoration: none;
-  overflow-wrap: anywhere;
-}
-
-.home-matched__name:hover,
-.home-matched__name:focus-visible {
-  text-decoration: underline;
-}
-
-.home-matched__price {
-  color: var(--ink);
-  font-size: var(--fs-small);
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-/* 360: 숫자 칸은 2열, 줄은 이름 아래에 금액 */
+/* 360: 줄은 BidRow의 360 모양 */
 @media (max-width: 599.98px) {
   .home-matched {
     padding: 56px var(--page-pad);
   }
 
-  .home-matched__stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    margin: 24px 0 32px;
+  .home-matched__panel {
+    min-height: 882px;
   }
 
-  .home-matched__stat {
-    padding: 16px;
+  /* 600 미만은 칸 안에서 이름 위 · 숫자 아래로 쌓고 좌우 여백 12 */
+  .home-matched__tabs {
+    margin: 24px 0 24px;
   }
 
-  .home-matched__stat + .home-matched__stat {
-    border-left: 0;
+  .home-matched__tab {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+    padding: 0 12px;
   }
 
-  .home-matched__stat:nth-child(even) {
-    border-left: 1px solid var(--line);
-  }
-
-  .home-matched__stat:nth-child(n + 3) {
-    border-top: 1px solid var(--line);
-  }
-
-  .home-matched__row {
-    grid-template-columns: var(--row-left) minmax(0, 1fr);
-    gap: 6px 12px;
-    padding: 14px 12px 14px 4px;
-  }
-
-  .home-matched__row > :nth-child(2) {
-    grid-column: 2;
-    grid-row: 1;
-    justify-self: start;
-  }
-
-  .home-matched__score {
-    grid-row: 1 / span 3;
-  }
-
-  .home-matched__name,
-  .home-matched__price {
-    grid-column: 2;
+  .home-matched__tab-name {
+    font-size: 13px;
   }
 }
 </style>

@@ -54,7 +54,7 @@ describe('HomeIntro', () => {
 // 지시 12의 「두 구역」 테스트([1·2] 다른 구역 · [3])를 새 수용 기준 [1] · [2] · [3]으로 바꿨다 (요구사항이 바뀜)
 describe('HomeIntro 한 구역 + 얇은 띠 (FR-BID-01.28)', () => {
   it('[1·2] 로그인 전: 소개 세 칸과 가입 띠가 한 구역(멈춤 · 마지막)이고 띠는 세 칸 뒤에 있다', async () => {
-    const w = await mountIntro({ cta: true })
+    const w = await mountIntro({ loggedIn: false })
 
     const sections = w.findAll('section')
     expect(sections).toHaveLength(1)
@@ -67,15 +67,19 @@ describe('HomeIntro 한 구역 + 얇은 띠 (FR-BID-01.28)', () => {
     expect(sections[0].find('.home-intro__cta-btn').attributes('href')).toBe('/signup')
   })
 
-  it('[3] 로그인 후: 가입 띠가 없고 소개가 마지막 구역이다', async () => {
-    const w = await mountIntro({ cta: false })
+  // FR-BID-01.41 5 (요구사항 변경): 로그인 후에도 같은 띠가 있고 버튼만 「맞춤 공고 전체 보기 →」(/recommended)다. 전에는 가입 띠가 없다고 기대했다
+  it('[3] 로그인 후: 같은 띠(유리 그림 + 오른쪽 버튼)가 있고 버튼만 「맞춤 공고 전체 보기 →」 /recommended다', async () => {
+    const w = await mountIntro({ loggedIn: true })
 
     const sections = w.findAll('section')
     expect(sections).toHaveLength(1)
     expect(sections[0].classes()).toEqual(
       expect.arrayContaining(['home-intro', 'home-snap', 'home-intro--last']),
     )
-    expect(w.find('.home-intro__cta').exists()).toBe(false)
+    expect(w.find('.home-intro__cta img.home-intro__glass').exists()).toBe(true)
+    const btn = w.find('.home-intro__cta-btn')
+    expect(btn.text()).toBe('맞춤 공고 전체 보기 →')
+    expect(btn.attributes('href')).toBe('/recommended')
   })
 })
 

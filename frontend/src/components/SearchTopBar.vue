@@ -47,7 +47,10 @@ function onSearch(trimmed) {
   color: var(--ink);
 }
 
-.search-top__box {
-  padding: 19px;
+/* FR-BID-02.27 S1: 조건 상자는 바깥 테두리 없이 연한 청록 그림자(--shadow-card), 모서리 12 */
+.search-top__box.ui-card {
+  padding: 24px;
+  border: 0;
+  border-radius: var(--radius-lg);
 }
 </style>

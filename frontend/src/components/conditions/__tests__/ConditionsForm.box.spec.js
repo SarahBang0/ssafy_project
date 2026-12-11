@@ -176,3 +176,81 @@ describe('ConditionsForm 박스 모드 (FR-MATCH-01.22)', () => {
     w.unmount()
   })
 })
+
+// FR-MATCH-02.6 M4(1.5차): 협상은 토글 칩이고, 박스 모드에서는 누르는 즉시 저장된 조건에 협상 값만 바꿔 저장한다
+describe('ConditionsForm 박스 모드 협상 칩 · 칸 모양 (FR-MATCH-02.6)', () => {
+  beforeEach(() => {
+    vi.mocked(saveConditions).mockReset()
+    vi.mocked(saveConditions).mockResolvedValue(undefined)
+    router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/', component: { render: () => null } }],
+    })
+    push = vi.spyOn(router, 'push').mockResolvedValue(undefined)
+  })
+
+  afterEach(() => {
+    document.body.innerHTML = ''
+    vi.restoreAllMocks()
+  })
+
+  it('[M4-1] 칩을 켜면 고치던 다른 칸은 빼고 저장된 조건 + 협상 true로 한 번 저장하고 applied를 올린다 (saved는 없다)', async () => {
+    const w = mountForm()
+    await w.find('#conditions-include-keyword').setValue('고치던 글자')
+    const chip = w.find('#conditions-negotiation')
+    expect(chip.element.closest('.ui-toggle-chip')).not.toBeNull()
+
+    await chip.setValue(true)
+    await flushPromises()
+
+    expect(saveConditions).toHaveBeenCalledTimes(1)
+    expect(saveConditions).toHaveBeenCalledWith({ ...SAVED, negotiationOnly: true })
+    expect(w.emitted('applied')).toEqual([[{ ...SAVED, negotiationOnly: true }]])
+    expect(w.emitted('saved')).toBeUndefined()
+    expect(push).not.toHaveBeenCalled()
+    expect(w.find('#conditions-include-keyword').element.value).toBe('고치던 글자')
+    w.unmount()
+  })
+
+  it('[M4-2] 저장에 실패하면 칩이 되돌아가고 버튼 위에 오류 한 줄이 보이며 applied는 없다', async () => {
+    vi.mocked(saveConditions).mockRejectedValue(new ApiError({ code: 'FORBIDDEN', status: 403 }))
+    const w = mountForm()
+    const chip = w.find('#conditions-negotiation')
+
+    await chip.setValue(true)
+    await flushPromises()
+
+    expect(chip.element.checked).toBe(false)
+    expect(w.find('[role="alert"]').text()).toBe('대표만 수정할 수 있습니다')
+    expect(w.emitted('applied')).toBeUndefined()
+    w.unmount()
+  })
+
+  it('[M4-3] 바로 저장하는 동안 칩과 「저장하고 다시 보기」가 막히고, 노출한 saving이 true다', async () => {
+    const pending = deferred()
+    vi.mocked(saveConditions).mockReturnValue(pending.promise)
+    const w = mountForm()
+
+    await w.find('#conditions-negotiation').setValue(true)
+
+    expect(w.find('#conditions-negotiation').element.disabled).toBe(true)
+    expect(saveButton(w).attributes('disabled')).toBeDefined()
+    expect(w.vm.saving).toBe(true)
+    pending.resolve()
+    await flushPromises()
+    expect(w.vm.saving).toBe(false)
+    w.unmount()
+  })
+
+  it('[M4-4] 예산은 한 칸 「최소 ~ 최대」(쉼표), 관심 키워드 칩은 연한 청록 · 제외 키워드 칩은 연한 회색 표시를 단다', () => {
+    const w = mountForm({ ...SAVED, excludeKeywords: ['물품'] })
+
+    const range = w.find('.ui-range')
+    expect(range.find('#conditions-budget-min').element.value).toBe('50,000,000')
+    expect(range.find('#conditions-budget-max').exists()).toBe(true)
+    expect(w.find('.keyword-field__chip--include').text()).toContain('챗봇')
+    expect(w.find('.keyword-field__chip--exclude').text()).toContain('물품')
+    expect(w.find('#conditions-category').attributes('placeholder')).toBe('중분류')
+    w.unmount()
+  })
+})

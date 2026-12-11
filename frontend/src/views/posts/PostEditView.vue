@@ -123,7 +123,7 @@ function leave() {
     <template v-else-if="phase === 'ready'">
       <div v-if="saveError?.status === 403" role="alert" class="text-center mb-6">
         <p class="text-body-1 mb-3">내가 쓴 글만 고칠 수 있습니다</p>
-        <v-btn :to="postPath" exact color="grey-darken-4">글로 돌아가기</v-btn>
+        <v-btn :to="postPath" exact variant="outlined" color="grey-darken-1">글로 돌아가기</v-btn>
       </div>
       <div
         v-else-if="saveError?.status === 404 && !isBidNotFound(saveError)"
@@ -131,7 +131,7 @@ function leave() {
         class="text-center mb-6"
       >
         <p class="text-body-1 mb-3">이미 지워진 글입니다</p>
-        <v-btn to="/posts" exact color="grey-darken-4">목록으로</v-btn>
+        <v-btn to="/posts" exact variant="outlined" color="grey-darken-1">목록으로</v-btn>
       </div>
       <PostForm
         :initial="initial"
@@ -145,12 +145,12 @@ function leave() {
 
     <div v-else-if="phase === 'not-mine'" class="text-center py-12">
       <p class="text-h6 mb-6">내가 쓴 글만 고칠 수 있습니다</p>
-      <v-btn :to="postPath" exact color="grey-darken-4">글로 돌아가기</v-btn>
+      <v-btn :to="postPath" exact variant="outlined" color="grey-darken-1">글로 돌아가기</v-btn>
     </div>
 
     <div v-else-if="phase === 'not-found'" class="text-center py-12">
       <p class="text-h6 mb-6">글을 찾을 수 없습니다</p>
-      <v-btn to="/posts" exact color="grey-darken-4">목록</v-btn>
+      <v-btn to="/posts" exact variant="outlined" color="grey-darken-1">목록</v-btn>
     </div>
 
     <div v-else class="text-center py-12">

@@ -1,6 +1,7 @@
 // FR-USER-02.11 (디자인 시안 v2): 빈 · 오류 안내 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 // FR-USER-03.16 (디자인 시안 v2): 우리 회사 · 마이페이지 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 // FR-MATCH-01.26(12/08): 탭 이름 뒤에 받은 건수가 붙어(「입찰 공고 3」) 탭 이름은 건수를 떼고 비교한다 (구조만 고침)
+// FR-MATCH-02.6 M3(1.5차): 탭 건수를 지워 「맞춤 공고 탭 건수」 묶음의 기대값을 이름만으로 고침 (같은 상황에서 건수가 붙지 않는지 본다)
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { RouterView } from 'vue-router'
@@ -128,6 +129,7 @@ afterEach(async () => {
 })
 
 // FR-BID-02.25: 목록 한 쪽 8개로 고정해 요청에 size=8이 붙는다 (12/09 예진 지시 13-2)
+// FR-MATCH-02.6 M2(1.5차): 맞춤 공고 탭만 한 쪽 7개라 공고 요청 기대값을 size=7로 고침 (사전규격은 8 그대로)
 describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
   it('[1] 두 주소 어디로 들어와도 getConditions는 한 번이고, 탭을 오가도 다시 부르지 않는다', async () => {
     await mountAt('/recommended/pre-specs')
@@ -194,9 +196,9 @@ describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
     expect(bar().text()).not.toContain('불러오지 못했어요')
   })
 
-  it('[5] 공고 탭 ?sort=price&page=3에서 박스로 저장하면 주소는 ?sort=price, 목록은 {sort:price,page:1,size:8} 한 번 더, 조건은 다시 부르지 않고 배지는 보낸 값이다', async () => {
+  it('[5] 공고 탭 ?sort=price&page=3에서 박스로 저장하면 주소는 ?sort=price, 목록은 {sort:price,page:1,size:7} 한 번 더, 조건은 다시 부르지 않고 배지는 보낸 값이다', async () => {
     await mountAt('/recommended?sort=price&page=3')
-    expect(bidCalls()).toEqual([{ sort: 'price', page: 3, size: 8 }])
+    expect(bidCalls()).toEqual([{ sort: 'price', page: 3, size: 7 }])
 
     await saveThroughBox('챗봇')
 
@@ -204,8 +206,8 @@ describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
     expect(sent.includeKeywords).toEqual(['클라우드', '챗봇'])
     expect(url()).toBe('/recommended?sort=price')
     expect(bidCalls()).toEqual([
-      { sort: 'price', page: 3, size: 8 },
-      { sort: 'price', page: 1, size: 8 },
+      { sort: 'price', page: 3, size: 7 },
+      { sort: 'price', page: 1, size: 7 },
     ])
     expect(getConditions).toHaveBeenCalledTimes(1)
     expect(wrapper.findComponent(ConditionBadges).props('conditions')).toEqual(sent)
@@ -213,7 +215,7 @@ describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
 
   // /recommended?from=%2Fme: 우리가 안 쓰는 값이 인코딩돼 있어도 다시 부른다 (#636 지은 참고 1)
   it.each(['/recommended', '/recommended?sort=score', '/recommended?from=%2Fme'])(
-    '[6] %s(이미 1쪽)에서 저장하면 주소는 그대로이고 {sort:score,page:1,size:8}로 정확히 한 번 더 부른다',
+    '[6] %s(이미 1쪽)에서 저장하면 주소는 그대로이고 {sort:score,page:1,size:7}로 정확히 한 번 더 부른다',
     async (path) => {
       await mountAt(path)
       expect(bidCalls()).toHaveLength(1)
@@ -222,8 +224,8 @@ describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
 
       expect(url()).toBe(path)
       expect(bidCalls()).toEqual([
-        { sort: 'score', page: 1, size: 8 },
-        { sort: 'score', page: 1, size: 8 },
+        { sort: 'score', page: 1, size: 7 },
+        { sort: 'score', page: 1, size: 7 },
       ])
       expect(getConditions).toHaveBeenCalledTimes(1)
     },
@@ -265,7 +267,7 @@ describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
       { page: 1, size: 8 },
       { page: 1, size: 8 },
     ])
-    expect(bidCalls()).toEqual([{ sort: 'score', page: 2, size: 8 }])
+    expect(bidCalls()).toEqual([{ sort: 'score', page: 2, size: 7 }])
   })
 
   it('[8] 저장 요청 중 맞춤 공고 화면을 떠나면 저장이 끝나도 목록을 다시 부르지 않는다', async () => {
@@ -283,7 +285,7 @@ describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
     await flushPromises()
 
     expect(url()).toBe('/')
-    expect(bidCalls()).toEqual([{ sort: 'score', page: 2, size: 8 }])
+    expect(bidCalls()).toEqual([{ sort: 'score', page: 2, size: 7 }])
     expect(preSpecCalls()).toEqual([])
     expect(getConditions).toHaveBeenCalledTimes(1)
   })
@@ -368,20 +370,20 @@ describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
   })
 })
 
-// FR-MATCH-01.26 [2] 탭 「입찰 공고 n」·「사전규격 n」: 각 탭이 받은 totalCount, 아직 모르면 이름만
-describe('맞춤 공고 탭 건수 (FR-MATCH-01.26)', () => {
+// FR-MATCH-01.26 [2] 탭 「입찰 공고 n」·「사전규격 n」 → 02.6 M3(1.5차): 어떤 상황에서도 탭은 이름만이다
+describe('맞춤 공고 탭 건수 (FR-MATCH-01.26 → 02.6 M3 이름만)', () => {
   const tabText = (title) => tab(title).text().replace(/\s+/g, ' ')
 
-  it('[2] 공고 탭을 받으면 「입찰 공고 1,234」이고, 아직 안 연 사전규격 탭은 이름만이다', async () => {
+  it('[2] 공고 탭을 받아도(totalCount 1234) 두 탭 모두 이름만이다', async () => {
     vi.mocked(getRecommendedBids).mockResolvedValue(list({ totalCount: 1234, page: 9 }))
 
     await mountAt('/recommended')
 
-    expect(tabText('입찰 공고')).toBe('입찰 공고1,234')
+    expect(tabText('입찰 공고')).toBe('입찰 공고')
     expect(tabText('사전규격')).toBe('사전규격')
   })
 
-  it('[2] 사전규격 탭을 열면 그 건수가 붙고, 공고 탭 건수는 남는다', async () => {
+  it('[2] 사전규격 탭을 열어도 두 탭 모두 이름만이다', async () => {
     vi.mocked(getRecommendedBids).mockResolvedValue(list({ totalCount: 5, page: 9 }))
     vi.mocked(getRecommendedPreSpecs).mockResolvedValue(list({ totalCount: 0 }))
     await mountAt('/recommended')
@@ -390,40 +392,40 @@ describe('맞춤 공고 탭 건수 (FR-MATCH-01.26)', () => {
     await vi.waitFor(() => expect(url()).toBe('/recommended/pre-specs'))
     await flushPromises()
 
-    expect(tabText('입찰 공고')).toBe('입찰 공고5')
-    expect(tabText('사전규격')).toBe('사전규격0')
+    expect(tabText('입찰 공고')).toBe('입찰 공고')
+    expect(tabText('사전규격')).toBe('사전규격')
   })
 
-  it('[2] 사전규격 건수가 보인 뒤 저장하면 사전규격 탭은 이름만이고, 입찰 공고 탭은 새 건수다 (#973 리뷰)', async () => {
+  it('[2] 사전규격을 받은 뒤 공고 탭에서 저장해도 두 탭 모두 이름만이다 (#973 리뷰)', async () => {
     vi.mocked(getRecommendedBids).mockResolvedValue(list({ totalCount: 5 }))
     vi.mocked(getRecommendedPreSpecs).mockResolvedValue(list({ totalCount: 12 }))
     await mountAt('/recommended/pre-specs')
     await tab('입찰 공고').trigger('click')
     await vi.waitFor(() => expect(url()).toBe('/recommended'))
     await flushPromises()
-    expect(tabText('사전규격')).toBe('사전규격12')
+    expect(tabText('사전규격')).toBe('사전규격')
 
     vi.mocked(getRecommendedBids).mockResolvedValue(list({ totalCount: 7 }))
     await emitSaved(NEXT)
 
-    expect(tabText('입찰 공고')).toBe('입찰 공고7')
+    expect(tabText('입찰 공고')).toBe('입찰 공고')
     expect(tabText('사전규격')).toBe('사전규격')
   })
 
-  it('[2] 사전규격 탭에서 저장하면 입찰 공고 탭이 이름만이고, 사전규격 탭은 새 건수다 (#973 리뷰)', async () => {
+  it('[2] 사전규격 탭에서 저장해도 두 탭 모두 이름만이다 (#973 리뷰)', async () => {
     vi.mocked(getRecommendedBids).mockResolvedValue(list({ totalCount: 5 }))
     vi.mocked(getRecommendedPreSpecs).mockResolvedValue(list({ totalCount: 12 }))
     await mountAt('/recommended')
     await tab('사전규격').trigger('click')
     await vi.waitFor(() => expect(url()).toBe('/recommended/pre-specs'))
     await flushPromises()
-    expect(tabText('입찰 공고')).toBe('입찰 공고5')
+    expect(tabText('입찰 공고')).toBe('입찰 공고')
 
     vi.mocked(getRecommendedPreSpecs).mockResolvedValue(list({ totalCount: 3 }))
     await emitSaved(NEXT)
 
     expect(tabText('입찰 공고')).toBe('입찰 공고')
-    expect(tabText('사전규격')).toBe('사전규격3')
+    expect(tabText('사전규격')).toBe('사전규격')
   })
 
   it('[2] 공고 목록을 못 받으면 건수 없이 이름만이다', async () => {

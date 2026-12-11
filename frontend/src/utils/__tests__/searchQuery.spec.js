@@ -416,3 +416,62 @@ describe('toSearchQuery·toSearchParams (FR-BID-02.9)', () => {
     expect(parseSearchQuery(toSearchQuery(condition))).toStrictEqual(condition)
   })
 })
+
+// BUG-1395: 수요기관 코드 agencyCode. 02.8이 글자로 읽고(빈 값은 없음), 02.9가 agency 바로 뒤 순서로 담는다.
+describe('agencyCode (BUG-1395)', () => {
+  it('[BUG-1395] 주소의 agencyCode를 글자로 읽는다', () => {
+    expect(parseSearchQuery({ agency: '충청남도 예산군', agencyCode: '4610000' })).toStrictEqual(
+      expected({ agency: '충청남도 예산군', agencyCode: '4610000' }),
+    )
+  })
+
+  it.each([[''], ['  ']])('[BUG-1395] agencyCode %j는 없음이다', (input) => {
+    expect(parseSearchQuery({ agencyCode: input })).not.toHaveProperty('agencyCode')
+  })
+
+  it('[BUG-1395] 주소 쿼리에서 agencyCode는 agency 바로 뒤에 온다', () => {
+    const condition = { page: 1, sort: 'latest', negotiation: false, includeClosed: true }
+    const query = toSearchQuery({
+      ...condition,
+      minPrice: 1000,
+      agencyCode: '4610000',
+      agency: '충청남도 예산군',
+      keyword: '청소',
+    })
+
+    expect(Object.keys(query)).toStrictEqual([
+      'keyword',
+      'agency',
+      'agencyCode',
+      'minPrice',
+      'includeClosed',
+    ])
+    expect(query.agencyCode).toBe('4610000')
+  })
+
+  it('[BUG-1395] 요청 파라미터에서 agencyCode는 agency 바로 뒤에 온다', () => {
+    const params = toSearchParams({
+      minPrice: 1000,
+      agencyCode: '4610000',
+      agency: '충청남도 예산군',
+      keyword: '청소',
+    })
+
+    expect(Object.keys(params)).toStrictEqual([
+      'keyword',
+      'agency',
+      'agencyCode',
+      'minPrice',
+      'sort',
+      'page',
+    ])
+    expect(params.agencyCode).toBe('4610000')
+  })
+
+  it('[BUG-1395] agencyCode 값이 없으면 주소 쿼리 · 요청 파라미터에 키가 없다', () => {
+    const condition = { agency: '충청남도 예산군', agencyCode: '' }
+
+    expect(toSearchQuery(condition)).not.toHaveProperty('agencyCode')
+    expect(toSearchParams(condition)).not.toHaveProperty('agencyCode')
+  })
+})

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 import HomePickCards from '@/components/home/HomePickCards.vue'
+import pickSource from '@/components/home/HomePickCards.vue?raw'
 import { useChatStore } from '@/stores/chat'
 
 const scene = vi.hoisted(() => ({ start: vi.fn() }))
@@ -221,6 +222,25 @@ describe('HomePickCards 멈춤 · 3D 찰떡 (FR-BID-01.31)', () => {
     expect(w.find('.pick__mochi--3d').exists()).toBe(true)
   })
 
+  // FR-BID-01.37 L1: 3D 전에는 예전 PNG가 아니라 3D 모습으로 찍은 그림을 같은 자리에 보이고, 3D가 뜨면 겹쳐 바꾼다
+  it('3D 전에는 3D 모습 그림이 찰떡 칸에 있고, 3D가 뜨면 그 칸이 바꿈 상태(--3d)가 된다', async () => {
+    setMotion(false, true)
+    setWebGL(true)
+    let ready
+    scene.start.mockImplementation(() => new Promise((resolve) => (ready = resolve)))
+    const w = mountCards()
+    const poster = () => w.find('[data-testid="home-pick-mochi"] .pick__poster')
+
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(poster().attributes('src')).toBe('/hero/pick-mochi-3d.png')
+    expect(w.find('.pick__mochi--3d').exists()).toBe(false)
+
+    ready(() => {})
+    await vi.advanceTimersByTimeAsync(0)
+    expect(w.find('.pick__mochi--3d').exists()).toBe(true)
+    expect(poster().exists()).toBe(true)
+  })
+
   it('3D를 불러오지 못하면 PNG 찰떡이 그대로 보인다', async () => {
     setMotion(false, true)
     setWebGL(true)
@@ -313,5 +333,26 @@ describe('HomePickCards 찰떡 톡 (BUG-1257)', () => {
     pointerOnWindow('pointerup', 'touch', 108, 100)
     await ask.trigger('click')
     expect(chat.open).toBe(false)
+  })
+})
+
+// FR-BID-01.41 6 · 7: 금액은 라벨 · 값을 나눠 그리고, 360에서는 넘기는 중 카드가 문서 폭을 넓히지 않도록 묶음 바깥을 가로로 자른다
+describe('HomePickCards 금액 · 가로 넘침 (FR-BID-01.41)', () => {
+  it('「추정가격 1억 2,000만원」은 라벨과 값 두 조각이고, 금액이 없으면 「금액 미공개」는 값 한 덩어리다', () => {
+    const w = mountCards([BIDS[0], { ...BIDS[1], estimatedPrice: null, budgetAmount: null }])
+    const prices = w.findAll('.pick__price')
+
+    expect(prices[0].find('.pick__price-label').text()).toBe('추정가격')
+    expect(prices[0].find('.pick__price-amount').text()).toBe('1억 2,000만원')
+    expect(prices[0].text()).toBe('추정가격 1억 2,000만원')
+    expect(prices[1].find('.pick__price-label').exists()).toBe(false)
+    expect(prices[1].find('.pick__price-amount').text()).toBe('금액 미공개')
+  })
+
+  it('600 미만에서는 카드 묶음 바깥을 가로로 자르고(overflow-x: clip) 라벨 · 값 색이 다르다', () => {
+    const mobile = pickSource.slice(pickSource.indexOf('@media (max-width: 599.98px)'))
+    expect(mobile).toMatch(/\.pick\s*\{[^}]*overflow-x:\s*clip/)
+    expect(pickSource).toMatch(/\.pick__price-label\s*\{[^}]*color:\s*var\(--sub\)/)
+    expect(pickSource).toMatch(/\.pick__price-amount\s*\{[^}]*font-weight:\s*600/)
   })
 })

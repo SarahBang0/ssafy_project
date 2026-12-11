@@ -23,16 +23,47 @@ describe('배포 검수 공통 토큰 (FR-BID-01.32)', () => {
     expect(edges).toEqual([48, 40, 20])
     const sizes = [...tokens.matchAll(/--chatbot-size:\s*(\d+)px/g)].map((m) => Number(m[1]))
     expect(new Set(sizes)).toEqual(new Set([60]))
-    // 600 미만은 본문 아래에 챗봇 높이 + 여백만큼 빈자리 (마지막 줄을 가리지 않게)
-    const app = read('src/App.vue')
-    expect(app).toMatch(
-      /max-width:\s*599\.98px\)\s*\{\s*\.app-main\s*\{\s*padding-bottom:\s*calc\(var\(--chatbot-size\) \+ var\(--chatbot-edge\)/,
+    // 600 미만은 맨 아래에 챗봇 높이 + 여백만큼 빈자리 (마지막 줄을 가리지 않게).
+    // FR-BID-01.35 G10: 빈자리는 푸터 한 곳만 둔다(본문 .app-main과 두 번 겹치지 않게, #1313 지은 참고)
+    const footer = read('src/components/layout/AppFooter.vue')
+    expect(footer).toMatch(
+      /max-width:\s*599\.98px\)\s*\{\s*\.app-footer\s*\{\s*padding-bottom:\s*calc\(var\(--chatbot-size\) \+ var\(--chatbot-edge\)/,
     )
+    const app = read('src/App.vue')
+    expect(app).not.toMatch(/padding-bottom/)
   })
 
-  it('5(D2) 베벨은 AI 관련에만이라는 주석과 AI 해설 상자용 안쪽 베벨 토큰이 있다', () => {
-    expect(tokens).toMatch(/베벨은 AI 관련에만/)
-    expect(tokens).toMatch(/--ai-bevel-inset:\s*inset[^;]*inset[^;]*;/)
-    expect(tokens.match(/--ai-bevel-inset:[^;]*;/)[0]).not.toMatch(/,\s*\d+px \d+px/)
+  it('5(D2 → 01.38 P1) 베벨은 챗봇 버튼 전용이고 안쪽 베벨 토큰은 없으며 AI 상자 · 버튼은 --shadow-ai를 쓴다', () => {
+    expect(tokens).toMatch(/챗봇 버튼 전용/)
+    expect(tokens).not.toMatch(/베벨은 AI 관련에만/)
+    expect(tokens).not.toMatch(/--ai-bevel-inset/)
+    expect(tokens).toMatch(/--shadow-ai:\s*[^;]*rgba\(14, 138, 156,[^;]*;/)
+    for (const file of [
+      'src/components/biddetail/BidChanges.vue',
+      'src/components/biddetail/BidAiSummary.vue',
+      'src/components/prespec/PreSpecChecklist.vue',
+      'src/components/ui/UiAiButton.vue',
+      'src/components/home/HomePickCards.vue',
+    ]) {
+      const src = read(file)
+      expect(src).toMatch(/box-shadow:\s*var\(--shadow-ai\)/)
+      expect(src).not.toMatch(/--fab-shadow|--ai-bevel-inset/)
+    }
+    // AI 상자: 청록 바탕 · 모서리 6 · 테두리 없음
+    for (const file of [
+      'src/components/biddetail/BidChanges.vue',
+      'src/components/biddetail/BidAiSummary.vue',
+    ]) {
+      expect(read(file)).toMatch(/background:\s*var\(--teal-50\)/)
+    }
+    expect(read('src/components/chat/ChatWidget.vue')).toMatch(/--fab-shadow/)
+  })
+
+  it('P5(01.38) 공고 · 사전규격 목록 줄과 카드의 제목은 600이다', () => {
+    expect(read('src/components/BidRow.vue')).toMatch(/\.bid-row__title \{[^}]*font-weight:\s*600;/)
+    expect(read('src/components/BidCard.vue')).toMatch(/bid-card__title [^"]*font-weight-semibold/)
+    expect(read('src/components/PreSpecCard.vue')).toMatch(
+      /pre-spec-card__title [^"]*font-weight-semibold/,
+    )
   })
 })

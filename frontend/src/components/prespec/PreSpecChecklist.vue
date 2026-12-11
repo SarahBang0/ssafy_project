@@ -470,6 +470,14 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
 </template>
 
 <style scoped>
+/* FR-BID-01.38 P1: 준비할 것 미리보기는 AI 상자: 연한 청록 바탕 · 테두리 없음 · 연한 청록 그림자, 모서리 6 */
+.prep {
+  padding: 20px 24px;
+  border-radius: var(--radius-md);
+  background: var(--teal-50);
+  box-shadow: var(--shadow-ai);
+}
+
 .prep__title {
   font-size: 1.125rem;
 }

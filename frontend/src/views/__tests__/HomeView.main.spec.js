@@ -63,10 +63,11 @@ describe('HomeView 로그인 메인 (FR-BID-01.12)', () => {
     expect(hasMain(w)).toBe(true)
     expect(hasHeroTitle(w)).toBe(false)
     expect(hasSections(w)).toBe(true)
-    // FR-BID-01.14: 가입 띠는 비로그인 홈에만 있다.
-    // FR-BID-01.18 (디자이너 검수 2차): 로그인 메인 3구역도 같은 서비스 소개를 둔다 (지시로 바뀜). 가입 띠만 없다
+    // FR-BID-01.41 5 (요구사항 변경): 로그인 메인에도 같은 띠가 있고 버튼만 「맞춤 공고 전체 보기 →」 /recommended다 (전에는 가입 띠가 없다고 기대했다)
     expect(w.find('.home-intro').exists()).toBe(true)
-    expect(w.find('.home-intro__cta').exists()).toBe(false)
+    expect(w.find('.home-intro__cta').exists()).toBe(true)
+    expect(w.find('.home-intro__cta-btn').text()).toBe('맞춤 공고 전체 보기 →')
+    expect(w.find('.home-intro__cta-btn').attributes('href')).toBe('/recommended')
   })
 
   it('[3] 비로그인은 지금 홈 첫 영역 그대로이고 로그인 메인이 없다', async () => {

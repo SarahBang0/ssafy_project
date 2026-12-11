@@ -22,5 +22,7 @@ app.use(vuetify)
 
 // Pinia·라우터가 준비된 뒤 한 번만 붙인다 (FR-USER-02.7)
 installAuthInterceptor({ http, auth: useAuthStore(), router })
+// 로그인 · 복원 뒤 회원 종류(개인 · 기업)를 한 번 더 받아 둔다 (FR-USER-07.8)
+useAuthStore().startMemberTypeSync()
 
 app.mount('#app')

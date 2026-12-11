@@ -87,6 +87,19 @@ describe('FR-REVIEW-01 기관 상세', () => {
     expect(link.attributes('href')).toContain('/bids?agency=')
   })
 
+  it('[BUG-1395] 「전체 공고에서 보기」 링크에 기관 이름 · 수요기관 코드 · 마감 지난 공고 포함이 담긴다', async () => {
+    get.mockResolvedValue(agency())
+    await mountAt()
+    await wrapper.find('[data-tab="recent"]').trigger('click')
+
+    const link = wrapper.findAll('a').find((a) => a.text().includes('전체 공고에서 보기'))
+    const href = new URL(link.attributes('href'), 'http://x')
+    expect(href.pathname).toBe('/bids')
+    expect(href.searchParams.get('agency')).toBe('서울특별시교육청')
+    expect(href.searchParams.get('agencyCode')).toBe('7010000')
+    expect(href.searchParams.get('includeClosed')).toBe('true')
+  })
+
   it('공고가 없으면 빈 안내를 보인다', async () => {
     get.mockResolvedValue(agency({ openBids: { items: [], totalCount: 0 } }))
     await mountAt()

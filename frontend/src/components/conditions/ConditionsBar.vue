@@ -226,6 +226,7 @@ function onSaved(payload) {
         :categories-retrying="categoriesRetrying"
         @retry-categories="retryCategories"
         @saved="onSaved"
+        @applied="emit('saved', $event)"
         @cancel="closeUnlessSaving"
       />
     </div>
@@ -254,6 +255,15 @@ function onSaved(payload) {
   width: 100%;
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
+}
+/* FR-MATCH-02.6 M4(1.5차): 맞춤 공고 줄은 줄 자체가 카드라 박스 상자를 따로 그리지 않고 한 판으로 잇는다 (윗선 한 줄로만 나눔).
+   입찰 현황 카드(boxed)는 머리만 카드라 박스 상자를 그대로 둔다 */
+.conditions-bar:not(.conditions-bar--boxed) .conditions-bar__box {
+  padding-inline: 0 !important;
+  padding-bottom: 0 !important;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
 }
 /* 입찰 현황 카드: 흰 바탕 · 카드 그림자. 배치는 맞춤 공고 줄과 같다(960 이상 [제목][묶음 …][버튼] 한 줄, 미만은 [제목 … 버튼] + 아래 묶음) */
 .conditions-bar--boxed .conditions-bar__head {

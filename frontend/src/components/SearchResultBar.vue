@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 
-import UiSortSelect from '@/components/ui/UiSortSelect.vue'
+import UiSelect from '@/components/ui/UiSelect.vue'
 
 // FR-BID-02.11 결과 칸 맨 위: 왼쪽 「검색 결과 N건」 · 오른쪽 정렬.
 // FR-BID-02.22: 정렬은 목록 오른쪽 위 고르기 「최신순 ▾」 (확정 시안 공통 규칙, D-94 4절).
@@ -39,7 +39,7 @@ function onSelect(value) {
       검색 결과 <strong>{{ countText.replace('검색 결과 ', '') }}</strong>
     </p>
     <span v-else />
-    <UiSortSelect :model-value="sort" :options="SORT_OPTIONS" @update:model-value="onSelect" />
+    <UiSelect :model-value="sort" :options="SORT_OPTIONS" @update:model-value="onSelect" />
   </div>
 </template>
 

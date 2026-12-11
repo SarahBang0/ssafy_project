@@ -51,7 +51,7 @@
 
 - 한 브랜치 = 이슈 하나 = PR 하나.
 - 머지되면 GitHub 브랜치는 자동 삭제된다 (2026-11-24 설정). 로컬은 `git switch develop` → `git pull` → `git fetch --prune` → `git branch -d <브랜치>`로 정리한다.
-- 브랜치 보호: GitHub 보호 규칙은 쓰지 않는다. main·develop 직접 push 금지는 팀 약속과 Claude 훅(`guard-push.sh`)으로 지킨다 (2026-11-24 결정).
+- 브랜치 보호: `main`만 GitHub 보호 규칙을 쓴다 — PR + 승인 1명, 관리자도 같음, 강제 push·삭제 금지 (D-103, 자동 배포 때문). `develop` 직접 push 금지는 팀 약속과 Claude 훅(`guard-push.sh`)으로 지킨다 (2026-11-24 결정).
 - **push는 확인 후에만.** Claude는 push 전에 브랜치·커밋 목록을 보여 주고 승인을 받는다 (`git push`마다 확인 창이 뜬다).
 
 ## 4. 이슈

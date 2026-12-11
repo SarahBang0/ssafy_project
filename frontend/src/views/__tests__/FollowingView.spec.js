@@ -1,11 +1,11 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { DOMWrapper, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 import { getFollowingAgencies, unfollowAgency } from '@/api/agencies'
 import ApiError from '@/api/ApiError'
 import { getMyFollowers, getMyFollowing } from '@/api/companyCards'
-import { unfollowCompany } from '@/api/follows'
+import { followCompany, unfollowCompany } from '@/api/follows'
 import CompanyRow from '@/components/follow/CompanyRow.vue'
 import { useAuthStore } from '@/stores/auth'
 import FollowingView from '@/views/FollowingView.vue'
@@ -53,7 +53,15 @@ async function mountView() {
 }
 const panel = () => wrapper.find('[role="tabpanel"]')
 const tabButton = (key) => wrapper.find(`[data-tab="${key}"]`)
-const select = () => wrapper.find('select')
+// FR-BID-01.39(12/11): select → UiSelect. 칸을 열고 이름으로 항목을 눌러 고른다 (기대값은 그대로)
+const select = () => wrapper.find('.ui-select')
+const choose = async (label) => {
+  await select().find('.ui-select__field').trigger('click')
+  await select()
+    .findAll('[role="option"]')
+    .find((o) => o.text() === label)
+    .trigger('click')
+}
 
 beforeEach(() => {
   vi.mocked(getMyFollowing)
@@ -161,14 +169,15 @@ describe('FollowingView 실제 목록 (FR-FOLLOW-01.6)', () => {
   it('정렬을 바꾸면 두 탭 모두 1쪽부터 그 정렬로 다시 부른다', async () => {
     await mountView()
 
-    await select().setValue('name')
+    await choose('가나다순')
     await flushPromises()
 
     expect(getMyFollowing).toHaveBeenLastCalledWith({ page: 1, size: 20, sort: 'name' })
     expect(getMyFollowers).toHaveBeenLastCalledWith({ page: 1, size: 20, sort: 'name' })
+    await select().find('.ui-select__field').trigger('click')
     expect(
       select()
-        .findAll('option')
+        .findAll('[role="option"]')
         .map((o) => o.text()),
     ).toEqual(['최근순', '오래된순', '가나다순'])
   })
@@ -176,7 +185,7 @@ describe('FollowingView 실제 목록 (FR-FOLLOW-01.6)', () => {
   it('쪽이 둘 이상이면 쪽 넘김으로 그 탭의 2쪽을 부른다 (정렬은 그대로)', async () => {
     vi.mocked(getMyFollowing).mockResolvedValue(pageOf([row(1)], { totalCount: 30 }))
     await mountView()
-    await select().setValue('oldest')
+    await choose('오래된순')
     await flushPromises()
 
     const two = panel()
@@ -230,7 +239,7 @@ describe('FollowingView 관심 기관 탭 (FR-FOLLOW-03.10)', () => {
 
   it('이 탭에는 정렬 상자가 없고, 다른 탭에서 정렬을 바꿔도 다시 부르지 않는다', async () => {
     await mountView()
-    await select().setValue('name')
+    await choose('가나다순')
     await flushPromises()
     expect(getFollowingAgencies).toHaveBeenCalledTimes(1)
 
@@ -324,5 +333,98 @@ describe('FollowingView 관심 기관 탭 (FR-FOLLOW-03.10)', () => {
     await flushPromises()
 
     expect(getFollowingAgencies).toHaveBeenLastCalledWith({ page: 2, size: 20 })
+  })
+})
+
+describe('FollowingView 회사 줄 결과 유지 (BUG-1373)', () => {
+  beforeEach(() => {
+    vi.mocked(followCompany).mockReset()
+    // 확인 창(v-dialog)이 jsdom에서 열리게
+    vi.stubGlobal('visualViewport', {
+      width: window.innerWidth,
+      height: window.innerHeight,
+      offsetLeft: 0,
+      offsetTop: 0,
+      scale: 1,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })
+  })
+  afterEach(() => {
+    wrapper?.unmount()
+    wrapper = undefined
+    document.body.innerHTML = ''
+    vi.unstubAllGlobals()
+  })
+
+  const rowButton = (companyId) =>
+    panel()
+      .findAll('button[aria-pressed]')
+      .find((b) => b.attributes('aria-label').startsWith(`회사${companyId} `))
+  async function unfollowWithConfirm(companyId) {
+    await rowButton(companyId).trigger('click')
+    await flushPromises()
+    await new DOMWrapper(document.body)
+      .find('[role="dialog"]')
+      .findAll('.v-btn')
+      .find((b) => b.text() === '팔로우 취소')
+      .trigger('click')
+    await flushPromises()
+  }
+  async function roundTrip(from, via) {
+    await tabButton(via).trigger('click')
+    await tabButton(from).trigger('click')
+  }
+
+  it('팔로잉 탭에서 취소하면 다른 탭에 갔다 와도 그 줄만 「팔로우」다', async () => {
+    vi.mocked(unfollowCompany).mockResolvedValue({ following: false, followerCount: 0 })
+    await mountView()
+
+    await unfollowWithConfirm(1)
+    expect(unfollowCompany).toHaveBeenCalledWith(1)
+    await roundTrip('following', 'followers')
+
+    expect(rowButton(1).attributes('aria-pressed')).toBe('false')
+    expect(rowButton(1).text()).toBe('팔로우')
+    expect(rowButton(2).attributes('aria-pressed')).toBe('true')
+  })
+
+  it('취소가 실패하면 탭을 왕복해도 「팔로잉」이다', async () => {
+    vi.mocked(unfollowCompany).mockRejectedValue(
+      new ApiError({ code: 'INTERNAL_ERROR', message: 'x', status: 500 }),
+    )
+    await mountView()
+
+    await unfollowWithConfirm(1)
+    await roundTrip('following', 'agencies')
+
+    expect(rowButton(1).attributes('aria-pressed')).toBe('true')
+    expect(rowButton(1).text()).toBe('팔로잉')
+  })
+
+  it('팔로워 탭에서 팔로우하면 다른 탭에 갔다 와도 「팔로잉」이다', async () => {
+    vi.mocked(followCompany).mockResolvedValue({ following: true, followerCount: 1 })
+    await mountView()
+    await tabButton('followers').trigger('click')
+
+    await rowButton(3).trigger('click')
+    await flushPromises()
+    expect(followCompany).toHaveBeenCalledWith(3)
+    await roundTrip('followers', 'following')
+
+    expect(rowButton(3).attributes('aria-pressed')).toBe('true')
+    expect(rowButton(3).text()).toBe('팔로잉')
+  })
+
+  it('맞팔로우한 회사를 팔로잉 탭에서 취소하면 팔로워 탭의 같은 회사 줄도 「팔로우」다', async () => {
+    vi.mocked(getMyFollowers).mockResolvedValue(pageOf([row(1), row(3, { following: false })]))
+    vi.mocked(unfollowCompany).mockResolvedValue({ following: false, followerCount: 0 })
+    await mountView()
+
+    await unfollowWithConfirm(1)
+    await tabButton('followers').trigger('click')
+
+    expect(rowButton(1).attributes('aria-pressed')).toBe('false')
+    expect(rowButton(3).attributes('aria-pressed')).toBe('false')
   })
 })

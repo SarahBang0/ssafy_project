@@ -5,6 +5,8 @@
 // 서버 판정 표는 그대로 둔다 (06.10). 판정은 서버 06.4, 설명은 06.7·06.8 실제 API다.
 // FR-BID-06.14: 설명을 기다리는 동안 표 맨 아래 「AI가 공고문을 읽는 중입니다」 줄을 두고 종합 판정은 「확인 중」,
 // 설명이 실패하면 「AI 항목」 줄 하나를 「확인 필요」로 남긴다.
+// FR-BID-03.21: 판정 칩 · 판정 상자는 충족 초록 · 확인 필요 노랑 · 미충족 빨강(테두리 없이 바탕 + 글자), 줄 바탕은 두지 않는다.
+// 고를 수 있는 줄(미충족 · 확인 필요)이 하나도 없으면 체크 열을 두지 않고, 열이 있으면 머리 칸에 「담기」.
 // FR-PLAN-06.5 (시안 v2 377:4808): 로그인했고 찜했으면 「미충족」 · 「확인 필요」 줄 맨 왼쪽에 체크 칸, 표 아래 오른쪽에
 // 「고른 항목 체크리스트에 담기」 하나 (시안의 줄마다 담기 버튼 대신). 「충족」 줄에는 체크 칸이 없다.
 // AI 항목은 AI 설명(근거)이 화면에 보인 뒤에만 고른다. 담는 글은 PLAN.md FR-PLAN-06 정한 것 6번.
@@ -130,6 +132,10 @@ const licenseLead = (groups) =>
 const overall = computed(() =>
   aiPending.value ? { label: '확인 중' } : statusInfo(result.value?.status),
 )
+// FR-BID-03.21 2번: 「확인 중」은 지금 바탕, 그 밖에는 판정 색
+const overallTone = computed(() =>
+  aiPending.value ? '' : `qualification__box--${overall.value.tone}`,
+)
 const summary = computed(() => {
   const count = (status) => rows.value.filter((row) => row.status === status).length
   return `${rows.value.length}개 항목 중 충족 ${count('MET')} · 확인 필요 ${count('UNKNOWN')} · 미충족 ${count('NOT_MET')}`
@@ -145,7 +151,6 @@ const hasUnknown = computed(() =>
 )
 // 「읽는 중」 줄은 항목 칸 뒤 나머지 칸을 하나로 합친다
 const pendingSpan = computed(() => 3 + (hasPages.value ? 1 : 0) + (hasUnknown.value ? 1 : 0))
-const ROW_TONE = { MET: 'qualification__row--met', NOT_MET: 'qualification__row--not-met' }
 
 // FR-PLAN-06.5 체크리스트에 담기. 고르기 상태는 06.6과 같은 useChecklistPick
 const pick = reactive(useChecklistPick((titles) => addBidChecklist(props.bidNo, titles)))
@@ -162,6 +167,8 @@ watch(
 const pickableRow = (row) =>
   (row.status === 'NOT_MET' || row.status === 'UNKNOWN') &&
   (!row.ai || explainPhase.value === 'done')
+// FR-BID-03.21 5번: 고를 줄이 하나도 없으면 체크 열을 두지 않는다
+const showPick = computed(() => canPick.value && rows.value.some(pickableRow))
 // 담는 글 (정한 것 6번): AI 항목은 「{항목 이름} 준비」(미충족) · 「{항목 이름} 확인」(확인 필요),
 // 서버 판정(지역 · 면허) 줄은 「우리 회사」 칸에 보이는 문장 그대로 (문장이 「확인 필요」뿐이면 「{항목 이름} 확인」)
 function pickTitle(row) {
@@ -197,7 +204,12 @@ function pickTitle(row) {
       </div>
       <p v-else-if="failed" role="alert" class="ui-danger">자격을 검사하지 못했습니다</p>
       <p v-else-if="!result" role="status" class="ui-sub">검사하는 중입니다</p>
-      <div v-else class="qualification__box qualification__box--summary">
+      <div
+        v-else
+        class="qualification__box qualification__box--summary"
+        :class="overallTone"
+        data-testid="qualification-overall-box"
+      >
         <p class="text-caption ui-sub">{{ auth.member?.companyName }} 지원 판정</p>
         <!-- FR-BID-06.13: 판정 글자 아래 줄에 항목 수 설명, 그 아래 「회사 프로필 확인하기」 버튼(가는 곳은 /company 그대로) -->
         <strong class="qualification__overall">{{ overall?.label }}</strong>
@@ -213,7 +225,7 @@ function pickTitle(row) {
       <!-- FR-BID-06.12: 표 의미는 role로 지키고, 960 미만에서는 줄마다 위아래로 쌓는다 -->
       <table class="qualification__table" role="table">
         <colgroup>
-          <col v-if="canPick" class="qualification__col-pick" />
+          <col v-if="showPick" class="qualification__col-pick" />
           <col class="qualification__col-name" />
           <col />
           <col class="qualification__col-company" />
@@ -223,8 +235,8 @@ function pickTitle(row) {
         </colgroup>
         <thead role="rowgroup">
           <tr role="row">
-            <th v-if="canPick" scope="col" role="columnheader" class="qualification__pick">
-              <span class="d-sr-only">고르기</span>
+            <th v-if="showPick" scope="col" role="columnheader" class="qualification__pick">
+              담기
             </th>
             <th scope="col" role="columnheader">항목</th>
             <th scope="col" role="columnheader">공고 조건</th>
@@ -240,9 +252,9 @@ function pickTitle(row) {
             :key="row.key"
             role="row"
             class="qualification__row"
-            :class="[ROW_TONE[row.status], { 'qualification__row--pick': canPick }]"
+            :class="{ 'qualification__row--pick': showPick }"
           >
-            <td v-if="canPick" role="cell" class="qualification__pick">
+            <td v-if="showPick" role="cell" class="qualification__pick">
               <input
                 v-if="pickableRow(row)"
                 type="checkbox"
@@ -293,7 +305,11 @@ function pickTitle(row) {
               >{{ row.company }}
             </td>
             <td role="cell" class="qualification__status">
-              <UiChip :tone="statusInfo(row.status).tone">
+              <UiChip
+                :tone="statusInfo(row.status).tone"
+                class="qualification__verdict"
+                :class="`qualification__verdict--${statusInfo(row.status).tone}`"
+              >
                 <v-icon :icon="statusInfo(row.status).icon" size="12" aria-hidden="true" />
                 {{ statusInfo(row.status).label }}
               </UiChip>
@@ -316,10 +332,10 @@ function pickTitle(row) {
             v-if="aiPending"
             role="row"
             class="qualification__row qualification__row--pending"
-            :class="{ 'qualification__row--pick': canPick }"
+            :class="{ 'qualification__row--pick': showPick }"
             data-testid="qualification-ai-pending"
           >
-            <td v-if="canPick" role="cell" class="qualification__pick"></td>
+            <td v-if="showPick" role="cell" class="qualification__pick"></td>
             <th scope="row" role="rowheader" class="qualification__item">
               <span class="qualification__name">AI 항목</span>
               <span class="qualification__source">AI</span>
@@ -409,6 +425,31 @@ function pickTitle(row) {
   align-items: flex-start;
 }
 
+/* FR-BID-03.21 2번: 판정 상자 바탕 · 판정 글자를 판정 색으로 */
+.qualification__box--ok {
+  background: var(--ok-bg);
+}
+
+.qualification__box--ok .qualification__overall {
+  color: var(--ok-fg);
+}
+
+.qualification__box--warn {
+  background: var(--warn-bg);
+}
+
+.qualification__box--warn .qualification__overall {
+  color: var(--warn-fg);
+}
+
+.qualification__box--danger {
+  background: var(--danger-soft);
+}
+
+.qualification__box--danger .qualification__overall {
+  color: var(--danger);
+}
+
 /* 판정 글자와 3줄 요약 제목은 같은 크기(1440 이상 20 Bold) */
 .qualification__overall {
   display: block;
@@ -450,7 +491,7 @@ function pickTitle(row) {
   background: var(--warn-bg);
 }
 
-/* FR-BID-06.12: 줄 목록. FR-BID-03.16 (디자이너 검수 2차): 충족 줄은 연초록, 미충족 줄은 연노랑 바탕 */
+/* FR-BID-06.12: 줄 목록. 줄 바탕은 없다(흰 바탕, FR-BID-03.21 2번). 판정은 칩 색으로만 */
 /* FR-BID-03.20 1번(배포 검수 41): 머리줄은 회색 바탕 · 진한 글자 · 아래 진한 선, 칸 사이 세로선, 줄 사이 선을 한 단계 진하게.
    본문 글자는 상세 공통 14px (47) */
 .qualification__table {
@@ -497,6 +538,13 @@ function pickTitle(row) {
 .qualification__table :is(th, td).qualification__pick {
   padding-inline: 0;
   text-align: center;
+}
+
+/* FR-BID-03.21 5번: 머리 칸 「담기」는 작은 글자 --sub */
+.qualification__table thead th.qualification__pick {
+  color: var(--sub);
+  font-size: var(--fs-chip);
+  font-weight: 500;
 }
 
 .qualification__check {
@@ -558,12 +606,25 @@ function pickTitle(row) {
   color: var(--sub);
 }
 
-.qualification__row--met {
-  background: var(--ok-bg);
+/* FR-BID-03.21 1번: 판정 칩은 테두리 없이 바탕 + 글자 색, 모서리 4 (UiChip 톤 모양은 그대로) */
+.qualification__status .qualification__verdict {
+  border-color: transparent;
+  border-radius: var(--radius-sm);
 }
 
-.qualification__row--not-met {
+.qualification__status .qualification__verdict--ok {
+  background: var(--ok-bg);
+  color: var(--ok-fg);
+}
+
+.qualification__status .qualification__verdict--warn {
   background: var(--warn-bg);
+  color: var(--warn-fg);
+}
+
+.qualification__status .qualification__verdict--danger {
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 .qualification__table .qualification__action {
@@ -752,11 +813,6 @@ function pickTitle(row) {
     display: none;
   }
 
-  /* 바탕색이 있는 줄과 없는 줄의 글자 시작선을 맞춘다 */
-  .qualification__row {
-    padding-inline: 10px;
-  }
-
   .qualification__pages {
     grid-area: pages;
     margin-top: 4px;
@@ -775,13 +831,13 @@ function pickTitle(row) {
   /* FR-PLAN-06.5: 체크 칸은 줄 왼쪽 위에 */
   .qualification__row--pick {
     position: relative;
-    padding-left: 40px;
+    padding-left: 30px;
   }
 
   .qualification__table .qualification__row--pick > .qualification__pick {
     position: absolute;
     top: 14px;
-    left: 10px;
+    left: 0;
   }
 }
 </style>

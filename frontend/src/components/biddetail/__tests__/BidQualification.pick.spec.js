@@ -82,6 +82,28 @@ describe('FR-PLAN-06.5 자격 검사 담기', () => {
     expect(checkOf('직접생산확인증명서').attributes('aria-label')).toBe('직접생산확인증명서 고르기')
   })
 
+  // FR-BID-03.21 5번: 열이 있으면 머리 칸에 「담기」, 고를 줄이 없으면 열이 없다
+  it('고를 줄이 있으면 머리 칸에 「담기」가 보이고, 없으면(모두 충족) 체크 열이 없다', async () => {
+    await mountSection()
+    expect(wrapper.find('thead th.qualification__pick').text()).toBe('담기')
+    wrapper.unmount()
+
+    vi.mocked(api.getQualification).mockResolvedValue({
+      ...structuredClone(QUALIFICATION),
+      status: 'MET',
+      region: { status: 'MET', limits: ['경상남도'], reasons: [] },
+      license: { status: 'MET', groups: [], reasons: [] },
+    })
+    vi.mocked(api.getQualificationQuestion).mockResolvedValue({
+      ...structuredClone(EXPLAIN_DONE),
+      items: [],
+    })
+    await mountSection()
+    expect(wrapper.find('.qualification__pick').exists()).toBe(false)
+    expect(wrapper.find('.qualification__col-pick').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="checklist-pick-button"]').exists()).toBe(true)
+  })
+
   it('버튼은 표 아래 오른쪽 하나이고 0개면 꺼진다. 「프로필 채우기」는 그대로다', async () => {
     await mountSection()
     expect(wrapper.findAll('[data-testid="checklist-pick-button"]')).toHaveLength(1)

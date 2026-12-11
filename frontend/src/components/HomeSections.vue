@@ -7,6 +7,7 @@ import BidRow from '@/components/BidRow.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import HomeTodayFields from '@/components/home/HomeTodayFields.vue'
 import UiCardRail from '@/components/ui/UiCardRail.vue'
+import UiMoreLink from '@/components/ui/UiMoreLink.vue'
 import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
 import { useChangedBids } from '@/composables/useChangedBids'
 import { useWatchToggle } from '@/composables/useWatchToggle'
@@ -56,11 +57,6 @@ const changedBids = useChangedBids(() => [
   ...todayItems.value,
   ...field.value.items,
 ])
-// 「전체 공고 보기 →」: 분야를 골랐으면 그 분야 검색
-const allTo = computed(() =>
-  field.value.category ? { path: '/bids', query: { category: field.value.category } } : '/bids',
-)
-
 const todayTitle = computed(() =>
   view.value === 'ready'
     ? `오늘 올라온 공고 · ${props.data.today.totalCount}건`
@@ -118,7 +114,7 @@ watch(
       <div class="home-sections__head">
         <div class="home-sections__heading">
           <p class="home-sections__eyebrow" aria-hidden="true">CLOSING SOON</p>
-          <h2 class="home-sections__title">마감 임박 · D-3 이내</h2>
+          <h2 class="home-sections__title">마감 임박 · D-3</h2>
         </div>
       </div>
 
@@ -177,8 +173,9 @@ watch(
           <p class="home-sections__eyebrow" aria-hidden="true">TODAY</p>
           <h2 class="home-sections__title">{{ todayTitle }}</h2>
         </div>
-        <router-link :to="allTo" class="home-sections__all" data-testid="today-all"
-          >전체 공고 보기 →</router-link
+        <!-- FR-BID-01.36 H3: 「… →」 링크 효과(G5) -->
+        <UiMoreLink to="/bids" class="home-sections__all" data-testid="today-all"
+          >전체 공고 보기</UiMoreLink
         >
       </div>
 
@@ -329,15 +326,8 @@ watch(
 }
 
 .home-sections__all {
-  color: var(--ink);
   font-size: var(--fs-small);
-  font-weight: 500;
-  text-decoration: none;
   white-space: nowrap;
-}
-
-.home-sections__all:hover {
-  text-decoration: underline;
 }
 
 .home-sections__list {

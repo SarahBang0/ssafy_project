@@ -1,5 +1,6 @@
 <script setup>
 // 팔로워·팔로잉 목록의 회사 한 줄: 첫 글자 원 · 회사명› · 업종·지역 · (최근 글) · 팔로우 버튼
+// 버튼이 성공하면 change({ companyId, following })를 올린다 (목록이 값을 적어 두게, BUG-1373)
 import { computed } from 'vue'
 
 import FollowButton from '@/components/follow/FollowButton.vue'
@@ -11,7 +12,7 @@ const props = defineProps({
   showLatestPost: { type: Boolean, default: false },
   confirmUnfollow: { type: Boolean, default: false },
 })
-defineEmits(['navigate'])
+defineEmits(['navigate', 'change'])
 
 // 회원이 모두 탈퇴한 회사 줄은 서버가 이름을 「탈퇴한 회사」로 준다 (내 팔로잉에만 남음, 서버 FOLLOW.md 정한 것 5번).
 // 회사 화면이 404라 링크 없이 이름만 보인다.
@@ -49,6 +50,7 @@ const subLine = computed(() =>
       :following="company.following"
       :confirm-unfollow="confirmUnfollow"
       small
+      @change="$emit('change', { companyId: company.companyId, following: $event.following })"
     />
   </div>
 </template>

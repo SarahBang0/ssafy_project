@@ -4,6 +4,8 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 
 import BidRow from '@/components/BidRow.vue'
 
+// FR-MATCH-02.6 M1(1.5차): 「n개 일치」와 칩 묶음이 왼쪽 칸 · 정보 줄에서 제목 바로 위 한 줄(.bid-row__match)로 옮겨 위치 기대값을 고침.
+//   개수 · 칩 개수 · 0개면 없음 검사는 그대로다.
 // FR-BID-02.22 [4] 공고 한 줄 (확정 시안 B1): D-day · 협상 · 「변경됨」 · 제목 · 기관 · 공고번호 · 금액 · 마감 · 하트, 「등록공고」 배지 없음
 const NOW = new Date('2026-12-03T10:00:00+09:00')
 const BID = {
@@ -88,12 +90,16 @@ describe('BidRow 3칸 (FR-MYPAGE-01.13)', () => {
     expect(w.find('.bid-row__main').find('.bid-row__dday').exists()).toBe(false)
   })
 
-  it('맞춤 점수는 왼쪽 칸 D-day 아래에 있다', () => {
+  it('맞춤이어도 왼쪽 칸은 D-day만이고, 「n개 일치」는 가운데 칸 제목 바로 위 줄에 있다 (02.6 M1)', () => {
     const w = mountRow({ matchedKeywords: ['AI', '클라우드', '데이터'] })
 
     const left = w.find('.bid-row__left')
-    expect(left.find('.bid-row__dday').text()).toBe('D-2')
-    expect(left.find('.bid-row__score').text().replace(/\s+/g, '')).toBe('3개일치')
+    expect(left.text()).toBe('D-2')
+    expect(left.find('.bid-row__score').exists()).toBe(false)
+    const main = w.find('.bid-row__main').element
+    expect(main.firstElementChild.classList).toContain('bid-row__match')
+    expect(main.firstElementChild.nextElementSibling.classList).toContain('bid-row__head')
+    expect(w.find('.bid-row__match .bid-row__score').text().replace(/\s+/g, '')).toBe('3개일치')
   })
 
   it('협상도 변경도 아니면 칩 묶음이 없고 제목만 있다', () => {
@@ -105,18 +111,23 @@ describe('BidRow 3칸 (FR-MYPAGE-01.13)', () => {
 })
 
 // FR-MATCH-02.5: 「n개 일치」의 n은 점수가 아니라 맞은 조건 칩 개수, 칩 묶음은 정보 줄(기관 · 공고번호) 끝에 붙는다
+// → 02.6 M1(1.5차): 칩 묶음은 「n개 일치」 바로 뒤 같은 줄(제목 위)이다
 describe('BidRow 맞은 조건 칩 (FR-MATCH-02.5)', () => {
-  it('n은 칩 개수(키워드 + 분류)이고, 칩 묶음이 정보 줄 안에 있으며, 안 주는 속성 score는 받지 않는다', () => {
+  it('n은 칩 개수(키워드 + 분류)이고, 칩 묶음이 「n개 일치」 바로 뒤에 있으며, 안 주는 속성 score는 받지 않는다', () => {
     const w = mountRow({
       matchedKeywords: ['AI'],
       matchedCategory: '소프트웨어개발',
       score: 5,
     })
 
-    expect(w.find('.bid-row__left .bid-row__score').text().replace(/\s+/g, '')).toBe('2개일치')
-    const meta = w.find('.bid-row__meta')
-    expect(meta.text()).toContain('공고번호 R26BK00000001')
-    expect(meta.findAll('.matched-chips [role="listitem"]')).toHaveLength(2)
+    const match = w.find('.bid-row__match')
+    expect(match.find('.bid-row__score').text().replace(/\s+/g, '')).toBe('2개일치')
+    expect(match.find('.bid-row__score').element.nextElementSibling.classList).toContain(
+      'matched-chips',
+    )
+    expect(match.findAll('.matched-chips [role="listitem"]')).toHaveLength(2)
+    expect(w.find('.bid-row__meta').text()).toContain('공고번호 R26BK00000001')
+    expect(w.find('.bid-row__meta .matched-chips').exists()).toBe(false)
     expect(w.classes()).toContain('bid-row--score')
   })
 

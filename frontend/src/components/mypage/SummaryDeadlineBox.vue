@@ -141,7 +141,7 @@ const emptyText = computed(() => EMPTY_TEXTS[props.conditionsState])
 
 .summary-box__row-title {
   font-size: var(--fs-small);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .summary-box__row-meta,

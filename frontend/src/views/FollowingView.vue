@@ -4,6 +4,7 @@
 // 왼쪽 메뉴와 본문 여백은 묶음 틀(SectionShell, meta.section 'company')이 준다 (회사 프로필 · 맞춤 조건과 같음).
 // FR-FOLLOW-03.10: 셋째 탭 「관심 기관」은 GET /me/following-agencies다 (팔로우 최신순 고정이라 정렬 상자 없음, 정렬을 바꿔도 다시 안 부른다).
 // 정렬은 서버가 한다 (바꾸면 팔로잉·팔로워 탭을 1쪽부터 다시 부른다). 팔로잉을 누르면 확인 뒤 취소하고, 줄은 남겨 다시 팔로우할 수 있게 한다.
+// BUG-1373: 회사 줄도 관심 기관 탭처럼 성공한 결과를 목록 값에 적는다 (탭을 오가도 마지막 결과, 실패하면 그대로).
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 
 import { getFollowingAgencies } from '@/api/agencies'
@@ -13,7 +14,7 @@ import RetryNotice from '@/components/RetryNotice.vue'
 import AgencyRow from '@/components/follow/AgencyRow.vue'
 import CompanyRow from '@/components/follow/CompanyRow.vue'
 import UiEmpty from '@/components/ui/UiEmpty.vue'
-import UiSortSelect from '@/components/ui/UiSortSelect.vue'
+import UiSelect from '@/components/ui/UiSelect.vue'
 import UiTabs from '@/components/ui/UiTabs.vue'
 
 const PAGE_SIZE = 20
@@ -88,6 +89,14 @@ function onAgencyChange({ agencyCode, following }) {
   const item = lists.agencies.body?.items.find((row) => row.agencyCode === agencyCode)
   if (item) item.following = following
 }
+
+// 같은 회사가 팔로잉·팔로워 두 탭에 다 있으면(맞팔로우) 두 줄 모두 적는다
+function onCompanyChange({ companyId, following }) {
+  for (const list of [lists.following, lists.followers]) {
+    const item = list.body?.items.find((row) => row.companyId === companyId)
+    if (item) item.following = following
+  }
+}
 </script>
 
 <template>
@@ -95,7 +104,7 @@ function onAgencyChange({ agencyCode, following }) {
     <h1 class="text-h5 font-weight-bold mb-3">관심 기업</h1>
     <UiTabs v-model="tab" :tabs="tabs" label="관심 기업 구분">
       <template v-if="tab !== 'agencies'" #end>
-        <UiSortSelect v-model="sort" :options="SORT_OPTIONS" />
+        <UiSelect v-model="sort" :options="SORT_OPTIONS" />
       </template>
     </UiTabs>
 
@@ -127,7 +136,12 @@ function onAgencyChange({ agencyCode, following }) {
           </template>
           <template v-else>
             <li v-for="company in current.body.items" :key="`${tab}-${company.companyId}`">
-              <CompanyRow :company="company" show-latest-post confirm-unfollow />
+              <CompanyRow
+                :company="company"
+                show-latest-post
+                confirm-unfollow
+                @change="onCompanyChange"
+              />
             </li>
           </template>
         </ul>
@@ -150,5 +164,25 @@ function onAgencyChange({ agencyCode, following }) {
 
 .follow-list li {
   border-bottom: 1px solid var(--line);
+}
+
+/* BUG-1385: 좁은 폭에서는 탭 셋(팔로잉 · 팔로워 · 관심 기관)과 정렬 상자가 한 줄에 다 들어가지 않아 셋째 탭이 가린다.
+   탭 줄을 꽉 채우고 정렬 상자를 다음 줄 오른쪽으로 내린다. 밑줄이 탭 바로 아래 오도록 경계선도 탭 줄로 옮긴다.
+   공용 UiTabs는 그대로 두고 이 화면에서만 바꾼다. */
+@media (max-width: 599.98px) {
+  .follows :deep(.ui-tabs) {
+    flex-wrap: wrap;
+    row-gap: 12px;
+    border-bottom: 0;
+  }
+
+  .follows :deep(.ui-tabs__list) {
+    flex-basis: 100%;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .follows :deep(.ui-select) {
+    margin-left: auto;
+  }
 }
 </style>

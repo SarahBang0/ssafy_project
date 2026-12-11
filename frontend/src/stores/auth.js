@@ -1,7 +1,8 @@
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 
 import { logout as requestLogout, refresh } from '@/api/auth'
+import { getMyMemberType } from '@/api/members'
 
 // 인증 스토어 (FR-USER-02.6). Access 토큰은 메모리에만 둔다 (브라우저 저장소 사용 금지).
 export const useAuthStore = defineStore('auth', () => {
@@ -12,6 +13,12 @@ export const useAuthStore = defineStore('auth', () => {
   const isLoggedIn = computed(() => Boolean(accessToken.value))
   // 앱 시작 복구가 진행 중인지 (FR-USER-02.10). 헤더가 복구가 끝나기 전에는 로그인 관련 항목을 그리지 않는 데 쓴다.
   const isRestoring = ref(false)
+  // 회원 종류 'PERSONAL' | 'COMPANY' (FR-USER-07.8). 로그인 · 복원 뒤 내 정보를 한 번 더 불러 채운다 (startMemberTypeSync).
+  // 받기 전에는 null이라 개인/기업에 따라 바뀌는 글자는 자리만 잡는다 (07.11). 불러오기가 실패하면 서버 기본값 COMPANY로 본다.
+  const memberType = ref(null)
+  // 회원 종류를 부른 회원 id와 요청 번호. 같은 회원의 401 재발급(setLogin)은 다시 부르지 않고, 늦은 응답은 버린다.
+  let memberTypeOf = null
+  let memberTypeSeq = 0
 
   // 진행 중·끝난 복구 Promise. state에 두지 않아 devtools 직렬화에 섞이지 않고, 스토어마다 따로 기억된다.
   let restoring = null
@@ -24,14 +31,53 @@ export const useAuthStore = defineStore('auth', () => {
     sessionExpired.value = false
   }
 
+  // 로그인한 회원(id)이 바뀔 때마다 회원 종류를 한 번 부른다. 이메일 · 구글 로그인, 가입, 새로고침 복원이 모두 setLogin을 거친다.
+  // 같은 회원의 401 재발급은 id가 같아 다시 부르지 않는다. 앱 시작(main.js)에서 한 번만 켠다:
+  // 컴포넌트 테스트가 로그인 상태를 만들 때마다 조회가 늘지 않게 하려는 것이다.
+  let syncing = false
+  function startMemberTypeSync() {
+    if (syncing) return
+    syncing = true
+    watch(
+      () => (accessToken.value ? (member.value?.id ?? null) : null),
+      (id) => {
+        if (id === null || id === memberTypeOf) return
+        memberTypeOf = id
+        memberType.value = null
+        loadMemberType()
+      },
+      { immediate: true },
+    )
+  }
+
+  async function loadMemberType() {
+    const seq = ++memberTypeSeq
+    let value
+    try {
+      value = await getMyMemberType()
+    } catch {
+      value = null
+    }
+    if (seq !== memberTypeSeq) return
+    memberType.value = value === 'PERSONAL' ? 'PERSONAL' : 'COMPANY'
+  }
+
   // 내 정보 조회 결과로 member만 바꾼다 (FR-USER-05.8). Access·로그인 상태는 건드리지 않는다.
+  // 이름 수정 응답에는 memberType이 없어 값을 그대로 두고, 내 정보 응답처럼 있으면 바꾼다 (FR-USER-07.8).
   function setMember(value) {
     member.value = value
+    if (value?.memberType === 'PERSONAL' || value?.memberType === 'COMPANY') {
+      memberTypeSeq += 1
+      memberType.value = value.memberType
+    }
   }
 
   function clear() {
     accessToken.value = null
     member.value = null
+    memberType.value = null
+    memberTypeOf = null
+    memberTypeSeq += 1
   }
 
   // 앱 시작 때 한 번만 재발급을 부르고, 다시 부르면 그 재발급이 끝나기를 기다린다 (Pinia가 반환 Promise를
@@ -66,6 +112,7 @@ export const useAuthStore = defineStore('auth', () => {
   return {
     accessToken,
     member,
+    memberType,
     sessionExpired,
     isLoggedIn,
     isRestoring,
@@ -74,5 +121,6 @@ export const useAuthStore = defineStore('auth', () => {
     clear,
     restore,
     logout,
+    startMemberTypeSync,
   }
 })

@@ -1,7 +1,11 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
 
+import { getNotifications } from '@/api/notifications'
+import { useNotificationStore } from '@/stores/notifications'
 import { formatDday } from '@/utils/dateText'
+import { notificationTarget } from '@/utils/notificationText'
 
 // FR-BID-01.13 로그인 메인 할 일 카드.
 // FR-BID-01.18 (디자이너 검수 2차, 시안 377:11012): 검색창 폭 한 줄에 4칸. 숫자 + 오른쪽 위 청록 아이콘.
@@ -11,7 +15,11 @@ import { formatDday } from '@/utils/dateText'
 //   마감 임박 = 마감 전 · 취소 아님이고 D-3 이내(D-day 포함), 준비 중 = 「준비」 칸, 체크리스트 = 완료/전체 합.
 // 보드를 부르는 중 · 실패면 숫자 대신 화살표다. 보드는 HomeMain이 한 번 불러 넘긴다 (2구역 「찜 진행 중」과 같은 응답).
 // FR-BID-01.24: 넷째 칸은 「새 댓글 n」(안 읽은 COMMENT_NEW 수, 종 배지와 같은 응답)이고 알림함으로 간다. 0도 숫자로 보인다.
-//   수를 모르면(받기 전 · 실패 · 칸 없음) 예전 커뮤니티 바로가기(말풍선 아이콘 · 게시판)로 둔다.
+//   (FR-BID-01.41부터 수를 몰라도 칸은 그대로이고 숫자 자리만 화살표다. 예전 커뮤니티 바로가기는 없앴다.)
+// FR-BID-01.41 1(L1 · L8): 「마감 임박」은 찜 진행 중(/me/watches?status=ACTIVE, 기본 정렬이 마감순), 「준비 중」 · 「체크리스트」는 보드(/plans)로 간다.
+//   넷째 칸은 늘 「새 댓글」이다(수를 모르면 숫자 자리에 화살표). 누르면 안 읽은 COMMENT_NEW의 글로 가고 그 알림을 읽음으로 바꾼다.
+//   그런 알림이 없거나 목록을 못 받으면 알림함으로 간다 (링크 주소 = 새 탭 열기도 알림함).
+// FR-BID-01.37 L3: 테두리 없이 연한 청록 그림자(--shadow-card). 윗줄에 청록 아이콘 + 이름, 아래에 숫자(또는 화살표 · 말풍선)를 크게.
 const props = defineProps({
   // 보드 카드 목록. null이면 부르는 중이거나 실패
   board: { type: Array, default: null },
@@ -44,7 +52,7 @@ const cards = computed(() => [
   {
     key: 'closing',
     title: '마감 임박',
-    to: '/plans',
+    to: '/me/watches?status=ACTIVE',
     icon: 'mdi-clock-outline',
     value: counts.value?.closing,
   },
@@ -62,23 +70,47 @@ const cards = computed(() => [
     icon: 'mdi-checkbox-marked-outline',
     value: counts.value?.checklist,
   },
-  Number.isFinite(props.commentCount)
-    ? {
-        key: 'comments',
-        title: '새 댓글',
-        to: '/me/notifications',
-        icon: 'mdi-chat-outline',
-        value: String(props.commentCount),
-      }
-    : {
-        key: 'community',
-        title: '커뮤니티',
-        to: '/posts',
-        icon: 'mdi-arrow-top-right',
-        chatIcon: 'mdi-chat-outline',
-        value: null,
-      },
+  {
+    key: 'comments',
+    title: '새 댓글',
+    to: '/me/notifications',
+    icon: 'mdi-chat-outline',
+    value: Number.isFinite(props.commentCount) ? String(props.commentCount) : null,
+  },
 ])
+
+// 「새 댓글」 누르기. 새 탭 열기(Ctrl · Cmd · Shift · 가운데 버튼)는 기본 동작(알림함 주소)을 그대로 둔다.
+const router = useRouter()
+const notifications = useNotificationStore()
+const opening = ref(false)
+
+async function openComments(event) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button > 0) return
+  event.preventDefault()
+  if (opening.value) return
+  opening.value = true
+  let target = '/me/notifications'
+  try {
+    const page = await getNotifications({ page: 1, size: 20, group: 'COMMUNITY' })
+    const hit = (page?.items ?? []).find(
+      (item) => item.type === 'COMMENT_NEW' && !item.read && item.linkId,
+    )
+    if (hit) {
+      target = notificationTarget(hit) ?? target
+      // 읽음 처리는 기다리지 않는다 (실패해도 이동)
+      notifications.markRead(hit.id, hit.type)
+    }
+  } catch {
+    // 목록을 못 받으면 알림함으로
+  }
+  opening.value = false
+  router.push(target)
+}
+
+function onCardClick(card, event, navigate) {
+  if (card.key === 'comments') openComments(event)
+  else navigate(event)
+}
 </script>
 
 <template>
@@ -87,24 +119,26 @@ const cards = computed(() => [
     <h2 id="home-tasks-title" class="home-tasks__title d-sr-only">무엇을 하시겠습니까?</h2>
     <ul class="home-tasks__list">
       <li v-for="card in cards" :key="card.key">
-        <router-link :to="card.to" class="home-tasks__card" :data-testid="`home-task-${card.key}`">
-          <span v-if="card.value != null" class="home-tasks__num ui-num">{{ card.value }}</span>
-          <v-icon
-            v-else-if="card.chatIcon"
-            :icon="card.chatIcon"
-            size="32"
-            class="home-tasks__chat"
-            aria-hidden="true"
-          />
-          <v-icon
-            v-else
-            icon="mdi-arrow-right"
-            size="28"
-            class="home-tasks__go"
-            aria-hidden="true"
-          />
-          <span class="home-tasks__name">{{ card.title }}</span>
-          <v-icon :icon="card.icon" size="22" class="home-tasks__icon" aria-hidden="true" />
+        <router-link v-slot="{ href, navigate }" :to="card.to" custom>
+          <a
+            :href="href"
+            class="home-tasks__card"
+            :data-testid="`home-task-${card.key}`"
+            @click="onCardClick(card, $event, navigate)"
+          >
+            <span class="home-tasks__head">
+              <v-icon :icon="card.icon" size="18" class="home-tasks__icon" aria-hidden="true" />
+              <span class="home-tasks__name">{{ card.title }}</span>
+            </span>
+            <span v-if="card.value != null" class="home-tasks__num ui-num">{{ card.value }}</span>
+            <v-icon
+              v-else
+              icon="mdi-arrow-right"
+              size="28"
+              class="home-tasks__go"
+              aria-hidden="true"
+            />
+          </a>
         </router-link>
       </li>
     </ul>
@@ -123,31 +157,27 @@ const cards = computed(() => [
   container-type: inline-size;
 }
 
-/* 시안 F2 「내 할 일 요약 · 안 A」: 흰 카드 · 옅은 테두리. 숫자(크게) 아래 이름, 오른쪽 위 청록 아이콘 */
+/* FR-BID-01.37 L3: 흰 카드 · 테두리 없이 연한 청록 그림자. 윗줄 아이콘 + 이름, 아래 큰 숫자 */
 .home-tasks__card {
   position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  gap: 4px;
+  justify-content: space-between;
+  gap: 12px;
   height: 100%;
   min-height: 118px;
-  padding: 18px 20px;
-  border: 1px solid var(--line);
+  padding: 18px 14px 18px 16px;
   border-radius: var(--radius-md);
   background: var(--white);
   box-shadow: var(--shadow-card);
   color: var(--ink);
   text-decoration: none;
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease;
+  transition: background-color 150ms ease;
 }
 
-/* 마우스 올림 · 초점: 테두리 없이 연한 청록 바탕 (테두리 색을 바탕과 같게 해 굵기는 그대로) */
+/* 마우스 올림 · 초점: 연한 청록 바탕 */
 .home-tasks__card:hover,
 .home-tasks__card:focus-visible {
-  border-color: var(--teal-50);
   background: var(--teal-50);
 }
 
@@ -157,10 +187,17 @@ const cards = computed(() => [
   outline-offset: 2px;
 }
 
+.home-tasks__head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
 .home-tasks__num {
   font-size: var(--fs-band-title);
   font-weight: 700;
-  line-height: 1.3;
+  line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
 
@@ -168,31 +205,27 @@ const cards = computed(() => [
   color: var(--ink);
 }
 
-.home-tasks__chat {
-  color: var(--accent);
-}
-
 .home-tasks__name {
   color: var(--ink-soft);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
 
 .home-tasks__icon {
-  position: absolute;
-  top: 16px;
-  right: 16px;
+  flex: none;
   color: var(--accent);
 }
 
 /* 4열인데 목록이 좁으면(960~1440px, 칸 폭 93~126px) 숫자가 아이콘과 겹치고 「체크리스트」가 끊긴다 (BUG-1223).
-   목록 폭으로 재서 글자 · 여백을 줄이고 아이콘을 모서리로 붙인다 (아이콘 크기는 size 속성이 인라인이라 그대로). 1920(목록 556px)과 2열인 360은 그대로 둔다 */
+   목록 폭으로 재서 글자 · 여백을 줄인다 (아이콘 크기는 size 속성이 인라인이라 그대로). 1920(목록 556px)과 2열인 360은 그대로 둔다.
+   L3부터 아이콘은 이름 앞에 있어 모서리 자리는 없다 */
 @media (min-width: 600px) {
   @container (max-width: 549.98px) {
+    /* 아이콘(18) + 4 + 「체크리스트」 14px(약 61px)가 칸 폭 101px(1024)에서도 한 줄에 들도록 좌우 여백을 줄인다 (L3) */
     .home-tasks__card {
-      padding: 14px 12px;
+      padding: 14px 8px 14px 10px;
     }
 
     .home-tasks__num {
@@ -202,10 +235,13 @@ const cards = computed(() => [
     .home-tasks__name {
       font-size: 14px;
     }
+  }
 
-    .home-tasks__icon {
-      top: 10px;
-      right: 10px;
+  /* 960~1000px(칸 93px)은 그래도 「체크리스트」가 끊기므로 그 폭에서만 아이콘을 이름 위로 쌓는다 */
+  @container (max-width: 419.98px) {
+    .home-tasks__head {
+      flex-direction: column;
+      align-items: flex-start;
     }
   }
 }
@@ -220,11 +256,6 @@ const cards = computed(() => [
   .home-tasks__card {
     min-height: 92px;
     padding: 14px;
-  }
-
-  .home-tasks__icon {
-    top: 12px;
-    right: 12px;
   }
 }
 </style>

@@ -4,9 +4,11 @@
 // FR-BOARD-04.11 「답글」을 누르면 open-reply를 보낸다. replyOpen은 그 댓글의 답글 상자가 열려 있는지로 「답글」의 aria-expanded가 된다.
 // FR-BOARD-04.12 「수정」을 누르면 open-edit를 보낸다. editing이면 본문·버튼 자리에 slot(고치기 입력)을 그린다.
 // 「수정」·「삭제」의 aria-label은 「<쓴 시각>에 쓴 댓글 수정」처럼 달아 내 댓글이 여러 개여도 구분되게 한다.
+// FR-BOARD-04.15 (1.5차 E1): 회사명은 글 상세 글쓴이와 같은 CompanyLink(회사 화면 링크)다. 탈퇴한 회원은 글자만이다.
 // 「답글」 버튼은 보이는 글자는 그대로 두고 aria-label을 「<회사명> 댓글에 답글」(탈퇴면 「탈퇴한 회원 댓글에 답글」)로 달아 줄마다 구분되게 한다.
 import { computed } from 'vue'
 
+import CompanyLink from '@/components/follow/CompanyLink.vue'
 import { formatExactTime } from '@/utils/dateText'
 import { splitContentLinks } from '@/utils/postContent'
 
@@ -41,7 +43,9 @@ const edited = computed(
     <template v-else>
       <div class="d-flex align-center justify-space-between ga-2">
         <p class="post-comment-item__info">
-          <span class="font-weight-bold text-grey-darken-3">{{ authorName }}</span>
+          <span class="post-comment-item__author font-weight-bold text-grey-darken-3"
+            ><CompanyLink :author="comment.author"
+          /></span>
           <time
             :datetime="comment.createdAt"
             class="text-caption text-grey-darken-1 text-no-wrap ml-2"

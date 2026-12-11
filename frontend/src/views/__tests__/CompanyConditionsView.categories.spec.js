@@ -1,3 +1,4 @@
+// FR-MATCH-02.6 M4(1.5차): 분류 칸 자리표시자를 「중분류 선택」 → 「중분류」로 바꿔 기대 글자만 고침
 // FR-USER-03.15(12/08): 맞춤 조건이 먼저 보기 화면이 되어, 입력 칸을 보는 테스트는 대표로 로그인해(빈 조건이면 바로 입력) 「맞춤 조건 수정하기」를 누른 뒤 확인한다 (openConditionsEditor). 보기 화면의 맞춤 공고 건수 API는 가짜로 둔다. 기대값과 문구(「~어요」→하십시오체)만 맞췄다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -85,13 +86,13 @@ describe('CompanyConditionsView 관심 분류 (FR-USER-04.10)', () => {
     vi.unstubAllGlobals()
   })
 
-  it('[5] 라벨이 선택 칸과 연결되고 자리표시자가 「중분류 선택」이며 저장된 분류가 응답 순서 칩(이름만)이다', async () => {
+  it('[5] 라벨이 선택 칸과 연결되고 자리표시자가 「중분류」이며 저장된 분류가 응답 순서 칩(이름만)이다', async () => {
     const w = await mountWith({ categories: ['네트워크장비', '응용소프트웨어'] })
 
     const label = w.findAll('label').find((l) => l.text() === '관심 분류 (공공조달 중분류)')
     expect(label.attributes('for')).toBe('conditions-category')
     expect(selectInput(w).element.tagName).toBe('INPUT')
-    expect(selectInput(w).attributes('placeholder')).toBe('중분류 선택')
+    expect(selectInput(w).attributes('placeholder')).toBe('중분류')
     expect(chips(w)).toEqual(['네트워크장비', '응용소프트웨어'])
     w.unmount()
   })
@@ -156,7 +157,7 @@ describe('CompanyConditionsView 관심 분류 (FR-USER-04.10)', () => {
     expect(chips(w)).toEqual(['네트워크장비', '응용소프트웨어'])
     expect(select(w).props('modelValue')).toBeNull()
     expect(selectInput(w).element.value).toBe('')
-    expect(selectInput(w).attributes('placeholder')).toBe('중분류 선택')
+    expect(selectInput(w).attributes('placeholder')).toBe('중분류')
     w.unmount()
   })
 
