@@ -229,6 +229,24 @@ class BidSummaryOnOpenQueueTest {
     assertThat(makeCalls()).isEqualTo(CONCURRENCY);
   }
 
+  // 5 (리뷰 #1482: 거절된 공고는 자리가 나면 다시 넣을 수 있다)
+  @Test
+  void 가득_참으로_거절된_공고는_자리가_나면_다시_넣어_만들어진다() throws Exception {
+    // Given
+    fillQueue();
+    BidNotice extra = notice(99);
+    assertThat(queue.submit(extra)).isEqualTo(SubmitResult.FULL);
+    gate.release(100);
+    verify(service, timeout(3000).times(CONCURRENCY + QUEUE_SIZE)).make(any());
+
+    // When
+    SubmitResult result = queue.submit(extra);
+
+    // Then
+    assertThat(result).isEqualTo(SubmitResult.ACCEPTED);
+    verify(service, timeout(2000).times(1)).make(extra);
+  }
+
   // 7
   @Test
   void 다_만든_뒤_같은_공고를_다시_넣으면_받고_make가_다시_불린다() throws Exception {
