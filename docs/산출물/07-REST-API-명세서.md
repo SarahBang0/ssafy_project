@@ -952,6 +952,16 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
  "error": null}
 ```
 
+### 참가 확인할 공고 목록 `GET /api/agencies/{agencyCode}/participation-candidates` (REVIEW-04.4, D-106)
+
+Access 필요. 내 리뷰 카드의 「참가 확인」에서 고를 공고다. 조달청을 부르지 않는다.
+
+- 응답 200 `data: { items }`, 한 줄 `{ "bidNo": "R26BK01743600", "bidTitle": "…", "openAt": "2026-10-01T10:00:00+09:00", "verified": false }`.
+- 이 기관(최신 차수 `demandAgencyCode`)의 개찰 끝난 공고만: 최신 차수가 취소가 아니고 개찰 시각이 있으며 지금(KST, 정각 포함) 이전. 개찰 시각 내림차순(같으면 공고번호 오름차순) 최대 20개. 없으면 빈 `items`.
+- `verified`: 우리 회사가 이미 참가를 확인한 공고면 `true`.
+- 회사에 사업자번호가 없어도 목록은 준다 (안내는 화면이 회사 프로필 `businessNo`로 판단).
+- 오류: Access 없음·탈퇴한 회원 401 `UNAUTHORIZED`, 없는 기관 404 `AGENCY_NOT_FOUND`.
+
 ### 리뷰 요약 `GET /api/agencies/{agencyCode}/reviews/summary` (REVIEW-03.1·03.2, D-08·D-88)
 
 비로그인 공개 (선택 인증). 부를 때마다 계산한다(캐시 없음). 같은 요약이 기관 상세에도 들어간다(REVIEW-01.4).
@@ -1098,6 +1108,7 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 | 리뷰 수정·삭제 | PUT / DELETE | `/api/reviews/{reviewId}` | ✅ | REVIEW-02 |
 | 전체 리뷰 목록 (「전체 리뷰 목록」 절, 기관 리뷰 탭) | GET | `/api/reviews` | ✅ | REVIEW-06 |
 | 리뷰 요약 (회사 단위 평균) ✏️ | GET | `/api/agencies/{agencyCode}/reviews/summary` | — | REVIEW-03 |
+| 참가 확인할 공고 목록 (「참가 확인할 공고 목록」 절) | GET | `/api/agencies/{agencyCode}/participation-candidates` | ✅ | REVIEW-04 |
 | 변경 내역 | GET | `/api/bids/{bidNo}/changes` | — | BID-05 |
 | AI 3줄 요약 (「AI 3줄 요약」 절) | GET | `/api/bids/{bidNo}/summary` | — | AI-02.5 |
 | 「변경됨」 따로 묻기 | GET | `/api/bids/changed?bidNos=` | — | BID-05 |
