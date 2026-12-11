@@ -1,6 +1,6 @@
 # FR-REVIEW-04.5 참가 확인
 
-이슈 #1492 · PR (미정, 04.4 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-04.5」](../../requirements/REVIEW.md) · 커밋 Red (미정) / Green (미정)
+이슈 #1492 · PR (미정, 04.4 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-04.5」](../../requirements/REVIEW.md) · 커밋 Red e9f03ec7 / Green acea7499
 
 ## 빈틈 질문
 
@@ -30,4 +30,4 @@
 
 ## 결과
 
-(미정)
+테스트 24개(케이스 12개, 6·8·10은 상황별로 나눔, 7은 값 7개) 통과 · 전체 3935 통과 · reviewer ✅ 반려 0 · 리팩터링 제안 적용: 번호 비교의 하이픈 지우기 삭제(저장된 번호·Client 결과가 모두 10자리라 변이가 살아남는 코드였음), 생성자 순서, 두 API에 Swagger `@Operation` · 메서드 나누기는 그대로 · 범위 밖 없음
