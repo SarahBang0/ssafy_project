@@ -47,7 +47,7 @@ const rows = computed(() => [
   { key: 'name', label: '이름', value: props.member?.name },
   { key: 'email', label: '이메일', value: props.member?.email },
   { key: 'company', label: '회사', value: props.member?.companyName },
-  { key: 'role', label: '역할', value: formatRole(props.member?.role) },
+  { key: 'role', label: '역할', value: formatRole(props.member?.role, auth.memberType) },
 ])
 
 function startEdit() {
