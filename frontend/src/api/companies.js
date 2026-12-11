@@ -44,7 +44,7 @@ export function getProfile() {
 // { name, businessNo, region, industry, licenses, scale, directProduction, directProductionItems }만 보낸다(값을 가공하지 않는다).
 // licenses는 [{ code }]다(FR-USER-03.14). 서버는 전체 교체라서 안 보내면 저장된 면허·규모·직접생산·품목이 지워진다.
 // 그래서 세 키(FR-BID-06.5)는 넘기지 않았으면 null로라도 늘 보낸다. 결과는 저장 뒤 값(9키 객체).
-// 400 INVALID_INPUT · 401 UNAUTHORIZED · 403 FORBIDDEN · 500 · 네트워크 오류는 ApiError로 던진다.
+// 400 INVALID_INPUT · 401 UNAUTHORIZED · 403 FORBIDDEN · 409 BUSINESS_NO_DUPLICATED · 500 · 네트워크 오류는 ApiError로 던진다.
 // timeout은 정하지 않는다: 서버는 저장했는데 화면만 실패로 보이는 일을 막기 위해서다.
 export function saveProfile({
   name,
@@ -58,7 +58,7 @@ export function saveProfile({
 }) {
   return http.put('/companies/me', {
     name,
-    // 개인 회원(FR-USER-07.17)은 사업자번호를 넘기지 않아 본문에 키가 없다 (서버는 없는 businessNo를 null로 저장한다)
+    // FR-REVIEW-04.7 (D-106) 개인 회원도 businessNo를 보낸다. 넘기지 않은(undefined) 호출은 키를 빼 서버가 null로 저장한다
     ...(businessNo === undefined ? {} : { businessNo }),
     region,
     industry,

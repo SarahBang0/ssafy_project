@@ -15,6 +15,7 @@ import { saveProfile } from '@/api/companies'
 import CompanyExtraFields from '@/components/company/CompanyExtraFields.vue'
 import LicenseField from '@/components/company/LicenseField.vue'
 import RegionField from '@/components/company/RegionField.vue'
+import UiInfoNote from '@/components/ui/UiInfoNote.vue'
 import { useAuthStore } from '@/stores/auth'
 import { companyMenuNames, isPersonalMenu } from '@/utils/memberMenu'
 import {
@@ -32,6 +33,7 @@ function readLicenses(list) {
 }
 
 const INVALID_ERROR = '입력한 내용을 다시 확인해 주십시오'
+const DUPLICATED_BUSINESS_NO_ERROR = '이미 다른 회사가 등록한 사업자번호입니다'
 const FORBIDDEN_ERROR = '대표만 수정할 수 있습니다'
 const TRY_LATER = '잠시 후 다시 시도해 주십시오'
 
@@ -52,7 +54,8 @@ const router = useRouter()
 const route = useRoute()
 const auth = useAuthStore()
 const { smAndDown } = useDisplay()
-// FR-USER-07.17 개인 회원은 사업자번호 칸이 없고 검사도 저장 본문도 건너뛴다. 회원 종류를 받기 전에는 기업처럼 칸 자리만 잡고 가린다.
+// FR-REVIEW-04.7 (D-106) 개인 회원도 사업자번호 (선택) 칸이 있고 검사·저장 본문이 기업과 같다. 개인 회원에게만 「개인사업자라면 …」 안내를 붙인다.
+// 회원 종류를 받기 전(FR-USER-07.17)에는 기업처럼 칸 자리만 잡고 가린다.
 const personal = computed(() => isPersonalMenu(auth))
 const pending = computed(() => companyMenuNames(auth).pending)
 
@@ -162,7 +165,7 @@ async function save() {
 
   // 검사: 오류는 모두 동시에 보이고, 화면 순서(회사명 → 사업자번호 → 업종)의 첫 오류 칸에 포커스한다
   nameError.value = validateSignupCompanyName(name.value) ?? ''
-  const business = personal.value ? {} : readBusinessNo(businessNo.value)
+  const business = readBusinessNo(businessNo.value)
   businessNoError.value = business.error ?? ''
   const industryResult = readIndustry(industry.value)
   industryError.value = industryResult.error ?? ''
@@ -175,7 +178,7 @@ async function save() {
   try {
     result = await saveProfile({
       name: name.value.trim(),
-      ...(personal.value ? {} : { businessNo: business.value }),
+      businessNo: business.value,
       region: regionToSend(),
       industry: industryResult.value,
       licenses: licenses.value.map(({ code }) => ({ code })),
@@ -190,6 +193,12 @@ async function save() {
     // 401은 인터셉터가 재발급하고 실패하면 스토어를 비우고 로그인으로 보낸다. 그 경우(로그인 상태가 빔)는 문구를 띄우지 않는다.
     // 재발급은 됐는데 다시 보낸 요청이 또 401이면 로그인 상태가 그대로라 일반 실패와 같이 보인다.
     if (error?.status === 401 && !auth.isLoggedIn) return
+    // FR-REVIEW-04.7 다른 회사가 쓰는 사업자번호(409)는 폼 오류 대신 그 칸 아래에 보이고 그 칸에 포커스한다
+    if (error?.status === 409 && error?.code === 'BUSINESS_NO_DUPLICATED') {
+      businessNoError.value = DUPLICATED_BUSINESS_NO_ERROR
+      businessNoField.value?.focus()
+      return
+    }
     formError.value = failureMessage(error)
     return
   }
@@ -235,7 +244,7 @@ defineExpose({ name, businessNo, industry, province, district, missingRegion, or
           {{ nameError }}
         </p>
       </div>
-      <div v-if="!personal" class="mb-6" :class="{ 'company-form__pending': pending }">
+      <div class="mb-6" :class="{ 'company-form__pending': pending }">
         <label for="company-business-no" class="d-block text-body-2 font-weight-medium mb-2">
           사업자번호 (선택)
         </label>
@@ -263,6 +272,7 @@ defineExpose({ name, businessNo, industry, province, district, missingRegion, or
         >
           {{ businessNoError }}
         </p>
+        <UiInfoNote v-if="personal" class="mt-2">개인사업자라면 입력해 주십시오</UiInfoNote>
       </div>
       <RegionField
         class="mb-6"
