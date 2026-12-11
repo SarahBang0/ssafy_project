@@ -1,6 +1,6 @@
 # FR-REVIEW-04.3 회사 참가 이력과 리뷰 응답 participation
 
-이슈 #1490 · PR (미정, 04.2 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-04.3」](../../requirements/REVIEW.md) · 커밋 Red (미정) / Green (미정)
+이슈 #1490 · PR (미정, 04.2 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-04.3」](../../requirements/REVIEW.md) · 커밋 Red ce17c728 / Green b654b41e
 
 ## 빈틈 질문
 
@@ -32,4 +32,4 @@
 
 ## 결과
 
-(미정)
+새 테스트 14개(케이스 13개, 11번은 쓰기·고치기 2개) 통과 · 전체 3890 통과 · reviewer ✅ 반려 0 · Red에서 기존 키 목록 테스트 4개에 `participation` 한 줄씩 (수용 기준 6번이 허용) · 리팩터링 제안 1(`Collection` import) 적용, 3(단건이 목록 조회를 부름)은 그대로 · 제안 2: 이력 공고가 모두 `bid_notice`에 없으면 점수에는 세지만 배지는 `null`이다 (빈틈 질문 2번 그대로, 드문 경우) · 범위 밖 없음
