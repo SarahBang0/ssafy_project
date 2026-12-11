@@ -23,6 +23,7 @@ import { useChatPageTarget } from '@/composables/useChatPageTarget'
 import { useWatchToggle } from '@/composables/useWatchToggle'
 import { useAuthStore } from '@/stores/auth'
 import { useChatStore } from '@/stores/chat'
+import { isClosedBid } from '@/utils/bidPickText'
 import { bidChatTarget } from '@/utils/chatTarget'
 import { watchFailureMessage } from '@/utils/watchMessage'
 
@@ -172,7 +173,10 @@ function onMemoUnwatched() {
       @unwatched="onMemoUnwatched"
     >
       <template #aside>
-        <BidAiSummary :bid-no="bid.bidNoticeNo" />
+        <BidAiSummary
+          :bid-no="bid.bidNoticeNo"
+          :closed="bid.status === 'CANCELED' || isClosedBid(bid.closeAt, now)"
+        />
       </template>
     </BidQualification>
     <!-- FR-BID-05 변경 내역 -->

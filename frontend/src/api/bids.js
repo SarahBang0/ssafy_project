@@ -42,6 +42,20 @@ export function getBidSummary(bidNo) {
   return http.get(`/bids/${encodeURIComponent(bidNo)}/summary`)
 }
 
+// 공고 3줄 요약 만들기 요청 (FR-AI-02.9, 서버 FR-AI-02.7). 서버 FR-AI-02.7 머지 전, 07 명세·AI.md 계약대로 만든다.
+// 인자: bidNo 공고번호 (URL 경로용으로 인코딩만 한다). 본문은 없다.
+// 돌려주는 값: `{ status, data }`. status는 200(요약 있음 또는 기능 꺼짐 summary null) 또는 202(만드는 중),
+// data는 `{ bidNoticeNo, bidNoticeOrd, summary }`. 오류는 ApiError (409 SUMMARY_NOT_AVAILABLE · 429 TOO_MANY_REQUESTS).
+// 빈 값('', null, undefined)은 요청 없이 400 INVALID_INPUT으로 reject한다 (getBidSummary와 같다).
+export function requestBidSummary(bidNo) {
+  if (bidNo === '' || bidNo == null) {
+    return Promise.reject(
+      new ApiError({ code: 'INVALID_INPUT', message: '공고번호가 비어 있습니다.', status: 400 }),
+    )
+  }
+  return http.post(`/bids/${encodeURIComponent(bidNo)}/summary`, null, { withStatus: true })
+}
+
 // 공고 상세의 관련 게시물 (FR-BID-04.2, 서버 FR-BID-04.1 #1087). 로그인 없이 본다.
 // 인자: bidNo 공고번호 (URL 경로용으로 인코딩만 한다), size 한 쪽 크기 (화면은 5, BID.md FR-BID-04 정한 것 5번).
 // 돌려주는 값: 인터셉터가 꺼낸 data `{ items, page, size, totalCount }` (items 한 줄은 「글 목록」 한 줄과 같은 모양
