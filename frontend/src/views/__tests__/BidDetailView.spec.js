@@ -10,6 +10,7 @@ import BidDetailHeader from '@/components/BidDetailHeader.vue'
 import BidDetailInfo from '@/components/BidDetailInfo.vue'
 import BidDetailState from '@/components/BidDetailState.vue'
 import BidDetailSummary from '@/components/BidDetailSummary.vue'
+import BidAiSummary from '@/components/biddetail/BidAiSummary.vue'
 import BidChanges from '@/components/biddetail/BidChanges.vue'
 import { useChatStore } from '@/stores/chat'
 import BidDetailView from '@/views/BidDetailView.vue'
@@ -309,6 +310,19 @@ describe('BidDetailView (FR-BID-03.12)', () => {
     const active = await mountAt('/bids/R26BK01736987')
     await flushPromises()
     expect(active.wrapper.findComponent(BidChanges).props('canceled')).toBe(false)
+  })
+
+  it.each([
+    ['CANCELED 공고', { status: 'CANCELED', closeAt: '2026-12-20T18:00:00+09:00' }, true],
+    ['마감이 지난 공고', { status: 'ACTIVE', closeAt: '2026-11-11T10:00:00+09:00' }, true],
+    ['마감 전 공고', { status: 'ACTIVE', closeAt: '2026-12-20T18:00:00+09:00' }, false],
+    ['마감이 없는 공고', { status: 'ACTIVE', closeAt: null }, false],
+  ])('FR-AI-02.9 %s면 3줄 요약 상자에 closed=%s를 넘긴다', async (_, fields, closed) => {
+    vi.mocked(getBidDetail).mockResolvedValue({ ...BID_DETAIL_MOCK, ...fields })
+    const { wrapper } = await mountAt('/bids/R26BK01736987')
+    await flushPromises()
+
+    expect(wrapper.findComponent(BidAiSummary).props('closed')).toBe(closed)
   })
 })
 

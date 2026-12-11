@@ -3,7 +3,7 @@ import { AxiosError } from 'axios'
 
 import ApiError from '../ApiError'
 import http from '../http'
-import { getBidSummary } from '../bids'
+import { getBidSummary, requestBidSummary } from '../bids'
 
 // FR-BID-03.14 3줄 요약 조회 GET /api/bids/{bidNo}/summary (서버 FR-AI-02.5 #996 모양)
 const originalAdapter = http.defaults.adapter
@@ -89,6 +89,21 @@ describe('getBidSummary (FR-BID-03.14)', () => {
       expect(error).toBeInstanceOf(ApiError)
       expect(error.code).toBe('INVALID_INPUT')
       expect(callCount).toBe(0)
+    },
+  )
+})
+
+// FR-AI-02.9 3줄 요약 만들기 요청 POST /api/bids/{bidNo}/summary (서버 FR-AI-02.7 머지 전, 07 명세·AI.md 계약)
+describe('requestBidSummary (FR-AI-02.9)', () => {
+  it.each([[200], [202]])(
+    'POST /bids/{공고번호}/summary를 부르고 %s 응답을 {status, data}로 돌려준다',
+    async (status) => {
+      const data = status === 200 ? BODY : { ...BODY, summary: null }
+      fakeResponse(status, { success: true, data, error: null })
+
+      await expect(requestBidSummary('A/B 1')).resolves.toEqual({ status, data })
+      expect(captured.method).toBe('post')
+      expect(captured.url).toBe('/bids/A%2FB%201/summary')
     },
   )
 })
