@@ -277,6 +277,12 @@
   --v-field-input-padding-top: 0px;
   --v-field-input-padding-bottom: 0px;
 }
+/* 고르기 칸(v-select)의 자리 글자 input은 Vuetify가 칸 맨 위(position: absolute · top 0)에 24px 높이로 둔다. 위 규칙으로 위 여백을 0으로 덮어
+   값이 없을 때 「중분류」가 옆 글자 칸보다 8px 위에 떴다. input을 칸 높이만큼 늘려 글자를 세로 가운데에 둔다
+   (옆 「수요기관」 칸 자리 글자와 같은 줄, FR-BID-02.28 X5. 고른 값 글자는 이미 가운데) */
+.ui-field.v-select .v-field__input > input {
+  height: 100%;
+}
 
 /* 헤더 아이콘 버튼(검색 · 알림 종, FR-BID-01.35 G6): 마우스를 올리거나 펼치면 민트 원 바탕(--teal-50). 회색 겹 바탕은 끈다.
    원은 모서리 4 · 6 · 12 규칙의 예외다 (프로필 사진 · 챗봇 버튼 · 알림 점처럼) */
