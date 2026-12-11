@@ -88,6 +88,13 @@ public class CompanyController {
     return ApiResponse.ok(new InviteCode(inviteCodeService.reissue(authMember.memberId())));
   }
 
+  @Operation(summary = "우리 회사 구성원 목록 (빈 껍데기)")
+  @GetMapping("/me/members")
+  public ApiResponse<java.util.List<com.ssafy.bidalarm.company.dto.CompanyMemberItem>> members(
+      @AuthenticationPrincipal AuthMember authMember) {
+    return ApiResponse.ok(java.util.List.of());
+  }
+
   @GetMapping("/me")
   public ApiResponse<CompanyProfile> profile(@AuthenticationPrincipal AuthMember authMember) {
     return ApiResponse.ok(profileService.getProfile(authMember.memberId()));
