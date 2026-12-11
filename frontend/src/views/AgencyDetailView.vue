@@ -125,17 +125,21 @@ const score = (value) => (value === null || value === undefined ? '-' : value.to
 // FR-REVIEW-01.11 1번: 숫자 카드 4칸. 평균 별점은 서버 averages.overall(REVIEW-03.4)이고 수가 아니면 「-」다.
 const stats = computed(() => {
   const { openBids, recentBids, reviewSummary } = agency.value
-  const { averages, reviewCount, companyCount } = reviewSummary
+  const { averages, reviewCount, companyCount, verifiedCount } = reviewSummary
   const overall = Number.isFinite(averages?.overall) ? averages.overall : null
+  // FR-REVIEW-04.10 (D-106): 참가가 확인된 리뷰가 0개(키가 있고 0, 리뷰는 있음)면 평균 별점 칸 아래에 안내 한 줄
+  const noVerified = verifiedCount === 0 && reviewCount > 0
   return [
     { label: '진행 중 공고', value: `${openBids.totalCount.toLocaleString('ko-KR')}건` },
     { label: '전체 공고', value: `${recentBids.totalCount.toLocaleString('ko-KR')}건` },
     {
       label: '평균 별점',
-      value: score(overall),
+      value: noVerified ? '-' : score(overall),
       note: `리뷰 ${reviewCount.toLocaleString('ko-KR')}`,
+      extra: noVerified ? '참가가 확인된 리뷰가 없습니다' : null,
     },
-    { label: '리뷰를 남긴 회사', value: `${(companyCount ?? 0).toLocaleString('ko-KR')}곳` },
+    // FR-REVIEW-04.10 (D-106): 「리뷰를 남긴 회사」 → 「참가가 확인된 회사」 (값은 companyCount 그대로)
+    { label: '참가가 확인된 회사', value: `${(companyCount ?? 0).toLocaleString('ko-KR')}곳` },
   ]
 })
 
@@ -205,6 +209,9 @@ const tabs = [
           <dd>
             <span class="ui-num">{{ item.value }}</span>
             <span v-if="item.note" class="agency-stats__note ui-num">{{ item.note }}</span>
+            <small v-if="item.extra" class="agency-stats__extra" data-testid="agency-no-verified">{{
+              item.extra
+            }}</small>
           </dd>
         </div>
       </dl>
@@ -349,6 +356,14 @@ const tabs = [
   margin-left: 8px;
   color: var(--sub);
   font-size: var(--fs-chip);
+  font-weight: 500;
+}
+
+.agency-stats__extra {
+  display: block;
+  margin-top: 2px;
+  color: var(--sub);
+  font-size: var(--fs-small);
   font-weight: 500;
 }
 

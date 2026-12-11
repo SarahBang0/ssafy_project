@@ -4,8 +4,11 @@
 // FR-REVIEW-01.11 7 · 9번: 세부 점수 3개는 청록 막대(값 / 5)와 숫자, 요약은 흰 바탕 + 그림자(테두리 없음). 「리뷰 쓰기」는 머리줄에만 있다.
 // FR-BID-03.18 3번: 큰 숫자는 화면 계산 대신 서버 averages.overall(REVIEW-03.4)이다. 수가 아니면 「-」.
 //   공고 상세 기관 카드의 「리뷰 평균」과 같은 값이라 같은 기관이 두 화면에서 같은 숫자로 보인다.
+// FR-REVIEW-04.10 (D-106): 점수는 참가가 확인된 리뷰(verifiedCount)만 센다. 키가 있으면 안내를 보이고,
+//   확인된 리뷰가 0개면 분포를 숨긴다. 키가 없으면(서버 머지 전) 예전 화면 그대로다.
 import { computed } from 'vue'
 
+import UiInfoNote from '@/components/ui/UiInfoNote.vue'
 import UiStars from '@/components/ui/UiStars.vue'
 import { RATING_FIELDS } from '@/utils/reviewText'
 
@@ -17,6 +20,16 @@ const overall = computed(() => {
   const value = props.summary.averages?.overall
   return Number.isFinite(value) ? value : null
 })
+
+const verifiedCount = computed(() => {
+  const value = props.summary.verifiedCount
+  return Number.isFinite(value) ? value : null
+})
+const hasVerified = computed(() => verifiedCount.value !== null && verifiedCount.value > 0)
+const noVerified = computed(() => verifiedCount.value === 0 && props.summary.reviewCount > 0)
+const showBars = computed(() =>
+  verifiedCount.value === null ? props.summary.reviewCount > 0 : verifiedCount.value > 0,
+)
 
 const bars = computed(() => {
   const counts = [5, 4, 3, 2, 1].map((point) => ({
@@ -58,7 +71,15 @@ const items = computed(() =>
       </div>
     </div>
 
-    <template v-if="summary.reviewCount > 0">
+    <UiInfoNote v-if="hasVerified" data-testid="review-verified-note">
+      점수는 입찰 참가가 확인된 리뷰 {{ verifiedCount.toLocaleString('ko-KR') }}개로 계산했습니다
+      (전체 리뷰 {{ summary.reviewCount.toLocaleString('ko-KR') }}개)
+    </UiInfoNote>
+    <UiInfoNote v-else-if="noVerified" data-testid="review-verified-note">
+      아직 입찰 참가가 확인된 리뷰가 없어 점수를 보여 드리지 않습니다
+    </UiInfoNote>
+
+    <template v-if="showBars">
       <ul class="review-summary__bars" aria-label="별점 분포">
         <li v-for="bar in bars" :key="bar.point">
           <span class="review-summary__point">{{ bar.point }}점</span>
