@@ -16,6 +16,7 @@ import CompanyExtraFields from '@/components/company/CompanyExtraFields.vue'
 import LicenseField from '@/components/company/LicenseField.vue'
 import RegionField from '@/components/company/RegionField.vue'
 import { useAuthStore } from '@/stores/auth'
+import { companyMenuNames, isPersonalMenu } from '@/utils/memberMenu'
 import {
   formatBusinessNo,
   joinRegion,
@@ -51,6 +52,9 @@ const router = useRouter()
 const route = useRoute()
 const auth = useAuthStore()
 const { smAndDown } = useDisplay()
+// FR-USER-07.17 개인 회원은 사업자번호 칸이 없고 검사도 저장 본문도 건너뛴다. 회원 종류를 받기 전에는 기업처럼 칸 자리만 잡고 가린다.
+const personal = computed(() => isPersonalMenu(auth))
+const pending = computed(() => companyMenuNames(auth).pending)
 
 const name = ref(props.profile.name ?? '')
 const businessNo = ref(formatBusinessNo(props.profile.businessNo))
@@ -158,7 +162,7 @@ async function save() {
 
   // 검사: 오류는 모두 동시에 보이고, 화면 순서(회사명 → 사업자번호 → 업종)의 첫 오류 칸에 포커스한다
   nameError.value = validateSignupCompanyName(name.value) ?? ''
-  const business = readBusinessNo(businessNo.value)
+  const business = personal.value ? {} : readBusinessNo(businessNo.value)
   businessNoError.value = business.error ?? ''
   const industryResult = readIndustry(industry.value)
   industryError.value = industryResult.error ?? ''
@@ -171,7 +175,7 @@ async function save() {
   try {
     result = await saveProfile({
       name: name.value.trim(),
-      businessNo: business.value,
+      ...(personal.value ? {} : { businessNo: business.value }),
       region: regionToSend(),
       industry: industryResult.value,
       licenses: licenses.value.map(({ code }) => ({ code })),
@@ -231,7 +235,7 @@ defineExpose({ name, businessNo, industry, province, district, missingRegion, or
           {{ nameError }}
         </p>
       </div>
-      <div class="mb-6">
+      <div v-if="!personal" class="mb-6" :class="{ 'company-form__pending': pending }">
         <label for="company-business-no" class="d-block text-body-2 font-weight-medium mb-2">
           사업자번호 (선택)
         </label>
@@ -340,3 +344,10 @@ defineExpose({ name, businessNo, industry, province, district, missingRegion, or
     </form>
   </v-card>
 </template>
+
+<style scoped>
+/* FR-USER-07.17 회원 종류를 받기 전: 사업자번호 칸 자리만 잡고 가린다 */
+.company-form__pending {
+  visibility: hidden;
+}
+</style>
