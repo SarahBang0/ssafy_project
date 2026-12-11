@@ -1,6 +1,6 @@
 # FR-AI-02.7 요약 만들기 접수 API
 
-이슈 #1478 · PR (미정) (02.8 위에 쌓음) · 수용 기준 [AI.md 「FR-AI-02.7」](../../requirements/AI.md) · 커밋 Red ad4a3859 / Green 191a38c4
+이슈 #1478 · PR #1483 (#1482 위에 쌓음) · 수용 기준 [AI.md 「FR-AI-02.7」](../../requirements/AI.md) · 커밋 Red ad4a3859 / Green 191a38c4
 
 ## 빈틈 질문
 
