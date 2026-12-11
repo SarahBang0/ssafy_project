@@ -28,7 +28,7 @@ public class AgencyController {
       """
       {"success": true,
        "data": {"agencyCode": "1230000", "agencyName": "국세청",
-                "reviewSummary": {"reviewCount": 3, "companyCount": 2,
+                "reviewSummary": {"reviewCount": 3, "verifiedCount": 3, "companyCount": 2,
                   "averages": {"change": 4.0, "payment": 3.0, "communication": 3.0, "overall": 3.3},
                   "distributions": {
                     "change": {"1": 1, "2": 0, "3": 0, "4": 0, "5": 2},
