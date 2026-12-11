@@ -14,7 +14,7 @@ import NavLink from '@/components/layout/NavLink.vue'
 import SideNav from '@/components/layout/SideNav.vue'
 import { useAuthStore } from '@/stores/auth'
 import { formatCollectedShort } from '@/utils/dateText'
-import { companyMenuNames } from '@/utils/memberMenu'
+import { companyDescription, companyMenuNames } from '@/utils/memberMenu'
 import { formatRole } from '@/utils/roleText'
 import { SECTIONS, sectionItems } from '@/utils/sectionNav'
 import { SECTION_COLLECTED_KEY } from '@/utils/sectionShell'
@@ -34,7 +34,11 @@ const companyNames = computed(() => companyMenuNames(auth))
 const namePending = computed(() => isCompany.value && companyNames.value.pending)
 const info = computed(() =>
   isCompany.value
-    ? { ...SECTIONS.company, title: companyNames.value.title }
+    ? {
+        ...SECTIONS.company,
+        title: companyNames.value.title,
+        description: companyDescription(auth, SECTIONS.company.description),
+      }
     : SECTIONS[props.section],
 )
 const items = computed(() =>
@@ -76,7 +80,9 @@ const COLLECT_NOTE = '나라장터 공공데이터를 2시간마다 수집하여
         <p class="section-shell__title" :class="{ 'section-shell__name--pending': namePending }">
           {{ info.title }}
         </p>
-        <p class="section-shell__desc">{{ info.description }}</p>
+        <p class="section-shell__desc" :class="{ 'section-shell__name--pending': namePending }">
+          {{ info.description }}
+        </p>
       </div>
       <img :src="bandMascot" alt="" class="section-shell__mascot" />
     </div>
