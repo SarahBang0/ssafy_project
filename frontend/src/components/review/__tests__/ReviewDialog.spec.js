@@ -158,6 +158,29 @@ describe('FR-REVIEW-02 리뷰 창', () => {
     })
     expect(wrapper.emitted('update:modelValue')).toEqual([[false]])
   })
+
+  // FR-BID-02.31 1번: G2 입력 칸 모양, 1,000자를 넘으면 오류(빨간 1px · aria-invalid)
+  it('리뷰 글 칸은 G2 모양이고 1,000자를 넘으면 오류 표시가 붙는다 (FR-BID-02.31)', async () => {
+    await open()
+    const text = dialog().find('textarea')
+    await text.setValue('가'.repeat(1000))
+    expect(text.classes()).not.toContain('review-dialog__text--invalid')
+    expect(text.attributes('aria-invalid')).toBeUndefined()
+    await text.setValue('가'.repeat(1001))
+    expect(text.classes()).toContain('review-dialog__text--invalid')
+    expect(text.attributes('aria-invalid')).toBe('true')
+
+    const block = (sel) => {
+      const at = dialogSource.indexOf(`${sel} {`)
+      return dialogSource.slice(at, dialogSource.indexOf('}', at))
+    }
+    const base = block('.review-dialog__text')
+    expect(base).toMatch(/background:\s*var\(--bg\)/)
+    expect(base).toMatch(/border:\s*1px solid transparent/)
+    expect(base).toMatch(/border-radius:\s*var\(--radius-md\)/)
+    expect(base).toMatch(/font-size:\s*var\(--fs-body\)/)
+    expect(block('.review-dialog__text--invalid:focus')).toMatch(/border-color:\s*var\(--danger\)/)
+  })
 })
 
 // FR-BID-02.30 입력 칸 초점: 리뷰 글 칸은 맨 textarea라 브라우저 파란 초점 테두리가 보였다. 초점이면 다른 칸처럼 청록 1px

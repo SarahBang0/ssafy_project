@@ -393,9 +393,17 @@ watch(
   min-width: 0;
   height: var(--ctl-h);
   padding: 0 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  /* FR-BID-02.31 2번: G2 입력 칸 모양. 바탕 --bg · 테두리 없음 · 모서리 6, 초점이면 브라우저 테두리 대신 청록 1px */
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  color: var(--ink);
   font-size: var(--fs-body);
+}
+
+.chat__input:focus {
+  outline: none;
+  border-color: var(--accent-strong);
 }
 
 .chat__send,
