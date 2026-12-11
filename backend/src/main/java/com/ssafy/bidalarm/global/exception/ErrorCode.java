@@ -22,6 +22,7 @@ public enum ErrorCode {
   INVALID_CURRENT_PASSWORD(HttpStatus.BAD_REQUEST, "현재 비밀번호가 맞지 않아요"),
   EMAIL_MISMATCH(HttpStatus.BAD_REQUEST, "가입한 이메일과 달라요"),
   OWNER_HAS_MEMBERS(HttpStatus.CONFLICT, "구성원이 있는 대표는 탈퇴할 수 없어요"),
+  BUSINESS_NO_DUPLICATED(HttpStatus.CONFLICT, "이미 등록된 사업자번호예요"),
   EMAIL_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 가입된 이메일이에요"),
   INVITE_CODE_INVALID(HttpStatus.BAD_REQUEST, "초대 코드가 올바르지 않아요"),
   EMAIL_NOT_REGISTERED(HttpStatus.NOT_FOUND, "가입되지 않은 이메일이에요"),
