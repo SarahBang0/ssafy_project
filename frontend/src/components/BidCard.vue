@@ -74,10 +74,10 @@ const price = computed(() => formatPrice(props.bid.estimatedPrice, props.bid.bud
     </div>
 
     <div class="d-flex align-start ga-2">
-      <p v-if="decorative" class="bid-card__title text-subtitle-1 font-weight-bold">
+      <p v-if="decorative" class="bid-card__title text-subtitle-1 font-weight-semibold">
         <span class="bid-card__link">{{ bid.title }}</span>
       </p>
-      <h3 v-else class="bid-card__title text-subtitle-1 font-weight-bold">
+      <h3 v-else class="bid-card__title text-subtitle-1 font-weight-semibold">
         <router-link :to="`/bids/${bid.bidNoticeNo}`" class="bid-card__link">
           {{ bid.title }}
         </router-link>

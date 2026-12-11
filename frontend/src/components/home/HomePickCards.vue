@@ -411,7 +411,7 @@ function ask() {
   margin-top: 20px;
   color: var(--ink);
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.4;
   word-break: keep-all;
   overflow: hidden;
@@ -487,10 +487,10 @@ function ask() {
   min-width: 0;
   margin-bottom: 30px;
   padding: 12px 20px;
-  /* FR-BID-01.32 5(D2): AI 말풍선은 챗봇 버튼과 같은 베벨, 모서리 4 */
+  /* FR-BID-01.38 P1: AI 말풍선은 베벨 대신 연한 청록 그림자만, 모서리 4 */
   border-radius: var(--radius-sm);
   background: var(--fab-bg);
-  box-shadow: var(--fab-shadow);
+  box-shadow: var(--shadow-ai);
   color: var(--accent-deep);
   font-size: 15px;
   font-weight: 600;

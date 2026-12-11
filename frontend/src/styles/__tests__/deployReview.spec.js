@@ -33,9 +33,37 @@ describe('배포 검수 공통 토큰 (FR-BID-01.32)', () => {
     expect(app).not.toMatch(/padding-bottom/)
   })
 
-  it('5(D2) 베벨은 AI 관련에만이라는 주석과 AI 해설 상자용 안쪽 베벨 토큰이 있다', () => {
-    expect(tokens).toMatch(/베벨은 AI 관련에만/)
-    expect(tokens).toMatch(/--ai-bevel-inset:\s*inset[^;]*inset[^;]*;/)
-    expect(tokens.match(/--ai-bevel-inset:[^;]*;/)[0]).not.toMatch(/,\s*\d+px \d+px/)
+  it('5(D2 → 01.38 P1) 베벨은 챗봇 버튼 전용이고 안쪽 베벨 토큰은 없으며 AI 상자 · 버튼은 --shadow-ai를 쓴다', () => {
+    expect(tokens).toMatch(/챗봇 버튼 전용/)
+    expect(tokens).not.toMatch(/베벨은 AI 관련에만/)
+    expect(tokens).not.toMatch(/--ai-bevel-inset/)
+    expect(tokens).toMatch(/--shadow-ai:\s*[^;]*rgba\(14, 138, 156,[^;]*;/)
+    for (const file of [
+      'src/components/biddetail/BidChanges.vue',
+      'src/components/biddetail/BidAiSummary.vue',
+      'src/components/prespec/PreSpecChecklist.vue',
+      'src/components/ui/UiAiButton.vue',
+      'src/components/home/HomePickCards.vue',
+    ]) {
+      const src = read(file)
+      expect(src).toMatch(/box-shadow:\s*var\(--shadow-ai\)/)
+      expect(src).not.toMatch(/--fab-shadow|--ai-bevel-inset/)
+    }
+    // AI 상자: 청록 바탕 · 모서리 6 · 테두리 없음
+    for (const file of [
+      'src/components/biddetail/BidChanges.vue',
+      'src/components/biddetail/BidAiSummary.vue',
+    ]) {
+      expect(read(file)).toMatch(/background:\s*var\(--teal-50\)/)
+    }
+    expect(read('src/components/chat/ChatWidget.vue')).toMatch(/--fab-shadow/)
+  })
+
+  it('P5(01.38) 공고 · 사전규격 목록 줄과 카드의 제목은 600이다', () => {
+    expect(read('src/components/BidRow.vue')).toMatch(/\.bid-row__title \{[^}]*font-weight:\s*600;/)
+    expect(read('src/components/BidCard.vue')).toMatch(/bid-card__title [^"]*font-weight-semibold/)
+    expect(read('src/components/PreSpecCard.vue')).toMatch(
+      /pre-spec-card__title [^"]*font-weight-semibold/,
+    )
   })
 })

@@ -334,9 +334,9 @@ watch(() => props.bidNo, load, { immediate: true })
   gap: 6px;
   padding: 12px 14px;
   border-radius: var(--radius-md);
-  background: var(--accent-soft);
-  /* FR-BID-01.32 5(D2): AI 해설 상자는 바깥 그림자 없이 안쪽 하이라이트 · 그늘만 */
-  box-shadow: var(--ai-bevel-inset);
+  background: var(--teal-50);
+  /* FR-BID-01.38 P1: AI 상자는 연한 청록 바탕 · 테두리 없음 · 연한 청록 그림자 */
+  box-shadow: var(--shadow-ai);
 }
 
 .bid-changes__note-chip {
