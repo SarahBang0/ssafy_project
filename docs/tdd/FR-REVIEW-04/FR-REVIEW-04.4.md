@@ -1,6 +1,6 @@
 # FR-REVIEW-04.4 고를 공고 목록
 
-이슈 #1491 · PR (미정, 04.1 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-04.4」](../../requirements/REVIEW.md) · 커밋 Red (미정) / Green (미정)
+이슈 #1491 · PR (미정, 04.1 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-04.4」](../../requirements/REVIEW.md) · 커밋 Red 68d568c8 / Green aebf9e92
 
 ## 빈틈 질문
 
@@ -27,4 +27,4 @@
 
 ## 결과
 
-(미정)
+테스트 11개(케이스 10개, 10번은 Access 없음·탈퇴 2개) 통과 · 전체 3912 통과 · reviewer ✅ 반려 0 · 회귀 보호 4번은 취소 조건을 지우면 실패하는 것을 확인 · 리팩터링 제안 1(풀 이름 → import) 적용, 2(생성자 대입 순서)는 그대로 · 범위 밖 없음
