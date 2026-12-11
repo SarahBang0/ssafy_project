@@ -1,6 +1,6 @@
 # FR-USER-07.20 알림 종류 MEMBER_JOINED
 
-이슈 #1451 · PR (미정) · 수용 기준 [USER.md 「FR-USER-07.20」](../../requirements/USER.md) · 커밋 Red a974a04e / Green 8b7d053e
+이슈 #1451 · PR #1464 · 수용 기준 [USER.md 「FR-USER-07.20」](../../requirements/USER.md) · 커밋 Red a974a04e / Green 8b7d053e
 
 ## 빈틈 질문
 
