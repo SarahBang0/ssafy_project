@@ -1,0 +1,79 @@
+{"response": {
+  "header": {
+    "resultCode": "00",
+    "resultMsg": "정상"
+  },
+  "body": {
+    "items": [
+      {
+        "opengRsltDivNm": "개찰완료",
+        "bidNtceNo": "R26BK01414947",
+        "bidNtceOrd": "000",
+        "bidClsfcNo": "1",
+        "rbidNo": "000",
+        "opengRank": "1",
+        "prcbdrBizno": "2148621331",
+        "prcbdrNm": "(주)한국정보기술단",
+        "prcbdrCeoNm": "이우용",
+        "bidprcAmt": "300000000",
+        "bidprcrt": "",
+        "rmrk": "정상",
+        "cnsttyAccotBidAmtUrl": "",
+        "drwtNo1": "",
+        "drwtNo2": "",
+        "bidprcDt": "2026-04-07 08:35:55",
+        "bidPrceEvlVal": "9.6292",
+        "techEvlVal": "84.5433",
+        "totalEvlAmtVal": "94.1725",
+        "techEvlNaturVal": ""
+      },
+      {
+        "opengRsltDivNm": "개찰완료",
+        "bidNtceNo": "R26BK01414947",
+        "bidNtceOrd": "000",
+        "bidClsfcNo": "1",
+        "rbidNo": "000",
+        "opengRank": "2",
+        "prcbdrBizno": "5868102156",
+        "prcbdrNm": "주식회사 악티보",
+        "prcbdrCeoNm": "이현우",
+        "bidprcAmt": "288882000",
+        "bidprcrt": "",
+        "rmrk": "정상",
+        "cnsttyAccotBidAmtUrl": "",
+        "drwtNo1": "",
+        "drwtNo2": "",
+        "bidprcDt": "2026-04-07 09:12:16",
+        "bidPrceEvlVal": "9.9998",
+        "techEvlVal": "78.925",
+        "totalEvlAmtVal": "88.9248",
+        "techEvlNaturVal": ""
+      },
+      {
+        "opengRsltDivNm": "개찰완료",
+        "bidNtceNo": "R26BK01414947",
+        "bidNtceOrd": "000",
+        "bidClsfcNo": "1",
+        "rbidNo": "000",
+        "opengRank": "3",
+        "prcbdrBizno": "1148188624",
+        "prcbdrNm": "주식회사 케이씨에이",
+        "prcbdrCeoNm": "문대원",
+        "bidprcAmt": "288876800",
+        "bidprcrt": "",
+        "rmrk": "정상",
+        "cnsttyAccotBidAmtUrl": "",
+        "drwtNo1": "",
+        "drwtNo2": "",
+        "bidprcDt": "2026-04-07 09:27:51",
+        "bidPrceEvlVal": "10",
+        "techEvlVal": "78",
+        "totalEvlAmtVal": "88",
+        "techEvlNaturVal": ""
+      }
+    ],
+    "numOfRows": 10,
+    "pageNo": 1,
+    "totalCount": 3
+  }
+}}
