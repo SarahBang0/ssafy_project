@@ -74,14 +74,13 @@ const parts = computed(() => lines.value.map(splitLine))
 </template>
 
 <style scoped>
-/* 판정 상자와 같은 미색 상자: 테두리 없음, 모서리 6 (디자이너 검수 FR-BID-06.13) */
+/* AI 상자: 연한 청록 바탕 · 테두리 없음 · 연한 청록 그림자, 모서리 6 (FR-BID-01.38 P1) */
 .bid-ai-summary {
   min-width: 0;
   padding: 20px 24px;
   border-radius: var(--radius-md);
-  background: var(--surface-soft);
-  /* FR-BID-01.32 5(D2): AI가 쓴 상자라 바깥 그림자 없이 안쪽 하이라이트 · 그늘만 */
-  box-shadow: var(--ai-bevel-inset);
+  background: var(--teal-50);
+  box-shadow: var(--shadow-ai);
 }
 
 .bid-ai-summary__title {

@@ -347,4 +347,19 @@ describe('FR-BOARD-02.8 글 상세 머리 · 버튼 자리', () => {
     expect(norm(wrapper.find('[data-testid="post-owner-actions"]').text())).toBe('수정 삭제')
     expect(wrapper.find('[data-testid="post-list-action"]').text()).toBe('목록')
   })
+
+  // FR-BID-01.38 P7: 목록 · 수정 · 삭제는 모두 보조 버튼(outlined, 전역 G3 규칙으로 테두리 없는 --bg 바탕), 채운 검은 버튼이 아니다
+  it('P7 글 상세의 「수정」 · 「삭제」 · 「목록」과 글이 없을 때의 「목록」은 보조(outlined) 버튼이다', async () => {
+    get.mockResolvedValue(post({ mine: true }))
+    await mountAt('/posts/7')
+    for (const name of ['수정', '삭제', '목록']) {
+      expect(button(name).classes()).toContain('v-btn--variant-outlined')
+    }
+    wrapper.unmount()
+
+    get.mockRejectedValue(apiError(404, 'POST_NOT_FOUND'))
+    await mountAt('/posts/0')
+    expect(button('목록').classes()).toContain('v-btn--variant-outlined')
+    expect(button('목록').classes()).not.toContain('bg-grey-darken-4')
+  })
 })

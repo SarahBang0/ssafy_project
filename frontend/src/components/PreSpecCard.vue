@@ -69,7 +69,7 @@ const hasAttachment = computed(() => isWebUrl(props.preSpec.attachmentUrl))
       <MatchedConditionChips :conditions="conditions" class="pre-spec-card__matched" />
     </div>
 
-    <h3 class="pre-spec-card__title text-subtitle-1 font-weight-bold">
+    <h3 class="pre-spec-card__title text-subtitle-1 font-weight-semibold">
       <router-link :to="`/pre-specs/${preSpec.preSpecNo}`" class="pre-spec-card__link">
         {{ preSpec.title }}
       </router-link>

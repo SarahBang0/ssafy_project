@@ -194,7 +194,7 @@ function pickStage(stage) {
 /* 디자인 시안 v2 C3: 제목 · 기관 · 체크리스트 글자 */
 .plan-card__title {
   font-size: var(--fs-small);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink);
 }
 .plan-card__meta {

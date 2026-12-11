@@ -50,17 +50,17 @@ describe('MatchedConditionChips (FR-MATCH-02.5)', () => {
     expect(more.find('.d-sr-only').text()).toBe(read)
   })
 
-  it('분류만이면 분류 칩 1개: line 톤, 숨은 「분류 」, 보이는 글자 · title은 이름만. 키워드는 keyword 톤, 「외 n」은 버튼 · 링크가 아니다', () => {
+  it('분류만이면 분류 칩 1개: soft 톤, 숨은 「분류 」, 보이는 글자 · title은 이름만. 키워드도 soft 톤, 「외 n」은 버튼 · 링크가 아니다', () => {
     const only = mountChips([], '소프트웨어개발')
     expect(items(only)).toHaveLength(1)
     const cat = items(only)[0]
-    expect(cat.classes()).toContain('ui-chip--line')
+    expect(cat.classes()).toContain('ui-chip--soft')
     expect(cat.find('.d-sr-only').text()).toBe('분류')
     expect(cat.find('.matched-chips__text').text()).toBe('소프트웨어개발')
     expect(cat.attributes('title')).toBe('소프트웨어개발')
 
     const w = mountChips(['A', 'B', 'C', 'D'])
-    expect(items(w)[0].classes()).toContain('ui-chip--keyword')
+    expect(items(w)[0].classes()).toContain('ui-chip--soft')
     expect(items(w)[0].find('.d-sr-only').exists()).toBe(false)
     expect(w.find('.matched-chips').attributes()).toMatchObject({
       role: 'list',
@@ -74,5 +74,42 @@ describe('MatchedConditionChips (FR-MATCH-02.5)', () => {
 
     expect(w.find('.matched-chips').exists()).toBe(false)
     expect(w.html()).not.toContain('role="list"')
+  })
+
+  // FR-BID-01.38 P6: 모든 칩은 같은 회색 바탕, 키워드 · 분류 앞에만 보이는 「#」
+  it('P6 키워드 칩은 「#이름」으로 보이고 「#」은 읽기 프로그램에서 숨겨진다', () => {
+    const chip = items(mountChips(['AI']))[0]
+
+    expect(chip.text()).toBe('#AI')
+    const hash = chip.find('[aria-hidden="true"]')
+    expect(hash.text()).toBe('#')
+    // 접근성 이름 = aria-hidden을 뺀 글자: 이름만
+    const read = chip
+      .findAll('span')
+      .filter((s) => !s.element.closest('[aria-hidden="true"]'))
+      .map((s) => s.text())
+      .join('')
+    expect(read).toBe('AI')
+    expect(chip.attributes('title')).toBe('AI')
+  })
+
+  it('P6 분류 칩도 「#」이 앞에 붙고 숨은 「분류」 글자는 그대로이며, 키워드 · 분류 모두 회색(soft) 칩이다', () => {
+    const w = mountChips(['AI'], '소프트웨어개발')
+    const [kw, cat] = items(w)
+
+    expect(cat.text()).toContain('#')
+    expect(cat.find('[aria-hidden="true"]').text()).toBe('#')
+    expect(cat.find('.d-sr-only').text()).toBe('분류')
+    expect(cat.find('.matched-chips__text').text()).toBe('소프트웨어개발')
+    expect([kw, cat].map((c) => c.classes().includes('ui-chip--soft'))).toEqual([true, true])
+  })
+
+  it('P6 「외 n」 칩은 같은 회색 칩이고 「#」이 없다', () => {
+    const w = mountChips(['A', 'B', 'C', 'D'])
+    const more = items(w)[3]
+
+    expect(more.classes()).toContain('ui-chip--soft')
+    expect(more.text()).not.toContain('#')
+    expect(more.find('[aria-hidden="true"]').text()).toBe('외 1')
   })
 })

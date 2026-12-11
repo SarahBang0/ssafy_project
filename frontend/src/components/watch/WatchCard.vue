@@ -251,7 +251,7 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
 
 .watch-row__title {
   font-size: var(--fs-card-title);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.4;
   color: var(--ink);
 }

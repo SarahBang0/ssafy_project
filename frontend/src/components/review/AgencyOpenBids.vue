@@ -57,7 +57,7 @@ async function toggle(bid) {
       <UiDday :close-at="bid.closeAt" :now="now" />
       <div class="agency-bids__text">
         <div class="agency-bids__head">
-          <router-link :to="`/bids/${bid.bidNoticeNo}`" class="ui-link font-weight-bold">
+          <router-link :to="`/bids/${bid.bidNoticeNo}`" class="ui-link font-weight-semibold">
             {{ bid.title }}
           </router-link>
           <UiChangedBadge v-if="changedBids.has(bid.bidNoticeNo)" :bid-no="bid.bidNoticeNo" />
