@@ -14,6 +14,8 @@ import CommunityTitle from '@/components/community/CommunityTitle.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import SearchBox from '@/components/SearchBox.vue'
+import UiButton from '@/components/ui/UiButton.vue'
+import UiChip from '@/components/ui/UiChip.vue'
 import UiSelect from '@/components/ui/UiSelect.vue'
 import { formatExactTime, formatRelativeTime } from '@/utils/dateText'
 import { parsePostsQuery, toPostsQuery } from '@/utils/postsQuery'
@@ -158,8 +160,9 @@ async function goPage(next) {
   <div>
     <CommunityTitle title="게시판" />
 
-    <!-- 디자인 시안 v2 D1 (FR-BOARD-02.7): 검색은 흰 상자 안 한 줄, 그 아래 건수 줄 -->
-    <div class="post-list-view__search-card ui-card ui-card--lg mb-6">
+    <!-- 디자인 시안 v2 D1 (FR-BOARD-02.7): 검색은 흰 상자 안 한 줄, 그 아래 건수 줄.
+         FR-BOARD-02.9 M2: 상자 ~ 건수 줄 간격은 공고 검색(BidSearchView의 SearchResultBar mt-8 = 32px)과 같게 mb-8 -->
+    <div class="post-list-view__search-card ui-card ui-card--lg mb-8">
       <SearchBox
         class="post-list-view__search"
         v-model="keyword"
@@ -168,13 +171,29 @@ async function goPage(next) {
         @search="onSearch"
       />
     </div>
-    <div v-if="ready" class="post-list-view__count-row mb-3">
-      <p class="post-list-view__count text-no-wrap">
+    <!-- FR-BOARD-02.9 M6: 「글쓰기」는 건수 줄 오른쪽 정렬 칸 옆 검정 버튼 하나다 (불러오는 중 · 오류에도 보이게 줄은 늘 그린다).
+         비로그인은 /posts/new 가드가 로그인으로 보낸다 -->
+    <div class="post-list-view__count-row mb-3">
+      <p v-if="ready" class="post-list-view__count text-no-wrap">
         {{ hasCondition ? '검색 결과' : '전체' }}
         <span class="font-weight-bold">{{ totalCount.toLocaleString('ko-KR') }}</span>
         건
       </p>
-      <UiSelect data-testid="post-sort" model-value="latest" :options="SORT_OPTIONS" />
+      <div class="post-list-view__tools">
+        <UiSelect
+          v-if="ready"
+          data-testid="post-sort"
+          model-value="latest"
+          :options="SORT_OPTIONS"
+        />
+        <UiButton
+          variant="primary"
+          to="/posts/new"
+          class="post-list-view__write"
+          data-testid="post-write"
+          >글쓰기</UiButton
+        >
+      </div>
     </div>
 
     <div class="post-list-view__list">
@@ -203,17 +222,12 @@ async function goPage(next) {
       <ul v-else-if="view === 'rows'" class="post-list-view__rows">
         <li v-for="item in items" :key="item.postId" class="post-list-view__row">
           <router-link :to="`/posts/${item.postId}`" class="post-list-view__link">
-            <span class="post-list-view__category">
-              <v-chip
-                v-if="categoryLabel(item.category)"
-                size="small"
-                label
-                variant="flat"
-                color="grey-lighten-3"
-                class="flex-0-0"
-              >
+            <!-- FR-BOARD-02.9 M4: 분류 배지는 공고 목록의 분류 · 협상 칩과 같은 UiChip(soft) 크기, 줄 안 세로 가운데.
+                 600 이상은 왼쪽 칸 가운데, 360은 제목 위 제목과 같은 시작선 -->
+            <span class="post-list-view__category d-flex justify-start justify-sm-center">
+              <UiChip v-if="categoryLabel(item.category)" tone="soft" class="post-list-view__badge">
                 {{ categoryLabel(item.category) }}
-              </v-chip>
+              </UiChip>
             </span>
             <span class="post-list-view__body">
               <span class="d-flex align-center ga-2">
@@ -294,6 +308,18 @@ async function goPage(next) {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+.post-list-view__tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* 「글쓰기」 버튼 높이는 옆 정렬 칸과 같다 */
+.post-list-view__write {
+  height: var(--field-h) !important;
 }
 
 .post-list-view__count {
