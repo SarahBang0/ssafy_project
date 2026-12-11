@@ -1297,7 +1297,7 @@ Access 필요. 내 안 읽은 알림을 모두 읽음으로 바꾼다. 요청 �
 
 ### 알림 설정 보기 `GET /api/notifications/settings` (NOTI-04.3)
 
-Access 필요. 내가 받는 알림 종류 7개와 켜짐 여부. 요청 본문은 없다. 응답 200 `data: { items: [{ type, enabled }] }`.
+Access 필요. 내가 받는 알림 종류 8개와 켜짐 여부. 요청 본문은 없다. 응답 200 `data: { items: [{ type, enabled }] }`.
 
 - `items`는 항상 8개이고 순서가 고정이다: `PRE_SPEC_BID_OPENED`, `WATCH_DEADLINE`, `WATCH_CHANGED`, `WATCH_CANCELED`, `COMMENT_NEW`, `MATCH_NEW`, `AGENCY_NEW`(관심 기관 새 공고, BID 묶음), `MEMBER_JOINED`(회사 합류, COMMUNITY 묶음, FR-USER-07.20).
 - 끈 종류만 `enabled: false`, 나머지는 `true`다. 끈 것이 없으면 모두 `true`다. 다른 회원이 끈 것은 영향이 없다.
@@ -1312,7 +1312,8 @@ Access 필요. 내가 받는 알림 종류 7개와 켜짐 여부. 요청 본문�
    {"type": "WATCH_CANCELED", "enabled": true},
    {"type": "COMMENT_NEW", "enabled": true},
    {"type": "MATCH_NEW", "enabled": false},
-   {"type": "AGENCY_NEW", "enabled": true}]},
+   {"type": "AGENCY_NEW", "enabled": true},
+   {"type": "MEMBER_JOINED", "enabled": true}]},
  "error": null}
 ```
 
@@ -1320,7 +1321,7 @@ Access 필요. 내가 받는 알림 종류 7개와 켜짐 여부. 요청 본문�
 
 Access 필요. 알림 종류 하나를 켜거나 끈다. 요청 `{ "enabled": false }`. `enabled`는 JSON `true`·`false`만 받는다(문자열 `"false"`·숫자·`null`·빈 값은 400). 응답 200 `data: { "type", "enabled" }`.
 
-- `{type}`은 7개 이름과 정확히 같아야 한다(대소문자·공백 구분). 아니면 400.
+- `{type}`은 8개 이름과 정확히 같아야 한다(대소문자·공백 구분). 아니면 400.
 - 끄면 끈 행을 저장하고(이미 꺼져 있어도 200, 행은 1개), 켜면 끈 행을 지운다(끈 적 없어도 200).
 - 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 주소 종류·본문이 틀림 400 `INVALID_INPUT`(본문 없음·깨진 JSON 포함, 둘 다 틀려도 400 하나).
 - 확인 순서: 401 → 주소 400 → 본문 400.
