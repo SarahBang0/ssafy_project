@@ -30,6 +30,7 @@ import { useAuthStore } from '@/stores/auth'
 import { pollQuestion } from '@/utils/aiPolling'
 import { PICK_WATCH_NEEDED_MESSAGE } from '@/utils/checklistPick'
 import { formatCollectedAt } from '@/utils/dateText'
+import { companyMenuNames } from '@/utils/memberMenu'
 import { qualificationRows, sortRowsByStatus, statusInfo } from '@/utils/qualificationRows'
 
 const props = defineProps({
@@ -106,6 +107,12 @@ const AI_FAILED_ROW = {
 const aiFailed = computed(() => explainPhase.value === 'failed' || explainPhase.value === 'busy')
 // FR-BID-06.14: AI 설명을 기다리는 동안은 표 맨 아래 「읽는 중」 줄을 따로 그리고(개수에 들지 않는다) 종합 판정은 「확인 중」
 const aiPending = computed(() => explainPhase.value === 'loading')
+
+// FR-USER-07.18: 개인 회원이면 칸 이름 「우리 회사」가 「내 정보」. 회원 종류를 받기 전에는 기업 글자로 자리만 잡고 가린다.
+const whoPending = computed(() => companyMenuNames(auth).pending)
+const whoName = computed(() =>
+  !whoPending.value && auth.memberType === 'PERSONAL' ? '내 정보' : '우리 회사',
+)
 
 // FR-BID-06.12: 미충족 → 확인 필요 → 충족 순 줄 목록
 const rows = computed(() =>
@@ -240,7 +247,14 @@ function pickTitle(row) {
             </th>
             <th scope="col" role="columnheader">항목</th>
             <th scope="col" role="columnheader">공고 조건</th>
-            <th scope="col" role="columnheader">우리 회사</th>
+            <th
+              scope="col"
+              role="columnheader"
+              :class="{ 'qualification__who--pending': whoPending }"
+              data-testid="qualification-company-head"
+            >
+              {{ whoName }}
+            </th>
             <th scope="col" role="columnheader">판정</th>
             <th v-if="hasPages" scope="col" role="columnheader">근거</th>
             <td v-if="hasUnknown" role="cell" aria-hidden="true"></td>
@@ -300,8 +314,10 @@ function pickTitle(row) {
               <template v-else>{{ row.requirement }}</template>
             </td>
             <td role="cell" class="qualification__company">
-              <span class="qualification__company-label"
-                >우리 회사<span class="qualification__colon">: </span></span
+              <span
+                class="qualification__company-label"
+                :class="{ 'qualification__who--pending': whoPending }"
+                >{{ whoName }}<span class="qualification__colon">: </span></span
               >{{ row.company }}
             </td>
             <td role="cell" class="qualification__status">
@@ -666,6 +682,10 @@ function pickTitle(row) {
   color: var(--sub);
   font-size: var(--fs-meta);
   font-weight: 400;
+}
+
+.qualification__who--pending {
+  visibility: hidden;
 }
 
 .qualification__company-label {
