@@ -1,3 +1,5 @@
+import { COMPANY_MEMBERS_ITEM } from '@/utils/memberMenu'
+
 // 헤더 묶음별 LNB 항목 (FR-MYPAGE-01.7, 확정 시안 244:3811 · D-94 2절). 라우트 meta.section이 이 키를 가리킨다.
 // 커뮤니티는 분류가 있어 CommunityLayout이 따로 그린다.
 export const SECTIONS = {
@@ -48,10 +50,15 @@ const isUnder = (path, base) => path === base || path.startsWith(`${base}/`)
  *
  * @param {string} section SECTIONS의 키
  * @param {string} path 지금 주소의 path (쿼리 없음)
+ * @param {{ companyMembers?: boolean }} [options] companyMembers: 「우리 회사」에 「회사 구성원」을 더할지
  * @returns {{ key: string, label: string, to: string, active: boolean }[]}
  */
-export function sectionItems(section, path) {
-  const items = SECTIONS[section]?.items ?? []
+export function sectionItems(section, path, { companyMembers = false } = {}) {
+  const items = [...(SECTIONS[section]?.items ?? [])]
+  // FR-USER-07.22: 기업 회원에게만 「관심 기업」 다음에 「회사 구성원」을 끼운다 (SECTIONS 개요에는 넣지 않는다)
+  if (section === 'company' && companyMembers) {
+    items.push({ key: 'members', label: COMPANY_MEMBERS_ITEM.title, to: COMPANY_MEMBERS_ITEM.to })
+  }
   const best = items
     .filter((item) => isUnder(path, item.to))
     .sort((a, b) => b.to.length - a.to.length)[0]

@@ -8,7 +8,7 @@ import HeaderSearch from '@/components/layout/HeaderSearch.vue'
 import NotificationBell from '@/components/notification/NotificationBell.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useNotificationStore } from '@/stores/notifications'
-import { companyMenuNames } from '@/utils/memberMenu'
+import { companyMenuNames, COMPANY_MEMBERS_ITEM, showCompanyMembers } from '@/utils/memberMenu'
 import { formatRole } from '@/utils/roleText'
 
 const { mdAndUp, width } = useDisplay()
@@ -80,6 +80,7 @@ const MENU_GROUPS = [
 // 기업 이름으로 자리만 잡고 글자를 가린다 (FR-USER-07.11, 가리는 줄은 class app-header__name--pending).
 const menuGroups = computed(() => {
   const names = companyMenuNames(auth)
+  const members = showCompanyMembers(auth)
   return MENU_GROUPS.map((group) =>
     group.to !== '/company'
       ? group
@@ -87,11 +88,15 @@ const menuGroups = computed(() => {
           ...group,
           title: names.title,
           pending: names.pending,
-          items: group.items.map((item) =>
-            item.to === '/company'
-              ? { ...item, title: names.profile, pending: names.pending }
-              : item,
-          ),
+          items: [
+            ...group.items.map((item) =>
+              item.to === '/company'
+                ? { ...item, title: names.profile, pending: names.pending }
+                : item,
+            ),
+            // FR-USER-07.22: 기업 회원에게만 「관심 기업」 다음에 「회사 구성원」 (받기 전에는 자리도 없다)
+            ...(members ? [COMPANY_MEMBERS_ITEM] : []),
+          ],
         },
   )
 })
