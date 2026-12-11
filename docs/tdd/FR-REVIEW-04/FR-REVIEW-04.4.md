@@ -1,6 +1,6 @@
 # FR-REVIEW-04.4 고를 공고 목록
 
-이슈 #1491 · PR (미정, 04.1 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-04.4」](../../requirements/REVIEW.md) · 커밋 Red 68d568c8 / Green aebf9e92
+이슈 #1491 · PR #1505 (#1504 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-04.4」](../../requirements/REVIEW.md) · 커밋 Red 68d568c8 / Green aebf9e92
 
 ## 빈틈 질문
 
