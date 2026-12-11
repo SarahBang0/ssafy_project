@@ -975,12 +975,13 @@ Access 필요. 고른 공고의 조달청 개찰결과(`getOpengResultListInfoOp
 
 비로그인 공개 (선택 인증). 부를 때마다 계산한다(캐시 없음). 같은 요약이 기관 상세에도 들어간다(REVIEW-01.4).
 
-- 응답 200 `data`: `{ "reviewCount": 3, "companyCount": 2, "averages": { "change": 4.0, "payment": 3.0, "communication": 3.0, "overall": 3.3 }, "distributions": { "change": {"1":1,"2":0,"3":0,"4":0,"5":2}, "payment": {"1":0,"2":0,"3":3,"4":0,"5":0}, "communication": {"1":0,"2":0,"3":3,"4":0,"5":0} } }`.
+- 응답 200 `data`: `{ "reviewCount": 3, "verifiedCount": 3, "companyCount": 2, "averages": { "change": 4.0, "payment": 3.0, "communication": 3.0, "overall": 3.3 }, "distributions": { "change": {"1":1,"2":0,"3":0,"4":0,"5":2}, "payment": {"1":0,"2":0,"3":3,"4":0,"5":0}, "communication": {"1":0,"2":0,"3":3,"4":0,"5":0} } }`.
 - **평균은 회사 단위다** (D-08): 항목마다 같은 회사(읽는 때 회원의 회사) 리뷰를 먼저 평균 내 그 회사의 한 표로 보고, 회사 표들을 평균 낸다. 마지막에 한 번만 소수 첫째 자리로 반올림(HALF_UP)하고 늘 소수 한 자리로 내린다(`4.0`). 예: 회사 A 회원 둘이 5·1, 회사 B 회원 하나가 5 → 4.0 (리뷰 단위였다면 3.7).
 - `averages.overall`(FR-REVIEW-03.4): 세 항목 회사 평균(반올림 전)의 평균. 마지막에 한 번 소수 한 자리 HALF_UP, 리뷰가 없으면 `null`. 위 예시는 (4.0+3.0+3.0)/3 = 3.3.
-- 탈퇴한 회원의 리뷰도 들어간다. `companyCount`는 평균에 들어간 회사 수다 (와이어프레임 뒤 뺄 수 있음).
-- `distributions`(REVIEW-03.2): `{ "change": {"1":1,"2":0,"3":0,"4":0,"5":2}, "payment": {…}, "communication": {…} }`. **분포는 리뷰 개수다** (평균은 회사 단위, 분포는 리뷰 단위로 기준이 다르다). 키는 늘 `"1"`~`"5"` 다섯 개이고 없는 별점은 0, 항목마다 합이 `reviewCount`다.
-- 리뷰가 없으면 `reviewCount`·`companyCount` 0, 평균 세 칸 `null`(키는 있음), 분포는 다섯 칸 모두 0.
+- **평균·분포·`overall`·`companyCount`는 입찰 참가가 확인된 회사의 리뷰만 센다** (REVIEW-04.6, D-106): 쓴 회원의 지금 회사에 이 기관의 참가 이력이 하나라도 있는 리뷰. `reviewCount`는 전체 리뷰 수, `verifiedCount`는 확인된 리뷰 수다.
+- 탈퇴한 회원의 리뷰도 들어간다. `companyCount`는 평균에 들어간 (확인된) 회사 수다.
+- `distributions`(REVIEW-03.2): `{ "change": {"1":1,"2":0,"3":0,"4":0,"5":2}, "payment": {…}, "communication": {…} }`. **분포는 리뷰 개수다** (평균은 회사 단위, 분포는 리뷰 단위로 기준이 다르다). 키는 늘 `"1"`~`"5"` 다섯 개이고 없는 별점은 0, 항목마다 합이 `verifiedCount`다 (12/11 REVIEW-04.6 전에는 `reviewCount`).
+- 확인된 리뷰가 없으면 `verifiedCount`·`companyCount` 0, 평균 세 칸과 `overall` `null`(키는 있음), 분포는 다섯 칸 모두 0. `reviewCount`는 전체 리뷰 수 그대로다.
 - 오류: 없는 기관 404 `AGENCY_NOT_FOUND`, Access가 만료·잘못되면 401 `UNAUTHORIZED`.
 
 ### 사전규격 상세 `GET /api/pre-specs/{preSpecNo}` (PRESPEC-01.5)
