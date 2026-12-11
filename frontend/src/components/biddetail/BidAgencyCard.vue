@@ -139,9 +139,9 @@ function count(value) {
   font-weight: 600;
 }
 
-.bid-agency__toggle:hover,
-.bid-agency__toggle:focus-visible {
-  text-decoration: underline;
+/* FR-BID-03.21 4번: 밑줄 없이 마우스 올림은 글자 색만 한 단계 진하게. 초점 테두리는 전역 규칙 */
+.bid-agency__toggle:hover {
+  color: var(--accent-deeper);
 }
 
 /* 화살표 ⌄ → 펼치면 ⌃ (160ms 회전) */

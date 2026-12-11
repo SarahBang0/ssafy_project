@@ -5,7 +5,8 @@ import ApiError from '@/api/ApiError'
 import { getBidSummary } from '@/api/bids'
 import BidAiSummary from '@/components/biddetail/BidAiSummary.vue'
 
-// FR-BID-03.14 3줄 요약 상자: GET /api/bids/{bidNo}/summary. summary가 null · 빈 줄 · 실패면 아무것도 그리지 않는다.
+// FR-BID-03.14 3줄 요약 상자: GET /api/bids/{bidNo}/summary. FR-BID-03.21 3번: summary가 null · 빈 줄 · 실패여도 자리를 두고
+// 「요약을 만들지 못했습니다」 + 「다시 시도」를 보인다 (전에는 아무것도 그리지 않았다).
 vi.mock('@/api/bids', () => ({ getBidSummary: vi.fn() }))
 
 const LINES = ['민원 안내 챗봇을 만드는 사업입니다', '협상 계약입니다', '지역 제한은 서울입니다']
@@ -35,18 +36,19 @@ describe('BidAiSummary (FR-BID-03.14)', () => {
     expect(box().find('ol').exists()).toBe(true)
   })
 
-  it('summary가 null이면 상자가 없다', async () => {
+  it('summary가 null이면 상자 안에 「요약을 만들지 못했습니다」가 보인다', async () => {
     vi.mocked(getBidSummary).mockResolvedValue(body(null))
     await mountBox()
 
-    expect(box().exists()).toBe(false)
-    expect(wrapper.text()).toBe('')
+    expect(box().exists()).toBe(true)
+    expect(box().text()).toContain('요약을 만들지 못했습니다')
+    expect(box().find('li').exists()).toBe(false)
   })
 
-  it('줄이 비었거나 빈 글자뿐이면 상자가 없고, 빈 글자 줄은 뺀다', async () => {
+  it('줄이 비었으면 실패 한 줄이고, 빈 글자 줄은 뺀다', async () => {
     vi.mocked(getBidSummary).mockResolvedValue(body({ lines: [], madeAt: null }))
     await mountBox()
-    expect(box().exists()).toBe(false)
+    expect(box().find('[data-testid="bid-ai-summary-failed"]').exists()).toBe(true)
     wrapper.unmount()
 
     vi.mocked(getBidSummary).mockResolvedValue(body({ lines: ['  ', '한 줄'], madeAt: null }))
@@ -61,12 +63,36 @@ describe('BidAiSummary (FR-BID-03.14)', () => {
   it.each([
     ['서버 없음 404', 'NOT_FOUND', 404],
     ['네트워크 오류', 'NETWORK_ERROR', 0],
-  ])('%s이면 상자가 없고 오류 문구도 없다', async (_, code, status) => {
+  ])('%s이면 자리는 두고 실패 한 줄만 보인다 (오류 알림은 없다)', async (_, code, status) => {
     vi.mocked(getBidSummary).mockRejectedValueOnce(new ApiError({ code, message: 'x', status }))
     await mountBox()
 
-    expect(box().exists()).toBe(false)
+    expect(box().text()).toContain('요약을 만들지 못했습니다')
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+  })
+
+  it('부르는 중이면 3줄 뼈대, 실패하면 「다시 시도」로 다시 불러 줄이 나온다', async () => {
+    vi.mocked(getBidSummary)
+      .mockReturnValueOnce(new Promise(() => {}))
+      .mockResolvedValue(body(null))
+    wrapper = mount(BidAiSummary, { props: { bidNo: 'R1' } })
+    await flushPromises()
+    expect(box().find('[data-testid="bid-ai-summary-skeleton"]').exists()).toBe(true)
+    expect(box().text()).not.toContain('요약을 만들지 못했습니다')
+    wrapper.unmount()
+
+    vi.mocked(getBidSummary).mockReset()
+    vi.mocked(getBidSummary)
+      .mockResolvedValueOnce(body(null))
+      .mockResolvedValueOnce(body({ lines: LINES, madeAt: null }))
+    await mountBox()
+    expect(box().find('[data-testid="bid-ai-summary-skeleton"]').exists()).toBe(false)
+    await box().find('.bid-ai-summary__retry').trigger('click')
+    await flushPromises()
+
+    expect(getBidSummary).toHaveBeenCalledTimes(2)
+    expect(box().findAll('li')).toHaveLength(3)
+    expect(box().find('[data-testid="bid-ai-summary-failed"]').exists()).toBe(false)
   })
 
   it('공고번호가 바뀌면 다시 부르고, 늦게 온 앞 공고 응답은 버린다', async () => {
