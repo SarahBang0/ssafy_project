@@ -66,9 +66,8 @@
   --danger: #e5484d;
   /* 실패 줄 옅은 붉은 바탕 (수집 이력 FAILED, FR-ADMIN-01.4) */
   --danger-soft: #fdeced;
-  /* 「Google로 계속하기」 버튼: 구글 브랜드 안내의 밝은 버튼 색 · 네 색 G 로고 (바꾸지 않는다, FR-USER-10.7) */
-  --google-btn-bg: #ffffff;
-  --google-btn-border: #747775;
+  /* 「Google로 계속하기」 버튼: 구글 브랜딩 가이드의 Neutral 테마(바탕 #F2F2F2 = --bg, 테두리 없음) · 네 색 G 로고 (G는 바꾸지 않는다, FR-USER-10.7 · 10.22) */
+  --google-btn-bg: var(--bg);
   --google-btn-text: #1f1f1f;
   --google-blue: #4285f4;
   --google-red: #ea4335;
@@ -78,7 +77,6 @@
   --naver-green: #06be34;
   --naver-logo-fg: #ffffff;
   --naver-btn-bg: var(--google-btn-bg);
-  --naver-btn-border: var(--google-btn-border);
   --naver-btn-text: var(--google-btn-text);
   /* 찜 하트: 찜하면 빨간 바탕 + 흰 하트 (디자이너 검수, FR-MYPAGE-01.11) */
   --like: #e5484d;
