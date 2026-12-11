@@ -96,6 +96,7 @@ export function parseSearchQuery(query) {
     ...withoutEmpty({
       keyword: parseText(firstValue(query, 'keyword')),
       agency: parseText(firstValue(query, 'agency')),
+      agencyCode: parseText(firstValue(query, 'agencyCode')), // BUG-1395 기관 상세에서 오는 수요기관 코드
       category: parseText(firstValue(query, 'category')),
       minPrice,
       maxPrice,
@@ -112,6 +113,7 @@ export function parseSearchQuery(query) {
 const QUERY_KEYS = [
   'keyword',
   'agency',
+  'agencyCode',
   'minPrice',
   'maxPrice',
   'closeFrom',
