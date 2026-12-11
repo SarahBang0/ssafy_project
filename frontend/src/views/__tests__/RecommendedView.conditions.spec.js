@@ -1,6 +1,7 @@
 // FR-USER-02.11 (디자인 시안 v2): 빈 · 오류 안내 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 // FR-USER-03.16 (디자인 시안 v2): 우리 회사 · 마이페이지 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 // FR-MATCH-01.26(12/08): 탭 이름 뒤에 받은 건수가 붙어(「입찰 공고 3」) 탭 이름은 건수를 떼고 비교한다 (구조만 고침)
+// FR-MATCH-02.7 R1(배포 검수 2차): 맞춤 사전규격 탭도 한 쪽 7개라 사전규격 요청 기대값 size 8 → 7로 고침 ([7]·[8], 요청 시점·횟수는 그대로).
 // FR-MATCH-02.6 M3(1.5차): 탭 건수를 지워 「맞춤 공고 탭 건수」 묶음의 기대값을 이름만으로 고침 (같은 상황에서 건수가 붙지 않는지 본다)
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
@@ -231,16 +232,16 @@ describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
     },
   )
 
-  it('[7] 사전규격 탭 ?page=2에서 저장하면 쿼리 없는 주소이고 {page:1,size:8}로 한 번 더 부른다', async () => {
+  it('[7] 사전규격 탭 ?page=2에서 저장하면 쿼리 없는 주소이고 {page:1,size:7}로 한 번 더 부른다', async () => {
     await mountAt('/recommended/pre-specs?page=2')
-    expect(preSpecCalls()).toEqual([{ page: 2, size: 8 }])
+    expect(preSpecCalls()).toEqual([{ page: 2, size: 7 }])
 
     await emitSaved(NEXT)
 
     expect(url()).toBe('/recommended/pre-specs')
     expect(preSpecCalls()).toEqual([
-      { page: 2, size: 8 },
-      { page: 1, size: 8 },
+      { page: 2, size: 7 },
+      { page: 1, size: 7 },
     ])
     expect(getRecommendedBids).not.toHaveBeenCalled()
     expect(wrapper.findComponent(ConditionBadges).props('conditions')).toEqual(NEXT)
@@ -258,14 +259,14 @@ describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
     await tab('사전규격').trigger('click')
     await vi.waitFor(() => expect(url()).toBe('/recommended/pre-specs'))
     await flushPromises()
-    expect(preSpecCalls()).toEqual([{ page: 1, size: 8 }])
+    expect(preSpecCalls()).toEqual([{ page: 1, size: 7 }])
     expect(box().exists()).toBe(true)
     pending.resolve()
     await flushPromises()
 
     expect(preSpecCalls()).toEqual([
-      { page: 1, size: 8 },
-      { page: 1, size: 8 },
+      { page: 1, size: 7 },
+      { page: 1, size: 7 },
     ])
     expect(bidCalls()).toEqual([{ sort: 'score', page: 2, size: 7 }])
   })

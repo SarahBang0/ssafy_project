@@ -228,14 +228,17 @@ defineExpose({ focus, saving: busy })
           />
         </component>
       </component>
-      <UiToggleChip
-        v-model="negotiationOnly"
-        label="협상에 의한 계약만 보기"
-        input-id="conditions-negotiation"
-        class="mt-2"
-        :disabled="busy"
-        @update:model-value="applyNegotiation"
-      />
+      <div class="d-flex flex-wrap align-center ga-2 mt-2">
+        <UiToggleChip
+          v-model="negotiationOnly"
+          label="협상에 의한 계약만 보기"
+          input-id="conditions-negotiation"
+          :disabled="busy"
+          @update:model-value="applyNegotiation"
+        />
+        <!-- FR-MATCH-02.7 R4: 박스 모드는 누르는 즉시 저장되므로 그렇다고 알린다. 저장 버튼으로 함께 저장하는 기본 모드(회사 맞춤 조건 화면)에는 없다 -->
+        <span v-if="inBox" class="conditions-form__apply-note">바로 적용됩니다</span>
+      </div>
       <!-- 폼 오류는 버튼 위 한 줄. PC는 버튼이 맨 아래 오른쪽, md 미만은 가로 꽉 참 -->
       <p v-if="formError" role="alert" class="text-body-2 text-error mt-4 mb-0">{{ formError }}</p>
       <div class="d-flex justify-end mt-6" :class="{ 'ga-3': inBox }">
@@ -272,3 +275,11 @@ defineExpose({ focus, saving: busy })
     </form>
   </v-card>
 </template>
+
+<style scoped>
+/* FR-MATCH-02.7 R4: 협상 칩 옆 작은 회색 글 */
+.conditions-form__apply-note {
+  font-size: var(--fs-meta);
+  color: var(--sub);
+}
+</style>

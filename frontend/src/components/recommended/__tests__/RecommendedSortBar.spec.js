@@ -4,6 +4,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import RecommendedSortBar from '@/components/recommended/RecommendedSortBar.vue'
 
 // FR-MATCH-01.14 맞춤 공고 정렬 바 (건수·기준 시각 알약·정렬 탭)
+// FR-MATCH-02.7 R3(배포 검수 2차): 「마감순」 글자가 「마감임박순」으로 바뀌어 기대 글자만 고쳤다 (정렬 값 closeAt · 이벤트는 그대로).
 const COLLECTED_AT = '2026-12-03T10:00:00+09:00'
 
 function mountBar(props = {}) {
@@ -28,16 +29,20 @@ const pill = (wrapper) => {
 }
 
 describe('RecommendedSortBar', () => {
-  it('[5] 선택지는 「점수순」·「마감순」·「금액순」 세 개이고 이름은 「정렬」이다', async () => {
+  it('[5] 선택지는 「점수순」·「마감임박순」·「금액순」 세 개이고 이름은 「정렬」이다', async () => {
     const wrapper = mountBar()
 
-    expect((await openSort(wrapper)).map((o) => o.text())).toEqual(['점수순', '마감순', '금액순'])
+    expect((await openSort(wrapper)).map((o) => o.text())).toEqual([
+      '점수순',
+      '마감임박순',
+      '금액순',
+    ])
     expect(sortField(wrapper).attributes('aria-label')).toBe('정렬')
   })
 
   it.each([
     ['score', '점수순'],
-    ['closeAt', '마감순'],
+    ['closeAt', '마감임박순'],
     ['price', '금액순'],
   ])('[5] sort가 「%s」이면 「%s」가 선택돼 있다', async (sort, label) => {
     const wrapper = mountBar({ sort })
@@ -57,7 +62,7 @@ describe('RecommendedSortBar', () => {
   it('[5] 지금 정렬을 다시 고르면 이벤트가 없다', async () => {
     const wrapper = mountBar({ sort: 'closeAt' })
 
-    await chooseSort(wrapper, '마감순')
+    await chooseSort(wrapper, '마감임박순')
 
     expect(wrapper.emitted('update:sort')).toBeUndefined()
   })

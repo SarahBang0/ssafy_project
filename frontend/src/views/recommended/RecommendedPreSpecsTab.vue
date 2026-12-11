@@ -4,13 +4,13 @@ import { useRoute, useRouter } from 'vue-router'
 
 import BidCardSkeleton from '@/components/BidCardSkeleton.vue'
 import ListPagination from '@/components/ListPagination.vue'
-import PreSpecCard from '@/components/PreSpecCard.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
+import PreSpecRow from '@/components/recommended/PreSpecRow.vue'
 import RecommendedEmptyNotice from '@/components/recommended/RecommendedEmptyNotice.vue'
 import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
 import { getRecommendedPreSpecs } from '@/api/recommended'
 import { useRecommendedList } from '@/composables/useRecommendedList'
-import { LIST_PAGE_SIZE } from '@/utils/listPageSize'
+import { RECOMMENDED_BIDS_PAGE_SIZE } from '@/utils/listPageSize'
 import { useWatchToggle } from '@/composables/useWatchToggle'
 import { useSectionCollectedAt } from '@/composables/useSectionCollectedAt'
 import { parseRecommendedPreSpecQuery, toRecommendedQuery } from '@/utils/recommendedQuery'
@@ -18,7 +18,7 @@ import { RECOMMENDED_CONDITIONS_KEY } from '@/utils/recommendedConditions'
 import { watchFailureMessage } from '@/utils/watchMessage'
 
 // 맞춤 목록의 「사전규격」 탭 (FR-MATCH-01.18). 주소 쿼리 page가 유일한 출처다 (sort는 무시, 정렬 바 없음).
-// 공고 탭(RecommendedBidsTab)과 같은 틀이고, 카드는 PreSpecCard, 하트는 useWatchToggle('preSpec')이다.
+// 공고 탭(RecommendedBidsTab)과 같은 틀이고, 줄은 PreSpecRow(FR-MATCH-02.7 R1, 예전 PreSpecCard), 하트는 useWatchToggle('preSpec')이다.
 const route = useRoute()
 const router = useRouter()
 // 틀(RecommendedView)이 내려 주는 맞춤 조건·새로 고침 신호. 틀 밖에서 마운트하면 null이고 지금처럼 동작한다 (01.24).
@@ -41,7 +41,7 @@ watch(
     if (route.name !== 'recommended-pre-specs') return // 다른 탭·화면으로 떠나는 중
     now.value = new Date()
     retrying.value = false
-    load({ ...parseRecommendedPreSpecQuery(query), size: LIST_PAGE_SIZE }) // 한 쪽 8개 (FR-BID-02.25)
+    load({ ...parseRecommendedPreSpecQuery(query), size: RECOMMENDED_BIDS_PAGE_SIZE }) // 한 쪽 7개, 입찰 탭과 같다 (FR-MATCH-02.7 R1, 02.25의 8개에서 바뀜)
   },
   { immediate: true },
 )
@@ -143,9 +143,9 @@ watch(items, () => {
       @retry="onRetry"
     />
 
-    <v-row v-else-if="view === 'cards'">
-      <v-col v-for="preSpec in items" :key="preSpec.preSpecNo" cols="12">
-        <PreSpecCard
+    <div v-else-if="view === 'cards'" class="recommended-pre-specs__rows">
+      <div v-for="preSpec in items" :key="preSpec.preSpecNo">
+        <PreSpecRow
           :pre-spec="preSpec"
           :now="now"
           :matched-keywords="preSpec.matchedKeywords"
@@ -154,8 +154,8 @@ watch(items, () => {
           :watch-message="failures[preSpec.preSpecNo] ?? null"
           @toggle-watch="onToggleWatch(preSpec)"
         />
-      </v-col>
-    </v-row>
+      </div>
+    </div>
 
     <div v-else-if="view === 'past-end'" class="text-center py-8">
       <p class="text-body-1 mb-4">이 쪽에는 사전규격이 없습니다</p>
@@ -182,3 +182,13 @@ watch(items, () => {
     <WatchLoginDialog v-if="loginMounted" v-model="loginOpen" />
   </section>
 </template>
+
+<style scoped>
+/* 입찰 탭(RecommendedBidsTab)과 같은 줄 높이 · 굵은 윗선 (FR-MATCH-02.7 R1) */
+.recommended-pre-specs__rows {
+  --bid-row-min: 88px;
+  --bid-row-pad-y: 5px;
+
+  border-top: 2px solid var(--ink);
+}
+</style>
