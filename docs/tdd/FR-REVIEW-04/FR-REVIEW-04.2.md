@@ -1,6 +1,6 @@
 # FR-REVIEW-04.2 조달청 개찰결과 샘플과 Client
 
-이슈 #1489 · PR (미정, #1486 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-04.2」](../../requirements/REVIEW.md) · 커밋 Red (미정) / Green 테스트 13개 실행(케이스 12개, 10번은 null·빈 값 2개) 통과 · 전체 3876 통과 · reviewer ✅ 반려 0 · 리팩터링 제안(파싱 중복)은 backlog로 · 범위 밖 없음
+이슈 #1489 · PR #1502 · 수용 기준 [REVIEW.md 「FR-REVIEW-04.2」](../../requirements/REVIEW.md) · 커밋 Red (미정) / Green 테스트 13개 실행(케이스 12개, 10번은 null·빈 값 2개) 통과 · 전체 3876 통과 · reviewer ✅ 반려 0 · 리팩터링 제안(파싱 중복)은 backlog로 · 범위 밖 없음
 
 ## 빈틈 질문
 
