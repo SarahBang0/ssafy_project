@@ -161,6 +161,12 @@ function switchToEdit() {
   resize: vertical;
 }
 
+.review-dialog__text:focus {
+  /* FR-BID-02.30: 맨 textarea라 브라우저 파란 초점 테두리가 보였다. 다른 입력 칸처럼 초점이면 청록 1px 테두리 */
+  outline: none;
+  border-color: var(--accent-strong);
+}
+
 .review-dialog__text::placeholder {
   color: var(--placeholder);
 }

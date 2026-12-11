@@ -50,9 +50,10 @@ const rowOf = (name) =>
   rows().find((el) => el.querySelector('.ui-category-menu__name')?.textContent === name)
 
 describe('분류 고르기 칸 (FR-BID-02.29)', () => {
-  it('1번 열림 테두리: .ui-field 칸이 초점이어도 청록 1px (Vuetify 2px · .text-primary를 특이도와 !important로 이긴다), 오류 칸은 제외', () => {
+  // FR-BID-02.30이 앞선다: .ui-field 한정 → 사이트 전체 outlined 칸 (앱 · 팝업 틀 안)
+  it('1번 열림 테두리: outlined 칸이 초점이어도 청록 1px (Vuetify 2px · .text-primary를 특이도와 !important로 이긴다), 오류 칸은 제외', () => {
     const css = rule(
-      '.ui-field .v-field--variant-outlined.v-field--focused:not(.v-field--error) .v-field__outline',
+      ':is(.v-application, .v-overlay-container)\n  .v-field--variant-outlined.v-field--focused:not(.v-field--error)\n  .v-field__outline',
     )
     expect(css).toMatch(/--v-field-border-width:\s*1px/)
     expect(css).toMatch(/color:\s*var\(--accent-strong\)\s*!important/)
