@@ -74,7 +74,7 @@ describe('FR-REVIEW-01 기관 상세', () => {
 
     expect(get).toHaveBeenCalledWith('/agencies/7010000')
     expect(wrapper.find('h1').text()).toBe('서울특별시교육청')
-    expect(wrapper.text()).toContain('리뷰를 남긴 회사')
+    expect(wrapper.text()).toContain('참가가 확인된 회사') // FR-REVIEW-04.10 (D-106): 라벨 변경
     expect(wrapper.text()).toContain('4.6')
     expect(wrapper.text()).toContain('공고 1')
   })
@@ -252,7 +252,7 @@ describe('FR-REVIEW-01.11 기관 상세 배포 검수 2차', () => {
       '진행 중 공고',
       '전체 공고',
       '평균 별점',
-      '리뷰를 남긴 회사',
+      '참가가 확인된 회사', // FR-REVIEW-04.10 (D-106): 라벨 변경
     ])
     expect(cells.map((cell) => cell.find('.ui-num').text())).toEqual(['2건', '12건', '4.3', '12곳'])
     expect(cells[2].find('.agency-stats__note').text()).toBe('리뷰 18')

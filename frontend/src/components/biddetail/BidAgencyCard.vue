@@ -10,6 +10,8 @@ import { getAgency } from '@/api/agencies'
 // FR-BID-03.18: 「최근 1년 공고」(서버 REVIEW-01.10)는 키가 없으면 그 칸을 숨기고, 「리뷰 평균」(서버 REVIEW-03.4)은
 // 대금 지급처럼 소수 한 자리, null이면 「-」다. 칸 순서는 시안대로 최근 1년 공고 · 진행 중 · 리뷰 · 리뷰 평균 · 대금 지급.
 //   두 값은 서버 REVIEW-01.10(#1199) · 03.4(#1200) 응답 그대로다 (12/10 로컬 서버로 확인).
+// FR-REVIEW-04.10 (D-106): 리뷰 칸은 참가가 확인된 리뷰(reviewSummary.verifiedCount)가 0개이고 리뷰가 있으면
+//   「n건 · 참가 확인 리뷰 없음」이다. verifiedCount 키가 없거나 0보다 크면 지금처럼 「n건」.
 // 기관 코드가 없거나 부르는 중 · 실패(404 포함)면 카드를 그리지 않는다. 기관명은 기관 상세로 가는 링크다.
 // FR-BID-03.19 1번(배포 검수 42): 숫자 칸은 처음에 접혀 있고(기관명 줄만), 오른쪽 「펼치기」로 열고 「접기」로 닫는다.
 // 12/10 예진 결정 5: 제목 줄 오른쪽 화살표 ⌄(접힘)가 펼치면 ⌃로 160ms 돌고, 제목 줄 어디를 눌러도 펼치고 접는다
@@ -49,7 +51,7 @@ const stats = computed(() => {
   return [
     { key: 'recent-year', label: '최근 1년 공고', value: count(data.recentYearBidCount) },
     { key: 'open', label: '진행 중', value: count(data.openBids?.totalCount) },
-    { key: 'reviews', label: '리뷰', value: count(summary.reviewCount) },
+    { key: 'reviews', label: '리뷰', value: reviewValue(summary) },
     { key: 'overall', label: '리뷰 평균', value: average(summary.averages?.overall) },
     { key: 'payment', label: '대금 지급', value: average(summary.averages?.payment) },
   ].filter((stat) => stat.value !== null)
@@ -57,6 +59,14 @@ const stats = computed(() => {
 
 function average(value) {
   return Number.isFinite(value) ? value.toFixed(1) : '-'
+}
+
+function reviewValue(summary) {
+  const text = count(summary.reviewCount)
+  if (text !== null && summary.verifiedCount === 0 && summary.reviewCount > 0) {
+    return `${text} · 참가 확인 리뷰 없음`
+  }
+  return text
 }
 
 function count(value) {

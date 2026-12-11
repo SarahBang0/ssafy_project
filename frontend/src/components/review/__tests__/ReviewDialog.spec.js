@@ -2,12 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DOMWrapper, flushPromises, mount } from '@vue/test-utils'
 
 import ApiError from '@/api/ApiError'
+import { getProfile } from '@/api/companies'
 import http from '@/api/http'
 import ReviewDialog from '@/components/review/ReviewDialog.vue'
 import dialogSource from '@/components/review/ReviewDialog.vue?raw'
 
 // FR-REVIEW-02 리뷰 쓰기·고치기 창
 vi.mock('@/api/http', () => ({ default: { post: vi.fn(), put: vi.fn() } }))
+
+// FR-REVIEW-04.10: 창이 열리면 회사 프로필(getProfile)을 불러 안내 문구를 고른다
+vi.mock('@/api/companies', () => ({ getProfile: vi.fn() }))
 
 const post = vi.mocked(http.post)
 const put = vi.mocked(http.put)
@@ -34,6 +38,7 @@ describe('FR-REVIEW-02 리뷰 창', () => {
   beforeEach(() => {
     post.mockReset()
     put.mockReset()
+    vi.mocked(getProfile).mockReset().mockResolvedValue({ businessNo: '1234567890' })
     vi.stubGlobal('visualViewport', {
       width: window.innerWidth,
       height: window.innerHeight,
@@ -52,8 +57,9 @@ describe('FR-REVIEW-02 리뷰 창', () => {
 
   it('별점 셋과 글을 모두 넣기 전에는 「등록」이 막힌다', async () => {
     await open()
+    // FR-REVIEW-04.10 (D-106): 「입찰에 참가한 기관만 써 주십시오」 안내가 참가 확인 안내로 바뀌었다
     expect(dialog().find('[data-testid="review-notice"]').text()).toBe(
-      '입찰에 참가한 기관만 써 주십시오',
+      '쓴 뒤 「참가 확인」으로 이 기관 공고에 투찰한 것이 확인되면 점수에 반영됩니다',
     )
     expect(submit().attributes('disabled')).toBeDefined()
 
