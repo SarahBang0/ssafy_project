@@ -1,5 +1,8 @@
 // FR-USER-03.16 (디자인 시안 v2): 우리 회사 · 마이페이지 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 // FR-USER-03.15(12/08): 맞춤 조건이 먼저 보기 화면이 되어, 입력 칸을 보는 테스트는 대표로 로그인해(빈 조건이면 바로 입력) 「맞춤 조건 수정하기」를 누른 뒤 확인한다 (openConditionsEditor). 보기 화면의 맞춤 공고 건수 API는 가짜로 둔다. 기대값과 문구(「~어요」→하십시오체)만 맞췄다.
+// FR-MATCH-02.6 M4(1.5차): 예산 칸이 공고 검색 금액(02.27)과 같은 한 칸(UiRangeField)이 되어 기대값을 고침.
+//   칸 글자는 1,000 단위 쉼표로 보인다([1] 처음 값). 칸 아래 글자 줄은 칸마다 감싸는 div가 없어져 입력 id + '-note'로 찾는다(도우미 noteOf · noteClass).
+//   도움 · 오류 · 역전 오류 · aria 검사는 그대로다.
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -42,11 +45,10 @@ async function mountWith(conditions = {}) {
 const minInput = (w) => w.find('input[aria-label="예산 최소"]')
 const maxInput = (w) => w.find('input[aria-label="예산 최대"]')
 
-// 칸 아래 글자 줄 (감싸는 div 안의 p)
-const noteOf = (input) =>
-  input.element.closest('div.v-input').parentElement.querySelector('p')?.textContent.trim() ?? null
-const noteClass = (input) =>
-  input.element.closest('div.v-input').parentElement.querySelector('p')?.className ?? ''
+// 칸 아래 글자 줄 (입력 id + '-note')
+const noteEl = (input) => document.getElementById(`${input.attributes('id')}-note`)
+const noteOf = (input) => noteEl(input)?.textContent.trim() ?? null
+const noteClass = (input) => noteEl(input)?.className ?? ''
 const rangeNote = (w) => w.find('#conditions-budget-range')
 
 async function type(input, value) {
@@ -65,7 +67,7 @@ describe('CompanyConditionsView 예산 칸 (FR-USER-04.10)', () => {
     vi.mocked(getCategories).mockResolvedValue({ groups: [], collectedAt: null })
   })
 
-  it('[1] 묶음 라벨·칸 접근 이름·자리표시자·inputmode가 있고 처음 값은 응답 숫자(쉼표 없이)다', async () => {
+  it('[1] 묶음 라벨·칸 접근 이름·자리표시자·inputmode가 있고 처음 값은 응답 숫자(1,000 단위 쉼표)다', async () => {
     const w = await mountWith({ budgetMin: 50000000, budgetMax: 120000000 })
 
     const label = w.find('#conditions-budget-label')
@@ -78,8 +80,8 @@ describe('CompanyConditionsView 예산 칸 (FR-USER-04.10)', () => {
     expect(maxInput(w).attributes('placeholder')).toBe('최대')
     expect(minInput(w).attributes('inputmode')).toBe('numeric')
     expect(maxInput(w).attributes('inputmode')).toBe('numeric')
-    expect(minInput(w).element.value).toBe('50000000')
-    expect(maxInput(w).element.value).toBe('120000000')
+    expect(minInput(w).element.value).toBe('50,000,000')
+    expect(maxInput(w).element.value).toBe('120,000,000')
     w.unmount()
   })
 

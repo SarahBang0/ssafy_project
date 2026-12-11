@@ -3,6 +3,8 @@
 // 칸의 빈 곳을 누르면 시작 입력으로 가고, Tab이면 끝 입력으로 간다.
 // type="price": 숫자만 쓰면 1,000 단위 쉼표로 보이고 v-model에는 쉼표 없는 숫자 글자가 들어간다. 숫자가 아닌 글자는 그대로 둔다(검증은 부모 몫).
 // type="date": 브라우저 달력 입력 두 개 (YYYY-MM-DD).
+// FR-MATCH-02.6 M4: 맞춤 조건 예산 칸도 쓴다. 입력마다 다른 도움 · 오류 글을 잇고(fromDescribedby · toDescribedby),
+// 칸을 떠날 때(blur) · 키를 누를 때(keydown)를 올리며, focus('from' | 'to')를 연다. 저장 중에는 readonly.
 const from = defineModel('from', { type: String, default: '' })
 const to = defineModel('to', { type: String, default: '' })
 const props = defineProps({
@@ -16,9 +18,13 @@ const props = defineProps({
   toPlaceholder: { type: String, default: '' },
   fromInvalid: { type: Boolean, default: false },
   toInvalid: { type: Boolean, default: false },
-  // 칸 아래 오류 글의 id (aria-describedby)
+  // 칸 아래 오류 글의 id (aria-describedby). 입력마다 다르면 fromDescribedby · toDescribedby가 이긴다
   describedby: { type: String, default: undefined },
+  fromDescribedby: { type: String, default: undefined },
+  toDescribedby: { type: String, default: undefined },
+  readonly: { type: Boolean, default: false },
 })
+const emit = defineEmits(['blur', 'keydown'])
 
 const DIGITS = /^[\d,\s]*$/
 const withCommas = (digits) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
@@ -54,9 +60,18 @@ function onInput(event, side) {
 }
 
 const fromRef = { value: null }
+const toRef = { value: null }
 function setFromRef(el) {
   fromRef.value = el
 }
+function setToRef(el) {
+  toRef.value = el
+}
+// 'from' | 'to' 입력에 초점
+function focus(side) {
+  ;(side === 'to' ? toRef : fromRef).value?.focus()
+}
+defineExpose({ focus })
 // 칸의 빈 곳(물결 · 여백)을 누르면 시작 입력으로
 // mousedown 기본 동작이 초점을 다시 빼 가지 않게 막는다
 function focusFrom(event) {
@@ -81,22 +96,29 @@ function focusFrom(event) {
       :placeholder="fromPlaceholder"
       :aria-label="fromLabel"
       :aria-invalid="fromInvalid ? 'true' : undefined"
-      :aria-describedby="describedby"
+      :aria-describedby="fromDescribedby ?? describedby"
+      :readonly="readonly"
       class="ui-range__input"
       @input="onInput($event, 'from')"
+      @blur="emit('blur', $event)"
+      @keydown="emit('keydown', $event)"
     />
     <span class="ui-range__sep" aria-hidden="true">~</span>
     <input
       :id="toId"
+      :ref="setToRef"
       :type="type === 'date' ? 'date' : 'text'"
       :inputmode="type === 'price' ? 'numeric' : undefined"
       :value="shown(to)"
       :placeholder="toPlaceholder"
       :aria-label="toLabel"
       :aria-invalid="toInvalid ? 'true' : undefined"
-      :aria-describedby="describedby"
+      :aria-describedby="toDescribedby ?? describedby"
+      :readonly="readonly"
       class="ui-range__input"
       @input="onInput($event, 'to')"
+      @blur="emit('blur', $event)"
+      @keydown="emit('keydown', $event)"
     />
   </div>
 </template>

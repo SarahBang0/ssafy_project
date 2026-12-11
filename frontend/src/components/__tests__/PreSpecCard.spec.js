@@ -3,6 +3,7 @@ import { RouterLinkStub, mount } from '@vue/test-utils'
 
 import PreSpecCard from '@/components/PreSpecCard.vue'
 
+// FR-MATCH-02.6 M1(1.5차): 「n개 일치」와 칩 묶음이 윗줄 · 수요기관 아래에서 사업명 바로 위 한 줄로 옮겨 위치 기대값을 고침 (개수 · 0개면 없음은 그대로).
 // 체크리스트 FR-MATCH-01.17 1~6. 7(360px 줄바꿈)은 화면 확인.
 const NOW = new Date('2026-12-02T10:00:00+09:00')
 
@@ -187,16 +188,18 @@ describe('PreSpecCard', () => {
   })
 })
 
-// FR-MATCH-02.5: 윗줄 「n개 일치」(n = 맞은 키워드 칩 개수), 수요기관 줄 다음에 칩 묶음
+// FR-MATCH-02.5: 윗줄 「n개 일치」(n = 맞은 키워드 칩 개수), 수요기관 줄 다음에 칩 묶음 → 02.6 M1: 둘 다 사업명 바로 위 한 줄
 describe('PreSpecCard 맞은 키워드 칩 (FR-MATCH-02.5)', () => {
-  it('「n개 일치」는 윗줄 D-day 칩 옆에, 칩 묶음은 수요기관 줄 다음에 있다', () => {
+  it('「n개 일치」와 칩 묶음은 사업명 바로 위 한 줄에 있고, 윗줄 D-day 칩 옆에는 없다 (02.6 M1)', () => {
     const wrapper = mountCard({}, { matchedKeywords: ['AI', '클라우드'] })
 
     const top = wrapper.find('[data-testid="dday-chip"]').element.parentElement
-    expect(top.textContent.replace(/\s+/g, '')).toContain('2개일치')
+    expect(top.textContent).not.toContain('개 일치')
+    const match = wrapper.find('.pre-spec-card__match')
+    expect(match.element.nextElementSibling.tagName).toBe('H3')
+    expect(match.text().replace(/\s+/g, '')).toContain('2개일치')
     expect(wrapper.find('.pre-spec-card__score-num').text()).toBe('2')
-    const html = wrapper.html()
-    expect(html.indexOf('pre-spec-card__agency')).toBeLessThan(html.indexOf('matched-chips'))
+    expect(match.find('.matched-chips').exists()).toBe(true)
     expect(
       wrapper.findAll('.matched-chips [role="listitem"]').map((c) => c.attributes('title')),
     ).toEqual(['AI', '클라우드'])

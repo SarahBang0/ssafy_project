@@ -407,3 +407,31 @@ describe('ConditionsBar boxed (FR-MYPAGE-01.12)', () => {
     expect(wrapper.find('.condition-badges--rows').exists()).toBe(false)
   })
 })
+
+// FR-MATCH-02.6 M4(1.5차): 박스의 협상 칩을 누르면 바로 저장되어 saved(보낸 6키)를 올리고, 박스는 열린 채다
+describe('ConditionsBar 협상 칩 바로 반영 (FR-MATCH-02.6)', () => {
+  beforeEach(() => {
+    vi.mocked(getCategories).mockReset()
+    vi.mocked(getCategories).mockResolvedValue(GROUPS)
+    vi.mocked(saveConditions).mockReset()
+    vi.mocked(saveConditions).mockResolvedValue(undefined)
+    login('OWNER')
+  })
+
+  afterEach(() => {
+    wrapper?.unmount()
+    document.body.innerHTML = ''
+  })
+
+  it('[M4-5] 칩을 켜면 saved 한 번(협상 true)이고 박스는 열린 채, 「조건을 저장했습니다」는 없다', async () => {
+    mountBar()
+    await openBox()
+
+    await wrapper.find('#conditions-negotiation').setValue(true)
+    await flushPromises()
+
+    expect(wrapper.emitted('saved')).toEqual([[{ ...SAVED, negotiationOnly: true }]])
+    expect(box().exists()).toBe(true)
+    expect(wrapper.find('[data-testid="conditions-saved"]').exists()).toBe(false)
+  })
+})

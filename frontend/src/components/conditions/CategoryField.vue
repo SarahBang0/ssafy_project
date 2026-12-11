@@ -59,14 +59,13 @@ function remove(name) {
 
 <template>
   <div>
-    <label :for="inputId" class="d-block text-body-2 font-weight-medium mb-2">
-      관심 분류 (공공조달 중분류)
-    </label>
+    <label :for="inputId" class="ui-field-label">관심 분류 (공공조달 중분류)</label>
     <div v-if="modelValue.length > 0" class="d-flex flex-wrap ga-2 mb-2">
       <v-chip
         v-for="name in modelValue"
         :key="name"
         class="category-field__chip"
+        variant="flat"
         closable
         :disabled="disabled"
         :close-label="`${name} 삭제`"
@@ -80,7 +79,8 @@ function remove(name) {
       :id="inputId"
       :model-value="null"
       :items="selectableItems"
-      placeholder="중분류 선택"
+      class="ui-field"
+      placeholder="중분류"
       variant="outlined"
       density="comfortable"
       hide-details
@@ -108,11 +108,15 @@ function remove(name) {
 </template>
 
 <style scoped>
-/* 긴 분류 이름은 칩 안에서 줄바꿈해 360px에서도 가로로 넘치지 않는다 (KeywordField와 같은 모양) */
+/* 긴 분류 이름은 칩 안에서 줄바꿈해 360px에서도 가로로 넘치지 않는다 (KeywordField와 같은 모양).
+   FR-MATCH-02.6 M4(1.5차): 모서리 4, 관심 키워드와 같은 연한 청록 (관심 조건이라서) */
 .category-field__chip {
   max-width: 100%;
   height: auto;
   min-height: 32px;
+  border-radius: var(--radius-sm);
+  background: var(--teal-50);
+  color: var(--accent-deep);
 }
 .category-field__chip :deep(.v-chip__content) {
   white-space: normal;

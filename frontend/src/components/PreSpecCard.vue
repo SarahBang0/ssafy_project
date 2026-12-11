@@ -11,8 +11,8 @@ import { isWebUrl } from '@/utils/urlText'
 
 // FR-MATCH-01.17 사전규격 카드. 07 PreSpecSummary 하나를 그린다 (맞춤 사전규격 탭).
 // BidCard 틀을 따르고 사업명은 사전규격 상세 링크다 (FR-PRESPEC-01, D-84 4번). 등록일시는 보이지 않는다.
-// FR-MATCH-02.5: 맞춤 사전규격이면 윗줄 D-day 칩 옆에 「n개 일치」(n = 맞은 키워드 칩 개수), 수요기관 줄 다음에 칩 묶음.
-// 맞은 키워드가 없으면(속성을 안 주면) 둘 다 없다.
+// FR-MATCH-02.5: 맞춤 사전규격이면 「n개 일치」(n = 맞은 키워드 칩 개수)와 칩 묶음. 맞은 키워드가 없으면(속성을 안 주면) 둘 다 없다.
+// FR-MATCH-02.6 M1(1.5차): 둘은 사업명 바로 위 작은 청록 한 줄이다 (공고 줄과 같게).
 const props = defineProps({
   preSpec: { type: Object, required: true },
   // 맞춤 사전규격 탭이 넘기는 맞은 키워드 (FR-MATCH-02.5). 사전규격은 분류를 보지 않는다
@@ -41,10 +41,6 @@ const hasAttachment = computed(() => isWebUrl(props.preSpec.attachmentUrl))
     <div class="d-flex align-center justify-space-between ga-2 mb-2">
       <div class="d-flex flex-wrap align-center ga-1">
         <DdayChip :close-at="preSpec.opinionCloseAt" :now="now" prefix="의견 " />
-        <p v-if="conditions.length" class="pre-spec-card__score text-caption font-weight-bold">
-          <strong class="pre-spec-card__score-num ui-num">{{ conditions.length }}</strong
-          >개 일치
-        </p>
       </div>
 
       <div class="pre-spec-card__watch d-flex align-center justify-end ga-2">
@@ -64,6 +60,15 @@ const hasAttachment = computed(() => isWebUrl(props.preSpec.attachmentUrl))
       </div>
     </div>
 
+    <!-- FR-MATCH-02.6 M1: 공고 줄과 같게 사업명 바로 위 작은 청록 한 줄 「n개 일치 [칩 …]」 -->
+    <div v-if="conditions.length" class="pre-spec-card__match">
+      <span class="pre-spec-card__score"
+        ><strong class="pre-spec-card__score-num ui-num">{{ conditions.length }}</strong
+        >개 일치</span
+      >
+      <MatchedConditionChips :conditions="conditions" class="pre-spec-card__matched" />
+    </div>
+
     <h3 class="pre-spec-card__title text-subtitle-1 font-weight-bold">
       <router-link :to="`/pre-specs/${preSpec.preSpecNo}`" class="pre-spec-card__link">
         {{ preSpec.title }}
@@ -76,8 +81,6 @@ const hasAttachment = computed(() => isWebUrl(props.preSpec.attachmentUrl))
     >
       {{ preSpec.demandAgencyName }}
     </p>
-
-    <MatchedConditionChips :conditions="conditions" class="pre-spec-card__matched mt-2" />
 
     <v-divider class="my-3" />
 
@@ -119,13 +122,24 @@ const hasAttachment = computed(() => isWebUrl(props.preSpec.attachmentUrl))
   overflow-wrap: anywhere;
 }
 
+/* FR-MATCH-02.6 M1: 공고 줄(BidRow)의 「n개 일치」 줄과 같은 모양 */
+.pre-spec-card__match {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  margin-bottom: 4px;
+}
+
 .pre-spec-card__score {
-  color: var(--accent-strong);
+  font-size: calc(var(--fs-meta) - 1px);
+  font-weight: 700;
+  color: var(--accent-deep);
   white-space: nowrap;
 }
 
-.pre-spec-card__score-num {
-  color: var(--ink);
+.pre-spec-card__match :deep(.matched-chips__chip) {
+  font-size: calc(var(--fs-chip) - 2px);
 }
 
 .pre-spec-card__heart {
