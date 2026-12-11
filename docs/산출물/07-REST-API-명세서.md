@@ -962,6 +962,15 @@ Access 필요. 내 리뷰 카드의 「참가 확인」에서 고를 공고다. 
 - 회사에 사업자번호가 없어도 목록은 준다 (안내는 화면이 회사 프로필 `businessNo`로 판단).
 - 오류: Access 없음·탈퇴한 회원 401 `UNAUTHORIZED`, 없는 기관 404 `AGENCY_NOT_FOUND`.
 
+### 입찰 참가 확인 `POST /api/agencies/{agencyCode}/participations` (REVIEW-04.5, D-106)
+
+Access 필요. 고른 공고의 조달청 개찰결과(`getOpengResultListInfoOpengCompt`) 투찰 업체 사업자번호에 우리 회사 번호가 있으면 회사 참가 이력을 저장한다. 그 뒤 우리 회사 회원이 이 기관에 쓴 리뷰에 `participation`이 붙고 점수에 들어간다 (REVIEW-04.3·04.6).
+
+- 요청 `{ "bidNo": "R26BK01743600" }`. 응답 200 `data: { "verified": true }` (찾음, 이력 저장) 또는 `{ "verified": false }` (목록에 없음·개찰결과가 아직 없음, 저장 안 함, 다른 공고의 이력은 그대로).
+- 이미 확인한 공고는 조달청을 부르지 않고 `true`. 같은 공고를 동시에 두 번 보내도 이력은 하나이고 둘 다 `true`.
+- 오류 (확인 순서대로): Access 없음·탈퇴한 회원 401 `UNAUTHORIZED` → 없는 기관 404 `AGENCY_NOT_FOUND` → `bidNo` 없음·`null`·빈 글·공백뿐·21자 이상 400 `INVALID_INPUT` → 고를 수 없는 공고(다른 기관·개찰 전·취소·없는 공고, 앞뒤 공백 포함 그대로 비교) 400 `INVALID_INPUT` 「참가를 확인할 수 없는 공고예요」 → 회사에 사업자번호 없음 409 `BUSINESS_NO_REQUIRED` 「회사 프로필에 사업자번호를 넣어 주세요」 → 조달청 실패 503 `G2B_UNAVAILABLE` 「조달청에 연결하지 못했어요. 잠시 후 다시 시도해 주세요」 (재시도 없음, 저장 안 함).
+- 응답·로그에 사업자번호를 남기지 않는다. 국세청 진위확인은 하지 않는다 (D-106 한계).
+
 ### 리뷰 요약 `GET /api/agencies/{agencyCode}/reviews/summary` (REVIEW-03.1·03.2, D-08·D-88)
 
 비로그인 공개 (선택 인증). 부를 때마다 계산한다(캐시 없음). 같은 요약이 기관 상세에도 들어간다(REVIEW-01.4).
@@ -1109,6 +1118,7 @@ Access 필요. 내 리뷰 카드의 「참가 확인」에서 고를 공고다. 
 | 전체 리뷰 목록 (「전체 리뷰 목록」 절, 기관 리뷰 탭) | GET | `/api/reviews` | ✅ | REVIEW-06 |
 | 리뷰 요약 (회사 단위 평균) ✏️ | GET | `/api/agencies/{agencyCode}/reviews/summary` | — | REVIEW-03 |
 | 참가 확인할 공고 목록 (「참가 확인할 공고 목록」 절) | GET | `/api/agencies/{agencyCode}/participation-candidates` | ✅ | REVIEW-04 |
+| 입찰 참가 확인 (「입찰 참가 확인」 절) | POST | `/api/agencies/{agencyCode}/participations` | ✅ | REVIEW-04 |
 | 변경 내역 | GET | `/api/bids/{bidNo}/changes` | — | BID-05 |
 | AI 3줄 요약 (「AI 3줄 요약」 절) | GET | `/api/bids/{bidNo}/summary` | — | AI-02.5 |
 | 「변경됨」 따로 묻기 | GET | `/api/bids/changed?bidNos=` | — | BID-05 |

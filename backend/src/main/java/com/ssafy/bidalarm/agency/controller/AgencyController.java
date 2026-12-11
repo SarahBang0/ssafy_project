@@ -1,6 +1,7 @@
 package com.ssafy.bidalarm.agency.controller;
 
 import com.ssafy.bidalarm.agency.dto.AgencyDetail;
+import com.ssafy.bidalarm.agency.dto.ParticipationRequest;
 import com.ssafy.bidalarm.agency.service.AgencyReviewService;
 import com.ssafy.bidalarm.agency.service.AgencyService;
 import com.ssafy.bidalarm.global.auth.AuthMember;
@@ -13,6 +14,8 @@ import java.util.Map;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -59,9 +62,9 @@ public class AgencyController {
       AgencyService agencyService,
       WatchedBidMarker watchedBidMarker,
       AgencyReviewService agencyReviewService) {
-    this.agencyReviewService = agencyReviewService;
     this.agencyService = agencyService;
     this.watchedBidMarker = watchedBidMarker;
+    this.agencyReviewService = agencyReviewService;
   }
 
   @Operation(
@@ -96,10 +99,32 @@ public class AgencyController {
   }
 
   /** FR-REVIEW-04.4 고를 공고 목록. */
+  @Operation(
+      summary = "참가 확인할 공고 목록 (FR-REVIEW-04.4)",
+      description =
+          "로그인 필요. 이 기관(최신 차수 수요기관)의 개찰 끝난 공고(취소 제외, 개찰 시각 ≤ 지금) 최근 개찰순 최대 20개."
+              + " verified는 우리 회사가 이미 참가를 확인한 공고. 조달청을 부르지 않는다. 없는 기관 404, 탈퇴 회원 401.")
   @GetMapping("/{agencyCode}/participation-candidates")
   public ApiResponse<java.util.Map<String, Object>> participationCandidates(
       @PathVariable String agencyCode, @AuthenticationPrincipal AuthMember member) {
     return ApiResponse.ok(
         Map.of("items", agencyReviewService.participationCandidates(member, agencyCode)));
+  }
+
+  /** FR-REVIEW-04.5 참가 확인. */
+  @Operation(
+      summary = "입찰 참가 확인 (FR-REVIEW-04.5, D-106)",
+      description =
+          "로그인 필요. 본문 { bidNo }. 조달청 개찰결과의 투찰 업체 사업자번호에 우리 회사 번호가 있으면 회사 참가 이력을 저장하고"
+              + " 200 { verified: true }, 없으면 200 { verified: false }(저장 안 함). 이미 확인한 공고는 조달청을 부르지 않고 true."
+              + " 고를 수 없는 공고·형식 오류 400 INVALID_INPUT, 회사에 번호 없음 409 BUSINESS_NO_REQUIRED,"
+              + " 조달청 실패 503 G2B_UNAVAILABLE, 없는 기관 404, 탈퇴 회원 401.")
+  @PostMapping("/{agencyCode}/participations")
+  public ApiResponse<Map<String, Object>> verifyParticipation(
+      @PathVariable String agencyCode,
+      @RequestBody ParticipationRequest request,
+      @AuthenticationPrincipal AuthMember member) {
+    return ApiResponse.ok(
+        Map.of("verified", agencyReviewService.verifyParticipation(member, agencyCode, request)));
   }
 }
