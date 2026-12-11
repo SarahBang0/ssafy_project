@@ -11,7 +11,8 @@ public enum NotificationType {
   WATCH_CANCELED("BID"),
   COMMENT_NEW("COMMUNITY"),
   MATCH_NEW("BID"),
-  AGENCY_NEW("BID");
+  AGENCY_NEW("BID"),
+  MEMBER_JOINED("COMMUNITY");
 
   private final String group;
 

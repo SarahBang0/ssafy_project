@@ -14,8 +14,11 @@ import com.ssafy.bidalarm.member.dto.MemberRow;
 import com.ssafy.bidalarm.member.dto.SignupRequest;
 import com.ssafy.bidalarm.member.dto.SignupRoute;
 import com.ssafy.bidalarm.member.mapper.MemberMapper;
+import com.ssafy.bidalarm.notification.service.MemberJoinNotifier;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -25,6 +28,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 /** 로그인·재발급·가입·이메일 중복 확인. FR-USER-02.2 · 02.4 · 01.2~01.4 */
 @Service
 public class AuthService {
+
+  private static final Logger log = LoggerFactory.getLogger(AuthService.class);
 
   /** 회원이 없을 때도 BCrypt 비교를 한 번 하도록 쓰는 고정 해시 (D-56). */
   private static final String DUMMY_HASH =
@@ -38,6 +43,7 @@ public class AuthService {
   private final RefreshTokenService refreshTokenService;
   private final Clock clock;
   private final TransactionTemplate transactionTemplate;
+  private final MemberJoinNotifier memberJoinNotifier;
 
   public AuthService(
       MemberMapper memberMapper,
@@ -47,7 +53,8 @@ public class AuthService {
       MemberInputValidator inputValidator,
       RefreshTokenService refreshTokenService,
       Clock clock,
-      PlatformTransactionManager transactionManager) {
+      PlatformTransactionManager transactionManager,
+      MemberJoinNotifier memberJoinNotifier) {
     this.memberMapper = memberMapper;
     this.passwordEncoder = passwordEncoder;
     this.accessTokenProvider = accessTokenProvider;
@@ -56,6 +63,7 @@ public class AuthService {
     this.refreshTokenService = refreshTokenService;
     this.clock = clock;
     this.transactionTemplate = new TransactionTemplate(transactionManager);
+    this.memberJoinNotifier = memberJoinNotifier;
   }
 
   public LoginResult login(LoginRequest request) {
@@ -82,7 +90,24 @@ public class AuthService {
   /** 가입 후 바로 로그인. 저장은 한 트랜잭션, 토큰 발급은 커밋 뒤. FR-USER-01.3 · FR-USER-01.4 */
   public LoginResult signup(SignupRequest request) {
     MemberInfo member = transactionTemplate.execute(status -> saveMember(request));
+    notifyJoined(member);
     return issueLogin(member);
+  }
+
+  /** 초대 코드로 합류한 경우(MEMBER)만 대표에게 알린다. 실패해도 가입은 성공. FR-USER-07.21 */
+  void notifyJoined(MemberInfo member) {
+    if (!"MEMBER".equals(member.role())) {
+      return;
+    }
+    try {
+      memberJoinNotifier.notifyJoined(member.companyId(), member.id());
+    } catch (RuntimeException e) {
+      log.warn(
+          "합류 알림 실패 {} companyId={} memberId={}",
+          e.getClass().getSimpleName(),
+          member.companyId(),
+          member.id());
+    }
   }
 
   private MemberInfo saveMember(SignupRequest request) {
