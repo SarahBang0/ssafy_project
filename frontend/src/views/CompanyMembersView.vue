@@ -4,9 +4,11 @@
 // 왼쪽 메뉴와 본문 여백은 묶음 틀(SectionShell, meta.section 'company')이 준다.
 // 개인 회원이 주소로 들어오면 화면은 열고, 서버가 403이면 「기업 회원만 볼 수 있습니다」를 보인다 (07.10과 같은 처리).
 // 401로 로그인 상태가 비면(인터셉터가 로그인으로 보냄) 문구를 띄우지 않는다.
+// FR-USER-07.23: 맨 위에 초대 코드 카드(07.10)를 둔다. 카드가 스스로 기업 대표에게만 그리고 부른다 (구성원은 API도 안 부름).
 import { onMounted, ref } from 'vue'
 
 import { getCompanyMembers } from '@/api/companies'
+import InviteCodeCard from '@/components/company/InviteCodeCard.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import UiEmpty from '@/components/ui/UiEmpty.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -48,6 +50,7 @@ onMounted(load)
 <template>
   <div class="members">
     <h1 class="text-h5 font-weight-bold mb-3">회사 구성원</h1>
+    <InviteCodeCard />
 
     <RetryNotice
       v-if="phase === 'error'"
