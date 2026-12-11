@@ -1,6 +1,6 @@
 # FR-REVIEW-04.6 리뷰 요약은 확인된 리뷰로만
 
-이슈 #1493 · PR (미정, 04.5 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-04.6」](../../requirements/REVIEW.md) · 커밋 Red 651dd795 / Green b37d3767
+이슈 #1493 · PR #1507 (#1506 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-04.6」](../../requirements/REVIEW.md) · 커밋 Red 651dd795 / Green b37d3767
 
 ## 빈틈 질문
 
