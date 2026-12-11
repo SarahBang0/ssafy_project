@@ -1,72 +1,38 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
-import { searchBids } from '@/api/bids'
-import { getCategories } from '@/api/categories'
 import UiMoreLink from '@/components/ui/UiMoreLink.vue'
 
 // FR-BID-01.33 5(배포 검수 7, 시안 377:10569): 홈 「오늘 올라온 공고」 구역의 분야 카드.
-// 왼쪽 분야 카드 3장 = 분류 목록(GET /api/bids/categories)에서 마감 전 건수가 많은 중분류 3개(이름 · 건수),
-// 오른쪽 = 고른 분야의 최신 공고 4줄(GET /api/bids?category=&sort=latest&size=4, FR-BID-01.36 H3: 5 → 4). 줄 모양은 부모가 rows 슬롯으로 그린다.
+// 왼쪽 분야 카드 3장 = 홈 응답 today.fields(오늘 건수 많은 중분류 3개 · 이름 · 건수),
+// 오른쪽 = 고른 분야의 오늘 최신 공고 4줄(그 분야 items 앞 4개, FR-BID-01.36 H3: 5 → 4). 줄 모양은 부모가 rows 슬롯으로 그린다.
 // 3초마다 다음 분야로(H3: 5 → 3.5초, X1 FR-BID-01.42: 3.5 → 3초, 마지막 다음은 처음), 오른쪽 목록은 아래에서 떠오르듯 바뀐다.
 // H3: 왼쪽 분야 카드 묶음은 오른쪽 4줄 높이에 맞춰 늘어난다(카드 3장이 높이를 나눠 가짐). 마우스 · 초점이 구역 안이거나
-// 동작 줄이기 · 탭이 안 보일 때는 넘기지 않는다. 분류 목록을 아직 못 받았거나 실패 · 비면 fallback 슬롯(오늘 공고 3줄)을 보인다.
-// 서버가 「오늘 올라온 공고」의 분야별 건수를 주지 않아, 건수는 분류 목록의 마감 전 건수다 (backlog).
+// 동작 줄이기 · 탭이 안 보일 때는 넘기지 않는다. 분야가 없으면(빈 배열) fallback 슬롯(오늘 공고 3줄)을 보인다.
+// BUG-1349: 전에는 분류 목록(마감 전 전체 건수) · 검색 API를 따로 불러 카드 건수가 오늘 건수보다 컸다. 이제 부모가 today.fields를 prop으로 넘기고 따로 부르지 않는다.
+const props = defineProps({
+  // 홈 응답 today.fields: [{ name, count, items }] (건수 많은 순 · items 오늘 최신순). 없으면 빈 배열.
+  fields: { type: Array, default: () => [] },
+})
 const emit = defineEmits(['change'])
 
-const FIELD_COUNT = 3
 const ROW_COUNT = 4
 const AUTO_MS = 3000
 
-const fields = ref([])
-// 분류 목록을 불러오는 중인가 (그동안은 분야 카드 · 줄 자리 뼈대)
-const loadingFields = ref(true)
-// 응답이 오기 전에 화면을 떠났으면 타이머 · 상태를 더 만들지 않는다
-let alive = true
 const selected = ref(0)
-// 분야 이름 → { status: 'loading' | 'ready' | 'error', items }
-const lists = reactive({})
 
-const current = computed(() => fields.value[selected.value] ?? null)
-const currentList = computed(() => (current.value ? lists[current.value.name] : null))
-
-async function loadList(name) {
-  lists[name] = { status: 'loading', items: [] }
-  try {
-    const page = await searchBids({ category: name, sort: 'latest', page: 1, size: ROW_COUNT })
-    if (!alive) return
-    lists[name] = { status: 'ready', items: (page?.items ?? []).slice(0, ROW_COUNT) }
-  } catch {
-    if (alive) lists[name] = { status: 'error', items: [] }
-  }
-}
-
-async function loadFields() {
-  try {
-    const data = await getCategories()
-    const all = (data?.groups ?? []).flatMap((group) => group.categories ?? [])
-    fields.value = all
-      .filter((field) => field?.name && field.count > 0)
-      .sort((a, b) => b.count - a.count)
-      .slice(0, FIELD_COUNT)
-  } catch {
-    fields.value = []
-  }
-  if (!alive) return
-  loadingFields.value = false
-  // 세 분야 줄을 한 번에 받아 두고, 분야를 다시 고를 때는 받아 둔 줄을 쓴다
-  fields.value.forEach((field) => loadList(field.name))
-  reschedule()
-}
+const current = computed(() => props.fields[selected.value] ?? null)
+const currentItems = computed(() => (current.value?.items ?? []).slice(0, ROW_COUNT))
 
 // 부모에게 지금 분야와 그 줄을 알린다 (변경됨 배지. FR-BID-01.41부터 「전체 공고 보기 →」 주소는 분야를 따르지 않는다)
 watch(
-  () => [current.value?.name, currentList.value?.items],
+  () => [current.value?.name, currentItems.value],
   () =>
     emit('change', {
       category: current.value?.name ?? null,
-      items: currentList.value?.items ?? [],
+      items: currentItems.value,
     }),
+  { immediate: true },
 )
 
 // 자동 넘김: 멈출 이유가 없을 때만 3초 뒤 다음 분야. 이유가 바뀌거나 직접 고르면 처음부터 센다
@@ -78,17 +44,16 @@ const reduced = ref(false)
 const round = ref(0)
 const running = ref(false)
 const canRun = () =>
-  fields.value.length > 1 && !hover && !focused && !reduced.value && !document.hidden
+  props.fields.length > 1 && !hover && !focused && !reduced.value && !document.hidden
 
 function reschedule() {
   clearTimeout(timer)
   timer = null
-  if (!alive) return
   running.value = canRun()
   round.value += 1
   if (!running.value) return
   timer = setTimeout(() => {
-    selected.value = (selected.value + 1) % fields.value.length
+    selected.value = (selected.value + 1) % props.fields.length
     reschedule()
   }, AUTO_MS)
 }
@@ -101,7 +66,7 @@ function choose(index) {
 // 분야 카드 사이 ←/→ · Home/End (탭 목록 키보드)
 const tabRefs = ref([])
 function onTabKeydown(event, index) {
-  const last = fields.value.length - 1
+  const last = props.fields.length - 1
   const next = {
     ArrowRight: index === last ? 0 : index + 1,
     ArrowDown: index === last ? 0 : index + 1,
@@ -129,6 +94,15 @@ function onFocusOut(event) {
   reschedule()
 }
 
+// 홈 데이터를 다시 받아 분야가 바뀌면 처음 분야로 돌리고 3초를 다시 센다
+watch(
+  () => props.fields,
+  () => {
+    selected.value = 0
+    reschedule()
+  },
+)
+
 let motionQuery = null
 const onMotionChange = (event) => {
   reduced.value = event.matches
@@ -140,11 +114,10 @@ onMounted(() => {
   reduced.value = motionQuery?.matches ?? false
   motionQuery?.addEventListener?.('change', onMotionChange)
   document.addEventListener('visibilitychange', reschedule)
-  loadFields()
+  reschedule()
 })
 
 onBeforeUnmount(() => {
-  alive = false
   clearTimeout(timer)
   motionQuery?.removeEventListener?.('change', onMotionChange)
   document.removeEventListener('visibilitychange', reschedule)
@@ -153,36 +126,8 @@ onBeforeUnmount(() => {
 
 <template>
   <div>
-    <!-- 분류 목록을 불러오는 중: 분야 카드 3칸 · 줄 4칸 뼈대 -->
     <div
-      v-if="loadingFields"
-      class="today-fields"
-      aria-hidden="true"
-      data-testid="today-fields-loading"
-    >
-      <div class="today-fields__tabs">
-        <v-skeleton-loader
-          v-for="n in FIELD_COUNT"
-          :key="n"
-          boilerplate
-          type="list-item-two-line"
-          color="transparent"
-          class="bid-card-skeleton today-fields__tab-skeleton"
-        />
-      </div>
-      <div class="today-fields__panel">
-        <v-skeleton-loader
-          v-for="n in ROW_COUNT"
-          :key="n"
-          boilerplate
-          type="list-item-two-line"
-          color="transparent"
-          class="bid-card-skeleton today-fields__row-skeleton"
-        />
-      </div>
-    </div>
-    <div
-      v-else-if="fields.length"
+      v-if="fields.length"
       class="today-fields"
       data-testid="today-fields"
       @pointerenter="setHover(true)"
@@ -233,35 +178,10 @@ onBeforeUnmount(() => {
       >
         <Transition name="today-fields-rise" mode="out-in">
           <div :key="current.name" class="today-fields__rows">
-            <div
-              v-if="!currentList || currentList.status === 'loading'"
-              class="today-fields__loading"
-              aria-hidden="true"
-            >
-              <v-skeleton-loader
-                v-for="n in ROW_COUNT"
-                :key="n"
-                boilerplate
-                type="list-item-two-line"
-                color="transparent"
-                class="bid-card-skeleton today-fields__row-skeleton"
-              />
-            </div>
-            <div v-else-if="currentList.status === 'error'" class="today-fields__empty">
-              <p>공고를 불러오지 못했습니다</p>
-              <v-btn
-                variant="outlined"
-                class="today-fields__retry"
-                data-testid="today-field-retry"
-                @click="loadList(current.name)"
-              >
-                다시 시도
-              </v-btn>
-            </div>
-            <p v-else-if="currentList.items.length === 0" class="today-fields__empty">
-              이 분야에 마감 전 공고가 없습니다
+            <p v-if="currentItems.length === 0" class="today-fields__empty">
+              이 분야에 오늘 올라온 공고가 없습니다
             </p>
-            <slot v-else name="rows" :items="currentList.items" />
+            <slot v-else name="rows" :items="currentItems" />
           </div>
         </Transition>
         <!-- FR-BID-01.41 4(L4 · P8): 오른쪽 목록 아래 「이 분야 전체 보기 →」. 누르면 공고 검색에 그 중분류를 건다 -->
@@ -403,23 +323,11 @@ onBeforeUnmount(() => {
   font-size: var(--fs-small);
 }
 
-.today-fields__tab-skeleton {
-  border-left: 3px solid var(--line);
-}
-
-.today-fields__row-skeleton {
-  border-bottom: 1px solid var(--line);
-}
-
 .today-fields__empty {
   padding: 32px 0;
   color: var(--sub);
   font-size: var(--fs-body);
   text-align: center;
-}
-
-.today-fields__retry {
-  margin-top: 12px;
 }
 
 /* 분야가 바뀌면 오른쪽 목록이 아래에서 떠오른다 */
