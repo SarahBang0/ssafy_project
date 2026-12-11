@@ -148,12 +148,13 @@ afterEach(async () => {
 })
 
 // FR-BID-02.25: 목록 한 쪽 8개로 고정해 요청에 size=8이 붙는다 (12/09 예진 지시 13-2)
+// FR-MATCH-02.6 M2(1.5차): 맞춤 공고 탭은 한 쪽 7개라 요청 기대값을 size=7로 고침 (동작 검사는 그대로)
 describe('RecommendedBidsTab (FR-MATCH-01.14)', () => {
   describe('불러오기', () => {
     it('[1] ?sort=latest&page=abc는 { sort: score, page: 1 }로 한 번 부르고 주소는 그대로다', async () => {
       await mountAt('/recommended?sort=latest&page=abc')
 
-      expect(calls()).toEqual([{ sort: 'score', page: 1, size: 8 }])
+      expect(calls()).toEqual([{ sort: 'score', page: 1, size: 7 }])
       expect(url()).toBe('/recommended?sort=latest&page=abc')
     })
 
@@ -162,17 +163,17 @@ describe('RecommendedBidsTab (FR-MATCH-01.14)', () => {
       await router.push('/recommended?sort=price&page=3')
       await flushPromises()
       expect(calls()).toEqual([
-        { sort: 'score', page: 1, size: 8 },
-        { sort: 'price', page: 3, size: 8 },
+        { sort: 'score', page: 1, size: 7 },
+        { sort: 'price', page: 3, size: 7 },
       ])
 
       router.back()
       await settleAt('/recommended')
 
       expect(calls()).toEqual([
-        { sort: 'score', page: 1, size: 8 },
-        { sort: 'price', page: 3, size: 8 },
-        { sort: 'score', page: 1, size: 8 },
+        { sort: 'score', page: 1, size: 7 },
+        { sort: 'price', page: 3, size: 7 },
+        { sort: 'score', page: 1, size: 7 },
       ])
     })
 
@@ -186,7 +187,7 @@ describe('RecommendedBidsTab (FR-MATCH-01.14)', () => {
       await router.push(path)
       await settleAt(path)
 
-      expect(calls()).toEqual([{ sort: 'price', page: 1, size: 8 }])
+      expect(calls()).toEqual([{ sort: 'price', page: 1, size: 7 }])
     })
   })
 
@@ -306,7 +307,7 @@ describe('RecommendedBidsTab (FR-MATCH-01.14)', () => {
       await sortTab('마감순').trigger('click')
 
       await settleAt('/recommended?sort=closeAt')
-      expect(calls().at(-1)).toEqual({ sort: 'closeAt', page: 1, size: 8 })
+      expect(calls().at(-1)).toEqual({ sort: 'closeAt', page: 1, size: 7 })
     })
 
     it('[5] 「점수순」을 누르면 쿼리 없는 /recommended로 간다', async () => {
@@ -316,7 +317,7 @@ describe('RecommendedBidsTab (FR-MATCH-01.14)', () => {
       await sortTab('점수순').trigger('click')
 
       await settleAt('/recommended')
-      expect(calls().at(-1)).toEqual({ sort: 'score', page: 1, size: 8 })
+      expect(calls().at(-1)).toEqual({ sort: 'score', page: 1, size: 7 })
     })
 
     it('[5] 지금 정렬을 누르면 이동도 다시 부르기도 없다', async () => {
@@ -384,7 +385,7 @@ describe('RecommendedBidsTab (FR-MATCH-01.14)', () => {
       await pageButton(2).trigger('click')
 
       await settleAt('/recommended?sort=price&page=2')
-      expect(calls().at(-1)).toEqual({ sort: 'price', page: 2, size: 8 })
+      expect(calls().at(-1)).toEqual({ sort: 'price', page: 2, size: 7 })
     })
 
     it('[8] 총 쪽수가 1이면 쪽 줄이 없다', async () => {

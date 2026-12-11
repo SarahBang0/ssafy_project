@@ -3,6 +3,8 @@ import { computed, ref } from 'vue'
 
 // 홈 추천 공고 카드 아래 작은 막대 + 「01 / 03」 + 일시정지 버튼 (FR-BID-01.21 수용 기준 4).
 // 이 화면 안에서만 쓴다. 막대(트랙)를 누르면 그 카드로, 손잡이를 끌어도 옮겨 간다.
+// FR-BID-01.37 L2: 모양은 홈 마감 임박 막대(UiCardRail)와 같게 한다. 가운데 정렬, 트랙 --line · 손잡이 --accent-strong,
+//   「01 / 03」 글자는 화면에서 빼고 읽기 프로그램에만 남긴다(마감 임박과 같다). 정지 버튼은 연한 회색(--mute) 16px.
 const props = defineProps({
   count: { type: Number, required: true },
   // 앞 카드 번호 (0부터)
@@ -72,7 +74,7 @@ function onKey(event) {
     >
       <span class="pick-progress__thumb" :style="thumbStyle" />
     </div>
-    <span class="pick-progress__label ui-num" data-testid="home-pick-count">{{ label }}</span>
+    <span class="pick-progress__label d-sr-only" data-testid="home-pick-count">{{ label }}</span>
     <button
       type="button"
       class="pick-progress__toggle"
@@ -80,7 +82,7 @@ function onKey(event) {
       data-testid="home-pick-toggle"
       @click="emit('toggle')"
     >
-      <v-icon :icon="paused ? 'mdi-play' : 'mdi-pause'" size="20" aria-hidden="true" />
+      <v-icon :icon="paused ? 'mdi-play' : 'mdi-pause'" size="16" aria-hidden="true" />
     </button>
   </div>
 </template>
@@ -89,7 +91,8 @@ function onKey(event) {
 .pick-progress {
   display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: center;
+  gap: 16px;
   margin-top: 20px;
 }
 
@@ -100,7 +103,7 @@ function onKey(event) {
   width: 120px;
   height: 4px;
   border-radius: 2px;
-  background: var(--border);
+  background: var(--line);
   cursor: pointer;
   touch-action: none;
 }
@@ -121,28 +124,31 @@ function onKey(event) {
   top: 0;
   height: 100%;
   border-radius: 2px;
-  background: var(--accent);
+  background: var(--accent-strong);
   transition: left 300ms ease;
-}
-
-.pick-progress__label {
-  color: var(--sub);
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
 }
 
 .pick-progress__toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  position: relative;
   width: 20px;
   height: 20px;
-  color: var(--sub);
+  border-radius: var(--radius-sm);
+  color: var(--mute);
 }
 
-.pick-progress__toggle:hover,
+/* 누르기 쉽게 보이는 버튼(20px)보다 6px씩 넓게 눌린다 (마감 임박과 같다) */
+.pick-progress__toggle::before {
+  position: absolute;
+  inset: -6px;
+  content: '';
+}
+
 .pick-progress__toggle:focus-visible {
-  color: var(--accent-strong);
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {

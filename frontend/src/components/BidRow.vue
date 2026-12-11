@@ -13,8 +13,8 @@ import { formatPrice } from '@/utils/moneyText'
 // 공고 한 줄 (확정 시안 B1 · B2, FR-BID-02.22 · 디자인 시안 v2 377:4126 · 377:4609, FR-BID-02.23).
 // FR-MYPAGE-01.13 (디자이너 검수 2차): 3칸이다. 왼쪽 고정 폭 칸에 D-day(맞춤이면 그 아래 「n개 일치」),
 // 가운데 칩(협상 · 변경됨)과 제목을 한 줄에 + 정보 줄, 오른쪽 금액 · 마감 · 하트. 칩을 제목 위 따로 줄로 쌓지 않는다.
-// FR-MATCH-02.5: 맞춤이면 「n개 일치」의 n은 점수가 아니라 맞은 조건 칩 개수(맞은 키워드 + 분류)이고,
-// 칩 묶음은 정보 줄(기관 · 공고번호) 끝에 이어 붙는다. 맞은 조건이 0개면 둘 다 없다. 07 BidSummary 하나를 그린다. BidCard와 같은 값 · 이벤트를 받는다.
+// FR-MATCH-02.5: 맞춤이면 「n개 일치」의 n은 점수가 아니라 맞은 조건 칩 개수(맞은 키워드 + 분류)이고, 맞은 조건이 0개면 둘 다 없다.
+// FR-MATCH-02.6 M1(1.5차): 왼쪽 칸은 D-day만, 「n개 일치」와 칩 묶음은 제목 바로 위 작은 청록 한 줄이다. 07 BidSummary 하나를 그린다. BidCard와 같은 값 · 이벤트를 받는다.
 // (맞춤이면 왼쪽 「n개 일치」), 가운데 D-day · 협상 · 「변경됨」 · 제목 · 기관 · 공고번호, 오른쪽 금액 · 마감 · 하트.
 // 「등록공고」(noticeKind) 배지는 없고 찜은 하트 아이콘 하나다 (D-94 4절).
 // 시안의 대분류 칩은 07 BidSummary에 분류 필드가 없어 그리지 않는다 (서버 값이 생기면 이 자리에 넣는다).
@@ -53,13 +53,17 @@ const price = computed(() => {
   <article class="bid-row" :class="{ 'bid-row--score': hasScore }">
     <div class="bid-row__left">
       <UiDday :close-at="bid.closeAt" :now="now" class="bid-row__dday" />
-      <p v-if="hasScore" class="bid-row__score">
-        <strong class="bid-row__score-num ui-num">{{ conditions.length }}</strong
-        >개 일치
-      </p>
     </div>
 
     <div class="bid-row__main">
+      <!-- FR-MATCH-02.6 M1: 맞춤이면 제목 바로 위 작은 청록 한 줄 「n개 일치 [칩 …]」 -->
+      <div v-if="hasScore" class="bid-row__match">
+        <span class="bid-row__score"
+          ><strong class="bid-row__score-num ui-num">{{ conditions.length }}</strong
+          >개 일치</span
+        >
+        <MatchedConditionChips :conditions="conditions" class="bid-row__matched" />
+      </div>
       <div class="bid-row__head">
         <span v-if="bid.isNegotiation || changed" class="bid-row__chips">
           <UiChip v-if="bid.isNegotiation" tone="soft">협상</UiChip>
@@ -76,7 +80,6 @@ const price = computed(() => {
           ><span v-if="bid.demandAgencyName">{{ bid.demandAgencyName }} · </span>공고번호
           {{ bid.bidNoticeNo }}</span
         >
-        <MatchedConditionChips :conditions="conditions" class="bid-row__matched" />
       </p>
     </div>
 
@@ -130,19 +133,29 @@ const price = computed(() => {
   font-variant-numeric: tabular-nums;
 }
 
+/* FR-MATCH-02.6 M1: 제목 위 작은 청록 한 줄. 숫자와 「개 일치」가 한 덩어리, 칩은 작게 이어 붙는다 */
+.bid-row__match {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  margin-bottom: 4px;
+}
+
 .bid-row__score {
-  font-size: var(--fs-meta);
+  font-size: calc(var(--fs-meta) - 1px);
   font-weight: 700;
-  color: var(--accent-strong);
+  color: var(--accent-deep);
   white-space: nowrap;
 }
 
 .bid-row__score-num {
-  display: block;
-  font-size: var(--fs-score);
-  line-height: 1.1;
-  text-align: center;
-  color: var(--ink);
+  font-weight: 700;
+  color: inherit;
+}
+
+.bid-row__match :deep(.matched-chips__chip) {
+  font-size: calc(var(--fs-chip) - 2px);
 }
 
 .bid-row__main {

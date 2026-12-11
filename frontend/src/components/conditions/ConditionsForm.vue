@@ -4,7 +4,10 @@
 // 검사(남은 글자 → 예산 다시 읽기, 오류는 모두 보이고 첫 오류 칸에 포커스) → saveConditions 한 번 → 성공하면 /recommended.
 // FR-MATCH-01.22 박스 모드(inBox): 맞춤 조건 줄의 펼침 박스 안에서 쓴다. 테두리 없이 PC는 두 칸,
 // 버튼은 「취소」·「저장하고 다시 보기」, 성공하면 이동 대신 saved(보낸 6키)를 올린다.
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+// FR-MATCH-02.6 M4(1.5차): 「협상에 의한 계약만 보기」는 토글 칩(01.35 G4)이다. 박스 모드에서는 누르는 즉시
+// 저장된 조건(props.conditions)에 협상 값만 바꿔 저장하고 applied(보낸 6키)를 올려 목록에 반영한다. 다른 칸의 고치던 값은 저장하지 않고 남긴다.
+// 실패하면 칩을 되돌리고 폼 오류 한 줄을 보인다. 기본 모드(회사 맞춤 조건 화면)는 지금처럼 저장 버튼으로 함께 저장한다.
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
 import { VCol, VRow } from 'vuetify/components'
@@ -13,6 +16,7 @@ import { saveConditions } from '@/api/companies'
 import BudgetField from '@/components/conditions/BudgetField.vue'
 import CategoryField from '@/components/conditions/CategoryField.vue'
 import KeywordField from '@/components/conditions/KeywordField.vue'
+import UiToggleChip from '@/components/ui/UiToggleChip.vue'
 import { useAuthStore } from '@/stores/auth'
 import { hasLeftover } from '@/utils/conditionForm'
 
@@ -28,7 +32,7 @@ const props = defineProps({
   inBox: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['retry-categories', 'saved', 'cancel'])
+const emit = defineEmits(['retry-categories', 'saved', 'cancel', 'applied'])
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -61,6 +65,9 @@ const colProps = computed(() => (props.inBox ? { cols: 12, md: 6 } : {}))
 const fieldClass = computed(() => (props.inBox ? 'mb-2' : 'mb-6'))
 
 const saving = ref(false)
+// 박스 모드에서 협상 칩을 눌러 바로 저장하는 중
+const applying = ref(false)
+const busy = computed(() => saving.value || applying.value)
 const formError = ref('')
 let unmounted = false
 
@@ -80,8 +87,38 @@ function failureMessage(error) {
   return TRY_LATER
 }
 
+// 박스 모드 협상 칩: 저장된 조건에 협상 값만 바꿔 바로 저장한다
+async function applyNegotiation(value) {
+  if (!props.inBox || busy.value) return
+  const before = !value
+  const payload = {
+    includeKeywords: [...(props.conditions.includeKeywords ?? [])],
+    excludeKeywords: [...(props.conditions.excludeKeywords ?? [])],
+    budgetMin: props.conditions.budgetMin ?? null,
+    budgetMax: props.conditions.budgetMax ?? null,
+    categories: [...(props.conditions.categories ?? [])],
+    negotiationOnly: value,
+  }
+  applying.value = true
+  try {
+    await saveConditions(payload)
+  } catch (error) {
+    if (unmounted) return
+    applying.value = false
+    negotiationOnly.value = before
+    if (error?.status === 401 && !auth.isLoggedIn) return
+    // 칩을 되돌린 변경이 폼 오류를 지우므로, 그 뒤에 문구를 둔다
+    await nextTick()
+    formError.value = failureMessage(error)
+    return
+  }
+  if (unmounted) return
+  applying.value = false
+  emit('applied', payload)
+}
+
 async function save() {
-  if (saving.value) return
+  if (busy.value) return
   formError.value = ''
 
   // 검사: 오류는 모두 동시에 보이고, 화면 순서(관심 → 제외 → 예산 최소 → 예산 최대)의 첫 오류 칸에 포커스한다
@@ -129,8 +166,8 @@ function focus() {
   includeField.value?.focus()
 }
 
-// saving: 맞춤 조건 줄의 박스가 저장 중에는 ×·Esc를 막으려고 읽는다 (FR-MATCH-01.23)
-defineExpose({ focus, saving })
+// saving: 맞춤 조건 줄의 박스가 저장 중에는 ×·Esc를 막으려고 읽는다 (FR-MATCH-01.23). 협상 칩을 바로 저장하는 중도 같다
+defineExpose({ focus, saving: busy })
 </script>
 
 <template>
@@ -191,12 +228,13 @@ defineExpose({ focus, saving })
           />
         </component>
       </component>
-      <v-checkbox
+      <UiToggleChip
         v-model="negotiationOnly"
         label="협상에 의한 계약만 보기"
-        density="comfortable"
-        hide-details
-        :disabled="saving"
+        input-id="conditions-negotiation"
+        class="mt-2"
+        :disabled="busy"
+        @update:model-value="applyNegotiation"
       />
       <!-- 폼 오류는 버튼 위 한 줄. PC는 버튼이 맨 아래 오른쪽, md 미만은 가로 꽉 참 -->
       <p v-if="formError" role="alert" class="text-body-2 text-error mt-4 mb-0">{{ formError }}</p>
@@ -208,7 +246,7 @@ defineExpose({ focus, saving })
           variant="outlined"
           size="large"
           :style="smAndDown ? 'flex: 1 1 0' : undefined"
-          :disabled="saving"
+          :disabled="busy"
           @mousedown.prevent
           @click="emit('cancel')"
         >
@@ -224,6 +262,7 @@ defineExpose({ focus, saving })
           :block="smAndDown && !inBox"
           :style="inBox && smAndDown ? 'flex: 1 1 0' : undefined"
           :loading="saving"
+          :disabled="applying"
           @mousedown.prevent
           @click="save"
         >

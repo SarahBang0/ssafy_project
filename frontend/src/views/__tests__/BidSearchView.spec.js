@@ -16,6 +16,7 @@ import SearchResultList from '@/components/SearchResultList.vue'
 import SearchTopBar from '@/components/SearchTopBar.vue'
 import realRouter from '@/router'
 import BidSearchView from '@/views/BidSearchView.vue'
+import { toCategoryItems } from '@/utils/categoryItems'
 import { SECTION_COLLECTED_KEY } from '@/utils/sectionShell'
 
 // FR-BID-02.17 `/bids` 화면 조립: 라우트·주소↔화면·뒤로 가기·패널 맞춤.
@@ -645,7 +646,9 @@ describe('BidSearchView (FR-BID-02.21)', () => {
     expect(child(SearchFilterPanel).props('categories')).toStrictEqual(CATEGORY_ITEMS)
   })
 
-  it('[10] 필터 적용 → 쪽 이동 → 뒤로 가기를 해도 분류 API는 여전히 한 번이다', async () => {
+  // BUG-1394로 기대값이 바뀜: 분류 건수가 검색 조건을 따르므로 agency 적용으로 한 번 더 불러 2번이다.
+  // 쪽 이동 · 뒤로 가기는 같은 조건이라 늘지 않는다 (옛 기대값은 1번).
+  it('[10] 필터 적용 → 쪽 이동 → 뒤로 가기를 해도 분류 API는 조건이 바뀐 agency 적용 때 한 번 더 불러 2번이다', async () => {
     vi.mocked(getCategories).mockResolvedValue(CATEGORY_RESPONSE)
     await mountAt('/bids')
     await answer(0, body({ totalCount: 100 }))
@@ -657,7 +660,7 @@ describe('BidSearchView (FR-BID-02.21)', () => {
     await goBack()
 
     expect(searchBids).toHaveBeenCalledTimes(4)
-    expect(getCategories).toHaveBeenCalledTimes(1)
+    expect(getCategories).toHaveBeenCalledTimes(2)
   })
 
   it('[11] 분류 API가 실패(500)하면 패널 선택지는 빈 배열이고 검색 결과는 나온다', async () => {
@@ -683,6 +686,243 @@ describe('BidSearchView (FR-BID-02.21)', () => {
       size: 8,
     })
     expect(wrapper.find('.v-select__selection').text()).toBe('교육서비스')
+  })
+})
+
+// BUG-1394: 분류 칸 중분류 건수가 검색 조건을 따른다. 주소 조건(02.9 toSearchParams)에서 category · page · size · sort를 뺀 값으로
+// 분류 API를 부르고, 그 조건이 바뀔 때만 다시 부른다. 마지막 요청의 응답만 반영하고, 다시 부르기 실패는 이전 선택지를 둔다.
+describe('BidSearchView 분류 건수 다시 부르기 (BUG-1394)', () => {
+  const FIRST_RESPONSE = {
+    groups: [{ largeName: '용역', count: 3, categories: [{ name: '교육서비스', count: 3 }] }],
+    collectedAt: COLLECTED_AT,
+  }
+  const SECOND_RESPONSE = {
+    groups: [{ largeName: '용역', count: 1, categories: [{ name: '교육서비스', count: 1 }] }],
+    collectedAt: COLLECTED_AT,
+  }
+  const FIRST_ITEMS = toCategoryItems(FIRST_RESPONSE.groups)
+  const SECOND_ITEMS = toCategoryItems(SECOND_RESPONSE.groups)
+  const panelCategories = () => child(SearchFilterPanel).props('categories')
+
+  it('[B1] 모든 조건이 든 주소로 들어오면 category · page · size · sort 없는 조건으로 한 번 부른다', async () => {
+    vi.mocked(getCategories).mockResolvedValue(FIRST_RESPONSE)
+
+    await mountAt(
+      '/bids?keyword=청소&agency=서울시&minPrice=1000&maxPrice=5000000&closeFrom=2026-12-01&closeTo=2026-12-31&category=교육서비스&negotiation=true&includeClosed=true&sort=price&page=3',
+    )
+
+    expect(getCategories).toHaveBeenCalledTimes(1)
+    expect(getCategories).toHaveBeenCalledWith({
+      keyword: '청소',
+      agency: '서울시',
+      minPrice: 1000,
+      maxPrice: 5000000,
+      closeFrom: '2026-12-01',
+      closeTo: '2026-12-31',
+      negotiation: true,
+      includeClosed: true,
+    })
+  })
+
+  it('[B2] 조건 없는 /bids는 인자 없이 부른다', async () => {
+    vi.mocked(getCategories).mockResolvedValue(FIRST_RESPONSE)
+
+    await mountAt('/bids')
+
+    expect(getCategories).toHaveBeenCalledTimes(1)
+    expect(getCategories).toHaveBeenCalledWith()
+  })
+
+  it('[B3] 검색어를 바꾸면 새 keyword로 다시 부르고 그 응답이 패널 선택지에 반영된다', async () => {
+    vi.mocked(getCategories)
+      .mockResolvedValueOnce(FIRST_RESPONSE)
+      .mockResolvedValueOnce(SECOND_RESPONSE)
+    await mountAt('/bids')
+    await answer(0)
+    expect(panelCategories()).toStrictEqual(FIRST_ITEMS)
+
+    await raise(SearchTopBar, 'update:keyword', '도로')
+
+    expect(getCategories).toHaveBeenCalledTimes(2)
+    expect(getCategories).toHaveBeenNthCalledWith(2, { keyword: '도로' })
+    expect(panelCategories()).toStrictEqual(SECOND_ITEMS)
+  })
+
+  it('[B4] 분류만 적용하거나 쪽 · 정렬만 바꾸면 다시 부르지 않는다', async () => {
+    vi.mocked(getCategories).mockResolvedValue(FIRST_RESPONSE)
+    await mountAt('/bids?keyword=청소')
+    await answer(0, body({ totalCount: 100 }))
+    expect(getCategories).toHaveBeenCalledTimes(1)
+
+    await raise(SearchFilterPanel, 'apply', applyOf({ category: '교육서비스' }))
+    await answer(1, body({ totalCount: 100 }))
+    await raise(SearchResultBar, 'update:sort', 'price')
+    await answer(2, body({ totalCount: 100 }))
+    await raise(ListPagination, 'update:page', 2)
+
+    expect(searchBids).toHaveBeenCalledTimes(4)
+    expect(getCategories).toHaveBeenCalledTimes(1)
+  })
+
+  it('[B5] 첫 응답이 두 번째 응답보다 늦게 와도 두 번째 응답이 남는다', async () => {
+    const first = deferred()
+    const second = deferred()
+    vi.mocked(getCategories)
+      .mockImplementationOnce(() => first.promise)
+      .mockImplementationOnce(() => second.promise)
+    await mountAt('/bids')
+    await raise(SearchTopBar, 'update:keyword', '도로')
+    expect(getCategories).toHaveBeenCalledTimes(2)
+
+    second.resolve(SECOND_RESPONSE)
+    await settle()
+    first.resolve(FIRST_RESPONSE)
+    await settle()
+
+    expect(panelCategories()).toStrictEqual(SECOND_ITEMS)
+  })
+
+  it('[B6] 다시 부르기가 실패하면 패널 선택지는 이전 값 그대로다', async () => {
+    vi.mocked(getCategories)
+      .mockResolvedValueOnce(FIRST_RESPONSE)
+      .mockRejectedValueOnce(
+        new ApiError({ code: 'INTERNAL_ERROR', message: '서버 오류가 발생했습니다.', status: 500 }),
+      )
+    await mountAt('/bids')
+    await answer(0)
+    expect(panelCategories()).toStrictEqual(FIRST_ITEMS)
+
+    await raise(SearchTopBar, 'update:keyword', '도로')
+
+    expect(getCategories).toHaveBeenCalledTimes(2)
+    expect(panelCategories()).toStrictEqual(FIRST_ITEMS)
+  })
+})
+
+// BUG-1395: 기관 상세 「전체 공고에서 보기」가 넘기는 수요기관 코드 agencyCode. 주소 · 검색 · 분류 건수 요청에 담고, 패널에는 넘기지 않는다.
+// 패널에서 올라온 agency가 지금 주소의 agency와 같을 때만 코드를 두고, 다르면(고침 · 지움 · 초기화) 주소에서도 뺀다.
+describe('BidSearchView 수요기관 코드 (BUG-1395)', () => {
+  const ENTRY = '/bids?agency=충청남도 예산군&agencyCode=4610000&includeClosed=true'
+  const query = () => router.currentRoute.value.query
+  const lastCategoriesArgs = () => vi.mocked(getCategories).mock.calls.at(-1)
+
+  // 들어올 때 요청에 코드가 실렸는지 먼저 확인한다 (기능 전에도 지워지는 경우를 잡아 낸다)
+  async function enter() {
+    await mountAt(ENTRY)
+    expect(calls()[0].agencyCode, '들어올 때 검색 요청에 agencyCode가 있어야 한다').toBe('4610000')
+  }
+
+  it('[C1] 주소로 들어오면 검색과 분류 건수 요청에 agencyCode를 담는다', async () => {
+    await mountAt(ENTRY)
+
+    expect(searchBids).toHaveBeenCalledTimes(1)
+    expect(calls()[0]).toStrictEqual({
+      agency: '충청남도 예산군',
+      agencyCode: '4610000',
+      includeClosed: true,
+      sort: 'latest',
+      page: 1,
+      size: 8,
+    })
+    expect(getCategories).toHaveBeenCalledTimes(1)
+    expect(getCategories).toHaveBeenCalledWith({
+      agency: '충청남도 예산군',
+      agencyCode: '4610000',
+      includeClosed: true,
+    })
+  })
+
+  it('[C2] 패널 filter에는 agency만 있고 agencyCode 키는 없다', async () => {
+    await mountAt(ENTRY)
+
+    const filter = child(SearchFilterPanel).props('filter')
+    expect(filter.agency).toBe('충청남도 예산군')
+    expect(filter).not.toHaveProperty('agencyCode')
+  })
+
+  it('[C3] 패널이 수요기관 이름을 바꿔 적용하면 agencyCode가 주소 · 검색 · 분류 건수에서 빠진다', async () => {
+    await enter()
+
+    await raise(
+      SearchFilterPanel,
+      'apply',
+      applyOf({ agency: '충청남도', includeClosed: true, negotiation: false }),
+    )
+
+    expect(query()).toStrictEqual({ agency: '충청남도', includeClosed: 'true' })
+    expect(calls().at(-1)).toStrictEqual({
+      agency: '충청남도',
+      includeClosed: true,
+      sort: 'latest',
+      page: 1,
+      size: 8,
+    })
+    expect(lastCategoriesArgs()).toStrictEqual([{ agency: '충청남도', includeClosed: true }])
+  })
+
+  it('[C4] 패널이 수요기관 없이 적용하면(지움 · 초기화) agencyCode가 빠진다', async () => {
+    await enter()
+
+    await raise(SearchFilterPanel, 'apply', applyOf({ negotiation: false, includeClosed: false }))
+
+    expect(query()).toStrictEqual({})
+    expect(calls().at(-1)).toStrictEqual({ sort: 'latest', page: 1, size: 8 })
+    expect(lastCategoriesArgs()).toStrictEqual([])
+  })
+
+  it('[C4] 주소에 agencyCode만 있고 agency가 없어도 패널 초기화로 agencyCode가 빠진다', async () => {
+    await mountAt('/bids?agencyCode=4610000')
+    expect(calls()[0].agencyCode).toBe('4610000')
+
+    await raise(SearchFilterPanel, 'apply', applyOf({ negotiation: false, includeClosed: false }))
+
+    expect(query()).toStrictEqual({})
+    expect(calls().at(-1)).toStrictEqual({ sort: 'latest', page: 1, size: 8 })
+  })
+
+  it('[C4] 결과 「필터 초기화」를 누르면 agencyCode가 빠진다', async () => {
+    await enter()
+
+    await raise(SearchResultList, 'reset-filter')
+
+    expect(query()).toStrictEqual({})
+    expect(calls().at(-1)).toStrictEqual({ sort: 'latest', page: 1, size: 8 })
+    expect(lastCategoriesArgs()).toStrictEqual([])
+  })
+
+  it('[C5] 패널이 같은 수요기관 이름으로 다른 칸만 바꿔 적용하면 agencyCode가 남는다', async () => {
+    await enter()
+
+    await raise(
+      SearchFilterPanel,
+      'apply',
+      applyOf({ agency: '충청남도 예산군', negotiation: true, includeClosed: true }),
+    )
+
+    expect(query().agencyCode).toBe('4610000')
+    expect(calls().at(-1)).toStrictEqual({
+      agency: '충청남도 예산군',
+      agencyCode: '4610000',
+      negotiation: true,
+      includeClosed: true,
+      sort: 'latest',
+      page: 1,
+      size: 8,
+    })
+  })
+
+  it.each([
+    ['검색어 변경', () => raise(SearchTopBar, 'update:keyword', '도로')],
+    ['정렬 변경', () => raise(SearchResultBar, 'update:sort', 'price')],
+    ['쪽 이동', () => raise(ListPagination, 'update:page', 3)],
+  ])('[C6] %s은 agencyCode를 남긴다', async (_label, change) => {
+    await enter()
+    await answer(0, body({ totalCount: 100 }))
+
+    await change()
+
+    expect(query().agencyCode).toBe('4610000')
+    expect(calls().at(-1).agencyCode).toBe('4610000')
   })
 })
 

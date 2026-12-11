@@ -13,6 +13,7 @@ defineProps({
 
 <template>
   <label
+    :for="inputId"
     class="ui-toggle-chip"
     :class="{ 'ui-toggle-chip--on': model, 'ui-toggle-chip--disabled': disabled }"
   >

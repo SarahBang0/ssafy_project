@@ -11,7 +11,7 @@ import RecommendedSortBar from '@/components/recommended/RecommendedSortBar.vue'
 import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
 import { getRecommendedBids } from '@/api/recommended'
 import { useRecommendedList } from '@/composables/useRecommendedList'
-import { LIST_PAGE_SIZE } from '@/utils/listPageSize'
+import { RECOMMENDED_BIDS_PAGE_SIZE } from '@/utils/listPageSize'
 import { useChangedBids } from '@/composables/useChangedBids'
 import { useSectionCollectedAt } from '@/composables/useSectionCollectedAt'
 import { useWatchToggle } from '@/composables/useWatchToggle'
@@ -21,7 +21,7 @@ import { watchFailureMessage } from '@/utils/watchMessage'
 
 // 맞춤 목록의 「공고」 탭 (FR-MATCH-01.14). 주소 쿼리(sort·page)가 유일한 출처다.
 // 쿼리가 바뀌거나(뒤로·앞으로 포함) 틀의 reloadToken이 오르면(저장했는데 이미 1쪽) useRecommendedList.load로 다시 부르고, 정렬·쪽 이동은 router.push로 주소만 바꾼다.
-// FR-MATCH-01.26: 결과는 굵은 윗선 + 줄 목록(BidRow), 왼쪽에 「n개 일치」. 받은 totalCount를 틀의 탭 건수로 올린다.
+// FR-MATCH-01.26: 결과는 굵은 윗선 + 줄 목록(BidRow). 1.5차(FR-MATCH-02.6)에서 「n개 일치」는 제목 위 줄로, 탭 건수는 지움, 한 쪽 7줄.
 // 하트는 FR-MATCH-01.16 (검색 결과 목록 SearchResultList와 같은 방식), 빈 목록 안내는 01.15 (RecommendedEmptyNotice).
 const route = useRoute()
 const router = useRouter()
@@ -48,20 +48,13 @@ watch(
     if (route.name !== 'recommended') return // 다른 탭·화면으로 떠나는 중
     now.value = new Date()
     retrying.value = false
-    load({ ...parseRecommendedQuery(query), size: LIST_PAGE_SIZE }) // 한 쪽 8개 (FR-BID-02.25)
+    load({ ...parseRecommendedQuery(query), size: RECOMMENDED_BIDS_PAGE_SIZE }) // 한 쪽 7개 (FR-MATCH-02.6 M2, 02.25의 8개에서 바뀜)
   },
   { immediate: true },
 )
 
 watch(loading, (value) => {
   if (!value) retrying.value = false
-})
-
-// 틀의 탭 「입찰 공고 n」 (01.26). 받은 뒤에만 올리고, 실패하면 그대로 둔다.
-watch([totalCount, loading, error], () => {
-  if (conditionsShared?.counts && !loading.value && !error.value && page.value !== null) {
-    conditionsShared.counts.bid = totalCount.value
-  }
 })
 
 function onRetry() {
@@ -184,7 +177,7 @@ watch(items, () => {
       :conditions="conditionsShared?.conditions"
     />
 
-    <div v-if="showPagination" class="d-flex justify-center mt-6">
+    <div v-if="showPagination" class="d-flex justify-center mt-4">
       <ListPagination
         :page="page"
         :size="size"
@@ -199,9 +192,10 @@ watch(items, () => {
 
 <style scoped>
 .recommended-bids__rows {
-  /* 한 쪽 8줄 + 쪽 넘김이 1920×1080 한 화면에 들어가게 줄 높이 124 → 100 (FR-BID-02.25) */
-  --bid-row-min: 100px;
-  --bid-row-pad-y: 8px;
+  /* 한 쪽 8줄 + 쪽 넘김이 1920×1080 한 화면에 들어가게 줄 높이 124 → 100 (FR-BID-02.25)
+     → 1.5차(FR-MATCH-02.6 M2): 한 쪽 7줄, 「맞춤 공고」 제목부터 7줄과 쪽 넘김까지 헤더 아래 991px에 들게 88 · 위아래 5, 쪽 넘김 위 여백 24 → 16 */
+  --bid-row-min: 88px;
+  --bid-row-pad-y: 5px;
 
   border-top: 2px solid var(--ink);
 }

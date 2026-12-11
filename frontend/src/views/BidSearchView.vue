@@ -12,10 +12,11 @@ import SearchTopBar from '@/components/SearchTopBar.vue'
 import { useBidSearch } from '@/composables/useBidSearch'
 import { useSectionCollectedAt } from '@/composables/useSectionCollectedAt'
 import { useAuthStore } from '@/stores/auth'
-import { parseSearchQuery, toSearchQuery } from '@/utils/searchQuery'
+import { parseSearchQuery, toSearchParams, toSearchQuery } from '@/utils/searchQuery'
 
 // FR-BID-02.17 `/bids` 화면 조립. 주소(route.query)가 유일한 출처다.
 // 자식 이벤트 → 새 조건 → (지금과 다르면) router.push → 주소가 바뀌면 02.8로 읽어 02.16 search.
+// BUG-1394: 분류 건수는 검색 조건(분류·쪽·정렬 제외)이 바뀔 때만 다시 부르고, 마지막 요청의 응답만 반영한다.
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
@@ -55,6 +56,27 @@ const hasFilter = computed(() =>
   PANEL_KEYS.some((key) => condition.value[key] !== undefined && condition.value[key] !== false),
 )
 
+const categories = ref([])
+let categoriesSignature = null
+let categoriesRequestId = 0
+
+// 분류 건수에 반영하지 않는 조건(분류·쪽·크기·정렬)을 뺀 검색 조건이 지난번과 다를 때만 부른다
+function refreshCategories(current) {
+  const params = toSearchParams(current)
+  for (const key of ['category', 'page', 'size', 'sort']) delete params[key]
+  const signature = JSON.stringify(params)
+  if (signature === categoriesSignature) return
+  categoriesSignature = signature
+  const requestId = ++categoriesRequestId
+  const request = Object.keys(params).length > 0 ? getCategories(params) : getCategories()
+  request.then(
+    (data) => {
+      if (requestId === categoriesRequestId) categories.value = toCategoryItems(data?.groups)
+    },
+    () => {}, // 분류를 못 받아도 검색은 쓴다 (처음이면 선택지가 비어 있고, 다시 부르기면 이전 선택지를 둔다)
+  )
+}
+
 // 「다시 시도」를 누른 뒤 응답이 올 때까지 true. 이 동안 오류 안내를 두고 버튼을 막는다.
 const retrying = ref(false)
 
@@ -64,6 +86,7 @@ watch(
     if (route.name !== 'bids') return // 다른 화면으로 떠나는 중
     const current = parseSearchQuery(query)
     syncPanelFilter(current)
+    refreshCategories(current)
     retrying.value = false
     search(current)
   },
@@ -93,8 +116,13 @@ function go(changes) {
 const withoutPanel = Object.fromEntries(PANEL_KEYS.map((key) => [key, undefined]))
 
 // 패널 「적용」·「초기화」(빈 필터)와 결과 「필터 초기화」는 같은 처리: 패널 키를 모두 바꾸고 쪽 1
+// BUG-1395 수요기관 코드는 패널에 없으므로, 패널이 올린 기관명이 지금과 같을 때만 남기고 아니면 뺀다
 function applyFilter(filter = {}) {
-  go({ ...withoutPanel, negotiation: false, includeClosed: false, ...filter, page: 1 })
+  const agencyCode =
+    filter.agency !== undefined && filter.agency === condition.value.agency
+      ? condition.value.agencyCode
+      : undefined
+  go({ ...withoutPanel, negotiation: false, includeClosed: false, ...filter, agencyCode, page: 1 })
 }
 
 function onRetry() {
@@ -111,14 +139,6 @@ const ready = computed(() => status.value === 'ready')
 // 쪽 초과(빈 목록인데 건수가 있음)이면 페이지 줄을 숨긴다. 총 쪽수 1 이하는 02.15가 숨긴다.
 const showPagination = computed(
   () => ready.value && page.value !== null && !(items.value.length === 0 && totalCount.value > 0),
-)
-
-const categories = ref([])
-getCategories().then(
-  (data) => {
-    categories.value = toCategoryItems(data?.groups)
-  },
-  () => {}, // 분류를 못 받아도 검색은 쓴다 (선택지만 비어 있다)
 )
 </script>
 

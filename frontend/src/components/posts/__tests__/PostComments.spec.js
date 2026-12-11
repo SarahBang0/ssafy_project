@@ -125,6 +125,40 @@ describe('FR-BOARD-04.8 댓글 구역 보기', () => {
     expect(second.text()).not.toContain('수정됨')
   })
 
+  // FR-BOARD-04.15 (1.5차 E1): 댓글 · 답글의 회사명은 글쓴이와 같은 회사 화면 링크(CompanyLink), 탈퇴한 회원은 글자만
+  it('[E1] 댓글 · 답글의 회사명은 /companies/{companyId} 링크이고, 탈퇴한 회원은 링크 없이 글자만이다', async () => {
+    get.mockResolvedValue(
+      body([
+        comment({
+          replies: [
+            reply({ author: { companyId: 8, companyName: '떡잎소프트', withdrawn: false } }),
+          ],
+        }),
+        comment({ commentId: 9, author: { companyId: null, companyName: null, withdrawn: true } }),
+        deletedSlot({ commentId: 11, replies: [] }),
+      ]),
+    )
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/:pathMatch(.*)*', component: { template: '<div />' } }],
+    })
+    wrapper = mount(PostComments, { props: { postId: 7 }, global: { plugins: [router] } })
+    await flushPromises()
+
+    const authors = wrapper.findAll('.post-comment-item__author')
+    expect(authors).toHaveLength(3)
+    expect(authors[0].find('a').attributes('href')).toBe('/companies/3')
+    expect(authors[0].text()).toBe('(주)한빛소프트')
+    expect(authors[1].find('a').attributes('href')).toBe('/companies/8')
+    expect(authors[1].text()).toBe('떡잎소프트')
+    expect(authors[2].find('a').exists()).toBe(false)
+    expect(authors[2].text()).toBe('탈퇴한 회원')
+    // 삭제된 자리(author null)는 회사명 자리 없이 한 줄이다
+    const slot = wrapper.findAll('li').at(-1)
+    expect(slot.text()).toBe('삭제된 댓글입니다')
+    expect(slot.find('a').exists()).toBe(false)
+  })
+
   it('[3] 답글은 「ㄴ」·회색 바탕에 「답글」이 없고, 삭제된 자리는 한 줄만이며 그 아래 답글은 그대로다', async () => {
     get.mockResolvedValue(
       body(

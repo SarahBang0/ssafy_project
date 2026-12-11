@@ -188,6 +188,7 @@ const tabs = computed(() => [
               v-else-if="tab === 'recent'"
               :bids="agency.recentBids.items"
               :agency-name="agency.agencyName"
+              :agency-code="agency.agencyCode"
               :now="now"
             />
             <AgencyReviewList

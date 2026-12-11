@@ -12,6 +12,7 @@ import { formatDday } from '@/utils/dateText'
 // 보드를 부르는 중 · 실패면 숫자 대신 화살표다. 보드는 HomeMain이 한 번 불러 넘긴다 (2구역 「찜 진행 중」과 같은 응답).
 // FR-BID-01.24: 넷째 칸은 「새 댓글 n」(안 읽은 COMMENT_NEW 수, 종 배지와 같은 응답)이고 알림함으로 간다. 0도 숫자로 보인다.
 //   수를 모르면(받기 전 · 실패 · 칸 없음) 예전 커뮤니티 바로가기(말풍선 아이콘 · 게시판)로 둔다.
+// FR-BID-01.37 L3: 테두리 없이 연한 청록 그림자(--shadow-card). 윗줄에 청록 아이콘 + 이름, 아래에 숫자(또는 화살표 · 말풍선)를 크게.
 const props = defineProps({
   // 보드 카드 목록. null이면 부르는 중이거나 실패
   board: { type: Array, default: null },
@@ -88,6 +89,10 @@ const cards = computed(() => [
     <ul class="home-tasks__list">
       <li v-for="card in cards" :key="card.key">
         <router-link :to="card.to" class="home-tasks__card" :data-testid="`home-task-${card.key}`">
+          <span class="home-tasks__head">
+            <v-icon :icon="card.icon" size="18" class="home-tasks__icon" aria-hidden="true" />
+            <span class="home-tasks__name">{{ card.title }}</span>
+          </span>
           <span v-if="card.value != null" class="home-tasks__num ui-num">{{ card.value }}</span>
           <v-icon
             v-else-if="card.chatIcon"
@@ -103,8 +108,6 @@ const cards = computed(() => [
             class="home-tasks__go"
             aria-hidden="true"
           />
-          <span class="home-tasks__name">{{ card.title }}</span>
-          <v-icon :icon="card.icon" size="22" class="home-tasks__icon" aria-hidden="true" />
         </router-link>
       </li>
     </ul>
@@ -123,31 +126,27 @@ const cards = computed(() => [
   container-type: inline-size;
 }
 
-/* 시안 F2 「내 할 일 요약 · 안 A」: 흰 카드 · 옅은 테두리. 숫자(크게) 아래 이름, 오른쪽 위 청록 아이콘 */
+/* FR-BID-01.37 L3: 흰 카드 · 테두리 없이 연한 청록 그림자. 윗줄 아이콘 + 이름, 아래 큰 숫자 */
 .home-tasks__card {
   position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  gap: 4px;
+  justify-content: space-between;
+  gap: 12px;
   height: 100%;
   min-height: 118px;
-  padding: 18px 20px;
-  border: 1px solid var(--line);
+  padding: 18px 14px 18px 16px;
   border-radius: var(--radius-md);
   background: var(--white);
   box-shadow: var(--shadow-card);
   color: var(--ink);
   text-decoration: none;
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease;
+  transition: background-color 150ms ease;
 }
 
-/* 마우스 올림 · 초점: 테두리 없이 연한 청록 바탕 (테두리 색을 바탕과 같게 해 굵기는 그대로) */
+/* 마우스 올림 · 초점: 연한 청록 바탕 */
 .home-tasks__card:hover,
 .home-tasks__card:focus-visible {
-  border-color: var(--teal-50);
   background: var(--teal-50);
 }
 
@@ -157,10 +156,17 @@ const cards = computed(() => [
   outline-offset: 2px;
 }
 
+.home-tasks__head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
 .home-tasks__num {
   font-size: var(--fs-band-title);
   font-weight: 700;
-  line-height: 1.3;
+  line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
 
@@ -174,25 +180,25 @@ const cards = computed(() => [
 
 .home-tasks__name {
   color: var(--ink-soft);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
 
 .home-tasks__icon {
-  position: absolute;
-  top: 16px;
-  right: 16px;
+  flex: none;
   color: var(--accent);
 }
 
 /* 4열인데 목록이 좁으면(960~1440px, 칸 폭 93~126px) 숫자가 아이콘과 겹치고 「체크리스트」가 끊긴다 (BUG-1223).
-   목록 폭으로 재서 글자 · 여백을 줄이고 아이콘을 모서리로 붙인다 (아이콘 크기는 size 속성이 인라인이라 그대로). 1920(목록 556px)과 2열인 360은 그대로 둔다 */
+   목록 폭으로 재서 글자 · 여백을 줄인다 (아이콘 크기는 size 속성이 인라인이라 그대로). 1920(목록 556px)과 2열인 360은 그대로 둔다.
+   L3부터 아이콘은 이름 앞에 있어 모서리 자리는 없다 */
 @media (min-width: 600px) {
   @container (max-width: 549.98px) {
+    /* 아이콘(18) + 4 + 「체크리스트」 14px(약 61px)가 칸 폭 101px(1024)에서도 한 줄에 들도록 좌우 여백을 줄인다 (L3) */
     .home-tasks__card {
-      padding: 14px 12px;
+      padding: 14px 8px 14px 10px;
     }
 
     .home-tasks__num {
@@ -202,10 +208,13 @@ const cards = computed(() => [
     .home-tasks__name {
       font-size: 14px;
     }
+  }
 
-    .home-tasks__icon {
-      top: 10px;
-      right: 10px;
+  /* 960~1000px(칸 93px)은 그래도 「체크리스트」가 끊기므로 그 폭에서만 아이콘을 이름 위로 쌓는다 */
+  @container (max-width: 419.98px) {
+    .home-tasks__head {
+      flex-direction: column;
+      align-items: flex-start;
     }
   }
 }
@@ -220,11 +229,6 @@ const cards = computed(() => [
   .home-tasks__card {
     min-height: 92px;
     padding: 14px;
-  }
-
-  .home-tasks__icon {
-    top: 12px;
-    right: 12px;
   }
 }
 </style>
