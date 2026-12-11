@@ -4,6 +4,8 @@
 // 선택지(items)·불러오기 상태는 부모가 넘기고, 다시 시도는 이벤트로 올린다.
 import { computed } from 'vue'
 
+import { splitCategoryTitle } from '@/utils/categoryItems'
+
 const MAX_COUNT = 20
 
 const props = defineProps({
@@ -87,8 +89,33 @@ function remove(name) {
       :loading="busy"
       :disabled="busy || failed || full || disabled"
       :aria-describedby="full ? fullId : undefined"
+      :menu-props="{ contentClass: 'ui-category-menu' }"
       @update:model-value="add"
-    />
+    >
+      <!-- FR-BID-02.29: 건수는 옅은 색으로 따로, 이미 넣은 분류(고를 수 없음)는 고른 항목처럼 ✓ (모양은 tokens.css .ui-category-menu) -->
+      <template #item="{ props: itemProps, item }">
+        <v-list-item
+          v-bind="itemProps"
+          role="option"
+          :class="{ 'ui-category-menu__picked': itemProps.disabled }"
+        >
+          <template #title>
+            <span class="ui-category-menu__name">{{ splitCategoryTitle(item).name }}</span
+            >{{ ' '
+            }}<span class="ui-category-menu__count">{{ splitCategoryTitle(item).count }}</span>
+          </template>
+          <template #append>
+            <v-icon
+              v-if="itemProps.disabled"
+              icon="mdi-check"
+              size="18"
+              class="ui-category-menu__check"
+              aria-hidden="true"
+            />
+          </template>
+        </v-list-item>
+      </template>
+    </v-select>
     <p v-if="full" :id="fullId" class="text-caption text-medium-emphasis mt-1 mb-0">
       관심 분류는 {{ MAX_COUNT }}개까지 넣을 수 있습니다
     </p>
