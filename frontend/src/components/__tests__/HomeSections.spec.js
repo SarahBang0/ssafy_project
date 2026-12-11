@@ -7,6 +7,9 @@
 // FR-BID-01.36 (배포 검수 1.5차 H2 · H3): 마감 임박 제목이 「마감 임박 · D-3」, 오늘 분야 줄이 5 → 4줄, 자동 넘김이 5 → 3.5초로 바뀌어
 // 제목 글자 · size · 줄 범위 · 뼈대 수(3+4) · 타이머 기대값을 고쳤다. 3.5초 직전(3499ms)에는 넘어가지 않는 검사를 더했다.
 // FR-BID-01.42 (2차 추가 지시 X1): 자동 넘김이 3.5 → 3초로 바뀌어 타이머 기대값(3500 → 3000, 직전 3499 → 2999)을 고치고 안내 문구 검사를 더했다.
+// BUG-1349 (요구사항 변경): 오늘 분야 카드가 분류 목록 · 검색 API 대신 홈 응답 today.fields(이름 · 건수 · 그 분야 오늘 최신 items)를 그대로 쓴다.
+// 그래서 분야 카드를 보는 기대(건수 · 줄 · 호출)를 today.fields 기반으로 고쳤고(검사는 줄이지 않고 같은 자리에서 새 근거를 본다),
+// 분류 목록을 따로 받지 않으니 「분류 목록 불러오는 중 뼈대 7개」 검사는 홈 데이터 로딩 중 오늘 3줄 뼈대 검사로 바꿨다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -49,14 +52,22 @@ function homeData({
   closing = bids(1, 6),
   today = bids(101, 6),
   totalCount = 48,
+  fields = [],
   collectedAt,
 } = {}) {
   return {
     collectedAt: collectedAt === undefined ? '2026-12-03T10:00:00+09:00' : collectedAt,
     closingSoon: { totalCount: closing.length, items: closing },
-    today: { totalCount, items: today },
+    today: { totalCount, items: today, fields },
   }
 }
+
+// 07 today.fields 모양: 오늘 건수 많은 중분류 순서, items는 분야마다 오늘 최신순 BidSummary 최대 5개
+const todayFields = () => [
+  { name: 'ICT 서비스', count: 7, items: bids(301, 5) },
+  { name: '시설관리', count: 3, items: bids(401, 3) },
+  { name: '학술연구', count: 2, items: bids(501, 2) },
+]
 
 let router
 let wrapper
@@ -459,62 +470,26 @@ describe('HomeSections 마감 임박 양옆 카드 (FR-BID-01.27)', () => {
 
 // FR-BID-01.33 5번(배포 검수 7, 시안 377:10569): 오늘 구역 분야 카드
 describe('HomeSections 오늘 분야 카드 (FR-BID-01.33)', () => {
-  const CATEGORIES = {
-    groups: [
-      {
-        largeName: '용역',
-        count: 300,
-        categories: [
-          { name: '학술연구', count: 40 },
-          { name: 'ICT 서비스', count: 150 },
-        ],
-      },
-      {
-        largeName: '기타',
-        count: 90,
-        categories: [
-          { name: '시설관리', count: 60 },
-          { name: '청소', count: 0 },
-          { name: '인쇄', count: 30 },
-        ],
-      },
-    ],
-    collectedAt: '2026-12-03T10:00:00+09:00',
-  }
-  const page = (from) => ({ items: bids(from, 4), page: 1, size: 4, totalCount: 9 })
   const tabs = (w) => today(w).findAll('[data-testid="today-field"]')
   const selectedName = (w) =>
     tabs(w)
       .find((t) => t.attributes('aria-selected') === 'true')
       .find('.today-fields__name')
       .text()
+  const home = () => homeData({ totalCount: 12, fields: todayFields() })
 
-  beforeEach(() => {
-    vi.mocked(getCategories).mockResolvedValue(CATEGORIES)
-    vi.mocked(searchBids).mockImplementation(({ category }) =>
-      Promise.resolve(page({ 'ICT 서비스': 301, 시설관리: 401, 학술연구: 501 }[category])),
-    )
-  })
   afterEach(() => vi.useRealTimers())
 
   // FR-BID-01.41 4 (요구사항 변경): 제목 옆 「전체 공고 보기 →」는 분야를 따라가지 않고 늘 /bids이고, 그 분야 검색은 목록 아래 「이 분야 전체 보기 →」가 한다 (전에는 제목 옆 링크가 그 분야 검색이라고 기대했다)
-  it('건수 많은 중분류 3장(이름 · 건수)과 첫 분야 최신 4줄이 보이고, 「이 분야 전체 보기 →」는 그 분야 검색, 제목 옆은 늘 /bids다', async () => {
-    const w = mountHome({ data: homeData() })
+  // BUG-1349 (요구사항 변경): 카드 이름 · 건수와 줄은 분류 목록 · 검색 API가 아니라 today.fields에서 온다 (전에는 getCategories 150건 · searchBids 호출을 기대했다)
+  it('today.fields의 분야 3장(이름 · 건수)과 첫 분야 줄 4개가 보이고, 「이 분야 전체 보기 →」는 그 분야 검색, 제목 옆은 늘 /bids다', async () => {
+    const w = mountHome({ data: home() })
     await flushPromises()
 
-    expect(tabs(w).map((t) => t.text())).toEqual([
-      'ICT 서비스150건',
-      '시설관리60건',
-      '학술연구40건',
-    ])
+    expect(tabs(w).map((t) => t.text())).toEqual(['ICT 서비스7건', '시설관리3건', '학술연구2건'])
     expect(today(w).find('[role="tablist"]').exists()).toBe(true)
     expect(selectedName(w)).toBe('ICT 서비스')
-    expect(searchBids).toHaveBeenCalledWith({
-      category: 'ICT 서비스',
-      sort: 'latest',
-      page: 1,
-      size: 4,
-    })
+    expect(searchBids).not.toHaveBeenCalled()
     expect(titlesIn(today(w))).toEqual(rangeTitles(301, 304))
     expect(today(w).find('[data-testid="today-all"]').attributes('href')).toBe('/bids')
     const more = today(w).find('[data-testid="today-field-all"]')
@@ -524,13 +499,13 @@ describe('HomeSections 오늘 분야 카드 (FR-BID-01.33)', () => {
 
   it('분야 카드를 누르면 그 분야 줄로 바뀌고, 3초 지나면 다음 분야(마지막 다음은 처음)로 넘어간다', async () => {
     vi.useFakeTimers()
-    const w = mountHome({ data: homeData() })
+    const w = mountHome({ data: home() })
     await flushPromises()
 
     await tabs(w)[2].trigger('click')
     await flushPromises()
     expect(selectedName(w)).toBe('학술연구')
-    expect(titlesIn(today(w))).toEqual(rangeTitles(501, 504))
+    expect(titlesIn(today(w))).toEqual(rangeTitles(501, 502))
 
     expect(today(w).text()).toContain('3초마다 자동 전환 · 마우스를 올리면 멈춥니다')
     vi.advanceTimersByTime(2999)
@@ -546,7 +521,7 @@ describe('HomeSections 오늘 분야 카드 (FR-BID-01.33)', () => {
 
   it('마우스가 구역 안에 있으면 넘어가지 않는다', async () => {
     vi.useFakeTimers()
-    const w = mountHome({ data: homeData() })
+    const w = mountHome({ data: home() })
     await flushPromises()
 
     await today(w).find('[data-testid="today-fields"]').trigger('pointerenter')
@@ -555,30 +530,97 @@ describe('HomeSections 오늘 분야 카드 (FR-BID-01.33)', () => {
     expect(selectedName(w)).toBe('ICT 서비스')
   })
 
-  it('분류 목록을 불러오는 중에는 분야 카드 · 줄 뼈대만 있고, 실패하면 오늘 공고 3줄이다', async () => {
-    let fail
-    vi.mocked(getCategories).mockReturnValue(new Promise((_, reject) => (fail = reject)))
-    const w = mountHome({ data: homeData({ today: bids(101, 6) }) })
+  // BUG-1349 (요구사항 변경): 분류 목록을 따로 받지 않아 「분류 목록 불러오는 중 뼈대 7개」 상태가 없다.
+  // 홈 데이터를 불러오는 중에는 오늘 3줄 뼈대만 있고, 데이터가 오면(분야 없음) 오늘 3줄이다.
+  it('홈 데이터를 불러오는 중에는 오늘 3줄 뼈대만 있고(분야 뼈대 없음), 분야가 없는 데이터가 오면 오늘 공고 3줄이다', async () => {
+    const w = mountHome({ status: 'loading' })
     await flushPromises()
 
-    const loading = today(w).find('[data-testid="today-fields-loading"]')
-    expect(loading.attributes('aria-hidden')).toBe('true')
-    expect(loading.findAll('.bid-card-skeleton')).toHaveLength(7)
+    expect(today(w).findAll('.home-sections__row-skeleton')).toHaveLength(3)
+    expect(today(w).find('[data-testid="today-fields-loading"]').exists()).toBe(false)
     expect(titlesIn(today(w))).toEqual([])
 
-    fail(new Error('mock'))
+    await w.setProps({ status: 'ready', data: homeData({ today: bids(101, 6) }) })
     await flushPromises()
     expect(today(w).find('[data-testid="today-fields-loading"]').exists()).toBe(false)
     expect(titlesIn(today(w))).toEqual(rangeTitles(101, 103))
+    expect(getCategories).not.toHaveBeenCalled()
   })
 
-  it('분류 목록이 비면 분야 카드 없이 오늘 공고 3줄이다', async () => {
-    vi.mocked(getCategories).mockResolvedValue({ groups: [], collectedAt: null })
-    const w = mountHome({ data: homeData({ today: bids(101, 6) }) })
+  it('today.fields가 비면 분야 카드 없이 오늘 공고 3줄이다', async () => {
+    const w = mountHome({ data: homeData({ today: bids(101, 6), fields: [] }) })
     await flushPromises()
 
     expect(tabs(w)).toHaveLength(0)
     expect(titlesIn(today(w))).toEqual(rangeTitles(101, 103))
+    expect(searchBids).not.toHaveBeenCalled()
+  })
+})
+
+// BUG-1349: 분야 카드 건수가 「오늘 올라온 공고 · N건」보다 컸다 (분류 목록의 마감 전 전체 건수 · 검색 API 분야 최신 줄을 따로 불러서).
+// 홈 응답 today.fields(07: 오늘 건수 많은 중분류 최대 3개 · items 분야마다 오늘 최신순 최대 5개)를 그대로 쓴다.
+describe('HomeSections 오늘 분야 카드는 today.fields를 쓴다 (BUG-1349)', () => {
+  const tabs = (w) => today(w).findAll('[data-testid="today-field"]')
+  const selectedName = (w) =>
+    tabs(w)
+      .find((t) => t.attributes('aria-selected') === 'true')
+      .find('.today-fields__name')
+      .text()
+
+  it('[재현] 분야 카드 이름 · 건수가 today.fields 그대로이고 각 건수는 오늘 올라온 공고 건수를 넘지 않는다', async () => {
+    const w = mountHome({ data: homeData({ totalCount: 12, fields: todayFields() }) })
+    await flushPromises()
+
+    expect(tabs(w).map((t) => t.text())).toEqual(['ICT 서비스7건', '시설관리3건', '학술연구2건'])
+    const counts = tabs(w).map((t) =>
+      Number(t.find('.today-fields__count').text().replace('건', '')),
+    )
+    counts.forEach((count) => expect(count).toBeLessThanOrEqual(12))
+    expect(today(w).find('h2').text()).toBe('오늘 올라온 공고 · 12건')
+  })
+
+  it('[재현] 첫 분야 줄은 그 분야 items 앞 4개이고(5번째는 없다), 분류 목록 · 검색 API는 부르지 않는다', async () => {
+    const w = mountHome({ data: homeData({ totalCount: 12, fields: todayFields() }) })
+    await flushPromises()
+
+    expect(selectedName(w)).toBe('ICT 서비스')
+    expect(titlesIn(today(w))).toEqual(rangeTitles(301, 304))
+    expect(getCategories).not.toHaveBeenCalled()
+    expect(searchBids).not.toHaveBeenCalled()
+  })
+
+  it('다른 분야 카드를 누르면 그 분야 items 줄로 바뀌고 API는 계속 부르지 않는다', async () => {
+    const w = mountHome({ data: homeData({ totalCount: 12, fields: todayFields() }) })
+    await flushPromises()
+
+    await tabs(w)[1].trigger('click')
+    await flushPromises()
+
+    expect(selectedName(w)).toBe('시설관리')
+    expect(titlesIn(today(w))).toEqual(rangeTitles(401, 403))
+    expect(getCategories).not.toHaveBeenCalled()
+    expect(searchBids).not.toHaveBeenCalled()
+  })
+
+  it('today.fields가 빈 배열이면 분야 카드 없이 오늘 공고 3줄이고 API는 부르지 않는다', async () => {
+    const w = mountHome({ data: homeData({ today: bids(101, 6), totalCount: 6, fields: [] }) })
+    await flushPromises()
+
+    expect(tabs(w)).toHaveLength(0)
+    expect(titlesIn(today(w))).toEqual(rangeTitles(101, 103))
+    expect(getCategories).not.toHaveBeenCalled()
+    expect(searchBids).not.toHaveBeenCalled()
+  })
+
+  it('today.fields가 없는 응답도 분야 카드 없이 오늘 공고 3줄이다', async () => {
+    const data = homeData({ today: bids(101, 6), totalCount: 6 })
+    delete data.today.fields
+    const w = mountHome({ data })
+    await flushPromises()
+
+    expect(tabs(w)).toHaveLength(0)
+    expect(titlesIn(today(w))).toEqual(rangeTitles(101, 103))
+    expect(getCategories).not.toHaveBeenCalled()
     expect(searchBids).not.toHaveBeenCalled()
   })
 })
