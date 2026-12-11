@@ -224,6 +224,8 @@
 - (2026-12-11, FR-BOARD-01.14) 글 상세 댓글의 비로그인 안내 상자(`PostComments.vue`)가 Vuetify 색 클래스 `bg-grey-lighten-4`라 tokens.css 변수 규칙과 다르다. 다음 글 상세 손볼 때 `--bg`로 바꾼다.
 - (2026-12-11, FR-BID-02.29) `.ui-field`가 아닌 outlined 입력 칸(로그인 · 가입 등)은 초점이면 Vuetify 규칙(`v-field--focused` 2px · `.text-primary` #111)이 G2 청록 1px 규칙을 덮어 검정 2px로 보인다. 마우스를 올렸을 때도 `.v-field:hover .v-field__outline`이 우리 투명 규칙보다 세다. 02.29는 `.ui-field`만 고쳤다.
 - (2026-12-11, FR-BID-02.30) 위 02.29 줄의 「초점이면 검정 2px」은 02.30에서 사이트 전체로 고쳤다. 남은 것: outlined 칸 마우스 올림(hover) 때 `.v-field:hover .v-field__outline`이 우리 투명 규칙보다 세서 테두리가 보일 수 있음(측정 안 함).
+- (2026-12-11, FR-BID-02.31) 위 02.30 줄의 마우스 올림 테두리는 02.31에서 없앴다. 남은 것: 금액 · 날짜 범위 칸(`UiRangeField.vue`) 글자만 `--fs-small`이라 다른 입력 칸(`--fs-body`)보다 작다(02.27, 이유 기록 없음. 날짜 두 개 + 달력 아이콘이 한 칸에 들어가게 줄였을 수 있음).
+- (2026-12-11, FR-BID-02.31) 리뷰 쓰기 글 칸이 1,000자를 넘으면 `aria-invalid`만 붙고, 글자 수 줄과 `aria-describedby`로 잇지 않아 읽기 프로그램에 이유(1,000자 초과)가 전달되지 않는다.
 
 ## 방지은
 
