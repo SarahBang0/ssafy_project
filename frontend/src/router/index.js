@@ -19,6 +19,7 @@ import HomeView from '@/views/HomeView.vue'
 import LoginView from '@/views/LoginView.vue'
 import MyPageSummaryView from '@/views/MyPageSummaryView.vue'
 import MyPageView from '@/views/MyPageView.vue'
+import NaverCallbackView from '@/views/NaverCallbackView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
 import PlanBoardView from '@/views/PlanBoardView.vue'
 import PostDetailView from '@/views/posts/PostDetailView.vue'
@@ -37,8 +38,8 @@ export async function waitForAuthRestore() {
   await useAuthStore().restore()
 }
 
-// 구글 로그인 돌아오는 화면도 로그인하지 않은 사람만 쓴다 (FR-USER-10.8)
-const GUEST_ONLY_PATHS = ['/login', '/signup', '/auth/google/callback']
+// 구글 · 네이버 로그인 돌아오는 화면도 로그인하지 않은 사람만 쓴다 (FR-USER-10.8)
+const GUEST_ONLY_PATHS = ['/login', '/signup', '/auth/google/callback', '/auth/naver/callback']
 
 // 비로그인은 보호 화면에서 로그인으로, 로그인한 사람은 로그인·가입에서 로그인 메인 /로 보낸다 (FR-USER-02.8, D-93).
 // redirect가 내부 경로인지는 02.9가 본다.
@@ -70,6 +71,8 @@ const router = createRouter({
     { path: '/forgot-password', name: 'forgot-password', component: ForgotPasswordView },
     // 구글 로그인에서 돌아오는 화면. 로그인 없이 연다 (FR-USER-10.8)
     { path: '/auth/google/callback', name: 'google-callback', component: GoogleCallbackView },
+    // 네이버 로그인에서 돌아오는 화면. 구글과 같이 로그인 없이 연다 (FR-USER-10.18)
+    { path: '/auth/naver/callback', name: 'naver-callback', component: NaverCallbackView },
     // 새 비밀번호 (메일 링크). 로그인한 사람도 연다 (FR-USER-08.8)
     { path: '/reset-password', name: 'reset-password', component: ResetPasswordView },
     // 입찰 관리 요약 틀. 로그인한 사람만 본다. 비로그인은 requireAuth가 /login?redirect=/me로 보낸다 (FR-MYPAGE-01.1)
