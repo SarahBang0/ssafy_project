@@ -9,8 +9,11 @@ import com.ssafy.bidalarm.agency.dto.AgencyReviewRatingRow;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewRequest;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewRow;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewSummary;
+import com.ssafy.bidalarm.agency.dto.ParticipationRow;
 import com.ssafy.bidalarm.agency.dto.ReviewListItem;
 import com.ssafy.bidalarm.agency.dto.ReviewListResponse;
+import com.ssafy.bidalarm.agency.dto.ReviewListRow;
+import com.ssafy.bidalarm.agency.dto.ReviewParticipation;
 import com.ssafy.bidalarm.agency.mapper.AgencyMapper;
 import com.ssafy.bidalarm.agency.mapper.AgencyReviewMapper;
 import com.ssafy.bidalarm.board.dto.PostAuthor;
@@ -26,6 +29,8 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -103,6 +108,7 @@ public class AgencyReviewService {
         content,
         new AgencyReviewItem.Author(member.companyId(), member.companyName(), false),
         true,
+        participationOf(member.companyId(), agencyCode),
         now,
         now);
   }
@@ -147,6 +153,7 @@ public class AgencyReviewService {
         row.content(),
         new AgencyReviewItem.Author(member.companyId(), member.companyName(), false),
         true,
+        participationOf(row.companyId(), row.agencyCode()),
         row.createdAt(),
         row.updatedAt());
   }
@@ -179,8 +186,11 @@ public class AgencyReviewService {
             .findIdByCode(agencyCode)
             .orElseThrow(() -> new BusinessException(ErrorCode.AGENCY_NOT_FOUND));
     long offset = (long) (page - 1) * size;
+    List<AgencyReviewRow> rows = agencyReviewMapper.findPage(agencyId, sort, size, offset);
+    Map<String, ReviewParticipation> participations =
+        participations(rows.stream().map(AgencyReviewRow::companyId).toList());
     List<AgencyReviewItem> items =
-        agencyReviewMapper.findPage(agencyId, sort, size, offset).stream()
+        rows.stream()
             .map(
                 r -> {
                   PostAuthor author =
@@ -196,6 +206,7 @@ public class AgencyReviewService {
                       new AgencyReviewItem.Author(
                           author.companyId(), author.companyName(), author.withdrawn()),
                       mine,
+                      participations.get(participationKey(r.companyId(), r.agencyCode())),
                       r.createdAt(),
                       r.updatedAt());
                 })
@@ -208,8 +219,11 @@ public class AgencyReviewService {
     ListParams p = ListParams.of(request, true);
     String q = searchTerm(request.q());
     long offset = (long) (p.page() - 1) * p.size();
+    List<ReviewListRow> rows = agencyReviewMapper.findAllPage(p.sort(), q, p.size(), offset);
+    Map<String, ReviewParticipation> participations =
+        participations(rows.stream().map(ReviewListRow::companyId).toList());
     List<ReviewListItem> items =
-        agencyReviewMapper.findAllPage(p.sort(), q, p.size(), offset).stream()
+        rows.stream()
             .map(
                 r -> {
                   PostAuthor author =
@@ -227,11 +241,50 @@ public class AgencyReviewService {
                       new AgencyReviewItem.Author(
                           author.companyId(), author.companyName(), author.withdrawn()),
                       mine,
+                      participations.get(participationKey(r.companyId(), r.agencyCode())),
                       r.createdAt(),
                       r.updatedAt());
                 })
             .toList();
     return new ReviewListResponse(items, p.page(), p.size(), agencyReviewMapper.countAll(q));
+  }
+
+  private static String participationKey(Long companyId, String agencyCode) {
+    return companyId + "|" + agencyCode;
+  }
+
+  private ReviewParticipation participationOf(Long companyId, String agencyCode) {
+    return participations(List.of(companyId)).get(participationKey(companyId, agencyCode));
+  }
+
+  /**
+   * FR-REVIEW-04.3 회사·기관 코드마다 배지 공고를 고른다. bid_notice에 있는 이력 중 개찰 시각이 늦은 것(NULL은 맨 뒤), 같으면 공고번호가 작은
+   * 것. otherCount는 그 회사·기관 이력 수 - 1. 고를 공고가 없으면 키가 없다(null).
+   */
+  private Map<String, ReviewParticipation> participations(List<Long> companyIds) {
+    List<Long> ids = companyIds.stream().distinct().toList();
+    if (ids.isEmpty()) {
+      return Map.of();
+    }
+    Comparator<ParticipationRow> order =
+        Comparator.comparing(
+                ParticipationRow::openAt, Comparator.nullsLast(Comparator.reverseOrder()))
+            .thenComparing(ParticipationRow::bidNo);
+    Map<String, List<ParticipationRow>> grouped =
+        agencyReviewMapper.findParticipations(ids).stream()
+            .collect(Collectors.groupingBy(r -> participationKey(r.companyId(), r.agencyCode())));
+    Map<String, ReviewParticipation> result = new HashMap<>();
+    grouped.forEach(
+        (key, rows) ->
+            rows.stream()
+                .filter(r -> r.title() != null)
+                .min(order)
+                .ifPresent(
+                    best ->
+                        result.put(
+                            key,
+                            new ReviewParticipation(best.bidNo(), best.title(), rows.size() - 1))));
+    return result;
   }
 
   /** FR-REVIEW-06.3 검색어. 공백을 뺀 뒤 비면 null, 100자(코드포인트) 넘으면 400. LIKE 특수문자는 '!'로 막는다. */

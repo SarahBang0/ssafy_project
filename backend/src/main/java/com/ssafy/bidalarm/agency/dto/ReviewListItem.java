@@ -13,5 +13,6 @@ public record ReviewListItem(
     String summaryLine,
     AgencyReviewItem.Author author,
     boolean mine,
+    ReviewParticipation participation,
     LocalDateTime createdAt,
     LocalDateTime updatedAt) {}

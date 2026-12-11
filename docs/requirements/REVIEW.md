@@ -59,9 +59,9 @@
 18. 쪽 나누기는 게시판 목록(BOARD-02)과 같다. `page`는 1 이상 정수이고 기본 1이다. `size`는 1~100 정수다. `page=0`·`size=0`·`size=101`·`size=abc`는 400 `INVALID_INPUT`이다. 범위 밖 `page`는 200과 빈 `items`(`totalCount`는 그대로)다. `size` 기본값은 예진 와이어프레임(12/6)을 보고 정한다 (확인 필요). 정하기 전에 구현하면 20이다.
 19. 리뷰 하나의 응답 모양은 쓰기·고치기·기관별 목록이 같다. 키는 늘 있다.
   ```json
-  {"reviewId":5,"ratingChange":4,"ratingPayment":5,"ratingCommunication":3,"content":"대금은 빨리 줬어요\n소통은 보통","author":{"companyId":3,"companyName":"우리정보","withdrawn":false},"mine":true,"createdAt":"2026-12-05T10:00:00+09:00","updatedAt":"2026-12-05T10:00:00+09:00"}
+  {"reviewId":5,"ratingChange":4,"ratingPayment":5,"ratingCommunication":3,"content":"대금은 빨리 줬어요\n소통은 보통","author":{"companyId":3,"companyName":"우리정보","withdrawn":false},"mine":true,"participation":null,"createdAt":"2026-12-05T10:00:00+09:00","updatedAt":"2026-12-05T10:00:00+09:00"}
   ```
-  전체 목록(06.1)의 한 줄은 이 모양에서 `content` 대신 `summaryLine`이고 `agencyCode`·`agencyName`이 더 있다.
+  전체 목록(06.1)의 한 줄은 이 모양에서 `content` 대신 `summaryLine`이고 `agencyCode`·`agencyName`이 더 있다. `participation`은 12/11 FR-REVIEW-04.3에서 더했다.
 20. 고치기는 별점 세 개와 글을 한꺼번에 바꾼다. 값이 같아도 200이고 `updatedAt`이 바뀐다. 기관은 바꿀 수 없다. 시각은 서버가 주입한 시계(KST)로 넣고 초 미만은 자른다 (BOARD 정한 것 11번과 같다).
 21. 확인 순서. 리뷰 번호가 숫자가 아니거나 JSON이 깨지면 이 순서와 상관없이 400이다 (Spring이 먼저 막는다).
     - 쓰기: Access 없음·잘못됨 401 → 탈퇴한 회원 401 → 없는 기관 404 → 이미 씀 409 → 입력 400.

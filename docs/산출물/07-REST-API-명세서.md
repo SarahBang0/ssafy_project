@@ -894,7 +894,7 @@ Access 필요. 구성원(MEMBER)도 쓸 수 있다. 리뷰는 회원당 기관 1
 
 - 요청: `{ "ratingChange": 4, "ratingPayment": 5, "ratingCommunication": 3, "content": "대금은 빨리 줬어요" }`. 별점은 셋 다 필수인 JSON 정수 1~5(`3.0`·`"3"`·`true`는 400). 글은 앞뒤 공백을 빼고 저장하며 뺀 뒤 1~1,000자(코드포인트, 줄바꿈도 셈), 가운데 줄바꿈은 그대로. 요청의 `reviewId`·`memberId`·`author`·`createdAt`은 무시한다.
 - 응답 201 `data` (리뷰 하나, 쓰기·고치기·기관별 목록이 같은 모양, 키는 늘 있음):
-  `{ "reviewId": 5, "ratingChange": 4, "ratingPayment": 5, "ratingCommunication": 3, "content": "…", "author": { "companyId": 3, "companyName": "우리정보", "withdrawn": false }, "mine": true, "createdAt": "2026-12-05T10:00:00+09:00", "updatedAt": "2026-12-05T10:00:00+09:00" }`. 시각은 초 미만 없이 KST, 쓸 때는 둘이 같다.
+  `{ "reviewId": 5, "ratingChange": 4, "ratingPayment": 5, "ratingCommunication": 3, "content": "…", "author": { "companyId": 3, "companyName": "우리정보", "withdrawn": false }, "mine": true, "participation": null, "createdAt": "2026-12-05T10:00:00+09:00", "updatedAt": "2026-12-05T10:00:00+09:00" }`. 시각은 초 미만 없이 KST, 쓸 때는 둘이 같다.
 - 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 없는 기관 404 `AGENCY_NOT_FOUND`, 이미 이 기관에 씀 409 `REVIEW_ALREADY_EXISTS` 「이 기관에는 이미 리뷰를 썼어요」(`error.details.reviewId`에 기존 리뷰 번호, 화면은 고치기로 안내), 별점이 틀림 400 `INVALID_INPUT` 「별점은 1~5로 골라 주세요」, 글이 틀림 400 `INVALID_INPUT` 「리뷰는 1~1,000자로 입력해 주세요」. 별점과 글이 함께 틀리면 별점 문구 하나.
 - 확인 순서: 401 → 탈퇴한 회원 401 → 없는 기관 404 → 이미 씀 409 → 입력 400. 같은 회원의 요청이 동시에 와도 행은 하나이고 나머지는 409(기존 번호 포함)다.
 
@@ -906,6 +906,7 @@ Access 필요. 구성원(MEMBER)도 쓸 수 있다. 리뷰는 회원당 기관 1
 - `page` 1 이상(기본 1), `size` 1~100(기본 20, 와이어프레임 뒤 다시 정함). 범위 밖 `page`는 빈 `items`이고 `totalCount`는 그대로.
 - `author`는 쓴 회원의 지금 회사다. 쓴 회원이 탈퇴했으면 `{ companyId: null, companyName: null, withdrawn: true }`이고 리뷰는 남는다. 회원 이름·이메일·회원 번호는 내리지 않는다.
 - `mine`은 쓴 회원이 볼 때만 `true`다. 비로그인·같은 회사 다른 회원·탈퇴한 회원의 남은 Access는 `false`.
+- `participation`(REVIEW-04.3, D-106): 쓴 회원의 지금 회사가 이 기관 공고에 입찰 참가를 확인했으면 `{ "bidNo": "R26BK01743600", "bidTitle": "…", "otherCount": 2 }`, 아니면 `null`(키는 늘 있음). 같은 회사 다른 회원의 리뷰에도 같은 값이다. 공고는 개찰 시각이 가장 늦은 것(같으면 공고번호 작은 것, 개찰 시각 없는 것은 뒤) 하나이고 `otherCount`는 나머지 수다. 탈퇴한 회원의 리뷰도 그 회원의 회사로 본다. 사업자번호는 내리지 않는다.
 - 오류: `sort`가 두 값이 아니거나(`LATEST`·` latest` 포함) `page`·`size`가 범위 밖·숫자 아님 400 `INVALID_INPUT`, 없는 기관 404 `AGENCY_NOT_FOUND`, Access가 만료·잘못되면 401 `UNAUTHORIZED`. 리뷰가 없는 기관은 200과 빈 `items`.
 
 ### 리뷰 고치기 `PUT /api/reviews/{reviewId}` (REVIEW-02.3, D-88)
@@ -929,7 +930,7 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 
 기관 리뷰 탭. 비로그인 공개 (선택 인증, `GET /api/reviews` 그 주소만 열린다). 응답 `data: { items, page, size, totalCount }`. 모든 기관의 리뷰가 나온다.
 
-- 한 줄: `{ reviewId, agencyCode, agencyName, ratingChange, ratingPayment, ratingCommunication, summaryLine, author, mine, createdAt, updatedAt }`. `content`는 내리지 않는다 (전문은 기관 상세의 기관별 목록에서).
+- 한 줄: `{ reviewId, agencyCode, agencyName, ratingChange, ratingPayment, ratingCommunication, summaryLine, author, mine, participation, createdAt, updatedAt }`. `participation`은 그 줄 기관 기준으로 「기관별 리뷰 목록」과 같다 (REVIEW-04.3). `content`는 내리지 않는다 (전문은 기관 상세의 기관별 목록에서).
 - `summaryLine`: 줄바꿈·탭을 공백 하나로, 이어진 공백을 하나로 줄이고 앞뒤 공백을 뺀 글. 60자(코드포인트, 이모지 1자) 이하면 그대로, 넘으면 앞 60자에서 끝 공백을 빼고 `…`을 붙인다. 전각 공백·NBSP는 바꾸지 않는다.
 - `sort`·`page`·`size`·`author`·`mine`·오류는 「기관별 리뷰 목록」과 같다 (없는 기관 404만 없음). 리뷰가 없으면 200과 빈 `items`.
 - 06.3: `q`는 기관명 검색(앞뒤 공백 전각 포함 제거, 대소문자 무시, 부분 일치, `%`·`_`는 글자 그대로). 비면 거르지 않고 100자(코드포인트) 넘으면 400 `INVALID_INPUT`. `sort=rating_asc`(별점 합 낮은 순)는 이 목록에서만 허용하고 기관별 목록은 계속 400. `totalCount`는 거른 건수.
@@ -943,6 +944,7 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
     "summaryLine": "대금은 빨리 줬어요. 과업 변경은 미리 알려 줬고 회의록도 바로 보내 줬어요. 다만 담당자가 두 번…",
     "author": {"companyId": 3, "companyName": "우리정보", "withdrawn": false},
     "mine": false,
+    "participation": {"bidNo": "R26BK01743600", "bidTitle": "청사 청소 용역", "otherCount": 0},
     "createdAt": "2026-12-05T10:00:00+09:00", "updatedAt": "2026-12-05T10:00:00+09:00"}],
   "page": 1, "size": 20, "totalCount": 1},
  "error": null}

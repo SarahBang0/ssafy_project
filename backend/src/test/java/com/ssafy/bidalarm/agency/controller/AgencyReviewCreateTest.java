@@ -217,6 +217,7 @@ class AgencyReviewCreateTest {
             "content",
             "author",
             "mine",
+            "participation",
             "createdAt",
             "updatedAt");
     assertThat(keys(data.path("author")))

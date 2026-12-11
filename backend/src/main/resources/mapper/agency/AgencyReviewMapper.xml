@@ -16,10 +16,12 @@
   <select id="findPage" resultType="com.ssafy.bidalarm.agency.dto.AgencyReviewRow">
     SELECT r.id, r.rating_change AS ratingChange, r.rating_payment AS ratingPayment,
            r.rating_communication AS ratingCommunication, r.content,
+           a.code AS agencyCode,
            r.member_id AS memberId, m.status AS memberStatus,
            c.id AS companyId, c.name AS companyName,
            r.created_at AS createdAt, r.updated_at AS updatedAt
     FROM agency_review r
+    JOIN agency a ON a.id = r.agency_id
     JOIN member m ON m.id = r.member_id
     JOIN company c ON c.id = m.company_id
     WHERE r.agency_id = #{agencyId}
@@ -93,13 +95,25 @@
     DELETE FROM agency_review WHERE id = #{reviewId} AND member_id = #{memberId}
   </delete>
 
+  <select id="findParticipations" resultType="com.ssafy.bidalarm.agency.dto.ParticipationRow">
+    SELECT p.company_id AS companyId, p.agency_code AS agencyCode, p.bid_no AS bidNo,
+           bn.title AS title, bn.open_at AS openAt
+    FROM company_bid_participation p
+    LEFT JOIN bid_notice bn ON bn.bid_no = p.bid_no
+      AND <include refid="com.ssafy.bidalarm.bid.mapper.BidNoticeMapper.latestOrdOnly"><property name="alias" value="bn"/></include>
+    WHERE p.company_id IN
+    <foreach collection="companyIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+  </select>
+
   <select id="findRow" resultType="com.ssafy.bidalarm.agency.dto.AgencyReviewRow">
     SELECT r.id, r.rating_change AS ratingChange, r.rating_payment AS ratingPayment,
            r.rating_communication AS ratingCommunication, r.content,
+           a.code AS agencyCode,
            r.member_id AS memberId, m.status AS memberStatus,
            c.id AS companyId, c.name AS companyName,
            r.created_at AS createdAt, r.updated_at AS updatedAt
     FROM agency_review r
+    JOIN agency a ON a.id = r.agency_id
     JOIN member m ON m.id = r.member_id
     JOIN company c ON c.id = m.company_id
     WHERE r.id = #{reviewId}
