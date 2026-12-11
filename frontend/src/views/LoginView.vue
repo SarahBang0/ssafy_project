@@ -5,8 +5,10 @@ import { useRoute, useRouter } from 'vue-router'
 import { login } from '@/api/auth'
 import AuthMochi from '@/components/auth/AuthMochi.vue'
 import GoogleLoginButton from '@/components/auth/GoogleLoginButton.vue'
+import NaverLoginButton from '@/components/auth/NaverLoginButton.vue'
 import { useAuthStore } from '@/stores/auth'
 import { validateEmail } from '@/utils/emailRule'
+import { googleClientId } from '@/utils/googleAuth'
 import { internalPath } from '@/utils/redirectPath'
 
 // 로그인 화면 (FR-USER-02.9)
@@ -19,6 +21,8 @@ const CREDENTIALS_FAILED = '이메일 또는 비밀번호가 맞지 않습니다
 const TRY_LATER = '잠시 후 다시 시도해 주십시오'
 
 const route = useRoute()
+// FR-USER-10.17: 구글 버튼이 있으면 네이버 버튼은 그 아래에 붙고, 없으면 네이버 버튼이 「또는」 줄을 그린다
+const googleEnabled = googleClientId() !== null
 const router = useRouter()
 const auth = useAuthStore()
 
@@ -209,6 +213,8 @@ function showFailure(error) {
 
       <!-- FR-USER-10.7: 클라이언트 ID가 없으면 그리지 않는다 -->
       <GoogleLoginButton :redirect="redirect" />
+      <!-- FR-USER-10.17: 네이버 버튼. 구글 버튼이 없을 때만 「또는」 줄을 그린다 -->
+      <NaverLoginButton :redirect="redirect" :divider="!googleEnabled" />
 
       <p class="text-body-2 text-medium-emphasis text-center mt-4 mb-0">
         <!-- 시안 v2 377:6555: 가입은 새 회사를 등록하는 대표만 (직원 초대 줄은 서버가 없어 뺌. Google 로그인은 위 FR-USER-10.7) -->

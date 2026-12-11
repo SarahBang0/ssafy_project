@@ -5,7 +5,9 @@ import { useRoute, useRouter } from 'vue-router'
 import { checkEmail, signup } from '@/api/auth'
 import AuthMochi from '@/components/auth/AuthMochi.vue'
 import GoogleLoginButton from '@/components/auth/GoogleLoginButton.vue'
+import NaverLoginButton from '@/components/auth/NaverLoginButton.vue'
 import { useAuthStore } from '@/stores/auth'
+import { googleClientId } from '@/utils/googleAuth'
 import {
   COMPANY_NAME_MESSAGE,
   EMAIL_MESSAGE,
@@ -58,6 +60,8 @@ const emailCheck = reactive({ status: 'unchecked', email: '' })
 const checking = ref(false)
 const submitting = ref(false)
 const route = useRoute()
+// FR-USER-10.17: 구글 버튼이 있으면 네이버 버튼은 그 아래에 붙고, 없으면 네이버 버튼이 「또는」 줄을 그린다
+const googleEnabled = googleClientId() !== null
 const router = useRouter()
 const auth = useAuthStore()
 const inputs = {
@@ -387,6 +391,8 @@ async function onSubmit() {
 
       <!-- FR-USER-10.7: 구글로 가입. 처음 온 사람은 돌아오는 화면에서 이름 · 회사명을 받는다 -->
       <GoogleLoginButton :redirect="redirect" />
+      <!-- FR-USER-10.17: 네이버 버튼. 구글 버튼이 없을 때만 「또는」 줄을 그린다 -->
+      <NaverLoginButton :redirect="redirect" :divider="!googleEnabled" />
 
       <p class="text-body-2 text-medium-emphasis text-center mt-4 mb-0">
         이미 계정이 있으십니까?

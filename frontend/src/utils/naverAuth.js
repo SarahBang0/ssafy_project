@@ -1,0 +1,41 @@
+import { internalPath } from '@/utils/redirectPath'
+
+// 네이버 로그인 시작 (USER.md FR-USER-10.17). 구글(googleAuth.js)과 같은 방식이고, 네이버 쪽은 nonce · scope가 없다.
+// state는 남이 만든 로그인 요청을 막는다.
+const AUTHORIZE_URL = 'https://nid.naver.com/oauth2.0/authorize'
+export const NAVER_AUTH_STORAGE_KEY = 'naverAuth'
+export const NAVER_CALLBACK_PATH = '/auth/naver/callback'
+
+// 빌드할 때 넣는 클라이언트 ID. 비었거나 공백뿐이면 null (버튼을 그리지 않는다)
+export function naverClientId() {
+  const value = import.meta.env.VITE_NAVER_CLIENT_ID
+  return typeof value === 'string' && value.trim() !== '' ? value.trim() : null
+}
+
+// 32바이트 무작위 값을 base64url로
+function randomToken() {
+  const bytes = new Uint8Array(32)
+  crypto.getRandomValues(bytes)
+  return btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '')
+}
+
+// state · redirect를 sessionStorage에 두고, 이동할 네이버 주소를 돌려준다. 클라이언트 ID가 없으면 null
+export function startNaverLogin({ redirect = null } = {}) {
+  const clientId = naverClientId()
+  if (clientId === null) return null
+  const state = randomToken()
+  sessionStorage.setItem(
+    NAVER_AUTH_STORAGE_KEY,
+    JSON.stringify({ state, redirect: internalPath(redirect) }),
+  )
+  const params = new URLSearchParams({
+    response_type: 'code',
+    client_id: clientId,
+    redirect_uri: `${window.location.origin}${NAVER_CALLBACK_PATH}`,
+    state,
+  })
+  return `${AUTHORIZE_URL}?${params.toString()}`
+}
