@@ -1,5 +1,6 @@
 import { googleLink, googleLogin, googleSignup } from '@/api/auth'
 import GoogleLoginButton from '@/components/auth/GoogleLoginButton.vue'
+import NaverLoginButton from '@/components/auth/NaverLoginButton.vue'
 import { GOOGLE_CALLBACK_PATH, takeGoogleAuth } from '@/utils/googleAuth'
 
 // 구글 돌아오는 화면의 provider 설정값 (FR-USER-10.19). 공용 화면 OAuthCallback이 받는다 (항목 뜻은 그 파일 머리 주석).
@@ -17,8 +18,12 @@ export const GOOGLE_CALLBACK_PROVIDER = Object.freeze({
   signup: (body) => googleSignup(body),
   link: (body) => googleLink(body),
   retryButton: { component: GoogleLoginButton, label: 'Google로 다시 시도' },
-  // 네이버 버튼(10.17)이 생기기 전이라 NAVER 안내에는 버튼이 없다 (10.16)
+  // NAVER 안내의 「네이버로 계속하기」는 10.18의 GOOGLE 안내 버튼과 짝이다 (FR-USER-10.21)
   otherProviders: {
-    NAVER: { title: '네이버로 가입한 계정입니다', body: '네이버로 로그인해 주십시오' },
+    NAVER: {
+      title: '네이버로 가입한 계정입니다',
+      body: '네이버로 로그인해 주십시오',
+      button: { component: NaverLoginButton, label: '네이버로 계속하기' },
+    },
   },
 })
