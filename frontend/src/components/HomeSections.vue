@@ -20,7 +20,8 @@ import { watchFailureMessage } from '@/utils/watchMessage'
 // FR-BID-01.27: 1200 이상 · 4건 이상이면 줄이 화면 끝까지 이어지며 양옆에 앞 · 다음 카드(꾸밈)와 가장자리 그라데이션이 보인다(loop),
 // 오늘 올라온 공고는 두 홈 모두 3줄 + 아래 「전체 공고 보기 →」 한 번 더다.
 // FR-BID-01.33 (배포 검수 3~10 · 27): 마감 임박 소제목 · 오늘 안내 문구 · 아래 「전체 공고 보기」를 없앤다(기준 시각은 히어로 알약).
-// 오늘 구역은 분야 카드(HomeTodayFields: 건수 많은 중분류 3개 · 그 분야 최신 5줄, 분류 목록을 못 받으면 오늘 3줄)이고,
+// 오늘 구역은 분야 카드(HomeTodayFields: 건수 많은 중분류 3개 · 그 분야 최신 4줄, 분야가 없으면 오늘 3줄)이고,
+// BUG-1349: 분야 카드는 분류 목록 · 검색 API 대신 홈 응답 today.fields(오늘 건수 · 오늘 최신 items)를 그대로 쓰고, 분야가 없으면 오늘 3줄이다.
 // 「전체 공고 보기 →」는 제목과 한 줄 · 고른 분야 검색으로 간다. 목록 뒤에만 흰 판(위아래 경계 그라데이션)을 깐다.
 // 하트(toggle-watch)는 FR-WATCH-01.7: 이 컴포넌트가 두 구역 카드의 찜 상태·로그인 안내·실패 문구를 함께 가진다.
 const props = defineProps({
@@ -197,7 +198,12 @@ watch(
         @retry="emit('retry')"
       />
 
-      <HomeTodayFields v-else class="home-sections__board" @change="field = $event">
+      <HomeTodayFields
+        v-else
+        :fields="data?.today?.fields ?? []"
+        class="home-sections__board"
+        @change="field = $event"
+      >
         <template #rows="{ items }">
           <BidRow
             v-for="bid in items"
