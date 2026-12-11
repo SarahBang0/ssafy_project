@@ -79,6 +79,10 @@ ai:
     enabled: ${AI_SUMMARY_ENABLED:true}
     batch-size: 5
     delay-ms: 300000
+    # 상세를 열 때 만들기 대기열 (FR-AI-02.8)
+    on-open:
+      concurrency: 2
+      queue-size: 20
   # 변경 해설 만들기: 5분마다 최대 5건 (FR-AI-06.4)
   changenote:
     enabled: ${AI_CHANGENOTE_ENABLED:true}
