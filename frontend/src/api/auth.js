@@ -53,10 +53,11 @@ export function googleLogin({ code, nonce }) {
   return http.post('/auth/google', { code, nonce })
 }
 
-// 처음 온 사람의 구글 가입 (FR-USER-10.8, 서버 10.3). 본문 { ticket, name, companyName } 그대로, 결과는 가입과 같은 { accessToken, member }.
-// 400 INVALID_INPUT · INVALID_GOOGLE_TICKET · 409 EMAIL_ALREADY_EXISTS · GOOGLE_ACCOUNT_CONFLICT는 ApiError로 던진다.
-export function googleSignup({ ticket, name, companyName }) {
-  return http.post('/auth/google/signup', { ticket, name, companyName })
+// 처음 온 사람의 구글 가입 (FR-USER-10.8, 07.14, 서버 10.3 · 07.6). 본문은 { ticket, name, companyName, memberType, inviteCode } 그대로, 결과는 가입과 같은 { accessToken, member }.
+// 갈래마다 보내는 키가 다르다(기업 대표 ticket·name·companyName / 개인 memberType·선택 companyName / 초대 코드 memberType·inviteCode). 없는 칸은 JSON에서 빠진다.
+// 400 INVALID_INPUT · INVITE_CODE_INVALID · INVALID_GOOGLE_TICKET · 409 EMAIL_ALREADY_EXISTS · GOOGLE_ACCOUNT_CONFLICT는 ApiError로 던진다.
+export function googleSignup({ ticket, name, companyName, memberType, inviteCode }) {
+  return http.post('/auth/google/signup', { ticket, name, companyName, memberType, inviteCode })
 }
 
 // 이미 가입한 회원에 구글 잇기 (FR-USER-10.8, 서버 10.4). 본문 { ticket, password } 그대로, 결과는 로그인과 같은 { accessToken, member }.
@@ -73,10 +74,11 @@ export function naverLogin({ code, state }) {
   return http.post('/auth/naver', { code, state })
 }
 
-// 처음 온 사람의 네이버 가입 (FR-USER-10.18, 서버 10.13). 본문 { ticket, name, companyName } 그대로, 결과는 { accessToken, member }.
-// 400 INVALID_INPUT · INVALID_NAVER_TICKET · 409 EMAIL_ALREADY_EXISTS · NAVER_ACCOUNT_CONFLICT는 ApiError로 던진다.
-export function naverSignup({ ticket, name, companyName }) {
-  return http.post('/auth/naver/signup', { ticket, name, companyName })
+// 처음 온 사람의 네이버 가입 (FR-USER-10.18, 07.15, 서버 10.13 · 07.7). 본문은 { ticket, name, companyName, memberType, inviteCode } 그대로, 결과는 { accessToken, member }.
+// 갈래마다 보내는 키가 다르다(구글 googleSignup과 같음). 없는 칸은 JSON에서 빠진다.
+// 400 INVALID_INPUT · INVITE_CODE_INVALID · INVALID_NAVER_TICKET · 409 EMAIL_ALREADY_EXISTS · NAVER_ACCOUNT_CONFLICT는 ApiError로 던진다.
+export function naverSignup({ ticket, name, companyName, memberType, inviteCode }) {
+  return http.post('/auth/naver/signup', { ticket, name, companyName, memberType, inviteCode })
 }
 
 // 이미 가입한 회원에 네이버 잇기 (FR-USER-10.18, 서버 10.14). 본문 { ticket, password } 그대로, 결과는 로그인과 같은 { accessToken, member }.

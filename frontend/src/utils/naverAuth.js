@@ -31,11 +31,13 @@ export function startNaverLogin({ redirect = null } = {}) {
     NAVER_AUTH_STORAGE_KEY,
     JSON.stringify({ state, redirect: internalPath(redirect) }),
   )
+  // 네이버 로그인 창이 브라우저 Accept-Language를 따라 영어로 뜨는 것을 막는다. 비공식 값, 지은 12/11 실측 (BUG-1444)
   const params = new URLSearchParams({
     response_type: 'code',
     client_id: clientId,
     redirect_uri: `${window.location.origin}${NAVER_CALLBACK_PATH}`,
     state,
+    locale: 'ko_KR',
   })
   return `${AUTHORIZE_URL}?${params.toString()}`
 }

@@ -87,7 +87,7 @@ function onClick() {
   height: var(--ctl-h);
   padding: 0 12px;
   background: var(--google-btn-bg);
-  border: 1px solid var(--google-btn-border);
+  border: none;
   border-radius: var(--radius-sm);
   color: var(--google-btn-text);
   font-size: var(--fs-body);
@@ -95,8 +95,10 @@ function onClick() {
   cursor: pointer;
 }
 
-.google-login__btn:hover:not(:disabled) {
-  background: var(--bg2);
+/* Neutral 테마(FR-USER-10.22): 마우스 올림 · 키보드 초점에 카드 들림 그림자. 초점 테두리는 키보드일 때만(G1) */
+.google-login__btn:hover:not(:disabled),
+.google-login__btn:focus-visible {
+  box-shadow: var(--shadow-card-lift);
 }
 
 .google-login__btn:focus-visible {

@@ -1,18 +1,17 @@
 <script setup>
 // FR-REVIEW-03 리뷰 요약 (기관 상세 오른쪽, 와이어프레임 D5). summary: 07 reviewSummary. 값은 서버가 계산한 것을 쓴다.
 // 서버는 합친 분포를 주지 않으므로 막대는 세 항목 분포의 합이다.
+// FR-REVIEW-01.11 7 · 9번: 세부 점수 3개는 청록 막대(값 / 5)와 숫자, 요약은 흰 바탕 + 그림자(테두리 없음). 「리뷰 쓰기」는 머리줄에만 있다.
 // FR-BID-03.18 3번: 큰 숫자는 화면 계산 대신 서버 averages.overall(REVIEW-03.4)이다. 수가 아니면 「-」.
 //   공고 상세 기관 카드의 「리뷰 평균」과 같은 값이라 같은 기관이 두 화면에서 같은 숫자로 보인다.
 import { computed } from 'vue'
 
-import UiButton from '@/components/ui/UiButton.vue'
 import UiStars from '@/components/ui/UiStars.vue'
 import { RATING_FIELDS } from '@/utils/reviewText'
 
 const props = defineProps({
   summary: { type: Object, required: true },
 })
-defineEmits(['write'])
 
 const overall = computed(() => {
   const value = props.summary.averages?.overall
@@ -32,6 +31,20 @@ const bars = computed(() => {
 })
 
 const score = (value) => (value === null || value === undefined ? '-' : value.toFixed(1))
+
+// 세부 점수 막대 너비: 값 / 5. 값이 없으면 빈 막대
+const items = computed(() =>
+  RATING_FIELDS.map((field) => {
+    const value = props.summary.averages?.[field.summaryKey]
+    const rate = Number.isFinite(value) ? Math.min(1, Math.max(0, value / 5)) : 0
+    return {
+      key: field.key,
+      label: field.label,
+      text: score(value),
+      width: `${Math.round(rate * 10000) / 100}%`,
+    }
+  }),
+)
 </script>
 
 <template>
@@ -59,26 +72,23 @@ const score = (value) => (value === null || value === undefined ? '-' : value.to
     </template>
 
     <dl class="review-summary__items">
-      <div v-for="field in RATING_FIELDS" :key="field.key">
-        <dt>{{ field.label }}</dt>
-        <dd>{{ score(summary.averages?.[field.summaryKey]) }}</dd>
+      <div v-for="item in items" :key="item.key" class="review-summary__item">
+        <dt>{{ item.label }}</dt>
+        <dd class="ui-num">{{ item.text }}</dd>
+        <span class="review-summary__item-track" aria-hidden="true">
+          <span class="review-summary__item-fill" :style="{ width: item.width }" />
+        </span>
       </div>
     </dl>
-
-    <UiButton block class="mt-3" @click="$emit('write')">
-      <v-icon icon="mdi-pencil-outline" size="16" class="mr-1" aria-hidden="true" />리뷰 쓰기
-    </UiButton>
-    <p class="text-caption ui-sub mt-3">
-      이 기관과 일해 본 경험을 남겨 주십시오. 리뷰는 기관마다 1개를 쓸 수 있습니다.
-    </p>
   </aside>
 </template>
 
 <style scoped>
 .review-summary {
   padding: 18px;
-  border: 1px solid var(--border);
   border-radius: var(--radius-md);
+  background: var(--white);
+  box-shadow: var(--shadow-card);
 }
 
 .review-summary__title {
@@ -128,14 +138,33 @@ const score = (value) => (value === null || value === undefined ? '-' : value.to
   font-size: var(--fs-meta);
 }
 
-.review-summary__items div {
-  display: flex;
-  justify-content: space-between;
-  line-height: 2;
+.review-summary__item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+  padding: 4px 0;
+  line-height: 1.8;
 }
 
-.review-summary__items dd {
+.review-summary__item dd {
   margin: 0;
   font-weight: 700;
+}
+
+/* 값 / 5 길이의 청록 막대, 바탕은 옅은 청록 */
+.review-summary__item-track {
+  grid-column: 1 / -1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-xs);
+  background: var(--accent-soft);
+}
+
+.review-summary__item-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-xs);
+  background: var(--accent);
 }
 </style>

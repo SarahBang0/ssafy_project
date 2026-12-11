@@ -86,7 +86,7 @@ describe('FR-BOARD-02.4 게시판 목록 화면', () => {
     const row = wrapper.findAll('li')[0]
     const link = row.find('a')
     expect(link.attributes('href')).toBe('/posts/1')
-    expect(row.find('.v-chip').text()).toBe('질문')
+    expect(row.find('.post-list-view__badge').text()).toBe('질문')
     expect(row.find('.text-truncate').text()).toBe('글 제목 1')
     expect(row.text()).toContain('우리정보')
     expect(row.text()).toContain('2시간 전')
@@ -520,7 +520,7 @@ describe('FR-BOARD-01.13 목록의 분류 이름과 옛 주소', () => {
     get.mockResolvedValue(body({ items, totalCount: 4 }))
     await mountAt('/posts')
 
-    expect(wrapper.findAll('li').map((li) => li.find('.v-chip').text())).toEqual([
+    expect(wrapper.findAll('li').map((li) => li.find('.post-list-view__badge').text())).toEqual([
       '질문',
       '정보 공유',
       '입찰 후기',

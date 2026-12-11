@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { RouterView, createMemoryHistory, createRouter } from 'vue-router'
 
 import { getPost } from '@/api/posts'
+import cardSource from '@/components/posts/PostBidCard.vue?raw'
 import PostDetailView from '@/views/posts/PostDetailView.vue'
 
 // FR-BOARD-03.5 글 보기의 연결된 공고 카드: 글 머리와 본문 사이, bid가 null이거나 키가 없으면 자리가 없다.
@@ -73,6 +74,20 @@ describe('FR-BOARD-03.5 글 보기의 공고 카드', () => {
     expect(head.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(card.compareDocumentPosition(content) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(card.textContent).toContain('2026 스마트 민원 안내 시스템 구축 용역')
+  })
+
+  // FR-BOARD-01.14 C6: 카드 전체가 링크(키보드로도 들어감)이고 「공고 보기」는 없다. 마우스 올림 그림자는 소스의 규칙으로 본다 (테스트 환경은 scoped CSS를 적용하지 않는다)
+  it('[01.14 C6] 카드 전체가 공고 상세 링크이고 「공고 보기」 글자가 없으며, 올리면 더 큰 그림자 토큰을 쓴다', async () => {
+    vi.mocked(getPost).mockResolvedValue(post())
+    await mountAt('/posts/7')
+
+    const card = wrapper.get('[data-testid="post-bid-card"]')
+    expect(card.element.tagName).toBe('A')
+    expect(card.attributes('href')).toBe('/bids/R26BK01736987')
+    expect(card.text()).not.toContain('공고 보기')
+    expect(cardSource).toMatch(
+      /\.post-bid-card:hover\s*\{[^}]*box-shadow:\s*var\(--shadow-card-lift\)/,
+    )
   })
 
   it('카드를 누르면 /bids/<bidNoticeNo>로 간다', async () => {

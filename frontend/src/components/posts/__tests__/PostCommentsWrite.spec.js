@@ -5,6 +5,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 
 import http from '@/api/http'
 import ApiError from '@/api/ApiError'
+import inputSource from '@/components/posts/PostCommentInput.vue?raw'
 import PostComments from '@/components/posts/PostComments.vue'
 import { useAuthStore } from '@/stores/auth'
 
@@ -329,5 +330,23 @@ describe('FR-BOARD-04.10 댓글 쓰기', () => {
 
     expect(wrapper.find('div.post-comments__list').exists()).toBe(false)
     expect(wrapper.find('ul.post-comments__list').element.style.minHeight).toBe('')
+  })
+
+  // FR-BOARD-01.14 C4 (02.8 4번의 흰 카드 · 그림자를 바꿈): 1px --line 테두리 · 모서리 0 · 그림자 없음, 글이 비었거나 공백뿐이면 「등록」이 막힌다
+  it('[01.14 C4] 입력 칸은 1px --line 테두리 · 모서리 0 · 그림자 없음이고, 비었거나 공백뿐이면 「등록」이 흐리다(disabled)', async () => {
+    login()
+    get.mockResolvedValue(pageBody([comment('첫 댓글')], 1))
+    await mountComments()
+
+    expect(submitButton().attributes('disabled')).toBeDefined()
+    await typeText('   ')
+    expect(submitButton().attributes('disabled')).toBeDefined()
+    await typeText('안녕')
+    expect(submitButton().attributes('disabled')).toBeUndefined()
+
+    const rule = inputSource.match(/\.post-comment-input\s*\{([^}]*)\}/)[1]
+    expect(rule).toMatch(/border:\s*1px solid var\(--line\)/)
+    expect(rule).toMatch(/border-radius:\s*0\b/)
+    expect(rule).not.toMatch(/box-shadow/)
   })
 })

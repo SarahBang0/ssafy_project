@@ -71,7 +71,7 @@ describe('FR-REVIEW-06 기관 리뷰 탭', () => {
     await mountAt()
     get.mockResolvedValue({ items: [review(2, '경기도청', 3)], page: 1, size: 20, totalCount: 1 })
     await wrapper.find('input').setValue('경기')
-    await wrapper.find('form').trigger('submit')
+    await wrapper.find('.search-box__btn').trigger('click')
     await flushPromises()
 
     expect(router.currentRoute.value.query.q).toBe('경기')
@@ -177,7 +177,7 @@ describe('FR-REVIEW-06.4 기관 리뷰 탭이 서버 검색 · 낮은순을 쓴�
     get.mockResolvedValue({ items: [review(1, '가기관', 3)], page: 2, size: 20, totalCount: 30 })
     await mountAt('/posts?tab=reviews&sort=rating_low&page=2')
     await wrapper.find('input').setValue('조달청')
-    await wrapper.find('form').trigger('submit')
+    await wrapper.find('.search-box__btn').trigger('click')
     await flushPromises()
 
     expect(router.currentRoute.value.query).toEqual({
@@ -212,7 +212,7 @@ describe('FR-REVIEW-06.4 기관 리뷰 탭이 서버 검색 · 낮은순을 쓴�
     get.mockResolvedValue(body([review(1, '가기관', 3)]))
     await mountAt()
     await wrapper.find('input').setValue(' \u3000 ')
-    await wrapper.find('form').trigger('submit')
+    await wrapper.find('.search-box__btn').trigger('click')
     await flushPromises()
 
     expect(router.currentRoute.value.query.q).toBeUndefined()
@@ -249,5 +249,95 @@ describe('FR-REVIEW-06.4 기관 리뷰 탭이 서버 검색 · 낮은순을 쓴�
     await mountAt('/posts?tab=reviews&q=기관')
 
     expect(wrapper.text()).toContain('기관 리뷰를 불러오지 못했습니다')
+  })
+})
+
+// FR-REVIEW-06.5 (배포 검수 2차 M7 · M9): 공통 SearchBox 검색창 · 줄 펼침으로 세부 점수 3개
+describe('FR-REVIEW-06.5 기관 리뷰 탭 검색창 · 줄 펼침', () => {
+  beforeEach(() => get.mockReset())
+  afterEach(() => wrapper?.unmount())
+
+  // v-show는 style의 display만 바꾼다 (VTU isVisible은 문서에 붙지 않으면 늘 false라 쓰지 않는다)
+  const shown = () => detail().element.style.display !== 'none'
+  const detail = (id = 1) => wrapper.find(`#review-detail-${id}`)
+  const toggle = () => wrapper.find('.review-tab__toggle')
+  const mountRows = async () => {
+    get.mockResolvedValue(
+      body([
+        {
+          ...review(1, '서울특별시교육청', 4),
+          ratingChange: 5,
+          ratingPayment: 4,
+          ratingCommunication: 3,
+        },
+      ]),
+    )
+    await mountAt()
+  }
+
+  it('[1] 검색창은 공통 SearchBox(G2 칸 · 검정 검색 버튼)이고 자리 글자 · 읽기 이름 · 검색 상자 ~ 건수 줄 32px(mb-8)이다', async () => {
+    await mountRows()
+
+    expect(wrapper.findComponent({ name: 'SearchBox' }).props('hero')).toBe(false)
+    const input = wrapper.find('input')
+    expect(input.attributes('placeholder')).toBe('기관명으로 검색')
+    expect(input.attributes('aria-label')).toBe('기관명 검색')
+    expect(wrapper.find('form').exists()).toBe(false)
+    expect(wrapper.find('.review-tab__search').classes()).toContain('mb-8')
+    expect(wrapper.find('.search-box__btn').text()).toBe('검색')
+  })
+
+  it('[3] 줄을 누르면 그 줄 아래에 세부 점수 3개(별 + 숫자)가 보이고, 다시 누르면 접힌다', async () => {
+    await mountRows()
+    expect(shown()).toBe(false)
+
+    await wrapper.find('.review-tab__text').trigger('click')
+    expect(shown()).toBe(true)
+    expect(wrapper.find('li').element.lastElementChild.id).toBe('review-detail-1')
+    const items = detail().findAll('.review-tab__detail-item')
+    expect(items.map((item) => item.find('dt').text())).toEqual([
+      '과업 변경 빈도',
+      '대금 지급',
+      '소통',
+    ])
+    expect(items.map((item) => item.find('strong').text())).toEqual(['5.0', '4.0', '3.0'])
+    expect(detail().text()).not.toContain('한 줄 1') // 전체 내용 자리는 없다
+
+    await wrapper.find('.review-tab__text').trigger('click')
+    expect(shown()).toBe(false)
+  })
+
+  it('[3] 기관명 링크 · 회사명 링크를 눌러도 펼치지 않고 원래대로 이동한다', async () => {
+    await mountRows()
+    // 이동을 막아(캡처 단계) 화면이 남은 채로 펼침 여부를 본다
+    const stop = (event) => event.preventDefault()
+    wrapper.element.addEventListener('click', stop, true)
+    await wrapper.find('.review-tab__agency a').trigger('click')
+    await wrapper.find('.review-tab__meta a').trigger('click')
+    wrapper.element.removeEventListener('click', stop, true)
+    expect(shown()).toBe(false)
+    expect(toggle().attributes('aria-expanded')).toBe('false')
+
+    await wrapper.find('.review-tab__agency a').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/agencies/A1')
+  })
+
+  it('[3] 줄 끝 펼침 단추는 aria-expanded · aria-controls를 가지고, 단추를 누르면 한 번만 펼치고 접는다', async () => {
+    await mountRows()
+
+    expect(toggle().element.tagName).toBe('BUTTON')
+    expect(toggle().attributes('aria-label')).toBe('세부 점수 펼치기')
+    expect(toggle().attributes('aria-expanded')).toBe('false')
+    expect(toggle().attributes('aria-controls')).toBe('review-detail-1')
+
+    await toggle().trigger('click')
+    expect(toggle().attributes('aria-expanded')).toBe('true')
+    expect(toggle().attributes('aria-label')).toBe('세부 점수 접기')
+    expect(shown()).toBe(true)
+
+    await toggle().trigger('click')
+    expect(toggle().attributes('aria-expanded')).toBe('false')
+    expect(shown()).toBe(false)
   })
 })

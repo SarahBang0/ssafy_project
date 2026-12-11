@@ -254,3 +254,31 @@ describe('ConditionsForm 박스 모드 협상 칩 · 칸 모양 (FR-MATCH-02.6)'
     w.unmount()
   })
 })
+
+// FR-MATCH-02.7 R4: 박스 모드(맞춤 조건 바꾸기 상자)의 협상 칩 옆에만 「바로 적용됩니다」 작은 회색 글이 있다
+describe('ConditionsForm 「바로 적용됩니다」 (FR-MATCH-02.7)', () => {
+  beforeEach(() => {
+    router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/', component: { render: () => null } }],
+    })
+  })
+
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  it('[R4] 박스 모드에서는 협상 칩과 같은 줄에 보이고, 저장 버튼으로 저장하는 기본 모드(회사 맞춤 조건)에는 없다', () => {
+    const box = mountForm()
+    const note = box.find('.conditions-form__apply-note')
+    expect(note.text()).toBe('바로 적용됩니다')
+    expect(
+      note.element.previousElementSibling.querySelector('#conditions-negotiation'),
+    ).not.toBeNull()
+    box.unmount()
+
+    const plain = mountForm(SAVED, { inBox: false })
+    expect(plain.text()).not.toContain('바로 적용됩니다')
+    plain.unmount()
+  })
+})

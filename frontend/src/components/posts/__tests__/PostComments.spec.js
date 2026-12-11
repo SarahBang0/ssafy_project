@@ -5,6 +5,7 @@ import { RouterView, createMemoryHistory, createRouter } from 'vue-router'
 
 import http from '@/api/http'
 import ApiError from '@/api/ApiError'
+import itemSource from '@/components/posts/PostCommentItem.vue?raw'
 import PostComments from '@/components/posts/PostComments.vue'
 import PostDetailView from '@/views/posts/PostDetailView.vue'
 
@@ -159,7 +160,7 @@ describe('FR-BOARD-04.8 댓글 구역 보기', () => {
     expect(slot.find('a').exists()).toBe(false)
   })
 
-  it('[3] 답글은 「ㄴ」·회색 바탕에 「답글」이 없고, 삭제된 자리는 한 줄만이며 그 아래 답글은 그대로다', async () => {
+  it('[3] 답글은 「ㄴ」(흰 바탕, FR-BOARD-01.14 C3)에 「답글」이 없고, 삭제된 자리는 한 줄만이며 그 아래 답글은 그대로다', async () => {
     get.mockResolvedValue(
       body(
         [
@@ -177,7 +178,7 @@ describe('FR-BOARD-04.8 댓글 구역 보기', () => {
 
     const [top, child, deleted, orphan] = wrapper.findAll('.post-comment-item')
     expect(wrapper.findAll('.post-comment-item')).toHaveLength(4)
-    // FR-BOARD-02.7: 답글 회색 바탕을 Vuetify 색 글자(bg-grey-lighten-4) 대신 tokens 변수(--bg)를 쓰는 post-comment-item--reply로 그려 그 클래스를 본다
+    // FR-BOARD-02.7: 답글은 post-comment-item--reply 클래스로 그려 그 클래스를 본다 (FR-BOARD-01.14 C3: 회색 바탕은 없앴다)
     expect(top.classes()).not.toContain('post-comment-item--reply')
     expect(child.classes()).toContain('post-comment-item--reply')
     expect(child.text()).toContain('ㄴ')
@@ -309,5 +310,17 @@ describe('FR-BOARD-04.8 댓글 구역 보기', () => {
       expect(view.find('h3').exists()).toBe(false)
       expect(get).not.toHaveBeenCalledWith('/posts/7/comments')
     })
+  })
+
+  // FR-BOARD-01.14 C3: 답글은 흰 바탕이고 앞의 「ㄴ」은 장식이라 읽지 않는다 (테스트 환경은 scoped CSS를 적용하지 않아 소스의 규칙으로 본다)
+  it('[01.14 C3] 답글 앞 「ㄴ」은 화면 읽기에서 숨기고, 답글 줄에는 회색 바탕 규칙이 없다', async () => {
+    get.mockResolvedValue(body([comment({ replies: [reply({ content: '감사합니다' })] })], 2))
+
+    await mountComments()
+
+    const arrow = wrapper.get('.post-comment-item--reply .post-comment-item__arrow')
+    expect(arrow.text()).toBe('ㄴ')
+    expect(arrow.attributes('aria-hidden')).toBe('true')
+    expect(itemSource).not.toMatch(/\.post-comment-item--reply\s*\{[^}]*background/)
   })
 })

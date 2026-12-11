@@ -25,6 +25,11 @@ describe('FR-REVIEW-03 리뷰 요약', () => {
     expect(wrapper.find('.review-summary__items').text()).toContain('4.6')
     const counts = wrapper.findAll('.review-summary__count').map((el) => el.text())
     expect(counts).toEqual(['6', '0', '0', '0', '3']) // 5점 → 1점
+    // FR-REVIEW-01.11 7번: 세부 점수 3개는 값 / 5 길이의 막대와 숫자
+    const fills = wrapper.findAll('.review-summary__item-fill').map((el) => el.attributes('style'))
+    expect(fills).toEqual(['width: 80%;', 'width: 92%;', 'width: 84%;'])
+    const rows = wrapper.findAll('.review-summary__item').map((el) => el.text())
+    expect(rows).toEqual(['과업 변경 빈도4.0', '대금 지급4.6', '소통4.2'])
   })
 
   it('리뷰가 없으면 「-」이고 분포를 그리지 않는다', () => {
@@ -39,13 +44,23 @@ describe('FR-REVIEW-03 리뷰 요약', () => {
 
     expect(wrapper.find('.review-summary__overall').text()).toBe('-')
     expect(wrapper.find('.review-summary__bars').exists()).toBe(false)
+    // 값이 없으면 막대는 비고 숫자 자리는 「-」
+    const fills = wrapper.findAll('.review-summary__item-fill').map((el) => el.attributes('style'))
+    expect(fills).toEqual(['width: 0%;', 'width: 0%;', 'width: 0%;'])
+    expect(wrapper.findAll('.review-summary__item dd').map((el) => el.text())).toEqual([
+      '-',
+      '-',
+      '-',
+    ])
   })
 
-  it('「리뷰 쓰기」를 누르면 write를 올린다', async () => {
+  // FR-REVIEW-01.11 9번(요구사항 변경): 요약 안의 「리뷰 쓰기」 버튼과 설명은 없다 (머리줄에만 있다)
+  it('요약에는 「리뷰 쓰기」 버튼과 설명이 없다', () => {
     const wrapper = mount(ReviewSummaryPanel, { props: { summary: summary() } })
-    await wrapper.find('.v-btn').trigger('click')
 
-    expect(wrapper.emitted('write')).toHaveLength(1)
+    expect(wrapper.find('button').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('리뷰 쓰기')
+    expect(wrapper.text()).not.toContain('이 기관과 일해 본 경험')
   })
 })
 

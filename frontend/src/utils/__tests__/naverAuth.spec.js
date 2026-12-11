@@ -26,11 +26,12 @@ describe('FR-USER-10.17 naverAuth', () => {
     expect(sessionStorage.getItem(NAVER_AUTH_STORAGE_KEY)).toBeNull()
   })
 
-  it('[4] 네이버 주소의 쿼리는 네 개뿐이고 state가 저장 값과 같다', () => {
+  it('[4] 네이버 주소의 쿼리는 다섯 개뿐이고 state가 저장 값과 같다', () => {
     const url = new URL(startNaverLogin({ redirect: '/bids/R26BK01736987' }))
     expect(`${url.origin}${url.pathname}`).toBe('https://nid.naver.com/oauth2.0/authorize')
     expect([...url.searchParams.keys()].sort()).toEqual([
       'client_id',
+      'locale',
       'redirect_uri',
       'response_type',
       'state',
@@ -58,5 +59,11 @@ describe('FR-USER-10.17 naverAuth', () => {
   ])('[6] redirect %j는 %j로 저장한다', (redirect, expected) => {
     startNaverLogin({ redirect })
     expect(stored().redirect).toBe(expected)
+  })
+
+  it('[7] BUG-1444 네이버 주소의 locale은 ko_KR이고 ui_locales는 없다', () => {
+    const url = new URL(startNaverLogin())
+    expect(url.searchParams.get('locale')).toBe('ko_KR')
+    expect(url.searchParams.has('ui_locales')).toBe(false)
   })
 })

@@ -18,6 +18,8 @@ export const NAVER_CALLBACK_PROVIDER = Object.freeze({
   // 네이버는 nonce가 없어 code와 state를 서버에 보낸다
   login: (code, saved) => naverLogin({ code, state: saved.state }),
   signup: (body) => naverSignup(body),
+  // 개인 · 기업 대표 · 초대 코드 세 갈래 (FR-USER-07.15). naverSignup이 memberType · inviteCode를 보낸다
+  memberTypes: true,
   link: (body) => naverLink(body),
   retryButton: { component: NaverLoginButton, label: '네이버로 다시 시도' },
   otherProviders: {

@@ -14,3 +14,14 @@ export function companyMenuNames({ isRestoring, isLoggedIn, memberType }) {
   if (isRestoring || (isLoggedIn && memberType === null)) return PENDING_NAMES
   return isLoggedIn && memberType === 'PERSONAL' ? PERSONAL_NAMES : COMPANY_NAMES
 }
+
+// FR-USER-07.17 개인 회원이 확정됐을 때만 true (받기 전 · 기업 · 비로그인은 false). 사업자번호 숨김과 저장 본문에 쓴다.
+export function isPersonalMenu(auth) {
+  return companyMenuNames(auth) === PERSONAL_NAMES
+}
+
+// FR-USER-07.17 「우리 회사」 머리띠 설명. 개인 회원이면 개인 글자, 그 밖은 넘겨 받은 기업 글자 그대로다.
+const PERSONAL_DESCRIPTION = '내 프로필과 맞춤 조건, 관심 기업을 관리합니다'
+export function companyDescription(auth, companyText) {
+  return isPersonalMenu(auth) ? PERSONAL_DESCRIPTION : companyText
+}

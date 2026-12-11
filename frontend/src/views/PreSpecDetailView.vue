@@ -1,6 +1,7 @@
 <script setup>
 // FR-PRESPEC-01 사전규격 상세 `/pre-specs/:preSpecNo` (와이어프레임 B4). 로그인 없이 본다.
-// 위에서부터: 배지·제목·하트 → 정보 요약 6칸 → 첨부 문서 → 준비할 것(FR-PRESPEC-02) → 본공고 연결 구역.
+// FR-PRESPEC-01.8 (배포 검수 2차 D5 · P9): 위에서부터 본공고 소식(띠 또는 안내 한 줄) → 칩 둘(D-day · 사전규격) → 제목 + 찜 · AI 버튼
+// → 기관 이름 → 정보 상자(공고 상세 BidDetailSummary와 같은 규칙으로 이 화면에서 그린다) → 첨부 줄 목록 → 준비할 것(FR-PRESPEC-02).
 // 서버가 주지 않는 값(분류·협상 여부·원문 주소·수요기관 코드)은 그리지 않는다.
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -15,8 +16,6 @@ import UiAiButton from '@/components/ui/UiAiButton.vue'
 import UiChip from '@/components/ui/UiChip.vue'
 import UiDday from '@/components/ui/UiDday.vue'
 import UiEmpty from '@/components/ui/UiEmpty.vue'
-import UiSectionHead from '@/components/ui/UiSectionHead.vue'
-import UiStatGrid from '@/components/ui/UiStatGrid.vue'
 import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
 import WatchMemoLine from '@/components/watch/WatchMemoLine.vue'
 import { useChatPageTarget } from '@/composables/useChatPageTarget'
@@ -24,7 +23,7 @@ import { useWatchToggle } from '@/composables/useWatchToggle'
 import { useAuthStore } from '@/stores/auth'
 import { useChatStore } from '@/stores/chat'
 import { preSpecChatTarget } from '@/utils/chatTarget'
-import { formatCollectedAt, formatDday, formatExactTime } from '@/utils/dateText'
+import { formatCollectedShort, formatDateTime, formatExactTime } from '@/utils/dateText'
 import { formatPrice } from '@/utils/moneyText'
 import { isWebUrl } from '@/utils/urlText'
 
@@ -118,27 +117,31 @@ const delivery = computed(() => {
   return '정보 없음'
 })
 
-const stats = computed(() => {
+// 정보 상자 (공고 상세 03 A안, 발주기관 칸 없음): 위 줄 배정예산 + 기준 시각, 아래 3칸은 날짜 · 시각(공고 상세와 같은 formatDateTime, D-day 글자는 칩 하나뿐, P9)
+const budget = computed(() => {
+  const text = formatPrice(null, preSpec.value.budgetAmount)
+  return text.startsWith('배정예산 ') ? text.slice('배정예산 '.length) : '정보 없음'
+})
+const collectedText = computed(() => {
+  const short = formatCollectedShort(preSpec.value.collectedAt)
+  return short ? `${short} 수집 · 실시간 아님` : '-'
+})
+const dates = computed(() => {
   const value = preSpec.value
-  const dday = formatDday(value.opinionCloseAt, now.value)
   return [
-    { label: '배정예산', value: formatPrice(null, value.budgetAmount).replace(/^배정예산 /, '') },
-    { label: '공개일', value: formatExactTime(value.registeredAt)?.slice(0, 10) ?? '정보 없음' },
+    { label: '공개일', value: formatDateTime(value.registeredAt, now.value) ?? '정보 없음' },
     {
-      label: '의견 등록 마감',
-      value: value.opinionCloseAt
-        ? [formatExactTime(value.opinionCloseAt), dday].filter(Boolean).join(' · ')
-        : '마감일 미정',
+      label: '의견 마감',
+      value: formatDateTime(value.opinionCloseAt, now.value) ?? '마감일 미정',
     },
-    { label: '발주기관', value: value.orderAgencyName || '정보 없음', small: true },
-    { label: '납품 기한', value: delivery.value, small: true },
-    {
-      label: '기준 시각',
-      value: value.collectedAt ? `${formatCollectedAt(value.collectedAt)} · 실시간 아님` : '-',
-      small: true,
-    },
+    { label: '납품 기한', value: delivery.value },
   ]
 })
+
+// 기관 이름은 수요기관 하나만 (없으면 발주기관). 응답에 기관 코드가 없어 링크는 두지 않는다
+const agencyName = computed(
+  () => preSpec.value.demandAgencyName || preSpec.value.orderAgencyName || null,
+)
 
 // 서버가 파일 이름을 주지 않으면 「사전규격서 1」처럼 순번을 붙인다 (디자이너 검수, FR-BID-03.14)
 const attachments = computed(() =>
@@ -150,7 +153,7 @@ const attachments = computed(() =>
 
 <template>
   <PageBody>
-    <UiBack fallback="/recommended/pre-specs" label="맞춤 공고 · 사전규격" />
+    <UiBack class="pre-spec-back" fallback="/recommended/pre-specs" label="맞춤 공고 · 사전규격" />
 
     <div v-if="phase === 'loading'">
       <div role="status"><span class="d-sr-only">사전규격을 불러오는 중입니다</span></div>
@@ -172,20 +175,22 @@ const attachments = computed(() =>
     />
 
     <template v-else>
+      <router-link
+        v-if="preSpec.bidNoticeNos?.length"
+        :to="`/bids/${preSpec.bidNoticeNos[0]}`"
+        class="pre-spec-news pre-spec-news--linked"
+      >
+        <span>본공고가 올라왔습니다 · 본공고 보러 가기 →</span>
+      </router-link>
+      <p v-else class="pre-spec-news">본공고가 올라오면 알려 드립니다</p>
+
       <div class="d-flex flex-wrap ga-2 mb-2">
-        <UiChip tone="ink">사전규격</UiChip>
-        <UiDday :close-at="preSpec.opinionCloseAt" :now="now" prefix="의견 " />
+        <UiDday :close-at="preSpec.opinionCloseAt" :now="now" />
+        <UiChip tone="mute">사전규격</UiChip>
       </div>
       <div class="pre-spec-head">
         <h1 class="pre-spec-head__title">{{ preSpec.title }}</h1>
-        <UiAiButton class="pre-spec-head__ai" @click="chat.showWith(chatTarget)" />
-      </div>
-      <div class="d-flex flex-wrap align-center justify-space-between ga-2 mt-2 mb-4">
-        <p class="font-weight-bold">{{ preSpec.demandAgencyName }}</p>
-        <div class="d-flex align-center ga-2">
-          <span v-if="watchError" role="alert" class="text-caption ui-danger">{{
-            watchError
-          }}</span>
+        <div class="pre-spec-head__actions">
           <UiHeart
             class="pre-spec-head__heart"
             :watched="watched"
@@ -193,28 +198,56 @@ const attachments = computed(() =>
             :aria-label="watched ? '찜 해제' : '찜하기'"
             @click="toggleWatch"
           />
+          <UiAiButton class="pre-spec-head__ai" @click="chat.showWith(chatTarget)" />
         </div>
       </div>
+      <p v-if="agencyName" class="pre-spec-agency">{{ agencyName }}</p>
+      <p v-if="watchError" role="alert" class="pre-spec-head__error text-caption ui-danger">
+        {{ watchError }}
+      </p>
       <WatchMemoLine
         v-if="watched"
         kind="PRE_SPEC"
         :number="preSpec.preSpecNo"
         :memo="memo"
-        class="mb-4"
+        class="mt-2"
         @saved="memo = $event"
         @unwatched="load(preSpec.preSpecNo)"
       />
 
-      <UiStatGrid :items="stats" :columns="3" />
+      <div class="pre-spec-summary ui-card mt-6">
+        <div class="pre-spec-summary__top">
+          <div>
+            <div class="pre-spec-summary__label">배정예산</div>
+            <div class="pre-spec-summary__budget ui-num">{{ budget }}</div>
+          </div>
+          <div class="pre-spec-summary__collected ui-num">{{ collectedText }}</div>
+        </div>
+        <dl class="pre-spec-summary__dates">
+          <div v-for="item in dates" :key="item.label" class="pre-spec-summary__date">
+            <dt class="pre-spec-summary__label">{{ item.label }}</dt>
+            <dd class="pre-spec-summary__value ui-num">{{ item.value }}</dd>
+          </div>
+        </dl>
+      </div>
 
       <section class="mt-8" aria-label="첨부 문서">
-        <UiSectionHead title="첨부 문서" :count="attachments.length" />
+        <h2 class="pre-spec-files__heading">첨부 문서</h2>
         <ul class="pre-spec-files">
-          <li v-if="attachments.length === 0" class="ui-sub">첨부 문서가 없습니다</li>
-          <li v-for="file in attachments" :key="file.url">
-            <a :href="file.url" target="_blank" rel="noopener noreferrer" class="ui-link">
-              {{ file.name }}
-              <v-icon icon="mdi-download" size="16" aria-label="내려받기" />
+          <li v-if="attachments.length === 0" class="pre-spec-files__empty">
+            첨부 문서가 없습니다
+          </li>
+          <li v-for="file in attachments" :key="file.url" class="pre-spec-files__item">
+            <span class="pre-spec-files__name" :title="file.name">{{ file.name }}</span>
+            <a
+              class="pre-spec-files__download"
+              :href="file.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              :aria-label="`${file.name} 내려받기 (새 탭)`"
+              :title="`${file.name} 내려받기`"
+            >
+              <v-icon icon="mdi-download" size="20" aria-hidden="true" />
             </a>
           </li>
         </ul>
@@ -225,24 +258,6 @@ const attachments = computed(() =>
         :watched="watched"
         @unwatched="load(preSpec.preSpecNo)"
       />
-
-      <section class="mt-8" aria-label="본공고">
-        <UiSectionHead title="본공고" />
-        <div class="pre-spec-linked">
-          <template v-if="preSpec.bidNoticeNos?.length">
-            <p class="font-weight-bold mb-1">본공고가 올라왔습니다</p>
-            <ul class="pre-spec-linked__list">
-              <li v-for="bidNo in preSpec.bidNoticeNos" :key="bidNo">
-                <router-link :to="`/bids/${bidNo}`" class="ui-link">
-                  공고 {{ bidNo }} 보기
-                  <v-icon icon="mdi-chevron-right" size="16" aria-hidden="true" />
-                </router-link>
-              </li>
-            </ul>
-          </template>
-          <p v-else>본공고가 올라오면 「본공고가 올라왔습니다」로 알려 드립니다</p>
-        </div>
-      </section>
     </template>
 
     <WatchLoginDialog v-if="loginMounted" v-model="loginOpen" />
@@ -250,54 +265,221 @@ const attachments = computed(() =>
 </template>
 
 <style scoped>
+/* 「뒤로」 아래 여백은 공고 상세 머리와 같게 (48, 600 미만 32) */
+.ui-back.pre-spec-back {
+  margin-bottom: 48px;
+}
+
+/* 본공고 소식: 없으면 얇은 안내 한 줄, 있으면 청록 띠 */
+.pre-spec-news {
+  margin: 0 0 16px;
+  font-size: var(--fs-chip);
+  color: var(--sub);
+}
+
+.pre-spec-news--linked {
+  display: block;
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: var(--teal-50);
+  color: var(--accent-deep);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.pre-spec-news--linked:hover,
+.pre-spec-news--linked:focus-visible {
+  text-decoration: underline;
+}
+
 .pre-spec-head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
+  flex-direction: column;
   gap: 12px;
 }
 
 .pre-spec-head__title {
-  flex: 1 1 320px;
   min-width: 0;
   font-size: var(--fs-page-title);
   font-weight: 700;
+  line-height: 1.4;
+  color: var(--ink);
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
 
-.pre-spec-files {
+.pre-spec-head__actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px 32px;
-  padding: 14px 8px;
-  border-top: 2px solid var(--ink);
-  border-bottom: 1px solid var(--line);
-  list-style: none;
-  font-size: var(--fs-small);
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
 }
 
-.pre-spec-files li {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.pre-spec-linked {
-  padding: 14px 16px;
-  border-radius: var(--radius-sm);
-  background: var(--bg);
-  font-size: var(--fs-small);
-}
-
-/* 하트 칸: 원문 버튼과 같은 높이의 정사각형 (색 · 모양은 UiHeart) */
+/* 하트 칸: AI 분석 버튼과 같은 높이의 정사각형 (색 · 모양은 UiHeart) */
 .pre-spec-head__heart.v-btn {
   width: var(--ctl-h-sm);
   height: var(--ctl-h-sm);
 }
 
-.pre-spec-linked__list {
-  list-style: none;
+.pre-spec-head__error {
+  margin-top: 4px;
+  text-align: right;
+}
+
+.pre-spec-agency {
+  margin-top: 12px;
+  font-size: var(--fs-small);
+  font-weight: 700;
+  color: var(--ink);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* 정보 상자: 위 줄 배정예산 크게 + 오른쪽 기준 시각, 아래 3칸은 칸 사이 연한 선 */
+.pre-spec-summary {
+  padding: 16px 16px 0;
+}
+
+.pre-spec-summary__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding-bottom: 14px;
+}
+
+.pre-spec-summary__label {
+  font-size: var(--fs-chip);
+  color: var(--mute);
+}
+
+.pre-spec-summary__budget {
+  margin-top: 4px;
+  font-size: var(--fs-page-title);
+  font-weight: 700;
+  line-height: 1.3;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.pre-spec-summary__collected {
+  font-size: var(--fs-meta);
+  font-weight: 500;
+  color: var(--sub);
+}
+
+.pre-spec-summary__dates {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+}
+
+.pre-spec-summary__date {
+  min-width: 0;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.pre-spec-summary__value {
+  margin: 4px 0 0;
+  font-size: var(--fs-body);
+  font-weight: 700;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* 첨부: 구역 제목 18 Bold + 굵은 윗선 줄 목록 (공고 상세 첨부와 같은 규칙) */
+.pre-spec-files__heading {
+  margin-bottom: 14px;
+  font-size: var(--fs-detail-section);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.pre-spec-files {
+  margin: 0;
   padding: 0;
+  list-style: none;
+  border-top: 2px solid var(--ink);
+}
+
+.pre-spec-files__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+
+.pre-spec-files__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pre-spec-files__empty {
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-small);
+  color: var(--sub);
+}
+
+.pre-spec-files__download {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+}
+
+.pre-spec-files__download:hover,
+.pre-spec-files__download:focus-visible {
+  background: var(--teal-50);
+  color: var(--accent-deep);
+}
+
+@media (min-width: 600px) {
+  .pre-spec-head {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+
+  .pre-spec-summary {
+    padding: 20px 24px 0;
+  }
+
+  .pre-spec-summary__dates {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .pre-spec-summary__date {
+    padding: 16px 20px 18px;
+    border-left: 1px solid var(--line);
+  }
+
+  .pre-spec-summary__date:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .pre-spec-files__item {
+    padding: 8px 16px;
+  }
+}
+
+@media (max-width: 599.98px) {
+  .ui-back.pre-spec-back {
+    margin-bottom: 32px;
+  }
 }
 </style>
