@@ -64,3 +64,23 @@ export function googleSignup({ ticket, name, companyName }) {
 export function googleLink({ ticket, password }) {
   return http.post('/auth/google/link', { ticket, password })
 }
+
+// 네이버 로그인 (FR-USER-10.18, 서버 10.12). POST /auth/naver, 본문 { code, state } 그대로.
+// 결과 data.status는 구글과 같다. 400 INVALID_INPUT · NAVER_AUTH_FAILED · NAVER_EMAIL_NOT_PROVIDED · 409 NAVER_ACCOUNT_CONFLICT · 503 NAVER_UNAVAILABLE는 ApiError로 던진다.
+// code는 한 번만 쓸 수 있어 timeout을 두지 않는다.
+export function naverLogin({ code, state }) {
+  return http.post('/auth/naver', { code, state })
+}
+
+// 처음 온 사람의 네이버 가입 (FR-USER-10.18, 서버 10.13). 본문 { ticket, name, companyName } 그대로, 결과는 { accessToken, member }.
+// 400 INVALID_INPUT · INVALID_NAVER_TICKET · 409 EMAIL_ALREADY_EXISTS · NAVER_ACCOUNT_CONFLICT는 ApiError로 던진다.
+export function naverSignup({ ticket, name, companyName }) {
+  return http.post('/auth/naver/signup', { ticket, name, companyName })
+}
+
+// 이미 가입한 회원에 네이버 잇기 (FR-USER-10.18, 서버 10.14). 본문 { ticket, password } 그대로, 결과는 로그인과 같은 { accessToken, member }.
+// 401 INVALID_CREDENTIALS · 400 INVALID_INPUT · INVALID_NAVER_TICKET · 409 NAVER_ACCOUNT_CONFLICT는 ApiError로 던진다.
+// 401은 재발급 대상이 아니다 (authInterceptor AUTH_API_PATHS).
+export function naverLink({ ticket, password }) {
+  return http.post('/auth/naver/link', { ticket, password })
+}

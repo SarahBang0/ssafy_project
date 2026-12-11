@@ -39,3 +39,17 @@ export function startNaverLogin({ redirect = null } = {}) {
   })
   return `${AUTHORIZE_URL}?${params.toString()}`
 }
+
+// 돌아오는 화면이 저장 값을 한 번만 꺼낸다 (읽자마자 지운다, FR-USER-10.18). 없거나 깨졌으면 null
+export function takeNaverAuth() {
+  const raw = sessionStorage.getItem(NAVER_AUTH_STORAGE_KEY)
+  sessionStorage.removeItem(NAVER_AUTH_STORAGE_KEY)
+  if (raw === null) return null
+  try {
+    const value = JSON.parse(raw)
+    if (typeof value?.state !== 'string') return null
+    return { state: value.state, redirect: internalPath(value.redirect) }
+  } catch {
+    return null
+  }
+}
