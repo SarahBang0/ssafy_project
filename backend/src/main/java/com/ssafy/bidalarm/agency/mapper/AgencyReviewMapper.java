@@ -73,6 +73,25 @@ public interface AgencyReviewMapper {
       @Param("companyId") long companyId,
       @Param("now") LocalDateTime now);
 
+  /** FR-REVIEW-04.5 고를 수 있는 공고면 최신 차수의 수요기관 코드. 아니면 비어 있다. */
+  Optional<String> findPickableAgencyCode(
+      @Param("bidNo") String bidNo,
+      @Param("agencyCode") String agencyCode,
+      @Param("now") LocalDateTime now);
+
+  /** FR-REVIEW-04.5 회사의 사업자번호. 없으면 비어 있다. */
+  Optional<String> findBusinessNo(@Param("companyId") long companyId);
+
+  /** FR-REVIEW-04.5 이 회사의 그 공고 참가 이력 수. */
+  long countParticipation(@Param("companyId") long companyId, @Param("bidNo") String bidNo);
+
+  /** FR-REVIEW-04.5 참가 이력 한 줄. (회사, 공고)가 이미 있으면 DuplicateKeyException. */
+  void insertParticipation(
+      @Param("companyId") long companyId,
+      @Param("bidNo") String bidNo,
+      @Param("agencyCode") String agencyCode,
+      @Param("verifiedAt") LocalDateTime verifiedAt);
+
   /** FR-REVIEW-02.3 고친 리뷰 한 건 (응답용). */
   AgencyReviewRow findRow(@Param("reviewId") long reviewId);
 }

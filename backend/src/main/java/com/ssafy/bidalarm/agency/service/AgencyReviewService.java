@@ -10,6 +10,7 @@ import com.ssafy.bidalarm.agency.dto.AgencyReviewRequest;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewRow;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewSummary;
 import com.ssafy.bidalarm.agency.dto.ParticipationCandidate;
+import com.ssafy.bidalarm.agency.dto.ParticipationRequest;
 import com.ssafy.bidalarm.agency.dto.ParticipationRow;
 import com.ssafy.bidalarm.agency.dto.ReviewListItem;
 import com.ssafy.bidalarm.agency.dto.ReviewListResponse;
@@ -19,6 +20,10 @@ import com.ssafy.bidalarm.agency.mapper.AgencyMapper;
 import com.ssafy.bidalarm.agency.mapper.AgencyReviewMapper;
 import com.ssafy.bidalarm.board.dto.PostAuthor;
 import com.ssafy.bidalarm.global.auth.AuthMember;
+import com.ssafy.bidalarm.global.client.G2bApiException;
+import com.ssafy.bidalarm.global.client.G2bAwardClient;
+import com.ssafy.bidalarm.global.client.G2bCallException;
+import com.ssafy.bidalarm.global.client.G2bConfigException;
 import com.ssafy.bidalarm.global.exception.BusinessException;
 import com.ssafy.bidalarm.global.exception.ErrorCode;
 import com.ssafy.bidalarm.member.dto.MemberInfo;
@@ -53,13 +58,16 @@ public class AgencyReviewService {
   private final MemberMapper memberMapper;
   private final AgencyMapper agencyMapper;
   private final AgencyReviewMapper agencyReviewMapper;
+  private final G2bAwardClient g2bAwardClient;
   private final Clock clock;
 
   public AgencyReviewService(
       MemberMapper memberMapper,
       AgencyMapper agencyMapper,
       AgencyReviewMapper agencyReviewMapper,
+      G2bAwardClient g2bAwardClient,
       Clock clock) {
+    this.g2bAwardClient = g2bAwardClient;
     this.memberMapper = memberMapper;
     this.agencyMapper = agencyMapper;
     this.agencyReviewMapper = agencyReviewMapper;
@@ -126,6 +134,51 @@ public class AgencyReviewService {
         .orElseThrow(() -> new BusinessException(ErrorCode.AGENCY_NOT_FOUND));
     LocalDateTime now = LocalDateTime.now(clock.withZone(KST));
     return agencyReviewMapper.findParticipationCandidates(agencyCode, member.companyId(), now);
+  }
+
+  /** FR-REVIEW-04.5 참가 확인. 조달청 호출은 트랜잭션 밖이고, 사업자번호는 로그·예외에 넣지 않는다. */
+  public boolean verifyParticipation(
+      AuthMember viewer, String agencyCode, ParticipationRequest request) {
+    MemberInfo member = memberMapper.findActiveInfoById(viewer.memberId());
+    if (member == null) {
+      throw new BusinessException(ErrorCode.UNAUTHORIZED);
+    }
+    agencyMapper
+        .findIdByCode(agencyCode)
+        .orElseThrow(() -> new BusinessException(ErrorCode.AGENCY_NOT_FOUND));
+    String bidNo = request == null ? null : request.bidNo();
+    if (bidNo == null || bidNo.isBlank() || bidNo.length() > 20) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT);
+    }
+    LocalDateTime now = LocalDateTime.now(clock.withZone(KST)).truncatedTo(ChronoUnit.SECONDS);
+    String bidAgencyCode =
+        agencyReviewMapper
+            .findPickableAgencyCode(bidNo, agencyCode, now)
+            .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_INPUT, "참가를 확인할 수 없는 공고예요"));
+    String businessNo = agencyReviewMapper.findBusinessNo(member.companyId()).orElse(null);
+    if (businessNo == null) {
+      throw new BusinessException(ErrorCode.BUSINESS_NO_REQUIRED);
+    }
+    if (agencyReviewMapper.countParticipation(member.companyId(), bidNo) > 0) {
+      return true;
+    }
+    List<String> bidders;
+    try {
+      bidders = g2bAwardClient.fetchBidderBiznos(bidNo);
+    } catch (G2bCallException | G2bApiException | G2bConfigException e) {
+      throw new BusinessException(ErrorCode.G2B_UNAVAILABLE);
+    }
+    // 저장된 번호(USER-03 정리)와 Client 결과(04.2 정리) 모두 하이픈 없는 10자리다.
+    boolean found = bidders.contains(businessNo);
+    if (!found) {
+      return false;
+    }
+    try {
+      agencyReviewMapper.insertParticipation(member.companyId(), bidNo, bidAgencyCode, now);
+    } catch (DuplicateKeyException e) {
+      // 동시 요청이 먼저 넣었다. 성공으로 본다.
+    }
+    return true;
   }
 
   /** FR-REVIEW-02.3 리뷰 고치기. 단일 UPDATE라 트랜잭션은 걸지 않는다. */
