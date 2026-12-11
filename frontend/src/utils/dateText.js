@@ -215,3 +215,18 @@ export function formatMonthDay(value) {
   const p = kstParts(date)
   return `${p.month}/${p.day}`
 }
+
+const KST_OFFSET_MS = 9 * 3_600_000
+
+/**
+ * 이번 주가 끝나는 시각 (FR-BID-01.41 3번: 이번 주 마감 = KST 일요일 23:59:59까지).
+ * 주는 월~일이다. 일요일이면 그날 끝이다. 시각은 시계(now)로만 정하고 실행 환경 시간대와 무관하다 (KST는 일광절약이 없다).
+ * @param {Date} now 현재 시각
+ * @returns {Date} 일요일 23:59:59.999 KST
+ */
+export function endOfKstWeek(now) {
+  const kst = new Date(now.getTime() + KST_OFFSET_MS)
+  const midnight = Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth(), kst.getUTCDate())
+  const daysToSunday = (7 - kst.getUTCDay()) % 7
+  return new Date(midnight + (daysToSunday + 1) * MS_PER_DAY - 1 - KST_OFFSET_MS)
+}

@@ -1,7 +1,8 @@
-import { mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
+import { getNotifications, markNotificationRead } from '@/api/notifications'
 import HomeTaskCards from '@/components/home/HomeTaskCards.vue'
 import taskCardsSource from '@/components/home/HomeTaskCards.vue?raw'
 
@@ -10,6 +11,13 @@ import taskCardsSource from '@/components/home/HomeTaskCards.vue?raw'
 // 「마감 임박 · 준비 중 · 체크리스트 · 커뮤니티」 숫자 4칸으로 바뀌었다 (지시로 모양 · 문구가 바뀜).
 // 숫자는 HomeMain이 넘기는 보드(07 PlanCard)로 센다. 부르는 중 · 실패(null)면 숫자 대신 화살표인 동작(옛 [5])은 그대로 본다.
 // 맞춤 공고 수는 2구역 「우리 회사 맞춤」 칸으로 옮겼다 (HomeMatched.spec).
+
+vi.mock('@/api/notifications', () => ({
+  getNotifications: vi.fn(),
+  markNotificationRead: vi.fn(() => Promise.resolve(null)),
+  getUnreadCount: vi.fn(),
+  markAllNotificationsRead: vi.fn(),
+}))
 
 const NOW = new Date('2026-12-08T10:00:00+09:00')
 const card = (over = {}) => ({
@@ -46,22 +54,23 @@ const tile = (w, key) => w.find(`[data-testid="home-task-${key}"]`)
 const num = (w, key) => tile(w, key).find('.home-tasks__num')
 
 describe('HomeTaskCards 숫자 4칸 (FR-BID-01.13 · 01.18)', () => {
-  it('제목은 읽기 프로그램용 「무엇을 하시겠습니까?」이고, 4칸이 차례로 보드 · 보드 · 보드 · 게시판으로 간다', () => {
+  // FR-BID-01.41 1 (요구사항 변경): 마감 임박은 찜 진행 중으로, 넷째 칸은 「커뮤니티 → /posts」가 아니라 늘 「새 댓글 → 알림함」으로 바뀌었다
+  it('제목은 읽기 프로그램용 「무엇을 하시겠습니까?」이고, 4칸이 차례로 찜 진행 중 · 보드 · 보드 · 알림함으로 간다', () => {
     const w = mountCards([])
 
     expect(w.find('h2').text()).toBe('무엇을 하시겠습니까?')
-    const keys = ['closing', 'prep', 'checklist', 'community']
+    const keys = ['closing', 'prep', 'checklist', 'comments']
     expect(keys.map((k) => tile(w, k).attributes('href'))).toEqual([
+      '/me/watches?status=ACTIVE',
       '/plans',
       '/plans',
-      '/plans',
-      '/posts',
+      '/me/notifications',
     ])
     expect(keys.map((k) => tile(w, k).find('.home-tasks__name').text())).toEqual([
       '마감 임박',
       '준비 중',
       '체크리스트',
-      '커뮤니티',
+      '새 댓글',
     ])
     // 칸마다 오른쪽 위 아이콘(꾸밈) 하나
     for (const k of keys) {
@@ -104,21 +113,21 @@ describe('HomeTaskCards 숫자 4칸 (FR-BID-01.13 · 01.18)', () => {
     const w = mountCards(null)
 
     expect(w.findAll('.home-tasks__num')).toHaveLength(0)
-    // FR-BID-01.21 (C1): 커뮤니티는 큰 화살표 대신 큰 말풍선 아이콘이라 큰 화살표는 3개 (지시로 바뀜)
-    expect(w.findAll('.home-tasks__go')).toHaveLength(3)
+    // FR-BID-01.41 1: 새 댓글 수도 모르면(null) 넷째 칸도 숫자 자리에 화살표라 큰 화살표는 4개 (전에는 커뮤니티 말풍선이라 3개)
+    expect(w.findAll('.home-tasks__go')).toHaveLength(4)
     expect(w.findAll('[data-testid^="home-task-"]')).toHaveLength(4)
   })
 
-  // FR-BID-01.24: 새 댓글 수를 모를 때(받기 전 · 실패 · 칸 없음)의 모양으로 남는다
-  it('새 댓글 수를 모르면 커뮤니티는 숫자 없는 바로가기다 (숫자 자리 말풍선 아이콘, 오른쪽 위 화살표)', () => {
+  // FR-BID-01.41 1 (L8 · 요구사항 변경): 새 댓글 수를 모를 때(받기 전 · 실패)도 넷째 칸은 「새 댓글」이다. 커뮤니티 바로가기로 바뀌지 않고 숫자 자리만 화살표
+  it('새 댓글 수를 모르면 넷째 칸은 그대로 「새 댓글」이고 숫자 자리에 화살표다 (커뮤니티 바로가기 없음)', () => {
     const w = mountCards([card()])
 
-    expect(num(w, 'community').exists()).toBe(false)
-    expect(tile(w, 'community').find('.home-tasks__go').exists()).toBe(false)
-    expect(tile(w, 'community').find('.home-tasks__chat').classes()).toContain('mdi-chat-outline')
-    expect(tile(w, 'community').find('.home-tasks__icon').classes()).toContain(
-      'mdi-arrow-top-right',
-    )
+    expect(tile(w, 'community').exists()).toBe(false)
+    expect(num(w, 'comments').exists()).toBe(false)
+    expect(tile(w, 'comments').find('.home-tasks__name').text()).toBe('새 댓글')
+    expect(tile(w, 'comments').attributes('href')).toBe('/me/notifications')
+    expect(tile(w, 'comments').find('.home-tasks__go').exists()).toBe(true)
+    expect(tile(w, 'comments').find('.home-tasks__icon').classes()).toContain('mdi-chat-outline')
   })
 })
 
@@ -128,7 +137,7 @@ describe('HomeTaskCards 기본 상태 (FR-BID-01.21)', () => {
     const w = mountCards([card()])
 
     expect(taskCardsSource).not.toMatch(/first-child|nth-child/)
-    const classes = ['closing', 'prep', 'checklist', 'community'].map((k) =>
+    const classes = ['closing', 'prep', 'checklist', 'comments'].map((k) =>
       tile(w, k).classes().join(' '),
     )
     expect(new Set(classes).size).toBe(1)
@@ -206,5 +215,67 @@ describe('HomeTaskCards 좁은 칸 (BUG-1223)', () => {
 
   it('2열인 360px(600px 미만)에는 좁은 칸 규칙을 걸지 않는다', () => {
     expect(style).toMatch(/@media \(min-width:\s*600px\)\s*\{\s*@container/)
+  })
+})
+
+// FR-BID-01.41 1 (L1): 「새 댓글」을 누르면 안 읽은 COMMENT_NEW의 글로 가고 그 알림을 읽음으로 바꾼다.
+// 그런 알림이 없거나 목록을 못 받으면 알림함으로 간다.
+describe('HomeTaskCards 새 댓글 누르기 (FR-BID-01.41)', () => {
+  async function clickComments(notificationsResult) {
+    vi.mocked(getNotifications).mockReset()
+    vi.mocked(markNotificationRead).mockClear()
+    if (notificationsResult instanceof Error) {
+      vi.mocked(getNotifications).mockRejectedValue(notificationsResult)
+    } else {
+      vi.mocked(getNotifications).mockResolvedValue(notificationsResult)
+    }
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/:pathMatch(.*)*', component: { template: '<div />' } }],
+    })
+    await router.push('/')
+    wrapper = mount(HomeTaskCards, {
+      props: { board: [], commentCount: 2, now: NOW },
+      global: { plugins: [router] },
+    })
+    await tile(wrapper, 'comments').trigger('click')
+    await flushPromises()
+    return router.currentRoute.value.fullPath
+  }
+
+  const item = (over) => ({
+    id: 1,
+    type: 'COMMENT_NEW',
+    linkId: '77',
+    title: '글',
+    read: false,
+    createdAt: '2026-12-08T09:00:00+09:00',
+    ...over,
+  })
+
+  it('안 읽은 COMMENT_NEW 중 linkId가 있는 첫 알림의 글로 가고 그 알림을 읽음으로 바꾼다', async () => {
+    const path = await clickComments({
+      items: [
+        item({ id: 1, read: true, linkId: '10' }),
+        item({ id: 2, linkId: null }),
+        item({ id: 3, linkId: '33' }),
+        item({ id: 4, linkId: '44' }),
+      ],
+    })
+
+    expect(getNotifications).toHaveBeenCalledWith({ page: 1, size: 20, group: 'COMMUNITY' })
+    expect(path).toBe('/posts/33')
+    expect(markNotificationRead).toHaveBeenCalledWith(3)
+    // 링크 주소(새 탭 열기)는 알림함이다
+    expect(tile(wrapper, 'comments').attributes('href')).toBe('/me/notifications')
+  })
+
+  it('그런 알림이 없거나 목록을 못 받으면 알림함으로 가고 읽음 처리는 없다', async () => {
+    expect(await clickComments({ items: [item({ read: true })] })).toBe('/me/notifications')
+    expect(markNotificationRead).not.toHaveBeenCalled()
+    wrapper.unmount()
+
+    expect(await clickComments(new Error('mock'))).toBe('/me/notifications')
+    expect(markNotificationRead).not.toHaveBeenCalled()
   })
 })

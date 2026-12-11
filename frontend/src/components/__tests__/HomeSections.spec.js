@@ -496,7 +496,8 @@ describe('HomeSections 오늘 분야 카드 (FR-BID-01.33)', () => {
   })
   afterEach(() => vi.useRealTimers())
 
-  it('건수 많은 중분류 3장(이름 · 건수)과 첫 분야 최신 4줄이 보이고, 「전체 공고 보기 →」는 그 분야 검색이다', async () => {
+  // FR-BID-01.41 4 (요구사항 변경): 제목 옆 「전체 공고 보기 →」는 분야를 따라가지 않고 늘 /bids이고, 그 분야 검색은 목록 아래 「이 분야 전체 보기 →」가 한다 (전에는 제목 옆 링크가 그 분야 검색이라고 기대했다)
+  it('건수 많은 중분류 3장(이름 · 건수)과 첫 분야 최신 4줄이 보이고, 「이 분야 전체 보기 →」는 그 분야 검색, 제목 옆은 늘 /bids다', async () => {
     const w = mountHome({ data: homeData() })
     await flushPromises()
 
@@ -514,9 +515,10 @@ describe('HomeSections 오늘 분야 카드 (FR-BID-01.33)', () => {
       size: 4,
     })
     expect(titlesIn(today(w))).toEqual(rangeTitles(301, 304))
-    expect(today(w).find('[data-testid="today-all"]').attributes('href')).toBe(
-      '/bids?category=ICT+%EC%84%9C%EB%B9%84%EC%8A%A4',
-    )
+    expect(today(w).find('[data-testid="today-all"]').attributes('href')).toBe('/bids')
+    const more = today(w).find('[data-testid="today-field-all"]')
+    expect(more.text()).toBe('이 분야 전체 보기 →')
+    expect(more.attributes('href')).toBe('/bids?category=ICT+%EC%84%9C%EB%B9%84%EC%8A%A4')
   })
 
   it('분야 카드를 누르면 그 분야 줄로 바뀌고, 3.5초 지나면 다음 분야(마지막 다음은 처음)로 넘어간다', async () => {

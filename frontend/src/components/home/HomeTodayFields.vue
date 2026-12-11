@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 
 import { searchBids } from '@/api/bids'
 import { getCategories } from '@/api/categories'
+import UiMoreLink from '@/components/ui/UiMoreLink.vue'
 
 // FR-BID-01.33 5(배포 검수 7, 시안 377:10569): 홈 「오늘 올라온 공고」 구역의 분야 카드.
 // 왼쪽 분야 카드 3장 = 분류 목록(GET /api/bids/categories)에서 마감 전 건수가 많은 중분류 3개(이름 · 건수),
@@ -58,7 +59,7 @@ async function loadFields() {
   reschedule()
 }
 
-// 부모에게 지금 분야와 그 줄을 알린다 (「전체 공고 보기 →」 주소 · 변경됨 배지)
+// 부모에게 지금 분야와 그 줄을 알린다 (변경됨 배지. FR-BID-01.41부터 「전체 공고 보기 →」 주소는 분야를 따르지 않는다)
 watch(
   () => [current.value?.name, currentList.value?.items],
   () =>
@@ -263,6 +264,13 @@ onBeforeUnmount(() => {
             <slot v-else name="rows" :items="currentList.items" />
           </div>
         </Transition>
+        <!-- FR-BID-01.41 4(L4 · P8): 오른쪽 목록 아래 「이 분야 전체 보기 →」. 누르면 공고 검색에 그 중분류를 건다 -->
+        <UiMoreLink
+          :to="{ path: '/bids', query: { category: current.name } }"
+          class="today-fields__all"
+          data-testid="today-field-all"
+          >이 분야 전체 보기</UiMoreLink
+        >
       </div>
     </div>
     <slot v-else name="fallback" />
@@ -381,8 +389,18 @@ onBeforeUnmount(() => {
 }
 
 .today-fields__panel {
+  position: relative;
   min-width: 0;
   border-top: 2px solid var(--ink);
+}
+
+/* 목록 바로 아래. 왼쪽 분야 카드 묶음 높이(= 목록 높이)에 들어가지 않게 안내 글처럼 따로 띄운다 */
+.today-fields__all {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 14px;
+  font-size: var(--fs-small);
 }
 
 .today-fields__tab-skeleton {

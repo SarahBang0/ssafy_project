@@ -57,11 +57,6 @@ const changedBids = useChangedBids(() => [
   ...todayItems.value,
   ...field.value.items,
 ])
-// 「전체 공고 보기 →」: 분야를 골랐으면 그 분야 검색
-const allTo = computed(() =>
-  field.value.category ? { path: '/bids', query: { category: field.value.category } } : '/bids',
-)
-
 const todayTitle = computed(() =>
   view.value === 'ready'
     ? `오늘 올라온 공고 · ${props.data.today.totalCount}건`
@@ -179,7 +174,7 @@ watch(
           <h2 class="home-sections__title">{{ todayTitle }}</h2>
         </div>
         <!-- FR-BID-01.36 H3: 「… →」 링크 효과(G5) -->
-        <UiMoreLink :to="allTo" class="home-sections__all" data-testid="today-all"
+        <UiMoreLink to="/bids" class="home-sections__all" data-testid="today-all"
           >전체 공고 보기</UiMoreLink
         >
       </div>

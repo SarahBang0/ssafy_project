@@ -62,11 +62,11 @@ watch(
 <template>
   <!-- FR-BID-01.20 A4: 왼쪽 세로 진행 표시 (두 홈 · 폭 960 이상) -->
   <HomeScrollProgress />
-  <HomeMain v-if="auth.isLoggedIn" :today-count="data?.today.totalCount ?? null" />
+  <HomeMain v-if="auth.isLoggedIn" />
   <HomeHero v-else :collected-at="data?.collectedAt" :today-count="data?.today.totalCount" />
   <HomeSections :data="data" :status="status" :retrying="retrying" @retry="retry" />
-  <!-- FR-BID-01.14: 홈 아래 서비스 소개 · 가입 띠. FR-BID-01.18: 로그인 메인도 같은 소개를 두고 가입 띠만 뺀다 -->
-  <HomeIntro :cta="!auth.isLoggedIn" />
+  <!-- FR-BID-01.14: 홈 아래 서비스 소개 · 띠. FR-BID-01.41 5: 로그인 메인도 같은 띠를 두고 버튼만 「맞춤 공고 전체 보기」 -->
+  <HomeIntro :logged-in="auth.isLoggedIn" />
 </template>
 
 <style>
