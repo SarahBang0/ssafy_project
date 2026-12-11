@@ -15,6 +15,8 @@ http.interceptors.response.use(
   (response) => {
     const body = response.data
     if (body?.success === true) {
+      // FR-AI-02.9: 200과 202를 가려야 하는 요청만 config.withStatus로 상태 코드를 함께 받는다 (다른 요청은 data 그대로)
+      if (response.config?.withStatus) return { status: response.status, data: body.data }
       return body.data
     }
     // 2xx인데 success가 false이거나 공통 응답 모양이 아닌 경우
