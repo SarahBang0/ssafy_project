@@ -268,6 +268,32 @@ class AgencyReviewParticipationTest {
     assertThat(p.path("otherCount").asInt()).isEqualTo(1);
   }
 
+  // 8 (#1503 리뷰 참고: 공고가 없는 이력뿐이면 고를 배지가 없다)
+  @Test
+  void 이력이_bid_notice에_없는_공고_하나뿐이면_participation은_null이다() throws Exception {
+    insertParticipation(10, "20261201-999", "A1");
+    insertReview(101, agencyA1, 1);
+
+    JsonNode p = participationOf(101);
+
+    assertThat(p.isNull()).isTrue();
+  }
+
+  // 1 (#1503 리뷰 참고: 회사를 지우면 이력도 함께 지운다)
+  @Test
+  void 회사를_지우면_그_회사의_참가_이력도_지워진다() {
+    jdbc.update("INSERT INTO company (id, name) VALUES (30, '지울회사')");
+    insertParticipation(30, "20261201-001", "A1");
+
+    jdbc.update("DELETE FROM company WHERE id = 30");
+
+    assertThat(
+            jdbc.queryForObject(
+                "SELECT COUNT(*) FROM company_bid_participation WHERE company_id = 30",
+                Integer.class))
+        .isZero();
+  }
+
   // 9
   @Test
   void 공고_최신_차수의_기관_코드가_달라져도_저장한_기관_코드의_리뷰에서_확인된다() throws Exception {

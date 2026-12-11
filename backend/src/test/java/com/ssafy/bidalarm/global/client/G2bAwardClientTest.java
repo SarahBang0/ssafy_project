@@ -2,6 +2,7 @@ package com.ssafy.bidalarm.global.client;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withException;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
@@ -218,6 +219,43 @@ class G2bAwardClientTest {
                 assertThat(msg).doesNotContain("SECRET-KEY-1%2B2%2F3%3D");
               }
             });
+  }
+
+  // 8 (#1502 리뷰 참고: 주소·키가 메시지에 드는 I/O 오류에서도 키를 가린다)
+  @Test
+  void 연결_오류_메시지에_주소가_들어도_예외_메시지와_원인에_서비스키가_없다() {
+    // Given
+    server.expect(request -> {}).andRespond(withException(new IOException("connection reset")));
+
+    // When & Then
+    assertThatThrownBy(() -> client("SECRET-KEY-1+2/3=").fetchBidderBiznos(GENERAL))
+        .isInstanceOf(G2bCallException.class)
+        .satisfies(
+            e -> {
+              for (Throwable t = e; t != null; t = (t.getCause() == t ? null : t.getCause())) {
+                String msg = String.valueOf(t.getMessage());
+                assertThat(msg).doesNotContain("SECRET-KEY");
+                assertThat(msg).doesNotContain("SECRET-KEY-1%2B2%2F3%3D");
+              }
+            });
+  }
+
+  // 2 (#1502 리뷰 참고: 한 행이면 items가 배열이 아니라 객체로 올 수 있다)
+  @Test
+  void items가_객체_하나로_오면_그_번호_하나를_담는다() {
+    // Given
+    String body =
+        "{\"response\":{\"header\":{\"resultCode\":\"00\",\"resultMsg\":\"정상\"},"
+            + "\"body\":{\"items\":"
+            + item(quoted("123-45-67890"))
+            + ",\"numOfRows\":100,\"pageNo\":1,\"totalCount\":1}}}";
+    server.expect(request -> {}).andRespond(json(body));
+
+    // When
+    List<String> biznos = client("KEY").fetchBidderBiznos(GENERAL);
+
+    // Then
+    assertThat(biznos).containsExactly("1234567890");
   }
 
   // 9
