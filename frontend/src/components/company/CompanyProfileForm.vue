@@ -7,11 +7,14 @@
 // 보유 면허(03.14): 칩 목록(licenses)을 처음 한 번 불러온 프로필로 채우고, 저장 때 코드만 칩 순서대로 보낸다. 성공하면 응답 licenses로 칩을 다시 채운다.
 // 기업 규모·직접생산확인증명서·직접생산 품목(FR-BID-06.11): 서버 06.5 키(scale·directProduction·directProductionItems).
 //   PUT은 전체 교체라 세 키를 늘 보낸다. 품목 칸이 숨어 있어도 불러온 값을 그대로 보내 지우지 않는다.
+// 사업자번호 변경 확인(FR-REVIEW-04.11): 저장된 번호가 있는데 다른 번호로 바꾸거나 비우고 저장하면 검사 뒤 확인 창을 먼저 띄운다.
+//   「바꾸기」면 같은 요청을 보내고, 「취소」면 보내지 않는다. 같은 번호(하이픈 무시)·처음 넣을 때는 창이 없다.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
 
 import { saveProfile } from '@/api/companies'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import CompanyExtraFields from '@/components/company/CompanyExtraFields.vue'
 import LicenseField from '@/components/company/LicenseField.vue'
 import RegionField from '@/components/company/RegionField.vue'
@@ -61,6 +64,8 @@ const pending = computed(() => companyMenuNames(auth).pending)
 
 const name = ref(props.profile.name ?? '')
 const businessNo = ref(formatBusinessNo(props.profile.businessNo))
+// FR-REVIEW-04.11 서버에 저장된 번호(숫자 10자리 또는 null). 저장에 성공하면 응답 값으로 바뀐다.
+const savedBusinessNo = ref(readBusinessNo(props.profile.businessNo ?? '').value)
 const industry = ref(props.profile.industry ?? '')
 const licenses = ref(readLicenses(props.profile.licenses))
 
@@ -99,6 +104,9 @@ const industryError = ref('')
 const formError = ref('')
 const saved = ref(false)
 const saving = ref(false)
+// FR-REVIEW-04.11 확인 창이 열려 있는지, 「바꾸기」에서 보낼 요청 본문
+const confirmOpen = ref(false)
+let pendingBody = null
 let unmounted = false
 
 onBeforeUnmount(() => {
@@ -143,6 +151,7 @@ function failureMessage(error) {
 function applySaved(result) {
   name.value = result.name ?? ''
   businessNo.value = formatBusinessNo(result.businessNo)
+  savedBusinessNo.value = readBusinessNo(result.businessNo ?? '').value
   industry.value = result.industry ?? ''
   originalRegion.value = result.region ?? null
   licenses.value = readLicenses(result.licenses)
@@ -173,20 +182,39 @@ async function save() {
   if (businessNoError.value) return businessNoField.value?.focus()
   if (industryError.value) return industryField.value?.focus()
 
+  const body = {
+    name: name.value.trim(),
+    businessNo: business.value,
+    region: regionToSend(),
+    industry: industryResult.value,
+    licenses: licenses.value.map(({ code }) => ({ code })),
+    scale: scale.value,
+    directProduction: directProduction.value,
+    // 앞뒤 공백을 빼고 빈 글이면 null (서버 06.5 3번과 같음)
+    directProductionItems: directProductionItems.value.trim() || null,
+  }
+  // FR-REVIEW-04.11 저장된 번호가 있는데 다른 번호로 바꾸거나 비우면 확인 창을 먼저 띄운다
+  if (savedBusinessNo.value && business.value !== savedBusinessNo.value) {
+    pendingBody = body
+    confirmOpen.value = true
+    return
+  }
+  await send(body)
+}
+
+// FR-REVIEW-04.11 「바꾸기」: 창을 닫고 검사를 마친 그 요청을 보낸다
+async function confirmChange() {
+  confirmOpen.value = false
+  const body = pendingBody
+  pendingBody = null
+  if (body) await send(body)
+}
+
+async function send(body) {
   saving.value = true
   let result
   try {
-    result = await saveProfile({
-      name: name.value.trim(),
-      businessNo: business.value,
-      region: regionToSend(),
-      industry: industryResult.value,
-      licenses: licenses.value.map(({ code }) => ({ code })),
-      scale: scale.value,
-      directProduction: directProduction.value,
-      // 앞뒤 공백을 빼고 빈 글이면 null (서버 06.5 3번과 같음)
-      directProductionItems: directProductionItems.value.trim() || null,
-    })
+    result = await saveProfile(body)
   } catch (error) {
     if (unmounted) return
     saving.value = false
@@ -352,6 +380,14 @@ defineExpose({ name, businessNo, industry, province, district, missingRegion, or
         </v-btn>
       </div>
     </form>
+    <ConfirmDialog
+      v-model="confirmOpen"
+      title="사업자번호를 바꾸시겠습니까?"
+      message="번호를 바꾸면 확인된 입찰 참가 이력이 모두 지워지고, 리뷰의 입찰 참가 배지도 사라집니다"
+      confirm-text="바꾸기"
+      cancel-text="취소"
+      @confirm="confirmChange"
+    />
   </v-card>
 </template>
 
