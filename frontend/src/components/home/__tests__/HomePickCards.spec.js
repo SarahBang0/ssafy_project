@@ -221,6 +221,25 @@ describe('HomePickCards 멈춤 · 3D 찰떡 (FR-BID-01.31)', () => {
     expect(w.find('.pick__mochi--3d').exists()).toBe(true)
   })
 
+  // FR-BID-01.37 L1: 3D 전에는 예전 PNG가 아니라 3D 모습으로 찍은 그림을 같은 자리에 보이고, 3D가 뜨면 겹쳐 바꾼다
+  it('3D 전에는 3D 모습 그림이 찰떡 칸에 있고, 3D가 뜨면 그 칸이 바꿈 상태(--3d)가 된다', async () => {
+    setMotion(false, true)
+    setWebGL(true)
+    let ready
+    scene.start.mockImplementation(() => new Promise((resolve) => (ready = resolve)))
+    const w = mountCards()
+    const poster = () => w.find('[data-testid="home-pick-mochi"] .pick__poster')
+
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(poster().attributes('src')).toBe('/hero/pick-mochi-3d.png')
+    expect(w.find('.pick__mochi--3d').exists()).toBe(false)
+
+    ready(() => {})
+    await vi.advanceTimersByTimeAsync(0)
+    expect(w.find('.pick__mochi--3d').exists()).toBe(true)
+    expect(poster().exists()).toBe(true)
+  })
+
   it('3D를 불러오지 못하면 PNG 찰떡이 그대로 보인다', async () => {
     setMotion(false, true)
     setWebGL(true)

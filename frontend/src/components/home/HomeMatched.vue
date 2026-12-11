@@ -1,16 +1,21 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, reactive, watch } from 'vue'
 
-import UiDday from '@/components/ui/UiDday.vue'
-import { formatPrice } from '@/utils/moneyText'
+import BidRow from '@/components/BidRow.vue'
+import UiMoreLink from '@/components/ui/UiMoreLink.vue'
+import { useWatchToggle } from '@/composables/useWatchToggle'
+import { watchFailureMessage } from '@/utils/watchMessage'
 
 // FR-BID-01.18 로그인 메인 2구역 「우리 회사 맞춤 공고」 (디자이너 검수 2차, 시안 377:10884).
-// 맞춤 API 상위 5건(점수 높은 순)을 줄로 보인다. 점수는 100점이 아니라 「n개 일치」(D-74).
+// 맞춤 API 상위 5건(점수 높은 순)을 줄로 보인다. 100점 환산 없이 「n개 일치」(D-74), n은 맞은 조건 칩 개수(L6부터, 아래).
 // 요약 칸은 정확히 셀 수 있는 것만: 오늘 새 공고(홈 응답 today.totalCount) · 우리 회사 맞춤(맞춤 totalCount) ·
 // 찜 진행 중(보드 카드 수, 포기한 카드는 서버가 뺌). 값이 없으면 그 칸은 없다.
 // 시안의 관심 키워드 탭 · 오른쪽 요약 상자는 셀 API가 없어 넣지 않는다.
 // FR-BID-01.24: 「이번 주 마감」은 맞춤 응답 closingThisWeekCount(FR-BID-01.23)로 「우리 회사 맞춤」 다음 칸에 둔다.
 // 맞춤 공고 · 보드는 HomeMain이 한 번 불러 넘긴다.
+// FR-BID-01.37 L6: 줄은 맞춤 공고 목록과 같은 BidRow(FR-MATCH-02.6 M1: 왼쪽 D-day, 제목 위 「n개 일치 [칩]」, 오른쪽 금액 · 마감 · 하트).
+//   「n개 일치」의 n도 맞춤 목록과 같이 맞은 조건 칩 개수다. 하트는 맞춤 목록과 같은 찜 동작이다.
+//   숫자 칸은 테두리 없이 그림자, 「맞춤 조건 바꾸기 →」는 링크 효과(UiMoreLink, G5).
 const props = defineProps({
   // 'loading' | 'ready' | 'error'
   status: { type: String, required: true },
@@ -38,7 +43,25 @@ const stats = computed(() =>
   ].filter((stat) => Number.isFinite(stat.value)),
 )
 
-const price = (bid) => formatPrice(bid.estimatedPrice, bid.budgetAmount)
+// 하트 (FR-WATCH-01.7, 맞춤 목록과 같다). 목록이 새로 오면 덮어쓴 값과 문구를 비운다.
+// 로그인 메인이라 'login-required'(세션 만료)는 문구 없이 둔다 (요청 쪽이 로그인 화면으로 보낸다).
+const watchToggle = useWatchToggle('bid')
+const failures = reactive({})
+
+async function onToggleWatch(bid) {
+  const no = bid.bidNoticeNo
+  delete failures[no]
+  const text = watchFailureMessage(await watchToggle.toggle(no, bid.watched))
+  if (text) failures[no] = text
+}
+
+watch(
+  () => props.items,
+  () => {
+    watchToggle.reset()
+    for (const no of Object.keys(failures)) delete failures[no]
+  },
+)
 </script>
 
 <template>
@@ -53,8 +76,8 @@ const price = (bid) => formatPrice(bid.estimatedPrice, bid.budgetAmount)
           <p v-if="companyName" class="home-matched__eyebrow">FOR {{ companyName }}</p>
           <h2 id="home-matched-title" class="home-matched__title">우리 회사 맞춤 공고</h2>
         </div>
-        <router-link to="/company/conditions" class="home-matched__link"
-          >맞춤 조건 바꾸기 →</router-link
+        <UiMoreLink to="/company/conditions" class="home-matched__more"
+          >맞춤 조건 바꾸기</UiMoreLink
         >
       </div>
 
@@ -85,17 +108,16 @@ const price = (bid) => formatPrice(bid.estimatedPrice, bid.budgetAmount)
       </p>
       <ol v-else class="home-matched__list">
         <li v-for="bid in rows" :key="bid.bidNoticeNo" class="home-matched__row">
-          <p class="home-matched__score">
-            <template v-if="bid.score >= 1"
-              ><strong class="ui-num">{{ bid.score }}</strong
-              >개 일치</template
-            >
-          </p>
-          <UiDday :close-at="bid.closeAt" :now="now" />
-          <router-link :to="`/bids/${bid.bidNoticeNo}`" class="home-matched__name">{{
-            bid.title
-          }}</router-link>
-          <p class="home-matched__price ui-num">{{ price(bid) }}</p>
+          <BidRow
+            :bid="bid"
+            :now="now"
+            :matched-keywords="bid.matchedKeywords ?? []"
+            :matched-category="bid.matchedCategory ?? null"
+            :watched="watchToggle.isWatched(bid.bidNoticeNo, bid.watched)"
+            :watch-busy="watchToggle.isPending(bid.bidNoticeNo)"
+            :watch-message="failures[bid.bidNoticeNo] ?? null"
+            @toggle-watch="onToggleWatch(bid)"
+          />
         </li>
       </ol>
     </div>
@@ -146,23 +168,19 @@ const price = (bid) => formatPrice(bid.estimatedPrice, bid.budgetAmount)
   text-decoration: underline;
 }
 
-/* 시안 「숫자 4개」: 흰 칸을 한 줄로 이어 붙인다 */
+/* FR-BID-01.37 L6: 숫자 4칸은 칸마다 테두리 없이 그림자 상자 (할 일 카드 L3와 같은 그림자 · 모서리) */
 .home-matched__stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
   margin: 40px 0 48px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--white);
-  box-shadow: var(--shadow-card);
 }
 
 .home-matched__stat {
   padding: 24px 28px;
-}
-
-.home-matched__stat + .home-matched__stat {
-  border-left: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--white);
+  box-shadow: var(--shadow-card);
 }
 
 .home-matched__stat-label {
@@ -183,65 +201,19 @@ const price = (bid) => formatPrice(bid.estimatedPrice, bid.budgetAmount)
   font-size: var(--fs-body);
 }
 
-/* 시안 「맞춤 공고 줄」: 위 굵은 선, 흰 바탕 줄 */
+/* FR-BID-01.37 L6: 줄은 맞춤 공고 목록과 같은 BidRow (위 굵은 선, 줄마다 흰 바탕 · 아래 선, 위아래 여백이 같다) */
+.home-matched__more {
+  font-size: var(--fs-small);
+}
+
 .home-matched__list {
   margin: 0;
   padding: 0;
   border-top: 2px solid var(--ink);
-  background: var(--white);
-  box-shadow: var(--shadow-card);
   list-style: none;
 }
 
-.home-matched__row {
-  display: grid;
-  /* D-day 칸은 폭을 고정해 제목 시작선을 줄마다 맞춘다 */
-  grid-template-columns: var(--row-left) 64px minmax(0, 1fr) auto;
-  gap: 20px;
-  align-items: center;
-  min-height: 77px;
-  padding: 16px 20px 16px 8px;
-  border-bottom: 1px solid var(--line);
-}
-
-.home-matched__row > :nth-child(2) {
-  justify-self: start;
-}
-
-.home-matched__score {
-  color: var(--accent-strong);
-  font-size: var(--fs-meta);
-  font-weight: 700;
-  text-align: center;
-  white-space: nowrap;
-}
-
-.home-matched__score strong {
-  color: var(--ink);
-  font-size: var(--fs-price);
-}
-
-.home-matched__name {
-  color: var(--ink);
-  font-size: var(--fs-row-title);
-  font-weight: 700;
-  text-decoration: none;
-  overflow-wrap: anywhere;
-}
-
-.home-matched__name:hover,
-.home-matched__name:focus-visible {
-  text-decoration: underline;
-}
-
-.home-matched__price {
-  color: var(--ink);
-  font-size: var(--fs-small);
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-/* 360: 숫자 칸은 2열, 줄은 이름 아래에 금액 */
+/* 360: 숫자 칸은 2열 (줄은 BidRow의 360 모양) */
 @media (max-width: 599.98px) {
   .home-matched {
     padding: 56px var(--page-pad);
@@ -249,44 +221,12 @@ const price = (bid) => formatPrice(bid.estimatedPrice, bid.budgetAmount)
 
   .home-matched__stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
     margin: 24px 0 32px;
   }
 
   .home-matched__stat {
     padding: 16px;
-  }
-
-  .home-matched__stat + .home-matched__stat {
-    border-left: 0;
-  }
-
-  .home-matched__stat:nth-child(even) {
-    border-left: 1px solid var(--line);
-  }
-
-  .home-matched__stat:nth-child(n + 3) {
-    border-top: 1px solid var(--line);
-  }
-
-  .home-matched__row {
-    grid-template-columns: var(--row-left) minmax(0, 1fr);
-    gap: 6px 12px;
-    padding: 14px 12px 14px 4px;
-  }
-
-  .home-matched__row > :nth-child(2) {
-    grid-column: 2;
-    grid-row: 1;
-    justify-self: start;
-  }
-
-  .home-matched__score {
-    grid-row: 1 / span 3;
-  }
-
-  .home-matched__name,
-  .home-matched__price {
-    grid-column: 2;
   }
 }
 </style>
