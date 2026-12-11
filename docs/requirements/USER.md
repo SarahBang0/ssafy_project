@@ -1745,7 +1745,7 @@ DB 없이 테스트한다 (USER-01.1처럼). 입력: 이름·`memberType`·`comp
 - 1. `NotificationType`에 `MEMBER_JOINED`(묶음 `COMMUNITY`). `schema.sql`의 CHECK 두 곳에 넣는다. 이 값으로 `notification`·`notification_mute` 행을 넣으면 H2에서 성공한다.
 - 2. 알림 설정 조회가 8종을 준다. `MEMBER_JOINED`를 끄고 켤 수 있다 (NOTI-04 그대로).
 - 3. 알림 목록 `title`: `MEMBER_JOINED`면 `link_id` 회원의 지금 이름. 그 회원이 INACTIVE면 `NULL`. 공고 조회로 빠지지 않는다 (`link_id`와 같은 공고번호가 있어도 공고명을 붙이지 않는다).
-- 4. `group=COMMUNITY` 목록과 커뮤니티 안 읽은 수에 들어간다.
+- 4. `group=COMMUNITY` 목록과 안 읽은 전체 수(`unreadCount`)에 들어간다. 「새 댓글」 수(`commentUnreadCount`, BID-01.22·D-97)에는 세지 않는다 (12/11 지은, Red 중 문구 바로잡음).
 - 함께 고침: 03-ERD CHECK, `docs/runbook/배포.md` ALTER 4문장, NOTI.md 종류 목록·묶음 표, 07 알림 `type` 값.
 
 ### FR-USER-07.21 초대 코드로 합류하면 대표에게 알림
