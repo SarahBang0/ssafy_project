@@ -109,3 +109,124 @@ describe('AI 분석 버튼 (FR-BID-03.15)', () => {
     expect(useChatStore().open).toBe(true)
   })
 })
+
+// FR-PRESPEC-01.8 (배포 검수 2차 D5 · P9): 본공고 소식 · 칩 둘 · 정보 상자 · 기관 이름 · 첨부 줄 목록
+describe('배포 검수 2차 (FR-PRESPEC-01.8)', () => {
+  const open = (over = {}) => {
+    get.mockImplementation((url) =>
+      Promise.resolve(String(url).endsWith('/checklist') ? { checklist: null } : detail(over)),
+    )
+    return mountAt()
+  }
+
+  beforeEach(() => get.mockReset())
+  afterEach(() => wrapper?.unmount())
+
+  it('본공고가 없으면 맨 위에 얇은 안내 한 줄만 있고 띠는 없다', async () => {
+    await open()
+
+    const news = wrapper.get('.pre-spec-news')
+    expect(news.text()).toBe('본공고가 올라오면 알려 드립니다')
+    expect(news.element.tagName).toBe('P')
+    expect(wrapper.find('.pre-spec-news--linked').exists()).toBe(false)
+    // 칩 줄보다 위
+    expect(news.element.compareDocumentPosition(wrapper.get('.ui-chip').element)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
+  })
+
+  it('본공고가 있으면 띠가 첫 번호의 공고 상세로 가고, 맨 아래 「본공고」 구역은 없다', async () => {
+    await open({ bidNoticeNos: ['R26BK01', 'R26BK02'] })
+
+    const band = wrapper.get('a.pre-spec-news--linked')
+    expect(band.text()).toBe('본공고가 올라왔습니다 · 본공고 보러 가기 →')
+    expect(band.attributes('href')).toBe('/bids/R26BK01')
+    expect(wrapper.find('section[aria-label="본공고"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('공고 R26BK01 보기')
+  })
+
+  it('칩은 D-day 먼저, 사전규격 다음 둘뿐이고 「의견 」 접두어·마감 글자가 없다', async () => {
+    await open()
+
+    const chips = wrapper.findAll('.ui-chip').map((chip) => chip.text())
+    expect(chips).toHaveLength(2)
+    expect(chips[0]).toMatch(/^D-\d+$/)
+    expect(chips[1]).toBe('사전규격')
+  })
+
+  it('정보 상자: 위 줄 배정예산과 기준 시각, 아래 3칸은 날짜(D-day 글자 없음)이고 발주기관 칸이 없다', async () => {
+    await open()
+
+    const box = wrapper.get('.pre-spec-summary')
+    expect(box.get('.pre-spec-summary__budget').text()).toBe('1억 3,200만원')
+    expect(box.get('.pre-spec-summary__collected').text()).toBe('12/04 09:00 수집 · 실시간 아님')
+    const cells = box.findAll('.pre-spec-summary__date').map((cell) => cell.text())
+    // 공고 상세와 같은 모양(formatDateTime): 올해가 아니면 앞에 연도가 붙는다. 의견 마감은 시각까지 보인다.
+    expect(cells).toHaveLength(3)
+    expect(cells[0]).toMatch(/^공개일(2026\/)?12\/01 \(화\) 09:00$/)
+    expect(cells[1]).toBe('의견 마감2099/12/06 (일) 18:00')
+    expect(cells[2]).toBe('납품 기한계약일부터 180일')
+    expect(box.text()).not.toContain('발주기관')
+    expect(box.text()).not.toMatch(/D-\d/)
+  })
+
+  it('값이 없으면 「정보 없음」 · 「마감일 미정」이다', async () => {
+    await open({
+      budgetAmount: null,
+      registeredAt: null,
+      opinionCloseAt: null,
+      deliveryDays: null,
+      collectedAt: null,
+    })
+
+    const box = wrapper.get('.pre-spec-summary')
+    expect(box.get('.pre-spec-summary__budget').text()).toBe('정보 없음')
+    expect(box.get('.pre-spec-summary__collected').text()).toBe('-')
+    expect(box.findAll('.pre-spec-summary__value').map((v) => v.text())).toEqual([
+      '정보 없음',
+      '마감일 미정',
+      '정보 없음',
+    ])
+  })
+
+  it('기관 이름은 수요기관 하나만 한 번 보이고(없으면 발주기관), 링크는 없다', async () => {
+    await open({ demandAgencyName: '수요기관 A', orderAgencyName: '발주기관 B' })
+    expect(wrapper.findAll('.pre-spec-agency')).toHaveLength(1)
+    expect(wrapper.get('.pre-spec-agency').text()).toBe('수요기관 A')
+    expect(wrapper.get('.pre-spec-agency').find('a').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('발주기관 B')
+    wrapper.unmount()
+
+    await open({ demandAgencyName: null, orderAgencyName: '발주기관 B' })
+    expect(wrapper.get('.pre-spec-agency').text()).toBe('발주기관 B')
+  })
+
+  it('찜 하트가 AI 버튼 왼쪽, 같은 제목 줄 오른쪽에 있다', async () => {
+    await open()
+
+    const actions = wrapper.get('.pre-spec-head__actions')
+    expect(actions.element.children[0].classList.contains('ui-heart')).toBe(true)
+    expect(actions.element.children[1].classList.contains('ui-ai-btn')).toBe(true)
+  })
+
+  it('첨부는 줄마다 파일 이름과 내려받기 링크이고, 없으면 안내 한 줄이다', async () => {
+    await open({
+      attachments: [
+        { fileName: '사전규격서.hwp', url: 'https://example.com/a.hwp' },
+        { fileName: '위험.hwp', url: 'javascript:alert(1)' },
+      ],
+    })
+
+    const rows = wrapper.findAll('.pre-spec-files__item')
+    expect(rows).toHaveLength(1)
+    expect(rows[0].get('.pre-spec-files__name').text()).toBe('사전규격서.hwp')
+    const link = rows[0].get('a.pre-spec-files__download')
+    expect(link.attributes('href')).toBe('https://example.com/a.hwp')
+    expect(link.attributes('aria-label')).toBe('사전규격서.hwp 내려받기 (새 탭)')
+    wrapper.unmount()
+
+    await open({ attachments: [] })
+    expect(wrapper.findAll('.pre-spec-files__item')).toHaveLength(0)
+    expect(wrapper.get('.pre-spec-files').text()).toBe('첨부 문서가 없습니다')
+  })
+})
