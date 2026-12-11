@@ -1,7 +1,8 @@
 <script setup>
 // FR-REVIEW-01 기관 상세 `/agencies/:agencyCode` (와이어프레임 D5). 로그인 없이 본다.
-// 머리 + 정보 요약 8칸 + 탭(진행 중 공고 · 최근 공고 · 리뷰, FR-REVIEW-02). 「리뷰 쓰기」는 비로그인이면 로그인으로 보낸다.
+// 머리(기관명 · 기관 코드) + 숫자 카드 4칸 + 탭(진행 중 공고 · 최근 공고 · 리뷰, FR-REVIEW-02). 「리뷰 쓰기」는 비로그인이면 로그인으로 보낸다.
 // 주소의 코드가 바뀌면 다시 부르고 늦게 온 앞 응답은 버린다.
+// FR-REVIEW-01.11: 숫자 카드 4칸 · 기관 코드는 기관명 아래 · 탭 이름에 숫자 없음 · 탭은 주소 `?tab=open|recent|reviews`(바꿀 때 replace) · 기준 시각은 탭 줄 오른쪽 끝.
 // FR-FOLLOW-03.9 머리줄에 기관 팔로우 버튼을 「리뷰 쓰기」 앞에 둔다 (둘은 한 묶음, 오른쪽 끝).
 // 와이어프레임의 지역·유형·평균 추정가격·계약 방법·주요 분야는 서버가 주지 않아 서버에 있는 값으로 칸을 채웠다.
 import { computed, ref, shallowRef, watch } from 'vue'
@@ -20,7 +21,6 @@ import UiAvatar from '@/components/ui/UiAvatar.vue'
 import UiBack from '@/components/ui/UiBack.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiEmpty from '@/components/ui/UiEmpty.vue'
-import UiStatGrid from '@/components/ui/UiStatGrid.vue'
 import UiTabs from '@/components/ui/UiTabs.vue'
 import { useAuthStore } from '@/stores/auth'
 import { formatCollectedAt } from '@/utils/dateText'
@@ -34,8 +34,27 @@ const phase = ref('loading')
 const agency = shallowRef(null)
 const now = ref(new Date())
 const retrying = ref(false)
-const tab = ref('open')
 let latest = 0
+
+// 탭은 주소 쿼리 `tab`이 원본이다. 코드 안 키는 'review'이고 주소는 'reviews'다.
+const TAB_QUERY = { open: 'open', recent: 'recent', review: 'reviews' }
+const tabFromQuery = (value) =>
+  value === 'recent' ? 'recent' : value === 'reviews' ? 'review' : 'open'
+const tab = ref(tabFromQuery(route.query.tab))
+
+// 탭을 고르면 바로 보이고, 주소는 기록을 쌓지 않고(replace) 바꾼다. 다른 쿼리는 그대로 둔다.
+function selectTab(key) {
+  tab.value = key
+  router.replace({ query: { ...route.query, tab: TAB_QUERY[key] } })
+}
+
+// 뒤로 가기 등으로 주소가 바뀌면 탭이 따라간다
+watch(
+  () => route.query.tab,
+  (value) => {
+    if (route.name === 'agency-detail') tab.value = tabFromQuery(value)
+  },
+)
 
 // 리뷰 쓰기·고치기 창
 const dialogOpen = ref(false)
@@ -81,7 +100,7 @@ watch(
     if (route.name !== 'agency-detail') return
     phase.value = 'loading'
     agency.value = null
-    tab.value = 'open'
+    tab.value = tabFromQuery(route.query.tab)
     dialogOpen.value = false
     load(code)
   },
@@ -103,18 +122,20 @@ function retry() {
 
 const score = (value) => (value === null || value === undefined ? '-' : value.toFixed(1))
 
+// FR-REVIEW-01.11 1번: 숫자 카드 4칸. 평균 별점은 서버 averages.overall(REVIEW-03.4)이고 수가 아니면 「-」다.
 const stats = computed(() => {
   const { openBids, recentBids, reviewSummary } = agency.value
   const { averages, reviewCount, companyCount } = reviewSummary
+  const overall = Number.isFinite(averages?.overall) ? averages.overall : null
   return [
     { label: '진행 중 공고', value: `${openBids.totalCount.toLocaleString('ko-KR')}건` },
     { label: '전체 공고', value: `${recentBids.totalCount.toLocaleString('ko-KR')}건` },
-    { label: '리뷰', value: `${reviewCount.toLocaleString('ko-KR')}건` },
+    {
+      label: '평균 별점',
+      value: score(overall),
+      note: `리뷰 ${reviewCount.toLocaleString('ko-KR')}`,
+    },
     { label: '리뷰를 남긴 회사', value: `${(companyCount ?? 0).toLocaleString('ko-KR')}곳` },
-    { label: '과업 변경 빈도', value: score(averages.change) },
-    { label: '대금 지급', value: score(averages.payment) },
-    { label: '소통', value: score(averages.communication) },
-    { label: '기관 코드', value: agency.value.agencyCode, small: true },
   ]
 })
 
@@ -122,16 +143,17 @@ const stats = computed(() => {
 // 값이 없거나(null) 읽을 수 없으면 그 줄을 숨긴다. 리뷰 탭은 공공데이터가 아니라 보이지 않는다.
 const collectedText = computed(() => formatCollectedAt(agency.value?.collectedAt))
 
-const tabs = computed(() => [
-  { key: 'open', label: '진행 중 공고', count: agency.value.openBids.totalCount },
-  { key: 'recent', label: '최근 공고', count: agency.value.recentBids.totalCount },
-  { key: 'review', label: '리뷰', count: agency.value.reviewSummary.reviewCount },
-])
+// FR-REVIEW-01.11 3번: 탭 이름에는 숫자를 붙이지 않는다 (숫자는 위 카드에 있다)
+const tabs = [
+  { key: 'open', label: '진행 중 공고' },
+  { key: 'recent', label: '최근 공고' },
+  { key: 'review', label: '리뷰' },
+]
 </script>
 
 <template>
   <PageBody>
-    <UiBack fallback="/posts" label="뒤로" />
+    <UiBack class="agency-back" fallback="/posts" label="뒤로" />
 
     <div v-if="phase === 'loading'">
       <div role="status"><span class="d-sr-only">기관 정보를 불러오는 중입니다</span></div>
@@ -154,34 +176,60 @@ const tabs = computed(() => [
     />
 
     <template v-else>
-      <header class="agency-head mb-5">
-        <UiAvatar :name="agency.agencyName" :size="56" />
-        <h1 class="agency-head__name">{{ agency.agencyName }}</h1>
-        <div class="agency-head__actions">
-          <AgencyFollowButton
-            :agency-code="agency.agencyCode"
-            :agency-name="agency.agencyName"
-            :following="agency.following === true"
-          />
-          <UiButton variant="primary" class="agency-head__write" @click="openDialog()">
-            <v-icon icon="mdi-pencil-outline" size="16" class="mr-1" aria-hidden="true" />리뷰 쓰기
-          </UiButton>
-        </div>
-      </header>
+      <div class="agency-top mb-5">
+        <header class="agency-head">
+          <UiAvatar class="agency-head__avatar" :name="agency.agencyName" :size="56" />
+          <h1 class="agency-head__name">{{ agency.agencyName }}</h1>
+          <div class="agency-head__actions">
+            <AgencyFollowButton
+              :agency-code="agency.agencyCode"
+              :agency-name="agency.agencyName"
+              :following="agency.following === true"
+            />
+            <UiButton variant="primary" class="agency-head__write" @click="openDialog()">
+              <v-icon icon="mdi-pencil-outline" size="16" class="mr-1" aria-hidden="true" />리뷰
+              쓰기
+            </UiButton>
+          </div>
+        </header>
+        <!-- FR-REVIEW-01.11 2번: 기관 코드는 기관명 아래 작은 회색 글 -->
+        <p class="agency-code ui-num" data-testid="agency-code">
+          기관 코드 {{ agency.agencyCode }}
+        </p>
+      </div>
 
-      <UiStatGrid :items="stats" :columns="4" class="mb-6" />
+      <!-- FR-REVIEW-01.11 1번: 칸마다 흰 그림자 카드 4칸 (UiStatGrid는 다른 화면의 칸 모양이라 이 화면에서만 따로 그린다) -->
+      <dl class="agency-stats mb-6">
+        <div v-for="item in stats" :key="item.label" class="agency-stats__cell">
+          <dt>{{ item.label }}</dt>
+          <dd>
+            <span class="ui-num">{{ item.value }}</span>
+            <span v-if="item.note" class="agency-stats__note ui-num">{{ item.note }}</span>
+          </dd>
+        </div>
+      </dl>
 
       <!-- 왼쪽 탭·목록 + 오른쪽 리뷰 요약 (FR-REVIEW-03). md 미만에서는 요약이 아래로 간다 -->
       <div class="agency-columns">
         <div class="agency-columns__main">
-          <UiTabs v-model="tab" :tabs="tabs" label="기관 정보 구분" class="mb-2" />
-          <p
-            v-if="collectedText && tab !== 'review'"
-            class="agency-collected ui-num"
-            data-testid="agency-collected"
+          <UiTabs
+            :model-value="tab"
+            :tabs="tabs"
+            label="기관 정보 구분"
+            class="agency-tabs mb-2"
+            @update:model-value="selectTab"
           >
-            {{ collectedText }} · 실시간이 아닙니다
-          </p>
+            <!-- FR-REVIEW-01.11 9번: 기준 시각은 탭 줄 오른쪽 끝(360은 탭 위 오른쪽) -->
+            <template #end>
+              <p
+                v-if="collectedText && tab !== 'review'"
+                class="agency-collected ui-num"
+                data-testid="agency-collected"
+              >
+                {{ collectedText }} · 실시간이 아닙니다
+              </p>
+            </template>
+          </UiTabs>
           <section role="tabpanel">
             <AgencyOpenBids v-if="tab === 'open'" :bids="agency.openBids.items" :now="now" />
             <AgencyRecentBids
@@ -200,7 +248,7 @@ const tabs = computed(() => [
             />
           </section>
         </div>
-        <ReviewSummaryPanel :summary="agency.reviewSummary" @write="openDialog()" />
+        <ReviewSummaryPanel :summary="agency.reviewSummary" />
       </div>
 
       <ReviewDialog
@@ -216,18 +264,102 @@ const tabs = computed(() => [
 </template>
 
 <style scoped>
-.agency-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px;
+/* 「뒤로」 아래 여백은 공고 상세 머리(BidDetailHeader 「뒤로」 줄)와 같게 (48, 600 미만 32) */
+.ui-back.agency-back {
+  margin-bottom: 48px;
 }
 
-.agency-collected {
-  margin: 0 0 8px;
+/* 머리: 아바타 · 기관명(위) · 기관 코드(아래) · 팔로우/리뷰 쓰기 묶음(오른쪽 끝). header는 격자에 자식을 그대로 내준다 */
+.agency-top {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  column-gap: 16px;
+  align-items: center;
+}
+
+.agency-head {
+  display: contents;
+}
+
+.agency-head__avatar {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+
+.agency-head__name {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+  min-width: 0;
+  font-size: var(--fs-page-title);
+  font-weight: 700;
+  color: var(--ink);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.agency-code {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: start;
+  margin: 2px 0 0;
   font-size: var(--fs-meta);
   color: var(--sub);
-  text-align: right;
+}
+
+.agency-head__actions {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  justify-self: end;
+}
+
+/* 숫자 카드 4칸: 칸마다 흰 그림자 카드 */
+.agency-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+
+.agency-stats__cell {
+  min-width: 0;
+  padding: 14px 20px;
+  border-radius: var(--radius-md);
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+}
+
+.agency-stats dt {
+  color: var(--mute);
+  font-size: var(--fs-chip);
+}
+
+.agency-stats dd {
+  margin: 4px 0 0;
+  font-size: var(--fs-body);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.agency-stats__note {
+  margin-left: 8px;
+  color: var(--sub);
+  font-size: var(--fs-chip);
+  font-weight: 500;
+}
+
+/* 기준 시각: 탭 줄 오른쪽 끝, 글자 밑을 탭 글자 밑과 맞춘다 */
+.agency-collected {
+  align-self: flex-end;
+  margin: 0;
+  padding-bottom: 12px;
+  font-size: var(--fs-meta);
+  color: var(--sub);
+  white-space: nowrap;
 }
 
 .agency-columns {
@@ -246,20 +378,40 @@ const tabs = computed(() => [
   }
 }
 
-.agency-head__actions {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-}
+@media (max-width: 599.98px) {
+  .ui-back.agency-back {
+    margin-bottom: 32px;
+  }
 
-.agency-head__name {
-  min-width: 0;
-  font-size: var(--fs-page-title);
-  font-weight: 700;
-  color: var(--ink);
-  word-break: keep-all;
-  overflow-wrap: anywhere;
+  .agency-top {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+
+  .agency-head__actions {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    margin-top: 12px;
+  }
+
+  .agency-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .agency-stats__cell {
+    padding: 12px;
+  }
+
+  /* 360: 기준 시각은 탭 줄 위 오른쪽 */
+  .agency-tabs {
+    flex-wrap: wrap;
+  }
+
+  .agency-collected {
+    order: -1;
+    flex: 1 0 100%;
+    padding-bottom: 8px;
+    text-align: right;
+  }
 }
 </style>

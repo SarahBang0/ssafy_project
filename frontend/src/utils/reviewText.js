@@ -1,8 +1,10 @@
 // 기관 리뷰의 별점 항목과 계산 (FR-REVIEW-02·03)
+// 세부 점수 이름은 이 label 하나다. 리뷰 쓰기 · 기관 리뷰 탭 · 기관 상세(요약 · 리뷰 줄 펼침)가 함께 쓴다
+// (짧은 이름은 FR-REVIEW-01.11에서 없앰, 12/11 예진).
 export const RATING_FIELDS = [
-  { key: 'ratingChange', summaryKey: 'change', label: '과업 변경 빈도', short: '과업 변경' },
-  { key: 'ratingPayment', summaryKey: 'payment', label: '대금 지급', short: '대금' },
-  { key: 'ratingCommunication', summaryKey: 'communication', label: '소통', short: '소통' },
+  { key: 'ratingChange', summaryKey: 'change', label: '과업 변경 빈도' },
+  { key: 'ratingPayment', summaryKey: 'payment', label: '대금 지급' },
+  { key: 'ratingCommunication', summaryKey: 'communication', label: '소통' },
 ]
 
 export const REVIEW_MAX_LENGTH = 1000
