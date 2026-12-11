@@ -1,0 +1,54 @@
+# 자동 배포 (OPS-01.4): main에 push되면 서버에서 deploy/deploy.sh를 돌리고, 바깥에서 /api/home이 200인지 본다.
+# 서버 설정·Secrets 넣는 법은 docs/runbook/배포.md 18단계. 되돌리기는 사람이 12단계대로 한다.
+
+name: 배포 (main)
+
+on:
+  push:
+    branches: [main]
+  # 처음 시험·다시 돌리기용 버튼 (D-102). 아래 if로 main일 때만 돈다.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 겹치면 차례로 돈다. 돌고 있는 배포는 취소하지 않는다 (수용 기준 4).
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: 서버에 올리기
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 자동 배포 열쇠와 서버 지문 준비
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      # 서버의 authorized_keys가 이 열쇠로는 「deploy.sh main」만 돌게 막아 둔다 (18단계).
+      # deploy.sh는 빌드가 실패하면 컨테이너를 바꾸지 않고, 3분 안에 안 열리면 실패로 끝난다 (수용 기준 2·3).
+      - name: 서버에서 deploy.sh 실행
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: >-
+          ssh -i ~/.ssh/deploy_key
+          -o BatchMode=yes -o StrictHostKeyChecking=yes -o ServerAliveInterval=30
+          "ubuntu@$DEPLOY_HOST" deploy
+
+      - name: 바깥에서 /api/home 확인
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: curl -fsS -m 10 --retry 6 --retry-delay 5 --retry-all-errors -o /dev/null "https://$DEPLOY_HOST/api/home"
+
+      - name: 열쇠 지우기
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
