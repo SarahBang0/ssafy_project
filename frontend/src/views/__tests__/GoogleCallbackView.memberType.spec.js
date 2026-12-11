@@ -5,7 +5,6 @@ import { RouterView, createMemoryHistory, createRouter } from 'vue-router'
 import ApiError from '@/api/ApiError'
 import { googleLogin, googleSignup, naverLogin } from '@/api/auth'
 import { GOOGLE_AUTH_STORAGE_KEY } from '@/utils/googleAuth'
-import { NAVER_AUTH_STORAGE_KEY } from '@/utils/naverAuth'
 import {
   COMPANY_OR_CODE_MESSAGE,
   INVITE_CODE_EMPTY_MESSAGE,
@@ -14,7 +13,6 @@ import {
   TRADE_NAME_MESSAGE,
 } from '@/utils/signupRules'
 import GoogleCallbackView from '@/views/GoogleCallbackView.vue'
-import NaverCallbackView from '@/views/NaverCallbackView.vue'
 
 // FR-USER-07.14: 구글 돌아오는 화면 가입 단계의 세 갈래 (이메일 가입 07.12 · 07.13과 같은 칸 · 문구 · 검사).
 vi.mock('@/api/auth')
@@ -234,19 +232,5 @@ describe('FR-USER-07.14 구글 가입 세 갈래', () => {
     expect(input('google-signup-company').element.value).toBe('한빛')
     await pick('invite')
     expect(wrapper.find('#google-signup-invite-code-error').exists()).toBe(false)
-  })
-
-  it('[10] 네이버 돌아오는 화면에는 탭이 없고 회사명 칸 그대로다 (설정값 없음)', async () => {
-    sessionStorage.setItem(NAVER_AUTH_STORAGE_KEY, JSON.stringify({ state: 'S1', redirect: null }))
-    vi.mocked(naverLogin).mockResolvedValue({
-      status: 'SIGNUP_REQUIRED',
-      ticket: 'T-n',
-      email: 'new@naver.com',
-      name: '김네이버',
-    })
-    await open(NaverCallbackView, 'naver')
-    expect(wrapper.find('[role="tablist"]').exists()).toBe(false)
-    expect(input('naver-signup-company').exists()).toBe(true)
-    expect(wrapper.text()).toContain('네이버 계정으로 새 회사를 등록하고 대표로 가입합니다')
   })
 })

@@ -170,6 +170,18 @@ describe('FR-MYPAGE-01.7 SectionShell', () => {
     },
   )
 
+  // FR-MATCH-02.7 R2: 상자 설명은 「2시간마다 수집하여」 / 「갱신합니다」 두 줄로 끊긴다 (360 한 줄 문구는 아래 테스트 그대로)
+  it('[R2] LNB 상자 설명은 「2시간마다 수집하여」와 「갱신합니다」가 따로 끊기는 두 덩어리다', async () => {
+    await mountShell({ section: 'bids', path: '/bids', slot: Inner })
+    reportCollected('2026-12-03T10:00:00+09:00')
+    await flushPromises()
+
+    const note = wrapper.find('.side-nav [data-testid="section-collected-note"]')
+    expect(note.find('.section-shell__note-nowrap').text()).toBe('2시간마다 수집하여')
+    expect(note.find('.section-shell__note-end').text()).toBe('갱신합니다')
+    expect(note.text()).toBe(COLLECT_NOTE)
+  })
+
   it('[4] 기준 시각은 KST로 보이고, 같은 묶음에서 다시 넘기면 새 값으로 바뀐다', async () => {
     await mountShell({ section: 'bids', path: '/bids', slot: Inner })
 

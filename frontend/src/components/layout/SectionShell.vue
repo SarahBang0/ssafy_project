@@ -120,7 +120,12 @@ const COLLECT_NOTE = '나라장터 공공데이터를 2시간마다 수집하여
         <template v-else-if="showCollected && collectedText" #footer>
           <div class="section-shell__box" data-testid="section-collected">
             <p class="section-shell__box-title ui-num">기준 시각 {{ collectedText }}</p>
-            <p>{{ COLLECT_NOTE }}</p>
+            <!-- FR-MATCH-02.7 R2: 상자에서는 「갱신합니다」를 따로 한 줄로 끊고, 「2시간마다 수집하여」는 가운데서 끊기지 않게 묶는다 (폭과 상관없이 같은 자리에서 끊김) -->
+            <p class="section-shell__note" data-testid="section-collected-note">
+              나라장터 공공데이터를
+              <span class="section-shell__note-nowrap">2시간마다 수집하여</span>{{ ' '
+              }}<span class="section-shell__note-end">갱신합니다</span>
+            </p>
           </div>
         </template>
       </SideNav>
@@ -261,6 +266,14 @@ const COLLECT_NOTE = '나라장터 공공데이터를 2시간마다 수집하여
   color: var(--sub);
   background: var(--white);
   border: 1px solid var(--line);
+}
+
+.section-shell__note-nowrap {
+  white-space: nowrap;
+}
+
+.section-shell__note-end {
+  display: block;
 }
 
 .section-shell__box-title {
