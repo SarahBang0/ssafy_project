@@ -1,6 +1,6 @@
 # FR-REVIEW-04.6 리뷰 요약은 확인된 리뷰로만
 
-이슈 #1493 · PR (미정, 04.5 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-04.6」](../../requirements/REVIEW.md) · 커밋 Red (미정) / Green (미정)
+이슈 #1493 · PR (미정, 04.5 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-04.6」](../../requirements/REVIEW.md) · 커밋 Red 651dd795 / Green b37d3767
 
 ## 빈틈 질문
 
@@ -23,4 +23,4 @@
 
 ## 결과
 
-(미정)
+새 테스트 7개 + 기존 요약 테스트 3개 파일(회사 10·20(·30·40)에 이력 준비만, 단언 그대로) 통과 · 전체 3943 통과 · reviewer ✅ 반려 0 · 기대값이 바뀐 기존 테스트는 없었다 (「분포 합 = reviewCount」·`companyCount` 단언이 기존 테스트에 없음) · 걸러 내기를 빼면 새 테스트 5개가 실패하는 것을 확인 · Swagger 예시·설명에 `verifiedCount` · 리팩터링 제안(EXISTS 조각 합치기, 요약 만드는 곳 둘)은 그대로 · 범위 밖 없음
