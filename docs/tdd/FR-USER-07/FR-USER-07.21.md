@@ -1,6 +1,6 @@
 # FR-USER-07.21 초대 코드로 합류하면 대표에게 알림
 
-이슈 #1452 · PR (미정) (07.20 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-07.21」](../../requirements/USER.md) · 커밋 Red b466e93c / Green 4cfccde4
+이슈 #1452 · PR #1465 (#1464 위에 쌓음) · 수용 기준 [USER.md 「FR-USER-07.21」](../../requirements/USER.md) · 커밋 Red b466e93c / Green 4cfccde4
 
 ## 빈틈 질문
 
