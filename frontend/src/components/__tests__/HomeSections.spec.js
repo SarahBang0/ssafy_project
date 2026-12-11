@@ -6,6 +6,7 @@
 // 분류 목록을 불러오는 동안은 분야 카드 · 줄 뼈대라, 오늘 3줄을 보는 기존 검사는 마운트 뒤 응답(실패)을 기다리는 줄(await flushPromises)만 더했다.
 // FR-BID-01.36 (배포 검수 1.5차 H2 · H3): 마감 임박 제목이 「마감 임박 · D-3」, 오늘 분야 줄이 5 → 4줄, 자동 넘김이 5 → 3.5초로 바뀌어
 // 제목 글자 · size · 줄 범위 · 뼈대 수(3+4) · 타이머 기대값을 고쳤다. 3.5초 직전(3499ms)에는 넘어가지 않는 검사를 더했다.
+// FR-BID-01.42 (2차 추가 지시 X1): 자동 넘김이 3.5 → 3초로 바뀌어 타이머 기대값(3500 → 3000, 직전 3499 → 2999)을 고치고 안내 문구 검사를 더했다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -521,7 +522,7 @@ describe('HomeSections 오늘 분야 카드 (FR-BID-01.33)', () => {
     expect(more.attributes('href')).toBe('/bids?category=ICT+%EC%84%9C%EB%B9%84%EC%8A%A4')
   })
 
-  it('분야 카드를 누르면 그 분야 줄로 바뀌고, 3.5초 지나면 다음 분야(마지막 다음은 처음)로 넘어간다', async () => {
+  it('분야 카드를 누르면 그 분야 줄로 바뀌고, 3초 지나면 다음 분야(마지막 다음은 처음)로 넘어간다', async () => {
     vi.useFakeTimers()
     const w = mountHome({ data: homeData() })
     await flushPromises()
@@ -531,13 +532,14 @@ describe('HomeSections 오늘 분야 카드 (FR-BID-01.33)', () => {
     expect(selectedName(w)).toBe('학술연구')
     expect(titlesIn(today(w))).toEqual(rangeTitles(501, 504))
 
-    vi.advanceTimersByTime(3499)
+    expect(today(w).text()).toContain('3초마다 자동 전환 · 마우스를 올리면 멈춥니다')
+    vi.advanceTimersByTime(2999)
     await flushPromises()
     expect(selectedName(w)).toBe('학술연구')
     vi.advanceTimersByTime(1)
     await flushPromises()
     expect(selectedName(w)).toBe('ICT 서비스')
-    vi.advanceTimersByTime(3500)
+    vi.advanceTimersByTime(3000)
     await flushPromises()
     expect(selectedName(w)).toBe('시설관리')
   })

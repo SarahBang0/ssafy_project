@@ -24,11 +24,11 @@ describe('배포 검수 1.5차 홈 (FR-BID-01.36)', () => {
     expect(reduced).toMatch(/\.home-hero__keyword:focus-visible \{\s*transform:\s*none/)
   })
 
-  it('H3 왼쪽 분야 카드 묶음은 오른쪽 목록 높이로 늘어나고 진행선은 3.5초다', () => {
+  it('H3 왼쪽 분야 카드 묶음은 오른쪽 목록 높이로 늘어나고 진행선은 3초다 (FR-BID-01.42에서 3.5 → 3초)', () => {
     const fields = read('src/components/home/HomeTodayFields.vue')
     expect(rule(fields, '.today-fields')).toMatch(/align-items:\s*stretch/)
     expect(rule(fields, '.today-fields__tab')).toMatch(/flex:\s*1 1 0/)
-    expect(rule(fields, '.today-fields__progress')).toMatch(/today-fields-progress 3\.5s/)
+    expect(rule(fields, '.today-fields__progress')).toMatch(/today-fields-progress 3s /)
   })
 
   it('H4 세 칸 사이 64px · 그림 125px · ㄱ자 모서리 4px · 뒤 흰 판이 칸 양옆으로 넓다', () => {
