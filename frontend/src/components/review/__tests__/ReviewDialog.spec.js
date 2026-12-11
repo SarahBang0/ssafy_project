@@ -181,6 +181,19 @@ describe('FR-REVIEW-02 리뷰 창', () => {
     expect(base).toMatch(/font-size:\s*var\(--fs-body\)/)
     expect(block('.review-dialog__text--invalid:focus')).toMatch(/border-color:\s*var\(--danger\)/)
   })
+
+  // FR-BID-02.32 2번: 1,000자를 넘으면 칸 아래 오류 문구를 aria-describedby로 이어 이유를 알린다
+  it('1,000자를 넘으면 오류 문구가 보이고 글 칸이 aria-describedby로 그 문구를 가리킨다 (FR-BID-02.32)', async () => {
+    await open()
+    const text = dialog().find('textarea')
+    await text.setValue('가'.repeat(1000))
+    expect(text.attributes('aria-describedby')).toBeUndefined()
+    expect(dialog().text()).not.toContain('리뷰는 1~1,000자로 입력해 주세요')
+    await text.setValue('가'.repeat(1001))
+    const id = text.attributes('aria-describedby')
+    expect(id).toBeTruthy()
+    expect(document.getElementById(id).textContent.trim()).toBe('리뷰는 1~1,000자로 입력해 주세요')
+  })
 })
 
 // FR-BID-02.30 입력 칸 초점: 리뷰 글 칸은 맨 textarea라 브라우저 파란 초점 테두리가 보였다. 초점이면 다른 칸처럼 청록 1px
