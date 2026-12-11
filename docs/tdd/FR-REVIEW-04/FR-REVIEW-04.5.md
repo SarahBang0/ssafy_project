@@ -1,6 +1,6 @@
 # FR-REVIEW-04.5 참가 확인
 
-이슈 #1492 · PR (미정, 04.4 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-04.5」](../../requirements/REVIEW.md) · 커밋 Red e9f03ec7 / Green acea7499
+이슈 #1492 · PR #1506 (#1505 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-04.5」](../../requirements/REVIEW.md) · 커밋 Red e9f03ec7 / Green acea7499
 
 ## 빈틈 질문
 

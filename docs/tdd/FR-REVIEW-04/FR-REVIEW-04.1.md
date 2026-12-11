@@ -1,6 +1,6 @@
 # FR-REVIEW-04.1 사업자번호 중복 불가와 참가 이력 지우기
 
-이슈 #1488 · PR (미정, 04.3 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-04.1」](../../requirements/REVIEW.md) · 커밋 Red 7c5bc9f9 / Green 13f949b4
+이슈 #1488 · PR #1504 (#1503 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-04.1」](../../requirements/REVIEW.md) · 커밋 Red 7c5bc9f9 / Green 13f949b4
 
 ## 빈틈 질문
 
