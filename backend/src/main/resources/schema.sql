@@ -21,7 +21,8 @@ CREATE TABLE IF NOT EXISTS company (
     created_at       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
-    UNIQUE KEY uk_company_invite_code (invite_code)
+    UNIQUE KEY uk_company_invite_code (invite_code),
+    CONSTRAINT uk_company_business_no UNIQUE (business_no)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
 CREATE TABLE IF NOT EXISTS member (
