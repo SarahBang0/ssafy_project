@@ -117,6 +117,8 @@ services:
       args:
         # 구글 로그인 버튼 (BUG-1168). 서버 .env의 GOOGLE_CLIENT_ID를 화면 빌드에도 넣는다 (ID는 공개 값, 시크릿은 넘기지 않음)
         VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+        # 네이버 로그인 버튼 (FR-USER-10.17). 구글과 같게 서버 .env의 NAVER_CLIENT_ID를 화면 빌드에도 넣는다 (시크릿은 넘기지 않음)
+        VITE_NAVER_CLIENT_ID: ${NAVER_CLIENT_ID:-}
     restart: unless-stopped
     logging: *logging
     depends_on:
