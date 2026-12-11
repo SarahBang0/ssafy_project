@@ -1,4 +1,5 @@
 // 알림 종류 → 칩 글자·문구·이동할 곳 (FR-NOTI-02, 07 「알림」). title이 없으면 따옴표 부분을 뺀다.
+// FR-USER-07.24: MEMBER_JOINED(구성원 합류)는 「{이름} 님이 우리 회사에 합류했습니다」, 누르면 「회사 구성원」 화면이다.
 // FR-NOTI-02.8 문구 말투: 「관계 「제목」 대상 …습니다」 틀, 「…되었습니다」, 마감은 「3일 안으로 다가왔습니다」(FR-NOTI-02.9).
 const quoted = (title) => (title ? ` 「${title}」` : '')
 
@@ -38,6 +39,13 @@ const TYPES = {
     group: 'community',
     text: (title) => `내 글${quoted(title)}에 새 댓글이 달렸습니다`,
   },
+  // title은 새 구성원의 지금 이름이다. 그 회원이 탈퇴했으면 null이다 (서버 07.20 정한 것 6번)
+  MEMBER_JOINED: {
+    chip: '구성원',
+    group: 'community',
+    text: (title) =>
+      title ? `${title} 님이 우리 회사에 합류했습니다` : '새 구성원이 우리 회사에 합류했습니다',
+  },
 }
 
 export function notificationChip(item) {
@@ -56,6 +64,8 @@ export function notificationGroup(item) {
 /** 누르면 갈 주소. 갈 곳이 없으면 null. */
 export function notificationTarget(item) {
   // MATCH_NEW의 linkId는 공고번호다. 없을 때만 맞춤 공고 목록으로 간다 (BUG-920)
+  // MEMBER_JOINED의 linkId는 새 회원 id다. 회원 화면이 없어 늘 「회사 구성원」 화면으로 간다 (FR-USER-07.24)
+  if (item.type === 'MEMBER_JOINED') return '/company/members'
   if (!item.linkId) return item.type === 'MATCH_NEW' ? '/recommended' : null
   if (item.type === 'COMMENT_NEW') return `/posts/${encodeURIComponent(item.linkId)}`
   return TYPES[item.type] ? `/bids/${encodeURIComponent(item.linkId)}` : null

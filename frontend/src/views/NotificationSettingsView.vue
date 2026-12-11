@@ -2,6 +2,7 @@
 // FR-NOTI-04.5 알림 설정 `/me/notifications/settings`. 종류별 켜짐 여부를 받은 순서 그대로 보인다.
 // FR-NOTI-04.6 스위치를 누르면 그 종류 하나만 바로 바꾸고(낙관적 갱신) PUT한다. 실패하면 되돌린다.
 // FR-NOTI-04.7 키보드로 누르면 요청 중 스위치가 disabled가 되어 초점이 body로 빠진다. 요청이 끝나면 그 스위치로 초점을 돌린다.
+// FR-USER-07.24 「구성원 합류」(MEMBER_JOINED) 줄은 기업 대표에게만 보인다. 회원 종류를 받기 전에는 자리만 잡고 가린다.
 // FR-NOTI-04.8 디자이너 검수: 얇은 스위치(트랙 36×20 · 손잡이 16 · 누르는 영역 40) · 줄 글자 17/15/14px.
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 
@@ -10,7 +11,7 @@ import { getNotificationSettings, updateNotificationSetting } from '@/api/notifi
 import RetryNotice from '@/components/RetryNotice.vue'
 import UiEmpty from '@/components/ui/UiEmpty.vue'
 import { useAuthStore } from '@/stores/auth'
-import { notificationSettingText } from '@/utils/notificationSettingText'
+import { memberJoinedSetting, notificationSettingText } from '@/utils/notificationSettingText'
 
 const auth = useAuthStore()
 
@@ -51,7 +52,13 @@ watch(
 
 load()
 
-const items = computed(() => body.value?.items ?? [])
+const memberJoined = computed(() => memberJoinedSetting(auth))
+const items = computed(() =>
+  (body.value?.items ?? []).filter(
+    (item) => item.type !== 'MEMBER_JOINED' || memberJoined.value !== 'hide',
+  ),
+)
+const pendingRow = (item) => item.type === 'MEMBER_JOINED' && memberJoined.value === 'pending'
 
 async function toggle(item, next) {
   const type = item.type
@@ -107,6 +114,7 @@ async function toggle(item, next) {
         v-for="item in items"
         :key="item.type"
         class="noti-settings__row d-flex align-center ga-3"
+        :class="{ 'noti-settings__row--pending': pendingRow(item) }"
         :data-type="item.type"
         :aria-busy="busy[item.type] ? 'true' : undefined"
       >
@@ -150,6 +158,11 @@ async function toggle(item, next) {
 </template>
 
 <style scoped>
+/* FR-USER-07.24: 회원 종류를 받기 전 「구성원 합류」 줄은 자리만 잡고 가린다 (07.11과 같은 방식, 낭독기 · 초점에서도 빠진다) */
+.noti-settings__row--pending {
+  visibility: hidden;
+}
+
 .noti-settings__title {
   font-size: var(--fs-page-title);
   font-weight: 700;
