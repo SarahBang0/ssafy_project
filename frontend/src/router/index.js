@@ -12,6 +12,7 @@ import CompanyConditionsView from '@/views/CompanyConditionsView.vue'
 import CompanyProfileView from '@/views/CompanyProfileView.vue'
 import CompanyView from '@/views/CompanyView.vue'
 import CollectLogsView from '@/views/admin/CollectLogsView.vue'
+import CompanyMembersView from '@/views/CompanyMembersView.vue'
 import FollowingView from '@/views/FollowingView.vue'
 import ForgotPasswordView from '@/views/ForgotPasswordView.vue'
 import GoogleCallbackView from '@/views/GoogleCallbackView.vue'
@@ -117,6 +118,13 @@ const router = createRouter({
       path: '/company/conditions',
       name: 'company-conditions',
       component: CompanyConditionsView,
+      meta: { requiresAuth: true, section: 'company' },
+    },
+    // 로그인한 사람만 본다. 비로그인은 requireAuth가 /login?redirect=/company/members로 보낸다 (FR-USER-07.22)
+    {
+      path: '/company/members',
+      name: 'company-members',
+      component: CompanyMembersView,
       meta: { requiresAuth: true, section: 'company' },
     },
     // 로그인한 사람만 본다. 틀 화면 안에 탭 내용 둘이 들어간다. 비로그인은 requireAuth가 /login?redirect=<주소>로 보낸다 (FR-MATCH-01.12)

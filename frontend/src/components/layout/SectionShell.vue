@@ -14,7 +14,7 @@ import NavLink from '@/components/layout/NavLink.vue'
 import SideNav from '@/components/layout/SideNav.vue'
 import { useAuthStore } from '@/stores/auth'
 import { formatCollectedShort } from '@/utils/dateText'
-import { companyDescription, companyMenuNames } from '@/utils/memberMenu'
+import { companyDescription, companyMenuNames, showCompanyMembers } from '@/utils/memberMenu'
 import { formatRole } from '@/utils/roleText'
 import { SECTIONS, sectionItems } from '@/utils/sectionNav'
 import { SECTION_COLLECTED_KEY } from '@/utils/sectionShell'
@@ -42,10 +42,11 @@ const info = computed(() =>
     : SECTIONS[props.section],
 )
 const items = computed(() =>
-  sectionItems(props.section, route.path).map((item) =>
-    isCompany.value && item.key === 'profile'
-      ? { ...item, label: companyNames.value.profile }
-      : item,
+  sectionItems(props.section, route.path, { companyMembers: showCompanyMembers(auth) }).map(
+    (item) =>
+      isCompany.value && item.key === 'profile'
+        ? { ...item, label: companyNames.value.profile }
+        : item,
   ),
 )
 const groups = computed(() =>
