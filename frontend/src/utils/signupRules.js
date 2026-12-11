@@ -13,6 +13,9 @@ export const INVITE_CODE_EMPTY_MESSAGE = '초대 코드를 입력해 주십시�
 export const INVITE_CODE_INVALID_MESSAGE = '초대 코드가 올바르지 않습니다'
 export const COMPANY_OR_CODE_MESSAGE = '회사명이나 초대 코드 중 하나만 입력해 주십시오'
 export const PERSONAL_INVITE_MESSAGE = '개인 회원은 초대 코드를 쓸 수 없습니다'
+// FR-USER-07.13: 개인 갈래의 상호(선택). 서버 400 회사명 길이 문구가 개인 갈래에서는 상호 칸 문구가 된다
+export const TRADE_NAME_MESSAGE = '상호는 100자까지 입력할 수 있습니다'
+export const TRADE_NAME_HELP = '비워 두면 이름이 게시판 글쓴이로 보입니다'
 
 // 가입 400 서버 원문(백엔드 MemberInputValidator). 화면 글과 다르며 서버 문구와 글자로 비교할 때만 쓴다.
 // 서버 문구를 바꿀 때 함께 고친다 (USER.md FR-USER-01 정한 것 18번, FR-MYPAGE-01.17)
@@ -60,4 +63,10 @@ export function validateSignupCompanyName(value) {
 /** 초대 코드. 앞뒤 공백을 뺀 값이 비면 틀린 것이고, 그 밖 형식은 서버가 본다 (FR-USER-07.12). */
 export function validateSignupInviteCode(value) {
   return typeof value === 'string' && value.trim() !== '' ? null : INVITE_CODE_EMPTY_MESSAGE
+}
+
+/** 개인 갈래의 상호(선택, FR-USER-07.13). 앞뒤 공백을 뺀 값이 비면 통과, 있으면 100자까지. */
+export function validateSignupTradeName(value) {
+  if (typeof value !== 'string' || value.trim() === '') return null
+  return validateTrimmedLength(value, COMPANY_NAME_MAX_LENGTH, TRADE_NAME_MESSAGE)
 }

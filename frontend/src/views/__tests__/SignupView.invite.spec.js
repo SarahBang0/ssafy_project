@@ -79,15 +79,18 @@ afterEach(() => {
 })
 
 describe('SignupView 두 갈래 탭 (FR-USER-07.12)', () => {
-  it('[1] 「가입 방법」 탭이 「기업 대표」·「초대 코드」 둘뿐이고 처음 선택은 「기업 대표」다 (「개인」 없음)', () => {
+  it('[1] 「가입 방법」 탭이 「개인」·「기업 대표」·「초대 코드」이고 처음 선택은 「기업 대표」다 (07.13에서 「개인」 추가)', () => {
     mountView()
 
     const list = wrapper.find('[role="tablist"]')
     expect(list.attributes('aria-label')).toBe('가입 방법')
-    expect(wrapper.findAll('[role="tab"]').map((t) => t.text())).toEqual(['기업 대표', '초대 코드'])
+    expect(wrapper.findAll('[role="tab"]').map((t) => t.text())).toEqual([
+      '개인',
+      '기업 대표',
+      '초대 코드',
+    ])
     expect(tab('owner').attributes('aria-selected')).toBe('true')
     expect(tab('invite').attributes('aria-selected')).toBe('false')
-    expect(wrapper.text()).not.toContain('개인')
   })
 
   it('[3] 「초대 코드」 탭: 회사명 칸이 없고 초대 코드 칸이 있으며 부제와 칸 속성이 바뀐다', async () => {

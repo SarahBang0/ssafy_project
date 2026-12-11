@@ -21,16 +21,19 @@ import {
   SERVER_EMAIL_MESSAGE,
   SERVER_PASSWORD_MESSAGE,
   SERVER_PERSONAL_INVITE_MESSAGE,
+  TRADE_NAME_HELP,
+  TRADE_NAME_MESSAGE,
   validateSignupCompanyName,
   validateSignupEmail,
   validateSignupInviteCode,
   validateSignupName,
   validateSignupPassword,
   validateSignupPasswordConfirm,
+  validateSignupTradeName,
 } from '@/utils/signupRules'
 
 // 가입 화면 (FR-USER-01.6: 칸 5개·사전 검사, 01.7: 이메일 중복 확인, 01.8: 가입 제출, 01.9: 라우트·제목·로그인 링크,
-// 07.12: 기업 대표 · 초대 코드 두 갈래)
+// 07.12: 기업 대표 · 초대 코드 두 갈래, 07.13: 개인 갈래)
 // 비밀번호 규칙 안내는 오류 문구와 같은 문장이다 (정한 것 23번)
 const PASSWORD_HINT = PASSWORD_MESSAGE
 const EMAIL_AVAILABLE = '사용할 수 있는 이메일입니다'
@@ -43,10 +46,12 @@ const SUCCESS_PATH = '/company?from=signup'
 // FR-USER-07.12: 초대 코드로 구성원이 되면 수정 폼 대신 보기 화면으로 보낸다 (대표만 저장할 수 있다)
 const INVITE_SUCCESS_PATH = '/company'
 const MODE_TABS = [
+  { key: 'personal', label: '개인' },
   { key: 'owner', label: '기업 대표' },
   { key: 'invite', label: '초대 코드' },
 ]
 const SUBTITLE = {
+  personal: '회사 없이 개인 회원으로 가입합니다',
   owner: '새 회사를 등록하고 대표로 가입합니다',
   invite: '초대 코드로 회사에 구성원으로 가입합니다',
 }
@@ -64,6 +69,8 @@ const FIELD_MESSAGE = {
   name: NAME_MESSAGE,
   companyName: COMPANY_NAME_MESSAGE,
 }
+// FR-USER-07.13: 개인 갈래에는 회사명 칸이 없어, 서버 회사명 길이 400은 상호 칸 문구가 된다
+const SERVER_TRADE_NAME_FIELD = 'tradeName'
 
 // 화면 순서. 첫 오류 칸 포커스도 이 순서다
 const FIELD_KEYS = ['email', 'password', 'passwordConfirm', 'name']
@@ -75,11 +82,13 @@ const values = reactive({
   name: '',
   companyName: '',
   inviteCode: '',
+  tradeName: '',
 })
-// 지금 고른 갈래. 두 칸의 값은 각자 남는다
+// 지금 고른 갈래. 칸마다 값은 각자 남는다
 const mode = ref('owner')
-// 마지막 칸은 갈래마다 다르다: 기업 대표는 회사명, 초대 코드는 초대 코드
-const lastKey = computed(() => (mode.value === 'invite' ? 'inviteCode' : 'companyName'))
+// 마지막 칸은 갈래마다 다르다: 개인은 상호, 기업 대표는 회사명, 초대 코드는 초대 코드
+const LAST_KEY = { personal: 'tradeName', owner: 'companyName', invite: 'inviteCode' }
+const lastKey = computed(() => LAST_KEY[mode.value])
 // 이메일 칸 오류는 문구 글자가 아니라 종류로 가른다: format(형식·서버 400) · unchecked(확인 안 함) · retry(다시 시도)
 const emailError = ref(null)
 const errors = reactive({
@@ -88,6 +97,7 @@ const errors = reactive({
   name: '',
   companyName: '',
   inviteCode: '',
+  tradeName: '',
 })
 const formError = ref('')
 // 중복 확인 결과는 앞뒤 공백을 뺀 이메일 값에 묶인다 (정한 것 16번)
@@ -106,6 +116,7 @@ const inputs = {
   name: ref(null),
   companyName: ref(null),
   inviteCode: ref(null),
+  tradeName: ref(null),
 }
 
 // redirect는 문자열 하나일 때만 쓴다 (빈 값·배열은 없는 것으로 본다). 내부 경로인지는 로그인 화면이 본다 (정한 것 22번)
@@ -125,14 +136,16 @@ const checks = {
   name: () => validateSignupName(values.name),
   companyName: () => validateSignupCompanyName(values.companyName),
   inviteCode: () => validateSignupInviteCode(values.inviteCode),
+  tradeName: () => validateSignupTradeName(values.tradeName),
 }
 
-// 보내는 중에는 갈래를 못 바꾼다. 바꾸면 두 칸 오류와 폼 오류를 지운다
+// 보내는 중에는 갈래를 못 바꾼다. 바꾸면 마지막 칸들의 오류와 폼 오류를 지운다
 function onModeChange(key) {
   if (submitting.value) return
   mode.value = key
   errors.companyName = ''
   errors.inviteCode = ''
+  errors.tradeName = ''
   formError.value = ''
 }
 
@@ -213,6 +226,8 @@ function showFailure(error) {
   if (field === 'email') {
     emailError.value = { kind: 'format', text: EMAIL_MESSAGE }
     inputs.email.value?.focus()
+  } else if (field === 'companyName' && mode.value === 'personal') {
+    showFieldError(SERVER_TRADE_NAME_FIELD, TRADE_NAME_MESSAGE)
   } else if (field) {
     showFieldError(field, FIELD_MESSAGE[field])
   } else if (
@@ -221,7 +236,11 @@ function showFailure(error) {
     error?.code === 'INVITE_CODE_INVALID'
   ) {
     showFieldError('inviteCode', INVITE_CODE_INVALID_MESSAGE)
-  } else if (invalidInput && error.message === SERVER_COMPANY_OR_CODE_MESSAGE) {
+  } else if (
+    mode.value !== 'personal' &&
+    invalidInput &&
+    error.message === SERVER_COMPANY_OR_CODE_MESSAGE
+  ) {
     showFieldError(lastKey.value, COMPANY_OR_CODE_MESSAGE)
   } else if (
     mode.value === 'invite' &&
@@ -238,6 +257,20 @@ function showFailure(error) {
   } else {
     formError.value = TRY_LATER
   }
+}
+
+// 갈래마다 본문이 다르다. 개인은 상호가 있을 때만 companyName을 보내고 inviteCode는 보내지 않는다
+function buildBody(base) {
+  if (mode.value === 'invite') {
+    return { ...base, memberType: 'COMPANY', inviteCode: values.inviteCode.trim() }
+  }
+  if (mode.value === 'personal') {
+    const tradeName = values.tradeName.trim()
+    return tradeName === ''
+      ? { ...base, memberType: 'PERSONAL' }
+      : { ...base, memberType: 'PERSONAL', companyName: tradeName }
+  }
+  return { ...base, companyName: values.companyName.trim() }
 }
 
 async function onSubmit() {
@@ -266,11 +299,7 @@ async function onSubmit() {
   try {
     const base = { email: values.email.trim(), password: values.password, name: values.name.trim() }
     const joinByCode = mode.value === 'invite'
-    const result = await signup(
-      joinByCode
-        ? { ...base, memberType: 'COMPANY', inviteCode: values.inviteCode.trim() }
-        : { ...base, companyName: values.companyName.trim() },
-    )
+    const result = await signup(buildBody(base))
     auth.setLogin(result)
     // 성공하면 이동할 때까지 막힘을 풀지 않는다
     await router.replace(joinByCode ? INVITE_SUCCESS_PATH : SUCCESS_PATH)
@@ -421,7 +450,35 @@ async function onSubmit() {
           </p>
         </div>
 
-        <div v-if="mode === 'owner'" class="mb-4">
+        <div v-if="mode === 'personal'" class="mb-4">
+          <label for="signup-trade-name" class="d-block text-body-2 font-weight-bold mb-1">
+            상호 (선택)
+          </label>
+          <v-text-field
+            id="signup-trade-name"
+            :ref="inputs.tradeName"
+            :model-value="values.tradeName"
+            placeholder="예: ○○디자인"
+            type="text"
+            variant="outlined"
+            density="comfortable"
+            hide-details
+            :readonly="submitting"
+            :error="Boolean(errors.tradeName)"
+            :aria-invalid="Boolean(errors.tradeName)"
+            aria-describedby="signup-trade-name-help"
+            @update:model-value="onInput('tradeName', $event)"
+          />
+          <p
+            id="signup-trade-name-help"
+            class="text-caption mt-1 mb-0"
+            :class="errors.tradeName ? 'text-error' : 'text-medium-emphasis'"
+          >
+            {{ errors.tradeName || TRADE_NAME_HELP }}
+          </p>
+        </div>
+
+        <div v-else-if="mode === 'owner'" class="mb-4">
           <label for="signup-company-name" class="d-block text-body-2 font-weight-bold mb-1">
             회사명
           </label>
