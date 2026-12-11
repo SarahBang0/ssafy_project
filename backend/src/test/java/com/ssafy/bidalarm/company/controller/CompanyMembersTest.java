@@ -188,7 +188,7 @@ class CompanyMembersTest {
     List<String> keys = new ArrayList<>();
     first.fieldNames().forEachRemaining(keys::add);
     assertThat(keys).containsExactlyInAnyOrder("id", "name", "role", "joinedAt");
-    assertThat(first.get("joinedAt").asText()).endsWith("+09:00");
+    assertThat(first.get("joinedAt").asText()).isEqualTo("2026-12-03T09:00:00+09:00");
   }
 
   // 7
