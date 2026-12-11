@@ -96,6 +96,16 @@ describe('FR-FOLLOW-01.7 글 보기 팔로우 버튼 처음 상태', () => {
     expect(followButton().text()).toContain('팔로잉')
   })
 
+  // FR-BOARD-01.14 C5: 팔로우 전에도 검정 채움이 아니라 작은 보조(G3) 버튼이다
+  it('[01.14 C5] 팔로우 버튼은 팔로우 전 · 후 모두 작고 연한 보조(G3) 버튼이다', async () => {
+    vi.mocked(getCompanyCard).mockResolvedValue(card(3, false))
+    await mountAt('/posts/7')
+
+    expect(followButton().classes()).toContain('ui-btn--line')
+    expect(followButton().classes()).not.toContain('ui-btn--primary')
+    expect(followButton().classes()).toContain('v-btn--size-small')
+  })
+
   it('카드 following=false면 「팔로우」로 시작한다', async () => {
     vi.mocked(getCompanyCard).mockResolvedValue(card(3, false))
     await mountAt('/posts/7')

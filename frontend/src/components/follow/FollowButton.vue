@@ -17,6 +17,8 @@ const props = defineProps({
   mock: { type: Boolean, default: false },
   confirmUnfollow: { type: Boolean, default: false },
   small: { type: Boolean, default: false },
+  // FR-BOARD-01.14 C5: 글 보기처럼 눈에 덜 띄게 둘 때. 팔로우 전에도 검정 채움 대신 보조(G3) 버튼으로 보인다
+  soft: { type: Boolean, default: false },
 })
 const emit = defineEmits(['change'])
 
@@ -81,7 +83,7 @@ async function onClick() {
 <template>
   <span v-if="!mine" class="follow">
     <UiButton
-      :variant="current ? 'line' : 'primary'"
+      :variant="current || soft ? 'line' : 'primary'"
       :small="small"
       class="follow__button"
       :aria-pressed="current"

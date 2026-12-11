@@ -33,14 +33,15 @@ function mountCard(props) {
 const norm = (text) => text.replace(/\s+/g, '')
 
 describe('FR-BOARD-03.5 PostBidCard', () => {
-  it('카드 전체가 /bids/<bidNoticeNo> 링크이고 제목 · 「연결된 공고」 · 「공고 보기」가 있다', () => {
+  // FR-BOARD-01.14 C6: 「공고 보기 ›」는 뺐다 (카드 전체가 링크라서)
+  it('카드 전체가 /bids/<bidNoticeNo> 링크이고 제목 · 「연결된 공고」가 있고 「공고 보기」는 없다', () => {
     const wrapper = mountCard({ bid: bid() })
     const link = wrapper.get('[data-testid="post-bid-card"]')
     expect(link.element.tagName).toBe('A')
     expect(link.attributes('href')).toBe('/bids/R26BK01736987')
     expect(link.text()).toContain('2026 스마트 민원 안내 시스템 구축 용역')
     expect(link.text()).toContain('연결된 공고')
-    expect(link.text()).toContain('공고 보기')
+    expect(link.text()).not.toContain('공고 보기')
   })
 
   it('정보 줄은 「수요기관 · 추정가격 · 마감」이고 D-day 칩이 보인다', () => {

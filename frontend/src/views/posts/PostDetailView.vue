@@ -7,6 +7,8 @@
 // 보내는 중 화면을 떠났으면 응답이 와도 이동·상태 변경을 하지 않는다 (PostNewView와 같다).
 // FR-BOARD-03.5: 글 머리와 본문 사이에 글의 bid로 「연결된 공고」 카드(PostBidCard). bid가 null이면 자리가 없다.
 // 카드의 마감 판단 시각(now)은 글을 받을 때마다 새로 잡는다 (찜 목록과 같다).
+// FR-BOARD-01.14 (배포 검수 2차 C1·C2·C5): 제목 칸은 민트 바탕(테두리 없음), 「수정」 · 「삭제」(내 글만) · 「목록」은 댓글 아래 오른쪽에
+// 작은 보조(G3) 버튼으로 한 줄에 둔다 (G3는 outlined 버튼에 전역 규칙으로 입혀져 있다, styles/vuetify-theme.css). 팔로우 버튼도 작은 보조(G3)다.
 import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -180,12 +182,12 @@ function goList() {
 
     <article v-else-if="phase === 'ready'">
       <div class="post-detail-view__frame">
-        <!-- 디자인 시안 v2 D2 (FR-BOARD-02.7): 회색 머리 안에 분류 · 제목 · 글쓴이 줄.
+        <!-- 디자인 시안 v2 D2 (FR-BOARD-02.7): 머리 안에 분류 · 제목 · 글쓴이 줄. FR-BOARD-01.14 C1: 머리는 민트 바탕 · 테두리 없음, 분류 칩은 흰 바탕 + 청록 글자.
              FR-BOARD-02.8 (디자이너 검수 2차, 시안 377:7024): 분류는 칩, 글쓴이 줄은 「회사명 · 날짜 · 수정됨」.
              「작성」 · 「작성일」은 화면 읽기 프로그램에만 남긴다. 시안의 조회 수는 서버(글 보기)에 없어 넣지 않는다 -->
         <div class="post-detail-view__head">
           <h2 class="post-detail-view__title">
-            <UiChip v-if="categoryLabel" tone="line" class="post-detail-view__category"
+            <UiChip v-if="categoryLabel" tone="soft" class="post-detail-view__category"
               ><span class="d-sr-only">[</span>{{ categoryLabel
               }}<span class="d-sr-only">]</span></UiChip
             >
@@ -213,6 +215,7 @@ function goList() {
               :company-name="post.author.companyName"
               :following="authorFollowing"
               small
+              soft
             />
           </div>
         </div>
@@ -234,24 +237,30 @@ function goList() {
         </div>
       </div>
 
-      <!-- FR-BOARD-02.8: 수정 · 삭제는 본문 바로 아래 왼쪽, 「목록」은 댓글 아래 맨 오른쪽 -->
-      <div v-if="post.mine" class="d-flex ga-2 mt-4" data-testid="post-owner-actions">
-        <v-btn variant="outlined" color="grey-darken-1" :to="`/posts/${post.postId}/edit`">
-          수정
-        </v-btn>
-        <v-btn variant="outlined" color="grey-darken-1" @click="confirmingDelete = true">
-          삭제
-        </v-btn>
-      </div>
       <PostComments :post-id="post.postId" />
-      <div class="d-flex justify-end mt-6" data-testid="post-list-action">
-        <v-btn
-          variant="outlined"
-          color="grey-darken-1"
-          prepend-icon="mdi-format-list-bulleted"
-          @click="goList"
-          >목록</v-btn
-        >
+      <!-- FR-BOARD-01.14 C2 (02.8 3번을 바꿈): 댓글 아래 오른쪽에 수정 · 삭제(내 글만) · 목록 순서, 모두 작은 G3 버튼 -->
+      <div class="post-detail-view__actions" data-testid="post-actions">
+        <div v-if="post.mine" class="d-flex ga-2" data-testid="post-owner-actions">
+          <v-btn
+            size="small"
+            variant="outlined"
+            color="grey-darken-1"
+            :to="`/posts/${post.postId}/edit`"
+          >
+            수정
+          </v-btn>
+          <v-btn
+            size="small"
+            variant="outlined"
+            color="grey-darken-1"
+            @click="confirmingDelete = true"
+          >
+            삭제
+          </v-btn>
+        </div>
+        <div class="d-flex" data-testid="post-list-action">
+          <v-btn size="small" variant="outlined" color="grey-darken-1" @click="goList">목록</v-btn>
+        </div>
       </div>
       <ConfirmDialog
         v-if="post.mine"
@@ -289,13 +298,12 @@ function goList() {
 }
 
 .post-detail-view__frame {
-  border-top: 2px solid var(--ink);
   border-bottom: 1px solid var(--line);
 }
 
 .post-detail-view__head {
   padding: 20px 20px 16px;
-  background: var(--bg);
+  background: var(--teal-50);
 }
 
 .post-detail-view__title {
@@ -311,6 +319,12 @@ function goList() {
 .post-detail-view__category {
   margin-right: 8px;
   vertical-align: 3px;
+}
+
+/* C1: 칩은 흰 바탕 + 청록 글자(--accent-deep, 흰 바탕 5.9:1). 공통 칩 규칙보다 앞서도록 머리 안으로 좁힌다 */
+.post-detail-view__head .post-detail-view__category {
+  background: var(--white);
+  color: var(--accent-deep);
 }
 
 .post-detail-view__meta-row {
@@ -339,6 +353,14 @@ function goList() {
   color: var(--ink);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+
+.post-detail-view__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 24px;
 }
 
 .post-detail-view__state {

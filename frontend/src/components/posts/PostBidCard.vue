@@ -1,7 +1,7 @@
 <script setup>
 // FR-BOARD-03.5 글 속 「연결된 공고」 카드 (디자인 시안 v2 377:7092, 글 보기 377:7024).
 // 글 보기 응답의 bid(BOARD.md FR-BOARD-03 정한 것 7번) 하나를 그린다. bid가 없거나 공고번호가 없으면 아무것도 그리지 않는다.
-// 카드 전체가 /bids/<bidNoticeNo> 링크다 (링크라 Enter로도 간다).
+// 카드 전체가 /bids/<bidNoticeNo> 링크다 (링크라 Enter로도 간다). FR-BOARD-01.14 C6: 「공고 보기 ›」는 뺐고, 마우스를 올리면 그림자가 한 단계 커진다.
 // 왼쪽 위 뱃지: 취소(status CANCELED)면 회색 「취소됨」, 마감이 지났으면 회색 「마감」, 아니면 공고 목록과 같은 D-day 칩.
 // 마감 판단은 공고 목록과 같은 formatDday(closeAt, now)다. 정보 줄은 「수요기관 · 금액 · 마감」이고
 // 금액은 공고 목록과 같은 formatPrice(추정가격, 없으면 배정예산), 마감은 formatDeadline이다. 없는 값은 빼고 구분점도 남기지 않는다.
@@ -60,9 +60,6 @@ const metaParts = computed(() => {
         >
       </p>
     </div>
-    <span class="post-bid-card__go">
-      공고 보기<v-icon icon="mdi-chevron-right" size="16" aria-hidden="true" />
-    </span>
   </router-link>
 </template>
 
@@ -78,6 +75,10 @@ const metaParts = computed(() => {
   box-shadow: var(--shadow-card);
   color: var(--ink);
   text-decoration: none;
+}
+
+.post-bid-card:hover {
+  box-shadow: var(--shadow-card-lift);
 }
 
 .post-bid-card:hover .post-bid-card__title {
@@ -131,26 +132,12 @@ const metaParts = computed(() => {
   color: var(--placeholder);
 }
 
-.post-bid-card__go {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 2px;
-  font-size: var(--fs-small);
-  font-weight: 700;
-  white-space: nowrap;
-}
-
 @media (max-width: 599.98px) {
   .post-bid-card {
     flex-direction: column;
     align-items: stretch;
     gap: 10px;
     padding: 14px 16px;
-  }
-
-  .post-bid-card__go {
-    align-self: flex-end;
   }
 }
 </style>

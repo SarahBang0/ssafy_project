@@ -332,18 +332,19 @@ describe('FR-BOARD-02.8 글 상세 머리 · 버튼 자리', () => {
     wrapper = undefined
   })
 
-  it('분류는 칩이고, 수정 · 삭제는 댓글보다 앞(본문 아래), 「목록」은 댓글 뒤 맨 아래에 있다', async () => {
+  // FR-BOARD-01.14 C2: 02.8 3번(수정 · 삭제는 본문 아래 왼쪽, 「목록」은 댓글 아래 맨 오른쪽)이 바뀌어, 세 버튼이 댓글 아래 한 줄이다
+  it('분류는 칩이고, 수정 · 삭제 · 「목록」은 모두 댓글 뒤 맨 아래 한 줄에 있다', async () => {
     get.mockResolvedValue(post({ mine: true }))
     await mountAt('/posts/7')
 
     expect(wrapper.find('h2 .ui-chip').text()).toBe('[질문]')
     const html = wrapper.find('article').html()
-    const owner = html.indexOf('data-testid="post-owner-actions"')
     const comments = html.indexOf('post-comments')
+    const owner = html.indexOf('data-testid="post-owner-actions"')
     const list = html.indexOf('data-testid="post-list-action"')
     expect(owner).toBeGreaterThan(-1)
-    expect(owner).toBeLessThan(comments)
-    expect(comments).toBeLessThan(list)
+    expect(comments).toBeLessThan(owner)
+    expect(owner).toBeLessThan(list)
     expect(norm(wrapper.find('[data-testid="post-owner-actions"]').text())).toBe('수정 삭제')
     expect(wrapper.find('[data-testid="post-list-action"]').text()).toBe('목록')
   })
@@ -361,5 +362,40 @@ describe('FR-BOARD-02.8 글 상세 머리 · 버튼 자리', () => {
     await mountAt('/posts/0')
     expect(button('목록').classes()).toContain('v-btn--variant-outlined')
     expect(button('목록').classes()).not.toContain('bg-grey-darken-4')
+  })
+
+  // FR-BOARD-01.14 C1: 테스트 환경은 scoped CSS를 적용하지 않으므로 칸 모양은 클래스와 소스의 규칙으로 본다
+  it('[01.14 C1] 제목 칸은 민트 바탕 · 테두리 없음이고 분류 칩은 흰 바탕 + 청록 글자다', async () => {
+    get.mockResolvedValue(post())
+    await mountAt('/posts/7')
+
+    const head = wrapper.get('.post-detail-view__head')
+    expect(head.find('h2 .post-detail-view__category').exists()).toBe(true)
+    expect(viewSource).toMatch(/\.post-detail-view__head\s*\{[^}]*background:\s*var\(--teal-50\)/)
+    expect(viewSource).not.toMatch(/\.post-detail-view__head\s*\{[^}]*border/)
+    expect(viewSource).toMatch(
+      /\.post-detail-view__head \.post-detail-view__category\s*\{[^}]*background:\s*var\(--white\)[^}]*color:\s*var\(--accent-deep\)/,
+    )
+  })
+
+  it('[01.14 C2] 버튼 순서는 수정 · 삭제 · 목록, 모두 작은 보조(G3) 버튼이고 남의 글에는 「목록」만 있다', async () => {
+    get.mockResolvedValue(post({ mine: true }))
+    await mountAt('/posts/7')
+
+    const row = wrapper.get('[data-testid="post-actions"]')
+    const names = row.findAll('.v-btn').map((b) => b.text())
+    expect(names).toEqual(['수정', '삭제', '목록'])
+    for (const b of row.findAll('.v-btn')) {
+      expect(b.classes()).toContain('v-btn--variant-outlined')
+      expect(b.classes()).toContain('v-btn--size-small')
+    }
+    wrapper.unmount()
+
+    get.mockResolvedValue(post({ mine: false }))
+    await mountAt('/posts/7')
+    expect(wrapper.findAll('[data-testid="post-actions"] .v-btn').map((b) => b.text())).toEqual([
+      '목록',
+    ])
+    expect(wrapper.find('[data-testid="post-owner-actions"]').exists()).toBe(false)
   })
 })
