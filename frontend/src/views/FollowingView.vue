@@ -14,7 +14,7 @@ import RetryNotice from '@/components/RetryNotice.vue'
 import AgencyRow from '@/components/follow/AgencyRow.vue'
 import CompanyRow from '@/components/follow/CompanyRow.vue'
 import UiEmpty from '@/components/ui/UiEmpty.vue'
-import UiSortSelect from '@/components/ui/UiSortSelect.vue'
+import UiSelect from '@/components/ui/UiSelect.vue'
 import UiTabs from '@/components/ui/UiTabs.vue'
 
 const PAGE_SIZE = 20
@@ -104,7 +104,7 @@ function onCompanyChange({ companyId, following }) {
     <h1 class="text-h5 font-weight-bold mb-3">관심 기업</h1>
     <UiTabs v-model="tab" :tabs="tabs" label="관심 기업 구분">
       <template v-if="tab !== 'agencies'" #end>
-        <UiSortSelect v-model="sort" :options="SORT_OPTIONS" />
+        <UiSelect v-model="sort" :options="SORT_OPTIONS" />
       </template>
     </UiTabs>
 
@@ -181,7 +181,7 @@ function onCompanyChange({ companyId, following }) {
     border-bottom: 1px solid var(--line);
   }
 
-  .follows :deep(.ui-sort) {
+  .follows :deep(.ui-select) {
     margin-left: auto;
   }
 }

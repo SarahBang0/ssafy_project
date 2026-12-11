@@ -12,7 +12,7 @@ import RetryNotice from '@/components/RetryNotice.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiEmpty from '@/components/ui/UiEmpty.vue'
 import UiSectionHead from '@/components/ui/UiSectionHead.vue'
-import UiSortSelect from '@/components/ui/UiSortSelect.vue'
+import UiSelect from '@/components/ui/UiSelect.vue'
 import UiStars from '@/components/ui/UiStars.vue'
 import { formatExactTime } from '@/utils/dateText'
 import { RATING_FIELDS, reviewScore } from '@/utils/reviewText'
@@ -114,7 +114,7 @@ const total = computed(() => body.value?.totalCount ?? null)
 <template>
   <div class="agency-reviews">
     <UiSectionHead title="리뷰" :count="total" class="mt-4">
-      <UiSortSelect :model-value="sort" :options="SORT_OPTIONS" @update:model-value="changeSort" />
+      <UiSelect :model-value="sort" :options="SORT_OPTIONS" @update:model-value="changeSort" />
     </UiSectionHead>
 
     <RetryNotice v-if="failed" message="리뷰를 불러오지 못했습니다" @retry="load" />

@@ -107,15 +107,24 @@ async function settleAt(path) {
 
 // FR-MATCH-01.26(12/08)에서 고친 것 (구조 · 문구만, 부른 값 · 주소 기대값은 그대로):
 // 정렬 탭 → 고르기(select), 카드 → 줄(.bid-row, 「n개 일치」는 줄 왼쪽 글자), 로딩 · 쪽 초과 문구 하십시오체, 스켈레톤 감싸개 선택자.
-const sortSelect = () => wrapper.find('.ui-sort select')
-const SORT_VALUE = { 점수순: 'score', 마감순: 'closeAt', 금액순: 'price' }
+// FR-BID-01.39(12/11): select → UiSelect. 고른 글자 · 항목 누르기로 조작만 바꿨다 (기대값은 그대로)
+const SORT_LABELS = ['점수순', '마감순', '금액순']
+const sortField = () => wrapper.find('.ui-select__field')
 // 옛 탭처럼 선택 상태를 [점수순, 마감순, 금액순] 순서의 'true'/'false'로 돌려준다
 const sortTabs = () =>
-  [...sortSelect().element.options].map((o) => ({
-    attributes: () => String(o.selected),
+  SORT_LABELS.map((label) => ({
+    attributes: () => String(sortField().text() === label),
   }))
-// 옛 「탭 누르기」 = 그 정렬 고르기
-const sortTab = (label) => ({ trigger: () => sortSelect().setValue(SORT_VALUE[label]) })
+// 옛 「탭 누르기」 = 칸을 열고 그 정렬 항목 누르기
+const sortTab = (label) => ({
+  trigger: async () => {
+    await sortField().trigger('click')
+    await wrapper
+      .findAll('[role="option"]')
+      .find((o) => o.text() === label)
+      .trigger('click')
+  },
+})
 const pageButton = (n) =>
   wrapper.findAll('.list-pagination button').find((b) => b.text() === String(n))
 const hasPagination = () => wrapper.find('.list-pagination').exists()

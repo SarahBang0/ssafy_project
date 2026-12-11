@@ -69,7 +69,16 @@ async function mountView({ path = '/admin/collect-logs', admin = true, width = 1
 }
 
 const rows = () => wrapper.findAll('[data-testid="collect-log-row"]')
-const selectOf = (testid) => wrapper.find(`[data-testid="${testid}"] select`)
+// FR-BID-01.39(12/11): select → UiSelect. 고른 글자를 읽고, 칸을 열어 이름으로 항목을 눌러 고른다 (기대값은 그대로)
+const selectOf = (testid) => wrapper.find(`[data-testid="${testid}"]`)
+const chosenText = (testid) => selectOf(testid).find('.ui-select__field').text()
+const choose = async (testid, label) => {
+  await selectOf(testid).find('.ui-select__field').trigger('click')
+  await selectOf(testid)
+    .findAll('[role="option"]')
+    .find((o) => o.text() === label)
+    .trigger('click')
+}
 
 beforeEach(() => {
   vi.mocked(getCollectLogs)
@@ -119,14 +128,14 @@ describe('FR-ADMIN-01.4 수집 이력 화면', () => {
       jobType: 'PRE_SPEC',
       status: 'FAILED',
     })
-    expect(selectOf('collect-logs-job-type').element.value).toBe('PRE_SPEC')
-    expect(selectOf('collect-logs-status').element.value).toBe('FAILED')
+    expect(chosenText('collect-logs-job-type')).toBe('종류: 사전규격')
+    expect(chosenText('collect-logs-status')).toBe('상태: 실패')
   })
 
   it('[4] 거르기를 바꾸면 주소에 남고 1쪽부터 다시 부른다. 뒤로 가기면 앞 조건으로 돌아간다', async () => {
     await mountView({ path: '/admin/collect-logs?page=3' })
     vi.mocked(getCollectLogs).mockClear()
-    await selectOf('collect-logs-status').setValue('FAILED')
+    await choose('collect-logs-status', '상태: 실패')
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ status: 'FAILED' })
     expect(getCollectLogs).toHaveBeenLastCalledWith({

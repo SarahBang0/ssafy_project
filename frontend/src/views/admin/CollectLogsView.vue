@@ -12,7 +12,7 @@ import RetryNotice from '@/components/RetryNotice.vue'
 import PageBody from '@/components/ui/PageBody.vue'
 import UiChip from '@/components/ui/UiChip.vue'
 import UiEmpty from '@/components/ui/UiEmpty.vue'
-import UiSortSelect from '@/components/ui/UiSortSelect.vue'
+import UiSelect from '@/components/ui/UiSelect.vue'
 import { useAuthStore } from '@/stores/auth'
 import {
   JOB_TYPES,
@@ -131,14 +131,14 @@ const rows = computed(() => items.value.map(row))
 
       <template v-else>
         <div class="collect-logs__filters">
-          <UiSortSelect
+          <UiSelect
             :model-value="condition.jobType ?? ALL"
             :options="JOB_OPTIONS"
             label="종류"
             data-testid="collect-logs-job-type"
             @update:model-value="onJobType"
           />
-          <UiSortSelect
+          <UiSelect
             :model-value="condition.status ?? ALL"
             :options="STATUS_OPTIONS"
             label="상태"

@@ -12,7 +12,7 @@ import ListPagination from '@/components/ListPagination.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiEmpty from '@/components/ui/UiEmpty.vue'
-import UiSortSelect from '@/components/ui/UiSortSelect.vue'
+import UiSelect from '@/components/ui/UiSelect.vue'
 import UiStars from '@/components/ui/UiStars.vue'
 import { formatExactTime } from '@/utils/dateText'
 import { LIST_PAGE_SIZE } from '@/utils/listPageSize'
@@ -120,7 +120,7 @@ const dateOf = (item) => formatExactTime(item.createdAt)?.slice(0, 10)
         <strong>{{ result.totalCount.toLocaleString('ko-KR') }}</strong> 건
       </p>
       <span v-else />
-      <UiSortSelect
+      <UiSelect
         :model-value="condition.sort"
         :options="SORT_OPTIONS"
         @update:model-value="changeSort"

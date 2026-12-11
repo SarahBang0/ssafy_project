@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 
-import UiSortSelect from '@/components/ui/UiSortSelect.vue'
+import UiSelect from '@/components/ui/UiSelect.vue'
 
 // FR-MATCH-01.14 맞춤 공고 목록 맨 위 줄: 왼쪽 「N건」, 오른쪽 정렬. 기준 시각은 LNB 아래 상자로 옮겼다 (FR-MYPAGE-01.11).
 // FR-MATCH-01.26: 정렬은 고르기 「점수순 ▾」 (확정 시안 공통 규칙, D-94 4절).
@@ -40,7 +40,7 @@ function onSelect(value) {
       <p v-if="countText" class="recommended-sort__count">{{ countText }}</p>
     </div>
 
-    <UiSortSelect
+    <UiSelect
       class="ml-auto"
       :model-value="sort"
       :options="SORT_TABS"

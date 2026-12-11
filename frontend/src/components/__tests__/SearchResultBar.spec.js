@@ -9,20 +9,26 @@ function mountBar(props = {}) {
 
 // FR-BID-02.22(12/08): 정렬이 글자 탭(role=tab)에서 고르기(select 「최신순 ▾」)로 바뀌어 [8]을 고쳤다 (구조 · 이름만).
 // 이름 「최신 공고순」 → 「최신순」. 선택된 하나 · 다른 값을 고르면 update:sort 한 번 · 같은 값이면 이벤트 없음은 그대로 본다.
-const sortSelect = (wrapper) => wrapper.find('select')
-const optionTexts = (wrapper) =>
-  sortSelect(wrapper)
-    .findAll('option')
-    .map((o) => o.text())
+// FR-BID-01.39(12/11): select → UiSelect(열고 항목 누르기)로 조작만 바꿨다. 기대값은 그대로.
+const sortField = (wrapper) => wrapper.find('.ui-select__field')
+const openSort = async (wrapper) => {
+  await sortField(wrapper).trigger('click')
+  return wrapper.findAll('[role="option"]')
+}
+const optionTexts = async (wrapper) => (await openSort(wrapper)).map((o) => o.text())
+const chooseSort = async (wrapper, label) => {
+  const options = await openSort(wrapper)
+  await options.find((o) => o.text() === label).trigger('click')
+}
 
 describe('SearchResultBar', () => {
   describe('정렬 고르기', () => {
-    it('[8] 선택지는 「최신순」·「마감 임박순」·「금액 높은순」 세 개다', () => {
-      expect(optionTexts(mountBar())).toEqual(['최신순', '마감 임박순', '금액 높은순'])
+    it('[8] 선택지는 「최신순」·「마감 임박순」·「금액 높은순」 세 개다', async () => {
+      expect(await optionTexts(mountBar())).toEqual(['최신순', '마감 임박순', '금액 높은순'])
     })
 
     it('[8] 고르기의 이름은 「정렬」이다', () => {
-      expect(sortSelect(mountBar()).element.closest('label').textContent).toContain('정렬')
+      expect(sortField(mountBar()).attributes('aria-label')).toBe('정렬')
     })
 
     it.each([
@@ -32,15 +38,14 @@ describe('SearchResultBar', () => {
     ])('[8] sort가 「%s」이면 「%s」가 선택돼 있다', async (sort, label) => {
       const wrapper = mountBar({ sort })
       await flushPromises()
-      const select = sortSelect(wrapper).element
 
-      expect(select.options[select.selectedIndex].text.trim()).toBe(label)
+      expect(sortField(wrapper).text()).toBe(label)
     })
 
     it('[8] 「금액 높은순」을 고르면 update:sort가 「price」로 한 번 올라온다', async () => {
       const wrapper = mountBar({ sort: 'closeAt' })
 
-      await sortSelect(wrapper).setValue('price')
+      await chooseSort(wrapper, '금액 높은순')
 
       expect(wrapper.emitted('update:sort')).toEqual([['price']])
     })
@@ -48,7 +53,7 @@ describe('SearchResultBar', () => {
     it('[8] 지금 정렬을 다시 고르면 이벤트가 없다', async () => {
       const wrapper = mountBar({ sort: 'closeAt' })
 
-      await sortSelect(wrapper).setValue('closeAt')
+      await chooseSort(wrapper, '마감 임박순')
 
       expect(wrapper.emitted('update:sort')).toBeUndefined()
     })
