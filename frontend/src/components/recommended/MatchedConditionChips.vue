@@ -65,6 +65,8 @@ const hiddenRead = computed(
 /* 줄 높이 100px(--bid-row-min)에서 정보 줄보다 높아지지 않게 칩을 낮춘다 */
 .matched-chips .matched-chips__chip {
   color: var(--ink-soft);
+  /* P6: 「#」과 이름을 붙여 「#AI」로 보인다 (UiChip 기본 gap 4px를 끈다) */
+  gap: 0;
   max-width: 100%;
   padding-block: 0;
   line-height: 1.4;
