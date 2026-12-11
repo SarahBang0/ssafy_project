@@ -199,6 +199,23 @@ class MemberJoinNotifyTest {
     assertOneJoinedRowFor(newMemberId(EMAIL));
   }
 
+  // 1 (리뷰 참고: 같은 회사 조건)
+  @Test
+  void 초대_코드로_가입해도_다른_회사의_대표에게는_MEMBER_JOINED가_없다() throws Exception {
+    // Given 다른 회사 11의 ACTIVE 대표 11
+    jdbc.update("INSERT INTO company (id, name, invite_code) VALUES (11, '다른건설', 'EFGH2345')");
+    jdbc.update(
+        "INSERT INTO member (id, company_id, email, password_hash, name, role, status)"
+            + " VALUES (11, 11, 'other-owner@x.com', 'hash', '타사대표', 'OWNER', 'ACTIVE')");
+
+    // When
+    ResultActions result = emailSignup(null, "COMPANY", CODE);
+
+    // Then 우리 회사 대표 한 사람에게만
+    result.andExpect(status().isCreated());
+    assertOneJoinedRowFor(newMemberId("new@b.com"));
+  }
+
   // 4
   @Test
   void 새_회사를_만들며_가입하면_MEMBER_JOINED가_없다() throws Exception {
