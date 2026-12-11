@@ -1,7 +1,9 @@
 <script setup>
-// FR-REVIEW-02 기관별 리뷰 목록 (기관 상세 「리뷰」 탭). 정렬 최신순·별점 높은순, 20개씩.
+// FR-REVIEW-02 기관별 리뷰 목록 (기관 상세 「리뷰」 탭). 정렬 최신순·별점 높은순, 한 쪽 8개.
 // 내 리뷰에만 「수정」·「삭제」. reloadKey가 바뀌면 지금 쪽을 다시 부른다. 지우면 changed를 올린다.
-import { computed, nextTick, ref, watch } from 'vue'
+// FR-REVIEW-01.11 8번: 「리뷰 n」 제목 줄은 없고 정렬 칸만 오른쪽 위에 둔다. 줄(또는 줄 끝 단추)을 누르면
+// 그 줄 아래에 세부 점수 3개를 펼친다. 목록을 다시 불러오면 모두 접힌다.
+import { nextTick, ref, watch } from 'vue'
 
 import { deleteReview, getAgencyReviews } from '@/api/reviews'
 import { LIST_PAGE_SIZE } from '@/utils/listPageSize'
@@ -11,7 +13,6 @@ import ListPagination from '@/components/ListPagination.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiEmpty from '@/components/ui/UiEmpty.vue'
-import UiSectionHead from '@/components/ui/UiSectionHead.vue'
 import UiSelect from '@/components/ui/UiSelect.vue'
 import UiStars from '@/components/ui/UiStars.vue'
 import { formatExactTime } from '@/utils/dateText'
@@ -32,6 +33,7 @@ const sort = ref('latest')
 const page = ref(1)
 const body = ref(null)
 const failed = ref(false)
+const expanded = ref({}) // reviewId → 펼침
 let latest = 0
 
 async function load() {
@@ -51,6 +53,7 @@ async function load() {
       return
     }
     body.value = result
+    expanded.value = {}
   } catch {
     if (seq !== latest) return
     body.value = null
@@ -72,8 +75,17 @@ function changePage(value) {
 }
 
 const dateOf = (review) => formatExactTime(review.createdAt)?.slice(0, 10)
-const ratingLine = (review) =>
-  RATING_FIELDS.map((field) => `${field.short} ${review[field.key]}`).join(' · ')
+
+const isOpen = (review) => expanded.value[review.reviewId] === true
+const toggleOpen = (review) => {
+  expanded.value = { ...expanded.value, [review.reviewId]: !isOpen(review) }
+}
+// 줄 어디를 눌러도 펼치되, 링크 · 단추(수정 · 삭제 · 펼침 단추)를 누른 것은 그 동작에 맡긴다
+function onRowClick(review, event) {
+  const hit = event.target instanceof Element ? event.target.closest('a, button') : null
+  if (hit && event.currentTarget.contains(hit)) return
+  toggleOpen(review)
+}
 
 const target = ref(null)
 const confirmMounted = ref(false)
@@ -107,15 +119,13 @@ async function confirmDelete() {
   confirmOpen.value = false
   emit('changed')
 }
-
-const total = computed(() => body.value?.totalCount ?? null)
 </script>
 
 <template>
   <div class="agency-reviews">
-    <UiSectionHead title="리뷰" :count="total" class="mt-4">
+    <div class="agency-reviews__sort">
       <UiSelect :model-value="sort" :options="SORT_OPTIONS" @update:model-value="changeSort" />
-    </UiSectionHead>
+    </div>
 
     <RetryNotice v-if="failed" message="리뷰를 불러오지 못했습니다" @retry="load" />
     <div v-else-if="!body" role="status">
@@ -124,11 +134,15 @@ const total = computed(() => body.value?.totalCount ?? null)
     </div>
     <UiEmpty v-else-if="body.totalCount === 0" message="아직 리뷰가 없습니다" />
     <template v-else>
-      <ul class="ui-list">
-        <li v-for="review in body.items" :key="review.reviewId" class="agency-reviews__row">
+      <ul class="ui-list agency-reviews__list">
+        <li
+          v-for="review in body.items"
+          :key="review.reviewId"
+          class="agency-reviews__row"
+          @click="onRowClick(review, $event)"
+        >
           <div class="agency-reviews__score">
             <UiStars :value="reviewScore(review)" show-value />
-            <p class="text-caption ui-sub">{{ ratingLine(review) }}</p>
           </div>
           <div class="agency-reviews__text">
             <p class="agency-reviews__content">{{ review.content }}</p>
@@ -156,6 +170,30 @@ const total = computed(() => body.value?.totalCount ?? null)
               삭제
             </UiButton>
           </div>
+          <button
+            type="button"
+            class="agency-reviews__toggle"
+            :aria-expanded="isOpen(review)"
+            :aria-controls="`agency-review-detail-${review.reviewId}`"
+            :aria-label="isOpen(review) ? '세부 점수 접기' : '세부 점수 펼치기'"
+            @click.stop="toggleOpen(review)"
+          >
+            <v-icon
+              :icon="isOpen(review) ? 'mdi-chevron-up' : 'mdi-chevron-down'"
+              size="20"
+              aria-hidden="true"
+            />
+          </button>
+          <dl
+            v-show="isOpen(review)"
+            :id="`agency-review-detail-${review.reviewId}`"
+            class="agency-reviews__detail"
+          >
+            <div v-for="field in RATING_FIELDS" :key="field.key">
+              <dt>{{ field.label }}</dt>
+              <dd><UiStars :value="review[field.key]" show-value /></dd>
+            </div>
+          </dl>
         </li>
       </ul>
       <ListPagination
@@ -180,11 +218,69 @@ const total = computed(() => body.value?.totalCount ?? null)
 </template>
 
 <style scoped>
+/* 정렬 칸은 오른쪽 위 */
+.agency-reviews__sort {
+  display: flex;
+  justify-content: flex-end;
+  margin: 16px 0 12px;
+}
+
+/* A8: 「리뷰 n」 제목과 함께 목록 위 검정 선(.ui-list 윗선)도 없앤다 */
+.agency-reviews__list {
+  border-top: 0;
+}
+
 .agency-reviews__row {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-start;
   gap: 8px 24px;
   padding: 16px 6px;
+  cursor: pointer;
+}
+
+/* 줄 끝 펼침 단추: 누르는 칸은 --ctl-h-sm 네모 */
+.agency-reviews__toggle {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: var(--ctl-h-sm);
+  height: var(--ctl-h-sm);
+  margin: -8px 0;
+  border-radius: var(--radius-sm);
+  color: var(--sub);
+}
+
+.agency-reviews__toggle:hover {
+  background: var(--bg);
+}
+
+/* 펼친 칸: 그 줄 안 맨 아래 --bg 상자 */
+.agency-reviews__detail {
+  flex: 1 1 100%;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  font-size: var(--fs-small);
+}
+
+.agency-reviews__detail div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  line-height: 2;
+}
+
+.agency-reviews__detail dt {
+  color: var(--sub);
+}
+
+.agency-reviews__detail dd {
+  margin: 0;
 }
 
 .agency-reviews__score {

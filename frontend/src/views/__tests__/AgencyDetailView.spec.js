@@ -43,6 +43,7 @@ const agency = (over = {}) => ({
 })
 
 let wrapper
+let testRouter
 async function mountAt(path = '/agencies/7010000') {
   const stub = { template: '<div />' }
   const router = createRouter({
@@ -54,6 +55,7 @@ async function mountAt(path = '/agencies/7010000') {
       { path: '/posts', component: stub },
     ],
   })
+  testRouter = router
   await router.push(path)
   wrapper = mount(RouterView, { global: { plugins: [router] } })
   await flushPromises()
@@ -220,5 +222,115 @@ describe('기관 상세 뼈대 화면 늦게 보이기 (BUG-1309)', () => {
 
     expect(wrapper.find('.v-skeleton-loader').classes()).toContain('ui-skeleton-delay')
     expect(wrapper.find('[role="status"]').text()).toContain('기관 정보를 불러오는 중입니다')
+  })
+})
+
+// FR-REVIEW-01.11 배포 검수 2차: 숫자 카드 · 기관 코드 자리 · 탭 이름 · 공고 줄 · 탭 주소 · 요약
+describe('FR-REVIEW-01.11 기관 상세 배포 검수 2차', () => {
+  beforeEach(() => {
+    get.mockReset()
+  })
+  afterEach(() => wrapper?.unmount())
+
+  const withOverall = () =>
+    agency({
+      reviewSummary: {
+        reviewCount: 18,
+        companyCount: 12,
+        averages: { change: 4.0, payment: 4.6, communication: 4.2, overall: 4.3 },
+        distributions: { change: dist, payment: dist, communication: dist },
+      },
+      collectedAt: '2026-12-08T10:00:00+09:00',
+    })
+
+  it('숫자 칸은 4개이고 평균 별점 칸에 「리뷰 n」이 붙는다. 세부 별점 · 기관 코드 칸은 없다', async () => {
+    get.mockResolvedValue(withOverall())
+    await mountAt()
+
+    const cells = wrapper.findAll('.agency-stats__cell')
+    expect(cells.map((cell) => cell.find('dt').text())).toEqual([
+      '진행 중 공고',
+      '전체 공고',
+      '평균 별점',
+      '리뷰를 남긴 회사',
+    ])
+    expect(cells.map((cell) => cell.find('.ui-num').text())).toEqual(['2건', '12건', '4.3', '12곳'])
+    expect(cells[2].find('.agency-stats__note').text()).toBe('리뷰 18')
+    expect(wrapper.find('.agency-stats').text()).not.toContain('기관 코드')
+  })
+
+  it('기관 코드는 기관명 아래 작은 글이다', async () => {
+    get.mockResolvedValue(agency())
+    await mountAt()
+
+    const code = wrapper.find('[data-testid="agency-code"]')
+    expect(code.text()).toBe('기관 코드 7010000')
+    expect(code.element.previousElementSibling).toBe(wrapper.find('.agency-head').element)
+    expect(wrapper.find('.agency-head h1').text()).toBe('서울특별시교육청')
+  })
+
+  it('탭 이름에는 숫자가 없다', async () => {
+    get.mockResolvedValue(withOverall())
+    await mountAt()
+
+    expect(wrapper.findAll('[role="tab"]').map((tab) => tab.text())).toEqual([
+      '진행 중 공고',
+      '최근 공고',
+      '리뷰',
+    ])
+  })
+
+  it('마감된 공고는 공통 공고 줄에서 「마감」 칩으로 보이고, 「전체 공고에서 보기 →」는 UiMoreLink다', async () => {
+    get.mockResolvedValue(
+      agency({
+        openBids: { items: [bid(1, { closeAt: '2020-01-01T18:00:00+09:00' })], totalCount: 1 },
+        recentBids: { items: [bid(2, { closeAt: '2020-01-01T18:00:00+09:00' })], totalCount: 1 },
+      }),
+    )
+    await mountAt()
+
+    expect(wrapper.find('li .bid-row .ui-chip').text()).toBe('마감')
+    await wrapper.find('[data-tab="recent"]').trigger('click')
+    expect(wrapper.find('li .bid-row .ui-chip').text()).toBe('마감')
+    expect(wrapper.find('a.ui-more-link').text()).toContain('전체 공고에서 보기')
+  })
+
+  it('탭은 주소 ?tab=에 담기고(replace, 다른 쿼리 보존) 주소가 바뀌면 탭이 따라간다', async () => {
+    get.mockResolvedValue(withOverall())
+    await mountAt('/agencies/7010000?tab=recent&x=1')
+    const selected = () => wrapper.find('[role="tab"][aria-selected="true"]').attributes('data-tab')
+    expect(selected()).toBe('recent')
+
+    // 탭을 바꾸면 주소 쿼리가 바뀌고 기록은 쌓이지 않는다
+    const position = testRouter.options.history.state.position
+    get.mockImplementation((url) =>
+      url === '/agencies/7010000'
+        ? Promise.resolve(withOverall())
+        : Promise.resolve({ items: [], page: 1, size: 8, totalCount: 0 }),
+    )
+    await wrapper.find('[data-tab="review"]').trigger('click')
+    await flushPromises()
+    expect(testRouter.currentRoute.value.query).toEqual({ tab: 'reviews', x: '1' })
+    expect(testRouter.options.history.state.position).toBe(position)
+    expect(selected()).toBe('review')
+
+    // 주소가 바뀌면(뒤로 가기) 탭이 따라간다. 없거나 틀린 값은 진행 중
+    await testRouter.push({ query: { tab: 'recent' } })
+    await flushPromises()
+    expect(selected()).toBe('recent')
+    await testRouter.push({ query: { tab: 'nope' } })
+    await flushPromises()
+    expect(selected()).toBe('open')
+  })
+
+  it('요약에는 「리뷰 쓰기」가 없고(머리줄에만 있다) 기준 시각은 탭 줄 오른쪽 끝에 있다', async () => {
+    get.mockResolvedValue(withOverall())
+    await mountAt()
+
+    expect(wrapper.find('.review-summary').text()).not.toContain('리뷰 쓰기')
+    expect(wrapper.find('.agency-head__actions').text()).toContain('리뷰 쓰기')
+    const collected = wrapper.find('[data-testid="agency-collected"]')
+    expect(collected.element.closest('.ui-tabs')).not.toBeNull()
+    expect(collected.text()).toBe('12월 8일 10:00 기준 · 실시간이 아닙니다')
   })
 })
