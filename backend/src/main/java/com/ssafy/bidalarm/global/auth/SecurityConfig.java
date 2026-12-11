@@ -38,6 +38,8 @@ public class SecurityConfig {
                     .authenticated()
                     .requestMatchers(HttpMethod.GET, "/api/companies/me")
                     .authenticated()
+                    .requestMatchers(HttpMethod.POST, "/api/bids/*/summary")
+                    .permitAll()
                     .requestMatchers(
                         HttpMethod.GET,
                         "/api/home",

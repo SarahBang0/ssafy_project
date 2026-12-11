@@ -29,12 +29,14 @@
     </constructor>
   </resultMap>
 
-  <!-- FR-NOTI-02.1: 내 알림 목록. title은 조회 때 붙인다 (COMMENT_NEW는 글 제목, 나머지는 최신 차수 공고명, 없으면 NULL). -->
+  <!-- FR-NOTI-02.1: 내 알림 목록. title은 조회 때 붙인다 (COMMENT_NEW는 글 제목, MEMBER_JOINED는 새 회원 이름(ACTIVE 아니면 NULL), 나머지는 최신 차수 공고명, 없으면 NULL). -->
   <select id="findPage" resultMap="notificationItem">
     SELECT n.id, n.type, n.link_id, n.created_at,
            CASE WHEN n.read_at IS NULL THEN FALSE ELSE TRUE END AS is_read,
            CASE WHEN n.type = 'COMMENT_NEW'
                 THEN (SELECT p.title FROM post p WHERE p.id = CAST(n.link_id AS SIGNED))
+                WHEN n.type = 'MEMBER_JOINED'
+                THEN (SELECT m.name FROM member m WHERE m.id = CAST(n.link_id AS SIGNED) AND m.status = 'ACTIVE')
                 ELSE (SELECT bn.title FROM bid_notice bn
                       WHERE bn.bid_no = n.link_id
                       ORDER BY bn.bid_ord DESC LIMIT 1)

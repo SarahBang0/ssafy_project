@@ -25,3 +25,10 @@ const PERSONAL_DESCRIPTION = '내 프로필과 맞춤 조건, 관심 기업을 �
 export function companyDescription(auth, companyText) {
   return isPersonalMenu(auth) ? PERSONAL_DESCRIPTION : companyText
 }
+
+// FR-USER-07.22 「회사 구성원」 항목을 보일지. 기업 회원(대표 · 구성원)으로 확정됐을 때만 true다.
+// 이름이 바뀌는 항목(07.11)과 달리 이 항목은 회원 종류를 받기 전에는 자리도 잡지 않고 아예 없다 (USER.md 정한 것 9번).
+export const COMPANY_MEMBERS_ITEM = Object.freeze({ title: '회사 구성원', to: '/company/members' })
+export function showCompanyMembers({ isRestoring, isLoggedIn, memberType }) {
+  return !isRestoring && isLoggedIn && memberType === 'COMPANY'
+}

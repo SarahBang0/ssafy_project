@@ -153,8 +153,15 @@ function focusFrom(event) {
   border: 0;
   background: transparent;
   color: var(--ink);
-  font-size: var(--fs-small);
+  /* FR-BID-02.32 1번: 다른 입력 칸과 같은 --fs-body. 600 미만은 날짜 두 개 · 달력 아이콘 · 큰 금액이 잘려 --fs-small 유지 (12/11 360 실측) */
+  font-size: var(--fs-body);
   outline: none;
+}
+
+@media (max-width: 599.98px) {
+  .ui-range__input {
+    font-size: var(--fs-small);
+  }
 }
 
 .ui-range__input::placeholder {

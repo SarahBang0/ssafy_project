@@ -80,3 +80,10 @@ export function getInviteCode() {
 export function reissueInviteCode() {
   return http.post('/companies/me/invite-code')
 }
+
+// 회사 구성원 목록 (FR-USER-07.22, 서버 07.19). GET /companies/me/members. 결과는 배열이고 한 줄은
+// { id, name, role('OWNER'|'MEMBER'), joinedAt(ISO 8601 +09:00) }다. 순서는 서버가 정한다(대표 먼저 → 가입 시각 → id)
+// 이메일은 없다. 401 UNAUTHORIZED · 403 FORBIDDEN(개인 회원) · 500 · 네트워크 오류는 ApiError로 던진다.
+export function getCompanyMembers() {
+  return http.get('/companies/me/members')
+}

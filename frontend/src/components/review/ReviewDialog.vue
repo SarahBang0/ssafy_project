@@ -2,7 +2,7 @@
 // FR-REVIEW-02 리뷰 쓰기·고치기 창 (와이어프레임 D6, A안: 로그인한 회원 누구나).
 // props: agencyCode, agencyName, review(고칠 리뷰, 없으면 새로 쓰기). 저장에 성공하면 saved를 올리고 닫힌다.
 // 새로 쓰다 409 REVIEW_ALREADY_EXISTS면 「기존 리뷰 고치기」로 바꿀 수 있고, 지금 쓴 내용 그대로 PUT한다.
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 
 import { createReview, updateReview } from '@/api/reviews'
 import StarInput from '@/components/review/StarInput.vue'
@@ -46,6 +46,9 @@ watch(
 )
 
 const length = computed(() => countChars(content.value.trim()))
+// FR-BID-02.32 2번: 1,000자를 넘으면 칸 아래 오류 문구를 보이고 aria-describedby로 이어 읽기 프로그램에 이유를 알린다
+const tooLong = computed(() => length.value > REVIEW_MAX_LENGTH)
+const tooLongId = `review-too-long-${useId()}`
 const complete = computed(
   () =>
     RATING_FIELDS.every((field) => ratings.value[field.key] >= 1) &&
@@ -110,6 +113,9 @@ function switchToEdit() {
     <textarea
       v-model="content"
       class="review-dialog__text mt-2"
+      :class="{ 'review-dialog__text--invalid': tooLong }"
+      :aria-invalid="tooLong ? 'true' : undefined"
+      :aria-describedby="tooLong ? tooLongId : undefined"
       rows="4"
       aria-label="리뷰 내용"
       placeholder="이 기관과 일해 본 경험을 남겨 주십시오"
@@ -117,10 +123,13 @@ function switchToEdit() {
     />
     <div class="d-flex justify-space-between ga-2 text-caption ui-sub mt-1">
       <span>리뷰에는 우리 회사 이름이 함께 보입니다</span>
-      <span class="text-no-wrap" :class="{ 'ui-danger': length > REVIEW_MAX_LENGTH }">
+      <span class="text-no-wrap" :class="{ 'ui-danger': tooLong }">
         {{ length.toLocaleString('ko-KR') }} / {{ REVIEW_MAX_LENGTH.toLocaleString('ko-KR') }}
       </span>
     </div>
+    <p v-if="tooLong" :id="tooLongId" class="text-caption ui-danger mt-1 mb-0">
+      리뷰는 1~1,000자로 입력해 주세요
+    </p>
     <div v-if="error" role="alert" class="mt-3">
       <p class="text-body-2 ui-danger">{{ error }}</p>
       <UiButton v-if="existingId !== null" small class="mt-2" @click="switchToEdit">
@@ -152,13 +161,28 @@ function switchToEdit() {
   font-size: var(--fs-meta);
 }
 
+/* FR-BID-02.31 1번: G2 입력 칸과 같은 모양. 바탕 --bg · 테두리 없음(투명 1px로 자리만) · 모서리 6, 초점이면 청록 1px,
+   1,000자를 넘으면 빨간 1px(초점이어도 빨강). 마우스 올림 때 테두리 없음 */
 .review-dialog__text {
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  color: var(--ink);
   font-size: var(--fs-body);
   resize: vertical;
+}
+
+.review-dialog__text:focus {
+  /* FR-BID-02.30: 맨 textarea라 브라우저 파란 초점 테두리가 보였다. 다른 입력 칸처럼 초점이면 청록 1px 테두리 */
+  outline: none;
+  border-color: var(--accent-strong);
+}
+
+.review-dialog__text--invalid,
+.review-dialog__text--invalid:focus {
+  border-color: var(--danger);
 }
 
 .review-dialog__text::placeholder {

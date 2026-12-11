@@ -727,10 +727,7 @@ describe('SearchFilterPanel (FR-BID-02.21)', () => {
 
     await openCategoryMenu(wrapper)
 
-    expect(menuTexts('.filter-panel__category-menu .v-list-subheader')).toStrictEqual([
-      '용역',
-      '기타',
-    ])
+    expect(menuTexts('.ui-category-menu .v-list-subheader')).toStrictEqual(['용역', '기타'])
   })
 
   it('[8] 「SW 및 시스템 개발 (2)」를 고르고 「적용」하면 값은 이름만이고, 칸에도 「(2)」 없이 이름만 보인다', async () => {

@@ -204,6 +204,19 @@ export function formatExactTime(value) {
 }
 
 /**
+ * 날짜 글자 (회사 구성원 가입일, FR-USER-07.22).
+ * @param {string|Date|null|undefined} value 일시(ISO 8601 또는 Date)
+ * @returns {string|null} KST 「YYYY.MM.DD」, 읽을 수 없으면 null
+ */
+export function formatExactDate(value) {
+  const date = toDate(value)
+  if (date === null) return null
+
+  const p = kstParts(date)
+  return `${p.year}.${p.month}.${p.day}`
+}
+
+/**
  * 월·일 짧은 글자 (관심 기관 줄의 팔로우한 날, FR-FOLLOW-03.10).
  * @param {string|Date|null|undefined} value 일시(ISO 8601 또는 Date)
  * @returns {string} KST 「MM/DD」, null·읽을 수 없으면 빈 글자

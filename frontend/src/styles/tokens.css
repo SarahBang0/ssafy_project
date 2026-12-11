@@ -281,6 +281,99 @@
 .ui-field.v-select .v-field__input > input {
   height: 100%;
 }
+/* FR-BID-02.29 1번 열림 · 초점 테두리: 마우스로 열든 키보드로 옮기든 .v-field--focused가 되는데, Vuetify가 늦게 싣는
+   `.v-field--variant-outlined.v-field--focused .v-field__outline`(2px)이 vuetify-theme.css의 1px을 이기고, 초점이면 테두리에 붙이는
+   `.text-primary`(!important, primary #111)가 청록을 검정으로 덮었다. 실린 순서에 기대지 않게 .ui-field 안으로 특이도를 높이고(클래스 5개),
+   색은 !important에는 !important로 맞선다. 오류 칸(빨강)은 그대로 두려고 :not(.v-field--error).
+   FR-BID-02.30: .ui-field 한정을 사이트 전체 outlined 칸(로그인 · 가입 · 글쓰기 · 회사 프로필 · 히어로 검색창 등)으로 넓혔다.
+   :is(앱 · 팝업 틀)로 특이도를 클래스 5개로 유지한다. 히어로 검색창의 흰 바탕 · 모서리는 SearchBox.vue가 따로 정해 그대로다 */
+:is(.v-application, .v-overlay-container)
+  .v-field--variant-outlined.v-field--focused:not(.v-field--error)
+  .v-field__outline {
+  --v-field-border-width: 1px;
+  color: var(--accent-strong) !important;
+}
+
+/* FR-BID-02.31 3번 마우스 올림: Vuetify `@media (hover: hover) { .v-field:hover .v-field__outline { --v-field-border-opacity: .87 } }`(클래스 3개)가
+   vuetify-theme.css의 평소 투명 규칙(클래스 2개)을 이겨 마우스를 올리면 청록 테두리가 보였다. G2: 테두리는 초점 · 오류 때만.
+   초점 · 오류 칸은 빼고(그 테두리는 그대로) 올림 때도 투명으로 둔다 */
+:is(.v-application, .v-overlay-container)
+  .v-field--variant-outlined:not(.v-field--focused):not(.v-field--error):hover
+  .v-field__outline {
+  --v-field-border-opacity: 0;
+}
+
+/* FR-BID-02.29 2 · 3 · 4 · 5번 분류 고르기 목록 (공고 검색 「분류」 · 맞춤 조건 「관심 분류」 공통). 목록은 body로 옮겨 그려져 scoped가 닿지 않으므로 여기에 둔다.
+   정렬 칸 UiSelect 목록과 같은 결: 흰 바탕 · --shadow-float · 모서리 6, 항목 높이 --field-h, 마우스 올림 · 키보드 활성 --teal-50 */
+.v-menu > .v-overlay__content.v-select__content.ui-category-menu {
+  border-radius: var(--radius-md);
+  background: var(--white);
+  box-shadow: var(--shadow-float);
+  /* 360에서 칸 폭(화면 − 양쪽 여백 16)을 넘지 않는다. 긴 이름은 아래 항목 제목이 줄바꿈한다 */
+  max-width: calc(100vw - 32px) !important;
+}
+.ui-category-menu .v-list {
+  padding: 4px 0;
+  background: var(--white);
+}
+/* 대분류 묶음 제목: 고를 수 없는 제목이라 작은 회색 글자 · 바탕 없음, 둘째 묶음부터 위에 선 (FR-BID-02.26 1번의 구분선은 그대로) */
+.ui-category-menu .v-list-subheader.v-list-subheader {
+  min-height: 32px;
+  padding-inline: 14px !important;
+  background: none;
+  color: var(--sub);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  opacity: 1;
+}
+.ui-category-menu .v-list-subheader ~ .v-list-subheader {
+  margin-top: 6px;
+  border-top: 1px solid var(--line);
+}
+/* 중분류 항목은 묶음 제목보다 한 칸 들여 묶음 아래에 있음을 보인다. 높이는 Vuetify 밀도 규칙(48 · 40)을 클래스 겹쳐 쓰기로 이긴다 */
+.ui-category-menu .v-list-item.v-list-item {
+  min-height: var(--field-h);
+  padding-inline: 28px 14px !important;
+  color: var(--ink);
+  font-size: var(--fs-body);
+}
+.ui-category-menu .v-list-item .v-list-item-title {
+  font-size: var(--fs-body);
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+/* Vuetify 회색 겹 바탕(마우스 · 초점 · 고른 항목)은 끄고 --teal-50만 쓴다 */
+.ui-category-menu .v-list-item__overlay {
+  opacity: 0 !important;
+}
+.ui-category-menu .v-list-item:hover,
+.ui-category-menu .v-list-item:focus-visible,
+.ui-category-menu .v-list-item--focus-visible {
+  background: var(--teal-50);
+}
+/* 고른 항목(맞춤 조건 칸은 이미 넣어 고를 수 없는 항목): --accent-deep 500 + 오른쪽 ✓. 고를 수 없어도 고른 표시라 흐리게 하지 않는다(opacity 1) */
+.ui-category-menu .v-list-item--active,
+.ui-category-menu .ui-category-menu__picked {
+  color: var(--accent-deep) !important;
+  font-weight: 500;
+}
+.ui-category-menu .ui-category-menu__picked {
+  opacity: 1;
+}
+/* 건수 「(1149)」는 이름보다 옅은 --sub (흰 바탕 5.7:1 · --teal-50 바탕 5.3:1. --mute는 3.4:1이라 14 · 16px 글자에는 모자라다) */
+.ui-category-menu .ui-category-menu__count {
+  color: var(--sub);
+  font-weight: 400;
+}
+.ui-category-menu .v-list-item__append .v-list-item__spacer {
+  display: none;
+}
+.ui-category-menu .v-list-item__append > .ui-category-menu__check {
+  margin-inline-start: 12px;
+  color: var(--accent-deep);
+  opacity: 1;
+}
 
 /* 헤더 아이콘 버튼(검색 · 알림 종, FR-BID-01.35 G6): 마우스를 올리거나 펼치면 민트 원 바탕(--teal-50). 회색 겹 바탕은 끈다.
    원은 모서리 4 · 6 · 12 규칙의 예외다 (프로필 사진 · 챗봇 버튼 · 알림 점처럼) */

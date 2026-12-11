@@ -13,7 +13,6 @@ import { getProfile } from '@/api/companies'
 import { getRegions } from '@/api/regions'
 import CompanyProfileForm from '@/components/company/CompanyProfileForm.vue'
 import CompanyProfileSummary from '@/components/company/CompanyProfileSummary.vue'
-import InviteCodeCard from '@/components/company/InviteCodeCard.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -127,7 +126,6 @@ loadRegions()
       </div>
       <p class="company-profile__desc">맞춤 공고를 고를 때 쓰입니다. 대표만 수정할 수 있습니다</p>
     </div>
-    <InviteCodeCard v-if="!showForm" />
     <v-row>
       <v-col cols="12">
         <template v-if="phase === 'ready'">

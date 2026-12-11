@@ -284,13 +284,14 @@ defineExpose({ focus })
   align-items: center;
   height: var(--ctl-h);
   padding: 0 6px 0 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--white);
+  /* FR-BID-02.31 2번: G2 입력 칸 모양. 바탕 --bg · 테두리 없음 · 모서리 6, 초점이면 청록 1px (검정이었다) */
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--bg);
 }
 
 .post-bid-picker__search:focus-within {
-  border-color: var(--ink);
+  border-color: var(--accent-strong);
 }
 
 .post-bid-picker__input {

@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
 import UiRangeField from '@/components/ui/UiRangeField.vue'
+import rangeSource from '@/components/ui/UiRangeField.vue?raw'
 
 // FR-BID-02.27 S1: 한 칸 안 「최소 ~ 최대」 두 입력. 금액은 1,000 단위 쉼표로 보이고 v-model에는 숫자만
 const mountRange = (props = {}) =>
@@ -43,5 +44,20 @@ describe('UiRangeField (FR-BID-02.27)', () => {
     await from.setValue('2026-12-03')
     expect(wrapper.emitted('update:from').at(-1)).toEqual(['2026-12-03'])
     wrapper.unmount()
+  })
+})
+
+// FR-BID-02.32 1번: 글자는 다른 입력 칸과 같은 --fs-body, 600 미만만 --fs-small (360에서 날짜 두 개 · 큰 금액이 잘려서).
+// jsdom은 CSS를 그리지 않아 규칙 글자로 확인한다 (모양은 1920 · 1280 · 360 캡처)
+describe('범위 칸 글자 크기 (FR-BID-02.32)', () => {
+  it('기본은 --fs-body, 600 미만은 --fs-small', () => {
+    const at = rangeSource.indexOf('.ui-range__input {')
+    expect(rangeSource.slice(at, rangeSource.indexOf('}', at))).toMatch(
+      /font-size:\s*var\(--fs-body\)/,
+    )
+    const media = rangeSource.indexOf('@media (max-width: 599.98px)')
+    expect(media).toBeGreaterThan(-1)
+    const inner = rangeSource.slice(media, rangeSource.indexOf('}\n}', media))
+    expect(inner).toMatch(/\.ui-range__input\s*\{\s*font-size:\s*var\(--fs-small\)/)
   })
 })

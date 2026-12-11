@@ -5,6 +5,7 @@ import UiChip from '@/components/ui/UiChip.vue'
 import UiRangeField from '@/components/ui/UiRangeField.vue'
 import UiToggleChip from '@/components/ui/UiToggleChip.vue'
 import { toFilterChips } from '@/utils/filterChips'
+import { splitCategoryTitle } from '@/utils/categoryItems'
 import { readFilterForm } from '@/utils/filterForm'
 
 // FR-BID-02.12 필터 패널의 입력 칸·칸별 검증, FR-BID-02.13 적용·초기화·포함 토글·접기.
@@ -169,9 +170,30 @@ defineExpose({
             hide-details
             clearable
             class="ui-field"
-            :menu-props="{ contentClass: 'filter-panel__category-menu' }"
+            :menu-props="{ contentClass: 'ui-category-menu' }"
           >
             <template #selection="{ item }">{{ item.value }}</template>
+            <!-- FR-BID-02.29: 건수는 옅은 색으로 따로 감싸고, 고른 항목은 오른쪽에 ✓ (목록 모양은 tokens.css .ui-category-menu) -->
+            <template #item="{ props: itemProps, item }">
+              <v-list-item v-bind="itemProps" role="option">
+                <template #title>
+                  <span class="ui-category-menu__name">{{ splitCategoryTitle(item).name }}</span
+                  >{{ ' '
+                  }}<span class="ui-category-menu__count">{{
+                    splitCategoryTitle(item).count
+                  }}</span>
+                </template>
+                <template #append="{ isActive }">
+                  <v-icon
+                    v-if="isActive"
+                    icon="mdi-check"
+                    size="18"
+                    class="ui-category-menu__check"
+                    aria-hidden="true"
+                  />
+                </template>
+              </v-list-item>
+            </template>
           </v-select>
         </v-col>
         <v-col cols="12" md="7">
@@ -326,28 +348,5 @@ defineExpose({
 .filter-panel__reset:focus-visible {
   color: var(--ink);
   text-decoration: underline;
-}
-</style>
-
-<!-- FR-BID-02.26 1번(배포 검수 30): 분류 목록은 body로 옮겨 그려져 scoped가 닿지 않는다. 대분류 묶음 제목은 굵은 짙은 글자 · 연한 청록 바탕,
-     둘째 묶음부터 위에 선을 두어 묶음끼리 나누고, 중분류 항목은 한 칸 들여 묶음 아래에 있음을 보인다 -->
-<style>
-.filter-panel__category-menu .v-list-subheader {
-  min-height: 36px;
-  padding-inline: 16px !important;
-  background: var(--teal-50);
-  color: var(--ink);
-  font-size: var(--fs-small);
-  font-weight: 700;
-  opacity: 1;
-}
-
-.filter-panel__category-menu .v-list-subheader ~ .v-list-subheader {
-  margin-top: 6px;
-  border-top: 1px solid var(--line);
-}
-
-.filter-panel__category-menu .v-list-item {
-  padding-inline-start: 28px !important;
 }
 </style>
