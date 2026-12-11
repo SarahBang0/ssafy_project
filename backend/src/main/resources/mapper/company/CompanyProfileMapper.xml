@@ -44,4 +44,11 @@
     UPDATE company SET invite_code = #{code} WHERE id = #{companyId}
   </update>
 
+  <select id="findActiveMembers" resultType="com.ssafy.bidalarm.company.dto.CompanyMemberRow">
+    SELECT id, name, role, created_at AS joinedAt
+    FROM member
+    WHERE company_id = #{companyId} AND status = 'ACTIVE'
+    ORDER BY CASE WHEN role = 'OWNER' THEN 0 ELSE 1 END, created_at, id
+  </select>
+
 </mapper>
