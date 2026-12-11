@@ -4,6 +4,7 @@ import { DOMWrapper, flushPromises, mount } from '@vue/test-utils'
 import ApiError from '@/api/ApiError'
 import http from '@/api/http'
 import ReviewDialog from '@/components/review/ReviewDialog.vue'
+import dialogSource from '@/components/review/ReviewDialog.vue?raw'
 
 // FR-REVIEW-02 리뷰 쓰기·고치기 창
 vi.mock('@/api/http', () => ({ default: { post: vi.fn(), put: vi.fn() } }))
@@ -156,5 +157,16 @@ describe('FR-REVIEW-02 리뷰 창', () => {
       content: '고친 글',
     })
     expect(wrapper.emitted('update:modelValue')).toEqual([[false]])
+  })
+})
+
+// FR-BID-02.30 입력 칸 초점: 리뷰 글 칸은 맨 textarea라 브라우저 파란 초점 테두리가 보였다. 초점이면 다른 칸처럼 청록 1px
+describe('리뷰 글 칸 초점 테두리 (FR-BID-02.30)', () => {
+  it('초점이면 브라우저 테두리 없이 청록(--accent-strong) 테두리', () => {
+    const at = dialogSource.indexOf('.review-dialog__text:focus {')
+    expect(at).toBeGreaterThan(-1)
+    const css = dialogSource.slice(at, dialogSource.indexOf('}', at))
+    expect(css).toMatch(/outline:\s*none/)
+    expect(css).toMatch(/border-color:\s*var\(--accent-strong\)/)
   })
 })
