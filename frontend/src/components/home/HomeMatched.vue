@@ -5,7 +5,9 @@ import { getRecommendedBids } from '@/api/recommended'
 import BidRow from '@/components/BidRow.vue'
 import UiMoreLink from '@/components/ui/UiMoreLink.vue'
 import { useWatchToggle } from '@/composables/useWatchToggle'
+import { useAuthStore } from '@/stores/auth'
 import { endOfKstWeek } from '@/utils/dateText'
+import { companyMenuNames } from '@/utils/memberMenu'
 import { watchFailureMessage } from '@/utils/watchMessage'
 
 // FR-BID-01.18 로그인 메인 2구역 「우리 회사 맞춤 공고」 (디자이너 검수 2차, 시안 377:10884).
@@ -42,6 +44,15 @@ const TABS = [
   { key: 'closing-week', label: '이번 주 마감' },
   { key: 'watching', label: '찜 진행 중' },
 ]
+
+// FR-USER-07.18: 개인 회원이면 제목 「내게 맞는 공고」 · 첫 칸 「내 맞춤」. 회원 종류를 받기 전에는 기업 글자로 자리만 잡고 가린다.
+const auth = useAuthStore()
+const typePending = computed(() => companyMenuNames(auth).pending)
+const personal = computed(
+  () => !typePending.value && auth.isLoggedIn && auth.memberType === 'PERSONAL',
+)
+const titleText = computed(() => (personal.value ? '내게 맞는 공고' : '우리 회사 맞춤 공고'))
+const tabLabel = (item) => (item.key === 'matched' && personal.value ? '내 맞춤' : item.label)
 
 const tab = ref('matched')
 const tabRefs = ref([])
@@ -160,7 +171,14 @@ watch(
       <div class="home-matched__head">
         <div>
           <p v-if="companyName" class="home-matched__eyebrow">FOR {{ companyName }}</p>
-          <h2 id="home-matched-title" class="home-matched__title">우리 회사 맞춤 공고</h2>
+          <h2
+            id="home-matched-title"
+            class="home-matched__title"
+            :class="{ 'home-matched__pending': typePending }"
+            data-testid="home-matched-title"
+          >
+            {{ titleText }}
+          </h2>
         </div>
         <UiMoreLink to="/company/conditions" class="home-matched__more"
           >맞춤 조건 바꾸기</UiMoreLink
@@ -184,7 +202,11 @@ watch(
           @click="select(item.key)"
           @keydown="onTabKeydown($event, index)"
         >
-          <span class="home-matched__tab-name">{{ item.label }}</span>
+          <span
+            class="home-matched__tab-name"
+            :class="{ 'home-matched__pending': typePending && item.key === 'matched' }"
+            >{{ tabLabel(item) }}</span
+          >
           <span class="home-matched__tab-count">
             <template v-if="countText(item.key) !== null"
               ><span class="home-matched__tab-num ui-num">{{ countText(item.key) }}</span
@@ -263,6 +285,10 @@ watch(
   font-size: var(--fs-display);
   font-weight: 700;
   line-height: 1.3;
+}
+
+.home-matched__pending {
+  visibility: hidden;
 }
 
 .home-matched__link {

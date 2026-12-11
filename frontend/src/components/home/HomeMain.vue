@@ -114,12 +114,16 @@ const titleWho = computed(() =>
 )
 
 // 「12월 5일 09:00 기준 · (주)한빛소프트 맞춤 조건」. 둘 다 없으면 알약이 없다.
-const pillText = computed(() => {
+// FR-USER-07.18: 개인 회원이면 회사 부분이 「내 맞춤 조건」(회사 이름과 관계없이). 회원 종류를 받기 전에는
+// 회사 부분만 기업 글자로 자리를 잡고 가린다 (기준 시각은 그대로 보인다).
+const pillPersonal = computed(() => !titlePending.value && auth.memberType === 'PERSONAL')
+const pillTime = computed(() => formatCollectedAt(collectedAt.value))
+const pillWho = computed(() => {
+  if (pillPersonal.value) return '내 맞춤 조건'
   const company = auth.member?.companyName
-  return [formatCollectedAt(collectedAt.value), company && `${company} 맞춤 조건`]
-    .filter(Boolean)
-    .join(' · ')
+  return company ? `${company} 맞춤 조건` : ''
 })
+const pillShown = computed(() => Boolean(pillTime.value || pillWho.value))
 
 // 비면 /bids, 아니면 /bids?keyword=<검색어> (SearchBox가 앞뒤 공백을 지워 준다)
 function onSearch(text) {
@@ -131,8 +135,15 @@ function onSearch(text) {
   <section class="home-main home-snap" aria-labelledby="home-main-title" data-testid="home-main">
     <div class="home-main__inner">
       <div class="home-main__left">
-        <p v-if="pillText" class="home-main__pill" data-testid="home-main-pill">
-          <span class="home-main__dot" aria-hidden="true" />{{ pillText }}
+        <p v-if="pillShown" class="home-main__pill" data-testid="home-main-pill">
+          <span class="home-main__dot" aria-hidden="true" />{{ pillTime
+          }}{{ pillTime && pillWho ? ' · ' : ''
+          }}<span
+            v-if="pillWho"
+            :class="{ 'home-main__pill-who--pending': titlePending }"
+            data-testid="home-main-pill-who"
+            >{{ pillWho }}</span
+          >
         </p>
         <p v-if="greeting" class="home-main__greeting" data-testid="home-main-greeting">
           {{ greeting }}
@@ -216,6 +227,10 @@ function onSearch(text) {
   color: var(--ink);
   font-size: var(--fs-meta);
   overflow-wrap: anywhere;
+}
+
+.home-main__pill-who--pending {
+  visibility: hidden;
 }
 
 .home-main__dot {
