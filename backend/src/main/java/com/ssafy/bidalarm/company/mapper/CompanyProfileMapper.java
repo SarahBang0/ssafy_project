@@ -1,5 +1,6 @@
 package com.ssafy.bidalarm.company.mapper;
 
+import com.ssafy.bidalarm.company.dto.CompanyMemberRow;
 import com.ssafy.bidalarm.company.dto.CompanyProfileRow;
 import com.ssafy.bidalarm.company.dto.License;
 import java.util.List;
@@ -35,4 +36,7 @@ public interface CompanyProfileMapper {
   int updateInviteCodeIfAbsent(@Param("companyId") long companyId, @Param("code") String code);
 
   int updateInviteCode(@Param("companyId") long companyId, @Param("code") String code);
+
+  /** FR-USER-07.19 */
+  List<CompanyMemberRow> findActiveMembers(@Param("companyId") long companyId);
 }

@@ -595,6 +595,15 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
   - 403 `FORBIDDEN` 「기업 대표만 초대 코드를 볼 수 있어요」: 구성원·개인 회원 (코드는 만들어지지 않는다)
   - 500 `INTERNAL_ERROR`: 뽑은 코드가 다른 회사 코드와 5번 연속 겹침 (저장된 값은 그대로)
 
+### 우리 회사 구성원 목록 `GET /api/companies/me/members` (USER-07.19)
+
+응답 `data`: `[{ "id": 1, "name": "대표", "role": "OWNER", "joinedAt": "2026-12-03T09:00:00+09:00" }, ...]` (페이지 없음).
+- 기업 회원(`COMPANY`, 대표·구성원 모두)만 쓸 수 있다. 같은 회사의 ACTIVE 회원만 나온다.
+- 정렬: 대표(`OWNER`) 먼저 → 합류 시각(`joinedAt`) 오름차순 → id 오름차순. 한 줄은 `id`·`name`·`role`·`joinedAt` 넷뿐.
+- 에러:
+  - 401 `UNAUTHORIZED`: Access 없음·만료, 탈퇴한 회원
+  - 403 `FORBIDDEN` 「기업 회원만 구성원 목록을 볼 수 있어요」: 개인 회원
+
 ### 맞춤 목록 `GET /api/bids/recommended?sort=&page=&size=` (MATCH-01)
 
 ```json
