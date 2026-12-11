@@ -53,7 +53,15 @@ async function mountView() {
 }
 const panel = () => wrapper.find('[role="tabpanel"]')
 const tabButton = (key) => wrapper.find(`[data-tab="${key}"]`)
-const select = () => wrapper.find('select')
+// FR-BID-01.39(12/11): select → UiSelect. 칸을 열고 이름으로 항목을 눌러 고른다 (기대값은 그대로)
+const select = () => wrapper.find('.ui-select')
+const choose = async (label) => {
+  await select().find('.ui-select__field').trigger('click')
+  await select()
+    .findAll('[role="option"]')
+    .find((o) => o.text() === label)
+    .trigger('click')
+}
 
 beforeEach(() => {
   vi.mocked(getMyFollowing)
@@ -161,14 +169,15 @@ describe('FollowingView 실제 목록 (FR-FOLLOW-01.6)', () => {
   it('정렬을 바꾸면 두 탭 모두 1쪽부터 그 정렬로 다시 부른다', async () => {
     await mountView()
 
-    await select().setValue('name')
+    await choose('가나다순')
     await flushPromises()
 
     expect(getMyFollowing).toHaveBeenLastCalledWith({ page: 1, size: 20, sort: 'name' })
     expect(getMyFollowers).toHaveBeenLastCalledWith({ page: 1, size: 20, sort: 'name' })
+    await select().find('.ui-select__field').trigger('click')
     expect(
       select()
-        .findAll('option')
+        .findAll('[role="option"]')
         .map((o) => o.text()),
     ).toEqual(['최근순', '오래된순', '가나다순'])
   })
@@ -176,7 +185,7 @@ describe('FollowingView 실제 목록 (FR-FOLLOW-01.6)', () => {
   it('쪽이 둘 이상이면 쪽 넘김으로 그 탭의 2쪽을 부른다 (정렬은 그대로)', async () => {
     vi.mocked(getMyFollowing).mockResolvedValue(pageOf([row(1)], { totalCount: 30 }))
     await mountView()
-    await select().setValue('oldest')
+    await choose('오래된순')
     await flushPromises()
 
     const two = panel()
@@ -230,7 +239,7 @@ describe('FollowingView 관심 기관 탭 (FR-FOLLOW-03.10)', () => {
 
   it('이 탭에는 정렬 상자가 없고, 다른 탭에서 정렬을 바꿔도 다시 부르지 않는다', async () => {
     await mountView()
-    await select().setValue('name')
+    await choose('가나다순')
     await flushPromises()
     expect(getFollowingAgencies).toHaveBeenCalledTimes(1)
 

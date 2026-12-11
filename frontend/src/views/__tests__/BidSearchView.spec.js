@@ -193,10 +193,9 @@ async function clickButton(text) {
 }
 const hasPagination = () => wrapper.find('.list-pagination').exists()
 
-// 정렬 고르기(select)에서 선택된 선택지 글자 (옛 이름은 selectedTabs 그대로 둔다)
+// 정렬 고르기(UiSelect, FR-BID-01.39)에서 선택된 선택지 글자 (옛 이름은 selectedTabs 그대로 둔다)
 function selectedTabs() {
-  const select = wrapper.find('.ui-sort select').element
-  return [select.options[select.selectedIndex].text.trim()]
+  return [wrapper.find('.ui-select__field').text()]
 }
 
 const applyOf = (filter) => ({ negotiation: false, includeClosed: false, ...filter })

@@ -11,26 +11,28 @@ function mountBar(props = {}) {
 }
 
 // FR-MATCH-01.26(12/08): 정렬이 글자 탭에서 고르기(select)로 바뀌어 [5]를 고쳤다 (구조만, 이름 · 이벤트 기대값은 그대로).
-const sortSelect = (wrapper) => wrapper.find('select')
-const selectedLabel = (wrapper) => {
-  const el = sortSelect(wrapper).element
-  return el.options[el.selectedIndex].text.trim()
+// FR-BID-01.39(12/11): select → UiSelect(열고 항목 누르기)로 조작만 바꿨다. 기대값은 그대로.
+const sortField = (wrapper) => wrapper.find('.ui-select__field')
+const openSort = async (wrapper) => {
+  await sortField(wrapper).trigger('click')
+  return wrapper.findAll('[role="option"]')
 }
+const chooseSort = async (wrapper, label) => {
+  const options = await openSort(wrapper)
+  await options.find((o) => o.text() === label).trigger('click')
+}
+const selectedLabel = (wrapper) => sortField(wrapper).text()
 const pill = (wrapper) => {
   const chip = wrapper.find('.v-chip')
   return chip.exists() ? chip.text() : null
 }
 
 describe('RecommendedSortBar', () => {
-  it('[5] 선택지는 「점수순」·「마감순」·「금액순」 세 개이고 이름은 「정렬」이다', () => {
+  it('[5] 선택지는 「점수순」·「마감순」·「금액순」 세 개이고 이름은 「정렬」이다', async () => {
     const wrapper = mountBar()
 
-    expect(
-      sortSelect(wrapper)
-        .findAll('option')
-        .map((o) => o.text()),
-    ).toEqual(['점수순', '마감순', '금액순'])
-    expect(sortSelect(wrapper).element.closest('label').textContent).toContain('정렬')
+    expect((await openSort(wrapper)).map((o) => o.text())).toEqual(['점수순', '마감순', '금액순'])
+    expect(sortField(wrapper).attributes('aria-label')).toBe('정렬')
   })
 
   it.each([
@@ -47,7 +49,7 @@ describe('RecommendedSortBar', () => {
   it('[5] 다른 정렬 「금액순」을 고르면 update:sort가 「price」로 한 번 올라온다', async () => {
     const wrapper = mountBar({ sort: 'closeAt' })
 
-    await sortSelect(wrapper).setValue('price')
+    await chooseSort(wrapper, '금액순')
 
     expect(wrapper.emitted('update:sort')).toEqual([['price']])
   })
@@ -55,7 +57,7 @@ describe('RecommendedSortBar', () => {
   it('[5] 지금 정렬을 다시 고르면 이벤트가 없다', async () => {
     const wrapper = mountBar({ sort: 'closeAt' })
 
-    await sortSelect(wrapper).setValue('closeAt')
+    await chooseSort(wrapper, '마감순')
 
     expect(wrapper.emitted('update:sort')).toBeUndefined()
   })

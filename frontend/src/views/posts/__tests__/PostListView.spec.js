@@ -559,7 +559,7 @@ describe('FR-BOARD-02.8 검색 범위 · 정렬 고르기', () => {
     wrapper = undefined
   })
 
-  it('고르기 상자는 없고, 건수 줄 오른쪽에 「최신순」 글자만 있다 (FR-MYPAGE-01.16 6번)', async () => {
+  it('고르기 상자(select)는 없고, 건수 줄 오른쪽에 「최신순」 하나짜리 UiSelect가 있다 (FR-MYPAGE-01.16 6번 → FR-BID-01.39)', async () => {
     await mountAt('/posts')
 
     expect(wrapper.find('select').exists()).toBe(false)
@@ -568,7 +568,8 @@ describe('FR-BOARD-02.8 검색 범위 · 정렬 고르기', () => {
     const sort = wrapper.find('.post-list-view__count-row [data-testid="post-sort"]')
     expect(sort.exists()).toBe(true)
     expect(sort.text()).toBe('최신순')
-    expect(sort.element.tagName).toBe('SPAN')
+    // FR-BID-01.39: 고를 수 없는 글자(SPAN)에서 선택지 하나짜리 UiSelect로 바뀌었다
+    expect(sort.classes()).toContain('ui-select')
   })
 
   it('검색 요청은 전과 같이 keyword만 보낸다 (범위 · 정렬 값을 보내지 않는다)', async () => {

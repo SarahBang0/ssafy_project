@@ -162,7 +162,7 @@ describe('FR-REVIEW-06.4 기관 리뷰 탭이 서버 검색 · 낮은순을 쓴�
   it('[3] 2쪽에서 정렬을 바꾸면 1쪽부터, 검색어는 남는다', async () => {
     get.mockResolvedValue({ items: [review(1, '가기관', 3)], page: 2, size: 20, totalCount: 30 })
     await mountAt('/posts?tab=reviews&q=기관&page=2')
-    wrapper.findComponent({ name: 'UiSortSelect' }).vm.$emit('update:modelValue', 'rating_low')
+    wrapper.findComponent({ name: 'UiSelect' }).vm.$emit('update:modelValue', 'rating_low')
     await flushPromises()
 
     expect(router.currentRoute.value.query).toEqual({

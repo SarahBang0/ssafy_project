@@ -18,6 +18,6 @@ describe('관심 기업 좁은 폭 탭 (BUG-1385)', () => {
     const css = narrow()
     expect(css).toMatch(/:deep\(\.ui-tabs\)\s*\{[^}]*flex-wrap:\s*wrap/)
     expect(css).toMatch(/:deep\(\.ui-tabs__list\)\s*\{[^}]*flex-basis:\s*100%/)
-    expect(css).toMatch(/:deep\(\.ui-sort\)\s*\{[^}]*margin-left:\s*auto/)
+    expect(css).toMatch(/:deep\(\.ui-select\)\s*\{[^}]*margin-left:\s*auto/)
   })
 })
