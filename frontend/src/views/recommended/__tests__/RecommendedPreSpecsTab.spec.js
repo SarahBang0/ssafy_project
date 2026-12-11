@@ -9,7 +9,7 @@ import { getConditions } from '@/api/companies'
 import { getRecommendedBids, getRecommendedPreSpecs } from '@/api/recommended'
 import { unwatchPreSpec, watchPreSpec } from '@/api/watches'
 import BidCardSkeleton from '@/components/BidCardSkeleton.vue'
-import PreSpecCard from '@/components/PreSpecCard.vue'
+import PreSpecRow from '@/components/recommended/PreSpecRow.vue'
 import {
   hold,
   LOGIN_DIALOG_TITLE,
@@ -120,9 +120,9 @@ async function settleAt(path) {
 }
 
 const serverError = () => new ApiError({ code: 'INTERNAL_ERROR', message: 'x', status: 500 })
-const cards = () => wrapper.findAll('.pre-spec-card')
+const cards = () => wrapper.findAll('.pre-spec-row')
 const cardTitles = () => wrapper.findAll('h3').map((h) => h.text())
-const heartOf = (card) => card.find('.pre-spec-card__heart')
+const heartOf = (card) => card.find('.pre-spec-row__heart')
 const labelOf = (card) => heartOf(card).attributes('aria-label')
 const messageOf = (card) => card.find('[data-testid="watch-message"]').text()
 // 01.24: 틀이 맞춤 조건 줄(h2·role=status·「다시 시도」)을 같이 그리므로 탭 안(section)에서만 찾는다
@@ -161,12 +161,14 @@ afterEach(async () => {
 })
 
 // FR-BID-02.25: 목록 한 쪽 8개로 고정해 요청에 size=8이 붙는다 (12/09 예진 지시 13-2)
+// → FR-MATCH-02.7 R1(배포 검수 2차): 맞춤 사전규격 탭이 카드(PreSpecCard) 대신 입찰 탭과 같은 줄(PreSpecRow)이고 한 쪽 7개라 size=7로 고침.
+//   `.pre-spec-card…` 선택자는 `.pre-spec-row…`로, 「카드」 이름은 「줄」로 바꿨다. 기대하는 동작(하트 · 일치 칩 · 서버 순서)은 그대로다.
 describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
   describe('불러오기', () => {
     it('[1] ?sort=price&page=abc는 { page: 1 }로 한 번 부르고(sort 무시) 주소는 그대로다', async () => {
       await mountAt('/recommended/pre-specs?sort=price&page=abc')
 
-      expect(calls()).toEqual([{ page: 1, size: 8 }])
+      expect(calls()).toEqual([{ page: 1, size: 7 }])
       expect(getRecommendedBids).not.toHaveBeenCalled()
       expect(url()).toBe('/recommended/pre-specs?sort=price&page=abc')
     })
@@ -180,9 +182,9 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
       await settleAt('/recommended/pre-specs')
 
       expect(calls()).toEqual([
-        { page: 1, size: 8 },
-        { page: 3, size: 8 },
-        { page: 1, size: 8 },
+        { page: 1, size: 7 },
+        { page: 3, size: 7 },
+        { page: 1, size: 7 },
       ])
     })
 
@@ -194,7 +196,7 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
       await router.push('/recommended?page=2')
       await settleAt('/recommended?page=2')
 
-      expect(calls()).toEqual([{ page: 2, size: 8 }])
+      expect(calls()).toEqual([{ page: 2, size: 7 }])
     })
   })
 
@@ -267,11 +269,11 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
     })
   })
 
-  it('[6] 카드는 서버 순서 그대로 PreSpecCard다', async () => {
+  it('[6] 줄은 서버 순서 그대로 PreSpecRow다', async () => {
     await mountAt('/recommended/pre-specs')
     await answer(0, body({ items: [preSpec(3), preSpec(1), preSpec(2)] }))
 
-    expect(wrapper.findAllComponents(PreSpecCard)).toHaveLength(3)
+    expect(wrapper.findAllComponents(PreSpecRow)).toHaveLength(3)
     expect(cardTitles()).toEqual(['사전규격 3', '사전규격 1', '사전규격 2'])
   })
 
@@ -282,13 +284,71 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
       body({ items: [preSpec(1, { matchedKeywords: ['AI', '클라우드'] }), preSpec(2)] }),
     )
 
-    const [first, second] = wrapper.findAllComponents(PreSpecCard)
-    expect(first.find('.pre-spec-card__score').text().replace(/\s+/g, '')).toBe('2개일치')
+    const [first, second] = wrapper.findAllComponents(PreSpecRow)
+    expect(first.find('.pre-spec-row__score').text().replace(/\s+/g, '')).toBe('2개일치')
     expect(
       first.findAll('.matched-chips [role="listitem"]').map((c) => c.attributes('title')),
     ).toEqual(['AI', '클라우드'])
     expect(second.find('.matched-chips').exists()).toBe(false)
-    expect(second.find('.pre-spec-card__score').exists()).toBe(false)
+    expect(second.find('.pre-spec-row__score').exists()).toBe(false)
+  })
+
+  // FR-MATCH-02.7 R1: 줄 누르면 상세 · 내려받기와 찜은 이동 없음 · 한 쪽 7줄
+  describe('[FR-MATCH-02.7] 사전규격 줄', () => {
+    it('한 쪽 7줄이 입찰 탭과 같은 줄 모양(카드 아님)으로 나오고 요청 size는 7이다', async () => {
+      await mountAt('/recommended/pre-specs')
+      const items = Array.from({ length: 7 }, (_, i) => preSpec(i + 1))
+      await answer(0, body({ items, size: 7, totalCount: 20 }))
+
+      expect(calls()).toEqual([{ page: 1, size: 7 }])
+      expect(wrapper.findAll('.pre-spec-row')).toHaveLength(7)
+      expect(wrapper.find('.pre-spec-card').exists()).toBe(false)
+      expect(wrapper.find('.recommended-pre-specs__rows').exists()).toBe(true)
+    })
+
+    it('사업명 링크를 누르면 /pre-specs/{번호}로 간다', async () => {
+      await mountAt('/recommended/pre-specs')
+      await answer(0)
+
+      await cards()[0].find('h3 a').trigger('click')
+      await settleAt(`/pre-specs/${NO_1}`)
+
+      expect(url()).toBe(`/pre-specs/${NO_1}`)
+    })
+
+    it('내려받기(http · https만, 새 탭)와 찜 하트를 눌러도 상세로 가지 않는다', async () => {
+      hold(watchPreSpec)
+      await mountAt('/recommended/pre-specs')
+      await answer(
+        0,
+        body({
+          items: [
+            preSpec(1, { attachmentUrl: 'https://example.com/spec.hwp' }),
+            preSpec(2, { attachmentUrl: 'javascript:alert(1)' }),
+            preSpec(3),
+          ],
+        }),
+      )
+      // 내려받기 클릭이 jsdom에서 이동을 시도하지 않게 막아 둔다
+      const stop = (e) => e.preventDefault()
+      document.addEventListener('click', stop)
+
+      const download = cards()[0].find('a.pre-spec-row__download')
+      expect(download.attributes('href')).toBe('https://example.com/spec.hwp')
+      expect(download.attributes('target')).toBe('_blank')
+      expect(cards()[1].find('a.pre-spec-row__download').exists()).toBe(false)
+      expect(cards()[2].find('a.pre-spec-row__download').exists()).toBe(false)
+
+      await download.trigger('click')
+      await press(cards()[0])
+      document.removeEventListener('click', stop)
+
+      expect(url()).toBe('/recommended/pre-specs')
+      expect(watchPreSpec).toHaveBeenCalledWith(NO_1)
+      // 둘 다 사업명 링크가 줄 전체로 넓어질 때 그 위에 놓인다
+      expect(download.classes()).toContain('pre-spec-row__over')
+      expect(heartOf(cards()[0]).classes()).toContain('pre-spec-row__over')
+    })
   })
 
   describe('[7] 하트', () => {
@@ -394,8 +454,8 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
       await settleAt('/recommended/pre-specs?page=2')
 
       expect(calls()).toEqual([
-        { page: 1, size: 8 },
-        { page: 2, size: 8 },
+        { page: 1, size: 7 },
+        { page: 2, size: 7 },
       ])
     })
 

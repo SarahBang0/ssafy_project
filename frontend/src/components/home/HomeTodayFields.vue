@@ -8,7 +8,7 @@ import UiMoreLink from '@/components/ui/UiMoreLink.vue'
 // FR-BID-01.33 5(배포 검수 7, 시안 377:10569): 홈 「오늘 올라온 공고」 구역의 분야 카드.
 // 왼쪽 분야 카드 3장 = 분류 목록(GET /api/bids/categories)에서 마감 전 건수가 많은 중분류 3개(이름 · 건수),
 // 오른쪽 = 고른 분야의 최신 공고 4줄(GET /api/bids?category=&sort=latest&size=4, FR-BID-01.36 H3: 5 → 4). 줄 모양은 부모가 rows 슬롯으로 그린다.
-// 3.5초마다 다음 분야로(H3: 5 → 3.5초, 마지막 다음은 처음), 오른쪽 목록은 아래에서 떠오르듯 바뀐다.
+// 3초마다 다음 분야로(H3: 5 → 3.5초, X1 FR-BID-01.42: 3.5 → 3초, 마지막 다음은 처음), 오른쪽 목록은 아래에서 떠오르듯 바뀐다.
 // H3: 왼쪽 분야 카드 묶음은 오른쪽 4줄 높이에 맞춰 늘어난다(카드 3장이 높이를 나눠 가짐). 마우스 · 초점이 구역 안이거나
 // 동작 줄이기 · 탭이 안 보일 때는 넘기지 않는다. 분류 목록을 아직 못 받았거나 실패 · 비면 fallback 슬롯(오늘 공고 3줄)을 보인다.
 // 서버가 「오늘 올라온 공고」의 분야별 건수를 주지 않아, 건수는 분류 목록의 마감 전 건수다 (backlog).
@@ -16,7 +16,7 @@ const emit = defineEmits(['change'])
 
 const FIELD_COUNT = 3
 const ROW_COUNT = 4
-const AUTO_MS = 3500
+const AUTO_MS = 3000
 
 const fields = ref([])
 // 분류 목록을 불러오는 중인가 (그동안은 분야 카드 · 줄 자리 뼈대)
@@ -69,7 +69,7 @@ watch(
     }),
 )
 
-// 자동 넘김: 멈출 이유가 없을 때만 3.5초 뒤 다음 분야. 이유가 바뀌거나 직접 고르면 처음부터 센다
+// 자동 넘김: 멈출 이유가 없을 때만 3초 뒤 다음 분야. 이유가 바뀌거나 직접 고르면 처음부터 센다
 let hover = false
 let focused = false
 let timer = null
@@ -221,7 +221,7 @@ onBeforeUnmount(() => {
           </button>
         </div>
         <p v-if="!reduced" class="today-fields__hint">
-          3.5초마다 자동 전환 · 마우스를 올리면 멈춥니다
+          3초마다 자동 전환 · 마우스를 올리면 멈춥니다
         </p>
       </div>
 
@@ -363,8 +363,8 @@ onBeforeUnmount(() => {
   height: 2px;
   background: linear-gradient(to right, var(--accent-soft), var(--accent));
   box-shadow: var(--shadow-progress-glow);
-  /* H3: 자동 넘김 3.5초(AUTO_MS)와 같은 길이 */
-  animation: today-fields-progress 3.5s linear forwards;
+  /* 자동 넘김 3초(AUTO_MS, FR-BID-01.42)와 같은 길이 */
+  animation: today-fields-progress 3s linear forwards;
 }
 
 @keyframes today-fields-progress {

@@ -15,10 +15,10 @@ const props = defineProps({
 })
 const emit = defineEmits(['update:sort'])
 
-// 탭 이름은 MATCH.md FR-MATCH-01 정한 것 21번
+// 탭 이름은 MATCH.md FR-MATCH-01 정한 것 21번. 「마감임박순」은 FR-MATCH-02.7 R3 (값 closeAt은 그대로)
 const SORT_TABS = [
   { value: 'score', label: '점수순' },
-  { value: 'closeAt', label: '마감순' },
+  { value: 'closeAt', label: '마감임박순' },
   { value: 'price', label: '금액순' },
 ]
 

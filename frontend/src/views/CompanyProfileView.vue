@@ -17,11 +17,14 @@ import InviteCodeCard from '@/components/company/InviteCodeCard.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import { useAuthStore } from '@/stores/auth'
+import { companyMenuNames } from '@/utils/memberMenu'
 
 const SKELETON_ROW_COUNT = 4
 
 const auth = useAuthStore()
 const route = useRoute()
+// FR-USER-07.17 개인 회원은 제목이 「내 프로필」. 회원 종류를 받기 전에는 기업 글자로 자리만 잡고 가린다 (07.11과 같다)
+const menuNames = computed(() => companyMenuNames(auth))
 
 // 보기 · 입력 (FR-USER-03.15)
 const fromSignup = computed(() => route?.query?.from === 'signup')
@@ -110,8 +113,11 @@ loadRegions()
   <div class="company-profile">
     <div class="mb-6">
       <div class="d-flex flex-wrap align-center justify-space-between ga-2">
-        <h1 class="company-profile__title mb-1">
-          {{ editing && !fromSignup ? '회사 프로필 수정' : '회사 프로필' }}
+        <h1
+          class="company-profile__title mb-1"
+          :class="{ 'company-profile__title--pending': menuNames.pending }"
+        >
+          {{ editing && !fromSignup ? `${menuNames.profile} 수정` : menuNames.profile }}
         </h1>
         <div class="d-flex align-center ga-3">
           <!-- 디자인 시안 v2 E2 (FR-USER-03.16): 「관심 기업 ›」은 왼쪽 LNB에 있어 뺀다 (12/08 예진, 시안과 다르게 둠). 직원 초대하기는 범위 밖.
@@ -171,6 +177,10 @@ loadRegions()
   font-size: var(--fs-page-title);
   font-weight: 700;
   color: var(--ink);
+}
+
+.company-profile__title--pending {
+  visibility: hidden;
 }
 
 .company-profile__desc {

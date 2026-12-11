@@ -58,7 +58,8 @@ export function saveProfile({
 }) {
   return http.put('/companies/me', {
     name,
-    businessNo,
+    // 개인 회원(FR-USER-07.17)은 사업자번호를 넘기지 않아 본문에 키가 없다 (서버는 없는 businessNo를 null로 저장한다)
+    ...(businessNo === undefined ? {} : { businessNo }),
     region,
     industry,
     licenses,

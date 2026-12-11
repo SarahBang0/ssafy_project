@@ -6,7 +6,9 @@
 import { computed } from 'vue'
 
 import UiChip from '@/components/ui/UiChip.vue'
+import { useAuthStore } from '@/stores/auth'
 import { formatBusinessNo } from '@/utils/companyProfileForm'
+import { companyMenuNames, isPersonalMenu } from '@/utils/memberMenu'
 
 const props = defineProps({
   // getProfile 응답 (id · name · businessNo · region · industry · licenses · scale · directProduction · directProductionItems)
@@ -19,8 +21,21 @@ const NONE = '없음'
 
 const text = (value) => (typeof value === 'string' && value.trim() !== '' ? value : NONE)
 
+// FR-USER-07.17 개인 회원은 사업자등록번호 줄을 그리지 않는다. 회원 종류를 받기 전에는 줄 자리만 잡고 가린다.
+const auth = useAuthStore()
+const personal = computed(() => isPersonalMenu(auth))
+const pending = computed(() => companyMenuNames(auth).pending)
+
 const basicRows = computed(() => [
-  { label: '사업자등록번호', value: text(formatBusinessNo(props.profile.businessNo)) },
+  ...(personal.value
+    ? []
+    : [
+        {
+          label: '사업자등록번호',
+          value: text(formatBusinessNo(props.profile.businessNo)),
+          pending: pending.value,
+        },
+      ]),
   { label: '업종', value: text(props.profile.industry) },
   { label: '기업 규모', value: SCALE_LABELS[props.profile.scale] ?? NONE },
   { label: '소재지', value: text(props.profile.region) },
@@ -54,7 +69,12 @@ const productionText = computed(() => {
 
     <h3 class="company-view__heading">기본 정보</h3>
     <dl class="company-view__table" data-testid="company-basic">
-      <div v-for="row in basicRows" :key="row.label" class="company-view__row">
+      <div
+        v-for="row in basicRows"
+        :key="row.label"
+        class="company-view__row"
+        :class="{ 'company-view__row--pending': row.pending }"
+      >
         <dt>{{ row.label }}</dt>
         <dd>{{ row.value }}</dd>
       </div>
@@ -145,6 +165,11 @@ const productionText = computed(() => {
   font-weight: 500;
   color: var(--ink);
   overflow-wrap: anywhere;
+}
+
+.company-view__row--pending dt,
+.company-view__row--pending dd {
+  visibility: hidden;
 }
 
 @media (max-width: 959.98px) {
