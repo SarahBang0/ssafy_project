@@ -1,6 +1,6 @@
 # FR-REVIEW-04.3 회사 참가 이력과 리뷰 응답 participation
 
-이슈 #1490 · PR (미정, 04.2 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-04.3」](../../requirements/REVIEW.md) · 커밋 Red ce17c728 / Green b654b41e
+이슈 #1490 · PR #1503 (#1502 위에 쌓음) · 수용 기준 [REVIEW.md 「FR-REVIEW-04.3」](../../requirements/REVIEW.md) · 커밋 Red ce17c728 / Green b654b41e
 
 ## 빈틈 질문
 
