@@ -86,4 +86,11 @@ public class AgencyController {
       @PathVariable String code, @AuthenticationPrincipal AuthMember member) {
     return ApiResponse.ok(watchedBidMarker.mark(member, agencyService.getDetail(code, member)));
   }
+
+  /** FR-REVIEW-04.4 빈 껍데기 (로직 없음). */
+  @GetMapping("/{agencyCode}/participation-candidates")
+  public ApiResponse<java.util.Map<String, Object>> participationCandidates(
+      @PathVariable String agencyCode, @AuthenticationPrincipal AuthMember member) {
+    return ApiResponse.ok(java.util.Map.of("items", java.util.List.of()));
+  }
 }
