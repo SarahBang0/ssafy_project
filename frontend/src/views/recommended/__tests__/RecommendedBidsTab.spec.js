@@ -108,9 +108,10 @@ async function settleAt(path) {
 // FR-MATCH-01.26(12/08)에서 고친 것 (구조 · 문구만, 부른 값 · 주소 기대값은 그대로):
 // 정렬 탭 → 고르기(select), 카드 → 줄(.bid-row, 「n개 일치」는 줄 왼쪽 글자), 로딩 · 쪽 초과 문구 하십시오체, 스켈레톤 감싸개 선택자.
 // FR-BID-01.39(12/11): select → UiSelect. 고른 글자 · 항목 누르기로 조작만 바꿨다 (기대값은 그대로)
-const SORT_LABELS = ['점수순', '마감순', '금액순']
+// FR-MATCH-02.7 R3(배포 검수 2차): 정렬 이름 「마감순」 → 「마감임박순」으로 기대 글자만 고쳤다 (값 closeAt · 주소 · 요청은 그대로).
+const SORT_LABELS = ['점수순', '마감임박순', '금액순']
 const sortField = () => wrapper.find('.ui-select__field')
-// 옛 탭처럼 선택 상태를 [점수순, 마감순, 금액순] 순서의 'true'/'false'로 돌려준다
+// 옛 탭처럼 선택 상태를 [점수순, 마감임박순, 금액순] 순서의 'true'/'false'로 돌려준다
 const sortTabs = () =>
   SORT_LABELS.map((label) => ({
     attributes: () => String(sortField().text() === label),
@@ -309,11 +310,11 @@ describe('RecommendedBidsTab (FR-MATCH-01.14)', () => {
       ])
     })
 
-    it('[5] ?sort=price&page=3에서 「마감순」을 누르면 ?sort=closeAt로 가고 page가 빠진다', async () => {
+    it('[5] ?sort=price&page=3에서 「마감임박순」을 누르면 ?sort=closeAt로 가고 page가 빠진다', async () => {
       await mountAt('/recommended?sort=price&page=3')
       await answer(0)
 
-      await sortTab('마감순').trigger('click')
+      await sortTab('마감임박순').trigger('click')
 
       await settleAt('/recommended?sort=closeAt')
       expect(calls().at(-1)).toEqual({ sort: 'closeAt', page: 1, size: 7 })
@@ -333,7 +334,7 @@ describe('RecommendedBidsTab (FR-MATCH-01.14)', () => {
       await mountAt('/recommended?sort=closeAt&page=2')
       await answer(0)
 
-      await sortTab('마감순').trigger('click')
+      await sortTab('마감임박순').trigger('click')
       await flushPromises()
 
       expect(url()).toBe('/recommended?sort=closeAt&page=2')
