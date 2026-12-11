@@ -97,6 +97,7 @@ function remove(name) {
         <v-list-item
           v-bind="itemProps"
           role="option"
+          :aria-disabled="itemProps.disabled || undefined"
           :class="{ 'ui-category-menu__picked': itemProps.disabled }"
         >
           <template #title>
