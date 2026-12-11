@@ -16,6 +16,8 @@ export const GOOGLE_CALLBACK_PROVIDER = Object.freeze({
   // 구글은 state를 화면이 비교하고, 서버에는 code와 nonce를 보낸다 (정한 것 13번)
   login: (code, saved) => googleLogin({ code, nonce: saved.nonce }),
   signup: (body) => googleSignup(body),
+  // 개인 · 기업 대표 · 초대 코드 세 갈래 (FR-USER-07.14). googleSignup이 memberType · inviteCode를 보낸다
+  memberTypes: true,
   link: (body) => googleLink(body),
   retryButton: { component: GoogleLoginButton, label: 'Google로 다시 시도' },
   // NAVER 안내의 「네이버로 계속하기」는 10.18의 GOOGLE 안내 버튼과 짝이다 (FR-USER-10.21)
