@@ -16,10 +16,12 @@
   <select id="findPage" resultType="com.ssafy.bidalarm.agency.dto.AgencyReviewRow">
     SELECT r.id, r.rating_change AS ratingChange, r.rating_payment AS ratingPayment,
            r.rating_communication AS ratingCommunication, r.content,
+           a.code AS agencyCode,
            r.member_id AS memberId, m.status AS memberStatus,
            c.id AS companyId, c.name AS companyName,
            r.created_at AS createdAt, r.updated_at AS updatedAt
     FROM agency_review r
+    JOIN agency a ON a.id = r.agency_id
     JOIN member m ON m.id = r.member_id
     JOIN company c ON c.id = m.company_id
     WHERE r.agency_id = #{agencyId}
@@ -93,13 +95,62 @@
     DELETE FROM agency_review WHERE id = #{reviewId} AND member_id = #{memberId}
   </delete>
 
+  <select id="findParticipations" resultType="com.ssafy.bidalarm.agency.dto.ParticipationRow">
+    SELECT p.company_id AS companyId, p.agency_code AS agencyCode, p.bid_no AS bidNo,
+           bn.title AS title, bn.open_at AS openAt
+    FROM company_bid_participation p
+    LEFT JOIN bid_notice bn ON bn.bid_no = p.bid_no
+      AND <include refid="com.ssafy.bidalarm.bid.mapper.BidNoticeMapper.latestOrdOnly"><property name="alias" value="bn"/></include>
+    WHERE p.company_id IN
+    <foreach collection="companyIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+  </select>
+
+  <select id="findParticipationCandidates" resultType="com.ssafy.bidalarm.agency.dto.ParticipationCandidate">
+    SELECT bn.bid_no AS bidNo, bn.title AS bidTitle, bn.open_at AS openAt,
+           EXISTS (SELECT 1 FROM company_bid_participation p
+                   WHERE p.company_id = #{companyId} AND p.bid_no = bn.bid_no) AS verified
+    FROM bid_notice bn
+    WHERE <include refid="com.ssafy.bidalarm.bid.mapper.BidNoticeMapper.latestOrdOnly"><property name="alias" value="bn"/></include>
+      AND bn.demand_agency_code = #{agencyCode}
+      AND bn.status &lt;&gt; 'CANCELED'
+      AND bn.open_at IS NOT NULL AND bn.open_at &lt;= #{now}
+    ORDER BY bn.open_at DESC, bn.bid_no ASC
+    LIMIT 20
+  </select>
+
+  <select id="findPickableAgencyCode" resultType="string">
+    SELECT bn.demand_agency_code
+    FROM bid_notice bn
+    WHERE <include refid="com.ssafy.bidalarm.bid.mapper.BidNoticeMapper.latestOrdOnly"><property name="alias" value="bn"/></include>
+      AND bn.bid_no = #{bidNo}
+      AND bn.demand_agency_code = #{agencyCode}
+      AND bn.status &lt;&gt; 'CANCELED'
+      AND bn.open_at IS NOT NULL AND bn.open_at &lt;= #{now}
+  </select>
+
+  <select id="findBusinessNo" resultType="string">
+    SELECT business_no FROM company WHERE id = #{companyId} AND business_no IS NOT NULL
+  </select>
+
+  <select id="countParticipation" resultType="long">
+    SELECT COUNT(*) FROM company_bid_participation
+    WHERE company_id = #{companyId} AND bid_no = #{bidNo}
+  </select>
+
+  <insert id="insertParticipation">
+    INSERT INTO company_bid_participation (company_id, bid_no, agency_code, verified_at)
+    VALUES (#{companyId}, #{bidNo}, #{agencyCode}, #{verifiedAt})
+  </insert>
+
   <select id="findRow" resultType="com.ssafy.bidalarm.agency.dto.AgencyReviewRow">
     SELECT r.id, r.rating_change AS ratingChange, r.rating_payment AS ratingPayment,
            r.rating_communication AS ratingCommunication, r.content,
+           a.code AS agencyCode,
            r.member_id AS memberId, m.status AS memberStatus,
            c.id AS companyId, c.name AS companyName,
            r.created_at AS createdAt, r.updated_at AS updatedAt
     FROM agency_review r
+    JOIN agency a ON a.id = r.agency_id
     JOIN member m ON m.id = r.member_id
     JOIN company c ON c.id = m.company_id
     WHERE r.id = #{reviewId}
@@ -107,15 +158,22 @@
 
   <select id="findRatings" resultType="com.ssafy.bidalarm.agency.dto.AgencyReviewRatingRow">
     SELECT m.company_id AS companyId, r.rating_change AS ratingChange,
-           r.rating_payment AS ratingPayment, r.rating_communication AS ratingCommunication
+           r.rating_payment AS ratingPayment, r.rating_communication AS ratingCommunication,
+           CASE WHEN EXISTS (SELECT 1 FROM company_bid_participation p
+                             WHERE p.company_id = m.company_id AND p.agency_code = a.code)
+                THEN 1 ELSE 0 END AS verified
     FROM agency_review r
+    JOIN agency a ON a.id = r.agency_id
     JOIN member m ON m.id = r.member_id
     WHERE r.agency_id = #{agencyId}
   </select>
 
   <select id="findRatingsByCode" resultType="com.ssafy.bidalarm.agency.dto.AgencyReviewRatingRow">
     SELECT m.company_id AS companyId, r.rating_change AS ratingChange,
-           r.rating_payment AS ratingPayment, r.rating_communication AS ratingCommunication
+           r.rating_payment AS ratingPayment, r.rating_communication AS ratingCommunication,
+           CASE WHEN EXISTS (SELECT 1 FROM company_bid_participation p
+                             WHERE p.company_id = m.company_id AND p.agency_code = a.code)
+                THEN 1 ELSE 0 END AS verified
     FROM agency_review r
     JOIN agency a ON a.id = r.agency_id
     JOIN member m ON m.id = r.member_id

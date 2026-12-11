@@ -76,6 +76,9 @@ class AgencyReviewSummaryTest {
     jdbc.update("INSERT INTO agency (code, name) VALUES ('B1', '나기관')");
     agencyA1 = jdbc.queryForObject("SELECT id FROM agency WHERE code = 'A1'", Long.class);
     agencyB1 = jdbc.queryForObject("SELECT id FROM agency WHERE code = 'B1'", Long.class);
+    // FR-REVIEW-04.6: 요약은 확인된 리뷰만 센다. 리뷰 쓴 회사에 A1 참가 이력을 둔다.
+    insertParticipation(10, "A1");
+    insertParticipation(20, "A1");
   }
 
   @AfterEach
@@ -83,7 +86,17 @@ class AgencyReviewSummaryTest {
     clean();
   }
 
+  private void insertParticipation(long companyId, String agencyCode) {
+    jdbc.update(
+        "INSERT INTO company_bid_participation (company_id, bid_no, agency_code, verified_at)"
+            + " VALUES (?, ?, ?, '2026-12-04 10:00:00')",
+        companyId,
+        "PT-" + companyId + "-" + agencyCode,
+        agencyCode);
+  }
+
   private void clean() {
+    jdbc.update("DELETE FROM company_bid_participation");
     jdbc.update("DELETE FROM agency_review");
     jdbc.update("DELETE FROM agency");
     jdbc.update("DELETE FROM refresh_token");
@@ -215,6 +228,8 @@ class AgencyReviewSummaryTest {
     insertMember(8, 20, "m8@member.test", "ACTIVE");
     insertMember(9, 30, "m9@member.test", "ACTIVE");
     insertMember(11, 40, "m11@member.test", "ACTIVE");
+    insertParticipation(30, "A1");
+    insertParticipation(40, "A1");
     insertReview(101, agencyA1, 1, 1);
     insertReview(102, agencyA1, 2, 1);
     insertReview(103, agencyA1, 6, 2);

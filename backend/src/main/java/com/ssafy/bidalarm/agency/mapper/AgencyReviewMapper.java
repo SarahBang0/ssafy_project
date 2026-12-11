@@ -3,7 +3,11 @@ package com.ssafy.bidalarm.agency.mapper;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewInsert;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewRatingRow;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewRow;
+import com.ssafy.bidalarm.agency.dto.ParticipationCandidate;
+import com.ssafy.bidalarm.agency.dto.ParticipationRow;
 import com.ssafy.bidalarm.agency.dto.ReviewListRow;
+import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.apache.ibatis.annotations.Mapper;
@@ -59,6 +63,34 @@ public interface AgencyReviewMapper {
 
   /** FR-REVIEW-01.4 기관 코드로 읽는 findRatings. 기관이 없으면 빈 목록. */
   List<AgencyReviewRatingRow> findRatingsByCode(@Param("code") String code);
+
+  /** FR-REVIEW-04.3 회사들의 참가 이력 전부 (공고가 없어도 한 줄, title은 null). */
+  List<ParticipationRow> findParticipations(@Param("companyIds") Collection<Long> companyIds);
+
+  /** FR-REVIEW-04.4 이 기관의 개찰 끝난 공고(최신 차수, 취소 제외) 최대 20건. */
+  List<ParticipationCandidate> findParticipationCandidates(
+      @Param("agencyCode") String agencyCode,
+      @Param("companyId") long companyId,
+      @Param("now") LocalDateTime now);
+
+  /** FR-REVIEW-04.5 고를 수 있는 공고면 최신 차수의 수요기관 코드. 아니면 비어 있다. */
+  Optional<String> findPickableAgencyCode(
+      @Param("bidNo") String bidNo,
+      @Param("agencyCode") String agencyCode,
+      @Param("now") LocalDateTime now);
+
+  /** FR-REVIEW-04.5 회사의 사업자번호. 없으면 비어 있다. */
+  Optional<String> findBusinessNo(@Param("companyId") long companyId);
+
+  /** FR-REVIEW-04.5 이 회사의 그 공고 참가 이력 수. */
+  long countParticipation(@Param("companyId") long companyId, @Param("bidNo") String bidNo);
+
+  /** FR-REVIEW-04.5 참가 이력 한 줄. (회사, 공고)가 이미 있으면 DuplicateKeyException. */
+  void insertParticipation(
+      @Param("companyId") long companyId,
+      @Param("bidNo") String bidNo,
+      @Param("agencyCode") String agencyCode,
+      @Param("verifiedAt") LocalDateTime verifiedAt);
 
   /** FR-REVIEW-02.3 고친 리뷰 한 건 (응답용). */
   AgencyReviewRow findRow(@Param("reviewId") long reviewId);

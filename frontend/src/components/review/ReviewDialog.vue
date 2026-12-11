@@ -1,13 +1,17 @@
 <script setup>
 // FR-REVIEW-02 리뷰 쓰기·고치기 창 (와이어프레임 D6, A안: 로그인한 회원 누구나).
 // props: agencyCode, agencyName, review(고칠 리뷰, 없으면 새로 쓰기). 저장에 성공하면 saved를 올리고 닫힌다.
+// FR-REVIEW-04.10 (D-106): 창이 열리면 회사 프로필의 사업자번호를 보고 안내 문구를 고른다 (쓰기 · 고치기 같다).
+//   불러오는 중 · 실패면 안내를 보이지 않는다. 쓰기는 막지 않는다.
 // 새로 쓰다 409 REVIEW_ALREADY_EXISTS면 「기존 리뷰 고치기」로 바꿀 수 있고, 지금 쓴 내용 그대로 PUT한다.
 import { computed, ref, useId, watch } from 'vue'
 
+import { getProfile } from '@/api/companies'
 import { createReview, updateReview } from '@/api/reviews'
 import StarInput from '@/components/review/StarInput.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiDialog from '@/components/ui/UiDialog.vue'
+import UiInfoNote from '@/components/ui/UiInfoNote.vue'
 import { countChars } from '@/utils/postForm'
 import { RATING_FIELDS, REVIEW_MAX_LENGTH } from '@/utils/reviewText'
 
@@ -25,6 +29,21 @@ const busy = ref(false)
 const error = ref('')
 const existingId = ref(null) // 409로 알게 된 기존 리뷰 번호
 const targetId = ref(null) // PUT할 리뷰 번호 (없으면 새로 쓰기)
+const hasBusinessNo = ref(null) // true · false · null(불러오는 중 · 실패)
+let profileSeq = 0
+
+async function loadProfile() {
+  const seq = ++profileSeq
+  hasBusinessNo.value = null
+  try {
+    const profile = await getProfile()
+    if (seq !== profileSeq) return
+    const no = profile?.businessNo
+    hasBusinessNo.value = typeof no === 'string' && no.trim() !== ''
+  } catch {
+    if (seq === profileSeq) hasBusinessNo.value = null
+  }
+}
 
 function reset() {
   ratings.value = Object.fromEntries(
@@ -40,7 +59,10 @@ function reset() {
 watch(
   () => props.modelValue,
   (open) => {
-    if (open) reset()
+    if (open) {
+      reset()
+      loadProfile()
+    }
   },
   { immediate: true },
 )
@@ -98,10 +120,21 @@ function switchToEdit() {
     :busy="busy"
     @update:model-value="emit('update:modelValue', $event)"
   >
-    <!-- 2차는 로그인 회원 누구나 쓴다. 「참가한 공고 고르기」 대신 안내만 둔다 (12/08 예진) -->
-    <p class="review-dialog__notice" data-testid="review-notice">
-      입찰에 참가한 기관만 써 주십시오
-    </p>
+    <!-- 2차는 로그인 회원 누구나 쓴다. 「참가한 공고 고르기」 대신 안내만 둔다 (12/08 예진).
+         FR-REVIEW-04.10 (D-106): 점수에는 입찰 참가가 확인된 리뷰만 들어간다는 안내 (사업자번호 유무로 문구가 갈린다) -->
+    <UiInfoNote
+      v-if="hasBusinessNo !== null"
+      class="review-dialog__notice"
+      data-testid="review-notice"
+    >
+      <template v-if="hasBusinessNo">
+        쓴 뒤 「참가 확인」으로 이 기관 공고에 투찰한 것이 확인되면 점수에 반영됩니다
+      </template>
+      <template v-else>
+        사업자번호가 없으면 이 리뷰는 점수에 반영되지 않습니다. 회사 프로필에 번호를 넣고 쓴 뒤
+        「참가 확인」을 해 주십시오
+      </template>
+    </UiInfoNote>
     <p class="text-caption ui-sub mb-3">{{ agencyName }}</p>
     <StarInput
       v-for="field in RATING_FIELDS"
@@ -157,8 +190,6 @@ function switchToEdit() {
   padding: 8px 12px;
   border-radius: var(--radius-sm);
   background: var(--bg2);
-  color: var(--sub);
-  font-size: var(--fs-meta);
 }
 
 /* FR-BID-02.31 1번: G2 입력 칸과 같은 모양. 바탕 --bg · 테두리 없음(투명 1px로 자리만) · 모서리 6, 초점이면 청록 1px,

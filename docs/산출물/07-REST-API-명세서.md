@@ -564,6 +564,8 @@ PUT 요청은 `id`를 뺀 같은 모양. 대표만 수정할 수 있고 구성�
   - 401 `UNAUTHORIZED`: Access 없음·만료, 탈퇴한 회원
   - 403 `FORBIDDEN` 「대표만 수정할 수 있어요」: 구성원의 PUT (값이 틀리거나 본문이 없어도 403. JSON 깨짐·형식 오류는 누구든 400)
   - 400 `INVALID_INPUT`: 「회사명은 1~100자로 입력해 주세요」 → 「사업자번호는 숫자 10자리로 입력해 주세요」 → 「소재 지역은 목록에서 골라 주세요」 → 「업종은 100자까지 입력할 수 있어요」 → 「기업 규모는 목록에서 골라 주세요」(목록 밖 값·문자열 아님) → 「직접생산 여부는 예·아니오로 골라 주세요」(불리언 아님. `"true"`·`1`도 400, JSON 깨짐 아님) → 「직접생산 품목은 200자까지 입력할 수 있어요」 → 「면허는 목록에서 골라 주세요」 → 「보유 면허는 20개까지 넣을 수 있어요」. 동시에 저장해 면허가 겹치면 「같은 면허가 들어 있어요」
+  - 409 `BUSINESS_NO_DUPLICATED` 「이미 등록된 사업자번호예요」 (REVIEW-04.1, D-106): 다른 회사가 쓰는 번호 (하이픈을 뺀 값끼리 비교, 400 검사 뒤). 우리 회사가 자기 번호를 그대로 다시 저장하면 200. 번호 없는 회사는 여럿이어도 된다.
+- 사업자번호를 다른 번호로 바꾸거나 비우면(전체 교체라 키를 빼도 비움) 그 회사의 입찰 참가 이력(REVIEW-04)을 모두 지운다. 같은 번호 그대로면 지우지 않는다.
 
 ### 지역 목록 `GET /api/regions` (USER-03, D-68)
 
@@ -894,7 +896,7 @@ Access 필요. 구성원(MEMBER)도 쓸 수 있다. 리뷰는 회원당 기관 1
 
 - 요청: `{ "ratingChange": 4, "ratingPayment": 5, "ratingCommunication": 3, "content": "대금은 빨리 줬어요" }`. 별점은 셋 다 필수인 JSON 정수 1~5(`3.0`·`"3"`·`true`는 400). 글은 앞뒤 공백을 빼고 저장하며 뺀 뒤 1~1,000자(코드포인트, 줄바꿈도 셈), 가운데 줄바꿈은 그대로. 요청의 `reviewId`·`memberId`·`author`·`createdAt`은 무시한다.
 - 응답 201 `data` (리뷰 하나, 쓰기·고치기·기관별 목록이 같은 모양, 키는 늘 있음):
-  `{ "reviewId": 5, "ratingChange": 4, "ratingPayment": 5, "ratingCommunication": 3, "content": "…", "author": { "companyId": 3, "companyName": "우리정보", "withdrawn": false }, "mine": true, "createdAt": "2026-12-05T10:00:00+09:00", "updatedAt": "2026-12-05T10:00:00+09:00" }`. 시각은 초 미만 없이 KST, 쓸 때는 둘이 같다.
+  `{ "reviewId": 5, "ratingChange": 4, "ratingPayment": 5, "ratingCommunication": 3, "content": "…", "author": { "companyId": 3, "companyName": "우리정보", "withdrawn": false }, "mine": true, "participation": null, "createdAt": "2026-12-05T10:00:00+09:00", "updatedAt": "2026-12-05T10:00:00+09:00" }`. 시각은 초 미만 없이 KST, 쓸 때는 둘이 같다.
 - 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 없는 기관 404 `AGENCY_NOT_FOUND`, 이미 이 기관에 씀 409 `REVIEW_ALREADY_EXISTS` 「이 기관에는 이미 리뷰를 썼어요」(`error.details.reviewId`에 기존 리뷰 번호, 화면은 고치기로 안내), 별점이 틀림 400 `INVALID_INPUT` 「별점은 1~5로 골라 주세요」, 글이 틀림 400 `INVALID_INPUT` 「리뷰는 1~1,000자로 입력해 주세요」. 별점과 글이 함께 틀리면 별점 문구 하나.
 - 확인 순서: 401 → 탈퇴한 회원 401 → 없는 기관 404 → 이미 씀 409 → 입력 400. 같은 회원의 요청이 동시에 와도 행은 하나이고 나머지는 409(기존 번호 포함)다.
 
@@ -906,6 +908,7 @@ Access 필요. 구성원(MEMBER)도 쓸 수 있다. 리뷰는 회원당 기관 1
 - `page` 1 이상(기본 1), `size` 1~100(기본 20, 와이어프레임 뒤 다시 정함). 범위 밖 `page`는 빈 `items`이고 `totalCount`는 그대로.
 - `author`는 쓴 회원의 지금 회사다. 쓴 회원이 탈퇴했으면 `{ companyId: null, companyName: null, withdrawn: true }`이고 리뷰는 남는다. 회원 이름·이메일·회원 번호는 내리지 않는다.
 - `mine`은 쓴 회원이 볼 때만 `true`다. 비로그인·같은 회사 다른 회원·탈퇴한 회원의 남은 Access는 `false`.
+- `participation`(REVIEW-04.3, D-106): 쓴 회원의 지금 회사가 이 기관 공고에 입찰 참가를 확인했으면 `{ "bidNo": "R26BK01743600", "bidTitle": "…", "otherCount": 2 }`, 아니면 `null`(키는 늘 있음). 같은 회사 다른 회원의 리뷰에도 같은 값이다. 공고는 개찰 시각이 가장 늦은 것(같으면 공고번호 작은 것, 개찰 시각 없는 것은 뒤) 하나이고 `otherCount`는 나머지 수다. 탈퇴한 회원의 리뷰도 그 회원의 회사로 본다. 사업자번호는 내리지 않는다.
 - 오류: `sort`가 두 값이 아니거나(`LATEST`·` latest` 포함) `page`·`size`가 범위 밖·숫자 아님 400 `INVALID_INPUT`, 없는 기관 404 `AGENCY_NOT_FOUND`, Access가 만료·잘못되면 401 `UNAUTHORIZED`. 리뷰가 없는 기관은 200과 빈 `items`.
 
 ### 리뷰 고치기 `PUT /api/reviews/{reviewId}` (REVIEW-02.3, D-88)
@@ -929,7 +932,7 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 
 기관 리뷰 탭. 비로그인 공개 (선택 인증, `GET /api/reviews` 그 주소만 열린다). 응답 `data: { items, page, size, totalCount }`. 모든 기관의 리뷰가 나온다.
 
-- 한 줄: `{ reviewId, agencyCode, agencyName, ratingChange, ratingPayment, ratingCommunication, summaryLine, author, mine, createdAt, updatedAt }`. `content`는 내리지 않는다 (전문은 기관 상세의 기관별 목록에서).
+- 한 줄: `{ reviewId, agencyCode, agencyName, ratingChange, ratingPayment, ratingCommunication, summaryLine, author, mine, participation, createdAt, updatedAt }`. `participation`은 그 줄 기관 기준으로 「기관별 리뷰 목록」과 같다 (REVIEW-04.3). `content`는 내리지 않는다 (전문은 기관 상세의 기관별 목록에서).
 - `summaryLine`: 줄바꿈·탭을 공백 하나로, 이어진 공백을 하나로 줄이고 앞뒤 공백을 뺀 글. 60자(코드포인트, 이모지 1자) 이하면 그대로, 넘으면 앞 60자에서 끝 공백을 빼고 `…`을 붙인다. 전각 공백·NBSP는 바꾸지 않는다.
 - `sort`·`page`·`size`·`author`·`mine`·오류는 「기관별 리뷰 목록」과 같다 (없는 기관 404만 없음). 리뷰가 없으면 200과 빈 `items`.
 - 06.3: `q`는 기관명 검색(앞뒤 공백 전각 포함 제거, 대소문자 무시, 부분 일치, `%`·`_`는 글자 그대로). 비면 거르지 않고 100자(코드포인트) 넘으면 400 `INVALID_INPUT`. `sort=rating_asc`(별점 합 낮은 순)는 이 목록에서만 허용하고 기관별 목록은 계속 400. `totalCount`는 거른 건수.
@@ -943,21 +946,42 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
     "summaryLine": "대금은 빨리 줬어요. 과업 변경은 미리 알려 줬고 회의록도 바로 보내 줬어요. 다만 담당자가 두 번…",
     "author": {"companyId": 3, "companyName": "우리정보", "withdrawn": false},
     "mine": false,
+    "participation": {"bidNo": "R26BK01743600", "bidTitle": "청사 청소 용역", "otherCount": 0},
     "createdAt": "2026-12-05T10:00:00+09:00", "updatedAt": "2026-12-05T10:00:00+09:00"}],
   "page": 1, "size": 20, "totalCount": 1},
  "error": null}
 ```
 
+### 참가 확인할 공고 목록 `GET /api/agencies/{agencyCode}/participation-candidates` (REVIEW-04.4, D-106)
+
+Access 필요. 내 리뷰 카드의 「참가 확인」에서 고를 공고다. 조달청을 부르지 않는다.
+
+- 응답 200 `data: { items }`, 한 줄 `{ "bidNo": "R26BK01743600", "bidTitle": "…", "openAt": "2026-10-01T10:00:00+09:00", "verified": false }`.
+- 이 기관(최신 차수 `demandAgencyCode`)의 개찰 끝난 공고만: 최신 차수가 취소가 아니고 개찰 시각이 있으며 지금(KST, 정각 포함) 이전. 개찰 시각 내림차순(같으면 공고번호 오름차순) 최대 20개. 없으면 빈 `items`.
+- `verified`: 우리 회사가 이미 참가를 확인한 공고면 `true`.
+- 회사에 사업자번호가 없어도 목록은 준다 (안내는 화면이 회사 프로필 `businessNo`로 판단).
+- 오류: Access 없음·탈퇴한 회원 401 `UNAUTHORIZED`, 없는 기관 404 `AGENCY_NOT_FOUND`.
+
+### 입찰 참가 확인 `POST /api/agencies/{agencyCode}/participations` (REVIEW-04.5, D-106)
+
+Access 필요. 고른 공고의 조달청 개찰결과(`getOpengResultListInfoOpengCompt`) 투찰 업체 사업자번호에 우리 회사 번호가 있으면 회사 참가 이력을 저장한다. 그 뒤 우리 회사 회원이 이 기관에 쓴 리뷰에 `participation`이 붙고 점수에 들어간다 (REVIEW-04.3·04.6).
+
+- 요청 `{ "bidNo": "R26BK01743600" }`. 응답 200 `data: { "verified": true }` (찾음, 이력 저장) 또는 `{ "verified": false }` (목록에 없음·개찰결과가 아직 없음, 저장 안 함, 다른 공고의 이력은 그대로).
+- 이미 확인한 공고는 조달청을 부르지 않고 `true`. 같은 공고를 동시에 두 번 보내도 이력은 하나이고 둘 다 `true`.
+- 오류 (확인 순서대로): Access 없음·탈퇴한 회원 401 `UNAUTHORIZED` → 없는 기관 404 `AGENCY_NOT_FOUND` → `bidNo` 없음·`null`·빈 글·공백뿐·21자 이상 400 `INVALID_INPUT` → 고를 수 없는 공고(다른 기관·개찰 전·취소·없는 공고, 앞뒤 공백 포함 그대로 비교) 400 `INVALID_INPUT` 「참가를 확인할 수 없는 공고예요」 → 회사에 사업자번호 없음 409 `BUSINESS_NO_REQUIRED` 「회사 프로필에 사업자번호를 넣어 주세요」 → 조달청 실패 503 `G2B_UNAVAILABLE` 「조달청에 연결하지 못했어요. 잠시 후 다시 시도해 주세요」 (재시도 없음, 저장 안 함).
+- 응답·로그에 사업자번호를 남기지 않는다. 국세청 진위확인은 하지 않는다 (D-106 한계).
+
 ### 리뷰 요약 `GET /api/agencies/{agencyCode}/reviews/summary` (REVIEW-03.1·03.2, D-08·D-88)
 
 비로그인 공개 (선택 인증). 부를 때마다 계산한다(캐시 없음). 같은 요약이 기관 상세에도 들어간다(REVIEW-01.4).
 
-- 응답 200 `data`: `{ "reviewCount": 3, "companyCount": 2, "averages": { "change": 4.0, "payment": 3.0, "communication": 3.0, "overall": 3.3 }, "distributions": { "change": {"1":1,"2":0,"3":0,"4":0,"5":2}, "payment": {"1":0,"2":0,"3":3,"4":0,"5":0}, "communication": {"1":0,"2":0,"3":3,"4":0,"5":0} } }`.
+- 응답 200 `data`: `{ "reviewCount": 3, "verifiedCount": 3, "companyCount": 2, "averages": { "change": 4.0, "payment": 3.0, "communication": 3.0, "overall": 3.3 }, "distributions": { "change": {"1":1,"2":0,"3":0,"4":0,"5":2}, "payment": {"1":0,"2":0,"3":3,"4":0,"5":0}, "communication": {"1":0,"2":0,"3":3,"4":0,"5":0} } }`.
 - **평균은 회사 단위다** (D-08): 항목마다 같은 회사(읽는 때 회원의 회사) 리뷰를 먼저 평균 내 그 회사의 한 표로 보고, 회사 표들을 평균 낸다. 마지막에 한 번만 소수 첫째 자리로 반올림(HALF_UP)하고 늘 소수 한 자리로 내린다(`4.0`). 예: 회사 A 회원 둘이 5·1, 회사 B 회원 하나가 5 → 4.0 (리뷰 단위였다면 3.7).
 - `averages.overall`(FR-REVIEW-03.4): 세 항목 회사 평균(반올림 전)의 평균. 마지막에 한 번 소수 한 자리 HALF_UP, 리뷰가 없으면 `null`. 위 예시는 (4.0+3.0+3.0)/3 = 3.3.
-- 탈퇴한 회원의 리뷰도 들어간다. `companyCount`는 평균에 들어간 회사 수다 (와이어프레임 뒤 뺄 수 있음).
-- `distributions`(REVIEW-03.2): `{ "change": {"1":1,"2":0,"3":0,"4":0,"5":2}, "payment": {…}, "communication": {…} }`. **분포는 리뷰 개수다** (평균은 회사 단위, 분포는 리뷰 단위로 기준이 다르다). 키는 늘 `"1"`~`"5"` 다섯 개이고 없는 별점은 0, 항목마다 합이 `reviewCount`다.
-- 리뷰가 없으면 `reviewCount`·`companyCount` 0, 평균 세 칸 `null`(키는 있음), 분포는 다섯 칸 모두 0.
+- **평균·분포·`overall`·`companyCount`는 입찰 참가가 확인된 회사의 리뷰만 센다** (REVIEW-04.6, D-106): 쓴 회원의 지금 회사에 이 기관의 참가 이력이 하나라도 있는 리뷰. `reviewCount`는 전체 리뷰 수, `verifiedCount`는 확인된 리뷰 수다.
+- 탈퇴한 회원의 리뷰도 들어간다. `companyCount`는 평균에 들어간 (확인된) 회사 수다.
+- `distributions`(REVIEW-03.2): `{ "change": {"1":1,"2":0,"3":0,"4":0,"5":2}, "payment": {…}, "communication": {…} }`. **분포는 리뷰 개수다** (평균은 회사 단위, 분포는 리뷰 단위로 기준이 다르다). 키는 늘 `"1"`~`"5"` 다섯 개이고 없는 별점은 0, 항목마다 합이 `verifiedCount`다 (12/11 REVIEW-04.6 전에는 `reviewCount`).
+- 확인된 리뷰가 없으면 `verifiedCount`·`companyCount` 0, 평균 세 칸과 `overall` `null`(키는 있음), 분포는 다섯 칸 모두 0. `reviewCount`는 전체 리뷰 수 그대로다.
 - 오류: 없는 기관 404 `AGENCY_NOT_FOUND`, Access가 만료·잘못되면 401 `UNAUTHORIZED`.
 
 ### 사전규격 상세 `GET /api/pre-specs/{preSpecNo}` (PRESPEC-01.5)
@@ -1094,6 +1118,8 @@ Access 필요. 쓴 회원만 지울 수 있고 DB에서 지운다. 지운 뒤 �
 | 리뷰 수정·삭제 | PUT / DELETE | `/api/reviews/{reviewId}` | ✅ | REVIEW-02 |
 | 전체 리뷰 목록 (「전체 리뷰 목록」 절, 기관 리뷰 탭) | GET | `/api/reviews` | ✅ | REVIEW-06 |
 | 리뷰 요약 (회사 단위 평균) ✏️ | GET | `/api/agencies/{agencyCode}/reviews/summary` | — | REVIEW-03 |
+| 참가 확인할 공고 목록 (「참가 확인할 공고 목록」 절) | GET | `/api/agencies/{agencyCode}/participation-candidates` | ✅ | REVIEW-04 |
+| 입찰 참가 확인 (「입찰 참가 확인」 절) | POST | `/api/agencies/{agencyCode}/participations` | ✅ | REVIEW-04 |
 | 변경 내역 | GET | `/api/bids/{bidNo}/changes` | — | BID-05 |
 | AI 3줄 요약 (「AI 3줄 요약」 절) | GET | `/api/bids/{bidNo}/summary` | — | AI-02.5 |
 | 「변경됨」 따로 묻기 | GET | `/api/bids/changed?bidNos=` | — | BID-05 |

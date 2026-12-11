@@ -11,6 +11,7 @@ import { getReviews } from '@/api/reviews'
 import CompanyLink from '@/components/follow/CompanyLink.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
+import ReviewParticipationBadge from '@/components/review/ReviewParticipationBadge.vue'
 import SearchBox from '@/components/SearchBox.vue'
 import UiEmpty from '@/components/ui/UiEmpty.vue'
 import UiSelect from '@/components/ui/UiSelect.vue'
@@ -173,6 +174,9 @@ const dateOf = (item) => formatExactTime(item.createdAt)?.slice(0, 10)
                 <CompanyLink :author="item.author" />
                 · {{ dateOf(item) }}
               </p>
+              <div v-if="item.participation" class="review-tab__badge">
+                <ReviewParticipationBadge :participation="item.participation" />
+              </div>
             </div>
             <!-- 키보드는 이 단추로 연다 (줄 click은 마우스 편의) -->
             <button
@@ -248,6 +252,12 @@ const dateOf = (item) => formatExactTime(item.createdAt)?.slice(0, 10)
 
 .review-tab__meta {
   font-size: var(--fs-meta);
+}
+
+/* FR-REVIEW-04.9: 작성자 · 날짜 줄 바로 아래 한 줄 */
+.review-tab__badge {
+  display: flex;
+  margin-top: 4px;
 }
 
 .review-tab__row {

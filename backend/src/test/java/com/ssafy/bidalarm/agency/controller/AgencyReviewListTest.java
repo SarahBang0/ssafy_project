@@ -194,6 +194,7 @@ class AgencyReviewListTest {
             "content",
             "author",
             "mine",
+            "participation",
             "createdAt",
             "updatedAt");
     assertThat(first.path("createdAt").asText()).isEqualTo("2026-12-03T09:00:00+09:00");

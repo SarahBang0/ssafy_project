@@ -11,6 +11,7 @@ import com.ssafy.bidalarm.global.exception.ErrorCode;
 import com.ssafy.bidalarm.member.dto.MemberInfo;
 import com.ssafy.bidalarm.member.mapper.MemberMapper;
 import java.util.List;
+import java.util.Objects;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -54,15 +55,27 @@ public class CompanyProfileService {
     CompanyProfileInput input = validator.validate(request);
     List<License> licenses = licenseValidator.validate(request.licenses());
     long companyId = member.companyId();
+    if (input.businessNo() != null
+        && profileMapper.countOtherBusinessNo(companyId, input.businessNo()) > 0) {
+      throw new BusinessException(ErrorCode.BUSINESS_NO_DUPLICATED);
+    }
     try {
       transactionTemplate.executeWithoutResult(status -> replace(companyId, input, licenses));
     } catch (DuplicateKeyException e) {
+      String message = e.getMessage() == null ? "" : e.getMessage().toLowerCase();
+      if (message.contains("uk_company_business_no")) {
+        throw new BusinessException(ErrorCode.BUSINESS_NO_DUPLICATED);
+      }
       throw new BusinessException(ErrorCode.INVALID_INPUT, "같은 면허가 들어 있어요");
     }
     return getProfile(memberId);
   }
 
   private void replace(long companyId, CompanyProfileInput input, List<License> licenses) {
+    String previousBusinessNo = profileMapper.findBusinessNo(companyId);
+    if (!Objects.equals(previousBusinessNo, input.businessNo())) {
+      profileMapper.deleteBidParticipation(companyId);
+    }
     profileMapper.updateProfile(
         companyId,
         input.name(),

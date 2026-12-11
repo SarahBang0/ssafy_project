@@ -11,6 +11,7 @@ public record AgencyReviewItem(
     String content,
     Author author,
     boolean mine,
+    ReviewParticipation participation,
     LocalDateTime createdAt,
     LocalDateTime updatedAt) {
 

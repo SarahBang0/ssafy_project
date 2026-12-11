@@ -8,7 +8,7 @@ import { computed } from 'vue'
 import UiChip from '@/components/ui/UiChip.vue'
 import { useAuthStore } from '@/stores/auth'
 import { formatBusinessNo } from '@/utils/companyProfileForm'
-import { companyMenuNames, isPersonalMenu } from '@/utils/memberMenu'
+import { companyMenuNames } from '@/utils/memberMenu'
 
 const props = defineProps({
   // getProfile 응답 (id · name · businessNo · region · industry · licenses · scale · directProduction · directProductionItems)
@@ -21,21 +21,16 @@ const NONE = '없음'
 
 const text = (value) => (typeof value === 'string' && value.trim() !== '' ? value : NONE)
 
-// FR-USER-07.17 개인 회원은 사업자등록번호 줄을 그리지 않는다. 회원 종류를 받기 전에는 줄 자리만 잡고 가린다.
+// FR-REVIEW-04.7 (D-106) 개인 회원에게도 사업자등록번호 줄을 보인다. 회원 종류를 받기 전(FR-USER-07.17)에는 줄 자리만 잡고 가린다.
 const auth = useAuthStore()
-const personal = computed(() => isPersonalMenu(auth))
 const pending = computed(() => companyMenuNames(auth).pending)
 
 const basicRows = computed(() => [
-  ...(personal.value
-    ? []
-    : [
-        {
-          label: '사업자등록번호',
-          value: text(formatBusinessNo(props.profile.businessNo)),
-          pending: pending.value,
-        },
-      ]),
+  {
+    label: '사업자등록번호',
+    value: text(formatBusinessNo(props.profile.businessNo)),
+    pending: pending.value,
+  },
   { label: '업종', value: text(props.profile.industry) },
   { label: '기업 규모', value: SCALE_LABELS[props.profile.scale] ?? NONE },
   { label: '소재지', value: text(props.profile.region) },

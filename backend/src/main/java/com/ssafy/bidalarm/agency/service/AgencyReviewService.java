@@ -9,12 +9,21 @@ import com.ssafy.bidalarm.agency.dto.AgencyReviewRatingRow;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewRequest;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewRow;
 import com.ssafy.bidalarm.agency.dto.AgencyReviewSummary;
+import com.ssafy.bidalarm.agency.dto.ParticipationCandidate;
+import com.ssafy.bidalarm.agency.dto.ParticipationRequest;
+import com.ssafy.bidalarm.agency.dto.ParticipationRow;
 import com.ssafy.bidalarm.agency.dto.ReviewListItem;
 import com.ssafy.bidalarm.agency.dto.ReviewListResponse;
+import com.ssafy.bidalarm.agency.dto.ReviewListRow;
+import com.ssafy.bidalarm.agency.dto.ReviewParticipation;
 import com.ssafy.bidalarm.agency.mapper.AgencyMapper;
 import com.ssafy.bidalarm.agency.mapper.AgencyReviewMapper;
 import com.ssafy.bidalarm.board.dto.PostAuthor;
 import com.ssafy.bidalarm.global.auth.AuthMember;
+import com.ssafy.bidalarm.global.client.G2bApiException;
+import com.ssafy.bidalarm.global.client.G2bAwardClient;
+import com.ssafy.bidalarm.global.client.G2bCallException;
+import com.ssafy.bidalarm.global.client.G2bConfigException;
 import com.ssafy.bidalarm.global.exception.BusinessException;
 import com.ssafy.bidalarm.global.exception.ErrorCode;
 import com.ssafy.bidalarm.member.dto.MemberInfo;
@@ -26,6 +35,8 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -47,13 +58,16 @@ public class AgencyReviewService {
   private final MemberMapper memberMapper;
   private final AgencyMapper agencyMapper;
   private final AgencyReviewMapper agencyReviewMapper;
+  private final G2bAwardClient g2bAwardClient;
   private final Clock clock;
 
   public AgencyReviewService(
       MemberMapper memberMapper,
       AgencyMapper agencyMapper,
       AgencyReviewMapper agencyReviewMapper,
+      G2bAwardClient g2bAwardClient,
       Clock clock) {
+    this.g2bAwardClient = g2bAwardClient;
     this.memberMapper = memberMapper;
     this.agencyMapper = agencyMapper;
     this.agencyReviewMapper = agencyReviewMapper;
@@ -103,8 +117,68 @@ public class AgencyReviewService {
         content,
         new AgencyReviewItem.Author(member.companyId(), member.companyName(), false),
         true,
+        participationOf(member.companyId(), agencyCode),
         now,
         now);
+  }
+
+  /** FR-REVIEW-04.4 고를 공고 목록. */
+  public List<ParticipationCandidate> participationCandidates(
+      AuthMember viewer, String agencyCode) {
+    MemberInfo member = memberMapper.findActiveInfoById(viewer.memberId());
+    if (member == null) {
+      throw new BusinessException(ErrorCode.UNAUTHORIZED);
+    }
+    agencyMapper
+        .findIdByCode(agencyCode)
+        .orElseThrow(() -> new BusinessException(ErrorCode.AGENCY_NOT_FOUND));
+    LocalDateTime now = LocalDateTime.now(clock.withZone(KST));
+    return agencyReviewMapper.findParticipationCandidates(agencyCode, member.companyId(), now);
+  }
+
+  /** FR-REVIEW-04.5 참가 확인. 조달청 호출은 트랜잭션 밖이고, 사업자번호는 로그·예외에 넣지 않는다. */
+  public boolean verifyParticipation(
+      AuthMember viewer, String agencyCode, ParticipationRequest request) {
+    MemberInfo member = memberMapper.findActiveInfoById(viewer.memberId());
+    if (member == null) {
+      throw new BusinessException(ErrorCode.UNAUTHORIZED);
+    }
+    agencyMapper
+        .findIdByCode(agencyCode)
+        .orElseThrow(() -> new BusinessException(ErrorCode.AGENCY_NOT_FOUND));
+    String bidNo = request == null ? null : request.bidNo();
+    if (bidNo == null || bidNo.isBlank() || bidNo.length() > 20) {
+      throw new BusinessException(ErrorCode.INVALID_INPUT);
+    }
+    LocalDateTime now = LocalDateTime.now(clock.withZone(KST)).truncatedTo(ChronoUnit.SECONDS);
+    String bidAgencyCode =
+        agencyReviewMapper
+            .findPickableAgencyCode(bidNo, agencyCode, now)
+            .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_INPUT, "참가를 확인할 수 없는 공고예요"));
+    String businessNo = agencyReviewMapper.findBusinessNo(member.companyId()).orElse(null);
+    if (businessNo == null) {
+      throw new BusinessException(ErrorCode.BUSINESS_NO_REQUIRED);
+    }
+    if (agencyReviewMapper.countParticipation(member.companyId(), bidNo) > 0) {
+      return true;
+    }
+    List<String> bidders;
+    try {
+      bidders = g2bAwardClient.fetchBidderBiznos(bidNo);
+    } catch (G2bCallException | G2bApiException | G2bConfigException e) {
+      throw new BusinessException(ErrorCode.G2B_UNAVAILABLE);
+    }
+    // 저장된 번호(USER-03 정리)와 Client 결과(04.2 정리) 모두 하이픈 없는 10자리다.
+    boolean found = bidders.contains(businessNo);
+    if (!found) {
+      return false;
+    }
+    try {
+      agencyReviewMapper.insertParticipation(member.companyId(), bidNo, bidAgencyCode, now);
+    } catch (DuplicateKeyException e) {
+      // 동시 요청이 먼저 넣었다. 성공으로 본다.
+    }
+    return true;
   }
 
   /** FR-REVIEW-02.3 리뷰 고치기. 단일 UPDATE라 트랜잭션은 걸지 않는다. */
@@ -147,6 +221,7 @@ public class AgencyReviewService {
         row.content(),
         new AgencyReviewItem.Author(member.companyId(), member.companyName(), false),
         true,
+        participationOf(row.companyId(), row.agencyCode()),
         row.createdAt(),
         row.updatedAt());
   }
@@ -179,8 +254,11 @@ public class AgencyReviewService {
             .findIdByCode(agencyCode)
             .orElseThrow(() -> new BusinessException(ErrorCode.AGENCY_NOT_FOUND));
     long offset = (long) (page - 1) * size;
+    List<AgencyReviewRow> rows = agencyReviewMapper.findPage(agencyId, sort, size, offset);
+    Map<String, ReviewParticipation> participations =
+        participations(rows.stream().map(AgencyReviewRow::companyId).toList());
     List<AgencyReviewItem> items =
-        agencyReviewMapper.findPage(agencyId, sort, size, offset).stream()
+        rows.stream()
             .map(
                 r -> {
                   PostAuthor author =
@@ -196,6 +274,7 @@ public class AgencyReviewService {
                       new AgencyReviewItem.Author(
                           author.companyId(), author.companyName(), author.withdrawn()),
                       mine,
+                      participations.get(participationKey(r.companyId(), r.agencyCode())),
                       r.createdAt(),
                       r.updatedAt());
                 })
@@ -208,8 +287,11 @@ public class AgencyReviewService {
     ListParams p = ListParams.of(request, true);
     String q = searchTerm(request.q());
     long offset = (long) (p.page() - 1) * p.size();
+    List<ReviewListRow> rows = agencyReviewMapper.findAllPage(p.sort(), q, p.size(), offset);
+    Map<String, ReviewParticipation> participations =
+        participations(rows.stream().map(ReviewListRow::companyId).toList());
     List<ReviewListItem> items =
-        agencyReviewMapper.findAllPage(p.sort(), q, p.size(), offset).stream()
+        rows.stream()
             .map(
                 r -> {
                   PostAuthor author =
@@ -227,11 +309,50 @@ public class AgencyReviewService {
                       new AgencyReviewItem.Author(
                           author.companyId(), author.companyName(), author.withdrawn()),
                       mine,
+                      participations.get(participationKey(r.companyId(), r.agencyCode())),
                       r.createdAt(),
                       r.updatedAt());
                 })
             .toList();
     return new ReviewListResponse(items, p.page(), p.size(), agencyReviewMapper.countAll(q));
+  }
+
+  private static String participationKey(Long companyId, String agencyCode) {
+    return companyId + "|" + agencyCode;
+  }
+
+  private ReviewParticipation participationOf(Long companyId, String agencyCode) {
+    return participations(List.of(companyId)).get(participationKey(companyId, agencyCode));
+  }
+
+  /**
+   * FR-REVIEW-04.3 회사·기관 코드마다 배지 공고를 고른다. bid_notice에 있는 이력 중 개찰 시각이 늦은 것(NULL은 맨 뒤), 같으면 공고번호가 작은
+   * 것. otherCount는 그 회사·기관 이력 수 - 1. 고를 공고가 없으면 키가 없다(null).
+   */
+  private Map<String, ReviewParticipation> participations(List<Long> companyIds) {
+    List<Long> ids = companyIds.stream().distinct().toList();
+    if (ids.isEmpty()) {
+      return Map.of();
+    }
+    Comparator<ParticipationRow> order =
+        Comparator.comparing(
+                ParticipationRow::openAt, Comparator.nullsLast(Comparator.reverseOrder()))
+            .thenComparing(ParticipationRow::bidNo);
+    Map<String, List<ParticipationRow>> grouped =
+        agencyReviewMapper.findParticipations(ids).stream()
+            .collect(Collectors.groupingBy(r -> participationKey(r.companyId(), r.agencyCode())));
+    Map<String, ReviewParticipation> result = new HashMap<>();
+    grouped.forEach(
+        (key, rows) ->
+            rows.stream()
+                .filter(r -> r.title() != null)
+                .min(order)
+                .ifPresent(
+                    best ->
+                        result.put(
+                            key,
+                            new ReviewParticipation(best.bidNo(), best.title(), rows.size() - 1))));
+    return result;
   }
 
   /** FR-REVIEW-06.3 검색어. 공백을 뺀 뒤 비면 null, 100자(코드포인트) 넘으면 400. LIKE 특수문자는 '!'로 막는다. */
@@ -285,7 +406,9 @@ public class AgencyReviewService {
     return summarize(agencyReviewMapper.findRatingsByCode(agencyCode));
   }
 
-  private AgencyReviewSummary summarize(List<AgencyReviewRatingRow> rows) {
+  private AgencyReviewSummary summarize(List<AgencyReviewRatingRow> allRows) {
+    List<AgencyReviewRatingRow> rows =
+        allRows.stream().filter(AgencyReviewRatingRow::verified).toList();
     Map<Long, List<AgencyReviewRatingRow>> byCompany =
         rows.stream().collect(Collectors.groupingBy(AgencyReviewRatingRow::companyId));
     AgencyReviewSummary.Distributions distributions =
@@ -295,13 +418,18 @@ public class AgencyReviewService {
             distribution(rows, AgencyReviewRatingRow::ratingCommunication));
     if (rows.isEmpty()) {
       return new AgencyReviewSummary(
-          0, 0, new AgencyReviewSummary.Averages(null, null, null, null), distributions);
+          allRows.size(),
+          0,
+          0,
+          new AgencyReviewSummary.Averages(null, null, null, null),
+          distributions);
     }
     BigDecimal change = rawAverage(byCompany, AgencyReviewRatingRow::ratingChange);
     BigDecimal payment = rawAverage(byCompany, AgencyReviewRatingRow::ratingPayment);
     BigDecimal communication = rawAverage(byCompany, AgencyReviewRatingRow::ratingCommunication);
     BigDecimal overall = change.add(payment).add(communication).divide(BigDecimal.valueOf(3), MC);
     return new AgencyReviewSummary(
+        allRows.size(),
         rows.size(),
         byCompany.size(),
         new AgencyReviewSummary.Averages(

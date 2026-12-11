@@ -288,7 +288,7 @@ class CompanyProfilePutTest {
 
   // 4
   @Test
-  void 다른_회사가_쓰는_사업자번호로_저장해도_200이다() throws Exception {
+  void 다른_회사가_쓰는_사업자번호로_저장하면_409다() throws Exception {
     // Given 회사 20이 쓰는 번호
     String token = access(1, 10);
 
@@ -296,8 +296,8 @@ class CompanyProfilePutTest {
     ResultActions result = putProfile(token, "{\"name\":\"새이름\",\"businessNo\":\"9876543210\"}");
 
     // Then
-    result.andExpect(status().isOk()).andExpect(jsonPath("$.data.businessNo").value("9876543210"));
-    assertThat(companyRow(10).get("BUSINESS_NO")).isEqualTo("9876543210");
+    result.andExpect(status().isConflict());
+    assertThat(companyRow(10).get("BUSINESS_NO")).isEqualTo("1111111111");
   }
 
   // 5

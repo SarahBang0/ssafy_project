@@ -9,6 +9,7 @@ public record AgencyReviewRow(
     int ratingPayment,
     int ratingCommunication,
     String content,
+    String agencyCode,
     Long memberId,
     String memberStatus,
     Long companyId,

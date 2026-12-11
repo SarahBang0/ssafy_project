@@ -17,6 +17,18 @@
     WHERE id = #{companyId}
   </update>
 
+  <select id="findBusinessNo" resultType="string">
+    SELECT business_no FROM company WHERE id = #{companyId}
+  </select>
+
+  <select id="countOtherBusinessNo" resultType="int">
+    SELECT COUNT(*) FROM company WHERE business_no = #{businessNo} AND id &lt;&gt; #{companyId}
+  </select>
+
+  <delete id="deleteBidParticipation">
+    DELETE FROM company_bid_participation WHERE company_id = #{companyId}
+  </delete>
+
   <select id="findLicenses" resultType="com.ssafy.bidalarm.company.dto.License">
     SELECT license_code AS code, license_name AS name
     FROM company_license
