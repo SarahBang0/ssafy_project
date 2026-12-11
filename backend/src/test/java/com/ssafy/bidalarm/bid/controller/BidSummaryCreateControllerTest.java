@@ -149,6 +149,15 @@ class BidSummaryCreateControllerTest {
     verify(queue, times(1)).submit(any());
   }
 
+  // 케이스 6 (리뷰 #1483: 마감이 없으면 개찰 시각으로 본다)
+  @Test
+  void 마감일이_없고_개찰이_지금보다_뒤면_202이다() throws Exception {
+    givenNotice(BidStatus.ACTIVE, null, NOW.plusHours(1));
+
+    mockMvc.perform(post(URL)).andExpect(status().isAccepted());
+    verify(queue, times(1)).submit(any());
+  }
+
   // 케이스 6
   static Object[][] 마감_기준이_없는_경우() {
     return new Object[][] {
