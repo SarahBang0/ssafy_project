@@ -52,6 +52,7 @@ public class NaverSignupService {
             .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_NAVER_TICKET));
 
     MemberInfo member = transactionTemplate.execute(status -> saveMember(ticket, route));
+    authService.notifyJoined(member);
     return authService.issueLogin(member);
   }
 
