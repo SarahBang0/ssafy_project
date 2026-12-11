@@ -26,7 +26,7 @@ public enum ErrorCode {
   INVITE_CODE_INVALID(HttpStatus.BAD_REQUEST, "초대 코드가 올바르지 않아요"),
   EMAIL_NOT_REGISTERED(HttpStatus.NOT_FOUND, "가입되지 않은 이메일이에요"),
   MAIL_SEND_FAILED(HttpStatus.SERVICE_UNAVAILABLE, "메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요"),
-  SUMMARY_NOT_AVAILABLE(HttpStatus.CONFLICT, "마감되거나 취소된 공고는 요약을 만들지 않아요"),
+  SUMMARY_NOT_AVAILABLE(HttpStatus.CONFLICT, "마감되거나 취소된 공고는 요약을 만들지 않습니다"),
   TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "잠시 후 다시 요청해 주세요"),
   AI_QUESTION_IN_PROGRESS(HttpStatus.TOO_MANY_REQUESTS, "답을 기다리는 질문이 있어요. 답이 나온 뒤 다시 물어봐 주세요"),
   AI_QUESTION_NOT_FOUND(HttpStatus.NOT_FOUND, "질문을 찾을 수 없어요"),

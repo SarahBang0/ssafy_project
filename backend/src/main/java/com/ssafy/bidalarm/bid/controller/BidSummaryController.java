@@ -36,7 +36,7 @@ public class BidSummaryController {
   private static final String CONFLICT_EXAMPLE =
       """
       {"success": false, "data": null,
-       "error": {"code": "SUMMARY_NOT_AVAILABLE", "message": "마감되거나 취소된 공고는 요약을 만들지 않아요"}}
+       "error": {"code": "SUMMARY_NOT_AVAILABLE", "message": "마감되거나 취소된 공고는 요약을 만들지 않습니다"}}
       """;
 
   private static final String TOO_MANY_EXAMPLE =
