@@ -25,3 +25,17 @@ export function unfollowAgency(agencyCode) {
 export function getFollowingAgencies({ page, size }) {
   return http.get('/me/following-agencies', { params: { page, size } })
 }
+
+// 참가 확인 고를 공고 목록 (FR-REVIEW-04.8). 로그인이 필요하다. 이 기관의 개찰 끝난 공고, 최근 개찰순 최대 20개.
+// 코드는 getAgency와 같이 인코딩만 한다.
+// 돌려주는 값: { items: [{ bidNo, bidTitle, openAt, verified }] } (verified: 우리 회사가 이미 확인한 공고), 오류는 ApiError (401 UNAUTHORIZED, 404 AGENCY_NOT_FOUND).
+export function getParticipationCandidates(agencyCode) {
+  return http.get(`/agencies/${encodeURIComponent(agencyCode)}/participation-candidates`)
+}
+
+// 참가 확인 (FR-REVIEW-04.8, D-106). 고른 공고의 개찰결과에 우리 회사 사업자번호가 있는지 서버가 본다.
+// 돌려주는 값: { verified: true }(찾음 또는 이미 확인) · { verified: false }(투찰 목록에 없음, 저장 안 함),
+// 오류는 ApiError (401 UNAUTHORIZED, 409 BUSINESS_NO_REQUIRED, 400 INVALID_INPUT, 503 G2B_UNAVAILABLE).
+export function confirmParticipation(agencyCode, bidNo) {
+  return http.post(`/agencies/${encodeURIComponent(agencyCode)}/participations`, { bidNo })
+}

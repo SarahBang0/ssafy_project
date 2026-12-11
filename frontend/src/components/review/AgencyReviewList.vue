@@ -3,17 +3,22 @@
 // 내 리뷰에만 「수정」·「삭제」. reloadKey가 바뀌면 지금 쪽을 다시 부른다. 지우면 changed를 올린다.
 // FR-REVIEW-01.11 8번: 「리뷰 n」 제목 줄은 없고 정렬 칸만 오른쪽 위에 둔다. 줄(또는 줄 끝 단추)을 누르면
 // 그 줄 아래에 세부 점수 3개를 펼친다. 목록을 다시 불러오면 모두 접힌다.
+// FR-REVIEW-04.8 (D-106): 참가 확인이 안 된 내 리뷰에는 「참가 확인」 단추(회사 프로필에 사업자번호가 있을 때)나
+// 「번호를 넣으라」는 안내(없을 때)를 둔다. 프로필은 그런 줄이 처음 보일 때 한 번만 부른다.
 import { nextTick, ref, watch } from 'vue'
 
+import { getProfile } from '@/api/companies'
 import { deleteReview, getAgencyReviews } from '@/api/reviews'
 import { LIST_PAGE_SIZE } from '@/utils/listPageSize'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import CompanyLink from '@/components/follow/CompanyLink.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
+import ParticipationDialog from '@/components/review/ParticipationDialog.vue'
 import ReviewParticipationBadge from '@/components/review/ReviewParticipationBadge.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiEmpty from '@/components/ui/UiEmpty.vue'
+import UiInfoNote from '@/components/ui/UiInfoNote.vue'
 import UiSelect from '@/components/ui/UiSelect.vue'
 import UiStars from '@/components/ui/UiStars.vue'
 import { formatExactTime } from '@/utils/dateText'
@@ -88,6 +93,33 @@ function onRowClick(review, event) {
   toggleOpen(review)
 }
 
+// FR-REVIEW-04.8: 회사 사업자번호 유무. idle(아직 안 부름) · loading · has · none · failed
+const profileState = ref('idle')
+const needsParticipation = (review) => review.mine === true && !review.participation
+
+watch(body, async (value) => {
+  if (profileState.value !== 'idle' || !value?.items.some(needsParticipation)) return
+  profileState.value = 'loading'
+  try {
+    const no = (await getProfile())?.businessNo
+    profileState.value = typeof no === 'string' && no.trim() !== '' ? 'has' : 'none'
+  } catch {
+    profileState.value = 'failed' // 번호가 없으면 서버 409로 안내된다
+  }
+})
+const showParticipate = (review) =>
+  needsParticipation(review) && ['has', 'failed'].includes(profileState.value)
+const showNoBusinessNo = (review) => needsParticipation(review) && profileState.value === 'none'
+
+const participationMounted = ref(false)
+const participationOpen = ref(false)
+
+async function askParticipation() {
+  participationMounted.value = true
+  await nextTick()
+  participationOpen.value = true
+}
+
 const target = ref(null)
 const confirmMounted = ref(false)
 const confirmOpen = ref(false)
@@ -155,8 +187,24 @@ async function confirmDelete() {
             <div v-if="review.participation" class="agency-reviews__badge">
               <ReviewParticipationBadge :participation="review.participation" />
             </div>
+            <UiInfoNote
+              v-if="showNoBusinessNo(review)"
+              class="agency-reviews__no-business-no mt-1"
+              @click.stop
+            >
+              회사 프로필에 사업자번호를 넣으면 참가를 확인할 수 있습니다
+            </UiInfoNote>
           </div>
           <div v-if="review.mine" class="d-flex flex-shrink-0">
+            <UiButton
+              v-if="showParticipate(review)"
+              variant="text"
+              small
+              class="agency-reviews__participate"
+              @click="askParticipation"
+            >
+              참가 확인
+            </UiButton>
             <UiButton
               variant="text"
               small
@@ -208,6 +256,12 @@ async function confirmDelete() {
       />
     </template>
 
+    <ParticipationDialog
+      v-if="participationMounted"
+      v-model="participationOpen"
+      :agency-code="agencyCode"
+      @verified="emit('changed')"
+    />
     <ConfirmDialog
       v-if="confirmMounted"
       v-model="confirmOpen"
