@@ -39,10 +39,18 @@ const GOOGLE_NOTICES = {
 }
 const googleKind = route.query.google
 const googleNotice = ref(Object.hasOwn(GOOGLE_NOTICES, googleKind) ? googleKind : null)
-if (resetDone.value || googleKind !== undefined) {
+// 네이버 로그인에서 돌아온 경우 (/login?naver=canceled|failed, FR-USER-10.20). 구글과 같은 방식이고, 둘 다 오면 둘 다 보인다.
+const NAVER_NOTICES = {
+  canceled: '네이버 로그인을 취소했습니다',
+  failed: '네이버 로그인에 실패했습니다. 다시 시도해 주십시오',
+}
+const naverKind = route.query.naver
+const naverNotice = ref(Object.hasOwn(NAVER_NOTICES, naverKind) ? naverKind : null)
+if (resetDone.value || googleKind !== undefined || naverKind !== undefined) {
   const rest = { ...route.query }
   delete rest.reset
   delete rest.google
+  delete rest.naver
   router.replace({ query: rest, hash: route.hash })
 }
 
@@ -132,6 +140,15 @@ function showFailure(error) {
         data-testid="login-google-notice"
       >
         {{ GOOGLE_NOTICES[googleNotice] }}
+      </p>
+      <p
+        v-if="naverNotice"
+        role="status"
+        class="text-body-2 mb-4"
+        :class="{ 'text-error': naverNotice === 'failed' }"
+        data-testid="login-naver-notice"
+      >
+        {{ NAVER_NOTICES[naverNotice] }}
       </p>
       <h1 class="ui-auth__title mb-2">로그인</h1>
       <p class="text-body-2 text-medium-emphasis mb-4">로그인하면 보던 화면으로 돌아갑니다</p>
