@@ -33,7 +33,11 @@ public class BidSummaryReadService {
   }
 
   public BidSummaryResponse get(String bidNo) {
-    BidNotice latest = finder.find(bidNo);
+    return toResponse(finder.find(bidNo));
+  }
+
+  /** 이미 찾은 최신 차수 공고의 저장된 요약 응답. FR-AI-02.7도 쓴다. */
+  public BidSummaryResponse toResponse(BidNotice latest) {
     return new BidSummaryResponse(
         latest.getBidNo(), latest.getBidOrd(), readSummary(latest.getBidNo(), latest.getBidOrd()));
   }

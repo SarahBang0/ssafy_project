@@ -253,6 +253,25 @@
 - 요약은 스케줄러가 미리 만들어 둔다. 이 API는 만들지 않고 읽기만 한다.
 - 공고 상세 응답(`GET /api/bids/{bidNo}`)은 그대로다.
 
+### AI 3줄 요약 만들기 `POST /api/bids/{bidNo}/summary` (AI-02.7)
+
+비로그인 공개, 요청 본문 없음. 상세를 열었는데 최신 차수 요약이 없을 때 만들기를 접수한다. 응답 모양은 위 GET과 같다 (`bidNoticeNo`·`bidNoticeOrd`·`summary`). 근거: `docs/requirements/AI.md` FR-AI-02 정한 것 1~10, 02.7.
+
+확인 순서와 응답:
+
+| 순서 | 상황 | 응답 |
+|---|---|---|
+| 1 | 번호가 비었거나 정리 후 20자 초과 | 400 `INVALID_INPUT` |
+| 2 | 없는 공고번호 | 404 `BID_NOT_FOUND` |
+| 3 | 최신 차수 요약이 이미 있음 | 200, `summary`에 3줄 (대기열 안 부름) |
+| 4 | 요약 기능이 꺼져 있음 (`ai.summary.enabled=false`) | 200, `summary: null` |
+| 5 | 최신 차수가 취소, 또는 마감(없으면 개찰)이 없거나 지금과 같거나 지남 | 409 `SUMMARY_NOT_AVAILABLE` |
+| 6 | 대기열이 가득 참 | 429 `TOO_MANY_REQUESTS` |
+| 7 | 대기열에 넣음 (이미 대기·진행 중이어도 같음) | 202, `summary: null` |
+
+- 앞 차수 요약은 쓰지 않는다. 만든 요약은 `GET /api/bids/{bidNo}/summary`로 나중에 읽는다.
+- 시각 기준은 KST 서버 시각이다.
+
 ### 「변경됨」 따로 묻기 `GET /api/bids/changed?bidNos=` (BID-05.4)
 
 비로그인 공개. 공고번호 여러 개 중 **변경 내역이 있는 번호만** 돌려준다. 근거: `docs/requirements/BID.md` FR-BID-05 정한 것 16번.
