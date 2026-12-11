@@ -11,6 +11,7 @@ import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import CompanyLink from '@/components/follow/CompanyLink.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
+import ReviewParticipationBadge from '@/components/review/ReviewParticipationBadge.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiEmpty from '@/components/ui/UiEmpty.vue'
 import UiSelect from '@/components/ui/UiSelect.vue'
@@ -151,6 +152,9 @@ async function confirmDelete() {
               · {{ dateOf(review) }}
               <template v-if="review.updatedAt !== review.createdAt"> · 수정됨</template>
             </p>
+            <div v-if="review.participation" class="agency-reviews__badge">
+              <ReviewParticipationBadge :participation="review.participation" />
+            </div>
           </div>
           <div v-if="review.mine" class="d-flex flex-shrink-0">
             <UiButton
@@ -292,6 +296,12 @@ async function confirmDelete() {
   flex: 1 1 220px;
   min-width: 0;
   font-size: var(--fs-small);
+}
+
+/* FR-REVIEW-04.9: 작성자 · 날짜 줄 바로 아래 한 줄 */
+.agency-reviews__badge {
+  display: flex;
+  margin-top: 4px;
 }
 
 .agency-reviews__content {
