@@ -23,6 +23,14 @@ public interface CompanyProfileMapper {
       @Param("directProduction") Boolean directProduction,
       @Param("directProductionItems") String directProductionItems);
 
+  /** FR-REVIEW-04.1 */
+  String findBusinessNo(@Param("companyId") long companyId);
+
+  int countOtherBusinessNo(
+      @Param("companyId") long companyId, @Param("businessNo") String businessNo);
+
+  int deleteBidParticipation(@Param("companyId") long companyId);
+
   List<License> findLicenses(@Param("companyId") long companyId);
 
   int deleteLicenses(@Param("companyId") long companyId);
