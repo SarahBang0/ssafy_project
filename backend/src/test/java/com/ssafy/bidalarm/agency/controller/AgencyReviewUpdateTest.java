@@ -257,6 +257,7 @@ class AgencyReviewUpdateTest {
             "content",
             "author",
             "mine",
+            "participation",
             "createdAt",
             "updatedAt");
     JsonNode listed =

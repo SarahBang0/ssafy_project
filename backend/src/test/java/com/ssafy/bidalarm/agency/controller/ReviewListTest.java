@@ -196,6 +196,7 @@ class ReviewListTest {
             "summaryLine",
             "author",
             "mine",
+            "participation",
             "createdAt",
             "updatedAt");
     assertThat(first.path("agencyCode").asText()).isEqualTo("A1");

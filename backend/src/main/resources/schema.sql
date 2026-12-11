@@ -391,6 +391,19 @@ CREATE TABLE IF NOT EXISTS agency_review (
     CONSTRAINT uk_agency_review_member_agency UNIQUE (member_id, agency_id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
+-- 회사 입찰 참가 이력 (FR-REVIEW-04.3, D-106). 조달청 개찰결과로 확인한 회사·공고. 기관 코드는 확인할 때 최신 차수 값을 저장하고 바꾸지 않는다.
+CREATE TABLE IF NOT EXISTS company_bid_participation (
+    id           BIGINT      NOT NULL AUTO_INCREMENT,
+    company_id   BIGINT      NOT NULL,
+    bid_no       VARCHAR(20) NOT NULL COMMENT '공고번호',
+    agency_code  VARCHAR(20) NOT NULL COMMENT '확인할 때 최신 차수 demand_agency_code',
+    verified_at  DATETIME    NOT NULL COMMENT '확인 시각 (KST)',
+    PRIMARY KEY (id),
+    CONSTRAINT fk_company_bid_participation_company FOREIGN KEY (company_id) REFERENCES company (id) ON DELETE CASCADE,
+    CONSTRAINT uk_company_bid_participation UNIQUE (company_id, bid_no),
+    KEY idx_company_bid_participation_agency (agency_code, company_id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
 -- AI 질문 (FR-AI-01.7). 접수 때 PENDING으로 넣고, 답 만들기는 다른 세부가 상태를 바꾼다. 회원 삭제 때 같이 지운다.
 CREATE TABLE IF NOT EXISTS ai_question (
     id           BIGINT       NOT NULL AUTO_INCREMENT,
