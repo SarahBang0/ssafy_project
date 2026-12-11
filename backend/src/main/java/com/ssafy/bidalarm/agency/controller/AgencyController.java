@@ -102,4 +102,11 @@ public class AgencyController {
     return ApiResponse.ok(
         Map.of("items", agencyReviewService.participationCandidates(member, agencyCode)));
   }
+
+  /** FR-REVIEW-04.5 참가 확인 (껍데기). */
+  @org.springframework.web.bind.annotation.PostMapping("/{agencyCode}/participations")
+  public ApiResponse<Map<String, Object>> verifyParticipation(
+      @PathVariable String agencyCode, @AuthenticationPrincipal AuthMember member) {
+    return ApiResponse.ok(Map.of("verified", false));
+  }
 }
