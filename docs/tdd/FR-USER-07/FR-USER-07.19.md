@@ -1,6 +1,6 @@
 # FR-USER-07.19 우리 회사 구성원 목록
 
-이슈 #1450 · PR (미정) · 수용 기준 [USER.md 「FR-USER-07.19」](../../requirements/USER.md) · 커밋 Red f8092089 / Green 5742b4bb
+이슈 #1450 · PR #1463 · 수용 기준 [USER.md 「FR-USER-07.19」](../../requirements/USER.md) · 커밋 Red f8092089 / Green 5742b4bb
 
 ## 빈틈 질문
 
