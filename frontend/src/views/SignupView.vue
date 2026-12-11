@@ -6,23 +6,31 @@ import { checkEmail, signup } from '@/api/auth'
 import AuthMochi from '@/components/auth/AuthMochi.vue'
 import GoogleLoginButton from '@/components/auth/GoogleLoginButton.vue'
 import NaverLoginButton from '@/components/auth/NaverLoginButton.vue'
+import UiTabs from '@/components/ui/UiTabs.vue'
 import { useAuthStore } from '@/stores/auth'
 import { googleClientId } from '@/utils/googleAuth'
 import {
   COMPANY_NAME_MESSAGE,
+  COMPANY_OR_CODE_MESSAGE,
   EMAIL_MESSAGE,
+  INVITE_CODE_INVALID_MESSAGE,
   NAME_MESSAGE,
   PASSWORD_MESSAGE,
+  PERSONAL_INVITE_MESSAGE,
+  SERVER_COMPANY_OR_CODE_MESSAGE,
   SERVER_EMAIL_MESSAGE,
   SERVER_PASSWORD_MESSAGE,
+  SERVER_PERSONAL_INVITE_MESSAGE,
   validateSignupCompanyName,
   validateSignupEmail,
+  validateSignupInviteCode,
   validateSignupName,
   validateSignupPassword,
   validateSignupPasswordConfirm,
 } from '@/utils/signupRules'
 
-// 가입 화면 (FR-USER-01.6: 칸 5개·사전 검사, 01.7: 이메일 중복 확인, 01.8: 가입 제출, 01.9: 라우트·제목·로그인 링크)
+// 가입 화면 (FR-USER-01.6: 칸 5개·사전 검사, 01.7: 이메일 중복 확인, 01.8: 가입 제출, 01.9: 라우트·제목·로그인 링크,
+// 07.12: 기업 대표 · 초대 코드 두 갈래)
 // 비밀번호 규칙 안내는 오류 문구와 같은 문장이다 (정한 것 23번)
 const PASSWORD_HINT = PASSWORD_MESSAGE
 const EMAIL_AVAILABLE = '사용할 수 있는 이메일입니다'
@@ -32,6 +40,16 @@ const TRY_LATER = '잠시 후 다시 시도해 주십시오'
 const FORM_INVALID = '입력한 내용을 다시 확인해 주십시오'
 // 가입 뒤에는 회사 프로필로 보낸다. from=signup이면 저장한 뒤 내 조건으로 간다 (USER-01 정한 것 14번, USER-03 프론트 정한 것 33번)
 const SUCCESS_PATH = '/company?from=signup'
+// FR-USER-07.12: 초대 코드로 구성원이 되면 수정 폼 대신 보기 화면으로 보낸다 (대표만 저장할 수 있다)
+const INVITE_SUCCESS_PATH = '/company'
+const MODE_TABS = [
+  { key: 'owner', label: '기업 대표' },
+  { key: 'invite', label: '초대 코드' },
+]
+const SUBTITLE = {
+  owner: '새 회사를 등록하고 대표로 가입합니다',
+  invite: '초대 코드로 회사에 구성원으로 가입합니다',
+}
 
 // 서버 400 message가 01.1 문구와 글자까지 같으면 그 칸 문구로 본다 (정한 것 18번).
 // FR-MYPAGE-01.17: 이메일 · 비밀번호는 화면 글(하십시오체)과 서버 원문이 달라 서버 원문으로 비교하고, 칸에는 화면 글을 보인다
@@ -48,12 +66,29 @@ const FIELD_MESSAGE = {
 }
 
 // 화면 순서. 첫 오류 칸 포커스도 이 순서다
-const FIELD_KEYS = ['email', 'password', 'passwordConfirm', 'name', 'companyName']
+const FIELD_KEYS = ['email', 'password', 'passwordConfirm', 'name']
 
-const values = reactive({ email: '', password: '', passwordConfirm: '', name: '', companyName: '' })
+const values = reactive({
+  email: '',
+  password: '',
+  passwordConfirm: '',
+  name: '',
+  companyName: '',
+  inviteCode: '',
+})
+// 지금 고른 갈래. 두 칸의 값은 각자 남는다
+const mode = ref('owner')
+// 마지막 칸은 갈래마다 다르다: 기업 대표는 회사명, 초대 코드는 초대 코드
+const lastKey = computed(() => (mode.value === 'invite' ? 'inviteCode' : 'companyName'))
 // 이메일 칸 오류는 문구 글자가 아니라 종류로 가른다: format(형식·서버 400) · unchecked(확인 안 함) · retry(다시 시도)
 const emailError = ref(null)
-const errors = reactive({ password: '', passwordConfirm: '', name: '', companyName: '' })
+const errors = reactive({
+  password: '',
+  passwordConfirm: '',
+  name: '',
+  companyName: '',
+  inviteCode: '',
+})
 const formError = ref('')
 // 중복 확인 결과는 앞뒤 공백을 뺀 이메일 값에 묶인다 (정한 것 16번)
 const emailCheck = reactive({ status: 'unchecked', email: '' })
@@ -70,6 +105,7 @@ const inputs = {
   passwordConfirm: ref(null),
   name: ref(null),
   companyName: ref(null),
+  inviteCode: ref(null),
 }
 
 // redirect는 문자열 하나일 때만 쓴다 (빈 값·배열은 없는 것으로 본다). 내부 경로인지는 로그인 화면이 본다 (정한 것 22번)
@@ -88,6 +124,16 @@ const checks = {
   passwordConfirm: () => validateSignupPasswordConfirm(values.password, values.passwordConfirm),
   name: () => validateSignupName(values.name),
   companyName: () => validateSignupCompanyName(values.companyName),
+  inviteCode: () => validateSignupInviteCode(values.inviteCode),
+}
+
+// 보내는 중에는 갈래를 못 바꾼다. 바꾸면 두 칸 오류와 폼 오류를 지운다
+function onModeChange(key) {
+  if (submitting.value) return
+  mode.value = key
+  errors.companyName = ''
+  errors.inviteCode = ''
+  formError.value = ''
 }
 
 // 이메일 칸 아래 문구는 하나다. 오류(형식·다시 시도·사용 불가)가 결과(사용 가능)보다 먼저 (정한 것 19번)
@@ -156,6 +202,11 @@ async function onCheckEmail() {
 }
 
 // 서버 실패를 화면에 옮긴다 (정한 것 18번). 알 수 없는 실패는 폼 오류 「다시 시도」
+function showFieldError(field, text) {
+  errors[field] = text
+  inputs[field].value?.focus()
+}
+
 function showFailure(error) {
   const invalidInput = error?.status === 400 && error?.code === 'INVALID_INPUT'
   const field = invalidInput ? SERVER_FIELD_BY_MESSAGE[error.message] : undefined
@@ -163,8 +214,21 @@ function showFailure(error) {
     emailError.value = { kind: 'format', text: EMAIL_MESSAGE }
     inputs.email.value?.focus()
   } else if (field) {
-    errors[field] = FIELD_MESSAGE[field]
-    inputs[field].value?.focus()
+    showFieldError(field, FIELD_MESSAGE[field])
+  } else if (
+    mode.value === 'invite' &&
+    error?.status === 400 &&
+    error?.code === 'INVITE_CODE_INVALID'
+  ) {
+    showFieldError('inviteCode', INVITE_CODE_INVALID_MESSAGE)
+  } else if (invalidInput && error.message === SERVER_COMPANY_OR_CODE_MESSAGE) {
+    showFieldError(lastKey.value, COMPANY_OR_CODE_MESSAGE)
+  } else if (
+    mode.value === 'invite' &&
+    invalidInput &&
+    error.message === SERVER_PERSONAL_INVITE_MESSAGE
+  ) {
+    showFieldError('inviteCode', PERSONAL_INVITE_MESSAGE)
   } else if (error?.status === 409 && error?.code === 'EMAIL_ALREADY_EXISTS') {
     emailCheck.status = 'taken'
     emailCheck.email = values.email.trim()
@@ -188,8 +252,9 @@ async function onSubmit() {
   else if (emailCheck.status === 'unchecked') {
     emailError.value = { kind: 'unchecked', text: EMAIL_UNCHECKED }
   }
-  for (const key of FIELD_KEYS.slice(1)) errors[key] = checks[key]() ?? ''
-  const firstInvalid = FIELD_KEYS.find((key) =>
+  const fieldKeys = [...FIELD_KEYS, lastKey.value]
+  for (const key of fieldKeys.slice(1)) errors[key] = checks[key]() ?? ''
+  const firstInvalid = fieldKeys.find((key) =>
     key === 'email' ? emailMessage.value?.invalid : errors[key],
   )
   if (firstInvalid) {
@@ -199,15 +264,16 @@ async function onSubmit() {
 
   submitting.value = true
   try {
-    const result = await signup({
-      email: values.email.trim(),
-      password: values.password,
-      name: values.name.trim(),
-      companyName: values.companyName.trim(),
-    })
+    const base = { email: values.email.trim(), password: values.password, name: values.name.trim() }
+    const joinByCode = mode.value === 'invite'
+    const result = await signup(
+      joinByCode
+        ? { ...base, memberType: 'COMPANY', inviteCode: values.inviteCode.trim() }
+        : { ...base, companyName: values.companyName.trim() },
+    )
     auth.setLogin(result)
     // 성공하면 이동할 때까지 막힘을 풀지 않는다
-    await router.replace(SUCCESS_PATH)
+    await router.replace(joinByCode ? INVITE_SUCCESS_PATH : SUCCESS_PATH)
   } catch (error) {
     submitting.value = false
     showFailure(error)
@@ -219,9 +285,17 @@ async function onSubmit() {
   <div class="ui-auth ui-auth--glow">
     <v-card max-width="500" variant="flat" class="ui-auth__card">
       <h1 class="ui-auth__title mb-2">회원가입</h1>
-      <p class="text-body-2 text-medium-emphasis mb-4">새 회사를 등록하고 대표로 가입합니다</p>
+      <p class="text-body-2 text-medium-emphasis mb-4">{{ SUBTITLE[mode] }}</p>
 
       <form novalidate @submit.prevent="onSubmit">
+        <UiTabs
+          class="mb-4"
+          label="가입 방법"
+          :tabs="MODE_TABS"
+          :model-value="mode"
+          @update:model-value="onModeChange"
+        />
+
         <div class="mb-3">
           <label for="signup-email" class="d-block text-body-2 font-weight-bold mb-1">이메일</label>
           <div class="d-flex flex-wrap align-start ga-2">
@@ -347,7 +421,7 @@ async function onSubmit() {
           </p>
         </div>
 
-        <div class="mb-4">
+        <div v-if="mode === 'owner'" class="mb-4">
           <label for="signup-company-name" class="d-block text-body-2 font-weight-bold mb-1">
             회사명
           </label>
@@ -372,6 +446,37 @@ async function onSubmit() {
             class="text-caption text-error mt-1 mb-0"
           >
             {{ errors.companyName }}
+          </p>
+        </div>
+
+        <div v-else class="mb-4">
+          <label for="signup-invite-code" class="d-block text-body-2 font-weight-bold mb-1">
+            초대 코드
+          </label>
+          <v-text-field
+            id="signup-invite-code"
+            :ref="inputs.inviteCode"
+            :model-value="values.inviteCode"
+            placeholder="대표에게 받은 8자리 코드"
+            type="text"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            variant="outlined"
+            density="comfortable"
+            hide-details
+            :readonly="submitting"
+            :error="Boolean(errors.inviteCode)"
+            :aria-invalid="Boolean(errors.inviteCode)"
+            :aria-describedby="errors.inviteCode ? 'signup-invite-code-error' : undefined"
+            @update:model-value="onInput('inviteCode', $event)"
+          />
+          <p
+            v-if="errors.inviteCode"
+            id="signup-invite-code-error"
+            class="text-caption text-error mt-1 mb-0"
+          >
+            {{ errors.inviteCode }}
           </p>
         </div>
 

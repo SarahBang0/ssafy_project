@@ -23,12 +23,13 @@ export function checkEmail(email) {
   return http.get('/auth/email-check', { params: { email } })
 }
 
-// 가입 (FR-USER-01.5). 본문은 { email, password, name, companyName } 네 칸 그대로(값을 가공하지 않는다).
+// 가입 (FR-USER-01.5, 07.12). 본문은 { email, password, name, companyName } 네 칸 그대로(값을 가공하지 않는다).
+// 초대 코드로 합류할 때(FR-USER-07.12)는 companyName 없이 memberType·inviteCode를 더해 보낸다. 없는 칸은 JSON에서 빠진다.
 // 결과는 로그인과 같은 { accessToken, member }.
-// 400 INVALID_INPUT · 409 EMAIL_ALREADY_EXISTS · 500 · 네트워크 오류는 ApiError로 던진다.
+// 400 INVALID_INPUT · INVITE_CODE_INVALID · 409 EMAIL_ALREADY_EXISTS · 500 · 네트워크 오류는 ApiError로 던진다.
 // timeout은 정하지 않는다: 서버는 저장했는데 화면만 실패로 보이는 일을 막기 위해서다.
-export function signup({ email, password, name, companyName }) {
-  return http.post('/auth/signup', { email, password, name, companyName })
+export function signup({ email, password, name, companyName, memberType, inviteCode }) {
+  return http.post('/auth/signup', { email, password, name, companyName, memberType, inviteCode })
 }
 
 // 비밀번호 재설정 요청 (FR-USER-08.6, 서버 08.3). POST /auth/password-reset/request. 본문 { email } 그대로, 결과는 null.

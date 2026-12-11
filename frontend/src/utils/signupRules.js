@@ -8,11 +8,20 @@ export const PASSWORD_MESSAGE = '비밀번호는 8~64자, 영문과 숫자를 �
 export const PASSWORD_CONFIRM_MESSAGE = '비밀번호가 서로 달라요'
 export const NAME_MESSAGE = '이름은 1~50자로 입력해 주세요'
 export const COMPANY_NAME_MESSAGE = '회사명은 1~100자로 입력해 주세요'
+// FR-USER-07.12: 초대 코드 갈래. 형식 검사는 하지 않고(서버가 대문자·공백을 정리한다) 비었는지만 본다
+export const INVITE_CODE_EMPTY_MESSAGE = '초대 코드를 입력해 주십시오'
+export const INVITE_CODE_INVALID_MESSAGE = '초대 코드가 올바르지 않습니다'
+export const COMPANY_OR_CODE_MESSAGE = '회사명이나 초대 코드 중 하나만 입력해 주십시오'
+export const PERSONAL_INVITE_MESSAGE = '개인 회원은 초대 코드를 쓸 수 없습니다'
 
 // 가입 400 서버 원문(백엔드 MemberInputValidator). 화면 글과 다르며 서버 문구와 글자로 비교할 때만 쓴다.
 // 서버 문구를 바꿀 때 함께 고친다 (USER.md FR-USER-01 정한 것 18번, FR-MYPAGE-01.17)
 export const SERVER_EMAIL_MESSAGE = '이메일 형식이 올바르지 않아요'
 export const SERVER_PASSWORD_MESSAGE = '비밀번호는 8~64자, 영문과 숫자를 포함해야 해요'
+
+// FR-USER-07.12: 갈래 조합 400 서버 원문(서버 07.4). 서버 문구를 바꿀 때 함께 고친다
+export const SERVER_COMPANY_OR_CODE_MESSAGE = '회사명이나 초대 코드 중 하나만 입력해 주세요'
+export const SERVER_PERSONAL_INVITE_MESSAGE = '개인 회원은 초대 코드를 쓸 수 없어요'
 
 export const NAME_MAX_LENGTH = 50
 export const COMPANY_NAME_MAX_LENGTH = 100
@@ -46,4 +55,9 @@ export function validateSignupName(value) {
 
 export function validateSignupCompanyName(value) {
   return validateTrimmedLength(value, COMPANY_NAME_MAX_LENGTH, COMPANY_NAME_MESSAGE)
+}
+
+/** 초대 코드. 앞뒤 공백을 뺀 값이 비면 틀린 것이고, 그 밖 형식은 서버가 본다 (FR-USER-07.12). */
+export function validateSignupInviteCode(value) {
+  return typeof value === 'string' && value.trim() !== '' ? null : INVITE_CODE_EMPTY_MESSAGE
 }
