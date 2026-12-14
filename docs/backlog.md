@@ -388,3 +388,4 @@
 | 2026-12-11 | FR-AI-02 | 배포 서버 AI 로그(10:05)에 3줄 요약 500 한 건. 공고 첨부 PDF가 AES로 암호화돼 있어 pypdf가 `DependencyError: cryptography>=3.1 is required for AES algorithm`으로 실패했다. 그 공고만 「요약 없음」이고 상세는 정상. `ai/server`에 `cryptography`를 더할지, 읽지 못한 첨부는 건너뛰고 나머지로 요약할지 검토 | 버그 | |
 | 2026-12-14 | FR-BID-07.1 | `G2bAwardClient`의 `fetchOpeningRows`와 `fetchBidderBiznos`가 서비스키 검사·쪽 넘김 do-while을 거의 똑같이 쓴다. 한쪽만 고치면 어긋난다. `forEachItem(bidNo, Consumer<JsonNode>)`처럼 공통으로 뽑을 수 있다 (12/11 Client 3개 중복 줄과 함께 보면 됨) | 개선 | |
 | 2026-12-14 | FR-BID-07.3 | 개찰 투찰률 정리(`BidOpeningRowCleaner.toDecimal`)는 `new BigDecimal`이라 `"-5"`·`"1E3"`도 숫자로 통과시킨다. 요구사항은 「그 밖의 글자는 null」만 정해 허용 범위가 애매하다. 조달청 샘플은 모두 양의 소수라 지금은 영향 없음. 음수·지수 표기를 `null`로 막을지 | 개선 | |
+| 2026-12-14 | FR-BID-07.5 | `BidOpeningService`에 07.4 테스트용 4인자 생성자(회사 번호 매퍼 없음 → 번호 없음)가 남아 있다. 07.4 테스트를 5인자로 맞추면 이 생성자와 `mapper == null` 분기를 지울 수 있다 | 개선 | |
