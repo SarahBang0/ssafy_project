@@ -1122,6 +1122,7 @@ Access 필요. 고른 공고의 조달청 개찰결과(`getOpengResultListInfoOp
 | 입찰 참가 확인 (「입찰 참가 확인」 절) | POST | `/api/agencies/{agencyCode}/participations` | ✅ | REVIEW-04 |
 | 변경 내역 | GET | `/api/bids/{bidNo}/changes` | — | BID-05 |
 | AI 3줄 요약 (「AI 3줄 요약」 절) | GET | `/api/bids/{bidNo}/summary` | — | AI-02.5 |
+| 개찰 결과 (「개찰 결과」 절) | GET | `/api/bids/{bidNo}/opening-result` | — (선택 인증) | BID-07 |
 | 「변경됨」 따로 묻기 | GET | `/api/bids/changed?bidNos=` | — | BID-05 |
 | 자격 검사 | GET | `/api/bids/{bidNo}/qualification` | ✅ | BID-06 |
 | 자격 설명 만들기 (「자격 설명 만들기」 절) | POST | `/api/bids/{bidNo}/qualification/explain` | ✅ | BID-06 |
@@ -1144,6 +1145,45 @@ Access 필요. 고른 공고의 조달청 개찰결과(`getOpengResultListInfoOp
 - 응답 `data`: 「글 목록」과 같은 `{ items, page, size, totalCount }`, `items`의 한 줄도 같다 (`postId`·`category`·`title`·`author`·`bid`·`createdAt`·`commentCount`, `bid`는 `{ bidNoticeNo, title, status }`). 붙은 글이 없으면 빈 `items`와 `totalCount` 0. 탈퇴한 회원의 글도 나오고 `author.withdrawn`이 true다.
 - 오류: 400 `INVALID_INPUT` (공고번호가 비었거나 20자 초과, `page`<1, `size`<1 또는 >100), 404 `BID_NOT_FOUND` (없는 공고).
 - 확인 순서: 입력 400(공고번호 형식·page·size) 먼저, 그다음 공고 존재 404. 그래서 없는 공고번호에 `page=0`이 같이 오면 400이다.
+
+### 개찰 결과 `GET /api/bids/{bidNo}/opening-result` (BID-07.4·07.5, D-107)
+
+비로그인 공개(선택 인증). 개찰이 끝난 공고의 개찰 순위 표를 돌려준다. 처음 열 때 조달청 개찰결과(`getOpengResultListInfoOpengCompt`)를 한 번 불러 정리해 저장하고, 그다음부터는 저장분으로 응답한다. 근거: `docs/requirements/BID.md` FR-BID-07 정한 것 2~13, 07.4·07.5.
+
+- 응답 200 `data`:
+```json
+{
+  "bidNo": "R26BK01743600",
+  "status": "OK",
+  "fetchedAt": "2026-12-14T11:20:00+09:00",
+  "totalCount": 6,
+  "firstPlace": { "companyName": "동우바이오(주)", "bidAmount": 154100, "bidRate": 88.201, "mine": false },
+  "rows": [
+    { "rank": 1, "companyName": "동우바이오(주)", "bidAmount": 154100, "bidRate": 88.201, "remark": "정상", "mine": false },
+    { "rank": null, "companyName": "주식회사 그린웨이", "bidAmount": 153530, "bidRate": 87.874, "remark": "낙찰하한선 미달", "mine": false }
+  ]
+}
+```
+
+| 필드 | 타입 | 뜻 |
+|---|---|---|
+| `bidNo` | string | 공고번호 (DB 값) |
+| `status` | string | `OK`(결과 있음) · `EMPTY`(조달청 0건) · `NOT_OPENED`(개찰 전: 개찰일시 없음 또는 지금보다 뒤) · `CANCELED`(최신 차수 취소) |
+| `fetchedAt` | string \| null | 조달청에서 가져온 시각 `+09:00`. `NOT_OPENED`·`CANCELED`면 `null` |
+| `totalCount` | number | `rows` 길이 (순위가 빈 줄 포함) |
+| `firstPlace` | object \| null | 순위가 1인 첫 줄. 없으면 `null` (비고로 짐작하지 않는다) |
+| `rows[]` | object[] | 순위 오름차순, 순위가 빈 줄은 맨 뒤. 페이지 없이 전부 |
+| `rank` | number \| null | 1 이상 정수. 빈 값이면 `null` |
+| `bidAmount` | number \| null | 투찰금액(원, 정수) |
+| `bidRate` | number \| null | 투찰률(반올림 없음). 협상 공고는 모두 `null` |
+| `remark` | string \| null | 비고 (예 「정상」·「낙찰하한선 미달」) |
+| `mine` | boolean | 로그인 회원 회사 사업자번호와 같은 줄이면 `true` (07.5). 비로그인·번호 없음이면 모두 `false` |
+
+- `OK`가 아니면 `totalCount: 0`, `firstPlace: null`, `rows: []`다.
+- 다시 부르기: `OK` 저장분은 다시 부르지 않는다. `EMPTY`는 가져온 지 1시간이 지나면(정각 포함) 다시 부르고, 또 0건이면 `fetchedAt`만 바뀐다. 취소·개찰 전 판단은 저장분보다 먼저 한다.
+- 사업자번호·대표자명은 응답에 없다 (저장은 「우리 회사」 비교용으로만).
+- 개찰 전·취소가 400이 아니라 200 + `status`인 이유: 공고 상세 카드가 상태를 보고 숨길지 정하는 조회라서다 (REVIEW-04.5 참가 확인은 고를 수 없는 공고를 고른 요청이라 400). 기준 시각 이름이 `collectedAt`이 아니라 `fetchedAt`인 이유: 수집 회차가 아니라 이 공고의 개찰결과를 조달청에서 가져온 시각이라서다.
+- 오류: 400 `INVALID_INPUT`(공고번호가 비었거나 정리 후 20자 초과), 404 `BID_NOT_FOUND`, 503 `G2B_UNAVAILABLE`(조달청 실패, 저장분은 그대로). 400·404면 조달청을 부르지 않는다. Access가 만료됐거나 잘못되면 401 (07.5, 선택 인증 D-58).
 
 ### 회사 팔로우 `POST /api/companies/{companyId}/follow` (FOLLOW-01.2)
 
