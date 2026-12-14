@@ -159,7 +159,7 @@ public class AuthService {
   }
 
   /** 재발급. FR-USER-02.4 */
-  public LoginResponse refresh(String refreshToken) {
+  public LoginResult refresh(String refreshToken) {
     if (refreshToken == null || refreshToken.isEmpty()) {
       throw new BusinessException(ErrorCode.UNAUTHORIZED);
     }
@@ -170,7 +170,7 @@ public class AuthService {
       throw new BusinessException(ErrorCode.UNAUTHORIZED);
     }
     IssuedToken access = accessTokenProvider.issue(member.id(), member.companyId(), member.role());
-    return new LoginResponse(access.token(), toMemberInfo(member));
+    return new LoginResult(new LoginResponse(access.token(), toMemberInfo(member)), null);
   }
 
   /** 로그아웃: 쿠키가 있으면 그 Refresh 행만 삭제한다. FR-USER-02.5 */

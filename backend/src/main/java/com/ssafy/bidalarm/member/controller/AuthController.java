@@ -187,7 +187,7 @@ public class AuthController {
   @PostMapping("/refresh")
   public ApiResponse<LoginResponse> refresh(
       @CookieValue(name = RefreshCookies.NAME, required = false) String refreshToken) {
-    return ApiResponse.ok(authService.refresh(refreshToken));
+    return ApiResponse.ok(authService.refresh(refreshToken).response());
   }
 
   /** 로그아웃: 행 삭제 + 쿠키 지우기. 항상 200. FR-USER-02.5 */
