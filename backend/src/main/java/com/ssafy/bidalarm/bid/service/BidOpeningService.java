@@ -6,6 +6,8 @@ import com.ssafy.bidalarm.bid.domain.BidOpeningRow;
 import com.ssafy.bidalarm.bid.domain.BidOpeningStatus;
 import com.ssafy.bidalarm.bid.domain.BidStatus;
 import com.ssafy.bidalarm.bid.dto.BidOpeningResponse;
+import com.ssafy.bidalarm.company.mapper.CompanyProfileMapper;
+import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.client.G2bApiException;
 import com.ssafy.bidalarm.global.client.G2bAwardClient;
 import com.ssafy.bidalarm.global.client.G2bCallException;
@@ -19,13 +21,12 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
 /** 개찰 결과 조회 (FR-BID-07.4). */
 @Service
-@RequiredArgsConstructor
 public class BidOpeningService {
 
   private static final ZoneId KST = ZoneId.of("Asia/Seoul");
@@ -35,7 +36,35 @@ public class BidOpeningService {
   private final BidOpeningStore store;
   private final G2bAwardClient g2bAwardClient;
   private final Clock clock;
+  private final CompanyProfileMapper companyProfileMapper;
   private final BidOpeningRowCleaner cleaner = new BidOpeningRowCleaner();
+
+  public BidOpeningService(
+      BidNoticeFinder noticeFinder,
+      BidOpeningStore store,
+      G2bAwardClient g2bAwardClient,
+      Clock clock) {
+    this(noticeFinder, store, g2bAwardClient, clock, null);
+  }
+
+  @Autowired
+  public BidOpeningService(
+      BidNoticeFinder noticeFinder,
+      BidOpeningStore store,
+      G2bAwardClient g2bAwardClient,
+      Clock clock,
+      CompanyProfileMapper companyProfileMapper) {
+    this.noticeFinder = noticeFinder;
+    this.store = store;
+    this.g2bAwardClient = g2bAwardClient;
+    this.clock = clock;
+    this.companyProfileMapper = companyProfileMapper;
+  }
+
+  /** FR-BID-07.5 껍데기. */
+  public BidOpeningResponse get(String bidNo, AuthMember viewer) {
+    throw new UnsupportedOperationException("FR-BID-07.5 미구현");
+  }
 
   public BidOpeningResponse get(String bidNo) {
     BidNotice notice = noticeFinder.find(bidNo);
