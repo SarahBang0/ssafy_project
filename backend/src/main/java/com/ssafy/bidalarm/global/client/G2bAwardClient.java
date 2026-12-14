@@ -7,6 +7,7 @@ import java.io.StringReader;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -17,7 +18,7 @@ import org.w3c.dom.Document;
 import org.w3c.dom.NodeList;
 import org.xml.sax.InputSource;
 
-/** 조달청 개찰결과 Client (getOpengResultListInfoOpengCompt). 투찰 업체 번호만 돌려준다. */
+/** 조달청 개찰결과 Client (getOpengResultListInfoOpengCompt). 투찰 업체 번호 목록과 개찰 줄 목록을 돌려준다. */
 public class G2bAwardClient {
 
   public static final String DEFAULT_BASE_URL =
@@ -63,9 +64,43 @@ public class G2bAwardClient {
     return List.copyOf(biznos);
   }
 
-  /** 공고의 개찰결과 줄 목록 (빈 껍데기). */
+  /** 공고의 개찰결과 줄 목록. 나온 순서 그대로, 값은 가공하지 않는다. */
   public List<G2bOpeningRow> fetchOpeningRows(String bidNo) {
-    throw new UnsupportedOperationException();
+    if (serviceKey == null || serviceKey.isEmpty()) {
+      throw new G2bConfigException("조달청 서비스키(DATA_GO_KR_SERVICE_KEY)가 없습니다.");
+    }
+    List<G2bOpeningRow> rows = new ArrayList<>();
+    int pageNo = 1;
+    int totalCount;
+    do {
+      JsonNode body = fetchBody(bidNo, pageNo);
+      totalCount = body.path("totalCount").asInt();
+      JsonNode items = body.get("items");
+      if (items != null && items.isArray()) {
+        items.forEach(item -> rows.add(toRow(item)));
+      } else if (items != null && items.isObject()) {
+        rows.add(toRow(items));
+      }
+      pageNo++;
+    } while ((long) (pageNo - 1) * NUM_OF_ROWS < totalCount);
+    return List.copyOf(rows);
+  }
+
+  private static G2bOpeningRow toRow(JsonNode item) {
+    return new G2bOpeningRow(
+        text(item, "opengRank"),
+        text(item, "prcbdrNm"),
+        text(item, "prcbdrBizno"),
+        text(item, "bidprcAmt"),
+        text(item, "bidprcrt"),
+        text(item, "rmrk"),
+        text(item, "bidNtceOrd"),
+        text(item, "rbidNo"));
+  }
+
+  private static String text(JsonNode item, String field) {
+    JsonNode node = item.path(field);
+    return node.isNull() || node.isMissingNode() ? null : node.asText();
   }
 
   private static void addBizno(Set<String> biznos, JsonNode node) {
