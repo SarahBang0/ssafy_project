@@ -61,12 +61,11 @@ public class BidOpeningService {
     this.companyProfileMapper = companyProfileMapper;
   }
 
-  /** FR-BID-07.5 껍데기. */
-  public BidOpeningResponse get(String bidNo, AuthMember viewer) {
-    throw new UnsupportedOperationException("FR-BID-07.5 미구현");
+  public BidOpeningResponse get(String bidNo) {
+    return get(bidNo, null);
   }
 
-  public BidOpeningResponse get(String bidNo) {
+  public BidOpeningResponse get(String bidNo, AuthMember viewer) {
     BidNotice notice = noticeFinder.find(bidNo);
     String no = notice.getBidNo();
     LocalDateTime now = LocalDateTime.now(clock.withZone(KST)).truncatedTo(ChronoUnit.SECONDS);
@@ -82,7 +81,7 @@ public class BidOpeningService {
     if (saved.isPresent()) {
       BidOpeningResult s = saved.get();
       if (s.status() == BidOpeningStatus.OK || s.fetchedAt().plusHours(1).isAfter(now)) {
-        return respond(no, s);
+        return respond(no, s, viewer);
       }
     }
 
@@ -96,26 +95,44 @@ public class BidOpeningService {
     try {
       store.replace(no, status, now, rows);
     } catch (DuplicateKeyException e) {
-      return respond(no, store.find(no).orElseThrow(() -> e));
+      return respond(no, store.find(no).orElseThrow(() -> e), viewer);
     }
-    return respond(no, new BidOpeningResult(status, now, rows));
+    return respond(no, new BidOpeningResult(status, now, rows), viewer);
+  }
+
+  private String companyBusinessNo(AuthMember viewer) {
+    if (viewer == null || companyProfileMapper == null) {
+      return null;
+    }
+    String raw = companyProfileMapper.findBusinessNo(viewer.companyId());
+    if (raw == null) {
+      return null;
+    }
+    String digits = raw.replace("-", "");
+    return digits.matches("\\d{10}") ? digits : null;
   }
 
   private BidOpeningResponse empty(String bidNo, String status) {
     return new BidOpeningResponse(bidNo, status, null, 0, null, List.of());
   }
 
-  private BidOpeningResponse respond(String bidNo, BidOpeningResult result) {
+  private BidOpeningResponse respond(String bidNo, BidOpeningResult result, AuthMember viewer) {
     String fetchedAt = result.fetchedAt().format(ISO_SECONDS) + "+09:00";
     if (result.status() != BidOpeningStatus.OK) {
       return new BidOpeningResponse(bidNo, result.status().name(), fetchedAt, 0, null, List.of());
     }
+    String myNo = result.rows().isEmpty() ? null : companyBusinessNo(viewer);
     List<BidOpeningResponse.Row> rows =
         result.rows().stream()
             .map(
                 r ->
                     new BidOpeningResponse.Row(
-                        r.rank(), r.companyName(), r.bidAmount(), r.bidRate(), r.remark(), false))
+                        r.rank(),
+                        r.companyName(),
+                        r.bidAmount(),
+                        r.bidRate(),
+                        r.remark(),
+                        isMine(myNo, r)))
             .toList();
     BidOpeningResponse.FirstPlace first =
         cleaner
@@ -123,8 +140,12 @@ public class BidOpeningService {
             .map(
                 r ->
                     new BidOpeningResponse.FirstPlace(
-                        r.companyName(), r.bidAmount(), r.bidRate(), false))
+                        r.companyName(), r.bidAmount(), r.bidRate(), isMine(myNo, r)))
             .orElse(null);
     return new BidOpeningResponse(bidNo, "OK", fetchedAt, rows.size(), first, rows);
+  }
+
+  private static boolean isMine(String myNo, BidOpeningRow row) {
+    return myNo != null && myNo.equals(row.businessNo());
   }
 }

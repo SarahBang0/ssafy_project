@@ -2,10 +2,12 @@ package com.ssafy.bidalarm.bid.controller;
 
 import com.ssafy.bidalarm.bid.dto.BidOpeningResponse;
 import com.ssafy.bidalarm.bid.service.BidOpeningService;
+import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.global.response.ApiResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -58,7 +60,8 @@ public class BidOpeningController {
 
   @Operation(
       summary = "공고 개찰 결과: 순위표와 1순위 요약",
-      description = "비로그인 공개. 상태는 OK·EMPTY(개찰 후 0건)·NOT_OPENED(개찰 전)·CANCELED(취소). 사업자번호는 응답에 없다.",
+      description =
+          "비로그인 공개(선택 인증: 잘못된·만료된 Access는 401). 상태는 OK·EMPTY(개찰 후 0건)·NOT_OPENED(개찰 전)·CANCELED(취소). 로그인하면 회사 사업자번호와 같은 줄만 mine=true. 사업자번호는 응답에 없다.",
       responses = {
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
             responseCode = "200",
@@ -87,7 +90,8 @@ public class BidOpeningController {
                     examples = @ExampleObject(name = "조달청 실패", value = UNAVAILABLE_EXAMPLE)))
       })
   @GetMapping("/{bidNo}/opening-result")
-  public ApiResponse<BidOpeningResponse> get(@PathVariable String bidNo) {
-    return ApiResponse.ok(service.get(bidNo));
+  public ApiResponse<BidOpeningResponse> get(
+      @PathVariable String bidNo, @AuthenticationPrincipal AuthMember member) {
+    return ApiResponse.ok(service.get(bidNo, member));
   }
 }
