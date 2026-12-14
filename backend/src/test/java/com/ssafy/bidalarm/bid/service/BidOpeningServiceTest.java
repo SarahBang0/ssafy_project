@@ -34,6 +34,7 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -327,5 +328,24 @@ class BidOpeningServiceTest {
     assertThat(res.status()).isEqualTo("OK");
     assertThat(res.fetchedAt()).isEqualTo("2026-12-14T11:19:59+09:00");
     assertThat(res.totalCount()).isEqualTo(6);
+  }
+
+  // 케이스 12a (#1526 리뷰): MySQL에서 동시 첫 저장은 중복 키가 아니라 교착으로 끝날 수 있다
+  @Test
+  void 동시_첫_저장이_교착으로_실패하면_다시_읽지_않고_가져온_줄로_OK_응답한다() {
+    givenNotice(BidStatus.ACTIVE, NOW.minusHours(1));
+    when(client.fetchOpeningRows(NO)).thenReturn(sample());
+    when(store.find(NO)).thenReturn(Optional.empty());
+    doThrow(new CannotAcquireLockException("deadlock"))
+        .when(store)
+        .replace(any(), any(), any(), any());
+
+    BidOpeningResponse res = service.get(NO);
+
+    assertThat(res.status()).isEqualTo("OK");
+    assertThat(res.fetchedAt()).isEqualTo("2026-12-14T11:20:00+09:00");
+    assertThat(res.totalCount()).isEqualTo(6);
+    assertThat(res.firstPlace().companyName()).isEqualTo("동우바이오(주)");
+    verify(store, times(1)).find(NO);
   }
 }
