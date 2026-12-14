@@ -482,3 +482,26 @@ CREATE TABLE IF NOT EXISTS bid_change_note (
     made_at   DATETIME NOT NULL COMMENT '만든 시각(KST)',
     PRIMARY KEY (bid_no, bid_ord)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '공고 변경 해설 저장본';
+
+-- 개찰 결과 저장본 (FR-BID-07.2). 한 공고에 머리 한 행. bid_notice와 콜레이션이 달라 FK를 두지 않는다(bid_summary와 같음).
+CREATE TABLE IF NOT EXISTS bid_opening_result (
+    id         BIGINT AUTO_INCREMENT PRIMARY KEY,
+    bid_no     VARCHAR(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '공고번호. 대소문자를 구분한다',
+    status     VARCHAR(10) NOT NULL COMMENT 'OK 또는 EMPTY',
+    fetched_at DATETIME    NOT NULL COMMENT '개찰결과를 가져온 시각(KST)',
+    CONSTRAINT uk_bid_opening_result_bid_no UNIQUE (bid_no)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '개찰 결과 저장본(머리)';
+
+-- 개찰 결과 줄 (FR-BID-07.2). 머리를 지우면 줄도 함께 지워진다.
+CREATE TABLE IF NOT EXISTS bid_opening_row (
+    id           BIGINT AUTO_INCREMENT PRIMARY KEY,
+    result_id    BIGINT        NOT NULL COMMENT '머리 id',
+    seq          INT           NOT NULL COMMENT '저장 순서(0부터)',
+    opening_rank INT           NULL COMMENT '순위',
+    company_name VARCHAR(200)  NULL COMMENT '업체명',
+    business_no  VARCHAR(10)   NULL COMMENT '사업자번호',
+    bid_amount   BIGINT        NULL COMMENT '투찰금액(원)',
+    bid_rate     DECIMAL(9, 3) NULL COMMENT '투찰률',
+    remark       VARCHAR(200)  NULL COMMENT '비고',
+    CONSTRAINT fk_bid_opening_row_result FOREIGN KEY (result_id) REFERENCES bid_opening_result (id) ON DELETE CASCADE
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '개찰 결과 줄';
