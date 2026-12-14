@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.bid.mapper.BidOpeningMapper">
+
+  <resultMap id="headMap" type="com.ssafy.bidalarm.bid.domain.BidOpeningHead">
+    <constructor>
+      <idArg column="id" javaType="java.lang.Long"/>
+      <arg column="status" javaType="com.ssafy.bidalarm.bid.domain.BidOpeningStatus"/>
+      <arg column="fetched_at" javaType="java.time.LocalDateTime"/>
+    </constructor>
+  </resultMap>
+
+  <resultMap id="rowMap" type="com.ssafy.bidalarm.bid.domain.BidOpeningRow">
+    <constructor>
+      <arg column="opening_rank" javaType="java.lang.Integer"/>
+      <arg column="company_name" javaType="java.lang.String"/>
+      <arg column="business_no" javaType="java.lang.String"/>
+      <arg column="bid_amount" javaType="java.lang.Long"/>
+      <arg column="bid_rate" javaType="java.math.BigDecimal"/>
+      <arg column="remark" javaType="java.lang.String"/>
+    </constructor>
+  </resultMap>
+
+  <select id="findHead" resultMap="headMap">
+    SELECT id, status, fetched_at FROM bid_opening_result WHERE bid_no = #{bidNo}
+  </select>
+
+  <select id="findRows" resultMap="rowMap">
+    SELECT opening_rank, company_name, business_no, bid_amount, bid_rate, remark
+    FROM bid_opening_row WHERE result_id = #{resultId} ORDER BY seq
+  </select>
+
+  <delete id="deleteHead">
+    DELETE FROM bid_opening_result WHERE bid_no = #{bidNo}
+  </delete>
+
+  <insert id="insertHead">
+    INSERT INTO bid_opening_result (bid_no, status, fetched_at)
+    VALUES (#{bidNo}, #{status}, #{fetchedAt})
+  </insert>
+
+  <insert id="insertRow">
+    INSERT INTO bid_opening_row
+      (result_id, seq, opening_rank, company_name, business_no, bid_amount, bid_rate, remark)
+    VALUES
+      (#{resultId}, #{seq}, #{row.rank,jdbcType=INTEGER}, #{row.companyName,jdbcType=VARCHAR},
+       #{row.businessNo,jdbcType=VARCHAR}, #{row.bidAmount,jdbcType=BIGINT},
+       #{row.bidRate,jdbcType=DECIMAL}, #{row.remark,jdbcType=VARCHAR})
+  </insert>
+</mapper>
