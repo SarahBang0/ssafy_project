@@ -63,6 +63,11 @@ public class G2bAwardClient {
     return List.copyOf(biznos);
   }
 
+  /** 공고의 개찰결과 줄 목록 (빈 껍데기). */
+  public List<G2bOpeningRow> fetchOpeningRows(String bidNo) {
+    throw new UnsupportedOperationException();
+  }
+
   private static void addBizno(Set<String> biznos, JsonNode node) {
     if (node.isNull() || node.isMissingNode()) {
       return;
