@@ -153,16 +153,33 @@ class MemberPasswordRefreshTest {
         .contains("refresh_token=")
         .contains("HttpOnly")
         .contains("Path=/api/auth")
-        .contains("Max-Age=1209600");
+        .contains("Max-Age=7200");
     String cookieValue = newCookieValue(result);
     List<Map<String, Object>> kim = rows(1);
     assertThat(kim).hasSize(1);
     assertThat(kim.get(0).get("token_hash")).isEqualTo(refreshTokenProvider.hash(cookieValue));
     assertThat(((Timestamp) kim.get(0).get("expires_at")).toLocalDateTime())
-        .isEqualTo(LocalDateTime.of(2026, 12, 15, 10, 0, 0));
+        .isEqualTo(LocalDateTime.of(2026, 12, 1, 12, 0, 0));
     List<Map<String, Object>> lee = rows(2);
     assertThat(lee).hasSize(1);
     assertThat(lee.get(0).get("token_hash")).isEqualTo(refreshTokenProvider.hash(RAW_LEE));
+  }
+
+  // 8 (FR-USER-02.13)
+  @Test
+  void 비밀번호를_바꾸면_새_행의_created_at은_시계_시각이다() throws Exception {
+    // Given 김철수 행 2개 (DB 기본값이 아닌 앱 시계가 기준)
+
+    // When
+    MvcResult result = patchPassword(access(1), PASSWORD, NEW_PASSWORD);
+
+    // Then
+    assertThat(result.getResponse().getStatus()).isEqualTo(200);
+    assertThat(
+            jdbc.queryForObject(
+                    "SELECT created_at FROM refresh_token WHERE member_id = 1", Timestamp.class)
+                .toLocalDateTime())
+        .isEqualTo(LocalDateTime.of(2026, 12, 1, 10, 0, 0));
   }
 
   // 2

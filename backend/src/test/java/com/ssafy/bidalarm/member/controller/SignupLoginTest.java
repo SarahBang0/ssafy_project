@@ -135,7 +135,7 @@ class SignupLoginTest {
 
   // 3
   @Test
-  void 가입하면_refresh_token_쿠키가_HttpOnly_경로_api_auth_14일로_내려온다() throws Exception {
+  void 가입하면_refresh_token_쿠키가_HttpOnly_경로_api_auth_2시간으로_내려온다() throws Exception {
     // When
     ResultActions result = 유효한_가입();
 
@@ -145,14 +145,14 @@ class SignupLoginTest {
         .andExpect(cookie().exists("refresh_token"))
         .andExpect(cookie().httpOnly("refresh_token", true))
         .andExpect(cookie().path("refresh_token", "/api/auth"))
-        .andExpect(cookie().maxAge("refresh_token", 1209600));
+        .andExpect(cookie().maxAge("refresh_token", 7200));
     Cookie cookie = result.andReturn().getResponse().getCookie("refresh_token");
     assertThat(cookie.getValue()).isNotBlank();
   }
 
   // 4
   @Test
-  void 가입하면_refresh_token에_쿠키_값의_SHA256_해시와_만료_14일_뒤가_한_행_저장된다() throws Exception {
+  void 가입하면_refresh_token에_쿠키_값의_SHA256_해시와_만료_2시간_뒤가_한_행_저장된다() throws Exception {
     // When
     MockHttpServletResponse response = 유효한_가입().andReturn().getResponse();
 
@@ -168,7 +168,7 @@ class SignupLoginTest {
     assertThat(rows.get(0).get("token_hash"))
         .isEqualTo(refreshTokenProvider.hash(cookie.getValue()));
     assertThat(jdbc.queryForObject("SELECT expires_at FROM refresh_token", LocalDateTime.class))
-        .isEqualTo(LocalDateTime.of(2026, 12, 15, 10, 0, 0));
+        .isEqualTo(LocalDateTime.of(2026, 12, 1, 12, 0, 0));
   }
 
   // 5

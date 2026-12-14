@@ -2,6 +2,7 @@ package com.ssafy.bidalarm.member.controller;
 
 import com.ssafy.bidalarm.global.auth.IssuedToken;
 import jakarta.servlet.http.HttpServletResponse;
+import java.time.Clock;
 import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
@@ -16,9 +17,11 @@ public class RefreshCookies {
   public static final String PATH = "/api/auth";
 
   private final boolean secure;
+  private final Clock clock;
 
-  public RefreshCookies(@Value("${auth.cookie.secure:false}") boolean secure) {
+  public RefreshCookies(@Value("${auth.cookie.secure:false}") boolean secure, Clock clock) {
     this.secure = secure;
+    this.clock = clock;
   }
 
   public void add(HttpServletResponse response, IssuedToken refresh) {
