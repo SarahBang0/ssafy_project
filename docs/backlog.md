@@ -386,3 +386,4 @@
 | 2026-12-11 | chore/deploy-auto-tried-1211 | (처리) 11/25 "켜려면 새 D-xx로 바꾼다"(브랜치 보호 보충 줄) → `main`만 GitHub 보호 규칙(PR + 승인 1명, 관리자도 같음, 강제 push·삭제 금지)으로 켬 (D-103). `develop`은 훅·약속 그대로. 바로 위 11/25 "CI ❌면 머지 막는 필수 검사" 줄은 D-103에 넣지 않아 열린 채로 둔다 (#1421 리뷰 참고 1) | 설계 | 처리 |
 | 2026-12-11 | FR-REVIEW-04.2 | 조달청 Client 3개(`G2bLimitClient`·`G2bPreSpecClient`·`G2bAwardClient`)에 키 인코딩·가리기·응답 읽기(`parse`·`xmlError`) 코드가 겹친다. 공통으로 뺄지 검토 | 개선 | |
 | 2026-12-11 | FR-AI-02 | 배포 서버 AI 로그(10:05)에 3줄 요약 500 한 건. 공고 첨부 PDF가 AES로 암호화돼 있어 pypdf가 `DependencyError: cryptography>=3.1 is required for AES algorithm`으로 실패했다. 그 공고만 「요약 없음」이고 상세는 정상. `ai/server`에 `cryptography`를 더할지, 읽지 못한 첨부는 건너뛰고 나머지로 요약할지 검토 | 버그 | |
+| 2026-12-14 | FR-BID-07.1 | `G2bAwardClient`의 `fetchOpeningRows`와 `fetchBidderBiznos`가 서비스키 검사·쪽 넘김 do-while을 거의 똑같이 쓴다. 한쪽만 고치면 어긋난다. `forEachItem(bidNo, Consumer<JsonNode>)`처럼 공통으로 뽑을 수 있다 (12/11 Client 3개 중복 줄과 함께 보면 됨) | 개선 | |
