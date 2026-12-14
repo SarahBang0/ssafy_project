@@ -25,13 +25,14 @@ public class RefreshCookies {
   }
 
   public void add(HttpServletResponse response, IssuedToken refresh) {
-    long seconds =
-        Math.max(
-            1,
-            (long)
-                Math.ceil(
-                    Duration.between(clock.instant(), refresh.expiresAt()).toMillis() / 1000.0));
-    write(response, refresh.token(), Duration.ofSeconds(seconds));
+    write(response, refresh.token(), Duration.ofSeconds(remainingSeconds(refresh)));
+  }
+
+  /** 남은 시간을 초 단위로 올림한다. 최소 1초. */
+  private long remainingSeconds(IssuedToken refresh) {
+    long remainingMillis = Duration.between(clock.instant(), refresh.expiresAt()).toMillis();
+    long roundedUpSeconds = (long) Math.ceil(remainingMillis / 1000.0);
+    return Math.max(1, roundedUpSeconds);
   }
 
   public void clear(HttpServletResponse response) {
