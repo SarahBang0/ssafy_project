@@ -14,7 +14,7 @@ import java.util.HexFormat;
 public class RefreshTokenProvider {
 
   private static final int TOKEN_BYTES = 32;
-  private static final Duration TTL = Duration.ofDays(14);
+  private static final Duration TTL = Duration.ofHours(2);
 
   private final Clock clock;
   private final SecureRandom random = new SecureRandom();

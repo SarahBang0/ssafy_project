@@ -89,7 +89,7 @@ public class GoogleAuthController {
       summary = "구글로 가입: 확인표 + 이름 + 회사명 → 가입 후 바로 로그인",
       description =
           "로그인 응답의 SIGNUP_REQUIRED 확인표(ticket)로 가입한다. 비밀번호 없는 회원이 만들어지고, "
-              + "Refresh 토큰은 HttpOnly 쿠키 refresh_token(Path /api/auth, 14일)으로 내려간다. "
+              + "Refresh 토큰은 HttpOnly 쿠키 refresh_token(Path /api/auth, 2시간)으로 내려간다. "
               + "이름·회사명 형식 오류는 400 INVALID_INPUT, 확인표가 없거나 만료·변조·용도 불일치면 400 INVALID_GOOGLE_TICKET, "
               + "같은 이메일의 회원이 있으면 409 EMAIL_ALREADY_EXISTS, 그 구글 계정이 이미 이어져 있으면 409 GOOGLE_ACCOUNT_CONFLICT.",
       responses =
@@ -124,7 +124,7 @@ public class GoogleAuthController {
       summary = "구글 잇기: 확인표 + 비밀번호 → 이미 가입한 회원에 구글을 잇고 바로 로그인",
       description =
           "로그인 응답의 PASSWORD_REQUIRED 확인표(ticket)와 그 회원의 비밀번호로 구글 계정을 잇는다. "
-              + "Refresh 토큰은 HttpOnly 쿠키 refresh_token(Path /api/auth, 14일)으로 내려간다. "
+              + "Refresh 토큰은 HttpOnly 쿠키 refresh_token(Path /api/auth, 2시간)으로 내려간다. "
               + "비밀번호가 비면 400 INVALID_INPUT, 확인표가 없거나 만료·변조·용도 불일치면 400 INVALID_GOOGLE_TICKET, "
               + "회원이 없거나 탈퇴했거나 비밀번호가 없거나 틀리면 401 INVALID_CREDENTIALS, "
               + "이미 다른 구글 계정이 이어졌거나 그 구글 계정이 다른 회원에 이어져 있으면 409 GOOGLE_ACCOUNT_CONFLICT.",

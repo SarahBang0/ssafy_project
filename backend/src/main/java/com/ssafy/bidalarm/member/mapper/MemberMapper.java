@@ -58,7 +58,8 @@ public interface MemberMapper {
   void insertRefreshToken(
       @Param("memberId") long memberId,
       @Param("tokenHash") String tokenHash,
-      @Param("expiresAt") LocalDateTime expiresAt);
+      @Param("expiresAt") LocalDateTime expiresAt,
+      @Param("createdAt") LocalDateTime createdAt);
 
   /** 회원의 Refresh 행 전체 삭제. FR-USER-05.4 */
   void deleteRefreshTokensByMember(@Param("memberId") long memberId);

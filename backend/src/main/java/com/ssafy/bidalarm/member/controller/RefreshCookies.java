@@ -25,7 +25,13 @@ public class RefreshCookies {
   }
 
   public void add(HttpServletResponse response, IssuedToken refresh) {
-    write(response, refresh.token(), Duration.ofDays(14));
+    long seconds =
+        Math.max(
+            1,
+            (long)
+                Math.ceil(
+                    Duration.between(clock.instant(), refresh.expiresAt()).toMillis() / 1000.0));
+    write(response, refresh.token(), Duration.ofSeconds(seconds));
   }
 
   public void clear(HttpServletResponse response) {
