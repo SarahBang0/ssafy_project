@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 
 /** 개찰 결과 조회 (FR-BID-07.4). */
@@ -68,6 +69,10 @@ public class BidOpeningService {
       store.replace(no, status, now, rows);
     } catch (DuplicateKeyException e) {
       return respond(no, store.find(no).orElseThrow(() -> e));
+    } catch (PessimisticLockingFailureException e) {
+      // MySQL에서 동시 첫 저장은 교착으로 끝날 수 있다. 이긴 쪽이 아직 커밋 전일 수 있어 다시 읽지 않고
+      // 방금 가져온 줄로 응답한다 (#1526 리뷰).
+      return respond(no, new BidOpeningResult(status, now, rows));
     }
     return respond(no, new BidOpeningResult(status, now, rows));
   }
