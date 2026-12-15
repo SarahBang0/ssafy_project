@@ -13,6 +13,7 @@ import BidDetailSummary from '@/components/BidDetailSummary.vue'
 import BidAgencyCard from '@/components/biddetail/BidAgencyCard.vue'
 import BidAiSummary from '@/components/biddetail/BidAiSummary.vue'
 import BidChanges from '@/components/biddetail/BidChanges.vue'
+import BidOpeningResult from '@/components/biddetail/BidOpeningResult.vue'
 import BidDetailAnchors from '@/components/biddetail/BidDetailAnchors.vue'
 import BidQualification from '@/components/biddetail/BidQualification.vue'
 import BidRelatedPosts from '@/components/biddetail/BidRelatedPosts.vue'
@@ -186,6 +187,8 @@ function onMemoUnwatched() {
       class="mt-8"
       @loaded="onChangesLoaded"
     />
+    <!-- FR-BID-07.6 개찰 결과 (입찰 흐름 순서: 공고·자격·변경·결과, 개찰 전·취소면 구역 없음) -->
+    <BidOpeningResult :bid-no="bid.bidNoticeNo" class="mt-8" />
     <!-- FR-BID-04.2 해당 공고 관련 게시물 (실패해도 이 구역만 안내, 나머지는 그대로) -->
     <BidRelatedPosts :bid-no="bid.bidNoticeNo" class="mt-8" />
   </v-container>
