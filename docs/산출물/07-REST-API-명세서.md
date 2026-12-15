@@ -379,7 +379,7 @@
 | `member.companyName` | string | 회사명 (헤더 표시) |
 | `member.admin` | boolean | 서비스 관리자인지. 메뉴 표시용이고, 막는 것은 서버 403이다 (FR-ADMIN-01) |
 
-- Refresh(14일)는 본문에 없고 HttpOnly 쿠키로만 오간다 (Path `/api/auth`, `SameSite=Lax`, 배포에서는 `Secure`도, D-82). 로그인 때 붙고, 재발급은 쿠키를 바꾸지 않고, 로그아웃은 Max-Age 0으로 지운다.
+- Refresh(로그인 때 2시간, D-108)는 본문에 없고 HttpOnly 쿠키로만 오간다 (Path `/api/auth`, `SameSite=Lax`, 배포에서는 `Secure`도, D-82). 로그인 때 붙고, 재발급은 같은 토큰 값으로 만료를 지금부터 2시간 뒤(로그인 시각부터 24시간까지만)로 미루고 쿠키를 다시 쓰며(실패 401이면 쿠키 없음), 로그아웃은 Max-Age 0으로 지운다.
 - 로그아웃은 Refresh 쿠키만으로 된다 (Access 필요 없음). 쿠키가 없거나 이미 지워졌어도 200, `data: null`.
 - 에러: 로그인 실패(없는 이메일·틀린 비밀번호·탈퇴) 401 `INVALID_CREDENTIALS` · 빈 값·이메일 형식 400 입력 오류 (코드 이름은 5.1.3a) · 재발급 실패와 보호 API 인증 실패 401 `UNAUTHORIZED`.
 

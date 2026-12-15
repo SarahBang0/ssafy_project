@@ -93,6 +93,16 @@
     WHERE r.token_hash = #{tokenHash} AND r.expires_at &gt; #{now}
   </select>
 
+  <select id="findValidRefreshCreatedAt" resultType="java.time.LocalDateTime">
+    SELECT created_at FROM refresh_token
+    WHERE token_hash = #{tokenHash} AND expires_at &gt; #{now}
+  </select>
+
+  <update id="extendRefreshToken">
+    UPDATE refresh_token SET expires_at = #{newExpiresAt}
+    WHERE token_hash = #{tokenHash} AND expires_at &gt; #{now}
+  </update>
+
   <delete id="deleteRefreshToken">
     DELETE FROM refresh_token WHERE token_hash = #{tokenHash}
   </delete>

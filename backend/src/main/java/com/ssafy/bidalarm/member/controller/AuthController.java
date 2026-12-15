@@ -183,11 +183,19 @@ public class AuthController {
     return ApiResponse.ok(result.response());
   }
 
-  /** 재발급: Refresh 쿠키 → 새 Access (쿠키·행은 그대로). FR-USER-02.4 */
+  /** 재발급: Refresh 쿠키 → 새 Access, Refresh 만료를 미루고 쿠키를 다시 쓴다. FR-USER-02.4 · 02.14 */
+  @Operation(
+      summary = "재발급: Refresh 쿠키 → 새 Access 토큰",
+      description =
+          "Refresh 만료를 지금부터 2시간 뒤로 미루고(로그인 시각부터 24시간까지만) 같은 토큰으로 쿠키를 다시 쓴다. "
+              + "쿠키가 없거나 만료·무효이면 401이고 쿠키는 내려가지 않는다.")
   @PostMapping("/refresh")
   public ApiResponse<LoginResponse> refresh(
-      @CookieValue(name = RefreshCookies.NAME, required = false) String refreshToken) {
-    return ApiResponse.ok(authService.refresh(refreshToken));
+      @CookieValue(name = RefreshCookies.NAME, required = false) String refreshToken,
+      HttpServletResponse response) {
+    LoginResult result = authService.refresh(refreshToken);
+    refreshCookies.add(response, result.refreshToken());
+    return ApiResponse.ok(result.response());
   }
 
   /** 로그아웃: 행 삭제 + 쿠키 지우기. 항상 200. FR-USER-02.5 */

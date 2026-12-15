@@ -68,6 +68,16 @@ public interface MemberMapper {
   MemberRow findByValidRefreshHash(
       @Param("tokenHash") String tokenHash, @Param("now") LocalDateTime now);
 
+  /** 만료 전인 Refresh 행의 created_at. 없으면 null. FR-USER-02.14 (껍데기: XML 미구현) */
+  LocalDateTime findValidRefreshCreatedAt(
+      @Param("tokenHash") String tokenHash, @Param("now") LocalDateTime now);
+
+  /** 만료 전인 Refresh 행의 expires_at만 바꾼다. 바뀐 행 수. FR-USER-02.14 (껍데기: XML 미구현) */
+  int extendRefreshToken(
+      @Param("tokenHash") String tokenHash,
+      @Param("newExpiresAt") LocalDateTime newExpiresAt,
+      @Param("now") LocalDateTime now);
+
   /** 해당 해시의 Refresh 행 삭제(만료 무관, 없으면 무시). FR-USER-02.5 */
   void deleteRefreshToken(@Param("tokenHash") String tokenHash);
 
