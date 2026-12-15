@@ -79,7 +79,8 @@ describe('FR-BID-07.6 개찰 결과 카드', () => {
     expect(wrapper.text()).not.toContain('낙찰자')
   })
 
-  it('1순위가 없으면 「참가 n개사」만, 1순위 금액·투찰률이 null이면 「-」로 보인다', async () => {
+  // FR-BID-07.7: 요약 줄은 빈 칸을 뺀다 (예진 12/15). 07.6의 「· - · -」 기대를 바꿨다
+  it('1순위가 없으면 「참가 n개사」만, 1순위 금액·투찰률이 null이면 요약 줄에서 그 칸을 뺀다', async () => {
     await mountCard({ ...RESULT, totalCount: 3, firstPlace: null })
     expect(text(wrapper, '[data-testid="bid-opening-summary"]')).toBe('참가 3개사')
     wrapper.unmount()
@@ -89,7 +90,16 @@ describe('FR-BID-07.6 개찰 결과 카드', () => {
       firstPlace: { companyName: '동우바이오(주)', bidAmount: null, bidRate: null, mine: false },
     })
     expect(text(wrapper, '[data-testid="bid-opening-summary"]')).toBe(
-      '참가 6개사 · 1순위 동우바이오(주) · - · -',
+      '참가 6개사 · 1순위 동우바이오(주)',
+    )
+    wrapper.unmount()
+
+    await mountCard({
+      ...RESULT,
+      firstPlace: { companyName: '동우바이오(주)', bidAmount: 154100, bidRate: null, mine: false },
+    })
+    expect(text(wrapper, '[data-testid="bid-opening-summary"]')).toBe(
+      '참가 6개사 · 1순위 동우바이오(주) · 154,100원',
     )
   })
 
@@ -163,9 +173,10 @@ describe('FR-BID-07.6 개찰 결과 카드', () => {
     expect(wrapper.get('[data-testid="bid-opening-first-mine"]').text()).toContain('우리 회사')
   })
 
-  it('EMPTY면 안내와 기준 시각·출처를 보이고 「전체 보기」는 없다', async () => {
+  it('EMPTY면 목록 한 줄 안내와 기준 시각·출처를 보이고 「전체 보기」·카드는 없다', async () => {
     await mountCard(EMPTY_RESULT)
-    expect(wrapper.text()).toContain('아직 개찰 결과가 없습니다')
+    expect(wrapper.get('.ui-list > li').text()).toBe('아직 개찰 결과가 없습니다')
+    expect(wrapper.find('.ui-card').exists()).toBe(false)
     expect(text(wrapper, '[data-testid="bid-opening-source"]')).toBe(
       '조달청 나라장터 개찰결과 · 12월 14일 11:20 기준',
     )
@@ -173,16 +184,28 @@ describe('FR-BID-07.6 개찰 결과 카드', () => {
   })
 
   it('503이면 안내를 보이고 「다시 시도」로 다시 불러 결과로 바뀐다', async () => {
-    vi.mocked(getBidOpeningResult).mockRejectedValueOnce(new Error('503'))
-    vi.mocked(getBidOpeningResult).mockResolvedValueOnce(RESULT)
+    let resolveLast
+    vi.mocked(getBidOpeningResult)
+      .mockRejectedValueOnce(new Error('503'))
+      .mockRejectedValueOnce(new Error('503'))
+      .mockReturnValueOnce(new Promise((resolve) => (resolveLast = resolve)))
     wrapper = mount(BidOpeningResult, { props: { bidNo: 'R26BK01743600' } })
     await flushPromises()
-    expect(wrapper.text()).toContain('개찰 결과를 불러오지 못했습니다')
+    expect(wrapper.get('.ui-list > li').text()).toContain('개찰 결과를 불러오지 못했습니다')
 
-    await wrapper.get('.retry-notice__button').trigger('click')
+    // FR-BID-07.7: RetryNotice 대신 같은 줄 오른쪽의 작은 「다시 시도」. 다시 실패하면 안내를 그대로 둔다
+    const retry = () => wrapper.get('[data-testid="bid-opening-retry"]')
+    await retry().trigger('click')
+    await flushPromises()
+    expect(wrapper.get('.ui-list > li').text()).toContain('개찰 결과를 불러오지 못했습니다')
+
+    // 부르는 동안에는 누를 수 없다
+    await retry().trigger('click')
+    expect(retry().attributes('disabled')).toBeDefined()
+    resolveLast(RESULT)
     await flushPromises()
 
-    expect(getBidOpeningResult).toHaveBeenCalledTimes(2)
+    expect(getBidOpeningResult).toHaveBeenCalledTimes(3)
     expect(wrapper.text()).not.toContain('불러오지 못했습니다')
     expect(text(wrapper, '[data-testid="bid-opening-summary"]')).toContain('참가 6개사')
   })
