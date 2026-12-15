@@ -2,6 +2,7 @@
 // FR-BID-06.11 기업 규모·직접생산확인증명서·직접생산 품목 칸 (서버 06.5 키: scale, directProduction, directProductionItems).
 // 자격 검사(FR-BID-06)의 AI 설명이 이 값과 공고문을 견준다. 대표는 고르고, 구성원은 보기만 한다.
 // 품목 칸은 증명서 「있음」일 때만 보이지만, 숨겨도 값은 그대로 두어 저장 때 지워지지 않는다.
+// FR-USER-07.26: 개인 회원은 기업 규모를 숨긴다(hideScale). 값은 그대로 두어 저장 때 지워지지 않는다.
 import { computed } from 'vue'
 
 // 서버 06.5의 4값 (12/08 디자인 시안 v1). 소상공인은 소기업으로 고른다
@@ -22,6 +23,8 @@ defineProps({
   // 대표만 고칠 수 있다
   editable: { type: Boolean, default: false },
   disabled: { type: Boolean, default: false },
+  // 개인 회원이면 기업 규모 칸 · 줄을 숨긴다 (FR-USER-07.26)
+  hideScale: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['edit'])
@@ -68,28 +71,32 @@ const showItems = computed(() => directProduction.value === true)
   <fieldset class="company-extra" data-testid="company-extra">
     <legend class="text-body-2 font-weight-medium">자격 검사용 정보</legend>
     <template v-if="editable">
-      <p id="company-scale-label" class="text-body-2 mb-1">기업 규모 (선택)</p>
-      <v-radio-group
-        v-model="scaleChoice"
-        inline
-        hide-details
-        density="compact"
-        aria-labelledby="company-scale-label"
-        aria-describedby="company-scale-help"
-        :disabled="disabled"
-      >
-        <v-radio
-          v-for="item in COMPANY_SCALES"
-          :key="item.value"
-          :label="item.label"
-          :value="item.value"
-        />
-        <v-radio label="선택 안 함" value="" />
-      </v-radio-group>
-      <p id="company-scale-help" class="company-extra__help text-caption mt-1 mb-0">
-        소상공인은 소기업을 골라 주십시오
+      <template v-if="!hideScale">
+        <p id="company-scale-label" class="text-body-2 mb-1">기업 규모 (선택)</p>
+        <v-radio-group
+          v-model="scaleChoice"
+          inline
+          hide-details
+          density="compact"
+          aria-labelledby="company-scale-label"
+          aria-describedby="company-scale-help"
+          :disabled="disabled"
+        >
+          <v-radio
+            v-for="item in COMPANY_SCALES"
+            :key="item.value"
+            :label="item.label"
+            :value="item.value"
+          />
+          <v-radio label="선택 안 함" value="" />
+        </v-radio-group>
+        <p id="company-scale-help" class="company-extra__help text-caption mt-1 mb-0">
+          소상공인은 소기업을 골라 주십시오
+        </p>
+      </template>
+      <p id="company-production-label" class="text-body-2 mb-1" :class="{ 'mt-3': !hideScale }">
+        직접생산확인증명서
       </p>
-      <p id="company-production-label" class="text-body-2 mt-3 mb-1">직접생산확인증명서</p>
       <v-radio-group
         v-model="productionChoice"
         inline
@@ -124,8 +131,10 @@ const showItems = computed(() => directProduction.value === true)
       </div>
     </template>
     <dl v-else class="company-extra__view text-body-2">
-      <dt>기업 규모</dt>
-      <dd data-testid="company-scale-text">{{ scaleText }}</dd>
+      <template v-if="!hideScale">
+        <dt>기업 규모</dt>
+        <dd data-testid="company-scale-text">{{ scaleText }}</dd>
+      </template>
       <dt>직접생산확인증명서</dt>
       <dd data-testid="company-production-text">{{ productionText }}</dd>
       <template v-if="directProductionItems">
