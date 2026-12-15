@@ -80,8 +80,8 @@
   </select>
 
   <insert id="insertRefreshToken">
-    INSERT INTO refresh_token (member_id, token_hash, expires_at)
-    VALUES (#{memberId}, #{tokenHash}, #{expiresAt})
+    INSERT INTO refresh_token (member_id, token_hash, expires_at, created_at)
+    VALUES (#{memberId}, #{tokenHash}, #{expiresAt}, #{createdAt})
   </insert>
 
   <select id="findByValidRefreshHash" resultType="com.ssafy.bidalarm.member.dto.MemberRow">

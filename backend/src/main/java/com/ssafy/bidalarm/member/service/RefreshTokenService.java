@@ -27,7 +27,8 @@ public class RefreshTokenService {
     memberMapper.insertRefreshToken(
         memberId,
         refreshTokenProvider.hash(refresh.token()),
-        LocalDateTime.ofInstant(refresh.expiresAt(), clock.getZone()));
+        LocalDateTime.ofInstant(refresh.expiresAt(), clock.getZone()),
+        LocalDateTime.now(clock));
     return refresh;
   }
 

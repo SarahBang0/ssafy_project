@@ -162,7 +162,7 @@ public class AuthController {
 
   @Operation(
       summary = "로그인: 이메일·비밀번호 → Access 토큰 + 회원 정보, Refresh는 쿠키",
-      description = "Refresh 토큰은 HttpOnly 쿠키 refresh_token(Path /api/auth, 14일)으로 내려간다.",
+      description = "Refresh 토큰은 HttpOnly 쿠키 refresh_token(Path /api/auth, 2시간)으로 내려간다.",
       responses =
           @io.swagger.v3.oas.annotations.responses.ApiResponse(
               responseCode = "200",

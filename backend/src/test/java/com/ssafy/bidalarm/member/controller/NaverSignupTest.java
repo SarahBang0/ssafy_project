@@ -210,7 +210,7 @@ class NaverSignupTest {
         .andExpect(cookie().exists("refresh_token"))
         .andExpect(cookie().httpOnly("refresh_token", true))
         .andExpect(cookie().path("refresh_token", "/api/auth"))
-        .andExpect(cookie().maxAge("refresh_token", 1209600));
+        .andExpect(cookie().maxAge("refresh_token", 7200));
   }
 
   // 1
