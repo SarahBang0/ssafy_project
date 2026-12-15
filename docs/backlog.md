@@ -229,6 +229,8 @@
 - (2026-12-11, FR-BID-02.31) 리뷰 쓰기 글 칸이 1,000자를 넘으면 `aria-invalid`만 붙고, 글자 수 줄과 `aria-describedby`로 잇지 않아 읽기 프로그램에 이유(1,000자 초과)가 전달되지 않는다.
 - (2026-12-11, FR-BID-02.32) 해결: 위 02.31 두 줄(범위 칸 글자 `--fs-small` → `--fs-body`, 600 미만만 유지 · 리뷰 글 칸 오류 이유 `aria-describedby`)은 02.32에서 고쳤다.
 - (2026-12-11, FR-REVIEW-04.11) 공용 확인 창 `ConfirmDialog.vue`의 본문·제목에 낱말 단위 줄바꿈(`word-break: keep-all`)이 없어, 360px에서 「지\n워지고」처럼 낱말 중간에서 끊긴다 (창이 `.v-application` 밖이라 사이트 규칙이 안 닿음, 07.10 재발급 창도 같음). 캡처 `~/dev/shots-1208/final/yeoyu/FR-REVIEW-04.11/04.11-확인창-360.png`
+  - → 해결 (2026-12-16, FR-WATCH-03.11 #1537): `ConfirmDialog` 제목 · 문구 · 오류 글과 탈퇴 창(`WithdrawCard`)에 `word-break: keep-all`. 360 낱말 중간 끊김 0.
+- (2026-12-16, FR-WATCH-03.11 중 발견) 이 PC처럼 `frontend/.env.local`에 구글 클라이언트 ID가 있으면 `SignupView.spec.js` 「[5] 카드 안 폼 아래에 「이미 계정이 있으십니까?」…」가 실패한다(폼 다음이 구글 버튼 묶음). `.env.local` 없는 CI · 사본에서는 통과한다. 테스트가 환경 값을 고정하지 않는다.
 
 ## 방지은
 
