@@ -14,6 +14,7 @@ import BidRelatedPosts from '@/components/biddetail/BidRelatedPosts.vue'
 import BidDetailView from '@/views/BidDetailView.vue'
 
 vi.mock('@/api/bids')
+vi.mock('@/api/bidOpening')
 
 const FIXED_NOW = new Date('2026-12-09T09:00:00+09:00')
 
