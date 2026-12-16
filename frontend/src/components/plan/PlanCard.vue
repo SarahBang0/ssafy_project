@@ -2,42 +2,52 @@
 import { computed } from 'vue'
 
 import DdayChip from '@/components/DdayChip.vue'
+import UiSelect from '@/components/ui/UiSelect.vue'
+import { formatDeadline, formatOpinionDeadline } from '@/utils/dateText'
 import { stateChips } from '@/utils/planCardText'
 import { PLAN_STAGES } from '@/utils/planStages'
 import { checklistText, progressRatio } from '@/utils/planProgress'
 
-// FR-PLAN-01.8 보드 카드. 07 PlanCard 하나를 그린다. 옮기기 API·끌어다 놓기·포기 확인은 부모(01.9~01.11) 몫이고,
-// 카드는 open·move·give-up만 올린다. 구조: 눌러 열리는 본체(role="button")와 「…」·「단계 옮기기」 선택·문구 자리는 서로 형제다 (버튼 안에 버튼을 넣지 않는다).
+// FR-PLAN-01.13 (3차 시안 C-1): 보드 한 줄. 07 PlanCard 하나를 그린다. 옮기기 API·포기 확인·대화상자는 부모 몫이고, 줄은 open·move·give-up만 올린다.
+// - 줄 전체 누르기는 제목 링크를 줄 전체로 넓혀서(stretched link) 공고 상세(공고 /bids/{번호}, 사전규격 /pre-specs/{번호})로 간다.
+//   「진행 단계」 드롭다운 · 「⋯」 메뉴는 그 위에서 자기 동작만 한다.
+// - 「⋯ → 메모」는 open(카드 대화상자: 메모 · 체크리스트), 「⋯ → 포기」는 give-up, 드롭다운은 move.
 const props = defineProps({
   card: { type: Object, required: true },
-  // 현재 시각. 안 주면 카드를 그리는 때의 시각.
+  // 현재 시각. 안 주면 줄을 그리는 때의 시각.
   now: { type: Date, default: () => new Date() },
-  // 카드 안 작은 문구 (01.10이 채운다). 비면 빈 요소만 둔다.
+  // 줄 안 작은 문구 (옮기기·포기 실패). 비면 빈 요소만 둔다.
   message: { type: String, default: '' },
 })
 
 const emit = defineEmits(['open', 'move', 'give-up'])
 
-const STAGES = PLAN_STAGES
+const STAGE_OPTIONS = PLAN_STAGES.map((stage) => ({ value: stage.value, label: stage.title }))
 
 const isBid = computed(() => props.card.targetType === 'BID')
-const stageTitle = computed(
-  () => STAGES.find((stage) => stage.value === props.card.stage)?.title ?? props.card.stage,
+const detailPath = computed(() =>
+  isBid.value ? `/bids/${props.card.bidNoticeNo}` : `/pre-specs/${props.card.preSpecNo}`,
 )
-const otherStages = computed(() => STAGES.filter((stage) => stage.value !== props.card.stage))
-const showDetail = computed(() => isBid.value && Boolean(props.card.bidNoticeNo))
 
-// 왼쪽 상태 칩 (내 찜 카드와 같은 빨간 테두리). 일반 카드는 없다.
+// 상태 칩 (취소됨 · 마감 지남, 빨간 테두리). 일반 줄은 없다.
 const chips = computed(() => stateChips(props.card))
+
+// 아래 줄: 기관 · 마감 (기관이 없으면 마감만)
+const metaLine = computed(() =>
+  [
+    props.card.demandAgencyName,
+    isBid.value
+      ? formatDeadline(props.card.closeAt, props.now)
+      : formatOpinionDeadline(props.card.closeAt, props.now),
+  ]
+    .filter(Boolean)
+    .join(' · '),
+)
 
 const progressLine = computed(() =>
   checklistText(props.card.checklistDone, props.card.checklistTotal),
 )
 const ratio = computed(() => progressRatio(props.card.checklistDone, props.card.checklistTotal))
-
-function open() {
-  emit('open', props.card)
-}
 
 function pickStage(stage) {
   if (stage && stage !== props.card.stage) emit('move', props.card, stage)
@@ -46,71 +56,58 @@ function pickStage(stage) {
 
 <template>
   <div class="plan-card">
-    <v-card variant="flat" class="plan-card__surface ui-card">
-      <div
-        class="plan-card__body pa-3"
-        role="button"
-        tabindex="0"
-        data-testid="plan-card-body"
-        @click="open"
-        @keydown.enter.prevent="open"
-        @keydown.space.prevent="open"
-      >
-        <!-- D-day는 제목 바로 위 칩 줄 맨 앞 (디자이너 검수, FR-MYPAGE-01.11) -->
-        <div class="d-flex align-start ga-2 mb-2 plan-card__top">
-          <div class="d-flex flex-wrap align-center ga-1">
-            <DdayChip
-              v-if="!card.canceled"
-              :close-at="card.closeAt"
-              :now="now"
-              :prefix="isBid ? '' : '의견 '"
-            />
-            <v-chip
-              v-for="chip in chips"
-              :key="chip"
-              data-testid="plan-chip"
-              size="x-small"
-              label
-              color="error"
-              variant="outlined"
-            >
-              {{ chip }}
-            </v-chip>
-          </div>
+    <div class="plan-card__row">
+      <div class="plan-card__main">
+        <div class="plan-card__head">
+          <DdayChip
+            v-if="!card.canceled"
+            :close-at="card.closeAt"
+            :now="now"
+            :prefix="isBid ? '' : '의견 '"
+          />
+          <span
+            v-for="chip in chips"
+            :key="chip"
+            data-testid="plan-chip"
+            class="plan-card__chip text-error"
+          >
+            {{ chip }}
+          </span>
+          <h3 class="plan-card__title" data-testid="plan-title">
+            <router-link :to="detailPath" class="plan-card__link">{{ card.title }}</router-link>
+          </h3>
         </div>
-
-        <p class="plan-card__title text-break" data-testid="plan-title">
-          {{ card.title }}
-        </p>
-        <p
-          v-if="card.demandAgencyName"
-          class="plan-card__meta mt-1 text-break"
-          data-testid="plan-agency"
-        >
-          {{ card.demandAgencyName }}
-        </p>
-
-        <p
-          class="plan-card__meta ui-num mt-2"
-          :class="{ 'text-medium-emphasis': ratio === null }"
-          data-testid="plan-checklist"
-        >
-          {{ progressLine }}
-        </p>
-        <v-progress-linear
-          v-if="ratio !== null"
-          :model-value="ratio * 100"
-          aria-label="체크리스트 진행률"
-          color="secondary"
-          bg-color="grey-lighten-2"
-          bg-opacity="1"
-          height="4"
-          rounded
-          class="mt-1"
-        />
+        <p class="plan-card__meta ui-num" data-testid="plan-meta">{{ metaLine }}</p>
       </div>
 
-      <div class="plan-card__menu" @click.stop @keydown.stop>
+      <div class="plan-card__progress" data-testid="plan-progress">
+        <p class="plan-card__progress-text ui-num" data-testid="plan-checklist">
+          {{ progressLine }}
+        </p>
+        <div
+          v-if="ratio !== null"
+          class="plan-card__bar"
+          role="progressbar"
+          aria-label="체크리스트 진행률"
+          :aria-valuenow="ratio * 100"
+          aria-valuemin="0"
+          aria-valuemax="100"
+        >
+          <span class="plan-card__bar-fill" :style="{ width: `${ratio * 100}%` }" />
+        </div>
+      </div>
+
+      <div class="plan-card__controls">
+        <div class="plan-card__stage">
+          <span class="plan-card__stage-label" aria-hidden="true">진행 단계</span>
+          <UiSelect
+            variant="outlined"
+            :label="`진행 단계: ${card.title}`"
+            :model-value="card.stage"
+            :options="STAGE_OPTIONS"
+            @update:model-value="pickStage"
+          />
+        </div>
         <v-menu>
           <template #activator="{ props: activator }">
             <v-btn
@@ -120,85 +117,196 @@ function pickStage(stage) {
               variant="text"
               size="small"
               density="comfortable"
+              class="plan-card__more"
             />
           </template>
           <v-list density="compact">
-            <v-list-subheader>단계 옮기기</v-list-subheader>
-            <v-list-item
-              v-for="stage in otherStages"
-              :key="stage.value"
-              :title="stage.title"
-              @click="emit('move', card, stage.value)"
-            />
-            <v-divider class="my-1" />
-            <v-list-item
-              v-if="showDetail"
-              title="공고 상세 보기"
-              :to="`/bids/${card.bidNoticeNo}`"
-            />
+            <v-list-item title="메모" @click="emit('open', card)" />
             <v-list-item title="포기" class="text-error" @click="emit('give-up', card)" />
           </v-list>
         </v-menu>
       </div>
-    </v-card>
-
-    <div class="d-md-none mt-2" @click.stop @keydown.stop>
-      <v-select
-        :model-value="card.stage"
-        :items="STAGES"
-        item-title="title"
-        item-value="value"
-        aria-label="단계 옮기기"
-        class="plan-card__move"
-        variant="outlined"
-        density="compact"
-        hide-details
-        @update:model-value="pickStage"
-      >
-        <template #selection>단계 옮기기: {{ stageTitle }}</template>
-      </v-select>
     </div>
 
-    <p class="text-caption text-error mt-1" aria-live="polite" data-testid="plan-message">
+    <p
+      class="plan-card__message text-caption text-error"
+      aria-live="polite"
+      data-testid="plan-message"
+    >
       {{ message }}
     </p>
   </div>
 </template>
 
 <style scoped>
-/* 360 「단계 옮기기」 글자는 본문 크기 (디자이너 검수 FR-MYPAGE-01.12) */
-.plan-card__move :deep(.v-field__input),
-.plan-card__move :deep(.v-select__selection) {
-  font-size: var(--fs-body);
-}
-.plan-card__surface {
+/* FR-PLAN-01.13: 줄 사이 1px --line. 제목 링크를 줄 전체로 넓히려고 줄이 기준 */
+.plan-card {
   position: relative;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--line);
 }
-.plan-card__body {
-  cursor: pointer;
-  border-radius: inherit;
+
+.plan-card:last-child {
+  border-bottom: 0;
 }
-.plan-card__body:focus-visible {
-  outline: 2px solid rgb(var(--v-theme-primary));
+
+.plan-card__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px auto;
+  align-items: center;
+  gap: 8px 40px;
+}
+
+.plan-card__main {
+  min-width: 0;
+}
+
+.plan-card__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.plan-card__chip {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border: 1px solid currentcolor;
+  border-radius: var(--radius-xs);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* 제목: Bold 16, 한 줄, 넘치면 … */
+.plan-card__title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 제목 링크를 줄 전체로 넓힌다 (stretched link, 찜한 공고 카드와 같은 방식) */
+.plan-card__link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.plan-card__link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.plan-card__link:focus-visible {
+  outline: none;
+}
+
+.plan-card__link:focus-visible::after {
+  outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
-/* 「…」는 본체의 형제로 윗줄 맨 오른쪽에 겹쳐 둔다. 본체 윗줄이 그 자리를 비워 둔다. */
-.plan-card__menu {
-  position: absolute;
-  top: 6px;
-  right: 6px;
+
+.plan-card:hover .plan-card__link {
+  color: var(--accent-deep);
 }
-.plan-card__top {
-  padding-right: 32px;
-}
-/* 디자인 시안 v2 C3: 제목 · 기관 · 체크리스트 글자 */
-.plan-card__title {
-  font-size: var(--fs-small);
-  font-weight: 600;
-  color: var(--ink);
-}
+
 .plan-card__meta {
+  margin-top: 4px;
+  overflow: hidden;
+  color: var(--sub);
   font-size: var(--fs-meta);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 체크리스트 n/4 + 막대 (찜한 공고 카드 .watch-card__bar와 같은 모양: 높이 6 · 둥근 끝 · --line 바탕 · --accent 채움, 폭 150) */
+.plan-card__progress-text {
+  margin-bottom: 4px;
+  color: var(--sub);
+  font-size: 13px;
+}
+
+.plan-card__bar {
+  overflow: hidden;
+  width: 150px;
+  max-width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+.plan-card__bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+}
+
+/* 드롭다운 · 「⋯」은 제목 링크 뒤(DOM 순서)에서 위에 놓여 자기 동작만 한다 */
+.plan-card__controls {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.plan-card__stage {
+  --ui-select-w: 140px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: var(--ui-select-w);
+}
+
+.plan-card__stage-label {
   color: var(--mute);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.plan-card__more {
+  flex: 0 0 auto;
+  color: var(--mute);
+}
+
+.plan-card__message {
+  margin-top: 4px;
+}
+
+.plan-card__message:empty {
+  margin-top: 0;
+}
+
+/* 360: 제목 → 체크리스트 → 드롭다운 + 「⋯」 위아래로 쌓고, 드롭다운은 줄 아래 꽉 찬 폭 */
+@media (max-width: 599.98px) {
+  .plan-card {
+    padding: 16px;
+  }
+
+  .plan-card__row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .plan-card__head {
+    flex-wrap: wrap;
+  }
+
+  .plan-card__title {
+    flex: 1 0 100%;
+  }
+
+  .plan-card__stage {
+    --ui-select-w: 100%;
+
+    flex: 1 1 auto;
+    min-width: 0;
+  }
 }
 </style>

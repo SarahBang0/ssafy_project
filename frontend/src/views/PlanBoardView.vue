@@ -1,5 +1,6 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
 
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
@@ -10,9 +11,11 @@ import { usePlanBoard } from '@/composables/usePlanBoard'
 import { useSectionCollectedAt } from '@/composables/useSectionCollectedAt'
 import { PLAN_STAGES as STAGES } from '@/utils/planStages'
 
-// 입찰 진행 보드 화면 (FR-PLAN-01.9). 응답 items를 stage로 나눠 PC는 5칸, 360은 단계 탭 한 칸씩 보인다.
-// 카드의 move(「…」 메뉴·360 선택)와 PC 끌어다 놓기는 같은 move 함수로 간다 (FR-PLAN-01.10). 카드의 open은 카드 대화상자를 연다 (FR-PLAN-02.8). give-up(카드 「…」 메뉴·대화상자 「포기」)은 확인 창 하나를 거쳐 giveUp으로 간다 (FR-PLAN-01.11).
+// 입찰 진행 보드 화면. FR-PLAN-01.13(3차 시안 C-1): 5칸 칸반과 끌어 옮기기를 없애고, 폴더 인덱스 탭(전체 · 사전규격 · 공고 · 준비 · 투찰 · 결과) + 흰 목록 판이다.
+// 줄의 「진행 단계」 드롭다운(move)은 옮기기 API로, 「⋯ → 메모」(open)는 카드 대화상자(FR-PLAN-02.8)로, 「⋯ → 포기」(give-up)는 확인 창 하나를 거쳐 giveUp으로 간다 (FR-PLAN-01.11).
 const { mdAndUp } = useDisplay()
+const route = useRoute()
+const router = useRouter()
 const {
   loading,
   error,
@@ -35,54 +38,86 @@ useSectionCollectedAt(() => collectedAt.value)
 // 로딩 스켈레톤: 칸마다 카드 틀 몇 장 (PC 5칸 틀)
 const SKELETON_CARDS = [2, 2, 2, 1, 1]
 
-// 360 처음 탭은 「준비」. 주소(쿼리)는 쓰지 않아서 새로고침하면 다시 「준비」다.
-const selectedStage = ref('PREP')
-
 load()
 
 const ready = computed(() => !loading.value && !error.value)
 const isEmpty = computed(() => ready.value && items.value.length === 0)
 const showBoard = computed(() => ready.value && items.value.length > 0)
 
-// 칸 안 순서는 서버가 준 그대로다 (다시 정렬하지 않는다)
-const columns = computed(() =>
-  STAGES.map((stage) => ({
-    ...stage,
-    cards: items.value.filter((card) => card.stage === stage.value),
+// 탭 (FR-PLAN-01.13): 처음은 「전체」. 고른 탭은 주소 ?stage=(단계 값)에 남긴다. 알 수 없는 값은 「전체」다.
+const ALL = 'ALL'
+const tabs = computed(() => [
+  { key: ALL, label: '전체', count: items.value.length },
+  ...STAGES.map((stage) => ({
+    key: stage.value,
+    label: stage.title,
+    count: items.value.filter((card) => card.stage === stage.value).length,
   })),
+])
+const selectedKey = computed(() => {
+  const stage = route.query.stage
+  return STAGES.some((s) => s.value === stage) ? stage : ALL
+})
+// 줄 순서는 서버가 준 그대로다 (다시 정렬하지 않는다)
+const visibleCards = computed(() =>
+  selectedKey.value === ALL
+    ? items.value
+    : items.value.filter((card) => card.stage === selectedKey.value),
 )
 
-// PC 끌어다 놓기: 끌고 있는 카드와, 포인터가 올라간 칸(테두리를 보인다)
-const dragged = ref(null)
-const overStage = ref(null)
-
-function dragStart(card) {
-  dragged.value = card
+function selectTab(key) {
+  if (key === selectedKey.value) return
+  const query = { ...route.query }
+  if (key === ALL) delete query.stage
+  else query.stage = key
+  router.replace({ query })
 }
 
-function dragEnd() {
-  dragged.value = null
-  overStage.value = null
-}
-
-function dragOver(event, stage) {
-  if (!dragged.value) return
+// ←→: 초점만 옮긴다 (끝에서 처음으로 돈다). 고르는 것은 Enter · Space · 누르기 (버튼 기본 동작)
+const tabRefs = ref([])
+async function onTabKeydown(event, index) {
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key]
+  if (!step) return
   event.preventDefault()
-  overStage.value = stage
+  const next = (index + step + tabs.value.length) % tabs.value.length
+  await nextTick()
+  tabRefs.value[next]?.focus()
 }
 
-function dragLeave(event, stage) {
-  // 칸 안의 자식으로 옮겨 간 것이면 아직 칸 위다
-  if (event.currentTarget.contains(event.relatedTarget)) return
-  if (overStage.value === stage) overStage.value = null
+// 단계 옮기기 안내 (FR-PLAN-01.13): 옮기기에 성공하면 화면 아래에 5초쯤 「투찰로 옮겼습니다 · 되돌리기」를 보인다.
+// 「되돌리기」는 같은 API로 이전 단계로 옮기고, 성공하면 안내를 닫는다. 안내는 한 번에 하나다.
+const NOTICE_MS = 5000
+const notice = ref(null) // { id, watchId, from, text }
+const noticeOpen = ref(false)
+let noticeSeq = 0
+
+const stageTitle = (value) => STAGES.find((s) => s.value === value)?.title ?? value
+
+// 「로」 · 「으로」: 마지막 글자가 받침이 없거나 ㄹ 받침이면 「로」
+function withRo(word) {
+  const code = word.charCodeAt(word.length - 1) - 0xac00
+  const finalConsonant = code >= 0 && code <= 11171 ? code % 28 : 0
+  return `${word}${finalConsonant === 0 || finalConsonant === 8 ? '로' : '으로'}`
 }
 
-function drop(event, stage) {
-  if (!dragged.value) return
-  event.preventDefault()
-  const card = dragged.value
-  dragEnd()
-  move(card, stage)
+async function moveCard(card, stage) {
+  const result = await move(card, stage)
+  if (!result?.ok) return
+  noticeSeq += 1
+  notice.value = {
+    id: noticeSeq,
+    watchId: card.watchId,
+    from: result.from,
+    text: `${withRo(stageTitle(stage))} 옮겼습니다`,
+  }
+  noticeOpen.value = true
+}
+
+async function undoMove() {
+  const target = notice.value
+  if (!target) return
+  const result = await move({ watchId: target.watchId }, target.from)
+  if (result?.ok) noticeOpen.value = false
 }
 
 // 카드 대화상자 (FR-PLAN-02.8). 연 카드는 watchId로 보드 items의 최신 카드를 다시 찾아 머리 진행률이 n/m과 같이 바뀐다.
@@ -99,7 +134,7 @@ function openCard(card) {
   dialogOpen.value = true
 }
 
-// 포기 (FR-PLAN-01.11). 확인 창 하나를 두 곳(카드 메뉴·대화상자)이 같이 쓴다. 어디서 눌렀는지(fromDialog)에 따라 실패 문구 자리가 다르다.
+// 포기 (FR-PLAN-01.11). 확인 창 하나를 두 곳(줄 메뉴·대화상자)이 같이 쓴다. 어디서 눌렀는지(fromDialog)에 따라 실패 문구 자리가 다르다.
 const confirmOpen = ref(false)
 const giveUpTarget = ref(null)
 let giveUpFromDialog = false
@@ -110,7 +145,7 @@ function askGiveUp(card, fromDialog) {
   confirmOpen.value = true
 }
 
-// 「포기」: 확인 창을 먼저 닫고 요청한다. 성공하면 카드가 빠지고(대화상자도 닫힌다), 실패하면 누른 자리에 문구를 둔다 (대화상자를 그사이 닫았으면 카드 안).
+// 「포기」: 확인 창을 먼저 닫고 요청한다. 성공하면 카드가 빠지고(대화상자도 닫힌다), 실패하면 누른 자리에 문구를 둔다 (대화상자를 그사이 닫았으면 줄 안).
 async function confirmGiveUp() {
   const card = giveUpTarget.value
   const fromDialog = giveUpFromDialog
@@ -126,35 +161,14 @@ async function confirmGiveUp() {
     messages.value[card.watchId] = result.message
   }
 }
-
-const selectedColumn = computed(() => columns.value.find((c) => c.value === selectedStage.value))
-
-// PC 단계 탭 (FR-MYPAGE-01.8): 누른 단계 칸이 보이게 옆으로 넘긴다. 칸 순서는 columns 순서다.
-const boardGrid = ref(null)
-const jumpStage = ref(null)
-function jumpTo(stage) {
-  jumpStage.value = stage
-  const index = columns.value.findIndex((c) => c.value === stage)
-  const column = boardGrid.value?.children?.[index]
-  column?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest', inline: 'start' })
-}
 </script>
 
 <template>
   <div class="plan-board">
-    <div class="d-flex flex-wrap align-end justify-space-between ga-2 mb-4">
-      <div>
-        <h1 class="plan-board__title mb-1">입찰 진행 보드</h1>
-        <p class="text-body-2 text-medium-emphasis" data-testid="board-subtitle">
-          {{ mdAndUp ? '찜한 공고를 단계별로 옮기며 준비합니다' : '단계 탭을 눌러 한 칸씩 봅니다' }}
-        </p>
-      </div>
-      <p
-        v-if="showBoard && mdAndUp"
-        class="text-caption text-medium-emphasis"
-        data-testid="board-hint"
-      >
-        카드를 끌어 다른 칸으로 옮깁니다
+    <div class="mb-4">
+      <h1 class="plan-board__title mb-1">입찰 진행 보드</h1>
+      <p class="text-body-2 text-medium-emphasis" data-testid="board-subtitle">
+        찜한 공고를 단계별로 나눠 준비합니다
       </p>
     </div>
 
@@ -190,82 +204,45 @@ function jumpTo(stage) {
       <v-btn color="grey-darken-4" to="/bids">공고 검색으로</v-btn>
     </div>
 
-    <template v-else-if="showBoard && mdAndUp">
-      <!-- PC (확정 시안 C3): 단계 탭(이름 + 개수)을 누르면 그 칸으로 옆으로 넘긴다. 칸은 옆으로 넘겨 본다 -->
-      <nav class="board-jump mb-3" aria-label="단계로 가기">
-        <button
-          v-for="column in columns"
-          :key="column.value"
-          type="button"
-          class="board-jump__tab"
-          :class="{ 'board-jump__tab--current': jumpStage === column.value }"
-          :aria-pressed="jumpStage === column.value ? 'true' : 'false'"
-          @click="jumpTo(column.value)"
-        >
-          {{ column.title }} {{ column.cards.length }}
-        </button>
-      </nav>
-      <!-- PC: 5칸 나란히, 좁으면 옆으로 넘긴다 -->
-      <div ref="boardGrid" class="board-grid">
-        <section
-          v-for="column in columns"
-          :key="column.value"
-          class="bg-grey-lighten-4 rounded-lg pa-3 border-md"
-          :class="
-            overStage === column.value ? 'border-primary border-opacity-100' : 'border-opacity-0'
-          "
-          :data-testid="`board-column-${column.value}`"
-          @dragover="dragOver($event, column.value)"
-          @dragleave="dragLeave($event, column.value)"
-          @drop="drop($event, column.value)"
-        >
-          <h2 class="text-subtitle-1 font-weight-bold mb-3">
-            {{ column.title }}
-            <span class="text-body-2 font-weight-regular text-medium-emphasis">
-              {{ column.cards.length }}
-            </span>
-          </h2>
-          <PlanColumnBody
-            :stage="column.value"
-            :cards="column.cards"
-            :now="now"
-            :messages="messages"
-            draggable
-            @open="openCard"
-            @move="move"
-            @give-up="askGiveUp($event, false)"
-            @drag-start="dragStart"
-            @drag-end="dragEnd"
-          />
-        </section>
-      </div>
-    </template>
-
-    <!-- 360: 단계 탭 5개, 한 번에 한 칸 -->
+    <!-- 폴더 인덱스 탭 + 흰 목록 판 (3차 시안 C-1). 고른 탭은 흰색으로 판과 이어진다 -->
     <template v-else-if="showBoard">
-      <v-tabs v-model="selectedStage" grow class="board-tabs mb-4" aria-label="단계">
-        <v-tab
-          v-for="column in columns"
-          :key="column.value"
-          :value="column.value"
-          :aria-label="`${column.title} ${column.cards.length}건`"
-          class="px-0"
+      <div class="plan-tabs" role="tablist" aria-label="진행 단계">
+        <button
+          v-for="(tab, index) in tabs"
+          :id="`plan-tab-${tab.key}`"
+          :key="tab.key"
+          ref="tabRefs"
+          type="button"
+          role="tab"
+          class="plan-tabs__tab"
+          :class="{ 'plan-tabs__tab--on': tab.key === selectedKey }"
+          :aria-selected="tab.key === selectedKey ? 'true' : 'false'"
+          aria-controls="plan-panel"
+          :tabindex="tab.key === selectedKey ? 0 : -1"
+          :data-testid="`plan-tab-${tab.key}`"
+          @click="selectTab(tab.key)"
+          @keydown="onTabKeydown($event, index)"
         >
-          <span class="d-flex flex-column align-center">
-            <span class="text-body-2">{{ column.title }}</span>
-            <span class="text-caption text-medium-emphasis">{{ column.cards.length }}</span>
-          </span>
-        </v-tab>
-      </v-tabs>
-      <PlanColumnBody
-        :stage="selectedColumn.value"
-        :cards="selectedColumn.cards"
-        :now="now"
-        :messages="messages"
-        @open="openCard"
-        @move="move"
-        @give-up="askGiveUp($event, false)"
-      />
+          {{ tab.label }}
+          <span class="plan-tabs__count ui-num">{{ tab.count }}</span>
+        </button>
+      </div>
+      <div
+        id="plan-panel"
+        class="plan-panel"
+        role="tabpanel"
+        :aria-labelledby="`plan-tab-${selectedKey}`"
+        data-testid="plan-panel"
+      >
+        <PlanColumnBody
+          :cards="visibleCards"
+          :now="now"
+          :messages="messages"
+          @open="openCard"
+          @move="moveCard"
+          @give-up="askGiveUp($event, false)"
+        />
+      </div>
     </template>
 
     <PlanCardDialog
@@ -289,6 +266,21 @@ function jumpTo(stage) {
       cancel-text="취소"
       @confirm="confirmGiveUp"
     />
+
+    <!-- 단계 옮기기 안내 (FR-PLAN-01.13): 5초쯤 뜨고, 새 안내가 오면 새로 센다 -->
+    <v-snackbar
+      v-if="notice"
+      :key="notice.id"
+      v-model="noticeOpen"
+      :timeout="NOTICE_MS"
+      location="bottom"
+      data-testid="move-notice"
+    >
+      {{ notice.text }}
+      <template #actions>
+        <v-btn variant="text" data-testid="move-undo" @click="undoMove">되돌리기</v-btn>
+      </template>
+    </v-snackbar>
   </div>
 </template>
 
@@ -299,7 +291,7 @@ function jumpTo(stage) {
   color: var(--ink);
 }
 
-/* 확정 시안 C3: 칸은 220px 이상, 넘치면 옆으로 넘긴다 */
+/* 로딩 스켈레톤용 5칸 틀 (로딩은 지금 그대로, FR-PLAN-01.13) */
 .board-grid {
   display: grid;
   grid-auto-flow: column;
@@ -309,30 +301,57 @@ function jumpTo(stage) {
   padding-bottom: 8px;
 }
 
-.board-jump {
+/* FR-PLAN-01.13 폴더 인덱스 탭: 탭 76×35 · 고른 탭 83×42(흰색, 위쪽 모서리 10, 판과 한 덩어리). 360은 가로 스크롤(줄바꿈 없음) */
+.plan-tabs {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 0 16px;
+  overflow-x: auto;
 }
 
-.board-jump__tab {
-  padding: 4px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--white);
-  color: var(--ink);
+.plan-tabs__tab {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  box-sizing: border-box;
+  min-width: 76px;
+  height: 35px;
+  padding: 0 14px;
+  border-radius: 10px 10px 0 0;
+  background: var(--teal-50);
+  color: var(--sub);
   font-size: var(--fs-meta);
+  white-space: nowrap;
 }
 
-.board-jump__tab--current {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--white);
+.plan-tabs__tab--on {
+  min-width: 83px;
+  height: 42px;
+  padding: 0 18px;
+  background: var(--white);
+  color: var(--accent-deep);
   font-weight: 700;
 }
-/* v-tab은 기본 최소 폭 90px이라 5개가 360px를 넘는다. 최소 폭을 풀고 grow로 나눠 가진다 */
-.board-tabs :deep(.v-tab.v-tab.v-btn) {
-  min-width: 0;
-  letter-spacing: normal;
+
+.plan-tabs__tab:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: -2px;
+}
+
+.plan-tabs__count {
+  font-weight: 500;
+}
+
+.plan-tabs__tab--on .plan-tabs__count {
+  font-weight: 700;
+}
+
+.plan-panel {
+  border-radius: var(--radius-lg);
+  background: var(--white);
+  box-shadow: var(--shadow-card);
 }
 </style>

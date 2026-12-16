@@ -4,7 +4,9 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 
 import PlanCard from '@/components/plan/PlanCard.vue'
 
-// FR-PLAN-01.8 보드 카드 동작 (열기·전파 막기·메뉴·공고 상세·360 선택: 체크리스트 4~8번)
+// FR-PLAN-01.8 보드 카드 동작 → FR-PLAN-01.13(3차 시안 C-1)에서 줄 모양으로 바뀌어 기대값을 고쳤다.
+// 바뀐 것: 본체 누르기(open)·Enter·Space는 제목 링크(줄 전체 stretched link)로 상세에 가는 것으로, 「…」 메뉴는 「메모」(open)·「포기」(give-up) 둘,
+// 360 선택(v-select)과 「단계 옮기기」 소제목은 줄 오른쪽 「진행 단계」 드롭다운(UiSelect 테두리형, 5개 단계)으로 바뀌었다.
 const NOW = new Date('2026-12-03T10:00:00+09:00')
 
 const bidCard = {
@@ -20,13 +22,6 @@ const bidCard = {
   canceled: false,
   checklistDone: 2,
   checklistTotal: 4,
-}
-const preSpecCard = {
-  ...bidCard,
-  watchId: 12,
-  targetType: 'PRE_SPEC',
-  bidNoticeNo: null,
-  preSpecNo: 'R26BD00271700',
 }
 
 // jsdom에는 visualViewport가 없다. v-menu가 열릴 때 위치를 계산하며 쓰므로 빈 구현으로 채운다 (SearchFilterPanel 테스트와 같다).
@@ -52,19 +47,16 @@ function mountCard(card = bidCard) {
     attachTo: document.body,
   })
   wrappers.push({ wrapper, router })
-  return wrapper
+  return { wrapper, router }
 }
 afterEach(() => {
   while (wrappers.length) wrappers.pop().wrapper.unmount()
   document.body.innerHTML = ''
 })
 
-const body = (wrapper) => wrapper.find('[role="button"]')
 const menuButton = (wrapper) => wrapper.find('button[aria-label="카드 메뉴"]')
+const stageField = (wrapper) => wrapper.find('button[aria-haspopup="listbox"]')
 const activeItems = () => [...document.body.querySelectorAll('.v-overlay--active .v-list-item')]
-const activeSubheaders = () => [
-  ...document.body.querySelectorAll('.v-overlay--active .v-list-subheader'),
-]
 const itemByText = (text) => activeItems().find((el) => el.textContent.trim() === text)
 
 async function openMenu(wrapper) {
@@ -72,193 +64,94 @@ async function openMenu(wrapper) {
   await vi.waitFor(() => expect(activeItems().length).toBeGreaterThan(0))
 }
 
-describe('PlanCard 열기·전파 (FR-PLAN-01.8 4·5)', () => {
-  it('[4] 본체를 클릭하면 open(card)를 올린다', async () => {
-    const wrapper = mountCard()
+describe('PlanCard 줄 누르기 · 드롭다운 · 「⋯」 (FR-PLAN-01.13 3)', () => {
+  it('[3] 제목 링크를 누르면 공고 상세 주소로 가고 open은 올리지 않는다', async () => {
+    const { wrapper, router } = mountCard()
 
-    await body(wrapper).trigger('click')
+    await wrapper.find('[data-testid="plan-title"] a').trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/bids/R26BK01774739'))
 
-    expect(wrapper.emitted('open')).toHaveLength(1)
+    expect(wrapper.emitted('open')).toBeUndefined()
+  })
+
+  it('[3] 드롭다운 · 「⋯」은 제목 링크 밖의 형제이고, 눌러도 이동하지 않는다', async () => {
+    const { wrapper, router } = mountCard()
+    const link = wrapper.find('[data-testid="plan-title"] a').element
+
+    expect(link.contains(stageField(wrapper).element)).toBe(false)
+    expect(link.contains(menuButton(wrapper).element)).toBe(false)
+    await stageField(wrapper).trigger('click')
+    await openMenu(wrapper)
+
+    expect(router.currentRoute.value.path).toBe('/')
+  })
+
+  it('[3] 「⋯」 메뉴는 「메모」와 「포기」 둘이고, 「메모」는 open(card), 「포기」(text-error)는 give-up(card)를 올린다', async () => {
+    const { wrapper } = mountCard()
+    await openMenu(wrapper)
+
+    expect(activeItems().map((el) => el.textContent.trim())).toStrictEqual(['메모', '포기'])
+    expect(itemByText('포기').classList.contains('text-error')).toBe(true)
+
+    itemByText('메모').click()
+    await wrapper.vm.$nextTick()
     expect(wrapper.emitted('open')[0]).toStrictEqual([bidCard])
-  })
-
-  it('[4] 본체는 role="button"·tabindex="0"이고 접근 이름(글자)에 제목이 들어 있다', () => {
-    const wrapper = mountCard()
-
-    expect(body(wrapper).attributes('tabindex')).toBe('0')
-    expect(body(wrapper).text()).toContain(bidCard.title)
-  })
-
-  it('[4] Enter로 열린다', async () => {
-    const wrapper = mountCard()
-
-    await body(wrapper).trigger('keydown', { key: 'Enter' })
-
-    expect(wrapper.emitted('open')[0]).toStrictEqual([bidCard])
-  })
-
-  it('[4] Space로 열리고 페이지 스크롤(기본 동작)은 막는다', async () => {
-    const wrapper = mountCard()
-    const event = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true })
-
-    body(wrapper).element.dispatchEvent(event)
-
-    expect(wrapper.emitted('open')[0]).toStrictEqual([bidCard])
-    expect(event.defaultPrevented).toBe(true)
-  })
-
-  it('[5] 「…」 버튼을 눌러도 open을 올리지 않는다', async () => {
-    const wrapper = mountCard()
+    expect(wrapper.emitted('give-up')).toBeUndefined()
 
     await openMenu(wrapper)
-
-    expect(wrapper.emitted('open')).toBeUndefined()
-  })
-
-  it('[5] 메뉴 항목을 골라도 open을 올리지 않는다', async () => {
-    const wrapper = mountCard()
-    await openMenu(wrapper)
-
-    itemByText('투찰').click()
+    itemByText('포기').click()
     await wrapper.vm.$nextTick()
-
-    expect(wrapper.emitted('move')).toHaveLength(1)
-    expect(wrapper.emitted('open')).toBeUndefined()
-  })
-
-  it('[5] 360 선택을 바꿔도 open을 올리지 않고, 선택은 본체 밖 형제다', async () => {
-    const wrapper = mountCard()
-    const vselect = wrapper.findComponent({ name: 'VSelect' })
-
-    vselect.vm.$emit('update:modelValue', 'BID')
-    await wrapper.vm.$nextTick()
-    await vselect.find('.v-field').trigger('click')
-    await vselect.find('input').trigger('keydown', { key: 'Enter' })
-
-    expect(wrapper.emitted('open')).toBeUndefined()
-    expect(body(wrapper).element.contains(vselect.element)).toBe(false)
-  })
-
-  it('[5] 「…」 버튼에서 누른 키(Enter·Space)도 본체의 open으로 번지지 않는다', async () => {
-    const wrapper = mountCard()
-
-    await menuButton(wrapper).trigger('keydown', { key: 'Enter' })
-    await menuButton(wrapper).trigger('keydown', { key: ' ' })
-
-    expect(wrapper.emitted('open')).toBeUndefined()
-  })
-})
-
-describe('PlanCard 「…」 메뉴 (FR-PLAN-01.8 6·7)', () => {
-  it('[6] 「단계 옮기기」 제목(고를 수 없음) 아래 지금 칸(준비)을 뺀 4칸이 이름만 보인다', async () => {
-    const wrapper = mountCard()
-    await openMenu(wrapper)
-
-    expect(activeSubheaders().map((el) => el.textContent.trim())).toStrictEqual(['단계 옮기기'])
-    const names = activeItems().map((el) => el.textContent.trim())
-    expect(names.slice(0, 4)).toStrictEqual(['사전규격', '공고', '투찰', '결과'])
-    expect(names).not.toContain('준비')
-  })
-
-  it('[6] 단계를 고르면 move(card, 그 단계)를 올린다', async () => {
-    const wrapper = mountCard()
-    await openMenu(wrapper)
-
-    itemByText('투찰').click()
-    await wrapper.vm.$nextTick()
-
-    expect(wrapper.emitted('move')[0]).toStrictEqual([bidCard, 'BID'])
-  })
-
-  it('[6] 「포기」는 text-error이고 고르면 give-up(card)를 올린다', async () => {
-    const wrapper = mountCard()
-    await openMenu(wrapper)
-    const giveUp = itemByText('포기')
-
-    expect(giveUp.classList.contains('text-error')).toBe(true)
-    giveUp.click()
-    await wrapper.vm.$nextTick()
-
     expect(wrapper.emitted('give-up')[0]).toStrictEqual([bidCard])
-  })
-
-  it('[7] 공고 찜: 「공고 상세 보기」가 /bids/{공고번호} 링크다', async () => {
-    const wrapper = mountCard()
-    await openMenu(wrapper)
-    const detail = itemByText('공고 상세 보기')
-
-    expect(detail).toBeTruthy()
-    expect(detail.getAttribute('href')).toBe('/bids/R26BK01774739')
-  })
-
-  it('[7] 사전규격 찜: 「공고 상세 보기」가 없다 (사전규격·포기 등은 그대로)', async () => {
-    const wrapper = mountCard(preSpecCard)
-    await openMenu(wrapper)
-
-    expect(itemByText('공고 상세 보기')).toBeUndefined()
-    expect(itemByText('포기')).toBeTruthy()
+    expect(wrapper.emitted('move')).toBeUndefined()
   })
 })
 
-describe('PlanCard 360 단계 선택 (FR-PLAN-01.8 8)', () => {
-  const selectOf = (wrapper) => wrapper.findComponent({ name: 'VSelect' })
+describe('PlanCard 「진행 단계」 드롭다운 (FR-PLAN-01.13 2·4)', () => {
+  const optionsOf = () => [...document.body.querySelectorAll('[role="option"]')]
 
-  it('[8] 5칸이고 지금 칸이 선택된 값이며 보이는 글자가 「단계 옮기기: 준비」다', () => {
-    const wrapper = mountCard()
-    const vselect = selectOf(wrapper)
+  it('[2] 위에 작은 라벨 「진행 단계」, 칸은 테두리형이고 지금 단계(준비)가 보이며, 항목은 사전규격 · 공고 · 준비 · 투찰 · 결과다', async () => {
+    const { wrapper } = mountCard()
 
-    expect(vselect.props('items').map((item) => item.title)).toStrictEqual([
+    expect(wrapper.find('.plan-card__stage-label').text()).toBe('진행 단계')
+    expect(wrapper.find('.plan-card__stage-label').attributes('aria-hidden')).toBe('true')
+    expect(wrapper.find('.ui-select--outlined').exists()).toBe(true)
+    expect(stageField(wrapper).attributes('aria-label')).toMatch(/^진행 단계/)
+    expect(stageField(wrapper).text()).toBe('준비')
+
+    await stageField(wrapper).trigger('click')
+
+    expect(optionsOf().map((el) => el.textContent.trim())).toStrictEqual([
       '사전규격',
       '공고',
       '준비',
       '투찰',
       '결과',
     ])
-    expect(vselect.props('modelValue')).toBe('PREP')
-    expect(vselect.text()).toContain('단계 옮기기: 준비')
-    expect(vselect.find('input').attributes('aria-label')).toBe('단계 옮기기')
   })
 
-  // FR-MYPAGE-01.12 (디자이너 검수): 글자 크기를 본문(--fs-body)에 맞추는 칸 클래스가 있다
-  it('단계 선택 칸에 본문 크기 클래스(plan-card__move)가 붙는다', () => {
-    expect(selectOf(mountCard()).classes()).toContain('plan-card__move')
-  })
+  it('[4] 다른 단계를 고르면 move(card, 단계)를 올리고, 같은 단계를 고르면 올리지 않는다', async () => {
+    const { wrapper } = mountCard()
 
-  it('[8] 다른 칸을 고르면 move(card, 단계)를 올린다', async () => {
-    const wrapper = mountCard()
-
-    selectOf(wrapper).vm.$emit('update:modelValue', 'BID')
+    await stageField(wrapper).trigger('click')
+    optionsOf()[3].click()
     await wrapper.vm.$nextTick()
-
     expect(wrapper.emitted('move')[0]).toStrictEqual([bidCard, 'BID'])
+
+    await stageField(wrapper).trigger('click')
+    optionsOf()[2].click()
+    await wrapper.vm.$nextTick()
+    expect(wrapper.emitted('move')).toHaveLength(1)
   })
 
-  it('[8] 같은 칸을 고르면 move를 올리지 않는다', async () => {
-    const wrapper = mountCard()
+  it('[4] 고른 값은 card.stage를 따라간다 (부모가 바꾸지 않으면 그대로, 바꾸면 따라 바뀜)', async () => {
+    const { wrapper } = mountCard()
 
-    selectOf(wrapper).vm.$emit('update:modelValue', 'PREP')
+    await stageField(wrapper).trigger('click')
+    optionsOf()[3].click()
     await wrapper.vm.$nextTick()
-
-    expect(wrapper.emitted('move')).toBeUndefined()
-  })
-
-  it('[8] 선택 값은 card.stage를 따라간다 (부모가 바꾸지 않으면 그대로, 바꾸면 따라 바뀜)', async () => {
-    const wrapper = mountCard()
-
-    selectOf(wrapper).vm.$emit('update:modelValue', 'BID')
-    await wrapper.vm.$nextTick()
-    expect(selectOf(wrapper).props('modelValue')).toBe('PREP')
+    expect(stageField(wrapper).text()).toBe('준비')
 
     await wrapper.setProps({ card: { ...bidCard, stage: 'BID' } })
-    expect(selectOf(wrapper).props('modelValue')).toBe('BID')
-    expect(selectOf(wrapper).text()).toContain('단계 옮기기: 투찰')
-  })
-
-  it('[8] 선택을 감싼 요소에 d-md-none이 있다 (md 이상에서 숨김)', () => {
-    const wrapper = mountCard()
-    const holder = selectOf(wrapper).element.closest('.d-md-none')
-
-    expect(holder).not.toBeNull()
-    expect(body(wrapper).element.contains(holder)).toBe(false)
+    expect(stageField(wrapper).text()).toBe('투찰')
   })
 })

@@ -53,12 +53,13 @@ export function usePlanBoard() {
     load()
   }
 
-  // 카드를 stage 칸으로 옮긴다. 같은 칸이거나 그 카드가 요청 중이면 아무것도 안 한다.
+  // 카드를 stage 칸으로 옮긴다. 같은 칸이거나 그 카드가 요청 중이면 아무것도 안 하고 null을 돌려준다.
+  // FR-PLAN-01.13: 요청이 끝나면 { ok, from }을 돌려준다 (화면이 「되돌리기」 안내를 띄우고, 되돌리기 성공 뒤 닫는 데 쓴다). from은 옮기기 전 단계.
   function move(card, stage) {
     const watchId = card.watchId
-    if (moving.has(watchId)) return
+    if (moving.has(watchId)) return null
     const current = items.value.find((item) => item.watchId === watchId)
-    if (!current || current.stage === stage) return
+    if (!current || current.stage === stage) return null
 
     const from = current.stage
     // 되돌릴 자리: 원래 칸에서 바로 뒤에 있던 카드 (없으면 칸 맨 뒤)
@@ -72,14 +73,16 @@ export function usePlanBoard() {
 
     delete messages.value[watchId]
     moving.add(watchId)
-    moveStage(watchId, stage).then(
+    return moveStage(watchId, stage).then(
       () => {
         moving.delete(watchId)
+        return { ok: true, from }
       },
       (failure) => {
         moving.delete(watchId)
         revert(watchId, from, nextId)
         messages.value[watchId] = moveFailureMessage(failure)
+        return { ok: false, from }
       },
     )
   }
