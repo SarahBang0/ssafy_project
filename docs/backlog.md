@@ -229,6 +229,7 @@
 - (2026-12-11, FR-BID-02.31) 리뷰 쓰기 글 칸이 1,000자를 넘으면 `aria-invalid`만 붙고, 글자 수 줄과 `aria-describedby`로 잇지 않아 읽기 프로그램에 이유(1,000자 초과)가 전달되지 않는다.
 - (2026-12-11, FR-BID-02.32) 해결: 위 02.31 두 줄(범위 칸 글자 `--fs-small` → `--fs-body`, 600 미만만 유지 · 리뷰 글 칸 오류 이유 `aria-describedby`)은 02.32에서 고쳤다.
 - (2026-12-11, FR-REVIEW-04.11) 공용 확인 창 `ConfirmDialog.vue`의 본문·제목에 낱말 단위 줄바꿈(`word-break: keep-all`)이 없어, 360px에서 「지\n워지고」처럼 낱말 중간에서 끊긴다 (창이 `.v-application` 밖이라 사이트 규칙이 안 닿음, 07.10 재발급 창도 같음). 캡처 `~/dev/shots-1208/final/yeoyu/FR-REVIEW-04.11/04.11-확인창-360.png`
+- (2026-12-16, BUG-1552) 공고 줄 「변경」 배지 등에서 `/bids/:no#bid-changes`로 가면 상세를 아직 못 받아 요소가 없을 때 라우터 scrollBehavior `{ el }`가 개발 모드 경고(「Couldn't find element」)만 내고 넘어간다. `BidChanges.vue`가 받은 뒤 직접 스크롤해 위치는 맞다. 경고를 없애려면 scrollBehavior가 요소를 잠깐 기다리게 하면 된다.
 
 ## 방지은
 
