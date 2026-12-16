@@ -194,7 +194,8 @@ const attachments = computed(() =>
           <!-- FR-PRESPEC-01.10 2 · 4번: 제목과 알약이 같은 글 흐름이라 줄이 바뀌면 알약이 제목 끝에 붙어 내려간다 -->
           <div class="pre-spec-head__titleline">
             <h1 class="pre-spec-head__title">{{ preSpec.title }}</h1>
-            <router-link
+            {{ hasBidNotice ? ' ' : ''
+            }}<router-link
               v-if="hasBidNotice"
               :to="`/bids/${preSpec.bidNoticeNos[0]}`"
               class="pre-spec-pill"
@@ -293,8 +294,10 @@ const attachments = computed(() =>
 }
 
 /* FR-PRESPEC-01.10 4번: 제목(인라인)과 알약(인라인 블록)을 한 글 흐름에 둔다 */
+/* 제목과 알약 사이는 글자 공백 한 칸(넓힘)이다. 알약이 다음 줄로 가면 공백이 줄 끝에서 사라져 들여쓰기가 없다 */
 .pre-spec-head__titleline {
   min-width: 0;
+  word-spacing: 8px;
 }
 
 .pre-spec-head__title {
@@ -305,6 +308,7 @@ const attachments = computed(() =>
   line-height: 1.4;
   color: var(--ink);
   word-break: keep-all;
+  word-spacing: normal;
   overflow-wrap: anywhere;
 }
 
@@ -313,8 +317,8 @@ const attachments = computed(() =>
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-left: 12px;
   padding: 4px 12px;
+  word-spacing: normal;
   vertical-align: middle;
   white-space: nowrap;
   border: 1px solid var(--accent);
