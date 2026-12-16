@@ -300,8 +300,12 @@ async function handleLogout() {
                 :style="colStyle(index)"
                 :data-testid="`header-panel-col-${index}`"
               >
-                <!-- FR-BID-01.44 1: 칸 제목 줄은 없앤다(위 메뉴 이름과 겹침). 읽기 프로그램용 이름은 목록 aria-label로 남긴다 -->
-                <ul class="app-header__panel-list" :aria-label="group.title">
+                <!-- FR-BID-01.44 1: 칸 제목 줄은 없앤다(위 메뉴 이름과 겹침). 읽기 프로그램용 이름은 목록 aria-label로 남긴다.
+                     회원 종류를 받기 전(pending)에는 이름을 확정하지 않으므로 목록 이름도 비운다 (FR-USER-07.11) -->
+                <ul
+                  class="app-header__panel-list"
+                  :aria-label="group.pending ? undefined : group.title"
+                >
                   <li v-for="(item, itemIndex) in group.items" :key="item.to">
                     <router-link
                       :to="item.to"

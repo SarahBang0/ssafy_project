@@ -359,10 +359,13 @@ describe('FR-MYPAGE-01.16 헤더 하위 메뉴 패널', () => {
   const toggle = (title) => header().find(`button[aria-label="${title} 하위 메뉴"]`)
   const menuItem = (index) => header().findAll('.app-header__menu-item')[index]
   const column = (index) => header().find(`[data-testid="header-panel-col-${index}"]`)
+  // 열린 칸을 칸 번호로 읽어 묶음 이름으로 바꾼다. 이 파일은 회원 종류를 받기 전(pending)이라
+  // 「우리 회사」 칸 목록 이름(aria-label)이 비어 있어서다 (FR-BID-01.44, 받은 뒤 이름은 AppHeaderPersonal.spec)
+  const GROUP_NAMES = ['공고', '입찰 관리', '우리 회사', '커뮤니티']
   const openColumns = () =>
     header()
       .findAll('.app-header__panel-col--open')
-      .map((col) => col.find('.app-header__panel-list').attributes('aria-label'))
+      .map((col) => GROUP_NAMES[Number(col.attributes('data-testid').split('-').pop())])
 
   it('메뉴에 마우스를 올리면 패널이 열려 네 묶음 이름과 화면 링크를 보이고, 올린 묶음의 열만 강조한다', async () => {
     await mountApp({ path: '/' })
@@ -395,7 +398,7 @@ describe('FR-MYPAGE-01.16 헤더 하위 메뉴 패널', () => {
         ],
       },
       {
-        title: '우리 회사',
+        title: undefined, // 받기 전이라 「우리 회사」 목록 이름은 비어 있다 (FR-BID-01.44)
         links: [
           ['회사 프로필', '/company'],
           ['맞춤 조건', '/company/conditions'],
@@ -426,7 +429,9 @@ describe('FR-MYPAGE-01.16 헤더 하위 메뉴 패널', () => {
 
     expect(panel().find('.app-header__panel-title').exists()).toBe(false)
     expect(column(2).text()).toBe('회사 프로필맞춤 조건관심 기업')
-    expect(column(2).find('ul').attributes('aria-label')).toBe('우리 회사')
+    // 회원 종류를 받기 전이라 「우리 회사」 칸 목록 이름은 비어 있다 (받은 뒤는 AppHeaderPersonal.spec)
+    expect(column(2).find('ul').attributes('aria-label')).toBeUndefined()
+    expect(column(1).find('ul').attributes('aria-label')).toBe('입찰 관리')
     expect(openColumns()).toEqual(['우리 회사'])
     const firstLinks = panel().findAll('.app-header__panel-link--first')
     expect(firstLinks.map((a) => a.text())).toEqual([
