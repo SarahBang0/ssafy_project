@@ -153,4 +153,27 @@ describe('UiSelect (FR-BID-01.39)', () => {
     expect(wrapper.findComponent(UiSelect).exists()).toBe(true)
     expect(wrapper.find('select').exists()).toBe(false)
   })
+
+  // FR-MYPAGE-01.22 (3차 시안 Z12) 테두리형
+  it('[FR-MYPAGE-01.22 8] variant="outlined"는 칸 안 작은 라벨 + 값 + SVG 꺾쇠, 고른 항목에 SVG ✓, 폭은 width로 바꾼다. 기본 모양은 그대로다', async () => {
+    mountSelect({ variant: 'outlined', fieldLabel: '종류', label: '종류', width: 140 })
+
+    expect(wrapper.classes()).toContain('ui-select--outlined')
+    expect(wrapper.attributes('style')).toContain('--ui-select-w: 140px')
+    expect(wrapper.get('.ui-select__field-label').text()).toBe('종류')
+    expect(field().text()).toBe('종류마감 임박순')
+    expect(field().attributes('aria-label')).toBe('종류')
+    expect(field().find('svg.ui-select__chevron').exists()).toBe(true)
+
+    await field().trigger('click')
+    expect(field().classes()).toContain('ui-select__field--open')
+    const checked = options().filter((o) => o.find('svg.ui-select__check').exists())
+    expect(checked.map((o) => o.text())).toEqual(['마감 임박순'])
+    wrapper.unmount()
+
+    // 기본형(variant 안 줌)은 라벨 · 테두리형 클래스가 없다
+    mountSelect()
+    expect(wrapper.classes()).not.toContain('ui-select--outlined')
+    expect(wrapper.find('.ui-select__field-label').exists()).toBe(false)
+  })
 })

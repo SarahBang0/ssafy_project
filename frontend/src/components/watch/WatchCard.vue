@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 
 import DdayChip from '@/components/DdayChip.vue'
 import UiHeart from '@/components/ui/UiHeart.vue'
@@ -11,8 +11,11 @@ import { formatPrice } from '@/utils/moneyText'
 
 // FR-MYPAGE-01.8 (확정 시안 C1 · C2): 카드 대신 줄.
 // FR-MYPAGE-01.14 (디자이너 검수 2차, 시안 377:5813): 3칸이다. 왼쪽 고정 폭 칸에 D-day와 보드 단계 칩(단계 색),
-// 가운데 상태 칩(취소됨 · 마감 지남 · 포기 · 보드에서 빠짐 · 사전규격에서 넘어옴) · 제목 · 정보 · 메모 · 버튼,
+// 가운데 상태 칩(취소됨 · 포기 · 마감 지남 · 보드에서 빠짐 · 사전규격에서 넘어옴) · 제목 · 정보 · 메모 · 버튼,
 // 오른쪽 체크리스트 진행 막대(부모가 보드 응답의 checklistDone/Total을 줄 때만)와 해제 하트.
+// FR-MYPAGE-01.22 (3차 시안 Z12): 찜한 공고 화면(readonly 아님)은 2열 카드다. 위 줄 D-day · 단계 칩 · 상태 칩 · 하트, 제목(Bold 17, 두 줄까지),
+// 정보 줄, 가는 선, 아래 줄 체크리스트 n/4 + 막대 · 메모 · 「상세 보기 ›」. 제목 링크를 카드 전체로 넓혀(stretched link) 어디를 눌러도 상세로 가고,
+// 하트 · 메모 단추 · 포기 되돌리기는 그 위(z-index)에서 자기 동작만 한다 (Tab은 제목 링크 한 번). 읽기 전용(입찰 관리 요약)은 아래 줄 모양을 그대로 쓴다.
 // FR-WATCH-03.6 찜 카드. 07 WatchItem 하나를 그린다. 확인 창·DELETE·다시 불러오기는 부모(03.8) 몫이고, 카드는 busy·unwatchError만 받아 그린다.
 const props = defineProps({
   item: { type: Object, required: true },
@@ -53,16 +56,18 @@ const isBid = computed(() => props.item.targetType === 'BID')
 const target = computed(() => (isBid.value ? props.item.bid : props.item.preSpec))
 const gaveUp = computed(() => props.item.gaveUpAt !== null && props.item.gaveUpAt !== undefined)
 
-// 제목 위 상태 칩: 빨간 테두리 취소됨 · 마감 지남 · 포기, 포기하면 회색 「보드에서 빠짐」.
+// 제목 위 상태 칩: 빨간 테두리 취소됨 · 포기 · 마감 지남, 포기하면 회색 「보드에서 빠짐」.
 // 보드 단계는 왼쪽 칸 단계 칩으로 옮겼다 (FR-MYPAGE-01.14)
 const chips = computed(() => {
   const list = []
-  if (props.item.canceled) list.push({ text: '취소됨', color: 'error' })
-  if (props.item.closed) list.push({ text: '마감 지남', color: 'error' })
-  if (gaveUp.value) list.push({ text: '포기', color: 'error' })
-  if (gaveUp.value) list.push({ text: '보드에서 빠짐', color: 'grey' })
+  if (props.item.canceled) list.push({ text: '취소됨', color: 'error', tone: 'danger' })
+  // FR-MYPAGE-01.22 수용 기준 4: 시안대로 「포기」가 「마감 지남」 앞
+  if (gaveUp.value) list.push({ text: '포기', color: 'error', tone: 'danger' })
+  if (props.item.closed) list.push({ text: '마감 지남', color: 'error', tone: 'mute' })
+  if (gaveUp.value) list.push({ text: '보드에서 빠짐', color: 'grey', tone: 'mute' })
   // FR-DATA-10 사전규격에서 본공고로 넘어온 찜 (서버가 값을 줄 때만)
-  if (props.item.fromPreSpec === true) list.push({ text: '사전규격에서 넘어옴', color: 'grey' })
+  if (props.item.fromPreSpec === true)
+    list.push({ text: '사전규격에서 넘어옴', color: 'grey', tone: 'mute' })
   return list
 })
 
@@ -90,11 +95,21 @@ const progress = computed(() => {
   return total > 0 ? Math.round((Math.min(done, total) / total) * 100) : 0
 })
 
+// FR-MYPAGE-01.22 메모 편집 중이면 편집 칸이 아래 줄 전체 폭으로 펼쳐진다
+const memoEditing = ref(false)
+
+const detailPath = computed(() =>
+  isBid.value ? `/bids/${target.value.bidNoticeNo}` : `/pre-specs/${target.value.preSpecNo}`,
+)
+const titleText = computed(() =>
+  isBid.value ? target.value.title : `${target.value.title} (사전규격)`,
+)
+
 const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : target.value.preSpecNo))
 </script>
 
 <template>
-  <article class="watch-row" :class="{ 'watch-row--readonly': readonly }">
+  <article v-if="readonly" class="watch-row watch-row--readonly">
     <!-- 왼쪽 고정 폭 칸: D-day(사전규격은 「의견 D-n」) + 보드 단계 칩 (FR-MYPAGE-01.14) -->
     <div class="watch-row__left">
       <DdayChip
@@ -189,6 +204,89 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
       <span v-if="unwatchError" class="text-caption text-error" role="alert">
         {{ unwatchError }}
       </span>
+    </div>
+  </article>
+
+  <article
+    v-else
+    class="watch-card"
+    :class="{ 'watch-card--gave-up': gaveUp }"
+    data-testid="watch-card"
+  >
+    <div class="watch-card__top">
+      <div class="watch-card__chips">
+        <DdayChip
+          v-if="!item.canceled"
+          :close-at="item.closeAt"
+          :now="now"
+          :prefix="isBid ? '' : '의견 '"
+        />
+        <span v-if="!gaveUp" class="watch-card__stage" data-testid="watch-stage"
+          ><span class="d-sr-only">보드: </span>{{ stageLabel }}</span
+        >
+        <span
+          v-for="chip in chips"
+          :key="chip.text"
+          data-testid="watch-chip"
+          class="watch-card__chip"
+          :class="`watch-card__chip--${chip.tone}`"
+        >
+          {{ chip.text }}
+        </span>
+        <UiChangedBadge v-if="isBid && changed" :bid-no="target.bidNoticeNo" />
+      </div>
+      <UiHeart
+        watched
+        class="watch-card__heart"
+        :disabled="busy"
+        :loading="busy"
+        sr-text="찜 해제"
+        @click="emit('unwatch', item)"
+      />
+    </div>
+
+    <h3 class="watch-card__title text-break">
+      <router-link :to="detailPath" class="watch-card__link">{{ titleText }}</router-link>
+    </h3>
+
+    <p data-testid="watch-info" class="watch-card__info ui-num text-break">{{ infoLine }}</p>
+    <p v-if="unwatchError" class="watch-card__error text-caption text-error" role="alert">
+      {{ unwatchError }}
+    </p>
+
+    <div class="watch-card__bottom">
+      <div v-if="checklist" class="watch-card__progress" data-testid="watch-checklist">
+        <p class="watch-card__progress-text ui-num">
+          체크리스트 {{ checklist.done }}/{{ checklist.total }}
+        </p>
+        <div
+          class="watch-card__bar"
+          role="progressbar"
+          aria-label="체크리스트 진행"
+          :aria-valuenow="checklist.done"
+          aria-valuemin="0"
+          :aria-valuemax="checklist.total"
+        >
+          <span class="watch-card__bar-fill" :style="{ width: `${progress}%` }" />
+        </div>
+      </div>
+
+      <WatchMemoLine
+        compact
+        class="watch-card__memo"
+        :class="{ 'watch-card__memo--editing': memoEditing }"
+        :kind="item.targetType"
+        :number="memoNumber"
+        :memo="item.memo"
+        @editing="memoEditing = $event"
+        @saved="emit('memo-saved', $event)"
+        @unwatched="emit('watch-gone')"
+      />
+
+      <div v-if="$slots.actions" class="watch-card__actions">
+        <slot name="actions" />
+      </div>
+      <span v-else class="watch-card__more" aria-hidden="true">상세 보기 ›</span>
     </div>
   </article>
 </template>
@@ -294,6 +392,211 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
 .watch-card__memo-text {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+/* FR-MYPAGE-01.22 2열 카드 (3차 시안 Z12) */
+.watch-card {
+  position: relative;
+  /* 아래 줄이 카드 폭에 맞춰 줄바꿈하도록 카드를 컨테이너로 둔다 */
+  container-type: inline-size;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 20px 22px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+  background: var(--white);
+  box-shadow: var(--shadow-card);
+  transition:
+    box-shadow 0.15s,
+    border-color 0.15s;
+}
+
+.watch-card:hover,
+.watch-card:has(.watch-card__link:focus-visible) {
+  border-color: var(--teal-100);
+  box-shadow: var(--shadow-card-lift);
+}
+
+.watch-card:hover .watch-card__more,
+.watch-card:has(.watch-card__link:focus-visible) .watch-card__more {
+  color: var(--accent-deep);
+}
+
+/* 포기한 카드: 전체 72% */
+.watch-card--gave-up {
+  opacity: 0.72;
+}
+
+.watch-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.watch-card__chips {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* 단계 칩: --teal-50 바탕 · --accent-deep 글자 */
+.watch-card__stage,
+.watch-card__chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-xs);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.watch-card__stage {
+  background: var(--teal-50);
+  color: var(--accent-deep);
+}
+
+.watch-card__chip--danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.watch-card__chip--mute {
+  background: var(--bg);
+  color: var(--sub);
+}
+
+/* 하트는 위 줄 높이를 늘리지 않게 위아래 여백을 당긴다 */
+.watch-card__heart.ui-heart.v-btn {
+  position: relative;
+  z-index: 1;
+  width: 32px;
+  height: 32px;
+  margin-block: -4px;
+}
+
+.watch-card__title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+/* 제목 링크를 카드 전체로 넓힌다 (stretched link) */
+.watch-card__link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.watch-card__link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+}
+
+.watch-card__link:focus-visible {
+  outline: none;
+}
+
+.watch-card__link:focus-visible::after {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.watch-card__info {
+  margin-top: 6px;
+  color: var(--sub);
+  font-size: var(--fs-meta);
+}
+
+.watch-card__error {
+  margin-top: 4px;
+}
+
+.watch-card__bottom {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.watch-card__progress {
+  flex: 0 0 170px;
+}
+
+.watch-card__progress-text {
+  margin-bottom: 4px;
+  color: var(--sub);
+  font-size: 13px;
+}
+
+.watch-card__bar {
+  overflow: hidden;
+  width: 170px;
+  max-width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+.watch-card__bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+}
+
+.watch-card__memo {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* 메모를 고치는 중이면 편집 칸이 다음 줄 전체 폭을 쓴다 */
+.watch-card__memo--editing {
+  order: 3;
+  flex-basis: 100%;
+}
+
+.watch-card__more {
+  margin-left: auto;
+  color: var(--sub);
+  font-size: var(--fs-small);
+  white-space: nowrap;
+}
+
+.watch-card__actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  margin-left: auto;
+}
+
+/* 카드가 좁으면(360 · 2열 좁은 폭) 막대가 한 줄을 쓰고 메모 · 상세 보기가 아래 줄로 */
+@container (max-width: 430px) {
+  .watch-card__bottom {
+    flex-wrap: wrap;
+  }
+
+  .watch-card__progress {
+    flex-basis: 100%;
+  }
 }
 
 /* 360px: 왼쪽 칸 · 가운데 · 하트는 그대로, 체크리스트 막대는 가운데 칸 아래로 */

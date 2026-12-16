@@ -1,4 +1,5 @@
 // FR-MYPAGE-01.8(12/08): 찜 카드가 줄로 바뀌어 .v-card → .watch-row (선택자만 고침)
+// FR-MYPAGE-01.22(12/17): 2열 카드로 바뀌어 .watch-row → .watch-card (선택자만 고침)
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { h } from 'vue'
@@ -64,7 +65,7 @@ async function mountList() {
   await flushPromises()
 }
 
-const cardOf = (title) => wrapper.findAll('.watch-row').find((card) => card.text().includes(title))
+const cardOf = (title) => wrapper.findAll('.watch-card').find((card) => card.text().includes(title))
 const badgeIn = (title) => cardOf(title).find('a[aria-label="변경됨, 변경 내역 보기"]')
 
 beforeEach(() => {
