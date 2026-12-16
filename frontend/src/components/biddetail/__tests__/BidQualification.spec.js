@@ -675,3 +675,41 @@ describe('FR-BID-06.14 AI 줄 분석 중 · 종합 판정 「확인 중」', () 
     expect(rowTexts()).toHaveLength(4)
   })
 })
+
+// FR-USER-07.26 판정 상자: 개인 회원은 「내 지원 판정」 · 「내 프로필 확인하기」, 기업 회원은 그대로
+describe('FR-USER-07.26 판정 상자 개인 회원 글자', () => {
+  afterEach(() => wrapper?.unmount())
+  const who = () => wrapper.find('[data-testid="qualification-overall-who"]')
+  const profileBtn = () => wrapper.find('.qualification__profile-btn')
+
+  it('[4] 개인 회원: 「내 지원 판정」 · 「내 프로필 확인하기」 (가는 곳 /company)', async () => {
+    await mountSection()
+    useAuthStore().memberType = 'PERSONAL'
+    await flushPromises()
+    expect(who().text()).toBe('내 지원 판정')
+    expect(profileBtn().text()).toBe('내 프로필 확인하기')
+    const link = wrapper
+      .findAllComponents(RouterLinkStub)
+      .find((l) => l.text() === '내 프로필 확인하기')
+    expect(link.props('to')).toBe('/company')
+  })
+
+  it('[4] 기업 회원: 「{회사 이름} 지원 판정」 · 「회사 프로필 확인하기」 그대로다', async () => {
+    await mountSection()
+    useAuthStore().memberType = 'COMPANY'
+    await flushPromises()
+    expect(who().text()).toBe('(주)한빛소프트 지원 판정')
+    expect(who().classes()).not.toContain('qualification__who--pending')
+    expect(profileBtn().text()).toBe('회사 프로필 확인하기')
+  })
+
+  it('[6] 회원 종류를 받기 전: 회사 이름 글자로 자리만 잡고 가림 표시가 붙는다', async () => {
+    await mountSection()
+    useAuthStore().memberType = null
+    await flushPromises()
+    expect(who().text()).toBe('(주)한빛소프트 지원 판정')
+    expect(who().classes()).toContain('qualification__who--pending')
+    expect(profileBtn().text()).toBe('회사 프로필 확인하기')
+    expect(profileBtn().classes()).toContain('qualification__who--pending')
+  })
+})

@@ -15,8 +15,9 @@ import CompanyProfileForm from '@/components/company/CompanyProfileForm.vue'
 import CompanyProfileSummary from '@/components/company/CompanyProfileSummary.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import UiButton from '@/components/ui/UiButton.vue'
+import UiChip from '@/components/ui/UiChip.vue'
 import { useAuthStore } from '@/stores/auth'
-import { companyMenuNames } from '@/utils/memberMenu'
+import { companyMenuNames, showCompanyMembers } from '@/utils/memberMenu'
 
 const SKELETON_ROW_COUNT = 4
 
@@ -28,6 +29,8 @@ const menuNames = computed(() => companyMenuNames(auth))
 // 보기 · 입력 (FR-USER-03.15)
 const fromSignup = computed(() => route?.query?.from === 'signup')
 const isOwner = computed(() => auth.member?.role === 'OWNER')
+// FR-USER-07.26 기업 회원으로 확정된 구성원(대표 아님). 개인 회원 · 회원 종류를 받기 전에는 false
+const isCompanyMember = computed(() => showCompanyMembers(auth) && !isOwner.value)
 const editing = ref(false)
 const savedNotice = ref(false)
 const showForm = computed(() => fromSignup.value || editing.value)
@@ -124,7 +127,8 @@ loadRegions()
           <v-btn v-if="editing && !fromSignup" variant="text" @click="cancelEdit">취소</v-btn>
         </div>
       </div>
-      <p class="company-profile__desc">맞춤 공고를 고를 때 쓰입니다. 대표만 수정할 수 있습니다</p>
+      <!-- FR-USER-07.26 설명은 명사형 한 줄. 「대표만 수정 가능」은 구성원에게만 배지로 보인다 -->
+      <p class="company-profile__desc">맞춤 공고 선택 시 사용</p>
     </div>
     <v-row>
       <v-col cols="12">
@@ -147,6 +151,16 @@ loadRegions()
               <UiButton variant="primary" class="company-profile__edit" @click="startEdit">
                 프로필 수정하기
               </UiButton>
+            </div>
+            <!-- FR-USER-07.26 기업 구성원(대표 아님)에게만, 「프로필 수정하기」 자리에 회색 배지 -->
+            <div v-else-if="isCompanyMember" class="d-flex justify-end mt-6">
+              <UiChip
+                tone="soft"
+                class="company-profile__owner-only"
+                data-testid="owner-only-badge"
+              >
+                대표만 수정 가능
+              </UiChip>
             </div>
           </template>
         </template>
