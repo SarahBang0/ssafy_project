@@ -412,7 +412,7 @@ const attachments = computed(() =>
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--line);
 }
 
 .pre-spec-files__item {

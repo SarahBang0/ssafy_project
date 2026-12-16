@@ -332,7 +332,7 @@ async function goPage(next) {
 }
 
 .post-list-view__list {
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--line);
 }
 
 .post-list-view__rows {

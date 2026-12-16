@@ -561,7 +561,7 @@ function pickTitle(row) {
 .qualification__table {
   width: 100%;
   border-collapse: collapse;
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--line);
   font-size: calc(var(--fs-small) + 2px);
   line-height: 1.65;
   letter-spacing: 0;
