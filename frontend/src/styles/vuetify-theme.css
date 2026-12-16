@@ -69,6 +69,21 @@
   display: none;
 }
 
+/* 주 버튼 청록 (FR-BID-01.43 Z0-1): 색을 준 채운(flat) 버튼 — 확인 창 실행 · 저장 · 검색 · 로그인 등 누르면 일을 하는 버튼 — 은
+   바탕 --accent-deep · 마우스 올림 --accent-deeper · 글자 흰색. 이 화면들은 color="primary" 또는 "grey-darken-4"(Vuetify가 bg-… 클래스를 붙인다)를 쓴다.
+   테마 primary(#111)는 입력 칸 초점 · 체크 · 탭도 쓰므로 바꾸지 않고 채운 버튼에만 건다. 비활성은 Vuetify 기본 흐림(opacity) 그대로.
+   쪽 번호 「지금 쪽」 표시(.list-pagination__btn)는 고른 표시라 검정 그대로 */
+:is(.v-application, .v-overlay-container)
+  .v-btn.v-btn--variant-flat:is(.bg-primary, .bg-grey-darken-4):not(.list-pagination__btn) {
+  background-color: var(--accent-deep) !important;
+  color: var(--white) !important;
+}
+
+:is(.v-application, .v-overlay-container)
+  .v-btn.v-btn--variant-flat:is(.bg-primary, .bg-grey-darken-4):not(.list-pagination__btn):hover {
+  background-color: var(--accent-deeper) !important;
+}
+
 /* 숫자: 금액 · 날짜 · D-day · 건수가 들어가는 칩 · 쪽 번호 · 표는 숫자 폭을 맞춘다 (D-96) */
 .v-chip,
 .list-pagination,
