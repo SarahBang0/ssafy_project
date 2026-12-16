@@ -330,7 +330,11 @@ defineExpose({
   border-radius: var(--radius-sm);
   font-size: var(--fs-small);
   color: var(--white);
-  background: var(--ink);
+  background: var(--accent-deep);
+}
+
+.filter-panel__apply:hover {
+  background: var(--accent-deeper);
 }
 
 /* 「초기화」: 글자 링크 (보조 회색 글자, 마우스 · 키보드 초점이면 밑줄) */

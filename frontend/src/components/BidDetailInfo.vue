@@ -174,7 +174,7 @@ const filesTitle = computed(() =>
   width: 100%;
   border-collapse: collapse;
   background: transparent;
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--line);
 }
 
 .bid-detail-info__table {

@@ -197,6 +197,6 @@ watch(items, () => {
   --bid-row-min: 88px;
   --bid-row-pad-y: 5px;
 
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--line);
 }
 </style>

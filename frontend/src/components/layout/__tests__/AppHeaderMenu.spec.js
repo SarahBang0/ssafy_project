@@ -146,7 +146,7 @@ describe('FR-MYPAGE-01.5 AppHeader 구조 (FR-MYPAGE-01.6 확정 구조)', () =>
     expect(account.exists()).toBe(true)
     expect(account.attributes('title')).toBe('내 계정')
     expect(account.text()).toBe('')
-    expect(account.find('.mdi-account-outline').exists()).toBe(true)
+    expect(account.find('.mdi-account-circle').exists()).toBe(true)
     expect(account.find('.mdi-chevron-down').exists()).toBe(true)
   })
 
