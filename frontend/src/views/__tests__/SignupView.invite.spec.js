@@ -259,3 +259,37 @@ describe('SignupView 기업 대표 갈래 조합 오류 (FR-USER-07.12)', () => 
     expect(wrapper.find('[role="alert"]').text()).toBe('입력한 내용을 다시 확인해 주십시오')
   })
 })
+
+// FR-USER-07.27: 초대 코드 갈래에는 회사명 칸이 없어, 서버 회사명 400은 공통 오류 자리에 보인다
+describe('SignupView 초대 코드 갈래 회사명 400 (FR-USER-07.27)', () => {
+  it('[1] 서버 「회사명은 1~100자로…」 400이면 공통 오류 자리에 「입력한 내용을 다시 확인해 주십시오」', async () => {
+    signupMock().mockRejectedValue(
+      serverError(400, 'INVALID_INPUT', '회사명은 1~100자로 입력해 주세요'),
+    )
+    await readyInvite()
+    await submit()
+    await flush()
+
+    expect(companyInput().exists()).toBe(false)
+    expect(wrapper.find('[role="alert"]').text()).toBe('입력한 내용을 다시 확인해 주십시오')
+    expect(wrapper.find('#signup-invite-code-error').exists()).toBe(false)
+    expect(replaceSpy).not.toHaveBeenCalled()
+  })
+
+  it('[3] 기업 대표 갈래에서는 지금처럼 회사명 칸 문구다', async () => {
+    signupMock().mockRejectedValue(
+      serverError(400, 'INVALID_INPUT', '회사명은 1~100자로 입력해 주세요'),
+    )
+    mountView()
+    await fillCommon()
+    await companyInput().setValue('가나다건설')
+    await markEmailAvailable()
+    await submit()
+    await flush()
+
+    expect(wrapper.find('#signup-company-name-error').text()).toBe(
+      '회사명은 1~100자로 입력해 주세요',
+    )
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+  })
+})
