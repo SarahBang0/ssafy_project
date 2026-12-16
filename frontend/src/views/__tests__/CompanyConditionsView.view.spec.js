@@ -161,3 +161,37 @@ describe('CompanyConditionsView 수정하기 자리 (FR-USER-03.17)', () => {
     expect(wrapper.find('h1').element.parentElement.textContent).not.toContain('수정하기')
   })
 })
+
+// FR-USER-07.26 맞춤 조건 안내: 개인 회원은 「내 맞춤 공고」, 받기 전에는 기업 글자로 자리만 잡고 가린다
+describe('CompanyConditionsView 안내 글자 (FR-USER-07.26)', () => {
+  beforeEach(() => {
+    vi.mocked(getConditions).mockReset()
+    vi.mocked(getRecommendedBids).mockResolvedValue({ items: [], page: 1, size: 1, totalCount: 0 })
+    vi.mocked(getCategories).mockResolvedValue({ groups: [] })
+  })
+  afterEach(() => wrapper?.unmount())
+
+  const desc = () => wrapper.find('.company-conditions__desc')
+  async function mountType(memberType) {
+    await mountAs('OWNER')
+    useAuthStore().memberType = memberType
+    await flushPromises()
+  }
+
+  it('[4] 개인 회원: 「저장하면 내 맞춤 공고가 바로 바뀝니다」', async () => {
+    await mountType('PERSONAL')
+    expect(desc().text()).toBe('저장하면 내 맞춤 공고가 바로 바뀝니다')
+  })
+
+  it('[4] 기업 회원: 「저장하면 우리 회사 모두의 맞춤 공고가 바로 바뀝니다」 그대로다', async () => {
+    await mountType('COMPANY')
+    expect(desc().text()).toBe('저장하면 우리 회사 모두의 맞춤 공고가 바로 바뀝니다')
+    expect(desc().classes()).not.toContain('company-conditions__desc--pending')
+  })
+
+  it('[6] 회원 종류를 받기 전: 기업 글자로 자리만 잡고 가림 표시가 붙는다', async () => {
+    await mountType(null)
+    expect(desc().text()).toBe('저장하면 우리 회사 모두의 맞춤 공고가 바로 바뀝니다')
+    expect(desc().classes()).toContain('company-conditions__desc--pending')
+  })
+})
