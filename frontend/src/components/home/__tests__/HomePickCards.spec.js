@@ -57,7 +57,9 @@ function mountCards(bids = BIDS) {
 const frontTitle = (w) => w.find('article:not([aria-hidden]) .pick__title').text()
 const frontCard = (w) => w.find('article:not([aria-hidden])')
 const mouse = { pointerType: 'mouse' }
-const count = (w) => w.find('[data-testid="home-pick-count"]').text()
+// FR-BID-01.45: 「01 / 03」 쪽 글자 대신 선(slider)의 값 글자, 일시정지 버튼은 원 버튼
+const count = (w) => w.find('[role="slider"]').attributes('aria-valuetext')
+const toggleButton = (w) => w.find('.ui-rail-dots__knob')
 
 // jsdom에는 PointerEvent가 없을 수 있어 MouseEvent에 pointerType을 붙여 쓴다
 function pointerOnWindow(type, pointerType, clientX, clientY) {
@@ -92,17 +94,17 @@ afterEach(() => {
 })
 
 describe('HomePickCards 넘김 (FR-BID-01.21)', () => {
-  it('처음엔 첫 카드가 앞이고 「01 / 03」이며, 5초 뒤 다음 카드가 앞으로 온다 (마지막 다음은 처음)', async () => {
+  it('처음엔 첫 카드가 앞이고 slider 「1 / 3」이며, 5초 뒤 다음 카드가 앞으로 온다 (마지막 다음은 처음)', async () => {
     const w = mountCards()
     expect(frontTitle(w)).toBe('맞춤 공고 1')
-    expect(count(w)).toBe('01 / 03')
+    expect(count(w)).toBe('1 / 3')
 
     await vi.advanceTimersByTimeAsync(4900)
     expect(frontTitle(w)).toBe('맞춤 공고 1')
 
     await vi.advanceTimersByTimeAsync(ONE_STEP - 4900)
     expect(frontTitle(w)).toBe('맞춤 공고 2')
-    expect(count(w)).toBe('02 / 03')
+    expect(count(w)).toBe('2 / 3')
 
     await vi.advanceTimersByTimeAsync(ONE_STEP * 2)
     expect(frontTitle(w)).toBe('맞춤 공고 1')
@@ -127,9 +129,7 @@ describe('HomePickCards 넘김 (FR-BID-01.21)', () => {
     await vi.advanceTimersByTimeAsync(ONE_STEP * 3)
 
     expect(frontTitle(w)).toBe('맞춤 공고 1')
-    expect(w.find('[data-testid="home-pick-toggle"]').attributes('aria-label')).toBe(
-      '자동 넘김 재생',
-    )
+    expect(toggleButton(w).attributes('aria-label')).toBe('자동 넘김 재생')
   })
 
   it('앞 카드 제목은 공고 상세 링크다 (뒤 카드에는 링크가 없다)', () => {
@@ -139,9 +139,9 @@ describe('HomePickCards 넘김 (FR-BID-01.21)', () => {
     expect(w.find('article a').attributes('href')).toBe('/bids/R26BK00000001')
   })
 
-  it('일시정지 버튼을 누르면 aria-label이 바뀌고 자동 넘김이 멈춘다', async () => {
+  it('원 버튼을 누르면 aria-label이 바뀌고 자동 넘김이 멈춘다', async () => {
     const w = mountCards()
-    const toggle = w.find('[data-testid="home-pick-toggle"]')
+    const toggle = toggleButton(w)
     expect(toggle.attributes('aria-label')).toBe('자동 넘김 멈춤')
 
     await toggle.trigger('click')
@@ -153,13 +153,13 @@ describe('HomePickCards 넘김 (FR-BID-01.21)', () => {
     expect(toggle.attributes('aria-label')).toBe('자동 넘김 멈춤')
   })
 
-  it('막대에서 방향키로 카드를 직접 넘긴다', async () => {
+  it('선(slider)에서 방향키로 카드를 직접 넘긴다', async () => {
     const w = mountCards()
 
     await w.find('[role="slider"]').trigger('keydown', { key: 'ArrowRight' })
 
     expect(frontTitle(w)).toBe('맞춤 공고 2')
-    expect(count(w)).toBe('02 / 03')
+    expect(count(w)).toBe('2 / 3')
   })
 
   it('말풍선에는 → 가 없고, 누르면 지금 앞 카드 공고로 챗봇이 열린다', async () => {

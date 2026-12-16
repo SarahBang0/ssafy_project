@@ -63,7 +63,9 @@ async function pointAt(x, y) {
   await root.trigger('pointerenter')
   await root.trigger('pointermove', { clientX: x, clientY: y, pointerType: 'mouse' })
 }
-const pauseButton = () => wrapper.find('.ui-card-rail__pause')
+// FR-BID-01.45: 일시정지 버튼은 원 버튼(.ui-rail-dots__knob), 쪽수 글자는 선 slider의 값 글자다
+const pauseButton = () => wrapper.find('.ui-rail-dots__knob')
+const dotsText = () => wrapper.find('[role="slider"]').attributes('aria-valuetext')
 
 afterEach(() => {
   wrapper?.unmount()
@@ -126,7 +128,7 @@ describe('UiCardRail (FR-BID-01.20 A6)', () => {
     expect(hidden.track.scrollTo).not.toHaveBeenCalled()
   })
 
-  it('일시정지 버튼은 이름이 「자동 넘김 멈춤」 ↔ 「자동 넘김 재생」으로 바뀌고, 멈춘 동안은 넘어가지 않는다', async () => {
+  it('원 버튼은 이름이 「자동 넘김 멈춤」 ↔ 「자동 넘김 재생」으로 바뀌고, 멈춘 동안은 넘어가지 않는다', async () => {
     vi.useFakeTimers()
     const { track } = mountRail()
     expect(pauseButton().attributes('aria-label')).toBe('자동 넘김 멈춤')
@@ -142,19 +144,39 @@ describe('UiCardRail (FR-BID-01.20 A6)', () => {
     expect(lefts(track)).toEqual([STEP])
   })
 
-  it('카드 줄이 초점을 받고, ←/→로 한 장씩 움직이며 「01 / 02」 · 막대가 있다', async () => {
+  it('카드 줄이 초점을 받고, ←/→로 한 장씩 움직이며 선(slider)의 값 글자는 「1 / 4」(맨 왼쪽 카드가 갈 수 있는 4칸)이다', async () => {
     const { track, trackWrapper } = mountRail()
     expect(trackWrapper.attributes('tabindex')).toBe('0')
     expect(trackWrapper.attributes('aria-label')).toBe('테스트 카드 줄')
-    expect(wrapper.find('[data-testid="rail-page"]').text()).toBe('01 / 02')
-    expect(wrapper.find('[data-testid="rail-bar"]').exists()).toBe(true)
+    expect(dotsText()).toBe('1 / 4')
+    expect(wrapper.find('.ui-card-rail__bar, .ui-card-rail__pause').exists()).toBe(false)
 
     await trackWrapper.trigger('keydown', { key: 'ArrowRight' })
     await trackWrapper.trigger('keydown', { key: 'ArrowRight' })
     expect(lefts(track)).toEqual([STEP, STEP * 2])
+    track.scrollLeft = STEP * 2
+    await trackWrapper.trigger('scroll')
+    expect(dotsText()).toBe('3 / 4')
 
     await trackWrapper.trigger('keydown', { key: 'ArrowLeft' })
     expect(lefts(track).at(-1)).toBe(STEP)
+  })
+
+  // FR-BID-01.45: 선(slider)의 한 자리를 누르면 그 카드가 맨 왼쪽에 오고, 그 뒤 5초를 다시 센다
+  it('선에서 칸을 고르면 그 카드 자리로 줄이 옮겨 가고 자동 넘김은 5초를 다시 센다', async () => {
+    vi.useFakeTimers()
+    const { track } = mountRail()
+    await vi.advanceTimersByTimeAsync(AUTO_MS - 1000)
+
+    // 4칸 · 선 폭 150 → 세 번째 칸(index 2) 중심 x = 95.67. 선의 왼쪽을 100으로 가짜로 준다
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ left: 100 })
+    await wrapper.find('[role="slider"]').trigger('click', { clientX: 196 })
+    expect(lefts(track)).toEqual([STEP * 2])
+
+    await vi.advanceTimersByTimeAsync(AUTO_MS - 1)
+    expect(lefts(track)).toEqual([STEP * 2])
+    await vi.advanceTimersByTimeAsync(1)
+    expect(lefts(track)).toEqual([STEP * 2, STEP * 3])
   })
 })
 
@@ -230,7 +252,8 @@ describe('UiCardRail loop (FR-BID-01.27)', () => {
     }
     expect(Array.from(track.children).map((c) => c.textContent)[2]).toBe('카드 1')
     expect(track.scrollLeft).toBe(ORIGIN)
-    expect(wrapper.find('[data-testid="rail-page"]').text()).toBe('01 / 02')
+    // loop는 진짜 카드 번호 6칸
+    expect(dotsText()).toBe('1 / 6')
   })
 
   it('마지막 카드 다음은 앞으로 한 장 넘어가(덧붙인 처음 카드) 멈춘 뒤 같은 모양의 처음 자리로 순간 옮긴다', async () => {
@@ -250,7 +273,7 @@ describe('UiCardRail loop (FR-BID-01.27)', () => {
     await vi.advanceTimersByTimeAsync(SETTLE_MS)
     expect(calls(track).at(-1)).toEqual({ left: ORIGIN, behavior: 'instant' })
     expect(track.scrollLeft).toBe(ORIGIN)
-    expect(wrapper.find('[data-testid="rail-page"]').text()).toBe('01 / 02')
+    expect(dotsText()).toBe('1 / 6')
   })
 
   it('덧붙인 처음 카드 자리에서 바로 다음 넘김이 오면, 처음 자리로 옮긴 뒤 두 번째 카드로 간다 (덧붙인 카드 끝으로 가지 않는다)', async () => {
@@ -279,7 +302,18 @@ describe('UiCardRail loop (FR-BID-01.27)', () => {
     await wrapper.find('.ui-card-rail__track').trigger('scroll')
     await vi.advanceTimersByTimeAsync(SETTLE_MS)
     expect(track.scrollLeft).toBe(ORIGIN + 5 * STEP)
-    expect(wrapper.find('[data-testid="rail-page"]').text()).toBe('02 / 02')
+    expect(dotsText()).toBe('6 / 6')
+  })
+
+  // FR-BID-01.45: loop에서 선의 칸은 진짜 카드 번호, 고르면 덧붙인 카드 뒤 그 진짜 카드가 맨 왼쪽에 온다
+  it('선에서 네 번째 카드를 고르면 진짜 카드 자리(덧붙인 앞 카드 2장 뒤)로 옮긴다', async () => {
+    stubLayout()
+    const track = await mountLoop()
+    track.scrollTo.mockClear()
+
+    wrapper.findComponent({ name: 'UiRailDots' }).vm.$emit('select', 3)
+
+    expect(calls(track)).toEqual([{ left: ORIGIN + 3 * STEP, behavior: 'instant' }])
   })
 
   it.each([
@@ -468,13 +502,12 @@ describe('UiCardRail 멈춤 · 넘김 움직임 (FR-BID-01.29)', () => {
   })
 })
 
-// FR-BID-01.33 (배포 검수 3 · 10): 좌우 화살표 · 마우스 끌기(6px 넘으면 끌기, 그 클릭은 무시) · 쪽수 글자는 읽기 프로그램에만
+// FR-BID-01.33 (배포 검수 3 · 10): 좌우 화살표 · 마우스 끌기(6px 넘으면 끌기, 그 클릭은 무시)
 describe('UiCardRail 화살표 · 끌기 (FR-BID-01.33)', () => {
   const mouseAt = (x) => new MouseEvent('pointermove', { clientX: x })
 
-  it('쪽수 글자는 화면에서 감추고, 「다음 카드」는 한 장 · 끝 다음은 처음, 「이전 카드」는 처음에서 맨 끝으로 간다', async () => {
+  it('「다음 카드」는 한 장 · 끝 다음은 처음, 「이전 카드」는 처음에서 맨 끝으로 간다', async () => {
     const { track } = mountRail()
-    expect(wrapper.find('[data-testid="rail-page"]').classes()).toContain('d-sr-only')
     const next = wrapper.find('[data-testid="rail-next"]')
     const prev = wrapper.find('[data-testid="rail-prev"]')
     expect(next.attributes('aria-label')).toBe('다음 카드')
