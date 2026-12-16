@@ -113,7 +113,7 @@ watch(
 </script>
 
 <template>
-  <form class="post-form" novalidate @submit.prevent="onSubmit">
+  <form class="post-form post-form--paper" novalidate @submit.prevent="onSubmit">
     <p v-if="formError" role="alert" class="text-body-2 text-error mb-3">{{ formError }}</p>
 
     <div class="post-form__table">
@@ -286,6 +286,43 @@ watch(
 
 .post-form__category {
   max-width: 240px;
+}
+
+/* FR-BOARD-01.15 1번 (3차 검수 Z7-1): 글쓰기 · 글 수정 폼의 입력 칸(분류 · 제목 · 내용 · 관련 공고 찾기)만 흰 바탕 + 1px --border + 모서리 6.
+   사이트 공통 G2(회색 바탕 · 테두리 없음, vuetify-theme.css · tokens.css)는 그대로 두고 이 폼 안에서만 덮는다. 마우스를 올려도 테두리 색은 그대로,
+   초점이면 청록(--accent-deep) 1px(Vuetify는 초점이면 2px). 오류 칸은 공통 규칙의 빨강 그대로(아래 규칙은 오류 칸을 빼 둔다).
+   특이도: 공통의 올림 규칙(클래스 6개)보다 높게 :hover를 따로 적고, 초점 색은 공통의 !important에 !important로 맞선다. */
+.post-form--paper :deep(.v-field.v-field--variant-outlined) {
+  background: var(--white);
+}
+
+.post-form--paper :deep(.v-field--variant-outlined:not(.v-field--error) .v-field__outline) {
+  --v-field-border-opacity: 1;
+  --v-field-border-width: 1px;
+  color: var(--border);
+}
+
+.post-form--paper
+  :deep(
+    .v-field--variant-outlined:not(.v-field--focused):not(.v-field--error):hover .v-field__outline
+  ) {
+  --v-field-border-opacity: 1;
+  color: var(--border);
+}
+
+.post-form--paper
+  :deep(.v-field--variant-outlined.v-field--focused:not(.v-field--error) .v-field__outline) {
+  --v-field-border-width: 1px;
+  color: var(--accent-deep) !important;
+}
+
+.post-form--paper :deep(.post-bid-picker__search) {
+  border-color: var(--border);
+  background: var(--white);
+}
+
+.post-form--paper :deep(.post-bid-picker__search:focus-within) {
+  border-color: var(--accent-deep);
 }
 
 /* 360px(xs)에서는 이름 칸이 입력 위로 쌓인다 */
