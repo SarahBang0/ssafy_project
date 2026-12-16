@@ -71,7 +71,7 @@ describe('AppHeader 개인 회원 메뉴 이름 (FR-USER-07.11)', () => {
     await wrapper.find('header button[aria-label="내 조건 하위 메뉴"]').trigger('click')
     await flushPromises()
     const col = document.body.querySelector('[data-testid="header-panel-col-2"]')
-    expect(col.querySelector('.app-header__panel-title').textContent.trim()).toBe('내 조건')
+    expect(col.querySelector('ul').getAttribute('aria-label')).toBe('내 조건')
     expect(col.querySelector('a').textContent.trim()).toBe('내 프로필')
 
     await wrapper.find('header button[aria-label="내 계정"]').trigger('click')

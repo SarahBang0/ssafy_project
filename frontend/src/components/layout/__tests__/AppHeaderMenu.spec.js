@@ -362,7 +362,7 @@ describe('FR-MYPAGE-01.16 헤더 하위 메뉴 패널', () => {
   const openColumns = () =>
     header()
       .findAll('.app-header__panel-col--open')
-      .map((col) => col.find('.app-header__panel-title').text())
+      .map((col) => col.find('.app-header__panel-list').attributes('aria-label'))
 
   it('메뉴에 마우스를 올리면 패널이 열려 네 묶음 이름과 화면 링크를 보이고, 올린 묶음의 열만 강조한다', async () => {
     await mountApp({ path: '/' })
@@ -373,7 +373,7 @@ describe('FR-MYPAGE-01.16 헤더 하위 메뉴 패널', () => {
     await vi.waitFor(() => expect(panel().exists()).toBe(true))
     expect(panel().attributes('id')).toBe('app-header-menu-panel')
     const columns = [0, 1, 2, 3].map((i) => ({
-      title: column(i).find('.app-header__panel-title').text(),
+      title: column(i).find('.app-header__panel-list').attributes('aria-label'),
       links: column(i)
         .findAll('a')
         .map((a) => [a.text(), a.attributes('href')]),
@@ -416,6 +416,26 @@ describe('FR-MYPAGE-01.16 헤더 하위 메뉴 패널', () => {
 
     await menuItem(2).trigger('mouseenter')
     expect(openColumns()).toEqual(['우리 회사'])
+  })
+
+  // FR-BID-01.44 1~3: 칸 제목 줄 없음 · 고른 칸 · 첫 항목 표시
+  it('FR-BID-01.44 패널에 칸 제목 줄이 없고(목록 이름만 읽기용으로 남음), 고른 칸의 첫 항목만 첫 항목 표시를 받는다', async () => {
+    await mountApp({ path: '/' })
+    await menuItem(2).trigger('mouseenter')
+    await vi.waitFor(() => expect(panel().exists()).toBe(true))
+
+    expect(panel().find('.app-header__panel-title').exists()).toBe(false)
+    expect(column(2).text()).toBe('회사 프로필맞춤 조건관심 기업')
+    expect(column(2).find('ul').attributes('aria-label')).toBe('우리 회사')
+    expect(openColumns()).toEqual(['우리 회사'])
+    const firstLinks = panel().findAll('.app-header__panel-link--first')
+    expect(firstLinks.map((a) => a.text())).toEqual([
+      '전체 공고',
+      '입찰 현황',
+      '회사 프로필',
+      '게시판',
+    ])
+    expect(column(2).find('.app-header__panel-link--first').text()).toBe('회사 프로필')
   })
 
   it('메뉴 · 패널 밖으로 마우스가 나가면 닫힌다', async () => {
