@@ -11,6 +11,7 @@ defineProps({
         'keyword',
         'line',
         'ink',
+        'deep',
         'accent',
         'ok',
         'warn',
@@ -61,6 +62,11 @@ defineProps({
 
 .ui-chip--ink {
   background: var(--ink);
+  color: var(--white);
+}
+
+.ui-chip--deep {
+  background: var(--accent-deep);
   color: var(--white);
 }
 
