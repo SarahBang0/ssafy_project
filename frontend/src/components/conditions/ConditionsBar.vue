@@ -274,6 +274,15 @@ function onSaved(payload) {
   background: var(--white);
   box-shadow: var(--shadow-card);
 }
+/* FR-MYPAGE-01.21 Z4-5: 입찰 현황 카드의 「조건 바꾸기」만 흰 바탕 · 1px --border 테두리 · 모서리 4, 마우스 올림 --bg (다른 화면은 회색 line 그대로) */
+.conditions-bar--boxed .conditions-bar__action .ui-btn--line {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--white) !important;
+}
+.conditions-bar--boxed .conditions-bar__action .ui-btn--line:hover {
+  background: var(--bg) !important;
+}
 @media (min-width: 960px) {
   .conditions-bar__title {
     flex: 0 0 auto;
