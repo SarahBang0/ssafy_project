@@ -16,6 +16,7 @@ import UiAiButton from '@/components/ui/UiAiButton.vue'
 import UiChip from '@/components/ui/UiChip.vue'
 import UiDday from '@/components/ui/UiDday.vue'
 import UiEmpty from '@/components/ui/UiEmpty.vue'
+import UiPaperBackdrop from '@/components/ui/UiPaperBackdrop.vue'
 import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
 import WatchMemoLine from '@/components/watch/WatchMemoLine.vue'
 import { useChatPageTarget } from '@/composables/useChatPageTarget'
@@ -152,116 +153,123 @@ const attachments = computed(() =>
 </script>
 
 <template>
-  <PageBody>
-    <UiBack class="pre-spec-back" fallback="/recommended/pre-specs" label="맞춤 공고 · 사전규격" />
-
-    <div v-if="phase === 'loading'">
-      <div role="status"><span class="d-sr-only">사전규격을 불러오는 중입니다</span></div>
-      <v-skeleton-loader
-        aria-hidden="true"
-        boilerplate
-        type="heading, paragraph, paragraph"
-        color="transparent"
+  <!-- FR-PRESPEC-01.9 2번 (FR-BID-03.22 9번 공통 부품): 사이트 배경 무늬가 내용 뒤로 비치지 않게 종이 배경을 깐다 -->
+  <UiPaperBackdrop>
+    <PageBody>
+      <UiBack
+        class="pre-spec-back"
+        fallback="/recommended/pre-specs"
+        label="맞춤 공고 · 사전규격"
       />
-    </div>
 
-    <UiEmpty v-else-if="phase === 'not-found'" message="사전규격을 찾을 수 없습니다" />
-
-    <RetryNotice
-      v-else-if="phase === 'error'"
-      message="사전규격을 불러오지 못했습니다"
-      :retrying="retrying"
-      @retry="retry"
-    />
-
-    <template v-else>
-      <router-link
-        v-if="preSpec.bidNoticeNos?.length"
-        :to="`/bids/${preSpec.bidNoticeNos[0]}`"
-        class="pre-spec-news pre-spec-news--linked"
-      >
-        <span>본공고가 올라왔습니다 · 본공고 보러 가기 →</span>
-      </router-link>
-      <p v-else class="pre-spec-news">본공고가 올라오면 알려 드립니다</p>
-
-      <div class="d-flex flex-wrap ga-2 mb-2">
-        <UiDday :close-at="preSpec.opinionCloseAt" :now="now" />
-        <UiChip tone="mute">사전규격</UiChip>
+      <div v-if="phase === 'loading'">
+        <div role="status"><span class="d-sr-only">사전규격을 불러오는 중입니다</span></div>
+        <v-skeleton-loader
+          aria-hidden="true"
+          boilerplate
+          type="heading, paragraph, paragraph"
+          color="transparent"
+        />
       </div>
-      <div class="pre-spec-head">
-        <h1 class="pre-spec-head__title">{{ preSpec.title }}</h1>
-        <div class="pre-spec-head__actions">
-          <UiHeart
-            class="pre-spec-head__heart"
-            :watched="watched"
-            :busy="watchToggle.isPending(preSpec.preSpecNo)"
-            :aria-label="watched ? '찜 해제' : '찜하기'"
-            @click="toggleWatch"
-          />
-          <UiAiButton class="pre-spec-head__ai" @click="chat.showWith(chatTarget)" />
+
+      <UiEmpty v-else-if="phase === 'not-found'" message="사전규격을 찾을 수 없습니다" />
+
+      <RetryNotice
+        v-else-if="phase === 'error'"
+        message="사전규격을 불러오지 못했습니다"
+        :retrying="retrying"
+        @retry="retry"
+      />
+
+      <template v-else>
+        <router-link
+          v-if="preSpec.bidNoticeNos?.length"
+          :to="`/bids/${preSpec.bidNoticeNos[0]}`"
+          class="pre-spec-news pre-spec-news--linked"
+        >
+          <span>본공고가 올라왔습니다 · 본공고 보러 가기 →</span>
+        </router-link>
+        <p v-else class="pre-spec-news">본공고가 올라오면 알려 드립니다</p>
+
+        <div class="d-flex flex-wrap ga-2 mb-2">
+          <UiDday :close-at="preSpec.opinionCloseAt" :now="now" />
+          <UiChip tone="mute">사전규격</UiChip>
         </div>
-      </div>
-      <p v-if="agencyName" class="pre-spec-agency">{{ agencyName }}</p>
-      <p v-if="watchError" role="alert" class="pre-spec-head__error text-caption ui-danger">
-        {{ watchError }}
-      </p>
-      <WatchMemoLine
-        v-if="watched"
-        kind="PRE_SPEC"
-        :number="preSpec.preSpecNo"
-        :memo="memo"
-        class="mt-2"
-        @saved="memo = $event"
-        @unwatched="load(preSpec.preSpecNo)"
-      />
-
-      <div class="pre-spec-summary ui-card mt-6">
-        <div class="pre-spec-summary__top">
-          <div>
-            <div class="pre-spec-summary__label">배정예산</div>
-            <div class="pre-spec-summary__budget ui-num">{{ budget }}</div>
+        <div class="pre-spec-head">
+          <h1 class="pre-spec-head__title">{{ preSpec.title }}</h1>
+          <div class="pre-spec-head__actions">
+            <UiHeart
+              class="pre-spec-head__heart"
+              :watched="watched"
+              :busy="watchToggle.isPending(preSpec.preSpecNo)"
+              :aria-label="watched ? '찜 해제' : '찜하기'"
+              @click="toggleWatch"
+            />
+            <UiAiButton class="pre-spec-head__ai" @click="chat.showWith(chatTarget)" />
           </div>
-          <div class="pre-spec-summary__collected ui-num">{{ collectedText }}</div>
         </div>
-        <dl class="pre-spec-summary__dates">
-          <div v-for="item in dates" :key="item.label" class="pre-spec-summary__date">
-            <dt class="pre-spec-summary__label">{{ item.label }}</dt>
-            <dd class="pre-spec-summary__value ui-num">{{ item.value }}</dd>
+        <p v-if="agencyName" class="pre-spec-agency">{{ agencyName }}</p>
+        <p v-if="watchError" role="alert" class="pre-spec-head__error text-caption ui-danger">
+          {{ watchError }}
+        </p>
+        <WatchMemoLine
+          v-if="watched"
+          kind="PRE_SPEC"
+          :number="preSpec.preSpecNo"
+          :memo="memo"
+          class="mt-2"
+          @saved="memo = $event"
+          @unwatched="load(preSpec.preSpecNo)"
+        />
+
+        <div class="pre-spec-summary ui-card mt-6">
+          <div class="pre-spec-summary__top">
+            <div>
+              <div class="pre-spec-summary__label">배정예산</div>
+              <div class="pre-spec-summary__budget ui-num">{{ budget }}</div>
+            </div>
+            <div class="pre-spec-summary__collected ui-num">{{ collectedText }}</div>
           </div>
-        </dl>
-      </div>
+          <dl class="pre-spec-summary__dates">
+            <div v-for="item in dates" :key="item.label" class="pre-spec-summary__date">
+              <dt class="pre-spec-summary__label">{{ item.label }}</dt>
+              <dd class="pre-spec-summary__value ui-num">{{ item.value }}</dd>
+            </div>
+          </dl>
+        </div>
 
-      <section class="mt-8" aria-label="첨부 문서">
-        <h2 class="pre-spec-files__heading">첨부 문서</h2>
-        <ul class="pre-spec-files">
-          <li v-if="attachments.length === 0" class="pre-spec-files__empty">
-            첨부 문서가 없습니다
-          </li>
-          <li v-for="file in attachments" :key="file.url" class="pre-spec-files__item">
-            <span class="pre-spec-files__name" :title="file.name">{{ file.name }}</span>
-            <a
-              class="pre-spec-files__download"
-              :href="file.url"
-              target="_blank"
-              rel="noopener noreferrer"
-              :aria-label="`${file.name} 내려받기 (새 탭)`"
-              :title="`${file.name} 내려받기`"
-            >
-              <v-icon icon="mdi-download" size="20" aria-hidden="true" />
-            </a>
-          </li>
-        </ul>
-      </section>
+        <section class="mt-8" aria-label="첨부 문서">
+          <h2 class="pre-spec-files__heading">첨부 문서</h2>
+          <ul class="pre-spec-files">
+            <li v-if="attachments.length === 0" class="pre-spec-files__empty">
+              첨부 문서가 없습니다
+            </li>
+            <li v-for="file in attachments" :key="file.url" class="pre-spec-files__item">
+              <span class="pre-spec-files__name" :title="file.name">{{ file.name }}</span>
+              <a
+                class="pre-spec-files__download"
+                :href="file.url"
+                target="_blank"
+                rel="noopener noreferrer"
+                :aria-label="`${file.name} 내려받기 (새 탭)`"
+                :title="`${file.name} 내려받기`"
+              >
+                <v-icon icon="mdi-download" size="20" aria-hidden="true" />
+              </a>
+            </li>
+          </ul>
+        </section>
 
-      <PreSpecChecklist
-        :pre-spec-no="preSpec.preSpecNo"
-        :watched="watched"
-        @unwatched="load(preSpec.preSpecNo)"
-      />
-    </template>
+        <PreSpecChecklist
+          :pre-spec-no="preSpec.preSpecNo"
+          :watched="watched"
+          @unwatched="load(preSpec.preSpecNo)"
+        />
+      </template>
 
-    <WatchLoginDialog v-if="loginMounted" v-model="loginOpen" />
-  </PageBody>
+      <WatchLoginDialog v-if="loginMounted" v-model="loginOpen" />
+    </PageBody>
+  </UiPaperBackdrop>
 </template>
 
 <style scoped>
@@ -391,7 +399,8 @@ const attachments = computed(() =>
   overflow-wrap: anywhere;
 }
 
-/* 첨부: 구역 제목 18 Bold + 굵은 윗선 줄 목록 (공고 상세 첨부와 같은 규칙) */
+/* 첨부: 구역 제목 18 Bold + 굵은 윗선 줄 목록 (공고 상세 첨부와 같은 규칙).
+   FR-PRESPEC-01.9 1번: 줄 안 글자 14 → 16 (구역 제목 18 · 여백은 그대로) */
 .pre-spec-files__heading {
   margin-bottom: 14px;
   font-size: var(--fs-detail-section);
@@ -413,7 +422,7 @@ const attachments = computed(() =>
   min-height: 48px;
   padding: 8px 12px;
   border-bottom: 1px solid var(--line);
-  font-size: var(--fs-small);
+  font-size: calc(var(--fs-small) + 2px);
   font-weight: 500;
 }
 
@@ -426,7 +435,7 @@ const attachments = computed(() =>
 .pre-spec-files__empty {
   padding: 11px 12px;
   border-bottom: 1px solid var(--line);
-  font-size: var(--fs-small);
+  font-size: calc(var(--fs-small) + 2px);
   color: var(--sub);
 }
 
