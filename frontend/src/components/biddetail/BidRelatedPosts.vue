@@ -104,6 +104,15 @@ watch(() => props.bidNo, load, { immediate: true })
 </template>
 
 <style scoped>
+/* FR-BID-03.22 Z1-1: 이 구역 12~16px 글자 +2px (칩 · 불러오는 중 글 포함) */
+.bid-posts {
+  font-size: calc(var(--fs-body) + 2px);
+}
+
+.bid-posts :deep(.ui-chip) {
+  font-size: calc(var(--fs-chip) + 2px);
+}
+
 .bid-posts__list {
   list-style: none;
   border-top: 2px solid var(--ink);
@@ -115,7 +124,7 @@ watch(() => props.bidNo, load, { immediate: true })
 
 .bid-posts__empty {
   padding: 20px 12px;
-  font-size: var(--fs-small);
+  font-size: calc(var(--fs-small) + 2px);
 }
 
 .bid-posts__row {
@@ -155,7 +164,7 @@ watch(() => props.bidNo, load, { immediate: true })
 .bid-posts__title {
   min-width: 0;
   overflow: hidden;
-  font-size: var(--fs-body);
+  font-size: calc(var(--fs-body) + 2px);
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -163,13 +172,13 @@ watch(() => props.bidNo, load, { immediate: true })
 
 .bid-posts__comments {
   flex: 0 0 auto;
-  font-size: var(--fs-small);
+  font-size: calc(var(--fs-small) + 2px);
   color: var(--mute);
 }
 
 .bid-posts__meta {
   flex: 0 0 auto;
-  font-size: var(--fs-meta);
+  font-size: calc(var(--fs-meta) + 2px);
   color: var(--sub);
   white-space: nowrap;
 }

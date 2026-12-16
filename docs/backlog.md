@@ -232,6 +232,7 @@
 - (2026-12-11, FR-BID-02.32) 해결: 위 02.31 두 줄(범위 칸 글자 `--fs-small` → `--fs-body`, 600 미만만 유지 · 리뷰 글 칸 오류 이유 `aria-describedby`)은 02.32에서 고쳤다.
 - (2026-12-11, FR-REVIEW-04.11) 공용 확인 창 `ConfirmDialog.vue`의 본문·제목에 낱말 단위 줄바꿈(`word-break: keep-all`)이 없어, 360px에서 「지\n워지고」처럼 낱말 중간에서 끊긴다 (창이 `.v-application` 밖이라 사이트 규칙이 안 닿음, 07.10 재발급 창도 같음). 캡처 `~/dev/shots-1208/final/yeoyu/FR-REVIEW-04.11/04.11-확인창-360.png`
 - (2026-12-16, FR-USER-07.26 캡처 중 발견) 기업 구성원 `/company` 왼쪽 회사 카드에 「대표만 고칠 수 있습니다」(`companyDescription`) 문장이 남아, 이번에 붙인 배지 「대표만 수정 가능」과 같은 말이 한 화면에 두 번 보인다. 12/15 검수 지시는 제목 아래 설명만 정해 그대로 두었다. 캡처 `~/dev/shots-1208/final/review4/Y3/after/member-view-1920.png`
+- (2026-12-16, FR-BID-03.22 11번 · 3차 검수 Z1-11, 서버 필요 · 지은) 찜한 공고의 「체크리스트에 담기」에서 이미 담긴 항목을 체크된 채 보이려면 화면이 그 찜의 `watchId`를 알아야 하는데, 공고 상세 응답(`GET /api/bids/{bidNo}`)에는 `watched` · `memo`뿐이다. 응답에 `watchId`(찜 안 했거나 비로그인이면 null)를 더하면 화면이 `GET /plans/{watchId}/checklist`로 담긴 제목을 받아 고칠 수 있다(또는 상세 응답에 담긴 제목 목록).
 
 ## 방지은
 
