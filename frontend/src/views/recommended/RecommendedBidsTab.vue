@@ -192,10 +192,9 @@ watch(items, () => {
 
 <style scoped>
 .recommended-bids__rows {
-  /* 한 쪽 8줄 + 쪽 넘김이 1920×1080 한 화면에 들어가게 줄 높이 124 → 100 (FR-BID-02.25)
-     → 1.5차(FR-MATCH-02.6 M2): 한 쪽 7줄, 「맞춤 공고」 제목부터 7줄과 쪽 넘김까지 헤더 아래 991px에 들게 88 · 위아래 5, 쪽 넘김 위 여백 24 → 16 */
-  --bid-row-min: 88px;
-  --bid-row-pad-y: 5px;
+  /* 줄 높이 · 위아래 여백은 공고 검색 목록(SearchResultList)과 같다: 100 · 8 (FR-MATCH-02.8, 예전 88 · 5는 「n개 일치」 · 제목 · 기관 줄이 위아래로 붙어 보였다) */
+  --bid-row-min: 100px;
+  --bid-row-pad-y: 8px;
 
   border-top: 2px solid var(--ink);
 }
