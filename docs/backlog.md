@@ -232,6 +232,8 @@
 - (2026-12-11, FR-BID-02.32) 해결: 위 02.31 두 줄(범위 칸 글자 `--fs-small` → `--fs-body`, 600 미만만 유지 · 리뷰 글 칸 오류 이유 `aria-describedby`)은 02.32에서 고쳤다.
 - (2026-12-11, FR-REVIEW-04.11) 공용 확인 창 `ConfirmDialog.vue`의 본문·제목에 낱말 단위 줄바꿈(`word-break: keep-all`)이 없어, 360px에서 「지\n워지고」처럼 낱말 중간에서 끊긴다 (창이 `.v-application` 밖이라 사이트 규칙이 안 닿음, 07.10 재발급 창도 같음). 캡처 `~/dev/shots-1208/final/yeoyu/FR-REVIEW-04.11/04.11-확인창-360.png`
 - (2026-12-16, FR-USER-07.26 캡처 중 발견) 기업 구성원 `/company` 왼쪽 회사 카드에 「대표만 고칠 수 있습니다」(`companyDescription`) 문장이 남아, 이번에 붙인 배지 「대표만 수정 가능」과 같은 말이 한 화면에 두 번 보인다. 12/15 검수 지시는 제목 아래 설명만 정해 그대로 두었다. 캡처 `~/dev/shots-1208/final/review4/Y3/after/member-view-1920.png`
+- (2026-12-17, BUG-1569 #1569) 해결: 개인 회원 `/company` 새로고침 때 「기업 규모」 줄이 잠깐 보였다 사라지던 것. 회원 종류를 받기 전에는 사업자등록번호 줄처럼 자리만 잡고 가린다(`CompanyProfileSummary.vue` 기업 규모 줄 `pending`). 캡처 `~/dev/shots-1208/final/review5/Z18/`
+- (2026-12-17, BUG-1569 리뷰 중 발견) 수정 폼 `CompanyProfileForm.vue`의 기업 규모 칸(`:hide-scale="personal"`)도 받기 전에 그려진다(사업자번호 칸 · 이름 라벨은 가림 처리됨). 폼은 「프로필 수정하기」를 눌러야 열려 그때는 대개 받은 뒤라 위험이 낮다.
 
 ## 방지은
 
