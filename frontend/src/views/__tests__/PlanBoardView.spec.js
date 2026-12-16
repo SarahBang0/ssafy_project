@@ -319,13 +319,23 @@ describe.each([
   })
 })
 
-describe('PlanBoardView 로딩 모양 (FR-PLAN-01.13 「로딩은 지금 그대로」)', () => {
-  it('[6] PC는 5칸 틀, 360은 한 칸 모양 스켈레톤이다', async () => {
-    await mountBoard()
-    expect(wrapper.find('[data-testid="board-skeleton"]').element.children).toHaveLength(5)
-    wrapper.unmount()
+// 12/17 예진 결정으로 수용 기준 6번이 「로딩은 지금 그대로(5칸 틀)」에서 「탭 + 줄 모양 뼈대」로 바뀌어 기대를 고쳤다
+describe('PlanBoardView 로딩 모양 (FR-PLAN-01.13 6번: 탭 + 줄 모양 뼈대)', () => {
+  it.each([
+    ['PC', undefined],
+    ['360', MOBILE_WIDTH],
+  ])('[6] %s: 옛 5칸 틀 대신 탭 6개 자리와 줄 모양 뼈대를 그린다', async (_name, width) => {
+    await mountBoard({ width })
+    const skeleton = wrapper.find('[data-testid="board-skeleton"]')
 
-    await mountBoard({ width: MOBILE_WIDTH })
-    expect(wrapper.find('[data-testid="board-skeleton"]').element.children.length).toBeLessThan(5)
+    expect(skeleton.find('.board-grid').exists()).toBe(false)
+    expect(skeleton.findAll('.plan-skel__tab')).toHaveLength(6)
+    const rows = skeleton.findAll('[data-testid="board-skeleton-row"]')
+    expect(rows.length).toBeGreaterThanOrEqual(3)
+    for (const row of rows) {
+      expect(row.find('.plan-skel__title').exists()).toBe(true)
+      expect(row.find('.plan-skel__bar').exists()).toBe(true)
+      expect(row.find('.plan-skel__select').exists()).toBe(true)
+    }
   })
 })

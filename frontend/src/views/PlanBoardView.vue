@@ -1,7 +1,6 @@
 <script setup>
 import { computed, nextTick, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useDisplay } from 'vuetify'
 
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
@@ -13,7 +12,6 @@ import { PLAN_STAGES as STAGES } from '@/utils/planStages'
 
 // 입찰 진행 보드 화면. FR-PLAN-01.13(3차 시안 C-1): 5칸 칸반과 끌어 옮기기를 없애고, 폴더 인덱스 탭(전체 · 사전규격 · 공고 · 준비 · 투찰 · 결과) + 흰 목록 판이다.
 // 줄의 「진행 단계」 드롭다운(move)은 옮기기 API로, 「⋯ → 메모」(open)는 카드 대화상자(FR-PLAN-02.8)로, 「⋯ → 포기」(give-up)는 확인 창 하나를 거쳐 giveUp으로 간다 (FR-PLAN-01.11).
-const { mdAndUp } = useDisplay()
 const route = useRoute()
 const router = useRouter()
 const {
@@ -36,7 +34,7 @@ const {
 useSectionCollectedAt(() => collectedAt.value)
 
 // 로딩 스켈레톤: 칸마다 카드 틀 몇 장 (PC 5칸 틀)
-const SKELETON_CARDS = [2, 2, 2, 1, 1]
+const SKELETON_ROWS = 4
 
 load()
 
@@ -177,22 +175,34 @@ async function confirmGiveUp() {
       <div role="status">
         <span class="d-sr-only">보드를 불러오는 중입니다</span>
       </div>
-      <div v-if="mdAndUp" class="board-grid" aria-hidden="true" data-testid="board-skeleton">
-        <div
-          v-for="(count, i) in SKELETON_CARDS"
-          :key="i"
-          class="bg-grey-lighten-4 rounded-lg pa-3 d-flex flex-column ga-3"
-        >
-          <v-skeleton-loader boilerplate type="text" color="transparent" />
-          <v-card v-for="n in count" :key="n" variant="outlined" class="pa-3">
-            <v-skeleton-loader boilerplate type="chip, heading, text" color="transparent" />
-          </v-card>
+      <!-- 뼈대도 탭 + 목록 판 모양을 따른다 (FR-PLAN-01.13 6번, 12/17 예진) -->
+      <div class="plan-skel" aria-hidden="true" data-testid="board-skeleton">
+        <div class="plan-tabs">
+          <span
+            v-for="n in 6"
+            :key="n"
+            class="plan-tabs__tab plan-skel__tab"
+            :class="{ 'plan-tabs__tab--on': n === 1 }"
+          />
         </div>
-      </div>
-      <div v-else class="d-flex flex-column ga-3" aria-hidden="true" data-testid="board-skeleton">
-        <v-card v-for="n in 2" :key="n" variant="outlined" class="pa-3">
-          <v-skeleton-loader boilerplate type="chip, heading, text" color="transparent" />
-        </v-card>
+        <div class="plan-panel">
+          <div
+            v-for="n in SKELETON_ROWS"
+            :key="n"
+            class="plan-skel__row"
+            data-testid="board-skeleton-row"
+          >
+            <div class="plan-skel__main">
+              <span class="plan-skel__bone plan-skel__title" />
+              <span class="plan-skel__bone plan-skel__meta" />
+            </div>
+            <div class="plan-skel__progress">
+              <span class="plan-skel__bone plan-skel__label" />
+              <span class="plan-skel__bone plan-skel__bar" />
+            </div>
+            <span class="plan-skel__bone plan-skel__select" />
+          </div>
+        </div>
       </div>
     </template>
 
@@ -292,16 +302,71 @@ async function confirmGiveUp() {
 }
 
 /* 로딩 스켈레톤용 5칸 틀 (로딩은 지금 그대로, FR-PLAN-01.13) */
-.board-grid {
+/* 로딩 뼈대: 줄(PlanCard)과 같은 칸 나눔. 장식이라 움직임은 없다 */
+.plan-skel__row {
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(220px, 1fr);
-  gap: 12px;
-  overflow-x: auto;
-  padding-bottom: 8px;
+  grid-template-columns: minmax(0, 1fr) 150px 140px;
+  align-items: center;
+  gap: 12px 40px;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--line);
 }
 
-/* FR-PLAN-01.13 폴더 인덱스 탭: 탭 76×35 · 고른 탭 83×42(흰색, 위쪽 모서리 10, 판과 한 덩어리). 360은 가로 스크롤(줄바꿈 없음) */
+.plan-skel__row:last-child {
+  border-bottom: 0;
+}
+
+.plan-skel__main,
+.plan-skel__progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.plan-skel__bone {
+  display: block;
+  border-radius: 4px;
+  background: var(--line);
+}
+
+.plan-skel__title {
+  width: 70%;
+  height: 18px;
+}
+
+.plan-skel__meta {
+  width: 45%;
+  height: 12px;
+}
+
+.plan-skel__label {
+  width: 90px;
+  height: 12px;
+}
+
+.plan-skel__bar {
+  width: 150px;
+  height: 6px;
+  border-radius: 999px;
+}
+
+.plan-skel__select {
+  width: 140px;
+  height: 40px;
+  border-radius: var(--radius-md);
+}
+
+@media (max-width: 599.98px) {
+  .plan-skel__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .plan-skel__select {
+    width: 100%;
+  }
+}
+
 .plan-tabs {
   display: flex;
   align-items: flex-end;
