@@ -84,8 +84,10 @@ async function onTabKeydown(event, index) {
 
 // 단계 옮기기 안내 (FR-PLAN-01.13): 옮기기에 성공하면 화면 아래에 5초쯤 「투찰로 옮겼습니다 · 되돌리기」를 보인다.
 // 「되돌리기」는 같은 API로 이전 단계로 옮기고, 성공하면 안내를 닫는다. 안내는 한 번에 하나다.
+// 되돌리기가 실패하면 같은 안내 띠를 「되돌리지 못했습니다 · 다시 시도」로 바꿔 다시 띄운다.
+// 고른 탭에서 그 줄이 빠져 줄 안 문구가 안 보여도 알 수 있게 (12/17 예진 결정)
 const NOTICE_MS = 5000
-const notice = ref(null) // { id, watchId, from, text }
+const notice = ref(null) // { id, watchId, from, text, action }
 const noticeOpen = ref(false)
 let noticeSeq = 0
 
@@ -107,6 +109,7 @@ async function moveCard(card, stage) {
     watchId: card.watchId,
     from: result.from,
     text: `${withRo(stageTitle(stage))} 옮겼습니다`,
+    action: '되돌리기',
   }
   noticeOpen.value = true
 }
@@ -115,7 +118,14 @@ async function undoMove() {
   const target = notice.value
   if (!target) return
   const result = await move({ watchId: target.watchId }, target.from)
-  if (result?.ok) noticeOpen.value = false
+  if (!result) return
+  if (result.ok) {
+    noticeOpen.value = false
+    return
+  }
+  noticeSeq += 1
+  notice.value = { ...target, id: noticeSeq, text: '되돌리지 못했습니다', action: '다시 시도' }
+  noticeOpen.value = true
 }
 
 // 카드 대화상자 (FR-PLAN-02.8). 연 카드는 watchId로 보드 items의 최신 카드를 다시 찾아 머리 진행률이 n/m과 같이 바뀐다.
@@ -288,7 +298,7 @@ async function confirmGiveUp() {
     >
       {{ notice.text }}
       <template #actions>
-        <v-btn variant="text" data-testid="move-undo" @click="undoMove">되돌리기</v-btn>
+        <v-btn variant="text" data-testid="move-undo" @click="undoMove">{{ notice.action }}</v-btn>
       </template>
     </v-snackbar>
   </div>

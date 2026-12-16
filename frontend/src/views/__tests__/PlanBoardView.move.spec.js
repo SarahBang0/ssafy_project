@@ -214,7 +214,8 @@ describe.each([
     await vi.waitFor(() => expect(document.body.querySelector('.v-snackbar--active')).toBeNull())
   })
 
-  it('[4] 되돌리기가 실패하면 안내는 남고 그 줄 안에 문구가 보인다', async () => {
+  // 12/17 예진 결정: 되돌리기 실패는 아래 안내 띠에 「되돌리지 못했습니다 · 다시 시도」로 보인다 (전에는 「옮겼습니다」 안내가 그대로 남았다)
+  it('[4] 되돌리기가 실패하면 안내 띠가 「되돌리지 못했습니다 · 다시 시도」로 바뀌고, 그 줄 안에도 문구가 보인다', async () => {
     await mountBoard({ width })
     await pickStage('카드 2', '투찰')
     moves[0].resolve({ watchId: 2, stage: 'BID' })
@@ -225,10 +226,39 @@ describe.each([
     moves[1].reject(new ApiError({ code: 'INTERNAL_ERROR', message: 'x', status: 500 }))
     await flushPromises()
 
-    expect(noticeText()).toContain('투찰로 옮겼습니다')
+    await vi.waitFor(() => expect(noticeText()).toContain('되돌리지 못했습니다'))
+    expect(noticeText()).not.toContain('투찰로 옮겼습니다')
+    expect(undoButton().textContent.trim()).toBe('다시 시도')
+    expect(document.body.querySelector('.v-snackbar--active')).not.toBeNull()
     expect(planCardOf('카드 2').find('[data-testid="plan-message"]').text()).toBe(
       '단계를 옮기지 못했습니다',
     )
+  })
+
+  it('[4] 「준비」 탭에서 되돌리기가 실패해 줄이 빠져도 안내 띠는 보이고, 「다시 시도」는 같은 API로 이전 단계로 다시 옮긴다', async () => {
+    await mountBoard({ width, path: '/plans?stage=PREP' })
+    await pickStage('카드 2', '투찰')
+    moves[0].resolve({ watchId: 2, stage: 'BID' })
+    await flushPromises()
+
+    undoButton().click()
+    await flushPromises()
+    moves[1].reject(new ApiError({ code: 'INTERNAL_ERROR', message: 'x', status: 500 }))
+    await flushPromises()
+
+    expect(titles()).toEqual(['카드 1', '카드 3'])
+    await vi.waitFor(() => expect(noticeText()).toContain('되돌리지 못했습니다'))
+    expect(document.body.querySelector('.v-snackbar--active')).not.toBeNull()
+
+    undoButton().click()
+    await flushPromises()
+    expect(moveStage).toHaveBeenCalledTimes(3)
+    expect(moveStage).toHaveBeenLastCalledWith(2, 'PREP')
+    moves[2].resolve({ watchId: 2, stage: 'PREP' })
+    await flushPromises()
+
+    expect(titles()).toEqual(['카드 2', '카드 1', '카드 3'])
+    await vi.waitFor(() => expect(document.body.querySelector('.v-snackbar--active')).toBeNull())
   })
 
   it.each([
