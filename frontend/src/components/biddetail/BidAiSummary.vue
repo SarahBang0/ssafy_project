@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 
 import { getBidSummary, requestBidSummary } from '@/api/bids'
 import UiButton from '@/components/ui/UiButton.vue'
+import UiSpinner from '@/components/ui/UiSpinner.vue'
 
 // FR-BID-03.14 공고 3줄 요약 상자 (디자이너 검수 12/08, 시안 377:4808). 자격 검사 판정 상자 오른쪽에 놓인다.
 // GET /api/bids/{bidNo}/summary(서버 FR-AI-02.5 #996)를 먼저 부른다. 로그인 없이 본다.
@@ -176,14 +177,11 @@ const parts = computed(() => lines.value.map(splitLine))
       />
     </div>
     <div v-else-if="state === 'making'" data-testid="bid-ai-summary-making">
-      <p class="bid-ai-summary__making-text" role="status">요약을 만드는 중입니다</p>
-      <v-skeleton-loader
-        boilerplate
-        type="text, text, text"
-        color="transparent"
-        class="bid-ai-summary__skeleton"
-        aria-hidden="true"
-      />
+      <!-- FR-PRESPEC-01.11: 회색 줄 뼈대 대신 도는 아이콘(36) + 문구, 가운데 -->
+      <div class="bid-ai-summary__making" role="status">
+        <UiSpinner :size="36" />
+        <p class="bid-ai-summary__making-text">요약을 만드는 중입니다</p>
+      </div>
     </div>
     <div
       v-else-if="state === 'unavailable'"
@@ -266,8 +264,17 @@ const parts = computed(() => lines.value.map(splitLine))
   margin-top: 6px;
 }
 
+.bid-ai-summary__making {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding-bottom: 6px;
+}
+
 .bid-ai-summary__making-text {
-  margin: 10px 0 0;
+  margin: 0;
   color: var(--sub);
   font-size: var(--fs-summary);
 }
