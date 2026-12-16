@@ -743,18 +743,40 @@ watch(
     --rail-visible: 1;
   }
 
-  /* 한 장 화면: 화살표를 작게, 화면 끝 쪽으로 붙여 카드 안쪽 여백(20px)에만 걸친다 (글자를 가리지 않게) */
-  .ui-card-rail__arrow {
-    width: 32px;
-    height: 32px;
+  /* 한 장 화면: 보이는 원은 32로 작게, 화면 끝 쪽으로 붙여 카드 안쪽 여백(20px)에만 걸친다 (글자를 가리지 않게).
+     누르는 자리는 44를 지킨다: 버튼은 44 투명, 유리 원은 ::before 32로 그린다. 원 중심은 전과 같다 (FR-BID-01.46 3번, 12/17 예진) */
+  .ui-card-rail__arrow,
+  .ui-card-rail__arrow:hover {
+    border-color: transparent;
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  .ui-card-rail__arrow::before {
+    position: absolute;
+    z-index: -1;
+    inset: 6px;
+    border: 1px solid rgb(255 255 255 / 0.9);
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.55);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    box-shadow: var(--shadow-ai);
+    content: '';
+  }
+
+  .ui-card-rail__arrow:hover::before {
+    background: rgb(255 255 255 / 0.75);
   }
 
   .ui-card-rail__arrow--prev {
-    left: -14px;
+    left: -20px;
   }
 
   .ui-card-rail__arrow--next {
-    right: -14px;
+    right: -20px;
   }
 }
 </style>
