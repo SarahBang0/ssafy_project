@@ -164,6 +164,7 @@ watch(
 <template>
   <section
     class="home-matched home-snap"
+    data-snap-label="맞춤 공고"
     aria-labelledby="home-matched-title"
     data-testid="home-matched"
   >
