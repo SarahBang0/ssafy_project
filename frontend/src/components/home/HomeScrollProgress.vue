@@ -102,6 +102,8 @@ onBeforeUnmount(() => {
   cursor: pointer;
 }
 
+/* 누를 자리를 위아래 5px씩 넓힌다(폭 24 · 높이 24). 점 간격이 8이라 이웃 단추와 겹치고, 뒤 단추가 위에 그려져
+   가운데 단추가 실제로 받는 높이는 14 안팎이다. 시안 간격(8)을 지키면서 끝 단추는 24×24를 채운다 */
 .home-dots__btn::before {
   content: '';
   position: absolute;
