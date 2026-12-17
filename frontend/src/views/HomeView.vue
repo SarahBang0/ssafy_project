@@ -60,7 +60,7 @@ watch(
 </script>
 
 <template>
-  <!-- FR-BID-01.20 A4: 왼쪽 세로 진행 표시 (두 홈 · 폭 960 이상) -->
+  <!-- FR-BID-01.20 A4 · FR-BID-01.47: 오른쪽 세로 구역 표시 (두 홈 · 폭 960 이상) -->
   <HomeScrollProgress />
   <HomeMain v-if="auth.isLoggedIn" />
   <HomeHero v-else :collected-at="data?.collectedAt" :today-count="data?.today.totalCount" />
