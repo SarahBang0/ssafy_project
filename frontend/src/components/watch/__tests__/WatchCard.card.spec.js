@@ -1,3 +1,7 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { cwd } from 'node:process'
+
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
@@ -143,4 +147,37 @@ describe('FR-MYPAGE-01.22 WatchCard 카드 모양', () => {
       'watch-memo-compact-text--empty',
     )
   })
+
+  // 지은 리뷰 #1574: 「변경됨」 배지가 카드 전체 링크(::after)에 덮여 상세 맨 위로 갔다.
+  // 테스트는 CSS를 그리지 않아 스타일 글자를 직접 읽는다 (homeReview15.spec.js와 같은 방식)
+  it('[1] 카드 안 다른 링크 · 버튼(배지 · 하트 · 되돌리기 슬롯)은 카드 전체 링크(::after) 위에 온다', () => {
+    mountCard({ changed: true })
+    const badge = wrapper.get('.ui-changed-badge')
+    expect(badge.attributes('href')).toBe('/bids/R26BK01774739#bid-changes')
+    expect(badge.classes()).toContain('watch-card__badge')
+
+    const css = readFileSync(resolve(cwd(), 'src/components/watch/WatchCard.vue'), 'utf8')
+    const rule = (selector) => {
+      const at = css.indexOf(`${selector} {`)
+      if (at < 0) throw new Error(`규칙이 없습니다: ${selector}`)
+      return css.slice(at, css.indexOf('}', at))
+    }
+    for (const selector of [
+      '.watch-card__badge',
+      '.watch-card__heart.ui-heart.v-btn',
+      '.watch-card__actions',
+    ]) {
+      expect(rule(selector), selector).toMatch(/position:\s*relative/)
+      expect(rule(selector), selector).toMatch(/z-index:\s*1/)
+    }
+  })
+
+  // 브라우저 확인: 카드 전체 링크(::after)가 읽기 전용 줄(마이페이지 요약)에도 걸려 요약 화면의 탭 · 단추를 덮었다
+  it('[1] 제목 링크를 넓히는 ::after는 2열 카드(.watch-card) 안에서만 쓴다. 읽기 전용 줄에는 없다', () => {
+    const css = readFileSync(resolve(cwd(), 'src/components/watch/WatchCard.vue'), 'utf8')
+    const afterRules = css.match(/^[^\n{}]*watch-card__link::after[^{]*\{/gm) ?? []
+    expect(afterRules.length).toBeGreaterThan(0)
+    for (const r of afterRules) expect(r.trim()).toMatch(/^\.watch-card \.watch-card__link/)
+  })
 })
+
