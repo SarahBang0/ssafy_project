@@ -4,6 +4,9 @@
 // - submit: 0개이거나 요청 중이면 부르지 않는다. 성공하면 결과를 두고 고른 것을 푼다.
 //   404 WATCH_NOT_FOUND는 찜이 풀린 것이라 watchLost를 켠다. 그 밖의 실패는 failed를 켜고 고른 것은 그대로 둔다.
 // - 늦게 온 응답(reset 뒤)은 버린다.
+// - FR-BID-03.25 이미 담김: setTaken(제목들)로 찜 체크리스트의 제목을 받는다. 담을 제목(toChecklistTitle)이 그중 하나와
+//   글자 그대로 같은 줄은 isTaken이고 고를 수 없다 (이미 고른 것이면 뺀다). 담기에 성공하면 다시 받지 않고 보낸 제목을 더한다.
+//   reset은 담긴 제목을 비우지 않는다 (찜 번호가 바뀔 때 부르는 쪽이 setTaken으로 바꾼다).
 import { computed, ref, shallowRef } from 'vue'
 
 import { CHECKLIST_PICK_MAX, toChecklistTitle } from '@/utils/checklistPick'
@@ -17,12 +20,20 @@ export function useChecklistPick(add) {
   const result = shallowRef(null) // 마지막 성공 { added, skipped }
   const failed = ref(false)
   const watchLost = ref(false)
+  const taken = shallowRef(new Set()) // 찜 체크리스트에 이미 있는 제목
   let seq = 0
 
   const count = computed(() => picked.value.size)
   const full = computed(() => count.value >= CHECKLIST_PICK_MAX)
 
   const isPicked = (key) => picked.value.has(key)
+  const isTaken = (text) => taken.value.has(toChecklistTitle(text))
+
+  function setTaken(titles) {
+    taken.value = new Set(titles)
+    const next = new Map([...picked.value].filter(([, title]) => !taken.value.has(title)))
+    if (next.size !== picked.value.size) picked.value = next
+  }
   const canPick = (key) => isPicked(key) || !full.value
 
   function toggle(key, text) {
@@ -41,10 +52,12 @@ export function useChecklistPick(add) {
     failed.value = false
     result.value = null
     try {
-      const body = await add([...picked.value.values()])
+      const titles = [...picked.value.values()]
+      const body = await add(titles)
       if (mine !== seq) return
       result.value = { added: body?.added ?? 0, skipped: body?.skipped ?? 0 }
       picked.value = new Map()
+      taken.value = new Set([...taken.value, ...titles])
     } catch (error) {
       if (mine !== seq) return
       if (error?.status === 404 && error?.code === 'WATCH_NOT_FOUND') watchLost.value = true
@@ -72,6 +85,8 @@ export function useChecklistPick(add) {
     failed,
     watchLost,
     isPicked,
+    isTaken,
+    setTaken,
     canPick,
     toggle,
     submit,
