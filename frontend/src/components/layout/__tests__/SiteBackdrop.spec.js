@@ -74,28 +74,12 @@ describe('SiteBackdrop 본문 양옆 덮개 마스크 (FR-MYPAGE-01.24)', () => 
     ? (style.match(new RegExp(`${maskDecl.slice(4, -1)}:\\s*([^;]+);`))?.[1] ?? '')
     : maskDecl
 
-  it('[1] 덮개 폭 9.9vw와 페이드 폭 8vw를 CSS 변수로 둔다', () => {
-    expect(style).toMatch(/--backdrop-cover:\s*9\.9vw/)
-    expect(style).toMatch(/--backdrop-fade:\s*8vw/)
-  })
-
-  it('[2] 마스크가 본문 가장자리 + 덮개 + 페이드 위치를 쓰고 옛 ±80px 위치는 쓰지 않는다', () => {
+  // [1]~[3](9.9vw 4% 덮개 구간 + 8vw 페이드)은 FR-MYPAGE-01.27이 「덮개 구간 없이 본문 끝에서 바로 넓은 페이드」로 바꿈 → 01.27 [1]~[3]이 대신 본다
+  it('[2] 마스크가 본문 가장자리 + 페이드 위치를 쓰고 옛 ±80px 위치는 쓰지 않는다', () => {
     expect(gradient).toContain('var(--backdrop-half)')
-    expect(gradient).toContain('var(--backdrop-cover)')
     expect(gradient).toContain('var(--backdrop-fade)')
     expect(gradient).toContain('var(--backdrop-inner)')
     expect(gradient).not.toContain('80px')
-  })
-
-  it('[3] 4% 구간은 덮개 안쪽 끝(본문 바깥 + 덮개)까지 이어지고 그 바깥에서 불투명 #000으로 돌아온다', () => {
-    const stops = gradient.split(/,\s*(?![^(]*\))/).slice(1)
-    const first = stops[0]
-    const last = stops[stops.length - 1]
-    expect(first).toMatch(/^#000\b.*var\(--backdrop-fade\)/)
-    expect(last).toMatch(/^#000\b.*var\(--backdrop-fade\)/)
-    const inner = stops.filter((st) => st.startsWith('var(--backdrop-inner)'))
-    expect(inner).toHaveLength(2)
-    inner.forEach((st) => expect(st).toContain('var(--backdrop-cover)'))
   })
 
   it('[4] 중간 정지점이 있어 끊긴 경계 없이 부드럽게 이어진다', () => {
@@ -112,7 +96,11 @@ describe('SiteBackdrop 양옆 덮개 한 구간 그라데이션 (FR-MYPAGE-01.27
   const gradient = maskDecl.startsWith('var(')
     ? (style.match(new RegExp(`${maskDecl.slice(4, -1)}:\\s*([^;]+);`))?.[1] ?? '')
     : maskDecl
-  const stops = gradient.split(/,\s*(?![^(]*\))/).slice(1)
+  // 마지막 정지점 뒤에 붙어 오는 linear-gradient의 닫는 괄호는 뗀다
+  const stops = gradient
+    .replace(/\s*\)\s*$/, '')
+    .split(/,\s*(?![^(]*\))/)
+    .slice(1)
   const alpha = (st) =>
     st.startsWith('#000')
       ? 1
