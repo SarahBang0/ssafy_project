@@ -20,6 +20,7 @@ import {
 } from '@/api/recommended'
 import ConditionBadges from '@/components/conditions/ConditionBadges.vue'
 import ConditionsBar from '@/components/conditions/ConditionsBar.vue'
+import ConditionsForm from '@/components/conditions/ConditionsForm.vue'
 import router from '@/router'
 
 // FR-MATCH-01.24 맞춤 공고 틀의 맞춤 조건 줄 (화면 체크리스트 1~11, 12는 사람이 본다).
@@ -433,6 +434,34 @@ describe('맞춤 공고 탭 건수 (FR-MATCH-01.26 → 02.6 M3 이름만 → 02.
 
     expect(countRecommendedBids).toHaveBeenCalledTimes(2)
     expect(countRecommendedPreSpecs).toHaveBeenCalledTimes(2)
+    expect(countOf('입찰 공고')).toBe('7')
+    expect(countOf('사전규격')).toBe('3')
+  })
+
+  it('[3] 사전규격 탭에서 저장해도 두 건수를 다시 받아 바꾼다 (옛 묶음의 사전규격 탭 저장 상황)', async () => {
+    counted(5, 12)
+    await mountAt('/recommended/pre-specs')
+
+    counted(7, 3)
+    await emitSaved(NEXT)
+
+    expect(countRecommendedBids).toHaveBeenCalledTimes(2)
+    expect(countRecommendedPreSpecs).toHaveBeenCalledTimes(2)
+    expect(countOf('입찰 공고')).toBe('7')
+    expect(countOf('사전규격')).toBe('3')
+  })
+
+  it('[3] 박스 안 즉시 저장(협상 토글, applied)도 두 건수를 다시 받는다', async () => {
+    counted(5, 12)
+    await mountAt('/recommended')
+    await toggle().trigger('click')
+    await flushPromises()
+
+    counted(7, 3)
+    wrapper.findComponent(ConditionsForm).vm.$emit('applied', NEXT)
+    await flushPromises()
+
+    expect(countRecommendedBids).toHaveBeenCalledTimes(2)
     expect(countOf('입찰 공고')).toBe('7')
     expect(countOf('사전규격')).toBe('3')
   })
