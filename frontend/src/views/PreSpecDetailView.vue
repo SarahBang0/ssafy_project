@@ -1,6 +1,6 @@
 <script setup>
 // FR-PRESPEC-01 사전규격 상세 `/pre-specs/:preSpecNo` (와이어프레임 B4). 로그인 없이 본다.
-// FR-PRESPEC-01.8 (배포 검수 2차 D5 · P9): 위에서부터 본공고 소식(띠 또는 안내 한 줄) → 칩 둘(D-day · 사전규격) → 제목 + 찜 · AI 버튼
+// FR-PRESPEC-01.8 (배포 검수 2차 D5 · P9): 위에서부터 칩 둘(D-day · 사전규격, 본공고 뒤엔 사전규격만) → 제목(+ 본공고 알약, FR-PRESPEC-01.10) + 찜 · AI 버튼
 // → 기관 이름 → 정보 상자(공고 상세 BidDetailSummary와 같은 규칙으로 이 화면에서 그린다) → 첨부 줄 목록 → 준비할 것(FR-PRESPEC-02).
 // 서버가 주지 않는 값(분류·협상 여부·원문 주소·수요기관 코드)은 그리지 않는다.
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
@@ -139,6 +139,9 @@ const dates = computed(() => {
   ]
 })
 
+// FR-PRESPEC-01.10: 본공고 번호가 하나라도 있으면 제목 옆 알약을 보이고 D-day 칩은 숨긴다
+const hasBidNotice = computed(() => Boolean(preSpec.value.bidNoticeNos?.length))
+
 // 기관 이름은 수요기관 하나만 (없으면 발주기관). 응답에 기관 코드가 없어 링크는 두지 않는다
 const agencyName = computed(
   () => preSpec.value.demandAgencyName || preSpec.value.orderAgencyName || null,
@@ -182,21 +185,27 @@ const attachments = computed(() =>
       />
 
       <template v-else>
-        <router-link
-          v-if="preSpec.bidNoticeNos?.length"
-          :to="`/bids/${preSpec.bidNoticeNos[0]}`"
-          class="pre-spec-news pre-spec-news--linked"
-        >
-          <span>본공고가 올라왔습니다 · 본공고 보러 가기 →</span>
-        </router-link>
-        <p v-else class="pre-spec-news">본공고가 올라오면 알려 드립니다</p>
-
+        <!-- FR-PRESPEC-01.10 3번: 본공고가 올라왔으면 D-day 칩을 숨기고 「사전규격」 칩만 -->
         <div class="d-flex flex-wrap ga-2 mb-2">
-          <UiDday :close-at="preSpec.opinionCloseAt" :now="now" />
+          <UiDday v-if="!hasBidNotice" :close-at="preSpec.opinionCloseAt" :now="now" />
           <UiChip tone="mute">사전규격</UiChip>
         </div>
         <div class="pre-spec-head">
-          <h1 class="pre-spec-head__title">{{ preSpec.title }}</h1>
+          <!-- FR-PRESPEC-01.10 2 · 4번: 제목과 알약이 같은 글 흐름이라 줄이 바뀌면 알약이 제목 끝에 붙어 내려간다 -->
+          <div class="pre-spec-head__titleline">
+            <h1 class="pre-spec-head__title">{{ preSpec.title }}</h1>
+            {{ hasBidNotice ? ' ' : ''
+            }}<router-link
+              v-if="hasBidNotice"
+              :to="`/bids/${preSpec.bidNoticeNos[0]}`"
+              class="pre-spec-pill"
+              aria-label="본공고 올라옴, 본공고 상세로 이동"
+            >
+              <span class="pre-spec-pill__dot" aria-hidden="true"></span>
+              본공고 올라옴
+              <span aria-hidden="true">→</span>
+            </router-link>
+          </div>
           <div class="pre-spec-head__actions">
             <UiHeart
               class="pre-spec-head__heart"
@@ -278,44 +287,61 @@ const attachments = computed(() =>
   margin-bottom: 48px;
 }
 
-/* 본공고 소식: 없으면 얇은 안내 한 줄, 있으면 청록 띠 */
-.pre-spec-news {
-  margin: 0 0 16px;
-  font-size: var(--fs-chip);
-  color: var(--sub);
-}
-
-.pre-spec-news--linked {
-  display: block;
-  margin: 0 0 16px;
-  padding: 12px 16px;
-  border-radius: var(--radius-md);
-  background: var(--teal-50);
-  color: var(--accent-deep);
-  font-size: var(--fs-small);
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.pre-spec-news--linked:hover,
-.pre-spec-news--linked:focus-visible {
-  text-decoration: underline;
-}
-
 .pre-spec-head {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
+/* FR-PRESPEC-01.10 4번: 제목(인라인)과 알약(인라인 블록)을 한 글 흐름에 둔다 */
+/* 제목과 알약 사이는 글자 공백 한 칸(넓힘)이다. 알약이 다음 줄로 가면 공백이 줄 끝에서 사라져 들여쓰기가 없다 */
+.pre-spec-head__titleline {
+  min-width: 0;
+  word-spacing: 8px;
+}
+
 .pre-spec-head__title {
+  display: inline;
   min-width: 0;
   font-size: var(--fs-page-title);
   font-weight: 700;
   line-height: 1.4;
   color: var(--ink);
   word-break: keep-all;
+  word-spacing: normal;
   overflow-wrap: anywhere;
+}
+
+/* FR-PRESPEC-01.10 2번 (시안 A-2): 제목 오른쪽 작은 알약, 안에서는 줄바꿈 없음 */
+.pre-spec-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  word-spacing: normal;
+  vertical-align: middle;
+  white-space: nowrap;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--teal-50);
+  color: var(--accent-deep);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.pre-spec-pill:hover,
+.pre-spec-pill:focus-visible {
+  text-decoration: underline;
+}
+
+.pre-spec-pill__dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
 }
 
 .pre-spec-head__actions {
