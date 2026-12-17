@@ -3,6 +3,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 
 import HomeHeroVisual from '@/components/home/HomeHeroVisual.vue'
 
+// BUG-1590: 3D가 준비되면 poster가 0.4초 뒤 사라져 [1] 「넓히면 3D를 불러 켠다」의 poster 검사를 기다리게 고쳤다 (확인하는 것은 그대로)
+
 // FR-BID-01.26: 3D 장면(heroScene.js, three · 모델)은 가짜로 바꾼다 (3D 그림 자체는 테스트하지 않는다, D-98 4)
 const scene = vi.hoisted(() => ({ start: vi.fn() }))
 vi.mock('@/components/home/heroScene.js', () => ({ startHeroScene: scene.start }))
@@ -174,7 +176,8 @@ describe('FR-BID-01.26 3D를 못 쓰면 지금 화면', () => {
     await vi.waitFor(() => expect(scene.start).toHaveBeenCalled())
     await flushPromises()
     expect(wrapper.classes()).toContain('hero-visual--3d')
-    expect(wrapper.find('img').exists()).toBe(false)
+    // BUG-1590: 캔버스가 다 나타날 때(0.4초)까지 poster를 남겼다가 없애 「바로 없다」를 「곧 없어진다」로 고쳤다
+    await vi.waitFor(() => expect(wrapper.find('img').exists()).toBe(false))
   })
 
   it('[1] 3D가 뜬 뒤 960px 미만으로 좁히면 3D를 정리하고 poster만', async () => {
