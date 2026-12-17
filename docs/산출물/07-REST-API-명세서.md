@@ -191,6 +191,7 @@
 | `collectedAt` | string \| null | 마지막 성공 수집 끝 시각 (D-24 2번). 없으면 `null` |
 | `watched` | boolean | 우리 회사가 찜했는지 (포기한 찜도 `true`). 비로그인이면 `false` |
 | `memo` | string \| null | 우리 회사 찜의 메모. 찜하지 않았거나 메모가 없거나 비로그인이면 `null` |
+| `watchId` | number \| null | 우리 회사 찜의 번호 (포기한 찜도 나온다). `/api/plans/{watchId}/…`에 쓴다. 찜하지 않았거나 비로그인이면 `null` (FR-WATCH-01.9, D-109) |
 | `preSpecNo` | string \| null | 이 공고가 나오기 전의 사전규격 번호 (최초 차수 원문 `bfSpecRgstNo`가 `pre_spec`에 있을 때). 없으면 `null` (FR-DATA-10.1) |
 | `preSpecLeadDays` | number \| null | 사전규격 등록일 → 최초 공고일의 KST 날짜 차이(일). 같은 날이면 `0`, 계산할 수 없거나 음수면 `null`. 공고가 정정돼도 그대로 |
 
@@ -741,7 +742,7 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 | `POST /api/watches/{bidNo}/checklist` · `POST /api/watches/pre-specs/{preSpecNo}/checklist` | `{ added, skipped, items: [ChecklistItem] }` (200) | 요청 `{ "titles": ["…"] }`. 항목 여러 개를 한 번에 담는다. 이미 있거나 요청 안에서 겹치는 제목은 건너뛰고(`skipped`) 나머지만 순서대로 맨 뒤에 붙인다(`added`, `items`는 새로 담은 것만). `titles`가 없음·`null`·배열 아님이거나 본문이 없으면 400 `INVALID_INPUT`, 번호가 비었거나 20자를 넘어도 400 (찜 메모 경로와 같음). Access 없음·탈퇴 회원은 401. 확인 순서는 401 → 400 → 404이고 찜하지 않은 번호·다른 회사 찜은 404 `WATCH_NOT_FOUND`. 같은 회사 회원이 한 찜은 담긴다 (FR-PLAN-06.3) |
 
 **공고 상세의 찜 필드** (아래 「할 일」 2번): `GET /api/bids/{bidNo}` 응답에 `watched` (boolean)·`memo` (string \| null)를 넣는다.
-로그인하지 않았거나 찜하지 않았으면 `false`·`null`. 메모 저장은 `PATCH /api/watches/{bidNo}/memo`라 상세에 `watchId`는 필요 없다 (D-37 1번). 상세 응답의 나머지 필드는 「공고 상세」 절. FR-WATCH-01.4가 채운다 (그 전 FR-BID-03은 로그인과 관계없이 늘 `false`·`null`이었다).
+로그인하지 않았거나 찜하지 않았으면 `false`·`null`. 메모 저장은 `PATCH /api/watches/{bidNo}/memo`라 메모에는 `watchId`가 필요 없다 (D-37 1번). 체크리스트를 읽을 때 쓰도록 `watchId` (number \| null)도 함께 준다 (FR-WATCH-01.9, D-109). 상세 응답의 나머지 필드는 「공고 상세」 절. FR-WATCH-01.4가 채운다 (그 전 FR-BID-03은 로그인과 관계없이 늘 `false`·`null`이었다).
 
 ### 글 목록 `GET /api/posts` (BOARD-02.1·02.2·04.7, D-80)
 
