@@ -26,7 +26,7 @@ const load = vi.mocked(getChecklist)
 const item = (itemId, title) => ({ itemId, title, done: false, sortOrder: itemId })
 
 let wrapper
-async function mountSection({ watchId = 37 } = {}) {
+async function mountSection({ watchId = 37, watched = true } = {}) {
   useAuthStore().setLogin({ accessToken: 'a', member: { companyName: '(주)한빛소프트' } })
   const router = createRouter({
     history: createMemoryHistory(),
@@ -34,7 +34,7 @@ async function mountSection({ watchId = 37 } = {}) {
   })
   await router.push('/bids/R1')
   wrapper = mount(BidQualification, {
-    props: { bidNo: 'R1', watched: true, watchId },
+    props: { bidNo: 'R1', watched, watchId },
     global: { plugins: [router] },
   })
   await flushPromises()
@@ -161,6 +161,26 @@ describe('FR-BID-03.25 자격 검사 「이미 담김」', () => {
     await mountSection({ watchId: null })
     expect(load).not.toHaveBeenCalled()
     expect(checkNames()).toEqual(['직접생산확인증명서', '면허', '기업 규모'])
+  })
+
+  // #1644 변경 요청: 상세를 연 뒤 새로 찜하면 bid.watchId는 계속 null이라 watchId만 보면 찜을 풀어도 담긴 표시가 남는다
+  it('찜 안 한 공고 → 찜 → 담기 → 찜 풀기 → 다시 찜 하면 「이미 담김」이 비워져 다시 고를 수 있다', async () => {
+    add.mockResolvedValue({ added: 1, skipped: 0, items: [] })
+    await mountSection({ watchId: null, watched: false })
+    await wrapper.setProps({ watched: true })
+    await flushPromises()
+    await rowOf('직접생산확인증명서').get('input[type="checkbox"]').setValue(true)
+    await button().trigger('click')
+    await flushPromises()
+    expect(takenNames()).toEqual(['직접생산확인증명서'])
+
+    await wrapper.setProps({ watched: false })
+    await flushPromises()
+    await wrapper.setProps({ watched: true })
+    await flushPromises()
+    expect(takenNames()).toEqual([])
+    expect(checkNames()).toEqual(['직접생산확인증명서', '면허', '기업 규모'])
+    expect(load).not.toHaveBeenCalled()
   })
 
   it('고를 줄이 모두 이미 담겼으면 버튼이 꺼지고 「모두 담았습니다」', async () => {
