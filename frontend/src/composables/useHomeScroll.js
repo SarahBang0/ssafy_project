@@ -130,13 +130,15 @@ export function useHomeHeroSnap() {
   }
 
   function onTouchstart(event) {
-    touchY = event.touches?.[0]?.clientY ?? null
+    // 두 손가락(확대) · 안에서 스크롤되는 상자(챗봇 목록 등) 위 터치는 그쪽 몫이라 따라가지 않는다
+    const own = event.touches?.length === 1 && !insideScroller(event.target)
+    touchY = own ? event.touches[0].clientY : null
     touchDone = false
   }
 
   function onTouchmove(event) {
     const y = event.touches?.[0]?.clientY
-    if (touchY === null || y === undefined) return
+    if (touchY === null || y === undefined || event.touches.length > 1) return
     // 한 번 옮긴 손가락은 뗄 때까지 계속 막는다
     if (touchDone) {
       lastInput = Date.now()
