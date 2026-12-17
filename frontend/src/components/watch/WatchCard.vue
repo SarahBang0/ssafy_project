@@ -233,7 +233,11 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
         >
           {{ chip.text }}
         </span>
-        <UiChangedBadge v-if="isBid && changed" :bid-no="target.bidNoticeNo" />
+        <UiChangedBadge
+          v-if="isBid && changed"
+          class="watch-card__badge"
+          :bid-no="target.bidNoticeNo"
+        />
       </div>
       <UiHeart
         watched
@@ -472,6 +476,12 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
   color: var(--sub);
 }
 
+/* 「변경됨」 배지도 카드 전체 링크(::after) 위에 두어 변경 내역(#bid-changes)으로 간다 (지은 리뷰 #1574) */
+.watch-card__badge {
+  position: relative;
+  z-index: 1;
+}
+
 /* 하트는 위 줄 높이를 늘리지 않게 위아래 여백을 당긴다 */
 .watch-card__heart.ui-heart.v-btn {
   position: relative;
@@ -493,24 +503,20 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
   line-height: 1.45;
 }
 
-/* 제목 링크를 카드 전체로 넓힌다 (stretched link) */
-.watch-card__link {
-  color: inherit;
-  text-decoration: none;
-}
-
-.watch-card__link::after {
+/* 제목 링크를 카드 전체로 넓힌다 (stretched link). 2열 카드 안에서만: 읽기 전용 줄(마이페이지 요약)은
+   기준 상자(position)가 없어 ::after가 요약 화면 전체를 덮는다 */
+.watch-card .watch-card__link::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: var(--radius-lg);
 }
 
-.watch-card__link:focus-visible {
+.watch-card .watch-card__link:focus-visible {
   outline: none;
 }
 
-.watch-card__link:focus-visible::after {
+.watch-card .watch-card__link:focus-visible::after {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
