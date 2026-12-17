@@ -164,6 +164,7 @@ watch(
 <template>
   <section
     class="home-matched home-snap"
+    data-snap-label="맞춤 공고"
     aria-labelledby="home-matched-title"
     data-testid="home-matched"
   >
@@ -394,7 +395,7 @@ watch(
    실측(12/11): 줄 124(아래 선 포함) × 4 + 위 굵은 선 2 = 498. 폭 360 미만 줄은 내용에 따라 205~251이라 가운데 값 220 × 4 + 2로 둔다 */
 .home-matched__panel {
   min-height: 498px;
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--line);
 }
 
 .home-matched__note {

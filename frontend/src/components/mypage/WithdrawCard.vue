@@ -191,7 +191,7 @@ function goHome() {
       @update:model-value="onToggle"
       @after-enter="focusField"
     >
-      <v-card class="pa-6">
+      <v-card class="withdraw-dialog pa-6">
         <template v-if="!done">
           <h2 id="withdraw-title" class="text-h6 font-weight-bold mb-2">회원 탈퇴</h2>
           <form novalidate @submit.prevent="onSubmit">
@@ -292,6 +292,12 @@ function goHome() {
 </template>
 
 <style scoped>
+/* 탈퇴 창(오버레이)은 .v-application 밖이라 낱말 단위 줄바꿈을 여기서도 둔다 (FR-WATCH-03.11) */
+.withdraw-dialog {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
 /* 디자인 시안 v2 E6 377:8813 (FR-USER-03.16) */
 .mypage-section {
   padding: 0;

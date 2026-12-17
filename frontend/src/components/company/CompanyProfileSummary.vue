@@ -36,10 +36,12 @@ const basicRows = computed(() =>
       pending: pending.value,
     },
     { label: '업종', value: text(props.profile.industry) },
+    // BUG-1569: 받기 전에는 사업자등록번호 줄처럼 자리만 잡고 가린다 (개인 회원 새로고침 때 잠깐 보였다 사라지지 않게)
     {
       label: '기업 규모',
       value: SCALE_LABELS[props.profile.scale] ?? NONE,
       hidden: personal.value,
+      pending: pending.value,
     },
     { label: '소재지', value: text(props.profile.region) },
   ].filter((row) => !row.hidden),

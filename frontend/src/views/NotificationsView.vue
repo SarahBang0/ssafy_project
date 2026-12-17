@@ -96,7 +96,7 @@ async function readAll() {
   <div class="noti">
     <div class="d-flex align-center ga-3 mb-2">
       <h1 class="noti__title">알림</h1>
-      <UiChip v-if="store.unreadCount" tone="ink">안 읽음 {{ store.unreadCount }}</UiChip>
+      <UiChip v-if="store.unreadCount" tone="deep">안 읽음 {{ store.unreadCount }}</UiChip>
       <router-link
         to="/me/notifications/settings"
         class="noti__gear ml-auto d-inline-flex align-center justify-center"
@@ -115,11 +115,13 @@ async function readAll() {
     <p v-else-if="!body" role="status" class="ui-sub">알림을 불러오는 중입니다</p>
     <UiEmpty v-else-if="items.length === 0" message="알림이 없습니다" />
     <template v-else>
-      <ul class="ui-list">
-        <li v-for="item in items" :key="item.id">
-          <NotificationRow :item="item" :now="now" arrow @open="openItem" />
-        </li>
-      </ul>
+      <div class="noti__board">
+        <ul class="ui-list">
+          <li v-for="item in items" :key="item.id">
+            <NotificationRow :item="item" :now="now" arrow page @open="openItem" />
+          </li>
+        </ul>
+      </div>
       <div class="d-flex justify-center">
         <ListPagination
           :page="page"
@@ -137,6 +139,14 @@ async function readAll() {
   font-size: var(--fs-page-title);
   font-weight: 700;
   color: var(--ink);
+}
+
+/* FR-NOTI-02.10 3번: 목록 뒤 흰 판은 목록보다 양옆 24px 넓다 (줄 자리는 그대로, 360은 화면 폭 안: 바깥 여백 16까지만) */
+.noti__board {
+  --noti-bleed: min(24px, var(--page-gutter));
+  margin-inline: calc(-1 * var(--noti-bleed));
+  padding-inline: var(--noti-bleed);
+  background: var(--white);
 }
 
 /* FR-NOTI-04.7 알림 설정으로 가는 톱니 (아이콘만, 누르는 칸 40x40) */

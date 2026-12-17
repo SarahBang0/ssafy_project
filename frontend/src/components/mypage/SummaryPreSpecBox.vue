@@ -3,6 +3,7 @@ import { computed } from 'vue'
 
 import DdayChip from '@/components/DdayChip.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
+import SummaryMoreLink from '@/components/mypage/SummaryMoreLink.vue'
 import { formatPrice } from '@/utils/moneyText'
 
 // FR-MYPAGE-01.3 요약 ④ 왼쪽 박스 「곧 나올 사전규격」: 서버 순서 그대로 줄(서버가 3건까지 준다). 하트·찜 없음.
@@ -48,7 +49,7 @@ const emptyText = computed(() => EMPTY_TEXTS[props.conditionsState])
 </script>
 
 <template>
-  <section data-testid="summary-pre-specs" class="summary-box pa-4 h-100">
+  <section data-testid="summary-pre-specs" class="summary-box py-4 h-100">
     <div class="d-flex align-center flex-wrap ga-2 mb-3">
       <h2 class="summary-box__title">곧 나올 사전규격</h2>
     </div>
@@ -99,19 +100,28 @@ const emptyText = computed(() => EMPTY_TEXTS[props.conditionsState])
       <p v-else class="summary-box__empty py-3">{{ emptyText }}</p>
     </template>
 
-    <v-btn variant="text" size="small" class="font-weight-bold mt-2" to="/recommended/pre-specs">
-      사전규격 전체 보기 ›
-    </v-btn>
+    <SummaryMoreLink to="/recommended/pre-specs">사전규격 전체 보기 ›</SummaryMoreLink>
   </section>
 </template>
 
 <style scoped>
 .summary-box {
+  display: flex;
+  flex-direction: column;
+  row-gap: 8px;
   min-width: 0;
+  /* FR-MYPAGE-01.21 Z4-1: 안쪽 좌우 24px (360은 16px) */
+  padding-inline: 24px;
   border: 1px solid var(--card-border);
   border-radius: var(--radius-md);
   background: var(--white);
   box-shadow: var(--shadow-card);
+}
+
+@media (max-width: 599px) {
+  .summary-box {
+    padding-inline: 16px;
+  }
 }
 
 /* 디자인 시안 v2 C1: 상자 제목 · 줄 글자 크기 (1440 두 단계) */

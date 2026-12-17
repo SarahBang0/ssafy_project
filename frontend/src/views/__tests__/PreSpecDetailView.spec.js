@@ -67,7 +67,8 @@ describe('FR-PRESPEC-01 사전규격 상세', () => {
     // FR-BID-03.14: 이름 없는 첨부는 「사전규격서 n」
     expect(wrapper.text()).toContain('사전규격서 1')
     expect(wrapper.text()).not.toContain('첨부 파일 1')
-    expect(wrapper.text()).toContain('본공고가 올라오면')
+    // FR-PRESPEC-01.10: 「본공고가 올라오면 알려 드립니다」 안내 줄은 없앴다
+    expect(wrapper.text()).not.toContain('본공고가 올라오면')
   })
 
   it('본공고가 있으면 공고 상세 링크를 보인다', async () => {
@@ -79,7 +80,18 @@ describe('FR-PRESPEC-01 사전규격 상세', () => {
     await mountAt()
 
     expect(wrapper.find('a[href="/bids/R26BK01"]').exists()).toBe(true)
-    expect(wrapper.text()).toContain('본공고가 올라왔습니다')
+    expect(wrapper.text()).toContain('본공고 올라옴')
+  })
+
+  it('FR-PRESPEC-01.9: 화면 전체를 공통 종이 배경 부품으로 감싼다', async () => {
+    get.mockImplementation((url) =>
+      Promise.resolve(url.endsWith('/checklist') ? { checklist: null } : detail()),
+    )
+    await mountAt()
+
+    const paper = wrapper.find('.ui-paper')
+    expect(paper.exists()).toBe(true)
+    expect(paper.find('.page-body h1').exists()).toBe(true)
   })
 
   it('없는 사전규격이면 안내를 보인다', async () => {
@@ -122,25 +134,29 @@ describe('배포 검수 2차 (FR-PRESPEC-01.8)', () => {
   beforeEach(() => get.mockReset())
   afterEach(() => wrapper?.unmount())
 
-  it('본공고가 없으면 맨 위에 얇은 안내 한 줄만 있고 띠는 없다', async () => {
+  // FR-PRESPEC-01.10: 띠 · 안내 줄을 없애고 제목 옆 알약으로 바꿨다 (기존 두 테스트를 요구사항 변경에 맞게 고침)
+  it('본공고가 없으면 알약 · 띠 · 안내 줄이 없고 D-day 칩이 있다', async () => {
     await open()
 
-    const news = wrapper.get('.pre-spec-news')
-    expect(news.text()).toBe('본공고가 올라오면 알려 드립니다')
-    expect(news.element.tagName).toBe('P')
-    expect(wrapper.find('.pre-spec-news--linked').exists()).toBe(false)
-    // 칩 줄보다 위
-    expect(news.element.compareDocumentPosition(wrapper.get('.ui-chip').element)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    )
+    expect(wrapper.find('.pre-spec-pill').exists()).toBe(false)
+    expect(wrapper.find('.pre-spec-news').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('본공고가 올라오면 알려 드립니다')
+    expect(wrapper.findAll('.ui-chip')[0].text()).toMatch(/^D-\d+$/)
   })
 
-  it('본공고가 있으면 띠가 첫 번호의 공고 상세로 가고, 맨 아래 「본공고」 구역은 없다', async () => {
+  it('본공고가 있으면 제목 옆 알약이 첫 번호의 공고 상세로 가고 D-day 칩 · 띠 · 맨 아래 「본공고」 구역은 없다', async () => {
     await open({ bidNoticeNos: ['R26BK01', 'R26BK02'] })
 
-    const band = wrapper.get('a.pre-spec-news--linked')
-    expect(band.text()).toBe('본공고가 올라왔습니다 · 본공고 보러 가기 →')
-    expect(band.attributes('href')).toBe('/bids/R26BK01')
+    const pill = wrapper.get('a.pre-spec-pill')
+    expect(pill.text()).toBe('본공고 올라옴 →')
+    expect(pill.attributes('href')).toBe('/bids/R26BK01')
+    expect(pill.attributes('aria-label')).toBe('본공고 올라옴, 본공고 상세로 이동')
+    // 알약은 제목 바로 뒤, 같은 글 흐름
+    expect(wrapper.get('h1').element.nextElementSibling).toBe(pill.element)
+    expect(wrapper.get('h1').text()).toBe('2027 스마트 민원 안내 시스템 구축')
+    expect(wrapper.findAll('.ui-chip').map((chip) => chip.text())).toEqual(['사전규격'])
+    expect(wrapper.find('.pre-spec-news').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('본공고가 올라왔습니다')
     expect(wrapper.find('section[aria-label="본공고"]').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('공고 R26BK01 보기')
   })

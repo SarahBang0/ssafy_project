@@ -278,6 +278,9 @@ async function onSignup() {
     const field = invalidInput ? FIELD_BY_MESSAGE[failure.message] : undefined
     if (field === 'companyName' && mode.value === 'personal') {
       showFieldError('tradeName', TRADE_NAME_MESSAGE)
+    } else if (field === 'companyName' && mode.value === 'invite') {
+      // FR-USER-07.27 초대 코드 갈래에는 회사명 칸이 없어 공통 오류 자리에 보인다
+      formError.value = FORM_INVALID
     } else if (field) {
       showFieldError(field, FIELD_MESSAGE[field])
     } else if (

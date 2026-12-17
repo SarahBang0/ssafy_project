@@ -47,7 +47,8 @@ const marked = (root) =>
   categoryLinks(root)
     .filter((a) => a.attributes('aria-current'))
     .map((a) => a.text())
-const writeLinks = () => wrapper.findAll('a[href="/posts/new"]')
+// FR-BOARD-01.15 2번: 분류를 고른 목록의 「글쓰기」는 /posts/new?category=값이라 href 앞부분으로 찾는다
+const writeLinks = () => wrapper.findAll('a[href^="/posts/new"]')
 
 describe('FR-BOARD-01.6 커뮤니티 틀', () => {
   beforeEach(() => {
@@ -116,7 +117,8 @@ describe('FR-BOARD-01.6 커뮤니티 틀', () => {
     expect(marked(lnb())).toEqual(['입찰 후기'])
   })
 
-  it('[4] 글 보기는 그 글의 분류(자식이 알림)를 표시하고, 다른 글(/posts/1 → /posts/2)·글쓰기 화면에서는 지운다', async () => {
+  // FR-BOARD-01.15 2번: 글쓰기 화면도 LNB 지금 항목이 보인다(주소 분류 없으면 「전체」). 마지막 기대값 [] → ['전체'].
+  it('[4] 글 보기는 그 글의 분류(자식이 알림)를 표시하고, 다른 글(/posts/1 → /posts/2)에서는 지우며, 글쓰기 화면은 「전체」다', async () => {
     // 01.7이 부르는 방식 그대로 inject한 함수를 부르는 자식으로 확인한다.
     // 1번 글에서만 알린다: 2번 글은 (새 글을 불러오는 동안) 아직 알리지 않았으므로 앞 글의 분류가 남으면 안 된다.
     const Child = {
@@ -154,7 +156,7 @@ describe('FR-BOARD-01.6 커뮤니티 틀', () => {
 
     await testRouter.push('/posts/new')
     await flushPromises()
-    expect(marked(lnb())).toEqual([])
+    expect(marked(lnb())).toEqual(['전체'])
   })
 
   it('[5] 「기관 리뷰」(FR-REVIEW-06)를 누르면 기관 리뷰 탭이 열리고 분류 표시·글쓰기가 사라진다', async () => {
@@ -281,7 +283,7 @@ describe('FR-BOARD-01.6 커뮤니티 틀', () => {
     await router.push('/posts/new')
     await flushPromises()
     expect(writeLinks()).toHaveLength(0)
-    expect(marked(tabs())).toEqual([])
+    expect(marked(tabs())).toEqual(['전체']) // FR-BOARD-01.15 2번: 글쓰기는 분류가 없으면 「전체」
   })
 
   it('[11] 틀은 h1·document.title을 정하지 않고, h1은 안쪽 화면의 것 하나뿐이다', async () => {
