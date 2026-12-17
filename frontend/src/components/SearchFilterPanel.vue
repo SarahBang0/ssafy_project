@@ -251,6 +251,8 @@ defineExpose({
               to-id="filter-close-to"
               from-label="마감일 시작"
               to-label="마감일 끝"
+              from-placeholder="시작일"
+              to-placeholder="종료일"
               :from-invalid="Boolean(errors.closeDate)"
               :to-invalid="Boolean(errors.closeDate)"
               :describedby="errors.closeDate ? 'filter-date-error' : undefined"

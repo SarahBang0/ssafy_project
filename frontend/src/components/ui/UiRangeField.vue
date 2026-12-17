@@ -6,7 +6,7 @@
 // 날을 고르면 v-model에 YYYY-MM-DD 글자를 올리고 닫는다. 「지우기」는 그 칸을 비운다. Esc · 바깥 누르기로 닫히면 초점은 칸으로 돌아온다.
 // FR-MATCH-02.6 M4: 맞춤 조건 예산 칸도 쓴다. 입력마다 다른 도움 · 오류 글을 잇고(fromDescribedby · toDescribedby),
 // 칸을 떠날 때(blur) · 키를 누를 때(keydown)를 올리며, focus('from' | 'to')를 연다. 저장 중에는 readonly.
-import { nextTick, ref, shallowRef, watch } from 'vue'
+import { ref, shallowRef, watch } from 'vue'
 
 import { formatIsoDate, parseIsoDate } from '@/utils/isoDate'
 
@@ -98,15 +98,19 @@ function onMenuToggle(side, value) {
 function onDateClick(side) {
   openSide.value = isOpen(side) || props.readonly ? null : side
 }
-// 키보드로 열면 달력 안(고른 날 · 오늘 · 첫 날)으로 초점을 옮겨 Tab · Enter로 고를 수 있게 한다
-async function focusPicker(side) {
-  await nextTick()
+// 키보드로 열면 달력 안(고른 날 · 오늘 · 첫 날)으로 초점을 옮겨 Tab · Enter로 고를 수 있게 한다.
+// 달력은 자리를 잡기 전까지 visibility: hidden이라 그 사이 초점이 먹지 않는다. 먹을 때까지 몇 프레임 다시 시도한다
+const FOCUS_RETRIES = 20
+function focusPicker(side, retries = FOCUS_RETRIES) {
+  if (!isOpen(side)) return
   const root = menus[side].value?.contentEl
   const target =
     root?.querySelector('.v-date-picker-month__day--selected button') ??
     root?.querySelector('button[aria-current="date"]') ??
     root?.querySelector('.v-date-picker-month__day button:not([disabled])')
   target?.focus()
+  if (target && document.activeElement === target) return
+  if (retries > 0) requestAnimationFrame(() => focusPicker(side, retries - 1))
 }
 function onDateKeydown(event, side) {
   emit('keydown', event)
@@ -318,6 +322,11 @@ function focusFrom(event) {
   max-width: 100%;
   background: var(--white);
   color: var(--ink);
+}
+
+.ui-range-picker .v-date-picker-month__day .v-btn.v-date-picker-month__day-btn {
+  /* 사이트 전역 .v-btn--icon(모서리 4)이 날짜 버튼에도 걸려 네모가 되므로, 달력 안 날짜 버튼만 원으로 (이전 · 다음 달 · 지우기는 그대로) */
+  border-radius: 50%;
 }
 
 .ui-range-picker .v-date-picker-month__day--selected .v-btn.v-date-picker-month__day-btn {
