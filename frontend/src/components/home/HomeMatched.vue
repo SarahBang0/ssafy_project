@@ -169,7 +169,12 @@ watch(
 </script>
 
 <template>
-  <section class="home-matched" aria-labelledby="home-matched-title" data-testid="home-matched">
+  <section
+    class="home-matched"
+    aria-labelledby="home-matched-title"
+    data-testid="home-matched"
+    data-home-section="맞춤 공고"
+  >
     <div>
       <div class="home-matched__head">
         <div>

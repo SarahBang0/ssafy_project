@@ -5,6 +5,7 @@ import { getHome } from '@/api/home'
 import HomeHero from '@/components/HomeHero.vue'
 import HomeIntro from '@/components/home/HomeIntro.vue'
 import HomeMain from '@/components/home/HomeMain.vue'
+import HomeScrollProgress from '@/components/home/HomeScrollProgress.vue'
 import HomeSections from '@/components/HomeSections.vue'
 import { useAuthStore } from '@/stores/auth'
 
@@ -53,6 +54,8 @@ watch(
 </script>
 
 <template>
+  <!-- FR-BID-01.60: 오른쪽 세로 구역 점 표시(1280 이상). 구역은 data-home-section -->
+  <HomeScrollProgress />
   <HomeMain v-if="auth.isLoggedIn" />
   <HomeHero v-else :collected-at="data?.collectedAt" :today-count="data?.today.totalCount" />
   <HomeSections :data="data" :status="status" :retrying="retrying" @retry="retry" />
