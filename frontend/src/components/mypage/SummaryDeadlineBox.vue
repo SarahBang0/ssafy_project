@@ -3,6 +3,9 @@ import { computed } from 'vue'
 
 import DdayChip from '@/components/DdayChip.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
+import SummaryMoreLink from '@/components/mypage/SummaryMoreLink.vue'
+import MatchedConditionChips from '@/components/recommended/MatchedConditionChips.vue'
+import { toMatchedConditions } from '@/utils/matchedConditions'
 import { formatDday } from '@/utils/dateText'
 import { formatPrice } from '@/utils/moneyText'
 
@@ -52,11 +55,16 @@ function metaText(item) {
   return item.demandAgencyName ? `${item.demandAgencyName} · ${price}` : price
 }
 
+// 「n개 일치」 옆 맞은 조건 칩 (응답에 이름이 있을 때만, 맞춤 공고 목록과 같은 칩 묶음 · 앞 3개). 없으면 「n개 일치」만이다.
+function conditionsOf(item) {
+  return toMatchedConditions(item.matchedKeywords, item.matchedCategory)
+}
+
 const emptyText = computed(() => EMPTY_TEXTS[props.conditionsState])
 </script>
 
 <template>
-  <section data-testid="summary-deadlines" class="summary-box pa-4 h-100">
+  <section data-testid="summary-deadlines" class="summary-box py-4 h-100">
     <div class="d-flex align-center flex-wrap ga-2 mb-3">
       <h2 class="summary-box__title">마감이 가까운 맞춤 공고</h2>
       <span class="summary-box__row-meta">D-3 이내</span>
@@ -87,29 +95,32 @@ const emptyText = computed(() => EMPTY_TEXTS[props.conditionsState])
           class="summary-box__row d-flex align-center ga-3 py-3"
         >
           <span class="summary-box__main flex-grow-1">
-            <!-- D-day는 제목 바로 위 맨 왼쪽 (디자이너 검수, FR-MYPAGE-01.11) -->
-            <DdayChip class="summary-box__dday flex-shrink-0" :close-at="item.closeAt" :now="now" />
-            <router-link
-              :to="`/bids/${item.bidNoticeNo}`"
-              class="summary-box__link d-block summary-box__row-title"
-            >
-              {{ item.title }}
-            </router-link>
+            <!-- FR-MYPAGE-01.21 Z4-3: D-day는 제목 바로 앞 같은 줄 (제목이 길면 칩 다음부터 줄바꿈) -->
+            <span class="summary-box__head" data-testid="deadline-head">
+              <DdayChip
+                class="summary-box__dday flex-shrink-0"
+                :close-at="item.closeAt"
+                :now="now"
+              />
+              <router-link
+                :to="`/bids/${item.bidNoticeNo}`"
+                class="summary-box__link summary-box__row-title"
+              >
+                {{ item.title }}
+              </router-link>
+            </span>
             <span class="d-block summary-box__row-meta ui-num">
               {{ metaText(item) }}
             </span>
           </span>
-          <v-chip
-            v-if="item.score >= 1"
-            data-testid="score-chip"
-            class="flex-shrink-0"
-            size="x-small"
-            label
-            color="grey-darken-4"
-            variant="flat"
-          >
-            {{ item.score }}개 일치
-          </v-chip>
+          <!-- Z4-3: 줄 오른쪽 끝 세로 가운데. 맞춤 공고 목록(FR-MATCH-02.6 M1)과 같은 작은 청록 글자 -->
+          <span v-if="item.score >= 1" class="summary-box__match">
+            <span data-testid="score-chip" class="summary-box__score"
+              ><strong class="summary-box__score-num ui-num">{{ item.score }}</strong
+              >개 일치</span
+            >
+            <MatchedConditionChips :conditions="conditionsOf(item)" class="summary-box__chips" />
+          </span>
         </li>
       </ul>
       <p v-else-if="conditionsState === 'pending'" role="status" class="summary-box__empty py-3">
@@ -118,19 +129,28 @@ const emptyText = computed(() => EMPTY_TEXTS[props.conditionsState])
       <p v-else class="summary-box__empty py-3">{{ emptyText }}</p>
     </template>
 
-    <v-btn variant="text" size="small" class="font-weight-bold mt-2" to="/recommended?sort=closeAt">
-      마감순으로 보기 ›
-    </v-btn>
+    <SummaryMoreLink to="/recommended?sort=closeAt">마감순으로 보기 ›</SummaryMoreLink>
   </section>
 </template>
 
 <style scoped>
 .summary-box {
+  display: flex;
+  flex-direction: column;
+  row-gap: 8px;
   min-width: 0;
+  /* FR-MYPAGE-01.21 Z4-1: 안쪽 좌우 24px (360은 16px) */
+  padding-inline: 24px;
   border: 1px solid var(--card-border);
   border-radius: var(--radius-md);
   background: var(--white);
   box-shadow: var(--shadow-card);
+}
+
+@media (max-width: 599px) {
+  .summary-box {
+    padding-inline: 16px;
+  }
 }
 
 /* 디자인 시안 v2 C1: 상자 제목 · 줄 글자 크기 (1440 두 단계) */
@@ -169,8 +189,40 @@ const emptyText = computed(() => EMPTY_TEXTS[props.conditionsState])
   overflow-wrap: anywhere;
 }
 
-/* D-day는 제목 바로 위 맨 왼쪽 */
+/* D-day 칩은 제목 글줄 맨 앞에 붙는다 (BidRow 칩과 같은 방식). 제목이 길면 칩 아래로 감싸 흐른다 */
 .summary-box__dday {
-  margin-bottom: 4px;
+  margin-right: 8px;
+  vertical-align: 2px;
+}
+
+/* 줄 오른쪽 끝: 「n개 일치」 아래 회색 「#조건」 칩 (맞춤 공고 목록 BidRow의 .bid-row__score · 칩과 같은 크기 · 색) */
+.summary-box__match {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  max-width: 45%;
+  min-width: 0;
+}
+
+.summary-box__score {
+  font-size: calc(var(--fs-meta) - 1px);
+  font-weight: 700;
+  color: var(--accent-deep);
+  white-space: nowrap;
+}
+
+.summary-box__score-num {
+  font-weight: 700;
+  color: inherit;
+}
+
+.summary-box__chips {
+  justify-content: flex-end;
+}
+
+.summary-box__chips :deep(.matched-chips__chip) {
+  font-size: calc(var(--fs-chip) - 2px);
 }
 </style>

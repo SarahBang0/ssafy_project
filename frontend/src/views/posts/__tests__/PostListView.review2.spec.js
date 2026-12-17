@@ -65,10 +65,11 @@ describe('FR-BOARD-02.9 커뮤니티 목록 2차 검수', () => {
     expect(read('src/views/BidSearchView.vue')).toMatch(/<SearchResultBar\s+class="mt-8 mb-3"/)
   })
 
-  it('M3 커뮤니티 머리띠 그림은 chat-128이고 4초에 scale 1↔1.03(transform만) 숨쉬며 동작 줄이기면 멈춘다. 다른 구역 머리띠는 band-420 그대로다', () => {
+  // FR-BOARD-01.15 4번: 머리띠 그림이 chat-128(흐림) → band-420 + 말풍선 SVG로 바뀌어 첫 두 줄 기대값을 고침. 숨쉬기 확인은 그대로다.
+  it('M3 커뮤니티 머리띠 그림은 band-420(+말풍선 SVG)이고 4초에 scale 1↔1.03(transform만) 숨쉬며 동작 줄이기면 멈춘다. 다른 구역 머리띠도 band-420이다', () => {
     const layout = read('src/views/CommunityLayout.vue')
-    expect(layout).toContain("@/assets/chaltteok/chat-128.png'")
-    expect(layout).not.toMatch(/import .*band-420/)
+    expect(layout).toContain("@/assets/chaltteok/band-420.jpg'")
+    expect(layout).not.toMatch(/import .*chat-128/)
     expect(layout).toMatch(/animation:\s*community-layout-breathe 4s ease-in-out infinite/)
     const keyframes = layout.slice(layout.indexOf('@keyframes community-layout-breathe'))
     expect(keyframes.slice(0, 200)).toContain('transform: scale(1);')

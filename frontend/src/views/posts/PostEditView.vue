@@ -5,13 +5,14 @@
 // 저장은 글쓰기(PostNewView)와 같다: 보내는 동안 막고, 실패하면 입력이 남고, 성공하면 router.replace로 그 글로 간다.
 // 저장 403·404는 폼 위에 이 화면의 문구와 버튼을 보이고, 그 밖의 실패(400·5xx·네트워크)는 PostForm이 보인다.
 // 보내는 동안 다른 화면으로 떠났으면 응답이 와도 이동하지 않는다.
-import { onBeforeUnmount, ref } from 'vue'
+import { inject, onBeforeUnmount, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { getPost, updatePost } from '@/api/posts'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import CommunityTitle from '@/components/community/CommunityTitle.vue'
 import PostForm from '@/components/posts/PostForm.vue'
+import { CURRENT_POST_CATEGORY_KEY } from '@/utils/communityLayout'
 
 const NOT_FOUND_STATUSES = [404, 400] // 400(아주 큰 번호 등)도 못 찾음과 같은 화면이다
 
@@ -19,6 +20,8 @@ const route = useRoute()
 const router = useRouter()
 const postId = route.params.postId
 const postPath = `/posts/${postId}`
+// 커뮤니티 틀이 내려 주는 함수. 글 보기와 같이, 글을 받은 뒤 그 글의 분류를 알려 LNB 지금 항목을 보인다 (FR-BOARD-01.15 2번). 틀 밖에서 열면 없다.
+const notifyCategory = inject(CURRENT_POST_CATEGORY_KEY, null)
 
 // 'loading' | 'ready' | 'not-found' | 'error' | 'not-mine'
 const phase = ref('loading')
@@ -40,6 +43,7 @@ function load() {
     (body) => {
       if (unmounted) return
       retrying.value = false
+      notifyCategory?.(body.category)
       if (!body.mine) {
         phase.value = 'not-mine'
         return
@@ -177,7 +181,7 @@ function leave() {
 }
 
 .post-edit-view__frame {
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
 }
 </style>

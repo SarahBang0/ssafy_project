@@ -192,6 +192,27 @@ watch(
 </template>
 
 <style scoped>
+/* FR-BID-03.22 Z1-1: 이 구역 12~16px 글자 +2px (표 · 칩 · 버튼 포함) */
+.bid-opening {
+  font-size: calc(var(--fs-body) + 2px);
+}
+
+.bid-opening :deep(.ui-table) {
+  font-size: calc(var(--fs-small) + 2px);
+}
+
+.bid-opening :deep(.ui-table thead th) {
+  font-size: calc(var(--fs-meta) + 2px);
+}
+
+.bid-opening :deep(.ui-chip) {
+  font-size: calc(var(--fs-chip) + 2px);
+}
+
+.bid-opening :deep(.ui-btn) {
+  font-size: calc(var(--fs-small) + 2px);
+}
+
 .bid-opening__item {
   padding: 12px 10px;
 }
@@ -203,7 +224,7 @@ watch(
   align-items: center;
   gap: 4px 16px;
   padding: 12px 10px;
-  font-size: var(--fs-small);
+  font-size: calc(var(--fs-small) + 2px);
 }
 
 .bid-opening__retry {
@@ -220,7 +241,7 @@ watch(
 .bid-opening__line {
   min-width: 0;
   margin: 0;
-  font-size: var(--fs-body);
+  font-size: calc(var(--fs-body) + 2px);
   font-weight: 700;
   overflow-wrap: anywhere;
 }
@@ -275,6 +296,6 @@ watch(
 
 .bid-opening__source {
   margin: 8px 0 0;
-  font-size: var(--fs-meta);
+  font-size: calc(var(--fs-meta) + 2px);
 }
 </style>

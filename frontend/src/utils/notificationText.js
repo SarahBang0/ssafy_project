@@ -70,3 +70,16 @@ export function notificationTarget(item) {
   if (item.type === 'COMMENT_NEW') return `/posts/${encodeURIComponent(item.linkId)}`
   return TYPES[item.type] ? `/bids/${encodeURIComponent(item.linkId)}` : null
 }
+
+// FR-NOTI-02.10 4번: 문장을 「…」 안 제목만 굵게 보이도록 조각으로 나눈다 (v-html 없이 글자 그대로 그린다).
+// 첫 「부터 마지막 」까지가 제목이다(제목에 」가 있어도 안 잘림). 「」가 없으면 한 조각, bold 없음.
+export function notificationSegments(item) {
+  const message = notificationMessage(item)
+  const match = /^([^「]*「)([\s\S]*)(」[^」]*)$/.exec(message)
+  if (!match) return [{ text: message, bold: false }]
+  return [
+    { text: match[1], bold: false },
+    { text: match[2], bold: true },
+    { text: match[3], bold: false },
+  ].filter((part) => part.text)
+}

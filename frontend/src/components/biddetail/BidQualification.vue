@@ -11,6 +11,9 @@
 // 「고른 항목 체크리스트에 담기」 하나 (시안의 줄마다 담기 버튼 대신). 「충족」 줄에는 체크 칸이 없다.
 // AI 항목은 AI 설명(근거)이 화면에 보인 뒤에만 고른다. 담는 글은 PLAN.md FR-PLAN-06 정한 것 6번.
 // 찜하지 않았으면 그 자리에 「찜하면 체크리스트에 담을 수 있습니다」. 담다가 404면 unwatched를 올려 상세가 다시 부른다.
+// FR-BID-03.22 (3차 검수 Z1): 「자격 검사」 제목 오른쪽 물음표 창(BidQualificationHelp)이 「나라장터 제한 조건 · 기준 시각 / 지역 · 면허는 …」 안내를
+// 대신하고(표 아래 줄은 없앴다), 판정 제목은 「{회사명} 지원 판정 결과」 · 「내 지원 판정 결과」, 「프로필 확인하기」 버튼은 판정 상자 오른쪽 세로 가운데로 옮겼다.
+// 이 구역의 12~16px 글자는 2px씩 키웠다 (판정 글자 · 구역 제목 18 이상은 그대로 · 칸 사이 여백도 그대로).
 import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -22,9 +25,11 @@ import {
 import { addBidChecklist } from '@/api/watches'
 import ChecklistPickButton from '@/components/checklist/ChecklistPickButton.vue'
 import ChecklistPickStatus from '@/components/checklist/ChecklistPickStatus.vue'
+import BidQualificationHelp from '@/components/biddetail/BidQualificationHelp.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiChip from '@/components/ui/UiChip.vue'
 import UiSectionHead from '@/components/ui/UiSectionHead.vue'
+import UiSpinner from '@/components/ui/UiSpinner.vue'
 import { useChecklistPick } from '@/composables/useChecklistPick'
 import { useAuthStore } from '@/stores/auth'
 import { pollQuestion } from '@/utils/aiPolling'
@@ -142,9 +147,10 @@ const overall = computed(() =>
 const overallTone = computed(() =>
   aiPending.value ? '' : `qualification__box--${overall.value.tone}`,
 )
-const summary = computed(() => {
+// 「4개 항목 중 충족 1 · 확인 필요 3 · 미충족 0」에서 「충족 …」부터는 Bold · 2px 크게 (FR-BID-03.22 6번)
+const countsText = computed(() => {
   const count = (status) => rows.value.filter((row) => row.status === status).length
-  return `${rows.value.length}개 항목 중 충족 ${count('MET')} · 확인 필요 ${count('UNKNOWN')} · 미충족 ${count('NOT_MET')}`
+  return `충족 ${count('MET')} · 확인 필요 ${count('UNKNOWN')} · 미충족 ${count('NOT_MET')}`
 })
 const collectedText = computed(() => formatCollectedAt(result.value?.collectedAt))
 const explainNotice = computed(() => explain.value?.docNotice || explain.value?.notice || '')
@@ -187,6 +193,12 @@ function pickTitle(row) {
   <!-- FR-BID-03.19 2번(배포 검수 40): 구역 제목을 탭 이름 「자격 검사」와 같게 -->
   <section id="bid-qualification" class="qualification" aria-label="자격 검사">
     <UiSectionHead title="자격 검사">
+      <template #title-end>
+        <BidQualificationHelp
+          v-if="auth.isLoggedIn && !failed && result"
+          :collected-text="collectedText"
+        />
+      </template>
       <UiButton v-if="result" variant="text" small class="qualification__again" @click="load">
         다시 검사
       </UiButton>
@@ -195,7 +207,7 @@ function pickTitle(row) {
     <p
       v-if="auth.isLoggedIn && !failed && result?.canceled"
       role="status"
-      class="qualification__canceled text-body-2 mb-3"
+      class="qualification__canceled mb-3"
       data-testid="qualification-canceled"
     >
       취소된 공고입니다 · 마지막 차수 기준으로 판정했습니다
@@ -216,17 +228,20 @@ function pickTitle(row) {
         :class="overallTone"
         data-testid="qualification-overall-box"
       >
-        <!-- FR-USER-07.26 개인 회원은 「내 지원 판정」 · 「내 프로필 확인하기」 -->
+        <!-- FR-BID-03.22 6번 · 7번: 왼쪽에 판정 글자 · 항목 수, 오른쪽(세로 가운데)에 프로필 확인하기. 개인 회원은 「내 …」 -->
         <p
-          class="text-caption ui-sub"
+          class="qualification__who ui-sub"
           :class="{ 'qualification__who--pending': whoPending }"
           data-testid="qualification-overall-who"
         >
-          {{ personal ? '내' : auth.member?.companyName }} 지원 판정
+          {{ personal ? '내' : auth.member?.companyName }} 지원 판정 결과
         </p>
-        <!-- FR-BID-06.13: 판정 글자 아래 줄에 항목 수 설명, 그 아래 「회사 프로필 확인하기」 버튼(가는 곳은 /company 그대로) -->
+        <!-- FR-BID-06.13: 판정 글자 아래 줄에 항목 수 설명 -->
         <strong class="qualification__overall">{{ overall?.label }}</strong>
-        <p class="qualification__counts">{{ summary }}</p>
+        <p class="qualification__counts">
+          {{ rows.length }}개 항목 중
+          <strong class="qualification__counts-num">{{ countsText }}</strong>
+        </p>
         <router-link
           to="/company"
           class="qualification__profile-btn"
@@ -367,7 +382,7 @@ function pickTitle(row) {
             </th>
             <td role="cell" :colspan="pendingSpan" class="qualification__pending">
               <span role="status" class="qualification__pending-text">
-                <v-progress-circular indeterminate size="14" width="2" aria-hidden="true" />
+                <UiSpinner :size="16" />
                 AI가 공고문을 읽는 중입니다
               </span>
             </td>
@@ -392,7 +407,7 @@ function pickTitle(row) {
       </div>
       <ChecklistPickStatus v-if="canPick" :pick="pick" class="qualification__pick-status" />
       <div v-if="aiFailed" role="alert" class="d-flex flex-wrap align-center ga-2 mt-2">
-        <span class="text-body-2 ui-danger">
+        <span class="qualification__body-text ui-danger">
           {{
             explainPhase === 'busy'
               ? '다른 AI 질문에 답하는 중입니다. 끝난 뒤 다시 눌러 주십시오'
@@ -403,16 +418,12 @@ function pickTitle(row) {
           AI 설명 다시 받기
         </UiButton>
       </div>
-      <p v-else-if="explainNotice" class="text-body-2 ui-sub mt-2">{{ explainNotice }}</p>
-      <!-- FR-BID-06.12: 안내 문구는 한 줄 -->
-      <p class="qualification__note text-caption ui-sub mt-2" data-testid="qualification-note">
-        <span v-if="collectedText" data-testid="qualification-collected"
-          >나라장터 제한 조건 · {{ collectedText }}</span
-        >
-        <span> · 지역 · 면허는 나라장터 조건으로 판정합니다</span>
-        <span v-if="hasAiRows" data-testid="qualification-ai-note">
-          · AI 항목은 공고문 원문을 확인해 주십시오</span
-        >
+      <p v-else-if="explainNotice" class="qualification__body-text ui-sub mt-2">
+        {{ explainNotice }}
+      </p>
+      <!-- FR-BID-03.22 5번: 「나라장터 제한 조건 · 기준 시각」 · 「지역 · 면허는 …」 안내는 제목 옆 물음표 창으로 옮겼다 -->
+      <p v-if="hasAiRows" class="qualification__note ui-sub mt-2" data-testid="qualification-note">
+        <span data-testid="qualification-ai-note">AI 항목은 공고문 원문을 확인해 주십시오</span>
       </p>
     </template>
   </section>
@@ -424,7 +435,7 @@ function pickTitle(row) {
   padding: 20px 24px;
   border-radius: var(--radius-md);
   background: var(--surface-soft);
-  font-size: var(--fs-small);
+  font-size: calc(var(--fs-small) + 2px);
 }
 
 .qualification__top {
@@ -444,10 +455,22 @@ function pickTitle(row) {
   }
 }
 
+/* FR-BID-03.22 7번: 왼쪽 판정 글자 · 항목 수, 오른쪽 세로 가운데 프로필 확인하기. 600 미만은 판정 글자 아래 줄 오른쪽 */
 .qualification__box--summary {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 16px;
+  align-items: start;
+}
+
+.qualification__box--summary > :not(.qualification__profile-btn) {
+  grid-column: 1;
+}
+
+/* 6번: 「{회사명} 지원 판정 결과」 Bold (전에는 12px 보통 → 2px 크게 14) */
+.qualification__who {
+  font-size: var(--fs-meta);
+  font-weight: 700;
 }
 
 /* FR-BID-03.21 2번: 판정 상자 바탕 · 판정 글자를 판정 색으로 */
@@ -487,27 +510,44 @@ function pickTitle(row) {
 .qualification__counts {
   margin-top: 4px;
   color: var(--sub);
-  font-size: var(--fs-small);
+  font-size: calc(var(--fs-small) + 2px);
 }
 
-/* 「회사 프로필 확인하기」: 흰 바탕 · 테두리 없음 · 카드 그림자 · 높이 40 · 모서리 6 */
+/* 「회사 프로필 확인하기」: --teal-50 바탕 + --accent-deep 글자(마우스 올림 --teal-100) · 그림자 없음 · 높이 40 · 모서리 6 (3차 검수 Z1-7).
+   판정 상자가 --teal-50과 비슷한 색이어도 구분되게 바탕은 그대로 둔다 */
 .qualification__profile-btn {
   display: inline-flex;
+  grid-row: 1 / span 3;
+  grid-column: 2;
+  align-self: center;
   align-items: center;
   height: 40px;
-  margin-top: 16px;
   padding-inline: 16px;
   border-radius: var(--radius-md);
-  background: var(--white);
-  box-shadow: var(--shadow-card);
-  color: var(--ink);
-  font-size: var(--fs-small);
+  background: var(--teal-50);
+  color: var(--accent-deep);
+  font-size: calc(var(--fs-small) + 2px);
   font-weight: 700;
   text-decoration: none;
 }
 
 .qualification__profile-btn:hover {
-  background: var(--accent-soft);
+  background: var(--teal-100);
+}
+
+/* 항목 수 줄의 「충족 … · 미충족 …」: Bold · 2px 크게, 「n개 항목 중」은 그대로 */
+.qualification__counts-num {
+  font-size: calc(var(--fs-small) + 4px);
+  font-weight: 700;
+}
+
+/* 12~16px 안내 글(AI 오류 · 설명 안내): 2px 크게 */
+.qualification__body-text {
+  font-size: calc(var(--fs-small) + 2px);
+}
+
+.qualification__note {
+  font-size: var(--fs-meta);
 }
 
 .qualification__canceled {
@@ -522,8 +562,8 @@ function pickTitle(row) {
 .qualification__table {
   width: 100%;
   border-collapse: collapse;
-  border-top: 2px solid var(--ink);
-  font-size: var(--fs-small);
+  border-top: 1px solid var(--line);
+  font-size: calc(var(--fs-small) + 2px);
   line-height: 1.65;
   letter-spacing: 0;
   table-layout: fixed;
@@ -543,7 +583,7 @@ function pickTitle(row) {
   border-bottom: 1px solid var(--ink);
   background: var(--bg);
   color: var(--ink);
-  font-size: var(--fs-meta);
+  font-size: calc(var(--fs-meta) + 2px);
   font-weight: 700;
 }
 
@@ -568,7 +608,7 @@ function pickTitle(row) {
 /* FR-BID-03.21 5번: 머리 칸 「담기」는 작은 글자 --sub */
 .qualification__table thead th.qualification__pick {
   color: var(--sub);
-  font-size: var(--fs-chip);
+  font-size: calc(var(--fs-chip) + 2px);
   font-weight: 500;
 }
 
@@ -605,7 +645,7 @@ function pickTitle(row) {
 .qualification__watch-note {
   margin: 0;
   color: var(--sub);
-  font-size: var(--fs-small);
+  font-size: calc(var(--fs-small) + 2px);
 }
 
 .qualification__col-company {
@@ -666,7 +706,7 @@ function pickTitle(row) {
   border-radius: var(--radius-sm);
   background: var(--white);
   color: var(--ink);
-  font-size: var(--fs-meta);
+  font-size: calc(var(--fs-meta) + 2px);
   font-weight: 700;
   white-space: nowrap;
   text-decoration: none;
@@ -689,7 +729,7 @@ function pickTitle(row) {
 .qualification__source {
   margin-top: 2px;
   color: var(--sub);
-  font-size: var(--fs-meta);
+  font-size: calc(var(--fs-meta) + 2px);
   font-weight: 400;
 }
 
@@ -727,7 +767,7 @@ function pickTitle(row) {
 .qualification__method-name {
   flex: 0 0 auto;
   color: var(--accent-strong);
-  font-size: var(--fs-meta);
+  font-size: calc(var(--fs-meta) + 2px);
   font-weight: 700;
 }
 
@@ -745,7 +785,7 @@ function pickTitle(row) {
   border-radius: var(--radius-sm);
   /* 작은 청록 글자 링크는 흰 바탕 대비 4.5 이상인 --accent-deep (5.85, FR-MYPAGE-01.19) */
   color: var(--accent-deep);
-  font-size: var(--fs-chip);
+  font-size: calc(var(--fs-chip) + 2px);
   font-weight: 700;
 }
 
@@ -800,12 +840,18 @@ function pickTitle(row) {
     display: block;
     margin-bottom: 2px;
     color: var(--sub);
-    font-size: var(--fs-meta);
+    font-size: calc(var(--fs-meta) + 2px);
     font-weight: 700;
   }
 
   .qualification__item {
     grid-area: item;
+  }
+
+  /* FR-BID-03.22 10번: 카드로 쌓일 때 큰 분류 이름(면허 · 기업 규모 · 직접생산 여부 …)은 Bold · 2px 더 크게 */
+  .qualification__name {
+    font-size: calc(var(--fs-small) + 4px);
+    font-weight: 700;
   }
 
   .qualification__status {
@@ -826,7 +872,7 @@ function pickTitle(row) {
   .qualification__company-label {
     display: block;
     margin-bottom: 2px;
-    font-size: var(--fs-meta);
+    font-size: calc(var(--fs-meta) + 2px);
   }
 
   .qualification__colon {
@@ -868,5 +914,24 @@ function pickTitle(row) {
     top: 14px;
     left: 0;
   }
+}
+
+/* 600 미만: 프로필 확인하기는 판정 글자 아래 줄 오른쪽 */
+@media (max-width: 599.98px) {
+  .qualification__profile-btn {
+    grid-row: auto;
+    grid-column: 1 / -1;
+    justify-self: end;
+    margin-top: 12px;
+  }
+}
+
+/* 이 구역의 공용 부품(칩 · 버튼) 글자도 2px 키운다 */
+.qualification :deep(.ui-chip) {
+  font-size: calc(var(--fs-chip) + 2px);
+}
+
+.qualification :deep(.ui-btn) {
+  font-size: calc(var(--fs-small) + 2px);
 }
 </style>

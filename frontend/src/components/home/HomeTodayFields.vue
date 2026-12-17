@@ -311,7 +311,7 @@ onBeforeUnmount(() => {
 .today-fields__panel {
   position: relative;
   min-width: 0;
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--line);
 }
 
 /* 목록 바로 아래. 왼쪽 분야 카드 묶음 높이(= 목록 높이)에 들어가지 않게 안내 글처럼 따로 띄운다 */
