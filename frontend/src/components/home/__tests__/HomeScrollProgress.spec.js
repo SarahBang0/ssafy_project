@@ -121,13 +121,13 @@ describe('HomeScrollProgress', () => {
   })
 })
 
-// FR-BID-01.48 (지은 리뷰 #1576 약속): 1000px에서 「마감 임박」 오른쪽 화살표와 겹쳐 1100px 이상에서만 보인다.
+// FR-BID-01.48 (지은 리뷰 #1576 약속): 1000~1270px에서 「마감 임박」 오른쪽 화살표와 겹쳐 1280px 이상에서만 보인다.
 // 테스트는 CSS를 그리지 않아 스타일 글자를 직접 읽는다 (homeReview15.spec.js와 같은 방식)
 describe('FR-BID-01.48 보이는 폭', () => {
-  it('[1] 점 표시는 min-width 1100px에서만 display: flex이고, 960 규칙은 없다', () => {
+  it('[1] 점 표시는 min-width 1280px에서만 display: flex이고, 960 규칙은 없다', () => {
     const css = readFileSync(resolve(cwd(), 'src/components/home/HomeScrollProgress.vue'), 'utf8')
     const shown = css.match(/@media \(min-width: (\d+)px\) \{\s*\.home-dots \{\s*display: flex;/)
-    expect(shown?.[1]).toBe('1100')
+    expect(shown?.[1]).toBe('1280')
     expect(css).not.toMatch(/min-width: 960px/)
   })
 })
