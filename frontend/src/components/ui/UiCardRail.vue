@@ -83,14 +83,11 @@ const loopIndex = () => {
   return ((Math.round((left - origin) / step) % n) + n) % n
 }
 // FR-BID-01.45: 표시(UiRailDots)의 칸 수 · 지금 칸. loop는 진짜 카드 수 · 맨 왼쪽 진짜 카드 번호,
-// 그 밖에는 맨 왼쪽 카드가 갈 수 있는 자리 수(끝까지 갔으면 마지막 칸)
-const dotCount = computed(() => {
-  if (looping.value) return props.count
-  const { step } = metrics.value
-  return step > 0
-    ? Math.ceil((maxLeft.value - 1) / step) + 1
-    : Math.max(props.count - visible.value + 1, 1)
-})
+// 그 밖에는 맨 왼쪽 카드가 갈 수 있는 자리 수 = 카드 수 − 한 화면에 보이는 카드 수 + 1 (끝까지 갔으면 마지막 칸).
+// 줄 길이(scrollWidth)로 세지 않는다: 넘어가는 동안은 카드 translate 때문에 길어져 칸이 하나 늘었다 (지은 리뷰 #1575)
+const dotCount = computed(() =>
+  looping.value ? props.count : Math.max(props.count - visible.value + 1, 1),
+)
 const dotIndex = computed(() => {
   if (looping.value) return loopIndex()
   const { left, step } = metrics.value
@@ -113,7 +110,8 @@ function update() {
   metrics.value = {
     left: el.scrollLeft,
     client: el.clientWidth,
-    scroll: el.scrollWidth,
+    // 넘어가는 동안(moveTimer)은 카드 translate만큼 길어진 값이라 쉬던 때 값을 그대로 둔다. 끝나면 다시 잰다
+    scroll: moveTimer ? metrics.value.scroll : el.scrollWidth,
     step,
     origin,
     content: el.clientWidth - inset,
@@ -189,6 +187,7 @@ function moveTo(left) {
   el.style.setProperty('--rail-shift', '0px')
   moveTimer = setTimeout(() => {
     endMove(el)
+    update()
     // 마우스를 그대로 둔 채 카드가 넘어와 그 아래에 왔을 수 있다
     recheckHover()
   }, MOVE_MS)

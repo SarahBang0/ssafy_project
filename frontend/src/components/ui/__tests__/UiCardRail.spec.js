@@ -180,6 +180,36 @@ describe('UiCardRail (FR-BID-01.20 A6)', () => {
   })
 })
 
+// 지은 리뷰 #1575: 넘어가는 450ms 동안은 카드 translate 때문에 줄의 scrollWidth가 커진다(쉴 때 2050 → 움직일 때 2400).
+// 그때 온 scroll 이벤트로 칸 수가 하나 늘고, 마지막 카드에서도 원이 끝 칸에 닿지 않았다. 칸 수는 한 화면에 보이는 카드 수로 센다
+describe('UiCardRail 칸 수 (FR-BID-01.45, 1200 미만)', () => {
+  it('움직이는 중에 scrollWidth가 커져도 칸 수는 「카드 수 − 보이는 수 + 1」 그대로이고, 마지막 카드면 마지막 칸이다', async () => {
+    vi.useFakeTimers()
+    const { track, trackWrapper } = mountRail()
+    expect(dotsText()).toBe('1 / 4')
+
+    await vi.advanceTimersByTimeAsync(AUTO_MS)
+    expect(lefts(track)).toEqual([STEP])
+    define(track, 'scrollWidth', 2400)
+    await trackWrapper.trigger('scroll')
+    expect(dotsText()).toBe('2 / 4')
+
+    // 움직임이 끝나면 scrollWidth는 돌아온다. 다시 재도 그대로
+    define(track, 'scrollWidth', 2050)
+    await vi.advanceTimersByTimeAsync(450)
+    expect(dotsText()).toBe('2 / 4')
+
+    // 맨 끝(1050)으로 넘어가는 중에 scrollWidth가 커져도 마지막 칸
+    await trackWrapper.trigger('keydown', { key: 'ArrowRight' })
+    await trackWrapper.trigger('keydown', { key: 'ArrowRight' })
+    expect(track.scrollLeft).toBe(1050)
+    define(track, 'scrollWidth', 2400)
+    await trackWrapper.trigger('scroll')
+    expect(dotsText()).toBe('4 / 4')
+    expect(wrapper.find('[role="slider"]').attributes('aria-valuemax')).toBe('4')
+  })
+})
+
 // FR-BID-01.27 loop: 1200 이상 · 4장 이상이면 앞에 마지막 2장 · 뒤에 처음 5장을 꾸밈으로 덧붙여 양옆 카드가 보이고 끝없이 이어진다.
 // 크기는 형제 순서로 정한다 (카드 하나 350, 보이는 폭 1000 = 3장). 진짜 첫 카드는 덧붙인 2장 뒤 → 처음 자리 700.
 describe('UiCardRail loop (FR-BID-01.27)', () => {
