@@ -553,6 +553,23 @@ describe('UiCardRail 화살표 · 끌기 (FR-BID-01.33)', () => {
     expect(lefts(track).at(-1)).toBe(1050)
   })
 
+  // FR-BID-01.46: 유리 원 버튼 안의 꺾쇠는 SVG이고 글자 ‹ › 는 없다. 버튼 이름은 그대로
+  it('화살표 버튼 안에 svg가 있고 글자 ‹ › 가 없다 · 이름 그대로', () => {
+    mountRail()
+    const prev = wrapper.find('[data-testid="rail-prev"]')
+    const next = wrapper.find('[data-testid="rail-next"]')
+    for (const button of [prev, next]) {
+      const svg = button.find('svg')
+      expect(svg.exists()).toBe(true)
+      expect(svg.attributes('viewBox')).toBe('0 0 20 20')
+      expect(svg.attributes('aria-hidden')).toBe('true')
+      expect(button.find('.v-icon').exists()).toBe(false)
+      expect(button.text()).not.toMatch(/[‹›]/)
+    }
+    expect(prev.attributes('aria-label')).toBe('이전 카드')
+    expect(next.attributes('aria-label')).toBe('다음 카드')
+  })
+
   it('마우스로 6px 넘게 끌면 줄이 따라 움직이고, 놓으면 가까운 카드 앞에 멈추며 그 클릭(링크)은 무시한다', async () => {
     const { track } = mountRail()
     const card = track.children[1]

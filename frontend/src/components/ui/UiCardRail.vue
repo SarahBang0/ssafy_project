@@ -520,7 +520,7 @@ watch(
       </div>
     </v-row>
 
-    <!-- FR-BID-01.33 3번: 좌우 화살표 (카드 줄 가운데 높이, 본문 양 끝) -->
+    <!-- FR-BID-01.33 3번: 좌우 화살표 (카드 줄 가운데 높이, 본문 양 끝). FR-BID-01.46: 유리 원 버튼 + SVG 꺾쇠 -->
     <template v-if="scrollable">
       <button
         type="button"
@@ -529,7 +529,16 @@ watch(
         data-testid="rail-prev"
         @click="goPrev"
       >
-        <v-icon icon="mdi-chevron-left" size="28" aria-hidden="true" />
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+          <polyline
+            points="13 4 7 10 13 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
       </button>
       <button
         type="button"
@@ -538,7 +547,16 @@ watch(
         data-testid="rail-next"
         @click="goNext"
       >
-        <v-icon icon="mdi-chevron-right" size="28" aria-hidden="true" />
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+          <polyline
+            points="7 4 13 10 7 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
       </button>
     </template>
 
@@ -604,7 +622,8 @@ watch(
   user-select: none;
 }
 
-/* 좌우 화살표: 흰 동그라미 · 청록 화살표, 카드 높이 가운데(줄 아래 여백 40px을 뺀 자리) · 본문 양 끝에 반쯤 걸친다 */
+/* 좌우 화살표: 카드 높이 가운데(줄 아래 여백 40px을 뺀 자리) · 본문 양 끝에 반쯤 걸친다.
+   FR-BID-01.46: 유리 원 44 (흰 55% + 배경 흐림 12 + 흰 1px 테두리 + 연한 청록 그림자), 꺾쇠는 SVG 20이 원 정중앙 */
 .ui-card-rail__arrow {
   position: absolute;
   top: calc((100% - var(--rail-controls-h)) / 2);
@@ -612,28 +631,35 @@ watch(
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   padding: 0;
-  border: 0;
+  border: 1px solid rgb(255 255 255 / 0.9);
   border-radius: 50%;
-  background: var(--white);
-  box-shadow: var(--shadow-card);
-  color: var(--accent-strong);
+  background: rgb(255 255 255 / 0.55);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-ai);
+  color: var(--accent-deep);
   cursor: pointer;
   translate: 0 -50%;
 }
 
+.ui-card-rail__arrow svg {
+  display: block;
+  flex: none;
+}
+
 .ui-card-rail__arrow--prev {
-  left: -24px;
+  left: -22px;
 }
 
 .ui-card-rail__arrow--next {
-  right: -24px;
+  right: -22px;
 }
 
 .ui-card-rail__arrow:hover {
-  background: var(--teal-50);
+  background: rgb(255 255 255 / 0.75);
 }
 
 .ui-card-rail__arrow:focus-visible {
@@ -716,22 +742,40 @@ watch(
     --rail-visible: 1;
   }
 
-  /* 한 장 화면: 화살표를 작게, 화면 끝 쪽으로 붙여 카드 안쪽 여백(20px)에만 걸친다 (글자를 가리지 않게) */
-  .ui-card-rail__arrow {
-    width: 32px;
-    height: 32px;
+  /* 한 장 화면: 보이는 원은 32로 작게, 화면 끝 쪽으로 붙여 카드 안쪽 여백(20px)에만 걸친다 (글자를 가리지 않게).
+     누르는 자리는 44를 지킨다: 버튼은 44 투명, 유리 원은 ::before 32로 그린다. 원 중심은 전과 같다 (FR-BID-01.46 3번, 12/17 예진) */
+  .ui-card-rail__arrow,
+  .ui-card-rail__arrow:hover {
+    border-color: transparent;
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
   }
 
-  .ui-card-rail__arrow .v-icon {
-    font-size: 22px;
+  .ui-card-rail__arrow::before {
+    position: absolute;
+    z-index: -1;
+    inset: 6px;
+    border: 1px solid rgb(255 255 255 / 0.9);
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.55);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    box-shadow: var(--shadow-ai);
+    content: '';
+  }
+
+  .ui-card-rail__arrow:hover::before {
+    background: rgb(255 255 255 / 0.75);
   }
 
   .ui-card-rail__arrow--prev {
-    left: -14px;
+    left: -20px;
   }
 
   .ui-card-rail__arrow--next {
-    right: -14px;
+    right: -20px;
   }
 }
 </style>
