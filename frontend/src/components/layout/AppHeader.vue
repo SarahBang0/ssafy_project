@@ -716,6 +716,12 @@ async function handleLogout() {
   opacity: 0 !important;
 }
 
+/* 겹 상자를 없앴으니 키보드 초점은 펼친 메뉴와 같은 테두리로 현재 쪽과 구분한다 (안쪽에 그려 잘리지 않게) */
+.app-drawer :deep(.v-list-item:focus-visible) {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: -2px;
+}
+
 .app-header__signup {
   color: var(--white);
   background: var(--accent-deep);
