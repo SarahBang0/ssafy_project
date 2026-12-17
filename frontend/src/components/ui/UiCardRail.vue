@@ -1,6 +1,8 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
+import UiRailDots from '@/components/ui/UiRailDots.vue'
+
 // 가로 카드 줄 (FR-BID-01.20 A6, 홈 마감 임박). 카드는 slot에 넣는다 (카드 하나 = slot 자식 하나).
 // ‹ › 버튼 없이: 5초마다 한 장씩 넘어가고(마지막 다음은 처음), 줄은 x 방향 scroll-snap으로 카드 앞에서 멈춘다.
 // 직접 움직이는 중(누름 · 손가락 · 휠 · 키)에는 멈추고, 손을 뗀 뒤 5초 지나면 다시 간다.
@@ -8,14 +10,15 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 // 초점은 키보드 초점(:focus-visible)일 때만 멈춘다(마우스로 누른 뒤 남은 초점은 세지 않는다).
 // 넘김은 브라우저 smooth(길이 · 곡선을 브라우저가 거리로 정함)가 아니라, 바로 옮긴 뒤 카드를 450ms ease-out으로 움직여 보인다.
 // 탭이 안 보일 때(document.hidden) · 움직임 줄이기에서는 자동으로 넘기지 않는다. 일시정지 버튼으로 사용자가 직접 멈출 수도 있다.
-// 아래에 작은 막대(손잡이 끌기 · 트랙 누르기) + 「01 / 02」 + 일시정지 버튼. 세로 휠을 가로로 바꾸지 않는다 (wheel은 듣기만 한다).
-// 줄이 초점을 받고 ←/→로 한 장씩 움직인다. 카드가 한 번에 보이는 수(visible) 이하이면 막대 · 쪽 번호 · 버튼이 없다.
+// FR-BID-01.45: 아래 표시는 가는 선 + 청록 원 손잡이(UiRailDots). 원을 누르면 멈춤 · 재생, 선을 누르면 그 칸으로, 선에서 ←/→로 한 칸씩.
+// 칸 = 맨 왼쪽 카드 번호(loop는 진짜 카드 번호). 세로 휠을 가로로 바꾸지 않는다 (wheel은 듣기만 한다).
+// 줄이 초점을 받고 ←/→로 한 장씩 움직인다. 카드가 한 번에 보이는 수(visible) 이하이면 표시가 없다.
 // loop (FR-BID-01.27, 홈 마감 임박): 1200px 이상이고 카드가 3장보다 많으면 줄이 화면 양 끝까지 이어지고, 앞에 마지막 카드 2장 ·
 // 뒤에 처음 카드 5장을 꾸밈으로 덧붙여(clone 슬롯, 누를 수 없고 읽기 프로그램에서 감춘다) 양옆 카드가 보이고 끝없이 이어진다.
 // 덧붙인 카드 자리에 멈추면 같은 모양의 진짜 카드 자리로 순간 옮긴다(마지막 다음은 앞으로 한 장 넘어가 처음). 양끝은 배경으로 사라진다(마스크).
 // FR-BID-01.33 3(배포 검수 10): 좌우 청록 화살표 ‹ ›(한 장씩, 다음은 마지막 다음이 처음)와 마우스 끌기를 더한다. 누른 자리에서 6px 넘게
 // 움직이면 끌기로 보고 그 클릭(카드 링크)은 무시한다. 끄는 동안은 글자 선택을 끄고 커서는 grabbing, 놓으면 가까운 카드 앞에 멈춘다.
-// 손가락 밀기는 브라우저 가로 스크롤 그대로. FR-BID-01.33 1(배포 검수 3): 막대 · 버튼은 가운데, 쪽수 글자는 화면에서 감추고 읽기 프로그램에만 남긴다.
+// 손가락 밀기는 브라우저 가로 스크롤 그대로.
 const props = defineProps({
   // 줄 이름 (읽기 프로그램용)
   label: { type: String, required: true },
@@ -42,7 +45,6 @@ const MOVE_MS = 450
 const MOVE_EASE = 'ease-out'
 
 const trackRef = ref(null)
-const barRef = ref(null)
 const metrics = ref({ left: 0, client: 0, scroll: 0, step: 0, origin: 0, content: 0 })
 const manualPause = ref(false)
 const reduced = ref(false)
@@ -60,7 +62,7 @@ const leadClones = computed(() =>
 const tailClones = computed(() =>
   looping.value ? Array.from({ length: TAIL }, (_, i) => i % props.count) : [],
 )
-// 손잡이를 끄는 동안은 카드 앞에서 멈추지 않고 따라 움직인다
+// 마우스로 줄을 끄는 동안은 카드 앞에서 멈추지 않고 따라 움직인다
 const dragging = ref(false)
 
 const trackEl = () => trackRef.value?.$el ?? null
@@ -73,7 +75,6 @@ const visible = computed(() => {
 })
 const scrollable = computed(() => props.count > visible.value)
 const maxLeft = computed(() => Math.max(metrics.value.scroll - metrics.value.client, 0))
-const pages = computed(() => Math.max(1, Math.ceil(props.count / visible.value)))
 // loop: 맨 왼쪽 진짜 카드 번호 (덧붙인 카드 자리면 같은 모양의 진짜 번호로)
 const loopIndex = () => {
   const { left, step, origin } = metrics.value
@@ -81,32 +82,18 @@ const loopIndex = () => {
   const n = props.count
   return ((Math.round((left - origin) / step) % n) + n) % n
 }
-// 끝까지 갔으면 마지막 쪽, 아니면 맨 왼쪽 카드 번호가 속한 쪽
-const page = computed(() => {
+// FR-BID-01.45: 표시(UiRailDots)의 칸 수 · 지금 칸. loop는 진짜 카드 수 · 맨 왼쪽 진짜 카드 번호,
+// 그 밖에는 맨 왼쪽 카드가 갈 수 있는 자리 수 = 카드 수 − 한 화면에 보이는 카드 수 + 1 (끝까지 갔으면 마지막 칸).
+// 줄 길이(scrollWidth)로 세지 않는다: 넘어가는 동안은 카드 translate 때문에 길어져 칸이 하나 늘었다 (지은 리뷰 #1575)
+const dotCount = computed(() =>
+  looping.value ? props.count : Math.max(props.count - visible.value + 1, 1),
+)
+const dotIndex = computed(() => {
+  if (looping.value) return loopIndex()
   const { left, step } = metrics.value
-  if (looping.value) return Math.min(pages.value, Math.floor(loopIndex() / visible.value) + 1)
-  if (maxLeft.value > 0 && left >= maxLeft.value - 1) return pages.value
-  return Math.min(
-    pages.value,
-    (step > 0 ? Math.floor(Math.round(left / step) / visible.value) : 0) + 1,
-  )
-})
-const pad = (n) => String(n).padStart(2, '0')
-const pageText = computed(() => `${pad(page.value)} / ${pad(pages.value)}`)
-
-// 손잡이: 폭 = 보이는 비율, 위치 = 지금 왼쪽 끝 비율
-const thumbStyle = computed(() => {
-  const { left, client, scroll } = metrics.value
-  if (looping.value) {
-    const share = visible.value / props.count
-    return {
-      width: `${share * 100}%`,
-      left: `${Math.min(loopIndex() / props.count, 1 - share) * 100}%`,
-    }
-  }
-  if (!(scroll > 0))
-    return { width: `${(visible.value / Math.max(props.count, 1)) * 100}%`, left: '0%' }
-  return { width: `${(client / scroll) * 100}%`, left: `${(left / scroll) * 100}%` }
+  if (!(step > 0)) return 0
+  if (maxLeft.value > 0 && left >= maxLeft.value - 1) return dotCount.value - 1
+  return Math.min(dotCount.value - 1, Math.round(left / step))
 })
 
 function update() {
@@ -123,7 +110,8 @@ function update() {
   metrics.value = {
     left: el.scrollLeft,
     client: el.clientWidth,
-    scroll: el.scrollWidth,
+    // 넘어가는 동안(moveTimer)은 카드 translate만큼 길어진 값이라 쉬던 때 값을 그대로 둔다. 끝나면 다시 잰다
+    scroll: moveTimer ? metrics.value.scroll : el.scrollWidth,
     step,
     origin,
     content: el.clientWidth - inset,
@@ -199,6 +187,7 @@ function moveTo(left) {
   el.style.setProperty('--rail-shift', '0px')
   moveTimer = setTimeout(() => {
     endMove(el)
+    update()
     // 마우스를 그대로 둔 채 카드가 넘어와 그 아래에 왔을 수 있다
     recheckHover()
   }, MOVE_MS)
@@ -402,41 +391,14 @@ function togglePause() {
   reschedule()
 }
 
-// 막대: 트랙을 누르면 그 위치가 줄 가운데에 오게, 손잡이는 끌어서 옮긴다
-function onBarPress(event) {
-  if (event.target !== barRef.value) return
-  const rect = barRef.value.getBoundingClientRect()
-  const { client, scroll, step, origin } = metrics.value
-  if (!(rect.width > 0)) return
-  const ratio = (event.clientX - rect.left) / rect.width
-  if (looping.value) {
-    const index = Math.min(props.count - 1, Math.max(0, Math.floor(ratio * props.count)))
-    moveTo(origin + index * step)
-    return
-  }
-  moveTo(ratio * scroll - client / 2)
-}
-
-let drag = null
-function onThumbPress(event) {
-  const rect = barRef.value.getBoundingClientRect()
-  if (!(rect.width > 0)) return
-  event.preventDefault()
-  finishMove()
-  dragging.value = true
-  const span = looping.value ? props.count * metrics.value.step : metrics.value.scroll
-  drag = { x: event.clientX, left: trackEl().scrollLeft, ratio: span / rect.width }
-  event.target.setPointerCapture?.(event.pointerId)
-}
-function onThumbMove(event) {
-  if (!drag) return
-  trackEl().scrollLeft = drag.left + (event.clientX - drag.x) * drag.ratio
-}
-function onThumbRelease() {
-  if (!drag) return
-  drag = null
-  dragging.value = false
-  onScroll()
+// 표시(UiRailDots)에서 칸을 골랐다: 그 카드가 맨 왼쪽에 오게 (loop는 진짜 카드 자리로)
+function selectDot(index) {
+  jumpHome()
+  update()
+  const { step, origin } = metrics.value
+  if (!(step > 0)) return
+  moveTo(looping.value ? origin + index * step : index * step)
+  reschedule()
 }
 
 let motionQuery = null
@@ -581,31 +543,13 @@ watch(
     </template>
 
     <div v-if="scrollable" class="ui-card-rail__controls" data-testid="rail-controls">
-      <div
-        ref="barRef"
-        class="ui-card-rail__bar"
-        aria-hidden="true"
-        data-testid="rail-bar"
-        @pointerdown="onBarPress"
-      >
-        <span
-          class="ui-card-rail__thumb"
-          :style="thumbStyle"
-          @pointerdown="onThumbPress"
-          @pointermove="onThumbMove"
-          @pointerup="onThumbRelease"
-          @pointercancel="onThumbRelease"
-        />
-      </div>
-      <span class="ui-card-rail__page d-sr-only" data-testid="rail-page">{{ pageText }}</span>
-      <button
-        type="button"
-        class="ui-card-rail__pause"
-        :aria-label="manualPause ? '자동 넘김 재생' : '자동 넘김 멈춤'"
-        @click="togglePause"
-      >
-        <v-icon :icon="manualPause ? 'mdi-play' : 'mdi-pause'" size="16" aria-hidden="true" />
-      </button>
+      <UiRailDots
+        :count="dotCount"
+        :index="dotIndex"
+        :paused="manualPause"
+        @select="selectDot"
+        @toggle="togglePause"
+      />
     </div>
   </div>
 </template>
@@ -618,7 +562,7 @@ watch(
   --rail-visible: 3;
   --rail-gap: 48px;
   --rail-inset: 24px;
-  /* 아래 막대 줄 높이(위 여백 40 + 버튼 20): 화살표를 카드 높이 가운데에 둘 때 뺀다 */
+  /* 아래 표시 줄 높이(위 여백 30 + 표시 30): 화살표를 카드 높이 가운데에 둘 때 뺀다 */
   --rail-controls-h: 60px;
   min-width: 0;
 }
@@ -637,7 +581,7 @@ watch(
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
   scroll-padding-inline: var(--rail-inset);
-  /* 기본 가로 스크롤 막대는 숨기고 아래 작은 막대를 쓴다 */
+  /* 기본 가로 스크롤 막대는 숨기고 아래 선 + 원 표시를 쓴다 */
   scrollbar-width: none;
 }
 
@@ -744,73 +688,12 @@ watch(
   outline-offset: -2px;
 }
 
+/* FR-BID-01.45: 가는 선 + 원 표시(높이 30). 위 여백 30 + 30 = 전과 같은 60px(--rail-controls-h)이라 화살표 자리는 그대로다 */
 .ui-card-rail__controls {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 16px;
-  margin-top: 40px;
-}
-
-/* 트랙 120 × 4 모서리 2 연회색, 손잡이는 청록. 누르기 쉽게 위아래로 보이지 않는 8px씩 더 눌린다 */
-.ui-card-rail__bar {
-  position: relative;
-  flex: none;
-  width: 120px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--line);
-  cursor: pointer;
-}
-
-.ui-card-rail__bar::before {
-  content: '';
-  position: absolute;
-  inset: -8px 0;
-}
-
-.ui-card-rail__thumb {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  min-width: 12px;
-  border-radius: 2px;
-  background: var(--accent-strong);
-  cursor: grab;
-  touch-action: none;
-}
-
-.ui-card-rail__thumb::before {
-  content: '';
-  position: absolute;
-  inset: -8px 0;
-}
-
-.ui-card-rail__pause {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: none;
-  /* FR-BID-01.33 1번: 짙은 글자색 → 연한 회색 (흰 바탕 대비 3.4:1, 그림 요소 3:1 이상) */
-  color: var(--mute);
-  cursor: pointer;
-}
-
-.ui-card-rail__pause::before {
-  content: '';
-  position: absolute;
-  inset: -6px;
-}
-
-.ui-card-rail__pause:focus-visible {
-  outline: 2px solid var(--accent-strong);
-  outline-offset: 2px;
+  margin-top: 30px;
 }
 
 @media (max-width: 1439.98px) {

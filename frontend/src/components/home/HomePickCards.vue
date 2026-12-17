@@ -1,10 +1,10 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
-import HomePickProgress from '@/components/home/HomePickProgress.vue'
 import pickMochi, { pickMochiPoster } from '@/components/home/pickMochi'
 import { hasWebGL } from '@/components/home/webgl'
 import UiDday from '@/components/ui/UiDday.vue'
+import UiRailDots from '@/components/ui/UiRailDots.vue'
 import { useChatStore } from '@/stores/chat'
 import { bidChatTarget } from '@/utils/chatTarget'
 import { formatDeadline } from '@/utils/dateText'
@@ -13,7 +13,7 @@ import { formatPrice } from '@/utils/moneyText'
 // FR-BID-01.15 로그인 메인 오른쪽 맞춤 공고 카드 묶음 (디자인 시안 v2 F2 377:10797 · 찰떡 누름 377:11095).
 // FR-BID-01.21 (C2 · C3): 앞 카드를 크게, 6초마다 찰떡이 뛰고 앞 카드가 오른쪽으로 밀려 나가며 뒤 카드가 앞으로 온다.
 //   마우스 올림 · 초점 · 탭이 안 보일 때는 멈추고, 움직임 줄이기에서는 자동 넘김이 없다(첫 카드만).
-//   카드 아래 막대 · 일시정지 버튼으로 직접 넘긴다. 말풍선은 테두리 없는 길쭉한 청록 말풍선이다.
+//   카드 아래 가는 선 + 청록 원(FR-BID-01.45, UiRailDots)으로 직접 넘기고 멈춘다. 말풍선은 테두리 없는 길쭉한 청록 말풍선이다.
 // FR-BID-01.31: 5초마다 넘기고, 앞 카드는 오른쪽으로 밀리며 돌고 사라지고(450ms ease-in) 뒤 카드가 커지며 온다(350ms ease-out).
 //   멈춤은 마우스가 앞 카드 위에 있을 때만(FR-BID-01.29와 같은 규칙). 찰떡은 히어로와 같은 3D(heroScene.js 작은 찰떡 모드)로
 //   늦게 불러오고, 못 쓰면 PNG 그대로. 찰떡을 누르고 있는 동안은 넘기지 않고, 끌었으면 놓아도 챗봇을 열지 않는다.
@@ -300,8 +300,10 @@ function ask() {
       </span>
     </button>
 
-    <HomePickProgress
+    <!-- FR-BID-01.45: 가는 선 + 청록 원 (마감 임박 아래와 같은 부품) -->
+    <UiRailDots
       v-if="count > 1"
+      class="pick__dots"
       :count="count"
       :index="current"
       :paused="paused"
@@ -321,6 +323,11 @@ function ask() {
 /* 카드는 한 칸에 겹쳐 쌓는다. 높이는 가장 큰 카드를 따라 모두 같다 */
 .pick__stack {
   display: grid;
+}
+
+/* 선(높이 30) 가운데가 카드 아래 30px이 되게 위 여백 15 */
+.pick__dots {
+  margin-top: 15px;
 }
 
 .pick__card {

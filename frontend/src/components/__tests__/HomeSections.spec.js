@@ -108,6 +108,8 @@ const rangeTitles = (from, to) =>
   Array.from({ length: to - from + 1 }, (_, i) => `테스트 공고 ${from + i}`)
 const button = (root, label) =>
   root.findAll('button').find((b) => b.attributes('aria-label') === label)
+// FR-BID-01.45: 「01 / 02」 쪽 글자 대신 선(slider)의 값 글자. 줄 크기를 못 재는 jsdom에서는 보이는 3장으로 보고 칸 수는 카드 수 − 2다
+const dots = (section) => section.find('[role="slider"]').attributes('aria-valuetext')
 const retryButtons = (w) => w.findAll('button').filter((b) => b.text() === RETRY_TEXT)
 
 describe('HomeSections', () => {
@@ -127,13 +129,13 @@ describe('HomeSections', () => {
     expect(text).not.toContain('기준')
   })
 
-  it('[2] 6장: 6장이 한 줄에 모두 있고 「01 / 02」 · 막대 · 일시정지 버튼이 보이며 ‹ › 버튼은 없다', () => {
+  it('[2] 6장: 6장이 한 줄에 모두 있고 선 · 원(멈춤 버튼)이 보이며(slider 「1 / 4」) ‹ › 버튼은 없다', () => {
     const w = mountHome({ data: homeData() })
     const sec = closing(w)
 
     expect(titlesIn(sec)).toEqual(rangeTitles(1, 6))
-    expect(sec.text()).toContain('01 / 02')
-    expect(sec.find('[data-testid="rail-bar"]').exists()).toBe(true)
+    expect(dots(sec)).toBe('1 / 4')
+    expect(sec.find('.ui-rail-dots').exists()).toBe(true)
     expect(button(sec, '자동 넘김 멈춤')).toBeDefined()
     expect(button(sec, '이전 공고')).toBeUndefined()
     expect(button(sec, '다음 공고')).toBeUndefined()
@@ -148,11 +150,11 @@ describe('HomeSections', () => {
     expect(rail.attributes('tabindex')).toBe('0')
   })
 
-  it('[3] 4장이면 4장이 모두 줄에 있고 「01 / 02」이다', () => {
+  it('[3] 4장이면 4장이 모두 줄에 있고 slider 「1 / 2」이다', () => {
     const w = mountHome({ data: homeData({ closing: bids(1, 4) }) })
     const sec = closing(w)
 
-    expect(sec.text()).toContain('01 / 02')
+    expect(dots(sec)).toBe('1 / 2')
     expect(titlesIn(sec)).toEqual(rangeTitles(1, 4))
   })
 
@@ -164,14 +166,14 @@ describe('HomeSections', () => {
     expect(button(sec, '이전 공고')).toBeUndefined()
     expect(button(sec, '다음 공고')).toBeUndefined()
     expect(button(sec, '자동 넘김 멈춤')).toBeUndefined()
-    expect(sec.text()).not.toMatch(/\d\d \/ \d\d/)
+    expect(sec.find('[role="slider"]').exists()).toBe(false)
   })
 
-  it('[3] 8장이 오면 앞 6장만 줄에 있고 「01 / 02」이다', () => {
+  it('[3] 8장이 오면 앞 6장만 줄에 있고 slider 「1 / 4」이다', () => {
     const w = mountHome({ data: homeData({ closing: bids(1, 8) }) })
     const sec = closing(w)
 
-    expect(sec.text()).toContain('01 / 02')
+    expect(dots(sec)).toBe('1 / 4')
     expect(titlesIn(sec)).toEqual(rangeTitles(1, 6))
   })
 
@@ -182,7 +184,7 @@ describe('HomeSections', () => {
     await w.setProps({ data: homeData({ closing: bids(201, 6) }) })
 
     expect(closing(w).find('.ui-card-rail').element).not.toBe(before)
-    expect(closing(w).text()).toContain('01 / 02')
+    expect(dots(closing(w))).toBe('1 / 4')
     expect(titlesIn(closing(w))).toEqual(rangeTitles(201, 206))
   })
 
@@ -407,11 +409,11 @@ describe('HomeSections 오늘 올라온 공고 3줄 · 구역 멈춤 (FR-BID-01.
     expect(closing(w).classes()).toContain('home-snap')
   })
 
-  it('[4] 마감 임박은 6장이 한 줄에 모두 있고 「01 / 02」이다', () => {
+  it('[4] 마감 임박은 6장이 한 줄에 모두 있고 slider 「1 / 4」이다', () => {
     const w = mountHome({ data: homeData({ closing: bids(1, 8) }) })
 
     expect(titlesIn(closing(w))).toEqual(rangeTitles(1, 6))
-    expect(closing(w).text()).toContain('01 / 02')
+    expect(dots(closing(w))).toBe('1 / 4')
   })
 })
 
