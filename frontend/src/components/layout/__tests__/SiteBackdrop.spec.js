@@ -131,6 +131,6 @@ describe('SiteBackdrop 양옆 덮개 한 구간 그라데이션 (FR-MYPAGE-01.27
     values.forEach((v) => expect(Number.isFinite(v)).toBe(true))
     for (let i = 1; i < 9; i += 1) expect(values[i]).toBeLessThan(values[i - 1])
     for (let i = 10; i < 18; i += 1) expect(values[i]).toBeGreaterThan(values[i - 1])
-    expect(values.slice(9)).toEqual([...values.slice(0, 9)].reverse())
+    expect(values.slice(9)).toEqual(values.slice(0, 9).reverse())
   })
 })
