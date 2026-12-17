@@ -42,7 +42,7 @@ const STEPS = [
 </script>
 
 <template>
-  <section class="home-intro home-snap home-intro--last" data-snap-label="서비스 소개">
+  <section class="home-intro">
     <p class="home-intro__eyebrow" aria-hidden="true">HOW IT WORKS</p>
     <h2 class="home-intro__title">
       중소기업의 <span class="home-intro__accent">공공입찰</span>,
@@ -79,7 +79,9 @@ const STEPS = [
   /* 세 칸 뒤 흰 판(.home-intro__steps::before, z-index −1)이 사이트 배경 위 · 내용 아래에 오게 */
   position: relative;
   isolation: isolate;
-  padding: 120px var(--page-pad);
+  /* FR-BID-01.53: 홈 아래 구역은 같은 위아래 여백(--home-section-pad, 폭마다 tokens.css가 바꾼다) */
+  padding-inline: var(--page-pad);
+  padding-block: var(--home-section-pad);
   /* 흰 판이 칸 양옆으로 160px 나가도 화면 폭(960~1280 여백 40~150)을 넘겨 가로 스크롤을 만들지 않게 */
   overflow-x: clip;
   /* 바탕은 비워 둔다: 뒤에 사이트 배경 그래픽(SiteBackdrop, FR-MYPAGE-01.18)이 보인다 */
@@ -315,40 +317,6 @@ const STEPS = [
   outline-offset: 2px;
 }
 
-@media (max-width: 1439.98px) {
-  .home-intro {
-    padding-block: 88px;
-  }
-}
-
-/* FR-BID-01.28 1 · 3: 구역마다 한 화면일 때(01.20 3번과 같은 조건) 이 구역은 마지막이라 「화면 − 헤더 − 푸터」 높이로 두어
-   푸터와 함께 한 화면이 된다. 1920×1080 · 1440×900에서 다 들어오게 위아래 여백을 줄인다.
-   높이 800처럼 내용이 더 길면 구역이 늘어나고, 구역 위에서 멈춘 뒤 그 안을 자유롭게 내려가 푸터까지 본다 (01.20 3번) */
-@media (min-width: 960px) and (min-height: 700px) {
-  .home-intro {
-    /* 푸터(AppFooter) 높이: 위 선 1 + 위아래 여백 29 · 29 + 서비스 이름 한 줄(글자 × 1.5) */
-    --home-footer-h: calc(59px + var(--fs-card-title) * 1.5);
-
-    padding-block: 32px;
-  }
-
-  .home-intro__steps {
-    margin-top: 32px;
-  }
-
-  .home-intro__step {
-    padding-top: 20px;
-  }
-
-  .home-intro__cta {
-    margin-top: 40px;
-  }
-
-  .home-intro--last {
-    min-height: calc(100svh - var(--header-h) - var(--home-footer-h));
-  }
-}
-
 /* 960 미만: 띠는 두 줄 (글 위, 버튼 아래) */
 @media (max-width: 959.98px) {
   .home-intro__steps {
@@ -362,10 +330,6 @@ const STEPS = [
 }
 
 @media (max-width: 599.98px) {
-  .home-intro {
-    padding-block: 56px;
-  }
-
   /* 600 미만: 그림이 위, 버튼이 아래 (버튼 글자를 그림이 덮지 않게) */
   .home-intro__cta {
     flex-direction: column;
