@@ -104,3 +104,45 @@ describe('SiteBackdrop 본문 양옆 덮개 마스크 (FR-MYPAGE-01.24)', () => 
     expect(mids.length).toBeGreaterThanOrEqual(2)
   })
 })
+
+// FR-MYPAGE-01.27 (5차 검수 S21): 4% 평평한 구간 + 직선 페이드의 꺾이는 곳이 세로 선으로 보여, 본문 끝에서 바로 넓고 부드럽게 올라가는 한 구간으로
+describe('SiteBackdrop 양옆 덮개 한 구간 그라데이션 (FR-MYPAGE-01.27)', () => {
+  const style = backdropSource.slice(backdropSource.indexOf('<style'))
+  const maskDecl = style.match(/(?<!-webkit-)mask-image:\s*([^;]+);/)?.[1] ?? ''
+  const gradient = maskDecl.startsWith('var(')
+    ? (style.match(new RegExp(`${maskDecl.slice(4, -1)}:\\s*([^;]+);`))?.[1] ?? '')
+    : maskDecl
+  const stops = gradient.split(/,\s*(?![^(]*\))/).slice(1)
+  const alpha = (st) =>
+    st.startsWith('#000')
+      ? 1
+      : st.startsWith('var(--backdrop-inner)')
+        ? 0.04
+        : Number(st.match(/rgb\(0 0 0 \/ (0?\.\d+)\)/)?.[1])
+
+  it('[1] 평평한 덮개 구간 없이, 페이드 폭은 max(240px, 16vw)', () => {
+    expect(style).not.toMatch(/--backdrop-cover/)
+    expect(style).toMatch(/--backdrop-fade:\s*max\(240px,\s*16vw\)\s*;/)
+  })
+
+  it('[2] 4%는 본문 양끝에서만 시작하고, 그 바깥 페이드 폭 끝에서 불투명 #000', () => {
+    const inner = stops.filter((st) => st.startsWith('var(--backdrop-inner)'))
+    expect(inner).toEqual([
+      'var(--backdrop-inner) calc(50% - var(--backdrop-half))',
+      'var(--backdrop-inner) calc(50% + var(--backdrop-half))',
+    ])
+    expect(stops[0]).toBe('#000 calc(50% - var(--backdrop-half) - var(--backdrop-fade))')
+    expect(stops[stops.length - 1]).toBe(
+      '#000 calc(50% + var(--backdrop-half) + var(--backdrop-fade))',
+    )
+  })
+
+  it('[3] 한쪽 정지점 9개(중간 7개)로 여러 단계, 바깥에서 안쪽으로 진하기가 줄곧 줄었다가 다시 늘어난다', () => {
+    expect(stops).toHaveLength(18)
+    const values = stops.map(alpha)
+    values.forEach((v) => expect(Number.isFinite(v)).toBe(true))
+    for (let i = 1; i < 9; i += 1) expect(values[i]).toBeLessThan(values[i - 1])
+    for (let i = 10; i < 18; i += 1) expect(values[i]).toBeGreaterThan(values[i - 1])
+    expect(values.slice(9)).toEqual([...values.slice(0, 9)].reverse())
+  })
+})
