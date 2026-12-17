@@ -11,7 +11,7 @@ import { isWebUrl } from '@/utils/urlText'
 
 // FR-MATCH-02.7 R1: 맞춤 사전규격 탭의 한 줄. 입찰 탭의 BidRow와 같은 칸 배치(왼쪽 D-day / 가운데 / 오른쪽 금액 · 마감 / 하트)다.
 // 07 PreSpecSummary 하나를 그린다. 줄 전체가 사전규격 상세 링크(사업명 링크를 줄 전체로 넓힘)이고,
-// 내려받기 · 하트는 그 위에 두어 자기 동작만 한다. 다른 화면의 PreSpecCard(마이페이지 · 찜)는 그대로다.
+// 내려받기 · 하트는 그 위에 두어 자기 동작만 한다. 다른 화면(마이페이지의 SummaryPreSpecBox · 찜의 WatchCard)은 그대로다.
 const props = defineProps({
   preSpec: { type: Object, required: true },
   // 맞춤 사전규격 탭이 넘기는 맞은 키워드 (FR-MATCH-02.5). 안 주면 「n개 일치」와 칩이 없다
