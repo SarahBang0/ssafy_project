@@ -45,7 +45,8 @@ describe('회사 프로필 라우트 (FR-USER-03.11)', () => {
 
     expect(router.currentRoute.value.name).toBe('company-profile')
     expect(wrapper.findAll('h1').map((h) => h.text())).toEqual(['회사 프로필'])
-    expect(wrapper.text()).toContain('맞춤 공고를 고를 때 쓰입니다. 대표만 수정할 수 있습니다')
+    // FR-USER-07.26: 설명이 명사형 「맞춤 공고 선택 시 사용」으로 바뀌어 기대 글자만 고쳤다
+    expect(wrapper.text()).toContain('맞춤 공고 선택 시 사용')
     wrapper.unmount()
   })
 

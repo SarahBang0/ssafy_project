@@ -250,8 +250,13 @@ defineExpose({ name, businessNo, industry, province, district, missingRegion, or
     <!-- 폼 제출은 쓰지 않는다 (저장은 버튼 클릭으로만 부른다, 정한 것 28번) -->
     <form novalidate @submit.prevent>
       <div class="mb-6">
-        <label for="company-name" class="d-block text-body-2 font-weight-medium mb-2">
-          회사명 *
+        <!-- FR-USER-07.26 개인 회원은 「이름 *」. 회원 종류를 받기 전에는 기업 글자로 자리만 잡고 가린다 -->
+        <label
+          for="company-name"
+          class="d-block text-body-2 font-weight-medium mb-2"
+          :class="{ 'company-form__pending': pending }"
+        >
+          {{ personal ? '이름 *' : '회사명 *' }}
         </label>
         <v-text-field
           id="company-name"
@@ -360,6 +365,7 @@ defineExpose({ name, businessNo, industry, province, district, missingRegion, or
         class="mt-6"
         :editable="isOwner"
         :disabled="saving"
+        :hide-scale="personal"
         @edit="edit()"
       />
       <!-- 폼 오류는 버튼 위 한 줄. 버튼은 카드 오른쪽 아래, 「저장했습니다」는 그 왼쪽 (360px는 버튼이 가로 꽉 참) -->

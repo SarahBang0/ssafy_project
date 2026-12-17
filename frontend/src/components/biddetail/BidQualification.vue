@@ -110,9 +110,8 @@ const aiPending = computed(() => explainPhase.value === 'loading')
 
 // FR-USER-07.18: 개인 회원이면 칸 이름 「우리 회사」가 「내 정보」. 회원 종류를 받기 전에는 기업 글자로 자리만 잡고 가린다.
 const whoPending = computed(() => companyMenuNames(auth).pending)
-const whoName = computed(() =>
-  !whoPending.value && auth.memberType === 'PERSONAL' ? '내 정보' : '우리 회사',
-)
+const personal = computed(() => !whoPending.value && auth.memberType === 'PERSONAL')
+const whoName = computed(() => (personal.value ? '내 정보' : '우리 회사'))
 
 // FR-BID-06.12: 미충족 → 확인 필요 → 충족 순 줄 목록
 const rows = computed(() =>
@@ -217,12 +216,22 @@ function pickTitle(row) {
         :class="overallTone"
         data-testid="qualification-overall-box"
       >
-        <p class="text-caption ui-sub">{{ auth.member?.companyName }} 지원 판정</p>
+        <!-- FR-USER-07.26 개인 회원은 「내 지원 판정」 · 「내 프로필 확인하기」 -->
+        <p
+          class="text-caption ui-sub"
+          :class="{ 'qualification__who--pending': whoPending }"
+          data-testid="qualification-overall-who"
+        >
+          {{ personal ? '내' : auth.member?.companyName }} 지원 판정
+        </p>
         <!-- FR-BID-06.13: 판정 글자 아래 줄에 항목 수 설명, 그 아래 「회사 프로필 확인하기」 버튼(가는 곳은 /company 그대로) -->
         <strong class="qualification__overall">{{ overall?.label }}</strong>
         <p class="qualification__counts">{{ summary }}</p>
-        <router-link to="/company" class="qualification__profile-btn"
-          >회사 프로필 확인하기</router-link
+        <router-link
+          to="/company"
+          class="qualification__profile-btn"
+          :class="{ 'qualification__who--pending': whoPending }"
+          >{{ personal ? '내 프로필 확인하기' : '회사 프로필 확인하기' }}</router-link
         >
       </div>
       <slot name="aside" />
@@ -513,7 +522,7 @@ function pickTitle(row) {
 .qualification__table {
   width: 100%;
   border-collapse: collapse;
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--line);
   font-size: var(--fs-small);
   line-height: 1.65;
   letter-spacing: 0;

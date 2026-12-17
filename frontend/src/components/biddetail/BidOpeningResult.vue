@@ -4,6 +4,7 @@
 // 불러오는 중 · 개찰 전(NOT_OPENED) · 취소(CANCELED)는 구역을 그리지 않는다 (개찰 전 공고에서 나타났다 사라지지 않게).
 // OK: 한 줄 요약 + 「전체 보기」로 구역 안에서 순위표를 펼친다. 「낙찰자」라는 말은 쓰지 않는다 (D-107).
 // 투찰률은 서버 숫자를 글자로 바꿔 「%」만 붙인다 (반올림·0 채우기 없음). 표의 빈 값(null)은 「-」.
+// FR-BID-07.8: 펼친 표는 굵은 윗선 없이 목록 윗선 하나만. 표가 옆으로 넘칠 때만 오른쪽 끝에 흐림을 두고, 끝까지 넘기면 지운다.
 import { computed, ref, shallowRef, watch } from 'vue'
 
 import { getBidOpeningResult } from '@/api/bidOpening'
@@ -23,6 +24,9 @@ const body = shallowRef(null)
 const failed = ref(false)
 const retrying = ref(false)
 const expanded = ref(false)
+// 펼친 표를 감싼 가로 스크롤 칸과, 오른쪽에 더 볼 칸이 남았는지 (FR-BID-07.8)
+const scroller = ref(null)
+const moreRight = ref(false)
 let latest = 0
 
 const isBlank = (value) => value === null || value === undefined
@@ -68,6 +72,25 @@ async function retry() {
 }
 
 watch(() => props.bidNo, load, { immediate: true })
+
+// 넘칠 때만 흐림. 소수 픽셀 반올림 때문에 1px 안쪽은 끝으로 본다
+function measure() {
+  const el = scroller.value
+  moreRight.value = Boolean(el) && el.scrollLeft + el.clientWidth < el.scrollWidth - 1
+}
+
+// 표가 펼쳐지면 재고, 창 · 칸 크기가 바뀌면 다시 잰다. 접히면 관찰을 멈춘다
+watch(
+  scroller,
+  (el, _old, onCleanup) => {
+    measure()
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    onCleanup(() => observer.disconnect())
+  },
+  { flush: 'post' },
+)
 </script>
 
 <template>
@@ -125,33 +148,40 @@ watch(() => props.bidNo, load, { immediate: true })
             />
           </UiButton>
         </div>
-        <div v-if="expanded" id="bid-opening-table" class="ui-table-wrap mt-3">
-          <table class="ui-table">
-            <thead>
-              <tr>
-                <th scope="col">순위</th>
-                <th scope="col">업체명</th>
-                <th scope="col">투찰금액</th>
-                <th scope="col">투찰률</th>
-                <th scope="col">비고</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="(row, index) in rows" :key="index" data-testid="bid-opening-row">
-                <td class="ui-num">{{ plainText(row.rank) }}</td>
-                <td>
-                  {{ plainText(row.companyName) }}
-                  <UiChip v-if="row.mine" tone="ok" class="bid-opening__mine">
-                    <v-icon icon="mdi-check" size="14" aria-hidden="true" />
-                    우리 회사
-                  </UiChip>
-                </td>
-                <td class="ui-num">{{ amountText(row.bidAmount) }}</td>
-                <td class="ui-num">{{ rateText(row.bidRate) }}</td>
-                <td>{{ plainText(row.remark) }}</td>
-              </tr>
-            </tbody>
-          </table>
+        <div
+          v-if="expanded"
+          class="bid-opening__table mt-3"
+          :class="{ 'bid-opening__table--more': moreRight }"
+          data-testid="bid-opening-table-box"
+        >
+          <div id="bid-opening-table" ref="scroller" class="ui-table-wrap" @scroll="measure">
+            <table class="ui-table">
+              <thead>
+                <tr>
+                  <th scope="col">순위</th>
+                  <th scope="col">업체명</th>
+                  <th scope="col">투찰금액</th>
+                  <th scope="col">투찰률</th>
+                  <th scope="col">비고</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(row, index) in rows" :key="index" data-testid="bid-opening-row">
+                  <td class="ui-num">{{ plainText(row.rank) }}</td>
+                  <td>
+                    {{ plainText(row.companyName) }}
+                    <UiChip v-if="row.mine" tone="ok" class="bid-opening__mine">
+                      <v-icon icon="mdi-check" size="14" aria-hidden="true" />
+                      우리 회사
+                    </UiChip>
+                  </td>
+                  <td class="ui-num">{{ amountText(row.bidAmount) }}</td>
+                  <td class="ui-num">{{ rateText(row.bidRate) }}</td>
+                  <td>{{ plainText(row.remark) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </li>
     </ul>
@@ -197,6 +227,33 @@ watch(() => props.bidNo, load, { immediate: true })
 
 .bid-opening__toggle {
   margin-left: auto;
+}
+
+/* 펼친 표 + 넘침 흐림 (FR-BID-07.8). 흐림은 꾸밈이라 누를 수 없고 표 위에만 얹는다 */
+.bid-opening__table {
+  position: relative;
+}
+
+.bid-opening__table::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 40px;
+  background: linear-gradient(to right, transparent, var(--page-bg));
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.bid-opening__table--more::after {
+  opacity: 1;
+}
+
+/* 목록(.ui-list)의 굵은 윗선 아래에 표 윗선이 또 겹치지 않게 표 쪽은 뺀다 */
+.bid-opening .ui-table {
+  border-top: 0;
 }
 
 /* 좁은 화면(360)에서 칸이 글자 단위로 끊기지 않게: 표는 최소 폭을 두고 .ui-table-wrap 안에서만 옆으로 넘긴다.
