@@ -126,9 +126,12 @@ describe('HomeView 로그인 메인 목록 줄이기 (FR-BID-01.19)', () => {
     useAuthStore().setLogin({ accessToken: 'a', member: { id: 1, name: '홍길동' } })
     const w = await mountHome()
 
-    expect(
-      w.findAll('[data-home-section]').map((el) => el.attributes('data-home-section')),
-    ).toEqual(['첫 화면', '맞춤 공고', '마감 임박', '오늘 올라온 공고', '서비스 소개'])
+    // 홈은 뿌리가 여럿이라 w.findAll은 뿌리 요소를 먼저 모은다. 화면 순서는 감싼 요소 안 문서 순서로 읽는다
+    const root = w.find('[data-home-section]').element.parentElement
+    const names = [...root.querySelectorAll('[data-home-section]')].map(
+      (el) => el.dataset.homeSection,
+    )
+    expect(names).toEqual(['첫 화면', '맞춤 공고', '마감 임박', '오늘 올라온 공고', '서비스 소개'])
   })
 
   it('비로그인도 3개 (FR-BID-01.20 A8), home-snap이 없다 (01.53)', async () => {
