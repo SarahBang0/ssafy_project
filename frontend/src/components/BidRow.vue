@@ -7,6 +7,7 @@ import UiChip from '@/components/ui/UiChip.vue'
 import UiDday from '@/components/ui/UiDday.vue'
 import MatchedConditionChips from '@/components/recommended/MatchedConditionChips.vue'
 import { toMatchedConditions } from '@/utils/matchedConditions'
+import { NEGOTIATION_TEXT } from '@/utils/bidChipText'
 import { formatDeadline } from '@/utils/dateText'
 import { formatPrice } from '@/utils/moneyText'
 
@@ -66,7 +67,8 @@ const price = computed(() => {
       </div>
       <div class="bid-row__head">
         <span v-if="bid.isNegotiation || changed" class="bid-row__chips">
-          <UiChip v-if="bid.isNegotiation" tone="soft">협상</UiChip>
+          <!-- FR-BID-03.24: 「협상」 → 「협상 계약」 (상세 · 홈 카드와 같은 이름) -->
+          <UiChip v-if="bid.isNegotiation" tone="soft">{{ NEGOTIATION_TEXT }}</UiChip>
           <UiChangedBadge v-if="changed" :bid-no="bid.bidNoticeNo" class="bid-row__over" />
         </span>
         <h3 class="bid-row__title">

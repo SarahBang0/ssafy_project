@@ -2,6 +2,7 @@
 import UiHeart from '@/components/ui/UiHeart.vue'
 import { computed } from 'vue'
 
+import { NEGOTIATION_TEXT, noticeKindText } from '@/utils/bidChipText'
 import { formatExactTime } from '@/utils/dateText'
 
 // FR-BID-03.8 공고 상세 머리. 07 「공고 상세」 하나를 받아 경로 줄·배지·제목·찜·원문 버튼을 그린다.
@@ -9,7 +10,7 @@ import { formatExactTime } from '@/utils/dateText'
 // FR-BID-03.13 디자인 시안 v2 B3(377:4808): 「‹ 전체 공고」 · 칩 줄 · 제목(오른쪽 위 AI 버튼) · 기관 · 공고번호(오른쪽 하트 칸 · 검정 「나라장터 원문」).
 // FR-BID-03.14 (디자이너 검수 12/08): 머리의 기준 시각 글자는 뺀다 (기준 시각은 자격 검사 · 변경 내역 아래 글에 있다).
 // 하트 칸과 원문 버튼의 긴 이름(「찜하기」 · 「보기 (새 탭)」)은 화면 읽기용 글자로 남긴다.
-// FR-BID-03.19 (배포 검수 43 · 44 · 45 · 57): 배지 이름을 뜻이 한 번에 보이게 바꾸고(아래 NOTICE_KIND_TEXT 등),
+// FR-BID-03.19 (배포 검수 43 · 44 · 45 · 57): 배지 이름을 뜻이 한 번에 보이게 바꾸고(이름표는 utils/bidChipText.js),
 // 「‹ 전체 공고」와 배지 줄 사이를 배지 높이 2배쯤 띄우고, 찜 하트를 「✦ AI 분석」 왼쪽으로 옮긴다.
 // 12/10 예진 결정 4: 「차수 (최신)」 배지는 뺀다 (공고 정보 표에 공고번호 · 차수가 있다).
 // FR-BID-03.22 (3차 검수 Z1): 기관 카드가 그려지는 공고(수요기관 코드 있음)는 제목 아래 「기관명 · 공고번호」 줄을 없앤다
@@ -28,20 +29,13 @@ const props = defineProps({
 
 const emit = defineEmits(['toggle-watch'])
 
-// 공고 종류(나라장터 ntceKindNm) → 배지 이름. 표에 없는 값은 그대로 보인다.
-// 12/10 예진 결정 4: 등록공고 · 변경공고는 배지를 두지 않는다(변경은 「MM/DD 내용 변경」 하나로 보인다)
-const NOTICE_KIND_TEXT = {
-  등록공고: null,
-  변경공고: null,
-  재공고: '다시 낸 공고',
-  취소공고: '취소된 공고',
-}
+// 공고 종류(나라장터 ntceKindNm) → 배지 이름 (utils/bidChipText.js, 표에 없는 값은 그대로).
+// FR-BID-03.24 (배포 검수 12/10 R4): 변경공고는 「변경된 공고」, 협상은 「협상 계약」. 등록공고는 배지가 없다
+// (12/10 예진 결정 4의 「변경공고 배지 없음」이 03.24로 바뀜. 「MM/DD 내용 변경」은 그대로 둔다).
 const isCanceled = computed(() => props.bid.status === 'CANCELED')
 // 취소면 「취소된 공고」 배지 하나만 (공고 종류가 취소공고여도 두 번 보이지 않게)
 const kindText = computed(() => {
-  const kind = props.bid.noticeKind
-  if (!kind) return null
-  const text = kind in NOTICE_KIND_TEXT ? NOTICE_KIND_TEXT[kind] : kind
+  const text = noticeKindText(props.bid.noticeKind)
   return isCanceled.value && text === '취소된 공고' ? null : text
 })
 
@@ -76,7 +70,7 @@ const preSpecText = computed(() => {
         {{ kindText }}
       </v-chip>
       <v-chip v-if="bid.isNegotiation" size="small" label class="bid-detail-header__chip--soft">
-        협상으로 계약
+        {{ NEGOTIATION_TEXT }}
       </v-chip>
       <v-chip
         v-if="changedText"

@@ -99,21 +99,24 @@ describe('BidCard', () => {
     const wrapper = mountCard({ closeAt: null })
 
     const chips = wrapper.findAll('.v-chip').map((chip) => chip.text())
-    expect(chips).toEqual(['등록공고'])
+    // FR-BID-03.24 (#1588): 등록공고는 칩이 없어져 기대 칩 목록에서 뺐다
+    expect(chips).toEqual([])
     expect(wrapper.text()).toContain('마감일 미정')
   })
 
-  it('종류 배지는 noticeKind를 그대로 보여 주고 null이면 배지가 없다', () => {
-    const withKind = mountCard({ noticeKind: '등록공고' })
-    expect(withKind.findAll('.v-chip').map((chip) => chip.text())).toContain('등록공고')
+  // FR-BID-03.24 (#1588): 종류 배지는 상세와 같은 이름(변경공고 → 「변경된 공고」, 등록공고는 없음)이라 기대 글자를 고쳤다
+  it('종류 배지는 상세와 같은 이름이고 null이면 배지가 없다', () => {
+    const withKind = mountCard({ noticeKind: '변경공고' })
+    expect(withKind.findAll('.v-chip').map((chip) => chip.text())).toContain('변경된 공고')
 
     const withoutKind = mountCard({ noticeKind: null })
     expect(withoutKind.findAll('.v-chip').map((chip) => chip.text())).toEqual(['D-day'])
   })
 
-  it('「협상」 배지는 isNegotiation이 true일 때만 보인다', () => {
+  // FR-BID-03.24 (#1588): 「협상」 → 「협상 계약」
+  it('「협상 계약」 배지는 isNegotiation이 true일 때만 보인다', () => {
     const negotiation = mountCard({ isNegotiation: true })
-    expect(negotiation.findAll('.v-chip').map((chip) => chip.text())).toContain('협상')
+    expect(negotiation.findAll('.v-chip').map((chip) => chip.text())).toContain('협상 계약')
 
     const normal = mountCard({ isNegotiation: false })
     expect(normal.text()).not.toContain('협상')
@@ -251,7 +254,8 @@ describe('FR-MATCH-01.14 BidCard 「N개 일치」 칩', () => {
   it('[6] score 2이면 협상 칩 뒤에 「2개 일치」 칩이 있다 (D-day · 공고 종류 · 협상 · 일치)', () => {
     const wrapper = mountCard({ isNegotiation: true }, { score: 2 })
 
-    expect(chipTexts(wrapper)).toEqual(['D-day', '등록공고', '협상', '2개 일치'])
+    // FR-BID-03.24 (#1588): 등록공고 칩 없음 · 「협상 계약」
+    expect(chipTexts(wrapper)).toEqual(['D-day', '협상 계약', '2개 일치'])
   })
 
   it.each([[0], [null], [undefined]])('[6] score가 %s이면 칩이 없다 (D-74)', (score) => {
@@ -261,6 +265,28 @@ describe('FR-MATCH-01.14 BidCard 「N개 일치」 칩', () => {
   })
 
   it('[7] score를 안 주면 칩이 없다', () => {
-    expect(chipTexts(mountCard({ isNegotiation: true }))).toEqual(['D-day', '등록공고', '협상'])
+    expect(chipTexts(mountCard({ isNegotiation: true }))).toEqual(['D-day', '협상 계약'])
+  })
+})
+
+describe('FR-BID-03.24 홈 카드 칩 이름 (#1588)', () => {
+  const chipTexts = (wrapper) => wrapper.findAll('.v-chip').map((chip) => chip.text())
+
+  it.each([
+    ['등록공고', []],
+    ['변경공고', ['변경된 공고']],
+    ['재공고', ['다시 낸 공고']],
+    ['취소공고', ['취소된 공고']],
+    [null, []],
+  ])('[4] 공고 종류 %s → 칩 %j (상세와 같은 이름)', (noticeKind, expected) => {
+    const texts = chipTexts(mountCard({ noticeKind, isNegotiation: false })).filter(
+      (text) => text !== 'D-day',
+    )
+    expect(texts).toEqual(expected)
+  })
+
+  it('[4] 협상이면 「협상 계약」, 아니면 협상 칩이 없다', () => {
+    expect(chipTexts(mountCard({ isNegotiation: true }))).toContain('협상 계약')
+    expect(chipTexts(mountCard({ isNegotiation: false })).join()).not.toContain('협상')
   })
 })
