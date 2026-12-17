@@ -27,6 +27,12 @@ function measure() {
   index.value = bottom && sections.length > 0 ? sections.length - 1 : current
 }
 
+// 구역 올라옴(01.59)으로 아직 아래로 내려가 있는 만큼. 화면 위치에서 빼야 제자리 위 끝이 나온다(계산된 transform은 matrix 꼴)
+function shiftY(el) {
+  const match = getComputedStyle(el).transform.match(/^matrix\((.+)\)$/)
+  return match ? parseFloat(match[1].split(',')[5]) || 0 : 0
+}
+
 function headerHeight() {
   return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 0
 }
@@ -47,7 +53,8 @@ function goTo(i) {
   const el = sections[i]
   if (!el) return
   // 첫 화면은 맨 위로, 나머지는 위 끝이 고정 헤더 바로 밑에 오게
-  const top = i === 0 ? 0 : el.getBoundingClientRect().top + window.scrollY - headerHeight()
+  const top =
+    i === 0 ? 0 : el.getBoundingClientRect().top - shiftY(el) + window.scrollY - headerHeight()
   window.scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' })
 }
 
