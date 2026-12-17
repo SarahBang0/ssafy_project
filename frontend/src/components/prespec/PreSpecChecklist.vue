@@ -540,7 +540,7 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
 }
 
 .prep__table--wide {
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--line);
 }
 
 .prep__table--wide thead th {
@@ -611,7 +611,7 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
 
 .prep__none--wide {
   padding: 24px 4px;
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--line);
   text-align: center;
 }
 
@@ -624,7 +624,7 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
 
 /* FR-PRESPEC-02.11: 묶음 · 세 칸. 줄 간격 1.65 · 낱말 단위 줄바꿈 · 14px 이상 */
 .prep__group {
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--line);
 }
 
 .prep__group + .prep__group {

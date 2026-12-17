@@ -250,7 +250,7 @@ watch(
 
 <style scoped>
 .post-form__table {
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
 }
 

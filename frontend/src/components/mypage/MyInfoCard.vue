@@ -235,7 +235,7 @@ async function save() {
 
 /* 디자인 시안 v2 E6 377:8813 (FR-USER-03.16): 굵은 윗선 + 회색 이름 칸 표 */
 .my-info-card__list {
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--line);
 }
 
 .my-info-card__row {

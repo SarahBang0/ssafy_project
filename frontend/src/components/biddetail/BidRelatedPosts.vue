@@ -106,7 +106,7 @@ watch(() => props.bidNo, load, { immediate: true })
 <style scoped>
 .bid-posts__list {
   list-style: none;
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--line);
 }
 
 .bid-posts__list > li {

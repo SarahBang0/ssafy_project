@@ -417,7 +417,7 @@ function goPage(next) {
 }
 
 .watch-list__rows {
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--line);
 }
 
 /* 상태 탭 줄: 탭 왼쪽 · 종류 칩 오른쪽. 600 미만은 칩이 탭 아래 줄로 (FR-WATCH-03.10) */
