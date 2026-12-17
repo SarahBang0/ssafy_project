@@ -341,3 +341,91 @@ describe('날짜 칸 aria-haspopup · aria-expanded (FR-BID-02.33)', () => {
     wrapper.unmount()
   })
 })
+
+// FR-BID-02.33 (#1624 두 번째 변경 요청): 달력 안에서 Enter로 날짜를 고른다.
+// v-menu는 close-on-content-click=false일 때 안쪽 Enter를 preventDefault해, 브라우저가 버튼 click을 만들지 않는다 (Space · 마우스는 됨).
+// jsdom은 keydown의 기본 동작(버튼 click)을 만들지 않으므로, 막히지 않았을 때만 click을 대신 보낸다 (브라우저와 같은 순서)
+const pressEnter = (el) => {
+  const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+  el.dispatchEvent(event)
+  if (!event.defaultPrevented) el.click()
+  return event
+}
+
+describe('달력 안 Enter로 고르기 (FR-BID-02.33)', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    document.body.innerHTML = ''
+  })
+
+  it('Enter로 열어 초점이 간 오늘 버튼에서 Enter를 누르면 골라지고, 닫히고, 초점이 칸으로 돌아온다', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-17T12:00:00Z'))
+    const wrapper = mountDate()
+    const [from] = wrapper.findAll('input')
+    from.element.focus()
+    await from.trigger('keydown', { key: 'Enter' })
+    await vi.waitFor(() => expect(document.activeElement).toBe(dayButton('2026-12-17')))
+
+    const event = pressEnter(document.activeElement)
+    await flush()
+    expect(event.defaultPrevented).toBe(false)
+    expect(wrapper.emitted('update:from').at(-1)).toEqual(['2026-12-17'])
+    expect(picker()).toBeNull()
+    expect(document.activeElement).toBe(from.element)
+    wrapper.unmount()
+  })
+
+  it('Tab으로 옮긴 다른 날에서 Enter를 누르면 그 날이 골라지고, 닫히고, 초점이 칸으로 돌아온다', async () => {
+    const wrapper = mountDate({ from: '2026-12-03', to: '2026-12-10' })
+    const [, to] = wrapper.findAll('input')
+    to.element.focus()
+    await to.trigger('keydown', { key: 'Enter' })
+    await vi.waitFor(() => expect(document.activeElement).toBe(dayButton('2026-12-10')))
+    // jsdom은 Tab으로 초점을 옮기지 않으므로 Tab이 닿는 다른 날 버튼에 직접 초점을 둔다
+    dayButton('2026-12-24').focus()
+    expect(document.activeElement).toBe(dayButton('2026-12-24'))
+
+    const event = pressEnter(document.activeElement)
+    await flush()
+    expect(event.defaultPrevented).toBe(false)
+    expect(wrapper.emitted('update:to').at(-1)).toEqual(['2026-12-24'])
+    expect(wrapper.emitted('update:from')).toBeUndefined()
+    expect(picker()).toBeNull()
+    expect(document.activeElement).toBe(to.element)
+    wrapper.unmount()
+  })
+
+  it('달력 밖(날짜 칸)의 Enter는 그대로 달력을 연다', async () => {
+    const wrapper = mountDate()
+    const [from] = wrapper.findAll('input')
+    await from.trigger('keydown', { key: 'Enter' })
+    await flush()
+    expect(picker()).not.toBeNull()
+    wrapper.unmount()
+  })
+})
+
+// v-menu는 붙은 칸에 aria-haspopup="menu"를 덮어쓴다 (크롬 접근성 트리에서 menu로 보임).
+// 달력은 메뉴가 아니라 대화상자이므로, 메뉴가 붙은 뒤 · 연 뒤 · 닫은 뒤에도 dialog인지 본다
+describe('날짜 칸 aria-haspopup은 메뉴가 붙은 뒤에도 dialog (FR-BID-02.33)', () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  it('붙은 뒤 · 연 뒤 · 닫은 뒤 모두 두 칸이 aria-haspopup="dialog"다', async () => {
+    const wrapper = mountDate({ from: '2026-12-03' })
+    const [from, to] = wrapper.findAll('input')
+    const haspopup = () => [from, to].map((input) => input.element.getAttribute('aria-haspopup'))
+    await flush()
+    expect(haspopup()).toEqual(['dialog', 'dialog'])
+    await from.trigger('click')
+    await flush()
+    expect(picker()).not.toBeNull()
+    expect(haspopup()).toEqual(['dialog', 'dialog'])
+    await from.trigger('click')
+    await flush()
+    expect(haspopup()).toEqual(['dialog', 'dialog'])
+    wrapper.unmount()
+  })
+})
