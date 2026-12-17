@@ -32,7 +32,7 @@ function apiError(status, code, message = '개발자용') {
 let router
 let wrapper
 
-async function mountPage() {
+async function mountPage(path = '/posts/new') {
   router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -41,7 +41,7 @@ async function mountPage() {
       { path: '/posts/new', name: 'post-new', component: PostNewView },
     ],
   })
-  await router.push('/posts/new')
+  await router.push(path)
   wrapper = mount(RouterView, { attachTo: document.body, global: { plugins: [router] } })
   await flushPromises()
 }
@@ -295,5 +295,73 @@ describe('FR-BOARD-01.9 글쓰기 화면', () => {
     await vi.waitFor(() => expect(isOpen()).toBe(true))
     dialogButton('확인').click()
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/posts'))
+  })
+})
+
+// FR-BOARD-01.16 (지은 리뷰 #1558 약속): 목록에서 「글쓰기」로 넘긴 주소의 분류를 폼 분류 칸 처음 값으로
+describe('FR-BOARD-01.16 글쓰기 분류 칸 처음 값', () => {
+  beforeEach(() => {
+    post.mockReset()
+    post.mockResolvedValue({ postId: 7 })
+    // v-dialog가 열릴 때 쓰는 visualViewport (위 묶음과 같다)
+    vi.stubGlobal('visualViewport', {
+      width: window.innerWidth,
+      height: window.innerHeight,
+      offsetLeft: 0,
+      offsetTop: 0,
+      scale: 1,
+      addEventListener() {},
+      removeEventListener() {},
+    })
+  })
+
+  afterEach(() => {
+    wrapper?.unmount()
+    wrapper = undefined
+    document.body.innerHTML = ''
+    vi.unstubAllGlobals()
+  })
+
+  const categoryValue = () => wrapper.findComponent({ name: 'VSelect' }).props('modelValue')
+
+  it('[1] /posts/new?category=INFO면 분류 칸이 INFO로 차 있고, 그대로 등록하면 INFO로 보낸다', async () => {
+    await mountPage('/posts/new?category=INFO')
+    expect(categoryValue()).toBe('INFO')
+
+    await fill({ category: null, title: '제목', content: '내용' })
+    await submit()
+    expect(post).toHaveBeenCalledWith('/posts', {
+      category: 'INFO',
+      title: '제목',
+      content: '내용',
+      bidNo: null,
+    })
+  })
+
+  it('[2] 분류가 없거나 틀리면(소문자 · 옛 값 · 반복 값) 분류 칸은 비어 있다', async () => {
+    for (const path of [
+      '/posts/new',
+      '/posts/new?category=info',
+      '/posts/new?category=BID_TALK',
+      '/posts/new?category=INFO&category=FREE',
+    ]) {
+      await mountPage(path)
+      expect(categoryValue()).toBeNull()
+      wrapper.unmount()
+    }
+    wrapper = undefined
+  })
+
+  it('[3] 주소에서 넣은 분류만 있으면 취소는 확인 창 없이 목록으로, 분류를 바꾸면 확인 창이 뜬다', async () => {
+    await mountPage('/posts/new?category=FREE')
+    await cancelButton().trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/posts'))
+    expect(isOpen()).toBe(false)
+
+    wrapper.unmount()
+    await mountPage('/posts/new?category=FREE')
+    await chooseCategory('QUESTION')
+    await cancelButton().trigger('click')
+    await vi.waitFor(() => expect(isOpen()).toBe(true))
   })
 })
