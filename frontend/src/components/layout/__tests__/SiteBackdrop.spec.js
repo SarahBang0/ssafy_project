@@ -134,3 +134,16 @@ describe('SiteBackdrop 양옆 덮개 한 구간 그라데이션 (FR-MYPAGE-01.27
     expect(values.slice(9)).toEqual(values.slice(0, 9).reverse())
   })
 })
+
+// FR-MYPAGE-01.27 5번(6차 지시 S21 보완): 홈 「마감 임박」 · 「오늘 올라온 공고」 목록 뒤 화면 폭 흰 판(.home-sections__board::before,
+// inset … calc(50% - 50vw))이 2560 · 1920에서 가로 흰 띠로 보였다. 홈 구역도 이 공통 배경 한 장만 쓴다.
+describe('홈 구역은 공통 배경만 쓴다 (FR-MYPAGE-01.27 5번)', () => {
+  it('[5] 홈 아래 구역에 화면 폭(50vw · 100vw) 흰 판이 없다', async () => {
+    const { default: sections } = await import('@/components/HomeSections.vue?raw')
+    const style = sections.slice(sections.indexOf('<style'))
+
+    expect(style).not.toMatch(/\.home-sections__board::before/)
+    expect(style).not.toMatch(/50vw|100vw/)
+    expect(style).not.toMatch(/--board-white/)
+  })
+})
