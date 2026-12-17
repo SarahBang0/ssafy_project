@@ -2,8 +2,11 @@
 // 이름표는 칸 위(분류 · 수요기관 · 금액 (원) · 마감일), 분류 자리 글자 「중분류」, 두 체크 칸은 토글 칩(UiToggleChip, 안에 진짜 체크박스)으로 바뀌었다.
 // 그래서 칸 글자(쉼표) · 이름표 · 자리 글자 기대값을 고치고, 금액 형식 오류는 칸마다의 .v-messages 대신 금액 칸 아래 한 줄 + 그 입력의 aria-invalid로 본다.
 // 체크 칸 확인은 VCheckbox 대신 토글 칩 안 체크박스로 본다. 값 · 적용 · 바로 적용 동작 검사는 그대로다.
+// FR-BID-02.33: 마감일 두 칸이 브라우저 달력(type=date) 대신 읽기 전용 글자 칸 + 사이트 모양 달력이 되었다.
+// 그래서 [3]의 칸 종류 기대값(date → text · readonly)을 고치고, 마감일 값을 setValue로 넣던 [2] · [8] · [9]는 달력에서 날을 고르는 pickDate로 바꿨다 (시작 > 끝 오류 · canApply · 값 기대는 그대로).
 import { afterEach, describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 
 import SearchFilterPanel from '@/components/SearchFilterPanel.vue'
 
@@ -52,6 +55,20 @@ const fieldValues = (wrapper) => ({
   closeFrom: input(wrapper, 'filter-close-from').element.value,
   closeTo: input(wrapper, 'filter-close-to').element.value,
 })
+// FR-BID-02.33: 마감일 칸은 읽기 전용 글자 칸 + 달력이라 setValue 대신 칸을 눌러 달력에서 날을 고른다.
+// 달력은 칸에 들어 있는 날의 달을 처음에 보여 주므로, 고르는 날과 같은 달(2026-12)의 값을 처음 값으로 둔다.
+async function pickDate(wrapper, id, iso) {
+  const settle = async () => {
+    await nextTick()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await nextTick()
+  }
+  await input(wrapper, id).trigger('click')
+  await settle()
+  document.body.querySelector(`.v-overlay--active [data-v-date="${iso}"] button`).click()
+  await settle()
+}
+const DEC_10 = { closeFrom: '2026-12-10', closeTo: '2026-12-10' }
 const select = (wrapper) => wrapper.findComponent({ name: 'VSelect' })
 
 describe('SearchFilterPanel (FR-BID-02.12)', () => {
@@ -100,11 +117,13 @@ describe('SearchFilterPanel (FR-BID-02.12)', () => {
   })
 
   it('[2] 칸을 바꿔도 패널이 올리는 이벤트가 없다', async () => {
-    const wrapper = mountPanel({ filter: APPLIED })
+    const wrapper = mountPanel({
+      filter: { ...APPLIED, closeFrom: '2026-12-10', closeTo: '2026-12-10' },
+    })
 
     await input(wrapper, 'filter-agency').setValue('행정안전부')
     await input(wrapper, 'filter-min-price').setValue('abc')
-    await input(wrapper, 'filter-close-to').setValue('2026-12-01')
+    await pickDate(wrapper, 'filter-close-to', '2026-12-01')
     select(wrapper).vm.$emit('update:modelValue', '건설')
     await wrapper.vm.$nextTick()
 
@@ -120,7 +139,7 @@ describe('SearchFilterPanel (FR-BID-02.12)', () => {
   // 금액 자리 표시 「최소」·「최대」 → 「최소 금액」·「최대 금액」, 마감일 두 칸은 가로로 놓고 「~」로 잇는다 (구조 · 문구만 고침).
   // FR-BID-02.23 (디자인 시안 v2 377:4160): 칸 이름 「금액 (원)」 → 「금액」(단위는 자리 글자로), 자리 글자가 시안 글자로 바뀌어 고침.
   // 공공조달분류 · 수요기관 이름은 화면에서는 감추고 읽기 프로그램용 label로 남는다. maxlength · type · aria-label 확인은 그대로다.
-  it('[3] 칸: 제목 「조건 검색」과 칸 이름 4개, 자리 표시, 수요기관 maxlength 100, 마감일 type=date', () => {
+  it('[3] 칸: 제목 「조건 검색」과 칸 이름 4개, 자리 표시, 수요기관 maxlength 100, 마감일 읽기 전용 글자 칸(02.33)', () => {
     const wrapper = mountPanel()
     const text = wrapper.text()
 
@@ -137,8 +156,11 @@ describe('SearchFilterPanel (FR-BID-02.12)', () => {
     expect(input(wrapper, 'filter-max-price').attributes('placeholder')).toBe('최대')
     expect(input(wrapper, 'filter-min-price').attributes('aria-label')).toBe('예산 최소')
     expect(input(wrapper, 'filter-max-price').attributes('aria-label')).toBe('예산 최대')
-    expect(input(wrapper, 'filter-close-from').attributes('type')).toBe('date')
-    expect(input(wrapper, 'filter-close-to').attributes('type')).toBe('date')
+    // 02.33: 브라우저 달력(type=date) 대신 읽기 전용 글자 칸 + 사이트 달력
+    for (const id of ['filter-close-from', 'filter-close-to']) {
+      expect(input(wrapper, id).attributes('type')).toBe('text')
+      expect(input(wrapper, id).attributes('readonly')).toBeDefined()
+    }
     expect(input(wrapper, 'filter-close-from').attributes('aria-label')).toBe('마감일 시작')
     expect(input(wrapper, 'filter-close-to').attributes('aria-label')).toBe('마감일 끝')
     expect(input(wrapper, 'filter-category').attributes('placeholder')).toBe('중분류')
@@ -243,9 +265,8 @@ describe('SearchFilterPanel (FR-BID-02.12)', () => {
   })
 
   it('[8] 시작 2026-12-10 > 끝 2026-12-03 → 마감일 칸 아래 「시작일이 종료일보다 늦습니다」, 같은 날이면 없다', async () => {
-    const wrapper = mountPanel()
-    await input(wrapper, 'filter-close-from').setValue('2026-12-10')
-    await input(wrapper, 'filter-close-to').setValue('2026-12-03')
+    const wrapper = mountPanel({ filter: DEC_10 })
+    await pickDate(wrapper, 'filter-close-to', '2026-12-03')
 
     const error = wrapper.find('.filter-date-error')
     expect(error.text()).toBe('시작일이 종료일보다 늦습니다')
@@ -259,23 +280,22 @@ describe('SearchFilterPanel (FR-BID-02.12)', () => {
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy()
 
-    await input(wrapper, 'filter-close-from').setValue('2026-12-03')
+    await pickDate(wrapper, 'filter-close-from', '2026-12-03')
     expect(wrapper.find('.filter-date-error').exists()).toBe(false)
   })
 
   it('[9] 오류가 있으면 canApply false, 칸을 고쳐 오류가 모두 없어지면 true (expose)', async () => {
-    const wrapper = mountPanel()
+    const wrapper = mountPanel({ filter: DEC_10 })
     expect(wrapper.vm.canApply).toBe(true)
 
     await input(wrapper, 'filter-min-price').setValue('abc')
-    await input(wrapper, 'filter-close-from').setValue('2026-12-10')
-    await input(wrapper, 'filter-close-to').setValue('2026-12-03')
+    await pickDate(wrapper, 'filter-close-to', '2026-12-03')
     expect(wrapper.vm.canApply).toBe(false)
 
     await input(wrapper, 'filter-min-price').setValue('1000')
     expect(wrapper.vm.canApply).toBe(false)
 
-    await input(wrapper, 'filter-close-to').setValue('2026-12-10')
+    await pickDate(wrapper, 'filter-close-to', '2026-12-10')
     expect(wrapper.vm.canApply).toBe(true)
     expect(wrapper.vm.values).toStrictEqual({
       minPrice: 1000,
