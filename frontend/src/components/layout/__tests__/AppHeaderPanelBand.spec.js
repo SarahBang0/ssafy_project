@@ -26,4 +26,15 @@ describe('헤더 펼친 메뉴 고른 칸 띠 (FR-BID-01.49)', () => {
     const col = rule('\\.app-header__panel-col')
     expect(col).toMatch(/padding:\s*\d+px\s+\d+px\s+\d+px/)
   })
+
+  // FR-BID-01.55 (5차 검수 S19): 폭은 두고 바탕은 가운데가 가장 진하고 좌우 · 아래로 투명해지는 그라데이션
+  it('01.55 고른 칸 바탕은 --teal-50에서 투명으로 옅어지는 그라데이션이다(단색 아님)', () => {
+    const body = rule(
+      '\\.app-header__panel-col--open,\\s*\\.app-header__panel-col:hover,\\s*\\.app-header__panel-col:focus-within',
+    )
+    expect(body).toMatch(
+      /background:\s*radial-gradient\([^;]*var\(--teal-50\)[^;]*transparent[^;]*\)\s*;/,
+    )
+    expect(body).not.toMatch(/background:\s*var\(--teal-50\)\s*;/)
+  })
 })
