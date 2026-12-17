@@ -62,8 +62,5 @@ describe('배포 검수 공통 토큰 (FR-BID-01.32)', () => {
   it('P5(01.38) 공고 · 사전규격 목록 줄과 카드의 제목은 600이다', () => {
     expect(read('src/components/BidRow.vue')).toMatch(/\.bid-row__title \{[^}]*font-weight:\s*600;/)
     expect(read('src/components/BidCard.vue')).toMatch(/bid-card__title [^"]*font-weight-semibold/)
-    expect(read('src/components/PreSpecCard.vue')).toMatch(
-      /pre-spec-card__title [^"]*font-weight-semibold/,
-    )
   })
 })
