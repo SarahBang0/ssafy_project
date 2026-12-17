@@ -89,7 +89,7 @@ eq "테이블 설명의 한글" "$(sql "SELECT column_comment FROM information_s
   WHERE table_schema = 'bidalarm' AND table_name = 'company' AND column_name = 'business_no'")" "사업자번호 (선택)"
 eq "가입 201" "$(code -H 'Content-Type: application/json' https://localhost/api/auth/signup \
   -d '{"email":"check@example.com","password":"check1234","name":"검사","companyName":"검사회사"}')" 201
-eq "앱이 쓴 시각과 DB 시각이 같은 시간대" "$(sql 'SELECT ABS(TIMESTAMPDIFF(MINUTE, NOW() + INTERVAL 14 DAY, expires_at)) < 10
+eq "앱이 쓴 시각과 DB 시각이 같은 시간대" "$(sql 'SELECT ABS(TIMESTAMPDIFF(MINUTE, NOW() + INTERVAL 2 HOUR, expires_at)) < 10
   FROM refresh_token')" 1
 
 echo "── 컨테이너를 지우고 다시 켜도 남는다"
