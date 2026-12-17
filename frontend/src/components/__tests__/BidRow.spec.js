@@ -85,7 +85,7 @@ describe('BidRow 3칸 (FR-MYPAGE-01.13)', () => {
     expect(cols).toEqual(['bid-row__left', 'bid-row__main', 'bid-row__right', 'bid-row__watch'])
     expect(w.find('.bid-row__left').text()).toBe('D-2')
     const head = w.find('.bid-row__head')
-    expect(head.find('.bid-row__chips').text()).toContain('협상')
+    expect(head.find('.bid-row__chips').text()).toContain('협상 계약')
     expect(head.find('.bid-row__chips').text()).toContain('변경됨')
     expect(head.find('h3').exists()).toBe(true)
     expect(w.find('.bid-row__main').find('.bid-row__dday').exists()).toBe(false)
