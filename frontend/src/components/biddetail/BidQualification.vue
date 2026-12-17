@@ -182,12 +182,13 @@ function pickTitle(row) {
   return row.company && row.company !== '확인 필요' ? row.company : `${row.name} 확인`
 }
 
-// FR-BID-03.25: 찜 체크리스트에 이미 있는 제목. 찜 번호가 바뀌면 비우고 다시 받는다 (실패는 알리지 않는다)
+// FR-BID-03.25: 찜 체크리스트에 이미 있는 제목. 찜 번호 · 찜 여부가 바뀌면 비우고 다시 받는다 (실패는 알리지 않는다).
+// 상세를 연 뒤 새로 찜하면 watchId가 계속 null이라 찜 여부도 본다(찜을 풀면 비우고, 다시 찜하면 비운 채 시작, #1644 변경 요청)
 let takenSeq = 0
 async function loadTaken() {
   const mine = ++takenSeq
   pick.clearTaken()
-  if (!auth.isLoggedIn || props.watchId == null) return
+  if (!auth.isLoggedIn || !props.watched || props.watchId == null) return
   try {
     const body = await getChecklist(props.watchId)
     if (mine === takenSeq) pick.addTaken((body?.items ?? []).map((item) => item.title))
@@ -195,7 +196,9 @@ async function loadTaken() {
     // 받지 못하면 지금처럼 모두 고를 수 있게 둔다
   }
 }
-watch([() => props.watchId, () => auth.isLoggedIn], loadTaken, { immediate: true })
+watch([() => props.watchId, () => props.watched, () => auth.isLoggedIn], loadTaken, {
+  immediate: true,
+})
 onBeforeUnmount(() => {
   takenSeq += 1
 })
