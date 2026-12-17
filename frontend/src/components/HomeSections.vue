@@ -248,34 +248,17 @@ watch(
 
 .home-sections__band {
   position: relative;
-  /* 흰 판(::before, z-index −1)이 사이트 배경 위 · 구역 내용 아래에 오게 */
+  /* 구역 안 쌓임(카드 줄 화살표 등)을 구역 안에 가둔다 (흰 판은 01.27 5번에서 걷음) */
   isolation: isolate;
   /* FR-BID-01.53: 홈 아래 구역은 같은 위아래 여백(--home-section-pad, 폭마다 tokens.css가 바꾼다) */
   padding-inline: var(--page-pad);
   padding-block: var(--home-section-pad);
-  /* 화면 폭 흰 판(100vw)이 스크롤 막대가 폭을 차지하는 화면에서 가로 스크롤을 만들지 않게 */
+  /* 화면 양 끝까지 가는 카드 줄(UiCardRail loop)이 스크롤 막대가 폭을 차지하는 화면에서 가로 스크롤을 만들지 않게 */
   overflow-x: clip;
 }
 
-/* FR-BID-01.33 7번(배포 검수 27): 목록 뒤에만 흰 판. 화면 폭 끝까지, 위아래 경계는 배경으로 녹인다 */
-.home-sections__board {
-  position: relative;
-}
-
-.home-sections__board::before {
-  content: '';
-  position: absolute;
-  inset: -56px calc(50% - 50vw);
-  z-index: -1;
-  background: linear-gradient(
-    to bottom,
-    var(--board-white-0),
-    var(--board-white) 56px,
-    var(--board-white) calc(100% - 56px),
-    var(--board-white-0)
-  );
-  pointer-events: none;
-}
+/* FR-MYPAGE-01.27 5번(6차 지시 S21 보완): FR-BID-01.33 7번의 목록 뒤 화면 폭 흰 판(::before)을 걷었다.
+   2560 · 1920에서 이 두 구역만 가로 흰 띠로 보여 다른 구역과 따로 놀았다. 홈 구역도 공통 배경(SiteBackdrop + 본문 양옆 덮개) 한 장만 쓴다 */
 
 /* FR-BID-01.32 4(배포 검수 26): 구역마다 깐 바탕(모서리 빛 · 흰 70% 띠)을 걷어 사이트 배경 한 장이 구역 경계에서 잘리지 않고 이어진다.
    FR-BID-01.27의 마감 임박 가로 넘침 막기(overflow-x: clip)는 위 .home-sections__band가 두 구역 모두에 준다 */
