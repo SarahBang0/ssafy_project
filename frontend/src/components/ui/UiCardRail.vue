@@ -26,6 +26,8 @@ const props = defineProps({
   count: { type: Number, default: 0 },
   // 양옆 카드 · 끝없이 이어지기 (FR-BID-01.27). 덧붙일 카드는 clone 슬롯({ index })으로 그린다
   loop: { type: Boolean, default: false },
+  // 진행 막대 낭독기 이름 (FR-BID-01.50)
+  dotsLabel: { type: String, default: '카드 위치' },
 })
 
 const AUTO_MS = 5000
@@ -221,6 +223,8 @@ function advance() {
 let hover = false
 let focused = false
 let pressing = false
+// 진행 막대를 끄는 동안 (FR-BID-01.50). manualPause와 따로라 놓으면 원래 상태로 돌아간다
+let dotDragging = false
 let timer = null
 const canRun = () =>
   scrollable.value &&
@@ -229,6 +233,7 @@ const canRun = () =>
   !hover &&
   !focused &&
   !pressing &&
+  !dotDragging &&
   !document.hidden
 
 function reschedule() {
@@ -384,6 +389,11 @@ function onTrackClick(event) {
   swallowClick = false
   event.preventDefault()
   event.stopPropagation()
+}
+
+function setDotDragging(next) {
+  dotDragging = next
+  reschedule()
 }
 
 function togglePause() {
@@ -565,8 +575,11 @@ watch(
         :count="dotCount"
         :index="dotIndex"
         :paused="manualPause"
+        :label="dotsLabel"
         @select="selectDot"
         @toggle="togglePause"
+        @drag-start="setDotDragging(true)"
+        @drag-end="setDotDragging(false)"
       />
     </div>
   </div>
@@ -623,8 +636,15 @@ watch(
 }
 
 /* 좌우 화살표: 카드 높이 가운데(줄 아래 여백 40px을 뺀 자리) · 본문 양 끝에 반쯤 걸친다.
-   FR-BID-01.46: 유리 원 44 (흰 55% + 배경 흐림 12 + 흰 1px 테두리 + 연한 청록 그림자), 꺾쇠는 SVG 20이 원 정중앙 */
+   FR-BID-01.46: 유리 원 44 (옅은 민트 유리 + 배경 흐림 12 + 흰 1px 테두리 + 연한 청록 그림자), 꺾쇠는 SVG 20이 원 정중앙.
+   BUG-1605: 흰 카드 위에서도 흰 원으로 묻히지 않게 바탕에 --teal-50 · --teal-100 민트 빛을 섞는다 (시안 D-3 실측 rgb(236~239, 244~246, 246~248)) */
 .ui-card-rail__arrow {
+  --rail-arrow-glass: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--teal-50) 85%, var(--teal-100)) 80%,
+    transparent
+  );
+
   position: absolute;
   top: calc((100% - var(--rail-controls-h)) / 2);
   z-index: 2;
@@ -634,12 +654,12 @@ watch(
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 1px solid rgb(255 255 255 / 0.9);
+  border: 1px solid var(--white);
   border-radius: 50%;
-  background: rgb(255 255 255 / 0.55);
+  background: var(--rail-arrow-glass);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
-  box-shadow: var(--shadow-ai);
+  box-shadow: var(--shadow-glass);
   color: var(--accent-deep);
   cursor: pointer;
   translate: 0 -50%;
@@ -659,7 +679,12 @@ watch(
 }
 
 .ui-card-rail__arrow:hover {
-  background: rgb(255 255 255 / 0.75);
+  /* 마우스 올림: 흰빛을 더 섞어 한 단계 밝게 */
+  --rail-arrow-glass: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--teal-50) 60%, var(--white)) 85%,
+    transparent
+  );
 }
 
 .ui-card-rail__arrow:focus-visible {
@@ -757,17 +782,13 @@ watch(
     position: absolute;
     z-index: -1;
     inset: 6px;
-    border: 1px solid rgb(255 255 255 / 0.9);
+    border: 1px solid var(--white);
     border-radius: 50%;
-    background: rgb(255 255 255 / 0.55);
+    background: var(--rail-arrow-glass);
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
-    box-shadow: var(--shadow-ai);
+    box-shadow: var(--shadow-glass);
     content: '';
-  }
-
-  .ui-card-rail__arrow:hover::before {
-    background: rgb(255 255 255 / 0.75);
   }
 
   .ui-card-rail__arrow--prev {

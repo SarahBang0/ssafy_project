@@ -28,6 +28,7 @@ public record BidDetail(
     LocalDateTime collectedAt,
     boolean watched,
     String memo,
+    Long watchId,
     String preSpecNo,
     Integer preSpecLeadDays) {
 
@@ -58,6 +59,7 @@ public record BidDetail(
         false,
         null,
         null,
+        null,
         null);
   }
 
@@ -85,6 +87,36 @@ public record BidDetail(
         collectedAt,
         watched,
         memo,
+        watchId,
+        preSpecNo,
+        preSpecLeadDays);
+  }
+
+  /** 찜 번호(watchId)만 바꾼 새 상세. FR-WATCH-01.9 */
+  public BidDetail withWatchId(Long watchId) {
+    return new BidDetail(
+        bidNoticeNo,
+        bidNoticeOrd,
+        title,
+        status,
+        noticeKind,
+        demandAgencyCode,
+        demandAgencyName,
+        noticeAgencyName,
+        estimatedPrice,
+        budgetAmount,
+        closeAt,
+        openAt,
+        noticedAt,
+        contractMethod,
+        awardMethodName,
+        isNegotiation,
+        detailUrl,
+        attachments,
+        collectedAt,
+        watched,
+        memo,
+        watchId,
         preSpecNo,
         preSpecLeadDays);
   }
@@ -113,6 +145,7 @@ public record BidDetail(
         collectedAt,
         watched,
         memo,
+        watchId,
         preSpecNo,
         preSpecLeadDays);
   }

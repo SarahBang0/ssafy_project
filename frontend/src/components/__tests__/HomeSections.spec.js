@@ -142,6 +142,13 @@ describe('HomeSections', () => {
     expect(sec.find('.mdi-arrow-left, .mdi-arrow-right').exists()).toBe(false)
   })
 
+  // FR-BID-01.50 4: 낭독기가 두 막대를 구별하도록 마감 임박 막대에 이름을 붙인다
+  it('[2] 마감 임박 진행 막대 이름은 「마감 임박 카드 위치」다', () => {
+    const w = mountHome({ data: homeData() })
+
+    expect(closing(w).find('[role="slider"]').attributes('aria-label')).toBe('마감 임박 카드 위치')
+  })
+
   it('[2] 카드 줄은 이름이 있는 묶음(group)이고 키보드 초점을 받는다', () => {
     const w = mountHome({ data: homeData() })
 
