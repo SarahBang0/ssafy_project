@@ -4,7 +4,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 // 홈 오른쪽 세로 구역 표시 (FR-BID-01.20 A4 → FR-BID-01.47 Z17). 왼쪽 막대를 바탕 없는 점 표시로 바꿨다.
 // 화면에 눈에 들어온 구역(.home-snap)마다 점 하나: 지금 구역은 긴 알약, 나머지는 지금 구역에서 멀수록 옅은 점.
 // 점을 누르면 그 구역으로 스크롤한다. 이름은 구역 요소의 data-snap-label(없으면 「구역 n」).
-// 두 홈에서만 쓰고(HomeView), 폭 1100 이상에서만 보인다 (FR-BID-01.48: 1000에서 「마감 임박」 오른쪽 화살표와 겹쳐 960 → 1100).
+// 두 홈에서만 쓰고(HomeView), 폭 1280 이상에서만 보인다 (FR-BID-01.48: 1000~1270에서 「마감 임박」 오른쪽 화살표와 겹쳐 960 → 1280).
 const labels = ref([])
 const index = ref(0)
 let sections = []
@@ -160,7 +160,7 @@ onBeforeUnmount(() => {
   visibility: visible;
 }
 
-@media (min-width: 1100px) {
+@media (min-width: 1280px) {
   .home-dots {
     display: flex;
   }
