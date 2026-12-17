@@ -344,7 +344,7 @@ watch(
 }
 
 .home-sections__list {
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--line);
 }
 
 .home-sections__row-skeleton {

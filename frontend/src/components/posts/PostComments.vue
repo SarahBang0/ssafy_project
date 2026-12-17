@@ -680,6 +680,6 @@ onBeforeUnmount(() => {
 .post-comments__list {
   list-style: none;
   padding: 0;
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--line);
 }
 </style>
