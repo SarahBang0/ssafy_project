@@ -571,7 +571,8 @@ async function handleLogout() {
 
 /* FR-BID-01.49 1: 고른 칸(마우스 · 열린 메뉴 · 키보드 초점)의 띠는 열 너비 전체(좌우 여백 포함) · 판 위 끝~아래 끝.
    FR-BID-01.55: 그 바탕은 가운데 위가 가장 진하고(--teal-50) 좌우 · 아래로 갈수록 투명해지는 은은한 그라데이션(01.49의 한 색 상자를 바꿈).
-   FR-BID-01.44 3: 그 칸의 첫 항목은 --accent-deep Bold */
+   FR-BID-01.58: 01.44 3의 「그 칸의 첫 항목은 --accent-deep Bold」를 없앴다. 열에 마우스만 올려도 현재 페이지가 아닌 첫 항목이 켜져 보였다.
+   청록 굵게는 현재 페이지 · 마우스 올린 항목 · 키보드 초점 항목만(아래 .app-header__panel-link 규칙). --first 표시는 이름만 남는다 */
 .app-header__panel-col--open,
 .app-header__panel-col:hover,
 .app-header__panel-col:focus-within {
@@ -581,13 +582,6 @@ async function handleLogout() {
     var(--teal-50) 40%,
     transparent 100%
   );
-}
-
-.app-header__panel-col--open .app-header__panel-link--first,
-.app-header__panel-col:hover .app-header__panel-link--first,
-.app-header__panel-col:focus-within .app-header__panel-link--first {
-  color: var(--accent-deep);
-  font-weight: 700;
 }
 
 .app-header__panel-list {
