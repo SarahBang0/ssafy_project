@@ -11,7 +11,7 @@ import { isWebUrl } from '@/utils/urlText'
 
 // FR-MATCH-02.7 R1: 맞춤 사전규격 탭의 한 줄. 입찰 탭의 BidRow와 같은 칸 배치(왼쪽 D-day / 가운데 / 오른쪽 금액 · 마감 / 하트)다.
 // 07 PreSpecSummary 하나를 그린다. 줄 전체가 사전규격 상세 링크(사업명 링크를 줄 전체로 넓힘)이고,
-// 내려받기 · 하트는 그 위에 두어 자기 동작만 한다. 다른 화면의 PreSpecCard(마이페이지 · 찜)는 그대로다.
+// 오른쪽 칸은 세 줄(배정예산 + 금액 / 의견 마감 / 내려받기, FR-MATCH-02.10)이고, 내려받기 · 하트는 줄 링크 위에 두어 자기 동작만 한다. 다른 화면의 PreSpecCard(마이페이지 · 찜)는 그대로다.
 const props = defineProps({
   preSpec: { type: Object, required: true },
   // 맞춤 사전규격 탭이 넘기는 맞은 키워드 (FR-MATCH-02.5). 안 주면 「n개 일치」와 칩이 없다
@@ -59,6 +59,14 @@ const hasAttachment = computed(() => isWebUrl(props.preSpec.attachmentUrl))
       <p v-if="preSpec.demandAgencyName" class="pre-spec-row__meta">
         {{ preSpec.demandAgencyName }}
       </p>
+    </div>
+
+    <div class="pre-spec-row__right">
+      <p class="pre-spec-row__price-line">
+        <span v-if="budget" class="pre-spec-row__price-label">배정예산{{ ' ' }}</span>
+        <span class="pre-spec-row__price">{{ budget ?? '금액 미공개' }}</span>
+      </p>
+      <p class="pre-spec-row__deadline">{{ deadline }}</p>
       <a
         v-if="hasAttachment"
         class="pre-spec-row__download pre-spec-row__over"
@@ -69,12 +77,6 @@ const hasAttachment = computed(() => isWebUrl(props.preSpec.attachmentUrl))
         <v-icon icon="mdi-download-outline" size="16" aria-hidden="true" />
         사전규격서 내려받기
       </a>
-    </div>
-
-    <div class="pre-spec-row__right">
-      <p v-if="budget" class="pre-spec-row__price-label">배정예산</p>
-      <p class="pre-spec-row__price">{{ budget ?? '금액 미공개' }}</p>
-      <p class="pre-spec-row__deadline">{{ deadline }}</p>
     </div>
 
     <div class="pre-spec-row__watch">
@@ -192,7 +194,7 @@ const hasAttachment = computed(() => isWebUrl(props.preSpec.attachmentUrl))
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-top: 4px;
+  margin-top: 2px;
   font-size: var(--fs-small);
   color: var(--accent-deep);
   text-decoration: none;
@@ -207,6 +209,15 @@ const hasAttachment = computed(() => isWebUrl(props.preSpec.attachmentUrl))
   white-space: nowrap;
 }
 
+/* 「배정예산」(작은 회색)과 금액(굵게)을 한 줄에 둔다 */
+.pre-spec-row__price-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+/* 이름 끝의 공백은 화면 낭독기가 금액과 띄어 읽게 하는 것이다. 칸 맨 끝 공백은 그려지지 않아 간격은 gap 그대로 */
 .pre-spec-row__price-label {
   font-size: var(--fs-chip);
   color: var(--mute);
@@ -239,7 +250,7 @@ const hasAttachment = computed(() => isWebUrl(props.preSpec.attachmentUrl))
   text-align: center;
 }
 
-/* 360px: 금액 · 마감은 사업명 아래로 내려 한 열로 쌓는다 */
+/* 360px: 금액 · 마감 · 내려받기는 사업명 아래로 내려 한 열로 쌓는다 (내려받기가 맨 아래) */
 @media (max-width: 599.98px) {
   .pre-spec-row {
     grid-template-columns: var(--row-left) minmax(0, 1fr) var(--row-heart);
@@ -253,6 +264,10 @@ const hasAttachment = computed(() => isWebUrl(props.preSpec.attachmentUrl))
     grid-column: 2;
     grid-row: 2;
     text-align: left;
+  }
+
+  .pre-spec-row__price-line {
+    justify-content: flex-start;
   }
 
   .pre-spec-row__watch {
