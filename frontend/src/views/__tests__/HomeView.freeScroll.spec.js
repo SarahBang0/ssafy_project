@@ -100,8 +100,18 @@ describe('홈 자유 스크롤 규칙 (FR-BID-01.53)', () => {
     expect(under600).toMatch(/--home-section-pad:\s*56px/)
   })
 
-  it('[6] 오른쪽 세로 구역 점 표시(HomeScrollProgress) 파일이 없고 홈이 부르지 않는다', () => {
-    expect(existsSync(resolve(cwd(), 'src/components/home/HomeScrollProgress.vue'))).toBe(false)
-    expect(homeViewSource).not.toMatch(/HomeScrollProgress/)
+  // FR-BID-01.60 (요구사항 변경, 6차 지시 S26): 전에는 점 표시 파일이 없고 홈이 부르지 않는다고 기대했다. 자유 스크롤 그대로 점 표시만 되살린다
+  it('[6] 오른쪽 세로 구역 점 표시(HomeScrollProgress)를 홈이 부르고, 구역 표시는 data-home-section이다', () => {
+    expect(existsSync(resolve(cwd(), 'src/components/home/HomeScrollProgress.vue'))).toBe(true)
+    expect(homeViewSource).toMatch(/<HomeScrollProgress \/>/)
+    for (const source of [
+      homeHeroSource,
+      homeMainSource,
+      homeMatchedSource,
+      homeSectionsSource,
+      homeIntroSource,
+    ]) {
+      expect(source).toMatch(/data-home-section="[^"]+"/)
+    }
   })
 })
