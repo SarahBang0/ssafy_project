@@ -42,7 +42,7 @@ const STEPS = [
 </script>
 
 <template>
-  <section class="home-intro home-snap home-intro--last">
+  <section class="home-intro home-snap home-intro--last" data-snap-label="서비스 소개">
     <p class="home-intro__eyebrow" aria-hidden="true">HOW IT WORKS</p>
     <h2 class="home-intro__title">
       중소기업의 <span class="home-intro__accent">공공입찰</span>,

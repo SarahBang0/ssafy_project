@@ -199,3 +199,19 @@ describe('CompanyProfileView 설명 · 배지 · 개인 회원 글자 (FR-USER-0
     expect(nameLabel().classes()).toContain('company-form__pending')
   })
 })
+
+// BUG-1569: 회원 종류를 받기 전에는 「기업 규모」 줄도 사업자등록번호 줄처럼 자리만 잡고 가린다 (개인 회원 새로고침 때 잠깐 보였다 사라지지 않게)
+describe('CompanyProfileView 기업 규모 줄 받기 전 (BUG-1569)', () => {
+  const scaleRow = () =>
+    wrapper.findAll('.company-view__row').find((row) => row.find('dt').text() === '기업 규모')
+
+  it('회원 종류를 받기 전: 기업 규모 줄에 가림 표시가 붙는다', async () => {
+    await mountAs(null)
+    expect(scaleRow().classes()).toContain('company-view__row--pending')
+  })
+
+  it('기업 회원으로 받은 뒤: 기업 규모 줄에 가림 표시가 없다', async () => {
+    await mountAs('COMPANY')
+    expect(scaleRow().classes()).not.toContain('company-view__row--pending')
+  })
+})
