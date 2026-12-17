@@ -2,7 +2,7 @@
 // FR-AI-01 챗봇 창 560×560 (와이어프레임 A3·A4). 좁은 화면에서는 화면 크기에 맞춘다.
 // 위: 제목·대화 종료·닫기 → 연결한 대상 → 대화 → 추천 질문 한 줄(가로 스크롤) → 입력.
 // 숫자(금액·마감)는 대상 요약에 서버 값을 그대로 쓰고, AI 답은 설명만 한다.
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 import ChatAnswer from '@/components/chat/ChatAnswer.vue'
@@ -64,6 +64,64 @@ watch(
     if (logRef.value) logRef.value.scrollTop = logRef.value.scrollHeight
   },
 )
+// BUG-1587: 추천 질문 줄은 스크롤 막대를 숨겨, 넘치면 마우스로 넘길 방법이 없었다.
+// 넘칠 때만 양끝 화살표를 두고(시작에서는 왼쪽 · 끝에서는 오른쪽이 없다), 누르면 보이는 폭의 80%만큼 넘긴다.
+// 터치는 지금처럼 밀어서 넘기고, 키보드는 ← →로 앞 · 뒤 질문에 초점을 옮긴다(초점이 가면 브라우저가 그 질문을 줄 안으로 들인다).
+const SUGGEST_STEP = 0.8
+const suggestRef = ref(null)
+const canPrev = ref(false)
+const canNext = ref(false)
+let suggestObserver = null
+
+function updateSuggestArrows() {
+  const el = suggestRef.value
+  if (!el) {
+    canPrev.value = false
+    canNext.value = false
+    return
+  }
+  canPrev.value = el.scrollLeft > 1
+  canNext.value = el.scrollWidth - el.clientWidth - el.scrollLeft > 1
+}
+
+function scrollSuggest(direction) {
+  const el = suggestRef.value
+  if (!el) return
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+  el.scrollBy({
+    left: direction * Math.round(el.clientWidth * SUGGEST_STEP),
+    behavior: reduce ? 'auto' : 'smooth',
+  })
+}
+
+function onSuggestKey(event) {
+  if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
+  const buttons = [...(suggestRef.value?.querySelectorAll('button') ?? [])]
+  const index = buttons.indexOf(event.target)
+  if (index < 0) return
+  event.preventDefault()
+  const next = buttons[index + (event.key === 'ArrowRight' ? 1 : -1)]
+  if (!next) return
+  next.focus()
+  next.scrollIntoView?.({ inline: 'nearest', block: 'nearest' })
+}
+
+// 줄이 생기거나 바뀔 때(대상 연결 · 답변 끝) 다시 재고, 창 크기가 바뀌면 ResizeObserver로 다시 잰다
+watch(suggestRef, (el) => {
+  suggestObserver?.disconnect()
+  suggestObserver = null
+  if (el && typeof window.ResizeObserver === 'function') {
+    suggestObserver = new window.ResizeObserver(updateSuggestArrows)
+    suggestObserver.observe(el)
+  }
+  updateSuggestArrows()
+})
+watch(suggestions, async () => {
+  await nextTick()
+  updateSuggestArrows()
+})
+onBeforeUnmount(() => suggestObserver?.disconnect())
+
 watch(
   () => chat.open,
   async (open) => {
@@ -156,11 +214,60 @@ watch(
       </div>
     </div>
 
-    <ul v-if="canAsk && !chat.pending" class="chat__suggest" aria-label="추천 질문">
-      <li v-for="text in suggestions" :key="text">
-        <button type="button" @click="send(text)">{{ text }}</button>
-      </li>
-    </ul>
+    <!-- BUG-1587: 넘칠 때만 양끝 화살표. 화살표는 추천 질문 목록(ul) 밖에 둔다 -->
+    <div
+      v-if="canAsk && !chat.pending"
+      class="chat__suggest-wrap"
+      :class="{ 'chat__suggest-wrap--prev': canPrev, 'chat__suggest-wrap--next': canNext }"
+    >
+      <ul
+        ref="suggestRef"
+        class="chat__suggest"
+        aria-label="추천 질문"
+        @scroll.passive="updateSuggestArrows"
+        @keydown="onSuggestKey"
+      >
+        <li v-for="text in suggestions" :key="text">
+          <button type="button" @click="send(text)">{{ text }}</button>
+        </li>
+      </ul>
+      <button
+        v-if="canPrev"
+        type="button"
+        class="chat__suggest-arrow chat__suggest-arrow--prev"
+        aria-label="이전 추천 질문"
+        @click="scrollSuggest(-1)"
+      >
+        <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+          <polyline
+            points="13 4 7 10 13 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </button>
+      <button
+        v-if="canNext"
+        type="button"
+        class="chat__suggest-arrow chat__suggest-arrow--next"
+        aria-label="다음 추천 질문"
+        @click="scrollSuggest(1)"
+      >
+        <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+          <polyline
+            points="7 4 13 10 7 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </button>
+    </div>
 
     <form class="chat__form" @submit.prevent="send()">
       <input
@@ -358,9 +465,83 @@ watch(
 }
 
 /* 추천 질문: 입력창 바로 위 한 줄, 넘치면 가로로 넘긴다. 스크롤 막대는 숨긴다 (FR-AI-01.15) */
+/* BUG-1587: 줄을 감싸 양끝에 화살표 · 흐림을 얹는다. 흐림은 화살표가 있는 쪽 끝에만 */
+.chat__suggest-wrap {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.chat__suggest-wrap::before,
+.chat__suggest-wrap::after {
+  position: absolute;
+  top: 0;
+  bottom: 4px;
+  z-index: 1;
+  width: 56px;
+  pointer-events: none;
+  content: '';
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.chat__suggest-wrap::before {
+  left: 0;
+  background: linear-gradient(to right, var(--white) 45%, transparent);
+}
+
+.chat__suggest-wrap::after {
+  right: 0;
+  background: linear-gradient(to left, var(--white) 45%, transparent);
+}
+
+.chat__suggest-wrap--prev::before,
+.chat__suggest-wrap--next::after {
+  opacity: 1;
+}
+
+/* 원 32px = 누르는 자리 32px. 흰 원 + 연한 청록 그림자, 꺾쇠는 --accent-deep (홈 카드 줄 화살표와 같은 SVG) */
+.chat__suggest-arrow {
+  position: absolute;
+  top: calc(50% - 2px);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: var(--shadow-ai);
+  color: var(--accent-deep);
+  transform: translateY(-50%);
+}
+
+.chat__suggest-arrow:hover {
+  background-color: var(--accent-soft);
+}
+
+.chat__suggest-arrow:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: -2px;
+}
+
+.chat__suggest-arrow--prev {
+  left: 8px;
+}
+
+.chat__suggest-arrow--next {
+  right: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat__suggest-wrap::before,
+  .chat__suggest-wrap::after {
+    transition: none;
+  }
+}
+
 .chat__suggest {
   display: flex;
-  flex: 0 0 auto;
   gap: 6px;
   overflow-x: auto;
   padding: 4px 20px 8px;
