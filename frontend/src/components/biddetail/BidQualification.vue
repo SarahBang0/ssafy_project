@@ -34,7 +34,7 @@ import { useChecklistPick } from '@/composables/useChecklistPick'
 import { useAuthStore } from '@/stores/auth'
 import { pollQuestion } from '@/utils/aiPolling'
 import { PICK_WATCH_NEEDED_MESSAGE } from '@/utils/checklistPick'
-import { formatCollectedAt } from '@/utils/dateText'
+import { formatCollectedAt, formatCollectedShort } from '@/utils/dateText'
 import { companyMenuNames } from '@/utils/memberMenu'
 import { qualificationRows, sortRowsByStatus, statusInfo } from '@/utils/qualificationRows'
 
@@ -153,6 +153,8 @@ const countsText = computed(() => {
   return `충족 ${count('MET')} · 확인 필요 ${count('UNKNOWN')} · 미충족 ${count('NOT_MET')}`
 })
 const collectedText = computed(() => formatCollectedAt(result.value?.collectedAt))
+// FR-BID-03.23: 판정 상자 제목 옆 작은 기준 시각 「MM/DD HH:mm」 (물음표 창을 열지 않아도 보이게)
+const collectedShort = computed(() => formatCollectedShort(result.value?.collectedAt))
 const explainNotice = computed(() => explain.value?.docNotice || explain.value?.notice || '')
 const hasAiRows = computed(() => rows.value.some((row) => row.ai && !row.aiFailed))
 // FR-BID-03.16 (디자이너 검수 2차): 근거 쪽수는 서버(AI 설명)가 준 줄이 하나라도 있을 때만 「근거」 칸을 둔다.
@@ -229,13 +231,19 @@ function pickTitle(row) {
         data-testid="qualification-overall-box"
       >
         <!-- FR-BID-03.22 6번 · 7번: 왼쪽에 판정 글자 · 항목 수, 오른쪽(세로 가운데)에 프로필 확인하기. 개인 회원은 「내 …」 -->
-        <p
-          class="qualification__who ui-sub"
-          :class="{ 'qualification__who--pending': whoPending }"
-          data-testid="qualification-overall-who"
-        >
-          {{ personal ? '내' : auth.member?.companyName }} 지원 판정 결과
-        </p>
+        <!-- FR-BID-03.23: 제목 바로 오른쪽에 작은 회색 기준 시각 (실시간이 아님). 좁으면 다음 줄로 -->
+        <div class="qualification__who-line">
+          <p
+            class="qualification__who ui-sub"
+            :class="{ 'qualification__who--pending': whoPending }"
+            data-testid="qualification-overall-who"
+          >
+            {{ personal ? '내' : auth.member?.companyName }} 지원 판정 결과
+          </p>
+          <span v-if="collectedShort" class="qualification__asof" data-testid="qualification-asof"
+            >{{ collectedShort }} 기준</span
+          >
+        </div>
         <!-- FR-BID-06.13: 판정 글자 아래 줄에 항목 수 설명 -->
         <strong class="qualification__overall">{{ overall?.label }}</strong>
         <p class="qualification__counts">
@@ -465,6 +473,20 @@ function pickTitle(row) {
 
 .qualification__box--summary > :not(.qualification__profile-btn) {
   grid-column: 1;
+}
+
+/* FR-BID-03.23: 제목 · 기준 시각 한 줄 (좁으면 기준 시각이 다음 줄로) */
+.qualification__who-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+}
+
+.qualification__asof {
+  color: var(--sub);
+  font-size: var(--fs-small);
+  font-weight: 400;
 }
 
 /* 6번: 「{회사명} 지원 판정 결과」 Bold (전에는 12px 보통 → 2px 크게 14) */
