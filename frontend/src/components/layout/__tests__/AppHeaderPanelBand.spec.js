@@ -9,13 +9,13 @@ const rule = (selectorPattern) => {
 }
 
 describe('헤더 펼친 메뉴 고른 칸 띠 (FR-BID-01.49)', () => {
-  it('1 고른 칸(열린 메뉴 · 마우스 · 키보드 초점)의 바탕은 그라데이션 없이 --teal-50 한 색이다', () => {
+  // 01.55가 01.49 1번의 「한 색」을 그라데이션으로 바꿈: 여기서는 바탕 규칙이 있다는 것만 본다
+  it('1 고른 칸(열린 메뉴 · 마우스 · 키보드 초점)의 바탕 규칙이 있고 --teal-50을 쓴다', () => {
     const body = rule(
       '\\.app-header__panel-col--open,\\s*\\.app-header__panel-col:hover,\\s*\\.app-header__panel-col:focus-within',
     )
     expect(body).not.toBeNull()
-    expect(body).toMatch(/background:\s*var\(--teal-50\)\s*;/)
-    expect(body).not.toMatch(/gradient/)
+    expect(body).toMatch(/var\(--teal-50\)/)
   })
 
   it('2 열 사이에 틈이 없고, 칸 위아래 여백은 칸 안쪽에 있어 띠가 판 위 끝~아래 끝을 채운다', () => {
