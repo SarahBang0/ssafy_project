@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, useId } from 'vue'
 
 import DdayChip from '@/components/DdayChip.vue'
 import UiSelect from '@/components/ui/UiSelect.vue'
@@ -12,6 +12,8 @@ import { checklistText, progressRatio } from '@/utils/planProgress'
 // - 줄 전체 누르기는 제목 링크를 줄 전체로 넓혀서(stretched link) 공고 상세(공고 /bids/{번호}, 사전규격 /pre-specs/{번호})로 간다.
 //   「진행 단계」 드롭다운 · 「⋯」 메뉴는 그 위에서 자기 동작만 한다.
 // - 「⋯ → 메모 · 체크리스트」는 open(카드 대화상자: 메모 · 체크리스트), 「⋯ → 포기」는 give-up, 드롭다운은 move.
+// - FR-PLAN-01.14 (5차 검수 S22): 가운데 「체크리스트 n/m」 + 막대 부분 전체도 open 버튼이다(「체크리스트 없음」 포함).
+//   이름은 「{공고명} 메모 · 체크리스트 열기」, 진행 글자는 설명(aria-describedby)으로 읽힌다. 넓힌 제목 링크 위에 놓인다.
 const props = defineProps({
   card: { type: Object, required: true },
   // 현재 시각. 안 주면 줄을 그리는 때의 시각.
@@ -48,6 +50,7 @@ const progressLine = computed(() =>
   checklistText(props.card.checklistDone, props.card.checklistTotal),
 )
 const ratio = computed(() => progressRatio(props.card.checklistDone, props.card.checklistTotal))
+const progressTextId = `plan-progress-${useId()}`
 
 function pickStage(stage) {
   if (stage && stage !== props.card.stage) emit('move', props.card, stage)
@@ -80,10 +83,21 @@ function pickStage(stage) {
         <p class="plan-card__meta ui-num" data-testid="plan-meta">{{ metaLine }}</p>
       </div>
 
-      <div class="plan-card__progress" data-testid="plan-progress">
-        <p class="plan-card__progress-text ui-num" data-testid="plan-checklist">
+      <button
+        type="button"
+        class="plan-card__progress"
+        data-testid="plan-progress"
+        :aria-label="`${card.title} 메모 · 체크리스트 열기`"
+        :aria-describedby="progressTextId"
+        @click="emit('open', card)"
+      >
+        <span
+          :id="progressTextId"
+          class="plan-card__progress-text ui-num"
+          data-testid="plan-checklist"
+        >
           {{ progressLine }}
-        </p>
+        </span>
         <div
           v-if="ratio !== null"
           class="plan-card__bar"
@@ -95,7 +109,7 @@ function pickStage(stage) {
         >
           <span class="plan-card__bar-fill" :style="{ width: `${ratio * 100}%` }" />
         </div>
-      </div>
+      </button>
 
       <div class="plan-card__controls">
         <div class="plan-card__stage">
@@ -226,8 +240,37 @@ function pickStage(stage) {
   white-space: nowrap;
 }
 
+/* FR-PLAN-01.14: 체크리스트 글자 + 막대 부분 전체가 창을 여는 버튼. 넓힌 제목 링크 위에 놓이고, 누르는 자리만 조금 넓힌다(배치는 그대로) */
+.plan-card__progress {
+  position: relative;
+  display: block;
+  margin: -6px -8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.plan-card__progress:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+}
+
+.plan-card__progress:is(:hover, :focus-visible) .plan-card__progress-text {
+  color: var(--accent-deep);
+}
+
+.plan-card__progress:is(:hover, :focus-visible) .plan-card__bar-fill {
+  background: var(--accent-deep);
+}
+
 /* 체크리스트 n/4 + 막대 (찜한 공고 카드 .watch-card__bar와 같은 모양: 높이 6 · 둥근 끝 · --line 바탕 · --accent 채움, 폭 150) */
 .plan-card__progress-text {
+  display: block;
   margin-bottom: 4px;
   color: var(--sub);
   font-size: 13px;
