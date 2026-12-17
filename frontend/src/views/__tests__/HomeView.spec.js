@@ -7,6 +7,7 @@ import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
 import ApiError from '@/api/ApiError'
 import { getHome } from '@/api/home'
 import HomeView from '@/views/HomeView.vue'
+import homeViewSource from '@/views/HomeView.vue?raw'
 
 vi.mock('@/api/home')
 
@@ -270,16 +271,21 @@ describe('홈 자유 스크롤 (FR-BID-01.53)', () => {
     expect(w.find('[data-snap-label]').exists()).toBe(false)
   })
 
-  it('휠 · 키 · 터치를 가로채지 않는다: 홈이 window · document에 wheel · keydown · touch 이벤트를 걸지 않는다', async () => {
-    const watched = ['wheel', 'mousewheel', 'keydown', 'touchstart', 'touchmove', 'touchend']
-    const onWindow = vi.spyOn(window, 'addEventListener')
-    const onDocument = vi.spyOn(document, 'addEventListener')
+  // FR-BID-01.59 (요구사항 변경, D-112 · D-111 보완): 전에는 「홈이 window · document에 wheel · keydown · touch 이벤트를 걸지 않는다」를 기대했다.
+  // 이제 첫 화면 → 두 번째 구역 한 번 걸림 때문에 듣기는 하지만, 조건 밖(작은 화면 · 동작 줄이기 · matchMedia 없음)에서는 막지 않는다.
+  // 걸림 동작 자체는 composables/__tests__/useHomeScroll.spec.js가 본다
+  it('조건 밖에서는 휠 · 키 · 터치를 막지 않고, 홈은 첫 화면 걸림 · 구역 올라옴을 켠다', async () => {
     vi.mocked(getHome).mockResolvedValue(homeData())
     await mountHome()
 
-    const added = [...onWindow.mock.calls, ...onDocument.mock.calls].map(([type]) => type)
-    expect(added.filter((type) => watched.includes(type))).toEqual([])
-    onWindow.mockRestore()
-    onDocument.mockRestore()
+    const fire = (event) => {
+      window.dispatchEvent(event)
+      return event.defaultPrevented
+    }
+    expect(fire(new WheelEvent('wheel', { deltaY: 4, cancelable: true }))).toBe(false)
+    expect(fire(new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true }))).toBe(false)
+    expect(fire(new Event('touchmove', { cancelable: true }))).toBe(false)
+    expect(homeViewSource).toMatch(/useHomeHeroSnap\(\)/)
+    expect(homeViewSource).toMatch(/useHomeReveal\(\)/)
   })
 })
