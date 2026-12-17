@@ -142,6 +142,21 @@ describe('FR-BID-03.25 자격 검사 「이미 담김」', () => {
     expect(button().attributes('disabled')).toBeDefined()
   })
 
+  it('받기보다 담기가 먼저 끝나도 늦게 온 체크리스트가 방금 담은 줄을 되돌리지 않는다', async () => {
+    let done
+    load.mockReturnValue(new Promise((resolve) => (done = resolve)))
+    add.mockResolvedValue({ added: 1, skipped: 0, items: [] })
+    await mountSection()
+    await rowOf('면허').get('input[type="checkbox"]').setValue(true)
+    await button().trigger('click')
+    await flushPromises()
+    expect(takenNames()).toEqual(['면허'])
+
+    done({ items: [item(1, '기업 규모 확인')] }) // 담기 전에 읽은 목록이라 면허가 없다
+    await flushPromises()
+    expect(takenNames()).toEqual(['면허', '기업 규모'])
+  })
+
   it('찜 번호(watchId)가 없으면 부르지 않고 모두 고를 수 있다', async () => {
     await mountSection({ watchId: null })
     expect(load).not.toHaveBeenCalled()

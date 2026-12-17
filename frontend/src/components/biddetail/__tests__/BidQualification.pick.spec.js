@@ -149,6 +149,12 @@ describe('FR-PLAN-06.5 자격 검사 담기', () => {
     expect(result.get('a').attributes('href')).toBe('/plans')
     // FR-BID-03.25: 담은 줄은 체크 칸 대신 「이미 담김」이 되고, 고른 개수는 비워진다
     expect(button().text()).not.toContain('(')
+    const taken = (name) =>
+      rows()
+        .find((tr) => nameOf(tr) === name)
+        .find('[data-testid="checklist-taken"]')
+        .exists()
+    expect(taken('면허') && taken('기업 규모')).toBe(true)
     expect(checkOf('직접생산확인증명서').element.checked).toBe(false)
   })
 
