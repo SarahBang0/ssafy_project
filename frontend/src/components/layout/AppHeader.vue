@@ -310,6 +310,7 @@ async function handleLogout() {
                     <router-link
                       :to="item.to"
                       class="app-header__panel-link"
+                      :data-label="item.title"
                       :class="[
                         {
                           'app-header__panel-link--first': itemIndex === 0,
@@ -568,12 +569,18 @@ async function handleLogout() {
   border-radius: 0;
 }
 
-/* FR-BID-01.49 1: 고른 칸(마우스 · 열린 메뉴 · 키보드 초점)의 바탕은 열 너비 전체(좌우 여백 포함)를 --teal-50 한 색으로 채운다
-   (01.44 2의 양끝 투명 그라데이션을 바꿈). FR-BID-01.44 3: 그 칸의 첫 항목은 --accent-deep Bold */
+/* FR-BID-01.49 1: 고른 칸(마우스 · 열린 메뉴 · 키보드 초점)의 띠는 열 너비 전체(좌우 여백 포함) · 판 위 끝~아래 끝.
+   FR-BID-01.55: 그 바탕은 가운데 위가 가장 진하고(--teal-50) 좌우 · 아래로 갈수록 투명해지는 은은한 그라데이션(01.49의 한 색 상자를 바꿈).
+   FR-BID-01.44 3: 그 칸의 첫 항목은 --accent-deep Bold */
 .app-header__panel-col--open,
 .app-header__panel-col:hover,
 .app-header__panel-col:focus-within {
-  background: var(--teal-50);
+  background: radial-gradient(
+    ellipse 50% 100% at 50% 0%,
+    var(--teal-50) 0%,
+    var(--teal-50) 40%,
+    transparent 100%
+  );
 }
 
 .app-header__panel-col--open .app-header__panel-link--first,
@@ -591,7 +598,8 @@ async function handleLogout() {
   gap: 2px;
 }
 
-/* FR-BID-01.20 A10: 패널 글자 16px. 마우스 올림은 한 단계 진한 청록 바탕(모서리 6), 현재 쪽은 청록 글자 + 600 */
+/* FR-BID-01.20 A10: 패널 글자 16px, 현재 쪽은 청록 글자 + 600.
+   FR-BID-01.56: 마우스 · 키보드 초점도 현재 쪽과 같은 청록 600(청록 상자 바탕을 없앰) */
 .app-header__panel-link {
   display: block;
   padding: 6px 8px;
@@ -601,15 +609,26 @@ async function handleLogout() {
   text-decoration: none;
 }
 
-.app-header__panel-link:hover {
-  background: var(--teal-100);
-  color: var(--ink);
-}
-
+.app-header__panel-link:hover,
+.app-header__panel-link:focus-visible,
 .app-header__panel-link--current {
   /* 옅은 청록 바탕 위 대비 4.5:1 이상 (#0B6F7E) */
   color: var(--accent-deep);
   font-weight: 600;
+}
+
+/* FR-BID-01.56 2: 가장 굵은 폭(700, 01.44 3 첫 항목)을 보이지 않는 같은 글자로 미리 잡아 두어, 굵어져도 열 폭 · 옆 열이 밀리지 않는다.
+   대체 글자 ''로 낭독하지 않는다 */
+.app-header__panel-link::after {
+  content: attr(data-label);
+  content: attr(data-label) / '';
+  display: block;
+  height: 0;
+  overflow: hidden;
+  font-weight: 700;
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
 }
 
 .app-header__panel-link:focus-visible {
@@ -689,6 +708,24 @@ async function handleLogout() {
 .app-drawer :deep(.v-list-item-title) {
   font-size: var(--fs-body);
   font-weight: 400;
+}
+
+/* FR-BID-01.56 3: 서랍 하위 항목도 펼친 메뉴와 같은 규칙. 현재 쪽 · 마우스 · 키보드 초점이면 청록 600, 회색 겹 상자는 없앤다 */
+.app-drawer :deep(.v-list-item--active .v-list-item-title),
+.app-drawer :deep(.v-list-item:hover .v-list-item-title),
+.app-drawer :deep(.v-list-item:focus-visible .v-list-item-title) {
+  color: var(--accent-deep);
+  font-weight: 600;
+}
+
+.app-drawer :deep(.v-list-item__overlay) {
+  opacity: 0 !important;
+}
+
+/* 겹 상자를 없앴으니 키보드 초점은 펼친 메뉴와 같은 테두리로 현재 쪽과 구분한다 (안쪽에 그려 잘리지 않게) */
+.app-drawer :deep(.v-list-item:focus-visible) {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: -2px;
 }
 
 .app-header__signup {

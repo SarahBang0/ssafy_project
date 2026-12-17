@@ -5,6 +5,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 
 import ApiError from '@/api/ApiError'
 import { getBidDetail } from '@/api/bids'
+import { getChecklist } from '@/api/plans'
 import { BID_DETAIL_MOCK } from '@/api/mocks/bidDetail'
 import * as qualificationApi from '@/api/qualification'
 import { addBidChecklist, watchBid } from '@/api/watches'
@@ -25,6 +26,7 @@ vi.mock('@/api/watches', () => ({
   unwatchPreSpec: vi.fn(),
   addBidChecklist: vi.fn(),
 }))
+vi.mock('@/api/plans', () => ({ getChecklist: vi.fn() }))
 
 const NO = BID_DETAIL_MOCK.bidNoticeNo
 let wrapper
@@ -72,6 +74,18 @@ describe('FR-PLAN-06.5 공고 상세의 담기', () => {
     expect(note().exists()).toBe(false)
     expect(checks()).toHaveLength(2) // 지역 · 면허 모두 확인 필요
     expect(wrapper.find('[data-testid="checklist-pick-button"]').exists()).toBe(true)
+  })
+
+  // FR-BID-03.25: 상세 응답의 찜 번호로 체크리스트를 받아 이미 있는 줄은 「이미 담김」
+  it('상세 응답에 watchId가 있으면 그 번호로 체크리스트를 받아 이미 있는 줄을 「이미 담김」으로 보인다', async () => {
+    vi.mocked(getBidDetail).mockResolvedValue({ ...BID_DETAIL_MOCK, watched: true, watchId: 37 })
+    vi.mocked(getChecklist).mockResolvedValue({
+      items: [{ itemId: 1, title: '회사 프로필에 면허가 없습니다', done: false, sortOrder: 5 }],
+    })
+    await mountDetail()
+    expect(getChecklist).toHaveBeenCalledWith(37)
+    expect(checks()).toHaveLength(1) // 지역만 남고 면허는 이미 담김
+    expect(wrapper.findAll('.qualification [data-testid="checklist-taken"]')).toHaveLength(1)
   })
 
   it('담다가 404 WATCH_NOT_FOUND면 상세를 다시 불러 찜 안내로 바뀐다', async () => {
