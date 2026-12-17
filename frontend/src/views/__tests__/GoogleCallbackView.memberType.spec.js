@@ -208,6 +208,20 @@ describe('FR-USER-07.14 구글 가입 세 갈래', () => {
       expect(wrapper.get('#google-signup-trade-name-help').text()).toBe(TRADE_NAME_MESSAGE)
       expect(wrapper.find('#google-signup-company-error').exists()).toBe(false)
     })
+
+    // FR-USER-07.27: 초대 코드 갈래에는 회사명 칸이 없어 공통 오류 자리에 보인다
+    it('초대 코드 갈래에서 서버 회사명 길이 메시지 → 공통 오류 자리 (FR-USER-07.27)', async () => {
+      vi.mocked(googleSignup).mockRejectedValue(
+        apiError('INVALID_INPUT', 400, '회사명은 1~100자로 입력해 주세요'),
+      )
+      await open()
+      await pick('invite')
+      await type('google-signup-invite-code', 'K7MX4QPA')
+      await submit()
+      expect(wrapper.find('#google-signup-company').exists()).toBe(false)
+      expect(wrapper.get('[role="alert"]').text()).toBe('입력한 내용을 다시 확인해 주십시오')
+      expect(wrapper.find('#google-signup-invite-code-error').exists()).toBe(false)
+    })
   })
 
   it('[8] 확인표 오류는 초대 코드 갈래에서도 칸 오류보다 먼저 오류 화면으로', async () => {
