@@ -41,7 +41,8 @@ describe('BidRow (FR-BID-02.22)', () => {
     expect(w.find('.bid-row__price').text()).toBe('1억 2,000만원')
     expect(w.find('.bid-row__deadline').text()).toContain('마감 12/05')
     const chips = w.findAll('.ui-chip').map((c) => c.text())
-    expect(chips).toEqual(['D-2', '협상'])
+    // FR-BID-03.24 (#1588): 「협상」 → 「협상 계약」
+    expect(chips).toEqual(['D-2', '협상 계약'])
     expect(w.text()).not.toContain('등록공고')
   })
 
