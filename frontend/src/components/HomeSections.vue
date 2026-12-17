@@ -139,6 +139,7 @@ watch(
         v-else
         :key="railKey"
         label="마감 임박 공고"
+        dots-label="마감 임박 카드 위치"
         :count="closingItems.length"
         loop
         class="home-sections__rail home-sections__board"

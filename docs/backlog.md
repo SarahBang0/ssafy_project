@@ -407,3 +407,4 @@
 | 2026-12-14 | FR-BID-07.3 | 개찰 투찰률 정리(`BidOpeningRowCleaner.toDecimal`)는 `new BigDecimal`이라 `"-5"`·`"1E3"`도 숫자로 통과시킨다. 요구사항은 「그 밖의 글자는 null」만 정해 허용 범위가 애매하다. 조달청 샘플은 모두 양의 소수라 지금은 영향 없음. 음수·지수 표기를 `null`로 막을지 | 개선 | |
 | 2026-12-14 | FR-BID-07.5 | `BidOpeningService`에 07.4 테스트용 4인자 생성자(회사 번호 매퍼 없음 → 번호 없음)가 남아 있다. 07.4 테스트를 5인자로 맞추면 이 생성자와 `mapper == null` 분기를 지울 수 있다 | 개선 | |
 | 2026-12-14 | FR-USER-02.14 | 재발급(`AuthService.refresh`)이 회원(`findByValidRefreshHash`)과 로그인 시각(`findValidRefreshCreatedAt`)을 따로 두 번 조회한다. 한 SELECT로 합칠 수 있지만 서비스 테스트가 두 메서드를 목으로 고정해 새 사이클이 필요 | 개선 | |
+| 2026-12-17 | FR-BID-06 | 로그인하고 공고 상세를 열 때마다 자격 검사 AI 설명을 새로 만든다 (`BidQualification.vue` `load` → `loadExplain`, 저장본 없음). 같은 공고를 다시 열어도 GMS를 또 쓴다. 회사 프로필과 차수가 그대로면 전에 만든 답을 다시 쓰는 것을 검토 (12/17 GMS 크레딧 소진 때 발견) | 개선 | |
