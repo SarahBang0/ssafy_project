@@ -1,3 +1,4 @@
+// FR-MYPAGE-01.22(12/17): 찜 목록이 2열 카드로 바뀌어 카드 선택자 .watch-row → .watch-card (선택자만 고침)
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { h } from 'vue'
@@ -88,7 +89,7 @@ async function mountList() {
   await flushPromises()
 }
 
-const cardOf = (title) => wrapper.findAll('.watch-row').find((card) => card.text().includes(title))
+const cardOf = (title) => wrapper.findAll('.watch-card').find((card) => card.text().includes(title))
 const banner = () => wrapper.find('.linked-banner')
 
 beforeEach(() => {

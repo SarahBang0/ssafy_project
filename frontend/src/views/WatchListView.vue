@@ -8,7 +8,7 @@ import ListPagination from '@/components/ListPagination.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import PreSpecLinkedBanner from '@/components/watch/PreSpecLinkedBanner.vue'
 import UiButton from '@/components/ui/UiButton.vue'
-import UiChip from '@/components/ui/UiChip.vue'
+import UiSelect from '@/components/ui/UiSelect.vue'
 import WatchCard from '@/components/watch/WatchCard.vue'
 import { getBoard, undoGiveUp } from '@/api/plans'
 import { unwatchBid, unwatchPreSpec } from '@/api/watches'
@@ -25,6 +25,9 @@ import { undoGiveUpFailureMessage } from '@/utils/watchMessage'
 // FR-WATCH-03.10: 탭(status)과 종류 칩(type)은 서버가 거르고(GET /api/watches?status=&type=), 탭 건수는 응답 counts를 쓴다.
 // 탭 · 종류 · 쪽은 주소(?status=ACTIVE&type=BID&page=2)에 남겨 뒤로 가기에도 유지된다. 거르기를 바꾸면 1쪽으로 간다.
 // counts가 없으면 건수 없이 탭만 둔다. 체크리스트 막대는 그대로 보드 카드(GET /api/plans)의 checklistDone/Total을 watchId로 붙인다.
+// FR-MYPAGE-01.22 (3차 시안 Z12): 줄 목록 → 2열 카드. 머리 오른쪽 끝 「보드에서 보기 →」, 보드 단계 범례는 없다. 종류 칩 → 드롭다운 「종류」,
+// 드롭다운 「단계」는 서버에 거르기가 없어서 1쪽 size=100으로 받아 item.stage로 화면에서 거르고 쪽 넘김을 숨긴다 (?stage=PRE_SPEC|NOTICE|PREP|BID|RESULT).
+// 받은 전체 건수가 100을 넘을 때만 「앞 100건 안에서 거른 결과입니다」. 단계를 바꾸면 1쪽, 「전체」면 지금처럼 8개씩 쪽 넘김.
 // FR-WATCH-03.8 카드 동작: 찜 해제(확인 창 → DELETE → 같은 쪽 다시 부르기)와 메모 저장·사라진 찜 처리를 카드와 연결한다.
 const route = useRoute()
 const router = useRouter()
@@ -59,15 +62,24 @@ const typeParam = computed(() => {
   const raw = route.query.type
   return TYPE_VALUES.includes(raw) ? raw : undefined
 })
+// FR-MYPAGE-01.22 단계. 보드 단계 값(PRE_SPEC · NOTICE · PREP · BID · RESULT)과 글자까지 같을 때만 쓴다
+const STAGE_VALUES = ['PRE_SPEC', 'NOTICE', 'PREP', 'BID', 'RESULT']
+const STAGE_FETCH_SIZE = 100 // 서버 size 최대
+const stageParam = computed(() => {
+  const raw = route.query.stage
+  return STAGE_VALUES.includes(raw) ? raw : undefined
+})
 
 // 쪽 · 거르기로 주소 쿼리를 만든다. 전체(거르지 않음)는 넣지 않고, 쪽은 지금처럼 늘 넣는다
 // 「전체」는 status · type을 undefined로 넘기므로 기본값(구조 분해 기본값)이 아니라 키가 있는지로 가른다
 function listQuery(change = {}) {
   const status = 'status' in change ? change.status : statusParam.value
   const type = 'type' in change ? change.type : typeParam.value
+  const stage = 'stage' in change ? change.stage : stageParam.value
   const query = {}
   if (status) query.status = status
   if (type) query.type = type
+  if (stage) query.stage = stage
   query.page = change.page ?? 1
   return query
 }
@@ -113,52 +125,66 @@ const STATUS_TABS = [
   { key: 'closed', label: '마감 지남', status: 'CLOSED' },
   { key: 'stopped', label: '포기 · 취소', status: 'STOPPED' },
 ]
-// 종류 칩 (FR-WATCH-03.10 4번)
-const TYPE_CHIPS = [
-  { key: 'all', label: '전체', type: undefined },
-  { key: 'BID', label: '공고', type: 'BID' },
-  { key: 'PRE_SPEC', label: '사전규격', type: 'PRE_SPEC' },
+// 드롭다운 「종류」 (FR-WATCH-03.10 4번 → FR-MYPAGE-01.22 6번). 「전체」 값은 ALL, 요청에는 type을 넣지 않는다
+const ALL = 'ALL'
+const TYPE_OPTIONS = [
+  { value: ALL, label: '전체' },
+  { value: 'BID', label: '공고' },
+  { value: 'PRE_SPEC', label: '사전규격' },
+]
+// 드롭다운 「단계」 (FR-MYPAGE-01.22 6번)
+const STAGE_OPTIONS = [
+  { value: ALL, label: '전체' },
+  { value: 'PRE_SPEC', label: '사전규격' },
+  { value: 'NOTICE', label: '공고' },
+  { value: 'PREP', label: '준비' },
+  { value: 'BID', label: '투찰' },
+  { value: 'RESULT', label: '결과' },
 ]
 const statusTab = computed(
   () => STATUS_TABS.find((tab) => tab.status === statusParam.value)?.key ?? 'all',
 )
-const hasFilter = computed(() => Boolean(statusParam.value || typeParam.value))
+const hasFilter = computed(() => Boolean(statusParam.value || typeParam.value || stageParam.value))
 // 제목 옆 건수: 고른 종류의 전체 찜 수(counts.all). counts가 없으면 거르지 않았을 때만 totalCount
 const headCount = computed(() => {
   if (counts.value) return counts.value.all
   return hasFilter.value ? null : totalCount.value
 })
 // 거른 결과가 비었을 때의 문구. 상태를 골랐으면 상태, 종류만 골랐으면 종류
-const filteredEmptyText = computed(() =>
-  statusParam.value ? '이 상태의 찜이 없습니다' : '이 종류의 찜이 없습니다',
-)
+const filteredEmptyText = computed(() => {
+  if (stageParam.value) return '이 단계의 찜한 공고가 없습니다'
+  return statusParam.value ? '이 상태의 찜이 없습니다' : '이 종류의 찜이 없습니다'
+})
 
 function chooseStatus(tab) {
   if (tab.status === statusParam.value) return
   router.push({ name: 'watches', query: listQuery({ status: tab.status }) })
 }
 
-function chooseType(chip) {
-  if (chip.type === typeParam.value) return
-  router.push({ name: 'watches', query: listQuery({ type: chip.type }) })
+const typeValue = computed(() => typeParam.value ?? ALL)
+const stageValue = computed(() => stageParam.value ?? ALL)
+
+function chooseType(value) {
+  const type = value === ALL ? undefined : value
+  if (type === typeParam.value) return
+  router.push({ name: 'watches', query: listQuery({ type }) })
 }
 
-// 보드 단계 범례 (시안 「단계 색 범례」: 청록이 짙을수록 마감에 가까움)
-const STAGE_LEGEND = [
-  { label: '사전규격', tone: 'line' },
-  { label: '공고', tone: 'stage-review' },
-  { label: '준비', tone: 'stage-prep' },
-  { label: '투찰', tone: 'stage-bid' },
-  { label: '결과', tone: 'stage-result' },
-]
+function chooseStage(value) {
+  const stage = value === ALL ? undefined : value
+  if (stage === stageParam.value) return
+  router.push({ name: 'watches', query: listQuery({ stage }) })
+}
 
-// 지금 조건. 주소가 바뀌면(쪽 · 탭 · 종류) 다시 부른다
+// 지금 조건. 주소가 바뀌면(쪽 · 탭 · 종류 · 단계) 다시 부른다. 단계를 골랐으면 1쪽 size=100으로 받아 화면에서 거른다
 function reload() {
-  load(currentPage.value, { status: statusParam.value, type: typeParam.value })
+  const filter = { status: statusParam.value, type: typeParam.value }
+  if (stageParam.value) load(1, { ...filter, size: STAGE_FETCH_SIZE })
+  else load(currentPage.value, filter)
 }
 
 watch(
-  () => [currentPage.value, statusParam.value, typeParam.value],
+  () => [currentPage.value, statusParam.value, typeParam.value, stageParam.value],
   () => {
     if (route.name !== 'watches') return // 다른 화면으로 떠나는 중
     now.value = new Date()
@@ -171,8 +197,16 @@ watch(
 const ready = computed(() => !loading.value && !error.value && page.value !== null)
 // 찜이 하나도 없음 (거르지 않았을 때만). 거른 결과가 빈 것은 탭을 두고 목록 자리에 문구를 보인다
 const isEmpty = computed(() => ready.value && !hasFilter.value && totalCount.value === 0)
+// 단계를 고르면 쪽 넘김은 없다 (한 번에 받은 100건을 화면에서 거른다)
 const showPagination = computed(
-  () => ready.value && items.value.length > 0 && totalCount.value > size.value,
+  () => ready.value && !stageParam.value && items.value.length > 0 && totalCount.value > size.value,
+)
+// 단계 거르기: 받은 건 중 그 단계만. 받은 전체 건수가 100을 넘을 때만 안내한다
+const shownItems = computed(() =>
+  stageParam.value ? items.value.filter((item) => item.stage === stageParam.value) : items.value,
+)
+const showStageLimitNote = computed(
+  () => ready.value && Boolean(stageParam.value) && totalCount.value > STAGE_FETCH_SIZE,
 )
 
 // 탭 줄: 한 번 그린 뒤에는 다시 부르는 동안 · 오류일 때도 둔다 (탭을 누를 때마다 서버를 다시 부르므로).
@@ -188,7 +222,7 @@ const showFilters = computed(
 // 쪽 초과(빈 목록인데 건수가 있음)이면 마지막 쪽으로 맞춘다. 기록을 쌓지 않는다(replace).
 watch(ready, (value) => {
   if (!value || route.name !== 'watches') return
-  if (items.value.length > 0 || !(totalCount.value > 0)) return
+  if (stageParam.value || items.value.length > 0 || !(totalCount.value > 0)) return
   router.replace({
     name: 'watches',
     query: listQuery({ page: Math.ceil(totalCount.value / size.value) }),
@@ -263,13 +297,23 @@ function goPage(next) {
   <div class="watch-list">
     <!-- FR-MYPAGE-01.8 (확정 시안 C2): 굵은 윗선 + 줄 목록.
          FR-MYPAGE-01.12 (디자이너 검수): 제목 옆에 건수만 연한 회색 얇은 글자, 아래 「찜한 공고 n건」 줄은 없다 -->
-    <div class="d-flex align-baseline mb-4">
-      <h1 class="watch-list__title">찜한 공고</h1>
-      <span
-        v-if="ready && Number.isFinite(headCount)"
-        class="watch-list__count ui-num"
-        data-testid="watch-count"
-        >{{ headCount.toLocaleString('ko-KR') }}<span class="d-sr-only">건</span></span
+    <div class="watch-list__head">
+      <div class="d-flex align-baseline">
+        <h1 class="watch-list__title">찜한 공고</h1>
+        <span
+          v-if="ready && Number.isFinite(headCount)"
+          class="watch-list__count ui-num"
+          data-testid="watch-count"
+          >{{ headCount.toLocaleString('ko-KR') }}<span class="d-sr-only">건</span></span
+        >
+      </div>
+      <!-- FR-MYPAGE-01.22 5번: 머리 오른쪽 끝. 다시 부르는 동안에도 남긴다 -->
+      <router-link
+        v-if="showFilters"
+        to="/plans"
+        class="watch-list__board"
+        data-testid="watch-board-link"
+        >보드에서 보기 →</router-link
       >
     </div>
 
@@ -294,19 +338,28 @@ function goPage(next) {
           <span v-if="counts" class="ui-num">{{ counts[tab.key].toLocaleString('ko-KR') }}</span>
         </button>
       </div>
-      <div class="watch-list__kinds" role="group" aria-label="종류로 거르기">
-        <button
-          v-for="chip in TYPE_CHIPS"
-          :key="chip.key"
-          type="button"
-          class="watch-list__kind"
-          :class="{ 'watch-list__kind--on': chip.type === typeParam }"
-          :aria-pressed="chip.type === typeParam ? 'true' : 'false'"
-          :data-testid="`watch-kind-${chip.key}`"
-          @click="chooseType(chip)"
-        >
-          {{ chip.label }}
-        </button>
+      <!-- FR-MYPAGE-01.22 6번: 종류 · 단계 드롭다운(UiSelect 테두리형). 360은 칩 줄 아래에서 반씩 나눈다 -->
+      <div class="watch-list__selects">
+        <UiSelect
+          class="watch-list__select"
+          variant="outlined"
+          label="종류"
+          field-label="종류"
+          :model-value="typeValue"
+          :options="TYPE_OPTIONS"
+          data-testid="watch-kind-select"
+          @update:model-value="chooseType"
+        />
+        <UiSelect
+          class="watch-list__select"
+          variant="outlined"
+          label="단계"
+          field-label="단계"
+          :model-value="stageValue"
+          :options="STAGE_OPTIONS"
+          data-testid="watch-stage-select"
+          @update:model-value="chooseStage"
+        />
       </div>
     </div>
     <!-- 로딩: 읽기 프로그램에는 한 번만 알리고, 스켈레톤은 감춘다 -->
@@ -329,26 +382,18 @@ function goPage(next) {
     </div>
 
     <template v-else-if="ready">
-      <div class="watch-list__head">
-        <p class="watch-list__legend" data-testid="watch-stage-legend">
-          <span class="watch-list__legend-title">보드 단계</span>
-          <UiChip v-for="stage in STAGE_LEGEND" :key="stage.label" :tone="stage.tone">{{
-            stage.label
-          }}</UiChip>
-        </p>
-        <router-link to="/plans" class="watch-list__board" data-testid="watch-board-link"
-          >보드에서 보기 →</router-link
-        >
-      </div>
+      <p v-if="showStageLimitNote" class="watch-list__note" data-testid="watch-stage-limit-note">
+        앞 100건 안에서 거른 결과입니다
+      </p>
       <div class="watch-list__rows">
         <p
-          v-if="!items.length"
-          class="watch-list__note py-6 text-center"
+          v-if="!shownItems.length"
+          class="watch-list__note watch-list__empty py-6 text-center"
           data-testid="watch-filtered-empty"
         >
           {{ filteredEmptyText }}
         </p>
-        <div v-for="item in items" :key="item.watchId">
+        <div v-for="item in shownItems" :key="item.watchId">
           <WatchCard
             :item="item"
             :now="now"
@@ -398,9 +443,13 @@ function goPage(next) {
 </template>
 
 <style scoped>
-.watch-list {
-  /* 한 쪽 8줄 (FR-BID-02.25): 찜 줄 위아래 여백 18 → 10 */
-  --watch-row-pad-y: 10px;
+.watch-list__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-bottom: 16px;
 }
 
 .watch-list__title {
@@ -416,8 +465,27 @@ function goPage(next) {
   font-weight: 400;
 }
 
+/* FR-MYPAGE-01.22 2열 카드(사이 20). 360(폭 600 미만)은 1열 */
 .watch-list__rows {
-  border-top: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  /* 카드 그림자가 잘리지 않게 */
+  padding: 4px 2px 8px;
+}
+
+.watch-list__rows > div {
+  min-width: 0;
+}
+
+.watch-list__empty {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 599.98px) {
+  .watch-list__rows {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* 상태 탭 줄: 탭 왼쪽 · 종류 칩 오른쪽. 600 미만은 칩이 탭 아래 줄로 (FR-WATCH-03.10) */
@@ -437,37 +505,23 @@ function goPage(next) {
   gap: 10px;
 }
 
-/* 종류 칩: 탭보다 작은 테두리 칩. 고른 것은 검정 테두리 · 굵은 글자 */
-.watch-list__kinds {
+/* 종류 · 단계 드롭다운: 오른쪽 끝에 붙인다. 360은 칩 줄 아래에서 두 개가 반씩 */
+.watch-list__selects {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.watch-list__kind {
-  padding: 2px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xs);
-  background: var(--white);
-  color: var(--sub);
-  font-size: var(--fs-meta);
-  line-height: 1.7;
-}
-
-.watch-list__kind--on {
-  border-color: var(--ink);
-  color: var(--ink);
-  font-weight: 700;
-}
-
-.watch-list__kind:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  gap: 10px;
+  margin-left: auto;
 }
 
 @media (max-width: 599.98px) {
-  .watch-list__kinds {
-    flex-basis: 100%;
+  .watch-list__selects {
+    flex: 1 0 100%;
+    margin-left: 0;
+  }
+
+  .watch-list__select {
+    --ui-select-w: 100%;
+    flex: 1 1 0;
+    min-width: 0;
   }
 }
 
@@ -492,38 +546,15 @@ function goPage(next) {
   outline-offset: 2px;
 }
 
-.watch-list__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  margin-bottom: 12px;
-}
-
-.watch-list__legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-
-.watch-list__legend-title {
-  margin-right: 2px;
-  color: var(--mute);
+.watch-list__board {
+  color: var(--accent-deep);
   font-size: var(--fs-meta);
   font-weight: 700;
-}
-
-.watch-list__board {
-  color: var(--sub);
-  font-size: var(--fs-meta);
   text-decoration: none;
 }
 
 .watch-list__board:hover,
 .watch-list__board:focus-visible {
-  color: var(--ink);
   text-decoration: underline;
 }
 

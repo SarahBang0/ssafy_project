@@ -236,6 +236,8 @@
   - → 해결 (2026-12-16, FR-WATCH-03.11 #1537): `ConfirmDialog` 제목 · 문구 · 오류 글과 탈퇴 창(`WithdrawCard`)에 `word-break: keep-all`. 360 낱말 중간 끊김 0.
 - (2026-12-16, FR-WATCH-03.11 중 발견) 이 PC처럼 `frontend/.env.local`에 구글 클라이언트 ID가 있으면 `SignupView.spec.js` 「[5] 카드 안 폼 아래에 「이미 계정이 있으십니까?」…」가 실패한다(폼 다음이 구글 버튼 묶음). `.env.local` 없는 CI · 사본에서는 통과한다. 테스트가 환경 값을 고정하지 않는다.
 - (2026-12-16, FR-USER-07.26 캡처 중 발견) 기업 구성원 `/company` 왼쪽 회사 카드에 「대표만 고칠 수 있습니다」(`companyDescription`) 문장이 남아, 이번에 붙인 배지 「대표만 수정 가능」과 같은 말이 한 화면에 두 번 보인다. 12/15 검수 지시는 제목 아래 설명만 정해 그대로 두었다. 캡처 `~/dev/shots-1208/final/review4/Y3/after/member-view-1920.png`
+- (2026-12-17, FR-MYPAGE-01.22) 지은 서버 필요: 찜한 공고 「단계」 드롭다운은 서버 `GET /api/watches`가 `status` · `type`만 걸러서, 화면이 앞 100건(`size=100`)을 받아 `stage`로 거른다. 100건을 넘으면 「앞 100건 안에서 거른 결과입니다」를 보인다. 서버가 `stage` 조건을 받으면 화면은 쪽 넘김으로 돌아간다.
+- (2026-12-17, FR-MYPAGE-01.22 중 발견) 입찰 현황 요약(`SummaryWatchList`)은 읽기 전용 줄 모양 그대로라 찜한 공고 화면의 새 2열 카드와 모양이 다르다. 또 `WatchCard.vue` 줄(readonly) 템플릿 안 `v-if="!readonly"` 가지는 이제 쓰이지 않는다. 요약 화면을 손볼 때 함께 정리한다.
 - (2026-12-17, BUG-1569 #1569) 해결: 개인 회원 `/company` 새로고침 때 「기업 규모」 줄이 잠깐 보였다 사라지던 것. 회원 종류를 받기 전에는 사업자등록번호 줄처럼 자리만 잡고 가린다(`CompanyProfileSummary.vue` 기업 규모 줄 `pending`). 캡처 `~/dev/shots-1208/final/review5/Z18/`
 - (2026-12-17, BUG-1569 리뷰 중 발견) 수정 폼 `CompanyProfileForm.vue`의 기업 규모 칸(`:hide-scale="personal"`)도 받기 전에 그려진다(사업자번호 칸 · 이름 라벨은 가림 처리됨). 폼은 「프로필 수정하기」를 눌러야 열려 그때는 대개 받은 뒤라 위험이 낮다.
 - (2026-12-16, FR-BID-03.22 11번 · 3차 검수 Z1-11, 서버 필요 · 지은) 찜한 공고의 「체크리스트에 담기」에서 이미 담긴 항목을 체크된 채 보이려면 화면이 그 찜의 `watchId`를 알아야 하는데, 공고 상세 응답(`GET /api/bids/{bidNo}`)에는 `watched` · `memo`뿐이다. 응답에 `watchId`(찜 안 했거나 비로그인이면 null)를 더하면 화면이 `GET /plans/{watchId}/checklist`로 담긴 제목을 받아 고칠 수 있다(또는 상세 응답에 담긴 제목 목록).

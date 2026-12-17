@@ -10,8 +10,10 @@ const props = defineProps({
   kind: { type: String, required: true },
   number: { type: String, required: true },
   memo: { type: String, default: null },
+  // FR-MYPAGE-01.22 카드 아래 줄용: 보기 줄이 「메모: 」 없이 한 줄 글(없으면 「메모 없음」 연회색) + 작은 「수정」이다
+  compact: { type: Boolean, default: false },
 })
-const emit = defineEmits(['saved', 'unwatched'])
+const emit = defineEmits(['saved', 'unwatched', 'editing'])
 
 const MAX_LENGTH = 2000
 const MESSAGES = {
@@ -62,6 +64,9 @@ watch(
     else current.value = value
   },
 )
+
+// 카드가 편집 칸을 아래 줄 전체 폭으로 펼칠 수 있게 편집 시작 · 끝을 알린다 (FR-MYPAGE-01.22)
+watch(editing, (value) => emit('editing', value))
 
 function startEdit() {
   draft.value = current.value ?? ''
@@ -116,13 +121,30 @@ async function save() {
 </script>
 
 <template>
-  <div class="d-flex flex-column ga-1">
+  <div
+    class="d-flex flex-column ga-1"
+    :class="{ 'watch-memo--compact': compact, 'watch-memo--editing': editing }"
+  >
     <div v-if="!editing" class="d-flex align-center ga-2">
-      <p class="flex-grow-1 text-body-2 text-medium-emphasis text-break watch-memo-text">
+      <p
+        v-if="compact"
+        class="flex-grow-1 watch-memo-compact-text"
+        :class="{ 'watch-memo-compact-text--empty': !current }"
+        :title="current || undefined"
+      >
+        <span v-if="current" class="d-sr-only">메모: </span>{{ current || '메모 없음' }}
+      </p>
+      <p v-else class="flex-grow-1 text-body-2 text-medium-emphasis text-break watch-memo-text">
         <template v-if="current">메모: {{ current }}</template>
         <template v-else>메모 없음</template>
       </p>
-      <v-btn size="small" variant="text" @click="startEdit">수정</v-btn>
+      <v-btn
+        size="small"
+        variant="text"
+        :class="{ 'watch-memo-edit--compact': compact }"
+        @click="startEdit"
+        >수정</v-btn
+      >
     </div>
     <template v-else>
       <v-textarea
@@ -148,6 +170,35 @@ async function save() {
 </template>
 
 <style scoped>
+/* 카드 아래 줄(FR-MYPAGE-01.22): 한 줄 글 + 줄임표. 메모 있으면 --ink, 없으면 --mute */
+.watch-memo-compact-text {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: var(--fs-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.watch-memo-compact-text--empty {
+  color: var(--mute);
+}
+
+/* 카드 전체를 덮는 제목 링크 위에 두어 이 단추만 자기 동작을 한다 */
+.watch-memo-edit--compact.v-btn {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  padding: 0 8px;
+  color: var(--sub);
+  font-size: var(--fs-small);
+}
+
+.watch-memo--compact.watch-memo--editing {
+  position: relative;
+  z-index: 1;
+}
+
 .watch-memo-text {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
