@@ -13,6 +13,7 @@ import { addPreSpecChecklist } from '@/api/watches'
 import ChecklistPickButton from '@/components/checklist/ChecklistPickButton.vue'
 import ChecklistPickStatus from '@/components/checklist/ChecklistPickStatus.vue'
 import UiButton from '@/components/ui/UiButton.vue'
+import UiSpinner from '@/components/ui/UiSpinner.vue'
 import { useChecklistPick } from '@/composables/useChecklistPick'
 import { useAuthStore } from '@/stores/auth'
 import { pollQuestion } from '@/utils/aiPolling'
@@ -243,10 +244,12 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
     </div>
 
     <div v-else-if="!checklist" class="prep__empty">
-      <template v-if="making">
-        <p role="status">AI가 사전규격서를 읽고 있습니다. 잠시 기다려 주십시오</p>
-        <v-progress-linear indeterminate class="mt-3" aria-hidden="true" />
-      </template>
+      <!-- FR-PRESPEC-01.11: 청록 막대 대신 도는 아이콘 + 굵은 한 줄 + 작은 한 줄 (가운데) -->
+      <div v-if="making" class="prep__reading" role="status">
+        <UiSpinner :size="36" />
+        <p class="prep__reading-title">AI가 사전규격서를 읽고 있습니다</p>
+        <p class="prep__reading-sub">보통 20~40초 걸립니다 · 다른 화면으로 가도 계속 읽습니다</p>
+      </div>
       <template v-else>
         <!-- 만들기 실패는 결과처럼 보이지 않게 실패 안내 + 「다시 시도」다 (#965) -->
         <template v-if="makeError">
@@ -634,6 +637,27 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   text-align: center;
+}
+
+/* FR-PRESPEC-01.11: 읽는 중 (가운데 정렬: 아이콘 → 굵은 줄 → 작은 회색 줄) */
+.prep__reading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 0;
+}
+
+.prep__reading-title {
+  margin: 0;
+  font-weight: 700;
+}
+
+.prep__reading-sub {
+  margin: 0;
+  color: var(--sub);
+  font-size: var(--fs-small);
+  word-break: keep-all;
 }
 
 /* FR-PRESPEC-02.11: 묶음 · 세 칸. 줄 간격 1.65 · 낱말 단위 줄바꿈 · 14px 이상 */

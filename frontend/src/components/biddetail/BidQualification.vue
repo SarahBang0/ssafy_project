@@ -29,6 +29,7 @@ import BidQualificationHelp from '@/components/biddetail/BidQualificationHelp.vu
 import UiButton from '@/components/ui/UiButton.vue'
 import UiChip from '@/components/ui/UiChip.vue'
 import UiSectionHead from '@/components/ui/UiSectionHead.vue'
+import UiSpinner from '@/components/ui/UiSpinner.vue'
 import { useChecklistPick } from '@/composables/useChecklistPick'
 import { useAuthStore } from '@/stores/auth'
 import { pollQuestion } from '@/utils/aiPolling'
@@ -381,7 +382,7 @@ function pickTitle(row) {
             </th>
             <td role="cell" :colspan="pendingSpan" class="qualification__pending">
               <span role="status" class="qualification__pending-text">
-                <v-progress-circular indeterminate size="14" width="2" aria-hidden="true" />
+                <UiSpinner :size="16" />
                 AI가 공고문을 읽는 중입니다
               </span>
             </td>
