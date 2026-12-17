@@ -166,6 +166,13 @@ describe('SearchFilterPanel (FR-BID-02.12)', () => {
     expect(input(wrapper, 'filter-category').attributes('placeholder')).toBe('중분류')
   })
 
+  // FR-BID-02.33 (PR #1624 변경 요청): 빈 마감일 칸에도 안내 글자가 보인다
+  it('[3] 빈 마감일 두 칸에 안내 글자 「시작일」 · 「종료일」이 보인다', () => {
+    const wrapper = mountPanel()
+    expect(input(wrapper, 'filter-close-from').attributes('placeholder')).toBe('시작일')
+    expect(input(wrapper, 'filter-close-to').attributes('placeholder')).toBe('종료일')
+  })
+
   it('[3] 수요기관 칸은 앞뒤 공백을 지운 값을 expose한다', async () => {
     const wrapper = mountPanel()
 

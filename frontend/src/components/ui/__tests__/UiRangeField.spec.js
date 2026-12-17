@@ -1,6 +1,10 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { cwd } from 'node:process'
+
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import UiRangeField from '@/components/ui/UiRangeField.vue'
 import rangeSource from '@/components/ui/UiRangeField.vue?raw'
@@ -170,6 +174,120 @@ describe('UiRangeField 날짜 달력 (FR-BID-02.33)', () => {
     await wrapper.findAll('input')[0].trigger('click')
     await flush()
     expect(picker()).toBeNull()
+    wrapper.unmount()
+  })
+})
+
+// 달력 고친 것 (FR-BID-02.33, PR #1624 변경 요청): 고른 날 원 · 열 때 고른 날(없으면 오늘)로 초점.
+// jsdom은 CSS 계산이 약해, 규칙 글자에서 「원」 선택자를 꺼내 달력 버튼이 그 선택자에 걸리는지(matches)로 본다 (실제 둥글기는 크롬 캡처).
+// 달력 칸 안 날짜 버튼 규칙은 달력 판 안(.ui-range-picker)의 날짜 버튼만 50%로 둥글게 한다. 다른 아이콘 버튼(.v-btn--icon)은 그대로다.
+// 전역 테마 CSS는 ?raw로 읽으면 빈 글자라 파일을 직접 읽는다
+const themeSource = readFileSync(resolve(cwd(), 'src/styles/vuetify-theme.css'), 'utf8')
+const circleSelector = () => {
+  const style = rangeSource.slice(rangeSource.lastIndexOf('<style>'))
+  const rule = /([^{}]+)\{[^{}]*border-radius:\s*50%[^{}]*\}/.exec(style)
+  return rule?.[1].replace(/\s+/g, ' ').trim()
+}
+const overlay = () => document.body.querySelector('.v-overlay--active')
+const buttonByText = (text) =>
+  [...overlay().querySelectorAll('button')].find((button) => button.textContent.trim() === text)
+
+// 크롬은 달력이 자리를 잡기 전(visibility: hidden)에는 초점을 받지 않는다. 달력 안 버튼의 처음 몇 번을 흉내 낸다
+function ignoreFocusInPicker(times) {
+  const realFocus = HTMLElement.prototype.focus
+  const state = { ignored: times }
+  vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function focus(...args) {
+    if (this.closest?.('.ui-range-picker') && state.ignored > 0) {
+      state.ignored -= 1
+      return
+    }
+    realFocus.apply(this, args)
+  })
+  return state
+}
+
+describe('달력 고른 날 원 · 열 때 초점 (FR-BID-02.33)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.useRealTimers()
+    document.body.innerHTML = ''
+  })
+
+  it('날짜 버튼만 원(50%)이다: 날 · 오늘 버튼은 걸리고 이전/다음 달 · 지우기 버튼은 안 걸린다. 다른 아이콘 버튼 규칙은 그대로다', async () => {
+    const selector = circleSelector()
+    expect(selector).toContain('.ui-range-picker')
+
+    const wrapper = mountDate({ from: '2026-12-10' })
+    await wrapper.findAll('input')[0].trigger('click')
+    await flush()
+    expect(dayButton('2026-12-10').matches(selector)).toBe(true)
+    expect(dayButton('2026-12-03').matches(selector)).toBe(true)
+    const controls = [...overlay().querySelectorAll('.v-date-picker-controls button')]
+    expect(controls.length).toBeGreaterThan(0)
+    for (const button of controls) expect(button.matches(selector)).toBe(false)
+    expect(buttonByText('지우기').matches(selector)).toBe(false)
+
+    expect(themeSource).toMatch(
+      /\.v-btn--icon,\s*\.v-btn--icon\.v-btn--density-default\s*\{\s*border-radius:\s*var\(--radius-sm\)/,
+    )
+    wrapper.unmount()
+  })
+
+  it('12/10을 고르고 닫았다가 다시 열어도 고른 날 버튼이 원 규칙에 걸린다', async () => {
+    const selector = circleSelector()
+    expect(selector).toContain('.ui-range-picker')
+    const wrapper = mountDate({ from: '2026-12-03' })
+    const [from] = wrapper.findAll('input')
+    await from.trigger('click')
+    await flush()
+    dayButton('2026-12-10').click()
+    await flush()
+    await wrapper.setProps({ from: '2026-12-10' })
+    expect(picker()).toBeNull()
+
+    await from.trigger('click')
+    await flush()
+    const selected = overlay().querySelector('.v-date-picker-month__day--selected button')
+    expect(selected).toBe(dayButton('2026-12-10'))
+    expect(selected.closest('.ui-range-picker')).not.toBeNull()
+    expect(selected.matches(selector)).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('Enter로 열면 고른 날 버튼으로 초점이 간다. 달력이 아직 안 보여 처음 초점이 안 먹어도 다시 시도해 옮긴다', async () => {
+    const wrapper = mountDate({ from: '2026-12-10' })
+    const [from] = wrapper.findAll('input')
+    from.element.focus()
+    const state = ignoreFocusInPicker(2)
+    await from.trigger('keydown', { key: 'Enter' })
+    await vi.waitFor(() => expect(document.activeElement).toBe(dayButton('2026-12-10')))
+    expect(state.ignored).toBe(0)
+    wrapper.unmount()
+  })
+
+  it('Space로 열 때 고른 날이 없으면 오늘 버튼으로 초점이 간다', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-17T12:00:00Z'))
+    const wrapper = mountDate()
+    const [from] = wrapper.findAll('input')
+    from.element.focus()
+    const state = ignoreFocusInPicker(2)
+    await from.trigger('keydown', { key: ' ' })
+    await vi.waitFor(() => expect(document.activeElement).toBe(dayButton('2026-12-17')))
+    expect(document.activeElement.getAttribute('aria-current')).toBe('date')
+    expect(state.ignored).toBe(0)
+    wrapper.unmount()
+  })
+
+  it('마우스로 열면 초점은 칸에 남는다 (키보드로 열 때만 달력으로 옮긴다)', async () => {
+    const wrapper = mountDate({ from: '2026-12-10' })
+    const [from] = wrapper.findAll('input')
+    from.element.focus()
+    await from.trigger('click')
+    await flush()
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(picker()).not.toBeNull()
+    expect(document.activeElement).toBe(from.element)
     wrapper.unmount()
   })
 })
