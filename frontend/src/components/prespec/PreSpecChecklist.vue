@@ -470,9 +470,12 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
 </template>
 
 <style scoped>
-/* FR-BID-01.38 P1: 준비할 것 미리보기는 AI 상자: 연한 청록 바탕 · 테두리 없음 · 연한 청록 그림자, 모서리 6 */
+/* FR-BID-01.38 P1: 준비할 것 미리보기는 AI 상자: 연한 청록 바탕 · 테두리 없음 · 연한 청록 그림자, 모서리 6
+   FR-PRESPEC-01.9 1번: 이 구역 12~16px 글자 +2px (공고 상세 FR-BID-03.22와 같은 규칙). 구역 제목 18 이상 · 여백은 그대로.
+   글자 크기를 따로 정하지 않은 글(불러오는 중 · 만들기 안내)도 16 → 18 */
 .prep {
   padding: 20px 24px;
+  font-size: calc(var(--fs-body) + 2px);
   border-radius: var(--radius-md);
   background: var(--teal-50);
   box-shadow: var(--shadow-ai);
@@ -487,9 +490,20 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
   border-radius: var(--radius-sm);
   background: var(--accent-strong);
   color: var(--white);
-  font-size: var(--fs-chip);
+  font-size: calc(var(--fs-chip) + 2px);
   font-weight: 700;
   line-height: 1.6;
+}
+
+/* Vuetify .text-caption(12px !important)을 이 구역에서만 14로 */
+.prep .text-caption {
+  font-size: calc(0.75rem + 2px) !important;
+}
+
+/* 담기 결과 · 한도 안내(공통 ChecklistPickStatus 14px)는 이 구역에서만 16으로 */
+.prep :deep(.pick-status__limit),
+.prep :deep(.pick-status__result) {
+  font-size: calc(var(--fs-small) + 2px);
 }
 
 /* FR-PRESPEC-02.12: 분류 박스 (960 이상) */
@@ -524,7 +538,7 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
 
 .prep__box-name {
   color: var(--sub);
-  font-size: var(--fs-small);
+  font-size: calc(var(--fs-small) + 2px);
 }
 
 .prep__box-count {
@@ -552,7 +566,7 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
   padding-block: 12px 8px;
   border-bottom: 1px solid var(--ink);
   color: var(--ink);
-  font-size: max(14px, var(--fs-body));
+  font-size: calc(max(14px, var(--fs-body)) + 2px);
   font-weight: 700;
 }
 
@@ -598,7 +612,7 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
 .prep__watch-note {
   margin: 0;
   color: var(--sub);
-  font-size: var(--fs-small);
+  font-size: calc(var(--fs-small) + 2px);
 }
 
 .prep__item {
@@ -651,19 +665,19 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
 
 .prep__group-count {
   color: var(--accent-strong);
-  font-size: var(--fs-small);
+  font-size: calc(var(--fs-small) + 2px);
   font-weight: 700;
 }
 
 .prep__none {
   padding: 8px 4px 16px;
-  font-size: max(14px, var(--fs-small));
+  font-size: calc(max(14px, var(--fs-small)) + 2px);
 }
 
 .prep__table {
   width: 100%;
   border-collapse: collapse;
-  font-size: max(14px, var(--fs-body));
+  font-size: calc(max(14px, var(--fs-body)) + 2px);
   line-height: 1.65;
   letter-spacing: 0;
   table-layout: fixed;
@@ -683,7 +697,7 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
   border-top: 1px solid var(--line);
   background: var(--bg);
   color: var(--sub);
-  font-size: var(--fs-meta);
+  font-size: calc(var(--fs-meta) + 2px);
   font-weight: 700;
 }
 
@@ -701,7 +715,7 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
 
 .prep__source {
   color: var(--sub);
-  font-size: var(--fs-meta);
+  font-size: calc(var(--fs-meta) + 2px);
 }
 
 .prep__source-toggle {

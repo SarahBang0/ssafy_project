@@ -82,6 +82,17 @@ describe('FR-PRESPEC-01 사전규격 상세', () => {
     expect(wrapper.text()).toContain('본공고가 올라왔습니다')
   })
 
+  it('FR-PRESPEC-01.9: 화면 전체를 공통 종이 배경 부품으로 감싼다', async () => {
+    get.mockImplementation((url) =>
+      Promise.resolve(url.endsWith('/checklist') ? { checklist: null } : detail()),
+    )
+    await mountAt()
+
+    const paper = wrapper.find('.ui-paper')
+    expect(paper.exists()).toBe(true)
+    expect(paper.find('.page-body h1').exists()).toBe(true)
+  })
+
   it('없는 사전규격이면 안내를 보인다', async () => {
     get.mockRejectedValue(new ApiError({ code: 'PRE_SPEC_NOT_FOUND', status: 404, message: 'x' }))
     await mountAt()
