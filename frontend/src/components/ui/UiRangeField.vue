@@ -196,11 +196,13 @@ function focusFrom(event) {
         :activator="side === 'from' ? fromRef : toRef"
         :open-on-click="false"
         :close-on-content-click="false"
+        :activator-props="{ 'aria-haspopup': 'dialog' }"
         location="bottom start"
         content-class="ui-range-menu"
         @update:model-value="onMenuToggle(side, $event)"
       >
-        <div class="ui-range-picker">
+        <!-- v-menu는 close-on-content-click=false일 때 안쪽 Enter를 막아 날짜 버튼이 눌리지 않는다. 여기서 멈춰 버튼 기본 동작(click)을 살린다 -->
+        <div class="ui-range-picker" @keydown.enter.stop>
           <v-date-picker
             :model-value="pickerDate(side)"
             color="secondary"
