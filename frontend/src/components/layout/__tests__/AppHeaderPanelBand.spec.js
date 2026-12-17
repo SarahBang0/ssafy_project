@@ -37,4 +37,14 @@ describe('헤더 펼친 메뉴 고른 칸 띠 (FR-BID-01.49)', () => {
     )
     expect(body).not.toMatch(/background:\s*var\(--teal-50\)\s*;/)
   })
+
+  // FR-BID-01.57 (6차 지시 S23, #1648 후속): 01.55 그라데이션이 넓은 열 위에서 너무 연했다. 가운데 위는 --teal-100(한 단계 진하게)
+  it('01.57 고른 칸 바탕은 가운데 위가 --teal-100에서 시작해 --teal-50을 거쳐 투명으로 옅어진다', () => {
+    const body = rule(
+      '\\.app-header__panel-col--open,\\s*\\.app-header__panel-col:hover,\\s*\\.app-header__panel-col:focus-within',
+    )
+    expect(body).toMatch(
+      /radial-gradient\(\s*ellipse[^,]*at 50% 0%,\s*var\(--teal-100\) 0%,[^;]*var\(--teal-50\)[^;]*transparent 100%\s*\)/,
+    )
+  })
 })
