@@ -18,6 +18,7 @@ import BidDetailAnchors from '@/components/biddetail/BidDetailAnchors.vue'
 import BidQualification from '@/components/biddetail/BidQualification.vue'
 import BidRelatedPosts from '@/components/biddetail/BidRelatedPosts.vue'
 import UiAiButton from '@/components/ui/UiAiButton.vue'
+import UiPaperBackdrop from '@/components/ui/UiPaperBackdrop.vue'
 import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
 import WatchMemoLine from '@/components/watch/WatchMemoLine.vue'
 import { useChatPageTarget } from '@/composables/useChatPageTarget'
@@ -136,70 +137,77 @@ function onMemoUnwatched() {
 </script>
 
 <template>
-  <v-container v-if="phase === 'ready'" class="bid-detail">
-    <BidDetailHeader
-      :bid="bid"
-      :watched="watched"
-      :watch-busy="watchToggle.isPending(bid.bidNoticeNo)"
-      :watch-message="watchMessage"
-      :changed-at="changedAt"
-      @toggle-watch="onToggleWatch"
-    >
-      <template #ai>
-        <UiAiButton class="bid-detail__ai ml-sm-auto" @click="chat.showWith(chatTarget)" />
-      </template>
-    </BidDetailHeader>
-    <WatchMemoLine
-      v-if="watched"
-      kind="BID"
-      :number="bid.bidNoticeNo"
-      :memo="memo"
-      class="mt-2"
-      @saved="onMemoSaved"
-      @unwatched="onMemoUnwatched"
-    />
-    <!-- FR-BID-03.16 (디자이너 검수 2차): 제목 아래 기관 요약 카드. 기관 코드가 없거나 못 받으면 없다 -->
-    <BidAgencyCard :agency-code="bid.demandAgencyCode" class="mt-4" />
-    <BidDetailSummary :bid="bid" :now="now" class="mt-6" />
-    <!-- FR-BID-03.19 2번: 탭 이름 = 구역 제목, 개수 · 「기관 정보」 탭 없음 -->
-    <BidDetailAnchors class="mt-10" />
-    <div id="bid-info">
-      <BidDetailInfo :bid="bid" class="mt-6" />
-    </div>
-    <!-- FR-BID-06 자격 검사 · FR-BID-03.14 판정 상자 오른쪽에 3줄 요약 (없으면 숨는다) -->
-    <BidQualification
-      :bid-no="bid.bidNoticeNo"
-      :watched="watched"
-      class="mt-8"
-      @unwatched="onMemoUnwatched"
-    >
-      <template #aside>
-        <BidAiSummary
-          :bid-no="bid.bidNoticeNo"
-          :closed="bid.status === 'CANCELED' || isClosedBid(bid.closeAt, now)"
-        />
-      </template>
-    </BidQualification>
-    <!-- FR-BID-05 변경 내역 -->
-    <BidChanges
-      :bid-no="bid.bidNoticeNo"
-      :canceled="bid.status === 'CANCELED'"
-      class="mt-8"
-      @loaded="onChangesLoaded"
-    />
-    <!-- FR-BID-07.6 개찰 결과 (입찰 흐름 순서: 공고·자격·변경·결과, 개찰 전·취소면 구역 없음) -->
-    <BidOpeningResult :bid-no="bid.bidNoticeNo" class="mt-8" />
-    <!-- FR-BID-04.2 해당 공고 관련 게시물 (실패해도 이 구역만 안내, 나머지는 그대로) -->
-    <BidRelatedPosts :bid-no="bid.bidNoticeNo" class="mt-8" />
-  </v-container>
+  <!-- FR-BID-03.22 9번: 사이트 배경 무늬가 내용 뒤로 진하게 비치지 않게 종이 배경을 깐다 (공통 부품, 사전규격 상세도 씀) -->
+  <UiPaperBackdrop>
+    <v-container v-if="phase === 'ready'" class="bid-detail">
+      <BidDetailHeader
+        :bid="bid"
+        :watched="watched"
+        :watch-busy="watchToggle.isPending(bid.bidNoticeNo)"
+        :watch-message="watchMessage"
+        :changed-at="changedAt"
+        @toggle-watch="onToggleWatch"
+      >
+        <template #ai>
+          <UiAiButton class="bid-detail__ai ml-sm-auto" @click="chat.showWith(chatTarget)" />
+        </template>
+      </BidDetailHeader>
+      <WatchMemoLine
+        v-if="watched"
+        kind="BID"
+        :number="bid.bidNoticeNo"
+        :memo="memo"
+        class="mt-2"
+        @saved="onMemoSaved"
+        @unwatched="onMemoUnwatched"
+      />
+      <!-- FR-BID-03.16 (디자이너 검수 2차): 제목 아래 기관 요약 카드. 기관 코드가 없거나 못 받으면 없다 -->
+      <BidAgencyCard
+        :agency-code="bid.demandAgencyCode"
+        :bid-notice-no="bid.bidNoticeNo"
+        class="mt-4"
+      />
+      <BidDetailSummary :bid="bid" :now="now" class="mt-6" />
+      <!-- FR-BID-03.19 2번: 탭 이름 = 구역 제목, 개수 · 「기관 정보」 탭 없음 -->
+      <BidDetailAnchors class="mt-10" />
+      <div id="bid-info">
+        <BidDetailInfo :bid="bid" class="mt-6" />
+      </div>
+      <!-- FR-BID-06 자격 검사 · FR-BID-03.14 판정 상자 오른쪽에 3줄 요약 (없으면 숨는다) -->
+      <BidQualification
+        :bid-no="bid.bidNoticeNo"
+        :watched="watched"
+        class="mt-8"
+        @unwatched="onMemoUnwatched"
+      >
+        <template #aside>
+          <BidAiSummary
+            :bid-no="bid.bidNoticeNo"
+            :closed="bid.status === 'CANCELED' || isClosedBid(bid.closeAt, now)"
+          />
+        </template>
+      </BidQualification>
+      <!-- FR-BID-05 변경 내역 -->
+      <BidChanges
+        :bid-no="bid.bidNoticeNo"
+        :canceled="bid.status === 'CANCELED'"
+        class="mt-8"
+        @loaded="onChangesLoaded"
+      />
+      <!-- FR-BID-07.6 개찰 결과 (입찰 흐름 순서: 공고·자격·변경·결과, 개찰 전·취소면 구역 없음) -->
+      <BidOpeningResult :bid-no="bid.bidNoticeNo" class="mt-8" />
+      <!-- FR-BID-04.2 해당 공고 관련 게시물 (실패해도 이 구역만 안내, 나머지는 그대로) -->
+      <BidRelatedPosts :bid-no="bid.bidNoticeNo" class="mt-8" />
+    </v-container>
 
-  <v-container v-else-if="phase === 'loading'" class="bid-detail">
-    <BidDetailState status="loading" />
-  </v-container>
+    <v-container v-else-if="phase === 'loading'" class="bid-detail">
+      <BidDetailState status="loading" />
+    </v-container>
 
-  <BidDetailState v-else :status="phase" :retrying="retrying" @retry="retry" />
+    <BidDetailState v-else :status="phase" :retrying="retrying" @retry="retry" />
 
-  <WatchLoginDialog v-if="loginMounted" v-model="loginOpen" />
+    <WatchLoginDialog v-if="loginMounted" v-model="loginOpen" />
+  </UiPaperBackdrop>
 </template>
 
 <style scoped>
@@ -216,6 +224,14 @@ function onMemoUnwatched() {
 @media (max-width: 599.98px) {
   .bid-detail {
     padding-bottom: 72px;
+  }
+}
+
+/* FR-BID-03.22 10번: 360 본문 좌우 여백 20px (전에는 16) */
+@media (max-width: 599.98px) {
+  .bid-detail {
+    padding-right: 20px;
+    padding-left: 20px;
   }
 }
 </style>
