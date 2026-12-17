@@ -1,5 +1,5 @@
 # FR-WATCH-01.9 공고 상세 `watchId`
-이슈 #1601 · PR (미정) · 수용 기준 [WATCH.md 「FR-WATCH-01.9」](../../requirements/WATCH.md) · 커밋 Red 78cba88f / Green 6f0dfbc0 · 케이스 표 승인 뒤 끝까지 이어서
+이슈 #1601 · PR #1614 · 수용 기준 [WATCH.md 「FR-WATCH-01.9」](../../requirements/WATCH.md) · 커밋 Red 78cba88f / Green 6f0dfbc0 · 케이스 표 승인 뒤 끝까지 이어서
 
 ## 빈틈 질문 (케이스 표 전, 2026-12-17)
 | 질문 | 대안 | 고른 것 | 이유 |
