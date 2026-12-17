@@ -50,7 +50,7 @@ defineEmits(['open'])
       v-if="arrow"
       class="noti-row__arrow"
       icon="mdi-chevron-right"
-      size="18"
+      size="20"
       aria-hidden="true"
     />
   </button>

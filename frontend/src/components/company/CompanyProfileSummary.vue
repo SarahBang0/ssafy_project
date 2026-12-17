@@ -93,7 +93,7 @@ const productionText = computed(() => {
         <dd>
           <span v-if="licenses.length" class="d-flex flex-wrap ga-1">
             <UiChip v-for="name in licenses" :key="name" tone="ok">
-              <v-icon icon="mdi-check" size="12" aria-hidden="true" />
+              <v-icon icon="mdi-check" size="16" aria-hidden="true" />
               {{ name }}
             </UiChip>
           </span>

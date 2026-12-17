@@ -211,7 +211,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutsidePoint
         <v-icon
           v-else-if="option.value === modelValue"
           icon="mdi-check"
-          size="18"
+          size="20"
           class="ui-select__check"
           aria-hidden="true"
         />
@@ -257,7 +257,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutsidePoint
 
 .ui-select__chevron {
   flex: 0 0 auto;
-  color: var(--mute);
+  color: var(--ink);
   transition: transform 0.15s;
 }
 

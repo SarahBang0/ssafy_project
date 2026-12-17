@@ -263,7 +263,7 @@ const attachments = computed(() =>
                 :aria-label="`${file.name} 내려받기 (새 탭)`"
                 :title="`${file.name} 내려받기`"
               >
-                <v-icon icon="mdi-download" size="20" aria-hidden="true" />
+                <v-icon icon="mdi-download-outline" size="20" aria-hidden="true" />
               </a>
             </li>
           </ul>

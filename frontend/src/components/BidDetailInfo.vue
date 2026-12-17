@@ -130,7 +130,7 @@ const filesTitle = computed(() =>
             :aria-label="`${file.name} 내려받기 (새 탭)`"
             :title="`${file.name} 내려받기`"
           >
-            <v-icon icon="mdi-download" size="20" aria-hidden="true" />
+            <v-icon icon="mdi-download-outline" size="20" aria-hidden="true" />
           </a>
         </li>
       </ul>
@@ -147,7 +147,7 @@ const filesTitle = computed(() =>
         {{ showAll ? '접기' : `나머지 ${hiddenCount}개 더 보기` }}
         <v-icon
           :icon="showAll ? 'mdi-chevron-up' : 'mdi-chevron-down'"
-          size="18"
+          size="20"
           aria-hidden="true"
         />
       </button>

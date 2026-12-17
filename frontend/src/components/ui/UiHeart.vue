@@ -20,11 +20,7 @@ defineProps({
     :class="{ 'ui-heart--on': watched }"
     :aria-busy="busy ? 'true' : undefined"
   >
-    <v-icon
-      :icon="watched ? 'mdi-heart' : 'mdi-heart-outline'"
-      class="ui-heart__icon"
-      aria-hidden="true"
-    />
+    <v-icon :icon="watched ? 'mdi-heart' : 'mdi-heart-outline'" size="20" aria-hidden="true" />
     <span v-if="srText" class="d-sr-only">{{ srText }}</span>
   </v-btn>
 </template>
@@ -39,6 +35,11 @@ defineProps({
   border: 0;
   border-radius: 50%;
   background: transparent;
+  color: var(--ink);
+}
+
+/* 켜짐(찜 함)만 청록 채움, 꺼짐은 본문 글자색 선 하트 (FR-MYPAGE-01.26) */
+.ui-heart--on.v-btn {
   color: var(--accent-strong);
 }
 
@@ -50,9 +51,5 @@ defineProps({
 .ui-heart.v-btn:hover,
 .ui-heart.v-btn:focus-visible {
   background: var(--accent-soft);
-}
-
-.ui-heart__icon {
-  font-size: calc(var(--row-heart) * 0.6);
 }
 </style>

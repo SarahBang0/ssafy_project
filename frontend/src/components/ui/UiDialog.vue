@@ -45,7 +45,7 @@ function update(value) {
       <div class="d-flex justify-space-between align-start ga-2 mb-3">
         <h2 :id="titleId" class="ui-dialog__title">{{ title }}</h2>
         <v-btn
-          icon="mdi-close"
+          icon
           variant="text"
           size="small"
           density="comfortable"
@@ -53,7 +53,9 @@ function update(value) {
           class="ui-dialog__close"
           :disabled="busy"
           @click="update(false)"
-        />
+        >
+          <v-icon icon="mdi-close" size="20" aria-hidden="true" />
+        </v-btn>
       </div>
       <slot />
       <div v-if="$slots.actions" class="d-flex justify-end ga-2 mt-5">

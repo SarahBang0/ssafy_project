@@ -73,7 +73,7 @@ function onClick() {
     >
       <v-icon
         :icon="current ? 'mdi-check' : 'mdi-plus'"
-        size="14"
+        size="16"
         class="mr-1"
         aria-hidden="true"
       />
