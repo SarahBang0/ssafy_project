@@ -265,6 +265,11 @@ function onSaved(payload) {
   border-top: 1px solid var(--line);
   border-radius: 0;
 }
+/* FR-MATCH-01.27: 입찰 현황 펼친 판은 테두리 없이 --bg2 한 판 (안쪽 폼 카드도 투명, 모서리는 위 규칙 그대로) */
+.conditions-bar--boxed .conditions-bar__box {
+  border: 0;
+  background: var(--bg2);
+}
 /* 입찰 현황 카드: 흰 바탕 · 카드 그림자. 배치는 맞춤 공고 줄과 같다(960 이상 [제목][묶음 …][버튼] 한 줄, 미만은 [제목 … 버튼] + 아래 묶음) */
 .conditions-bar--boxed .conditions-bar__head {
   column-gap: 20px !important;
