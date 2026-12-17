@@ -186,11 +186,11 @@ function pickTitle(row) {
 let takenSeq = 0
 async function loadTaken() {
   const mine = ++takenSeq
-  pick.setTaken([])
+  pick.clearTaken()
   if (!auth.isLoggedIn || props.watchId == null) return
   try {
     const body = await getChecklist(props.watchId)
-    if (mine === takenSeq) pick.setTaken((body?.items ?? []).map((item) => item.title))
+    if (mine === takenSeq) pick.addTaken((body?.items ?? []).map((item) => item.title))
   } catch {
     // 받지 못하면 지금처럼 모두 고를 수 있게 둔다
   }
