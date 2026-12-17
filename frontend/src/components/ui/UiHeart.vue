@@ -1,7 +1,8 @@
 <script setup>
 // 찜 하트 버튼 (모든 화면이 같이 쓴다, 디자이너 검수 12/08 · FR-MYPAGE-01.11 → FR-WATCH-01.8).
-// 상자 없이 청록(--accent-strong) 하트만 보인다: 찜 안 함 = 선 하트, 찜 함 = 채운 하트.
-// 누르는 칸은 그대로 --row-heart 네모(보이지 않음). 마우스를 올리면 하트 뒤에 옅은 청록 동그라미.
+// 상자 없이 하트만 보인다. 찜 안 함 = 선 하트(mdi-heart-outline, 본문 글자색), 찜 함 = 채운 하트(mdi-heart, 청록 --accent-strong). 크기는 둘 다 20.
+// 찜 함은 채운 모양을 그대로 둔다: 아이콘 outline 규칙(FR-MYPAGE-01.26)의 예외다 (12/17 예진 결정).
+// 누르는 칸은 --row-heart 네모(보이지 않음). 마우스를 올리면 하트 뒤에 옅은 청록 동그라미.
 // 이름은 쓰는 쪽이 aria-label로 주거나(「찜하기」 · 「찜 해제」), srText로 화면 읽기용 글자를 넣는다.
 // class · aria-label · disabled · loading · @click은 v-btn에 그대로 넘어간다.
 defineProps({

@@ -128,6 +128,7 @@ describe('아이콘 규칙: 모양 (FR-MYPAGE-01.26 1 · 2번)', () => {
     expect(QUALIFICATION_STATUS.UNKNOWN.icon).toBe('mdi-help-circle-outline')
   })
 
+  // 찜 하트의 켜짐은 채운 모양을 그대로 둔다: outline 규칙의 예외 (12/17 예진 결정)
   it('[9] 하트는 켜짐만 채운 모양(mdi-heart)이고 다른 곳에서는 쓰지 않는다', () => {
     const users = files.filter(([, text]) => /mdi-heart(?![\w-])/.test(text)).map(([path]) => path)
     expect(users).toEqual(['components/ui/UiHeart.vue'])
