@@ -63,7 +63,7 @@ const hasAttachment = computed(() => isWebUrl(props.preSpec.attachmentUrl))
 
     <div class="pre-spec-row__right">
       <p class="pre-spec-row__price-line">
-        <span v-if="budget" class="pre-spec-row__price-label">배정예산</span>
+        <span v-if="budget" class="pre-spec-row__price-label">배정예산{{ ' ' }}</span>
         <span class="pre-spec-row__price">{{ budget ?? '금액 미공개' }}</span>
       </p>
       <p class="pre-spec-row__deadline">{{ deadline }}</p>
@@ -217,6 +217,7 @@ const hasAttachment = computed(() => isWebUrl(props.preSpec.attachmentUrl))
   gap: 6px;
 }
 
+/* 이름 끝의 공백은 화면 낭독기가 금액과 띄어 읽게 하는 것이다. 칸 맨 끝 공백은 그려지지 않아 간격은 gap 그대로 */
 .pre-spec-row__price-label {
   font-size: var(--fs-chip);
   color: var(--mute);
