@@ -1,9 +1,11 @@
 <script setup>
-import { computed, useId } from 'vue'
+import { computed, ref, useId } from 'vue'
 
 // FR-BID-01.45: 홈 캐러셀 표시 공통 부품 (히어로 카드 아래 · 마감 임박 아래). 가는 선 위에 청록 원이 놓이고,
 // 원은 칸이 바뀌면 선을 따라 0.3초 동안 미끄러진다. 원 안 아이콘은 넘어가는 중이면 멈춤(⏸), 멈췄으면 재생(▶).
-// 원은 버튼(자동 넘김 멈춤 · 재생), 선은 role="slider"(←→ 칸 이동 · 누른 자리의 가장 가까운 칸). 끌기는 없다.
+// 원은 버튼(자동 넘김 멈춤 · 재생), 선은 role="slider"(←→ 한 칸 · Home/End 처음/끝 · 누른 자리의 가장 가까운 칸).
+// FR-BID-01.50: 선 위에서 누른 채 좌우로 끌면(6px 넘게) 원이 포인터를 따라가고(칸 사이도 연속, 움직임 효과 없음) 지나는 칸마다 select를
+// 바로 알린다. 놓으면 가장 가까운 칸 자리로 붙는다. 끌기 시작 · 끝은 drag-start · drag-end로 알려 부모가 자동 넘김을 잠시 멈추게 한다.
 // 원 모양은 그대로 두고 선과 닿는 이음새만 작은 곡선(필렛)으로 이은 한 덩어리를 SVG 경로 하나로 그린다(시안 D-2).
 // 경로 · 그라데이션 · 그림자는 원 중심을 0으로 둔 좌표라, 원 덩어리를 옮길 때는 g 하나만 옮기면 모두 함께 간다.
 const props = defineProps({
@@ -15,13 +17,18 @@ const props = defineProps({
   paused: { type: Boolean, default: false },
   // 선 폭 (px)
   width: { type: Number, default: 150 },
+  // 낭독기 이름 (같은 화면에 막대가 둘이라 부모가 구별해 준다)
+  label: { type: String, default: '카드 위치' },
 })
-const emit = defineEmits(['select', 'toggle'])
+const emit = defineEmits(['select', 'toggle', 'drag-start', 'drag-end'])
 
 // 원 반지름 · 선 높이 · 원이 잘리지 않게 양 끝에 두는 여백
 const RADIUS = 11
 const HEIGHT = 30
 const MARGIN = RADIUS + 2
+
+// 누른 자리에서 이만큼(px) 넘게 움직이면 누르기가 아니라 끌기다
+const DRAG_PX = 6
 
 // 같은 화면에 부품이 둘이라 그라데이션 · 그림자 id를 따로 준다
 const uid = `rail-dots-${useId()}`
@@ -29,7 +36,12 @@ const uid = `rail-dots-${useId()}`
 const step = computed(() => (props.count > 1 ? (props.width - 2 * MARGIN) / (props.count - 1) : 0))
 // 원 중심 x (칸이 하나면 가운데)
 const centerOf = (i) => (props.count > 1 ? MARGIN + i * step.value : props.width / 2)
-const cx = computed(() => centerOf(Math.min(Math.max(props.index, 0), props.count - 1)))
+// 끄는 중 포인터의 선 안 x (원 중심). 끄는 중이 아니면 null
+const dragX = ref(null)
+const dragging = computed(() => dragX.value !== null)
+const cx = computed(() =>
+  dragging.value ? dragX.value : centerOf(Math.min(Math.max(props.index, 0), props.count - 1)),
+)
 const knobStyle = computed(() => ({ transform: `translateX(${cx.value - RADIUS}px)` }))
 const groupStyle = computed(() => ({ transform: `translate(${cx.value}px, ${HEIGHT / 2}px)` }))
 const valueText = computed(() => `${props.index + 1} / ${props.count}`)
@@ -39,34 +51,99 @@ function select(next) {
   if (target !== props.index) emit('select', target)
 }
 
+// 선 안 x에서 가장 가까운 칸
+const nearest = (x) => Math.round((x - MARGIN) / step.value)
+const lineX = (event) => event.clientX - event.currentTarget.getBoundingClientRect().left
+
 // 누른 자리에서 가장 가까운 칸
+let swallowClick = false
 function onLineClick(event) {
+  // 끌고 놓은 뒤 이어서 오는 click은 칸을 또 옮기지 않는다
+  if (swallowClick) {
+    swallowClick = false
+    return
+  }
   if (!(props.count > 1)) return
-  const x = event.clientX - event.currentTarget.getBoundingClientRect().left
-  select(Math.round((x - MARGIN) / step.value))
+  select(nearest(lineX(event)))
+}
+
+// 끌기: 누름 → (6px 넘게) 이동 → 놓음. 6px 안이면 끌기를 시작하지 않고 click(누르기)에 맡긴다
+let pointerId = null
+let startX = 0
+let lastSlot = 0
+let moved = false
+
+function onPointerDown(event) {
+  if (!(props.count > 1) || (event.pointerType === 'mouse' && event.button !== 0)) return
+  swallowClick = false
+  pointerId = event.pointerId
+  startX = event.clientX
+  moved = false
+  lastSlot = props.index
+  event.currentTarget.setPointerCapture?.(event.pointerId)
+}
+
+function onPointerMove(event) {
+  if (pointerId === null || event.pointerId !== pointerId) return
+  if (!moved) {
+    if (Math.abs(event.clientX - startX) < DRAG_PX) return
+    moved = true
+    emit('drag-start')
+  }
+  const x = lineX(event)
+  dragX.value = Math.min(Math.max(x, MARGIN), props.width - MARGIN)
+  const slot = Math.min(Math.max(nearest(x), 0), props.count - 1)
+  if (slot !== lastSlot) {
+    lastSlot = slot
+    emit('select', slot)
+  }
+}
+
+function onPointerEnd(event) {
+  if (pointerId === null || event.pointerId !== pointerId) return
+  pointerId = null
+  if (!moved) return
+  moved = false
+  swallowClick = true
+  dragX.value = null
+  emit('drag-end')
 }
 
 function onKeydown(event) {
-  const move = { ArrowLeft: -1, ArrowRight: 1 }[event.key]
-  if (!move) return
+  const target = {
+    ArrowLeft: props.index - 1,
+    ArrowRight: props.index + 1,
+    Home: 0,
+    End: props.count - 1,
+  }[event.key]
+  if (target === undefined) return
   event.preventDefault()
-  select(props.index + move)
+  select(target)
 }
 </script>
 
 <template>
-  <div class="ui-rail-dots" :style="{ width: `${width}px` }" data-testid="rail-dots">
+  <div
+    class="ui-rail-dots"
+    :class="{ 'ui-rail-dots--dragging': dragging }"
+    :style="{ width: `${width}px` }"
+    data-testid="rail-dots"
+  >
     <div
       class="ui-rail-dots__line"
       role="slider"
       tabindex="0"
-      aria-label="카드 위치"
+      :aria-label="label"
       aria-valuemin="1"
       :aria-valuemax="count"
       :aria-valuenow="index + 1"
       :aria-valuetext="valueText"
       @click="onLineClick"
       @keydown="onKeydown"
+      @pointerdown="onPointerDown"
+      @pointermove="onPointerMove"
+      @pointerup="onPointerEnd"
+      @pointercancel="onPointerEnd"
     >
       <svg
         class="ui-rail-dots__svg"
@@ -173,6 +250,8 @@ function onKeydown(event) {
   height: 30px;
   border-radius: 6px;
   cursor: pointer;
+  /* 가로로 끌 때 브라우저가 스크롤로 가로채지 않게 (선만) */
+  touch-action: none;
 }
 
 .ui-rail-dots__line:focus-visible {
@@ -218,6 +297,12 @@ function onKeydown(event) {
 .ui-rail-dots__knob:focus-visible {
   outline: 2px solid var(--accent-strong);
   outline-offset: 3px;
+}
+
+/* 끄는 동안은 포인터를 바로 따라간다 */
+.ui-rail-dots--dragging .ui-rail-dots__shape,
+.ui-rail-dots--dragging .ui-rail-dots__knob {
+  transition: none;
 }
 
 /* 동작 줄이기: 이동 애니메이션 없이 바로 그 자리 */

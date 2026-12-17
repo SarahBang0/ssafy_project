@@ -4,7 +4,7 @@
 // - three · 새 라이브러리 없이 CSS · SVG만. 빛 덩어리 셋만 아주 천천히(64 · 82 · 100초에 한 바퀴) 흐르고, 궤도 선 · 빛 점은 고정.
 //   움직임은 transform만 써서(합성만, 다시 그리기 없음) 가볍다.
 // - 페이지 전체 높이(아래 01.32)이고 맨 뒤(z-index −1, .v-application이 쌓임 기준)라 누를 수 없고 읽기 프로그램에서 감춘다.
-// - 본문 폭(카드 · 목록 · 글자) 안쪽은 마스크로 아주 옅게(4%), 본문 밖 양옆은 그대로.
+// - 본문 폭(카드 · 목록 · 글자) 안쪽과 양옆 화면 폭 9.9%까지는 마스크로 아주 옅게(4%), 그 바깥 8vw 띠에서 원래 진하기로 (FR-MYPAGE-01.24).
 // - 「동작 줄이기」면 멈춘 한 장면.
 // FR-BID-01.32 4(배포 검수 26 · 34 · 56): 화면에 고정하지 않고 페이지 전체 높이에 한 장으로 깐다.
 //   한 화면 높이마다 빛 덩어리 · 궤도 선 · 빛 점 한 벌(칸)을 이어 붙이고, 짝수 번째 칸은 좌우를 뒤집어 같은 무늬가 되풀이되어 보이지 않게 한다.
@@ -120,10 +120,30 @@ const DOTS = [
 
 <style scoped>
 .site-backdrop {
-  /* 본문 폭 안쪽(카드 · 목록 줄 · 글자 뒤)은 아주 옅게: 본문 가장자리 80px 안에서 4%로 내려간다 (좁은 화면은 전체가 4%). 줄 목록은 흰 바탕이 없어 30%면 회색 작은 글자 대비가 5.5 → 4.4로 떨어졌다 */
+  /* FR-MYPAGE-01.24: 본문 양끝에서 바깥으로 화면 폭 9.9%까지 4%(--backdrop-inner)로 덮고, 그 바깥 8vw 띠에서 원래 진하기로 돌아온다.
+     계산 위치가 0보다 작은 좁은 화면(1280 · 360)은 그냥 덮인 채라 배경이 거의 안 보인다. 줄 목록은 흰 바탕이 없어 30%면 회색 작은 글자 대비가 5.5 → 4.4로 떨어졌다 */
   --backdrop-inner: rgb(0 0 0 / 0.04);
   --backdrop-half: calc(var(--content-max) / 2);
+  --backdrop-cover: 9.9vw;
+  --backdrop-fade: 8vw;
   --tile-h: 100vh;
+
+  /* 페이드는 ease 느낌: 띠의 35% · 65% 지점에 중간 정지점 */
+  --backdrop-mask: linear-gradient(
+    to right,
+    #000 calc(50% - var(--backdrop-half) - var(--backdrop-cover) - var(--backdrop-fade)),
+    rgb(0 0 0 / 0.31)
+      calc(50% - var(--backdrop-half) - var(--backdrop-cover) - var(--backdrop-fade) * 0.65),
+    rgb(0 0 0 / 0.73)
+      calc(50% - var(--backdrop-half) - var(--backdrop-cover) - var(--backdrop-fade) * 0.35),
+    var(--backdrop-inner) calc(50% - var(--backdrop-half) - var(--backdrop-cover)),
+    var(--backdrop-inner) calc(50% + var(--backdrop-half) + var(--backdrop-cover)),
+    rgb(0 0 0 / 0.73)
+      calc(50% + var(--backdrop-half) + var(--backdrop-cover) + var(--backdrop-fade) * 0.35),
+    rgb(0 0 0 / 0.31)
+      calc(50% + var(--backdrop-half) + var(--backdrop-cover) + var(--backdrop-fade) * 0.65),
+    #000 calc(50% + var(--backdrop-half) + var(--backdrop-cover) + var(--backdrop-fade))
+  );
 
   /* FR-BID-01.32 4: 화면 고정(fixed) 대신 앱 틀(.v-application__wrap, position relative) 전체 높이 */
   position: absolute;
@@ -131,20 +151,8 @@ const DOTS = [
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
-  -webkit-mask-image: linear-gradient(
-    to right,
-    #000 calc(50% - var(--backdrop-half) - 80px),
-    var(--backdrop-inner) calc(50% - var(--backdrop-half) + 80px),
-    var(--backdrop-inner) calc(50% + var(--backdrop-half) - 80px),
-    #000 calc(50% + var(--backdrop-half) + 80px)
-  );
-  mask-image: linear-gradient(
-    to right,
-    #000 calc(50% - var(--backdrop-half) - 80px),
-    var(--backdrop-inner) calc(50% - var(--backdrop-half) + 80px),
-    var(--backdrop-inner) calc(50% + var(--backdrop-half) - 80px),
-    #000 calc(50% + var(--backdrop-half) + 80px)
-  );
+  -webkit-mask-image: var(--backdrop-mask);
+  mask-image: var(--backdrop-mask);
 }
 
 /* 한 화면 높이 칸. 짝수 번째 칸은 좌우를 뒤집는다 */

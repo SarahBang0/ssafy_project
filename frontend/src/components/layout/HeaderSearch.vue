@@ -44,12 +44,14 @@ watch(
     <template #activator="{ props }">
       <v-btn
         v-bind="props"
-        icon="mdi-magnify"
+        icon
         variant="text"
         class="ui-icon-hover"
         aria-label="공고 검색"
         title="공고 검색"
-      />
+      >
+        <v-icon icon="mdi-magnify" size="24" />
+      </v-btn>
     </template>
     <!-- Enter는 SearchBox가 처리한다. v-menu의 「Enter로 다음 항목으로 넘기기·닫기」가 한글 조합 중 Enter에 끼어들지 않게 막는다 -->
     <v-sheet ref="panel" class="header-search pa-3" elevation="4" rounded="lg" @keydown.enter.stop>

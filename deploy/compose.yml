@@ -75,6 +75,11 @@ services:
       # AI 서버 (FR-AI-01.11). 같은 키로 서로 확인한다
       AI_BASE_URL: http://ai:8000
       AI_INTERNAL_KEY: ${AI_INTERNAL_KEY:?deploy/.env에 값이 없습니다}
+      # 3줄 요약은 공고 상세를 열 때만 만든다 (D-110). 0이면 5분마다 미리 만들기가 AI를 부르지 않는다.
+      # ai.summary.enabled를 끄면 열 때 만들기까지 꺼지므로 건수로 멈춘다.
+      AI_SUMMARY_BATCH_SIZE: ${AI_SUMMARY_BATCH_SIZE:-0}
+      # 바뀐 공고 해설도 미리 만들지 않는다 (D-110). 열 때 만들기가 없어 새 해설은 생기지 않고, 만든 해설은 그대로 보인다.
+      AI_CHANGENOTE_BATCH_SIZE: ${AI_CHANGENOTE_BATCH_SIZE:-0}
 
   # AI 서버 (FR-AI-01.11). ports가 없어 밖에서 못 부르고 app만 compose 네트워크로 부른다.
   ai:

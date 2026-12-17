@@ -34,7 +34,7 @@ public class BidDetailController {
          "detailUrl": "https://www.g2b.go.kr/link/PNPE027_01/single/?bidPbancNo=R26BK01736987&bidPbancOrd=001",
          "attachments": [{"fileName": "공고서.hwp", "url": "https://..."}],
          "collectedAt": "2026-11-10T09:00:00+09:00",
-         "watched": false, "memo": null,
+         "watched": true, "memo": null, "watchId": 37,
          "preSpecNo": "R26BD00271850", "preSpecLeadDays": 14},
        "error": null}
       """;
@@ -62,7 +62,7 @@ public class BidDetailController {
   @Operation(
       summary = "공고 상세: 공고번호로 최신 차수 상세 조회",
       description =
-          "로그인 없이 부른다. 공고번호 앞뒤 공백 정리와 대문자 변환은 서버가 한다. 최신 차수를 돌려주고, 취소·마감 지난 공고도 나온다. 로그인하면(Authorization 헤더) watched·memo가 그 회사의 찜 여부와 메모다.",
+          "로그인 없이 부른다. 공고번호 앞뒤 공백 정리와 대문자 변환은 서버가 한다. 최신 차수를 돌려주고, 취소·마감 지난 공고도 나온다. 로그인하면(Authorization 헤더) watched·memo·watchId가 그 회사의 찜 여부·메모·찜 번호다.",
       responses = {
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
             responseCode = "200",

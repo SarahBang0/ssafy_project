@@ -14,7 +14,7 @@ describe('배포 검수 공통 토큰 (FR-BID-01.32)', () => {
     expect(tokens).toMatch(/모서리 0[^\n]*\n?[^\n]*예외/)
     const header = read('src/components/layout/AppHeader.vue')
     expect(header).toMatch(
-      /\.app-header__panel-col--open,\s*\.app-header__panel-col:hover,\s*\.app-header__panel-col:focus-within\s*\{\s*background:\s*linear-gradient\(90deg,\s*transparent[^;]*var\(--teal-50\)[^;]*transparent/,
+      /\.app-header__panel-col--open,\s*\.app-header__panel-col:hover,\s*\.app-header__panel-col:focus-within\s*\{\s*background:\s*var\(--teal-50\)\s*;/,
     )
   })
 
