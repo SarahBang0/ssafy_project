@@ -180,6 +180,48 @@ describe('UiCardRail (FR-BID-01.20 A6)', () => {
   })
 })
 
+// FR-BID-01.50: 진행 막대 이름(dotsLabel, 기본 「카드 위치」) · 끄는 동안 자동 넘김 멈춤(멈춤 버튼 상태는 그대로)
+describe('UiCardRail 진행 막대 (FR-BID-01.50)', () => {
+  it('막대 이름은 기본 「카드 위치」이고 dotsLabel로 바꾼다', async () => {
+    mountRail()
+    expect(wrapper.find('[role="slider"]').attributes('aria-label')).toBe('카드 위치')
+
+    await wrapper.setProps({ dotsLabel: '마감 임박 카드 위치' })
+    expect(wrapper.find('[role="slider"]').attributes('aria-label')).toBe('마감 임박 카드 위치')
+  })
+
+  it('막대를 끄는 동안은 자동으로 넘기지 않고, 놓으면 5초를 다시 센다', async () => {
+    vi.useFakeTimers()
+    const { track } = mountRail()
+    const dots = wrapper.findComponent({ name: 'UiRailDots' })
+
+    dots.vm.$emit('drag-start')
+    await vi.advanceTimersByTimeAsync(AUTO_MS * 3)
+    expect(track.scrollTo).not.toHaveBeenCalled()
+
+    dots.vm.$emit('drag-end')
+    await vi.advanceTimersByTimeAsync(AUTO_MS - 1)
+    expect(track.scrollTo).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(lefts(track)).toEqual([STEP])
+    expect(pauseButton().attributes('aria-label')).toBe('자동 넘김 멈춤')
+  })
+
+  it('이미 멈춤이었으면 끌고 놓아도 계속 멈춰 있다', async () => {
+    vi.useFakeTimers()
+    const { track } = mountRail()
+    await pauseButton().trigger('click')
+    const dots = wrapper.findComponent({ name: 'UiRailDots' })
+
+    dots.vm.$emit('drag-start')
+    dots.vm.$emit('drag-end')
+    await vi.advanceTimersByTimeAsync(AUTO_MS * 3)
+
+    expect(track.scrollTo).not.toHaveBeenCalled()
+    expect(pauseButton().attributes('aria-label')).toBe('자동 넘김 재생')
+  })
+})
+
 // 지은 리뷰 #1575: 넘어가는 450ms 동안은 카드 translate 때문에 줄의 scrollWidth가 커진다(쉴 때 2050 → 움직일 때 2400).
 // 그때 온 scroll 이벤트로 칸 수가 하나 늘고, 마지막 카드에서도 원이 끝 칸에 닿지 않았다. 칸 수는 한 화면에 보이는 카드 수로 센다
 describe('UiCardRail 칸 수 (FR-BID-01.45, 1200 미만)', () => {

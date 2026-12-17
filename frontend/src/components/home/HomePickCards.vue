@@ -41,6 +41,8 @@ const hovered = ref(false)
 const focused = ref(false)
 // 찰떡을 누르고 있는 중 (3D 찰떡을 잡아당기는 동안 넘기지 않는다)
 const pressed = ref(false)
+// 진행 막대를 끄는 동안 (FR-BID-01.50). 멈춤 버튼 상태(paused)와 따로라 놓으면 원래대로 돌아간다
+const dotDragging = ref(false)
 const hidden = ref(typeof document !== 'undefined' && document.hidden)
 
 const count = computed(() => props.bids.length)
@@ -67,7 +69,8 @@ const running = computed(
     !hovered.value &&
     !focused.value &&
     !hidden.value &&
-    !pressed.value,
+    !pressed.value &&
+    !dotDragging.value,
 )
 
 function cardClass(index) {
@@ -307,8 +310,11 @@ function ask() {
       :count="count"
       :index="current"
       :paused="paused"
+      label="추천 공고 카드 위치"
       @select="select"
       @toggle="paused = !paused"
+      @drag-start="dotDragging = true"
+      @drag-end="dotDragging = false"
     />
   </div>
 </template>

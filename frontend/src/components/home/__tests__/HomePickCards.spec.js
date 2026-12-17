@@ -356,3 +356,38 @@ describe('HomePickCards 금액 · 가로 넘침 (FR-BID-01.41)', () => {
     expect(pickSource).toMatch(/\.pick__price-amount\s*\{[^}]*font-weight:\s*600/)
   })
 })
+
+// FR-BID-01.50: 막대 이름 · 끄는 동안 자동 넘김 멈춤
+describe('HomePickCards 진행 막대 (FR-BID-01.50)', () => {
+  it('막대 이름은 「추천 공고 카드 위치」다', () => {
+    const w = mountCards()
+    expect(w.find('[role="slider"]').attributes('aria-label')).toBe('추천 공고 카드 위치')
+  })
+
+  it('막대를 끄는 동안은 자동으로 넘기지 않고, 놓으면 다시 센다 (멈춤 버튼 상태는 그대로)', async () => {
+    const w = mountCards()
+    const dots = w.findComponent({ name: 'UiRailDots' })
+
+    dots.vm.$emit('drag-start')
+    await vi.advanceTimersByTimeAsync(ONE_STEP * 2)
+    expect(frontTitle(w)).toBe('맞춤 공고 1')
+
+    dots.vm.$emit('drag-end')
+    await vi.advanceTimersByTimeAsync(ONE_STEP)
+    expect(frontTitle(w)).toBe('맞춤 공고 2')
+    expect(toggleButton(w).attributes('aria-label')).toBe('자동 넘김 멈춤')
+  })
+
+  it('이미 멈춤(재생 버튼)이었으면 끌고 놓아도 그대로 멈춰 있다', async () => {
+    const w = mountCards()
+    const dots = w.findComponent({ name: 'UiRailDots' })
+    await toggleButton(w).trigger('click')
+
+    dots.vm.$emit('drag-start')
+    dots.vm.$emit('drag-end')
+    await vi.advanceTimersByTimeAsync(ONE_STEP * 2)
+
+    expect(frontTitle(w)).toBe('맞춤 공고 1')
+    expect(toggleButton(w).attributes('aria-label')).toBe('자동 넘김 재생')
+  })
+})

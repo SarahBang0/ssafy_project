@@ -26,6 +26,8 @@ const props = defineProps({
   count: { type: Number, default: 0 },
   // 양옆 카드 · 끝없이 이어지기 (FR-BID-01.27). 덧붙일 카드는 clone 슬롯({ index })으로 그린다
   loop: { type: Boolean, default: false },
+  // 진행 막대 낭독기 이름 (FR-BID-01.50)
+  dotsLabel: { type: String, default: '카드 위치' },
 })
 
 const AUTO_MS = 5000
@@ -221,6 +223,8 @@ function advance() {
 let hover = false
 let focused = false
 let pressing = false
+// 진행 막대를 끄는 동안 (FR-BID-01.50). manualPause와 따로라 놓으면 원래 상태로 돌아간다
+let dotDragging = false
 let timer = null
 const canRun = () =>
   scrollable.value &&
@@ -229,6 +233,7 @@ const canRun = () =>
   !hover &&
   !focused &&
   !pressing &&
+  !dotDragging &&
   !document.hidden
 
 function reschedule() {
@@ -384,6 +389,11 @@ function onTrackClick(event) {
   swallowClick = false
   event.preventDefault()
   event.stopPropagation()
+}
+
+function setDotDragging(next) {
+  dotDragging = next
+  reschedule()
 }
 
 function togglePause() {
@@ -565,8 +575,11 @@ watch(
         :count="dotCount"
         :index="dotIndex"
         :paused="manualPause"
+        :label="dotsLabel"
         @select="selectDot"
         @toggle="togglePause"
+        @drag-start="setDotDragging(true)"
+        @drag-end="setDotDragging(false)"
       />
     </div>
   </div>
