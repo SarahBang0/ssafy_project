@@ -28,6 +28,7 @@ public record BidDetail(
     LocalDateTime collectedAt,
     boolean watched,
     String memo,
+    Long watchId,
     String preSpecNo,
     Integer preSpecLeadDays) {
 
@@ -58,6 +59,7 @@ public record BidDetail(
         false,
         null,
         null,
+        null,
         null);
   }
 
@@ -85,6 +87,7 @@ public record BidDetail(
         collectedAt,
         watched,
         memo,
+        watchId,
         preSpecNo,
         preSpecLeadDays);
   }
@@ -113,6 +116,7 @@ public record BidDetail(
         collectedAt,
         watched,
         memo,
+        watchId,
         preSpecNo,
         preSpecLeadDays);
   }
