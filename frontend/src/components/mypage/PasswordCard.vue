@@ -169,6 +169,6 @@ async function onSubmit() {
 
 /* FR-USER-05.12 (디자이너 검수 2차): 내 정보와 같은 표 — 굵은 윗선 아래 「이름 칸 | 입력 칸」 줄 */
 .password-card__form {
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--line);
 }
 </style>

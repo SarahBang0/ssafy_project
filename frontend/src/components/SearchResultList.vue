@@ -135,6 +135,6 @@ watch(
 }
 
 .search-result-list__rows {
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--line);
 }
 </style>
