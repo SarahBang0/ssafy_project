@@ -109,6 +109,20 @@ describe('홈 첫 화면 → 두 번째 구역 한 번 걸림 (FR-BID-01.59)', (
     expect(window.scrollTo).toHaveBeenCalledTimes(1)
   })
 
+  // 크롬 실측(관성 휠 70번이 2초 넘게 이어짐)에서 잠금이 먼저 풀려 209px 더 내려간 것을 막는다
+  it('[2] 관성이 3초 동안 이어져도 도착한 뒤 휠이 멎을 때까지 잠가 두 번째 구역에서 멈춘다', () => {
+    mountSnap()
+    wheel(4)
+    setScroll(SECOND)
+    for (let i = 0; i < 100; i++) {
+      advance(30)
+      expect(wheel(2).defaultPrevented).toBe(true)
+    }
+    expect(window.scrollTo).toHaveBeenCalledTimes(1)
+    advance(400)
+    expect(wheel(2).defaultPrevented).toBe(false)
+  })
+
   it('[3] 두 번째 구역 맨 위에서 위로 올리면 히어로(맨 위)로 한 번에 돌아간다', () => {
     setScroll(SECOND)
     mountSnap()
