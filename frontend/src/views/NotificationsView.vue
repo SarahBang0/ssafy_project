@@ -102,7 +102,7 @@ async function readAll() {
         class="noti__gear ml-auto d-inline-flex align-center justify-center"
         aria-label="알림 설정"
       >
-        <v-icon icon="mdi-cog-outline" size="22" aria-hidden="true" />
+        <v-icon icon="mdi-cog-outline" size="20" aria-hidden="true" />
       </router-link>
       <UiButton class="noti-read-all" small :disabled="!store.unreadCount" @click="readAll">
         모두 읽음

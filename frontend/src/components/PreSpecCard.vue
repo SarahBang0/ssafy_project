@@ -92,11 +92,13 @@ const hasAttachment = computed(() => isWebUrl(props.preSpec.attachmentUrl))
       class="pre-spec-card__download mt-3"
       size="small"
       variant="outlined"
-      prepend-icon="mdi-download"
       :href="preSpec.attachmentUrl"
       target="_blank"
       rel="noopener noreferrer"
     >
+      <template #prepend>
+        <v-icon icon="mdi-download-outline" size="16" aria-hidden="true" />
+      </template>
       사전규격서 내려받기
     </v-btn>
   </v-card>

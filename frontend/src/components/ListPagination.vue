@@ -43,19 +43,23 @@ function go(target) {
     <v-btn
       variant="outlined"
       class="list-pagination__btn list-pagination__arrow"
-      icon="mdi-chevron-double-left"
+      icon
       aria-label="첫 쪽"
       :disabled="atFirst"
       @click="go(1)"
-    />
+    >
+      <v-icon icon="mdi-chevron-double-left" size="20" aria-hidden="true" />
+    </v-btn>
     <v-btn
       variant="outlined"
       class="list-pagination__btn list-pagination__arrow"
-      icon="mdi-chevron-left"
+      icon
       aria-label="이전 쪽"
       :disabled="atFirst"
       @click="go(current - 1)"
-    />
+    >
+      <v-icon icon="mdi-chevron-left" size="20" aria-hidden="true" />
+    </v-btn>
     <v-btn
       v-for="n in numbers"
       :key="n"
@@ -72,19 +76,23 @@ function go(target) {
     <v-btn
       variant="outlined"
       class="list-pagination__btn list-pagination__arrow"
-      icon="mdi-chevron-right"
+      icon
       aria-label="다음 쪽"
       :disabled="atLast"
       @click="go(current + 1)"
-    />
+    >
+      <v-icon icon="mdi-chevron-right" size="20" aria-hidden="true" />
+    </v-btn>
     <v-btn
       variant="outlined"
       class="list-pagination__btn list-pagination__arrow"
-      icon="mdi-chevron-double-right"
+      icon
       aria-label="마지막 쪽"
       :disabled="atLast"
       @click="go(totalPages)"
-    />
+    >
+      <v-icon icon="mdi-chevron-double-right" size="20" aria-hidden="true" />
+    </v-btn>
   </nav>
 </template>
 

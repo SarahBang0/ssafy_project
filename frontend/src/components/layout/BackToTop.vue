@@ -39,7 +39,7 @@ onBeforeUnmount(() => {
       data-testid="back-to-top"
       @click="toTop"
     >
-      <v-icon icon="mdi-arrow-up" size="22" aria-hidden="true" />
+      <v-icon icon="mdi-arrow-up" size="20" aria-hidden="true" />
     </button>
   </Transition>
 </template>

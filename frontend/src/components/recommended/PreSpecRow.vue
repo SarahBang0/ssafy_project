@@ -66,7 +66,7 @@ const hasAttachment = computed(() => isWebUrl(props.preSpec.attachmentUrl))
         target="_blank"
         rel="noopener noreferrer"
       >
-        <v-icon icon="mdi-download" size="16" aria-hidden="true" />
+        <v-icon icon="mdi-download-outline" size="16" aria-hidden="true" />
         사전규격서 내려받기
       </a>
     </div>

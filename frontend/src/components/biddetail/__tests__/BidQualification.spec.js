@@ -470,7 +470,7 @@ describe('FR-BID-03.21 판정 색 · 판정 상자', () => {
         .find('.qualification__verdict')
     const unknown = chipOf('면허')
     expect(unknown.classes()).toContain('ui-chip--warn')
-    expect(unknown.find('.mdi-help').exists()).toBe(true)
+    expect(unknown.find('.mdi-help-circle-outline').exists()).toBe(true)
     const notMet = chipOf('직접생산확인증명서')
     expect(notMet.classes()).toContain('ui-chip--danger')
     expect(notMet.find('.mdi-close').exists()).toBe(true)

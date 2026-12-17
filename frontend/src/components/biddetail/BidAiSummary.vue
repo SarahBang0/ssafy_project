@@ -162,7 +162,7 @@ const parts = computed(() => lines.value.map(splitLine))
     data-testid="bid-ai-summary"
   >
     <h3 id="bid-ai-summary-title" class="bid-ai-summary__title">
-      <v-icon icon="mdi-star-four-points" size="14" aria-hidden="true" />
+      <v-icon icon="mdi-star-four-points-outline" size="16" aria-hidden="true" />
       3줄 요약
       <span class="bid-ai-summary__ai">AI</span>
     </h3>

@@ -282,7 +282,7 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
           <strong class="prep__box-count">{{ group.rows.length }}개</strong>
           <v-icon
             :icon="groupIcon(group.name)"
-            size="22"
+            size="20"
             class="prep__box-icon"
             aria-hidden="true"
           />
@@ -317,7 +317,7 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
             <th scope="rowgroup" role="rowheader" :colspan="wideColumns" class="prep__group-title">
               <v-icon
                 :icon="groupIcon(group.name)"
-                size="18"
+                size="20"
                 class="prep__group-icon"
                 aria-hidden="true"
               />
@@ -378,7 +378,7 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
             <span class="prep__group-count">{{ group.rows.length }}개</span>
             <v-icon
               :icon="openGroups.has(group.key) ? 'mdi-chevron-up' : 'mdi-chevron-down'"
-              size="18"
+              size="20"
               class="ml-auto"
               aria-hidden="true"
             />
@@ -553,6 +553,10 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
   position: absolute;
   top: 14px;
   right: 16px;
+  color: var(--ink);
+}
+
+.prep__box--picked .prep__box-icon {
   color: var(--accent-strong);
 }
 
@@ -583,7 +587,7 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
 
 .prep__group-icon {
   margin-right: 6px;
-  color: var(--accent-strong);
+  color: var(--ink);
 }
 
 .prep__group-title .prep__group-count {

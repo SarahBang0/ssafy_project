@@ -157,18 +157,20 @@ watch(
 <template>
   <section class="chat" role="dialog" aria-label="AI에게 묻기" @keydown.esc="chat.close()">
     <header class="chat__head">
-      <v-icon icon="mdi-star-four-points" size="16" aria-hidden="true" />
+      <v-icon icon="mdi-star-four-points-outline" size="16" aria-hidden="true" />
       <h2 class="chat__title">AI에게 묻기</h2>
       <UiButton small class="chat__end ml-auto" @click="chat.end()">대화 종료</UiButton>
       <v-btn
-        icon="mdi-close"
+        icon
         variant="text"
         size="small"
         density="comfortable"
         class="chat__close"
         aria-label="닫기"
         @click="chat.close()"
-      />
+      >
+        <v-icon icon="mdi-close" size="20" aria-hidden="true" />
+      </v-btn>
     </header>
 
     <div v-if="chat.target" class="chat__target">
@@ -304,7 +306,7 @@ watch(
         @keydown.enter.prevent="onEnter"
       />
       <UiButton v-if="chat.pending" variant="primary" class="chat__stop" @click="chat.stop()">
-        <v-icon icon="mdi-send" size="16" class="mr-1" aria-hidden="true" />
+        <v-icon icon="mdi-send-outline" size="16" class="mr-1" aria-hidden="true" />
         답변 중지
       </UiButton>
       <UiButton
@@ -314,7 +316,7 @@ watch(
         class="chat__send"
         :disabled="!canAsk || !draft.trim()"
       >
-        <v-icon icon="mdi-send" size="16" class="mr-1" aria-hidden="true" />
+        <v-icon icon="mdi-send-outline" size="16" class="mr-1" aria-hidden="true" />
         보내기
       </UiButton>
     </form>

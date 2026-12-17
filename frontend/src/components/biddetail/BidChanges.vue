@@ -201,7 +201,7 @@ watch(() => props.bidNo, load, { immediate: true })
               {{ openFiles[row.key] ? '접기' : '파일 보기' }}
               <v-icon
                 :icon="openFiles[row.key] ? 'mdi-chevron-up' : 'mdi-chevron-down'"
-                size="18"
+                size="20"
                 aria-hidden="true"
               />
             </button>
