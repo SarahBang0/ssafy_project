@@ -49,7 +49,7 @@ const metaParts = computed(() => {
         <UiChip v-else-if="closed" tone="mute" data-testid="post-bid-state">마감</UiChip>
         <UiDday v-else :close-at="bid.closeAt" :now="now" class="post-bid-card__dday" />
         <UiChip tone="soft" class="post-bid-card__tag">
-          <v-icon icon="mdi-link-variant" size="14" aria-hidden="true" />연결된 공고
+          <v-icon icon="mdi-link-variant" size="16" aria-hidden="true" />연결된 공고
         </UiChip>
       </div>
       <p class="post-bid-card__title">{{ bid.title }}</p>

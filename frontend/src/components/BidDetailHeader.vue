@@ -87,9 +87,11 @@ const preSpecText = computed(() => {
         size="small"
         label
         variant="outlined"
-        prepend-icon="mdi-link-variant"
         class="bid-detail-header__pre-spec bid-detail-header__chip--line"
       >
+        <template #prepend>
+          <v-icon icon="mdi-link-variant" size="16" aria-hidden="true" />
+        </template>
         {{ preSpecText }}
       </v-chip>
     </div>

@@ -128,12 +128,18 @@ defineExpose({
         variant="text"
         size="small"
         class="filter-panel__toggle"
-        :append-icon="expanded ? 'mdi-chevron-up' : 'mdi-chevron-down'"
         :aria-expanded="String(expanded)"
         aria-controls="filter-panel-body"
         @click="expanded = !expanded"
       >
         {{ expanded ? '접기' : '펼치기' }}
+        <template #append>
+          <v-icon
+            :icon="expanded ? 'mdi-chevron-up' : 'mdi-chevron-down'"
+            size="20"
+            aria-hidden="true"
+          />
+        </template>
       </v-btn>
     </div>
 
@@ -187,7 +193,7 @@ defineExpose({
                   <v-icon
                     v-if="isActive"
                     icon="mdi-check"
-                    size="18"
+                    size="20"
                     class="ui-category-menu__check"
                     aria-hidden="true"
                   />

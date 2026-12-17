@@ -139,15 +139,15 @@ describe('FR-MYPAGE-01.5 AppHeader 구조 (FR-MYPAGE-01.6 확정 구조)', () =>
     }
   })
 
-  it('[1] 로그인 PC: 계정 버튼은 글자 없는 아이콘(사람 + ▾ 상자)이고 접근 이름과 툴팁이 「내 계정」이다', async () => {
+  it('[1] 로그인 PC: 계정 버튼은 글자 없는 사람 아이콘 하나(상자 · ▾ 없음, FR-BID-01.52)이고 접근 이름과 툴팁이 「내 계정」이다', async () => {
     await mountApp({ path: '/' })
 
     const account = header().find('button[aria-label="내 계정"]')
     expect(account.exists()).toBe(true)
     expect(account.attributes('title')).toBe('내 계정')
     expect(account.text()).toBe('')
-    expect(account.find('.mdi-account-circle').exists()).toBe(true)
-    expect(account.find('.mdi-chevron-down').exists()).toBe(true)
+    expect(account.find('.mdi-account-outline').exists()).toBe(true)
+    expect(account.find('.mdi-chevron-down').exists()).toBe(false)
   })
 
   it('[3] 비로그인 PC: 로고 · 메뉴 4개 · 돋보기 · 로그인 · 회원가입 순서다', async () => {

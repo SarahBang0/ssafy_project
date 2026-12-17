@@ -117,13 +117,15 @@ function guardClick(event, itemId) {
           {{ card.title }}
         </h2>
         <v-btn
-          icon="mdi-close"
+          icon
           aria-label="닫기"
           variant="text"
           size="small"
           density="comfortable"
           @click="close"
-        />
+        >
+          <v-icon icon="mdi-close" size="20" aria-hidden="true" />
+        </v-btn>
       </div>
       <div class="d-flex flex-wrap align-center ga-2 px-6 pb-3">
         <v-chip
@@ -192,12 +194,14 @@ function guardClick(event, itemId) {
               />
               <v-btn
                 class="flex-shrink-0"
-                icon="mdi-delete-outline"
+                icon
                 variant="text"
                 size="small"
                 :aria-label="`${item.title} 삭제`"
                 @click="remove(item.itemId)"
-              />
+              >
+                <v-icon icon="mdi-delete-outline" size="20" aria-hidden="true" />
+              </v-btn>
             </div>
             <p
               class="text-caption text-error checklist__message"

@@ -358,7 +358,7 @@ function pickTitle(row) {
                 class="qualification__verdict"
                 :class="`qualification__verdict--${statusInfo(row.status).tone}`"
               >
-                <v-icon :icon="statusInfo(row.status).icon" size="12" aria-hidden="true" />
+                <v-icon :icon="statusInfo(row.status).icon" size="16" aria-hidden="true" />
                 {{ statusInfo(row.status).label }}
               </UiChip>
             </td>

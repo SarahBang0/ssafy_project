@@ -116,6 +116,27 @@ watch(suggestRef, (el) => {
   }
   updateSuggestArrows()
 })
+// BUG-1613: 초점이 있던 화살표가 v-if로 사라지면 초점이 문서 처음으로 빠진다.
+// 이 watch는 화면을 고치기 전에 돌아 그때 초점이 화살표에 있었는지 볼 수 있다. 있었으면 줄의 끝(처음) 질문으로 옮긴다.
+// 줄이 다시 스크롤되지 않게 preventScroll로 옮긴다.
+function moveFocusFromArrow(label, pick) {
+  const arrow = document.activeElement
+  if (
+    arrow?.getAttribute?.('aria-label') !== label ||
+    !suggestRef.value?.parentElement?.contains(arrow)
+  )
+    return
+  nextTick(() => {
+    const buttons = suggestRef.value?.querySelectorAll('button') ?? []
+    pick(buttons)?.focus({ preventScroll: true })
+  })
+}
+watch(canNext, (now) => {
+  if (!now) moveFocusFromArrow('다음 추천 질문', (buttons) => buttons[buttons.length - 1])
+})
+watch(canPrev, (now) => {
+  if (!now) moveFocusFromArrow('이전 추천 질문', (buttons) => buttons[0])
+})
 watch(suggestions, async () => {
   await nextTick()
   updateSuggestArrows()
@@ -136,18 +157,20 @@ watch(
 <template>
   <section class="chat" role="dialog" aria-label="AI에게 묻기" @keydown.esc="chat.close()">
     <header class="chat__head">
-      <v-icon icon="mdi-star-four-points" size="16" aria-hidden="true" />
+      <v-icon icon="mdi-star-four-points-outline" size="16" aria-hidden="true" />
       <h2 class="chat__title">AI에게 묻기</h2>
       <UiButton small class="chat__end ml-auto" @click="chat.end()">대화 종료</UiButton>
       <v-btn
-        icon="mdi-close"
+        icon
         variant="text"
         size="small"
         density="comfortable"
         class="chat__close"
         aria-label="닫기"
         @click="chat.close()"
-      />
+      >
+        <v-icon icon="mdi-close" size="20" aria-hidden="true" />
+      </v-btn>
     </header>
 
     <div v-if="chat.target" class="chat__target">
@@ -283,7 +306,7 @@ watch(
         @keydown.enter.prevent="onEnter"
       />
       <UiButton v-if="chat.pending" variant="primary" class="chat__stop" @click="chat.stop()">
-        <v-icon icon="mdi-send" size="16" class="mr-1" aria-hidden="true" />
+        <v-icon icon="mdi-send-outline" size="16" class="mr-1" aria-hidden="true" />
         답변 중지
       </UiButton>
       <UiButton
@@ -293,7 +316,7 @@ watch(
         class="chat__send"
         :disabled="!canAsk || !draft.trim()"
       >
-        <v-icon icon="mdi-send" size="16" class="mr-1" aria-hidden="true" />
+        <v-icon icon="mdi-send-outline" size="16" class="mr-1" aria-hidden="true" />
         보내기
       </UiButton>
     </form>

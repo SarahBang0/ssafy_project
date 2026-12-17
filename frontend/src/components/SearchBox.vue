@@ -44,7 +44,7 @@ function onEnter(event) {
       @keydown.enter="onEnter"
     >
       <template v-if="!hero" #append-inner>
-        <v-icon icon="mdi-magnify" class="search-box__icon" aria-hidden="true" />
+        <v-icon icon="mdi-magnify" size="20" class="search-box__icon" aria-hidden="true" />
       </template>
     </v-text-field>
     <v-btn type="button" color="grey-darken-4" class="search-box__btn" @click="submit">검색</v-btn>
@@ -90,7 +90,7 @@ function onEnter(event) {
 }
 
 .search-box__icon {
-  color: var(--sub);
+  color: var(--ink);
   opacity: 1;
 }
 

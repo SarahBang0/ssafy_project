@@ -127,7 +127,7 @@ watch(
             </template>
           </p>
           <UiChip v-if="first?.mine" tone="ok" data-testid="bid-opening-first-mine">
-            <v-icon icon="mdi-check" size="14" aria-hidden="true" />
+            <v-icon icon="mdi-check" size="16" aria-hidden="true" />
             우리 회사
           </UiChip>
           <UiButton
@@ -143,7 +143,7 @@ watch(
             {{ expanded ? '접기' : '전체 보기' }}
             <v-icon
               :icon="expanded ? 'mdi-chevron-up' : 'mdi-chevron-down'"
-              size="18"
+              size="20"
               aria-hidden="true"
             />
           </UiButton>
@@ -171,7 +171,7 @@ watch(
                   <td>
                     {{ plainText(row.companyName) }}
                     <UiChip v-if="row.mine" tone="ok" class="bid-opening__mine">
-                      <v-icon icon="mdi-check" size="14" aria-hidden="true" />
+                      <v-icon icon="mdi-check" size="16" aria-hidden="true" />
                       우리 회사
                     </UiChip>
                   </td>

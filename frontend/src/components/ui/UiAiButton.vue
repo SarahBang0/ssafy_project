@@ -8,7 +8,7 @@
 
 <template>
   <v-btn type="button" variant="flat" class="ui-ai-btn">
-    <v-icon icon="mdi-star-four-points" size="14" class="mr-1" aria-hidden="true" />
+    <v-icon icon="mdi-star-four-points-outline" size="16" class="mr-1" aria-hidden="true" />
     AI 분석
   </v-btn>
 </template>
