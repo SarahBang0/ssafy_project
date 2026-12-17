@@ -234,10 +234,10 @@ function showFailure(error) {
       <NaverLoginButton :redirect="redirect" :divider="!googleEnabled" />
 
       <p class="text-body-2 text-medium-emphasis text-center mt-4 mb-0">
-        <!-- 시안 v2 377:6555: 가입은 새 회사를 등록하는 대표만 (직원 초대 줄은 서버가 없어 뺌. Google 로그인은 위 FR-USER-10.7) -->
-        회사 대표이십니까?
+        <!-- FR-USER-02.15: 가입은 세 갈래(개인 · 기업 대표 · 초대 코드)라 링크는 「회원가입」 하나. 갈래는 가입 화면에서 고른다 -->
+        아직 회원이 아니신가요?
         <router-link :to="signupTo" class="font-weight-bold text-high-emphasis ml-1"
-          >회사 등록하고 가입하기</router-link
+          >회원가입</router-link
         >
       </p>
     </v-card>
