@@ -225,3 +225,57 @@ describe('FR-BID-07.6 개찰 결과 카드', () => {
     expect(text(wrapper, '[data-testid="bid-opening-summary"]')).toContain('참가 2개사')
   })
 })
+
+// FR-BID-07.8 펼친 표가 옆으로 넘칠 때만 오른쪽 끝 흐림 (BID.md 「07.8」 표 2~4번). jsdom은 배치를 재지 않아 폭을 정해 준다
+describe('FR-BID-07.8 펼친 표 넘침 흐림', () => {
+  let spies = []
+  function stubWidths({ scrollWidth, clientWidth }) {
+    spies = [
+      vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(scrollWidth),
+      vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(clientWidth),
+    ]
+  }
+  const box = () => wrapper.get('[data-testid="bid-opening-table-box"]')
+  const fading = () => box().classes().includes('bid-opening__table--more')
+
+  async function openTable() {
+    await mountCard(RESULT)
+    await wrapper.get('[data-testid="bid-opening-toggle"]').trigger('click')
+    await flushPromises()
+  }
+
+  beforeEach(() => {
+    vi.mocked(getBidOpeningResult).mockReset()
+  })
+  afterEach(() => {
+    wrapper?.unmount()
+    spies.forEach((spy) => spy.mockRestore())
+    spies = []
+  })
+
+  it('표가 보이는 폭보다 넓으면 펼치자마자 흐림이 켜진다', async () => {
+    stubWidths({ scrollWidth: 560, clientWidth: 308 })
+    await openTable()
+    expect(fading()).toBe(true)
+  })
+
+  it('끝까지 넘기면 흐림이 꺼지고, 다시 왼쪽으로 넘기면 켜진다', async () => {
+    stubWidths({ scrollWidth: 560, clientWidth: 308 })
+    await openTable()
+    const scroller = wrapper.get('#bid-opening-table')
+
+    scroller.element.scrollLeft = 252
+    await scroller.trigger('scroll')
+    expect(fading()).toBe(false)
+
+    scroller.element.scrollLeft = 100
+    await scroller.trigger('scroll')
+    expect(fading()).toBe(true)
+  })
+
+  it('표가 넘치지 않으면 흐림이 없다', async () => {
+    stubWidths({ scrollWidth: 960, clientWidth: 960 })
+    await openTable()
+    expect(fading()).toBe(false)
+  })
+})
