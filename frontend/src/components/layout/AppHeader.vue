@@ -300,16 +300,21 @@ async function handleLogout() {
                 :style="colStyle(index)"
                 :data-testid="`header-panel-col-${index}`"
               >
-                <p class="app-header__panel-title" :class="pendingClass(group)">
-                  {{ group.title }}
-                </p>
-                <ul class="app-header__panel-list">
-                  <li v-for="item in group.items" :key="item.to">
+                <!-- FR-BID-01.44 1: 칸 제목 줄은 없앤다(위 메뉴 이름과 겹침). 읽기 프로그램용 이름은 목록 aria-label로 남긴다.
+                     회원 종류를 받기 전(pending)에는 이름을 확정하지 않으므로 목록 이름도 비운다 (FR-USER-07.11) -->
+                <ul
+                  class="app-header__panel-list"
+                  :aria-label="group.pending ? undefined : group.title"
+                >
+                  <li v-for="(item, itemIndex) in group.items" :key="item.to">
                     <router-link
                       :to="item.to"
                       class="app-header__panel-link"
                       :class="[
-                        { 'app-header__panel-link--current': isItemCurrent(group, item) },
+                        {
+                          'app-header__panel-link--first': itemIndex === 0,
+                          'app-header__panel-link--current': isItemCurrent(group, item),
+                        },
                         pendingClass(item),
                       ]"
                       :aria-current="isItemCurrent(group, item) ? 'page' : undefined"
@@ -561,16 +566,19 @@ async function handleLogout() {
   border-radius: 0;
 }
 
+/* FR-BID-01.44 2~3: 고른 칸(마우스 · 열린 메뉴 · 키보드 초점)의 민트 바탕은 양쪽 끝이 투명해지는 가로 그라데이션(가운데 --teal-50),
+   그 칸의 첫 항목은 --accent-deep Bold */
 .app-header__panel-col--open,
-.app-header__panel-col:hover {
-  background: var(--teal-50);
+.app-header__panel-col:hover,
+.app-header__panel-col:focus-within {
+  background: linear-gradient(90deg, transparent 0%, var(--teal-50) 50%, transparent 100%);
 }
 
-.app-header__panel-title {
-  margin: 0 0 10px;
-  font-size: var(--fs-body);
+.app-header__panel-col--open .app-header__panel-link--first,
+.app-header__panel-col:hover .app-header__panel-link--first,
+.app-header__panel-col:focus-within .app-header__panel-link--first {
+  color: var(--accent-deep);
   font-weight: 700;
-  color: var(--ink);
 }
 
 .app-header__panel-list {
