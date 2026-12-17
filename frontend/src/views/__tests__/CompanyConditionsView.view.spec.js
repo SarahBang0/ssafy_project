@@ -80,13 +80,13 @@ describe('CompanyConditionsView 보기 화면 (FR-USER-03.15)', () => {
     ])
   })
 
-  it('[4] 위에 「이 조건에 맞는 공고가 지금 n건 있습니다 · 맞춤 공고 보기」가 맞춤 공고 totalCount로 보인다', async () => {
+  it('[4] 위에 「이 조건에 맞는 공고가 지금 n건 있습니다」와 「맞춤 공고 보기 →」가 맞춤 공고 totalCount로 보인다', async () => {
     await mountAs('OWNER')
 
     expect(getRecommendedBids).toHaveBeenCalledTimes(1)
     expect(getRecommendedBids).toHaveBeenCalledWith({ size: 1 })
     expect(countLine().text().replace(/\s+/g, ' ')).toBe(
-      '이 조건에 맞는 공고가 지금 1,234건 있습니다 · 맞춤 공고 보기',
+      '이 조건에 맞는 공고가 지금 1,234건 있습니다 맞춤 공고 보기 →',
     )
     expect(countLine().find('a').attributes('href')).toBe('/recommended')
   })

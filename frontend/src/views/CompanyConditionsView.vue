@@ -15,6 +15,7 @@ import ConditionsForm from '@/components/conditions/ConditionsForm.vue'
 import ConditionsSummary from '@/components/conditions/ConditionsSummary.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import UiButton from '@/components/ui/UiButton.vue'
+import UiMoreLink from '@/components/ui/UiMoreLink.vue'
 import { useAuthStore } from '@/stores/auth'
 import { companyMenuNames, isPersonalMenu } from '@/utils/memberMenu'
 import { toCategoryItems } from '@/utils/categoryItems'
@@ -154,17 +155,17 @@ loadCategories()
             @retry-categories="retryCategories"
           />
           <template v-else>
-            <p
+            <div
               v-if="matchCount !== null"
               class="company-conditions__count mb-4"
               data-testid="conditions-match-count"
             >
-              이 조건에 맞는 공고가 지금 <strong>{{ matchCount.toLocaleString('ko-KR') }}건</strong>
-              있습니다 ·
-              <router-link to="/recommended" class="ui-link font-weight-bold">
-                맞춤 공고 보기
-              </router-link>
-            </p>
+              <span>
+                이 조건에 맞는 공고가 지금
+                <strong>{{ matchCount.toLocaleString('ko-KR') }}건</strong> 있습니다
+              </span>
+              <UiMoreLink to="/recommended">맞춤 공고 보기</UiMoreLink>
+            </div>
             <ConditionsSummary :conditions="conditions" />
             <!-- 「맞춤 조건 수정하기」는 내용 아래 오른쪽 (디자이너 검수 FR-USER-03.17) -->
             <div v-if="isOwner" class="d-flex justify-end mt-6">
@@ -203,11 +204,21 @@ loadCategories()
 }
 
 .company-conditions__count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
   padding: 12px 16px;
   background: var(--bg);
   border-radius: var(--radius-md);
   font-size: var(--fs-body);
   color: var(--ink);
+}
+
+/* 좁아서 한 줄에 안 들어가면 링크가 문장 아래 줄 오른쪽으로 간다 */
+.company-conditions__count .ui-more-link {
+  margin-left: auto;
 }
 
 .company-conditions__desc {

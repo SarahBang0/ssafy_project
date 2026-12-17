@@ -1,13 +1,10 @@
 <script setup>
 // 알림 한 줄: 안 읽음 점 · 종류 칩 · 문구 · 시간 (· ›)
-// page: 알림함 화면 모양(FR-NOTI-02.10) — 종류 칩 칸 고정 폭, 「」 안 제목만 굵게, › 세로 가운데. 헤더 종 목록은 page 없이 예전 모양.
+// 문장은 알림함 · 헤더 종 목록 모두 notificationSegments로 「」 안 제목만 굵게 (FR-NOTI-02.10 · 02.11).
+// page: 알림함 화면 모양(FR-NOTI-02.10) — 종류 칩 칸 고정 폭, › 세로 가운데. 헤더 종 목록은 page 없이 예전 칸 모양.
 import UiChip from '@/components/ui/UiChip.vue'
 import { formatExactTime, formatRelativeTime } from '@/utils/dateText'
-import {
-  notificationChip,
-  notificationMessage,
-  notificationSegments,
-} from '@/utils/notificationText'
+import { notificationChip, notificationSegments } from '@/utils/notificationText'
 
 defineProps({
   item: { type: Object, required: true },
@@ -31,13 +28,12 @@ defineEmits(['open'])
       ><UiChip>{{ notificationChip(item) }}</UiChip></span
     >
     <span class="noti-row__body">
-      <span v-if="page" class="noti-row__text">
+      <span class="noti-row__text">
         <template v-for="(part, index) in notificationSegments(item)" :key="index">
           <strong v-if="part.bold" class="noti-row__title">{{ part.text }}</strong>
           <template v-else>{{ part.text }}</template>
         </template>
       </span>
-      <span v-else class="noti-row__text">{{ notificationMessage(item) }}</span>
       <time
         class="noti-row__time"
         :datetime="item.createdAt"
@@ -93,11 +89,7 @@ defineEmits(['open'])
   overflow-wrap: anywhere;
 }
 
-.noti-row--unread:not(.noti-row--page) .noti-row__text {
-  font-weight: 700;
-}
-
-/* FR-NOTI-02.10: 알림함은 「」 안 제목만 굵게 (안 읽은 줄도 같다, 안 읽음은 점으로만) */
+/* FR-NOTI-02.10 · 02.11: 알림함과 헤더 종 목록 모두 「」 안 제목만 굵게 (안 읽은 줄도 같다, 안 읽음은 점 · 배경으로만) */
 .noti-row__title {
   font-weight: 700;
 }

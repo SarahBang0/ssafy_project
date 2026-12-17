@@ -3,8 +3,9 @@
 // 종합 판정은 서버 값(지역·면허, 06.4)이고, 표에는 AI가 공고문에서 찾은 항목이 「AI」 표시와 함께 이어진다.
 // AI 설명은 접수(202) 뒤 2초마다 조회한다(utils/aiPolling.js). 설명이 실패하거나 공고서를 못 읽어도(docNotice)
 // 서버 판정 표는 그대로 둔다 (06.10). 판정은 서버 06.4, 설명은 06.7·06.8 실제 API다.
-// FR-BID-06.14: 설명을 기다리는 동안 표 맨 아래 「AI가 공고문을 읽는 중입니다」 줄을 두고 종합 판정은 「확인 중」,
-// 설명이 실패하면 「AI 항목」 줄 하나를 「확인 필요」로 남긴다.
+// FR-BID-06.14: 설명을 기다리는 동안 표 맨 아래 「AI가 공고문을 읽는 중입니다」 줄을 두고 종합 판정은 「확인 중」.
+// 설명이 실패하거나(조회 결과 실패 · 요청 오류) 다른 AI 질문이 진행 중이면(12/17 바뀜 4-1 · 4-2) AI 줄을 넣지 않고
+// 개수 · 종합 판정은 서버 판정 줄(지역 · 면허)만으로 두며, 표 아래 회색 한 줄과 텍스트 버튼 「다시 확인」만 둔다.
 // FR-BID-03.21: 판정 칩 · 판정 상자는 충족 초록 · 확인 필요 노랑 · 미충족 빨강(테두리 없이 바탕 + 글자), 줄 바탕은 두지 않는다.
 // 고를 수 있는 줄(미충족 · 확인 필요)이 하나도 없으면 체크 열을 두지 않고, 열이 있으면 머리 칸에 「담기」.
 // FR-PLAN-06.5 (시안 v2 377:4808): 로그인했고 찜했으면 「미충족」 · 「확인 필요」 줄 맨 왼쪽에 체크 칸, 표 아래 오른쪽에
@@ -97,19 +98,12 @@ async function loadExplain(seq = latest) {
   }
 }
 
-// FR-BID-06.14: AI가 실패하면(조회 실패 · 요청 오류 · 다른 AI 질문 진행 중) AI 줄 하나를 「확인 필요」로 둔다.
-// 체크 칸(설명이 보인 뒤에만)과 「프로필 채우기」는 없다
-const AI_FAILED_ROW = {
-  key: 'ai-failed',
-  name: 'AI 항목',
-  requirement: '공고문을 읽지 못했습니다',
-  company: '-',
-  status: 'UNKNOWN',
-  sourceLabel: 'AI',
-  ai: true,
-  aiFailed: true,
+// FR-BID-06.14 4-1 · 4-2 (12/17 바뀜): AI가 실패했거나 다른 AI 질문이 진행 중이면 표 아래 회색 안내 한 줄 + 「다시 확인」
+const EXPLAIN_NOTE_TEXT = {
+  failed: '기업 규모 · 실적 같은 조건은 AI가 확인하지 못했습니다. 공고문 원문을 확인해 주십시오',
+  busy: '다른 AI 질문에 답하는 중입니다. 잠시 뒤 다시 확인해 주십시오',
 }
-const aiFailed = computed(() => explainPhase.value === 'failed' || explainPhase.value === 'busy')
+const explainNoteText = computed(() => EXPLAIN_NOTE_TEXT[explainPhase.value] ?? '')
 // FR-BID-06.14: AI 설명을 기다리는 동안은 표 맨 아래 「읽는 중」 줄을 따로 그리고(개수에 들지 않는다) 종합 판정은 「확인 중」
 const aiPending = computed(() => explainPhase.value === 'loading')
 
@@ -120,12 +114,7 @@ const whoName = computed(() => (personal.value ? '내 정보' : '우리 회사')
 
 // FR-BID-06.12: 미충족 → 확인 필요 → 충족 순 줄 목록
 const rows = computed(() =>
-  result.value
-    ? sortRowsByStatus([
-        ...qualificationRows(result.value, explain.value),
-        ...(aiFailed.value ? [AI_FAILED_ROW] : []),
-      ])
-    : [],
+  result.value ? sortRowsByStatus(qualificationRows(result.value, explain.value)) : [],
 )
 
 // 면허 방법마다 칩은 3개까지, 「+N」을 누르면 그 방법의 칩을 모두 보인다
@@ -156,13 +145,11 @@ const collectedText = computed(() => formatCollectedAt(result.value?.collectedAt
 // FR-BID-03.23: 판정 상자 제목 옆 작은 기준 시각 「MM/DD HH:mm」 (물음표 창을 열지 않아도 보이게)
 const collectedShort = computed(() => formatCollectedShort(result.value?.collectedAt))
 const explainNotice = computed(() => explain.value?.docNotice || explain.value?.notice || '')
-const hasAiRows = computed(() => rows.value.some((row) => row.ai && !row.aiFailed))
+const hasAiRows = computed(() => rows.value.some((row) => row.ai))
 // FR-BID-03.16 (디자이너 검수 2차): 근거 쪽수는 서버(AI 설명)가 준 줄이 하나라도 있을 때만 「근거」 칸을 둔다.
 // 「확인 필요」 줄 오른쪽에는 회사 프로필로 가는 「프로필 채우기」 보조 버튼을 둔다 (그런 줄이 있을 때만 칸을 둔다).
 const hasPages = computed(() => rows.value.some((row) => row.pages?.length))
-const hasUnknown = computed(() =>
-  rows.value.some((row) => row.status === 'UNKNOWN' && !row.aiFailed),
-)
+const hasUnknown = computed(() => rows.value.some((row) => row.status === 'UNKNOWN'))
 // 「읽는 중」 줄은 항목 칸 뒤 나머지 칸을 하나로 합친다
 const pendingSpan = computed(() => 3 + (hasPages.value ? 1 : 0) + (hasUnknown.value ? 1 : 0))
 
@@ -367,7 +354,7 @@ function pickTitle(row) {
             </td>
             <td v-if="hasUnknown" role="cell" class="qualification__action">
               <router-link
-                v-if="row.status === 'UNKNOWN' && !row.aiFailed"
+                v-if="row.status === 'UNKNOWN'"
                 to="/company"
                 class="qualification__fill"
                 data-testid="qualification-fill"
@@ -414,16 +401,16 @@ function pickTitle(row) {
         </p>
       </div>
       <ChecklistPickStatus v-if="canPick" :pick="pick" class="qualification__pick-status" />
-      <div v-if="aiFailed" role="alert" class="d-flex flex-wrap align-center ga-2 mt-2">
-        <span class="qualification__body-text ui-danger">
-          {{
-            explainPhase === 'busy'
-              ? '다른 AI 질문에 답하는 중입니다. 끝난 뒤 다시 눌러 주십시오'
-              : 'AI 설명을 불러오지 못했습니다'
-          }}
-        </span>
-        <UiButton small class="qualification__explain-again" @click="loadExplain()">
-          AI 설명 다시 받기
+      <!-- FR-BID-06.14 4-1 · 4-2: 경고가 아니라 안내라 빨강 없이 회색 한 줄, 낭독기에는 role="status"로 알린다 -->
+      <div
+        v-if="explainNoteText"
+        role="status"
+        class="d-flex flex-wrap align-center ga-2 mt-2 ui-sub"
+        data-testid="qualification-explain-note"
+      >
+        <span class="qualification__body-text">{{ explainNoteText }}</span>
+        <UiButton variant="text" small class="qualification__explain-again" @click="loadExplain()">
+          다시 확인
         </UiButton>
       </div>
       <p v-else-if="explainNotice" class="qualification__body-text ui-sub mt-2">
