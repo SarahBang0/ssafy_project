@@ -57,6 +57,13 @@ export function requireAuth(to) {
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
+  // 화면을 옮기면 맨 위에서 연다. 뒤로·앞으로 가기는 저장된 위치, 해시는 그 요소, 같은 경로(쪽 · 쿼리만 바뀜)는 위치 유지 (BUG-1552)
+  scrollBehavior(to, from, savedPosition) {
+    if (savedPosition) return savedPosition
+    if (to.hash) return { el: to.hash }
+    if (to.path === from.path) return false
+    return { top: 0 }
+  },
   // meta.section: 그 화면을 묶음 머리띠 + LNB 틀(SectionShell)에 넣는다. 값은 utils/sectionNav.js의 키 (FR-MYPAGE-01.7)
   routes: [
     { path: '/', name: 'home', component: HomeView },
