@@ -93,4 +93,12 @@ describe('FR-MYPAGE-01.23 입찰 현황 인사 문장 (개인 · 기업)', () =>
     wrapper = await mountSummary()
     expect(desc().exists()).toBe(false)
   })
+
+  it('[4] 받기 전인데 회사명(상호)이 없으면 자리도 없다 (드문 경우, 리뷰 제안으로 지금 동작을 고정)', async () => {
+    login(null, { companyName: null })
+
+    wrapper = await mountSummary()
+
+    expect(desc().exists()).toBe(false)
+  })
 })
