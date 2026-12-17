@@ -11,7 +11,7 @@ import { checklistText, progressRatio } from '@/utils/planProgress'
 // FR-PLAN-01.13 (3차 시안 C-1): 보드 한 줄. 07 PlanCard 하나를 그린다. 옮기기 API·포기 확인·대화상자는 부모 몫이고, 줄은 open·move·give-up만 올린다.
 // - 줄 전체 누르기는 제목 링크를 줄 전체로 넓혀서(stretched link) 공고 상세(공고 /bids/{번호}, 사전규격 /pre-specs/{번호})로 간다.
 //   「진행 단계」 드롭다운 · 「⋯」 메뉴는 그 위에서 자기 동작만 한다.
-// - 「⋯ → 메모」는 open(카드 대화상자: 메모 · 체크리스트), 「⋯ → 포기」는 give-up, 드롭다운은 move.
+// - 「⋯ → 메모 · 체크리스트」는 open(카드 대화상자: 메모 · 체크리스트), 「⋯ → 포기」는 give-up, 드롭다운은 move.
 const props = defineProps({
   card: { type: Object, required: true },
   // 현재 시각. 안 주면 줄을 그리는 때의 시각.
@@ -121,7 +121,7 @@ function pickStage(stage) {
             />
           </template>
           <v-list density="compact">
-            <v-list-item title="메모" @click="emit('open', card)" />
+            <v-list-item title="메모 · 체크리스트" @click="emit('open', card)" />
             <v-list-item title="포기" class="text-error" @click="emit('give-up', card)" />
           </v-list>
         </v-menu>
