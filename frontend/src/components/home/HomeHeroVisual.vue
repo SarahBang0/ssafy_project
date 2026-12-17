@@ -15,12 +15,16 @@
 // 다시 좁히면 3D를 끄고 poster로 (어느 폭에서 열었든 960px 이상이면 같은 3D).
 // BUG-1305: 3D를 불러오는 동안의 poster는 CSS로 아주 살짝 숨쉰다(멈춘 그림으로 보이지 않게). 히어로 구역 바탕은 비워(HomeHero)
 // 처음부터 뒤의 사이트 배경 그래픽(궤도 선 · 빛 점)이 보인다.
+// BUG-1590: 3D가 준비되면 캔버스가 0.4초에 걸쳐 나타나는데 poster는 바로 사라져 그사이 찰떡 자리가 비었다.
+// 캔버스가 다 나타날 때(STAGE_FADE_MS)까지 poster를 멈춘 채(숨쉬기 끔) 남겼다가 없앤다. 960 미만 · 동작 줄이기는 그대로다.
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import { hasWebGL } from '@/components/home/webgl'
 
 const VIDEO_SRC = '/hero/hero-loop.mp4'
 const POSTER_SRC = '/hero/hero-poster.jpg'
+// 3D 캔버스가 나타나는 시간 (.hero-visual__stage transition과 같다)
+const STAGE_FADE_MS = 400
 
 function media(query) {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return null
@@ -42,6 +46,24 @@ const stage = ref(null)
 const frame = ref(null)
 // 뒤 빛을 멈출지 (화면 밖이거나 탭이 숨겨짐)
 const still = ref(false)
+// BUG-1590: 3D가 막 준비돼 캔버스가 나타나는 동안 poster를 남겨 둔다
+const posterHold = ref(false)
+let posterTimer = null
+
+function holdPosterUntilStageShown() {
+  clearTimeout(posterTimer)
+  posterHold.value = true
+  posterTimer = setTimeout(() => {
+    posterTimer = null
+    posterHold.value = false
+  }, STAGE_FADE_MS)
+}
+
+function releasePoster() {
+  clearTimeout(posterTimer)
+  posterTimer = null
+  posterHold.value = false
+}
 
 let viewObserver = null
 let areaObserver = null
@@ -117,6 +139,7 @@ function stopView() {
 // 3D를 못 쓰게 되면 01.25 영상으로 바꾼다
 async function fallBackToVideo() {
   if (disposed) return
+  releasePoster()
   cleanup3d = null
   scene3d.value = 'failed'
   await nextTick()
@@ -143,6 +166,7 @@ async function start3d() {
       return
     }
     cleanup3d = cleanup
+    holdPosterUntilStageShown()
     scene3d.value = 'ready'
   } catch {
     // 장면 코드 · three · 모델 불러오기나 첫 그리기 실패
@@ -164,6 +188,7 @@ async function onWideChange(event) {
     start3d()
   } else if (!event.matches && !posterOnly.value) {
     run3d += 1
+    releasePoster()
     cleanup3d?.()
     cleanup3d = null
     scene3d.value = 'off'
@@ -188,6 +213,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   disposed = true
+  releasePoster()
   wideList?.removeEventListener('change', onWideChange)
   wideList = null
   stopView()
@@ -212,7 +238,7 @@ onBeforeUnmount(() => {
     </div>
     <div ref="frame" class="hero-visual__frame">
       <img
-        v-if="posterOnly || scene3d === 'loading'"
+        v-if="posterOnly || scene3d === 'loading' || (scene3d === 'ready' && posterHold)"
         :src="POSTER_SRC"
         alt=""
         width="1600"

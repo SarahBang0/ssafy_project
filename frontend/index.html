@@ -10,6 +10,23 @@
     <meta name="theme-color" content="#D9EFF1" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>입찰떡</title>
+    <!-- BUG-1590: 앱 JS를 받기 전에도 흰 화면 대신 사이트 바탕색(tokens.css --page-bg와 같은 값)을 먼저 칠한다 -->
+    <style>
+      html {
+        background: #fafafb;
+      }
+    </style>
+    <!-- BUG-1590: 홈(/)에서만 찰떡 첫 그림(poster)을 앱 JS와 함께 미리 받는다 (다른 화면은 받지 않는다) -->
+    <script>
+      if (location.pathname === '/') {
+        var heroPoster = document.createElement('link')
+        heroPoster.rel = 'preload'
+        heroPoster.as = 'image'
+        heroPoster.href = '/hero/hero-poster.jpg'
+        heroPoster.fetchPriority = 'high'
+        document.head.appendChild(heroPoster)
+      }
+    </script>
   </head>
   <body>
     <div id="app"></div>
