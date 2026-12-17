@@ -214,6 +214,32 @@ describe('홈 첫 화면 → 두 번째 구역 한 번 걸림 (FR-BID-01.59)', (
     box.remove()
   })
 
+  // reviewer 제안(#1655): 폭 960 이상 터치 화면에서 챗봇 목록을 밀거나 두 손가락으로 확대할 때 페이지가 걸리지 않게
+  it('[8] 안에서 스크롤되는 상자 위 터치 · 두 손가락 터치는 건드리지 않는다', () => {
+    const box = document.createElement('div')
+    box.style.overflowY = 'auto'
+    Object.defineProperty(box, 'scrollHeight', { value: 500 })
+    Object.defineProperty(box, 'clientHeight', { value: 200 })
+    const inner = document.createElement('p')
+    box.appendChild(inner)
+    document.body.appendChild(box)
+    mountSnap()
+    const touchOn = (type, ys, target = window) => {
+      const event = new Event(type, { cancelable: true, bubbles: true })
+      event.touches = ys.map((clientY) => ({ clientY }))
+      target.dispatchEvent(event)
+      return event
+    }
+
+    touchOn('touchstart', [500], inner)
+    expect(touchOn('touchmove', [470], inner).defaultPrevented).toBe(false)
+    touchOn('touchend', [])
+    touchOn('touchstart', [500, 300])
+    expect(touchOn('touchmove', [470, 330]).defaultPrevented).toBe(false)
+    expect(window.scrollTo).not.toHaveBeenCalled()
+    box.remove()
+  })
+
   it('[9] 홈을 떠나면 휠 · 키 · 터치를 더 듣지 않는다', () => {
     mountSnap()
     wrapper.unmount()
