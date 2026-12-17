@@ -98,7 +98,7 @@ function pickStage(stage) {
         >
           {{ progressLine }}
         </span>
-        <div
+        <span
           v-if="ratio !== null"
           class="plan-card__bar"
           role="progressbar"
@@ -108,7 +108,7 @@ function pickStage(stage) {
           aria-valuemax="100"
         >
           <span class="plan-card__bar-fill" :style="{ width: `${ratio * 100}%` }" />
-        </div>
+        </span>
       </button>
 
       <div class="plan-card__controls">
@@ -276,7 +276,9 @@ function pickStage(stage) {
   font-size: 13px;
 }
 
+/* 버튼 안이라 span(phrasing content)으로 두고 블록으로 그린다 */
 .plan-card__bar {
+  display: block;
   overflow: hidden;
   width: 150px;
   max-width: 100%;
