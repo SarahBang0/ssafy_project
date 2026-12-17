@@ -32,6 +32,8 @@
   /* 「✦ AI 분석」 마우스 올림: 바탕이 --accent-deep(흰 글자 5.9:1)이 되어 한 단계 더 진하게 (흰 글자 7.7:1, 12/10 예진 결정 8 · FR-BID-03.19) */
   --accent-deeper: #095c68;
   --accent-soft: #e6f6f8;
+  /* 왼쪽 메뉴(SideNav) 머리칸 바탕: 민트에 회색끼. 글자 --accent-deeper Bold(6.1:1 이상, FR-BID-01.43 Z0-2) */
+  --lnb-head: #dce9eb;
   /* 연한 청록 바탕: 헤더 드롭다운 패널 (FR-BID-01.20 A10) · 요약 카드 마우스 올림 · AI 말풍선 (FR-BID-01.21) */
   --teal-50: #eef7f8;
   /* 헤더 드롭다운 항목 마우스 올림: --teal-50보다 한 단계 진하게 (FR-BID-01.20 A10) */
@@ -382,6 +384,11 @@
   border-radius: 50%;
   transition: background-color 0.16s ease;
 }
+/* FR-BID-01.43 Z0-4: 헤더 아이콘(돋보기 · 알림 종 · 프로필, 360 서랍 단추 .ui-header-icon)은 --accent-deep */
+.ui-icon-hover.v-btn,
+.ui-header-icon.v-btn {
+  color: var(--accent-deep);
+}
 .ui-icon-hover.v-btn > .v-btn__overlay {
   display: none;
 }
@@ -514,19 +521,19 @@
   }
 }
 
-/* 굵은 윗선 + 줄 구분 목록 */
+/* 윗선(1px --line) + 줄 구분 목록 (FR-BID-01.43 Z0-3: 예전 2px 검정 윗선) */
 .ui-list {
   list-style: none;
   padding: 0;
   margin: 0;
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--line);
 }
 
 .ui-list > li {
   border-bottom: 1px solid var(--line);
 }
 
-/* 표: 굵은 윗선 + 연한 머리 + 줄 구분. 좁은 화면에서는 .ui-table-wrap 안에서만 옆으로 넘긴다 */
+/* 표: 윗선(1px --line) + 연한 머리 + 줄 구분. 좁은 화면에서는 .ui-table-wrap 안에서만 옆으로 넘긴다 */
 .ui-table-wrap {
   overflow-x: auto;
 }
@@ -534,7 +541,7 @@
 .ui-table {
   width: 100%;
   border-collapse: collapse;
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--line);
   font-size: var(--fs-small);
 }
 

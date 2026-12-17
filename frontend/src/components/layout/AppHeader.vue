@@ -300,16 +300,21 @@ async function handleLogout() {
                 :style="colStyle(index)"
                 :data-testid="`header-panel-col-${index}`"
               >
-                <p class="app-header__panel-title" :class="pendingClass(group)">
-                  {{ group.title }}
-                </p>
-                <ul class="app-header__panel-list">
-                  <li v-for="item in group.items" :key="item.to">
+                <!-- FR-BID-01.44 1: 칸 제목 줄은 없앤다(위 메뉴 이름과 겹침). 읽기 프로그램용 이름은 목록 aria-label로 남긴다.
+                     회원 종류를 받기 전(pending)에는 이름을 확정하지 않으므로 목록 이름도 비운다 (FR-USER-07.11) -->
+                <ul
+                  class="app-header__panel-list"
+                  :aria-label="group.pending ? undefined : group.title"
+                >
+                  <li v-for="(item, itemIndex) in group.items" :key="item.to">
                     <router-link
                       :to="item.to"
                       class="app-header__panel-link"
                       :class="[
-                        { 'app-header__panel-link--current': isItemCurrent(group, item) },
+                        {
+                          'app-header__panel-link--first': itemIndex === 0,
+                          'app-header__panel-link--current': isItemCurrent(group, item),
+                        },
                         pendingClass(item),
                       ]"
                       :aria-current="isItemCurrent(group, item) ? 'page' : undefined"
@@ -342,12 +347,15 @@ async function handleLogout() {
                   aria-label="내 계정"
                   title="내 계정"
                 >
-                  <v-icon icon="mdi-account-outline" class="app-header__account-icon" />
+                  <v-icon icon="mdi-account-circle" class="app-header__account-icon" />
                   <v-icon icon="mdi-chevron-down" class="app-header__account-caret" />
                 </v-btn>
               </template>
               <!-- 디자인 시안 v2 A2 377:4052 (FR-USER-02.11): 머리 「이름 · 역할」, 이메일, 회사 화면 링크 -->
               <v-list min-width="240" class="app-header__account-menu">
+                <!-- FR-BID-01.43 Z0-5: 「내 정보」가 맨 위 첫 줄 (이름 · 이메일 머리보다 위) -->
+                <v-list-item title="내 정보" to="/me/account" />
+                <v-divider />
                 <div class="app-header__account-head">
                   <div class="app-header__account-name">
                     {{ member?.name }} · {{ formatRole(member?.role, auth.memberType) }}
@@ -364,7 +372,6 @@ async function handleLogout() {
                 </div>
                 <v-divider />
                 <!-- 「알림」은 옆의 종이 맡아 계정 메뉴에 두지 않는다 (디자이너 검수, FR-MYPAGE-01.11) -->
-                <v-list-item title="내 정보" to="/me/account" />
                 <!-- 관리자만 「수집 이력」 (FR-ADMIN-01.4). 막는 것은 서버 403이고 이 값은 메뉴를 보일지만 정한다 -->
                 <v-list-item v-if="isAdmin" title="수집 이력" to="/admin/collect-logs" />
                 <v-list-item title="로그아웃" @click="handleLogout" />
@@ -380,6 +387,7 @@ async function handleLogout() {
           v-else
           icon="mdi-menu"
           variant="text"
+          class="ui-header-icon"
           aria-label="메뉴 열기"
           @click="drawer = true"
         />
@@ -558,16 +566,19 @@ async function handleLogout() {
   border-radius: 0;
 }
 
+/* FR-BID-01.44 2~3: 고른 칸(마우스 · 열린 메뉴 · 키보드 초점)의 민트 바탕은 양쪽 끝이 투명해지는 가로 그라데이션(가운데 --teal-50),
+   그 칸의 첫 항목은 --accent-deep Bold */
 .app-header__panel-col--open,
-.app-header__panel-col:hover {
-  background: var(--teal-50);
+.app-header__panel-col:hover,
+.app-header__panel-col:focus-within {
+  background: linear-gradient(90deg, transparent 0%, var(--teal-50) 50%, transparent 100%);
 }
 
-.app-header__panel-title {
-  margin: 0 0 10px;
-  font-size: var(--fs-body);
+.app-header__panel-col--open .app-header__panel-link--first,
+.app-header__panel-col:hover .app-header__panel-link--first,
+.app-header__panel-col:focus-within .app-header__panel-link--first {
+  color: var(--accent-deep);
   font-weight: 700;
-  color: var(--ink);
 }
 
 .app-header__panel-list {
@@ -658,10 +669,12 @@ async function handleLogout() {
 
 .app-header__account-icon {
   font-size: var(--account-icon);
+  color: var(--accent-deep);
 }
 
 .app-header__account-caret {
   font-size: 14px;
+  color: var(--accent-deep);
 }
 
 .app-header__text-btn {
@@ -708,9 +721,13 @@ async function handleLogout() {
 
 .app-header__signup {
   color: var(--white);
-  background: var(--ink);
+  background: var(--accent-deep);
   border-radius: var(--radius-sm);
   font-size: var(--fs-menu);
+}
+
+.app-header__signup:hover {
+  background: var(--accent-deeper);
 }
 /* FR-USER-07.11 회원 종류를 받기 전: 「우리 회사」 자리만 잡고 글자는 가린다 */
 .app-header__name--pending,

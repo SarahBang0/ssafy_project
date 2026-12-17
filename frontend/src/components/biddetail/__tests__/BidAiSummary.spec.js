@@ -160,7 +160,7 @@ describe('FR-AI-02.9 요약이 없으면 만들기(POST) · 만드는 중 폴링
     expect(getBidSummary).toHaveBeenCalledTimes(1)
   })
 
-  it('[2] 202면 「요약을 만드는 중입니다」와 뼈대를 보이고 3초마다 조회해 요약이 오면 세 줄을 그린다', async () => {
+  it('[2] 202면 「요약을 만드는 중입니다」와 도는 아이콘을 보이고 3초마다 조회해 요약이 오면 세 줄을 그린다', async () => {
     vi.useFakeTimers()
     vi.mocked(getBidSummary)
       .mockResolvedValueOnce(body(null))
@@ -171,7 +171,9 @@ describe('FR-AI-02.9 요약이 없으면 만들기(POST) · 만드는 중 폴링
 
     const making = () => box().find('[data-testid="bid-ai-summary-making"]')
     expect(making().text()).toContain('요약을 만드는 중입니다')
-    expect(making().findComponent({ name: 'VSkeletonLoader' }).exists()).toBe(true)
+    // FR-PRESPEC-01.11: 회색 줄 뼈대 대신 도는 아이콘(36)
+    expect(making().findComponent({ name: 'VSkeletonLoader' }).exists()).toBe(false)
+    expect(making().find('.ui-spinner').attributes('width')).toBe('36')
     expect(box().attributes('aria-busy')).toBe('true')
     expect(getBidSummary).toHaveBeenCalledTimes(1)
 

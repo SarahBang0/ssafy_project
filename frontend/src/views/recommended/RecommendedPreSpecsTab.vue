@@ -184,11 +184,11 @@ watch(items, () => {
 </template>
 
 <style scoped>
-/* 입찰 탭(RecommendedBidsTab)과 같은 줄 높이 · 굵은 윗선 (FR-MATCH-02.7 R1) */
+/* 입찰 탭(RecommendedBidsTab) · 공고 검색 목록과 같은 줄 높이 100 · 위아래 여백 8, 굵은 윗선 (FR-MATCH-02.7 R1 · FR-MATCH-02.8) */
 .recommended-pre-specs__rows {
-  --bid-row-min: 88px;
-  --bid-row-pad-y: 5px;
+  --bid-row-min: 100px;
+  --bid-row-pad-y: 8px;
 
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--line);
 }
 </style>

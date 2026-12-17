@@ -57,7 +57,7 @@ function onModelUpdate(value) {
     :aria-labelledby="titleId"
     @update:model-value="onModelUpdate"
   >
-    <v-card class="pa-6">
+    <v-card class="confirm-dialog pa-6">
       <h2 :id="titleId" class="text-h6 font-weight-bold mb-2">{{ title }}</h2>
       <p class="text-body-2 mb-4">{{ message }}</p>
       <p v-if="error" role="alert" class="text-body-2 text-error mb-4">{{ error }}</p>
@@ -85,3 +85,12 @@ function onModelUpdate(value) {
     </v-card>
   </v-dialog>
 </template>
+
+<style scoped>
+/* 창(오버레이)은 .v-application 밖이라 사이트 규칙(낱말 단위 줄바꿈)을 여기서도 둔다 (FR-WATCH-03.11, REVIEW-04.8 창과 같다).
+   띄어쓰기 없이 긴 글(업체명 등)은 칸 안에서 끊는다 */
+.confirm-dialog {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+</style>

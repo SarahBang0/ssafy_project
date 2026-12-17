@@ -153,6 +153,26 @@ describe('#965 준비할 것 미리보기 안내 · 실패', () => {
     vi.useRealTimers()
   })
 
+  // FR-PRESPEC-01.11 3번: 청록 막대 대신 도는 아이콘 + 두 줄 문구
+  it('FR-PRESPEC-01.11: 읽는 중이면 도는 아이콘(36)과 두 줄 문구를 보이고 막대는 없다', async () => {
+    get.mockResolvedValueOnce({ preSpecNo: 'PS1', checklist: null })
+    post.mockResolvedValue({ questionId: 12, status: 'PENDING' })
+    await mountChecklist()
+    vi.useFakeTimers()
+    await wrapper.find('.prep__make').trigger('click')
+    await flushPromises()
+
+    const reading = wrapper.find('.prep__reading')
+    expect(reading.attributes('role')).toBe('status')
+    expect(reading.find('.ui-spinner').attributes('width')).toBe('36')
+    expect(reading.find('.prep__reading-title').text()).toBe('AI가 사전규격서를 읽고 있습니다')
+    expect(reading.find('.prep__reading-sub').text()).toBe(
+      '보통 20~40초 걸립니다 · 다른 화면으로 가도 계속 읽습니다',
+    )
+    expect(wrapper.find('.v-progress-linear').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('잠시 기다려 주십시오')
+  })
+
   it('표 아래 안내는 「AI가 찾은 내용입니다 · 규격서 원문을 확인해 주십시오」다', async () => {
     get.mockResolvedValue(saved)
     await mountChecklist()

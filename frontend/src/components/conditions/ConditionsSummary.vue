@@ -48,7 +48,7 @@ const rows = computed(() => {
 <style scoped>
 /* 디자인 시안 v2 E3 377:8312 (FR-USER-03.16): 굵은 윗선 + 회색 이름 칸 */
 .conditions-view {
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--line);
 }
 
 .conditions-view__row {

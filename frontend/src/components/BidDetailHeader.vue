@@ -3,7 +3,6 @@ import UiHeart from '@/components/ui/UiHeart.vue'
 import { computed } from 'vue'
 
 import { formatExactTime } from '@/utils/dateText'
-import { isWebUrl } from '@/utils/urlText'
 
 // FR-BID-03.8 공고 상세 머리. 07 「공고 상세」 하나를 받아 경로 줄·배지·제목·찜·원문 버튼을 그린다.
 // 찜은 모양만 그리고 toggle-watch 이벤트만 올린다 (찜 동작은 부모, FR-WATCH-01.7).
@@ -13,6 +12,8 @@ import { isWebUrl } from '@/utils/urlText'
 // FR-BID-03.19 (배포 검수 43 · 44 · 45 · 57): 배지 이름을 뜻이 한 번에 보이게 바꾸고(아래 NOTICE_KIND_TEXT 등),
 // 「‹ 전체 공고」와 배지 줄 사이를 배지 높이 2배쯤 띄우고, 찜 하트를 「✦ AI 분석」 왼쪽으로 옮긴다.
 // 12/10 예진 결정 4: 「차수 (최신)」 배지는 뺀다 (공고 정보 표에 공고번호 · 차수가 있다).
+// FR-BID-03.22 (3차 검수 Z1): 기관 카드가 그려지는 공고(수요기관 코드 있음)는 제목 아래 「기관명 · 공고번호」 줄을 없앤다
+// (기관 링크 · 공고번호는 카드에 있다). 코드가 없는 공고는 그 줄을 그대로 둔다. 「나라장터 원문」 버튼은 요약 카드 오른쪽 위로 옮겼다.
 const props = defineProps({
   bid: { type: Object, required: true },
   // 덮어쓴 찜 값. 안 주면 bid.watched를 따른다.
@@ -49,7 +50,6 @@ const changedText = computed(() => {
   return date ? `${date.slice(5, 10).replace('.', '/')} 내용 변경` : null
 })
 const isWatched = computed(() => props.watched ?? props.bid.watched)
-const hasSource = computed(() => isWebUrl(props.bid.detailUrl))
 // FR-DATA-10 「사전규격 ○일 먼저 공개」. 번호가 있으면 사전규격 상세 링크, 일수를 모르면 「사전규격 보기」
 const preSpecText = computed(() => {
   const { preSpecNo, preSpecLeadDays: days } = props.bid
@@ -120,41 +120,16 @@ const preSpecText = computed(() => {
       </div>
     </div>
 
+    <!-- FR-BID-03.22 3번: 기관 카드가 없는 공고(수요기관 코드 없음)만 기관명 · 공고번호 줄을 둔다 -->
     <div
-      class="bid-detail-header__meta-row d-flex flex-column flex-sm-row justify-sm-space-between align-sm-center ga-3 mt-3"
+      v-if="!bid.demandAgencyCode"
+      class="bid-detail-header__meta d-flex flex-wrap align-center mt-3"
+      data-testid="bid-header-meta"
     >
-      <div class="bid-detail-header__meta d-flex flex-wrap align-center">
-        <p v-if="bid.demandAgencyName" class="bid-detail-header__agency">
-          <!-- FR-REVIEW-01.6 수요기관 코드가 있을 때만 기관 상세로 가는 링크 -->
-          <router-link
-            v-if="bid.demandAgencyCode"
-            :to="`/agencies/${encodeURIComponent(bid.demandAgencyCode)}`"
-            class="bid-detail-header__agency-link"
-          >
-            {{ bid.demandAgencyName }}
-          </router-link>
-          <template v-else>{{ bid.demandAgencyName }}</template>
-        </p>
-        <span class="bid-detail-header__no">공고번호 {{ bid.bidNoticeNo }}</span>
-      </div>
-
-      <div class="d-flex align-start ga-2 flex-0-0">
-        <div class="d-flex flex-column align-end">
-          <v-btn
-            class="bid-detail-header__source"
-            variant="flat"
-            color="grey-darken-4"
-            :disabled="!hasSource"
-            :href="hasSource ? bid.detailUrl : undefined"
-            :target="hasSource ? '_blank' : undefined"
-            :rel="hasSource ? 'noopener noreferrer' : undefined"
-          >
-            나라장터 원문<span class="d-sr-only"> 보기 (새 탭)</span>
-            <v-icon icon="mdi-open-in-new" size="16" class="ml-1" aria-hidden="true" />
-          </v-btn>
-          <p v-if="!hasSource" class="bid-detail-header__no-source mt-1">원문 링크가 없습니다</p>
-        </div>
-      </div>
+      <p v-if="bid.demandAgencyName" class="bid-detail-header__agency">
+        {{ bid.demandAgencyName }}
+      </p>
+      <span class="bid-detail-header__no">공고번호 {{ bid.bidNoticeNo }}</span>
     </div>
     <span
       class="bid-detail-header__watch-message d-block text-right"
@@ -170,8 +145,9 @@ const preSpecText = computed(() => {
   min-width: 0;
 }
 
-/* 배지 높이(약 24px)의 2배쯤 띄운다 (배포 검수 44) */
+/* 배지 높이(약 24px)의 2배쯤 띄운다 (배포 검수 44). 위 여백 16 (3차 검수 Z1-8: 헤더와 「‹ 전체 공고」 사이) */
 .bid-detail-header__crumbs {
+  margin-top: 16px;
   margin-bottom: 48px;
 }
 
@@ -182,6 +158,11 @@ const preSpecText = computed(() => {
   font-size: var(--fs-meta);
   color: var(--sub);
   text-decoration: none;
+}
+
+/* 3차 검수 Z1-1: 맨 위 배지는 크기 그대로 Bold */
+.bid-detail-header__badges :deep(.v-chip) {
+  font-weight: 700;
 }
 
 .bid-detail-header__chip--soft {
@@ -196,7 +177,8 @@ const preSpecText = computed(() => {
 }
 
 .bid-detail-header__title {
-  font-size: var(--fs-page-title);
+  /* 3차 검수 Z1-1: 제목도 2px 키운다 */
+  font-size: calc(var(--fs-page-title) + 2px);
   font-weight: 700;
   line-height: 1.4;
   color: var(--ink);
@@ -228,16 +210,6 @@ const preSpecText = computed(() => {
   .bid-detail-header__crumbs {
     margin-bottom: 32px;
   }
-}
-
-.bid-detail-header__source {
-  height: var(--ctl-h-sm) !important;
-  font-size: var(--fs-small);
-}
-
-.bid-detail-header__no-source {
-  font-size: var(--fs-chip);
-  color: var(--sub);
 }
 
 .bid-detail-header__watch-message {

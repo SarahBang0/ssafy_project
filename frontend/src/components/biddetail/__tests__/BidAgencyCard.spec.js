@@ -30,9 +30,9 @@ afterEach(() => {
   wrapper = undefined
 })
 
-async function mountCard(agencyCode = '7010001') {
+async function mountCard(agencyCode = '7010001', extra = {}) {
   wrapper = mount(BidAgencyCard, {
-    props: { agencyCode },
+    props: { agencyCode, ...extra },
     global: { stubs: { RouterLink: RouterLinkStub } },
   })
   await flushPromises()
@@ -217,5 +217,28 @@ describe('BidAgencyCard 접기 · 펼치기 (FR-BID-03.19)', () => {
 
     await head.trigger('click')
     expect(toggle.attributes('aria-expanded')).toBe('false')
+  })
+})
+
+// FR-BID-03.22 3번(3차 검수 Z1): 제목 아래 줄에서 옮겨 온 공고번호가 기관명 바로 오른쪽에 작은 글자로 있다
+describe('BidAgencyCard 공고번호 (FR-BID-03.22)', () => {
+  it('공고번호가 기관명 링크 바로 뒤에 「공고번호 R26…」로 있고 기관 링크는 하나다', async () => {
+    vi.mocked(getAgency).mockResolvedValue(agency())
+    const w = await mountCard('7010001', { bidNoticeNo: 'R26BK01736987' })
+
+    const title = w.find('.bid-agency__title')
+    expect([...title.element.children].map((el) => el.className)).toEqual([
+      expect.any(String),
+      'bid-agency__no',
+    ])
+    expect(w.find('[data-testid="bid-agency-no"]').text()).toBe('공고번호 R26BK01736987')
+    expect(w.findAllComponents(RouterLinkStub)).toHaveLength(1)
+  })
+
+  it('공고번호를 안 주면 그 글자가 없다', async () => {
+    vi.mocked(getAgency).mockResolvedValue(agency())
+    const w = await mountCard()
+
+    expect(w.find('[data-testid="bid-agency-no"]').exists()).toBe(false)
   })
 })
