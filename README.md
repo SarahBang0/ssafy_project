@@ -1,3 +1,5 @@
+<img src="frontend/public/hero/hero-mochi-alpha.png" alt="입찰떡 로고 찰떡" width="140">
+
 # 입찰떡
 
 **나라장터 입찰 공고 중 우리 회사 조건에 맞는 것만 골라 주고, 사전규격부터 개찰까지 따라가는 웹 서비스**
