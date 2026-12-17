@@ -177,6 +177,7 @@ function onMemoUnwatched() {
       <BidQualification
         :bid-no="bid.bidNoticeNo"
         :watched="watched"
+        :watch-id="watched ? (bid.watchId ?? null) : null"
         class="mt-8"
         @unwatched="onMemoUnwatched"
       >

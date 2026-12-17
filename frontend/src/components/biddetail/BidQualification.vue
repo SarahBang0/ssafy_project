@@ -15,6 +15,8 @@
 // FR-BID-03.22 (3차 검수 Z1): 「자격 검사」 제목 오른쪽 물음표 창(BidQualificationHelp)이 「나라장터 제한 조건 · 기준 시각 / 지역 · 면허는 …」 안내를
 // 대신하고(표 아래 줄은 없앴다), 판정 제목은 「{회사명} 지원 판정 결과」 · 「내 지원 판정 결과」, 「프로필 확인하기」 버튼은 판정 상자 오른쪽 세로 가운데로 옮겼다.
 // 이 구역의 12~16px 글자는 2px씩 키웠다 (판정 글자 · 구역 제목 18 이상은 그대로 · 칸 사이 여백도 그대로).
+// FR-BID-03.25 (03.22 11번): 상세 응답의 찜 번호(watchId)로 찜 체크리스트 제목을 받아, 담을 제목이 이미 있는 줄은 체크 칸 대신
+// 「이미 담김」(고를 수 없음). 받기 전에는 체크 칸 그대로, 받기 실패면 알리지 않고 모두 고를 수 있다. 고를 줄이 모두 담겼으면 「모두 담았습니다」.
 import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -23,6 +25,7 @@ import {
   getQualificationQuestion,
   requestQualificationExplain,
 } from '@/api/qualification'
+import { getChecklist } from '@/api/plans'
 import { addBidChecklist } from '@/api/watches'
 import ChecklistPickButton from '@/components/checklist/ChecklistPickButton.vue'
 import ChecklistPickStatus from '@/components/checklist/ChecklistPickStatus.vue'
@@ -34,7 +37,7 @@ import UiSpinner from '@/components/ui/UiSpinner.vue'
 import { useChecklistPick } from '@/composables/useChecklistPick'
 import { useAuthStore } from '@/stores/auth'
 import { pollQuestion } from '@/utils/aiPolling'
-import { PICK_WATCH_NEEDED_MESSAGE } from '@/utils/checklistPick'
+import { PICK_TAKEN_LABEL, PICK_WATCH_NEEDED_MESSAGE } from '@/utils/checklistPick'
 import { formatCollectedAt, formatCollectedShort } from '@/utils/dateText'
 import { companyMenuNames } from '@/utils/memberMenu'
 import { qualificationRows, sortRowsByStatus, statusInfo } from '@/utils/qualificationRows'
@@ -43,6 +46,8 @@ const props = defineProps({
   bidNo: { type: String, required: true },
   // FR-PLAN-06.5 이 공고를 찜했는가 (상세의 하트와 같은 값, 누르면 바로 바뀐다)
   watched: { type: Boolean, default: false },
+  // FR-BID-03.25 우리 회사 찜 번호 (상세 응답 watchId, 찜 안 했거나 비로그인이면 null)
+  watchId: { type: Number, default: null },
 })
 const emit = defineEmits(['unwatched'])
 
@@ -176,6 +181,34 @@ function pickTitle(row) {
   if (row.ai) return `${row.name} ${row.status === 'NOT_MET' ? '준비' : '확인'}`
   return row.company && row.company !== '확인 필요' ? row.company : `${row.name} 확인`
 }
+
+// FR-BID-03.25: 찜 체크리스트에 이미 있는 제목. 찜 번호 · 찜 여부가 바뀌면 비우고 다시 받는다 (실패는 알리지 않는다).
+// 상세를 연 뒤 새로 찜하면 watchId가 계속 null이라 찜 여부도 본다(찜을 풀면 비우고, 다시 찜하면 비운 채 시작, #1644 변경 요청)
+let takenSeq = 0
+async function loadTaken() {
+  const mine = ++takenSeq
+  pick.clearTaken()
+  if (!auth.isLoggedIn || !props.watched || props.watchId == null) return
+  try {
+    const body = await getChecklist(props.watchId)
+    if (mine === takenSeq) pick.addTaken((body?.items ?? []).map((item) => item.title))
+  } catch {
+    // 받지 못하면 지금처럼 모두 고를 수 있게 둔다
+  }
+}
+watch([() => props.watchId, () => props.watched, () => auth.isLoggedIn], loadTaken, {
+  immediate: true,
+})
+onBeforeUnmount(() => {
+  takenSeq += 1
+})
+const takenRow = (row) => pickableRow(row) && pick.isTaken(pickTitle(row))
+const hasTaken = computed(() => showPick.value && rows.value.some(takenRow))
+// 고를 줄이 하나 이상이고 모두 이미 담겼으면 버튼을 끄고 「모두 담았습니다」
+const allTaken = computed(() => {
+  const pickable = rows.value.filter(pickableRow)
+  return pickable.length > 0 && pickable.every(takenRow)
+})
 </script>
 
 <template>
@@ -251,7 +284,11 @@ function pickTitle(row) {
       <!-- FR-BID-06.12: 표 의미는 role로 지키고, 960 미만에서는 줄마다 위아래로 쌓는다 -->
       <table class="qualification__table" role="table">
         <colgroup>
-          <col v-if="showPick" class="qualification__col-pick" />
+          <col
+            v-if="showPick"
+            class="qualification__col-pick"
+            :class="{ 'qualification__col-pick--taken': hasTaken }"
+          />
           <col class="qualification__col-name" />
           <col />
           <col class="qualification__col-company" />
@@ -285,11 +322,19 @@ function pickTitle(row) {
             :key="row.key"
             role="row"
             class="qualification__row"
-            :class="{ 'qualification__row--pick': showPick }"
+            :class="{
+              'qualification__row--pick': showPick,
+              'qualification__row--taken': showPick && takenRow(row),
+            }"
           >
             <td v-if="showPick" role="cell" class="qualification__pick">
+              <!-- FR-BID-03.25: 찜 체크리스트에 이미 있는 줄은 체크 칸 대신 「이미 담김」 (고를 수 없다) -->
+              <span v-if="takenRow(row)" class="qualification__taken" data-testid="checklist-taken">
+                <v-icon icon="mdi-check-circle-outline" size="16" aria-hidden="true" />
+                {{ PICK_TAKEN_LABEL }}
+              </span>
               <input
-                v-if="pickableRow(row)"
+                v-else-if="pickableRow(row)"
                 type="checkbox"
                 class="qualification__check"
                 :checked="pick.isPicked(row.key)"
@@ -390,6 +435,7 @@ function pickTitle(row) {
           v-if="canPick"
           :count="pick.count"
           :sending="pick.sending"
+          :all-taken="allTaken"
           @pick="pick.submit()"
         />
         <p
@@ -631,6 +677,22 @@ function pickTitle(row) {
 
 .qualification__check:disabled {
   cursor: not-allowed;
+}
+
+/* FR-BID-03.25: 이미 담긴 줄은 체크 칸 자리에 작은 회색 「이미 담김」 + 체크 아이콘. 한 줄이 들어가게 열만 넓힌다 */
+.qualification__col-pick--taken {
+  width: 92px;
+}
+
+.qualification__taken {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+  margin-top: 3px;
+  color: var(--sub);
+  font-size: var(--fs-chip);
+  line-height: 1.3;
+  white-space: nowrap;
 }
 
 .qualification__pick-bar {
@@ -922,6 +984,27 @@ function pickTitle(row) {
     position: absolute;
     top: 14px;
     left: 0;
+  }
+
+  /* FR-BID-03.25: 이미 담긴 줄은 「이미 담김」을 줄 맨 위 한 줄로 (아이콘은 다른 줄 체크 칸 자리에) */
+  .qualification__row--taken {
+    grid-template-areas:
+      'pick pick'
+      'item status'
+      'requirement requirement'
+      'company company'
+      'pages action';
+  }
+
+  .qualification__table .qualification__row--taken > .qualification__pick {
+    position: static;
+    grid-area: pick;
+    margin: 0 0 6px -30px;
+    text-align: left;
+  }
+
+  .qualification__row--taken .qualification__taken {
+    margin-top: 0;
   }
 }
 
