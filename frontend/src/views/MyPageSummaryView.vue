@@ -14,6 +14,7 @@ import SummaryPreSpecBox from '@/components/mypage/SummaryPreSpecBox.vue'
 import SummaryWatchList from '@/components/mypage/SummaryWatchList.vue'
 import { useSectionCollectedAt } from '@/composables/useSectionCollectedAt'
 import { useSummaryRequest } from '@/composables/useSummaryRequest'
+import { companyMenuNames, isPersonalMenu } from '@/utils/memberMenu'
 import { isEmptyConditions } from '@/utils/recommendedQuery'
 
 // 입찰 관리 요약 (FR-MYPAGE-01.1 틀, FR-MYPAGE-01.2 ①②, FR-MYPAGE-01.3 ④, FR-MATCH-01.25 맞춤 조건 줄). 들어오면 보드·찜 목록·맞춤 조건·사전규격 박스·마감 박스를 병렬로 한 번씩 부른다.
@@ -33,6 +34,11 @@ deadlines.load()
 
 const auth = useAuthStore()
 const companyName = computed(() => auth.member?.companyName ?? null)
+// FR-MYPAGE-01.23 (배포 검수 12/10 R8): 개인 회원은 회사명 자리에 「{이름} 님」을 넣어 「김예진 님이 찜한 공고의 진행 상황입니다」.
+// 기업 회원은 그대로다. 회원 종류를 받기 전(pending)에는 기업 문장으로 자리만 잡고 가린다 (07.11 · 07.17 방식).
+const personal = computed(() => isPersonalMenu(auth))
+const greetingPending = computed(() => companyMenuNames(auth).pending)
+const personName = computed(() => auth.member?.name ?? null)
 
 const now = new Date() // 카드의 마감 계산 기준. 화면을 열 때 한 번 만들고 다시 시도해도 그대로다 (정한 것 12번)
 
@@ -71,7 +77,14 @@ function onSaved(payload) {
     <div class="d-flex align-center flex-wrap ga-2">
       <h1 class="summary__title">입찰 현황</h1>
     </div>
-    <p v-if="companyName" class="summary__desc mt-1">
+    <p v-if="personal && personName" class="summary__desc mt-1">
+      <span class="summary__company">{{ personName }} 님</span>이 찜한 공고의 진행 상황입니다
+    </p>
+    <p
+      v-else-if="!personal && companyName"
+      class="summary__desc mt-1"
+      :class="{ 'summary__desc--pending': greetingPending }"
+    >
       <span class="summary__company">{{ companyName }}</span
       >에서 찜한 공고의 진행 상황입니다
     </p>
@@ -143,5 +156,10 @@ function onSaved(payload) {
 
 .summary__company {
   color: var(--accent-deep);
+}
+
+/* FR-MYPAGE-01.23: 회원 종류를 받기 전에는 자리만 잡고 글자를 가린다 (기업 문장이 보였다가 개인 문장으로 바뀌지 않게) */
+.summary__desc--pending {
+  visibility: hidden;
 }
 </style>
