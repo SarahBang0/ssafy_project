@@ -5,6 +5,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { getRecommendedBids } from '@/api/recommended'
 import { watchBid } from '@/api/watches'
 import HomeMatched from '@/components/home/HomeMatched.vue'
+import matchedSource from '@/components/home/HomeMatched.vue?raw'
 import { useAuthStore } from '@/stores/auth'
 
 vi.mock('@/api/watches', () => ({
@@ -82,7 +83,8 @@ describe('HomeMatched (FR-BID-01.18)', () => {
   })
 
   // FR-BID-01.41 3 (요구사항 변경): 숫자 4칸 상자는 탭 3칸이 되어 「오늘 새 공고」 칸이 없다. 값은 찜 목록 totalCount(watchTotal)로 받는다
-  it('탭 3칸이 「우리 회사 맞춤 · 이번 주 마감 · 찜 진행 중」 순서로 이름 · 수를 보이고 「오늘 새 공고」는 없다', () => {
+  // FR-BID-01.51 1: 셋째 탭 이름이 「찜 진행 중」 → 「찜한 공고」로 바뀌어 기대값을 고침
+  it('탭 3칸이 「우리 회사 맞춤 · 이번 주 마감 · 찜한 공고」 순서로 이름 · 수를 보이고 「오늘 새 공고」는 없다', () => {
     const w = mountMatched({
       items: [bid(1)],
       totalCount: 23,
@@ -95,7 +97,7 @@ describe('HomeMatched (FR-BID-01.18)', () => {
     expect(w.findAll('[role="tab"]').map((t) => t.text())).toEqual([
       '우리 회사 맞춤23건',
       '이번 주 마감4건',
-      '찜 진행 중1,234건',
+      '찜한 공고1,234건',
     ])
     expect(w.text()).not.toContain('오늘 새 공고')
     expect(w.findAll('[role="tab"]').map((t) => t.attributes('aria-selected'))).toEqual([
@@ -112,7 +114,7 @@ describe('HomeMatched (FR-BID-01.18)', () => {
     expect(w.findAll('[role="tab"]').map((t) => t.text())).toEqual([
       '우리 회사 맞춤0건',
       '이번 주 마감0건',
-      '찜 진행 중—',
+      '찜한 공고—',
     ])
     wrapper.unmount()
 
@@ -253,5 +255,88 @@ describe('HomeMatched 탭 (FR-BID-01.41)', () => {
     await tab(failed, 'closing-week').trigger('click')
     await flushPromises()
     expect(failed.find('[role="tabpanel"]').text()).toBe('이번 주 마감 공고를 불러오지 못했습니다.')
+  })
+})
+
+// FR-BID-01.51 (5차 검수 S5): 셋째 탭 「찜한 공고」 · 고른 칸 표시가 미끄러지고 목록이 짧게 페이드된다
+describe('HomeMatched 탭 바꿈 움직임 (FR-BID-01.51)', () => {
+  const tab = (w, key) => w.find(`[data-testid="home-tab-${key}"]`)
+  const indicator = (w) => w.find('[data-testid="home-tab-indicator"]')
+  const reducedRule = () =>
+    matchedSource.match(/@media \(prefers-reduced-motion: reduce\)\s*\{[\s\S]*?\n\}/)?.[0] ?? ''
+
+  beforeEach(() => {
+    vi.mocked(getRecommendedBids).mockReset()
+    vi.mocked(getRecommendedBids).mockResolvedValue({ items: [] })
+  })
+
+  it('[1] 셋째 탭 이름은 「찜한 공고」이고 「찜 진행 중」은 어디에도 없다', () => {
+    const w = mountMatched({ items: [bid(1)], watchTotal: 3 })
+
+    expect(tab(w, 'watching').text()).toBe('찜한 공고3건')
+    expect(w.text()).not.toContain('찜 진행 중')
+  })
+
+  it('[2] 고른 칸 표시는 탭 줄 안에 하나만 있고 화면 낭독기에는 숨겨져 있다', () => {
+    const w = mountMatched({ items: [bid(1)] })
+
+    expect(w.findAll('[data-testid="home-tab-indicator"]')).toHaveLength(1)
+    expect(indicator(w).attributes('aria-hidden')).toBe('true')
+    expect(w.find('[role="tablist"]').element.contains(indicator(w).element)).toBe(true)
+    // 표시는 탭 줄의 자식이라 탭 칸 3개 · 탭 역할 수는 그대로
+    expect(w.findAll('[role="tab"]')).toHaveLength(3)
+  })
+
+  it('[3] 표시의 폭은 탭 한 칸(1/3)이고 위치는 고른 탭 번호 × 칸 폭을 따라간다', async () => {
+    const w = mountMatched({ items: [bid(1)] })
+
+    expect(parseFloat(indicator(w).element.style.width)).toBeCloseTo(100 / 3, 1)
+    expect(indicator(w).element.style.transform).toBe('translateX(0%)')
+
+    await tab(w, 'closing-week').trigger('click')
+    expect(indicator(w).element.style.transform).toBe('translateX(100%)')
+
+    await tab(w, 'watching').trigger('click')
+    expect(indicator(w).element.style.transform).toBe('translateX(200%)')
+
+    await tab(w, 'matched').trigger('click')
+    expect(indicator(w).element.style.transform).toBe('translateX(0%)')
+  })
+
+  it('[4] 키보드로 초점만 옮길 때는 표시가 그대로이고, Enter로 고르면 따라간다', async () => {
+    const w = mountMatched({ items: [bid(1)] })
+
+    await tab(w, 'matched').trigger('keydown', { key: 'ArrowRight' })
+    expect(indicator(w).element.style.transform).toBe('translateX(0%)')
+    await tab(w, 'closing-week').trigger('click')
+    expect(indicator(w).element.style.transform).toBe('translateX(100%)')
+  })
+
+  it('[5] 표시는 약 0.25초 미끄러지고, 탭마다 바탕 · 아래선은 그리지 않는다', () => {
+    expect(matchedSource).toMatch(/\.home-matched__indicator\s*\{[^}]*transition:[^;}]*0\.25s/)
+    expect(matchedSource).not.toMatch(/\.home-matched__tab--on::after/)
+    expect(matchedSource).not.toMatch(/\.home-matched__tab--on[^{]*\{[^}]*linear-gradient/)
+  })
+
+  it('[6] 목록은 바뀔 때 약 0.2초 페이드되고 패널의 role · id · aria는 그대로다', async () => {
+    expect(matchedSource).toMatch(/<Transition[^>]*mode="out-in"/)
+    expect(matchedSource).toMatch(/home-matched-fade-(enter|leave)-active\s*\{[^}]*0\.2s/)
+
+    const w = mountMatched({ items: [bid(1)], watchStatus: 'ready' })
+    const panel = () => w.find('[role="tabpanel"]')
+    expect(panel().attributes('id')).toBe('home-matched-panel')
+    expect(panel().attributes('aria-labelledby')).toBe('home-matched-tab-matched')
+    await tab(w, 'watching').trigger('click')
+    expect(panel().attributes('id')).toBe('home-matched-panel')
+    expect(panel().attributes('aria-labelledby')).toBe('home-matched-tab-watching')
+    expect(tab(w, 'watching').attributes('aria-controls')).toBe('home-matched-panel')
+  })
+
+  it('[7] 동작 줄이기면 표시 이동 · 목록 페이드의 transition · animation이 없다', () => {
+    const reduced = reducedRule()
+    expect(reduced).not.toBe('')
+    expect(reduced).toContain('.home-matched__indicator')
+    expect(reduced).toContain('.home-matched-fade-enter-active')
+    expect(reduced).toMatch(/transition:\s*none/)
   })
 })

@@ -342,13 +342,13 @@ async function handleLogout() {
               <template #activator="{ props }">
                 <v-btn
                   v-bind="props"
-                  variant="outlined"
-                  class="app-header__account"
+                  icon
+                  variant="text"
+                  class="ui-icon-hover"
                   aria-label="내 계정"
                   title="내 계정"
                 >
-                  <v-icon icon="mdi-account-circle" class="app-header__account-icon" />
-                  <v-icon icon="mdi-chevron-down" class="app-header__account-caret" />
+                  <v-icon icon="mdi-account-outline" size="24" />
                 </v-btn>
               </template>
               <!-- 디자인 시안 v2 A2 377:4052 (FR-USER-02.11): 머리 「이름 · 역할」, 이메일, 회사 화면 링크 -->
@@ -385,12 +385,14 @@ async function handleLogout() {
         </template>
         <v-btn
           v-else
-          icon="mdi-menu"
+          icon
           variant="text"
           class="ui-header-icon"
           aria-label="메뉴 열기"
           @click="drawer = true"
-        />
+        >
+          <v-icon icon="mdi-menu" size="24" />
+        </v-btn>
       </div>
     </div>
   </v-app-bar>
@@ -566,12 +568,12 @@ async function handleLogout() {
   border-radius: 0;
 }
 
-/* FR-BID-01.44 2~3: 고른 칸(마우스 · 열린 메뉴 · 키보드 초점)의 민트 바탕은 양쪽 끝이 투명해지는 가로 그라데이션(가운데 --teal-50),
-   그 칸의 첫 항목은 --accent-deep Bold */
+/* FR-BID-01.49 1: 고른 칸(마우스 · 열린 메뉴 · 키보드 초점)의 바탕은 열 너비 전체(좌우 여백 포함)를 --teal-50 한 색으로 채운다
+   (01.44 2의 양끝 투명 그라데이션을 바꿈). FR-BID-01.44 3: 그 칸의 첫 항목은 --accent-deep Bold */
 .app-header__panel-col--open,
 .app-header__panel-col:hover,
 .app-header__panel-col:focus-within {
-  background: linear-gradient(90deg, transparent 0%, var(--teal-50) 50%, transparent 100%);
+  background: var(--teal-50);
 }
 
 .app-header__panel-col--open .app-header__panel-link--first,
@@ -645,36 +647,6 @@ async function handleLogout() {
 
 .app-header__account-menu :deep(.v-list-item-title) {
   font-size: var(--fs-small);
-}
-
-.app-header__account {
-  min-width: 0;
-  height: var(--account-h);
-  padding-inline: 10px;
-  gap: 2px;
-  color: var(--ink);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-}
-
-/* 계정 버튼은 보조 버튼(G3 회색 바탕)이 아니라 흰 바탕 + 옅은 선 그대로. 마우스를 올리면 헤더 반응색 --teal-50 (FR-BID-01.35 G6) */
-.app-header__end .app-header__account.v-btn {
-  background: var(--white);
-}
-
-.app-header__end .app-header__account.v-btn:hover,
-.app-header__end .app-header__account.v-btn[aria-expanded='true'] {
-  background: var(--teal-50);
-}
-
-.app-header__account-icon {
-  font-size: var(--account-icon);
-  color: var(--accent-deep);
-}
-
-.app-header__account-caret {
-  font-size: 14px;
-  color: var(--accent-deep);
 }
 
 .app-header__text-btn {

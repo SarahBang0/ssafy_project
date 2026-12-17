@@ -132,12 +132,7 @@ function onSearch(text) {
 </script>
 
 <template>
-  <section
-    class="home-main home-snap"
-    aria-labelledby="home-main-title"
-    data-snap-label="첫 화면"
-    data-testid="home-main"
-  >
+  <section class="home-main" aria-labelledby="home-main-title" data-testid="home-main">
     <div class="home-main__inner">
       <div class="home-main__left">
         <p v-if="pillShown" class="home-main__pill" data-testid="home-main-pill">

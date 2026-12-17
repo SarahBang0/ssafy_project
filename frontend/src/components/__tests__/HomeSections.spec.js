@@ -142,6 +142,13 @@ describe('HomeSections', () => {
     expect(sec.find('.mdi-arrow-left, .mdi-arrow-right').exists()).toBe(false)
   })
 
+  // FR-BID-01.50 4: 낭독기가 두 막대를 구별하도록 마감 임박 막대에 이름을 붙인다
+  it('[2] 마감 임박 진행 막대 이름은 「마감 임박 카드 위치」다', () => {
+    const w = mountHome({ data: homeData() })
+
+    expect(closing(w).find('[role="slider"]').attributes('aria-label')).toBe('마감 임박 카드 위치')
+  })
+
   it('[2] 카드 줄은 이름이 있는 묶음(group)이고 키보드 초점을 받는다', () => {
     const w = mountHome({ data: homeData() })
 
@@ -402,11 +409,14 @@ describe('HomeSections 오늘 올라온 공고 3줄 · 구역 멈춤 (FR-BID-01.
     expect(today(w).findAll('.home-sections__row-skeleton')).toHaveLength(3)
   })
 
-  it('[3] 오늘 구역도 다른 구역처럼 한 화면 높이 · 멈춤(home-snap)이 있다', () => {
+  // FR-BID-01.53 (요구사항 변경, D-111): 전에는 두 구역에 한 화면 높이 · 멈춤(home-snap)이 있다고 기대했다. 이제 멈춤 없이 같은 띠(band) 여백이다
+  it('[3] 오늘 · 마감 임박 구역은 멈춤(home-snap) 없이 같은 띠(home-sections__band)다', () => {
     const w = mountHome({ data: homeData() })
 
-    expect(today(w).classes()).toContain('home-snap')
-    expect(closing(w).classes()).toContain('home-snap')
+    for (const section of [today(w), closing(w)]) {
+      expect(section.classes()).not.toContain('home-snap')
+      expect(section.classes()).toContain('home-sections__band')
+    }
   })
 
   it('[4] 마감 임박은 6장이 한 줄에 모두 있고 slider 「1 / 4」이다', () => {

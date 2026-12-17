@@ -47,12 +47,13 @@ describe('BidDetailHeader', () => {
 
   // FR-BID-03.19 3번(배포 검수 43): 배지 이름을 뜻이 바로 보이게 바꿔 아래 네 검사의 기대 글자만 새 이름으로 고쳤다
   // 12/10 예진 결정 4: 변경공고 · 등록공고 · 차수 배지를 빼서 기대 배지 목록에서 그 글자를 뺐다
-  it('배지는 협상만 있다 (변경공고 · 차수 배지는 없다)', () => {
-    expect(badgeTexts(mountHeader())).toEqual(['협상으로 계약'])
+  // FR-BID-03.24 (#1588): 변경공고는 「변경된 공고」로 다시 보이고, 협상은 「협상 계약」으로 바뀌어 기대 글자를 고쳤다
+  it('배지는 변경된 공고 · 협상 계약이다 (차수 배지는 없다)', () => {
+    expect(badgeTexts(mountHeader())).toEqual(['변경된 공고', '협상 계약'])
   })
 
   it('noticeKind가 null이면 그 칩이 없고, isNegotiation이 false면 「협상」이 없다', () => {
-    expect(badgeTexts(mountHeader({ noticeKind: null }))).toEqual(['협상으로 계약'])
+    expect(badgeTexts(mountHeader({ noticeKind: null }))).toEqual(['협상 계약'])
     expect(badgeTexts(mountHeader({ noticeKind: '재공고', isNegotiation: false }))).toEqual([
       '다시 낸 공고',
     ])
@@ -88,8 +89,11 @@ describe('BidDetailHeader', () => {
 
   it('공고 종류는 뜻이 보이는 이름이고, 표에 없는 값은 그대로다. 취소면 「취소된 공고」 하나만 (FR-BID-03.19)', () => {
     // 12/10 예진 결정 4: 등록공고 · 변경공고는 배지가 없고 차수 배지도 없다
+    // FR-BID-03.24 (#1588): 변경공고는 「변경된 공고」 배지가 다시 있다 (등록공고는 그대로 없음)
     expect(badgeTexts(mountHeader({ noticeKind: '등록공고', isNegotiation: false }))).toEqual([])
-    expect(badgeTexts(mountHeader({ noticeKind: '변경공고', isNegotiation: false }))).toEqual([])
+    expect(badgeTexts(mountHeader({ noticeKind: '변경공고', isNegotiation: false }))).toEqual([
+      '변경된 공고',
+    ])
     expect(badgeTexts(mountHeader({ noticeKind: '재공고', isNegotiation: false }))[0]).toBe(
       '다시 낸 공고',
     )
@@ -244,5 +248,31 @@ describe('FR-WATCH-01.7 BidDetailHeader 찜 표시', () => {
 
     expect(placed(wrapper).exists()).toBe(true)
     expect(placed(wrapper).text()).toBe('')
+  })
+})
+
+describe('FR-BID-03.24 칩 이름 「변경된 공고」 · 「협상 계약」 (#1588)', () => {
+  it('[1] 변경공고 + 협상이면 「변경된 공고」 · 「협상 계약」 두 칩이고, 옛 이름은 없다', () => {
+    const texts = badgeTexts(mountHeader({ noticeKind: '변경공고', isNegotiation: true }))
+
+    expect(texts).toEqual(['변경된 공고', '협상 계약'])
+    expect(texts).not.toContain('협상으로 계약')
+    expect(texts).not.toContain('변경공고')
+  })
+
+  it('[2] 해당하지 않으면 칩이 없다: 등록공고 · 협상 아님 → 칩 없음', () => {
+    expect(badgeTexts(mountHeader({ noticeKind: '등록공고', isNegotiation: false }))).toEqual([])
+  })
+
+  it('[3] 「MM/DD 내용 변경」은 「변경된 공고」와 함께 그대로 있다', () => {
+    const wrapper = mount(BidDetailHeader, {
+      props: {
+        bid: { ...BID_DETAIL_MOCK, isNegotiation: false },
+        changedAt: '2026-12-03T10:00:00+09:00',
+      },
+      global: { plugins: [router] },
+    })
+
+    expect(badgeTexts(wrapper)).toEqual(['변경된 공고', '12/03 내용 변경'])
   })
 })

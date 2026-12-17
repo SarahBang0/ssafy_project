@@ -171,7 +171,10 @@ defineExpose({ focus, saving: busy })
 </script>
 
 <template>
-  <v-card :variant="inBox ? 'flat' : 'outlined'" :class="inBox ? 'pa-0' : 'pa-6'">
+  <v-card
+    :variant="inBox ? 'flat' : 'outlined'"
+    :class="inBox ? 'conditions-form__card--in-box pa-0' : 'pa-6'"
+  >
     <!--
       저장은 버튼 클릭과 예산 칸 Enter(@enter)만 부른다. 브라우저의 폼 제출(제출 버튼 + 칸 Enter)은 쓰지 않는다.
       맥 크롬 한글 입력기는 조합 중 Enter를 키 누름 없이 Enter 글자로만 보내기도 해서, 키워드 칸이 Enter를 막아도 폼이 제출됐다.
@@ -277,6 +280,10 @@ defineExpose({ focus, saving: busy })
 </template>
 
 <style scoped>
+/* FR-MATCH-01.27: 박스 안 폼은 바깥 판 바탕을 그대로 보이게 한다 (v-card 흰 바탕이 안쪽 상자로 보였다) */
+.conditions-form__card--in-box {
+  background: transparent;
+}
 /* FR-MATCH-02.7 R4: 협상 칩 옆 작은 회색 글 */
 .conditions-form__apply-note {
   font-size: var(--fs-meta);

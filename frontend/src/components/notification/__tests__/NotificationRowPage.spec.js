@@ -69,10 +69,12 @@ describe('FR-NOTI-02.10 알림함 줄 모양', () => {
     expect(mountRow(item('WATCH_CHANGED')).find('.noti-row__arrow').exists()).toBe(true)
   })
 
-  it('헤더 종 목록(page 없음)은 예전 모양: 굵은 요소 없이 문장 그대로', () => {
+  // FR-NOTI-02.11로 바뀜: 헤더 종 목록(page 없음)도 제목만 굵게 (칩 칸 폭 · › 는 예전 그대로)
+  it('헤더 종 목록(page 없음)은 알림함 칸 모양은 아니지만 제목만 굵은 요소로 나뉜다', () => {
     const row = mountRow(item('WATCH_CHANGED'), { page: false, arrow: false })
     expect(row.classes()).not.toContain('noti-row--page')
-    expect(row.findAll('strong')).toHaveLength(0)
+    expect(row.findAll('strong')).toHaveLength(1)
+    expect(row.find('strong').text()).toBe('도로 보수')
     expect(row.find('.noti-row__text').text()).toBe('찜한 「도로 보수」 공고 내용이 변경되었습니다')
   })
 })

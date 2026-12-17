@@ -153,15 +153,15 @@ describe('FR-MYPAGE-01.1 AppHeader 「내 정보」 메뉴 (FR-MYPAGE-01.6)', ()
     expect(first.compareDocumentPosition(head) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  // FR-BID-01.43 Z0-4: 돋보기 mdi-magnify · 알림 종 mdi-bell(채움) · 프로필 mdi-account-circle(채움)
-  it('[6] 로그인 PC: 헤더 아이콘은 돋보기 · 채운 종 · 채운 사람 원이다', async () => {
+  // FR-BID-01.52 (FR-BID-01.43 Z0-4를 바꿈): 돋보기 mdi-magnify · 알림 종 mdi-bell-outline · 프로필 mdi-account-outline (모두 선 모양)
+  it('[6] 로그인 PC: 헤더 아이콘은 돋보기 · 선 종 · 선 사람이다', async () => {
     await mountApp({ restore: 'member' })
 
     expect(header().find('button[aria-label="공고 검색"] .mdi-magnify').exists()).toBe(true)
-    expect(header().find('.noti-bell .mdi-bell').exists()).toBe(true)
-    expect(header().find('.noti-bell .mdi-bell-outline').exists()).toBe(false)
-    expect(userButton().find('.mdi-account-circle').exists()).toBe(true)
-    expect(userButton().find('.mdi-account-outline').exists()).toBe(false)
+    expect(header().find('.noti-bell .mdi-bell-outline').exists()).toBe(true)
+    expect(header().find('.noti-bell .mdi-bell:not(.mdi-bell-outline)').exists()).toBe(false)
+    expect(userButton().find('.mdi-account-outline').exists()).toBe(true)
+    expect(userButton().find('.mdi-account-circle').exists()).toBe(false)
   })
 
   it('[6] 로그인 360: 서랍 「내 계정」 아래 「내 정보」가 「로그아웃」 바로 앞에 있고, 누르면 /me/account로 가며 서랍이 닫힌다', async () => {

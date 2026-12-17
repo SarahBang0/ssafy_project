@@ -111,10 +111,7 @@ watch(
       <span class="d-sr-only">공고를 불러오는 중입니다</span>
     </div>
 
-    <section
-      class="home-sections__closing home-sections__band home-snap"
-      data-snap-label="마감 임박"
-    >
+    <section class="home-sections__closing home-sections__band">
       <div class="home-sections__head">
         <div class="home-sections__heading">
           <p class="home-sections__eyebrow" aria-hidden="true">CLOSING SOON</p>
@@ -139,6 +136,7 @@ watch(
         v-else
         :key="railKey"
         label="마감 임박 공고"
+        dots-label="마감 임박 카드 위치"
         :count="closingItems.length"
         loop
         class="home-sections__rail home-sections__board"
@@ -170,12 +168,8 @@ watch(
       </UiCardRail>
     </section>
 
-    <!-- FR-BID-01.20 A3: 두 홈 모두 다른 구역처럼 한 화면 높이 · 멈춤(home-snap) -->
-    <section
-      class="home-sections__today home-sections__band home-snap"
-      data-snap-label="오늘 올라온 공고"
-      data-testid="home-today"
-    >
+    <!-- FR-BID-01.53: 두 홈 모두 내용 높이 + 같은 위아래 여백 (한 화면 높이 · 멈춤 없음) -->
+    <section class="home-sections__today home-sections__band" data-testid="home-today">
       <div class="home-sections__head">
         <div class="home-sections__heading">
           <p class="home-sections__eyebrow" aria-hidden="true">TODAY</p>
@@ -256,7 +250,9 @@ watch(
   position: relative;
   /* 흰 판(::before, z-index −1)이 사이트 배경 위 · 구역 내용 아래에 오게 */
   isolation: isolate;
-  padding: 120px var(--page-pad);
+  /* FR-BID-01.53: 홈 아래 구역은 같은 위아래 여백(--home-section-pad, 폭마다 tokens.css가 바꾼다) */
+  padding-inline: var(--page-pad);
+  padding-block: var(--home-section-pad);
   /* 화면 폭 흰 판(100vw)이 스크롤 막대가 폭을 차지하는 화면에서 가로 스크롤을 만들지 않게 */
   overflow-x: clip;
 }
@@ -358,18 +354,7 @@ watch(
   text-align: center;
 }
 
-@media (max-width: 1439.98px) {
-  /* 1150×800에서 오늘 구역(제목 ~ 3번째 줄 + 아래 링크)이 한 화면(727)을 넘지 않게 */
-  .home-sections__band {
-    padding-block: 72px;
-  }
-}
-
 @media (max-width: 599.98px) {
-  .home-sections__band {
-    padding-block: 56px;
-  }
-
   .home-sections__head {
     margin-bottom: 28px;
   }

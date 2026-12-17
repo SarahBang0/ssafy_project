@@ -3,6 +3,7 @@ import { computed } from 'vue'
 
 import DdayChip from '@/components/DdayChip.vue'
 import UiHeart from '@/components/ui/UiHeart.vue'
+import { NEGOTIATION_TEXT, noticeKindText } from '@/utils/bidChipText'
 import { formatDeadline } from '@/utils/dateText'
 import { formatPrice } from '@/utils/moneyText'
 
@@ -31,6 +32,8 @@ const emit = defineEmits(['toggle-watch'])
 const deadline = computed(() => formatDeadline(props.bid.closeAt, props.now))
 const isWatched = computed(() => props.watched ?? props.bid.watched)
 const price = computed(() => formatPrice(props.bid.estimatedPrice, props.bid.budgetAmount))
+// FR-BID-03.24: 공고 종류 칩은 상세와 같은 이름 (등록공고는 칩 없음, 변경공고 「변경된 공고」), 협상은 「협상 계약」
+const kindText = computed(() => noticeKindText(props.bid.noticeKind))
 </script>
 
 <template>
@@ -38,11 +41,11 @@ const price = computed(() => formatPrice(props.bid.estimatedPrice, props.bid.bud
     <div class="d-flex align-center justify-space-between ga-2 mb-2">
       <div class="d-flex flex-wrap align-center ga-1">
         <DdayChip :close-at="bid.closeAt" :now="now" />
-        <v-chip v-if="bid.noticeKind" size="x-small" label color="grey" variant="tonal">
-          {{ bid.noticeKind }}
+        <v-chip v-if="kindText" size="x-small" label color="grey" variant="tonal">
+          {{ kindText }}
         </v-chip>
         <v-chip v-if="bid.isNegotiation" size="x-small" label color="primary" variant="outlined">
-          협상
+          {{ NEGOTIATION_TEXT }}
         </v-chip>
         <v-chip
           v-if="score >= 1"

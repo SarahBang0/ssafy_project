@@ -127,14 +127,14 @@ function onCardClick(card, event, navigate) {
             @click="onCardClick(card, $event, navigate)"
           >
             <span class="home-tasks__head">
-              <v-icon :icon="card.icon" size="18" class="home-tasks__icon" aria-hidden="true" />
+              <v-icon :icon="card.icon" size="20" class="home-tasks__icon" aria-hidden="true" />
               <span class="home-tasks__name">{{ card.title }}</span>
             </span>
             <span v-if="card.value != null" class="home-tasks__num ui-num">{{ card.value }}</span>
             <v-icon
               v-else
               icon="mdi-arrow-right"
-              size="28"
+              size="24"
               class="home-tasks__go"
               aria-hidden="true"
             />
@@ -215,7 +215,7 @@ function onCardClick(card, event, navigate) {
 
 .home-tasks__icon {
   flex: none;
-  color: var(--accent);
+  color: var(--ink);
 }
 
 /* 4열인데 목록이 좁으면(960~1440px, 칸 폭 93~126px) 숫자가 아이콘과 겹치고 「체크리스트」가 끊긴다 (BUG-1223).

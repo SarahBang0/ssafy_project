@@ -174,7 +174,6 @@ function onSaved(payload) {
           data-testid="conditions-toggle"
           variant="line"
           small
-          :append-icon="open ? 'mdi-chevron-up' : 'mdi-chevron-down'"
           :aria-expanded="open ? 'true' : 'false'"
           :aria-controls="boxId"
           :aria-disabled="saving ? 'true' : undefined"
@@ -182,6 +181,12 @@ function onSaved(payload) {
           @click="toggle"
         >
           {{ empty ? '조건 정하기' : '조건 바꾸기' }}
+          <v-icon
+            :icon="open ? 'mdi-chevron-up' : 'mdi-chevron-down'"
+            size="20"
+            class="ml-1"
+            aria-hidden="true"
+          />
         </UiButton>
         <span v-else class="text-body-2 text-medium-emphasis">조건은 대표만 바꿀 수 있습니다</span>
       </div>
@@ -205,13 +210,15 @@ function onSaved(payload) {
       <div class="d-flex align-start justify-space-between ga-2">
         <p :id="titleId" class="text-subtitle-1 font-weight-bold mb-0">맞춤 조건 바꾸기</p>
         <v-btn
-          icon="mdi-close"
+          icon
           variant="text"
           size="small"
           aria-label="닫기"
           data-testid="conditions-close"
           @click="closeUnlessSaving"
-        />
+        >
+          <v-icon icon="mdi-close" size="20" aria-hidden="true" />
+        </v-btn>
       </div>
       <p class="text-caption text-medium-emphasis mb-4">
         저장하면 아래 목록이 바로 바뀝니다. 회사 조건은 대표만 바꿀 수 있습니다
@@ -264,6 +271,11 @@ function onSaved(payload) {
   border: 0;
   border-top: 1px solid var(--line);
   border-radius: 0;
+}
+/* FR-MATCH-01.27: 입찰 현황 펼친 판은 테두리 없이 --bg2 한 판 (안쪽 폼 카드도 투명, 모서리는 위 규칙 그대로) */
+.conditions-bar--boxed .conditions-bar__box {
+  border: 0;
+  background: var(--bg2);
 }
 /* 입찰 현황 카드: 흰 바탕 · 카드 그림자. 배치는 맞춤 공고 줄과 같다(960 이상 [제목][묶음 …][버튼] 한 줄, 미만은 [제목 … 버튼] + 아래 묶음) */
 .conditions-bar--boxed .conditions-bar__head {

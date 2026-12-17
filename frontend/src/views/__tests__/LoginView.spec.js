@@ -64,7 +64,8 @@ const submitButton = () => wrapper.find('button[type="submit"]')
 const alerts = () => wrapper.findAll('[role="alert"]')
 // 가입 링크 (08.7에서 비밀번호 찾기 링크가 앞에 더해져 첫 a가 아니다)
 // FR-USER-02.11 (디자인 시안 v2): 가입 링크 글자가 「회원가입」에서 「회사 등록하고 가입하기」로, 앞 문구가 「회사 대표이십니까?」로 바뀜. 이동 확인은 그대로다
-const signupLink = () => wrapper.findAll('a').find((a) => a.text() === '회사 등록하고 가입하기')
+// FR-USER-02.15 (#1586): 가입은 세 갈래라 다시 「아직 회원이 아니신가요?」 + 「회원가입」 링크 하나로 바뀜
+const signupLink = () => wrapper.findAll('a').find((a) => a.text() === '회원가입')
 
 async function fill(email, password) {
   await emailInput().setValue(email)
@@ -93,8 +94,18 @@ describe('LoginView 화면 (FR-USER-02.9)', () => {
     expect(passwordInput().attributes('placeholder')).toBe('비밀번호')
     expect(passwordInput().attributes('type')).toBe('password')
     expect(submitButton().text()).toBe('로그인')
-    expect(wrapper.text()).toContain('회사 대표이십니까?')
-    expect(signupLink().text()).toBe('회사 등록하고 가입하기')
+    expect(wrapper.text()).toContain('아직 회원이 아니신가요?')
+    expect(signupLink().text()).toBe('회원가입')
+  })
+
+  it('[1] (FR-USER-02.15) 가입 줄에는 「회원가입」 링크 하나뿐이고 대표 문구는 없다', async () => {
+    await mountAt()
+
+    const line = signupLink().element.closest('p')
+    expect(line.textContent.replace(/\s+/g, ' ').trim()).toBe('아직 회원이 아니신가요? 회원가입')
+    expect(line.querySelectorAll('a')).toHaveLength(1)
+    expect(wrapper.text()).not.toContain('회사 대표이십니까?')
+    expect(wrapper.text()).not.toContain('회사 등록하고 가입하기')
   })
 
   it('[1] 열자마자 오류·다시 로그인 안내는 보이지 않는다', async () => {

@@ -112,13 +112,15 @@ function pickStage(stage) {
           <template #activator="{ props: activator }">
             <v-btn
               v-bind="activator"
-              icon="mdi-dots-horizontal"
+              icon
               aria-label="카드 메뉴"
               variant="text"
               size="small"
               density="comfortable"
               class="plan-card__more"
-            />
+            >
+              <v-icon icon="mdi-dots-horizontal" size="20" aria-hidden="true" />
+            </v-btn>
           </template>
           <v-list density="compact">
             <v-list-item title="메모 · 체크리스트" @click="emit('open', card)" />

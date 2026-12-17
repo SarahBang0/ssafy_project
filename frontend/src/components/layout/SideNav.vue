@@ -1,7 +1,7 @@
 <script setup>
 import NavLink from '@/components/layout/NavLink.vue'
 
-// 왼쪽 메뉴(LNB, 폭 --lnb-width: 1440 이상 240 · 미만 200). 디자인 시안 v2 LNB 377:4136 (FR-MYPAGE-01.9, 처음 모양 FR-MYPAGE-01.7): 머리칸(--lnb-head 바탕 + --accent-deeper Bold, FR-BID-01.43 Z0-2), 항목 줄. 지금 항목 모양은 아래 FR-BID-01.40.
+// 왼쪽 메뉴(LNB, 폭 --lnb-width: 1440 이상 240 · 미만 200). 디자인 시안 v2 LNB 377:4136 (FR-MYPAGE-01.9, 처음 모양 FR-MYPAGE-01.7): 머리칸(--lnb-head 바탕 + --white Bold, FR-MYPAGE-01.25), 항목 줄. 지금 항목 모양은 아래 FR-BID-01.40.
 // 커뮤니티(D-86)와 공고 · 입찰 관리 · 우리 회사(SectionShell)가 같이 쓴다.
 // groups: [{ key, title, to, selected, items: [{ key, label, to, active }], disabled, badge }]
 // - selected: 지금 있는 항목. 하위 메뉴(items)가 없으면 aria-current="page", 있으면 그 아래 항목이 aria-current를 갖는다.
@@ -75,7 +75,7 @@ defineProps({
   padding: 1em 1.15em;
   font-size: var(--fs-lnb-head);
   font-weight: 700;
-  color: var(--accent-deeper);
+  color: var(--white);
   background: var(--lnb-head);
 }
 

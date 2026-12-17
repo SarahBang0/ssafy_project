@@ -109,7 +109,7 @@ function remove(name) {
             <v-icon
               v-if="itemProps.disabled"
               icon="mdi-check"
-              size="18"
+              size="20"
               class="ui-category-menu__check"
               aria-hidden="true"
             />

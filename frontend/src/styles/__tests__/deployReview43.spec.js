@@ -47,8 +47,8 @@ describe('배포 검수 3차 공통 (FR-BID-01.43)', () => {
     expect(header).toMatch(/\.app-header__signup:hover \{\s*background: var\(--accent-deeper\)/)
   })
 
-  it('2 LNB 머리칸: --lnb-head(#dce9eb) 바탕 + --accent-deeper Bold', () => {
-    expect(tokens).toMatch(/--lnb-head:\s*#dce9eb/)
+  it('2 LNB 머리칸: --lnb-head 바탕 + Bold (바탕 · 글자색은 FR-MYPAGE-01.25가 --accent-deep · --white로 바꿈)', () => {
+    expect(tokens).toMatch(/--lnb-head:\s*var\(--accent-deep\);/)
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [{ path: '/:p(.*)*', component: { render: () => null } }],
@@ -60,7 +60,7 @@ describe('배포 검수 3차 공통 (FR-BID-01.43)', () => {
     expect(wrapper.find('.side-nav__head').text()).toBe('커뮤니티')
     const source = read('src/components/layout/SideNav.vue')
     expect(source).toMatch(
-      /\.side-nav__head \{[^}]*font-weight: 700;[^}]*color: var\(--accent-deeper\);\s*background: var\(--lnb-head\)/,
+      /\.side-nav__head \{[^}]*font-weight: 700;[^}]*color: var\(--white\);\s*background: var\(--lnb-head\)/,
     )
   })
 

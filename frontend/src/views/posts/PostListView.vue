@@ -246,7 +246,7 @@ async function goPage(next) {
                   class="post-list-view__bid flex-0-0"
                   data-testid="post-bid-chip"
                 >
-                  <v-icon icon="mdi-link-variant" size="14" aria-hidden="true" />
+                  <v-icon icon="mdi-link-variant" size="16" aria-hidden="true" />
                   <span aria-hidden="true">공고</span>
                   <span class="d-sr-only">{{ bidChipOf(item).label }}</span>
                   <v-tooltip activator="parent" location="top" :text="bidChipOf(item).tooltip" />

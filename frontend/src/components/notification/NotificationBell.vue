@@ -71,7 +71,7 @@ async function readAll() {
           :content="store.unreadCount > 99 ? '99+' : store.unreadCount"
           color="error"
         >
-          <v-icon icon="mdi-bell" />
+          <v-icon icon="mdi-bell-outline" size="24" />
         </v-badge>
       </v-btn>
     </template>
