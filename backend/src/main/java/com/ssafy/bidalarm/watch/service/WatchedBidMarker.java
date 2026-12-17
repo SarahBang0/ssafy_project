@@ -113,15 +113,18 @@ public class WatchedBidMarker {
   }
 
   /**
-   * 상세: 비로그인이면 조회 없이 그대로, 아니면 그 회사의 찜을 한 번 조회해 watched·memo를 채운다. 공고번호는 서비스가 정리한 상세의 번호를 쓴다.
-   * FR-WATCH-01.4
+   * 상세: 비로그인이면 조회 없이 그대로, 아니면 그 회사의 찜을 한 번 조회해 watched·memo·watchId를 채운다. 공고번호는 서비스가 정리한 상세의 번호를
+   * 쓴다. FR-WATCH-01.4·01.9
    */
   public BidDetail mark(AuthMember member, BidDetail detail) {
     if (member == null) {
       return detail;
     }
     WatchMemo row = watchMapper.findMemoByCompanyAndBidNo(member.companyId(), detail.bidNoticeNo());
-    return detail.withWatch(row != null, row == null ? null : row.memo());
+    if (row == null) {
+      return detail.withWatch(false, null);
+    }
+    return detail.withWatch(true, row.memo()).withWatchId(row.id());
   }
 
   /** 조회할 필요가 없으면(비로그인·카드 0장) null. */

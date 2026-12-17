@@ -568,12 +568,12 @@ async function handleLogout() {
   border-radius: 0;
 }
 
-/* FR-BID-01.44 2~3: 고른 칸(마우스 · 열린 메뉴 · 키보드 초점)의 민트 바탕은 양쪽 끝이 투명해지는 가로 그라데이션(가운데 --teal-50),
-   그 칸의 첫 항목은 --accent-deep Bold */
+/* FR-BID-01.49 1: 고른 칸(마우스 · 열린 메뉴 · 키보드 초점)의 바탕은 열 너비 전체(좌우 여백 포함)를 --teal-50 한 색으로 채운다
+   (01.44 2의 양끝 투명 그라데이션을 바꿈). FR-BID-01.44 3: 그 칸의 첫 항목은 --accent-deep Bold */
 .app-header__panel-col--open,
 .app-header__panel-col:hover,
 .app-header__panel-col:focus-within {
-  background: linear-gradient(90deg, transparent 0%, var(--teal-50) 50%, transparent 100%);
+  background: var(--teal-50);
 }
 
 .app-header__panel-col--open .app-header__panel-link--first,

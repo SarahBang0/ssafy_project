@@ -83,6 +83,7 @@ class BidDetailControllerTest {
         false,
         null,
         null,
+        null,
         null);
   }
 
@@ -113,7 +114,7 @@ class BidDetailControllerTest {
   }
 
   @Test
-  void data의_키는_정확히_23개이고_null_값도_키가_남는다() throws Exception {
+  void data의_키는_정확히_24개이고_null_값도_키가_남는다() throws Exception {
     given(bidDetailService.getDetail(NO)).willReturn(널_상세());
 
     Map<String, Object> data = 응답_data();
@@ -141,6 +142,7 @@ class BidDetailControllerTest {
             "collectedAt",
             "watched",
             "memo",
+            "watchId",
             "preSpecNo",
             "preSpecLeadDays");
     assertThat(data.get("status")).isEqualTo("ACTIVE");

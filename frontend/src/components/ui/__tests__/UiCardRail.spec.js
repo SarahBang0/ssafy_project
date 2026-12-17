@@ -1,13 +1,20 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { cwd } from 'node:process'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 
 import UiCardRail from '@/components/ui/UiCardRail.vue'
+import railSource from '@/components/ui/UiCardRail.vue?raw'
 
 // FR-BID-01.20 A6 가로 카드 줄. jsdom에는 레이아웃이 없어 크기를 가짜로 끼운다:
 // 카드 300 + 간격 50 = 한 장 350, 한 번에 3장(보이는 폭 1000), 전체 6장 → 맨 끝은 3장 넘긴 1050.
 // 화면 좌표(FR-BID-01.29 마우스 자리)는 줄이 x 0~1000 · y 0~300, 카드 i가 x i×350 − scrollLeft부터 300 · y 0~200이다.
 const STEP = 350
 const AUTO_MS = 5000
+
+// tokens.css는 ?raw로 읽으면 빈 문자열이라(CSS 처리) 파일로 읽는다
+const tokensSource = readFileSync(resolve(cwd(), 'src/styles/tokens.css'), 'utf8')
 
 let wrapper
 
@@ -177,6 +184,48 @@ describe('UiCardRail (FR-BID-01.20 A6)', () => {
     expect(lefts(track)).toEqual([STEP * 2])
     await vi.advanceTimersByTimeAsync(1)
     expect(lefts(track)).toEqual([STEP * 2, STEP * 3])
+  })
+})
+
+// FR-BID-01.50: 진행 막대 이름(dotsLabel, 기본 「카드 위치」) · 끄는 동안 자동 넘김 멈춤(멈춤 버튼 상태는 그대로)
+describe('UiCardRail 진행 막대 (FR-BID-01.50)', () => {
+  it('막대 이름은 기본 「카드 위치」이고 dotsLabel로 바꾼다', async () => {
+    mountRail()
+    expect(wrapper.find('[role="slider"]').attributes('aria-label')).toBe('카드 위치')
+
+    await wrapper.setProps({ dotsLabel: '마감 임박 카드 위치' })
+    expect(wrapper.find('[role="slider"]').attributes('aria-label')).toBe('마감 임박 카드 위치')
+  })
+
+  it('막대를 끄는 동안은 자동으로 넘기지 않고, 놓으면 5초를 다시 센다', async () => {
+    vi.useFakeTimers()
+    const { track } = mountRail()
+    const dots = wrapper.findComponent({ name: 'UiRailDots' })
+
+    dots.vm.$emit('drag-start')
+    await vi.advanceTimersByTimeAsync(AUTO_MS * 3)
+    expect(track.scrollTo).not.toHaveBeenCalled()
+
+    dots.vm.$emit('drag-end')
+    await vi.advanceTimersByTimeAsync(AUTO_MS - 1)
+    expect(track.scrollTo).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(lefts(track)).toEqual([STEP])
+    expect(pauseButton().attributes('aria-label')).toBe('자동 넘김 멈춤')
+  })
+
+  it('이미 멈춤이었으면 끌고 놓아도 계속 멈춰 있다', async () => {
+    vi.useFakeTimers()
+    const { track } = mountRail()
+    await pauseButton().trigger('click')
+    const dots = wrapper.findComponent({ name: 'UiRailDots' })
+
+    dots.vm.$emit('drag-start')
+    dots.vm.$emit('drag-end')
+    await vi.advanceTimersByTimeAsync(AUTO_MS * 3)
+
+    expect(track.scrollTo).not.toHaveBeenCalled()
+    expect(pauseButton().attributes('aria-label')).toBe('자동 넘김 재생')
   })
 })
 
@@ -612,5 +661,42 @@ describe('UiCardRail 화살표 · 끌기 (FR-BID-01.33)', () => {
     const click = new MouseEvent('click', { bubbles: true, cancelable: true })
     card.dispatchEvent(click)
     expect(click.defaultPrevented).toBe(false)
+  })
+})
+
+// BUG-1605 (5차 검수 S4): 흰 카드 위에서도 시안 D-3 유리 원으로 보이게, 바탕에 민트 빛(--teal-50 계열)을 섞고 청록 그림자를 쓴다
+describe('UiCardRail 화살표 유리 원 (BUG-1605)', () => {
+  const rule = (selector) => {
+    const start = railSource.indexOf(`${selector} {`)
+    expect(start, `${selector} 규칙`).toBeGreaterThanOrEqual(0)
+    return railSource.slice(start, railSource.indexOf('}', start))
+  }
+  const declared = (block, name) => block.match(new RegExp(`${name}:\\s*([^;]+);`))?.[1] ?? ''
+
+  it('바탕은 흰 반투명만이 아니라 --teal-50을 섞은 유리이고 흰 1px 테두리 · 배경 흐림 12가 남는다', () => {
+    const arrow = rule('.ui-card-rail__arrow')
+    const glass = declared(arrow, '--rail-arrow-glass')
+    expect(glass).toContain('color-mix')
+    expect(glass).toContain('var(--teal-50)')
+    expect(declared(arrow, 'background')).toContain('var(--rail-arrow-glass)')
+    expect(declared(arrow, 'border')).toBe('1px solid var(--white)')
+    expect(declared(arrow, 'backdrop-filter')).toBe('blur(12px)')
+    expect(arrow).not.toContain('rgb(255 255 255 / 0.55)')
+  })
+
+  it('그림자는 둘레 청록 그림자 토큰(--shadow-glass)이고 마우스 올림은 더 밝은 민트 유리이다', () => {
+    expect(declared(rule('.ui-card-rail__arrow'), 'box-shadow')).toBe('var(--shadow-glass)')
+    expect(tokensSource).toMatch(/--shadow-glass:\s*[^;]*rgba\(14,\s*138,\s*156/)
+    const hover = rule('.ui-card-rail__arrow:hover')
+    expect(declared(hover, '--rail-arrow-glass')).toContain('var(--teal-50)')
+    expect(declared(hover, '--rail-arrow-glass')).toContain('var(--white)')
+  })
+
+  it('360의 보이는 원(::before 32)도 같은 유리 · 테두리 · 그림자를 쓴다', () => {
+    const before = rule('.ui-card-rail__arrow::before')
+    expect(declared(before, 'background')).toContain('var(--rail-arrow-glass)')
+    expect(declared(before, 'border')).toBe('1px solid var(--white)')
+    expect(declared(before, 'box-shadow')).toBe('var(--shadow-glass)')
+    expect(declared(before, 'inset')).toBe('6px')
   })
 })
