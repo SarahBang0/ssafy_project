@@ -107,3 +107,16 @@ describe('PreSpecRow (FR-MATCH-02.7 R1 · FR-MATCH-02.10)', () => {
     ])
   })
 })
+
+// 12/17 예진 결정 10: 화면 낭독기가 「배정예산」과 금액을 붙여 읽지 않게 두 글자 사이에 공백 하나를 둔다 (눈에 보이는 간격은 그대로)
+describe('PreSpecRow 배정예산 낭독 공백 (FR-MATCH-02.10)', () => {
+  it('줄의 글자는 「배정예산 6억 4,500만원」처럼 이름과 금액 사이가 공백 하나로 나뉜다', () => {
+    const w = mountRow({ preSpec: { ...PRE_SPEC, budgetAmount: 645000000 } })
+    expect(w.find('.pre-spec-row__price-line').element.textContent).toBe('배정예산 6억 4,500만원')
+  })
+
+  it('배정예산이 없으면 「금액 미공개」만 있고 앞뒤에 공백이 없다', () => {
+    const w = mountRow({ preSpec: { ...PRE_SPEC, budgetAmount: null } })
+    expect(w.find('.pre-spec-row__price-line').element.textContent).toBe('금액 미공개')
+  })
+})
