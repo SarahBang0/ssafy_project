@@ -138,6 +138,21 @@ describe('HomeScrollProgress (FR-BID-01.60)', () => {
     expect(window.scrollTo).toHaveBeenCalledWith({ top: 1999, behavior: 'smooth' })
   })
 
+  // S25(01.59) 구역 올라옴과 합친 크롬 실측: 아직 안 본 구역은 translateY(32px)로 내려가 있어, 그 위치로 계산하면 32px 지나친다
+  it('아직 올라오지 않아 아래로 내려가 있는 구역도 제자리 위 끝이 헤더 바로 밑에 오게 이동한다', async () => {
+    await setup(LABELS, 0)
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: false })),
+    )
+    sections[2].style.transform = 'matrix(1, 0, 0, 1, 0, 32)'
+    sections[2].getBoundingClientRect = () => ({ top: 2000 + HEADER - 1 + 32 })
+
+    await wrapper.findAll('.home-dots__btn')[2].trigger('click')
+
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 1999, behavior: 'smooth' })
+  })
+
   it('첫 화면 점은 맨 위로, 동작 줄이기면 바로 이동한다', async () => {
     await setup(LABELS, 3)
     vi.stubGlobal(
