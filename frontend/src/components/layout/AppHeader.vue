@@ -576,11 +576,12 @@ async function handleLogout() {
 .app-header__panel-col:hover,
 .app-header__panel-col:focus-within {
   background: radial-gradient(
-    ellipse 50% 100% at 50% 0%,
-    var(--teal-50) 0%,
-    var(--teal-50) 40%,
+    ellipse 60% 110% at 50% 0%,
+    var(--teal-100) 0%,
+    var(--teal-50) 50%,
     transparent 100%
   );
+  /* FR-BID-01.57: 01.55가 넓은 열 위에서 너무 연해, 가운데 위를 --teal-100으로 한 단계 진하게 · --teal-50을 거쳐 투명으로 (#1618 전처럼 눈에 보이게) */
 }
 
 .app-header__panel-col--open .app-header__panel-link--first,
