@@ -7,6 +7,7 @@ import HomeIntro from '@/components/home/HomeIntro.vue'
 import HomeMain from '@/components/home/HomeMain.vue'
 import HomeSections from '@/components/HomeSections.vue'
 import { useAuthStore } from '@/stores/auth'
+import { useHomeHeroSnap, useHomeReveal } from '@/composables/useHomeScroll'
 
 // FR-BID-01.11 홈: 로그인 회원은 첫 영역 대신 로그인 메인(FR-BID-01.12), 비로그인은 그대로. 두 구역은 둘 다 같다.
 // 들어올 때마다 getHome을 한 번 부른다 (캐시 없음).
@@ -50,6 +51,10 @@ watch(
   () => auth.isLoggedIn,
   () => load(),
 )
+
+// FR-BID-01.59 (D-112, D-111 보완): 첫 화면에서 조금 내리면 두 번째 구역 시작으로 한 번 걸리고, 아래 구역은 들어올 때 올라온다
+useHomeHeroSnap()
+useHomeReveal()
 </script>
 
 <template>
@@ -72,6 +77,29 @@ watch(
     flex-direction: column;
     justify-content: center;
     min-height: calc(100svh - var(--header-h));
+  }
+}
+
+/* FR-BID-01.59: 첫 화면 아래 구역은 화면에 들어올 때 아래에서 32px 올라오며 나타난다 (useHomeReveal이 클래스를 붙인다).
+   동작 줄이기면 useHomeReveal이 붙이지 않고, 붙어 있어도 여기서 바로 보이게 한다 */
+.home-reveal {
+  opacity: 0;
+  transform: translateY(32px);
+  transition:
+    opacity 0.6s ease,
+    transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.home-reveal.home-reveal--in {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
   }
 }
 </style>
