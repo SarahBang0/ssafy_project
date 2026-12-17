@@ -146,7 +146,7 @@ const pressMemo = async (id) => {
   await menuButtonOf(id).trigger('click')
   const item = await vi.waitFor(() => {
     const found = [...document.body.querySelectorAll('.v-overlay--active .v-list-item')].find(
-      (el) => el.textContent.trim() === '메모',
+      (el) => el.textContent.trim() === '메모 · 체크리스트',
     )
     expect(found).toBeTruthy()
     return found

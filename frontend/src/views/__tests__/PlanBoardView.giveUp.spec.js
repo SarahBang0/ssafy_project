@@ -167,7 +167,7 @@ const openCardDialog = async (title) => {
   await planCardOf(title).find('button[aria-label="카드 메뉴"]').trigger('click')
   const item = await waitForElement(() =>
     [...document.body.querySelectorAll('.v-overlay--active .v-list-item')].find(
-      (el) => el.textContent.trim() === '메모',
+      (el) => el.textContent.trim() === '메모 · 체크리스트',
     ),
   )
   await click(item)

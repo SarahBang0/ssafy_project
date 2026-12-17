@@ -86,14 +86,17 @@ describe('PlanCard 줄 누르기 · 드롭다운 · 「⋯」 (FR-PLAN-01.13 3)'
     expect(router.currentRoute.value.path).toBe('/')
   })
 
-  it('[3] 「⋯」 메뉴는 「메모」와 「포기」 둘이고, 「메모」는 open(card), 「포기」(text-error)는 give-up(card)를 올린다', async () => {
+  it('[3] 「⋯」 메뉴는 「메모 · 체크리스트」와 「포기」 둘이고(지은 리뷰 #1577 참고), 「메모 · 체크리스트」는 open(card), 「포기」(text-error)는 give-up(card)를 올린다', async () => {
     const { wrapper } = mountCard()
     await openMenu(wrapper)
 
-    expect(activeItems().map((el) => el.textContent.trim())).toStrictEqual(['메모', '포기'])
+    expect(activeItems().map((el) => el.textContent.trim())).toStrictEqual([
+      '메모 · 체크리스트',
+      '포기',
+    ])
     expect(itemByText('포기').classList.contains('text-error')).toBe(true)
 
-    itemByText('메모').click()
+    itemByText('메모 · 체크리스트').click()
     await wrapper.vm.$nextTick()
     expect(wrapper.emitted('open')[0]).toStrictEqual([bidCard])
     expect(wrapper.emitted('give-up')).toBeUndefined()
