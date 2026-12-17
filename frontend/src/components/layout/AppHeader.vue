@@ -568,12 +568,18 @@ async function handleLogout() {
   border-radius: 0;
 }
 
-/* FR-BID-01.49 1: 고른 칸(마우스 · 열린 메뉴 · 키보드 초점)의 바탕은 열 너비 전체(좌우 여백 포함)를 --teal-50 한 색으로 채운다
-   (01.44 2의 양끝 투명 그라데이션을 바꿈). FR-BID-01.44 3: 그 칸의 첫 항목은 --accent-deep Bold */
+/* FR-BID-01.49 1: 고른 칸(마우스 · 열린 메뉴 · 키보드 초점)의 띠는 열 너비 전체(좌우 여백 포함) · 판 위 끝~아래 끝.
+   FR-BID-01.55: 그 바탕은 가운데 위가 가장 진하고(--teal-50) 좌우 · 아래로 갈수록 투명해지는 은은한 그라데이션(01.49의 한 색 상자를 바꿈).
+   FR-BID-01.44 3: 그 칸의 첫 항목은 --accent-deep Bold */
 .app-header__panel-col--open,
 .app-header__panel-col:hover,
 .app-header__panel-col:focus-within {
-  background: var(--teal-50);
+  background: radial-gradient(
+    ellipse 50% 100% at 50% 0%,
+    var(--teal-50) 0%,
+    var(--teal-50) 40%,
+    transparent 100%
+  );
 }
 
 .app-header__panel-col--open .app-header__panel-link--first,
