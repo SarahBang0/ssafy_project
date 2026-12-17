@@ -57,6 +57,21 @@ async function fail(index, error) {
 }
 
 describe('usePlanBoard.move (FR-PLAN-01.10)', () => {
+  // FR-PLAN-01.13: 화면이 「되돌리기」 안내를 띄우려고 move가 끝난 뒤 { ok, from }을 돌려준다 (무시한 요청은 null)
+  it('[1] 성공하면 { ok: true, from: 옮기기 전 단계 }, 실패하면 { ok: false, from }, 무시한 요청은 null을 돌려준다', async () => {
+    const state = await loaded()
+
+    const done = state.move(byId(state, 2), 'BID')
+    expect(state.move(byId(state, 2), 'NOTICE')).toBeNull()
+    expect(state.move(byId(state, 1), 'PREP')).toBeNull()
+    await succeed(0)
+    await expect(done).resolves.toEqual({ ok: true, from: 'PREP' })
+
+    const failed = state.move(byId(state, 3), 'RESULT')
+    await fail(1, apiError(500, 'INTERNAL_ERROR'))
+    await expect(failed).resolves.toEqual({ ok: false, from: 'PREP' })
+  })
+
   it('[1] 다른 칸으로 옮기면 도착 칸 맨 위로 바로 가고 moveStage(watchId, stage)를 부른다', async () => {
     const state = await loaded()
 

@@ -12,6 +12,7 @@ import {
 } from '@/api/plans'
 import PlanBoardView from '@/views/PlanBoardView.vue'
 
+// FR-PLAN-01.13(3차 시안 C-1): 대화상자는 줄 본체 누르기가 아니라 「⋯ → 메모」로 연다 (열기 helper만 고쳤고 기대값은 그대로다).
 // FR-PLAN-02.9 보드에서 항목 추가·삭제가 카드 n/m과 대화상자 진행률에 바로 반영된다 (체크리스트 9번).
 // getBoard·getChecklist·add·delete는 목, 카드는 실제 PlanCard다. 대화상자는 body 쪽 오버레이라 wrapper를 문서에 붙인다.
 vi.mock('@/api/plans', () => ({
@@ -130,18 +131,30 @@ afterEach(() => {
 const apiError = (status = 500) => new ApiError({ code: 'X', message: '오류', status })
 const dialog = () => document.body.querySelector('[role="dialog"]')
 const isOpen = () => Boolean(dialog()?.classList.contains('v-overlay--active'))
+// FR-PLAN-01.13: 줄 본체를 눌러 여는 길이 없어지고 「⋯ → 메모」로 연다. cardBody는 그 카드의 줄(.plan-card)이다.
 const cardBody = (id) =>
-  wrapper
-    .findAll('[data-testid="plan-card-body"]')
-    .find((body) => body.text().includes(`카드 ${id}`))
+  wrapper.findAll('.plan-card').find((row) => row.text().includes(`카드 ${id}`))
+const menuButtonOf = (id) => cardBody(id).find('button[aria-label="카드 메뉴"]')
 const cardProgress = (id) => cardBody(id).find('[data-testid="plan-checklist"]').text()
 const dialogMeta = () => dialog().querySelector('[data-testid="dialog-meta"]').textContent.trim()
 const click = async (element) => {
   element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
   await flushPromises()
 }
+// 「⋯ → 메모」: 실제 메뉴를 열어 「메모」 항목을 누른다
+const pressMemo = async (id) => {
+  await menuButtonOf(id).trigger('click')
+  const item = await vi.waitFor(() => {
+    const found = [...document.body.querySelectorAll('.v-overlay--active .v-list-item')].find(
+      (el) => el.textContent.trim() === '메모 · 체크리스트',
+    )
+    expect(found).toBeTruthy()
+    return found
+  })
+  await click(item)
+}
 const openAndLoad = async (id = 1) => {
-  await cardBody(id).trigger('click')
+  await pressMemo(id)
   await flushPromises()
   loads.at(-1).resolve({ items: CHECKLIST })
   await flushPromises()

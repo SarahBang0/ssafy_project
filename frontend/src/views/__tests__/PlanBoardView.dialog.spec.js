@@ -1,3 +1,4 @@
+// FR-PLAN-01.13(3차 시안 C-1): 대화상자는 줄 본체 누르기(·Enter·Space)가 아니라 「⋯ → 메모」로 연다. 열기 helper · 초점 돌아오는 곳(「⋯」 버튼) 기대값만 고쳤고 대화상자 안 동작 기대값은 그대로다.
 // FR-MYPAGE-01.10 (디자인 시안 v2): 입찰 관리(찜 · 보드 · 요약) 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
@@ -130,10 +131,10 @@ afterEach(async () => {
 const apiError = (status = 500) => new ApiError({ code: 'X', message: '오류', status })
 const dialog = () => document.body.querySelector('[role="dialog"]')
 const isOpen = () => Boolean(dialog()?.classList.contains('v-overlay--active'))
+// FR-PLAN-01.13: 줄 본체를 눌러 여는 길이 없어지고 「⋯ → 메모」로 연다. cardBody는 그 카드의 줄(.plan-card)이다.
 const cardBody = (id) =>
-  wrapper
-    .findAll('[data-testid="plan-card-body"]')
-    .find((body) => body.text().includes(`카드 ${id}`))
+  wrapper.findAll('.plan-card').find((row) => row.text().includes(`카드 ${id}`))
+const menuButtonOf = (id) => cardBody(id).find('button[aria-label="카드 메뉴"]')
 const cardProgress = (id) => cardBody(id).find('[data-testid="plan-checklist"]').text()
 const dialogMeta = () => dialog().querySelector('[data-testid="dialog-meta"]').textContent.trim()
 const checkbox = (title) =>
@@ -144,8 +145,20 @@ const click = async (element) => {
   element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
   await flushPromises()
 }
+// 「⋯ → 메모」: 실제 메뉴를 열어 「메모」 항목을 누른다
+const pressMemo = async (id) => {
+  await menuButtonOf(id).trigger('click')
+  const item = await vi.waitFor(() => {
+    const found = [...document.body.querySelectorAll('.v-overlay--active .v-list-item')].find(
+      (el) => el.textContent.trim() === '메모 · 체크리스트',
+    )
+    expect(found).toBeTruthy()
+    return found
+  })
+  await click(item)
+}
 const openCard = async (id) => {
-  await cardBody(id).trigger('click')
+  await pressMemo(id)
   await flushPromises()
 }
 const answerLoad = async (index = 0, items = CHECKLIST) => {
@@ -154,7 +167,7 @@ const answerLoad = async (index = 0, items = CHECKLIST) => {
 }
 
 describe('PlanBoardView 카드 대화상자 PC (FR-PLAN-02.8)', () => {
-  it('[1] 카드 본체를 누르면 대화상자가 열리고 그 카드의 getChecklist를 부른다', async () => {
+  it('[1] 「⋯ → 메모」를 누르면 대화상자가 열리고 그 카드의 getChecklist를 부른다', async () => {
     await mountBoard()
     expect(dialog()).toBeNull()
 
@@ -166,18 +179,15 @@ describe('PlanBoardView 카드 대화상자 PC (FR-PLAN-02.8)', () => {
     expect(getChecklist).toHaveBeenCalledWith(1)
   })
 
-  it('[1] Enter·Space로도 열린다', async () => {
+  it('[1] 줄 본체를 눌러서는 열리지 않는다 (제목 링크는 상세로 가는 길이다)', async () => {
     await mountBoard()
 
+    await cardBody(1).trigger('click')
     await cardBody(1).trigger('keydown', { key: 'Enter' })
     await flushPromises()
-    expect(isOpen()).toBe(true)
-    await click(dialog().querySelector('button[aria-label="닫기"]'))
-    await vi.waitFor(() => expect(isOpen()).toBe(false))
 
-    await cardBody(1).trigger('keydown', { key: ' ' })
-    await flushPromises()
-    expect(isOpen()).toBe(true)
+    expect(isOpen()).toBe(false)
+    expect(getChecklist).not.toHaveBeenCalled()
   })
 
   it('[1] 취소된 카드·마감 지난 카드도 열린다', async () => {
@@ -265,15 +275,15 @@ describe('PlanBoardView 카드 대화상자 PC (FR-PLAN-02.8)', () => {
     expect(cardProgress(1)).toBe('체크리스트 2/3')
   })
 
-  it('[9] 닫으면 연 카드 본체로 포커스가 돌아온다', async () => {
+  it('[9] 닫으면 연 줄의 「⋯」 버튼으로 포커스가 돌아온다', async () => {
     await mountBoard()
-    cardBody(1).element.focus()
+    menuButtonOf(1).element.focus()
     await openCard(1)
     await vi.waitFor(() => expect(dialog().contains(document.activeElement)).toBe(true))
 
     await click(dialog().querySelector('button[aria-label="닫기"]'))
 
-    await vi.waitFor(() => expect(document.activeElement).toBe(cardBody(1).element))
+    await vi.waitFor(() => expect(document.activeElement).toBe(menuButtonOf(1).element))
   })
 
   it('[8] 대화상자의 「공고 상세 보기 →」는 /bids/{bidNoticeNo}로 간다', async () => {
@@ -290,7 +300,7 @@ describe('PlanBoardView 카드 대화상자 PC (FR-PLAN-02.8)', () => {
 })
 
 describe('PlanBoardView 카드 대화상자 360 (FR-PLAN-02.8)', () => {
-  it('[1] 360에서도 카드 본체를 누르면 대화상자가 열리고 체크하면 카드 n/m이 같이 바뀐다', async () => {
+  it('[1] 360에서도 「⋯ → 메모」를 누르면 대화상자가 열리고 체크하면 카드 n/m이 같이 바뀐다', async () => {
     await mountBoard({ width: MOBILE_WIDTH })
 
     await openCard(1)
