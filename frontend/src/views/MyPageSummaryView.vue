@@ -72,7 +72,8 @@ function onSaved(payload) {
       <h1 class="summary__title">입찰 현황</h1>
     </div>
     <p v-if="companyName" class="summary__desc mt-1">
-      {{ companyName }}에서 찜한 공고의 진행 상황입니다
+      <span class="summary__company">{{ companyName }}</span
+      >에서 찜한 공고의 진행 상황입니다
     </p>
 
     <ConditionsBar
@@ -133,8 +134,14 @@ function onSaved(payload) {
   color: var(--ink);
 }
 
+/* FR-MYPAGE-01.21 Z4-2: 문장 전체 2px 크게(13 → 15px) · Bold, 이름만 청록 */
 .summary__desc {
-  font-size: 0.8125rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
   color: var(--sub);
+}
+
+.summary__company {
+  color: var(--accent-deep);
 }
 </style>
