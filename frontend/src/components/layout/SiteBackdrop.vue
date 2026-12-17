@@ -4,7 +4,7 @@
 // - three · 새 라이브러리 없이 CSS · SVG만. 빛 덩어리 셋만 아주 천천히(64 · 82 · 100초에 한 바퀴) 흐르고, 궤도 선 · 빛 점은 고정.
 //   움직임은 transform만 써서(합성만, 다시 그리기 없음) 가볍다.
 // - 페이지 전체 높이(아래 01.32)이고 맨 뒤(z-index −1, .v-application이 쌓임 기준)라 누를 수 없고 읽기 프로그램에서 감춘다.
-// - 본문 폭(카드 · 목록 · 글자) 안쪽과 양옆 화면 폭 9.9%까지는 마스크로 아주 옅게(4%), 그 바깥 8vw 띠에서 원래 진하기로 (FR-MYPAGE-01.24).
+// - 본문 폭(카드 · 목록 · 글자) 안쪽은 마스크로 아주 옅게(4%), 본문 끝에서 바깥으로 max(240px, 16vw) 동안 부드럽게 원래 진하기로 (FR-MYPAGE-01.27, 01.24를 바꿈).
 // - 「동작 줄이기」면 멈춘 한 장면.
 // FR-BID-01.32 4(배포 검수 26 · 34 · 56): 화면에 고정하지 않고 페이지 전체 높이에 한 장으로 깐다.
 //   한 화면 높이마다 빛 덩어리 · 궤도 선 · 빛 점 한 벌(칸)을 이어 붙이고, 짝수 번째 칸은 좌우를 뒤집어 같은 무늬가 되풀이되어 보이지 않게 한다.
@@ -120,29 +120,35 @@ const DOTS = [
 
 <style scoped>
 .site-backdrop {
-  /* FR-MYPAGE-01.24: 본문 양끝에서 바깥으로 화면 폭 9.9%까지 4%(--backdrop-inner)로 덮고, 그 바깥 8vw 띠에서 원래 진하기로 돌아온다.
-     계산 위치가 0보다 작은 좁은 화면(1280 · 360)은 그냥 덮인 채라 배경이 거의 안 보인다. 줄 목록은 흰 바탕이 없어 30%면 회색 작은 글자 대비가 5.5 → 4.4로 떨어졌다 */
+  /* FR-MYPAGE-01.27 (01.24를 바꿈): 본문 안쪽은 4%(--backdrop-inner), 본문 양끝에서 바깥으로 max(240px, 16vw) 동안 원래 진하기까지 올라간다.
+     01.24의 「9.9vw 평평한 4% 구간 + 8vw 직선 페이드」는 기울기가 꺾이는 두 곳이 세로 선으로 보여, 평평한 구간 없이 한 구간 ·
+     smoothstep(3u² − 2u³) 곡선의 정지점 9개로 그린다(꺾이는 곳 없음). 본문 옆 여백이 좁은 1280은 화면 끝에서 조금 보이고 360은 거의 안 보인다.
+     줄 목록은 흰 바탕이 없어 30%면 회색 작은 글자 대비가 5.5 → 4.4로 떨어졌다(그래서 본문 안쪽은 4%) */
   --backdrop-inner: rgb(0 0 0 / 0.04);
   --backdrop-half: calc(var(--content-max) / 2);
-  --backdrop-cover: 9.9vw;
-  --backdrop-fade: 8vw;
+  --backdrop-fade: max(240px, 16vw);
   --tile-h: 100vh;
 
-  /* 페이드는 ease 느낌: 띠의 35% · 65% 지점에 중간 정지점 */
   --backdrop-mask: linear-gradient(
     to right,
-    #000 calc(50% - var(--backdrop-half) - var(--backdrop-cover) - var(--backdrop-fade)),
-    rgb(0 0 0 / 0.31)
-      calc(50% - var(--backdrop-half) - var(--backdrop-cover) - var(--backdrop-fade) * 0.65),
-    rgb(0 0 0 / 0.73)
-      calc(50% - var(--backdrop-half) - var(--backdrop-cover) - var(--backdrop-fade) * 0.35),
-    var(--backdrop-inner) calc(50% - var(--backdrop-half) - var(--backdrop-cover)),
-    var(--backdrop-inner) calc(50% + var(--backdrop-half) + var(--backdrop-cover)),
-    rgb(0 0 0 / 0.73)
-      calc(50% + var(--backdrop-half) + var(--backdrop-cover) + var(--backdrop-fade) * 0.35),
-    rgb(0 0 0 / 0.31)
-      calc(50% + var(--backdrop-half) + var(--backdrop-cover) + var(--backdrop-fade) * 0.65),
-    #000 calc(50% + var(--backdrop-half) + var(--backdrop-cover) + var(--backdrop-fade))
+    #000 calc(50% - var(--backdrop-half) - var(--backdrop-fade)),
+    rgb(0 0 0 / 0.959) calc(50% - var(--backdrop-half) - var(--backdrop-fade) * 0.875),
+    rgb(0 0 0 / 0.85) calc(50% - var(--backdrop-half) - var(--backdrop-fade) * 0.75),
+    rgb(0 0 0 / 0.696) calc(50% - var(--backdrop-half) - var(--backdrop-fade) * 0.625),
+    rgb(0 0 0 / 0.52) calc(50% - var(--backdrop-half) - var(--backdrop-fade) * 0.5),
+    rgb(0 0 0 / 0.344) calc(50% - var(--backdrop-half) - var(--backdrop-fade) * 0.375),
+    rgb(0 0 0 / 0.19) calc(50% - var(--backdrop-half) - var(--backdrop-fade) * 0.25),
+    rgb(0 0 0 / 0.081) calc(50% - var(--backdrop-half) - var(--backdrop-fade) * 0.125),
+    var(--backdrop-inner) calc(50% - var(--backdrop-half)),
+    var(--backdrop-inner) calc(50% + var(--backdrop-half)),
+    rgb(0 0 0 / 0.081) calc(50% + var(--backdrop-half) + var(--backdrop-fade) * 0.125),
+    rgb(0 0 0 / 0.19) calc(50% + var(--backdrop-half) + var(--backdrop-fade) * 0.25),
+    rgb(0 0 0 / 0.344) calc(50% + var(--backdrop-half) + var(--backdrop-fade) * 0.375),
+    rgb(0 0 0 / 0.52) calc(50% + var(--backdrop-half) + var(--backdrop-fade) * 0.5),
+    rgb(0 0 0 / 0.696) calc(50% + var(--backdrop-half) + var(--backdrop-fade) * 0.625),
+    rgb(0 0 0 / 0.85) calc(50% + var(--backdrop-half) + var(--backdrop-fade) * 0.75),
+    rgb(0 0 0 / 0.959) calc(50% + var(--backdrop-half) + var(--backdrop-fade) * 0.875),
+    #000 calc(50% + var(--backdrop-half) + var(--backdrop-fade))
   );
 
   /* FR-BID-01.32 4: 화면 고정(fixed) 대신 앱 틀(.v-application__wrap, position relative) 전체 높이 */
