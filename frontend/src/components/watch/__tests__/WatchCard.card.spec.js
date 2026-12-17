@@ -167,8 +167,8 @@ describe('FR-MYPAGE-01.22 WatchCard 카드 모양', () => {
       '.watch-card__heart.ui-heart.v-btn',
       '.watch-card__actions',
     ]) {
-      expect(rule(selector), selector).toMatch(/position:\s*relative/)
-      expect(rule(selector), selector).toMatch(/z-index:\s*1/)
+      expect(rule(selector)).toMatch(/position:\s*relative/)
+      expect(rule(selector)).toMatch(/z-index:\s*1/)
     }
   })
 
@@ -180,4 +180,3 @@ describe('FR-MYPAGE-01.22 WatchCard 카드 모양', () => {
     for (const r of afterRules) expect(r.trim()).toMatch(/^\.watch-card \.watch-card__link/)
   })
 })
-
