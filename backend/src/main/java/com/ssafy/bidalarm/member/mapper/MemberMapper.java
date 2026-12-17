@@ -58,7 +58,8 @@ public interface MemberMapper {
   void insertRefreshToken(
       @Param("memberId") long memberId,
       @Param("tokenHash") String tokenHash,
-      @Param("expiresAt") LocalDateTime expiresAt);
+      @Param("expiresAt") LocalDateTime expiresAt,
+      @Param("createdAt") LocalDateTime createdAt);
 
   /** 회원의 Refresh 행 전체 삭제. FR-USER-05.4 */
   void deleteRefreshTokensByMember(@Param("memberId") long memberId);
@@ -66,6 +67,16 @@ public interface MemberMapper {
   /** 만료 전(expires_at이 now보다 뒤)인 Refresh 해시의 회원과 회사명. 없으면 null. FR-USER-02.4 */
   MemberRow findByValidRefreshHash(
       @Param("tokenHash") String tokenHash, @Param("now") LocalDateTime now);
+
+  /** 만료 전인 Refresh 행의 created_at. 없으면 null. FR-USER-02.14 (껍데기: XML 미구현) */
+  LocalDateTime findValidRefreshCreatedAt(
+      @Param("tokenHash") String tokenHash, @Param("now") LocalDateTime now);
+
+  /** 만료 전인 Refresh 행의 expires_at만 바꾼다. 바뀐 행 수. FR-USER-02.14 (껍데기: XML 미구현) */
+  int extendRefreshToken(
+      @Param("tokenHash") String tokenHash,
+      @Param("newExpiresAt") LocalDateTime newExpiresAt,
+      @Param("now") LocalDateTime now);
 
   /** 해당 해시의 Refresh 행 삭제(만료 무관, 없으면 무시). FR-USER-02.5 */
   void deleteRefreshToken(@Param("tokenHash") String tokenHash);

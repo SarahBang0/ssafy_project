@@ -1,5 +1,7 @@
 // FR-MYPAGE-01.10 (디자인 시안 v2): 입찰 관리(찜 · 보드 · 요약) 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 // FR-MYPAGE-01.8(12/08): 확정 시안 C2 · C3에 맞춰 문구만 고쳤다 (「입찰 과정 보드」→「입찰 진행 보드」, 「마감 가까운 순 · N건」→「찜한 공고 N건」, 「~어요」→하십시오체). 동작 기대값은 그대로.
+// FR-PLAN-01.13(3차 시안 C-1): 5칸 칸반 · 끌어 옮기기 · 360 v-tabs · PC 단계 탭(옆으로 넘기기)이 없어지고 폴더 인덱스 탭(전체 · 5단계) + 목록 판이 되었다.
+//   그 기대값(칸 · 칸 제목 · 부제 · 힌트 · 결과 칸 안내 · 360 v-tabs · jump 탭)은 탭 · 줄 기대값으로 고쳤다. 로딩 · 오류 · 빈 보드 · 기준 시각 · 겹친 요청 기대값은 그대로다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -51,7 +53,7 @@ function planCard(id, stage, overrides = {}) {
   }
 }
 
-// 서버가 준 순서: 칸을 가로질러 섞여 있고, 같은 칸 안에서는 이 순서가 칸 안 순서다.
+// 서버가 준 순서: 단계가 섞여 있고, 목록은 이 순서 그대로다.
 const SERVER_ITEMS = [
   planCard(5, 'PREP'),
   planCard(1, 'NOTICE'),
@@ -78,13 +80,15 @@ async function setWidth(width) {
   await new Promise((resolve) => setTimeout(resolve, 150))
 }
 
-async function mountBoard({ width = PC_WIDTH, path = '/plans' } = {}) {
+async function mountBoard({ width = PC_WIDTH, path = '/plans', attach = false } = {}) {
   await setWidth(width)
   const blank = { render: () => null }
   router = createRouter({
     history: createMemoryHistory(),
     routes: [
       { path: '/bids', name: 'bids', component: blank },
+      { path: '/bids/:bidNo', component: blank },
+      { path: '/pre-specs/:no', component: blank },
       { path: '/plans', name: 'plans', component: PlanBoardView },
     ],
   })
@@ -92,6 +96,7 @@ async function mountBoard({ width = PC_WIDTH, path = '/plans' } = {}) {
   await router.isReady()
   reportedCollectedAt = []
   wrapper = mount(PlanBoardView, {
+    attachTo: attach ? document.body : undefined,
     global: {
       plugins: [router],
       provide: { [SECTION_COLLECTED_KEY]: (value) => reportedCollectedAt.push(value) },
@@ -129,81 +134,111 @@ async function fail(index, error) {
 
 const apiError = () => new ApiError({ code: 'INTERNAL_ERROR', message: '서버 오류', status: 500 })
 const norm = (text) => text.replace(/\s+/g, ' ').trim()
-const cardTitles = (root = wrapper) =>
-  root.findAllComponents(PlanCard).map((c) => c.find('[data-testid="plan-title"]').text())
-const column = (stage) => wrapper.find(`[data-testid="board-column-${stage}"]`)
+const cardTitles = () =>
+  wrapper.findAllComponents(PlanCard).map((c) => c.find('[data-testid="plan-title"]').text())
 const tabs = () => wrapper.findAll('[role="tab"]')
-const tabByTitle = (title) => tabs().find((t) => norm(t.text()).startsWith(title))
+const tabByKey = (key) => wrapper.find(`[data-testid="plan-tab-${key}"]`)
+// 탭을 누르면 router.replace가 끝난 뒤(주소가 바뀐 뒤)에야 목록이 바뀐다
+async function pickTab(key) {
+  await tabByKey(key).trigger('click')
+  await vi.waitFor(() => expect(tabByKey(key).attributes('aria-selected')).toBe('true'))
+}
 
-describe('PlanBoardView (FR-PLAN-01.9) PC', () => {
+describe.each([
+  ['PC', PC_WIDTH],
+  ['360', MOBILE_WIDTH],
+])('PlanBoardView 폴더 탭 + 목록 (FR-PLAN-01.13) %s', (_name, width) => {
   it('[1] 화면에 들어오면 getBoard를 한 번 부른다', async () => {
-    await mountBoard()
+    await mountBoard({ width })
 
     expect(getBoard).toHaveBeenCalledTimes(1)
   })
 
-  it('[2][3] 5칸이 사전규격·공고·준비·투찰·결과 순서로 나란히 있다', async () => {
-    await mountBoard()
+  it('[1] 탭 6개(전체 · 사전규격 · 공고 · 준비 · 투찰 · 결과)가 건수와 함께 있고 처음은 「전체」이며 줄이 서버 순서 그대로 다 보인다', async () => {
+    await mountBoard({ width })
     await answer(0)
 
-    const headings = wrapper.findAll('h2').map((h) => norm(h.text()))
-    expect(headings).toEqual(['사전규격 1', '공고 1', '준비 3', '투찰 1', '결과 0'])
-    expect(tabs()).toHaveLength(0)
-  })
-
-  it('[2] 응답 items를 stage로 나누고 칸 안은 서버 순서 그대로다', async () => {
-    await mountBoard()
-    await answer(0)
-
-    expect(cardTitles(column('PREP'))).toEqual(['카드 5', '카드 4', '카드 3'])
-    expect(cardTitles(column('PRE_SPEC'))).toEqual(['카드 2'])
-    expect(cardTitles(column('NOTICE'))).toEqual(['카드 1'])
-    expect(cardTitles(column('BID'))).toEqual(['카드 6'])
-    expect(cardTitles(column('RESULT'))).toEqual([])
-  })
-
-  it('[3] 부제와 머리 오른쪽 힌트가 PC 문구다', async () => {
-    await mountBoard()
-    await answer(0)
-
+    expect(wrapper.find('[role="tablist"]').exists()).toBe(true)
+    expect(tabs().map((t) => norm(t.text()))).toEqual([
+      '전체 6',
+      '사전규격 1',
+      '공고 1',
+      '준비 3',
+      '투찰 1',
+      '결과 0',
+    ])
+    expect(tabs().filter((t) => t.attributes('aria-selected') === 'true')).toHaveLength(1)
+    expect(tabByKey('ALL').attributes('aria-selected')).toBe('true')
+    expect(cardTitles()).toEqual(['카드 5', '카드 1', '카드 4', '카드 2', '카드 3', '카드 6'])
     expect(wrapper.find('[data-testid="board-subtitle"]').text()).toBe(
-      '찜한 공고를 단계별로 옮기며 준비합니다',
+      '찜한 공고를 단계별로 나눠 준비합니다',
     )
-    expect(wrapper.find('[data-testid="board-hint"]').text()).toBe(
-      '카드를 끌어 다른 칸으로 옮깁니다',
-    )
+    expect(wrapper.find('[draggable="true"]').exists()).toBe(false)
   })
 
-  it('[5] 결과 칸이 비면 테두리 상자 안내, 다른 빈 칸은 「카드가 없습니다」다', async () => {
-    await mountBoard()
+  it('[1] 탭을 고르면 그 단계의 줄만 서버 순서로 보이고 주소(?stage=)에 남으며, 「전체」를 고르면 주소에서 빠진다 (다른 쿼리는 그대로)', async () => {
+    await mountBoard({ width, path: '/plans?x=1' })
+    await answer(0)
+
+    await pickTab('PREP')
+    expect(cardTitles()).toEqual(['카드 5', '카드 4', '카드 3'])
+    expect(tabByKey('PREP').attributes('aria-selected')).toBe('true')
+    expect(router.currentRoute.value.query).toEqual({ x: '1', stage: 'PREP' })
+
+    await pickTab('PRE_SPEC')
+    expect(cardTitles()).toEqual(['카드 2'])
+
+    await pickTab('ALL')
+    expect(cardTitles()).toHaveLength(6)
+    expect(router.currentRoute.value.query).toEqual({ x: '1' })
+  })
+
+  it('[1] 주소에 ?stage=가 있으면 그 탭으로 시작하고, 알 수 없는 값이면 「전체」다', async () => {
+    await mountBoard({ width, path: '/plans?stage=BID' })
+    await answer(0)
+    expect(cardTitles()).toEqual(['카드 6'])
+    expect(tabByKey('BID').attributes('aria-selected')).toBe('true')
+    wrapper.unmount()
+
+    await mountBoard({ width, path: '/plans?stage=NOPE' })
+    await answer(1)
+    expect(tabByKey('ALL').attributes('aria-selected')).toBe('true')
+    expect(cardTitles()).toHaveLength(6)
+  })
+
+  it('[1] 탭은 ←→로 초점이 옮겨 가고(끝에서 돈다), 고른 탭만 Tab으로 들어간다', async () => {
+    await mountBoard({ width, attach: true })
+    await answer(0)
+    const list = wrapper.findAll('[role="tab"]')
+    expect(list.map((t) => t.attributes('tabindex'))).toEqual(['0', '-1', '-1', '-1', '-1', '-1'])
+
+    list[0].element.focus()
+    await list[0].trigger('keydown', { key: 'ArrowLeft' })
+    await flushPromises()
+    expect(document.activeElement).toBe(list[5].element)
+
+    await list[5].trigger('keydown', { key: 'ArrowRight' })
+    await flushPromises()
+    expect(document.activeElement).toBe(list[0].element)
+  })
+
+  it('[6] 고른 탭에 줄이 없으면 「이 단계에 공고가 없습니다」를 보인다 (결과 입력 안내는 없다)', async () => {
+    await mountBoard({ width })
     await answer(0, board({ items: [planCard(1, 'PREP')] }))
 
-    const result = column('RESULT').find('.board-result-empty')
-    expect(result.exists()).toBe(true)
-    expect(norm(result.text())).toBe('옮겨 두기만 합니다. 낙찰·유찰 같은 결과 입력은 아직 없습니다')
-    expect(column('RESULT').text()).not.toContain('카드가 없습니다')
+    await pickTab('RESULT')
 
-    const notice = column('NOTICE')
-    expect(norm(notice.text())).toContain('카드가 없습니다')
-    expect(notice.find('p').classes()).toContain('text-medium-emphasis')
-    expect(notice.find('.board-result-empty').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="plan-empty"]').text()).toBe('이 단계에 공고가 없습니다')
+    expect(wrapper.text()).not.toContain('낙찰')
+    expect(cardTitles()).toEqual([])
   })
 
-  it('[5] 결과 칸에 카드가 있으면 안내 상자를 그리지 않는다', async () => {
-    await mountBoard()
-    await answer(0, board({ items: [planCard(1, 'RESULT')] }))
-
-    expect(column('RESULT').find('.board-result-empty').exists()).toBe(false)
-    expect(cardTitles(column('RESULT'))).toEqual(['카드 1'])
-  })
-
-  it('[6] 로딩 중에는 5칸 틀 스켈레톤(aria-hidden)과 status 글자 한 번이 있다', async () => {
-    await mountBoard()
+  it('[6] 로딩 중에는 스켈레톤(aria-hidden)과 status 글자 한 번이 있다', async () => {
+    await mountBoard({ width })
 
     const skeleton = wrapper.find('[data-testid="board-skeleton"]')
     expect(skeleton.exists()).toBe(true)
     expect(skeleton.attributes('aria-hidden')).toBe('true')
-    expect(skeleton.element.children).toHaveLength(5)
     const status = wrapper.findAll('[role="status"]')
     expect(status).toHaveLength(1)
     expect(status[0].text()).toBe('보드를 불러오는 중입니다')
@@ -216,7 +251,7 @@ describe('PlanBoardView (FR-PLAN-01.9) PC', () => {
   })
 
   it('[7] 실패하면 RetryNotice를 보이고, 다시 시도하면 getBoard를 한 번 더 부른다', async () => {
-    await mountBoard()
+    await mountBoard({ width })
     await fail(0, apiError())
 
     const notice = wrapper.findComponent(RetryNotice)
@@ -229,181 +264,11 @@ describe('PlanBoardView (FR-PLAN-01.9) PC', () => {
     expect(getBoard).toHaveBeenCalledTimes(2)
     expect(wrapper.findComponent(RetryNotice).exists()).toBe(false)
     await answer(1)
-    expect(cardTitles(column('PREP'))).toEqual(['카드 5', '카드 4', '카드 3'])
-  })
-
-  it('[8] 찜이 0장이면 칸 대신 빈 상태와 /bids 버튼이 보인다', async () => {
-    await mountBoard()
-    await answer(0, board({ items: [] }))
-
-    expect(wrapper.text()).toContain('아직 찜한 공고가 없습니다')
-    expect(wrapper.text()).toContain('공고를 찜하면 보드에 카드가 생깁니다')
-    expect(wrapper.find('[data-testid="board-column-PREP"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="board-hint"]').exists()).toBe(false)
-    const link = wrapper.findAll('a').find((a) => a.text() === '공고 검색으로')
-    expect(link.attributes('href')).toBe('/bids')
-  })
-
-  // FR-MYPAGE-01.11 (디자이너 검수 12/08): 제목 옆 기준 시각 글자를 없애고 LNB 상자(SectionShell)로 넘긴다. 상자 글자는 SectionShell 테스트가 본다
-  it('[9] 응답 기준 시각을 묶음 틀로 넘기고, 머리에는 「○시 기준」 글자가 없다', async () => {
-    await mountBoard()
-    await answer(0)
-
-    expect(reportedCollectedAt).toEqual([COLLECTED_AT])
-    expect(wrapper.find('[data-testid="board-collected"]').exists()).toBe(false)
-    expect(wrapper.text()).not.toContain(formatCollectedAt(COLLECTED_AT))
-  })
-
-  it('[9] collectedAt이 null이면 묶음 틀로 넘기지 않고 「기준」 글자도 없다', async () => {
-    await mountBoard()
-    await answer(0, board({ collectedAt: null }))
-
-    expect(reportedCollectedAt).toEqual([])
-    expect(wrapper.text()).not.toContain('기준')
-  })
-
-  it('[10] 모든 카드에 같은 now 인스턴스가 내려가고 message·포기 리스너는 붙이지 않는다', async () => {
-    await mountBoard()
-    await answer(0)
-
-    const planCards = wrapper.findAllComponents(PlanCard)
-    expect(planCards).toHaveLength(6)
-    const nowValues = planCards.map((c) => c.props('now'))
-    expect(nowValues[0]).toBeInstanceOf(Date)
-    nowValues.forEach((value) => expect(value).toBe(nowValues[0]))
-    planCards.forEach((c) => {
-      expect(c.props('message')).toBe('')
-      expect(c.vm.$attrs['onGive-up']).toBeUndefined()
-    })
-  })
-
-  it('[1] 겹친 요청은 마지막 것만 반영한다 (다시 시도 중 앞 응답은 버린다)', async () => {
-    await mountBoard()
-    await fail(0, apiError())
-    await wrapper.findComponent(RetryNotice).find('button').trigger('click')
-
-    await answer(1, board({ items: [planCard(9, 'PREP')] }))
-
-    expect(cardTitles(column('PREP'))).toEqual(['카드 9'])
-  })
-})
-
-describe('PlanBoardView (FR-PLAN-01.9) 360', () => {
-  it('[4] 단계 탭 5개가 사전규격·공고·준비·투찰·결과 순서로 이름과 건수를 보인다', async () => {
-    await mountBoard({ width: MOBILE_WIDTH })
-    await answer(0)
-
-    expect(tabs().map((t) => norm(t.text()))).toEqual([
-      '사전규격1',
-      '공고1',
-      '준비3',
-      '투찰1',
-      '결과0',
-    ])
-    expect(wrapper.findAll('h2')).toHaveLength(0)
-  })
-
-  it('[4] 처음 선택은 「준비」이고 그 칸의 카드만, 서버 순서로 보인다', async () => {
-    await mountBoard({ width: MOBILE_WIDTH })
-    await answer(0)
-
-    const selected = tabs().filter((t) => t.attributes('aria-selected') === 'true')
-    expect(selected.map((t) => norm(t.text()))).toEqual(['준비3'])
-    expect(cardTitles()).toEqual(['카드 5', '카드 4', '카드 3'])
-  })
-
-  it('[4] 탭을 바꾸면 그 칸의 카드로 바뀌고 router·URL 쿼리는 그대로다', async () => {
-    await mountBoard({ width: MOBILE_WIDTH, path: '/plans?x=1' })
-    await answer(0)
-    const before = router.currentRoute.value.fullPath
-
-    await tabByTitle('투찰').trigger('click')
-    await flushPromises()
-
-    expect(cardTitles()).toEqual(['카드 6'])
-    expect(tabByTitle('투찰').attributes('aria-selected')).toBe('true')
-    expect(router.currentRoute.value.fullPath).toBe(before)
-    expect(router.currentRoute.value.query).toEqual({ x: '1' })
-
-    await tabByTitle('사전규격').trigger('click')
-    await flushPromises()
-    expect(cardTitles()).toEqual(['카드 2'])
-    expect(router.currentRoute.value.fullPath).toBe(before)
-  })
-
-  it('[4] 부제는 탭 문구이고 힌트는 없다', async () => {
-    await mountBoard({ width: MOBILE_WIDTH })
-    await answer(0)
-
-    expect(wrapper.find('[data-testid="board-subtitle"]').text()).toBe(
-      '단계 탭을 눌러 한 칸씩 봅니다',
-    )
-    expect(wrapper.find('[data-testid="board-hint"]').exists()).toBe(false)
-    expect(wrapper.text()).not.toContain('카드를 끌어')
-  })
-
-  it('[4] 탭 5개가 한 줄에 들어가도록 grow이고 화살표(슬라이드 이동)가 없다', async () => {
-    await mountBoard({ width: MOBILE_WIDTH })
-    await answer(0)
-
-    expect(wrapper.find('.v-tabs').classes()).toContain('v-tabs--grow')
-    expect(wrapper.find('.v-slide-group__prev').exists()).toBe(false)
-    expect(wrapper.find('.v-slide-group__next').exists()).toBe(false)
-  })
-
-  it('[5] 결과 탭이 비면 테두리 상자 안내, 다른 빈 탭은 「카드가 없습니다」다', async () => {
-    await mountBoard({ width: MOBILE_WIDTH })
-    await answer(0)
-
-    await tabByTitle('결과').trigger('click')
-    await flushPromises()
-    expect(norm(wrapper.find('.board-result-empty').text())).toBe(
-      '옮겨 두기만 합니다. 낙찰·유찰 같은 결과 입력은 아직 없습니다',
-    )
-
-    await tabByTitle('공고').trigger('click')
-    await flushPromises()
-    expect(wrapper.find('.board-result-empty').exists()).toBe(false)
-    expect(cardTitles()).toEqual(['카드 1'])
-  })
-
-  it('[5] 빈 탭은 「카드가 없습니다」를 연한 글자로 보인다', async () => {
-    await mountBoard({ width: MOBILE_WIDTH })
-    await answer(0, board({ items: [planCard(1, 'PREP')] }))
-
-    await tabByTitle('투찰').trigger('click')
-    await flushPromises()
-
-    const empty = wrapper.findAll('p').find((p) => p.text() === '카드가 없습니다')
-    expect(empty.classes()).toContain('text-medium-emphasis')
-  })
-
-  it('[6] 로딩 중에는 한 칸 모양 스켈레톤(aria-hidden)과 status 글자 한 번이 있다', async () => {
-    await mountBoard({ width: MOBILE_WIDTH })
-
-    const skeleton = wrapper.find('[data-testid="board-skeleton"]')
-    expect(skeleton.attributes('aria-hidden')).toBe('true')
-    expect(skeleton.element.children.length).toBeLessThan(5)
-    const status = wrapper.findAll('[role="status"]')
-    expect(status).toHaveLength(1)
-    expect(status[0].text()).toBe('보드를 불러오는 중입니다')
-
-    await answer(0)
-    expect(wrapper.find('[role="status"]').exists()).toBe(false)
-  })
-
-  it('[7] 실패하면 RetryNotice, 다시 시도하면 getBoard 두 번째 호출', async () => {
-    await mountBoard({ width: MOBILE_WIDTH })
-    await fail(0, apiError())
-
-    expect(wrapper.text()).toContain('보드를 불러오지 못했습니다')
-    await wrapper.findComponent(RetryNotice).find('button').trigger('click')
-
-    expect(getBoard).toHaveBeenCalledTimes(2)
+    expect(cardTitles()).toHaveLength(6)
   })
 
   it('[8] 찜이 0장이면 탭 대신 빈 상태와 /bids 버튼이 보인다', async () => {
-    await mountBoard({ width: MOBILE_WIDTH })
+    await mountBoard({ width })
     await answer(0, board({ items: [] }))
 
     expect(tabs()).toHaveLength(0)
@@ -414,66 +279,63 @@ describe('PlanBoardView (FR-PLAN-01.9) 360', () => {
   })
 
   // FR-MYPAGE-01.11 (디자이너 검수 12/08): 제목 옆 기준 시각 글자를 없애고 LNB 상자(SectionShell)로 넘긴다. 상자 글자는 SectionShell 테스트가 본다
-  it('[9] 360에서도 기준 시각을 묶음 틀로 넘기고 null이면 넘기지 않는다', async () => {
-    await mountBoard({ width: MOBILE_WIDTH })
+  it('[9] 응답 기준 시각을 묶음 틀로 넘기고, 머리에는 「○시 기준」 글자가 없다', async () => {
+    await mountBoard({ width })
     await answer(0)
-    expect(reportedCollectedAt).toEqual([COLLECTED_AT])
-    wrapper.unmount()
 
-    await mountBoard({ width: MOBILE_WIDTH })
-    await answer(1, board({ collectedAt: null }))
-    expect(reportedCollectedAt).toEqual([])
+    expect(reportedCollectedAt).toEqual([COLLECTED_AT])
+    expect(wrapper.find('[data-testid="board-collected"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain(formatCollectedAt(COLLECTED_AT))
   })
 
-  it('[10] 선택한 칸의 카드에도 같은 now가 내려가고 message·포기 리스너는 붙이지 않는다', async () => {
-    await mountBoard({ width: MOBILE_WIDTH })
+  it('[9] collectedAt이 null이면 묶음 틀로 넘기지 않고 「기준」 글자도 없다', async () => {
+    await mountBoard({ width })
+    await answer(0, board({ collectedAt: null }))
+
+    expect(reportedCollectedAt).toEqual([])
+    expect(wrapper.text()).not.toContain('기준')
+  })
+
+  it('[10] 모든 줄에 같은 now 인스턴스가 내려가고 message는 비어 있다', async () => {
+    await mountBoard({ width })
     await answer(0)
 
     const planCards = wrapper.findAllComponents(PlanCard)
-    expect(planCards).toHaveLength(3)
-    planCards.forEach((c) => {
-      expect(c.props('now')).toBe(planCards[0].props('now'))
-      expect(c.props('message')).toBe('')
-      expect(c.vm.$attrs['onGive-up']).toBeUndefined()
-    })
+    expect(planCards).toHaveLength(6)
+    const nowValues = planCards.map((c) => c.props('now'))
+    expect(nowValues[0]).toBeInstanceOf(Date)
+    nowValues.forEach((value) => expect(value).toBe(nowValues[0]))
+    planCards.forEach((c) => expect(c.props('message')).toBe(''))
+  })
+
+  it('[1] 겹친 요청은 마지막 것만 반영한다 (다시 시도 중 앞 응답은 버린다)', async () => {
+    await mountBoard({ width })
+    await fail(0, apiError())
+    await wrapper.findComponent(RetryNotice).find('button').trigger('click')
+
+    await answer(1, board({ items: [planCard(9, 'PREP')] }))
+
+    expect(cardTitles()).toEqual(['카드 9'])
   })
 })
 
-// FR-MYPAGE-01.8 [3] PC 단계 탭(이름 + 개수, 확정 시안 C3): 누르면 그 칸으로 옆으로 넘긴다
-describe('PlanBoardView PC 단계 탭 (FR-MYPAGE-01.8)', () => {
-  const jumpTabs = () => wrapper.findAll('nav[aria-label="단계로 가기"] button')
+// 12/17 예진 결정으로 수용 기준 6번이 「로딩은 지금 그대로(5칸 틀)」에서 「탭 + 줄 모양 뼈대」로 바뀌어 기대를 고쳤다
+describe('PlanBoardView 로딩 모양 (FR-PLAN-01.13 6번: 탭 + 줄 모양 뼈대)', () => {
+  it.each([
+    ['PC', undefined],
+    ['360', MOBILE_WIDTH],
+  ])('[6] %s: 옛 5칸 틀 대신 탭 6개 자리와 줄 모양 뼈대를 그린다', async (_name, width) => {
+    await mountBoard({ width })
+    const skeleton = wrapper.find('[data-testid="board-skeleton"]')
 
-  it('[3] 단계 탭은 「사전규격 1」…「결과 0」 다섯 개이고, 누른 탭만 눌림 상태가 되며 그 칸으로 넘긴다', async () => {
-    await mountBoard()
-    await answer(0)
-    const scrolled = []
-    for (const section of wrapper.findAll('[data-testid^="board-column-"]')) {
-      section.element.scrollIntoView = () => scrolled.push(section.attributes('data-testid'))
+    expect(skeleton.find('.board-grid').exists()).toBe(false)
+    expect(skeleton.findAll('.plan-skel__tab')).toHaveLength(6)
+    const rows = skeleton.findAll('[data-testid="board-skeleton-row"]')
+    expect(rows.length).toBeGreaterThanOrEqual(3)
+    for (const row of rows) {
+      expect(row.find('.plan-skel__title').exists()).toBe(true)
+      expect(row.find('.plan-skel__bar').exists()).toBe(true)
+      expect(row.find('.plan-skel__select').exists()).toBe(true)
     }
-
-    expect(jumpTabs().map((b) => norm(b.text()))).toEqual([
-      '사전규격 1',
-      '공고 1',
-      '준비 3',
-      '투찰 1',
-      '결과 0',
-    ])
-    await jumpTabs()[2].trigger('click')
-
-    expect(jumpTabs().map((b) => b.attributes('aria-pressed'))).toEqual([
-      'false',
-      'false',
-      'true',
-      'false',
-      'false',
-    ])
-    expect(scrolled).toEqual(['board-column-PREP'])
-  })
-
-  it('[3] 360에서는 단계 탭 대신 지금처럼 v-tabs 한 칸 보기다', async () => {
-    await mountBoard({ width: 360 })
-    await answer(0)
-
-    expect(wrapper.find('nav[aria-label="단계로 가기"]').exists()).toBe(false)
   })
 })

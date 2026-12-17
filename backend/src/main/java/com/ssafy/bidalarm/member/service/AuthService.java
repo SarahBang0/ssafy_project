@@ -159,18 +159,31 @@ public class AuthService {
   }
 
   /** 재발급. FR-USER-02.4 */
-  public LoginResponse refresh(String refreshToken) {
+  public LoginResult refresh(String refreshToken) {
     if (refreshToken == null || refreshToken.isEmpty()) {
       throw new BusinessException(ErrorCode.UNAUTHORIZED);
     }
-    MemberRow member =
-        memberMapper.findByValidRefreshHash(
-            refreshTokenProvider.hash(refreshToken), LocalDateTime.now(clock));
+    String hash = refreshTokenProvider.hash(refreshToken);
+    LocalDateTime now = LocalDateTime.now(clock);
+    MemberRow member = memberMapper.findByValidRefreshHash(hash, now);
     if (member == null || !"ACTIVE".equals(member.status())) {
       throw new BusinessException(ErrorCode.UNAUTHORIZED);
     }
+    LocalDateTime createdAt = memberMapper.findValidRefreshCreatedAt(hash, now);
+    if (createdAt == null) {
+      throw new BusinessException(ErrorCode.UNAUTHORIZED);
+    }
+    LocalDateTime slidingExpiresAt = now.plus(RefreshTokenProvider.TTL);
+    LocalDateTime absoluteLimit = createdAt.plus(RefreshTokenProvider.MAX_LIFETIME);
+    LocalDateTime newExpiresAt =
+        slidingExpiresAt.isBefore(absoluteLimit) ? slidingExpiresAt : absoluteLimit;
+    if (memberMapper.extendRefreshToken(hash, newExpiresAt, now) == 0) {
+      throw new BusinessException(ErrorCode.UNAUTHORIZED);
+    }
     IssuedToken access = accessTokenProvider.issue(member.id(), member.companyId(), member.role());
-    return new LoginResponse(access.token(), toMemberInfo(member));
+    IssuedToken extended =
+        new IssuedToken(refreshToken, newExpiresAt.atZone(clock.getZone()).toInstant());
+    return new LoginResult(new LoginResponse(access.token(), toMemberInfo(member)), extended);
   }
 
   /** 로그아웃: 쿠키가 있으면 그 Refresh 행만 삭제한다. FR-USER-02.5 */

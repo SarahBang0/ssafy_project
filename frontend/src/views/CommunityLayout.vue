@@ -7,8 +7,8 @@ import { computed, provide, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 import { useRoute, useRouter } from 'vue-router'
 
-// FR-BOARD-02.9 M3: 커뮤니티 머리띠 그림은 말풍선 찰떡이다 (다른 구역 SectionShell은 band-420 그대로)
-import bandMascot from '@/assets/chaltteok/chat-128.png'
+// FR-BOARD-01.15 4번: 머리띠 그림은 다른 구역(SectionShell)과 같은 420px 원본 찰떡 + 말풍선 SVG다 (chat-128.png는 128px라 210px로 키우면 흐렸다)
+import bandMascot from '@/assets/chaltteok/band-420.jpg'
 
 import CommunityTabs from '@/components/community/CommunityTabs.vue'
 import NavLink from '@/components/layout/NavLink.vue'
@@ -36,11 +36,12 @@ watch(
 )
 
 // 표시할 분류: 'ALL'(전체) | 분류 값 | null(표시 없음)
-// 목록은 주소의 category(틀린 값이면 전체), 글 보기는 그 글의 분류, 글쓰기·고치기는 표시 없음.
+// 목록은 주소의 category(틀린 값이면 전체), 글 보기·고치기는 그 글의 분류, 글쓰기는 주소의 category(없거나 틀리면 전체) (FR-BOARD-01.15 2번).
 const activeCategory = computed(() => {
   if (reviewTab.value) return null
   if (route.name === 'posts') return categoryFromQuery(route.query.category) ?? 'ALL'
-  if (route.name === 'post-detail') return postCategory.value
+  if (route.name === 'post-new') return categoryFromQuery(route.query.category) ?? 'ALL'
+  if (route.name === 'post-detail' || route.name === 'post-edit') return postCategory.value
   return null
 })
 
@@ -65,6 +66,9 @@ const groups = computed(() => [
   { key: 'review', title: '기관 리뷰', to: '/posts?tab=reviews', selected: reviewTab.value },
 ])
 
+// FR-BOARD-01.15 3번: 글쓰기 · 글 수정은 경로 줄과 제목 사이를 12px 더 벌린다 (mb-2 8px → mb-5 20px)
+const writing = computed(() => route.name === 'post-new' || route.name === 'post-edit')
+
 // 경로 줄: 지금 화면만 글자, 나머지는 링크. 글쓰기·고치기는 끝에 한 칸이 더 붙고, 글 보기는 「게시판」이 링크이며 지금 화면 글자는 없다 (01.7).
 const crumbs = computed(() => {
   const last = { 'post-new': '글쓰기', 'post-edit': '글 수정' }[route.name] ?? null
@@ -85,7 +89,16 @@ const crumbs = computed(() => {
         <p class="community-layout__band-title">커뮤니티</p>
         <p class="community-layout__band-desc">공공입찰 경험을 나누고 기관 리뷰를 확인합니다</p>
       </div>
-      <img :src="bandMascot" alt="" class="community-layout__mascot" />
+      <!-- FR-BOARD-01.15 4번: 찰떡(420px 원본)과 말풍선을 한 덩어리로 두어 같이 숨쉰다. 둘 다 꾸밈이다 -->
+      <div class="community-layout__mascot" aria-hidden="true">
+        <img :src="bandMascot" alt="" class="community-layout__mascot-img" />
+        <svg class="community-layout__bubble" viewBox="0 0 27 24" fill="none">
+          <path
+            class="community-layout__bubble-shape"
+            d="M7.75 .75H19.25A7 7 0 0 1 26.25 7.75V11.5A7 7 0 0 1 19.25 18.5H13.5L6 23.2L8 18.5H7.75A7 7 0 0 1 .75 11.5V7.75A7 7 0 0 1 7.75 .75Z"
+          />
+        </svg>
+      </div>
     </div>
 
     <div class="community-layout__body" :class="{ 'community-layout__body--side': mdAndUp }">
@@ -107,7 +120,12 @@ const crumbs = computed(() => {
       <div class="community-layout__main">
         <CommunityTabs v-if="!mdAndUp" :chips="items" :review="reviewTab" />
 
-        <nav v-if="!reviewTab" aria-label="경로" class="community-layout__crumbs mb-2">
+        <nav
+          v-if="!reviewTab"
+          aria-label="경로"
+          class="community-layout__crumbs"
+          :class="writing ? 'mb-5' : 'mb-2'"
+        >
           <template v-for="(crumb, index) in crumbs" :key="index">
             <span v-if="index > 0" class="mx-1" aria-hidden="true">&gt;</span>
             <NavLink v-if="crumb.to" :to="crumb.to" class="community-layout__crumb">
@@ -174,6 +192,32 @@ const crumbs = computed(() => {
   /* 숨쉬기 (FR-BOARD-02.9 M3): 아래 가운데를 기준으로 100% ↔ 103%, 4초에 한 번. transform만 바꾼다 */
   transform-origin: 50% 100%;
   animation: community-layout-breathe 4s ease-in-out infinite;
+}
+
+/* FR-BOARD-01.15 4번: 찰떡(420px 원본)은 예전 128px 그림 속 찰떡과 같은 크기 · 자리가 되도록 상자의 88%로 줄여 아래 가운데 쪽에 둔다.
+   말풍선은 예전 그림의 자리(오른쪽 위, 찰떡 머리 위 오른쪽)에 SVG로 그린다. 한 상자 안이라 같이 숨쉰다 */
+.community-layout__mascot-img {
+  position: absolute;
+  top: 10%;
+  left: 6%;
+  width: 88%;
+  height: 88%;
+}
+
+.community-layout__bubble {
+  position: absolute;
+  top: 21.9%;
+  left: 64.1%;
+  width: 21.1%;
+  height: 18.75%;
+}
+
+.community-layout__bubble-shape {
+  fill: var(--bg);
+  stroke: var(--border);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
 }
 
 @keyframes community-layout-breathe {

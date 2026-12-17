@@ -111,7 +111,10 @@ watch(
       <span class="d-sr-only">공고를 불러오는 중입니다</span>
     </div>
 
-    <section class="home-sections__closing home-sections__band home-snap">
+    <section
+      class="home-sections__closing home-sections__band home-snap"
+      data-snap-label="마감 임박"
+    >
       <div class="home-sections__head">
         <div class="home-sections__heading">
           <p class="home-sections__eyebrow" aria-hidden="true">CLOSING SOON</p>
@@ -168,7 +171,11 @@ watch(
     </section>
 
     <!-- FR-BID-01.20 A3: 두 홈 모두 다른 구역처럼 한 화면 높이 · 멈춤(home-snap) -->
-    <section class="home-sections__today home-sections__band home-snap" data-testid="home-today">
+    <section
+      class="home-sections__today home-sections__band home-snap"
+      data-snap-label="오늘 올라온 공고"
+      data-testid="home-today"
+    >
       <div class="home-sections__head">
         <div class="home-sections__heading">
           <p class="home-sections__eyebrow" aria-hidden="true">TODAY</p>
@@ -337,7 +344,7 @@ watch(
 }
 
 .home-sections__list {
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--line);
 }
 
 .home-sections__row-skeleton {

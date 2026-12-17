@@ -14,7 +14,12 @@ import java.util.HexFormat;
 public class RefreshTokenProvider {
 
   private static final int TOKEN_BYTES = 32;
-  private static final Duration TTL = Duration.ofDays(14);
+
+  /** 로그인·재발급 때마다 이만큼 뒤로 미룬다. */
+  public static final Duration TTL = Duration.ofHours(2);
+
+  /** 로그인 시각(created_at)부터 최대 이 시간까지만 유지한다. FR-USER-02.14 */
+  public static final Duration MAX_LIFETIME = Duration.ofHours(24);
 
   private final Clock clock;
   private final SecureRandom random = new SecureRandom();

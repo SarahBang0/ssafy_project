@@ -3,6 +3,7 @@ import { computed } from 'vue'
 
 import { ddayUrgency, formatCollectedShort, formatDateTime, formatDday } from '@/utils/dateText'
 import { formatAmount } from '@/utils/moneyText'
+import { isWebUrl } from '@/utils/urlText'
 
 // FR-BID-03.9 공고 상세 요약 칸.
 // FR-BID-03.16 (디자이너 검수 2차, 시안 377:4893): 3칸 × 2줄. 추정가격 · 배정예산 · 입찰 방식(계약방법) /
@@ -13,12 +14,15 @@ import { formatAmount } from '@/utils/moneyText'
 // 서버 BID-03.17(#1194) 응답으로 확인함 (+09:00, 12/10 로컬 서버).
 // FR-BID-03.19 6번 (배포 검수 46, A안): 위에 입찰 방식 칩, 금액(추정가격 · 배정예산) 크게 한 줄, 그 줄 오른쪽 끝에 기준 시각(아래 끝 맞춤),
 // 아래에 일정(공고일 · 입찰마감 · 개찰일시) 한 줄. 칸 순서(DOM · 읽는 순서)는 그대로 두고 자리만 grid-area로 옮긴다.
+// FR-BID-03.22 (3차 검수 Z1): 「나라장터 원문」 버튼을 머리에서 이 카드 오른쪽 위(입찰 방식 칩 줄)로 옮겼다. 민트 모양, 새 탭 열기는 그대로.
+// 입찰 방식 라벨은 --ink. 이 카드부터 아래 본문의 12~16px 글자는 2px씩 키웠다 (18px 이상 · 칸 사이 여백은 그대로).
 const props = defineProps({
   bid: { type: Object, required: true },
   // 현재 시각. 화면이 열 때 한 번 정해 내려보낸다 (BID.md FR-BID-03 정한 것 33번).
   now: { type: Date, required: true },
 })
 
+const hasSource = computed(() => isWebUrl(props.bid.detailUrl))
 const isCanceled = computed(() => props.bid.status === 'CANCELED')
 
 // 입찰마감 칸: 「12/03 (목) 17:00 · D-day」. 취소면 날짜만, 읽을 수 없으면 「마감일 미정」.
@@ -82,6 +86,21 @@ const cells = computed(() => [
     class="bid-detail-summary ui-card"
     :class="{ 'bid-detail-summary--noticed': Boolean(noticedText) }"
   >
+    <!-- 오른쪽 위. 링크가 없으면 비활성 버튼 + 한 줄 안내 -->
+    <div class="bid-detail-summary__source-wrap">
+      <v-btn
+        class="bid-detail-summary__source"
+        variant="flat"
+        :disabled="!hasSource"
+        :href="hasSource ? bid.detailUrl : undefined"
+        :target="hasSource ? '_blank' : undefined"
+        :rel="hasSource ? 'noopener noreferrer' : undefined"
+      >
+        나라장터 원문<span class="d-sr-only"> 보기 (새 탭)</span>
+        <v-icon icon="mdi-open-in-new" size="16" class="ml-1" aria-hidden="true" />
+      </v-btn>
+      <p v-if="!hasSource" class="bid-detail-summary__no-source">원문 링크가 없습니다</p>
+    </div>
     <div
       v-for="cell in cells"
       :key="cell.label"
@@ -103,13 +122,13 @@ const cells = computed(() => [
 </template>
 
 <style scoped>
-/* 6칸 격자: 1줄 입찰 방식 칩, 2줄 추정가격 · 배정예산(각 2칸) · 기준 시각(오른쪽 2칸), 3줄 일정(공고일 · 입찰마감 · 개찰일시 각 2칸,
+/* 6칸 격자: 1줄 입찰 방식 칩(오른쪽 끝에 「나라장터 원문」), 2줄 추정가격 · 배정예산(각 2칸) · 기준 시각(오른쪽 2칸), 3줄 일정(공고일 · 입찰마감 · 개찰일시 각 2칸,
    공고일이 없으면 입찰마감 · 개찰일시 각 3칸) */
 .bid-detail-summary {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   grid-template-areas:
-    'method method method method method method'
+    'method method method method source source'
     'price price budget budget collected collected'
     'close close close open open open';
   padding: 20px 24px 0;
@@ -117,13 +136,43 @@ const cells = computed(() => [
 
 .bid-detail-summary--noticed {
   grid-template-areas:
-    'method method method method method method'
+    'method method method method source source'
     'price price budget budget collected collected'
     'noticed noticed close close open open';
 }
 
 .bid-detail-summary__cell {
   min-width: 0;
+}
+
+.bid-detail-summary__source-wrap {
+  grid-area: source;
+  justify-self: end;
+  align-self: start;
+  text-align: right;
+}
+
+/* 「나라장터 원문」: 민트 (바탕 --teal-50 · 글자 · 아이콘 --accent-deep, 마우스 올림 --teal-100). Vuetify 겹 바탕은 끈다 */
+.bid-detail-summary__source.v-btn {
+  height: var(--ctl-h-sm);
+  background: var(--teal-50);
+  color: var(--accent-deep);
+  font-size: calc(var(--fs-small) + 2px);
+  box-shadow: none;
+}
+
+.bid-detail-summary__source.v-btn:hover:not(.v-btn--disabled) {
+  background: var(--teal-100);
+}
+
+.bid-detail-summary__source :deep(.v-btn__overlay) {
+  display: none;
+}
+
+.bid-detail-summary__no-source {
+  margin-top: 4px;
+  color: var(--sub);
+  font-size: calc(var(--fs-chip) + 2px);
 }
 
 .bid-detail-summary__cell--price {
@@ -154,7 +203,7 @@ const cells = computed(() => [
   grid-area: collected;
 }
 
-/* 입찰 방식: 「입찰 방식 일반경쟁」 칩 하나 */
+/* 입찰 방식: 「입찰 방식 일반경쟁」 칩 하나. 라벨은 --ink, 값은 그대로 (3차 검수 Z1-2) */
 .bid-detail-summary__cell--method {
   display: inline-flex;
   justify-self: start;
@@ -166,9 +215,13 @@ const cells = computed(() => [
   background: var(--teal-50);
 }
 
+.bid-detail-summary__cell--method .bid-detail-summary__label {
+  color: var(--ink);
+}
+
 .bid-detail-summary__cell--method .bid-detail-summary__value {
   margin-top: 0;
-  font-size: var(--fs-small);
+  font-size: calc(var(--fs-small) + 2px);
   color: var(--accent-deep);
 }
 
@@ -198,7 +251,7 @@ const cells = computed(() => [
 
 .bid-detail-summary__cell--collected .bid-detail-summary__value {
   margin-top: 0;
-  font-size: var(--fs-meta);
+  font-size: calc(var(--fs-meta) + 2px);
   font-weight: 500;
   color: var(--sub);
 }
@@ -219,7 +272,7 @@ const cells = computed(() => [
 }
 
 .bid-detail-summary__label {
-  font-size: var(--fs-chip);
+  font-size: calc(var(--fs-chip) + 2px);
   color: var(--mute);
 }
 
@@ -230,26 +283,61 @@ const cells = computed(() => [
 
 .bid-detail-summary__value {
   margin-top: 4px;
-  font-size: var(--fs-body);
+  font-size: calc(var(--fs-body) + 2px);
   font-weight: 700;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
 
-/* 600 미만: 금액은 위아래로, 기준 시각은 금액 아래 왼쪽, 일정은 한 칸씩 */
+/* 600 미만: 금액은 위아래로, 기준 시각은 금액 아래 왼쪽, 일정은 한 칸씩.
+   첫 줄은 입찰 방식 칩 + 「나라장터 원문」(오른쪽). 한 줄에 안 들어가면 원문이 칩 아래 줄 오른쪽으로 내려간다 (3차 검수 Z1-4) */
 @media (max-width: 599.98px) {
   .bid-detail-summary,
   .bid-detail-summary--noticed {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      'method'
-      'price'
-      'budget'
-      'collected'
-      'noticed'
-      'close'
-      'open';
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    column-gap: 8px;
     padding: 16px 16px 0;
+  }
+
+  .bid-detail-summary__cell {
+    flex: 0 0 100%;
+  }
+
+  .bid-detail-summary__cell--method {
+    flex: 0 1 auto;
+    order: 0;
+  }
+
+  .bid-detail-summary__source-wrap {
+    order: 1;
+    margin-bottom: 16px;
+    margin-left: auto;
+  }
+
+  .bid-detail-summary__cell--price {
+    order: 2;
+  }
+
+  .bid-detail-summary__cell--budget {
+    order: 3;
+  }
+
+  .bid-detail-summary__cell--collected {
+    order: 4;
+  }
+
+  .bid-detail-summary__cell--noticed {
+    order: 5;
+  }
+
+  .bid-detail-summary__cell--close {
+    order: 6;
+  }
+
+  .bid-detail-summary__cell--open {
+    order: 7;
   }
 
   .bid-detail-summary__cell--price,

@@ -10,7 +10,7 @@ import { formatCollectedAt } from '@/utils/dateText'
 
 // FR-BID-01.9 홈 첫 영역: 알약(기준 시각·오늘 건수) · 제목 · 검색창 · 맞춤 공고 링크.
 // FR-BID-01.14 (디자인 시안 v2 F1 377:10570): 왼쪽 글 열 + 오른쪽 히어로 오브젝트. 설명 문단은 시안에서 숨겨 뺐다.
-// FR-BID-01.20: 「SCROLL」 표시는 없애고(왼쪽 세로 진행 표시 HomeScrollProgress가 대신한다) 검색은 hero 모양(A5), 글자는 한 단계 올렸다(A1).
+// FR-BID-01.20: 「SCROLL」 표시는 없애고(오른쪽 세로 구역 표시 HomeScrollProgress가 대신한다) 검색은 hero 모양(A5), 글자는 한 단계 올렸다(A1).
 // 분야 키워드 칩은 정해 둔 검색어로 /bids?keyword= 이동만 한다 (검색창과 같은 이동).
 const props = defineProps({
   // 기준 시각(ISO 8601). null이면 알약에서 기준 부분만 뺀다.
@@ -38,7 +38,7 @@ function onSearch(text) {
 </script>
 
 <template>
-  <section class="home-hero home-snap">
+  <section class="home-hero home-snap" data-snap-label="첫 화면">
     <div class="home-hero__inner">
       <div class="home-hero__text">
         <v-chip v-if="pillText" class="home-hero__pill" variant="outlined" size="small">

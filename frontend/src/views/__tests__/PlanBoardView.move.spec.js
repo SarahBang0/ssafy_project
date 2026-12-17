@@ -1,4 +1,6 @@
 // FR-MYPAGE-01.10 (디자인 시안 v2): 입찰 관리(찜 · 보드 · 요약) 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
+// FR-PLAN-01.13(3차 시안 C-1): 끌어 옮기기(PC)와 360 선택·「…」 메뉴 단계 옮기기가 없어지고 줄의 「진행 단계」 드롭다운이 옮기기 길이 되었다.
+//   끌기 · 칸 테두리 · 칸 제목 건수 · 360 v-tabs 기대값은 드롭다운 · 탭 건수 기대값으로 고쳤고, 옮긴 뒤 안내(「○○로 옮겼습니다 · 되돌리기」)와 되돌리기 기대값을 더했다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -58,7 +60,7 @@ async function setWidth(width) {
   await new Promise((resolve) => setTimeout(resolve, 150))
 }
 
-async function mountBoard({ width = PC_WIDTH, items = ITEMS } = {}) {
+async function mountBoard({ width = PC_WIDTH, path = '/plans' } = {}) {
   await setWidth(width)
   const blank = { render: () => null }
   const router = createRouter({
@@ -68,14 +70,27 @@ async function mountBoard({ width = PC_WIDTH, items = ITEMS } = {}) {
       { path: '/plans', component: PlanBoardView },
     ],
   })
-  await router.push('/plans')
+  await router.push(path)
   await router.isReady()
-  getBoard.mockResolvedValue({ items: items.map((c) => ({ ...c })), collectedAt: null })
-  wrapper = mount(PlanBoardView, { global: { plugins: [router] } })
+  getBoard.mockResolvedValue({ items: ITEMS.map((c) => ({ ...c })), collectedAt: null })
+  // 안내(v-snackbar)는 body 쪽 오버레이라 wrapper를 문서에 붙이고 안은 document.body에서 찾는다
+  wrapper = mount(PlanBoardView, {
+    attachTo: document.body,
+    global: { plugins: [router], stubs: { transition: false } },
+  })
   await flushPromises()
 }
 
 beforeEach(() => {
+  vi.stubGlobal('visualViewport', {
+    width: window.innerWidth,
+    height: window.innerHeight,
+    offsetLeft: 0,
+    offsetTop: 0,
+    scale: 1,
+    addEventListener() {},
+    removeEventListener() {},
+  })
   moves = []
   getBoard.mockReset()
   moveStage.mockReset()
@@ -89,261 +104,210 @@ beforeEach(() => {
 afterEach(async () => {
   wrapper?.unmount()
   wrapper = undefined
+  vi.unstubAllGlobals()
   await setWidth(originalWidth)
 })
 
 const norm = (text) => text.replace(/\s+/g, ' ').trim()
-const column = (stage) => wrapper.find(`[data-testid="board-column-${stage}"]`)
-const titles = (root) =>
-  root.findAllComponents(PlanCard).map((c) => c.find('[data-testid="plan-title"]').text())
-const headings = () => wrapper.findAll('h2').map((h) => norm(h.text()))
-const tabs = () => wrapper.findAll('[role="tab"]')
+const titles = () =>
+  wrapper.findAllComponents(PlanCard).map((c) => c.find('[data-testid="plan-title"]').text())
 const planCardOf = (title) =>
   wrapper
     .findAllComponents(PlanCard)
     .find((c) => c.find('[data-testid="plan-title"]').text() === title)
-const dragWrapper = (title) => planCardOf(title).element.closest('[data-testid="plan-draggable"]')
+const tabLabels = () => wrapper.findAll('[role="tab"]').map((t) => norm(t.text()))
+const noticeText = () => document.body.querySelector('.v-snackbar')?.textContent ?? ''
+const undoButton = () => document.body.querySelector('[data-testid="move-undo"]')
+const stageOf = (title) => planCardOf(title).find('button[aria-haspopup="listbox"]').text()
 
-async function dragTo(title, stage) {
-  const source = wrapper
-    .findAll('[data-testid="plan-draggable"]')
-    .find((w) => w.element === dragWrapper(title))
-  await source.trigger('dragstart')
-  await column(stage).trigger('dragover')
-  await column(stage).trigger('drop')
+// 줄의 「진행 단계」 드롭다운을 열어 단계를 고른다 (실제 UiSelect)
+async function pickStage(title, stageTitle) {
+  await planCardOf(title).find('button[aria-haspopup="listbox"]').trigger('click')
+  const option = [...planCardOf(title).element.querySelectorAll('[role="option"]')].find(
+    (el) => el.textContent.trim() === stageTitle,
+  )
+  option.click()
+  await flushPromises()
 }
 
-describe('PlanBoardView 카드 옮기기 (FR-PLAN-01.10) PC', () => {
-  it('[6] PC에서는 카드를 감싼 요소가 draggable="true"다', async () => {
-    await mountBoard()
+async function pickTab(key) {
+  await wrapper.find(`[data-testid="plan-tab-${key}"]`).trigger('click')
+  await vi.waitFor(() =>
+    expect(wrapper.find(`[data-testid="plan-tab-${key}"]`).attributes('aria-selected')).toBe(
+      'true',
+    ),
+  )
+}
 
-    const wrappers = wrapper.findAll('[data-testid="plan-draggable"]')
-    expect(wrappers).toHaveLength(5)
-    wrappers.forEach((w) => expect(w.attributes('draggable')).toBe('true'))
-  })
+describe.each([
+  ['PC', PC_WIDTH],
+  ['360', MOBILE_WIDTH],
+])('PlanBoardView 단계 옮기기 (FR-PLAN-01.10 → 01.13) %s', (_name, width) => {
+  it('[4] 「전체」에서 단계를 고르면 moveStage를 부르고, 줄은 목록에 남은 채 그 단계가 보이며 탭 건수가 바뀐다', async () => {
+    await mountBoard({ width })
+    expect(tabLabels()).toEqual(['전체 5', '사전규격 0', '공고 1', '준비 3', '투찰 1', '결과 0'])
 
-  it('[1][2][6] 다른 칸에 끌어다 놓으면 moveStage를 부르고 도착 칸 맨 위로 즉시 가며 건수가 바뀐다', async () => {
-    await mountBoard()
-    expect(headings()).toEqual(['사전규격 0', '공고 1', '준비 3', '투찰 1', '결과 0'])
-
-    await dragTo('카드 2', 'BID')
+    await pickStage('카드 2', '투찰')
 
     expect(moveStage).toHaveBeenCalledTimes(1)
     expect(moveStage).toHaveBeenCalledWith(2, 'BID')
-    expect(titles(column('BID'))).toEqual(['카드 2', '카드 5'])
-    expect(titles(column('PREP'))).toEqual(['카드 1', '카드 3'])
-    expect(headings()).toEqual(['사전규격 0', '공고 1', '준비 2', '투찰 2', '결과 0'])
+    expect(titles()).toEqual(['카드 1', '카드 4', '카드 2', '카드 5', '카드 3'])
+    expect(stageOf('카드 2')).toBe('투찰')
+    expect(tabLabels()).toEqual(['전체 5', '사전규격 0', '공고 1', '준비 2', '투찰 2', '결과 0'])
 
     moves[0].resolve({ watchId: 2, stage: 'BID' })
     await flushPromises()
     expect(getBoard).toHaveBeenCalledTimes(1)
-    expect(headings()).toEqual(['사전규격 0', '공고 1', '준비 2', '투찰 2', '결과 0'])
   })
 
-  it('[6] 같은 칸에 놓으면 요청이 없다', async () => {
-    await mountBoard()
+  it('[4] 「준비」 탭에서 단계를 고르면 성공 뒤 그 줄이 목록에서 빠지고 탭 건수가 바뀐다', async () => {
+    await mountBoard({ width, path: '/plans?stage=PREP' })
+    expect(titles()).toEqual(['카드 1', '카드 2', '카드 3'])
 
-    await dragTo('카드 2', 'PREP')
-
-    expect(moveStage).not.toHaveBeenCalled()
-    expect(titles(column('PREP'))).toEqual(['카드 1', '카드 2', '카드 3'])
-  })
-
-  it('[6] 끌기를 시작하지 않은 dragover·drop은 받지 않는다', async () => {
-    await mountBoard()
-
-    const over = await column('BID').trigger('dragover')
-    await column('BID').trigger('drop')
-
-    expect(over).toBeUndefined()
-    expect(moveStage).not.toHaveBeenCalled()
-    expect(column('BID').classes()).not.toContain('border-primary')
-  })
-
-  it('[6] 칸은 dragover를 허용한다 (preventDefault)', async () => {
-    await mountBoard()
-    await wrapper.findAll('[data-testid="plan-draggable"]')[0].trigger('dragstart')
-
-    const event = new Event('dragover', { bubbles: true, cancelable: true })
-    column('BID').element.dispatchEvent(event)
-
-    expect(event.defaultPrevented).toBe(true)
-  })
-
-  it('[7] 끌고 있는 동안 올라간 칸에만 primary 테두리가 있고 dragleave·drop·dragend에서 지워진다', async () => {
-    await mountBoard()
-    const source = wrapper.findAll('[data-testid="plan-draggable"]')[0]
-    await source.trigger('dragstart')
-    expect(column('BID').classes()).not.toContain('border-primary')
-
-    await column('BID').trigger('dragover')
-    expect(column('BID').classes()).toEqual(
-      expect.arrayContaining(['border-primary', 'border-opacity-100']),
-    )
-    expect(column('NOTICE').classes()).not.toContain('border-primary')
-
-    await column('BID').trigger('dragleave')
-    expect(column('BID').classes()).not.toContain('border-primary')
-
-    await column('NOTICE').trigger('dragover')
-    expect(column('NOTICE').classes()).toContain('border-primary')
-    await column('NOTICE').trigger('drop')
-    expect(column('NOTICE').classes()).not.toContain('border-primary')
-
-    await wrapper.findAll('[data-testid="plan-draggable"]')[0].trigger('dragstart')
-    await column('RESULT').trigger('dragover')
-    expect(column('RESULT').classes()).toContain('border-primary')
-    await wrapper.findAll('[data-testid="plan-draggable"]')[0].trigger('dragend')
-    expect(column('RESULT').classes()).not.toContain('border-primary')
-  })
-
-  it('[8] PlanCard의 move 이벤트(「…」 메뉴)가 같은 move 함수로 가 moveStage를 부른다', async () => {
-    await mountBoard()
-
-    planCardOf('카드 3').vm.$emit('move', ITEMS[4], 'RESULT')
+    await pickStage('카드 2', '투찰')
+    moves[0].resolve({ watchId: 2, stage: 'BID' })
     await flushPromises()
 
-    expect(moveStage).toHaveBeenCalledWith(3, 'RESULT')
-    expect(titles(column('RESULT'))).toEqual(['카드 3'])
+    expect(titles()).toEqual(['카드 1', '카드 3'])
+    expect(tabLabels()).toEqual(['전체 5', '사전규격 0', '공고 1', '준비 2', '투찰 2', '결과 0'])
   })
 
-  it('[4] 실패하면 카드가 원래 자리로 돌아가고 그 카드 안에만 문구가 보인다', async () => {
-    await mountBoard()
+  it('[4] 성공하면 「투찰로 옮겼습니다」 안내와 「되돌리기」가 뜨고, 성공 전에는 안내가 없다', async () => {
+    await mountBoard({ width })
 
-    await dragTo('카드 2', 'BID')
-    moves[0].reject(new ApiError({ code: 'WATCH_GAVE_UP', message: 'x', status: 409 }))
+    await pickStage('카드 2', '투찰')
+    expect(noticeText()).toBe('')
+
+    moves[0].resolve({ watchId: 2, stage: 'BID' })
     await flushPromises()
 
-    expect(titles(column('PREP'))).toEqual(['카드 1', '카드 2', '카드 3'])
-    expect(titles(column('BID'))).toEqual(['카드 5'])
-    const messages = wrapper
-      .findAllComponents(PlanCard)
-      .map((c) => [
-        c.find('[data-testid="plan-title"]').text(),
-        c.find('[data-testid="plan-message"]').text(),
-      ])
-    expect(messages).toEqual(
-      expect.arrayContaining([
-        ['카드 2', '포기한 카드입니다'],
-        ['카드 1', ''],
-        ['카드 3', ''],
-      ]),
-    )
-    expect(planCardOf('카드 2').find('[data-testid="plan-message"]').attributes('aria-live')).toBe(
-      'polite',
+    expect(noticeText()).toContain('투찰로 옮겼습니다')
+    expect(undoButton().textContent.trim()).toBe('되돌리기')
+  })
+
+  it('[4] 사전규격으로 옮기면 안내 글자는 「사전규격으로 옮겼습니다」다', async () => {
+    await mountBoard({ width })
+
+    await pickStage('카드 2', '사전규격')
+    moves[0].resolve({ watchId: 2, stage: 'PRE_SPEC' })
+    await flushPromises()
+
+    expect(noticeText()).toContain('사전규격으로 옮겼습니다')
+  })
+
+  it('[4] 「되돌리기」를 누르면 같은 API로 이전 단계로 옮기고, 성공하면 줄이 돌아오고 안내가 닫힌다', async () => {
+    await mountBoard({ width, path: '/plans?stage=PREP' })
+    await pickStage('카드 2', '투찰')
+    moves[0].resolve({ watchId: 2, stage: 'BID' })
+    await flushPromises()
+    expect(titles()).toEqual(['카드 1', '카드 3'])
+    expect(document.body.querySelector('.v-snackbar--active')).not.toBeNull()
+
+    undoButton().click()
+    await flushPromises()
+    expect(moveStage).toHaveBeenCalledTimes(2)
+    expect(moveStage).toHaveBeenLastCalledWith(2, 'PREP')
+    moves[1].resolve({ watchId: 2, stage: 'PREP' })
+    await flushPromises()
+
+    expect(titles()).toEqual(['카드 2', '카드 1', '카드 3'])
+    await vi.waitFor(() => expect(document.body.querySelector('.v-snackbar--active')).toBeNull())
+  })
+
+  // 12/17 예진 결정: 되돌리기 실패는 아래 안내 띠에 「되돌리지 못했습니다 · 다시 시도」로 보인다 (전에는 「옮겼습니다」 안내가 그대로 남았다)
+  it('[4] 되돌리기가 실패하면 안내 띠가 「되돌리지 못했습니다 · 다시 시도」로 바뀌고, 그 줄 안에도 문구가 보인다', async () => {
+    await mountBoard({ width })
+    await pickStage('카드 2', '투찰')
+    moves[0].resolve({ watchId: 2, stage: 'BID' })
+    await flushPromises()
+
+    undoButton().click()
+    await flushPromises()
+    moves[1].reject(new ApiError({ code: 'INTERNAL_ERROR', message: 'x', status: 500 }))
+    await flushPromises()
+
+    await vi.waitFor(() => expect(noticeText()).toContain('되돌리지 못했습니다'))
+    expect(noticeText()).not.toContain('투찰로 옮겼습니다')
+    expect(undoButton().textContent.trim()).toBe('다시 시도')
+    expect(document.body.querySelector('.v-snackbar--active')).not.toBeNull()
+    expect(planCardOf('카드 2').find('[data-testid="plan-message"]').text()).toBe(
+      '단계를 옮기지 못했습니다',
     )
   })
 
-  it('[4] 그 카드를 다시 옮기기 시작하면 문구가 사라진다', async () => {
-    await mountBoard()
-    await dragTo('카드 2', 'BID')
+  it('[4] 「준비」 탭에서 되돌리기가 실패해 줄이 빠져도 안내 띠는 보이고, 「다시 시도」는 같은 API로 이전 단계로 다시 옮긴다', async () => {
+    await mountBoard({ width, path: '/plans?stage=PREP' })
+    await pickStage('카드 2', '투찰')
+    moves[0].resolve({ watchId: 2, stage: 'BID' })
+    await flushPromises()
+
+    undoButton().click()
+    await flushPromises()
+    moves[1].reject(new ApiError({ code: 'INTERNAL_ERROR', message: 'x', status: 500 }))
+    await flushPromises()
+
+    expect(titles()).toEqual(['카드 1', '카드 3'])
+    await vi.waitFor(() => expect(noticeText()).toContain('되돌리지 못했습니다'))
+    expect(document.body.querySelector('.v-snackbar--active')).not.toBeNull()
+
+    undoButton().click()
+    await flushPromises()
+    expect(moveStage).toHaveBeenCalledTimes(3)
+    expect(moveStage).toHaveBeenLastCalledWith(2, 'PREP')
+    moves[2].resolve({ watchId: 2, stage: 'PREP' })
+    await flushPromises()
+
+    expect(titles()).toEqual(['카드 2', '카드 1', '카드 3'])
+    await vi.waitFor(() => expect(document.body.querySelector('.v-snackbar--active')).toBeNull())
+  })
+
+  it.each([
+    [
+      '409 WATCH_GAVE_UP',
+      new ApiError({ code: 'WATCH_GAVE_UP', message: 'x', status: 409 }),
+      '포기한 카드입니다',
+    ],
+    [
+      '404',
+      new ApiError({ code: 'WATCH_NOT_FOUND', message: 'x', status: 404 }),
+      '찾을 수 없는 카드입니다',
+    ],
+    ['네트워크 오류', new Error('Network Error'), '단계를 옮기지 못했습니다'],
+  ])(
+    '[4] 옮기기가 %s로 실패하면 줄은 원래 단계에 남고 그 줄 안에만 오류 문구가 보이며 안내는 없다',
+    async (_label, failure, expected) => {
+      await mountBoard({ width, path: '/plans?stage=PREP' })
+
+      await pickStage('카드 2', '투찰')
+      moves[0].reject(failure)
+      await flushPromises()
+
+      expect(titles()).toEqual(['카드 1', '카드 2', '카드 3'])
+      expect(stageOf('카드 2')).toBe('준비')
+      expect(planCardOf('카드 2').find('[data-testid="plan-message"]').text()).toBe(expected)
+      expect(planCardOf('카드 1').find('[data-testid="plan-message"]').text()).toBe('')
+      expect(
+        planCardOf('카드 2').find('[data-testid="plan-message"]').attributes('aria-live'),
+      ).toBe('polite')
+      expect(noticeText()).toBe('')
+      await pickTab('ALL')
+      expect(tabLabels()[3]).toBe('준비 3')
+    },
+  )
+
+  it('[4] 그 줄을 다시 옮기기 시작하면 오류 문구가 사라지고, 같은 줄이 요청 중이면 다시 골라도 요청은 한 번이다', async () => {
+    await mountBoard({ width })
+    await pickStage('카드 2', '투찰')
     moves[0].reject(new ApiError({ code: 'INTERNAL_ERROR', message: 'x', status: 500 }))
     await flushPromises()
     expect(planCardOf('카드 2').find('[data-testid="plan-message"]').text()).toBe(
       '단계를 옮기지 못했습니다',
     )
 
-    await dragTo('카드 2', 'NOTICE')
-
+    await pickStage('카드 2', '공고')
     expect(planCardOf('카드 2').find('[data-testid="plan-message"]').text()).toBe('')
-  })
 
-  it('[5] 같은 카드가 요청 중이면 다시 끌어 놓아도 무시한다', async () => {
-    await mountBoard()
-    await dragTo('카드 2', 'BID')
-
-    await dragTo('카드 2', 'NOTICE')
-
-    expect(moveStage).toHaveBeenCalledTimes(1)
-    expect(titles(column('BID'))).toEqual(['카드 2', '카드 5'])
-  })
-
-  it('[9] 결과 칸에 카드가 들어오면 빈 안내가 사라지고 실패해 돌아가면 다시 보인다 (결과 입력은 없다)', async () => {
-    await mountBoard()
-    expect(column('RESULT').find('.board-result-empty').exists()).toBe(true)
-
-    await dragTo('카드 5', 'RESULT')
-    expect(column('RESULT').find('.board-result-empty').exists()).toBe(false)
-    expect(titles(column('RESULT'))).toEqual(['카드 5'])
-    expect(column('RESULT').text()).not.toMatch(/낙찰|유찰/)
-
-    moves[0].reject(new Error('Network Error'))
-    await flushPromises()
-    expect(column('RESULT').find('.board-result-empty').exists()).toBe(true)
-    expect(titles(column('BID'))).toEqual(['카드 5'])
-  })
-})
-
-describe('PlanBoardView 카드 옮기기 (FR-PLAN-01.10) 360', () => {
-  it('[6] 360(탭)에서는 draggable이 아니다', async () => {
-    await mountBoard({ width: MOBILE_WIDTH })
-
-    const wrappers = wrapper.findAll('[data-testid="plan-draggable"]')
-    expect(wrappers).toHaveLength(3)
-    wrappers.forEach((w) => expect(w.attributes('draggable')).not.toBe('true'))
-  })
-
-  it('[8][2] 선택(PlanCard move)으로 옮기면 moveStage가 불리고 탭 숫자가 바로 바뀐다', async () => {
-    await mountBoard({ width: MOBILE_WIDTH })
-    expect(tabs().map((t) => t.attributes('aria-label'))).toEqual([
-      '사전규격 0건',
-      '공고 1건',
-      '준비 3건',
-      '투찰 1건',
-      '결과 0건',
-    ])
-
-    planCardOf('카드 2').vm.$emit('move', ITEMS[2], 'BID')
-    await flushPromises()
-
-    expect(moveStage).toHaveBeenCalledWith(2, 'BID')
-    expect(tabs().map((t) => t.attributes('aria-label'))).toEqual([
-      '사전규격 0건',
-      '공고 1건',
-      '준비 2건',
-      '투찰 2건',
-      '결과 0건',
-    ])
-    expect(titles(wrapper)).toEqual(['카드 1', '카드 3'])
-    expect(getBoard).toHaveBeenCalledTimes(1)
-  })
-
-  it('[11] 탭 접근 이름이 「준비 3건」이고 보이는 글자는 이름 위·건수 아래 그대로다', async () => {
-    await mountBoard({ width: MOBILE_WIDTH })
-
-    const prep = tabs().find((t) => t.attributes('aria-label') === '준비 3건')
-    expect(prep).toBeDefined()
-    expect(norm(prep.text())).toBe('준비3')
-    const spans = prep.findAll('.d-flex > span')
-    expect(spans.map((s) => s.text())).toEqual(['준비', '3'])
-  })
-
-  it('[3][4] 360에서 실패하면 되돌아와 그 카드 안에 문구가 보이고 탭 숫자도 복원된다', async () => {
-    await mountBoard({ width: MOBILE_WIDTH })
-
-    planCardOf('카드 2').vm.$emit('move', ITEMS[2], 'BID')
-    await flushPromises()
-    moves[0].reject(new ApiError({ code: 'WATCH_NOT_FOUND', message: 'x', status: 404 }))
-    await flushPromises()
-
-    expect(titles(wrapper)).toEqual(['카드 1', '카드 2', '카드 3'])
-    expect(tabs().find((t) => t.attributes('aria-label') === '준비 3건')).toBeDefined()
-    expect(planCardOf('카드 2').find('[data-testid="plan-message"]').text()).toBe(
-      '찾을 수 없는 카드입니다',
-    )
-  })
-
-  it('[9] 결과 탭은 카드가 들어오면 빈 안내가 사라진다', async () => {
-    await mountBoard({ width: MOBILE_WIDTH })
-    planCardOf('카드 2').vm.$emit('move', ITEMS[2], 'RESULT')
-    await flushPromises()
-
-    await tabs()
-      .find((t) => t.attributes('aria-label') === '결과 1건')
-      .trigger('click')
-    await flushPromises()
-
-    expect(wrapper.find('.board-result-empty').exists()).toBe(false)
-    expect(titles(wrapper)).toEqual(['카드 2'])
+    await pickStage('카드 2', '결과')
+    expect(moveStage).toHaveBeenCalledTimes(2)
   })
 })

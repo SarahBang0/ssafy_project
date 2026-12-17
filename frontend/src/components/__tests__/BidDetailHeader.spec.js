@@ -140,37 +140,25 @@ describe('BidDetailHeader', () => {
     expect(router.currentRoute.value.path).toBe('/bids/R26BK01736987')
   })
 
-  it('원문 버튼은 detailUrl을 새 탭 링크로 연다', () => {
-    const wrapper = mountHeader()
-
-    const link = wrapper.find('a.bid-detail-header__source')
-    expect(link.text()).toBe('나라장터 원문 보기 (새 탭)')
-    expect(link.attributes('href')).toBe(BID_DETAIL_MOCK.detailUrl)
-    expect(link.attributes('target')).toBe('_blank')
-    expect(link.attributes('rel')).toContain('noopener')
-    expect(link.attributes('rel')).toContain('noreferrer')
-    expect(wrapper.text()).not.toContain('원문 링크가 없습니다')
+  // FR-BID-03.22 3번: 기관 카드가 그려지는 공고(수요기관 코드 있음)는 제목 아래 「기관명 · 공고번호」 줄이 없다 (기관 링크 · 공고번호는 카드에 있다)
+  it('수요기관 코드가 있으면 제목 아래 기관명 · 공고번호 줄이 없다', () => {
+    const wrapper = mountHeader({ demandAgencyCode: '1230000' })
+    expect(wrapper.find('[data-testid="bid-header-meta"]').exists()).toBe(false)
+    expect(wrapper.find('.bid-detail-header__agency').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('공고번호')
+    // 4번: 「나라장터 원문」 버튼은 요약 카드로 옮겨 머리에는 없다 (BidDetailSummary.spec.js)
+    expect(wrapper.find('.bid-detail-header__source').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('나라장터 원문')
   })
 
-  it('대문자 HTTPS://로 시작하는 주소도 링크다', () => {
-    const url = 'HTTPS://WWW.G2B.GO.KR/x'
-    const link = mountHeader({ detailUrl: url }).find('a.bid-detail-header__source')
-
-    expect(link.attributes('href')).toBe(url)
+  it('수요기관 코드가 없으면 기관명 글자 + 공고번호 줄이 그대로다', () => {
+    const wrapper = mountHeader({ demandAgencyCode: undefined })
+    const meta = wrapper.find('[data-testid="bid-header-meta"]')
+    expect(meta.exists()).toBe(true)
+    expect(meta.find('.bid-detail-header__agency').text()).toBe('국세청')
+    expect(meta.find('a').exists()).toBe(false)
+    expect(meta.text()).toContain('공고번호 R26BK01736987')
   })
-
-  it.each([[null], ['javascript:alert(1)'], [' https://www.g2b.go.kr/x']])(
-    'detailUrl이 %j면 버튼이 비활성이고 「원문 링크가 없습니다」가 보인다',
-    (detailUrl) => {
-      const wrapper = mountHeader({ detailUrl })
-
-      expect(wrapper.find('a.bid-detail-header__source').exists()).toBe(false)
-      const button = wrapper.find('.bid-detail-header__source')
-      expect(button.attributes('href')).toBeUndefined()
-      expect(button.attributes('disabled')).toBeDefined()
-      expect(wrapper.find('.bid-detail-header__no-source').text()).toBe('원문 링크가 없습니다')
-    },
-  )
 })
 
 // FR-WATCH-01.7 찜 버튼 표시 props (watched·watchBusy·watchMessage). 동작은 부모(상세 화면)가 한다.

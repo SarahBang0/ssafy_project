@@ -1,3 +1,4 @@
+// FR-PLAN-01.13(3차 시안 C-1): 대화상자는 줄 본체 누르기가 아니라 「⋯ → 메모」로 연다. 칸 제목 건수(h2)는 탭 건수로, 줄 순서는 「전체」 탭의 서버 순서로 고쳤다. 포기 동작 기대값은 그대로다.
 // FR-MYPAGE-01.10 (디자인 시안 v2): 입찰 관리(찜 · 보드 · 요약) 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
 // FR-MYPAGE-01.8(12/08): 확정 시안 C2 · C3에 맞춰 문구만 고쳤다 (「입찰 과정 보드」→「입찰 진행 보드」, 「마감 가까운 순 · N건」→「찜한 공고 N건」, 「~어요」→하십시오체). 동작 기대값은 그대로.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -136,7 +137,9 @@ const planCardOf = (title) =>
     .findAllComponents(PlanCard)
     .find((c) => c.find('[data-testid="plan-title"]').text() === title)
 const cardMessage = (title) => planCardOf(title).find('[data-testid="plan-message"]').text()
-const headings = () => wrapper.findAll('h2').map((h) => h.text().replace(/\s+/g, ' ').trim())
+// 탭 이름 + 건수 (칸 제목 건수를 대신한다)
+const headings = () =>
+  wrapper.findAll('[role="tab"]').map((t) => t.text().replace(/\s+/g, ' ').trim())
 // 화면이 갱신되기를 기다렸다가 요소를 돌려준다. flushPromises 한 번에 기대면 느린 CI에서 아직 안 그려진 요소를 찾는다.
 const waitForElement = (find) =>
   vi.waitFor(
@@ -159,8 +162,15 @@ const giveUpFromMenu = async (title) => {
   await click(item)
   await confirmShown()
 }
+// 「⋯ → 메모」로 카드 대화상자를 연다
 const openCardDialog = async (title) => {
-  await planCardOf(title).find('[data-testid="plan-card-body"]').trigger('click')
+  await planCardOf(title).find('button[aria-label="카드 메뉴"]').trigger('click')
+  const item = await waitForElement(() =>
+    [...document.body.querySelectorAll('.v-overlay--active .v-list-item')].find(
+      (el) => el.textContent.trim() === '메모 · 체크리스트',
+    ),
+  )
+  await click(item)
   await waitForElement(cardDialog)
 }
 const giveUpFromDialog = async () => {
@@ -228,9 +238,9 @@ describe('PlanBoardView 보드 쪽 포기 (FR-PLAN-01.11)', () => {
     },
   )
 
-  it('[4] 메뉴에서 확인하면 확인 창이 바로 닫히고 giveUp 한 번, 성공하면 카드가 빠지고 칸 건수가 준다', async () => {
+  it('[4] 메뉴에서 확인하면 확인 창이 바로 닫히고 giveUp 한 번, 성공하면 카드가 빠지고 탭 건수가 준다', async () => {
     await mountBoard()
-    expect(headings()).toEqual(['사전규격 0', '공고 1', '준비 3', '투찰 0', '결과 0'])
+    expect(headings()).toEqual(['전체 4', '사전규격 0', '공고 1', '준비 3', '투찰 0', '결과 0'])
     await giveUpFromMenu('카드 2')
 
     await confirmGiveUp()
@@ -243,8 +253,8 @@ describe('PlanBoardView 보드 쪽 포기 (FR-PLAN-01.11)', () => {
     giveUps[0].resolve(null)
     await flushPromises()
 
-    expect(titles()).toEqual(['카드 4', '카드 1', '카드 3'])
-    expect(headings()).toEqual(['사전규격 0', '공고 1', '준비 2', '투찰 0', '결과 0'])
+    expect(titles()).toEqual(['카드 1', '카드 4', '카드 3'])
+    expect(headings()).toEqual(['전체 3', '사전규격 0', '공고 1', '준비 2', '투찰 0', '결과 0'])
     expect(getBoard).toHaveBeenCalledTimes(1)
   })
 
@@ -276,7 +286,7 @@ describe('PlanBoardView 보드 쪽 포기 (FR-PLAN-01.11)', () => {
       giveUps[0].reject(failure)
       await flushPromises()
 
-      expect(titles()).toEqual(['카드 4', '카드 1', '카드 2', '카드 3'])
+      expect(titles()).toEqual(['카드 1', '카드 4', '카드 2', '카드 3'])
       expect(cardMessage('카드 2')).toBe(expected)
       expect(cardMessage('카드 1')).toBe('')
       expect(headings()).toContain('준비 3')

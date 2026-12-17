@@ -166,7 +166,17 @@ const choose = async (key) => {
 // status · type 요청과 counts 응답은 서버 FR-WATCH-03.9(#1150) 실제 모양과 같다 (2026-12-09 확인).
 const COUNTS = { all: 5, active: 2, closed: 1, stopped: 2 }
 const lastCall = () => vi.mocked(getWatches).mock.calls.at(-1)[0]
-const kind = (key) => wrapper.find(`[data-testid="watch-kind-${key}"]`)
+// FR-MYPAGE-01.22(12/17): 종류 칩 → 드롭다운 「종류」(UiSelect 테두리형). 열고 항목 글자로 고른다
+const selectOf = (key) => wrapper.find(`[data-testid="watch-${key}-select"]`)
+const kindText = () => selectOf('kind').get('.ui-select__field').text()
+async function pick(key, label) {
+  await selectOf(key).get('.ui-select__field').trigger('click')
+  await selectOf(key)
+    .findAll('[role="option"]')
+    .find((option) => option.text() === label)
+    .trigger('click')
+  await settle()
+}
 const query = () => router.currentRoute.value.query
 
 async function mountAt(path) {
@@ -320,10 +330,9 @@ describe('FR-WATCH-03.10 상태 탭 (서버 거르기)', () => {
     await mountList()
     expect(tab('all').text()).toBe('전체 5')
     vi.mocked(getWatches).mockRejectedValueOnce(new Error('네트워크'))
-    await kind('BID').trigger('click')
-    await settle()
+    await pick('kind', '공고')
     expect(wrapper.text()).toContain('찜 목록을 불러오지 못했습니다')
-    expect(kind('BID').attributes('aria-pressed')).toBe('true')
+    expect(kindText()).toBe('종류공고')
     expect(STATUS_KEYS.map((key) => tab(key).text())).toEqual([
       '전체',
       '진행 중',
@@ -342,7 +351,7 @@ describe('FR-WATCH-03.10 상태 탭 (서버 거르기)', () => {
       type: 'PRE_SPEC',
     })
     expect(tab('stopped').attributes('aria-pressed')).toBe('true')
-    expect(kind('PRE_SPEC').attributes('aria-pressed')).toBe('true')
+    expect(kindText()).toBe('종류사전규격')
     await choose('active')
     await settle()
     expect(lastCall()).toEqual({
@@ -379,15 +388,21 @@ describe('FR-WATCH-03.10 종류 칩 (전체 · 공고 · 사전규격)', () => {
     vi.mocked(getWatches).mockResolvedValue(list({ counts: COUNTS }))
   })
 
-  it('[4] 칩 3개가 상태 탭 줄 안 오른쪽 묶음에 있고, 처음에는 「전체」', async () => {
+  it('[4] 드롭다운 「종류」가 상태 탭 줄 안 오른쪽 묶음에 있고, 처음에는 「전체」 (종류 칩이 드롭다운으로 바뀜, FR-MYPAGE-01.22)', async () => {
     await mountList()
     const filters = wrapper.get('.watch-list__filters')
-    const kinds = filters.get('[aria-label="종류로 거르기"]')
-    expect(kinds.findAll('button').map((b) => b.text())).toEqual(['전체', '공고', '사전규격'])
-    expect(kind('all').attributes('aria-pressed')).toBe('true')
+    expect(filters.find('[aria-label="종류로 거르기"]').exists()).toBe(false)
+    expect(kindText()).toBe('종류전체')
+    await selectOf('kind').get('.ui-select__field').trigger('click')
+    expect(
+      selectOf('kind')
+        .findAll('[role="option"]')
+        .map((o) => o.text()),
+    ).toEqual(['전체', '공고', '사전규격'])
     // 탭 묶음 다음(오른쪽)에 온다
     const groups = filters.findAll('[role="group"]').map((g) => g.attributes('aria-label'))
-    expect(groups).toEqual(['상태로 거르기', '종류로 거르기'])
+    expect(groups).toEqual(['상태로 거르기'])
+    expect(filters.element.lastElementChild.className).toContain('watch-list__selects')
   })
 
   it('[4] 「공고」 → type=BID로 1쪽부터, 탭 건수는 그 종류의 counts, 상태 탭은 유지', async () => {
@@ -395,14 +410,12 @@ describe('FR-WATCH-03.10 종류 칩 (전체 · 공고 · 사전규격)', () => {
     vi.mocked(getWatches).mockResolvedValue(
       list({ counts: { all: 3, active: 1, closed: 1, stopped: 1 } }),
     )
-    await kind('BID').trigger('click')
-    await settle()
+    await pick('kind', '공고')
     expect(lastCall()).toEqual({ page: 1, size: 8, sort: 'closeAt', status: 'ACTIVE', type: 'BID' })
     expect(query()).toEqual({ status: 'ACTIVE', type: 'BID', page: '1' })
     expect(tab('all').text()).toBe('전체 3')
-    expect(kind('BID').attributes('aria-pressed')).toBe('true')
-    await kind('all').trigger('click')
-    await settle()
+    expect(kindText()).toBe('종류공고')
+    await pick('kind', '전체')
     expect(lastCall()).toEqual({ page: 1, size: 8, sort: 'closeAt', status: 'ACTIVE' })
   })
 
@@ -414,7 +427,7 @@ describe('FR-WATCH-03.10 종류 칩 (전체 · 공고 · 사전규격)', () => {
     expect(wrapper.get('[data-testid="watch-filtered-empty"]').text()).toBe(
       '이 종류의 찜이 없습니다',
     )
-    expect(kind('PRE_SPEC').exists()).toBe(true)
+    expect(selectOf('kind').exists()).toBe(true)
   })
 
   it('거르지 않았는데 0건이면 지금처럼 「아직 찜한 공고가 없습니다」', async () => {
@@ -436,16 +449,14 @@ describe('FR-MYPAGE-01.14 체크리스트 막대 · 단계 범례 · 보드 링�
     expect(cards[3].find('[data-testid="watch-checklist"]').exists()).toBe(false)
   })
 
-  it('단계 범례는 보드 단계 5개를 순서대로 보인다', async () => {
+  // FR-MYPAGE-01.22 5번: 「보드 단계」 범례 줄은 없애고 「보드에서 보기 →」는 머리(제목 줄) 오른쪽 끝으로
+  it('범례 줄은 없고 「보드에서 보기 →」는 제목 줄 안에 하나뿐이다 (FR-MYPAGE-01.22로 바뀜)', async () => {
     await mountList()
 
-    const legend = wrapper.find('[data-testid="watch-stage-legend"]')
-    expect(legend.findAll('.ui-chip').map((c) => c.text())).toEqual([
-      '사전규격',
-      '공고',
-      '준비',
-      '투찰',
-      '결과',
-    ])
+    expect(wrapper.find('[data-testid="watch-stage-legend"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('보드 단계')
+    const link = wrapper.get('.watch-list__head [data-testid="watch-board-link"]')
+    expect(link.text()).toBe('보드에서 보기 →')
+    expect(link.attributes('href')).toBe('/plans')
   })
 })

@@ -27,8 +27,8 @@ class RefreshTokenProviderTest {
   }
 
   @Test
-  void 발급한_토큰의_만료는_14일_뒤_같은_시각이다() {
-    assertThat(provider.issue().expiresAt()).isEqualTo(Instant.parse("2026-12-15T01:00:00Z"));
+  void 발급한_토큰의_만료는_2시간_뒤다() {
+    assertThat(provider.issue().expiresAt()).isEqualTo(Instant.parse("2026-12-01T03:00:00Z"));
   }
 
   @Test

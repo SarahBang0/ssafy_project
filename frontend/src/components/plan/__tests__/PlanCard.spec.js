@@ -4,7 +4,9 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 
 import PlanCard from '@/components/plan/PlanCard.vue'
 
-// FR-PLAN-01.8 보드 카드 (표시: 체크리스트 1~3·9번). 칩은 data-testid="plan-chip"(왼쪽 상태 칩)·"dday-chip"(오른쪽).
+// FR-PLAN-01.8 보드 카드 표시 → FR-PLAN-01.13(3차 시안 C-1)에서 한 줄 모양으로 바뀌어 기대값을 고쳤다.
+// 바뀐 것: 제목은 상세로 가는 링크, 기관 · 마감이 아래 한 줄(plan-meta), 막대는 role=progressbar 일반 요소(폭 %), 「…」 메뉴는 메모 · 포기.
+// 칩은 data-testid="plan-chip"(상태 칩)·"dday-chip"(D-day).
 const NOW = new Date('2026-12-03T10:00:00+09:00')
 
 const bidCard = {
@@ -51,19 +53,18 @@ afterEach(() => {
 })
 
 const leftChips = (wrapper) => wrapper.findAll('[data-testid="plan-chip"]').map((c) => c.text())
-// 진행 바 (v-select 안에도 로딩용 progress-linear가 있어 aria-label로 찾는다)
 const barOf = (wrapper) => wrapper.find('[role="progressbar"][aria-label="체크리스트 진행률"]')
 const dday = (wrapper) => wrapper.find('[data-testid="dday-chip"]')
 
-describe('PlanCard 표시 (FR-PLAN-01.8)', () => {
-  it('[1] 일반 공고: 왼쪽 칩 없음, 오른쪽에 D-day 칩', () => {
+describe('PlanCard 표시 (FR-PLAN-01.8 → 01.13)', () => {
+  it('[1] 일반 공고: 상태 칩 없음, D-day 칩', () => {
     const wrapper = mountCard()
 
     expect(leftChips(wrapper)).toStrictEqual([])
     expect(dday(wrapper).text()).toBe('D-2')
   })
 
-  it('[1] 마감 지남: 왼쪽 「마감 지남」(error 테두리 칩), 오른쪽 「마감」', () => {
+  it('[1] 마감 지남: 「마감 지남」(error 글자 칩), D-day 칩은 「마감」', () => {
     const wrapper = mountCard({ ...bidCard, closed: true, closeAt: '2026-12-01T17:00:00+09:00' })
 
     expect(leftChips(wrapper)).toStrictEqual(['마감 지남'])
@@ -97,14 +98,6 @@ describe('PlanCard 표시 (FR-PLAN-01.8)', () => {
     expect(leftChips(wrapper)).toStrictEqual([])
   })
 
-  it('[1] 「…」 버튼이 있고 본체(role=button)의 안이 아니라 형제다', () => {
-    const wrapper = mountCard()
-    const menuButton = wrapper.find('button[aria-label="카드 메뉴"]')
-
-    expect(menuButton.exists()).toBe(true)
-    expect(wrapper.find('[role="button"]').element.contains(menuButton.element)).toBe(false)
-  })
-
   it('[2] 사전규격: 마감 전 「의견 D-N」', () => {
     const wrapper = mountCard(preSpecCard)
 
@@ -128,47 +121,59 @@ describe('PlanCard 표시 (FR-PLAN-01.8)', () => {
     expect(leftChips(wrapper)).toStrictEqual(['마감 지남'])
   })
 
-  it('[3] 제목은 그대로(「(사전규격)」을 붙이지 않음)이고 기관명이 보인다', () => {
+  it('[3] 제목은 그대로(「(사전규격)」을 붙이지 않음), 아래 줄은 「기관 · 마감 …」이다', () => {
     const wrapper = mountCard(preSpecCard)
 
     expect(wrapper.find('[data-testid="plan-title"]').text()).toBe(preSpecCard.title)
     expect(wrapper.text()).not.toContain('(사전규격)')
-    expect(wrapper.find('[data-testid="plan-agency"]').text()).toBe('○○광역시 ○○구')
+    expect(wrapper.find('[data-testid="plan-meta"]').text()).toBe(
+      '○○광역시 ○○구 · 의견 마감 12/04 (금)',
+    )
   })
 
-  it('[3] 긴 제목은 줄바꿈되도록 text-break 클래스를 가진다', () => {
+  it('[3] 공고는 「기관 · 마감 12/05 (토) 17:00」, 기관이 null이면 마감만 보인다', () => {
+    expect(mountCard().find('[data-testid="plan-meta"]').text()).toBe(
+      '○○광역시 ○○구 · 마감 12/05 (토) 17:00',
+    )
+    expect(
+      mountCard({ ...bidCard, demandAgencyName: null })
+        .find('[data-testid="plan-meta"]')
+        .text(),
+    ).toBe('마감 12/05 (토) 17:00')
+  })
+
+  it('[3] 제목은 한 줄로 줄이는 칸(…)이고 줄 전체를 덮는 링크다 (공고 /bids, 사전규격 /pre-specs)', () => {
     const wrapper = mountCard({ ...bidCard, title: '가'.repeat(200) })
+    expect(wrapper.find('[data-testid="plan-title"] a').attributes('href')).toBe(
+      '/bids/R26BK01774739',
+    )
+    expect(wrapper.find('.plan-card__link').exists()).toBe(true)
 
-    expect(wrapper.find('[data-testid="plan-title"]').classes()).toContain('text-break')
+    expect(mountCard(preSpecCard).find('[data-testid="plan-title"] a').attributes('href')).toBe(
+      '/pre-specs/R26BD00271700',
+    )
   })
 
-  it('[3] demandAgencyName이 null이면 기관명 줄이 없다', () => {
-    const wrapper = mountCard({ ...bidCard, demandAgencyName: null })
-
-    expect(wrapper.find('[data-testid="plan-agency"]').exists()).toBe(false)
-  })
-
-  it('[3] 항목이 있으면 「체크리스트 2/4」와 값 50의 진행 바(aria-label 「체크리스트 진행률」)', () => {
+  it('[3] 항목이 있으면 「체크리스트 2/4」와 폭 50%의 막대(aria-label 「체크리스트 진행률」)', () => {
     const wrapper = mountCard()
     const bar = barOf(wrapper)
 
     expect(wrapper.find('[data-testid="plan-checklist"]').text()).toBe('체크리스트 2/4')
     expect(bar.exists()).toBe(true)
     expect(Number(bar.attributes('aria-valuenow'))).toBe(50)
+    expect(bar.find('span').attributes('style')).toContain('width: 50%')
   })
 
-  it('[3] 3개 중 1개 완료면 바 값은 반올림하지 않은 비율×100이다', () => {
+  it('[3] 3개 중 1개 완료면 막대 값은 반올림하지 않은 비율×100이다', () => {
     const wrapper = mountCard({ ...bidCard, checklistDone: 1, checklistTotal: 3 })
 
     expect(Number(barOf(wrapper).attributes('aria-valuenow'))).toBeCloseTo(100 / 3, 5)
   })
 
-  it('[3] 항목이 0개면 「체크리스트 없음」을 연한 글자로 쓰고 바를 그리지 않는다', () => {
+  it('[3] 항목이 0개면 「체크리스트 없음」만 보이고 막대를 그리지 않는다', () => {
     const wrapper = mountCard({ ...bidCard, checklistDone: 0, checklistTotal: 0 })
-    const line = wrapper.find('[data-testid="plan-checklist"]')
 
-    expect(line.text()).toBe('체크리스트 없음')
-    expect(line.classes()).toContain('text-medium-emphasis')
+    expect(wrapper.find('[data-testid="plan-checklist"]').text()).toBe('체크리스트 없음')
     expect(barOf(wrapper).exists()).toBe(false)
   })
 

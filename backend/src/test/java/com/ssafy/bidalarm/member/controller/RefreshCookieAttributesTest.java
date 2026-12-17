@@ -121,7 +121,7 @@ class RefreshCookieAttributesTest {
       List<String> attrs = attributes(login());
 
       // Then
-      assertThat(attrs).contains("SameSite=Lax", "HttpOnly", "Path=/api/auth", "Max-Age=1209600");
+      assertThat(attrs).contains("SameSite=Lax", "HttpOnly", "Path=/api/auth", "Max-Age=7200");
       assertThat(attrs).doesNotContain("Secure");
     }
 
@@ -152,7 +152,7 @@ class RefreshCookieAttributesTest {
 
       // Then
       assertThat(attrs)
-          .contains("Secure", "SameSite=Lax", "HttpOnly", "Path=/api/auth", "Max-Age=1209600");
+          .contains("Secure", "SameSite=Lax", "HttpOnly", "Path=/api/auth", "Max-Age=7200");
     }
 
     // 4

@@ -40,15 +40,43 @@ class AuthRefreshTest {
   private static final String RAW = "raw-refresh-token-for-test";
   private static final LocalDateTime VALID_EXPIRES = LocalDateTime.of(2026, 12, 15, 10, 0, 0);
 
+  /** 테스트가 시각을 바꿀 수 있는 시계 (기본 KST 2026-12-01 10:00). */
+  static class MutableClock extends Clock {
+    private volatile Instant now = Instant.parse("2026-12-01T01:00:00Z");
+
+    void set(String instant) {
+      now = Instant.parse(instant);
+    }
+
+    @Override
+    public ZoneId getZone() {
+      return KST;
+    }
+
+    @Override
+    public Clock withZone(ZoneId zone) {
+      return this;
+    }
+
+    @Override
+    public Instant instant() {
+      return now;
+    }
+  }
+
   @TestConfiguration
   static class TestBeans {
     @Bean
     @Primary
-    Clock fixedClock() {
-      return Clock.fixed(Instant.parse("2026-12-01T01:00:00Z"), KST);
+    MutableClock mutableClock() {
+      return new MutableClock();
     }
   }
 
+  /** FR-USER-02.14 로그인 시각 T = KST 2026-12-14 10:00. */
+  private static final LocalDateTime T = LocalDateTime.of(2026, 12, 14, 10, 0, 0);
+
+  @Autowired MutableClock clock;
   @Autowired MockMvc mockMvc;
   @Autowired ObjectMapper objectMapper;
   @Autowired JdbcTemplate jdbc;
@@ -61,6 +89,7 @@ class AuthRefreshTest {
   @BeforeEach
   void setUp() {
     clean();
+    clock.set("2026-12-01T01:00:00Z");
     jdbc.update("INSERT INTO company (id, name) VALUES (10, '가나다건설')");
     insertMember(1, "name@company.com", "ACTIVE");
     insertMember(2, "gone@company.com", "INACTIVE");
@@ -86,12 +115,27 @@ class AuthRefreshTest {
         status);
   }
 
+  /** created_at은 기본으로 2026-12-01 09:00 (기존 02.4 테스트의 시계 10:00보다 1시간 전). */
   private void insertRefresh(long memberId, String raw, LocalDateTime expiresAt) {
+    insertRefresh(memberId, raw, LocalDateTime.of(2026, 12, 1, 9, 0, 0), expiresAt);
+  }
+
+  private void insertRefresh(
+      long memberId, String raw, LocalDateTime createdAt, LocalDateTime expiresAt) {
     jdbc.update(
-        "INSERT INTO refresh_token (member_id, token_hash, expires_at) VALUES (?, ?, ?)",
+        "INSERT INTO refresh_token (member_id, token_hash, expires_at, created_at)"
+            + " VALUES (?, ?, ?, ?)",
         memberId,
         refreshTokenProvider.hash(raw),
-        expiresAt);
+        expiresAt,
+        createdAt);
+  }
+
+  private LocalDateTime expiresAtOf(String raw) {
+    return jdbc.queryForObject(
+        "SELECT expires_at FROM refresh_token WHERE token_hash = ?",
+        LocalDateTime.class,
+        refreshTokenProvider.hash(raw));
   }
 
   private ResultActions refresh(Cookie cookie) throws Exception {
@@ -148,19 +192,127 @@ class AuthRefreshTest {
         .andExpect(jsonPath("$.data.member.companyName").value("가나다건설"));
   }
 
-  // 2
+  // 02.14 케이스 9 (기존 02.4 「Set-Cookie 없음·행 그대로」를 새 규칙으로 고침)
   @Test
-  void 재발급해도_Set_Cookie가_없고_Refresh_행은_그대로다() throws Exception {
-    // Given
+  void 재발급하면_쿠키를_다시_쓰고_Refresh_행_만료가_지금_2시간_뒤로_미뤄진다() throws Exception {
+    // Given 시계 12/01 10:00, 행 만료 12/15 10:00(이미 충분히 김), 만든 지 1시간
     insertRefresh(1, RAW, VALID_EXPIRES);
-    List<Map<String, Object>> before = refreshRows();
+
+    // When
+    ResultActions result = refresh(RAW);
+
+    // Then 만료 = 지금 + 2시간, Set-Cookie가 다시 내려옴
+    result
+        .andExpect(status().isOk())
+        .andExpect(header().string("Set-Cookie", org.hamcrest.Matchers.containsString(RAW)));
+    assertThat(expiresAtOf(RAW)).isEqualTo(LocalDateTime.of(2026, 12, 1, 12, 0, 0));
+  }
+
+  private static final String T_PLUS_2H59 = "2026-12-14T02:59:59Z"; // KST 11:59:59 = T+1h59m59s
+
+  // 02.14 케이스 1
+  @Test
+  void 만료_1초_전에_재발급하면_만료가_지금_2시간_뒤로_미뤄지고_쿠키를_다시_쓴다() throws Exception {
+    // Given 행 만료 T+2h, 시계 T+1h59m59s
+    insertRefresh(1, RAW, T, T.plusHours(2));
+    clock.set(T_PLUS_2H59);
 
     // When
     ResultActions result = refresh(RAW);
 
     // Then
-    result.andExpect(status().isOk()).andExpect(header().doesNotExist("Set-Cookie"));
-    assertThat(refreshRows()).isEqualTo(before);
+    result
+        .andExpect(status().isOk())
+        .andExpect(header().string("Set-Cookie", org.hamcrest.Matchers.containsString(RAW)))
+        .andExpect(header().string("Set-Cookie", org.hamcrest.Matchers.containsString("HttpOnly")))
+        .andExpect(
+            header().string("Set-Cookie", org.hamcrest.Matchers.containsString("Path=/api/auth")))
+        .andExpect(
+            header().string("Set-Cookie", org.hamcrest.Matchers.containsString("Max-Age=7200")));
+    assertThat(expiresAtOf(RAW)).isEqualTo(T.plusHours(3).plusMinutes(59).plusSeconds(59));
+  }
+
+  // 02.14 케이스 2
+  @Test
+  void 만료_정각에_재발급하면_401이고_행과_쿠키는_그대로다() throws Exception {
+    // Given 행 만료 T+2h, 시계 T+2h
+    insertRefresh(1, RAW, T, T.plusHours(2));
+    clock.set("2026-12-14T03:00:00Z");
+
+    // When
+    ResultActions result = refresh(RAW);
+
+    // Then
+    응답은_401_UNAUTHORIZED(result);
+    result.andExpect(header().doesNotExist("Set-Cookie"));
+    assertThat(expiresAtOf(RAW)).isEqualTo(T.plusHours(2));
+  }
+
+  // 02.14 케이스 3
+  @Test
+  void 로그인_24시간_한도_1시간_전이면_만료가_한도로_줄고_Max_Age는_3600이다() throws Exception {
+    // Given 행 만료 T+24h, 시계 T+23h
+    insertRefresh(1, RAW, T, T.plusHours(24));
+    clock.set("2026-12-15T00:00:00Z");
+
+    // When
+    ResultActions result = refresh(RAW);
+
+    // Then 지금+2h는 T+25h지만 T+24h로 잘림
+    result
+        .andExpect(status().isOk())
+        .andExpect(
+            header().string("Set-Cookie", org.hamcrest.Matchers.containsString("Max-Age=3600")));
+    assertThat(expiresAtOf(RAW)).isEqualTo(T.plusHours(24));
+  }
+
+  // 02.14 케이스 4
+  @Test
+  void 한도_0_5초_전이면_Max_Age는_올림해서_1이다() throws Exception {
+    // Given 행 만료 T+24h, 시계 T+23h59m59.5s
+    insertRefresh(1, RAW, T, T.plusHours(24));
+    clock.set("2026-12-15T00:59:59.500Z");
+
+    // When
+    ResultActions result = refresh(RAW);
+
+    // Then
+    result
+        .andExpect(status().isOk())
+        .andExpect(
+            header().string("Set-Cookie", org.hamcrest.Matchers.containsString("Max-Age=1")));
+    assertThat(expiresAtOf(RAW)).isEqualTo(T.plusHours(24));
+  }
+
+  // 02.14 케이스 5
+  @Test
+  void 로그인_24시간이_지나면_401이고_행은_그대로다() throws Exception {
+    // Given 행 만료 T+24h, 시계 T+24h
+    insertRefresh(1, RAW, T, T.plusHours(24));
+    clock.set("2026-12-15T01:00:00Z");
+
+    // When
+    ResultActions result = refresh(RAW);
+
+    // Then
+    응답은_401_UNAUTHORIZED(result);
+    assertThat(expiresAtOf(RAW)).isEqualTo(T.plusHours(24));
+  }
+
+  // 02.14 케이스 7
+  @Test
+  void 같은_회원의_두_기기_중_재발급한_행만_만료가_바뀐다() throws Exception {
+    // Given 기기 A·B 행, 둘 다 만료 T+2h, 시계 T+1h
+    insertRefresh(1, RAW, T, T.plusHours(2));
+    insertRefresh(1, "device-b-token", T, T.plusHours(2));
+    clock.set("2026-12-14T02:00:00Z");
+
+    // When
+    refresh(RAW).andExpect(status().isOk());
+
+    // Then
+    assertThat(expiresAtOf(RAW)).isEqualTo(T.plusHours(3));
+    assertThat(expiresAtOf("device-b-token")).isEqualTo(T.plusHours(2));
   }
 
   // 3

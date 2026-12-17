@@ -3,6 +3,7 @@
 // 서버가 조달청 개찰결과에서 우리 회사 사업자번호를 찾아 회사 참가 이력으로 저장한다.
 // 확인되면(verified true) 창을 닫고 verified를 올린다. 못 찾으면 창을 두고 다른 공고를 고르게 한다.
 // 서버 오류 message는 쓰지 않고 문구는 여기서 정한다.
+// FR-REVIEW-04.12 「목록에 없음」(200 verified false)은 오류가 아니라 확인 결과라 안내 톤(UiInfoNote)으로 보인다.
 import { computed, ref, watch } from 'vue'
 
 import { confirmParticipation, getParticipationCandidates } from '@/api/agencies'
@@ -26,7 +27,7 @@ const items = ref(null) // null: 불러오는 중 · 실패
 const loadFailed = ref(false)
 const selected = ref('')
 const busy = ref(false)
-const result = ref(null) // { text, profileLink, reload }
+const result = ref(null) // { text, profileLink, reload, info }
 let loadSeq = 0
 
 async function load() {
@@ -103,6 +104,7 @@ async function submit() {
     return
   }
   result.value = {
+    info: true,
     text: '이 공고의 투찰 업체에서 우리 회사 사업자번호를 찾지 못했습니다. 다른 공고를 골라 주십시오',
   }
 }
@@ -152,7 +154,8 @@ async function submit() {
     </div>
 
     <div v-if="result" role="alert" class="participation-dialog__result mt-3">
-      <p class="text-body-2 ui-danger mb-0">{{ result.text }}</p>
+      <UiInfoNote v-if="result.info">{{ result.text }}</UiInfoNote>
+      <p v-else class="text-body-2 ui-danger mb-0">{{ result.text }}</p>
       <router-link
         v-if="result.profileLink"
         to="/company"

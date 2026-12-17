@@ -16,12 +16,15 @@ import ConditionsSummary from '@/components/conditions/ConditionsSummary.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import { useAuthStore } from '@/stores/auth'
+import { companyMenuNames, isPersonalMenu } from '@/utils/memberMenu'
 import { toCategoryItems } from '@/utils/categoryItems'
 
 const SKELETON_ROW_COUNT = 4
 
 const auth = useAuthStore()
 const isOwner = computed(() => auth.member?.role === 'OWNER')
+const personal = computed(() => isPersonalMenu(auth))
+const namesPending = computed(() => companyMenuNames(auth).pending)
 
 // 보기 · 입력 (FR-USER-03.15). canCancel은 보기에서 「수정하기」로 들어왔을 때만 (빈 조건으로 바로 열린 입력은 돌아갈 보기가 없다)
 const editing = ref(false)
@@ -130,7 +133,13 @@ loadCategories()
         </h1>
         <v-btn v-if="editing && canCancel" variant="text" @click="cancelEdit">취소</v-btn>
       </div>
-      <p class="company-conditions__desc">저장하면 우리 회사 모두의 맞춤 공고가 바로 바뀝니다</p>
+      <!-- FR-USER-07.26 개인 회원은 「내 맞춤 공고」. 회원 종류를 받기 전에는 기업 글자로 자리만 잡고 가린다 -->
+      <p
+        class="company-conditions__desc"
+        :class="{ 'company-conditions__desc--pending': namesPending }"
+      >
+        저장하면 {{ personal ? '내' : '우리 회사 모두의' }} 맞춤 공고가 바로 바뀝니다
+      </p>
     </div>
     <v-row>
       <v-col cols="12">
@@ -204,6 +213,10 @@ loadCategories()
 .company-conditions__desc {
   font-size: var(--fs-small);
   color: var(--sub);
+}
+
+.company-conditions__desc--pending {
+  visibility: hidden;
 }
 
 .company-conditions__edit {

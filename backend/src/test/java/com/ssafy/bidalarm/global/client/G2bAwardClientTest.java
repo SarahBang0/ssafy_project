@@ -296,4 +296,215 @@ class G2bAwardClientTest {
         .isInstanceOf(G2bCallException.class)
         .isNotInstanceOf(G2bApiException.class);
   }
+
+  // ===== FR-BID-07.1 개찰결과 줄 (fetchOpeningRows) =====
+
+  private static String openingItem(String fields) {
+    return "{\"bidNtceNo\":\"" + GENERAL + "\"" + fields + "}";
+  }
+
+  private static String rankItem(int i) {
+    return openingItem(",\"opengRank\":\"" + (i + 1) + "\",\"prcbdrNm\":\"업체" + i + "\"");
+  }
+
+  // 1
+  @Test
+  void 일반_공고_샘플이면_개찰결과_6줄이_샘플_순서대로_나오고_첫_줄_값이_글자_그대로다() throws IOException {
+    // Given
+    server.expect(request -> {}).andRespond(json(sample("R26BK01743600-general.json")));
+
+    // When
+    List<G2bOpeningRow> rows = client("key").fetchOpeningRows(GENERAL);
+
+    // Then
+    assertThat(rows).hasSize(6);
+    assertThat(rows)
+        .extracting(G2bOpeningRow::companyName)
+        .containsExactly(
+            "동우바이오(주)", "(주)그린월드", "주식회사 삼미환경", "주식회사 케이비아이울트라", "주식회사 청림", "주식회사 그린웨이");
+    assertThat(rows.get(0))
+        .isEqualTo(
+            new G2bOpeningRow(
+                "1", "동우바이오(주)", "3058157751", "154100", "88.201", "정상", "000", "000"));
+  }
+
+  // 2
+  @Test
+  void 일반_공고_6번째_줄은_순위가_빈_문자열이고_비고가_낙찰하한선_미달로_남는다() throws IOException {
+    // Given
+    server.expect(request -> {}).andRespond(json(sample("R26BK01743600-general.json")));
+
+    // When
+    G2bOpeningRow row = client("key").fetchOpeningRows(GENERAL).get(5);
+
+    // Then
+    assertThat(row.rank()).isEqualTo("");
+    assertThat(row.companyName()).isEqualTo("주식회사 그린웨이");
+    assertThat(row.remark()).isEqualTo("낙찰하한선 미달");
+  }
+
+  // 3
+  @Test
+  void 협상_공고_샘플이면_3줄이고_투찰률이_모두_빈_문자열이다() throws IOException {
+    // Given
+    server.expect(request -> {}).andRespond(json(sample("R26BK01414947-negotiation.json")));
+
+    // When
+    List<G2bOpeningRow> rows = client("key").fetchOpeningRows("R26BK01414947");
+
+    // Then
+    assertThat(rows).hasSize(3);
+    assertThat(rows).extracting(G2bOpeningRow::bidRate).containsOnly("");
+  }
+
+  // 4
+  @Test
+  void 줄_타입의_칸은_정해진_8개뿐이다() {
+    // Given & When
+    List<String> names =
+        java.util.Arrays.stream(G2bOpeningRow.class.getRecordComponents())
+            .map(java.lang.reflect.RecordComponent::getName)
+            .toList();
+
+    // Then
+    assertThat(names)
+        .containsExactly(
+            "rank",
+            "companyName",
+            "businessNo",
+            "bidAmount",
+            "bidRate",
+            "remark",
+            "bidOrd",
+            "rebidNo");
+  }
+
+  // 5
+  @Test
+  void 결과가_없는_공고의_개찰결과는_예외_없이_빈_목록이다() throws IOException {
+    // Given
+    server.expect(request -> {}).andRespond(json(sample("no-result.json")));
+
+    // When
+    List<G2bOpeningRow> rows = client("key").fetchOpeningRows("R26BK99999999");
+
+    // Then
+    assertThat(rows).isEmpty();
+  }
+
+  // 6
+  @Test
+  void totalCount가_150이면_두_쪽을_불러_150줄을_순서대로_합친다() {
+    // Given
+    List<String> first = new ArrayList<>();
+    List<String> second = new ArrayList<>();
+    for (int i = 0; i < 150; i++) {
+      (i < 100 ? first : second).add(rankItem(i));
+    }
+    List<String> queries = new ArrayList<>();
+    server
+        .expect(request -> queries.add(request.getURI().getRawQuery()))
+        .andRespond(json(page(150, 1, first)));
+    server
+        .expect(request -> queries.add(request.getURI().getRawQuery()))
+        .andRespond(json(page(150, 2, second)));
+
+    // When
+    List<G2bOpeningRow> rows = client("key").fetchOpeningRows(GENERAL);
+
+    // Then
+    assertThat(rows).hasSize(150);
+    assertThat(rows.get(0).companyName()).isEqualTo("업체0");
+    assertThat(rows.get(100).companyName()).isEqualTo("업체100");
+    assertThat(rows.get(149).companyName()).isEqualTo("업체149");
+    assertThat(queries).hasSize(2);
+    assertThat(queries.get(0)).contains("pageNo=1");
+    assertThat(queries.get(1)).contains("pageNo=2");
+    server.verify();
+  }
+
+  // 7
+  @Test
+  void items가_객체_하나로_오면_한_줄이다() {
+    // Given
+    String body =
+        "{\"response\":{\"header\":{\"resultCode\":\"00\",\"resultMsg\":\"정상\"},"
+            + "\"body\":{\"items\":"
+            + rankItem(0)
+            + ",\"numOfRows\":100,\"pageNo\":1,\"totalCount\":1}}}";
+    server.expect(request -> {}).andRespond(json(body));
+
+    // When
+    List<G2bOpeningRow> rows = client("key").fetchOpeningRows(GENERAL);
+
+    // Then
+    assertThat(rows).hasSize(1);
+    assertThat(rows.get(0).companyName()).isEqualTo("업체0");
+  }
+
+  // 8
+  @Test
+  void 필드가_없거나_JSON_null이면_그_칸은_null이다() {
+    // Given
+    List<String> items =
+        List.of(
+            openingItem(",\"prcbdrNm\":\"없음업체\""),
+            openingItem(",\"opengRank\":null,\"prcbdrNm\":\"널업체\""));
+    server.expect(request -> {}).andRespond(json(page(2, 1, items)));
+
+    // When
+    List<G2bOpeningRow> rows = client("key").fetchOpeningRows(GENERAL);
+
+    // Then
+    assertThat(rows).hasSize(2);
+    assertThat(rows.get(0).rank()).isNull();
+    assertThat(rows.get(0).companyName()).isEqualTo("없음업체");
+    assertThat(rows.get(1).rank()).isNull();
+  }
+
+  // 9
+  @Test
+  void 개찰결과_HTTP_500이면_호출_예외가_나고_메시지와_원인에_서비스키가_없다() {
+    // Given
+    server.expect(request -> {}).andRespond(withServerError());
+
+    // When & Then
+    assertThatThrownBy(() -> client("SECRET-KEY-1+2/3=").fetchOpeningRows(GENERAL))
+        .isInstanceOf(G2bCallException.class)
+        .isNotInstanceOf(G2bApiException.class)
+        .satisfies(
+            e -> {
+              for (Throwable t = e; t != null; t = (t.getCause() == t ? null : t.getCause())) {
+                String msg = String.valueOf(t.getMessage());
+                assertThat(msg).doesNotContain("SECRET-KEY");
+                assertThat(msg).doesNotContain("SECRET-KEY-1%2B2%2F3%3D");
+              }
+            });
+  }
+
+  // 10
+  @Test
+  void 개찰결과_resultCode가_22이면_API_예외가_난다() {
+    // Given
+    server
+        .expect(request -> {})
+        .andRespond(
+            json(
+                "{\"response\":{\"header\":{\"resultCode\":\"22\","
+                    + "\"resultMsg\":\"LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS_ERROR\"}}}"));
+
+    // When & Then
+    assertThatThrownBy(() -> client("key").fetchOpeningRows(GENERAL))
+        .isInstanceOf(G2bApiException.class);
+  }
+
+  // 11
+  @ParameterizedTest
+  @NullAndEmptySource
+  void 개찰결과_서비스키가_비어_있으면_설정_예외가_나고_호출은_없다(String key) {
+    // Given & When & Then
+    assertThatThrownBy(() -> client(key).fetchOpeningRows(GENERAL))
+        .isInstanceOf(G2bConfigException.class);
+    server.verify();
+  }
 }

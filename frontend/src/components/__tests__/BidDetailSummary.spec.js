@@ -237,3 +237,53 @@ describe('FR-BID-03.18 공고일 칸', () => {
     expect(cells.at(-1).find('.bid-detail-summary__label').text()).toBe('기준 시각')
   })
 })
+
+// FR-BID-03.22 (3차 검수 Z1) 4번: 「나라장터 원문」을 머리에서 이 요약 카드 오른쪽 위로 옮겼다.
+// 아래 네 확인은 BidDetailHeader.spec.js에서 옮겨 온 것이다 (같은 동작, 클래스 이름만 bid-detail-summary__source로 바뀜)
+describe('FR-BID-03.22 「나라장터 원문」 버튼', () => {
+  it('요약 카드 오른쪽 위(입찰 방식 칩 줄)에 있고 칸이 아니다', () => {
+    const wrapper = mountSummary()
+
+    const wrap = wrapper.find('.bid-detail-summary > .bid-detail-summary__source-wrap')
+    expect(wrap.exists()).toBe(true)
+    expect(wrap.find('.bid-detail-summary__source').exists()).toBe(true)
+    // 칸(label · value)은 그대로 여섯 개다
+    expect(wrapper.findAll('.bid-detail-summary__cell')).toHaveLength(6)
+    // 입찰 방식 라벨은 --ink (칩 값 글자는 그대로)
+    expect(
+      wrapper.find('.bid-detail-summary__cell--method .bid-detail-summary__label').exists(),
+    ).toBe(true)
+  })
+
+  it('원문 버튼은 detailUrl을 새 탭 링크로 연다', () => {
+    const wrapper = mountSummary()
+
+    const link = wrapper.find('a.bid-detail-summary__source')
+    expect(link.text()).toBe('나라장터 원문 보기 (새 탭)')
+    expect(link.attributes('href')).toBe(BID_DETAIL_MOCK.detailUrl)
+    expect(link.attributes('target')).toBe('_blank')
+    expect(link.attributes('rel')).toContain('noopener')
+    expect(link.attributes('rel')).toContain('noreferrer')
+    expect(wrapper.text()).not.toContain('원문 링크가 없습니다')
+  })
+
+  it('대문자 HTTPS://로 시작하는 주소도 링크다', () => {
+    const url = 'HTTPS://WWW.G2B.GO.KR/x'
+    const link = mountSummary({ detailUrl: url }).find('a.bid-detail-summary__source')
+
+    expect(link.attributes('href')).toBe(url)
+  })
+
+  it.each([[null], ['javascript:alert(1)'], [' https://www.g2b.go.kr/x']])(
+    'detailUrl이 %j면 버튼이 비활성이고 「원문 링크가 없습니다」가 보인다',
+    (detailUrl) => {
+      const wrapper = mountSummary({ detailUrl })
+
+      expect(wrapper.find('a.bid-detail-summary__source').exists()).toBe(false)
+      const button = wrapper.find('.bid-detail-summary__source')
+      expect(button.attributes('href')).toBeUndefined()
+      expect(button.attributes('disabled')).toBeDefined()
+      expect(wrapper.find('.bid-detail-summary__no-source').text()).toBe('원문 링크가 없습니다')
+    },
+  )
+})

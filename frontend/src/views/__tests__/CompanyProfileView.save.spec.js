@@ -1,6 +1,6 @@
 // FR-USER-03.16 (디자인 시안 v2): 우리 회사 · 마이페이지 문구를 하십시오체로 바꿔(…어요 → …습니다, …세요 → …십시오) 기대 글자를 고침. 확인하는 동작은 그대로다.
 // FR-USER-03.15(12/08): 회사 프로필이 먼저 보기 화면이 되어, 입력 칸을 보는 테스트는 대표로 로그인해 「프로필 수정하기」를 누른 뒤 확인한다 (openProfileEditor). 기대값과 문구(「~어요」→하십시오체)만 맞췄다.
-import { flushPromises, mount } from '@vue/test-utils'
+import { DOMWrapper, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
@@ -86,6 +86,15 @@ const selectOf = (w, id) =>
 
 async function clickSave(w) {
   await saveButton(w).trigger('click')
+  await flushPromises()
+}
+
+// FR-REVIEW-04.11: 저장된 번호를 바꾸거나 비우면 확인 창이 먼저 뜬다. 그 창의 「바꾸기」를 누른다 (보내는 값의 기대는 그대로, 예진 12/11 승인)
+async function confirmChange() {
+  await new DOMWrapper(document.body)
+    .findAll('[role="dialog"] button')
+    .find((b) => b.text() === '바꾸기')
+    .trigger('click')
   await flushPromises()
 }
 
@@ -189,6 +198,22 @@ describe('CompanyProfileView 저장 (FR-USER-03.13)', () => {
   })
 
   describe('[2] 보내는 값', () => {
+    // FR-REVIEW-04.11 확인 창(v-dialog)이 열릴 때 jsdom에 없는 것을 채운다
+    beforeEach(() => {
+      vi.stubGlobal('visualViewport', {
+        width: window.innerWidth,
+        height: window.innerHeight,
+        offsetLeft: 0,
+        offsetTop: 0,
+        scale: 1,
+        addEventListener() {},
+        removeEventListener() {},
+      })
+    })
+    afterEach(() => {
+      vi.unstubAllGlobals()
+    })
+
     it('trim한 회사명·숫자만 사업자번호·합친 지역·정리한 업종으로 한 번 부른다', async () => {
       const w = await mountWith()
       await nameInput(w).setValue('  새 회사  ')
@@ -198,6 +223,7 @@ describe('CompanyProfileView 저장 (FR-USER-03.13)', () => {
       await pick(w, 'company-region-district', '강남구')
 
       await clickSave(w)
+      await confirmChange()
 
       expect(saveProfile).toHaveBeenCalledTimes(1)
       expect(saveProfile).toHaveBeenCalledWith({
@@ -220,6 +246,7 @@ describe('CompanyProfileView 저장 (FR-USER-03.13)', () => {
       await pick(w, 'company-region-province', null)
 
       await clickSave(w)
+      await confirmChange()
 
       expect(saveProfile).toHaveBeenCalledWith({
         name: '테스트(주)',

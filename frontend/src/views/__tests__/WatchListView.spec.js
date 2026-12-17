@@ -228,7 +228,7 @@ describe('WatchListView (FR-WATCH-03.7)', () => {
     })
 
     // FR-MYPAGE-01.8(12/08): v-col 격자 대신 굵은 윗선 아래 줄 목록이 되어, 「한 줄에 하나씩」을 줄 묶음 구조로 확인한다
-    it('[3] 카드는 한 줄에 하나씩, 열이 나뉘지 않는 줄 목록(.watch-list__rows)에 그려진다', async () => {
+    it('[3] 카드는 v-col 없이 목록(.watch-list__rows, FR-MYPAGE-01.22로 2열 격자)에 그려진다', async () => {
       await mountAt('/watches')
       await answer(0)
 

@@ -182,7 +182,8 @@ describe('HomeView (FR-BID-01.11)', () => {
 
     expect(w.text()).not.toContain(ERROR_TEXT)
     expect(titlesIn(closing(w))).toEqual(rangeTitles(1, 6))
-    expect(closing(w).text()).toContain('01 / 02')
+    // FR-BID-01.45: 「01 / 02」 쪽 글자 대신 선(slider)의 값 글자 (jsdom은 보이는 3장 → 6장이면 4칸)
+    expect(closing(w).find('[role="slider"]').attributes('aria-valuetext')).toBe('1 / 4')
     expect(titlesIn(today(w))).toEqual(rangeTitles(101, 103))
     expect(pill(w)).toBe(PILL_TEXT)
   })

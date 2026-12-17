@@ -8,7 +8,7 @@ import { computed } from 'vue'
 import UiChip from '@/components/ui/UiChip.vue'
 import { useAuthStore } from '@/stores/auth'
 import { formatBusinessNo } from '@/utils/companyProfileForm'
-import { companyMenuNames } from '@/utils/memberMenu'
+import { companyMenuNames, isPersonalMenu } from '@/utils/memberMenu'
 
 const props = defineProps({
   // getProfile 응답 (id · name · businessNo · region · industry · licenses · scale · directProduction · directProductionItems)
@@ -25,16 +25,27 @@ const text = (value) => (typeof value === 'string' && value.trim() !== '' ? valu
 const auth = useAuthStore()
 const pending = computed(() => companyMenuNames(auth).pending)
 
-const basicRows = computed(() => [
-  {
-    label: '사업자등록번호',
-    value: text(formatBusinessNo(props.profile.businessNo)),
-    pending: pending.value,
-  },
-  { label: '업종', value: text(props.profile.industry) },
-  { label: '기업 규모', value: SCALE_LABELS[props.profile.scale] ?? NONE },
-  { label: '소재지', value: text(props.profile.region) },
-])
+// FR-USER-07.26 개인 회원은 기업 규모 줄이 없다
+const personal = computed(() => isPersonalMenu(auth))
+
+const basicRows = computed(() =>
+  [
+    {
+      label: '사업자등록번호',
+      value: text(formatBusinessNo(props.profile.businessNo)),
+      pending: pending.value,
+    },
+    { label: '업종', value: text(props.profile.industry) },
+    // BUG-1569: 받기 전에는 사업자등록번호 줄처럼 자리만 잡고 가린다 (개인 회원 새로고침 때 잠깐 보였다 사라지지 않게)
+    {
+      label: '기업 규모',
+      value: SCALE_LABELS[props.profile.scale] ?? NONE,
+      hidden: personal.value,
+      pending: pending.value,
+    },
+    { label: '소재지', value: text(props.profile.region) },
+  ].filter((row) => !row.hidden),
+)
 
 const licenses = computed(() =>
   (props.profile.licenses ?? []).map((item) => item.name ?? item.code),

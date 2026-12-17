@@ -96,8 +96,9 @@ describe('FR-BID-06 우리 회사 자격 검사', () => {
     expect(wrapper.text()).toContain('4개 항목 중 충족 0 · 확인 필요 3 · 미충족 1')
     expect(wrapper.find('[data-testid="mock-note"]').exists()).toBe(false)
     // FR-BID-06.12: 안내 문구를 한 줄로 합쳐 AI 안내는 그 줄의 끝 조각이 됨
+    // FR-BID-03.22: 안내 줄에서 「나라장터 제한 조건 …」 · 「지역 · 면허 …」가 빠져 AI 안내만 남아 앞의 「· 」를 뺐다
     expect(wrapper.find('[data-testid="qualification-ai-note"]').text()).toBe(
-      '· AI 항목은 공고문 원문을 확인해 주십시오',
+      'AI 항목은 공고문 원문을 확인해 주십시오',
     )
   })
 
@@ -131,6 +132,9 @@ describe('FR-BID-06 우리 회사 자격 검사', () => {
     expect(wrapper.find('[data-testid="qualification-canceled"]').text()).toBe(
       '취소된 공고입니다 · 마지막 차수 기준으로 판정했습니다',
     )
+    // FR-BID-03.22 5번: 제한 조건 기준 시각은 표 아래 줄이 아니라 「자격 검사」 제목 옆 물음표 창 안에 있다 (열어서 확인)
+    expect(wrapper.find('[data-testid="qualification-collected"]').exists()).toBe(false)
+    await wrapper.find('[data-testid="qualification-help-button"]').trigger('click')
     expect(wrapper.find('[data-testid="qualification-collected"]').text()).toBe(
       '나라장터 제한 조건 · 12월 7일 10:00 기준',
     )
@@ -287,9 +291,8 @@ describe('FR-BID-06 우리 회사 자격 검사', () => {
 
       const note = wrapper.find('[data-testid="qualification-note"]')
       expect(note.element.tagName).toBe('P')
-      expect(note.text()).toBe(
-        '나라장터 제한 조건 · 12월 7일 10:00 기준 · 지역 · 면허는 나라장터 조건으로 판정합니다 · AI 항목은 공고문 원문을 확인해 주십시오',
-      )
+      // FR-BID-03.22 5번: 앞의 두 안내는 물음표 창으로 옮겨 AI 안내만 남았다
+      expect(note.text()).toBe('AI 항목은 공고문 원문을 확인해 주십시오')
     })
 
     it('[7] 표는 table · row · rowheader · cell 역할이고 머리 칸은 네 개다', async () => {
@@ -538,7 +541,9 @@ describe('FR-BID-06.14 AI 줄 분석 중 · 종합 판정 「확인 중」', () 
     expect(row.find('.qualification__name').text()).toBe('AI 항목')
     expect(row.find('.qualification__source').text()).toBe('AI')
     expect(row.find('[role="status"]').text()).toBe('AI가 공고문을 읽는 중입니다')
-    expect(row.find('.v-progress-circular').exists()).toBe(true)
+    // FR-PRESPEC-01.11: Vuetify 회전 표시 대신 공통 UiSpinner(16)
+    expect(row.find('.v-progress-circular').exists()).toBe(false)
+    expect(row.find('.ui-spinner').attributes('width')).toBe('16')
     expect(wrapper.text()).not.toContain('AI가 공고문에서 다른 자격 항목을 찾는 중입니다')
   })
 
@@ -673,5 +678,80 @@ describe('FR-BID-06.14 AI 줄 분석 중 · 종합 판정 「확인 중」', () 
     await settle()
     expect(pending().exists()).toBe(false)
     expect(rowTexts()).toHaveLength(4)
+  })
+})
+
+// FR-USER-07.26 판정 상자: 개인 회원은 「내 지원 판정」 · 「내 프로필 확인하기」, 기업 회원은 그대로
+describe('FR-USER-07.26 판정 상자 개인 회원 글자', () => {
+  afterEach(() => wrapper?.unmount())
+  const who = () => wrapper.find('[data-testid="qualification-overall-who"]')
+  const profileBtn = () => wrapper.find('.qualification__profile-btn')
+
+  it('[4] 개인 회원: 「내 지원 판정」 · 「내 프로필 확인하기」 (가는 곳 /company)', async () => {
+    await mountSection()
+    useAuthStore().memberType = 'PERSONAL'
+    await flushPromises()
+    expect(who().text()).toBe('내 지원 판정 결과') // FR-BID-03.22 6번: 「내 지원 판정」을 대신함
+    expect(profileBtn().text()).toBe('내 프로필 확인하기')
+    const link = wrapper
+      .findAllComponents(RouterLinkStub)
+      .find((l) => l.text() === '내 프로필 확인하기')
+    expect(link.props('to')).toBe('/company')
+  })
+
+  it('[4] 기업 회원: 「{회사 이름} 지원 판정」 · 「회사 프로필 확인하기」 그대로다', async () => {
+    await mountSection()
+    useAuthStore().memberType = 'COMPANY'
+    await flushPromises()
+    expect(who().text()).toBe('(주)한빛소프트 지원 판정 결과') // FR-BID-03.22 6번
+    expect(who().classes()).not.toContain('qualification__who--pending')
+    expect(profileBtn().text()).toBe('회사 프로필 확인하기')
+  })
+
+  it('[6] 회원 종류를 받기 전: 회사 이름 글자로 자리만 잡고 가림 표시가 붙는다', async () => {
+    await mountSection()
+    useAuthStore().memberType = null
+    await flushPromises()
+    expect(who().text()).toBe('(주)한빛소프트 지원 판정 결과') // FR-BID-03.22 6번
+    expect(who().classes()).toContain('qualification__who--pending')
+    expect(profileBtn().text()).toBe('회사 프로필 확인하기')
+    expect(profileBtn().classes()).toContain('qualification__who--pending')
+  })
+})
+
+// FR-BID-03.23 (지은 리뷰 #1554 약속): 물음표 창을 열지 않아도 판정 상자 제목 옆에 기준 시각이 보인다
+describe('FR-BID-03.23 판정 상자 제목 옆 기준 시각', () => {
+  afterEach(() => wrapper?.unmount())
+  const asOf = () => wrapper.find('[data-testid="qualification-asof"]')
+  const who = () => wrapper.find('[data-testid="qualification-overall-who"]')
+
+  it('[1] 제목 바로 옆(같은 줄 묶음)에 「MM/DD HH:mm 기준」이 KST로 보이고, 제목 글자는 그대로다', async () => {
+    api.getQualification.mockResolvedValueOnce(judged({ collectedAt: '2026-12-16T00:05:00Z' }))
+    await mountSection()
+
+    expect(asOf().text()).toBe('12/16 09:05 기준')
+    expect(asOf().element.parentElement).toBe(who().element.parentElement)
+    expect(who().element.nextElementSibling).toBe(asOf().element)
+    expect(who().text()).toBe('(주)한빛소프트 지원 판정 결과')
+  })
+
+  it('[2] collectedAt이 없거나 읽을 수 없으면 기준 글자가 없다', async () => {
+    api.getQualification.mockResolvedValueOnce(judged({ collectedAt: null }))
+    await mountSection()
+    expect(asOf().exists()).toBe(false)
+    wrapper.unmount()
+
+    api.getQualification.mockResolvedValueOnce(judged({ collectedAt: '없음' }))
+    await mountSection()
+    expect(asOf().exists()).toBe(false)
+  })
+
+  it('[3] 물음표 창 안 「나라장터 제한 조건 · ○월 ○일 ○○:○○ 기준」은 그대로다', async () => {
+    await mountSection()
+    expect(asOf().text()).toBe('12/07 10:00 기준')
+    await wrapper.find('[data-testid="qualification-help-button"]').trigger('click')
+    expect(wrapper.find('[data-testid="qualification-collected"]').text()).toBe(
+      '나라장터 제한 조건 · 12월 7일 10:00 기준',
+    )
   })
 })
