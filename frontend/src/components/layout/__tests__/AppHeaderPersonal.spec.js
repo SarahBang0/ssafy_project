@@ -71,7 +71,7 @@ describe('AppHeader 개인 회원 메뉴 이름 (FR-USER-07.11)', () => {
     await wrapper.find('header button[aria-label="내 조건 하위 메뉴"]').trigger('click')
     await flushPromises()
     const col = document.body.querySelector('[data-testid="header-panel-col-2"]')
-    expect(col.querySelector('.app-header__panel-title').textContent.trim()).toBe('내 조건')
+    expect(col.querySelector('ul').getAttribute('aria-label')).toBe('내 조건')
     expect(col.querySelector('a').textContent.trim()).toBe('내 프로필')
 
     await wrapper.find('header button[aria-label="내 계정"]').trigger('click')
@@ -92,5 +92,18 @@ describe('AppHeader 개인 회원 메뉴 이름 (FR-USER-07.11)', () => {
     await flushPromises()
     expect(label().exists()).toBe(false)
     expect(menu('/company').text()).toBe('우리 회사')
+  })
+
+  // FR-BID-01.44 1: 칸 제목 대신 남긴 목록 이름도 받기 전에는 확정하지 않는다
+  it('[2] 회원 종류를 받기 전: 펼친 패널 「우리 회사」 칸 목록에 이름이 없고, 기업으로 받으면 「우리 회사」다', async () => {
+    await mountApp(null)
+    await wrapper.find('header button[aria-label="우리 회사 하위 메뉴"]').trigger('click')
+    await flushPromises()
+    const list = () => document.body.querySelector('[data-testid="header-panel-col-2"] ul')
+    expect(list().hasAttribute('aria-label')).toBe(false)
+
+    useAuthStore().memberType = 'COMPANY'
+    await flushPromises()
+    expect(list().getAttribute('aria-label')).toBe('우리 회사')
   })
 })

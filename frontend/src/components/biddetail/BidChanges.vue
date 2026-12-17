@@ -238,12 +238,17 @@ watch(() => props.bidNo, load, { immediate: true })
 </template>
 
 <style scoped>
+/* FR-BID-03.22 Z1-1: 이 구역 12~16px 글자 +2px. 글자 크기를 따로 정하지 않은 글(불러오는 중 · 줄 안 글)도 16 → 18 */
+.bid-changes {
+  font-size: calc(var(--fs-body) + 2px);
+}
+
 .bid-changes__canceled {
   margin-bottom: 8px;
   padding: 10px 14px;
   border-radius: var(--radius-sm);
   background: var(--warn-bg);
-  font-size: var(--fs-small);
+  font-size: calc(var(--fs-small) + 2px);
   font-weight: 700;
 }
 
@@ -252,7 +257,7 @@ watch(() => props.bidNo, load, { immediate: true })
   flex-wrap: wrap;
   gap: 4px 16px;
   padding: 12px 10px;
-  font-size: var(--fs-small);
+  font-size: calc(var(--fs-small) + 2px);
 }
 
 .bid-changes__text {
@@ -280,7 +285,7 @@ watch(() => props.bidNo, load, { immediate: true })
   gap: 2px;
   margin-left: auto;
   color: var(--accent-deep);
-  font-size: var(--fs-small);
+  font-size: calc(var(--fs-small) + 2px);
   font-weight: 600;
 }
 
@@ -344,7 +349,7 @@ watch(() => props.bidNo, load, { immediate: true })
   border-radius: var(--radius-sm);
   background: var(--white);
   color: var(--accent-deep);
-  font-size: var(--fs-chip);
+  font-size: calc(var(--fs-chip) + 2px);
   font-weight: 700;
   line-height: 1.5;
 }
@@ -352,7 +357,7 @@ watch(() => props.bidNo, load, { immediate: true })
 .bid-changes__note-text {
   margin: 0;
   color: var(--ink);
-  font-size: var(--fs-small);
+  font-size: calc(var(--fs-small) + 2px);
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
@@ -360,6 +365,6 @@ watch(() => props.bidNo, load, { immediate: true })
 .bid-changes__note-time {
   /* --mute는 옅은 청록 위에서 대비가 3:1 남짓이라 --sub (약 5:1) */
   color: var(--sub);
-  font-size: var(--fs-meta);
+  font-size: calc(var(--fs-meta) + 2px);
 }
 </style>

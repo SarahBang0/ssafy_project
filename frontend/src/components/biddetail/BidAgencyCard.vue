@@ -16,8 +16,10 @@ import { getAgency } from '@/api/agencies'
 // FR-BID-03.19 1번(배포 검수 42): 숫자 칸은 처음에 접혀 있고(기관명 줄만), 오른쪽 「펼치기」로 열고 「접기」로 닫는다.
 // 12/10 예진 결정 5: 제목 줄 오른쪽 화살표 ⌄(접힘)가 펼치면 ⌃로 160ms 돌고, 제목 줄 어디를 눌러도 펼치고 접는다
 // (기관명 링크는 그대로 기관 상세로 간다). 키보드는 「펼치기」 버튼의 Enter · Space, 상태는 그 버튼의 aria-expanded.
+// FR-BID-03.22 3번(3차 검수 Z1): 기관명 바로 오른쪽에 작은 회색 「공고번호 R26…」을 둔다 (제목 아래 줄에서 옮겼다).
 const props = defineProps({
   agencyCode: { type: String, default: null },
+  bidNoticeNo: { type: String, default: null },
 })
 
 const agency = ref(null)
@@ -82,9 +84,14 @@ function count(value) {
     data-testid="bid-agency-card"
   >
     <div class="bid-agency__head" data-testid="bid-agency-head" @click="onHeadClick">
-      <router-link :to="`/agencies/${encodeURIComponent(agencyCode)}`" class="bid-agency__name">{{
-        agency.agencyName
-      }}</router-link>
+      <div class="bid-agency__title">
+        <router-link :to="`/agencies/${encodeURIComponent(agencyCode)}`" class="bid-agency__name">{{
+          agency.agencyName
+        }}</router-link>
+        <span v-if="bidNoticeNo" class="bid-agency__no" data-testid="bid-agency-no"
+          >공고번호 {{ bidNoticeNo }}</span
+        >
+      </div>
       <button
         type="button"
         class="bid-agency__toggle"
@@ -135,6 +142,22 @@ function count(value) {
   align-items: center;
   gap: 16px;
   cursor: pointer;
+}
+
+/* 기관명 + 작은 회색 공고번호. 좁으면 공고번호가 아래 줄로 내려간다 */
+.bid-agency__title {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  min-width: 0;
+}
+
+.bid-agency__no {
+  color: var(--sub);
+  font-size: var(--fs-meta);
+  overflow-wrap: anywhere;
 }
 
 /* 펼치기 · 접기: 카드 오른쪽 끝, 펼치면 숫자 칸이 기관명 아래 줄 전체를 쓴다 */

@@ -235,6 +235,7 @@
   - → 해결 (2026-12-16, FR-WATCH-03.11 #1537): `ConfirmDialog` 제목 · 문구 · 오류 글과 탈퇴 창(`WithdrawCard`)에 `word-break: keep-all`. 360 낱말 중간 끊김 0.
 - (2026-12-16, FR-WATCH-03.11 중 발견) 이 PC처럼 `frontend/.env.local`에 구글 클라이언트 ID가 있으면 `SignupView.spec.js` 「[5] 카드 안 폼 아래에 「이미 계정이 있으십니까?」…」가 실패한다(폼 다음이 구글 버튼 묶음). `.env.local` 없는 CI · 사본에서는 통과한다. 테스트가 환경 값을 고정하지 않는다.
 - (2026-12-16, FR-USER-07.26 캡처 중 발견) 기업 구성원 `/company` 왼쪽 회사 카드에 「대표만 고칠 수 있습니다」(`companyDescription`) 문장이 남아, 이번에 붙인 배지 「대표만 수정 가능」과 같은 말이 한 화면에 두 번 보인다. 12/15 검수 지시는 제목 아래 설명만 정해 그대로 두었다. 캡처 `~/dev/shots-1208/final/review4/Y3/after/member-view-1920.png`
+- (2026-12-16, FR-BID-03.22 11번 · 3차 검수 Z1-11, 서버 필요 · 지은) 찜한 공고의 「체크리스트에 담기」에서 이미 담긴 항목을 체크된 채 보이려면 화면이 그 찜의 `watchId`를 알아야 하는데, 공고 상세 응답(`GET /api/bids/{bidNo}`)에는 `watched` · `memo`뿐이다. 응답에 `watchId`(찜 안 했거나 비로그인이면 null)를 더하면 화면이 `GET /plans/{watchId}/checklist`로 담긴 제목을 받아 고칠 수 있다(또는 상세 응답에 담긴 제목 목록).
 
 ## 방지은
 

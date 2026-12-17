@@ -62,6 +62,12 @@ let latestRequest = 0 // 요청마다 올리는 번호. 마지막 번호의 응�
 
 const condition = computed(() => parsePostsQuery(route.query))
 const conditionKey = computed(() => JSON.stringify(condition.value))
+// FR-BOARD-01.15 2번: 지금 고른 분류가 있으면 글쓰기 화면의 LNB 지금 항목이 그 분류가 되도록 ?category=를 넘긴다
+const writeTo = computed(() =>
+  condition.value.category
+    ? { path: '/posts/new', query: { category: condition.value.category } }
+    : '/posts/new',
+)
 const hasCondition = computed(() => !!(condition.value.category || condition.value.keyword))
 
 function load(target) {
@@ -188,7 +194,7 @@ async function goPage(next) {
         />
         <UiButton
           variant="primary"
-          to="/posts/new"
+          :to="writeTo"
           class="post-list-view__write"
           data-testid="post-write"
           >글쓰기</UiButton
@@ -280,7 +286,7 @@ async function goPage(next) {
 
       <div v-else class="text-center py-8">
         <p class="text-body-1 mb-4">아직 글이 없습니다</p>
-        <v-btn color="grey-darken-4" to="/posts/new">첫 글 쓰기</v-btn>
+        <v-btn color="grey-darken-4" :to="writeTo">첫 글 쓰기</v-btn>
       </div>
     </div>
 
