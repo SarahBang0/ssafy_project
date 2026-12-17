@@ -27,6 +27,44 @@ const SHADOW_SRCS = ['dome', 'cube', 'plate', 'stack'].map(
 )
 const SHADOW_CENTER = [0.43, -0.06] // 그림자 그림 가운데 (three x · z)
 const SHADOW_SIZE = 5
+// 그림 가장자리 알파가 0이 아니라 판 경계가 선으로 보여서(BUG-1602), 판 가장자리 바깥 띠(판 크기의 18%)에서 알파를 0으로 줄인다
+export const SHADOW_FADE_BAND = 0.18
+
+const smoothstep01 = (edge1, x) => {
+  const t = Math.min(Math.max(x / edge1, 0), 1)
+  return t * t * (3 - 2 * t)
+}
+
+// 그림자 판 위 한 점(uv 0~1)의 알파 배율: 가장자리 0 · 띠 안쪽부터 1. 셰이더(createShadowMaterial)와 같은 식
+export function shadowEdgeFade(u, v) {
+  const edge = (t) => smoothstep01(SHADOW_FADE_BAND, Math.min(t, 1 - t))
+  return edge(u) * edge(v)
+}
+
+// 바닥 그림자 머티리얼: 그림 그대로 + 가장자리 페이드. 가운데 영역은 알파 1배라 그림자 모양 · 진하기는 그대로다
+export function createShadowMaterial(texture) {
+  const material = new THREE.MeshBasicMaterial({
+    map: texture,
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.SrcAlphaFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor,
+    blendSrcAlpha: THREE.OneFactor,
+    blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+    depthWrite: false,
+  })
+  material.onBeforeCompile = (shader) => {
+    const band = Number.isInteger(SHADOW_FADE_BAND)
+      ? `${SHADOW_FADE_BAND}.0`
+      : `${SHADOW_FADE_BAND}`
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <map_fragment>',
+      `#include <map_fragment>
+      vec2 shadowEdge = min(vMapUv, 1.0 - vMapUv);
+      diffuseColor.a *= smoothstep(0.0, ${band}, shadowEdge.x) * smoothstep(0.0, ${band}, shadowEdge.y);`,
+    )
+  }
+  return material
+}
 
 // 마우스 쪽으로 돌리는 최대 각도(라디안)와 따라가는 빠르기(1초에 남은 거리의 몇 배를 줄이나)
 const MAX_YAW = (15 * Math.PI) / 180
@@ -337,18 +375,7 @@ export async function startHeroScene({
   const shadowGeometry = new THREE.PlaneGeometry(SHADOW_SIZE, SHADOW_SIZE)
   const shadows = shadowTextures.map((texture) => {
     texture.colorSpace = THREE.SRGBColorSpace
-    const mesh = new THREE.Mesh(
-      shadowGeometry,
-      new THREE.MeshBasicMaterial({
-        map: texture,
-        blending: THREE.CustomBlending,
-        blendSrc: THREE.SrcAlphaFactor,
-        blendDst: THREE.OneMinusSrcAlphaFactor,
-        blendSrcAlpha: THREE.OneFactor,
-        blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
-        depthWrite: false,
-      }),
-    )
+    const mesh = new THREE.Mesh(shadowGeometry, createShadowMaterial(texture))
     mesh.rotation.x = -Math.PI / 2
     mesh.position.set(SHADOW_CENTER[0], 0.001, SHADOW_CENTER[1])
     mesh.renderOrder = -5
