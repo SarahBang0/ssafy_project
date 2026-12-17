@@ -169,12 +169,7 @@ watch(
 </script>
 
 <template>
-  <section
-    class="home-matched home-snap"
-    data-snap-label="맞춤 공고"
-    aria-labelledby="home-matched-title"
-    data-testid="home-matched"
-  >
+  <section class="home-matched" aria-labelledby="home-matched-title" data-testid="home-matched">
     <div>
       <div class="home-matched__head">
         <div>
@@ -279,7 +274,9 @@ watch(
 
 <style scoped>
 .home-matched {
-  padding: 96px var(--page-pad);
+  /* FR-BID-01.53: 홈 아래 구역은 같은 위아래 여백(--home-section-pad, 폭마다 tokens.css가 바꾼다) */
+  padding-inline: var(--page-pad);
+  padding-block: var(--home-section-pad);
   /* 바탕은 비워 둔다: 뒤에 사이트 배경 그래픽(SiteBackdrop, FR-MYPAGE-01.18)이 보인다 */
   background: transparent;
 }
@@ -460,10 +457,6 @@ watch(
 
 /* 360: 줄은 BidRow의 360 모양 */
 @media (max-width: 599.98px) {
-  .home-matched {
-    padding: 56px var(--page-pad);
-  }
-
   .home-matched__panel {
     min-height: 882px;
   }
