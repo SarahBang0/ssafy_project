@@ -3,7 +3,12 @@ import { AxiosError } from 'axios'
 
 import ApiError from '../ApiError'
 import http from '../http'
-import { getRecommendedBids, getRecommendedPreSpecs } from '../recommended'
+import {
+  countRecommendedBids,
+  countRecommendedPreSpecs,
+  getRecommendedBids,
+  getRecommendedPreSpecs,
+} from '../recommended'
 
 // FR-MATCH-01.10 맞춤 API 모듈 (docs/tdd/FR-MATCH-01/FR-MATCH-01.10.md 케이스 1~7)
 // FR-MYPAGE-01.3 수용 기준 1번: size 인자 (사전규격은 page·size만 보내고 sort는 계속 안 보낸다)
@@ -205,6 +210,27 @@ describe('api/recommended (FR-MATCH-01.10)', () => {
       ['page', '1'],
       ['size', '3'],
     ])
+  })
+
+  // FR-MATCH-02.9: 탭 건수용 두 함수는 같은 주소를 page 1 · size 1로 부르고 data를 그대로 돌려준다
+  it('[02.9] countRecommendedBids()는 GET /bids/recommended를 params { page: 1, size: 1 }로 보낸다', async () => {
+    fakeSuccess(BIDS_DATA)
+
+    const result = await countRecommendedBids()
+
+    expect(pathOf(captured)).toBe('/api/bids/recommended')
+    expect(captured.params).toEqual({ page: 1, size: 1 })
+    expect(result).toStrictEqual(BIDS_DATA)
+  })
+
+  it('[02.9] countRecommendedPreSpecs()는 GET /pre-specs/recommended를 params { page: 1, size: 1 }로 보낸다', async () => {
+    fakeSuccess(PRE_SPECS_DATA)
+
+    const result = await countRecommendedPreSpecs()
+
+    expect(pathOf(captured)).toBe('/api/pre-specs/recommended')
+    expect(captured.params).toEqual({ page: 1, size: 1 })
+    expect(result).toStrictEqual(PRE_SPECS_DATA)
   })
 
   it('[8] size가 undefined이면 쿼리에서 빠져 기존 호출과 같다', async () => {

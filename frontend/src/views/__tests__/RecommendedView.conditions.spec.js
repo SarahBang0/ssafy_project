@@ -3,6 +3,7 @@
 // FR-MATCH-01.26(12/08): 탭 이름 뒤에 받은 건수가 붙어(「입찰 공고 3」) 탭 이름은 건수를 떼고 비교한다 (구조만 고침)
 // FR-MATCH-02.7 R1(배포 검수 2차): 맞춤 사전규격 탭도 한 쪽 7개라 사전규격 요청 기대값 size 8 → 7로 고침 ([7]·[8], 요청 시점·횟수는 그대로).
 // FR-MATCH-02.6 M3(1.5차): 탭 건수를 지워 「맞춤 공고 탭 건수」 묶음의 기대값을 이름만으로 고침 (같은 상황에서 건수가 붙지 않는지 본다)
+// FR-MATCH-02.9 (#1589): M3를 되돌려 틀이 열 때 두 탭 건수(count… 함수)를 함께 받는다. 「맞춤 공고 탭 건수」 묶음을 02.9 기대값으로 고쳤다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { RouterView } from 'vue-router'
@@ -11,7 +12,12 @@ import ApiError from '@/api/ApiError'
 import { refresh } from '@/api/auth'
 import { getCategories } from '@/api/categories'
 import { getConditions, saveConditions } from '@/api/companies'
-import { getRecommendedBids, getRecommendedPreSpecs } from '@/api/recommended'
+import {
+  countRecommendedBids,
+  countRecommendedPreSpecs,
+  getRecommendedBids,
+  getRecommendedPreSpecs,
+} from '@/api/recommended'
 import ConditionBadges from '@/components/conditions/ConditionBadges.vue'
 import ConditionsBar from '@/components/conditions/ConditionsBar.vue'
 import router from '@/router'
@@ -372,68 +378,89 @@ describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
 })
 
 // FR-MATCH-01.26 [2] 탭 「입찰 공고 n」·「사전규격 n」 → 02.6 M3(1.5차): 어떤 상황에서도 탭은 이름만이다
-describe('맞춤 공고 탭 건수 (FR-MATCH-01.26 → 02.6 M3 이름만)', () => {
-  const tabText = (title) => tab(title).text().replace(/\s+/g, ' ')
+describe('맞춤 공고 탭 건수 (FR-MATCH-01.26 → 02.6 M3 이름만 → 02.9 열 때 두 탭 건수)', () => {
+  // 건수는 이름 뒤 따로 글자(.recommended__count, 사이는 CSS 여백). 없으면 null
+  const countOf = (title) => {
+    const count = tab(title).find('.recommended__count')
+    return count.exists() ? count.text() : null
+  }
+  const counted = (bid, preSpec) => {
+    vi.mocked(countRecommendedBids).mockResolvedValue(list({ totalCount: bid }))
+    vi.mocked(countRecommendedPreSpecs).mockResolvedValue(list({ totalCount: preSpec }))
+  }
 
-  it('[2] 공고 탭을 받아도(totalCount 1234) 두 탭 모두 이름만이다', async () => {
-    vi.mocked(getRecommendedBids).mockResolvedValue(list({ totalCount: 1234, page: 9 }))
+  it('[1] 공고 탭으로 열면 사전규격 탭에 들어가지 않아도 두 탭 건수가 함께 보인다 (쉼표)', async () => {
+    counted(1234, 12)
 
     await mountAt('/recommended')
 
-    expect(tabText('입찰 공고')).toBe('입찰 공고')
-    expect(tabText('사전규격')).toBe('사전규격')
+    expect(countOf('입찰 공고')).toBe('1,234')
+    expect(countOf('사전규격')).toBe('12')
+    expect(countRecommendedBids).toHaveBeenCalledTimes(1)
+    expect(countRecommendedPreSpecs).toHaveBeenCalledTimes(1)
+    expect(getRecommendedPreSpecs).not.toHaveBeenCalled()
   })
 
-  it('[2] 사전규격 탭을 열어도 두 탭 모두 이름만이다', async () => {
-    vi.mocked(getRecommendedBids).mockResolvedValue(list({ totalCount: 5, page: 9 }))
-    vi.mocked(getRecommendedPreSpecs).mockResolvedValue(list({ totalCount: 0 }))
-    await mountAt('/recommended')
+  it('[1] 사전규격 탭으로 열어도 두 탭 건수가 함께 보이고, 0건도 「0」으로 보인다', async () => {
+    counted(0, 3)
 
-    await tab('사전규격').trigger('click')
-    await vi.waitFor(() => expect(url()).toBe('/recommended/pre-specs'))
-    await flushPromises()
-
-    expect(tabText('입찰 공고')).toBe('입찰 공고')
-    expect(tabText('사전규격')).toBe('사전규격')
-  })
-
-  it('[2] 사전규격을 받은 뒤 공고 탭에서 저장해도 두 탭 모두 이름만이다 (#973 리뷰)', async () => {
-    vi.mocked(getRecommendedBids).mockResolvedValue(list({ totalCount: 5 }))
-    vi.mocked(getRecommendedPreSpecs).mockResolvedValue(list({ totalCount: 12 }))
     await mountAt('/recommended/pre-specs')
-    await tab('입찰 공고').trigger('click')
-    await vi.waitFor(() => expect(url()).toBe('/recommended'))
-    await flushPromises()
-    expect(tabText('사전규격')).toBe('사전규격')
 
-    vi.mocked(getRecommendedBids).mockResolvedValue(list({ totalCount: 7 }))
-    await emitSaved(NEXT)
-
-    expect(tabText('입찰 공고')).toBe('입찰 공고')
-    expect(tabText('사전규격')).toBe('사전규격')
+    expect(countOf('입찰 공고')).toBe('0')
+    expect(countOf('사전규격')).toBe('3')
   })
 
-  it('[2] 사전규격 탭에서 저장해도 두 탭 모두 이름만이다 (#973 리뷰)', async () => {
-    vi.mocked(getRecommendedBids).mockResolvedValue(list({ totalCount: 5 }))
-    vi.mocked(getRecommendedPreSpecs).mockResolvedValue(list({ totalCount: 12 }))
+  it('[2] 탭을 옮겨도 건수를 다시 부르지 않고 그대로다', async () => {
+    counted(5, 12)
     await mountAt('/recommended')
+
     await tab('사전규격').trigger('click')
     await vi.waitFor(() => expect(url()).toBe('/recommended/pre-specs'))
     await flushPromises()
-    expect(tabText('입찰 공고')).toBe('입찰 공고')
 
-    vi.mocked(getRecommendedPreSpecs).mockResolvedValue(list({ totalCount: 3 }))
-    await emitSaved(NEXT)
-
-    expect(tabText('입찰 공고')).toBe('입찰 공고')
-    expect(tabText('사전규격')).toBe('사전규격')
+    expect(countRecommendedBids).toHaveBeenCalledTimes(1)
+    expect(countRecommendedPreSpecs).toHaveBeenCalledTimes(1)
+    expect(countOf('입찰 공고')).toBe('5')
+    expect(countOf('사전규격')).toBe('12')
   })
 
-  it('[2] 공고 목록을 못 받으면 건수 없이 이름만이다', async () => {
-    vi.mocked(getRecommendedBids).mockRejectedValue(new ApiError('INTERNAL', 'x', 500))
+  it('[3] 조건을 저장하면 두 건수를 다시 받아 바꾼다 (#973 리뷰: 다른 탭 건수도 새 조건 값)', async () => {
+    counted(5, 12)
+    await mountAt('/recommended')
+
+    counted(7, 3)
+    await emitSaved(NEXT)
+
+    expect(countRecommendedBids).toHaveBeenCalledTimes(2)
+    expect(countRecommendedPreSpecs).toHaveBeenCalledTimes(2)
+    expect(countOf('입찰 공고')).toBe('7')
+    expect(countOf('사전규격')).toBe('3')
+  })
+
+  it('[4] 한쪽 건수를 못 받으면 그 탭만 이름만이고 다른 탭은 건수가 보인다', async () => {
+    counted(5, 12)
+    vi.mocked(countRecommendedBids).mockRejectedValue(new ApiError('INTERNAL', 'x', 500))
 
     await mountAt('/recommended')
 
-    expect(tabText('입찰 공고')).toBe('입찰 공고')
+    expect(countOf('입찰 공고')).toBe(null)
+    expect(countOf('사전규격')).toBe('12')
+  })
+
+  it('[5] 건수를 받기 전에는 두 탭 모두 이름만이고, 저장 뒤 늦게 온 옛 응답은 버린다', async () => {
+    const first = deferred()
+    vi.mocked(countRecommendedBids).mockReturnValueOnce(first.promise)
+    vi.mocked(countRecommendedPreSpecs).mockReturnValueOnce(new Promise(() => {}))
+    await mountAt('/recommended')
+    expect(countOf('입찰 공고')).toBe(null)
+    expect(countOf('사전규격')).toBe(null)
+
+    counted(7, 3)
+    await emitSaved(NEXT)
+    first.resolve(list({ totalCount: 99 }))
+    await flushPromises()
+
+    expect(countOf('입찰 공고')).toBe('7')
+    expect(countOf('사전규격')).toBe('3')
   })
 })

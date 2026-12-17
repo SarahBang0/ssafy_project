@@ -19,3 +19,13 @@ export function getRecommendedBids({ sort, page, size } = {}) {
 export function getRecommendedPreSpecs({ page, size } = {}) {
   return http.get('/pre-specs/recommended', { params: { page, size } })
 }
+
+// FR-MATCH-02.9 맞춤 화면 탭 건수용 (02.6 M3 되돌림). 같은 두 API를 한 건짜리(page 1 · size 1)로 부른다.
+// 목록 함수와 따로 두어 탭 목록 요청과 섞이지 않는다. 돌려주는 값은 위 두 함수와 같은 data이고 화면은 totalCount만 쓴다.
+export function countRecommendedBids() {
+  return http.get('/bids/recommended', { params: { page: 1, size: 1 } })
+}
+
+export function countRecommendedPreSpecs() {
+  return http.get('/pre-specs/recommended', { params: { page: 1, size: 1 } })
+}
