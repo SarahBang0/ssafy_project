@@ -306,3 +306,38 @@ describe('범위 칸 글자 크기 (FR-BID-02.32)', () => {
     expect(inner).toMatch(/\.ui-range__input\s*\{\s*font-size:\s*var\(--fs-small\)/)
   })
 })
+
+// FR-BID-02.33 (12/17 예진 결정 7): 날짜 칸은 누르면 달력(대화상자)이 뜨는 칸이라 읽기 프로그램에 알린다
+describe('날짜 칸 aria-haspopup · aria-expanded (FR-BID-02.33)', () => {
+  it('날짜 두 칸 모두 aria-haspopup="dialog"가 있고, 처음엔 aria-expanded="false"다', () => {
+    const wrapper = mountDate()
+    for (const input of wrapper.findAll('input')) {
+      expect(input.attributes('aria-haspopup')).toBe('dialog')
+      expect(input.attributes('aria-expanded')).toBe('false')
+    }
+    wrapper.unmount()
+  })
+
+  it('그 칸의 달력이 열리면 그 칸만 aria-expanded="true", 닫으면 다시 "false"다', async () => {
+    const wrapper = mountDate({ from: '2026-12-03' })
+    const [from, to] = wrapper.findAll('input')
+    await from.trigger('click')
+    await flush()
+    expect(from.attributes('aria-expanded')).toBe('true')
+    expect(to.attributes('aria-expanded')).toBe('false')
+    await from.trigger('click')
+    await flush()
+    expect(from.attributes('aria-expanded')).toBe('false')
+    expect(to.attributes('aria-expanded')).toBe('false')
+    wrapper.unmount()
+  })
+
+  it('금액(price) 칸에는 aria-haspopup · aria-expanded가 없다', () => {
+    const wrapper = mountRange()
+    for (const input of wrapper.findAll('input')) {
+      expect(input.attributes('aria-haspopup')).toBeUndefined()
+      expect(input.attributes('aria-expanded')).toBeUndefined()
+    }
+    wrapper.unmount()
+  })
+})
