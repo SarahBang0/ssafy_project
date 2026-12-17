@@ -6,6 +6,8 @@ import { computed, ref, useId } from 'vue'
 // 원은 버튼(자동 넘김 멈춤 · 재생), 선은 role="slider"(←→ 한 칸 · Home/End 처음/끝 · 누른 자리의 가장 가까운 칸).
 // FR-BID-01.50: 선 위에서 누른 채 좌우로 끌면(6px 넘게) 원이 포인터를 따라가고(칸 사이도 연속, 움직임 효과 없음) 지나는 칸마다 select를
 // 바로 알린다. 놓으면 가장 가까운 칸 자리로 붙는다. 끌기 시작 · 끝은 drag-start · drag-end로 알려 부모가 자동 넘김을 잠시 멈추게 한다.
+// FR-BID-01.54: 원(재생/멈춤 버튼)을 잡고 4px 넘게 끌어도 선 끌기와 똑같이 움직인다. 4px 안이면 지금처럼 누르기(toggle)이고,
+// 끌고 놓은 뒤 이어서 오는 click은 toggle을 내지 않는다.
 // 원 모양은 그대로 두고 선과 닿는 이음새만 작은 곡선(필렛)으로 이은 한 덩어리를 SVG 경로 하나로 그린다(시안 D-2).
 // 경로 · 그라데이션 · 그림자는 원 중심을 0으로 둔 좌표라, 원 덩어리를 옮길 때는 g 하나만 옮기면 모두 함께 간다.
 const props = defineProps({
@@ -27,8 +29,9 @@ const RADIUS = 11
 const HEIGHT = 30
 const MARGIN = RADIUS + 2
 
-// 누른 자리에서 이만큼(px) 넘게 움직이면 누르기가 아니라 끌기다
+// 누른 자리에서 이만큼(px) 넘게 움직이면 누르기가 아니라 끌기다 (선 6 · 원 4: 원은 잡고 끄는 일이 많아 더 일찍 끌기로 본다)
 const DRAG_PX = 6
+const KNOB_DRAG_PX = 4
 
 // 같은 화면에 부품이 둘이라 그라데이션 · 그림자 id를 따로 준다
 const uid = `rail-dots-${useId()}`
@@ -53,7 +56,9 @@ function select(next) {
 
 // 선 안 x에서 가장 가까운 칸
 const nearest = (x) => Math.round((x - MARGIN) / step.value)
-const lineX = (event) => event.clientX - event.currentTarget.getBoundingClientRect().left
+// 선 기준 x. 원을 잡고 끌 때도 선 자리로 계산한다
+const lineEl = ref(null)
+const lineX = (event) => event.clientX - lineEl.value.getBoundingClientRect().left
 
 // 누른 자리에서 가장 가까운 칸
 let swallowClick = false
@@ -67,26 +72,35 @@ function onLineClick(event) {
   select(nearest(lineX(event)))
 }
 
-// 끌기: 누름 → (6px 넘게) 이동 → 놓음. 6px 안이면 끌기를 시작하지 않고 click(누르기)에 맡긴다
+// 끌기: 누름 → (문턱 넘게) 이동 → 놓음. 문턱 안이면 끌기를 시작하지 않고 click(누르기)에 맡긴다
 let pointerId = null
 let startX = 0
 let lastSlot = 0
 let moved = false
+let threshold = DRAG_PX
+let fromKnob = false
+// 원을 끌고 놓은 뒤 이어서 오는 click은 toggle이 아니다
+let swallowToggle = false
 
-function onPointerDown(event) {
+function startDrag(event, px, knob) {
   if (!(props.count > 1) || (event.pointerType === 'mouse' && event.button !== 0)) return
   swallowClick = false
+  swallowToggle = false
   pointerId = event.pointerId
   startX = event.clientX
   moved = false
+  threshold = px
+  fromKnob = knob
   lastSlot = props.index
   event.currentTarget.setPointerCapture?.(event.pointerId)
 }
+const onPointerDown = (event) => startDrag(event, DRAG_PX, false)
+const onKnobPointerDown = (event) => startDrag(event, KNOB_DRAG_PX, true)
 
 function onPointerMove(event) {
   if (pointerId === null || event.pointerId !== pointerId) return
   if (!moved) {
-    if (Math.abs(event.clientX - startX) < DRAG_PX) return
+    if (Math.abs(event.clientX - startX) < threshold) return
     moved = true
     emit('drag-start')
   }
@@ -104,9 +118,23 @@ function onPointerEnd(event) {
   pointerId = null
   if (!moved) return
   moved = false
-  swallowClick = true
+  if (fromKnob) {
+    swallowToggle = true
+    // 터치처럼 click이 뒤따르지 않으면 다음 키보드 누르기를 막지 않게 곧 푼다
+    setTimeout(() => {
+      swallowToggle = false
+    })
+  } else swallowClick = true
   dragX.value = null
   emit('drag-end')
+}
+
+function onKnobClick() {
+  if (swallowToggle) {
+    swallowToggle = false
+    return
+  }
+  emit('toggle')
 }
 
 function onKeydown(event) {
@@ -130,6 +158,7 @@ function onKeydown(event) {
     data-testid="rail-dots"
   >
     <div
+      ref="lineEl"
       class="ui-rail-dots__line"
       role="slider"
       tabindex="0"
@@ -203,7 +232,11 @@ function onKeydown(event) {
       class="ui-rail-dots__knob"
       :style="knobStyle"
       :aria-label="paused ? '자동 넘김 재생' : '자동 넘김 멈춤'"
-      @click="emit('toggle')"
+      @click="onKnobClick"
+      @pointerdown="onKnobPointerDown"
+      @pointermove="onPointerMove"
+      @pointerup="onPointerEnd"
+      @pointercancel="onPointerEnd"
     >
       <svg
         v-if="paused"
@@ -284,6 +317,8 @@ function onKeydown(event) {
   border-radius: 50%;
   background: none;
   cursor: pointer;
+  /* 원을 잡고 가로로 끌 때 브라우저가 스크롤로 가로채지 않게 (FR-BID-01.54) */
+  touch-action: none;
 }
 
 /* 누르기 쉽게 보이는 원(22px)보다 6px씩 넓게 눌린다 */
