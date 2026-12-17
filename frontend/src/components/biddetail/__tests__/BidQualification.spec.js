@@ -718,3 +718,40 @@ describe('FR-USER-07.26 판정 상자 개인 회원 글자', () => {
     expect(profileBtn().classes()).toContain('qualification__who--pending')
   })
 })
+
+// FR-BID-03.23 (지은 리뷰 #1554 약속): 물음표 창을 열지 않아도 판정 상자 제목 옆에 기준 시각이 보인다
+describe('FR-BID-03.23 판정 상자 제목 옆 기준 시각', () => {
+  afterEach(() => wrapper?.unmount())
+  const asOf = () => wrapper.find('[data-testid="qualification-asof"]')
+  const who = () => wrapper.find('[data-testid="qualification-overall-who"]')
+
+  it('[1] 제목 바로 옆(같은 줄 묶음)에 「MM/DD HH:mm 기준」이 KST로 보이고, 제목 글자는 그대로다', async () => {
+    api.getQualification.mockResolvedValueOnce(judged({ collectedAt: '2026-12-16T00:05:00Z' }))
+    await mountSection()
+
+    expect(asOf().text()).toBe('12/16 09:05 기준')
+    expect(asOf().element.parentElement).toBe(who().element.parentElement)
+    expect(who().element.nextElementSibling).toBe(asOf().element)
+    expect(who().text()).toBe('(주)한빛소프트 지원 판정 결과')
+  })
+
+  it('[2] collectedAt이 없거나 읽을 수 없으면 기준 글자가 없다', async () => {
+    api.getQualification.mockResolvedValueOnce(judged({ collectedAt: null }))
+    await mountSection()
+    expect(asOf().exists()).toBe(false)
+    wrapper.unmount()
+
+    api.getQualification.mockResolvedValueOnce(judged({ collectedAt: '없음' }))
+    await mountSection()
+    expect(asOf().exists()).toBe(false)
+  })
+
+  it('[3] 물음표 창 안 「나라장터 제한 조건 · ○월 ○일 ○○:○○ 기준」은 그대로다', async () => {
+    await mountSection()
+    expect(asOf().text()).toBe('12/07 10:00 기준')
+    await wrapper.find('[data-testid="qualification-help-button"]').trigger('click')
+    expect(wrapper.find('[data-testid="qualification-collected"]').text()).toBe(
+      '나라장터 제한 조건 · 12월 7일 10:00 기준',
+    )
+  })
+})
