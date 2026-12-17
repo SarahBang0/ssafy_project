@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 
 import SiteBackdrop from '@/components/layout/SiteBackdrop.vue'
+import backdropSource from '@/components/layout/SiteBackdrop.vue?raw'
 
 // FR-MYPAGE-01.18 사이트 전체 배경 그래픽: 꾸밈 그림이라 읽기 프로그램에서 감추고, 빛 덩어리 3 · 궤도 선 4 · 빛 점 20을 그린다.
 // 움직임 · 마스크 · 동작 줄이기는 CSS라 캡처 · 대비 측정으로 확인한다 (jsdom은 CSS를 계산하지 않는다).
@@ -62,5 +63,44 @@ describe('SiteBackdrop 페이지 전체 한 장 (FR-BID-01.32)', () => {
     await nextTick()
     expect(wrapper.findAll('[data-testid="site-backdrop-tile"]')).toHaveLength(1)
     wrapper.unmount()
+  })
+})
+
+// FR-MYPAGE-01.24: 본문 양끝에서 바깥으로 화면 폭 9.9%까지 4%, 그 바깥 약 8vw에 걸쳐 원래 진하기로 (jsdom은 CSS를 계산하지 않아 스타일 문자열로 본다)
+describe('SiteBackdrop 본문 양옆 덮개 마스크 (FR-MYPAGE-01.24)', () => {
+  const style = backdropSource.slice(backdropSource.indexOf('<style'))
+  const maskDecl = style.match(/(?<!-webkit-)mask-image:\s*([^;]+);/)?.[1] ?? ''
+  const gradient = maskDecl.startsWith('var(')
+    ? (style.match(new RegExp(`${maskDecl.slice(4, -1)}:\\s*([^;]+);`))?.[1] ?? '')
+    : maskDecl
+
+  it('[1] 덮개 폭 9.9vw와 페이드 폭 8vw를 CSS 변수로 둔다', () => {
+    expect(style).toMatch(/--backdrop-cover:\s*9\.9vw/)
+    expect(style).toMatch(/--backdrop-fade:\s*8vw/)
+  })
+
+  it('[2] 마스크가 본문 가장자리 + 덮개 + 페이드 위치를 쓰고 옛 ±80px 위치는 쓰지 않는다', () => {
+    expect(gradient).toContain('var(--backdrop-half)')
+    expect(gradient).toContain('var(--backdrop-cover)')
+    expect(gradient).toContain('var(--backdrop-fade)')
+    expect(gradient).toContain('var(--backdrop-inner)')
+    expect(gradient).not.toContain('80px')
+  })
+
+  it('[3] 4% 구간은 덮개 안쪽 끝(본문 바깥 + 덮개)까지 이어지고 그 바깥에서 불투명 #000으로 돌아온다', () => {
+    const stops = gradient.split(/,\s*(?![^(]*\))/).slice(1)
+    const first = stops[0]
+    const last = stops[stops.length - 1]
+    expect(first).toMatch(/^#000\b.*var\(--backdrop-fade\)/)
+    expect(last).toMatch(/^#000\b.*var\(--backdrop-fade\)/)
+    const inner = stops.filter((st) => st.startsWith('var(--backdrop-inner)'))
+    expect(inner).toHaveLength(2)
+    inner.forEach((st) => expect(st).toContain('var(--backdrop-cover)'))
+  })
+
+  it('[4] 중간 정지점이 있어 끊긴 경계 없이 부드럽게 이어진다', () => {
+    const stops = gradient.split(/,\s*(?![^(]*\))/).slice(1)
+    const mids = stops.filter((st) => /rgb\(0 0 0 \/ 0?\.\d+\)/.test(st))
+    expect(mids.length).toBeGreaterThanOrEqual(2)
   })
 })
