@@ -242,21 +242,44 @@ describe('HomeView (FR-BID-01.11)', () => {
   })
 })
 
-// FR-BID-01.16 (디자이너 검수): 메인에서만 구역마다 멈추는 스크롤. 크기 조건은 CSS 미디어 쿼리라 여기서는 켜고 끄는 자리만 본다
-describe('메인 구역 스냅 (FR-BID-01.16)', () => {
-  it('메인이 열린 동안만 html에 home-snap-root가 붙고, 비로그인 구역 4개에 home-snap이 있다', async () => {
+// FR-BID-01.53 (요구사항 변경, D-111): 전에는 FR-BID-01.16 「메인이 열린 동안만 html에 home-snap-root가 붙고 구역 4개에 home-snap」을 기대했다.
+// 이제 한 구역씩 넘기지 않으므로 html에 넘김 클래스가 붙지 않고 구역에도 home-snap이 없다. 구역 4개(히어로 · 마감 임박 · 오늘 · 소개)는 그대로 있다
+describe('홈 자유 스크롤 (FR-BID-01.53)', () => {
+  it('홈에서도 html에 home-snap-root가 붙지 않고, 비로그인 구역 4개 모두 home-snap이 없다', async () => {
     vi.mocked(getHome).mockResolvedValue(homeData())
     const w = await mountHome()
 
-    expect(document.documentElement.classList.contains('home-snap-root')).toBe(true)
-    expect(w.findAll('.home-snap')).toHaveLength(4)
-    expect(w.find('.home-hero').classes()).toContain('home-snap')
-    expect(closing(w).classes()).toContain('home-snap')
-    expect(today(w).classes()).toContain('home-snap')
-    expect(w.find('.home-intro').classes()).toContain('home-snap')
+    expect(document.documentElement.classList.contains('home-snap-root')).toBe(false)
+    expect(w.findAll('.home-snap')).toHaveLength(0)
+    for (const section of [w.find('.home-hero'), closing(w), today(w), w.find('.home-intro')]) {
+      expect(section.exists()).toBe(true)
+      expect(section.classes()).not.toContain('home-snap')
+    }
 
     await router.push('/bids')
     await flushPromises()
     expect(document.documentElement.classList.contains('home-snap-root')).toBe(false)
+  })
+
+  it('오른쪽 세로 구역 점 표시(nav 「홈 구역」)가 없고, 구역에 data-snap-label이 없다', async () => {
+    vi.mocked(getHome).mockResolvedValue(homeData())
+    const w = await mountHome()
+
+    expect(w.find('[data-testid="home-progress"]').exists()).toBe(false)
+    expect(w.find('nav[aria-label="홈 구역"]').exists()).toBe(false)
+    expect(w.find('[data-snap-label]').exists()).toBe(false)
+  })
+
+  it('휠 · 키 · 터치를 가로채지 않는다: 홈이 window · document에 wheel · keydown · touch 이벤트를 걸지 않는다', async () => {
+    const watched = ['wheel', 'mousewheel', 'keydown', 'touchstart', 'touchmove', 'touchend']
+    const onWindow = vi.spyOn(window, 'addEventListener')
+    const onDocument = vi.spyOn(document, 'addEventListener')
+    vi.mocked(getHome).mockResolvedValue(homeData())
+    await mountHome()
+
+    const added = [...onWindow.mock.calls, ...onDocument.mock.calls].map(([type]) => type)
+    expect(added.filter((type) => watched.includes(type))).toEqual([])
+    onWindow.mockRestore()
+    onDocument.mockRestore()
   })
 })

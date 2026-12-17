@@ -107,7 +107,8 @@ describe('HomeView 로그인 메인 목록 줄이기 (FR-BID-01.19)', () => {
       watched: false,
     }))
 
-  it('로그인 회원은 오늘 올라온 공고 3개, 오늘 구역에도 home-snap이 있다 (FR-BID-01.20 A3 · A8)', async () => {
+  // FR-BID-01.53 (요구사항 변경): 전에는 오늘 구역에 home-snap이 있다고 기대했다. 이제 멈춤이 없다
+  it('로그인 회원은 오늘 올라온 공고 3개, 오늘 구역에는 home-snap이 없다 (FR-BID-01.20 A8 · 01.53)', async () => {
     vi.mocked(getHome).mockResolvedValue({ ...HOME, today: { totalCount: 9, items: rows(6) } })
     useAuthStore().setLogin({ accessToken: 'a', member: { id: 1, name: '홍길동' } })
     const w = await mountHome()
@@ -115,16 +116,16 @@ describe('HomeView 로그인 메인 목록 줄이기 (FR-BID-01.19)', () => {
     const today = w.find('[data-testid="home-today"]')
     expect(today.findAll('h3')).toHaveLength(3)
     expect(today.find('h2').text()).toBe('오늘 올라온 공고 · 9건')
-    expect(today.classes()).toContain('home-snap')
+    expect(today.classes()).not.toContain('home-snap')
     expect(getHome).toHaveBeenCalledTimes(1)
   })
 
-  it('비로그인도 3개 (FR-BID-01.20 A8), home-snap이 있다', async () => {
+  it('비로그인도 3개 (FR-BID-01.20 A8), home-snap이 없다 (01.53)', async () => {
     vi.mocked(getHome).mockResolvedValue({ ...HOME, today: { totalCount: 9, items: rows(8) } })
     const w = await mountHome()
 
     const today = w.find('[data-testid="home-today"]')
     expect(today.findAll('h3')).toHaveLength(3)
-    expect(today.classes()).toContain('home-snap')
+    expect(today.classes()).not.toContain('home-snap')
   })
 })
