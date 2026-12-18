@@ -184,4 +184,11 @@ describe('FR-BID-01.60 보이는 폭 (01.48)', () => {
     )
     expect(css).toMatch(/\.home-dots__dot--now \{\s*height:\s*28px;/)
   })
+
+  // 7차 지시(12/18): 점이 화면 끝에 너무 붙어 있다(21px). 점 바깥 끝을 1920 이상 40px, 그보다 좁으면 비율대로(1536 32 · 1280 26.7)
+  it('[3] 점 바깥 끝은 화면 오른쪽에서 min(40px, 1920 기준 비율)만큼 안쪽이다 (단추 안쪽 여백 9px을 뺀다)', () => {
+    const css = readFileSync(resolve(cwd(), 'src/components/home/HomeScrollProgress.vue'), 'utf8')
+    expect(css).toMatch(/\.home-dots \{[^}]*right:\s*calc\(min\(40px,\s*2\.0833vw\)\s*-\s*9px\);/)
+    expect(css).toMatch(/\.home-dots__btn \{[^}]*padding:\s*4px 9px;/)
+  })
 })
