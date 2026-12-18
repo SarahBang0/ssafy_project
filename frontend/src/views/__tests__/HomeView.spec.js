@@ -336,7 +336,11 @@ describe('홈 전체 자유 스크롤: 지은 #1659 변경 요청 재현 (FR-BID
     vi.mocked(getHome).mockResolvedValue(homeData())
     const w = await mountHome()
     // 첫 화면이 「화면 높이 − 헤더」로 화면 안에 딱 들어오는 보통 경우
-    w.find('.home-hero').element.getBoundingClientRect = () => ({ top: 72, bottom: 730, height: 658 })
+    w.find('.home-hero').element.getBoundingClientRect = () => ({
+      top: 72,
+      bottom: 730,
+      height: 658,
+    })
     const slider = w.find('[role="slider"]').element
 
     fire(slider, 'touchstart', {}, [{ clientX: 600, clientY: 500 }])
