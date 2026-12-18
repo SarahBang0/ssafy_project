@@ -133,8 +133,8 @@ describe('FR-WATCH-01.7 HomeSections 하트 연결', () => {
 
     const heart = heartOf(cardAt(closing(w)))
     expect(heart.attributes('aria-label')).toBe(LABEL_ON)
-    expect(heart.find('.mdi-heart').exists()).toBe(true)
-    expect(heart.find('.mdi-heart-outline').exists()).toBe(false)
+    expect(heart.find('svg.lucide-heart[fill="currentColor"]').exists()).toBe(true)
+    expect(heart.find('svg.lucide-heart[fill="none"]').exists()).toBe(false)
   })
 
   it('[1] 찜한 카드의 하트를 누르면 unwatchBid가 불리고 빈 하트「찜하기」로 바뀐다', async () => {

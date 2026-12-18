@@ -480,10 +480,10 @@ describe('FR-PRESPEC-02.13 960 이상 표: 분류 머리줄 · 「구분」 칸 
     expect(bodies().every((body) => body.attributes('role') === 'rowgroup')).toBe(true)
     expect(titles().map((th) => th.text())).toEqual(['제출 서류2개', '수행 실적1개'])
     expect(titles().map((th) => th.find('.prep__group-count').text())).toEqual(['2개', '1개'])
-    const boxIcon = boxes()[0].find('.prep__box-icon').classes()
-    const titleIcon = titles()[0].find('.prep__group-icon').classes()
-    expect(titleIcon.filter((name) => name.startsWith('mdi-'))).toEqual(
-      boxIcon.filter((name) => name.startsWith('mdi-')),
+    const boxIcon = boxes()[0].find('.prep__box-icon svg').classes()
+    const titleIcon = titles()[0].find('.prep__group-icon svg').classes()
+    expect(titleIcon.filter((name) => name.startsWith('lucide-'))).toEqual(
+      boxIcon.filter((name) => name.startsWith('lucide-')),
     )
     expect(titles()[0].find('.prep__group-icon').attributes('aria-hidden')).toBe('true')
     expect(boxes()[1].text()).toBe('투입 인력0개')

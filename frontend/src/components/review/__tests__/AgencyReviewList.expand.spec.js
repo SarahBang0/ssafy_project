@@ -72,7 +72,7 @@ describe('FR-REVIEW-01.11 기관 리뷰 줄 펼치기', () => {
     ).toEqual(['★★★★☆4.0', '★★★★★5.0', '★★★☆☆3.0'])
     expect(toggle().attributes('aria-expanded')).toBe('true')
     expect(toggle().attributes('aria-label')).toBe('세부 점수 접기')
-    expect(toggle().find('.mdi-chevron-up').exists()).toBe(true)
+    expect(toggle().find('.lucide-chevron-up').exists()).toBe(true)
     expect(wrapper.find('#agency-review-detail-12').isVisible()).toBe(false)
 
     // 링크(회사명) · 수정 단추를 눌러도 접히거나 펼쳐지지 않는다
@@ -84,7 +84,7 @@ describe('FR-REVIEW-01.11 기관 리뷰 줄 펼치기', () => {
     // 줄 끝 단추 → 한 번 눌러 접힘 (줄 눌림과 겹쳐 두 번 바뀌지 않는다)
     await toggle().trigger('click')
     expect(detail().isVisible()).toBe(false)
-    expect(toggle().find('.mdi-chevron-down').exists()).toBe(true)
+    expect(toggle().find('.lucide-chevron-down').exists()).toBe(true)
 
     // 펼친 뒤 목록을 다시 불러오면 모두 접힌다
     await toggle().trigger('click')

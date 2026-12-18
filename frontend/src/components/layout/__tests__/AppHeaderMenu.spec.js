@@ -119,7 +119,11 @@ describe('FR-MYPAGE-01.5 AppHeader 구조 (FR-MYPAGE-01.6 확정 구조)', () =>
       true,
     )
     expect(
-      toggles.every((b) => b.find('.mdi-chevron-down').attributes('aria-hidden') === 'true'),
+      toggles.every(
+        (b) =>
+          b.find('.lucide-chevron-down').element.closest('.v-icon').getAttribute('aria-hidden') ===
+          'true',
+      ),
     ).toBe(true)
     expect(header().text()).not.toMatch(/[▾▼]/)
     expect(header().find('[data-testid="header-menu-panel"]').exists()).toBe(false)
@@ -146,8 +150,8 @@ describe('FR-MYPAGE-01.5 AppHeader 구조 (FR-MYPAGE-01.6 확정 구조)', () =>
     expect(account.exists()).toBe(true)
     expect(account.attributes('title')).toBe('내 계정')
     expect(account.text()).toBe('')
-    expect(account.find('.mdi-account-outline').exists()).toBe(true)
-    expect(account.find('.mdi-chevron-down').exists()).toBe(false)
+    expect(account.find('.lucide-user').exists()).toBe(true)
+    expect(account.find('.lucide-chevron-down').exists()).toBe(false)
   })
 
   it('[3] 비로그인 PC: 로고 · 메뉴 4개 · 돋보기 · 로그인 · 회원가입 순서다', async () => {

@@ -65,8 +65,8 @@ describe('FR-BOARD-03.7 게시판 목록 공고 칩', () => {
 
     const chip = chipIn(rows()[0])
     expect(chip.exists()).toBe(true)
-    expect(chip.find('.mdi-link-variant').exists()).toBe(true)
-    expect(chip.find('[aria-hidden="true"]:not(.v-icon)').text()).toBe('공고')
+    expect(chip.find('.lucide-link').exists()).toBe(true)
+    expect(chip.find('[aria-hidden="true"]:not(.v-icon):not(svg)').text()).toBe('공고')
     expect(chip.find('.d-sr-only').text()).toBe('공고 연결: 콜센터 운영 용역')
   })
 

@@ -153,15 +153,19 @@ describe('FR-MYPAGE-01.1 AppHeader 「내 정보」 메뉴 (FR-MYPAGE-01.6)', ()
     expect(first.compareDocumentPosition(head) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  // FR-BID-01.52 (FR-BID-01.43 Z0-4를 바꿈): 돋보기 mdi-magnify · 알림 종 mdi-bell-outline · 프로필 mdi-account-outline (모두 선 모양)
+  // FR-BID-01.52 (FR-BID-01.43 Z0-4를 바꿈): 돋보기 Search · 알림 종 Bell · 프로필 User (Lucide 선 모양, FR-MYPAGE-01.28)
   it('[6] 로그인 PC: 헤더 아이콘은 돋보기 · 선 종 · 선 사람이다', async () => {
     await mountApp({ restore: 'member' })
 
-    expect(header().find('button[aria-label="공고 검색"] .mdi-magnify').exists()).toBe(true)
-    expect(header().find('.noti-bell .mdi-bell-outline').exists()).toBe(true)
-    expect(header().find('.noti-bell .mdi-bell:not(.mdi-bell-outline)').exists()).toBe(false)
-    expect(userButton().find('.mdi-account-outline').exists()).toBe(true)
-    expect(userButton().find('.mdi-account-circle').exists()).toBe(false)
+    expect(header().find('button[aria-label="공고 검색"] .lucide-search').exists()).toBe(true)
+    expect(header().find('.noti-bell .lucide-bell[fill="none"]').exists()).toBe(true)
+    expect(header().find('.noti-bell .lucide-bell:not([fill="none"])').exists()).toBe(false)
+    expect(userButton().find('.lucide-user').exists()).toBe(true)
+    expect(
+      userButton()
+        .find('.lucide-circle-user, .lucide-circle-user-round, .lucide-user-round')
+        .exists(),
+    ).toBe(false)
   })
 
   it('[6] 로그인 360: 서랍 「내 계정」 아래 「내 정보」가 「로그아웃」 바로 앞에 있고, 누르면 /me/account로 가며 서랍이 닫힌다', async () => {

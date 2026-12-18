@@ -139,7 +139,7 @@ describe('HomeSections', () => {
     expect(button(sec, '자동 넘김 멈춤')).toBeDefined()
     expect(button(sec, '이전 공고')).toBeUndefined()
     expect(button(sec, '다음 공고')).toBeUndefined()
-    expect(sec.find('.mdi-arrow-left, .mdi-arrow-right').exists()).toBe(false)
+    expect(sec.find('.lucide-arrow-left, .lucide-arrow-right').exists()).toBe(false)
   })
 
   // FR-BID-01.50 4: 낭독기가 두 막대를 구별하도록 마감 임박 막대에 이름을 붙인다
