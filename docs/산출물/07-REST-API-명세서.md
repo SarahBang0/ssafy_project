@@ -1118,6 +1118,7 @@ Access 필요. 고른 공고의 조달청 개찰결과(`getOpengResultListInfoOp
 | 리뷰 목록·작성 | GET / POST | `/api/agencies/{agencyCode}/reviews` | 작성 ✅ | REVIEW-02 |
 | 리뷰 수정·삭제 | PUT / DELETE | `/api/reviews/{reviewId}` | ✅ | REVIEW-02 |
 | 전체 리뷰 목록 (「전체 리뷰 목록」 절, 기관 리뷰 탭) | GET | `/api/reviews` | ✅ | REVIEW-06 |
+| 내가 쓴 글·댓글·리뷰 (「내가 쓴 글·댓글·리뷰 목록」 절) | GET | `/api/members/me/posts`, `/api/members/me/comments`, `/api/members/me/reviews` (`?page=&size=`) | ✅ | MYPAGE-02 |
 | 리뷰 요약 (회사 단위 평균) ✏️ | GET | `/api/agencies/{agencyCode}/reviews/summary` | — | REVIEW-03 |
 | 참가 확인할 공고 목록 (「참가 확인할 공고 목록」 절) | GET | `/api/agencies/{agencyCode}/participation-candidates` | ✅ | REVIEW-04 |
 | 입찰 참가 확인 (「입찰 참가 확인」 절) | POST | `/api/agencies/{agencyCode}/participations` | ✅ | REVIEW-04 |
@@ -1327,6 +1328,27 @@ Access 필요. 내가 팔로우한 기관만 팔로우한 최신순(같은 시�
  "data": {"items": [
    {"agencyCode": "A1", "agencyName": "기관1",
     "followedAt": "2026-12-03T10:00:00+09:00"}],
+  "page": 1, "size": 20, "totalCount": 1},
+ "error": null}
+```
+
+### 내가 쓴 글·댓글·리뷰 목록 `GET /api/members/me/posts` · `/comments` · `/reviews` (MYPAGE-02.1~02.3, D-114)
+
+Access 필요. 로그인한 회원 본인이 쓴 것만 쓴 시각 최신순으로 준다. 같은 회사 동료가 쓴 것은 없다.
+
+- 요청: `page` 기본 1(1 이상), `size` 기본 20(1~100). 쪽이 범위를 넘으면 200과 빈 `items`. 다른 파라미터는 없다.
+- 응답 `data: { items, page, size, totalCount }`. 없으면 200과 빈 `items`, `totalCount` 0.
+- `/posts` 한 줄: 「글 목록」의 `items[]`와 같다.
+- `/comments` 한 줄: `{ commentId, postId, postTitle, summaryLine, createdAt, updatedAt }`. 답글도 나오고 지운 댓글은 빠진다. `summaryLine`은 「전체 리뷰 목록」과 같은 규칙(60자 한 줄)이다.
+- `/reviews` 한 줄: 「전체 리뷰 목록」의 `items[]`와 같다. `mine`은 모두 `true`.
+- 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, `page`·`size` 400 `INVALID_INPUT`. 확인 순서: 401 → 400.
+
+```json
+{"success": true,
+ "data": {"items": [
+   {"commentId": 31, "postId": 12, "postTitle": "협상 계약 제안서 분량 질문",
+    "summaryLine": "저희는 50쪽 안쪽으로 냈습니다",
+    "createdAt": "2026-12-18T10:00:00+09:00", "updatedAt": "2026-12-18T10:00:00+09:00"}],
   "page": 1, "size": 20, "totalCount": 1},
  "error": null}
 ```
