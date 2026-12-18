@@ -181,7 +181,7 @@ function onSearch(text) {
   padding: 6px 15px;
   border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
   border-radius: var(--radius-sm);
-  /* FR-BID-01.36 H1: --teal-50 바탕, 마우스 · 키보드 초점이면 밑줄 없이 2px 떠오르며 --teal-100 · 큰 그림자 */
+  /* FR-BID-01.36 H1: --teal-50 바탕, 마우스 · 키보드 초점이면 밑줄 없이 2px 떠오르며 큰 그림자 (바탕 --teal-100 채움은 01.62에서 뺌) */
   background: var(--teal-50);
   /* FR-BID-01.33 6번(배포 검수 21): 칩 버튼마다 연한 청록 그림자 */
   box-shadow: var(--shadow-card);
@@ -190,19 +190,20 @@ function onSearch(text) {
   font-size: var(--fs-hero-sub);
   font-weight: 500;
   text-decoration: none;
+  /* FR-BID-01.62 (12/18 예진): 전환 0.15초 */
   transition:
-    transform 160ms ease,
-    background-color 160ms ease,
-    border-color 160ms ease,
-    box-shadow 160ms ease;
+    transform 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease;
 }
 
 .home-hero__keyword:hover,
 .home-hero__keyword:focus-visible {
   transform: translateY(-2px);
-  background: var(--teal-100);
-  /* FR-BID-01.62: 마우스 · 초점이면 테두리를 조금 진하게(25% → 50%) */
-  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  /* FR-BID-01.62 (12/18 예진 5548 확인 뒤): 바탕은 채우지 않고(--teal-50 그대로) 테두리(1px) · 글자만 --accent-deep */
+  border-color: var(--accent-deep);
+  color: var(--accent-deep);
   box-shadow: var(--shadow-card-lift);
 }
 
