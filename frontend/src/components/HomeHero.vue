@@ -38,7 +38,7 @@ function onSearch(text) {
 </script>
 
 <template>
-  <section class="home-hero">
+  <section class="home-hero" data-home-section="첫 화면">
     <div class="home-hero__inner">
       <div class="home-hero__text">
         <v-chip v-if="pillText" class="home-hero__pill" variant="outlined" size="small">
@@ -86,7 +86,45 @@ function onSearch(text) {
   background: transparent;
 }
 
+/* FR-BID-01.61 (7차 추가 지시 S27): 이 구역에서만 뒤 배경(SiteBackdrop) 선 · 점 · 빛 덩어리를 28% 연하게.
+   바탕색을 28% 덮으면 배경 그림과 바탕의 차이가 72%로 준다. 다른 화면 · 다른 구역은 그대로.
+   아래 끝 240px은 smoothstep 곡선(정지점 9개, 01.27과 같은 방식)으로 0까지 줄여 다음 구역과의 경계가 보이지 않는다 */
+.home-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--page-bg) 28%, transparent);
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 calc(100% - 240px),
+    rgb(0 0 0 / 0.957) calc(100% - 210px),
+    rgb(0 0 0 / 0.844) calc(100% - 180px),
+    rgb(0 0 0 / 0.684) calc(100% - 150px),
+    rgb(0 0 0 / 0.5) calc(100% - 120px),
+    rgb(0 0 0 / 0.316) calc(100% - 90px),
+    rgb(0 0 0 / 0.156) calc(100% - 60px),
+    rgb(0 0 0 / 0.043) calc(100% - 30px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 calc(100% - 240px),
+    rgb(0 0 0 / 0.957) calc(100% - 210px),
+    rgb(0 0 0 / 0.844) calc(100% - 180px),
+    rgb(0 0 0 / 0.684) calc(100% - 150px),
+    rgb(0 0 0 / 0.5) calc(100% - 120px),
+    rgb(0 0 0 / 0.316) calc(100% - 90px),
+    rgb(0 0 0 / 0.156) calc(100% - 60px),
+    rgb(0 0 0 / 0.043) calc(100% - 30px),
+    transparent 100%
+  );
+}
+
 .home-hero__inner {
+  /* FR-BID-01.61: 글자 · 그림(3D 찰떡)은 배경 막 위 */
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: minmax(0, 672px) minmax(0, 1fr);
   align-items: center;
@@ -97,6 +135,28 @@ function onSearch(text) {
   position: relative;
   z-index: 1;
   min-width: 0;
+}
+
+/* FR-BID-01.61: 왼쪽 글자 덩어리 뒤 아주 옅은 흰 빛. 글자 상자 안에 꼭 맞는 타원(closest-side)이라 상자 끝에서 이미 0이다.
+   가운데 흰색 55% → 바깥 0%를 smoothstep 곡선으로 줄여 빛의 둘레가 선으로 보이지 않는다. 오른쪽(그림 쪽)은 40px만 넘친다 */
+.home-hero__text::before {
+  content: '';
+  position: absolute;
+  inset: -96px -40px -96px -120px;
+  z-index: -1;
+  background: radial-gradient(
+    ellipse closest-side,
+    rgb(255 255 255 / 0.55) 0%,
+    rgb(255 255 255 / 0.526) 12.5%,
+    rgb(255 255 255 / 0.464) 25%,
+    rgb(255 255 255 / 0.376) 37.5%,
+    rgb(255 255 255 / 0.275) 50%,
+    rgb(255 255 255 / 0.174) 62.5%,
+    rgb(255 255 255 / 0.086) 75%,
+    rgb(255 255 255 / 0.024) 87.5%,
+    transparent 100%
+  );
+  pointer-events: none;
 }
 
 /* FR-BID-01.33 6번(배포 검수 20): 테두리 없이 모서리 12 · 연한 청록 그림자만 */
@@ -177,7 +237,10 @@ function onSearch(text) {
 
 .home-hero__keyword {
   display: inline-block;
-  padding: 7px 16px;
+  /* FR-BID-01.62 (7차 추가 지시 S28): 옅은 청록 1px 테두리. 그만큼 안쪽 여백을 1px 줄여 칩 크기 · 줄바꿈은 그대로(7px 16px → 6px 15px).
+     12/18 14:34 예진 정정: 평소 테두리 = 마우스 · 초점일 때 채우는 바탕색 --teal-100 */
+  padding: 6px 15px;
+  border: 1px solid var(--teal-100);
   border-radius: var(--radius-sm);
   /* FR-BID-01.36 H1: --teal-50 바탕, 마우스 · 키보드 초점이면 밑줄 없이 2px 떠오르며 --teal-100 · 큰 그림자 */
   background: var(--teal-50);
@@ -191,6 +254,7 @@ function onSearch(text) {
   transition:
     transform 160ms ease,
     background-color 160ms ease,
+    border-color 160ms ease,
     box-shadow 160ms ease;
 }
 
@@ -198,6 +262,9 @@ function onSearch(text) {
 .home-hero__keyword:focus-visible {
   transform: translateY(-2px);
   background: var(--teal-100);
+  /* FR-BID-01.62: 마우스 · 초점이면 바탕을 --teal-100으로 채우고, 테두리는 평소와 같은 색이라 바탕에 묻힌다(1px는 그대로라 크기가 흔들리지 않는다).
+     키보드 초점 링(사이트 공통 :focus-visible)은 건드리지 않는다 (12/18 14:34 예진 정정) */
+  border-color: var(--teal-100);
   box-shadow: var(--shadow-card-lift);
 }
 
@@ -236,6 +303,11 @@ function onSearch(text) {
 
   .home-hero__inner {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* FR-BID-01.61: 한 줄 배치에서는 글자 위아래 여백 안 · 화면 끝까지만, 아래 그림 쪽으로는 16px만 */
+  .home-hero__text::before {
+    inset: -40px calc(var(--page-pad) * -1) -16px;
   }
 
   .home-hero__visual {

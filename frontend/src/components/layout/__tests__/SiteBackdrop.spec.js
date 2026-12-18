@@ -74,33 +74,76 @@ describe('SiteBackdrop 본문 양옆 덮개 마스크 (FR-MYPAGE-01.24)', () => 
     ? (style.match(new RegExp(`${maskDecl.slice(4, -1)}:\\s*([^;]+);`))?.[1] ?? '')
     : maskDecl
 
-  it('[1] 덮개 폭 9.9vw와 페이드 폭 8vw를 CSS 변수로 둔다', () => {
-    expect(style).toMatch(/--backdrop-cover:\s*9\.9vw/)
-    expect(style).toMatch(/--backdrop-fade:\s*8vw/)
-  })
-
-  it('[2] 마스크가 본문 가장자리 + 덮개 + 페이드 위치를 쓰고 옛 ±80px 위치는 쓰지 않는다', () => {
+  // [1]~[3](9.9vw 4% 덮개 구간 + 8vw 페이드)은 FR-MYPAGE-01.27이 「덮개 구간 없이 본문 끝에서 바로 넓은 페이드」로 바꿈 → 01.27 [1]~[3]이 대신 본다
+  it('[2] 마스크가 본문 가장자리 + 페이드 위치를 쓰고 옛 ±80px 위치는 쓰지 않는다', () => {
     expect(gradient).toContain('var(--backdrop-half)')
-    expect(gradient).toContain('var(--backdrop-cover)')
     expect(gradient).toContain('var(--backdrop-fade)')
     expect(gradient).toContain('var(--backdrop-inner)')
     expect(gradient).not.toContain('80px')
-  })
-
-  it('[3] 4% 구간은 덮개 안쪽 끝(본문 바깥 + 덮개)까지 이어지고 그 바깥에서 불투명 #000으로 돌아온다', () => {
-    const stops = gradient.split(/,\s*(?![^(]*\))/).slice(1)
-    const first = stops[0]
-    const last = stops[stops.length - 1]
-    expect(first).toMatch(/^#000\b.*var\(--backdrop-fade\)/)
-    expect(last).toMatch(/^#000\b.*var\(--backdrop-fade\)/)
-    const inner = stops.filter((st) => st.startsWith('var(--backdrop-inner)'))
-    expect(inner).toHaveLength(2)
-    inner.forEach((st) => expect(st).toContain('var(--backdrop-cover)'))
   })
 
   it('[4] 중간 정지점이 있어 끊긴 경계 없이 부드럽게 이어진다', () => {
     const stops = gradient.split(/,\s*(?![^(]*\))/).slice(1)
     const mids = stops.filter((st) => /rgb\(0 0 0 \/ 0?\.\d+\)/.test(st))
     expect(mids.length).toBeGreaterThanOrEqual(2)
+  })
+})
+
+// FR-MYPAGE-01.27 (5차 검수 S21): 4% 평평한 구간 + 직선 페이드의 꺾이는 곳이 세로 선으로 보여, 본문 끝에서 바로 넓고 부드럽게 올라가는 한 구간으로
+describe('SiteBackdrop 양옆 덮개 한 구간 그라데이션 (FR-MYPAGE-01.27)', () => {
+  const style = backdropSource.slice(backdropSource.indexOf('<style'))
+  const maskDecl = style.match(/(?<!-webkit-)mask-image:\s*([^;]+);/)?.[1] ?? ''
+  const gradient = maskDecl.startsWith('var(')
+    ? (style.match(new RegExp(`${maskDecl.slice(4, -1)}:\\s*([^;]+);`))?.[1] ?? '')
+    : maskDecl
+  // 마지막 정지점 뒤에 붙어 오는 linear-gradient의 닫는 괄호는 뗀다
+  const stops = gradient
+    .replace(/\s*\)\s*$/, '')
+    .split(/,\s*(?![^(]*\))/)
+    .slice(1)
+  const alpha = (st) =>
+    st.startsWith('#000')
+      ? 1
+      : st.startsWith('var(--backdrop-inner)')
+        ? 0.04
+        : Number(st.match(/rgb\(0 0 0 \/ (0?\.\d+)\)/)?.[1])
+
+  it('[1] 평평한 덮개 구간 없이, 페이드 폭은 max(240px, 16vw)', () => {
+    expect(style).not.toMatch(/--backdrop-cover/)
+    expect(style).toMatch(/--backdrop-fade:\s*max\(240px,\s*16vw\)\s*;/)
+  })
+
+  it('[2] 4%는 본문 양끝에서만 시작하고, 그 바깥 페이드 폭 끝에서 불투명 #000', () => {
+    const inner = stops.filter((st) => st.startsWith('var(--backdrop-inner)'))
+    expect(inner).toEqual([
+      'var(--backdrop-inner) calc(50% - var(--backdrop-half))',
+      'var(--backdrop-inner) calc(50% + var(--backdrop-half))',
+    ])
+    expect(stops[0]).toBe('#000 calc(50% - var(--backdrop-half) - var(--backdrop-fade))')
+    expect(stops[stops.length - 1]).toBe(
+      '#000 calc(50% + var(--backdrop-half) + var(--backdrop-fade))',
+    )
+  })
+
+  it('[3] 한쪽 정지점 9개(중간 7개)로 여러 단계, 바깥에서 안쪽으로 진하기가 줄곧 줄었다가 다시 늘어난다', () => {
+    expect(stops).toHaveLength(18)
+    const values = stops.map(alpha)
+    values.forEach((v) => expect(Number.isFinite(v)).toBe(true))
+    for (let i = 1; i < 9; i += 1) expect(values[i]).toBeLessThan(values[i - 1])
+    for (let i = 10; i < 18; i += 1) expect(values[i]).toBeGreaterThan(values[i - 1])
+    expect(values.slice(9)).toEqual(values.slice(0, 9).reverse())
+  })
+})
+
+// FR-MYPAGE-01.27 5번(6차 지시 S21 보완): 홈 「마감 임박」 · 「오늘 올라온 공고」 목록 뒤 화면 폭 흰 판(.home-sections__board::before,
+// inset … calc(50% - 50vw))이 2560 · 1920에서 가로 흰 띠로 보였다. 홈 구역도 이 공통 배경 한 장만 쓴다.
+describe('홈 구역은 공통 배경만 쓴다 (FR-MYPAGE-01.27 5번)', () => {
+  it('[5] 홈 아래 구역에 화면 폭(50vw · 100vw) 흰 판이 없다', async () => {
+    const { default: sections } = await import('@/components/HomeSections.vue?raw')
+    const style = sections.slice(sections.indexOf('<style'))
+
+    expect(style).not.toMatch(/\.home-sections__board::before/)
+    expect(style).not.toMatch(/50vw|100vw/)
+    expect(style).not.toMatch(/--board-white/)
   })
 })

@@ -23,6 +23,14 @@ describe('toChecklistTitle', () => {
     expect(Array.from(toChecklistTitle(emoji))).toHaveLength(100)
   })
 
+  // FR-BID-03.25 3번: 서버 String.strip()(Java Character.isWhitespace)과 같게 지운다
+  it('앞뒤 공백은 서버와 같게: 전각 공백 · 제어 구분자는 지우고 줄 바꿈 없는 공백 · BOM은 남긴다', () => {
+    expect(toChecklistTitle('　서류 확인 ')).toBe('서류 확인')
+    expect(toChecklistTitle('\u001f서류 확인 ')).toBe('서류 확인')
+    expect(toChecklistTitle(' 서류 확인 ')).toBe(' 서류 확인 ')
+    expect(toChecklistTitle('﻿서류 확인')).toBe('﻿서류 확인')
+  })
+
   it('앞뒤 공백을 지운 뒤 길이를 센다', () => {
     expect(toChecklistTitle(` ${'다'.repeat(100)} `)).toBe('다'.repeat(100))
   })

@@ -261,12 +261,18 @@ describe('홈 자유 스크롤 (FR-BID-01.53)', () => {
     expect(document.documentElement.classList.contains('home-snap-root')).toBe(false)
   })
 
-  it('오른쪽 세로 구역 점 표시(nav 「홈 구역」)가 없고, 구역에 data-snap-label이 없다', async () => {
+  // FR-BID-01.60 (요구사항 변경, 6차 지시 S26): 전에는 점 표시(nav 「홈 구역」)가 없다고 기대했다. 되살리되 data-snap-label(멈춤 표시)은 그대로 없다
+  it('오른쪽 세로 구역 점 표시(nav 「홈 구역」)가 비로그인 구역 넷을 차례로 가리키고, data-snap-label은 없다', async () => {
     vi.mocked(getHome).mockResolvedValue(homeData())
     const w = await mountHome()
 
-    expect(w.find('[data-testid="home-progress"]').exists()).toBe(false)
-    expect(w.find('nav[aria-label="홈 구역"]').exists()).toBe(false)
+    expect(w.find('nav[aria-label="홈 구역"]').exists()).toBe(true)
+    expect(w.findAll('.home-dots__btn').map((b) => b.attributes('aria-label'))).toEqual([
+      '첫 화면 구역으로 이동',
+      '마감 임박 구역으로 이동',
+      '오늘 올라온 공고 구역으로 이동',
+      '서비스 소개 구역으로 이동',
+    ])
     expect(w.find('[data-snap-label]').exists()).toBe(false)
   })
 
@@ -281,5 +287,72 @@ describe('홈 자유 스크롤 (FR-BID-01.53)', () => {
     expect(added.filter((type) => watched.includes(type))).toEqual([])
     onWindow.mockRestore()
     onDocument.mockRestore()
+  })
+})
+
+// FR-BID-01.59 바꿈 (7차 지시 12/18, D-112): 첫 화면 걸림을 빼고 홈 전체가 자유 스크롤이다.
+// 지은 #1659 변경 요청 1 · 2를 큰 화면(폭 960 · 높이 700 이상 조건이 맞는 matchMedia)에서 재현해, 걸림을 빼면 함께 없어지는지 본다
+describe('홈 전체 자유 스크롤: 지은 #1659 변경 요청 재현 (FR-BID-01.59)', () => {
+  beforeEach(() => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query) => ({
+        // 큰 화면 · 동작 줄이기 아님 (no-preference 조건 글자에도 「reduce」가 들어 있어 「: reduce」로 가른다)
+        matches: !query.includes(': reduce'),
+        media: query,
+        addEventListener() {},
+        removeEventListener() {},
+        addListener() {},
+        removeListener() {},
+      })),
+    )
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 730 })
+    window.scrollTo = vi.fn()
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  const fire = (target, type, init, touches) => {
+    const event =
+      type === 'wheel'
+        ? new WheelEvent('wheel', { cancelable: true, bubbles: true, ...init })
+        : new Event(type, { cancelable: true, bubbles: true })
+    if (touches) event.touches = touches
+    target.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+
+  it('[요청 1] 첫 화면이 화면보다 157px 길어도 휠 4px은 막지 않고 다른 자리로 옮기지 않는다', async () => {
+    vi.mocked(getHome).mockResolvedValue(homeData())
+    const w = await mountHome()
+    // 1536×730에서 잰 값: 첫 화면 아래 끝이 화면 아래로 157px 잘린다
+    w.find('.home-hero').element.getBoundingClientRect = () => ({
+      top: 72,
+      bottom: 887,
+      height: 815,
+    })
+
+    expect(fire(window, 'wheel', { deltaY: 4 })).toBe(false)
+    expect(fire(window, 'wheel', { deltaY: 40 })).toBe(false)
+    expect(window.scrollTo).not.toHaveBeenCalled()
+  })
+
+  it('[요청 2] 진행 막대(slider)를 옆으로 끌며 손가락이 위로 12px 올라가도 페이지를 옮기지 않는다', async () => {
+    vi.mocked(getHome).mockResolvedValue(homeData())
+    const w = await mountHome()
+    // 첫 화면이 「화면 높이 − 헤더」로 화면 안에 딱 들어오는 보통 경우
+    w.find('.home-hero').element.getBoundingClientRect = () => ({
+      top: 72,
+      bottom: 730,
+      height: 658,
+    })
+    const slider = w.find('[role="slider"]').element
+
+    fire(slider, 'touchstart', {}, [{ clientX: 600, clientY: 500 }])
+    expect(fire(slider, 'touchmove', {}, [{ clientX: 655, clientY: 494 }])).toBe(false)
+    expect(fire(slider, 'touchmove', {}, [{ clientX: 710, clientY: 488 }])).toBe(false)
+    fire(slider, 'touchend', {}, [])
+    expect(window.scrollTo).not.toHaveBeenCalled()
   })
 })

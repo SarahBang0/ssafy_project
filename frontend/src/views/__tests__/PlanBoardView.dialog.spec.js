@@ -286,6 +286,22 @@ describe('PlanBoardView 카드 대화상자 PC (FR-PLAN-02.8)', () => {
     await vi.waitFor(() => expect(document.activeElement).toBe(menuButtonOf(1).element))
   })
 
+  // FR-PLAN-01.14 (5차 검수 S22): 줄 가운데 체크리스트 진행 부분 버튼으로도 같은 창이 열린다
+  it('[01.14] 체크리스트 진행 버튼을 누르면 같은 창이 열리고, 닫으면 초점이 그 버튼으로 돌아온다', async () => {
+    await mountBoard()
+    const button = cardBody(1).get('button[aria-label="카드 1 메모 · 체크리스트 열기"]')
+    button.element.focus()
+    await click(button.element)
+
+    expect(isOpen()).toBe(true)
+    expect(dialog().querySelector('[data-testid="dialog-title"]').textContent.trim()).toBe('카드 1')
+    expect(getChecklist).toHaveBeenCalledWith(1)
+    await vi.waitFor(() => expect(dialog().contains(document.activeElement)).toBe(true))
+
+    await click(dialog().querySelector('button[aria-label="닫기"]'))
+    await vi.waitFor(() => expect(document.activeElement).toBe(button.element))
+  })
+
   it('[8] 대화상자의 「공고 상세 보기 →」는 /bids/{bidNoticeNo}로 간다', async () => {
     await mountBoard()
     await openCard(1)

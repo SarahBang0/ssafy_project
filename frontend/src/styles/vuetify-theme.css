@@ -298,3 +298,9 @@
   outline: 2px solid var(--accent-strong);
   outline-offset: 2px;
 }
+
+/* FR-BID-01.62 (12/18 예진): 홈 히어로 키워드 칩(링크)도 키보드 초점 링을 버튼과 같은 값으로 */
+.home-hero__keyword:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+}
