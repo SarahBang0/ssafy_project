@@ -80,7 +80,7 @@ describe('FR-PLAN-06.5 공고 상세의 담기', () => {
   it('상세 응답에 watchId가 있으면 그 번호로 체크리스트를 받아 이미 있는 줄을 「이미 담김」으로 보인다', async () => {
     vi.mocked(getBidDetail).mockResolvedValue({ ...BID_DETAIL_MOCK, watched: true, watchId: 37 })
     vi.mocked(getChecklist).mockResolvedValue({
-      items: [{ itemId: 1, title: '회사 프로필에 면허가 없습니다', done: false, sortOrder: 5 }],
+      items: [{ itemId: 1, title: '회사 프로필에 면허 등록', done: false, sortOrder: 5 }], // FR-PLAN-06.7 담는 글
     })
     await mountDetail()
     expect(getChecklist).toHaveBeenCalledWith(37)

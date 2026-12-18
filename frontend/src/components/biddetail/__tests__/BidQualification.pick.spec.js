@@ -123,7 +123,7 @@ describe('FR-PLAN-06.5 자격 검사 담기', () => {
     expect(rows().some((tr) => nameOf(tr) === '기업 규모')).toBe(false)
   })
 
-  it('담는 글: AI 미충족은 「… 준비」, AI 확인 필요는 「… 확인」, 서버 판정 줄은 보이는 문장 그대로', async () => {
+  it('담는 글: AI 미충족은 「… 준비」, AI 확인 필요는 「… 확인」, 서버 판정 줄은 할 일 문장(FR-PLAN-06.7)', async () => {
     add.mockResolvedValue({ added: 3, skipped: 0, items: [] })
     await mountSection()
     await checkOf('기업 규모').setValue(true)
@@ -134,7 +134,7 @@ describe('FR-PLAN-06.5 자격 검사 담기', () => {
     expect(add).toHaveBeenCalledWith('R1', [
       '기업 규모 확인',
       '직접생산확인증명서 준비',
-      '회사 프로필에 면허가 없습니다',
+      '회사 프로필에 면허 등록',
     ])
   })
 
@@ -181,7 +181,7 @@ describe('FR-PLAN-06.5 자격 검사 담기', () => {
 
     await wrapper.get('.retry-notice__button').trigger('click')
     await flushPromises()
-    expect(add).toHaveBeenLastCalledWith('R1', ['회사 프로필에 면허가 없습니다'])
+    expect(add).toHaveBeenLastCalledWith('R1', ['회사 프로필에 면허 등록'])
     expect(wrapper.find('[data-testid="checklist-pick-result"]').exists()).toBe(true)
   })
 
