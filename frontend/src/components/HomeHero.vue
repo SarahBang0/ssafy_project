@@ -177,7 +177,9 @@ function onSearch(text) {
 
 .home-hero__keyword {
   display: inline-block;
-  padding: 7px 16px;
+  /* FR-BID-01.62 (7차 추가 지시 S28): 옅은 청록 1px 테두리. 그만큼 안쪽 여백을 1px 줄여 칩 크기 · 줄바꿈은 그대로(7px 16px → 6px 15px) */
+  padding: 6px 15px;
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
   border-radius: var(--radius-sm);
   /* FR-BID-01.36 H1: --teal-50 바탕, 마우스 · 키보드 초점이면 밑줄 없이 2px 떠오르며 --teal-100 · 큰 그림자 */
   background: var(--teal-50);
@@ -191,6 +193,7 @@ function onSearch(text) {
   transition:
     transform 160ms ease,
     background-color 160ms ease,
+    border-color 160ms ease,
     box-shadow 160ms ease;
 }
 
@@ -198,6 +201,8 @@ function onSearch(text) {
 .home-hero__keyword:focus-visible {
   transform: translateY(-2px);
   background: var(--teal-100);
+  /* FR-BID-01.62: 마우스 · 초점이면 테두리를 조금 진하게(25% → 50%) */
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
   box-shadow: var(--shadow-card-lift);
 }
 
