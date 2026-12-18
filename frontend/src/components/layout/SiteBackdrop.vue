@@ -1,7 +1,6 @@
 <script setup>
 // FR-MYPAGE-01.18 사이트 전체 배경 그래픽 (12/09 예진 지시 13).
 // 홈 히어로의 빛 덩어리 · 가는 궤도 선 · 빛 점을 모든 화면 뒤에 깐다. 앱 틀(App.vue)에 하나만 두고 모든 화면이 같은 것을 쓴다.
-// - FR-BID-01.61: 홈 첫 칸(히어로)만 궤도 선을 2개로 줄이고 절반 진하기(아래 HERO_ORBITS).
 // - three · 새 라이브러리 없이 CSS · SVG만. 빛 덩어리 셋만 아주 천천히(64 · 82 · 100초에 한 바퀴) 흐르고, 궤도 선 · 빛 점은 고정.
 //   움직임은 transform만 써서(합성만, 다시 그리기 없음) 가볍다.
 // - 페이지 전체 높이(아래 01.32)이고 맨 뒤(z-index −1, .v-application이 쌓임 기준)라 누를 수 없고 읽기 프로그램에서 감춘다.
@@ -10,12 +9,7 @@
 // FR-BID-01.32 4(배포 검수 26 · 34 · 56): 화면에 고정하지 않고 페이지 전체 높이에 한 장으로 깐다.
 //   한 화면 높이마다 빛 덩어리 · 궤도 선 · 빛 점 한 벌(칸)을 이어 붙이고, 짝수 번째 칸은 좌우를 뒤집어 같은 무늬가 되풀이되어 보이지 않게 한다.
 //   이 그림의 높이는 앱 틀(.v-application__wrap) 높이와 같고, 그 높이가 바뀌면 칸 수를 다시 센다.
-import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue'
-import { routeLocationKey } from 'vue-router'
-
-// 지금 화면(라우터가 없는 테스트에서는 null). 홈 첫 칸만 궤도 선을 줄인다(아래 HERO_ORBITS)
-const route = inject(routeLocationKey, null)
-const onHome = computed(() => route?.name === 'home')
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 
 const root = ref(null)
 const tiles = ref(1)
@@ -50,14 +44,6 @@ const ORBITS = [
   { rx: 620, ry: 150, tilt: 14, opacity: 0.35 },
   { rx: 1180, ry: 420, tilt: -4, opacity: 0.3 },
 ]
-
-// FR-BID-01.61 (12/18 예진 5548 확인 뒤): 홈 첫 칸(= 히어로)은 궤도 4개 → 2개, 남은 선은 진하기 절반.
-// 크롬 실측에서 왼쪽 글자 덩어리 뒤를 지나는 선은 궤도 0 · 2였다(1920: 0번 95 · 2번 105 · 1번 16 · 3번 0 / 점 400개 중). 빛 덩어리 · 빛 점은 그대로
-const HERO_ORBITS = [ORBITS[1], ORBITS[3]].map((orbit) => ({
-  ...orbit,
-  opacity: orbit.opacity / 2,
-}))
-const orbitsOf = (n) => (onHome.value && n === 1 ? HERO_ORBITS : ORBITS)
 
 // 빛 점: 고정 자리 (x · y는 viewBox 좌표, r 반지름). 작은 점이 많고 큰 점은 드물게
 const DOTS = [
@@ -109,7 +95,7 @@ const DOTS = [
         focusable="false"
       >
         <ellipse
-          v-for="(orbit, i) in orbitsOf(n)"
+          v-for="(orbit, i) in ORBITS"
           :key="`o${i}`"
           class="site-backdrop__orbit"
           cx="800"
