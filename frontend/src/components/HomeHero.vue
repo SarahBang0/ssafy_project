@@ -237,7 +237,10 @@ function onSearch(text) {
 
 .home-hero__keyword {
   display: inline-block;
-  padding: 7px 16px;
+  /* FR-BID-01.62 (7차 추가 지시 S28): 옅은 청록 1px 테두리. 그만큼 안쪽 여백을 1px 줄여 칩 크기 · 줄바꿈은 그대로(7px 16px → 6px 15px).
+     12/18 14:34 예진 정정: 평소 테두리 = 마우스 · 초점일 때 채우는 바탕색 --teal-100 */
+  padding: 6px 15px;
+  border: 1px solid var(--teal-100);
   border-radius: var(--radius-sm);
   /* FR-BID-01.36 H1: --teal-50 바탕, 마우스 · 키보드 초점이면 밑줄 없이 2px 떠오르며 --teal-100 · 큰 그림자 */
   background: var(--teal-50);
@@ -251,6 +254,7 @@ function onSearch(text) {
   transition:
     transform 160ms ease,
     background-color 160ms ease,
+    border-color 160ms ease,
     box-shadow 160ms ease;
 }
 
@@ -258,6 +262,9 @@ function onSearch(text) {
 .home-hero__keyword:focus-visible {
   transform: translateY(-2px);
   background: var(--teal-100);
+  /* FR-BID-01.62: 마우스 · 초점이면 바탕을 --teal-100으로 채우고, 테두리는 평소와 같은 색이라 바탕에 묻힌다(1px는 그대로라 크기가 흔들리지 않는다).
+     키보드 초점 링(사이트 공통 :focus-visible)은 건드리지 않는다 (12/18 14:34 예진 정정) */
+  border-color: var(--teal-100);
   box-shadow: var(--shadow-card-lift);
 }
 
