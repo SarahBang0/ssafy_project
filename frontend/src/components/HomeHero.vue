@@ -177,11 +177,12 @@ function onSearch(text) {
 
 .home-hero__keyword {
   display: inline-block;
-  /* FR-BID-01.62 (7차 추가 지시 S28): 옅은 청록 1px 테두리. 그만큼 안쪽 여백을 1px 줄여 칩 크기 · 줄바꿈은 그대로(7px 16px → 6px 15px) */
+  /* FR-BID-01.62 (7차 추가 지시 S28): 옅은 청록 1px 테두리. 그만큼 안쪽 여백을 1px 줄여 칩 크기 · 줄바꿈은 그대로(7px 16px → 6px 15px).
+     12/18 14:20 예진 정정: 평소 테두리 = 이전 호버 테두리와 같은 --accent 50% */
   padding: 6px 15px;
-  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
   border-radius: var(--radius-sm);
-  /* FR-BID-01.36 H1: --teal-50 바탕, 마우스 · 키보드 초점이면 밑줄 없이 2px 떠오르며 큰 그림자 (바탕 --teal-100 채움은 01.62에서 뺌) */
+  /* FR-BID-01.36 H1: --teal-50 바탕, 마우스 · 키보드 초점이면 밑줄 없이 2px 떠오르며 --teal-100 · 큰 그림자 */
   background: var(--teal-50);
   /* FR-BID-01.33 6번(배포 검수 21): 칩 버튼마다 연한 청록 그림자 */
   box-shadow: var(--shadow-card);
@@ -190,20 +191,19 @@ function onSearch(text) {
   font-size: var(--fs-hero-sub);
   font-weight: 500;
   text-decoration: none;
-  /* FR-BID-01.62 (12/18 예진): 전환 0.15초 */
   transition:
-    transform 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease,
-    box-shadow 150ms ease;
+    transform 160ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
 }
 
 .home-hero__keyword:hover,
 .home-hero__keyword:focus-visible {
   transform: translateY(-2px);
-  /* FR-BID-01.62 (12/18 예진 5548 확인 뒤): 바탕은 채우지 않고(--teal-50 그대로) 테두리(1px) · 글자만 --accent-deep */
-  border-color: var(--accent-deep);
-  color: var(--accent-deep);
+  background: var(--teal-100);
+  /* FR-BID-01.62: 마우스 · 초점이면 바탕만 --teal-100으로 채우고 테두리는 평소와 같은 50% */
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
   box-shadow: var(--shadow-card-lift);
 }
 
