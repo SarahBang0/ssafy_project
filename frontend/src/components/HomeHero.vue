@@ -38,7 +38,7 @@ function onSearch(text) {
 </script>
 
 <template>
-  <section class="home-hero">
+  <section class="home-hero" data-home-section="첫 화면">
     <div class="home-hero__inner">
       <div class="home-hero__text">
         <v-chip v-if="pillText" class="home-hero__pill" variant="outlined" size="small">

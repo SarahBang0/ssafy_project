@@ -261,12 +261,18 @@ describe('홈 자유 스크롤 (FR-BID-01.53)', () => {
     expect(document.documentElement.classList.contains('home-snap-root')).toBe(false)
   })
 
-  it('오른쪽 세로 구역 점 표시(nav 「홈 구역」)가 없고, 구역에 data-snap-label이 없다', async () => {
+  // FR-BID-01.60 (요구사항 변경, 6차 지시 S26): 전에는 점 표시(nav 「홈 구역」)가 없다고 기대했다. 되살리되 data-snap-label(멈춤 표시)은 그대로 없다
+  it('오른쪽 세로 구역 점 표시(nav 「홈 구역」)가 비로그인 구역 넷을 차례로 가리키고, data-snap-label은 없다', async () => {
     vi.mocked(getHome).mockResolvedValue(homeData())
     const w = await mountHome()
 
-    expect(w.find('[data-testid="home-progress"]').exists()).toBe(false)
-    expect(w.find('nav[aria-label="홈 구역"]').exists()).toBe(false)
+    expect(w.find('nav[aria-label="홈 구역"]').exists()).toBe(true)
+    expect(w.findAll('.home-dots__btn').map((b) => b.attributes('aria-label'))).toEqual([
+      '첫 화면 구역으로 이동',
+      '마감 임박 구역으로 이동',
+      '오늘 올라온 공고 구역으로 이동',
+      '서비스 소개 구역으로 이동',
+    ])
     expect(w.find('[data-snap-label]').exists()).toBe(false)
   })
 

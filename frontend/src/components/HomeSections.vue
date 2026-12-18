@@ -111,7 +111,7 @@ watch(
       <span class="d-sr-only">공고를 불러오는 중입니다</span>
     </div>
 
-    <section class="home-sections__closing home-sections__band">
+    <section class="home-sections__closing home-sections__band" data-home-section="마감 임박">
       <div class="home-sections__head">
         <div class="home-sections__heading">
           <p class="home-sections__eyebrow" aria-hidden="true">CLOSING SOON</p>
@@ -169,7 +169,11 @@ watch(
     </section>
 
     <!-- FR-BID-01.53: 두 홈 모두 내용 높이 + 같은 위아래 여백 (한 화면 높이 · 멈춤 없음) -->
-    <section class="home-sections__today home-sections__band" data-testid="home-today">
+    <section
+      class="home-sections__today home-sections__band"
+      data-testid="home-today"
+      data-home-section="오늘 올라온 공고"
+    >
       <div class="home-sections__head">
         <div class="home-sections__heading">
           <p class="home-sections__eyebrow" aria-hidden="true">TODAY</p>
