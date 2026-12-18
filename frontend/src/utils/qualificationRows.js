@@ -42,6 +42,35 @@ const REASONS = {
   COMPANY_LICENSE_EMPTY: () => '회사 프로필에 면허가 없습니다',
 }
 
+// FR-PLAN-06.7: 체크리스트에 담는 글은 판정 문장이 아니라 할 일 문장이다 (표에 보이는 문장은 위 REASONS 그대로).
+// 면허를 채우는 방법이 여럿이면 한 줄 「필요한 면허 준비 (방법 1: A 또는 방법 2: B, C)」
+function licenseMissingTodo(missingReasons, names) {
+  const several = missingReasons.length > 1
+  const parts = missingReasons
+    .map((r) => ({ r, text: licenseNames(r.missing, names) || licenseNames(r.required, names) }))
+    .filter(({ text }) => text)
+    .map(({ r, text }) => (several && r.groupNo ? `방법 ${r.groupNo}: ${text}` : text))
+  return parts.length ? `필요한 면허 준비 (${parts.join(' 또는 ')})` : '필요한 면허 준비'
+}
+
+function licenseTodo(reasons, _limits, names) {
+  const missing = reasons.filter((r) => r?.code === 'LICENSE_MISSING')
+  return reasons.map((r) => {
+    if (r?.code === 'COMPANY_LICENSE_EMPTY') return '회사 프로필에 면허 등록'
+    if (r?.code === 'LICENSE_MISSING') return licenseMissingTodo(missing, names)
+    return '면허 조건 확인'
+  })
+}
+
+function regionTodo(reasons, limits) {
+  return reasons.map((r) => {
+    if (r?.code === 'COMPANY_REGION_EMPTY') return '회사 프로필에 소재지 등록'
+    const where = list(r?.limits) || limits
+    const known = r?.code === 'REGION_MISMATCH' || r?.code === 'REGION_DETAIL_UNKNOWN'
+    return known && where ? `지역 제한 확인 (${where})` : '지역 제한 확인'
+  })
+}
+
 /** 이유 하나 → 문장. 모르는 코드는 「확인 필요」. names: 면허 코드 → 이름 (license.groups에서) */
 export function reasonText(reason, limits = '', names = new Map()) {
   const make = REASONS[reason?.code]
@@ -68,9 +97,11 @@ function licenseGroupNames(groups = []) {
 }
 
 // 지역·면허 줄은 서버 판정이라 근거는 「나라장터」이고 공고문 쪽수를 넣지 않는다
-function serverRow(key, name, judged, requirement, names) {
+function serverRow(key, name, judged, requirement, names, todo, fallbackTodo) {
   const reasons = judged?.reasons ?? []
   const texts = [...new Set(reasons.map((reason) => reasonText(reason, requirement, names)))]
+  // FR-PLAN-06.7: 같은 담는 글은 한 번, 서로 다르면 표 문장처럼 「 · 」, 이유가 없으면 그 밖의 이유와 같다
+  const todos = [...new Set(todo(reasons, requirement, names))]
   return {
     key,
     name,
@@ -80,6 +111,7 @@ function serverRow(key, name, judged, requirement, names) {
     source: '나라장터',
     sourceLabel: '나라장터',
     profileLink: reasons.some((reason) => PROFILE_REASONS.has(reason.code)),
+    todo: todos.join(' · ') || fallbackTodo,
   }
 }
 
@@ -134,9 +166,25 @@ export function qualificationRows(qualification, explain) {
       .map((item) => [item.code, item.name]),
   )
   const server = [
-    serverRow('region', '지역 제한', region, list(region?.limits), names),
+    serverRow(
+      'region',
+      '지역 제한',
+      region,
+      list(region?.limits),
+      names,
+      regionTodo,
+      '지역 제한 확인',
+    ),
     {
-      ...serverRow('license', '면허', license, licenseText(license?.groups), names),
+      ...serverRow(
+        'license',
+        '면허',
+        license,
+        licenseText(license?.groups),
+        names,
+        licenseTodo,
+        '면허 조건 확인',
+      ),
       licenseGroups: licenseGroupNames(license?.groups),
     },
   ]
