@@ -9,6 +9,7 @@ import ChatAnswer from '@/components/chat/ChatAnswer.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useChatStore } from '@/stores/chat'
+import { CircleAlert, Send, Sparkle, X } from '@lucide/vue'
 
 const QUESTION_MAX = 500
 // FR-AI-01.18: 추천 질문은 사용자가 보내는 말이라 사용자 말투(해요체 물음)로 쓴다. 안내 문구는 하십시오체 그대로
@@ -157,7 +158,7 @@ watch(
 <template>
   <section class="chat" role="dialog" aria-label="AI에게 묻기" @keydown.esc="chat.close()">
     <header class="chat__head">
-      <v-icon icon="mdi-star-four-points-outline" size="16" aria-hidden="true" />
+      <v-icon :icon="Sparkle" size="16" aria-hidden="true" />
       <h2 class="chat__title">AI에게 묻기</h2>
       <UiButton small class="chat__end ml-auto" @click="chat.end()">대화 종료</UiButton>
       <v-btn
@@ -169,7 +170,7 @@ watch(
         aria-label="닫기"
         @click="chat.close()"
       >
-        <v-icon icon="mdi-close" size="20" aria-hidden="true" />
+        <v-icon :icon="X" size="20" aria-hidden="true" />
       </v-btn>
     </header>
 
@@ -207,7 +208,7 @@ watch(
       <template v-for="message in chat.messages" :key="message.id">
         <!-- 실패는 답 말풍선과 다른 모양의 안내와 「다시 시도」다 (#965) -->
         <div v-if="message.failed" class="chat__failed" role="alert">
-          <v-icon icon="mdi-alert-circle-outline" size="16" aria-hidden="true" />
+          <v-icon :icon="CircleAlert" size="16" aria-hidden="true" />
           <p class="chat__failed-text">{{ message.text }}</p>
           <UiButton
             small
@@ -306,7 +307,7 @@ watch(
         @keydown.enter.prevent="onEnter"
       />
       <UiButton v-if="chat.pending" variant="primary" class="chat__stop" @click="chat.stop()">
-        <v-icon icon="mdi-send-outline" size="16" class="mr-1" aria-hidden="true" />
+        <v-icon :icon="Send" size="16" class="mr-1" aria-hidden="true" />
         답변 중지
       </UiButton>
       <UiButton
@@ -316,7 +317,7 @@ watch(
         class="chat__send"
         :disabled="!canAsk || !draft.trim()"
       >
-        <v-icon icon="mdi-send-outline" size="16" class="mr-1" aria-hidden="true" />
+        <v-icon :icon="Send" size="16" class="mr-1" aria-hidden="true" />
         보내기
       </UiButton>
     </form>

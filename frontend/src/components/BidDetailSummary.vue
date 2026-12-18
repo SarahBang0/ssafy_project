@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { ddayUrgency, formatCollectedShort, formatDateTime, formatDday } from '@/utils/dateText'
 import { formatAmount } from '@/utils/moneyText'
 import { isWebUrl } from '@/utils/urlText'
+import { ExternalLink } from '@lucide/vue'
 
 // FR-BID-03.9 공고 상세 요약 칸.
 // FR-BID-03.16 (디자이너 검수 2차, 시안 377:4893): 3칸 × 2줄. 추정가격 · 배정예산 · 입찰 방식(계약방법) /
@@ -97,7 +98,7 @@ const cells = computed(() => [
         :rel="hasSource ? 'noopener noreferrer' : undefined"
       >
         나라장터 원문<span class="d-sr-only"> 보기 (새 탭)</span>
-        <v-icon icon="mdi-open-in-new" size="16" class="ml-1" aria-hidden="true" />
+        <v-icon :icon="ExternalLink" size="16" class="ml-1" aria-hidden="true" />
       </v-btn>
       <p v-if="!hasSource" class="bid-detail-summary__no-source">원문 링크가 없습니다</p>
     </div>

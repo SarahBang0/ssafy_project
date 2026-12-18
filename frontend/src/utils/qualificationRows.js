@@ -1,10 +1,12 @@
+import { Check, CircleQuestionMark, X } from '@lucide/vue'
+
 // FR-BID-06 자격 검사 응답 → 표의 줄. 서버 판정(지역·면허) 뒤에 AI가 공고문에서 찾은 항목이 붙는다.
 // 이유는 코드 + 값으로 오고 문장은 화면이 만든다 (BID.md FR-BID-06 정한 것 1번, 이유 코드는 06.1·06.2·06.3).
 export const QUALIFICATION_STATUS = {
-  MET: { label: '충족', tone: 'ok', icon: 'mdi-check' },
+  MET: { label: '충족', tone: 'ok', icon: Check },
   // FR-BID-03.21 1번(P4): 충족 초록 · 확인 필요 노랑 · 미충족 빨강
-  NOT_MET: { label: '미충족', tone: 'danger', icon: 'mdi-close' },
-  UNKNOWN: { label: '확인 필요', tone: 'warn', icon: 'mdi-help-circle-outline' },
+  NOT_MET: { label: '미충족', tone: 'danger', icon: X },
+  UNKNOWN: { label: '확인 필요', tone: 'warn', icon: CircleQuestionMark },
 }
 
 /** 모르는 판정 값은 「확인 필요」로 본다 */

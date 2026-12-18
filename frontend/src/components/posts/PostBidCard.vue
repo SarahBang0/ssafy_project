@@ -11,6 +11,7 @@ import UiChip from '@/components/ui/UiChip.vue'
 import UiDday from '@/components/ui/UiDday.vue'
 import { formatDday, formatDeadline } from '@/utils/dateText'
 import { formatPrice } from '@/utils/moneyText'
+import { Link } from '@lucide/vue'
 
 // formatPrice · formatDeadline이 값이 없을 때 돌려주는 글자. 카드에서는 이 글자 대신 칸을 뺀다
 const PRICE_UNKNOWN = '금액 미공개'
@@ -49,7 +50,7 @@ const metaParts = computed(() => {
         <UiChip v-else-if="closed" tone="mute" data-testid="post-bid-state">마감</UiChip>
         <UiDday v-else :close-at="bid.closeAt" :now="now" class="post-bid-card__dday" />
         <UiChip tone="soft" class="post-bid-card__tag">
-          <v-icon icon="mdi-link-variant" size="16" aria-hidden="true" />연결된 공고
+          <v-icon :icon="Link" size="16" aria-hidden="true" />연결된 공고
         </UiChip>
       </div>
       <p class="post-bid-card__title">{{ bid.title }}</p>

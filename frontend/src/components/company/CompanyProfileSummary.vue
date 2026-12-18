@@ -9,6 +9,7 @@ import UiChip from '@/components/ui/UiChip.vue'
 import { useAuthStore } from '@/stores/auth'
 import { formatBusinessNo } from '@/utils/companyProfileForm'
 import { companyMenuNames, isPersonalMenu } from '@/utils/memberMenu'
+import { Check } from '@lucide/vue'
 
 const props = defineProps({
   // getProfile 응답 (id · name · businessNo · region · industry · licenses · scale · directProduction · directProductionItems)
@@ -93,7 +94,7 @@ const productionText = computed(() => {
         <dd>
           <span v-if="licenses.length" class="d-flex flex-wrap ga-1">
             <UiChip v-for="name in licenses" :key="name" tone="ok">
-              <v-icon icon="mdi-check" size="16" aria-hidden="true" />
+              <v-icon :icon="Check" size="16" aria-hidden="true" />
               {{ name }}
             </UiChip>
           </span>

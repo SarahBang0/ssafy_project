@@ -27,6 +27,7 @@ import { preSpecChatTarget } from '@/utils/chatTarget'
 import { formatCollectedShort, formatDateTime, formatExactTime } from '@/utils/dateText'
 import { formatPrice } from '@/utils/moneyText'
 import { isWebUrl } from '@/utils/urlText'
+import { Download } from '@lucide/vue'
 
 const NOT_FOUND_CODES = ['PRE_SPEC_NOT_FOUND', 'INVALID_INPUT']
 
@@ -263,7 +264,7 @@ const attachments = computed(() =>
                 :aria-label="`${file.name} 내려받기 (새 탭)`"
                 :title="`${file.name} 내려받기`"
               >
-                <v-icon icon="mdi-download-outline" size="20" aria-hidden="true" />
+                <v-icon :icon="Download" size="20" aria-hidden="true" />
               </a>
             </li>
           </ul>

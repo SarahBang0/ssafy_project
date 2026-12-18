@@ -5,6 +5,7 @@
 import { computed } from 'vue'
 
 import { splitCategoryTitle } from '@/utils/categoryItems'
+import { Check } from '@lucide/vue'
 
 const MAX_COUNT = 20
 
@@ -108,7 +109,7 @@ function remove(name) {
           <template #append>
             <v-icon
               v-if="itemProps.disabled"
-              icon="mdi-check"
+              :icon="Check"
               size="20"
               class="ui-category-menu__check"
               aria-hidden="true"

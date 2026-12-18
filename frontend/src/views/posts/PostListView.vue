@@ -23,6 +23,7 @@ import {
   postAuthorName as authorName,
   postCategoryLabel as categoryLabel,
 } from '@/utils/postRowText'
+import { Link } from '@lucide/vue'
 
 const SKELETON_COUNT = 5
 // 서버가 최신순만 주므로 선택지는 하나다 (BOARD-02 정한 것 4번, FR-BID-01.39 5번). 고르기 칸이지만 요청은 없다
@@ -246,7 +247,7 @@ async function goPage(next) {
                   class="post-list-view__bid flex-0-0"
                   data-testid="post-bid-chip"
                 >
-                  <v-icon icon="mdi-link-variant" size="16" aria-hidden="true" />
+                  <v-icon :icon="Link" size="16" aria-hidden="true" />
                   <span aria-hidden="true">공고</span>
                   <span class="d-sr-only">{{ bidChipOf(item).label }}</span>
                   <v-tooltip activator="parent" location="top" :text="bidChipOf(item).tooltip" />

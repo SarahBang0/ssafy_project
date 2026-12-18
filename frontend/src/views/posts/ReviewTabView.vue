@@ -19,6 +19,7 @@ import UiStars from '@/components/ui/UiStars.vue'
 import { formatExactTime } from '@/utils/dateText'
 import { LIST_PAGE_SIZE } from '@/utils/listPageSize'
 import { RATING_FIELDS, reviewScore } from '@/utils/reviewText'
+import { ChevronDown, ChevronRight, ChevronUp } from '@lucide/vue'
 
 const PAGE_SIZE = LIST_PAGE_SIZE // 한 쪽 8개 (FR-BID-02.25, 전에는 20)
 // value는 주소 값, request는 서버에 보내는 sort 값
@@ -163,7 +164,7 @@ const dateOf = (item) => formatExactTime(item.createdAt)?.slice(0, 10)
                 {{ (item.agencyName ?? '').slice(0, -1)
                 }}<span class="text-no-wrap"
                   >{{ (item.agencyName ?? '').slice(-1)
-                  }}<v-icon icon="mdi-chevron-right" size="16" aria-hidden="true"
+                  }}<v-icon :icon="ChevronRight" size="16" aria-hidden="true"
                 /></span>
               </router-link>
               <div><UiStars :value="reviewScore(item)" show-value /></div>
@@ -188,7 +189,7 @@ const dateOf = (item) => formatExactTime(item.createdAt)?.slice(0, 10)
               @click.stop="toggle(item.reviewId)"
             >
               <v-icon
-                :icon="openIds.has(item.reviewId) ? 'mdi-chevron-up' : 'mdi-chevron-down'"
+                :icon="openIds.has(item.reviewId) ? ChevronUp : ChevronDown"
                 size="24"
                 aria-hidden="true"
               />

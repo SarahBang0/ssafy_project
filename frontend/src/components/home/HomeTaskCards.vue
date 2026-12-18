@@ -6,6 +6,7 @@ import { getNotifications } from '@/api/notifications'
 import { useNotificationStore } from '@/stores/notifications'
 import { formatDday } from '@/utils/dateText'
 import { notificationTarget } from '@/utils/notificationText'
+import { ArrowRight, Clock, FileText, MessageSquare, SquareCheck } from '@lucide/vue'
 
 // FR-BID-01.13 로그인 메인 할 일 카드.
 // FR-BID-01.18 (디자이너 검수 2차, 시안 377:11012): 검색창 폭 한 줄에 4칸. 숫자 + 오른쪽 위 청록 아이콘.
@@ -53,28 +54,28 @@ const cards = computed(() => [
     key: 'closing',
     title: '마감 임박',
     to: '/me/watches?status=ACTIVE',
-    icon: 'mdi-clock-outline',
+    icon: Clock,
     value: counts.value?.closing,
   },
   {
     key: 'prep',
     title: '준비 중',
     to: '/plans',
-    icon: 'mdi-file-document-outline',
+    icon: FileText,
     value: counts.value?.prep,
   },
   {
     key: 'checklist',
     title: '체크리스트',
     to: '/plans',
-    icon: 'mdi-checkbox-marked-outline',
+    icon: SquareCheck,
     value: counts.value?.checklist,
   },
   {
     key: 'comments',
     title: '새 댓글',
     to: '/me/notifications',
-    icon: 'mdi-chat-outline',
+    icon: MessageSquare,
     value: Number.isFinite(props.commentCount) ? String(props.commentCount) : null,
   },
 ])
@@ -127,17 +128,11 @@ function onCardClick(card, event, navigate) {
             @click="onCardClick(card, $event, navigate)"
           >
             <span class="home-tasks__head">
-              <v-icon :icon="card.icon" size="20" class="home-tasks__icon" aria-hidden="true" />
+              <v-icon :icon="card.icon" size="16" class="home-tasks__icon" aria-hidden="true" />
               <span class="home-tasks__name">{{ card.title }}</span>
             </span>
             <span v-if="card.value != null" class="home-tasks__num ui-num">{{ card.value }}</span>
-            <v-icon
-              v-else
-              icon="mdi-arrow-right"
-              size="24"
-              class="home-tasks__go"
-              aria-hidden="true"
-            />
+            <v-icon v-else :icon="ArrowRight" size="24" class="home-tasks__go" aria-hidden="true" />
           </a>
         </router-link>
       </li>
@@ -215,6 +210,8 @@ function onCardClick(card, event, navigate) {
 
 .home-tasks__icon {
   flex: none;
+  /* FR-MYPAGE-01.28: 16px 아이콘의 잉크 높이가 이름 글자(14~15px) 키와 같다. 위아래 여백 없이 윗줄 가운데에 둔다 */
+  margin: 0;
   color: var(--ink);
 }
 
@@ -223,7 +220,7 @@ function onCardClick(card, event, navigate) {
    L3부터 아이콘은 이름 앞에 있어 모서리 자리는 없다 */
 @media (min-width: 600px) {
   @container (max-width: 549.98px) {
-    /* 아이콘(18) + 4 + 「체크리스트」 14px(약 61px)가 칸 폭 101px(1024)에서도 한 줄에 들도록 좌우 여백을 줄인다 (L3) */
+    /* 아이콘(16) + 4 + 「체크리스트」 14px(약 61px)가 칸 폭 101px(1024)에서도 한 줄에 들도록 좌우 여백을 줄인다 (L3) */
     .home-tasks__card {
       padding: 14px 8px 14px 10px;
     }

@@ -11,6 +11,7 @@ import RetryNotice from '@/components/RetryNotice.vue'
 import { usePlanChecklist } from '@/composables/usePlanChecklist'
 import { cardMetaLine, stateChips } from '@/utils/planCardText'
 import { CHECKLIST_CARD_NOT_FOUND, CHECKLIST_LOAD_FAILED } from '@/utils/planMessage'
+import { Trash2, X } from '@lucide/vue'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -124,7 +125,7 @@ function guardClick(event, itemId) {
           density="comfortable"
           @click="close"
         >
-          <v-icon icon="mdi-close" size="20" aria-hidden="true" />
+          <v-icon :icon="X" size="20" aria-hidden="true" />
         </v-btn>
       </div>
       <div class="d-flex flex-wrap align-center ga-2 px-6 pb-3">
@@ -200,7 +201,7 @@ function guardClick(event, itemId) {
                 :aria-label="`${item.title} 삭제`"
                 @click="remove(item.itemId)"
               >
-                <v-icon icon="mdi-delete-outline" size="20" aria-hidden="true" />
+                <v-icon :icon="Trash2" size="20" aria-hidden="true" />
               </v-btn>
             </div>
             <p

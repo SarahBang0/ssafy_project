@@ -4,6 +4,7 @@ import { computed } from 'vue'
 
 import { NEGOTIATION_TEXT, noticeKindText } from '@/utils/bidChipText'
 import { formatExactTime } from '@/utils/dateText'
+import { ChevronLeft, Link } from '@lucide/vue'
 
 // FR-BID-03.8 공고 상세 머리. 07 「공고 상세」 하나를 받아 경로 줄·배지·제목·찜·원문 버튼을 그린다.
 // 찜은 모양만 그리고 toggle-watch 이벤트만 올린다 (찜 동작은 부모, FR-WATCH-01.7).
@@ -57,7 +58,7 @@ const preSpecText = computed(() => {
   <header class="bid-detail-header">
     <nav aria-label="경로" class="bid-detail-header__crumbs">
       <router-link to="/bids" class="bid-detail-header__crumb">
-        <v-icon icon="mdi-chevron-left" size="16" aria-hidden="true" />전체 공고
+        <v-icon :icon="ChevronLeft" size="16" aria-hidden="true" />전체 공고
       </router-link>
       <span class="d-sr-only" aria-current="page">공고 상세</span>
     </nav>
@@ -90,7 +91,7 @@ const preSpecText = computed(() => {
         class="bid-detail-header__pre-spec bid-detail-header__chip--line"
       >
         <template #prepend>
-          <v-icon icon="mdi-link-variant" size="16" aria-hidden="true" />
+          <v-icon :icon="Link" size="16" aria-hidden="true" />
         </template>
         {{ preSpecText }}
       </v-chip>

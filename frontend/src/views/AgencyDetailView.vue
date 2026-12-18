@@ -24,6 +24,7 @@ import UiEmpty from '@/components/ui/UiEmpty.vue'
 import UiTabs from '@/components/ui/UiTabs.vue'
 import { useAuthStore } from '@/stores/auth'
 import { formatCollectedAt } from '@/utils/dateText'
+import { Pencil } from '@lucide/vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -191,8 +192,7 @@ const tabs = [
               :following="agency.following === true"
             />
             <UiButton variant="primary" class="agency-head__write" @click="openDialog()">
-              <v-icon icon="mdi-pencil-outline" size="16" class="mr-1" aria-hidden="true" />리뷰
-              쓰기
+              <v-icon :icon="Pencil" size="16" class="mr-1" aria-hidden="true" />리뷰 쓰기
             </UiButton>
           </div>
         </header>

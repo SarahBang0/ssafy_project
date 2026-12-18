@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { getBidSummary, requestBidSummary } from '@/api/bids'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiSpinner from '@/components/ui/UiSpinner.vue'
+import { Sparkle } from '@lucide/vue'
 
 // FR-BID-03.14 공고 3줄 요약 상자 (디자이너 검수 12/08, 시안 377:4808). 자격 검사 판정 상자 오른쪽에 놓인다.
 // GET /api/bids/{bidNo}/summary(서버 FR-AI-02.5 #996)를 먼저 부른다. 로그인 없이 본다.
@@ -162,7 +163,7 @@ const parts = computed(() => lines.value.map(splitLine))
     data-testid="bid-ai-summary"
   >
     <h3 id="bid-ai-summary-title" class="bid-ai-summary__title">
-      <v-icon icon="mdi-star-four-points-outline" size="16" aria-hidden="true" />
+      <v-icon :icon="Sparkle" size="16" aria-hidden="true" />
       3줄 요약
       <span class="bid-ai-summary__ai">AI</span>
     </h3>
