@@ -555,3 +555,142 @@ describe('FR-MYPAGE-01.16 헤더 하위 메뉴 패널', () => {
     expect(header().find('button[aria-label="메뉴 열기"]').exists()).toBe(true)
   })
 })
+
+// BUG-1681: 펼침 메뉴에서 칸 강조(세로 빛 띠)가 두 개 켜졌다. 판 안 칸에는 mouseenter · focusin 처리가 없어
+// 처음 칸 --open + 새 칸 :hover(키보드는 :focus-within)가 겹쳤다. 강조는 --open 클래스 하나로만 칠하고,
+// 판 칸 mouseenter · focusin이면 그 칸이, 판이 열린 채 위 메뉴(이름 링크 · ⌄)에 초점이 가도 그 메뉴 칸이 --open이 된다.
+// jsdom은 :hover를 보지 못해 --open 칸(openColumns)으로 검사한다. CSS 쪽 기대는 AppHeaderPanelBand.spec.js.
+describe('BUG-1681 펼침 메뉴 칸 강조는 하나만', () => {
+  const panel = () => header().find('[data-testid="header-menu-panel"]')
+  const toggle = (title) => header().find(`button[aria-label="${title} 하위 메뉴"]`)
+  const menuItem = (index) => header().findAll('.app-header__menu-item')[index]
+  const column = (index) => header().find(`[data-testid="header-panel-col-${index}"]`)
+  const menuLink = (title) =>
+    header()
+      .findAll('nav a')
+      .find((a) => a.text() === title)
+  const GROUP_NAMES = ['공고', '입찰 관리', '우리 회사', '커뮤니티']
+  const openColumns = () =>
+    header()
+      .findAll('.app-header__panel-col--open')
+      .map((col) => GROUP_NAMES[Number(col.attributes('data-testid').split('-').pop())])
+
+  // 위 메뉴 「입찰 관리」에 마우스를 올려 판을 연다 (닫혀 있으면 80ms 뒤 열린다)
+  async function openByHoverOnBidManagement() {
+    await menuItem(1).trigger('mouseenter')
+    await vi.waitFor(() => expect(panel().exists()).toBe(true))
+  }
+
+  it('[1] 「입찰 관리」 호버로 연 뒤 판 안 「커뮤니티」 칸에 마우스를 올리면 켜진 칸은 「커뮤니티」 하나뿐이다', async () => {
+    await mountApp({ path: '/' })
+    await openByHoverOnBidManagement()
+    expect(openColumns()).toEqual(['입찰 관리'])
+
+    await column(3).trigger('mouseenter')
+
+    expect(openColumns()).toEqual(['커뮤니티'])
+  })
+
+  it('[2] 판 안에서 칸 사이를 계속 옮기면 마지막으로 올린 칸 하나만 켜져 있다', async () => {
+    await mountApp({ path: '/' })
+    await openByHoverOnBidManagement()
+
+    await column(3).trigger('mouseenter')
+    await column(0).trigger('mouseenter')
+
+    expect(openColumns()).toEqual(['공고'])
+  })
+
+  it('[2] 판 안 칸에서 마우스가 나가 빈 곳에 있어도 마지막 칸이 그대로 켜져 있다', async () => {
+    await mountApp({ path: '/' })
+    await openByHoverOnBidManagement()
+    await column(3).trigger('mouseenter')
+
+    await column(3).trigger('mouseleave')
+
+    expect(panel().exists()).toBe(true)
+    expect(openColumns()).toEqual(['커뮤니티'])
+  })
+
+  it('[3] ⌄를 키보드로 연 뒤 다른 칸의 링크로 초점이 옮겨 가면 그 칸 하나만 켜진다', async () => {
+    await mountApp({ path: '/' })
+    toggle('공고').element.focus()
+    await toggle('공고').trigger('click', { detail: 0 })
+    await flushPromises()
+    expect(openColumns()).toEqual(['공고'])
+
+    column(2).find('a').element.focus()
+    await flushPromises()
+
+    expect(document.activeElement?.textContent.trim()).toBe('회사 프로필')
+    expect(openColumns()).toEqual(['우리 회사'])
+  })
+
+  it.each([
+    ['⌄ 버튼', () => toggle('커뮤니티')],
+    ['메뉴 이름 링크', () => menuLink('커뮤니티')],
+  ])(
+    '[4] 판이 열린 채 다른 위 메뉴의 %s에 초점이 가면 그 메뉴 칸 하나만 켜지고 판은 열려 있다',
+    async (_name, target) => {
+      await mountApp({ path: '/' })
+      await toggle('공고').trigger('click', { detail: 1 })
+      expect(openColumns()).toEqual(['공고'])
+
+      target().element.focus()
+      await flushPromises()
+
+      expect(document.activeElement).toBe(target().element)
+      expect(panel().exists()).toBe(true)
+      expect(openColumns()).toEqual(['커뮤니티'])
+    },
+  )
+
+  // 회귀: 판이 닫혀 있을 때 위 메뉴 초점만으로 판을 여는 동작은 지금도 하지 않는다
+  it('[5] 판이 닫혀 있을 때 위 메뉴 링크에 초점만 주면 판이 열리지 않는다', async () => {
+    await mountApp({ path: '/' })
+    vi.useFakeTimers()
+    try {
+      menuLink('우리 회사').element.focus()
+      await vi.advanceTimersByTimeAsync(500)
+
+      expect(document.activeElement).toBe(menuLink('우리 회사').element)
+      expect(panel().exists()).toBe(false)
+      expect(openColumns()).toEqual([])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  // 회귀: 판 안 칸에 있다가 다른 위 메뉴로 돌아가 올리면 그 메뉴 칸 하나가 켜진다
+  it('[6] 판 안 칸을 거친 뒤 다른 위 메뉴로 돌아가 마우스를 올리면 그 메뉴 칸 하나만 켜진다', async () => {
+    await mountApp({ path: '/' })
+    await openByHoverOnBidManagement()
+    await column(3).trigger('mouseenter')
+
+    await menuItem(2).trigger('mouseenter')
+
+    expect(openColumns()).toEqual(['우리 회사'])
+  })
+
+  // 회귀: 메뉴 밖으로 나가면 강조 없음(판 닫힘). 현재 페이지 밑줄(aria-current)은 호버와 무관하게 그대로다
+  it('[7] 메뉴 밖으로 나가 150ms가 지나면 켜진 칸이 없고 판이 닫히며, 현재 페이지 밑줄은 그대로다', async () => {
+    await mountApp({ path: '/me' })
+    vi.useFakeTimers()
+    try {
+      await menuItem(0).trigger('mouseenter')
+      await vi.advanceTimersByTimeAsync(80)
+      expect(panel().exists()).toBe(true)
+      await column(3).trigger('mouseenter')
+
+      await header().find('nav').trigger('mouseleave')
+      await vi.advanceTimersByTimeAsync(150)
+
+      expect(panel().exists()).toBe(false)
+      expect(openColumns()).toEqual([])
+      expect(menuLink('입찰 관리').classes()).toContain('app-header__menu--current')
+      expect(menuLink('입찰 관리').attributes('aria-current')).toBe('true')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})

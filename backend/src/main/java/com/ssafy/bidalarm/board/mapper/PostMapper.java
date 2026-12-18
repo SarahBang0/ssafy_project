@@ -10,7 +10,7 @@ import org.apache.ibatis.annotations.Param;
 
 /**
  * 글 조회. FR-BOARD-01.1, 목록 FR-BOARD-02.1·02.2 (bidNo·category가 null이면 전체, FR-BID-04.1 bidNo는 공고 관련
- * 글, keywords가 비면 검색어 조건 없음)
+ * 글, keywords가 비면 검색어 조건 없음, FR-MYPAGE-02.1 memberId가 있으면 그 회원의 글만)
  */
 @Mapper
 public interface PostMapper {
@@ -19,6 +19,7 @@ public interface PostMapper {
 
   List<PostListRow> findPage(
       @Param("bidNo") String bidNo,
+      @Param("memberId") Long memberId,
       @Param("category") String category,
       @Param("keywords") List<String> keywords,
       @Param("limit") int limit,
@@ -26,6 +27,7 @@ public interface PostMapper {
 
   long count(
       @Param("bidNo") String bidNo,
+      @Param("memberId") Long memberId,
       @Param("category") String category,
       @Param("keywords") List<String> keywords);
 
