@@ -745,7 +745,7 @@ FR-BID-01.50은 선만 끌 수 있고, 그 위의 청록 원(재생/멈춤 버�
 
 ### FR-BID-01.52 상단바 검색 · 알림 · 프로필 아이콘 통일 (#1611, 2026-12-17 김예진, 5차 검수 S10)
 상단바 오른쪽 세 아이콘이 모양(선 · 채움 · 채움) · 크기(24 · 24 · 20) · 색(청록)이 제각각이고, 프로필은 테두리 상자 · ⌄가 있다(FR-BID-01.35 G6). develop 위에서 한다.
-- 1. 검색 mdi-magnify, 알림 mdi-bell-outline, 프로필 mdi-account-outline. 셋 다 24px, 색 --ink.
+- 1. 검색 mdi-magnify, 알림 mdi-bell-outline, 프로필 mdi-account-outline. 셋 다 24px, 색 --ink. (→ 12/18 FR-MYPAGE-01.28: Lucide Search · Bell · User, 24px · stroke-width 2)
 - 2. 프로필은 테두리 상자 · ⌄ 화살표를 없애고 사람 아이콘 하나만. 누르면 지금 메뉴 그대로, aria-label · 키보드 동작 그대로.
 - 3. 알림 빨간 숫자 배지는 유지(자리 · 색 그대로).
 - 4. 세 버튼 누를 자리는 지금 크기 이상, 마우스 올림 · 초점 표시는 지금 헤더 규칙.
