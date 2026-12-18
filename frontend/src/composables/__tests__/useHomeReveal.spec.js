@@ -107,20 +107,23 @@ describe('홈 구역 떠오르기 (FR-BID-01.59)', () => {
     expect(reduce).toMatch(/opacity:\s*1;[^}]*transform:\s*none;[^}]*transition:\s*none;/)
   })
 
-  it('[4] 제목 · 내용은 아래 64~80px에서 0.8~1초 ease-out으로 떠오르고, 내용은 0.1~0.15초 늦게 시작한다', () => {
+  // FR-BID-01.63 (8차 지시 ② S29): 0.8~1초 · 0.1~0.15초 → 1.3초 · 0.18초로 요구사항이 바뀌어 기대를 고침. 거리 72px 그대로
+  it('[4] 제목 · 내용은 아래 72px에서 1.3초 cubic-bezier(0.16, 1, 0.3, 1)로 떠오르고, 내용은 0.18초 늦게 시작한다', () => {
     const hidden = rulesWith('.home-reveal :is(')
     expect(hidden.length).toBeGreaterThan(0)
     const lift = hidden.map((r) => r.body.match(/translateY\((\d+)px\)/)?.[1]).find(Boolean)
-    expect(Number(lift)).toBeGreaterThanOrEqual(64)
-    expect(Number(lift)).toBeLessThanOrEqual(80)
+    expect(Number(lift)).toBe(72)
     const motion = hidden.map((r) => r.body).join('\n')
-    const durations = seconds(motion.match(/transition:[^;]*;/)?.[0] ?? '')
+    const transition = motion.match(/transition:[^;]*;/)?.[0] ?? ''
+    const durations = seconds(transition)
     expect(durations.length).toBeGreaterThan(0)
-    for (const d of durations) {
-      expect(d).toBeGreaterThanOrEqual(0.8)
-      expect(d).toBeLessThanOrEqual(1)
-    }
-    expect(motion).toMatch(/ease-out|cubic-bezier\(0\.\d+,\s*1,/)
+    for (const d of durations) expect(d).toBe(1.3)
+    expect(transition).not.toMatch(/0\.9s/)
+    const curves = [...transition.matchAll(/cubic-bezier\(([^)]*)\)/g)].map(([, c]) =>
+      c.replace(/\s+/g, ''),
+    )
+    expect(curves.length).toBeGreaterThan(0)
+    for (const c of curves) expect(c).toBe('0.16,1,0.3,1')
 
     // 제목: 구역 머리 · HOW IT WORKS 제목. 내용: 그 뒤 형제들
     const title = rulesWith('.home-sections__head')
@@ -131,8 +134,7 @@ describe('홈 구역 떠오르기 (FR-BID-01.59)', () => {
     const delayed = hidden.find((r) => /~ \*/.test(r.selector) && /transition-delay/.test(r.body))
     expect(delayed).toBeTruthy()
     const [delay] = seconds(delayed.body.match(/transition-delay:[^;]*;/)[0])
-    expect(delay).toBeGreaterThanOrEqual(0.1)
-    expect(delay).toBeLessThanOrEqual(0.15)
+    expect(delay).toBe(0.18)
   })
 
   it('[5] 홈을 떠나면 더 보지 않는다', async () => {
@@ -141,6 +143,33 @@ describe('홈 구역 떠오르기 (FR-BID-01.59)', () => {
     wrapper.unmount()
     wrapper = null
 
+    expect(observed).toEqual([])
+  })
+
+  // FR-BID-01.63 3번: 맨 아래로 건너뛰었다(End 키 · 진행 막대) 올라와도 숨은 채 남는 내용이 없다
+  it('[6] 맨 아래로 건너뛰면 지나친 구역은 계속 지켜보다가, 다시 올라와 들어오면 나타나 숨은 구역이 남지 않는다', async () => {
+    const second = section('home-matched', 820)
+    const band = section('home-sections__band', 1520)
+    const intro = section('home-intro', 2220)
+    await mountReveal()
+    expect(observed).toEqual([second, band, intro])
+
+    // 맨 아래로 건너뜀: 마지막 구역만 들어오고, 지나친 구역은 들어오지 않았다고 알려 온다
+    callback([
+      { target: second, isIntersecting: false },
+      { target: band, isIntersecting: false },
+      { target: intro, isIntersecting: true },
+    ])
+    expect(intro.classList.contains('home-reveal--in')).toBe(true)
+    expect(observed).toEqual([second, band])
+
+    // 다시 올라옴
+    callback([{ target: band, isIntersecting: true }])
+    callback([{ target: second, isIntersecting: true }])
+    const stillHidden = [second, band, intro].filter(
+      (el) => el.classList.contains('home-reveal') && !el.classList.contains('home-reveal--in'),
+    )
+    expect(stillHidden).toEqual([])
     expect(observed).toEqual([])
   })
 })
