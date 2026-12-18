@@ -286,8 +286,18 @@ public class AgencyReviewService {
   public ReviewListResponse listAll(AuthMember viewer, AgencyReviewListRequest request) {
     ListParams p = ListParams.of(request, true);
     String q = searchTerm(request.q());
-    long offset = (long) (p.page() - 1) * p.size();
-    List<ReviewListRow> rows = agencyReviewMapper.findAllPage(p.sort(), q, p.size(), offset);
+    return toListResponse(viewer, p.sort(), q, null, p.page(), p.size());
+  }
+
+  /** FR-MYPAGE-02.3 내가 쓴 리뷰 한 쪽. 값 검사·탈퇴 확인은 부르는 쪽이 한다. 한 줄은 전체 리뷰 목록과 같다. */
+  public ReviewListResponse listMine(AuthMember viewer, int page, int size) {
+    return toListResponse(viewer, "latest", null, viewer.memberId(), page, size);
+  }
+
+  private ReviewListResponse toListResponse(
+      AuthMember viewer, String sort, String q, Long memberId, int page, int size) {
+    long offset = (long) (page - 1) * size;
+    List<ReviewListRow> rows = agencyReviewMapper.findAllPage(sort, q, memberId, size, offset);
     Map<String, ReviewParticipation> participations =
         participations(rows.stream().map(ReviewListRow::companyId).toList());
     List<ReviewListItem> items =
@@ -314,7 +324,7 @@ public class AgencyReviewService {
                       r.updatedAt());
                 })
             .toList();
-    return new ReviewListResponse(items, p.page(), p.size(), agencyReviewMapper.countAll(q));
+    return new ReviewListResponse(items, page, size, agencyReviewMapper.countAll(q, memberId));
   }
 
   private static String participationKey(Long companyId, String agencyCode) {
