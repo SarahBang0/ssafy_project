@@ -96,14 +96,15 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-/* FR-BID-01.47 (01.60에서 그대로 되살림): 화면 오른쪽 끝(점 가운데가 오른쪽에서 24) · 세로 가운데 고정. 바탕 레일 · 테두리 · 그림자 없음.
+/* FR-BID-01.47 (01.60에서 되살림): 화면 오른쪽 · 세로 가운데 고정. 바탕 레일 · 테두리 · 그림자 없음.
    점 사이 8: 단추는 점 + 위아래 4씩이고, 누를 자리는 ::before로 24 이상으로 넓힌다 */
 .home-dots {
   display: none;
   position: fixed;
   z-index: 2;
   top: 50%;
-  right: 12px;
+  /* 7차 지시(12/18): 점 바깥 끝을 화면 끝에서 1920 이상 40px, 좁으면 비율대로(1536 32 · 1280 26.7). 단추 안쪽 여백 9px을 뺀다 */
+  right: calc(min(40px, 2.0833vw) - 9px);
   transform: translateY(-50%);
   flex-direction: column;
   align-items: center;
