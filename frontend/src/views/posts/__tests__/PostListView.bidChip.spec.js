@@ -4,7 +4,8 @@ import { RouterView, createMemoryHistory, createRouter } from 'vue-router'
 
 import http from '@/api/http'
 import PostListView from '@/views/posts/PostListView.vue'
-import listSource from '@/views/posts/PostListView.vue?raw'
+// FR-MYPAGE-02.4: 줄 마크업·스타일을 PostListRow로 떼어 내어 칩 규칙은 그 파일에서 읽는다 (기대값은 그대로)
+import listSource from '@/components/posts/PostListRow.vue?raw'
 
 // FR-BOARD-03.7 게시판 목록의 공고 칩 (BOARD.md 03.7 수용 기준 1~7, 12/10 확정).
 // 글 목록 한 줄의 bid: { bidNoticeNo, title, status } (키는 늘 있고 공고가 없으면 null, 03.2 bid와 같은 키 이름).
