@@ -258,6 +258,8 @@ function onSearch(text) {
 .home-main__left {
   position: relative;
   isolation: isolate;
+  /* BUG-1671: 오른쪽 3D 빛 · 캔버스보다 위에 그린다. 로그인 전 .home-hero__text와 같은 규칙 */
+  z-index: 1;
 }
 
 /* FR-BID-01.61: 왼쪽 글자 덩어리 뒤 아주 옅은 흰 빛. 글자 상자 안에 꼭 맞는 타원(closest-side)이라 상자 끝에서 이미 0이다.
