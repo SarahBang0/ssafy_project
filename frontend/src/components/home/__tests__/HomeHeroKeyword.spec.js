@@ -7,6 +7,12 @@ import { cwd } from 'node:process'
 import { describe, expect, it } from 'vitest'
 
 const hero = readFileSync(resolve(cwd(), 'src/components/HomeHero.vue'), 'utf8')
+const theme = readFileSync(resolve(cwd(), 'src/styles/vuetify-theme.css'), 'utf8')
+const themeRule = (selector) => {
+  const at = theme.indexOf(`${selector} {`)
+  if (at < 0) throw new Error(`규칙이 없습니다: ${selector}`)
+  return theme.slice(at, theme.indexOf('}', at))
+}
 const rule = (selector) => {
   const at = hero.indexOf(`${selector} {`)
   if (at < 0) throw new Error(`규칙이 없습니다: ${selector}`)
@@ -14,11 +20,10 @@ const rule = (selector) => {
 }
 
 describe('홈 히어로 키워드 칩 테두리 (FR-BID-01.62)', () => {
-  it('[1] 1px 테두리 --accent 50%(이전 호버 테두리와 같은 값), 바탕 · 글자색 · 모서리는 그대로', () => {
+  // 12/18 14:34 예진 정정: 평소 테두리 = 마우스 · 초점 바탕색 --teal-100
+  it('[1] 1px 테두리 --teal-100(마우스 · 초점 바탕과 같은 토큰), 바탕 · 글자색 · 모서리는 그대로', () => {
     const chip = rule('.home-hero__keyword')
-    expect(chip).toMatch(
-      /border:\s*1px solid color-mix\(in srgb, var\(--accent\) 50%, transparent\);/,
-    )
+    expect(chip).toMatch(/border:\s*1px solid var\(--teal-100\);/)
     expect(chip).toMatch(/background:\s*var\(--teal-50\);/)
     expect(chip).toMatch(/color:\s*var\(--stage-result-bg\);/)
     expect(chip).toMatch(/border-radius:\s*var\(--radius-sm\);/)
@@ -28,13 +33,28 @@ describe('홈 히어로 키워드 칩 테두리 (FR-BID-01.62)', () => {
     expect(rule('.home-hero__keyword')).toMatch(/padding:\s*6px 15px;/)
   })
 
-  it('[3] 마우스를 올리거나 키보드 초점이면 바탕 --teal-100 채움 + 테두리 --accent 50%, 160ms (--accent-deep 없음)', () => {
+  // 12/18 14:34 예진 정정: 테두리는 채운 바탕과 같은 색 그대로(묻혀 안 보이게), 두께 1px 그대로, 키보드 초점 링은 그대로
+  it('[3] 마우스를 올리거나 키보드 초점이면 바탕 --teal-100 채움 + 테두리도 --teal-100(1px 그대로), 초점 링을 지우지 않는다, 160ms', () => {
     const lifted = rule('.home-hero__keyword:hover,\n.home-hero__keyword:focus-visible')
     expect(lifted).toMatch(/background:\s*var\(--teal-100\);/)
-    expect(lifted).toMatch(
-      /border-color:\s*color-mix\(in srgb, var\(--accent\) 50%, transparent\);/,
+    expect(lifted).toMatch(/border-color:\s*var\(--teal-100\);/)
+    // 주석은 빼고 선언만 본다
+    expect(lifted.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(
+      /border(-width)?:|accent-deep|outline/,
     )
-    expect(lifted).not.toMatch(/accent-deep/)
     expect(rule('.home-hero__keyword')).toMatch(/border-color 160ms ease/)
+  })
+
+  // 12/18 예진: 키보드 초점 링은 버튼(.v-btn)과 같은 청록 2px(사이트 공통 규칙 파일에서 같은 값)
+  it('[4] 키보드 초점 링은 사이트 공통 규칙에서 버튼과 같은 값(2px solid --accent-strong, 2px 띄움)이다', () => {
+    const decl = (css) =>
+      css
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line) => line.startsWith('outline'))
+    const chip = themeRule('.home-hero__keyword:focus-visible')
+    expect(chip).toMatch(/outline:\s*2px solid var\(--accent-strong\);/)
+    expect(chip).toMatch(/outline-offset:\s*2px;/)
+    expect(decl(chip)).toEqual(decl(themeRule('.v-btn:focus-visible')))
   })
 })
