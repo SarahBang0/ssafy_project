@@ -42,3 +42,34 @@ describe('헤더 펼친 메뉴 하위 항목 호버 · 초점 (FR-BID-01.56)', (
     expect(overlay).toMatch(/opacity:\s*0\s*(!important)?\s*;/)
   })
 })
+
+// FR-BID-01.58 (6차 지시 S24): 열에 마우스만 올려도(초점 없음) 그 열 첫 항목이 현재 페이지가 아닌데 청록 굵게 켜졌다.
+// 원인은 FR-BID-01.44 3번 「고른 칸 첫 항목」 규칙. 청록 굵게는 현재 페이지 · 마우스 올린 항목 · 키보드 초점 항목만
+describe('헤더 펼친 메뉴 첫 항목 (FR-BID-01.58)', () => {
+  it('1 열(고른 칸 · 마우스 · 초점 들어옴)을 따라 첫 항목에 색 · 굵기를 주는 규칙이 없다', () => {
+    const style = headerSource.slice(headerSource.indexOf('<style'))
+    const firstRules = [
+      ...style.matchAll(/([^{}]*\.app-header__panel-link--first[^{}]*)\{([^}]*)\}/g),
+    ]
+    const styled = firstRules.filter(([, , body]) => /color|font-weight/.test(body))
+    expect(styled.map(([, selector]) => selector.trim())).toEqual([])
+  })
+
+  it('2 청록 굵게 규칙은 항목 자신의 마우스 · 키보드 초점 · 현재 페이지에만 걸린다', () => {
+    const style = headerSource.slice(headerSource.indexOf('<style'))
+    const accentRules = [
+      ...style.matchAll(/([^{}]*\.app-header__panel-link[^{}]*)\{([^}]*)\}/g),
+    ].filter(([, , body]) => /color:\s*var\(--accent-deep\)/.test(body))
+    const selectors = accentRules.flatMap(([, selector]) =>
+      selector
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .split(',')
+        .map((one) => one.trim()),
+    )
+    expect(selectors.sort()).toEqual([
+      '.app-header__panel-link--current',
+      '.app-header__panel-link:focus-visible',
+      '.app-header__panel-link:hover',
+    ])
+  })
+})
