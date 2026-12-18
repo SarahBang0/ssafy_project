@@ -27,11 +27,16 @@ describe('홈 히어로 키워드 칩 테두리 (FR-BID-01.62)', () => {
     expect(rule('.home-hero__keyword')).toMatch(/padding:\s*6px 15px;/)
   })
 
-  it('[3] 마우스를 올리거나 키보드 초점이면 테두리 --accent 50%, 같은 160ms로 바뀐다', () => {
+  // 12/18 예진 5548 확인 뒤 바꿈: 마우스 · 초점이면 바탕은 채우지 않고(그대로) 테두리 · 글자만 --accent-deep, 전환 0.15초
+  it('[3] 마우스를 올리거나 키보드 초점이면 바탕은 그대로, 테두리(1px) · 글자만 --accent-deep으로 0.15초', () => {
     const lifted = rule('.home-hero__keyword:hover,\n.home-hero__keyword:focus-visible')
-    expect(lifted).toMatch(
-      /border-color:\s*color-mix\(in srgb, var\(--accent\) 50%, transparent\);/,
-    )
-    expect(rule('.home-hero__keyword')).toMatch(/border-color 160ms ease/)
+    expect(lifted).toMatch(/border-color:\s*var\(--accent-deep\);/)
+    expect(lifted).toMatch(/color:\s*var\(--accent-deep\);/)
+    expect(lifted).not.toMatch(/background/)
+    expect(lifted).not.toMatch(/border-width|border:/)
+    const chip = rule('.home-hero__keyword')
+    expect(chip).toMatch(/border-color 150ms ease/)
+    expect(chip).toMatch(/color 150ms ease/)
+    expect(chip).not.toMatch(/160ms/)
   })
 })
