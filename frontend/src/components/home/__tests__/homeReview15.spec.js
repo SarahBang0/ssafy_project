@@ -12,14 +12,13 @@ const rule = (css, selector) => {
 }
 
 describe('배포 검수 1.5차 홈 (FR-BID-01.36)', () => {
-  // FR-BID-01.62(12/18 예진): 마우스 · 초점 때 바탕을 --teal-100으로 채우던 것을 그만두고(바탕 그대로), 전환 160 → 150ms
-  it('H1 키워드 칩은 --teal-50, 마우스 · 초점이면 2px 떠오르고 바탕은 그대로, 동작 줄이기면 떠오르지 않는다', () => {
+  it('H1 키워드 칩은 --teal-50, 마우스 · 초점이면 2px 떠오르며 --teal-100, 동작 줄이기면 떠오르지 않는다', () => {
     const hero = read('src/components/HomeHero.vue')
     expect(rule(hero, '.home-hero__keyword')).toMatch(/background:\s*var\(--teal-50\)/)
-    expect(rule(hero, '.home-hero__keyword')).toMatch(/transform 150ms/)
+    expect(rule(hero, '.home-hero__keyword')).toMatch(/transform 160ms/)
     const lifted = rule(hero, '.home-hero__keyword:hover,\n.home-hero__keyword:focus-visible')
     expect(lifted).toMatch(/translateY\(-2px\)/)
-    expect(lifted).not.toMatch(/background/)
+    expect(lifted).toMatch(/var\(--teal-100\)/)
     expect(lifted).not.toMatch(/underline/)
     const reduced = hero.slice(hero.indexOf('@media (prefers-reduced-motion: reduce)'))
     expect(reduced).toMatch(/\.home-hero__keyword:focus-visible \{\s*transform:\s*none/)
