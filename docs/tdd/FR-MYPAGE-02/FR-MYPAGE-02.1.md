@@ -1,5 +1,5 @@
 # FR-MYPAGE-02.1 내 글 목록
-이슈 #1676 · PR (미정) · 수용 기준 [MYPAGE.md 「FR-MYPAGE-02.1」](../../requirements/MYPAGE.md) · 커밋 Red 7780f726 / Green 3a903472 · 케이스 표는 02.1~02.3을 한 번에 승인 (빠른 모드)
+이슈 #1676 · PR #1683 · 수용 기준 [MYPAGE.md 「FR-MYPAGE-02.1」](../../requirements/MYPAGE.md) · 커밋 Red 7780f726 / Green 3a903472 · 케이스 표는 02.1~02.3을 한 번에 승인 (빠른 모드)
 
 ## 빈틈 질문 (2026-12-18 `/req` 때 함께 정함, [D-114](../../decisions/D-114-내가-쓴-글-댓글-리뷰-모아-보기.md))
 | 질문 | 대안 | 고른 것 | 이유 |
