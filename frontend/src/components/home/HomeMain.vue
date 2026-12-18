@@ -199,12 +199,51 @@ function onSearch(text) {
 
 <style scoped>
 .home-main {
+  position: relative;
   padding: 96px var(--page-pad) 88px;
   /* 바탕은 비워 둔다: 뒤에 사이트 배경 그래픽(SiteBackdrop, FR-MYPAGE-01.18)이 보인다 */
   background: transparent;
 }
 
+/* FR-BID-01.61 (7차 추가 지시 S27): 이 구역에서만 뒤 배경(SiteBackdrop) 선 · 점 · 빛 덩어리를 28% 연하게.
+   바탕색을 28% 덮으면 배경 그림과 바탕의 차이가 72%로 준다. 다른 화면 · 다른 구역은 그대로.
+   아래 끝 240px은 smoothstep 곡선(정지점 9개, 01.27과 같은 방식)으로 0까지 줄여 다음 구역과의 경계가 보이지 않는다 */
+.home-main::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--page-bg) 28%, transparent);
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 calc(100% - 240px),
+    rgb(0 0 0 / 0.957) calc(100% - 210px),
+    rgb(0 0 0 / 0.844) calc(100% - 180px),
+    rgb(0 0 0 / 0.684) calc(100% - 150px),
+    rgb(0 0 0 / 0.5) calc(100% - 120px),
+    rgb(0 0 0 / 0.316) calc(100% - 90px),
+    rgb(0 0 0 / 0.156) calc(100% - 60px),
+    rgb(0 0 0 / 0.043) calc(100% - 30px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 calc(100% - 240px),
+    rgb(0 0 0 / 0.957) calc(100% - 210px),
+    rgb(0 0 0 / 0.844) calc(100% - 180px),
+    rgb(0 0 0 / 0.684) calc(100% - 150px),
+    rgb(0 0 0 / 0.5) calc(100% - 120px),
+    rgb(0 0 0 / 0.316) calc(100% - 90px),
+    rgb(0 0 0 / 0.156) calc(100% - 60px),
+    rgb(0 0 0 / 0.043) calc(100% - 30px),
+    transparent 100%
+  );
+}
+
 .home-main__inner {
+  /* FR-BID-01.61: 글자 · 카드 · 그림은 배경 막 위 */
+  position: relative;
+  z-index: 1;
   display: grid;
   gap: 40px;
   min-width: 0;
@@ -213,6 +252,34 @@ function onSearch(text) {
 .home-main__left,
 .home-main__right {
   min-width: 0;
+}
+
+/* FR-BID-01.61: 글자 뒤 흰 빛이 이 덩어리 안에서 글자 아래에 깔리게 쌓임 기준을 만든다 */
+.home-main__left {
+  position: relative;
+  isolation: isolate;
+}
+
+/* FR-BID-01.61: 왼쪽 글자 덩어리 뒤 아주 옅은 흰 빛. 글자 상자 안에 꼭 맞는 타원(closest-side)이라 상자 끝에서 이미 0이다.
+   가운데 흰색 55% → 바깥 0%를 smoothstep 곡선으로 줄여 빛의 둘레가 선으로 보이지 않는다. 오른쪽(그림 쪽)은 40px만 넘친다 */
+.home-main__left::before {
+  content: '';
+  position: absolute;
+  inset: -96px -40px -96px -120px;
+  z-index: -1;
+  background: radial-gradient(
+    ellipse closest-side,
+    rgb(255 255 255 / 0.55) 0%,
+    rgb(255 255 255 / 0.526) 12.5%,
+    rgb(255 255 255 / 0.464) 25%,
+    rgb(255 255 255 / 0.376) 37.5%,
+    rgb(255 255 255 / 0.275) 50%,
+    rgb(255 255 255 / 0.174) 62.5%,
+    rgb(255 255 255 / 0.086) 75%,
+    rgb(255 255 255 / 0.024) 87.5%,
+    transparent 100%
+  );
+  pointer-events: none;
 }
 
 /* HomePickCards 루트 실측 높이(폭 600 이상 421px, 599.98px 이하 363px)와 맞춰 카드가 나올 때 밀리지 않게 한다 */
@@ -314,6 +381,13 @@ function onSearch(text) {
   display: inline-block;
   margin-top: 24px;
   font-size: var(--fs-small);
+}
+
+@media (max-width: 959.98px) {
+  /* FR-BID-01.61: 한 줄 배치에서는 글자 위아래 여백 안 · 화면 끝까지만, 아래 그림 쪽으로는 16px만 */
+  .home-main__left::before {
+    inset: -40px calc(var(--page-pad) * -1) -16px;
+  }
 }
 
 @media (min-width: 960px) {

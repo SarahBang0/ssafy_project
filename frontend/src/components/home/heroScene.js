@@ -105,7 +105,10 @@ const ENV_SWAY = 0.35 // 반사 환경이 천천히 흔들리는 폭(라디안, 
 
 // 궤도 선 (찰떡 반폭 r · 키 h 기준, 중심은 찰떡). 1920에서 r ≈ 200px라 가장 큰 고리는 히어로 높이를 넘는다.
 // spin: 한 바퀴 초(음수면 반대로), head: 선 위 짧은 빛이 한 바퀴 도는 초
-const RINGS = [
+// FR-BID-01.61 6번(12/18 예진 정정): 가장 안쪽 0번은 그리지 않는다(hidden, 고리 길은 껍질 반사 빛 glint가 그대로 쓴다).
+// 그다음 1 · 2번은 진하기 절반(0.42 → 0.21, 0.38 → 0.19). 바깥 3 · 4번은 그대로.
+// 7번(12/18 14:38 예진 캡처 표시 ②): 큐브 위를 지나는 1번도 그리지 않는다.
+export const RINGS = [
   {
     rx: 1.6,
     rz: 1.3,
@@ -115,6 +118,7 @@ const RINGS = [
     head: 13,
     color: [0.62, 0.69, 0.73],
     opacity: 0.5,
+    hidden: true,
   },
   {
     rx: 2.5,
@@ -124,7 +128,8 @@ const RINGS = [
     spin: -160,
     head: 19,
     color: [0.33, 0.69, 0.76],
-    opacity: 0.42,
+    opacity: 0.21,
+    hidden: true,
   },
   {
     rx: 3.6,
@@ -134,7 +139,7 @@ const RINGS = [
     spin: 210,
     head: 26,
     color: [0.68, 0.74, 0.78],
-    opacity: 0.38,
+    opacity: 0.19,
   },
   {
     rx: 5.0,
@@ -159,7 +164,7 @@ const RINGS = [
 ]
 const GLINT_POWER = 1.4 // 첫 고리를 따라 도는 작은 빛의 세기
 const FREE_DOTS = 40 // 히어로 전체에 떠다니는 빛 점
-const RING_DOTS = [3, 3, 3, 3, 2] // 궤도 선을 따라 움직이는 빛 점
+export const RING_DOTS = [0, 0, 3, 3, 2] // 궤도 선을 따라 움직이는 빛 점 (그리지 않는 0 · 1번 위에는 없다)
 // 가만히 있을 때는 30fps, 마우스 · 출렁임이 있을 때는 60fps로 그린다 (120Hz 화면에서도 더 그리지 않는다)
 const IDLE_FPS = 30
 // 질감 (지시 10-4): 해 세기(블렌더 W/m²), 속살이 스스로 밝히는 정도, 그리는 해상도 상한, 투과 그림 크기
@@ -889,6 +894,7 @@ function createHalo(model, veil) {
     tilt.rotation.set(def.tilt[0], 0, def.tilt[1])
     const spin = new THREE.LineLoop(geometry, material)
     spin.frustumCulled = false
+    spin.visible = !def.hidden
     tilt.add(spin)
     group.add(tilt)
     return { def, spin, material }

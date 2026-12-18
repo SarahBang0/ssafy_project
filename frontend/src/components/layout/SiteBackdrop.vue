@@ -9,7 +9,13 @@
 // FR-BID-01.32 4(배포 검수 26 · 34 · 56): 화면에 고정하지 않고 페이지 전체 높이에 한 장으로 깐다.
 //   한 화면 높이마다 빛 덩어리 · 궤도 선 · 빛 점 한 벌(칸)을 이어 붙이고, 짝수 번째 칸은 좌우를 뒤집어 같은 무늬가 되풀이되어 보이지 않게 한다.
 //   이 그림의 높이는 앱 틀(.v-application__wrap) 높이와 같고, 그 높이가 바뀌면 칸 수를 다시 센다.
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+// FR-BID-01.61 7번: 홈 첫 칸(히어로)만 궤도 0 · 1을 그리지 않는다(아래 HERO_ORBITS).
+import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue'
+import { routeLocationKey } from 'vue-router'
+
+// 지금 화면(라우터가 없는 테스트에서는 null). 홈 첫 칸만 궤도 선을 뺀다(아래 HERO_ORBITS)
+const route = inject(routeLocationKey, null)
+const onHome = computed(() => route?.name === 'home')
 
 const root = ref(null)
 const tiles = ref(1)
@@ -44,6 +50,11 @@ const ORBITS = [
   { rx: 620, ry: 150, tilt: 14, opacity: 0.35 },
   { rx: 1180, ry: 420, tilt: -4, opacity: 0.3 },
 ]
+
+// FR-BID-01.61 7번 (12/18 14:38 예진 캡처 표시): 홈 첫 칸(= 히어로, 로그인 전 · 후)은 표시를 지나는 궤도 0 · 1을 뺀다.
+// 크롬 실측(1936×1254)에서 ① · ⑥은 궤도 1, ③ · ④ · ⑤는 궤도 0이 지났다. 남는 궤도 2 · 3 · 빛 덩어리 · 빛 점은 그대로
+const HERO_ORBITS = ORBITS.slice(2)
+const orbitsOf = (n) => (onHome.value && n === 1 ? HERO_ORBITS : ORBITS)
 
 // 빛 점: 고정 자리 (x · y는 viewBox 좌표, r 반지름). 작은 점이 많고 큰 점은 드물게
 const DOTS = [
@@ -95,7 +106,7 @@ const DOTS = [
         focusable="false"
       >
         <ellipse
-          v-for="(orbit, i) in ORBITS"
+          v-for="(orbit, i) in orbitsOf(n)"
           :key="`o${i}`"
           class="site-backdrop__orbit"
           cx="800"
