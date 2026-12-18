@@ -67,4 +67,20 @@
     SET deleted_at = #{now}, content = ''
     WHERE id = #{commentId} AND member_id = #{memberId} AND deleted_at IS NULL
   </update>
+
+  <select id="findMine" resultType="com.ssafy.bidalarm.board.dto.MyCommentRow">
+    SELECT c.id, c.post_id AS postId, p.title AS postTitle, c.content,
+           c.created_at AS createdAt, c.updated_at AS updatedAt
+    FROM comment c
+    JOIN post p ON p.id = c.post_id
+    WHERE c.member_id = #{memberId} AND c.deleted_at IS NULL
+    ORDER BY c.created_at DESC, c.id DESC
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+
+  <select id="countMine" resultType="long">
+    SELECT COUNT(*) FROM comment c
+    JOIN post p ON p.id = c.post_id
+    WHERE c.member_id = #{memberId} AND c.deleted_at IS NULL
+  </select>
 </mapper>
