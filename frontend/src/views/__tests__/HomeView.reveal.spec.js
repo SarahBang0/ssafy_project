@@ -43,12 +43,14 @@ const realRect = Element.prototype.getBoundingClientRect
 beforeEach(() => {
   vi.mocked(getHome).mockReset().mockResolvedValue(HOME)
   observed = []
+  // 로그인 후 홈은 3D 그림(HomeHeroVisual)도 관찰자를 만든다. 떠오르기 관찰자(rootMargin이 있는 것)의 것만 잡는다
   window.IntersectionObserver = class {
-    constructor(cb) {
-      callback = cb
+    constructor(cb, opts) {
+      this.reveal = Boolean(opts?.rootMargin)
+      if (this.reveal) callback = cb
     }
     observe(el) {
-      observed.push(el)
+      if (this.reveal) observed.push(el)
     }
     unobserve(el) {
       observed = observed.filter((x) => x !== el)
