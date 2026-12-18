@@ -41,6 +41,7 @@ import { PICK_TAKEN_LABEL, PICK_WATCH_NEEDED_MESSAGE } from '@/utils/checklistPi
 import { formatCollectedAt, formatCollectedShort } from '@/utils/dateText'
 import { companyMenuNames } from '@/utils/memberMenu'
 import { qualificationRows, sortRowsByStatus, statusInfo } from '@/utils/qualificationRows'
+import { CircleCheck } from '@lucide/vue'
 
 const props = defineProps({
   bidNo: { type: String, required: true },
@@ -330,7 +331,7 @@ const allTaken = computed(() => {
             <td v-if="showPick" role="cell" class="qualification__pick">
               <!-- FR-BID-03.25: 찜 체크리스트에 이미 있는 줄은 체크 칸 대신 「이미 담김」 (고를 수 없다) -->
               <span v-if="takenRow(row)" class="qualification__taken" data-testid="checklist-taken">
-                <v-icon icon="mdi-check-circle-outline" size="16" aria-hidden="true" />
+                <v-icon :icon="CircleCheck" size="16" aria-hidden="true" />
                 {{ PICK_TAKEN_LABEL }}
               </span>
               <input

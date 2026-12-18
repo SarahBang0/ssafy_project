@@ -13,6 +13,7 @@ import RetryNotice from '@/components/RetryNotice.vue'
 import UiSectionHead from '@/components/ui/UiSectionHead.vue'
 import { formatCollectedAt, formatExactTime } from '@/utils/dateText'
 import { formatWon } from '@/utils/moneyText'
+import { ChevronDown, ChevronUp } from '@lucide/vue'
 
 const LABELS = {
   CLOSE_AT: '입찰 마감',
@@ -200,7 +201,7 @@ watch(() => props.bidNo, load, { immediate: true })
             >
               {{ openFiles[row.key] ? '접기' : '파일 보기' }}
               <v-icon
-                :icon="openFiles[row.key] ? 'mdi-chevron-up' : 'mdi-chevron-down'"
+                :icon="openFiles[row.key] ? ChevronUp : ChevronDown"
                 size="20"
                 aria-hidden="true"
               />

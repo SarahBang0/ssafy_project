@@ -112,7 +112,7 @@ describe('FR-WATCH-01.7 SearchResultList 하트 연결', () => {
     await press(cards(w)[0])
 
     expect(labelOf(cards(w)[0])).toBe(LABEL_ON)
-    expect(heartOf(cards(w)[0]).find('.mdi-heart').exists()).toBe(true)
+    expect(heartOf(cards(w)[0]).find('svg.lucide-heart[fill="currentColor"]').exists()).toBe(true)
     expect(labelOf(cards(w)[1])).toBe(LABEL_OFF)
   })
 

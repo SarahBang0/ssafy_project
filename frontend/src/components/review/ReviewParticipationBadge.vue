@@ -5,6 +5,7 @@
 import { computed } from 'vue'
 
 import UiChip from '@/components/ui/UiChip.vue'
+import { Check } from '@lucide/vue'
 
 const props = defineProps({
   participation: { type: Object, default: null },
@@ -23,7 +24,7 @@ const fullText = computed(() =>
 
 <template>
   <UiChip v-if="participation" tone="ok" class="participation-badge" :title="fullText">
-    <v-icon icon="mdi-check" size="16" aria-hidden="true" class="participation-badge__icon" />
+    <v-icon :icon="Check" size="16" aria-hidden="true" class="participation-badge__icon" />
     <span class="participation-badge__title">입찰 참가 · {{ participation.bidTitle }}</span>
     <span v-if="more" class="participation-badge__more">{{ more }}</span>
   </UiChip>

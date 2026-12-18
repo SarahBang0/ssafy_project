@@ -12,6 +12,7 @@ import UiButton from '@/components/ui/UiButton.vue'
 import { useAuthStore } from '@/stores/auth'
 import { toCategoryItems } from '@/utils/categoryItems'
 import { isEmptyConditions } from '@/utils/recommendedQuery'
+import { ChevronDown, ChevronUp, X } from '@lucide/vue'
 
 const props = defineProps({
   status: {
@@ -182,7 +183,7 @@ function onSaved(payload) {
         >
           {{ empty ? '조건 정하기' : '조건 바꾸기' }}
           <v-icon
-            :icon="open ? 'mdi-chevron-up' : 'mdi-chevron-down'"
+            :icon="open ? ChevronUp : ChevronDown"
             size="20"
             class="ml-1"
             aria-hidden="true"
@@ -217,7 +218,7 @@ function onSaved(payload) {
           data-testid="conditions-close"
           @click="closeUnlessSaving"
         >
-          <v-icon icon="mdi-close" size="20" aria-hidden="true" />
+          <v-icon :icon="X" size="20" aria-hidden="true" />
         </v-btn>
       </div>
       <p class="text-caption text-medium-emphasis mb-4">

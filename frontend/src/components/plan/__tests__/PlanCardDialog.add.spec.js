@@ -429,7 +429,7 @@ describe('PlanCardDialog 삭제 (FR-PLAN-02.9)', () => {
     const button = deleteButton('제안서')
 
     expect(button).toBeTruthy()
-    expect(button.querySelector('.mdi-delete-outline')).not.toBeNull()
+    expect(button.querySelector('.lucide-trash-2')).not.toBeNull()
     expect(deleteButton('서류 확인')).toBeTruthy()
   })
 

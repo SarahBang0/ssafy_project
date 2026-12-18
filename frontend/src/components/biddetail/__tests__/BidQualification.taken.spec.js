@@ -86,7 +86,7 @@ describe('FR-BID-03.25 자격 검사 「이미 담김」', () => {
     expect(checkNames()).toEqual(['직접생산확인증명서', '면허'])
     const taken = rowOf('기업 규모').get('[data-testid="checklist-taken"]')
     expect(taken.text()).toBe('이미 담김')
-    expect(taken.find('.mdi-check-circle-outline').exists()).toBe(true)
+    expect(taken.find('.lucide-circle-check').exists()).toBe(true)
     expect(button().text()).toContain('고른 항목 체크리스트에 담기')
   })
 

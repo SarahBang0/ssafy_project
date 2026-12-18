@@ -1,16 +1,13 @@
 <script setup>
+import { Info } from '@lucide/vue'
+
 // FR-REVIEW-04.10 안내 한 줄: 왼쪽 작은 안내 아이콘 + 문구(slot). 문구는 칸 안에서 줄바꿈한다.
 // 리뷰 요약 · 기관 상세 · 리뷰 쓰기 창이 쓴다 (D-106).
 </script>
 
 <template>
   <p class="ui-info-note">
-    <v-icon
-      icon="mdi-information-outline"
-      size="16"
-      class="ui-info-note__icon"
-      aria-hidden="true"
-    />
+    <v-icon :icon="Info" size="16" class="ui-info-note__icon" aria-hidden="true" />
     <span class="ui-info-note__text"><slot /></span>
   </p>
 </template>

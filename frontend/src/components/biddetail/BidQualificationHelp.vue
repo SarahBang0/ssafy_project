@@ -3,6 +3,7 @@
 // 나라장터 제한 조건 기준 시각 · 지역 · 면허 판정 안내(전에는 표 아래 따로 놓인 두 줄)를 보인다.
 // 다시 누르면 닫히고, 연 지 60초가 지나면 저절로 닫히고, Esc로도 닫힌다 (닫히면 초점은 아이콘으로).
 import { onBeforeUnmount, ref, watch } from 'vue'
+import { CircleQuestionMark } from '@lucide/vue'
 
 defineProps({
   // 「12월 7일 10:00 기준」. 없으면 첫 줄은 없다
@@ -59,7 +60,7 @@ onBeforeUnmount(() => {
       data-testid="qualification-help-button"
       @click="open = !open"
     >
-      <v-icon icon="mdi-help-circle-outline" size="20" aria-hidden="true" />
+      <v-icon :icon="CircleQuestionMark" size="20" aria-hidden="true" />
     </button>
     <div
       v-if="open"

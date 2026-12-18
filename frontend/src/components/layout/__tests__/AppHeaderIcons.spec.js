@@ -55,7 +55,13 @@ const header = () => wrapper.find('header')
 const search = () => header().find('button[aria-label="공고 검색"]')
 const bell = () => header().find('.noti-bell')
 const account = () => header().find('button[aria-label="내 계정"]')
-const iconOf = (button, name) => button.find(`.v-icon.${name}`)
+// Lucide는 <i class="v-icon"> 안에 svg.lucide-<이름>을 그린다. 크기(font-size)는 바깥 v-icon에 있으므로 svg의 부모 v-icon을 돌려준다.
+const iconOf = (button, name) => {
+  const svg = button.find(`.v-icon > svg.${name}`)
+  return svg.exists()
+    ? button.findAll('.v-icon').find((i) => i.element === svg.element.parentElement)
+    : svg
+}
 
 beforeEach(() => {
   vi.stubGlobal('visualViewport', {
@@ -77,20 +83,23 @@ afterEach(async () => {
 })
 
 describe('FR-BID-01.52 상단바 검색 · 알림 · 프로필 아이콘 통일', () => {
-  it('[1] 로그인 PC: 검색 mdi-magnify · 알림 mdi-bell-outline · 프로필 mdi-account-outline, 모두 24px', async () => {
+  it('[1] 로그인 PC: 검색 Search · 알림 Bell · 프로필 User, 모두 24px', async () => {
     await mountApp()
 
     for (const [button, name] of [
-      [search(), 'mdi-magnify'],
-      [bell(), 'mdi-bell-outline'],
-      [account(), 'mdi-account-outline'],
+      [search(), 'lucide-search'],
+      [bell(), 'lucide-bell'],
+      [account(), 'lucide-user'],
     ]) {
       const icon = iconOf(button, name)
       expect(icon.exists(), `${name} 아이콘이 있어야 한다`).toBe(true)
       expect(icon.attributes('style')).toContain('font-size: 24px')
     }
-    expect(header().find('.mdi-bell:not(.mdi-bell-outline)').exists()).toBe(false)
-    expect(header().find('.mdi-account-circle').exists()).toBe(false)
+    // 채운 종 · 동그라미 안의 사람 같은 다른 모양이 아니다 (선 종 fill=none, 사람 하나)
+    expect(header().find('.lucide-bell:not([fill="none"])').exists()).toBe(false)
+    expect(
+      header().find('.lucide-circle-user, .lucide-user-round, .lucide-circle-user-round').exists(),
+    ).toBe(false)
   })
 
   it('[1] 세 아이콘 색은 --ink다 (헤더 아이콘 규칙이 --accent-deep이 아니다)', () => {
@@ -105,7 +114,7 @@ describe('FR-BID-01.52 상단바 검색 · 알림 · 프로필 아이콘 통일'
     await mountApp()
 
     const button = account()
-    expect(button.find('.mdi-chevron-down').exists()).toBe(false)
+    expect(button.find('.lucide-chevron-down').exists()).toBe(false)
     expect(button.find('.v-icon').exists()).toBe(true)
     expect(button.findAll('.v-icon')).toHaveLength(1)
     expect(button.text()).toBe('')
@@ -158,14 +167,14 @@ describe('FR-BID-01.52 상단바 검색 · 알림 · 프로필 아이콘 통일'
     expect(tokens).toMatch(/\.ui-icon-hover\.v-btn:hover,[^{]*\{\s*background:\s*var\(--teal-50\)/)
   })
 
-  it('[5] 360 상단바: 서랍 메뉴 아이콘 mdi-menu도 24px이고 검색은 같은 규칙이다', async () => {
+  it('[5] 360 상단바: 서랍 메뉴 아이콘 Menu도 24px이고 검색은 같은 규칙이다', async () => {
     await mountApp({ width: 360 })
 
     const menu = header().find('button[aria-label="메뉴 열기"]')
-    const icon = iconOf(menu, 'mdi-menu')
+    const icon = iconOf(menu, 'lucide-menu')
     expect(icon.exists()).toBe(true)
     expect(icon.attributes('style')).toContain('font-size: 24px')
-    expect(iconOf(search(), 'mdi-magnify').attributes('style')).toContain('font-size: 24px')
-    expect(iconOf(bell(), 'mdi-bell-outline').attributes('style')).toContain('font-size: 24px')
+    expect(iconOf(search(), 'lucide-search').attributes('style')).toContain('font-size: 24px')
+    expect(iconOf(bell(), 'lucide-bell').attributes('style')).toContain('font-size: 24px')
   })
 })

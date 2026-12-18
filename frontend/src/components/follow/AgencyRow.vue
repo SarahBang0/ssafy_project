@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import AgencyFollowButton from '@/components/follow/AgencyFollowButton.vue'
 import UiAvatar from '@/components/ui/UiAvatar.vue'
 import { formatMonthDay } from '@/utils/dateText'
+import { ChevronRight } from '@lucide/vue'
 
 const props = defineProps({
   // { agencyCode, agencyName, followedAt }
@@ -30,7 +31,7 @@ function onChange({ following }) {
         class="ui-link font-weight-bold"
       >
         {{ agency.agencyName }}
-        <v-icon icon="mdi-chevron-right" size="16" aria-hidden="true" />
+        <v-icon :icon="ChevronRight" size="16" aria-hidden="true" />
       </router-link>
       <p v-if="followedDate" class="text-caption ui-sub">{{ followedDate }} 팔로우</p>
     </div>

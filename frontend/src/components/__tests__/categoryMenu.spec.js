@@ -88,12 +88,19 @@ describe('분류 고르기 칸 (FR-BID-02.29)', () => {
     await openMenu(SearchFilterPanel, { categories: ITEMS, filter: { category: '교육서비스' } })
     const picked = rowOf('교육서비스')
     expect(picked.classList).toContain('v-list-item--active')
-    expect(picked.querySelector('.mdi-check').getAttribute('aria-hidden')).toBe('true')
-    expect(rowOf('SW 및 시스템 개발').querySelector('.mdi-check')).toBeNull()
+    expect(
+      picked.querySelector('.lucide-check').closest('.v-icon').getAttribute('aria-hidden'),
+    ).toBe('true')
+    expect(rowOf('SW 및 시스템 개발').querySelector('.lucide-check')).toBeNull()
     wrappers.splice(0).forEach((w) => w.unmount())
 
     await openMenu(CategoryField, { items: ITEMS, inputId: 'cat2', modelValue: ['교육서비스'] })
-    expect(rowOf('교육서비스').querySelector('.mdi-check').getAttribute('aria-hidden')).toBe('true')
-    expect(rowOf('SW 및 시스템 개발').querySelector('.mdi-check')).toBeNull()
+    expect(
+      rowOf('교육서비스')
+        .querySelector('.lucide-check')
+        .closest('.v-icon')
+        .getAttribute('aria-hidden'),
+    ).toBe('true')
+    expect(rowOf('SW 및 시스템 개발').querySelector('.lucide-check')).toBeNull()
   })
 })

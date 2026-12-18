@@ -5,6 +5,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 
 import { useChatStore } from '@/stores/chat'
+import { ArrowUp } from '@lucide/vue'
 
 const chat = useChatStore()
 const visible = ref(false)
@@ -39,7 +40,7 @@ onBeforeUnmount(() => {
       data-testid="back-to-top"
       @click="toTop"
     >
-      <v-icon icon="mdi-arrow-up" size="20" aria-hidden="true" />
+      <v-icon :icon="ArrowUp" size="20" aria-hidden="true" />
     </button>
   </Transition>
 </template>

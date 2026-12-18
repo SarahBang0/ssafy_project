@@ -46,7 +46,9 @@ describe('FR-REVIEW-04.10 리뷰 쓰기 창 안내', () => {
     expect(notice().text()).toBe(
       '쓴 뒤 「참가 확인」으로 이 기관 공고에 투찰한 것이 확인되면 점수에 반영됩니다',
     )
-    expect(notice().find('.mdi-information-outline').attributes('aria-hidden')).toBe('true')
+    expect(
+      notice().find('.lucide-info').element.closest('.v-icon').getAttribute('aria-hidden'),
+    ).toBe('true')
   })
 
   it('사업자번호가 null이거나 빈 글이면 프로필에 번호를 넣으라는 안내를 보인다', async () => {

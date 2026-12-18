@@ -146,14 +146,14 @@ describe('BidCard', () => {
     const notWatched = mountCard({ watched: false })
     const emptyButton = notWatched.find('button[aria-label="찜하기"]')
     expect(emptyButton.exists()).toBe(true)
-    expect(emptyButton.find('.mdi-heart-outline').exists()).toBe(true)
-    expect(emptyButton.find('.mdi-heart').exists()).toBe(false)
+    expect(emptyButton.find('svg.lucide-heart[fill="none"]').exists()).toBe(true)
+    expect(emptyButton.find('svg.lucide-heart[fill="currentColor"]').exists()).toBe(false)
 
     const watched = mountCard({ watched: true })
     const filledButton = watched.find('button[aria-label="찜 해제"]')
     expect(filledButton.exists()).toBe(true)
-    expect(filledButton.find('.mdi-heart').exists()).toBe(true)
-    expect(filledButton.find('.mdi-heart-outline').exists()).toBe(false)
+    expect(filledButton.find('svg.lucide-heart[fill="currentColor"]').exists()).toBe(true)
+    expect(filledButton.find('svg.lucide-heart[fill="none"]').exists()).toBe(false)
   })
 
   it('하트를 누르면 toggle-watch가 bidNoticeNo와 함께 한 번 올라오고 경로는 그대로다', async () => {
@@ -185,8 +185,8 @@ describe('FR-WATCH-01.7 BidCard 하트 표시', () => {
 
     const button = heart(wrapper)
     expect(button.attributes('aria-label')).toBe('찜 해제')
-    expect(button.find('.mdi-heart').exists()).toBe(true)
-    expect(button.find('.mdi-heart-outline').exists()).toBe(false)
+    expect(button.find('svg.lucide-heart[fill="currentColor"]').exists()).toBe(true)
+    expect(button.find('svg.lucide-heart[fill="none"]').exists()).toBe(false)
   })
 
   it('[3] watched prop이 false면 bid.watched가 true여도 빈 하트·「찜하기」로 그린다', () => {
@@ -194,8 +194,8 @@ describe('FR-WATCH-01.7 BidCard 하트 표시', () => {
 
     const button = heart(wrapper)
     expect(button.attributes('aria-label')).toBe('찜하기')
-    expect(button.find('.mdi-heart-outline').exists()).toBe(true)
-    expect(button.find('.mdi-heart').exists()).toBe(false)
+    expect(button.find('svg.lucide-heart[fill="none"]').exists()).toBe(true)
+    expect(button.find('svg.lucide-heart[fill="currentColor"]').exists()).toBe(false)
   })
 
   it('[3] watched prop을 주지 않으면 bid.watched를 따른다 (true)', () => {

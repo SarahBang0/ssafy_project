@@ -74,11 +74,11 @@ describe('FR-FOLLOW-03.9 기관 팔로우 버튼', () => {
   it('두 상태 모두 테두리 버튼이고 아이콘은 +/체크다', async () => {
     await mountButton()
     expect(button().classes()).toContain('ui-btn--line')
-    expect(button().find('.mdi-plus').exists()).toBe(true)
+    expect(button().find('.lucide-plus').exists()).toBe(true)
 
     await wrapper.setProps({ following: true })
     expect(button().classes()).toContain('ui-btn--line')
-    expect(button().find('.mdi-check').exists()).toBe(true)
+    expect(button().find('.lucide-check').exists()).toBe(true)
   })
 
   it('「팔로우」를 누르면 followAgency를 한 번 부르고 「팔로잉」이 되며 change를 올린다', async () => {

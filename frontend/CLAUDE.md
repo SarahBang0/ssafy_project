@@ -5,7 +5,7 @@
 화면 작업은 `/ui <ID>`로 한다 (화면 체크리스트 → 구현 → 컴포넌트 테스트 → 리뷰).
 
 ## 스택
-- Vue 3 (JavaScript) · Vue Router · Pinia · Axios · Vuetify 3 + Material Design Icons (D-20)
+- Vue 3 (JavaScript) · Vue Router · Pinia · Axios · Vuetify 3 + Lucide 아이콘 `@lucide/vue` 1.0.1 고정 (D-113, 전에는 MDI 글꼴 D-20)
 - 빌드 도구: Vite. npm, Node `^22.18` 또는 `>=24.12` (`package.json` engines).
 - 실행: `cd frontend && npm install` 뒤 `npm run dev` (http://localhost:5173). `/api` 요청은 `localhost:8080`으로 프록시된다.
 - 빌드: `npm run build` (결과 `frontend/dist/`)

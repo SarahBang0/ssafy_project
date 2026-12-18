@@ -1,6 +1,7 @@
 <script setup>
 // 「‹ 뒤로」. 이 사이트 안에서 왔으면 뒤로 가고, 아니면 fallback 주소로 간다.
 import { useRouter } from 'vue-router'
+import { ChevronLeft } from '@lucide/vue'
 
 const props = defineProps({
   label: { type: String, default: '뒤로' },
@@ -16,7 +17,7 @@ function go() {
 
 <template>
   <button type="button" class="ui-back" @click="go">
-    <v-icon icon="mdi-chevron-left" size="16" aria-hidden="true" />{{ label }}
+    <v-icon :icon="ChevronLeft" size="16" aria-hidden="true" />{{ label }}
   </button>
 </template>
 

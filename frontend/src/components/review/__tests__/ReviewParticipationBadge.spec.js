@@ -33,11 +33,11 @@ describe('FR-REVIEW-04.9 리뷰 참가 배지', () => {
     expect(badgeOf({ participation: undefined }).text()).toBe('')
   })
 
-  it('mdi-check 아이콘(aria-hidden)을 쓰고 이모지·✔ 글자는 없다', () => {
+  it('Check 아이콘(aria-hidden)을 쓰고 이모지·✔ 글자는 없다', () => {
     const wrapper = badgeOf({ participation: participation({ otherCount: 1 }) })
-    const icon = wrapper.find('.mdi-check')
+    const icon = wrapper.find('.participation-badge__icon')
 
-    expect(icon.exists()).toBe(true)
+    expect(icon.find('svg.lucide-check').exists()).toBe(true)
     expect(icon.attributes('aria-hidden')).toBe('true')
     expect(wrapper.text()).not.toMatch(/[✔✓✅☑]|\p{Extended_Pictographic}/u)
   })

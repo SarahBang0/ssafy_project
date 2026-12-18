@@ -9,6 +9,7 @@ import NotificationRow from '@/components/notification/NotificationRow.vue'
 import UiChip from '@/components/ui/UiChip.vue'
 import { useNotificationStore } from '@/stores/notifications'
 import { notificationTarget } from '@/utils/notificationText'
+import { Bell, ChevronRight } from '@lucide/vue'
 
 const PREVIEW_SIZE = 5
 
@@ -71,7 +72,7 @@ async function readAll() {
           :content="store.unreadCount > 99 ? '99+' : store.unreadCount"
           color="error"
         >
-          <v-icon icon="mdi-bell-outline" size="24" />
+          <v-icon :icon="Bell" size="24" />
         </v-badge>
       </v-btn>
     </template>
@@ -101,7 +102,7 @@ async function readAll() {
       </ul>
       <router-link to="/me/notifications" class="noti-panel__all" @click="open = false">
         알림 전체 보기
-        <v-icon icon="mdi-chevron-right" size="16" aria-hidden="true" />
+        <v-icon :icon="ChevronRight" size="16" aria-hidden="true" />
       </router-link>
     </v-card>
   </v-menu>

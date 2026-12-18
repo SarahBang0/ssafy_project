@@ -10,6 +10,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useNotificationStore } from '@/stores/notifications'
 import { companyMenuNames, COMPANY_MEMBERS_ITEM, showCompanyMembers } from '@/utils/memberMenu'
 import { formatRole } from '@/utils/roleText'
+import { ChevronDown, Menu, User } from '@lucide/vue'
 
 const { mdAndUp, width } = useDisplay()
 // 헤더 높이: 1440px 이상 시안 88, 미만 73 (tokens.css --header-h와 같은 값, D-95 2절)
@@ -279,7 +280,7 @@ async function handleLogout() {
             :aria-controls="PANEL_ID"
             @click="onToggle(index, $event)"
           >
-            <v-icon icon="mdi-chevron-down" size="12" aria-hidden="true" />
+            <v-icon :icon="ChevronDown" size="12" aria-hidden="true" />
           </button>
         </div>
         <Transition name="app-header-panel">
@@ -349,7 +350,7 @@ async function handleLogout() {
                   aria-label="내 계정"
                   title="내 계정"
                 >
-                  <v-icon icon="mdi-account-outline" size="24" />
+                  <v-icon :icon="User" size="24" />
                 </v-btn>
               </template>
               <!-- 디자인 시안 v2 A2 377:4052 (FR-USER-02.11): 머리 「이름 · 역할」, 이메일, 회사 화면 링크 -->
@@ -392,7 +393,7 @@ async function handleLogout() {
           aria-label="메뉴 열기"
           @click="drawer = true"
         >
-          <v-icon icon="mdi-menu" size="24" />
+          <v-icon :icon="Menu" size="24" />
         </v-btn>
       </div>
     </div>

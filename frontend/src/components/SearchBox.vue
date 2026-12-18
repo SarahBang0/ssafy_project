@@ -1,4 +1,6 @@
 <script setup>
+import { Search } from '@lucide/vue'
+
 // 공통 검색창 (홈 FR-BID-01.9 · 검색 FR-BID-02.11 공유). 라우터를 모른다: 이동은 쓰는 쪽이 한다.
 // 모양은 디자인 시안 v2 377:4160 (FR-BID-02.23): 입력 칸(안쪽 오른쪽 돋보기 그림) + 옆에 검정 「검색」 버튼.
 // hero(FR-BID-01.20 A5, 두 홈 히어로): 입력 칸 안 돋보기 없음 · 글자 17px · 입력 칸과 「검색」 버튼의 높이가 같다.
@@ -44,7 +46,7 @@ function onEnter(event) {
       @keydown.enter="onEnter"
     >
       <template v-if="!hero" #append-inner>
-        <v-icon icon="mdi-magnify" size="20" class="search-box__icon" aria-hidden="true" />
+        <v-icon :icon="Search" size="20" class="search-box__icon" aria-hidden="true" />
       </template>
     </v-text-field>
     <v-btn type="button" color="grey-darken-4" class="search-box__btn" @click="submit">검색</v-btn>
