@@ -40,14 +40,14 @@ public class PostListService {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
     List<String> keywords = toKeywords(request.keyword());
-    return toResponse(null, category, keywords, page, size);
+    return toResponse(null, null, category, keywords, page, size);
   }
 
   private PostListResponse toResponse(
-      String bidNo, String category, List<String> keywords, int page, int size) {
+      String bidNo, Long memberId, String category, List<String> keywords, int page, int size) {
     long offset = (long) (page - 1) * size;
     List<PostListItem> items =
-        postMapper.findPage(bidNo, category, keywords, size, offset).stream()
+        postMapper.findPage(bidNo, memberId, category, keywords, size, offset).stream()
             .map(
                 r ->
                     new PostListItem(
@@ -61,7 +61,8 @@ public class PostListService {
                         r.createdAt(),
                         r.commentCount()))
             .toList();
-    return new PostListResponse(items, page, size, postMapper.count(bidNo, category, keywords));
+    return new PostListResponse(
+        items, page, size, postMapper.count(bidNo, memberId, category, keywords));
   }
 
   /** page·size 기본값과 검사. 글 목록과 공고별 관련 글(FR-BID-04.1)이 같이 쓴다. {page, size}를 돌려준다. */
@@ -76,7 +77,7 @@ public class PostListService {
 
   /** 공고에 붙은 글 한 쪽. 공고 존재 확인은 부르는 쪽이 한다. FR-BID-04.1 */
   public PostListResponse listByBid(String bidNo, int page, int size) {
-    return toResponse(bidNo, null, List.of(), page, size);
+    return toResponse(bidNo, null, null, List.of(), page, size);
   }
 
   private static List<String> toKeywords(String keyword) {
@@ -107,5 +108,10 @@ public class PostListService {
 
   private static String escapeLike(String s) {
     return s.replace("!", "!!").replace("%", "!%").replace("_", "!_");
+  }
+
+  /** 회원 한 명이 쓴 글 한 쪽. 값 검사·탈퇴 확인은 부르는 쪽이 한다. FR-MYPAGE-02.1 */
+  public PostListResponse listByMember(long memberId, int page, int size) {
+    return toResponse(null, memberId, null, List.of(), page, size);
   }
 }

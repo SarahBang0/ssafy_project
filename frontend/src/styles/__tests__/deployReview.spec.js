@@ -14,8 +14,8 @@ describe('배포 검수 공통 토큰 (FR-BID-01.32)', () => {
     expect(tokens).toMatch(/모서리 0[^\n]*\n?[^\n]*예외/)
     const header = read('src/components/layout/AppHeader.vue')
     expect(header).toMatch(
-      // 01.55: 단색 → 가운데 --teal-50 그라데이션
-      /\.app-header__panel-col--open,\s*\.app-header__panel-col:hover,\s*\.app-header__panel-col:focus-within\s*\{\s*background:[^;]*var\(--teal-50\)/,
+      // 01.55: 단색 → 가운데 --teal-50 그라데이션. BUG-1681: 강조는 --open 하나 (#1681)
+      /\.app-header__panel-col--open\s*\{\s*background:[^;]*var\(--teal-50\)/,
     )
   })
 
