@@ -23,6 +23,7 @@ import MyPageView from '@/views/MyPageView.vue'
 import NaverCallbackView from '@/views/NaverCallbackView.vue'
 import NotFoundView from '@/views/NotFoundView.vue'
 import PlanBoardView from '@/views/PlanBoardView.vue'
+import MyActivityView from '@/views/posts/MyActivityView.vue'
 import PostDetailView from '@/views/posts/PostDetailView.vue'
 import PostEditView from '@/views/posts/PostEditView.vue'
 import PostListView from '@/views/posts/PostListView.vue'
@@ -163,6 +164,13 @@ const router = createRouter({
       component: CommunityLayout,
       children: [
         { path: '', name: 'posts', component: PostListView },
+        // 내 활동 (FR-MYPAGE-02.4). 비로그인은 requireAuth가 /login?redirect=/posts/mine 으로 보낸다. :postId는 숫자만이라 mine과 겹치지 않는다.
+        {
+          path: 'mine',
+          name: 'my-activity',
+          component: MyActivityView,
+          meta: { requiresAuth: true },
+        },
         { path: ':postId(\\d+)', name: 'post-detail', component: PostDetailView },
         {
           path: 'new',

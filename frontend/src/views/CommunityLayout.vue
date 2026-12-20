@@ -13,6 +13,7 @@ import bandMascot from '@/assets/chaltteok/band-420.jpg'
 import CommunityTabs from '@/components/community/CommunityTabs.vue'
 import NavLink from '@/components/layout/NavLink.vue'
 import SideNav from '@/components/layout/SideNav.vue'
+import { useAuthStore } from '@/stores/auth'
 import { CURRENT_POST_CATEGORY_KEY } from '@/utils/communityLayout'
 import { POST_CATEGORIES, categoryFromQuery } from '@/utils/postCategories'
 import { parsePostsQuery, toPostsQuery } from '@/utils/postsQuery'
@@ -22,6 +23,9 @@ const route = useRoute()
 const router = useRouter()
 const { mdAndUp } = useDisplay()
 const reviewTab = computed(() => route.name === 'posts' && route.query.tab === 'reviews')
+// FR-MYPAGE-02.4: 「내 활동」 `/posts/mine`. 메뉴(LNB 묶음 · 위쪽 탭)는 로그인했을 때만 둔다
+const myActivity = computed(() => route.name === 'my-activity')
+const auth = useAuthStore()
 
 // 글 보기가 글을 불러온 뒤 알리는 그 글의 분류. 글(postId)이나 화면이 바뀌면 지운다 (D-86 2절).
 const postCategory = ref(null)
@@ -62,8 +66,17 @@ const items = computed(() =>
   categoryLinks.value.map((link) => ({ ...link, active: link.key === activeCategory.value })),
 )
 const groups = computed(() => [
-  { key: 'board', title: '게시판', to: '/posts', selected: !reviewTab.value, items: items.value },
+  {
+    key: 'board',
+    title: '게시판',
+    to: '/posts',
+    selected: !reviewTab.value && !myActivity.value,
+    items: items.value,
+  },
   { key: 'review', title: '기관 리뷰', to: '/posts?tab=reviews', selected: reviewTab.value },
+  ...(auth.isLoggedIn
+    ? [{ key: 'mine', title: '내 활동', to: '/posts/mine', selected: myActivity.value }]
+    : []),
 ])
 
 // FR-BOARD-01.15 3번: 글쓰기 · 글 수정은 경로 줄과 제목 사이를 12px 더 벌린다 (mb-2 8px → mb-5 20px)
@@ -71,6 +84,8 @@ const writing = computed(() => route.name === 'post-new' || route.name === 'post
 
 // 경로 줄: 지금 화면만 글자, 나머지는 링크. 글쓰기·고치기는 끝에 한 칸이 더 붙고, 글 보기는 「게시판」이 링크이며 지금 화면 글자는 없다 (01.7).
 const crumbs = computed(() => {
+  if (myActivity.value)
+    return [{ label: '홈', to: '/' }, { label: '커뮤니티', to: '/posts' }, { label: '내 활동' }]
   const last = { 'post-new': '글쓰기', 'post-edit': '글 수정' }[route.name] ?? null
   const boardIsLink = last || route.name === 'post-detail'
   return [
@@ -111,6 +126,8 @@ const crumbs = computed(() => {
                 <p>리뷰에는 회사명이 보입니다</p>
                 <p>리뷰는 기관마다 1개입니다</p>
               </template>
+              <!-- FR-MYPAGE-02.4: 내 활동 화면에는 수정·삭제 단추가 없어 어디서 하는지 알린다 (12/18 예진) -->
+              <p v-else-if="myActivity">수정·삭제는 글과 기관 화면에서 할 수 있습니다</p>
               <p v-else>글에는 회사명이 보입니다</p>
             </div>
           </template>
@@ -118,7 +135,13 @@ const crumbs = computed(() => {
       </div>
 
       <div class="community-layout__main">
-        <CommunityTabs v-if="!mdAndUp" :chips="items" :review="reviewTab" />
+        <CommunityTabs
+          v-if="!mdAndUp"
+          :chips="items"
+          :review="reviewTab"
+          :mine="myActivity"
+          :show-mine="auth.isLoggedIn"
+        />
 
         <nav
           v-if="!reviewTab"
