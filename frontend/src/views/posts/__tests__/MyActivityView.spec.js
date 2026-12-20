@@ -6,7 +6,7 @@ import { getMyComments, getMyPosts, getMyReviews } from '@/api/myActivity'
 import MyActivityView from '@/views/posts/MyActivityView.vue'
 
 // FR-MYPAGE-02.4 「내 활동」 화면 (체크리스트 4~10). 로그인·메뉴(1·2번)와 경로 줄(3번)은 views/__tests__/CommunityLayout.mine.spec.js.
-// 11번(가짜 데이터 끔)은 MyActivityView.mockOff.spec.js. api 모듈만 목이고 라우터는 메모리 기록의 실제 vue-router, 시계는 Date만 고정한다.
+// FR-MYPAGE-02.5: 가짜 데이터를 끈 배포에서도 같은 화면인지는 MyActivityView.mockOff.spec.js. api 모듈만 목이고 라우터는 메모리 기록의 실제 vue-router, 시계는 Date만 고정한다.
 vi.mock('@/api/myActivity')
 
 const NOW = new Date('2026-12-18T12:00:00+09:00')

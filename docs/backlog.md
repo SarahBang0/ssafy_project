@@ -254,6 +254,7 @@
 - (2026-12-18, BUG-1681 조사 중 발견, 미확인) 헤더 펼침 판의 빈 곳을 클릭하면 `onNavFocusout`의 `relatedTarget`이 `null`이라 `navEl.contains(null)`이 false → 판이 닫힐 수 있다. 브라우저에서 칸 사이 클릭이 판을 닫는지 확인할 것 (`AppHeader.vue` `onNavFocusout`).
 - (2026-12-18, BUG-1681 조사 중 발견) 헤더 펼침 판은 키보드로 Tab만 된다: 화살표 키 이동이 없고 `onNavKeydown`은 Escape만 처리한다 (접근성 개선 후보).
 - (2026-12-18, BUG-1681 조사 중 발견) 위 메뉴에 키보드 초점만 주면 판이 열리지 않는다(⌄를 눌러야 열림). 마우스 호버와 키보드 진입이 다른데 의도인지 문서(01.20 A9)에 없다 → 정할 것.
+- (2026-12-20, FR-MYPAGE-02.5 중 발견) 「내 활동」이 실제 호출로 바뀌어 `components/ui/UiMockNote.vue` · `UiNotReady.vue`를 쓰는 화면이 하나도 없다 (`frontend/CLAUDE.md`의 「준비 중입니다」 설명도 그대로). 지울지, 다음 가짜 데이터 화면을 위해 둘지 정할 것.
 
 ## 방지은
 
