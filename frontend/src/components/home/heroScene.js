@@ -44,14 +44,21 @@ export function shadowEdgeFade(u, v) {
 // BUG-1694: 크기 조절 중 캔버스 크기 맞춤을 묶는 시간(ms)
 export const RESIZE_DEBOUNCE_MS = 120
 
-// 빈 껍데기 (Red): 아직 묶지 않고 바로 부른다
+// 부를 때마다 기다리는 시간을 새로 세어, 마지막 호출 뒤 wait ms에 fn을 한 번만 부른다
 export function debounceResize(fn, wait) {
-  void wait
+  let timer = null
   return {
     schedule() {
-      fn()
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        timer = null
+        fn()
+      }, wait)
     },
-    cancel() {},
+    cancel() {
+      clearTimeout(timer)
+      timer = null
+    },
   }
 }
 
@@ -459,12 +466,15 @@ export async function startHeroScene({
     veil.uGuardSoft.value = GUARD_SOFT * scale
   }
   resize()
+  // BUG-1694: 크기 조절 중에는 120ms 묶어 마지막에 한 번만 맞춘다 (첫 맞춤은 위에서 바로)
+  const resizeDebounce = debounceResize(resize, RESIZE_DEBOUNCE_MS)
+  const scheduleResize = () => resizeDebounce.schedule()
   const resizeObserver =
-    typeof window.ResizeObserver === 'function' ? new window.ResizeObserver(resize) : null
+    typeof window.ResizeObserver === 'function' ? new window.ResizeObserver(scheduleResize) : null
   resizeObserver?.observe(host)
   if (frame !== host) resizeObserver?.observe(frame)
   if (guard) resizeObserver?.observe(guard)
-  if (!resizeObserver) window.addEventListener('resize', resize)
+  if (!resizeObserver) window.addEventListener('resize', scheduleResize)
 
   // 마우스: 히어로 영역 안에서 포인터 쪽으로 돌리고 기울인다. 찰떡을 누른 채 끌면 잡아당긴다
   const zone = area ?? host
@@ -746,7 +756,8 @@ export async function startHeroScene({
     raf = 0
     viewObserver?.disconnect()
     resizeObserver?.disconnect()
-    if (!resizeObserver) window.removeEventListener('resize', resize)
+    if (!resizeObserver) window.removeEventListener('resize', scheduleResize)
+    resizeDebounce.cancel()
     document.removeEventListener('visibilitychange', updateLoop)
     zone.removeEventListener('pointermove', onPointerMove)
     zone.removeEventListener('pointerleave', onPointerLeave)

@@ -67,6 +67,7 @@ function releasePoster() {
 
 let viewObserver = null
 let areaObserver = null
+let areaFrame = 0
 let inView = true
 let disposed = false
 let cleanup3d = null
@@ -112,22 +113,34 @@ function measureArea() {
   el.style.setProperty('--hero-area-h', `${area.height}px`)
 }
 
+// BUG-1694: 신호(감시 콜백 · window resize)는 바로 재지 않고 프레임 하나로 묶는다 (한 프레임에 한 번)
+// 문서에 붙어 있지 않으면(떼어 낸 요소) 잴 것이 없어 예약하지 않는다
+function scheduleMeasure() {
+  if (areaFrame || !root.value?.isConnected) return
+  areaFrame = window.requestAnimationFrame(() => {
+    areaFrame = 0
+    measureArea()
+  })
+}
+
 function watchArea() {
   measureArea()
   if (typeof window.ResizeObserver === 'function') {
-    areaObserver = new window.ResizeObserver(measureArea)
+    areaObserver = new window.ResizeObserver(scheduleMeasure)
     areaObserver.observe(root.value)
     const section = root.value?.closest('section')
-    if (section) areaObserver.observe(section)
-  } else {
-    window.addEventListener('resize', measureArea)
+    // section은 좌우 여백이 커도 크기 변화를 받도록 border-box로 본다
+    if (section) areaObserver.observe(section, { box: 'border-box' })
   }
+  window.addEventListener('resize', scheduleMeasure)
 }
 
 function stopArea() {
   areaObserver?.disconnect()
   areaObserver = null
-  window.removeEventListener('resize', measureArea)
+  window.removeEventListener('resize', scheduleMeasure)
+  if (areaFrame) window.cancelAnimationFrame(areaFrame)
+  areaFrame = 0
 }
 
 function stopView() {
