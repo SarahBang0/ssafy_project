@@ -3,7 +3,7 @@
 // 근거: docs/requirements/MYPAGE.md 「FR-MYPAGE-02.4 정한 것」 1~6번. 조회만 하고 수정·삭제 단추는 두지 않는다.
 // 주소(?tab=comments|reviews, ?page=)가 유일한 출처다. 글 탭은 기본이라 주소에서 뺀다. 탭을 바꾸면 1쪽이다.
 // 개수는 처음 열 때 세 목록 1쪽을 불러 totalCount로 채운다 (못 받은 탭은 숫자를 비운다).
-// 서버(FR-MYPAGE-02.1~02.3)가 없어 api/myActivity.js가 07 예시 모양의 가짜 응답을 준다 (utils/mockMode.js: 꺼진 배포에서는 「준비 중입니다」).
+// FR-MYPAGE-02.5: 세 목록은 서버 02.1~02.3(GET /api/members/me/posts · comments · reviews)을 실제로 부른다 (가짜 응답 없음).
 // 화면 상태(view): loading · error · rows · empty(쓴 것 없음) · past-end(쪽 넘침, 저절로 옮기지 않고 「첫 쪽으로」).
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -14,12 +14,9 @@ import ListPagination from '@/components/ListPagination.vue'
 import PostListRow from '@/components/posts/PostListRow.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import ReviewListRow from '@/components/review/ReviewListRow.vue'
-import UiMockNote from '@/components/ui/UiMockNote.vue'
-import UiNotReady from '@/components/ui/UiNotReady.vue'
 import UiTabs from '@/components/ui/UiTabs.vue'
 import { formatExactTime, formatRelativeTime } from '@/utils/dateText'
 import { LIST_PAGE_SIZE } from '@/utils/listPageSize'
-import { USE_MOCK } from '@/utils/mockMode'
 import { firstValue, parsePage } from '@/utils/searchQuery'
 
 const SKELETON_COUNT = 5
@@ -111,18 +108,16 @@ function loadOtherCounts() {
   }
 }
 
-if (USE_MOCK) {
-  loadOtherCounts()
-  watch(
-    listKey,
-    () => {
-      if (route.name !== 'my-activity') return // 다른 화면으로 떠나는 중
-      retrying.value = false
-      load()
-    },
-    { immediate: true },
-  )
-}
+loadOtherCounts()
+watch(
+  listKey,
+  () => {
+    if (route.name !== 'my-activity') return // 다른 화면으로 떠나는 중
+    retrying.value = false
+    load()
+  },
+  { immediate: true },
+)
 
 const view = computed(() => {
   if (failed.value || retrying.value) return 'error'
@@ -159,85 +154,81 @@ async function goPage(next) {
   <div class="my-activity">
     <CommunityTitle title="내 활동" />
 
-    <UiNotReady v-if="!USE_MOCK" />
-    <template v-else>
-      <UiMockNote />
-      <UiTabs :model-value="tab" :tabs="tabs" label="내 활동 구분" @update:model-value="goTab" />
+    <UiTabs :model-value="tab" :tabs="tabs" label="내 활동 구분" @update:model-value="goTab" />
 
-      <div role="tabpanel" :aria-label="text.label" class="my-activity__panel">
-        <template v-if="view === 'loading'">
-          <div role="status">
-            <span class="d-sr-only">{{ text.loading }}</span>
-          </div>
-          <div aria-hidden="true">
-            <v-skeleton-loader
-              v-for="n in SKELETON_COUNT"
-              :key="n"
-              boilerplate
-              type="list-item-two-line"
-              color="transparent"
-            />
-          </div>
+    <div role="tabpanel" :aria-label="text.label" class="my-activity__panel">
+      <template v-if="view === 'loading'">
+        <div role="status">
+          <span class="d-sr-only">{{ text.loading }}</span>
+        </div>
+        <div aria-hidden="true">
+          <v-skeleton-loader
+            v-for="n in SKELETON_COUNT"
+            :key="n"
+            boilerplate
+            type="list-item-two-line"
+            color="transparent"
+          />
+        </div>
+      </template>
+
+      <RetryNotice
+        v-else-if="view === 'error'"
+        :message="text.failed"
+        :retrying="retrying"
+        @retry="onRetry"
+      />
+
+      <ul
+        v-else-if="view === 'rows'"
+        class="my-activity__rows"
+        :class="{ 'ui-list': tab === 'reviews' }"
+      >
+        <template v-if="tab === 'posts'">
+          <PostListRow v-for="item in items" :key="item.postId" :item="item" :now="now" />
         </template>
-
-        <RetryNotice
-          v-else-if="view === 'error'"
-          :message="text.failed"
-          :retrying="retrying"
-          @retry="onRetry"
-        />
-
-        <ul
-          v-else-if="view === 'rows'"
-          class="my-activity__rows"
-          :class="{ 'ui-list': tab === 'reviews' }"
-        >
-          <template v-if="tab === 'posts'">
-            <PostListRow v-for="item in items" :key="item.postId" :item="item" :now="now" />
-          </template>
-          <template v-else-if="tab === 'comments'">
-            <li v-for="item in items" :key="item.commentId" class="my-activity__comment">
-              <router-link :to="`/posts/${item.postId}`" class="my-activity__comment-link">
-                <span class="my-activity__comment-summary text-truncate d-block">{{
-                  item.summaryLine
-                }}</span>
-                <span class="my-activity__comment-meta d-flex ga-1 mt-1">
-                  <span class="text-truncate">글: {{ item.postTitle }}</span>
-                  <span class="text-no-wrap">
-                    ·
-                    <time :datetime="item.createdAt" :title="formatExactTime(item.createdAt)">
-                      {{ formatRelativeTime(item.createdAt, now) }}
-                    </time>
-                  </span>
+        <template v-else-if="tab === 'comments'">
+          <li v-for="item in items" :key="item.commentId" class="my-activity__comment">
+            <router-link :to="`/posts/${item.postId}`" class="my-activity__comment-link">
+              <span class="my-activity__comment-summary text-truncate d-block">{{
+                item.summaryLine
+              }}</span>
+              <span class="my-activity__comment-meta d-flex ga-1 mt-1">
+                <span class="text-truncate">글: {{ item.postTitle }}</span>
+                <span class="text-no-wrap">
+                  ·
+                  <time :datetime="item.createdAt" :title="formatExactTime(item.createdAt)">
+                    {{ formatRelativeTime(item.createdAt, now) }}
+                  </time>
                 </span>
-              </router-link>
-            </li>
-          </template>
-          <template v-else>
-            <ReviewListRow v-for="item in items" :key="item.reviewId" :item="item" />
-          </template>
-        </ul>
+              </span>
+            </router-link>
+          </li>
+        </template>
+        <template v-else>
+          <ReviewListRow v-for="item in items" :key="item.reviewId" :item="item" />
+        </template>
+      </ul>
 
-        <div v-else-if="view === 'past-end'" class="text-center py-8">
-          <p class="text-body-1 mb-4">{{ text.pastEnd }}</p>
-          <v-btn color="grey-darken-4" @click="goPage(1)">첫 쪽으로</v-btn>
-        </div>
-
-        <div v-else class="text-center py-8">
-          <p class="text-body-1 mb-4">{{ text.empty }}</p>
-          <v-btn v-if="tab === 'posts'" color="grey-darken-4" to="/posts/new">첫 글 쓰기</v-btn>
-        </div>
+      <div v-else-if="view === 'past-end'" class="text-center py-8">
+        <p class="text-body-1 mb-4">{{ text.pastEnd }}</p>
+        <v-btn color="grey-darken-4" @click="goPage(1)">첫 쪽으로</v-btn>
       </div>
 
-      <div v-if="view === 'rows'" class="d-flex justify-center">
-        <ListPagination
-          :page="page"
-          :size="LIST_PAGE_SIZE"
-          :total-count="totalCount"
-          @update:page="goPage"
-        />
+      <div v-else class="text-center py-8">
+        <p class="text-body-1 mb-4">{{ text.empty }}</p>
+        <v-btn v-if="tab === 'posts'" color="grey-darken-4" to="/posts/new">첫 글 쓰기</v-btn>
       </div>
-    </template>
+    </div>
+
+    <div v-if="view === 'rows'" class="d-flex justify-center">
+      <ListPagination
+        :page="page"
+        :size="LIST_PAGE_SIZE"
+        :total-count="totalCount"
+        @update:page="goPage"
+      />
+    </div>
   </div>
 </template>
 
