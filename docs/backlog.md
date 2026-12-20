@@ -255,6 +255,9 @@
 - (2026-12-18, BUG-1681 조사 중 발견) 헤더 펼침 판은 키보드로 Tab만 된다: 화살표 키 이동이 없고 `onNavKeydown`은 Escape만 처리한다 (접근성 개선 후보).
 - (2026-12-18, BUG-1681 조사 중 발견) 위 메뉴에 키보드 초점만 주면 판이 열리지 않는다(⌄를 눌러야 열림). 마우스 호버와 키보드 진입이 다른데 의도인지 문서(01.20 A9)에 없다 → 정할 것.
 - (2026-12-20, FR-MYPAGE-02.5 중 발견) 「내 활동」이 실제 호출로 바뀌어 `components/ui/UiMockNote.vue` · `UiNotReady.vue`를 쓰는 화면이 하나도 없다 (`frontend/CLAUDE.md`의 「준비 중입니다」 설명도 그대로). 지울지, 다음 가짜 데이터 화면을 위해 둘지 정할 것.
+- (2026-12-20, BUG-1694 중 발견) `HomeHeroVisual.spec.js` 앞쪽 describe들이 mount한 컴포넌트를 unmount하지 않아 window `resize` 리스너가 테스트 사이에 남는다. 그래서 `scheduleMeasure`에 문서에서 떼어 낸 요소면 예약하지 않는 조건(`isConnected`)을 두었다 → spec에 `afterEach` unmount 정리를 넣으면 이 조건이 필요 없는지 볼 것.
+- (2026-12-20, BUG-1694 조사 중 발견, 미확인) `heroScene.js` `resize`는 host · frame · guard의 크기 변화만 본다. 크기는 그대로이고 위치만 바뀌면(글자 줄바꿈 등) 카메라 `setViewOffset` · `uGuard`가 다시 맞춰지지 않는다.
+- (2026-12-20, BUG-1694 중 확인) 위 12-18 `SignupView.spec.js` [5] 실패는 `frontend/.env.local`이 있는 레포 폴더에서만 나고, 그 파일이 없는 develop 워크트리에서는 112개 모두 통과한다 → 로컬 환경 변수에 따라 결과가 달라지는 것으로 보인다 (원인 미확인, CI와 같은 조건인지 볼 것).
 
 ## 방지은
 
