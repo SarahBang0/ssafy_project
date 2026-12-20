@@ -211,6 +211,8 @@ const DOTS = [
   right: -20vmax;
   top: 18vh;
   width: 60vmax;
+  /* 본문 끝 바깥 양옆 덮개(mask)가 열리는 구간에서 푸른 세로 띠로 드러나 옅게 한다. 왼쪽 청록과 비슷한 세기 (BUG-1692) */
+  opacity: 0.4;
   background: radial-gradient(closest-side, #e1eefb, rgb(232 242 252 / 0.55) 55%, transparent);
   animation-name: site-glow-b;
   animation-duration: 82s;
