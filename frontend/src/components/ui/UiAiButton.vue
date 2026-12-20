@@ -1,4 +1,6 @@
 <script setup>
+import { Sparkle } from '@lucide/vue'
+
 // 「✦ AI 분석」 버튼 (디자이너 검수, FR-BID-03.15). 공고 상세 · 사전규격 상세가 같이 쓴다.
 // 청록 바탕 + 흰 글자, 마우스를 올리면 한 단계 진하게.
 // 12/10 예진 결정 8 (FR-BID-03.19): 바탕 --accent-strong(흰 글자 4.1:1) → --accent-deep(5.9:1)으로 4.5:1을 넘기고,
@@ -8,7 +10,7 @@
 
 <template>
   <v-btn type="button" variant="flat" class="ui-ai-btn">
-    <v-icon icon="mdi-star-four-points-outline" size="16" class="mr-1" aria-hidden="true" />
+    <v-icon :icon="Sparkle" size="16" class="mr-1" aria-hidden="true" />
     AI 분석
   </v-btn>
 </template>

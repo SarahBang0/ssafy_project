@@ -9,7 +9,7 @@ describe('UiInfoNote', () => {
     const wrapper = mount(UiInfoNote, { slots: { default: '안내 문구입니다' } })
 
     const icon = wrapper.find('.v-icon')
-    expect(icon.classes()).toContain('mdi-information-outline')
+    expect(icon.find('svg.lucide-info').exists()).toBe(true)
     expect(icon.attributes('aria-hidden')).toBe('true')
     expect(wrapper.text()).toBe('안내 문구입니다')
   })

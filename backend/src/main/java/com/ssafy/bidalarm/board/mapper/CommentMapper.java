@@ -3,6 +3,7 @@ package com.ssafy.bidalarm.board.mapper;
 import com.ssafy.bidalarm.board.dto.CommentInsert;
 import com.ssafy.bidalarm.board.dto.CommentRow;
 import com.ssafy.bidalarm.board.dto.CommentUpdate;
+import com.ssafy.bidalarm.board.dto.MyCommentRow;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
@@ -39,4 +40,11 @@ public interface CommentMapper {
       @Param("commentId") long commentId,
       @Param("memberId") long memberId,
       @Param("now") LocalDateTime now);
+
+  /** FR-MYPAGE-02.2 내가 쓴 지우지 않은 댓글·답글 한 쪽. 최신순, 같은 초면 번호가 큰 것부터. */
+  List<MyCommentRow> findMine(
+      @Param("memberId") long memberId, @Param("limit") int limit, @Param("offset") long offset);
+
+  /** FR-MYPAGE-02.2 내가 쓴 지우지 않은 댓글·답글 수. */
+  long countMine(@Param("memberId") long memberId);
 }

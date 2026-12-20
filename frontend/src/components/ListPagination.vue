@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from '@lucide/vue'
 
 // FR-BID-02.15 공통 페이지 컴포넌트. 검색·맞춤·찜 목록 등이 함께 쓴다 (BID.md 정한 것 31번).
 // FR-BID-02.26 5번 (배포 검수 35): 「« ‹ 숫자 5개 › »」. 숫자는 5개씩 묶음(1~5, 6~10 …) 중 지금 쪽이 든 묶음만,
@@ -48,7 +49,7 @@ function go(target) {
       :disabled="atFirst"
       @click="go(1)"
     >
-      <v-icon icon="mdi-chevron-double-left" size="20" aria-hidden="true" />
+      <v-icon :icon="ChevronsLeft" size="20" aria-hidden="true" />
     </v-btn>
     <v-btn
       variant="outlined"
@@ -58,7 +59,7 @@ function go(target) {
       :disabled="atFirst"
       @click="go(current - 1)"
     >
-      <v-icon icon="mdi-chevron-left" size="20" aria-hidden="true" />
+      <v-icon :icon="ChevronLeft" size="20" aria-hidden="true" />
     </v-btn>
     <v-btn
       v-for="n in numbers"
@@ -81,7 +82,7 @@ function go(target) {
       :disabled="atLast"
       @click="go(current + 1)"
     >
-      <v-icon icon="mdi-chevron-right" size="20" aria-hidden="true" />
+      <v-icon :icon="ChevronRight" size="20" aria-hidden="true" />
     </v-btn>
     <v-btn
       variant="outlined"
@@ -91,7 +92,7 @@ function go(target) {
       :disabled="atLast"
       @click="go(totalPages)"
     >
-      <v-icon icon="mdi-chevron-double-right" size="20" aria-hidden="true" />
+      <v-icon :icon="ChevronsRight" size="20" aria-hidden="true" />
     </v-btn>
   </nav>
 </template>

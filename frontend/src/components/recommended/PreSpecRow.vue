@@ -8,6 +8,7 @@ import { toMatchedConditions } from '@/utils/matchedConditions'
 import { formatOpinionDeadline } from '@/utils/dateText'
 import { formatWon } from '@/utils/moneyText'
 import { isWebUrl } from '@/utils/urlText'
+import { Download } from '@lucide/vue'
 
 // FR-MATCH-02.7 R1: 맞춤 사전규격 탭의 한 줄. 입찰 탭의 BidRow와 같은 칸 배치(왼쪽 D-day / 가운데 / 오른쪽 금액 · 마감 / 하트)다.
 // 07 PreSpecSummary 하나를 그린다. 줄 전체가 사전규격 상세 링크(사업명 링크를 줄 전체로 넓힘)이고,
@@ -74,7 +75,7 @@ const hasAttachment = computed(() => isWebUrl(props.preSpec.attachmentUrl))
         target="_blank"
         rel="noopener noreferrer"
       >
-        <v-icon icon="mdi-download-outline" size="16" aria-hidden="true" />
+        <v-icon :icon="Download" size="16" aria-hidden="true" />
         사전규격서 내려받기
       </a>
     </div>

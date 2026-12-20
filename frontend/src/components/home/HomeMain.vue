@@ -205,14 +205,14 @@ function onSearch(text) {
   background: transparent;
 }
 
-/* FR-BID-01.61 (7차 추가 지시 S27): 이 구역에서만 뒤 배경(SiteBackdrop) 선 · 점 · 빛 덩어리를 28% 연하게.
-   바탕색을 28% 덮으면 배경 그림과 바탕의 차이가 72%로 준다. 다른 화면 · 다른 구역은 그대로.
+/* FR-BID-01.61 (7차 추가 지시 S27) · FR-BID-01.63: 이 구역에서만 뒤 배경(SiteBackdrop) 선 · 점 · 빛 덩어리를 11% 연하게 (01.61의 28%에서 줄임).
+   바탕색을 11% 덮으면 배경 그림과 바탕의 차이가 89%로 준다. 다른 화면 · 다른 구역은 그대로.
    아래 끝 240px은 smoothstep 곡선(정지점 9개, 01.27과 같은 방식)으로 0까지 줄여 다음 구역과의 경계가 보이지 않는다 */
 .home-main::before {
   content: '';
   position: absolute;
   inset: 0;
-  background: color-mix(in srgb, var(--page-bg) 28%, transparent);
+  background: color-mix(in srgb, var(--page-bg) 11%, transparent);
   pointer-events: none;
   -webkit-mask-image: linear-gradient(
     to bottom,
@@ -258,10 +258,12 @@ function onSearch(text) {
 .home-main__left {
   position: relative;
   isolation: isolate;
+  /* BUG-1671: 오른쪽 3D 빛 · 캔버스보다 위에 그린다. 로그인 전 .home-hero__text와 같은 규칙 */
+  z-index: 1;
 }
 
 /* FR-BID-01.61: 왼쪽 글자 덩어리 뒤 아주 옅은 흰 빛. 글자 상자 안에 꼭 맞는 타원(closest-side)이라 상자 끝에서 이미 0이다.
-   가운데 흰색 55% → 바깥 0%를 smoothstep 곡선으로 줄여 빛의 둘레가 선으로 보이지 않는다. 오른쪽(그림 쪽)은 40px만 넘친다 */
+   FR-BID-01.63: 가운데 흰색 33% (01.61의 55%에서 줄임) → 바깥 0%를 smoothstep 곡선으로 줄여 빛의 둘레가 선으로 보이지 않는다. 오른쪽(그림 쪽)은 40px만 넘친다 */
 .home-main__left::before {
   content: '';
   position: absolute;
@@ -269,14 +271,14 @@ function onSearch(text) {
   z-index: -1;
   background: radial-gradient(
     ellipse closest-side,
-    rgb(255 255 255 / 0.55) 0%,
-    rgb(255 255 255 / 0.526) 12.5%,
-    rgb(255 255 255 / 0.464) 25%,
-    rgb(255 255 255 / 0.376) 37.5%,
-    rgb(255 255 255 / 0.275) 50%,
-    rgb(255 255 255 / 0.174) 62.5%,
-    rgb(255 255 255 / 0.086) 75%,
-    rgb(255 255 255 / 0.024) 87.5%,
+    rgb(255 255 255 / 0.33) 0%,
+    rgb(255 255 255 / 0.316) 12.5%,
+    rgb(255 255 255 / 0.279) 25%,
+    rgb(255 255 255 / 0.226) 37.5%,
+    rgb(255 255 255 / 0.165) 50%,
+    rgb(255 255 255 / 0.104) 62.5%,
+    rgb(255 255 255 / 0.051) 75%,
+    rgb(255 255 255 / 0.014) 87.5%,
     transparent 100%
   );
   pointer-events: none;

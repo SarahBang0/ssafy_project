@@ -12,7 +12,7 @@ import { useAuthStore } from '@/stores/auth'
 import { EXPLAIN_ACCEPTED, EXPLAIN_DONE, QUALIFICATION } from './qualificationFixtures'
 
 // FR-BID-03.25 (03.22 11번, 12/17 지은 · 예진 B 결정): 찜 체크리스트에 이미 있는 줄은 체크 칸 대신 「이미 담김」.
-// 고를 수 있는 줄의 담을 제목: 「직접생산확인증명서 준비」 · 「회사 프로필에 면허가 없습니다」 · 「기업 규모 확인」.
+// 고를 수 있는 줄의 담을 제목: 「직접생산확인증명서 준비」 · 「회사 프로필에 면허 등록」(FR-PLAN-06.7) · 「기업 규모 확인」.
 vi.mock('@/api/qualification', () => ({
   getQualification: vi.fn(),
   requestQualificationExplain: vi.fn(),
@@ -86,7 +86,7 @@ describe('FR-BID-03.25 자격 검사 「이미 담김」', () => {
     expect(checkNames()).toEqual(['직접생산확인증명서', '면허'])
     const taken = rowOf('기업 규모').get('[data-testid="checklist-taken"]')
     expect(taken.text()).toBe('이미 담김')
-    expect(taken.find('.mdi-check-circle-outline').exists()).toBe(true)
+    expect(taken.find('.lucide-circle-check').exists()).toBe(true)
     expect(button().text()).toContain('고른 항목 체크리스트에 담기')
   })
 
@@ -187,7 +187,7 @@ describe('FR-BID-03.25 자격 검사 「이미 담김」', () => {
     load.mockResolvedValue({
       items: [
         item(1, '직접생산확인증명서 준비'),
-        item(2, '회사 프로필에 면허가 없습니다'),
+        item(2, '회사 프로필에 면허 등록'),
         item(3, '기업 규모 확인'),
       ],
     })

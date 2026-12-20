@@ -7,6 +7,7 @@ import UiToggleChip from '@/components/ui/UiToggleChip.vue'
 import { toFilterChips } from '@/utils/filterChips'
 import { splitCategoryTitle } from '@/utils/categoryItems'
 import { readFilterForm } from '@/utils/filterForm'
+import { Check, ChevronDown, ChevronUp } from '@lucide/vue'
 
 // FR-BID-02.12 필터 패널의 입력 칸·칸별 검증, FR-BID-02.13 적용·초기화·포함 토글·접기.
 // FR-BID-02.22 (확정 시안 B1 · 312:3838): 「조건 검색」 줄의 「접기」/「펼치기」가 모든 폭에서 칸을 접고 편다.
@@ -134,11 +135,7 @@ defineExpose({
       >
         {{ expanded ? '접기' : '펼치기' }}
         <template #append>
-          <v-icon
-            :icon="expanded ? 'mdi-chevron-up' : 'mdi-chevron-down'"
-            size="20"
-            aria-hidden="true"
-          />
+          <v-icon :icon="expanded ? ChevronUp : ChevronDown" size="20" aria-hidden="true" />
         </template>
       </v-btn>
     </div>
@@ -192,7 +189,7 @@ defineExpose({
                 <template #append="{ isActive }">
                   <v-icon
                     v-if="isActive"
-                    icon="mdi-check"
+                    :icon="Check"
                     size="20"
                     class="ui-category-menu__check"
                     aria-hidden="true"

@@ -14,6 +14,7 @@ import UiEmpty from '@/components/ui/UiEmpty.vue'
 import UiTabs from '@/components/ui/UiTabs.vue'
 import { useNotificationStore } from '@/stores/notifications'
 import { notificationTarget } from '@/utils/notificationText'
+import { Settings } from '@lucide/vue'
 
 const PAGE_SIZE = 20
 // 탭 → 서버 group 값 (전체는 group 없음)
@@ -102,7 +103,7 @@ async function readAll() {
         class="noti__gear ml-auto d-inline-flex align-center justify-center"
         aria-label="알림 설정"
       >
-        <v-icon icon="mdi-cog-outline" size="20" aria-hidden="true" />
+        <v-icon :icon="Settings" size="20" aria-hidden="true" />
       </router-link>
       <UiButton class="noti-read-all" small :disabled="!store.unreadCount" @click="readAll">
         모두 읽음

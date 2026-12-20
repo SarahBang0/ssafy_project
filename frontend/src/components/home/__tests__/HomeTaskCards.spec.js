@@ -127,7 +127,9 @@ describe('HomeTaskCards 숫자 4칸 (FR-BID-01.13 · 01.18)', () => {
     expect(tile(w, 'comments').find('.home-tasks__name').text()).toBe('새 댓글')
     expect(tile(w, 'comments').attributes('href')).toBe('/me/notifications')
     expect(tile(w, 'comments').find('.home-tasks__go').exists()).toBe(true)
-    expect(tile(w, 'comments').find('.home-tasks__icon').classes()).toContain('mdi-chat-outline')
+    expect(tile(w, 'comments').find('.home-tasks__icon svg').classes()).toContain(
+      'lucide-message-square',
+    )
   })
 })
 
@@ -154,7 +156,9 @@ describe('HomeTaskCards 새 댓글 수 (FR-BID-01.24)', () => {
     expect(tile(w, 'comments').find('.home-tasks__name').text()).toBe('새 댓글')
     expect(tile(w, 'comments').attributes('href')).toBe('/me/notifications')
     expect(tile(w, 'comments').find('.home-tasks__chat').exists()).toBe(false)
-    expect(tile(w, 'comments').find('.home-tasks__icon').classes()).toContain('mdi-chat-outline')
+    expect(tile(w, 'comments').find('.home-tasks__icon svg').classes()).toContain(
+      'lucide-message-square',
+    )
     expect(w.findAll('[data-testid^="home-task-"]')).toHaveLength(4)
   })
 
@@ -277,5 +281,25 @@ describe('HomeTaskCards 새 댓글 누르기 (FR-BID-01.41)', () => {
 
     expect(await clickComments(new Error('mock'))).toBe('/me/notifications')
     expect(markNotificationRead).not.toHaveBeenCalled()
+  })
+})
+
+// FR-MYPAGE-01.28 (예진 12/18): 윗줄 아이콘이 20px이라 이름 글자(15px, 좁은 칸 14px)보다 커서 위아래로 튀어나왔다.
+// 아이콘을 16px로 줄여 잉크 높이를 글자 키에 맞추고, 세로 가운데 · 아이콘 위아래 여백 0으로 둔다.
+// jsdom은 잉크를 재지 못하므로 크기 · 규칙만 보고, 위아래 끝 비교는 PR의 4배 확대 캡처로 본다.
+describe('HomeTaskCards 윗줄 아이콘 크기 · 세로 맞춤 (FR-MYPAGE-01.28)', () => {
+  const style = taskCardsSource.slice(taskCardsSource.indexOf('<style'))
+  const block = (sel) => style.match(new RegExp(`\\n\\${sel}\\s*\\{([^}]*)\\}`))?.[1] ?? ''
+
+  it('칸 4개 모두 윗줄 아이콘이 16px이다 (이름 글자 14~15px의 키 높이)', () => {
+    const w = mountCards([card()], { commentCount: 2 })
+    for (const k of ['closing', 'prep', 'checklist', 'comments']) {
+      expect(tile(w, k).find('.home-tasks__icon').attributes('style')).toContain('font-size: 16px')
+    }
+  })
+
+  it('윗줄은 아이콘과 이름을 세로 가운데로 맞추고, 아이콘 위아래 여백은 0이다', () => {
+    expect(block('.home-tasks__head')).toMatch(/align-items:\s*center/)
+    expect(block('.home-tasks__icon')).toMatch(/margin:\s*0;/)
   })
 })

@@ -5,6 +5,7 @@ import { computed } from 'vue'
 
 import FollowButton from '@/components/follow/FollowButton.vue'
 import UiAvatar from '@/components/ui/UiAvatar.vue'
+import { ChevronRight } from '@lucide/vue'
 
 const props = defineProps({
   // { companyId, companyName, industry, regionName, following, latestPostTitle }
@@ -37,7 +38,7 @@ const subLine = computed(() =>
         @click="$emit('navigate')"
       >
         {{ company.companyName }}
-        <v-icon icon="mdi-chevron-right" size="16" aria-hidden="true" />
+        <v-icon :icon="ChevronRight" size="16" aria-hidden="true" />
       </router-link>
       <p v-if="subLine" class="text-caption ui-sub">{{ subLine }}</p>
       <p v-if="showLatestPost && company.latestPostTitle" class="text-caption ui-sub">

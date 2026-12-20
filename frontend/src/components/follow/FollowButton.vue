@@ -9,6 +9,7 @@ import { followCompany, unfollowCompany } from '@/api/follows'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import { useAuthStore } from '@/stores/auth'
+import { Check, Plus } from '@lucide/vue'
 
 const props = defineProps({
   companyId: { type: Number, required: true },
@@ -91,12 +92,7 @@ async function onClick() {
       :aria-busy="busy ? 'true' : undefined"
       @click="onClick"
     >
-      <v-icon
-        :icon="current ? 'mdi-check' : 'mdi-plus'"
-        size="16"
-        class="mr-1"
-        aria-hidden="true"
-      />
+      <v-icon :icon="current ? Check : Plus" size="16" class="mr-1" aria-hidden="true" />
       {{ current ? '팔로잉' : '팔로우' }}
     </UiButton>
     <span v-if="failed && !confirmOpen" role="alert" class="text-caption ui-danger ml-2">

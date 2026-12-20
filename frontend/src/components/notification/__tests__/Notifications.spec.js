@@ -144,7 +144,9 @@ describe('FR-NOTI-02 알림', () => {
     await mountWith(NotificationsView, '/me/notifications')
     const gear = wrapper.find('a[aria-label="알림 설정"]')
     expect(gear.exists()).toBe(true)
-    expect(gear.find('.mdi-cog-outline').attributes('aria-hidden')).toBe('true')
+    expect(
+      gear.find('.lucide-settings').element.closest('.v-icon').getAttribute('aria-hidden'),
+    ).toBe('true')
     await gear.trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/me/notifications/settings')

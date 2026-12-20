@@ -8,6 +8,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { followAgency, unfollowAgency } from '@/api/agencies'
 import UiButton from '@/components/ui/UiButton.vue'
 import { useAuthStore } from '@/stores/auth'
+import { Check, Plus } from '@lucide/vue'
 
 const props = defineProps({
   agencyCode: { type: String, required: true },
@@ -71,12 +72,7 @@ function onClick() {
       :aria-busy="busy ? 'true' : undefined"
       @click="onClick"
     >
-      <v-icon
-        :icon="current ? 'mdi-check' : 'mdi-plus'"
-        size="16"
-        class="mr-1"
-        aria-hidden="true"
-      />
+      <v-icon :icon="current ? Check : Plus" size="16" class="mr-1" aria-hidden="true" />
       {{ current ? '팔로잉' : '팔로우' }}
     </UiButton>
     <span v-if="failed" role="alert" class="text-caption ui-danger ml-2">

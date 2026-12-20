@@ -105,7 +105,7 @@ describe('FR-WATCH-01.7 BidDetailView 찜하기 연결', () => {
     const w = await mountDetail()
 
     expect(watchButton(w).text()).toBe('찜함')
-    expect(watchButton(w).find('.mdi-heart').exists()).toBe(true)
+    expect(watchButton(w).find('svg.lucide-heart[fill="currentColor"]').exists()).toBe(true)
   })
 
   it('[11] 찜이 실패하면 버튼이 「찜하기」로 되돌아가고 헤더 하트 옆에 「찜하지 못했습니다」가 보인다', async () => {

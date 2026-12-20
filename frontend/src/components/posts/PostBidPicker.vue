@@ -16,6 +16,7 @@ import { computed, nextTick, ref, useId } from 'vue'
 import { searchBids } from '@/api/bids'
 import UiChip from '@/components/ui/UiChip.vue'
 import { bidLineParts, isClosedBid } from '@/utils/bidPickText'
+import { Search } from '@lucide/vue'
 
 const PAGE_SIZE = 5
 
@@ -197,7 +198,7 @@ defineExpose({ focus })
             data-testid="post-bid-search"
             @click="search()"
           >
-            <v-icon icon="mdi-magnify" size="20" aria-hidden="true" />
+            <v-icon :icon="Search" size="20" aria-hidden="true" />
           </button>
         </div>
 

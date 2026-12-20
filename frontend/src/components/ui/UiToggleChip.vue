@@ -1,4 +1,6 @@
 <script setup>
+import { Check } from '@lucide/vue'
+
 // 토글 칩 (FR-BID-01.35 G4): 체크박스 대신 쓰는 켜고 끄는 칩. 모서리 4, 꺼짐 --bg 바탕, 켜짐 청록 바탕 + 체크 표시.
 // 안에 진짜 체크박스(눈에 안 보임)를 두어 Space로 켜고 끄고, 읽기 프로그램에는 「체크박스, 선택됨」으로 읽힌다.
 // v-model(Boolean)로 쓴다. 바뀌면 update:modelValue를 바로 보낸다(저장 · 적용은 부모 몫)
@@ -24,13 +26,7 @@ defineProps({
       class="ui-toggle-chip__input"
       :disabled="disabled"
     />
-    <v-icon
-      v-if="model"
-      icon="mdi-check"
-      size="16"
-      class="ui-toggle-chip__check"
-      aria-hidden="true"
-    />
+    <v-icon v-if="model" :icon="Check" size="16" class="ui-toggle-chip__check" aria-hidden="true" />
     <span>{{ label }}</span>
   </label>
 </template>

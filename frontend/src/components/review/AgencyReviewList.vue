@@ -23,6 +23,7 @@ import UiSelect from '@/components/ui/UiSelect.vue'
 import UiStars from '@/components/ui/UiStars.vue'
 import { formatExactTime } from '@/utils/dateText'
 import { RATING_FIELDS, reviewScore } from '@/utils/reviewText'
+import { ChevronDown, ChevronUp } from '@lucide/vue'
 
 const props = defineProps({
   agencyCode: { type: String, required: true },
@@ -230,11 +231,7 @@ async function confirmDelete() {
             :aria-label="isOpen(review) ? '세부 점수 접기' : '세부 점수 펼치기'"
             @click.stop="toggleOpen(review)"
           >
-            <v-icon
-              :icon="isOpen(review) ? 'mdi-chevron-up' : 'mdi-chevron-down'"
-              size="20"
-              aria-hidden="true"
-            />
+            <v-icon :icon="isOpen(review) ? ChevronUp : ChevronDown" size="20" aria-hidden="true" />
           </button>
           <dl
             v-show="isOpen(review)"

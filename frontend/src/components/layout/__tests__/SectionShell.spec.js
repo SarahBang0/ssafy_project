@@ -109,7 +109,7 @@ describe('FR-MYPAGE-01.7 SectionShell', () => {
     const selected = wrapper.findAll('.side-nav__group--selected')
     expect(selected.map((g) => g.text())).toEqual(['찜한 공고'])
     // 하위 메뉴가 없으면 화살표도 없다
-    expect(wrapper.find('nav .mdi-chevron-right').exists()).toBe(false)
+    expect(wrapper.find('nav .lucide-chevron-right').exists()).toBe(false)
   })
 
   it('[2] 항목을 누르면 그 주소로 가고 지금 항목 표시가 따라간다', async () => {

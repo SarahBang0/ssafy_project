@@ -29,7 +29,7 @@ describe('SideNav (FR-BID-01.40)', () => {
         ],
       },
     ])
-    expect(wrapper.find('nav [class*="mdi-chevron"]').exists()).toBe(false)
+    expect(wrapper.find('nav [class*="lucide-chevron"]').exists()).toBe(false)
     expect(wrapper.findAll('.side-nav__item').map((a) => a.text())).toEqual(['전체', '자유'])
     // 하위 줄 높이 40 · 글자 14(--fs-small)
     expect(source).toMatch(

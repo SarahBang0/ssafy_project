@@ -10,6 +10,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useNotificationStore } from '@/stores/notifications'
 import { companyMenuNames, COMPANY_MEMBERS_ITEM, showCompanyMembers } from '@/utils/memberMenu'
 import { formatRole } from '@/utils/roleText'
+import { ChevronDown, Menu, User } from '@lucide/vue'
 
 const { mdAndUp, width } = useDisplay()
 // 헤더 높이: 1440px 이상 시안 88, 미만 73 (tokens.css --header-h와 같은 값, D-95 2절)
@@ -253,6 +254,7 @@ async function handleLogout() {
           :key="menu.to"
           class="app-header__menu-item d-flex align-center align-self-stretch"
           @mouseenter="hoverOpen(index)"
+          @focusin="openIndex !== null && openPanel(index)"
         >
           <router-link :to="menu.to" custom>
             <template #default="{ href, navigate }">
@@ -279,7 +281,7 @@ async function handleLogout() {
             :aria-controls="PANEL_ID"
             @click="onToggle(index, $event)"
           >
-            <v-icon icon="mdi-chevron-down" size="12" aria-hidden="true" />
+            <v-icon :icon="ChevronDown" size="12" aria-hidden="true" />
           </button>
         </div>
         <Transition name="app-header-panel">
@@ -299,6 +301,8 @@ async function handleLogout() {
                 :class="{ 'app-header__panel-col--open': openIndex === index }"
                 :style="colStyle(index)"
                 :data-testid="`header-panel-col-${index}`"
+                @mouseenter="openPanel(index)"
+                @focusin="openPanel(index)"
               >
                 <!-- FR-BID-01.44 1: 칸 제목 줄은 없앤다(위 메뉴 이름과 겹침). 읽기 프로그램용 이름은 목록 aria-label로 남긴다.
                      회원 종류를 받기 전(pending)에는 이름을 확정하지 않으므로 목록 이름도 비운다 (FR-USER-07.11) -->
@@ -349,7 +353,7 @@ async function handleLogout() {
                   aria-label="내 계정"
                   title="내 계정"
                 >
-                  <v-icon icon="mdi-account-outline" size="24" />
+                  <v-icon :icon="User" size="24" />
                 </v-btn>
               </template>
               <!-- 디자인 시안 v2 A2 377:4052 (FR-USER-02.11): 머리 「이름 · 역할」, 이메일, 회사 화면 링크 -->
@@ -392,7 +396,7 @@ async function handleLogout() {
           aria-label="메뉴 열기"
           @click="drawer = true"
         >
-          <v-icon icon="mdi-menu" size="24" />
+          <v-icon :icon="Menu" size="24" />
         </v-btn>
       </div>
     </div>
@@ -572,10 +576,9 @@ async function handleLogout() {
 /* FR-BID-01.49 1: 고른 칸(마우스 · 열린 메뉴 · 키보드 초점)의 띠는 열 너비 전체(좌우 여백 포함) · 판 위 끝~아래 끝.
    FR-BID-01.55: 그 바탕은 가운데 위가 가장 진하고(--teal-50) 좌우 · 아래로 갈수록 투명해지는 은은한 그라데이션(01.49의 한 색 상자를 바꿈).
    FR-BID-01.58: 01.44 3의 「그 칸의 첫 항목은 --accent-deep Bold」를 없앴다. 열에 마우스만 올려도 현재 페이지가 아닌 첫 항목이 켜져 보였다.
-   청록 굵게는 현재 페이지 · 마우스 올린 항목 · 키보드 초점 항목만(아래 .app-header__panel-link 규칙). --first 표시는 이름만 남는다 */
-.app-header__panel-col--open,
-.app-header__panel-col:hover,
-.app-header__panel-col:focus-within {
+   청록 굵게는 현재 페이지 · 마우스 올린 항목 · 키보드 초점 항목만(아래 .app-header__panel-link 규칙). --first 표시는 이름만 남는다.
+   BUG-1681: 강조는 --open 하나(마우스 · 초점이 있는 칸 = openIndex). :hover · :focus-within은 따로 켜져 두 칸이 동시에 켜졌다 */
+.app-header__panel-col--open {
   background: radial-gradient(
     ellipse 60% 110% at 50% 0%,
     var(--teal-100) 0%,

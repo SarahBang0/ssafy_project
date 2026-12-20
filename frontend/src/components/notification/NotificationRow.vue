@@ -5,6 +5,7 @@
 import UiChip from '@/components/ui/UiChip.vue'
 import { formatExactTime, formatRelativeTime } from '@/utils/dateText'
 import { notificationChip, notificationSegments } from '@/utils/notificationText'
+import { ChevronRight } from '@lucide/vue'
 
 defineProps({
   item: { type: Object, required: true },
@@ -45,7 +46,7 @@ defineEmits(['open'])
     <v-icon
       v-if="arrow"
       class="noti-row__arrow"
-      icon="mdi-chevron-right"
+      :icon="ChevronRight"
       size="20"
       aria-hidden="true"
     />

@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import SearchBox from '@/components/SearchBox.vue'
+import { Search } from '@lucide/vue'
 
 // 헤더 돋보기 (FR-MYPAGE-01.5, D-76 1절). 누르면 돋보기 아래(오른쪽 끝 맞춤)에 검색창이 열린다.
 // 검색어 처리(앞뒤 공백 제거·한글 조합 중 Enter 무시)는 SearchBox가 한다. 여기서는 이동만 한다.
@@ -50,7 +51,7 @@ watch(
         aria-label="공고 검색"
         title="공고 검색"
       >
-        <v-icon icon="mdi-magnify" size="24" />
+        <v-icon :icon="Search" size="24" />
       </v-btn>
     </template>
     <!-- Enter는 SearchBox가 처리한다. v-menu의 「Enter로 다음 항목으로 넘기기·닫기」가 한글 조합 중 Enter에 끼어들지 않게 막는다 -->

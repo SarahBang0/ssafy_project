@@ -6,6 +6,7 @@
 //   목록은 칸과 같은 폭. 폭은 width(숫자 px 또는 CSS 길이) 또는 쓰는 쪽이 class로 --ui-select-w를 정해도 된다.
 // 키보드: 칸에서 Enter · Space · ↓로 열면 고른 항목이 활성, ↑↓로 옮기고(끝에서 멈춤) Enter로 고른다. Esc는 고르지 않고 닫는다.
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { Check, ChevronDown } from '@lucide/vue'
 
 const props = defineProps({
   modelValue: { type: String, required: true },
@@ -157,7 +158,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutsidePoint
       <template v-else>
         <span class="ui-select__text">{{ selectedLabel }}</span>
         <v-icon
-          icon="mdi-chevron-down"
+          :icon="ChevronDown"
           size="20"
           class="ui-select__chevron"
           :class="{ 'ui-select__chevron--open': open }"
@@ -210,7 +211,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutsidePoint
         </svg>
         <v-icon
           v-else-if="option.value === modelValue"
-          icon="mdi-check"
+          :icon="Check"
           size="20"
           class="ui-select__check"
           aria-hidden="true"

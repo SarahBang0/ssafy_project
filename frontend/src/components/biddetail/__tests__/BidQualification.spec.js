@@ -474,10 +474,10 @@ describe('FR-BID-03.21 판정 색 · 판정 상자', () => {
         .find('.qualification__verdict')
     const unknown = chipOf('면허')
     expect(unknown.classes()).toContain('ui-chip--warn')
-    expect(unknown.find('.mdi-help-circle-outline').exists()).toBe(true)
+    expect(unknown.find('.lucide-circle-question-mark').exists()).toBe(true)
     const notMet = chipOf('직접생산확인증명서')
     expect(notMet.classes()).toContain('ui-chip--danger')
-    expect(notMet.find('.mdi-close').exists()).toBe(true)
+    expect(notMet.find('.lucide-x').exists()).toBe(true)
     wrapper.unmount()
 
     vi.mocked(api.getQualification).mockResolvedValueOnce(
@@ -489,7 +489,7 @@ describe('FR-BID-03.21 판정 색 · 판정 상자', () => {
     await mountSection()
     const met = wrapper.find('.qualification__verdict')
     expect(met.classes()).toContain('ui-chip--ok')
-    expect(met.find('.mdi-check').exists()).toBe(true)
+    expect(met.find('.lucide-check').exists()).toBe(true)
   })
 
   it('[2] 판정 상자는 판정 색 클래스, 「확인 중」이면 판정 색이 없다', async () => {

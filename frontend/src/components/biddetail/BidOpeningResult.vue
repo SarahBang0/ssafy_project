@@ -12,6 +12,7 @@ import UiButton from '@/components/ui/UiButton.vue'
 import UiChip from '@/components/ui/UiChip.vue'
 import UiSectionHead from '@/components/ui/UiSectionHead.vue'
 import { formatCollectedAt } from '@/utils/dateText'
+import { Check, ChevronDown, ChevronUp } from '@lucide/vue'
 
 const props = defineProps({
   bidNo: { type: String, required: true },
@@ -127,7 +128,7 @@ watch(
             </template>
           </p>
           <UiChip v-if="first?.mine" tone="ok" data-testid="bid-opening-first-mine">
-            <v-icon icon="mdi-check" size="16" aria-hidden="true" />
+            <v-icon :icon="Check" size="16" aria-hidden="true" />
             우리 회사
           </UiChip>
           <UiButton
@@ -141,11 +142,7 @@ watch(
             @click="expanded = !expanded"
           >
             {{ expanded ? '접기' : '전체 보기' }}
-            <v-icon
-              :icon="expanded ? 'mdi-chevron-up' : 'mdi-chevron-down'"
-              size="20"
-              aria-hidden="true"
-            />
+            <v-icon :icon="expanded ? ChevronUp : ChevronDown" size="20" aria-hidden="true" />
           </UiButton>
         </div>
         <div
@@ -171,7 +168,7 @@ watch(
                   <td>
                     {{ plainText(row.companyName) }}
                     <UiChip v-if="row.mine" tone="ok" class="bid-opening__mine">
-                      <v-icon icon="mdi-check" size="16" aria-hidden="true" />
+                      <v-icon :icon="Check" size="16" aria-hidden="true" />
                       우리 회사
                     </UiChip>
                   </td>

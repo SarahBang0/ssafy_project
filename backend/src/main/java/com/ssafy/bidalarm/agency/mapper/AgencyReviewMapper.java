@@ -29,15 +29,16 @@ public interface AgencyReviewMapper {
       @Param("limit") int limit,
       @Param("offset") long offset);
 
-  /** FR-REVIEW-06.1 기관 가리지 않는 한 쪽. 정렬은 findPage와 같다. */
+  /** FR-REVIEW-06.1 기관 가리지 않는 한 쪽. 정렬은 findPage와 같다. memberId가 있으면 그 회원의 리뷰만 (FR-MYPAGE-02.3). */
   List<ReviewListRow> findAllPage(
       @Param("sort") String sort,
       @Param("q") String q,
+      @Param("memberId") Long memberId,
       @Param("limit") int limit,
       @Param("offset") long offset);
 
   /** FR-REVIEW-06.1·06.3 전체 리뷰 수. q가 있으면 기관명에 q가 든 리뷰만 센다. */
-  long countAll(@Param("q") String q);
+  long countAll(@Param("q") String q, @Param("memberId") Long memberId);
 
   /** FR-REVIEW-02.2 이 기관의 리뷰 수 */
   long count(@Param("agencyId") long agencyId);

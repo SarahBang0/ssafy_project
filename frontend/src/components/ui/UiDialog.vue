@@ -2,6 +2,7 @@
 // 공통 창: 제목 + 오른쪽 위 닫기(✕) + 내용 + (선택) 버튼 줄 slot(actions).
 // busy면 Esc·창 밖·✕로 닫히지 않는다. 닫히면 열기 전에 포커스가 있던 요소로 돌려준다.
 import { nextTick, useId, watch } from 'vue'
+import { X } from '@lucide/vue'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -54,7 +55,7 @@ function update(value) {
           :disabled="busy"
           @click="update(false)"
         >
-          <v-icon icon="mdi-close" size="20" aria-hidden="true" />
+          <v-icon :icon="X" size="20" aria-hidden="true" />
         </v-btn>
       </div>
       <slot />

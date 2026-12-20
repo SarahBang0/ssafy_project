@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 
 import { isWebUrl } from '@/utils/urlText'
+import { ChevronDown, ChevronUp, Download } from '@lucide/vue'
 
 // FR-BID-03.10 공고 상세 공고 정보 표 + 첨부 목록. 07 「공고 상세」 하나를 받아 두 구역을 그린다.
 // 값이 null·undefined·''이면 「-」, 첨부 URL이 웹 주소(http·https)가 아니면 그 줄은 파일명만 보인다.
@@ -130,7 +131,7 @@ const filesTitle = computed(() =>
             :aria-label="`${file.name} 내려받기 (새 탭)`"
             :title="`${file.name} 내려받기`"
           >
-            <v-icon icon="mdi-download-outline" size="20" aria-hidden="true" />
+            <v-icon :icon="Download" size="20" aria-hidden="true" />
           </a>
         </li>
       </ul>
@@ -145,11 +146,7 @@ const filesTitle = computed(() =>
         @click="showAll = !showAll"
       >
         {{ showAll ? '접기' : `나머지 ${hiddenCount}개 더 보기` }}
-        <v-icon
-          :icon="showAll ? 'mdi-chevron-up' : 'mdi-chevron-down'"
-          size="20"
-          aria-hidden="true"
-        />
+        <v-icon :icon="showAll ? ChevronUp : ChevronDown" size="20" aria-hidden="true" />
       </button>
     </section>
   </div>

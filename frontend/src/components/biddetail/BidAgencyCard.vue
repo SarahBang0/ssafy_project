@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 
 import { getAgency } from '@/api/agencies'
+import { ChevronDown } from '@lucide/vue'
 
 // FR-BID-03.16 공고 상세 제목 아래 기관 요약 카드 (디자이너 검수 2차, 시안 377:4873).
 // 기관 상세 API(GET /api/agencies/{agencyCode})에서 정확히 있는 값만 보인다:
@@ -102,7 +103,7 @@ function count(value) {
       >
         {{ open ? '접기' : '기관 정보 펼치기' }}
         <v-icon
-          icon="mdi-chevron-down"
+          :icon="ChevronDown"
           size="20"
           class="bid-agency__arrow"
           :class="{ 'bid-agency__arrow--open': open }"

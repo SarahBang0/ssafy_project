@@ -16,7 +16,7 @@
     "check": "oxlint . --deny-warnings && eslint . --max-warnings 0 && prettier --check --experimental-cli src/"
   },
   "dependencies": {
-    "@mdi/font": "^7.4.47",
+    "@lucide/vue": "1.0.1",
     "axios": "^1.21.1",
     "pinia": "^4.0.3",
     "pretendard": "^1.3.9",

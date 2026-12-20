@@ -125,13 +125,13 @@ describe('BidDetailHeader', () => {
   it('watched false면 빈 하트·「찜하기」, true면 찬 하트·「찜함」이다', () => {
     const off = mountHeader({ watched: false }).find('.bid-detail-header__watch')
     expect(off.text()).toBe('찜하기')
-    expect(off.find('.mdi-heart-outline').exists()).toBe(true)
-    expect(off.find('.mdi-heart').exists()).toBe(false)
+    expect(off.find('svg.lucide-heart[fill="none"]').exists()).toBe(true)
+    expect(off.find('svg.lucide-heart[fill="currentColor"]').exists()).toBe(false)
 
     const on = mountHeader({ watched: true }).find('.bid-detail-header__watch')
     expect(on.text()).toBe('찜함')
-    expect(on.find('.mdi-heart').exists()).toBe(true)
-    expect(on.find('.mdi-heart-outline').exists()).toBe(false)
+    expect(on.find('svg.lucide-heart[fill="currentColor"]').exists()).toBe(true)
+    expect(on.find('svg.lucide-heart[fill="none"]').exists()).toBe(false)
   })
 
   it('찜을 누르면 toggle-watch가 공고번호와 함께 한 번 올라오고 경로는 그대로다', async () => {
@@ -188,8 +188,8 @@ describe('FR-WATCH-01.7 BidDetailHeader 찜 표시', () => {
 
     const button = watchButton(wrapper)
     expect(button.text()).toBe('찜함')
-    expect(button.find('.mdi-heart').exists()).toBe(true)
-    expect(button.find('.mdi-heart-outline').exists()).toBe(false)
+    expect(button.find('svg.lucide-heart[fill="currentColor"]').exists()).toBe(true)
+    expect(button.find('svg.lucide-heart[fill="none"]').exists()).toBe(false)
   })
 
   it('[3] watched prop이 false면 bid.watched가 true여도 빈 하트·「찜하기」로 그린다', () => {
@@ -197,8 +197,8 @@ describe('FR-WATCH-01.7 BidDetailHeader 찜 표시', () => {
 
     const button = watchButton(wrapper)
     expect(button.text()).toBe('찜하기')
-    expect(button.find('.mdi-heart-outline').exists()).toBe(true)
-    expect(button.find('.mdi-heart').exists()).toBe(false)
+    expect(button.find('svg.lucide-heart[fill="none"]').exists()).toBe(true)
+    expect(button.find('svg.lucide-heart[fill="currentColor"]').exists()).toBe(false)
   })
 
   it('[3] watched prop을 주지 않으면 bid.watched를 따른다 (true)', () => {

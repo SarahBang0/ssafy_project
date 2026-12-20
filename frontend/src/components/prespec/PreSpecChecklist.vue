@@ -19,6 +19,7 @@ import { useAuthStore } from '@/stores/auth'
 import { pollQuestion } from '@/utils/aiPolling'
 import { PICK_WATCH_NEEDED_MESSAGE } from '@/utils/checklistPick'
 import { formatExactTime } from '@/utils/dateText'
+import { Briefcase, ChevronDown, ChevronUp, ClipboardList, FileText, Users } from '@lucide/vue'
 
 const CITE = /\s*\[근거\s*([\d,\s]+)\]/g
 
@@ -167,11 +168,11 @@ function toggleGroup(key) {
 }
 // FR-PRESPEC-02.12 (960 이상): 분류 박스. 박스를 누르면 그 분류만 거르고, 다시 누르면 모두 보인다
 const GROUP_ICONS = {
-  '제출 서류': 'mdi-file-document-outline',
-  '투입 인력': 'mdi-account-group-outline',
-  '수행 실적': 'mdi-briefcase-check-outline',
+  '제출 서류': FileText,
+  '투입 인력': Users,
+  '수행 실적': Briefcase,
 }
-const groupIcon = (name) => GROUP_ICONS[name] ?? 'mdi-clipboard-text-outline'
+const groupIcon = (name) => GROUP_ICONS[name] ?? ClipboardList
 const pickedGroup = ref('')
 watch(groups, () => {
   pickedGroup.value = ''
@@ -377,7 +378,7 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
             <span class="prep__group-name">{{ group.name }}</span>
             <span class="prep__group-count">{{ group.rows.length }}개</span>
             <v-icon
-              :icon="openGroups.has(group.key) ? 'mdi-chevron-up' : 'mdi-chevron-down'"
+              :icon="openGroups.has(group.key) ? ChevronUp : ChevronDown"
               size="20"
               class="ml-auto"
               aria-hidden="true"
