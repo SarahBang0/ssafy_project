@@ -41,6 +41,20 @@ export function shadowEdgeFade(u, v) {
   return edge(u) * edge(v)
 }
 
+// BUG-1694: 크기 조절 중 캔버스 크기 맞춤을 묶는 시간(ms)
+export const RESIZE_DEBOUNCE_MS = 120
+
+// 빈 껍데기 (Red): 아직 묶지 않고 바로 부른다
+export function debounceResize(fn, wait) {
+  void wait
+  return {
+    schedule() {
+      fn()
+    },
+    cancel() {},
+  }
+}
+
 // 바닥 그림자 머티리얼: 그림 그대로 + 가장자리 페이드. 가운데 영역은 알파 1배라 그림자 모양 · 진하기는 그대로다
 export function createShadowMaterial(texture) {
   const material = new THREE.MeshBasicMaterial({
