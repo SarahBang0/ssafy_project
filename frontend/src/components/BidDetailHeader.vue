@@ -1,4 +1,5 @@
 <script setup>
+import UiChip from '@/components/ui/UiChip.vue'
 import UiHeart from '@/components/ui/UiHeart.vue'
 import { computed } from 'vue'
 
@@ -67,34 +68,24 @@ const preSpecText = computed(() => {
       <v-chip v-if="isCanceled" size="small" label color="error" variant="flat">
         취소된 공고
       </v-chip>
-      <v-chip v-if="kindText" size="small" label class="bid-detail-header__chip--soft">
-        {{ kindText }}
-      </v-chip>
-      <v-chip v-if="bid.isNegotiation" size="small" label class="bid-detail-header__chip--soft">
-        {{ NEGOTIATION_TEXT }}
-      </v-chip>
-      <v-chip
-        v-if="changedText"
-        size="small"
-        label
-        variant="outlined"
-        class="bid-detail-header__changed bid-detail-header__chip--line"
-      >
-        {{ changedText }}
-      </v-chip>
-      <v-chip
+      <!-- FR-BID-03.26 (#1696) 순서: 취소된 공고 → 사전규격 링크 → 공고 종류 → 협상 계약 → MM/DD 내용 변경 -->
+      <router-link
         v-if="preSpecText"
         :to="`/pre-specs/${bid.preSpecNo}`"
-        size="small"
-        label
-        variant="outlined"
-        class="bid-detail-header__pre-spec bid-detail-header__chip--line"
+        class="bid-detail-header__pre-spec"
       >
-        <template #prepend>
-          <v-icon :icon="Link" size="16" aria-hidden="true" />
-        </template>
+        <v-icon :icon="Link" size="16" aria-hidden="true" />
         {{ preSpecText }}
-      </v-chip>
+      </router-link>
+      <UiChip v-if="kindText" tone="soft" class="bid-detail-header__kind">
+        {{ kindText }}
+      </UiChip>
+      <UiChip v-if="bid.isNegotiation" tone="soft" class="bid-detail-header__negotiation">
+        {{ NEGOTIATION_TEXT }}
+      </UiChip>
+      <UiChip v-if="changedText" tone="soft" class="bid-detail-header__changed">
+        {{ changedText }}
+      </UiChip>
     </div>
 
     <div class="d-flex flex-column flex-sm-row justify-sm-space-between align-sm-start ga-3">
@@ -162,15 +153,32 @@ const preSpecText = computed(() => {
   font-weight: 700;
 }
 
-.bid-detail-header__chip--soft {
-  background: var(--bg);
-  color: var(--sub);
+/* FR-BID-03.26 (#1696): 보조 배지(UiChip)는 옆 v-chip small(기본 density 26px, VChip.css --v-chip-height)과 같은 높이 */
+.bid-detail-header__kind,
+.bid-detail-header__negotiation,
+.bid-detail-header__changed {
+  height: 26px;
 }
 
-.bid-detail-header__chip--line {
-  border-color: var(--border);
-  background: var(--white);
-  color: var(--ink);
+/* 사전규격 링크: 배지와 같은 크기 · 모서리 · 굵기, 연한 청록 바탕 + 진한 청록 글자 (--accent-strong은 대비 3.7:1이라 쓰지 않는다) */
+.bid-detail-header__pre-spec {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: var(--radius-xs);
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  font-size: var(--fs-chip);
+  font-weight: 700;
+  line-height: 1.5;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.bid-detail-header__pre-spec:hover {
+  text-decoration: underline;
 }
 
 .bid-detail-header__title {

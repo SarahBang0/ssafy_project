@@ -207,6 +207,11 @@ const price = computed(() => {
   z-index: 2;
 }
 
+/* FR-BID-03.26 (#1696): 칩 줄 안에서는 협상 칩과 같은 높이 · 같은 줄에 놓인다 (제목 옆용 올림을 없앤다) */
+.bid-row__chips .ui-changed-badge {
+  margin-top: 0;
+}
+
 .bid-row__meta {
   display: flex;
   flex-wrap: wrap;
