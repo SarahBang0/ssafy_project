@@ -478,14 +478,16 @@ describe('BidSearchView (FR-BID-02.17)', () => {
     })
 
     // FR-MYPAGE-01.11: 기준 시각은 제목 옆 알약이 아니라 LNB 상자로 넘긴다 (상자 글자는 SectionShell 테스트)
-    it('[15] 성공하면 카드와 「검색 결과 1,284건」이 보이고 응답 기준 시각을 묶음 틀로 넘긴다', async () => {
+    // FR-BID-02.37(12/21 예진): 「검색 결과 n건」 줄을 없애고 지금 탭 건수로 옮김
+    it('[15] 성공하면 카드와 선택된 탭의 건수 「1,284」가 보이고 응답 기준 시각을 묶음 틀로 넘긴다', async () => {
       await mountAt('/bids')
 
       await answer(0, body({ totalCount: 1284 }))
 
       expect(wrapper.findAllComponents(BidRow)).toHaveLength(2)
       expect(wrapper.text()).toContain('테스트 공고 1')
-      expect(wrapper.text()).toContain('검색 결과 1,284건')
+      expect(wrapper.text()).not.toContain('검색 결과 1,284건')
+      expect(wrapper.find('.v-tab--selected').text()).toContain('1,284')
       expect(reportedCollectedAt.at(-1)).toBe(COLLECTED_AT)
       expect(wrapper.text()).not.toContain('10:00 기준')
     })

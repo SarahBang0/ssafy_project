@@ -16,3 +16,11 @@ export function getPreSpecChecklist(preSpecNo) {
 export function makePreSpecChecklist(preSpecNo) {
   return http.post(`/pre-specs/${encodeURIComponent(preSpecNo)}/checklist`)
 }
+
+// FR-BID-02.37 사전규격 검색 한 쪽 (GET /pre-specs, 정한 것 37번). 로그인 선택 (로그인하면 watched가 채워진다).
+// 인자: 공고 검색과 같은 키에서 category·negotiation·agencyCode만 뺀 파라미터 (keyword·agency·minPrice·maxPrice·closeFrom·closeTo·includeClosed·sort·page·size).
+// 받은 값을 고치거나 거르지 않는다. 값이 undefined인 파라미터는 axios가 쿼리에서 뺀다.
+// 돌려주는 값: 인터셉터가 꺼낸 data (07 「사전규격 검색」 items·page·size·totalCount·collectedAt), 오류는 ApiError.
+export function getPreSpecs(params) {
+  return http.get('/pre-specs', { params })
+}

@@ -9,7 +9,8 @@ import { toSearchParams } from '@/utils/searchQuery'
 // - 새 검색을 시작하면 error만 비운다. 결과는 새 응답이 올 때까지 그대로 둔다.
 // - 요청이 겹치면 마지막으로 시작한 요청의 응답만 반영한다. 앞 요청의 성공·실패는 버린다.
 // - 같은 조건 거르기·안내(토스트)는 하지 않는다.
-export function useBidSearch() {
+// FR-BID-02.37: 사전규격 탭은 인자로 getPreSpecs를 넘겨 같은 상태 모양을 쓴다 (조건에서 분류·협상·기관 코드는 화면이 뺀다). 안 주면 공고 검색이다.
+export function useBidSearch(fetchPage = searchBids) {
   const loading = ref(false)
   const error = ref(null) // { code, message } 또는 null
   const items = ref([])
@@ -29,7 +30,7 @@ export function useBidSearch() {
     loading.value = true
     error.value = null
 
-    searchBids(params).then(
+    fetchPage(params).then(
       (body) => {
         if (requestId !== latestRequest) return
         items.value = body.items
