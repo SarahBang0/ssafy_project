@@ -1119,6 +1119,7 @@ Access 필요. 고른 공고의 조달청 개찰결과(`getOpengResultListInfoOp
 | 리뷰 수정·삭제 | PUT / DELETE | `/api/reviews/{reviewId}` | ✅ | REVIEW-02 |
 | 전체 리뷰 목록 (「전체 리뷰 목록」 절, 기관 리뷰 탭) | GET | `/api/reviews` | ✅ | REVIEW-06 |
 | 내가 쓴 글·댓글·리뷰 (「내가 쓴 글·댓글·리뷰 목록」 절) | GET | `/api/members/me/posts`, `/api/members/me/comments`, `/api/members/me/reviews` (`?page=&size=`) | ✅ | MYPAGE-02 |
+| 최근 본 공고 기록·목록 (「최근 본 공고」 절) | POST / GET | `/api/members/me/recent-bids/{bidNo}`, `/api/members/me/recent-bids` | ✅ | BID-08 |
 | 리뷰 요약 (회사 단위 평균) ✏️ | GET | `/api/agencies/{agencyCode}/reviews/summary` | — | REVIEW-03 |
 | 참가 확인할 공고 목록 (「참가 확인할 공고 목록」 절) | GET | `/api/agencies/{agencyCode}/participation-candidates` | ✅ | REVIEW-04 |
 | 입찰 참가 확인 (「입찰 참가 확인」 절) | POST | `/api/agencies/{agencyCode}/participations` | ✅ | REVIEW-04 |
@@ -1350,6 +1351,29 @@ Access 필요. 로그인한 회원 본인이 쓴 것만 쓴 시각 최신순으�
     "summaryLine": "저희는 50쪽 안쪽으로 냈습니다",
     "createdAt": "2026-12-18T10:00:00+09:00", "updatedAt": "2026-12-18T10:00:00+09:00"}],
   "page": 1, "size": 20, "totalCount": 1},
+ "error": null}
+```
+
+### 최근 본 공고 기록 `POST /api/members/me/recent-bids/{bidNo}` · 목록 `GET /api/members/me/recent-bids` (BID-08.1·08.2, D-115)
+
+Access 필요. 로그인한 회원 본인이 본 공고만 다룬다(회사 단위가 아니다). 비로그인은 저장도 목록도 없다.
+
+- 기록 `POST`: 처음 보는 공고면 줄이 생기고, 이미 본 공고면 본 시각만 바뀐다. 한 회원의 줄이 3개를 넘으면 가장 오래된 줄부터 지워 3개만 남긴다. 처음·다시 모두 200 `data: null`. 공고번호는 정리한 뒤 쓴다(공고 상세와 같음).
+- 기록 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`, 공고번호 형식 오류 400 `INVALID_INPUT`, 없는 공고 404 `BID_NOT_FOUND`. 마감 지난 공고·취소된 공고도 기록된다.
+- 목록 `GET`: 요청 파라미터 없음(쪽·정렬 없음). 응답 `data: { items, collectedAt }`. `items`는 최근 본 순서(같은 시각이면 나중에 기록한 것 먼저)로 최대 3개, 없으면 200과 빈 `items`.
+- 한 줄: `{ bid, closed, canceled }`. `bid`는 「공고 카드」와 같은 칸(최신 차수 값, `watched`는 내 회사의 찜 여부)이고, `closed`·`canceled`는 「내 찜 목록」 항목과 같은 뜻이다. 본 시각은 내리지 않는다.
+- `collectedAt`: 마지막 성공 수집 끝 시각(없으면 `null`). 공고 행이 없는 비정상 줄은 목록에서 빠진다.
+- 목록 오류: Access 없음·만료·탈퇴한 회원 401 `UNAUTHORIZED`.
+
+```json
+{"success": true,
+ "data": {"items": [
+   {"bid": {"bidNoticeNo": "R26BK01736987", "bidNoticeOrd": "000", "title": "OO시 도로 보수 공사",
+            "demandAgencyName": "OO시", "estimatedPrice": 50000000, "budgetAmount": null,
+            "closeAt": "2026-12-24T18:00:00+09:00", "noticeKind": "일반공고",
+            "isNegotiation": false, "watched": false},
+    "closed": false, "canceled": false}],
+  "collectedAt": "2026-12-21T09:00:00+09:00"},
  "error": null}
 ```
 
