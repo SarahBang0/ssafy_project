@@ -2,7 +2,7 @@
 
 - 출처: 노션 「설계」 ERD 규칙 · 「DB 설계 (5회차)」 DDL·결정 기록 · 「기획·설계 산출물 가이드」 ⑦ · 「기능명세서 v2」 테이블 목록 (2026-11-24 사본).
 - 제출물: ERD 이미지 [`03-ERD.png`](03-ERD.png) + `Schema.sql`. DDL은 `Schema.sql`이 원본이고, 이 파일은 구조와 결정만 적는다.
-- ERD 이미지는 2026-12-21 `schema.sql`의 `CREATE TABLE`·FK에서 만든 draw.io 그림이다 (원본 [`03-ERD.drawio`](03-ERD.drawio)). 색은 아래 「구분」(사용자 파생·공공데이터·계산·운영), 선은 FK만 그렸다. FK 없는 관계(저장본·제한 테이블)는 아래 표의 설명을 본다.
+- ERD 이미지는 2026-12-21 `schema.sql`을 ERDCloud에 가져와(Import, MySQL) 내보낸 그림이다. 가져올 때 ERDCloud가 못 읽는 CHECK 제약·콜레이션·`IF NOT EXISTS`만 뺐고 테이블 34개·칼럼·FK는 그대로다. FK 없는 관계(저장본·제한 테이블)는 아래 표의 설명을 본다.
 - `docs/features.md` 7장: 노션 v2의 테이블 표는 11/24 결정 **전** 기준이라 이 파일에서 다시 맞춘다.
 
 > **DDL: [`backend/src/main/resources/schema.sql`](../../backend/src/main/resources/schema.sql)** (D-32). 1차·2차와 여유 기간 테이블이 모두 들어 있다(2026-12-21 develop 기준). 아래 「지금 있는 테이블」이 그 요약이고, 「다른 점」은 D-32·D-30으로 정했다.
