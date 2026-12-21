@@ -1,6 +1,6 @@
 # FR-BID-08.1 최근 본 공고 저장·기록 API
 
-이슈 #1699 · PR (미정) · 수용 기준 [BID.md 「FR-BID-08.1」](../../requirements/BID.md) · 커밋 Red 909347ea / Green 51a3d464
+이슈 #1699 · PR #1704 · 수용 기준 [BID.md 「FR-BID-08.1」](../../requirements/BID.md) · 커밋 Red 909347ea / Green 51a3d464
 
 ## 빈틈 질문
 
