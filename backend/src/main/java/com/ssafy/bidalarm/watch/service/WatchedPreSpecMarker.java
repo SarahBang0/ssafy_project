@@ -2,6 +2,7 @@ package com.ssafy.bidalarm.watch.service;
 
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.prespec.dto.PreSpecDetail;
+import com.ssafy.bidalarm.prespec.dto.PreSpecSearchResponse;
 import com.ssafy.bidalarm.watch.domain.WatchMemo;
 import com.ssafy.bidalarm.watch.mapper.WatchMapper;
 import org.springframework.stereotype.Component;
@@ -27,5 +28,10 @@ public class WatchedPreSpecMarker {
     WatchMemo row =
         watchMapper.findMemoByCompanyAndPreSpecNo(member.companyId(), detail.preSpecNo());
     return detail.withWatch(row != null, row == null ? null : row.memo());
+  }
+
+  /** 검색 카드의 watched를 채운다. FR-BID-02.36 (빈 껍데기) */
+  public PreSpecSearchResponse mark(AuthMember member, PreSpecSearchResponse search) {
+    throw new UnsupportedOperationException("FR-BID-02.36 미구현");
   }
 }
