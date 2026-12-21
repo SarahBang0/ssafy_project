@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.prespec.mapper.PreSpecSearchMapper">
+
+  <sql id="searchWhere">
+    WHERE ps.bid_notice_nos IS NULL
+    <if test="!includeClosed">
+      AND (ps.opinion_close_at IS NULL OR ps.opinion_close_at &gt;= #{now})
+    </if>
+  </sql>
+
+  <sql id="displayPrice">
+    CASE WHEN ps.budget_amount &gt; 1 THEN ps.budget_amount ELSE NULL END
+  </sql>
+
+  <select id="count" resultType="long">
+    SELECT COUNT(*)
+    FROM pre_spec ps
+    <include refid="searchWhere"/>
+  </select>
+
+  <select id="find" resultType="com.ssafy.bidalarm.prespec.domain.PreSpec">
+    SELECT ps.pre_spec_no, ps.title, ps.demand_agency_name, ps.budget_amount,
+      ps.opinion_close_at, ps.registered_at, ps.spec_doc_url
+    FROM pre_spec ps
+    <include refid="searchWhere"/>
+    <choose>
+      <when test="sort.name() == 'CLOSE_AT'">
+        ORDER BY CASE WHEN ps.opinion_close_at IS NULL THEN 2 WHEN ps.opinion_close_at &gt;= #{now} THEN 0 ELSE 1 END ASC,
+          CASE WHEN ps.opinion_close_at &gt;= #{now} THEN ps.opinion_close_at END ASC,
+          CASE WHEN ps.opinion_close_at &lt; #{now} THEN ps.opinion_close_at END DESC,
+          ps.pre_spec_no ASC
+      </when>
+      <when test="sort.name() == 'PRICE'">
+        ORDER BY (<include refid="displayPrice"/>) IS NULL ASC, (<include refid="displayPrice"/>) DESC, ps.pre_spec_no ASC
+      </when>
+      <otherwise>
+        ORDER BY (ps.registered_at IS NULL) ASC, ps.registered_at DESC, ps.pre_spec_no ASC
+      </otherwise>
+    </choose>
+    LIMIT #{size} OFFSET #{offset}
+  </select>
+</mapper>

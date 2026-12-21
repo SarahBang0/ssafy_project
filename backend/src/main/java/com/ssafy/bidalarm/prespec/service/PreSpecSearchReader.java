@@ -1,0 +1,32 @@
+package com.ssafy.bidalarm.prespec.service;
+
+import com.ssafy.bidalarm.prespec.domain.PreSpec;
+import com.ssafy.bidalarm.prespec.mapper.PreSpecSearchMapper;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.List;
+import org.springframework.stereotype.Service;
+
+/** 사전규격 목록 검색. FR-BID-02.34 */
+@Service
+public class PreSpecSearchReader {
+
+  private final Clock clock;
+  private final PreSpecSearchMapper mapper;
+
+  public PreSpecSearchReader(Clock clock, PreSpecSearchMapper mapper) {
+    this.clock = clock;
+    this.mapper = mapper;
+  }
+
+  public PreSpecSearchResult read(PreSpecSearchCondition condition) {
+    LocalDateTime now = LocalDateTime.now(clock.withZone(ZoneId.of("Asia/Seoul")));
+    long offset = ((long) condition.getPage() - 1) * condition.getSize();
+    boolean includeClosed = condition.isIncludeClosed();
+    long total = mapper.count(includeClosed, now);
+    List<PreSpec> items =
+        mapper.find(includeClosed, now, condition.getSort(), condition.getSize(), offset);
+    return new PreSpecSearchResult(total, items);
+  }
+}
