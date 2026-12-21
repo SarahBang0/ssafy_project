@@ -7,11 +7,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** 검색 조건을 SQL 파라미터로 바꾸는 공용 변환. 공고 검색과 분류 건수가 함께 쓴다. */
-final class SearchParams {
+public final class SearchParams {
 
   private SearchParams() {}
 
-  static List<String> toKeywords(String keyword) {
+  public static List<String> toKeywords(String keyword) {
     List<String> words = new ArrayList<>();
     if (keyword == null) {
       return words;
@@ -33,7 +33,7 @@ final class SearchParams {
     return words;
   }
 
-  static String toAgency(String agency) {
+  public static String toAgency(String agency) {
     String trimmed = BlankText.trim(agency);
     return trimmed == null ? null : escapeLike(trimmed);
   }
@@ -50,11 +50,11 @@ final class SearchParams {
     return Boolean.TRUE.equals(negotiation) ? BidSummary.NEGOTIATION_CODE : null;
   }
 
-  static LocalDateTime toCloseFromAt(LocalDate closeFrom) {
+  public static LocalDateTime toCloseFromAt(LocalDate closeFrom) {
     return closeFrom == null ? null : closeFrom.atStartOfDay();
   }
 
-  static LocalDateTime toCloseToBefore(LocalDate closeTo) {
+  public static LocalDateTime toCloseToBefore(LocalDate closeTo) {
     return closeTo == null ? null : closeTo.plusDays(1).atStartOfDay();
   }
 

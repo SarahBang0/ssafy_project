@@ -7,6 +7,26 @@
     <if test="!includeClosed">
       AND (ps.opinion_close_at IS NULL OR ps.opinion_close_at &gt;= #{now})
     </if>
+    <if test="keywords != null">
+      <foreach collection="keywords" item="w">
+        AND LOWER(ps.title) LIKE CONCAT('%', LOWER(#{w}), '%') ESCAPE '!'
+      </foreach>
+    </if>
+    <if test="agency != null">
+      AND LOWER(ps.demand_agency_name) LIKE CONCAT('%', LOWER(#{agency}), '%') ESCAPE '!'
+    </if>
+    <if test="minPrice != null">
+      AND (<include refid="displayPrice"/>) &gt;= #{minPrice}
+    </if>
+    <if test="maxPrice != null">
+      AND (<include refid="displayPrice"/>) &lt;= #{maxPrice}
+    </if>
+    <if test="closeFromAt != null">
+      AND ps.opinion_close_at &gt;= #{closeFromAt}
+    </if>
+    <if test="closeToBefore != null">
+      AND ps.opinion_close_at &lt; #{closeToBefore}
+    </if>
   </sql>
 
   <sql id="displayPrice">
