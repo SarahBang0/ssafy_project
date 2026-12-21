@@ -131,6 +131,7 @@ async function save() {
         class="flex-grow-1 watch-memo-compact-text"
         :class="{ 'watch-memo-compact-text--empty': !current }"
         :title="current || undefined"
+        @click="startEdit"
       >
         <span v-if="current" class="d-sr-only">메모: </span>{{ current || '메모 없음' }}
       </p>
@@ -171,8 +172,12 @@ async function save() {
 
 <style scoped>
 /* 카드 아래 줄(FR-MYPAGE-01.22): 한 줄 글 + 줄임표. 메모 있으면 --ink, 없으면 --mute */
+/* BUG-1743: 메모 글을 눌러도 편집이 열린다. 카드 전체를 덮는 제목 링크(::after) 위에 둔다 */
 .watch-memo-compact-text {
+  position: relative;
+  z-index: 1;
   min-width: 0;
+  cursor: pointer;
   overflow: hidden;
   color: var(--ink);
   font-size: var(--fs-small);
