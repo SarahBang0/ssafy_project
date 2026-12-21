@@ -400,3 +400,27 @@ describe('WatchMemoLine 편집 중 부모 memo 변경 (FR-WATCH-02.3)', () => {
     expect(w.text()).toContain('메모: 다른 곳에서 고친 메모')
   })
 })
+
+// BUG-1743: 찜 카드 아래 줄(compact)에서는 메모 글을 눌러도 편집이 열린다. 그 밖 화면은 그대로다
+describe('WatchMemoLine 메모 글 클릭 (BUG-1743)', () => {
+  it('compact이면 메모 글을 눌러 메모 편집 칸이 열리고 editing(true)을 알린다', async () => {
+    const w = mountLine({ compact: true, memo: '회의 전에 확인' })
+
+    await w.get('.watch-memo-compact-text').trigger('click')
+    await flushPromises()
+
+    expect(textarea(w).exists()).toBe(true)
+    expect(textarea(w).attributes('aria-label')).toBe('메모')
+    expect(w.emitted('editing')).toEqual([[true]])
+  })
+
+  it('compact가 아니면 메모 글을 눌러도 편집 칸이 열리지 않는다', async () => {
+    const w = mountLine({ compact: false, memo: '회의 전에 확인' })
+
+    await w.get('.watch-memo-text').trigger('click')
+    await flushPromises()
+
+    expect(textarea(w).exists()).toBe(false)
+    expect(w.emitted('editing')).toBeUndefined()
+  })
+})

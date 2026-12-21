@@ -180,3 +180,51 @@ describe('FR-MYPAGE-01.22 WatchCard 카드 모양', () => {
     for (const r of afterRules) expect(r.trim()).toMatch(/^\.watch-card \.watch-card__link/)
   })
 })
+
+// BUG-1743: 아래 줄 메모 글을 누르면 편집이 열려야 하고(공고로 가지 않는다), 아래 줄은 카드 바닥에 고정된다
+describe('BUG-1743 WatchCard 메모 글 클릭 · 아래 줄 위치', () => {
+  const sourceOf = (file) => readFileSync(resolve(cwd(), `src/components/watch/${file}`), 'utf8')
+  // 선택자 글자가 정확히 `selector {`로 시작하는 규칙의 본문
+  const ruleBody = (css, selector) => {
+    const at = css.indexOf(`${selector} {`)
+    if (at < 0) throw new Error(`규칙이 없습니다: ${selector}`)
+    return css.slice(at, css.indexOf('}', at))
+  }
+
+  it.each([
+    ['메모 없는 공고', { item: bidItem }],
+    ['메모 있는 공고', { item: { ...bidItem, memo: '제안서 목차 정리 중' } }],
+    ['사전규격', { item: preSpecItem }],
+  ])(
+    '[메모 글] %s 카드에서 메모 글을 누르면 메모 편집 칸이 열리고 상세로 가지 않는다',
+    async (_name, props) => {
+      mountCard(props)
+      expect(wrapper.find('textarea[aria-label="메모"]').exists()).toBe(false)
+
+      await wrapper.get('.watch-memo-compact-text').trigger('click')
+      await flushPromises()
+
+      expect(wrapper.find('textarea[aria-label="메모"]').exists()).toBe(true)
+      expect(router.currentRoute.value.path).toBe('/')
+    },
+  )
+
+  it('[메모 글] 메모 글 규칙에 position:relative와 z-index:1이 있어 카드 전체 링크(::after) 위에 온다', () => {
+    const css = sourceOf('WatchMemoLine.vue')
+    const rules = [...css.matchAll(/([^{}]*\.watch-memo-compact-text[^{}]*)\{([^}]*)\}/g)]
+    expect(rules.length).toBeGreaterThan(0)
+    const covered = rules.filter(
+      ([, , body]) => /position:\s*relative/.test(body) && /z-index:\s*1\b/.test(body),
+    )
+    expect(covered.length).toBeGreaterThan(0)
+  })
+
+  it('[아래 줄 고정] .watch-card는 세로 flex이고 .watch-card__bottom은 margin-top:auto로 카드 바닥에 붙는다', () => {
+    const css = sourceOf('WatchCard.vue')
+
+    const card = ruleBody(css, '.watch-card')
+    expect(card).toMatch(/display:\s*flex/)
+    expect(card).toMatch(/flex-direction:\s*column/)
+    expect(ruleBody(css, '.watch-card__bottom')).toMatch(/margin-top:\s*auto/)
+  })
+})
