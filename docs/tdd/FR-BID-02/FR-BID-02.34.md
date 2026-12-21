@@ -1,6 +1,6 @@
 # FR-BID-02.34 사전규격 검색: 기본 조회 · 숨김 · 정렬
 
-이슈 #1710 · PR (미정) (요구사항 PR #1714 위에 쌓음) · 수용 기준 [BID.md 「FR-BID-02.34」](../../requirements/BID.md) · 커밋 Red 53ee5531 / Green f070874b
+이슈 #1710 · PR #1720 · 수용 기준 [BID.md 「FR-BID-02.34」](../../requirements/BID.md) · 커밋 Red 53ee5531 / Green f070874b
 
 ## 빈틈 질문
 
