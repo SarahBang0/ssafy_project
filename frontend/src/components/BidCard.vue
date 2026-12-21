@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 
 import DdayChip from '@/components/DdayChip.vue'
+import UiChip from '@/components/ui/UiChip.vue'
 import UiHeart from '@/components/ui/UiHeart.vue'
 import { NEGOTIATION_TEXT, noticeKindText } from '@/utils/bidChipText'
 import { formatDeadline } from '@/utils/dateText'
@@ -41,12 +42,12 @@ const kindText = computed(() => noticeKindText(props.bid.noticeKind))
     <div class="d-flex align-center justify-space-between ga-2 mb-2">
       <div class="d-flex flex-wrap align-center ga-1">
         <DdayChip :close-at="bid.closeAt" :now="now" />
-        <v-chip v-if="kindText" size="x-small" label color="grey" variant="tonal">
+        <UiChip v-if="kindText" tone="soft" class="bid-card__kind">
           {{ kindText }}
-        </v-chip>
-        <v-chip v-if="bid.isNegotiation" size="x-small" label color="primary" variant="outlined">
+        </UiChip>
+        <UiChip v-if="bid.isNegotiation" tone="soft" class="bid-card__negotiation">
           {{ NEGOTIATION_TEXT }}
-        </v-chip>
+        </UiChip>
         <v-chip
           v-if="score >= 1"
           size="x-small"
@@ -119,6 +120,12 @@ const kindText = computed(() => noticeKindText(props.bid.noticeKind))
   font-size: var(--fs-chip);
 }
 
+/* FR-BID-03.26 (#1696): 종류 · 협상 칩(UiChip)도 옆 칩과 같은 24px. 색 · 테두리 · 모서리 · 글자는 UiChip 그대로 */
+.bid-card__kind,
+.bid-card__negotiation {
+  height: 24px;
+}
+
 .bid-card__title {
   line-height: 1.4;
   display: -webkit-box;
@@ -153,21 +160,29 @@ const kindText = computed(() => noticeKindText(props.bid.noticeKind))
   border-radius: var(--radius-md);
 }
 
-/* 「변경됨」: 카드 전체 링크 위에 둔다 (하트처럼) */
+/* 「변경됨」: 카드 전체 링크 위에 둔다 (하트처럼).
+   FR-BID-03.26 (#1696): 모양은 보조 배지(UiChip soft, UiChangedBadge와 같은 값). 링크일 때만 마우스 올림 */
 .bid-card__changed {
   position: relative;
   z-index: 2;
+  display: inline-flex;
+  align-items: center;
   flex: none;
-  margin-top: 3px;
-  padding: 1px 6px;
-  border: 1px solid var(--accent);
-  border-radius: var(--radius-sm);
-  background: var(--accent-soft);
-  color: var(--accent-strong);
-  font-size: var(--fs-small);
+  margin-top: -2px;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  background: var(--bg);
+  color: var(--sub);
+  font-size: var(--fs-chip);
   font-weight: 700;
+  line-height: 1.5;
   text-decoration: none;
   white-space: nowrap;
+}
+
+a.bid-card__changed:hover {
+  background: var(--bg-hover);
 }
 
 .bid-card__heart {
