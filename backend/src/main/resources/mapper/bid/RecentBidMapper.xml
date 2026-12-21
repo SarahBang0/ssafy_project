@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ssafy.bidalarm.bid.mapper.RecentBidMapper">
+
+  <insert id="insert">
+    INSERT INTO recent_bid (member_id, bid_no, viewed_at)
+    VALUES (#{memberId}, #{bidNo}, #{viewedAt})
+  </insert>
+
+  <update id="updateViewedAt">
+    UPDATE recent_bid SET viewed_at = #{viewedAt}
+    WHERE member_id = #{memberId} AND bid_no = #{bidNo}
+  </update>
+
+  <!-- MySQL은 DELETE 서브쿼리에서 같은 표를 직접 참조할 수 없어 파생 테이블로 감싼다. -->
+  <delete id="deleteOverLimit">
+    DELETE FROM recent_bid
+    WHERE member_id = #{memberId}
+      AND id IN (
+        SELECT id FROM (
+          SELECT id FROM recent_bid
+          WHERE member_id = #{memberId}
+          ORDER BY viewed_at DESC, id DESC
+          LIMIT 1000000 OFFSET #{keep}
+        ) AS old_rows
+      )
+  </delete>
+</mapper>
