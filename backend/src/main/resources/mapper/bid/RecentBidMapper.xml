@@ -25,4 +25,19 @@
         ) AS old_rows
       )
   </delete>
+
+  <!-- 최근 본 순서로 limit줄을 먼저 자른 뒤 최신 차수 공고를 붙인다. 공고 행이 없는 줄은 INNER JOIN에서 빠진다. FR-BID-08.2 -->
+  <select id="findRecentNotices" resultType="com.ssafy.bidalarm.bid.domain.BidNotice">
+    SELECT <include refid="com.ssafy.bidalarm.bid.mapper.HomeBidMapper.noticeColumns"/>
+    FROM (
+      SELECT id, bid_no, viewed_at
+      FROM recent_bid
+      WHERE member_id = #{memberId}
+      ORDER BY viewed_at DESC, id DESC
+      LIMIT #{limit}
+    ) r
+    JOIN bid_notice bn ON bn.bid_no = r.bid_no
+    WHERE <include refid="com.ssafy.bidalarm.bid.mapper.BidNoticeMapper.latestOrdOnly"><property name="alias" value="bn"/></include>
+    ORDER BY r.viewed_at DESC, r.id DESC
+  </select>
 </mapper>
