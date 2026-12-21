@@ -291,4 +291,26 @@ const price = computed(() => {
     grid-row: 1;
   }
 }
+
+/* 줄이 놓인 목록 상자 폭 기준 (BUG-1716). 금액 칸 135 · 왼쪽 58 · 하트 32 · 간격 60 · 여백 6 = 291에 제목 10자(130)를 더한 421px에 긴 금액 여유를 둔 460 미만. 상자에 container-type이 없는 곳은 위 @media가 맡는다 */
+@container (max-width: 459.98px) {
+  .bid-row {
+    grid-template-columns: var(--row-left) minmax(0, 1fr) var(--row-heart);
+    gap: 10px;
+    align-items: start;
+    min-height: 0;
+    padding: 16px 0;
+  }
+
+  .bid-row__right {
+    grid-column: 2;
+    grid-row: 2;
+    text-align: left;
+  }
+
+  .bid-row__watch {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}
 </style>

@@ -62,6 +62,8 @@ async function toggle(bid) {
 
 <style scoped>
 .agency-bids {
+  /* BidRow가 줄 폭을 보고 좁은 모양으로 바뀌게 한다 (BUG-1716) */
+  container-type: inline-size;
   list-style: none;
   margin: 0;
   padding: 0;

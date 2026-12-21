@@ -210,16 +210,18 @@ watch(
         @change="field = $event"
       >
         <template #rows="{ items }">
-          <BidRow
-            v-for="bid in items"
-            :key="bid.bidNoticeNo"
-            :bid="bid"
-            :changed="changedBids.has(bid.bidNoticeNo)"
-            :watched="watchToggle.isWatched(bid.bidNoticeNo, bid.watched)"
-            :watch-busy="watchToggle.isPending(bid.bidNoticeNo)"
-            :watch-message="failureOf(bid, 'today')"
-            @toggle-watch="onToggleWatch(bid, 'today')"
-          />
+          <div class="home-sections__rows">
+            <BidRow
+              v-for="bid in items"
+              :key="bid.bidNoticeNo"
+              :bid="bid"
+              :changed="changedBids.has(bid.bidNoticeNo)"
+              :watched="watchToggle.isWatched(bid.bidNoticeNo, bid.watched)"
+              :watch-busy="watchToggle.isPending(bid.bidNoticeNo)"
+              :watch-message="failureOf(bid, 'today')"
+              @toggle-watch="onToggleWatch(bid, 'today')"
+            />
+          </div>
         </template>
         <template #fallback>
           <p v-if="todayItems.length === 0" class="home-sections__empty">
@@ -327,7 +329,14 @@ watch(
 }
 
 .home-sections__list {
+  /* BidRow가 줄 폭을 보고 좁은 모양으로 바뀌게 한다 (BUG-1716) */
+  container-type: inline-size;
   border-top: 1px solid var(--line);
+}
+
+.home-sections__rows {
+  /* BidRow가 줄 폭을 보고 좁은 모양으로 바뀌게 한다 (BUG-1716) */
+  container-type: inline-size;
 }
 
 .home-sections__row-skeleton {
