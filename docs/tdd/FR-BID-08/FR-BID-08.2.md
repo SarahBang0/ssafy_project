@@ -1,11 +1,11 @@
 # FR-BID-08.2 최근 본 공고 목록 API
 
-이슈 #1700 · PR (미정, #1704 위에 쌓음) · 수용 기준 [BID.md 「FR-BID-08.2」](../../requirements/BID.md) · 커밋 Red (미정) / Green (미정)
+이슈 #1700 · PR (미정, #1704 위에 쌓음) · 수용 기준 [BID.md 「FR-BID-08.2」](../../requirements/BID.md) · 커밋 Red e3e545ba / Green 96bcd8fb
 
 ## 빈틈 질문
 
 - 08.1(#1704) 위에 쌓는다. 빈틈은 `/req`(12/21)에서 정했다: 최근 3개, 항목 `{ bid, closed, canceled }`, 마감·취소도 보임, 비정상 줄은 빼서 2개 이하 가능, 비로그인 401 (BID.md 「정한 것」 1~13번, D-115).
-- 모양 (작은 선택 12/21): `RecentBidController`에 `GET /api/members/me/recent-bids`, `RecentBidService.list(AuthMember)`, 응답 `bid/dto/RecentBidListResponse`(+ 항목 `RecentBidItem { bid, closed, canceled }`).
+- 모양 (작은 선택 12/21): `RecentBidController`에 `GET /api/members/me/recent-bids`, `RecentBidListService.list(AuthMember)`(Green 때 기록 서비스와 나눔: 한 서비스에 두면 08.1 단위 테스트용 생성자에 null을 넘겨야 해서), 응답 `bid/dto/RecentBidListResponse`(+ 항목 `RecentBidItem { bid, closed, canceled }`).
 - `closed`·`canceled`는 찜 목록(`WatchListService.toBidItem`)과 같은 식: `closeAt != null && closeAt < now`(now는 요청당 한 번, KST), 최신 차수 `status == CANCELED`. 공통 함수로 떼지 않는다(범위 밖 리팩터링).
 - `watched`는 찜 조회(`WatchMapper.findWatchedBidNos`)를 카드가 있을 때만 한 번 부른다. `collectedAt`은 `CollectLogMapper.findLastBidSuccessEnd`.
 - 함께 고침: 07 명세(기록·목록 두 주소), Swagger 예시, `docs/runbook/배포.md` 배포 전 CREATE TABLE.
@@ -28,4 +28,4 @@
 
 ## 결과
 
-(미정)
+테스트 10개 통과(401 2개는 회귀 보호), 백엔드 전체 4,094 통과 · reviewer ✅ 승인(반려 0) · 리팩터링 제안 2개(찜 표시를 `WatchedBidMarker`로 재사용, Swagger 예시 상수 분리)는 적용 안 함(12/21 지은) · 범위 밖 없음 · SQL은 H2로만 돌렸고 MySQL은 코드로만 확인.
