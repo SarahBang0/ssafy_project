@@ -11,11 +11,25 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface PreSpecSearchMapper {
 
-  long count(@Param("includeClosed") boolean includeClosed, @Param("now") LocalDateTime now);
+  long count(
+      @Param("includeClosed") boolean includeClosed,
+      @Param("now") LocalDateTime now,
+      @Param("keywords") List<String> keywords,
+      @Param("agency") String agency,
+      @Param("minPrice") Long minPrice,
+      @Param("maxPrice") Long maxPrice,
+      @Param("closeFromAt") LocalDateTime closeFromAt,
+      @Param("closeToBefore") LocalDateTime closeToBefore);
 
   List<PreSpec> find(
       @Param("includeClosed") boolean includeClosed,
       @Param("now") LocalDateTime now,
+      @Param("keywords") List<String> keywords,
+      @Param("agency") String agency,
+      @Param("minPrice") Long minPrice,
+      @Param("maxPrice") Long maxPrice,
+      @Param("closeFromAt") LocalDateTime closeFromAt,
+      @Param("closeToBefore") LocalDateTime closeToBefore,
       @Param("sort") BidSort sort,
       @Param("size") int size,
       @Param("offset") long offset);
