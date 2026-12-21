@@ -1,6 +1,8 @@
 package com.ssafy.bidalarm.bid.service;
 
+import com.ssafy.bidalarm.bid.dto.RecentBidListResponse;
 import com.ssafy.bidalarm.bid.mapper.RecentBidMapper;
+import com.ssafy.bidalarm.global.auth.AuthMember;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -35,5 +37,10 @@ public class RecentBidService {
       recentBidMapper.updateViewedAt(memberId, cleanedBidNo, now);
     }
     recentBidMapper.deleteOverLimit(memberId, KEEP);
+  }
+
+  /** 최근 본 공고 목록 (최근 3개). FR-BID-08.2 */
+  public RecentBidListResponse list(AuthMember member) {
+    throw new UnsupportedOperationException("FR-BID-08.2 미구현");
   }
 }
