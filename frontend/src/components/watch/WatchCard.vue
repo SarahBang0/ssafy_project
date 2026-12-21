@@ -482,6 +482,11 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
   z-index: 1;
 }
 
+/* FR-BID-03.26 (#1696): 칩 줄 안에서는 다른 칩 줄에 놓인다 (제목 옆용 올림을 없앤다) */
+.watch-card__chips .ui-changed-badge {
+  margin-top: 0;
+}
+
 /* 하트는 위 줄 높이를 늘리지 않게 위아래 여백을 당긴다 */
 .watch-card__heart.ui-heart.v-btn {
   position: relative;
