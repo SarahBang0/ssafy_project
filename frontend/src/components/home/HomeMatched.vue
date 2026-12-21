@@ -455,6 +455,8 @@ watch(
 }
 
 .home-matched__list {
+  /* BidRow가 줄 폭을 보고 좁은 모양으로 바뀌게 한다 (BUG-1716) */
+  container-type: inline-size;
   margin: 0;
   padding: 0;
   list-style: none;
