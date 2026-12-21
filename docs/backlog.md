@@ -278,6 +278,7 @@
 - (2026-12-21, FR-BID-02.38 중 발견) 사전규격 탭 필터의 안내 한 줄 「사전규격에는 분류·협상 정보가 없습니다」가 회색 분류 칸·협상 토글과 `aria-describedby`로 이어져 있지 않아, 화면 읽기 프로그램은 칸이 왜 막혔는지 읽지 않는다. 체크리스트에 없어 이번에 하지 않음.
 - (2026-12-21, FR-BID-02.38 리뷰 제안) `PreSpecResultList.vue`와 맞춤 사전규격 탭 `RecommendedPreSpecsTab.vue`가 하트 처리(로그인 창 열기 · 실패 문구 「찾을 수 없는 사전규격입니다」 · 다시 받으면 비우기)를 똑같이 들고 있다. 공고 쪽 `SearchResultList.vue`와 함께 composable 하나로 합칠지 정한다.
 - (2026-12-21, FR-BID-02.38에서 정함) 위 FR-BID-02.37 「사전규격 탭 주소에 `category`·`negotiation`·`agencyCode`가 남는다」는 그대로 둔다: 요청에 안 실리고 02.38부터 화면(칸·칩)에도 안 보이며, 다른 조건을 바꾸면 지워진다. 28번 「잘못된 값은 주소를 고치지 않는다」와 같은 규칙 (12/21 예진).
+- (2026-12-22, BUG-1740 조사 중 발견) 「네이버로 계속하기」(`NaverLoginButton.vue`)도 구글 버튼과 구조가 같아(`leaving` ref · `:disabled="leaving"` · `goExternal`) 네이버로 갔다가 뒤로가기(bfcache)로 돌아오면 버튼이 안 눌릴 것이다 (브라우저로는 확인 안 함). 구글처럼 `pageshow`(`persisted`)에서 `leaving`을 푸는 버그로 따로 고친다.
 
 ## 방지은
 
