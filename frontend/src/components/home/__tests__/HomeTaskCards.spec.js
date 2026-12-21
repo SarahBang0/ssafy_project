@@ -62,9 +62,9 @@ describe('HomeTaskCards 숫자 4칸 (FR-BID-01.13 · 01.18)', () => {
     const keys = ['closing', 'prep', 'checklist', 'comments']
     expect(keys.map((k) => tile(w, k).attributes('href'))).toEqual([
       '/me/watches?status=ACTIVE',
+      '/plans?stage=PREP',
       '/plans',
-      '/plans',
-      '/me/notifications',
+      '/me/notifications?tab=community',
     ])
     expect(keys.map((k) => tile(w, k).find('.home-tasks__name').text())).toEqual([
       '마감 임박',
@@ -125,7 +125,7 @@ describe('HomeTaskCards 숫자 4칸 (FR-BID-01.13 · 01.18)', () => {
     expect(tile(w, 'community').exists()).toBe(false)
     expect(num(w, 'comments').exists()).toBe(false)
     expect(tile(w, 'comments').find('.home-tasks__name').text()).toBe('새 댓글')
-    expect(tile(w, 'comments').attributes('href')).toBe('/me/notifications')
+    expect(tile(w, 'comments').attributes('href')).toBe('/me/notifications?tab=community')
     expect(tile(w, 'comments').find('.home-tasks__go').exists()).toBe(true)
     expect(tile(w, 'comments').find('.home-tasks__icon svg').classes()).toContain(
       'lucide-message-square',
@@ -154,7 +154,7 @@ describe('HomeTaskCards 새 댓글 수 (FR-BID-01.24)', () => {
     expect(tile(w, 'community').exists()).toBe(false)
     expect(num(w, 'comments').text()).toBe('3')
     expect(tile(w, 'comments').find('.home-tasks__name').text()).toBe('새 댓글')
-    expect(tile(w, 'comments').attributes('href')).toBe('/me/notifications')
+    expect(tile(w, 'comments').attributes('href')).toBe('/me/notifications?tab=community')
     expect(tile(w, 'comments').find('.home-tasks__chat').exists()).toBe(false)
     expect(tile(w, 'comments').find('.home-tasks__icon svg').classes()).toContain(
       'lucide-message-square',
@@ -271,15 +271,17 @@ describe('HomeTaskCards 새 댓글 누르기 (FR-BID-01.41)', () => {
     expect(path).toBe('/posts/33')
     expect(markNotificationRead).toHaveBeenCalledWith(3)
     // 링크 주소(새 탭 열기)는 알림함이다
-    expect(tile(wrapper, 'comments').attributes('href')).toBe('/me/notifications')
+    expect(tile(wrapper, 'comments').attributes('href')).toBe('/me/notifications?tab=community')
   })
 
   it('그런 알림이 없거나 목록을 못 받으면 알림함으로 가고 읽음 처리는 없다', async () => {
-    expect(await clickComments({ items: [item({ read: true })] })).toBe('/me/notifications')
+    expect(await clickComments({ items: [item({ read: true })] })).toBe(
+      '/me/notifications?tab=community',
+    )
     expect(markNotificationRead).not.toHaveBeenCalled()
     wrapper.unmount()
 
-    expect(await clickComments(new Error('mock'))).toBe('/me/notifications')
+    expect(await clickComments(new Error('mock'))).toBe('/me/notifications?tab=community')
     expect(markNotificationRead).not.toHaveBeenCalled()
   })
 })
