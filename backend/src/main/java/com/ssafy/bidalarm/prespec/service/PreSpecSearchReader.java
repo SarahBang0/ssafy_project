@@ -24,9 +24,20 @@ public class PreSpecSearchReader {
     LocalDateTime now = LocalDateTime.now(clock.withZone(ZoneId.of("Asia/Seoul")));
     long offset = ((long) condition.getPage() - 1) * condition.getSize();
     boolean includeClosed = condition.isIncludeClosed();
-    long total = mapper.count(includeClosed, now);
+    long total = mapper.count(includeClosed, now, List.of(), null, null, null, null, null);
     List<PreSpec> items =
-        mapper.find(includeClosed, now, condition.getSort(), condition.getSize(), offset);
+        mapper.find(
+            includeClosed,
+            now,
+            List.of(),
+            null,
+            null,
+            null,
+            null,
+            null,
+            condition.getSort(),
+            condition.getSize(),
+            offset);
     return new PreSpecSearchResult(total, items);
   }
 }
