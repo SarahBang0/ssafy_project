@@ -55,7 +55,7 @@ function metaText(item) {
   return item.demandAgencyName ? `${item.demandAgencyName} · ${price}` : price
 }
 
-// 「n개 일치」 옆 맞은 조건 칩 (응답에 이름이 있을 때만, 맞춤 공고 목록과 같은 칩 묶음 · 앞 3개). 없으면 「n개 일치」만이다.
+// FR-BID-01.64 바뀜 5: 맞춤 공고 줄과 같이 「n개 일치」 없이, 맞은 조건은 「기관 · 금액」 뒤 「#AI #클라우드」 청록 글자(앞 3개 + 「외 n」). 이름이 없으면 글자도 없다.
 function conditionsOf(item) {
   return toMatchedConditions(item.matchedKeywords, item.matchedCategory)
 }
@@ -109,17 +109,10 @@ const emptyText = computed(() => EMPTY_TEXTS[props.conditionsState])
                 {{ item.title }}
               </router-link>
             </span>
-            <span class="d-block summary-box__row-meta ui-num">
-              {{ metaText(item) }}
+            <span class="summary-box__meta-line summary-box__row-meta">
+              <span class="ui-num">{{ metaText(item) }}</span>
+              <MatchedConditionChips plain :conditions="conditionsOf(item)" />
             </span>
-          </span>
-          <!-- Z4-3: 줄 오른쪽 끝 세로 가운데. 맞춤 공고 목록(FR-MATCH-02.6 M1)과 같은 작은 청록 글자 -->
-          <span v-if="item.score >= 1" class="summary-box__match">
-            <span data-testid="score-chip" class="summary-box__score"
-              ><strong class="summary-box__score-num ui-num">{{ item.score }}</strong
-              >개 일치</span
-            >
-            <MatchedConditionChips :conditions="conditionsOf(item)" class="summary-box__chips" />
           </span>
         </li>
       </ul>
@@ -195,34 +188,11 @@ const emptyText = computed(() => EMPTY_TEXTS[props.conditionsState])
   vertical-align: 2px;
 }
 
-/* 줄 오른쪽 끝: 「n개 일치」 아래 회색 「#조건」 칩 (맞춤 공고 목록 BidRow의 .bid-row__score · 칩과 같은 크기 · 색) */
-.summary-box__match {
+/* FR-BID-01.64 바뀜 5: 「기관 · 금액」 뒤 「#키워드」 글자를 잇고, 자리가 없으면 다음 줄로 (맞춤 공고 줄과 같은 12px) */
+.summary-box__meta-line {
   display: flex;
-  flex: 0 1 auto;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-  max-width: 45%;
-  min-width: 0;
-}
-
-.summary-box__score {
-  font-size: calc(var(--fs-meta) - 1px);
-  font-weight: 700;
-  color: var(--accent-deep);
-  white-space: nowrap;
-}
-
-.summary-box__score-num {
-  font-weight: 700;
-  color: inherit;
-}
-
-.summary-box__chips {
-  justify-content: flex-end;
-}
-
-.summary-box__chips :deep(.matched-chips__chip) {
-  font-size: calc(var(--fs-chip) - 2px);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
 }
 </style>

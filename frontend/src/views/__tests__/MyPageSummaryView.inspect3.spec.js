@@ -60,32 +60,20 @@ describe('FR-MYPAGE-01.21 마감 줄 [3]', () => {
     expect(second.classList.contains('d-block')).toBe(false)
   })
 
-  it('[3] 「n개 일치」는 줄 오른쪽 끝(줄의 마지막 칸)에 있고 검정 칩이 아닌 청록 글자다', async () => {
+  // FR-BID-01.64 바뀜 5 (요구사항 변경): 줄 오른쪽 끝 「n개 일치」 + 회색 칩 → 「기관 · 금액」 뒤 「#조건」 청록 글자 (맞춤 공고 줄과 같다)
+  it('[3] 「n개 일치」가 없고, 맞은 조건 이름이 없으면 「#」 글자도 없다', async () => {
     mockSummaryApis({
       deadlines: recommendedBidsBody([recommendedBidItem(1, { score: 2 })]),
     })
 
     wrapper = await mountSummary()
 
-    const row = deadlineRow()
-    const score = row.find('[data-testid="score-chip"]')
-    expect(score.text()).toBe('2개 일치')
-    expect(score.classes()).toContain('summary-box__score')
-    expect(score.element.closest('.v-chip')).toBeNull()
-    expect(row.element.lastElementChild.contains(score.element)).toBe(true)
-  })
-
-  it('[3] 응답에 맞은 조건 이름이 없으면 「n개 일치」만 있고 칩이 없다', async () => {
-    mockSummaryApis({
-      deadlines: recommendedBidsBody([recommendedBidItem(1, { score: 2 })]),
-    })
-
-    wrapper = await mountSummary()
-
+    expect(deadlineRow().find('[data-testid="score-chip"]').exists()).toBe(false)
+    expect(deadlineRow().text()).not.toContain('일치')
     expect(deadlineRow().find('.matched-chips').exists()).toBe(false)
   })
 
-  it('[3] 맞은 조건 이름이 있으면 회색 「#조건」 칩 앞 3개와 「외 n」이 따른다', async () => {
+  it('[3] 맞은 조건은 「기관 · 금액」 줄 안에 칩이 아닌 「#조건」 글자로 앞 3개와 「외 n」이 따른다', async () => {
     mockSummaryApis({
       deadlines: recommendedBidsBody([
         recommendedBidItem(1, {
@@ -98,11 +86,14 @@ describe('FR-MYPAGE-01.21 마감 줄 [3]', () => {
 
     wrapper = await mountSummary()
 
-    const chips = deadlineRow().findAll('.matched-chips__chip')
-    expect(chips).toHaveLength(4)
-    expect(chips[0].text()).toBe('#AI')
-    expect(chips[2].text()).toBe('#보안')
-    expect(chips[3].text()).toContain('외 2')
+    const meta = deadlineRow().find('.summary-box__meta-line')
+    const tags = meta.find('.matched-chips--plain').findAll('[role="listitem"]')
+    expect(tags).toHaveLength(4)
+    expect(tags[0].text()).toBe('#AI')
+    expect(tags[2].text()).toBe('#보안')
+    expect(tags[3].text()).toContain('외 2')
+    expect(deadlineRow().find('.ui-chip').exists()).toBe(false)
+    expect(meta.element.firstElementChild.classList.contains('matched-chips')).toBe(false)
   })
 })
 
