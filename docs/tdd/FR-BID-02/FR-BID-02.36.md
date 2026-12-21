@@ -1,6 +1,6 @@
 # FR-BID-02.36 사전규격 검색 API `GET /api/pre-specs`
 
-이슈 #1712 · PR (미정) (02.35 위에 쌓음) · 수용 기준 [BID.md 「FR-BID-02.36」](../../requirements/BID.md) · 커밋 Red cb765864 (+ 옛 테스트 POST로 2e36b7e2) / Green b585ccd6
+이슈 #1712 · PR #1722 (#1721 위에 쌓음) · 수용 기준 [BID.md 「FR-BID-02.36」](../../requirements/BID.md) · 커밋 Red cb765864 (+ 옛 테스트 POST로 2e36b7e2) / Green b585ccd6
 
 ## 빈틈 질문
 
