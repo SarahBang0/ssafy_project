@@ -2,6 +2,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import { searchBids } from '@/api/bids'
 import { getCategories } from '@/api/categories'
 import { getPreSpecs } from '@/api/preSpecs'
 import { toCategoryItems } from '@/utils/categoryItems'
@@ -118,6 +119,30 @@ function refreshCategories(current) {
   )
 }
 
+// FR-BID-02.39 다른 탭 건수: 공통 조건(분류·협상·기관 코드·정렬·쪽 제외)에 page=1·size=1로 부른 totalCount.
+// 대상 탭과 조건이 지난번과 다를 때만 다시 부르고(정렬·쪽만 바뀌면 안 부름), 마지막 요청의 응답만 반영한다 (BUG-1394과 같은 방식).
+const otherCount = ref(null)
+let otherCountSignature = null
+let otherCountRequestId = 0
+
+function refreshOtherCount(parsed, currentTab) {
+  const params = toSearchParams(withoutPreSpecKeys(parsed))
+  delete params.sort
+  Object.assign(params, { page: 1, size: 1 })
+  const signature = JSON.stringify([currentTab, params])
+  if (signature === otherCountSignature) return
+  otherCountSignature = signature
+  otherCount.value = null // 새로 받기 전에는 이름만
+  const requestId = ++otherCountRequestId
+  const fetchCount = currentTab === 'prespec' ? searchBids : getPreSpecs
+  fetchCount(params).then(
+    (body) => {
+      if (requestId === otherCountRequestId) otherCount.value = body?.totalCount ?? null
+    },
+    () => {}, // 못 받으면 이름만 둔다
+  )
+}
+
 // 「다시 시도」를 누른 뒤 응답이 올 때까지 true. 이 동안 오류 안내를 두고 버튼을 막는다.
 const retrying = ref(false)
 
@@ -137,6 +162,7 @@ watch(
     const parsed = parseSearchQuery(query)
     syncPanelFilter(parsed)
     retrying.value = false
+    refreshOtherCount(parsed, tab.value)
     if (tab.value === 'prespec') {
       preSpecSearch.search(withoutPreSpecKeys(parsed)) // 사전규격 탭은 분류 건수와 공고 검색을 부르지 않는다
       return
@@ -196,10 +222,12 @@ const status = computed(() => {
 })
 const ready = computed(() => status.value === 'ready')
 
-// 탭 이름 옆 건수 (FR-BID-02.37): 지금 선택된 탭만, 응답을 받은 뒤에만. 로딩·오류·다른 탭은 이름만.
+// 탭 이름 옆 건수 (FR-BID-02.37): 지금 탭은 목록 응답을 받은 뒤에만, 로딩·오류이면 이름만.
+// 다른 탭은 FR-BID-02.39로 받은 건수 (받기 전·실패는 이름만).
 function tabCount(target) {
-  if (target !== tab.value || !ready.value) return ''
-  const count = totalCount.value
+  const isCurrent = target === tab.value
+  if (isCurrent && !ready.value) return ''
+  const count = isCurrent ? totalCount.value : otherCount.value
   return typeof count === 'number' ? count.toLocaleString('ko-KR') : ''
 }
 
