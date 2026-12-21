@@ -816,6 +816,9 @@ D-111(01.53) 뒤 첫 화면에서 조금 내리면 히어로와 다음 구역이
 | FR-BID-02.24 | 전체 공고 조건 검색: 체크 칸 바로 적용 · 적용해도 펼친 채 (12/08) | 프론트 | 02.23 | S | #1043 |
 | FR-BID-02.25 | 목록 한 쪽 8개: 게시판 · 기관 리뷰 · 전체 공고 · 맞춤 공고 · 맞춤 사전규격 · 찜한 공고 (12/09) | 프론트 | 02.24 | S | #1212 |
 | FR-BID-02.26 | 배포 검수 공고 검색: 분류 묶음 구분 · 머리띠 경계 · 그림자 · 찰떡 숨쉬기 · 쪽 넘김 (12/10) | 프론트 | 02.25, 01.32 | S | #1326 |
+| FR-BID-02.34 | 사전규격 검색: 기본 조회 · 본공고 나온 것 숨김 · 정렬 3개 (12/21, D-117) | 백 | FR-DATA-09 | M | |
+| FR-BID-02.35 | 사전규격 검색: 조건(공고명 · 수요기관 · 금액 · 마감일) · 쪽 나누기 · 응답 조립 | 백 | 02.34 | M | |
+| FR-BID-02.36 | `GET /api/pre-specs`: 검사(400) · 응답 · 찜 표시 | 백 | 02.35 | M | |
 
 구현 순서: 02.1 → 02.2 → 02.3 · 02.4 (서로 독립, 02.4는 02.2의 표시 금액 조각을 씀) → 02.5 → 02.6 → 02.7. 일정이 빠듯하면 02.1·02.2부터 먼저 머지한다.
 프론트 구현 순서: 02.8 · 02.15 → 02.9 → 02.10 → 02.16 · 02.11 · 02.12 → 02.13 → 02.14 (01.8 뒤) → 02.17.
@@ -1271,6 +1274,68 @@ Figma 「디자인 시안 v1 (12/8 · 확정 구조)」. 주소 쿼리 · 검색
 - 6. 같은 입력을 쓰는 화면: `/bids` 조건 검색 한 곳(조사 12/17).
 - 7. 테스트(조회 · 화면 10개 이하): 열기 · 날 고르기 → 값, 지우기, 검사 문구 유지. 1920 · 1280 · 360 전후 캡처(달력 연 모습).
 - 범위 밖: 기간 한 달력, 다른 날짜 칸, 금액 칸.
+
+사전규격 탭 구현 순서: 02.34 → 02.35 → 02.36, 모두 `/tdd` (쌓아서).
+
+### 정한 것 (사전규격 탭, 2026-12-21 방지은, D-117)
+전체 공고 화면(`/bids`)에 「사전규격」 탭을 둔다. 서버는 사전규격 전체 목록·검색 `GET /api/pre-specs` 하나를 새로 만든다 (02.34~02.36). 화면 탭은 예진 `/req`로 따로 세부를 잡는다 (예진과 합의). 12/18부터의 버그 수정 기간 예외다 (D-117). 번호는 백 정한 것 1~18번에 이어 19번부터이고, 같은 규칙은 그 번호를 적는다. 점검: requirements-analyst 리뷰 모드 (12/21).
+19. 조건은 공고 검색 화면 필터와 같게 두되, 사전규격 데이터(조달청 사전규격 응답)에 칸이 없는 분류·협상은 받지 않는다. 화면은 사전규격 탭에서 두 칸을 보이되 누를 수 없게(회색) 둔다 (지은).
+   | 화면 칸 | 요청 키 | 사전규격 칸 | 규칙 |
+   |---|---|---|---|
+   | 공고명 검색 | `keyword` | `title`(사업명) | 8번: 공백으로 나눈 낱말을 모두 포함(AND) |
+   | 수요기관 | `agency` | `demand_agency_name` | 9번: 나누지 않는 한 구절 부분 일치. 발주기관 `order_agency_name`은 보지 않는다 |
+   | 금액 | `minPrice`·`maxPrice` | `budget_amount` | 6번을 사전규격에 맞춰: 배정예산이 1 초과면 그 값, 아니면 금액 없음 (맞춤 사전규격 SQL의 `> 1`과 같다). 범위 판정은 02.4와 같다 |
+   | 마감일 | `closeFrom`·`closeTo` | `opinion_close_at`(의견 등록 마감) | 10번 |
+   | 마감 지난 공고 포함 | `includeClosed` | `opinion_close_at` | 3번: `opinion_close_at` < now면 지남, NULL은 나온다 |
+   | 분류 · 협상 | (없음) | 없음 | 받지 않는다. 보내도 모르는 파라미터라 무시하고 검사도 하지 않는다 (02.7과 같음) |
+   `agencyCode`도 받지 않는다 (사전규격에 기관 코드 칸이 없다).
+20. 본공고가 나온 사전규격은 숨긴다: `bid_notice_nos IS NULL`인 것만 나온다 (맞춤 사전규격 SQL과 글자 그대로 같은 조건, D-27). 수집 정제(`G2bValues.text`)가 빈 값·공백뿐을 NULL로 저장하므로 빈 글자는 따로 다루지 않는다.
+21. 정렬은 공고와 같은 세 값 `sort=latest|closeAt|price` (14번):
+   - `latest`(기본) = `registered_at` 내림차순, NULL 맨 뒤, 같으면 `pre_spec_no` 오름차순 (맞춤 사전규격과 같은 순서).
+   - `closeAt` = 5번을 `opinion_close_at`으로 (마감 전 오름차순 → 지난 것 내림차순 → NULL 맨 끝, 같으면 `pre_spec_no` 오름차순).
+   - `price` = 19번 표의 금액 내림차순, 금액 없음 맨 끝, 같으면 `pre_spec_no` 오름차순.
+22. 쪽 나누기·잘못된 값·빈 값은 13·15번과 같다: `page`≥1, `size` 1~100 기본 20, 범위 밖 400, 건너뛸 개수는 long으로 계산한다. `minPrice`>`maxPrice`·`closeFrom`>`closeTo`·음수·형식 오류·`keyword`·`agency` 100자 초과(앞뒤 공백 뺀 뒤)는 400. 빈 값은 지정 안 함.
+23. 응답 = `data: { items, page, size, totalCount, collectedAt }`. `items` 한 줄은 맞춤 사전규격 한 줄(`RecommendedPreSpecSummary`)에서 `matchedKeywords`만 뺀 여덟 키: `preSpecNo`·`title`·`demandAgencyName`·`budgetAmount`·`opinionCloseAt`·`registeredAt`·`attachmentUrl`·`watched`. `attachmentUrl` = `pre_spec.spec_doc_url` 그대로 (맞춤과 같다, 상세의 `attachments`와는 별개). 날짜는 `+09:00`, null 키도 둔다. 금액은 원본 그대로다.
+24. 비로그인 200, `watched`는 모두 `false`이고 찜 조회를 부르지 않는다. 로그인하면 그 회사가 찜한 사전규격만 `true`. 찜은 맞춤 사전규격이 쓰는 「회사 찜 번호 묶음 조회」를 다시 쓴다 (한 쪽에 한 번, `WatchedPreSpecMarker`(상세 한 건용)는 쓰지 않는다).
+25. `collectedAt` = 사전규격 마지막 성공 수집 끝 (`CollectLogMapper.findLastPreSpecSuccessEnd()`, 맞춤과 같다). 없으면 `null`.
+26. 경로 `/api/pre-specs`는 `/recommended`·`/{preSpecNo}`·`/{preSpecNo}/checklist`와 겹치지 않는다. 테이블은 바뀌지 않는다 (배포 ALTER 없음).
+
+### FR-BID-02.34 사전규격 검색: 기본 조회 · 숨김 · 정렬
+- 조건 객체 `PreSpecSearchCondition`(기본 `includeClosed=false`·`sort=LATEST`·`page=1`·`size=20`), 조회는 서비스 하나(공고 `BidSearchReader`처럼)를 고정 시계로 부른다. H2에 `pre_spec`을 직접 넣는다. 시계 2026-12-03 10:00 KST.
+- 1. 조건이 없으면 의견 마감 전만: `opinion_close_at` 12/03 09:59:59는 안 나오고 10:00:00(= now)과 NULL은 나온다. `includeClosed=true`면 09:59:59도 나온다.
+- 2. Clock = 2026-12-03T15:30:00Z(KST 12/04 00:30)이면 `opinion_close_at` 12/04 00:00:00은 지남이다 (UTC 시계여도 KST로 판정).
+- 3. `bid_notice_nos`가 있는 사전규격은 `includeClosed=true`여도 안 나오고, NULL인 것은 나온다.
+- 4. `latest`: `registered_at` 12/03 09:00(A), 12/02(B), 12/03 08:00 두 건(C·D, 번호 C<D), NULL(E) → A, C, D, B, E.
+- 5. `closeAt`(`includeClosed=true`): 마감 12/05 · 12/03 10:00 · 12/04 · 12/02 · 11/30 · NULL → 12/03 10:00, 12/04, 12/05, 12/02, 11/30, NULL. `includeClosed=false`면 12/03 10:00, 12/04, 12/05, NULL.
+- 6. `price`: 배정예산 120,000,000 · 50,000,000 · 2 · 1 · 0 · NULL → 120,000,000, 50,000,000, 2, 그다음 금액 없음(1·0·NULL)은 번호 오름차순.
+- 7. 정렬을 안 주면 `LATEST`다.
+
+### FR-BID-02.35 사전규격 검색: 조건 · 쪽 나누기 · 응답 조립
+- 02.34의 조건 객체에 칸만 더한다 (02.34 테스트는 그대로).
+- 1. `keyword`: 「시스템」은 「스마트 시스템 구축」에 걸리고, 「구축  시스템」(공백 둘, 순서 반대)은 「시스템 통합 구축」에 걸린다. 「ict」는 「ICT 서비스」에 걸린다. 「100%」는 「1000」에 안 걸리고 「100% 국산」에 걸린다. 「a_b」는 「axb」에 안 걸린다. 전각 공백·탭으로 나눈 것도 두 낱말이다. 수요기관명에만 있는 낱말은 안 걸린다. 공백뿐이면 조건 없음.
+- 2. `agency`: 「서울」은 「서울특별시」에 걸린다. 「서울  특별시」(가운데 공백 둘)는 「서울특별시」·「서울 특별시」에 안 걸린다 (나누지 않는 한 구절). 발주기관에만 있는 이름은 안 걸린다. `demand_agency_name` NULL은 기관 조건이 있으면 빠진다. 공백뿐이면 조건 없음.
+- 3. 금액: `minPrice=100,000,000`이면 100,000,000은 나오고 99,999,999는 안 나온다. `maxPrice`만 줘도 된다. `minPrice=maxPrice=2`면 2만 나온다. 금액 없음(NULL·0·1)은 금액 조건이 하나라도 있으면 빠진다 (`minPrice=0`이어도).
+- 4. 마감일: `closeFrom=2026-12-03`이면 12/03 00:00:00은 나오고 12/02 23:59:59는 안 나온다. `closeTo=2026-12-31`만 주면 12/31 23:59:59는 나오고 2027-01-01 00:00:00은 안 나온다. 마감일 조건이 있으면 NULL은 빠진다. `includeClosed=false`와는 교집합이고(`closeFrom=2026-12-01`이어도 12/03 10:00 전 마감은 안 나온다), `true`면 12/01~12/02 마감도 나온다.
+- 5. 모든 조건을 함께 주면 모두 만족하는 것만 나오고, 한 조건씩 어긋난 것은 각각 빠진다. 0건이면 빈 목록 · 0.
+- 6. 25건·`size=10`: `page=3` 5건, `page=4`·`page=2147483647` 빈 목록(건너뛸 개수 long), `totalCount` 모두 25. 두 쪽을 이어 붙이면 중복·누락 없이 전체 순서와 같다.
+- 7. 조립: `page`·`size`는 쓴 값(기본값 포함) 그대로, `totalCount`는 조회 값 그대로, `collectedAt`은 `findLastPreSpecSuccessEnd()`(없으면 `null`). 한 줄 키는 정한 것 23번 여덟 개이고 `attachmentUrl`은 `spec_doc_url` 값(NULL이면 `null`, 키는 있다). 이 단계의 `watched`는 모두 `false`(02.36에서 채운다).
+
+### FR-BID-02.36 `GET /api/pre-specs` (검사 · 응답 · 찜 표시)
+- MockMvc 컨트롤러 테스트(서비스 가짜) + 찜 표시 H2 통합 테스트.
+- 1. Authorization 없이 200 + 공통 응답. 파라미터를 모두 생략하면 기본값(`page=1`·`size=20`·`sort=latest`·`includeClosed=false`)이 서비스에 넘어간다. `page=&size=&sort=&includeClosed=`(빈 값)도 기본값이다.
+- 2. 400 `INVALID_INPUT`이고 서비스를 부르지 않는다: `page=0`·`page=abc`, `size=0`·`size=101`, `sort=foo`·`sort=Latest`, `minPrice=-1`·`minPrice=abc`·`maxPrice=-1`, `minPrice`>`maxPrice`, `closeFrom=2026-13-40`·`closeFrom=2026-12-03T00:00`, `closeFrom`>`closeTo`, `includeClosed=maybe`, `keyword`·`agency` 101자. `size=1`·`size=100`·100자 `keyword`는 200.
+- 3. `category=SW`·`negotiation=true`·`agencyCode=X`·101자 `category`를 보내도 200이고, 서비스에 넘어간 조건이 그 파라미터 없이 보낸 것과 같다.
+- 4. `sort=latest|closeAt|price`가 각각 enum으로 넘어간다. 한 줄 키가 정확히 여덟 개, 날짜 `+09:00`, null 키 유지. 서비스 예외는 500 `INTERNAL_ERROR`.
+- 5. (H2) 비로그인이면 모든 줄 `watched=false`. 로그인하면 우리 회사가 찜한 번호만 `true`이고, 다른 회사만 찜한 번호는 `false`. 찜 조회는 한 쪽에 한 번이다.
+- 6. `GET /api/pre-specs/recommended`·`/{번호}`·`/{번호}/checklist`의 기존 테스트가 그대로 통과한다.
+- 리뷰에서 확인 (수용 기준 아님): 컨트롤러에 로직이 없다, Swagger 요약·파라미터 설명·응답 예시, 07에 「사전규격 검색 `GET /api/pre-specs`」 절(파라미터·`sort`·`size` 상한·응답·분류·협상 없음)을 추가했다.
+
+### 화면에 넘길 메모 (예진 `/req`)
+- 요청은 `/api/bids`와 같은 키에서 `category`·`negotiation`·`agencyCode`만 뺀다. 응답 바깥 모양도 같고 `items`만 사전규격 한 줄이다 (맞춤 사전규격 카드 재사용 가능, `matchedKeywords` 없음).
+- 사전규격 탭에서 분류·협상 칸은 보이되 누를 수 없게(회색) 둔다 (지은). 마감일·「마감 지난 공고 포함」은 의견 등록 마감 기준이다.
+
+### 범위 밖 (사전규격 탭)
+- 글쓰기 「관련 공고」에 사전규격 붙이기 (안 함, 12/21 지은), 사전규격 상세의 「관련 글」, 공고·사전규격 통합 검색, 본공고가 나온 사전규격 보이기.
 
 ## FR-BID-03 공고 상세 (#135)
 
