@@ -6,9 +6,12 @@ import UiMoreLink from '@/components/ui/UiMoreLink.vue'
 // FR-BID-01.33 5(배포 검수 7, 시안 377:10569): 홈 「오늘 올라온 공고」 구역의 분야 카드.
 // 왼쪽 분야 카드 3장 = 홈 응답 today.fields(오늘 건수 많은 중분류 3개 · 이름 · 건수),
 // 오른쪽 = 고른 분야의 오늘 최신 공고 4줄(그 분야 items 앞 4개, FR-BID-01.36 H3: 5 → 4). 줄 모양은 부모가 rows 슬롯으로 그린다.
-// 3초마다 다음 분야로(H3: 5 → 3.5초, X1 FR-BID-01.42: 3.5 → 3초, 마지막 다음은 처음), 오른쪽 목록은 아래에서 떠오르듯 바뀐다.
+// 3초마다 다음 분야로(H3: 5 → 3.5초, X1 FR-BID-01.42: 3.5 → 3초, 마지막 다음은 처음), 오른쪽 목록은 아래에서 떠오르듯 바뀐다
+// (고른 칸이 0.25초 동안 떠오르고 나가는 칸은 위로 사라진다. 처음 그릴 때는 떠오르지 않고 동작 줄이기면 움직임이 없다).
 // H3: 왼쪽 분야 카드 묶음은 오른쪽 4줄 높이에 맞춰 늘어난다(카드 3장이 높이를 나눠 가짐). 마우스 · 초점이 구역 안이거나
 // 동작 줄이기 · 탭이 안 보일 때는 넘기지 않는다. 분야가 없으면(빈 배열) fallback 슬롯(오늘 공고 3줄)을 보인다.
+// BUG-1707: 분야마다 목록 칸(.today-fields__rows)을 모두 그려 같은 칸에 겹치고 고른 칸만 보인다. 한 칸만 그리면 분야 줄 수(0~4)·제목 줄 수에 따라
+// 칸 높이가 달라져 분야가 바뀔 때 아래 구역이 튀므로, 칸 높이를 가장 높은 목록에 고정한다. 안 보이는 칸은 inert · aria-hidden이다.
 // BUG-1349: 전에는 분류 목록(마감 전 전체 건수) · 검색 API를 따로 불러 카드 건수가 오늘 건수보다 컸다. 이제 부모가 today.fields를 prop으로 넘기고 따로 부르지 않는다.
 const props = defineProps({
   // 홈 응답 today.fields: [{ name, count, items }] (건수 많은 순 · items 오늘 최신순). 없으면 빈 배열.
@@ -20,6 +23,14 @@ const ROW_COUNT = 4
 const AUTO_MS = 3000
 
 const selected = ref(0)
+// 분야가 한 번이라도 바뀐 뒤에만 목록이 떠오른다 (처음 그릴 때는 움직이지 않는다)
+const moved = ref(false)
+watch(selected, () => {
+  moved.value = true
+})
+
+// 칸마다 그 분야 앞 4줄 (고른 분야의 줄 = currentItems와 같다)
+const rowsOf = (field) => (field.items ?? []).slice(0, ROW_COUNT)
 
 const current = computed(() => props.fields[selected.value] ?? null)
 const currentItems = computed(() => (current.value?.items ?? []).slice(0, ROW_COUNT))
@@ -174,16 +185,22 @@ onBeforeUnmount(() => {
         id="today-fields-panel"
         role="tabpanel"
         class="today-fields__panel"
+        :class="{ 'today-fields__panel--moved': moved }"
         :aria-labelledby="`today-field-${selected}`"
       >
-        <Transition name="today-fields-rise" mode="out-in">
-          <div :key="current.name" class="today-fields__rows">
-            <p v-if="currentItems.length === 0" class="today-fields__empty">
-              이 분야에 오늘 올라온 공고가 없습니다
-            </p>
-            <slot v-else name="rows" :items="currentItems" />
-          </div>
-        </Transition>
+        <div
+          v-for="(field, index) in fields"
+          :key="field.name"
+          class="today-fields__rows"
+          :class="{ 'today-fields__rows--on': index === selected }"
+          :inert="index === selected ? null : ''"
+          :aria-hidden="index === selected ? null : 'true'"
+        >
+          <p v-if="rowsOf(field).length === 0" class="today-fields__empty">
+            이 분야에 오늘 올라온 공고가 없습니다
+          </p>
+          <slot v-else name="rows" :items="rowsOf(field)" />
+        </div>
         <!-- FR-BID-01.41 4(L4 · P8): 오른쪽 목록 아래 「이 분야 전체 보기 →」. 누르면 공고 검색에 그 중분류를 건다 -->
         <UiMoreLink
           :to="{ path: '/bids', query: { category: current.name } }"
@@ -310,8 +327,44 @@ onBeforeUnmount(() => {
 
 .today-fields__panel {
   position: relative;
+  /* BUG-1707: 분야마다 목록 칸을 한 칸에 겹쳐 두어 칸 높이 = 가장 높은 목록. 줄 4개 높이 아래로는 줄지 않는다 */
+  display: grid;
   min-width: 0;
+  min-height: calc(var(--bid-row-min, 124px) * 4);
   border-top: 1px solid var(--line);
+}
+
+.today-fields__rows {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+/* 고르지 않은 칸: 자리는 지키고 보이지 않는다. 나갈 때는 위로 사라진 뒤(0.25초) 숨는다 */
+.today-fields__rows:not(.today-fields__rows--on) {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-8px);
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease,
+    visibility 0s linear 0.25s;
+}
+
+/* 분야가 바뀐 뒤 새로 고른 칸은 아래에서 떠오른다 */
+.today-fields__panel--moved .today-fields__rows--on {
+  animation: today-fields-rise 0.25s ease;
+}
+
+@keyframes today-fields-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* 목록 바로 아래. 왼쪽 분야 카드 묶음 높이(= 목록 높이)에 들어가지 않게 안내 글처럼 따로 띄운다 */
@@ -330,29 +383,14 @@ onBeforeUnmount(() => {
   text-align: center;
 }
 
-/* 분야가 바뀌면 오른쪽 목록이 아래에서 떠오른다 */
-.today-fields-rise-enter-active,
-.today-fields-rise-leave-active {
-  transition:
-    opacity 0.25s ease,
-    transform 0.25s ease;
-}
-
-.today-fields-rise-enter-from {
-  opacity: 0;
-  transform: translateY(16px);
-}
-
-.today-fields-rise-leave-to {
-  opacity: 0;
-  transform: translateY(-8px);
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .today-fields-rise-enter-active,
-  .today-fields-rise-leave-active,
+  .today-fields__rows:not(.today-fields__rows--on),
   .today-fields__tab {
     transition: none;
+  }
+
+  .today-fields__panel--moved .today-fields__rows--on {
+    animation: none;
   }
 }
 
@@ -361,6 +399,10 @@ onBeforeUnmount(() => {
   .today-fields {
     grid-template-columns: minmax(0, 1fr);
     gap: 20px;
+  }
+
+  .today-fields__panel {
+    min-height: 0;
   }
 
   .today-fields__tabs {
