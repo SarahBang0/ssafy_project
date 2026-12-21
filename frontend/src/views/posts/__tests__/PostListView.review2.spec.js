@@ -61,8 +61,7 @@ describe('FR-BOARD-02.9 커뮤니티 목록 2차 검수', () => {
     const card = wrapper.find('.post-list-view__search-card')
     expect(card.classes()).toContain('mb-8')
     expect(card.classes()).not.toContain('mb-6')
-    // 공고 검색 쪽 값도 그대로 mt-8인지 소스로 확인해 두 화면이 어긋나면 알린다
-    expect(read('src/views/BidSearchView.vue')).toMatch(/<SearchResultBar\s+class="mt-8 mb-3"/)
+    // FR-BID-02.37(12/21 예진): 공고 검색의 「검색 결과 n건」 줄이 없어져 비교할 간격이 사라짐 (소스 확인 줄 지움)
   })
 
   // FR-BOARD-01.15 4번: 머리띠 그림이 chat-128(흐림) → band-420 + 말풍선 SVG로 바뀌어 첫 두 줄 기대값을 고침. 숨쉬기 확인은 그대로다.
