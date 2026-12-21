@@ -81,7 +81,7 @@ class PreSpecDetailSecurityTest {
   @Test
   void 헤더_없이_POST와_목록과_하위_경로는_401이다() throws Exception {
     응답은_401_UNAUTHORIZED(mockMvc.perform(post("/api/pre-specs/x")));
-    응답은_401_UNAUTHORIZED(mockMvc.perform(get("/api/pre-specs")));
+    응답은_401_UNAUTHORIZED(mockMvc.perform(post("/api/pre-specs")));
     응답은_401_UNAUTHORIZED(mockMvc.perform(get("/api/pre-specs/x/y")));
   }
 

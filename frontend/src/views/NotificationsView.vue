@@ -2,7 +2,7 @@
 // FR-NOTI-02 알림함 `/me/notifications` (와이어프레임 E1). 줄을 누르면 읽음 + 해당 화면.
 // 「공고」 · 「커뮤니티」 탭은 서버 거르기(group=BID · COMMUNITY, FR-NOTI-02.7)로 전체 알림에서 쪽을 나눈다 (FR-NOTI-02.6).
 import { computed, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
 import { getNotifications } from '@/api/notifications'
 import ListPagination from '@/components/ListPagination.vue'
@@ -26,8 +26,22 @@ const TABS = [
 
 const store = useNotificationStore()
 const router = useRouter()
+const route = useRoute()
 
-const tab = ref('all')
+// BUG-1732 (FR-BID-01.41 1번, D-118): 탭은 주소 ?tab=(bid · community)로 연다. 없거나 모르는 값은 「전체」(주소는 고치지 않는다).
+// 탭을 누르면 router.replace로 주소를 바꾼다 (「전체」는 tab 키를 뺀다).
+const tab = computed({
+  get: () => {
+    const key = route.query.tab
+    return TABS.some((t) => t.key === key && key !== 'all') ? key : 'all'
+  },
+  set: (key) => {
+    const query = { ...route.query }
+    if (key === 'all') delete query.tab
+    else query.tab = key
+    router.replace({ query })
+  },
+})
 const page = ref(1)
 const body = ref(null)
 const failed = ref(false)

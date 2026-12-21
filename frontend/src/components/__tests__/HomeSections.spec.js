@@ -104,6 +104,12 @@ function mountHome(props) {
 const closing = (w) => w.find('.home-sections__closing')
 const today = (w) => w.find('.home-sections__today')
 const titlesIn = (section) => section.findAll('h3').map((h) => h.text())
+// BUG-1707: 분야 카드가 있으면 분야마다 rows를 모두 그리고 안 고른 분야는 inert라, 눈에 보이는(inert 조상이 없는) 제목만 센다
+const visibleTitlesIn = (section) =>
+  section
+    .findAll('h3')
+    .filter((h) => !h.element.closest('[inert]'))
+    .map((h) => h.text())
 const rangeTitles = (from, to) =>
   Array.from({ length: to - from + 1 }, (_, i) => `테스트 공고 ${from + i}`)
 const button = (root, label) =>
@@ -502,7 +508,7 @@ describe('HomeSections 오늘 분야 카드 (FR-BID-01.33)', () => {
     expect(today(w).find('[role="tablist"]').exists()).toBe(true)
     expect(selectedName(w)).toBe('ICT 서비스')
     expect(searchBids).not.toHaveBeenCalled()
-    expect(titlesIn(today(w))).toEqual(rangeTitles(301, 304))
+    expect(visibleTitlesIn(today(w))).toEqual(rangeTitles(301, 304))
     expect(today(w).find('[data-testid="today-all"]').attributes('href')).toBe('/bids')
     const more = today(w).find('[data-testid="today-field-all"]')
     expect(more.text()).toBe('이 분야 전체 보기 →')
@@ -517,7 +523,7 @@ describe('HomeSections 오늘 분야 카드 (FR-BID-01.33)', () => {
     await tabs(w)[2].trigger('click')
     await flushPromises()
     expect(selectedName(w)).toBe('학술연구')
-    expect(titlesIn(today(w))).toEqual(rangeTitles(501, 502))
+    expect(visibleTitlesIn(today(w))).toEqual(rangeTitles(501, 502))
 
     expect(today(w).text()).toContain('3초마다 자동 전환 · 마우스를 올리면 멈춥니다')
     vi.advanceTimersByTime(2999)
@@ -596,7 +602,7 @@ describe('HomeSections 오늘 분야 카드는 today.fields를 쓴다 (BUG-1349)
     await flushPromises()
 
     expect(selectedName(w)).toBe('ICT 서비스')
-    expect(titlesIn(today(w))).toEqual(rangeTitles(301, 304))
+    expect(visibleTitlesIn(today(w))).toEqual(rangeTitles(301, 304))
     expect(getCategories).not.toHaveBeenCalled()
     expect(searchBids).not.toHaveBeenCalled()
   })
@@ -609,7 +615,7 @@ describe('HomeSections 오늘 분야 카드는 today.fields를 쓴다 (BUG-1349)
     await flushPromises()
 
     expect(selectedName(w)).toBe('시설관리')
-    expect(titlesIn(today(w))).toEqual(rangeTitles(401, 403))
+    expect(visibleTitlesIn(today(w))).toEqual(rangeTitles(401, 403))
     expect(getCategories).not.toHaveBeenCalled()
     expect(searchBids).not.toHaveBeenCalled()
   })

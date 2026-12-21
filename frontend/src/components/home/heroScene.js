@@ -41,6 +41,27 @@ export function shadowEdgeFade(u, v) {
   return edge(u) * edge(v)
 }
 
+// BUG-1694: 크기 조절 중 캔버스 크기 맞춤을 묶는 시간(ms)
+export const RESIZE_DEBOUNCE_MS = 120
+
+// 부를 때마다 기다리는 시간을 새로 세어, 마지막 호출 뒤 wait ms에 fn을 한 번만 부른다
+export function debounceResize(fn, wait) {
+  let timer = null
+  return {
+    schedule() {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        timer = null
+        fn()
+      }, wait)
+    },
+    cancel() {
+      clearTimeout(timer)
+      timer = null
+    },
+  }
+}
+
 // 바닥 그림자 머티리얼: 그림 그대로 + 가장자리 페이드. 가운데 영역은 알파 1배라 그림자 모양 · 진하기는 그대로다
 export function createShadowMaterial(texture) {
   const material = new THREE.MeshBasicMaterial({
@@ -445,12 +466,15 @@ export async function startHeroScene({
     veil.uGuardSoft.value = GUARD_SOFT * scale
   }
   resize()
+  // BUG-1694: 크기 조절 중에는 120ms 묶어 마지막에 한 번만 맞춘다 (첫 맞춤은 위에서 바로)
+  const resizeDebounce = debounceResize(resize, RESIZE_DEBOUNCE_MS)
+  const scheduleResize = () => resizeDebounce.schedule()
   const resizeObserver =
-    typeof window.ResizeObserver === 'function' ? new window.ResizeObserver(resize) : null
+    typeof window.ResizeObserver === 'function' ? new window.ResizeObserver(scheduleResize) : null
   resizeObserver?.observe(host)
   if (frame !== host) resizeObserver?.observe(frame)
   if (guard) resizeObserver?.observe(guard)
-  if (!resizeObserver) window.addEventListener('resize', resize)
+  if (!resizeObserver) window.addEventListener('resize', scheduleResize)
 
   // 마우스: 히어로 영역 안에서 포인터 쪽으로 돌리고 기울인다. 찰떡을 누른 채 끌면 잡아당긴다
   const zone = area ?? host
@@ -732,7 +756,8 @@ export async function startHeroScene({
     raf = 0
     viewObserver?.disconnect()
     resizeObserver?.disconnect()
-    if (!resizeObserver) window.removeEventListener('resize', resize)
+    if (!resizeObserver) window.removeEventListener('resize', scheduleResize)
+    resizeDebounce.cancel()
     document.removeEventListener('visibilitychange', updateLoop)
     zone.removeEventListener('pointermove', onPointerMove)
     zone.removeEventListener('pointerleave', onPointerLeave)
@@ -1074,7 +1099,9 @@ void main() {
   // 글 · 검색창 쪽 (지시 10-4): 검색창 아래 · 왼쪽 위로 옅은 둘
   acc = heroBlob(acc, p, vec2(0.3, 0.7), width * 0.85, vec3(0.89, 0.93, 0.98), 38.0, 1.2);
   acc = heroBlob(acc, p, vec2(0.1, 0.26), width * 0.7, vec3(0.88, 0.95, 0.96), 31.0, 3.3);
-  gl_FragColor = acc * heroVeil(GUARD_GLOW); // 곱해진 색 (캔버스는 premultiplied)
+  // 히어로 ::before와 같은 곡선: 바닥 240px을 0까지 줄여 구역 끝에서 잘려 보이지 않게 한다 (BUG-1690)
+  float fade = 1.0 - smoothstep(uView.y - 240.0, uView.y, p.y);
+  gl_FragColor = acc * heroVeil(GUARD_GLOW) * fade; // 곱해진 색 (캔버스는 premultiplied)
 }`
 
 function createGlow(veil) {

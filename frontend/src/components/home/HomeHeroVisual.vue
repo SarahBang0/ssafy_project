@@ -67,6 +67,7 @@ function releasePoster() {
 
 let viewObserver = null
 let areaObserver = null
+let areaFrame = 0
 let inView = true
 let disposed = false
 let cleanup3d = null
@@ -112,22 +113,34 @@ function measureArea() {
   el.style.setProperty('--hero-area-h', `${area.height}px`)
 }
 
+// BUG-1694: 신호(감시 콜백 · window resize)는 바로 재지 않고 프레임 하나로 묶는다 (한 프레임에 한 번)
+// 문서에 붙어 있지 않으면(떼어 낸 요소) 잴 것이 없어 예약하지 않는다
+function scheduleMeasure() {
+  if (areaFrame || !root.value?.isConnected) return
+  areaFrame = window.requestAnimationFrame(() => {
+    areaFrame = 0
+    measureArea()
+  })
+}
+
 function watchArea() {
   measureArea()
   if (typeof window.ResizeObserver === 'function') {
-    areaObserver = new window.ResizeObserver(measureArea)
+    areaObserver = new window.ResizeObserver(scheduleMeasure)
     areaObserver.observe(root.value)
     const section = root.value?.closest('section')
-    if (section) areaObserver.observe(section)
-  } else {
-    window.addEventListener('resize', measureArea)
+    // section은 좌우 여백이 커도 크기 변화를 받도록 border-box로 본다
+    if (section) areaObserver.observe(section, { box: 'border-box' })
   }
+  window.addEventListener('resize', scheduleMeasure)
 }
 
 function stopArea() {
   areaObserver?.disconnect()
   areaObserver = null
-  window.removeEventListener('resize', measureArea)
+  window.removeEventListener('resize', scheduleMeasure)
+  if (areaFrame) window.cancelAnimationFrame(areaFrame)
+  areaFrame = 0
 }
 
 function stopView() {
@@ -473,7 +486,8 @@ onBeforeUnmount(() => {
   /*
    * 히어로 구역 전체(화면 폭 끝에서 끝, 헤더 아래 ~ 히어로 끝). 빛 덩어리는 화면 폭의 3분의 1 이상,
    * 찰떡 쪽(오른쪽)에 모아 글 · 검색창 쪽(왼쪽 절반)에는 가장자리만 아주 옅게 닿게 한다.
-   * (마스크를 씌우면 움직일 때마다 층 전체를 다시 합성해 GPU를 많이 쓴다 → 쓰지 않는다)
+   * 바닥 240px만 마스크로 페이드한다 (BUG-1690: 구역 끝에서 잘려 둘째 구역과 경계가 보이던 것).
+   * 3D가 뜨면 이 층은 숨으므로 3D를 못 쓰는 넓은 화면에서만 합성 비용이 든다.
    */
   .hero-visual__glow {
     --hero-glow: max(44vw, 560px);
@@ -483,6 +497,30 @@ onBeforeUnmount(() => {
     top: var(--hero-area-t, -120px);
     width: var(--hero-area-w, 150vw);
     height: var(--hero-area-h, calc(100% + 216px));
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      #000 calc(100% - 240px),
+      rgb(0 0 0 / 0.957) calc(100% - 210px),
+      rgb(0 0 0 / 0.844) calc(100% - 180px),
+      rgb(0 0 0 / 0.684) calc(100% - 150px),
+      rgb(0 0 0 / 0.5) calc(100% - 120px),
+      rgb(0 0 0 / 0.316) calc(100% - 90px),
+      rgb(0 0 0 / 0.156) calc(100% - 60px),
+      rgb(0 0 0 / 0.043) calc(100% - 30px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      #000 calc(100% - 240px),
+      rgb(0 0 0 / 0.957) calc(100% - 210px),
+      rgb(0 0 0 / 0.844) calc(100% - 180px),
+      rgb(0 0 0 / 0.684) calc(100% - 150px),
+      rgb(0 0 0 / 0.5) calc(100% - 120px),
+      rgb(0 0 0 / 0.316) calc(100% - 90px),
+      rgb(0 0 0 / 0.156) calc(100% - 60px),
+      rgb(0 0 0 / 0.043) calc(100% - 30px),
+      transparent 100%
+    );
   }
 
   .hero-visual__blob--teal {

@@ -196,6 +196,8 @@ watch(items, () => {
   --bid-row-min: 100px;
   --bid-row-pad-y: 8px;
 
+  /* BidRow가 줄 폭을 보고 좁은 모양으로 바뀌게 한다 (BUG-1716) */
+  container-type: inline-size;
   border-top: 1px solid var(--line);
 }
 </style>

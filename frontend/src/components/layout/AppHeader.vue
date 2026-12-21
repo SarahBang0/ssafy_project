@@ -83,22 +83,27 @@ const menuGroups = computed(() => {
   const names = companyMenuNames(auth)
   const members = showCompanyMembers(auth)
   return MENU_GROUPS.map((group) =>
-    group.to !== '/company'
-      ? group
-      : {
-          ...group,
-          title: names.title,
-          pending: names.pending,
-          items: [
-            ...group.items.map((item) =>
-              item.to === '/company'
-                ? { ...item, title: names.profile, pending: names.pending }
-                : item,
-            ),
-            // FR-USER-07.22: 기업 회원에게만 「관심 기업」 다음에 「회사 구성원」 (받기 전에는 자리도 없다)
-            ...(members ? [COMPANY_MEMBERS_ITEM] : []),
-          ],
-        },
+    group.to === '/posts'
+      ? // BUG-1735: 「내 활동」은 로그인했을 때만 「기관 리뷰」 다음에 (CommunityLayout과 같은 규칙)
+        auth.isLoggedIn
+        ? { ...group, items: [...group.items, { title: '내 활동', to: '/posts/mine' }] }
+        : group
+      : group.to !== '/company'
+        ? group
+        : {
+            ...group,
+            title: names.title,
+            pending: names.pending,
+            items: [
+              ...group.items.map((item) =>
+                item.to === '/company'
+                  ? { ...item, title: names.profile, pending: names.pending }
+                  : item,
+              ),
+              // FR-USER-07.22: 기업 회원에게만 「관심 기업」 다음에 「회사 구성원」 (받기 전에는 자리도 없다)
+              ...(members ? [COMPANY_MEMBERS_ITEM] : []),
+            ],
+          },
   )
 })
 const pendingClass = (entry) => (entry.pending ? 'app-header__name--pending' : undefined)

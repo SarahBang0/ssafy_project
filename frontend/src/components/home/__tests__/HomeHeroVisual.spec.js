@@ -291,3 +291,143 @@ describe('FR-BID-01.26 3D를 못 쓰면 지금 화면', () => {
     wrapper.unmount()
   })
 })
+
+// BUG-1694: 창 폭을 넓혀도 히어로 구역 크기를 다시 재지 않아 3D 캔버스 · 뒤 빛 네모 경계가 보였다.
+// 원인: section 좌우 여백이 넓은 화면에서 콘텐츠 상자를 1176px로 고정해, content-box 감시(ResizeObserver)에는 신호가 오지 않는다.
+// 고친 뒤: section을 border-box로 감시하고, ResizeObserver가 있어도 window resize를 함께 듣는다.
+// 신호는 requestAnimationFrame 하나로 묶어 한 프레임에 한 번만 잰다. 언마운트하면 감시 · 리스너 · 예약된 프레임을 정리한다.
+describe('BUG-1694 창 폭이 바뀌면 히어로 구역 크기를 다시 잰다', () => {
+  let observers
+  let section
+  let sectionRect
+  let rafQueue
+  let rafId
+  let wrapper
+
+  function setSectionRect(next) {
+    sectionRect = { left: 0, top: 0, height: 600, ...next }
+  }
+
+  // 한 프레임 진행: 예약된 콜백을 모두 한 번씩 부른다
+  function nextFrame() {
+    const callbacks = [...rafQueue.values()]
+    rafQueue.clear()
+    callbacks.forEach((callback) => callback(0))
+  }
+
+  function mountInSection() {
+    wrapper = mount(HomeHeroVisual, { attachTo: section })
+    return wrapper
+  }
+
+  function area(name) {
+    return wrapper.element.style.getPropertyValue(name)
+  }
+
+  beforeEach(() => {
+    observers = []
+    // jsdom에는 ResizeObserver가 없다: 콜백 · observe 인자를 보관하는 가짜
+    window.ResizeObserver = class {
+      constructor(cb) {
+        this.cb = cb
+        this.observed = []
+        this.disconnect = vi.fn()
+        observers.push(this)
+      }
+      observe(target, options) {
+        this.observed.push({ target, options })
+      }
+    }
+    // requestAnimationFrame은 직접 진행한다 (한 프레임 = nextFrame 한 번)
+    rafQueue = new Map()
+    rafId = 0
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      rafId += 1
+      rafQueue.set(rafId, callback)
+      return rafId
+    })
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => {
+      rafQueue.delete(id)
+    })
+    vi.spyOn(window.HTMLMediaElement.prototype, 'play').mockResolvedValue()
+    vi.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+    scene.start.mockReset()
+    // 히어로 구역(section): 처음 폭 1552
+    section = document.createElement('section')
+    document.body.appendChild(section)
+    setSectionRect({ width: 1552 })
+    vi.spyOn(section, 'getBoundingClientRect').mockImplementation(() => ({ ...sectionRect }))
+  })
+
+  afterEach(() => {
+    wrapper?.unmount()
+    wrapper = null
+    section.remove()
+    delete window.ResizeObserver
+    delete window.matchMedia
+    delete window.WebGLRenderingContext
+    vi.restoreAllMocks()
+  })
+
+  it('[1] 마운트하면 section을 border-box 옵션으로 감시한다 (좌우 여백이 커도 크기 변화를 받는다)', () => {
+    mountInSection()
+
+    expect(observers).toHaveLength(1)
+    const watched = observers[0].observed.find(({ target }) => target === section)
+    expect(watched).toBeDefined()
+    expect(watched.options).toEqual({ box: 'border-box' })
+  })
+
+  it('[2] ResizeObserver가 있어도 창 폭이 바뀌어 resize가 오면 다음 프레임에 새 구역 폭 · 위치를 쓴다', () => {
+    mountInSection()
+    expect(area('--hero-area-w')).toBe('1552px')
+
+    // 넓은 화면: section 폭 1552 → 2201, 이 컴포넌트는 가운데 정렬이라 왼쪽 위치가 달라진다
+    setSectionRect({ width: 2201 })
+    vi.spyOn(wrapper.element, 'getBoundingClientRect').mockReturnValue({ left: 512, top: 0 })
+    window.dispatchEvent(new Event('resize'))
+    nextFrame()
+
+    expect(area('--hero-area-w')).toBe('2201px')
+    expect(area('--hero-area-l')).toBe('-512px')
+  })
+
+  it('[3] 한 프레임 안에 감시 콜백 · resize 신호가 여러 번 와도 구역은 한 번만 잰다', () => {
+    mountInSection()
+    section.getBoundingClientRect.mockClear() // 마운트 때 첫 측정은 뺀다
+
+    observers[0].cb([])
+    observers[0].cb([])
+    observers[0].cb([])
+    window.dispatchEvent(new Event('resize'))
+    window.dispatchEvent(new Event('resize'))
+    nextFrame()
+
+    expect(section.getBoundingClientRect).toHaveBeenCalledTimes(1)
+  })
+
+  it('[4] 언마운트하면 감시 · resize 리스너 · 예약된 프레임을 정리하고, 3D 정리도 부른다', async () => {
+    window.matchMedia = vi.fn((query) => ({ matches: query.includes('min-width: 960px') }))
+    window.WebGLRenderingContext = function WebGLRenderingContext() {}
+    vi.spyOn(window.HTMLCanvasElement.prototype, 'getContext').mockReturnValue({})
+    const cleanup3d = vi.fn()
+    scene.start.mockResolvedValue(cleanup3d)
+    const addListener = vi.spyOn(window, 'addEventListener')
+    const removeListener = vi.spyOn(window, 'removeEventListener')
+    mountInSection()
+    await vi.waitFor(() => expect(wrapper.classes()).toContain('hero-visual--3d'))
+    const resizeHandler = addListener.mock.calls.find(([type]) => type === 'resize')?.[1]
+    window.dispatchEvent(new Event('resize')) // 프레임을 하나 예약해 둔 채 언마운트한다
+    const ro = observers[0]
+
+    wrapper.unmount()
+    wrapper = null
+
+    expect(resizeHandler).toBeTypeOf('function')
+    expect(removeListener).toHaveBeenCalledWith('resize', resizeHandler)
+    expect(ro.disconnect).toHaveBeenCalled()
+    expect(window.cancelAnimationFrame).toHaveBeenCalledTimes(1)
+    expect(rafQueue.size).toBe(0)
+    expect(cleanup3d).toHaveBeenCalledTimes(1)
+  })
+})

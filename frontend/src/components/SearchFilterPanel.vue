@@ -20,6 +20,8 @@ const props = defineProps({
   filter: { type: Object, default: () => ({}) },
   // 공공조달분류 이름 배열 (부르는 건 화면, 02.17)
   categories: { type: Array, default: () => [] },
+  // FR-BID-02.38 사전규격 탭 모드: 분류 · 협상은 disabled · 값 비움 · 안내 한 줄, 마감일·마감 포함 문구는 의견 마감, 올리는 값에 분류 · 협상이 없다
+  preSpec: { type: Boolean, default: false },
 })
 
 const emit = defineEmits({
@@ -32,14 +34,15 @@ const MAX_AGENCY_LENGTH = 100 // 정한 것 48번
 const toText = (value) => (value == null ? '' : String(value)) // 예산은 쉼표 없이
 
 function toForm(filter) {
+  const preSpec = props.preSpec
   return {
     agency: toText(filter.agency),
     minPrice: toText(filter.minPrice),
     maxPrice: toText(filter.maxPrice),
     closeFrom: toText(filter.closeFrom),
     closeTo: toText(filter.closeTo),
-    category: filter.category ?? null, // 빈 분류는 ''가 아닌 null (v-select가 '' 를 고른 값으로 본다)
-    negotiation: filter.negotiation === true,
+    category: preSpec ? null : (filter.category ?? null), // 빈 분류는 ''가 아닌 null (v-select가 '' 를 고른 값으로 본다)
+    negotiation: !preSpec && filter.negotiation === true,
     includeClosed: filter.includeClosed === true,
   }
 }
@@ -72,16 +75,26 @@ const priceError = computed(
 )
 const canApply = computed(() => result.value.canApply)
 
-const chips = computed(() => toFilterChips(props.filter))
+const chips = computed(() => toFilterChips(props.filter, { preSpec: props.preSpec }))
 const expanded = ref(chips.value.length === 0)
 const showBody = computed(() => expanded.value)
 
+// 올릴 값에서 사전규격 탭이면 분류 · 협상 키를 뺀다
+function forTab(filter) {
+  if (props.preSpec) {
+    delete filter.category
+    delete filter.negotiation
+  }
+  return filter
+}
+
 // 지금 적용한 필터 (두 체크 칸은 늘 true/false)
-const appliedFilter = () => ({
-  ...props.filter,
-  negotiation: props.filter.negotiation === true,
-  includeClosed: props.filter.includeClosed === true,
-})
+const appliedFilter = () =>
+  forTab({
+    ...props.filter,
+    negotiation: props.filter.negotiation === true,
+    includeClosed: props.filter.includeClosed === true,
+  })
 
 // 칩 하나 빼기: 지금 적용한 필터에서 그 칩의 칸만 지워 올린다 (토글은 false)
 function removeChip(chip) {
@@ -101,17 +114,20 @@ function toggleNow(key, value) {
 
 function apply() {
   if (!canApply.value) return
-  emit('apply', {
-    ...result.value.values,
-    negotiation: form.negotiation,
-    includeClosed: form.includeClosed,
-  })
+  emit(
+    'apply',
+    forTab({
+      ...result.value.values,
+      negotiation: form.negotiation,
+      includeClosed: form.includeClosed,
+    }),
+  )
 }
 
 // 이미 비어 있어도 올린다 (같은 조건이면 이동할지는 02.17이 정한다)
 function reset() {
   Object.assign(form, toForm({}))
-  emit('apply', { negotiation: false, includeClosed: false })
+  emit('apply', forTab({ negotiation: false, includeClosed: false }))
 }
 
 // 적용 가능 여부와 읽은 값 (칸만, 토글은 form에 있다)
@@ -172,6 +188,7 @@ defineExpose({
             density="comfortable"
             hide-details
             clearable
+            :disabled="preSpec"
             class="ui-field"
             :menu-props="{ contentClass: 'ui-category-menu' }"
           >
@@ -198,6 +215,7 @@ defineExpose({
               </v-list-item>
             </template>
           </v-select>
+          <p v-if="preSpec" class="filter-panel__note">사전규격에는 분류·협상 정보가 없습니다</p>
         </v-col>
         <v-col cols="12" md="7">
           <label for="filter-agency" class="ui-field-label">수요기관</label>
@@ -245,15 +263,17 @@ defineExpose({
         <!-- 마감일: 한 칸 안에 시작 · 끝 날짜(브라우저 달력) -->
         <v-col cols="12" md="6">
           <div role="group" aria-labelledby="filter-date-label">
-            <div id="filter-date-label" class="ui-field-label">마감일</div>
+            <div id="filter-date-label" class="ui-field-label">
+              {{ preSpec ? '의견 마감일' : '마감일' }}
+            </div>
             <UiRangeField
               v-model:from="form.closeFrom"
               v-model:to="form.closeTo"
               type="date"
               from-id="filter-close-from"
               to-id="filter-close-to"
-              from-label="마감일 시작"
-              to-label="마감일 끝"
+              :from-label="preSpec ? '의견 마감일 시작' : '마감일 시작'"
+              :to-label="preSpec ? '의견 마감일 끝' : '마감일 끝'"
               from-placeholder="시작일"
               to-placeholder="종료일"
               :from-invalid="Boolean(errors.closeDate)"
@@ -278,12 +298,13 @@ defineExpose({
           input-id="filter-negotiation"
           :model-value="form.negotiation"
           label="협상에 의한 계약만"
+          :disabled="preSpec"
           @update:model-value="toggleNow('negotiation', $event)"
         />
         <UiToggleChip
           input-id="filter-include-closed"
           :model-value="form.includeClosed"
-          label="마감 지난 공고 포함"
+          :label="preSpec ? '의견 마감 지난 사전규격 포함' : '마감 지난 공고 포함'"
           class="filter-panel__closed"
           @update:model-value="toggleNow('includeClosed', $event)"
         />
@@ -319,6 +340,13 @@ defineExpose({
 }
 
 .filter-panel__none {
+  font-size: var(--fs-small);
+}
+
+/* 사전규격 탭의 분류 칸 아래 안내 한 줄 (FR-BID-02.38) */
+.filter-panel__note {
+  margin-top: 4px;
+  color: var(--sub); /* --mute는 14px 글자에 대비가 모자라다 */
   font-size: var(--fs-small);
 }
 

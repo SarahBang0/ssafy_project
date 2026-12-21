@@ -188,13 +188,15 @@ describe('FR-BOARD-01.5 AppHeader 가운데 글자 메뉴와 「커뮤니티」 
     '게시판',
     '기관 리뷰',
   ]
+  // 요구사항 바뀜(BUG-1735): 로그인하면 「커뮤니티」 끝에 「내 활동」이 붙는다. 비로그인은 위 GROUPS 그대로
+  const MEMBER_GROUPS = [...GROUPS, '내 활동']
 
   it('[7] 로그인 360: 서랍에서 세 묶음 뒤 · 「내 계정」 앞에 「커뮤니티」 묶음이 있고, 「게시판」을 누르면 서랍이 닫히고 /posts로 간다', async () => {
     await mountApp({ path: '/', width: 360 })
     await openDrawer()
 
     // FR-MYPAGE-01.11: 「내 계정」 아래 「알림」을 뺐다
-    expect(drawerFlow()).toEqual([...GROUPS, '---', '내 계정', '내 정보', '로그아웃'])
+    expect(drawerFlow()).toEqual([...MEMBER_GROUPS, '---', '내 계정', '내 정보', '로그아웃'])
     expect(drawerItem('기관 리뷰').attributes('href')).toBe('/posts?tab=reviews')
     expect(isDrawerOpen()).toBe(true)
 
@@ -220,6 +222,30 @@ describe('FR-BOARD-01.5 AppHeader 가운데 글자 메뉴와 「커뮤니티」 
 
     expect(drawerItem('기관 리뷰').classes()).toContain('v-list-item--active')
     expect(drawerItem('게시판').classes()).not.toContain('v-list-item--active')
+  })
+
+  // BUG-1735: 서랍 「커뮤니티」 셋째 항목 「내 활동」 (로그인했을 때만)
+  it('BUG-1735 로그인 360: 서랍의 「내 활동」을 누르면 서랍이 닫히고 /posts/mine으로 간다', async () => {
+    await mountApp({ path: '/', width: 360 })
+    await openDrawer()
+
+    expect(drawerItem('내 활동').attributes('href')).toBe('/posts/mine')
+    expect(isDrawerOpen()).toBe(true)
+
+    await drawerItem('내 활동').trigger('click')
+    await flushPromises()
+
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/posts/mine'))
+    expect(isDrawerOpen()).toBe(false)
+  })
+
+  it('BUG-1735 로그인 360: /posts/mine에서는 서랍의 「내 활동」만 현재 화면이다', async () => {
+    await mountApp({ path: '/posts/mine', width: 360 })
+    await openDrawer()
+
+    expect(drawerItem('내 활동').classes()).toContain('v-list-item--active')
+    expect(drawerItem('게시판').classes()).not.toContain('v-list-item--active')
+    expect(drawerItem('기관 리뷰').classes()).not.toContain('v-list-item--active')
   })
 
   it('[8] 비로그인 360: 서랍은 네 묶음 · 구분선 · 「로그인」 · 「회원가입」이고, 복구 중에는 네 묶음만 보인다', async () => {

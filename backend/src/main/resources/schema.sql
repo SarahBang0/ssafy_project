@@ -1,5 +1,5 @@
--- 공공입찰 알리미 1차 스키마 (D-32). 구조·결정은 docs/산출물/03-ERD.md, 이 파일이 DDL 원본이다.
--- MySQL 8.4 (DB bidalarm = application.yml, utf8mb4) + 테스트 H2 MySQL 모드가 같이 읽는다. 2차 테이블은 그 차수 때 추가한다.
+-- 입찰떡 스키마 (D-32). 1·2차와 여유 기간 테이블이 모두 들어 있다. 구조·결정은 docs/산출물/03-ERD.md, 이 파일이 DDL 원본이다.
+-- MySQL 8.4 (DB bidalarm = application.yml, utf8mb4) + 테스트 H2 MySQL 모드가 같이 읽는다.
 -- 규칙: 금액 BIGINT(원) · 시각 DATETIME(KST) · 빈 값 NULL · 모든 FK는 CREATE TABLE 안 · 상태값은 VARCHAR + CHECK.
 -- 운영 DB는 이 파일을 직접 실행한다 (Spring은 내장 DB(H2)에만 자동 실행). 기존 테이블은 지우지 않는다.
 
@@ -370,6 +370,18 @@ CREATE TABLE IF NOT EXISTS agency_follow (
     CONSTRAINT fk_agency_follow_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE,
     CONSTRAINT fk_agency_follow_agency FOREIGN KEY (agency_id) REFERENCES agency (id),
     KEY idx_agency_follow_agency (agency_id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
+-- 최근 본 공고 (FR-BID-08.1). 회원당 공고 1줄, 3개만 남김. viewed_at은 DEFAULT 없이 서버가 주입한 시계(KST)로 넣는다. bid_no는 FK 없음.
+CREATE TABLE IF NOT EXISTS recent_bid (
+    id        BIGINT      NOT NULL AUTO_INCREMENT,
+    member_id BIGINT      NOT NULL,
+    bid_no    VARCHAR(20) NOT NULL,
+    viewed_at DATETIME    NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT uk_recent_bid_member_bid UNIQUE (member_id, bid_no),
+    CONSTRAINT fk_recent_bid_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE,
+    KEY idx_recent_bid_member_viewed (member_id, viewed_at, id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
 -- 기관 리뷰 (FR-REVIEW-02). 회원당 기관 1개. 시각 두 칸은 post처럼 DEFAULT·ON UPDATE 없이 서버가 주입한 시계(KST)로 넣는다.

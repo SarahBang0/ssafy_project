@@ -15,6 +15,7 @@ beforeEach(async () => {
       { path: '/', component: { template: '<div />' } },
       { path: '/bids', component: { template: '<div />' } },
       { path: '/bids/:bidNo', component: { template: '<div />' } },
+      { path: '/pre-specs/:preSpecNo', component: { template: '<div />' } },
     ],
   })
   router.push('/bids/R26BK01736987')
@@ -28,8 +29,11 @@ function mountHeader(overrides = {}) {
   })
 }
 
+// FR-BID-03.26 (#1696): 협상 칩이 UiChip이 되어 선택자를 넓힘 (기대값 그대로)
 const badgeTexts = (wrapper) =>
-  wrapper.findAll('.bid-detail-header__badges .v-chip').map((chip) => chip.text())
+  wrapper
+    .findAll('.bid-detail-header__badges .v-chip, .bid-detail-header__badges .ui-chip')
+    .map((chip) => chip.text())
 
 describe('BidDetailHeader', () => {
   // FR-BID-03.13 (디자인 시안 v2 B3): 경로 줄 글자가 「공고 검색 > 공고 상세」에서 「‹ 전체 공고」로 바뀌어 고침.
@@ -274,5 +278,68 @@ describe('FR-BID-03.24 칩 이름 「변경된 공고」 · 「협상 계약」 
     })
 
     expect(badgeTexts(wrapper)).toEqual(['변경된 공고', '12/03 내용 변경'])
+  })
+})
+
+// FR-BID-03.26 (#1696): 「협상 계약」 배지는 게시판 분류 배지와 같은 UiChip soft다
+describe('FR-BID-03.26 상세 머리 협상 배지 모양 (#1696)', () => {
+  it('[5] 협상이면 「협상 계약」이 .ui-chip.ui-chip--soft이고 .v-chip이 아니다', () => {
+    const wrapper = mountHeader({ isNegotiation: true })
+
+    const badges = wrapper.find('.bid-detail-header__badges')
+    const chip = badges.findAll('.ui-chip').find((el) => el.text() === '협상 계약')
+    expect(chip).toBeDefined()
+    expect(chip.classes()).toContain('ui-chip--soft')
+    expect(badges.findAll('.v-chip').map((el) => el.text())).not.toContain('협상 계약')
+  })
+})
+
+// FR-BID-03.26 (#1696): 종류 · 내용 변경은 보조 배지, 사전규격 링크는 테두리 없는 연한 청록 링크, 순서는 수용 기준 4번
+describe('FR-BID-03.26 상세 머리 배지 모양 · 순서 (#1696)', () => {
+  const full = {
+    status: 'CANCELED',
+    noticeKind: '변경공고',
+    isNegotiation: true,
+    preSpecNo: 'PS1',
+    preSpecLeadDays: 9,
+  }
+  const mountFull = () =>
+    mount(BidDetailHeader, {
+      props: { bid: { ...BID_DETAIL_MOCK, ...full }, changedAt: '2026-12-03T10:00:00+09:00' },
+      global: { plugins: [router] },
+    })
+
+  it('[b] 종류 칩과 「MM/DD 내용 변경」이 .ui-chip.ui-chip--soft이고 .v-chip이 아니다', () => {
+    const badges = mountFull().find('.bid-detail-header__badges')
+
+    for (const text of ['변경된 공고', '12/03 내용 변경']) {
+      const chip = badges.findAll('.ui-chip').find((el) => el.text() === text)
+      expect(chip).toBeDefined()
+      expect(chip.classes()).toContain('ui-chip--soft')
+      expect(badges.findAll('.v-chip').map((el) => el.text())).not.toContain(text)
+    }
+    expect(badges.get('.bid-detail-header__changed').classes()).toContain('ui-chip--soft')
+  })
+
+  it('[c] 사전규격 링크는 /pre-specs/<번호>로 가는 링크이고, 칩이 아닌 테두리 없는 청록 링크 클래스다', () => {
+    const link = mountFull().get('.bid-detail-header__pre-spec')
+
+    expect(link.element.tagName).toBe('A')
+    expect(link.attributes('href')).toBe('/pre-specs/PS1')
+    expect(link.text()).toBe('사전규격 9일 먼저 공개')
+    expect(link.classes()).not.toContain('v-chip')
+    expect(link.get('.v-icon').attributes('aria-hidden')).toBe('true')
+  })
+
+  it('[d] 순서: 취소된 공고 → 사전규격 링크 → 공고 종류 → 협상 계약 → MM/DD 내용 변경', () => {
+    const children = [...mountFull().get('.bid-detail-header__badges').element.children]
+
+    expect(children.map((el) => el.textContent.trim())).toEqual([
+      '취소된 공고',
+      '사전규격 9일 먼저 공개',
+      '변경된 공고',
+      '협상 계약',
+      '12/03 내용 변경',
+    ])
   })
 })

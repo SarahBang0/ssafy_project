@@ -200,6 +200,8 @@ describe('FR-MYPAGE-01.5 AppHeader 구조 (FR-MYPAGE-01.6 확정 구조)', () =>
       { kind: 'subheader', text: '커뮤니티' },
       { kind: 'item', text: '게시판' },
       { kind: 'item', text: '기관 리뷰' },
+      // 요구사항 바뀜(BUG-1735): 로그인하면 「커뮤니티」 셋째 항목으로 「내 활동」이 붙는다
+      { kind: 'item', text: '내 활동' },
       { kind: 'divider' },
       { kind: 'subheader', text: '내 계정' },
       // FR-MYPAGE-01.11: 「알림」을 뺐다 (헤더 종이 맡는다)
@@ -220,6 +222,7 @@ describe('FR-MYPAGE-01.5 AppHeader 구조 (FR-MYPAGE-01.6 확정 구조)', () =>
       '/me/follows',
       '/posts',
       '/posts?tab=reviews',
+      '/posts/mine', // 요구사항 바뀜(BUG-1735)
       '/me/account',
     ])
   })
@@ -414,6 +417,7 @@ describe('FR-MYPAGE-01.16 헤더 하위 메뉴 패널', () => {
         links: [
           ['게시판', '/posts'],
           ['기관 리뷰', '/posts?tab=reviews'],
+          ['내 활동', '/posts/mine'], // 요구사항 바뀜(BUG-1735): 로그인했을 때만 셋째 항목
         ],
       },
     ])
@@ -516,6 +520,48 @@ describe('FR-MYPAGE-01.16 헤더 하위 메뉴 패널', () => {
     await vi.waitFor(() => expect(wrapper.vm.$route.path).toBe('/plans'))
     expect(panel().exists()).toBe(false)
   })
+
+  // BUG-1735: 「커뮤니티」 칸의 「내 활동」(/posts/mine)은 로그인했을 때만 있고, 그 화면에서는 그 항목만 현재 화면이다
+  it('BUG-1735 비로그인 PC: 「커뮤니티」 칸은 게시판 · 기관 리뷰 둘뿐이고 /posts/mine 링크가 없다', async () => {
+    await mountApp({ path: '/', restore: 'guest' })
+
+    await menuItem(3).trigger('mouseenter')
+    await vi.waitFor(() => expect(panel().exists()).toBe(true))
+
+    expect(
+      column(3)
+        .findAll('a')
+        .map((a) => [a.text(), a.attributes('href')]),
+    ).toEqual([
+      ['게시판', '/posts'],
+      ['기관 리뷰', '/posts?tab=reviews'],
+    ])
+    expect(panel().find('a[href="/posts/mine"]').exists()).toBe(false)
+  })
+
+  it('BUG-1735 로그인 PC: /posts/mine에서는 패널의 「내 활동」만 현재 화면이고 「게시판」 · 「기관 리뷰」는 꺼진다', async () => {
+    await mountApp({ path: '/posts/mine' })
+    await menuItem(3).trigger('mouseenter')
+    await vi.waitFor(() => expect(panel().exists()).toBe(true))
+
+    const current = header().findAll('.app-header__panel-link[aria-current="page"]')
+    expect(current.map((a) => a.text())).toEqual(['내 활동'])
+    expect(current[0].classes()).toContain('app-header__panel-link--current')
+  })
+
+  it.each(['/posts', '/posts/7'])(
+    'BUG-1735 로그인 PC: %s에서는 패널의 「게시판」만 현재 화면이고 「내 활동」은 꺼진다',
+    async (path) => {
+      await mountApp({ path })
+      await menuItem(3).trigger('mouseenter')
+      await vi.waitFor(() => expect(panel().exists()).toBe(true))
+
+      // 「내 활동」 항목이 없는 지금도 이 테스트가 통과하지 않도록, 항목이 있는 것부터 확인한다
+      expect(panel().find('a[href="/posts/mine"]').exists()).toBe(true)
+      const current = header().findAll('.app-header__panel-link[aria-current="page"]')
+      expect(current.map((a) => a.text())).toEqual(['게시판'])
+    },
+  )
 
   // FR-BID-01.20 A9: 열기 80ms · 닫기 150ms 지연. 열려 있는 동안 다른 메뉴로 옮기면 바로 바뀐다
   it('마우스를 올리면 80ms 뒤에 열리고, 나가면 150ms 뒤에 닫히며, 그 사이 다시 들어오면 닫히지 않는다', async () => {

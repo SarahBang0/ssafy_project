@@ -106,17 +106,22 @@ describe('BidCard', () => {
 
   // FR-BID-03.24 (#1588): 종류 배지는 상세와 같은 이름(변경공고 → 「변경된 공고」, 등록공고는 없음)이라 기대 글자를 고쳤다
   it('종류 배지는 상세와 같은 이름이고 null이면 배지가 없다', () => {
+    // FR-BID-03.26 (#1696): 칩이 UiChip이 되어 선택자를 넓힘 (기대값 그대로)
+    const chipSelector = '.v-chip, .ui-chip'
     const withKind = mountCard({ noticeKind: '변경공고' })
-    expect(withKind.findAll('.v-chip').map((chip) => chip.text())).toContain('변경된 공고')
+    expect(withKind.findAll(chipSelector).map((chip) => chip.text())).toContain('변경된 공고')
 
     const withoutKind = mountCard({ noticeKind: null })
-    expect(withoutKind.findAll('.v-chip').map((chip) => chip.text())).toEqual(['D-day'])
+    expect(withoutKind.findAll(chipSelector).map((chip) => chip.text())).toEqual(['D-day'])
   })
 
   // FR-BID-03.24 (#1588): 「협상」 → 「협상 계약」
   it('「협상 계약」 배지는 isNegotiation이 true일 때만 보인다', () => {
     const negotiation = mountCard({ isNegotiation: true })
-    expect(negotiation.findAll('.v-chip').map((chip) => chip.text())).toContain('협상 계약')
+    // FR-BID-03.26 (#1696): 협상 칩이 UiChip이 되어 선택자를 넓힘 (기대값 그대로)
+    expect(negotiation.findAll('.v-chip, .ui-chip').map((chip) => chip.text())).toContain(
+      '협상 계약',
+    )
 
     const normal = mountCard({ isNegotiation: false })
     expect(normal.text()).not.toContain('협상')
@@ -249,7 +254,8 @@ describe('FR-WATCH-01.7 BidCard 하트 표시', () => {
 })
 
 describe('FR-MATCH-01.14 BidCard 「N개 일치」 칩', () => {
-  const chipTexts = (wrapper) => wrapper.findAll('.v-chip').map((chip) => chip.text())
+  // FR-BID-03.26 (#1696): 협상 칩이 UiChip이 되어 선택자를 넓힘 (기대값 그대로)
+  const chipTexts = (wrapper) => wrapper.findAll('.v-chip, .ui-chip').map((chip) => chip.text())
 
   it('[6] score 2이면 협상 칩 뒤에 「2개 일치」 칩이 있다 (D-day · 공고 종류 · 협상 · 일치)', () => {
     const wrapper = mountCard({ isNegotiation: true }, { score: 2 })
@@ -270,7 +276,8 @@ describe('FR-MATCH-01.14 BidCard 「N개 일치」 칩', () => {
 })
 
 describe('FR-BID-03.24 홈 카드 칩 이름 (#1588)', () => {
-  const chipTexts = (wrapper) => wrapper.findAll('.v-chip').map((chip) => chip.text())
+  // FR-BID-03.26 (#1696): 협상 칩이 UiChip이 되어 선택자를 넓힘 (기대값 그대로)
+  const chipTexts = (wrapper) => wrapper.findAll('.v-chip, .ui-chip').map((chip) => chip.text())
 
   it.each([
     ['등록공고', []],
@@ -288,5 +295,40 @@ describe('FR-BID-03.24 홈 카드 칩 이름 (#1588)', () => {
   it('[4] 협상이면 「협상 계약」, 아니면 협상 칩이 없다', () => {
     expect(chipTexts(mountCard({ isNegotiation: true }))).toContain('협상 계약')
     expect(chipTexts(mountCard({ isNegotiation: false })).join()).not.toContain('협상')
+  })
+})
+
+// FR-BID-03.26 (#1696): 「협상 계약」 배지는 게시판 분류 배지와 같은 UiChip soft다
+describe('FR-BID-03.26 홈 카드 협상 배지 모양 (#1696)', () => {
+  it('[5] 협상이면 「협상 계약」이 .ui-chip.ui-chip--soft이고 .v-chip이 아니다', () => {
+    const wrapper = mountCard({ isNegotiation: true })
+
+    const chip = wrapper.findAll('.ui-chip').find((el) => el.text() === '협상 계약')
+    expect(chip).toBeDefined()
+    expect(chip.classes()).toContain('ui-chip--soft')
+    expect(wrapper.findAll('.v-chip').map((el) => el.text())).not.toContain('협상 계약')
+  })
+})
+
+// FR-BID-03.26 (#1696): 공고 종류 칩 · 「변경됨」도 보조 배지다
+describe('FR-BID-03.26 홈 카드 종류 칩 · 「변경됨」 모양 (#1696)', () => {
+  it('[a] 종류 칩(변경된 공고)이 .ui-chip.ui-chip--soft이고 .v-chip이 아니다', () => {
+    const wrapper = mountCard({ noticeKind: '변경공고' })
+
+    const chip = wrapper.findAll('.ui-chip').find((el) => el.text() === '변경된 공고')
+    expect(chip).toBeDefined()
+    expect(chip.classes()).toContain('ui-chip--soft')
+    expect(wrapper.findAll('.v-chip').map((el) => el.text())).not.toContain('변경된 공고')
+  })
+
+  it('[b] 「변경됨」 링크는 주소 · 글자 · aria-label이 그대로이고, 꾸밈 카드면 링크 없이 글자만 있다', () => {
+    const link = mountCard({}, { changed: true }).get('a.bid-card__changed')
+    expect(link.text()).toBe('변경됨')
+    expect(link.attributes('aria-label')).toBe('변경됨, 변경 내역 보기')
+    expect(link.attributes('href')).toContain('#bid-changes')
+
+    const decorative = mountCard({}, { changed: true, decorative: true })
+    expect(decorative.find('a.bid-card__changed').exists()).toBe(false)
+    expect(decorative.get('span.bid-card__changed').text()).toBe('변경됨')
   })
 })

@@ -17,9 +17,9 @@ import { ArrowRight, Clock, FileText, MessageSquare, SquareCheck } from '@lucide
 // 보드를 부르는 중 · 실패면 숫자 대신 화살표다. 보드는 HomeMain이 한 번 불러 넘긴다 (2구역 「찜 진행 중」과 같은 응답).
 // FR-BID-01.24: 넷째 칸은 「새 댓글 n」(안 읽은 COMMENT_NEW 수, 종 배지와 같은 응답)이고 알림함으로 간다. 0도 숫자로 보인다.
 //   (FR-BID-01.41부터 수를 몰라도 칸은 그대로이고 숫자 자리만 화살표다. 예전 커뮤니티 바로가기는 없앴다.)
-// FR-BID-01.41 1(L1 · L8): 「마감 임박」은 찜 진행 중(/me/watches?status=ACTIVE, 기본 정렬이 마감순), 「준비 중」 · 「체크리스트」는 보드(/plans)로 간다.
+// FR-BID-01.41 1(L1 · L8): 「마감 임박」은 찜 진행 중(/me/watches?status=ACTIVE, 기본 정렬이 마감순), 「준비 중」은 보드 「준비」 단계(/plans?stage=PREP), 「체크리스트」는 보드(/plans)로 간다.
 //   넷째 칸은 늘 「새 댓글」이다(수를 모르면 숫자 자리에 화살표). 누르면 안 읽은 COMMENT_NEW의 글로 가고 그 알림을 읽음으로 바꾼다.
-//   그런 알림이 없거나 목록을 못 받으면 알림함으로 간다 (링크 주소 = 새 탭 열기도 알림함).
+//   그런 알림이 없거나 목록을 못 받으면 알림함 「커뮤니티」 탭(/me/notifications?tab=community)으로 간다 (링크 주소 = 새 탭 열기도 같다). BUG-1732
 // FR-BID-01.37 L3: 테두리 없이 연한 청록 그림자(--shadow-card). 윗줄에 청록 아이콘 + 이름, 아래에 숫자(또는 화살표 · 말풍선)를 크게.
 const props = defineProps({
   // 보드 카드 목록. null이면 부르는 중이거나 실패
@@ -60,7 +60,7 @@ const cards = computed(() => [
   {
     key: 'prep',
     title: '준비 중',
-    to: '/plans',
+    to: '/plans?stage=PREP',
     icon: FileText,
     value: counts.value?.prep,
   },
@@ -74,7 +74,7 @@ const cards = computed(() => [
   {
     key: 'comments',
     title: '새 댓글',
-    to: '/me/notifications',
+    to: '/me/notifications?tab=community',
     icon: MessageSquare,
     value: Number.isFinite(props.commentCount) ? String(props.commentCount) : null,
   },
@@ -90,7 +90,7 @@ async function openComments(event) {
   event.preventDefault()
   if (opening.value) return
   opening.value = true
-  let target = '/me/notifications'
+  let target = '/me/notifications?tab=community'
   try {
     const page = await getNotifications({ page: 1, size: 20, group: 'COMMUNITY' })
     const hit = (page?.items ?? []).find(
