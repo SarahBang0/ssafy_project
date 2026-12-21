@@ -14,7 +14,7 @@
 - 실시간이 아닌 데이터는 수집 기준 시각을 함께 내려 준다: 공공데이터 응답(홈·검색·상세·맞춤)의 `data`에 `collectedAt` (마지막 성공 수집 끝 시각, D-24 2번).
 - 목록 응답은 `data: { items, page, size, totalCount }` (D-24 1번). 공공데이터 목록이면 `collectedAt`도 함께.
 - `page`는 **1부터** 센다 (D-28 1번). `size` 기본 20.
-- 표의 인증 `—`는 비로그인도 된다는 뜻이다. 홈·검색·상세는 **선택 인증**이다 (D-28 2번). 로그인했으면 홈·검색 카드의 `watched`와 상세의 `watched`·`memo`를 그 회사의 찜으로 채운다 (FR-WATCH-01.3·01.4). 비로그인이면 `false`·`null`이다. 공개로 열린 상세는 `/api/bids/{bidNo}`·`/api/agencies/{agencyCode}`·`/api/pre-specs/{preSpecNo}`다 (맞춤 `/recommended`는 로그인 필요).
+- 표의 인증 `—`는 비로그인도 된다는 뜻이다. 홈·검색·상세는 **선택 인증**이다 (D-28 2번). 로그인했으면 홈·검색 카드의 `watched`와 상세의 `watched`·`memo`를 그 회사의 찜으로 채운다 (FR-WATCH-01.3·01.4). 비로그인이면 `false`·`null`이다. 공개로 열린 목록·상세는 `/api/pre-specs`(목록)·`/api/bids/{bidNo}`·`/api/agencies/{agencyCode}`·`/api/pre-specs/{preSpecNo}`다 (맞춤 `/recommended`는 로그인 필요).
 - Refresh 쿠키 Path는 `/api/auth` (재발급·로그아웃 둘 다 쿠키가 가야 한다, D-24 3번).
 - `{bidNo}`는 공고번호만 받고 최신 차수로 응답한다. 응답에 차수 `bidNoticeOrd`를 넣는다 (D-24 4번).
 
@@ -57,6 +57,7 @@
 | 면허 검색 ✏️ | GET | `/api/licenses?keyword=` | ✅ | USER-03 |
 | 회사 조건 ✏️ | GET / PUT | `/api/companies/me/conditions` | ✅ (수정은 대표) | USER-04 |
 | 맞춤 목록 ✏️ | GET | `/api/bids/recommended?sort=&page=&size=` → `data: { items, page, size, totalCount, collectedAt }` | ✅ | MATCH-01 |
+| 사전규격 검색 | GET | `/api/pre-specs?keyword=&agency=&minPrice=&maxPrice=&closeFrom=&closeTo=&includeClosed=&page=&size=&sort=` | — | BID-02 |
 | 맞춤 사전규격 ✏️ | GET | `/api/pre-specs/recommended?page=&size=` → `data: { items(PreSpecSummary), page, size, totalCount, collectedAt }` | ✅ | MATCH-01 |
 | 공고 찜 / 해제 ✏️ | POST / DELETE | `/api/watches/{bidNo}` | ✅ | WATCH-01 |
 | 사전규격 찜 / 해제 ✏️ | POST / DELETE | `/api/watches/pre-specs/{preSpecNo}` (D-30 2번, D-37 1번) | ✅ | WATCH-01 |
@@ -640,6 +641,31 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 - 대시보드 「마감이 가까운 맞춤 공고」는 `sort=closeAt&size=3`으로 받고, D-3 이내 거르기는 화면이 한다.
 - 로그인 필수 (Access 없음 401). 거르기·점수·정렬 규칙은 `docs/requirements/MATCH.md` FR-MATCH-01.
 
+### 사전규격 검색 `GET /api/pre-specs` (BID-02.36)
+
+비로그인 공개 (선택 인증). 조건은 모두 선택이고 서로 AND다. 아는 조건만 읽고 모르는 파라미터는 무시한다. 분류·협상·기관코드(`category`·`negotiation`·`agencyCode`)는 받지 않는다 (보내도 무시, 200). 본공고 번호가 붙은 사전규격은 나오지 않는다.
+
+| 파라미터 | 타입 | 기본값 | 뜻 |
+|---|---|---|---|
+| `keyword` | string | — | 공고명 검색어. 공백으로 나눈 낱말을 모두 포함 (대소문자 무시). 앞뒤 공백을 지운 뒤 100자 이하 |
+| `agency` | string | — | 수요기관명 한 구절 (대소문자 무시). 앞뒤 공백을 지운 뒤 100자 이하 |
+| `minPrice`·`maxPrice` | number | — | **배정예산** 범위(원, 0 이상, 양 끝 포함). 배정예산이 1원 이하이거나 없는 사전규격은 이 조건이 있으면 빠진다. `minPrice` ≤ `maxPrice` |
+| `closeFrom`·`closeTo` | string | — | 의견 마감일 범위 `yyyy-MM-dd` (KST, 양 끝 포함). 의견 마감일이 없으면 이 조건이 있을 때 빠진다. `closeFrom` ≤ `closeTo` |
+| `includeClosed` | boolean | `false` | `true`면 의견 마감이 지난 사전규격도 포함 (`true`/`false`) |
+| `sort` | string | `latest` | `latest`(최신순) \| `closeAt`(의견 마감 임박순) \| `price`(배정예산 높은순, 금액 없음은 맨 끝). 대소문자 정확히 |
+| `page` | number | `1` | 쪽 번호 (1부터) |
+| `size` | number | `20` | 쪽 크기 (1~100) |
+
+응답 `data`: `{ items: PreSpecSummary[], page, size, totalCount, collectedAt }`. `items[]` 한 줄은 `preSpecNo`·`title`·`demandAgencyName`·`budgetAmount`·`opinionCloseAt`·`registeredAt`·`attachmentUrl`·`watched` 여덟 키이고 `matchedKeywords`는 없다. 날짜는 `+09:00`.
+
+```json
+{ "items": [{ "preSpecNo": "R26BD00123456", "title": "국세청 AI 시스템 구축 사전규격", "demandAgencyName": "국세청", "budgetAmount": 1553562760, "opinionCloseAt": "2026-12-10T18:00:00+09:00", "registeredAt": "2026-12-03T09:00:00+09:00", "attachmentUrl": null, "watched": false }], "page": 1, "size": 20, "totalCount": 1, "collectedAt": "2026-12-03T10:00:00+09:00" }
+```
+
+- `watched`는 로그인했으면 그 회사의 찜 여부, 비로그인이면 `false`.
+- 400 `INVALID_INPUT`: `page` < 1, `size`가 1~100 밖, 금액이 음수이거나 `minPrice` > `maxPrice`, `closeFrom` > `closeTo`, 날짜가 `yyyy-MM-dd`가 아님, 숫자·불리언 형식 오류, `sort`가 위 세 값이 아님, `keyword`·`agency`가 정리 후 100자 초과.
+- 빈 값(`sort=`, `includeClosed=`)은 기본값으로 본다. 자세한 경계는 `docs/requirements/BID.md` FR-BID-02.36.
+
 ### 맞춤 사전규격 `GET /api/pre-specs/recommended?page=&size=` (MATCH-01)
 
 ```json
@@ -1113,6 +1139,7 @@ Access 필요. 고른 공고의 조달청 개찰결과(`getOpengResultListInfoOp
 | 회사 작성 글 (「회사 작성 글」 절) | GET | `/api/companies/{companyId}/posts?page=&size=` | — | FOLLOW-01 |
 | 회사 작성 리뷰 (「회사 작성 리뷰」 절) | GET | `/api/companies/{companyId}/reviews?page=&size=` | — | FOLLOW-01 |
 | 기관 상세 (「기관 상세」 절) | GET | `/api/agencies/{agencyCode}` | — | REVIEW-01 |
+| 사전규격 검색 (「사전규격 검색」 절) | GET | `/api/pre-specs` | — | BID-02 |
 | 사전규격 상세 (「사전규격 상세」 절) | GET | `/api/pre-specs/{preSpecNo}` | — | PRESPEC-01 |
 | 사전규격 체크리스트 조회 (「사전규격 체크리스트 조회」 절) | GET | `/api/pre-specs/{preSpecNo}/checklist` | — | PRESPEC-02 |
 | 리뷰 목록·작성 | GET / POST | `/api/agencies/{agencyCode}/reviews` | 작성 ✅ | REVIEW-02 |
