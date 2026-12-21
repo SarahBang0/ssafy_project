@@ -1,5 +1,6 @@
 <script setup>
-// FR-USER-04.9·04.11 키워드 칩 입력 칸 하나 (라벨 → 칩 줄 → 입력 칸 → 거절 문구).
+// FR-USER-04.9·04.11 키워드 칩 입력 칸 하나 (라벨 → 입력 칸 → 거절 문구 → 칩 줄).
+// FR-BID-01.64 7번: 칩 줄을 입력 칸 아래로 옮겼다. Enter로 더한 칩이 입력 칸 아래에 생긴다.
 // Enter로 칩을 더한다. 판정은 judgeKeyword(04.7)만 쓰고, 새 목록은 update:modelValue로 올린다.
 // 04.11: 저장 때 폼이 입력 글자(draft)를 읽고, 남은 글자 문구(showError)·포커스(focus)를 부른다. 저장 중에는 readonly.
 import { computed, ref, watch } from 'vue'
@@ -104,21 +105,6 @@ defineExpose({ draft, showError, focus })
 <template>
   <div>
     <label :for="inputId" class="ui-field-label">{{ label }}</label>
-    <div v-if="modelValue.length > 0" class="d-flex flex-wrap ga-2 mb-2">
-      <v-chip
-        v-for="keyword in modelValue"
-        :key="keyword"
-        class="keyword-field__chip"
-        :class="`keyword-field__chip--${kind}`"
-        variant="flat"
-        closable
-        :disabled="readonly"
-        :close-label="`${keyword} 삭제`"
-        @click:close="remove(keyword)"
-      >
-        <span class="text-break">{{ keyword }}</span>
-      </v-chip>
-    </div>
     <v-text-field
       :id="inputId"
       ref="inputRef"
@@ -138,6 +124,21 @@ defineExpose({ draft, showError, focus })
       @keydown="onKeydown"
     />
     <p v-if="error" :id="errorId" class="text-caption text-error mt-1 mb-0">{{ error }}</p>
+    <div v-if="modelValue.length > 0" class="d-flex flex-wrap ga-2 mt-2">
+      <v-chip
+        v-for="keyword in modelValue"
+        :key="keyword"
+        class="keyword-field__chip"
+        :class="`keyword-field__chip--${kind}`"
+        variant="flat"
+        closable
+        :disabled="readonly"
+        :close-label="`${keyword} 삭제`"
+        @click:close="remove(keyword)"
+      >
+        <span class="text-break">{{ keyword }}</span>
+      </v-chip>
+    </div>
   </div>
 </template>
 

@@ -129,7 +129,7 @@ const emptyText = computed(() => EMPTY_TEXTS[props.conditionsState])
       <p v-else class="summary-box__empty py-3">{{ emptyText }}</p>
     </template>
 
-    <SummaryMoreLink to="/recommended?sort=closeAt">마감순으로 보기 ›</SummaryMoreLink>
+    <SummaryMoreLink to="/recommended?sort=closeAt">마감순으로 보기</SummaryMoreLink>
   </section>
 </template>
 

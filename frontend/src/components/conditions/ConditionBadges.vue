@@ -3,7 +3,9 @@ import { computed, nextTick, ref, watch } from 'vue'
 
 import { toConditionBadgeGroups } from '@/utils/conditionBadges'
 
-// FR-MATCH-01.21 조건 배지: 저장한 맞춤 조건 6키를 종류별 묶음(머리글 + 배지)으로 보인다 (정한 것 36~38번).
+// FR-MATCH-01.21 조건 배지: 저장한 맞춤 조건 6키를 종류별 묶음(이름 배지 + 값)으로 보인다 (정한 것 36~38번).
+// FR-BID-01.64 3번: 묶음 이름(관심·제외·예산·분류)만 민트 배지이고 값은 글자로 띄어쓰기 간격만 두고 나열한다.
+// 묶음과 묶음 사이에는 옅고 짧은 세로 작대기(읽기 프로그램에 안 읽힘)를 둔다. 맞춤 공고 줄과 입찰 현황 카드가 같은 모양이다.
 // 관심·제외·분류 묶음은 접힌 상태에서 앞 5개만 보이고, 더 있으면 묶음 끝에 「+N」이 붙는다.
 // 펼침 상태는 컴포넌트 하나에 하나라 어느 「+N」을 눌러도 모든 묶음이 펼쳐진다. 이벤트는 올리지 않는다.
 const props = defineProps({
@@ -11,9 +13,6 @@ const props = defineProps({
   conditions: { type: Object, default: null },
   // 흐리게 보일 배지 종류 (예: 사전규격에 적용 안 되는 ['category', 'negotiation'])
   dimmedKinds: { type: Array, default: () => [] },
-  // 입찰 현황 카드: 묶음마다 「이름(작은 회색) 배지들」을 한 줄에 잇고 묶음 사이에 세로선 (디자이너 검수 2차 FR-MYPAGE-01.15).
-  // 협상 묶음은 이름이 없다
-  rows: { type: Boolean, default: false },
 })
 
 const MAX_VISIBLE = 5
@@ -75,145 +74,148 @@ watch(
 </script>
 
 <template>
-  <div
-    ref="root"
-    class="condition-badges d-flex flex-wrap align-center ga-2"
-    :class="{ 'condition-badges--rows': rows }"
-    data-testid="condition-badges"
-  >
-    <div
-      v-for="group in groups"
-      :key="group.kind"
-      class="condition-badges__group d-flex flex-wrap align-center ga-2"
-      :data-testid="`condition-group-${group.kind}`"
-    >
-      <span v-if="group.title" class="condition-badges__name text-caption text-medium-emphasis">{{
-        group.title
-      }}</span>
-      <span v-else-if="rows" class="condition-badges__name" aria-hidden="true"></span>
-      <span class="condition-badges__values">
-        <v-chip
-          v-for="(value, index) in group.shown"
-          :key="index"
-          data-testid="condition-badge"
-          class="condition-badges__badge"
-          :class="{
-            'condition-badge--exclude': group.kind === 'exclude',
-            'condition-badge--dimmed': group.dimmed,
-          }"
-          size="small"
-          label
-          color="grey-darken-3"
-          variant="tonal"
-        >
-          {{ value }}
-        </v-chip>
-        <v-btn
-          v-if="group.hidden > 0"
-          data-testid="condition-more"
-          class="condition-badges__button"
-          size="small"
-          variant="outlined"
-          :aria-label="group.moreLabel"
-          @click="expand"
-        >
-          +{{ group.hidden }}
-        </v-btn>
-        <span v-if="group.dimmed" class="d-sr-only">사전규격에는 적용되지 않습니다</span>
-      </span>
+  <div ref="root" class="condition-badges" data-testid="condition-badges">
+    <!-- 목록을 왼쪽으로 한 칸(--bar-gap) 당기고 바깥을 잘라, 줄이 바뀔 때 줄 맨 앞 묶음의 작대기가 보이지 않게 한다 -->
+    <div class="condition-badges__list">
+      <div
+        v-for="(group, index) in groups"
+        :key="group.kind"
+        class="condition-badges__group"
+        :class="{ 'condition-badges__group--dimmed': group.dimmed }"
+        :data-testid="`condition-group-${group.kind}`"
+      >
+        <span v-if="index > 0" class="condition-badges__bar" aria-hidden="true"></span>
+        <span v-if="group.title" class="condition-badges__name text-caption">{{
+          group.title
+        }}</span>
+        <span class="condition-badges__values">
+          <span
+            v-for="(value, valueIndex) in group.shown"
+            :key="valueIndex"
+            data-testid="condition-badge"
+            class="condition-badges__value"
+            :class="{
+              'condition-badges__name': !group.title,
+              'condition-badge--dimmed': group.dimmed,
+            }"
+          >
+            {{ value }}
+          </span>
+          <v-btn
+            v-if="group.hidden > 0"
+            data-testid="condition-more"
+            class="condition-badges__button"
+            size="small"
+            variant="outlined"
+            :aria-label="group.moreLabel"
+            @click="expand"
+          >
+            +{{ group.hidden }}
+          </v-btn>
+          <span v-if="group.dimmed" class="d-sr-only">사전규격에는 적용되지 않습니다</span>
+        </span>
+      </div>
+      <v-btn
+        v-if="canCollapse"
+        ref="collapseButton"
+        data-testid="condition-collapse"
+        class="condition-badges__button condition-badges__collapse"
+        size="small"
+        variant="outlined"
+        @click="collapse"
+      >
+        접기
+      </v-btn>
     </div>
-    <v-btn
-      v-if="canCollapse"
-      ref="collapseButton"
-      data-testid="condition-collapse"
-      class="condition-badges__button"
-      size="small"
-      variant="outlined"
-      @click="collapse"
-    >
-      접기
-    </v-btn>
   </div>
 </template>
 
 <style scoped>
-/* 줄 모양에서는 배지 묶음 칸이 따로 없는 것처럼 (원래 배치 그대로) */
-.condition-badges__values {
-  display: contents;
+/* 바깥은 가로로만 자른다(세로는 초점 링이 잘리지 않게 둔다). 목록은 --bar-gap만큼 왼쪽으로 당겨 놓는다:
+   줄 맨 앞 묶음의 왼쪽 여백(작대기 자리)이 잘려 360처럼 줄이 바뀌는 곳에서도 줄 맨 앞에 작대기가 남지 않는다 */
+.condition-badges {
+  --bar-gap: 24px;
+  overflow-x: clip;
+  max-width: 100%;
 }
-.condition-badges--rows {
-  row-gap: 10px !important;
-  column-gap: 0 !important;
-}
-
-/* 묶음 사이 세로선: 묶음마다 왼쪽에 옅은 선 + 좌우 여백 (첫 묶음은 선 없음) */
-.condition-badges--rows .condition-badges__group {
-  flex-wrap: nowrap !important;
-  padding: 0 16px;
-  border-left: 1px solid var(--line);
-}
-
-.condition-badges--rows .condition-badges__group:first-child {
-  padding-left: 0;
-  border-left: 0;
-}
-
-.condition-badges--rows .condition-badges__name {
-  flex: none;
-  color: var(--sub) !important;
-  font-size: var(--fs-meta) !important;
-}
-
-.condition-badges--rows .condition-badges__name:empty {
-  display: none;
-}
-
-/* 360: 줄바꿈이 잦아 세로선 대신 묶음 사이 빈칸만 둔다 */
-@media (max-width: 599.98px) {
-  .condition-badges--rows {
-    column-gap: 16px !important;
-  }
-
-  .condition-badges--rows .condition-badges__group {
-    flex-wrap: wrap !important;
-    padding: 0;
-    border-left: 0;
-  }
-}
-
-.condition-badges--rows .condition-badges__values {
+.condition-badges__list {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  min-width: 0;
+  align-items: flex-start;
+  gap: 8px 0;
+  margin-left: calc(var(--bar-gap) * -1);
 }
 
 .condition-badges__group {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
   max-width: 100%;
   min-width: 0;
+  padding-left: var(--bar-gap);
 }
-/* 긴 키워드는 배지 안에서 줄바꿈해 360px에서도 가로로 넘치지 않는다 (옛 요약 줄·KeywordField.vue와 같은 규칙) */
-.condition-badges__badge {
-  max-width: 100%;
-  height: auto;
-  min-height: 24px;
+
+/* 묶음 사이 작대기: 1px × 12px(값 글자 높이보다 짧게), 옅은 --border. 묶음 왼쪽 여백 한가운데 */
+.condition-badges__bar {
+  position: absolute;
+  top: 6px;
+  left: calc(var(--bar-gap) / 2);
+  width: 1px;
+  height: 12px;
+  background: var(--border);
 }
-.condition-badges__badge :deep(.v-chip__content) {
-  white-space: normal;
+
+/* 묶음 이름 배지: 민트 바탕 · 청록 글자. 이름 없는 협상 묶음은 「협상 계약만」이 같은 배지다 */
+.condition-badges__name {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  background: var(--teal-50);
+  color: var(--accent-deep);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* 값: 배지가 아니라 글자. 띄어쓰기 간격만 두고, 긴 값은 줄바꿈해 360px에서도 가로로 넘치지 않는다 */
+.condition-badges__values {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 4px 12px;
   min-width: 0;
 }
-.condition-badge--exclude {
-  border: 1px dashed rgb(var(--v-theme-on-surface), 0.5);
+.condition-badges__value {
+  min-width: 0;
+  max-width: 100%;
+  color: var(--ink);
+  font-size: var(--fs-small);
+  line-height: 24px;
+  overflow-wrap: anywhere;
 }
+.condition-badges__value.condition-badges__name {
+  /* 이름 배지(text-caption 12px)와 같은 크기 */
+  font-size: 12px;
+  color: var(--accent-deep);
+  white-space: nowrap;
+}
+/* 사전규격에 안 맞는 묶음은 이름 · 값 모두 흐리게 */
+.condition-badges__group--dimmed .condition-badges__name,
 .condition-badge--dimmed {
   opacity: 0.5;
 }
-/* 「+N」·「접기」: 배지와 같은 높이의 테두리 버튼 */
+/* 「+N」·「접기」: 값과 같은 높이의 테두리 버튼 */
 .condition-badges__button {
   height: 24px;
   min-width: 0;
   padding: 0 8px;
   border-radius: 4px;
   text-transform: none;
+}
+.condition-badges__collapse {
+  margin-left: var(--bar-gap);
 }
 </style>

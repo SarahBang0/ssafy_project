@@ -1,3 +1,4 @@
+// FR-BID-01.64 6번(12/21): 입찰 현황 더보기 링크가 UiMoreLink로 바뀌어 「›」 → 「→」로 기대 글자만 고쳤다 (주소 · 자리 기대는 그대로).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -122,10 +123,10 @@ describe('FR-MYPAGE-01.21 더 보기 링크 [4]', () => {
       expect(box.classes()).toContain('summary-box')
     }
     expect(section(wrapper, 'pre-specs').find('.summary-more-link').text()).toBe(
-      '사전규격 전체 보기 ›',
+      '사전규격 전체 보기 →',
     )
     expect(section(wrapper, 'deadlines').find('.summary-more-link').text()).toBe(
-      '마감순으로 보기 ›',
+      '마감순으로 보기 →',
     )
   })
 })

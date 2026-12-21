@@ -10,6 +10,8 @@ import ConditionsForm from '@/components/conditions/ConditionsForm.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import { useAuthStore } from '@/stores/auth'
+import { useToastStore } from '@/stores/toast'
+import { CONDITIONS_SAVED_TOAST } from '@/utils/conditionForm'
 import { toCategoryItems } from '@/utils/categoryItems'
 import { isEmptyConditions } from '@/utils/recommendedQuery'
 import { ChevronDown, ChevronUp, X } from '@lucide/vue'
@@ -31,7 +33,7 @@ const props = defineProps({
   },
   // 흐리게 보일 배지 종류 (ConditionBadges에 그대로 넘긴다)
   dimmedKinds: { type: Array, default: () => [] },
-  // 입찰 현황: 흰 카드 한 줄 — 제목 다음 조건마다 「이름(작은 회색) + 배지들」 묶음, 묶음 사이 세로선, 넘치면 다음 줄,
+  // 입찰 현황: 흰 카드 한 줄 — 제목 다음 조건 묶음(맞춤 공고 줄과 같은 모양, FR-BID-01.64 3번), 넘치면 다음 줄,
   // 「조건 바꾸기」는 오른쪽 끝 (디자이너 검수 2차 FR-MYPAGE-01.15. 01.12의 미색 상자 · 세로 표를 바꿈)
   boxed: { type: Boolean, default: false },
 })
@@ -39,6 +41,7 @@ const props = defineProps({
 const emit = defineEmits(['retry', 'saved'])
 
 const auth = useAuthStore()
+const toast = useToastStore()
 
 // 한 화면에 이 줄이 둘 와도(예: PC·모바일 자리) id가 겹치지 않게 한다
 const uid = useId()
@@ -50,7 +53,6 @@ const empty = computed(() => showing.value && isEmptyConditions(props.conditions
 const isOwner = computed(() => auth.member?.role === 'OWNER')
 
 const open = ref(false)
-const saved = ref(false)
 const toggleButton = ref(null)
 const form = ref(null)
 
@@ -97,7 +99,6 @@ function retryCategories() {
 }
 
 async function openBox() {
-  saved.value = false
   open.value = true
   if (categoryPhase.value === 'idle' || categoryPhase.value === 'error') loadCategories()
   await nextTick()
@@ -116,8 +117,9 @@ function onKeydownEsc(event) {
   closeUnlessSaving()
 }
 
+// FR-BID-01.64 4-1: 저장 안내는 글자 대신 토스트로 띄운다 (협상 칩 즉시 저장 applied에는 없다)
 function onSaved(payload) {
-  saved.value = true
+  toast.show(CONDITIONS_SAVED_TOAST)
   emit('saved', payload)
   closeBox()
 }
@@ -160,12 +162,7 @@ function onSaved(payload) {
           <span v-if="empty" class="text-body-2 text-medium-emphasis"
             >아직 맞춤 조건이 없습니다</span
           >
-          <ConditionBadges
-            v-else
-            :conditions="conditions"
-            :dimmed-kinds="dimmedKinds"
-            :rows="boxed"
-          />
+          <ConditionBadges v-else :conditions="conditions" :dimmed-kinds="dimmedKinds" />
         </template>
       </div>
       <div v-if="showing" class="conditions-bar__action">
@@ -191,11 +188,6 @@ function onSaved(payload) {
         </UiButton>
         <span v-else class="text-body-2 text-medium-emphasis">조건은 대표만 바꿀 수 있습니다</span>
       </div>
-    </div>
-
-    <!-- 저장 안내: 자리를 먼저 두어야 읽기 프로그램이 바뀐 글자를 알린다 -->
-    <div role="status" class="text-body-2 mt-2">
-      <span v-if="saved" data-testid="conditions-saved">조건을 저장했습니다</span>
     </div>
 
     <!-- 박스는 열 때마다 새로 그린다: 폼이 그때의 조건으로 시작하고 고치던 입력은 남지 않는다 -->

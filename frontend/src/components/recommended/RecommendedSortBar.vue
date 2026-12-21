@@ -15,11 +15,11 @@ const props = defineProps({
 })
 const emit = defineEmits(['update:sort'])
 
-// 탭 이름은 MATCH.md FR-MATCH-01 정한 것 21번. 「마감임박순」은 FR-MATCH-02.7 R3 (값 closeAt은 그대로)
+// 탭 이름은 MATCH.md FR-MATCH-01 정한 것 21번. 정렬 이름은 SearchResultBar와 같다: 「마감 임박순」 · 「금액 높은순」 (FR-BID-01.64 1번, FR-MATCH-02.7 R3를 바꿈. 값 closeAt은 그대로)
 const SORT_TABS = [
   { value: 'score', label: '점수순' },
-  { value: 'closeAt', label: '마감임박순' },
-  { value: 'price', label: '금액순' },
+  { value: 'closeAt', label: '마감 임박순' },
+  { value: 'price', label: '금액 높은순' },
 ]
 
 const countText = computed(() =>
@@ -42,6 +42,7 @@ function onSelect(value) {
 
     <UiSelect
       class="ml-auto"
+      variant="outlined"
       :model-value="sort"
       :options="SORT_TABS"
       @update:model-value="onSelect"

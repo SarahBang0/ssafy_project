@@ -5,6 +5,7 @@ import RecommendedSortBar from '@/components/recommended/RecommendedSortBar.vue'
 
 // FR-MATCH-01.14 맞춤 공고 정렬 바 (건수·기준 시각 알약·정렬 탭)
 // FR-MATCH-02.7 R3(배포 검수 2차): 「마감순」 글자가 「마감임박순」으로 바뀌어 기대 글자만 고쳤다 (정렬 값 closeAt · 이벤트는 그대로).
+// FR-BID-01.64 1번(12/21): 「마감임박순」 → 「마감 임박순」, 「금액순」 → 「금액 높은순」(전체 공고와 같은 이름)으로 기대 글자만 고쳤다.
 const COLLECTED_AT = '2026-12-03T10:00:00+09:00'
 
 function mountBar(props = {}) {
@@ -29,21 +30,21 @@ const pill = (wrapper) => {
 }
 
 describe('RecommendedSortBar', () => {
-  it('[5] 선택지는 「점수순」·「마감임박순」·「금액순」 세 개이고 이름은 「정렬」이다', async () => {
+  it('[5] 선택지는 「점수순」·「마감 임박순」·「금액 높은순」 세 개이고 이름은 「정렬」이다', async () => {
     const wrapper = mountBar()
 
     expect((await openSort(wrapper)).map((o) => o.text())).toEqual([
       '점수순',
-      '마감임박순',
-      '금액순',
+      '마감 임박순',
+      '금액 높은순',
     ])
     expect(sortField(wrapper).attributes('aria-label')).toBe('정렬')
   })
 
   it.each([
     ['score', '점수순'],
-    ['closeAt', '마감임박순'],
-    ['price', '금액순'],
+    ['closeAt', '마감 임박순'],
+    ['price', '금액 높은순'],
   ])('[5] sort가 「%s」이면 「%s」가 선택돼 있다', async (sort, label) => {
     const wrapper = mountBar({ sort })
     await flushPromises()
@@ -51,10 +52,10 @@ describe('RecommendedSortBar', () => {
     expect(selectedLabel(wrapper)).toBe(label)
   })
 
-  it('[5] 다른 정렬 「금액순」을 고르면 update:sort가 「price」로 한 번 올라온다', async () => {
+  it('[5] 다른 정렬 「금액 높은순」을 고르면 update:sort가 「price」로 한 번 올라온다', async () => {
     const wrapper = mountBar({ sort: 'closeAt' })
 
-    await chooseSort(wrapper, '금액순')
+    await chooseSort(wrapper, '금액 높은순')
 
     expect(wrapper.emitted('update:sort')).toEqual([['price']])
   })
@@ -62,7 +63,7 @@ describe('RecommendedSortBar', () => {
   it('[5] 지금 정렬을 다시 고르면 이벤트가 없다', async () => {
     const wrapper = mountBar({ sort: 'closeAt' })
 
-    await chooseSort(wrapper, '마감임박순')
+    await chooseSort(wrapper, '마감 임박순')
 
     expect(wrapper.emitted('update:sort')).toBeUndefined()
   })
@@ -83,6 +84,15 @@ describe('RecommendedSortBar', () => {
 
   it('[4] collectedAt이 null이면 알약이 없다', () => {
     expect(pill(mountBar({ collectedAt: null }))).toBeNull()
+  })
+
+  // FR-BID-01.64 2번: 정렬 칸은 테두리형(찜 목록과 같은 모양) — 칸 안 작은 이름표 없이 값만, 읽기 이름은 「정렬」
+  it('[FR-BID-01.64 2] 정렬 칸이 테두리형이고 칸 안 작은 이름표가 없다', () => {
+    const wrapper = mountBar()
+
+    expect(wrapper.find('.ui-select').classes()).toContain('ui-select--outlined')
+    expect(wrapper.find('.ui-select__field-label').exists()).toBe(false)
+    expect(sortField(wrapper).attributes('aria-label')).toBe('정렬')
   })
 
   it('[12] 줄이 flex-wrap이라 좁은 화면에서 줄바꿈된다', () => {

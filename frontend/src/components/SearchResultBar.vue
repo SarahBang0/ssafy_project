@@ -39,7 +39,12 @@ function onSelect(value) {
       검색 결과 <strong>{{ countText.replace('검색 결과 ', '') }}</strong>
     </p>
     <span v-else />
-    <UiSelect :model-value="sort" :options="SORT_OPTIONS" @update:model-value="onSelect" />
+    <UiSelect
+      variant="outlined"
+      :model-value="sort"
+      :options="SORT_OPTIONS"
+      @update:model-value="onSelect"
+    />
   </div>
 </template>
 

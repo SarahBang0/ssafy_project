@@ -12,6 +12,9 @@ const OVERLAP_ERROR = '같은 키워드를 관심과 제외에 둘 다 넣을 �
 const PRICE_FORMAT_ERROR = '숫자만 입력해 주십시오'
 const PRICE_RANGE_ERROR = '최소 금액이 최대 금액보다 큽니다'
 
+// FR-BID-01.64 4-1: 맞춤 조건을 저장했을 때 토스트 문구 (맞춤 조건 화면 · 「조건 바꾸기」 박스가 같이 쓴다)
+export const CONDITIONS_SAVED_TOAST = '맞춤 조건이 저장되었습니다'
+
 // 칸 글자 → 문자열 (없음·null은 빈 글자)
 const text = (value) => String(value ?? '')
 

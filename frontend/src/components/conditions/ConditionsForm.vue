@@ -18,7 +18,8 @@ import CategoryField from '@/components/conditions/CategoryField.vue'
 import KeywordField from '@/components/conditions/KeywordField.vue'
 import UiToggleChip from '@/components/ui/UiToggleChip.vue'
 import { useAuthStore } from '@/stores/auth'
-import { hasLeftover } from '@/utils/conditionForm'
+import { useToastStore } from '@/stores/toast'
+import { CONDITIONS_SAVED_TOAST, hasLeftover } from '@/utils/conditionForm'
 
 const props = defineProps({
   // 불러온 조건 (6키 객체)
@@ -35,6 +36,7 @@ const props = defineProps({
 const emit = defineEmits(['retry-categories', 'saved', 'cancel', 'applied'])
 
 const router = useRouter()
+const toast = useToastStore()
 const auth = useAuthStore()
 const { smAndDown } = useDisplay()
 
@@ -157,8 +159,12 @@ async function save() {
   // 요청 중에 화면을 떠났으면 이동·이벤트 없이 끝낸다 (저장은 그대로 됐다)
   if (unmounted) return
   saving.value = false
+  // FR-BID-01.64 4-1: 맞춤 조건 화면 저장은 토스트를 띄우고 이동한다 (토스트는 이동 뒤에도 남는다). 박스 저장은 ConditionsBar가 띄운다
   if (props.inBox) emit('saved', payload)
-  else router.push('/recommended')
+  else {
+    toast.show(CONDITIONS_SAVED_TOAST)
+    router.push('/recommended')
+  }
 }
 
 // 박스가 열 때 부른다: 관심 키워드 칸에 포커스

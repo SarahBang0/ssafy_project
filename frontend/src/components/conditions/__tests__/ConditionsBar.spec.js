@@ -10,6 +10,7 @@ import { saveConditions } from '@/api/companies'
 import ConditionBadges from '@/components/conditions/ConditionBadges.vue'
 import ConditionsBar from '@/components/conditions/ConditionsBar.vue'
 import { useAuthStore } from '@/stores/auth'
+import { useToastStore } from '@/stores/toast'
 
 vi.mock('@/api/companies')
 vi.mock('@/api/categories')
@@ -285,7 +286,8 @@ describe('ConditionsBar (FR-MATCH-01.23)', () => {
     expect(wrapper.emitted('saved')).toHaveLength(1)
   })
 
-  it('[9] 저장에 성공하면 박스가 닫히고 saved(6키)가 1번, 「조건을 저장했습니다」가 보이고 포커스는 버튼이며, 다시 열면 안내가 사라진다', async () => {
+  // FR-BID-01.64 4-1(12/21): 글자 안내 「조건을 저장했습니다」(conditions-saved)를 없애고 토스트로 바꿔, [9]의 안내 기대를 토스트 문구 확인으로 고쳤다 (박스 닫힘 · saved · 포커스 기대는 그대로).
+  it('[9] 저장에 성공하면 박스가 닫히고 saved(6키)가 1번, 토스트 「맞춤 조건이 저장되었습니다」가 뜨고 포커스는 버튼이며, 줄에 글자 안내는 없다', async () => {
     mountBar()
     await openBox()
 
@@ -296,13 +298,27 @@ describe('ConditionsBar (FR-MATCH-01.23)', () => {
     expect(wrapper.emitted('saved')).toHaveLength(1)
     expect(wrapper.emitted('saved')[0][0]).toEqual(SAVED)
     expect(Object.keys(wrapper.emitted('saved')[0][0]).sort()).toEqual(Object.keys(EMPTY).sort())
-    const notice = wrapper.find('[data-testid="conditions-saved"]')
-    expect(notice.text()).toBe('조건을 저장했습니다')
-    expect(notice.element.closest('[role="status"]')).not.toBeNull()
-    expect(document.activeElement).toBe(toggle().element)
-
-    await openBox()
+    expect(useToastStore().message).toBe('맞춤 조건이 저장되었습니다')
     expect(wrapper.find('[data-testid="conditions-saved"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('조건을 저장했습니다')
+    expect(document.activeElement).toBe(toggle().element)
+  })
+
+  it('[FR-BID-01.64 4-1] 박스 저장에 성공하면 토스트 「맞춤 조건이 저장되었습니다」가 뜬다 (실패하면 안 뜬다)', async () => {
+    vi.mocked(saveConditions).mockRejectedValueOnce(
+      new ApiError({ code: 'FORBIDDEN', status: 403, message: '서버문구' }),
+    )
+    mountBar()
+    await openBox()
+
+    await buttonByText('저장하고 다시 보기').trigger('click')
+    await flushPromises()
+    expect(useToastStore().message).toBe('')
+
+    vi.mocked(saveConditions).mockResolvedValue(null)
+    await buttonByText('저장하고 다시 보기').trigger('click')
+    await flushPromises()
+    expect(useToastStore().message).toBe('맞춤 조건이 저장되었습니다')
   })
 
   it('[9] 빈 조건에서 「조건 정하기」로 저장하면 부모가 새 값을 줘도 같은 자리 「조건 바꾸기」 버튼에 포커스가 남는다', async () => {
@@ -370,25 +386,28 @@ describe('ConditionsBar boxed (FR-MYPAGE-01.12)', () => {
     document.body.innerHTML = ''
   })
 
-  it('boxed면 상자 모양이고 묶음마다 이름 칸이 배지 묶음보다 앞에 하나씩 있다', () => {
+  // FR-BID-01.64 3번(12/21): 입찰 현황과 맞춤 공고가 같은 조건 줄 모양이 되어(rows 구분 없음) 「이름 칸 + 값 묶음」 구조 기대를 고쳤다:
+  // 상자 모양 · 묶음 순서는 그대로, 이름은 민트 배지 · 값은 글자, 협상 묶음은 이름 없이 「협상 계약만」이 이름 배지다.
+  it('boxed면 상자 모양이고 맞춤 공고 줄과 같은 조건 줄(이름 배지 · 값 글자 · 묶음 사이 작대기)이다', () => {
     mountBar({ boxed: true, conditions: { ...SAVED, negotiationOnly: true } })
 
     expect(wrapper.find('.conditions-bar--boxed').exists()).toBe(true)
-    expect(wrapper.find('.condition-badges--rows').exists()).toBe(true)
-    for (const group of wrapper.findAll('[data-testid^="condition-group-"]')) {
-      const children = [...group.element.children]
-      expect(children).toHaveLength(2)
-      expect(children[0].classList).toContain('condition-badges__name')
-      expect(children[1].classList).toContain('condition-badges__values')
-      // 배지는 모두 이름 칸 뒤 묶음 안에 있다 (이름이 배지 사이에 끼지 않는다)
-      expect(children[1].querySelectorAll('[data-testid="condition-badge"]').length).toBe(
-        group.findAll('[data-testid="condition-badge"]').length,
-      )
-    }
-    // 협상 묶음은 머리글 글자 없이 빈 이름 칸만 둔다
+    const groups = wrapper.findAll('[data-testid^="condition-group-"]')
+    expect(groups.map((g) => g.attributes('data-testid'))).toEqual([
+      'condition-group-include',
+      'condition-group-budget',
+      'condition-group-negotiation',
+    ])
+    expect(wrapper.findAll('.condition-badges__name').map((n) => n.text())).toEqual([
+      '관심',
+      '예산',
+      '협상 계약만',
+    ])
+    expect(wrapper.findAll('.condition-badges__bar')).toHaveLength(2)
+    // 협상 묶음에는 이름 글자가 따로 없고 「협상 계약만」 하나다
     const negotiation = wrapper.find('[data-testid="condition-group-negotiation"]')
-    expect(negotiation.find('.condition-badges__name').text()).toBe('')
     expect(negotiation.find('span.text-caption').exists()).toBe(false)
+    expect(negotiation.text()).toBe('협상 계약만')
   })
 
   it('boxed여도 「조건 바꾸기」는 보조 버튼이고 눌러 박스를 연다', async () => {
@@ -400,11 +419,15 @@ describe('ConditionsBar boxed (FR-MYPAGE-01.12)', () => {
     expect(toggle().attributes('aria-expanded')).toBe('true')
   })
 
-  it('boxed가 아니면(맞춤 공고) 상자 · 줄 모양이 없다', () => {
+  it('boxed가 아니면(맞춤 공고) 상자 모양이 없고 조건 줄 모양은 boxed와 같다', () => {
     mountBar()
 
     expect(wrapper.find('.conditions-bar--boxed').exists()).toBe(false)
-    expect(wrapper.find('.condition-badges--rows').exists()).toBe(false)
+    expect(wrapper.findAll('.condition-badges__name').map((n) => n.text())).toEqual([
+      '관심',
+      '예산',
+    ])
+    expect(wrapper.findAll('.condition-badges__bar')).toHaveLength(1)
   })
 })
 
@@ -423,7 +446,7 @@ describe('ConditionsBar 협상 칩 바로 반영 (FR-MATCH-02.6)', () => {
     document.body.innerHTML = ''
   })
 
-  it('[M4-5] 칩을 켜면 saved 한 번(협상 true)이고 박스는 열린 채, 「조건을 저장했습니다」는 없다', async () => {
+  it('[M4-5] 칩을 켜면 saved 한 번(협상 true)이고 박스는 열린 채, 저장 토스트는 없다', async () => {
     mountBar()
     await openBox()
 
@@ -433,5 +456,6 @@ describe('ConditionsBar 협상 칩 바로 반영 (FR-MATCH-02.6)', () => {
     expect(wrapper.emitted('saved')).toEqual([[{ ...SAVED, negotiationOnly: true }]])
     expect(box().exists()).toBe(true)
     expect(wrapper.find('[data-testid="conditions-saved"]').exists()).toBe(false)
+    expect(useToastStore().message).toBe('')
   })
 })

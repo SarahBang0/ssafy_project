@@ -8,6 +8,7 @@ import ApiError from '@/api/ApiError'
 import { getCategories } from '@/api/categories'
 import { getConditions, saveConditions } from '@/api/companies'
 import { useAuthStore } from '@/stores/auth'
+import { useToastStore } from '@/stores/toast'
 import CompanyConditionsView from '@/views/CompanyConditionsView.vue'
 import { openConditionsEditor } from './companyTestHelpers'
 
@@ -537,6 +538,18 @@ describe('CompanyConditionsView 저장하고 맞춤 공고 보기 (FR-USER-04.11
     expect(push).toHaveBeenCalledTimes(1)
     expect(push).toHaveBeenCalledWith('/recommended')
     expect(formAlert(w).exists()).toBe(false)
+    w.unmount()
+  })
+
+  it('[FR-BID-01.64 4-1] 저장에 성공하면 토스트 「맞춤 조건이 저장되었습니다」가 뜨고 /recommended로 이동한다 (실패하면 안 뜬다)', async () => {
+    const w = await mountWith({ includeKeywords: ['클라우드'] })
+    await showFormError(w)
+    expect(useToastStore().message).toBe('')
+
+    await clickSave(w)
+
+    expect(useToastStore().message).toBe('맞춤 조건이 저장되었습니다')
+    expect(push).toHaveBeenCalledWith('/recommended')
     w.unmount()
   })
 

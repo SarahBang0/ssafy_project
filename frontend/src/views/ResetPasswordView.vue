@@ -91,7 +91,7 @@ function showFailure(error) {
 
 <template>
   <div class="ui-auth">
-    <v-card max-width="500" variant="flat" class="ui-auth__card">
+    <v-card max-width="500" variant="flat" class="ui-auth__card ui-auth__card--mint">
       <h1 class="ui-auth__title mb-4">새 비밀번호 정하기</h1>
 
       <div v-if="linkInvalid" data-testid="reset-invalid">

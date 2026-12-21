@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 
 import RetryNotice from '@/components/RetryNotice.vue'
+import UiMoreLink from '@/components/ui/UiMoreLink.vue'
 import { PLAN_STAGES } from '@/utils/planStages'
 
 // FR-MYPAGE-01.2 요약 ① 찜한 공고 진행: 보드 카드의 stage별 개수 5칸. 합 = 보드 카드 수 (마감 지난·취소 카드도 센다, 화면은 거르지 않는다).
@@ -39,9 +40,7 @@ const showing = computed(() => props.status === 'ready' && props.data !== null)
           >{{ ' ' }}{{ total }}건</span
         >
       </h2>
-      <v-btn variant="text" size="small" class="font-weight-bold" to="/plans">
-        입찰 진행 보드 열기 ›
-      </v-btn>
+      <UiMoreLink to="/plans">입찰 진행 보드 열기</UiMoreLink>
     </div>
 
     <template v-if="status === 'error'">

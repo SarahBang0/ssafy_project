@@ -1,3 +1,4 @@
+// FR-BID-01.64 6번(12/21): 입찰 현황 더보기 링크가 UiMoreLink로 바뀌어 「›」 → 「→」로 기대 글자만 고쳤다 (주소 · 자리 기대는 그대로).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -197,7 +198,7 @@ describe('FR-MYPAGE-01.3 마감 줄 [7]', () => {
     const link = box()
       .findAll('a')
       // FR-MYPAGE-01.10 (디자인 시안 v2): 화살표 → 를 › 로 바꿔 고침
-      .find((a) => a.text() === '마감순으로 보기 ›')
+      .find((a) => a.text() === '마감순으로 보기 →')
     expect(link.attributes('href')).toBe('/recommended?sort=closeAt')
   })
 
