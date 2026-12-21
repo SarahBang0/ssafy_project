@@ -277,7 +277,8 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
     expect(cardTitles()).toEqual(['사전규격 3', '사전규격 1', '사전규격 2'])
   })
 
-  it('[FR-MATCH-02.5] preSpec.matchedKeywords가 「n개 일치」와 칩으로 보이고, 키가 없는 카드는 없다', async () => {
+  // FR-BID-01.64 바뀜 2(요구사항 변경): 「n개 일치」를 빼고 기관 이름 옆 「#키워드」 글자라 기대를 고쳤다
+  it('[FR-MATCH-02.5] preSpec.matchedKeywords가 「#」 글자로 보이고, 키가 없는 카드는 없다', async () => {
     await mountAt('/recommended/pre-specs')
     await answer(
       0,
@@ -285,12 +286,11 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
     )
 
     const [first, second] = wrapper.findAllComponents(PreSpecRow)
-    expect(first.find('.pre-spec-row__score').text().replace(/\s+/g, '')).toBe('2개일치')
     expect(
-      first.findAll('.matched-chips [role="listitem"]').map((c) => c.attributes('title')),
+      first.findAll('.matched-chips--plain [role="listitem"]').map((c) => c.attributes('title')),
     ).toEqual(['AI', '클라우드'])
     expect(second.find('.matched-chips').exists()).toBe(false)
-    expect(second.find('.pre-spec-row__score').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('개 일치')
   })
 
   // FR-MATCH-02.7 R1: 줄 누르면 상세 · 내려받기와 찜은 이동 없음 · 한 쪽 7줄

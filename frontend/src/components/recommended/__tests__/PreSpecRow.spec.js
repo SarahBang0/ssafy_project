@@ -30,20 +30,24 @@ function mountRow(props = {}) {
 
 describe('PreSpecRow (FR-MATCH-02.7 R1 · FR-MATCH-02.10)', () => {
   // FR-MATCH-02.10 요구사항 변경: 내려받기가 가운데 칸 맨 아래에서 오른쪽 칸 맨 아래로 옮겨 위치 기대값을 고쳤다 (나머지 기대는 그대로).
-  it('[R1] 왼쪽은 D-day 하나, 가운데는 「n개 일치」 · 칩 / 사업명 / 기관, 오른쪽은 배정예산 · 의견 마감 · 내려받기, 맨 끝은 하트다', () => {
+  // FR-BID-01.64 바뀜 2(요구사항 변경): 「n개 일치」 줄을 빼고 맞은 조건은 기관 이름 옆 「#AI #클라우드」 글자라 가운데 칸 기대를 고쳤다
+  it('[R1] 왼쪽은 D-day 하나, 가운데는 사업명 / 기관 + 「#맞은 조건」, 오른쪽은 배정예산 · 의견 마감 · 내려받기, 맨 끝은 하트다', () => {
     const w = mountRow()
 
     // 왼쪽: 「의견」 글자 없이 「D-2」 하나
     expect(w.find('.pre-spec-row__left').text()).toBe('D-2')
-    // 가운데: 일치 줄이 사업명보다 앞, 사업명은 상세 링크, 그 아래 기관
+    // 가운데: 사업명(상세 링크)이 맨 앞, 그 아래 기관 이름 다음 「#AI #클라우드」 글자. 「n개 일치」는 없다
     const main = w.find('.pre-spec-row__main')
-    expect(main.find('.pre-spec-row__score').text().replace(/\s+/g, '')).toBe('2개일치')
-    expect(
-      main.findAll('.matched-chips [role="listitem"]').map((c) => c.attributes('title')),
-    ).toEqual(['AI', '클라우드'])
+    expect(main.element.firstElementChild.tagName).toBe('H3')
+    expect(w.text()).not.toContain('개 일치')
     expect(main.find('h3 a').attributes('href')).toBe('/pre-specs/PS2026120001')
     expect(main.find('h3').text()).toBe('스마트 행정 시스템 구축 사전규격')
-    expect(main.find('.pre-spec-row__meta').text()).toBe('○○광역시')
+    const meta = main.find('.pre-spec-row__meta')
+    expect(meta.element.firstElementChild.textContent).toBe('○○광역시')
+    expect(
+      meta.findAll('.matched-chips--plain [role="listitem"]').map((c) => c.attributes('title')),
+    ).toEqual(['AI', '클라우드'])
+    expect(meta.text().replace(/\s+/g, '')).toBe('○○광역시#AI#클라우드')
     // 오른쪽: 배정예산 라벨 + 금액, 의견 마감, 내려받기
     const right = w.find('.pre-spec-row__right')
     expect(right.find('.pre-spec-row__price-label').text()).toBe('배정예산')

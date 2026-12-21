@@ -133,8 +133,9 @@ watch(
 <style scoped>
 /* 바깥은 가로로만 자른다(세로는 초점 링이 잘리지 않게 둔다). 목록은 --bar-gap만큼 왼쪽으로 당겨 놓는다:
    줄 맨 앞 묶음의 왼쪽 여백(작대기 자리)이 잘려 360처럼 줄이 바뀌는 곳에서도 줄 맨 앞에 작대기가 남지 않는다 */
+/* FR-BID-01.64 바뀜 1: 덜 빽빽하게 묶음 사이 24 → 32, 줄 사이 8 → 12, 이름 배지 ↔ 값 8 → 10, 값 사이 12 → 16 */
 .condition-badges {
-  --bar-gap: 24px;
+  --bar-gap: 32px;
   overflow-x: clip;
   max-width: 100%;
 }
@@ -142,7 +143,7 @@ watch(
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 8px 0;
+  gap: 12px 0;
   margin-left: calc(var(--bar-gap) * -1);
 }
 
@@ -150,7 +151,7 @@ watch(
   position: relative;
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: 10px;
   max-width: 100%;
   min-width: 0;
   padding-left: var(--bar-gap);
@@ -185,7 +186,7 @@ watch(
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 4px 12px;
+  gap: 6px 16px;
   min-width: 0;
 }
 .condition-badges__value {

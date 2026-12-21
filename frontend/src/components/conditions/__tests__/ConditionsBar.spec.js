@@ -429,6 +429,18 @@ describe('ConditionsBar boxed (FR-MYPAGE-01.12)', () => {
     ])
     expect(wrapper.findAll('.condition-badges__bar')).toHaveLength(1)
   })
+
+  // FR-BID-01.64 바뀜 4(민트 정리안): 맞춤 공고 줄의 「조건 바꾸기」는 글자 앞에 연필, 입찰 현황(boxed)은 연필 없이 그대로
+  it('[01.64 바뀜 4] 맞춤 공고 줄의 「조건 바꾸기」는 연필 아이콘이 글자 앞에 있고, boxed에는 없다', async () => {
+    mountBar()
+    const pencil = toggle().find('svg.lucide-pencil')
+    expect(pencil.exists()).toBe(true)
+    expect(toggle().text()).toBe('조건 바꾸기')
+    wrapper.unmount()
+
+    mountBar({ boxed: true })
+    expect(toggle().find('svg.lucide-pencil').exists()).toBe(false)
+  })
 })
 
 // FR-MATCH-02.6 M4(1.5차): 박스의 협상 칩을 누르면 바로 저장되어 saved(보낸 6키)를 올리고, 박스는 열린 채다

@@ -30,11 +30,11 @@ const pill = (wrapper) => {
 }
 
 describe('RecommendedSortBar', () => {
-  it('[5] 선택지는 「점수순」·「마감 임박순」·「금액 높은순」 세 개이고 이름은 「정렬」이다', async () => {
+  it('[5] 선택지는 「일치 많은순」·「마감 임박순」·「금액 높은순」 세 개이고 이름은 「정렬」이다', async () => {
     const wrapper = mountBar()
 
     expect((await openSort(wrapper)).map((o) => o.text())).toEqual([
-      '점수순',
+      '일치 많은순',
       '마감 임박순',
       '금액 높은순',
     ])
@@ -42,7 +42,7 @@ describe('RecommendedSortBar', () => {
   })
 
   it.each([
-    ['score', '점수순'],
+    ['score', '일치 많은순'],
     ['closeAt', '마감 임박순'],
     ['price', '금액 높은순'],
   ])('[5] sort가 「%s」이면 「%s」가 선택돼 있다', async (sort, label) => {
