@@ -1099,7 +1099,9 @@ void main() {
   // 글 · 검색창 쪽 (지시 10-4): 검색창 아래 · 왼쪽 위로 옅은 둘
   acc = heroBlob(acc, p, vec2(0.3, 0.7), width * 0.85, vec3(0.89, 0.93, 0.98), 38.0, 1.2);
   acc = heroBlob(acc, p, vec2(0.1, 0.26), width * 0.7, vec3(0.88, 0.95, 0.96), 31.0, 3.3);
-  gl_FragColor = acc * heroVeil(GUARD_GLOW); // 곱해진 색 (캔버스는 premultiplied)
+  // 히어로 ::before와 같은 곡선: 바닥 240px을 0까지 줄여 구역 끝에서 잘려 보이지 않게 한다 (BUG-1690)
+  float fade = 1.0 - smoothstep(uView.y - 240.0, uView.y, p.y);
+  gl_FragColor = acc * heroVeil(GUARD_GLOW) * fade; // 곱해진 색 (캔버스는 premultiplied)
 }`
 
 function createGlow(veil) {

@@ -486,7 +486,8 @@ onBeforeUnmount(() => {
   /*
    * 히어로 구역 전체(화면 폭 끝에서 끝, 헤더 아래 ~ 히어로 끝). 빛 덩어리는 화면 폭의 3분의 1 이상,
    * 찰떡 쪽(오른쪽)에 모아 글 · 검색창 쪽(왼쪽 절반)에는 가장자리만 아주 옅게 닿게 한다.
-   * (마스크를 씌우면 움직일 때마다 층 전체를 다시 합성해 GPU를 많이 쓴다 → 쓰지 않는다)
+   * 바닥 240px만 마스크로 페이드한다 (BUG-1690: 구역 끝에서 잘려 둘째 구역과 경계가 보이던 것).
+   * 3D가 뜨면 이 층은 숨으므로 3D를 못 쓰는 넓은 화면에서만 합성 비용이 든다.
    */
   .hero-visual__glow {
     --hero-glow: max(44vw, 560px);
@@ -496,6 +497,30 @@ onBeforeUnmount(() => {
     top: var(--hero-area-t, -120px);
     width: var(--hero-area-w, 150vw);
     height: var(--hero-area-h, calc(100% + 216px));
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      #000 calc(100% - 240px),
+      rgb(0 0 0 / 0.957) calc(100% - 210px),
+      rgb(0 0 0 / 0.844) calc(100% - 180px),
+      rgb(0 0 0 / 0.684) calc(100% - 150px),
+      rgb(0 0 0 / 0.5) calc(100% - 120px),
+      rgb(0 0 0 / 0.316) calc(100% - 90px),
+      rgb(0 0 0 / 0.156) calc(100% - 60px),
+      rgb(0 0 0 / 0.043) calc(100% - 30px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      #000 calc(100% - 240px),
+      rgb(0 0 0 / 0.957) calc(100% - 210px),
+      rgb(0 0 0 / 0.844) calc(100% - 180px),
+      rgb(0 0 0 / 0.684) calc(100% - 150px),
+      rgb(0 0 0 / 0.5) calc(100% - 120px),
+      rgb(0 0 0 / 0.316) calc(100% - 90px),
+      rgb(0 0 0 / 0.156) calc(100% - 60px),
+      rgb(0 0 0 / 0.043) calc(100% - 30px),
+      transparent 100%
+    );
   }
 
   .hero-visual__blob--teal {
