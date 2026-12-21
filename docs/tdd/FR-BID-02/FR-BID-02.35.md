@@ -1,6 +1,6 @@
 # FR-BID-02.35 사전규격 검색: 조건 · 쪽 나누기 · 응답 조립
 
-이슈 #1711 · PR (미정) (02.34 위에 쌓음) · 수용 기준 [BID.md 「FR-BID-02.35」](../../requirements/BID.md) · 커밋 Red 875554c8 (+ 기대값 고침 1d2983e4) / Green c26f0f43
+이슈 #1711 · PR #1721 (#1720 위에 쌓음) · 수용 기준 [BID.md 「FR-BID-02.35」](../../requirements/BID.md) · 커밋 Red 875554c8 (+ 기대값 고침 1d2983e4) / Green c26f0f43
 
 ## 빈틈 질문
 
