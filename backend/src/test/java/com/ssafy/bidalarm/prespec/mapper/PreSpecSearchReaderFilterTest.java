@@ -129,14 +129,14 @@ class PreSpecSearchReaderFilterTest {
   }
 
   @Test
-  void 기관은_수요기관명에_포함된_것만_찾고_발주기관만_맞는_것과_NULL은_빠지며_가운데_공백은_무시한다() {
+  void 기관은_수요기관명에_포함된_것만_찾고_발주기관만_맞는_것과_NULL은_빠지며_가운데_공백은_그대로_찾는다() {
     insert(no(1), "사업 1", "서울특별시", null, null, null, null);
     insert(no(2), "사업 2", "서울 특별시", null, null, null, null);
     insert(no(3), "사업 3", null, "서울시", null, null, null);
     insert(no(4), "사업 4", null, null, null, null, null);
 
     assertThat(byAgency("서울")).containsExactlyInAnyOrder(no(1), no(2));
-    assertThat(byAgency("서울  특별시")).containsExactlyInAnyOrder(no(1), no(2));
+    assertThat(byAgency("서울  특별시")).isEmpty();
     assertThat(byAgency("부산")).isEmpty();
   }
 
