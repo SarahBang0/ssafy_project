@@ -372,6 +372,18 @@ CREATE TABLE IF NOT EXISTS agency_follow (
     KEY idx_agency_follow_agency (agency_id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
+-- 최근 본 공고 (FR-BID-08.1). 회원당 공고 1줄, 3개만 남김. viewed_at은 DEFAULT 없이 서버가 주입한 시계(KST)로 넣는다. bid_no는 FK 없음.
+CREATE TABLE IF NOT EXISTS recent_bid (
+    id        BIGINT      NOT NULL AUTO_INCREMENT,
+    member_id BIGINT      NOT NULL,
+    bid_no    VARCHAR(20) NOT NULL,
+    viewed_at DATETIME    NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT uk_recent_bid_member_bid UNIQUE (member_id, bid_no),
+    CONSTRAINT fk_recent_bid_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE,
+    KEY idx_recent_bid_member_viewed (member_id, viewed_at, id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
+
 -- 기관 리뷰 (FR-REVIEW-02). 회원당 기관 1개. 시각 두 칸은 post처럼 DEFAULT·ON UPDATE 없이 서버가 주입한 시계(KST)로 넣는다.
 CREATE TABLE IF NOT EXISTS agency_review (
     id                    BIGINT   NOT NULL AUTO_INCREMENT,
