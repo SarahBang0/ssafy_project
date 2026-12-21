@@ -1,6 +1,6 @@
 # FR-BID-08.2 최근 본 공고 목록 API
 
-이슈 #1700 · PR (미정, #1704 위에 쌓음) · 수용 기준 [BID.md 「FR-BID-08.2」](../../requirements/BID.md) · 커밋 Red e3e545ba / Green 96bcd8fb
+이슈 #1700 · PR #1706 (#1704 위에 쌓음) · 수용 기준 [BID.md 「FR-BID-08.2」](../../requirements/BID.md) · 커밋 Red e3e545ba / Green 96bcd8fb
 
 ## 빈틈 질문
 
