@@ -1,12 +1,15 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
 
 import BidCardSkeleton from '@/components/BidCardSkeleton.vue'
 import PreSpecRow from '@/components/recommended/PreSpecRow.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
+import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
+import { useWatchToggle } from '@/composables/useWatchToggle'
+import { watchFailureMessage } from '@/utils/watchMessage'
 
 // FR-BID-02.37 사전규격 탭 목록: 줄 · 로딩 · 빈 · 오류. 주소·API·라우터는 모른다 (연결은 BidSearchView).
-// SearchResultList(공고)와 같은 상태 규칙에 사전규격 문구를 쓴다. 하트는 watched만 보이고 누름 동작은 없다 (FR-BID-02.38).
+// SearchResultList(공고)와 같은 상태 규칙에 사전규격 문구를 쓴다. 하트(toggle-watch)는 FR-BID-02.38: 이 컴포넌트가 줄들의 찜 상태·로그인 안내·실패 문구를 가진다 (맞춤 사전규격 탭과 같다).
 const props = defineProps({
   // 07 「사전규격 검색」 items 배열. 불러오기 전·실패면 null.
   items: { type: Array, default: null },
@@ -35,6 +38,44 @@ const view = computed(() => {
   if (props.items.length > 0) return 'rows'
   return props.totalCount > 0 ? 'past-end' : 'empty'
 })
+
+// 하트. items가 새로 오면(쪽·조건·로그인 상태가 바뀌어 다시 불러옴) 서버 값이 진실이라 덮어쓴 값과 문구를 비운다.
+const watchToggle = useWatchToggle('preSpec')
+// 로그인 안내 창은 처음 필요할 때 그린다. v-dialog는 그려져 있는 동안 라우터 이동을 한 틱 늦추기 때문이다.
+const loginMounted = ref(false)
+const loginOpen = ref(false)
+async function openLogin() {
+  loginMounted.value = true
+  await nextTick() // 닫힌 채로 그려진 뒤 열어야 창이 열기 전 포커스(하트)를 기억한다
+  loginOpen.value = true
+}
+const failures = reactive({}) // 사전규격 번호 → 실패 문구
+
+// watchMessage.js의 「찾을 수 없는 공고입니다」는 공고용이라 사전규격은 여기서 바꾼다
+function failureText(result) {
+  if (result === 'not-found') return '찾을 수 없는 사전규격입니다'
+  return watchFailureMessage(result)
+}
+
+async function onToggleWatch(preSpec) {
+  const no = preSpec.preSpecNo
+  delete failures[no] // 다시 누르면 문구를 지운다
+  const result = await watchToggle.toggle(no, preSpec.watched)
+  if (result === 'login-required') {
+    await openLogin()
+    return
+  }
+  const text = failureText(result)
+  if (text) failures[no] = text
+}
+
+watch(
+  () => props.items,
+  () => {
+    watchToggle.reset()
+    for (const no of Object.keys(failures)) delete failures[no]
+  },
+)
 </script>
 
 <template>
@@ -59,7 +100,14 @@ const view = computed(() => {
 
     <div v-else-if="view === 'rows'" class="pre-spec-result-list__rows">
       <div v-for="preSpec in items" :key="preSpec.preSpecNo">
-        <PreSpecRow :pre-spec="preSpec" :now="now" />
+        <PreSpecRow
+          :pre-spec="preSpec"
+          :now="now"
+          :watched="watchToggle.isWatched(preSpec.preSpecNo, preSpec.watched)"
+          :watch-busy="watchToggle.isPending(preSpec.preSpecNo)"
+          :watch-message="failures[preSpec.preSpecNo] ?? null"
+          @toggle-watch="onToggleWatch(preSpec)"
+        />
       </div>
     </div>
 
@@ -76,6 +124,8 @@ const view = computed(() => {
         필터 초기화
       </v-btn>
     </div>
+
+    <WatchLoginDialog v-if="loginMounted" v-model="loginOpen" />
   </div>
 </template>
 

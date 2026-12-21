@@ -92,6 +92,11 @@ const hasFilter = computed(() =>
   ),
 )
 
+// 패널에 실제로 주는 필터: 사전규격 탭은 분류·협상을 뺀다 (FR-BID-02.38)
+const filterForPanel = computed(() =>
+  tab.value === 'prespec' ? withoutPreSpecKeys(panelFilter.value) : panelFilter.value,
+)
+
 const categories = ref([])
 let categoriesSignature = null
 let categoriesRequestId = 0
@@ -208,7 +213,14 @@ const showPagination = computed(
   <!-- FR-BID-02.22 전체 공고 (확정 시안 B1): 공고 LNB 안 제목 · 회색 상자(검색 + 조건 검색) · 결과 줄 · 줄 목록 -->
   <div class="bid-search">
     <SearchTopBar :keyword="condition.keyword" @update:keyword="go({ keyword: $event, page: 1 })">
-      <SearchFilterPanel :filter="panelFilter" :categories="categories" @apply="applyFilter" />
+      <!-- FR-BID-02.38: 탭이 바뀌면 패널을 새로 만들어 적용하지 않은 입력을 버리고 주소 기준으로 다시 채운다 -->
+      <SearchFilterPanel
+        :key="tab"
+        :filter="filterForPanel"
+        :categories="categories"
+        :pre-spec="tab === 'prespec'"
+        @apply="applyFilter"
+      />
     </SearchTopBar>
 
     <!-- FR-BID-02.37 탭 줄: 왼쪽 탭(지금 탭에만 건수), 오른쪽 끝 정렬. 모양은 맞춤 화면(RecommendedView)과 같고, 선택은 라우트 이름이 아니라 주소의 tab 판정값이다.
