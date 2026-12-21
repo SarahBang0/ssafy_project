@@ -93,6 +93,8 @@ let wrapper
 
 const url = () => decodeURIComponent(router.currentRoute.value.fullPath)
 const preSpecParams = () => vi.mocked(getPreSpecs).mock.calls.map(([params]) => params)
+// FR-BID-02.39: 목록 요청(size=8)만 센다. 건수 요청(size=1)은 02.39 테스트에서 본다.
+const listCalls = (mocked) => mocked.mock.calls.filter(([params]) => params.size !== 1)
 
 // 시작했지만 아직 끝나지 않은 라우터 이동 수. 이동은 몇 틱 뒤에야 끝나므로 이게 0이 될 때까지 기다린다.
 let pendingNavigations = 0
@@ -168,13 +170,16 @@ beforeEach(() => {
   vi.mocked(getCategories).mockReset()
   vi.mocked(getCategories).mockImplementation(() => new Promise(() => {}))
   vi.mocked(searchBids).mockReset()
-  vi.mocked(searchBids).mockImplementation(() => {
+  // FR-BID-02.39: 다른 탭 건수 요청(size=1)은 이 파일에서 응답하지 않는다
+  vi.mocked(searchBids).mockImplementation((params) => {
+    if (params.size === 1) return new Promise(() => {})
     const pending = deferred()
     bidRequests.push(pending)
     return pending.promise
   })
   vi.mocked(getPreSpecs).mockReset()
-  vi.mocked(getPreSpecs).mockImplementation(() => {
+  vi.mocked(getPreSpecs).mockImplementation((params) => {
+    if (params.size === 1) return new Promise(() => {})
     const pending = deferred()
     preSpecRequests.push(pending)
     return pending.promise
@@ -196,7 +201,7 @@ describe('FR-BID-02.37 탭 판정 · 이동 (체크리스트 1~4)', () => {
     expect(seen).toEqual(
       ['', '?tab=foo', '?tab=PRESPEC', '?tab='].map((q) => [q, '입찰 공고', `/bids${q}`]),
     )
-    expect(getPreSpecs).not.toHaveBeenCalled()
+    expect(listCalls(getPreSpecs)).toHaveLength(0)
   })
 
   it('?tab=prespec이면 「사전규격」이 선택된다. 탭을 누르면 push하고 지금 탭을 다시 누르면 push하지 않는다', async () => {
@@ -261,12 +266,12 @@ describe('FR-BID-02.37 요청 · 이전 탭 응답 · 기준 시각 (체크리�
       },
     ])
     expect(getCategories).not.toHaveBeenCalled()
-    expect(searchBids).not.toHaveBeenCalled()
+    expect(listCalls(searchBids)).toHaveLength(0)
 
     loginAs()
     await flushPromises()
     expect(getPreSpecs).toHaveBeenCalledTimes(2)
-    expect(searchBids).not.toHaveBeenCalled()
+    expect(listCalls(searchBids)).toHaveLength(0)
   })
 
   it('입찰 공고 응답 전에 사전규격 탭으로 가면 늦은 공고 응답·기준 시각은 나오지 않고 응답 전에는 로딩이다. 반대 방향도 같다', async () => {
