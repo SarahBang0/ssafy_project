@@ -1,6 +1,7 @@
 # 07. REST API 명세서
 
 - 출처: 노션 「기능명세서 v2」 1차·2차 API 표 · 「설계」 API 규칙 (2026-11-24 사본). 차수는 `docs/features.md` 기준으로 다시 나눴다.
+- 최종 기준: 2026-12-21 develop. 아래 두 표의 주소는 컨트롤러(`backend/src/main/java/**/controller`)와 맞췄다.
 - **설계 단계**에는 이 표로 백·프론트 약속을 맞춘다. **구현부터는 Swagger UI가 실제 명세**이고, 이 표는 처음 설계 기록으로 남긴다 (2026-11-02 결정, NFR-09).
 - 작성: 방지은 · 검토: 김예진 ("이 화면에 필요한 데이터가 다 오는지").
 
@@ -56,18 +57,20 @@
 | 지역 목록 ✏️ | GET | `/api/regions` | ✅ | USER-03 |
 | 면허 검색 ✏️ | GET | `/api/licenses?keyword=` | ✅ | USER-03 |
 | 회사 조건 ✏️ | GET / PUT | `/api/companies/me/conditions` | ✅ (수정은 대표) | USER-04 |
+| 초대 코드 조회·재발급 (「초대 코드」 절) | GET / POST | `/api/companies/me/invite-code` | ✅ (기업 대표) | USER-07 |
+| 우리 회사 구성원 목록 (「우리 회사 구성원 목록」 절) | GET | `/api/companies/me/members` | ✅ (기업 회원) | USER-07 |
 | 맞춤 목록 ✏️ | GET | `/api/bids/recommended?sort=&page=&size=` → `data: { items, page, size, totalCount, collectedAt }` | ✅ | MATCH-01 |
 | 맞춤 사전규격 ✏️ | GET | `/api/pre-specs/recommended?page=&size=` → `data: { items(PreSpecSummary), page, size, totalCount, collectedAt }` | ✅ | MATCH-01 |
 | 공고 찜 / 해제 ✏️ | POST / DELETE | `/api/watches/{bidNo}` | ✅ | WATCH-01 |
 | 사전규격 찜 / 해제 ✏️ | POST / DELETE | `/api/watches/pre-specs/{preSpecNo}` (D-30 2번, D-37 1번) | ✅ | WATCH-01 |
 | 메모 | PATCH | `/api/watches/{bidNo}/memo` · `/api/watches/pre-specs/{preSpecNo}/memo` (D-37 1번) | ✅ | WATCH-02 |
+| 찜에 체크리스트 항목 여러 개 담기 (「찜·보드」 절) | POST | `/api/watches/{bidNo}/checklist` · `/api/watches/pre-specs/{preSpecNo}/checklist` | ✅ | PLAN-06 |
 | 내 찜 목록 ✏️ | GET | `/api/watches?sort=closeAt&page=&size=&status=&type=` (공고·사전규격 찜을 한 목록, D-37 2번. status: ACTIVE·CLOSED·STOPPED, type: BID·PRE_SPEC, 빈 값은 전체) | ✅ | WATCH-03 |
 | 보드 ✏️ | GET | `/api/plans` (페이지 없음, D-37 4번) | ✅ | PLAN-01 |
 | 단계 변경 ✏️ | PATCH | `/api/plans/{watchId}/stage` | ✅ | PLAN-01 |
 | 포기 / 되돌리기 ✏️ | POST / DELETE | `/api/plans/{watchId}/give-up` (D-30 5번, D-37 3번) | ✅ | PLAN-01 |
 | 체크리스트 | GET / POST | `/api/plans/{watchId}/checklist` | ✅ | PLAN-02 |
 | 체크 항목 수정·삭제 | PATCH / DELETE | `/api/checklist-items/{itemId}` | ✅ | PLAN-02 |
-| 사전규격 목록·상세 ✏️ | (정할 것) | | — | DATA-09 |
 | 수집 이력 (Should) | GET | `/api/admin/collect-logs` | 관리자 | ADMIN-01 |
 
 수집은 API가 아니라 스케줄러(배치)로 돈다.
@@ -1115,6 +1118,7 @@ Access 필요. 고른 공고의 조달청 개찰결과(`getOpengResultListInfoOp
 | 기관 상세 (「기관 상세」 절) | GET | `/api/agencies/{agencyCode}` | — | REVIEW-01 |
 | 사전규격 상세 (「사전규격 상세」 절) | GET | `/api/pre-specs/{preSpecNo}` | — | PRESPEC-01 |
 | 사전규격 체크리스트 조회 (「사전규격 체크리스트 조회」 절) | GET | `/api/pre-specs/{preSpecNo}/checklist` | — | PRESPEC-02 |
+| 사전규격 체크리스트 만들기 (「사전규격 체크리스트 만들기」 절) | POST | `/api/pre-specs/{preSpecNo}/checklist` | ✅ | PRESPEC-02 |
 | 리뷰 목록·작성 | GET / POST | `/api/agencies/{agencyCode}/reviews` | 작성 ✅ | REVIEW-02 |
 | 리뷰 수정·삭제 | PUT / DELETE | `/api/reviews/{reviewId}` | ✅ | REVIEW-02 |
 | 전체 리뷰 목록 (「전체 리뷰 목록」 절, 기관 리뷰 탭) | GET | `/api/reviews` | ✅ | REVIEW-06 |
@@ -1125,18 +1129,18 @@ Access 필요. 고른 공고의 조달청 개찰결과(`getOpengResultListInfoOp
 | 입찰 참가 확인 (「입찰 참가 확인」 절) | POST | `/api/agencies/{agencyCode}/participations` | ✅ | REVIEW-04 |
 | 변경 내역 | GET | `/api/bids/{bidNo}/changes` | — | BID-05 |
 | AI 3줄 요약 (「AI 3줄 요약」 절) | GET | `/api/bids/{bidNo}/summary` | — | AI-02.5 |
+| AI 3줄 요약 만들기 (「AI 3줄 요약 만들기」 절) | POST | `/api/bids/{bidNo}/summary` | — | AI-02.7 |
 | 개찰 결과 (「개찰 결과」 절) | GET | `/api/bids/{bidNo}/opening-result` | — (선택 인증) | BID-07 |
 | 「변경됨」 따로 묻기 | GET | `/api/bids/changed?bidNos=` | — | BID-05 |
 | 자격 검사 | GET | `/api/bids/{bidNo}/qualification` | ✅ | BID-06 |
 | 자격 설명 만들기 (「자격 설명 만들기」 절) | POST | `/api/bids/{bidNo}/qualification/explain` | ✅ | BID-06 |
-| 지원 가능 판정 ✏️ | (정할 것) | | ✅ | BID-06 |
 | 알림 목록 | GET | `/api/notifications?page=&size=&group=` | ✅ | NOTI-02 |
 | 안 읽은 수 | GET | `/api/notifications/unread-count` | ✅ | NOTI-02 |
 | 알림 설정 보기 | GET | `/api/notifications/settings` | ✅ | NOTI-04 |
 | 알림 종류 켜기·끄기 | PUT | `/api/notifications/settings/{type}` | ✅ | NOTI-04 |
 | 읽음 처리 | PATCH | `/api/notifications/{id}/read`, `/api/notifications/read-all` | ✅ | NOTI-02 |
-| 질의응답 | POST | `/api/ai/chat` (body: message, target, history) | ✅ | AI-01 |
-| 핵심 카드 (Should) | GET | `/api/bids/{bidNo}/summary` | — | AI-02 |
+| AI 질문 접수 (「AI 질문 접수」 절) | POST | `/api/ai/questions` | ✅ | AI-01 |
+| AI 질문 결과 조회 (「AI 질문 결과 조회」 절) | GET | `/api/ai/questions/{questionId}` | ✅ | AI-01 |
 
 노션 v2에 있던 `/api/bids/{bidNo}/match-reason`(AI-03), `/api/ai/search-filters`(AI-04)는 기능이 제외돼 뺐다 (D-05).
 
@@ -1495,11 +1499,13 @@ Access 필요 (FR-AI-01.9).
 
 ## 할 일
 
-- [ ] 1차 행마다 요청·응답 필드 채우기 (화면 설계서와 함께). 회사·조건·맞춤·공고 카드는 「1차 응답 필드」에 채움 (D-28). 찜·보드는 「찜·보드」에 채움 (예진, D-37). 인증은 「로그인·재발급·로그아웃」에 채움 (USER-02). 남은 것: 회원·검색 (홈은 D-51, 상세는 FR-BID-03.4)
+- [x] 1차 행마다 요청·응답 필드 채우기 (화면 설계서와 함께). 회사·조건·맞춤·공고 카드는 「1차 응답 필드」에 채움 (D-28). 찜·보드는 「찜·보드」에 채움 (예진, D-37). 인증은 「로그인·재발급·로그아웃」에 채움 (USER-02). 남은 것: 회원·검색 (홈은 D-51, 상세는 FR-BID-03.4)
+  - → 구현 뒤 본문 절·Swagger(`/swagger-ui.html`)로 대체 (2026-12-21)
 - [x] 공고 상세(`GET /api/bids/{bidNo}`) 응답에 로그인했으면 찜 여부·메모 포함 (선택 인증, PR #32 리뷰). 목록은 공고 카드 `watched`로 해결 → `watched`·`memo` 두 필드 (「찜·보드」, D-37)
 - [x] 관심 분류(중분류)·면허 코드 선택지를 어디서 줄지 (목록 API 또는 고정 목록, D-28)
   - → 관심 분류(중분류)는 D-61: `GET /api/bids/categories` (FR-BID-02.18). 면허 코드는 D-68: `GET /api/licenses` (FR-USER-03.6).
-- [ ] 에러 코드 목록 (예: `BID_NOT_FOUND`, `UNAUTHORIZED`). 상세가 쓰는 것: `BID_NOT_FOUND`(404)·`INVALID_INPUT`(400) (FR-BID-03, D-54). 찜·보드가 쓰는 것: `PRE_SPEC_NOT_FOUND`·`WATCH_NOT_FOUND`·`WATCH_GAVE_UP` (D-37). 인증이 쓰는 것: `INVALID_CREDENTIALS`·`UNAUTHORIZED` (USER-02). 가입이 쓰는 것: `EMAIL_ALREADY_EXISTS`(409)·`INVALID_INPUT`(400) (USER-01). 내 정보·탈퇴가 쓰는 것: `INVALID_CURRENT_PASSWORD`(400)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-05, D-62). 새 비밀번호 저장이 쓰는 것: `INVALID_RESET_TOKEN`(400)·`INVALID_INPUT`(400) (USER-08.5). 재설정 요청이 쓰는 것: `EMAIL_NOT_REGISTERED`(404)·`INVALID_INPUT`(400) (USER-08.3)·`TOO_MANY_REQUESTS`(429)·`MAIL_SEND_FAILED`(503) (USER-08.4). 회사 조건·프로필이 쓰는 것: `FORBIDDEN`(403)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-03·04). 글 보기가 쓰는 것: `POST_NOT_FOUND`(404)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (BOARD-01.1). 글 쓰기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (BOARD-01.2)·`BID_NOT_FOUND`(404) (BOARD-03.1). 글 고치기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`FORBIDDEN`(403)·`POST_NOT_FOUND`(404) (BOARD-01.3). 글 지우기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`FORBIDDEN`(403)·`POST_NOT_FOUND`(404) (BOARD-01.4). 회사 팔로우가 쓰는 것: `CANNOT_FOLLOW_OWN_COMPANY`(400)·`COMPANY_NOT_FOUND`(404)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (FOLLOW-01.2). 기관 상세가 쓰는 것: `AGENCY_NOT_FOUND`(404)·`UNAUTHORIZED`(401) (REVIEW-01.2). 리뷰 쓰기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`AGENCY_NOT_FOUND`(404)·`REVIEW_ALREADY_EXISTS`(409, `details.reviewId`) (REVIEW-02.1). 리뷰 목록이 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`AGENCY_NOT_FOUND`(404) (REVIEW-02.2). 리뷰 고치기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`FORBIDDEN`(403)·`REVIEW_NOT_FOUND`(404) (REVIEW-02.3). 리뷰 지우기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`FORBIDDEN`(403)·`REVIEW_NOT_FOUND`(404) (REVIEW-02.4). 리뷰 요약이 쓰는 것: `UNAUTHORIZED`(401)·`AGENCY_NOT_FOUND`(404) (REVIEW-03.1). 알림 읽음이 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`NOTIFICATION_NOT_FOUND`(404) (NOTI-02.3)
+- [x] 에러 코드 목록 (예: `BID_NOT_FOUND`, `UNAUTHORIZED`). 상세가 쓰는 것: `BID_NOT_FOUND`(404)·`INVALID_INPUT`(400) (FR-BID-03, D-54). 찜·보드가 쓰는 것: `PRE_SPEC_NOT_FOUND`·`WATCH_NOT_FOUND`·`WATCH_GAVE_UP` (D-37). 인증이 쓰는 것: `INVALID_CREDENTIALS`·`UNAUTHORIZED` (USER-02). 가입이 쓰는 것: `EMAIL_ALREADY_EXISTS`(409)·`INVALID_INPUT`(400) (USER-01). 내 정보·탈퇴가 쓰는 것: `INVALID_CURRENT_PASSWORD`(400)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-05, D-62). 새 비밀번호 저장이 쓰는 것: `INVALID_RESET_TOKEN`(400)·`INVALID_INPUT`(400) (USER-08.5). 재설정 요청이 쓰는 것: `EMAIL_NOT_REGISTERED`(404)·`INVALID_INPUT`(400) (USER-08.3)·`TOO_MANY_REQUESTS`(429)·`MAIL_SEND_FAILED`(503) (USER-08.4). 회사 조건·프로필이 쓰는 것: `FORBIDDEN`(403)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (USER-03·04). 글 보기가 쓰는 것: `POST_NOT_FOUND`(404)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (BOARD-01.1). 글 쓰기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (BOARD-01.2)·`BID_NOT_FOUND`(404) (BOARD-03.1). 글 고치기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`FORBIDDEN`(403)·`POST_NOT_FOUND`(404) (BOARD-01.3). 글 지우기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`FORBIDDEN`(403)·`POST_NOT_FOUND`(404) (BOARD-01.4). 회사 팔로우가 쓰는 것: `CANNOT_FOLLOW_OWN_COMPANY`(400)·`COMPANY_NOT_FOUND`(404)·`INVALID_INPUT`(400)·`UNAUTHORIZED`(401) (FOLLOW-01.2). 기관 상세가 쓰는 것: `AGENCY_NOT_FOUND`(404)·`UNAUTHORIZED`(401) (REVIEW-01.2). 리뷰 쓰기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`AGENCY_NOT_FOUND`(404)·`REVIEW_ALREADY_EXISTS`(409, `details.reviewId`) (REVIEW-02.1). 리뷰 목록이 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`AGENCY_NOT_FOUND`(404) (REVIEW-02.2). 리뷰 고치기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`FORBIDDEN`(403)·`REVIEW_NOT_FOUND`(404) (REVIEW-02.3). 리뷰 지우기가 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`FORBIDDEN`(403)·`REVIEW_NOT_FOUND`(404) (REVIEW-02.4). 리뷰 요약이 쓰는 것: `UNAUTHORIZED`(401)·`AGENCY_NOT_FOUND`(404) (REVIEW-03.1). 알림 읽음이 쓰는 것: `INVALID_INPUT`(400)·`UNAUTHORIZED`(401)·`NOTIFICATION_NOT_FOUND`(404) (NOTI-02.3)
+  - → 구현 뒤 본문 절·Swagger(`/swagger-ui.html`)로 대체 (2026-12-21)
 - [x] `agencyCode`가 API에 있는지 확인 (없으면 내부 id) — 5회차 DDL의 "(확인 필요)"
   - → 있다 (`dminsttCd`, 샘플 100건 모두 값이 있음). 기관 주소는 `/api/agencies/{agencyCode}` (D-88 1번, REVIEW-01.2)
 - [x] 목록 응답 모양 → D-24 1번 (안: `data: { items, page, size, totalCount }`, 예진 제안) — 검색·맞춤·찜·게시판·알림 목록이 같은 페이지 컴포넌트를 쓴다

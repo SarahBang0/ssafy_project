@@ -4,7 +4,7 @@
 - 제출물: ERD 이미지(ERDCloud) + `Schema.sql`. DDL은 `Schema.sql`이 원본이고, 이 파일은 구조와 결정만 적는다.
 - `docs/features.md` 7장: 노션 v2의 테이블 표는 11/24 결정 **전** 기준이라 이 파일에서 다시 맞춘다.
 
-> **1차 DDL: [`backend/src/main/resources/schema.sql`](../../backend/src/main/resources/schema.sql)** (D-32). 아래 「지금 있는 테이블」이 그 요약이고, 「다른 점」은 D-32·D-30으로 정했다. 2차 테이블은 그 차수 때 추가한다.
+> **DDL: [`backend/src/main/resources/schema.sql`](../../backend/src/main/resources/schema.sql)** (D-32). 1차·2차와 여유 기간 테이블이 모두 들어 있다(2026-12-21 develop 기준). 아래 「지금 있는 테이블」이 그 요약이고, 「다른 점」은 D-32·D-30으로 정했다.
 
 ## ERD 규칙
 
@@ -13,7 +13,7 @@
 - 시계열은 (대상 ID, 날짜) 인덱스. 이름은 snake_case. DB `bidalarm`(`application.yml`), utf8mb4.
 - 모든 FK는 `CREATE TABLE` 안에 둔다 (순환 참조·ALTER 없음 → ERD 도구 임포트 결과가 SQL과 같다).
 
-## 지금 있는 테이블 (schema.sql, 27개)
+## 지금 있는 테이블 (schema.sql, 34개)
 
 | 구분 | 테이블 | 역할 | 키 |
 |---|---|---|---|
@@ -42,7 +42,7 @@
 | 사용자 파생 | `comment` | 게시판 댓글·답글 (FR-BOARD-04.1). post_id FK(`ON DELETE CASCADE`), parent_id NULL이면 최상위·아니면 `comment.id` FK(`ON DELETE CASCADE`, 답글은 한 단계), member_id FK(쓴 회원), content TEXT, deleted_at NULL(지운 자리 표시, 04.6). created_at·updated_at은 `post`처럼 DEFAULT·ON UPDATE 없이 서버가 주입한 KST 시각. 인덱스 `idx_comment_post_parent (post_id, parent_id, created_at, id)`·`idx_comment_parent (parent_id, created_at, id)`. 글쓴이의 회사명은 읽을 때 member→company로 따라가고 저장하지 않음 | FK post, comment(parent), member |
 | 사용자 파생 | `follow` | 회원이 회사를 팔로우한 한 건 (FR-FOLLOW-01.1, D-80 5번). member_id FK(팔로우한 회원), company_id FK(받는 회사), created_at은 서버가 주입한 KST 시각. `ON DELETE` 없음: 회원·회사는 탈퇴해도 행을 지우지 않고(FR-USER-09.3·09.4) 팔로우 행도 남긴다. 팔로워 수는 ACTIVE 회원의 행만 센다. 인덱스 `idx_follow_company (company_id)` | UK (member_id, company_id), FK member, company |
 | 사용자 파생 | `agency_follow` | 회원이 기관을 팔로우한 한 건 (FR-FOLLOW-03.1). member_id FK(팔로우한 회원, `ON DELETE CASCADE`), agency_id FK(받는 기관), created_at은 서버가 주입한 KST 시각. 인덱스 `idx_agency_follow_agency (agency_id)` | UK (member_id, agency_id), FK member, agency |
-| 사용자 파생 | `recent_bid` | 회원이 최근 본 공고 한 줄 (FR-BID-08.1). member_id FK(`ON DELETE CASCADE`), bid_no는 FK 없음(`bid_opening_result`와 같은 이유), viewed_at은 서버가 주입한 KST 시각. 회원당 3줄만 남김. 인덱스 `idx_recent_bid_member_viewed (member_id, viewed_at, id)` | UK (member_id, bid_no), FK member |
+| 사용자 파생 | `recent_bid` | 회원이 최근 본 공고 한 줄 (FR-BID-08.1). member_id FK(`ON DELETE CASCADE`), bid_no는 FK 없음(BID.md FR-BID-08 정한 것 11번). `bid`와 콜레이션이 같아 `watch`처럼 걸 수는 있지만 걸지 않았고, 대신 기록 API가 공고가 있는지 확인한 뒤에만 넣는다(없으면 404, FR-BID-08.1). 공고 행이 없는 줄은 목록에서 그 줄만 뺀다(정한 것 13번), viewed_at은 서버가 주입한 KST 시각. 회원당 3줄만 남김. 인덱스 `idx_recent_bid_member_viewed (member_id, viewed_at, id)` | UK (member_id, bid_no), FK member |
 | 사용자 파생 | `agency_review` | 회원이 기관에 쓴 리뷰 (FR-REVIEW-02.1, D-88). agency_id FK, member_id FK(쓴 회원), 별점 rating_change·rating_payment·rating_communication TINYINT CHECK 1~5, content TEXT(앞뒤 공백을 뺀 1~1,000자). created_at·updated_at은 `post`처럼 DEFAULT·ON UPDATE 없이 서버가 주입한 KST 시각. 회원이 탈퇴해도 행을 남김. 글쓴이의 회사명은 읽을 때 member→company로 따라감 | UK (member_id, agency_id), FK agency, member |
 | 사용자 파생 | `company_bid_participation` | 회사의 입찰 참가 이력 (FR-REVIEW-04.3, D-106). 조달청 개찰결과의 투찰 업체 사업자번호로 확인한 (company_id, bid_no) 한 행. agency_code는 확인할 때 공고 최신 차수의 수요기관 코드를 저장하고 바꾸지 않는다. verified_at은 확인 시각(KST). 리뷰 배지와 기관 점수(확인된 회사만)에 쓴다. 회사 번호를 바꾸거나 비우면 그 회사 행을 지운다(04.1) | UK (company_id, bid_no), FK company `ON DELETE CASCADE` |
 | 사용자 파생 | `ai_question` | 회원이 공고·사전규격에 한 AI 질문과 그 처리 결과 (FR-AI-01.7). member_id FK(`ON DELETE CASCADE`), target_type `BID`·`PRE_SPEC`(CHECK), target_no VARCHAR(40), task VARCHAR(20) NOT NULL DEFAULT `CHAT`(`CHAT`·`CHECKLIST`·`QUALIFICATION`, CHECK, FR-PRESPEC-02.4·FR-BID-06.7), question VARCHAR(1000)(서비스가 앞뒤 공백을 뺀 코드포인트 1~500자를 검사하고, H2가 UTF-16으로 세므로 칼럼은 여유), status `PENDING`·`RUNNING`·`DONE`·`FAILED`(CHECK). answer_json MEDIUMTEXT·error_code·canceled·collected_at·started_at·finished_at은 NULL(처리 뒤 채움). created_at은 서버가 주입한 KST 시각. 인덱스 `idx_ai_question_member_status (member_id, status)`·`idx_ai_question_status_created (status, created_at)` | FK member |

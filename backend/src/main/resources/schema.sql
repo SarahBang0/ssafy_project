@@ -1,5 +1,5 @@
--- 공공입찰 알리미 1차 스키마 (D-32). 구조·결정은 docs/산출물/03-ERD.md, 이 파일이 DDL 원본이다.
--- MySQL 8.4 (DB bidalarm = application.yml, utf8mb4) + 테스트 H2 MySQL 모드가 같이 읽는다. 2차 테이블은 그 차수 때 추가한다.
+-- 입찰떡 스키마 (D-32). 1·2차와 여유 기간 테이블이 모두 들어 있다. 구조·결정은 docs/산출물/03-ERD.md, 이 파일이 DDL 원본이다.
+-- MySQL 8.4 (DB bidalarm = application.yml, utf8mb4) + 테스트 H2 MySQL 모드가 같이 읽는다.
 -- 규칙: 금액 BIGINT(원) · 시각 DATETIME(KST) · 빈 값 NULL · 모든 FK는 CREATE TABLE 안 · 상태값은 VARCHAR + CHECK.
 -- 운영 DB는 이 파일을 직접 실행한다 (Spring은 내장 DB(H2)에만 자동 실행). 기존 테이블은 지우지 않는다.
 
