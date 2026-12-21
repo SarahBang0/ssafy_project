@@ -28,6 +28,8 @@ export function headerRoutes(page = { render: () => null }) {
     // 「커뮤니티」 이동·강조 확인용 (FR-BOARD-01.5). 실제 앱은 /posts 아래 자식이지만 헤더 테스트는 평평한 주소면 충분하다.
     { path: '/posts', component: page },
     { path: '/posts/new', component: page, ...auth },
+    // 「내 활동」 (BUG-1735). 실제 라우터와 같이 /posts/:postId보다 앞에 둔다 (로그인 필요)
+    { path: '/posts/mine', component: page, ...auth },
     { path: '/posts/:postId', component: page },
   ]
 }
