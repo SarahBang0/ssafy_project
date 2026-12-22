@@ -6,6 +6,7 @@ import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 import { getBidDetail } from '@/api/bids'
+import { recordRecentBid } from '@/api/recentBids'
 import BidDetailHeader from '@/components/BidDetailHeader.vue'
 import BidDetailInfo from '@/components/BidDetailInfo.vue'
 import BidDetailState from '@/components/BidDetailState.vue'
@@ -70,6 +71,15 @@ useChatPageTarget(() => chatTarget.value)
 
 // 요청마다 올리는 번호. 마지막 요청의 응답만 반영한다 (정한 것 30번).
 let requestSeq = 0
+// FR-BID-08.3 이 화면에서 「최근 본 공고」로 기록한 번호. 같은 공고를 다시 받아도 한 번만 기록한다.
+let recordedNo = null
+
+// 기다리지 않고, 실패해도 화면에는 아무것도 보이지 않는다
+function recordViewed(bidNo) {
+  if (!auth.isLoggedIn || recordedNo === bidNo) return
+  recordedNo = bidNo
+  recordRecentBid(bidNo).catch(() => {})
+}
 
 async function load(bidNo) {
   const seq = ++requestSeq
@@ -83,6 +93,7 @@ async function load(bidNo) {
     watchToggle.reset()
     watchMessage.value = null
     phase.value = 'ready'
+    recordViewed(result.bidNoticeNo)
   } catch (error) {
     if (seq !== requestSeq) return
     bid.value = null
@@ -97,6 +108,7 @@ function startLoad(bidNo) {
   phase.value = 'loading'
   bid.value = null
   changedAt.value = null
+  recordedNo = null
   load(bidNo)
 }
 
