@@ -1,17 +1,19 @@
 <script setup>
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
 
 import chaltteokMark from '@/assets/chaltteok/mark-72.png'
 import HeaderSearch from '@/components/layout/HeaderSearch.vue'
 import NotificationBell from '@/components/notification/NotificationBell.vue'
+import UiButton from '@/components/ui/UiButton.vue'
 import { useHeaderPop } from '@/composables/useHeaderPop'
 import { useAuthStore } from '@/stores/auth'
+import { useMobileMenuStore } from '@/stores/mobileMenu'
 import { useNotificationStore } from '@/stores/notifications'
 import { companyMenuNames, COMPANY_MEMBERS_ITEM, showCompanyMembers } from '@/utils/memberMenu'
 import { formatRole } from '@/utils/roleText'
-import { ChevronDown, Menu, User } from '@lucide/vue'
+import { ChevronDown, Menu, User, X } from '@lucide/vue'
 
 const { mdAndUp } = useDisplay()
 const { headerHeight, popOffset } = useHeaderPop()
@@ -236,6 +238,34 @@ watch(
 )
 watch(mdAndUp, (pc) => {
   if (!pc) closePanel()
+  // FR-MYPAGE-01.32: 960 이상으로 넓어지면 서랍은 사라지므로 닫아 둔다 (다시 좁혀도 저절로 열리지 않게)
+  else drawer.value = false
+})
+
+// FR-MYPAGE-01.32 1-7 · 1-8: 960 미만 오른쪽 메뉴. 열려 있는 동안 챗봇 · 맨 위로가 숨도록 스토어에 알리고, Esc로 닫는다
+// (Vuetify 서랍에는 Esc 처리가 없다)
+const DRAWER_ID = 'app-header-drawer'
+const mobileMenu = useMobileMenuStore()
+const menuButton = ref(null)
+function onDrawerKeydown(event) {
+  if (event.key !== 'Escape' || event.defaultPrevented) return
+  // 위에 검색 · 알림 창이 열려 있으면 Esc는 그 창의 것이다
+  if (document.querySelector('.v-overlay--active:not(.v-tooltip):not(.v-snackbar)')) return
+  drawer.value = false
+  menuButton.value?.$el.focus()
+}
+watch(
+  () => drawer.value && !mdAndUp.value,
+  (open) => {
+    mobileMenu.open = open
+    if (open) window.addEventListener('keydown', onDrawerKeydown)
+    else window.removeEventListener('keydown', onDrawerKeydown)
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => {
+  mobileMenu.open = false
+  window.removeEventListener('keydown', onDrawerKeydown)
 })
 
 // 로그아웃 (FR-USER-02.10). 스토어가 요청 한 번을 보장하고 실패해도 비우므로, 끝나면 홈으로 보낸다.
@@ -416,62 +446,90 @@ async function handleLogout() {
             </template>
           </template>
         </template>
+        <!-- FR-MYPAGE-01.32 1-7: 버튼 하나를 그대로 두고 그림 · 이름만 바꾼다 (초점이 남는 곳이 바뀌지 않게) -->
         <v-btn
           v-else
+          ref="menuButton"
           icon
           variant="text"
           class="ui-header-icon"
-          aria-label="메뉴 열기"
-          @click="drawer = true"
+          :aria-label="drawer ? '메뉴 닫기' : '메뉴 열기'"
+          :aria-expanded="drawer ? 'true' : 'false'"
+          :aria-controls="DRAWER_ID"
+          @click="drawer = !drawer"
         >
-          <v-icon :icon="Menu" size="24" />
+          <v-icon :icon="drawer ? X : Menu" size="24" />
         </v-btn>
       </div>
     </div>
   </v-app-bar>
 
-  <!-- 360px 서랍 (A1 360): 네 묶음과 그 안 화면, 맨 아래 내 계정(로그인) 또는 로그인 · 회원가입. 묶음 소제목은 눌리지 않는 글자다 -->
-  <!-- 대분류는 굵게 · 세부보다 2px 크게 · 옅은 청록 바탕, 세부는 보통 굵기 · 흰 바탕 (디자이너 검수, FR-MYPAGE-01.11) -->
-  <v-navigation-drawer v-if="!mdAndUp" v-model="drawer" temporary location="end">
-    <v-list nav class="app-drawer">
-      <template v-for="group in menuGroups" :key="group.to">
+  <!-- 960 미만 오른쪽 메뉴 (FR-MYPAGE-01.32): 내 계정(로그인) 또는 로그인 · 회원가입 → 네 묶음과 그 안 화면 → 로그아웃.
+       묶음 소제목은 눌리지 않는 글자다. 앱 시작 복구가 끝나기 전에는 위 칸과 로그아웃을 두지 않는다 -->
+  <v-navigation-drawer
+    v-if="!mdAndUp"
+    :id="DRAWER_ID"
+    v-model="drawer"
+    temporary
+    location="end"
+    width="300"
+    class="app-drawer-panel"
+  >
+    <v-list class="app-drawer">
+      <template v-if="!auth.isRestoring">
+        <div class="app-drawer__top">
+          <!-- 서랍은 폭이 좁아 긴 이메일·회사명은 줄바꿈한다 (PC 계정 메뉴는 메뉴가 넓어져 그대로) -->
+          <div v-if="auth.isLoggedIn" data-testid="drawer-account-info">
+            <div class="app-drawer__name text-break">{{ member?.name }}</div>
+            <div v-if="member?.companyName" class="app-drawer__sub text-break">
+              {{ member.companyName }}
+            </div>
+            <div class="app-drawer__sub text-break">{{ member?.email }}</div>
+          </div>
+          <div v-else class="app-drawer__guest">
+            <UiButton variant="line" to="/login" @click="drawer = false">로그인</UiButton>
+            <UiButton variant="primary" to="/signup" @click="drawer = false">회원가입</UiButton>
+          </div>
+        </div>
+        <template v-if="auth.isLoggedIn">
+          <v-list-item
+            to="/me/account"
+            title="내 정보"
+            :active="route.path === '/me/account'"
+            :aria-current="route.path === '/me/account' ? 'page' : undefined"
+            @click="drawer = false"
+          />
+          <v-list-item
+            v-if="isAdmin"
+            to="/admin/collect-logs"
+            title="수집 이력"
+            :active="route.path === '/admin/collect-logs'"
+            :aria-current="route.path === '/admin/collect-logs' ? 'page' : undefined"
+            @click="drawer = false"
+          />
+        </template>
+      </template>
+      <template v-for="(group, index) in menuGroups" :key="group.to">
+        <v-divider v-if="index > 0 || !auth.isRestoring" class="app-drawer__divider" />
         <v-list-subheader class="app-drawer__group" :class="pendingClass(group)">{{
           group.title
         }}</v-list-subheader>
-        <v-list-item
-          v-for="item in group.items"
-          :key="item.to"
-          :to="item.to"
-          :title="item.title"
-          :class="pendingClass(item)"
-          :active="isItemCurrent(group, item)"
-          :aria-current="isItemCurrent(group, item) ? 'page' : undefined"
-          @click="drawer = false"
-        />
+        <div class="app-drawer__items">
+          <v-list-item
+            v-for="item in group.items"
+            :key="item.to"
+            :to="item.to"
+            :title="item.title"
+            :class="pendingClass(item)"
+            :active="isItemCurrent(group, item)"
+            :aria-current="isItemCurrent(group, item) ? 'page' : undefined"
+            @click="drawer = false"
+          />
+        </div>
       </template>
       <template v-if="!auth.isRestoring && auth.isLoggedIn">
-        <v-divider class="my-2" />
-        <v-list-subheader class="app-drawer__group">내 계정</v-list-subheader>
-        <!-- 서랍은 폭이 좁아 긴 이메일·회사명은 줄바꿈한다 (PC 계정 메뉴는 메뉴가 넓어져 그대로) -->
-        <div class="px-4 py-2" data-testid="drawer-account-info">
-          <div class="font-weight-bold text-break">{{ member?.name }}</div>
-          <div class="text-body-2 text-break">{{ member?.email }}</div>
-          <div class="text-body-2 text-break">{{ member?.companyName }}</div>
-        </div>
-        <v-list-item to="/me/account" title="내 정보" @click="drawer = false" />
-        <v-list-item
-          v-if="isAdmin"
-          to="/admin/collect-logs"
-          title="수집 이력"
-          @click="drawer = false"
-        />
-        <v-list-item title="로그아웃" @click="handleLogout" />
-      </template>
-      <!-- 로그인 전: 로그인 · 회원가입은 앱 시작 복구가 끝난 뒤에만 보인다 -->
-      <template v-else-if="!auth.isRestoring">
-        <v-divider class="my-2" />
-        <v-list-item to="/login" title="로그인" @click="drawer = false" />
-        <v-list-item to="/signup" title="회원가입" @click="drawer = false" />
+        <v-divider class="app-drawer__divider" />
+        <v-list-item class="app-drawer__logout" title="로그아웃" @click="handleLogout" />
       </template>
     </v-list>
   </v-navigation-drawer>
@@ -780,38 +838,94 @@ async function handleLogout() {
   color: var(--ink);
 }
 
-.app-drawer {
-  padding: 0;
+/* FR-MYPAGE-01.32 1: 흰 바탕 하나, 폭 300(화면이 좁으면 화면 폭 - 56), 글자는 모두 왼쪽 24px에서 시작한다 */
+:global(.v-navigation-drawer.app-drawer-panel) {
+  max-width: calc(100vw - 56px);
+  background: var(--white);
 }
 
-.app-drawer__group {
-  min-height: 0;
-  margin: 0;
-  padding: 12px 16px !important;
-  background: var(--accent-soft);
+.app-drawer {
+  padding: 0 0 24px;
+}
+
+.app-drawer__top {
+  padding: 20px 24px 12px;
+  background: radial-gradient(120% 140% at 0 0, var(--teal-50), var(--white) 70%);
+}
+
+.app-drawer__name {
+  font-size: var(--fs-body);
+  font-weight: 700;
   color: var(--ink);
-  font-size: calc(var(--fs-body) + 2px);
+}
+
+.app-drawer__sub {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--sub);
+}
+
+/* 로그인 · 회원가입은 같은 폭으로 나란히 */
+.app-drawer__guest {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.app-drawer__divider {
+  margin: 16px 24px;
+  border-color: var(--line);
+  opacity: 1;
+}
+
+/* Vuetify의 밀도별 여백 · 최소 높이 규칙과 강도가 같으면 지므로 .app-drawer를 앞에 붙인다 */
+.app-drawer .app-drawer__group {
+  min-height: 0;
+  margin: 0 0 4px;
+  padding: 0 24px !important;
+  color: var(--ink);
+  font-size: var(--fs-body);
   font-weight: 700;
   opacity: 1;
 }
 
-.app-drawer :deep(.v-list-item) {
-  margin: 0;
-  border-radius: 0;
-  background: var(--white);
+/* 복구 중에는 위 칸이 없어 첫 묶음 위 여백을 따로 둔다 */
+.app-drawer .app-drawer__group:first-child {
+  margin-top: 16px;
+}
+
+/* 지금 화면 바탕이 상자로 보이게 좌우 12 + 안쪽 12 */
+.app-drawer.v-list :deep(.v-list-item) {
+  min-height: 44px;
+  margin: 0 12px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  color: var(--sub);
 }
 
 .app-drawer :deep(.v-list-item-title) {
-  font-size: var(--fs-body);
+  font-size: 15px;
   font-weight: 400;
 }
 
-/* FR-BID-01.56 3: 서랍 하위 항목도 펼친 메뉴와 같은 규칙. 현재 쪽 · 마우스 · 키보드 초점이면 청록 600, 회색 겹 상자는 없앤다 */
-.app-drawer :deep(.v-list-item--active .v-list-item-title),
+.app-drawer :deep(.app-drawer__logout .v-list-item-title) {
+  font-size: var(--fs-small);
+}
+
+/* 마우스 올림 · 키보드 초점은 글자만 청록 */
 .app-drawer :deep(.v-list-item:hover .v-list-item-title),
 .app-drawer :deep(.v-list-item:focus-visible .v-list-item-title) {
   color: var(--accent-deep);
-  font-weight: 600;
+}
+
+/* 지금 화면: 청록 굵게 + 옅은 청록 상자 */
+.app-drawer :deep(.v-list-item--active) {
+  background: var(--teal-50);
+}
+
+.app-drawer :deep(.v-list-item--active .v-list-item-title) {
+  color: var(--accent-deep);
+  font-weight: 700;
 }
 
 .app-drawer :deep(.v-list-item__overlay) {

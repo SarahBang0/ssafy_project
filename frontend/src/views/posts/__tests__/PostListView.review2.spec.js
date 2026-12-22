@@ -143,4 +143,13 @@ describe('FR-BOARD-02.9 커뮤니티 목록 2차 검수', () => {
     expect(wrapper.text()).not.toContain('글쓰기')
     expect(wrapper.find('a').exists()).toBe(false)
   })
+
+  it('[FR-MYPAGE-01.32] 날짜는 오른쪽 맞춤이고, 댓글 수는 960px 미만에서만 제목 칸 오른쪽 끝으로 간다', () => {
+    const style = read('src/components/posts/PostListRow.vue').split('<style scoped>')[1]
+    expect(style).toMatch(/\.post-list-view__date \{[^}]*text-align: right/)
+    expect(style).toMatch(
+      /@media \(max-width: 959\.98px\) \{\s*\.post-list-view__comment-count \{[^}]*margin-left: auto/,
+    )
+    expect(style.match(/margin-left: auto/g)).toHaveLength(1)
+  })
 })

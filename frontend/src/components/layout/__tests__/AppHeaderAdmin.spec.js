@@ -6,7 +6,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { refresh } from '@/api/auth'
 import App from '@/App.vue'
 import { requireAuth, waitForAuthRestore } from '@/router'
-import { drawerOutline, headerRoutes, itemsUnder } from './headerTestUtils'
+import { drawerOutline, headerRoutes } from './headerTestUtils'
 
 vi.mock('@/api/auth')
 
@@ -93,20 +93,25 @@ describe('FR-ADMIN-01.4 관리자 메뉴 「수집 이력」', () => {
     expect(menuTitles()).toEqual(['내 정보', '로그아웃'])
   })
 
-  it('[2] 360 서랍: 관리자만 「내 계정」 아래 「수집 이력」', async () => {
+  // 요구사항 바뀜(FR-MYPAGE-01.32): 「내 계정」 묶음 대신 맨 위 「내 정보」 다음에 「수집 이력」
+  it('[2] 360 서랍: 관리자만 「내 정보」 다음에 「수집 이력」', async () => {
     await mountApp({ admin: true, width: 360 })
     await wrapper.find('button[aria-label="메뉴 열기"]').trigger('click')
     await flushPromises()
-    expect(itemsUnder(drawerOutline(drawer()), '내 계정')).toEqual([
-      '내 정보',
-      '수집 이력',
-      '로그아웃',
+    expect(drawerOutline(drawer()).slice(0, 3)).toEqual([
+      { kind: 'item', text: '내 정보' },
+      { kind: 'item', text: '수집 이력' },
+      { kind: 'divider' },
     ])
     wrapper.unmount()
     document.body.innerHTML = ''
     await mountApp({ admin: false, width: 360 })
     await wrapper.find('button[aria-label="메뉴 열기"]').trigger('click')
     await flushPromises()
-    expect(itemsUnder(drawerOutline(drawer()), '내 계정')).toEqual(['내 정보', '로그아웃'])
+    expect(drawerOutline(drawer()).slice(0, 2)).toEqual([
+      { kind: 'item', text: '내 정보' },
+      { kind: 'divider' },
+    ])
+    expect(drawer().text()).not.toContain('수집 이력')
   })
 })

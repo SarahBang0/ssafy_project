@@ -114,6 +114,22 @@ describe('ConditionsBar (FR-MATCH-01.23)', () => {
     expect(wrapper.findComponent(ConditionBadges).exists()).toBe(true)
   })
 
+  // FR-MYPAGE-01.32 3-1: 960 이상 첫 줄 고정은 배지가 보일 때만 붙는 class가 켠다 (로딩 · 오류 · 빈 조건은 그대로)
+  it('[FR-MYPAGE-01.32] 배지가 보일 때만 첫 줄 고정 class가 있다', async () => {
+    const head = () => wrapper.find('.conditions-bar__head').classes()
+    mountBar()
+    expect(head()).toContain('conditions-bar__head--badges')
+
+    for (const props of [
+      { conditions: EMPTY },
+      { status: 'loading', conditions: null },
+      { status: 'error', conditions: null },
+    ]) {
+      await wrapper.setProps(props)
+      expect(head()).not.toContain('conditions-bar__head--badges')
+    }
+  })
+
   it('[3] loading은 role="status" 안내만(버튼 없음), error는 RetryNotice이고 다시 시도는 retry를 올리며 retrying이면 막힌다', async () => {
     mountBar({ status: 'loading', conditions: null })
     const status = wrapper.find('[role="status"]')

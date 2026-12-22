@@ -5,18 +5,21 @@
 // 틀린 분류·100자 넘는 검색어는 주소를 고치지 않고 요청에서만 뺀다.
 // 화면 상태(view): loading · error · rows · empty(글 없음) · no-match(조건에 맞는 글 없음) · past-end(쪽 넘침).
 // 오류면 건수·쪽 줄 없이 「다시 시도」만 두고, 쪽 넘침은 저절로 옮기지 않고 「첫 쪽으로」를 누르게 한다.
-import { computed, ref, watch } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useDisplay } from 'vuetify'
 
 import { getPosts } from '@/api/posts'
 import { LIST_PAGE_SIZE } from '@/utils/listPageSize'
 import CommunityTitle from '@/components/community/CommunityTitle.vue'
+import PostCategoryChips from '@/components/community/PostCategoryChips.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import PostListRow from '@/components/posts/PostListRow.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import SearchBox from '@/components/SearchBox.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiSelect from '@/components/ui/UiSelect.vue'
+import { CATEGORY_CHIPS_KEY } from '@/utils/communityLayout'
 import { parsePostsQuery, toPostsQuery } from '@/utils/postsQuery'
 
 const SKELETON_COUNT = 5
@@ -26,6 +29,9 @@ const SORT_OPTIONS = [{ value: 'latest', label: '최신순' }]
 
 const route = useRoute()
 const router = useRouter()
+// FR-MYPAGE-01.32 [2]: md 미만이면 틀이 준 분류 칩을 건수 줄 위에 그린다 (960 이상은 LNB에 분류가 있다)
+const { mdAndUp } = useDisplay()
+const chips = inject(CATEGORY_CHIPS_KEY, null)
 
 const loading = ref(true)
 const items = ref([])
@@ -154,7 +160,8 @@ async function goPage(next) {
 
 <template>
   <div>
-    <CommunityTitle title="게시판" />
+    <CommunityTitle title="게시판" tab-named />
+    <PostCategoryChips v-if="!mdAndUp && chips" :chips="chips" />
     <!-- FR-BOARD-02.9 M6: 「글쓰기」는 건수 줄 오른쪽 정렬 칸 옆 검정 버튼 하나다 (불러오는 중 · 오류에도 보이게 줄은 늘 그린다).
          비로그인은 /posts/new 가드가 로그인으로 보낸다 -->
     <div

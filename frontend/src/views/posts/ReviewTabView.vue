@@ -9,6 +9,7 @@
 // FR-REVIEW-06.5: 검색창은 공통 SearchBox(M7), 줄을 누르거나 줄 끝 단추를 누르면 세부 점수 3개가 펼쳐진다(M9, 한 줄은 components/review/ReviewListRow.vue).
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useDisplay } from 'vuetify'
 
 import { getReviews } from '@/api/reviews'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
@@ -33,6 +34,7 @@ const requestSort = (sort) => SORT_OPTIONS.find((option) => option.value === sor
 
 const route = useRoute()
 const router = useRouter()
+const { mdAndUp } = useDisplay()
 
 // 서버는 q가 100자(코드포인트)를 넘으면 400이다. 입력칸(SearchBox의 최대 100자와 같다)은 100자까지만 받고, 주소로 더 길게 와도 앞 100자로 찾는다.
 const KEYWORD_MAX = 100
@@ -135,7 +137,10 @@ const changePage = (page) => go({ page })
 
 <template>
   <div ref="root" class="review-tab">
-    <h1 class="review-tab__title mb-4" tabindex="-1">기관 리뷰</h1>
+    <!-- FR-MYPAGE-01.32 2-5: md 미만은 위쪽 탭과 이름이 같아 눈에만 안 보인다. 초점은 그대로 받는다 -->
+    <h1 class="review-tab__title mb-4" :class="{ 'd-sr-only': !mdAndUp }" tabindex="-1">
+      기관 리뷰
+    </h1>
 
     <!-- FR-REVIEW-06.5 M7: 검색은 게시판 목록(FR-BOARD-02.9)과 같은 흰 상자 안 공통 SearchBox (G2 회색 칸).
          상자 ~ 건수 줄 간격도 게시판 목록과 같게 mb-8 = 32px -->

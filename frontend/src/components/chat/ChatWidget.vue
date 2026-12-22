@@ -8,9 +8,11 @@ const chaltteokChat = '/hero/hero-mochi-alpha.png'
 import ChatPanel from '@/components/chat/ChatPanel.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useChatStore } from '@/stores/chat'
+import { useMobileMenuStore } from '@/stores/mobileMenu'
 
 const chat = useChatStore()
 const auth = useAuthStore()
+const mobileMenu = useMobileMenuStore()
 
 const TOAST_MS = 4000
 const toast = ref(false)
@@ -56,7 +58,8 @@ watch(
 </script>
 
 <template>
-  <div class="chat-widget">
+  <!-- FR-MYPAGE-01.32: 960 미만 오른쪽 메뉴가 열려 있는 동안 숨긴다. v-show라 대화 창 · 대화는 남는다 -->
+  <div v-show="!mobileMenu.open" class="chat-widget">
     <ChatPanel v-if="chat.open" />
     <!-- FR-AI-01.17: 읽기 프로그램이 알림을 읽도록 칸은 늘 두고 글자만 넣고 뺀다 -->
     <div class="chat-widget__status" role="status" data-testid="chat-arrived-status">

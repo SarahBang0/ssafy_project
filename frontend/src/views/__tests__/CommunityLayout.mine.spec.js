@@ -110,7 +110,9 @@ describe('FR-MYPAGE-02.4 내 활동: 틀 · 길', () => {
         .findAll('.community-tabs__tab')
         .map((a) => a.text()),
     ).toEqual(['게시판', '기관 리뷰', '내 활동'])
-    expect(categoryLinks(tabs())).toHaveLength(5)
+    // 요구사항 바뀜(FR-MYPAGE-01.32): 분류 칩은 탭 안이 아니라 게시판 목록 제목 아래에 있다
+    const chips = () => wrapper.find('nav[aria-label="게시판 분류"]')
+    expect(categoryLinks(chips())).toHaveLength(5)
 
     await mineLink(tabs()).trigger('click')
     await flushPromises()
@@ -121,7 +123,7 @@ describe('FR-MYPAGE-02.4 내 활동: 틀 · 길', () => {
       .find((a) => a.text() === '게시판')
     expect(board.classes()).not.toContain('community-tabs__tab--active')
     expect(board.attributes('aria-current')).toBeUndefined()
-    expect(categoryLinks(tabs())).toHaveLength(0)
+    expect(chips().exists()).toBe(false)
 
     wrapper.unmount()
     useAuthStore().clear()

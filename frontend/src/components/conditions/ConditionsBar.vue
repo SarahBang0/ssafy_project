@@ -132,7 +132,10 @@ function onSaved(payload) {
     data-testid="conditions-bar"
   >
     <!-- PC: [제목][배지 …][버튼 오른쪽] 한 줄. md 미만: [제목 … 버튼] 한 줄 + 아래 배지 (CSS order) -->
-    <div class="conditions-bar__head d-flex flex-wrap align-center ga-2">
+    <div
+      class="conditions-bar__head d-flex flex-wrap align-center ga-2"
+      :class="{ 'conditions-bar__head--badges': showing && !empty }"
+    >
       <h2
         class="conditions-bar__title text-subtitle-1 font-weight-bold"
         :class="{ 'd-md-none': heading === 'mobile' }"
@@ -307,6 +310,20 @@ function onSaved(payload) {
   }
   .conditions-bar__action {
     order: 3;
+  }
+  /* FR-MYPAGE-01.32 3-1: 배지가 여러 줄이어도 제목 · 「조건 바꾸기」는 첫 줄에 고정. 첫 줄 높이 28px(제목 글줄 · 작은 버튼)에
+     맞춰 배지(24px)는 위아래 2px 여백이다. 한 줄이면 가운데 정렬 때와 같다. !important는 align-center 유틸을 이기기 위한 것 */
+  .conditions-bar__head--badges {
+    align-items: flex-start !important;
+  }
+  .conditions-bar__head--badges .conditions-bar__title,
+  .conditions-bar__head--badges .conditions-bar__action {
+    display: flex;
+    align-items: center;
+    min-height: 28px;
+  }
+  .conditions-bar__head--badges .conditions-bar__content {
+    padding-block: 2px;
   }
 }
 </style>
