@@ -20,6 +20,7 @@ import UiSelect from '@/components/ui/UiSelect.vue'
 import { parsePostsQuery, toPostsQuery } from '@/utils/postsQuery'
 
 const SKELETON_COUNT = 5
+const KEYWORD_MAX = 15 // 360에서 건수와 한 줄에 드는 글자 수
 // 서버가 최신순만 주므로 선택지는 하나다 (BOARD-02 정한 것 4번, FR-BID-01.39 5번). 고르기 칸이지만 요청은 없다
 const SORT_OPTIONS = [{ value: 'latest', label: '최신순' }]
 
@@ -48,6 +49,12 @@ const writeTo = computed(() =>
     ? { path: '/posts/new', query: { category: condition.value.category } }
     : '/posts/new',
 )
+// 건수 줄의 검색어 (FR-BOARD-02.10 6번). CSS 말줄임은 「…」과 닫는 따옴표 사이가 벌어져 글자 수로 줄인다.
+const shortKeyword = computed(() => {
+  const chars = [...(condition.value.keyword ?? '')]
+  if (chars.length <= KEYWORD_MAX) return chars.join('')
+  return `${chars.slice(0, KEYWORD_MAX).join('').trimEnd()}…`
+})
 const hasCondition = computed(() => !!(condition.value.category || condition.value.keyword))
 
 function load(target) {
@@ -125,10 +132,13 @@ function resetSearch() {
 
 // 검색어(검색창이 앞뒤 공백을 지워 준다)를 넣고 1쪽으로 간다. 분류는 남기고, 비면 검색어를 뺀다.
 // 정리한 주소가 지금과 같으면 이동하지 않는다.
-function onSearch(text) {
+// 검색 칸이 목록 아래에 있어, 검색하면 건수 줄이 보이게 위로 올린다 (FR-BOARD-02.10 6번).
+async function onSearch(text) {
   const query = toPostsQuery({ category: condition.value.category, keyword: text || undefined })
-  if (JSON.stringify(query) === JSON.stringify(toPostsQuery(condition.value))) return
-  router.push({ name: 'posts', query })
+  if (JSON.stringify(query) !== JSON.stringify(toPostsQuery(condition.value))) {
+    await router.push({ name: 'posts', query })
+  }
+  window.scrollTo({ top: 0 })
 }
 
 // 다른 query는 그대로 두고 page만 바꾼다. 1쪽은 주소에서 뺀다.
@@ -145,22 +155,26 @@ async function goPage(next) {
 <template>
   <div>
     <CommunityTitle title="게시판" />
-
-    <!-- 디자인 시안 v2 D1 (FR-BOARD-02.7): 검색은 흰 상자 안 한 줄, 그 아래 건수 줄.
-         FR-BOARD-02.9 M2: 상자 ~ 건수 줄 간격은 공고 검색(BidSearchView의 SearchResultBar mt-8 = 32px)과 같게 mb-8 -->
-    <div class="post-list-view__search-card ui-card ui-card--lg mb-8">
-      <SearchBox
-        class="post-list-view__search"
-        v-model="keyword"
-        placeholder="제목·내용 검색"
-        aria-label="게시판 검색"
-        @search="onSearch"
-      />
-    </div>
     <!-- FR-BOARD-02.9 M6: 「글쓰기」는 건수 줄 오른쪽 정렬 칸 옆 검정 버튼 하나다 (불러오는 중 · 오류에도 보이게 줄은 늘 그린다).
          비로그인은 /posts/new 가드가 로그인으로 보낸다 -->
-    <div class="post-list-view__count-row mb-3">
-      <p v-if="ready" class="post-list-view__count text-no-wrap">
+    <div
+      class="post-list-view__count-row mb-3"
+      :class="{ 'post-list-view__count-row--keyword': ready && condition.keyword }"
+    >
+      <!-- FR-BOARD-02.10 6번: 검색 칸이 아래에 있어 무엇을 찾았는지 여기에 쓴다. 긴 검색어만 줄고 건수는 남는다 -->
+      <p
+        v-if="ready && condition.keyword"
+        class="post-list-view__count post-list-view__count--keyword text-no-wrap"
+      >
+        <span class="post-list-view__keyword text-truncate" :title="condition.keyword"
+          >'{{ shortKeyword }}'</span
+        ><span class="flex-0-0 ml-1">
+          검색 결과
+          <span class="font-weight-bold">{{ totalCount.toLocaleString('ko-KR') }}</span>
+          건
+        </span>
+      </p>
+      <p v-else-if="ready" class="post-list-view__count text-no-wrap">
         {{ hasCondition ? '검색 결과' : '전체' }}
         <span class="font-weight-bold">{{ totalCount.toLocaleString('ko-KR') }}</span>
         건
@@ -226,23 +240,50 @@ async function goPage(next) {
       </div>
     </div>
 
-    <div v-if="view === 'rows'" class="d-flex justify-center">
+    <div v-if="view === 'rows'" class="post-list-view__pages d-flex justify-center">
       <ListPagination :page="page" :size="size" :total-count="totalCount" @update:page="goPage" />
+    </div>
+
+    <!-- FR-BOARD-02.10 6번: 검색 칸은 쪽 번호 다음 줄 오른쪽 끝(600 미만은 한 줄 전체). 쪽 번호가 없거나 0건 · 오류여도 늘 있다.
+         페이지 바탕 위라 ui-field-on-page -->
+    <div class="post-list-view__search-slot ui-field-on-page">
+      <SearchBox
+        class="post-list-view__search"
+        v-model="keyword"
+        placeholder="제목·내용 검색"
+        aria-label="게시판 검색"
+        @search="onSearch"
+      />
     </div>
   </div>
 </template>
 
 <style scoped>
-.post-list-view__search-card {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 15px;
+/* 높이는 건수 줄의 정렬 칸과 같다 (SearchBox는 --ctl-h를 쓴다) */
+.post-list-view__search-slot {
+  --ctl-h: var(--field-h);
+  width: 320px;
+  margin: 24px 0 0 auto;
 }
 
-.post-list-view__search {
-  flex: 1 1 0;
-  min-width: 0;
+/* 쪽 번호 아래 간격은 검색 칸의 24px 하나로 둔다 (쪽 번호가 없어도 같다) */
+.post-list-view__pages :deep(.list-pagination) {
+  margin-bottom: 0 !important;
+}
+
+@media (max-width: 599.98px) {
+  .post-list-view__search-slot {
+    width: 100%;
+  }
+
+  /* 정렬 · 글쓰기 옆에 검색어까지 들어갈 자리가 없어, 검색어가 있을 때만 건수를 윗줄에 둔다 */
+  .post-list-view__count-row--keyword {
+    flex-wrap: wrap;
+  }
+
+  .post-list-view__count--keyword {
+    flex: 1 0 100%;
+  }
 }
 
 .post-list-view__count-row {
@@ -267,6 +308,15 @@ async function goPage(next) {
 .post-list-view__count {
   font-size: var(--fs-small);
   color: var(--sub);
+}
+
+.post-list-view__count--keyword {
+  display: flex;
+  min-width: 0;
+}
+
+.post-list-view__keyword {
+  min-width: 0;
 }
 
 .post-list-view__count .font-weight-bold {
