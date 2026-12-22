@@ -31,8 +31,8 @@ def make_llm(model, api_key, base_url=None, temperature=0, timeout=12, retries=2
     """timeout·retries: GMS가 가끔 한 요청을 약 25초 붙잡는다 (2026-10-22 실측: 10문항 중 3번, 나머지는 1~3초).
     오래 기다리지 않고 끊은 뒤 다시 보내면 1~2초에 끝난다 (NF2001)."""
     from langchain_openai import ChatOpenAI
-    # gpt-5 계열(gpt-5-mini, gpt-5.6-luna 등)은 temperature를 기본값 외에 받지 않는다 (GMS 400, 2026-10-22 확인)
-    extra = {} if model.startswith("gpt-5") else {"temperature": temperature}
+    # gpt-5 · gpt-6 계열(gpt-5-mini, gpt-6-luna 등)은 temperature를 기본값 외에 받지 않는다 (gpt-5는 GMS 400, 2026-10-22 확인)
+    extra = {} if model.startswith(("gpt-5", "gpt-6")) else {"temperature": temperature}
     return ChatOpenAI(model=model, api_key=api_key, base_url=base_url, max_retries=retries, timeout=timeout, **extra)
 
 
