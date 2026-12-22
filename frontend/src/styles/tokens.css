@@ -36,6 +36,17 @@
   --accent-soft: #e6f6f8;
   /* 왼쪽 메뉴(SideNav) 머리칸 바탕: 진한 청록. 글자 --white Bold(5.9:1, FR-MYPAGE-01.25) */
   --lnb-head: var(--accent-deep);
+  /* FR-MYPAGE-01.30: 입찰 진행 보드 단계 칩. 사전규격 → 공고 → 준비 → 투찰 → 결과로 갈수록 청록이 짙다 (글자 명암비 4.5:1 이상) */
+  --step-1-bg: var(--teal-50);
+  --step-1-fg: var(--accent-deep);
+  --step-2-bg: var(--teal-100);
+  --step-2-fg: var(--accent-deeper);
+  --step-3-bg: #a6d6dd;
+  --step-3-fg: var(--accent-deeper);
+  --step-4-bg: var(--accent-deep);
+  --step-4-fg: var(--white);
+  --step-5-bg: #07444d;
+  --step-5-fg: var(--white);
   /* 연한 청록 바탕: 헤더 드롭다운 패널 (FR-BID-01.20 A10) · 요약 카드 마우스 올림 · AI 말풍선 (FR-BID-01.21) */
   --teal-50: #eef7f8;
   /* 헤더 드롭다운 항목 마우스 올림: --teal-50보다 한 단계 진하게 (FR-BID-01.20 A10) */
@@ -179,6 +190,8 @@
   --fs-row-title: 18px;
   --fs-price: 19px;
   --fs-score: 26px;
+  /* 입찰 현황 단계 상자의 개수 (FR-MYPAGE-01.30) */
+  --fs-stage-count: 32px;
   /* 홈 히어로 (FR-BID-01.20 A1): 검색 입력 글자 · 안내 17 · 추천 칩 · 「로그인하고 맞춤 공고 보기 →」 15 */
   --fs-hero-input: 17px;
   --fs-hero-sub: 15px;
@@ -272,7 +285,7 @@
   color: var(--sub);
 }
 /* 흰 카드가 아니라 페이지 바탕(--page-bg)이나 같은 색 상자 위에 바로 놓인 입력 칸: --field-bg는 바탕과 거의 같아 안 보이므로 --bg를 쓴다.
-   칸을 감싼 요소(또는 UiSelect 자신)에 준다 (FR-MYPAGE-01.29) */
+   칸을 감싼 요소(또는 UiSelect 자신)에 준다 (FR-MYPAGE-01.29). 조건 바꾸기 상자 · 맞춤 조건 수정은 흰 카드라 주지 않는다 (FR-MYPAGE-01.30) */
 .ui-field-on-page {
   --field-bg: var(--bg);
 }
@@ -750,6 +763,7 @@ label:hover > .ui-radio:not(:checked, :disabled) {
     --fs-row-title: 15px;
     --fs-price: 16px;
     --fs-score: 22px;
+    --fs-stage-count: 28px;
     --fs-verdict: 17px;
     --fs-summary: 14px;
     --row-heart: 32px;
@@ -766,6 +780,7 @@ label:hover > .ui-radio:not(:checked, :disabled) {
 @media (max-width: 599.98px) {
   :root {
     --fs-hero: 34px;
+    --fs-stage-count: 26px;
     --fs-display: 24px;
     --page-gutter: 16px;
     --chatbot-edge: 20px;

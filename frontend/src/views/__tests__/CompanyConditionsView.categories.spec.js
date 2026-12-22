@@ -308,11 +308,11 @@ describe('CompanyConditionsView 관심 분류 (FR-USER-04.10)', () => {
     [true, true],
     [false, false],
   ])(
-    '[11] 협상 체크박스 「협상에 의한 계약만 보기」의 처음 값이 응답 %s면 %s고, 누르면 바뀐다',
+    '[11] 협상 체크박스 「제안서로 평가하는 공고만 보기」의 처음 값이 응답 %s면 %s고, 누르면 바뀐다',
     async (initial) => {
       const w = await mountWith({ negotiationOnly: initial })
 
-      const label = w.findAll('label').find((l) => l.text() === '협상에 의한 계약만 보기')
+      const label = w.findAll('label').find((l) => l.text() === '제안서로 평가하는 공고만 보기')
       const box = w.find(`#${label.attributes('for')}`)
       expect(box.element.checked).toBe(initial)
 

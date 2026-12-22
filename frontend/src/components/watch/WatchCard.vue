@@ -16,6 +16,7 @@ import { formatPrice } from '@/utils/moneyText'
 // FR-MYPAGE-01.22 (3차 시안 Z12): 찜한 공고 화면(readonly 아님)은 2열 카드다. 위 줄 D-day · 단계 칩 · 상태 칩 · 하트, 제목(Bold 17, 두 줄까지),
 // 정보 줄, 가는 선, 아래 줄 체크리스트 n/4 + 막대 · 메모 · 「상세 보기 ›」. 제목 링크를 카드 전체로 넓혀(stretched link) 어디를 눌러도 상세로 가고,
 // 하트 · 메모 단추 · 포기 되돌리기는 그 위(z-index)에서 자기 동작만 한다 (Tab은 제목 링크 한 번). 읽기 전용(입찰 관리 요약)은 아래 줄 모양을 그대로 쓴다.
+// FR-MYPAGE-01.30: 읽기 전용 줄에는 「사전규격에서 넘어옴」 칩과 메모가 없다.
 // FR-WATCH-03.6 찜 카드. 07 WatchItem 하나를 그린다. 확인 창·DELETE·다시 불러오기는 부모(03.8) 몫이고, 카드는 busy·unwatchError만 받아 그린다.
 const props = defineProps({
   item: { type: Object, required: true },
@@ -25,7 +26,7 @@ const props = defineProps({
   busy: { type: Boolean, default: false },
   // FR-WATCH-03.8 찜 해제 실패 안내. 비어 있지 않으면 버튼 줄에 보인다. 버튼은 잠기지 않아 다시 시도할 수 있다.
   unwatchError: { type: String, default: '' },
-  // FR-MYPAGE-01.2 읽기 전용(입찰 관리 요약). true면 「♥ 찜 해제」·메모 수정을 숨기고, 메모는 있을 때만 「메모: …」 글로 보인다.
+  // FR-MYPAGE-01.2 읽기 전용(입찰 관리 요약). true면 「♥ 찜 해제」·메모 · 「사전규격에서 넘어옴」 칩(FR-MYPAGE-01.30)을 숨긴다.
   readonly: { type: Boolean, default: false },
   // FR-BID-05.7 변경 내역이 있는 공고면 true. 제목 옆에 「변경됨」 배지가 붙는다 (공고만, 사전규격은 늘 false).
   changed: { type: Boolean, default: false },
@@ -65,8 +66,8 @@ const chips = computed(() => {
   if (gaveUp.value) list.push({ text: '포기', color: 'error', tone: 'danger' })
   if (props.item.closed) list.push({ text: '마감 지남', color: 'error', tone: 'mute' })
   if (gaveUp.value) list.push({ text: '보드에서 빠짐', color: 'grey', tone: 'mute' })
-  // FR-DATA-10 사전규격에서 본공고로 넘어온 찜 (서버가 값을 줄 때만)
-  if (props.item.fromPreSpec === true)
+  // FR-DATA-10 사전규격에서 본공고로 넘어온 찜 (서버가 값을 줄 때만). 읽기 전용 줄에는 없다
+  if (!props.readonly && props.item.fromPreSpec === true)
     list.push({ text: '사전규격에서 넘어옴', color: 'grey', tone: 'mute' })
   return list
 })
@@ -154,21 +155,6 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
       <p data-testid="watch-info" class="watch-row__info ui-num text-break">
         {{ infoLine }}
       </p>
-
-      <template v-if="readonly">
-        <p v-if="item.memo" data-testid="watch-memo-readonly" class="watch-row__info text-break">
-          메모: <span class="watch-card__memo-text">{{ item.memo }}</span>
-        </p>
-      </template>
-      <WatchMemoLine
-        v-else
-        class="mt-1"
-        :kind="item.targetType"
-        :number="memoNumber"
-        :memo="item.memo"
-        @saved="emit('memo-saved', $event)"
-        @unwatched="emit('watch-gone')"
-      />
 
       <div v-if="$slots.actions" class="d-flex flex-wrap align-center ga-2 mt-1">
         <slot name="actions" />
@@ -390,12 +376,6 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
 .watch-card__link {
   color: inherit;
   text-decoration: none;
-}
-
-/* 읽기 전용 메모도 찜한 공고 화면(WatchMemoLine.vue)처럼 줄바꿈을 살린다 */
-.watch-card__memo-text {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 
 /* FR-MYPAGE-01.22 2열 카드 (3차 시안 Z12) */

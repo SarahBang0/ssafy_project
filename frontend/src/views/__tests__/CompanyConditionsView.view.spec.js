@@ -76,7 +76,7 @@ describe('CompanyConditionsView 보기 화면 (FR-USER-03.15)', () => {
       ['제외 키워드', '청소'],
       ['분류', '소프트웨어개발'],
       ['추정가격 범위', '1억원 이상'],
-      ['계약 방식', '협상에 의한 계약만'],
+      ['계약 방식', '제안서로 평가하는 공고만'],
     ])
   })
 
@@ -109,10 +109,21 @@ describe('CompanyConditionsView 보기 화면 (FR-USER-03.15)', () => {
     expect(wrapper.find('h1').text()).toBe('맞춤 조건 수정')
     expect(wrapper.find('form').exists()).toBe(true)
 
+    // FR-MYPAGE-01.30 59번: 「취소」는 저장 버튼 바로 왼쪽 하나뿐이고, 누르면 고치던 값을 버린다
+    expect(button('취소').element.nextElementSibling).toBe(
+      button('저장하고 맞춤 공고 보기').element,
+    )
+    expect(wrapper.findAll('button').filter((b) => b.text() === '취소')).toHaveLength(1)
+    const negotiation = () => wrapper.find('#conditions-negotiation')
+    await negotiation().setValue(false)
+
     await button('취소').trigger('click')
     await flushPromises()
     expect(wrapper.find('h1').text()).toBe('맞춤 조건')
     expect(wrapper.find('form').exists()).toBe(false)
+
+    await button('맞춤 조건 수정하기').trigger('click')
+    expect(negotiation().element.checked).toBe(true)
   })
 
   it('[4] 구성원에게는 「맞춤 조건 수정하기」가 없다', async () => {
@@ -159,6 +170,47 @@ describe('CompanyConditionsView 수정하기 자리 (FR-USER-03.17)', () => {
     expect(edit.element.parentElement.classList).toContain('justify-end')
     expect(edit.classes()).toContain('ui-btn--primary')
     expect(wrapper.find('h1').element.parentElement.textContent).not.toContain('수정하기')
+  })
+})
+
+// FR-MYPAGE-01.30 58번: 회사 프로필 화면과 같은 「대표만 수정 가능」 배지
+describe('CompanyConditionsView 대표만 수정 가능 배지 (FR-MYPAGE-01.30)', () => {
+  beforeEach(() => {
+    vi.mocked(getConditions).mockReset()
+    vi.mocked(getRecommendedBids).mockResolvedValue({ items: [], page: 1, size: 1, totalCount: 0 })
+    vi.mocked(getCategories).mockResolvedValue({ groups: [] })
+  })
+  afterEach(() => wrapper?.unmount())
+
+  const badge = () => wrapper.find('[data-testid="owner-only-badge"]')
+  async function mountAsType(role, memberType) {
+    await mountAs(role)
+    useAuthStore().memberType = memberType
+    await flushPromises()
+  }
+
+  it('기업 구성원에게는 조건 표 아래 오른쪽에 회색 배지가 보인다', async () => {
+    await mountAsType('MEMBER', 'COMPANY')
+
+    expect(badge().text()).toBe('대표만 수정 가능')
+    expect(badge().classes()).toContain('ui-chip--soft')
+    expect(badge().element.parentElement.classList).toContain('justify-end')
+    const table = wrapper.find('[data-testid="conditions-view"]').element
+    expect(
+      table.compareDocumentPosition(badge().element) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+  })
+
+  it('대표 · 개인 회원 · 회원 종류를 받기 전에는 배지가 없다', async () => {
+    for (const [role, memberType] of [
+      ['OWNER', 'COMPANY'],
+      ['MEMBER', 'PERSONAL'],
+      ['MEMBER', null],
+    ]) {
+      await mountAsType(role, memberType)
+      expect(badge().exists(), `${role} ${memberType}`).toBe(false)
+      wrapper.unmount()
+    }
   })
 })
 

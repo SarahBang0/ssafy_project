@@ -23,7 +23,10 @@ const rows = computed(() => {
     { label: '제외 키워드', chips: c.excludeKeywords ?? [] },
     { label: '분류', chips: c.categories ?? [] },
     { label: '추정가격 범위', text: budget[0] ?? NONE },
-    { label: '계약 방식', text: c.negotiationOnly === true ? '협상에 의한 계약만' : '제한 없음' },
+    {
+      label: '계약 방식',
+      text: c.negotiationOnly === true ? '제안서로 평가하는 공고만' : '제한 없음',
+    },
   ]
 })
 </script>

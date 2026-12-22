@@ -6,7 +6,7 @@ import UiMoreLink from '@/components/ui/UiMoreLink.vue'
 import { PLAN_STAGES } from '@/utils/planStages'
 
 // FR-MYPAGE-01.2 요약 ① 찜한 공고 진행: 보드 카드의 stage별 개수 5칸. 합 = 보드 카드 수 (마감 지난·취소 카드도 센다, 화면은 거르지 않는다).
-// 칸마다 같은 길이의 막대를 두고, 개수가 1 이상인 칸만 진한 색이다 (0이면 연한 회색).
+// FR-MYPAGE-01.30: 칸마다 이름은 왼쪽 아래, 개수는 오른쪽 아래(큰 글자). 0건 칸은 숫자가 옅다. 600px 미만은 3칸 + 2칸.
 const props = defineProps({
   status: {
     type: String,
@@ -59,7 +59,7 @@ const showing = computed(() => props.status === 'ready' && props.data !== null)
     </template>
 
     <ul v-else class="summary-plan__stages">
-      <!-- 확정 시안 C1: 칸마다 테두리 상자, 이름 아래 큰 숫자. 위 청록 막대는 뺐다 (FR-MYPAGE-01.15 디자이너 검수 2차). 0건 칸은 숫자를 옅게 -->
+      <!-- 확정 시안 C1: 칸마다 테두리 상자, 이름 왼쪽 아래 · 큰 숫자 오른쪽 아래 (FR-MYPAGE-01.30). 위 청록 막대는 뺐다 (FR-MYPAGE-01.15 디자이너 검수 2차). 0건 칸은 숫자를 옅게 -->
       <li
         v-for="stage in stages"
         :key="stage.value"
@@ -101,6 +101,10 @@ const showing = computed(() => props.status === 'ready' && props.data !== null)
 }
 
 .summary-plan__cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 96px;
   overflow: hidden;
   border: 1px solid var(--card-border);
   border-radius: var(--radius-md);
@@ -113,46 +117,42 @@ const showing = computed(() => props.status === 'ready' && props.data !== null)
   color: var(--placeholder);
 }
 
-/* 위 얇은 막대: 1건 이상이면 청록, 0건은 옅은 회색 */
-
+/* 이름과 개수는 칸 바닥에서 기준선을 맞춘다. 자리가 모자라면 겹치지 않고 개수가 아래 줄 오른쪽으로 내려간다 */
 .summary-plan__text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 8px;
   padding: 12px 16px 14px;
   font-size: var(--fs-meta);
   color: var(--sub);
 }
 
 .summary-plan__stage-name {
-  display: block;
+  white-space: nowrap;
 }
 
 .summary-plan__stage-count {
-  display: block;
-  margin-top: 4px;
-  font-size: var(--fs-score);
+  margin-left: auto;
+  font-size: var(--fs-stage-count);
   font-weight: 700;
+  line-height: 1.2;
   color: var(--ink);
 }
 
-/* Vuetify xs(600px 미만): 다섯 칸 모두 이름 / 숫자 두 줄.
-   이름은 한 줄(「사전규격」), 칸 높이는 같고, 모자라면 줄이 옆으로 넘어간다 (디자이너 검수 FR-MYPAGE-01.12) */
+/* Vuetify xs(600px 미만): 3칸 + 2칸 두 줄 */
 @media (max-width: 599.98px) {
   .summary-plan__stages {
-    grid-template-columns: repeat(5, minmax(76px, 1fr));
-    overflow-x: auto;
-    padding-bottom: 4px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .summary-plan__cell {
+    min-height: 72px;
   }
 
   .summary-plan__text {
-    padding: 12px 12px 14px;
-  }
-
-  .summary-plan__stage-name,
-  .summary-plan__stage-count {
-    display: block;
-  }
-
-  .summary-plan__stage-name {
-    white-space: nowrap;
+    padding: 10px 12px 12px;
   }
 }
 </style>

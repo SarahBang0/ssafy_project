@@ -7,7 +7,7 @@ import UiToggleChip from '../UiToggleChip.vue'
 // FR-BID-01.35 G4 토글 칩 · G5 링크 부품
 describe('UiToggleChip (FR-BID-01.35 G4)', () => {
   it('누르면 켜짐을 바로 알리고, 켜지면 체크 표시와 켜짐 모양이 생긴다', async () => {
-    const wrapper = mount(UiToggleChip, { props: { label: '협상 계약만', modelValue: false } })
+    const wrapper = mount(UiToggleChip, { props: { label: '제안서 평가만', modelValue: false } })
     const box = wrapper.get('input[type="checkbox"]')
     expect(box.element.checked).toBe(false)
     expect(wrapper.find('.ui-toggle-chip__check').exists()).toBe(false)
@@ -21,7 +21,7 @@ describe('UiToggleChip (FR-BID-01.35 G4)', () => {
     expect(wrapper.find('.ui-toggle-chip__check').attributes('aria-hidden')).toBe('true')
     // 이름은 칩 글자 (label로 감싼 체크박스)
     expect(wrapper.element.tagName).toBe('LABEL')
-    expect(wrapper.text()).toBe('협상 계약만')
+    expect(wrapper.text()).toBe('제안서 평가만')
   })
 
   it('disabled면 체크박스도 막힌다', () => {

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
 import PlanCard from '@/components/plan/PlanCard.vue'
+import planCardSource from '@/components/plan/PlanCard.vue?raw'
 
 // FR-PLAN-01.8 보드 카드 표시 → FR-PLAN-01.13(3차 시안 C-1)에서 한 줄 모양으로 바뀌어 기대값을 고쳤다.
 // 바뀐 것: 제목은 상세로 가는 링크, 기관 · 마감이 아래 한 줄(plan-meta), 막대는 role=progressbar 일반 요소(폭 %), 「…」 메뉴는 메모 · 포기.
@@ -186,5 +187,13 @@ describe('PlanCard 표시 (FR-PLAN-01.8 → 01.13)', () => {
 
     await wrapper.setProps({ message: '옮기지 못했어요. 다시 시도해 주세요.' })
     expect(wrapper.find('[aria-live="polite"]').text()).toBe('옮기지 못했어요. 다시 시도해 주세요.')
+  })
+})
+
+// FR-MYPAGE-01.30 44번: 체크리스트에 마우스를 올릴 때 공고 이름 색은 바뀌지 않는다
+describe('PlanCard 마우스 올림 (FR-MYPAGE-01.30)', () => {
+  it('공고 이름 색은 줄 전체(.plan-card:hover)가 아니라 링크 hover에서만 바뀐다', () => {
+    expect(planCardSource).not.toContain('.plan-card:hover')
+    expect(planCardSource).toMatch(/\.plan-card__link:hover \{\s*color: var\(--accent-deep\)/)
   })
 })

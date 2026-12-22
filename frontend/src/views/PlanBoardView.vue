@@ -9,8 +9,10 @@ import PlanColumnBody from '@/components/plan/PlanColumnBody.vue'
 import { usePlanBoard } from '@/composables/usePlanBoard'
 import { useSectionCollectedAt } from '@/composables/useSectionCollectedAt'
 import { PLAN_STAGES as STAGES } from '@/utils/planStages'
+import { Check } from '@lucide/vue'
 
-// 입찰 진행 보드 화면. FR-PLAN-01.13(3차 시안 C-1): 5칸 칸반과 끌어 옮기기를 없애고, 폴더 인덱스 탭(전체 · 사전규격 · 공고 · 준비 · 투찰 · 결과) + 흰 목록 판이다.
+// 입찰 진행 보드 화면. FR-PLAN-01.13(3차 시안 C-1): 5칸 칸반과 끌어 옮기기를 없애고, 탭(전체 · 사전규격 · 공고 · 준비 · 투찰 · 결과) + 흰 목록 판이다.
+// FR-MYPAGE-01.30: 탭은 칩 모양이고 단계 칩 5개는 뒤로 갈수록 청록이 짙다. 고른 칩은 굵은 글자 + ✓ + 바깥 고리.
 // 줄의 「진행 단계」 드롭다운(move)은 옮기기 API로, 「⋯ → 메모」(open)는 카드 대화상자(FR-PLAN-02.8)로, 「⋯ → 포기」(give-up)는 확인 창 하나를 거쳐 giveUp으로 간다 (FR-PLAN-01.11).
 const route = useRoute()
 const router = useRouter()
@@ -44,11 +46,13 @@ const showBoard = computed(() => ready.value && items.value.length > 0)
 
 // 탭 (FR-PLAN-01.13): 처음은 「전체」. 고른 탭은 주소 ?stage=(단계 값)에 남긴다. 알 수 없는 값은 「전체」다.
 const ALL = 'ALL'
+// tone은 칩 색 클래스다. 「전체」는 단계가 아니라 흰 칩이고, 단계는 순서대로 --step-1 ~ 5다.
 const tabs = computed(() => [
-  { key: ALL, label: '전체', count: items.value.length },
-  ...STAGES.map((stage) => ({
+  { key: ALL, label: '전체', tone: 'all', count: items.value.length },
+  ...STAGES.map((stage, index) => ({
     key: stage.value,
     label: stage.title,
+    tone: `step-${index + 1}`,
     count: items.value.filter((card) => card.stage === stage.value).length,
   })),
 ])
@@ -189,10 +193,10 @@ async function confirmGiveUp() {
       <div class="plan-skel" aria-hidden="true" data-testid="board-skeleton">
         <div class="plan-tabs">
           <span
-            v-for="n in 6"
-            :key="n"
+            v-for="(tab, index) in tabs"
+            :key="tab.key"
             class="plan-tabs__tab plan-skel__tab"
-            :class="{ 'plan-tabs__tab--on': n === 1 }"
+            :class="[`plan-tabs__tab--${tab.tone}`, { 'plan-tabs__tab--on': index === 0 }]"
           />
         </div>
         <div class="plan-panel">
@@ -224,7 +228,7 @@ async function confirmGiveUp() {
       <v-btn color="grey-darken-4" to="/bids">공고 검색으로</v-btn>
     </div>
 
-    <!-- 폴더 인덱스 탭 + 흰 목록 판 (3차 시안 C-1). 고른 탭은 흰색으로 판과 이어진다 -->
+    <!-- 단계 칩 탭 + 흰 목록 판 (FR-MYPAGE-01.30) -->
     <template v-else-if="showBoard">
       <div class="plan-tabs" role="tablist" aria-label="진행 단계">
         <button
@@ -235,7 +239,10 @@ async function confirmGiveUp() {
           type="button"
           role="tab"
           class="plan-tabs__tab"
-          :class="{ 'plan-tabs__tab--on': tab.key === selectedKey }"
+          :class="[
+            `plan-tabs__tab--${tab.tone}`,
+            { 'plan-tabs__tab--on': tab.key === selectedKey },
+          ]"
           :aria-selected="tab.key === selectedKey ? 'true' : 'false'"
           aria-controls="plan-panel"
           :tabindex="tab.key === selectedKey ? 0 : -1"
@@ -243,6 +250,7 @@ async function confirmGiveUp() {
           @click="selectTab(tab.key)"
           @keydown="onTabKeydown($event, index)"
         >
+          <v-icon v-if="tab.key === selectedKey" :icon="Check" size="16" aria-hidden="true" />
           {{ tab.label }}
           <span class="plan-tabs__count ui-num">{{ tab.count }}</span>
         </button>
@@ -377,11 +385,13 @@ async function confirmGiveUp() {
   }
 }
 
+/* FR-MYPAGE-01.30 단계 칩. 안쪽 여백 8px은 고른 칩의 고리와 초점 선이 overflow에 잘리지 않을 자리이고,
+   같은 만큼 바깥으로 당겨 왼쪽 끝을 아래 판에 맞춘다 */
 .plan-tabs {
   display: flex;
-  align-items: flex-end;
   gap: 8px;
-  padding: 0 16px;
+  margin: -8px -8px 4px;
+  padding: 8px;
   overflow-x: auto;
 }
 
@@ -392,36 +402,62 @@ async function confirmGiveUp() {
   justify-content: center;
   gap: 5px;
   box-sizing: border-box;
-  min-width: 76px;
-  height: 35px;
+  height: 40px;
   padding: 0 14px;
-  border-radius: 10px 10px 0 0;
-  background: var(--teal-50);
-  color: var(--sub);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
   font-size: var(--fs-meta);
+  font-weight: 500;
   white-space: nowrap;
 }
 
-.plan-tabs__tab--on {
-  min-width: 83px;
-  height: 42px;
-  padding: 0 18px;
+.plan-skel__tab {
+  width: 72px;
+}
+
+.plan-tabs__tab--all {
+  border-color: var(--border);
   background: var(--white);
-  color: var(--accent-deep);
+  color: var(--ink);
+}
+
+.plan-tabs__tab--step-1 {
+  background: var(--step-1-bg);
+  color: var(--step-1-fg);
+}
+
+.plan-tabs__tab--step-2 {
+  background: var(--step-2-bg);
+  color: var(--step-2-fg);
+}
+
+.plan-tabs__tab--step-3 {
+  background: var(--step-3-bg);
+  color: var(--step-3-fg);
+}
+
+.plan-tabs__tab--step-4 {
+  background: var(--step-4-bg);
+  color: var(--step-4-fg);
+}
+
+.plan-tabs__tab--step-5 {
+  background: var(--step-5-bg);
+  color: var(--step-5-fg);
+}
+
+/* 고른 칩: 색은 그대로 두고 굵은 글자 + ✓ + 바깥 고리 */
+.plan-tabs__tab--on {
+  box-shadow:
+    0 0 0 2px var(--white),
+    0 0 0 4px var(--accent-deep);
   font-weight: 700;
 }
 
+/* 키보드 초점: 고리 밖에 한 칸 띄운 검은 선 */
 .plan-tabs__tab:focus-visible {
-  outline: 2px solid var(--accent-strong);
-  outline-offset: -2px;
-}
-
-.plan-tabs__count {
-  font-weight: 500;
-}
-
-.plan-tabs__tab--on .plan-tabs__count {
-  font-weight: 700;
+  outline: 2px solid var(--ink);
+  outline-offset: 6px;
 }
 
 .plan-panel {

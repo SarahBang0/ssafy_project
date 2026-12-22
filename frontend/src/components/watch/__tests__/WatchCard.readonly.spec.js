@@ -72,21 +72,22 @@ describe('FR-MYPAGE-01.2 WatchCard readonly', () => {
     expect(buttonByText('찜 해제')).toBeUndefined()
   })
 
-  it('[7] readonly이고 메모가 있으면 「메모: …」 글만 보이고 「수정」 버튼·입력창은 없다', async () => {
-    await mountCard({ readonly: true })
+  // FR-MYPAGE-01.30 83번(요구사항 변경): 입찰 현황 줄에는 메모와 「사전규격에서 넘어옴」 칩이 없다
+  it('[7] readonly이면 메모가 있어도 메모 글 · 「수정」 · 입력창이 없고 「사전규격에서 넘어옴」 칩도 없다', async () => {
+    await mountCard({ readonly: true, item: { ...bidItem, fromPreSpec: true } })
 
-    expect(wrapper.text()).toContain('메모: 제안서 초안 12/02까지')
+    expect(wrapper.text()).not.toContain('메모')
+    expect(wrapper.text()).not.toContain('제안서 초안 12/02까지')
+    expect(wrapper.text()).not.toContain('사전규격에서 넘어옴')
     expect(buttonByText('수정')).toBeUndefined()
     expect(wrapper.find('textarea').exists()).toBe(false)
-    expect(wrapper.text()).not.toContain('메모 없음')
   })
 
-  it('[7] readonly 메모는 여러 줄을 그대로 둔다 (줄바꿈을 살리는 글자 칸, #563 리뷰)', async () => {
+  it('[7] readonly는 여러 줄 메모도 그리지 않는다', async () => {
     await mountCard({ readonly: true, item: { ...bidItem, memo: '제안서 초안\n실적증명서' } })
 
-    const memoText = wrapper.find('[data-testid="watch-memo-readonly"] .watch-card__memo-text')
-    expect(memoText.exists()).toBe(true)
-    expect(memoText.element.textContent).toBe('제안서 초안\n실적증명서')
+    expect(wrapper.text()).not.toContain('제안서 초안')
+    expect(wrapper.text()).not.toContain('실적증명서')
   })
 
   it.each([null, ''])('[7] readonly이고 메모가 %j이면 메모 줄 자체가 없다', async (memo) => {

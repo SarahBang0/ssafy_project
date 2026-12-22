@@ -359,7 +359,7 @@ defineExpose({
         <UiToggleChip
           input-id="filter-negotiation"
           :model-value="form.negotiation"
-          label="협상에 의한 계약만"
+          label="제안서로 평가하는 공고만"
           :disabled="preSpec"
           @update:model-value="toggleNow('negotiation', $event)"
         />
