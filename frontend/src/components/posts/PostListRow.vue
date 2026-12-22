@@ -2,6 +2,7 @@
 // 게시판 글 목록의 한 줄 (FR-BOARD-02.4·02.9 M4, 공고 칩 FR-BOARD-03.7, 댓글 수 FR-BOARD-04.14).
 // FR-MYPAGE-02.4: 게시판 목록(PostListView)과 「내 활동」 글 탭이 함께 쓰려고 PostListView에서 그대로 떼어 냈다.
 // FR-BOARD-02.10: 600 이상은 분류 · 제목 · 글쓴이 · 작성일 네 열(머리글 줄 없음), 600 미만은 분류 → 제목 → 「글쓴이 · 작성일」로 쌓는다.
+// FR-MYPAGE-01.32: 날짜는 오른쪽 맞춤, 960 미만의 댓글 수는 제목 칸 오른쪽 끝.
 // item: 07 「글 목록」 items[] 한 줄 · now: 상대 시각 기준(Date)
 import { Link } from '@lucide/vue'
 
@@ -143,7 +144,9 @@ function bidChipOf(item) {
   color: var(--ink);
 }
 
+/* FR-MYPAGE-01.32 4-1: 날짜의 오른쪽 끝을 줄마다 맞춘다 (600 미만은 글쓴이 뒤에 이어지는 글자라 영향이 없다) */
 .post-list-view__date {
+  text-align: right;
   white-space: nowrap;
 }
 
@@ -160,6 +163,13 @@ function bidChipOf(item) {
 
   .post-list-view__body {
     padding-right: 12px;
+  }
+}
+
+/* FR-MYPAGE-01.32 4-2: 댓글 수는 제목 길이와 상관없이 제목 칸의 오른쪽 끝에 둔다 (공고 칩은 제목 옆) */
+@media (max-width: 959.98px) {
+  .post-list-view__comment-count {
+    margin-left: auto;
   }
 }
 
