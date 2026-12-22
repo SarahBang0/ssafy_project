@@ -1,7 +1,8 @@
 <script setup>
 import UiChip from '@/components/ui/UiChip.vue'
-import UiHeart from '@/components/ui/UiHeart.vue'
+import BidDetailHeaderActions from '@/components/biddetail/BidDetailHeaderActions.vue'
 import { computed } from 'vue'
+import { useDisplay } from 'vuetify'
 
 import { NEGOTIATION_TEXT, noticeKindText } from '@/utils/bidChipText'
 import { formatExactTime } from '@/utils/dateText'
@@ -30,6 +31,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['toggle-watch'])
+const { xs } = useDisplay()
 
 // 공고 종류(나라장터 ntceKindNm) → 배지 이름 (utils/bidChipText.js, 표에 없는 값은 그대로).
 // FR-BID-03.24 (배포 검수 12/10 R4): 변경공고는 「변경된 공고」, 협상은 「협상 계약」. 등록공고는 배지가 없다
@@ -45,7 +47,13 @@ const changedText = computed(() => {
   const date = formatExactTime(props.changedAt)
   return date ? `${date.slice(5, 10).replace('.', '/')} 내용 변경` : null
 })
-const isWatched = computed(() => props.watched ?? props.bid.watched)
+const actions = computed(() => ({
+  watched: Boolean(props.watched ?? props.bid.watched),
+  busy: props.watchBusy,
+}))
+function toggleWatch() {
+  emit('toggle-watch', props.bid.bidNoticeNo)
+}
 // FR-DATA-10 「사전규격 ○일 먼저 공개」. 번호가 있으면 사전규격 상세 링크, 일수를 모르면 「사전규격 보기」
 const preSpecText = computed(() => {
   const { preSpecNo, preSpecLeadDays: days } = props.bid
@@ -64,12 +72,20 @@ const preSpecText = computed(() => {
       <span class="d-sr-only" aria-current="page">공고 상세</span>
     </nav>
 
-    <!-- FR-BID-01.66 4차-1: 600 미만은 첫 줄 왼쪽 배지 · 오른쪽 끝 하트 · AI 분석, 다음 줄 제목 -->
+    <!-- FR-BID-01.66 4차-1: 600 미만은 첫 줄 왼쪽 배지 · 오른쪽 끝 하트 · AI 분석, 다음 줄 제목.
+         5차-3: 600 미만은 둘째 줄부터 배지가 폭을 다 쓴다. 버튼은 맨 앞 배지 바로 뒤에 그려 초점 순서가 보이는 순서와 같다 -->
     <div class="bid-detail-header__top">
-      <div class="bid-detail-header__badges d-flex flex-wrap align-center ga-1">
+      <div class="bid-detail-header__badges">
         <v-chip v-if="isCanceled" size="small" label color="error" variant="flat">
           취소된 공고
         </v-chip>
+        <template v-if="xs && (isCanceled || !preSpecText)">
+          <BidDetailHeaderActions v-bind="actions" @toggle="toggleWatch">
+            <slot name="ai" />
+          </BidDetailHeaderActions>
+          <!-- 취소된 공고는 버튼이 사전규격 링크보다 앞이라, 링크를 늘 버튼 아래 줄에서 시작한다 -->
+          <span v-if="preSpecText" class="bid-detail-header__break" aria-hidden="true"></span>
+        </template>
         <!-- FR-BID-03.26 (#1696) 순서: 취소된 공고 → 사전규격 링크 → 공고 종류 → 협상 계약 → MM/DD 내용 변경 -->
         <router-link
           v-if="preSpecText"
@@ -79,6 +95,13 @@ const preSpecText = computed(() => {
           <v-icon :icon="Link" size="16" aria-hidden="true" />
           {{ preSpecText }}
         </router-link>
+        <BidDetailHeaderActions
+          v-if="xs && !isCanceled && preSpecText"
+          v-bind="actions"
+          @toggle="toggleWatch"
+        >
+          <slot name="ai" />
+        </BidDetailHeaderActions>
         <UiChip v-if="kindText" tone="soft" class="bid-detail-header__kind">
           {{ kindText }}
         </UiChip>
@@ -95,18 +118,9 @@ const preSpecText = computed(() => {
           {{ bid.title }}
         </h1>
       </div>
-      <!-- FR-BID-03.19 7번(배포 검수 45): 찜 하트는 「AI 분석」 왼쪽. FR-AI-01 「AI 분석」 자리 (UiAiButton, FR-BID-03.15) -->
-      <div class="bid-detail-header__actions d-flex align-center ga-2">
-        <UiHeart
-          class="bid-detail-header__watch"
-          :class="{ 'bid-detail-header__watch--on': isWatched }"
-          :watched="isWatched"
-          :busy="watchBusy"
-          :sr-text="isWatched ? '찜함' : '찜하기'"
-          @click="emit('toggle-watch', bid.bidNoticeNo)"
-        />
+      <BidDetailHeaderActions v-if="!xs" v-bind="actions" @toggle="toggleWatch">
         <slot name="ai" />
-      </div>
+      </BidDetailHeaderActions>
     </div>
 
     <!-- FR-BID-03.22 3번: 기관 카드가 없는 공고(수요기관 코드 없음)만 기관명 · 공고번호 줄을 둔다 -->
@@ -146,7 +160,11 @@ const preSpecText = computed(() => {
 }
 
 .bid-detail-header__badges {
+  display: flex;
+  flex-wrap: wrap;
   grid-area: badges;
+  gap: 4px;
+  align-items: center;
   margin-bottom: 8px;
 }
 
@@ -226,36 +244,50 @@ const preSpecText = computed(() => {
   color: inherit;
 }
 
-/* 하트 칸: AI 분석 버튼과 같은 높이의 정사각형 (색은 UiHeart) */
-.bid-detail-header__watch.v-btn {
-  width: var(--ctl-h-sm);
-  height: var(--ctl-h-sm);
-}
-
 @media (max-width: 599.98px) {
   .bid-detail-header__crumbs {
     margin-bottom: 32px;
   }
 
-  /* FR-BID-01.66 4차-1: 배지가 여러 줄이어도 첫 줄(26px)의 세로 가운데가 버튼과 맞고, 버튼은 오른쪽 위에 그대로 있다 */
+  /* FR-BID-01.66 5차-3: 버튼을 오른쪽에 띄우고 배지를 그 옆으로 흘린다. 첫 줄 배지(26px)의 세로 가운데가 버튼과 맞고,
+     둘째 줄부터는 버튼 아래까지 폭을 다 쓴다 */
   .bid-detail-header__top {
-    grid-template-areas:
-      'badges actions'
-      'title title';
-    row-gap: 8px;
+    display: block;
   }
 
   .bid-detail-header__badges {
-    margin-bottom: 0;
-    padding-top: calc((var(--ctl-h-sm) - 26px) / 2);
+    --badge-shift: calc((var(--ctl-h-sm) - 26px) / 2);
+
+    display: flow-root;
+    margin-bottom: 4px;
+    padding-top: var(--badge-shift);
   }
 
-  /* 왼쪽 칸보다 긴 링크 배지는 버튼을 덮지 않고 안에서 줄을 바꾼다 */
+  .bid-detail-header__badges > * {
+    margin: 0 4px 8px 0;
+    vertical-align: top;
+  }
+
+  .bid-detail-header__badges > .bid-detail-header__actions {
+    float: right;
+    margin: calc(-1 * var(--badge-shift)) 0 4px 8px;
+  }
+
+  .bid-detail-header__badges > .bid-detail-header__break {
+    display: block;
+    margin: 0;
+  }
+
+  /* 버튼(하트 34 + 8 + AI 분석 약 95 + 사이 12 = 149)을 뺀 폭보다 긴 링크 배지는 안에서 줄을 바꾼다 */
   .bid-detail-header__pre-spec {
-    max-width: 100%;
+    max-width: calc(100% - 149px);
     height: auto;
     min-height: 26px;
     white-space: normal;
+  }
+
+  .bid-detail-header__break + .bid-detail-header__pre-spec {
+    max-width: 100%;
   }
 }
 

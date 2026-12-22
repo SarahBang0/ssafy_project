@@ -164,7 +164,7 @@ const attachments = computed(() =>
 <template>
   <!-- FR-PRESPEC-01.9 2번 (FR-BID-03.22 9번 공통 부품): 사이트 배경 무늬가 내용 뒤로 비치지 않게 종이 배경을 깐다 -->
   <UiPaperBackdrop>
-    <PageBody>
+    <PageBody class="pre-spec-body">
       <UiBack
         class="pre-spec-back"
         fallback="/recommended/pre-specs"
@@ -293,9 +293,16 @@ const attachments = computed(() =>
 </template>
 
 <style scoped>
-/* 「뒤로」 아래 여백은 공고 상세 머리와 같게 (48, 600 미만 32) */
+/* FR-BID-01.66 5차-8: 머리는 공고 상세(v-container.bid-detail · BidDetailHeader)와 같은 자리 · 크기.
+   PageBody · UiBack은 다른 화면도 쓰므로 여기서만 덮는다 */
+.page-body.pre-spec-body {
+  padding-top: 32px;
+}
+
+/* 「뒤로」 아래 여백은 공고 상세 머리와 같게 (48, 600 미만 32에 경로 줄의 줄 높이 차이 1.5를 더함) */
 .ui-back.pre-spec-back {
-  margin-bottom: 48px;
+  margin-bottom: 49.5px;
+  font-size: var(--fs-meta);
 }
 
 /* 600 이상: 칩 줄 / 제목(+ 알약) · 오른쪽 하트 · AI 분석 */
@@ -317,6 +324,11 @@ const attachments = computed(() =>
   margin-bottom: 8px;
 }
 
+/* 5차-8: 공고 상세 배지와 같은 높이 */
+.pre-spec-head__chips > * {
+  height: 26px;
+}
+
 /* FR-PRESPEC-01.10 4번: 제목(인라인)과 알약(인라인 블록)을 한 글 흐름에 둔다 */
 /* 제목과 알약 사이는 글자 공백 한 칸(넓힘)이다. 알약이 다음 줄로 가면 공백이 줄 끝에서 사라져 들여쓰기가 없다 */
 .pre-spec-head__titleline {
@@ -328,7 +340,7 @@ const attachments = computed(() =>
 .pre-spec-head__title {
   display: inline;
   min-width: 0;
-  font-size: var(--fs-page-title);
+  font-size: calc(var(--fs-page-title) + 2px);
   font-weight: 700;
   line-height: 1.4;
   color: var(--ink);
@@ -500,8 +512,12 @@ const attachments = computed(() =>
 }
 
 @media (max-width: 599.98px) {
+  .page-body.pre-spec-body {
+    padding-inline: 20px;
+  }
+
   .ui-back.pre-spec-back {
-    margin-bottom: 32px;
+    margin-bottom: 33.5px;
   }
 
   /* FR-BID-01.66 4차-1: 칩 왼쪽 · 하트 · AI 분석 오른쪽 끝이 한 줄(세로 가운데), 그 아래 제목, 알약 */

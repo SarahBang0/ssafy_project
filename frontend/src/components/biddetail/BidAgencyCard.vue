@@ -236,6 +236,31 @@ function count(value) {
     padding: 14px 16px;
   }
 
+  /* FR-BID-01.66 5차-6: 첫 줄 기관명 · 펼치기, 그 아래 공고번호 한 줄 */
+  .bid-agency__head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 16px;
+  }
+
+  .bid-agency__title {
+    display: contents;
+  }
+
+  .bid-agency__name {
+    justify-self: start;
+  }
+
+  .bid-agency__toggle {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .bid-agency__no {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
   .bid-agency__stats {
     gap: 12px 28px;
   }

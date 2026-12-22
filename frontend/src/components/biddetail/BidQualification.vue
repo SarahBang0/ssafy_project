@@ -239,8 +239,8 @@ const allTaken = computed(() => {
     </p>
     <!-- FR-BID-03.14: 판정 상자 오른쪽(1:1)에 aside 칸(3줄 요약). aside가 비면 판정 상자가 줄을 다 쓴다. 960 미만은 아래로 -->
     <div class="qualification__top mb-3" data-testid="qualification-top">
-      <div v-if="!auth.isLoggedIn" class="qualification__box">
-        <p class="mb-3">로그인하면 우리 회사가 지원할 수 있는지 검사해 드립니다</p>
+      <div v-if="!auth.isLoggedIn" class="qualification__box qualification__box--guest">
+        <p class="mb-1">로그인하면 우리 회사가 지원할 수 있는지 검사해 드립니다</p>
         <router-link
           :to="{ path: '/login', query: { redirect: route.fullPath } }"
           class="qualification__login qualification__go"
@@ -255,7 +255,7 @@ const allTaken = computed(() => {
         :class="overallTone"
         data-testid="qualification-overall-box"
       >
-        <!-- FR-BID-03.22 6번 · 7번: 왼쪽에 판정 글자 · 항목 수, 오른쪽(세로 가운데)에 프로필 확인하기. 개인 회원은 「내 …」 -->
+        <!-- FR-BID-03.22 6번 · 7번: 왼쪽에 판정 글자 · 항목 수, 오른쪽 아래(FR-BID-01.66 5차-2)에 프로필 확인하기. 개인 회원은 「내 …」 -->
         <!-- FR-BID-03.23: 제목 바로 오른쪽에 작은 회색 기준 시각 (실시간이 아님). 좁으면 다음 줄로 -->
         <div class="qualification__who-line">
           <p
@@ -488,6 +488,12 @@ const allTaken = computed(() => {
 </template>
 
 <style scoped>
+/* 5차-5: 글자 버튼의 안쪽 여백(12)만큼 밖으로 내보내 글자 끝을 아래 상자 오른쪽 끝에 맞춘다 */
+.qualification__again.v-btn {
+  max-width: none; /* Vuetify의 100%면 여백만큼 버튼이 줄어든다 */
+  margin-right: -12px;
+}
+
 /* 판정 · 3줄 요약 상자: 테두리 없이 미색 바탕, 모서리 6 (디자이너 검수 FR-BID-06.13). 높이는 .qualification__top이 늘려 같게 */
 .qualification__box {
   padding: 20px 24px;
@@ -513,12 +519,18 @@ const allTaken = computed(() => {
   }
 }
 
-/* FR-BID-03.22 7번: 왼쪽 판정 글자 · 항목 수, 오른쪽 세로 가운데 프로필 확인하기. 600 미만은 판정 글자 아래 줄 왼쪽 */
+/* FR-BID-03.22 7번: 왼쪽 판정 글자 · 항목 수, 오른쪽 아래 프로필 확인하기. 600 미만은 항목 수 아래 줄 오른쪽 (FR-BID-01.66 5차-2) */
 .qualification__box--summary {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto 1fr;
   column-gap: 16px;
   align-items: start;
+}
+
+.qualification__box--guest {
+  display: flex;
+  flex-direction: column;
 }
 
 .qualification__box--summary > :not(.qualification__profile-btn) {
@@ -586,12 +598,15 @@ const allTaken = computed(() => {
 }
 
 /* 「로그인하러 가기 →」 · 「회사(내) 프로필 확인하기 →」: 테두리 · 바탕 없는 글자 링크 (FR-BID-01.66 4차-2, 6번 · 3차-4 · 3차-5의 흰 바탕 버튼을 바꿈).
-   누르는 높이 40은 그대로 */
+   누르는 높이 40은 그대로. 5차-2: 상자 오른쪽 아래. 글자 줄(24) 아래 끝이 상자 안쪽 여백에 닿게 누르는 영역의 남는 8을 여백 쪽으로 내보낸다 */
 .qualification__go {
   display: inline-flex;
   align-items: center;
+  align-self: end;
   gap: 4px;
   min-height: 40px;
+  margin-top: auto;
+  margin-bottom: -8px;
   color: var(--ink);
   font-size: calc(var(--fs-small) + 2px);
   font-weight: 700;
@@ -612,11 +627,11 @@ const allTaken = computed(() => {
 .qualification__profile-btn {
   grid-row: 1 / span 3;
   grid-column: 2;
-  align-self: center;
 }
 
 /* 항목 수 줄의 「충족 … · 미충족 …」: Bold · 2px 크게, 「n개 항목 중」은 그대로 */
 .qualification__counts-num {
+  display: inline-block; /* 5차-4: 좁으면 「n개 항목 중」 다음에서만 줄을 바꾼다 */
   font-size: calc(var(--fs-small) + 4px);
   font-weight: 700;
 }
@@ -1062,13 +1077,13 @@ const allTaken = computed(() => {
   }
 }
 
-/* 600 미만: 프로필 확인하기는 판정 글자 아래 줄, 왼쪽 글 시작선에 (FR-BID-01.66 4차-2) */
+/* 600 미만: 프로필 확인하기는 항목 수 아래 줄 오른쪽에 (FR-BID-01.66 5차-2) */
 @media (max-width: 599.98px) {
   .qualification__profile-btn {
     grid-row: auto;
     grid-column: 1 / -1;
-    justify-self: start;
-    margin-top: 12px;
+    justify-self: end;
+    margin-top: 4px;
   }
 }
 
