@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
 
+import WatchRemoveHost from '@/components/watch/WatchRemoveHost.vue'
 import App from '../App.vue'
 import router from '../router'
 
@@ -25,5 +26,15 @@ describe('App', () => {
 
     expect(wrapper.findAll('.site-backdrop')).toHaveLength(1)
     expect(wrapper.find('.v-application .site-backdrop').exists()).toBe(true)
+  })
+
+  // FR-WATCH-01.10: 하트의 찜 해제 확인 창은 앱 틀에 하나만 둔다
+  it('찜 해제 확인 창 자리를 하나 둔다', async () => {
+    router.push('/login')
+    await router.isReady()
+
+    const wrapper = mount(App, { global: { plugins: [router] } })
+
+    expect(wrapper.findAllComponents(WatchRemoveHost)).toHaveLength(1)
   })
 })

@@ -9,6 +9,7 @@ import { saveBidMemo, unwatchBid, watchBid } from '@/api/watches'
 import BidAgencyCard from '@/components/biddetail/BidAgencyCard.vue'
 import WatchMemoLine from '@/components/watch/WatchMemoLine.vue'
 import {
+  confirmRemove,
   deferred,
   hold,
   loginAs,
@@ -144,6 +145,7 @@ describe('FR-WATCH-02.3 BidDetailView 메모 줄', () => {
     expect(memoText(w)).toBe(MEMO)
 
     await press(w)
+    await confirmRemove()
 
     expect(unwatchBid).toHaveBeenCalledWith(NO)
     expect(memoLine(w).exists()).toBe(false)
@@ -156,6 +158,7 @@ describe('FR-WATCH-02.3 BidDetailView 메모 줄', () => {
     vi.mocked(watchBid).mockResolvedValue({ watchId: 1, stage: 'NOTICE' })
     const w = await mountDetail()
     await press(w)
+    await confirmRemove()
 
     await press(w)
 
@@ -200,6 +203,7 @@ describe('FR-WATCH-02.3 BidDetailView 메모 줄', () => {
     const request = hold(unwatchBid)
     const w = await mountDetail()
     await press(w)
+    await confirmRemove()
 
     request.reject(serverError())
     await flushPromises()

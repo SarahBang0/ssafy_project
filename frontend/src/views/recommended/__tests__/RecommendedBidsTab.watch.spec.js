@@ -9,6 +9,7 @@ import { refresh } from '@/api/auth'
 import { getRecommendedBids } from '@/api/recommended'
 import { unwatchBid, watchBid } from '@/api/watches'
 import {
+  confirmRemove,
   heartOf,
   hold,
   LOGIN_DIALOG_TITLE,
@@ -129,6 +130,7 @@ describe('RecommendedBidsTab 찜 하트 (FR-MATCH-01.16)', () => {
     await mountAt('/recommended')
 
     await press(cards()[0])
+    await confirmRemove()
 
     expect(unwatchBid).toHaveBeenCalledWith(NO_1)
     expect(watchBid).not.toHaveBeenCalled()
@@ -181,6 +183,7 @@ describe('RecommendedBidsTab 찜 하트 (FR-MATCH-01.16)', () => {
     const request = hold(unwatchBid)
     await mountAt('/recommended')
     await press(cards()[0])
+    await confirmRemove()
 
     request.reject(serverError())
     await flushPromises()
