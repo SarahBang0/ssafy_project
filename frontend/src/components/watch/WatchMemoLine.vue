@@ -1,4 +1,5 @@
 <script setup>
+import { Pencil } from '@lucide/vue'
 import { ref, watch } from 'vue'
 
 import { saveBidMemo, savePreSpecMemo } from '@/api/watches'
@@ -131,6 +132,7 @@ async function save() {
         class="flex-grow-1 watch-memo-compact-text"
         :class="{ 'watch-memo-compact-text--empty': !current }"
         :title="current || undefined"
+        @click="startEdit"
       >
         <span v-if="current" class="d-sr-only">메모: </span>{{ current || '메모 없음' }}
       </p>
@@ -143,7 +145,13 @@ async function save() {
         variant="text"
         :class="{ 'watch-memo-edit--compact': compact }"
         @click="startEdit"
-        >수정</v-btn
+        ><v-icon
+          v-if="compact"
+          :icon="Pencil"
+          size="16"
+          class="mr-1 watch-memo-edit__icon"
+          aria-hidden="true"
+        />수정</v-btn
       >
     </div>
     <template v-else>
@@ -171,8 +179,12 @@ async function save() {
 
 <style scoped>
 /* 카드 아래 줄(FR-MYPAGE-01.22): 한 줄 글 + 줄임표. 메모 있으면 --ink, 없으면 --mute */
+/* BUG-1743: 메모 글을 눌러도 편집이 열린다. 카드 전체를 덮는 제목 링크(::after) 위에 둔다 */
 .watch-memo-compact-text {
+  position: relative;
+  z-index: 1;
   min-width: 0;
+  cursor: pointer;
   overflow: hidden;
   color: var(--ink);
   font-size: var(--fs-small);
@@ -190,8 +202,19 @@ async function save() {
   z-index: 1;
   min-width: 0;
   padding: 0 8px;
+  /* 평소 회색, 마우스 · 키보드 포커스에 진하게 (BUG-1743, 예진 요청). 연필 아이콘 색은 아래 따로 */
   color: var(--sub);
   font-size: var(--fs-small);
+}
+
+.watch-memo-edit--compact.v-btn:hover,
+.watch-memo-edit--compact.v-btn:focus-visible {
+  color: var(--ink);
+}
+
+/* 아이콘은 글자가 회색이어도 늘 본문 글자색 (아이콘 규칙 FR-MYPAGE-01.26 · 01.28, BUG-1743) */
+.watch-memo-edit__icon {
+  color: var(--ink);
 }
 
 .watch-memo--compact.watch-memo--editing {

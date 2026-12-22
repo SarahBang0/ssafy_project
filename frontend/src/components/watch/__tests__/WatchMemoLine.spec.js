@@ -1,4 +1,8 @@
 // FR-MYPAGE-01.10 (디자인 시안 v2): 입찰 관리(찜 · 보드 · 요약) 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { cwd } from 'node:process'
+
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -398,5 +402,75 @@ describe('WatchMemoLine 편집 중 부모 memo 변경 (FR-WATCH-02.3)', () => {
     await flushPromises()
 
     expect(w.text()).toContain('메모: 다른 곳에서 고친 메모')
+  })
+})
+
+// BUG-1743: 찜 카드 아래 줄(compact)에서는 메모 글을 눌러도 편집이 열린다. 그 밖 화면은 그대로다
+describe('WatchMemoLine 메모 글 클릭 (BUG-1743)', () => {
+  it('compact이면 메모 글을 눌러 메모 편집 칸이 열리고 editing(true)을 알린다', async () => {
+    const w = mountLine({ compact: true, memo: '회의 전에 확인' })
+
+    await w.get('.watch-memo-compact-text').trigger('click')
+    await flushPromises()
+
+    expect(textarea(w).exists()).toBe(true)
+    expect(textarea(w).attributes('aria-label')).toBe('메모')
+    expect(w.emitted('editing')).toEqual([[true]])
+  })
+
+  it('compact가 아니면 메모 글을 눌러도 편집 칸이 열리지 않는다', async () => {
+    const w = mountLine({ compact: false, memo: '회의 전에 확인' })
+
+    await w.get('.watch-memo-text').trigger('click')
+    await flushPromises()
+
+    expect(textarea(w).exists()).toBe(false)
+    expect(w.emitted('editing')).toBeUndefined()
+  })
+})
+
+// BUG-1743 (예진 요청으로 추가): 카드 아래 줄(compact) 「수정」은 앞에 작은 연필 아이콘(aria-hidden)이 붙는다. 카드가 아닌 곳은 그대로
+describe('WatchMemoLine 「수정」 연필 아이콘 (BUG-1743)', () => {
+  it('compact이면 「수정」 앞에 연필 아이콘이 있고 화면 읽기에서는 숨긴다', () => {
+    const w = mountLine({ compact: true })
+
+    const edit = button(w, '수정')
+    expect(edit).toBeDefined()
+    const icon = edit.find('.v-icon')
+    expect(icon.exists()).toBe(true)
+    expect(icon.find('svg.lucide-pencil').exists()).toBe(true)
+    expect(icon.attributes('aria-hidden')).toBe('true')
+  })
+
+  it('compact가 아니면 「수정」에 아이콘이 없다', () => {
+    const w = mountLine({ compact: false })
+
+    expect(button(w, '수정').find('.v-icon').exists()).toBe(false)
+  })
+
+  // 예진 디자인 변경(캡처 검토 뒤): 평소에는 회색 --sub, 마우스 · 키보드 포커스에 --ink로 진해진다
+  it('compact 「수정」 글자색은 평소 --sub, hover · focus-visible이면 --ink다', () => {
+    const css = readFileSync(resolve(cwd(), 'src/components/watch/WatchMemoLine.vue'), 'utf8')
+    const at = css.indexOf('.watch-memo-edit--compact.v-btn {')
+    expect(at).toBeGreaterThan(-1)
+    expect(css.slice(at, css.indexOf('}', at))).toMatch(/color:\s*var\(--sub\)/)
+
+    const active = [...css.matchAll(/([^{}]*\.watch-memo-edit--compact[^{}]*)\{([^}]*)\}/g)].filter(
+      ([, selector]) => selector.includes(':hover') && selector.includes(':focus-visible'),
+    )
+    expect(active.some(([, , body]) => /color:\s*var\(--ink\)/.test(body))).toBe(true)
+  })
+})
+
+// BUG-1743 (예진 결정, 아이콘 규칙 FR-MYPAGE-01.26 · 01.28): 「수정」 글자는 회색이어도 연필 아이콘은 늘 본문 글자색(--ink)
+describe('WatchMemoLine 「수정」 연필 아이콘 색 (BUG-1743)', () => {
+  it('연필 아이콘은 watch-memo-edit__icon이고 그 규칙의 색은 --ink다', () => {
+    const w = mountLine({ compact: true })
+    expect(button(w, '수정').find('.v-icon').classes()).toContain('watch-memo-edit__icon')
+
+    const css = readFileSync(resolve(cwd(), 'src/components/watch/WatchMemoLine.vue'), 'utf8')
+    const at = css.indexOf('.watch-memo-edit__icon {')
+    expect(at).toBeGreaterThan(-1)
+    expect(css.slice(at, css.indexOf('}', at))).toMatch(/color:\s*var\(--ink\)/)
   })
 })

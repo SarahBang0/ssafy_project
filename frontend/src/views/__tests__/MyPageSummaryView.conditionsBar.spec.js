@@ -12,6 +12,7 @@ import { getWatches } from '@/api/watches'
 import { getCategories } from '@/api/categories'
 import ConditionBadges from '@/components/conditions/ConditionBadges.vue'
 import ConditionsBar from '@/components/conditions/ConditionsBar.vue'
+import { useToastStore } from '@/stores/toast'
 
 import {
   conditionsBody,
@@ -161,7 +162,9 @@ describe('입찰 관리 요약의 맞춤 조건 줄 (FR-MATCH-01.25)', () => {
     expect(getConditions).toHaveBeenCalledTimes(1)
     expect(wrapper.findComponent(ConditionBadges).props('conditions')).toEqual(sent)
     expect(badgeTexts()).toEqual(['클라우드', '챗봇'])
-    expect(line().find('[data-testid="conditions-saved"]').text()).toBe('조건을 저장했습니다')
+    // FR-BID-01.64 4-1(12/21): 글자 안내 「조건을 저장했습니다」 → 토스트 「맞춤 조건이 저장되었습니다」로 기대만 고쳤다
+    expect(line().find('[data-testid="conditions-saved"]').exists()).toBe(false)
+    expect(useToastStore().message).toBe('맞춤 조건이 저장되었습니다')
   })
 
   it('[5] 저장한 조건이 비면 두 박스는 응답이 있어도 「조건을 저장하면 보입니다」 한 줄이다', async () => {

@@ -180,3 +180,77 @@ describe('FR-MYPAGE-01.22 WatchCard 카드 모양', () => {
     for (const r of afterRules) expect(r.trim()).toMatch(/^\.watch-card \.watch-card__link/)
   })
 })
+
+// BUG-1743: 아래 줄 메모 글을 누르면 편집이 열려야 하고(공고로 가지 않는다), 아래 줄은 카드 바닥에 고정된다
+describe('BUG-1743 WatchCard 메모 글 클릭 · 아래 줄 위치', () => {
+  const sourceOf = (file) => readFileSync(resolve(cwd(), `src/components/watch/${file}`), 'utf8')
+  // 선택자 글자가 정확히 `selector {`로 시작하는 규칙의 본문
+  const ruleBody = (css, selector) => {
+    const at = css.indexOf(`${selector} {`)
+    if (at < 0) throw new Error(`규칙이 없습니다: ${selector}`)
+    return css.slice(at, css.indexOf('}', at))
+  }
+
+  it.each([
+    ['메모 없는 공고', { item: bidItem }],
+    ['메모 있는 공고', { item: { ...bidItem, memo: '제안서 목차 정리 중' } }],
+    ['사전규격', { item: preSpecItem }],
+  ])(
+    '[메모 글] %s 카드에서 메모 글을 누르면 메모 편집 칸이 열리고 상세로 가지 않는다',
+    async (_name, props) => {
+      mountCard(props)
+      expect(wrapper.find('textarea[aria-label="메모"]').exists()).toBe(false)
+
+      await wrapper.get('.watch-memo-compact-text').trigger('click')
+      await flushPromises()
+
+      expect(wrapper.find('textarea[aria-label="메모"]').exists()).toBe(true)
+      expect(router.currentRoute.value.path).toBe('/')
+    },
+  )
+
+  it('[메모 글] 메모 글 규칙에 position:relative와 z-index:1이 있어 카드 전체 링크(::after) 위에 온다', () => {
+    const css = sourceOf('WatchMemoLine.vue')
+    const rules = [...css.matchAll(/([^{}]*\.watch-memo-compact-text[^{}]*)\{([^}]*)\}/g)]
+    expect(rules.length).toBeGreaterThan(0)
+    const covered = rules.filter(
+      ([, , body]) => /position:\s*relative/.test(body) && /z-index:\s*1\b/.test(body),
+    )
+    expect(covered.length).toBeGreaterThan(0)
+  })
+
+  it('[아래 줄 고정] .watch-card는 세로 flex이고 .watch-card__bottom은 margin-top:auto로 카드 바닥에 붙는다', () => {
+    const css = sourceOf('WatchCard.vue')
+
+    const card = ruleBody(css, '.watch-card')
+    expect(card).toMatch(/display:\s*flex/)
+    expect(card).toMatch(/flex-direction:\s*column/)
+    expect(ruleBody(css, '.watch-card__bottom')).toMatch(/margin-top:\s*auto/)
+  })
+})
+
+// BUG-1743 (예진 요청으로 추가): 「상세 보기 ›」는 평소에도 --accent-deep · 굵기 700(「보드에서 보기 →」와 같음),
+// 카드에 마우스를 올리거나 제목 링크에 키보드 포커스가 가면 밑줄
+describe('BUG-1743 「상세 보기 ›」 모양', () => {
+  const css = () => readFileSync(resolve(cwd(), 'src/components/watch/WatchCard.vue'), 'utf8')
+  const ruleBody = (source, selector) => {
+    const at = source.indexOf(`${selector} {`)
+    if (at < 0) throw new Error(`규칙이 없습니다: ${selector}`)
+    return source.slice(at, source.indexOf('}', at))
+  }
+
+  it('평소 글자색 --accent-deep, 굵기 700', () => {
+    const body = ruleBody(css(), '.watch-card__more')
+    expect(body).toMatch(/color:\s*var\(--accent-deep\)/)
+    expect(body).toMatch(/font-weight:\s*700/)
+  })
+
+  it('카드 hover · 제목 링크 focus-visible이면 밑줄', () => {
+    const source = css()
+    const hover = [...source.matchAll(/([^{}]*\.watch-card__more[^{}]*)\{([^}]*)\}/g)].filter(
+      ([, selector]) => selector.includes(':hover') && selector.includes(':focus-visible'),
+    )
+    expect(hover.length).toBeGreaterThan(0)
+    expect(hover.some(([, , body]) => /text-decoration:\s*underline/.test(body))).toBe(true)
+  })
+})

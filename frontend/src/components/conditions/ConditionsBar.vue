@@ -10,9 +10,11 @@ import ConditionsForm from '@/components/conditions/ConditionsForm.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import { useAuthStore } from '@/stores/auth'
+import { useToastStore } from '@/stores/toast'
+import { CONDITIONS_SAVED_TOAST } from '@/utils/conditionForm'
 import { toCategoryItems } from '@/utils/categoryItems'
 import { isEmptyConditions } from '@/utils/recommendedQuery'
-import { ChevronDown, ChevronUp, X } from '@lucide/vue'
+import { ChevronDown, ChevronUp, Pencil, X } from '@lucide/vue'
 
 const props = defineProps({
   status: {
@@ -31,7 +33,7 @@ const props = defineProps({
   },
   // 흐리게 보일 배지 종류 (ConditionBadges에 그대로 넘긴다)
   dimmedKinds: { type: Array, default: () => [] },
-  // 입찰 현황: 흰 카드 한 줄 — 제목 다음 조건마다 「이름(작은 회색) + 배지들」 묶음, 묶음 사이 세로선, 넘치면 다음 줄,
+  // 입찰 현황: 흰 카드 한 줄 — 제목 다음 조건 묶음(맞춤 공고 줄과 같은 모양, FR-BID-01.64 3번), 넘치면 다음 줄,
   // 「조건 바꾸기」는 오른쪽 끝 (디자이너 검수 2차 FR-MYPAGE-01.15. 01.12의 미색 상자 · 세로 표를 바꿈)
   boxed: { type: Boolean, default: false },
 })
@@ -39,6 +41,7 @@ const props = defineProps({
 const emit = defineEmits(['retry', 'saved'])
 
 const auth = useAuthStore()
+const toast = useToastStore()
 
 // 한 화면에 이 줄이 둘 와도(예: PC·모바일 자리) id가 겹치지 않게 한다
 const uid = useId()
@@ -50,7 +53,6 @@ const empty = computed(() => showing.value && isEmptyConditions(props.conditions
 const isOwner = computed(() => auth.member?.role === 'OWNER')
 
 const open = ref(false)
-const saved = ref(false)
 const toggleButton = ref(null)
 const form = ref(null)
 
@@ -97,7 +99,6 @@ function retryCategories() {
 }
 
 async function openBox() {
-  saved.value = false
   open.value = true
   if (categoryPhase.value === 'idle' || categoryPhase.value === 'error') loadCategories()
   await nextTick()
@@ -116,8 +117,9 @@ function onKeydownEsc(event) {
   closeUnlessSaving()
 }
 
+// FR-BID-01.64 4-1: 저장 안내는 글자 대신 토스트로 띄운다 (협상 칩 즉시 저장 applied에는 없다)
 function onSaved(payload) {
-  saved.value = true
+  toast.show(CONDITIONS_SAVED_TOAST)
   emit('saved', payload)
   closeBox()
 }
@@ -160,12 +162,7 @@ function onSaved(payload) {
           <span v-if="empty" class="text-body-2 text-medium-emphasis"
             >아직 맞춤 조건이 없습니다</span
           >
-          <ConditionBadges
-            v-else
-            :conditions="conditions"
-            :dimmed-kinds="dimmedKinds"
-            :rows="boxed"
-          />
+          <ConditionBadges v-else :conditions="conditions" :dimmed-kinds="dimmedKinds" />
         </template>
       </div>
       <div v-if="showing" class="conditions-bar__action">
@@ -181,6 +178,8 @@ function onSaved(payload) {
           :class="{ 'conditions-bar__toggle--saving': saving }"
           @click="toggle"
         >
+          <!-- FR-BID-01.64 바뀜 4: 맞춤 공고 줄(boxed 아님)은 청록 글자 앞에 연필 -->
+          <v-icon v-if="!boxed" :icon="Pencil" size="16" class="mr-1" aria-hidden="true" />
           {{ empty ? '조건 정하기' : '조건 바꾸기' }}
           <v-icon
             :icon="open ? ChevronUp : ChevronDown"
@@ -191,11 +190,6 @@ function onSaved(payload) {
         </UiButton>
         <span v-else class="text-body-2 text-medium-emphasis">조건은 대표만 바꿀 수 있습니다</span>
       </div>
-    </div>
-
-    <!-- 저장 안내: 자리를 먼저 두어야 읽기 프로그램이 바뀐 글자를 알린다 -->
-    <div role="status" class="text-body-2 mt-2">
-      <span v-if="saved" data-testid="conditions-saved">조건을 저장했습니다</span>
     </div>
 
     <!-- 박스는 열 때마다 새로 그린다: 폼이 그때의 조건으로 시작하고 고치던 입력은 남지 않는다 -->
@@ -272,6 +266,118 @@ function onSaved(payload) {
   border: 0;
   border-top: 1px solid var(--line);
   border-radius: 0;
+}
+/* FR-BID-01.64 바뀜 4(민트 정리안, 12/22 예진 결정): 맞춤 공고 줄만. 위 M4의 「윗선 한 줄로 잇기」를 바꾼다.
+   펼친 상자는 조건 줄 아래 옅은 민트(--teal-50) 판(모서리 6). 안의 입력 칸은 흰 바탕 + 옅은 민트 선, 칩은 한 단계 진한 민트,
+   협상은 체크박스 모양, 「취소」는 흰 바탕이라 주 버튼(저장)만 채운 청록이다. 입찰 현황(boxed) · 맞춤 조건 화면은 그대로 */
+.conditions-bar:not(.conditions-bar--boxed) .conditions-bar__box {
+  margin-top: 16px !important;
+  padding: 20px 24px !important;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--teal-50);
+}
+.conditions-bar:not(.conditions-bar--boxed)
+  .conditions-bar__box
+  :deep(.v-field.v-field--variant-outlined) {
+  background: var(--white);
+  box-shadow: inset 0 0 0 1px var(--teal-100);
+}
+/* 예산 칸(UiRangeField)도 같은 흰 바탕 + 옅은 민트 선. 초점 · 오류 테두리는 그대로 */
+.conditions-bar:not(.conditions-bar--boxed) .conditions-bar__box :deep(.ui-range) {
+  background: var(--white);
+}
+.conditions-bar:not(.conditions-bar--boxed)
+  .conditions-bar__box
+  :deep(.ui-range:not(:focus-within):not(.ui-range--invalid)) {
+  border-color: var(--teal-100);
+}
+.conditions-bar:not(.conditions-bar--boxed)
+  .conditions-bar__box
+  :deep(.keyword-field__chip--include),
+.conditions-bar:not(.conditions-bar--boxed) .conditions-bar__box :deep(.category-field__chip) {
+  background: var(--teal-100);
+  color: var(--accent-deep);
+}
+.conditions-bar:not(.conditions-bar--boxed)
+  .conditions-bar__box
+  :deep(.keyword-field__chip--exclude) {
+  background: var(--white);
+  color: var(--sub);
+}
+.conditions-bar:not(.conditions-bar--boxed) .conditions-bar__box :deep(.v-btn--variant-outlined) {
+  background: var(--white);
+}
+.conditions-bar:not(.conditions-bar--boxed)
+  .conditions-bar__box
+  :deep(.v-btn--variant-outlined:hover) {
+  background: var(--bg) !important;
+}
+/* 협상: 채운 칩 대신 체크박스 모양(18px 네모 + 글자). 켜지면 네모가 청록으로 차고 흰 ✓, 글자는 청록 굵게 */
+.conditions-bar:not(.conditions-bar--boxed) .conditions-bar__box :deep(.ui-toggle-chip),
+.conditions-bar:not(.conditions-bar--boxed) .conditions-bar__box :deep(.ui-toggle-chip:hover) {
+  gap: 8px;
+  padding: 0 4px 0 0;
+  background: transparent;
+  color: var(--ink);
+}
+.conditions-bar:not(.conditions-bar--boxed) .conditions-bar__box :deep(.ui-toggle-chip::before) {
+  content: '';
+  flex: none;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease;
+}
+.conditions-bar:not(.conditions-bar--boxed)
+  .conditions-bar__box
+  :deep(.ui-toggle-chip:hover::before) {
+  border-color: var(--accent);
+}
+.conditions-bar:not(.conditions-bar--boxed) .conditions-bar__box :deep(.ui-toggle-chip--on) {
+  color: var(--accent-deep);
+}
+.conditions-bar:not(.conditions-bar--boxed)
+  .conditions-bar__box
+  :deep(.ui-toggle-chip--on::before) {
+  border-color: var(--accent-deep);
+  background: var(--accent-deep);
+}
+.conditions-bar:not(.conditions-bar--boxed) .conditions-bar__box :deep(.ui-toggle-chip__check) {
+  position: absolute;
+  top: 50%;
+  left: 1px;
+  margin: 0;
+  color: var(--white);
+  transform: translateY(-50%);
+}
+/* 「조건 바꾸기」: 회색 바탕 없이 청록 글자 + 연필. 마우스 올림 · 펼침이면 민트 바탕 */
+.conditions-bar:not(.conditions-bar--boxed) .conditions-bar__action .ui-btn--line {
+  background: transparent !important;
+  color: var(--accent-deep) !important;
+  font-weight: 700;
+}
+.conditions-bar:not(.conditions-bar--boxed) .conditions-bar__action .ui-btn--line:hover,
+.conditions-bar:not(.conditions-bar--boxed)
+  .conditions-bar__action
+  .ui-btn--line[aria-expanded='true'] {
+  background: var(--teal-50) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .conditions-bar:not(.conditions-bar--boxed) .conditions-bar__box :deep(.ui-toggle-chip),
+  .conditions-bar:not(.conditions-bar--boxed) .conditions-bar__box :deep(.ui-toggle-chip::before) {
+    transition: none;
+  }
+}
+@media (max-width: 599.98px) {
+  .conditions-bar:not(.conditions-bar--boxed) .conditions-bar__box {
+    padding: 16px !important;
+  }
 }
 /* FR-MATCH-01.27: 입찰 현황 펼친 판은 테두리 없이 --bg2 한 판 (안쪽 폼 카드도 투명, 모서리는 위 규칙 그대로) */
 .conditions-bar--boxed .conditions-bar__box {

@@ -6,6 +6,7 @@
 // 정렬은 서버가 한다 (바꾸면 팔로잉·팔로워 탭을 1쪽부터 다시 부른다). 팔로잉을 누르면 확인 뒤 취소하고, 줄은 남겨 다시 팔로우할 수 있게 한다.
 // BUG-1373: 회사 줄도 관심 기관 탭처럼 성공한 결과를 목록 값에 적는다 (탭을 오가도 마지막 결과, 실패하면 그대로).
 import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
 import { getFollowingAgencies } from '@/api/agencies'
 import { getMyFollowers, getMyFollowing } from '@/api/companyCards'
@@ -24,7 +25,8 @@ const SORT_OPTIONS = [
   { value: 'name', label: '가나다순' },
 ]
 
-const tab = ref('following')
+const router = useRouter()
+const route = useRoute()
 const sort = ref('recent')
 
 // 탭 목록 하나 (쪽 · 결과 · 실패)
@@ -70,6 +72,25 @@ const tabs = computed(() => [
   { key: 'followers', label: '팔로워', count: lists.followers.body?.totalCount },
   { key: 'agencies', label: '관심 기관', count: lists.agencies.body?.totalCount },
 ])
+
+// BUG-1738 (D-118 2번): 탭은 주소 ?tab=(followers · agencies)로 연다. 없거나 모르는 값은 「팔로잉」(주소는 고치지 않는다).
+// 탭을 누르면 router.replace로 주소를 바꾼다 (「팔로잉」은 tab 키를 뺀다). 화면은 바로 바뀌고 주소가 바뀌면 거기에 따라간다.
+const tabFromRoute = () => {
+  const key = route.query.tab
+  return tabs.value.some((t) => t.key === key && key !== 'following') ? key : 'following'
+}
+const tab = ref(tabFromRoute())
+watch(
+  () => route.query.tab,
+  () => (tab.value = tabFromRoute()),
+)
+watch(tab, (key) => {
+  if (key === tabFromRoute()) return
+  const query = { ...route.query }
+  if (key === 'following') delete query.tab
+  else query.tab = key
+  router.replace({ query })
+})
 const current = computed(() => lists[tab.value])
 const EMPTY_TEXTS = {
   following: '팔로우한 회사가 없습니다',
