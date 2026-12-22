@@ -165,11 +165,7 @@ const attachments = computed(() =>
   <!-- FR-PRESPEC-01.9 2번 (FR-BID-03.22 9번 공통 부품): 사이트 배경 무늬가 내용 뒤로 비치지 않게 종이 배경을 깐다 -->
   <UiPaperBackdrop>
     <PageBody class="pre-spec-body">
-      <UiBack
-        class="pre-spec-back"
-        fallback="/recommended/pre-specs"
-        label="맞춤 공고 · 사전규격"
-      />
+      <UiBack class="pre-spec-back" fallback="/recommended/pre-specs" label="뒤로" />
 
       <div v-if="phase === 'loading'">
         <div role="status"><span class="d-sr-only">사전규격을 불러오는 중입니다</span></div>
