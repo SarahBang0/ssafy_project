@@ -110,43 +110,7 @@ async function save() {
     class="my-info-card mypage-section mb-10"
   >
     <form novalidate @submit.prevent="save">
-      <!-- 제목 줄: 제목 왼쪽, 「정보 수정」 오른쪽 (360px에서도 한 줄). 버튼은 불러온 뒤에만 보인다.
-         편집 중에는 같은 자리에 「저장」·「취소」 -->
-      <div class="d-flex align-center justify-space-between ga-2">
-        <h2 class="mypage-section__title">내 정보</h2>
-        <template v-if="status === 'ready'">
-          <v-btn
-            v-if="!editing"
-            type="button"
-            class="flex-shrink-0"
-            color="grey-darken-4"
-            variant="outlined"
-            @click="startEdit"
-          >
-            정보 수정
-          </v-btn>
-          <div v-else class="d-flex flex-shrink-0 ga-2">
-            <v-btn
-              type="submit"
-              color="grey-darken-4"
-              variant="flat"
-              :loading="saving"
-              :disabled="saving"
-            >
-              저장
-            </v-btn>
-            <v-btn
-              type="button"
-              color="grey-darken-4"
-              variant="outlined"
-              :disabled="saving"
-              @click="cancelEdit"
-            >
-              취소
-            </v-btn>
-          </div>
-        </template>
-      </div>
+      <h2 class="mypage-section__title mb-3">내 정보</h2>
 
       <!-- 로딩: 읽기 프로그램에는 한 번만 알리고, 스켈레톤 조각은 감춘다 -->
       <div v-if="status === 'loading'" class="mt-4" role="status">
@@ -164,7 +128,7 @@ async function save() {
       />
 
       <template v-else>
-        <dl class="my-info-card__list mt-3">
+        <dl class="my-info-card__list">
           <template v-for="row in rows" :key="row.key">
             <v-row
               tag="div"
@@ -215,6 +179,40 @@ async function save() {
         <p v-if="formError" role="alert" class="text-body-2 text-error mt-2 mb-0">
           {{ formError }}
         </p>
+
+        <!-- 표 아래 오른쪽 끝 (비밀번호 「변경」과 같은 자리, FR-MYPAGE-01.29). 버튼은 불러온 뒤에만 보인다.
+             편집 중에는 같은 자리에 「저장」·「취소」 -->
+        <div class="d-flex justify-end mt-4" :class="{ 'ga-2': editing }">
+          <v-btn
+            v-if="!editing"
+            type="button"
+            color="grey-darken-4"
+            variant="outlined"
+            @click="startEdit"
+          >
+            정보 수정
+          </v-btn>
+          <template v-else>
+            <v-btn
+              type="submit"
+              color="grey-darken-4"
+              variant="flat"
+              :loading="saving"
+              :disabled="saving"
+            >
+              저장
+            </v-btn>
+            <v-btn
+              type="button"
+              color="grey-darken-4"
+              variant="outlined"
+              :disabled="saving"
+              @click="cancelEdit"
+            >
+              취소
+            </v-btn>
+          </template>
+        </div>
       </template>
     </form>
   </v-card>

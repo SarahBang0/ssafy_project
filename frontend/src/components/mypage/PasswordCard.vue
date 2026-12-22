@@ -9,6 +9,8 @@ import PasswordField from '@/components/mypage/PasswordField.vue'
 import { useAuthStore } from '@/stores/auth'
 import {
   PASSWORD_MESSAGE,
+  passwordErrorOnBlur,
+  passwordErrorOnInput,
   validateSignupPassword,
   validateSignupPasswordConfirm,
 } from '@/utils/signupRules'
@@ -43,10 +45,14 @@ const checks = {
 
 function onInput(key, value) {
   values[key] = value
-  errors[key] = ''
+  errors[key] = key === 'next' ? passwordErrorOnInput(value, errors.next) : ''
   success.value = false
   // 새 비밀번호를 고치면 확인 칸 오류도 지운다
   if (key === 'next') errors.confirm = ''
+}
+
+function onNextBlur() {
+  errors.next = passwordErrorOnBlur(values.next, errors.next)
 }
 
 function onConfirmBlur() {
@@ -120,6 +126,7 @@ async function onSubmit() {
         :error="errors.next"
         :hint="PASSWORD_MESSAGE"
         @update:model-value="onInput('next', $event)"
+        @blur="onNextBlur"
       />
       <PasswordField
         id="password-confirm"

@@ -156,6 +156,11 @@ const showItems = computed(() => directProduction.value === true)
   padding: 0 4px;
 }
 
+/* FR-MYPAGE-01.29: 라디오 사이 가로 24px, 줄이 바뀌면 세로 12px */
+.company-extra :deep(.v-selection-control-group) {
+  gap: 12px 24px;
+}
+
 .company-extra__help {
   color: var(--sub);
 }

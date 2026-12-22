@@ -1238,3 +1238,25 @@ describe('SignupView 조립 (FR-USER-01.9)', () => {
     expect(replaceSpy).toHaveBeenCalledWith('/company?from=signup')
   })
 })
+
+describe('SignupView 비밀번호 조건 바로 알림 (FR-MYPAGE-01.29)', () => {
+  it('빈 칸으로 나오면 표시가 없고, 안 맞는 채 나오면 오류, 고치는 중 안 맞으면 유지, 맞으면 사라진다', async () => {
+    mountView()
+    const isError = () =>
+      passwordInput().attributes('aria-invalid') === 'true' &&
+      wrapper.find('#signup-password-help').classes().includes('text-error')
+
+    await passwordInput().trigger('blur')
+    expect(isError()).toBe(false)
+
+    await passwordInput().setValue('abc')
+    expect(isError()).toBe(false)
+    await passwordInput().trigger('blur')
+    expect(isError()).toBe(true)
+
+    await passwordInput().setValue('abc1')
+    expect(isError()).toBe(true)
+    await passwordInput().setValue('abcd1234')
+    expect(isError()).toBe(false)
+  })
+})

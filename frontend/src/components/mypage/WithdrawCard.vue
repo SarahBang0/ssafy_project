@@ -178,7 +178,13 @@ function goHome() {
     <!-- 디자인 시안 v2 E6: 흰 상자 한 줄(안내 + 탈퇴하기) -->
     <div class="withdraw-card__box ui-card">
       <p class="withdraw-card__text">탈퇴하면 이 계정으로 다시 로그인할 수 없습니다</p>
-      <v-btn type="button" color="error" variant="outlined" class="flex-0-0" @click="openDialog">
+      <v-btn
+        type="button"
+        color="grey-darken-4"
+        variant="outlined"
+        class="flex-0-0"
+        @click="openDialog"
+      >
         탈퇴하기
       </v-btn>
     </div>

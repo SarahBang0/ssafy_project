@@ -126,16 +126,28 @@ describe('WithdrawCard 탈퇴 (FR-USER-05.11)', () => {
     vi.unstubAllGlobals()
   })
 
-  it('[1] 카드에 제목·안내 한 줄·빨간 테두리 「탈퇴하기」가 있고 창은 닫혀 있으며 요청이 없다', () => {
+  // FR-MYPAGE-01.29: 요구사항 변경(「회색으로 바꾸기」)으로 빨간 테두리 기대를 회색 보조 버튼으로 고침
+  it('[1] 카드에 제목·안내 한 줄·회색 보조 버튼 「탈퇴하기」가 있고 창은 닫혀 있으며 요청이 없다', () => {
     const w = mountCard()
 
     expect(w.find('h2').text()).toBe('회원 탈퇴')
     expect(w.find('p').text()).toBe(CARD_NOTICE)
     const button = openButton()
     expect(button.classes()).toContain('v-btn--variant-outlined')
-    expect(button.classes()).toContain('text-error')
+    expect(button.classes()).toContain('text-grey-darken-4')
     expect(dialog()).toBeNull()
     expect(withdraw).not.toHaveBeenCalled()
+  })
+
+  it('[FR-MYPAGE-01.29] 「탈퇴하기」는 빨간색이 아니고, 확인 창의 「탈퇴」는 빨간 채움 그대로다', async () => {
+    mountCard()
+    expect(openButton().classes()).not.toContain('text-error')
+
+    await open()
+
+    expect([...dialogButton('탈퇴').classList]).toEqual(
+      expect.arrayContaining(['bg-error', 'v-btn--variant-flat']),
+    )
   })
 
   it('[1] 「탈퇴하기」를 누르면 확인 창이 열리지만 요청은 없다', async () => {
