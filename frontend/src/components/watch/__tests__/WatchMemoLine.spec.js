@@ -461,3 +461,16 @@ describe('WatchMemoLine 「수정」 연필 아이콘 (BUG-1743)', () => {
     expect(active.some(([, , body]) => /color:\s*var\(--ink\)/.test(body))).toBe(true)
   })
 })
+
+// BUG-1743 (예진 결정, 아이콘 규칙 FR-MYPAGE-01.26 · 01.28): 「수정」 글자는 회색이어도 연필 아이콘은 늘 본문 글자색(--ink)
+describe('WatchMemoLine 「수정」 연필 아이콘 색 (BUG-1743)', () => {
+  it('연필 아이콘은 watch-memo-edit__icon이고 그 규칙의 색은 --ink다', () => {
+    const w = mountLine({ compact: true })
+    expect(button(w, '수정').find('.v-icon').classes()).toContain('watch-memo-edit__icon')
+
+    const css = readFileSync(resolve(cwd(), 'src/components/watch/WatchMemoLine.vue'), 'utf8')
+    const at = css.indexOf('.watch-memo-edit__icon {')
+    expect(at).toBeGreaterThan(-1)
+    expect(css.slice(at, css.indexOf('}', at))).toMatch(/color:\s*var\(--ink\)/)
+  })
+})

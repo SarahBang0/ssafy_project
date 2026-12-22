@@ -149,7 +149,7 @@ async function save() {
           v-if="compact"
           :icon="Pencil"
           size="16"
-          class="mr-1"
+          class="mr-1 watch-memo-edit__icon"
           aria-hidden="true"
         />수정</v-btn
       >
@@ -202,13 +202,18 @@ async function save() {
   z-index: 1;
   min-width: 0;
   padding: 0 8px;
-  /* 평소 회색 + 연필 아이콘(글자색을 따른다), 마우스 · 키보드 포커스에 진하게 (BUG-1743, 예진 요청) */
+  /* 평소 회색, 마우스 · 키보드 포커스에 진하게 (BUG-1743, 예진 요청). 연필 아이콘 색은 아래 따로 */
   color: var(--sub);
   font-size: var(--fs-small);
 }
 
 .watch-memo-edit--compact.v-btn:hover,
 .watch-memo-edit--compact.v-btn:focus-visible {
+  color: var(--ink);
+}
+
+/* 아이콘은 글자가 회색이어도 늘 본문 글자색 (아이콘 규칙 FR-MYPAGE-01.26 · 01.28, BUG-1743) */
+.watch-memo-edit__icon {
   color: var(--ink);
 }
 
