@@ -123,68 +123,130 @@ async function save() {
 
 <template>
   <div
-    class="d-flex flex-column ga-1"
-    :class="{
-      'watch-memo--compact': compact,
-      'watch-memo--wide': !compact,
-      'watch-memo--editing': editing,
-    }"
+    :class="[
+      compact ? 'd-flex flex-column ga-1 watch-memo--compact' : 'watch-memo--card ui-card',
+      { 'watch-memo--editing': editing },
+    ]"
   >
-    <div v-if="!editing" class="d-flex align-center ga-2">
-      <p
-        v-if="compact"
-        class="flex-grow-1 watch-memo-compact-text"
-        :class="{ 'watch-memo-compact-text--empty': !current }"
-        :title="current || undefined"
-        @click="startEdit"
-      >
-        <span v-if="current" class="d-sr-only">메모: </span>{{ current || '메모 없음' }}
-      </p>
-      <p v-else class="flex-grow-1 text-body-2 text-medium-emphasis text-break watch-memo-text">
-        <template v-if="current">메모: {{ current }}</template>
-        <template v-else>메모 없음</template>
-      </p>
-      <v-btn
-        size="small"
-        variant="text"
-        :class="{ 'watch-memo-edit--compact': compact }"
-        @click="startEdit"
-        ><v-icon
-          v-if="compact"
-          :icon="Pencil"
-          size="16"
-          class="mr-1 watch-memo-edit__icon"
-          aria-hidden="true"
-        />수정</v-btn
-      >
-    </div>
-    <template v-else>
-      <v-textarea
-        :model-value="draft"
-        aria-label="메모"
-        rows="2"
-        auto-grow
-        hide-details
-        density="compact"
-        variant="outlined"
-        :disabled="saving"
-        @update:model-value="onInput"
-      />
-      <p v-if="message" class="text-body-2 text-error text-break" role="alert">{{ message }}</p>
-      <div class="d-flex justify-end ga-2">
-        <v-btn size="small" variant="text" :disabled="saving" @click="cancel">취소</v-btn>
-        <v-btn size="small" color="primary" variant="flat" :loading="saving" @click="save"
-          >저장</v-btn
+    <template v-if="compact">
+      <div v-if="!editing" class="d-flex align-center ga-2">
+        <p
+          class="flex-grow-1 watch-memo-compact-text"
+          :class="{ 'watch-memo-compact-text--empty': !current }"
+          :title="current || undefined"
+          @click="startEdit"
+        >
+          <span v-if="current" class="d-sr-only">메모: </span>{{ current || '메모 없음' }}
+        </p>
+        <v-btn size="small" variant="text" class="watch-memo-edit--compact" @click="startEdit"
+          ><v-icon
+            :icon="Pencil"
+            size="16"
+            class="mr-1 watch-memo-edit__icon"
+            aria-hidden="true"
+          />수정</v-btn
         >
       </div>
+      <template v-else>
+        <v-textarea
+          :model-value="draft"
+          aria-label="메모"
+          rows="2"
+          auto-grow
+          hide-details
+          density="compact"
+          variant="outlined"
+          :disabled="saving"
+          @update:model-value="onInput"
+        />
+        <p v-if="message" class="text-body-2 text-error text-break" role="alert">{{ message }}</p>
+        <div class="d-flex justify-end ga-2">
+          <v-btn size="small" variant="text" :disabled="saving" @click="cancel">취소</v-btn>
+          <v-btn size="small" color="primary" variant="flat" :loading="saving" @click="save"
+            >저장</v-btn
+          >
+        </div>
+      </template>
+    </template>
+
+    <!-- FR-BID-01.66 2차-5: 상세 화면(공고 · 사전규격)은 흰 상자 한 줄. 「메모」 · 내용 또는 입력칸 · 버튼 -->
+    <template v-else>
+      <span class="watch-memo__label">메모</span>
+      <template v-if="!editing">
+        <p
+          class="watch-memo-text"
+          :class="{ 'watch-memo-text--empty': !current }"
+          v-text="current || '메모 없음'"
+        />
+        <div class="watch-memo__actions">
+          <v-btn size="small" variant="text" @click="startEdit">수정</v-btn>
+        </div>
+      </template>
+      <template v-else>
+        <div class="watch-memo__field">
+          <v-textarea
+            :model-value="draft"
+            aria-label="메모"
+            rows="1"
+            auto-grow
+            hide-details
+            density="compact"
+            variant="outlined"
+            :disabled="saving"
+            @update:model-value="onInput"
+          />
+          <p v-if="message" class="text-body-2 text-error text-break mt-1" role="alert">
+            {{ message }}
+          </p>
+        </div>
+        <div class="watch-memo__actions">
+          <v-btn size="small" variant="text" :disabled="saving" @click="cancel">취소</v-btn>
+          <v-btn size="small" color="primary" variant="flat" :loading="saving" @click="save"
+            >저장</v-btn
+          >
+        </div>
+      </template>
     </template>
   </div>
 </template>
 
 <style scoped>
-/* FR-BID-01.66 5번: 상세 화면(공고 · 사전규격)의 메모 보기 · 수정 칸은 최대 640px, 왼쪽 정렬 */
-.watch-memo--wide {
-  max-width: 640px;
+/* FR-BID-01.66 2차-5: 아래 카드들과 좌우 끝이 맞는 흰 상자(.ui-card). 여백은 기관 카드(.bid-agency)와 같다.
+   이름표 · 내용 · 버튼은 첫 줄(40px)에 맞추고, 긴 메모는 가운데 칸에서 아래로 늘어난다 */
+.watch-memo--card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 16px;
+  padding: 18px 24px;
+}
+
+.watch-memo__label,
+.watch-memo-text {
+  padding-block: 8px;
+  line-height: 24px;
+}
+
+.watch-memo__label {
+  color: var(--sub);
+  font-size: var(--fs-small);
+  font-weight: 700;
+}
+
+.watch-memo__field {
+  min-width: 0;
+}
+
+.watch-memo__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+}
+
+/* 「수정」 글자 끝을 상자 안쪽 끝(위 기관 카드의 「펼치기」)에 맞춘다: 글자 버튼 좌우 여백 12px만큼 */
+.watch-memo--card:not(.watch-memo--editing) .watch-memo__actions {
+  margin-right: -12px;
 }
 
 /* 카드 아래 줄(FR-MYPAGE-01.22): 한 줄 글 + 줄임표. 메모 있으면 --ink, 없으면 --mute */
@@ -232,7 +294,31 @@ async function save() {
 }
 
 .watch-memo-text {
+  min-width: 0;
+  color: var(--ink);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.watch-memo-text--empty {
+  color: var(--sub);
+}
+
+/* 좁으면 고칠 때 버튼은 입력칸 아래 오른쪽 */
+@media (max-width: 599.98px) {
+  .watch-memo--card {
+    column-gap: 12px;
+    padding: 14px 16px;
+  }
+
+  .watch-memo--card .watch-memo__field {
+    grid-column: 2 / -1;
+  }
+
+  .watch-memo--card.watch-memo--editing .watch-memo__actions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+    margin-top: 8px;
+  }
 }
 </style>

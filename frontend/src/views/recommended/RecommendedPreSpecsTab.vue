@@ -7,7 +7,6 @@ import ListPagination from '@/components/ListPagination.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import PreSpecRow from '@/components/recommended/PreSpecRow.vue'
 import RecommendedEmptyNotice from '@/components/recommended/RecommendedEmptyNotice.vue'
-import RecommendedSortBar from '@/components/recommended/RecommendedSortBar.vue'
 import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
 import { getRecommendedPreSpecs } from '@/api/recommended'
 import { useRecommendedList } from '@/composables/useRecommendedList'
@@ -18,7 +17,7 @@ import { parseRecommendedPreSpecQuery, toRecommendedQuery } from '@/utils/recomm
 import { RECOMMENDED_CONDITIONS_KEY } from '@/utils/recommendedConditions'
 import { watchFailureMessage } from '@/utils/watchMessage'
 
-// 맞춤 목록의 「사전규격」 탭 (FR-MATCH-01.18). 주소 쿼리(sort·page)가 유일한 출처다 (정렬은 FR-BID-01.66 15번, 공고 탭과 같다).
+// 맞춤 목록의 「사전규격」 탭 (FR-MATCH-01.18). 주소 쿼리(sort·page)가 유일한 출처다 (정렬 칸은 틀의 탭 줄, FR-BID-01.66 15번 · 2차-1).
 // 공고 탭(RecommendedBidsTab)과 같은 틀이고, 줄은 PreSpecRow(FR-MATCH-02.7 R1, 예전 PreSpecCard), 하트는 useWatchToggle('preSpec')이다.
 const route = useRoute()
 const router = useRouter()
@@ -77,11 +76,6 @@ function go(changes) {
   })
 }
 
-// 정렬을 바꾸면 쪽은 1 (주소에서 빠진다)
-function onSort(sort) {
-  go({ sort, page: 1 })
-}
-
 // 하트 (정한 것 31번). 목록을 다시 받으면 덮어쓴 값과 문구를 비운다.
 const watchToggle = useWatchToggle('preSpec')
 const loginMounted = ref(false)
@@ -124,8 +118,6 @@ watch(items, () => {
 <template>
   <section data-testid="recommended-pre-specs-tab">
     <h2 class="d-sr-only">맞춤 사전규격 목록</h2>
-
-    <RecommendedSortBar class="mb-4" pre-spec :sort="condition.sort" @update:sort="onSort" />
 
     <template v-if="view === 'loading'">
       <div role="status">
@@ -186,11 +178,9 @@ watch(items, () => {
 </template>
 
 <style scoped>
-/* 입찰 탭(RecommendedBidsTab) · 공고 검색 목록과 같은 줄 높이 100 · 위아래 여백 8, 굵은 윗선 (FR-MATCH-02.7 R1 · FR-MATCH-02.8) */
+/* 입찰 탭(RecommendedBidsTab) · 공고 검색 목록과 같은 줄 높이 100 · 위아래 여백 8 (FR-MATCH-02.7 R1 · FR-MATCH-02.8). 윗선은 탭 줄 선 하나 (FR-BID-01.66 2차-1) */
 .recommended-pre-specs__rows {
   --bid-row-min: 100px;
   --bid-row-pad-y: 8px;
-
-  border-top: 1px solid var(--line);
 }
 </style>

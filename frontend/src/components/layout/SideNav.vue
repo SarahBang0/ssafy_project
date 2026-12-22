@@ -72,7 +72,9 @@ defineProps({
 }
 
 .side-nav__head {
-  padding: 1em 1.15em;
+  /* FR-BID-01.66 2차-3: 상자 테두리(1px)를 덮어 지금 항목의 선과 왼쪽 끝을 맞춘다. 안쪽 여백을 1px 늘려 글자는 그대로 둔다 */
+  margin: -1px -1px 0;
+  padding: calc(1em + 1px) calc(1.15em + 1px) 1em;
   font-size: var(--fs-lnb-head);
   font-weight: 700;
   color: var(--white);
@@ -83,13 +85,15 @@ defineProps({
   border-top: 1px solid var(--line);
 }
 
-.side-nav__group:first-of-type {
+/* 첫 묶음은 윗선이 없다 (머리칸도 div라 :first-of-type은 맞지 않았다, FR-BID-01.66 2차-3) */
+.side-nav__head + .side-nav__group {
   border-top: 0;
 }
 
 /* FR-BID-01.40 P3: 줄(묶음 이름 · 하위 항목)은 왼쪽 막대 3px 자리를 늘 비워 두어 지금 항목이 되어도 글자가 움직이지 않는다 */
 .side-nav__group-title,
 .side-nav__item {
+  position: relative;
   border-left: 3px solid transparent;
   text-decoration: none;
 }
@@ -141,6 +145,17 @@ a.side-nav__group-title:hover,
 
 .side-nav__group-title--current {
   padding-left: calc(1.35em - 2px);
+}
+
+/* FR-BID-01.66 2차-3: 선을 위아래 1px씩 늘려 묶음 구분선 · 상자 아래 테두리를 덮는다 (줄 위치는 그대로) */
+.side-nav__group-title--current::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  left: -3px;
+  width: 3px;
+  background: var(--accent-deep);
 }
 
 .side-nav__item--active {

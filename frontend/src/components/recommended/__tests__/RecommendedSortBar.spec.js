@@ -3,13 +3,14 @@ import { flushPromises, mount } from '@vue/test-utils'
 
 import RecommendedSortBar from '@/components/recommended/RecommendedSortBar.vue'
 
-// FR-MATCH-01.14 맞춤 공고 정렬 바 (건수·기준 시각 알약·정렬 탭)
+// FR-MATCH-01.14 맞춤 공고 정렬 바 (기준 시각 알약·정렬 칸)
 // FR-MATCH-02.7 R3(배포 검수 2차): 「마감순」 글자가 「마감임박순」으로 바뀌어 기대 글자만 고쳤다 (정렬 값 closeAt · 이벤트는 그대로).
+// FR-BID-01.66 2차-1: 정렬이 부모 탭 줄로 옮겨 정렬 칸 하나만 남고 「n건」 줄이 없어져 건수 · 줄바꿈 기대를 고쳤다.
 // FR-BID-01.64 1번(12/21): 「마감임박순」 → 「마감 임박순」, 「금액순」 → 「금액 높은순」(전체 공고와 같은 이름)으로 기대 글자만 고쳤다.
 const COLLECTED_AT = '2026-12-03T10:00:00+09:00'
 
 function mountBar(props = {}) {
-  return mount(RecommendedSortBar, { props: { sort: 'score', totalCount: 48, ...props } })
+  return mount(RecommendedSortBar, { props: { sort: 'score', ...props } })
 }
 
 // FR-MATCH-01.26(12/08): 정렬이 글자 탭에서 고르기(select)로 바뀌어 [5]를 고쳤다 (구조만, 이름 · 이벤트 기대값은 그대로).
@@ -68,12 +69,9 @@ describe('RecommendedSortBar', () => {
     expect(wrapper.emitted('update:sort')).toBeUndefined()
   })
 
-  it('[4] 건수는 천 단위 쉼표로 「1,234건」이다', () => {
-    expect(mountBar({ totalCount: 1234 }).text()).toContain('1,234건')
-  })
-
-  it('[4] totalCount가 없으면 건수 글자가 없다', () => {
-    expect(mountBar({ totalCount: null }).text()).not.toMatch(/\d건/)
+  // FR-BID-01.66 2차-1: 「n건」 줄을 없앴다 (건수는 탭 이름 옆에만)
+  it('[4] 「n건」 글자가 없다', () => {
+    expect(mountBar().text()).not.toMatch(/\d건/)
   })
 
   // FR-MYPAGE-01.11 (디자이너 검수 12/08): 제목 옆 기준 시각 알약을 없애고 LNB 상자(SectionShell)로 넘긴다
@@ -95,7 +93,7 @@ describe('RecommendedSortBar', () => {
     expect(sortField(wrapper).attributes('aria-label')).toBe('정렬')
   })
 
-  it('[12] 줄이 flex-wrap이라 좁은 화면에서 줄바꿈된다', () => {
-    expect(mountBar().classes()).toContain('flex-wrap')
+  it('[FR-BID-01.66 2차-1] 탭 줄 안에 들어가도록 감싸는 줄 없이 정렬 칸 하나만 그린다', () => {
+    expect(mountBar().classes()).toContain('ui-select')
   })
 })

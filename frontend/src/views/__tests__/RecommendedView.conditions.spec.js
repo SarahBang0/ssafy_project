@@ -165,7 +165,11 @@ describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
     expect(h1.element.nextElementSibling).toBe(bar().element)
     expect(bar().props('heading')).toBe('mobile')
     expect(bar().find('h2').classes()).toContain('d-md-none')
-    expect(bar().element.nextElementSibling.getAttribute('role')).toBe('tablist')
+    // FR-BID-01.66 2차-1: 탭과 정렬 칸이 한 줄 묶음이다
+    const tabRow = bar().element.nextElementSibling
+    expect(tabRow.classList).toContain('ui-sort-tabs')
+    expect(tabRow.querySelector('.ui-sort-tabs__bar [role="tablist"]')).not.toBeNull()
+    expect(tabRow.querySelector('.ui-sort-tabs__bar > .ui-sort-tabs__sort')).not.toBeNull()
     expect(wrapper.find('a[href="/company/conditions"]').exists()).toBe(false)
   })
 

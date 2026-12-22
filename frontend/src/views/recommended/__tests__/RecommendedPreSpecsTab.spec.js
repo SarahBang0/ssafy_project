@@ -528,10 +528,11 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
 })
 
 describe('FR-BID-01.66 15번 사전규격 정렬', () => {
-  const sortField = () => tabArea().find('.ui-select__field')
+  // FR-BID-01.66 2차-1: 정렬 칸이 탭 안이 아니라 맞춤 공고 틀의 탭 줄에 있다
+  const sortField = () => wrapper.find('.ui-sort-tabs__bar .ui-select__field')
   const openSort = async () => {
     await sortField().trigger('click')
-    return tabArea().findAll('[role="option"]')
+    return wrapper.findAll('.ui-sort-tabs__bar [role="option"]')
   }
   const choose = async (label) => {
     const options = await openSort()

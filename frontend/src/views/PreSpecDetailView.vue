@@ -233,7 +233,7 @@ const attachments = computed(() =>
           kind="PRE_SPEC"
           :number="preSpec.preSpecNo"
           :memo="memo"
-          class="mt-2"
+          class="mt-6"
           @saved="memo = $event"
           @unwatched="load(preSpec.preSpecNo)"
         />

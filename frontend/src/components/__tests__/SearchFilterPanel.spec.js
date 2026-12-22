@@ -182,12 +182,13 @@ describe('SearchFilterPanel (FR-BID-02.12)', () => {
     expect(wrapper.vm.values).toStrictEqual({ agency: '행정안전부' })
   })
 
-  it('[4] 분류: 선택지는 두 이름이고 비울 수 있다 (clearable)', async () => {
+  // FR-BID-01.66 2차-6: × (clearable) 대신 목록 맨 아래 「선택 지우기」·「닫기」 줄
+  it('[4] 분류: 선택지는 두 이름이고 × 없이 목록 아래 줄에 「닫기」가 있다', async () => {
     const wrapper = mountPanel()
     const vselect = select(wrapper)
 
     expect(vselect.props('items')).toStrictEqual(CATEGORIES)
-    expect(vselect.props('clearable')).toBe(true)
+    expect(vselect.props('clearable')).toBeFalsy()
 
     // 선택 목록을 열어 두 이름이 보이는지 확인한다 (메뉴는 body로 옮겨 그려진다)
     await vselect.find('.v-field').trigger('mousedown')
@@ -196,6 +197,12 @@ describe('SearchFilterPanel (FR-BID-02.12)', () => {
       el.textContent.trim(),
     )
     expect(items).toStrictEqual(CATEGORIES)
+    // 고른 것도 친 글자도 없으면 「선택 지우기」는 없다
+    expect(
+      [...document.body.querySelectorAll('.ui-category-menu__footer button')].map((el) =>
+        el.textContent.trim(),
+      ),
+    ).toStrictEqual(['닫기'])
   })
 
   it('[4] 분류를 고르면 값이 이름 문자열이고, 비우면 값에서 빠진다', async () => {
@@ -810,6 +817,44 @@ describe('SearchFilterPanel 분류 글자 찾기 (FR-BID-01.66 1번)', () => {
     expect(menuTexts('.ui-category-menu .v-list-item')).not.toContain('SW 및 시스템 개발 (2)')
   })
 
+  it('[2차-6] 입력칸 Tab은 아래 줄로 가고, 「선택 지우기」는 목록을 연 채 비우며 「닫기」는 목록을 닫는다', async () => {
+    const wrapper = mountPanel({
+      categories: CATEGORY_ITEMS,
+      filter: { category: '교육서비스' },
+    })
+    const footerButtons = () => [
+      ...document.body.querySelectorAll('.ui-category-menu__footer button'),
+    ]
+    const press = async (label) => {
+      footerButtons()
+        .find((el) => el.textContent.trim() === label)
+        .click()
+      await new Promise((resolve) => setTimeout(resolve, 50))
+    }
+    const field = input(wrapper, 'filter-category')
+    // 고른 분류가 있으면 패널이 접혀 시작하므로 먼저 편다
+    await wrapper.find('.filter-panel__toggle').trigger('click')
+    await openCategoryMenu(wrapper)
+
+    await field.trigger('keydown', { key: 'Tab' })
+    expect(footerButtons().map((el) => el.textContent.trim())).toStrictEqual([
+      '선택 지우기',
+      '닫기',
+    ])
+
+    expect(document.activeElement).toBe(footerButtons()[0])
+    expect(footerButtons().map((el) => el.type)).toStrictEqual(['button', 'button'])
+
+    await press('선택 지우기')
+    expect(wrapper.vm.values.category).toBeUndefined()
+    expect(document.activeElement).toBe(field.element)
+    expect(select(wrapper).props('menu')).toBe(true)
+
+    await press('닫기')
+    expect(select(wrapper).props('menu')).toBe(false)
+    expect(document.activeElement).toBe(field.element)
+  })
+
   it('맞는 분류가 없으면 「맞는 분류가 없습니다」를 보인다', async () => {
     const wrapper = mountPanel({ categories: CATEGORY_ITEMS })
     await openCategoryMenu(wrapper)
@@ -818,6 +863,10 @@ describe('SearchFilterPanel 분류 글자 찾기 (FR-BID-01.66 1번)', () => {
 
     expect(document.body.querySelector('.ui-category-menu').textContent).toContain(
       '맞는 분류가 없습니다',
+    )
+    // 2차-6: 결과가 없어도 아래 줄이 있고, 친 글자만 있어도 「선택 지우기」가 보인다
+    expect(document.body.querySelector('.ui-category-menu__footer').textContent).toMatch(
+      /선택 지우기\s*닫기/,
     )
   })
 })

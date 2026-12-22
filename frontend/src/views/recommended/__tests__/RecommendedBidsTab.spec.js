@@ -255,20 +255,21 @@ describe('RecommendedBidsTab (FR-MATCH-01.14)', () => {
 
   describe('건수·기준 시각·제목', () => {
     // FR-MYPAGE-01.11 (디자이너 검수 12/08): 제목 옆 기준 시각 알약을 없애고 LNB 상자(SectionShell)로 넘긴다
-    it('[4] 성공하면 「3건」이 보이고 응답 기준 시각을 묶음 틀로 넘기며 알약은 없다', async () => {
+    // FR-BID-01.66 2차-1: 목록 위 「n건」 줄을 없앴다 (건수는 탭 이름에만)
+    it('[4] 성공해도 「3건」 줄은 없고 응답 기준 시각을 묶음 틀로 넘기며 알약은 없다', async () => {
       await mountAt('/recommended')
       await answer(0)
 
-      expect(wrapper.text()).toContain('3건')
+      expect(tabArea().text()).not.toMatch(/\d건/)
       expect(reportedCollectedAt.at(-1)).toBe(COLLECTED_AT)
       expect(pill()).toBeUndefined()
     })
 
-    it('[4] 건수는 천 단위 쉼표다', async () => {
+    it('[4] 건수가 커도 목록에 「1,234건」 줄은 없다', async () => {
       await mountAt('/recommended')
       await answer(0, body({ totalCount: 1234 }))
 
-      expect(wrapper.text()).toContain('1,234건')
+      expect(tabArea().text()).not.toContain('1,234건')
     })
 
     it('[4] collectedAt이 null이면 알약만 없고 목록은 보인다', async () => {
@@ -276,7 +277,6 @@ describe('RecommendedBidsTab (FR-MATCH-01.14)', () => {
       await answer(0, body({ collectedAt: null }))
 
       expect(pill()).toBeUndefined()
-      expect(wrapper.text()).toContain('3건')
       expect(cardTitles()).toHaveLength(3)
     })
 

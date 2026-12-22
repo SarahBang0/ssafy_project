@@ -252,9 +252,9 @@ const showPagination = computed(
     </SearchTopBar>
 
     <!-- FR-BID-02.37 탭 줄: 왼쪽 탭(지금 탭에만 건수), 오른쪽 끝 정렬. 모양은 맞춤 화면(RecommendedView)과 같고, 선택은 라우트 이름이 아니라 주소의 tab 판정값이다.
-         넓으면 탭+정렬 한 줄 아래에 회색 선, 좁으면(감싸개 폭 480px 이하) 탭 아래 선 + 그 아래 오른쪽 끝 정렬 -->
-    <div class="bid-search__tabwrap mt-6 mb-2">
-      <div class="bid-search__tabbar">
+         좁아도 탭+정렬 한 줄 아래에 회색 선 (FR-BID-01.66 2차-2, 모양은 tokens.css .ui-sort-tabs) -->
+    <div class="ui-sort-tabs mt-6 mb-2">
+      <div class="bid-search__tabbar ui-sort-tabs__bar">
         <v-tabs :model-value="tab" align-tabs="start" @update:model-value="switchTab">
           <v-tab value="bids" class="text-none">
             입찰 공고<span v-if="tabCount('bids')" class="bid-search__count">{{
@@ -268,7 +268,7 @@ const showPagination = computed(
           </v-tab>
         </v-tabs>
         <SearchResultBar
-          class="bid-search__sort"
+          class="ui-sort-tabs__sort"
           :sort="condition.sort"
           @update:sort="go({ sort: $event, page: 1 })"
         />
@@ -311,43 +311,6 @@ const showPagination = computed(
 </template>
 
 <style scoped>
-/* 탭 줄 폭을 재는 틀 (화면 폭이 아니라 LNB를 뺀 본문 폭 기준) */
-.bid-search__tabwrap {
-  container-type: inline-size;
-}
-
-/* 넓을 때: 탭은 왼쪽, 정렬은 오른쪽 끝. 밑줄은 전역 .v-tabs 선 대신 이 줄 감싸개가 본문 폭 전체에 긋는다 */
-.bid-search__tabbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  border-bottom: 1px solid var(--line);
-}
-
-.bid-search__tabbar :deep(.v-tabs) {
-  border-bottom: 0;
-}
-
-.bid-search__sort {
-  margin-left: auto;
-}
-
-/* 좁을 때(480px 이하): 선은 탭 바로 아래, 정렬은 그 아래 줄 오른쪽 끝 (FR-BID-02.37 정한 것 38번) */
-@container (max-width: 480px) {
-  .bid-search__tabbar {
-    border-bottom: 0;
-  }
-
-  .bid-search__tabbar :deep(.v-tabs) {
-    flex: 1 1 100%;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .bid-search__sort {
-    margin-top: 8px;
-  }
-}
-
 /* 탭 줄 선과 겹쳐 두 줄로 보이지 않게, 이 화면에서만 목록 맨 위 윗선을 끈다 (두 탭 목록 부품의 rows 상자) */
 .bid-search :deep(.search-result-list__rows),
 .bid-search :deep(.pre-spec-result-list__rows) {

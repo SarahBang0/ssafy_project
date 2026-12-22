@@ -70,6 +70,32 @@ watch(
 // 분류 칸에 치고 있는 글자 (FR-BID-01.66 1번). 치는 동안에는 고른 이름을 감춰 글자가 겹치지 않는다
 const categorySearch = ref('')
 
+// FR-BID-01.66 2차-6: 목록 맨 아래 고정 줄 「선택 지우기」 · 「닫기」 (칸의 × 는 없다)
+const categoryBox = ref(null)
+const categoryFooter = ref(null)
+const categoryMenu = ref(false)
+
+// 목록은 연 채 비운다. 「선택 지우기」가 사라지기 전에 초점을 입력칸으로 옮긴다
+function clearCategory() {
+  categoryBox.value.focus()
+  form.category = null
+  categorySearch.value = ''
+}
+
+function closeCategory() {
+  categoryMenu.value = false
+  categoryBox.value.focus()
+}
+
+// 목록은 body에 그려져 입력칸의 Tab이 그냥은 아래 줄에 닿지 않는다. 닫혀 있으면 원래대로 둔다
+function onCategoryKeydown(event) {
+  if (event.key !== 'Tab' || event.shiftKey || !categoryMenu.value) return
+  const button = categoryFooter.value?.querySelector('button')
+  if (!button) return
+  event.preventDefault()
+  button.focus()
+}
+
 const result = computed(() => readFilterForm(form))
 const errors = computed(() => result.value.errors)
 // 금액 칸 아래 한 줄: 최소 > 최대가 먼저, 다음 형식 오류 (두 입력이 한 칸이라 글도 한 곳, FR-BID-02.27)
@@ -185,8 +211,10 @@ defineExpose({
           <!-- FR-BID-01.66 1번: 글자를 치면 이름(value)에 그 글자가 든 분류만 남는다. 건수 숫자로는 찾지 않고, 남은 항목이 없는 묶음 제목은 Vuetify가 뺀다 -->
           <v-autocomplete
             id="filter-category"
+            ref="categoryBox"
             v-model="form.category"
             v-model:search="categorySearch"
+            v-model:menu="categoryMenu"
             :items="categories"
             filter-keys="value"
             no-data-text="맞는 분류가 없습니다"
@@ -194,11 +222,11 @@ defineExpose({
             variant="outlined"
             density="comfortable"
             hide-details
-            clearable
             :disabled="preSpec"
             class="ui-field filter-panel__category"
             :class="{ 'filter-panel__category--typing': categorySearch }"
             :menu-props="{ contentClass: 'ui-category-menu' }"
+            @keydown="onCategoryKeydown"
           >
             <template #selection="{ item }">
               <span class="v-autocomplete__selection-text">{{ item.value }}</span>
@@ -223,6 +251,30 @@ defineExpose({
                   />
                 </template>
               </v-list-item>
+            </template>
+            <!-- Enter는 VMenu가 가로채 click이 안 나므로 여기서 멈춘다. mousedown은 초점을 입력칸에 둔다 -->
+            <template #menu-footer>
+              <div ref="categoryFooter" class="ui-category-menu__footer">
+                <button
+                  v-if="form.category || categorySearch"
+                  type="button"
+                  class="ui-category-menu__action"
+                  @mousedown.prevent
+                  @keydown.enter.stop
+                  @click="clearCategory"
+                >
+                  선택 지우기
+                </button>
+                <button
+                  type="button"
+                  class="ui-category-menu__action ui-category-menu__action--close"
+                  @mousedown.prevent
+                  @keydown.enter.stop
+                  @click="closeCategory"
+                >
+                  닫기
+                </button>
+              </div>
             </template>
           </v-autocomplete>
           <p v-if="preSpec" class="filter-panel__note">사전규격에는 분류·협상 정보가 없습니다</p>

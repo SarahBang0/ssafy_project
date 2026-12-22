@@ -304,7 +304,7 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
               <span class="d-sr-only">고르기</span>
             </th>
             <th scope="col" role="columnheader">준비할 것</th>
-            <th scope="col" role="columnheader">근거</th>
+            <th scope="col" role="columnheader" class="prep__source-head">근거</th>
           </tr>
         </thead>
         <tbody
@@ -401,7 +401,7 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
                 </th>
                 <th scope="col" role="columnheader">무엇</th>
                 <th scope="col" role="columnheader">어떻게</th>
-                <th scope="col" role="columnheader">근거</th>
+                <th scope="col" role="columnheader" class="prep__source-head">근거</th>
               </tr>
             </thead>
             <tbody role="rowgroup">
@@ -761,6 +761,19 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
   margin: 4px 0 0;
   padding: 0;
   list-style: none;
+}
+
+/* FR-BID-01.66 2차-4: 960 이상에서 근거 열은 표 오른쪽 끝에 붙인다 (머리글 · 값 · 펼친 목록 오른쪽 정렬, 끝 여백 24) */
+@media (min-width: 960px) {
+  .prep__table :is(th, td):is(.prep__source-head, .prep__source) {
+    padding-right: 24px;
+    text-align: right;
+  }
+
+  .prep__source-toggle {
+    padding: 0;
+    text-align: right;
+  }
 }
 
 /* 960 미만: 무엇 · 어떻게 · 근거를 위아래로 */
