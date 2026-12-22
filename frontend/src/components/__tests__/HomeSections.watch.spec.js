@@ -7,6 +7,7 @@ import ApiError from '@/api/ApiError'
 import { unwatchBid, watchBid } from '@/api/watches'
 import HomeSections from '@/components/HomeSections.vue'
 import {
+  confirmRemove,
   heartOf,
   hold,
   loginAs,
@@ -143,6 +144,7 @@ describe('FR-WATCH-01.7 HomeSections 하트 연결', () => {
     const w = mountHome(homeData({ closing: [bid(1, { watched: true }), bid(2), bid(3)] }))
 
     await press(cardAt(closing(w)))
+    await confirmRemove()
 
     expect(unwatchBid).toHaveBeenCalledTimes(1)
     expect(unwatchBid).toHaveBeenCalledWith(NO_1)
@@ -221,6 +223,7 @@ describe('FR-WATCH-01.7 HomeSections 하트 연결', () => {
     const request = hold(bidOverrides.watched ? unwatchBid : watchBid)
     const w = mountHome(homeData({ closing: [bid(1, bidOverrides), bid(2), bid(3)] }))
     await press(cardAt(closing(w)))
+    if (bidOverrides.watched) await confirmRemove()
 
     request.reject(error)
     await flushPromises()

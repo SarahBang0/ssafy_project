@@ -11,6 +11,7 @@ import { unwatchPreSpec, watchPreSpec } from '@/api/watches'
 import BidCardSkeleton from '@/components/BidCardSkeleton.vue'
 import PreSpecRow from '@/components/recommended/PreSpecRow.vue'
 import {
+  confirmRemove,
   hold,
   LOGIN_DIALOG_TITLE,
   stubVisualViewport,
@@ -377,6 +378,7 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
       await answer(0, body({ items: [preSpec(1, { watched: true }), preSpec(2)] }))
 
       await press(cards()[0])
+      await confirmRemove()
 
       expect(unwatchPreSpec).toHaveBeenCalledWith(NO_1)
       expect(labelOf(cards()[0])).toBe('찜하기')

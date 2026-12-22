@@ -1,7 +1,9 @@
 // FR-MYPAGE-01.10 (디자인 시안 v2): 입찰 관리(찜 · 보드 · 요약) 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
+import { flushPromises } from '@vue/test-utils'
 import { expect, vi } from 'vitest'
 
 import { useAuthStore } from '@/stores/auth'
+import { useWatchRemoveStore } from '@/stores/watchRemove'
 
 // FR-WATCH-01.7 화면 테스트가 같이 쓰는 도우미 (spec 파일이 아니라 모으지 않는다).
 
@@ -41,6 +43,13 @@ export function stubVisualViewport() {
     addEventListener() {},
     removeEventListener() {},
   })
+}
+
+// FR-WATCH-01.10 찬 하트를 눌러 열린 해제 확인에 「해제」로 답한다. 묻고 있지 않으면 실패한다
+export async function confirmRemove() {
+  expect(useWatchRemoveStore().open).toBe(true)
+  useWatchRemoveStore().answer(true)
+  await flushPromises()
 }
 
 // v-dialog는 body 쪽 오버레이로 옮겨 그려지고, jsdom에서는 닫혀도 요소가 남는다. 열려 있는지는 활성 표시로 본다.

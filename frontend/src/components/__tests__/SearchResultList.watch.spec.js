@@ -7,6 +7,7 @@ import ApiError from '@/api/ApiError'
 import { unwatchBid, watchBid } from '@/api/watches'
 import SearchResultList from '@/components/SearchResultList.vue'
 import {
+  confirmRemove,
   heartOf,
   hold,
   loginAs,
@@ -122,6 +123,7 @@ describe('FR-WATCH-01.7 SearchResultList 하트 연결', () => {
     const w = mountList([bid(1, { watched: true }), bid(2)])
 
     await press(cards(w)[0])
+    await confirmRemove()
 
     expect(unwatchBid).toHaveBeenCalledWith(NO_1)
     expect(watchBid).not.toHaveBeenCalled()
@@ -210,6 +212,7 @@ describe('FR-WATCH-01.7 SearchResultList 하트 연결', () => {
     hold(unwatchBid)
     const w = mountList([bid(1, { watched: true }), bid(2)])
     await press(cards(w)[0])
+    await confirmRemove()
     expect(labelOf(cards(w)[0])).toBe(LABEL_OFF)
 
     await w.setProps({ items: [bid(1, { watched: true }), bid(2)] })
@@ -226,6 +229,7 @@ describe('FR-WATCH-01.7 SearchResultList 하트 연결', () => {
 
     await press(cards(w)[0])
     await press(cards(w)[1])
+    await confirmRemove()
 
     // 눌림(click)은 DOM 이벤트가 뿌리에서 잡힌 것이라 뺀다
     const names = Object.keys(w.emitted()).filter((name) => name !== 'click')

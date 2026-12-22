@@ -8,6 +8,7 @@ import { getBidDetail } from '@/api/bids'
 import { BID_DETAIL_MOCK } from '@/api/mocks/bidDetail'
 import { unwatchBid, watchBid } from '@/api/watches'
 import {
+  confirmRemove,
   deferred,
   hold,
   loginAs,
@@ -93,6 +94,7 @@ describe('FR-WATCH-01.7 BidDetailView 찜하기 연결', () => {
     const w = await mountDetail()
 
     await press(w)
+    await confirmRemove()
 
     expect(unwatchBid).toHaveBeenCalledWith(NO)
     expect(watchBid).not.toHaveBeenCalled()
@@ -128,6 +130,7 @@ describe('FR-WATCH-01.7 BidDetailView 찜하기 연결', () => {
     const request = hold(unwatchBid)
     const w = await mountDetail()
     await press(w)
+    await confirmRemove()
 
     request.reject(serverError())
     await flushPromises()

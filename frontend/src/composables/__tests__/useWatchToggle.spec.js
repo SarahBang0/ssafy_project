@@ -3,7 +3,9 @@ import { computed } from 'vue'
 
 import ApiError from '@/api/ApiError'
 import { unwatchBid, unwatchPreSpec, watchBid, watchPreSpec } from '@/api/watches'
+import { confirmRemove } from '@/components/watch/__tests__/watchTestHelpers'
 import { useAuthStore } from '@/stores/auth'
+import { useWatchRemoveStore } from '@/stores/watchRemove'
 import { useWatchToggle } from '../useWatchToggle.js'
 
 // FR-WATCH-01.5 하트 토글 (docs/tdd/FR-WATCH-01/FR-WATCH-01.5.md 케이스 7~18)
@@ -86,22 +88,24 @@ describe('useWatchToggle bid (FR-WATCH-01.5)', () => {
     expect(watched.value).toBe(true)
   })
 
-  it('[8] 찜한 하트를 누르면 확인 없이 바로 isWatched가 false가 된다', () => {
+  it('[8] 찜한 하트를 누르고 「해제」를 답하면 isWatched가 false가 된다', async () => {
     login()
     const toggle = useWatchToggle('bid')
     hold(unwatchBid)
 
     toggle.toggle(NO, true)
+    await confirmRemove()
 
     expect(toggle.isWatched(NO, true)).toBe(false)
   })
 
-  it('[8] 누르면 unwatchBid가 그 번호로 한 번 불린다', () => {
+  it('[8] 누르면 unwatchBid가 그 번호로 한 번 불린다', async () => {
     login()
     const toggle = useWatchToggle('bid')
     hold(unwatchBid)
 
     toggle.toggle(NO, true)
+    await confirmRemove()
 
     expect(unwatchBid).toHaveBeenCalledTimes(1)
     expect(unwatchBid).toHaveBeenCalledWith(NO)
@@ -114,6 +118,7 @@ describe('useWatchToggle bid (FR-WATCH-01.5)', () => {
     const request = hold(unwatchBid)
 
     const result = toggle.toggle(NO, true)
+    await confirmRemove()
     request.resolve(null)
 
     expect(await result).toBeNull()
@@ -139,6 +144,7 @@ describe('useWatchToggle bid (FR-WATCH-01.5)', () => {
       const request = hold(apiFn)
 
       const result = toggle.toggle(NO, serverWatched)
+      if (serverWatched) await confirmRemove()
       request.reject(error)
 
       expect(await result).toBe(expected)
@@ -194,6 +200,7 @@ describe('useWatchToggle bid (FR-WATCH-01.5)', () => {
     hold(unwatchBid)
 
     toggle.toggle(NO, false)
+    await confirmRemove()
 
     expect(unwatchBid).toHaveBeenCalledTimes(1)
     expect(unwatchBid).toHaveBeenCalledWith(NO)
@@ -323,11 +330,12 @@ describe('useWatchToggle bid (FR-WATCH-01.5)', () => {
 
   it.each([[false], [true]])(
     '[18] 서버값 %s 하트를 누른 뒤 reset()하면 덮어쓴 값이 사라져 서버값을 따른다',
-    (serverWatched) => {
+    async (serverWatched) => {
       login()
       const toggle = useWatchToggle('bid')
       hold(serverWatched ? unwatchBid : watchBid)
       toggle.toggle(NO, serverWatched)
+      if (serverWatched) await confirmRemove()
       expect(toggle.isWatched(NO, serverWatched)).toBe(!serverWatched)
 
       toggle.reset()
@@ -365,12 +373,13 @@ describe('useWatchToggle preSpec (FR-WATCH-01.5)', () => {
     expect(watchBid).not.toHaveBeenCalled()
   })
 
-  it('[17] 찜한 사전규격 하트를 누르면 unwatchPreSpec이 불린다', () => {
+  it('[17] 찜한 사전규격 하트를 누르면 unwatchPreSpec이 불린다', async () => {
     login()
     const toggle = useWatchToggle('preSpec')
     hold(unwatchPreSpec)
 
     toggle.toggle(PRE_SPEC_NO, true)
+    await confirmRemove()
 
     expect(unwatchPreSpec).toHaveBeenCalledTimes(1)
     expect(unwatchPreSpec).toHaveBeenCalledWith(PRE_SPEC_NO)
@@ -410,6 +419,7 @@ describe('useWatchToggle 세대 번호 (FR-WATCH-01.7 케이스 13)', () => {
     await firstResult
     const second = hold(unwatchBid)
     const secondResult = toggle.toggle(NO, false) // 해제 시도 (덮어쓴 값 false)
+    await confirmRemove()
 
     toggle.reset() // 다시 불러옴: 서버는 watched=false
     second.reject(apiError('INTERNAL_ERROR', 500))
@@ -456,5 +466,44 @@ describe('useWatchToggle 세대 번호 (FR-WATCH-01.7 케이스 13)', () => {
     request.reject(apiError('INTERNAL_ERROR', 500))
 
     expect(await result).toBe('watch-failed')
+  })
+})
+
+describe('useWatchToggle 해제 확인 (FR-WATCH-01.10)', () => {
+  it('찬 하트를 눌러도 답하기 전에는 해제 요청이 없고 하트도 그대로다', async () => {
+    login()
+    const toggle = useWatchToggle('bid')
+
+    toggle.toggle(NO, true)
+    await Promise.resolve()
+
+    expect(useWatchRemoveStore().open).toBe(true)
+    expect(unwatchBid).not.toHaveBeenCalled()
+    expect(toggle.isWatched(NO, true)).toBe(true)
+    expect(toggle.isPending(NO)).toBe(false)
+  })
+
+  it('취소하면 결과 canceled를 돌려주고 요청 없이 하트가 그대로다', async () => {
+    login()
+    const toggle = useWatchToggle('bid')
+
+    const result = toggle.toggle(NO, true)
+    useWatchRemoveStore().answer(false)
+
+    expect(await result).toBe('canceled')
+    expect(unwatchBid).not.toHaveBeenCalled()
+    expect(toggle.isWatched(NO, true)).toBe(true)
+  })
+
+  it('답을 기다리다 로그아웃되면 해제를 답해도 요청 없이 login-required다', async () => {
+    login()
+    const toggle = useWatchToggle('bid')
+
+    const result = toggle.toggle(NO, true)
+    useAuthStore().clear()
+    useWatchRemoveStore().answer(true)
+
+    expect(await result).toBe('login-required')
+    expect(unwatchBid).not.toHaveBeenCalled()
   })
 })
