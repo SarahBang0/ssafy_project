@@ -36,6 +36,7 @@ import UiSectionHead from '@/components/ui/UiSectionHead.vue'
 import UiSpinner from '@/components/ui/UiSpinner.vue'
 import { useChecklistPick } from '@/composables/useChecklistPick'
 import { useAuthStore } from '@/stores/auth'
+import { useChatStore } from '@/stores/chat'
 import { pollQuestion } from '@/utils/aiPolling'
 import { PICK_TAKEN_LABEL, PICK_WATCH_NEEDED_MESSAGE } from '@/utils/checklistPick'
 import { formatCollectedAt, formatCollectedShort } from '@/utils/dateText'
@@ -53,6 +54,7 @@ const props = defineProps({
 const emit = defineEmits(['unwatched'])
 
 const auth = useAuthStore()
+const chat = useChatStore()
 const route = useRoute()
 
 const result = shallowRef(null)
@@ -60,6 +62,18 @@ const failed = ref(false)
 const explain = shallowRef(null)
 const explainPhase = ref('idle') // 'idle' | 'loading' | 'done' | 'failed' | 'busy'
 let latest = 0
+
+// FR-AI-01.21: 설명이 도는 동안만 챗봇에 이 공고 번호를 알린다. 지울 때는 여기서 둔 값일 때만 지운다
+let marked = null
+function markExplaining(bidNo) {
+  if (bidNo) chat.explainingBidNo = bidNo
+  else if (marked && chat.explainingBidNo === marked) chat.explainingBidNo = null
+  marked = bidNo
+}
+// sync: 공고 번호가 바뀌어 idle로 돌아가는 순간 앞 공고의 안내가 남지 않게
+watch(explainPhase, (phase) => markExplaining(phase === 'loading' ? props.bidNo : null), {
+  flush: 'sync',
+})
 
 async function load() {
   const seq = ++latest
@@ -81,6 +95,7 @@ async function load() {
 watch(() => [props.bidNo, auth.isLoggedIn], load, { immediate: true })
 onBeforeUnmount(() => {
   latest += 1
+  markExplaining(null)
 })
 
 async function loadExplain(seq = latest) {
@@ -88,7 +103,7 @@ async function loadExplain(seq = latest) {
   explain.value = null
   explainPhase.value = 'loading'
   try {
-    const accepted = await requestQualificationExplain(props.bidNo)
+    const accepted = await chat.trackExplain(requestQualificationExplain(props.bidNo))
     if (!isActive()) return
     const answer = await pollQuestion(accepted.questionId, {
       isActive,
