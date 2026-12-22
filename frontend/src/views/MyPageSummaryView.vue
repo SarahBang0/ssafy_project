@@ -91,7 +91,7 @@ function onSaved(payload) {
 
     <ConditionsBar
       data-testid="summary-conditions"
-      class="mt-6 mb-8"
+      class="ui-field-on-page mt-6 mb-8"
       heading="always"
       boxed
       :status="conditions.phase.value"

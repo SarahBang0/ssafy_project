@@ -9,7 +9,8 @@ import WithdrawCard from '@/components/mypage/WithdrawCard.vue'
 vi.mock('@/api/members')
 
 // FR-BOARD-01.9 수용 기준 8: 탈퇴 확인 창에 쓴 글 안내 한 줄이 늘 보이고 기존 안내·비밀번호 칸·버튼은 그대로다.
-const POSTS_NOTICE = '쓴 글과 댓글이 있다면 탈퇴한 뒤에도 남고, 지울 수 없습니다'
+// FR-MYPAGE-01.29: 요구사항 변경으로 창 안내가 짧은 문구의 점 목록이 되어 기대 글자를 고침
+const POSTS_NOTICE = '쓴 글과 댓글은 남고, 지울 수 없습니다'
 
 let wrapper
 
@@ -50,10 +51,8 @@ describe('FR-BOARD-01.9 탈퇴 창의 쓴 글 안내', () => {
 
     const dialog = document.body.querySelector('[role="dialog"]')
     expect(dialog.textContent).toContain(POSTS_NOTICE)
-    expect(dialog.textContent).toContain('탈퇴하면 이 계정으로 다시 로그인할 수 없습니다')
-    expect(dialog.textContent).toContain(
-      '탈퇴하고 30일 뒤부터 같은 이메일로 다시 가입할 수 있습니다',
-    )
+    expect(dialog.textContent).toContain('이 계정으로 다시 로그인할 수 없습니다')
+    expect(dialog.textContent).toContain('같은 이메일 재가입: 탈퇴하고 30일 뒤부터')
     expect(dialog.querySelector('#withdraw-password')).not.toBeNull()
     expect([...dialog.querySelectorAll('button')].map((b) => b.textContent.trim())).toEqual(
       expect.arrayContaining(['취소', '탈퇴']),

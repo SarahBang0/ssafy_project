@@ -43,13 +43,14 @@ async function mountAs(role, profile = {}) {
   await openProfileEditor(wrapper)
 }
 const extra = () => wrapper.find('[data-testid="company-extra"]')
+// FR-MYPAGE-01.29: 라디오가 사이트 부품(UiRadioGroup)이 되어 선택자를 .v-radio에서 바꿈
 const radioLabels = () =>
   extra()
-    .findAll('.v-radio')
+    .findAll('.ui-radio-group__item')
     .map((r) => r.text())
 const radio = (label) =>
   extra()
-    .findAll('.v-radio')
+    .findAll('.ui-radio-group__item')
     .find((r) => r.text() === label)
 async function choose(label) {
   await radio(label).find('input').setValue(true)

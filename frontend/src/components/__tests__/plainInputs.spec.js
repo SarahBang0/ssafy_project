@@ -24,13 +24,13 @@ describe('일반 입력 칸 G2 · 마우스 올림 (FR-BID-02.31)', () => {
     expect(css).toMatch(/--v-field-border-opacity:\s*0/)
   })
 
-  it('2번 공고 고르기 · 챗봇 질문 칸: 바탕 --bg · 테두리 없음 · 모서리 6, 초점이면 청록 1px', () => {
+  it('2번 공고 고르기 · 챗봇 질문 칸: 바탕 --field-bg · 테두리 없음 · 모서리 6, 초점이면 청록 1px', () => {
     for (const [source, box, focus] of [
       [pickerSource, '.post-bid-picker__search', '.post-bid-picker__search:focus-within'],
       [chatSource, '.chat__input', '.chat__input:focus'],
     ]) {
       const base = block(source, box)
-      expect(base).toMatch(/background:\s*var\(--bg\)/)
+      expect(base).toMatch(/background:\s*var\(--field-bg\)/)
       expect(base).toMatch(/border:\s*1px solid transparent/)
       expect(base).toMatch(/border-radius:\s*var\(--radius-md\)/)
       expect(block(source, focus)).toMatch(/border-color:\s*var\(--accent-strong\)/)

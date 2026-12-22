@@ -7,6 +7,8 @@ import { useAuthStore } from '@/stores/auth'
 import { serverMessageOr } from '@/utils/serverMessage'
 import {
   PASSWORD_MESSAGE,
+  passwordErrorOnBlur,
+  passwordErrorOnInput,
   validateSignupPassword,
   validateSignupPasswordConfirm,
 } from '@/utils/signupRules'
@@ -43,9 +45,13 @@ const confirmField = ref(null)
 
 function onPasswordInput(value) {
   password.value = value
-  passwordError.value = ''
+  passwordError.value = passwordErrorOnInput(value, passwordError.value)
   // 새 비밀번호를 고치면 확인 칸 오류도 지운다 (가입과 같다)
   confirmError.value = ''
+}
+
+function onPasswordBlur() {
+  passwordError.value = passwordErrorOnBlur(password.value, passwordError.value)
 }
 
 function onConfirmInput(value) {
@@ -120,6 +126,7 @@ function showFailure(error) {
             :aria-invalid="Boolean(passwordError)"
             aria-describedby="reset-password-help"
             @update:model-value="onPasswordInput"
+            @blur="onPasswordBlur"
           />
           <p
             id="reset-password-help"

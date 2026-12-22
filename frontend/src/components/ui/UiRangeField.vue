@@ -257,7 +257,7 @@ function focusFrom(event) {
 </template>
 
 <style scoped>
-/* 01.35 G2 입력 칸: 테두리 없이 --bg, 높이 --field-h, 모서리 6, 누르면 청록 1px, 오류면 빨간 1px */
+/* 01.35 G2 입력 칸: 테두리 없이 --field-bg, 높이 --field-h, 모서리 6, 누르면 청록 1px, 오류면 빨간 1px */
 .ui-range {
   display: flex;
   align-items: center;
@@ -266,7 +266,7 @@ function focusFrom(event) {
   padding: 0 12px;
   border: 1px solid transparent;
   border-radius: var(--radius-md);
-  background: var(--bg);
+  background: var(--field-bg);
   cursor: text;
 }
 

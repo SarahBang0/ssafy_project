@@ -311,3 +311,45 @@ describe('MyInfoCard 이름 수정 (FR-USER-05.9)', () => {
     expect(w.find('[role="alert"]').exists()).toBe(false)
   })
 })
+
+describe('MyInfoCard 버튼 자리 (FR-MYPAGE-01.29)', () => {
+  beforeEach(() => {
+    vi.mocked(updateName).mockReset()
+  })
+  afterEach(() => {
+    wrapper?.unmount()
+  })
+
+  // 앞 요소보다 뒤에 있는가 (문서 순서)
+  const isAfter = (el, before) =>
+    Boolean(before.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)
+  const rowOf = (w, text) => button(w, text).element.parentElement
+
+  it('「정보 수정」은 제목 줄이 아니라 표 뒤의 오른쪽 끝 버튼 줄에 있다', () => {
+    const w = mountCard()
+
+    const row = rowOf(w, '정보 수정')
+    expect(isAfter(row, w.find('dl').element)).toBe(true)
+    expect([...row.classList]).toEqual(expect.arrayContaining(['d-flex', 'justify-end', 'mt-4']))
+    expect(row.contains(w.find('h2').element)).toBe(false)
+    expect(w.find('h2').element.parentElement.tagName).toBe('FORM')
+  })
+
+  it('편집 중 「저장」·「취소」도 같은 자리이고, 저장 실패 문구는 표와 버튼 사이에 보인다', async () => {
+    vi.mocked(updateName).mockRejectedValue(new ApiError({ code: 'INTERNAL_ERROR', status: 500 }))
+    const w = mountCard()
+    await startEdit(w)
+    await input(w).setValue('김철수')
+    await save(w)
+    await flushPromises()
+
+    const row = rowOf(w, '저장')
+    expect(rowOf(w, '취소')).toBe(row)
+    expect([...row.classList]).toEqual(
+      expect.arrayContaining(['d-flex', 'justify-end', 'mt-4', 'ga-2']),
+    )
+    const alert = w.find('[role="alert"]').element
+    expect(isAfter(alert, w.find('dl').element)).toBe(true)
+    expect(isAfter(row, alert)).toBe(true)
+  })
+})

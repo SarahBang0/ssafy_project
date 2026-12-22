@@ -84,6 +84,7 @@ defineExpose({ focus: () => field.value?.focus() })
 .password-field__value {
   min-width: 0;
   padding: 12px 16px;
+  background: var(--white);
 }
 
 .password-field__value :deep(.v-input) {
