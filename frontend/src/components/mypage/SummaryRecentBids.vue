@@ -81,7 +81,7 @@ const rows = computed(() =>
               label
               color="error"
               variant="outlined"
-              class="summary-recent-bids__canceled"
+              class="summary-recent-bids__canceled font-weight-bold"
               >취소됨</v-chip
             >
             <!-- DdayChip의 「마감」과 같은 모양. 브라우저 시계가 아니라 서버 closed를 따른다 -->
@@ -115,8 +115,8 @@ const rows = computed(() =>
   border-top: 1px solid var(--line);
 }
 
-/* 찜 줄의 「취소됨」 배지와 같은 모서리 */
-.summary-recent-bids__canceled {
-  border-radius: var(--radius-xs);
+/* 같은 칸의 D-day 배지와 글자 옆 여백(8px)을 맞춘다: 테두리 1px만큼 안쪽 여백을 줄인다 */
+.v-chip.summary-recent-bids__canceled {
+  padding-inline: 7px;
 }
 </style>
