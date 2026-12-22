@@ -16,6 +16,7 @@ import { useDisplay } from 'vuetify'
 import { saveProfile } from '@/api/companies'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import CompanyExtraFields from '@/components/company/CompanyExtraFields.vue'
+import CompanyFormRow from '@/components/company/CompanyFormRow.vue'
 import LicenseField from '@/components/company/LicenseField.vue'
 import RegionField from '@/components/company/RegionField.vue'
 import UiInfoNote from '@/components/ui/UiInfoNote.vue'
@@ -246,18 +247,21 @@ defineExpose({ name, businessNo, industry, province, district, missingRegion, or
 </script>
 
 <template>
-  <v-card variant="outlined" class="pa-6">
+  <!-- FR-MYPAGE-01.29 보기 화면과 같은 흰 카드 (v-card는 테두리 · 그림자를 덮어 쓰지 않는다) -->
+  <div class="ui-card pa-6">
     <!-- 폼 제출은 쓰지 않는다 (저장은 버튼 클릭으로만 부른다, 정한 것 28번) -->
     <form novalidate @submit.prevent>
-      <div class="mb-6">
+      <CompanyFormRow>
         <!-- FR-USER-07.26 개인 회원은 「이름 *」. 회원 종류를 받기 전에는 기업 글자로 자리만 잡고 가린다 -->
-        <label
-          for="company-name"
-          class="d-block text-body-2 font-weight-medium mb-2"
-          :class="{ 'company-form__pending': pending }"
-        >
-          {{ personal ? '이름 *' : '회사명 *' }}
-        </label>
+        <template #name>
+          <label
+            for="company-name"
+            class="d-block text-body-2 font-weight-medium"
+            :class="{ 'company-form__pending': pending }"
+          >
+            {{ personal ? '이름 *' : '회사명 *' }}
+          </label>
+        </template>
         <v-text-field
           id="company-name"
           ref="nameField"
@@ -276,11 +280,13 @@ defineExpose({ name, businessNo, industry, province, district, missingRegion, or
         <p v-if="nameError" id="company-name-error" class="text-caption text-error mt-1 mb-0">
           {{ nameError }}
         </p>
-      </div>
-      <div class="mb-6" :class="{ 'company-form__pending': pending }">
-        <label for="company-business-no" class="d-block text-body-2 font-weight-medium mb-2">
-          사업자번호 (선택)
-        </label>
+      </CompanyFormRow>
+      <CompanyFormRow size="short" :class="{ 'company-form__pending': pending }">
+        <template #name>
+          <label for="company-business-no" class="d-block text-body-2 font-weight-medium">
+            사업자번호 (선택)
+          </label>
+        </template>
         <v-text-field
           id="company-business-no"
           ref="businessNoField"
@@ -306,9 +312,8 @@ defineExpose({ name, businessNo, industry, province, district, missingRegion, or
           {{ businessNoError }}
         </p>
         <UiInfoNote v-if="personal" class="mt-2">개인사업자라면 입력해 주십시오</UiInfoNote>
-      </div>
+      </CompanyFormRow>
       <RegionField
-        class="mb-6"
         id-base="company-region"
         :province="province"
         :district="district"
@@ -323,10 +328,10 @@ defineExpose({ name, businessNo, industry, province, district, missingRegion, or
         @update:district="pickDistrict"
         @retry="$emit('retry-regions')"
       />
-      <div>
-        <label for="company-industry" class="d-block text-body-2 font-weight-medium mb-2">
-          업종
-        </label>
+      <CompanyFormRow>
+        <template #name>
+          <label for="company-industry" class="d-block text-body-2 font-weight-medium">업종</label>
+        </template>
         <v-text-field
           id="company-industry"
           ref="industryField"
@@ -350,10 +355,9 @@ defineExpose({ name, businessNo, industry, province, district, missingRegion, or
         >
           {{ industryError }}
         </p>
-      </div>
+      </CompanyFormRow>
       <LicenseField
         v-model="licenses"
-        class="mt-6"
         input-id="company-licenses"
         :disabled="saving"
         @update:model-value="edit()"
@@ -362,7 +366,6 @@ defineExpose({ name, businessNo, industry, province, district, missingRegion, or
         v-model:scale="scale"
         v-model:direct-production="directProduction"
         v-model:direct-production-items="directProductionItems"
-        class="mt-6"
         :editable="isOwner"
         :disabled="saving"
         :hide-scale="personal"
@@ -394,7 +397,7 @@ defineExpose({ name, businessNo, industry, province, district, missingRegion, or
       cancel-text="취소"
       @confirm="confirmChange"
     />
-  </v-card>
+  </div>
 </template>
 
 <style scoped>

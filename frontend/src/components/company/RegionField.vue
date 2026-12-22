@@ -4,6 +4,8 @@
 // 시·도를 바꿀 때 시·군·구를 비우는 일은 부모가 한다. 목록 실패 안내·다시 시도·「목록에 없음」 안내는 이 칸 아래에 둔다.
 import { computed } from 'vue'
 
+import CompanyFormRow from '@/components/company/CompanyFormRow.vue'
+
 const NONE = { title: '선택 안 함', value: null }
 
 const props = defineProps({
@@ -53,9 +55,11 @@ const describedBy = computed(() => (props.missingRegion != null ? noteId.value :
 </script>
 
 <template>
-  <div>
-    <div :id="labelId" class="text-body-2 font-weight-medium mb-2">소재 지역</div>
-    <v-row role="group" :aria-labelledby="labelId" dense>
+  <CompanyFormRow size="full">
+    <template #name>
+      <div :id="labelId" class="region-field__name text-body-2 font-weight-medium">소재 지역</div>
+    </template>
+    <v-row role="group" :aria-labelledby="labelId" class="region-field__pair" dense>
       <v-col cols="12" sm="6">
         <label
           :id="`${provinceId}-label`"
@@ -117,5 +121,20 @@ const describedBy = computed(() => (props.missingRegion != null ? noteId.value :
     <p v-if="failed && savedRegion != null" class="text-caption mt-1 mb-0">
       저장된 지역: {{ savedRegion }}
     </p>
-  </div>
+  </CompanyFormRow>
 </template>
+
+<style scoped>
+@media (min-width: 600px) {
+  /* 두 칸을 나란히, 한 칸 약 200 */
+  .region-field__pair {
+    max-width: 416px;
+  }
+
+  /* 칸 위 작은 이름(시·도, 높이 20 + 간격 4)만큼 내려 입력칸과 높이를 맞춘다 */
+  .region-field__name {
+    position: relative;
+    top: 24px;
+  }
+}
+</style>
