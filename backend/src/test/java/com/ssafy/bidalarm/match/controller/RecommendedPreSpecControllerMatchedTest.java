@@ -14,7 +14,6 @@ import com.ssafy.bidalarm.global.exception.GlobalExceptionHandler;
 import com.ssafy.bidalarm.match.dto.RecommendedPreSpecResponse;
 import com.ssafy.bidalarm.match.dto.RecommendedPreSpecSummary;
 import com.ssafy.bidalarm.match.service.RecommendedPreSpecService;
-import com.ssafy.bidalarm.match.service.RecommendedPreSpecSort;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;

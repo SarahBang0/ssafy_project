@@ -40,7 +40,8 @@ class RecommendedPreSpecReaderMatchedTest {
   }
 
   private RecommendedPreSpecResult read(CompanyConditions conditions) {
-    return new RecommendedPreSpecReader(KST, mapper).read(conditions, RecommendedPreSpecSort.SCORE, 1, 100);
+    return new RecommendedPreSpecReader(KST, mapper)
+        .read(conditions, RecommendedPreSpecSort.SCORE, 1, 100);
   }
 
   private CompanyConditions conditions(List<String> include, List<String> exclude) {

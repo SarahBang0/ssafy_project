@@ -111,7 +111,8 @@ class RecommendedPreSpecSecurityTest {
         .perform(get(PATH).header("Authorization", "Bearer " + 유효토큰()))
         .andExpect(status().isOk());
 
-    verify(recommendedPreSpecService).recommend(new AuthMember(999L, 10L, "OWNER"), RecommendedPreSpecSort.SCORE, 1, 20);
+    verify(recommendedPreSpecService)
+        .recommend(new AuthMember(999L, 10L, "OWNER"), RecommendedPreSpecSort.SCORE, 1, 20);
   }
 
   // 케이스 8

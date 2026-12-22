@@ -42,8 +42,7 @@ class RecommendedPreSpecControllerSortTest {
   @MockitoBean RecommendedPreSpecService recommendedPreSpecService;
 
   private static RecommendedPreSpecResponse 빈_응답() {
-    return new RecommendedPreSpecResponse(
-        List.of(), 1, 20, 0, LocalDateTime.of(2026, 12, 2, 8, 0));
+    return new RecommendedPreSpecResponse(List.of(), 1, 20, 0, LocalDateTime.of(2026, 12, 2, 8, 0));
   }
 
   private ResultActions 호출(String... 이름_값) throws Exception {
@@ -60,8 +59,7 @@ class RecommendedPreSpecControllerSortTest {
   // 케이스 7
   @Test
   void sort를_생략하면_SCORE가_서비스에_간다() throws Exception {
-    given(recommendedPreSpecService.recommend(any(), any(), anyInt(), anyInt()))
-        .willReturn(빈_응답());
+    given(recommendedPreSpecService.recommend(any(), any(), anyInt(), anyInt())).willReturn(빈_응답());
 
     호출().andExpect(status().isOk());
 
@@ -71,8 +69,7 @@ class RecommendedPreSpecControllerSortTest {
   // 케이스 7
   @Test
   void sort가_빈_값이면_SCORE가_서비스에_간다() throws Exception {
-    given(recommendedPreSpecService.recommend(any(), any(), anyInt(), anyInt()))
-        .willReturn(빈_응답());
+    given(recommendedPreSpecService.recommend(any(), any(), anyInt(), anyInt())).willReturn(빈_응답());
 
     호출("sort", "").andExpect(status().isOk());
 
@@ -84,8 +81,7 @@ class RecommendedPreSpecControllerSortTest {
   @CsvSource({"score,SCORE", "latest,LATEST", "closeAt,CLOSE_AT", "price,PRICE"})
   void sort가_score_latest_closeAt_price면_해당_정렬이_서비스에_간다(String 값, RecommendedPreSpecSort 기대)
       throws Exception {
-    given(recommendedPreSpecService.recommend(any(), any(), anyInt(), anyInt()))
-        .willReturn(빈_응답());
+    given(recommendedPreSpecService.recommend(any(), any(), anyInt(), anyInt())).willReturn(빈_응답());
 
     호출("sort", 값).andExpect(status().isOk());
 
