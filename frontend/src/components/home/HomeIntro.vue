@@ -3,12 +3,12 @@
 // FR-BID-01.18: 로그인 메인에도 같은 부품을 두고, 가입 띠(cta)만 비로그인에서 보인다.
 // 세 칸은 이미 있는 화면으로 가는 링크만 있다. 가입 띠 문구는 「매일 확인해 보십시오」 (12/08 예진).
 // FR-BID-01.28 (12/09 예진 지시 16): 소개 세 칸 + 얇은 가입 띠가 한 구역(멈춤)이고, 푸터와 함께 홈의 마지막 화면이다.
-// 그림 바탕은 순백(255)이라 multiply로 칸 배경과 같은 색이 된다.
+// FR-BID-01.69 10a: 세 칸 그림은 바탕이 투명한 webp라 multiply를 쓰지 않는다.
 // FR-BID-01.34 (배포 검수 11 · 12 · 14~16 · 22~25): 제목 한 문장(「공공입찰」만 청록), 세 칸 문구 확정 · 그림 오른쪽 · ㄱ자 청록 윗선,
 // 「바로 가기 →」 청록 글자 + 지나가는 밑줄, 가입 띠는 문구 대신 뒤집은 유리 그림 · 다른 청록 버튼과 같은 색.
-import stepAsk from '@/assets/home/step-ask.jpg'
-import stepFind from '@/assets/home/step-find.jpg'
-import stepPrepare from '@/assets/home/step-prepare.jpg'
+import stepAsk from '@/assets/home/step-ask.webp'
+import stepFind from '@/assets/home/step-find.webp'
+import stepPrepare from '@/assets/home/step-prepare.webp'
 import ctaGlass from '@/assets/home/cta-glass.jpg'
 
 // FR-BID-01.41 5: 띠는 두 홈 모두 같은 모양이다. 로그인 회원이면 버튼만 「맞춤 공고 전체 보기 →」(/recommended)로 바뀐다.
@@ -169,8 +169,9 @@ const STEPS = [
   pointer-events: none;
 }
 
-/* FR-BID-01.36 H4: ㄱ자 선을 한 상자의 위 · 오른쪽 테두리 자리로 그려 꺾이는 모서리를 4px 둥글게.
-   바탕 두 겹(위: 연한 청록 → 청록, 오른쪽: 청록 → 투명)을 테두리 자리에만 보이게 마스크로 안쪽을 뺀다 */
+/* FR-BID-01.36 H4 · FR-BID-01.69 10c: ㄱ자 선을 한 상자의 위 · 오른쪽 테두리 자리로 그려 꺾이는 모서리를 바깥 6px · 안쪽 4px로 둥글게.
+   바탕 두 겹(위: 연한 청록 → 청록, 오른쪽: 청록 → 투명)을 테두리 자리에만 보이게 마스크로 안쪽을 뺀다.
+   바탕은 안쪽 곡선까지 덮게 6px로 칠하고 선 두께 2px은 마스크가 지킨다. 오른쪽은 곡선이 끝나는 6px까지 같은 색이라 이음새가 없다 */
 .home-intro__step::before {
   right: 0;
   left: 0;
@@ -178,11 +179,11 @@ const STEPS = [
   border: 2px solid transparent;
   border-bottom: 0;
   border-left: 0;
-  border-radius: 0 var(--radius-sm) 0 0;
+  border-radius: 0 var(--radius-md) 0 0;
   background:
-    linear-gradient(to right, var(--accent-soft), var(--accent-strong)) top / 100% 2px no-repeat
+    linear-gradient(to right, var(--accent-soft), var(--accent-strong)) top / 100% 6px no-repeat
       border-box,
-    linear-gradient(to bottom, var(--accent-strong), transparent) right / 2px 100% no-repeat
+    linear-gradient(to bottom, var(--accent-strong) 6px, transparent) right / 6px 100% no-repeat
       border-box;
   mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000);
   mask-clip: padding-box, border-box;
@@ -191,7 +192,7 @@ const STEPS = [
 
 /* 위 선 아래 연한 청록 그늘 (마스크 밖이라 따로) */
 .home-intro__step::after {
-  right: var(--radius-sm);
+  right: var(--radius-md);
   left: 0;
   height: 2px;
   box-shadow: var(--shadow-teal-line);
@@ -210,7 +211,6 @@ const STEPS = [
   /* FR-BID-01.36 H4: 찰떡 그림 약 1.3배 (96 → 125) */
   width: 125px;
   height: 125px;
-  mix-blend-mode: multiply;
 }
 
 .home-intro__no {
@@ -254,6 +254,69 @@ const STEPS = [
 @media (prefers-reduced-motion: reduce) {
   .home-intro__link {
     transition: none;
+  }
+}
+
+/* FR-BID-01.69 10b: 마우스가 있는 넓은 화면에서 칸에 마우스를 올리거나 링크에 키보드 초점이 오면 칸 전체가 6px 떠오른다.
+   바탕만 왼쪽 20 · 아래 16만큼 바깥으로 넓히고 (늘어난 만큼 padding) 글자 자리와 가만히 있을 때의 모습은 그대로다.
+   home-reveal의 transform과 부딪히지 않게 translate를 쓴다 */
+@media (min-width: 960px) and (hover: hover) {
+  .home-intro__step {
+    margin: 0 0 -16px -20px;
+    padding: 28px 20px 24px;
+    border-radius: var(--radius-sm) var(--radius-md) var(--radius-sm) var(--radius-sm);
+    transition:
+      translate 0.25s ease,
+      background-color 0.25s ease,
+      box-shadow 0.25s ease;
+  }
+
+  .home-intro__step::before,
+  .home-intro__step::after {
+    left: 20px;
+    transition: left 0.25s ease;
+  }
+
+  .home-intro__step:hover,
+  .home-intro__step:has(.home-intro__link:focus-visible) {
+    translate: 0 -6px;
+    background-color: var(--white);
+    box-shadow: var(--shadow-card-lift);
+  }
+
+  /* 위 선은 카드 왼쪽 끝까지 이어진다 */
+  .home-intro__step:hover::before,
+  .home-intro__step:hover::after,
+  .home-intro__step:has(.home-intro__link:focus-visible)::before,
+  .home-intro__step:has(.home-intro__link:focus-visible)::after {
+    left: 0;
+  }
+
+  /* 떠오른 뒤 아래 끝 6px에서 마우스가 벗어나 떨리지 않게, 올린 동안 카드 아래에 투명한 누름 자리를 둔다 */
+  .home-intro__step:hover .home-intro__body::after {
+    content: '';
+    position: absolute;
+    inset: 100% 0 auto 0;
+    height: 6px;
+  }
+
+  /* 동작 줄이기: 자리는 그대로, 바탕 · 그림자만 바뀐다 */
+  @media (prefers-reduced-motion: reduce) {
+    .home-intro__step {
+      transition:
+        background-color 0.25s ease,
+        box-shadow 0.25s ease;
+    }
+
+    .home-intro__step::before,
+    .home-intro__step::after {
+      transition: none;
+    }
+
+    .home-intro__step:hover,
+    .home-intro__step:has(.home-intro__link:focus-visible) {
+      translate: none;
+    }
   }
 }
 
@@ -349,9 +412,33 @@ const STEPS = [
     text-align: center;
   }
 
+  /* FR-BID-01.69 10d: 세 칸 줄이기 */
+  .home-intro__steps {
+    gap: 20px;
+    margin-top: 32px;
+  }
+
+  .home-intro__step {
+    gap: 12px;
+    padding: 18px 16px 4px 0;
+  }
+
+  .home-intro__body {
+    gap: 4px;
+  }
+
   .home-intro__img {
-    width: 94px;
-    height: 94px;
+    width: 76px;
+    height: 76px;
+  }
+
+  .home-intro__desc {
+    font-size: 15px;
+    line-height: 1.55;
+  }
+
+  .home-intro__link {
+    font-size: 15px;
   }
 
   .home-intro__steps::before {
