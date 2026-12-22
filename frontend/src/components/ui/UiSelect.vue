@@ -239,7 +239,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutsidePoint
   padding: 0 10px 0 14px;
   border: 1px solid transparent;
   border-radius: var(--radius-md);
-  background: var(--bg);
+  background: var(--field-bg);
   color: var(--ink);
   font-size: var(--fs-body);
   text-align: left;

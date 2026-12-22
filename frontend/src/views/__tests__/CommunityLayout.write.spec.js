@@ -148,7 +148,7 @@ describe('FR-BOARD-01.15 글쓰기 화면 검수 (Z7)', () => {
     )
     // 다른 화면 입력 칸(G2)은 그대로: 공통 규칙은 여전히 회색 바탕이다
     expect(read('src/styles/vuetify-theme.css')).toMatch(
-      /\.v-field\.v-field--variant-outlined \{\s*background:\s*var\(--bg\)/,
+      /\.v-field\.v-field--variant-outlined \{\s*background:\s*var\(--field-bg\)/,
     )
   })
 

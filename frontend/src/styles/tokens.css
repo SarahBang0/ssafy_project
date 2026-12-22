@@ -10,6 +10,8 @@
   --border: #dadada;
   --line: #ebebeb;
   --bg: #f2f2f2;
+  /* 입력 칸 바탕 (FR-MYPAGE-01.29): 회색 버튼 · 배지 · 표 머리가 쓰는 --bg보다 연하다 */
+  --field-bg: #f7f7f8;
   /* FR-BID-01.35 G3: 회색 보조 버튼(바탕 --bg)에 마우스를 올리면 한 단계 진한 회색 */
   --bg-hover: #e6e6e6;
   /* 페이지 바탕 (12/8 저녁, 예전 #F7F7F7) */
@@ -260,7 +262,7 @@
   }
 }
 
-/* 입력 칸 (FR-BID-01.35 G2): 모든 outlined 칸은 테두리 없이 --bg 바탕 · 모서리 6 · 누르면 청록 테두리 (vuetify-theme.css).
+/* 입력 칸 (FR-BID-01.35 G2): 모든 outlined 칸은 테두리 없이 --field-bg 바탕 · 모서리 6 · 누르면 청록 테두리 (vuetify-theme.css).
    조건 상자처럼 칸 위에 이름표를 두는 곳은 칸에 .ui-field(높이 --field-h)를 주고, 이름표는 .ui-field-label(칸 위 작은 회색 글자) */
 .ui-field-label {
   display: block;
@@ -268,6 +270,11 @@
   font-size: var(--fs-meta);
   font-weight: 500;
   color: var(--sub);
+}
+/* 흰 카드가 아니라 페이지 바탕(--page-bg)이나 같은 색 상자 위에 바로 놓인 입력 칸: --field-bg는 바탕과 거의 같아 안 보이므로 --bg를 쓴다.
+   칸을 감싼 요소(또는 UiSelect 자신)에 준다 (FR-MYPAGE-01.29) */
+.ui-field-on-page {
+  --field-bg: var(--bg);
 }
 .ui-field.v-input {
   --v-input-control-height: var(--field-h);

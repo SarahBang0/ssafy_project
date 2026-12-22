@@ -14,7 +14,7 @@ const rule = (css, selector) => {
 }
 
 describe('공고 검색 검색창 · 분류 칸 (FR-BID-02.28)', () => {
-  it('X4 hero가 아닌 검색창은 흰 바탕을 덮지 않아 G2 회색 칸(--bg)이고 모서리 6, 히어로는 흰 바탕 · 모서리 4 그대로', () => {
+  it('X4 hero가 아닌 검색창은 흰 바탕을 덮지 않아 G2 회색 칸(--field-bg)이고 모서리 6, 히어로는 흰 바탕 · 모서리 4 그대로', () => {
     const plain = mount(SearchBox)
     expect(plain.find('.v-field').classes()).not.toContain('bg-white')
     const hero = mount(SearchBox, { props: { hero: true } })

@@ -192,14 +192,14 @@ function switchToEdit() {
   background: var(--bg2);
 }
 
-/* FR-BID-02.31 1번: G2 입력 칸과 같은 모양. 바탕 --bg · 테두리 없음(투명 1px로 자리만) · 모서리 6, 초점이면 청록 1px,
+/* FR-BID-02.31 1번: G2 입력 칸과 같은 모양. 바탕 --field-bg · 테두리 없음(투명 1px로 자리만) · 모서리 6, 초점이면 청록 1px,
    1,000자를 넘으면 빨간 1px(초점이어도 빨강). 마우스 올림 때 테두리 없음 */
 .review-dialog__text {
   width: 100%;
   padding: 10px 12px;
   border: 1px solid transparent;
   border-radius: var(--radius-md);
-  background: var(--bg);
+  background: var(--field-bg);
   color: var(--ink);
   font-size: var(--fs-body);
   resize: vertical;
