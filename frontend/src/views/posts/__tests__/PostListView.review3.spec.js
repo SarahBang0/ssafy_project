@@ -110,7 +110,9 @@ describe('FR-BOARD-02.10 게시판 목록 네 열 · 검색 자리', () => {
     const long = '협상에 의한 계약으로 진행한 정보시스템 구축'
     await router.push({ path: '/posts', query: { keyword: long } })
     await flushPromises()
-    expect(count().text().replace(/\s+/g, ' ')).toBe("'협상에 의한 계약으로 진행한…' 검색 결과 0 건")
+    expect(count().text().replace(/\s+/g, ' ')).toBe(
+      "'협상에 의한 계약으로 진행한…' 검색 결과 0 건",
+    )
     expect(wrapper.find('.post-list-view__keyword').attributes('title')).toBe(long)
 
     await router.push('/posts?category=INFO')
