@@ -1,6 +1,7 @@
 // BUG-1747: 960px 미만에서는 홈 히어로 찰떡(poster)을 터치해도 반응이 없었다 (누름 처리가 없고 루트가 pointer-events: none).
 // 고친 뒤: 찰떡 자리의 투명한 .hero-visual__touch를 누르면 poster img가 transform만으로 눌렸다가 한 번 출렁이고 멈춘다.
 // jsdom에는 element.animate()가 없어 가짜를 넣고 부른 값만 본다. 실제 모양과 터치 스크롤은 브라우저 캡처로 본다.
+// 추가: multiply로 뒤 빛이 찰떡 몸에 물들지 않게 poster 바로 뒤에 윤곽 모양 흰 바탕(svg .hero-visual__body)을 깔고 함께 누른다.
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { cwd } from 'node:process'
@@ -13,6 +14,7 @@ const scene = vi.hoisted(() => ({ start: vi.fn() }))
 vi.mock('@/components/home/heroScene.js', () => ({ startHeroScene: scene.start }))
 
 const TOUCH = '.hero-visual__touch'
+const BODY = '.hero-visual__body'
 
 let animations // animate()를 부를 때마다 { target, keyframes, options, animation }
 let wrappers
@@ -61,11 +63,34 @@ async function tap(wrapper) {
   await touch.trigger('click')
 }
 
+async function loadPoster(wrapper) {
+  await wrapper.find('img').trigger('load')
+  await flushPromises()
+}
+
+// 960px 미만에서 poster가 다 온 화면
+async function mountLoaded() {
+  const wrapper = await mountVisual()
+  await loadPoster(wrapper)
+  expect(wrapper.find(BODY).exists(), '찰떡 흰 바탕(.hero-visual__body)이 있어야 한다').toBe(true)
+  return wrapper
+}
+
+// 누름은 poster img와 흰 바탕 svg만 움직인다. 다른 요소(frame 등)를 움직이면 실패시키고 고른 것만 돌려준다
+function animationsOn(selector) {
+  for (const { target } of animations) {
+    expect(target.matches('img.hero-visual__media, svg.hero-visual__body')).toBe(true)
+  }
+  return animations.filter(({ target }) => target.matches(selector))
+}
+const imgAnimations = () => animationsOn('img')
+const bodyAnimations = () => animationsOn(BODY)
+
 beforeEach(() => {
   animations = []
   wrappers = []
-  originalAnimate = Object.getOwnPropertyDescriptor(window.HTMLElement.prototype, 'animate')
-  window.HTMLElement.prototype.animate = vi.fn(function animate(keyframes, options) {
+  originalAnimate = Object.getOwnPropertyDescriptor(window.Element.prototype, 'animate')
+  window.Element.prototype.animate = vi.fn(function animate(keyframes, options) {
     const animation = {
       cancel: vi.fn(),
       finish: vi.fn(),
@@ -93,9 +118,9 @@ beforeEach(() => {
 afterEach(() => {
   wrappers.forEach((wrapper) => wrapper.unmount())
   if (originalAnimate) {
-    Object.defineProperty(window.HTMLElement.prototype, 'animate', originalAnimate)
+    Object.defineProperty(window.Element.prototype, 'animate', originalAnimate)
   } else {
-    delete window.HTMLElement.prototype.animate
+    delete window.Element.prototype.animate
   }
   delete window.IntersectionObserver
   delete window.matchMedia
@@ -148,9 +173,9 @@ describe('BUG-1747 960px 미만 찰떡 터치', () => {
     await tap(wrapper)
 
     // Then
-    expect(animations).toHaveLength(1)
-    expect(animations[0].target).toBe(wrapper.find('img').element)
-    const { options } = animations[0]
+    expect(imgAnimations()).toHaveLength(1)
+    expect(imgAnimations()[0].target).toBe(wrapper.find('img').element)
+    const { options } = imgAnimations()[0]
     const duration = typeof options === 'number' ? options : options.duration
     expect(duration).toBeGreaterThanOrEqual(400)
     expect(duration).toBeLessThanOrEqual(600)
@@ -162,8 +187,8 @@ describe('BUG-1747 960px 미만 찰떡 터치', () => {
 
     await tap(wrapper)
 
-    expect(animations).toHaveLength(1)
-    const { keyframes } = animations[0]
+    expect(imgAnimations()).toHaveLength(1)
+    const { keyframes } = imgAnimations()[0]
     expect(Array.isArray(keyframes)).toBe(true)
     for (const keyframe of keyframes) {
       const props = Object.keys(keyframe).filter((key) => key !== 'offset' && key !== 'easing')
@@ -176,8 +201,8 @@ describe('BUG-1747 960px 미만 찰떡 터치', () => {
 
     await tap(wrapper)
 
-    expect(animations).toHaveLength(1)
-    const { keyframes } = animations[0]
+    expect(imgAnimations()).toHaveLength(1)
+    const { keyframes } = imgAnimations()[0]
     const frames = keyframes.map((keyframe) => scaleOf(keyframe.transform))
     // 「살짝」: 가로 · 세로 변화 15% 이내
     for (const { x, y } of frames) {
@@ -213,29 +238,30 @@ describe('BUG-1747 960px 미만 찰떡 터치', () => {
     await tap(wrapper)
     await tap(wrapper)
 
-    expect(animations).toHaveLength(2)
-    expect(animations[0].animation.cancel).toHaveBeenCalled()
-    expect(animations[1].animation.cancel).not.toHaveBeenCalled()
+    expect(imgAnimations()).toHaveLength(2)
+    expect(imgAnimations()[0].animation.cancel).toHaveBeenCalled()
+    expect(imgAnimations()[1].animation.cancel).not.toHaveBeenCalled()
   })
 
   it('[T2] 다시 누르면 그때 화면에 보이는 모양에서 이어서 시작한다', async () => {
     const wrapper = await mountVisual()
     await tap(wrapper)
-    expect(animations).toHaveLength(1)
+    expect(imgAnimations()).toHaveLength(1)
+    const first = imgAnimations()[0].animation
     // 재생 중인 모양. 브라우저처럼 앞 애니메이션을 취소한 뒤에는 none으로 읽힌다
     const middle = 'matrix(1.04, 0, 0, 0.94, 0, 0)'
     const img = wrapper.find('img').element
     const original = window.getComputedStyle.bind(window)
     vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) => {
       if (element !== img) return original(element, pseudo)
-      const transform = animations[0].animation.cancel.mock.calls.length ? 'none' : middle
+      const transform = first.cancel.mock.calls.length ? 'none' : middle
       return { transform, getPropertyValue: (name) => (name === 'transform' ? transform : '') }
     })
 
     await tap(wrapper)
 
-    expect(animations).toHaveLength(2)
-    expect(animations[1].keyframes[0].transform).toBe(middle)
+    expect(imgAnimations()).toHaveLength(2)
+    expect(imgAnimations()[1].keyframes[0].transform).toBe(middle)
   })
 
   it('[T3] 동작 줄이기면 눌러도 움직이지 않고 poster는 그대로 보인다', async () => {
@@ -316,12 +342,12 @@ describe('BUG-1747 폭이 바뀌거나 화면을 떠날 때', () => {
   it('[T5] 누른 뒤 960px 이상으로 넓히면 터치 자리를 없애고 재생 중 애니메이션을 취소한다', async () => {
     const wrapper = await mountVisual()
     await tap(wrapper)
-    expect(animations).toHaveLength(1)
+    expect(imgAnimations()).toHaveLength(1)
 
     await resize(true)
 
     expect(wrapper.find(TOUCH).exists()).toBe(false)
-    expect(animations[0].animation.cancel).toHaveBeenCalled()
+    expect(imgAnimations()[0].animation.cancel).toHaveBeenCalled()
   })
 
   it('[T5] 넓혔다가 다시 960px 미만으로 좁히면 터치 자리가 다시 생긴다', async () => {
@@ -338,12 +364,12 @@ describe('BUG-1747 폭이 바뀌거나 화면을 떠날 때', () => {
   it('[T5] 누른 뒤 화면을 떠나면(unmount) 재생 중 애니메이션을 취소한다', async () => {
     const wrapper = await mountVisual()
     await tap(wrapper)
-    expect(animations).toHaveLength(1)
+    expect(imgAnimations()).toHaveLength(1)
 
     wrappers.splice(wrappers.indexOf(wrapper), 1)
     wrapper.unmount()
 
-    expect(animations[0].animation.cancel).toHaveBeenCalled()
+    expect(imgAnimations()[0].animation.cancel).toHaveBeenCalled()
   })
 })
 
@@ -423,5 +449,227 @@ describe('BUG-1747 터치를 받는 자리 (CSS)', () => {
     expect(vertical).toMatch(/^[\d.]+%$/)
     expect(parseFloat(vertical)).toBeGreaterThanOrEqual(78)
     expect(parseFloat(vertical)).toBeLessThanOrEqual(79.5)
+  })
+})
+
+describe('BUG-1747 960px 미만 찰떡 흰 바탕', () => {
+  beforeEach(() => {
+    setMedia({ wide: false })
+    setWebGL(true)
+  })
+
+  it('[T8] 흰 바탕은 poster가 다 온(load) 뒤에만 생기고 터치 자리는 load 전에도 있다', async () => {
+    // Given
+    const wrapper = await mountVisual()
+    expect(wrapper.find(BODY).exists(), 'load 전에는 흰 바탕이 없어야 한다').toBe(false)
+    expect(wrapper.find(TOUCH).exists(), 'load 전에도 터치 자리는 있어야 한다').toBe(true)
+
+    // When
+    await loadPoster(wrapper)
+
+    // Then
+    expect(wrapper.find(BODY).exists(), 'load 뒤에는 흰 바탕이 있어야 한다').toBe(true)
+    expect(wrapper.find(TOUCH).exists()).toBe(true)
+  })
+
+  it('[T8] 흰 바탕은 frame 안에서 poster img보다 앞에 놓인 윤곽 path 하나짜리 svg다', async () => {
+    const wrapper = await mountLoaded()
+
+    const body = wrapper.find(BODY).element
+    const img = wrapper.find('img').element
+    expect(body.tagName).toBe('svg')
+    expect(body.getAttribute('viewBox')).toBe('0 0 1600 900')
+    expect(body.querySelectorAll('path')).toHaveLength(1)
+    expect(body.parentElement).toBe(wrapper.find('.hero-visual__frame').element)
+    expect(img.parentElement).toBe(body.parentElement)
+    expect(body.compareDocumentPosition(img) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('[T9] 누르면 흰 바탕도 poster img와 같은 keyframes · options로 한 번씩 움직인다', async () => {
+    const wrapper = await mountLoaded()
+
+    await tap(wrapper)
+
+    expect(imgAnimations()).toHaveLength(1)
+    expect(bodyAnimations()).toHaveLength(1)
+    expect(bodyAnimations()[0].target).toBe(wrapper.find(BODY).element)
+    expect(bodyAnimations()[0].keyframes).toEqual(imgAnimations()[0].keyframes)
+    expect(bodyAnimations()[0].options).toEqual(imgAnimations()[0].options)
+  })
+
+  it('[T9] 연타하면 img와 흰 바탕 모두 앞 애니메이션을 취소하고 같은 모양에서 이어 간다', async () => {
+    const wrapper = await mountLoaded()
+    await tap(wrapper)
+    expect(imgAnimations()).toHaveLength(1)
+    expect(bodyAnimations()).toHaveLength(1)
+    // 재생 중인 모양. 둘 다 자기 애니메이션이 취소된 뒤에는 none으로 읽힌다
+    const middle = 'matrix(1.04, 0, 0, 0.94, 0, 0)'
+    const playing = new Map([
+      [wrapper.find('img').element, imgAnimations()[0].animation],
+      [wrapper.find(BODY).element, bodyAnimations()[0].animation],
+    ])
+    const original = window.getComputedStyle.bind(window)
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) => {
+      const first = playing.get(element)
+      if (!first) return original(element, pseudo)
+      const transform = first.cancel.mock.calls.length ? 'none' : middle
+      return { transform, getPropertyValue: (name) => (name === 'transform' ? transform : '') }
+    })
+
+    await tap(wrapper)
+
+    expect(imgAnimations()).toHaveLength(2)
+    expect(bodyAnimations()).toHaveLength(2)
+    for (const [first, second] of [imgAnimations(), bodyAnimations()]) {
+      expect(first.animation.cancel).toHaveBeenCalled()
+      expect(second.animation.cancel).not.toHaveBeenCalled()
+    }
+    expect(imgAnimations()[1].keyframes[0].transform).toBe(middle)
+    expect(bodyAnimations()[1].keyframes).toEqual(imgAnimations()[1].keyframes)
+  })
+
+  it('[T10] 동작 줄이기면 흰 바탕은 보이고 눌러도 아무것도 움직이지 않는다', async () => {
+    setMedia({ wide: false, reduce: true })
+    const wrapper = await mountLoaded()
+
+    await tap(wrapper)
+
+    expect(animations).toHaveLength(0)
+    expect(wrapper.find(BODY).exists()).toBe(true)
+  })
+})
+
+describe('BUG-1747 흰 바탕: 폭이 바뀌거나 화면을 떠날 때', () => {
+  let resize
+
+  beforeEach(() => {
+    resize = setMedia({ wide: false })
+    setWebGL(true)
+    // 넓힌 뒤 3D를 불러오는 중에 머문다: poster img는 남아 있다
+    scene.start.mockReturnValue(new Promise(() => {}))
+  })
+
+  it('[T10] 누른 뒤 960px 이상으로 넓히면 흰 바탕을 없애고 둘 다 애니메이션을 취소한다', async () => {
+    const wrapper = await mountLoaded()
+    await tap(wrapper)
+    expect(imgAnimations()).toHaveLength(1)
+    expect(bodyAnimations()).toHaveLength(1)
+    const [img] = imgAnimations()
+    const [body] = bodyAnimations()
+
+    await resize(true)
+
+    expect(wrapper.find(BODY).exists()).toBe(false)
+    expect(img.animation.cancel).toHaveBeenCalled()
+    expect(body.animation.cancel).toHaveBeenCalled()
+  })
+
+  it('[T10] 누른 뒤 화면을 떠나면(unmount) 둘 다 애니메이션을 취소한다', async () => {
+    const wrapper = await mountLoaded()
+    await tap(wrapper)
+    expect(imgAnimations()).toHaveLength(1)
+    expect(bodyAnimations()).toHaveLength(1)
+    const [img] = imgAnimations()
+    const [body] = bodyAnimations()
+
+    wrappers.splice(wrappers.indexOf(wrapper), 1)
+    wrapper.unmount()
+
+    expect(img.animation.cancel).toHaveBeenCalled()
+    expect(body.animation.cancel).toHaveBeenCalled()
+  })
+})
+
+describe('BUG-1747 960px 이상은 흰 바탕이 없다', () => {
+  // 헛통과를 막으려고, 같은 조건의 960px 미만에는 흰 바탕이 있는지 먼저 본다
+  async function expectBodyWhenNarrow() {
+    setMedia({ wide: false })
+    await mountLoaded()
+  }
+
+  it('[T11] WebGL이 없어 영상이 보이는 넓은 화면에는 흰 바탕이 없다', async () => {
+    setWebGL(false)
+    await expectBodyWhenNarrow()
+
+    setMedia({ wide: true })
+    const wrapper = await mountVisual()
+    await wrapper.find('video').trigger('load')
+
+    expect(wrapper.find('video').exists()).toBe(true)
+    expect(wrapper.find(BODY).exists()).toBe(false)
+  })
+
+  it('[T11] 동작 줄이기 poster가 보이는 넓은 화면에는 load 뒤에도 흰 바탕이 없다', async () => {
+    setWebGL(true)
+    await expectBodyWhenNarrow()
+
+    setMedia({ wide: true, reduce: true })
+    const wrapper = await mountVisual()
+    await loadPoster(wrapper)
+
+    expect(wrapper.find('img').exists()).toBe(true)
+    expect(wrapper.find(BODY).exists()).toBe(false)
+  })
+
+  it('[T11] 3D를 쓰는 넓은 화면에는 poster load 뒤에도, 3D가 뜬 뒤에도 흰 바탕이 없다', async () => {
+    setWebGL(true)
+    await expectBodyWhenNarrow()
+    let showScene
+    scene.start.mockReturnValue(new Promise((done) => (showScene = done)))
+
+    setMedia({ wide: true })
+    const wrapper = await mountVisual()
+    await loadPoster(wrapper)
+    expect(wrapper.find(BODY).exists()).toBe(false)
+
+    await vi.waitFor(() => expect(scene.start).toHaveBeenCalled())
+    showScene(vi.fn())
+    await vi.waitFor(() => expect(wrapper.classes()).toContain('hero-visual--3d'))
+
+    expect(wrapper.find(BODY).exists()).toBe(false)
+  })
+})
+
+describe('BUG-1747 흰 바탕 (CSS, 960px 미만)', () => {
+  let wrapper
+
+  beforeEach(async () => {
+    setMedia({ wide: false })
+    wrapper = await mountVisual()
+    await loadPoster(wrapper)
+  })
+
+  // 그 요소에 걸리는 960px 미만 규칙 (:hover 같은 상태 선택자는 뺀다)
+  function rulesFor(selector) {
+    const found = wrapper.find(selector)
+    expect(found.exists(), `${selector}가 있어야 한다`).toBe(true)
+    return narrowRules().filter(({ selectors }) =>
+      selectors.some((s) => !s.includes(':') && found.element.matches(s)),
+    )
+  }
+
+  it('[T12] 흰 바탕의 눌림 기준점은 poster img와 같다', () => {
+    const body = declared(rulesFor(BODY), 'transform-origin')
+
+    expect(body, '흰 바탕에 transform-origin이 있어야 한다').toBeDefined()
+    expect(body).toBe(declared(rulesFor('img.hero-visual__media'), 'transform-origin'))
+  })
+
+  it('[T12] 흰 바탕에는 mix-blend-mode를 주지 않는다', () => {
+    const rules = rulesFor(BODY)
+
+    expect(rules.length, '.hero-visual__body 규칙이 있어야 한다').toBeGreaterThan(0)
+    expect(declared(rules, 'mix-blend-mode')).toBeUndefined()
+  })
+
+  it('[T12] frame은 img의 multiply가 끊기는 속성을 갖지 않는다', () => {
+    // 흰 바탕이 없는 화면에서 헛통과하지 않게 먼저 본다
+    expect(wrapper.find(BODY).exists(), '흰 바탕(.hero-visual__body)이 있어야 한다').toBe(true)
+
+    const rules = rulesFor('.hero-visual__frame')
+
+    for (const property of ['transform', 'opacity', 'filter', 'isolation', 'z-index']) {
+      expect(declared(rules, property), `.hero-visual__frame의 ${property}`).toBeUndefined()
+    }
   })
 })
