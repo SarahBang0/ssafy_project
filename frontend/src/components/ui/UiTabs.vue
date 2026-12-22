@@ -1,15 +1,17 @@
 <script setup>
 // 밑줄 탭 (디자인 시안 v2 탭 377:4154: 선택은 검정 굵게 + 청록 밑줄, 나머지는 회색 보통). tabs: [{ key, label, count }] — count가 있으면 이름 뒤에 붙인다. 오른쪽 끝은 slot(end).
+// FR-MYPAGE-01.34: sortRow는 slot(end)에 정렬 칸(UiSelect)을 두는 「탭 + 정렬 칸 한 줄」 모양이다 (기관 상세 · 관심 기업).
 defineProps({
   tabs: { type: Array, required: true },
   modelValue: { type: String, required: true },
   label: { type: String, required: true },
+  sortRow: { type: Boolean, default: false },
 })
 defineEmits(['update:modelValue'])
 </script>
 
 <template>
-  <div class="ui-tabs">
+  <div class="ui-tabs" :class="{ 'ui-tabs--sort-row': sortRow }">
     <div role="tablist" :aria-label="label" class="ui-tabs__list">
       <button
         v-for="tab in tabs"
@@ -44,6 +46,9 @@ defineEmits(['update:modelValue'])
   gap: 29px;
   min-width: 0;
   overflow-x: auto;
+  /* FR-MYPAGE-01.34: 가로 넘김 목록이 초점 테두리를 자르지 않게 한다 (PostCategoryChips와 같다. 겉 크기는 그대로) */
+  margin: -4px;
+  padding: 4px;
 }
 
 .ui-tabs__tab {
@@ -59,5 +64,65 @@ defineEmits(['update:modelValue'])
   border-bottom-color: var(--accent-strong);
   color: var(--ink);
   font-weight: 700;
+}
+
+.ui-tabs__tab:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* FR-MYPAGE-01.34 (FR-REVIEW-06.6 10): 정렬 칸을 탭 줄 경계선에서 12px 띄운다. 탭은 아래에 붙여 밑줄이 선에 닿게 하고,
+   정렬 칸이 없는 탭에서도 같은 높이(칸 38 + 12 + 선 1)라 탭 줄이 움직이지 않는다 */
+.ui-tabs--sort-row {
+  min-height: 51px;
+}
+
+.ui-tabs--sort-row .ui-tabs__list {
+  align-self: flex-end;
+}
+
+.ui-tabs--sort-row :deep(.ui-select) {
+  margin-bottom: 12px;
+}
+
+/* FR-MYPAGE-01.34: 좁은 폭도 한 줄(칸 34 + 8 + 선 1)이다. 탭 사이를 좁히고 정렬 칸을 줄이며, 그래도 안 들어가면 탭 목록이 옆으로 밀린다.
+   정렬 칸 규칙은 UiSelect의 테두리형 규칙보다 우선순위가 높게 쓴다 (번들 순서에 기대지 않는다) */
+@media (max-width: 599.98px) {
+  .ui-tabs--sort-row {
+    min-height: 43px;
+  }
+
+  .ui-tabs--sort-row .ui-tabs__list {
+    gap: 14px;
+  }
+
+  .ui-tabs--sort-row .ui-tabs__tab {
+    padding-right: 0;
+    padding-left: 0;
+  }
+
+  .ui-tabs--sort-row :deep(.ui-select) {
+    margin-bottom: 8px;
+  }
+
+  .ui-tabs--sort-row :deep(.ui-select--outlined .ui-select__field) {
+    height: 34px;
+    padding: 0 6px 0 8px;
+    font-size: 13px;
+  }
+
+  .ui-tabs--sort-row :deep(.ui-select--outlined .ui-select__chevron) {
+    width: 14px;
+    height: 14px;
+  }
+
+  /* 열린 목록은 칸보다 넓어도 되고 오른쪽 끝에 맞춘다 */
+  .ui-tabs--sort-row :deep(.ui-select--outlined .ui-select__list) {
+    right: 0;
+    left: auto;
+    width: max-content;
+    min-width: 100%;
+  }
 }
 </style>

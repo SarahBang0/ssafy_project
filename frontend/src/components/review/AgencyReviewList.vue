@@ -1,7 +1,8 @@
 <script setup>
 // FR-REVIEW-02 기관별 리뷰 목록 (기관 상세 「리뷰」 탭). 정렬 최신순·별점 높은순, 한 쪽 8개.
+// FR-MYPAGE-01.34: 정렬 칸은 기관 상세의 탭 줄에 있고, 여기는 sort를 받아 바뀌면 1쪽부터 다시 부른다.
 // 내 리뷰에만 「수정」·「삭제」. reloadKey가 바뀌면 지금 쪽을 다시 부른다. 지우면 changed를 올린다.
-// FR-REVIEW-01.11 8번: 「리뷰 n」 제목 줄은 없고 정렬 칸만 오른쪽 위에 둔다. 줄(또는 줄 끝 단추)을 누르면
+// FR-REVIEW-01.11 8번: 「리뷰 n」 제목 줄은 없다. 줄(또는 줄 끝 단추)을 누르면
 // 그 줄 아래에 세부 점수 3개를 펼친다. 목록을 다시 불러오면 모두 접힌다.
 // FR-REVIEW-04.8 (D-106): 참가 확인이 안 된 내 리뷰에는 「참가 확인」 단추(회사 프로필에 사업자번호가 있을 때)나
 // 「번호를 넣으라」는 안내(없을 때)를 둔다. 프로필은 그런 줄이 처음 보일 때 한 번만 부른다.
@@ -19,7 +20,6 @@ import ReviewParticipationBadge from '@/components/review/ReviewParticipationBad
 import UiButton from '@/components/ui/UiButton.vue'
 import UiEmpty from '@/components/ui/UiEmpty.vue'
 import UiInfoNote from '@/components/ui/UiInfoNote.vue'
-import UiSelect from '@/components/ui/UiSelect.vue'
 import UiStars from '@/components/ui/UiStars.vue'
 import { formatExactTime } from '@/utils/dateText'
 import { RATING_FIELDS, reviewScore } from '@/utils/reviewText'
@@ -28,15 +28,10 @@ import { ChevronDown, ChevronUp } from '@lucide/vue'
 const props = defineProps({
   agencyCode: { type: String, required: true },
   reloadKey: { type: Number, default: 0 },
+  sort: { type: String, default: 'latest' }, // 'latest' | 'rating'
 })
 const emit = defineEmits(['edit', 'changed'])
 
-const SORT_OPTIONS = [
-  { value: 'latest', label: '최신순' },
-  { value: 'rating', label: '별점 높은순' },
-]
-
-const sort = ref('latest')
 const page = ref(1)
 const body = ref(null)
 const failed = ref(false)
@@ -48,7 +43,7 @@ async function load() {
   failed.value = false
   try {
     const result = await getAgencyReviews(props.agencyCode, {
-      sort: sort.value,
+      sort: props.sort,
       page: page.value,
       size: LIST_PAGE_SIZE, // 한 쪽 8개 (FR-BID-02.25)
     })
@@ -68,13 +63,14 @@ async function load() {
   }
 }
 
-watch(() => [props.agencyCode, props.reloadKey], load, { immediate: true })
-
-function changeSort(value) {
-  sort.value = value
-  page.value = 1
-  load()
-}
+watch(
+  [() => props.agencyCode, () => props.reloadKey, () => props.sort],
+  ([, , sort], [, , before]) => {
+    if (sort !== before) page.value = 1
+    load()
+  },
+  { immediate: true },
+)
 
 function changePage(value) {
   page.value = value
@@ -157,15 +153,6 @@ async function confirmDelete() {
 
 <template>
   <div class="agency-reviews">
-    <div class="agency-reviews__sort">
-      <UiSelect
-        variant="outlined"
-        :model-value="sort"
-        :options="SORT_OPTIONS"
-        @update:model-value="changeSort"
-      />
-    </div>
-
     <RetryNotice v-if="failed" message="리뷰를 불러오지 못했습니다" @retry="load" />
     <div v-else-if="!body" role="status">
       <span class="d-sr-only">리뷰를 불러오는 중입니다</span>
@@ -279,13 +266,6 @@ async function confirmDelete() {
 </template>
 
 <style scoped>
-/* 정렬 칸은 오른쪽 위 */
-.agency-reviews__sort {
-  display: flex;
-  justify-content: flex-end;
-  margin: 16px 0 12px;
-}
-
 /* A8: 「리뷰 n」 제목과 함께 목록 위 검정 선(.ui-list 윗선)도 없앤다 */
 .agency-reviews__list {
   border-top: 0;

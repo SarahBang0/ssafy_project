@@ -1,5 +1,6 @@
 <script setup>
-// FR-USER-03.14 보유 면허 칸: 칩 줄 → 검색 칸(고르는 목록) → 안내·오류 문구.
+// FR-USER-03.14 보유 면허 칸: 검색 칸(고르는 목록) → 안내·오류 문구 → 칩 줄.
+// FR-MYPAGE-01.34: 칩은 관심 키워드 칸처럼 아래에 더해진다 (위에 두면 면허를 더할 때마다 검색 칸이 밀린다).
 // 검색어의 앞뒤 공백을 뺀 값이 1자 이상이면 300ms 쉰 뒤 searchLicenses를 부르고, 마지막 검색어의 응답만 쓴다.
 // 한글 조합 중에도 입력 이벤트가 오는 대로 검색어를 따른다 (조합 중 글자도 검색어다).
 // 칩 목록은 부모가 갖는다 (v-model). 저장 때 부모가 코드만 보낸다.
@@ -152,19 +153,6 @@ onBeforeUnmount(() => {
         >보유 면허</label
       >
     </template>
-    <div v-if="modelValue.length > 0" class="d-flex flex-wrap ga-2 mb-2">
-      <v-chip
-        v-for="license in modelValue"
-        :key="license.code"
-        class="license-field__chip"
-        closable
-        :disabled="disabled"
-        :close-label="`${license.name} 빼기`"
-        @click:close="remove(license.code)"
-      >
-        <span class="text-break">{{ license.name }}</span>
-      </v-chip>
-    </div>
     <div @keydown.capture="guardKeydown">
       <v-autocomplete
         :id="inputId"
@@ -220,6 +208,20 @@ onBeforeUnmount(() => {
       {{ SEARCH_FAILED }}
     </p>
     <p v-if="full" :id="limitId" class="text-caption mt-1 mb-0">{{ LIMIT_NOTE }}</p>
+    <div v-if="modelValue.length > 0" class="d-flex flex-wrap ga-2 mt-2">
+      <v-chip
+        v-for="license in modelValue"
+        :key="license.code"
+        class="license-field__chip"
+        variant="flat"
+        closable
+        :disabled="disabled"
+        :close-label="`${license.name} 빼기`"
+        @click:close="remove(license.code)"
+      >
+        <span class="text-break">{{ license.name }}</span>
+      </v-chip>
+    </div>
   </CompanyFormRow>
 </template>
 
@@ -231,6 +233,9 @@ onBeforeUnmount(() => {
   height: auto;
   min-height: 32px;
   border-radius: var(--radius-sm);
+  /* FR-MYPAGE-01.34: 관심 키워드 칩과 같은 색 */
+  background: var(--teal-50);
+  color: var(--accent-deep);
 }
 .license-field__chip :deep(.v-chip__content) {
   white-space: normal;

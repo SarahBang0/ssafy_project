@@ -5,6 +5,7 @@ import UiAvatar from '@/components/ui/UiAvatar.vue'
 import UiDday from '@/components/ui/UiDday.vue'
 import UiStars from '@/components/ui/UiStars.vue'
 import UiTabs from '@/components/ui/UiTabs.vue'
+import tabsSource from '@/components/ui/UiTabs.vue?raw'
 
 const NOW = new Date('2026-12-08T10:00:00+09:00')
 
@@ -47,5 +48,25 @@ describe('공통 부품', () => {
 
     await wrapper.find('[data-tab="b"]').trigger('click')
     expect(wrapper.emitted('update:modelValue')).toEqual([['b']])
+  })
+
+  // FR-MYPAGE-01.34 (테스트는 CSS를 그리지 않아 스타일 글자를 읽는다)
+  it('탭은 sortRow면 정렬 칸 줄 클래스를 붙이고, 초점 테두리와 좁은 폭 정렬 칸 규칙을 갖는다', () => {
+    const props = { label: '구분', modelValue: 'a', tabs: [{ key: 'a', label: '가' }] }
+    expect(mount(UiTabs, { props }).classes()).not.toContain('ui-tabs--sort-row')
+    expect(mount(UiTabs, { props: { ...props, sortRow: true } }).classes()).toContain(
+      'ui-tabs--sort-row',
+    )
+
+    expect(tabsSource).toMatch(
+      /\.ui-tabs__tab:focus-visible \{\s*outline: 2px solid var\(--accent-strong\);\s*outline-offset: 2px;\s*border-radius: var\(--radius-sm\);/,
+    )
+    expect(tabsSource).toMatch(/\.ui-tabs--sort-row :deep\(\.ui-select\) \{\s*margin-bottom: 12px;/)
+    const narrow = tabsSource.slice(tabsSource.indexOf('@media (max-width: 599.98px)'))
+    expect(narrow).toMatch(
+      /:deep\(\.ui-select--outlined \.ui-select__field\) \{\s*height: 34px;\s*padding: 0 6px 0 8px;\s*font-size: 13px;/,
+    )
+    expect(narrow).toMatch(/\.ui-tabs--sort-row \.ui-tabs__list \{\s*gap: 14px;/)
+    expect(narrow).not.toMatch(/flex-wrap/)
   })
 })
