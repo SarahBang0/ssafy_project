@@ -144,19 +144,18 @@ async function goPage(next) {
 
 <template>
   <div>
-    <CommunityTitle title="게시판" />
-
-    <!-- 디자인 시안 v2 D1 (FR-BOARD-02.7): 검색은 흰 상자 안 한 줄, 그 아래 건수 줄.
-         FR-BOARD-02.9 M2: 상자 ~ 건수 줄 간격은 공고 검색(BidSearchView의 SearchResultBar mt-8 = 32px)과 같게 mb-8 -->
-    <div class="post-list-view__search-card ui-card ui-card--lg mb-8">
-      <SearchBox
-        class="post-list-view__search"
-        v-model="keyword"
-        placeholder="제목·내용 검색"
-        aria-label="게시판 검색"
-        @search="onSearch"
-      />
-    </div>
+    <!-- FR-BOARD-02.10 6번: 검색 칸은 제목 줄 오른쪽 끝(600 미만은 제목 아래 한 줄). 페이지 바탕 위라 ui-field-on-page -->
+    <CommunityTitle title="게시판">
+      <div class="post-list-view__search-slot ui-field-on-page">
+        <SearchBox
+          class="post-list-view__search"
+          v-model="keyword"
+          placeholder="제목·내용 검색"
+          aria-label="게시판 검색"
+          @search="onSearch"
+        />
+      </div>
+    </CommunityTitle>
     <!-- FR-BOARD-02.9 M6: 「글쓰기」는 건수 줄 오른쪽 정렬 칸 옆 검정 버튼 하나다 (불러오는 중 · 오류에도 보이게 줄은 늘 그린다).
          비로그인은 /posts/new 가드가 로그인으로 보낸다 -->
     <div class="post-list-view__count-row mb-3">
@@ -233,16 +232,16 @@ async function goPage(next) {
 </template>
 
 <style scoped>
-.post-list-view__search-card {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 15px;
+/* 높이는 아래 건수 줄의 정렬 칸과 같다 (SearchBox는 --ctl-h를 쓴다) */
+.post-list-view__search-slot {
+  --ctl-h: var(--field-h);
+  flex: 0 0 320px;
 }
 
-.post-list-view__search {
-  flex: 1 1 0;
-  min-width: 0;
+@media (max-width: 599.98px) {
+  .post-list-view__search-slot {
+    flex-basis: 100%;
+  }
 }
 
 .post-list-view__count-row {

@@ -12,6 +12,7 @@
 // 등록하면 지금 아는 totalCount+1로 마지막 쪽을 구해 그 쪽을 다시 부르고(요청 번호는 그대로 쓴다), 받아 그린 뒤 새 댓글로 스크롤하고
 // 「등록했어요」를 aria-live로 알린다. 로그인이 풀리면 쓰던 글자·오류를 지운다.
 // 받은 totalCount로 구한 마지막 쪽이 부른 쪽보다 뒤면(그사이 남이 써서 밀림) 그 쪽을 한 번만 더 부른다 (등록 뒤 부르기에서만).
+// FR-BOARD-02.10 7번: 로그인 안내는 회색 바 하나에 글과 「로그인하러 가기 →」(UiMoreLink)다.
 // FR-BOARD-04.11 삭제되지 않은 최상위 댓글의 「답글」을 누르면 그 댓글의 답글들 맨 끝에 같은 입력 부품(「취소」 포함)이 열리고 포커스를 둔다.
 // 한 번에 한 곳만 열린다 (다른 곳을 열면 앞의 글자는 버린다). 비로그인이면 로그인 화면으로, 로그인을 되살리는 중이면 아무것도 안 한다.
 // 등록하면 { content, parentId }를 보내고, 성공하면 상자를 닫아 「답글」로 포커스를 돌린 뒤 목록을 그대로 둔 채(자리표시 없이)
@@ -33,6 +34,7 @@ import ListPagination from '@/components/ListPagination.vue'
 import PostCommentInput from '@/components/posts/PostCommentInput.vue'
 import CommentWriteError from '@/components/posts/CommentWriteError.vue'
 import PostCommentItem from '@/components/posts/PostCommentItem.vue'
+import UiMoreLink from '@/components/ui/UiMoreLink.vue'
 import { useAuthStore } from '@/stores/auth'
 
 const props = defineProps({
@@ -220,8 +222,11 @@ async function submit() {
   inputRef.value?.focus()
 }
 
+// 로그인하면 이 글로 돌아온다 (안내 바 링크 · 「답글」이 같이 쓴다). 라우터 없이 띄우는 곳(부품 테스트)에서도 그려지게 ?.
+const loginTo = computed(() => ({ path: '/login', query: { redirect: route?.fullPath } }))
+
 function goLogin() {
-  router.push({ path: '/login', query: { redirect: route.fullPath } })
+  router.push(loginTo.value)
 }
 
 function closeReply() {
@@ -626,10 +631,10 @@ onBeforeUnmount(() => {
         </div>
         <div
           v-else
-          class="d-flex align-center justify-space-between ga-2 mt-4 px-4 py-3 bg-grey-lighten-4"
+          class="post-comments__login d-flex align-center justify-space-between ga-3 mt-4 px-4 py-3"
         >
-          <p class="text-body-2 mb-0">로그인하면 댓글을 쓸 수 있습니다</p>
-          <v-btn color="grey-darken-4" size="small" @click="goLogin">로그인</v-btn>
+          <p class="post-comments__login-text text-body-2 mb-0">로그인하면 댓글을 쓸 수 있습니다</p>
+          <UiMoreLink :to="loginTo" class="flex-0-0 text-no-wrap">로그인하러 가기</UiMoreLink>
         </div>
       </template>
       <div v-if="phase === 'ready'" aria-live="polite" class="d-sr-only">{{ announcement }}</div>
@@ -663,6 +668,15 @@ onBeforeUnmount(() => {
 /* 디자인 시안 v2 D2 (FR-BOARD-02.7): 「댓글 N」의 수는 회색 */
 .post-comments__count {
   color: var(--mute);
+}
+
+.post-comments__login {
+  font-size: var(--fs-small); /* 링크 글자 크기를 옆 안내 글과 맞춘다 */
+  background: var(--bg);
+}
+
+.post-comments__login-text {
+  min-width: 0;
 }
 
 .post-comments__reply-box {

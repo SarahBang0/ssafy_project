@@ -104,15 +104,23 @@ const crumbs = computed(() => {
         <p class="community-layout__band-title">커뮤니티</p>
         <p class="community-layout__band-desc">공공입찰 경험을 나누고 기관 리뷰를 확인합니다</p>
       </div>
-      <!-- FR-BOARD-01.15 4번: 찰떡(420px 원본)과 말풍선을 한 덩어리로 두어 같이 숨쉰다. 둘 다 꾸밈이다 -->
+      <!-- FR-BOARD-01.15 4번: 찰떡(420px 원본)과 말풍선은 한 상자에서 같이 숨쉰다. 둘 다 꾸밈이다.
+           FR-BOARD-02.10 9번: 곱하기 섞기는 찰떡 겹에만 준다 (말풍선까지 곱하면 옅은 바탕이 띠 색으로 어두워진다) -->
       <div class="community-layout__mascot" aria-hidden="true">
-        <img :src="bandMascot" alt="" class="community-layout__mascot-img" />
-        <svg class="community-layout__bubble" viewBox="0 0 27 24" fill="none">
-          <path
-            class="community-layout__bubble-shape"
-            d="M7.75 .75H19.25A7 7 0 0 1 26.25 7.75V11.5A7 7 0 0 1 19.25 18.5H13.5L6 23.2L8 18.5H7.75A7 7 0 0 1 .75 11.5V7.75A7 7 0 0 1 7.75 .75Z"
-          />
-        </svg>
+        <div class="community-layout__mascot-layer community-layout__mascot-layer--multiply">
+          <img :src="bandMascot" alt="" class="community-layout__mascot-img" />
+        </div>
+        <div class="community-layout__mascot-layer">
+          <svg class="community-layout__bubble" viewBox="0 0 54 48" fill="none">
+            <path
+              class="community-layout__bubble-shape"
+              d="M12 2H42A10 10 0 0 1 52 12V26A10 10 0 0 1 42 36H22L11 45L13 36H12A10 10 0 0 1 2 26V12A10 10 0 0 1 12 2Z"
+            />
+            <circle class="community-layout__bubble-dot" cx="17" cy="19" r="3" />
+            <circle class="community-layout__bubble-dot" cx="27" cy="19" r="3" />
+            <circle class="community-layout__bubble-dot" cx="37" cy="19" r="3" />
+          </svg>
+        </div>
       </div>
     </div>
 
@@ -210,11 +218,20 @@ const crumbs = computed(() => {
   right: calc(var(--page-pad) - var(--band-mascot) * 0.224);
   width: var(--band-mascot);
   height: var(--band-mascot);
-  mix-blend-mode: multiply;
   pointer-events: none;
+}
+
+/* 두 겹(찰떡 · 말풍선)은 크기 · 기준점 · 움직임이 같아 한 덩어리처럼 숨쉰다 */
+.community-layout__mascot-layer {
+  position: absolute;
+  inset: 0;
   /* 숨쉬기 (FR-BOARD-02.9 M3): 아래 가운데를 기준으로 100% ↔ 103%, 4초에 한 번. transform만 바꾼다 */
   transform-origin: 50% 100%;
   animation: community-layout-breathe 4s ease-in-out infinite;
+}
+
+.community-layout__mascot-layer--multiply {
+  mix-blend-mode: multiply;
 }
 
 /* FR-BOARD-01.15 4번: 찰떡(420px 원본)은 예전 128px 그림 속 찰떡과 같은 크기 · 자리가 되도록 상자의 88%로 줄여 아래 가운데 쪽에 둔다.
@@ -227,20 +244,24 @@ const crumbs = computed(() => {
   height: 88%;
 }
 
+/* FR-BOARD-02.10 9번: 홈 찰떡 말풍선(HomePickCards .pick__bubble)과 같은 계열이다. 옅은 민트 바탕 + 옅은 청록 그림자, 선 없음, 청록 점 세 개.
+   꼬리는 왼쪽 아래 찰떡 쪽. 꼬리까지 그림자가 지도록 box-shadow 대신 drop-shadow를 쓴다 */
 .community-layout__bubble {
   position: absolute;
   top: 21.9%;
   left: 64.1%;
   width: 21.1%;
   height: 18.75%;
+  overflow: visible;
+  filter: drop-shadow(0 2px 5px color-mix(in srgb, var(--accent-strong) 28%, transparent));
 }
 
 .community-layout__bubble-shape {
-  fill: var(--bg);
-  stroke: var(--border);
-  stroke-width: 1px;
-  vector-effect: non-scaling-stroke;
-  stroke-linejoin: round;
+  fill: var(--fab-bg);
+}
+
+.community-layout__bubble-dot {
+  fill: var(--accent);
 }
 
 @keyframes community-layout-breathe {
@@ -255,7 +276,7 @@ const crumbs = computed(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .community-layout__mascot {
+  .community-layout__mascot-layer {
     animation: none;
   }
 }
