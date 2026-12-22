@@ -245,6 +245,14 @@ function onCardClick(card, event, navigate) {
   }
 }
 
+@media (min-width: 600px) {
+  /* FR-BID-01.69 14: 화살표는 오른쪽 아래. 그림 안쪽 여백(4px)을 빼고 보이는 끝이 왼쪽 여백과 같게 1px 내민다 */
+  .home-tasks__go {
+    align-self: flex-end;
+    margin-right: -1px;
+  }
+}
+
 /* FR-BID-01.69 9c: 600 미만도 한 줄에 4칸. 작은 칸이라 아이콘은 숨기고 이름 · 숫자를 가운데에 둔다 */
 @media (max-width: 599.98px) {
   .home-tasks__list {
@@ -270,9 +278,19 @@ function onCardClick(card, event, navigate) {
     white-space: nowrap;
   }
 
+  /* 고정폭 숫자를 끄고 자간을 조금 줄여 「120/124」도 양옆 여백을 두고 든다 */
   .home-tasks__num {
     font-size: 18px;
+    font-variant-numeric: normal;
+    letter-spacing: -0.02em;
     white-space: nowrap;
+  }
+}
+
+/* FR-BID-01.69 16: 360 미만은 칸이 68px 안팎이라 숫자를 더 줄인다 */
+@media (max-width: 359.98px) {
+  .home-tasks__num {
+    font-size: 16px;
   }
 }
 </style>

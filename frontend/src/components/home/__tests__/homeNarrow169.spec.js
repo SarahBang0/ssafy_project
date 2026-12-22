@@ -5,6 +5,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
+import { getRecommendedBids } from '@/api/recommended'
 import HomeMain from '@/components/home/HomeMain.vue'
 import HomePickCards from '@/components/home/HomePickCards.vue'
 
@@ -53,6 +54,9 @@ async function mountMain(width) {
   return wrapper
 }
 
+// 테스트는 CSS를 그리지 않아 스타일 글자를 직접 읽는다 (homeReview15.spec.js와 같은 방식)
+const read = (name) => readFileSync(resolve(cwd(), `src/components/home/${name}.vue`), 'utf8')
+
 // 첫 구역 안 조각들이 DOM에 놓인 순서 (키보드 · 읽기 프로그램 순서)
 const PARTS = {
   search: 'input',
@@ -89,8 +93,37 @@ describe('로그인한 홈 첫 구역의 DOM 순서 (FR-BID-01.69 9b)', () => {
   })
 })
 
-// 테스트는 CSS를 그리지 않아 스타일 글자를 직접 읽는다 (homeReview15.spec.js와 같은 방식)
-const read = (name) => readFileSync(resolve(cwd(), `src/components/home/${name}.vue`), 'utf8')
+describe('캡처를 본 뒤 더한 것 (FR-BID-01.69 13~16)', () => {
+  it('[15] 공고가 1건이라 위치 선이 없을 때만 「전체 보기」를 카드에서 더 띄운다', async () => {
+    const two = await mountMain(360)
+    expect(two.find('.home-main__below--no-dots').exists()).toBe(false)
+    two.unmount()
+
+    getRecommendedBids.mockResolvedValueOnce({
+      items: [
+        { bidNoticeNo: 'R26BK00000001', title: '하나', closeAt: '2026-12-28T10:00:00+09:00' },
+      ],
+      totalCount: 1,
+    })
+    const one = await mountMain(360)
+
+    expect(one.find('[role="slider"]').exists()).toBe(false)
+    expect(one.find('.home-main__below--no-dots').exists()).toBe(true)
+  })
+
+  it('[13][14] 600~959 묶음은 최대 624px 가운데이고, 화살표는 600 이상에서만 오른쪽 끝이다', () => {
+    expect(read('HomeMain')).toMatch(
+      /@media \(min-width: 600px\) and \(max-width: 959\.98px\) \{\s*\.home-main__inner \{[^}]*max-width: 624px;\s*margin-inline: auto;/,
+    )
+    const css = read('HomeTaskCards')
+    const wide = css.slice(
+      css.indexOf('@media (min-width: 600px)'),
+      css.indexOf('@media (max-width: 599.98px)'),
+    )
+    expect(wide).toMatch(/\.home-tasks__go \{\s*align-self: flex-end;/)
+    expect(css.match(/align-self: flex-end/g)).toHaveLength(1)
+  })
+})
 
 describe('FR-BID-01.69 CSS 규칙 (파일 글자 검사)', () => {
   it('[1] 나가는 목록은 0.1초에 사라지고 새 목록은 0.1초 뒤에 떠오른다 (겹쳐 보이지 않는다)', () => {

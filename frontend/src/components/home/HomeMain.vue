@@ -190,7 +190,11 @@ function onSearch(text) {
         <HomePickCards v-else-if="picks.length" :bids="picks" :left-el="leftEl" />
         <HomeHeroVisual v-else class="home-main__visual" />
       </div>
-      <div v-if="!mdAndUp" class="home-main__below">
+      <div
+        v-if="!mdAndUp"
+        class="home-main__below"
+        :class="{ 'home-main__below--no-dots': picks.length === 1 }"
+      >
         <UiMoreLink to="/recommended" class="home-main__more">맞춤 공고 전체 보기</UiMoreLink>
         <HomeTaskCards :board="board" :comment-count="notifications.commentUnreadCount" />
       </div>
@@ -407,9 +411,23 @@ function onSearch(text) {
     margin: 12px 0 24px;
   }
 
+  /* 공고가 1건이면 위치 선이 없어 링크가 카드에 붙는다: 카드 아래로 24px */
+  .home-main__below--no-dots .home-main__more {
+    margin-top: 24px;
+  }
+
   /* FR-BID-01.61: 한 줄 배치에서는 글자 위아래 여백 안 · 화면 끝까지만, 아래 그림 쪽으로는 16px만 */
   .home-main__left::before {
     inset: -40px calc(var(--page-pad) * -1) -16px;
+  }
+}
+
+/* FR-BID-01.69 13: 600~959는 검색 · 카드 · 할 일의 양 끝이 맞게 묶음 전체를 검색칸 최대 폭(624)으로 고정하고 가운데에 둔다 */
+@media (min-width: 600px) and (max-width: 959.98px) {
+  .home-main__inner {
+    width: 100%;
+    max-width: 624px;
+    margin-inline: auto;
   }
 }
 
