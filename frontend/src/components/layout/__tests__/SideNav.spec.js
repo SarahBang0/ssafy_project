@@ -72,11 +72,51 @@ describe('SideNav (FR-BID-01.40)', () => {
     expect(watches.classes()).not.toContain('side-nav__group-title--current')
   })
 
-  it('[2·3] 마우스 올림은 --teal-50, 지금 항목은 --accent-deep 막대 3px이고 회색 바탕(--bg)은 없다', () => {
+  it('[2·3] 마우스 올림은 --teal-50, 지금 항목은 --accent-deep 막대 3px이고 회색 바탕은 없다', () => {
     expect(source).toMatch(/:hover[^{]*\{\s*background: var\(--teal-50\)/)
     expect(source).toMatch(
       /border-left-color: var\(--accent-deep\);\s*color: var\(--accent-deep\);\s*font-weight: 700/,
     )
-    expect(source).not.toMatch(/background: var\(--bg\)/)
+    // FR-BOARD-02.10 5번: 하위 항목이 골라진 묶음 이름 칸은 --bg 바탕이라, 파일 전체 대신 지금 항목 규칙들에 바탕이 없는지 본다
+    const rules = [
+      ...source.matchAll(
+        /\n([^{}]*(?:side-nav__group-title--current|side-nav__item--active)[^{}:]*)\{([^}]*)\}/g,
+      ),
+    ]
+    expect(rules.length).toBeGreaterThanOrEqual(3)
+    rules.forEach(([, , body]) => expect(body).not.toMatch(/background/))
+    expect(source.match(/background: var\(--bg\)/g)).toHaveLength(1) // 묶음 이름 칸 한 곳뿐
+  })
+
+  // FR-BOARD-02.10 5번: 하위 항목이 골라져 있으면 그 묶음 이름 칸에 회색 바탕 클래스를 준다
+  const board = (active, selected = true) => ({
+    key: 'board',
+    title: '게시판',
+    to: '/posts',
+    selected,
+    items: [
+      { key: 'all', label: '전체', to: '/posts', active: active === 'all' },
+      { key: 'free', label: '자유', to: '/posts?category=FREE', active: active === 'free' },
+    ],
+  })
+  const OPEN = 'side-nav__group-title--open'
+
+  it('FR-BOARD-02.10 [5] 하위 항목이 골라져 있으면 그 묶음 이름 칸만 열림 클래스다', () => {
+    const wrapper = mountNav([
+      board('free'),
+      { key: 'review', title: '기관 리뷰', to: '/posts?tab=reviews', selected: false },
+    ])
+    const [title, review] = wrapper.findAll('.side-nav__group-title')
+    expect(title.classes()).toContain(OPEN)
+    expect(review.classes()).not.toContain(OPEN)
+  })
+
+  it('FR-BOARD-02.10 [5] 고른 하위 항목이 없거나 하위 항목이 없는 묶음은 열림 클래스가 없다', () => {
+    const wrapper = mountNav([
+      board(null), // selected지만 글을 아직 불러오는 중
+      { key: 'review', title: '기관 리뷰', to: '/posts?tab=reviews', selected: true },
+    ])
+    for (const title of wrapper.findAll('.side-nav__group-title'))
+      expect(title.classes()).not.toContain(OPEN)
   })
 })

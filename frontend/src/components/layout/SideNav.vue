@@ -7,7 +7,7 @@ import NavLink from '@/components/layout/NavLink.vue'
 // - selected: 지금 있는 항목. 하위 메뉴(items)가 없으면 aria-current="page", 있으면 그 아래 항목이 aria-current를 갖는다.
 // - items가 있으면 그 묶음 아래에 늘 펼쳐 보인다. FR-BID-01.40 P3: 접기 화살표는 없다(하위 줄 40px · 14px).
 // FR-BID-01.40 P3: 마우스 올림은 줄 전체 --teal-50(모서리 0), 지금 항목은 청록(--accent-deep) Bold + 왼쪽 막대 3px(회색 바탕 없음).
-//   하위 항목이 지금 항목이면 그 항목만 이렇게 보이고 묶음 이름은 굵게만.
+//   하위 항목이 지금 항목이면 그 항목만 이렇게 보이고 묶음 이름은 굵게 + 회색 바탕(--bg, FR-BOARD-02.10 5번).
 // - disabled: 보이되 눌리지 않는다 (aria-disabled). badge는 옆에 붙는 작은 글자(「준비 중」)
 // 슬롯 footer: 메뉴 아래 간격을 두고 놓는 것(글쓰기 버튼 · 안내 상자)
 defineProps({
@@ -39,7 +39,10 @@ defineProps({
           :to="group.to"
           :current="group.selected && !group.items?.length ? 'page' : false"
           class="side-nav__group-title d-flex align-center"
-          :class="{ 'side-nav__group-title--current': group.selected && !group.items?.length }"
+          :class="{
+            'side-nav__group-title--current': group.selected && !group.items?.length,
+            'side-nav__group-title--open': group.items?.some((item) => item.active),
+          }"
         >
           {{ group.title }}
         </NavLink>
@@ -107,6 +110,11 @@ defineProps({
 
 .side-nav__group--selected > .side-nav__group-title {
   font-weight: 700;
+}
+
+/* FR-BOARD-02.10 5번: 하위 항목이 골라진 묶음 이름 칸. 마우스 올림(--teal-50)은 아래 규칙이 덮는다 */
+.side-nav__group-title--open {
+  background: var(--bg);
 }
 
 .side-nav__group-title--disabled {
