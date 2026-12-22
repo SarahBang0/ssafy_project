@@ -75,7 +75,10 @@ async function readAll() {
         :aria-label="store.unreadCount ? `알림, 안 읽음 ${store.unreadCount}건` : '알림'"
         title="알림"
       >
+        <!-- FR-BID-01.68: 종의 둥근 윗부분이 보이게 위로 4px, 오른쪽으로 2px 옮긴다. 왼쪽 시작점이 고정이라 길어지면 오른쪽으로만 늘어난다 -->
         <v-badge
+          :offset-x="-2"
+          :offset-y="-4"
           :model-value="store.unreadCount > 0"
           :content="store.unreadCount > 99 ? '99+' : store.unreadCount"
           color="error"
@@ -117,11 +120,18 @@ async function readAll() {
 </template>
 
 <style scoped>
-/* 종 위 안 읽은 수: 글자 14px 미만 없음 (FR-BID-01.20 A1, Vuetify 기본은 12px) */
+/* 종 위 안 읽은 수 (FR-BID-01.68): 「글자 14px 미만 없음」(FR-BID-01.20 A1)은 이 숫자만 예외. 이유(지은 댓글 95):
+   14px 글자 · 22px 바탕이 24px 종에 비해 너무 크다. 같은 수는 창의 「안 읽음 n」과 읽기 이름으로도 알 수 있다.
+   흰 2px는 box-shadow라 빨간 부분은 16px로 남는다 */
 .noti-bell :deep(.v-badge__badge) {
-  min-width: 22px;
-  height: 22px;
-  font-size: var(--fs-small);
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  border-radius: 8px;
+  box-shadow: 0 0 0 2px var(--white);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
 }
 
 /* 디자인 시안 v2 A2 377:4052 (FR-USER-02.11): 1920 프레임 폭 430, 떠 있는 창은 그림자 */
