@@ -3,7 +3,7 @@
 // FR-AI-01.17: 창을 닫아 둔 사이 답이 오면 버튼에 청록 점, 버튼 위에 「답변이 도착했습니다」를 4초 띄운다. 창을 열면 둘 다 없앤다.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 
-// 버튼 안 찰떡 그림: 투명 배경 찰떡 public/hero/hero-mochi-alpha.png. 경로는 이 한 줄뿐이다 (FR-BID-01.20 A7).
+// 버튼 안 찰떡 그림: 투명 배경 찰떡 public/hero/hero-mochi-alpha.png. ChatPanel 제목 앞 그림도 같은 파일이다 (FR-BID-01.20 A7).
 const chaltteokChat = '/hero/hero-mochi-alpha.png'
 import ChatPanel from '@/components/chat/ChatPanel.vue'
 import { useAuthStore } from '@/stores/auth'

@@ -1189,12 +1189,9 @@ const allTaken = computed(() => {
   }
 }
 
-/* 600 미만: 프로필 확인하기는 항목 수 아래 줄 오른쪽에 (FR-BID-01.66 5차-2) */
+/* 600 미만: 배지와 프로필 확인하기 사이를 조금 더 띄운다 */
 @media (max-width: 599.98px) {
   .qualification__profile-btn {
-    grid-row: auto;
-    grid-column: 1 / -1;
-    justify-self: end;
     margin-top: 4px;
   }
 }
