@@ -19,6 +19,7 @@
 // 캔버스가 다 나타날 때(STAGE_FADE_MS)까지 poster를 멈춘 채(숨쉬기 끔) 남겼다가 없앤다. 960 미만 · 동작 줄이기는 그대로다.
 // BUG-1747: 960px 미만에서는 찰떡을 터치해도 반응이 없었다. poster의 찰떡 자리에만 투명한 터치 자리를 두고, 누르면
 // img를 바닥 기준으로 눌렀다가 한 번 작게 출렁인다(transform만). 동작 줄이기면 움직이지 않는다.
+// 또 multiply로 뒤 빛이 찰떡 몸에 물들어, 960px 미만에서는 poster 뒤에 윤곽 모양 흰 바탕(svg)을 깔고 함께 누른다.
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import { hasWebGL } from '@/components/home/webgl'
@@ -28,6 +29,10 @@ const POSTER_SRC = '/hero/hero-poster.jpg'
 // 3D 캔버스가 나타나는 시간 (.hero-visual__stage transition과 같다)
 const STAGE_FADE_MS = 400
 const PRESS_MS = 500
+// poster(1600x900)에서 잰 찰떡 윤곽을 3px 안쪽으로 들인 것 (흰 바탕이 둘레 선으로 보이지 않게).
+// 사진(poster)을 바꾸면 이 윤곽 · 터치 자리 % · 눌림 기준점도 함께 다시 잰다
+const BODY_PATH =
+  'M800 333C822 333 844 334 865 339C887 344 909 351 929 362C949 374 968 389 984 406C999 424 1013 446 1022 468C1031 490 1036 520 1039 540C1043 560 1042 575 1041 589C1040 603 1039 613 1035 624C1031 635 1025 645 1015 654C1005 663 993 671 975 678C956 685 932 693 903 697C874 702 834 706 800 706C766 706 726 702 697 697C667 693 641 685 622 678C604 671 594 663 585 654C575 645 569 635 565 624C561 613 560 603 559 589C558 575 557 560 560 540C563 520 568 490 577 468C586 445 600 423 615 406C631 388 651 373 670 362C690 351 713 344 735 339C756 334 778 333 800 333Z'
 
 function media(query) {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return null
@@ -51,6 +56,9 @@ const video = ref(null)
 const stage = ref(null)
 const frame = ref(null)
 const poster = ref(null)
+const body = ref(null)
+// 사진이 오기 전에 흰 덩어리만 보이지 않게. 폭이 바뀌어도 되돌리지 않는다 (남은 img는 load가 다시 나지 않는다)
+const posterLoaded = ref(false)
 // 뒤 빛을 멈출지 (화면 밖이거나 탭이 숨겨짐)
 const still = ref(false)
 // BUG-1590: 3D가 막 준비돼 캔버스가 나타나는 동안 poster를 남겨 둔다
@@ -80,11 +88,11 @@ let disposed = false
 let cleanup3d = null
 let run3d = 0 // 3D를 켤 때마다 1씩: 폭이 바뀌어 그사이 끈 3D가 뒤늦게 뜨지 않게
 let wideList = null
-let pressAnimation = null
+let pressAnimations = []
 
 function cancelPress() {
-  pressAnimation?.cancel()
-  pressAnimation = null
+  pressAnimations.forEach((animation) => animation.cancel())
+  pressAnimations = []
 }
 
 // 찰떡 누름: 가로로 퍼지며 눌림 → 반대로 한 번 작게 출렁 → 제자리. 다시 누르면 지금 보이는 모양에서 이어 간다
@@ -94,15 +102,15 @@ function press() {
   // 앞 애니메이션을 취소하면 none으로 돌아가므로 먼저 읽는다
   const from = window.getComputedStyle(img).transform || 'none'
   cancelPress()
-  pressAnimation = img.animate(
-    [
-      { transform: from, easing: 'ease-out' },
-      { transform: 'scale(1.06, 0.9)', offset: 0.25, easing: 'ease-in-out' },
-      { transform: 'scale(0.98, 1.03)', offset: 0.6, easing: 'ease-in-out' },
-      { transform: 'scale(1)' },
-    ],
-    { duration: PRESS_MS },
-  )
+  const keyframes = [
+    { transform: from, easing: 'ease-out' },
+    { transform: 'scale(1.06, 0.9)', offset: 0.25, easing: 'ease-in-out' },
+    { transform: 'scale(0.98, 1.03)', offset: 0.6, easing: 'ease-in-out' },
+    { transform: 'scale(1)' },
+  ]
+  pressAnimations = [img, body.value]
+    .filter(Boolean)
+    .map((el) => el.animate(keyframes, { duration: PRESS_MS }))
 }
 
 // 화면 안팎 · 탭 숨김에 맞춰 영상을 재생 · 멈추고, 뒤 빛도 멈춘다 (감시자는 하나: 이 컴포넌트 전체를 본다)
@@ -284,6 +292,14 @@ onBeforeUnmount(() => {
       <span class="hero-visual__blob hero-visual__blob--violet" />
     </div>
     <div ref="frame" class="hero-visual__frame">
+      <svg
+        v-if="narrow && posterLoaded"
+        ref="body"
+        class="hero-visual__body"
+        viewBox="0 0 1600 900"
+      >
+        <path :d="BODY_PATH" />
+      </svg>
       <img
         v-if="posterOnly || scene3d === 'loading' || (scene3d === 'ready' && posterHold)"
         ref="poster"
@@ -293,6 +309,7 @@ onBeforeUnmount(() => {
         height="900"
         class="hero-visual__media"
         :class="{ 'hero-visual__media--breathe': scene3d === 'loading' }"
+        @load="posterLoaded = true"
       />
       <video
         v-else-if="scene3d !== 'ready'"
@@ -463,6 +480,16 @@ onBeforeUnmount(() => {
   mix-blend-mode: multiply;
   -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, transparent 100%);
   mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, transparent 100%);
+}
+
+/* BUG-1747: poster(multiply) 뒤의 흰 바탕. 눌림 기준점은 img와 같다 */
+.hero-visual__body {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--white);
+  transform-origin: 50% 78.8%;
 }
 
 /* BUG-1747: 960 미만에서 poster의 찰떡이 보이는 자리만 터치를 받는다. 밀면 화면은 그대로 스크롤된다 */
