@@ -5,12 +5,14 @@ import { useAuthStore } from '@/stores/auth'
 
 import { getBoard } from '@/api/plans'
 import { getConditions } from '@/api/companies'
+import { getRecentBids } from '@/api/recentBids'
 import { getRecommendedBids, getRecommendedPreSpecs } from '@/api/recommended'
 import { getWatches } from '@/api/watches'
 import ConditionsBar from '@/components/conditions/ConditionsBar.vue'
 import SummaryDeadlineBox from '@/components/mypage/SummaryDeadlineBox.vue'
 import SummaryPlanProgress from '@/components/mypage/SummaryPlanProgress.vue'
 import SummaryPreSpecBox from '@/components/mypage/SummaryPreSpecBox.vue'
+import SummaryRecentBids from '@/components/mypage/SummaryRecentBids.vue'
 import SummaryWatchList from '@/components/mypage/SummaryWatchList.vue'
 import { useSectionCollectedAt } from '@/composables/useSectionCollectedAt'
 import { useSummaryRequest } from '@/composables/useSummaryRequest'
@@ -19,18 +21,21 @@ import { isEmptyConditions } from '@/utils/recommendedQuery'
 
 // 입찰 관리 요약 (FR-MYPAGE-01.1 틀, FR-MYPAGE-01.2 ①②, FR-MYPAGE-01.3 ④, FR-MATCH-01.25 맞춤 조건 줄). 들어오면 보드·찜 목록·맞춤 조건·사전규격 박스·마감 박스를 병렬로 한 번씩 부른다.
 // FR-MYPAGE-01.8 (확정 시안 C1): 제목 「입찰 현황」, 회사 이름 한 줄, 순서는 진행 → 두 박스 → 찜한 공고. 맞춤 조건 줄(01.25 동작)은 제목 아래 그대로 둔다.
+// FR-BID-08.4: 맨 아래 「최근 본 공고」도 같이 한 번 부른다.
 // 구역마다 로딩·실패를 따로 가진다. 조건 응답(conditions.data)은 화면이 갖고 있어 맞춤 조건 줄과 ④의 두 박스(빈 문구)가 같이 쓴다.
 const board = useSummaryRequest(() => getBoard())
 const watches = useSummaryRequest(() => getWatches({ sort: 'closeAt', size: 20 }))
 const conditions = useSummaryRequest(() => getConditions())
 const preSpecs = useSummaryRequest(() => getRecommendedPreSpecs({ page: 1, size: 3 }))
 const deadlines = useSummaryRequest(() => getRecommendedBids({ sort: 'closeAt', page: 1, size: 3 }))
+const recentBids = useSummaryRequest(() => getRecentBids())
 
 board.load()
 watches.load()
 conditions.load()
 preSpecs.load()
 deadlines.load()
+recentBids.load()
 
 const auth = useAuthStore()
 const companyName = computed(() => auth.member?.companyName ?? null)
@@ -136,6 +141,13 @@ function onSaved(payload) {
       :now="now"
       :retrying="watches.retrying.value"
       @retry="watches.retry"
+    />
+    <SummaryRecentBids
+      :status="recentBids.phase.value"
+      :data="recentBids.data.value"
+      :now="now"
+      :retrying="recentBids.retrying.value"
+      @retry="recentBids.retry"
     />
   </div>
 </template>
