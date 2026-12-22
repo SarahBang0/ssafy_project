@@ -106,6 +106,16 @@ describe('FR-FOLLOW-01.7 글 보기 팔로우 버튼 처음 상태', () => {
     expect(followButton().classes()).toContain('v-btn--size-small')
   })
 
+  it('FR-BOARD-02.10 [8] 글쓴이 줄은 왼쪽 글자 다음 맨 끝이 팔로우 버튼이고, 줄이 접히지 않는다', async () => {
+    vi.mocked(getCompanyCard).mockResolvedValue(card(3, false))
+    await mountAt('/posts/7')
+
+    const row = wrapper.find('.post-detail-view__meta-row')
+    expect(row.classes()).not.toContain('flex-wrap')
+    expect(row.element.firstElementChild.className).toContain('post-detail-view__meta')
+    expect(row.element.lastElementChild.contains(followButton().element)).toBe(true)
+  })
+
   it('카드 following=false면 「팔로우」로 시작한다', async () => {
     vi.mocked(getCompanyCard).mockResolvedValue(card(3, false))
     await mountAt('/posts/7')
