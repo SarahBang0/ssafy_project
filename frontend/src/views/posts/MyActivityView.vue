@@ -75,12 +75,15 @@ const counts = ref({ posts: undefined, comments: undefined, reviews: undefined }
 
 let latestRequest = 0 // 요청마다 올리는 번호. 마지막 번호의 응답만 화면에 반영한다
 
-// 탭 숫자는 목록과 따로 탭마다 마지막 요청만 반영한다 (지운 뒤 목록을 받는 중에 탭을 옮겨도 숫자는 맞춘다)
-const latestCount = { posts: 0, comments: 0, reviews: 0 }
+// 탭 숫자는 목록과 따로, 이미 반영한 것보다 나중에 보낸 요청이면 반영한다 (지운 뒤 목록을 받는 중에 탭을 옮겨도 숫자는 맞춘다)
+let countRequest = 0
+const appliedCount = { posts: 0, comments: 0, reviews: 0 }
 function startCount(key) {
-  const countId = ++latestCount[key]
+  const countId = ++countRequest
   return (value) => {
-    if (countId === latestCount[key]) counts.value[key] = value
+    if (countId < appliedCount[key]) return
+    appliedCount[key] = countId
+    counts.value[key] = value
   }
 }
 
@@ -106,11 +109,11 @@ const {
   root,
   titleSelector: '.community-title',
   getItems: () => items.value,
-  reload,
+  reload: () => reload({ deleted: true }),
 })
 
-// afterChange: 저장 · 삭제 뒤. 보이는 줄을 두고 받고, 빈 쪽이 됐으면 마지막 쪽 주소로 간다
-function load({ afterChange = false } = {}) {
+// afterChange: 저장 · 삭제 뒤. 보이는 줄을 두고 받고, 빈 쪽이 됐으면 마지막 쪽 주소로 간다. deleted: 그중 삭제 뒤
+function load({ afterChange = false, deleted = false } = {}) {
   const requestId = ++latestRequest
   const current = tab.value
   const currentPage = page.value
@@ -136,7 +139,7 @@ function load({ afterChange = false } = {}) {
       restoreFocus()
     },
     () => {
-      if (afterChange) setCount(undefined) // 옛 숫자를 남기지 않는다
+      if (deleted) setCount(undefined) // 지우기 전 숫자를 남기지 않는다
       if (requestId !== latestRequest) return
       items.value = []
       failed.value = true
@@ -147,15 +150,15 @@ function load({ afterChange = false } = {}) {
   )
 }
 
-// 저장 · 삭제가 끝난 뒤. 그 사이 화면을 떠났으면 아무것도 하지 않고, 다른 탭이면 리뷰 탭 숫자만 갱신한다
-function reload() {
+// 저장 · 삭제가 끝난 뒤. 그 사이 화면을 떠났으면 아무것도 하지 않고, 다른 탭이면 지운 때만 리뷰 탭 숫자를 갱신한다
+function reload({ deleted = false } = {}) {
   if (route.name !== 'my-activity') return
   if (tab.value === 'reviews') {
-    load({ afterChange: true })
+    load({ afterChange: true, deleted })
     return
   }
   forgetDeleted()
-  loadCount('reviews')
+  if (deleted) loadCount('reviews')
 }
 
 // 한 탭의 1쪽을 불러 개수만 채운다. 실패하면 그 탭 숫자는 비워 둔다
@@ -316,7 +319,7 @@ async function goPage(next) {
       :agency-code="editTarget.agencyCode"
       :agency-name="editTarget.agencyName"
       :review="editTarget.review"
-      @saved="reload"
+      @saved="reload()"
     />
     <ConfirmDialog
       v-if="confirmMounted"

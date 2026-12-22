@@ -279,4 +279,37 @@ describe('FR-MYPAGE-02.6 내 활동에서 내 리뷰 삭제', () => {
     expect(reviewCount()).toBe('리뷰 2')
     expect(wrapper.find('.review-tab__row').exists()).toBe(false)
   })
+
+  it('[6] 지운 뒤 탭을 오가다 새 목록이 실패해도 먼저 보낸 응답의 숫자로 맞춘다', async () => {
+    reviews = serve(rowsOf(1, 2, 3))
+    await mountAt()
+    let resolve
+    afterDelete(() => new Promise((done) => (resolve = done)))
+    await askAndConfirm()
+
+    let reject
+    reviews = () => new Promise((_, fail) => (reject = fail))
+    await router.push('/posts/mine')
+    await router.push('/posts/mine?tab=reviews')
+    await flushPromises()
+    resolve(pageBody(rowsOf(2, 3)))
+    await flushPromises()
+    reject(new Error('500'))
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('내가 쓴 리뷰를 불러오지 못했습니다')
+    expect(reviewCount()).toBe('리뷰 2')
+  })
+
+  it('[2] 저장은 개수를 바꾸지 않으므로, 저장 뒤 목록을 못 받아도 탭 숫자는 그대로다', async () => {
+    await mountAt()
+    await editButton().trigger('click')
+    await flushPromises()
+    reviews = () => Promise.reject(new Error('500'))
+    await editDialog().find('.review-dialog__submit').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('내가 쓴 리뷰를 불러오지 못했습니다')
+    expect(reviewCount()).toBe('리뷰 1')
+  })
 })
