@@ -202,9 +202,14 @@ async function save() {
   z-index: 1;
   min-width: 0;
   padding: 0 8px;
-  /* 누를 수 있게 보이도록 본문 글자색 + 연필 아이콘 (BUG-1743, 예진 요청) */
-  color: var(--ink);
+  /* 평소 회색 + 연필 아이콘(글자색을 따른다), 마우스 · 키보드 포커스에 진하게 (BUG-1743, 예진 요청) */
+  color: var(--sub);
   font-size: var(--fs-small);
+}
+
+.watch-memo-edit--compact.v-btn:hover,
+.watch-memo-edit--compact.v-btn:focus-visible {
+  color: var(--ink);
 }
 
 .watch-memo--compact.watch-memo--editing {

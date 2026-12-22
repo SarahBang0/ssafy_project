@@ -448,10 +448,16 @@ describe('WatchMemoLine 「수정」 연필 아이콘 (BUG-1743)', () => {
     expect(button(w, '수정').find('.v-icon').exists()).toBe(false)
   })
 
-  it('compact 「수정」 글자색은 --ink다', () => {
+  // 예진 디자인 변경(캡처 검토 뒤): 평소에는 회색 --sub, 마우스 · 키보드 포커스에 --ink로 진해진다
+  it('compact 「수정」 글자색은 평소 --sub, hover · focus-visible이면 --ink다', () => {
     const css = readFileSync(resolve(cwd(), 'src/components/watch/WatchMemoLine.vue'), 'utf8')
     const at = css.indexOf('.watch-memo-edit--compact.v-btn {')
     expect(at).toBeGreaterThan(-1)
-    expect(css.slice(at, css.indexOf('}', at))).toMatch(/color:\s*var\(--ink\)/)
+    expect(css.slice(at, css.indexOf('}', at))).toMatch(/color:\s*var\(--sub\)/)
+
+    const active = [...css.matchAll(/([^{}]*\.watch-memo-edit--compact[^{}]*)\{([^}]*)\}/g)].filter(
+      ([, selector]) => selector.includes(':hover') && selector.includes(':focus-visible'),
+    )
+    expect(active.some(([, , body]) => /color:\s*var\(--ink\)/.test(body))).toBe(true)
   })
 })
