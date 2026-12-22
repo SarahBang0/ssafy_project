@@ -112,7 +112,7 @@ export const useChatStore = defineStore('chat', () => {
     explainRequests += 1
     try {
       const accepted = await request
-      explainIds.add(accepted?.questionId)
+      if (accepted?.questionId) explainIds.add(accepted.questionId)
       return accepted
     } finally {
       explainRequests -= 1
