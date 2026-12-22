@@ -111,7 +111,7 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
 
 <template>
   <article v-if="readonly" class="watch-row watch-row--readonly">
-    <!-- 왼쪽 고정 폭 칸: D-day(사전규격은 「의견 D-n」) + 보드 단계 칩 (FR-MYPAGE-01.14) -->
+    <!-- 왼쪽 고정 폭 칸: D-day(사전규격은 「의견 D-n」) + 보드 단계 칩 (FR-MYPAGE-01.14, 단계가 없는 최근 본 공고 줄은 칩 없음 FR-BID-08.4) -->
     <div class="watch-row__left">
       <DdayChip
         v-if="!item.canceled"
@@ -119,7 +119,11 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
         :now="now"
         :prefix="isBid ? '' : '의견 '"
       />
-      <UiChip v-if="!gaveUp" :tone="stageTone" class="watch-row__stage" data-testid="watch-stage"
+      <UiChip
+        v-if="!gaveUp && item.stage"
+        :tone="stageTone"
+        class="watch-row__stage"
+        data-testid="watch-stage"
         ><span class="d-sr-only">보드: </span>{{ stageLabel }}</UiChip
       >
     </div>
