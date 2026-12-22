@@ -52,7 +52,7 @@ describe('FR-BOARD-02.9 커뮤니티 목록 2차 검수', () => {
     wrapper = undefined
   })
 
-  // FR-BOARD-02.10 6번: 흰 검색 상자와 상자 아래 간격(mb-8)이 없어지고 검색 칸이 제목 줄로 옮겨 그 기대값을 고침. 검색창 모양 확인은 그대로다.
+  // FR-BOARD-02.10 6번: 흰 검색 상자와 상자 아래 간격(mb-8)이 없어지고 검색 칸이 목록 아래로 옮겨 그 기대값을 고침. 검색창 모양 확인은 그대로다.
   it('M2 검색창은 공고 검색과 같은 G2 검색창(hero 아님)이고, 흰 검색 상자는 없다', async () => {
     await mountList({ items: [post(1)], page: 1, size: 8, totalCount: 1 })
 

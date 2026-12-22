@@ -102,6 +102,7 @@ function bidChipOf(item) {
 
 .post-list-view__body {
   min-width: 0;
+  padding-right: 8px; /* 열 간격 16 + 8 = 글쓴이까지 24 */
 }
 
 .post-list-view__title {
@@ -156,6 +157,10 @@ function bidChipOf(item) {
     grid-template-columns: 80px minmax(0, 1fr) 120px 88px;
     column-gap: 12px;
   }
+
+  .post-list-view__body {
+    padding-right: 12px;
+  }
 }
 
 /* 360: 분류 → 제목 → 글쓴이 · 작성일로 쌓는다. 긴 회사 이름은 줄이고 작성일은 남긴다 */
@@ -163,6 +168,10 @@ function bidChipOf(item) {
   .post-list-view__link {
     grid-template-columns: minmax(0, 1fr);
     row-gap: 6px;
+  }
+
+  .post-list-view__body {
+    padding-right: 0;
   }
 
   .post-list-view__meta {

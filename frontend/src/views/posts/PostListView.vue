@@ -125,10 +125,13 @@ function resetSearch() {
 
 // 검색어(검색창이 앞뒤 공백을 지워 준다)를 넣고 1쪽으로 간다. 분류는 남기고, 비면 검색어를 뺀다.
 // 정리한 주소가 지금과 같으면 이동하지 않는다.
-function onSearch(text) {
+// 검색 칸이 목록 아래에 있어, 검색하면 건수 줄이 보이게 위로 올린다 (FR-BOARD-02.10 6번).
+async function onSearch(text) {
   const query = toPostsQuery({ category: condition.value.category, keyword: text || undefined })
-  if (JSON.stringify(query) === JSON.stringify(toPostsQuery(condition.value))) return
-  router.push({ name: 'posts', query })
+  if (JSON.stringify(query) !== JSON.stringify(toPostsQuery(condition.value))) {
+    await router.push({ name: 'posts', query })
+  }
+  window.scrollTo({ top: 0 })
 }
 
 // 다른 query는 그대로 두고 page만 바꾼다. 1쪽은 주소에서 뺀다.
@@ -144,22 +147,28 @@ async function goPage(next) {
 
 <template>
   <div>
-    <!-- FR-BOARD-02.10 6번: 검색 칸은 제목 줄 오른쪽 끝(600 미만은 제목 아래 한 줄). 페이지 바탕 위라 ui-field-on-page -->
-    <CommunityTitle title="게시판">
-      <div class="post-list-view__search-slot ui-field-on-page">
-        <SearchBox
-          class="post-list-view__search"
-          v-model="keyword"
-          placeholder="제목·내용 검색"
-          aria-label="게시판 검색"
-          @search="onSearch"
-        />
-      </div>
-    </CommunityTitle>
+    <CommunityTitle title="게시판" />
     <!-- FR-BOARD-02.9 M6: 「글쓰기」는 건수 줄 오른쪽 정렬 칸 옆 검정 버튼 하나다 (불러오는 중 · 오류에도 보이게 줄은 늘 그린다).
          비로그인은 /posts/new 가드가 로그인으로 보낸다 -->
-    <div class="post-list-view__count-row mb-3">
-      <p v-if="ready" class="post-list-view__count text-no-wrap">
+    <div
+      class="post-list-view__count-row mb-3"
+      :class="{ 'post-list-view__count-row--keyword': ready && condition.keyword }"
+    >
+      <!-- FR-BOARD-02.10 6번: 검색 칸이 아래에 있어 무엇을 찾았는지 여기에 쓴다. 긴 검색어만 줄고 건수는 남는다 -->
+      <p
+        v-if="ready && condition.keyword"
+        class="post-list-view__count post-list-view__count--keyword text-no-wrap"
+      >
+        <span>'</span
+        ><span class="post-list-view__keyword text-truncate" :title="condition.keyword">{{
+          condition.keyword
+        }}</span
+        ><span class="flex-0-0"
+          >' 검색 결과 <span class="font-weight-bold">{{ totalCount.toLocaleString('ko-KR') }}</span
+          >건</span
+        >
+      </p>
+      <p v-else-if="ready" class="post-list-view__count text-no-wrap">
         {{ hasCondition ? '검색 결과' : '전체' }}
         <span class="font-weight-bold">{{ totalCount.toLocaleString('ko-KR') }}</span>
         건
@@ -225,22 +234,49 @@ async function goPage(next) {
       </div>
     </div>
 
-    <div v-if="view === 'rows'" class="d-flex justify-center">
+    <div v-if="view === 'rows'" class="post-list-view__pages d-flex justify-center">
       <ListPagination :page="page" :size="size" :total-count="totalCount" @update:page="goPage" />
+    </div>
+
+    <!-- FR-BOARD-02.10 6번: 검색 칸은 쪽 번호 다음 줄 오른쪽 끝(600 미만은 한 줄 전체). 쪽 번호가 없거나 0건 · 오류여도 늘 있다.
+         페이지 바탕 위라 ui-field-on-page -->
+    <div class="post-list-view__search-slot ui-field-on-page">
+      <SearchBox
+        class="post-list-view__search"
+        v-model="keyword"
+        placeholder="제목·내용 검색"
+        aria-label="게시판 검색"
+        @search="onSearch"
+      />
     </div>
   </div>
 </template>
 
 <style scoped>
-/* 높이는 아래 건수 줄의 정렬 칸과 같다 (SearchBox는 --ctl-h를 쓴다) */
+/* 높이는 건수 줄의 정렬 칸과 같다 (SearchBox는 --ctl-h를 쓴다) */
 .post-list-view__search-slot {
   --ctl-h: var(--field-h);
-  flex: 0 0 320px;
+  width: 320px;
+  margin: 24px 0 0 auto;
+}
+
+/* 쪽 번호 아래 간격은 검색 칸의 24px 하나로 둔다 (쪽 번호가 없어도 같다) */
+.post-list-view__pages :deep(.list-pagination) {
+  margin-bottom: 0 !important;
 }
 
 @media (max-width: 599.98px) {
   .post-list-view__search-slot {
-    flex-basis: 100%;
+    width: 100%;
+  }
+
+  /* 정렬 · 글쓰기 옆에 검색어까지 들어갈 자리가 없어, 검색어가 있을 때만 건수를 윗줄에 둔다 */
+  .post-list-view__count-row--keyword {
+    flex-wrap: wrap;
+  }
+
+  .post-list-view__count--keyword {
+    flex: 1 0 100%;
   }
 }
 
@@ -266,6 +302,15 @@ async function goPage(next) {
 .post-list-view__count {
   font-size: var(--fs-small);
   color: var(--sub);
+}
+
+.post-list-view__count--keyword {
+  display: flex;
+  min-width: 0;
+}
+
+.post-list-view__keyword {
+  min-width: 0;
 }
 
 .post-list-view__count .font-weight-bold {

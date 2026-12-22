@@ -631,10 +631,12 @@ onBeforeUnmount(() => {
         </div>
         <div
           v-else
-          class="post-comments__login d-flex align-center justify-space-between ga-3 mt-4 px-4 py-3"
+          class="post-comments__login d-flex flex-wrap align-center justify-space-between mt-4 py-3"
         >
           <p class="post-comments__login-text text-body-2 mb-0">로그인하면 댓글을 쓸 수 있습니다</p>
-          <UiMoreLink :to="loginTo" class="flex-0-0 text-no-wrap">로그인하러 가기</UiMoreLink>
+          <UiMoreLink :to="loginTo" class="post-comments__login-link flex-0-0 text-no-wrap"
+            >로그인하러 가기</UiMoreLink
+          >
         </div>
       </template>
       <div v-if="phase === 'ready'" aria-live="polite" class="d-sr-only">{{ announcement }}</div>
@@ -671,12 +673,22 @@ onBeforeUnmount(() => {
 }
 
 .post-comments__login {
+  gap: 4px 12px;
+  padding-inline: 16px;
   font-size: var(--fs-small); /* 링크 글자 크기를 옆 안내 글과 맞춘다 */
   background: var(--bg);
 }
 
-.post-comments__login-text {
-  min-width: 0;
+/* 한 줄에 안 들어가면 링크만 둘째 줄 오른쪽으로 내려간다 */
+.post-comments__login-link {
+  margin-left: auto;
+}
+
+@media (max-width: 599.98px) {
+  .post-comments__login {
+    column-gap: 8px;
+    padding-inline: 12px;
+  }
 }
 
 .post-comments__reply-box {

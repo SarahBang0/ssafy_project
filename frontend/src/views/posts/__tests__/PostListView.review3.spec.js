@@ -24,13 +24,13 @@ const post = {
 let wrapper
 let router
 
-async function mountList() {
-  get.mockResolvedValue({ items: [post], page: 1, size: 8, totalCount: 1 })
+async function mountList(overrides = {}, path = '/posts') {
+  get.mockResolvedValue({ items: [post], page: 1, size: 8, totalCount: 1, ...overrides })
   router = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: '/posts', name: 'posts', component: PostListView }],
   })
-  await router.push('/posts')
+  await router.push(path)
   wrapper = mount(RouterView, { global: { plugins: [router] } })
   await flushPromises()
 }
@@ -42,6 +42,7 @@ describe('FR-BOARD-02.10 게시판 목록 네 열 · 검색 자리', () => {
   afterEach(() => {
     wrapper?.unmount()
     wrapper = undefined
+    vi.restoreAllMocks()
   })
 
   it('[1][2] 한 줄은 분류 · 제목 · 글쓴이 · 작성일 칸으로 나뉘고 머리글 줄은 없다. 긴 회사 이름은 title로 전부 보인다', async () => {
@@ -67,13 +68,16 @@ describe('FR-BOARD-02.10 게시판 목록 네 열 · 검색 자리', () => {
     expect(link.find('.post-list-view__date time').exists()).toBe(true)
   })
 
-  it('[6] 검색 칸은 「게시판」 제목 줄 안에 있고 흰 검색 상자가 없으며, 검색하면 주소에 검색어가 남는다', async () => {
-    await mountList()
+  // 12/22 예진: 검색 자리를 제목 줄 오른쪽에서 목록 아래 오른쪽으로 바꿔 자리 기대값을 고침
+  it('[6] 검색 칸은 쪽 번호 다음 줄에 하나 있고(제목 줄 · 흰 상자 아님), 검색하면 주소에 검색어가 남고 화면을 위로 올린다', async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    await mountList({ totalCount: 17 })
 
-    expect(wrapper.findAll('h1')).toHaveLength(1)
-    const titleRow = wrapper.find('h1').element.parentElement
     const box = wrapper.find('.post-list-view__search')
-    expect(titleRow.contains(box.element)).toBe(true)
+    expect(wrapper.findAll('.search-box')).toHaveLength(1)
+    expect(wrapper.find('h1').element.parentElement.contains(box.element)).toBe(false)
+    const pages = wrapper.find('nav[aria-label="쪽 넘김"]').element
+    expect(pages.compareDocumentPosition(box.element)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
     expect(box.element.closest('.ui-field-on-page')).not.toBeNull()
     expect(wrapper.find('.post-list-view__search-card').exists()).toBe(false)
     expect(box.element.closest('.ui-card')).toBeNull()
@@ -82,5 +86,28 @@ describe('FR-BOARD-02.10 게시판 목록 네 열 · 검색 자리', () => {
     await box.find('.search-box__btn').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ keyword: '지역' })
+    expect(scrollTo).toHaveBeenCalledTimes(1)
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0 })
+
+    // 같은 검색어로 다시 눌러도 결과가 보이게 올린다 (이동은 없다)
+    await box.find('.search-box__btn').trigger('click')
+    await flushPromises()
+    expect(scrollTo).toHaveBeenCalledTimes(2)
+  })
+
+  it("[6] 결과 0건이면 검색 칸은 「검색 초기화」 아래에 있고, 건수는 「'검색어' 검색 결과 0건」이다. 분류만 고르면 문구는 그대로다", async () => {
+    await mountList({ items: [], totalCount: 0 }, '/posts?keyword=없는말')
+
+    const count = () => wrapper.find('.post-list-view__count')
+    expect(count().text().replace(/\s+/g, ' ')).toBe("'없는말' 검색 결과 0건")
+    expect(wrapper.find('.post-list-view__keyword').attributes('title')).toBe('없는말')
+    const reset = wrapper.findAll('button').find((el) => el.text() === '검색 초기화')
+    expect(
+      reset.element.compareDocumentPosition(wrapper.find('.post-list-view__search').element),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+
+    await router.push('/posts?category=INFO')
+    await flushPromises()
+    expect(count().text().replace(/\s+/g, ' ')).toBe('검색 결과 0 건')
   })
 })
