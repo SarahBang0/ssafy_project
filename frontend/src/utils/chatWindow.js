@@ -4,6 +4,8 @@ export const CHAT_MIN = 560
 export const CHAT_MAX = 672
 export const CHAT_STEP = 16
 export const CHAT_GAP = 24
+// 카드 가운데로 열 때 왼쪽 글 · 버튼과 띄울 거리
+export const CHAT_CLEAR = 16
 // 창 높이의 위아래 여백 합 (ChatPanel의 calc(100dvh - 120px)와 같은 값)
 export const CHAT_HEIGHT_ROOM = 120
 
@@ -23,10 +25,14 @@ export function keepInside(corner, box, viewport, header) {
   }
 }
 
-// 창의 가운데를 anchor에 맞춘다
+// 창의 가운데를 anchor에 맞춘다. anchor.left(왼쪽 글 · 버튼의 오른쪽 끝)가 있으면 16px 떨어지게 오른쪽으로 옮기고,
+// 그러면 화면 안쪽 24px을 넘을 때는(자리가 모자라면) 옮기지 않는다
 export function centeredCorner(anchor, box, viewport, header) {
   const corner = { x: anchor.x + box.width / 2, y: anchor.y + box.height / 2 }
-  return keepInside(corner, box, viewport, header)
+  const inside = keepInside(corner, box, viewport, header)
+  const clear = Math.ceil((anchor.left ?? -Infinity) + CHAT_CLEAR + box.width)
+  if (clear > inside.x && clear <= viewport.width - CHAT_GAP) inside.x = clear
+  return inside
 }
 
 // 560~672. 화면에 들어가는 크기(fit)가 우선이다

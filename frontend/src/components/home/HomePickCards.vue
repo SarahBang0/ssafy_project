@@ -22,6 +22,8 @@ const props = defineProps({
   // 맞춤 공고 (07 BidSummary) 앞에서부터 최대 3건. 처음 앞 카드는 첫 건이다.
   bids: { type: Array, required: true },
   now: { type: Date, default: () => new Date() },
+  // FR-AI-01.21: 챗봇 창이 가리지 않을 왼쪽 글 · 버튼 덩어리 (HomeMain의 왼쪽 칸)
+  leftEl: { type: Object, default: null },
 })
 
 const BUBBLE = '이 공고, AI에게 물어보시겠습니까?'
@@ -253,6 +255,7 @@ function ask() {
   chat.showWith(bidChatTarget(front.value, props.now), {
     x: rect.left + rect.width / 2,
     y: rect.top + rect.height / 2,
+    left: props.leftEl?.getBoundingClientRect().right,
   })
 }
 </script>

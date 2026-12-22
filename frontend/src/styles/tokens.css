@@ -97,11 +97,14 @@
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 12px;
-  /* 카드 그림자 두 겹 · 떠 있는 창(챗봇 · 메뉴)은 테두리 없이 그림자 */
+  /* 카드 그림자 두 겹 · 떠 있는 메뉴는 테두리 없이 그림자 (챗봇 창은 FR-AI-01.21에서 바뀜: 아래 --chat-line · --shadow-chat) */
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 28px -4px rgba(14, 138, 156, 0.07);
   /* 카드 · 칩이 떠오를 때(마우스 올림) 조금 큰 그림자 (FR-BID-01.36 H1 히어로 키워드 칩) */
   --shadow-card-lift: 0 2px 4px rgba(0, 0, 0, 0.05), 0 14px 32px -4px rgba(14, 138, 156, 0.12);
   --shadow-float: 0 10px 24px rgba(0, 0, 0, 0.14);
+  /* FR-AI-01.21: 챗봇 창 전용. 1px 연한 민트 테두리 + 사방으로 고르게 퍼지는 옅은 청록 그림자 */
+  --chat-line: var(--teal-100);
+  --shadow-chat: 0 4px 24px rgba(14, 138, 156, 0.16);
   /* FR-MYPAGE-01.29: 창(팝업) 전용. --shadow-float(드롭다운 · 메뉴)보다 좁고 옅게 */
   --shadow-dialog: 0 4px 16px rgba(0, 0, 0, 0.12);
   /* FR-BID-01.64 5번: 비밀번호 재설정 · 없는 페이지 상자 전용. --shadow-float(회색)보다 좁고 옅은 민트(--accent 기반) */

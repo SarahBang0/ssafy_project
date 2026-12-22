@@ -572,14 +572,28 @@ watch(
 .chat {
   display: flex;
   flex-direction: column;
-  /* 디자인 시안 v2 A3 377:3874 (FR-USER-02.11): 1920 프레임 672 정사각, 떠 있는 창은 테두리 없이 그림자 */
+  /* 디자인 시안 v2 A3 377:3874 (FR-USER-02.11): 1920 프레임 672 정사각.
+     바뀜(FR-AI-01.21, 12/22 예진): 테두리 없이 회색 그림자 → 1px 연한 민트 테두리 + 옅은 청록 그림자. 테두리는 창 크기 안에 든다 */
   width: min(var(--chat-panel), calc(100vw - 24px));
   height: min(var(--chat-panel), calc(100dvh - 120px));
   overflow: hidden;
+  box-sizing: border-box;
+  border: 1px solid var(--chat-line);
   border-radius: var(--radius-lg);
   background: var(--white);
-  box-shadow: var(--shadow-float);
+  box-shadow: var(--shadow-chat);
   position: relative;
+}
+
+/* FR-AI-01.21: 폰에서는 창만 좌우 12px씩. 높이 자리와 챗봇 버튼은 그대로라 버튼 위 10px(.chat-widget의 gap)에 띄운다 */
+@media (max-width: 599.98px) {
+  .chat {
+    position: fixed;
+    right: 12px;
+    bottom: calc(var(--chatbot-edge) + var(--chatbot-size) + 10px);
+    left: 12px;
+    width: auto;
+  }
 }
 
 /* FR-AI-01.21: 바꾼 크기와 카드 가운데 자리는 960 이상에서만 쓴다. 미만은 지금 그대로 */
