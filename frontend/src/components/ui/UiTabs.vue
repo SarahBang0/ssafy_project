@@ -69,7 +69,7 @@ defineEmits(['update:modelValue'])
 .ui-tabs__tab:focus-visible {
   outline: 2px solid var(--accent-strong);
   outline-offset: 2px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0; /* 아래까지 둥글면 고른 탭의 밑줄 양 끝이 말려 올라간다 */
 }
 
 /* FR-MYPAGE-01.34 (FR-REVIEW-06.6 10): 정렬 칸을 탭 줄 경계선에서 12px 띄운다. 탭은 아래에 붙여 밑줄이 선에 닿게 하고,

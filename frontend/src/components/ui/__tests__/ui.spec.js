@@ -59,7 +59,7 @@ describe('공통 부품', () => {
     )
 
     expect(tabsSource).toMatch(
-      /\.ui-tabs__tab:focus-visible \{\s*outline: 2px solid var\(--accent-strong\);\s*outline-offset: 2px;\s*border-radius: var\(--radius-sm\);/,
+      /\.ui-tabs__tab:focus-visible \{\s*outline: 2px solid var\(--accent-strong\);\s*outline-offset: 2px;\s*border-radius: var\(--radius-sm\) var\(--radius-sm\) 0 0;/,
     )
     expect(tabsSource).toMatch(/\.ui-tabs--sort-row :deep\(\.ui-select\) \{\s*margin-bottom: 12px;/)
     const narrow = tabsSource.slice(tabsSource.indexOf('@media (max-width: 599.98px)'))
