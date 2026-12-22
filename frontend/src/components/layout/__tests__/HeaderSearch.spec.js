@@ -224,6 +224,15 @@ describe('FR-MYPAGE-01.5 AppHeader 돋보기 검색창', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.query).toEqual({ keyword: '도로' }))
   })
 
+  it('「전체 공고 보기」는 홈과 같은 UiMoreLink이고 화살표는 하나다 (FR-REVIEW-06.6 2차 11)', async () => {
+    await mountApp()
+    await openSearch()
+
+    const link = panel().querySelector('a.ui-more-link')
+    expect(link.getAttribute('href')).toBe('/bids')
+    expect(link.textContent.match(/→/g)).toHaveLength(1)
+  })
+
   // FR-REVIEW-06.6 9: 창 위 끝 = 버튼(48px) 아래 끝 + offset = 헤더 아래 끝 + 12px
   it('헤더 창(돋보기 · 알림 · 계정)은 헤더에서 12px 떨어지는 offset과 header-pop 전환을 쓴다', async () => {
     const menus = () =>

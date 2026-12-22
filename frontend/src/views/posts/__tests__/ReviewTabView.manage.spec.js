@@ -118,6 +118,16 @@ describe('FR-REVIEW-06.6 2번: 내 리뷰에만 수정 · 삭제', () => {
     expect(toggle.attributes('aria-expanded')).toBe('false')
   })
 
+  it('읽기 이름에는 기관 이름이 들어가고 화면 글자는 「수정」 · 「삭제」다', async () => {
+    await mountAt()
+
+    const buttons = rows()[0].findAll('.review-tab__edit, .review-tab__delete')
+    expect(buttons.map((b) => [b.attributes('aria-label'), b.text()])).toEqual([
+      ['기관1 리뷰 수정', '수정'],
+      ['기관1 리뷰 삭제', '삭제'],
+    ])
+  })
+
   it('같은 줄 부품을 쓰는 「내 활동」 리뷰 탭에는 없다', async () => {
     await mountAt('/posts/mine?tab=reviews')
 
@@ -191,6 +201,10 @@ describe('FR-REVIEW-06.6 3 · 4번: 수정 창은 원문 전체로 연다', () =
     expect(editButton().attributes('aria-busy')).toBe('true')
     await editButton().trigger('click')
     expect(agencyCalls()).toHaveLength(1)
+    // 불러오는 중 표시. loading 단추는 마우스를 받지 않아 뒤의 칸이 눌리지만 줄은 펼쳐지지 않는다
+    expect(editButton().find('[role="progressbar"]').exists()).toBe(true)
+    await rows()[0].find('.review-tab__actions').trigger('click')
+    expect(rows()[0].find('.review-tab__toggle').attributes('aria-expanded')).toBe('false')
 
     await router.push('/posts?tab=reviews&sort=rating')
     await flushPromises()
@@ -261,6 +275,22 @@ describe('FR-REVIEW-06.6 5번: 삭제', () => {
     expect(listCalls()).toHaveLength(2)
   })
 
+  it.each([
+    ['다음 줄이 있으면 그 줄', [1, 2, 3], [2, 3], '기관2'],
+    ['남은 줄이 없으면 제목', [1], [], '기관 리뷰'],
+  ])('지운 뒤 초점: %s로 간다', async (_, before, after, focused) => {
+    listBody = pageBody(before.map((id) => row(id)))
+    await mountAt()
+    rows()[0].find('.review-tab__delete').element.focus()
+    del.mockImplementation(async () => {
+      listBody = pageBody(after.map((id) => row(id)))
+      return null
+    })
+    await askAndConfirm()
+
+    expect(document.activeElement.textContent.trim()).toBe(focused)
+  })
+
   it('마지막 쪽의 하나뿐인 리뷰를 지우면 앞 쪽으로 간다', async () => {
     listBody = pageBody([row(1)], 9)
     await mountAt('/posts?tab=reviews&page=2')
@@ -268,6 +298,17 @@ describe('FR-REVIEW-06.6 5번: 삭제', () => {
       listBody = pageBody([], 8)
       return null
     })
+    rows()[0].find('.review-tab__delete').element.focus()
+    get.mockImplementation((url, config) =>
+      Promise.resolve(
+        config.params.page === 1
+          ? pageBody(
+              [1, 2, 3, 4, 5, 6, 7, 8].map((id) => row(id)),
+              8,
+            )
+          : listBody,
+      ),
+    )
     await askAndConfirm()
     // Vuetify 창이 붙어 있으면 라우터 이동이 setTimeout 뒤에 끝난다
     await new Promise((resolve) => setTimeout(resolve))
@@ -275,5 +316,7 @@ describe('FR-REVIEW-06.6 5번: 삭제', () => {
 
     expect(router.currentRoute.value.query.page).toBeUndefined()
     expect(listCalls().at(-1)[1].params.page).toBe(1)
+    // 초점은 지운 줄의 앞 줄 = 앞 쪽의 맨 끝 줄 (2차 10번)
+    expect(document.activeElement.textContent.trim()).toBe('기관8')
   })
 })

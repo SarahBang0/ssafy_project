@@ -55,6 +55,22 @@ let latest = 0
 const loadingId = ref(null) // 원문을 받는 중인 reviewId
 const editFailedId = ref(null)
 let editSeq = 0
+// 삭제 뒤 초점 (FR-REVIEW-06.6 2차 10번): 지운 줄의 자리(0부터). 다음 목록을 받으면 한 번 쓰고 비운다
+const root = ref(null)
+let deletedIndex = null
+
+// 지운 줄의 「삭제」 단추에 있던 초점을 그 자리에 온 줄의 기관 이름(마지막이었으면 앞 줄)으로, 줄이 없으면 제목으로 옮긴다
+async function restoreFocus() {
+  if (deletedIndex === null) return
+  const index = deletedIndex
+  deletedIndex = null
+  await nextTick()
+  // 그 사이 다른 칸을 누른 사람의 초점은 뺏지 않는다
+  if (!root.value || document.activeElement !== document.body) return
+  const names = root.value.querySelectorAll('.review-tab__agency-name')
+  const next = names[Math.min(index, names.length - 1)]
+  ;(next ?? root.value.querySelector('.review-tab__title')).focus()
+}
 
 // afterChange: 저장 · 삭제 뒤. 목록을 비우지 않고 받고, 빈 쪽이 됐으면 마지막 쪽 주소로 간다
 async function load({ afterChange = false } = {}) {
@@ -74,13 +90,17 @@ async function load({ afterChange = false } = {}) {
     if (seq !== latest) return
     const lastPage = Math.ceil(body.totalCount / PAGE_SIZE)
     if (afterChange && body.items.length === 0 && lastPage > 0 && lastPage < page) {
+      // 지운 줄의 앞 줄은 앞 쪽의 맨 끝 줄이다
+      if (deletedIndex !== null) deletedIndex = PAGE_SIZE - 1
       go({ page: lastPage }, 'replace')
       return
     }
     result.value = { items: body.items, totalCount: body.totalCount }
   } catch {
-    if (seq === latest) failed.value = true
+    if (seq !== latest) return
+    failed.value = true
   }
+  restoreFocus()
 }
 
 watch(
@@ -95,6 +115,7 @@ watch(
 
 // 바꾸는 값만 넘긴다. 기본값(최신순·1쪽·빈 검색어)은 주소에 쓰지 않는다.
 function go(change, method = 'push') {
+  if (method === 'push') deletedIndex = null // 사용자가 쪽 · 정렬 · 검색을 바꾸면 초점을 옮기지 않는다
   const next = { ...condition.value, ...change }
   const query = { tab: 'reviews' }
   if (next.keyword) query.q = next.keyword
@@ -190,13 +211,15 @@ async function confirmDelete() {
   }
   deleting.value = false
   confirmOpen.value = false
+  const index = result.value?.items.findIndex((x) => x.reviewId === target.value.reviewId) ?? -1
+  deletedIndex = index === -1 ? null : index
   load({ afterChange: true })
 }
 </script>
 
 <template>
-  <div class="review-tab">
-    <h1 class="review-tab__title mb-4">기관 리뷰</h1>
+  <div ref="root" class="review-tab">
+    <h1 class="review-tab__title mb-4" tabindex="-1">기관 리뷰</h1>
 
     <!-- FR-REVIEW-06.5 M7: 검색은 게시판 목록(FR-BOARD-02.9)과 같은 흰 상자 안 공통 SearchBox (G2 회색 칸).
          상자 ~ 건수 줄 간격도 게시판 목록과 같게 mb-8 = 32px -->

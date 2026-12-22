@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import SearchBox from '@/components/SearchBox.vue'
+import UiMoreLink from '@/components/ui/UiMoreLink.vue'
 import { useHeaderPop } from '@/composables/useHeaderPop'
 import { Search } from '@lucide/vue'
 
@@ -61,7 +62,7 @@ watch(
     <v-sheet ref="panel" class="header-search pa-3" elevation="4" rounded="lg" @keydown.enter.stop>
       <SearchBox v-model="text" @search="search" />
       <div class="mt-2 text-end">
-        <router-link to="/bids" class="text-body-2">전체 공고 보기 →</router-link>
+        <UiMoreLink to="/bids" class="header-search__more">전체 공고 보기</UiMoreLink>
       </div>
     </v-sheet>
   </v-menu>
@@ -71,5 +72,10 @@ watch(
 /* PC는 폭 640px, 360px 같은 좁은 화면은 화면 폭 (양옆 12px 여백은 v-menu가 지킨다) */
 .header-search {
   width: min(640px, calc(100vw - 24px));
+}
+
+/* 홈의 「전체 공고 보기 →」와 같은 크기 */
+.header-search__more {
+  font-size: var(--fs-small);
 }
 </style>

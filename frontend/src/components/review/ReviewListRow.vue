@@ -70,18 +70,26 @@ const dateOf = () => formatExactTime(props.item.createdAt)?.slice(0, 10)
         </div>
         <p v-if="error" role="alert" class="text-caption ui-danger mt-1">{{ error }}</p>
       </div>
-      <!-- 받는 중에도 disabled를 주지 않는다: 창을 닫은 뒤 이 단추로 초점이 돌아와야 한다 -->
-      <div v-if="showManage()" class="review-tab__actions">
+      <!-- 받는 중에도 disabled를 주지 않는다: 창을 닫은 뒤 이 단추로 초점이 돌아와야 한다.
+           loading 단추는 마우스를 받지 않아 누르면 이 칸이 눌린다. 줄이 펼쳐지거나 단추의 초점이 빠지지 않게 여기서 막는다 -->
+      <div v-if="showManage()" class="review-tab__actions" @click.stop @mousedown.self.prevent>
         <UiButton
           variant="text"
           small
           class="review-tab__edit"
-          :aria-busy="busy ? 'true' : undefined"
+          :loading="busy"
+          :aria-label="`${item.agencyName ?? ''} 리뷰 수정`.trim()"
           @click="emit('edit', item)"
         >
           수정
         </UiButton>
-        <UiButton variant="text" small class="review-tab__delete" @click="emit('delete', item)">
+        <UiButton
+          variant="text"
+          small
+          class="review-tab__delete"
+          :aria-label="`${item.agencyName ?? ''} 리뷰 삭제`.trim()"
+          @click="emit('delete', item)"
+        >
           삭제
         </UiButton>
       </div>
@@ -140,6 +148,7 @@ const dateOf = () => formatExactTime(props.item.createdAt)?.slice(0, 10)
 .review-tab__actions {
   display: flex;
   align-self: center;
+  justify-self: start; /* 단추 옆 빈 곳은 줄처럼 눌러 펼친다 */
 }
 
 .review-tab__agency {
