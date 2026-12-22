@@ -1,12 +1,13 @@
 <script setup>
 import UiChip from '@/components/ui/UiChip.vue'
 import BidDetailHeaderActions from '@/components/biddetail/BidDetailHeaderActions.vue'
+import UiBack from '@/components/ui/UiBack.vue'
 import { computed } from 'vue'
 import { useDisplay } from 'vuetify'
 
 import { NEGOTIATION_TEXT, noticeKindText } from '@/utils/bidChipText'
 import { formatExactTime } from '@/utils/dateText'
-import { ChevronLeft, Link } from '@lucide/vue'
+import { Link } from '@lucide/vue'
 
 // FR-BID-03.8 공고 상세 머리. 07 「공고 상세」 하나를 받아 경로 줄·배지·제목·찜·원문 버튼을 그린다.
 // 찜은 모양만 그리고 toggle-watch 이벤트만 올린다 (찜 동작은 부모, FR-WATCH-01.7).
@@ -18,6 +19,7 @@ import { ChevronLeft, Link } from '@lucide/vue'
 // 12/10 예진 결정 4: 「차수 (최신)」 배지는 뺀다 (공고 정보 표에 공고번호 · 차수가 있다).
 // FR-BID-03.22 (3차 검수 Z1): 기관 카드가 그려지는 공고(수요기관 코드 있음)는 제목 아래 「기관명 · 공고번호」 줄을 없앤다
 // (기관 링크 · 공고번호는 카드에 있다). 코드가 없는 공고는 그 줄을 그대로 둔다. 「나라장터 원문」 버튼은 요약 카드 오른쪽 위로 옮겼다.
+// BUG-1769: 경로 줄의 /bids 고정 링크 「전체 공고」를 공통 버튼 UiBack 「뒤로」로 바꾼다 (들어온 화면으로, 바로 들어왔으면 /bids).
 const props = defineProps({
   bid: { type: Object, required: true },
   // 덮어쓴 찜 값. 안 주면 bid.watched를 따른다.
@@ -66,9 +68,7 @@ const preSpecText = computed(() => {
 <template>
   <header class="bid-detail-header">
     <nav aria-label="경로" class="bid-detail-header__crumbs">
-      <router-link to="/bids" class="bid-detail-header__crumb">
-        <v-icon :icon="ChevronLeft" size="16" aria-hidden="true" />전체 공고
-      </router-link>
+      <UiBack class="bid-detail-header__crumb" fallback="/bids" label="뒤로" />
       <span class="d-sr-only" aria-current="page">공고 상세</span>
     </nav>
 
@@ -178,13 +178,10 @@ const preSpecText = computed(() => {
   margin-bottom: 48px;
 }
 
-.bid-detail-header__crumb {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
+/* UiBack은 다른 화면도 쓰므로 여기서만 덮는다. 아래 여백은 위 경로 줄(nav)이 갖는다 */
+.ui-back.bid-detail-header__crumb {
+  margin-bottom: 0;
   font-size: var(--fs-meta);
-  color: var(--sub);
-  text-decoration: none;
 }
 
 /* 3차 검수 Z1-1: 맨 위 배지는 크기 그대로 Bold */
