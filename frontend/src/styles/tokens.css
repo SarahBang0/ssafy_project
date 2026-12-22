@@ -96,6 +96,8 @@
   /* 카드 · 칩이 떠오를 때(마우스 올림) 조금 큰 그림자 (FR-BID-01.36 H1 히어로 키워드 칩) */
   --shadow-card-lift: 0 2px 4px rgba(0, 0, 0, 0.05), 0 14px 32px -4px rgba(14, 138, 156, 0.12);
   --shadow-float: 0 10px 24px rgba(0, 0, 0, 0.14);
+  /* FR-MYPAGE-01.29: 창(팝업) 전용. --shadow-float(드롭다운 · 메뉴)보다 좁고 옅게 */
+  --shadow-dialog: 0 4px 16px rgba(0, 0, 0, 0.12);
   /* FR-BID-01.64 5번: 비밀번호 재설정 · 없는 페이지 상자 전용. --shadow-float(회색)보다 좁고 옅은 민트(--accent 기반) */
   --shadow-auth-mint: 0 2px 10px rgba(20, 163, 184, 0.14);
   /* 청록 그림자: 헤더 드롭다운 패널(A10) */
@@ -592,6 +594,42 @@
 
 .ui-link:hover {
   text-decoration: underline;
+}
+
+/* 라디오 원 (FR-MYPAGE-01.29): 진짜 input[type='radio']에 붙인다 (UiRadioGroup · 참가 확인 창).
+   안쪽 점은 테두리로 그려 고대비 모드에서도 남는다 */
+.ui-radio {
+  appearance: none;
+  display: grid;
+  flex: 0 0 auto;
+  place-content: center;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--mute);
+  border-radius: 50%;
+  background: var(--white);
+  cursor: pointer;
+}
+.ui-radio:checked {
+  border-color: var(--accent-deep);
+}
+.ui-radio:checked::before {
+  content: '';
+  border: 4px solid var(--accent-deep);
+  border-radius: 50%;
+}
+.ui-radio:not(:checked, :disabled):hover,
+label:hover > .ui-radio:not(:checked, :disabled) {
+  border-color: var(--accent-strong);
+}
+.ui-radio:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+}
+.ui-radio:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 @media (max-width: 1439.98px) {

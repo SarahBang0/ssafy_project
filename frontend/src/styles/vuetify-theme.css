@@ -260,7 +260,12 @@
 .v-dialog > .v-overlay__content > form > .v-card {
   border: 0;
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-float);
+}
+
+/* 창 그림자 (FR-MYPAGE-01.29): 늦게 들어오는 Vuetify VDialog.css의 같은 강도 그림자에 져서 .v-overlay를 붙여 이긴다 */
+.v-overlay.v-dialog > .v-overlay__content > .v-card,
+.v-overlay.v-dialog > .v-overlay__content > form > .v-card {
+  box-shadow: var(--shadow-dialog);
 }
 
 .v-menu > .v-overlay__content > .v-list,

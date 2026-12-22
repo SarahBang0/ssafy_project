@@ -5,6 +5,8 @@
 // FR-USER-07.26: 개인 회원은 기업 규모를 숨긴다(hideScale). 값은 그대로 두어 저장 때 지워지지 않는다.
 import { computed } from 'vue'
 
+import UiRadioGroup from '@/components/ui/UiRadioGroup.vue'
+
 // 서버 06.5의 4값 (12/08 디자인 시안 v1). 소상공인은 소기업으로 고른다
 const COMPANY_SCALES = [
   { value: 'SMALL', label: '소기업' },
@@ -12,6 +14,7 @@ const COMPANY_SCALES = [
   { value: 'MIDDLE', label: '중견기업' },
   { value: 'LARGE', label: '대기업' },
 ]
+const SCALE_OPTIONS = [...COMPANY_SCALES, { value: '', label: '선택 안 함' }]
 const ITEMS_MAX = 200
 
 const scale = defineModel('scale', { type: String, default: null })
@@ -73,23 +76,13 @@ const showItems = computed(() => directProduction.value === true)
     <template v-if="editable">
       <template v-if="!hideScale">
         <p id="company-scale-label" class="text-body-2 mb-1">기업 규모 (선택)</p>
-        <v-radio-group
+        <UiRadioGroup
           v-model="scaleChoice"
-          inline
-          hide-details
-          density="compact"
+          :options="SCALE_OPTIONS"
+          :disabled="disabled"
           aria-labelledby="company-scale-label"
           aria-describedby="company-scale-help"
-          :disabled="disabled"
-        >
-          <v-radio
-            v-for="item in COMPANY_SCALES"
-            :key="item.value"
-            :label="item.label"
-            :value="item.value"
-          />
-          <v-radio label="선택 안 함" value="" />
-        </v-radio-group>
+        />
         <p id="company-scale-help" class="company-extra__help text-caption mt-1 mb-0">
           소상공인은 소기업을 골라 주십시오
         </p>
@@ -97,21 +90,12 @@ const showItems = computed(() => directProduction.value === true)
       <p id="company-production-label" class="text-body-2 mb-1" :class="{ 'mt-3': !hideScale }">
         직접생산확인증명서
       </p>
-      <v-radio-group
+      <UiRadioGroup
         v-model="productionChoice"
-        inline
-        hide-details
-        density="compact"
-        aria-labelledby="company-production-label"
+        :options="PRODUCTION"
         :disabled="disabled"
-      >
-        <v-radio
-          v-for="item in PRODUCTION"
-          :key="item.label"
-          :label="item.label"
-          :value="item.value"
-        />
-      </v-radio-group>
+        aria-labelledby="company-production-label"
+      />
       <div v-if="showItems" class="mt-3">
         <label for="company-production-items" class="d-block text-body-2 mb-1">
           직접생산 품목 (선택)
@@ -154,11 +138,6 @@ const showItems = computed(() => directProduction.value === true)
 
 .company-extra legend {
   padding: 0 4px;
-}
-
-/* FR-MYPAGE-01.29: 라디오 사이 가로 24px, 줄이 바뀌면 세로 12px */
-.company-extra :deep(.v-selection-control-group) {
-  gap: 12px 24px;
 }
 
 .company-extra__help {

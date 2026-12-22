@@ -21,7 +21,10 @@ const ME = {
   companyName: '테스트(주)',
 }
 const CARD_NOTICE = '탈퇴하면 이 계정으로 다시 로그인할 수 없습니다'
-const DIALOG_NOTICE_2 = '탈퇴하고 30일 뒤부터 같은 이메일로 다시 가입할 수 있습니다'
+// FR-MYPAGE-01.29: 요구사항 변경으로 창 안내가 문단 세 개에서 짧은 문구의 점 목록이 되어 기대 글자 · 선택자를 고침
+const DIALOG_NOTICE_1 = '이 계정으로 다시 로그인할 수 없습니다'
+const DIALOG_NOTICE_2 = '같은 이메일 재가입: 탈퇴하고 30일 뒤부터'
+const DIALOG_NOTICE_3 = '쓴 글과 댓글은 남고, 지울 수 없습니다'
 const EMPTY = '비밀번호를 입력해 주십시오'
 const WRONG = '현재 비밀번호가 맞지 않습니다'
 const FORM_INVALID = '입력한 내용을 다시 확인해 주십시오'
@@ -160,7 +163,7 @@ describe('WithdrawCard 탈퇴 (FR-USER-05.11)', () => {
     expect(withdraw).not.toHaveBeenCalled()
   })
 
-  it('[2] 창에 제목·안내 두 줄·password 칸(라벨·autocomplete)·「취소」·「탈퇴」가 있고 제목이 창 이름이다', async () => {
+  it('[2] 창에 제목·안내 세 줄·password 칸(라벨·autocomplete)·「취소」·「탈퇴」가 있고 제목이 창 이름이다', async () => {
     mountCard()
 
     await open()
@@ -168,13 +171,9 @@ describe('WithdrawCard 탈퇴 (FR-USER-05.11)', () => {
     const title = inDialog('h2')
     expect(title.textContent).toBe('회원 탈퇴')
     expect(dialog().getAttribute('aria-labelledby')).toBe(title.id)
-    const lines = [...dialog().querySelectorAll('form p')].map((p) => p.textContent)
+    const lines = [...dialog().querySelectorAll('form li')].map((li) => li.textContent)
     // FR-BOARD-01.9 수용 기준 8번으로 글 안내 한 줄이 늘었다 (기준 변경)
-    expect(lines).toEqual([
-      CARD_NOTICE,
-      DIALOG_NOTICE_2,
-      '쓴 글과 댓글이 있다면 탈퇴한 뒤에도 남고, 지울 수 없습니다',
-    ])
+    expect(lines).toEqual([DIALOG_NOTICE_1, DIALOG_NOTICE_2, DIALOG_NOTICE_3])
     expect(dialog().querySelectorAll('input')).toHaveLength(1)
     expect(field().getAttribute('type')).toBe('password')
     expect(field().getAttribute('autocomplete')).toBe('current-password')
@@ -470,10 +469,10 @@ describe('WithdrawCard 탈퇴 (FR-USER-05.11)', () => {
 })
 
 // FR-USER-09.7 탈퇴 창과 완료 화면의 다시 가입할 수 있는 날짜 안내
-const dateNotice = (text) => `${text}부터 같은 이메일로 다시 가입할 수 있습니다`
+const dateNotice = (text) => `같은 이메일 재가입: ${text}부터`
 const THIRTY_DAYS = DIALOG_NOTICE_2
 // 창 안내의 두 번째 줄 / 완료 상태의 안내 줄
-const noticeLine = () => dialog()?.querySelectorAll('form p')[1]?.textContent
+const noticeLine = () => dialog()?.querySelectorAll('form li')[1]?.textContent
 const doneNotice = () => inDialog('[role="status"] + p')?.textContent
 
 describe('WithdrawCard 다시 가입할 수 있는 날짜 (FR-USER-09.7)', () => {
@@ -714,7 +713,7 @@ describe('WithdrawCard 다시 가입할 수 있는 날짜 (FR-USER-09.7)', () =>
     await open()
 
     expect(noticeLine().length).toBeGreaterThan(0)
-    expect(dialog().querySelector('form p:nth-of-type(2)').closest('[aria-live]')).toBeNull()
+    expect(dialog().querySelector('form li:nth-of-type(2)').closest('[aria-live]')).toBeNull()
     expect(dialog().querySelector('[aria-live]')).toBeNull()
   })
 
@@ -884,5 +883,30 @@ describe('WithdrawCard 구성원 있는 대표 (FR-USER-07.9)', () => {
     await submitWith('secret12')
 
     expect(alertEl().textContent.trim()).toBe(TRY_LATER)
+  })
+
+  it('[FR-MYPAGE-01.29] 안내는 점 목록 하나의 세 줄이고 날짜를 알면 둘째 줄에 넣는다', async () => {
+    vi.mocked(getRejoinDate).mockResolvedValue('2027-01-21')
+    mountCard()
+
+    await open()
+
+    expect(dialog().querySelectorAll('form ul')).toHaveLength(1)
+    expect([...dialog().querySelectorAll('form ul > li')].map((li) => li.textContent)).toEqual([
+      DIALOG_NOTICE_1,
+      '같은 이메일 재가입: 2027년 1월 21일부터',
+      DIALOG_NOTICE_3,
+    ])
+  })
+
+  it('[FR-MYPAGE-01.29] 탈퇴가 끝난 뒤 안내는 목록이 아닌 한 줄이다', async () => {
+    vi.mocked(withdraw).mockResolvedValue('2027-01-21')
+    mountCard()
+    await open()
+
+    await submitWith('secret12')
+
+    expect(doneNotice()).toBe('같은 이메일 재가입: 2027년 1월 21일부터')
+    expect(dialog().querySelector('ul')).toBeNull()
   })
 })
