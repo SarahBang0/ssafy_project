@@ -13,6 +13,7 @@ import com.ssafy.bidalarm.global.auth.AccessTokenProvider;
 import com.ssafy.bidalarm.global.auth.AuthMember;
 import com.ssafy.bidalarm.match.dto.RecommendedPreSpecResponse;
 import com.ssafy.bidalarm.match.service.RecommendedPreSpecService;
+import com.ssafy.bidalarm.match.service.RecommendedPreSpecSort;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -101,7 +102,7 @@ class RecommendedPreSpecSecurityTest {
   // 케이스 7
   @Test
   void 유효_토큰이면_200이고_서비스에_토큰의_회원_1_20이_간다() throws Exception {
-    given(recommendedPreSpecService.recommend(any(), anyInt(), anyInt()))
+    given(recommendedPreSpecService.recommend(any(), any(), anyInt(), anyInt()))
         .willReturn(
             new RecommendedPreSpecResponse(
                 List.of(), 1, 20, 0, LocalDateTime.of(2026, 12, 1, 8, 0)));
@@ -110,13 +111,21 @@ class RecommendedPreSpecSecurityTest {
         .perform(get(PATH).header("Authorization", "Bearer " + 유효토큰()))
         .andExpect(status().isOk());
 
-    verify(recommendedPreSpecService).recommend(new AuthMember(999L, 10L, "OWNER"), 1, 20);
+    verify(recommendedPreSpecService).recommend(new AuthMember(999L, 10L, "OWNER"), RecommendedPreSpecSort.SCORE, 1, 20);
   }
 
   // 케이스 8
   @Test
   void 헤더_없이_page가_틀려도_400이_아니라_401이고_서비스를_안_부른다() throws Exception {
     응답은_401_UNAUTHORIZED(mockMvc.perform(get(PATH).param("page", "abc")));
+
+    verifyNoInteractions(recommendedPreSpecService);
+  }
+
+  // 케이스 8
+  @Test
+  void 헤더_없이_허용되지_않은_sort를_줘도_400이_아니라_401이고_서비스를_안_부른다() throws Exception {
+    응답은_401_UNAUTHORIZED(mockMvc.perform(get(PATH).param("sort", "abc")));
 
     verifyNoInteractions(recommendedPreSpecService);
   }

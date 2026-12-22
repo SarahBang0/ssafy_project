@@ -1,6 +1,7 @@
 package com.ssafy.bidalarm.match.mapper;
 
 import com.ssafy.bidalarm.match.domain.ScoredPreSpec;
+import com.ssafy.bidalarm.match.service.RecommendedPreSpecSort;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
@@ -23,6 +24,7 @@ public interface RecommendedPreSpecMapper {
       @Param("budgetMin") Long budgetMin,
       @Param("budgetMax") Long budgetMax,
       @Param("includeWords") List<List<String>> includeWords,
+      @Param("sort") RecommendedPreSpecSort sort,
       @Param("limit") int limit,
       @Param("offset") long offset);
 }

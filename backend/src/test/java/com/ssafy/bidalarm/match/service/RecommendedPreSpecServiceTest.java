@@ -66,7 +66,7 @@ class RecommendedPreSpecServiceTest {
   void 기본값_AI조건과_빈_결과_수집기록_있음() {
     given(companyConditionService.getConditions(1L)).willReturn(AI_CONDITIONS);
     given(companyConditionService.getConditions(2L)).willReturn(AI_CONDITIONS);
-    given(recommendedPreSpecReader.read(any(), anyInt(), anyInt()))
+    given(recommendedPreSpecReader.read(any(), any(), anyInt(), anyInt()))
         .willReturn(new RecommendedPreSpecResult(0, List.of()));
     given(collectLogMapper.findLastPreSpecSuccessEnd()).willReturn(Optional.of(PRE_SPEC_END));
     given(collectLogMapper.findLastBidSuccessEnd()).willReturn(Optional.of(BID_END));
@@ -94,9 +94,9 @@ class RecommendedPreSpecServiceTest {
   }
 
   private RecommendedPreSpecResponse recommendTwoCards() {
-    given(recommendedPreSpecReader.read(AI_CONDITIONS, 2, 10))
+    given(recommendedPreSpecReader.read(AI_CONDITIONS, RecommendedPreSpecSort.SCORE, 2, 10))
         .willReturn(new RecommendedPreSpecResult(25, List.of(preSpecA(), preSpecB())));
-    return service.recommend(REPRESENTATIVE, 2, 10);
+    return service.recommend(REPRESENTATIVE, RecommendedPreSpecSort.SCORE, 2, 10);
   }
 
   private List<String> keys(JsonNode json) {
@@ -162,7 +162,7 @@ class RecommendedPreSpecServiceTest {
   @Test
   @DisplayName("3-1. 사전규격 수집 기록 시각이 collectedAt이 된다 (공고 시각이 아니다)")
   void 사전규격_수집_기록이_collectedAt이다() {
-    RecommendedPreSpecResponse res = service.recommend(REPRESENTATIVE, 1, 20);
+    RecommendedPreSpecResponse res = service.recommend(REPRESENTATIVE, RecommendedPreSpecSort.SCORE, 1, 20);
 
     assertThat(res.collectedAt()).isEqualTo(PRE_SPEC_END);
   }
@@ -171,10 +171,10 @@ class RecommendedPreSpecServiceTest {
   @DisplayName("3-2. 사전규격 수집 기록이 없으면 collectedAt이 null이고 목록은 정상이다")
   void 수집_기록이_없으면_collectedAt이_null이다() {
     given(collectLogMapper.findLastPreSpecSuccessEnd()).willReturn(Optional.empty());
-    given(recommendedPreSpecReader.read(AI_CONDITIONS, 1, 20))
+    given(recommendedPreSpecReader.read(AI_CONDITIONS, RecommendedPreSpecSort.SCORE, 1, 20))
         .willReturn(new RecommendedPreSpecResult(1, List.of(preSpecA())));
 
-    RecommendedPreSpecResponse res = service.recommend(REPRESENTATIVE, 1, 20);
+    RecommendedPreSpecResponse res = service.recommend(REPRESENTATIVE, RecommendedPreSpecSort.SCORE, 1, 20);
 
     assertThat(res.collectedAt()).isNull();
     assertThat(res.items()).hasSize(1);
@@ -186,7 +186,7 @@ class RecommendedPreSpecServiceTest {
   void 빈_조건이면_빈_목록이고_Reader와_찜_조회를_부르지_않는다() {
     given(companyConditionService.getConditions(1L)).willReturn(EMPTY_CONDITIONS);
 
-    RecommendedPreSpecResponse res = service.recommend(REPRESENTATIVE, 1, 20);
+    RecommendedPreSpecResponse res = service.recommend(REPRESENTATIVE, RecommendedPreSpecSort.SCORE, 1, 20);
 
     assertThat(res).isNotNull();
     assertThat(res.items()).isEmpty();
@@ -194,7 +194,7 @@ class RecommendedPreSpecServiceTest {
     assertThat(res.page()).isEqualTo(1);
     assertThat(res.size()).isEqualTo(20);
     assertThat(res.collectedAt()).isEqualTo(PRE_SPEC_END);
-    verify(recommendedPreSpecReader, never()).read(any(), anyInt(), anyInt());
+    verify(recommendedPreSpecReader, never()).read(any(), any(), anyInt(), anyInt());
     verify(watchMapper, never()).findWatchedPreSpecNos(anyLong(), anyCollection());
   }
 
@@ -210,19 +210,19 @@ class RecommendedPreSpecServiceTest {
   void 분류_협상_예산하한0_조건이면_Reader를_부른다(CompanyConditions conditions) {
     given(companyConditionService.getConditions(1L)).willReturn(conditions);
 
-    service.recommend(REPRESENTATIVE, 1, 20);
+    service.recommend(REPRESENTATIVE, RecommendedPreSpecSort.SCORE, 1, 20);
 
-    verify(recommendedPreSpecReader).read(conditions, 1, 20);
+    verify(recommendedPreSpecReader).read(conditions, RecommendedPreSpecSort.SCORE, 1, 20);
   }
 
   @Test
   @DisplayName("6. 회사가 찜한 사전규격만 watched true이고 찜 조회는 회사 10과 [A, B]로 한 번이다")
   void 찜한_사전규격만_watched가_true다() {
-    given(recommendedPreSpecReader.read(AI_CONDITIONS, 1, 20))
+    given(recommendedPreSpecReader.read(AI_CONDITIONS, RecommendedPreSpecSort.SCORE, 1, 20))
         .willReturn(new RecommendedPreSpecResult(2, List.of(preSpecA(), preSpecB())));
     given(watchMapper.findWatchedPreSpecNos(10L, List.of("A", "B"))).willReturn(List.of("A"));
 
-    RecommendedPreSpecResponse res = service.recommend(REPRESENTATIVE, 1, 20);
+    RecommendedPreSpecResponse res = service.recommend(REPRESENTATIVE, RecommendedPreSpecSort.SCORE, 1, 20);
 
     assertThat(res.items())
         .extracting(RecommendedPreSpecSummary::watched)
@@ -233,12 +233,12 @@ class RecommendedPreSpecServiceTest {
   @Test
   @DisplayName("7. 조건은 있는데 0건이면 빈 목록이고 찜 조회는 하지 않는다")
   void 결과가_0건이면_찜_조회를_하지_않는다() {
-    RecommendedPreSpecResponse res = service.recommend(REPRESENTATIVE, 1, 20);
+    RecommendedPreSpecResponse res = service.recommend(REPRESENTATIVE, RecommendedPreSpecSort.SCORE, 1, 20);
 
     assertThat(res).isNotNull();
     assertThat(res.items()).isEmpty();
     assertThat(res.totalCount()).isZero();
-    verify(recommendedPreSpecReader).read(AI_CONDITIONS, 1, 20);
+    verify(recommendedPreSpecReader).read(AI_CONDITIONS, RecommendedPreSpecSort.SCORE, 1, 20);
     verify(watchMapper, never()).findWatchedPreSpecNos(anyLong(), anyCollection());
   }
 
@@ -248,19 +248,19 @@ class RecommendedPreSpecServiceTest {
     BusinessException unauthorized = new BusinessException(ErrorCode.UNAUTHORIZED);
     given(companyConditionService.getConditions(1L)).willThrow(unauthorized);
 
-    assertThatThrownBy(() -> service.recommend(REPRESENTATIVE, 1, 20)).isSameAs(unauthorized);
+    assertThatThrownBy(() -> service.recommend(REPRESENTATIVE, RecommendedPreSpecSort.SCORE, 1, 20)).isSameAs(unauthorized);
     verify(companyConditionService).getConditions(1L);
-    verify(recommendedPreSpecReader, never()).read(any(), anyInt(), anyInt());
+    verify(recommendedPreSpecReader, never()).read(any(), any(), anyInt(), anyInt());
   }
 
   @Test
   @DisplayName("9. 같은 회사의 대표와 구성원은 같은 응답을 받는다")
   void 구성원도_대표와_같은_응답을_받는다() {
-    given(recommendedPreSpecReader.read(AI_CONDITIONS, 1, 20))
+    given(recommendedPreSpecReader.read(AI_CONDITIONS, RecommendedPreSpecSort.SCORE, 1, 20))
         .willReturn(new RecommendedPreSpecResult(1, List.of(preSpecA())));
 
-    RecommendedPreSpecResponse staff = service.recommend(STAFF, 1, 20);
-    RecommendedPreSpecResponse representative = service.recommend(REPRESENTATIVE, 1, 20);
+    RecommendedPreSpecResponse staff = service.recommend(STAFF, RecommendedPreSpecSort.SCORE, 1, 20);
+    RecommendedPreSpecResponse representative = service.recommend(REPRESENTATIVE, RecommendedPreSpecSort.SCORE, 1, 20);
 
     verify(companyConditionService).getConditions(2L);
     assertThat(staff).isNotNull();

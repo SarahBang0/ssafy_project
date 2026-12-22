@@ -85,6 +85,6 @@ public class RecommendedPreSpecController {
       @Valid RecommendedPreSpecRequest request, @AuthenticationPrincipal AuthMember member) {
     return ApiResponse.ok(
         recommendedPreSpecService.recommend(
-            member, request.pageOrDefault(), request.sizeOrDefault()));
+            member, request.sortOrDefault(), request.pageOrDefault(), request.sizeOrDefault()));
   }
 }
