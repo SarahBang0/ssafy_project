@@ -1,6 +1,7 @@
 <script setup>
 // FR-MYPAGE-02.4 「내 활동」 `/posts/mine`: 내가 쓴 글 · 댓글 · 리뷰를 탭 셋으로 모아 본다 (로그인 필요, 커뮤니티 틀 안).
-// 근거: docs/requirements/MYPAGE.md 「FR-MYPAGE-02.4 정한 것」 1~6번. 조회만 하고 수정·삭제 단추는 두지 않는다.
+// 근거: docs/requirements/MYPAGE.md 「FR-MYPAGE-02.4 정한 것」 1~6번. 글 · 댓글 탭은 조회만 하고 수정·삭제 단추를 두지 않는다.
+// FR-MYPAGE-02.6: 리뷰 탭은 기관 리뷰 탭과 똑같이 여기서 고치고 지운다 (composables/useReviewManage.js).
 // 주소(?tab=comments|reviews, ?page=)가 유일한 출처다. 글 탭은 기본이라 주소에서 뺀다. 탭을 바꾸면 1쪽이다.
 // 개수는 처음 열 때 세 목록 1쪽을 불러 totalCount로 채운다 (못 받은 탭은 숫자를 비운다).
 // FR-MYPAGE-02.5: 세 목록은 서버 02.1~02.3(GET /api/members/me/posts · comments · reviews)을 실제로 부른다 (가짜 응답 없음).
@@ -10,11 +11,14 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { getMyComments, getMyPosts, getMyReviews } from '@/api/myActivity'
 import CommunityTitle from '@/components/community/CommunityTitle.vue'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import PostListRow from '@/components/posts/PostListRow.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
+import ReviewDialog from '@/components/review/ReviewDialog.vue'
 import ReviewListRow from '@/components/review/ReviewListRow.vue'
 import UiTabs from '@/components/ui/UiTabs.vue'
+import { EDIT_FAILED, useReviewManage } from '@/composables/useReviewManage'
 import { formatExactTime, formatRelativeTime } from '@/utils/dateText'
 import { LIST_PAGE_SIZE } from '@/utils/listPageSize'
 import { firstValue, parsePage } from '@/utils/searchQuery'
@@ -71,41 +75,104 @@ const counts = ref({ posts: undefined, comments: undefined, reviews: undefined }
 
 let latestRequest = 0 // 요청마다 올리는 번호. 마지막 번호의 응답만 화면에 반영한다
 
-function load() {
+// 탭 숫자는 목록과 따로, 이미 반영한 것보다 나중에 보낸 요청이면 반영한다 (지운 뒤 목록을 받는 중에 탭을 옮겨도 숫자는 맞춘다)
+let countRequest = 0
+const appliedCount = { posts: 0, comments: 0, reviews: 0 }
+function startCount(key) {
+  const countId = ++countRequest
+  return (value) => {
+    if (countId < appliedCount[key]) return
+    appliedCount[key] = countId
+    counts.value[key] = value
+  }
+}
+
+const root = ref(null)
+// 리뷰 수정 · 삭제 (FR-MYPAGE-02.6). 처음 load가 바로 돌며 cancelEdit을 부르므로 load를 돌리는 watch보다 먼저 둔다
+const {
+  loadingId,
+  editFailedId,
+  editTarget,
+  editOpen,
+  askEdit,
+  cancelEdit,
+  confirmMounted,
+  confirmOpen,
+  deleting,
+  deleteError,
+  askDelete,
+  confirmDelete,
+  previousPage,
+  forgetDeleted,
+  restoreFocus,
+} = useReviewManage({
+  root,
+  titleSelector: '.community-title',
+  getItems: () => items.value,
+  reload: () => reload({ deleted: true }),
+})
+
+// afterChange: 저장 · 삭제 뒤. 보이는 줄을 두고 받고, 빈 쪽이 됐으면 마지막 쪽 주소로 간다. deleted: 그중 삭제 뒤
+function load({ afterChange = false, deleted = false } = {}) {
   const requestId = ++latestRequest
   const current = tab.value
-  loading.value = true
+  const currentPage = page.value
+  const setCount = startCount(current)
+  cancelEdit()
+  if (!afterChange || items.value.length === 0) loading.value = true
   failed.value = false
-  TABS[current].fetch({ page: page.value, size: LIST_PAGE_SIZE }).then(
+  TABS[current].fetch({ page: currentPage, size: LIST_PAGE_SIZE }).then(
     (body) => {
+      setCount(body.totalCount)
       if (requestId !== latestRequest) return
+      const lastPage = afterChange ? previousPage(body, currentPage, LIST_PAGE_SIZE) : null
+      if (lastPage !== null) {
+        // 그 사이 화면을 떠난 사람을 끌고 오지 않는다
+        if (route.name === 'my-activity') router.replace(pageLocation(lastPage))
+        return
+      }
       items.value = body.items
       totalCount.value = body.totalCount
-      counts.value[current] = body.totalCount
       now.value = new Date()
       loading.value = false
       retrying.value = false
+      restoreFocus()
     },
     () => {
+      if (deleted) setCount(undefined) // 지우기 전 숫자를 남기지 않는다
       if (requestId !== latestRequest) return
       items.value = []
       failed.value = true
       loading.value = false
       retrying.value = false
+      restoreFocus()
     },
   )
 }
 
-// 처음 열 때 지금 탭이 아닌 두 목록의 1쪽을 불러 개수만 채운다 (지금 탭은 load가 채운다). 실패하면 그 탭 숫자는 비워 둔다.
-function loadOtherCounts() {
-  for (const key of TAB_KEYS.filter((name) => name !== tab.value)) {
-    TABS[key].fetch({ page: 1, size: LIST_PAGE_SIZE }).then(
-      (body) => {
-        counts.value[key] = body.totalCount
-      },
-      () => {},
-    )
+// 저장 · 삭제가 끝난 뒤. 그 사이 화면을 떠났으면 아무것도 하지 않고, 다른 탭이면 지운 때만 리뷰 탭 숫자를 갱신한다
+function reload({ deleted = false } = {}) {
+  if (route.name !== 'my-activity') return
+  if (tab.value === 'reviews') {
+    load({ afterChange: true, deleted })
+    return
   }
+  forgetDeleted()
+  if (deleted) loadCount('reviews')
+}
+
+// 한 탭의 1쪽을 불러 개수만 채운다. 실패하면 그 탭 숫자는 비워 둔다
+function loadCount(key) {
+  const setCount = startCount(key)
+  TABS[key].fetch({ page: 1, size: LIST_PAGE_SIZE }).then(
+    (body) => setCount(body.totalCount),
+    () => setCount(undefined),
+  )
+}
+
+// 처음 열 때 지금 탭이 아닌 두 목록의 개수를 채운다 (지금 탭은 load가 채운다)
+function loadOtherCounts() {
+  for (const key of TAB_KEYS.filter((name) => name !== tab.value)) loadCount(key)
 }
 
 loadOtherCounts()
@@ -137,21 +204,28 @@ function onRetry() {
 
 // 탭을 바꾸면 tab만 주소에 넣고 쪽은 뺀다 (글 탭은 기본이라 tab도 뺀다)
 function goTab(next) {
+  forgetDeleted()
   router.push({ name: 'my-activity', query: next === 'posts' ? {} : { tab: next } })
 }
 
-// 다른 query는 그대로 두고 page만 바꾼다. 1쪽은 주소에서 뺀다. 새 쪽은 목록 위부터 보인다
-async function goPage(next) {
+// 다른 query는 그대로 두고 page만 바꾼다. 1쪽은 주소에서 뺀다
+function pageLocation(next) {
   const query = { ...route.query }
   delete query.page
   if (next !== 1) query.page = String(next)
-  await router.push({ name: 'my-activity', query })
+  return { name: 'my-activity', query }
+}
+
+// 새 쪽은 목록 위부터 보인다
+async function goPage(next) {
+  forgetDeleted()
+  await router.push(pageLocation(next))
   window.scrollTo({ top: 0 })
 }
 </script>
 
 <template>
-  <div class="my-activity">
+  <div ref="root" class="my-activity">
     <CommunityTitle title="내 활동" />
 
     <UiTabs :model-value="tab" :tabs="tabs" label="내 활동 구분" @update:model-value="goTab" />
@@ -206,7 +280,16 @@ async function goPage(next) {
           </li>
         </template>
         <template v-else>
-          <ReviewListRow v-for="item in items" :key="item.reviewId" :item="item" />
+          <ReviewListRow
+            v-for="item in items"
+            :key="item.reviewId"
+            :item="item"
+            manageable
+            :busy="loadingId === item.reviewId"
+            :error="editFailedId === item.reviewId ? EDIT_FAILED : ''"
+            @edit="askEdit"
+            @delete="askDelete"
+          />
         </template>
       </ul>
 
@@ -229,6 +312,25 @@ async function goPage(next) {
         @update:page="goPage"
       />
     </div>
+
+    <ReviewDialog
+      v-if="editTarget"
+      v-model="editOpen"
+      :agency-code="editTarget.agencyCode"
+      :agency-name="editTarget.agencyName"
+      :review="editTarget.review"
+      @saved="reload()"
+    />
+    <ConfirmDialog
+      v-if="confirmMounted"
+      v-model="confirmOpen"
+      title="리뷰 삭제"
+      message="리뷰를 지우시겠습니까? 지우면 되돌릴 수 없습니다."
+      confirm-text="삭제"
+      :busy="deleting"
+      :error="deleteError"
+      @confirm="confirmDelete"
+    />
   </div>
 </template>
 
