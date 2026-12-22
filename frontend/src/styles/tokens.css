@@ -321,6 +321,7 @@
 
 /* FR-BID-02.29 2 · 3 · 4 · 5번 분류 고르기 목록 (공고 검색 「분류」 · 맞춤 조건 「관심 분류」 공통). 목록은 body로 옮겨 그려져 scoped가 닿지 않으므로 여기에 둔다.
    정렬 칸 UiSelect 목록과 같은 결: 흰 바탕 · --shadow-float · 모서리 6, 항목 높이 --field-h, 마우스 올림 · 키보드 활성 --teal-50 */
+.v-menu > .v-overlay__content.v-autocomplete__content.ui-category-menu,
 .v-menu > .v-overlay__content.v-select__content.ui-category-menu {
   border-radius: var(--radius-md);
   background: var(--white);
@@ -389,6 +390,76 @@
   margin-inline-start: 12px;
   color: var(--accent-deep);
   opacity: 1;
+}
+/* FR-BID-01.66 2차-6: 공고 검색 「분류」 목록 맨 아래 고정 줄 (목록만 스크롤된다). 왼쪽 「선택 지우기」 · 오른쪽 「닫기」 */
+.ui-category-menu__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px;
+  border-top: 1px solid var(--line);
+  background: var(--white);
+}
+.ui-category-menu__action {
+  min-height: 32px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  color: var(--sub);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  cursor: pointer;
+}
+.ui-category-menu__action--close {
+  margin-left: auto;
+  color: var(--accent-deep);
+  font-weight: 700;
+}
+.ui-category-menu__action:hover,
+.ui-category-menu__action:focus-visible {
+  background: var(--teal-50);
+}
+
+/* 탭 + 정렬 한 줄 (공고 검색 · 맞춤 공고, FR-BID-02.37 · FR-BID-01.66 2차-1 · 2차-2): 탭은 왼쪽, 정렬은 오른쪽 끝.
+   밑줄은 전역 .v-tabs 선 대신 이 줄이 본문 폭 전체에 긋는다. 좁은지는 화면 폭이 아니라 LNB를 뺀 본문 폭으로 잰다 */
+.ui-sort-tabs {
+  container-type: inline-size;
+}
+.ui-sort-tabs__bar {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+.ui-sort-tabs__bar .v-tabs {
+  min-width: 0;
+  border-bottom: 0;
+}
+.ui-sort-tabs__sort {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+/* 좁을 때(480px 이하, 360은 본문 328): 탭 여백과 정렬 칸을 줄여 한 줄에 둔다. 펼친 목록은 칸보다 넓게, 오른쪽 끝을 맞춰 왼쪽으로 */
+@container (max-width: 480px) {
+  .ui-sort-tabs__bar .v-tabs .v-tab.v-btn {
+    padding: 0 4px;
+  }
+  .ui-sort-tabs__sort {
+    --ui-select-w: 104px;
+  }
+  /* 정렬 감싸개의 빈 건수 자리(SearchResultBar)는 간격만 차지해 뺀다 */
+  .ui-sort-tabs__sort > span:empty {
+    display: none;
+  }
+  .ui-sort-tabs .ui-sort-tabs__bar .ui-select .ui-select__field {
+    gap: 2px;
+    padding: 0 4px 0 7px;
+    font-size: 13px;
+  }
+  .ui-sort-tabs .ui-sort-tabs__bar .ui-select .ui-select__list {
+    right: 0;
+    left: auto;
+    width: max-content;
+    min-width: 100%;
+  }
 }
 
 /* 헤더 아이콘 버튼(검색 · 알림 종, FR-BID-01.35 G6): 마우스를 올리거나 펼치면 민트 원 바탕(--teal-50). 회색 겹 바탕은 끈다.

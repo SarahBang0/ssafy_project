@@ -152,20 +152,21 @@ function onMemoUnwatched() {
           <UiAiButton class="bid-detail__ai ml-sm-auto" @click="chat.showWith(chatTarget)" />
         </template>
       </BidDetailHeader>
-      <WatchMemoLine
-        v-if="watched"
-        kind="BID"
-        :number="bid.bidNoticeNo"
-        :memo="memo"
-        class="mt-2"
-        @saved="onMemoSaved"
-        @unwatched="onMemoUnwatched"
-      />
       <!-- FR-BID-03.16 (디자이너 검수 2차): 제목 아래 기관 요약 카드. 기관 코드가 없거나 못 받으면 없다 -->
       <BidAgencyCard
         :agency-code="bid.demandAgencyCode"
         :bid-notice-no="bid.bidNoticeNo"
         class="mt-4"
+      />
+      <!-- FR-BID-01.66 2차-5: 메모는 기관 카드 다음, 위아래 간격은 카드 사이와 같다 (24) -->
+      <WatchMemoLine
+        v-if="watched"
+        kind="BID"
+        :number="bid.bidNoticeNo"
+        :memo="memo"
+        class="mt-6"
+        @saved="onMemoSaved"
+        @unwatched="onMemoUnwatched"
       />
       <BidDetailSummary :bid="bid" :now="now" class="mt-6" />
       <!-- FR-BID-03.19 2번: 탭 이름 = 구역 제목, 개수 · 「기관 정보」 탭 없음 -->

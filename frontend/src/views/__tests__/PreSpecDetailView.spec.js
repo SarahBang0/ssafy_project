@@ -161,6 +161,24 @@ describe('배포 검수 2차 (FR-PRESPEC-01.8)', () => {
     expect(wrapper.text()).not.toContain('공고 R26BK01 보기')
   })
 
+  // FR-BID-01.66 4차-1: 600 미만은 제목 아래에 있어, 초점도 하트 · AI 분석 다음에 간다
+  it('600 미만에서는 본공고 알약이 하트 · AI 분석 묶음 다음에 하나만 있다', async () => {
+    const before = window.innerWidth
+    window.innerWidth = 360
+    window.dispatchEvent(new Event('resize'))
+    try {
+      await open({ bidNoticeNos: ['R26BK01'] })
+
+      expect(wrapper.findAll('a.pre-spec-pill')).toHaveLength(1)
+      expect(wrapper.get('.pre-spec-head__actions').element.nextElementSibling).toBe(
+        wrapper.get('a.pre-spec-pill').element,
+      )
+    } finally {
+      window.innerWidth = before
+      window.dispatchEvent(new Event('resize'))
+    }
+  })
+
   it('칩은 D-day 먼저, 사전규격 다음 둘뿐이고 「의견 」 접두어·마감 글자가 없다', async () => {
     await open()
 
@@ -244,5 +262,47 @@ describe('배포 검수 2차 (FR-PRESPEC-01.8)', () => {
     await open({ attachments: [] })
     expect(wrapper.findAll('.pre-spec-files__item')).toHaveLength(0)
     expect(wrapper.get('.pre-spec-files').text()).toBe('첨부 문서가 없습니다')
+  })
+})
+
+describe('FR-BID-01.66 12 · 13번 사전규격 상세 기관 카드', () => {
+  const open = (agencyCode, agencyResponse) => {
+    get.mockImplementation((url) => {
+      if (url.startsWith('/agencies/')) return agencyResponse()
+      return Promise.resolve(
+        url.endsWith('/checklist') ? { checklist: null } : detail({ agencyCode }),
+      )
+    })
+    return mountAt()
+  }
+
+  beforeEach(() => {
+    get.mockReset()
+  })
+  afterEach(() => wrapper?.unmount())
+
+  it('agencyCode가 있으면 기관 상세 링크가 있는 카드가 이름 줄을 대신한다', async () => {
+    await open('7010000', () => Promise.resolve({ agencyName: '서울특별시교육청' }))
+
+    const card = wrapper.get('[data-testid="bid-agency-card"]')
+    expect(card.get('a').attributes('href')).toBe('/agencies/7010000')
+    expect(card.text()).toContain('기관 정보 펼치기')
+    expect(card.text()).not.toContain('공고번호')
+    expect(wrapper.find('.pre-spec-agency').exists()).toBe(false)
+  })
+
+  it('agencyCode가 null이면 기관 API를 부르지 않고 이름만 보인다', async () => {
+    await open(null, () => Promise.resolve({ agencyName: '부르면 안 됨' }))
+
+    expect(get.mock.calls.filter(([url]) => url.startsWith('/agencies/'))).toHaveLength(0)
+    expect(wrapper.find('[data-testid="bid-agency-card"]').exists()).toBe(false)
+    expect(wrapper.get('.pre-spec-agency').text()).toBe('서울특별시교육청')
+  })
+
+  it('기관 API가 실패하면 이름이 그대로 남는다', async () => {
+    await open('7010000', () => Promise.reject(new ApiError({ code: 'X', status: 404 })))
+
+    expect(wrapper.find('[data-testid="bid-agency-card"]').exists()).toBe(false)
+    expect(wrapper.get('.pre-spec-agency').text()).toBe('서울특별시교육청')
   })
 })

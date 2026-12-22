@@ -75,12 +75,16 @@ describe('parseRecommendedQuery (FR-MATCH-01.11)', () => {
 })
 
 describe('parseRecommendedPreSpecQuery (FR-MATCH-01.11)', () => {
-  it('[7] sort는 무시하고 page만 돌려준다', () => {
-    expect(parseRecommendedPreSpecQuery({ sort: 'price', page: '2' })).toEqual({ page: 2 })
+  // FR-BID-01.66 15번(요구사항 변경): 사전규격 탭도 주소의 sort를 읽는다
+  it('[7] sort와 page를 돌려준다', () => {
+    expect(parseRecommendedPreSpecQuery({ sort: 'price', page: '2' })).toEqual({
+      sort: 'price',
+      page: 2,
+    })
   })
 
-  it('[7] 빈 쿼리는 { page: 1 }이고 sort 키가 없다', () => {
-    expect(parseRecommendedPreSpecQuery({})).toEqual({ page: 1 })
+  it('[7] 빈 쿼리는 { sort: score, page: 1 }이다', () => {
+    expect(parseRecommendedPreSpecQuery({})).toEqual({ sort: 'score', page: 1 })
   })
 })
 

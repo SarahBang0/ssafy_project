@@ -429,3 +429,15 @@ describe('날짜 칸 aria-haspopup은 메뉴가 붙은 뒤에도 dialog (FR-BID-
     wrapper.unmount()
   })
 })
+
+// 화면 간격 8px은 브라우저 캡처로 본다. jsdom은 자리 계산이 없어 달력에 넘기는 값(테두리 1px + 8)만 확인한다
+describe('UiRangeField 달력 간격 (FR-BID-01.66 4번)', () => {
+  it('두 날짜 칸의 달력 모두 offset 9로 칸에서 띄운다', () => {
+    const wrapper = mountDate()
+
+    expect(
+      wrapper.findAllComponents({ name: 'VMenu' }).map((menu) => menu.props('offset')),
+    ).toEqual([9, 9])
+    wrapper.unmount()
+  })
+})

@@ -294,6 +294,15 @@ const parts = computed(() => lines.value.map(splitLine))
   font-size: var(--fs-summary);
 }
 
+/* FR-BID-01.66 5차-7: 민트 바탕 위라 이 버튼만 흰 바탕 (공용 UiButton은 그대로) */
+.bid-ai-summary__retry.ui-btn.v-btn {
+  background: var(--white) !important;
+}
+
+.bid-ai-summary__retry.ui-btn.v-btn:hover {
+  background: var(--teal-100) !important;
+}
+
 .bid-ai-summary__name {
   font-weight: 700;
 }
