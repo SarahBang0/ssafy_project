@@ -143,8 +143,8 @@
   --lnb-gap: 48px;
   --band-h: 134px;
   --section-top: 43px;
-  /* FR-BID-01.53: 홈 첫 화면 아래 구역(맞춤 공고 · 마감 임박 · 오늘 · 서비스 소개)의 같은 위아래 여백 */
-  --home-section-pad: 128px;
+  /* FR-BID-01.53: 홈 첫 화면 아래 구역(맞춤 공고 · 마감 임박 · 오늘 · 서비스 소개)의 같은 위아래 여백. FR-BID-01.67에서 128 · 104 · 56px을 88 · 72 · 44px로 줄였다 */
+  --home-section-pad: 88px;
   --ctl-h: 48px;
   --ctl-h-sm: 40px;
   /* FR-BID-01.35 G2: 조건 입력 칸(.ui-field) 높이. 폭과 관계없이 약 40 */
@@ -776,7 +776,7 @@ label:hover > .ui-radio:not(:checked, :disabled) {
     --lnb-gap: 40px;
     --band-h: 112px;
     --section-top: 36px;
-    --home-section-pad: 104px;
+    --home-section-pad: 72px;
     --ctl-h: 40px;
     --ctl-h-sm: 34px;
     --page-btn: 30px;
@@ -829,6 +829,6 @@ label:hover > .ui-radio:not(:checked, :disabled) {
     --fs-display: 24px;
     --page-gutter: 16px;
     --chatbot-edge: 20px;
-    --home-section-pad: 56px;
+    --home-section-pad: 44px;
   }
 }
