@@ -35,13 +35,14 @@ public class RecommendedPreSpecService {
     this.watchMapper = watchMapper;
   }
 
-  public RecommendedPreSpecResponse recommend(AuthMember member, int page, int size) {
+  public RecommendedPreSpecResponse recommend(
+      AuthMember member, RecommendedPreSpecSort sort, int page, int size) {
     CompanyConditions conditions = companyConditionService.getConditions(member.memberId());
     LocalDateTime collectedAt = collectLogMapper.findLastPreSpecSuccessEnd().orElse(null);
     if (CompanyConditionCheck.isEmpty(conditions)) {
       return new RecommendedPreSpecResponse(List.of(), page, size, 0, collectedAt);
     }
-    RecommendedPreSpecResult result = recommendedPreSpecReader.read(conditions, page, size);
+    RecommendedPreSpecResult result = recommendedPreSpecReader.read(conditions, sort, page, size);
     Set<String> watched = Set.of();
     if (!result.items().isEmpty()) {
       List<String> nos = result.items().stream().map(PreSpec::getPreSpecNo).toList();

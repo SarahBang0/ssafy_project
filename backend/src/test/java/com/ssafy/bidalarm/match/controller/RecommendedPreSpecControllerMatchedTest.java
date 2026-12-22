@@ -52,7 +52,7 @@ class RecommendedPreSpecControllerMatchedTest {
   @Test
   @DisplayName("5. 항목 JSON에 matchedKeywords가 마지막 키로 있고 빈 배열도 키가 있으며 score는 없다")
   void 항목_JSON에_matchedKeywords가_있다() throws Exception {
-    given(recommendedPreSpecService.recommend(any(), anyInt(), anyInt()))
+    given(recommendedPreSpecService.recommend(any(), any(), anyInt(), anyInt()))
         .willReturn(
             new RecommendedPreSpecResponse(
                 List.of(카드("A", List.of("AI")), 카드("B", List.of())),

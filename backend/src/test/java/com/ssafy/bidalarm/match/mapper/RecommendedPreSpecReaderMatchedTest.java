@@ -6,6 +6,7 @@ import com.ssafy.bidalarm.company.dto.CompanyConditions;
 import com.ssafy.bidalarm.match.domain.ScoredPreSpec;
 import com.ssafy.bidalarm.match.dto.RecommendedPreSpecResult;
 import com.ssafy.bidalarm.match.service.RecommendedPreSpecReader;
+import com.ssafy.bidalarm.match.service.RecommendedPreSpecSort;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -39,7 +40,8 @@ class RecommendedPreSpecReaderMatchedTest {
   }
 
   private RecommendedPreSpecResult read(CompanyConditions conditions) {
-    return new RecommendedPreSpecReader(KST, mapper).read(conditions, 1, 100);
+    return new RecommendedPreSpecReader(KST, mapper)
+        .read(conditions, RecommendedPreSpecSort.SCORE, 1, 100);
   }
 
   private CompanyConditions conditions(List<String> include, List<String> exclude) {
