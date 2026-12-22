@@ -9,7 +9,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import http from '@/api/http'
 import NotificationBell from '@/components/notification/NotificationBell.vue'
 
-// FR-BID-01.68 8 · 9 (지은 댓글 95) 종의 빨간 숫자 크기 · 흰 테두리 · 99+ 자리
+// FR-BID-01.68 8 · 9 (지은 댓글 95) 종의 빨간 숫자 크기 · 흰 테두리 · 자리
 vi.mock('@/api/http', () => ({ default: { get: vi.fn(), patch: vi.fn() } }))
 
 let wrapper
@@ -30,13 +30,13 @@ describe('FR-BID-01.68 종 숫자', () => {
     expect(rule).toMatch(/box-shadow: 0 0 0 2px var\(--white\);/)
   })
 
-  // Vuetify 배지의 left는 calc(100% - (12 + offset-x)px)
+  // Vuetify 배지의 left · bottom은 calc(100% - (12 + offset)px). 왼쪽 시작점은 자릿수와 상관없이 같다
   it.each([
-    [12, '12', 'calc(100% - 12px)'],
-    [150, '99+', 'calc(100% - 16px)'],
+    [12, '12'],
+    [150, '99+'],
   ])(
-    '안 읽음 %i건이면 「%s」를 보이고(99+만 버튼 안으로 4px 당긴다) 읽기 이름은 건수 그대로다',
-    async (unreadCount, text, left) => {
+    '안 읽음 %i건이면 「%s」를 같은 자리(위 4px · 오른쪽 2px)에서 보이고 읽기 이름은 건수 그대로다',
+    async (unreadCount, text) => {
       vi.mocked(http.get).mockResolvedValue({ unreadCount })
       const router = createRouter({
         history: createMemoryHistory(),
@@ -48,7 +48,8 @@ describe('FR-BID-01.68 종 숫자', () => {
 
       const badge = wrapper.get('.v-badge__badge')
       expect(badge.text()).toBe(text)
-      expect(badge.element.style.left).toBe(left)
+      expect(badge.element.style.left).toBe('calc(100% - 10px)')
+      expect(badge.element.style.bottom).toBe('calc(100% - 8px)')
       expect(wrapper.get('.noti-bell').attributes('aria-label')).toBe(
         `알림, 안 읽음 ${unreadCount}건`,
       )

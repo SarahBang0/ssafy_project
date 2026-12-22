@@ -75,9 +75,10 @@ async function readAll() {
         :aria-label="store.unreadCount ? `알림, 안 읽음 ${store.unreadCount}건` : '알림'"
         title="알림"
       >
-        <!-- FR-BID-01.68: 「99+」는 흰 테두리까지 버튼 안에 들도록 왼쪽으로 4px 당긴다 -->
+        <!-- FR-BID-01.68: 종의 둥근 윗부분이 보이게 위로 4px, 오른쪽으로 2px 옮긴다. 왼쪽 시작점이 고정이라 길어지면 오른쪽으로만 늘어난다 -->
         <v-badge
-          :offset-x="store.unreadCount > 99 ? 4 : 0"
+          :offset-x="-2"
+          :offset-y="-4"
           :model-value="store.unreadCount > 0"
           :content="store.unreadCount > 99 ? '99+' : store.unreadCount"
           color="error"
