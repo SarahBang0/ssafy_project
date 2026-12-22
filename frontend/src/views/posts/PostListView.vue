@@ -20,6 +20,7 @@ import UiSelect from '@/components/ui/UiSelect.vue'
 import { parsePostsQuery, toPostsQuery } from '@/utils/postsQuery'
 
 const SKELETON_COUNT = 5
+const KEYWORD_MAX = 15 // 360에서 건수와 한 줄에 드는 글자 수
 // 서버가 최신순만 주므로 선택지는 하나다 (BOARD-02 정한 것 4번, FR-BID-01.39 5번). 고르기 칸이지만 요청은 없다
 const SORT_OPTIONS = [{ value: 'latest', label: '최신순' }]
 
@@ -48,6 +49,12 @@ const writeTo = computed(() =>
     ? { path: '/posts/new', query: { category: condition.value.category } }
     : '/posts/new',
 )
+// 건수 줄의 검색어 (FR-BOARD-02.10 6번). CSS 말줄임은 「…」과 닫는 따옴표 사이가 벌어져 글자 수로 줄인다.
+const shortKeyword = computed(() => {
+  const chars = [...(condition.value.keyword ?? '')]
+  if (chars.length <= KEYWORD_MAX) return chars.join('')
+  return `${chars.slice(0, KEYWORD_MAX).join('').trimEnd()}…`
+})
 const hasCondition = computed(() => !!(condition.value.category || condition.value.keyword))
 
 function load(target) {
@@ -159,14 +166,13 @@ async function goPage(next) {
         v-if="ready && condition.keyword"
         class="post-list-view__count post-list-view__count--keyword text-no-wrap"
       >
-        <span>'</span
-        ><span class="post-list-view__keyword text-truncate" :title="condition.keyword">{{
-          condition.keyword
-        }}</span
-        ><span class="flex-0-0"
-          >' 검색 결과 <span class="font-weight-bold">{{ totalCount.toLocaleString('ko-KR') }}</span
-          >건</span
-        >
+        <span class="post-list-view__keyword text-truncate" :title="condition.keyword"
+          >'{{ shortKeyword }}'</span
+        ><span class="flex-0-0 ml-1">
+          검색 결과
+          <span class="font-weight-bold">{{ totalCount.toLocaleString('ko-KR') }}</span>
+          건
+        </span>
       </p>
       <p v-else-if="ready" class="post-list-view__count text-no-wrap">
         {{ hasCondition ? '검색 결과' : '전체' }}
