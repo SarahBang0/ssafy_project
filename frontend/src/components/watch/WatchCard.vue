@@ -611,6 +611,11 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
     padding-inline: 0 4px;
   }
 
+  /* 단계 배지 「사전규격」(66px)이 줄 왼쪽 끝 밖으로 나가지 않는 폭 (FR-MYPAGE-01.30 2차) */
+  .watch-row--readonly {
+    grid-template-columns: calc(var(--row-left) + 12px) minmax(0, 1fr) auto;
+  }
+
   .watch-row__progress {
     grid-column: 2;
     grid-row: 2;
