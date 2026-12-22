@@ -168,6 +168,7 @@ async function goPage(next) {
       <div class="post-list-view__tools">
         <UiSelect
           v-if="ready"
+          variant="outlined"
           data-testid="post-sort"
           model-value="latest"
           :options="SORT_OPTIONS"

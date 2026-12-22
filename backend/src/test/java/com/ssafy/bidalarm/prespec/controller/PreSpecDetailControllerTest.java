@@ -56,6 +56,7 @@ class PreSpecDetailControllerTest {
         null,
         null,
         null,
+        null,
         opinionCloseAt,
         registeredAt,
         List.of(),
@@ -96,7 +97,7 @@ class PreSpecDetailControllerTest {
   }
 
   @Test
-  void data의_키는_정확히_14개이고_null_값도_키가_남고_빈_목록은_빈_배열이다() throws Exception {
+  void data의_키는_정확히_15개이고_null_값도_키가_남고_빈_목록은_빈_배열이다() throws Exception {
     given(preSpecDetailService.getDetail(NO)).willReturn(널_상세());
 
     Map<String, Object> data = 응답_data();
@@ -107,6 +108,7 @@ class PreSpecDetailControllerTest {
             "title",
             "orderAgencyName",
             "demandAgencyName",
+            "agencyCode",
             "budgetAmount",
             "opinionCloseAt",
             "registeredAt",
@@ -186,6 +188,35 @@ class PreSpecDetailControllerTest {
         .perform(get(URI.create("/api/pre-specs/%20")))
         .andExpect(status().isInternalServerError())
         .andExpect(jsonPath("$.error.code").value("INTERNAL_ERROR"));
+  }
+
+  // 8
+  @Test
+  void 서비스가_준_agencyCode가_data에_그대로_나온다() throws Exception {
+    PreSpecDetail base = 널_상세();
+    given(preSpecDetailService.getDetail(NO))
+        .willReturn(
+            new PreSpecDetail(
+                base.preSpecNo(),
+                base.title(),
+                null,
+                "강남구",
+                "A1",
+                null,
+                null,
+                null,
+                List.of(),
+                List.of(),
+                null,
+                null,
+                null,
+                false,
+                null));
+
+    mockMvc
+        .perform(get("/api/pre-specs/" + NO))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.agencyCode").value("A1"));
   }
 
   @SuppressWarnings("unchecked")

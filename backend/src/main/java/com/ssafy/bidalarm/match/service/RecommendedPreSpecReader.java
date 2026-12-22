@@ -23,7 +23,8 @@ public class RecommendedPreSpecReader {
     this.mapper = mapper;
   }
 
-  public RecommendedPreSpecResult read(CompanyConditions conditions, int page, int size) {
+  public RecommendedPreSpecResult read(
+      CompanyConditions conditions, RecommendedPreSpecSort sort, int page, int size) {
     LocalDateTime now = LocalDateTime.now(clock.withZone(KST));
     long offset = ((long) page - 1) * size;
     List<List<String>> excludeWords = KeywordWords.toKeywordWords(conditions.excludeKeywords());
@@ -32,6 +33,6 @@ public class RecommendedPreSpecReader {
     List<List<String>> includeWords = KeywordWords.toKeywordWords(conditions.includeKeywords());
     return new RecommendedPreSpecResult(
         mapper.count(now, excludeWords, budgetMin, budgetMax, includeWords),
-        mapper.find(now, excludeWords, budgetMin, budgetMax, includeWords, size, offset));
+        mapper.find(now, excludeWords, budgetMin, budgetMax, includeWords, sort, size, offset));
   }
 }

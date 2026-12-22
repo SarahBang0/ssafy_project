@@ -45,20 +45,15 @@ const hasAttachment = computed(() => isWebUrl(props.preSpec.attachmentUrl))
     </div>
 
     <div class="pre-spec-row__main">
-      <div v-if="conditions.length" class="pre-spec-row__match">
-        <span class="pre-spec-row__score"
-          ><strong class="pre-spec-row__score-num ui-num">{{ conditions.length }}</strong
-          >개 일치</span
-        >
-        <MatchedConditionChips :conditions="conditions" class="pre-spec-row__matched" />
-      </div>
       <h3 class="pre-spec-row__title">
         <router-link :to="`/pre-specs/${preSpec.preSpecNo}`" class="pre-spec-row__link">
           {{ preSpec.title }}
         </router-link>
       </h3>
-      <p v-if="preSpec.demandAgencyName" class="pre-spec-row__meta">
-        {{ preSpec.demandAgencyName }}
+      <!-- FR-BID-01.64 바뀜 2: 「n개 일치」 줄 없이, 맞은 조건은 기관 이름 옆 「#디자인 #AI」 글자 -->
+      <p v-if="preSpec.demandAgencyName || conditions.length" class="pre-spec-row__meta">
+        <span v-if="preSpec.demandAgencyName">{{ preSpec.demandAgencyName }}</span>
+        <MatchedConditionChips plain :conditions="conditions" class="pre-spec-row__matched" />
       </p>
     </div>
 
@@ -124,31 +119,7 @@ const hasAttachment = computed(() => isWebUrl(props.preSpec.attachmentUrl))
   min-width: 0;
 }
 
-.pre-spec-row__match {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 8px;
-  margin-bottom: 4px;
-}
-
-.pre-spec-row__score {
-  font-size: calc(var(--fs-meta) - 1px);
-  font-weight: 700;
-  color: var(--accent-deep);
-  white-space: nowrap;
-}
-
-.pre-spec-row__score-num {
-  font-weight: 700;
-  color: inherit;
-}
-
-.pre-spec-row__match :deep(.matched-chips__chip) {
-  font-size: calc(var(--fs-chip) - 2px);
-}
-
-/* 맞은 조건 칩은 제목 링크 위에 둔다 */
+/* 맞은 조건 글자는 제목 링크 위에 둔다 */
 .pre-spec-row__matched {
   position: relative;
   z-index: 2;
@@ -185,6 +156,10 @@ const hasAttachment = computed(() => isWebUrl(props.preSpec.attachmentUrl))
 }
 
 .pre-spec-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
   margin-top: 6px;
   font-size: var(--fs-small);
   color: var(--sub);

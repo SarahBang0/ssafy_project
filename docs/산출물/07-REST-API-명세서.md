@@ -61,7 +61,7 @@
 | 우리 회사 구성원 목록 (「우리 회사 구성원 목록」 절) | GET | `/api/companies/me/members` | ✅ (기업 회원) | USER-07 |
 | 맞춤 목록 ✏️ | GET | `/api/bids/recommended?sort=&page=&size=` → `data: { items, page, size, totalCount, collectedAt }` | ✅ | MATCH-01 |
 | 사전규격 검색 | GET | `/api/pre-specs?keyword=&agency=&minPrice=&maxPrice=&closeFrom=&closeTo=&includeClosed=&page=&size=&sort=` | — | BID-02 |
-| 맞춤 사전규격 ✏️ | GET | `/api/pre-specs/recommended?page=&size=` → `data: { items(PreSpecSummary), page, size, totalCount, collectedAt }` | ✅ | MATCH-01 |
+| 맞춤 사전규격 ✏️ | GET | `/api/pre-specs/recommended?sort=&page=&size=` → `data: { items(PreSpecSummary), page, size, totalCount, collectedAt }` | ✅ | MATCH-01 |
 | 공고 찜 / 해제 ✏️ | POST / DELETE | `/api/watches/{bidNo}` | ✅ | WATCH-01 |
 | 사전규격 찜 / 해제 ✏️ | POST / DELETE | `/api/watches/pre-specs/{preSpecNo}` (D-30 2번, D-37 1번) | ✅ | WATCH-01 |
 | 메모 | PATCH | `/api/watches/{bidNo}/memo` · `/api/watches/pre-specs/{preSpecNo}/memo` (D-37 1번) | ✅ | WATCH-02 |
@@ -669,7 +669,7 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 - 400 `INVALID_INPUT`: `page` < 1, `size`가 1~100 밖, 금액이 음수이거나 `minPrice` > `maxPrice`, `closeFrom` > `closeTo`, 날짜가 `yyyy-MM-dd`가 아님, 숫자·불리언 형식 오류, `sort`가 위 세 값이 아님, `keyword`·`agency`가 정리 후 100자 초과.
 - 빈 값(`sort=`, `includeClosed=`)은 기본값으로 본다. 자세한 경계는 `docs/requirements/BID.md` FR-BID-02.36.
 
-### 맞춤 사전규격 `GET /api/pre-specs/recommended?page=&size=` (MATCH-01)
+### 맞춤 사전규격 `GET /api/pre-specs/recommended?sort=&page=&size=` (MATCH-01)
 
 ```json
 { "items": [PreSpecSummary + matchedKeywords], "page": 1, "size": 20, "totalCount": 0, "collectedAt": "2026-12-03T10:00:00+09:00" }
@@ -677,7 +677,8 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 - 회사 조건(제외 키워드·예산)으로 거르고, 관심 키워드를 저장했으면 하나라도 맞는 것만 나온다 (D-74). 관심 키워드 점수 높은 순 → 등록일 최신 순. `score`는 없다. 대신 각 `items[]`에 `matchedKeywords`(맞은 관심 키워드, 저장한 글자 그대로·저장 순서, 맞은 것이 없어도 키는 늘 있고 `[]`)가 있다. 예: `"watched": false, "matchedKeywords": ["콘텐츠"]` (FR-MATCH-02.4). 본공고가 나온 것·의견 마감이 지난 것은 나오지 않는다.
 - `collectedAt`은 마지막 사전규격 수집 시각. 조건이 모두 비었으면 200 + `items: []`·`totalCount: 0`.
 - 대시보드 「곧 나올 사전규격」은 `size=3`, 「전체 보기」는 같은 API로 쪽을 넘긴다.
-- 로그인 필수 (Access 없음 401). 규칙은 `docs/requirements/MATCH.md` FR-MATCH-01.6~01.8·01.20.
+- `sort`는 `score`(기본, 생략·빈 값도 같다)·`latest`(등록일 최신)·`closeAt`(의견 마감 임박)·`price`(표시 금액 높은 순). 그 밖의 값은 400 `INVALID_INPUT`. 거르기·`totalCount`는 sort와 무관 (FR-MATCH-01.28).
+- 로그인 필수 (Access 없음 401). 규칙은 `docs/requirements/MATCH.md` FR-MATCH-01.6~01.8·01.20·01.28.
 
 ### 수집 이력 `GET /api/admin/collect-logs?page=&size=&jobType=&status=` (ADMIN-01.3, D-77)
 
@@ -1027,6 +1028,7 @@ Access 필요. 고른 공고의 조달청 개찰결과(`getOpengResultListInfoOp
 | `title` | string | 사업명 | 아니오 |
 | `orderAgencyName` | string \| null | 발주기관 | 예 |
 | `demandAgencyName` | string \| null | 실수요기관 (카드와 같은 이름) | 예 |
+| `agencyCode` | string \| null | 실수요기관 이름과 정확히 같은 기관이 하나일 때 그 기관 코드, 아니면 null (PRESPEC-01.12) | 예 |
 | `budgetAmount` | number \| null | 배정예산(원). 원본 그대로 (0·1원 포함) | 예 |
 | `opinionCloseAt` | string \| null | 의견 등록 마감 (+09:00) | 예 |
 | `registeredAt` | string \| null | 등록일시 (+09:00). `pre_spec.registered_at`이 NULL 허용이라 없을 수 있다 | 예 |
@@ -1048,6 +1050,7 @@ Access 필요. 고른 공고의 조달청 개찰결과(`getOpengResultListInfoOp
     "title": "AI 민원 분석 시스템 구축",
     "orderAgencyName": "행정안전부",
     "demandAgencyName": "행정안전부",
+    "agencyCode": "1100000",
     "budgetAmount": 1553562760,
     "opinionCloseAt": "2026-12-10T18:00:00+09:00",
     "registeredAt": "2026-12-01T09:00:00+09:00",

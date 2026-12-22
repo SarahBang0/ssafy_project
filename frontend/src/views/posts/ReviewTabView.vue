@@ -115,6 +115,7 @@ const changePage = (page) => go({ page })
       </p>
       <span v-else />
       <UiSelect
+        variant="outlined"
         :model-value="condition.sort"
         :options="SORT_OPTIONS"
         @update:model-value="changeSort"

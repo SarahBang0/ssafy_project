@@ -400,6 +400,9 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
 
 /* FR-MYPAGE-01.22 2열 카드 (3차 시안 Z12) */
 .watch-card {
+  /* BUG-1743: 세로로 쌓아 아래 줄(margin-top: auto)이 제목 줄 수와 상관없이 카드 바닥에 붙게 한다 */
+  display: flex;
+  flex-direction: column;
   position: relative;
   /* 아래 줄이 카드 폭에 맞춰 줄바꿈하도록 카드를 컨테이너로 둔다 */
   container-type: inline-size;
@@ -419,11 +422,6 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
 .watch-card:has(.watch-card__link:focus-visible) {
   border-color: var(--teal-100);
   box-shadow: var(--shadow-card-lift);
-}
-
-.watch-card:hover .watch-card__more,
-.watch-card:has(.watch-card__link:focus-visible) .watch-card__more {
-  color: var(--accent-deep);
 }
 
 /* 포기한 카드: 전체 72% */
@@ -536,11 +534,16 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
   margin-top: 4px;
 }
 
+/* 아래 줄 바로 위 요소(정보 · 오류 줄)와의 최소 간격 14px (margin-top: auto는 남는 칸이 없으면 0) */
+.watch-card > :has(+ .watch-card__bottom) {
+  margin-bottom: 14px;
+}
+
 .watch-card__bottom {
   display: flex;
   align-items: center;
   gap: 8px 16px;
-  margin-top: 14px;
+  margin-top: auto;
   padding-top: 12px;
   border-top: 1px solid var(--line);
 }
@@ -582,11 +585,19 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
   flex-basis: 100%;
 }
 
+/* 누를 수 있게 보이도록 「보드에서 보기 →」(WatchListView)와 같은 색 · 굵기 (BUG-1743, 예진 요청) */
 .watch-card__more {
   margin-left: auto;
-  color: var(--sub);
+  color: var(--accent-deep);
   font-size: var(--fs-small);
+  font-weight: 700;
   white-space: nowrap;
+}
+
+/* BUG-1743 (예진 요청): 색은 늘 --accent-deep이고, 카드에 마우스 · 키보드 포커스가 오면 밑줄로 반응한다 */
+.watch-card:hover .watch-card__more,
+.watch-card:has(.watch-card__link:focus-visible) .watch-card__more {
+  text-decoration: underline;
 }
 
 .watch-card__actions {

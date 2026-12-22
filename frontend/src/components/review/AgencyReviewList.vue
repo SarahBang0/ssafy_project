@@ -158,7 +158,12 @@ async function confirmDelete() {
 <template>
   <div class="agency-reviews">
     <div class="agency-reviews__sort">
-      <UiSelect :model-value="sort" :options="SORT_OPTIONS" @update:model-value="changeSort" />
+      <UiSelect
+        variant="outlined"
+        :model-value="sort"
+        :options="SORT_OPTIONS"
+        @update:model-value="changeSort"
+      />
     </div>
 
     <RetryNotice v-if="failed" message="리뷰를 불러오지 못했습니다" @retry="load" />

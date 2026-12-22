@@ -43,7 +43,8 @@ const moreButtons = () => wrapper.findAll('[data-testid="condition-more"]')
 const collapseButton = () => wrapper.find('[data-testid="condition-collapse"]')
 
 describe('ConditionBadges (FR-MATCH-01.21)', () => {
-  it('[1][2] 묶음·머리글이 관심·제외·예산·분류·협상 순서이고 협상은 머리글이 없으며 제외 배지만 점선이다', () => {
+  // FR-BID-01.64 3번(12/21): 값이 배지(점선 칩)에서 글자로 바뀌어 [1][2]의 「제외 배지만 점선」 기대를 뺐다 (묶음 순서 · 머리글 · 값 글자 기대는 그대로).
+  it('[1][2] 묶음·머리글이 관심·제외·예산·분류·협상 순서이고 협상은 머리글이 없다', () => {
     mountBadges({ conditions: ALL })
 
     const groups = wrapper.findAll('[data-testid^="condition-group-"]')
@@ -67,8 +68,41 @@ describe('ConditionBadges (FR-MATCH-01.21)', () => {
       '정보시스템 개발',
       '협상 계약만',
     ])
-    const dashed = badges.filter((b) => b.classes('condition-badge--exclude'))
-    expect(dashed.map((b) => b.text())).toEqual(['공사'])
+    expect(wrapper.find('.condition-badge--exclude').exists()).toBe(false)
+  })
+
+  // FR-BID-01.64 3번: 묶음 이름만 민트 배지(.condition-badges__name), 값은 글자, 협상은 이름 없이 「협상 계약만」이 같은 배지
+  it('[FR-BID-01.64 3] 묶음 이름과 「협상 계약만」이 이름 배지이고, 다른 값은 배지가 아니라 글자다', () => {
+    mountBadges({ conditions: ALL })
+
+    const names = wrapper.findAll('.condition-badges__name')
+    expect(names.map((n) => n.text())).toEqual(['관심', '제외', '예산', '분류', '협상 계약만'])
+    const plain = wrapper
+      .findAll('[data-testid="condition-badge"]')
+      .filter((b) => !b.classes('condition-badges__name'))
+    expect(plain.map((b) => b.text())).toEqual([
+      '시스템 구축',
+      '유지관리',
+      '챗봇',
+      '공사',
+      '5,000만원 ~ 5억원',
+      '정보시스템 개발',
+    ])
+    expect(wrapper.find('.v-chip').exists()).toBe(false)
+  })
+
+  it('[FR-BID-01.64 3] 묶음 사이에만 읽기 프로그램에 안 읽히는 작대기가 있다 (묶음 수 - 1개, 값 사이에는 없다)', () => {
+    mountBadges({ conditions: ALL })
+
+    const bars = wrapper.findAll('.condition-badges__bar')
+    expect(bars).toHaveLength(4)
+    expect(bars.every((b) => b.attributes('aria-hidden') === 'true')).toBe(true)
+    expect(bars.every((b) => b.text() === '')).toBe(true)
+    // 작대기는 각 묶음의 맨 앞(첫 묶음 제외)에 있고 값 칸 안에는 없다
+    expect(
+      wrapper.find('[data-testid="condition-group-include"] .condition-badges__bar').exists(),
+    ).toBe(false)
+    expect(wrapper.findAll('.condition-badges__values .condition-badges__bar')).toHaveLength(0)
   })
 
   it('[3] 관심 7개·분류 6개면 배지 5개와 「+2」·「+1」이 보이고 접근 이름이 붙는다', () => {

@@ -27,6 +27,14 @@ describe('SearchResultBar', () => {
       expect(await optionTexts(mountBar())).toEqual(['최신순', '마감 임박순', '금액 높은순'])
     })
 
+    // FR-BID-01.64 2번: 정렬 칸은 테두리형 — 칸 안 작은 이름표 없이 값만
+    it('[FR-BID-01.64 2] 정렬 칸이 테두리형이고 칸 안 작은 이름표가 없다', () => {
+      const wrapper = mountBar()
+
+      expect(wrapper.find('.ui-select').classes()).toContain('ui-select--outlined')
+      expect(wrapper.find('.ui-select__field-label').exists()).toBe(false)
+    })
+
     it('[8] 고르기의 이름은 「정렬」이다', () => {
       expect(sortField(mountBar()).attributes('aria-label')).toBe('정렬')
     })

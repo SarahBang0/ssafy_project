@@ -1,3 +1,4 @@
+// FR-BID-01.64 6번(12/21): 입찰 현황 더보기 링크가 UiMoreLink로 바뀌어 「›」 → 「→」로 기대 글자만 고쳤다 (주소 · 자리 기대는 그대로).
 // FR-MYPAGE-01.8(12/08): 확정 시안 C1에 맞춰 제목 · 문구 · 순서만 고쳤다 (「입찰 관리」→「입찰 현황」, 「찜한 공고 진행 · N건」→「찜한 공고 진행 N건」,
 // 「입찰 보드 열기 →」→「입찰 진행 보드 열기 ›」, 「찜한 공고 · 마감순」→「· 마감 임박순」, 「전체 보기 →」→「전체 보기 ›」, 찜한 공고 구역은 두 박스 뒤로). 부르는 값 · 링크 주소는 그대로.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -96,12 +97,12 @@ describe('FR-MYPAGE-01.2 ① 찜한 공고 진행 [5]', () => {
     expect(plan().find('.retry-notice').exists()).toBe(false)
   })
 
-  it('[5] 「입찰 진행 보드 열기 ›」 링크가 /plans로 간다', async () => {
+  it('[5] 「입찰 진행 보드 열기 →」 링크가 /plans로 간다', async () => {
     wrapper = await mountSummary()
 
     const link = plan()
       .findAll('a')
-      .find((a) => a.text() === '입찰 진행 보드 열기 ›')
+      .find((a) => a.text() === '입찰 진행 보드 열기 →')
     expect(link.attributes('href')).toBe('/plans')
   })
 

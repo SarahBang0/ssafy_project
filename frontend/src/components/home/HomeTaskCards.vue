@@ -152,7 +152,8 @@ function onCardClick(card, event, navigate) {
   container-type: inline-size;
 }
 
-/* FR-BID-01.37 L3: 흰 카드 · 테두리 없이 연한 청록 그림자. 윗줄 아이콘 + 이름, 아래 큰 숫자 */
+/* FR-BID-01.37 L3: 흰 카드 · 테두리 없이 연한 청록 그림자. 윗줄 아이콘 + 이름, 아래 큰 숫자
+   (FR-BID-01.65 2: 로그인 전 히어로 키워드 칩과 같은 1px --teal-100 테두리(12/22 예진 결정). 크기가 그대로이도록 padding을 1px씩 줄임) */
 .home-tasks__card {
   position: relative;
   display: flex;
@@ -161,7 +162,8 @@ function onCardClick(card, event, navigate) {
   gap: 12px;
   height: 100%;
   min-height: 118px;
-  padding: 18px 14px 18px 16px;
+  padding: 17px 13px 17px 15px;
+  border: 1px solid var(--teal-100);
   border-radius: var(--radius-md);
   background: var(--white);
   box-shadow: var(--shadow-card);
@@ -222,7 +224,7 @@ function onCardClick(card, event, navigate) {
   @container (max-width: 549.98px) {
     /* 아이콘(16) + 4 + 「체크리스트」 14px(약 61px)가 칸 폭 101px(1024)에서도 한 줄에 들도록 좌우 여백을 줄인다 (L3) */
     .home-tasks__card {
-      padding: 14px 8px 14px 10px;
+      padding: 13px 7px 13px 9px;
     }
 
     .home-tasks__num {
@@ -252,7 +254,7 @@ function onCardClick(card, event, navigate) {
 
   .home-tasks__card {
     min-height: 92px;
-    padding: 14px;
+    padding: 13px;
   }
 }
 </style>

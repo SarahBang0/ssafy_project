@@ -11,6 +11,7 @@ import { getNotificationSettings, updateNotificationSetting } from '@/api/notifi
 import RetryNotice from '@/components/RetryNotice.vue'
 import UiEmpty from '@/components/ui/UiEmpty.vue'
 import { useAuthStore } from '@/stores/auth'
+import { notificationGroup } from '@/utils/notificationText'
 import { memberJoinedSetting, notificationSettingText } from '@/utils/notificationSettingText'
 
 const auth = useAuthStore()
@@ -57,6 +58,18 @@ const items = computed(() =>
   (body.value?.items ?? []).filter(
     (item) => item.type !== 'MEMBER_JOINED' || memberJoined.value !== 'hide',
   ),
+)
+// FR-BID-01.65 11번: 알림함 탭과 같은 묶음 「공고」 → 「커뮤니티」 → (서버가 모르는 종류가 있을 때만) 「기타」. 묶음 안 순서는 서버가 준 순서
+const GROUPS = [
+  { key: 'bid', title: '공고' },
+  { key: 'community', title: '커뮤니티' },
+  { key: null, title: '기타' },
+]
+const groups = computed(() =>
+  GROUPS.map((group) => ({
+    ...group,
+    items: items.value.filter((item) => notificationGroup(item) === group.key),
+  })).filter((group) => group.items.length > 0),
 )
 const pendingRow = (item) => item.type === 'MEMBER_JOINED' && memberJoined.value === 'pending'
 
@@ -109,51 +122,58 @@ async function toggle(item, next) {
     <RetryNotice v-if="failed" message="설정을 불러오지 못했습니다" @retry="load" />
     <p v-else-if="!body" role="status" class="ui-sub">설정을 불러오는 중입니다</p>
     <UiEmpty v-else-if="items.length === 0" message="설정할 알림이 없습니다" />
-    <ul v-else class="ui-list">
-      <li
-        v-for="item in items"
-        :key="item.type"
-        class="noti-settings__row d-flex align-center ga-3"
-        :class="{ 'noti-settings__row--pending': pendingRow(item) }"
-        :data-type="item.type"
-        :aria-busy="busy[item.type] ? 'true' : undefined"
-      >
-        <div class="noti-settings__text">
-          <div class="noti-settings__name">{{ notificationSettingText(item.type).name }}</div>
-          <div
-            v-if="notificationSettingText(item.type).description"
-            class="noti-settings__desc ui-sub"
+    <template v-else>
+      <section v-for="group in groups" :key="group.key ?? 'etc'" class="noti-settings__group">
+        <h2 :id="`noti-settings-group-${group.key ?? 'etc'}`" class="noti-settings__group-title">
+          {{ group.title }}
+        </h2>
+        <ul class="ui-list" :aria-labelledby="`noti-settings-group-${group.key ?? 'etc'}`">
+          <li
+            v-for="item in group.items"
+            :key="item.type"
+            class="noti-settings__row d-flex align-center ga-3"
+            :class="{ 'noti-settings__row--pending': pendingRow(item) }"
+            :data-type="item.type"
+            :aria-busy="busy[item.type] ? 'true' : undefined"
           >
-            {{ notificationSettingText(item.type).description }}
-          </div>
-          <p
-            v-if="notices[item.type] === 'failed'"
-            role="alert"
-            class="noti-settings__notice ui-danger mt-1"
-          >
-            설정을 바꾸지 못했습니다
-          </p>
-          <p
-            v-else-if="notices[item.type] === 'revisit'"
-            role="status"
-            class="noti-settings__notice ui-sub mt-1"
-          >
-            다시 켜면 아직 조건에 맞는 공고는 다음 확인 때 알림이 올 수 있습니다
-          </p>
-        </div>
-        <v-switch
-          class="noti-settings__switch ml-auto flex-0-0"
-          color="var(--accent)"
-          :ripple="false"
-          :model-value="item.enabled"
-          :aria-label="notificationSettingText(item.type).name"
-          :disabled="!!busy[item.type]"
-          hide-details
-          inset
-          @update:model-value="toggle(item, $event)"
-        />
-      </li>
-    </ul>
+            <div class="noti-settings__text">
+              <div class="noti-settings__name">{{ notificationSettingText(item.type).name }}</div>
+              <div
+                v-if="notificationSettingText(item.type).description"
+                class="noti-settings__desc ui-sub"
+              >
+                {{ notificationSettingText(item.type).description }}
+              </div>
+              <p
+                v-if="notices[item.type] === 'failed'"
+                role="alert"
+                class="noti-settings__notice ui-danger mt-1"
+              >
+                설정을 바꾸지 못했습니다
+              </p>
+              <p
+                v-else-if="notices[item.type] === 'revisit'"
+                role="status"
+                class="noti-settings__notice ui-sub mt-1"
+              >
+                다시 켜면 아직 조건에 맞는 공고는 다음 확인 때 알림이 올 수 있습니다
+              </p>
+            </div>
+            <v-switch
+              class="noti-settings__switch ml-auto flex-0-0"
+              color="var(--accent)"
+              :ripple="false"
+              :model-value="item.enabled"
+              :aria-label="notificationSettingText(item.type).name"
+              :disabled="!!busy[item.type]"
+              hide-details
+              inset
+              @update:model-value="toggle(item, $event)"
+            />
+          </li>
+        </ul>
+      </section>
+    </template>
   </div>
 </template>
 
@@ -167,6 +187,22 @@ async function toggle(item, next) {
   font-size: var(--fs-page-title);
   font-weight: 700;
   color: var(--ink);
+}
+
+/* FR-BID-01.65 11번: 묶음 제목은 줄 이름(17px 500)보다 작은 16px · 묶음 사이 24px */
+.noti-settings__group {
+  margin-top: 24px;
+}
+
+.noti-settings__group:first-of-type {
+  margin-top: 0;
+}
+
+.noti-settings__group-title {
+  margin-bottom: 4px;
+  font-size: var(--fs-body);
+  font-weight: 700;
+  color: var(--sub);
 }
 
 .noti-settings__text {

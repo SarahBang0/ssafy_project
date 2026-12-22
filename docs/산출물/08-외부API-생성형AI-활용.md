@@ -64,7 +64,7 @@
 
 | 흐름 | 채팅 모델 | 임베딩 | 만든 사람 |
 |---|---|---|---|
-| 공고 RAG (`ai/server/bid_rag/config.py`) | `gpt-4.1-mini` (temperature 0) | `text-embedding-3-small` | 방지은 |
+| 공고 RAG (`ai/server/bid_rag/config.py`) | `gpt-6-luna` (12/22 `gpt-4.1-mini`에서 바꿈, D-119) | `text-embedding-3-small` | 방지은 |
 | 사전규격 RAG (`ai/server/prespec_rag/config.py`) | `gpt-6-luna` (코드에 고정) | `text-embedding-3-small` | 김예진 |
 
 ### 3-2. 기능별

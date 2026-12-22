@@ -16,7 +16,8 @@ import { useNotificationStore } from '@/stores/notifications'
 import { notificationTarget } from '@/utils/notificationText'
 import { Settings } from '@lucide/vue'
 
-const PAGE_SIZE = 20
+// FR-BID-01.65 9번: 한 쪽 12개
+const PAGE_SIZE = 12
 // 탭 → 서버 group 값 (전체는 group 없음)
 const TABS = [
   { key: 'all', label: '전체', group: undefined },
@@ -119,12 +120,16 @@ async function readAll() {
       >
         <v-icon :icon="Settings" size="20" aria-hidden="true" />
       </router-link>
-      <UiButton class="noti-read-all" small :disabled="!store.unreadCount" @click="readAll">
-        모두 읽음
-      </UiButton>
     </div>
     <p v-if="readError" role="alert" class="ui-danger text-body-2">읽음 처리하지 못했습니다</p>
-    <UiTabs v-model="tab" :tabs="TABS" label="알림 구분" class="mb-3" />
+    <UiTabs v-model="tab" :tabs="TABS" label="알림 구분" class="mb-3">
+      <!-- FR-BID-01.65 10번: 「모두 읽음」은 탭 줄 오른쪽 끝 -->
+      <template #end>
+        <UiButton class="noti-read-all" small :disabled="!store.unreadCount" @click="readAll">
+          모두 읽음
+        </UiButton>
+      </template>
+    </UiTabs>
 
     <RetryNotice v-if="failed" message="알림을 불러오지 못했습니다" @retry="load" />
     <p v-else-if="!body" role="status" class="ui-sub">알림을 불러오는 중입니다</p>
@@ -132,7 +137,12 @@ async function readAll() {
     <template v-else>
       <div class="noti__board">
         <ul class="ui-list">
-          <li v-for="item in items" :key="item.id">
+          <!-- FR-BID-01.65 바뀜 3: 안 읽은 줄 다음도 안 읽은 줄이면 사이 구분선을 회색 바탕처럼 판 끝까지 -->
+          <li
+            v-for="(item, index) in items"
+            :key="item.id"
+            :class="{ 'noti__item--unread-pair': !item.read && items[index + 1]?.read === false }"
+          >
             <NotificationRow :item="item" :now="now" arrow page @open="openItem" />
           </li>
         </ul>
@@ -162,6 +172,28 @@ async function readAll() {
   margin-inline: calc(-1 * var(--noti-bleed));
   padding-inline: var(--noti-bleed);
   background: var(--white);
+}
+
+/* FR-BID-01.65 바뀜 3: 회색 줄(안 읽음) 둘 사이의 구분선은 목록 폭이라 양 끝에 흰 틈이 보였다.
+   그 선만 회색 바탕과 같은 판 끝(--noti-bleed)까지 덧그린다. 읽은 줄의 선은 그대로 */
+.noti__item--unread-pair {
+  position: relative;
+}
+
+.noti__item--unread-pair::after {
+  content: '';
+  position: absolute;
+  right: calc(-1 * var(--noti-bleed));
+  bottom: -1px;
+  left: calc(-1 * var(--noti-bleed));
+  height: 1px;
+  background: var(--line);
+  pointer-events: none;
+}
+
+/* 탭에는 아래 여백 12 + 밑줄 2가 있어 가운데 맞춤이 글자보다 7px 아래로 간다: 같은 만큼(14px) 아래 여백을 줘 글자 가운데에 맞춘다 */
+.noti-read-all {
+  margin-bottom: 14px;
 }
 
 /* FR-NOTI-04.7 알림 설정으로 가는 톱니 (아이콘만, 누르는 칸 40x40) */
