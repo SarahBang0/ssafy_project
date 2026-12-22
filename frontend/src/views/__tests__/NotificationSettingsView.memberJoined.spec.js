@@ -24,6 +24,18 @@ const ORDER = [
   'MEMBER_JOINED',
 ]
 
+// FR-BID-01.65 11번: 화면은 「공고」 → 「커뮤니티」 묶음 순서로 그린다 (묶음 안은 서버 순서)
+const GROUPED = [
+  'PRE_SPEC_BID_OPENED',
+  'WATCH_DEADLINE',
+  'WATCH_CHANGED',
+  'WATCH_CANCELED',
+  'MATCH_NEW',
+  'AGENCY_NEW',
+  'COMMENT_NEW',
+  'MEMBER_JOINED',
+]
+
 let wrapper
 let auth
 async function mountAs({ role = 'OWNER', memberType = 'COMPANY' } = {}) {
@@ -58,7 +70,7 @@ describe('알림 설정 「구성원 합류」 (FR-USER-07.24)', () => {
   it('[3] 기업 대표: 맨 끝에 「구성원 합류」 줄과 설명이 보인다', async () => {
     await mountAs()
 
-    expect(types()).toEqual(ORDER)
+    expect(types()).toEqual(GROUPED)
     expect(row().classes()).not.toContain('noti-settings__row--pending')
     expect(row().text()).toContain('구성원 합류')
     expect(row().text()).toContain('초대 코드로 새 구성원이 우리 회사에 합류하면 알려 드립니다')
@@ -85,7 +97,7 @@ describe('알림 설정 「구성원 합류」 (FR-USER-07.24)', () => {
     await mountAs(who)
 
     expect(row().exists()).toBe(false)
-    expect(types()).toEqual(ORDER.slice(0, 7))
+    expect(types()).toEqual(GROUPED.slice(0, 7))
   })
 
   it('[3] 회원 종류를 받기 전에는 줄 자리만 잡고 가리고, 대표로 받으면 보인다 · 구성원이면 빠진다', async () => {
