@@ -4,6 +4,7 @@
 // 실패해도 폼은 그대로 쓰고 지역 칸만 다시 시도를 보인다. 저장(03.13)과 보유 면허 칩(03.14)은 CompanyProfileForm이 한다.
 // FR-USER-03.15 (확정 시안 E2): 먼저 보기 화면(CompanyProfileSummary). 대표(OWNER)에게만 「프로필 수정하기」가 있고,
 // 누르면 같은 주소에서 입력 화면(제목 「회사 프로필 수정」, 「취소」 · 「저장」)이 된다. 저장하거나 취소하면 보기로 돌아온다.
+// FR-MYPAGE-01.33: 「취소」는 제목 줄이 아니라 폼의 「저장」 바로 왼쪽이다 (CompanyProfileForm).
 // 가입 직후(from=signup)는 지금처럼 바로 입력 화면이고 저장하면 맞춤 조건으로 간다.
 // FR-USER-07.10: 보기 화면 맨 위(제목 아래)에 기업 대표만 보는 「초대 코드」 카드를 둔다. 입력 화면에서는 그리지 않는다.
 import { computed, ref, shallowRef } from 'vue'
@@ -114,19 +115,14 @@ loadRegions()
 <template>
   <div class="company-profile">
     <div class="mb-6">
-      <div class="d-flex flex-wrap align-center justify-space-between ga-2">
-        <h1
-          class="company-profile__title mb-1"
-          :class="{ 'company-profile__title--pending': menuNames.pending }"
-        >
-          {{ editing && !fromSignup ? `${menuNames.profile} 수정` : menuNames.profile }}
-        </h1>
-        <div class="d-flex align-center ga-3">
-          <!-- 디자인 시안 v2 E2 (FR-USER-03.16): 「관심 기업 ›」은 왼쪽 LNB에 있어 뺀다 (12/08 예진, 시안과 다르게 둠). 직원 초대하기는 범위 밖.
-               「프로필 수정하기」는 내용 아래 오른쪽으로 옮겼다 (디자이너 검수 FR-USER-03.17) -->
-          <v-btn v-if="editing && !fromSignup" variant="text" @click="cancelEdit">취소</v-btn>
-        </div>
-      </div>
+      <!-- 디자인 시안 v2 E2 (FR-USER-03.16): 「관심 기업 ›」은 왼쪽 LNB에 있어 뺀다 (12/08 예진, 시안과 다르게 둠). 직원 초대하기는 범위 밖.
+           「프로필 수정하기」는 내용 아래 오른쪽으로 옮겼다 (디자이너 검수 FR-USER-03.17) -->
+      <h1
+        class="company-profile__title mb-1"
+        :class="{ 'company-profile__title--pending': menuNames.pending }"
+      >
+        {{ editing && !fromSignup ? `${menuNames.profile} 수정` : menuNames.profile }}
+      </h1>
       <!-- FR-USER-07.26 설명은 명사형 한 줄. 「대표만 수정 가능」은 구성원에게만 배지로 보인다 -->
       <p class="company-profile__desc">맞춤 공고 선택 시 사용</p>
     </div>
@@ -139,8 +135,10 @@ loadRegions()
             :regions="regions"
             :regions-phase="regionsPhase"
             :regions-retrying="regionsRetrying"
+            :cancelable="!fromSignup"
             @retry-regions="retryRegions"
             @saved="onSaved"
+            @cancel="cancelEdit"
           />
           <template v-else>
             <p v-if="savedNotice" role="status" class="text-body-2 text-success mb-3">

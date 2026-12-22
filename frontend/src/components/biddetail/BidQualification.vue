@@ -18,6 +18,7 @@
 // FR-BID-03.25 (03.22 11번): 상세 응답의 찜 번호(watchId)로 찜 체크리스트 제목을 받아, 담을 제목이 이미 있는 줄은 체크 칸 대신
 // 「이미 담김」(고를 수 없음). 받기 전에는 체크 칸 그대로, 받기 실패면 알리지 않고 모두 고를 수 있다. 고를 줄이 모두 담겼으면 「모두 담았습니다」.
 // FR-BID-01.68 (지은 댓글 94): 「다시 검사」는 3줄 요약 재검사로 보이지 않게 제목 줄에서 판정 상자 첫 줄 오른쪽 끝(실패면 실패 문장 옆)으로.
+// FR-MYPAGE-01.33: 판정 상자는 제목 → 「n개 항목 중」 → 판정 글자(채운 원 아이콘) → 판정별 개수 배지 3개 → 프로필 링크(오른쪽 아래) 순서.
 import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -43,7 +44,7 @@ import { PICK_TAKEN_LABEL, PICK_WATCH_NEEDED_MESSAGE } from '@/utils/checklistPi
 import { formatCollectedAt, formatCollectedShort } from '@/utils/dateText'
 import { companyMenuNames } from '@/utils/memberMenu'
 import { qualificationRows, sortRowsByStatus, statusInfo } from '@/utils/qualificationRows'
-import { ArrowRight, CircleCheck, RotateCw } from '@lucide/vue'
+import { ArrowRight, CircleCheck, CircleQuestionMark, CircleX, RotateCw } from '@lucide/vue'
 
 const props = defineProps({
   bidNo: { type: String, required: true },
@@ -154,15 +155,21 @@ const licenseLead = (groups) =>
 const overall = computed(() =>
   aiPending.value ? { label: '확인 중' } : statusInfo(result.value?.status),
 )
+// FR-MYPAGE-01.33: 판정 글자 앞 채운 원 아이콘 (「확인 중」은 판정이 없어 아이콘도 없다)
+const VERDICT_ICONS = { ok: CircleCheck, warn: CircleQuestionMark, danger: CircleX }
+const overallIcon = computed(() => VERDICT_ICONS[overall.value?.tone])
 // FR-BID-03.21 2번: 「확인 중」은 지금 바탕, 그 밖에는 판정 색
 const overallTone = computed(() =>
   aiPending.value ? '' : `qualification__box--${overall.value.tone}`,
 )
-// 「4개 항목 중 충족 1 · 확인 필요 3 · 미충족 0」에서 「충족 …」부터는 Bold · 2px 크게 (FR-BID-03.22 6번)
-const countsText = computed(() => {
-  const count = (status) => rows.value.filter((row) => row.status === status).length
-  return `충족 ${count('MET')} · 확인 필요 ${count('UNKNOWN')} · 미충족 ${count('NOT_MET')}`
-})
+// FR-MYPAGE-01.33: 판정별 개수 배지 (충족 · 확인 필요 · 미충족 순)
+const countBadges = computed(() =>
+  ['MET', 'UNKNOWN', 'NOT_MET'].map((status) => ({
+    status,
+    ...statusInfo(status),
+    count: rows.value.filter((row) => row.status === status).length,
+  })),
+)
 const collectedText = computed(() => formatCollectedAt(result.value?.collectedAt))
 // FR-BID-03.23: 판정 상자 제목 옆 작은 기준 시각 「MM/DD HH:mm」 (물음표 창을 열지 않아도 보이게)
 const collectedShort = computed(() => formatCollectedShort(result.value?.collectedAt))
@@ -274,13 +281,13 @@ const allTaken = computed(() => {
         :class="overallTone"
         data-testid="qualification-overall-box"
       >
-        <!-- FR-BID-03.22 6번 · 7번: 왼쪽에 판정 글자 · 항목 수, 오른쪽 아래(FR-BID-01.66 5차-2)에 프로필 확인하기. 개인 회원은 「내 …」 -->
+        <!-- 개인 회원은 「내 …」 -->
         <!-- FR-BID-03.23: 제목 바로 오른쪽에 작은 회색 기준 시각 (실시간이 아님). 좁으면 다음 줄로 -->
         <!-- FR-BID-01.68 5번: 첫 줄 오른쪽 끝에 「다시 검사」. 좁으면 제목 · 기준 시각 묶음 안에서만 줄을 바꾼다 -->
         <div class="qualification__who-line">
           <div class="qualification__who-title">
             <p
-              class="qualification__who ui-sub"
+              class="qualification__who"
               :class="{ 'qualification__who--pending': whoPending }"
               data-testid="qualification-overall-who"
             >
@@ -295,12 +302,23 @@ const allTaken = computed(() => {
             다시 검사
           </UiButton>
         </div>
-        <!-- FR-BID-06.13: 판정 글자 아래 줄에 항목 수 설명 -->
-        <strong class="qualification__overall">{{ overall?.label }}</strong>
-        <p class="qualification__counts">
-          {{ rows.length }}개 항목 중
-          <strong class="qualification__counts-num">{{ countsText }}</strong>
-        </p>
+        <!-- FR-MYPAGE-01.33: 항목 수 → 판정 글자 → 판정별 개수 배지 -->
+        <p class="qualification__total">{{ rows.length }}개 항목 중</p>
+        <strong class="qualification__overall">
+          <v-icon v-if="overallIcon" :icon="overallIcon" size="24" aria-hidden="true" />
+          {{ overall?.label }}
+        </strong>
+        <ul class="qualification__counts">
+          <li
+            v-for="badge in countBadges"
+            :key="badge.status"
+            class="qualification__count"
+            :class="`qualification__count--${badge.count ? badge.tone : 'zero'}`"
+          >
+            <v-icon :icon="badge.icon" size="16" aria-hidden="true" />
+            {{ badge.label }} {{ badge.count }}
+          </li>
+        </ul>
         <router-link
           to="/company"
           class="qualification__profile-btn qualification__go"
@@ -558,31 +576,18 @@ const allTaken = computed(() => {
   }
 }
 
-/* FR-BID-03.22 7번: 왼쪽 판정 글자 · 항목 수, 오른쪽 아래 프로필 확인하기. 600 미만은 항목 수 아래 줄 오른쪽 (FR-BID-01.66 5차-2) */
-.qualification__box--summary {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: auto auto 1fr;
-  column-gap: 16px;
-  align-items: start;
-}
-
+/* 위에서 아래로 쌓고, 링크(.qualification__go)는 상자가 늘어나도 오른쪽 아래 */
+.qualification__box--summary,
 .qualification__box--guest {
   display: flex;
   flex-direction: column;
 }
 
-.qualification__box--summary > :not(.qualification__profile-btn) {
-  grid-column: 1;
-}
-
-/* FR-BID-01.68: 첫 줄은 두 열을 다 쓰고, 오른쪽 끝에 「다시 검사」 */
-.qualification__box--summary > .qualification__who-line {
+/* FR-BID-01.68: 첫 줄 오른쪽 끝에 「다시 검사」 */
+.qualification__who-line {
   display: flex;
-  grid-column: 1 / -1;
   gap: 8px;
   align-items: flex-start;
-  justify-self: stretch;
 }
 
 /* FR-BID-03.23: 제목 · 기준 시각 한 줄 (좁으면 기준 시각이 다음 줄로) */
@@ -607,9 +612,10 @@ const allTaken = computed(() => {
   font-weight: 400;
 }
 
-/* 6번: 「{회사명} 지원 판정 결과」 Bold (전에는 12px 보통 → 2px 크게 14) */
+/* FR-MYPAGE-01.33: 「{회사명} 지원 판정 결과」 16 Bold --ink */
 .qualification__who {
-  font-size: var(--fs-meta);
+  color: var(--ink);
+  font-size: 16px;
   font-weight: 700;
 }
 
@@ -638,19 +644,81 @@ const allTaken = computed(() => {
   color: var(--danger);
 }
 
-/* 판정 글자와 3줄 요약 제목은 같은 크기(1440 이상 20 Bold) */
+.qualification__total {
+  margin-top: 10px;
+  color: var(--ink-soft);
+  font-size: 16px;
+}
+
 .qualification__overall {
-  display: block;
-  margin-top: 6px;
-  font-size: var(--fs-verdict);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 26px;
   font-weight: 700;
   line-height: 1.4;
 }
 
+/* 채운 원: 원은 판정 색으로 채우고 안쪽 표시는 흰 선 */
+.qualification__overall :deep(circle) {
+  fill: currentColor;
+}
+
+.qualification__overall :deep(path) {
+  stroke: var(--white);
+}
+
+/* FR-MYPAGE-01.33: 흰 바탕 개수 배지. 600 미만은 상자 안쪽 280px에 두 자리 수 3개가 한 줄 */
 .qualification__counts {
-  margin-top: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  margin-bottom: 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.qualification__count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+@media (max-width: 599.98px) {
+  .qualification__counts {
+    gap: 4px;
+  }
+
+  .qualification__count {
+    gap: 2px;
+    padding: 0 6px;
+    font-size: 14px;
+  }
+}
+
+.qualification__count--ok {
+  color: var(--ok-fg);
+}
+
+.qualification__count--warn {
+  color: var(--warn-fg);
+}
+
+.qualification__count--danger {
+  color: var(--danger);
+}
+
+.qualification__count--zero {
   color: var(--sub);
-  font-size: calc(var(--fs-small) + 2px);
+  font-weight: 400;
 }
 
 /* 「로그인하러 가기 →」 · 「회사(내) 프로필 확인하기 →」: 테두리 · 바탕 없는 글자 링크 (FR-BID-01.66 4차-2, 6번 · 3차-4 · 3차-5의 흰 바탕 버튼을 바꿈).
@@ -678,19 +746,6 @@ const allTaken = computed(() => {
   border-radius: var(--radius-sm);
   outline: 2px solid var(--accent-deep);
   outline-offset: 2px;
-}
-
-/* FR-BID-01.68: 첫 줄의 「다시 검사」와 겹치지 않게 둘째 줄부터 */
-.qualification__profile-btn {
-  grid-row: 2 / span 2;
-  grid-column: 2;
-}
-
-/* 항목 수 줄의 「충족 … · 미충족 …」: Bold · 2px 크게, 「n개 항목 중」은 그대로 */
-.qualification__counts-num {
-  display: inline-block; /* 5차-4: 좁으면 「n개 항목 중」 다음에서만 줄을 바꾼다 */
-  font-size: calc(var(--fs-small) + 4px);
-  font-weight: 700;
 }
 
 /* 12~16px 안내 글(AI 오류 · 설명 안내): 2px 크게 */

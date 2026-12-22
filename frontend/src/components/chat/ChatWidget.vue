@@ -179,4 +179,12 @@ watch(
   height: var(--chatbot-face);
   object-fit: contain;
 }
+
+/* FR-MYPAGE-01.33: 버튼에 올리면 찰떡이 한 번 띠용 (mochi-boing은 styles/tokens.css) */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .chat-widget__button:hover .chat-widget__face {
+    animation: mochi-boing 600ms ease-out;
+    transform-origin: 50% 90%;
+  }
+}
 </style>

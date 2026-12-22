@@ -51,6 +51,11 @@ const rowTexts = () => judgedRows().map((row) => row.find('.qualification__name'
 const sources = () => judgedRows().map((row) => row.find('.qualification__source').text())
 const pageCells = () => judgedRows().map((row) => row.find('.qualification__pages').text())
 const statuses = () => judgedRows().map((row) => row.find('.qualification__status').text())
+// FR-MYPAGE-01.33: 「n개 항목 중」 줄과 판정별 개수 배지 3개의 글자
+const summary = () => [
+  wrapper.find('.qualification__total').text(),
+  ...wrapper.findAll('.qualification__count').map((badge) => badge.text()),
+]
 const judged = (overrides) => ({ ...structuredClone(QUALIFICATION), ...overrides })
 const done = (overrides) => ({ ...structuredClone(EXPLAIN_DONE), ...overrides })
 
@@ -97,7 +102,7 @@ describe('FR-BID-06 우리 회사 자격 검사', () => {
     expect(sources()).toEqual(['AI', '나라장터', '나라장터', 'AI'])
     expect(pageCells()).toEqual(['6쪽', '-', '-', '5쪽'])
     expect(wrapper.find('.qualification__overall').text()).toBe('확인 필요')
-    expect(wrapper.text()).toContain('4개 항목 중 충족 0 · 확인 필요 3 · 미충족 1')
+    expect(summary()).toEqual(['4개 항목 중', '충족 0', '확인 필요 3', '미충족 1'])
     expect(wrapper.find('[data-testid="mock-note"]').exists()).toBe(false)
     // FR-BID-06.12: 안내 문구를 한 줄로 합쳐 AI 안내는 그 줄의 끝 조각이 됨
     // FR-BID-03.22: 안내 줄에서 「나라장터 제한 조건 …」 · 「지역 · 면허 …」가 빠져 AI 안내만 남아 앞의 「· 」를 뺐다
@@ -361,26 +366,31 @@ describe('FR-BID-03.14 판정 상자 옆 aside 칸', () => {
   })
 })
 
-// FR-BID-06.13 (디자이너 검수): 판정 글자 아래 줄에 항목 수 설명, 그 아래 「회사 프로필 확인하기」 버튼
+// FR-BID-06.13 (디자이너 검수) · FR-MYPAGE-01.33: 항목 수 → 판정 글자 → 개수 배지 → 「회사 프로필 확인하기」
 describe('판정 상자 배치 (FR-BID-06.13)', () => {
   afterEach(() => {
     wrapper?.unmount()
     vi.useRealTimers()
   })
 
-  it('판정 글자 · 항목 수 설명 · 버튼이 차례로 따로 놓이고, 옛 「고치기」 글자는 없다', async () => {
+  it('항목 수 · 판정 글자 · 배지 · 버튼이 차례로 따로 놓이고, 옛 「고치기」 글자는 없다', async () => {
     await mountSection()
 
     const box = wrapper.find('.qualification__box--summary')
     const order = [...box.element.children].map((el) => el.className.split(' ')[0])
-    expect(order.slice(-3)).toEqual([
+    expect(order).toEqual([
+      'qualification__who-line',
+      'qualification__total',
       'qualification__overall',
       'qualification__counts',
       'qualification__profile-btn',
     ])
-    expect(box.find('.qualification__counts').text()).toMatch(
-      /^\d+개 항목 중 충족 \d+ · 확인 필요 \d+ · 미충족 \d+$/,
-    )
+    expect(box.find('.qualification__total').text()).toMatch(/^\d+개 항목 중$/)
+    expect(box.findAll('.qualification__count').map((badge) => badge.text())).toEqual([
+      expect.stringMatching(/^충족 \d+$/),
+      expect.stringMatching(/^확인 필요 \d+$/),
+      expect.stringMatching(/^미충족 \d+$/),
+    ])
     expect(box.find('.qualification__profile-btn').text()).toBe('회사 프로필 확인하기')
     expect(wrapper.text()).not.toContain('회사 프로필 고치기')
   })
@@ -573,7 +583,26 @@ describe('FR-BID-06.14 AI 줄 분석 중 · 종합 판정 「확인 중」', () 
     await mountSection()
 
     expect(overallText()).toBe('확인 중')
-    expect(wrapper.text()).toContain('2개 항목 중 충족 2 · 확인 필요 0 · 미충족 0')
+    expect(summary()).toEqual(['2개 항목 중', '충족 2', '확인 필요 0', '미충족 0'])
+  })
+
+  it('FR-MYPAGE-01.33: 0인 배지만 흐린 표시이고, 「확인 중」에는 원 아이콘이 없다가 판정이 오면 생긴다', async () => {
+    await mountSection()
+    const overallIcon = () => wrapper.find('.qualification__overall .v-icon')
+    const zero = () =>
+      wrapper
+        .findAll('.qualification__count')
+        .map((badge) => badge.classes().includes('qualification__count--zero'))
+
+    expect(overallText()).toBe('확인 중')
+    expect(overallIcon().exists()).toBe(false)
+    expect(zero()).toEqual([true, false, true])
+
+    await settle()
+
+    expect(overallIcon().attributes('aria-hidden')).toBe('true')
+    expect(overallIcon().find('svg.lucide-circle-question-mark').exists()).toBe(true)
+    expect(zero()).toEqual([true, false, false])
   })
 
   it('[3] AI 설명이 오면 읽는 중 줄이 사라지고 종합 판정은 서버 값이다', async () => {
@@ -626,7 +655,7 @@ describe('FR-BID-06.14 AI 줄 분석 중 · 종합 판정 「확인 중」', () 
     expect(aiFailedRow()).toBeUndefined()
     expect(rowTexts()).toEqual(['지역 제한', '면허'])
     expect(wrapper.text()).not.toContain('공고문을 읽지 못했습니다')
-    expect(wrapper.text()).toContain('2개 항목 중 충족 0 · 확인 필요 2 · 미충족 0')
+    expect(summary()).toEqual(['2개 항목 중', '충족 0', '확인 필요 2', '미충족 0'])
     expect(overallText()).toBe('확인 필요')
     expect(wrapper.find('[data-testid="qualification-ai-note"]').exists()).toBe(false)
   })
@@ -643,7 +672,7 @@ describe('FR-BID-06.14 AI 줄 분석 중 · 종합 판정 「확인 중」', () 
     await mountSection()
 
     expect(overallText()).toBe('충족')
-    expect(wrapper.text()).toContain('2개 항목 중 충족 2 · 확인 필요 0 · 미충족 0')
+    expect(summary()).toEqual(['2개 항목 중', '충족 2', '확인 필요 0', '미충족 0'])
   })
 
   it.each([

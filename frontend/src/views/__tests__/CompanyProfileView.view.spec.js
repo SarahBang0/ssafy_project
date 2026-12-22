@@ -112,6 +112,21 @@ describe('CompanyProfileView 보기 화면 (FR-USER-03.15)', () => {
     expect(saveProfile).not.toHaveBeenCalled()
   })
 
+  it('FR-MYPAGE-01.33: 「취소」는 「저장」 바로 앞 하나뿐이고, 저장 중에는 막힌다', async () => {
+    await mountAs('OWNER')
+    vi.mocked(saveProfile).mockReturnValue(new Promise(() => {}))
+    await button('프로필 수정하기').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.findAll('button').filter((b) => b.text() === '취소')).toHaveLength(1)
+    expect(button('취소').element.nextElementSibling).toBe(button('저장').element)
+    expect(button('취소').attributes('disabled')).toBeUndefined()
+
+    await button('저장').trigger('click')
+
+    expect(button('취소').attributes('disabled')).toBeDefined()
+  })
+
   it('[2] 저장하면 보기로 돌아와 응답 값과 「저장했습니다」가 보인다', async () => {
     await mountAs('OWNER')
     vi.mocked(saveProfile).mockResolvedValue({ ...PROFILE, industry: '제조업' })

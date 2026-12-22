@@ -3,6 +3,7 @@
 // 위: 제목·대화 종료·닫기 → 연결한 대상 → 대화 → 추천 질문 한 줄(가로 스크롤) → 입력.
 // 숫자(금액·마감)는 대상 요약에 서버 값을 그대로 쓰고, AI 답은 설명만 한다.
 // FR-AI-01.21: 기본은 오른쪽 아래, anchor가 있으면 그 자리가 가운데. 왼쪽 위 손잡이로 크기를 바꾼다(960 이상).
+// FR-MYPAGE-01.33: 대상 이름 윗줄 문구는 그 상세를 보는 중인지로 갈린다. 제목 앞 그림은 찰떡(올리면 띠용).
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -19,7 +20,7 @@ import {
   clampSize,
   keepInside,
 } from '@/utils/chatWindow'
-import { ArrowRight, CircleAlert, Send, Sparkle, X } from '@lucide/vue'
+import { ArrowRight, CircleAlert, Send, X } from '@lucide/vue'
 
 const QUESTION_MAX = 500
 // FR-AI-01.18: 추천 질문은 사용자가 보내는 말이라 사용자 말투(해요체 물음)로 쓴다. 안내 문구는 하십시오체 그대로
@@ -39,7 +40,11 @@ const SUGGESTIONS = {
     '사업 내용을 요약해 주세요',
   ],
 }
-const TARGET_LABEL = { BID: '이 공고에 묻는 중', PRE_SPEC: '이 사전규격에 묻는 중' }
+// FR-MYPAGE-01.33: away = 다른 화면을 보는 중, here = 바로 그 상세를 보는 중
+const TARGET_LABEL = {
+  BID: { away: '대화 중인 공고', here: '현재 보고 있는 공고' },
+  PRE_SPEC: { away: '대화 중인 사전규격', here: '현재 보고 있는 사전규격' },
+}
 const TARGET_PATH = { BID: '/bids', PRE_SPEC: '/pre-specs' }
 
 const chat = useChatStore()
@@ -374,8 +379,10 @@ watch(
       </svg>
     </button>
     <header class="chat__head">
-      <v-icon :icon="Sparkle" size="16" aria-hidden="true" />
-      <h2 class="chat__title">AI에게 묻기</h2>
+      <div class="chat__name">
+        <img src="/hero/hero-mochi-alpha.png" alt="" class="chat__face" width="24" height="24" />
+        <h2 class="chat__title">AI에게 묻기</h2>
+      </div>
       <UiButton small class="chat__end ml-auto" @click="chat.end()">대화 종료</UiButton>
       <v-btn
         icon
@@ -391,7 +398,9 @@ watch(
     </header>
 
     <div v-if="chat.target" class="chat__target">
-      <p class="chat__target-label">{{ TARGET_LABEL[chat.target.type] }}</p>
+      <p class="chat__target-label">
+        {{ TARGET_LABEL[chat.target.type][onTargetPage ? 'here' : 'away'] }}
+      </p>
       <div class="d-flex justify-space-between ga-2">
         <p v-if="onTargetPage" class="chat__target-title">{{ chat.target.title }}</p>
         <p v-else class="chat__target-title">
@@ -664,6 +673,24 @@ watch(
   }
 }
 
+.chat__name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chat__face {
+  object-fit: contain;
+}
+
+/* FR-MYPAGE-01.33: 그림 · 제목에 올리면 찰떡만 띠용 (mochi-boing은 styles/tokens.css) */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .chat__name:hover .chat__face {
+    animation: mochi-boing 600ms ease-out;
+    transform-origin: 50% 90%;
+  }
+}
+
 .chat__title {
   font-size: var(--fs-card-title);
   font-weight: 700;
@@ -760,6 +787,9 @@ watch(
 
 .chat__bubble--user {
   align-self: flex-end;
+  border: 0;
+  background: var(--chat-user-bg);
+  font-weight: 500;
 }
 
 .chat__bubble--ai {
@@ -932,8 +962,9 @@ watch(
   padding: 4px 10px;
   border-radius: var(--radius-sm);
   background: var(--accent-soft);
-  color: var(--accent-strong);
+  color: var(--accent-deep);
   font-size: var(--fs-meta);
+  font-weight: 700;
   white-space: nowrap;
 }
 
