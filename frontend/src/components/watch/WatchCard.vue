@@ -424,11 +424,6 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
   box-shadow: var(--shadow-card-lift);
 }
 
-.watch-card:hover .watch-card__more,
-.watch-card:has(.watch-card__link:focus-visible) .watch-card__more {
-  color: var(--accent-deep);
-}
-
 /* 포기한 카드: 전체 72% */
 .watch-card--gave-up {
   opacity: 0.72;
@@ -590,11 +585,19 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
   flex-basis: 100%;
 }
 
+/* 누를 수 있게 보이도록 「보드에서 보기 →」(WatchListView)와 같은 색 · 굵기 (BUG-1743, 예진 요청) */
 .watch-card__more {
   margin-left: auto;
-  color: var(--sub);
+  color: var(--accent-deep);
   font-size: var(--fs-small);
+  font-weight: 700;
   white-space: nowrap;
+}
+
+/* BUG-1743 (예진 요청): 색은 늘 --accent-deep이고, 카드에 마우스 · 키보드 포커스가 오면 밑줄로 반응한다 */
+.watch-card:hover .watch-card__more,
+.watch-card:has(.watch-card__link:focus-visible) .watch-card__more {
+  text-decoration: underline;
 }
 
 .watch-card__actions {

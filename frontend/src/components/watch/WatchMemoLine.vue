@@ -1,4 +1,5 @@
 <script setup>
+import { Pencil } from '@lucide/vue'
 import { ref, watch } from 'vue'
 
 import { saveBidMemo, savePreSpecMemo } from '@/api/watches'
@@ -144,7 +145,13 @@ async function save() {
         variant="text"
         :class="{ 'watch-memo-edit--compact': compact }"
         @click="startEdit"
-        >수정</v-btn
+        ><v-icon
+          v-if="compact"
+          :icon="Pencil"
+          size="14"
+          class="mr-1"
+          aria-hidden="true"
+        />수정</v-btn
       >
     </div>
     <template v-else>
@@ -195,7 +202,8 @@ async function save() {
   z-index: 1;
   min-width: 0;
   padding: 0 8px;
-  color: var(--sub);
+  /* 누를 수 있게 보이도록 본문 글자색 + 연필 아이콘 (BUG-1743, 예진 요청) */
+  color: var(--ink);
   font-size: var(--fs-small);
 }
 
