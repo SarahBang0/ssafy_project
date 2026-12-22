@@ -228,3 +228,29 @@ describe('BUG-1743 WatchCard 메모 글 클릭 · 아래 줄 위치', () => {
     expect(ruleBody(css, '.watch-card__bottom')).toMatch(/margin-top:\s*auto/)
   })
 })
+
+// BUG-1743 (예진 요청으로 추가): 「상세 보기 ›」는 평소에도 --accent-deep · 굵기 700(「보드에서 보기 →」와 같음),
+// 카드에 마우스를 올리거나 제목 링크에 키보드 포커스가 가면 밑줄
+describe('BUG-1743 「상세 보기 ›」 모양', () => {
+  const css = () => readFileSync(resolve(cwd(), 'src/components/watch/WatchCard.vue'), 'utf8')
+  const ruleBody = (source, selector) => {
+    const at = source.indexOf(`${selector} {`)
+    if (at < 0) throw new Error(`규칙이 없습니다: ${selector}`)
+    return source.slice(at, source.indexOf('}', at))
+  }
+
+  it('평소 글자색 --accent-deep, 굵기 700', () => {
+    const body = ruleBody(css(), '.watch-card__more')
+    expect(body).toMatch(/color:\s*var\(--accent-deep\)/)
+    expect(body).toMatch(/font-weight:\s*700/)
+  })
+
+  it('카드 hover · 제목 링크 focus-visible이면 밑줄', () => {
+    const source = css()
+    const hover = [...source.matchAll(/([^{}]*\.watch-card__more[^{}]*)\{([^}]*)\}/g)].filter(
+      ([, selector]) => selector.includes(':hover') && selector.includes(':focus-visible'),
+    )
+    expect(hover.length).toBeGreaterThan(0)
+    expect(hover.some(([, , body]) => /text-decoration:\s*underline/.test(body))).toBe(true)
+  })
+})
