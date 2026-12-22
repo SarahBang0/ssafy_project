@@ -79,25 +79,37 @@ describe('FR-BID-08.4 최근 본 공고 칸', () => {
     expect(recent().text()).not.toContain('전체 보기')
   })
 
-  it('[4] 마감·취소 공고도 보이고 칩이 붙는다. 취소는 D-day 칩이 없고, 보드 단계 칩은 없다', async () => {
+  // 12/22 바뀜(예진): 제목 위 배지 대신 왼쪽 칸에 상태 하나만 둔다
+  it('[4] 상태는 왼쪽 칸에 하나뿐이다: 취소됨 > 마감(서버 closed) > D-day. 제목 위 배지와 보드 단계 칩은 없다', async () => {
     await mountWith({
       recentBids: recentBidsBody([
-        recentBidItem(1, { closed: true }),
-        recentBidItem(2, { canceled: true }),
+        recentBidItem(1, { closed: true, canceled: true }),
+        recentBidItem(2, { closed: true }), // closeAt은 아직 미래(12/05)
+        recentBidItem(3),
       ]),
     })
     const rows = recent().findAll('article')
-    const chips = (row) => row.findAll('[data-testid="watch-chip"]').map((c) => c.text())
 
-    expect(rows.map(chips)).toEqual([['마감 지남'], ['취소됨']])
-    expect(rows.map((row) => row.find('[data-testid="dday-chip"]').exists())).toEqual([true, false])
+    expect(rows.map((row) => row.find('.watch-row__left').text())).toEqual([
+      '취소됨',
+      '마감',
+      'D-2',
+    ])
+    expect(rows.map((row) => row.findAll('.v-chip').length)).toEqual([1, 1, 1])
+    expect(recent().find('[data-testid="watch-chip"]').exists()).toBe(false)
     expect(recent().find('[data-testid="watch-stage"]').exists()).toBe(false)
+
+    // 취소만 된 공고(마감 전)도 D-day 대신 「취소됨」
+    wrapper.unmount()
+    await mountWith({ recentBids: recentBidsBody([recentBidItem(4, { canceled: true })]) })
+    expect(recent().find('.watch-row__left').text()).toBe('취소됨')
   })
 
   it('[5] 본 공고가 없으면 빈 문구를 보인다', async () => {
     await mountWith({ recentBids: recentBidsBody() })
 
     expect(recent().text()).toContain(EMPTY_TEXT)
+    expect(recent().find('.summary-recent-bids__body').classes()).toContain('text-center')
     expect(titles()).toEqual([])
   })
 
@@ -114,6 +126,7 @@ describe('FR-BID-08.4 최근 본 공고 칸', () => {
     failed.reject(new Error('fail'))
     await mountWith({ recentBids: failed.promise })
     expect(recent().text()).toContain(ERROR_TEXT)
+    expect(recent().find('.summary-recent-bids__body').exists()).toBe(true) // 목록과 같은 윗선
 
     recentBidsMock.mockResolvedValue(recentBidsBody([recentBidItem(1)]))
     await recent().find('button').trigger('click')
