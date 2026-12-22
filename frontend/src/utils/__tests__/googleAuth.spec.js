@@ -40,6 +40,7 @@ describe('FR-USER-10.7 googleAuth', () => {
     expect(q.get('redirect_uri')).toBe(`${window.location.origin}/auth/google/callback`)
     expect(q.get('response_type')).toBe('code')
     expect(q.get('scope')).toBe('openid email profile')
+    expect(q.get('prompt')).toBe('select_account')
     const saved = stored()
     expect(q.get('state')).toBe(saved.state)
     expect(q.get('nonce')).toBe(saved.nonce)
