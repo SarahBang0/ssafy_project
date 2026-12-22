@@ -39,7 +39,7 @@
 | 연동 | 쓰는 곳 | 메모 |
 |---|---|---|
 | 구글 OAuth 로그인 | 로그인·가입 (D-79) | `GoogleClient`. 비밀번호 없는 회원이 생긴다 |
-| 네이버 OAuth 로그인 | 로그인·가입 (FR-USER-10, D-99) | `NaverClient`. 네이버 검수 상태 (확인 필요) |
+| 네이버 OAuth 로그인 | 로그인·가입 (FR-USER-10, D-99) | `NaverClient`. 네이버 검수는 12/17 신청, 12/20 승인 |
 | Gmail SMTP | 비밀번호 찾기 재설정 메일 (FR-USER-08, D-75) | `smtp.gmail.com`, 앱 비밀번호는 서버 `.env`에만 |
 | duckdns · Let's Encrypt | 도메인 `bidtteok.duckdns.org` · HTTPS 인증서 (certbot) | `docs/runbook/배포.md` |
 
