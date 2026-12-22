@@ -161,6 +161,24 @@ describe('배포 검수 2차 (FR-PRESPEC-01.8)', () => {
     expect(wrapper.text()).not.toContain('공고 R26BK01 보기')
   })
 
+  // FR-BID-01.66 4차-1: 600 미만은 제목 아래에 있어, 초점도 하트 · AI 분석 다음에 간다
+  it('600 미만에서는 본공고 알약이 하트 · AI 분석 묶음 다음에 하나만 있다', async () => {
+    const before = window.innerWidth
+    window.innerWidth = 360
+    window.dispatchEvent(new Event('resize'))
+    try {
+      await open({ bidNoticeNos: ['R26BK01'] })
+
+      expect(wrapper.findAll('a.pre-spec-pill')).toHaveLength(1)
+      expect(wrapper.get('.pre-spec-head__actions').element.nextElementSibling).toBe(
+        wrapper.get('a.pre-spec-pill').element,
+      )
+    } finally {
+      window.innerWidth = before
+      window.dispatchEvent(new Event('resize'))
+    }
+  })
+
   it('칩은 D-day 먼저, 사전규격 다음 둘뿐이고 「의견 」 접두어·마감 글자가 없다', async () => {
     await open()
 

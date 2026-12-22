@@ -109,7 +109,7 @@ const cells = computed(() => [
       :class="`bid-detail-summary__cell--${cell.key}`"
     >
       <div class="bid-detail-summary__label">
-        {{ cell.label }}
+        {{ cell.key === 'method' ? `${cell.label} :` : cell.label }}
       </div>
       <!-- 「날짜 · D-1」은 「 · 」에서만 줄을 바꾼다 (360에서 「D-」 / 「1」로 갈리지 않게) -->
       <div class="bid-detail-summary__value ui-num" :class="cell.colorClass">
@@ -204,12 +204,12 @@ const cells = computed(() => [
   grid-area: collected;
 }
 
-/* 입찰 방식: 「입찰 방식 일반경쟁」 칩 하나. 라벨은 --ink, 값은 그대로 (3차 검수 Z1-2) */
+/* 입찰 방식: 「입찰 방식 : 일반경쟁」 칩 하나. 라벨은 --ink 굵게, 값은 청록 굵게 (3차 검수 Z1-2 · FR-BID-01.66 4차-3) */
 .bid-detail-summary__cell--method {
   display: inline-flex;
   justify-self: start;
   align-items: baseline;
-  gap: 8px;
+  gap: 4px;
   margin-bottom: 16px;
   padding: 4px 10px;
   border-radius: var(--radius-sm);
@@ -218,6 +218,7 @@ const cells = computed(() => [
 
 .bid-detail-summary__cell--method .bid-detail-summary__label {
   color: var(--ink);
+  font-weight: 700;
 }
 
 .bid-detail-summary__cell--method .bid-detail-summary__value {

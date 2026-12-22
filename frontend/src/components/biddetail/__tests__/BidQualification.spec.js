@@ -69,6 +69,10 @@ describe('FR-BID-06 우리 회사 자격 검사', () => {
     await mountSection(false)
 
     expect(wrapper.text()).toContain('로그인하면')
+    // FR-BID-01.66 4차-2: 버튼 대신 글자 링크, 로그인하면 이 화면으로 돌아온다
+    const login = wrapper.getComponent('.qualification__login')
+    expect(login.text()).toBe('로그인하러 가기')
+    expect(login.props('to')).toEqual({ path: '/login', query: { redirect: '/bids/R1' } })
     expect(wrapper.find('table').exists()).toBe(false)
   })
 

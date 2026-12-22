@@ -41,7 +41,7 @@ import { PICK_TAKEN_LABEL, PICK_WATCH_NEEDED_MESSAGE } from '@/utils/checklistPi
 import { formatCollectedAt, formatCollectedShort } from '@/utils/dateText'
 import { companyMenuNames } from '@/utils/memberMenu'
 import { qualificationRows, sortRowsByStatus, statusInfo } from '@/utils/qualificationRows'
-import { CircleCheck } from '@lucide/vue'
+import { ArrowRight, CircleCheck } from '@lucide/vue'
 
 const props = defineProps({
   bidNo: { type: String, required: true },
@@ -241,12 +241,11 @@ const allTaken = computed(() => {
     <div class="qualification__top mb-3" data-testid="qualification-top">
       <div v-if="!auth.isLoggedIn" class="qualification__box">
         <p class="mb-3">로그인하면 우리 회사가 지원할 수 있는지 검사해 드립니다</p>
-        <UiButton
+        <router-link
           :to="{ path: '/login', query: { redirect: route.fullPath } }"
-          small
-          class="qualification__login"
-          >로그인</UiButton
-        >
+          class="qualification__login qualification__go"
+          >로그인하러 가기<v-icon :icon="ArrowRight" size="16" aria-hidden="true"
+        /></router-link>
       </div>
       <p v-else-if="failed" role="alert" class="ui-danger">자격을 검사하지 못했습니다</p>
       <p v-else-if="!result" role="status" class="ui-sub">검사하는 중입니다</p>
@@ -278,10 +277,11 @@ const allTaken = computed(() => {
         </p>
         <router-link
           to="/company"
-          class="qualification__profile-btn"
+          class="qualification__profile-btn qualification__go"
           :class="{ 'qualification__who--pending': whoPending }"
-          >{{ personal ? '내 프로필 확인하기' : '회사 프로필 확인하기' }}</router-link
-        >
+          >{{ personal ? '내 프로필 확인하기' : '회사 프로필 확인하기'
+          }}<v-icon :icon="ArrowRight" size="16" aria-hidden="true"
+        /></router-link>
       </div>
       <slot name="aside" />
     </div>
@@ -513,7 +513,7 @@ const allTaken = computed(() => {
   }
 }
 
-/* FR-BID-03.22 7번: 왼쪽 판정 글자 · 항목 수, 오른쪽 세로 가운데 프로필 확인하기. 600 미만은 판정 글자 아래 줄 오른쪽 */
+/* FR-BID-03.22 7번: 왼쪽 판정 글자 · 항목 수, 오른쪽 세로 가운데 프로필 확인하기. 600 미만은 판정 글자 아래 줄 왼쪽 */
 .qualification__box--summary {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -585,27 +585,34 @@ const allTaken = computed(() => {
   font-size: calc(var(--fs-small) + 2px);
 }
 
-/* 「회사 프로필 확인하기」: 흰 바탕 + 청록 테두리 · 글자(--accent-deep), 마우스 올림 --teal-50. 비로그인 「로그인」과 같은 모양 (FR-BID-01.66 3차-5).
-   그림자 없음 · 높이 40 · 모서리 6은 그대로 (3차 검수 Z1-7) */
-.qualification__profile-btn {
+/* 「로그인하러 가기 →」 · 「회사(내) 프로필 확인하기 →」: 테두리 · 바탕 없는 글자 링크 (FR-BID-01.66 4차-2, 6번 · 3차-4 · 3차-5의 흰 바탕 버튼을 바꿈).
+   누르는 높이 40은 그대로 */
+.qualification__go {
   display: inline-flex;
-  grid-row: 1 / span 3;
-  grid-column: 2;
-  align-self: center;
   align-items: center;
-  height: 40px;
-  padding-inline: 16px;
-  border: 1px solid var(--accent-deep);
-  border-radius: var(--radius-md);
-  background: var(--white);
-  color: var(--accent-deep);
+  gap: 4px;
+  min-height: 40px;
+  color: var(--ink);
   font-size: calc(var(--fs-small) + 2px);
   font-weight: 700;
   text-decoration: none;
 }
 
-.qualification__profile-btn:hover {
-  background: var(--teal-50);
+.qualification__go:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.qualification__go:focus-visible {
+  border-radius: var(--radius-sm);
+  outline: 2px solid var(--accent-deep);
+  outline-offset: 2px;
+}
+
+.qualification__profile-btn {
+  grid-row: 1 / span 3;
+  grid-column: 2;
+  align-self: center;
 }
 
 /* 항목 수 줄의 「충족 … · 미충족 …」: Bold · 2px 크게, 「n개 항목 중」은 그대로 */
@@ -1055,25 +1062,14 @@ const allTaken = computed(() => {
   }
 }
 
-/* 600 미만: 프로필 확인하기는 판정 글자 아래 줄 오른쪽 */
+/* 600 미만: 프로필 확인하기는 판정 글자 아래 줄, 왼쪽 글 시작선에 (FR-BID-01.66 4차-2) */
 @media (max-width: 599.98px) {
   .qualification__profile-btn {
     grid-row: auto;
     grid-column: 1 / -1;
-    justify-self: end;
+    justify-self: start;
     margin-top: 12px;
   }
-}
-
-/* FR-BID-01.66 6번: 비로그인 「로그인」만 흰 바탕 + 청록 테두리 · 글자 (UiButton 색이 !important라 겹쳐 쓴다) */
-.qualification__login.ui-btn {
-  border: 1px solid var(--accent-deep);
-  background: var(--white) !important;
-  color: var(--accent-deep) !important;
-}
-
-.qualification__login.ui-btn:hover {
-  background: var(--teal-50) !important;
 }
 
 /* 이 구역의 공용 부품(칩 · 버튼) 글자도 2px 키운다 */

@@ -64,38 +64,39 @@ const preSpecText = computed(() => {
       <span class="d-sr-only" aria-current="page">공고 상세</span>
     </nav>
 
-    <div class="bid-detail-header__badges d-flex flex-wrap align-center ga-1 mb-2">
-      <v-chip v-if="isCanceled" size="small" label color="error" variant="flat">
-        취소된 공고
-      </v-chip>
-      <!-- FR-BID-03.26 (#1696) 순서: 취소된 공고 → 사전규격 링크 → 공고 종류 → 협상 계약 → MM/DD 내용 변경 -->
-      <router-link
-        v-if="preSpecText"
-        :to="`/pre-specs/${bid.preSpecNo}`"
-        class="bid-detail-header__pre-spec"
-      >
-        <v-icon :icon="Link" size="16" aria-hidden="true" />
-        {{ preSpecText }}
-      </router-link>
-      <UiChip v-if="kindText" tone="soft" class="bid-detail-header__kind">
-        {{ kindText }}
-      </UiChip>
-      <UiChip v-if="bid.isNegotiation" tone="soft" class="bid-detail-header__negotiation">
-        {{ NEGOTIATION_TEXT }}
-      </UiChip>
-      <UiChip v-if="changedText" tone="soft" class="bid-detail-header__changed">
-        {{ changedText }}
-      </UiChip>
-    </div>
+    <!-- FR-BID-01.66 4차-1: 600 미만은 첫 줄 왼쪽 배지 · 오른쪽 끝 하트 · AI 분석, 다음 줄 제목 -->
+    <div class="bid-detail-header__top">
+      <div class="bid-detail-header__badges d-flex flex-wrap align-center ga-1">
+        <v-chip v-if="isCanceled" size="small" label color="error" variant="flat">
+          취소된 공고
+        </v-chip>
+        <!-- FR-BID-03.26 (#1696) 순서: 취소된 공고 → 사전규격 링크 → 공고 종류 → 협상 계약 → MM/DD 내용 변경 -->
+        <router-link
+          v-if="preSpecText"
+          :to="`/pre-specs/${bid.preSpecNo}`"
+          class="bid-detail-header__pre-spec"
+        >
+          <v-icon :icon="Link" size="16" aria-hidden="true" />
+          {{ preSpecText }}
+        </router-link>
+        <UiChip v-if="kindText" tone="soft" class="bid-detail-header__kind">
+          {{ kindText }}
+        </UiChip>
+        <UiChip v-if="bid.isNegotiation" tone="soft" class="bid-detail-header__negotiation">
+          {{ NEGOTIATION_TEXT }}
+        </UiChip>
+        <UiChip v-if="changedText" tone="soft" class="bid-detail-header__changed">
+          {{ changedText }}
+        </UiChip>
+      </div>
 
-    <div class="d-flex flex-column flex-sm-row justify-sm-space-between align-sm-start ga-3">
       <div class="bid-detail-header__heading">
         <h1 class="bid-detail-header__title">
           {{ bid.title }}
         </h1>
       </div>
       <!-- FR-BID-03.19 7번(배포 검수 45): 찜 하트는 「AI 분석」 왼쪽. FR-AI-01 「AI 분석」 자리 (UiAiButton, FR-BID-03.15) -->
-      <div class="bid-detail-header__actions d-flex align-center ga-2 flex-0-0">
+      <div class="bid-detail-header__actions d-flex align-center ga-2">
         <UiHeart
           class="bid-detail-header__watch"
           :class="{ 'bid-detail-header__watch--on': isWatched }"
@@ -131,6 +132,26 @@ const preSpecText = computed(() => {
 <style scoped>
 .bid-detail-header {
   min-width: 0;
+}
+
+/* 600 이상: 배지 줄 / 제목 · 오른쪽 하트 · AI 분석 */
+.bid-detail-header__top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'badges badges'
+    'title actions';
+  column-gap: 12px;
+  align-items: start;
+}
+
+.bid-detail-header__badges {
+  grid-area: badges;
+  margin-bottom: 8px;
+}
+
+.bid-detail-header__actions {
+  grid-area: actions;
 }
 
 /* 배지 높이(약 24px)의 2배쯤 띄운다 (배포 검수 44). 위 여백 16 (3차 검수 Z1-8: 헤더와 「‹ 전체 공고」 사이) */
@@ -215,6 +236,27 @@ const preSpecText = computed(() => {
   .bid-detail-header__crumbs {
     margin-bottom: 32px;
   }
+
+  /* FR-BID-01.66 4차-1: 배지가 여러 줄이어도 첫 줄(26px)의 세로 가운데가 버튼과 맞고, 버튼은 오른쪽 위에 그대로 있다 */
+  .bid-detail-header__top {
+    grid-template-areas:
+      'badges actions'
+      'title title';
+    row-gap: 8px;
+  }
+
+  .bid-detail-header__badges {
+    margin-bottom: 0;
+    padding-top: calc((var(--ctl-h-sm) - 26px) / 2);
+  }
+
+  /* 왼쪽 칸보다 긴 링크 배지는 버튼을 덮지 않고 안에서 줄을 바꾼다 */
+  .bid-detail-header__pre-spec {
+    max-width: 100%;
+    height: auto;
+    min-height: 26px;
+    white-space: normal;
+  }
 }
 
 .bid-detail-header__watch-message {
@@ -225,6 +267,7 @@ const preSpecText = computed(() => {
 }
 
 .bid-detail-header__heading {
+  grid-area: title;
   min-width: 0;
 }
 

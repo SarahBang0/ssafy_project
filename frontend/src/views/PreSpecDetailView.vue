@@ -6,9 +6,11 @@
 // FR-BID-01.66 12 · 13번: 응답 agencyCode(문자열 | null)가 있으면 공고 상세와 같은 BidAgencyCard. 서버 #1748 전에는 agencyCode가 없어 이름만 보인다.
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { useDisplay } from 'vuetify'
 
 import { getPreSpec } from '@/api/preSpecs'
 import BidAgencyCard from '@/components/biddetail/BidAgencyCard.vue'
+import PreSpecBidNoticePill from '@/components/prespec/PreSpecBidNoticePill.vue'
 import PreSpecChecklist from '@/components/prespec/PreSpecChecklist.vue'
 import UiHeart from '@/components/ui/UiHeart.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
@@ -35,6 +37,7 @@ const NOT_FOUND_CODES = ['PRE_SPEC_NOT_FOUND', 'INVALID_INPUT']
 
 const route = useRoute()
 const auth = useAuthStore()
+const { xs } = useDisplay()
 
 const phase = ref('loading') // 'loading' | 'ready' | 'not-found' | 'error'
 const preSpec = shallowRef(null)
@@ -188,26 +191,22 @@ const attachments = computed(() =>
       />
 
       <template v-else>
-        <!-- FR-PRESPEC-01.10 3번: 본공고가 올라왔으면 D-day 칩을 숨기고 「사전규격」 칩만 -->
-        <div class="d-flex flex-wrap ga-2 mb-2">
-          <UiDday v-if="!hasBidNotice" :close-at="preSpec.opinionCloseAt" :now="now" />
-          <UiChip tone="mute">사전규격</UiChip>
-        </div>
+        <!-- FR-BID-01.66 4차-1: 600 미만은 첫 줄 왼쪽 칩 · 오른쪽 끝 하트 · AI 분석, 다음 줄 제목, 그 아래 본공고 알약.
+             알약은 초점 순서가 보이는 순서와 같게 폭에 따라 버튼 앞(제목 옆) · 뒤(제목 아래)에 그린다 -->
         <div class="pre-spec-head">
-          <!-- FR-PRESPEC-01.10 2 · 4번: 제목과 알약이 같은 글 흐름이라 줄이 바뀌면 알약이 제목 끝에 붙어 내려간다 -->
+          <!-- FR-PRESPEC-01.10 3번: 본공고가 올라왔으면 D-day 칩을 숨기고 「사전규격」 칩만 -->
+          <div class="pre-spec-head__chips">
+            <UiDday v-if="!hasBidNotice" :close-at="preSpec.opinionCloseAt" :now="now" />
+            <UiChip tone="mute">사전규격</UiChip>
+          </div>
+          <!-- FR-PRESPEC-01.10 2 · 4번: 600 이상은 제목과 알약이 같은 글 흐름이라 줄이 바뀌면 알약이 제목 끝에 붙어 내려간다 -->
           <div class="pre-spec-head__titleline">
             <h1 class="pre-spec-head__title">{{ preSpec.title }}</h1>
-            {{ hasBidNotice ? ' ' : ''
-            }}<router-link
-              v-if="hasBidNotice"
-              :to="`/bids/${preSpec.bidNoticeNos[0]}`"
-              class="pre-spec-pill"
-              aria-label="본공고 올라옴, 본공고 상세로 이동"
-            >
-              <span class="pre-spec-pill__dot" aria-hidden="true"></span>
-              본공고 올라옴
-              <span aria-hidden="true">→</span>
-            </router-link>
+            {{ hasBidNotice && !xs ? ' ' : ''
+            }}<PreSpecBidNoticePill
+              v-if="hasBidNotice && !xs"
+              :bid-notice-no="preSpec.bidNoticeNos[0]"
+            />
           </div>
           <div class="pre-spec-head__actions">
             <UiHeart
@@ -219,6 +218,11 @@ const attachments = computed(() =>
             />
             <UiAiButton class="pre-spec-head__ai" @click="chat.showWith(chatTarget)" />
           </div>
+          <PreSpecBidNoticePill
+            v-if="hasBidNotice && xs"
+            class="pre-spec-head__pill"
+            :bid-notice-no="preSpec.bidNoticeNos[0]"
+          />
         </div>
         <BidAgencyCard :agency-code="preSpec.agencyCode ?? null" class="mt-4">
           <template #fallback>
@@ -294,15 +298,29 @@ const attachments = computed(() =>
   margin-bottom: 48px;
 }
 
+/* 600 이상: 칩 줄 / 제목(+ 알약) · 오른쪽 하트 · AI 분석 */
 .pre-spec-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'chips chips'
+    'title actions';
+  column-gap: 12px;
+  align-items: start;
+}
+
+.pre-spec-head__chips {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
+  flex-wrap: wrap;
+  grid-area: chips;
+  gap: 8px;
+  margin-bottom: 8px;
 }
 
 /* FR-PRESPEC-01.10 4번: 제목(인라인)과 알약(인라인 블록)을 한 글 흐름에 둔다 */
 /* 제목과 알약 사이는 글자 공백 한 칸(넓힘)이다. 알약이 다음 줄로 가면 공백이 줄 끝에서 사라져 들여쓰기가 없다 */
 .pre-spec-head__titleline {
+  grid-area: title;
   min-width: 0;
   word-spacing: 8px;
 }
@@ -319,45 +337,11 @@ const attachments = computed(() =>
   overflow-wrap: anywhere;
 }
 
-/* FR-PRESPEC-01.10 2번 (시안 A-2): 제목 오른쪽 작은 알약, 안에서는 줄바꿈 없음 */
-.pre-spec-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 12px;
-  word-spacing: normal;
-  /* FR-BID-01.66 10번: 알약 가운데를 제목 글자의 가운데(글줄 바닥에서 제목 크기의 0.36배 위)에 맞춘다.
-     4px는 알약의 글줄 바닥(첫 칸인 점의 아래 끝)에서 알약 가운데까지다 */
-  vertical-align: calc(var(--fs-page-title) * 0.36 - 4px);
-  white-space: nowrap;
-  border: 1px solid var(--accent);
-  border-radius: 999px;
-  background: var(--teal-50);
-  color: var(--accent-deep);
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.4;
-  text-decoration: none;
-}
-
-.pre-spec-pill:hover,
-.pre-spec-pill:focus-visible {
-  text-decoration: underline;
-}
-
-.pre-spec-pill__dot {
-  flex: 0 0 auto;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--accent);
-}
-
 .pre-spec-head__actions {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex: 0 0 auto;
+  grid-area: actions;
 }
 
 /* 하트 칸: AI 분석 버튼과 같은 높이의 정사각형 (색 · 모양은 UiHeart) */
@@ -492,12 +476,6 @@ const attachments = computed(() =>
 }
 
 @media (min-width: 600px) {
-  .pre-spec-head {
-    flex-direction: row;
-    align-items: flex-start;
-    justify-content: space-between;
-  }
-
   .pre-spec-summary {
     padding: 20px 24px 0;
   }
@@ -524,6 +502,25 @@ const attachments = computed(() =>
 @media (max-width: 599.98px) {
   .ui-back.pre-spec-back {
     margin-bottom: 32px;
+  }
+
+  /* FR-BID-01.66 4차-1: 칩 왼쪽 · 하트 · AI 분석 오른쪽 끝이 한 줄(세로 가운데), 그 아래 제목, 알약 */
+  .pre-spec-head {
+    grid-template-areas:
+      'chips actions'
+      'title title'
+      'pill pill';
+    row-gap: 8px;
+  }
+
+  .pre-spec-head__chips {
+    align-self: center;
+    margin-bottom: 0;
+  }
+
+  .pre-spec-head__pill {
+    grid-area: pill;
+    justify-self: start;
   }
 }
 </style>
