@@ -432,23 +432,22 @@ describe('WatchMemoLine 메모 글 클릭 (BUG-1743)', () => {
   })
 })
 
-// BUG-1743 (예진 요청으로 추가): 카드 아래 줄(compact) 「수정」은 앞에 작은 연필 아이콘(aria-hidden)이 붙는다. 카드가 아닌 곳은 그대로
+// BUG-1743 (예진 요청으로 추가): 카드 아래 줄(compact) 「수정」은 앞에 작은 연필 아이콘(aria-hidden)이 붙는다.
+// FR-BID-01.66 3차-3 (예진 요청): 상세 화면(compact 아님)의 「수정」에도 같은 아이콘이 붙는다 (전에는 없음을 기대했다)
 describe('WatchMemoLine 「수정」 연필 아이콘 (BUG-1743)', () => {
-  it('compact이면 「수정」 앞에 연필 아이콘이 있고 화면 읽기에서는 숨긴다', () => {
-    const w = mountLine({ compact: true })
+  it.each([
+    ['찜 카드', true],
+    ['상세 화면', false],
+  ])('%s의 「수정」 앞에 연필 아이콘이 있고 화면 읽기에서는 숨긴다', (_label, compact) => {
+    const w = mountLine({ compact })
 
     const edit = button(w, '수정')
     expect(edit).toBeDefined()
+    expect(edit.classes()).toContain('watch-memo-edit--compact')
     const icon = edit.find('.v-icon')
     expect(icon.exists()).toBe(true)
     expect(icon.find('svg.lucide-pencil').exists()).toBe(true)
     expect(icon.attributes('aria-hidden')).toBe('true')
-  })
-
-  it('compact가 아니면 「수정」에 아이콘이 없다', () => {
-    const w = mountLine({ compact: false })
-
-    expect(button(w, '수정').find('.v-icon').exists()).toBe(false)
   })
 
   // 예진 디자인 변경(캡처 검토 뒤): 평소에는 회색 --sub, 마우스 · 키보드 포커스에 --ink로 진해진다

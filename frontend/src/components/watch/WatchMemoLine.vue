@@ -169,9 +169,9 @@ async function save() {
       </template>
     </template>
 
-    <!-- FR-BID-01.66 2차-5: 상세 화면(공고 · 사전규격)은 흰 상자 한 줄. 「메모」 · 내용 또는 입력칸 · 버튼 -->
+    <!-- FR-BID-01.66 2차-5: 상세 화면(공고 · 사전규격)은 흰 상자 한 줄. 「메모」 배지(3차-2) · 내용 또는 입력칸 · 버튼 -->
     <template v-else>
-      <span class="watch-memo__label">메모</span>
+      <span class="watch-memo__label text-caption">메모</span>
       <template v-if="!editing">
         <p
           class="watch-memo-text"
@@ -179,7 +179,15 @@ async function save() {
           v-text="current || '메모 없음'"
         />
         <div class="watch-memo__actions">
-          <v-btn size="small" variant="text" @click="startEdit">수정</v-btn>
+          <!-- FR-BID-01.66 3차-3: 찜 카드의 「수정」과 같은 모양 · 색이라 같은 클래스를 쓴다 -->
+          <v-btn size="small" variant="text" class="watch-memo-edit--compact" @click="startEdit"
+            ><v-icon
+              :icon="Pencil"
+              size="16"
+              class="mr-1 watch-memo-edit__icon"
+              aria-hidden="true"
+            />수정</v-btn
+          >
         </div>
       </template>
       <template v-else>
@@ -221,20 +229,41 @@ async function save() {
   padding: 18px 24px;
 }
 
-.watch-memo__label,
 .watch-memo-text {
   padding-block: 8px;
   line-height: 24px;
 }
 
+/* 3차-2: 맞춤 조건 줄의 「관심」 · 「분류」 배지(ConditionBadges.vue .condition-badges__name)와 같은 모양.
+   위 여백 8px + 높이 24px이라 첫 줄 글자 · 입력칸 첫 줄과 세로 가운데가 같다 */
 .watch-memo__label {
-  color: var(--sub);
-  font-size: var(--fs-small);
-  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  margin-top: 8px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  background: var(--teal-50);
+  color: var(--accent-deep);
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 .watch-memo__field {
   min-width: 0;
+}
+
+/* 3차-1: 이 칸만 흰 바탕 + 연한 회색 테두리. 초점(청록) · 오류 테두리는 전역 규칙 그대로다.
+   전역의 「마우스 올림 때 테두리 투명」(tokens.css)보다 앞서도록 .watch-memo__field까지 적는다 */
+.watch-memo--card .watch-memo__field :deep(.v-field.v-field--variant-outlined) {
+  background: var(--white);
+}
+
+.watch-memo--card
+  .watch-memo__field
+  :deep(.v-field--variant-outlined:not(.v-field--focused):not(.v-field--error) .v-field__outline) {
+  --v-field-border-opacity: 1;
+  color: var(--line);
 }
 
 .watch-memo__actions {
@@ -244,9 +273,9 @@ async function save() {
   height: 40px;
 }
 
-/* 「수정」 글자 끝을 상자 안쪽 끝(위 기관 카드의 「펼치기」)에 맞춘다: 글자 버튼 좌우 여백 12px만큼 */
+/* 「수정」 글자 끝을 상자 안쪽 끝(위 기관 카드의 「펼치기」)에 맞춘다: 글자 버튼 좌우 여백 8px만큼 */
 .watch-memo--card:not(.watch-memo--editing) .watch-memo__actions {
-  margin-right: -12px;
+  margin-right: -8px;
 }
 
 /* 카드 아래 줄(FR-MYPAGE-01.22): 한 줄 글 + 줄임표. 메모 있으면 --ink, 없으면 --mute */

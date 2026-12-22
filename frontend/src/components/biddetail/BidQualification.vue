@@ -585,8 +585,8 @@ const allTaken = computed(() => {
   font-size: calc(var(--fs-small) + 2px);
 }
 
-/* 「회사 프로필 확인하기」: --teal-50 바탕 + --accent-deep 글자(마우스 올림 --teal-100) · 그림자 없음 · 높이 40 · 모서리 6 (3차 검수 Z1-7).
-   판정 상자가 --teal-50과 비슷한 색이어도 구분되게 바탕은 그대로 둔다 */
+/* 「회사 프로필 확인하기」: 흰 바탕 + 청록 테두리 · 글자(--accent-deep), 마우스 올림 --teal-50. 비로그인 「로그인」과 같은 모양 (FR-BID-01.66 3차-5).
+   그림자 없음 · 높이 40 · 모서리 6은 그대로 (3차 검수 Z1-7) */
 .qualification__profile-btn {
   display: inline-flex;
   grid-row: 1 / span 3;
@@ -595,8 +595,9 @@ const allTaken = computed(() => {
   align-items: center;
   height: 40px;
   padding-inline: 16px;
+  border: 1px solid var(--accent-deep);
   border-radius: var(--radius-md);
-  background: var(--teal-50);
+  background: var(--white);
   color: var(--accent-deep);
   font-size: calc(var(--fs-small) + 2px);
   font-weight: 700;
@@ -604,7 +605,7 @@ const allTaken = computed(() => {
 }
 
 .qualification__profile-btn:hover {
-  background: var(--teal-100);
+  background: var(--teal-50);
 }
 
 /* 항목 수 줄의 「충족 … · 미충족 …」: Bold · 2px 크게, 「n개 항목 중」은 그대로 */
