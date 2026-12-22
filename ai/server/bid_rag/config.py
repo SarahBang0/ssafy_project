@@ -2,7 +2,7 @@
 from collections.abc import Mapping
 from pathlib import Path
 
-CHAT_MODEL = "gpt-4.1-mini"
+CHAT_MODEL = "gpt-6-luna"
 EMBED_MODEL = "text-embedding-3-small"
 LLM_TEMPERATURE = 0
 LLM_TIMEOUT_SEC = 12   # GMS가 가끔 한 요청을 25초쯤 붙잡아서, 넘으면 끊고 다시 보낸다
