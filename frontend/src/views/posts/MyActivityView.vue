@@ -228,7 +228,13 @@ async function goPage(next) {
   <div ref="root" class="my-activity">
     <CommunityTitle title="내 활동" tab-named />
 
-    <UiTabs :model-value="tab" :tabs="tabs" label="내 활동 구분" @update:model-value="goTab" />
+    <UiTabs
+      class="my-activity__tabs"
+      :model-value="tab"
+      :tabs="tabs"
+      label="내 활동 구분"
+      @update:model-value="goTab"
+    />
 
     <div role="tabpanel" :aria-label="text.label" class="my-activity__panel">
       <template v-if="view === 'loading'">
@@ -339,7 +345,7 @@ async function goPage(next) {
   list-style: none;
   padding: 0;
   margin: 0;
-  border-top: 0; /* 위 선은 탭 줄 아래 선이 맡는다 */
+  border-top: 0; /* 위 선은 탭 줄 아래 선(md 미만은 목록 칸의 위 선)이 맡는다 */
 }
 
 /* 댓글 줄: 게시판 줄과 같은 안쪽 여백 · 제목 크기 · 글 줄 크기, 분류 칸만 없다 */
@@ -365,5 +371,44 @@ async function goPage(next) {
   min-width: 0;
   font-size: var(--fs-meta);
   color: var(--mute);
+}
+
+/* FR-MYPAGE-01.32 2-7 · 2-8: md 미만은 위쪽 탭과 밑줄이 겹쳐 보이지 않게 게시판 분류 칩(PostCategoryChips)과 같은 모양이다.
+   모양만 바꾸고 탭 구조는 UiTabs 그대로다. 탭 줄 아래 선이 없어지므로 목록 위 선은 게시판처럼 목록 칸이 그린다 */
+@media (max-width: 959.98px) {
+  .my-activity__tabs.ui-tabs {
+    margin-bottom: 16px;
+    border-bottom: 0;
+  }
+
+  /* 가로 넘김 목록이 초점 테두리를 자르지 않게 한다 (PostCategoryChips와 같다) */
+  .my-activity__tabs :deep(.ui-tabs__list) {
+    gap: 8px;
+    margin: -4px;
+    padding: 4px;
+  }
+
+  .my-activity__tabs :deep(.ui-tabs__tab) {
+    flex: 0 0 auto;
+    padding: 4px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--sub);
+    font-size: 0.875rem;
+    font-weight: 400;
+    line-height: 1.425;
+    letter-spacing: 0.0178571429em;
+  }
+
+  .my-activity__tabs :deep(.ui-tabs__tab--active) {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--white);
+    font-weight: 700;
+  }
+
+  .my-activity__panel {
+    border-top: 1px solid var(--line);
+  }
 }
 </style>

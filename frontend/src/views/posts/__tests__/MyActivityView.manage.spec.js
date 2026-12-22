@@ -312,4 +312,25 @@ describe('FR-MYPAGE-02.6 내 활동에서 내 리뷰 삭제', () => {
     expect(wrapper.text()).toContain('내가 쓴 리뷰를 불러오지 못했습니다')
     expect(reviewCount()).toBe('리뷰 1')
   })
+
+  it('[FR-MYPAGE-01.32] 960px 미만에서 눈에만 숨긴 제목도 마지막 리뷰를 지운 뒤 초점을 받는다', async () => {
+    const originalWidth = window.innerWidth
+    const setWidth = async (width) => {
+      window.innerWidth = width
+      window.dispatchEvent(new Event('resize'))
+      await flushPromises()
+    }
+    await setWidth(360)
+    try {
+      await mountAt()
+      afterDelete(serve([]))
+      await askAndConfirm()
+
+      const title = wrapper.find('h1')
+      expect(title.element.closest('.d-sr-only')).not.toBeNull()
+      expect(document.activeElement).toBe(title.element)
+    } finally {
+      await setWidth(originalWidth)
+    }
+  })
 })
