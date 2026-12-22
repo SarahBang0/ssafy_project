@@ -656,8 +656,14 @@ async function handleLogout() {
    청록 굵게는 현재 페이지 · 마우스 올린 항목 · 키보드 초점 항목만(아래 .app-header__panel-link 규칙). --first 표시는 이름만 남는다.
    BUG-1681: 강조는 --open 하나(마우스 · 초점이 있는 칸 = openIndex). :hover · :focus-within은 따로 켜져 두 칸이 동시에 켜졌다 */
 .app-header__panel-col--open {
-  background: linear-gradient(180deg, var(--teal-100) 0%, var(--teal-50) 50%, transparent 100%);
-  /* FR-BID-01.65 1-2: 01.55 · 01.57의 원형을 위→아래 세로로 바꿈(12/22 예진 결정). 열 폭 전체 */
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--teal-100) 50%, transparent) 0%,
+    color-mix(in srgb, var(--teal-50) 50%, transparent) 50%,
+    transparent 100%
+  );
+  /* FR-BID-01.65 1-2: 01.55 · 01.57의 원형을 위→아래 세로로 바꿈(12/22 예진 결정). 열 폭 전체.
+     FR-BID-01.65 바뀜 1(12/22 예진): 글자가 흐려 보여 위 끝을 --teal-100의 절반으로 연하게, 가운데도 같은 비율(절반)로 줄여 흐르는 모양은 그대로 */
   /* FR-BID-01.57: 01.55가 넓은 열 위에서 너무 연해, 가운데 위를 --teal-100으로 한 단계 진하게 · --teal-50을 거쳐 투명으로 (#1618 전처럼 눈에 보이게) */
 }
 
@@ -679,6 +685,12 @@ async function handleLogout() {
   color: var(--sub);
   text-align: center;
   text-decoration: none;
+}
+
+/* FR-BID-01.65 바뀜 1: 열린 칸의 항목 글자는 --ink(민트 바탕 위에서 흐려 보이지 않게).
+   :where()로 열린 칸 부분의 강도를 0으로 두어, 아래 청록 굵게 규칙(마우스 · 키보드 초점 · 현재 쪽)이 순서로 이긴다 */
+:where(.app-header__panel-col--open) .app-header__panel-link {
+  color: var(--ink);
 }
 
 .app-header__panel-link:hover,

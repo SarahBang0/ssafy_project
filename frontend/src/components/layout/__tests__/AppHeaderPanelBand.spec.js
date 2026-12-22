@@ -45,8 +45,27 @@ describe('헤더 펼친 메뉴 고른 칸 띠 (FR-BID-01.49)', () => {
     const body = rule('\\.app-header__panel-col--open')
     expect(body).not.toBeNull()
     // FR-BID-01.65 1-2 요구사항 변경: 원형(ellipse at 50% 0%) → 세로 선형(180deg)
+    // FR-BID-01.65 바뀜 1 요구사항 변경: 위 끝 --teal-100 → 그 절반(color-mix 50%), 가운데 --teal-50도 같은 비율
     expect(body).toMatch(
-      /linear-gradient\(\s*180deg,\s*var\(--teal-100\) 0%,[^;]*var\(--teal-50\)[^;]*transparent 100%\s*\)/,
+      /linear-gradient\(\s*180deg,\s*color-mix\(in srgb, var\(--teal-100\) 50%, transparent\) 0%,[^;]*var\(--teal-50\)[^;]*transparent 100%\s*\)/,
     )
+  })
+
+  // FR-BID-01.65 바뀜 1 (12/22 예진): 열린 칸 글자가 민트 바탕 위에서 흐려 보였다
+  it('01.65 바뀜 1 열린 칸의 항목 글자는 --ink이고, 청록 굵게 규칙보다 약해(:where) 마우스 · 초점 · 현재 쪽은 청록 그대로다', () => {
+    const inkAt = headerSource.search(
+      /:where\(\.app-header__panel-col--open\)\s+\.app-header__panel-link\s*\{/,
+    )
+    expect(inkAt).toBeGreaterThan(-1)
+    expect(rule(':where\\(\\.app-header__panel-col--open\\)\\s+\\.app-header__panel-link')).toMatch(
+      /color:\s*var\(--ink\)/,
+    )
+    // 같은 강도에서는 뒤 규칙이 이긴다: 기본 --sub 규칙 뒤, 청록 굵게 규칙 앞
+    const base = headerSource.search(/\n\.app-header__panel-link\s*\{/)
+    const teal = headerSource.search(
+      /\.app-header__panel-link:hover,\s*\.app-header__panel-link:focus-visible/,
+    )
+    expect(base).toBeLessThan(inkAt)
+    expect(inkAt).toBeLessThan(teal)
   })
 })

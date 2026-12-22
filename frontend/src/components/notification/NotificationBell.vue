@@ -123,6 +123,13 @@ async function readAll() {
   box-shadow: var(--shadow-float);
 }
 
+/* FR-BID-01.65 바뀜 2: 위 scoped 그림자는 Vuetify VMenu.css(.v-menu > .v-overlay__content > .v-card)의 기본 그림자에 진다.
+   메뉴는 body로 옮겨 그려지므로 전역 선택자에 클래스를 하나 더 붙여 프로필 상자(AppHeader)와 같은 --shadow-float를 준다 */
+:global(.v-menu > .v-overlay__content > .v-card.noti-panel) {
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-float);
+}
+
 .noti-panel__head {
   display: flex;
   align-items: center;

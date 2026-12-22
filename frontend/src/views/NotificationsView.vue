@@ -137,7 +137,12 @@ async function readAll() {
     <template v-else>
       <div class="noti__board">
         <ul class="ui-list">
-          <li v-for="item in items" :key="item.id">
+          <!-- FR-BID-01.65 바뀜 3: 안 읽은 줄 다음도 안 읽은 줄이면 사이 구분선을 회색 바탕처럼 판 끝까지 -->
+          <li
+            v-for="(item, index) in items"
+            :key="item.id"
+            :class="{ 'noti__item--unread-pair': !item.read && items[index + 1]?.read === false }"
+          >
             <NotificationRow :item="item" :now="now" arrow page @open="openItem" />
           </li>
         </ul>
@@ -167,6 +172,23 @@ async function readAll() {
   margin-inline: calc(-1 * var(--noti-bleed));
   padding-inline: var(--noti-bleed);
   background: var(--white);
+}
+
+/* FR-BID-01.65 바뀜 3: 회색 줄(안 읽음) 둘 사이의 구분선은 목록 폭이라 양 끝에 흰 틈이 보였다.
+   그 선만 회색 바탕과 같은 판 끝(--noti-bleed)까지 덧그린다. 읽은 줄의 선은 그대로 */
+.noti__item--unread-pair {
+  position: relative;
+}
+
+.noti__item--unread-pair::after {
+  content: '';
+  position: absolute;
+  right: calc(-1 * var(--noti-bleed));
+  bottom: -1px;
+  left: calc(-1 * var(--noti-bleed));
+  height: 1px;
+  background: var(--line);
+  pointer-events: none;
 }
 
 /* 탭에는 아래 여백 12 + 밑줄 2가 있어 가운데 맞춤이 글자보다 7px 아래로 간다: 같은 만큼(14px) 아래 여백을 줘 글자 가운데에 맞춘다 */
