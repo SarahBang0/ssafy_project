@@ -9,7 +9,7 @@
 //    5줄 높이에서 스크롤하고 끝까지 내리면 다음 쪽을 이어 붙인다 (FR-BOARD-03.9, useBidPages · PostBidScroll).
 //    없으면 「찾는 공고가 없습니다」, 실패하면 문구와 「다시 시도」.
 //  - 키보드: 위아래 화살표로 옮기고 Enter로 고르고 Esc로 닫는다. 마우스로 눌러도 고른다. 칸 밖으로 초점이 나가면 닫는다.
-// 「찜한 공고 불러오기」(글자 버튼)를 누르면 같은 모양의 목록(PostBidPanel)이 아래로 펼쳐진다 (FR-BOARD-03.9).
+// 「찜한 공고 불러오기」(공통 보조 버튼)를 누르면 같은 모양의 목록(PostBidPanel)이 아래로 펼쳐진다 (FR-BOARD-03.9).
 //  - GET /api/watches?type=BID를 20건씩 이어 받고 취소된 공고는 뺀다. 열 때마다 1쪽부터 새로 받는다.
 //  - 검색 결과와 한 번에 하나만 열린다(source). 닫은 쪽의 늦은 응답은 버린다. 검색어는 지우지 않는다.
 //  - 첫 쪽을 받으면 초점이 버튼에서 목록으로 간다. 화살표 · Enter는 검색과 같고, 버튼 다시 누르기 · Esc ·
@@ -22,6 +22,7 @@ import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { searchBids } from '@/api/bids'
 import { getWatches } from '@/api/watches'
 import PostBidPanel from '@/components/posts/PostBidPanel.vue'
+import UiButton from '@/components/ui/UiButton.vue'
 import { BID_PAGE_SIZE, useBidPages } from '@/composables/useBidPages'
 import { bidLineParts } from '@/utils/bidPickText'
 import { ChevronDown, ChevronUp, Search } from '@lucide/vue'
@@ -46,7 +47,8 @@ const box = ref(null)
 const input = ref(null)
 const picked = ref(null)
 const watchedBox = ref(null)
-const watchedButton = ref(null)
+const watchedUi = ref(null)
+const watchedButton = computed(() => watchedUi.value?.$el ?? null)
 const keyword = ref('')
 // 어느 목록이 펼쳐져 있는지: null | 'search' | 'watched'
 const source = ref(null)
@@ -348,15 +350,16 @@ defineExpose({ focus })
       </div>
       <p :id="ids.hint" class="d-sr-only">선택, 글 하나에 공고 1개</p>
       <!-- position을 주지 않는다: 펼친 목록은 줄(row) 왼쪽 아래에 놓여, 버튼이 아랫줄이면 버튼 아래로 간다 -->
+      <!-- ripple을 끈다: Enter로 열면 초점이 목록으로 옮겨 가 눌림 효과가 버튼에 어둡게 남는다 -->
       <div
         ref="watchedBox"
         :class="{ 'post-bid-picker__by-pointer': byPointer }"
         @focusout="onWatchedFocusout"
         @keydown="onWatchedKeydown"
       >
-        <button
-          ref="watchedButton"
-          type="button"
+        <UiButton
+          ref="watchedUi"
+          :ripple="false"
           class="post-bid-picker__watched"
           aria-haspopup="listbox"
           :aria-expanded="source === 'watched' ? 'true' : 'false'"
@@ -368,9 +371,10 @@ defineExpose({ focus })
           <v-icon
             :icon="source === 'watched' ? ChevronUp : ChevronDown"
             size="16"
+            class="post-bid-picker__watched-icon"
             aria-hidden="true"
           />
-        </button>
+        </UiButton>
         <PostBidPanel
           v-if="source === 'watched'"
           v-model:active-index="activeIndex"
@@ -411,7 +415,7 @@ defineExpose({ focus })
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
+  gap: 8px;
 }
 
 .post-bid-picker__box {
@@ -467,29 +471,17 @@ defineExpose({ focus })
   outline: 2px solid var(--accent);
 }
 
-.post-bid-picker__watched {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  height: 32px;
-  padding: 0 4px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--sub);
-  font-size: var(--fs-small);
-  font-weight: 400;
-  cursor: pointer;
+/* 공통 보조 버튼(UiButton line). 높이는 검색 칸과 같게. row를 겹쳐 v-btn의 높이 규칙을 이긴다 */
+.post-bid-picker__row .post-bid-picker__watched {
+  height: var(--ctl-h);
 }
 
-.post-bid-picker__watched[aria-expanded='true'] {
-  color: var(--accent-deep);
+.post-bid-picker__row .post-bid-picker__watched[aria-expanded='true'] {
+  background: var(--bg-hover) !important;
 }
 
-@media (hover: hover) {
-  .post-bid-picker__watched:hover {
-    color: var(--accent-deep);
-  }
+.post-bid-picker__watched-icon {
+  margin-left: 4px;
 }
 
 .post-bid-picker__watched:focus-visible {
@@ -559,17 +551,12 @@ defineExpose({ focus })
 }
 
 @media (max-width: 599.98px) {
-  .post-bid-picker__row {
-    row-gap: 2px;
-  }
-
   .post-bid-picker__box {
     flex-basis: 100%;
   }
 
-  /* 글자 왼쪽 끝을 검색 칸에 맞추되 초점 테두리는 글자에서 띄운다 */
-  .post-bid-picker__watched {
-    margin-left: -4px;
+  .post-bid-picker__row .post-bid-picker__watched {
+    height: 36px;
   }
 }
 </style>
