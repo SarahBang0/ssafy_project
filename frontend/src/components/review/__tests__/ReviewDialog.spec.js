@@ -104,7 +104,7 @@ describe('FR-REVIEW-02 리뷰 창', () => {
 
     const edit = dialog()
       .findAll('.v-btn')
-      .find((b) => b.text() === '기존 리뷰 고치기')
+      .find((b) => b.text() === '기존 리뷰 수정')
     await edit.trigger('click')
     await submit().trigger('click')
     await flushPromises()

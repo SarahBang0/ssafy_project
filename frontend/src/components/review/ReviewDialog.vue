@@ -3,7 +3,7 @@
 // props: agencyCode, agencyName, review(고칠 리뷰, 없으면 새로 쓰기). 저장에 성공하면 saved를 올리고 닫힌다.
 // FR-REVIEW-04.10 (D-106): 창이 열리면 회사 프로필의 사업자번호를 보고 안내 문구를 고른다 (쓰기 · 고치기 같다).
 //   불러오는 중 · 실패면 안내를 보이지 않는다. 쓰기는 막지 않는다.
-// 새로 쓰다 409 REVIEW_ALREADY_EXISTS면 「기존 리뷰 고치기」로 바꿀 수 있고, 지금 쓴 내용 그대로 PUT한다.
+// 새로 쓰다 409 REVIEW_ALREADY_EXISTS면 「기존 리뷰 수정」으로 바꿀 수 있고, 지금 쓴 내용 그대로 PUT한다.
 import { computed, ref, useId, watch } from 'vue'
 
 import { getProfile } from '@/api/companies'
@@ -166,7 +166,7 @@ function switchToEdit() {
     <div v-if="error" role="alert" class="mt-3">
       <p class="text-body-2 ui-danger">{{ error }}</p>
       <UiButton v-if="existingId !== null" small class="mt-2" @click="switchToEdit">
-        기존 리뷰 고치기
+        기존 리뷰 수정
       </UiButton>
     </div>
     <template #actions>
