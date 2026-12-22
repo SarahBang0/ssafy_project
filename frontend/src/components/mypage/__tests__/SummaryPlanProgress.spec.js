@@ -18,10 +18,10 @@ describe('SummaryPlanProgress 다섯 칸 (FR-MYPAGE-01.31)', () => {
     expect(narrow).toMatch(/min-height:\s*60px;/)
   })
 
-  it('[FR-MYPAGE-01.31] 칸 바탕은 왼쪽 위에서 시작하는 --teal-50 → --white 그라데이션이고 0건 칸도 같다', () => {
-    expect(base).toMatch(
-      /background:\s*radial-gradient\(\s*60% 50% at 0 0,\s*var\(--teal-50\),\s*var\(--white\)\s*\);/,
-    )
+  // 요구사항 바뀜(FR-MYPAGE-01.32): 01.31의 그라데이션을 빼고 흰 바탕만 남긴다
+  it('[FR-MYPAGE-01.32] 칸 바탕은 그라데이션 없는 --white이고 0건 칸도 같다', () => {
+    expect(base).toMatch(/background:\s*var\(--white\);/)
+    expect(style).not.toMatch(/gradient/)
     // 테두리 · 그림자는 그대로
     expect(base).toMatch(/border:\s*1px solid var\(--card-border\);/)
     expect(base).toMatch(/box-shadow:\s*var\(--shadow-card\);/)
@@ -29,5 +29,12 @@ describe('SummaryPlanProgress 다섯 칸 (FR-MYPAGE-01.31)', () => {
     const emptyRules = [...style.matchAll(/\.summary-plan__cell--empty[^{]*\{([^}]*)\}/g)]
     expect(emptyRules.length).toBeGreaterThan(0)
     for (const [, body] of emptyRules) expect(body).not.toMatch(/background/)
+  })
+
+  it('[FR-MYPAGE-01.32] 숫자 쪽(오른쪽) 여백이 이름 쪽보다 넓다: 넓은 칸 16 · 24px, 좁은 칸 12 · 16px', () => {
+    const paddings = [...style.matchAll(/\.summary-plan__text\s*\{([^}]*)\}/g)].map(
+      ([, body]) => body.match(/padding:\s*([^;]+);/)?.[1],
+    )
+    expect(paddings).toEqual(['12px 24px 16px 16px', '10px 16px 12px 12px'])
   })
 })

@@ -8,7 +8,7 @@ import { logout, refresh } from '@/api/auth'
 import { requireAuth, waitForAuthRestore } from '@/router'
 import { useAuthStore } from '@/stores/auth'
 import App from '@/App.vue'
-import { drawerOutline, headerRoutes, itemsUnder } from './headerTestUtils'
+import { drawerOutline, headerRoutes } from './headerTestUtils'
 
 // 복구(refresh)와 로그아웃(logout)을 목으로 바꿔 응답 시점을 테스트가 정한다 (FR-USER-02.10).
 vi.mock('@/api/auth')
@@ -293,21 +293,23 @@ describe('AppHeader 로그인 상태·로그아웃 (FR-USER-02.10)', () => {
     expect(text.indexOf('회원가입')).toBeGreaterThan(text.indexOf('로그인'))
     expect(text).not.toContain('공고 검색')
     expect(text).not.toContain('내 계정')
-    expect(wrapper.find('[aria-label="메뉴 열기"]').exists()).toBe(true)
+    // 요구사항 바뀜(FR-MYPAGE-01.32): 열려 있는 동안 ☰는 X · 「메뉴 닫기」다
+    expect(wrapper.find('[aria-label="메뉴 닫기"]').exists()).toBe(true)
     expect(header().find('button[aria-label="공고 검색"]').exists()).toBe(true)
     expect(header().text()).not.toContain('로그인')
     expect(header().text()).not.toContain('회원가입')
   })
 
-  it('[12] 로그인 360: 서랍 맨 아래 「내 계정」에 이름·이메일·회사명이 보이고 「로그아웃」을 누르면 비워지고 홈으로 가며 서랍이 닫힌다', async () => {
+  // 요구사항 바뀜(FR-MYPAGE-01.32): 이름·회사명·이메일은 서랍 맨 위, 「로그아웃」은 맨 아래다
+  it('[12] 로그인 360: 서랍에 이름·이메일·회사명이 보이고 「로그아웃」을 누르면 비워지고 홈으로 가며 서랍이 닫힌다', async () => {
     await mountApp({ path: '/bids?keyword=a', width: 360, restore: 'member' })
 
     await openDrawer()
     const outline = drawerOutline(drawer())
     // FR-MYPAGE-01.6: 「내 계정」 아래 항목이 알림 · 내 정보 · 로그아웃 세 개로 바뀌어 위치 · 목록을 고침
     // FR-MYPAGE-01.11: 「알림」을 빼 내 정보 · 로그아웃 두 개가 됐다
-    expect(outline.at(-3)).toEqual({ kind: 'subheader', text: '내 계정' })
-    expect(itemsUnder(outline, '내 계정')).toEqual(['내 정보', '로그아웃'])
+    expect(outline.at(0)).toEqual({ kind: 'item', text: '내 정보' })
+    expect(outline.slice(-2)).toEqual([{ kind: 'divider' }, { kind: 'item', text: '로그아웃' }])
     expect(drawer().text()).toContain('홍길동')
     expect(drawer().text()).toContain('a@b.com')
     expect(drawer().text()).toContain('한빛소프트')

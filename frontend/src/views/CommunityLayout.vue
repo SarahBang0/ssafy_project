@@ -14,7 +14,7 @@ import CommunityTabs from '@/components/community/CommunityTabs.vue'
 import NavLink from '@/components/layout/NavLink.vue'
 import SideNav from '@/components/layout/SideNav.vue'
 import { useAuthStore } from '@/stores/auth'
-import { CURRENT_POST_CATEGORY_KEY } from '@/utils/communityLayout'
+import { CATEGORY_CHIPS_KEY, CURRENT_POST_CATEGORY_KEY } from '@/utils/communityLayout'
 import { POST_CATEGORIES, categoryFromQuery } from '@/utils/postCategories'
 import { parsePostsQuery, toPostsQuery } from '@/utils/postsQuery'
 import ReviewTabView from '@/views/posts/ReviewTabView.vue'
@@ -65,6 +65,8 @@ const categoryLinks = computed(() => [
 const items = computed(() =>
   categoryLinks.value.map((link) => ({ ...link, active: link.key === activeCategory.value })),
 )
+// FR-MYPAGE-01.32 [2]: md 미만 분류 칩은 게시판 목록 화면이 제목 아래에 그린다
+provide(CATEGORY_CHIPS_KEY, items)
 const groups = computed(() => [
   {
     key: 'board',
@@ -145,7 +147,6 @@ const crumbs = computed(() => {
       <div class="community-layout__main">
         <CommunityTabs
           v-if="!mdAndUp"
-          :chips="items"
           :review="reviewTab"
           :mine="myActivity"
           :show-mine="auth.isLoggedIn"

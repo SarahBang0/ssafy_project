@@ -1,13 +1,15 @@
 <script setup>
 // FR-BID-01.32 3(배포 검수 13): 모든 화면의 「맨 위로」 버튼.
 // 화면 높이의 절반보다 더 내리면 챗봇 왼쪽(같은 아래 줄)에 나타나고, 누르면 맨 위로 부드럽게 간다(동작 줄이기면 바로).
-// 챗봇 창이 열려 있으면 창과 겹치지 않게 감춘다.
+// 챗봇 창이 열려 있으면 창과 겹치지 않게 감춘다. 960 미만 오른쪽 메뉴가 열려 있어도 감춘다 (FR-MYPAGE-01.32).
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 
 import { useChatStore } from '@/stores/chat'
+import { useMobileMenuStore } from '@/stores/mobileMenu'
 import { ArrowUp } from '@lucide/vue'
 
 const chat = useChatStore()
+const mobileMenu = useMobileMenuStore()
 const visible = ref(false)
 
 function update() {
@@ -33,7 +35,7 @@ onBeforeUnmount(() => {
 <template>
   <Transition name="back-to-top">
     <button
-      v-if="visible && !chat.open"
+      v-if="visible && !chat.open && !mobileMenu.open"
       type="button"
       class="back-to-top"
       aria-label="맨 위로"

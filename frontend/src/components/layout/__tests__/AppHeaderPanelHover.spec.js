@@ -31,13 +31,20 @@ describe('헤더 펼친 메뉴 하위 항목 호버 · 초점 (FR-BID-01.56)', (
     expect(body).toMatch(/height:\s*0\s*;/)
   })
 
-  it('3 360 서랍 하위 항목도 현재 페이지 · 마우스 · 키보드 초점이면 --accent-deep 600, 회색 겹 상자 없음', () => {
+  // 요구사항 바뀜(FR-MYPAGE-01.32): 현재 페이지는 청록 700 + --teal-50 상자, 마우스 · 키보드 초점은 글자만 청록
+  it('3 360 서랍 하위 항목: 마우스 · 키보드 초점은 --accent-deep 글자만, 현재 페이지는 700 + --teal-50 바탕, 회색 겹 상자 없음', () => {
     const title = rule(
-      '\\.app-drawer :deep\\(\\.v-list-item--active \\.v-list-item-title\\),\\s*\\.app-drawer :deep\\(\\.v-list-item:hover \\.v-list-item-title\\),\\s*\\.app-drawer :deep\\(\\.v-list-item:focus-visible \\.v-list-item-title\\)',
+      '\\.app-drawer :deep\\(\\.v-list-item:hover \\.v-list-item-title\\),\\s*\\.app-drawer :deep\\(\\.v-list-item:focus-visible \\.v-list-item-title\\)',
     )
     expect(title).not.toBeNull()
     expect(title).toMatch(/color:\s*var\(--accent-deep\)\s*;/)
-    expect(title).toMatch(/font-weight:\s*600\s*;/)
+    expect(title).not.toMatch(/font-weight|background/)
+    const current = rule('\\.app-drawer :deep\\(\\.v-list-item--active \\.v-list-item-title\\)')
+    expect(current).toMatch(/color:\s*var\(--accent-deep\)\s*;/)
+    expect(current).toMatch(/font-weight:\s*700\s*;/)
+    expect(rule('\\.app-drawer :deep\\(\\.v-list-item--active\\)')).toMatch(
+      /background:\s*var\(--teal-50\)\s*;/,
+    )
     const overlay = rule('\\.app-drawer :deep\\(\\.v-list-item__overlay\\)')
     expect(overlay).toMatch(/opacity:\s*0\s*(!important)?\s*;/)
   })
