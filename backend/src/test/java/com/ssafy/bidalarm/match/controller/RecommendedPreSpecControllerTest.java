@@ -18,6 +18,7 @@ import com.ssafy.bidalarm.global.exception.GlobalExceptionHandler;
 import com.ssafy.bidalarm.match.dto.RecommendedPreSpecResponse;
 import com.ssafy.bidalarm.match.dto.RecommendedPreSpecSummary;
 import com.ssafy.bidalarm.match.service.RecommendedPreSpecService;
+import com.ssafy.bidalarm.match.service.RecommendedPreSpecSort;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -73,7 +74,7 @@ class RecommendedPreSpecControllerTest {
   // 케이스 2
   @Test
   void 파라미터_없이_호출하면_200_공통응답이고_서비스에_회원_1_20이_간다() throws Exception {
-    given(recommendedPreSpecService.recommend(any(), anyInt(), anyInt())).willReturn(응답());
+    given(recommendedPreSpecService.recommend(any(), any(), anyInt(), anyInt())).willReturn(응답());
 
     호출().andExpect(status().isOk())
         .andExpect(jsonPath("$.success").value(true))
@@ -92,28 +93,28 @@ class RecommendedPreSpecControllerTest {
         .andExpect(jsonPath("$.data.totalCount").value(1))
         .andExpect(jsonPath("$.data.collectedAt").value("2026-12-02T08:00:00+09:00"));
 
-    verify(recommendedPreSpecService).recommend(MEMBER, 1, 20);
+    verify(recommendedPreSpecService).recommend(MEMBER, RecommendedPreSpecSort.SCORE, 1, 20);
   }
 
   // 케이스 3
   @Test
   void page와_size가_빈_값이면_기본값_1_20이_간다() throws Exception {
-    given(recommendedPreSpecService.recommend(any(), anyInt(), anyInt())).willReturn(응답());
+    given(recommendedPreSpecService.recommend(any(), any(), anyInt(), anyInt())).willReturn(응답());
 
     호출("page", "", "size", "").andExpect(status().isOk());
 
-    verify(recommendedPreSpecService).recommend(MEMBER, 1, 20);
+    verify(recommendedPreSpecService).recommend(MEMBER, RecommendedPreSpecSort.SCORE, 1, 20);
   }
 
   // 케이스 4
   @ParameterizedTest
   @CsvSource({"3,100", "1,1"})
   void 경계값_page_size는_200이고_그대로_서비스에_간다(int page, int size) throws Exception {
-    given(recommendedPreSpecService.recommend(any(), anyInt(), anyInt())).willReturn(응답());
+    given(recommendedPreSpecService.recommend(any(), any(), anyInt(), anyInt())).willReturn(응답());
 
     호출("page", String.valueOf(page), "size", String.valueOf(size)).andExpect(status().isOk());
 
-    verify(recommendedPreSpecService).recommend(MEMBER, page, size);
+    verify(recommendedPreSpecService).recommend(MEMBER, RecommendedPreSpecSort.SCORE, page, size);
   }
 
   // 케이스 5
@@ -131,7 +132,7 @@ class RecommendedPreSpecControllerTest {
   // 케이스 6
   @Test
   void 서비스가_401을_던지면_401_UNAUTHORIZED_공통응답이다() throws Exception {
-    given(recommendedPreSpecService.recommend(any(), anyInt(), anyInt()))
+    given(recommendedPreSpecService.recommend(any(), any(), anyInt(), anyInt()))
         .willThrow(new BusinessException(ErrorCode.UNAUTHORIZED));
 
     호출().andExpect(status().isUnauthorized())

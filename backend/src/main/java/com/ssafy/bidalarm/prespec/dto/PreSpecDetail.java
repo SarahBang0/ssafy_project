@@ -13,6 +13,7 @@ public record PreSpecDetail(
     String title,
     String orderAgencyName,
     String demandAgencyName,
+    String agencyCode,
     Long budgetAmount,
     LocalDateTime opinionCloseAt,
     LocalDateTime registeredAt,
@@ -30,12 +31,14 @@ public record PreSpecDetail(
       PreSpecRawValues raw,
       LocalDateTime collectedAt,
       boolean watched,
-      String memo) {
+      String memo,
+      String agencyCode) {
     return new PreSpecDetail(
         row.preSpecNo(),
         row.title(),
         row.orderAgencyName(),
         row.demandAgencyName(),
+        agencyCode,
         row.budgetAmount(),
         row.opinionCloseAt(),
         row.registeredAt(),
@@ -55,6 +58,7 @@ public record PreSpecDetail(
         title,
         orderAgencyName,
         demandAgencyName,
+        agencyCode,
         budgetAmount,
         opinionCloseAt,
         registeredAt,

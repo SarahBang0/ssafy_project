@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.ssafy.bidalarm.company.dto.CompanyConditions;
 import com.ssafy.bidalarm.match.dto.RecommendedPreSpecResult;
 import com.ssafy.bidalarm.match.service.RecommendedPreSpecReader;
+import com.ssafy.bidalarm.match.service.RecommendedPreSpecSort;
 import com.ssafy.bidalarm.prespec.domain.PreSpec;
 import java.time.Clock;
 import java.time.Instant;
@@ -37,7 +38,8 @@ class RecommendedPreSpecReaderMatchTest {
   }
 
   private RecommendedPreSpecResult read(CompanyConditions conditions) {
-    return new RecommendedPreSpecReader(KST, mapper).read(conditions, 1, 100);
+    return new RecommendedPreSpecReader(KST, mapper)
+        .read(conditions, RecommendedPreSpecSort.SCORE, 1, 100);
   }
 
   private CompanyConditions conditions(

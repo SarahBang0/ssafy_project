@@ -56,7 +56,7 @@ public class RecommendedPreSpecController {
   @Operation(
       summary = "맞춤 사전규격 목록: 본공고가 나오기 전 사전규격",
       description =
-          "로그인 필요. 회사 조건(제외 키워드·예산)에 맞는 본공고가 나오기 전 사전규격을, 관심 키워드를 저장했으면 사업명에 하나라도 맞는 것만 많이 맞는 순으로. 각 항목의 matchedKeywords는 맞은 관심 키워드(저장한 글자 그대로·저장 순서, 없으면 []). 기본 1쪽 20건. 잘못된 값은 400, 토큰이 없으면 401.",
+          "로그인 필요. 회사 조건(제외 키워드·예산)에 맞는 본공고가 나오기 전 사전규격을, 관심 키워드를 저장했으면 사업명에 하나라도 맞는 것만 많이 맞는 순으로(sort: score 기본·latest·closeAt·price, 그 밖은 400). 각 항목의 matchedKeywords는 맞은 관심 키워드(저장한 글자 그대로·저장 순서, 없으면 []). 기본 1쪽 20건. 잘못된 값은 400, 토큰이 없으면 401.",
       responses = {
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
             responseCode = "200",
@@ -67,7 +67,7 @@ public class RecommendedPreSpecController {
                     examples = @ExampleObject(name = "목록", value = OK_EXAMPLE))),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
             responseCode = "400",
-            description = "page·size 범위, 숫자 형식",
+            description = "sort·page·size 범위, 숫자 형식",
             content =
                 @Content(
                     mediaType = "application/json",
@@ -85,6 +85,6 @@ public class RecommendedPreSpecController {
       @Valid RecommendedPreSpecRequest request, @AuthenticationPrincipal AuthMember member) {
     return ApiResponse.ok(
         recommendedPreSpecService.recommend(
-            member, request.pageOrDefault(), request.sizeOrDefault()));
+            member, request.sortOrDefault(), request.pageOrDefault(), request.sizeOrDefault()));
   }
 }

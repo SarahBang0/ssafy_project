@@ -62,7 +62,7 @@ class RecommendedPreSpecServiceMatchedTest {
 
   private void 준비(CompanyConditions conditions, ScoredPreSpec... items) {
     given(companyConditionService.getConditions(1L)).willReturn(conditions);
-    given(recommendedPreSpecReader.read(any(), anyInt(), anyInt()))
+    given(recommendedPreSpecReader.read(any(), any(), anyInt(), anyInt()))
         .willReturn(new RecommendedPreSpecResult(items.length, List.of(items)));
   }
 
@@ -71,7 +71,7 @@ class RecommendedPreSpecServiceMatchedTest {
   void 켜진_자리의_키워드가_matchedKeywords가_된다() {
     준비(조건(List.of("AI", "보안"), null, null), 사전규격("A", "10"));
 
-    RecommendedPreSpecResponse res = service.recommend(MEMBER, 1, 20);
+    RecommendedPreSpecResponse res = service.recommend(MEMBER, RecommendedPreSpecSort.SCORE, 1, 20);
 
     assertThat(res.items().get(0).matchedKeywords()).containsExactly("AI");
   }
@@ -81,7 +81,7 @@ class RecommendedPreSpecServiceMatchedTest {
   void 공백뿐인_키워드를_뺀_목록으로_짝짓는다() {
     준비(조건(List.of("AI", "  ", "보안"), null, null), 사전규격("A", "11"));
 
-    RecommendedPreSpecResponse res = service.recommend(MEMBER, 1, 20);
+    RecommendedPreSpecResponse res = service.recommend(MEMBER, RecommendedPreSpecSort.SCORE, 1, 20);
 
     assertThat(res.items().get(0).matchedKeywords()).containsExactly("AI", "보안");
   }
@@ -91,7 +91,7 @@ class RecommendedPreSpecServiceMatchedTest {
   void 관심_키워드가_없으면_빈_목록이다() {
     준비(조건(List.of(), 1000L, null), 사전규격("A", ""));
 
-    RecommendedPreSpecResponse res = service.recommend(MEMBER, 1, 20);
+    RecommendedPreSpecResponse res = service.recommend(MEMBER, RecommendedPreSpecSort.SCORE, 1, 20);
 
     assertThat(res.items().get(0).matchedKeywords()).isEmpty();
   }
@@ -102,7 +102,7 @@ class RecommendedPreSpecServiceMatchedTest {
     준비(조건(List.of("AI", "보안"), null, null), 사전규격("A", "01"));
     given(watchMapper.findWatchedPreSpecNos(10L, List.of("A"))).willReturn(List.of("A"));
 
-    RecommendedPreSpecResponse res = service.recommend(MEMBER, 1, 20);
+    RecommendedPreSpecResponse res = service.recommend(MEMBER, RecommendedPreSpecSort.SCORE, 1, 20);
 
     assertThat(res.items().get(0).watched()).isTrue();
     assertThat(res.items().get(0).matchedKeywords()).containsExactly("보안");
