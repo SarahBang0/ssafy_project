@@ -146,13 +146,14 @@ function onSearch(text) {
     <div class="home-main__inner">
       <div ref="leftEl" class="home-main__left">
         <p v-if="pillShown" class="home-main__pill" data-testid="home-main-pill">
-          <span class="home-main__dot" aria-hidden="true" />{{ pillTime
-          }}{{ pillTime && pillWho ? ' · ' : ''
-          }}<span
-            v-if="pillWho"
-            :class="{ 'home-main__pill-who--pending': titlePending }"
-            data-testid="home-main-pill-who"
-            >{{ pillWho }}</span
+          <span class="home-main__dot" aria-hidden="true" /><span class="home-main__pill-text"
+            >{{ pillTime }}{{ pillTime && pillWho ? ' · ' : ''
+            }}<span
+              v-if="pillWho"
+              :class="{ 'home-main__pill-who--pending': titlePending }"
+              data-testid="home-main-pill-who"
+              >{{ pillWho }}</span
+            ></span
           >
         </p>
         <p v-if="greeting" class="home-main__greeting" data-testid="home-main-greeting">
@@ -317,6 +318,11 @@ function onSearch(text) {
   color: var(--ink);
   font-size: var(--fs-meta);
   overflow-wrap: anywhere;
+}
+
+/* 글자는 한 덩어리로 흐른다. 알약의 직접 자식이면 flex 칸이 나뉘어 ' · ' 끝 공백이 사라진다 (01.70) */
+.home-main__pill-text {
+  min-width: 0;
 }
 
 .home-main__pill-who--pending {
