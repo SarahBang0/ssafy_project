@@ -213,7 +213,7 @@ function goPage(list, page) {
           data-testid="company-posts"
         >
           <h2 id="company-posts-title" class="company-box__title">
-            [{{ company.companyName }}] 작성 글
+            작성 글
             <span v-if="countText(posts)" class="company-box__count">{{ countText(posts) }}</span>
           </h2>
           <RetryNotice
@@ -387,12 +387,12 @@ function goPage(list, page) {
 .company-row {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   padding: 18px 8px;
 }
 
 .company-row__category {
-  flex: 0 0 92px;
+  flex: 0 0 72px;
 }
 
 .company-row__title {
@@ -403,10 +403,10 @@ function goPage(list, page) {
 
 .company-review {
   display: grid;
-  grid-template-columns: minmax(0, 150px) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 134px) minmax(0, 1fr) auto;
   grid-template-areas: 'agency text stars';
   align-items: center;
-  gap: 6px 16px;
+  gap: 6px 12px;
   padding: 18px 8px;
   overflow-wrap: anywhere;
 }

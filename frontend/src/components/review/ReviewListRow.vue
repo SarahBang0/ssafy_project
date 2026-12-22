@@ -205,6 +205,7 @@ const dateOf = () => formatExactTime(props.item.createdAt)?.slice(0, 10)
   .review-tab__actions {
     grid-column: 2;
     grid-row: 2;
+    margin-left: -13px;
   }
 
   .review-tab__row--manage .review-tab__agency,
@@ -236,6 +237,11 @@ const dateOf = () => formatExactTime(props.item.createdAt)?.slice(0, 10)
   .review-tab__text,
   .review-tab__actions {
     grid-column: 1;
+  }
+
+  /* 단추 안쪽 여백(약 13px)만큼 당겨 첫 글자를 글 왼쪽 끝에 맞춘다 (FR-REVIEW-06.6 2차 2번) */
+  .review-tab__actions {
+    margin-left: -13px;
   }
 
   .review-tab__detail {

@@ -258,7 +258,7 @@ describe('CompanyView 작성 글 · 리뷰 (FR-FOLLOW-01.5)', () => {
     await mountAt('/companies/7')
 
     const titles = wrapper.findAll('h2').map((t) => t.text().replace(/\s+/g, ' '))
-    expect(titles).toEqual(['[다온시스템] 작성 글 31건', '작성 리뷰 0건'])
+    expect(titles).toEqual(['작성 글 31건', '작성 리뷰 0건'])
   })
 
   it('글 줄은 분류 칩 · 글 상세 링크 · 댓글 수 · 시각이다', async () => {

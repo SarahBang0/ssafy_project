@@ -50,7 +50,7 @@ const name = useId()
   justify-content: space-between;
   gap: 8px;
   margin: 0;
-  padding: 6px 0;
+  padding: 0;
   border: 0;
 }
 
@@ -65,6 +65,8 @@ const name = useId()
 
 .star-input__star {
   display: inline-flex;
+  align-items: center;
+  min-height: 40px; /* 세 줄이 붙어 있어 누르는 칸을 줄 높이만큼 둔다 (FR-REVIEW-06.6 2차 7번) */
   padding: 0 1px;
   color: var(--accent);
   cursor: pointer;

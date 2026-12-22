@@ -116,7 +116,7 @@ function switchToEdit() {
 <template>
   <UiDialog
     :model-value="modelValue"
-    :title="targetId === null ? '리뷰 쓰기' : '리뷰 고치기'"
+    :title="targetId === null ? '리뷰 쓰기' : '리뷰 수정'"
     :busy="busy"
     @update:model-value="emit('update:modelValue', $event)"
   >
