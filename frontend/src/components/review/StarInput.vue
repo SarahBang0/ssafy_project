@@ -1,6 +1,10 @@
 <script setup>
 // 별점 고르기 (1~5). 라디오 묶음이라 키보드 화살표로 고를 수 있다.
-import { useId } from 'vue'
+// FR-REVIEW-06.6 11번: Lucide Star 24. 선은 민트, 고른 점수까지 UiHeart처럼 fill을 더해 채운다.
+import { Star } from '@lucide/vue'
+import { h, useId } from 'vue'
+
+const StarFilled = (_, { attrs }) => h(Star, { ...attrs, fill: 'currentColor' })
 
 defineProps({
   modelValue: { type: Number, default: 0 },
@@ -27,7 +31,13 @@ const name = useId()
           :aria-label="`${label} ${n}점`"
           @change="$emit('update:modelValue', n)"
         />
-        <span aria-hidden="true">{{ n <= modelValue ? '★' : '☆' }}</span>
+        <v-icon
+          :icon="n <= modelValue ? StarFilled : Star"
+          size="24"
+          class="star-input__icon"
+          :class="{ 'star-input__icon--on': n <= modelValue }"
+          aria-hidden="true"
+        />
       </label>
     </span>
   </fieldset>
@@ -49,9 +59,14 @@ const name = useId()
   font-weight: 700;
 }
 
+.star-input__stars {
+  display: inline-flex;
+}
+
 .star-input__star {
+  display: inline-flex;
   padding: 0 1px;
-  font-size: 1.25rem;
+  color: var(--accent);
   cursor: pointer;
 }
 

@@ -1,6 +1,7 @@
 <script setup>
 // FR-FOLLOW-01 회사 화면 `/companies/:companyId` (와이어프레임 D7, D-84 2번). 내 회사면 회사 프로필로 보낸다.
 // FR-FOLLOW-01.5: 회사 카드 · 작성 글 · 작성 리뷰를 서버 API로 받는다 (api/companyCards.js, 서버 01.9~01.11).
+// FR-REVIEW-06.6: 작성 글 · 작성 리뷰는 탭 없이 나란한 박스 두 개다. 목록 · 실패 · 쪽 넘김은 서로 따로다.
 // 없는 회사 · ACTIVE 회원이 없는(탈퇴한) 회사는 404 COMPANY_NOT_FOUND라 「회사를 찾을 수 없습니다」다.
 // Long을 넘는 번호는 서버가 400 INVALID_INPUT이라 다시 시도해도 같으므로 같은 안내다.
 // 「팔로잉」을 누르면 확인 창 뒤에 취소한다 (FOLLOW.md 01.4-4).
@@ -19,7 +20,6 @@ import UiChip from '@/components/ui/UiChip.vue'
 import UiEmpty from '@/components/ui/UiEmpty.vue'
 import UiStars from '@/components/ui/UiStars.vue'
 import UiStatGrid from '@/components/ui/UiStatGrid.vue'
-import UiTabs from '@/components/ui/UiTabs.vue'
 import { useAuthStore } from '@/stores/auth'
 import { formatExactTime, formatRelativeTime } from '@/utils/dateText'
 import { POST_CATEGORIES } from '@/utils/postCategories'
@@ -40,12 +40,11 @@ const phase = ref('loading')
 const retrying = ref(false)
 const company = ref(null)
 const followerCount = ref(0)
-const tab = ref('posts')
 const followersOpen = ref(false)
 const now = new Date()
 let latest = 0
 
-// 탭 목록 하나 (쪽 · 결과 · 실패)
+// 박스 목록 하나 (쪽 · 결과 · 실패)
 function makeList(fetch) {
   const list = reactive({ page: 1, body: null, failed: false, loading: false, seq: 0 })
   list.load = async (id, page = list.page) => {
@@ -81,7 +80,6 @@ async function load(id) {
   phase.value = 'loading'
   company.value = null
   followersOpen.value = false
-  tab.value = 'posts'
   posts.reset()
   reviews.reset()
   posts.load(id, 1)
@@ -149,14 +147,9 @@ const stats = computed(() => [
   { label: '가입', value: joinedMonth(company.value.joinedAt), small: true },
 ])
 
-const tabs = computed(() => [
-  {
-    key: 'posts',
-    label: `[${company.value.companyName}] 작성 글`,
-    count: posts.body?.totalCount,
-  },
-  { key: 'reviews', label: '작성 리뷰', count: reviews.body?.totalCount },
-])
+// 박스 제목 옆 건수 (받기 전 · 실패면 없음)
+const countText = (list) =>
+  list.body && !list.failed ? `${list.body.totalCount.toLocaleString('ko-KR')}건` : ''
 
 const categoryLabel = (value) => POST_CATEGORIES.find((item) => item.value === value)?.label
 
@@ -213,92 +206,111 @@ function goPage(list, page) {
       <UiStatGrid :items="stats" :columns="3" />
       <p class="company-note ui-sub mt-2 mb-5">회사 프로필에서 공개한 항목만 보입니다</p>
 
-      <UiTabs v-model="tab" :tabs="tabs" label="회사 활동 구분" />
-
-      <section v-if="tab === 'posts'" role="tabpanel" data-testid="company-posts">
-        <RetryNotice
-          v-if="posts.failed"
-          message="작성 글을 불러오지 못했습니다"
-          :retrying="posts.loading"
-          @retry="goPage(posts, posts.page)"
-        />
-        <div v-else-if="!posts.body" role="status">
-          <span class="d-sr-only">작성 글을 불러오는 중입니다</span>
-        </div>
-        <UiEmpty v-else-if="posts.body.items.length === 0" message="작성한 글이 없습니다" />
-        <template v-else>
-          <!-- 디자인 시안 v2 D7 (FR-BOARD-02.7): 건수 줄 + 왼쪽 분류 칸. 정렬 고르기는 서버에 없어 두지 않는다 -->
-          <p class="company-count mt-4">
-            작성 글 <strong>{{ posts.body.totalCount.toLocaleString('ko-KR') }}</strong> 건
-          </p>
-          <ul class="ui-list mt-3">
-            <li v-for="post in posts.body.items" :key="post.postId" class="company-row">
-              <span class="company-row__category">
-                <UiChip v-if="categoryLabel(post.category)">{{
-                  categoryLabel(post.category)
-                }}</UiChip>
-              </span>
-              <div class="company-row__text">
-                <router-link :to="`/posts/${post.postId}`" class="ui-link company-row__title">
-                  {{ post.title }}
-                </router-link>
-                <span v-if="post.commentCount > 0" class="ui-sub ml-1">
-                  [{{ post.commentCount }}]
-                </span>
-                <p class="company-row__meta ui-sub">
-                  <time :datetime="post.createdAt" :title="formatExactTime(post.createdAt)">
-                    {{ formatRelativeTime(post.createdAt, now) }}
-                  </time>
-                </p>
-              </div>
-            </li>
-          </ul>
-          <ListPagination
-            :page="posts.page"
-            :size="posts.body.size"
-            :total-count="posts.body.totalCount"
-            @update:page="goPage(posts, $event)"
+      <div class="company-boxes">
+        <section
+          class="company-box ui-card"
+          aria-labelledby="company-posts-title"
+          data-testid="company-posts"
+        >
+          <h2 id="company-posts-title" class="company-box__title">
+            [{{ company.companyName }}] 작성 글
+            <span v-if="countText(posts)" class="company-box__count">{{ countText(posts) }}</span>
+          </h2>
+          <RetryNotice
+            v-if="posts.failed"
+            message="작성 글을 불러오지 못했습니다"
+            :retrying="posts.loading"
+            @retry="goPage(posts, posts.page)"
           />
-        </template>
-      </section>
+          <div v-else-if="!posts.body" role="status">
+            <span class="d-sr-only">작성 글을 불러오는 중입니다</span>
+          </div>
+          <UiEmpty v-else-if="posts.body.items.length === 0" message="작성한 글이 없습니다" />
+          <template v-else>
+            <!-- 디자인 시안 v2 D7 (FR-BOARD-02.7): 왼쪽 분류 칸. 정렬 고르기는 서버에 없어 두지 않는다 -->
+            <ul class="ui-list mt-3">
+              <li v-for="post in posts.body.items" :key="post.postId" class="company-row">
+                <span class="company-row__category">
+                  <UiChip v-if="categoryLabel(post.category)">{{
+                    categoryLabel(post.category)
+                  }}</UiChip>
+                </span>
+                <div class="company-row__text">
+                  <router-link :to="`/posts/${post.postId}`" class="ui-link company-row__title">
+                    {{ post.title }}
+                  </router-link>
+                  <span v-if="post.commentCount > 0" class="ui-sub ml-1">
+                    [{{ post.commentCount }}]
+                  </span>
+                  <p class="company-row__meta ui-sub">
+                    <time :datetime="post.createdAt" :title="formatExactTime(post.createdAt)">
+                      {{ formatRelativeTime(post.createdAt, now) }}
+                    </time>
+                  </p>
+                </div>
+              </li>
+            </ul>
+            <ListPagination
+              :page="posts.page"
+              :size="posts.body.size"
+              :total-count="posts.body.totalCount"
+              @update:page="goPage(posts, $event)"
+            />
+          </template>
+        </section>
 
-      <section v-else role="tabpanel" data-testid="company-reviews">
-        <RetryNotice
-          v-if="reviews.failed"
-          message="작성 리뷰를 불러오지 못했습니다"
-          :retrying="reviews.loading"
-          @retry="goPage(reviews, reviews.page)"
-        />
-        <div v-else-if="!reviews.body" role="status">
-          <span class="d-sr-only">작성 리뷰를 불러오는 중입니다</span>
-        </div>
-        <UiEmpty v-else-if="reviews.body.items.length === 0" message="작성한 리뷰가 없습니다" />
-        <template v-else>
-          <ul class="ui-list mt-3">
-            <li v-for="review in reviews.body.items" :key="review.reviewId" class="company-row">
-              <div class="company-row__text">
+        <section
+          class="company-box ui-card"
+          aria-labelledby="company-reviews-title"
+          data-testid="company-reviews"
+        >
+          <h2 id="company-reviews-title" class="company-box__title">
+            작성 리뷰
+            <span v-if="countText(reviews)" class="company-box__count">{{
+              countText(reviews)
+            }}</span>
+          </h2>
+          <RetryNotice
+            v-if="reviews.failed"
+            message="작성 리뷰를 불러오지 못했습니다"
+            :retrying="reviews.loading"
+            @retry="goPage(reviews, reviews.page)"
+          />
+          <div v-else-if="!reviews.body" role="status">
+            <span class="d-sr-only">작성 리뷰를 불러오는 중입니다</span>
+          </div>
+          <UiEmpty v-else-if="reviews.body.items.length === 0" message="작성한 리뷰가 없습니다" />
+          <template v-else>
+            <ul class="ui-list mt-3">
+              <li
+                v-for="review in reviews.body.items"
+                :key="review.reviewId"
+                class="company-review"
+              >
                 <router-link
                   :to="`/agencies/${encodeURIComponent(review.agencyCode)}`"
-                  class="ui-link company-row__title"
+                  class="ui-link company-row__title company-review__agency"
                 >
                   {{ review.agencyName }}
                 </router-link>
-                <UiStars class="ml-3" :value="reviewScore(review)" show-value />
-                <p class="company-row__body">{{ review.summaryLine }}</p>
-                <p class="company-row__meta ui-sub">
-                  {{ formatExactTime(review.createdAt)?.slice(0, 10) }}
-                </p>
-              </div>
-            </li>
-          </ul>
-          <ListPagination
-            :page="reviews.page"
-            :size="reviews.body.size"
-            :total-count="reviews.body.totalCount"
-            @update:page="goPage(reviews, $event)"
-          />
-        </template>
-      </section>
+                <div class="company-review__text">
+                  <p class="company-row__body">{{ review.summaryLine }}</p>
+                  <p class="company-row__meta ui-sub">
+                    {{ formatExactTime(review.createdAt)?.slice(0, 10) }}
+                  </p>
+                </div>
+                <UiStars class="company-review__stars" :value="reviewScore(review)" show-value />
+              </li>
+            </ul>
+            <ListPagination
+              :page="reviews.page"
+              :size="reviews.body.size"
+              :total-count="reviews.body.totalCount"
+              @update:page="goPage(reviews, $event)"
+            />
+          </template>
+        </section>
+      </div>
 
       <FollowerDialog
         v-if="followersOpen"
@@ -338,13 +350,30 @@ function goPage(list, page) {
   font-size: var(--fs-meta);
 }
 
-.company-count {
-  font-size: var(--fs-small);
-  color: var(--sub);
+.company-boxes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
 }
 
-.company-count strong {
+/* 줄 모양은 화면이 아니라 박스 폭을 따른다 (아래 @container) */
+.company-box {
+  min-width: 0;
+  padding: 20px;
+  container-type: inline-size;
+}
+
+.company-box__title {
+  font-size: var(--fs-section);
+  font-weight: 700;
   color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.company-box__count {
+  margin-left: 6px;
+  color: var(--accent-deep);
+  font-variant-numeric: tabular-nums;
 }
 
 .company-head__followers {
@@ -372,6 +401,29 @@ function goPage(list, page) {
   color: var(--ink);
 }
 
+.company-review {
+  display: grid;
+  grid-template-columns: minmax(0, 150px) minmax(0, 1fr) auto;
+  grid-template-areas: 'agency text stars';
+  align-items: center;
+  gap: 6px 16px;
+  padding: 18px 8px;
+  overflow-wrap: anywhere;
+}
+
+.company-review__agency {
+  grid-area: agency;
+}
+
+.company-review__text {
+  grid-area: text;
+}
+
+.company-review__stars {
+  grid-area: stars;
+  justify-self: end;
+}
+
 .company-row__body {
   font-size: var(--fs-body);
 }
@@ -381,7 +433,30 @@ function goPage(list, page) {
   font-size: var(--fs-meta);
 }
 
+@media (max-width: 959.98px) {
+  .company-boxes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 599.98px) {
+  .company-box {
+    padding: 16px;
+  }
+}
+
+/* 좁은 박스: 리뷰는 기관 이름 · 별점이 첫 줄, 내용이 둘째 줄 */
+@container (max-width: 479.98px) {
+  .company-review {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'agency stars'
+      'text text';
+  }
+}
+
+/* 더 좁으면 글의 분류 칩을 윗줄로 */
+@container (max-width: 419.98px) {
   .company-row {
     flex-wrap: wrap;
     gap: 6px;
@@ -389,6 +464,13 @@ function goPage(list, page) {
 
   .company-row__category {
     flex-basis: 100%;
+  }
+}
+
+/* 360: 쪽 넘김 버튼 9개가 박스 안에 들어가게 사이를 더 좁힌다 */
+@container (max-width: 359.98px) {
+  .company-box :deep(.list-pagination) {
+    gap: 2px;
   }
 }
 

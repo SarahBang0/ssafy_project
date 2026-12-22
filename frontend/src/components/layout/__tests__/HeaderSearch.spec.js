@@ -223,4 +223,19 @@ describe('FR-MYPAGE-01.5 AppHeader 돋보기 검색창', () => {
 
     await vi.waitFor(() => expect(router.currentRoute.value.query).toEqual({ keyword: '도로' }))
   })
+
+  // FR-REVIEW-06.6 9: 창 위 끝 = 버튼(48px) 아래 끝 + offset = 헤더 아래 끝 + 12px
+  it('헤더 창(돋보기 · 알림 · 계정)은 헤더에서 12px 떨어지는 offset과 header-pop 전환을 쓴다', async () => {
+    const menus = () =>
+      wrapper
+        .findAllComponents({ name: 'VMenu' })
+        .map((menu) => [menu.props('offset'), menu.props('transition')])
+
+    await mountApp({ width: 1920 })
+    expect(menus()).toEqual(Array(3).fill([32, 'header-pop']))
+
+    await setWidth(360)
+    await flushPromises()
+    expect(menus()).toEqual(Array(2).fill([24.5, 'header-pop']))
+  })
 })

@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import SearchBox from '@/components/SearchBox.vue'
+import { useHeaderPop } from '@/composables/useHeaderPop'
 import { Search } from '@lucide/vue'
 
 // 헤더 돋보기 (FR-MYPAGE-01.5, D-76 1절). 누르면 돋보기 아래(오른쪽 끝 맞춤)에 검색창이 열린다.
@@ -14,6 +15,7 @@ const route = useRoute()
 const open = ref(false)
 const text = ref('')
 const panel = ref(null)
+const { popOffset } = useHeaderPop()
 
 // 비면 /bids, 아니면 /bids?keyword=<검색어> (홈 검색과 같다)
 function search(keyword) {
@@ -22,7 +24,7 @@ function search(keyword) {
 }
 
 // 열리면 입력 칸에 포커스를 둔다 (Esc·Tab으로 닫힐 때 v-menu가 포커스를 돌려 놓는 일과 짝이다).
-// 열리는 애니메이션이 끝난 뒤(after-enter)에 옮긴다. 그 전에는 검색창이 아직 visibility: hidden이라 브라우저가 focus()를 무시한다.
+// 열리는 애니메이션이 끝난 뒤(after-enter)에 옮긴다. 열리는 중에는 브라우저가 focus()를 무시할 수 있다.
 function focusInput() {
   panel.value?.$el.querySelector('input')?.focus()
 }
@@ -39,7 +41,8 @@ watch(
     v-model="open"
     :close-on-content-click="false"
     location="bottom end"
-    offset="8"
+    :offset="popOffset"
+    transition="header-pop"
     @after-enter="focusInput"
   >
     <template #activator="{ props }">

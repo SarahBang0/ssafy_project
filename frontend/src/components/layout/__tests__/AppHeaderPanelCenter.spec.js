@@ -106,11 +106,12 @@ describe('FR-BID-01.65 1-3 열린 메뉴 아래 청록 선', () => {
 })
 
 describe('FR-BID-01.65 6 계정 메뉴', () => {
-  it('v-menu offset이 8이다 (알림 종과 같음)', async () => {
+  // FR-REVIEW-06.6 9가 offset 8을 바꿨다: 헤더 아래 끝에서 12px (버튼 아래 남는 12.5 + 12, 너비 1024의 헤더 73)
+  it('v-menu가 헤더 아래 끝에서 12px 떨어지는 offset이다 (알림 종과 같음)', async () => {
     await mountApp()
     const menus = wrapper.findAllComponents({ name: 'VMenu' })
     const account = menus.find((m) => m.find('button[aria-label="내 계정"]').exists())
     expect(account, '계정 v-menu').toBeTruthy()
-    expect(Number(account.props('offset'))).toBe(8)
+    expect(Number(account.props('offset'))).toBe(24.5)
   })
 })

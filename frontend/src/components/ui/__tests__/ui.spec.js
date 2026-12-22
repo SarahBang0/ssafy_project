@@ -23,7 +23,8 @@ describe('공통 부품', () => {
   it('별점은 반올림한 개수만 채우고 점수를 읽어 준다', () => {
     const wrapper = mount(UiStars, { props: { value: 4.3, showValue: true } })
 
-    expect(wrapper.text()).toContain('★★★★☆')
+    expect(wrapper.findAll('.ui-stars__star--on')).toHaveLength(4)
+    expect(wrapper.text()).toBe('4.3')
     expect(wrapper.attributes('aria-label')).toBe('별점 5점 중 4.3점')
   })
 
