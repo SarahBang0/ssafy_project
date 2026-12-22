@@ -2,6 +2,7 @@
 // FR-FOLLOW-03.9 기관 팔로우 버튼. 비로그인이면 로그인 화면으로 보내고, 취소는 확인 창 없이 바로 한다.
 // 성공하면 change({ following })를 올린다. 실패는 상태를 그대로 두고 문구만 보인다.
 // 동작은 회사 FollowButton(FOLLOW-01)과 같고, 기관 상세의 「리뷰 쓰기」가 강조 버튼이라 둘 다 테두리 버튼이다.
+// FR-REVIEW-06.6: 색은 회사 버튼과 같은 공용 클래스 ui-follow-btn(tokens.css)이 정한다.
 import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -66,7 +67,8 @@ function onClick() {
     <UiButton
       variant="line"
       :small="small"
-      class="agency-follow__button"
+      class="agency-follow__button ui-follow-btn"
+      :class="{ 'ui-follow-btn--on': current }"
       :aria-pressed="current"
       :aria-label="`${agencyName} ${current ? '팔로잉' : '팔로우'}`.trim()"
       :aria-busy="busy ? 'true' : undefined"

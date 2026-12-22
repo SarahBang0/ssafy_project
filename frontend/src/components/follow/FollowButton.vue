@@ -87,6 +87,7 @@ async function onClick() {
       :variant="current || soft ? 'line' : 'primary'"
       :small="small"
       class="follow__button"
+      :class="{ 'ui-follow-btn': !soft, 'ui-follow-btn--on': !soft && current }"
       :aria-pressed="current"
       :aria-label="`${companyName} ${current ? '팔로잉' : '팔로우'}`.trim()"
       :aria-busy="busy ? 'true' : undefined"

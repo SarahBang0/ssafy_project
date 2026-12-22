@@ -1,5 +1,5 @@
 <script setup>
-// FR-FOLLOW-01 우리 회사 › 관심 기업 `/me/follows` (와이어프레임 E4). 탭 팔로잉/팔로워, 정렬 최근순·오래된순·가나다순.
+// FR-FOLLOW-01 우리 회사 › 관심 기업 `/me/follows` (와이어프레임 E4). 탭 팔로잉/팔로워, 정렬 최신순·오래된순·가나다순.
 // FR-FOLLOW-01.6: 두 탭은 서버 GET /me/following · /me/followers다 (api/companyCards.js, 서버 01.13~01.15).
 // 왼쪽 메뉴와 본문 여백은 묶음 틀(SectionShell, meta.section 'company')이 준다 (회사 프로필 · 맞춤 조건과 같음).
 // FR-FOLLOW-03.10: 셋째 탭 「관심 기관」은 GET /me/following-agencies다 (팔로우 최신순 고정이라 정렬 상자 없음, 정렬을 바꿔도 다시 안 부른다).
@@ -20,7 +20,7 @@ import UiTabs from '@/components/ui/UiTabs.vue'
 
 const PAGE_SIZE = 20
 const SORT_OPTIONS = [
-  { value: 'recent', label: '최근순' },
+  { value: 'recent', label: '최신순' },
   { value: 'oldest', label: '오래된순' },
   { value: 'name', label: '가나다순' },
 ]
@@ -125,7 +125,12 @@ function onCompanyChange({ companyId, following }) {
     <h1 class="text-h5 font-weight-bold mb-3">관심 기업</h1>
     <UiTabs v-model="tab" :tabs="tabs" label="관심 기업 구분">
       <template v-if="tab !== 'agencies'" #end>
-        <UiSelect v-model="sort" class="ui-field-on-page" :options="SORT_OPTIONS" />
+        <UiSelect
+          v-model="sort"
+          class="ui-field-on-page"
+          variant="outlined"
+          :options="SORT_OPTIONS"
+        />
       </template>
     </UiTabs>
 
@@ -185,6 +190,22 @@ function onCompanyChange({ companyId, following }) {
 
 .follow-list li {
   border-bottom: 1px solid var(--line);
+}
+
+/* FR-REVIEW-06.6 10: 정렬 칸을 탭 줄 경계선에서 12px 띄운다. 탭은 아래에 붙여 밑줄이 선에 닿게 하고,
+   정렬 칸이 없는 「관심 기관」 탭도 같은 높이(칸 38 + 12 + 선 1)라 탭 줄이 움직이지 않는다 */
+@media (min-width: 600px) {
+  .follows :deep(.ui-tabs) {
+    min-height: 51px;
+  }
+
+  .follows :deep(.ui-tabs__list) {
+    align-self: flex-end;
+  }
+
+  .follows :deep(.ui-select) {
+    margin-bottom: 12px;
+  }
 }
 
 /* BUG-1385: 좁은 폭에서는 탭 셋(팔로잉 · 팔로워 · 관심 기관)과 정렬 상자가 한 줄에 다 들어가지 않아 셋째 탭이 가린다.

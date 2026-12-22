@@ -105,6 +105,21 @@ describe('FR-FOLLOW-01 팔로우 버튼', () => {
     expect(router.currentRoute.value.path).toBe('/login')
   })
 
+  it('「팔로우」 · 「팔로잉」은 공용 클래스와 더하기 · 체크로 갈리고, 글 보기(soft)에는 붙이지 않는다 (FR-REVIEW-06.6 6)', async () => {
+    await mountButton()
+    expect(button().classes()).toContain('ui-follow-btn')
+    expect(button().classes()).not.toContain('ui-follow-btn--on')
+    expect(button().find('.lucide-plus').exists()).toBe(true)
+
+    await wrapper.setProps({ following: true })
+    expect(button().classes()).toContain('ui-follow-btn--on')
+    expect(button().find('.lucide-check').exists()).toBe(true)
+
+    await wrapper.setProps({ soft: true })
+    expect(button().classes()).not.toContain('ui-follow-btn')
+    expect(button().classes()).toContain('ui-btn--line')
+  })
+
   it('내 회사면 버튼이 없다', async () => {
     await mountButton({}, { myCompanyId: 3 })
 

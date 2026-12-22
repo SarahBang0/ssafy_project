@@ -353,6 +353,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutsidePoint
 }
 
 .ui-select--outlined .ui-select__list {
+  margin-top: 8px;
   width: 100%;
   min-width: 0;
   max-width: none;

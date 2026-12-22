@@ -7,6 +7,7 @@ import { useRouter } from 'vue-router'
 import { getNotifications } from '@/api/notifications'
 import NotificationRow from '@/components/notification/NotificationRow.vue'
 import UiChip from '@/components/ui/UiChip.vue'
+import { useHeaderPop } from '@/composables/useHeaderPop'
 import { useNotificationStore } from '@/stores/notifications'
 import { notificationTarget } from '@/utils/notificationText'
 import { Bell, ChevronRight } from '@lucide/vue'
@@ -15,6 +16,7 @@ const PREVIEW_SIZE = 5
 
 const router = useRouter()
 const store = useNotificationStore()
+const { popOffset } = useHeaderPop()
 
 const open = ref(false)
 const items = ref(null)
@@ -57,7 +59,13 @@ async function readAll() {
 </script>
 
 <template>
-  <v-menu v-model="open" location="bottom end" :close-on-content-click="false" :offset="8">
+  <v-menu
+    v-model="open"
+    location="bottom end"
+    :close-on-content-click="false"
+    :offset="popOffset"
+    transition="header-pop"
+  >
     <template #activator="{ props }">
       <v-btn
         v-bind="props"

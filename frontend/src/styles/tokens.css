@@ -120,6 +120,8 @@
   --shadow-teal-line: 0 2px 6px rgba(14, 138, 156, 0.18);
   /* 헤더 드롭다운 움직임 (A9): 열릴 때 220ms · 닫힐 때 160ms */
   --ease-menu: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* FR-REVIEW-06.6 9: 헤더의 돋보기 · 알림 · 계정 창이 열리고 닫히는 시간 */
+  --header-pop-time: 200ms;
   /* 앱 글꼴 Pretendard (D-96, settings.scss의 $body-font-family와 같다) */
   --font-sans:
     'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui,
@@ -479,6 +481,57 @@
 .ui-icon-hover.v-btn:hover,
 .ui-icon-hover.v-btn[aria-expanded='true'] {
   background: var(--teal-50);
+}
+
+/* FR-REVIEW-06.6 9: 헤더의 돋보기 · 알림 · 계정 창(v-menu transition="header-pop")은 8px 위에서 내려오며 나타난다.
+   창은 body로 옮겨 그려져 scoped가 닿지 않는다. 동작 줄이기면 움직임 없이 바로 */
+.header-pop-enter-active,
+.header-pop-leave-active {
+  transition:
+    opacity var(--header-pop-time) var(--ease-menu),
+    transform var(--header-pop-time) var(--ease-menu);
+}
+.header-pop-enter-from,
+.header-pop-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .header-pop-enter-active,
+  .header-pop-leave-active {
+    transition: none;
+  }
+  .header-pop-enter-from,
+  .header-pop-leave-to {
+    transform: none;
+  }
+}
+
+/* FR-REVIEW-06.6 6: 회사 · 기관 팔로우 버튼 공용 (FollowButton · AgencyFollowButton). 「팔로잉」(--on)이 더 진하다.
+   UiButton의 바탕 · 글자 !important를 이기도록 클래스를 셋 이상 겹친다. 두 상태는 선 두께 · 최소 폭이 같아 줄이 흔들리지 않는다 */
+.ui-btn.ui-follow-btn.v-btn {
+  min-width: 96px;
+  border: 1px solid var(--accent-deep);
+  background: var(--white) !important;
+  color: var(--accent-deep) !important;
+}
+/* 관심 기업 줄의 작은 버튼은 선이 생겨도 전과 같은 폭(82): 넓어지면 360에서 회사 이름의 「›」가 혼자 다음 줄로 간다 */
+.ui-btn.ui-follow-btn.v-btn--size-small {
+  min-width: 82px;
+  padding-inline: 11px;
+}
+.ui-btn.ui-follow-btn.v-btn:hover {
+  background: var(--teal-50) !important;
+}
+.ui-btn.ui-follow-btn.ui-follow-btn--on {
+  background: var(--accent-deep) !important;
+  color: var(--white) !important;
+}
+.ui-btn.ui-follow-btn.ui-follow-btn--on:hover {
+  background: var(--accent-deeper) !important;
+}
+.ui-follow-btn > .v-btn__overlay {
+  display: none;
 }
 
 /* BUG-1309 뼈대 화면 늦게 보이기: 자리는 그대로 차지하고 300ms 동안 투명했다가 0.2초에 나타난다.

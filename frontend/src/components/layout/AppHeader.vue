@@ -6,15 +6,15 @@ import { useDisplay } from 'vuetify'
 import chaltteokMark from '@/assets/chaltteok/mark-72.png'
 import HeaderSearch from '@/components/layout/HeaderSearch.vue'
 import NotificationBell from '@/components/notification/NotificationBell.vue'
+import { useHeaderPop } from '@/composables/useHeaderPop'
 import { useAuthStore } from '@/stores/auth'
 import { useNotificationStore } from '@/stores/notifications'
 import { companyMenuNames, COMPANY_MEMBERS_ITEM, showCompanyMembers } from '@/utils/memberMenu'
 import { formatRole } from '@/utils/roleText'
 import { ChevronDown, Menu, User } from '@lucide/vue'
 
-const { mdAndUp, width } = useDisplay()
-// 헤더 높이: 1440px 이상 시안 88, 미만 73 (tokens.css --header-h와 같은 값, D-95 2절)
-const headerHeight = computed(() => (width.value >= 1440 ? 88 : 73))
+const { mdAndUp } = useDisplay()
+const { headerHeight, popOffset } = useHeaderPop()
 const auth = useAuthStore()
 const route = useRoute()
 const notifications = useNotificationStore()
@@ -364,11 +364,12 @@ async function handleLogout() {
         <NotificationBell v-if="!auth.isRestoring && auth.isLoggedIn" />
         <template v-if="mdAndUp">
           <template v-if="!auth.isRestoring">
-            <!-- FR-BID-01.65 6: 아이콘 원과 8px 띄움 (알림 종 NotificationBell과 같음) -->
+            <!-- FR-REVIEW-06.6 9: 헤더 아래 끝에서 12px (돋보기 · 알림 창과 같음) -->
             <v-menu
               v-if="auth.isLoggedIn"
               location="bottom end"
-              :offset="8"
+              :offset="popOffset"
+              transition="header-pop"
               content-class="app-header__account-overlay"
             >
               <template #activator="{ props }">

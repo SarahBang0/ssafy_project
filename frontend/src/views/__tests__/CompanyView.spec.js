@@ -252,16 +252,13 @@ describe('CompanyView 회사 카드 (FR-FOLLOW-01.5)', () => {
 })
 
 describe('CompanyView 작성 글 · 리뷰 (FR-FOLLOW-01.5)', () => {
-  it('탭 이름과 건수는 서버 totalCount다', async () => {
+  it('박스 제목과 건수는 서버 totalCount다', async () => {
     vi.mocked(getCompanyPosts).mockResolvedValue(pageOf([post(1)], { totalCount: 31 }))
     vi.mocked(getCompanyReviews).mockResolvedValue(pageOf([], { totalCount: 0 }))
     await mountAt('/companies/7')
 
-    const tabs = wrapper.findAll('[role="tab"]').map((t) => t.text().replace(/\s+/g, ' '))
-    expect(tabs[0]).toContain('[다온시스템] 작성 글')
-    expect(tabs[0]).toContain('31')
-    expect(tabs[1]).toContain('작성 리뷰')
-    expect(tabs[1]).toContain('0')
+    const titles = wrapper.findAll('h2').map((t) => t.text().replace(/\s+/g, ' '))
+    expect(titles).toEqual(['작성 글 31건', '작성 리뷰 0건'])
   })
 
   it('글 줄은 분류 칩 · 글 상세 링크 · 댓글 수 · 시각이다', async () => {
@@ -283,13 +280,11 @@ describe('CompanyView 작성 글 · 리뷰 (FR-FOLLOW-01.5)', () => {
     await mountAt('/companies/7')
 
     expect(wrapper.text()).toContain('작성한 글이 없습니다')
-    await wrapper.findAll('[role="tab"]')[1].trigger('click')
     expect(wrapper.text()).toContain('작성한 리뷰가 없습니다')
   })
 
   it('리뷰 줄은 기관 상세 링크 · 별점 · 한 줄 요약 · 날짜다', async () => {
     await mountAt('/companies/7')
-    await wrapper.findAll('[role="tab"]')[1].trigger('click')
 
     const list = wrapper.find('[data-testid="company-reviews"]')
     expect(list.find('a').attributes('href')).toBe('/agencies/B552')
@@ -298,7 +293,7 @@ describe('CompanyView 작성 글 · 리뷰 (FR-FOLLOW-01.5)', () => {
     expect(list.text()).toContain('2026.12.06')
   })
 
-  it('글 목록만 실패하면 그 탭에 「작성 글을 불러오지 못했습니다」, 다시 시도하면 같은 쪽을 부른다 (카드는 그대로)', async () => {
+  it('글 목록만 실패하면 그 박스에 「작성 글을 불러오지 못했습니다」, 다시 시도하면 같은 쪽을 부른다 (카드는 그대로)', async () => {
     vi.mocked(getCompanyPosts)
       .mockRejectedValueOnce(apiError('INTERNAL_ERROR', 500))
       .mockResolvedValueOnce(pageOf([post(1)]))
@@ -326,5 +321,32 @@ describe('CompanyView 작성 글 · 리뷰 (FR-FOLLOW-01.5)', () => {
     await flushPromises()
 
     expect(getCompanyPosts).toHaveBeenLastCalledWith(7, { page: 2, size: 20 })
+  })
+
+  it('?tab=이 붙어 와도 탭 없이 두 박스가 함께 보인다 (FR-REVIEW-06.6 7)', async () => {
+    await mountAt('/companies/7?tab=reviews')
+
+    expect(wrapper.find('[role="tab"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="company-posts"] a').text()).toBe('글 1')
+    expect(wrapper.find('[data-testid="company-reviews"] a').text()).toBe('한국기관')
+  })
+
+  it('리뷰가 실패해도 글 박스는 보이고 따로 쪽을 넘긴다. 실패한 박스에는 건수가 없다 (FR-REVIEW-06.6 7)', async () => {
+    vi.mocked(getCompanyPosts).mockResolvedValue(pageOf([post(1)], { totalCount: 45 }))
+    vi.mocked(getCompanyReviews).mockRejectedValue(apiError('INTERNAL_ERROR', 500))
+    await mountAt('/companies/7')
+
+    const reviews = wrapper.find('[data-testid="company-reviews"]')
+    expect(reviews.text()).toContain('작성 리뷰를 불러오지 못했습니다')
+    expect(reviews.find('h2').text()).toBe('작성 리뷰')
+
+    await wrapper
+      .findAll('[data-testid="company-posts"] .list-pagination button')
+      .find((b) => b.text() === '2')
+      .trigger('click')
+    await flushPromises()
+
+    expect(getCompanyPosts).toHaveBeenLastCalledWith(7, { page: 2, size: 20 })
+    expect(getCompanyReviews).toHaveBeenCalledTimes(1)
   })
 })

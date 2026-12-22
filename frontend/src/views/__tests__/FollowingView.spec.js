@@ -80,7 +80,7 @@ afterEach(() => {
 })
 
 describe('FollowingView 실제 목록 (FR-FOLLOW-01.6)', () => {
-  it('열리면 두 탭을 1쪽 · 20개 · 최근순으로 부르고 탭 건수는 서버 totalCount다', async () => {
+  it('열리면 두 탭을 1쪽 · 20개 · 최신순으로 부르고 탭 건수는 서버 totalCount다', async () => {
     vi.mocked(getMyFollowing).mockResolvedValue(pageOf([row(1)], { totalCount: 41 }))
     await mountView()
 
@@ -179,7 +179,14 @@ describe('FollowingView 실제 목록 (FR-FOLLOW-01.6)', () => {
       select()
         .findAll('[role="option"]')
         .map((o) => o.text()),
-    ).toEqual(['최근순', '오래된순', '가나다순'])
+    ).toEqual(['최신순', '오래된순', '가나다순'])
+  })
+
+  it('정렬 칸은 테두리형이고 처음에 「최신순」이 골라져 있다 (FR-REVIEW-06.6 10)', async () => {
+    await mountView()
+
+    expect(select().classes()).toContain('ui-select--outlined')
+    expect(select().find('.ui-select__field').text()).toBe('최신순')
   })
 
   it('쪽이 둘 이상이면 쪽 넘김으로 그 탭의 2쪽을 부른다 (정렬은 그대로)', async () => {
