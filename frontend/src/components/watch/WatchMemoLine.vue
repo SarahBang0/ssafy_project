@@ -148,7 +148,7 @@ async function save() {
         ><v-icon
           v-if="compact"
           :icon="Pencil"
-          size="14"
+          size="16"
           class="mr-1"
           aria-hidden="true"
         />수정</v-btn
