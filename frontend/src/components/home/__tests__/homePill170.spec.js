@@ -78,5 +78,7 @@ describe('카드 가격 줄의 세로선 (FR-BID-01.70)', () => {
     expect(base).toMatch(/\.pick__deadline::before \{[^}]*left: -13px;/)
     expect(base).toMatch(/\.pick__meta \{[^}]*overflow-x: clip;/)
     expect(source).not.toContain('pick__bar')
+    // [5] 마감 글자가 카드 전체 링크 위에 그려져도 누름은 통과한다
+    expect(base).toMatch(/\.pick__deadline \{[^}]*pointer-events: none;/)
   })
 })
