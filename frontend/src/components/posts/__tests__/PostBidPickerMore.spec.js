@@ -1,7 +1,7 @@
-// FR-BOARD-03.9 「관련 공고」 검색 결과 이어 보기 · 「찜한 공고 불러오기」 창
-// api/bids의 searchBids와 api/watches의 getWatches만 목이다. 창은 body로 옮겨 그려져 document에서 찾는다.
+// FR-BOARD-03.9 「관련 공고」 검색 결과 이어 보기 · 「찜한 공고 불러오기」 펼침 목록
+// api/bids의 searchBids와 api/watches의 getWatches만 목이다.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { DOMWrapper, flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 
 import { searchBids } from '@/api/bids'
 import { getWatches } from '@/api/watches'
@@ -43,16 +43,6 @@ function deferred() {
 let wrapper
 
 beforeEach(() => {
-  // jsdom에는 visualViewport가 없다. v-dialog가 열릴 때 위치를 계산하며 쓰므로 빈 구현으로 채운다.
-  vi.stubGlobal('visualViewport', {
-    width: window.innerWidth,
-    height: window.innerHeight,
-    offsetLeft: 0,
-    offsetTop: 0,
-    scale: 1,
-    addEventListener() {},
-    removeEventListener() {},
-  })
   search.mockReset()
   watches.mockReset()
   wrapper = mount(PostBidPicker, { props: { modelValue: null }, attachTo: document.body })
@@ -60,7 +50,6 @@ beforeEach(() => {
 afterEach(() => {
   wrapper.unmount()
   document.body.innerHTML = ''
-  vi.unstubAllGlobals()
 })
 
 const input = () => wrapper.get('input')
@@ -92,12 +81,21 @@ async function scrollToEnd() {
   await box.trigger('scroll')
 }
 
-const dialog = () => new DOMWrapper(document.querySelector('.ui-dialog'))
-const rows = () => dialog().findAll('li button')
+const watchedButton = () => button(wrapper, '찜한 공고 불러오기')
+const listbox = () => wrapper.get('[role="listbox"]')
+const picked = () => wrapper.find('[data-testid="post-bid-picked"]')
+const selected = () => options().map((o) => o.attributes('aria-selected') === 'true')
 
-async function openWatched() {
-  await button(wrapper, '찜한 공고 불러오기').trigger('click')
+async function toggleWatched() {
+  await watchedButton().trigger('click')
   await flushPromises()
+}
+
+async function keydown(element, key) {
+  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+  element.dispatchEvent(event)
+  await flushPromises()
+  return event
 }
 
 describe('FR-BOARD-03.9 검색 결과 이어 보기', () => {
@@ -187,8 +185,8 @@ describe('FR-BOARD-03.9 검색 결과 이어 보기', () => {
   })
 })
 
-describe('FR-BOARD-03.9 찜한 공고 불러오기 창', () => {
-  it('type=BID로 받아 줄마다 버튼으로 보이고, 마감 지난 공고는 「마감」 · 취소 공고는 뺀다', async () => {
+describe('FR-BOARD-03.9 찜한 공고 불러오기 펼침 목록', () => {
+  it('type=BID로 받아 펼치고 마감 지난 공고는 「마감」 · 취소 공고는 뺀다 (버튼은 펼침 상태를 알리고 초점은 목록, 줄을 누르면 고른다)', async () => {
     watches.mockResolvedValue(
       pageOf([
         row(1),
@@ -196,19 +194,22 @@ describe('FR-BOARD-03.9 찜한 공고 불러오기 창', () => {
         row(3, { canceled: true }),
       ]),
     )
-    await openWatched()
+    expect(watchedButton().attributes('aria-expanded')).toBe('false')
+    await toggleWatched()
 
     expect(watches).toHaveBeenCalledWith({ type: 'BID', page: 1, size: 20 })
-    expect(rows()).toHaveLength(2)
-    expect(rows()[0].find('.ui-chip').exists()).toBe(false)
-    expect(rows()[1].get('.ui-chip').text()).toBe('마감')
-    // 창의 Enter로 글이 등록되지 않는다: form이 없고 버튼은 모두 type="button"
-    expect(dialog().find('form').exists()).toBe(false)
-    expect(
-      dialog()
-        .findAll('button')
-        .every((b) => b.attributes('type') === 'button'),
-    ).toBe(true)
+    expect(options()).toHaveLength(2)
+    expect(options()[0].find('.ui-chip').exists()).toBe(false)
+    expect(options()[1].get('.ui-chip').text()).toBe('마감')
+    expect(watchedButton().attributes('aria-expanded')).toBe('true')
+    expect(watchedButton().attributes('aria-controls')).toBe(listbox().attributes('id'))
+    expect(document.activeElement).toBe(listbox().element)
+
+    await options()[0].trigger('click')
+    await flushPromises()
+    expect(wrapper.emitted('update:modelValue')).toEqual([[bid(1)]])
+    expect(panel().exists()).toBe(false)
+    expect(document.activeElement).toBe(picked().element)
   })
 
   it('첫 쪽이 모두 취소면 「불러오는 중」인 채로 다음 쪽까지 받는다', async () => {
@@ -216,53 +217,134 @@ describe('FR-BOARD-03.9 찜한 공고 불러오기 창', () => {
     watches
       .mockResolvedValueOnce(pageOf([row(1, { canceled: true })], 21))
       .mockReturnValueOnce(second.promise)
-    await openWatched()
+    await toggleWatched()
 
     expect(watches).toHaveBeenLastCalledWith({ type: 'BID', page: 2, size: 20 })
-    expect(dialog().get('[role="status"]').text()).toBe('찜한 공고를 불러오는 중입니다')
+    expect(panel().get('[role="status"]').text()).toBe('찜한 공고를 불러오는 중입니다')
     second.resolve(pageOf([row(21)], 21))
     await flushPromises()
-    expect(rows()).toHaveLength(1)
+    expect(options()).toHaveLength(1)
   })
 
-  it('한 줄을 누르면 창이 닫히고 그 공고를 내보내며 초점은 고른 공고 묶음으로 간다', async () => {
-    watches.mockResolvedValue(pageOf([row(1)]))
-    await openWatched()
-    await rows()[0].trigger('click')
-    await flushPromises()
+  it('위아래 화살표로 옮기고 Enter로 고르며 초점은 고른 공고 묶음, 옮기기 전 Enter는 고르지 않는다', async () => {
+    watches.mockResolvedValue(pageOf([row(1), row(2), row(3)]))
+    await toggleWatched()
 
-    expect(wrapper.emitted('update:modelValue')).toEqual([[bid(1)]])
-    expect(wrapper.findComponent({ name: 'VDialog' }).props('modelValue')).toBe(false)
-    expect(document.activeElement).toBe(wrapper.get('[data-testid="post-bid-picked"]').element)
+    const early = await keydown(listbox().element, 'Enter')
+    expect(early.defaultPrevented).toBe(true)
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+
+    await keydown(listbox().element, 'ArrowUp')
+    expect(selected()).toEqual([false, false, true])
+    await keydown(listbox().element, 'ArrowDown')
+    await keydown(listbox().element, 'ArrowDown')
+    expect(selected()).toEqual([false, true, false])
+    expect(listbox().attributes('aria-activedescendant')).toBe(options()[1].attributes('id'))
+
+    const event = await keydown(listbox().element, 'Enter')
+    expect(event.defaultPrevented).toBe(true)
+    expect(wrapper.emitted('update:modelValue')).toEqual([[bid(2)]])
+    expect(panel().exists()).toBe(false)
+    expect(document.activeElement).toBe(picked().element)
+  })
+
+  it('검색 결과와 하나만 열리고 검색어는 남으며, 닫은 쪽의 늦은 응답은 버린다', async () => {
+    const lateSearch = deferred()
+    const lateWatched = deferred()
+    search.mockReturnValueOnce(lateSearch.promise).mockResolvedValueOnce(pageOf([bid(90)]))
+    watches.mockResolvedValueOnce(pageOf([row(1)])).mockReturnValueOnce(lateWatched.promise)
+
+    await find('공고')
+    await toggleWatched()
+    lateSearch.resolve(pageOf([bid(50)]))
+    await flushPromises()
+    expect(wrapper.findAll('[data-testid="post-bid-panel"]')).toHaveLength(1)
+    expect(options().map((o) => o.text())).toEqual([expect.stringContaining('공고 1')])
+    expect(input().element.value).toBe('공고')
+    expect(input().attributes('aria-expanded')).toBe('false')
+
+    await toggleWatched()
+    await toggleWatched()
+    await find('용역')
+    lateWatched.resolve(pageOf([row(70)]))
+    await flushPromises()
+    expect(wrapper.findAll('[data-testid="post-bid-panel"]')).toHaveLength(1)
+    expect(options().map((o) => o.text())).toEqual([expect.stringContaining('공고 90')])
+    expect(watchedButton().attributes('aria-expanded')).toBe('false')
+  })
+
+  it('Esc · 버튼 다시 누르기는 초점을 버튼에 두고 닫고, 바깥 누르기 · 초점이 밖으로 나가도 닫는다', async () => {
+    watches.mockReturnValueOnce(new Promise(() => {})).mockResolvedValue(pageOf([row(1)]))
+
+    await toggleWatched() // 불러오는 중: 초점은 버튼
+    await keydown(watchedButton().element, 'Escape')
+    expect(panel().exists()).toBe(false)
+    expect(document.activeElement).toBe(watchedButton().element)
+
+    await toggleWatched()
+    await keydown(listbox().element, 'Escape')
+    expect(panel().exists()).toBe(false)
+    expect(document.activeElement).toBe(watchedButton().element)
+
+    await toggleWatched()
+    await toggleWatched()
+    expect(panel().exists()).toBe(false)
+    expect(document.activeElement).toBe(watchedButton().element)
+
+    await toggleWatched()
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    await flushPromises()
+    expect(panel().exists()).toBe(false)
+
+    await toggleWatched()
+    input().element.focus()
+    await flushPromises()
+    expect(panel().exists()).toBe(false)
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })
 
   it('찜한 공고가 없으면 「찜한 공고가 없습니다」', async () => {
     watches.mockResolvedValue(pageOf([]))
-    await openWatched()
-    expect(dialog().text()).toContain('찜한 공고가 없습니다')
-    expect(rows()).toHaveLength(0)
+    await toggleWatched()
+    expect(panel().text()).toContain('찜한 공고가 없습니다')
+    expect(options()).toHaveLength(0)
   })
 
-  it('실패하면 문구와 「다시 시도」, 다시 받는 동안 초점은 창 안에 있다', async () => {
-    watches.mockRejectedValueOnce(new Error('네트워크')).mockResolvedValueOnce(pageOf([row(1)]))
-    await openWatched()
-    expect(dialog().get('[role="alert"]').text()).toContain('찜한 공고를 불러오지 못했습니다')
+  it('실패하면 문구와 「다시 시도」, 누르면 목록이 열린 채 다시 받고 초점은 목록으로 간다', async () => {
+    const second = deferred()
+    watches.mockRejectedValueOnce(new Error('네트워크')).mockReturnValueOnce(second.promise)
+    await toggleWatched()
+    expect(panel().get('[role="alert"]').text()).toContain('찜한 공고를 불러오지 못했습니다')
 
-    button(dialog(), '다시 시도').element.focus()
-    await button(dialog(), '다시 시도').trigger('click')
-    expect(dialog().element.contains(document.activeElement)).toBe(true)
+    button(panel(), '다시 시도').element.focus()
+    await button(panel(), '다시 시도').trigger('click')
+    expect(document.activeElement).toBe(watchedButton().element)
+    second.resolve(pageOf([row(1)]))
     await flushPromises()
-    expect(rows()).toHaveLength(1)
+    expect(options()).toHaveLength(1)
+    expect(document.activeElement).toBe(listbox().element)
   })
 
-  it('고르지 않고 ✕로 닫으면 초점이 「찜한 공고 불러오기」 버튼으로 돌아간다', async () => {
-    watches.mockResolvedValue(pageOf([row(1)]))
-    await openWatched()
-    rows()[0].element.focus()
-    await dialog().get('[aria-label="닫기"]').trigger('click')
+  it('끝까지 내리면 다음 쪽을 받고, 실패 뒤 「다시 시도」를 눌러도 목록은 열려 있다', async () => {
+    watches
+      .mockResolvedValueOnce(
+        pageOf(
+          bids(1, 20).map((b, i) => row(i + 1, { bid: b })),
+          21,
+        ),
+      )
+      .mockRejectedValueOnce(new Error('네트워크'))
+      .mockResolvedValueOnce(pageOf([row(21)], 21))
+    await toggleWatched()
+    await scrollToEnd()
     await flushPromises()
+    expect(panel().get('[role="alert"]').text()).toContain('공고를 더 불러오지 못했습니다')
 
-    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
-    expect(document.activeElement).toBe(button(wrapper, '찜한 공고 불러오기').element)
+    button(panel(), '다시 시도').element.focus()
+    await button(panel(), '다시 시도').trigger('click')
+    await flushPromises()
+    expect(watches).toHaveBeenLastCalledWith({ type: 'BID', page: 2, size: 20 })
+    expect(options()).toHaveLength(21)
+    expect(document.activeElement).toBe(listbox().element)
   })
 })

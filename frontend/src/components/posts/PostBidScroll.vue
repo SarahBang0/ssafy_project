@@ -1,7 +1,6 @@
 <script setup>
 // FR-BOARD-03.9 공고 줄 목록의 스크롤 상자: 5줄 높이, 바닥 근처면 more, 맨 아래에 다음 쪽의 받는 중 · 실패.
 // 줄은 기본 slot의 li다. 360에서는 줄 높이가 제각각이라 여섯째 줄이 시작하는 위치를 재서 높이로 쓴다.
-// 창이 커지며 열리는 중(scale)에도 맞게 offsetTop으로 잰다.
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 const VISIBLE_ROWS = 5

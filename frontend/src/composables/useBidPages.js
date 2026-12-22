@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 
-// FR-BOARD-03.9 「관련 공고」 검색 결과와 찜한 공고 창이 같이 쓰는 20건씩 이어 받기.
+// FR-BOARD-03.9 「관련 공고」 검색 결과와 찜한 공고 목록이 같이 쓰는 20건씩 이어 받기.
 // fetchPage(page)는 `{ items: 공고 배열, received: 서버가 준 줄 수, totalCount }`를 주는 함수다.
 export const BID_PAGE_SIZE = 20
 

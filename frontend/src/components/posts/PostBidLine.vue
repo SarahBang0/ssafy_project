@@ -1,6 +1,6 @@
 <script setup>
 // 「관련 공고」의 공고 한 줄 (FR-BOARD-03.4 · 03.9): 「마감」 칩 + 제목 + 「수요기관 · 금액 · 마감」.
-// 검색 결과와 찜한 공고 창이 같이 쓴다. 버튼 안에도 들어가므로 span으로만 그린다.
+// 검색 결과와 찜한 공고 목록이 같이 쓴다 (PostBidPanel).
 import { computed } from 'vue'
 
 import UiChip from '@/components/ui/UiChip.vue'
