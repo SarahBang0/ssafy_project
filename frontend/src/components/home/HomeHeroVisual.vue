@@ -17,6 +17,8 @@
 // 처음부터 뒤의 사이트 배경 그래픽(궤도 선 · 빛 점)이 보인다.
 // BUG-1590: 3D가 준비되면 캔버스가 0.4초에 걸쳐 나타나는데 poster는 바로 사라져 그사이 찰떡 자리가 비었다.
 // 캔버스가 다 나타날 때(STAGE_FADE_MS)까지 poster를 멈춘 채(숨쉬기 끔) 남겼다가 없앤다. 960 미만 · 동작 줄이기는 그대로다.
+// BUG-1747: 960px 미만에서는 찰떡을 터치해도 반응이 없었다. poster의 찰떡 자리에만 투명한 터치 자리를 두고, 누르면
+// img를 바닥 기준으로 눌렀다가 한 번 작게 출렁인다(transform만). 동작 줄이기면 움직이지 않는다.
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import { hasWebGL } from '@/components/home/webgl'
@@ -25,6 +27,7 @@ const VIDEO_SRC = '/hero/hero-loop.mp4'
 const POSTER_SRC = '/hero/hero-poster.jpg'
 // 3D 캔버스가 나타나는 시간 (.hero-visual__stage transition과 같다)
 const STAGE_FADE_MS = 400
+const PRESS_MS = 500
 
 function media(query) {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return null
@@ -32,8 +35,11 @@ function media(query) {
 }
 
 const WIDE_QUERY = '(min-width: 960px)'
-const reduceMotion = media('(prefers-reduced-motion: reduce)') === true
+const REDUCE_QUERY = '(prefers-reduced-motion: reduce)'
+const reduceMotion = media(REDUCE_QUERY) === true
 const wide = media(WIDE_QUERY)
+// 960px 미만인지 (터치 자리). posterOnly는 넓은 화면의 동작 줄이기에서도 참이라 따로 둔다
+const narrow = ref(wide === false)
 const posterOnly = ref(reduceMotion || wide === false)
 const try3d = !posterOnly.value && wide === true && hasWebGL()
 
@@ -44,6 +50,7 @@ const root = ref(null)
 const video = ref(null)
 const stage = ref(null)
 const frame = ref(null)
+const poster = ref(null)
 // 뒤 빛을 멈출지 (화면 밖이거나 탭이 숨겨짐)
 const still = ref(false)
 // BUG-1590: 3D가 막 준비돼 캔버스가 나타나는 동안 poster를 남겨 둔다
@@ -73,6 +80,30 @@ let disposed = false
 let cleanup3d = null
 let run3d = 0 // 3D를 켤 때마다 1씩: 폭이 바뀌어 그사이 끈 3D가 뒤늦게 뜨지 않게
 let wideList = null
+let pressAnimation = null
+
+function cancelPress() {
+  pressAnimation?.cancel()
+  pressAnimation = null
+}
+
+// 찰떡 누름: 가로로 퍼지며 눌림 → 반대로 한 번 작게 출렁 → 제자리. 다시 누르면 지금 보이는 모양에서 이어 간다
+function press() {
+  const img = poster.value
+  if (media(REDUCE_QUERY) === true || typeof img?.animate !== 'function') return
+  // 앞 애니메이션을 취소하면 none으로 돌아가므로 먼저 읽는다
+  const from = window.getComputedStyle(img).transform || 'none'
+  cancelPress()
+  pressAnimation = img.animate(
+    [
+      { transform: from, easing: 'ease-out' },
+      { transform: 'scale(1.06, 0.9)', offset: 0.25, easing: 'ease-in-out' },
+      { transform: 'scale(0.98, 1.03)', offset: 0.6, easing: 'ease-in-out' },
+      { transform: 'scale(1)' },
+    ],
+    { duration: PRESS_MS },
+  )
+}
 
 // 화면 안팎 · 탭 숨김에 맞춰 영상을 재생 · 멈추고, 뒤 빛도 멈춘다 (감시자는 하나: 이 컴포넌트 전체를 본다)
 function applyView() {
@@ -190,6 +221,8 @@ async function start3d() {
 // 폭이 960px을 넘나들 때: 넓어지면 (움직임 줄이기가 아니고 WebGL이 되면) 3D, 좁아지면 3D를 끄고 poster
 async function onWideChange(event) {
   if (disposed) return
+  narrow.value = !event.matches
+  if (event.matches) cancelPress()
   if (event.matches && posterOnly.value && !reduceMotion) {
     posterOnly.value = false
     if (!hasWebGL()) {
@@ -226,6 +259,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   disposed = true
+  cancelPress()
   releasePoster()
   wideList?.removeEventListener('change', onWideChange)
   wideList = null
@@ -252,6 +286,7 @@ onBeforeUnmount(() => {
     <div ref="frame" class="hero-visual__frame">
       <img
         v-if="posterOnly || scene3d === 'loading' || (scene3d === 'ready' && posterHold)"
+        ref="poster"
         :src="POSTER_SRC"
         alt=""
         width="1600"
@@ -273,6 +308,8 @@ onBeforeUnmount(() => {
       >
         <source :src="VIDEO_SRC" type="video/mp4" />
       </video>
+      <!-- BUG-1747: 장식이라(aria-hidden 안) button · tabindex를 두지 않는다 -->
+      <span v-if="narrow" class="hero-visual__touch" @click="press" />
     </div>
     <!-- 3D 캔버스: 히어로 구역 전체. 찰떡은 frame 칸과 같은 자리 · 크기로 그린다 -->
     <div
@@ -421,9 +458,27 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  /* BUG-1747: 눌러도 찰떡 바닥(칸 높이의 78.8%)은 제자리. frame에 transform을 주면 multiply가 끊겨 img를 움직인다 */
+  transform-origin: 50% 78.8%;
   mix-blend-mode: multiply;
   -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, transparent 100%);
   mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, transparent 100%);
+}
+
+/* BUG-1747: 960 미만에서 poster의 찰떡이 보이는 자리만 터치를 받는다. 밀면 화면은 그대로 스크롤된다 */
+.hero-visual__touch {
+  position: absolute;
+  left: 34.75%;
+  top: 36.7%;
+  width: 30.5%;
+  height: 42.1%;
+  border-radius: 50% / 65% 65% 35% 35%;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 /* BUG-1305: 3D를 불러오는 동안(약 1초, 느린 망에서는 더) poster가 멈춘 그림으로 보이지 않게 찰떡 바닥을 기준으로 아주 살짝 숨쉰다.
