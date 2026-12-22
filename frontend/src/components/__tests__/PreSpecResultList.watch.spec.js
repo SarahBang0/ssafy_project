@@ -6,6 +6,7 @@ import ApiError from '@/api/ApiError'
 import { unwatchPreSpec, watchPreSpec } from '@/api/watches'
 import PreSpecResultList from '@/components/PreSpecResultList.vue'
 import {
+  confirmRemove,
   LOGIN_DIALOG_TITLE,
   hold,
   loginAs,
@@ -94,6 +95,7 @@ describe('FR-BID-02.38 PreSpecResultList 하트 (체크리스트 8~10)', () => {
 
     hold(unwatchPreSpec)
     await press(rows(w)[1])
+    await confirmRemove()
     expect(unwatchPreSpec).toHaveBeenCalledWith('R26BD00000002')
     expect(labelOf(rows(w)[1])).toBe('찜하기')
     expect(watchPreSpec).toHaveBeenCalledTimes(1)

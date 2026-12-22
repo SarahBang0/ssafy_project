@@ -2,6 +2,7 @@ import { reactive } from 'vue'
 
 import { unwatchBid, unwatchPreSpec, watchBid, watchPreSpec } from '@/api/watches'
 import { useAuthStore } from '@/stores/auth'
+import { useWatchRemoveStore } from '@/stores/watchRemove'
 
 // 하트 토글 (FR-WATCH-01.5). 부른 쪽(화면)마다 상태가 따로다.
 // 번호별로 누른 값을 덮어써서, 같은 번호 카드가 여럿이어도 같이 바뀌고 같이 되돌아간다.
@@ -14,6 +15,7 @@ const API = {
 export function useWatchToggle(kind) {
   const api = API[kind]
   const auth = useAuthStore()
+  const removeConfirm = useWatchRemoveStore()
   const overrides = reactive(new Map())
   const pending = reactive(new Set())
   // 세대 번호: reset()이 올린다. 요청이 끝났을 때 번호가 달라졌으면 그 요청은 옛 화면 값에 대한 것이라 아무것도 건드리지 않는다.
@@ -28,13 +30,22 @@ export function useWatchToggle(kind) {
   }
 
   // 결과: null 성공(또는 401로 로그인이 비워져 안내 없음) | 'login-required' | 'not-found' | 'watch-failed' | 'unwatch-failed'
+  // | 'canceled' 해제 확인 창에서 풀지 않았다 (FR-WATCH-01.10, 안내 없음)
   async function toggle(no, serverWatched) {
     if (!auth.isLoggedIn) return 'login-required'
     // 진행 중이면 요청도 값 변경도 없다 (연타)
     if (pending.has(no)) return null
 
-    const startedGeneration = generation
     const before = isWatched(no, serverWatched)
+    // 해제는 먼저 묻는다. 찜하기는 기다림 없이 바로 채운다.
+    if (before) {
+      if (!(await removeConfirm.ask())) return 'canceled'
+      // 답을 기다리는 사이에 상태가 바뀌었을 수 있다
+      if (!auth.isLoggedIn) return 'login-required'
+      if (pending.has(no)) return null
+    }
+
+    const startedGeneration = generation
     const hadOverride = overrides.has(no)
     const previous = overrides.get(no)
     overrides.set(no, !before)
