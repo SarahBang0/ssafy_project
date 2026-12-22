@@ -18,7 +18,7 @@ class WatchedPreSpecMarkerTest extends WatchApiTestBase {
 
   private static PreSpecDetail 상세() {
     return new PreSpecDetail(
-        PRE_SPEC, "사전규격 제목", null, null, null, null, null, List.of(), List.of(), null, null, null,
+        PRE_SPEC, "사전규격 제목", null, null, null, null, null, null, List.of(), List.of(), null, null, null,
         false, null);
   }
 

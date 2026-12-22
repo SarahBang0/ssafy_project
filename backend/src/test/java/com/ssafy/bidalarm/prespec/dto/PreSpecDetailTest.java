@@ -60,7 +60,7 @@ class PreSpecDetailTest {
   }
 
   private static PreSpecDetail detailOf(CleanedPreSpec row) {
-    return PreSpecDetail.from(row, EMPTY_RAW, null, false, null);
+    return PreSpecDetail.from(row, EMPTY_RAW, null, false, null, null);
   }
 
   @Test
@@ -145,7 +145,7 @@ class PreSpecDetailTest {
     LocalDateTime collectedAt = LocalDateTime.of(2026, 12, 5, 10, 0);
     PreSpecRawValues raw = new PreSpecRawValues(attachments, 570, deadline);
 
-    PreSpecDetail d = PreSpecDetail.from(sampleRow("R26BD00271675"), raw, collectedAt, true, "메모");
+    PreSpecDetail d = PreSpecDetail.from(sampleRow("R26BD00271675"), raw, collectedAt, true, "메모", null);
 
     assertThat(d.attachments()).isEqualTo(attachments);
     assertThat(d.deliveryDays()).isEqualTo(570);
