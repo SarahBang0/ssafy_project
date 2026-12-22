@@ -133,6 +133,7 @@ function retryWatchedMore() {
 
 function choose(bid) {
   close()
+  byPointer.value = false // 초점 있던 버튼 · 목록이 사라질 때 focusout이 오지 않는 브라우저가 있다
   keyword.value = ''
   model.value = bid
 }

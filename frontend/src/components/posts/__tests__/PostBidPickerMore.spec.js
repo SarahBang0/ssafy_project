@@ -303,6 +303,20 @@ describe('FR-BOARD-03.9 찜한 공고 불러오기 펼침 목록', () => {
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })
 
+  it('마우스로 열면 초점 테두리를 숨기고, 고른 뒤 빼면 다시 키보드 초점 테두리가 보이는 상태로 돌아온다', async () => {
+    watches.mockResolvedValue(pageOf([row(1)]))
+    await watchedButton().trigger('click', { detail: 1 })
+    await flushPromises()
+    expect(wrapper.find('.post-bid-picker__by-pointer').exists()).toBe(true)
+
+    await options()[0].trigger('click')
+    await flushPromises()
+    await button(wrapper, '빼기').trigger('click')
+    await flushPromises()
+    expect(watchedButton().exists()).toBe(true)
+    expect(wrapper.find('.post-bid-picker__by-pointer').exists()).toBe(false)
+  })
+
   it('찜한 공고가 없으면 「찜한 공고가 없습니다」', async () => {
     watches.mockResolvedValue(pageOf([]))
     await toggleWatched()
