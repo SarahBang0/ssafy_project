@@ -3,8 +3,8 @@
 // FR-MYPAGE-02.4: 기관 리뷰 탭(ReviewTabView)과 「내 활동」 리뷰 탭이 함께 쓰려고 ReviewTabView에서 그대로 떼어 냈다.
 // item: 07 「전체 리뷰 목록」 items[] 한 줄. 펼침(세부 점수 3개)은 줄 안 상태다 — 목록이 다시 그려지면(쪽·조건 바뀜) 닫힌 채로 시작한다.
 // 줄을 누르면 펼치고, 기관명 · 회사명 링크와 단추를 누른 것은 그 동작에 맡긴다 (펼침 단추는 자기 click에서 처리).
-// FR-REVIEW-06.6 2번: manageable(기관 리뷰 탭만 켠다)이고 내 리뷰면 「수정」·「삭제」를 두고 edit · delete를 올린다.
-// error는 이 줄의 원문 불러오기 실패 문구, busy는 원문을 받는 중 (창과 요청은 ReviewTabView).
+// FR-REVIEW-06.6 2번: manageable(기관 리뷰 탭과 「내 활동」 리뷰 탭이 켠다, FR-MYPAGE-02.6)이고 내 리뷰면 「수정」·「삭제」를 두고 edit · delete를 올린다.
+// error는 이 줄의 원문 불러오기 실패 문구, busy는 원문을 받는 중 (요청은 composables/useReviewManage.js, 창은 두 화면).
 import { ref } from 'vue'
 
 import CompanyLink from '@/components/follow/CompanyLink.vue'

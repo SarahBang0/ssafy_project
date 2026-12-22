@@ -128,12 +128,13 @@ describe('FR-REVIEW-06.6 2번: 내 리뷰에만 수정 · 삭제', () => {
     ])
   })
 
-  it('같은 줄 부품을 쓰는 「내 활동」 리뷰 탭에는 없다', async () => {
+  // FR-MYPAGE-02.6으로 바뀜: 전에는 「내 활동」에 없었다
+  it('같은 줄 부품을 쓰는 「내 활동」 리뷰 탭에도 있다', async () => {
     await mountAt('/posts/mine?tab=reviews')
 
     expect(wrapper.find('.review-tab__row').exists()).toBe(true)
-    expect(wrapper.find('.review-tab__edit').exists()).toBe(false)
-    expect(wrapper.find('.review-tab__delete').exists()).toBe(false)
+    expect(wrapper.find('.review-tab__edit').exists()).toBe(true)
+    expect(wrapper.find('.review-tab__delete').exists()).toBe(true)
   })
 })
 

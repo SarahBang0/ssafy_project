@@ -296,10 +296,11 @@ describe('FR-BID-02.37 요청 · 이전 탭 응답 · 기준 시각 (체크리�
     expect(wrapper.text()).not.toContain('테스트 사전규격 1')
     expect(wrapper.text()).toContain('공고를 불러오는 중입니다')
     expect(reportedCollectedAt).toEqual([PRE_SPEC_COLLECTED_AT])
-    expect(tabTexts()).toEqual(['입찰 공고', '사전규격']) // 이전 탭 건수가 남지 않는다
+    // FR-BID-01.68(지은 댓글 91): 탭을 옮겨도 알고 있던 숫자는 남는다
+    expect(tabTexts()).toEqual(['입찰 공고', '사전규격1,284'])
     await answerBid(bidRequests.length - 1)
     expect(wrapper.text()).toContain('테스트 공고 1')
-    expect(tabTexts()).toEqual(['입찰 공고2', '사전규격'])
+    expect(tabTexts()).toEqual(['입찰 공고2', '사전규격1,284'])
     expect(reportedCollectedAt).toEqual([PRE_SPEC_COLLECTED_AT, BID_COLLECTED_AT])
   })
 })

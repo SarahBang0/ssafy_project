@@ -17,7 +17,8 @@ const { mdAndUp } = useDisplay()
     class="d-flex align-center justify-space-between ga-2 mb-4"
     :class="{ 'd-sr-only': tabNamed && !mdAndUp }"
   >
-    <h1 class="community-title">{{ title }}</h1>
+    <!-- tabindex: 「내 활동」에서 마지막 리뷰를 지우면 제목으로 초점이 온다 (FR-MYPAGE-02.6) -->
+    <h1 class="community-title" tabindex="-1">{{ title }}</h1>
   </div>
 </template>
 

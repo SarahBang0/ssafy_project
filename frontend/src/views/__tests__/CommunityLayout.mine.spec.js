@@ -91,7 +91,7 @@ describe('FR-MYPAGE-02.4 내 활동: 틀 · 길', () => {
     expect(lnb().find('.side-nav__group--selected').text()).toBe('내 활동')
     expect(categoryLinks(lnb()).filter((a) => a.attributes('aria-current'))).toHaveLength(0)
     // 이용 안내는 내 활동에서만 수정·삭제 위치를 알린다 (게시판 문구는 빠진다)
-    expect(guide().text()).toContain('수정·삭제는 글과 기관 화면에서 할 수 있습니다')
+    expect(guide().text()).toContain('글과 댓글은 글 화면에서 수정·삭제할 수 있습니다')
     expect(guide().text()).not.toContain('글에는 회사명이 보입니다')
 
     // 비로그인에게는 이 묶음이 없다 (로그아웃은 새로 마운트해서 확인)
