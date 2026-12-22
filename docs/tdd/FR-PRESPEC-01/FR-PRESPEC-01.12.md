@@ -1,6 +1,6 @@
 # FR-PRESPEC-01.12 사전규격 상세 응답에 수요기관 코드 `agencyCode`
 
-이슈 #1748 · PR (미정) · 수용 기준 [PRESPEC.md 「FR-PRESPEC-01.12」](../../requirements/PRESPEC.md) · 커밋 Red b40eb352 / Green 505e45aa
+이슈 #1748 · PR #1753 · 수용 기준 [PRESPEC.md 「FR-PRESPEC-01.12」](../../requirements/PRESPEC.md) · 커밋 Red b40eb352 / Green 505e45aa
 
 ## 빈틈 질문
 
