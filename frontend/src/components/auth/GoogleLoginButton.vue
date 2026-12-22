@@ -2,7 +2,7 @@
 // 「Google로 계속하기」 (FR-USER-10.7, USER.md FR-USER-10 프론트 정한 것 1 · 2 · 4번).
 // 클라이언트 ID가 없으면 아무것도 그리지 않는다. 누르면 state · nonce를 두고 구글 로그인 화면으로 간다.
 // 모양은 구글 브랜드 안내의 밝은 버튼: 흰 바탕 · 회색 테두리 · 네 색 G 로고 + 글자.
-import { ref } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 
 import { goExternal } from '@/utils/browserNav'
 import { googleClientId, startGoogleLogin } from '@/utils/googleAuth'
@@ -17,6 +17,14 @@ const props = defineProps({
 
 const enabled = googleClientId() !== null
 const leaving = ref(false)
+
+// 구글에서 뒤로가기로 돌아오면 브라우저가 이전 화면을 그대로 복원(bfcache)해 leaving이 true인 채라 버튼이 안 눌린다 (BUG-1740)
+function onPageShow(event) {
+  if (event.persisted) leaving.value = false
+}
+
+onMounted(() => window.addEventListener('pageshow', onPageShow))
+onUnmounted(() => window.removeEventListener('pageshow', onPageShow))
 
 function onClick() {
   if (leaving.value) return
