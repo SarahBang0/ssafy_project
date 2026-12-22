@@ -26,7 +26,7 @@ public class PreSpecDetailController {
       {"success": true,
        "data": {
          "preSpecNo": "9000000001", "title": "AI 민원 분석 시스템 구축",
-         "orderAgencyName": "행정안전부", "demandAgencyName": "행정안전부",
+         "orderAgencyName": "행정안전부", "demandAgencyName": "행정안전부", "agencyCode": "1100000",
          "budgetAmount": 1553562760,
          "opinionCloseAt": "2026-12-10T18:00:00+09:00",
          "registeredAt": "2026-12-01T09:00:00+09:00",
