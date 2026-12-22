@@ -158,7 +158,8 @@ describe('HomeMain 맞춤 공고 카드 묶음 (FR-BID-01.15)', () => {
     )
   })
 
-  it('[2][3] 말풍선은 「이 공고, AI에게 물어보시겠습니까?」이고 점수 글자 · 「오늘 새로」가 없다', async () => {
+  // FR-BID-01.69 (요구사항 변경): 말풍선 문구가 「이 공고, AI에게 물어보시겠습니까?」 → 「이 공고, AI에게 물어보기」
+  it('[2][3] 말풍선은 「이 공고, AI에게 물어보기」이고 점수 글자 · 「오늘 새로」가 없다', async () => {
     vi.mocked(getRecommendedBids).mockResolvedValue({ items: PICKS, totalCount: 3 })
     login({ id: 1, name: '홍길동' })
     const w = await mountMain()
@@ -166,7 +167,7 @@ describe('HomeMain 맞춤 공고 카드 묶음 (FR-BID-01.15)', () => {
     const ask = w.find('[data-testid="home-pick-ask"]')
     expect(ask.element.tagName).toBe('BUTTON')
     // FR-BID-01.21 (C3): 말풍선에서 화살표(→)를 뺐다 (지시로 바뀜)
-    expect(ask.text()).toBe('이 공고, AI에게 물어보시겠습니까?')
+    expect(ask.text()).toBe('이 공고, AI에게 물어보기')
     expect(w.find('[data-testid="home-pick"]').text()).not.toMatch(/\d+점|오늘 새로/)
   })
 

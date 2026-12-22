@@ -218,7 +218,7 @@ function onCardClick(card, event, navigate) {
 }
 
 /* 4열인데 목록이 좁으면(960~1440px, 칸 폭 93~126px) 숫자가 아이콘과 겹치고 「체크리스트」가 끊긴다 (BUG-1223).
-   목록 폭으로 재서 글자 · 여백을 줄인다 (아이콘 크기는 size 속성이 인라인이라 그대로). 1920(목록 556px)과 2열인 360은 그대로 둔다.
+   목록 폭으로 재서 글자 · 여백을 줄인다 (아이콘 크기는 size 속성이 인라인이라 그대로). 1920(목록 556px)과 600 미만(아래 따로)은 그대로 둔다.
    L3부터 아이콘은 이름 앞에 있어 모서리 자리는 없다 */
 @media (min-width: 600px) {
   @container (max-width: 549.98px) {
@@ -245,16 +245,34 @@ function onCardClick(card, event, navigate) {
   }
 }
 
-/* 360은 2열 2줄. 좁으니 안쪽 여백을 줄인다 */
+/* FR-BID-01.69 9c: 600 미만도 한 줄에 4칸. 작은 칸이라 아이콘은 숨기고 이름 · 숫자를 가운데에 둔다 */
 @media (max-width: 599.98px) {
   .home-tasks__list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 6px;
   }
 
   .home-tasks__card {
-    min-height: 92px;
-    padding: 13px;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 60px;
+    padding: 8px 2px;
+    text-align: center;
+  }
+
+  .home-tasks__icon {
+    display: none;
+  }
+
+  .home-tasks__name {
+    font-size: 13px;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+
+  .home-tasks__num {
+    font-size: 18px;
+    white-space: nowrap;
   }
 }
 </style>
