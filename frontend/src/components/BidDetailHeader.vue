@@ -172,7 +172,7 @@ const preSpecText = computed(() => {
   grid-area: actions;
 }
 
-/* 배지 높이(약 24px)의 2배쯤 띄운다 (배포 검수 44). 위 여백 16 (3차 검수 Z1-8: 헤더와 「‹ 전체 공고」 사이) */
+/* 배지 높이(약 24px)의 2배쯤 띄운다 (배포 검수 44). 위 여백 16 (3차 검수 Z1-8: 헤더와 「‹ 뒤로」 사이) */
 .bid-detail-header__crumbs {
   margin-top: 16px;
   margin-bottom: 48px;
