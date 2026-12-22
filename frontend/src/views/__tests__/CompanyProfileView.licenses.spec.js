@@ -8,6 +8,7 @@ import ApiError from '@/api/ApiError'
 import { getProfile, saveProfile } from '@/api/companies'
 import { searchLicenses } from '@/api/licenses'
 import { getRegions } from '@/api/regions'
+import licenseSource from '@/components/company/LicenseField.vue?raw'
 import { useAuthStore } from '@/stores/auth'
 import CompanyProfileView from '@/views/CompanyProfileView.vue'
 import { openProfileEditor } from './companyTestHelpers'
@@ -167,6 +168,25 @@ describe('CompanyProfileView 보유 면허 (FR-USER-03.14)', () => {
 
       expect(chipTexts(w)).toEqual([TELECOM.name])
       expect(saveProfile).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('FR-MYPAGE-01.34 칩 자리와 색', () => {
+    it('검색 칸 → 「20개까지」 안내 → 칩 순서이고, 칩은 flat에 관심 키워드 칩 색이다', async () => {
+      const w = await mountWith({ licenses: manyLicenses(20) })
+
+      const input = licenseInput(w).element
+      const note = w.findAll('p').find((p) => p.text() === LIMIT_NOTE).element
+      const chip = w.find('.v-chip')
+      const follows = Node.DOCUMENT_POSITION_FOLLOWING
+      expect(input.compareDocumentPosition(note) & follows).toBeTruthy()
+      expect(note.compareDocumentPosition(chip.element) & follows).toBeTruthy()
+      expect(chip.classes()).toEqual(
+        expect.arrayContaining(['license-field__chip', 'v-chip--variant-flat']),
+      )
+      expect(licenseSource).toMatch(
+        /\.license-field__chip \{[^}]*background: var\(--teal-50\);\s*color: var\(--accent-deep\);/,
+      )
     })
   })
 

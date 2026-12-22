@@ -3,6 +3,7 @@
 // 머리(기관명 · 기관 코드) + 숫자 카드 4칸 + 탭(진행 중 공고 · 최근 공고 · 리뷰, FR-REVIEW-02). 「리뷰 쓰기」는 비로그인이면 로그인으로 보낸다.
 // 주소의 코드가 바뀌면 다시 부르고 늦게 온 앞 응답은 버린다.
 // FR-REVIEW-01.11: 숫자 카드 4칸 · 기관 코드는 기관명 아래 · 탭 이름에 숫자 없음 · 탭은 주소 `?tab=open|recent|reviews`(바꿀 때 replace) · 기준 시각은 탭 줄 오른쪽 끝.
+// FR-MYPAGE-01.34: 리뷰 탭의 정렬 칸은 탭 줄 오른쪽 끝에 있다 (정렬 값은 여기서 갖고 목록에 넘긴다. 탭을 오가도 남고 기관이 바뀌면 처음 값).
 // FR-FOLLOW-03.9 머리줄에 기관 팔로우 버튼을 「리뷰 쓰기」 앞에 둔다 (둘은 한 묶음, 오른쪽 끝).
 // 와이어프레임의 지역·유형·평균 추정가격·계약 방법·주요 분야는 서버가 주지 않아 서버에 있는 값으로 칸을 채웠다.
 import { computed, ref, shallowRef, watch } from 'vue'
@@ -21,10 +22,16 @@ import UiAvatar from '@/components/ui/UiAvatar.vue'
 import UiBack from '@/components/ui/UiBack.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiEmpty from '@/components/ui/UiEmpty.vue'
+import UiSelect from '@/components/ui/UiSelect.vue'
 import UiTabs from '@/components/ui/UiTabs.vue'
 import { useAuthStore } from '@/stores/auth'
 import { formatCollectedAt } from '@/utils/dateText'
 import { Pencil } from '@lucide/vue'
+
+const SORT_OPTIONS = [
+  { value: 'latest', label: '최신순' },
+  { value: 'rating', label: '별점 높은순' },
+]
 
 const route = useRoute()
 const router = useRouter()
@@ -56,6 +63,8 @@ watch(
     if (route.name === 'agency-detail') tab.value = tabFromQuery(value)
   },
 )
+
+const sort = ref('latest') // 리뷰 정렬
 
 // 리뷰 쓰기·고치기 창
 const dialogOpen = ref(false)
@@ -103,6 +112,7 @@ watch(
     agency.value = null
     tab.value = tabFromQuery(route.query.tab)
     dialogOpen.value = false
+    sort.value = 'latest'
     load(code)
   },
   { immediate: true },
@@ -147,6 +157,7 @@ const stats = computed(() => {
 // FR-REVIEW-01.8: 공고 탭(진행 중 · 최근)의 기준 시각은 서버의 collectedAt(공고 수집 마지막 성공 시각, FR-REVIEW-01.9).
 // 값이 없거나(null) 읽을 수 없으면 그 줄을 숨긴다. 리뷰 탭은 공공데이터가 아니라 보이지 않는다.
 const collectedText = computed(() => formatCollectedAt(agency.value?.collectedAt))
+const showCollected = computed(() => Boolean(collectedText.value) && tab.value !== 'review')
 
 // FR-REVIEW-01.11 3번: 탭 이름에는 숫자를 붙이지 않는다 (숫자는 위 카드에 있다)
 const tabs = [
@@ -224,17 +235,26 @@ const tabs = [
             :tabs="tabs"
             label="기관 정보 구분"
             class="agency-tabs mb-2"
+            :class="{ 'agency-tabs--collected': showCollected }"
+            sort-row
             @update:model-value="selectTab"
           >
-            <!-- FR-REVIEW-01.11 9번: 기준 시각은 탭 줄 오른쪽 끝(360은 탭 위 오른쪽) -->
+            <!-- FR-REVIEW-01.11 9번: 기준 시각은 탭 줄 오른쪽 끝 (600 미만은 탭 줄 바로 아래 오른쪽, FR-MYPAGE-01.34) -->
             <template #end>
               <p
-                v-if="collectedText && tab !== 'review'"
+                v-if="showCollected"
                 class="agency-collected ui-num"
                 data-testid="agency-collected"
               >
                 {{ collectedText }} · 실시간이 아닙니다
               </p>
+              <UiSelect
+                v-else-if="tab === 'review'"
+                v-model="sort"
+                class="agency-sort"
+                variant="outlined"
+                :options="SORT_OPTIONS"
+              />
             </template>
           </UiTabs>
           <section role="tabpanel">
@@ -250,6 +270,7 @@ const tabs = [
               v-else
               :agency-code="agency.agencyCode"
               :reload-key="reviewReload"
+              :sort="sort"
               @edit="openDialog"
               @changed="onReviewChanged"
             />
@@ -417,15 +438,38 @@ const tabs = [
     padding: 12px;
   }
 
-  /* 360: 기준 시각은 탭 줄 위 오른쪽 */
-  .agency-tabs {
+  /* FR-MYPAGE-01.34: 「별점 높은순」이 안 잘리는 폭 */
+  .agency-sort {
+    --ui-select-w: 104px;
+  }
+
+  /* FR-MYPAGE-01.34: 기준 시각은 탭 줄 바로 아래 오른쪽 (위에 두면 리뷰 탭으로 바꿀 때 탭이 올라간다).
+     탭 · 밑줄 · 선 자리는 리뷰 탭(한 줄)과 같다. 선을 목록의 border로 그리면 목록의 안쪽 여백 4(초점 테두리 자리)만큼
+     어긋나서 ::after로 목록 바로 아래에 긋는다 */
+  .ui-tabs.agency-tabs--collected {
     flex-wrap: wrap;
+    row-gap: 0;
+    border-bottom: 0;
+  }
+
+  .ui-tabs.agency-tabs--collected :deep(.ui-tabs__list) {
+    flex: 1 1 100%;
+    align-items: flex-end;
+    min-height: 50px; /* 리뷰 탭 줄 안쪽 42(43 - 선 1) + 위아래 안쪽 여백 8 */
+  }
+
+  .ui-tabs.agency-tabs--collected::after {
+    content: '';
+    order: 1;
+    flex: 0 0 100%;
+    height: 1px;
+    background: var(--line);
   }
 
   .agency-collected {
-    order: -1;
+    order: 2;
     flex: 1 0 100%;
-    padding-bottom: 8px;
+    padding: 8px 0 0;
     text-align: right;
   }
 }

@@ -123,11 +123,11 @@ function onCompanyChange({ companyId, following }) {
 <template>
   <div class="follows">
     <h1 class="text-h5 font-weight-bold mb-3">관심 기업</h1>
-    <UiTabs v-model="tab" :tabs="tabs" label="관심 기업 구분">
+    <UiTabs v-model="tab" :tabs="tabs" label="관심 기업 구분" sort-row>
       <template v-if="tab !== 'agencies'" #end>
         <UiSelect
           v-model="sort"
-          class="ui-field-on-page"
+          class="ui-field-on-page follows-sort"
           variant="outlined"
           :options="SORT_OPTIONS"
         />
@@ -192,39 +192,10 @@ function onCompanyChange({ companyId, following }) {
   border-bottom: 1px solid var(--line);
 }
 
-/* FR-REVIEW-06.6 10: 정렬 칸을 탭 줄 경계선에서 12px 띄운다. 탭은 아래에 붙여 밑줄이 선에 닿게 하고,
-   정렬 칸이 없는 「관심 기관」 탭도 같은 높이(칸 38 + 12 + 선 1)라 탭 줄이 움직이지 않는다 */
-@media (min-width: 600px) {
-  .follows :deep(.ui-tabs) {
-    min-height: 51px;
-  }
-
-  .follows :deep(.ui-tabs__list) {
-    align-self: flex-end;
-  }
-
-  .follows :deep(.ui-select) {
-    margin-bottom: 12px;
-  }
-}
-
-/* BUG-1385: 좁은 폭에서는 탭 셋(팔로잉 · 팔로워 · 관심 기관)과 정렬 상자가 한 줄에 다 들어가지 않아 셋째 탭이 가린다.
-   탭 줄을 꽉 채우고 정렬 상자를 다음 줄 오른쪽으로 내린다. 밑줄이 탭 바로 아래 오도록 경계선도 탭 줄로 옮긴다.
-   공용 UiTabs는 그대로 두고 이 화면에서만 바꾼다. */
+/* FR-MYPAGE-01.34: 탭 + 정렬 칸 한 줄 모양은 UiTabs sort-row가 맡고, 여기서는 좁은 폭의 칸 폭(「가나다순」까지)만 정한다 */
 @media (max-width: 599.98px) {
-  .follows :deep(.ui-tabs) {
-    flex-wrap: wrap;
-    row-gap: 12px;
-    border-bottom: 0;
-  }
-
-  .follows :deep(.ui-tabs__list) {
-    flex-basis: 100%;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .follows :deep(.ui-select) {
-    margin-left: auto;
+  .follows-sort {
+    --ui-select-w: 88px;
   }
 }
 </style>
