@@ -130,7 +130,7 @@ const rows = computed(() => items.value.map(row))
       </p>
 
       <template v-else>
-        <div class="collect-logs__filters">
+        <div class="collect-logs__filters ui-field-on-page">
           <UiSelect
             :model-value="condition.jobType ?? ALL"
             :options="JOB_OPTIONS"

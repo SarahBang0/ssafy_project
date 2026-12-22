@@ -79,6 +79,8 @@ function focus(side) {
   ;(side === 'to' ? toRef : fromRef).value?.focus()
 }
 defineExpose({ focus })
+// FR-BID-01.66 4번: 칸과 달력 사이 8px. 기준이 상자 테두리(1px) 안쪽의 input이라 1을 더한다
+const PICKER_OFFSET = 9
 // 날짜 달력: 어느 칸의 달력이 열려 있는지 ('from' | 'to' | null). 칸마다 달력 하나
 const openSide = ref(null)
 // 메뉴(v-menu) 객체는 화면을 다시 그리게 하지 않는 보통 객체에 둔다
@@ -198,6 +200,7 @@ function focusFrom(event) {
         :close-on-content-click="false"
         :activator-props="{ 'aria-haspopup': 'dialog' }"
         location="bottom start"
+        :offset="PICKER_OFFSET"
         content-class="ui-range-menu"
         @update:model-value="onMenuToggle(side, $event)"
       >
@@ -257,7 +260,7 @@ function focusFrom(event) {
 </template>
 
 <style scoped>
-/* 01.35 G2 입력 칸: 테두리 없이 --bg, 높이 --field-h, 모서리 6, 누르면 청록 1px, 오류면 빨간 1px */
+/* 01.35 G2 입력 칸: 테두리 없이 --field-bg, 높이 --field-h, 모서리 6, 누르면 청록 1px, 오류면 빨간 1px */
 .ui-range {
   display: flex;
   align-items: center;
@@ -266,7 +269,7 @@ function focusFrom(event) {
   padding: 0 12px;
   border: 1px solid transparent;
   border-radius: var(--radius-md);
-  background: var(--bg);
+  background: var(--field-bg);
   cursor: text;
 }
 

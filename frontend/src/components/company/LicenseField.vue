@@ -6,6 +6,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 
 import { searchLicenses } from '@/api/licenses'
+import CompanyFormRow from '@/components/company/CompanyFormRow.vue'
 import { useAuthStore } from '@/stores/auth'
 
 const DEBOUNCE_MS = 300
@@ -145,13 +146,12 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div>
-    <label
-      :id="`${inputId}-label`"
-      :for="inputId"
-      class="d-block text-body-2 font-weight-medium mb-2"
-      >보유 면허</label
-    >
+  <CompanyFormRow size="wide">
+    <template #name>
+      <label :id="`${inputId}-label`" :for="inputId" class="d-block text-body-2 font-weight-medium"
+        >보유 면허</label
+      >
+    </template>
     <div v-if="modelValue.length > 0" class="d-flex flex-wrap ga-2 mb-2">
       <v-chip
         v-for="license in modelValue"
@@ -220,7 +220,7 @@ onBeforeUnmount(() => {
       {{ SEARCH_FAILED }}
     </p>
     <p v-if="full" :id="limitId" class="text-caption mt-1 mb-0">{{ LIMIT_NOTE }}</p>
-  </div>
+  </CompanyFormRow>
 </template>
 
 <style scoped>

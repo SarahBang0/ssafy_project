@@ -23,10 +23,10 @@ describe('배포 검수 1.5차 공통 (FR-BID-01.35)', () => {
     )
   })
 
-  it('G2 입력 칸은 테두리 없이 --bg, 누르면 청록 1px, 조건 칸 높이 40', () => {
+  it('G2 입력 칸은 테두리 없이 --field-bg(FR-MYPAGE-01.29), 누르면 청록 1px, 조건 칸 높이 40', () => {
     expect(
       rule(theme, ':is(.v-application, .v-overlay-container) .v-field.v-field--variant-outlined'),
-    ).toMatch(/background:\s*var\(--bg\)/)
+    ).toMatch(/background:\s*var\(--field-bg\)/)
     expect(rule(theme, '.v-field--variant-outlined .v-field__outline')).toMatch(
       /--v-field-border-opacity:\s*0/,
     )
@@ -35,6 +35,39 @@ describe('배포 검수 1.5차 공통 (FR-BID-01.35)', () => {
     )
     expect(tokens).toMatch(/--field-h:\s*40px/)
     expect(rule(tokens, '.ui-field-label')).toMatch(/color:\s*var\(--sub\)/)
+  })
+
+  it('입력 칸 바탕은 --bg보다 연한 --field-bg이고, 페이지 바탕 위 칸과 못 고르는 칸은 --bg를 유지한다 (FR-MYPAGE-01.29)', () => {
+    expect(tokens).toMatch(/--field-bg:\s*#f7f7f8;/)
+    expect(tokens).toMatch(/--bg:\s*#f2f2f2;/)
+    expect(rule(tokens, '.ui-field-on-page')).toMatch(/--field-bg:\s*var\(--bg\)/)
+    expect(
+      rule(theme, ':is(.v-application, .v-overlay-container) .v-field.v-field--disabled'),
+    ).toMatch(/--field-bg:\s*var\(--bg\)/)
+    for (const [path, selector] of [
+      ['src/components/ui/UiSelect.vue', '\n.ui-select__field'],
+      ['src/components/ui/UiRangeField.vue', '\n.ui-range'],
+    ]) {
+      expect(rule(read(path), selector)).toMatch(/background:\s*var\(--field-bg\)/)
+    }
+    for (const view of [
+      'CompanyConditionsView',
+      'MyPageSummaryView',
+      'FollowingView',
+      'admin/CollectLogsView',
+    ]) {
+      expect(read(`src/views/${view}.vue`)).toContain('ui-field-on-page')
+    }
+  })
+
+  it('내 정보 두 표의 값 칸은 --white 바탕이고 그 안 입력칸은 --field-bg다 (FR-MYPAGE-01.29)', () => {
+    for (const [path, selector] of [
+      ['src/components/mypage/MyInfoCard.vue', '\n.my-info-card__value'],
+      ['src/components/mypage/PasswordField.vue', '\n.password-field__value'],
+    ]) {
+      expect(rule(read(path), selector)).toMatch(/background:\s*var\(--white\)/)
+    }
+    expect(read('src/views/MyPageView.vue')).not.toContain('ui-field-on-page')
   })
 
   it('G3 보조 버튼은 테두리 없이 --bg, 마우스 올리면 --bg-hover (Vuetify outlined · UiButton line 모두)', () => {

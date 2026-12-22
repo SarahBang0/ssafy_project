@@ -125,7 +125,12 @@ function onCompanyChange({ companyId, following }) {
     <h1 class="text-h5 font-weight-bold mb-3">관심 기업</h1>
     <UiTabs v-model="tab" :tabs="tabs" label="관심 기업 구분">
       <template v-if="tab !== 'agencies'" #end>
-        <UiSelect v-model="sort" variant="outlined" :options="SORT_OPTIONS" />
+        <UiSelect
+          v-model="sort"
+          class="ui-field-on-page"
+          variant="outlined"
+          :options="SORT_OPTIONS"
+        />
       </template>
     </UiTabs>
 

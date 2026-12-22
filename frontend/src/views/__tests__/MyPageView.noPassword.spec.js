@@ -158,9 +158,8 @@ describe('FR-USER-10.9 비밀번호 없는 회원의 내 정보 화면', () => {
       expect(withdraw).not.toHaveBeenCalled()
       expect(auth.accessToken).toBeNull()
       expect(dialog().textContent).toContain('탈퇴했습니다')
-      expect(dialog().textContent).toContain(
-        '2027년 1월 8일부터 같은 이메일로 다시 가입할 수 있습니다',
-      )
+      // FR-MYPAGE-01.29: 안내 문구가 짧아졌다
+      expect(dialog().textContent).toContain('같은 이메일 재가입: 2027년 1월 8일부터')
     })
   })
 

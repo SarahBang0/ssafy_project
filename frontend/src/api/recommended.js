@@ -14,10 +14,10 @@ export function getRecommendedBids({ sort, page, size } = {}) {
 }
 
 // 맞춤 사전규격 한 쪽을 받는다 (GET /pre-specs/recommended).
-// 인자: { page, size }. 받더라도 sort는 보내지 않는다(사전규격은 정렬이 없다). 모두 없으면 쿼리 없이 부른다.
+// 인자: { sort, page, size }. 모두 없으면 쿼리 없이 부른다.
 // 돌려주는 값: 인터셉터가 꺼낸 data (07 「맞춤 사전규격」 items·page·size·totalCount·collectedAt), 오류는 ApiError.
-export function getRecommendedPreSpecs({ page, size } = {}) {
-  return http.get('/pre-specs/recommended', { params: { page, size } })
+export function getRecommendedPreSpecs({ sort, page, size } = {}) {
+  return http.get('/pre-specs/recommended', { params: { sort, page, size } })
 }
 
 // FR-MATCH-02.9 맞춤 화면 탭 건수용 (02.6 M3 되돌림). 같은 두 API를 한 건짜리(page 1 · size 1)로 부른다.

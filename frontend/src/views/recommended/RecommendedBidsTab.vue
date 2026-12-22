@@ -7,7 +7,6 @@ import BidCardSkeleton from '@/components/BidCardSkeleton.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import RecommendedEmptyNotice from '@/components/recommended/RecommendedEmptyNotice.vue'
-import RecommendedSortBar from '@/components/recommended/RecommendedSortBar.vue'
 import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
 import { getRecommendedBids } from '@/api/recommended'
 import { useRecommendedList } from '@/composables/useRecommendedList'
@@ -20,7 +19,7 @@ import { RECOMMENDED_CONDITIONS_KEY } from '@/utils/recommendedConditions'
 import { watchFailureMessage } from '@/utils/watchMessage'
 
 // 맞춤 목록의 「공고」 탭 (FR-MATCH-01.14). 주소 쿼리(sort·page)가 유일한 출처다.
-// 쿼리가 바뀌거나(뒤로·앞으로 포함) 틀의 reloadToken이 오르면(저장했는데 이미 1쪽) useRecommendedList.load로 다시 부르고, 정렬·쪽 이동은 router.push로 주소만 바꾼다.
+// 쿼리가 바뀌거나(뒤로·앞으로 포함) 틀의 reloadToken이 오르면(저장했는데 이미 1쪽) useRecommendedList.load로 다시 부르고, 쪽 이동은 router.push로 주소만 바꾼다. 정렬 칸은 틀의 탭 줄에 있다 (FR-BID-01.66 2차-1).
 // FR-MATCH-01.26: 결과는 굵은 윗선 + 줄 목록(BidRow). 1.5차(FR-MATCH-02.6)에서 「n개 일치」는 제목 위 줄로, 탭 건수는 지움, 한 쪽 7줄(→ FR-BID-01.64 바뀜 6: 「n개 일치」를 빼고 8줄).
 // 하트는 FR-MATCH-01.16 (검색 결과 목록 SearchResultList와 같은 방식), 빈 목록 안내는 01.15 (RecommendedEmptyNotice).
 const route = useRoute()
@@ -68,7 +67,6 @@ const view = computed(() => {
   if (items.value.length > 0) return 'cards'
   return totalCount.value > 0 ? 'past-end' : 'empty'
 })
-const ready = computed(() => view.value !== 'error' && view.value !== 'loading')
 const showPagination = computed(
   () => view.value === 'cards' && Math.ceil(totalCount.value / size.value) >= 2,
 )
@@ -78,11 +76,6 @@ function go(changes) {
     name: 'recommended',
     query: toRecommendedQuery({ ...condition.value, ...changes }),
   })
-}
-
-// 정렬을 바꾸면 쪽은 1 (주소에서 빠진다)
-function onSort(sort) {
-  go({ sort, page: 1 })
 }
 
 // 하트 (FR-MATCH-01.16). items가 새로 오면(정렬·쪽이 바뀌어 다시 불러옴) 서버 값이 진실이라 덮어쓴 값과 문구를 비운다.
@@ -124,13 +117,6 @@ watch(items, () => {
 <template>
   <section data-testid="recommended-bids-tab">
     <h2 class="d-sr-only">맞춤 공고 목록</h2>
-
-    <RecommendedSortBar
-      class="mb-4"
-      :sort="condition.sort"
-      :total-count="ready ? totalCount : null"
-      @update:sort="onSort"
-    />
 
     <!-- 로딩: 읽기 프로그램에는 한 번만 알리고, 스켈레톤은 감춘다 -->
     <template v-if="view === 'loading'">
@@ -198,6 +184,5 @@ watch(items, () => {
 
   /* BidRow가 줄 폭을 보고 좁은 모양으로 바뀌게 한다 (BUG-1716) */
   container-type: inline-size;
-  border-top: 1px solid var(--line);
 }
 </style>

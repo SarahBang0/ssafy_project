@@ -17,6 +17,8 @@ import {
   NAME_MESSAGE,
   PASSWORD_MESSAGE,
   PERSONAL_INVITE_MESSAGE,
+  passwordErrorOnBlur,
+  passwordErrorOnInput,
   SERVER_COMPANY_OR_CODE_MESSAGE,
   SERVER_EMAIL_MESSAGE,
   SERVER_PASSWORD_MESSAGE,
@@ -171,10 +173,14 @@ function resetEmailCheck() {
 function onInput(key, value) {
   values[key] = value
   if (key === 'email') emailError.value = null
-  else errors[key] = ''
+  else errors[key] = key === 'password' ? passwordErrorOnInput(value, errors.password) : ''
   if (key === 'email' && value.trim() !== emailCheck.email) resetEmailCheck()
   // 비밀번호를 고치면 확인 칸 오류도 지운다
   if (key === 'password') errors.passwordConfirm = ''
+}
+
+function onPasswordBlur() {
+  errors.password = passwordErrorOnBlur(values.password, errors.password)
 }
 
 function onPasswordConfirmBlur() {
@@ -392,6 +398,7 @@ async function onSubmit() {
             :aria-invalid="Boolean(errors.password)"
             aria-describedby="signup-password-help"
             @update:model-value="onInput('password', $event)"
+            @blur="onPasswordBlur"
           />
           <p
             id="signup-password-help"

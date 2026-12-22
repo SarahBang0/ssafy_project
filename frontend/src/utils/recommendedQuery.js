@@ -5,6 +5,8 @@
 
 const MAX_PAGE = 2147483647 // 서버 Integer 최대
 const SORTS = ['score', 'closeAt', 'price']
+// 사전규격은 latest가 더 있다 (FR-BID-01.66 15번)
+const PRE_SPEC_SORTS = ['score', 'latest', 'closeAt', 'price']
 
 // 같은 키가 여러 번이면 첫 값만 본다. 값이 null(`?sort`)이거나 키가 없으면 undefined.
 function firstValue(query, key) {
@@ -12,9 +14,9 @@ function firstValue(query, key) {
   return value ?? undefined
 }
 
-// 정확히 score·closeAt·price일 때만 그 값, 아니면 score
-function parseSort(value) {
-  return SORTS.includes(value) ? value : 'score'
+// 정확히 sorts에 있는 값일 때만 그 값, 아니면 score
+function parseSort(value, sorts) {
+  return sorts.includes(value) ? value : 'score'
 }
 
 // 숫자만(부호·공백 없이) 1~MAX_PAGE이면 그 수, 아니면 1
@@ -30,21 +32,24 @@ function parsePage(value) {
  */
 export function parseRecommendedQuery(query) {
   return {
-    sort: parseSort(firstValue(query, 'sort')),
+    sort: parseSort(firstValue(query, 'sort'), SORTS),
     page: parsePage(firstValue(query, 'page')),
   }
 }
 
 /**
- * 맞춤 사전규격 주소 쿼리 → { page } (정렬 없음, sort는 읽지 않는다)
+ * 맞춤 사전규격 주소 쿼리 → { sort, page } (그대로 요청 파라미터로 쓴다)
  * @param {Record<string, string | null | (string | null)[]>} query vue-router 쿼리 모양
  */
 export function parseRecommendedPreSpecQuery(query) {
-  return { page: parsePage(firstValue(query, 'page')) }
+  return {
+    sort: parseSort(firstValue(query, 'sort'), PRE_SPEC_SORTS),
+    page: parsePage(firstValue(query, 'page')),
+  }
 }
 
 /**
- * { sort, page } → 주소 쿼리 (값은 글자, sort score·page 1은 생략). 사전규격({ page })도 같이 쓴다.
+ * { sort, page } → 주소 쿼리 (값은 글자, sort score·page 1은 생략). 사전규격도 같이 쓴다.
  * @param {{ sort?: string, page?: number }} condition
  */
 export function toRecommendedQuery({ sort, page }) {

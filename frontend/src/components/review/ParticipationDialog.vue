@@ -139,7 +139,7 @@ async function submit() {
           v-model="selected"
           type="radio"
           name="participation-bid"
-          class="participation-dialog__radio"
+          class="participation-dialog__radio ui-radio"
           :value="item.bidNo"
           :disabled="item.verified || busy"
         />
@@ -218,10 +218,9 @@ async function submit() {
   color: var(--sub);
 }
 
+/* 원 모양은 tokens.css .ui-radio. 제목 첫 줄(줄 높이 1.5)의 세로 가운데에 맞춘다 */
 .participation-dialog__radio {
-  flex: 0 0 auto;
-  margin-top: 3px;
-  accent-color: var(--accent-strong);
+  margin-top: calc((1.5 * var(--fs-small) - 18px) / 2);
 }
 
 .participation-dialog__text {

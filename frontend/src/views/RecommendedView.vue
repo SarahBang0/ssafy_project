@@ -4,13 +4,20 @@
 // 맞춤 조건은 이 틀이 마운트 때 한 번만 받아 줄·두 탭·빈 목록 안내가 같이 쓴다 (정한 것 43번). 탭을 옮겨도 다시 부르지 않는다.
 // FR-MATCH-02.9 (배포 검수 12/10 R6, 02.6 M3 탭 건수 되돌림): 열 때 두 탭 건수를 함께 받아 「입찰 공고 n」 · 「사전규격 n」.
 // 사전규격 탭에 한 번 들어가야 건수가 보이던 것을 고친다. 받기 전 · 못 받으면 그 탭은 이름만이다.
+// FR-BID-01.66 2차-1: 정렬은 탭 줄 오른쪽 끝 (두 탭 같은 자리). 목록 위 「n건」 줄은 없다.
 import { computed, onBeforeUnmount, provide, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { getConditions } from '@/api/companies'
 import { countRecommendedBids, countRecommendedPreSpecs } from '@/api/recommended'
 import ConditionsBar from '@/components/conditions/ConditionsBar.vue'
+import RecommendedSortBar from '@/components/recommended/RecommendedSortBar.vue'
 import { RECOMMENDED_CONDITIONS_KEY } from '@/utils/recommendedConditions'
+import {
+  parseRecommendedPreSpecQuery,
+  parseRecommendedQuery,
+  toRecommendedQuery,
+} from '@/utils/recommendedQuery'
 
 const route = useRoute()
 const router = useRouter()
@@ -70,10 +77,20 @@ async function onRetry() {
   retrying.value = false
 }
 
+// 정렬은 지금 탭의 주소 sort를 읽는다. 모르는 값은 score이고 주소는 고쳐 쓰지 않는다.
+const isPreSpec = computed(() => route.name === 'recommended-pre-specs')
+const sort = computed(() => {
+  const parse = isPreSpec.value ? parseRecommendedPreSpecQuery : parseRecommendedQuery
+  return parse(route.query).sort
+})
+
+// 정렬을 바꾸면 쪽은 1 (주소에서 빠진다)
+function onSort(value) {
+  router.push({ name: route.name, query: toRecommendedQuery({ sort: value, page: 1 }) })
+}
+
 // 사전규격 탭에는 분류·협상이 쓰이지 않아 그 배지만 흐리게 한다 (정한 것 38번)
-const dimmedKinds = computed(() =>
-  route.name === 'recommended-pre-specs' ? ['category', 'negotiation'] : [],
-)
+const dimmedKinds = computed(() => (isPreSpec.value ? ['category', 'negotiation'] : []))
 
 // 저장하면 보낸 6키가 새 조건이다 (다시 부르지 않는다). 그다음 지금 탭을 1쪽부터 다시 부른다 (정한 것 49번):
 // 주소에 page가 있으면 page만 빼 push하고, 없으면(이미 1쪽) reloadToken을 올려 탭이 같은 조건으로 한 번 더 부르게 한다.
@@ -111,20 +128,30 @@ function onSaved(payload) {
     <!-- 선택된 탭은 라우트 이름으로 정한다. Vuetify의 링크 활성(exact)은 쿼리까지 같아야 해서,
          ?sort=·?page=가 있는 공고 주소로 돌아오면 「사전규격」 선택이 남았다 (#476 리뷰).
          「공고」의 exact는 사전규격 탭에서 「공고」 링크가 같이 활성이 되지 않게 둔다 -->
-    <!-- FR-MATCH-02.6 M3(1.5차): 탭은 이름만이다. 건수는 목록 위 「n건」에만 있다 (01.26의 탭 건수를 지움) -->
-    <!-- FR-MATCH-02.9: M3의 탭 건수 지움을 되돌린다. 열 때 받은 두 건수를 이름 뒤에 (목록 위 「n건」은 그대로) -->
-    <v-tabs :model-value="route.name" align-tabs="start" class="recommended__tabs mb-4">
-      <v-tab to="/recommended" value="recommended" exact class="text-none">
-        입찰 공고<span v-if="countText(counts.bid)" class="recommended__count">{{
-          countText(counts.bid)
-        }}</span>
-      </v-tab>
-      <v-tab to="/recommended/pre-specs" value="recommended-pre-specs" class="text-none">
-        사전규격<span v-if="countText(counts.preSpec)" class="recommended__count">{{
-          countText(counts.preSpec)
-        }}</span>
-      </v-tab>
-    </v-tabs>
+    <!-- FR-MATCH-02.9: 열 때 받은 두 건수를 탭 이름 뒤에 -->
+    <!-- FR-BID-01.66 2차-1 · 2차-2: 모양은 전체 공고 탭 줄과 같다 (tokens.css .ui-sort-tabs) -->
+    <div class="ui-sort-tabs mb-2">
+      <div class="ui-sort-tabs__bar">
+        <v-tabs :model-value="route.name" align-tabs="start" class="recommended__tabs">
+          <v-tab to="/recommended" value="recommended" exact class="text-none">
+            입찰 공고<span v-if="countText(counts.bid)" class="recommended__count">{{
+              countText(counts.bid)
+            }}</span>
+          </v-tab>
+          <v-tab to="/recommended/pre-specs" value="recommended-pre-specs" class="text-none">
+            사전규격<span v-if="countText(counts.preSpec)" class="recommended__count">{{
+              countText(counts.preSpec)
+            }}</span>
+          </v-tab>
+        </v-tabs>
+        <RecommendedSortBar
+          class="ui-sort-tabs__sort"
+          :pre-spec="isPreSpec"
+          :sort="sort"
+          @update:sort="onSort"
+        />
+      </div>
+    </div>
 
     <router-view />
   </div>

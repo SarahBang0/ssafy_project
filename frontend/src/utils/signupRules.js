@@ -47,6 +47,18 @@ export function validateSignupPassword(value) {
   return typeof value === 'string' && PASSWORD_PATTERN.test(value) ? null : PASSWORD_MESSAGE
 }
 
+// FR-MYPAGE-01.29: 새 비밀번호를 정하는 칸(내 정보 · 가입 · 재설정)의 조건 바로 알림. current는 지금 칸 오류다.
+
+/** 칸에서 나올 때. 값이 있고 조건에 안 맞으면 조건 문구, 비었거나 맞으면 지금 오류 그대로. */
+export function passwordErrorOnBlur(value, current) {
+  return value !== '' && validateSignupPassword(value) !== null ? PASSWORD_MESSAGE : current
+}
+
+/** 고칠 때. 조건 오류는 아직 안 맞으면 남고 맞거나 비면 사라진다. 다른 오류는 바로 사라진다. */
+export function passwordErrorOnInput(value, current) {
+  return current === PASSWORD_MESSAGE ? passwordErrorOnBlur(value, '') : ''
+}
+
 /** 비밀번호와 앞뒤 공백까지 그대로 비교한다. 확인 칸이 비어 있어도 비밀번호가 있으면 다르다. */
 export function validateSignupPasswordConfirm(password, confirm) {
   return password === confirm ? null : PASSWORD_CONFIRM_MESSAGE

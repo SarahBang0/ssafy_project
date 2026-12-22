@@ -39,7 +39,6 @@ export default createVuetify({
     VSelect: { variant: 'outlined', density: 'comfortable', color: 'primary' },
     VAutocomplete: { variant: 'outlined', density: 'comfortable', color: 'primary' },
     VCheckbox: { color: 'primary', density: 'comfortable' },
-    VRadio: { color: 'primary' },
     VSwitch: { color: 'secondary', inset: true },
     VTabs: { color: 'primary', sliderColor: 'secondary' },
     VChip: { label: true },

@@ -41,7 +41,6 @@ const member = {
   companyName: '테스트(주)',
 }
 const COLLECTED_AT = '2026-12-03T09:00:00+09:00'
-const NOTICE = '사전규격은 관심·제외 키워드와 예산만 반영합니다'
 const NO_1 = 'PS2026120001'
 
 function deferred() {
@@ -165,10 +164,11 @@ afterEach(async () => {
 //   `.pre-spec-card…` 선택자는 `.pre-spec-row…`로, 「카드」 이름은 「줄」로 바꿨다. 기대하는 동작(하트 · 일치 칩 · 서버 순서)은 그대로다.
 describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
   describe('불러오기', () => {
-    it('[1] ?sort=price&page=abc는 { page: 1 }로 한 번 부르고(sort 무시) 주소는 그대로다', async () => {
+    // FR-BID-01.66 15번(요구사항 변경): 주소의 sort를 읽어 요청에 보낸다
+    it('[1] ?sort=price&page=abc는 sort price · page 1로 한 번 부르고 주소는 그대로다', async () => {
       await mountAt('/recommended/pre-specs?sort=price&page=abc')
 
-      expect(calls()).toEqual([{ page: 1, size: 8 }])
+      expect(calls()).toEqual([{ sort: 'price', page: 1, size: 8 }])
       expect(getRecommendedBids).not.toHaveBeenCalled()
       expect(url()).toBe('/recommended/pre-specs?sort=price&page=abc')
     })
@@ -182,9 +182,9 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
       await settleAt('/recommended/pre-specs')
 
       expect(calls()).toEqual([
-        { page: 1, size: 8 },
-        { page: 3, size: 8 },
-        { page: 1, size: 8 },
+        { sort: 'score', page: 1, size: 8 },
+        { sort: 'score', page: 3, size: 8 },
+        { sort: 'score', page: 1, size: 8 },
       ])
     })
 
@@ -196,7 +196,7 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
       await router.push('/recommended?page=2')
       await settleAt('/recommended?page=2')
 
-      expect(calls()).toEqual([{ page: 2, size: 8 }])
+      expect(calls()).toEqual([{ sort: 'score', page: 2, size: 8 }])
     })
   })
 
@@ -231,40 +231,40 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
     expect(cards()).toHaveLength(3)
   })
 
-  describe('[4] 안내 한 줄', () => {
-    it('목록·로딩·실패 어느 때나 보이고, 정렬 바와 점수 칩은 없다', async () => {
+  // FR-BID-01.66 14번(요구사항 변경): 고정 안내 한 줄과 목록 위 「n건」 줄을 없앴다
+  describe('[4] 안내 한 줄 · 건수 줄 없음', () => {
+    it('목록·로딩·실패 어느 때나 안내 문구가 없고, 점수 칩은 없다', async () => {
+      const notice = '사전규격은 관심·제외 키워드와 예산만 반영합니다'
       await mountAt('/recommended/pre-specs')
-      expect(wrapper.text()).toContain(NOTICE)
+      expect(wrapper.text()).not.toContain(notice)
 
       await fail(0, serverError())
-      expect(wrapper.text()).toContain(NOTICE)
+      expect(wrapper.text()).not.toContain(notice)
 
       await buttonByText('다시 시도').trigger('click')
       await answer(1)
 
-      expect(wrapper.text()).toContain(NOTICE)
-      expect(wrapper.find('[aria-label="정렬"]').exists()).toBe(false)
+      expect(wrapper.text()).not.toContain(notice)
       expect(wrapper.text()).not.toContain('개 일치')
     })
   })
 
-  describe('[5] 건수·기준 시각', () => {
+  describe('[5] 기준 시각', () => {
     // FR-MYPAGE-01.11 (디자이너 검수 12/08): 제목 옆 기준 시각 알약을 없애고 LNB 상자(SectionShell)로 넘긴다
-    it('성공하면 「1,234건」이 보이고 응답 기준 시각을 묶음 틀로 넘기며 알약은 없다', async () => {
+    it('성공하면 「n건」 줄 없이 응답 기준 시각을 묶음 틀로 넘기며 알약은 없다', async () => {
       await mountAt('/recommended/pre-specs')
       await answer(0, body({ totalCount: 1234 }))
 
-      expect(wrapper.text()).toContain('1,234건')
+      expect(tabArea().text()).not.toContain('1,234건')
       expect(reportedCollectedAt.at(-1)).toBe(COLLECTED_AT)
       expect(pill()).toBeUndefined()
     })
 
-    it('collectedAt이 null이면 알약만 없고 건수·카드는 보인다', async () => {
+    it('collectedAt이 null이면 알약만 없고 카드는 보인다', async () => {
       await mountAt('/recommended/pre-specs')
       await answer(0, body({ collectedAt: null }))
 
       expect(pill()).toBeUndefined()
-      expect(wrapper.text()).toContain('3건')
       expect(cards()).toHaveLength(3)
     })
   })
@@ -300,7 +300,7 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
       const items = Array.from({ length: 8 }, (_, i) => preSpec(i + 1))
       await answer(0, body({ items, size: 8, totalCount: 20 }))
 
-      expect(calls()).toEqual([{ page: 1, size: 8 }])
+      expect(calls()).toEqual([{ sort: 'score', page: 1, size: 8 }])
       expect(wrapper.findAll('.pre-spec-row')).toHaveLength(8)
       expect(wrapper.find('.pre-spec-card').exists()).toBe(false)
       expect(wrapper.find('.recommended-pre-specs__rows').exists()).toBe(true)
@@ -445,17 +445,18 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
   })
 
   describe('쪽', () => {
-    it('[8] 총 쪽수가 2 이상이면 쪽 줄이 보이고, 2쪽을 누르면 page만 남는다 (주소의 sort는 빠진다)', async () => {
+    // FR-BID-01.66 15번(요구사항 변경): 쪽을 옮겨도 sort가 남는다
+    it('[8] 총 쪽수가 2 이상이면 쪽 줄이 보이고, 2쪽을 누르면 sort는 남고 page가 붙는다', async () => {
       await mountAt('/recommended/pre-specs?sort=price')
       await answer(0, body({ totalCount: 41 }))
       expect(hasPagination()).toBe(true)
 
       await pageButton(2).trigger('click')
-      await settleAt('/recommended/pre-specs?page=2')
+      await settleAt('/recommended/pre-specs?sort=price&page=2')
 
       expect(calls()).toEqual([
-        { page: 1, size: 8 },
-        { page: 2, size: 8 },
+        { sort: 'price', page: 1, size: 8 },
+        { sort: 'price', page: 2, size: 8 },
       ])
     })
 
@@ -523,5 +524,56 @@ describe('RecommendedPreSpecsTab (FR-MATCH-01.18)', () => {
     await mountAt('/recommended/pre-specs')
 
     expect(tabArea().find('h2').text()).toBe('맞춤 사전규격 목록')
+  })
+})
+
+describe('FR-BID-01.66 15번 사전규격 정렬', () => {
+  // FR-BID-01.66 2차-1: 정렬 칸이 탭 안이 아니라 맞춤 공고 틀의 탭 줄에 있다
+  const sortField = () => wrapper.find('.ui-sort-tabs__bar .ui-select__field')
+  const openSort = async () => {
+    await sortField().trigger('click')
+    return wrapper.findAll('.ui-sort-tabs__bar [role="option"]')
+  }
+  const choose = async (label) => {
+    const options = await openSort()
+    await options.find((o) => o.text() === label).trigger('click')
+  }
+
+  it('선택지는 네 개이고, 「최신순」을 고르면 주소와 요청의 sort가 latest다', async () => {
+    await mountAt('/recommended/pre-specs')
+    await answer(0)
+
+    expect((await openSort()).map((o) => o.text())).toEqual([
+      '일치 많은순',
+      '최신순',
+      '마감 임박순',
+      '금액 높은순',
+    ])
+    await sortField().trigger('click')
+    await choose('최신순')
+    await settleAt('/recommended/pre-specs?sort=latest')
+
+    expect(calls().at(-1)).toEqual({ sort: 'latest', page: 1, size: 8 })
+  })
+
+  it('모르는 sort는 「일치 많은순」(score)으로 본다', async () => {
+    await mountAt('/recommended/pre-specs?sort=zzz')
+
+    expect(calls()).toEqual([{ sort: 'score', page: 1, size: 8 }])
+    expect(sortField().text()).toBe('일치 많은순')
+  })
+
+  it('정렬을 바꾸면 1쪽으로 가고, 쪽을 옮겨도 sort는 남는다', async () => {
+    await mountAt('/recommended/pre-specs?page=2')
+    await answer(0, body({ page: 2, totalCount: 40 }))
+
+    await choose('마감 임박순')
+    await settleAt('/recommended/pre-specs?sort=closeAt')
+    await answer(1, body({ totalCount: 40 }))
+
+    await pageButton(2).trigger('click')
+    await settleAt('/recommended/pre-specs?sort=closeAt&page=2')
+
+    expect(calls().at(-1)).toEqual({ sort: 'closeAt', page: 2, size: 8 })
   })
 })

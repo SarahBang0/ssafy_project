@@ -686,7 +686,7 @@ describe('BidSearchView (FR-BID-02.21)', () => {
       page: 1,
       size: 8,
     })
-    expect(wrapper.find('.v-select__selection').text()).toBe('교육서비스')
+    expect(wrapper.find('.v-autocomplete__selection').text()).toBe('교육서비스')
   })
 })
 

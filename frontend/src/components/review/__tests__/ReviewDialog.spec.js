@@ -181,7 +181,7 @@ describe('FR-REVIEW-02 리뷰 창', () => {
       return dialogSource.slice(at, dialogSource.indexOf('}', at))
     }
     const base = block('.review-dialog__text')
-    expect(base).toMatch(/background:\s*var\(--bg\)/)
+    expect(base).toMatch(/background:\s*var\(--field-bg\)/)
     expect(base).toMatch(/border:\s*1px solid transparent/)
     expect(base).toMatch(/border-radius:\s*var\(--radius-md\)/)
     expect(base).toMatch(/font-size:\s*var\(--fs-body\)/)

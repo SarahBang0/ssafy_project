@@ -208,4 +208,12 @@ describe('FR-REVIEW-04.8 참가 확인 요청 결과', () => {
     await flushPromises()
     expect(getParticipationCandidates).toHaveBeenCalledTimes(2)
   })
+
+  it('[FR-MYPAGE-01.29] 라디오는 사이트 공통 원 모양(ui-radio)이다', async () => {
+    vi.mocked(getParticipationCandidates).mockResolvedValue({ items: ITEMS })
+    await open()
+
+    expect(radios()).toHaveLength(3)
+    expect(radios().every((r) => r.classes().includes('ui-radio'))).toBe(true)
+  })
 })

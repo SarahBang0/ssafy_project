@@ -126,7 +126,7 @@ loadCategories()
 </script>
 
 <template>
-  <div class="company-conditions">
+  <div class="company-conditions ui-field-on-page">
     <div class="mb-6">
       <div class="d-flex flex-wrap align-center justify-space-between ga-2">
         <h1 class="company-conditions__title mb-1">
