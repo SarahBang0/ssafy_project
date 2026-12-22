@@ -228,7 +228,8 @@ function pickStage(stage) {
   outline-offset: -2px;
 }
 
-.plan-card:hover .plan-card__link {
+/* 링크의 ::after가 줄 전체를 덮어 줄 어디에 올려도 켜지고, 그 위의 체크리스트 버튼 · 드롭다운에서는 켜지지 않는다 (FR-MYPAGE-01.30) */
+.plan-card__link:hover {
   color: var(--accent-deep);
 }
 

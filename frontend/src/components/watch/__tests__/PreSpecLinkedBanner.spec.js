@@ -2,6 +2,7 @@ import { RouterLinkStub, mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
 import PreSpecLinkedBanner from '@/components/watch/PreSpecLinkedBanner.vue'
+import bannerSource from '@/components/watch/PreSpecLinkedBanner.vue?raw'
 
 // FR-DATA-10.7 찜 목록의 「본공고가 올라왔습니다」 줄. 07 WatchItem 모양 그대로 (서버 #964, FR-DATA-10.5)
 const closeAt = '2026-12-20T17:00:00+09:00'
@@ -103,5 +104,17 @@ describe('PreSpecLinkedBanner 두 줄 (FR-MYPAGE-01.12)', () => {
     expect(lead.classes()).toContain('linked-banner__lead')
     expect(wrapper.text()).not.toContain('올라왔습니다 ·')
     expect(wrapper.text()).toContain('공고를 사전규격에서 입찰 공고로 옮겼습니다')
+  })
+})
+
+// FR-MYPAGE-01.30 42번: NEW 칩은 상자의 세로 가운데
+describe('PreSpecLinkedBanner NEW 배지 자리 (FR-MYPAGE-01.30)', () => {
+  it('NEW 칩은 상자 바로 아래 첫 칸이고, 상자가 세로 가운데로 맞춘다', () => {
+    const banner = mountBanner([item()]).find('.linked-banner')
+
+    expect(banner.element.firstElementChild.textContent.trim()).toBe('NEW')
+    const css = bannerSource.slice(bannerSource.indexOf('.linked-banner {'))
+    const rule = css.slice(0, css.indexOf('}'))
+    expect(rule).toContain('align-items: center')
   })
 })

@@ -359,7 +359,7 @@ describe('SearchFilterPanel (FR-BID-02.13)', () => {
     const wrapper = await mountAt(PC)
 
     expect(negotiation(wrapper).element.closest('label').textContent.trim()).toBe(
-      '협상에 의한 계약만',
+      '제안서로 평가하는 공고만',
     )
     expect(includeClosed(wrapper).element.closest('label').textContent.trim()).toBe(
       '마감 지난 공고 포함',
@@ -593,7 +593,7 @@ describe('SearchFilterPanel (FR-BID-02.13)', () => {
   // FR-BID-02.24 [1]: 체크 칸은 누르면 바로 apply. 값은 지금 적용한 필터에 그 칸만 바꾼 것이고, 적용 안 한 칸 글자는 보내지도 지우지도 않는다.
   describe('체크 칸 바로 적용 (FR-BID-02.24)', () => {
     it.each([
-      ['협상에 의한 계약만', negotiation, { negotiation: true, includeClosed: false }],
+      ['제안서로 평가하는 공고만', negotiation, { negotiation: true, includeClosed: false }],
       ['마감 지난 공고 포함', includeClosed, { negotiation: false, includeClosed: true }],
     ])('[1] 「%s」를 누르면 apply가 바로 한 번 올라온다', async (_, checkbox, toggles) => {
       const wrapper = await mountAt(PC)
@@ -678,7 +678,7 @@ describe('SearchFilterPanel (FR-BID-02.13)', () => {
         '수요기관: 조달청',
         '금액: 1,000원 ~ 5,000원',
         '마감일: 12/03 ~ 12/10',
-        '협상에 의한 계약만',
+        '제안서로 평가하는 공고만',
         '마감 지난 공고 포함',
       ])
     })
@@ -713,7 +713,7 @@ describe('SearchFilterPanel (FR-BID-02.13)', () => {
       const wrapper = await mountAt(PC, { filter: { minPrice: 1000, negotiation: true } })
 
       await removeButton(wrapper, '금액: 1,000원 ~').trigger('click')
-      await removeButton(wrapper, '협상에 의한 계약만').trigger('click')
+      await removeButton(wrapper, '제안서로 평가하는 공고만').trigger('click')
 
       expect(wrapper.emitted('apply')).toStrictEqual([
         [{ negotiation: true, includeClosed: false }],
@@ -788,7 +788,7 @@ describe('SearchFilterPanel (FR-BID-02.21)', () => {
 describe('SearchFilterPanel 배치 (#978)', () => {
   // FR-BID-02.23 (디자인 시안 v2 377:4160): 「마감 지난 공고 포함」이 스위치에서 체크 칸으로 바뀌어 고침.
   // 예전 확인(#978 스위치가 체크박스 글자와 겹치지 않게 왼쪽 여백)은 스위치가 없어져 「두 칸 모두 체크 칸」 확인으로 바꾼다. 값 · 적용 동작 테스트는 그대로다.
-  it('「협상에 의한 계약만」과 「마감 지난 공고 포함」은 둘 다 토글 칩(안에 체크박스)이다', () => {
+  it('「제안서로 평가하는 공고만」과 「마감 지난 공고 포함」은 둘 다 토글 칩(안에 체크박스)이다', () => {
     const wrapper = mountPanel()
 
     const closed = wrapper.find('#filter-include-closed').element

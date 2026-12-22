@@ -150,10 +150,12 @@ describe('FR-MYPAGE-01.2 ② 찜한 공고 [6]', () => {
 })
 
 describe('FR-MYPAGE-01.2 ② 읽기 전용 카드 [7][8]', () => {
-  it('[7] 카드에 「♥ 찜 해제」·메모 「수정」이 없고 메모가 있으면 「메모: …」 글만 보인다', async () => {
-    await mountWith([watchItem(1, { memo: '제안서 초안 12/02까지' })])
+  // FR-MYPAGE-01.30 83번(요구사항 변경): 입찰 현황 줄에는 메모와 「사전규격에서 넘어옴」 칩이 없다
+  it('[7] 카드에 「♥ 찜 해제」·메모 「수정」이 없고 메모 · 「사전규격에서 넘어옴」 칩도 보이지 않는다', async () => {
+    await mountWith([watchItem(1, { memo: '제안서 초안 12/02까지', fromPreSpec: true })])
 
-    expect(watches().text()).toContain('메모: 제안서 초안 12/02까지')
+    expect(watches().text()).not.toContain('제안서 초안 12/02까지')
+    expect(watches().text()).not.toContain('사전규격에서 넘어옴')
     expect(buttonTexts()).not.toContain('♥ 찜 해제')
     expect(buttonTexts()).not.toContain('수정')
     expect(watches().find('textarea').exists()).toBe(false)

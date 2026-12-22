@@ -39,7 +39,7 @@ export function toConditionBadgeGroups(conditions) {
     groups.push({ kind: 'category', title: '분류', values: conditions.categories })
   }
   if (conditions.negotiationOnly === true) {
-    groups.push({ kind: 'negotiation', title: null, values: ['협상 계약만'] })
+    groups.push({ kind: 'negotiation', title: null, values: ['제안서 평가만'] })
   }
   return groups
 }
