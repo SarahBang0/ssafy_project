@@ -257,5 +257,6 @@ async function save() {
 .my-info-card__value {
   font-size: var(--fs-body);
   color: var(--ink);
+  background: var(--white);
 }
 </style>

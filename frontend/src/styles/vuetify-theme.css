@@ -232,6 +232,17 @@
   font-size: var(--fs-chip);
 }
 
+/* 칩 지우기 버튼 (FR-MYPAGE-01.29): 누르는 영역은 18×18 고정(긴 글자 칩에서도 줄지 않는다), 아이콘은 16 */
+.v-chip .v-chip__close {
+  justify-content: center;
+  flex: 0 0 18px;
+  height: 18px;
+}
+
+.v-chip .v-chip__close .v-icon {
+  font-size: 16px;
+}
+
 /* 모서리 묶음 (디자이너 검수 12/08, FR-MYPAGE-01.11): 알약 · 크게 둥근 모양을 쓰지 않는다.
    Vuetify 모서리 클래스도 4 / 6으로 덮는다 (프로필 사진 v-avatar · 알림 점 · 챗봇 버튼은 각 부품이 따로 둥글린다) */
 .rounded-pill,

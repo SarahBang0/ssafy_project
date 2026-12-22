@@ -52,13 +52,22 @@ describe('배포 검수 1.5차 공통 (FR-BID-01.35)', () => {
     }
     for (const view of [
       'CompanyConditionsView',
-      'MyPageView',
       'MyPageSummaryView',
       'FollowingView',
       'admin/CollectLogsView',
     ]) {
       expect(read(`src/views/${view}.vue`)).toContain('ui-field-on-page')
     }
+  })
+
+  it('내 정보 두 표의 값 칸은 --white 바탕이고 그 안 입력칸은 --field-bg다 (FR-MYPAGE-01.29)', () => {
+    for (const [path, selector] of [
+      ['src/components/mypage/MyInfoCard.vue', '\n.my-info-card__value'],
+      ['src/components/mypage/PasswordField.vue', '\n.password-field__value'],
+    ]) {
+      expect(rule(read(path), selector)).toMatch(/background:\s*var\(--white\)/)
+    }
+    expect(read('src/views/MyPageView.vue')).not.toContain('ui-field-on-page')
   })
 
   it('G3 보조 버튼은 테두리 없이 --bg, 마우스 올리면 --bg-hover (Vuetify outlined · UiButton line 모두)', () => {

@@ -64,7 +64,7 @@ load()
 
 <template>
   <!-- 마이페이지 띠 · LNB는 SectionShell이 그린다 (route meta.section 'mypage', 시안 v2 E6, FR-USER-03.16) -->
-  <div class="my-page ui-field-on-page">
+  <div class="my-page">
     <h1 class="my-page__title mb-6">내 정보</h1>
     <v-row>
       <v-col cols="12">
