@@ -167,7 +167,7 @@ watch(
   background: var(--border);
 }
 
-/* 묶음 이름 배지: 민트 바탕 · 청록 글자. 이름 없는 협상 묶음은 「협상 계약만」이 같은 배지다 */
+/* 묶음 이름 배지: 민트 바탕 · 청록 글자. 이름 없는 협상 묶음은 「제안서 평가만」이 같은 배지다 */
 .condition-badges__name {
   flex: none;
   display: inline-flex;

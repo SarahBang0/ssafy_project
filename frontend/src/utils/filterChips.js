@@ -41,7 +41,7 @@ export function toFilterChips(filter = {}, { preSpec = false } = {}) {
     })
   }
   if (!preSpec && filter.negotiation === true)
-    chips.push({ key: 'negotiation', label: '협상에 의한 계약만', keys: ['negotiation'] })
+    chips.push({ key: 'negotiation', label: '제안서로 평가하는 공고만', keys: ['negotiation'] })
   if (filter.includeClosed === true)
     chips.push({
       key: 'includeClosed',

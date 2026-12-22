@@ -50,13 +50,12 @@ describe('배포 검수 1.5차 공통 (FR-BID-01.35)', () => {
     ]) {
       expect(rule(read(path), selector)).toMatch(/background:\s*var\(--field-bg\)/)
     }
-    for (const view of [
-      'CompanyConditionsView',
-      'MyPageSummaryView',
-      'FollowingView',
-      'admin/CollectLogsView',
-    ]) {
+    for (const view of ['FollowingView', 'admin/CollectLogsView']) {
       expect(read(`src/views/${view}.vue`)).toContain('ui-field-on-page')
+    }
+    // FR-MYPAGE-01.30: 조건 바꾸기 상자 · 맞춤 조건 수정은 흰 카드 위라 --field-bg를 그대로 쓴다
+    for (const view of ['CompanyConditionsView', 'MyPageSummaryView']) {
+      expect(read(`src/views/${view}.vue`)).not.toContain('ui-field-on-page')
     }
   })
 

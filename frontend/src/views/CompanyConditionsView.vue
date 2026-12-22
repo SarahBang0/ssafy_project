@@ -6,6 +6,7 @@
 // FR-USER-03.15 4·5번 (확정 시안 E3): 먼저 보기 화면(ConditionsSummary)과 「이 조건에 맞는 공고가 지금 n건 있습니다」
 // (맞춤 공고 totalCount, 못 받으면 줄 없이). 대표(OWNER)에게만 「맞춤 조건 수정하기」가 있고 누르면 입력 화면(제목 「맞춤 조건 수정」)이 된다.
 // 저장된 조건이 비어 있는 회사의 대표는 바로 입력 화면이다. 저장하면 지금처럼 맞춤 공고로 간다.
+// FR-MYPAGE-01.30: 「취소」는 폼의 저장 버튼 왼쪽이고, 기업 구성원에게는 수정 버튼 자리에 「대표만 수정 가능」 배지가 있다.
 import { computed, ref, shallowRef } from 'vue'
 
 import { getCategories } from '@/api/categories'
@@ -15,15 +16,18 @@ import ConditionsForm from '@/components/conditions/ConditionsForm.vue'
 import ConditionsSummary from '@/components/conditions/ConditionsSummary.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import UiButton from '@/components/ui/UiButton.vue'
+import UiChip from '@/components/ui/UiChip.vue'
 import UiMoreLink from '@/components/ui/UiMoreLink.vue'
 import { useAuthStore } from '@/stores/auth'
-import { companyMenuNames, isPersonalMenu } from '@/utils/memberMenu'
+import { companyMenuNames, isPersonalMenu, showCompanyMembers } from '@/utils/memberMenu'
 import { toCategoryItems } from '@/utils/categoryItems'
 
 const SKELETON_ROW_COUNT = 4
 
 const auth = useAuthStore()
 const isOwner = computed(() => auth.member?.role === 'OWNER')
+// 기업 회원으로 확정된 구성원(대표 아님). 회사 프로필 화면과 같은 조건이다 (FR-USER-07.26)
+const isCompanyMember = computed(() => showCompanyMembers(auth) && !isOwner.value)
 const personal = computed(() => isPersonalMenu(auth))
 const namesPending = computed(() => companyMenuNames(auth).pending)
 
@@ -126,14 +130,11 @@ loadCategories()
 </script>
 
 <template>
-  <div class="company-conditions ui-field-on-page">
+  <div class="company-conditions">
     <div class="mb-6">
-      <div class="d-flex flex-wrap align-center justify-space-between ga-2">
-        <h1 class="company-conditions__title mb-1">
-          {{ editing ? '맞춤 조건 수정' : '맞춤 조건' }}
-        </h1>
-        <v-btn v-if="editing && canCancel" variant="text" @click="cancelEdit">취소</v-btn>
-      </div>
+      <h1 class="company-conditions__title mb-1">
+        {{ editing ? '맞춤 조건 수정' : '맞춤 조건' }}
+      </h1>
       <!-- FR-USER-07.26 개인 회원은 「내 맞춤 공고」. 회원 종류를 받기 전에는 기업 글자로 자리만 잡고 가린다 -->
       <p
         class="company-conditions__desc"
@@ -152,7 +153,9 @@ loadCategories()
             :categories-loading="categoryPhase === 'loading'"
             :categories-failed="categoryPhase === 'error'"
             :categories-retrying="categoriesRetrying"
+            :cancelable="canCancel"
             @retry-categories="retryCategories"
+            @cancel="cancelEdit"
           />
           <template v-else>
             <div
@@ -172,6 +175,9 @@ loadCategories()
               <UiButton variant="primary" class="company-conditions__edit" @click="startEdit">
                 맞춤 조건 수정하기
               </UiButton>
+            </div>
+            <div v-else-if="isCompanyMember" class="d-flex justify-end mt-6">
+              <UiChip tone="soft" data-testid="owner-only-badge">대표만 수정 가능</UiChip>
             </div>
           </template>
         </template>

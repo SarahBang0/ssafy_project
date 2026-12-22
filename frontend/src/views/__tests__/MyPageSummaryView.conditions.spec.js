@@ -59,7 +59,7 @@ async function mountWith(overrides) {
 }
 
 describe('FR-MYPAGE-01.2 맞춤 조건 배지 [9] (FR-MATCH-01.25: 종류별 배지)', () => {
-  it('[9] 키워드 2·제외 1·예산 5천만~3억·분류 2·협상이면 머리글 「관심」·「제외」·「예산」·「분류」 뒤에 값마다 배지 하나, 협상은 머리글 없이 「협상 계약만」이다', async () => {
+  it('[9] 키워드 2·제외 1·예산 5천만~3억·분류 2·협상이면 머리글 「관심」·「제외」·「예산」·「분류」 뒤에 값마다 배지 하나, 협상은 머리글 없이 「제안서 평가만」이다', async () => {
     await mountWith({
       includeKeywords: ['시스템 구축', '챗봇'],
       excludeKeywords: ['임대'],
@@ -74,7 +74,7 @@ describe('FR-MYPAGE-01.2 맞춤 조건 배지 [9] (FR-MATCH-01.25: 종류별 배
       { kind: 'exclude', title: '제외', values: ['임대'] },
       { kind: 'budget', title: '예산', values: ['5,000만원 ~ 3억원'] },
       { kind: 'category', title: '분류', values: ['A', 'B'] },
-      { kind: 'negotiation', title: null, values: ['협상 계약만'] },
+      { kind: 'negotiation', title: null, values: ['제안서 평가만'] },
     ])
   })
 
@@ -119,13 +119,13 @@ describe('FR-MYPAGE-01.2 맞춤 조건 배지 [9] (FR-MATCH-01.25: 종류별 배
     expect(badges()).toEqual([text])
   })
 
-  it('[9] 분류가 1개 이상일 때만 분류 묶음, negotiationOnly가 true일 때만 「협상 계약만」이다', async () => {
+  it('[9] 분류가 1개 이상일 때만 분류 묶음, negotiationOnly가 true일 때만 「제안서 평가만」이다', async () => {
     await mountWith({ categories: ['A'] })
     expect(groups()).toEqual([{ kind: 'category', title: '분류', values: ['A'] }])
     wrapper.unmount()
 
     await mountWith({ negotiationOnly: true })
-    expect(groups()).toEqual([{ kind: 'negotiation', title: null, values: ['협상 계약만'] }])
+    expect(groups()).toEqual([{ kind: 'negotiation', title: null, values: ['제안서 평가만'] }])
   })
 
   it('[9] 제외 키워드만 있어도 비지 않은 조건이라 「제외」 배지가 보이고 「없어요」는 없다', async () => {
@@ -198,7 +198,7 @@ describe('FR-MYPAGE-01.2 맞춤 조건 실패 [10]', () => {
     await flushPromises()
 
     expect(getConditions).toHaveBeenCalledTimes(2)
-    expect(badges()).toEqual(['새 키워드', '협상 계약만'])
+    expect(badges()).toEqual(['새 키워드', '제안서 평가만'])
     expect(line().find('.retry-notice').exists()).toBe(false)
   })
 })
