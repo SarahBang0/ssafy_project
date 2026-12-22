@@ -32,6 +32,15 @@ public class PreSpecDetailService {
     CleanedPreSpec row = finder.find(preSpecNo);
     PreSpecRawValues raw = rawReader.read(row);
     LocalDateTime collectedAt = collectLogMapper.findLastPreSpecSuccessEnd().orElse(null);
-    return PreSpecDetail.from(row, raw, collectedAt, false, null, null);
+    return PreSpecDetail.from(row, raw, collectedAt, false, null, findAgencyCode(row));
+  }
+
+  /** FR-PRESPEC-01.12: 실수요기관 이름(앞뒤 공백 뗌)과 같은 기관이 하나일 때만 코드. */
+  private String findAgencyCode(CleanedPreSpec row) {
+    String name = row.demandAgencyName() == null ? "" : row.demandAgencyName().strip();
+    if (name.isEmpty()) {
+      return null;
+    }
+    return agencyMapper.findSoleCodeByName(name).orElse(null);
   }
 }

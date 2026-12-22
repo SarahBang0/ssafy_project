@@ -1027,6 +1027,7 @@ Access 필요. 고른 공고의 조달청 개찰결과(`getOpengResultListInfoOp
 | `title` | string | 사업명 | 아니오 |
 | `orderAgencyName` | string \| null | 발주기관 | 예 |
 | `demandAgencyName` | string \| null | 실수요기관 (카드와 같은 이름) | 예 |
+| `agencyCode` | string \| null | 실수요기관 이름과 정확히 같은 기관이 하나일 때 그 기관 코드, 아니면 null (PRESPEC-01.12) | 예 |
 | `budgetAmount` | number \| null | 배정예산(원). 원본 그대로 (0·1원 포함) | 예 |
 | `opinionCloseAt` | string \| null | 의견 등록 마감 (+09:00) | 예 |
 | `registeredAt` | string \| null | 등록일시 (+09:00). `pre_spec.registered_at`이 NULL 허용이라 없을 수 있다 | 예 |
@@ -1048,6 +1049,7 @@ Access 필요. 고른 공고의 조달청 개찰결과(`getOpengResultListInfoOp
     "title": "AI 민원 분석 시스템 구축",
     "orderAgencyName": "행정안전부",
     "demandAgencyName": "행정안전부",
+    "agencyCode": "1100000",
     "budgetAmount": 1553562760,
     "opinionCloseAt": "2026-12-10T18:00:00+09:00",
     "registeredAt": "2026-12-01T09:00:00+09:00",

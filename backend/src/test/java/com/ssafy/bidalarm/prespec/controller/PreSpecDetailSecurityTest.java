@@ -71,8 +71,8 @@ class PreSpecDetailSecurityTest {
     given(preSpecDetailService.getDetail(NO))
         .willReturn(
             new PreSpecDetail(
-                NO, "제목", null, null, null, null, null, null, List.of(), List.of(), null, null, null,
-                false, null));
+                NO, "제목", null, null, null, null, null, null, List.of(), List.of(), null, null,
+                null, false, null));
 
     mockMvc.perform(get("/api/pre-specs/" + NO)).andExpect(status().isOk());
   }
