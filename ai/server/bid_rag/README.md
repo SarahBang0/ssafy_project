@@ -31,7 +31,7 @@ FastAPI(`ai/server/app/`)는 `app/bid_adapter.py`로 이 패키지를 부른다.
 
 원본에서 바꾼 것
 
-- 채팅 모델 `gpt-4.1-mini`, 임베딩 `text-embedding-3-small`, LLM 제한 12초·재시도 2번은 `config.py`에 고정했다. 저장 폴더는 `AI_DATA_DIR/bid`(없으면 `ai/server/data/bid`)이고, GMS는 환경변수 `GMS_KEY`·`GMS_BASE_URL`이다 (정한 것 43).
+- 채팅 모델 `gpt-6-luna`(원본은 `gpt-4.1-mini`, D-119), 임베딩 `text-embedding-3-small`, LLM 제한 12초·재시도 2번은 `config.py`에 고정했다. 저장 폴더는 `AI_DATA_DIR/bid`(없으면 `ai/server/data/bid`)이고, GMS는 환경변수 `GMS_KEY`·`GMS_BASE_URL`이다 (정한 것 43).
 - 같은 공고의 내려받기·색인은 `app/bid_adapter.py`의 공고별 잠금으로 한 번에 하나만 한다. 한 번 색인한 문서는 `collect_log.json`에 적어 서버를 다시 켠 뒤에도 다시 받지 않는다 (정한 것 41).
 - 답 내용을 남기던 로그(단정 문장·근거 없는 숫자·인용 없는 답)와 LLM 응답 앞부분 로그는 내용 없이 남긴다. 질문·답 글자는 로그에 남기지 않는다 (정한 것 42).
 - 답의 `[근거 n]`은 처음 나온 순서로 1부터 다시 매기고, 출처 목록(citations) 순서와 맞춘다 (정한 것 40).
