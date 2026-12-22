@@ -57,7 +57,7 @@ describe('FR-NOTI-02 알림', () => {
       const items = ITEMS.filter(
         (row) => !group || (group === 'COMMUNITY') === (row.type === 'COMMENT_NEW'),
       )
-      return Promise.resolve({ items, page: 1, size: 20, totalCount: items.length })
+      return Promise.resolve({ items, page: 1, size: 12, totalCount: items.length })
     })
     patch.mockResolvedValue(null)
     vi.stubGlobal('visualViewport', {
@@ -99,7 +99,7 @@ describe('FR-NOTI-02 알림', () => {
     await flushPromises()
 
     expect(get).toHaveBeenLastCalledWith('/notifications', {
-      params: { page: 1, size: 20, group: 'COMMUNITY' },
+      params: { page: 1, size: 12, group: 'COMMUNITY' },
     })
 
     const rows = wrapper.findAll('.noti-row')
@@ -118,7 +118,7 @@ describe('FR-NOTI-02 알림', () => {
         : Promise.resolve({
             items: [item(9, 'AGENCY_NEW', { linkId: 'R26BK00009', title: '도로 보수' })],
             page: 1,
-            size: 20,
+            size: 12,
             totalCount: 1,
           }),
     )
@@ -127,7 +127,7 @@ describe('FR-NOTI-02 알림', () => {
     await flushPromises()
 
     expect(get).toHaveBeenLastCalledWith('/notifications', {
-      params: { page: 1, size: 20, group: 'BID' },
+      params: { page: 1, size: 12, group: 'BID' },
     })
     const row = wrapper.find('.noti-row')
     expect(row.text()).toContain('관심 기관')
@@ -167,23 +167,23 @@ describe('FR-NOTI-02 알림', () => {
     const lastParams = () =>
       get.mock.calls.filter(([url]) => url === '/notifications').at(-1)[1].params
 
-    it('「전체」는 group 없이 20개씩, 「공고」는 group=BID, 「커뮤니티」는 group=COMMUNITY로 1쪽부터 부른다', async () => {
+    it('「전체」는 group 없이 12개씩, 「공고」는 group=BID, 「커뮤니티」는 group=COMMUNITY로 1쪽부터 부른다', async () => {
       await mountWith(RouterView, '/me/notifications')
-      expect(lastParams()).toEqual({ page: 1, size: 20 })
+      expect(lastParams()).toEqual({ page: 1, size: 12 })
 
       await wrapper.find('[data-tab="bid"]').trigger('click')
       await flushPromises()
-      expect(lastParams()).toEqual({ page: 1, size: 20, group: 'BID' })
+      expect(lastParams()).toEqual({ page: 1, size: 12, group: 'BID' })
       expect(wrapper.findAll('.noti-row')).toHaveLength(1)
       expect(wrapper.text()).toContain('제목 1')
 
       await wrapper.find('[data-tab="community"]').trigger('click')
       await flushPromises()
-      expect(lastParams()).toEqual({ page: 1, size: 20, group: 'COMMUNITY' })
+      expect(lastParams()).toEqual({ page: 1, size: 12, group: 'COMMUNITY' })
 
       await wrapper.find('[data-tab="all"]').trigger('click')
       await flushPromises()
-      expect(lastParams()).toEqual({ page: 1, size: 20 })
+      expect(lastParams()).toEqual({ page: 1, size: 12 })
     })
 
     it('「최근 100개 알림에서 고른 것입니다」 안내가 없고 100개를 한 번에 부르지 않는다', async () => {
@@ -202,7 +202,7 @@ describe('FR-NOTI-02 알림', () => {
         return Promise.resolve({
           items: [item(page * 100, group === 'COMMUNITY' ? 'COMMENT_NEW' : 'WATCH_DEADLINE')],
           page,
-          size: 20,
+          size: 12,
           totalCount: 45,
         })
       })
@@ -217,7 +217,7 @@ describe('FR-NOTI-02 알림', () => {
       await next.trigger('click')
       await flushPromises()
 
-      expect(lastParams()).toEqual({ page: 2, size: 20, group: 'BID' })
+      expect(lastParams()).toEqual({ page: 2, size: 12, group: 'BID' })
       expect(wrapper.text()).toContain('제목 200')
     })
 
@@ -228,7 +228,7 @@ describe('FR-NOTI-02 알림', () => {
         return Promise.resolve({
           items: [item(page, 'WATCH_DEADLINE')],
           page,
-          size: 20,
+          size: 12,
           totalCount: 45,
         })
       })
@@ -238,12 +238,12 @@ describe('FR-NOTI-02 알림', () => {
         .find((b) => b.attributes('aria-label')?.includes('2') || b.text() === '2')
       await toPage2.trigger('click')
       await flushPromises()
-      expect(lastParams()).toEqual({ page: 2, size: 20 })
+      expect(lastParams()).toEqual({ page: 2, size: 12 })
 
       await wrapper.find('[data-tab="community"]').trigger('click')
       await flushPromises()
 
-      expect(lastParams()).toEqual({ page: 1, size: 20, group: 'COMMUNITY' })
+      expect(lastParams()).toEqual({ page: 1, size: 12, group: 'COMMUNITY' })
     })
   })
 })

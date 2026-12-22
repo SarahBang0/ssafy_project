@@ -63,7 +63,24 @@
       </choose> AS match_flags
     FROM pre_spec ps
     <include refid="baseWhere"/>
-    ORDER BY score DESC, (ps.registered_at IS NULL) ASC, ps.registered_at DESC, ps.pre_spec_no ASC
+    <choose>
+      <when test="sort.name() == 'LATEST'">
+        ORDER BY (ps.registered_at IS NULL) ASC, ps.registered_at DESC, ps.pre_spec_no ASC
+      </when>
+      <when test="sort.name() == 'CLOSE_AT'">
+        ORDER BY CASE WHEN ps.opinion_close_at IS NULL THEN 2 WHEN ps.opinion_close_at &gt;= #{now} THEN 0 ELSE 1 END ASC,
+          CASE WHEN ps.opinion_close_at &gt;= #{now} THEN ps.opinion_close_at END ASC,
+          CASE WHEN ps.opinion_close_at &lt; #{now} THEN ps.opinion_close_at END DESC,
+          ps.pre_spec_no ASC
+      </when>
+      <when test="sort.name() == 'PRICE'">
+        ORDER BY (CASE WHEN ps.budget_amount &gt; 1 THEN ps.budget_amount ELSE NULL END) IS NULL ASC,
+          (CASE WHEN ps.budget_amount &gt; 1 THEN ps.budget_amount ELSE NULL END) DESC, ps.pre_spec_no ASC
+      </when>
+      <otherwise>
+        ORDER BY score DESC, (ps.registered_at IS NULL) ASC, ps.registered_at DESC, ps.pre_spec_no ASC
+      </otherwise>
+    </choose>
     LIMIT #{limit} OFFSET #{offset}
   </select>
 </mapper>
