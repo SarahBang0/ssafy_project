@@ -22,8 +22,8 @@
 | 외부 API·생성형 AI 활용 정리 | [08-외부API-생성형AI-활용](08-외부API-생성형AI-활용.md) | `docs/api-notes.md` | 12/21 실제 구현 기준으로 다시 씀 (외부 API · AI 서버 · GMS 크레딧 소진과 12/22 OpenAI 전환) |
 | 최종 보고서 | [09-최종-보고서](09-최종-보고서.md) | 이 파일 | 12/21 초안 (백엔드·AI·공통). 화면 부분 「(예진 작성)」 3곳 남음 (04 7.3) |
 | 발표 자료 (PPT/PDF) | [10-발표-자료](10-발표-자료.md) | PPT/PDF는 따로 | 구성·시연 순서 (12/04 기준). 최신화 남음 (04 7.4) |
-| Back-End 소스 | `backend/` | | 구현 (12/21 develop, BID-08 진행 중) |
-| Front-End 소스 | `frontend/` | | 구현 (12/21 develop, BID-08 진행 중) |
+| Back-End 소스 | `backend/` | | 구현 완료 (12/22 develop) |
+| Front-End 소스 | `frontend/` | | 구현 완료 (12/22 develop) |
 | DB Schema.sql | `backend/src/main/resources/schema.sql` (D-32) | 03-ERD | 최신화 12/21 (1·2차·여유 기간 테이블 34개) |
 | 활용 데이터 셋 | `docs/samples/` (조달청 응답 샘플) | | 공고·사전규격·업종·개찰결과·네이버 샘플 (12/11까지) |
 
