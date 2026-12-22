@@ -41,9 +41,9 @@ describe('FR-REVIEW-01.11 기관 리뷰 줄 펼치기', () => {
     })
     await flushPromises()
 
-    // 「리뷰 n」 제목 줄은 없고 정렬 칸만 있다. 별점 아래 세부 점수 글자 줄도 없다
+    // 「리뷰 n」 제목 줄은 없고 정렬 칸도 목록 안에 없다 (FR-MYPAGE-01.34: 탭 줄로 옮김). 별점 아래 세부 점수 글자 줄도 없다
     expect(wrapper.find('.ui-section-head').exists()).toBe(false)
-    expect(wrapper.find('[aria-haspopup="listbox"]').exists()).toBe(true)
+    expect(wrapper.find('[aria-haspopup="listbox"]').exists()).toBe(false)
     // 목록 위 검정 선(.ui-list 윗선)도 없앤다. jsdom이 scoped CSS를 적용하지 않아 소스 규칙으로 본다
     expect(wrapper.find('ul.ui-list').classes()).toContain('agency-reviews__list')
     expect(listSource).toMatch(/\.agency-reviews__list\s*\{\s*border-top:\s*0;/)

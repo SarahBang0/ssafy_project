@@ -26,7 +26,7 @@ const props = defineProps({
   leftEl: { type: Object, default: null },
 })
 
-const BUBBLE = '이 공고, AI에게 물어보시겠습니까?'
+const BUBBLE = '이 공고, AI에게 물어보기'
 const AUTO_MS = 5000
 // 찰떡이 뛰고 내려앉는 순간(450ms 뜀 중 마지막 눌림)에 앞 카드가 밀려 나가기 시작한다
 const LAND_MS = 360
@@ -262,6 +262,24 @@ function ask() {
 
 <template>
   <div class="pick" data-testid="home-pick" @focusin="onFocusIn" @focusout="focused = false">
+    <!-- 찰떡은 앞 카드 윗변 오른쪽에 앉고, 말풍선은 그 왼쪽에 뜬다. 한 버튼이다.
+         FR-BID-01.69 9b: 600 미만에서 보이는 순서(말풍선 → 카드 → 위치 선)와 DOM 순서가 같게 카드 앞에 둔다 -->
+    <button type="button" class="pick__ask" data-testid="home-pick-ask" @click="ask">
+      <span :key="front.bidNoticeNo" class="pick__bubble">{{ BUBBLE }}</span>
+      <span
+        ref="mochiBox"
+        class="pick__mochi"
+        :class="{ 'pick__mochi--jump': phase !== 'idle', 'pick__mochi--3d': scene3d === 'ready' }"
+        aria-hidden="true"
+        data-testid="home-pick-mochi"
+        @pointerdown="onMochiDown"
+      >
+        <img ref="mochiImg" :src="pickMochi" alt="" width="800" height="679" />
+        <img :src="pickMochiPoster" alt="" class="pick__poster" width="732" height="590" />
+        <span v-if="scene3d === 'loading' || scene3d === 'ready'" ref="stage" class="pick__stage" />
+      </span>
+    </button>
+
     <div ref="stack" class="pick__stack">
       <article
         v-for="(bid, index) in bids"
@@ -289,28 +307,10 @@ function ask() {
             }}</span
             ><span class="pick__price-amount">{{ price(bid).amount }}</span></span
           >
-          <span class="pick__bar" aria-hidden="true" />
-          <span>{{ deadline(bid) }}</span>
+          <span class="pick__deadline">{{ deadline(bid) }}</span>
         </p>
       </article>
     </div>
-
-    <!-- 찰떡은 앞 카드 윗변 오른쪽에 앉고, 말풍선은 그 왼쪽에 뜬다. 한 버튼이다 -->
-    <button type="button" class="pick__ask" data-testid="home-pick-ask" @click="ask">
-      <span :key="front.bidNoticeNo" class="pick__bubble">{{ BUBBLE }}</span>
-      <span
-        ref="mochiBox"
-        class="pick__mochi"
-        :class="{ 'pick__mochi--jump': phase !== 'idle', 'pick__mochi--3d': scene3d === 'ready' }"
-        aria-hidden="true"
-        data-testid="home-pick-mochi"
-        @pointerdown="onMochiDown"
-      >
-        <img ref="mochiImg" :src="pickMochi" alt="" width="800" height="679" />
-        <img :src="pickMochiPoster" alt="" class="pick__poster" width="732" height="590" />
-        <span v-if="scene3d === 'loading' || scene3d === 'ready'" ref="stage" class="pick__stage" />
-      </span>
-    </button>
 
     <!-- FR-BID-01.45: 가는 선 + 청록 원 (마감 임박 아래와 같은 부품) -->
     <UiRailDots
@@ -482,9 +482,11 @@ function ask() {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 12px;
+  /* 사이 25 = 12 + 세로선 1 + 12. 마감이 다음 줄로 내려가면 선은 왼쪽 밖이라 잘려 안 보인다 */
+  gap: 6px 25px;
   margin-top: auto;
   padding-top: 20px;
+  overflow-x: clip;
   color: var(--sub);
   font-size: 16px;
 }
@@ -501,10 +503,21 @@ function ask() {
   font-weight: 600;
 }
 
-.pick__bar {
+/* 카드 전체 누름(.pick__link::after) 위에 그려지므로 누름은 통과시킨다 */
+.pick__deadline {
+  position: relative;
+  pointer-events: none;
+}
+
+.pick__deadline::before {
+  position: absolute;
+  top: 50%;
+  left: -13px;
   width: 1px;
   height: 12px;
   background: var(--border);
+  content: '';
+  transform: translateY(-50%);
 }
 
 /* 찰떡은 앞 카드 윗변 오른쪽에 걸터앉고(아래 일부가 카드 위로 겹침), 말풍선은 그 왼쪽 위에 뜬다 */
@@ -523,8 +536,9 @@ function ask() {
 /* 테두리 없는 길쭉한 말풍선. 꼬리는 찰떡 쪽(오른쪽) */
 .pick__bubble {
   position: relative;
-  flex: 0 1 auto;
-  min-width: 0;
+  /* FR-BID-01.69 9d: 모든 폭에서 한 줄, 글자 폭에 맞춘다 */
+  flex: none;
+  white-space: nowrap;
   margin-bottom: 30px;
   padding: 12px 20px;
   /* FR-BID-01.38 P1: AI 말풍선은 베벨 대신 연한 청록 그림자만, 모서리 4 */
@@ -671,42 +685,79 @@ function ask() {
   }
 }
 
-/* 좁은 화면: 뒤 카드는 빼고 말풍선 · 찰떡을 카드 위에 한 줄로 둔다 */
+/* 좁은 화면: 말풍선 · 찰떡을 카드 위에 한 줄로 두고, 뒤 카드는 바로 뒤 한 장만 위로 살짝 보인다 */
 @media (max-width: 599.98px) {
   .pick {
     display: flex;
     flex-direction: column;
     padding-top: 0;
-    /* FR-BID-01.41 7: 넘기는 중 앞 카드(pick__card--leave)가 오른쪽으로 밀려 화면 밖(약 466px)까지 나가 가로 스크롤이 생기지 않게 묶음 바깥을 자른다 */
+    /* FR-BID-01.41 7: 넘기는 중 앞 카드(pick__card--leave)가 오른쪽으로 밀려 화면 밖(약 466px)까지 나가 가로 스크롤이 생기지 않게 묶음 바깥을 자른다.
+       FR-BID-01.69 9a: 자르는 자리는 본문 폭이 아니라 화면 끝이다 (그림자 · 밀려 나가는 카드 · 찰떡 그림자가 뚝 잘리지 않게) */
+    margin-inline: calc(var(--page-gutter) * -1);
+    padding-inline: var(--page-gutter);
     overflow-x: clip;
   }
 
-  .pick__card--back {
-    display: none;
+  /* FR-BID-01.69 9a: 앞 카드 위로 10px 보인다. 3%는 가운데 기준 축소(0.94)로 내려간 윗변을 되돌리는 값 */
+  .pick__card--back-1,
+  .pick__card--back-2 {
+    transform: translateY(calc(-10px - 3%)) scale(0.94);
+  }
+
+  /* 맨 뒤 카드는 안 보여도 자리는 차지한다: 제목 줄 수가 달라도 묶음 높이가 같아 넘길 때 아래 내용이 움직이지 않는다 */
+  .pick__card--back-2 {
+    visibility: hidden;
+    opacity: 0;
+    filter: none;
   }
 
   .pick__ask {
     position: relative;
     inset: auto;
-    order: -1;
     justify-content: flex-end;
     width: 100%;
     margin-bottom: -18px;
-    /* 찰떡 그림(그림자 포함)이 화면 오른쪽 밖으로 나가 가로 스크롤이 생기지 않게 좌우만 자른다 (FR-BID-01.37 L1) */
-    overflow-x: clip;
   }
 
+  /* FR-BID-01.69 9e: 카드 줄이기 */
   .pick__bubble {
-    margin-bottom: 40px;
+    margin-bottom: 34px;
+    padding: 9px 16px;
   }
 
   .pick__mochi {
-    width: 92px;
+    width: 80px;
   }
 
   .pick__card {
     min-height: 0;
-    padding: 24px 22px;
+    padding: 18px 18px 16px;
+    box-shadow: var(--shadow-card-compact);
+  }
+
+  .pick__top,
+  .pick__agency {
+    font-size: 14px;
+  }
+
+  .pick__top :deep(.ui-chip) {
+    font-size: 13px;
+  }
+
+  .pick__title {
+    margin-top: 10px;
+    font-size: 18px;
+  }
+
+  /* 사이 17 = 8 + 세로선 1 + 8 */
+  .pick__meta {
+    gap: 4px 17px;
+    padding-top: 12px;
+    font-size: 14px;
+  }
+
+  .pick__deadline::before {
+    left: -9px;
   }
 }
 </style>

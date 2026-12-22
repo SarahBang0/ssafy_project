@@ -28,6 +28,17 @@ const bid = (n, over = {}) => ({
 })
 
 const dist = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }
+const review = {
+  reviewId: 1,
+  ratingChange: 4,
+  ratingPayment: 5,
+  ratingCommunication: 3,
+  content: '내용',
+  createdAt: '2026-12-01T10:00:00+09:00',
+  updatedAt: '2026-12-01T10:00:00+09:00',
+  mine: false,
+  author: { companyId: 7, companyName: '○○건설', withdrawn: false },
+}
 const agency = (over = {}) => ({
   agencyCode: '7010000',
   agencyName: '서울특별시교육청',
@@ -332,5 +343,80 @@ describe('FR-REVIEW-01.11 기관 상세 배포 검수 2차', () => {
     const collected = wrapper.find('[data-testid="agency-collected"]')
     expect(collected.element.closest('.ui-tabs')).not.toBeNull()
     expect(collected.text()).toBe('12월 8일 10:00 기준 · 실시간이 아닙니다')
+  })
+})
+
+// FR-MYPAGE-01.34 수용 기준 1: 리뷰 탭의 정렬 칸은 탭 줄에 있고, 바꾸면 1쪽부터 그 정렬로 다시 부른다
+describe('FR-MYPAGE-01.34 기관 상세 리뷰 정렬 칸', () => {
+  beforeEach(() => {
+    get.mockReset()
+    get.mockImplementation((url, config) =>
+      url === '/agencies/7010000'
+        ? Promise.resolve(agency())
+        : Promise.resolve({ items: [], page: config.params.page, size: 8, totalCount: 0 }),
+    )
+  })
+  afterEach(() => wrapper?.unmount())
+
+  const sortField = () => wrapper.find('.ui-tabs [aria-haspopup="listbox"]')
+
+  it('정렬 칸은 리뷰 탭일 때만 탭 줄(.ui-tabs) 안에 있다', async () => {
+    await mountAt()
+    expect(wrapper.find('[aria-haspopup="listbox"]').exists()).toBe(false)
+
+    await wrapper.find('[data-tab="review"]').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('.ui-tabs').classes()).toContain('ui-tabs--sort-row')
+    expect(sortField().text()).toBe('최신순')
+    expect(wrapper.findAll('[aria-haspopup="listbox"]')).toHaveLength(1)
+  })
+
+  it('2쪽에서 「별점 높은순」을 고르면 sort=rating, page=1로 한 번 다시 부른다', async () => {
+    get.mockImplementation((url, config) =>
+      url === '/agencies/7010000'
+        ? Promise.resolve(agency())
+        : Promise.resolve({ items: [review], page: config.params.page, size: 8, totalCount: 9 }),
+    )
+    await mountAt('/agencies/7010000?tab=reviews')
+    wrapper.findComponent({ name: 'ListPagination' }).vm.$emit('update:page', 2)
+    await flushPromises()
+    expect(get.mock.calls.at(-1)[1].params).toMatchObject({ sort: 'latest', page: 2 })
+    get.mockClear()
+
+    await sortField().trigger('click')
+    await wrapper.findAll('[role="option"]')[1].trigger('click')
+    await flushPromises()
+
+    expect(get).toHaveBeenCalledTimes(1)
+    expect(get.mock.calls[0][1].params).toMatchObject({ sort: 'rating', page: 1 })
+    expect(sortField().text()).toBe('별점 높은순')
+  })
+
+  it('고른 정렬은 탭을 오가도 남고, 다른 기관으로 가면 최신순으로 돌아간다', async () => {
+    get.mockImplementation((url, config) =>
+      url.endsWith('/reviews')
+        ? Promise.resolve({ items: [], page: config.params.page, size: 8, totalCount: 0 })
+        : Promise.resolve(agency({ agencyCode: url.split('/').at(-1) })),
+    )
+    const reviewSorts = () =>
+      get.mock.calls.filter(([url]) => url.endsWith('/reviews')).map(([, c]) => c.params.sort)
+    await mountAt('/agencies/7010000?tab=reviews')
+    await sortField().trigger('click')
+    await wrapper.findAll('[role="option"]')[1].trigger('click')
+    await flushPromises()
+    get.mockClear()
+
+    await wrapper.find('[data-tab="recent"]').trigger('click')
+    await flushPromises()
+    await wrapper.find('[data-tab="review"]').trigger('click')
+    await flushPromises()
+    expect(reviewSorts()).toEqual(['rating'])
+    get.mockClear()
+
+    await testRouter.push('/agencies/7020000?tab=reviews')
+    await flushPromises()
+    expect(reviewSorts()).toEqual(['latest'])
+    expect(sortField().text()).toBe('최신순')
   })
 })

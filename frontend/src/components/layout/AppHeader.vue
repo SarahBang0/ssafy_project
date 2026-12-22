@@ -288,7 +288,7 @@ async function handleLogout() {
       <v-spacer />
 
       <!-- 가운데: 메뉴 4개 (로고 ─ spacer ─ nav ─ spacer ─ 오른쪽 묶음). 현재 화면이 속한 메뉴는 굵게 + 아래 굵은 선, aria-current="true" (묶음이라 page가 아니다).
-           마우스를 올리면 그 글자만 굵어진다. 선택 밑줄은 청록(#0E8A9C), 글자 사이는 --menu-gap (시안 67) -->
+           마우스를 올리면 그 글자만 굵어진다. 현재 메뉴 밑줄은 칸(이름 + ⌄) 폭의 --accent-deep (FR-MYPAGE-01.33), 글자 사이는 --menu-gap (시안 67) -->
       <!-- 하위 메뉴 패널 (FR-MYPAGE-01.16 2번, A1 377:3994): 메뉴 이름 링크 + ⌄ 버튼. 패널은 nav 안에 두어 Tab 순서가 메뉴 뒤로 이어진다 -->
       <nav
         v-if="mdAndUp"
@@ -303,7 +303,10 @@ async function handleLogout() {
           v-for="(menu, index) in menuGroups"
           :key="menu.to"
           class="app-header__menu-item d-flex align-center align-self-stretch"
-          :class="{ 'app-header__menu-item--open': openIndex === index }"
+          :class="{
+            'app-header__menu-item--open': openIndex === index,
+            'app-header__menu-item--current': isCurrent(menu),
+          }"
           @mouseenter="hoverOpen(index)"
           @focusin="openIndex !== null && openPanel(index)"
         >
@@ -585,7 +588,7 @@ async function handleLogout() {
 
 /* FR-BID-01.65 1-3: 열린 메뉴(마우스 · 키보드 초점 · ⌄ 클릭) 아래 끝, 헤더 아래 경계에 메뉴 폭(이름 + ⌄) 전체의 둥근 청록 선 3px.
    펼침 패널이 위에서 8px 내려오는 동안에도 가려지지 않게 위에 그린다. 160ms (동작 줄이기면 움직임 없이 바로).
-   현재 화면 메뉴의 사각 2px 선(.app-header__menu--current)은 그대로다 */
+   현재 화면 메뉴(.app-header__menu-item--current)도 이 선 하나를 늘 --accent-deep으로 보인다 (FR-MYPAGE-01.33) */
 .app-header__menu-item::after {
   content: '';
   position: absolute;
@@ -608,6 +611,13 @@ async function handleLogout() {
 }
 
 .app-header__menu-item--open::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+/* 올리거나 초점이 와도(--open) 색과 길이가 그대로다 */
+.app-header__menu-item--current::after {
+  background: var(--accent-deep);
   opacity: 1;
   transform: scaleX(1);
 }
@@ -705,7 +715,8 @@ async function handleLogout() {
 .app-header__panel-col {
   flex: 0 0 auto;
   min-width: 120px;
-  padding: 26px 16px 30px;
+  /* FR-MYPAGE-01.33 [11]: 960~1439의 좁은 열에서도 「입찰 진행 보드」가 한 줄이게 좌우 16 → 8 */
+  padding: 26px 8px 30px;
   border-radius: 0;
 }
 
@@ -744,6 +755,7 @@ async function handleLogout() {
   color: var(--sub);
   text-align: center;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 /* FR-BID-01.65 바뀜 1: 열린 칸의 항목 글자는 --ink(민트 바탕 위에서 흐려 보이지 않게).
@@ -781,10 +793,6 @@ async function handleLogout() {
 
 .app-header__menu :deep(.v-btn__overlay) {
   display: none;
-}
-
-.app-header__menu--current {
-  box-shadow: inset 0 -2px 0 var(--accent-strong);
 }
 
 .app-header__end {

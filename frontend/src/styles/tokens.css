@@ -101,9 +101,13 @@
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 28px -4px rgba(14, 138, 156, 0.07);
   /* 카드 · 칩이 떠오를 때(마우스 올림) 조금 큰 그림자 (FR-BID-01.36 H1 히어로 키워드 칩) */
   --shadow-card-lift: 0 2px 4px rgba(0, 0, 0, 0.05), 0 14px 32px -4px rgba(14, 138, 156, 0.12);
+  /* FR-BID-01.69 9a: 600 미만 홈 추천 카드의 작은 그림자 (화면 끝에서 잘려도 티가 덜 나게) */
+  --shadow-card-compact: 0 6px 16px rgba(14, 138, 156, 0.1);
   --shadow-float: 0 10px 24px rgba(0, 0, 0, 0.14);
   /* FR-AI-01.21: 챗봇 창 전용. 1px 연한 민트 테두리 + 사방으로 고르게 퍼지는 옅은 청록 그림자 */
   --chat-line: color-mix(in srgb, var(--accent) 30%, var(--white));
+  /* FR-MYPAGE-01.33: 챗봇 내 질문 말풍선 바탕. --warn-bg는 「확인 필요」 색이라 쓰지 않는다 */
+  --chat-user-bg: #fff8dc;
   --shadow-chat: 0 2px 12px rgba(14, 138, 156, 0.14);
   /* FR-MYPAGE-01.29: 창(팝업) 전용. --shadow-float(드롭다운 · 메뉴)보다 좁고 옅게 */
   --shadow-dialog: 0 4px 16px rgba(0, 0, 0, 0.12);
@@ -193,7 +197,7 @@
   /* 홈 히어로 (FR-BID-01.20 A1): 검색 입력 글자 · 안내 17 · 추천 칩 · 「로그인하고 맞춤 공고 보기 →」 15 */
   --fs-hero-input: 17px;
   --fs-hero-sub: 15px;
-  /* 자격 검사 판정 글자 · 3줄 요약 제목(20) · 요약 본문(15) (FR-BID-06.13) */
+  /* 3줄 요약 제목(20) · 요약 본문(15) (FR-BID-06.13) */
   --fs-verdict: 20px;
   --fs-summary: 15px;
   --row-heart: 38px;
@@ -833,5 +837,27 @@ label:hover > .ui-radio:not(:checked, :disabled) {
     --page-gutter: 16px;
     --chatbot-edge: 20px;
     --home-section-pad: 44px;
+  }
+}
+
+/* FR-MYPAGE-01.33: 찰떡이 한 번 띠용 (챗봇 제목 · 챗봇 버튼의 마우스 올림) */
+@keyframes mochi-boing {
+  0% {
+    transform: none;
+  }
+  18% {
+    transform: scale(1.14, 0.82);
+  }
+  38% {
+    transform: translateY(-14%) scale(0.92, 1.12);
+  }
+  58% {
+    transform: scale(1.08, 0.92);
+  }
+  76% {
+    transform: translateY(-4%) scale(0.97, 1.04);
+  }
+  100% {
+    transform: none;
   }
 }

@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { useDisplay } from 'vuetify'
 
 import { getBoard } from '@/api/plans'
 import { getRecommendedBids } from '@/api/recommended'
@@ -31,6 +32,8 @@ const MATCHED_SIZE = 5
 const WATCH_SIZE = 4
 
 const router = useRouter()
+// FR-BID-01.69 9b: 960 미만은 「맞춤 공고 전체 보기」 · 할 일 4칸이 추천 카드 아래에 온다. CSS order가 아니라 DOM 순서를 바꾼다
+const { mdAndUp } = useDisplay()
 const auth = useAuthStore()
 const notifications = useNotificationStore()
 
@@ -143,13 +146,14 @@ function onSearch(text) {
     <div class="home-main__inner">
       <div ref="leftEl" class="home-main__left">
         <p v-if="pillShown" class="home-main__pill" data-testid="home-main-pill">
-          <span class="home-main__dot" aria-hidden="true" />{{ pillTime
-          }}{{ pillTime && pillWho ? ' · ' : ''
-          }}<span
-            v-if="pillWho"
-            :class="{ 'home-main__pill-who--pending': titlePending }"
-            data-testid="home-main-pill-who"
-            >{{ pillWho }}</span
+          <span class="home-main__dot" aria-hidden="true" /><span class="home-main__pill-text"
+            >{{ pillTime }}{{ pillTime && pillWho ? ' · ' : ''
+            }}<span
+              v-if="pillWho"
+              :class="{ 'home-main__pill-who--pending': titlePending }"
+              data-testid="home-main-pill-who"
+              >{{ pillWho }}</span
+            ></span
           >
         </p>
         <p v-if="greeting" class="home-main__greeting" data-testid="home-main-greeting">
@@ -171,8 +175,10 @@ function onSearch(text) {
           placeholder="공고명으로 검색하십시오"
           @search="onSearch"
         />
-        <HomeTaskCards :board="board" :comment-count="notifications.commentUnreadCount" />
-        <UiMoreLink to="/recommended" class="home-main__more">맞춤 공고 전체 보기</UiMoreLink>
+        <template v-if="mdAndUp">
+          <HomeTaskCards :board="board" :comment-count="notifications.commentUnreadCount" />
+          <UiMoreLink to="/recommended" class="home-main__more">맞춤 공고 전체 보기</UiMoreLink>
+        </template>
       </div>
       <div class="home-main__right">
         <!-- BUG-1245: 추천을 받는 동안은 큰 히어로 찰떡 대신 카드 묶음 높이만큼 빈 자리를 둔다 (깜빡임 · 화면 밀림 방지) -->
@@ -184,6 +190,14 @@ function onSearch(text) {
         ></div>
         <HomePickCards v-else-if="picks.length" :bids="picks" :left-el="leftEl" />
         <HomeHeroVisual v-else class="home-main__visual" />
+      </div>
+      <div
+        v-if="!mdAndUp"
+        class="home-main__below"
+        :class="{ 'home-main__below--no-dots': picks.length === 1 }"
+      >
+        <UiMoreLink to="/recommended" class="home-main__more">맞춤 공고 전체 보기</UiMoreLink>
+        <HomeTaskCards :board="board" :comment-count="notifications.commentUnreadCount" />
       </div>
     </div>
   </section>
@@ -252,7 +266,8 @@ function onSearch(text) {
 }
 
 .home-main__left,
-.home-main__right {
+.home-main__right,
+.home-main__below {
   min-width: 0;
 }
 
@@ -286,7 +301,7 @@ function onSearch(text) {
   pointer-events: none;
 }
 
-/* HomePickCards 루트 실측 높이(폭 600 이상 421px, 599.98px 이하 363px)와 맞춰 카드가 나올 때 밀리지 않게 한다 */
+/* HomePickCards 루트 실측 높이(폭 600 이상 421px, 599.98px 이하 280px)와 맞춰 카드가 나올 때 밀리지 않게 한다 */
 .home-main__pick-placeholder {
   min-height: 421px;
 }
@@ -303,6 +318,11 @@ function onSearch(text) {
   color: var(--ink);
   font-size: var(--fs-meta);
   overflow-wrap: anywhere;
+}
+
+/* 글자는 한 덩어리로 흐른다. 알약의 직접 자식이면 flex 칸이 나뉘어 ' · ' 끝 공백이 사라진다 (01.70) */
+.home-main__pill-text {
+  min-width: 0;
 }
 
 .home-main__pill-who--pending {
@@ -388,9 +408,32 @@ function onSearch(text) {
 }
 
 @media (max-width: 959.98px) {
+  /* FR-BID-01.69 9b: 검색 → 말풍선 · 카드 → 「전체 보기」 → 할 일 4칸. 사이 간격은 검색 · 링크의 여백이 정한다 */
+  .home-main__inner {
+    gap: 0;
+  }
+
+  .home-main__below .home-main__more {
+    margin: 12px 0 24px;
+  }
+
+  /* 공고가 1건이면 위치 선이 없어 링크가 카드에 붙는다: 카드 아래로 24px */
+  .home-main__below--no-dots .home-main__more {
+    margin-top: 24px;
+  }
+
   /* FR-BID-01.61: 한 줄 배치에서는 글자 위아래 여백 안 · 화면 끝까지만, 아래 그림 쪽으로는 16px만 */
   .home-main__left::before {
     inset: -40px calc(var(--page-pad) * -1) -16px;
+  }
+}
+
+/* FR-BID-01.69 13: 600~959는 검색 · 카드 · 할 일의 양 끝이 맞게 묶음 전체를 검색칸 최대 폭(624)으로 고정하고 가운데에 둔다 */
+@media (min-width: 600px) and (max-width: 959.98px) {
+  .home-main__inner {
+    width: 100%;
+    max-width: 624px;
+    margin-inline: auto;
   }
 }
 
@@ -409,11 +452,12 @@ function onSearch(text) {
   }
 
   .home-main__title {
+    margin-bottom: 24px;
     font-size: var(--fs-hero);
   }
 
   .home-main__pick-placeholder {
-    min-height: 363px;
+    min-height: 280px;
   }
 }
 </style>

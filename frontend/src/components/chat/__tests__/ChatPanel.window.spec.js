@@ -112,6 +112,9 @@ describe('FR-AI-01.21 챗봇 창', () => {
   it('[8] 다른 화면에서는 공고 이름이 상세 링크이고, 이미 그 상세면 글자만 보인다', async () => {
     await mountWidget()
     await openWith(bidTarget)
+    // FR-MYPAGE-01.33: 이름 윗줄 문구는 다른 화면 · 그 상세로 갈린다
+    const label = () => wrapper.find('.chat__target-label').text()
+    expect(label()).toBe('대화 중인 공고')
     expect(link().attributes('href')).toBe('/bids/R1')
     expect(link().attributes('title')).toBe(bidTarget.title)
     expect(link().text()).toBe(bidTarget.title)
@@ -119,11 +122,18 @@ describe('FR-AI-01.21 챗봇 창', () => {
 
     await openWith(preSpecTarget)
     expect(link().attributes('href')).toBe('/pre-specs/P1')
+    expect(label()).toBe('대화 중인 사전규격')
 
     await router.push('/pre-specs/P1')
     await flushPromises()
     expect(link().exists()).toBe(false)
     expect(wrapper.find('.chat__target-title').text()).toBe(preSpecTarget.title)
+    expect(label()).toBe('현재 보고 있는 사전규격')
+
+    await openWith(bidTarget)
+    await router.push('/bids/R1')
+    await flushPromises()
+    expect(label()).toBe('현재 보고 있는 공고')
   })
 
   it('[9] 960 미만에서 링크를 누르면 상세로 가며 창을 닫고 대화는 남긴다', async () => {
