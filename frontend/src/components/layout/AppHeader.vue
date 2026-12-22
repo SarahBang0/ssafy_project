@@ -715,7 +715,8 @@ async function handleLogout() {
 .app-header__panel-col {
   flex: 0 0 auto;
   min-width: 120px;
-  padding: 26px 16px 30px;
+  /* FR-MYPAGE-01.33 [11]: 960~1439의 좁은 열에서도 「입찰 진행 보드」가 한 줄이게 좌우 16 → 8 */
+  padding: 26px 8px 30px;
   border-radius: 0;
 }
 
@@ -754,6 +755,7 @@ async function handleLogout() {
   color: var(--sub);
   text-align: center;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 /* FR-BID-01.65 바뀜 1: 열린 칸의 항목 글자는 --ink(민트 바탕 위에서 흐려 보이지 않게).
