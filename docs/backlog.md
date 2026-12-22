@@ -283,6 +283,9 @@
 - (2026-12-22, BUG-1738 리뷰 중 발견) 관심 기업을 `?tab=foo`(모르는 값)로 연 채 이미 선택된 「팔로잉」을 누르면 탭이 안 바뀌어 주소가 `?tab=foo`로 남는다 (알림함은 `tab` 키가 빠짐). 화면·새로고침 동작은 같고 주소에 값만 남는다. 맞출지 정한다.
 - (2026-12-22, BUG-1738 리뷰 제안) 관심 기업(`FollowingView.vue`)과 알림함(`NotificationsView.vue`)이 주소 `?tab=` 읽기·쓰기를 따로 들고 있다 (관심 기업은 기존 테스트 때문에 `ref` + `watch`, 알림함은 `computed`). 공통 composable로 합칠지 정한다.
 - (2026-12-22, BUG-1740 조사 중 발견) 「네이버로 계속하기」(`NaverLoginButton.vue`)도 구글 버튼과 구조가 같아(`leaving` ref · `:disabled="leaving"` · `goExternal`) 네이버로 갔다가 뒤로가기(bfcache)로 돌아오면 버튼이 안 눌릴 것이다 (브라우저로는 확인 안 함). 구글처럼 `pageshow`(`persisted`)에서 `leaving`을 푸는 버그로 따로 고친다.
+- (2026-12-22, BUG-1743 조사 중 발견) 찜 카드 `WatchCard.vue`의 찜 해제 실패 문구(`.watch-card__error`)도 카드 전체 링크(제목 `::after`) 아래에 깔려, 문구를 누르면 상세로 간다. 영향이 작아 이번에 하지 않음.
+- (2026-12-22, BUG-1743에서 정함) FR-MYPAGE-01.22 수용 기준 1에는 「메모 글을 누르면 메모 편집이 열린다」는 문장이 없다(메모 편집 단추만 예외). 이번 버그로 메모 글 클릭 = 편집으로 바꿨으니 `docs/requirements/MYPAGE.md`에 반영할지 정한다.
+- (2026-12-22, BUG-1743 조사 중 발견, 확인 안 함) `WatchCard.vue` 읽기 전용 분기(`v-if="readonly"`) 안에 다시 `v-if="readonly"` / `v-else`(`WatchMemoLine`) · `v-if="!readonly"`가 있어 안쪽 반대 갈래는 그려질 일이 없어 보인다. 지울지 정한다.
 
 ## 방지은
 
