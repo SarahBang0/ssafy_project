@@ -220,20 +220,33 @@ describe('FR-BOARD-04.10 댓글 쓰기', () => {
     expect(textarea().element.value).toBe('안녕하세요')
   })
 
-  it('[8] 로그인하지 않았으면 상자 대신 안내가 보이고, 「로그인」은 /login?redirect=/posts/7로 보낸다', async () => {
+  // FR-BOARD-02.10 7번: 검정 「로그인」 버튼이 회색 바 오른쪽 「로그인하러 가기 →」 링크로 바뀌어 누르는 대상을 고침. 가는 곳 확인은 그대로다.
+  it('[8] 로그인하지 않았으면 상자 대신 안내가 보이고, 「로그인하러 가기」는 /login?redirect=/posts/7로 보낸다', async () => {
     get.mockResolvedValue(pageBody([comment('첫 댓글')], 1))
     await mountComments()
 
     expect(textarea().exists()).toBe(false)
     expect(wrapper.text()).toContain('로그인하면 댓글을 쓸 수 있습니다')
     await wrapper
-      .findAll('.v-btn')
-      .find((b) => b.text() === '로그인')
+      .findAll('a')
+      .find((a) => a.text().startsWith('로그인하러 가기'))
       .trigger('click')
     await flushPromises()
 
     expect(router.currentRoute.value.path).toBe('/login')
     expect(router.currentRoute.value.query.redirect).toBe('/posts/7')
+  })
+
+  it('FR-BOARD-02.10 [7] 비로그인 안내는 바 하나에 글과 더 보기 링크(/login?redirect=/posts/7)이고 「로그인」 버튼은 없다', async () => {
+    get.mockResolvedValue(pageBody([comment('첫 댓글')], 1))
+    await mountComments()
+
+    const bar = wrapper.find('.post-comments__login')
+    expect(bar.find('p').text()).toBe('로그인하면 댓글을 쓸 수 있습니다')
+    const link = bar.find('a.ui-more-link')
+    expect(link.find('.ui-more-link__text').text()).toBe('로그인하러 가기')
+    expect(link.attributes('href')).toBe('/login?redirect=/posts/7')
+    expect(bar.find('.v-btn').exists()).toBe(false)
   })
 
   it('[9] 쓰던 중 로그아웃하면 안내로 바뀌고 글자·오류를 지운다. 다시 로그인하면 빈 상자다', async () => {

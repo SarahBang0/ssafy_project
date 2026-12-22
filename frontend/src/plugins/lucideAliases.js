@@ -57,7 +57,7 @@ export const lucideAliases = {
   complete: Check,
   cancel: CircleX,
   close: X,
-  delete: CircleX,
+  delete: X,
   clear: CircleX,
   success: CircleCheck,
   info: Info,

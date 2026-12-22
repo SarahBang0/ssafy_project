@@ -42,9 +42,10 @@ const first = computed(() => moved.value[0])
 </template>
 
 <style scoped>
+/* NEW 칩은 글이 몇 줄이든 상자의 세로 가운데 (FR-MYPAGE-01.30) */
 .linked-banner {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
   margin-bottom: 16px;
   padding: 12px 16px;

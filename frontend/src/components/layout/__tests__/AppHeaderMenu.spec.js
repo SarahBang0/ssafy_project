@@ -180,38 +180,43 @@ describe('FR-MYPAGE-01.5 AppHeader 구조 (FR-MYPAGE-01.6 확정 구조)', () =>
     expect(headerControls()).toEqual(['입찰떡', '공고 검색', '알림', '메뉴 열기'])
   })
 
-  it('[5] 로그인 360: 서랍은 소제목 4묶음 · 「내 계정」이 이 순서이고 항목 주소가 맞다', async () => {
+  // 요구사항 바뀜(FR-MYPAGE-01.32): 「내 정보」가 맨 위, 묶음 사이마다 구분선, 「내 계정」 소제목 없음
+  it('[5] 로그인 360: 서랍은 「내 정보」 · 소제목 4묶음 · 「로그아웃」 순서이고 항목 주소가 맞다', async () => {
     await mountApp({ path: '/', width: 360 })
     await wrapper.find('[aria-label="메뉴 열기"]').trigger('click')
     await flushPromises()
 
     expect(drawerOutline(drawer())).toEqual([
+      // FR-MYPAGE-01.11: 「알림」을 뺐다 (헤더 종이 맡는다)
+      { kind: 'item', text: '내 정보' },
+      { kind: 'divider' },
       { kind: 'subheader', text: '공고' },
       { kind: 'item', text: '전체 공고' },
       { kind: 'item', text: '맞춤 공고' },
+      { kind: 'divider' },
       { kind: 'subheader', text: '입찰 관리' },
       { kind: 'item', text: '입찰 현황' },
       { kind: 'item', text: '찜한 공고' },
       { kind: 'item', text: '입찰 진행 보드' },
+      { kind: 'divider' },
       { kind: 'subheader', text: '우리 회사' },
       { kind: 'item', text: '회사 프로필' },
       { kind: 'item', text: '맞춤 조건' },
       { kind: 'item', text: '관심 기업' },
+      { kind: 'divider' },
       { kind: 'subheader', text: '커뮤니티' },
       { kind: 'item', text: '게시판' },
       { kind: 'item', text: '기관 리뷰' },
       // 요구사항 바뀜(BUG-1735): 로그인하면 「커뮤니티」 셋째 항목으로 「내 활동」이 붙는다
       { kind: 'item', text: '내 활동' },
       { kind: 'divider' },
-      { kind: 'subheader', text: '내 계정' },
-      // FR-MYPAGE-01.11: 「알림」을 뺐다 (헤더 종이 맡는다)
-      { kind: 'item', text: '내 정보' },
       { kind: 'item', text: '로그아웃' },
     ])
     const hrefs = drawer()
       .findAll('a')
       .map((a) => a.attributes('href'))
     expect(hrefs).toEqual([
+      '/me/account', // 요구사항 바뀜(FR-MYPAGE-01.32): 맨 위로 갔다
       '/bids',
       '/recommended',
       '/me',
@@ -223,7 +228,6 @@ describe('FR-MYPAGE-01.5 AppHeader 구조 (FR-MYPAGE-01.6 확정 구조)', () =>
       '/posts',
       '/posts?tab=reviews',
       '/posts/mine', // 요구사항 바뀜(BUG-1735)
-      '/me/account',
     ])
   })
 
@@ -233,13 +237,8 @@ describe('FR-MYPAGE-01.5 AppHeader 구조 (FR-MYPAGE-01.6 확정 구조)', () =>
     await flushPromises()
 
     const subheaders = drawer().findAll('.v-list-subheader')
-    expect(subheaders.map((s) => s.text())).toEqual([
-      '공고',
-      '입찰 관리',
-      '우리 회사',
-      '커뮤니티',
-      '내 계정',
-    ])
+    // 요구사항 바뀜(FR-MYPAGE-01.32): 「내 계정」 소제목을 없앴다
+    expect(subheaders.map((s) => s.text())).toEqual(['공고', '입찰 관리', '우리 회사', '커뮤니티'])
     for (const subheader of subheaders) {
       expect(subheader.element.closest('a, button')).toBeNull()
       expect(subheader.find('a, button').exists()).toBe(false)
@@ -265,38 +264,41 @@ describe('FR-MYPAGE-01.5 AppHeader 구조 (FR-MYPAGE-01.6 확정 구조)', () =>
     await flushPromises()
 
     const lines = drawer().find('[data-testid="drawer-account-info"]').findAll('div')
+    // 요구사항 바뀜(FR-MYPAGE-01.32): 이름 → 회사명 → 이메일 순서
     expect(lines.map((line) => line.text())).toEqual([
       member.name,
-      member.email,
       member.companyName,
+      member.email,
     ])
     expect(lines.every((line) => line.classes().includes('text-break'))).toBe(true)
   })
 
-  it('[5] 비로그인 360: 서랍에는 네 묶음 · 「로그인」 · 「회원가입」만 있다', async () => {
+  // 요구사항 바뀜(FR-MYPAGE-01.32): 「로그인」 · 「회원가입」은 묶음 위의 버튼이고 묶음 사이마다 구분선이 있다
+  it('[5] 비로그인 360: 서랍에는 「로그인」 · 「회원가입」 버튼과 네 묶음만 있다', async () => {
     await mountApp({ path: '/', width: 360, restore: 'guest' })
     expect(headerControls()).toEqual(['입찰떡', '공고 검색', '메뉴 열기'])
     await wrapper.find('[aria-label="메뉴 열기"]').trigger('click')
     await flushPromises()
 
     expect(drawerOutline(drawer())).toEqual([
+      { kind: 'divider' },
       { kind: 'subheader', text: '공고' },
       { kind: 'item', text: '전체 공고' },
       { kind: 'item', text: '맞춤 공고' },
+      { kind: 'divider' },
       { kind: 'subheader', text: '입찰 관리' },
       { kind: 'item', text: '입찰 현황' },
       { kind: 'item', text: '찜한 공고' },
       { kind: 'item', text: '입찰 진행 보드' },
+      { kind: 'divider' },
       { kind: 'subheader', text: '우리 회사' },
       { kind: 'item', text: '회사 프로필' },
       { kind: 'item', text: '맞춤 조건' },
       { kind: 'item', text: '관심 기업' },
+      { kind: 'divider' },
       { kind: 'subheader', text: '커뮤니티' },
       { kind: 'item', text: '게시판' },
       { kind: 'item', text: '기관 리뷰' },
-      { kind: 'divider' },
-      { kind: 'item', text: '로그인' },
-      { kind: 'item', text: '회원가입' },
     ])
   })
 })

@@ -88,8 +88,26 @@ const COLLECT_NOTE = '나라장터 공공데이터를 2시간마다 수집하여
       <img :src="bandMascot" alt="" class="section-shell__mascot" />
     </div>
 
-    <div v-if="mdAndUp" class="section-shell__body d-flex">
+    <!-- BUG-1787: slot은 하나만 두고 조상을 폭에 따라 나누지 않는다. 나누면 960을 넘나들 때 안쪽 화면이
+         새로 만들어져 입력하던 내용이 지워진다. 메뉴 · 탭 · 기준 시각 한 줄만 폭에 따라 넣고 뺀다. -->
+    <nav v-if="!mdAndUp" :aria-label="info.title" class="section-shell__tabs d-flex">
+      <NavLink
+        v-for="item in items"
+        :key="item.key"
+        :to="item.to"
+        :current="item.active ? 'page' : false"
+        class="section-shell__tab"
+        :class="{
+          'section-shell__tab--active': item.active,
+          'section-shell__name--pending': namePending && item.key === 'profile',
+        }"
+      >
+        {{ item.label }}
+      </NavLink>
+    </nav>
+    <div :class="{ 'section-shell__body d-flex': mdAndUp }">
       <SideNav
+        v-if="mdAndUp"
         :title="info.title"
         :groups="groups"
         class="flex-0-0"
@@ -130,33 +148,13 @@ const COLLECT_NOTE = '나라장터 공공데이터를 2시간마다 수집하여
           </div>
         </template>
       </SideNav>
-      <div class="section-shell__main">
-        <slot />
-      </div>
-    </div>
-
-    <template v-else>
-      <nav :aria-label="info.title" class="section-shell__tabs d-flex">
-        <NavLink
-          v-for="item in items"
-          :key="item.key"
-          :to="item.to"
-          :current="item.active ? 'page' : false"
-          class="section-shell__tab"
-          :class="{
-            'section-shell__tab--active': item.active,
-            'section-shell__name--pending': namePending && item.key === 'profile',
-          }"
-        >
-          {{ item.label }}
-        </NavLink>
-      </nav>
       <div
-        class="section-shell__main section-shell__main--stacked"
-        data-testid="section-main-stacked"
+        class="section-shell__main"
+        :class="{ 'section-shell__main--stacked': !mdAndUp }"
+        :data-testid="mdAndUp ? undefined : 'section-main-stacked'"
       >
         <p
-          v-if="showCollected && collectedText"
+          v-if="!mdAndUp && showCollected && collectedText"
           class="section-shell__collected-line"
           data-testid="section-collected"
         >
@@ -164,7 +162,7 @@ const COLLECT_NOTE = '나라장터 공공데이터를 2시간마다 수집하여
         </p>
         <slot />
       </div>
-    </template>
+    </div>
   </div>
 </template>
 

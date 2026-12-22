@@ -138,14 +138,15 @@ const items = computed(() =>
   flex: 1;
   height: 6px;
   overflow: hidden;
-  border-radius: var(--radius-sm);
-  background: var(--line);
+  border-radius: var(--radius-xs);
+  background: var(--accent-soft);
 }
 
 .review-summary__fill {
   display: block;
   height: 100%;
-  background: var(--ink);
+  border-radius: var(--radius-xs);
+  background: var(--accent);
 }
 
 .review-summary__count {

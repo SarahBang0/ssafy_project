@@ -425,6 +425,9 @@ describe('PasswordCard 비밀번호 변경 폼 (FR-USER-05.10)', () => {
     expect(w.find('#password-new-message').classes()).toContain('text-error')
 
     await next(w).setValue('n')
+    // FR-MYPAGE-01.29: 조건 오류는 아직 안 맞는 동안 남고, 맞게 고치면 사라진다
+    expect(w.find('#password-new-message').classes()).toContain('text-error')
+    await next(w).setValue('newpass12')
     expect(w.find('#password-new-message').classes()).not.toContain('text-error')
     expect(w.find('#password-new-message').text()).toBe(RULE)
   })
@@ -455,5 +458,54 @@ describe('FR-USER-05.12 비밀번호 변경 표 모양', () => {
     expect(rows[1].find('.password-field__value').text()).toContain(RULE)
     // 「변경」 버튼은 표 밖 아래
     expect(rows.some((r) => r.find('button[type="submit"]').exists())).toBe(false)
+  })
+})
+
+describe('PasswordCard 비밀번호 조건 바로 알림 (FR-MYPAGE-01.29)', () => {
+  beforeEach(() => {
+    vi.mocked(changePassword).mockReset()
+  })
+  afterEach(() => {
+    wrapper?.unmount()
+    wrapper = undefined
+  })
+
+  const message = (w) => w.find('#password-new-message')
+  const isError = (w) =>
+    next(w).attributes('aria-invalid') === 'true' && message(w).classes().includes('text-error')
+
+  it('빈 칸으로 나오면 표시가 없고, 안 맞는 채 나오면 오류, 고치는 중 안 맞으면 유지, 맞거나 비우면 사라진다', async () => {
+    const w = mountCard()
+
+    await next(w).trigger('blur')
+    expect(isError(w)).toBe(false)
+
+    await next(w).setValue('abc')
+    expect(isError(w)).toBe(false)
+    await next(w).trigger('blur')
+    expect(isError(w)).toBe(true)
+    expect(message(w).text()).toBe(RULE)
+
+    await next(w).setValue('abc1')
+    expect(isError(w)).toBe(true)
+    await next(w).setValue('abcd1234')
+    expect(isError(w)).toBe(false)
+
+    await next(w).setValue('abc')
+    await next(w).trigger('blur')
+    await next(w).setValue('')
+    expect(isError(w)).toBe(false)
+  })
+
+  it('「현재 비밀번호와 다른…」 오류는 칸에서 나와도 남고, 고치기 시작하면 사라진다', async () => {
+    const w = mountCard()
+    await filledSend(w, { cur: 'oldpass1', nw: 'oldpass1' })
+    expect(message(w).text()).toBe(SAME)
+
+    await next(w).trigger('blur')
+    expect(message(w).text()).toBe(SAME)
+
+    await next(w).setValue('old')
+    expect(isError(w)).toBe(false)
   })
 })

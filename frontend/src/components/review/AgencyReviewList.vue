@@ -178,6 +178,7 @@ async function confirmDelete() {
           v-for="review in body.items"
           :key="review.reviewId"
           class="agency-reviews__row"
+          :class="{ 'agency-reviews__row--manage': review.mine }"
           @click="onRowClick(review, $event)"
         >
           <div class="agency-reviews__score">
@@ -201,7 +202,7 @@ async function confirmDelete() {
               회사 프로필에 사업자번호를 넣으면 참가를 확인할 수 있습니다
             </UiInfoNote>
           </div>
-          <div v-if="review.mine" class="d-flex flex-shrink-0">
+          <div v-if="review.mine" class="agency-reviews__actions">
             <UiButton
               v-if="showParticipate(review)"
               variant="text"
@@ -288,21 +289,32 @@ async function confirmDelete() {
 /* A8: 「리뷰 n」 제목과 함께 목록 위 검정 선(.ui-list 윗선)도 없앤다 */
 .agency-reviews__list {
   border-top: 0;
+  container-type: inline-size;
 }
 
 .agency-reviews__row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr) auto;
+  align-items: start;
   gap: 8px 24px;
   padding: 16px 6px;
   cursor: pointer;
 }
 
-/* 줄 끝 펼침 단추: 누르는 칸은 --ctl-h-sm 네모 */
+.agency-reviews__row--manage {
+  grid-template-columns: 180px minmax(0, 1fr) auto auto;
+}
+
+.agency-reviews__actions {
+  display: flex;
+  align-self: center;
+}
+
+/* 줄 끝 펼침 단추: 누르는 칸은 --ctl-h-sm 네모.
+   FR-REVIEW-06.6 2차 1번: 접힌 줄의 세로 가운데. 펼친 칸은 다음 격자 줄이라 펼쳐도 자리가 그대로다 */
 .agency-reviews__toggle {
   display: inline-flex;
-  flex: 0 0 auto;
+  align-self: center;
   align-items: center;
   justify-content: center;
   width: var(--ctl-h-sm);
@@ -318,7 +330,7 @@ async function confirmDelete() {
 
 /* 펼친 칸: 그 줄 안 맨 아래 --bg 상자 */
 .agency-reviews__detail {
-  flex: 1 1 100%;
+  grid-column: 1 / -1;
   margin: 0;
   padding: 12px 16px;
   border-radius: var(--radius-md);
@@ -344,12 +356,10 @@ async function confirmDelete() {
 }
 
 .agency-reviews__score {
-  flex: 0 0 180px;
   font-size: var(--fs-small);
 }
 
 .agency-reviews__text {
-  flex: 1 1 220px;
   min-width: 0;
   font-size: var(--fs-small);
 }
@@ -363,5 +373,48 @@ async function confirmDelete() {
 .agency-reviews__content {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+/* 목록이 좁으면 단추를 글 아래로 내린다. 단추 안쪽 여백(약 13px)만큼 당겨 첫 글자를 글 왼쪽 끝에 맞춘다 (2차 2번) */
+@container (max-width: 719.98px) {
+  .agency-reviews__row--manage {
+    grid-template-columns: 180px minmax(0, 1fr) auto;
+  }
+
+  .agency-reviews__actions {
+    grid-column: 2;
+    grid-row: 2;
+    margin-left: -13px;
+  }
+
+  .agency-reviews__row--manage .agency-reviews__toggle {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+}
+
+/* 360: 별점 · 글 · 단추가 위아래로 쌓이고 펼침 단추만 오른쪽 가운데 */
+@container (max-width: 519.98px) {
+  .agency-reviews__row,
+  .agency-reviews__row--manage {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .agency-reviews__score,
+  .agency-reviews__text,
+  .agency-reviews__actions {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .agency-reviews__toggle {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .agency-reviews__row--manage .agency-reviews__toggle {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+  }
 }
 </style>

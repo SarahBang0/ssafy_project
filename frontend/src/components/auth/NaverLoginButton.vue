@@ -1,7 +1,7 @@
 <script setup>
 // 「네이버로 계속하기」 (FR-USER-10.17). 구글 버튼(FR-USER-10.7)과 같은 방식.
 // 클라이언트 ID가 없으면 아무것도 그리지 않는다. 누르면 state를 두고 네이버 로그인 화면으로 간다.
-import { ref } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 
 import { goExternal } from '@/utils/browserNav'
 import { naverClientId, startNaverLogin } from '@/utils/naverAuth'
@@ -16,6 +16,14 @@ const props = defineProps({
 
 const enabled = naverClientId() !== null
 const leaving = ref(false)
+
+// 네이버에서 뒤로가기로 돌아오면 브라우저가 이전 화면을 그대로 복원(bfcache)해 leaving이 true인 채라 버튼이 안 눌린다 (BUG-1793)
+function onPageShow(event) {
+  if (event.persisted) leaving.value = false
+}
+
+onMounted(() => window.addEventListener('pageshow', onPageShow))
+onUnmounted(() => window.removeEventListener('pageshow', onPageShow))
 
 function onClick() {
   if (leaving.value) return

@@ -686,7 +686,7 @@ describe('BidSearchView (FR-BID-02.21)', () => {
       page: 1,
       size: 8,
     })
-    expect(wrapper.find('.v-select__selection').text()).toBe('교육서비스')
+    expect(wrapper.find('.v-autocomplete__selection').text()).toBe('교육서비스')
   })
 })
 
@@ -1009,9 +1009,9 @@ describe('BidSearchView 체크 칸 바로 적용 (FR-BID-02.24)', () => {
 
     await expandToggle().trigger('click')
     expect(chipsText()).toContain('수요기관: 조달청')
-    expect(chipsText()).toContain('협상에 의한 계약만')
+    expect(chipsText()).toContain('제안서로 평가하는 공고만')
 
-    await wrapper.find('button[aria-label="협상에 의한 계약만 조건 빼기"]').trigger('click')
+    await wrapper.find('button[aria-label="제안서로 평가하는 공고만 조건 빼기"]').trigger('click')
     await settle()
 
     expect(url()).toBe('/bids?keyword=시스템&agency=조달청&sort=price')

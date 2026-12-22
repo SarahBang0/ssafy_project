@@ -22,12 +22,12 @@ const EMAIL_EMPTY = '이메일을 입력해 주십시오'
 const EMAIL_MISMATCH = '가입한 이메일과 다릅니다'
 const EMAIL_HINT = '확인을 위해 가입한 이메일을 입력해 주십시오'
 const FORM_INVALID = '입력한 내용을 다시 확인해 주십시오'
-const POSTS_NOTICE = '쓴 글과 댓글이 있다면 탈퇴한 뒤에도 남고, 지울 수 없습니다'
+const POSTS_NOTICE = '쓴 글과 댓글은 남고, 지울 수 없습니다'
 const TRY_LATER = '잠시 후 다시 시도해 주십시오'
 const OWNER_HAS_MEMBERS = '구성원이 있는 대표는 탈퇴할 수 없습니다'
 // 구성원 내보내기 · 대표 넘기기는 없다 (D-99). 구성원이 먼저 탈퇴해야 한다
 const OWNER_HAS_MEMBERS_NEXT = '구성원이 모두 탈퇴한 뒤에 다시 시도해 주십시오'
-const REJOIN_AFTER_30_DAYS = '탈퇴하고 30일 뒤부터 같은 이메일로 다시 가입할 수 있습니다'
+const REJOIN_PREFIX = '같은 이메일 재가입: '
 
 const props = defineProps({
   // 내 정보(GET /members/me)의 hasPassword. false일 때만 이메일로 확인한다 (불러오는 중 · 실패는 비밀번호, USER-10 프론트 정한 것 11번)
@@ -49,11 +49,7 @@ const field = ref(null)
 const homeButton = ref(null)
 // 「yyyy년 M월 d일」 글자. 날짜를 모르면 null
 const rejoinDate = ref(null)
-const rejoinNotice = computed(() =>
-  rejoinDate.value === null
-    ? REJOIN_AFTER_30_DAYS
-    : `${rejoinDate.value}부터 같은 이메일로 다시 가입할 수 있습니다`,
-)
+const rejoinNotice = computed(() => `${REJOIN_PREFIX}${rejoinDate.value ?? '탈퇴하고 30일 뒤'}부터`)
 // 창을 닫을 때와 탈퇴에 성공할 때 올리는 번호. 조회는 시작할 때의 번호를 기억하고,
 // 응답이 왔을 때 번호가 바뀌었으면(닫은 창·다시 연 창·완료 상태) 버린다.
 let rejoinRequestId = 0
@@ -178,7 +174,13 @@ function goHome() {
     <!-- 디자인 시안 v2 E6: 흰 상자 한 줄(안내 + 탈퇴하기) -->
     <div class="withdraw-card__box ui-card">
       <p class="withdraw-card__text">탈퇴하면 이 계정으로 다시 로그인할 수 없습니다</p>
-      <v-btn type="button" color="error" variant="outlined" class="flex-0-0" @click="openDialog">
+      <v-btn
+        type="button"
+        color="grey-darken-4"
+        variant="outlined"
+        class="flex-0-0"
+        @click="openDialog"
+      >
         탈퇴하기
       </v-btn>
     </div>
@@ -195,9 +197,11 @@ function goHome() {
         <template v-if="!done">
           <h2 id="withdraw-title" class="text-h6 font-weight-bold mb-2">회원 탈퇴</h2>
           <form novalidate @submit.prevent="onSubmit">
-            <p class="text-body-2 mb-0">탈퇴하면 이 계정으로 다시 로그인할 수 없습니다</p>
-            <p class="text-body-2 mb-0">{{ rejoinNotice }}</p>
-            <p class="text-body-2 mb-4">{{ POSTS_NOTICE }}</p>
+            <ul class="withdraw-dialog__list text-body-2 mb-4">
+              <li>이 계정으로 다시 로그인할 수 없습니다</li>
+              <li>{{ rejoinNotice }}</li>
+              <li>{{ POSTS_NOTICE }}</li>
+            </ul>
 
             <PasswordField
               v-if="hasPassword"
@@ -273,7 +277,7 @@ function goHome() {
           <p id="withdraw-title" role="status" class="text-h6 font-weight-bold mb-2">
             탈퇴했습니다
           </p>
-          <p class="text-body-2 mb-4">{{ rejoinNotice }}</p>
+          <p class="withdraw-dialog__done text-body-2 mb-4">{{ rejoinNotice }}</p>
           <div class="d-flex justify-end">
             <v-btn
               ref="homeButton"
@@ -296,6 +300,20 @@ function goHome() {
 .withdraw-dialog {
   word-break: keep-all;
   overflow-wrap: break-word;
+}
+
+/* FR-MYPAGE-01.29: 안내는 점 목록. 전역 리셋이 여백을 0으로 지워 점 자리를 다시 둔다. 줄이 바뀌면 끝말 하나만 남지 않게 */
+.withdraw-dialog__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 18px;
+  list-style: disc;
+}
+
+.withdraw-dialog__list,
+.withdraw-dialog__done {
+  text-wrap: pretty;
 }
 
 /* 디자인 시안 v2 E6 377:8813 (FR-USER-03.16) */

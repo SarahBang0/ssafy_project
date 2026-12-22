@@ -52,16 +52,14 @@ describe('FR-BOARD-02.9 커뮤니티 목록 2차 검수', () => {
     wrapper = undefined
   })
 
-  it('M2 검색 상자는 공고 검색과 같은 G2 검색창(hero 아님)이고, 건수 줄과의 간격은 공고 검색 결과 줄 간격(mt-8 = 32px)과 같은 mb-8이다', async () => {
+  // FR-BOARD-02.10 6번: 흰 검색 상자와 상자 아래 간격(mb-8)이 없어지고 검색 칸이 목록 아래로 옮겨 그 기대값을 고침. 검색창 모양 확인은 그대로다.
+  it('M2 검색창은 공고 검색과 같은 G2 검색창(hero 아님)이고, 흰 검색 상자는 없다', async () => {
     await mountList({ items: [post(1)], page: 1, size: 8, totalCount: 1 })
 
     const box = wrapper.find('.post-list-view__search')
     expect(box.classes()).toContain('search-box')
     expect(box.classes()).not.toContain('search-box--hero')
-    const card = wrapper.find('.post-list-view__search-card')
-    expect(card.classes()).toContain('mb-8')
-    expect(card.classes()).not.toContain('mb-6')
-    // FR-BID-02.37(12/21 예진): 공고 검색의 「검색 결과 n건」 줄이 없어져 비교할 간격이 사라짐 (소스 확인 줄 지움)
+    expect(wrapper.find('.post-list-view__search-card').exists()).toBe(false)
   })
 
   // FR-BOARD-01.15 4번: 머리띠 그림이 chat-128(흐림) → band-420 + 말풍선 SVG로 바뀌어 첫 두 줄 기대값을 고침. 숨쉬기 확인은 그대로다.
@@ -79,13 +77,13 @@ describe('FR-BOARD-02.9 커뮤니티 목록 2차 검수', () => {
     expect(read('src/components/layout/SectionShell.vue')).toContain('band-420.jpg')
   })
 
-  it('M4 목록 줄 분류 배지는 공고 목록의 분류 · 협상 칩과 같은 UiChip(soft)이고, 600 이상은 왼쪽 칸 가운데 · 360은 제목과 같은 시작선이다', async () => {
+  // FR-BOARD-02.10 3번: 600 이상의 배지 가운데 정렬이 왼쪽 정렬로 바뀌어 기대값을 고침. 배지 모양 확인은 그대로다.
+  it('M4 목록 줄 분류 배지는 공고 목록의 분류 · 협상 칩과 같은 UiChip(soft)이고, 모든 폭에서 줄 왼쪽에 붙는다', async () => {
     await mountList({ items: [post(1)], page: 1, size: 8, totalCount: 1 })
 
     const cell = wrapper.find('.post-list-view__category')
-    expect(cell.classes()).toEqual(
-      expect.arrayContaining(['d-flex', 'justify-start', 'justify-sm-center']),
-    )
+    expect(cell.classes()).toEqual(expect.arrayContaining(['d-flex', 'justify-start']))
+    expect(cell.classes()).not.toContain('justify-sm-center')
     const badge = cell.find('.ui-chip')
     expect(badge.text()).toBe('질문')
     expect(badge.classes()).toContain('ui-chip--soft')
@@ -144,5 +142,14 @@ describe('FR-BOARD-02.9 커뮤니티 목록 2차 검수', () => {
     expect(wrapper.find('h1').text()).toBe('게시판')
     expect(wrapper.text()).not.toContain('글쓰기')
     expect(wrapper.find('a').exists()).toBe(false)
+  })
+
+  it('[FR-MYPAGE-01.32] 날짜는 오른쪽 맞춤이고, 댓글 수는 960px 미만에서만 제목 칸 오른쪽 끝으로 간다', () => {
+    const style = read('src/components/posts/PostListRow.vue').split('<style scoped>')[1]
+    expect(style).toMatch(/\.post-list-view__date \{[^}]*text-align: right/)
+    expect(style).toMatch(
+      /@media \(max-width: 959\.98px\) \{\s*\.post-list-view__comment-count \{[^}]*margin-left: auto/,
+    )
+    expect(style.match(/margin-left: auto/g)).toHaveLength(1)
   })
 })

@@ -132,7 +132,10 @@ function onSaved(payload) {
     data-testid="conditions-bar"
   >
     <!-- PC: [제목][배지 …][버튼 오른쪽] 한 줄. md 미만: [제목 … 버튼] 한 줄 + 아래 배지 (CSS order) -->
-    <div class="conditions-bar__head d-flex flex-wrap align-center ga-2">
+    <div
+      class="conditions-bar__head d-flex flex-wrap align-center ga-2"
+      :class="{ 'conditions-bar__head--badges': showing && !empty }"
+    >
       <h2
         class="conditions-bar__title text-subtitle-1 font-weight-bold"
         :class="{ 'd-md-none': heading === 'mobile' }"
@@ -198,7 +201,7 @@ function onSaved(payload) {
       :id="boxId"
       role="region"
       :aria-labelledby="titleId"
-      class="conditions-bar__box mt-3 pa-4"
+      class="conditions-bar__box"
       data-testid="conditions-box"
       @keydown.esc.capture="onKeydownEsc"
     >
@@ -252,109 +255,15 @@ function onSaved(payload) {
 .conditions-bar__toggle--saving {
   opacity: 0.5;
 }
-/* 박스: 옅은 선 한 겹, 모서리 6 (진한 선 상자는 쓰지 않는다, FR-MYPAGE-01.11). 가로는 부모 폭 전체 */
+/* 박스(FR-MYPAGE-01.30): 맞춤 공고 · 입찰 현황 · 맞춤 조건 수정 화면이 같은 모양이다. 흰 바탕 + 옅은 선 한 겹, 모서리 6.
+   입력 칸은 공통 --field-bg, 칩 색은 각 칸의 기본값, 협상 체크 모양은 ConditionsForm이 정한다 */
 .conditions-bar__box {
   width: 100%;
+  margin-top: 16px;
+  padding: 20px 24px;
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
-}
-/* FR-MATCH-02.6 M4(1.5차): 맞춤 공고 줄은 줄 자체가 카드라 박스 상자를 따로 그리지 않고 한 판으로 잇는다 (윗선 한 줄로만 나눔).
-   입찰 현황 카드(boxed)는 머리만 카드라 박스 상자를 그대로 둔다 */
-.conditions-bar:not(.conditions-bar--boxed) .conditions-bar__box {
-  padding-inline: 0 !important;
-  padding-bottom: 0 !important;
-  border: 0;
-  border-top: 1px solid var(--line);
-  border-radius: 0;
-}
-/* FR-BID-01.64 바뀜 4(민트 정리안, 12/22 예진 결정): 맞춤 공고 줄만. 위 M4의 「윗선 한 줄로 잇기」를 바꾼다.
-   펼친 상자는 조건 줄 아래 옅은 민트(--teal-50) 판(모서리 6). 안의 입력 칸은 흰 바탕 + 옅은 민트 선, 칩은 한 단계 진한 민트,
-   협상은 체크박스 모양, 「취소」는 흰 바탕이라 주 버튼(저장)만 채운 청록이다. 입찰 현황(boxed) · 맞춤 조건 화면은 그대로 */
-.conditions-bar:not(.conditions-bar--boxed) .conditions-bar__box {
-  margin-top: 16px !important;
-  padding: 20px 24px !important;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: var(--teal-50);
-}
-.conditions-bar:not(.conditions-bar--boxed)
-  .conditions-bar__box
-  :deep(.v-field.v-field--variant-outlined) {
   background: var(--white);
-  box-shadow: inset 0 0 0 1px var(--teal-100);
-}
-/* 예산 칸(UiRangeField)도 같은 흰 바탕 + 옅은 민트 선. 초점 · 오류 테두리는 그대로 */
-.conditions-bar:not(.conditions-bar--boxed) .conditions-bar__box :deep(.ui-range) {
-  background: var(--white);
-}
-.conditions-bar:not(.conditions-bar--boxed)
-  .conditions-bar__box
-  :deep(.ui-range:not(:focus-within):not(.ui-range--invalid)) {
-  border-color: var(--teal-100);
-}
-.conditions-bar:not(.conditions-bar--boxed)
-  .conditions-bar__box
-  :deep(.keyword-field__chip--include),
-.conditions-bar:not(.conditions-bar--boxed) .conditions-bar__box :deep(.category-field__chip) {
-  background: var(--teal-100);
-  color: var(--accent-deep);
-}
-.conditions-bar:not(.conditions-bar--boxed)
-  .conditions-bar__box
-  :deep(.keyword-field__chip--exclude) {
-  background: var(--white);
-  color: var(--sub);
-}
-.conditions-bar:not(.conditions-bar--boxed) .conditions-bar__box :deep(.v-btn--variant-outlined) {
-  background: var(--white);
-}
-.conditions-bar:not(.conditions-bar--boxed)
-  .conditions-bar__box
-  :deep(.v-btn--variant-outlined:hover) {
-  background: var(--bg) !important;
-}
-/* 협상: 채운 칩 대신 체크박스 모양(18px 네모 + 글자). 켜지면 네모가 청록으로 차고 흰 ✓, 글자는 청록 굵게 */
-.conditions-bar:not(.conditions-bar--boxed) .conditions-bar__box :deep(.ui-toggle-chip),
-.conditions-bar:not(.conditions-bar--boxed) .conditions-bar__box :deep(.ui-toggle-chip:hover) {
-  gap: 8px;
-  padding: 0 4px 0 0;
-  background: transparent;
-  color: var(--ink);
-}
-.conditions-bar:not(.conditions-bar--boxed) .conditions-bar__box :deep(.ui-toggle-chip::before) {
-  content: '';
-  flex: none;
-  box-sizing: border-box;
-  width: 18px;
-  height: 18px;
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--white);
-  transition:
-    background-color 0.16s ease,
-    border-color 0.16s ease;
-}
-.conditions-bar:not(.conditions-bar--boxed)
-  .conditions-bar__box
-  :deep(.ui-toggle-chip:hover::before) {
-  border-color: var(--accent);
-}
-.conditions-bar:not(.conditions-bar--boxed) .conditions-bar__box :deep(.ui-toggle-chip--on) {
-  color: var(--accent-deep);
-}
-.conditions-bar:not(.conditions-bar--boxed)
-  .conditions-bar__box
-  :deep(.ui-toggle-chip--on::before) {
-  border-color: var(--accent-deep);
-  background: var(--accent-deep);
-}
-.conditions-bar:not(.conditions-bar--boxed) .conditions-bar__box :deep(.ui-toggle-chip__check) {
-  position: absolute;
-  top: 50%;
-  left: 1px;
-  margin: 0;
-  color: var(--white);
-  transform: translateY(-50%);
 }
 /* 「조건 바꾸기」: 회색 바탕 없이 청록 글자 + 연필. 마우스 올림 · 펼침이면 민트 바탕 */
 .conditions-bar:not(.conditions-bar--boxed) .conditions-bar__action .ui-btn--line {
@@ -368,21 +277,10 @@ function onSaved(payload) {
   .ui-btn--line[aria-expanded='true'] {
   background: var(--teal-50) !important;
 }
-@media (prefers-reduced-motion: reduce) {
-  .conditions-bar:not(.conditions-bar--boxed) .conditions-bar__box :deep(.ui-toggle-chip),
-  .conditions-bar:not(.conditions-bar--boxed) .conditions-bar__box :deep(.ui-toggle-chip::before) {
-    transition: none;
-  }
-}
 @media (max-width: 599.98px) {
-  .conditions-bar:not(.conditions-bar--boxed) .conditions-bar__box {
-    padding: 16px !important;
+  .conditions-bar__box {
+    padding: 16px;
   }
-}
-/* FR-MATCH-01.27: 입찰 현황 펼친 판은 테두리 없이 --bg2 한 판 (안쪽 폼 카드도 투명, 모서리는 위 규칙 그대로) */
-.conditions-bar--boxed .conditions-bar__box {
-  border: 0;
-  background: var(--bg2);
 }
 /* 입찰 현황 카드: 흰 바탕 · 카드 그림자. 배치는 맞춤 공고 줄과 같다(960 이상 [제목][묶음 …][버튼] 한 줄, 미만은 [제목 … 버튼] + 아래 묶음) */
 .conditions-bar--boxed .conditions-bar__head {
@@ -412,6 +310,20 @@ function onSaved(payload) {
   }
   .conditions-bar__action {
     order: 3;
+  }
+  /* FR-MYPAGE-01.32 3-1: 배지가 여러 줄이어도 제목 · 「조건 바꾸기」는 첫 줄에 고정. 첫 줄 높이 28px(제목 글줄 · 작은 버튼)에
+     맞춰 배지(24px)는 위아래 2px 여백이다. 한 줄이면 가운데 정렬 때와 같다. !important는 align-center 유틸을 이기기 위한 것 */
+  .conditions-bar__head--badges {
+    align-items: flex-start !important;
+  }
+  .conditions-bar__head--badges .conditions-bar__title,
+  .conditions-bar__head--badges .conditions-bar__action {
+    display: flex;
+    align-items: center;
+    min-height: 28px;
+  }
+  .conditions-bar__head--badges .conditions-bar__content {
+    padding-block: 2px;
   }
 }
 </style>

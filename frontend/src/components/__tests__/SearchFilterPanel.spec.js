@@ -69,7 +69,7 @@ async function pickDate(wrapper, id, iso) {
   await settle()
 }
 const DEC_10 = { closeFrom: '2026-12-10', closeTo: '2026-12-10' }
-const select = (wrapper) => wrapper.findComponent({ name: 'VSelect' })
+const select = (wrapper) => wrapper.findComponent({ name: 'VAutocomplete' })
 
 describe('SearchFilterPanel (FR-BID-02.12)', () => {
   it('[1] filter 값이 칸의 처음 값이다 (예산은 1,000 단위 쉼표, 읽은 값은 쉼표 없는 숫자)', () => {
@@ -139,17 +139,18 @@ describe('SearchFilterPanel (FR-BID-02.12)', () => {
   // 금액 자리 표시 「최소」·「최대」 → 「최소 금액」·「최대 금액」, 마감일 두 칸은 가로로 놓고 「~」로 잇는다 (구조 · 문구만 고침).
   // FR-BID-02.23 (디자인 시안 v2 377:4160): 칸 이름 「금액 (원)」 → 「금액」(단위는 자리 글자로), 자리 글자가 시안 글자로 바뀌어 고침.
   // 공공조달분류 · 수요기관 이름은 화면에서는 감추고 읽기 프로그램용 label로 남는다. maxlength · type · aria-label 확인은 그대로다.
-  it('[3] 칸: 제목 「조건 검색」과 칸 이름 4개, 자리 표시, 수요기관 maxlength 100, 마감일 읽기 전용 글자 칸(02.33)', () => {
+  // FR-BID-01.66 2번(요구사항 변경): 제목 「조건 검색」 → 「상세 검색」
+  it('[3] 칸: 제목 「상세 검색」과 칸 이름 4개, 자리 표시, 수요기관 maxlength 100, 마감일 읽기 전용 글자 칸(02.33)', () => {
     const wrapper = mountPanel()
     const text = wrapper.text()
 
-    for (const name of ['조건 검색', '분류', '수요기관', '금액 (원)', '마감일']) {
+    for (const name of ['상세 검색', '분류', '수요기관', '금액 (원)', '마감일']) {
       expect(text).toContain(name)
     }
     // 이름표는 모두 칸 위에 보이는 글자다 (02.27 S1)
     expect(wrapper.find('label[for="filter-category"]').classes()).toContain('ui-field-label')
     expect(wrapper.find('label[for="filter-agency"]').classes()).toContain('ui-field-label')
-    expect(wrapper.find('h2').text()).toBe('조건 검색')
+    expect(wrapper.find('h2').text()).toBe('상세 검색')
     expect(input(wrapper, 'filter-agency').attributes('placeholder')).toBe('수요기관')
     expect(input(wrapper, 'filter-agency').attributes('maxlength')).toBe('100')
     expect(input(wrapper, 'filter-min-price').attributes('placeholder')).toBe('최소')
@@ -181,12 +182,13 @@ describe('SearchFilterPanel (FR-BID-02.12)', () => {
     expect(wrapper.vm.values).toStrictEqual({ agency: '행정안전부' })
   })
 
-  it('[4] 분류: 선택지는 두 이름이고 비울 수 있다 (clearable)', async () => {
+  // FR-BID-01.66 2차-6: × (clearable) 대신 목록 맨 아래 「선택 지우기」·「닫기」 줄
+  it('[4] 분류: 선택지는 두 이름이고 × 없이 목록 아래 줄에 「닫기」가 있다', async () => {
     const wrapper = mountPanel()
     const vselect = select(wrapper)
 
     expect(vselect.props('items')).toStrictEqual(CATEGORIES)
-    expect(vselect.props('clearable')).toBe(true)
+    expect(vselect.props('clearable')).toBeFalsy()
 
     // 선택 목록을 열어 두 이름이 보이는지 확인한다 (메뉴는 body로 옮겨 그려진다)
     await vselect.find('.v-field').trigger('mousedown')
@@ -195,6 +197,12 @@ describe('SearchFilterPanel (FR-BID-02.12)', () => {
       el.textContent.trim(),
     )
     expect(items).toStrictEqual(CATEGORIES)
+    // 고른 것도 친 글자도 없으면 「선택 지우기」는 없다
+    expect(
+      [...document.body.querySelectorAll('.ui-category-menu__footer button')].map((el) =>
+        el.textContent.trim(),
+      ),
+    ).toStrictEqual(['닫기'])
   })
 
   it('[4] 분류를 고르면 값이 이름 문자열이고, 비우면 값에서 빠진다', async () => {
@@ -351,7 +359,7 @@ describe('SearchFilterPanel (FR-BID-02.13)', () => {
     const wrapper = await mountAt(PC)
 
     expect(negotiation(wrapper).element.closest('label').textContent.trim()).toBe(
-      '협상에 의한 계약만',
+      '제안서로 평가하는 공고만',
     )
     expect(includeClosed(wrapper).element.closest('label').textContent.trim()).toBe(
       '마감 지난 공고 포함',
@@ -525,12 +533,12 @@ describe('SearchFilterPanel (FR-BID-02.13)', () => {
       expect(wrapper.find('input#filter-agency').isVisible()).toBe(true)
     })
 
-    it('[7] 제목 h2 「조건 검색」은 하나이고 버튼은 그 밖에 있다', async () => {
+    it('[7] 제목 h2 「상세 검색」은 하나이고 버튼은 그 밖에 있다', async () => {
       const wrapper = await mountAt(MOBILE)
 
       const headings = wrapper.findAll('h2')
       expect(headings).toHaveLength(1)
-      expect(headings[0].text()).toBe('조건 검색')
+      expect(headings[0].text()).toBe('상세 검색')
       expect(headings[0].element.contains(toggle(wrapper).element)).toBe(false)
     })
 
@@ -585,7 +593,7 @@ describe('SearchFilterPanel (FR-BID-02.13)', () => {
   // FR-BID-02.24 [1]: 체크 칸은 누르면 바로 apply. 값은 지금 적용한 필터에 그 칸만 바꾼 것이고, 적용 안 한 칸 글자는 보내지도 지우지도 않는다.
   describe('체크 칸 바로 적용 (FR-BID-02.24)', () => {
     it.each([
-      ['협상에 의한 계약만', negotiation, { negotiation: true, includeClosed: false }],
+      ['제안서로 평가하는 공고만', negotiation, { negotiation: true, includeClosed: false }],
       ['마감 지난 공고 포함', includeClosed, { negotiation: false, includeClosed: true }],
     ])('[1] 「%s」를 누르면 apply가 바로 한 번 올라온다', async (_, checkbox, toggles) => {
       const wrapper = await mountAt(PC)
@@ -670,7 +678,7 @@ describe('SearchFilterPanel (FR-BID-02.13)', () => {
         '수요기관: 조달청',
         '금액: 1,000원 ~ 5,000원',
         '마감일: 12/03 ~ 12/10',
-        '협상에 의한 계약만',
+        '제안서로 평가하는 공고만',
         '마감 지난 공고 포함',
       ])
     })
@@ -705,7 +713,7 @@ describe('SearchFilterPanel (FR-BID-02.13)', () => {
       const wrapper = await mountAt(PC, { filter: { minPrice: 1000, negotiation: true } })
 
       await removeButton(wrapper, '금액: 1,000원 ~').trigger('click')
-      await removeButton(wrapper, '협상에 의한 계약만').trigger('click')
+      await removeButton(wrapper, '제안서로 평가하는 공고만').trigger('click')
 
       expect(wrapper.emitted('apply')).toStrictEqual([
         [{ negotiation: true, includeClosed: false }],
@@ -771,7 +779,7 @@ describe('SearchFilterPanel (FR-BID-02.21)', () => {
 
     expect(wrapper.emitted('apply')).toHaveLength(1)
     expect(wrapper.emitted('apply')[0][0]).toMatchObject({ category: 'SW 및 시스템 개발' })
-    const shown = wrapper.find('.v-select__selection').text()
+    const shown = wrapper.find('.v-autocomplete__selection').text()
     expect(shown).toBe('SW 및 시스템 개발')
     expect(shown).not.toContain('(2)')
   })
@@ -780,7 +788,7 @@ describe('SearchFilterPanel (FR-BID-02.21)', () => {
 describe('SearchFilterPanel 배치 (#978)', () => {
   // FR-BID-02.23 (디자인 시안 v2 377:4160): 「마감 지난 공고 포함」이 스위치에서 체크 칸으로 바뀌어 고침.
   // 예전 확인(#978 스위치가 체크박스 글자와 겹치지 않게 왼쪽 여백)은 스위치가 없어져 「두 칸 모두 체크 칸」 확인으로 바꾼다. 값 · 적용 동작 테스트는 그대로다.
-  it('「협상에 의한 계약만」과 「마감 지난 공고 포함」은 둘 다 토글 칩(안에 체크박스)이다', () => {
+  it('「제안서로 평가하는 공고만」과 「마감 지난 공고 포함」은 둘 다 토글 칩(안에 체크박스)이다', () => {
     const wrapper = mountPanel()
 
     const closed = wrapper.find('#filter-include-closed').element
@@ -788,5 +796,77 @@ describe('SearchFilterPanel 배치 (#978)', () => {
     expect(closed.closest('.ui-toggle-chip')).not.toBeNull()
     expect(wrapper.find('.v-switch').exists()).toBe(false)
     expect(wrapper.findAll('.ui-toggle-chip input[type="checkbox"]')).toHaveLength(2)
+  })
+})
+
+describe('SearchFilterPanel 분류 글자 찾기 (FR-BID-01.66 1번)', () => {
+  const type = async (wrapper, text) => {
+    await input(wrapper, 'filter-category').setValue(text)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+  }
+
+  it('친 글자가 이름에 든 분류만 남기고 빈 대분류 제목은 숨기며, 건수 숫자로는 찾지 않는다', async () => {
+    const wrapper = mountPanel({ categories: CATEGORY_ITEMS })
+    await openCategoryMenu(wrapper)
+
+    await type(wrapper, 'sw')
+    expect(menuTexts('.ui-category-menu .v-list-item')).toStrictEqual(['SW 및 시스템 개발 (2)'])
+    expect(menuTexts('.ui-category-menu .v-list-subheader')).toStrictEqual(['용역'])
+
+    await type(wrapper, '2')
+    expect(menuTexts('.ui-category-menu .v-list-item')).not.toContain('SW 및 시스템 개발 (2)')
+  })
+
+  it('[2차-6] 입력칸 Tab은 아래 줄로 가고, 「선택 지우기」는 목록을 연 채 비우며 「닫기」는 목록을 닫는다', async () => {
+    const wrapper = mountPanel({
+      categories: CATEGORY_ITEMS,
+      filter: { category: '교육서비스' },
+    })
+    const footerButtons = () => [
+      ...document.body.querySelectorAll('.ui-category-menu__footer button'),
+    ]
+    const press = async (label) => {
+      footerButtons()
+        .find((el) => el.textContent.trim() === label)
+        .click()
+      await new Promise((resolve) => setTimeout(resolve, 50))
+    }
+    const field = input(wrapper, 'filter-category')
+    // 고른 분류가 있으면 패널이 접혀 시작하므로 먼저 편다
+    await wrapper.find('.filter-panel__toggle').trigger('click')
+    await openCategoryMenu(wrapper)
+
+    await field.trigger('keydown', { key: 'Tab' })
+    expect(footerButtons().map((el) => el.textContent.trim())).toStrictEqual([
+      '선택 지우기',
+      '닫기',
+    ])
+
+    expect(document.activeElement).toBe(footerButtons()[0])
+    expect(footerButtons().map((el) => el.type)).toStrictEqual(['button', 'button'])
+
+    await press('선택 지우기')
+    expect(wrapper.vm.values.category).toBeUndefined()
+    expect(document.activeElement).toBe(field.element)
+    expect(select(wrapper).props('menu')).toBe(true)
+
+    await press('닫기')
+    expect(select(wrapper).props('menu')).toBe(false)
+    expect(document.activeElement).toBe(field.element)
+  })
+
+  it('맞는 분류가 없으면 「맞는 분류가 없습니다」를 보인다', async () => {
+    const wrapper = mountPanel({ categories: CATEGORY_ITEMS })
+    await openCategoryMenu(wrapper)
+
+    await type(wrapper, '없는 분류')
+
+    expect(document.body.querySelector('.ui-category-menu').textContent).toContain(
+      '맞는 분류가 없습니다',
+    )
+    // 2차-6: 결과가 없어도 아래 줄이 있고, 친 글자만 있어도 「선택 지우기」가 보인다
+    expect(document.body.querySelector('.ui-category-menu__footer').textContent).toMatch(
+      /선택 지우기\s*닫기/,
+    )
   })
 })

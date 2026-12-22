@@ -8,7 +8,7 @@ import { logout, refresh } from '@/api/auth'
 import { requireAuth, waitForAuthRestore } from '@/router'
 import App from '@/App.vue'
 import { useNotificationStore } from '@/stores/notifications'
-import { drawerOutline, headerRoutes, itemsUnder } from './headerTestUtils'
+import { drawerOutline, headerRoutes } from './headerTestUtils'
 
 vi.mock('@/api/auth')
 
@@ -168,11 +168,14 @@ describe('FR-MYPAGE-01.1 AppHeader 「내 정보」 메뉴 (FR-MYPAGE-01.6)', ()
     ).toBe(false)
   })
 
-  it('[6] 로그인 360: 서랍 「내 계정」 아래 「내 정보」가 「로그아웃」 바로 앞에 있고, 누르면 /me/account로 가며 서랍이 닫힌다', async () => {
+  // 요구사항 바뀜(FR-MYPAGE-01.32): 「내 계정」 묶음 대신 「내 정보」는 맨 위, 「로그아웃」은 맨 아래다
+  it('[6] 로그인 360: 서랍 맨 위에 「내 정보」, 맨 아래에 「로그아웃」이 있고, 「내 정보」를 누르면 /me/account로 가며 서랍이 닫힌다', async () => {
     await mountApp({ path: '/bids', width: 360, restore: 'member' })
 
     await openDrawer()
-    expect(itemsUnder(drawerOutline(drawer()), '내 계정')).toEqual(['내 정보', '로그아웃'])
+    const outline = drawerOutline(drawer())
+    expect(outline.at(0)).toEqual({ kind: 'item', text: '내 정보' })
+    expect(outline.at(-1)).toEqual({ kind: 'item', text: '로그아웃' })
     expect(isDrawerOpen()).toBe(true)
     await drawerItem('내 정보').trigger('click')
     await flushPromises()

@@ -68,8 +68,16 @@ describe('FR-REVIEW-01.11 기관 리뷰 줄 펼치기', () => {
     expect(
       detail()
         .findAll('dd')
-        .map((el) => el.text()),
-    ).toEqual(['★★★★☆4.0', '★★★★★5.0', '★★★☆☆3.0'])
+        .map((el) => [
+          el.findAll('.ui-stars__star--on').length,
+          el.text(),
+          el.find('[role="img"]').attributes('aria-label'),
+        ]),
+    ).toEqual([
+      [4, '4.0', '별점 5점 중 4.0점'],
+      [5, '5.0', '별점 5점 중 5.0점'],
+      [3, '3.0', '별점 5점 중 3.0점'],
+    ])
     expect(toggle().attributes('aria-expanded')).toBe('true')
     expect(toggle().attributes('aria-label')).toBe('세부 점수 접기')
     expect(toggle().find('.lucide-chevron-up').exists()).toBe(true)

@@ -81,6 +81,15 @@ describe('FR-FOLLOW-03.9 기관 팔로우 버튼', () => {
     expect(button().find('.lucide-check').exists()).toBe(true)
   })
 
+  it('회사 버튼과 같은 공용 클래스를 쓰고 「팔로잉」만 --on이다 (FR-REVIEW-06.6 6)', async () => {
+    await mountButton()
+    expect(button().classes()).toContain('ui-follow-btn')
+    expect(button().classes()).not.toContain('ui-follow-btn--on')
+
+    await wrapper.setProps({ following: true })
+    expect(button().classes()).toContain('ui-follow-btn--on')
+  })
+
   it('「팔로우」를 누르면 followAgency를 한 번 부르고 「팔로잉」이 되며 change를 올린다', async () => {
     post.mockResolvedValue({ following: true, alreadyFollowing: false })
     await mountButton()

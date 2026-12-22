@@ -1,6 +1,6 @@
 import { formatWon } from '@/utils/moneyText'
 
-// 접힌 「조건 검색」에 보이는 적용한 조건 칩 (FR-BID-02.22, 확정 시안 312:3838). 순수 함수다.
+// 접힌 「상세 검색」에 보이는 적용한 조건 칩 (FR-BID-02.22, 확정 시안 312:3838). 순수 함수다.
 // 칩 하나를 빼면 그 칩의 keys만 지운 필터로 다시 검색한다 (예산 · 마감일은 두 칸이 칩 하나).
 
 /**
@@ -41,7 +41,7 @@ export function toFilterChips(filter = {}, { preSpec = false } = {}) {
     })
   }
   if (!preSpec && filter.negotiation === true)
-    chips.push({ key: 'negotiation', label: '협상에 의한 계약만', keys: ['negotiation'] })
+    chips.push({ key: 'negotiation', label: '제안서로 평가하는 공고만', keys: ['negotiation'] })
   if (filter.includeClosed === true)
     chips.push({
       key: 'includeClosed',

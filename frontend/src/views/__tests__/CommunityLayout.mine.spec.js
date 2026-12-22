@@ -91,7 +91,7 @@ describe('FR-MYPAGE-02.4 내 활동: 틀 · 길', () => {
     expect(lnb().find('.side-nav__group--selected').text()).toBe('내 활동')
     expect(categoryLinks(lnb()).filter((a) => a.attributes('aria-current'))).toHaveLength(0)
     // 이용 안내는 내 활동에서만 수정·삭제 위치를 알린다 (게시판 문구는 빠진다)
-    expect(guide().text()).toContain('수정·삭제는 글과 기관 화면에서 할 수 있습니다')
+    expect(guide().text()).toContain('글과 댓글은 글 화면에서 수정·삭제할 수 있습니다')
     expect(guide().text()).not.toContain('글에는 회사명이 보입니다')
 
     // 비로그인에게는 이 묶음이 없다 (로그아웃은 새로 마운트해서 확인)
@@ -110,7 +110,9 @@ describe('FR-MYPAGE-02.4 내 활동: 틀 · 길', () => {
         .findAll('.community-tabs__tab')
         .map((a) => a.text()),
     ).toEqual(['게시판', '기관 리뷰', '내 활동'])
-    expect(categoryLinks(tabs())).toHaveLength(5)
+    // 요구사항 바뀜(FR-MYPAGE-01.32): 분류 칩은 탭 안이 아니라 게시판 목록 제목 아래에 있다
+    const chips = () => wrapper.find('nav[aria-label="게시판 분류"]')
+    expect(categoryLinks(chips())).toHaveLength(5)
 
     await mineLink(tabs()).trigger('click')
     await flushPromises()
@@ -121,7 +123,7 @@ describe('FR-MYPAGE-02.4 내 활동: 틀 · 길', () => {
       .find((a) => a.text() === '게시판')
     expect(board.classes()).not.toContain('community-tabs__tab--active')
     expect(board.attributes('aria-current')).toBeUndefined()
-    expect(categoryLinks(tabs())).toHaveLength(0)
+    expect(chips().exists()).toBe(false)
 
     wrapper.unmount()
     useAuthStore().clear()

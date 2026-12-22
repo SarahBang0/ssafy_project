@@ -4,7 +4,8 @@
 // 검사(남은 글자 → 예산 다시 읽기, 오류는 모두 보이고 첫 오류 칸에 포커스) → saveConditions 한 번 → 성공하면 /recommended.
 // FR-MATCH-01.22 박스 모드(inBox): 맞춤 조건 줄의 펼침 박스 안에서 쓴다. 테두리 없이 PC는 두 칸,
 // 버튼은 「취소」·「저장하고 다시 보기」, 성공하면 이동 대신 saved(보낸 6키)를 올린다.
-// FR-MATCH-02.6 M4(1.5차): 「협상에 의한 계약만 보기」는 토글 칩(01.35 G4)이다. 박스 모드에서는 누르는 즉시
+// FR-MYPAGE-01.30: 기본 모드도 cancelable이면 저장 버튼 바로 왼쪽에 같은 「취소」를 둔다. 상자 모양(흰 카드 + 옅은 선)과 협상 체크 모양은 이 폼이 정한다.
+// FR-MATCH-02.6 M4(1.5차): 「제안서로 평가하는 공고만 보기」(FR-MYPAGE-01.30에서 바꾼 이름)는 토글 칩(01.35 G4)이다. 박스 모드에서는 누르는 즉시
 // 저장된 조건(props.conditions)에 협상 값만 바꿔 저장하고 applied(보낸 6키)를 올려 목록에 반영한다. 다른 칸의 고치던 값은 저장하지 않고 남긴다.
 // 실패하면 칩을 되돌리고 폼 오류 한 줄을 보인다. 기본 모드(회사 맞춤 조건 화면)는 지금처럼 저장 버튼으로 함께 저장한다.
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
@@ -31,6 +32,8 @@ const props = defineProps({
   categoriesRetrying: { type: Boolean, default: false },
   // 박스 모드 (FR-MATCH-01.22)
   inBox: { type: Boolean, default: false },
+  // 기본 모드에서도 「취소」를 둘지 (FR-MYPAGE-01.30). 박스 모드는 늘 있다
+  cancelable: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['retry-categories', 'saved', 'cancel', 'applied'])
@@ -179,7 +182,8 @@ defineExpose({ focus, saving: busy })
 <template>
   <v-card
     :variant="inBox ? 'flat' : 'outlined'"
-    :class="inBox ? 'conditions-form__card--in-box pa-0' : 'pa-6'"
+    class="conditions-form"
+    :class="inBox ? 'conditions-form__card--in-box pa-0' : 'conditions-form__card--page'"
   >
     <!--
       저장은 버튼 클릭과 예산 칸 Enter(@enter)만 부른다. 브라우저의 폼 제출(제출 버튼 + 칸 Enter)은 쓰지 않는다.
@@ -237,10 +241,10 @@ defineExpose({ focus, saving: busy })
           />
         </component>
       </component>
-      <div class="d-flex flex-wrap align-center ga-2 mt-2">
+      <div class="conditions-form__negotiation">
         <UiToggleChip
           v-model="negotiationOnly"
-          label="협상에 의한 계약만 보기"
+          label="제안서로 평가하는 공고만 보기"
           input-id="conditions-negotiation"
           :disabled="busy"
           @update:model-value="applyNegotiation"
@@ -250,14 +254,14 @@ defineExpose({ focus, saving: busy })
       </div>
       <!-- 폼 오류는 버튼 위 한 줄. PC는 버튼이 맨 아래 오른쪽, md 미만은 가로 꽉 참 -->
       <p v-if="formError" role="alert" class="text-body-2 text-error mt-4 mb-0">{{ formError }}</p>
-      <div class="d-flex justify-end mt-6" :class="{ 'ga-3': inBox }">
-        <!-- 박스 모드의 「취소」: 저장 중에는 막고, 누를 때 입력 칸이 blur되지 않게 같은 mousedown 처리 -->
+      <div class="d-flex justify-end mt-6" :class="{ 'ga-3': inBox || cancelable }">
+        <!-- 「취소」: 저장 중에는 막고, 누를 때 입력 칸이 blur되지 않게 같은 mousedown 처리.
+             좁은 화면에서는 글자 폭이고 저장 버튼이 나머지를 채운다 -->
         <v-btn
-          v-if="inBox"
+          v-if="inBox || cancelable"
           type="button"
           variant="outlined"
           size="large"
-          :style="smAndDown ? 'flex: 1 1 0' : undefined"
           :disabled="busy"
           @mousedown.prevent
           @click="emit('cancel')"
@@ -271,8 +275,8 @@ defineExpose({ focus, saving: busy })
           type="button"
           color="grey-darken-4"
           size="large"
-          :block="smAndDown && !inBox"
-          :style="inBox && smAndDown ? 'flex: 1 1 0' : undefined"
+          :block="smAndDown && !inBox && !cancelable"
+          :style="(inBox || cancelable) && smAndDown ? 'flex: 1 1 0' : undefined"
           :loading="saving"
           :disabled="applying"
           @mousedown.prevent
@@ -290,9 +294,91 @@ defineExpose({ focus, saving: busy })
 .conditions-form__card--in-box {
   background: transparent;
 }
+/* FR-MYPAGE-01.30: 맞춤 조건 수정 화면의 카드도 「조건 바꾸기」 상자(ConditionsBar)와 같은 흰 바탕 · 1px --line · 모서리 · 여백 */
+.conditions-form__card--page {
+  padding: 20px 24px;
+  background: var(--white);
+}
+/* 협상(FR-BID-01.64 바뀜 4, FR-MYPAGE-01.30에서 세 곳 모두): 채운 칩 대신 체크박스 모양(18px 네모 + 글자).
+   켜지면 네모가 청록으로 차고 흰 ✓, 글자는 청록 */
+.conditions-form :deep(.ui-toggle-chip),
+.conditions-form :deep(.ui-toggle-chip:hover) {
+  gap: 8px;
+  padding: 0 4px 0 0;
+  background: transparent;
+  color: var(--ink);
+}
+.conditions-form :deep(.ui-toggle-chip::before) {
+  content: '';
+  flex: none;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease;
+}
+.conditions-form :deep(.ui-toggle-chip:hover::before) {
+  border-color: var(--accent);
+}
+.conditions-form :deep(.ui-toggle-chip--on),
+.conditions-form :deep(.ui-toggle-chip--on:hover) {
+  color: var(--accent-deep);
+}
+.conditions-form :deep(.ui-toggle-chip--on::before) {
+  border-color: var(--accent-deep);
+  background: var(--accent-deep);
+}
+.conditions-form :deep(.ui-toggle-chip__check) {
+  position: absolute;
+  top: 50%;
+  left: 1px;
+  margin: 0;
+  color: var(--white);
+  transform: translateY(-50%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .conditions-form :deep(.ui-toggle-chip),
+  .conditions-form :deep(.ui-toggle-chip::before) {
+    transition: none;
+  }
+}
+@media (max-width: 599.98px) {
+  .conditions-form__card--page {
+    padding: 16px;
+  }
+}
+.conditions-form__negotiation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
 /* FR-MATCH-02.7 R4: 협상 칩 옆 작은 회색 글 */
 .conditions-form__apply-note {
   font-size: var(--fs-meta);
   color: var(--sub);
+}
+/* 좁은 화면: 체크 글자 바로 아래, 글자의 왼쪽 끝(네모 18 + 간격 8)에 맞춘다 (FR-MYPAGE-01.30 2차) */
+@media (max-width: 599.98px) {
+  .conditions-form__negotiation {
+    display: block;
+  }
+  .conditions-form__apply-note {
+    display: block;
+    margin: -8px 0 0 26px;
+  }
+  /* 초점 선이 끌어올린 글을 가로지르지 않게 네모에만 두른다 */
+  .conditions-form :deep(.ui-toggle-chip:has(.ui-toggle-chip__input:focus-visible)) {
+    outline: none;
+  }
+  .conditions-form :deep(.ui-toggle-chip:has(.ui-toggle-chip__input:focus-visible)::before) {
+    outline: 2px solid var(--accent-strong);
+    outline-offset: 2px;
+  }
 }
 </style>

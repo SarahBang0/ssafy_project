@@ -37,6 +37,7 @@ async function mountAt(path, width = 1280) {
 
 const lnb = () => wrapper.find('nav[aria-label="커뮤니티"]')
 const tabs = () => wrapper.find('nav[aria-label="커뮤니티 메뉴"]')
+const chips = () => wrapper.find('nav[aria-label="게시판 분류"]') // FR-MYPAGE-01.32: 분류 칩은 탭과 따로다
 const crumbs = () => wrapper.find('nav[aria-label="경로"]')
 // 분류 링크(전체·질문·정보 공유·입찰 후기·자유, FR-BOARD-01.13)와 지금 표시된 것
 const categoryLinks = (root) =>
@@ -260,20 +261,59 @@ describe('FR-BOARD-01.6 커뮤니티 틀', () => {
     expect(crumbs().find('[aria-current]').exists()).toBe(false)
   })
 
+  it('[FR-MYPAGE-01.32] 960px 미만: 경로 줄 → 탭 → 분류 칩 → 건수 줄 순서이고(제목 「게시판」은 눈에만 숨김) 칩은 글 상세 · 글쓰기 · 글 수정에는 없다', async () => {
+    await mountAt('/posts', 600)
+
+    // 요구사항 바뀜(FR-MYPAGE-01.32 2차): 경로 줄이 탭 위로 올라가고, 탭과 이름이 같은 제목은 읽기 프로그램에만 남는다
+    expect(crumbs().element.nextElementSibling).toBe(tabs().element)
+    const nav = chips().element
+    const title = nav.previousElementSibling
+    expect(title.querySelector('h1').textContent).toBe('게시판')
+    expect(title.classList.contains('d-sr-only')).toBe(true)
+    expect(nav.nextElementSibling.classList.contains('post-list-view__count-row')).toBe(true)
+    expect(tabs().find('ul').exists()).toBe(false)
+
+    for (const path of ['/posts/12', '/posts/new', '/posts/12/edit']) {
+      await router.push(path)
+      await flushPromises()
+      expect([path, chips().exists()]).toEqual([path, false])
+    }
+  })
+
+  it('[FR-MYPAGE-01.32] 기관 리뷰: 960px 미만에만 경로 줄이 있고 제목은 눈에만 숨으며, 글쓰기 제목은 숨지 않는다', async () => {
+    await mountAt('/posts?tab=reviews', 600)
+    expect(crumbs().text()).toBe('홈>커뮤니티>기관 리뷰')
+    expect(crumbs().element.nextElementSibling).toBe(tabs().element)
+    expect(wrapper.find('h1').text()).toBe('기관 리뷰')
+    expect(wrapper.find('h1').classes()).toContain('d-sr-only')
+    expect(wrapper.find('h1').attributes('tabindex')).toBe('-1')
+
+    await router.push('/posts/new')
+    await flushPromises()
+    expect(wrapper.find('h1').element.closest('.d-sr-only')).toBeNull()
+
+    await router.push('/posts?tab=reviews')
+    await setWidth(960)
+    await flushPromises()
+    expect(crumbs().exists()).toBe(false)
+    expect(wrapper.find('h1').classes()).not.toContain('d-sr-only')
+  })
+
   it('[9][10] 960px 미만: LNB 없이 위쪽 탭(게시판 · 기관 리뷰)과 분류 칩이 나오고, 「글쓰기」는 건수 줄 버튼 하나뿐이고(제목 줄에는 없음) 글쓰기 화면에서는 없다', async () => {
     await mountAt('/posts?category=FREE', 600)
 
     expect(lnb().exists()).toBe(false)
     expect(tabs().text()).toContain('게시판')
     expect(tabs().find('a[href="/posts?tab=reviews"]').text()).toBe('기관 리뷰')
-    expect(categoryLinks(tabs()).map((a) => a.text())).toEqual([
+    // 요구사항 바뀜(FR-MYPAGE-01.32): 분류 칩은 탭 안이 아니라 목록 화면에 있다
+    expect(categoryLinks(chips()).map((a) => a.text())).toEqual([
       '전체',
       '질문',
       '정보 공유',
       '입찰 후기',
       '자유',
     ])
-    expect(marked(tabs())).toEqual(['자유'])
+    expect(marked(chips())).toEqual(['자유'])
     // FR-BOARD-02.9 M6: 600 미만 제목 줄 「글쓰기」는 없애고 목록 건수 줄 버튼 하나만 남는다
     const write = writeLinks()
     expect(write).toHaveLength(1)
@@ -283,7 +323,7 @@ describe('FR-BOARD-01.6 커뮤니티 틀', () => {
     await router.push('/posts/new')
     await flushPromises()
     expect(writeLinks()).toHaveLength(0)
-    expect(marked(tabs())).toEqual(['전체']) // FR-BOARD-01.15 2번: 글쓰기는 분류가 없으면 「전체」
+    expect(chips().exists()).toBe(false) // 요구사항 바뀜(FR-MYPAGE-01.32): 글쓰기에는 칩이 없다
   })
 
   it('[11] 틀은 h1·document.title을 정하지 않고, h1은 안쪽 화면의 것 하나뿐이다', async () => {
@@ -326,10 +366,13 @@ describe('FR-BOARD-02.5 분류 링크의 검색어', () => {
     expect(hrefs(lnb())[4]).toEqual(['자유', '/posts?category=FREE&keyword=abc'])
 
     await setWidth(360)
-    expect(hrefs(tabs())[1]).toEqual(['질문', '/posts?category=QUESTION&keyword=abc'])
-
-    await router.push('/posts/new?keyword=abc')
     await flushPromises()
-    expect(hrefs(tabs())[1]).toEqual(['질문', '/posts?category=QUESTION'])
+    expect(hrefs(chips())[1]).toEqual(['질문', '/posts?category=QUESTION&keyword=abc'])
+
+    // 요구사항 바뀜(FR-MYPAGE-01.32): 글쓰기 화면의 360에는 칩이 없어 분류만인지는 LNB에서 본다
+    await router.push('/posts/new?keyword=abc')
+    await setWidth(1280)
+    await flushPromises()
+    expect(hrefs(lnb())[1]).toEqual(['질문', '/posts?category=QUESTION'])
   })
 })

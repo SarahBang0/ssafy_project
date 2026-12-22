@@ -66,17 +66,17 @@ describe('ConditionBadges (FR-MATCH-01.21)', () => {
       '공사',
       '5,000만원 ~ 5억원',
       '정보시스템 개발',
-      '협상 계약만',
+      '제안서 평가만',
     ])
     expect(wrapper.find('.condition-badge--exclude').exists()).toBe(false)
   })
 
-  // FR-BID-01.64 3번: 묶음 이름만 민트 배지(.condition-badges__name), 값은 글자, 협상은 이름 없이 「협상 계약만」이 같은 배지
-  it('[FR-BID-01.64 3] 묶음 이름과 「협상 계약만」이 이름 배지이고, 다른 값은 배지가 아니라 글자다', () => {
+  // FR-BID-01.64 3번: 묶음 이름만 민트 배지(.condition-badges__name), 값은 글자, 협상은 이름 없이 「제안서 평가만」이 같은 배지
+  it('[FR-BID-01.64 3] 묶음 이름과 「제안서 평가만」이 이름 배지이고, 다른 값은 배지가 아니라 글자다', () => {
     mountBadges({ conditions: ALL })
 
     const names = wrapper.findAll('.condition-badges__name')
-    expect(names.map((n) => n.text())).toEqual(['관심', '제외', '예산', '분류', '협상 계약만'])
+    expect(names.map((n) => n.text())).toEqual(['관심', '제외', '예산', '분류', '제안서 평가만'])
     const plain = wrapper
       .findAll('[data-testid="condition-badge"]')
       .filter((b) => !b.classes('condition-badges__name'))
@@ -167,7 +167,7 @@ describe('ConditionBadges (FR-MATCH-01.21)', () => {
     const dimmed = wrapper
       .findAll('[data-testid="condition-badge"]')
       .filter((b) => b.classes('condition-badge--dimmed'))
-    expect(dimmed.map((b) => b.text())).toEqual(['정보시스템 개발', '협상 계약만'])
+    expect(dimmed.map((b) => b.text())).toEqual(['정보시스템 개발', '제안서 평가만'])
     expect(wrapper.text().split('사전규격에는 적용되지 않습니다')).toHaveLength(3)
     expect(group('category').text()).toContain('사전규격에는 적용되지 않습니다')
     expect(group('negotiation').text()).toContain('사전규격에는 적용되지 않습니다')

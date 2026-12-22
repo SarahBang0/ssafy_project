@@ -91,13 +91,14 @@ describe('홈 자유 스크롤 규칙 (FR-BID-01.53)', () => {
     }
   })
 
-  it('[3] --home-section-pad는 1440 이상 128px, 1440 미만 104px, 600 미만 56px이다', () => {
+  // FR-BID-01.67 (요구사항 변경): 전 값은 128 · 104 · 56px
+  it('[3] --home-section-pad는 1440 이상 88px, 1440 미만 72px, 600 미만 44px이다', () => {
     const root = blocks(tokensSource, ':root')[0]
-    expect(root).toMatch(/--home-section-pad:\s*128px/)
+    expect(root).toMatch(/--home-section-pad:\s*88px/)
     const under1440 = blocks(tokensSource, '@media (max-width: 1439.98px)').join('\n')
-    expect(under1440).toMatch(/--home-section-pad:\s*104px/)
+    expect(under1440).toMatch(/--home-section-pad:\s*72px/)
     const under600 = blocks(tokensSource, '@media (max-width: 599.98px)').join('\n')
-    expect(under600).toMatch(/--home-section-pad:\s*56px/)
+    expect(under600).toMatch(/--home-section-pad:\s*44px/)
   })
 
   // FR-BID-01.60 (요구사항 변경, 6차 지시 S26): 전에는 점 표시 파일이 없고 홈이 부르지 않는다고 기대했다. 자유 스크롤 그대로 점 표시만 되살린다

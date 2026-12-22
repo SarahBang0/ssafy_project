@@ -114,6 +114,22 @@ describe('ConditionsBar (FR-MATCH-01.23)', () => {
     expect(wrapper.findComponent(ConditionBadges).exists()).toBe(true)
   })
 
+  // FR-MYPAGE-01.32 3-1: 960 이상 첫 줄 고정은 배지가 보일 때만 붙는 class가 켠다 (로딩 · 오류 · 빈 조건은 그대로)
+  it('[FR-MYPAGE-01.32] 배지가 보일 때만 첫 줄 고정 class가 있다', async () => {
+    const head = () => wrapper.find('.conditions-bar__head').classes()
+    mountBar()
+    expect(head()).toContain('conditions-bar__head--badges')
+
+    for (const props of [
+      { conditions: EMPTY },
+      { status: 'loading', conditions: null },
+      { status: 'error', conditions: null },
+    ]) {
+      await wrapper.setProps(props)
+      expect(head()).not.toContain('conditions-bar__head--badges')
+    }
+  })
+
   it('[3] loading은 role="status" 안내만(버튼 없음), error는 RetryNotice이고 다시 시도는 retry를 올리며 retrying이면 막힌다', async () => {
     mountBar({ status: 'loading', conditions: null })
     const status = wrapper.find('[role="status"]')
@@ -387,7 +403,7 @@ describe('ConditionsBar boxed (FR-MYPAGE-01.12)', () => {
   })
 
   // FR-BID-01.64 3번(12/21): 입찰 현황과 맞춤 공고가 같은 조건 줄 모양이 되어(rows 구분 없음) 「이름 칸 + 값 묶음」 구조 기대를 고쳤다:
-  // 상자 모양 · 묶음 순서는 그대로, 이름은 민트 배지 · 값은 글자, 협상 묶음은 이름 없이 「협상 계약만」이 이름 배지다.
+  // 상자 모양 · 묶음 순서는 그대로, 이름은 민트 배지 · 값은 글자, 협상 묶음은 이름 없이 「제안서 평가만」이 이름 배지다.
   it('boxed면 상자 모양이고 맞춤 공고 줄과 같은 조건 줄(이름 배지 · 값 글자 · 묶음 사이 작대기)이다', () => {
     mountBar({ boxed: true, conditions: { ...SAVED, negotiationOnly: true } })
 
@@ -401,13 +417,13 @@ describe('ConditionsBar boxed (FR-MYPAGE-01.12)', () => {
     expect(wrapper.findAll('.condition-badges__name').map((n) => n.text())).toEqual([
       '관심',
       '예산',
-      '협상 계약만',
+      '제안서 평가만',
     ])
     expect(wrapper.findAll('.condition-badges__bar')).toHaveLength(2)
-    // 협상 묶음에는 이름 글자가 따로 없고 「협상 계약만」 하나다
+    // 협상 묶음에는 이름 글자가 따로 없고 「제안서 평가만」 하나다
     const negotiation = wrapper.find('[data-testid="condition-group-negotiation"]')
     expect(negotiation.find('span.text-caption').exists()).toBe(false)
-    expect(negotiation.text()).toBe('협상 계약만')
+    expect(negotiation.text()).toBe('제안서 평가만')
   })
 
   it('boxed여도 「조건 바꾸기」는 보조 버튼이고 눌러 박스를 연다', async () => {

@@ -109,7 +109,7 @@ const cells = computed(() => [
       :class="`bid-detail-summary__cell--${cell.key}`"
     >
       <div class="bid-detail-summary__label">
-        {{ cell.label }}
+        {{ cell.key === 'method' ? `${cell.label} :` : cell.label }}
       </div>
       <!-- 「날짜 · D-1」은 「 · 」에서만 줄을 바꾼다 (360에서 「D-」 / 「1」로 갈리지 않게) -->
       <div class="bid-detail-summary__value ui-num" :class="cell.colorClass">
@@ -130,6 +130,7 @@ const cells = computed(() => [
   grid-template-columns: repeat(6, minmax(0, 1fr));
   grid-template-areas:
     'method method method method source source'
+    'note note note note note note'
     'price price budget budget collected collected'
     'close close close open open open';
   padding: 20px 24px 0;
@@ -138,6 +139,7 @@ const cells = computed(() => [
 .bid-detail-summary--noticed {
   grid-template-areas:
     'method method method method source source'
+    'note note note note note note'
     'price price budget budget collected collected'
     'noticed noticed close close open open';
 }
@@ -146,15 +148,17 @@ const cells = computed(() => [
   min-width: 0;
 }
 
+/* FR-BID-01.66 5차-1: 칩과 버튼이 같은 줄에서 세로 가운데가 맞게, 버튼과 안내 글을 카드 격자에 바로 놓는다 */
 .bid-detail-summary__source-wrap {
-  grid-area: source;
-  justify-self: end;
-  align-self: start;
-  text-align: right;
+  display: contents;
 }
 
 /* 「나라장터 원문」: 민트 (바탕 --teal-50 · 글자 · 아이콘 --accent-deep, 마우스 올림 --teal-100). Vuetify 겹 바탕은 끈다 */
 .bid-detail-summary__source.v-btn {
+  grid-area: source;
+  justify-self: end;
+  align-self: center;
+  margin-bottom: 12px;
   height: var(--ctl-h-sm);
   background: var(--teal-50);
   color: var(--accent-deep);
@@ -171,7 +175,9 @@ const cells = computed(() => [
 }
 
 .bid-detail-summary__no-source {
-  margin-top: 4px;
+  grid-area: note;
+  margin: -8px 0 12px;
+  text-align: right;
   color: var(--sub);
   font-size: calc(var(--fs-chip) + 2px);
 }
@@ -204,20 +210,23 @@ const cells = computed(() => [
   grid-area: collected;
 }
 
-/* 입찰 방식: 「입찰 방식 일반경쟁」 칩 하나. 라벨은 --ink, 값은 그대로 (3차 검수 Z1-2) */
+/* 입찰 방식: 「입찰 방식 : 일반경쟁」 칩 하나. 라벨은 --ink 굵게, 값은 청록 굵게 (3차 검수 Z1-2 · FR-BID-01.66 4차-3) */
 .bid-detail-summary__cell--method {
   display: inline-flex;
   justify-self: start;
+  align-self: center;
   align-items: baseline;
-  gap: 8px;
-  margin-bottom: 16px;
+  gap: 4px;
+  margin-bottom: 12px;
   padding: 4px 10px;
   border-radius: var(--radius-sm);
   background: var(--teal-50);
 }
 
 .bid-detail-summary__cell--method .bid-detail-summary__label {
+  flex: none;
   color: var(--ink);
+  font-weight: 700;
 }
 
 .bid-detail-summary__cell--method .bid-detail-summary__value {
@@ -291,54 +300,40 @@ const cells = computed(() => [
 }
 
 /* 600 미만: 금액은 위아래로, 기준 시각은 금액 아래 왼쪽, 일정은 한 칸씩.
-   첫 줄은 입찰 방식 칩 + 「나라장터 원문」(오른쪽). 한 줄에 안 들어가면 원문이 칩 아래 줄 오른쪽으로 내려간다 (3차 검수 Z1-4) */
+   첫 줄은 왼쪽 입찰 방식 칩 · 오른쪽 끝 「나라장터 원문」. 글자가 길면 칩 안에서 줄을 바꾼다 (FR-BID-01.66 5차-1) */
 @media (max-width: 599.98px) {
   .bid-detail-summary,
   .bid-detail-summary--noticed {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'method source'
+      'note note'
+      'price price'
+      'budget budget'
+      'collected collected'
+      'noticed noticed'
+      'close close'
+      'open open';
     column-gap: 8px;
     padding: 16px 16px 0;
   }
 
-  .bid-detail-summary__cell {
-    flex: 0 0 100%;
-  }
-
+  /* 이름표와 값이 한 글로 이어져, 긴 값의 둘째 줄부터 칩 폭을 다 쓴다 */
   .bid-detail-summary__cell--method {
-    flex: 0 1 auto;
-    order: 0;
+    display: block;
+    padding-inline: 8px;
   }
 
-  .bid-detail-summary__source-wrap {
-    order: 1;
-    margin-bottom: 16px;
-    margin-left: auto;
+  .bid-detail-summary__cell--method :is(div, span) {
+    display: inline;
   }
 
-  .bid-detail-summary__cell--price {
-    order: 2;
+  .bid-detail-summary__cell--method .bid-detail-summary__label {
+    margin-right: 4px;
   }
 
-  .bid-detail-summary__cell--budget {
-    order: 3;
-  }
-
-  .bid-detail-summary__cell--collected {
-    order: 4;
-  }
-
-  .bid-detail-summary__cell--noticed {
-    order: 5;
-  }
-
-  .bid-detail-summary__cell--close {
-    order: 6;
-  }
-
-  .bid-detail-summary__cell--open {
-    order: 7;
+  .bid-detail-summary__source.v-btn {
+    padding-inline: 10px;
   }
 
   .bid-detail-summary__cell--price,

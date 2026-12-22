@@ -9,6 +9,7 @@
 // 카드의 마감 판단 시각(now)은 글을 받을 때마다 새로 잡는다 (찜 목록과 같다).
 // FR-BOARD-01.14 (배포 검수 2차 C1·C2·C5): 제목 칸은 민트 바탕(테두리 없음), 「수정」 · 「삭제」(내 글만) · 「목록」은 댓글 아래 오른쪽에
 // 작은 보조(G3) 버튼으로 한 줄에 둔다 (G3는 outlined 버튼에 전역 규칙으로 입혀져 있다, styles/vuetify-theme.css). 팔로우 버튼도 작은 보조(G3)다.
+// FR-BOARD-02.10 8번: 글쓴이 줄은 왼쪽에 글쓴이 · 작성일 · 수정됨, 같은 줄 오른쪽 끝에 팔로우 버튼이다 (긴 이름은 글자만 줄바꿈).
 import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -167,7 +168,7 @@ function goList() {
 
 <template>
   <div class="post-detail-view">
-    <CommunityTitle title="게시판" />
+    <CommunityTitle title="게시판" tab-named />
 
     <template v-if="phase === 'loading'">
       <div role="status">
@@ -193,15 +194,15 @@ function goList() {
             >
             {{ post.title }}
           </h2>
-          <!-- FR-FOLLOW-01 회사명 → 회사 화면, 줄 오른쪽에 팔로우 (와이어프레임 D2) -->
-          <div class="post-detail-view__meta-row d-flex flex-wrap align-center ga-2">
+          <!-- FR-FOLLOW-01 회사명 → 회사 화면, 줄 오른쪽 끝에 팔로우 (와이어프레임 D2 · FR-BOARD-02.10 8번) -->
+          <div class="post-detail-view__meta-row d-flex align-center ga-2">
             <p class="post-detail-view__meta">
               <span class="d-sr-only">작성</span>
               <span class="post-detail-view__author">
                 <CompanyLink v-if="!post.author.withdrawn" :author="post.author" />
                 <template v-else>{{ authorName }}</template>
               </span>
-              <span class="mx-2" aria-hidden="true">·</span>
+              <span class="post-detail-view__author-dot mx-2" aria-hidden="true">·</span>
               <span class="d-sr-only">작성일</span>
               <time :datetime="post.createdAt">{{ formatExactTime(post.createdAt) }}</time>
               <template v-if="edited">
@@ -332,13 +333,41 @@ function goList() {
 }
 
 .post-detail-view__meta {
+  flex: 1 1 0;
+  min-width: 0;
   font-size: var(--fs-meta);
   color: var(--sub);
+  overflow-wrap: anywhere;
+}
+
+.post-detail-view__meta time {
+  white-space: nowrap;
+}
+
+/* 팔로우 실패 문구는 버튼 아래에 둔다. 옆에 두면 좁은 화면에서 왼쪽 글자가 눌린다 (FollowButton은 다른 화면도 써서 여기서만) */
+.post-detail-view__meta-row :deep(.follow) {
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.post-detail-view__meta-row :deep(.follow [role='alert']) {
+  margin-left: 0 !important;
 }
 
 .post-detail-view__author {
   font-weight: 700;
   color: var(--ink);
+}
+
+/* 600 미만: 버튼 옆이 좁아 글쓴이와 날짜가 한 줄에 들지 않는다. 둘째 줄이 「·」로 시작하지 않게 글쓴이를 한 줄로 둔다 */
+@media (max-width: 599.98px) {
+  .post-detail-view__author {
+    display: block;
+  }
+
+  .post-detail-view__author-dot {
+    display: none;
+  }
 }
 
 .post-detail-view__bid {

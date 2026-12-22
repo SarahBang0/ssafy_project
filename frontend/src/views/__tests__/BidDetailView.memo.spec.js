@@ -6,8 +6,10 @@ import ApiError from '@/api/ApiError'
 import { getBidDetail } from '@/api/bids'
 import { BID_DETAIL_MOCK } from '@/api/mocks/bidDetail'
 import { saveBidMemo, unwatchBid, watchBid } from '@/api/watches'
+import BidAgencyCard from '@/components/biddetail/BidAgencyCard.vue'
 import WatchMemoLine from '@/components/watch/WatchMemoLine.vue'
 import {
+  confirmRemove,
   deferred,
   hold,
   loginAs,
@@ -72,7 +74,7 @@ const memoLine = (w) => w.findComponent(WatchMemoLine)
 // 메모 줄의 글자 (줄이 없으면 이유를 알 수 있게 실패한다)
 function memoText(w) {
   expect(memoLine(w).exists(), '헤더 아래에 메모 줄(WatchMemoLine)이 있어야 한다').toBe(true)
-  return memoLine(w).text()
+  return memoLine(w).get('.watch-memo-text').text()
 }
 
 async function press(w) {
@@ -98,12 +100,19 @@ async function editMemo(w, value) {
 }
 
 describe('FR-WATCH-02.3 BidDetailView 메모 줄', () => {
-  it('[1] 상세 watched가 true이면 헤더 아래에 「메모: 회의 전 확인」 줄이 보이고 메모 줄에 공고번호와 메모가 넘어간다', async () => {
+  // FR-BID-01.66 2차-5: 메모는 기관 카드 다음 상자이고 내용에 「메모: 」 머리말이 없다
+  it('[1] 상세 watched가 true이면 요약 상자 앞에 「회의 전 확인」 메모 상자가 보이고 공고번호와 메모가 넘어간다', async () => {
     vi.mocked(getBidDetail).mockResolvedValue(watchedDetail())
 
     const w = await mountDetail()
 
-    expect(memoText(w)).toContain(`메모: ${MEMO}`)
+    expect(memoText(w)).toBe(MEMO)
+    // 기관 카드(이 테스트에서는 받지 못해 빈 자리) → 메모 → 요약 상자 순서
+    const agency = w.findComponent(BidAgencyCard).element
+    expect(
+      agency.compareDocumentPosition(memoLine(w).element) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(memoLine(w).element.nextElementSibling.classList).toContain('bid-detail-summary')
     expect(memoLine(w).props()).toMatchObject({ kind: 'BID', number: NO, memo: MEMO })
   })
 
@@ -124,7 +133,7 @@ describe('FR-WATCH-02.3 BidDetailView 메모 줄', () => {
     await editMemo(w, '새 메모')
 
     expect(saveBidMemo).toHaveBeenCalledWith(NO, '새 메모')
-    expect(memoText(w)).toContain('메모: 새 메모')
+    expect(memoText(w)).toBe('새 메모')
     expect(getBidDetail).toHaveBeenCalledTimes(1)
   })
 
@@ -133,9 +142,10 @@ describe('FR-WATCH-02.3 BidDetailView 메모 줄', () => {
     vi.mocked(getBidDetail).mockResolvedValue(watchedDetail())
     vi.mocked(unwatchBid).mockResolvedValue(null)
     const w = await mountDetail()
-    expect(memoText(w)).toContain(`메모: ${MEMO}`)
+    expect(memoText(w)).toBe(MEMO)
 
     await press(w)
+    await confirmRemove()
 
     expect(unwatchBid).toHaveBeenCalledWith(NO)
     expect(memoLine(w).exists()).toBe(false)
@@ -148,6 +158,7 @@ describe('FR-WATCH-02.3 BidDetailView 메모 줄', () => {
     vi.mocked(watchBid).mockResolvedValue({ watchId: 1, stage: 'NOTICE' })
     const w = await mountDetail()
     await press(w)
+    await confirmRemove()
 
     await press(w)
 
@@ -186,17 +197,18 @@ describe('FR-WATCH-02.3 BidDetailView 메모 줄', () => {
     expect(memoLine(w).exists()).toBe(false)
   })
 
-  it('[7] 해제가 실패해 되돌아가면 원래 메모가 「메모: 회의 전 확인」 그대로 보인다', async () => {
+  it('[7] 해제가 실패해 되돌아가면 원래 메모가 「회의 전 확인」 그대로 보인다', async () => {
     loginAs()
     vi.mocked(getBidDetail).mockResolvedValue(watchedDetail())
     const request = hold(unwatchBid)
     const w = await mountDetail()
     await press(w)
+    await confirmRemove()
 
     request.reject(serverError())
     await flushPromises()
 
-    expect(memoText(w)).toContain(`메모: ${MEMO}`)
+    expect(memoText(w)).toBe(MEMO)
   })
 
   it('[8] 메모 저장이 404 WATCH_NOT_FOUND면 상세를 다시 불러 서버가 watched false를 주면 하트가 비고 메모 줄이 없다', async () => {
@@ -223,13 +235,13 @@ describe('FR-WATCH-02.3 BidDetailView 메모 줄', () => {
       .mockResolvedValueOnce(watchedDetail())
       .mockReturnValueOnce(second.promise)
     const w = await mountDetail()
-    expect(memoText(w)).toContain(`메모: ${MEMO}`)
+    expect(memoText(w)).toBe(MEMO)
 
     useAuthStore().clear()
     await flushPromises()
     second.resolve(watchedDetail({ memo: '다른 메모' }))
     await flushPromises()
 
-    expect(memoText(w)).toContain('메모: 다른 메모')
+    expect(memoText(w)).toBe('다른 메모')
   })
 })

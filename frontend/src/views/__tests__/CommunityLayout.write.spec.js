@@ -148,7 +148,7 @@ describe('FR-BOARD-01.15 글쓰기 화면 검수 (Z7)', () => {
     )
     // 다른 화면 입력 칸(G2)은 그대로: 공통 규칙은 여전히 회색 바탕이다
     expect(read('src/styles/vuetify-theme.css')).toMatch(
-      /\.v-field\.v-field--variant-outlined \{\s*background:\s*var\(--bg\)/,
+      /\.v-field\.v-field--variant-outlined \{\s*background:\s*var\(--field-bg\)/,
     )
   })
 
@@ -160,5 +160,18 @@ describe('FR-BOARD-01.15 글쓰기 화면 검수 (Z7)', () => {
     expect(mascot.find('img').attributes('alt')).toBe('')
     expect(mascot.find('svg').exists()).toBe(true)
     expect(wrapper.find('img[src*="chat-128"]').exists()).toBe(false)
+  })
+
+  it('FR-BOARD-02.10 [9] 말풍선은 점 세 개에 회색(--bg · --border)을 쓰지 않고, 찰떡만 곱하기 섞기 겹에 있다', async () => {
+    await mountAt('/posts/new')
+    expect(wrapper.findAll('.community-layout__bubble-dot')).toHaveLength(3)
+    const multiply = wrapper.find('.community-layout__mascot-layer--multiply')
+    expect(multiply.find('img').exists()).toBe(true)
+    expect(multiply.find('svg').exists()).toBe(false)
+
+    const source = read('src/views/CommunityLayout.vue')
+    const shape = source.slice(source.indexOf('.community-layout__bubble-shape {'))
+    expect(shape.slice(0, shape.indexOf('}'))).toMatch(/fill:\s*var\(--fab-bg\)/)
+    expect(shape.slice(0, shape.indexOf('}'))).not.toMatch(/var\(--(bg|border)\)/)
   })
 })

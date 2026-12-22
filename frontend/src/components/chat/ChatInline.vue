@@ -17,6 +17,10 @@ defineProps({
 
 <style scoped>
 .chat-cite {
+  /* FR-AI-01.21: Vuetify 기본 sup(top: -0.5em)를 덮고 칩 가운데를 옆 글자 가운데에 맞춘다.
+     middle은 영문 소문자 가운데라 한글 가운데까지 조금 올린다. relative라 줄 높이는 그대로다 */
+  position: relative;
+  top: -0.1em;
   display: inline-block;
   min-width: 1.4em;
   margin-left: 2px;
@@ -28,6 +32,6 @@ defineProps({
   font-weight: 700;
   line-height: 1.5;
   text-align: center;
-  vertical-align: super;
+  vertical-align: middle;
 }
 </style>

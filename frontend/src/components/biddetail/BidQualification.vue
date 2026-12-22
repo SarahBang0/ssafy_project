@@ -17,6 +17,7 @@
 // 이 구역의 12~16px 글자는 2px씩 키웠다 (판정 글자 · 구역 제목 18 이상은 그대로 · 칸 사이 여백도 그대로).
 // FR-BID-03.25 (03.22 11번): 상세 응답의 찜 번호(watchId)로 찜 체크리스트 제목을 받아, 담을 제목이 이미 있는 줄은 체크 칸 대신
 // 「이미 담김」(고를 수 없음). 받기 전에는 체크 칸 그대로, 받기 실패면 알리지 않고 모두 고를 수 있다. 고를 줄이 모두 담겼으면 「모두 담았습니다」.
+// FR-BID-01.68 (지은 댓글 94): 「다시 검사」는 3줄 요약 재검사로 보이지 않게 제목 줄에서 판정 상자 첫 줄 오른쪽 끝(실패면 실패 문장 옆)으로.
 import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -36,12 +37,13 @@ import UiSectionHead from '@/components/ui/UiSectionHead.vue'
 import UiSpinner from '@/components/ui/UiSpinner.vue'
 import { useChecklistPick } from '@/composables/useChecklistPick'
 import { useAuthStore } from '@/stores/auth'
+import { useChatStore } from '@/stores/chat'
 import { pollQuestion } from '@/utils/aiPolling'
 import { PICK_TAKEN_LABEL, PICK_WATCH_NEEDED_MESSAGE } from '@/utils/checklistPick'
 import { formatCollectedAt, formatCollectedShort } from '@/utils/dateText'
 import { companyMenuNames } from '@/utils/memberMenu'
 import { qualificationRows, sortRowsByStatus, statusInfo } from '@/utils/qualificationRows'
-import { CircleCheck } from '@lucide/vue'
+import { ArrowRight, CircleCheck, RotateCw } from '@lucide/vue'
 
 const props = defineProps({
   bidNo: { type: String, required: true },
@@ -53,6 +55,7 @@ const props = defineProps({
 const emit = defineEmits(['unwatched'])
 
 const auth = useAuthStore()
+const chat = useChatStore()
 const route = useRoute()
 
 const result = shallowRef(null)
@@ -60,6 +63,18 @@ const failed = ref(false)
 const explain = shallowRef(null)
 const explainPhase = ref('idle') // 'idle' | 'loading' | 'done' | 'failed' | 'busy'
 let latest = 0
+
+// FR-AI-01.21: 설명이 도는 동안만 챗봇에 이 공고 번호를 알린다. 지울 때는 여기서 둔 값일 때만 지운다
+let marked = null
+function markExplaining(bidNo) {
+  if (bidNo) chat.explainingBidNo = bidNo
+  else if (marked && chat.explainingBidNo === marked) chat.explainingBidNo = null
+  marked = bidNo
+}
+// sync: 공고 번호가 바뀌어 idle로 돌아가는 순간 앞 공고의 안내가 남지 않게
+watch(explainPhase, (phase) => markExplaining(phase === 'loading' ? props.bidNo : null), {
+  flush: 'sync',
+})
 
 async function load() {
   const seq = ++latest
@@ -81,6 +96,7 @@ async function load() {
 watch(() => [props.bidNo, auth.isLoggedIn], load, { immediate: true })
 onBeforeUnmount(() => {
   latest += 1
+  markExplaining(null)
 })
 
 async function loadExplain(seq = latest) {
@@ -88,7 +104,7 @@ async function loadExplain(seq = latest) {
   explain.value = null
   explainPhase.value = 'loading'
   try {
-    const accepted = await requestQualificationExplain(props.bidNo)
+    const accepted = await chat.trackExplain(requestQualificationExplain(props.bidNo))
     if (!isActive()) return
     const answer = await pollQuestion(accepted.questionId, {
       isActive,
@@ -150,7 +166,9 @@ const countsText = computed(() => {
 const collectedText = computed(() => formatCollectedAt(result.value?.collectedAt))
 // FR-BID-03.23: 판정 상자 제목 옆 작은 기준 시각 「MM/DD HH:mm」 (물음표 창을 열지 않아도 보이게)
 const collectedShort = computed(() => formatCollectedShort(result.value?.collectedAt))
-const explainNotice = computed(() => explain.value?.docNotice || explain.value?.notice || '')
+// FR-BID-01.66 7번: 공고서를 못 읽었다는 안내는 표 위. 다른 안내(notice)는 그 안내가 없을 때 표 아래
+const docNotice = computed(() => explain.value?.docNotice || '')
+const explainNotice = computed(() => (docNotice.value ? '' : explain.value?.notice || ''))
 const hasAiRows = computed(() => rows.value.some((row) => row.ai))
 // FR-BID-03.16 (디자이너 검수 2차): 근거 쪽수는 서버(AI 설명)가 준 줄이 하나라도 있을 때만 「근거」 칸을 둔다.
 // 「확인 필요」 줄 오른쪽에는 회사 프로필로 가는 「프로필 채우기」 보조 버튼을 둔다 (그런 줄이 있을 때만 칸을 둔다).
@@ -222,9 +240,6 @@ const allTaken = computed(() => {
           :collected-text="collectedText"
         />
       </template>
-      <UiButton v-if="result" variant="text" small class="qualification__again" @click="load">
-        다시 검사
-      </UiButton>
     </UiSectionHead>
 
     <p
@@ -237,13 +252,21 @@ const allTaken = computed(() => {
     </p>
     <!-- FR-BID-03.14: 판정 상자 오른쪽(1:1)에 aside 칸(3줄 요약). aside가 비면 판정 상자가 줄을 다 쓴다. 960 미만은 아래로 -->
     <div class="qualification__top mb-3" data-testid="qualification-top">
-      <div v-if="!auth.isLoggedIn" class="qualification__box">
-        <p class="mb-3">로그인하면 우리 회사가 지원할 수 있는지 검사해 드립니다</p>
-        <UiButton :to="{ path: '/login', query: { redirect: route.fullPath } }" small
-          >로그인</UiButton
-        >
+      <div v-if="!auth.isLoggedIn" class="qualification__box qualification__box--guest">
+        <p class="mb-1">로그인하면 우리 회사가 지원할 수 있는지 검사해 드립니다</p>
+        <router-link
+          :to="{ path: '/login', query: { redirect: route.fullPath } }"
+          class="qualification__login qualification__go"
+          >로그인하러 가기<v-icon :icon="ArrowRight" size="16" aria-hidden="true"
+        /></router-link>
       </div>
-      <p v-else-if="failed" role="alert" class="ui-danger">자격을 검사하지 못했습니다</p>
+      <div v-else-if="failed" class="qualification__failed">
+        <p role="alert" class="ui-danger">자격을 검사하지 못했습니다</p>
+        <UiButton variant="text" small class="qualification__again" @click="load">
+          <v-icon :icon="RotateCw" size="16" aria-hidden="true" />
+          다시 검사
+        </UiButton>
+      </div>
       <p v-else-if="!result" role="status" class="ui-sub">검사하는 중입니다</p>
       <div
         v-else
@@ -251,19 +274,26 @@ const allTaken = computed(() => {
         :class="overallTone"
         data-testid="qualification-overall-box"
       >
-        <!-- FR-BID-03.22 6번 · 7번: 왼쪽에 판정 글자 · 항목 수, 오른쪽(세로 가운데)에 프로필 확인하기. 개인 회원은 「내 …」 -->
+        <!-- FR-BID-03.22 6번 · 7번: 왼쪽에 판정 글자 · 항목 수, 오른쪽 아래(FR-BID-01.66 5차-2)에 프로필 확인하기. 개인 회원은 「내 …」 -->
         <!-- FR-BID-03.23: 제목 바로 오른쪽에 작은 회색 기준 시각 (실시간이 아님). 좁으면 다음 줄로 -->
+        <!-- FR-BID-01.68 5번: 첫 줄 오른쪽 끝에 「다시 검사」. 좁으면 제목 · 기준 시각 묶음 안에서만 줄을 바꾼다 -->
         <div class="qualification__who-line">
-          <p
-            class="qualification__who ui-sub"
-            :class="{ 'qualification__who--pending': whoPending }"
-            data-testid="qualification-overall-who"
-          >
-            {{ personal ? '내' : auth.member?.companyName }} 지원 판정 결과
-          </p>
-          <span v-if="collectedShort" class="qualification__asof" data-testid="qualification-asof"
-            >{{ collectedShort }} 기준</span
-          >
+          <div class="qualification__who-title">
+            <p
+              class="qualification__who ui-sub"
+              :class="{ 'qualification__who--pending': whoPending }"
+              data-testid="qualification-overall-who"
+            >
+              {{ personal ? '내' : auth.member?.companyName }} 지원 판정 결과
+            </p>
+            <span v-if="collectedShort" class="qualification__asof" data-testid="qualification-asof"
+              >{{ collectedShort }} 기준</span
+            >
+          </div>
+          <UiButton variant="text" small class="qualification__again" @click="load">
+            <v-icon :icon="RotateCw" size="16" aria-hidden="true" />
+            다시 검사
+          </UiButton>
         </div>
         <!-- FR-BID-06.13: 판정 글자 아래 줄에 항목 수 설명 -->
         <strong class="qualification__overall">{{ overall?.label }}</strong>
@@ -273,15 +303,24 @@ const allTaken = computed(() => {
         </p>
         <router-link
           to="/company"
-          class="qualification__profile-btn"
+          class="qualification__profile-btn qualification__go"
           :class="{ 'qualification__who--pending': whoPending }"
-          >{{ personal ? '내 프로필 확인하기' : '회사 프로필 확인하기' }}</router-link
-        >
+          >{{ personal ? '내 프로필 확인하기' : '회사 프로필 확인하기'
+          }}<v-icon :icon="ArrowRight" size="16" aria-hidden="true"
+        /></router-link>
       </div>
       <slot name="aside" />
     </div>
 
     <template v-if="auth.isLoggedIn && !failed && result">
+      <p
+        v-if="docNotice"
+        role="status"
+        class="qualification__body-text ui-sub mb-2"
+        data-testid="qualification-doc-notice"
+      >
+        {{ docNotice }}
+      </p>
       <!-- FR-BID-06.12: 표 의미는 role로 지키고, 960 미만에서는 줄마다 위아래로 쌓는다 -->
       <table class="qualification__table" role="table">
         <colgroup>
@@ -312,7 +351,7 @@ const allTaken = computed(() => {
             >
               {{ whoName }}
             </th>
-            <th scope="col" role="columnheader">판정</th>
+            <th scope="col" role="columnheader" class="qualification__status-head">판정</th>
             <th v-if="hasPages" scope="col" role="columnheader">근거</th>
             <td v-if="hasUnknown" role="cell" aria-hidden="true"></td>
           </tr>
@@ -386,14 +425,17 @@ const allTaken = computed(() => {
               >{{ row.company }}
             </td>
             <td role="cell" class="qualification__status">
-              <UiChip
-                :tone="statusInfo(row.status).tone"
-                class="qualification__verdict"
-                :class="`qualification__verdict--${statusInfo(row.status).tone}`"
-              >
-                <v-icon :icon="statusInfo(row.status).icon" size="16" aria-hidden="true" />
-                {{ statusInfo(row.status).label }}
-              </UiChip>
+              <!-- FR-BID-01.66 9번: 첫 줄 높이의 칸 가운데에 칩을 두어 옆 칸 첫 줄과 높이를 맞춘다 -->
+              <span class="qualification__verdict-line">
+                <UiChip
+                  :tone="statusInfo(row.status).tone"
+                  class="qualification__verdict"
+                  :class="`qualification__verdict--${statusInfo(row.status).tone}`"
+                >
+                  <v-icon :icon="statusInfo(row.status).icon" size="16" aria-hidden="true" />
+                  {{ statusInfo(row.status).label }}
+                </UiChip>
+              </span>
             </td>
             <td v-if="hasPages" role="cell" class="qualification__pages ui-num">
               {{ row.pages?.length ? row.pages.join(', ') : '-' }}
@@ -472,6 +514,25 @@ const allTaken = computed(() => {
 </template>
 
 <style scoped>
+/* FR-BID-01.68: 「다시 검사」는 옆의 프로필 링크와 같은 --ink (UiButton 글자 버튼의 --sub !important를 이긴다) */
+.qualification__again.v-btn {
+  flex: none;
+  color: var(--ink) !important;
+}
+
+.qualification__again :deep(.v-btn__content) {
+  gap: 4px;
+}
+
+/* 실패: 문장 옆에 버튼. 판정 상자 대신 aside 옆 칸을 차지한다 */
+.qualification__failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: center;
+  column-gap: 8px;
+}
+
 /* 판정 · 3줄 요약 상자: 테두리 없이 미색 바탕, 모서리 6 (디자이너 검수 FR-BID-06.13). 높이는 .qualification__top이 늘려 같게 */
 .qualification__box {
   padding: 20px 24px;
@@ -497,24 +558,47 @@ const allTaken = computed(() => {
   }
 }
 
-/* FR-BID-03.22 7번: 왼쪽 판정 글자 · 항목 수, 오른쪽 세로 가운데 프로필 확인하기. 600 미만은 판정 글자 아래 줄 오른쪽 */
+/* FR-BID-03.22 7번: 왼쪽 판정 글자 · 항목 수, 오른쪽 아래 프로필 확인하기. 600 미만은 항목 수 아래 줄 오른쪽 (FR-BID-01.66 5차-2) */
 .qualification__box--summary {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto 1fr;
   column-gap: 16px;
   align-items: start;
+}
+
+.qualification__box--guest {
+  display: flex;
+  flex-direction: column;
 }
 
 .qualification__box--summary > :not(.qualification__profile-btn) {
   grid-column: 1;
 }
 
+/* FR-BID-01.68: 첫 줄은 두 열을 다 쓰고, 오른쪽 끝에 「다시 검사」 */
+.qualification__box--summary > .qualification__who-line {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 8px;
+  align-items: flex-start;
+  justify-self: stretch;
+}
+
 /* FR-BID-03.23: 제목 · 기준 시각 한 줄 (좁으면 기준 시각이 다음 줄로) */
-.qualification__who-line {
+.qualification__who-title {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   column-gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 버튼 높이(28)만큼 상자가 높아지지 않게 위아래로 4씩 내보내고, 글자 끝은 안쪽 여백에 맞춘다(오른쪽 -12) */
+.qualification__who-line .qualification__again.v-btn {
+  max-width: none; /* Vuetify의 100%면 여백만큼 버튼이 줄어든다 */
+  margin: -4px -12px -4px auto;
 }
 
 .qualification__asof {
@@ -569,30 +653,42 @@ const allTaken = computed(() => {
   font-size: calc(var(--fs-small) + 2px);
 }
 
-/* 「회사 프로필 확인하기」: --teal-50 바탕 + --accent-deep 글자(마우스 올림 --teal-100) · 그림자 없음 · 높이 40 · 모서리 6 (3차 검수 Z1-7).
-   판정 상자가 --teal-50과 비슷한 색이어도 구분되게 바탕은 그대로 둔다 */
-.qualification__profile-btn {
+/* 「로그인하러 가기 →」 · 「회사(내) 프로필 확인하기 →」: 테두리 · 바탕 없는 글자 링크 (FR-BID-01.66 4차-2, 6번 · 3차-4 · 3차-5의 흰 바탕 버튼을 바꿈).
+   누르는 높이 40은 그대로. 5차-2: 상자 오른쪽 아래. 글자 줄(24) 아래 끝이 상자 안쪽 여백에 닿게 누르는 영역의 남는 8을 여백 쪽으로 내보낸다 */
+.qualification__go {
   display: inline-flex;
-  grid-row: 1 / span 3;
-  grid-column: 2;
-  align-self: center;
   align-items: center;
-  height: 40px;
-  padding-inline: 16px;
-  border-radius: var(--radius-md);
-  background: var(--teal-50);
-  color: var(--accent-deep);
+  align-self: end;
+  gap: 4px;
+  min-height: 40px;
+  margin-top: auto;
+  margin-bottom: -8px;
+  color: var(--ink);
   font-size: calc(var(--fs-small) + 2px);
   font-weight: 700;
   text-decoration: none;
 }
 
-.qualification__profile-btn:hover {
-  background: var(--teal-100);
+.qualification__go:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.qualification__go:focus-visible {
+  border-radius: var(--radius-sm);
+  outline: 2px solid var(--accent-deep);
+  outline-offset: 2px;
+}
+
+/* FR-BID-01.68: 첫 줄의 「다시 검사」와 겹치지 않게 둘째 줄부터 */
+.qualification__profile-btn {
+  grid-row: 2 / span 2;
+  grid-column: 2;
 }
 
 /* 항목 수 줄의 「충족 … · 미충족 …」: Bold · 2px 크게, 「n개 항목 중」은 그대로 */
 .qualification__counts-num {
+  display: inline-block; /* 5차-4: 좁으면 「n개 항목 중」 다음에서만 줄을 바꾼다 */
   font-size: calc(var(--fs-small) + 4px);
   font-weight: 700;
 }
@@ -724,8 +820,9 @@ const allTaken = computed(() => {
   width: 24%;
 }
 
+/* FR-BID-01.66 9번: 「확인 필요」 칩 + 좌우 여백이 들어가는 폭 */
 .qualification__col-status {
-  width: 112px;
+  width: 128px;
 }
 
 .qualification__col-pages {
@@ -820,6 +917,20 @@ const allTaken = computed(() => {
   white-space: nowrap;
 }
 
+/* FR-BID-01.66 9번: 「판정」 머리글과 칩은 칸 가운데 */
+.qualification__table :is(th, td).qualification__status-head,
+.qualification__table :is(th, td).qualification__status {
+  text-align: center;
+}
+
+/* 높이는 표의 한 줄(line-height 1.65)이라 칩의 세로 가운데가 옆 칸 첫 줄 가운데와 같다 */
+.qualification__verdict-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.65em;
+}
+
 .qualification__lead {
   margin: 0 0 6px;
 }
@@ -849,6 +960,15 @@ const allTaken = computed(() => {
   flex-wrap: wrap;
   gap: 6px;
   min-width: 0;
+}
+
+/* FR-BID-01.66 8번: 긴 면허 이름 칩은 칸 폭 안에서 줄바꿈 (UiChip은 한 줄 고정이라 이 구역에서만 푼다) */
+.qualification__chips :deep(.ui-chip) {
+  flex: 0 1 auto;
+  max-width: 100%;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .qualification__more {
@@ -931,6 +1051,11 @@ const allTaken = computed(() => {
     min-width: 0;
   }
 
+  /* 쌓인 모양에서는 옆 칸이 2px 더 큰 항목 이름이라 그 첫 줄 높이에 맞춘다 (FR-BID-01.66 9번) */
+  .qualification__verdict-line {
+    height: calc((var(--fs-small) + 4px) * 1.65);
+  }
+
   .qualification__requirement {
     grid-area: requirement;
     margin-top: 10px;
@@ -1009,13 +1134,13 @@ const allTaken = computed(() => {
   }
 }
 
-/* 600 미만: 프로필 확인하기는 판정 글자 아래 줄 오른쪽 */
+/* 600 미만: 프로필 확인하기는 항목 수 아래 줄 오른쪽에 (FR-BID-01.66 5차-2) */
 @media (max-width: 599.98px) {
   .qualification__profile-btn {
     grid-row: auto;
     grid-column: 1 / -1;
     justify-self: end;
-    margin-top: 12px;
+    margin-top: 4px;
   }
 }
 

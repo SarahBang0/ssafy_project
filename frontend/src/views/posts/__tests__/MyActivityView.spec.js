@@ -1,4 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { cwd } from 'node:process'
 import { flushPromises, mount } from '@vue/test-utils'
 import { RouterView, createMemoryHistory, createRouter } from 'vue-router'
 
@@ -230,5 +233,33 @@ describe('FR-MYPAGE-02.4 내 활동 화면', () => {
     await first.trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.fullPath).toBe('/posts/mine')
+  })
+
+  // 테스트는 CSS를 그리지 않아 스타일 글자를 직접 읽는다. 게시판 분류 칩과 값이 같은지 본다
+  it('[FR-MYPAGE-01.32] 960px 미만에서만 탭이 게시판 분류 칩 모양이고, 목록 위 선은 목록 칸이 하나만 그린다', async () => {
+    await mountAt()
+    expect(wrapper.find('.ui-tabs').classes()).toContain('my-activity__tabs')
+    const read = (path) => readFileSync(resolve(cwd(), path), 'utf8')
+    const style = read('src/views/posts/MyActivityView.vue').split('<style scoped>')[1]
+    const [wide, narrow] = style.split('@media (max-width: 959.98px)')
+    const chips = read('src/components/community/PostCategoryChips.vue')
+    const rule = (source, selector) =>
+      source.slice(source.indexOf(`${selector} {`)).match(/\{([^}]*)\}/)[1]
+
+    expect(wide).not.toContain('my-activity__tabs')
+    for (const [mine, board] of [
+      [':deep(.ui-tabs__tab)', '.post-category-chips__chip'],
+      [':deep(.ui-tabs__tab--active)', '.post-category-chips__chip--active'],
+    ]) {
+      const looks = rule(chips, board)
+        .split('\n')
+        .map((text) => text.trim())
+        .filter((text) => /^(border|color|background|font-weight)/.test(text))
+      expect(looks.length).toBeGreaterThan(0)
+      for (const line of looks) expect(rule(narrow, mine)).toContain(line)
+    }
+    expect(rule(narrow, '.my-activity__tabs.ui-tabs')).toContain('border-bottom: 0')
+    expect(rule(narrow, '.my-activity__panel')).toContain('border-top: 1px solid var(--line)')
+    expect(rule(wide, '.my-activity__rows')).toContain('border-top: 0')
   })
 })

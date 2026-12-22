@@ -291,3 +291,24 @@ describe('ResetPasswordView 결과 (FR-USER-08.8)', () => {
     expect(confirm().element.value).toBe('pass1234')
   })
 })
+
+describe('ResetPasswordView 비밀번호 조건 바로 알림 (FR-MYPAGE-01.29)', () => {
+  it('빈 칸으로 나오면 표시가 없고, 안 맞는 채 나오면 오류, 고치는 중 안 맞으면 유지, 맞으면 사라진다', async () => {
+    await mountAt('/reset-password?token=T')
+    const isError = () =>
+      pw().attributes('aria-invalid') === 'true' && pwHelp().classes().includes('text-error')
+
+    await pw().trigger('blur')
+    expect(isError()).toBe(false)
+
+    await pw().setValue('abc')
+    expect(isError()).toBe(false)
+    await pw().trigger('blur')
+    expect(isError()).toBe(true)
+
+    await pw().setValue('abc1')
+    expect(isError()).toBe(true)
+    await pw().setValue('abcd1234')
+    expect(isError()).toBe(false)
+  })
+})

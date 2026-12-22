@@ -119,9 +119,35 @@ function refreshCategories(current) {
   )
 }
 
+// FR-BID-01.68 (지은 댓글 91): 탭별로 알고 있는 건수. 탭 · 정렬 · 쪽을 바꿔도 두고 새 숫자가 오면 바꾼다.
+const counts = reactive({ bids: null, prespec: null })
+let countedTab = null
+let commonSignature = null // 두 탭 공통 조건 (분류 · 협상 · 기관 코드 · 정렬 · 쪽 제외)
+let ownSignature = null // 지금 탭의 요청 조건 (정렬 · 쪽 · 크기 제외)
+
+// 조건이 바뀐 탭의 건수만 비운다: 공통 조건이면 두 탭, 같은 탭의 그 밖의 조건이면 지금 탭. 탭만 바뀌면 그대로 둔다.
+// 다른 탭에 있던 동안의 건수는 공통 조건으로 센 것이라, 뒤로 가기로 분류 등이 되살아난 채 돌아오면 지금 탭을 비운다.
+function clearStaleCounts(parsed, currentTab) {
+  const signatureOf = (source) => {
+    const params = toSearchParams(source)
+    for (const key of ['sort', 'page', 'size']) delete params[key]
+    return JSON.stringify(params)
+  }
+  const common = signatureOf(withoutPreSpecKeys(parsed))
+  const own = signatureOf(activeCondition.value)
+  if (common !== commonSignature) {
+    counts.bids = null
+    counts.prespec = null
+  } else if (own !== (currentTab === countedTab ? ownSignature : common)) {
+    counts[currentTab] = null
+  }
+  countedTab = currentTab
+  commonSignature = common
+  ownSignature = own
+}
+
 // FR-BID-02.39 다른 탭 건수: 공통 조건(분류·협상·기관 코드·정렬·쪽 제외)에 page=1·size=1로 부른 totalCount.
 // 대상 탭과 조건이 지난번과 다를 때만 다시 부르고(정렬·쪽만 바뀌면 안 부름), 마지막 요청의 응답만 반영한다 (BUG-1394과 같은 방식).
-const otherCount = ref(null)
 let otherCountSignature = null
 let otherCountRequestId = 0
 
@@ -132,14 +158,16 @@ function refreshOtherCount(parsed, currentTab) {
   const signature = JSON.stringify([currentTab, params])
   if (signature === otherCountSignature) return
   otherCountSignature = signature
-  otherCount.value = null // 새로 받기 전에는 이름만
   const requestId = ++otherCountRequestId
-  const fetchCount = currentTab === 'prespec' ? searchBids : getPreSpecs
+  const otherTab = currentTab === 'prespec' ? 'bids' : 'prespec'
+  const fetchCount = otherTab === 'bids' ? searchBids : getPreSpecs
   fetchCount(params).then(
     (body) => {
-      if (requestId === otherCountRequestId) otherCount.value = body?.totalCount ?? null
+      if (requestId === otherCountRequestId) counts[otherTab] = body?.totalCount ?? null
     },
-    () => {}, // 못 받으면 이름만 둔다
+    () => {
+      if (requestId === otherCountRequestId) counts[otherTab] = null // 못 받으면 이름만 둔다
+    },
   )
 }
 
@@ -162,6 +190,7 @@ watch(
     const parsed = parseSearchQuery(query)
     syncPanelFilter(parsed)
     retrying.value = false
+    clearStaleCounts(parsed, tab.value)
     refreshOtherCount(parsed, tab.value)
     if (tab.value === 'prespec') {
       preSpecSearch.search(withoutPreSpecKeys(parsed)) // 사전규격 탭은 분류 건수와 공고 검색을 부르지 않는다
@@ -222,12 +251,20 @@ const status = computed(() => {
 })
 const ready = computed(() => status.value === 'ready')
 
-// 탭 이름 옆 건수 (FR-BID-02.37): 지금 탭은 목록 응답을 받은 뒤에만, 로딩·오류이면 이름만.
-// 다른 탭은 FR-BID-02.39로 받은 건수 (받기 전·실패는 이름만).
+// 지금 탭의 목록 응답을 건수에 반영한다 (오류면 이름만). post: route.query watch가 search()를 부른 뒤에 돌아야
+// 전에 갔던 탭의 낡은 ready · totalCount를 새 값으로 잘못 쓰지 않는다.
+watch(
+  [tab, status, totalCount],
+  ([currentTab, currentStatus, count]) => {
+    if (currentStatus === 'ready') counts[currentTab] = count
+    else if (currentStatus === 'error') counts[currentTab] = null
+  },
+  { flush: 'post' },
+)
+
+// 탭 이름 옆 건수 (FR-BID-02.37 · 02.39, FR-BID-01.68): 알고 있는 숫자가 없으면 이름만.
 function tabCount(target) {
-  const isCurrent = target === tab.value
-  if (isCurrent && !ready.value) return ''
-  const count = isCurrent ? totalCount.value : otherCount.value
+  const count = counts[target]
   return typeof count === 'number' ? count.toLocaleString('ko-KR') : ''
 }
 
@@ -251,24 +288,32 @@ const showPagination = computed(
       />
     </SearchTopBar>
 
-    <!-- FR-BID-02.37 탭 줄: 왼쪽 탭(지금 탭에만 건수), 오른쪽 끝 정렬. 모양은 맞춤 화면(RecommendedView)과 같고, 선택은 라우트 이름이 아니라 주소의 tab 판정값이다.
-         넓으면 탭+정렬 한 줄 아래에 회색 선, 좁으면(감싸개 폭 480px 이하) 탭 아래 선 + 그 아래 오른쪽 끝 정렬 -->
-    <div class="bid-search__tabwrap mt-6 mb-2">
-      <div class="bid-search__tabbar">
+    <!-- FR-BID-02.37 탭 줄: 왼쪽 탭(이름 옆 건수), 오른쪽 끝 정렬. 모양은 맞춤 화면(RecommendedView)과 같고, 선택은 라우트 이름이 아니라 주소의 tab 판정값이다.
+         좁아도 탭+정렬 한 줄 아래에 회색 선 (FR-BID-01.66 2차-2, 모양은 tokens.css .ui-sort-tabs) -->
+    <div class="ui-sort-tabs mt-6 mb-2">
+      <div class="bid-search__tabbar ui-sort-tabs__bar">
         <v-tabs :model-value="tab" align-tabs="start" @update:model-value="switchTab">
           <v-tab value="bids" class="text-none">
-            입찰 공고<span v-if="tabCount('bids')" class="bid-search__count">{{
-              tabCount('bids')
-            }}</span>
+            <span class="bid-search__steady" data-text="입찰 공고">입찰 공고</span
+            ><span
+              v-if="tabCount('bids')"
+              class="bid-search__count bid-search__steady"
+              :data-text="tabCount('bids')"
+              >{{ tabCount('bids') }}</span
+            >
           </v-tab>
           <v-tab value="prespec" class="text-none">
-            사전규격<span v-if="tabCount('prespec')" class="bid-search__count">{{
-              tabCount('prespec')
-            }}</span>
+            <span class="bid-search__steady" data-text="사전규격">사전규격</span
+            ><span
+              v-if="tabCount('prespec')"
+              class="bid-search__count bid-search__steady"
+              :data-text="tabCount('prespec')"
+              >{{ tabCount('prespec') }}</span
+            >
           </v-tab>
         </v-tabs>
         <SearchResultBar
-          class="bid-search__sort"
+          class="ui-sort-tabs__sort"
           :sort="condition.sort"
           @update:sort="go({ sort: $event, page: 1 })"
         />
@@ -311,43 +356,6 @@ const showPagination = computed(
 </template>
 
 <style scoped>
-/* 탭 줄 폭을 재는 틀 (화면 폭이 아니라 LNB를 뺀 본문 폭 기준) */
-.bid-search__tabwrap {
-  container-type: inline-size;
-}
-
-/* 넓을 때: 탭은 왼쪽, 정렬은 오른쪽 끝. 밑줄은 전역 .v-tabs 선 대신 이 줄 감싸개가 본문 폭 전체에 긋는다 */
-.bid-search__tabbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  border-bottom: 1px solid var(--line);
-}
-
-.bid-search__tabbar :deep(.v-tabs) {
-  border-bottom: 0;
-}
-
-.bid-search__sort {
-  margin-left: auto;
-}
-
-/* 좁을 때(480px 이하): 선은 탭 바로 아래, 정렬은 그 아래 줄 오른쪽 끝 (FR-BID-02.37 정한 것 38번) */
-@container (max-width: 480px) {
-  .bid-search__tabbar {
-    border-bottom: 0;
-  }
-
-  .bid-search__tabbar :deep(.v-tabs) {
-    flex: 1 1 100%;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .bid-search__sort {
-    margin-top: 8px;
-  }
-}
-
 /* 탭 줄 선과 겹쳐 두 줄로 보이지 않게, 이 화면에서만 목록 맨 위 윗선을 끈다 (두 탭 목록 부품의 rows 상자) */
 .bid-search :deep(.search-result-list__rows),
 .bid-search :deep(.pre-spec-result-list__rows) {
@@ -358,5 +366,18 @@ const showPagination = computed(
 .bid-search__count {
   margin-left: 6px;
   color: inherit;
+}
+
+/* FR-BID-01.68 1번: 고른 탭만 굵어져 옆 탭 이름이 밀리지 않게, 보이지 않는 굵은 글자로 폭을 미리 잡는다 */
+.bid-search__steady {
+  display: inline-grid;
+}
+
+.bid-search__steady::after {
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 700;
+  content: attr(data-text);
 }
 </style>

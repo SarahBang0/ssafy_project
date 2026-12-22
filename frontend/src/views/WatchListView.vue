@@ -3,13 +3,13 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import BidCardSkeleton from '@/components/BidCardSkeleton.vue'
-import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import ListPagination from '@/components/ListPagination.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import PreSpecLinkedBanner from '@/components/watch/PreSpecLinkedBanner.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiSelect from '@/components/ui/UiSelect.vue'
 import WatchCard from '@/components/watch/WatchCard.vue'
+import WatchRemoveDialog from '@/components/watch/WatchRemoveDialog.vue'
 import { getBoard, undoGiveUp } from '@/api/plans'
 import { unwatchBid, unwatchPreSpec } from '@/api/watches'
 import { useChangedBids } from '@/composables/useChangedBids'
@@ -431,14 +431,7 @@ function goPage(next) {
       </div>
     </template>
 
-    <ConfirmDialog
-      v-model="confirmOpen"
-      title="찜 해제"
-      message="찜을 해제하면 메모와 준비 체크리스트도 함께 지워집니다"
-      confirm-text="해제"
-      cancel-text="취소"
-      @confirm="confirmUnwatch"
-    />
+    <WatchRemoveDialog v-model="confirmOpen" @confirm="confirmUnwatch" />
   </div>
 </template>
 

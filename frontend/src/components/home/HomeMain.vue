@@ -41,6 +41,8 @@ const matchedStatus = ref('loading')
 const picks = computed(() => matched.value.slice(0, PICK_SIZE))
 const collectedAt = ref(null)
 const board = ref(null)
+// FR-AI-01.21: 찰떡으로 여는 챗봇 창이 가리지 않을 왼쪽 글 · 버튼 덩어리
+const leftEl = ref(null)
 const watching = reactive({ status: 'loading', items: [], total: null })
 
 async function loadWatching() {
@@ -139,7 +141,7 @@ function onSearch(text) {
     data-home-section="첫 화면"
   >
     <div class="home-main__inner">
-      <div class="home-main__left">
+      <div ref="leftEl" class="home-main__left">
         <p v-if="pillShown" class="home-main__pill" data-testid="home-main-pill">
           <span class="home-main__dot" aria-hidden="true" />{{ pillTime
           }}{{ pillTime && pillWho ? ' · ' : ''
@@ -180,7 +182,7 @@ function onSearch(text) {
           data-testid="home-main-pick-placeholder"
           aria-hidden="true"
         ></div>
-        <HomePickCards v-else-if="picks.length" :bids="picks" />
+        <HomePickCards v-else-if="picks.length" :bids="picks" :left-el="leftEl" />
         <HomeHeroVisual v-else class="home-main__visual" />
       </div>
     </div>

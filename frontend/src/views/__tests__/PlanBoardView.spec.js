@@ -339,3 +339,23 @@ describe('PlanBoardView 로딩 모양 (FR-PLAN-01.13 6번: 탭 + 줄 모양 뼈�
     }
   })
 })
+
+// FR-MYPAGE-01.30 43번: 단계 칩은 단계마다 색 클래스가 다르고, 고른 칩은 ✓로도 구분된다
+describe('PlanBoardView 단계 칩 (FR-MYPAGE-01.30)', () => {
+  it('「전체」는 흰 칩, 단계 5개는 순서대로 색 클래스가 다르며, ✓는 고른 칩에만 있고 옮겨도 색은 그대로다', async () => {
+    await mountBoard()
+    await answer(0)
+    const tones = () =>
+      tabs().map((t) => t.classes().find((c) => /^plan-tabs__tab--(all|step-\d)$/.test(c)))
+    const checked = () => tabs().map((t) => t.find('svg.lucide-check').exists())
+    const expected = ['all', 'step-1', 'step-2', 'step-3', 'step-4', 'step-5'].map(
+      (tone) => `plan-tabs__tab--${tone}`,
+    )
+
+    expect(tones()).toEqual(expected)
+    expect(checked()).toEqual([true, false, false, false, false, false])
+    await pickTab('PREP')
+    expect(tones()).toEqual(expected)
+    expect(checked()).toEqual([false, false, false, true, false, false])
+  })
+})

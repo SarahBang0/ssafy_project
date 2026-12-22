@@ -30,7 +30,7 @@ describe('toConditionBadgeGroups (FR-MATCH-01.21)', () => {
       { kind: 'exclude', title: '제외', values: ['공사'] },
       { kind: 'budget', title: '예산', values: ['5,000만원 ~ 5억원'] },
       { kind: 'category', title: '분류', values: ['정보시스템 개발'] },
-      { kind: 'negotiation', title: null, values: ['협상 계약만'] },
+      { kind: 'negotiation', title: null, values: ['제안서 평가만'] },
     ])
   })
 

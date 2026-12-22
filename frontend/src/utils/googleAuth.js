@@ -37,6 +37,8 @@ export function startGoogleLogin({ redirect = null } = {}) {
     redirect_uri: `${window.location.origin}${GOOGLE_CALLBACK_PATH}`,
     response_type: 'code',
     scope: 'openid email profile',
+    // 구글 계정이 하나뿐이어도 계정 선택 화면을 띄운다 (FR-USER-10.23)
+    prompt: 'select_account',
     state,
     nonce,
   })

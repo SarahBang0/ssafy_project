@@ -172,18 +172,22 @@ describe('FR-BOARD-01.5 AppHeader 가운데 글자 메뉴와 「커뮤니티」 
   })
 
   // 서랍 네 묶음 (FR-MYPAGE-01.6). 「커뮤니티」는 이제 소제목이고 그 아래 「게시판」·「기관 리뷰」다
+  // 요구사항 바뀜(FR-MYPAGE-01.32): 묶음 사이마다 구분선. 「내 정보」는 맨 위, 「로그인」 · 「회원가입」은 항목이 아닌 버튼이다
   const GROUPS = [
     '공고',
     '전체 공고',
     '맞춤 공고',
+    '---',
     '입찰 관리',
     '입찰 현황',
     '찜한 공고',
     '입찰 진행 보드',
+    '---',
     '우리 회사',
     '회사 프로필',
     '맞춤 조건',
     '관심 기업',
+    '---',
     '커뮤니티',
     '게시판',
     '기관 리뷰',
@@ -195,8 +199,8 @@ describe('FR-BOARD-01.5 AppHeader 가운데 글자 메뉴와 「커뮤니티」 
     await mountApp({ path: '/', width: 360 })
     await openDrawer()
 
-    // FR-MYPAGE-01.11: 「내 계정」 아래 「알림」을 뺐다
-    expect(drawerFlow()).toEqual([...MEMBER_GROUPS, '---', '내 계정', '내 정보', '로그아웃'])
+    // 요구사항 바뀜(FR-MYPAGE-01.32): 「내 계정」 묶음이 없어지고 「내 정보」가 맨 위로 갔다
+    expect(drawerFlow()).toEqual(['내 정보', '---', ...MEMBER_GROUPS, '---', '로그아웃'])
     expect(drawerItem('기관 리뷰').attributes('href')).toBe('/posts?tab=reviews')
     expect(isDrawerOpen()).toBe(true)
 
@@ -248,11 +252,14 @@ describe('FR-BOARD-01.5 AppHeader 가운데 글자 메뉴와 「커뮤니티」 
     expect(drawerItem('기관 리뷰').classes()).not.toContain('v-list-item--active')
   })
 
-  it('[8] 비로그인 360: 서랍은 네 묶음 · 구분선 · 「로그인」 · 「회원가입」이고, 복구 중에는 네 묶음만 보인다', async () => {
+  // 요구사항 바뀜(FR-MYPAGE-01.32): 「로그인」 · 「회원가입」은 묶음 위의 버튼 두 개다
+  it('[8] 비로그인 360: 서랍은 「로그인」 · 「회원가입」 · 구분선 · 네 묶음이고, 복구 중에는 네 묶음만 보인다', async () => {
     await mountApp({ path: '/', width: 360, restore: 'guest' })
     await openDrawer()
 
-    expect(drawerFlow()).toEqual([...GROUPS, '---', '로그인', '회원가입'])
+    expect(drawerFlow()).toEqual(['---', ...GROUPS])
+    expect(drawer().find('a[href="/login"]').text()).toBe('로그인')
+    expect(drawer().find('a[href="/signup"]').text()).toBe('회원가입')
     expect(drawerItem('게시판').attributes('href')).toBe('/posts')
 
     wrapper.unmount()

@@ -14,7 +14,7 @@ import CommunityTabs from '@/components/community/CommunityTabs.vue'
 import NavLink from '@/components/layout/NavLink.vue'
 import SideNav from '@/components/layout/SideNav.vue'
 import { useAuthStore } from '@/stores/auth'
-import { CURRENT_POST_CATEGORY_KEY } from '@/utils/communityLayout'
+import { CATEGORY_CHIPS_KEY, CURRENT_POST_CATEGORY_KEY } from '@/utils/communityLayout'
 import { POST_CATEGORIES, categoryFromQuery } from '@/utils/postCategories'
 import { parsePostsQuery, toPostsQuery } from '@/utils/postsQuery'
 import ReviewTabView from '@/views/posts/ReviewTabView.vue'
@@ -65,6 +65,8 @@ const categoryLinks = computed(() => [
 const items = computed(() =>
   categoryLinks.value.map((link) => ({ ...link, active: link.key === activeCategory.value })),
 )
+// FR-MYPAGE-01.32 [2]: md 미만 분류 칩은 게시판 목록 화면이 건수 줄 위에 그린다
+provide(CATEGORY_CHIPS_KEY, items)
 const groups = computed(() => [
   {
     key: 'board',
@@ -79,13 +81,17 @@ const groups = computed(() => [
     : []),
 ])
 
-// FR-BOARD-01.15 3번: 글쓰기 · 글 수정은 경로 줄과 제목 사이를 12px 더 벌린다 (mb-2 8px → mb-5 20px)
+// FR-BOARD-01.15 3번: md 이상에서 글쓰기 · 글 수정은 경로 줄과 제목 사이를 12px 더 벌린다 (mb-2 8px → mb-5 20px)
 const writing = computed(() => route.name === 'post-new' || route.name === 'post-edit')
 
 // 경로 줄: 지금 화면만 글자, 나머지는 링크. 글쓰기·고치기는 끝에 한 칸이 더 붙고, 글 보기는 「게시판」이 링크이며 지금 화면 글자는 없다 (01.7).
 const crumbs = computed(() => {
-  if (myActivity.value)
-    return [{ label: '홈', to: '/' }, { label: '커뮤니티', to: '/posts' }, { label: '내 활동' }]
+  if (myActivity.value || reviewTab.value)
+    return [
+      { label: '홈', to: '/' },
+      { label: '커뮤니티', to: '/posts' },
+      { label: myActivity.value ? '내 활동' : '기관 리뷰' },
+    ]
   const last = { 'post-new': '글쓰기', 'post-edit': '글 수정' }[route.name] ?? null
   const boardIsLink = last || route.name === 'post-detail'
   return [
@@ -104,15 +110,23 @@ const crumbs = computed(() => {
         <p class="community-layout__band-title">커뮤니티</p>
         <p class="community-layout__band-desc">공공입찰 경험을 나누고 기관 리뷰를 확인합니다</p>
       </div>
-      <!-- FR-BOARD-01.15 4번: 찰떡(420px 원본)과 말풍선을 한 덩어리로 두어 같이 숨쉰다. 둘 다 꾸밈이다 -->
+      <!-- FR-BOARD-01.15 4번: 찰떡(420px 원본)과 말풍선은 한 상자에서 같이 숨쉰다. 둘 다 꾸밈이다.
+           FR-BOARD-02.10 9번: 곱하기 섞기는 찰떡 겹에만 준다 (말풍선까지 곱하면 옅은 바탕이 띠 색으로 어두워진다) -->
       <div class="community-layout__mascot" aria-hidden="true">
-        <img :src="bandMascot" alt="" class="community-layout__mascot-img" />
-        <svg class="community-layout__bubble" viewBox="0 0 27 24" fill="none">
-          <path
-            class="community-layout__bubble-shape"
-            d="M7.75 .75H19.25A7 7 0 0 1 26.25 7.75V11.5A7 7 0 0 1 19.25 18.5H13.5L6 23.2L8 18.5H7.75A7 7 0 0 1 .75 11.5V7.75A7 7 0 0 1 7.75 .75Z"
-          />
-        </svg>
+        <div class="community-layout__mascot-layer community-layout__mascot-layer--multiply">
+          <img :src="bandMascot" alt="" class="community-layout__mascot-img" />
+        </div>
+        <div class="community-layout__mascot-layer">
+          <svg class="community-layout__bubble" viewBox="0 0 54 48" fill="none">
+            <path
+              class="community-layout__bubble-shape"
+              d="M12 2H42A10 10 0 0 1 52 12V26A10 10 0 0 1 42 36H22L11 45L13 36H12A10 10 0 0 1 2 26V12A10 10 0 0 1 12 2Z"
+            />
+            <circle class="community-layout__bubble-dot" cx="17" cy="19" r="3" />
+            <circle class="community-layout__bubble-dot" cx="27" cy="19" r="3" />
+            <circle class="community-layout__bubble-dot" cx="37" cy="19" r="3" />
+          </svg>
+        </div>
       </div>
     </div>
 
@@ -126,8 +140,8 @@ const crumbs = computed(() => {
                 <p>리뷰에는 회사명이 보입니다</p>
                 <p>리뷰는 기관마다 1개입니다</p>
               </template>
-              <!-- FR-MYPAGE-02.4: 내 활동 화면에는 수정·삭제 단추가 없어 어디서 하는지 알린다 (12/18 예진) -->
-              <p v-else-if="myActivity">수정·삭제는 글과 기관 화면에서 할 수 있습니다</p>
+              <!-- FR-MYPAGE-02.4 · 02.6: 내 활동의 글 · 댓글 줄에는 수정·삭제 단추가 없어 어디서 하는지 알린다 (리뷰는 리뷰 탭에서 한다) -->
+              <p v-else-if="myActivity">글과 댓글은 글 화면에서 수정·삭제할 수 있습니다</p>
               <p v-else>글에는 회사명이 보입니다</p>
             </div>
           </template>
@@ -135,19 +149,12 @@ const crumbs = computed(() => {
       </div>
 
       <div class="community-layout__main">
-        <CommunityTabs
-          v-if="!mdAndUp"
-          :chips="items"
-          :review="reviewTab"
-          :mine="myActivity"
-          :show-mine="auth.isLoggedIn"
-        />
-
+        <!-- FR-MYPAGE-01.32 2-1: md 미만은 배너 → 경로 줄 → 탭이다. 기관 리뷰의 경로 줄도 md 미만에만 있다(탭의 세로 자리가 같게) -->
         <nav
-          v-if="!reviewTab"
+          v-if="!reviewTab || !mdAndUp"
           aria-label="경로"
           class="community-layout__crumbs"
-          :class="writing ? 'mb-5' : 'mb-2'"
+          :class="writing && mdAndUp ? 'mb-5' : 'mb-2'"
         >
           <template v-for="(crumb, index) in crumbs" :key="index">
             <span v-if="index > 0" class="mx-1" aria-hidden="true">&gt;</span>
@@ -157,6 +164,13 @@ const crumbs = computed(() => {
             <span v-else aria-current="page">{{ crumb.label }}</span>
           </template>
         </nav>
+
+        <CommunityTabs
+          v-if="!mdAndUp"
+          :review="reviewTab"
+          :mine="myActivity"
+          :show-mine="auth.isLoggedIn"
+        />
 
         <ReviewTabView v-if="reviewTab" />
         <router-view v-else />
@@ -210,11 +224,20 @@ const crumbs = computed(() => {
   right: calc(var(--page-pad) - var(--band-mascot) * 0.224);
   width: var(--band-mascot);
   height: var(--band-mascot);
-  mix-blend-mode: multiply;
   pointer-events: none;
+}
+
+/* 두 겹(찰떡 · 말풍선)은 크기 · 기준점 · 움직임이 같아 한 덩어리처럼 숨쉰다 */
+.community-layout__mascot-layer {
+  position: absolute;
+  inset: 0;
   /* 숨쉬기 (FR-BOARD-02.9 M3): 아래 가운데를 기준으로 100% ↔ 103%, 4초에 한 번. transform만 바꾼다 */
   transform-origin: 50% 100%;
   animation: community-layout-breathe 4s ease-in-out infinite;
+}
+
+.community-layout__mascot-layer--multiply {
+  mix-blend-mode: multiply;
 }
 
 /* FR-BOARD-01.15 4번: 찰떡(420px 원본)은 예전 128px 그림 속 찰떡과 같은 크기 · 자리가 되도록 상자의 88%로 줄여 아래 가운데 쪽에 둔다.
@@ -227,20 +250,24 @@ const crumbs = computed(() => {
   height: 88%;
 }
 
+/* FR-BOARD-02.10 9번: 홈 찰떡 말풍선(HomePickCards .pick__bubble)과 같은 계열이다. 옅은 민트 바탕 + 옅은 청록 그림자, 선 없음, 청록 점 세 개.
+   꼬리는 왼쪽 아래 찰떡 쪽. 꼬리까지 그림자가 지도록 box-shadow 대신 drop-shadow를 쓴다 */
 .community-layout__bubble {
   position: absolute;
   top: 21.9%;
   left: 64.1%;
   width: 21.1%;
   height: 18.75%;
+  overflow: visible;
+  filter: drop-shadow(0 2px 5px color-mix(in srgb, var(--accent-strong) 28%, transparent));
 }
 
 .community-layout__bubble-shape {
-  fill: var(--bg);
-  stroke: var(--border);
-  stroke-width: 1px;
-  vector-effect: non-scaling-stroke;
-  stroke-linejoin: round;
+  fill: var(--fab-bg);
+}
+
+.community-layout__bubble-dot {
+  fill: var(--accent);
 }
 
 @keyframes community-layout-breathe {
@@ -255,7 +282,7 @@ const crumbs = computed(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .community-layout__mascot {
+  .community-layout__mascot-layer {
     animation: none;
   }
 }
@@ -308,6 +335,11 @@ const crumbs = computed(() => {
 @media (max-width: 959.98px) {
   .community-layout__mascot {
     display: none;
+  }
+
+  /* FR-MYPAGE-01.32 2-1: 경로 줄은 배너 아래 16px */
+  .community-layout__body {
+    padding-top: 16px;
   }
 }
 </style>

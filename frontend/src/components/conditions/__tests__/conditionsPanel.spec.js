@@ -6,7 +6,7 @@ import barSource from '@/components/conditions/ConditionsBar.vue?raw'
 import ConditionsForm from '@/components/conditions/ConditionsForm.vue'
 import formSource from '@/components/conditions/ConditionsForm.vue?raw'
 
-// FR-MATCH-01.27: 입찰 현황 조건 바꾸기 판 하나로 (테두리 없음 · --bg2 · 안쪽 상자 없음)
+// FR-MATCH-01.27 · FR-MYPAGE-01.30: 조건 바꾸기 상자 (흰 바탕 + 옅은 선, 안쪽 상자 없음)
 // 테스트는 CSS를 그리지 않아 스타일 글자를 직접 읽는다 (homeReview15.spec.js와 같은 방식)
 const rule = (css, selector) => {
   const at = css.indexOf(`${selector} {`)
@@ -34,21 +34,31 @@ function mountForm(props = {}) {
   })
 }
 
-describe('입찰 현황 펼친 판 (FR-MATCH-01.27)', () => {
-  it('boxed 펼친 판은 테두리가 없고 바탕이 --bg2이며 모서리는 그대로다', () => {
-    const css = rule(barSource, '.conditions-bar--boxed .conditions-bar__box')
+// 요구사항 변경(FR-MYPAGE-01.30): 「--bg2 판」 · 「맞춤 줄은 윗선만」 · 민트 정리안 상자 기대를 흰 상자 하나로 바꿨다
+describe('조건 바꾸기 상자 (FR-MYPAGE-01.30)', () => {
+  it('세 곳의 상자는 흰 바탕 + 1px --line이고, 화면별 덮어쓰기 · 민트 판 · 민트 선 · --bg2가 없다', () => {
+    const box = rule(barSource, '.conditions-bar__box')
+    const page = rule(formSource, '.conditions-form__card--page')
 
-    expect(css).toMatch(/border:\s*(0|none)\s*;/)
-    expect(css).toContain('background: var(--bg2)')
-    expect(css).not.toContain('border-radius')
-    expect(rule(barSource, '.conditions-bar__box')).toContain('border-radius: var(--radius-md)')
+    expect(box).toContain('background: var(--white)')
+    expect(box).toContain('border: 1px solid var(--line)')
+    expect(box).toContain('border-radius: var(--radius-md)')
+    expect(page).toContain('background: var(--white)')
+    for (const css of [box, page]) expect(css).toContain('padding: 20px 24px')
+    expect(barSource).not.toMatch(/\.conditions-bar__box\s+:deep|--boxed\) \.conditions-bar__box/)
+    for (const source of [barSource, formSource]) {
+      expect(source).not.toMatch(/var\(--(teal-100|bg2)\)/)
+    }
   })
 
-  it('boxed가 아닌 판(맞춤 공고 줄)의 규칙은 그대로다: 윗선만, 바탕 지정 없음', () => {
-    const css = rule(barSource, '.conditions-bar:not(.conditions-bar--boxed) .conditions-bar__box')
+  it('협상 체크 모양(18px 네모)은 폼이 정해 세 곳에 같이 쓴다', () => {
+    const square = rule(formSource, '.conditions-form :deep(.ui-toggle-chip::before)')
 
-    expect(css).toContain('border-top: 1px solid var(--line)')
-    expect(css).not.toContain('background')
+    expect(square).toContain('width: 18px')
+    expect(barSource).not.toContain('ui-toggle-chip')
+    for (const inBox of [true, false]) {
+      expect(mountForm({ inBox }).find('.v-card').classes()).toContain('conditions-form')
+    }
   })
 })
 

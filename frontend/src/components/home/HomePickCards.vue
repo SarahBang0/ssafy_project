@@ -22,6 +22,8 @@ const props = defineProps({
   // 맞춤 공고 (07 BidSummary) 앞에서부터 최대 3건. 처음 앞 카드는 첫 건이다.
   bids: { type: Array, required: true },
   now: { type: Date, default: () => new Date() },
+  // FR-AI-01.21: 챗봇 창이 가리지 않을 왼쪽 글 · 버튼 덩어리 (HomeMain의 왼쪽 칸)
+  leftEl: { type: Object, default: null },
 })
 
 const BUBBLE = '이 공고, AI에게 물어보시겠습니까?'
@@ -32,6 +34,7 @@ const LEAVE_MS = 450
 const RECYCLE_MS = 500
 
 const chat = useChatStore()
+const stack = ref(null)
 const current = ref(0)
 // idle → jump(찰떡이 뜀) → leave(앞 카드가 밀려 사라짐) → 다음 카드 (current 증가)
 const phase = ref('idle')
@@ -247,13 +250,19 @@ function ask() {
     dragged = false
     return
   }
-  chat.showWith(bidChatTarget(front.value, props.now))
+  // FR-AI-01.21: 창 가운데를 앞 카드 가운데에 둔다. 카드가 겹친 칸은 넘어가는 중에도 transform이 없다
+  const rect = stack.value.getBoundingClientRect()
+  chat.showWith(bidChatTarget(front.value, props.now), {
+    x: rect.left + rect.width / 2,
+    y: rect.top + rect.height / 2,
+    left: props.leftEl?.getBoundingClientRect().right,
+  })
 }
 </script>
 
 <template>
   <div class="pick" data-testid="home-pick" @focusin="onFocusIn" @focusout="focused = false">
-    <div class="pick__stack">
+    <div ref="stack" class="pick__stack">
       <article
         v-for="(bid, index) in bids"
         :key="bid.bidNoticeNo"

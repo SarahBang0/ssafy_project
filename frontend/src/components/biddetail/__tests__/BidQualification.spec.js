@@ -69,6 +69,10 @@ describe('FR-BID-06 우리 회사 자격 검사', () => {
     await mountSection(false)
 
     expect(wrapper.text()).toContain('로그인하면')
+    // FR-BID-01.66 4차-2: 버튼 대신 글자 링크, 로그인하면 이 화면으로 돌아온다
+    const login = wrapper.getComponent('.qualification__login')
+    expect(login.text()).toBe('로그인하러 가기')
+    expect(login.props('to')).toEqual({ path: '/login', query: { redirect: '/bids/R1' } })
     expect(wrapper.find('table').exists()).toBe(false)
   })
 
@@ -833,5 +837,63 @@ describe('FR-BID-03.23 판정 상자 제목 옆 기준 시각', () => {
     expect(wrapper.find('[data-testid="qualification-collected"]').text()).toBe(
       '나라장터 제한 조건 · 12월 7일 10:00 기준',
     )
+  })
+})
+
+describe('FR-BID-01.66 7번 공고서 없음 안내 자리', () => {
+  it('docNotice는 role=status 한 줄로 자격 표 바로 위에 한 번만 있다', async () => {
+    vi.useFakeTimers()
+    vi.mocked(api.getQualificationQuestion).mockResolvedValueOnce(
+      done({ items: [], citations: [], docNotice: '공고서를 읽지 못했습니다' }),
+    )
+    await mountSection()
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+
+    const notice = wrapper.get('[data-testid="qualification-doc-notice"]')
+    expect(notice.attributes('role')).toBe('status')
+    expect(notice.element.nextElementSibling.tagName).toBe('TABLE')
+    expect(wrapper.text().split('공고서를 읽지 못했습니다')).toHaveLength(2)
+    vi.useRealTimers()
+  })
+})
+
+describe('FR-BID-01.68 「다시 검사」 자리 (지은 댓글 94)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.mocked(api.getQualification).mockClear()
+  })
+  afterEach(() => {
+    wrapper?.unmount()
+    vi.useRealTimers()
+  })
+
+  it('판정 상자 첫 줄에 새로고침 아이콘이 붙은 버튼 하나가 있고 제목 줄에는 없다', async () => {
+    await mountSection()
+
+    const button = wrapper.get(
+      '[data-testid="qualification-overall-box"] .qualification__who-line .qualification__again',
+    )
+    expect(button.text()).toBe('다시 검사')
+    expect(button.find('.v-icon[aria-hidden="true"] .lucide-rotate-cw').exists()).toBe(true)
+    expect(wrapper.findAll('.qualification__again')).toHaveLength(1)
+    expect(wrapper.get('.ui-section-head').text()).not.toContain('다시 검사')
+  })
+
+  it('검사에 실패하면 문장 옆에 버튼이 있고, 누르면 다시 요청해 판정 상자가 나온다', async () => {
+    vi.mocked(api.getQualification).mockRejectedValueOnce(new Error('실패'))
+    await mountSection()
+
+    const alert = wrapper.get('[role="alert"]')
+    const button = wrapper.get('.qualification__again')
+    expect(alert.text()).toBe('자격을 검사하지 못했습니다') // 버튼 글자는 알림 밖
+    expect(button.element.parentElement).toBe(alert.element.parentElement)
+
+    await button.trigger('click')
+    await flushPromises()
+
+    expect(api.getQualification).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-testid="qualification-overall-box"]').exists()).toBe(true)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   })
 })

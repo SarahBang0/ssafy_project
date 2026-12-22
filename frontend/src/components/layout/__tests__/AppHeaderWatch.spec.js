@@ -164,15 +164,17 @@ describe('FR-WATCH-03.5 AppHeader 「내 찜」 → 「입찰 관리」 메뉴 (
     expect(header().find('button[aria-label="내 계정"]').exists()).toBe(false)
   })
 
-  it('[8] 로그인 360: 로그아웃(clear)하면 서랍에서 「내 계정」이 빠지고 로그인이 생긴다', async () => {
+  // 요구사항 바뀜(FR-MYPAGE-01.32): 서랍의 「내 계정」 소제목이 없어져 「내 정보」 · 「로그아웃」이 빠지는지로 본다
+  it('[8] 로그인 360: 로그아웃(clear)하면 서랍에서 「내 정보」 · 「로그아웃」이 빠지고 로그인이 생긴다', async () => {
     await mountApp({ path: '/', width: 360, restore: 'member' })
     await openDrawer()
-    expect(drawer().text(), '로그인 중에는 「내 계정」이 있어야 한다').toContain('내 계정')
+    expect(drawer().text(), '로그인 중에는 「로그아웃」이 있어야 한다').toContain('로그아웃')
 
     auth.clear()
     await flushPromises()
 
-    expect(drawer().text()).not.toContain('내 계정')
+    expect(drawer().text()).not.toContain('내 정보')
+    expect(drawer().text()).not.toContain('로그아웃')
     expect(drawer().find('a[href="/login"]').exists()).toBe(true)
   })
 })
