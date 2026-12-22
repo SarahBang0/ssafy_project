@@ -29,7 +29,7 @@ const SORT_OPTIONS = [{ value: 'latest', label: '최신순' }]
 
 const route = useRoute()
 const router = useRouter()
-// FR-MYPAGE-01.32 [2]: md 미만이면 틀이 준 분류 칩을 제목 아래에 그린다 (960 이상은 LNB에 분류가 있다)
+// FR-MYPAGE-01.32 [2]: md 미만이면 틀이 준 분류 칩을 건수 줄 위에 그린다 (960 이상은 LNB에 분류가 있다)
 const { mdAndUp } = useDisplay()
 const chips = inject(CATEGORY_CHIPS_KEY, null)
 
@@ -160,7 +160,7 @@ async function goPage(next) {
 
 <template>
   <div>
-    <CommunityTitle title="게시판" />
+    <CommunityTitle title="게시판" tab-named />
     <PostCategoryChips v-if="!mdAndUp && chips" :chips="chips" />
     <!-- FR-BOARD-02.9 M6: 「글쓰기」는 건수 줄 오른쪽 정렬 칸 옆 검정 버튼 하나다 (불러오는 중 · 오류에도 보이게 줄은 늘 그린다).
          비로그인은 /posts/new 가드가 로그인으로 보낸다 -->

@@ -261,11 +261,15 @@ describe('FR-BOARD-01.6 커뮤니티 틀', () => {
     expect(crumbs().find('[aria-current]').exists()).toBe(false)
   })
 
-  it('[FR-MYPAGE-01.32] 960px 미만: 분류 칩은 「게시판」 제목과 건수 줄 사이에 있고 글 상세 · 글쓰기 · 글 수정에는 없다', async () => {
+  it('[FR-MYPAGE-01.32] 960px 미만: 경로 줄 → 탭 → 분류 칩 → 건수 줄 순서이고(제목 「게시판」은 눈에만 숨김) 칩은 글 상세 · 글쓰기 · 글 수정에는 없다', async () => {
     await mountAt('/posts', 600)
 
+    // 요구사항 바뀜(FR-MYPAGE-01.32 2차): 경로 줄이 탭 위로 올라가고, 탭과 이름이 같은 제목은 읽기 프로그램에만 남는다
+    expect(crumbs().element.nextElementSibling).toBe(tabs().element)
     const nav = chips().element
-    expect(nav.previousElementSibling.querySelector('h1').textContent).toBe('게시판')
+    const title = nav.previousElementSibling
+    expect(title.querySelector('h1').textContent).toBe('게시판')
+    expect(title.classList.contains('d-sr-only')).toBe(true)
     expect(nav.nextElementSibling.classList.contains('post-list-view__count-row')).toBe(true)
     expect(tabs().find('ul').exists()).toBe(false)
 
@@ -276,13 +280,32 @@ describe('FR-BOARD-01.6 커뮤니티 틀', () => {
     }
   })
 
+  it('[FR-MYPAGE-01.32] 기관 리뷰: 960px 미만에만 경로 줄이 있고 제목은 눈에만 숨으며, 글쓰기 제목은 숨지 않는다', async () => {
+    await mountAt('/posts?tab=reviews', 600)
+    expect(crumbs().text()).toBe('홈>커뮤니티>기관 리뷰')
+    expect(crumbs().element.nextElementSibling).toBe(tabs().element)
+    expect(wrapper.find('h1').text()).toBe('기관 리뷰')
+    expect(wrapper.find('h1').classes()).toContain('d-sr-only')
+    expect(wrapper.find('h1').attributes('tabindex')).toBe('-1')
+
+    await router.push('/posts/new')
+    await flushPromises()
+    expect(wrapper.find('h1').element.closest('.d-sr-only')).toBeNull()
+
+    await router.push('/posts?tab=reviews')
+    await setWidth(960)
+    await flushPromises()
+    expect(crumbs().exists()).toBe(false)
+    expect(wrapper.find('h1').classes()).not.toContain('d-sr-only')
+  })
+
   it('[9][10] 960px 미만: LNB 없이 위쪽 탭(게시판 · 기관 리뷰)과 분류 칩이 나오고, 「글쓰기」는 건수 줄 버튼 하나뿐이고(제목 줄에는 없음) 글쓰기 화면에서는 없다', async () => {
     await mountAt('/posts?category=FREE', 600)
 
     expect(lnb().exists()).toBe(false)
     expect(tabs().text()).toContain('게시판')
     expect(tabs().find('a[href="/posts?tab=reviews"]').text()).toBe('기관 리뷰')
-    // 요구사항 바뀜(FR-MYPAGE-01.32): 분류 칩은 탭 안이 아니라 목록 제목 아래에 있다
+    // 요구사항 바뀜(FR-MYPAGE-01.32): 분류 칩은 탭 안이 아니라 목록 화면에 있다
     expect(categoryLinks(chips()).map((a) => a.text())).toEqual([
       '전체',
       '질문',

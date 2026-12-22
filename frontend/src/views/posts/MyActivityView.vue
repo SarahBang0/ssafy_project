@@ -152,7 +152,7 @@ async function goPage(next) {
 
 <template>
   <div class="my-activity">
-    <CommunityTitle title="내 활동" />
+    <CommunityTitle title="내 활동" tab-named />
 
     <UiTabs :model-value="tab" :tabs="tabs" label="내 활동 구분" @update:model-value="goTab" />
 

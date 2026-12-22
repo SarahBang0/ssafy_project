@@ -168,7 +168,7 @@ function goList() {
 
 <template>
   <div class="post-detail-view">
-    <CommunityTitle title="게시판" />
+    <CommunityTitle title="게시판" tab-named />
 
     <template v-if="phase === 'loading'">
       <div role="status">

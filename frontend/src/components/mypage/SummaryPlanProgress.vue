@@ -30,6 +30,8 @@ const stages = computed(() => {
   }))
 })
 const total = computed(() => stages.value.reduce((sum, stage) => sum + stage.count, 0))
+// 세 자리 수 이상인 칸이 있는지 (좁은 폭에서 숫자 크기와 줄 나눔을 바꾼다, FR-MYPAGE-01.32 3-6)
+const long = computed(() => stages.value.some((stage) => stage.count >= 100))
 const showing = computed(() => props.status === 'ready' && props.data !== null)
 </script>
 
@@ -59,7 +61,7 @@ const showing = computed(() => props.status === 'ready' && props.data !== null)
       <v-skeleton-loader boilerplate type="text" color="transparent" aria-hidden="true" />
     </template>
 
-    <ul v-else class="summary-plan__stages">
+    <ul v-else class="summary-plan__stages" :class="{ 'summary-plan__stages--long': long }">
       <!-- 확정 시안 C1: 칸마다 테두리 상자, 이름 왼쪽 아래 · 큰 숫자 오른쪽 아래 (FR-MYPAGE-01.30). 위 청록 막대는 뺐다 (FR-MYPAGE-01.15 디자이너 검수 2차). 0건 칸은 숫자를 옅게 -->
       <li
         v-for="stage in stages"
@@ -130,7 +132,7 @@ const showing = computed(() => props.status === 'ready' && props.data !== null)
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 4px;
+  gap: 8px; /* 이름과 숫자는 어느 폭에서나 8px 이상 (FR-MYPAGE-01.32 3-6) */
   /* FR-MYPAGE-01.32 3-4: 큰 숫자가 모서리에 붙어 보이지 않게 오른쪽을 더 넓게, 아래도 조금 띄운다 */
   padding: 12px 24px 16px 16px;
   font-size: var(--fs-meta);
@@ -172,10 +174,30 @@ const showing = computed(() => props.status === 'ready' && props.data !== null)
   }
 }
 
-/* FR-MYPAGE-01.32 3-4: 360에서 세 칸이 모두 세 자리여도 오른쪽으로 넘치지 않게 숫자를 조금 더 줄인다 (위 @container보다 뒤에 둔다) */
+/* FR-MYPAGE-01.32 3-4: 휴대폰 폭은 숫자를 조금 더 줄인다 (위 @container보다 뒤에 둔다) */
 @media (max-width: 599.98px) {
   .summary-plan__stage-count {
     font-size: 22px;
+  }
+}
+
+/* FR-MYPAGE-01.32 3-6: 세 자리 수가 있고 칸이 좁을 때만 숫자를 줄이고, 더 좁으면 3칸 + 2칸으로 나눠
+   이름과 숫자 사이 8px를 지키면서 오른쪽으로 넘치지 않게 한다 */
+@container (max-width: 699.98px) {
+  .summary-plan__stages--long .summary-plan__stage-count {
+    font-size: 22px;
+  }
+}
+
+@container (max-width: 559.98px) {
+  .summary-plan__stages--long {
+    grid-template-columns: repeat(3, minmax(min-content, 1fr));
+  }
+}
+
+@container (max-width: 339.98px) {
+  .summary-plan__stages--long .summary-plan__stage-count {
+    font-size: 20px;
   }
 }
 </style>

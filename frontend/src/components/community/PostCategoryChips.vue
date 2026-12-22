@@ -1,5 +1,5 @@
 <script setup>
-// FR-MYPAGE-01.32 [2] md 미만 게시판 목록의 분류 칩 (FR-BOARD-01.6의 칩 줄을 제목 아래로 옮김). 넘치면 가로로 민다.
+// FR-MYPAGE-01.32 [2] md 미만 게시판 목록의 분류 칩 (FR-BOARD-01.6의 칩 줄을 탭 아래 목록 화면으로 옮김). 넘치면 가로로 민다.
 // chips: [{ key, label, to, active }]
 import { nextTick, onMounted, ref, watch } from 'vue'
 
@@ -45,10 +45,10 @@ watch(() => props.chips.find((chip) => chip.active)?.key, reveal)
 </template>
 
 <style scoped>
-/* 제목(아래 16px)과 12px, 아래 건수 줄과 16px. flow-root는 안쪽 음수 여백이 바깥 음수 여백과 겹치지 않게 한다 */
+/* 위쪽 탭(아래 16px)과 16px, 아래 건수 줄과 16px. flow-root는 안쪽 음수 여백이 바깥 음수 여백과 겹치지 않게 한다 */
 .post-category-chips {
   display: flow-root;
-  margin: -4px 0 16px;
+  margin: 0 0 16px;
 }
 
 /* 가로 넘김 목록은 세로로도 자르므로 초점 테두리 자리를 안쪽 여백으로 두고, 같은 만큼 당겨 칩 자리는 그대로 둔다 */

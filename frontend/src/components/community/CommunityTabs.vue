@@ -1,7 +1,7 @@
 <script setup>
 import NavLink from '@/components/layout/NavLink.vue'
 
-// FR-BOARD-01.6 md 미만 위쪽 탭 「게시판 · 기관 리뷰」(FR-REVIEW-06). 분류 칩 줄은 게시판 목록의 제목 아래로 옮겼다 (FR-MYPAGE-01.32).
+// FR-BOARD-01.6 md 미만 위쪽 탭 「게시판 · 기관 리뷰」(FR-REVIEW-06). 분류 칩 줄은 게시판 목록 화면으로 옮겼다 (FR-MYPAGE-01.32).
 // FR-MYPAGE-02.4: 로그인했으면(showMine) 셋째 탭 「내 활동」이 붙고, 그 화면(mine)에서는 이 탭만 활성이다.
 // review: 지금 기관 리뷰 탭인지 · mine: 지금 내 활동인지 · showMine: 「내 활동」 탭을 보일지
 defineProps({

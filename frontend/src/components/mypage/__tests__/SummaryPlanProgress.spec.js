@@ -1,5 +1,7 @@
+import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
+import SummaryPlanProgress from '@/components/mypage/SummaryPlanProgress.vue'
 import source from '@/components/mypage/SummaryPlanProgress.vue?raw'
 
 // jsdom은 배치와 그라데이션을 계산하지 못하므로 규칙을 소스로 본다 (BidRow.container.spec과 같은 방식).
@@ -36,5 +38,21 @@ describe('SummaryPlanProgress 다섯 칸 (FR-MYPAGE-01.31)', () => {
       ([, body]) => body.match(/padding:\s*([^;]+);/)?.[1],
     )
     expect(paddings).toEqual(['12px 24px 16px 16px', '10px 16px 12px 12px'])
+  })
+
+  it('[FR-MYPAGE-01.32] 이름과 숫자 사이는 8px이고, 세 자리 수가 있는 칸 묶음만 좁은 폭용 표시가 붙는다', () => {
+    expect(style).toMatch(/\.summary-plan__text\s*\{[^}]*gap:\s*8px;/)
+
+    const long = (count) =>
+      mount(SummaryPlanProgress, {
+        props: {
+          status: 'ready',
+          data: { items: Array.from({ length: count }, () => ({ stage: 'PREP' })) },
+        },
+        global: { stubs: { UiMoreLink: true } },
+      })
+        .find('.summary-plan__stages')
+        .classes('summary-plan__stages--long')
+    expect([long(99), long(100)]).toEqual([false, true])
   })
 })
