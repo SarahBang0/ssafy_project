@@ -76,19 +76,24 @@ describe('FR-BOARD-03.4 PostBidPicker', () => {
     wrapper = undefined
   })
 
-  it('안 골랐으면 「공고명으로 찾기」 검색 칸과 「선택 · 글 하나에 공고 1개」가 보인다', () => {
+  it('안 골랐으면 「공고명으로 찾기」 검색 칸과 「찜한 공고 불러오기」 버튼, 「선택, 글 하나에 공고 1개」는 화면 읽기에만 남는다', () => {
     mountPicker()
     expect(input().attributes('placeholder')).toBe('공고명으로 찾기')
     expect(input().attributes('id')).toBe('post-bid')
-    expect(wrapper.text()).toContain('선택 · 글 하나에 공고 1개')
+    expect(wrapper.text()).not.toContain('선택 · 글 하나에 공고 1개')
+    const watched = wrapper.findAll('button').find((b) => b.text() === '찜한 공고 불러오기')
+    expect(watched.attributes('type')).toBe('button')
+    const hint = wrapper.get(`[id="${input().attributes('aria-describedby')}"]`)
+    expect(hint.text()).toBe('선택, 글 하나에 공고 1개')
+    expect(hint.classes()).toContain('d-sr-only')
     expect(panel().exists()).toBe(false)
   })
 
-  it('Enter를 누르면 keyword(앞뒤 공백 뺌) · includeClosed=true · size=5로 찾고 Enter의 기본 동작을 막는다', async () => {
+  it('Enter를 누르면 keyword(앞뒤 공백 뺌) · includeClosed=true · page=1 · size=20으로 찾고 Enter의 기본 동작을 막는다', async () => {
     mountPicker()
     const event = await typeAndEnter('  민원  ')
     expect(search).toHaveBeenCalledTimes(1)
-    expect(search).toHaveBeenCalledWith({ keyword: '민원', includeClosed: true, size: 5 })
+    expect(search).toHaveBeenCalledWith({ keyword: '민원', includeClosed: true, page: 1, size: 20 })
     expect(event.defaultPrevented).toBe(true)
   })
 
@@ -97,7 +102,7 @@ describe('FR-BOARD-03.4 PostBidPicker', () => {
     await input().setValue('민원')
     await wrapper.get('[data-testid="post-bid-search"]').trigger('click')
     await flushPromises()
-    expect(search).toHaveBeenCalledWith({ keyword: '민원', includeClosed: true, size: 5 })
+    expect(search).toHaveBeenCalledWith({ keyword: '민원', includeClosed: true, page: 1, size: 20 })
   })
 
   it('빈 검색어 · 공백뿐이면 부르지 않는다 (Enter의 기본 동작은 막는다)', async () => {
@@ -140,16 +145,21 @@ describe('FR-BOARD-03.4 PostBidPicker', () => {
     )
   })
 
-  it('전체가 5건보다 많으면 「공고명을 더 자세히 입력해 주십시오」, 5건이면 없다', async () => {
+  it('전체가 5건보다 많아도 「공고명을 더 자세히 입력해 주십시오」 줄은 없고, 목록 끝에서 다음 쪽을 더 받는다', async () => {
     const five = [1, 2, 3, 4, 5].map((n) => bid(n))
-    search.mockResolvedValueOnce(page(five, 6)).mockResolvedValueOnce(page(five, 5))
+    search.mockResolvedValueOnce(page(five, 45)).mockResolvedValueOnce(page([bid(6)], 45))
     mountPicker()
     await typeAndEnter('민원')
     expect(options()).toHaveLength(5)
-    expect(panel().text()).toContain('공고명을 더 자세히 입력해 주십시오')
-
-    await typeAndEnter('민원 용역')
     expect(panel().text()).not.toContain('공고명을 더 자세히 입력해 주십시오')
+
+    for (let i = 0; i < 5; i++) await press('ArrowDown')
+    expect(search).toHaveBeenLastCalledWith({
+      keyword: '민원',
+      includeClosed: true,
+      page: 2,
+      size: 20,
+    })
   })
 
   it('결과가 없으면 「찾는 공고가 없습니다」', async () => {
@@ -172,7 +182,12 @@ describe('FR-BOARD-03.4 PostBidPicker', () => {
     await retry.trigger('click')
     await flushPromises()
     expect(search).toHaveBeenCalledTimes(2)
-    expect(search).toHaveBeenLastCalledWith({ keyword: '민원', includeClosed: true, size: 5 })
+    expect(search).toHaveBeenLastCalledWith({
+      keyword: '민원',
+      includeClosed: true,
+      page: 1,
+      size: 20,
+    })
     expect(options()).toHaveLength(1)
   })
 
