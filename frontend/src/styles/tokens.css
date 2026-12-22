@@ -36,7 +36,7 @@
   --accent-soft: #e6f6f8;
   /* 왼쪽 메뉴(SideNav) 머리칸 바탕: 진한 청록. 글자 --white Bold(5.9:1, FR-MYPAGE-01.25) */
   --lnb-head: var(--accent-deep);
-  /* FR-MYPAGE-01.30: 입찰 진행 보드 단계 칩. 사전규격 → 공고 → 준비 → 투찰 → 결과로 갈수록 청록이 짙다 (글자 명암비 4.5:1 이상) */
+  /* FR-MYPAGE-01.30: 입찰 진행 보드 단계 칩 · 입찰 현황 찜 줄의 단계 배지. 사전규격 → 공고 → 준비 → 투찰 → 결과로 갈수록 청록이 짙다 (글자 명암비 4.5:1 이상) */
   --step-1-bg: var(--teal-50);
   --step-1-fg: var(--accent-deep);
   --step-2-bg: var(--teal-100);
@@ -69,14 +69,7 @@
   --shadow-glass: 0 2px 12px rgba(14, 138, 156, 0.24);
   /* 자격 검사 판정 · 3줄 요약 상자 미색 바탕 (FR-BID-06.13) */
   --surface-soft: #f7f6f2;
-  --stage-review-bg: #e6f6f8;
-  --stage-review-fg: #1a7f99;
-  --stage-prep-bg: #c8eef3;
-  --stage-prep-fg: #0b6b78;
-  --stage-bid-bg: #14a3b8;
-  --stage-bid-fg: #ffffff;
   --stage-result-bg: #0b6b78;
-  --stage-result-fg: #ffffff;
   --ok-bg: #e7f5ec;
   --ok-fg: #2e7d4f;
   --warn-bg: #fff6d9;
@@ -780,7 +773,6 @@ label:hover > .ui-radio:not(:checked, :disabled) {
 @media (max-width: 599.98px) {
   :root {
     --fs-hero: 34px;
-    --fs-stage-count: 26px;
     --fs-display: 24px;
     --page-gutter: 16px;
     --chatbot-edge: 20px;

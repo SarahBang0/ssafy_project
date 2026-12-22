@@ -241,7 +241,7 @@ defineExpose({ focus, saving: busy })
           />
         </component>
       </component>
-      <div class="d-flex flex-wrap align-center ga-2 mt-2">
+      <div class="conditions-form__negotiation">
         <UiToggleChip
           v-model="negotiationOnly"
           label="제안서로 평가하는 공고만 보기"
@@ -256,13 +256,12 @@ defineExpose({ focus, saving: busy })
       <p v-if="formError" role="alert" class="text-body-2 text-error mt-4 mb-0">{{ formError }}</p>
       <div class="d-flex justify-end mt-6" :class="{ 'ga-3': inBox || cancelable }">
         <!-- 「취소」: 저장 중에는 막고, 누를 때 입력 칸이 blur되지 않게 같은 mousedown 처리.
-             좁은 화면에서 박스 모드는 저장 버튼과 반씩, 기본 모드는 글자 폭이고 저장 버튼이 나머지를 채운다 -->
+             좁은 화면에서는 글자 폭이고 저장 버튼이 나머지를 채운다 -->
         <v-btn
           v-if="inBox || cancelable"
           type="button"
           variant="outlined"
           size="large"
-          :style="inBox && smAndDown ? 'flex: 1 1 0' : undefined"
           :disabled="busy"
           @mousedown.prevent
           @click="emit('cancel')"
@@ -352,9 +351,34 @@ defineExpose({ focus, saving: busy })
     padding: 16px;
   }
 }
+.conditions-form__negotiation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
 /* FR-MATCH-02.7 R4: 협상 칩 옆 작은 회색 글 */
 .conditions-form__apply-note {
   font-size: var(--fs-meta);
   color: var(--sub);
+}
+/* 좁은 화면: 체크 글자 바로 아래, 글자의 왼쪽 끝(네모 18 + 간격 8)에 맞춘다 (FR-MYPAGE-01.30 2차) */
+@media (max-width: 599.98px) {
+  .conditions-form__negotiation {
+    display: block;
+  }
+  .conditions-form__apply-note {
+    display: block;
+    margin: -8px 0 0 26px;
+  }
+  /* 초점 선이 끌어올린 글을 가로지르지 않게 네모에만 두른다 */
+  .conditions-form :deep(.ui-toggle-chip:has(.ui-toggle-chip__input:focus-visible)) {
+    outline: none;
+  }
+  .conditions-form :deep(.ui-toggle-chip:has(.ui-toggle-chip__input:focus-visible)::before) {
+    outline: 2px solid var(--accent-strong);
+    outline-offset: 2px;
+  }
 }
 </style>

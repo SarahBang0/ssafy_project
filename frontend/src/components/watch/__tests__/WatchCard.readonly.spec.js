@@ -123,3 +123,16 @@ describe('FR-MYPAGE-01.2 WatchCard readonly', () => {
     expect(wrapper.text()).toContain('메모 없음')
   })
 })
+
+describe('WatchCard 읽기 전용 단계 배지 색 (FR-MYPAGE-01.30 2차)', () => {
+  it('사전규격 → 결과가 보드 칩과 같은 단계 색(step-1 ~ 5)이다', async () => {
+    const stages = ['PRE_SPEC', 'NOTICE', 'PREP', 'BID', 'RESULT']
+    for (const [index, stage] of stages.entries()) {
+      await mountCard({ item: { ...bidItem, stage }, readonly: true })
+      expect(wrapper.find('[data-testid="watch-stage"]').classes()).toContain(
+        `ui-chip--step-${index + 1}`,
+      )
+      wrapper.unmount()
+    }
+  })
+})

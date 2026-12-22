@@ -385,12 +385,12 @@ async function confirmGiveUp() {
   }
 }
 
-/* FR-MYPAGE-01.30 단계 칩. 안쪽 여백 8px은 고른 칩의 고리와 초점 선이 overflow에 잘리지 않을 자리이고,
-   같은 만큼 바깥으로 당겨 왼쪽 끝을 아래 판에 맞춘다 */
+/* FR-MYPAGE-01.30 단계 칩. 안쪽 여백 8px은 고른 칩의 고리와 초점 선이 overflow에 잘리지 않을 자리다.
+   바깥으로는 4px만 당겨, 고리(4px)의 왼쪽 끝이 아래 판의 왼쪽 끝과 맞는다 */
 .plan-tabs {
   display: flex;
   gap: 8px;
-  margin: -8px -8px 4px;
+  margin: -8px -4px 4px;
   padding: 8px;
   overflow-x: auto;
 }
@@ -452,6 +452,24 @@ async function confirmGiveUp() {
     0 0 0 2px var(--white),
     0 0 0 4px var(--accent-deep);
   font-weight: 700;
+}
+
+/* 좁은 화면: 옆으로 넘기지 않고 3개씩 두 줄 (2차). 안쪽을 줄이고, ✓나 세 자리 수로 내용이 안 들어갈 때만 그 열이 넓어진다 */
+@media (max-width: 599.98px) {
+  .plan-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(min-content, 1fr));
+    overflow: visible;
+  }
+
+  .plan-tabs__tab {
+    gap: 3px;
+    padding: 0 4px;
+  }
+
+  .plan-skel__tab {
+    width: auto;
+  }
 }
 
 /* 키보드 초점: 고리 밖에 한 칸 띄운 검은 선 */

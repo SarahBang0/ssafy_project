@@ -44,13 +44,13 @@ const STAGE_LABELS = {
   RESULT: '결과',
 }
 
-// 보드 단계 칩 색: 청록이 짙을수록 마감에 가깝다 (시안 「단계 색 범례」). 사전규격은 흰 바탕 테두리
+// 보드 단계 칩 색(읽기 전용 줄): 입찰 진행 보드 칩과 같은 단계 색이다 (FR-MYPAGE-01.30 2차)
 const STAGE_TONES = {
-  PRE_SPEC: 'line',
-  NOTICE: 'stage-review',
-  PREP: 'stage-prep',
-  BID: 'stage-bid',
-  RESULT: 'stage-result',
+  PRE_SPEC: 'step-1',
+  NOTICE: 'step-2',
+  PREP: 'step-3',
+  BID: 'step-4',
+  RESULT: 'step-5',
 }
 
 const isBid = computed(() => props.item.targetType === 'BID')

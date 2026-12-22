@@ -1,5 +1,6 @@
 <script setup>
 // 공통 작은 칩. tone으로 색을 고른다 (색 값은 styles/tokens.css 변수). 모양은 디자인 시안 v2 칩(377:8916): 패딩 3×8, 모서리 3, 작은 굵은 글자.
+// step-1 ~ 5: 보드 단계 색. 입찰 진행 보드 칩과 같은 --step-* (FR-MYPAGE-01.30 2차)
 // keyword: 연한 청록 바탕 + 청록 글자 (FR-MYPAGE-01.9)
 defineProps({
   tone: {
@@ -17,10 +18,11 @@ defineProps({
         'warn',
         'mute',
         'danger',
-        'stage-review',
-        'stage-prep',
-        'stage-bid',
-        'stage-result',
+        'step-1',
+        'step-2',
+        'step-3',
+        'step-4',
+        'step-5',
       ].includes(v),
   },
 })
@@ -98,23 +100,28 @@ defineProps({
   color: var(--danger);
 }
 
-.ui-chip--stage-review {
-  background: var(--stage-review-bg);
-  color: var(--stage-review-fg);
+.ui-chip--step-1 {
+  background: var(--step-1-bg);
+  color: var(--step-1-fg);
 }
 
-.ui-chip--stage-prep {
-  background: var(--stage-prep-bg);
-  color: var(--stage-prep-fg);
+.ui-chip--step-2 {
+  background: var(--step-2-bg);
+  color: var(--step-2-fg);
 }
 
-.ui-chip--stage-bid {
-  background: var(--stage-bid-bg);
-  color: var(--stage-bid-fg);
+.ui-chip--step-3 {
+  background: var(--step-3-bg);
+  color: var(--step-3-fg);
 }
 
-.ui-chip--stage-result {
-  background: var(--stage-result-bg);
-  color: var(--stage-result-fg);
+.ui-chip--step-4 {
+  background: var(--step-4-bg);
+  color: var(--step-4-fg);
+}
+
+.ui-chip--step-5 {
+  background: var(--step-5-bg);
+  color: var(--step-5-fg);
 }
 </style>

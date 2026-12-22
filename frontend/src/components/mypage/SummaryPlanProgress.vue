@@ -33,7 +33,7 @@ const showing = computed(() => props.status === 'ready' && props.data !== null)
 </script>
 
 <template>
-  <section data-testid="summary-plan" class="mb-8">
+  <section data-testid="summary-plan" class="summary-plan mb-8">
     <div class="d-flex align-center justify-space-between flex-wrap ga-2 mb-3">
       <h2 class="summary-plan__title">
         찜한 공고 진행<span v-if="showing" class="summary-plan__total ui-num"
@@ -82,9 +82,15 @@ const showing = computed(() => props.status === 'ready' && props.data !== null)
 </template>
 
 <style scoped>
+/* 아래 @container가 화면이 아니라 이 구역의 폭을 본다 (왼쪽 메뉴가 있으면 화면이 넓어도 칸이 좁다) */
+.summary-plan {
+  container-type: inline-size;
+}
+
 .summary-plan__stages {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  /* 평소에는 같은 폭이고, 세 자리 수처럼 내용이 안 들어갈 때만 그 열이 넓어진다 */
+  grid-template-columns: repeat(5, minmax(min-content, 1fr));
   gap: 8px;
   list-style: none;
   padding: 0;
@@ -117,13 +123,12 @@ const showing = computed(() => props.status === 'ready' && props.data !== null)
   color: var(--placeholder);
 }
 
-/* 이름과 개수는 칸 바닥에서 기준선을 맞춘다. 자리가 모자라면 겹치지 않고 개수가 아래 줄 오른쪽으로 내려간다 */
+/* 이름과 개수는 늘 한 줄이고 칸 바닥에서 기준선을 맞춘다 */
 .summary-plan__text {
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 4px 8px;
+  gap: 4px;
   padding: 12px 16px 14px;
   font-size: var(--fs-meta);
   color: var(--sub);
@@ -144,15 +149,23 @@ const showing = computed(() => props.status === 'ready' && props.data !== null)
 /* Vuetify xs(600px 미만): 3칸 + 2칸 두 줄 */
 @media (max-width: 599.98px) {
   .summary-plan__stages {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(min-content, 1fr));
   }
 
   .summary-plan__cell {
     min-height: 72px;
   }
+}
 
+/* 칸이 좁은 폭: 개수가 이름 옆에 들어가게 다섯 칸 모두 여백과 개수 글자를 줄인다 */
+@container (max-width: 699.98px) {
   .summary-plan__text {
-    padding: 10px 12px 12px;
+    padding: 10px 8px 12px;
+  }
+
+  .summary-plan__stage-count {
+    font-size: 24px;
+    letter-spacing: -0.03em;
   }
 }
 </style>
