@@ -307,7 +307,6 @@ function ask() {
             }}</span
             ><span class="pick__price-amount">{{ price(bid).amount }}</span></span
           >
-          <span class="pick__bar" aria-hidden="true" />
           <span class="pick__deadline">{{ deadline(bid) }}</span>
         </p>
       </article>
@@ -483,9 +482,11 @@ function ask() {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 12px;
+  /* 사이 25 = 12 + 세로선 1 + 12. 마감이 다음 줄로 내려가면 선은 왼쪽 밖이라 잘려 안 보인다 */
+  gap: 6px 25px;
   margin-top: auto;
   padding-top: 20px;
+  overflow-x: clip;
   color: var(--sub);
   font-size: 16px;
 }
@@ -502,10 +503,21 @@ function ask() {
   font-weight: 600;
 }
 
-.pick__bar {
+/* 카드 전체 누름(.pick__link::after) 위에 그려지므로 누름은 통과시킨다 */
+.pick__deadline {
+  position: relative;
+  pointer-events: none;
+}
+
+.pick__deadline::before {
+  position: absolute;
+  top: 50%;
+  left: -13px;
   width: 1px;
   height: 12px;
   background: var(--border);
+  content: '';
+  transform: translateY(-50%);
 }
 
 /* 찰떡은 앞 카드 윗변 오른쪽에 걸터앉고(아래 일부가 카드 위로 겹침), 말풍선은 그 왼쪽 위에 뜬다 */
@@ -737,33 +749,15 @@ function ask() {
     font-size: 18px;
   }
 
-  /* 사이 17 = 8 + 세로선 1 + 8. 마감이 다음 줄로 내려가면 선은 왼쪽 밖이라 잘려 안 보인다 */
+  /* 사이 17 = 8 + 세로선 1 + 8 */
   .pick__meta {
     gap: 4px 17px;
     padding-top: 12px;
-    overflow-x: clip;
     font-size: 14px;
   }
 
-  .pick__bar {
-    display: none;
-  }
-
-  /* 카드 전체 누름(.pick__link::after) 위에 그려지므로 누름은 통과시킨다 */
-  .pick__deadline {
-    position: relative;
-    pointer-events: none;
-  }
-
   .pick__deadline::before {
-    position: absolute;
-    top: 50%;
     left: -9px;
-    width: 1px;
-    height: 12px;
-    background: var(--border);
-    content: '';
-    transform: translateY(-50%);
   }
 }
 </style>
