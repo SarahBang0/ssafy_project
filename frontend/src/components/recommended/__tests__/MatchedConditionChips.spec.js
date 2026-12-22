@@ -113,3 +113,32 @@ describe('MatchedConditionChips (FR-MATCH-02.5)', () => {
     expect(more.find('[aria-hidden="true"]').text()).toBe('외 1')
   })
 })
+
+// FR-BID-01.64 바뀜 2: plain이면 칩 대신 「#디자인 #AI」 글자. 3개 · 「외 n」 · 읽기 규칙은 칩과 같다
+describe('MatchedConditionChips plain (FR-BID-01.64 바뀜 2)', () => {
+  const mountPlain = (keywords, category) =>
+    mount(MatchedConditionChips, {
+      props: { plain: true, conditions: toMatchedConditions(keywords, category) },
+    })
+
+  it('칩(UiChip) 없이 「#이름」 글자이고, 분류 앞 숨은 「분류 」 · 목록 이름 「맞은 조건」이 칩과 같다', () => {
+    const w = mountPlain(['디자인'], 'AI')
+
+    expect(w.find('.ui-chip').exists()).toBe(false)
+    expect(w.attributes('role')).toBe('list')
+    expect(w.attributes('aria-label')).toBe('맞은 조건')
+    expect(items(w).map((t) => t.text().replace(/\s+/g, ''))).toEqual(['#디자인', '#분류AI'])
+    expect(items(w)[1].find('.d-sr-only').text()).toBe('분류')
+  })
+
+  it('4개 이상이면 앞 3개 + 「외 n」이고 읽기 문구 · title이 칩 모드와 같다, 0개면 그리지 않는다', () => {
+    const plain = mountPlain(['A', 'B', 'C', '데이터'], '소프트웨어개발')
+    const chips = mountChips(['A', 'B', 'C', '데이터'], '소프트웨어개발')
+
+    expect(items(plain)).toHaveLength(4)
+    const more = plain.find('.matched-chips__more')
+    expect(more.attributes('title')).toBe(chips.find('.matched-chips__more').attributes('title'))
+    expect(more.find('.d-sr-only').text()).toBe('외 2개: 데이터, 분류 소프트웨어개발')
+    expect(mountPlain([], null).html()).toBe('<!--v-if-->')
+  })
+})

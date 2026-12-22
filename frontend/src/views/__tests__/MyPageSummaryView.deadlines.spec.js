@@ -1,3 +1,4 @@
+// FR-BID-01.64 6번(12/21): 입찰 현황 더보기 링크가 UiMoreLink로 바뀌어 「›」 → 「→」로 기대 글자만 고쳤다 (주소 · 자리 기대는 그대로).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -154,18 +155,20 @@ describe('FR-MYPAGE-01.3 마감 줄 [7]', () => {
     expect(rows()[0].text()).not.toContain('·')
   })
 
-  it.each([
-    [2, '2개 일치'],
-    [1, '1개 일치'],
-  ])('[7] score %s이면 「%s」 칩이 있다', async (score, label) => {
-    mockSummaryApis({
-      deadlines: recommendedBidsBody([bidClosing(1, '2026-12-04T17:00:00+09:00', { score })]),
-    })
+  // FR-BID-01.64 바뀜 5 (요구사항 변경): 「n개 일치」를 맞춤 공고 줄처럼 뺐다. score가 있어도 「일치」 글자가 없다
+  it.each([[2], [1]])(
+    '[7] score %s여도 「n개 일치」가 없다 (FR-BID-01.64 바뀜 5)',
+    async (score) => {
+      mockSummaryApis({
+        deadlines: recommendedBidsBody([bidClosing(1, '2026-12-04T17:00:00+09:00', { score })]),
+      })
 
-    wrapper = await mountSummary()
+      wrapper = await mountSummary()
 
-    expect(rows()[0].find('[data-testid="score-chip"]').text()).toBe(label)
-  })
+      expect(rows()[0].find('[data-testid="score-chip"]').exists()).toBe(false)
+      expect(rows()[0].text()).not.toContain('일치')
+    },
+  )
 
   // FR-MYPAGE-01.21 Z4-3 (요구사항 변경): 「N개 일치」가 검정 칩에서 줄 오른쪽 끝의 작은 청록 글자로 바뀌어 flex-shrink-0 칩 기대를 D-day 칩 하나로 줄였다
   it('[7] 공고명이 길어도 D-day 칩은 줄어들지 않는다 (flex-shrink-0, #564 리뷰)', async () => {
@@ -197,7 +200,7 @@ describe('FR-MYPAGE-01.3 마감 줄 [7]', () => {
     const link = box()
       .findAll('a')
       // FR-MYPAGE-01.10 (디자인 시안 v2): 화살표 → 를 › 로 바꿔 고침
-      .find((a) => a.text() === '마감순으로 보기 ›')
+      .find((a) => a.text() === '마감순으로 보기 →')
     expect(link.attributes('href')).toBe('/recommended?sort=closeAt')
   })
 

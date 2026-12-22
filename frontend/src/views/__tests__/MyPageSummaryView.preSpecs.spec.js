@@ -1,3 +1,4 @@
+// FR-BID-01.64 6번(12/21): 입찰 현황 더보기 링크가 UiMoreLink로 바뀌어 「›」 → 「→」로 기대 글자만 고쳤다 (주소 · 자리 기대는 그대로).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import ApiError from '@/api/ApiError'
@@ -140,7 +141,7 @@ describe('FR-MYPAGE-01.3 사전규격 줄 [4]', () => {
       expect(link.attributes('href')).toBe('/recommended/pre-specs')
     }
     // FR-MYPAGE-01.10 (디자인 시안 v2): 링크 끝 화살표가 → 에서 › 로 바뀌어 고침. 주소 확인은 그대로다
-    expect(links[2].text()).toBe('사전규격 전체 보기 ›')
+    expect(links[2].text()).toBe('사전규격 전체 보기 →')
   })
 
   it('[4] 서버가 4건 이상 줘도 줄을 자르지 않는다 (서버가 3건까지)', async () => {

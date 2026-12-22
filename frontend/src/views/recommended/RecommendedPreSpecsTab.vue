@@ -41,7 +41,7 @@ watch(
     if (route.name !== 'recommended-pre-specs') return // 다른 탭·화면으로 떠나는 중
     now.value = new Date()
     retrying.value = false
-    load({ ...parseRecommendedPreSpecQuery(query), size: RECOMMENDED_BIDS_PAGE_SIZE }) // 한 쪽 7개, 입찰 탭과 같다 (FR-MATCH-02.7 R1, 02.25의 8개에서 바뀜)
+    load({ ...parseRecommendedPreSpecQuery(query), size: RECOMMENDED_BIDS_PAGE_SIZE }) // 한 쪽 8개, 입찰 탭과 같다 (FR-MATCH-02.7 R1에서 7개였다가 FR-BID-01.64 바뀜 6에서 되돌림)
   },
   { immediate: true },
 )

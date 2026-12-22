@@ -17,6 +17,8 @@ import { formatPrice } from '@/utils/moneyText'
 // FR-MATCH-02.5: 맞춤이면 「n개 일치」의 n은 점수가 아니라 맞은 조건 칩 개수(맞은 키워드 + 분류)이고, 맞은 조건이 0개면 둘 다 없다.
 // FR-MATCH-02.6 M1(1.5차): 왼쪽 칸은 D-day만, 「n개 일치」와 칩 묶음은 제목 바로 위 작은 청록 한 줄이다. 07 BidSummary 하나를 그린다. BidCard와 같은 값 · 이벤트를 받는다.
 // (맞춤이면 왼쪽 「n개 일치」), 가운데 D-day · 협상 · 「변경됨」 · 제목 · 기관 · 공고번호, 오른쪽 금액 · 마감 · 하트.
+// FR-BID-01.64 바뀜 2(피그마 33): 맞춤 줄(matchedKeywords를 받은 줄: 맞춤 공고 · 홈 맞춤)은 「n개 일치」 줄과 공고번호가 없고,
+// 맞은 조건은 기관 이름 옆에 「#디자인 #AI」 글자로 잇는다. 맞은 조건이 0개면 기관 이름만. 검색 · 기관 화면 줄은 공고번호 그대로.
 // 「등록공고」(noticeKind) 배지는 없고 찜은 하트 아이콘 하나다 (D-94 4절).
 // 시안의 대분류 칩은 07 BidSummary에 분류 필드가 없어 그리지 않는다 (서버 값이 생기면 이 자리에 넣는다).
 const props = defineProps({
@@ -37,7 +39,7 @@ const props = defineProps({
 const emit = defineEmits(['toggle-watch'])
 
 const conditions = computed(() => toMatchedConditions(props.matchedKeywords, props.matchedCategory))
-const hasScore = computed(() => conditions.value.length >= 1)
+const isMatchedList = computed(() => props.matchedKeywords !== undefined)
 const isWatched = computed(() => props.watched ?? props.bid.watched)
 const deadline = computed(() => formatDeadline(props.bid.closeAt, props.now))
 // 「추정가격 1억 2,000만원」 → 이름(작은 글자)과 금액(굵게)으로 나눈다. 「금액 미공개」는 이름이 없다.
@@ -51,20 +53,12 @@ const price = computed(() => {
 </script>
 
 <template>
-  <article class="bid-row" :class="{ 'bid-row--score': hasScore }">
+  <article class="bid-row" :class="{ 'bid-row--matched': isMatchedList }">
     <div class="bid-row__left">
       <UiDday :close-at="bid.closeAt" :now="now" class="bid-row__dday" />
     </div>
 
     <div class="bid-row__main">
-      <!-- FR-MATCH-02.6 M1: 맞춤이면 제목 바로 위 작은 청록 한 줄 「n개 일치 [칩 …]」 -->
-      <div v-if="hasScore" class="bid-row__match">
-        <span class="bid-row__score"
-          ><strong class="bid-row__score-num ui-num">{{ conditions.length }}</strong
-          >개 일치</span
-        >
-        <MatchedConditionChips :conditions="conditions" class="bid-row__matched" />
-      </div>
       <div class="bid-row__head">
         <span v-if="bid.isNegotiation || changed" class="bid-row__chips">
           <!-- FR-BID-03.24: 「협상」 → 「협상 계약」 (상세 · 홈 카드와 같은 이름) -->
@@ -77,7 +71,13 @@ const price = computed(() => {
           </router-link>
         </h3>
       </div>
-      <p class="bid-row__meta">
+      <p v-if="isMatchedList" class="bid-row__meta">
+        <span v-if="bid.demandAgencyName" class="bid-row__meta-text">{{
+          bid.demandAgencyName
+        }}</span>
+        <MatchedConditionChips plain :conditions="conditions" class="bid-row__matched" />
+      </p>
+      <p v-else class="bid-row__meta">
         <span class="bid-row__meta-text"
           ><span v-if="bid.demandAgencyName">{{ bid.demandAgencyName }} · </span>공고번호
           {{ bid.bidNoticeNo }}</span
@@ -133,31 +133,6 @@ const price = computed(() => {
 /* D-day 칩: 칩 줄의 다른 칩과 같은 높이, 숫자 폭 맞춤 */
 .bid-row__dday {
   font-variant-numeric: tabular-nums;
-}
-
-/* FR-MATCH-02.6 M1: 제목 위 작은 청록 한 줄. 숫자와 「개 일치」가 한 덩어리, 칩은 작게 이어 붙는다 */
-.bid-row__match {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 8px;
-  margin-bottom: 4px;
-}
-
-.bid-row__score {
-  font-size: calc(var(--fs-meta) - 1px);
-  font-weight: 700;
-  color: var(--accent-deep);
-  white-space: nowrap;
-}
-
-.bid-row__score-num {
-  font-weight: 700;
-  color: inherit;
-}
-
-.bid-row__match :deep(.matched-chips__chip) {
-  font-size: calc(var(--fs-chip) - 2px);
 }
 
 .bid-row__main {
@@ -216,7 +191,8 @@ const price = computed(() => {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 8px;
+  /* FR-BID-01.64 바뀜 2: 기관 이름과 「#키워드」 글자 사이는 12px (태그끼리는 8px) */
+  gap: 2px 12px;
   margin-top: 6px;
   font-size: var(--fs-small);
   color: var(--sub);
@@ -227,7 +203,7 @@ const price = computed(() => {
   min-width: 0;
 }
 
-/* 맞은 조건 칩은 정보 줄 끝에 이어 붙고, 자리가 없으면 다음 줄로 간다. 제목 링크 위에 둔다 */
+/* 맞은 조건 글자는 기관 이름 옆에 이어 붙고, 자리가 없으면 다음 줄로 간다. 제목 링크 위에 둔다 */
 .bid-row__matched {
   position: relative;
   z-index: 2;

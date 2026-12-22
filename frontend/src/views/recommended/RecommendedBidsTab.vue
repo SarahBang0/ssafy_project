@@ -21,7 +21,7 @@ import { watchFailureMessage } from '@/utils/watchMessage'
 
 // 맞춤 목록의 「공고」 탭 (FR-MATCH-01.14). 주소 쿼리(sort·page)가 유일한 출처다.
 // 쿼리가 바뀌거나(뒤로·앞으로 포함) 틀의 reloadToken이 오르면(저장했는데 이미 1쪽) useRecommendedList.load로 다시 부르고, 정렬·쪽 이동은 router.push로 주소만 바꾼다.
-// FR-MATCH-01.26: 결과는 굵은 윗선 + 줄 목록(BidRow). 1.5차(FR-MATCH-02.6)에서 「n개 일치」는 제목 위 줄로, 탭 건수는 지움, 한 쪽 7줄.
+// FR-MATCH-01.26: 결과는 굵은 윗선 + 줄 목록(BidRow). 1.5차(FR-MATCH-02.6)에서 「n개 일치」는 제목 위 줄로, 탭 건수는 지움, 한 쪽 7줄(→ FR-BID-01.64 바뀜 6: 「n개 일치」를 빼고 8줄).
 // 하트는 FR-MATCH-01.16 (검색 결과 목록 SearchResultList와 같은 방식), 빈 목록 안내는 01.15 (RecommendedEmptyNotice).
 const route = useRoute()
 const router = useRouter()
@@ -48,7 +48,7 @@ watch(
     if (route.name !== 'recommended') return // 다른 탭·화면으로 떠나는 중
     now.value = new Date()
     retrying.value = false
-    load({ ...parseRecommendedQuery(query), size: RECOMMENDED_BIDS_PAGE_SIZE }) // 한 쪽 7개 (FR-MATCH-02.6 M2, 02.25의 8개에서 바뀜)
+    load({ ...parseRecommendedQuery(query), size: RECOMMENDED_BIDS_PAGE_SIZE }) // 한 쪽 8개 (FR-MATCH-02.6 M2에서 7개였다가 FR-BID-01.64 바뀜 6에서 되돌림)
   },
   { immediate: true },
 )
