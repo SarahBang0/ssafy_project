@@ -9,6 +9,7 @@
 //   PUT은 전체 교체라 세 키를 늘 보낸다. 품목 칸이 숨어 있어도 불러온 값을 그대로 보내 지우지 않는다.
 // 사업자번호 변경 확인(FR-REVIEW-04.11): 저장된 번호가 있는데 다른 번호로 바꾸거나 비우고 저장하면 검사 뒤 확인 창을 먼저 띄운다.
 //   「바꾸기」면 같은 요청을 보내고, 「취소」면 보내지 않는다. 같은 번호(하이픈 무시)·처음 넣을 때는 창이 없다.
+// FR-MYPAGE-01.33: cancelable이면 저장 바로 왼쪽에 「취소」(ConditionsForm과 같은 버튼)를 두고 cancel을 올린다.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
@@ -49,10 +50,12 @@ const props = defineProps({
   // 'loading' | 'ready' | 'error'
   regionsPhase: { type: String, default: 'loading' },
   regionsRetrying: { type: Boolean, default: false },
+  // 「취소」를 둘지 (FR-MYPAGE-01.33, 가입 직후에는 없다)
+  cancelable: { type: Boolean, default: false },
 })
 
 // FR-USER-03.15: 가입 직후가 아니면 저장 뒤 saved(응답)를 올려 화면이 보기로 돌아간다
-const emit = defineEmits(['retry-regions', 'saved'])
+const emit = defineEmits(['retry-regions', 'saved', 'cancel'])
 
 const router = useRouter()
 const route = useRoute()
@@ -375,12 +378,25 @@ defineExpose({ name, businessNo, industry, province, district, missingRegion, or
       <p v-if="formError" role="alert" class="text-body-2 text-error mt-4 mb-0">{{ formError }}</p>
       <div class="d-flex align-center justify-end flex-wrap ga-3 mt-6">
         <span v-if="saved" role="status" class="text-body-2 text-success">저장했습니다</span>
+        <!-- 「취소」: 저장 중에는 막는다. 좁은 화면에서는 글자 폭이고 저장 버튼이 나머지를 채운다 -->
+        <v-btn
+          v-if="cancelable"
+          type="button"
+          variant="outlined"
+          size="large"
+          :disabled="saving"
+          @mousedown.prevent
+          @click="emit('cancel')"
+        >
+          취소
+        </v-btn>
         <!-- mousedown 기본 동작을 막아 누를 때 입력 칸이 blur되지 않게 한다 (내 조건 화면과 같다) -->
         <v-btn
           type="button"
           color="grey-darken-4"
           size="large"
-          :block="smAndDown"
+          :block="smAndDown && !cancelable"
+          :style="cancelable && smAndDown ? 'flex: 1 1 0' : undefined"
           :loading="saving"
           @mousedown.prevent
           @click="save"

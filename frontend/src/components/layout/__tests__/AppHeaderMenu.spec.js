@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
@@ -338,6 +340,10 @@ describe('FR-MYPAGE-01.5 현재 화면 강조 (묶음 기준, FR-MYPAGE-01.6)', 
         title,
         bold: menu.classes().includes('font-weight-bold'),
         underline: menu.classes().includes('app-header__menu--current'),
+        // FR-MYPAGE-01.33: 선은 메뉴 칸(이름 + ⌄)에 그린다
+        line: menu.element
+          .closest('.app-header__menu-item')
+          .classList.contains('app-header__menu-item--current'),
         ariaCurrent: menu.attributes('aria-current'),
       }
     })
@@ -346,9 +352,17 @@ describe('FR-MYPAGE-01.5 현재 화면 강조 (묶음 기준, FR-MYPAGE-01.6)', 
         title,
         bold: title === current,
         underline: title === current,
+        line: title === current,
         ariaCurrent: title === current ? 'true' : undefined,
       })),
     )
+  })
+
+  it('FR-MYPAGE-01.33: 현재 메뉴의 선은 칸의 ::after 하나뿐이다 (글자 폭 box-shadow 선은 없다)', () => {
+    const vue = readFileSync('src/components/layout/AppHeader.vue', 'utf8')
+
+    expect(vue).not.toMatch(/\.app-header__menu--current\s*\{[^}]*box-shadow/)
+    expect(vue).toMatch(/\.app-header__menu-item--current::after\s*\{/)
   })
 
   it('[6] 이동하면 강조가 따라 바뀐다 (/recommended → /company)', async () => {
