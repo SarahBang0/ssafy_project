@@ -132,8 +132,18 @@ a.side-nav__group-title:hover,
 /* 지금 항목: 청록 Bold + 왼쪽 청록 막대 3px */
 .side-nav__group-title--current,
 .side-nav__item--active {
+  /* FR-BID-01.66 3번: 상자 테두리(1px)를 덮게 1px 바깥에서 시작하고, 안쪽 여백을 1px 늘려 글자는 그대로 둔다 */
+  margin-left: -1px;
   border-left-color: var(--accent-deep);
   color: var(--accent-deep);
   font-weight: 700;
+}
+
+.side-nav__group-title--current {
+  padding-left: calc(1.35em - 2px);
+}
+
+.side-nav__item--active {
+  padding-left: calc(1.35em + 12px - 2px);
 }
 </style>

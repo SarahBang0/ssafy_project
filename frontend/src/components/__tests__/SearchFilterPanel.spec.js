@@ -69,7 +69,7 @@ async function pickDate(wrapper, id, iso) {
   await settle()
 }
 const DEC_10 = { closeFrom: '2026-12-10', closeTo: '2026-12-10' }
-const select = (wrapper) => wrapper.findComponent({ name: 'VSelect' })
+const select = (wrapper) => wrapper.findComponent({ name: 'VAutocomplete' })
 
 describe('SearchFilterPanel (FR-BID-02.12)', () => {
   it('[1] filter 값이 칸의 처음 값이다 (예산은 1,000 단위 쉼표, 읽은 값은 쉼표 없는 숫자)', () => {
@@ -139,17 +139,18 @@ describe('SearchFilterPanel (FR-BID-02.12)', () => {
   // 금액 자리 표시 「최소」·「최대」 → 「최소 금액」·「최대 금액」, 마감일 두 칸은 가로로 놓고 「~」로 잇는다 (구조 · 문구만 고침).
   // FR-BID-02.23 (디자인 시안 v2 377:4160): 칸 이름 「금액 (원)」 → 「금액」(단위는 자리 글자로), 자리 글자가 시안 글자로 바뀌어 고침.
   // 공공조달분류 · 수요기관 이름은 화면에서는 감추고 읽기 프로그램용 label로 남는다. maxlength · type · aria-label 확인은 그대로다.
-  it('[3] 칸: 제목 「조건 검색」과 칸 이름 4개, 자리 표시, 수요기관 maxlength 100, 마감일 읽기 전용 글자 칸(02.33)', () => {
+  // FR-BID-01.66 2번(요구사항 변경): 제목 「조건 검색」 → 「상세 검색」
+  it('[3] 칸: 제목 「상세 검색」과 칸 이름 4개, 자리 표시, 수요기관 maxlength 100, 마감일 읽기 전용 글자 칸(02.33)', () => {
     const wrapper = mountPanel()
     const text = wrapper.text()
 
-    for (const name of ['조건 검색', '분류', '수요기관', '금액 (원)', '마감일']) {
+    for (const name of ['상세 검색', '분류', '수요기관', '금액 (원)', '마감일']) {
       expect(text).toContain(name)
     }
     // 이름표는 모두 칸 위에 보이는 글자다 (02.27 S1)
     expect(wrapper.find('label[for="filter-category"]').classes()).toContain('ui-field-label')
     expect(wrapper.find('label[for="filter-agency"]').classes()).toContain('ui-field-label')
-    expect(wrapper.find('h2').text()).toBe('조건 검색')
+    expect(wrapper.find('h2').text()).toBe('상세 검색')
     expect(input(wrapper, 'filter-agency').attributes('placeholder')).toBe('수요기관')
     expect(input(wrapper, 'filter-agency').attributes('maxlength')).toBe('100')
     expect(input(wrapper, 'filter-min-price').attributes('placeholder')).toBe('최소')
@@ -525,12 +526,12 @@ describe('SearchFilterPanel (FR-BID-02.13)', () => {
       expect(wrapper.find('input#filter-agency').isVisible()).toBe(true)
     })
 
-    it('[7] 제목 h2 「조건 검색」은 하나이고 버튼은 그 밖에 있다', async () => {
+    it('[7] 제목 h2 「상세 검색」은 하나이고 버튼은 그 밖에 있다', async () => {
       const wrapper = await mountAt(MOBILE)
 
       const headings = wrapper.findAll('h2')
       expect(headings).toHaveLength(1)
-      expect(headings[0].text()).toBe('조건 검색')
+      expect(headings[0].text()).toBe('상세 검색')
       expect(headings[0].element.contains(toggle(wrapper).element)).toBe(false)
     })
 
@@ -771,7 +772,7 @@ describe('SearchFilterPanel (FR-BID-02.21)', () => {
 
     expect(wrapper.emitted('apply')).toHaveLength(1)
     expect(wrapper.emitted('apply')[0][0]).toMatchObject({ category: 'SW 및 시스템 개발' })
-    const shown = wrapper.find('.v-select__selection').text()
+    const shown = wrapper.find('.v-autocomplete__selection').text()
     expect(shown).toBe('SW 및 시스템 개발')
     expect(shown).not.toContain('(2)')
   })
@@ -788,5 +789,35 @@ describe('SearchFilterPanel 배치 (#978)', () => {
     expect(closed.closest('.ui-toggle-chip')).not.toBeNull()
     expect(wrapper.find('.v-switch').exists()).toBe(false)
     expect(wrapper.findAll('.ui-toggle-chip input[type="checkbox"]')).toHaveLength(2)
+  })
+})
+
+describe('SearchFilterPanel 분류 글자 찾기 (FR-BID-01.66 1번)', () => {
+  const type = async (wrapper, text) => {
+    await input(wrapper, 'filter-category').setValue(text)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+  }
+
+  it('친 글자가 이름에 든 분류만 남기고 빈 대분류 제목은 숨기며, 건수 숫자로는 찾지 않는다', async () => {
+    const wrapper = mountPanel({ categories: CATEGORY_ITEMS })
+    await openCategoryMenu(wrapper)
+
+    await type(wrapper, 'sw')
+    expect(menuTexts('.ui-category-menu .v-list-item')).toStrictEqual(['SW 및 시스템 개발 (2)'])
+    expect(menuTexts('.ui-category-menu .v-list-subheader')).toStrictEqual(['용역'])
+
+    await type(wrapper, '2')
+    expect(menuTexts('.ui-category-menu .v-list-item')).not.toContain('SW 및 시스템 개발 (2)')
+  })
+
+  it('맞는 분류가 없으면 「맞는 분류가 없습니다」를 보인다', async () => {
+    const wrapper = mountPanel({ categories: CATEGORY_ITEMS })
+    await openCategoryMenu(wrapper)
+
+    await type(wrapper, '없는 분류')
+
+    expect(document.body.querySelector('.ui-category-menu').textContent).toContain(
+      '맞는 분류가 없습니다',
+    )
   })
 })

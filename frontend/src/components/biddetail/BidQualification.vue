@@ -150,7 +150,9 @@ const countsText = computed(() => {
 const collectedText = computed(() => formatCollectedAt(result.value?.collectedAt))
 // FR-BID-03.23: 판정 상자 제목 옆 작은 기준 시각 「MM/DD HH:mm」 (물음표 창을 열지 않아도 보이게)
 const collectedShort = computed(() => formatCollectedShort(result.value?.collectedAt))
-const explainNotice = computed(() => explain.value?.docNotice || explain.value?.notice || '')
+// FR-BID-01.66 7번: 공고서를 못 읽었다는 안내는 표 위. 다른 안내(notice)는 그 안내가 없을 때 표 아래
+const docNotice = computed(() => explain.value?.docNotice || '')
+const explainNotice = computed(() => (docNotice.value ? '' : explain.value?.notice || ''))
 const hasAiRows = computed(() => rows.value.some((row) => row.ai))
 // FR-BID-03.16 (디자이너 검수 2차): 근거 쪽수는 서버(AI 설명)가 준 줄이 하나라도 있을 때만 「근거」 칸을 둔다.
 // 「확인 필요」 줄 오른쪽에는 회사 프로필로 가는 「프로필 채우기」 보조 버튼을 둔다 (그런 줄이 있을 때만 칸을 둔다).
@@ -239,7 +241,10 @@ const allTaken = computed(() => {
     <div class="qualification__top mb-3" data-testid="qualification-top">
       <div v-if="!auth.isLoggedIn" class="qualification__box">
         <p class="mb-3">로그인하면 우리 회사가 지원할 수 있는지 검사해 드립니다</p>
-        <UiButton :to="{ path: '/login', query: { redirect: route.fullPath } }" small
+        <UiButton
+          :to="{ path: '/login', query: { redirect: route.fullPath } }"
+          small
+          class="qualification__login"
           >로그인</UiButton
         >
       </div>
@@ -282,6 +287,14 @@ const allTaken = computed(() => {
     </div>
 
     <template v-if="auth.isLoggedIn && !failed && result">
+      <p
+        v-if="docNotice"
+        role="status"
+        class="qualification__body-text ui-sub mb-2"
+        data-testid="qualification-doc-notice"
+      >
+        {{ docNotice }}
+      </p>
       <!-- FR-BID-06.12: 표 의미는 role로 지키고, 960 미만에서는 줄마다 위아래로 쌓는다 -->
       <table class="qualification__table" role="table">
         <colgroup>
@@ -312,7 +325,7 @@ const allTaken = computed(() => {
             >
               {{ whoName }}
             </th>
-            <th scope="col" role="columnheader">판정</th>
+            <th scope="col" role="columnheader" class="qualification__status-head">판정</th>
             <th v-if="hasPages" scope="col" role="columnheader">근거</th>
             <td v-if="hasUnknown" role="cell" aria-hidden="true"></td>
           </tr>
@@ -386,14 +399,17 @@ const allTaken = computed(() => {
               >{{ row.company }}
             </td>
             <td role="cell" class="qualification__status">
-              <UiChip
-                :tone="statusInfo(row.status).tone"
-                class="qualification__verdict"
-                :class="`qualification__verdict--${statusInfo(row.status).tone}`"
-              >
-                <v-icon :icon="statusInfo(row.status).icon" size="16" aria-hidden="true" />
-                {{ statusInfo(row.status).label }}
-              </UiChip>
+              <!-- FR-BID-01.66 9번: 첫 줄 높이의 칸 가운데에 칩을 두어 옆 칸 첫 줄과 높이를 맞춘다 -->
+              <span class="qualification__verdict-line">
+                <UiChip
+                  :tone="statusInfo(row.status).tone"
+                  class="qualification__verdict"
+                  :class="`qualification__verdict--${statusInfo(row.status).tone}`"
+                >
+                  <v-icon :icon="statusInfo(row.status).icon" size="16" aria-hidden="true" />
+                  {{ statusInfo(row.status).label }}
+                </UiChip>
+              </span>
             </td>
             <td v-if="hasPages" role="cell" class="qualification__pages ui-num">
               {{ row.pages?.length ? row.pages.join(', ') : '-' }}
@@ -724,8 +740,9 @@ const allTaken = computed(() => {
   width: 24%;
 }
 
+/* FR-BID-01.66 9번: 「확인 필요」 칩 + 좌우 여백이 들어가는 폭 */
 .qualification__col-status {
-  width: 112px;
+  width: 128px;
 }
 
 .qualification__col-pages {
@@ -820,6 +837,20 @@ const allTaken = computed(() => {
   white-space: nowrap;
 }
 
+/* FR-BID-01.66 9번: 「판정」 머리글과 칩은 칸 가운데 */
+.qualification__table :is(th, td).qualification__status-head,
+.qualification__table :is(th, td).qualification__status {
+  text-align: center;
+}
+
+/* 높이는 표의 한 줄(line-height 1.65)이라 칩의 세로 가운데가 옆 칸 첫 줄 가운데와 같다 */
+.qualification__verdict-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.65em;
+}
+
 .qualification__lead {
   margin: 0 0 6px;
 }
@@ -849,6 +880,15 @@ const allTaken = computed(() => {
   flex-wrap: wrap;
   gap: 6px;
   min-width: 0;
+}
+
+/* FR-BID-01.66 8번: 긴 면허 이름 칩은 칸 폭 안에서 줄바꿈 (UiChip은 한 줄 고정이라 이 구역에서만 푼다) */
+.qualification__chips :deep(.ui-chip) {
+  flex: 0 1 auto;
+  max-width: 100%;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .qualification__more {
@@ -929,6 +969,11 @@ const allTaken = computed(() => {
   .qualification__status {
     grid-area: status;
     min-width: 0;
+  }
+
+  /* 쌓인 모양에서는 옆 칸이 2px 더 큰 항목 이름이라 그 첫 줄 높이에 맞춘다 (FR-BID-01.66 9번) */
+  .qualification__verdict-line {
+    height: calc((var(--fs-small) + 4px) * 1.65);
   }
 
   .qualification__requirement {
@@ -1017,6 +1062,17 @@ const allTaken = computed(() => {
     justify-self: end;
     margin-top: 12px;
   }
+}
+
+/* FR-BID-01.66 6번: 비로그인 「로그인」만 흰 바탕 + 청록 테두리 · 글자 (UiButton 색이 !important라 겹쳐 쓴다) */
+.qualification__login.ui-btn {
+  border: 1px solid var(--accent-deep);
+  background: var(--white) !important;
+  color: var(--accent-deep) !important;
+}
+
+.qualification__login.ui-btn:hover {
+  background: var(--teal-50) !important;
 }
 
 /* 이 구역의 공용 부품(칩 · 버튼) 글자도 2px 키운다 */

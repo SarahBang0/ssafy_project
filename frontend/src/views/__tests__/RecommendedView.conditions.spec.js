@@ -240,16 +240,17 @@ describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
     },
   )
 
+  // FR-BID-01.66 15번(요구사항 변경): 사전규격 요청에도 sort가 붙는다 ([7] · [8])
   it('[7] 사전규격 탭 ?page=2에서 저장하면 쿼리 없는 주소이고 {page:1,size:8}로 한 번 더 부른다', async () => {
     await mountAt('/recommended/pre-specs?page=2')
-    expect(preSpecCalls()).toEqual([{ page: 2, size: 8 }])
+    expect(preSpecCalls()).toEqual([{ sort: 'score', page: 2, size: 8 }])
 
     await emitSaved(NEXT)
 
     expect(url()).toBe('/recommended/pre-specs')
     expect(preSpecCalls()).toEqual([
-      { page: 2, size: 8 },
-      { page: 1, size: 8 },
+      { sort: 'score', page: 2, size: 8 },
+      { sort: 'score', page: 1, size: 8 },
     ])
     expect(getRecommendedBids).not.toHaveBeenCalled()
     expect(wrapper.findComponent(ConditionBadges).props('conditions')).toEqual(NEXT)
@@ -267,14 +268,14 @@ describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
     await tab('사전규격').trigger('click')
     await vi.waitFor(() => expect(url()).toBe('/recommended/pre-specs'))
     await flushPromises()
-    expect(preSpecCalls()).toEqual([{ page: 1, size: 8 }])
+    expect(preSpecCalls()).toEqual([{ sort: 'score', page: 1, size: 8 }])
     expect(box().exists()).toBe(true)
     pending.resolve()
     await flushPromises()
 
     expect(preSpecCalls()).toEqual([
-      { page: 1, size: 8 },
-      { page: 1, size: 8 },
+      { sort: 'score', page: 1, size: 8 },
+      { sort: 'score', page: 1, size: 8 },
     ])
     expect(bidCalls()).toEqual([{ sort: 'score', page: 2, size: 8 }])
   })

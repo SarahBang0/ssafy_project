@@ -10,7 +10,7 @@ import { readFilterForm } from '@/utils/filterForm'
 import { Check, ChevronDown, ChevronUp } from '@lucide/vue'
 
 // FR-BID-02.12 필터 패널의 입력 칸·칸별 검증, FR-BID-02.13 적용·초기화·포함 토글·접기.
-// FR-BID-02.22 (확정 시안 B1 · 312:3838): 「조건 검색」 줄의 「접기」/「펼치기」가 모든 폭에서 칸을 접고 편다.
+// FR-BID-02.22 (확정 시안 B1 · 312:3838): 「상세 검색」(FR-BID-01.66에서 「조건 검색」을 바꿈) 줄의 「접기」/「펼치기」가 모든 폭에서 칸을 접고 편다.
 // 처음에는 적용한 조건이 없으면 펼치고 있으면 접는다. 접혀 있으면 적용한 조건이 칩으로 보이고, 칩의 ×는 그 조건만 뺀 필터를 apply로 올린다.
 // 칸 글자는 「적용」·「초기화」를 누를 때만 `apply`로 올린다 (BID.md FR-BID-02 정한 것 23번 ㉠).
 // FR-BID-02.24: 두 체크 칸(협상 · 마감 지난 공고 포함)은 누르면 바로 올린다. 올리는 값은 지금 적용한 필터에 그 칸만 바꾼 것이라
@@ -41,7 +41,7 @@ function toForm(filter) {
     maxPrice: toText(filter.maxPrice),
     closeFrom: toText(filter.closeFrom),
     closeTo: toText(filter.closeTo),
-    category: preSpec ? null : (filter.category ?? null), // 빈 분류는 ''가 아닌 null (v-select가 '' 를 고른 값으로 본다)
+    category: preSpec ? null : (filter.category ?? null), // 빈 분류는 ''가 아닌 null (고르기 칸이 '' 를 고른 값으로 본다)
     negotiation: !preSpec && filter.negotiation === true,
     includeClosed: filter.includeClosed === true,
   }
@@ -66,6 +66,9 @@ watch(
   },
   { deep: true },
 )
+
+// 분류 칸에 치고 있는 글자 (FR-BID-01.66 1번). 치는 동안에는 고른 이름을 감춰 글자가 겹치지 않는다
+const categorySearch = ref('')
 
 const result = computed(() => readFilterForm(form))
 const errors = computed(() => result.value.errors)
@@ -140,7 +143,7 @@ defineExpose({
 <template>
   <section class="filter-panel">
     <div class="filter-panel__head d-flex align-center justify-space-between">
-      <h2 class="filter-panel__title">조건 검색</h2>
+      <h2 class="filter-panel__title">상세 검색</h2>
       <v-btn
         variant="text"
         size="small"
@@ -179,20 +182,27 @@ defineExpose({
       <v-row dense>
         <v-col cols="12" md="5">
           <label for="filter-category" class="ui-field-label">분류</label>
-          <v-select
+          <!-- FR-BID-01.66 1번: 글자를 치면 이름(value)에 그 글자가 든 분류만 남는다. 건수 숫자로는 찾지 않고, 남은 항목이 없는 묶음 제목은 Vuetify가 뺀다 -->
+          <v-autocomplete
             id="filter-category"
             v-model="form.category"
+            v-model:search="categorySearch"
             :items="categories"
+            filter-keys="value"
+            no-data-text="맞는 분류가 없습니다"
             placeholder="중분류"
             variant="outlined"
             density="comfortable"
             hide-details
             clearable
             :disabled="preSpec"
-            class="ui-field"
+            class="ui-field filter-panel__category"
+            :class="{ 'filter-panel__category--typing': categorySearch }"
             :menu-props="{ contentClass: 'ui-category-menu' }"
           >
-            <template #selection="{ item }">{{ item.value }}</template>
+            <template #selection="{ item }">
+              <span class="v-autocomplete__selection-text">{{ item.value }}</span>
+            </template>
             <!-- FR-BID-02.29: 건수는 옅은 색으로 따로 감싸고, 고른 항목은 오른쪽에 ✓ (목록 모양은 tokens.css .ui-category-menu) -->
             <template #item="{ props: itemProps, item }">
               <v-list-item v-bind="itemProps" role="option">
@@ -214,7 +224,7 @@ defineExpose({
                 </template>
               </v-list-item>
             </template>
-          </v-select>
+          </v-autocomplete>
           <p v-if="preSpec" class="filter-panel__note">사전규격에는 분류·협상 정보가 없습니다</p>
         </v-col>
         <v-col cols="12" md="7">
@@ -348,6 +358,24 @@ defineExpose({
   margin-top: 4px;
   color: var(--sub); /* --mute는 14px 글자에 대비가 모자라다 */
   font-size: var(--fs-small);
+}
+
+/* 분류 칸은 늘 한 줄(높이 --field-h): 긴 이름은 …로 줄이고, 글자를 치는 동안에는 고른 이름을 감춘다 (FR-BID-01.66 1번) */
+.filter-panel__category :deep(.v-field__input) {
+  flex-wrap: nowrap;
+}
+
+.filter-panel__category :deep(.v-autocomplete__selection) {
+  min-width: 0;
+}
+
+/* 입력은 고른 이름을 보이고 남는 폭만 쓴다 */
+.filter-panel__category :deep(.v-field__input > input) {
+  flex-basis: 0;
+}
+
+.filter-panel__category--typing :deep(.v-autocomplete__selection) {
+  display: none;
 }
 
 .filter-panel__chip-x {

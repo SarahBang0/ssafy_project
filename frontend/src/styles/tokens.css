@@ -312,6 +312,7 @@
 
 /* FR-BID-02.29 2 · 3 · 4 · 5번 분류 고르기 목록 (공고 검색 「분류」 · 맞춤 조건 「관심 분류」 공통). 목록은 body로 옮겨 그려져 scoped가 닿지 않으므로 여기에 둔다.
    정렬 칸 UiSelect 목록과 같은 결: 흰 바탕 · --shadow-float · 모서리 6, 항목 높이 --field-h, 마우스 올림 · 키보드 활성 --teal-50 */
+.v-menu > .v-overlay__content.v-autocomplete__content.ui-category-menu,
 .v-menu > .v-overlay__content.v-select__content.ui-category-menu {
   border-radius: var(--radius-md);
   background: var(--white);

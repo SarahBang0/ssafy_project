@@ -14,10 +14,13 @@ import { ChevronDown } from '@lucide/vue'
 // FR-REVIEW-04.10 (D-106): 리뷰 칸은 참가가 확인된 리뷰(reviewSummary.verifiedCount)가 0개이고 리뷰가 있으면
 //   「n건 · 참가 확인 리뷰 없음」이다. verifiedCount 키가 없거나 0보다 크면 지금처럼 「n건」.
 // 기관 코드가 없거나 부르는 중 · 실패(404 포함)면 카드를 그리지 않는다. 기관명은 기관 상세로 가는 링크다.
+// FR-BID-01.66 12 · 13번: 카드를 그리지 않을 때 보일 것은 fallback 슬롯으로 받는다 (사전규격 상세의 기관 이름. 공고 상세는 넘기지 않는다).
 // FR-BID-03.19 1번(배포 검수 42): 숫자 칸은 처음에 접혀 있고(기관명 줄만), 오른쪽 「펼치기」로 열고 「접기」로 닫는다.
 // 12/10 예진 결정 5: 제목 줄 오른쪽 화살표 ⌄(접힘)가 펼치면 ⌃로 160ms 돌고, 제목 줄 어디를 눌러도 펼치고 접는다
 // (기관명 링크는 그대로 기관 상세로 간다). 키보드는 「펼치기」 버튼의 Enter · Space, 상태는 그 버튼의 aria-expanded.
 // FR-BID-03.22 3번(3차 검수 Z1): 기관명 바로 오른쪽에 작은 회색 「공고번호 R26…」을 둔다 (제목 아래 줄에서 옮겼다).
+// 카드 대신 fallback을 그릴 때는 부모가 준 class가 붙을 곳이 없어, 카드에만 직접 붙인다
+defineOptions({ inheritAttrs: false })
 const props = defineProps({
   agencyCode: { type: String, default: null },
   bidNoticeNo: { type: String, default: null },
@@ -80,6 +83,7 @@ function count(value) {
 <template>
   <section
     v-if="agency"
+    v-bind="$attrs"
     class="bid-agency ui-card"
     aria-label="수요기관 요약"
     data-testid="bid-agency-card"
@@ -124,6 +128,7 @@ function count(value) {
       </div>
     </dl>
   </section>
+  <slot v-else-if="$slots.fallback" name="fallback" />
 </template>
 
 <style scoped>

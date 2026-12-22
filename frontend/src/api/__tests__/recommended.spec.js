@@ -148,16 +148,18 @@ describe('api/recommended (FR-MATCH-01.10)', () => {
     expect(result).toStrictEqual(PRE_SPECS_DATA)
   })
 
-  it('[3] getRecommendedPreSpecs는 sort를 받아도 보내지 않고 page·size만 보낸다', async () => {
+  // FR-BID-01.66 15번(요구사항 변경): 사전규격에도 정렬이 생겨 sort를 보낸다
+  it('[3] getRecommendedPreSpecs는 받은 sort·page·size를 보낸다', async () => {
     fakeSuccess(PRE_SPECS_DATA)
 
     await getRecommendedPreSpecs({ page: 2, sort: 'closeAt', size: 50 })
 
     expect(captured).toBeDefined()
-    expect(captured.params).toEqual({ page: 2, size: 50 })
+    expect(captured.params).toEqual({ sort: 'closeAt', page: 2, size: 50 })
     expect(queryOf(captured)).toEqual([
       ['page', '2'],
       ['size', '50'],
+      ['sort', 'closeAt'],
     ])
   })
 

@@ -835,3 +835,21 @@ describe('FR-BID-03.23 판정 상자 제목 옆 기준 시각', () => {
     )
   })
 })
+
+describe('FR-BID-01.66 7번 공고서 없음 안내 자리', () => {
+  it('docNotice는 role=status 한 줄로 자격 표 바로 위에 한 번만 있다', async () => {
+    vi.useFakeTimers()
+    vi.mocked(api.getQualificationQuestion).mockResolvedValueOnce(
+      done({ items: [], citations: [], docNotice: '공고서를 읽지 못했습니다' }),
+    )
+    await mountSection()
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+
+    const notice = wrapper.get('[data-testid="qualification-doc-notice"]')
+    expect(notice.attributes('role')).toBe('status')
+    expect(notice.element.nextElementSibling.tagName).toBe('TABLE')
+    expect(wrapper.text().split('공고서를 읽지 못했습니다')).toHaveLength(2)
+    vi.useRealTimers()
+  })
+})

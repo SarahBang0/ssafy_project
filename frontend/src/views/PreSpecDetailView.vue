@@ -1,12 +1,14 @@
 <script setup>
 // FR-PRESPEC-01 사전규격 상세 `/pre-specs/:preSpecNo` (와이어프레임 B4). 로그인 없이 본다.
 // FR-PRESPEC-01.8 (배포 검수 2차 D5 · P9): 위에서부터 칩 둘(D-day · 사전규격, 본공고 뒤엔 사전규격만) → 제목(+ 본공고 알약, FR-PRESPEC-01.10) + 찜 · AI 버튼
-// → 기관 이름 → 정보 상자(공고 상세 BidDetailSummary와 같은 규칙으로 이 화면에서 그린다) → 첨부 줄 목록 → 준비할 것(FR-PRESPEC-02).
-// 서버가 주지 않는 값(분류·협상 여부·원문 주소·수요기관 코드)은 그리지 않는다.
+// → 기관 정보 카드(agencyCode가 있을 때, 없으면 기관 이름) → 정보 상자(공고 상세 BidDetailSummary와 같은 규칙으로 이 화면에서 그린다) → 첨부 줄 목록 → 준비할 것(FR-PRESPEC-02).
+// 서버가 주지 않는 값(분류·협상 여부·원문 주소)은 그리지 않는다.
+// FR-BID-01.66 12 · 13번: 응답 agencyCode(문자열 | null)가 있으면 공고 상세와 같은 BidAgencyCard. 서버 #1748 전에는 agencyCode가 없어 이름만 보인다.
 import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 import { getPreSpec } from '@/api/preSpecs'
+import BidAgencyCard from '@/components/biddetail/BidAgencyCard.vue'
 import PreSpecChecklist from '@/components/prespec/PreSpecChecklist.vue'
 import UiHeart from '@/components/ui/UiHeart.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
@@ -143,7 +145,7 @@ const dates = computed(() => {
 // FR-PRESPEC-01.10: 본공고 번호가 하나라도 있으면 제목 옆 알약을 보이고 D-day 칩은 숨긴다
 const hasBidNotice = computed(() => Boolean(preSpec.value.bidNoticeNos?.length))
 
-// 기관 이름은 수요기관 하나만 (없으면 발주기관). 응답에 기관 코드가 없어 링크는 두지 않는다
+// 기관 카드를 못 그릴 때의 이름은 수요기관 하나만 (없으면 발주기관)
 const agencyName = computed(
   () => preSpec.value.demandAgencyName || preSpec.value.orderAgencyName || null,
 )
@@ -218,7 +220,11 @@ const attachments = computed(() =>
             <UiAiButton class="pre-spec-head__ai" @click="chat.showWith(chatTarget)" />
           </div>
         </div>
-        <p v-if="agencyName" class="pre-spec-agency">{{ agencyName }}</p>
+        <BidAgencyCard :agency-code="preSpec.agencyCode ?? null" class="mt-4">
+          <template #fallback>
+            <p v-if="agencyName" class="pre-spec-agency">{{ agencyName }}</p>
+          </template>
+        </BidAgencyCard>
         <p v-if="watchError" role="alert" class="pre-spec-head__error text-caption ui-danger">
           {{ watchError }}
         </p>
@@ -320,7 +326,9 @@ const attachments = computed(() =>
   gap: 6px;
   padding: 4px 12px;
   word-spacing: normal;
-  vertical-align: middle;
+  /* FR-BID-01.66 10번: 알약 가운데를 제목 글자의 가운데(글줄 바닥에서 제목 크기의 0.36배 위)에 맞춘다.
+     4px는 알약의 글줄 바닥(첫 칸인 점의 아래 끝)에서 알약 가운데까지다 */
+  vertical-align: calc(var(--fs-page-title) * 0.36 - 4px);
   white-space: nowrap;
   border: 1px solid var(--accent);
   border-radius: 999px;

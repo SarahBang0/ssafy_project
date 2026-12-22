@@ -124,7 +124,11 @@ async function save() {
 <template>
   <div
     class="d-flex flex-column ga-1"
-    :class="{ 'watch-memo--compact': compact, 'watch-memo--editing': editing }"
+    :class="{
+      'watch-memo--compact': compact,
+      'watch-memo--wide': !compact,
+      'watch-memo--editing': editing,
+    }"
   >
     <div v-if="!editing" class="d-flex align-center ga-2">
       <p
@@ -178,6 +182,11 @@ async function save() {
 </template>
 
 <style scoped>
+/* FR-BID-01.66 5번: 상세 화면(공고 · 사전규격)의 메모 보기 · 수정 칸은 최대 640px, 왼쪽 정렬 */
+.watch-memo--wide {
+  max-width: 640px;
+}
+
 /* 카드 아래 줄(FR-MYPAGE-01.22): 한 줄 글 + 줄임표. 메모 있으면 --ink, 없으면 --mute */
 /* BUG-1743: 메모 글을 눌러도 편집이 열린다. 카드 전체를 덮는 제목 링크(::after) 위에 둔다 */
 .watch-memo-compact-text {

@@ -7,6 +7,7 @@ import ListPagination from '@/components/ListPagination.vue'
 import RetryNotice from '@/components/RetryNotice.vue'
 import PreSpecRow from '@/components/recommended/PreSpecRow.vue'
 import RecommendedEmptyNotice from '@/components/recommended/RecommendedEmptyNotice.vue'
+import RecommendedSortBar from '@/components/recommended/RecommendedSortBar.vue'
 import WatchLoginDialog from '@/components/watch/WatchLoginDialog.vue'
 import { getRecommendedPreSpecs } from '@/api/recommended'
 import { useRecommendedList } from '@/composables/useRecommendedList'
@@ -17,7 +18,7 @@ import { parseRecommendedPreSpecQuery, toRecommendedQuery } from '@/utils/recomm
 import { RECOMMENDED_CONDITIONS_KEY } from '@/utils/recommendedConditions'
 import { watchFailureMessage } from '@/utils/watchMessage'
 
-// 맞춤 목록의 「사전규격」 탭 (FR-MATCH-01.18). 주소 쿼리 page가 유일한 출처다 (sort는 무시, 정렬 바 없음).
+// 맞춤 목록의 「사전규격」 탭 (FR-MATCH-01.18). 주소 쿼리(sort·page)가 유일한 출처다 (정렬은 FR-BID-01.66 15번, 공고 탭과 같다).
 // 공고 탭(RecommendedBidsTab)과 같은 틀이고, 줄은 PreSpecRow(FR-MATCH-02.7 R1, 예전 PreSpecCard), 하트는 useWatchToggle('preSpec')이다.
 const route = useRoute()
 const router = useRouter()
@@ -29,6 +30,9 @@ const { loading, error, items, totalCount, page, size, collectedAt, load, retry 
 useSectionCollectedAt(() => collectedAt.value)
 
 const SKELETON_COUNT = 4 // 공고 탭과 같은 개수
+
+// 보정한 { sort, page }. 주소는 고쳐 쓰지 않는다.
+const condition = computed(() => parseRecommendedPreSpecQuery(route.query))
 
 const now = ref(new Date()) // 카드의 의견 마감 계산 기준. 불러올 때마다 새로 잡는다
 
@@ -61,17 +65,21 @@ const view = computed(() => {
   if (items.value.length > 0) return 'cards'
   return totalCount.value > 0 ? 'past-end' : 'empty'
 })
-const ready = computed(() => view.value !== 'error' && view.value !== 'loading')
-const countText = computed(() =>
-  ready.value ? `${totalCount.value.toLocaleString('ko-KR')}건` : null,
-)
 const showPagination = computed(
   () => view.value === 'cards' && Math.ceil(totalCount.value / size.value) >= 2,
 )
 
-// 주소에는 page만 둔다 (기본값 1은 뺀다). 주소에 남은 sort 등 다른 키는 넘기지 않는다 (정한 것 20번).
-function goPage(next) {
-  router.push({ name: 'recommended-pre-specs', query: toRecommendedQuery({ page: next }) })
+// 주소에는 sort·page만 둔다 (기본값 score·1은 뺀다).
+function go(changes) {
+  router.push({
+    name: 'recommended-pre-specs',
+    query: toRecommendedQuery({ ...condition.value, ...changes }),
+  })
+}
+
+// 정렬을 바꾸면 쪽은 1 (주소에서 빠진다)
+function onSort(sort) {
+  go({ sort, page: 1 })
 }
 
 // 하트 (정한 것 31번). 목록을 다시 받으면 덮어쓴 값과 문구를 비운다.
@@ -117,13 +125,7 @@ watch(items, () => {
   <section data-testid="recommended-pre-specs-tab">
     <h2 class="d-sr-only">맞춤 사전규격 목록</h2>
 
-    <p class="text-body-2 text-medium-emphasis mb-2">
-      사전규격은 관심·제외 키워드와 예산만 반영합니다
-    </p>
-
-    <div v-if="countText" class="d-flex flex-wrap align-center ga-2 mb-4">
-      <p class="text-body-1 font-weight-bold">{{ countText }}</p>
-    </div>
+    <RecommendedSortBar class="mb-4" pre-spec :sort="condition.sort" @update:sort="onSort" />
 
     <template v-if="view === 'loading'">
       <div role="status">
@@ -159,7 +161,7 @@ watch(items, () => {
 
     <div v-else-if="view === 'past-end'" class="text-center py-8">
       <p class="text-body-1 mb-4">이 쪽에는 사전규격이 없습니다</p>
-      <v-btn color="grey-darken-4" @click="goPage(1)">첫 쪽으로</v-btn>
+      <v-btn color="grey-darken-4" @click="go({ page: 1 })">첫 쪽으로</v-btn>
     </div>
 
     <RecommendedEmptyNotice
@@ -175,7 +177,7 @@ watch(items, () => {
         :page="page"
         :size="size"
         :total-count="totalCount"
-        @update:page="goPage($event)"
+        @update:page="go({ page: $event })"
       />
     </div>
 

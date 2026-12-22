@@ -246,3 +246,45 @@ describe('배포 검수 2차 (FR-PRESPEC-01.8)', () => {
     expect(wrapper.get('.pre-spec-files').text()).toBe('첨부 문서가 없습니다')
   })
 })
+
+describe('FR-BID-01.66 12 · 13번 사전규격 상세 기관 카드', () => {
+  const open = (agencyCode, agencyResponse) => {
+    get.mockImplementation((url) => {
+      if (url.startsWith('/agencies/')) return agencyResponse()
+      return Promise.resolve(
+        url.endsWith('/checklist') ? { checklist: null } : detail({ agencyCode }),
+      )
+    })
+    return mountAt()
+  }
+
+  beforeEach(() => {
+    get.mockReset()
+  })
+  afterEach(() => wrapper?.unmount())
+
+  it('agencyCode가 있으면 기관 상세 링크가 있는 카드가 이름 줄을 대신한다', async () => {
+    await open('7010000', () => Promise.resolve({ agencyName: '서울특별시교육청' }))
+
+    const card = wrapper.get('[data-testid="bid-agency-card"]')
+    expect(card.get('a').attributes('href')).toBe('/agencies/7010000')
+    expect(card.text()).toContain('기관 정보 펼치기')
+    expect(card.text()).not.toContain('공고번호')
+    expect(wrapper.find('.pre-spec-agency').exists()).toBe(false)
+  })
+
+  it('agencyCode가 null이면 기관 API를 부르지 않고 이름만 보인다', async () => {
+    await open(null, () => Promise.resolve({ agencyName: '부르면 안 됨' }))
+
+    expect(get.mock.calls.filter(([url]) => url.startsWith('/agencies/'))).toHaveLength(0)
+    expect(wrapper.find('[data-testid="bid-agency-card"]').exists()).toBe(false)
+    expect(wrapper.get('.pre-spec-agency').text()).toBe('서울특별시교육청')
+  })
+
+  it('기관 API가 실패하면 이름이 그대로 남는다', async () => {
+    await open('7010000', () => Promise.reject(new ApiError({ code: 'X', status: 404 })))
+
+    expect(wrapper.find('[data-testid="bid-agency-card"]').exists()).toBe(false)
+    expect(wrapper.get('.pre-spec-agency').text()).toBe('서울특별시교육청')
+  })
+})

@@ -724,7 +724,8 @@ const madeAtText = computed(() => formatExactTime(checklist.value?.madeAt))
 .prep__table thead th {
   padding-block: 8px;
   border-top: 1px solid var(--line);
-  background: var(--bg);
+  /* FR-BID-01.66 11번: 바깥 상자(--teal-50)와 구분되게 한 단계 진한 민트 */
+  background: var(--teal-100);
   color: var(--sub);
   font-size: calc(var(--fs-meta) + 2px);
   font-weight: 700;

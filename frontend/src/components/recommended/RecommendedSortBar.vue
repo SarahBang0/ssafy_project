@@ -8,8 +8,10 @@ import UiSelect from '@/components/ui/UiSelect.vue'
 // 검색 SearchResultBar·SearchTopBar와 같은 모양이고(다른 ID 코드라 고치지 않는다) 정렬 값·글자만 다르다.
 // 주소·API는 모른다: 다른 탭을 누르면 update:sort만 올린다.
 const props = defineProps({
-  // 지금 정렬: 'score' | 'closeAt' | 'price'
+  // 지금 정렬: 'score' | 'closeAt' | 'price' (사전규격은 'latest'도)
   sort: { type: String, required: true },
+  // 사전규격 탭이면 「최신순」이 더 있다 (FR-BID-01.66 15번. 입찰 서버는 latest를 받지 않는다)
+  preSpec: { type: Boolean, default: false },
   // 맞춤 건수. 없으면(불러오기 전·실패) 건수 글자가 없다.
   totalCount: { type: Number, default: null },
 })
@@ -21,6 +23,11 @@ const SORT_TABS = [
   { value: 'closeAt', label: '마감 임박순' },
   { value: 'price', label: '금액 높은순' },
 ]
+// 「최신순」 이름은 전체 공고의 사전규격 탭과 같다. 순서는 일치 많은순 · 최신순 · 마감 임박순 · 금액 높은순
+const [score, ...rest] = SORT_TABS
+const options = computed(() =>
+  props.preSpec ? [score, { value: 'latest', label: '최신순' }, ...rest] : SORT_TABS,
+)
 
 const countText = computed(() =>
   props.totalCount === null || props.totalCount === undefined
@@ -44,7 +51,7 @@ function onSelect(value) {
       class="ml-auto"
       variant="outlined"
       :model-value="sort"
-      :options="SORT_TABS"
+      :options="options"
       @update:model-value="onSelect"
     />
   </div>
