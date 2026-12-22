@@ -1,6 +1,6 @@
 # FR-MATCH-01.28 맞춤 사전규격 `sort` 4가지
 
-이슈 #1749 · PR (미정) · 수용 기준 [MATCH.md 「FR-MATCH-01.28」](../../requirements/MATCH.md) · 커밋 Red 246f0429 / Green c6bbd163
+이슈 #1749 · PR #1754 · 수용 기준 [MATCH.md 「FR-MATCH-01.28」](../../requirements/MATCH.md) · 커밋 Red 246f0429 / Green c6bbd163
 
 ## 빈틈 질문
 
