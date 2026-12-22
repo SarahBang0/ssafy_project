@@ -139,7 +139,8 @@ describe('FR-NOTI-04.5 알림 설정 화면', () => {
     await flushPromises()
 
     expect(get).toHaveBeenCalledTimes(2)
-    expect(types(wrapper)).toEqual(ORDER)
+    // FR-BID-01.65 11번: 공고 묶음 → 커뮤니티 묶음 순서 (COMMENT_NEW가 MATCH_NEW 뒤로)
+    expect(types(wrapper)).toEqual([...ORDER.slice(0, 4), 'MATCH_NEW', 'COMMENT_NEW'])
   })
 
   it('items가 비면 「설정할 알림이 없습니다」', async () => {
