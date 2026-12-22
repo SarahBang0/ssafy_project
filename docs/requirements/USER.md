@@ -140,6 +140,7 @@
 공통 규칙은 `MYPAGE.md` 「프론트: 디자인 시안 v2 반영」 (`/req` 2026-12-08 김예진).
 - 1. 로그인 · 회원가입 · 비밀번호 찾기 · 새 비밀번호가 v2 프레임 모양(가운데 카드, 입력 칸, 기본 버튼)을 따르고, 검사 · 이동 · 서버 문구는 그대로다.
 - 2. 챗봇 창(공고 연결 · 답변 중)이 A3 · A4 모양을 따르고, 질문 · 폴링 · 근거 · 중지 · 429 동작은 그대로다. 채팅 내용은 실제 서버 응답이다.
+  - (12/22 바뀜, #1777) 창은 테두리 없이 그림자 → 1px 연한 민트 테두리 + 옅은 청록 그림자다(FR-AI-01.21 12번)
 - 3. 헤더 알림 종을 누르면 A2 모양의 알림 미리보기(최근 알림, 「모두 보기」 → `/me/notifications`)가 열리고, 계정 메뉴는 A2 모양이다. 알림을 누르면 지금처럼 그 화면으로 간다.
 - 4. 없는 주소 · 오류 · 빈 화면이 v2 모양이고 문구는 하십시오체다.
 - 5. 360px 가로 스크롤 없음.
@@ -1449,6 +1450,7 @@ Figma 「디자인 시안 v1 (12/8 · 확정 구조)」. 맞춤 조건 보기도
 2. 버튼 자리: 로그인 화면은 「로그인」 버튼 아래, 가입 화면은 「가입하기」 버튼 아래에 「또는」 구분 줄과 함께 둔다. `VITE_GOOGLE_CLIENT_ID`가 비었으면(공백뿐 포함) 버튼과 구분 줄을 그리지 않는다. 값은 레포에 넣지 않는다 (`frontend/.env.local`, runbook).
 3. `state` · `nonce`는 브라우저 무작위(`crypto.getRandomValues`) 32바이트를 base64url로 쓴다. `sessionStorage`의 키 하나(`googleAuth`)에 `{ state, nonce, redirect }`로 두고, 돌아오는 화면이 읽자마자 지운다 (한 번만 쓴다).
 4. 구글 주소: `https://accounts.google.com/o/oauth2/v2/auth` + `client_id` · `redirect_uri`(지금 주소의 origin + `/auth/google/callback`) · `response_type=code` · `scope=openid email profile` · `state` · `nonce`. 누른 뒤에는 버튼이 로딩 상태라 두 번 보내지 않는다.
+   - → 12/22 FR-USER-10.23에서 바뀜: 쿼리에 `prompt=select_account`를 더한다 (매번 계정 선택이 뜬다). 나머지 값은 그대로다.
 5. 로그인 화면의 `redirect`는 로그인과 같은 규칙(02 정한 것 13번)을 통과한 값만 둔다. 가입 화면에서 누르면 가입 화면 주소의 `redirect`를 같은 규칙으로 둔다.
 6. 돌아오는 화면은 로그인 없이 연다. 열리면 먼저 주소의 `code` · `state` · `error`를 읽고 주소를 `/auth/google/callback`(쿼리 없음)으로 바꾼다. 저장한 값이 없거나(새로고침 · 다른 탭) `state`가 다르거나 `code`가 없으면 서버를 부르지 않고 `/login?google=failed`로 보낸다. `error=access_denied`(구글에서 취소)는 `/login?google=canceled`, 그 밖의 `error`는 `failed`다. 로그인 화면은 `google`을 한 번 읽어 「구글 로그인을 취소했습니다」 / 「구글 로그인에 실패했습니다. 다시 시도해 주십시오」를 보이고 주소에서 지운다 (`reset=1`과 같은 방식).
 7. 서버 응답: `LOGGED_IN` → 로그인과 같이 저장하고 둔 `redirect`(없으면 `/`)로 바꿔 간다. `SIGNUP_REQUIRED` → 이메일(글자로만) · 이름(구글 이름이 채워짐) · 회사명 칸, 「가입하기」. 가입 뒤는 회원가입과 같이 `/company?from=signup`. `PASSWORD_REQUIRED` → 「이미 가입한 이메일입니다. 비밀번호를 한 번 입력하면 구글 로그인과 연결됩니다」 + 이메일(글자) + 비밀번호 칸 + 「연결하고 로그인」. 성공은 `LOGGED_IN`과 같다. `WITHDRAWN` → 「탈퇴한 계정입니다」 + 「yyyy년 M월 d일부터 같은 이메일로 다시 가입할 수 있습니다」(`rejoinableOn`이 없거나 날짜가 아니면 「탈퇴하고 30일 뒤부터 …」) + 「홈으로」.
@@ -1463,6 +1465,23 @@ Figma 「디자인 시안 v1 (12/8 · 확정 구조)」. 맞춤 조건 보기도
 - 2. 누르면 `sessionStorage`에 `state` · `nonce`(서로 다르고 누를 때마다 새 값) · `redirect`를 두고, 4번 주소로 이동한다 (쿼리 값 하나하나 확인).
 - 3. 로그인 화면 `?redirect=/bids/X` → 저장 `redirect`가 `/bids/X`. `//evil.com` · 없음 → `null`.
 - 4. 버튼에 G 로고(장식, 읽지 않음)와 「Google로 계속하기」 글자가 있고, 색은 CSS 변수다.
+
+### FR-USER-10.23 구글 로그인: 매번 계정 선택 화면 띄우기 (#1778, 2026-12-22 방지은 부탁 · 10.7 주소를 바꾸는 세부라 10.7 바로 아래에 둔다)
+원문과 정한 것:
+
+```text
+(지은) 「구글 로그인 | 크롬에 구글 계정이 하나만 있으면 계정 선택 없이 그 계정으로 바로 들어가 | utils/googleAuth.js의 구글 주소에 prompt: 'select_account' 한 줄 (매번 계정 선택이 떠)」
+ - 정한 것: startGoogleLogin이 만드는 주소의 쿼리에 prompt=select_account를 더한다. 로그인 · 회원가입 화면 둘 다 이 함수를 쓰는지 확인한다.
+ - 나머지 쿼리 값(client_id · redirect_uri · response_type · scope · state · nonce)과 돌아온 뒤의 처리는 그대로. 네이버도 그대로.
+ - USER.md FR-USER-10 프론트 정한 것 4번(구글 주소)에 「바뀜」 줄을 더한다.
+ - 테스트: googleAuth.spec.js의 주소 쿼리 확인에 prompt를 더한다.
+```
+
+- 1. `startGoogleLogin`이 만드는 구글 주소의 쿼리에 `prompt=select_account`가 있다.
+- 2. 로그인 · 회원가입 화면의 「Google로 계속하기」가 둘 다 이 함수를 쓴다 (`GoogleLoginButton` 부품 하나).
+- 3. 나머지 쿼리 값(`client_id` · `redirect_uri` · `response_type` · `scope` · `state` · `nonce`)과 돌아온 뒤의 처리, 네이버 로그인은 그대로다.
+- 4. 프론트 정한 것 4번에 「바뀜」 줄이 있다.
+- 5. `googleAuth.spec.js`의 주소 쿼리 확인에 `prompt`가 있다.
 
 ### FR-USER-10.8 돌아오는 화면 `/auth/google/callback` (프론트)
 - 1. 저장 값 없음 · `state` 다름 · `code` 없음 → 서버를 부르지 않고 `/login?google=failed`. `error=access_denied` → `/login?google=canceled`. 로그인 화면은 6번 문구를 보이고 `google`을 주소에서 지운다.
@@ -1518,6 +1537,7 @@ Figma 「디자인 시안 v1 (12/8 · 확정 구조)」. 맞춤 조건 보기도
 | FR-USER-10.20 | 로그인 화면의 `?naver=canceled\|failed` 안내 (프론트) | 프론트 | 10.17 · 10.18 | S | #1397 |
 | FR-USER-10.21 | 구글 돌아오는 화면의 `NAVER` 안내에 「네이버로 계속하기」 (프론트) | 프론트 | 10.16 · 10.17 · 10.19 | S | #1430 |
 | FR-USER-10.22 | 구글 · 네이버 버튼을 구글 Neutral 테마로 (프론트) | 프론트 | 10.17 | S | #1437 |
+| FR-USER-10.23 | 구글 로그인: 매번 계정 선택 화면 띄우기 (프론트) | 프론트 | 10.7 | S | #1778 |
 
 구현 순서: 10.10 → 10.11 → 10.12 → 10.13 → 10.14 → 10.15. 화면 10.16 → 10.19 → 10.17 → 10.18 → 10.20 (10.17 · 10.18 · 10.20은 디자인 2차 검수 뒤, 12/10 예진). **10.11과 10.16은 같은 배포에 올린다** (10.11만 올라가면 구글 화면이 `OTHER_PROVIDER`를 몰라 그 회원에게 「잠시 후 다시 시도해 주십시오」가 보인다). 구글 10.9(내 정보의 `hasPassword`)는 provider와 상관없어 네이버 회원에게도 그대로다.
 
