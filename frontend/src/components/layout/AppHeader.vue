@@ -139,10 +139,10 @@ const navEl = ref(null)
 const menuEls = ref([])
 const toggleEls = ref([])
 const panelCols = ref([])
-// 열마다 왼쪽을 그 메뉴 이름의 왼쪽에 맞춘다 (메뉴 사이 너비 = 열 너비). 재지 못하면(첫 그림 전) 간격 없이 나란히 둔다.
-const colLayout = ref({ start: 0, widths: [] })
+// FR-BID-01.65 1-1: 열 가운데를 그 메뉴(이름 + ⌄) 가운데에 맞춘다. 열 폭 = 이웃 메뉴 가운데까지 거리 중 짧은 쪽(양 끝은 이웃 하나),
+// 그러면 열이 서로 겹치지 않는다. 열 사이 틈(gaps)은 흰 바탕. 재지 못하면(첫 그림 전, 모든 값 0) 간격 없이 나란히 둔다.
+const colLayout = ref({ start: 0, widths: [], gaps: [] })
 const PANEL_ID = 'app-header-menu-panel'
-const COL_PAD = 16
 const OPEN_DELAY_MS = 80
 const CLOSE_DELAY_MS = 150
 let openTimer = null
@@ -153,19 +153,34 @@ function measurePanel() {
   if (!nav) return
   const base = nav.closest('.v-toolbar__content') ?? nav
   const baseLeft = base.getBoundingClientRect().left
-  const lefts = menuEls.value.map((el) => el.getBoundingClientRect().left - baseLeft)
-  if (!lefts.length || lefts.every((left) => left === 0)) {
-    colLayout.value = { start: 0, widths: [] }
+  const centers = menuEls.value.map((el) => {
+    const rect = (el.closest('.app-header__menu-item') ?? el).getBoundingClientRect()
+    return rect.left - baseLeft + rect.width / 2
+  })
+  if (centers.length < 2 || centers.every((center) => center === 0)) {
+    colLayout.value = { start: 0, widths: [], gaps: [] }
     return
   }
+  const widths = centers.map((center, i) =>
+    Math.min(
+      ...[centers[i - 1], centers[i + 1]]
+        .filter((other) => other !== undefined)
+        .map((other) => Math.abs(center - other)),
+    ),
+  )
+  const lefts = centers.map((center, i) => center - widths[i] / 2)
   colLayout.value = {
-    start: Math.max(lefts[0] - COL_PAD, 0),
-    widths: lefts.slice(1).map((left, i) => left - lefts[i]),
+    start: Math.max(lefts[0], 0),
+    widths,
+    gaps: lefts.map((left, i) =>
+      i === 0 ? 0 : Math.max(left - (lefts[i - 1] + widths[i - 1]), 0),
+    ),
   }
 }
 const colStyle = (index) => {
   const width = colLayout.value.widths[index]
-  return width ? { width: `${width}px` } : undefined
+  if (!width) return undefined
+  return { width: `${width}px`, minWidth: '0', marginLeft: `${colLayout.value.gaps[index]}px` }
 }
 
 function openPanel(index) {
@@ -258,6 +273,7 @@ async function handleLogout() {
           v-for="(menu, index) in menuGroups"
           :key="menu.to"
           class="app-header__menu-item d-flex align-center align-self-stretch"
+          :class="{ 'app-header__menu-item--open': openIndex === index }"
           @mouseenter="hoverOpen(index)"
           @focusin="openIndex !== null && openPanel(index)"
         >
@@ -348,7 +364,13 @@ async function handleLogout() {
         <NotificationBell v-if="!auth.isRestoring && auth.isLoggedIn" />
         <template v-if="mdAndUp">
           <template v-if="!auth.isRestoring">
-            <v-menu v-if="auth.isLoggedIn" location="bottom end">
+            <!-- FR-BID-01.65 6: 아이콘 원과 8px 띄움 (알림 종 NotificationBell과 같음) -->
+            <v-menu
+              v-if="auth.isLoggedIn"
+              location="bottom end"
+              :offset="8"
+              content-class="app-header__account-overlay"
+            >
               <template #activator="{ props }">
                 <v-btn
                   v-bind="props"
@@ -362,7 +384,7 @@ async function handleLogout() {
                 </v-btn>
               </template>
               <!-- 디자인 시안 v2 A2 377:4052 (FR-USER-02.11): 머리 「이름 · 역할」, 이메일, 회사 화면 링크 -->
-              <v-list min-width="240" class="app-header__account-menu">
+              <v-list width="260" class="app-header__account-menu">
                 <!-- FR-BID-01.43 Z0-5: 「내 정보」가 맨 위 첫 줄 (이름 · 이메일 머리보다 위) -->
                 <v-list-item title="내 정보" to="/me/account" />
                 <v-divider />
@@ -498,7 +520,44 @@ async function handleLogout() {
 }
 
 .app-header__menu-item {
+  position: relative;
   gap: 2px;
+}
+
+/* FR-BID-01.65 1-3: 열린 메뉴(마우스 · 키보드 초점 · ⌄ 클릭) 아래 끝, 헤더 아래 경계에 메뉴 폭(이름 + ⌄) 전체의 둥근 청록 선 3px.
+   펼침 패널이 위에서 8px 내려오는 동안에도 가려지지 않게 위에 그린다. 160ms (동작 줄이기면 움직임 없이 바로).
+   현재 화면 메뉴의 사각 2px 선(.app-header__menu--current)은 그대로다 */
+.app-header__menu-item::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--accent);
+  opacity: 0;
+  transform: scaleX(0.6);
+  transition:
+    opacity 160ms var(--ease-menu),
+    transform 160ms var(--ease-menu);
+  pointer-events: none;
+}
+
+.app-header__menu-item--open {
+  z-index: 2;
+}
+
+.app-header__menu-item--open::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-header__menu-item::after {
+    transition: none;
+    transform: none;
+  }
 }
 
 /* ⌄ 버튼: 글자 옆 작은 누름 칸 (시안 icon/down 12) */
@@ -520,6 +579,19 @@ async function handleLogout() {
 .app-header__menu-toggle:focus-visible {
   outline: 2px solid var(--accent-strong);
   outline-offset: 2px;
+}
+
+/* FR-BID-01.65 6: 계정 메뉴 상자는 알림 창(.noti-panel)과 같은 모양(모서리 --radius-md · --shadow-float, 폭 260은 v-list).
+   Vuetify 메뉴 기본 모서리 4px · 그림자가 겹쳐 두 겹이 되지 않게 바깥 겹은 비운다. 메뉴는 body로 옮겨 그려져 scoped가 닿지 않는다 */
+:global(.v-menu > .v-overlay__content.app-header__account-overlay) {
+  border-radius: var(--radius-md);
+  box-shadow: none;
+}
+
+/* 전역 vuetify-theme.css의 같은 강도 규칙은 나중에 들어오는 Vuetify VMenu.css 기본 그림자에 져서, 클래스 하나 더 높여 --shadow-float를 준다 */
+:global(.v-menu > .v-overlay__content.app-header__account-overlay > .v-list) {
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-float);
 }
 
 /* 앱 바 안쪽 칸은 넘치는 것을 자르므로, 헤더 아래로 내려오는 패널이 보이게 푼다 */
@@ -584,12 +656,8 @@ async function handleLogout() {
    청록 굵게는 현재 페이지 · 마우스 올린 항목 · 키보드 초점 항목만(아래 .app-header__panel-link 규칙). --first 표시는 이름만 남는다.
    BUG-1681: 강조는 --open 하나(마우스 · 초점이 있는 칸 = openIndex). :hover · :focus-within은 따로 켜져 두 칸이 동시에 켜졌다 */
 .app-header__panel-col--open {
-  background: radial-gradient(
-    ellipse 60% 110% at 50% 0%,
-    var(--teal-100) 0%,
-    var(--teal-50) 50%,
-    transparent 100%
-  );
+  background: linear-gradient(180deg, var(--teal-100) 0%, var(--teal-50) 50%, transparent 100%);
+  /* FR-BID-01.65 1-2: 01.55 · 01.57의 원형을 위→아래 세로로 바꿈(12/22 예진 결정). 열 폭 전체 */
   /* FR-BID-01.57: 01.55가 넓은 열 위에서 너무 연해, 가운데 위를 --teal-100으로 한 단계 진하게 · --teal-50을 거쳐 투명으로 (#1618 전처럼 눈에 보이게) */
 }
 
@@ -609,6 +677,7 @@ async function handleLogout() {
   border-radius: var(--radius-md);
   font-size: var(--fs-body);
   color: var(--sub);
+  text-align: center;
   text-decoration: none;
 }
 
@@ -669,6 +738,17 @@ async function handleLogout() {
 
 .app-header__account-menu :deep(.v-list-item-title) {
   font-size: var(--fs-small);
+}
+
+/* FR-BID-01.65 6: 마우스 올림 · 키보드 초점이면 --teal-50 바탕 + --accent-deep 글자 (Vuetify 회색 겹 바탕은 없앰) */
+.app-header__account-menu :deep(.v-list-item__overlay) {
+  display: none;
+}
+
+.app-header__account-menu :deep(.v-list-item:hover),
+.app-header__account-menu :deep(.v-list-item:focus-visible) {
+  background: var(--teal-50);
+  color: var(--accent-deep);
 }
 
 .app-header__text-btn {

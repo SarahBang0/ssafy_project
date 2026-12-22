@@ -54,12 +54,15 @@ defineEmits(['open'])
 </template>
 
 <style scoped>
+/* 펼침 창 모양(page 없음, FR-BID-01.65): 오른쪽 여백 20 · 왼쪽 16 (머리 「알림」과 같은 선).
+   안 읽음 점은 흐름 밖에서 왼쪽 여백 안에 둔다 */
 .noti-row {
+  position: relative;
   display: flex;
   width: 100%;
   align-items: flex-start;
   gap: 10px;
-  padding: 12px 14px;
+  padding: 12px 20px 12px 16px;
   text-align: left;
 }
 
@@ -67,10 +70,18 @@ defineEmits(['open'])
   background: var(--bg);
 }
 
+/* 안 읽은 줄은 바탕이 --bg라 칩이 묻힌다: 칩 바탕은 흰색 (FR-BID-01.65 7번) */
+.noti-row--unread :deep(.ui-chip) {
+  background: var(--white);
+}
+
+/* 점 세로 위치: 줄 위 여백 12 + 칩 높이(27)의 가운데 - 점 반지름 3 */
 .noti-row__dot {
-  flex: 0 0 6px;
+  position: absolute;
+  top: 22px;
+  left: 5px;
+  width: 6px;
   height: 6px;
-  margin-top: 8px;
   border-radius: 50%;
 }
 
@@ -85,8 +96,10 @@ defineEmits(['open'])
   min-width: 0;
 }
 
+/* 낱말 중간(음절 사이)에서 줄을 바꾸지 않는다. 화면보다 긴 낱말만 끊는다 */
 .noti-row__text {
   font-size: var(--fs-small);
+  word-break: keep-all;
   overflow-wrap: anywhere;
 }
 
@@ -100,10 +113,28 @@ defineEmits(['open'])
   flex: 0 0 auto;
 }
 
-/* 가장 긴 종류 이름 「관심 기관」(4글자 + 띄어쓰기)이 들어가는 폭: 칩 글자 4.5칸 + 칩 안쪽 여백 · 테두리 18px.
-   모든 줄의 문장 첫 글자가 같은 세로선에 선다 */
+/* 펼침 창: 시간은 문장 아래 오른쪽 (FR-BID-01.65 3번) */
+.noti-row:not(.noti-row--page) .noti-row__time {
+  align-self: flex-end;
+}
+
+/* 알림함 모양 (FR-BID-01.65 8번): 줄을 흰 판 왼쪽 · 오른쪽 여백(--noti-bleed, NotificationsView가 정함)까지 넓히고
+   종류 칩은 목록 왼쪽 끝(제목 「알림」과 같은 선)에서 시작한다. 점은 왼쪽 여백 안.
+   칩 칸은 가장 긴 종류 이름 「관심 기관」 폭(5칸 = 70px), 칩 칸과 문장 사이 8px이라 문장 시작선이 모든 줄에서 같다.
+   › 자리는 예전과 같게 오른쪽 padding에 여백을 더한다 */
+.noti-row--page {
+  gap: 8px;
+  width: calc(100% + 2 * var(--noti-bleed, 0px));
+  margin-inline: calc(-1 * var(--noti-bleed, 0px));
+  padding-inline: var(--noti-bleed, 0px) calc(var(--noti-bleed, 0px) + 14px);
+}
+
+.noti-row--page .noti-row__dot {
+  left: calc(var(--noti-bleed, 0px) / 2 - 3px);
+}
+
 .noti-row--page .noti-row__chip-col {
-  width: calc(var(--fs-chip) * 4.5 + 18px);
+  width: calc(var(--fs-chip) * 5);
 }
 
 /* › 는 줄의 세로 가운데 */
@@ -112,11 +143,9 @@ defineEmits(['open'])
   flex: 0 0 auto;
 }
 
-/* 360: 칩 칸은 그대로 두고 줄 안 여백만 줄여 문장 폭을 지킨다 */
 @media (max-width: 599.98px) {
   .noti-row--page {
-    gap: 8px;
-    padding-inline: 10px;
+    padding-right: calc(var(--noti-bleed, 0px) + 10px);
   }
 }
 

@@ -16,7 +16,8 @@ import { useNotificationStore } from '@/stores/notifications'
 import { notificationTarget } from '@/utils/notificationText'
 import { Settings } from '@lucide/vue'
 
-const PAGE_SIZE = 20
+// FR-BID-01.65 9번: 한 쪽 12개
+const PAGE_SIZE = 12
 // 탭 → 서버 group 값 (전체는 group 없음)
 const TABS = [
   { key: 'all', label: '전체', group: undefined },
@@ -119,12 +120,16 @@ async function readAll() {
       >
         <v-icon :icon="Settings" size="20" aria-hidden="true" />
       </router-link>
-      <UiButton class="noti-read-all" small :disabled="!store.unreadCount" @click="readAll">
-        모두 읽음
-      </UiButton>
     </div>
     <p v-if="readError" role="alert" class="ui-danger text-body-2">읽음 처리하지 못했습니다</p>
-    <UiTabs v-model="tab" :tabs="TABS" label="알림 구분" class="mb-3" />
+    <UiTabs v-model="tab" :tabs="TABS" label="알림 구분" class="mb-3">
+      <!-- FR-BID-01.65 10번: 「모두 읽음」은 탭 줄 오른쪽 끝 -->
+      <template #end>
+        <UiButton class="noti-read-all" small :disabled="!store.unreadCount" @click="readAll">
+          모두 읽음
+        </UiButton>
+      </template>
+    </UiTabs>
 
     <RetryNotice v-if="failed" message="알림을 불러오지 못했습니다" @retry="load" />
     <p v-else-if="!body" role="status" class="ui-sub">알림을 불러오는 중입니다</p>
@@ -162,6 +167,11 @@ async function readAll() {
   margin-inline: calc(-1 * var(--noti-bleed));
   padding-inline: var(--noti-bleed);
   background: var(--white);
+}
+
+/* 탭에는 아래 여백 12 + 밑줄 2가 있어 가운데 맞춤이 글자보다 7px 아래로 간다: 같은 만큼(14px) 아래 여백을 줘 글자 가운데에 맞춘다 */
+.noti-read-all {
+  margin-bottom: 14px;
 }
 
 /* FR-NOTI-04.7 알림 설정으로 가는 톱니 (아이콘만, 누르는 칸 40x40) */

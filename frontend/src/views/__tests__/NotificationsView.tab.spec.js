@@ -44,7 +44,7 @@ const expectFirstLoad = (group) => {
 describe('NotificationsView 주소로 여는 탭 (BUG-1732)', () => {
   beforeEach(() => {
     vi.mocked(getNotifications).mockReset()
-    vi.mocked(getNotifications).mockResolvedValue({ items: [], page: 1, size: 20, totalCount: 0 })
+    vi.mocked(getNotifications).mockResolvedValue({ items: [], page: 1, size: 12, totalCount: 0 })
   })
 
   afterEach(() => {
@@ -97,5 +97,22 @@ describe('NotificationsView 주소로 여는 탭 (BUG-1732)', () => {
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({})
     expect('tab' in router.currentRoute.value.query).toBe(false)
+  })
+})
+
+describe('NotificationsView 「모두 읽음」 버튼 자리 (FR-BID-01.65 10번)', () => {
+  it('「모두 읽음」은 탭 줄 안에 있고, 제목 줄에는 없으며 톱니(알림 설정)는 제목 줄에 그대로 있다', async () => {
+    vi.mocked(getNotifications).mockReset()
+    vi.mocked(getNotifications).mockResolvedValue({ items: [], page: 1, size: 12, totalCount: 0 })
+    await openAt('/me/notifications')
+
+    expect(wrapper.find('.ui-tabs .noti-read-all').exists()).toBe(true)
+    expect(wrapper.find('.ui-tabs .noti-read-all').text()).toBe('모두 읽음')
+    expect(wrapper.findAll('.noti-read-all')).toHaveLength(1)
+    const titleRow = wrapper.find('h1').element.parentElement
+    expect(titleRow.querySelector('.noti-read-all')).toBeNull()
+    expect(titleRow.querySelector('a[aria-label="알림 설정"]')).not.toBeNull()
+    wrapper.unmount()
+    wrapper = undefined
   })
 })

@@ -32,8 +32,9 @@ describe('헤더 펼친 메뉴 고른 칸 띠 (FR-BID-01.49)', () => {
     // BUG-1681: 강조는 --open 하나 (#1681)
     const body = rule('\\.app-header__panel-col--open')
     expect(body).not.toBeNull()
+    // FR-BID-01.65 1-2 요구사항 변경: 원형 → 위→아래 세로 선형
     expect(body).toMatch(
-      /background:\s*radial-gradient\([^;]*var\(--teal-50\)[^;]*transparent[^;]*\)\s*;/,
+      /background:\s*linear-gradient\([^;]*var\(--teal-50\)[^;]*transparent[^;]*\)\s*;/,
     )
     expect(body).not.toMatch(/background:\s*var\(--teal-50\)\s*;/)
   })
@@ -43,8 +44,9 @@ describe('헤더 펼친 메뉴 고른 칸 띠 (FR-BID-01.49)', () => {
     // BUG-1681: 강조는 --open 하나 (#1681)
     const body = rule('\\.app-header__panel-col--open')
     expect(body).not.toBeNull()
+    // FR-BID-01.65 1-2 요구사항 변경: 원형(ellipse at 50% 0%) → 세로 선형(180deg)
     expect(body).toMatch(
-      /radial-gradient\(\s*ellipse[^,]*at 50% 0%,\s*var\(--teal-100\) 0%,[^;]*var\(--teal-50\)[^;]*transparent 100%\s*\)/,
+      /linear-gradient\(\s*180deg,\s*var\(--teal-100\) 0%,[^;]*var\(--teal-50\)[^;]*transparent 100%\s*\)/,
     )
   })
 })
