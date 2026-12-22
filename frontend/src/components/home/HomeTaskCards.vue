@@ -218,7 +218,7 @@ function onCardClick(card, event, navigate) {
 }
 
 /* 4열인데 목록이 좁으면(960~1440px, 칸 폭 93~126px) 숫자가 아이콘과 겹치고 「체크리스트」가 끊긴다 (BUG-1223).
-   목록 폭으로 재서 글자 · 여백을 줄인다 (아이콘 크기는 size 속성이 인라인이라 그대로). 1920(목록 556px)과 2열인 360은 그대로 둔다.
+   목록 폭으로 재서 글자 · 여백을 줄인다 (아이콘 크기는 size 속성이 인라인이라 그대로). 1920(목록 556px)과 600 미만(아래 따로)은 그대로 둔다.
    L3부터 아이콘은 이름 앞에 있어 모서리 자리는 없다 */
 @media (min-width: 600px) {
   @container (max-width: 549.98px) {
@@ -245,16 +245,52 @@ function onCardClick(card, event, navigate) {
   }
 }
 
-/* 360은 2열 2줄. 좁으니 안쪽 여백을 줄인다 */
+@media (min-width: 600px) {
+  /* FR-BID-01.69 14: 화살표는 오른쪽 아래. 그림 안쪽 여백(4px)을 빼고 보이는 끝이 왼쪽 여백과 같게 1px 내민다 */
+  .home-tasks__go {
+    align-self: flex-end;
+    margin-right: -1px;
+  }
+}
+
+/* FR-BID-01.69 9c: 600 미만도 한 줄에 4칸. 작은 칸이라 아이콘은 숨기고 이름 · 숫자를 가운데에 둔다 */
 @media (max-width: 599.98px) {
   .home-tasks__list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 6px;
   }
 
   .home-tasks__card {
-    min-height: 92px;
-    padding: 13px;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 60px;
+    padding: 8px 2px;
+    text-align: center;
+  }
+
+  .home-tasks__icon {
+    display: none;
+  }
+
+  .home-tasks__name {
+    font-size: 13px;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+
+  /* 고정폭 숫자를 끄고 자간을 조금 줄여 「120/124」도 양옆 여백을 두고 든다 */
+  .home-tasks__num {
+    font-size: 18px;
+    font-variant-numeric: normal;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+}
+
+/* FR-BID-01.69 16: 360 미만은 칸이 68px 안팎이라 숫자를 더 줄인다 */
+@media (max-width: 359.98px) {
+  .home-tasks__num {
+    font-size: 16px;
   }
 }
 </style>

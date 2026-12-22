@@ -31,12 +31,13 @@ describe('배포 검수 1.5차 홈 (FR-BID-01.36)', () => {
     expect(rule(fields, '.today-fields__progress')).toMatch(/today-fields-progress 3s /)
   })
 
-  it('H4 세 칸 사이 64px · 그림 125px · ㄱ자 모서리 4px · 뒤 흰 판이 칸 양옆으로 넓다', () => {
+  // FR-BID-01.69 (요구사항 변경): ㄱ자 선 바깥 모서리가 4px(--radius-sm) → 6px(--radius-md)
+  it('H4 세 칸 사이 64px · 그림 125px · ㄱ자 모서리 6px · 뒤 흰 판이 칸 양옆으로 넓다', () => {
     const intro = read('src/components/home/HomeIntro.vue')
     expect(rule(intro, '.home-intro__steps')).toMatch(/gap:\s*64px/)
     expect(rule(intro, '.home-intro__img')).toMatch(/width:\s*125px/)
     expect(rule(intro, '.home-intro__step::before')).toMatch(
-      /border-radius:\s*0 var\(--radius-sm\) 0 0/,
+      /border-radius:\s*0 var\(--radius-md\) 0 0/,
     )
     expect(rule(intro, '.home-intro__steps::before')).toMatch(/inset:\s*-48px -160px/)
   })
