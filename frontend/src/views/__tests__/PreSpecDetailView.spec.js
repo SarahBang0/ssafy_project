@@ -71,6 +71,15 @@ describe('FR-PRESPEC-01 사전규격 상세', () => {
     expect(wrapper.text()).not.toContain('본공고가 올라오면')
   })
 
+  it('BUG-1769: 되돌아가기 버튼의 글자는 「뒤로」다', async () => {
+    get.mockImplementation((url) =>
+      Promise.resolve(url.endsWith('/checklist') ? { checklist: null } : detail()),
+    )
+    await mountAt()
+
+    expect(wrapper.get('button.pre-spec-back').text()).toBe('뒤로')
+  })
+
   it('본공고가 있으면 공고 상세 링크를 보인다', async () => {
     get.mockImplementation((url) =>
       Promise.resolve(

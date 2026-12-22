@@ -5,6 +5,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 
 import { getBoard } from '@/api/plans'
 import { getConditions } from '@/api/companies'
+import { getRecentBids } from '@/api/recentBids'
 import { getRecommendedBids, getRecommendedPreSpecs } from '@/api/recommended'
 import { getWatches } from '@/api/watches'
 import { useAuthStore } from '@/stores/auth'
@@ -18,6 +19,11 @@ vi.mock('@/api/recommended', () => ({
   getRecommendedBids: vi.fn(),
   getRecommendedPreSpecs: vi.fn(),
 }))
+
+// '@/api/recentBids'(FR-BID-08.4 「최근 본 공고」)도 같은 방식으로 막는다.
+vi.mock('@/api/recentBids', () => ({ getRecentBids: vi.fn() }))
+
+export const recentBidsMock = vi.mocked(getRecentBids)
 
 // 두 박스 요청의 mock (spec이 '@/api/recommended'를 직접 import하면 이 도우미의 vi.mock보다 먼저 불려 막히지 않는다. 여기서 받아 쓴다)
 export const recommendedMocks = {
@@ -141,15 +147,36 @@ export function recommendedBidsBody(items = [], collectedAt = null) {
   return { items, page: 1, size: 3, totalCount: items.length, collectedAt }
 }
 
-// 다섯 요청을 기본 성공으로 맞춘다. overrides는 { board, watches, conditions, preSpecs, deadlines }: 값이면 resolve, Promise면 그대로 돌려준다.
-// 두 박스의 기본 응답은 줄이 하나 있고 collectedAt이 null이다 (01.2 spec의 「○시 기준」·「불러오는 중」 기대에 끼어들지 않는다).
-export function mockSummaryApis({ board, watches, conditions, preSpecs, deadlines } = {}) {
+// GET /api/members/me/recent-bids 항목. 제목 「최근 본 공고 n」.
+export function recentBidItem(n, overrides = {}) {
+  const { bid, closed, canceled } = watchItem(n)
+  return {
+    bid: { ...bid, title: `최근 본 공고 ${n}`, watched: false },
+    closed,
+    canceled,
+    ...overrides,
+  }
+}
+
+export const recentBidsBody = (items = [], collectedAt = null) => ({ items, collectedAt })
+
+// 여섯 요청을 기본 성공으로 맞춘다. overrides는 { board, watches, conditions, preSpecs, deadlines, recentBids }: 값이면 resolve, Promise면 그대로 돌려준다.
+// 최근 본 공고의 기본 응답은 빈 목록이다. 두 박스의 기본 응답은 줄이 하나 있고 collectedAt이 null이다 (01.2 spec의 「○시 기준」·「불러오는 중」 기대에 끼어들지 않는다).
+export function mockSummaryApis({
+  board,
+  watches,
+  conditions,
+  preSpecs,
+  deadlines,
+  recentBids,
+} = {}) {
   const asResult = (value) => (value instanceof Promise ? value : Promise.resolve(value))
   vi.mocked(getBoard).mockReset()
   vi.mocked(getWatches).mockReset()
   vi.mocked(getConditions).mockReset()
   vi.mocked(getRecommendedPreSpecs).mockReset()
   vi.mocked(getRecommendedBids).mockReset()
+  vi.mocked(getRecentBids).mockReset()
   vi.mocked(getBoard).mockImplementation(() => asResult(board ?? boardBody()))
   vi.mocked(getWatches).mockImplementation(() => asResult(watches ?? watchesBody()))
   vi.mocked(getConditions).mockImplementation(() => asResult(conditions ?? conditionsBody()))
@@ -159,6 +186,7 @@ export function mockSummaryApis({ board, watches, conditions, preSpecs, deadline
   vi.mocked(getRecommendedBids).mockImplementation(() =>
     asResult(deadlines ?? recommendedBidsBody([recommendedBidItem(1)])),
   )
+  vi.mocked(getRecentBids).mockImplementation(() => asResult(recentBids ?? recentBidsBody()))
 }
 
 // 대표(OWNER)로 본 화면: 맞춤 조건 줄의 「조건 바꾸기」·「조건 정하기」 버튼은 대표에게만 있다 (MATCH 정한 것 42번). 로그인 토큰은 두지 않는다.
@@ -206,7 +234,7 @@ export async function mountSummary({ attach = false } = {}) {
   return wrapper
 }
 
-// 구역 찾기 (data-testid: summary-plan · summary-watches · summary-conditions · summary-pre-specs · summary-deadlines)
+// 구역 찾기 (data-testid: summary-plan · summary-watches · summary-conditions · summary-pre-specs · summary-deadlines · summary-recent-bids)
 export const section = (wrapper, name) => wrapper.find(`[data-testid="summary-${name}"]`)
 
 // 글자가 빈 role=status는 뺀다: 맞춤 조건 줄(ConditionsBar)의 「조건을 저장했습니다」 자리는 읽기 프로그램이 알리려고 늘 비워 둔 채 있다 (FR-MATCH-01.25)

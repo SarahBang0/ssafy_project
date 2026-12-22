@@ -1,7 +1,7 @@
 // FR-BID-03.13 (디자인 시안 v2): 상세 화면 문구를 하십시오체로 바꿔(…어요 → …습니다) 기대 글자를 고침. 확인하는 동작은 그대로다.
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { createMemoryHistory, createRouter } from 'vue-router'
+import { createMemoryHistory, createRouter, createWebHistory } from 'vue-router'
 
 import BidDetailHeader from '@/components/BidDetailHeader.vue'
 import { BID_DETAIL_MOCK } from '@/api/mocks/bidDetail'
@@ -37,16 +37,18 @@ const badgeTexts = (wrapper) =>
 
 describe('BidDetailHeader', () => {
   // FR-BID-03.13 (디자인 시안 v2 B3): 경로 줄 글자가 「공고 검색 > 공고 상세」에서 「‹ 전체 공고」로 바뀌어 고침.
-  // 링크 주소(/bids)와 「공고 상세」가 링크가 아닌 글자(화면 읽기용)인 것은 그대로 확인한다.
-  it('경로 줄: 「전체 공고」는 /bids 링크이고 「공고 상세」는 링크가 아닌 글자다', () => {
+  // BUG-1769: 늘 /bids로 가던 링크 「전체 공고」가 들어온 화면으로 돌아가는 「뒤로」 버튼으로 바뀌어 고침 (「공고 상세」 확인은 그대로).
+  it('경로 줄: 링크 없이 「뒤로」 버튼 하나이고 「공고 상세」는 화면 읽기용 글자다', () => {
     const wrapper = mountHeader()
 
     const nav = wrapper.find('nav[aria-label="경로"]')
-    const links = nav.findAll('a')
-    expect(links).toHaveLength(1)
-    expect(links[0].text()).toBe('전체 공고')
-    expect(links[0].attributes('href')).toBe('/bids')
-    expect(nav.text()).toContain('공고 상세')
+    expect(nav.findAll('a')).toHaveLength(0)
+    const buttons = nav.findAll('button')
+    expect(buttons).toHaveLength(1)
+    expect(buttons[0].text()).toBe('뒤로')
+    const current = nav.get('[aria-current="page"]')
+    expect(current.text()).toBe('공고 상세')
+    expect(current.classes()).toContain('d-sr-only')
   })
 
   // FR-BID-03.19 3번(배포 검수 43): 배지 이름을 뜻이 바로 보이게 바꿔 아래 네 검사의 기대 글자만 새 이름으로 고쳤다
@@ -341,5 +343,77 @@ describe('FR-BID-03.26 상세 머리 배지 모양 · 순서 (#1696)', () => {
       '협상 계약',
       '12/03 내용 변경',
     ])
+  })
+})
+
+// BUG-1769: 「뒤로」는 사이트 안에서 들어왔으면 들어온 화면으로, 주소로 바로 들어왔으면 /bids로 간다.
+// 공통 버튼은 window.history.state를 보므로 메모리 기록이 아니라 실제 브라우저 기록(jsdom)으로 옮겨 다닌다.
+describe('BUG-1769 상세 머리 「뒤로」', () => {
+  const DETAIL = '/bids/R26BK01736987'
+  let history
+  let webRouter
+  let wrapper
+
+  // 앞 기록이 없는 새 탭 상태에서 시작한다
+  beforeEach(() => {
+    window.history.replaceState(null, '', '/')
+    history = createWebHistory()
+    const stub = { template: '<div />' }
+    webRouter = createRouter({
+      history,
+      routes: [
+        { path: '/', component: stub },
+        { path: '/bids', component: stub },
+        { path: '/bids/:bidNo', component: stub },
+        { path: '/posts/:postId', component: stub },
+      ],
+    })
+  })
+
+  afterEach(() => {
+    wrapper?.unmount()
+    history.destroy()
+    window.history.replaceState(null, '', '/')
+  })
+
+  async function clickBack() {
+    wrapper = mount(BidDetailHeader, {
+      props: { bid: BID_DETAIL_MOCK },
+      global: { plugins: [webRouter] },
+    })
+    const button = wrapper.find('nav[aria-label="경로"] button')
+    expect(button.exists(), '경로 줄에 「뒤로」 버튼이 있어야 한다').toBe(true)
+    await button.trigger('click')
+    await flushPromises()
+  }
+
+  it.each([
+    [
+      '조건이 든 전체 공고 목록',
+      '/bids?keyword=데이터&page=2',
+      '/bids',
+      { keyword: '데이터', page: '2' },
+    ],
+    ['게시판 글', '/posts/7', '/posts/7', {}],
+  ])(
+    '%s에서 들어왔으면 「뒤로」가 그 주소(%s) 그대로 돌아간다',
+    async (_from, address, path, query) => {
+      await webRouter.push(address)
+      await webRouter.push(DETAIL)
+
+      await clickBack()
+
+      // 뒤로 간 뒤의 fullPath는 한글이 인코딩돼 있어 경로와 조건을 따로 견준다
+      await vi.waitFor(() => expect(webRouter.currentRoute.value.path).toBe(path))
+      expect(webRouter.currentRoute.value.query).toEqual(query)
+    },
+  )
+
+  it('주소로 바로 들어와 앞 화면이 없으면 「뒤로」가 /bids로 간다', async () => {
+    await webRouter.push(DETAIL)
+
+    await clickBack()
+
+    await vi.waitFor(() => expect(webRouter.currentRoute.value.fullPath).toBe('/bids'))
   })
 })
