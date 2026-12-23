@@ -106,9 +106,11 @@ cd frontend && npm install && npm run dev
 
 | 변수 | 어디에 | 무엇 |
 |---|---|---|
-| `DATA_GO_KR_SERVICE_KEY` | 레포 루트 `.env` | 공공데이터포털 인증키 (Decoding) |
+| `DATA_GO_KR_SERVICE_KEY` | 레포 루트 `.env`에 두고, 백엔드 실행 창으로 옮김 | 공공데이터포털 인증키 (Decoding) |
 | `DB_URL` · `DB_USERNAME` · `DB_PASSWORD` · `JWT_SECRET` | 백엔드 실행 창 | MySQL 연결과 토큰 서명 키 ([runbook 3장](docs/runbook/로컬-실행-초기-적재.md)) |
 | `AI_BASE_URL` · `AI_INTERNAL_KEY` | 백엔드 실행 창 | AI 서버 주소(예: `http://localhost:8000`)와 내부 키. 비우면 AI 기능만 꺼짐 |
+
+백엔드는 `.env` 파일을 직접 읽지 않고 실행 창의 환경변수만 읽습니다. 켜기 전에 [runbook 3장](docs/runbook/로컬-실행-초기-적재.md)의 `Get-Content … .env` 줄(Windows PowerShell)로 `.env` 값을 환경변수로 옮깁니다. 옮기지 않으면 앱은 켜지지만 키가 비어 공고 수집이 「서비스키가 없습니다」로 실패합니다.
 
 테스트: `cd backend && ./gradlew test` · `cd frontend && npm test` · `cd ai/server && python -m pytest -q`
 
