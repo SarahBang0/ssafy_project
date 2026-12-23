@@ -1,6 +1,6 @@
 # FR-BOARD-02.11 게시판 정렬 「오래된순」 (서버)
 
-이슈 #1821 · PR (미정) · 수용 기준 [BOARD.md 「FR-BOARD-02.11」](../../requirements/BOARD.md) · 결정 D-24·D-80 · 커밋 Red `86349910` / Green `d4f08123`
+이슈 #1821 · PR #1824 · 수용 기준 [BOARD.md 「FR-BOARD-02.11」](../../requirements/BOARD.md) · 결정 D-24·D-80 · 커밋 Red `86349910` / Green `d4f08123`
 
 ## 빈틈 질문
 
