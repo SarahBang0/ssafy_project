@@ -1,5 +1,6 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
+import { useDisplay } from 'vuetify'
 
 import UiChip from '@/components/ui/UiChip.vue'
 import UiRangeField from '@/components/ui/UiRangeField.vue'
@@ -20,7 +21,7 @@ const props = defineProps({
   filter: { type: Object, default: () => ({}) },
   // 공공조달분류 이름 배열 (부르는 건 화면, 02.17)
   categories: { type: Array, default: () => [] },
-  // FR-BID-02.38 사전규격 탭 모드: 분류 · 협상은 disabled · 값 비움 · 안내 한 줄, 마감일·마감 포함 문구는 의견 마감, 올리는 값에 분류 · 협상이 없다
+  // FR-BID-02.38 사전규격 탭 모드: 분류 · 협상은 disabled · 값 비움 · 분류 칸 자리 글자가 안내(FR-BID-01.72), 마감일·마감 포함 문구는 의견 마감, 올리는 값에 분류 · 협상이 없다
   preSpec: { type: Boolean, default: false },
 })
 
@@ -107,6 +108,11 @@ const canApply = computed(() => result.value.canApply)
 const chips = computed(() => toFilterChips(props.filter, { preSpec: props.preSpec }))
 const expanded = ref(chips.value.length === 0)
 const showBody = computed(() => expanded.value)
+// FR-BID-01.72: 접혀 있고 적용한 조건이 없으면 안내 글자가 제목 옆 같은 줄에 온다
+const noneShown = computed(() => !expanded.value && chips.value.length === 0)
+// FR-BID-01.73: 폭 600 미만은 「펼치기」와 붙지 않게 짧은 문구를 쓴다
+const { xs } = useDisplay()
+const noneText = computed(() => (xs.value ? '적용한 조건 없음' : '적용한 조건이 없습니다'))
 
 // 올릴 값에서 사전규격 탭이면 분류 · 협상 키를 뺀다
 function forTab(filter) {
@@ -168,8 +174,14 @@ defineExpose({
 
 <template>
   <section class="filter-panel">
-    <div class="filter-panel__head d-flex align-center justify-space-between">
-      <h2 class="filter-panel__title">상세 검색</h2>
+    <div
+      class="filter-panel__head d-flex align-center justify-space-between"
+      :class="{ 'filter-panel__head--none': noneShown }"
+    >
+      <div class="filter-panel__heading">
+        <h2 class="filter-panel__title">상세 검색</h2>
+        <span v-if="noneShown" class="filter-panel__none ui-mute">{{ noneText }}</span>
+      </div>
       <v-btn
         variant="text"
         size="small"
@@ -186,10 +198,11 @@ defineExpose({
     </div>
 
     <!-- 접혀 있을 때: 적용한 조건 칩 (× 하나 빼기) -->
-    <div v-if="!expanded" class="d-flex flex-wrap align-center ga-2" data-testid="filter-chips">
-      <span v-if="chips.length === 0" class="filter-panel__none ui-mute"
-        >적용한 조건이 없습니다</span
-      >
+    <div
+      v-if="!expanded && chips.length > 0"
+      class="d-flex flex-wrap align-center ga-2"
+      data-testid="filter-chips"
+    >
       <UiChip v-for="chip in chips" :key="chip.key" tone="keyword" class="filter-panel__chip">
         {{ chip.label }}
         <button
@@ -207,7 +220,12 @@ defineExpose({
       <!-- FR-BID-02.27 S1: 이름표는 모두 칸 위(분류 · 수요기관 · 금액 (원) · 마감일), 칸은 01.35 G2 모양 -->
       <v-row dense>
         <v-col cols="12" md="5">
-          <label for="filter-category" class="ui-field-label">분류</label>
+          <label
+            for="filter-category"
+            class="ui-field-label"
+            :class="{ 'filter-panel__label--off': preSpec }"
+            >분류</label
+          >
           <!-- FR-BID-01.66 1번: 글자를 치면 이름(value)에 그 글자가 든 분류만 남는다. 건수 숫자로는 찾지 않고, 남은 항목이 없는 묶음 제목은 Vuetify가 뺀다 -->
           <v-autocomplete
             id="filter-category"
@@ -218,13 +236,17 @@ defineExpose({
             :items="categories"
             filter-keys="value"
             no-data-text="맞는 분류가 없습니다"
-            placeholder="중분류"
+            :placeholder="preSpec ? '사전규격에는 분류·협상 정보가 없습니다' : '중분류'"
+            :menu-icon="preSpec ? '' : undefined"
             variant="outlined"
             density="comfortable"
             hide-details
             :disabled="preSpec"
             class="ui-field filter-panel__category"
-            :class="{ 'filter-panel__category--typing': categorySearch }"
+            :class="{
+              'filter-panel__category--typing': categorySearch,
+              'filter-panel__category--off': preSpec,
+            }"
             :menu-props="{ contentClass: 'ui-category-menu' }"
             @keydown="onCategoryKeydown"
           >
@@ -277,7 +299,6 @@ defineExpose({
               </div>
             </template>
           </v-autocomplete>
-          <p v-if="preSpec" class="filter-panel__note">사전규격에는 분류·협상 정보가 없습니다</p>
         </v-col>
         <v-col cols="12" md="7">
           <label for="filter-agency" class="ui-field-label">수요기관</label>
@@ -361,6 +382,7 @@ defineExpose({
           :model-value="form.negotiation"
           label="제안서로 평가하는 공고만"
           :disabled="preSpec"
+          :class="{ 'filter-panel__off-chip': preSpec }"
           @update:model-value="toggleNow('negotiation', $event)"
         />
         <UiToggleChip
@@ -370,11 +392,13 @@ defineExpose({
           class="filter-panel__closed"
           @update:model-value="toggleNow('includeClosed', $event)"
         />
-        <v-spacer />
-        <button type="button" class="filter-panel__reset" @click="reset">초기화</button>
-        <v-btn variant="flat" class="filter-panel__apply" :disabled="!canApply" @click="apply">
-          적용
-        </v-btn>
+        <!-- FR-BID-01.73: 두 버튼은 한 묶음이라 자리가 모자라면 함께 다음 줄로 내려가고, 늘 오른쪽 끝에 붙는다 -->
+        <div class="filter-panel__buttons">
+          <button type="button" class="filter-panel__reset" @click="reset">초기화</button>
+          <v-btn variant="flat" class="filter-panel__apply" :disabled="!canApply" @click="apply">
+            적용
+          </v-btn>
+        </div>
       </div>
     </div>
   </section>
@@ -387,6 +411,18 @@ defineExpose({
   margin: 12px 0 10px;
   padding-inline: 4px;
   color: var(--ink);
+}
+
+/* FR-BID-01.72: 접혀 있고 조건이 없으면 머리 줄 한 줄로 끝난다 */
+.filter-panel__head--none {
+  margin-bottom: 0;
+}
+
+.filter-panel__heading {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  white-space: nowrap;
 }
 
 .filter-panel__title {
@@ -405,11 +441,50 @@ defineExpose({
   font-size: var(--fs-small);
 }
 
-/* 사전규격 탭의 분류 칸 아래 안내 한 줄 (FR-BID-02.38) */
-.filter-panel__note {
-  margin-top: 4px;
-  color: var(--sub); /* --mute는 14px 글자에 대비가 모자라다 */
-  font-size: var(--fs-small);
+@media (max-width: 599.98px) {
+  .filter-panel__heading {
+    gap: 8px;
+  }
+
+  .filter-panel__none {
+    font-size: 13px;
+  }
+}
+
+/* FR-BID-01.72: 사전규격 탭에서 못 쓰는 분류 칸 · 협상 칩은 흐리게 하지 않고 빗금 바탕이다. 이 검색 상자에만 있다.
+   공통 규칙(vuetify-theme.css 칸, UiToggleChip 마우스 올림)은 클래스 3개라 4개로 이긴다 */
+.filter-panel__label--off {
+  color: var(--mute);
+}
+
+/* 커서: Vuetify가 못 쓰는 칸의 pointer-events를 꺼서 뿌리만 되살린다 (안쪽 칸은 그대로라 목록은 안 열린다) */
+.filter-panel__category--off {
+  pointer-events: auto;
+  cursor: not-allowed;
+}
+
+.filter-panel__category--off :deep(.v-field.v-field--disabled) {
+  opacity: 1;
+  background: var(--field-off-bg);
+}
+
+.filter-panel__category--off :deep(.v-field input::placeholder) {
+  color: var(--field-off-fg);
+  opacity: 1;
+  font-size: 14px;
+}
+
+@media (min-width: 960px) and (max-width: 1099.98px) {
+  .filter-panel__category--off :deep(.v-field input::placeholder) {
+    font-size: 13px;
+  }
+}
+
+.filter-panel__actions .filter-panel__off-chip.ui-toggle-chip--disabled {
+  opacity: 1;
+  background: var(--field-off-bg);
+  color: var(--field-off-fg);
+  cursor: not-allowed;
 }
 
 /* 분류 칸은 늘 한 줄(높이 --field-h): 긴 이름은 …로 줄이고, 글자를 치는 동안에는 고른 이름을 감춘다 (FR-BID-01.66 1번) */
@@ -435,6 +510,13 @@ defineExpose({
   font-size: var(--fs-small);
   line-height: 1;
   color: var(--accent-strong);
+}
+
+.filter-panel__buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
 }
 
 .filter-panel__apply {

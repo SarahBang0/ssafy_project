@@ -94,18 +94,18 @@ describe('FR-BOARD-01.15 글쓰기 화면 검수 (Z7)', () => {
     expect(wrapper.find('[data-testid="post-write"]').attributes('href')).toBe('/posts/new')
   })
 
-  it('[3] 글쓰기 · 글 수정은 경로 줄 아래 간격이 12px 더(mb-5), 목록은 그대로(mb-2)다', async () => {
+  // 요구사항 바뀜(FR-BOARD-02.11): 경로 줄이 없어져 그 아래 간격(mb-5 · mb-2) 대신 경로 줄이 없는지 본다
+  it('[3] 목록 · 글쓰기 · 글 수정에 경로 줄이 없다', async () => {
     await mountAt('/posts')
-    expect(wrapper.find('nav[aria-label="경로"]').classes()).toContain('mb-2')
+    expect(wrapper.find('nav[aria-label="경로"]').exists()).toBe(false)
 
     await router.push('/posts/new')
     await flushPromises()
-    expect(wrapper.find('nav[aria-label="경로"]').classes()).toContain('mb-5')
-    expect(wrapper.find('nav[aria-label="경로"]').classes()).not.toContain('mb-2')
+    expect(wrapper.find('nav[aria-label="경로"]').exists()).toBe(false)
 
     await router.push('/posts/7/edit')
     await flushPromises()
-    expect(wrapper.find('nav[aria-label="경로"]').classes()).toContain('mb-5')
+    expect(wrapper.find('nav[aria-label="경로"]').exists()).toBe(false)
   })
 
   it('[1] 글쓰기 · 글 수정 폼에 전용 클래스 post-form--paper가 붙고, 목록 화면에는 없다', async () => {

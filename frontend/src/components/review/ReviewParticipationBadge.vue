@@ -31,10 +31,12 @@ const fullText = computed(() =>
 </template>
 
 <style scoped>
-/* UiChip은 줄바꿈 없는 한 줄 칩이라, 긴 공고명이 칸을 넘지 않게 칩 폭을 칸에 맞추고 공고명만 말줄임한다 */
+/* UiChip은 줄바꿈 없는 한 줄 칩이라, 긴 공고명이 칸을 넘지 않게 칩 폭을 칸에 맞추고 공고명만 말줄임한다.
+   FR-REVIEW-04.13: 이 배지만 테두리 선을 없앤다. 색만 투명하게 해 1px 자리(크기)는 그대로 둔다 */
 .participation-badge.ui-chip {
   max-width: 100%;
   min-width: 0;
+  border-color: transparent;
 }
 
 .participation-badge__icon {

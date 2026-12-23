@@ -293,6 +293,16 @@ describe('FR-MYPAGE-01.7 SectionShell', () => {
     expect(current()).toEqual([label])
   })
 
+  // 테스트는 CSS를 그리지 않아 스타일 글자를 읽는다
+  it('좁은 폭 위쪽 탭의 청록 선은 둥근 3px이고 회색 선(안쪽 그림자)을 덮는다 (FR-NOTI-02.12)', () => {
+    expect(shellSource).toMatch(
+      /\.section-shell__tabs \{[^}]*padding: 0 var\(--page-pad\) 1px;[^}]*box-shadow: inset 0 -1px 0 var\(--line\);/,
+    )
+    expect(shellSource).toMatch(
+      /\.section-shell__tab--active::after \{[^}]*bottom: -1px;[^}]*height: 3px;\s*border-radius: 999px;\s*background: var\(--accent-strong\);/,
+    )
+  })
+
   it('우리 회사: LNB 아래에 회사 이름과 「회사 화면에서 보기」(/companies/내 회사) 상자가 있고, 대표가 아니면 「대표만 고칠 수 있습니다」가 붙는다', async () => {
     await mountShell({ section: 'company', path: '/me/follows' })
 

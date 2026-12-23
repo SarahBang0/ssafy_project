@@ -119,32 +119,8 @@ function refreshCategories(current) {
   )
 }
 
-// FR-BID-01.68 (지은 댓글 91): 탭별로 알고 있는 건수. 탭 · 정렬 · 쪽을 바꿔도 두고 새 숫자가 오면 바꾼다.
+// FR-BID-01.68 · 01.74: 탭별로 알고 있는 건수. 탭 · 정렬 · 쪽 · 검색어 · 필터를 바꿔도 두고 새 숫자가 오면 바꾼다.
 const counts = reactive({ bids: null, prespec: null })
-let countedTab = null
-let commonSignature = null // 두 탭 공통 조건 (분류 · 협상 · 기관 코드 · 정렬 · 쪽 제외)
-let ownSignature = null // 지금 탭의 요청 조건 (정렬 · 쪽 · 크기 제외)
-
-// 조건이 바뀐 탭의 건수만 비운다: 공통 조건이면 두 탭, 같은 탭의 그 밖의 조건이면 지금 탭. 탭만 바뀌면 그대로 둔다.
-// 다른 탭에 있던 동안의 건수는 공통 조건으로 센 것이라, 뒤로 가기로 분류 등이 되살아난 채 돌아오면 지금 탭을 비운다.
-function clearStaleCounts(parsed, currentTab) {
-  const signatureOf = (source) => {
-    const params = toSearchParams(source)
-    for (const key of ['sort', 'page', 'size']) delete params[key]
-    return JSON.stringify(params)
-  }
-  const common = signatureOf(withoutPreSpecKeys(parsed))
-  const own = signatureOf(activeCondition.value)
-  if (common !== commonSignature) {
-    counts.bids = null
-    counts.prespec = null
-  } else if (own !== (currentTab === countedTab ? ownSignature : common)) {
-    counts[currentTab] = null
-  }
-  countedTab = currentTab
-  commonSignature = common
-  ownSignature = own
-}
 
 // FR-BID-02.39 다른 탭 건수: 공통 조건(분류·협상·기관 코드·정렬·쪽 제외)에 page=1·size=1로 부른 totalCount.
 // 대상 탭과 조건이 지난번과 다를 때만 다시 부르고(정렬·쪽만 바뀌면 안 부름), 마지막 요청의 응답만 반영한다 (BUG-1394과 같은 방식).
@@ -190,7 +166,6 @@ watch(
     const parsed = parseSearchQuery(query)
     syncPanelFilter(parsed)
     retrying.value = false
-    clearStaleCounts(parsed, tab.value)
     refreshOtherCount(parsed, tab.value)
     if (tab.value === 'prespec') {
       preSpecSearch.search(withoutPreSpecKeys(parsed)) // 사전규격 탭은 분류 건수와 공고 검색을 부르지 않는다
@@ -292,7 +267,7 @@ const showPagination = computed(
          좁아도 탭+정렬 한 줄 아래에 회색 선 (FR-BID-01.66 2차-2, 모양은 tokens.css .ui-sort-tabs) -->
     <div class="ui-sort-tabs mt-6 mb-2">
       <div class="bid-search__tabbar ui-sort-tabs__bar">
-        <v-tabs :model-value="tab" align-tabs="start" @update:model-value="switchTab">
+        <v-tabs :model-value="tab" align-tabs="start" hide-slider @update:model-value="switchTab">
           <v-tab value="bids" class="text-none">
             <span class="bid-search__steady" data-text="입찰 공고">입찰 공고</span
             ><span

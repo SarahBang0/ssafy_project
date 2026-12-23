@@ -146,10 +146,10 @@ async function pick(key, label) {
 const note = () => wrapper.find('[data-testid="watch-stage-limit-note"]')
 
 describe('FR-MYPAGE-01.22 단계 거르기 (수용 기준 6 · 7)', () => {
-  it('[7] 「단계」를 고르면 지금 상태 · 종류 조건으로 1쪽 size=100을 받고 그 단계 카드만 그리며 쪽 넘김은 숨긴다. 주소에 ?stage=가 남는다', async () => {
+  it('[7] 「단계」를 고르면 지금 상태 조건으로 1쪽 size=100을 받고 그 단계 카드만 그리며 쪽 넘김은 숨긴다. 주소에 ?stage=가 남는다', async () => {
     vi.mocked(getWatches).mockResolvedValue(list({ totalCount: 40 }))
-    await mountAt('/watches?status=ACTIVE&type=BID&page=2')
-    expect(lastCall()).toEqual({ page: 2, size: 8, sort: 'closeAt', status: 'ACTIVE', type: 'BID' })
+    await mountAt('/watches?status=ACTIVE&page=2')
+    expect(lastCall()).toEqual({ page: 2, size: 8, sort: 'closeAt', status: 'ACTIVE' })
     expect(wrapper.findComponent(ListPagination).exists()).toBe(true)
 
     await pick('stage', '준비')
@@ -159,9 +159,8 @@ describe('FR-MYPAGE-01.22 단계 거르기 (수용 기준 6 · 7)', () => {
       size: 100,
       sort: 'closeAt',
       status: 'ACTIVE',
-      type: 'BID',
     })
-    expect(query()).toEqual({ status: 'ACTIVE', type: 'BID', stage: 'PREP', page: '1' })
+    expect(query()).toEqual({ status: 'ACTIVE', stage: 'PREP', page: '1' })
     expect(titles()).toEqual(['찜한 공고 2', '찜한 공고 3'])
     expect(selectOf('stage').get('.ui-select__field').text()).toBe('단계준비')
     expect(wrapper.findComponent(ListPagination).exists()).toBe(false)
@@ -201,7 +200,9 @@ describe('FR-MYPAGE-01.22 단계 거르기 (수용 기준 6 · 7)', () => {
     expect(titles()).toHaveLength(4)
 
     await pick('stage', '투찰')
-    await pick('kind', '사전규격')
+    // FR-MYPAGE-01.35: 종류 드롭다운 대신 「사전규격」 탭
+    await wrapper.get('[data-testid="watch-tab-preSpec"]').trigger('click')
+    await settle()
     expect(lastCall()).toEqual({ page: 1, size: 100, sort: 'closeAt', type: 'PRE_SPEC' })
     expect(query()).toEqual({ type: 'PRE_SPEC', stage: 'BID', page: '1' })
   })

@@ -132,7 +132,7 @@ function onSaved(payload) {
     <!-- FR-BID-01.66 2차-1 · 2차-2: 모양은 전체 공고 탭 줄과 같다 (tokens.css .ui-sort-tabs) -->
     <div class="ui-sort-tabs mb-2">
       <div class="ui-sort-tabs__bar">
-        <v-tabs :model-value="route.name" align-tabs="start" class="recommended__tabs">
+        <v-tabs :model-value="route.name" align-tabs="start" hide-slider class="recommended__tabs">
           <v-tab to="/recommended" value="recommended" exact class="text-none">
             입찰 공고<span v-if="countText(counts.bid)" class="recommended__count">{{
               countText(counts.bid)

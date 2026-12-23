@@ -774,9 +774,9 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 **공고 상세의 찜 필드** (아래 「할 일」 2번): `GET /api/bids/{bidNo}` 응답에 `watched` (boolean)·`memo` (string \| null)를 넣는다.
 로그인하지 않았거나 찜하지 않았으면 `false`·`null`. 메모 저장은 `PATCH /api/watches/{bidNo}/memo`라 메모에는 `watchId`가 필요 없다 (D-37 1번). 체크리스트를 읽을 때 쓰도록 `watchId` (number \| null)도 함께 준다 (FR-WATCH-01.9, D-109). 상세 응답의 나머지 필드는 「공고 상세」 절. FR-WATCH-01.4가 채운다 (그 전 FR-BID-03은 로그인과 관계없이 늘 `false`·`null`이었다).
 
-### 글 목록 `GET /api/posts` (BOARD-02.1·02.2·04.7, D-80)
+### 글 목록 `GET /api/posts` (BOARD-02.1·02.2·02.11·04.7, D-80)
 
-비로그인 공개 (선택 인증). 최신순으로 한 쪽씩 준다. 글 쓰기·고치기·지우기는 Access가 있어야 한다.
+비로그인 공개 (선택 인증). 기본 최신순으로 한 쪽씩 준다. 글 쓰기·고치기·지우기는 Access가 있어야 한다.
 
 | 파라미터 | 타입 | 뜻 |
 |---|---|---|
@@ -784,10 +784,11 @@ PUT 요청은 같은 모양. 대표만 수정 (D-08). 저장하면 같은 회사
 | `size` | number | 기본 20, 1~100 |
 | `category` | string | `QUESTION` · `INFO` · `BID_REVIEW` · `FREE`. 생략하거나 빈 값이면 전체. 대소문자·공백을 고치지 않는다 (`free`, `FREE `, 공백뿐이면 400) |
 | `keyword` | string | 앞뒤 공백을 뺀 뒤 100자까지 (이모지는 2자). 공백으로 나눈 낱말이 모두 제목이나 본문에 있는 글. 대소문자 무시, `%`·`_`·`!`·`\`는 글자 그대로. 빈 값·공백뿐이면 전체. 글쓴이 이름·회사명·이메일은 찾지 않는다 |
+| `sort` | string | `oldest`면 오래된순. 생략하거나 빈 값, `latest`, 그 밖의 값이면 최신순이다 (400을 내지 않는다, FR-BOARD-02.11) |
 
 - 응답 `data`: `{ items, page, size, totalCount }`. `totalCount`는 조건에 맞는 글 전체 수다.
 - 한 줄 `items[]`: `{ postId, category, title, author, bid, createdAt, commentCount }`. `author`는 「글 보기」와 같은 모양 (`companyId`·`companyName`·`withdrawn`, 탈퇴한 글쓴이는 `{ null, null, true }`). `bid`는 붙은 공고의 최신 차수 요약 `{ bidNoticeNo, title, status }`(예: `{"bidNoticeNo": "R26BK01736987", "title": "공고 제목", "status": "ACTIVE"}`)이고, 공고를 안 붙였거나 공고 행이 없으면 키는 있고 값은 `null`이다 (FR-BOARD-03.8). 본문·글쓴이 이름·이메일은 없다. `commentCount`는 그 글의 지우지 않은 댓글과 답글 수로, 「댓글 목록」의 `commentCount`와 같은 값이다. 댓글이 없으면 0이다.
-- 정렬은 `createdAt` 내림차순, 같은 초면 `postId`가 큰 글 먼저다. 글을 고쳐도 순서는 그대로다.
+- 정렬은 `createdAt` 내림차순, 같은 초면 `postId`가 큰 글 먼저다. 글을 고쳐도 순서는 그대로다. → 12/23 바뀜 (FR-BOARD-02.11): `sort=oldest`면 `createdAt` 오름차순, 같은 초면 `postId`가 작은 글 먼저다.
 - 오류: `page`·`size`가 숫자가 아니거나 범위 밖, `category`가 정해진 값이 아니거나 `keyword`가 101자 이상이면 400 `INVALID_INPUT`, Access가 만료·잘못되면 401 `UNAUTHORIZED`.
 
 ### 글 보기 `GET /api/posts/{postId}` (BOARD-01.1, D-80)
@@ -1129,7 +1130,7 @@ Access 필요. 고른 공고의 조달청 개찰결과(`getOpengResultListInfoOp
 
 | 기능 | Method | URL | 인증 | FR |
 |---|---|---|---|---|
-| 게시글 목록 (응답은 「글 목록」 절, `keyword` 포함) | GET | `/api/posts?category=&keyword=&page=&size=` | — | BOARD-02 |
+| 게시글 목록 (응답은 「글 목록」 절, `keyword` 포함) | GET | `/api/posts?category=&keyword=&sort=&page=&size=` | — | BOARD-02 |
 | 게시글 작성 (「글 쓰기」 절) | POST | `/api/posts` | ✅ | BOARD-01 |
 | 게시글 상세·수정·삭제 | GET / PUT / DELETE | `/api/posts/{postId}` (상세 응답은 「글 보기」 절, 수정은 「글 고치기」 절, 삭제는 「글 지우기」 절) | 수정·삭제 ✅ | BOARD-01 |
 | 댓글 목록·작성 (목록 응답은 「댓글 목록」 절, 작성은 「댓글 쓰기」 절) | GET / POST | `/api/posts/{postId}/comments` | 작성 ✅ | BOARD-04 |

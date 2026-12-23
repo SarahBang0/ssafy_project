@@ -61,6 +61,7 @@ const panel = () => wrapper.findComponent(SearchFilterPanel)
 const field = (id) => wrapper.find(`#${id}`)
 const chipsText = () => wrapper.find('[data-testid="filter-chips"]').text()
 const buttonByText = (text) => wrapper.findAll('button').find((b) => b.text() === text)
+const categoryPlaceholder = () => field('filter-category').attributes('placeholder')
 const tabByName = (name) => wrapper.findAll('[role="tab"]').find((t) => t.text().startsWith(name))
 async function clickTab(name) {
   await tabByName(name).trigger('click')
@@ -87,17 +88,36 @@ afterEach(() => {
 })
 
 describe('FR-BID-02.38 분류 · 협상 칸 (체크리스트 1·2·7)', () => {
-  it('[1][7] 사전규격 탭에서는 분류 칸 · 협상 토글이 disabled이고 안내 한 줄이 보인다. 입찰 공고 탭으로 돌아오면 다시 누를 수 있고 안내가 없다', async () => {
+  it('[1][7] 사전규격 탭에서는 분류 칸 · 협상 토글이 disabled이고 분류 칸 자리 글자가 안내다. 입찰 공고 탭으로 돌아오면 다시 누를 수 있고 안내가 없다', async () => {
     await mountAt('/bids?tab=prespec')
     expect(field('filter-category').attributes('disabled')).toBeDefined()
     expect(field('filter-negotiation').attributes('disabled')).toBeDefined()
     expect(field('filter-include-closed').attributes('disabled')).toBeUndefined()
-    expect(wrapper.text()).toContain(NOTE)
+    expect(categoryPlaceholder()).toBe(NOTE) // FR-BID-01.72: 칸 아래 줄 → 자리 글자
 
     await clickTab('입찰 공고')
     expect(field('filter-category').attributes('disabled')).toBeUndefined()
     expect(field('filter-negotiation').attributes('disabled')).toBeUndefined()
+    expect(categoryPlaceholder()).toBe('중분류')
+  })
+
+  it('FR-BID-01.72: 사전규격 탭은 화살표와 안내 문단이 없고, 입찰 공고 탭으로 돌아오면 「중분류」와 화살표가 다시 있다', async () => {
+    await mountAt('/bids?tab=prespec')
+    const arrow = () => wrapper.find('.filter-panel__category .v-autocomplete__menu-icon')
+    expect(categoryPlaceholder()).toBe(NOTE)
+    expect(arrow().exists()).toBe(false)
+    expect(wrapper.find('p.filter-panel__note').exists()).toBe(false)
     expect(wrapper.text()).not.toContain(NOTE)
+
+    await clickTab('입찰 공고')
+    expect(categoryPlaceholder()).toBe('중분류')
+    expect(arrow().exists()).toBe(true)
+  })
+
+  it('FR-BID-01.72: 탭 줄에 Vuetify 기본 선(.v-tab__slider)이 없다', async () => {
+    await mountAt('/bids')
+    expect(tabByName('입찰 공고').exists()).toBe(true)
+    expect(wrapper.find('.ui-sort-tabs__bar .v-tab__slider').exists()).toBe(false)
   })
 
   it('[2] ?tab=prespec&category=SW&negotiation=true로 열어도 두 칸은 비어 있고 적용 칩에 분류 · 협상이 없으며 필터 초기화도 나오지 않는다', async () => {
@@ -106,7 +126,8 @@ describe('FR-BID-02.38 분류 · 협상 칸 (체크리스트 1·2·7)', () => {
     expect(wrapper.find('.v-select__selection').exists()).toBe(false) // 고른 분류 없음
     expect(wrapper.find('[data-testid="filter-chips"]').exists()).toBe(false) // 칩이 없어 펼친 채로 시작
     await collapsePanel()
-    expect(chipsText()).toBe('적용한 조건이 없습니다')
+    // FR-BID-01.72: 빈 칩 줄 대신 머리 줄에 문구
+    expect(wrapper.find('.filter-panel__head').text()).toContain('적용한 조건이 없습니다')
     expect(wrapper.text()).toContain('조건에 맞는 사전규격이 없습니다')
     expect(buttonByText('필터 초기화')).toBeUndefined()
   })

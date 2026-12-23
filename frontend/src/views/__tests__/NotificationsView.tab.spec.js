@@ -4,6 +4,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 
 import { getNotifications } from '@/api/notifications'
 import NotificationsView from '@/views/NotificationsView.vue'
+import viewSource from '@/views/NotificationsView.vue?raw'
 
 // BUG-1732 (FR-BID-01.41 1번, D-118): 알림함은 주소 ?tab=로 탭을 연다.
 // ?tab=community → 「커뮤니티」, ?tab=bid → 「공고」, tab 없음 → 「전체」. 그 밖의 값은 「전체」이고 주소는 고치지 않는다.
@@ -117,31 +118,47 @@ describe('NotificationsView 「모두 읽음」 버튼 자리 (FR-BID-01.65 10�
   })
 })
 
-describe('NotificationsView 안 읽은 줄 사이 구분선 (FR-BID-01.65 바뀜 3)', () => {
-  it('안 읽은 줄 다음도 안 읽은 줄일 때만 그 줄에 판 끝까지 잇는 구분선 표시가 붙는다', async () => {
-    const row = (id, read) => ({
-      id,
-      type: 'MATCH_NEW',
-      linkId: `R26BK${id}`,
-      title: `공고 ${id}`,
-      read,
-      createdAt: '2026-12-22T09:00:00+09:00',
-    })
-    vi.mocked(getNotifications).mockReset()
-    vi.mocked(getNotifications).mockResolvedValue({
-      items: [row(5, false), row(4, false), row(3, false), row(2, true), row(1, false)],
-      page: 1,
-      size: 12,
-      totalCount: 5,
-    })
-    await openAt('/me/notifications')
+describe('NotificationsView 목록 자리 (FR-NOTI-02.12)', () => {
+  const page = (items) => ({ items, page: 1, size: 12, totalCount: items.length })
+  const row = (id, read) => ({
+    id,
+    type: 'MATCH_NEW',
+    linkId: `R26BK${id}`,
+    title: `공고 ${id}`,
+    read,
+    createdAt: '2026-12-22T09:00:00+09:00',
+  })
+  const tabsHaveGap = () => wrapper.find('.ui-tabs').classes().includes('mb-3')
 
-    const marks = wrapper
-      .findAll('.noti__board li')
-      .map((li) => li.classes('noti__item--unread-pair'))
-    // 안읽음-안읽음 사이 두 곳만. 안읽음-읽음 사이, 마지막 줄(다음 줄 없음)은 그대로
-    expect(marks).toEqual([true, true, false, false, false])
-    wrapper.unmount()
+  afterEach(() => {
+    wrapper?.unmount()
     wrapper = undefined
+  })
+
+  it('목록은 탭 선에 바로 붙고 판 바탕 · 윗선 · 넓힌 구분선이 없으며, 불러오는 중 · 실패 · 빈 화면은 탭 줄과 간격이 있다', async () => {
+    vi.mocked(getNotifications).mockReset()
+    vi.mocked(getNotifications).mockReturnValueOnce(new Promise(() => {}))
+    await openAt('/me/notifications')
+    expect(tabsHaveGap()).toBe(true)
+    wrapper.unmount()
+
+    vi.mocked(getNotifications).mockRejectedValueOnce(new Error('x'))
+    await openAt('/me/notifications')
+    expect(tabsHaveGap()).toBe(true)
+    wrapper.unmount()
+
+    vi.mocked(getNotifications).mockResolvedValueOnce(page([]))
+    await openAt('/me/notifications')
+    expect(tabsHaveGap()).toBe(true)
+    wrapper.unmount()
+
+    vi.mocked(getNotifications).mockResolvedValueOnce(page([row(2, false), row(1, false)]))
+    await openAt('/me/notifications')
+    expect(tabsHaveGap()).toBe(false)
+    for (const li of wrapper.findAll('.noti__board li')) expect(li.classes()).toEqual([])
+
+    const style = viewSource.split('<style scoped>')[1]
+    expect(style).toMatch(/\.noti__board \.ui-list \{\s*border-top: 0;/)
+    expect(style).not.toMatch(/background|unread-pair/)
   })
 })

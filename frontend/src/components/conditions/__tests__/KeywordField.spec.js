@@ -6,9 +6,9 @@ import { mount } from '@vue/test-utils'
 
 import KeywordField from '@/components/conditions/KeywordField.vue'
 
-// FR-BID-01.64 7번: 순서는 이름 → 입력 칸 → 거절 문구 → 칩 줄이다 (Enter로 더한 칩이 입력 칸 아래에 생긴다)
+// FR-BID-01.64 7번: Enter로 더한 칩이 입력 칸 아래에 생긴다. FR-MYPAGE-01.36: 순서는 이름 → 입력 칸 → 칩 줄 → 거절 문구다
 describe('KeywordField 칩 위치 (FR-BID-01.64)', () => {
-  it('칩 줄이 이름과 입력 칸 뒤, 거절 문구 뒤에 있다', async () => {
+  it('칩 줄이 이름과 입력 칸 뒤, 거절 문구 앞에 있다', async () => {
     const wrapper = mount(KeywordField, {
       props: { label: '관심 키워드', kind: 'include', inputId: 'kw', modelValue: ['챗봇'] },
     })
@@ -24,8 +24,8 @@ describe('KeywordField 칩 위치 (FR-BID-01.64)', () => {
       Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
 
     expect(follows(label, input)).toBe(true)
-    expect(follows(input, error)).toBe(true)
-    expect(follows(error, chips)).toBe(true)
+    expect(follows(input, chips)).toBe(true)
+    expect(follows(chips, error)).toBe(true)
   })
 })
 

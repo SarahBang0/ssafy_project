@@ -173,6 +173,13 @@ describe('맞춤 공고 틀의 맞춤 조건 줄 (FR-MATCH-01.24)', () => {
     expect(wrapper.find('a[href="/company/conditions"]').exists()).toBe(false)
   })
 
+  it('FR-BID-01.72: 탭 줄에 Vuetify 기본 선(.v-tab__slider)이 없다', async () => {
+    await mountAt('/recommended')
+
+    expect(wrapper.find('.ui-sort-tabs__bar .v-tab--selected').exists()).toBe(true)
+    expect(wrapper.find('.ui-sort-tabs__bar .v-tab__slider').exists()).toBe(false)
+  })
+
   it('[3] dimmedKinds는 사전규격 탭이면 분류·협상이고 공고 탭이면 비어 있다', async () => {
     await mountAt('/recommended')
     const onBids = wrapper.findComponent(ConditionBadges).props('dimmedKinds')

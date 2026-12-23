@@ -24,6 +24,7 @@ import com.ssafy.bidalarm.global.client.G2bApiException;
 import com.ssafy.bidalarm.global.client.G2bAwardClient;
 import com.ssafy.bidalarm.global.client.G2bCallException;
 import com.ssafy.bidalarm.global.client.G2bConfigException;
+import com.ssafy.bidalarm.global.client.G2bFailures;
 import com.ssafy.bidalarm.global.exception.BusinessException;
 import com.ssafy.bidalarm.global.exception.ErrorCode;
 import com.ssafy.bidalarm.member.dto.MemberInfo;
@@ -42,6 +43,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
@@ -49,6 +52,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class AgencyReviewService {
 
+  private static final Logger log = LoggerFactory.getLogger(AgencyReviewService.class);
   private static final ZoneId KST = ZoneId.of("Asia/Seoul");
   private static final int CONTENT_MAX = 1000;
   // 평균은 1~5라 DECIMAL64(유효 16자리)의 나눗셈 오차가 5e-16 미만이다. 정확한 값이 x.x5여도
@@ -166,6 +170,7 @@ public class AgencyReviewService {
     try {
       bidders = g2bAwardClient.fetchBidderBiznos(bidNo);
     } catch (G2bCallException | G2bApiException | G2bConfigException e) {
+      log.warn("참가 확인 조달청 실패: bidNo={} {}", bidNo, G2bFailures.describe(e));
       throw new BusinessException(ErrorCode.G2B_UNAVAILABLE);
     }
     // 저장된 번호(USER-03 정리)와 Client 결과(04.2 정리) 모두 하이픈 없는 10자리다.

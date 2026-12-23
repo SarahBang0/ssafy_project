@@ -12,6 +12,9 @@
   --bg: #f2f2f2;
   /* 입력 칸 바탕 (FR-MYPAGE-01.29): 회색 버튼 · 배지 · 표 머리가 쓰는 --bg보다 연하다 */
   --field-bg: #f7f7f8;
+  /* FR-BID-01.72: 사전규격 탭에서 못 쓰는 분류 칸 · 협상 칩의 빗금 바탕과 글자 */
+  --field-off-bg: repeating-linear-gradient(135deg, #ececee 0 5px, #e0e0e3 5px 6px);
+  --field-off-fg: #5f5f5f;
   /* FR-BID-01.35 G3: 회색 보조 버튼(바탕 --bg)에 마우스를 올리면 한 단계 진한 회색 */
   --bg-hover: #e6e6e6;
   /* 페이지 바탕 (12/8 저녁, 예전 #F7F7F7) */
@@ -97,6 +100,13 @@
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 12px;
+  /* FR-BID-01.71: 로그인한 홈 첫 구역 장식 층(HomeHeroDrift)의 빛 덩어리. 가운데 색과 55% 지점 색 */
+  --drift-teal: #d5f0f3;
+  --drift-teal-mid: rgb(228 245 247 / 0.63);
+  --drift-sky: #d3e6fb;
+  --drift-sky-mid: rgb(227 239 252 / 0.6);
+  --drift-violet: #e6dcfa;
+  --drift-violet-mid: rgb(238 232 251 / 0.5);
   /* 카드 그림자 두 겹 · 떠 있는 메뉴는 테두리 없이 그림자 (챗봇 창은 FR-AI-01.21에서 바뀜: 아래 --chat-line · --shadow-chat) */
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 28px -4px rgba(14, 138, 156, 0.07);
   /* 카드 · 칩이 떠오를 때(마우스 올림) 조금 큰 그림자 (FR-BID-01.36 H1 히어로 키워드 칩) */
@@ -442,15 +452,50 @@
 .ui-sort-tabs__bar {
   display: flex;
   align-items: center;
-  border-bottom: 1px solid var(--line);
+  /* FR-BID-01.72: 선은 자리를 차지하지 않는 안쪽 그림자다. 고른 탭의 선이 덮는다 */
+  box-shadow: inset 0 -1px 0 var(--line);
 }
 .ui-sort-tabs__bar .v-tabs {
   min-width: 0;
+  /* 회색 선 자리까지 넓혀 가로 넘김 칸이 고른 탭의 선을 자르지 않게 한다 (탭은 48 그대로) */
+  height: calc(var(--v-tabs-height) + 1px);
   border-bottom: 0;
 }
 .ui-sort-tabs__sort {
   flex: 0 0 auto;
   margin-left: auto;
+  margin-bottom: 1px; /* 탭 칸이 1px 넓어진 만큼: 정렬 칸 자리는 그대로 */
+}
+/* FR-BID-01.72: 고른 탭의 선은 UiTabs와 같은 값 (Vuetify 버튼이 ::after를 써 ::before로 그린다) */
+.ui-sort-tabs__bar .v-tab.v-btn::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--accent-strong);
+  opacity: 0;
+  transform: scaleX(0.6);
+  transition:
+    opacity 160ms var(--ease-menu),
+    transform 160ms var(--ease-menu);
+  pointer-events: none;
+}
+.ui-sort-tabs__bar .v-tab.v-btn.v-tab--selected::before {
+  opacity: 1;
+  transform: scaleX(1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-sort-tabs__bar .v-tab.v-btn::before {
+    transition: none;
+    transform: none;
+  }
+}
+/* 가로 넘김 칸에 잘리지 않게 초점 테두리를 탭 안쪽에 그린다 */
+.ui-sort-tabs__bar .v-tab.v-btn:focus-visible {
+  outline-offset: -2px;
 }
 /* 좁을 때(480px 이하, 360은 본문 328): 탭 여백과 정렬 칸을 줄여 한 줄에 둔다. 펼친 목록은 칸보다 넓게, 오른쪽 끝을 맞춰 왼쪽으로 */
 @container (max-width: 480px) {

@@ -62,7 +62,7 @@ const includeField = ref(null)
 const excludeField = ref(null)
 const budgetField = ref(null)
 
-// 박스 모드의 칸 배치: 기본 모드는 한 줄에 하나(여백 mb-6), 박스 모드는 v-row·v-col 두 칸.
+// 칸 배치: 기본 모드는 폭 960 이상에서 CSS grid 두 칸, 미만은 한 줄에 하나(여백 mb-6, FR-MYPAGE-01.37). 박스 모드는 v-row·v-col 두 칸.
 // <component :is>에 'v-row' 글자를 주면 앱(vite-plugin-vuetify autoImport)에서 풀리지 않아 컴포넌트를 직접 넘긴다.
 const rowTag = computed(() => (props.inBox ? VRow : 'div'))
 const colTag = computed(() => (props.inBox ? VCol : 'div'))
@@ -190,8 +190,8 @@ defineExpose({ focus, saving: busy })
       맥 크롬 한글 입력기는 조합 중 Enter를 키 누름 없이 Enter 글자로만 보내기도 해서, 키워드 칸이 Enter를 막아도 폼이 제출됐다.
     -->
     <form novalidate @submit.prevent>
-      <!-- 박스 모드: 관심 · 제외 / 예산 · 분류 두 칸 (DOM 순서 = 화면 순서). 기본 모드는 한 줄에 하나 -->
-      <component :is="rowTag">
+      <!-- 관심 · 제외 / 예산 · 분류 두 칸 (DOM 순서 = 화면 순서). 박스 모드는 v-row, 기본 모드는 폭 960 이상에서 CSS grid (FR-MYPAGE-01.37) -->
+      <component :is="rowTag" :class="{ 'conditions-form__fields': !inBox }">
         <component :is="colTag" v-bind="colProps">
           <KeywordField
             ref="includeField"
@@ -241,49 +241,57 @@ defineExpose({ focus, saving: busy })
           />
         </component>
       </component>
-      <div class="conditions-form__negotiation">
-        <UiToggleChip
-          v-model="negotiationOnly"
-          label="제안서로 평가하는 공고만 보기"
-          input-id="conditions-negotiation"
-          :disabled="busy"
-          @update:model-value="applyNegotiation"
-        />
-        <!-- FR-MATCH-02.7 R4: 박스 모드는 누르는 즉시 저장되므로 그렇다고 알린다. 저장 버튼으로 함께 저장하는 기본 모드(회사 맞춤 조건 화면)에는 없다 -->
-        <span v-if="inBox" class="conditions-form__apply-note">바로 적용됩니다</span>
-      </div>
-      <!-- 폼 오류는 버튼 위 한 줄. PC는 버튼이 맨 아래 오른쪽, md 미만은 가로 꽉 참 -->
-      <p v-if="formError" role="alert" class="text-body-2 text-error mt-4 mb-0">{{ formError }}</p>
-      <div class="d-flex justify-end mt-6" :class="{ 'ga-3': inBox || cancelable }">
-        <!-- 「취소」: 저장 중에는 막고, 누를 때 입력 칸이 blur되지 않게 같은 mousedown 처리.
-             좁은 화면에서는 글자 폭이고 저장 버튼이 나머지를 채운다 -->
-        <v-btn
-          v-if="inBox || cancelable"
-          type="button"
-          variant="outlined"
-          size="large"
-          :disabled="busy"
-          @mousedown.prevent
-          @click="emit('cancel')"
+      <!-- 폭 960 이상: 체크박스는 왼쪽 끝, 「취소」 · 저장은 오른쪽 끝에 한 줄 (FR-MYPAGE-01.37). 미만은 위아래로 쌓인다 -->
+      <div class="conditions-form__footer">
+        <div class="conditions-form__negotiation">
+          <UiToggleChip
+            v-model="negotiationOnly"
+            label="제안서로 평가하는 공고만 보기"
+            input-id="conditions-negotiation"
+            :disabled="busy"
+            @update:model-value="applyNegotiation"
+          />
+          <!-- FR-MATCH-02.7 R4: 박스 모드는 누르는 즉시 저장되므로 그렇다고 알린다. 저장 버튼으로 함께 저장하는 기본 모드(회사 맞춤 조건 화면)에는 없다 -->
+          <span v-if="inBox" class="conditions-form__apply-note">바로 적용됩니다</span>
+        </div>
+        <!-- 폼 오류: 폭 960 이상은 체크박스 · 버튼 줄 위 한 줄(CSS order), 미만은 체크박스와 버튼 사이 -->
+        <p v-if="formError" role="alert" class="conditions-form__error text-body-2 text-error">
+          {{ formError }}
+        </p>
+        <div
+          class="conditions-form__actions d-flex justify-end"
+          :class="{ 'ga-3': inBox || cancelable }"
         >
-          취소
-        </v-btn>
-        <!-- mousedown 기본 동작을 막아 누를 때 입력 칸이 blur되지 않게 한다.
-             blur로 예산 오류 줄이 생기면 버튼이 밀려 손을 뗄 때 클릭이 사라진다 (#471 리뷰).
-             검사는 save()가 blur 없이도 다시 하고, 키보드로 누르는 것은 그대로다 -->
-        <v-btn
-          type="button"
-          color="grey-darken-4"
-          size="large"
-          :block="smAndDown && !inBox && !cancelable"
-          :style="(inBox || cancelable) && smAndDown ? 'flex: 1 1 0' : undefined"
-          :loading="saving"
-          :disabled="applying"
-          @mousedown.prevent
-          @click="save"
-        >
-          {{ inBox ? '저장하고 다시 보기' : '저장하고 맞춤 공고 보기' }}
-        </v-btn>
+          <!-- 「취소」: 저장 중에는 막고, 누를 때 입력 칸이 blur되지 않게 같은 mousedown 처리.
+               좁은 화면에서는 글자 폭이고 저장 버튼이 나머지를 채운다 -->
+          <v-btn
+            v-if="inBox || cancelable"
+            type="button"
+            variant="outlined"
+            size="large"
+            :disabled="busy"
+            @mousedown.prevent
+            @click="emit('cancel')"
+          >
+            취소
+          </v-btn>
+          <!-- mousedown 기본 동작을 막아 누를 때 입력 칸이 blur되지 않게 한다.
+               blur로 예산 오류 줄이 생기면 버튼이 밀려 손을 뗄 때 클릭이 사라진다 (#471 리뷰).
+               검사는 save()가 blur 없이도 다시 하고, 키보드로 누르는 것은 그대로다 -->
+          <v-btn
+            type="button"
+            color="grey-darken-4"
+            size="large"
+            :block="smAndDown && !inBox && !cancelable"
+            :style="(inBox || cancelable) && smAndDown ? 'flex: 1 1 0' : undefined"
+            :loading="saving"
+            :disabled="applying"
+            @mousedown.prevent
+            @click="save"
+          >
+            {{ inBox ? '저장하고 다시 보기' : '저장하고 맞춤 공고 보기' }}
+          </v-btn>
+        </div>
       </div>
     </form>
   </v-card>
@@ -298,6 +306,15 @@ defineExpose({ focus, saving: busy })
 .conditions-form__card--page {
   padding: 20px 24px;
   background: var(--white);
+}
+/* FR-MYPAGE-01.37: 기본 모드 입력칸 두 칸. 줄 사이는 칸의 mb-6이 맡는다. 칩이 많아도 칸 폭이 밀리지 않게 minmax(0, 1fr) */
+@media (min-width: 960px) {
+  .conditions-form__fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+    align-items: start;
+  }
 }
 /* 협상(FR-BID-01.64 바뀜 4, FR-MYPAGE-01.30에서 세 곳 모두): 채운 칩 대신 체크박스 모양(18px 네모 + 글자).
    켜지면 네모가 청록으로 차고 흰 ✓, 글자는 청록 */
@@ -377,6 +394,56 @@ defineExpose({ focus, saving: busy })
     outline: none;
   }
   .conditions-form :deep(.ui-toggle-chip:has(.ui-toggle-chip__input:focus-visible)::before) {
+    outline: 2px solid var(--accent-strong);
+    outline-offset: 2px;
+  }
+}
+.conditions-form__error {
+  margin: 16px 0 0;
+}
+.conditions-form__actions {
+  margin-top: 24px;
+}
+/* FR-MYPAGE-01.37: 폭 960 이상은 체크박스(왼쪽 끝)와 버튼(오른쪽 끝)이 한 줄, 폼 오류는 그 위 한 줄.
+   위 칩에서 버튼까지 수정 화면은 32px(칸의 mb-6 + 8), 상자는 24px(칸의 mb-2 + 16) */
+@media (min-width: 960px) {
+  .conditions-form__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 8px;
+  }
+  .conditions-form__card--in-box .conditions-form__footer {
+    margin-top: 16px;
+  }
+  .conditions-form__negotiation,
+  .conditions-form__actions {
+    margin-top: 0;
+  }
+  .conditions-form__error {
+    order: -1;
+    flex: 0 0 100%;
+    margin-top: 0;
+  }
+}
+/* 폭 960~1023의 상자는 한 줄에 자리가 모자라 「바로 적용됩니다」를 600 미만처럼 체크 글자 바로 아래에 둔다 */
+@media (min-width: 960px) and (max-width: 1023.98px) {
+  /* 두 줄(약 53px)이 버튼(44px)보다 높아도 줄 높이가 버튼 높이로 남아 위 간격이 벌어지지 않게 한다 */
+  .conditions-form__card--in-box .conditions-form__negotiation {
+    display: block;
+    margin-block: -5px;
+  }
+  .conditions-form__apply-note {
+    display: block;
+    margin: -8px 0 0 26px;
+  }
+  .conditions-form__card--in-box :deep(.ui-toggle-chip:has(.ui-toggle-chip__input:focus-visible)) {
+    outline: none;
+  }
+  .conditions-form__card--in-box
+    :deep(.ui-toggle-chip:has(.ui-toggle-chip__input:focus-visible)::before) {
     outline: 2px solid var(--accent-strong);
     outline-offset: 2px;
   }
