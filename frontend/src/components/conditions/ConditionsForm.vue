@@ -62,7 +62,7 @@ const includeField = ref(null)
 const excludeField = ref(null)
 const budgetField = ref(null)
 
-// 박스 모드의 칸 배치: 기본 모드는 한 줄에 하나(여백 mb-6), 박스 모드는 v-row·v-col 두 칸.
+// 칸 배치: 기본 모드는 폭 960 이상에서 CSS grid 두 칸, 미만은 한 줄에 하나(여백 mb-6, FR-MYPAGE-01.37). 박스 모드는 v-row·v-col 두 칸.
 // <component :is>에 'v-row' 글자를 주면 앱(vite-plugin-vuetify autoImport)에서 풀리지 않아 컴포넌트를 직접 넘긴다.
 const rowTag = computed(() => (props.inBox ? VRow : 'div'))
 const colTag = computed(() => (props.inBox ? VCol : 'div'))
@@ -190,8 +190,8 @@ defineExpose({ focus, saving: busy })
       맥 크롬 한글 입력기는 조합 중 Enter를 키 누름 없이 Enter 글자로만 보내기도 해서, 키워드 칸이 Enter를 막아도 폼이 제출됐다.
     -->
     <form novalidate @submit.prevent>
-      <!-- 박스 모드: 관심 · 제외 / 예산 · 분류 두 칸 (DOM 순서 = 화면 순서). 기본 모드는 한 줄에 하나 -->
-      <component :is="rowTag">
+      <!-- 관심 · 제외 / 예산 · 분류 두 칸 (DOM 순서 = 화면 순서). 박스 모드는 v-row, 기본 모드는 폭 960 이상에서 CSS grid (FR-MYPAGE-01.37) -->
+      <component :is="rowTag" :class="{ 'conditions-form__fields': !inBox }">
         <component :is="colTag" v-bind="colProps">
           <KeywordField
             ref="includeField"
@@ -298,6 +298,19 @@ defineExpose({ focus, saving: busy })
 .conditions-form__card--page {
   padding: 20px 24px;
   background: var(--white);
+}
+/* FR-MYPAGE-01.37: 기본 모드 입력칸 두 칸. 줄 사이는 칸의 mb-6이 맡는다. 칩이 많아도 칸 폭이 밀리지 않게 minmax(0, 1fr) */
+@media (min-width: 960px) {
+  .conditions-form__fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+    align-items: start;
+  }
+  /* grid 안의 mb-6은 체크박스 위 여백(8px)과 겹쳐지지 않아 32px이 된다. 전과 같이 24px로 둔다 */
+  .conditions-form__fields + .conditions-form__negotiation {
+    margin-top: 0;
+  }
 }
 /* 협상(FR-BID-01.64 바뀜 4, FR-MYPAGE-01.30에서 세 곳 모두): 채운 칩 대신 체크박스 모양(18px 네모 + 글자).
    켜지면 네모가 청록으로 차고 흰 ✓, 글자는 청록 */

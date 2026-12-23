@@ -247,3 +247,21 @@ describe('CompanyConditionsView 안내 글자 (FR-USER-07.26)', () => {
     expect(desc().classes()).toContain('company-conditions__desc--pending')
   })
 })
+
+describe('CompanyConditionsView 수정 화면 배치 (FR-MYPAGE-01.37)', () => {
+  afterEach(() => wrapper?.unmount())
+
+  // 두 칸 모양은 CSS라 여기서는 칸 순서와 배치 클래스만 본다
+  it('네 칸은 배치 클래스 안에 관심 → 제외 → 예산 → 분류 순서이고 박스 모드의 v-row는 없다', async () => {
+    vi.mocked(getCategories).mockResolvedValue({ groups: [] })
+    await mountAs('OWNER', EMPTY)
+
+    const cells = wrapper.findAll('.conditions-form__fields > *')
+    expect(cells).toHaveLength(4)
+    expect(cells[0].find('#conditions-include-keyword').exists()).toBe(true)
+    expect(cells[1].find('#conditions-exclude-keyword').exists()).toBe(true)
+    expect(cells[2].find('#conditions-budget-min').exists()).toBe(true)
+    expect(cells[3].find('#conditions-category').exists()).toBe(true)
+    expect(wrapper.find('form .v-row').exists()).toBe(false)
+  })
+})
