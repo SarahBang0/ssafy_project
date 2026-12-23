@@ -258,7 +258,8 @@ const allTaken = computed(() => {
     >
       취소된 공고입니다 · 마지막 차수 기준으로 판정했습니다
     </p>
-    <!-- FR-BID-03.14: 판정 상자 오른쪽(1:1)에 aside 칸(3줄 요약). aside가 비면 판정 상자가 줄을 다 쓴다. 960 미만은 아래로 -->
+    <!-- FR-BID-03.14: 판정 상자 오른쪽에 aside 칸(3줄 요약). aside가 비면 판정 상자가 줄을 다 쓴다. 960 미만은 아래로.
+         FR-BID-01.75: 판정 상자는 최대 478, 요약이 나머지 폭 -->
     <div class="qualification__top mb-3" data-testid="qualification-top">
       <div v-if="!auth.isLoggedIn" class="qualification__box qualification__box--guest">
         <p class="mb-1">로그인하면 우리 회사가 지원할 수 있는지 검사해 드립니다</p>
@@ -571,6 +572,13 @@ const allTaken = computed(() => {
   min-width: 0;
 }
 
+/* FR-BID-01.75: 요약이 덜 꺾이게 판정 상자는 최대 478(안쪽 430 + 좌우 여백 48), 나머지는 요약이 쓴다. 혼자면 줄을 다 쓴다 */
+@media (min-width: 960px) {
+  .qualification__top > :first-child:not(:only-child) {
+    flex: 0 1 min(478px, calc(50% - 8px));
+  }
+}
+
 @media (max-width: 959.98px) {
   .qualification__top {
     flex-direction: column;
@@ -583,13 +591,12 @@ const allTaken = computed(() => {
   flex-direction: column;
 }
 
-/* FR-BID-01.75: 제목 줄 · 「n개 항목 중」 · 판정 글자는 한 줄씩, 배지와 프로필 링크는 마지막 한 줄(안 들어가면 링크만 다음 줄).
-   상자가 옆 요약만큼 늘어나면 남는 높이를 줄마다 똑같이 받아(stretch), 「n개 항목 중」은 줄 아래 · 판정 글자는 줄 위에 붙어 늘 한 묶음이다.
-   그래서 남는 높이는 묶음 위와 아래에 똑같이 놓인다. 배지 · 링크 글자 크기는 이 상자 안쪽 폭으로 정한다(@container) */
+/* FR-BID-01.75: 제목 줄 · 「n개 항목 중」 · 판정 글자는 한 줄씩, 배지(왼쪽 칸)와 프로필 링크(오른쪽 칸)는 마지막 한 줄.
+   상자가 옆 요약만큼 늘어나면 남는 높이는 모두 첫 줄(1fr)인 제목 줄 아래로 가고, 나머지는 한 덩어리로 상자 아래쪽에 붙는다. 배지 · 링크 글자 크기는 이 상자 안쪽 폭으로 정한다(@container) */
 .qualification__box--summary {
-  display: flex;
-  flex-flow: row wrap;
-  align-content: stretch;
+  display: grid;
+  grid-template-rows: 1fr;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   column-gap: 8px;
   container-type: inline-size;
@@ -597,7 +604,7 @@ const allTaken = computed(() => {
 
 .qualification__box--summary
   > :is(.qualification__who-line, .qualification__total, .qualification__overall) {
-  flex: 0 0 100%;
+  grid-column: 1 / -1;
 }
 
 /* FR-BID-01.68: 첫 줄 오른쪽 끝에 「다시 검사」 */
@@ -663,7 +670,6 @@ const allTaken = computed(() => {
 }
 
 .qualification__total {
-  align-self: flex-end;
   margin-top: 14px;
   color: var(--ink-soft);
   font-size: 16px;
@@ -672,7 +678,6 @@ const allTaken = computed(() => {
 .qualification__overall {
   display: flex;
   align-items: center;
-  align-self: flex-start;
   gap: 8px;
   margin-top: 4px;
   font-size: 26px;
@@ -693,7 +698,6 @@ const allTaken = computed(() => {
 .qualification__counts {
   display: flex;
   flex-wrap: wrap;
-  align-self: flex-end;
   gap: 6px;
   margin-top: 14px;
   padding: 0;
@@ -759,9 +763,9 @@ const allTaken = computed(() => {
 
 /* FR-BID-01.75: 프로필 링크는 배지와 같은 줄 오른쪽 끝, 높이도 배지와 같은 32 (「로그인하러 가기」는 위 모양 그대로) */
 .qualification__profile-btn {
-  align-self: flex-end;
+  align-self: center;
   min-height: 32px;
-  margin: 14px 0 0 auto;
+  margin: 14px 0 0;
 }
 
 /* 상자 안쪽이 좁으면 글자를 조금 줄여 배지와 링크를 한 줄로 */
@@ -789,18 +793,24 @@ const allTaken = computed(() => {
   }
 }
 
-/* 400 미만은 링크가 다음 줄로 내려가므로 15px 그대로 */
-@container (min-width: 400px) and (max-width: 467.98px) {
+/* 430 미만은 링크가 다음 줄로 내려가므로 15px 그대로 */
+@container (min-width: 430px) and (max-width: 467.98px) {
   .qualification__profile-btn {
     font-size: 14px;
   }
 }
 
-/* 링크가 다음 줄에 혼자 놓이는 좁은 상자는 누르는 높이 40. 더한 8은 위아래 여백에서 4씩 빼 글자 자리와 상자 높이는 같다 */
-@container (max-width: 399.98px) {
+/* 430 미만: 배지 아래 줄 오른쪽 끝에 링크 혼자. 누르는 높이 40이고 더한 8은 위아래 여백에서 4씩 빼 글자 자리와 상자 높이는 같다 */
+@container (max-width: 429.98px) {
+  .qualification__counts,
   .qualification__profile-btn {
+    grid-column: 1 / -1;
+  }
+
+  .qualification__profile-btn {
+    justify-self: end;
     min-height: 40px;
-    margin: 10px 0 -4px auto;
+    margin: 10px 0 -4px;
   }
 }
 

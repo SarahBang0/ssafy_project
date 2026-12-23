@@ -397,12 +397,12 @@ describe('판정 상자 배치 (FR-BID-06.13)', () => {
   })
 
   // jsdom은 배치를 계산하지 못해 규칙이 있는지를 소스로 본다 (폭별 측정은 PR 본문)
-  it('배지와 프로필 링크는 줄바꿈되는 한 줄이고, 글자 크기는 상자 안쪽 폭으로 줄인다 (FR-BID-01.75)', () => {
+  it('남는 높이는 제목 줄 아래로만 가고(grid 첫 줄 1fr), 배지 · 링크 글자 크기는 상자 안쪽 폭으로 줄인다 (FR-BID-01.75)', () => {
     const style = qualificationSource.slice(qualificationSource.indexOf('<style'))
     const box = style.match(/\n\.qualification__box--summary \{([^}]*)\}/)[1]
 
-    expect(box).toMatch(/flex-flow:\s*row wrap/)
-    expect(box).toMatch(/align-content:\s*stretch/)
+    expect(box).toMatch(/display:\s*grid/)
+    expect(box).toMatch(/grid-template-rows:\s*1fr/)
     expect(box).toMatch(/container-type:\s*inline-size/)
     expect(style).toMatch(
       /@container \(max-width: 520px\) \{[\s\S]*?\.qualification__count \{[^}]*font-size: 15px/,
