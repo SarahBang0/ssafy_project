@@ -264,4 +264,16 @@ describe('CompanyConditionsView 수정 화면 배치 (FR-MYPAGE-01.37)', () => {
     expect(cells[3].find('#conditions-category').exists()).toBe(true)
     expect(wrapper.find('form .v-row').exists()).toBe(false)
   })
+
+  it('체크박스와 「취소」 · 저장 버튼이 같은 줄 상자 안에 있고 체크박스가 앞이다', async () => {
+    vi.mocked(getCategories).mockResolvedValue({ groups: [] })
+    await mountAs('OWNER')
+    await button('맞춤 조건 수정하기').trigger('click')
+
+    const controls = wrapper.findAll('.conditions-form__footer :is(input, button)')
+    expect(controls).toHaveLength(3)
+    expect(controls[0].attributes('id')).toBe('conditions-negotiation')
+    expect(controls[1].text()).toBe('취소')
+    expect(controls[2].text()).toBe('저장하고 맞춤 공고 보기')
+  })
 })
