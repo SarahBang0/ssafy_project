@@ -133,11 +133,6 @@ function onRetry() {
   load(condition.value)
 }
 
-// 조건(분류·검색어·정렬·쪽)을 모두 지우고 1쪽으로 간다. 조건이 있을 때만 보이는 버튼이라 지금 주소와 같을 일은 없다.
-function resetSearch() {
-  router.push({ name: 'posts', query: {} })
-}
-
 // 정렬을 바꾸면 1쪽으로 간다. 분류·검색어는 남는다 (FR-BOARD-02.11).
 function changeSort(value) {
   const { category, keyword } = condition.value
@@ -249,8 +244,7 @@ async function goPage(next) {
       </div>
 
       <div v-else-if="view === 'no-match'" class="text-center py-8">
-        <p class="text-body-1 mb-4">조건에 맞는 글이 없습니다</p>
-        <v-btn color="grey-darken-4" @click="resetSearch">검색 초기화</v-btn>
+        <p class="text-body-1">조건에 맞는 글이 없습니다</p>
       </div>
 
       <div v-else class="text-center py-8">
