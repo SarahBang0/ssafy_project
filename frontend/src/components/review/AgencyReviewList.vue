@@ -2,6 +2,8 @@
 // FR-REVIEW-02 기관별 리뷰 목록 (기관 상세 「리뷰」 탭). 정렬 최신순·별점 높은순, 한 쪽 8개.
 // FR-MYPAGE-01.34: 정렬 칸은 기관 상세의 탭 줄에 있고, 여기는 sort를 받아 바뀌면 1쪽부터 다시 부른다.
 // 내 리뷰에만 「수정」·「삭제」. reloadKey가 바뀌면 지금 쪽을 다시 부른다. 지우면 changed를 올린다.
+// FR-REVIEW-06.7: 「수정」·「삭제」는 펼친 칸의 오른쪽 끝에 두고, 펼친 칸은 기관 리뷰 탭처럼 세부 점수를 가로로 놓는다.
+// 「참가 확인」은 접힌 줄에 그대로 두되, 목록이 좁으면(520 미만) 펼친 칸의 「수정」 앞으로 옮긴다 (같은 단추를 두 곳에 두고 폭으로 하나만 보인다).
 // FR-REVIEW-01.11 8번: 「리뷰 n」 제목 줄은 없다. 줄(또는 줄 끝 단추)을 누르면
 // 그 줄 아래에 세부 점수 3개를 펼친다. 목록을 다시 불러오면 모두 접힌다.
 // FR-REVIEW-04.8 (D-106): 참가 확인이 안 된 내 리뷰에는 「참가 확인」 단추(회사 프로필에 사업자번호가 있을 때)나
@@ -36,6 +38,9 @@ const page = ref(1)
 const body = ref(null)
 const failed = ref(false)
 const expanded = ref({}) // reviewId → 펼침
+// FR-REVIEW-06.7 6번: 「수정」을 누른 줄. 저장한 뒤 다시 받을 때 이 줄만 펼친 채로 둔다
+// (접으면 펼친 칸 안의 「수정」이 사라져, 창을 닫으며 돌아온 초점을 잃는다). 쪽 · 정렬 · 기관이 바뀌면 잊는다.
+let editingId = null
 let latest = 0
 
 async function load() {
@@ -55,7 +60,9 @@ async function load() {
       return
     }
     body.value = result
-    expanded.value = {}
+    const keep = result.items.some((review) => review.reviewId === editingId)
+    expanded.value = keep ? { [editingId]: true } : {}
+    editingId = null
   } catch {
     if (seq !== latest) return
     body.value = null
@@ -65,8 +72,9 @@ async function load() {
 
 watch(
   [() => props.agencyCode, () => props.reloadKey, () => props.sort],
-  ([, , sort], [, , before]) => {
+  ([code, , sort], [codeBefore, , before] = []) => {
     if (sort !== before) page.value = 1
+    if (sort !== before || code !== codeBefore) editingId = null
     load()
   },
   { immediate: true },
@@ -74,7 +82,13 @@ watch(
 
 function changePage(value) {
   page.value = value
+  editingId = null
   load()
+}
+
+function askEdit(review) {
+  editingId = review.reviewId
+  emit('edit', review)
 }
 
 const dateOf = (review) => formatExactTime(review.createdAt)?.slice(0, 10)
@@ -165,7 +179,7 @@ async function confirmDelete() {
           v-for="review in body.items"
           :key="review.reviewId"
           class="agency-reviews__row"
-          :class="{ 'agency-reviews__row--manage': review.mine }"
+          :class="{ 'agency-reviews__row--manage': showParticipate(review) }"
           @click="onRowClick(review, $event)"
         >
           <div class="agency-reviews__score">
@@ -189,31 +203,14 @@ async function confirmDelete() {
               회사 프로필에 사업자번호를 넣으면 참가를 확인할 수 있습니다
             </UiInfoNote>
           </div>
-          <div v-if="review.mine" class="agency-reviews__actions">
+          <div v-if="showParticipate(review)" class="agency-reviews__actions">
             <UiButton
-              v-if="showParticipate(review)"
               variant="text"
               small
               class="agency-reviews__participate"
               @click="askParticipation"
             >
               참가 확인
-            </UiButton>
-            <UiButton
-              variant="text"
-              small
-              class="agency-reviews__edit"
-              @click="emit('edit', review)"
-            >
-              수정
-            </UiButton>
-            <UiButton
-              variant="text"
-              small
-              class="agency-reviews__delete"
-              @click="askDelete(review)"
-            >
-              삭제
             </UiButton>
           </div>
           <button
@@ -226,16 +223,41 @@ async function confirmDelete() {
           >
             <v-icon :icon="isOpen(review) ? ChevronUp : ChevronDown" size="20" aria-hidden="true" />
           </button>
-          <dl
+          <div
             v-show="isOpen(review)"
             :id="`agency-review-detail-${review.reviewId}`"
             class="agency-reviews__detail"
           >
-            <div v-for="field in RATING_FIELDS" :key="field.key">
-              <dt>{{ field.label }}</dt>
-              <dd><UiStars :value="review[field.key]" show-value /></dd>
+            <dl class="agency-reviews__scores">
+              <div v-for="field in RATING_FIELDS" :key="field.key">
+                <dt>{{ field.label }}</dt>
+                <dd><UiStars :value="review[field.key]" show-value /></dd>
+              </div>
+            </dl>
+            <!-- 단추 옆 빈 곳을 눌러도 줄이 접히지 않게 막는다 -->
+            <div v-if="review.mine" class="agency-reviews__manage" @click.stop>
+              <UiButton
+                v-if="showParticipate(review)"
+                variant="text"
+                small
+                class="agency-reviews__participate-narrow"
+                @click="askParticipation"
+              >
+                참가 확인
+              </UiButton>
+              <UiButton variant="text" small class="agency-reviews__edit" @click="askEdit(review)">
+                수정
+              </UiButton>
+              <UiButton
+                variant="text"
+                small
+                class="agency-reviews__delete"
+                @click="askDelete(review)"
+              >
+                삭제
+              </UiButton>
             </div>
-          </dl>
+          </div>
         </li>
       </ul>
       <ListPagination
@@ -308,9 +330,15 @@ async function confirmDelete() {
   background: var(--bg);
 }
 
-/* 펼친 칸: 그 줄 안 맨 아래 --bg 상자 */
+/* 펼친 칸: 그 줄 안 맨 아래 --bg 상자.
+   FR-REVIEW-06.7: 기관 리뷰 탭과 같은 모양 — 왼쪽 세부 점수(가로), 오른쪽 끝 「수정」·「삭제」 */
 .agency-reviews__detail {
   grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
   margin: 0;
   padding: 12px 16px;
   border-radius: var(--radius-md);
@@ -318,13 +346,28 @@ async function confirmDelete() {
   font-size: var(--fs-small);
 }
 
-.agency-reviews__detail div {
+.agency-reviews__scores {
   display: flex;
   flex-wrap: wrap;
+  gap: 8px 32px;
+  margin: 0;
+}
+
+.agency-reviews__scores div {
+  display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 4px 16px;
-  line-height: 2;
+  gap: 8px;
+}
+
+/* 단추 높이만큼 칸이 커지지 않게 위아래로 당긴다. 자리가 모자라면 단추만 다음 줄 오른쪽으로 */
+.agency-reviews__manage {
+  display: flex;
+  margin: -8px -8px -8px auto;
+}
+
+/* 넓을 때 「참가 확인」은 접힌 줄에 있다. 펼친 칸의 것은 좁을 때만 */
+.agency-reviews__participate-narrow {
+  display: none;
 }
 
 .agency-reviews__detail dt {
@@ -355,7 +398,7 @@ async function confirmDelete() {
   overflow-wrap: anywhere;
 }
 
-/* 목록이 좁으면 단추를 글 아래로 내린다. 단추 안쪽 여백(약 13px)만큼 당겨 첫 글자를 글 왼쪽 끝에 맞춘다 (2차 2번) */
+/* 목록이 좁으면 「참가 확인」을 글 아래로 내린다. 단추 안쪽 여백(약 13px)만큼 당겨 첫 글자를 글 왼쪽 끝에 맞춘다 (2차 2번) */
 @container (max-width: 719.98px) {
   .agency-reviews__row--manage {
     grid-template-columns: 180px minmax(0, 1fr) auto;
@@ -373,7 +416,9 @@ async function confirmDelete() {
   }
 }
 
-/* 360: 별점 · 글 · 단추가 위아래로 쌓이고 펼침 단추만 오른쪽 가운데 */
+/* 360: 별점 · 글이 위아래로 쌓이고 펼침 단추만 오른쪽 가운데.
+   FR-REVIEW-06.7 5번: 「참가 확인」은 접힌 줄에서 빠져 펼친 칸의 「수정」 앞으로 가고,
+   세부 점수는 한 줄에 하나씩, 그 아래 선을 긋고 단추를 오른쪽 끝에 */
 @container (max-width: 519.98px) {
   .agency-reviews__row,
   .agency-reviews__row--manage {
@@ -381,20 +426,43 @@ async function confirmDelete() {
   }
 
   .agency-reviews__score,
-  .agency-reviews__text,
-  .agency-reviews__actions {
+  .agency-reviews__text {
     grid-column: 1;
     grid-row: auto;
   }
 
-  .agency-reviews__toggle {
+  .agency-reviews__actions {
+    display: none;
+  }
+
+  .agency-reviews__participate-narrow {
+    display: inline-grid; /* v-btn의 원래 값 */
+  }
+
+  .agency-reviews__toggle,
+  .agency-reviews__row--manage .agency-reviews__toggle {
     grid-column: 2;
     grid-row: 1 / span 2;
   }
 
-  .agency-reviews__row--manage .agency-reviews__toggle {
-    grid-column: 2;
-    grid-row: 1 / span 3;
+  .agency-reviews__detail {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .agency-reviews__scores {
+    flex-direction: column;
+  }
+
+  .agency-reviews__scores div {
+    justify-content: space-between;
+  }
+
+  .agency-reviews__manage {
+    justify-content: flex-end;
+    margin: 0 -8px -8px;
+    border-top: 1px solid var(--line);
   }
 }
 </style>

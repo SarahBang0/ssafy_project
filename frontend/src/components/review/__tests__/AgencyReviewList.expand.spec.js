@@ -97,7 +97,12 @@ describe('FR-REVIEW-01.11 기관 리뷰 줄 펼치기', () => {
     // 펼친 뒤 목록을 다시 불러오면 모두 접힌다
     await toggle().trigger('click')
     expect(detail().isVisible()).toBe(true)
+    // 바뀜 (FR-REVIEW-06.7 6번, 2026-12-23): 위에서 「수정」을 누른 줄은 다시 불러와도 한 번은 펼친 채로 남는다
+    // (접으면 펼친 칸 안의 「수정」이 사라져 창을 닫은 뒤 초점을 잃는다). 그다음부터는 전처럼 모두 접힌다
     await wrapper.setProps({ reloadKey: 1 })
+    await flushPromises()
+    expect(wrapper.find('#agency-review-detail-11').isVisible()).toBe(true)
+    await wrapper.setProps({ reloadKey: 2 })
     await flushPromises()
     expect(wrapper.find('#agency-review-detail-11').isVisible()).toBe(false)
     wrapper.unmount()
