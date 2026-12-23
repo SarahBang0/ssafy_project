@@ -81,9 +81,9 @@ async function openGuide(event) {
       <div class="home-guide__columns">
         <section>
           <h3 class="home-guide__heading">입찰은 이렇게 진행됩니다</h3>
-          <ol class="home-guide__steps">
+          <ol class="home-guide__steps" role="list">
             <li v-for="(step, index) in STEPS" :key="step.title" class="home-guide__step">
-              <span class="home-guide__no">{{ index + 1 }}</span>
+              <span class="home-guide__no" aria-hidden="true">{{ index + 1 }}</span>
               <div>
                 <p class="home-guide__name">{{ step.title }}</p>
                 <p class="home-guide__desc">{{ step.desc }}</p>
@@ -271,8 +271,8 @@ async function openGuide(event) {
   border-top: 1px solid var(--line);
 }
 
-.home-guide__note {
-  margin-top: 24px !important;
+.home-guide__body .home-guide__note {
+  margin-top: 24px;
   padding: 12px 16px;
   border-radius: var(--radius-md);
   background: var(--bg);
