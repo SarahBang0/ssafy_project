@@ -17,6 +17,7 @@ import { formatPrice } from '@/utils/moneyText'
 // 정보 줄, 가는 선, 아래 줄 체크리스트 n/4 + 막대 · 메모 · 「상세 보기 ›」. 제목 링크를 카드 전체로 넓혀(stretched link) 어디를 눌러도 상세로 가고,
 // 하트 · 메모 단추 · 포기 되돌리기는 그 위(z-index)에서 자기 동작만 한다 (Tab은 제목 링크 한 번). 읽기 전용(입찰 관리 요약)은 아래 줄 모양을 그대로 쓴다.
 // FR-MYPAGE-01.30: 읽기 전용 줄에는 「사전규격에서 넘어옴」 칩과 메모가 없다.
+// FR-MYPAGE-01.35: 카드의 「체크리스트 n/m ›」과 막대는 한 버튼이다. 누르면 open-checklist만 올리고 창은 부모가 연다.
 // FR-WATCH-03.6 찜 카드. 07 WatchItem 하나를 그린다. 확인 창·DELETE·다시 불러오기는 부모(03.8) 몫이고, 카드는 busy·unwatchError만 받아 그린다.
 const props = defineProps({
   item: { type: Object, required: true },
@@ -34,7 +35,7 @@ const props = defineProps({
   checklist: { type: Object, default: null },
 })
 
-const emit = defineEmits(['unwatch', 'memo-saved', 'watch-gone'])
+const emit = defineEmits(['open-checklist', 'unwatch', 'memo-saved', 'watch-gone'])
 
 const STAGE_LABELS = {
   PRE_SPEC: '사전규격',
@@ -105,6 +106,12 @@ const detailPath = computed(() =>
 const titleText = computed(() =>
   isBid.value ? target.value.title : `${target.value.title} (사전규격)`,
 )
+
+// 창을 닫으면 초점이 이 버튼으로 돌아온다. 누른 버튼에 초점을 주지 않는 브라우저(Safari)가 있어 먼저 초점을 둔다
+function openChecklist(event) {
+  event.currentTarget.focus()
+  emit('open-checklist')
+}
 
 const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : target.value.preSpecNo))
 </script>
@@ -247,21 +254,25 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
     </p>
 
     <div class="watch-card__bottom">
-      <div v-if="checklist" class="watch-card__progress" data-testid="watch-checklist">
-        <p class="watch-card__progress-text ui-num">
-          체크리스트 {{ checklist.done }}/{{ checklist.total }}
-        </p>
-        <div
-          class="watch-card__bar"
-          role="progressbar"
-          aria-label="체크리스트 진행"
-          :aria-valuenow="checklist.done"
-          aria-valuemin="0"
-          :aria-valuemax="checklist.total"
+      <button
+        v-if="checklist"
+        type="button"
+        class="watch-card__progress"
+        aria-haspopup="dialog"
+        data-testid="watch-checklist"
+        @click="openChecklist"
+      >
+        <span class="watch-card__progress-text ui-num"
+          ><span class="watch-card__progress-label"
+            >체크리스트 {{ checklist.done }}/{{ checklist.total }}</span
+          >
+          <span aria-hidden="true">›</span></span
         >
+        <!-- 버튼 안이라 막대는 장식이다. 진행은 위 글자 n/m이 읽힌다 -->
+        <span class="watch-card__bar" aria-hidden="true">
           <span class="watch-card__bar-fill" :style="{ width: `${progress}%` }" />
-        </div>
-      </div>
+        </span>
+      </button>
 
       <WatchMemoLine
         compact
@@ -530,17 +541,33 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
   border-top: 1px solid var(--line);
 }
 
+/* 카드 전체 링크(::after) 위에 두어 상세로 넘어가지 않는다 (FR-MYPAGE-01.35) */
 .watch-card__progress {
+  position: relative;
+  z-index: 1;
   flex: 0 0 170px;
+  border-radius: var(--radius-xs);
+  text-align: left;
+}
+
+.watch-card__progress:hover .watch-card__progress-label {
+  text-decoration: underline;
+}
+
+.watch-card__progress:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .watch-card__progress-text {
+  display: block;
   margin-bottom: 4px;
   color: var(--sub);
   font-size: 13px;
 }
 
 .watch-card__bar {
+  display: block;
   overflow: hidden;
   width: 170px;
   max-width: 100%;

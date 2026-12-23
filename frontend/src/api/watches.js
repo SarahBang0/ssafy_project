@@ -52,6 +52,11 @@ export function getWatches({ page, size, sort, status, type } = {}) {
   return http.get('/watches', { params: { page, size, sort, status, type } })
 }
 
+// FR-MYPAGE-01.35 건수만 묻는 찜 목록 요청 (size=1). type이 없으면 응답 counts로 상태별 건수를, 있으면 totalCount로 그 종류의 건수를 읽는다
+export function getWatchCounts({ type } = {}) {
+  return getWatches({ page: 1, size: 1, sort: 'closeAt', type })
+}
+
 // FR-PLAN-06.4 체크리스트에 담기 (서버 FR-PLAN-06.3, 07 「입찰 과정 보드·체크리스트」 621행).
 // 제목 여러 개를 그 찜의 보드 카드 체크리스트 맨 뒤에 한 번에 담는다. 제목은 고치지 않고 그대로 보낸다
 // (99자 + 「…」 자르기는 utils/checklistPick.js toChecklistTitle, 앞뒤 공백 정리 · 같은 제목 건너뛰기는 서버).

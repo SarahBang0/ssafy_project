@@ -118,3 +118,37 @@ describe('PreSpecLinkedBanner NEW 배지 자리 (FR-MYPAGE-01.30)', () => {
     expect(rule).toContain('align-items: center')
   })
 })
+
+describe('PreSpecLinkedBanner 펼치기 (FR-MYPAGE-01.35)', () => {
+  it('[1 · 3 · 5] 2건 이상이면 접힌 채로 시작하고, 펼치면 넘어온 공고가 모두 상세 링크로 나온다', async () => {
+    const wrapper = mountBanner([
+      item(),
+      item({ watchId: 2, bid: { ...item().bid, bidNoticeNo: 'R26BK02', title: '둘째 공고' } }),
+      item({ watchId: 3, stage: 'PREP' }),
+    ])
+    const toggle = wrapper.get('[data-testid="linked-toggle"]')
+    const list = wrapper.get('[data-testid="linked-list"]')
+    expect(toggle.text()).toBe('펼치기')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    expect(toggle.attributes('aria-controls')).toBe(list.attributes('id'))
+    expect(list.element.style.display).toBe('none')
+
+    await toggle.trigger('click')
+
+    expect(toggle.text()).toBe('접기')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    expect(list.element.style.display).toBe('')
+    expect(list.findAllComponents(RouterLinkStub).map((link) => link.props('to'))).toEqual([
+      '/bids/R26BK01',
+      '/bids/R26BK02',
+    ])
+    // 바뀜 알림은 문장에만 있고 목록은 들어 있지 않다
+    expect(wrapper.get('[role="status"]').text()).not.toContain('둘째 공고')
+  })
+
+  it('[2] 1건이면 버튼과 목록이 없다', () => {
+    const wrapper = mountBanner([item()])
+    expect(wrapper.find('[data-testid="linked-toggle"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="linked-list"]').exists()).toBe(false)
+  })
+})

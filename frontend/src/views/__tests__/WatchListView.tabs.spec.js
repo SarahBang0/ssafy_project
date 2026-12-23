@@ -4,9 +4,10 @@ import { h } from 'vue'
 import { RouterView, createMemoryHistory, createRouter } from 'vue-router'
 
 import { getBoard } from '@/api/plans'
-import { getWatches, unwatchBid } from '@/api/watches'
+import { getWatchCounts, getWatches, unwatchBid } from '@/api/watches'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import WatchCard from '@/components/watch/WatchCard.vue'
+import WatchRemoveDialog from '@/components/watch/WatchRemoveDialog.vue'
 import { stubVisualViewport } from '@/components/watch/__tests__/watchTestHelpers'
 import WatchListView from '@/views/WatchListView.vue'
 
@@ -14,6 +15,7 @@ import WatchListView from '@/views/WatchListView.vue'
 // 마운트·라우터·목은 WatchListView.giveUp.spec.js와 같다. 보드(getBoard)는 체크리스트 막대에만 쓴다 (탭 건수는 FR-WATCH-03.10부터 counts).
 vi.mock('@/api/watches', () => ({
   getWatches: vi.fn(),
+  getWatchCounts: vi.fn(),
   unwatchBid: vi.fn(),
   unwatchPreSpec: vi.fn(),
   saveBidMemo: vi.fn(),
@@ -143,6 +145,9 @@ beforeEach(() => {
   vi.resetAllMocks()
   vi.mocked(getWatches).mockResolvedValue(list())
   vi.mocked(getBoard).mockResolvedValue(BOARD)
+  vi.mocked(getWatchCounts).mockImplementation(async ({ type } = {}) =>
+    type ? { totalCount: 1 } : { totalCount: 5, counts: COUNTS },
+  )
 })
 
 afterEach(() => {
@@ -166,17 +171,6 @@ const choose = async (key) => {
 // status · type 요청과 counts 응답은 서버 FR-WATCH-03.9(#1150) 실제 모양과 같다 (2026-12-09 확인).
 const COUNTS = { all: 5, active: 2, closed: 1, stopped: 2 }
 const lastCall = () => vi.mocked(getWatches).mock.calls.at(-1)[0]
-// FR-MYPAGE-01.22(12/17): 종류 칩 → 드롭다운 「종류」(UiSelect 테두리형). 열고 항목 글자로 고른다
-const selectOf = (key) => wrapper.find(`[data-testid="watch-${key}-select"]`)
-const kindText = () => selectOf('kind').get('.ui-select__field').text()
-async function pick(key, label) {
-  await selectOf(key).get('.ui-select__field').trigger('click')
-  await selectOf(key)
-    .findAll('[role="option"]')
-    .find((option) => option.text() === label)
-    .trigger('click')
-  await settle()
-}
 const query = () => router.currentRoute.value.query
 
 async function mountAt(path) {
@@ -326,51 +320,32 @@ describe('FR-WATCH-03.10 상태 탭 (서버 거르기)', () => {
     expect(titles().length).toBeGreaterThan(0)
   })
 
-  it('[2] 「공고」를 눌러 요청이 실패하면 앞 종류의 건수 없이 탭만 남는다 (PR #1160 리뷰)', async () => {
+  it('[2] 「사전규격」을 눌러 목록 요청이 실패하면 그 탭의 건수만 비고 탭은 남는다 (PR #1160 리뷰, FR-MYPAGE-01.35로 바뀜)', async () => {
     await mountList()
-    expect(tab('all').text()).toBe('전체 5')
+    expect(tab('preSpec').text()).toBe('사전규격 1')
     vi.mocked(getWatches).mockRejectedValueOnce(new Error('네트워크'))
-    await pick('kind', '공고')
+    await choose('preSpec')
+    await settle()
     expect(wrapper.text()).toContain('찜 목록을 불러오지 못했습니다')
-    expect(kindText()).toBe('종류공고')
-    expect(STATUS_KEYS.map((key) => tab(key).text())).toEqual([
-      '전체',
-      '진행 중',
-      '마감 지남',
-      '포기 · 취소',
-    ])
+    expect(tab('preSpec').text()).toBe('사전규격')
+    expect(tab('all').text()).toBe('전체 5')
   })
 
-  it('주소의 탭 · 종류 · 쪽으로 열고, 뒤로 가기하면 앞 조건으로 다시 부른다', async () => {
+  it('주소의 탭 · 쪽으로 열고, 뒤로 가기하면 앞 조건으로 다시 부른다 (사전규격 탭, FR-MYPAGE-01.35로 바뀜)', async () => {
+    const preSpecPage2 = { page: 2, size: 8, sort: 'closeAt', type: 'PRE_SPEC' }
+    // 사전규격 탭은 상태로 거르지 않는다
     await mountAt('/watches?status=STOPPED&type=PRE_SPEC&page=2')
-    expect(lastCall()).toEqual({
-      page: 2,
-      size: 8,
-      sort: 'closeAt',
-      status: 'STOPPED',
-      type: 'PRE_SPEC',
-    })
-    expect(tab('stopped').attributes('aria-pressed')).toBe('true')
-    expect(kindText()).toBe('종류사전규격')
+    expect(lastCall()).toEqual(preSpecPage2)
+    expect(tab('preSpec').attributes('aria-pressed')).toBe('true')
+    expect(tab('stopped').attributes('aria-pressed')).toBe('false')
     await choose('active')
     await settle()
-    expect(lastCall()).toEqual({
-      page: 1,
-      size: 8,
-      sort: 'closeAt',
-      status: 'ACTIVE',
-      type: 'PRE_SPEC',
-    })
+    expect(lastCall()).toEqual({ page: 1, size: 8, sort: 'closeAt', status: 'ACTIVE' })
+    expect(query()).toEqual({ status: 'ACTIVE', page: '1' })
     router.back()
     await settle()
-    expect(lastCall()).toEqual({
-      page: 2,
-      size: 8,
-      sort: 'closeAt',
-      status: 'STOPPED',
-      type: 'PRE_SPEC',
-    })
-    expect(tab('stopped').attributes('aria-pressed')).toBe('true')
+    expect(lastCall()).toEqual(preSpecPage2)
+    expect(tab('preSpec').attributes('aria-pressed')).toBe('true')
   })
 
   it.each([['?status=active'], ['?status=GAVE_UP'], ['?type=bid'], ['?type=ALL']])(
@@ -383,51 +358,89 @@ describe('FR-WATCH-03.10 상태 탭 (서버 거르기)', () => {
   )
 })
 
-describe('FR-WATCH-03.10 종류 칩 (전체 · 공고 · 사전규격)', () => {
+// FR-MYPAGE-01.35: 드롭다운 「종류」가 「사전규격」 탭으로 바뀌어 기대값을 고쳤다
+describe('FR-MYPAGE-01.35 사전규격 탭 (전에는 종류 드롭다운)', () => {
   beforeEach(() => {
     vi.mocked(getWatches).mockResolvedValue(list({ counts: COUNTS }))
   })
 
-  it('[4] 드롭다운 「종류」가 상태 탭 줄 안 오른쪽 묶음에 있고, 처음에는 「전체」 (종류 칩이 드롭다운으로 바뀜, FR-MYPAGE-01.22)', async () => {
+  it('[7] 탭은 전체 · 사전규격 · 진행 중 · 마감 지남 · 포기 · 취소 순서이고 드롭다운은 「단계」 하나다', async () => {
     await mountList()
     const filters = wrapper.get('.watch-list__filters')
-    expect(filters.find('[aria-label="종류로 거르기"]').exists()).toBe(false)
-    expect(kindText()).toBe('종류전체')
-    await selectOf('kind').get('.ui-select__field').trigger('click')
-    expect(
-      selectOf('kind')
-        .findAll('[role="option"]')
-        .map((o) => o.text()),
-    ).toEqual(['전체', '공고', '사전규격'])
-    // 탭 묶음 다음(오른쪽)에 온다
-    const groups = filters.findAll('[role="group"]').map((g) => g.attributes('aria-label'))
-    expect(groups).toEqual(['상태로 거르기'])
+    expect(filters.findAll('.watch-list__tab').map((t) => t.text())).toEqual([
+      '전체 5',
+      '사전규격 1',
+      '진행 중 2',
+      '마감 지남 1',
+      '포기 · 취소 2',
+    ])
+    expect(filters.findAll('.watch-list__select')).toHaveLength(1)
+    expect(filters.find('[data-testid="watch-stage-select"]').exists()).toBe(true)
     expect(filters.element.lastElementChild.className).toContain('watch-list__selects')
   })
 
-  it('[4] 「공고」 → type=BID로 1쪽부터, 탭 건수는 그 종류의 counts, 상태 탭은 유지', async () => {
+  it('[8] 「사전규격」 → 상태 없이 type=PRE_SPEC로 1쪽부터, 같은 탭을 다시 눌러도 1쪽으로 간다', async () => {
     await mountAt('/watches?status=ACTIVE&page=3')
-    vi.mocked(getWatches).mockResolvedValue(
-      list({ counts: { all: 3, active: 1, closed: 1, stopped: 1 } }),
-    )
-    await pick('kind', '공고')
-    expect(lastCall()).toEqual({ page: 1, size: 8, sort: 'closeAt', status: 'ACTIVE', type: 'BID' })
-    expect(query()).toEqual({ status: 'ACTIVE', type: 'BID', page: '1' })
-    expect(tab('all').text()).toBe('전체 3')
-    expect(kindText()).toBe('종류공고')
-    await pick('kind', '전체')
-    expect(lastCall()).toEqual({ page: 1, size: 8, sort: 'closeAt', status: 'ACTIVE' })
+    await choose('preSpec')
+    await settle()
+    expect(lastCall()).toEqual({ page: 1, size: 8, sort: 'closeAt', type: 'PRE_SPEC' })
+    expect(query()).toEqual({ type: 'PRE_SPEC', page: '1' })
+    await router.push('/watches?type=PRE_SPEC&page=2')
+    await settle()
+    await choose('preSpec')
+    await settle()
+    expect(query()).toEqual({ type: 'PRE_SPEC', page: '1' })
   })
 
-  it('종류만 골랐는데 비면 「이 종류의 찜이 없습니다」', async () => {
+  it('[9] 옛 주소 ?type=BID는 type 없이 부른다. 상태가 있으면 그 상태 탭이다', async () => {
+    await mountAt('/watches?type=BID')
+    expect(lastCall()).toEqual({ page: 1, size: 8, sort: 'closeAt' })
+    expect(tab('all').attributes('aria-pressed')).toBe('true')
+    await router.push('/watches?status=ACTIVE&type=BID')
+    await settle()
+    expect(lastCall()).toEqual({ page: 1, size: 8, sort: 'closeAt', status: 'ACTIVE' })
+    expect(tab('active').attributes('aria-pressed')).toBe('true')
+  })
+
+  it('[10] 사전규격 탭에서는 사전규격 건수를 목록에서, 나머지와 제목 옆 건수를 따로 받고, 찜을 해제하면 다시 맞춘다', async () => {
+    vi.mocked(unwatchBid).mockResolvedValue(null)
+    // 서버 counts는 type을 반영하므로 사전규격 목록의 counts는 쓰지 않는다
+    vi.mocked(getWatches).mockResolvedValue(
+      list({ totalCount: 3, counts: { all: 3, active: 3, closed: 0, stopped: 0 } }),
+    )
+    await mountAt('/watches?type=PRE_SPEC')
+    expect(tab('preSpec').text()).toBe('사전규격 3')
+    expect(tab('all').text()).toBe('전체 5')
+    expect(wrapper.get('[data-testid="watch-count"]').text()).toBe('5건')
+
+    vi.mocked(getWatchCounts).mockResolvedValue({ totalCount: 4, counts: { ...COUNTS, all: 4 } })
+    vi.mocked(getWatches).mockResolvedValue(list({ totalCount: 2, counts: COUNTS }))
+    const first = wrapper.findAllComponents(WatchCard)[0]
+    first.vm.$emit('unwatch', first.props('item'))
+    await flushPromises()
+    wrapper.findComponent(WatchRemoveDialog).findComponent(ConfirmDialog).vm.$emit('confirm')
+    await settle()
+    expect(tab('preSpec').text()).toBe('사전규격 2')
+    expect(tab('all').text()).toBe('전체 4')
+  })
+
+  it('[10] 건수 요청이 실패하면 그 숫자만 비고 목록은 그대로 보인다', async () => {
+    vi.mocked(getWatchCounts).mockRejectedValue(new Error('네트워크'))
+    await mountList()
+    expect(tab('preSpec').text()).toBe('사전규격')
+    expect(tab('all').text()).toBe('전체 5')
+    expect(titles()).toHaveLength(5)
+  })
+
+  it('[11] 사전규격 탭이 비면 「찜한 사전규격이 없습니다」', async () => {
     vi.mocked(getWatches).mockResolvedValue(
       list({ items: [], totalCount: 0, counts: { all: 0, active: 0, closed: 0, stopped: 0 } }),
     )
     await mountAt('/watches?type=PRE_SPEC')
     expect(wrapper.get('[data-testid="watch-filtered-empty"]').text()).toBe(
-      '이 종류의 찜이 없습니다',
+      '찜한 사전규격이 없습니다',
     )
-    expect(selectOf('kind').exists()).toBe(true)
+    expect(tab('preSpec').exists()).toBe(true)
   })
 
   it('거르지 않았는데 0건이면 지금처럼 「아직 찜한 공고가 없습니다」', async () => {
