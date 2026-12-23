@@ -26,10 +26,10 @@ import { undoGiveUpFailureMessage } from '@/utils/watchMessage'
 // FR-PLAN-01.12 카드 왼쪽 아래: 포기한 카드는 「포기 되돌리기」(undoGiveUp, 성공하면 그 카드만 갱신).
 // FR-MYPAGE-01.14 (디자이너 검수 2차, 시안 377:5813): 줄마다 있던 「보드에서 보기」는 빼고 목록 위 작은 링크 하나로(/plans).
 // 목록 위 상태 탭(전체 · 진행 중 · 마감 지남 · 포기 · 취소)과 보드 단계 범례. 「포기」 · 「취소」는 한 탭 「포기 · 취소」다 (FR-MYPAGE-01.16 4번).
-// FR-WATCH-03.10: 탭(status)과 종류 칩(type)은 서버가 거르고(GET /api/watches?status=&type=), 탭 건수는 응답 counts를 쓴다.
-// 탭 · 종류 · 쪽은 주소(?status=ACTIVE&type=BID&page=2)에 남겨 뒤로 가기에도 유지된다. 거르기를 바꾸면 1쪽으로 간다.
+// FR-WATCH-03.10: 탭(status · 사전규격은 type)은 서버가 거르고(GET /api/watches?status=&type=), 탭 건수는 응답 counts를 쓴다.
+// 탭 · 쪽은 주소(?status=ACTIVE&page=2, ?type=PRE_SPEC)에 남겨 뒤로 가기에도 유지된다. 거르기를 바꾸면 1쪽으로 간다.
 // counts가 없으면 건수 없이 탭만 둔다. 체크리스트 막대는 그대로 보드 카드(GET /api/plans)의 checklistDone/Total을 watchId로 붙인다.
-// FR-MYPAGE-01.22 (3차 시안 Z12): 줄 목록 → 2열 카드. 머리 오른쪽 끝 「보드에서 보기 →」, 보드 단계 범례는 없다. 종류 칩 → 드롭다운 「종류」,
+// FR-MYPAGE-01.22 (3차 시안 Z12): 줄 목록 → 2열 카드. 머리 오른쪽 끝 「보드에서 보기 →」, 보드 단계 범례는 없다. 종류 칩 → 드롭다운 「종류」(01.35에서 없앰),
 // 드롭다운 「단계」는 서버에 거르기가 없어서 1쪽 size=100으로 받아 item.stage로 화면에서 거르고 쪽 넘김을 숨긴다 (?stage=PRE_SPEC|NOTICE|PREP|BID|RESULT).
 // 받은 전체 건수가 100을 넘을 때만 「앞 100건 안에서 거른 결과입니다」. 단계를 바꾸면 1쪽, 「전체」면 지금처럼 8개씩 쪽 넘김.
 // FR-MYPAGE-01.35: 드롭다운 「종류」를 없애고 「전체」 다음에 「사전규격」 탭(type=PRE_SPEC, 상태 없이)을 둔다. 건수는 useWatchTabCounts.
@@ -393,7 +393,7 @@ function goPage(next) {
     <!-- FR-MYPAGE-01.14 상태 탭 · FR-MYPAGE-01.35 사전규격 탭 · 단계 드롭다운(탭 줄 오른쪽, 360px은 탭 아래 줄).
          다시 부르는 동안 · 오류일 때도 남겨 두어 깜빡이지 않고 조건을 바꿀 수 있다 -->
     <div v-if="showFilters" class="watch-list__filters" data-testid="watch-filters">
-      <div class="watch-list__tabs" role="group" aria-label="상태로 거르기">
+      <div class="watch-list__tabs" role="group" aria-label="찜한 공고 거르기">
         <button
           v-for="tab in STATUS_TABS"
           :key="tab.key"
