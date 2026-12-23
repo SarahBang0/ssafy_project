@@ -34,11 +34,15 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.test.util.ReflectionTestUtils;
 
 /** FR-BID-07.4 개찰 결과 서비스. 시계는 2026-12-14 11:20:00 KST 고정, 정리는 실물. */
+@ExtendWith(OutputCaptureExtension.class)
 class BidOpeningServiceTest {
 
   private static final String NO = "R26BK01743600";
@@ -309,6 +313,24 @@ class BidOpeningServiceTest {
         .extracting(e -> ((BusinessException) e).getErrorCode())
         .isEqualTo(ErrorCode.G2B_UNAVAILABLE);
     verify(store, never()).replace(any(), any(), any(), any());
+  }
+
+  // BUG-1820
+  @Test
+  void 개찰_결과_조회가_호출_실패하면_로그에_공고번호와_예외_이름이_남는다(CapturedOutput output) {
+    assertG2bFailure(new G2bCallException("호출 실패", null));
+
+    assertThat(output.getAll().lines().filter(l -> l.contains("WARN")))
+        .anySatisfy(l -> assertThat(l).contains(NO).contains("G2bCallException"));
+  }
+
+  // BUG-1820
+  @Test
+  void 개찰_결과_조회가_설정_오류면_로그에_예외_이름이_남는다(CapturedOutput output) {
+    assertG2bFailure(new G2bConfigException("키 없음"));
+
+    assertThat(output.getAll().lines().filter(l -> l.contains("WARN")))
+        .anySatisfy(l -> assertThat(l).contains("G2bConfigException"));
   }
 
   // 케이스 12
