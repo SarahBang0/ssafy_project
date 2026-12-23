@@ -419,9 +419,7 @@ async function handleLogout() {
               </template>
               <!-- 디자인 시안 v2 A2 377:4052 (FR-USER-02.11): 머리 「이름 · 역할」, 이메일, 회사 화면 링크 -->
               <v-list width="260" class="app-header__account-menu">
-                <!-- FR-BID-01.43 Z0-5: 「내 정보」가 맨 위 첫 줄 (이름 · 이메일 머리보다 위) -->
-                <v-list-item title="내 정보" to="/me/account" />
-                <v-divider />
+                <!-- FR-BID-01.76 (01.43 5번을 바꿈): 이름 · 이메일 머리가 먼저, 「내 정보」는 선 아래에서 「로그아웃」 쪽 묶음 -->
                 <div class="app-header__account-head">
                   <div class="app-header__account-name">
                     {{ member?.name }} · {{ formatRole(member?.role, auth.memberType) }}
@@ -437,6 +435,7 @@ async function handleLogout() {
                   <div v-else class="app-header__account-sub">{{ member?.companyName }}</div>
                 </div>
                 <v-divider />
+                <v-list-item title="내 정보" to="/me/account" />
                 <!-- 「알림」은 옆의 종이 맡아 계정 메뉴에 두지 않는다 (디자이너 검수, FR-MYPAGE-01.11) -->
                 <!-- 관리자만 「수집 이력」 (FR-ADMIN-01.4). 막는 것은 서버 403이고 이 값은 메뉴를 보일지만 정한다 -->
                 <v-list-item v-if="isAdmin" title="수집 이력" to="/admin/collect-logs" />
