@@ -4,6 +4,7 @@ import { AxiosError } from 'axios'
 import ApiError from '../ApiError'
 import http from '../http'
 import {
+  getWatchCounts,
   getWatches,
   saveBidMemo,
   savePreSpecMemo,
@@ -182,6 +183,19 @@ describe('api/watches (FR-WATCH-01.5)', () => {
       ['page', '1'],
       ['sort', 'closeAt'],
       ['status', 'STOPPED'],
+      ['type', 'PRE_SPEC'],
+    ])
+  })
+
+  it('getWatchCounts({ type })는 size=1로 건수만 묻는다 (FR-MYPAGE-01.35)', async () => {
+    fakeSuccess({ items: [], page: 1, size: 1, totalCount: 3, collectedAt: null })
+
+    await getWatchCounts({ type: 'PRE_SPEC' })
+
+    expect(queryOf(captured)).toEqual([
+      ['page', '1'],
+      ['size', '1'],
+      ['sort', 'closeAt'],
       ['type', 'PRE_SPEC'],
     ])
   })

@@ -11,10 +11,12 @@ import java.util.concurrent.Executors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.task.ThreadPoolTaskSchedulerBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -33,6 +35,16 @@ public class AiQuestionWorkerConfig {
   @Bean(destroyMethod = "shutdown")
   public ExecutorService aiQuestionExecutor() {
     return Executors.newFixedThreadPool(AiQuestionWorker.MAX_CONCURRENT);
+  }
+
+  /**
+   * 작업자·만료 전용 예약 스레드. 수집이 기본 스레드를 오래 잡아도 질문이 처리된다. BUG-1818
+   *
+   * <p>defaultCandidate = false가 없으면 Boot 기본 taskScheduler가 만들어지지 않아 수집까지 이 풀에서 돈다.
+   */
+  @Bean(defaultCandidate = false)
+  public ThreadPoolTaskScheduler aiQuestionTaskScheduler(ThreadPoolTaskSchedulerBuilder builder) {
+    return builder.poolSize(2).threadNamePrefix("ai-question-").build();
   }
 
   @Bean(name = "aiQuestionWorker")
@@ -111,7 +123,7 @@ public class AiQuestionWorkerConfig {
       this.worker = worker;
     }
 
-    @Scheduled(fixedDelay = 1000)
+    @Scheduled(fixedDelay = 1000, scheduler = "aiQuestionTaskScheduler")
     public void tick() {
       worker.runOnce();
     }
@@ -151,7 +163,7 @@ public class AiQuestionWorkerConfig {
     }
 
     /** 앞 돌기가 끝난 뒤 1분 쉬고 다시 돈다. 예외로 스케줄 스레드가 멈추지 않게 막는다. */
-    @Scheduled(fixedDelay = 60000)
+    @Scheduled(fixedDelay = 60000, scheduler = "aiQuestionTaskScheduler")
     public void expireStale() {
       try {
         expiry.expire();

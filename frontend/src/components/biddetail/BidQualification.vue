@@ -823,7 +823,7 @@ const allTaken = computed(() => {
   width: 18px;
   height: 18px;
   margin-top: 4px;
-  accent-color: var(--ink);
+  accent-color: var(--accent-strong);
   cursor: pointer;
 }
 
