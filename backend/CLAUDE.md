@@ -7,10 +7,10 @@
 ## 스택
 - Spring Boot 3.5 (JDK 17) · MyBatis · MySQL · Spring Security(JWT) · Swagger(springdoc-openapi) · Lombok (D-18)
 - 빌드 도구: Gradle (Wrapper `backend/gradlew`). 기본 패키지 `com.ssafy.bidalarm`.
-- Spring Security·JWT 라이브러리는 아직 넣지 않았다. 인증 기능(FR-USER-02)을 만들 때 추가한다.
+- 인증: Spring Security + jjwt 0.12.6이 `build.gradle`에 들어 있다. 토큰·필터·보안 설정은 `global/auth`(`AccessTokenProvider`·`JwtAuthenticationFilter`·`SecurityConfig`)를 쓰고 다시 넣지 않는다.
 
 ## 구조
-- 패키지: 도메인별(`bid/`, `user/`, `company/`, `match/`, `watch/` …) 안에 `controller`·`service`·`mapper`·`dto`.
+- 패키지: 도메인별(`bid/`, `prespec/`, `member/`, `company/`, `match/`, `watch/`, `plan/` …) 안에 `controller`·`service`·`mapper`·`dto`.
 - 공통(응답·예외·설정·보안·조달청 Client)은 `global/`.
 - 계층: Controller → Service → Mapper. Controller에는 로직을 두지 않는다.
 - API 경로는 모두 `/api/...`로 시작한다 (예: `/api/bids`, `/api/auth/login`). Controller에 `@RequestMapping("/api/<도메인>")` (D-22).
@@ -29,8 +29,8 @@
 
 ## AI 기능 (2차)
 - 계산은 서버, AI는 요약·설명만. AI 응답에 숫자가 나오면 서버 값으로 다시 표시한다.
-- LLM·RAG 호출은 Client 하나로 분리하고, 프롬프트는 파일(`resources/prompts/`)로 관리한다.
-  AI 서버(Python, `ai/server`)가 부르는 LLM의 프롬프트는 `ai/server` 안에 둔다 (FR-AI-01 정한 것 46).
+- LLM·RAG는 AI 서버(Python, `ai/server`)만 부른다. 백엔드는 Client 하나(`ai/client/AiClient`)로 AI 서버를 호출하고 LLM을 직접 부르지 않는다.
+  프롬프트는 `ai/server` 안에 둔다 (FR-AI-01 정한 것 46). 백엔드에 `resources/prompts/` 폴더는 없다.
 - AI가 실패해도 다른 기능은 정상 동작한다 (1회 재시도 후 생략).
 
 ## 테스트

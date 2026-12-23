@@ -172,7 +172,7 @@ describe('FR-BID-02.39 다른 탭 건수', () => {
     expect(tabTexts()).toEqual(['입찰 공고', '사전규격7'])
   })
 
-  it('검색어나 수요기관을 바꾸면 새로 부르고, 응답 전에는 이전 건수를 지우고 이름만 보인다', async () => {
+  it('검색어나 수요기관을 바꾸면 새로 부르고, 응답 전에는 앞 건수를 두었다가 새 값으로 바꾼다', async () => {
     await mountAt('/bids?keyword=서버')
     await answer(preSpecCounts, 0, 7)
     expect(tabTexts()).toEqual(['입찰 공고', '사전규격7'])
@@ -180,7 +180,7 @@ describe('FR-BID-02.39 다른 탭 건수', () => {
     await raise(SearchTopBar, 'update:keyword', '장비')
     expect(countParams(getPreSpecs)).toHaveLength(2)
     expect(countParams(getPreSpecs)[1]).toStrictEqual({ keyword: '장비', page: 1, size: 1 })
-    expect(tabTexts()).toEqual(['입찰 공고', '사전규격'])
+    expect(tabTexts()).toEqual(['입찰 공고', '사전규격7'])
     await answer(preSpecCounts, 1, 3)
     expect(tabTexts()).toEqual(['입찰 공고', '사전규격3'])
 
@@ -192,7 +192,7 @@ describe('FR-BID-02.39 다른 탭 건수', () => {
       page: 1,
       size: 1,
     })
-    expect(tabTexts()).toEqual(['입찰 공고', '사전규격'])
+    expect(tabTexts()).toEqual(['입찰 공고', '사전규격3'])
   })
 
   it('응답 전과 실패(reject)이면 이름만 보인다', async () => {
@@ -228,7 +228,7 @@ describe('FR-BID-02.39 다른 탭 건수', () => {
   })
 })
 
-// FR-BID-01.68 1~3 (지은 댓글 91): 탭 · 정렬 · 쪽을 바꿔도 알고 있던 숫자를 두고, 조건이 바뀌거나 실패하면 비운다.
+// FR-BID-01.68 1~3 (지은 댓글 91) · FR-BID-01.74: 탭 · 정렬 · 쪽 · 검색어 · 필터를 바꿔도 알고 있던 숫자를 두고, 실패하면 비운다.
 // 이 묶음은 목록 요청(size=8)의 응답 순서도 테스트가 정한다.
 describe('FR-BID-01.68 탭 숫자 유지', () => {
   let bidLists
@@ -283,15 +283,15 @@ describe('FR-BID-01.68 탭 숫자 유지', () => {
     expect(tabTexts()).toEqual(['입찰 공고103', '사전규격7'])
   })
 
-  it('검색어를 바꾸면 두 탭 이름만, 분류만 바꾸면 지금 탭만 이름만 보인다', async () => {
+  it('검색어나 분류를 바꿔도, 뒤로 가기로 분류가 되살아나도 응답 전에는 두 숫자를 둔다', async () => {
     await openWithCounts()
 
     await raise(SearchFilterPanel, 'apply', { category: 'HW' })
-    expect(tabTexts()).toEqual(['입찰 공고', '사전규격7'])
+    expect(tabTexts()).toEqual(['입찰 공고100', '사전규격7'])
     await answer(bidLists, 1, 40)
     expect(tabTexts()).toEqual(['입찰 공고40', '사전규격7'])
 
-    // 탭을 누르면 분류가 빠진 건수로 바뀌고, 뒤로 가기로 분류가 되살아나면 그 숫자를 쓰지 않는다
+    // 탭을 누르면 분류가 빠진 건수로 바뀌고, 뒤로 가기로 분류가 되살아나면 목록이 올 때까지 그 숫자를 둔다
     await clickTab('사전규격')
     expect(tabTexts()).toEqual(['입찰 공고40', '사전규격7'])
     await answer(bidCounts, 0, 500)
@@ -299,10 +299,33 @@ describe('FR-BID-01.68 탭 숫자 유지', () => {
     router.back()
     await vi.waitFor(() => expect(router.currentRoute.value.query.category).toBe('HW'))
     await settle()
-    expect(tabTexts()).toEqual(['입찰 공고', '사전규격7'])
+    expect(tabTexts()).toEqual(['입찰 공고500', '사전규격7'])
 
     await raise(SearchTopBar, 'update:keyword', '장비')
-    expect(tabTexts()).toEqual(['입찰 공고', '사전규격'])
+    expect(tabTexts()).toEqual(['입찰 공고500', '사전규격7'])
+  })
+
+  it('검색어를 바꾸면 응답 전에는 두 숫자를 두고, 온 순서대로 그 탭만 새 값으로 바꾼다', async () => {
+    await openWithCounts()
+
+    await raise(SearchTopBar, 'update:keyword', '장비')
+    expect(tabTexts()).toEqual(['입찰 공고100', '사전규격7'])
+    await answer(preSpecCounts, 1, 3)
+    expect(tabTexts()).toEqual(['입찰 공고100', '사전규격3'])
+    await answer(bidLists, 1, 40)
+    expect(tabTexts()).toEqual(['입찰 공고40', '사전규격3'])
+  })
+
+  it.each([
+    ['지금 탭', () => bidLists[1], ['입찰 공고', '사전규격7']],
+    ['다른 탭', () => preSpecCounts[1], ['입찰 공고100', '사전규격']],
+  ])('검색 뒤 %s 요청이 실패하면 그 탭만 이름만 보인다', async (_, request, expected) => {
+    await openWithCounts()
+    await raise(SearchTopBar, 'update:keyword', '장비')
+
+    request().reject(new ApiError({ code: 'INTERNAL_ERROR', message: 'x', status: 500 }))
+    await flushPromises()
+    expect(tabTexts()).toEqual(expected)
   })
 
   it.each([
