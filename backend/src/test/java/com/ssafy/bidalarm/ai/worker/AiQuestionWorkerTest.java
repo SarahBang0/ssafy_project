@@ -29,10 +29,13 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.client.RestClient;
 
@@ -41,6 +44,7 @@ import org.springframework.web.client.RestClient;
  * 제한·자리 반납·상태 바꾸기·기준 시각 적기는 여기서만 본다(D-70).
  */
 @SpringBootTest
+@ExtendWith(OutputCaptureExtension.class)
 class AiQuestionWorkerTest {
 
   private static final ZoneId KST = ZoneId.of("Asia/Seoul");
@@ -355,6 +359,32 @@ class AiQuestionWorkerTest {
     // Then
     assertThat(status(id)).isEqualTo("FAILED");
     assertThat(text(id, "error_code")).isEqualTo("AI_FAILED");
+  }
+
+  // BUG-1820
+  @Test
+  void 예상_못_한_예외가_나면_로그에_질문_id_작업_종류_예외_이름이_남고_예외_메시지는_없다(CapturedOutput output) {
+    // Given 예외 메시지에 질문 글자가 든 RuntimeException
+    long id = insertQuestion("BID", "R26BK001", "비밀 질문 글자", "2026-12-07 09:59:00");
+    client.behavior =
+        (t, n, q) -> {
+          throw new IllegalStateException("처리 실패: " + q);
+        };
+
+    // When
+    runAndWait();
+
+    // Then
+    assertThat(status(id)).isEqualTo("FAILED");
+    assertThat(text(id, "error_code")).isEqualTo("AI_FAILED");
+    assertThat(output.getAll().lines().filter(l -> l.contains("WARN")))
+        .anySatisfy(
+            l ->
+                assertThat(l)
+                    .containsPattern("id=" + id + "\\b")
+                    .contains("CHAT")
+                    .contains("IllegalStateException"));
+    assertThat(output.getAll()).doesNotContain("비밀 질문 글자");
   }
 
   // 6

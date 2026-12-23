@@ -12,6 +12,7 @@ import com.ssafy.bidalarm.global.client.G2bApiException;
 import com.ssafy.bidalarm.global.client.G2bAwardClient;
 import com.ssafy.bidalarm.global.client.G2bCallException;
 import com.ssafy.bidalarm.global.client.G2bConfigException;
+import com.ssafy.bidalarm.global.client.G2bFailures;
 import com.ssafy.bidalarm.global.exception.BusinessException;
 import com.ssafy.bidalarm.global.exception.ErrorCode;
 import java.time.Clock;
@@ -21,6 +22,8 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.PessimisticLockingFailureException;
@@ -30,6 +33,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class BidOpeningService {
 
+  private static final Logger log = LoggerFactory.getLogger(BidOpeningService.class);
   private static final ZoneId KST = ZoneId.of("Asia/Seoul");
   private static final DateTimeFormatter ISO_SECONDS = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
 
@@ -90,6 +94,7 @@ public class BidOpeningService {
     try {
       rows = cleaner.clean(g2bAwardClient.fetchOpeningRows(no));
     } catch (G2bCallException | G2bApiException | G2bConfigException e) {
+      log.warn("개찰 결과 조달청 실패: bidNo={} {}", no, G2bFailures.describe(e));
       throw new BusinessException(ErrorCode.G2B_UNAVAILABLE);
     }
     BidOpeningStatus status = rows.isEmpty() ? BidOpeningStatus.EMPTY : BidOpeningStatus.OK;
