@@ -75,8 +75,8 @@ async function openGuide(event) {
   >
     <div class="home-guide__body">
       <p class="home-guide__lead">
-        공공입찰은 국가와 공공기관이 일을 맡길 업체를 공개로 고르는 절차입니다. 입찰떡은 그중 용역
-        공고를 모아 보여 드립니다.
+        공공입찰은 국가와 공공기관이 일을 맡길 업체를 공개로 고르는 절차입니다.<br />
+        입찰떡은 그중 용역 공고를 모아 보여 드립니다.
       </p>
       <div class="home-guide__columns">
         <section class="home-guide__panel home-guide__panel--steps">
