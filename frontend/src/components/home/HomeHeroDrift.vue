@@ -12,7 +12,6 @@ const DOTS = [
   [3.5, 62, 6.3, true, 0.5, 0, 19, 22, 34, 1.1],
   [91, 15, 6, true, 0.5, 0, 17, -20, 30, 1.1],
   [14.5, 5.5, 5, false, 0.36, 0, 16, 18, 26, 1.08],
-  [50.6, 36, 5.6, true, 0.46, 0, 20, -12, 26, 1.06],
   [84.5, 71, 4.6, false, 0.36, 0, 18, 18, 26, 1.06],
   [30, 7.5, 3.6, false, 0.34, 0, 21, -16, 14, 1.05],
   [68, 13, 5.2, true, 0.46, 0, 22, 14, 20, 1.05],
@@ -39,7 +38,7 @@ const dots = computed(() =>
     style: {
       left: `${x}%`,
       top: `${y}%`,
-      opacity: alpha,
+      '--alpha': alpha,
       filter: blur ? `blur(${blur}px)` : undefined,
       '--size': `${size}px`,
       '--sec': `${sec}s`,
@@ -172,6 +171,7 @@ onBeforeUnmount(() => {
   position: absolute;
   width: min(var(--size), var(--dot-max) / var(--zoom));
   aspect-ratio: 1;
+  opacity: var(--alpha);
   box-sizing: border-box;
   border-radius: 50%;
   background: var(--accent);
@@ -179,8 +179,15 @@ onBeforeUnmount(() => {
 }
 
 .home-drift__dot--ring {
-  border: 1px solid var(--accent);
+  border: 0.5px solid var(--accent);
   background: none;
+}
+
+/* 0.5px을 못 그리는 화면은 선이 1px로 그려지므로 옅게 해 가늘어 보이게 한다 */
+@media (max-resolution: 1.49dppx) {
+  .home-drift__dot--ring {
+    opacity: 0.32;
+  }
 }
 
 .home-drift--still .home-drift__dot {

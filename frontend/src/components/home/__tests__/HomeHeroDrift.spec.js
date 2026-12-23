@@ -81,7 +81,7 @@ describe('HomeMain 장식 층 (FR-BID-01.71)', () => {
 describe('HomeHeroDrift 점 (FR-BID-01.71)', () => {
   it.each([
     [599, 6],
-    [600, 12],
+    [600, 11],
   ])('폭 %i이면 점 %i개이고 빈 동그라미가 섞여 있다', async (width, count) => {
     const before = window.innerWidth
     window.innerWidth = width
