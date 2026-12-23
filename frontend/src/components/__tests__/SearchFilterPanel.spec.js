@@ -870,3 +870,40 @@ describe('SearchFilterPanel 분류 글자 찾기 (FR-BID-01.66 1번)', () => {
     )
   })
 })
+
+describe('SearchFilterPanel 문구 자리 · 못 쓰는 칸 (FR-BID-01.72)', () => {
+  const head = (wrapper) => wrapper.find('.filter-panel__head')
+  const chipRow = (wrapper) => wrapper.find('[data-testid="filter-chips"]')
+  const NONE = '적용한 조건이 없습니다'
+
+  it('접혀 있고 조건이 없으면 문구가 머리 줄에 있고 칩 줄이 없다. 조건이 있으면 칩 줄이 있고 문구가 없다', async () => {
+    const wrapper = mountPanel()
+    expect(wrapper.text()).not.toContain(NONE) // 펼친 동안에는 없다
+
+    await wrapper.find('.filter-panel__toggle').trigger('click')
+    expect(head(wrapper).find('.filter-panel__heading .filter-panel__none').text()).toBe(NONE)
+    expect(head(wrapper).find('h2').text()).toBe('상세 검색')
+    expect(head(wrapper).classes()).toContain('filter-panel__head--none')
+    expect(chipRow(wrapper).exists()).toBe(false)
+
+    await wrapper.setProps({ filter: { agency: '조달청' } })
+    expect(chipRow(wrapper).text()).toContain('수요기관: 조달청')
+    expect(wrapper.text()).not.toContain(NONE)
+    expect(head(wrapper).classes()).not.toContain('filter-panel__head--none')
+  })
+
+  it('못 쓰는 모양 클래스는 preSpec일 때만 분류 칸 · 협상 칩 · 분류 이름표에 붙는다', async () => {
+    const wrapper = mountPanel()
+    const off = () =>
+      ['filter-panel__category--off', 'filter-panel__off-chip', 'filter-panel__label--off'].map(
+        (name) => wrapper.findAll(`.${name}`).length,
+      )
+    expect(off()).toEqual([0, 0, 0])
+
+    await wrapper.setProps({ preSpec: true })
+    expect(off()).toEqual([1, 1, 1])
+
+    await wrapper.setProps({ preSpec: false })
+    expect(off()).toEqual([0, 0, 0])
+  })
+})
