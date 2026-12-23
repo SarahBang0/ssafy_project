@@ -1,6 +1,6 @@
 <script setup>
 import { nextTick, ref } from 'vue'
-import { BookOpen } from '@lucide/vue'
+import { BookOpen, Info } from '@lucide/vue'
 
 import UiDialog from '@/components/ui/UiDialog.vue'
 import UiMoreLink from '@/components/ui/UiMoreLink.vue'
@@ -70,7 +70,7 @@ async function openGuide(event) {
     v-if="dialogMounted"
     v-model="open"
     title="공공입찰, 처음이십니까?"
-    :max-width="880"
+    :max-width="960"
     class="home-guide-dialog"
   >
     <div class="home-guide__body">
@@ -79,7 +79,7 @@ async function openGuide(event) {
         공고를 모아 보여 드립니다.
       </p>
       <div class="home-guide__columns">
-        <section>
+        <section class="home-guide__panel home-guide__panel--steps">
           <h3 class="home-guide__heading">입찰은 이렇게 진행됩니다</h3>
           <ol class="home-guide__steps" role="list">
             <li v-for="(step, index) in STEPS" :key="step.title" class="home-guide__step">
@@ -94,7 +94,7 @@ async function openGuide(event) {
             </li>
           </ol>
         </section>
-        <section>
+        <section class="home-guide__panel">
           <h3 class="home-guide__heading">자주 나오는 말</h3>
           <dl class="home-guide__terms">
             <div v-for="term in TERMS" :key="term.name" class="home-guide__term">
@@ -105,6 +105,7 @@ async function openGuide(event) {
         </section>
       </div>
       <p class="home-guide__note">
+        <v-icon :icon="Info" size="16" aria-hidden="true" class="home-guide__note-icon" />
         참가 조건과 제출 서류는 공고마다 다릅니다. 내기 전에 나라장터 원문을 꼭 확인하십시오.
       </p>
     </div>
@@ -190,23 +191,40 @@ async function openGuide(event) {
   margin: 0;
 }
 
-.home-guide__lead,
-.home-guide__desc,
-.home-guide__note {
-  font-size: 15px;
+.home-guide__body .home-guide__lead {
+  color: var(--sub);
+  font-size: 14px;
 }
 
 .home-guide__columns {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 32px;
+  gap: 16px;
   margin-top: 24px;
 }
 
+.home-guide__panel {
+  padding: 24px;
+  border-radius: var(--radius-md);
+  background: var(--field-bg);
+}
+
+.home-guide__panel--steps {
+  background: var(--teal-50);
+}
+
 .home-guide__heading {
-  margin-bottom: 14px;
-  font-size: 17px;
+  margin-bottom: 16px;
+  color: var(--accent-deep);
+  font-size: 15px;
   font-weight: 700;
+}
+
+/* 960 이상: 단계 · 용어 모두 가로 5칸 */
+.home-guide__steps,
+.home-guide__terms {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
 }
 
 .home-guide__steps {
@@ -217,23 +235,19 @@ async function openGuide(event) {
 .home-guide__step {
   position: relative;
   display: flex;
-  gap: 12px;
-  padding-bottom: 18px;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.home-guide__step:last-child {
-  padding-bottom: 0;
-}
-
-/* 다음 번호로 이어지는 세로선 */
+/* 다음 번호로 이어지는 선 */
 .home-guide__step:not(:last-child)::before {
   content: '';
   position: absolute;
-  top: 26px;
-  bottom: 0;
-  left: 12px;
-  width: 2px;
-  background: var(--teal-100);
+  top: 10px;
+  right: -4px;
+  left: 30px;
+  height: 2px;
+  background: var(--step-3-bg);
 }
 
 .home-guide__no {
@@ -241,45 +255,54 @@ async function openGuide(event) {
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   background: var(--accent-deep);
   color: var(--white);
-  font-size: var(--fs-small);
+  font-size: 12px;
   font-weight: 700;
 }
 
 .home-guide__name {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
+  line-height: 22px;
 }
 
-.home-guide__desc {
+.home-guide__body .home-guide__desc {
+  margin-top: 2px;
   color: var(--sub);
+  font-size: 13px;
+  line-height: 20px;
 }
 
-.home-guide__terms {
-  border-top: 2px solid var(--ink);
-}
-
-.home-guide__term {
-  padding: 12px 0;
-}
-
-.home-guide__term + .home-guide__term {
-  border-top: 1px solid var(--line);
+.home-guide__step :deep(.ui-more-link) {
+  font-size: 13px;
 }
 
 .home-guide__body .home-guide__note {
-  margin-top: 24px;
-  padding: 12px 16px;
-  border-radius: var(--radius-md);
-  background: var(--bg);
+  display: flex;
+  gap: 6px;
+  margin-top: 20px;
+  color: var(--sub);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.home-guide__note-icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--accent-deep);
+}
+
+/* 공통 창(여백 20)은 그대로 두고 이 창만 넓힌다 */
+:global(.home-guide-dialog .ui-dialog.v-card) {
+  padding: 32px !important;
 }
 
 :global(.home-guide-dialog .ui-dialog .ui-dialog__title) {
-  font-size: 24px;
+  font-size: 22px;
   word-break: keep-all;
 }
 
@@ -316,12 +339,51 @@ async function openGuide(event) {
   }
 
   .home-guide__columns {
+    gap: 12px;
+  }
+
+  /* 960 미만: 세로 목록 */
+  .home-guide__steps,
+  .home-guide__terms {
     grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
+    gap: 0;
+  }
+
+  .home-guide__step {
+    flex-direction: row;
+    gap: 12px;
+    padding-bottom: 16px;
+  }
+
+  .home-guide__step:last-child {
+    padding-bottom: 0;
+  }
+
+  .home-guide__step:not(:last-child)::before {
+    top: 26px;
+    right: auto;
+    bottom: 4px;
+    left: 10px;
+    width: 2px;
+    height: auto;
+  }
+
+  .home-guide__term + .home-guide__term {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
   }
 
   :global(.home-guide-dialog .ui-dialog .ui-dialog__title) {
     font-size: 20px;
+  }
+
+  .home-guide__panel {
+    padding: 20px 16px;
+  }
+
+  :global(.home-guide-dialog .ui-dialog.v-card) {
+    padding: 20px !important;
   }
 }
 
