@@ -402,7 +402,7 @@ describe('판정 상자 배치 (FR-BID-06.13)', () => {
     const box = style.match(/\n\.qualification__box--summary \{([^}]*)\}/)[1]
 
     expect(box).toMatch(/flex-flow:\s*row wrap/)
-    expect(box).toMatch(/align-content:\s*space-between/)
+    expect(box).toMatch(/align-content:\s*stretch/)
     expect(box).toMatch(/container-type:\s*inline-size/)
     expect(style).toMatch(
       /@container \(max-width: 520px\) \{[\s\S]*?\.qualification__count \{[^}]*font-size: 15px/,

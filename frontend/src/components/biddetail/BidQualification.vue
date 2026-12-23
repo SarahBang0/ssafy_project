@@ -584,11 +584,12 @@ const allTaken = computed(() => {
 }
 
 /* FR-BID-01.75: 제목 줄 · 「n개 항목 중」 · 판정 글자는 한 줄씩, 배지와 프로필 링크는 마지막 한 줄(안 들어가면 링크만 다음 줄).
-   상자가 옆 요약만큼 늘어나면 남는 높이를 줄 사이에 고르게 나눈다. 배지 · 링크 글자 크기는 이 상자 안쪽 폭으로 정한다(@container) */
+   상자가 옆 요약만큼 늘어나면 남는 높이를 줄마다 똑같이 받아(stretch), 「n개 항목 중」은 줄 아래 · 판정 글자는 줄 위에 붙어 늘 한 묶음이다.
+   그래서 남는 높이는 묶음 위와 아래에 똑같이 놓인다. 배지 · 링크 글자 크기는 이 상자 안쪽 폭으로 정한다(@container) */
 .qualification__box--summary {
   display: flex;
   flex-flow: row wrap;
-  align-content: space-between;
+  align-content: stretch;
   align-items: center;
   column-gap: 8px;
   container-type: inline-size;
@@ -604,6 +605,7 @@ const allTaken = computed(() => {
   display: flex;
   gap: 8px;
   align-items: flex-start;
+  align-self: flex-start;
 }
 
 /* FR-BID-03.23: 제목 · 기준 시각 한 줄 (좁으면 기준 시각이 다음 줄로) */
@@ -661,6 +663,7 @@ const allTaken = computed(() => {
 }
 
 .qualification__total {
+  align-self: flex-end;
   margin-top: 14px;
   color: var(--ink-soft);
   font-size: 16px;
@@ -669,6 +672,7 @@ const allTaken = computed(() => {
 .qualification__overall {
   display: flex;
   align-items: center;
+  align-self: flex-start;
   gap: 8px;
   margin-top: 4px;
   font-size: 26px;
@@ -689,6 +693,7 @@ const allTaken = computed(() => {
 .qualification__counts {
   display: flex;
   flex-wrap: wrap;
+  align-self: flex-end;
   gap: 6px;
   margin-top: 14px;
   padding: 0;
@@ -754,7 +759,7 @@ const allTaken = computed(() => {
 
 /* FR-BID-01.75: 프로필 링크는 배지와 같은 줄 오른쪽 끝, 높이도 배지와 같은 32 (「로그인하러 가기」는 위 모양 그대로) */
 .qualification__profile-btn {
-  align-self: center;
+  align-self: flex-end;
   min-height: 32px;
   margin: 14px 0 0 auto;
 }
@@ -788,6 +793,14 @@ const allTaken = computed(() => {
 @container (min-width: 400px) and (max-width: 467.98px) {
   .qualification__profile-btn {
     font-size: 14px;
+  }
+}
+
+/* 링크가 다음 줄에 혼자 놓이는 좁은 상자는 누르는 높이 40. 더한 8은 위아래 여백에서 4씩 빼 글자 자리와 상자 높이는 같다 */
+@container (max-width: 399.98px) {
+  .qualification__profile-btn {
+    min-height: 40px;
+    margin: 10px 0 -4px auto;
   }
 }
 
