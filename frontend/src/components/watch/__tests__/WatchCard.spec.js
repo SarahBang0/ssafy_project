@@ -434,10 +434,10 @@ describe('FR-MYPAGE-01.14 WatchCard 체크리스트 막대', () => {
 
     const box = w.find('[data-testid="watch-checklist"]')
     expect(box.text()).toContain('체크리스트 2/4')
-    const bar = box.find('[role="progressbar"]')
-    expect(bar.attributes('aria-valuenow')).toBe('2')
-    expect(bar.attributes('aria-valuemax')).toBe('4')
-    expect(bar.find('.watch-card__bar-fill').attributes('style')).toContain('width: 50%')
+    // FR-MYPAGE-01.35: 글자와 막대가 창을 여는 한 버튼이라 막대는 장식이고, 진행은 버튼 이름 「체크리스트 2/4」로 읽힌다
+    expect(box.element.tagName).toBe('BUTTON')
+    expect(box.find('.watch-card__bar').attributes('aria-hidden')).toBe('true')
+    expect(box.find('.watch-card__bar-fill').attributes('style')).toContain('width: 50%')
   })
 
   it('전체가 0이면 0% 막대, checklist가 없으면(포기 · 보드 못 받음) 막대가 없다', () => {

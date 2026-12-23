@@ -12,7 +12,7 @@ import { LIST_PAGE_SIZE } from '@/utils/listPageSize'
 // - 요청이 겹치면 마지막으로 시작한 요청의 응답만 반영한다. 앞 요청의 성공·실패는 버린다.
 const COUNT_KEYS = ['all', 'active', 'closed', 'stopped']
 
-function readCounts(value) {
+export function readCounts(value) {
   if (!value || typeof value !== 'object') return null
   return COUNT_KEYS.every((key) => Number.isFinite(value[key])) ? { ...value } : null
 }
