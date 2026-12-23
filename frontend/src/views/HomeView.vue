@@ -3,6 +3,7 @@ import { onMounted, ref, watch } from 'vue'
 
 import { getHome } from '@/api/home'
 import HomeHero from '@/components/HomeHero.vue'
+import HomeGuide from '@/components/home/HomeGuide.vue'
 import HomeIntro from '@/components/home/HomeIntro.vue'
 import HomeMain from '@/components/home/HomeMain.vue'
 import HomeScrollProgress from '@/components/home/HomeScrollProgress.vue'
@@ -58,6 +59,8 @@ useHomeReveal()
 </script>
 
 <template>
+  <!-- FR-BID-01.76: 헤더 바로 아래 「가이드」 책갈피 (로그인 전 · 후) -->
+  <HomeGuide />
   <!-- FR-BID-01.60: 오른쪽 세로 구역 점 표시(1280 이상). 구역은 data-home-section -->
   <HomeScrollProgress />
   <HomeMain v-if="auth.isLoggedIn" />

@@ -140,8 +140,8 @@ describe('FR-MYPAGE-01.1 AppHeader 「내 정보」 메뉴 (FR-MYPAGE-01.6)', ()
     expect(titles.indexOf('내 정보')).toBe(titles.indexOf('로그아웃') - 1)
   })
 
-  // FR-BID-01.43 Z0-5: 펼친 계정 메뉴의 맨 위 첫 줄이 「내 정보」, 이름 · 이메일 머리는 그 아래
-  it('[6] 로그인 PC: 펼친 계정 메뉴의 첫 줄은 「내 정보」(/me/account)이고 이름 · 이메일 머리는 그 아래다', async () => {
+  // FR-BID-01.76 (FR-BID-01.43 Z0-5를 바꿈): 이름 · 이메일 머리가 먼저, 선 하나 아래에 「내 정보」
+  it('[6] 로그인 PC: 펼친 계정 메뉴는 이름 · 이메일 머리 다음에 「내 정보」(/me/account)가 온다', async () => {
     await mountApp({ restore: 'member' })
     await openUserMenu()
 
@@ -150,7 +150,8 @@ describe('FR-MYPAGE-01.1 AppHeader 「내 정보」 메뉴 (FR-MYPAGE-01.6)', ()
     expect(first.textContent.trim()).toBe('내 정보')
     expect(first.getAttribute('href')).toBe('/me/account')
     const head = list.querySelector('.app-header__account-head')
-    expect(first.compareDocumentPosition(head) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(head.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(list.querySelectorAll('.v-divider')).toHaveLength(1)
   })
 
   // FR-BID-01.52 (FR-BID-01.43 Z0-4를 바꿈): 돋보기 Search · 알림 종 Bell · 프로필 User (Lucide 선 모양, FR-MYPAGE-01.28)
