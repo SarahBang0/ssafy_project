@@ -242,8 +242,9 @@ const parts = computed(() => lines.value.map(splitLine))
   font-weight: 500;
 }
 
+/* 행간: 제목 아래 14 · 줄 높이 1.7 · 항목 사이 8 (FR-BID-01.75) */
 .bid-ai-summary__lines {
-  margin-top: 10px;
+  margin-top: 14px;
   padding: 0;
   list-style: none;
   font-size: var(--fs-summary);
@@ -252,13 +253,13 @@ const parts = computed(() => lines.value.map(splitLine))
 .bid-ai-summary__line {
   display: flex;
   gap: 10px;
-  line-height: 1.6;
+  line-height: 1.7;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
 
 .bid-ai-summary__line + .bid-ai-summary__line {
-  margin-top: 4px;
+  margin-top: 8px;
 }
 
 .bid-ai-summary__skeleton {

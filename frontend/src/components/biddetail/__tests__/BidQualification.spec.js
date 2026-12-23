@@ -4,6 +4,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 
 import * as api from '@/api/qualification'
 import BidQualification from '@/components/biddetail/BidQualification.vue'
+import qualificationSource from '@/components/biddetail/BidQualification.vue?raw'
 import { useAuthStore } from '@/stores/auth'
 
 import { EXPLAIN_DONE, QUALIFICATION } from './qualificationFixtures'
@@ -393,6 +394,19 @@ describe('판정 상자 배치 (FR-BID-06.13)', () => {
     ])
     expect(box.find('.qualification__profile-btn').text()).toBe('회사 프로필 확인하기')
     expect(wrapper.text()).not.toContain('회사 프로필 고치기')
+  })
+
+  // jsdom은 배치를 계산하지 못해 규칙이 있는지를 소스로 본다 (폭별 측정은 PR 본문)
+  it('배지와 프로필 링크는 줄바꿈되는 한 줄이고, 글자 크기는 상자 안쪽 폭으로 줄인다 (FR-BID-01.75)', () => {
+    const style = qualificationSource.slice(qualificationSource.indexOf('<style'))
+    const box = style.match(/\n\.qualification__box--summary \{([^}]*)\}/)[1]
+
+    expect(box).toMatch(/flex-flow:\s*row wrap/)
+    expect(box).toMatch(/align-content:\s*space-between/)
+    expect(box).toMatch(/container-type:\s*inline-size/)
+    expect(style).toMatch(
+      /@container \(max-width: 520px\) \{[\s\S]*?\.qualification__count \{[^}]*font-size: 15px/,
+    )
   })
 })
 
