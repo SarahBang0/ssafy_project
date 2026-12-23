@@ -387,6 +387,13 @@ async function openGuide(event) {
   }
 }
 
+/* 720 ~ 959: 세로 목록 상자 두 개를 좌우로 나란히 */
+@media (min-width: 720px) and (max-width: 959.98px) {
+  .home-guide__columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .home-guide__mark {
     transition: none;
