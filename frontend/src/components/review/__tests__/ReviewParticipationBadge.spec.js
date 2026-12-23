@@ -57,4 +57,11 @@ describe('FR-REVIEW-04.9 리뷰 참가 배지', () => {
     expect(badgeSource).toMatch(/\.participation-badge\.ui-chip\s*\{[^}]*max-width:\s*100%/)
     expect(badgeSource).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/)
   })
+
+  it('FR-REVIEW-04.13 배지에는 테두리 선이 보이지 않는다', () => {
+    // jsdom이 scoped CSS를 계산하지 않아 소스 규칙으로 본다
+    expect(badgeSource).toMatch(
+      /\.participation-badge\.ui-chip\s*\{[^}]*border-color:\s*transparent/,
+    )
+  })
 })
