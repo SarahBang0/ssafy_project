@@ -44,7 +44,14 @@
     LEFT JOIN bid_notice bn ON bn.bid_no = p.bid_no
       AND bn.bid_ord = (SELECT MAX(lo.bid_ord) FROM bid_notice lo WHERE lo.bid_no = p.bid_no)
     <include refid="listCondition"/>
-    ORDER BY p.created_at DESC, p.id DESC
+    <choose>
+      <when test="oldestFirst">
+        ORDER BY p.created_at ASC, p.id ASC
+      </when>
+      <otherwise>
+        ORDER BY p.created_at DESC, p.id DESC
+      </otherwise>
+    </choose>
     LIMIT #{limit} OFFSET #{offset}
   </select>
 
