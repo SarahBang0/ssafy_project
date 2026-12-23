@@ -4,11 +4,12 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 
 import http from '@/api/http'
 import NotificationRow from '@/components/notification/NotificationRow.vue'
+import rowSource from '@/components/notification/NotificationRow.vue?raw'
 import { useAuthStore } from '@/stores/auth'
 import { notificationSegments } from '@/utils/notificationText'
 import NotificationsView from '@/views/NotificationsView.vue'
 
-// FR-NOTI-02.10 알림함 모양: 「안 읽음」 청록 · 종류 칩 칸 고정 폭 · 흰 판 · 「」 안 제목만 굵게
+// FR-NOTI-02.10 알림함 모양: 「안 읽음」 청록 · 종류 칩 칸 고정 폭 · 넓힌 줄 · 「」 안 제목만 굵게
 vi.mock('@/api/http', () => ({ default: { get: vi.fn(), patch: vi.fn() } }))
 
 const NOW = new Date('2026-12-08T03:00:00+09:00')
@@ -79,6 +80,44 @@ describe('FR-NOTI-02.10 알림함 줄 모양', () => {
   })
 })
 
+// 테스트는 CSS를 그리지 않아 스타일 글자를 읽는다
+describe('FR-NOTI-02.12 알림함 줄 바탕', () => {
+  it('바탕은 알림함 줄의 ::before에만 그리고 양 끝을 mask로 옅게 하며, 헤더 종 목록 바탕은 예전 그대로다', () => {
+    const style = rowSource.split('<style scoped>')[1]
+    const rule = (selector) => {
+      const at = style.indexOf(`${selector} {`)
+      expect(at).toBeGreaterThanOrEqual(0)
+      return style.slice(at).match(/\{([^}]*)\}/)[1]
+    }
+
+    // 종 창(page 없음)의 안 읽음 바탕
+    expect(rule('.noti-row--unread:not(.noti-row--page)')).toContain('background: var(--bg)')
+    expect(style).not.toMatch(/\n\.noti-row--unread \{/)
+
+    expect(rule('.noti-row--page')).toContain('isolation: isolate')
+    const layer = rule('.noti-row--page::before')
+    for (const line of [
+      'z-index: -1',
+      'background: transparent',
+      'transition: background-color 120ms',
+      '-webkit-mask-image: var(--noti-row-fade)',
+      '  mask-image: var(--noti-row-fade)',
+      'rgb(0 0 0 / 0.16) calc(var(--noti-bleed, 0px) * 0.3)',
+      'rgb(0 0 0 / 0.84) calc(var(--noti-bleed, 0px) * 0.7)',
+      '#000 var(--noti-bleed, 0px)',
+    ]) {
+      expect(layer).toContain(line)
+    }
+    expect(rule('.noti-row--page.noti-row--unread::before')).toContain('background: var(--bg)')
+
+    const hover = style.slice(style.indexOf('@media (hover: hover)'))
+    expect(hover).toMatch(/\.noti-row--page:hover::before \{\s*background: var\(--white\);/)
+    expect(hover).toMatch(
+      /\.noti-row--page\.noti-row--unread:hover :deep\(\.ui-chip\) \{\s*background: var\(--bg\);/,
+    )
+  })
+})
+
 describe('FR-NOTI-02.10 알림함 화면', () => {
   let wrapper
   beforeEach(() => {
@@ -118,7 +157,7 @@ describe('FR-NOTI-02.10 알림함 화면', () => {
     expect(wrapper.find('.noti .ui-chip--ink').exists()).toBe(false)
   })
 
-  it('목록은 흰 판(noti__board) 안에 있고 줄은 알림함 모양이다', async () => {
+  it('목록은 noti__board 안에 있고 줄은 알림함 모양이다', async () => {
     await mountView()
     expect(wrapper.findAll('.noti__board .noti-row--page')).toHaveLength(2)
   })

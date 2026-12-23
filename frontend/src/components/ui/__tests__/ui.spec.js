@@ -69,4 +69,20 @@ describe('공통 부품', () => {
     expect(narrow).toMatch(/\.ui-tabs--sort-row \.ui-tabs__list \{\s*gap: 14px;/)
     expect(narrow).not.toMatch(/flex-wrap/)
   })
+
+  it('탭 선은 줄 바닥에서 회색 선을 덮는 ::after의 둥근 3px이고, 고르면 펼쳐지며 동작 줄이기면 바로 보인다 (FR-NOTI-02.12)', () => {
+    const style = tabsSource.split('<style scoped>')[1]
+    expect(style).not.toMatch(/border-bottom: 2px|border-bottom-color/)
+    expect(style).toMatch(/\.ui-tabs__list \{\s*display: flex;\s*align-self: flex-end;/)
+    expect(style).toMatch(/\.ui-tabs__tab \{\s*position: relative;\s*padding: 0 2px 14px;/)
+    expect(style).toMatch(
+      /\.ui-tabs__tab::after \{[^}]*bottom: -1px;\s*height: 3px;\s*border-radius: 999px;\s*background: var\(--accent-strong\);\s*opacity: 0;\s*transform: scaleX\(0\.6\);\s*transition:\s*opacity 160ms var\(--ease-menu\),\s*transform 160ms var\(--ease-menu\);/,
+    )
+    expect(style).toMatch(
+      /\.ui-tabs__tab--active::after \{\s*opacity: 1;\s*transform: scaleX\(1\);/,
+    )
+    expect(style).toMatch(
+      /prefers-reduced-motion: reduce\) \{\s*\.ui-tabs__tab::after \{\s*transition: none;\s*transform: none;/,
+    )
+  })
 })

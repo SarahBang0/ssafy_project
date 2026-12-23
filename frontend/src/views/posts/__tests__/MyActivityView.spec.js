@@ -259,6 +259,8 @@ describe('FR-MYPAGE-02.4 내 활동 화면', () => {
       for (const line of looks) expect(rule(narrow, mine)).toContain(line)
     }
     expect(rule(narrow, '.my-activity__tabs.ui-tabs')).toContain('border-bottom: 0')
+    // FR-NOTI-02.12: 칩 모양에는 밑줄 선이 없다
+    expect(rule(narrow, ':deep(.ui-tabs__tab)::after')).toContain('display: none')
     expect(rule(narrow, '.my-activity__panel')).toContain('border-top: 1px solid var(--line)')
     expect(rule(wide, '.my-activity__rows')).toContain('border-top: 0')
   })
