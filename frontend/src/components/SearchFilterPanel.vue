@@ -1,5 +1,6 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
+import { useDisplay } from 'vuetify'
 
 import UiChip from '@/components/ui/UiChip.vue'
 import UiRangeField from '@/components/ui/UiRangeField.vue'
@@ -109,6 +110,9 @@ const expanded = ref(chips.value.length === 0)
 const showBody = computed(() => expanded.value)
 // FR-BID-01.72: 접혀 있고 적용한 조건이 없으면 안내 글자가 제목 옆 같은 줄에 온다
 const noneShown = computed(() => !expanded.value && chips.value.length === 0)
+// FR-BID-01.73: 폭 600 미만은 「펼치기」와 붙지 않게 짧은 문구를 쓴다
+const { xs } = useDisplay()
+const noneText = computed(() => (xs.value ? '적용한 조건 없음' : '적용한 조건이 없습니다'))
 
 // 올릴 값에서 사전규격 탭이면 분류 · 협상 키를 뺀다
 function forTab(filter) {
@@ -176,7 +180,7 @@ defineExpose({
     >
       <div class="filter-panel__heading">
         <h2 class="filter-panel__title">상세 검색</h2>
-        <span v-if="noneShown" class="filter-panel__none ui-mute">적용한 조건이 없습니다</span>
+        <span v-if="noneShown" class="filter-panel__none ui-mute">{{ noneText }}</span>
       </div>
       <v-btn
         variant="text"
@@ -388,11 +392,13 @@ defineExpose({
           class="filter-panel__closed"
           @update:model-value="toggleNow('includeClosed', $event)"
         />
-        <v-spacer />
-        <button type="button" class="filter-panel__reset" @click="reset">초기화</button>
-        <v-btn variant="flat" class="filter-panel__apply" :disabled="!canApply" @click="apply">
-          적용
-        </v-btn>
+        <!-- FR-BID-01.73: 두 버튼은 한 묶음이라 자리가 모자라면 함께 다음 줄로 내려가고, 늘 오른쪽 끝에 붙는다 -->
+        <div class="filter-panel__buttons">
+          <button type="button" class="filter-panel__reset" @click="reset">초기화</button>
+          <v-btn variant="flat" class="filter-panel__apply" :disabled="!canApply" @click="apply">
+            적용
+          </v-btn>
+        </div>
       </div>
     </div>
   </section>
@@ -504,6 +510,13 @@ defineExpose({
   font-size: var(--fs-small);
   line-height: 1;
   color: var(--accent-strong);
+}
+
+.filter-panel__buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
 }
 
 .filter-panel__apply {

@@ -907,3 +907,16 @@ describe('SearchFilterPanel 문구 자리 · 못 쓰는 칸 (FR-BID-01.72)', () 
     expect(off()).toEqual([0, 0, 0])
   })
 })
+
+describe('SearchFilterPanel 휴대폰 폭 (FR-BID-01.73)', () => {
+  it('「초기화」와 「적용」은 한 묶음 안에 이 순서로 있다', () => {
+    const buttons = mountPanel().findAll('.filter-panel__buttons button')
+    expect(buttons.map((button) => button.text())).toEqual(['초기화', '적용'])
+  })
+
+  it('폭 600 미만에서 접힌 문구는 「적용한 조건 없음」이다', async () => {
+    const wrapper = await mountAt(599)
+    await wrapper.find('.filter-panel__toggle').trigger('click')
+    expect(wrapper.find('.filter-panel__none').text()).toBe('적용한 조건 없음')
+  })
+})
