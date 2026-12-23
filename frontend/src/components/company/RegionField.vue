@@ -5,6 +5,7 @@
 import { computed } from 'vue'
 
 import CompanyFormRow from '@/components/company/CompanyFormRow.vue'
+import { RotateCw } from '@lucide/vue'
 
 const NONE = { title: '선택 안 함', value: null }
 
@@ -111,11 +112,13 @@ const describedBy = computed(() => (props.missingRegion != null ? noteId.value :
       <v-btn
         variant="text"
         size="small"
+        class="region-field__retry"
         :disabled="retrying"
         :loading="retrying"
         @click="emit('retry')"
       >
-        다시 시도
+        <span>다시 시도</span>
+        <v-icon :icon="RotateCw" size="16" class="region-field__retry-icon" aria-hidden="true" />
       </v-btn>
     </div>
     <p v-if="failed && savedRegion != null" class="text-caption mt-1 mb-0">
@@ -125,6 +128,16 @@ const describedBy = computed(() => (props.missingRegion != null ? noteId.value :
 </template>
 
 <style scoped>
+/* 「다시 시도」: 회색 글자 오른쪽에 더 연한 새로 고침 아이콘 (FR-MYPAGE-01.36) */
+.region-field__retry {
+  padding-inline: 8px;
+  color: var(--sub);
+}
+.region-field__retry-icon {
+  margin-left: 4px;
+  color: var(--mute);
+}
+
 @media (min-width: 600px) {
   /* 두 칸을 나란히, 한 칸 약 200 */
   .region-field__pair {

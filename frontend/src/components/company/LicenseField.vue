@@ -1,5 +1,5 @@
 <script setup>
-// FR-USER-03.14 보유 면허 칸: 검색 칸(고르는 목록) → 안내·오류 문구 → 칩 줄.
+// FR-USER-03.14 보유 면허 칸: 검색 칸(고르는 목록) → 칩 줄 → 안내·오류 문구 (FR-MYPAGE-01.36).
 // FR-MYPAGE-01.34: 칩은 관심 키워드 칸처럼 아래에 더해진다 (위에 두면 면허를 더할 때마다 검색 칸이 밀린다).
 // 검색어의 앞뒤 공백을 뺀 값이 1자 이상이면 300ms 쉰 뒤 searchLicenses를 부르고, 마지막 검색어의 응답만 쓴다.
 // 한글 조합 중에도 입력 이벤트가 오는 대로 검색어를 따른다 (조합 중 글자도 검색어다).
@@ -204,10 +204,6 @@ onBeforeUnmount(() => {
         </template>
       </v-autocomplete>
     </div>
-    <p v-if="phase === 'error'" :id="errorId" class="text-caption text-error mt-1 mb-0">
-      {{ SEARCH_FAILED }}
-    </p>
-    <p v-if="full" :id="limitId" class="text-caption mt-1 mb-0">{{ LIMIT_NOTE }}</p>
     <div v-if="modelValue.length > 0" class="d-flex flex-wrap ga-2 mt-2">
       <v-chip
         v-for="license in modelValue"
@@ -222,6 +218,22 @@ onBeforeUnmount(() => {
         <span class="text-break">{{ license.name }}</span>
       </v-chip>
     </div>
+    <p
+      v-if="phase === 'error'"
+      :id="errorId"
+      class="text-caption text-error mb-0"
+      :class="modelValue.length > 0 ? 'mt-2' : 'mt-1'"
+    >
+      {{ SEARCH_FAILED }}
+    </p>
+    <p
+      v-if="full"
+      :id="limitId"
+      class="text-caption mb-0"
+      :class="modelValue.length > 0 ? 'mt-2' : 'mt-1'"
+    >
+      {{ LIMIT_NOTE }}
+    </p>
   </CompanyFormRow>
 </template>
 
