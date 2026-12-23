@@ -95,15 +95,15 @@ describe('FR-BOARD-02.10 게시판 목록 네 열 · 검색 자리', () => {
     expect(scrollTo).toHaveBeenCalledTimes(2)
   })
 
-  it("[6] 결과 0건이면 검색 칸은 「검색 초기화」 아래에 있고, 건수는 「'검색어' 검색 결과 0 건」이다. 분류만 고르면 문구는 그대로다", async () => {
+  it("[6] 결과 0건이면 검색 칸은 「조건에 맞는 글이 없습니다」 아래에 있고, 건수는 「'검색어' 검색 결과 0 건」이다. 분류만 고르면 문구는 그대로다", async () => {
     await mountList({ items: [], totalCount: 0 }, '/posts?keyword=없는말')
 
     const count = () => wrapper.find('.post-list-view__count')
     expect(count().text().replace(/\s+/g, ' ')).toBe("'없는말' 검색 결과 0 건")
     expect(wrapper.find('.post-list-view__keyword').attributes('title')).toBe('없는말')
-    const reset = wrapper.findAll('button').find((el) => el.text() === '검색 초기화')
+    const message = wrapper.findAll('p').find((el) => el.text() === '조건에 맞는 글이 없습니다')
     expect(
-      reset.element.compareDocumentPosition(wrapper.find('.post-list-view__search').element),
+      message.element.compareDocumentPosition(wrapper.find('.post-list-view__search').element),
     ).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
 
     // 긴 검색어는 줄이고, 「…」 바로 뒤에 닫는 따옴표가 붙는다. 전체는 title에 있다

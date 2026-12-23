@@ -338,7 +338,8 @@ describe('FR-BOARD-02.6 빈 화면·오류 화면', () => {
     expect(write.attributes('href')).toBe('/posts/new')
   })
 
-  it('(02.6)[3][4] 2쪽·분류·검색어에서 0건이면 「조건에 맞는 글이 없습니다」, 「검색 초기화」는 조건을 모두 지우고 1쪽을 한 번 이동·다시 부른다', async () => {
+  // FR-BOARD-02.12: 「검색 초기화」 버튼을 없애 문구만 남는다
+  it('(02.6)[3] 2쪽·분류·검색어에서 0건이면 「조건에 맞는 글이 없습니다」만 보이고 「검색 초기화」 버튼은 없다', async () => {
     get.mockResolvedValue(empty({ page: 2 }))
     await mountAt('/posts?category=QUESTION&keyword=abc&page=2')
 
@@ -346,19 +347,7 @@ describe('FR-BOARD-02.6 빈 화면·오류 화면', () => {
     expect(text()).toContain('검색 결과 0')
     expect(text()).not.toContain('아직 글이 없습니다')
     expect(input().element.value).toBe('abc')
-
-    const push = vi.spyOn(router, 'push')
-    get.mockClear()
-    get.mockResolvedValue(body())
-    await button('검색 초기화').trigger('click')
-    await flushPromises()
-
-    expect(push).toHaveBeenCalledTimes(1)
-    expect(router.currentRoute.value.fullPath).toBe('/posts')
-    expect(input().element.value).toBe('')
-    expect(get).toHaveBeenCalledTimes(1)
-    expect(get).toHaveBeenLastCalledWith('/posts', { params: { page: 1, size: 8 } })
-    expect(wrapper.find('li').exists()).toBe(true)
+    expect(button('검색 초기화')).toBeUndefined()
   })
 
   it('(02.6)[3] 분류만 있어도 0건이면 「조건에 맞는 글이 없습니다」다', async () => {
@@ -366,7 +355,23 @@ describe('FR-BOARD-02.6 빈 화면·오류 화면', () => {
     await mountAt('/posts?category=FREE')
 
     expect(text()).toContain('조건에 맞는 글이 없습니다')
-    expect(button('검색 초기화')).toBeTruthy()
+    expect(button('검색 초기화')).toBeUndefined()
+  })
+
+  it('(02.12)[3] 0건에서도 검색 칸이 있고, 비우고 검색하면 검색어만 주소와 요청에서 빠진다', async () => {
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    get.mockResolvedValue(empty())
+    await mountAt('/posts?category=FREE&keyword=abc')
+
+    get.mockClear()
+    await input().setValue('')
+    await wrapper.find('.search-box__btn').trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.fullPath).toBe('/posts?category=FREE')
+    expect(get).toHaveBeenLastCalledWith('/posts', {
+      params: { page: 1, size: 8, category: 'FREE' },
+    })
   })
 
   it('(02.6)[5][6] 쪽이 넘치면 「이 쪽에는 글이 없습니다」, 쪽 줄 없음, 저절로 이동 없음. 「첫 쪽으로」는 page만 빼고 분류·검색어는 남긴다', async () => {
@@ -655,16 +660,12 @@ describe('FR-BOARD-02.11 정렬 「오래된순」', () => {
     })
   })
 
-  it('「검색 초기화」는 정렬까지 지운다', async () => {
+  it('정렬을 고른 채 0건이어도 「검색 초기화」 버튼이 없고 정렬 칸은 남는다', async () => {
     get.mockResolvedValue(body({ items: [], totalCount: 0 }))
     await mountAt('/posts?keyword=abc&sort=oldest')
 
-    await wrapper
-      .findAll('button')
-      .find((button) => button.text() === '검색 초기화')
-      .trigger('click')
-    await flushPromises()
-    expect(path()).toBe('/posts')
-    expect(lastParams()).toEqual({ page: 1, size: 8 })
+    expect(wrapper.text()).toContain('조건에 맞는 글이 없습니다')
+    expect(wrapper.findAll('button').map((button) => button.text())).not.toContain('검색 초기화')
+    expect(sort().text()).toBe('오래된순')
   })
 })
