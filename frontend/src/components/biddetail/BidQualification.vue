@@ -19,6 +19,7 @@
 // 「이미 담김」(고를 수 없음). 받기 전에는 체크 칸 그대로, 받기 실패면 알리지 않고 모두 고를 수 있다. 고를 줄이 모두 담겼으면 「모두 담았습니다」.
 // FR-BID-01.68 (지은 댓글 94): 「다시 검사」는 3줄 요약 재검사로 보이지 않게 제목 줄에서 판정 상자 첫 줄 오른쪽 끝(실패면 실패 문장 옆)으로.
 // FR-MYPAGE-01.33: 판정 상자는 제목 → 「n개 항목 중」 → 판정 글자(채운 원 아이콘) → 판정별 개수 배지 3개 → 프로필 링크(오른쪽 아래) 순서.
+// FR-BID-01.75: 배지와 프로필 링크를 한 줄에 (배지 왼쪽 · 링크 오른쪽 끝). HTML은 그대로 두고 CSS로만 놓는다.
 import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -257,7 +258,8 @@ const allTaken = computed(() => {
     >
       취소된 공고입니다 · 마지막 차수 기준으로 판정했습니다
     </p>
-    <!-- FR-BID-03.14: 판정 상자 오른쪽(1:1)에 aside 칸(3줄 요약). aside가 비면 판정 상자가 줄을 다 쓴다. 960 미만은 아래로 -->
+    <!-- FR-BID-03.14: 판정 상자 오른쪽에 aside 칸(3줄 요약). aside가 비면 판정 상자가 줄을 다 쓴다. 960 미만은 아래로.
+         FR-BID-01.75: 판정 상자는 최대 478, 요약이 나머지 폭 -->
     <div class="qualification__top mb-3" data-testid="qualification-top">
       <div v-if="!auth.isLoggedIn" class="qualification__box qualification__box--guest">
         <p class="mb-1">로그인하면 우리 회사가 지원할 수 있는지 검사해 드립니다</p>
@@ -570,6 +572,13 @@ const allTaken = computed(() => {
   min-width: 0;
 }
 
+/* FR-BID-01.75: 요약이 덜 꺾이게 판정 상자는 최대 478(안쪽 430 + 좌우 여백 48), 나머지는 요약이 쓴다. 혼자면 줄을 다 쓴다 */
+@media (min-width: 960px) {
+  .qualification__top > :first-child:not(:only-child) {
+    flex: 0 1 min(478px, calc(50% - 8px));
+  }
+}
+
 @media (max-width: 959.98px) {
   .qualification__top {
     flex-direction: column;
@@ -577,10 +586,25 @@ const allTaken = computed(() => {
 }
 
 /* 위에서 아래로 쌓고, 링크(.qualification__go)는 상자가 늘어나도 오른쪽 아래 */
-.qualification__box--summary,
 .qualification__box--guest {
   display: flex;
   flex-direction: column;
+}
+
+/* FR-BID-01.75: 제목 줄 · 「n개 항목 중」 · 판정 글자는 한 줄씩, 배지(왼쪽 칸)와 프로필 링크(오른쪽 칸)는 마지막 한 줄.
+   상자가 옆 요약만큼 늘어나면 남는 높이는 모두 첫 줄(1fr)인 제목 줄 아래로 가고, 나머지는 한 덩어리로 상자 아래쪽에 붙는다. 배지 · 링크 글자 크기는 이 상자 안쪽 폭으로 정한다(@container) */
+.qualification__box--summary {
+  display: grid;
+  grid-template-rows: 1fr;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+  container-type: inline-size;
+}
+
+.qualification__box--summary
+  > :is(.qualification__who-line, .qualification__total, .qualification__overall) {
+  grid-column: 1 / -1;
 }
 
 /* FR-BID-01.68: 첫 줄 오른쪽 끝에 「다시 검사」 */
@@ -588,6 +612,7 @@ const allTaken = computed(() => {
   display: flex;
   gap: 8px;
   align-items: flex-start;
+  align-self: flex-start;
 }
 
 /* FR-BID-03.23: 제목 · 기준 시각 한 줄 (좁으면 기준 시각이 다음 줄로) */
@@ -645,7 +670,7 @@ const allTaken = computed(() => {
 }
 
 .qualification__total {
-  margin-top: 10px;
+  margin-top: 14px;
   color: var(--ink-soft);
   font-size: 16px;
 }
@@ -654,6 +679,7 @@ const allTaken = computed(() => {
   display: flex;
   align-items: center;
   gap: 8px;
+  margin-top: 4px;
   font-size: 26px;
   font-weight: 700;
   line-height: 1.4;
@@ -668,13 +694,12 @@ const allTaken = computed(() => {
   stroke: var(--white);
 }
 
-/* FR-MYPAGE-01.33: 흰 바탕 개수 배지. 600 미만은 상자 안쪽 280px에 두 자리 수 3개가 한 줄 */
+/* FR-MYPAGE-01.33: 흰 바탕 개수 배지. 좁은 상자의 크기는 아래 @container (안쪽 280px에 두 자리 수 3개가 한 줄) */
 .qualification__counts {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 8px;
-  margin-bottom: 4px;
+  margin-top: 14px;
   padding: 0;
   list-style: none;
 }
@@ -690,18 +715,6 @@ const allTaken = computed(() => {
   font-size: 16px;
   font-weight: 700;
   white-space: nowrap;
-}
-
-@media (max-width: 599.98px) {
-  .qualification__counts {
-    gap: 4px;
-  }
-
-  .qualification__count {
-    gap: 2px;
-    padding: 0 6px;
-    font-size: 14px;
-  }
 }
 
 .qualification__count--ok {
@@ -746,6 +759,59 @@ const allTaken = computed(() => {
   border-radius: var(--radius-sm);
   outline: 2px solid var(--accent-deep);
   outline-offset: 2px;
+}
+
+/* FR-BID-01.75: 프로필 링크는 배지와 같은 줄 오른쪽 끝, 높이도 배지와 같은 32 (「로그인하러 가기」는 위 모양 그대로) */
+.qualification__profile-btn {
+  align-self: center;
+  min-height: 32px;
+  margin: 14px 0 0;
+}
+
+/* 상자 안쪽이 좁으면 글자를 조금 줄여 배지와 링크를 한 줄로 */
+@container (max-width: 520px) {
+  .qualification__counts {
+    gap: 4px;
+  }
+
+  .qualification__count {
+    gap: 3px;
+    padding: 0 8px;
+    font-size: 15px;
+  }
+
+  .qualification__profile-btn {
+    font-size: 15px;
+  }
+}
+
+@container (max-width: 467.98px) {
+  .qualification__count {
+    gap: 2px;
+    padding: 0 6px;
+    font-size: 14px;
+  }
+}
+
+/* 410 미만은 링크가 다음 줄로 내려가므로 15px 그대로 */
+@container (min-width: 410px) and (max-width: 467.98px) {
+  .qualification__profile-btn {
+    font-size: 14px;
+  }
+}
+
+/* 410 미만: 배지 아래 줄 오른쪽 끝에 링크 혼자. 누르는 높이 40이고 더한 8은 위아래 여백에서 4씩 빼 글자 자리와 상자 높이는 같다 */
+@container (max-width: 409.98px) {
+  .qualification__counts,
+  .qualification__profile-btn {
+    grid-column: 1 / -1;
+  }
+
+  .qualification__profile-btn {
+    justify-self: end;
+    min-height: 40px;
+    margin: 10px 0 -4px;
+  }
 }
 
 /* 12~16px 안내 글(AI 오류 · 설명 안내): 2px 크게 */
@@ -1189,10 +1255,10 @@ const allTaken = computed(() => {
   }
 }
 
-/* 600 미만: 배지와 프로필 확인하기 사이를 조금 더 띄운다 */
+/* 600 미만: 배지와 프로필 링크 사이 6 */
 @media (max-width: 599.98px) {
-  .qualification__profile-btn {
-    margin-top: 4px;
+  .qualification__box--summary {
+    column-gap: 6px;
   }
 }
 
