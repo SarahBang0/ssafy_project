@@ -7,7 +7,7 @@ import { getMyComments, getMyPosts, getMyReviews } from '@/api/myActivity'
 import router from '@/router'
 import { useAuthStore } from '@/stores/auth'
 
-// FR-MYPAGE-02.4 「내 활동」: 1번(로그인 필요 주소)·2번(메뉴 길) + 3번(경로 줄·제목). CommunityLayout.spec.js와 같은 방식(실제 router · 실제 틀 · 실제 화면)
+// FR-MYPAGE-02.4 「내 활동」: 1번(로그인 필요 주소)·2번(메뉴 길) + 3번(제목). CommunityLayout.spec.js와 같은 방식(실제 router · 실제 틀 · 실제 화면)
 vi.mock('@/api/auth')
 vi.mock('@/api/myActivity')
 
@@ -132,19 +132,11 @@ describe('FR-MYPAGE-02.4 내 활동: 틀 · 길', () => {
     expect(mineLink(tabs())).toBeUndefined()
   })
 
-  it('[3] 경로 줄은 「홈 > 커뮤니티 > 내 활동」(홈·커뮤니티 링크, 내 활동은 지금 화면 글자)이고 제목 h1은 「내 활동」 하나다', async () => {
+  // 요구사항 바뀜(FR-BOARD-02.11): 「홈 > 커뮤니티 > 내 활동」 경로 줄을 없앴다
+  it('[3] 경로 줄이 없고 제목 h1은 「내 활동」 하나다', async () => {
     await mountAt('/posts/mine')
 
-    expect(crumbs().text()).toBe('홈>커뮤니티>내 활동')
-    expect(
-      crumbs()
-        .findAll('a')
-        .map((a) => [a.text(), a.attributes('href')]),
-    ).toEqual([
-      ['홈', '/'],
-      ['커뮤니티', '/posts'],
-    ])
-    expect(crumbs().find('[aria-current="page"]').text()).toBe('내 활동')
+    expect(crumbs().exists()).toBe(false)
     expect(wrapper.findAll('h1').map((h) => h.text())).toEqual(['내 활동'])
   })
 })

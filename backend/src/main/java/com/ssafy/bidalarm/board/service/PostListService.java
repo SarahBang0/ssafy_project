@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Service;
 
-/** 값 검사 후 글 목록 한 쪽. FR-BOARD-02.1·02.2 */
+/** 값 검사 후 글 목록 한 쪽. FR-BOARD-02.1·02.2, 정렬 FR-BOARD-02.11 */
 @Service
 public class PostListService {
 
@@ -21,6 +21,7 @@ public class PostListService {
   private static final int DEFAULT_SIZE = 20;
   private static final int MAX_SIZE = 100;
   private static final int MAX_KEYWORD_LENGTH = 100;
+  private static final String SORT_OLDEST = "oldest";
 
   private final PostMapper postMapper;
 
@@ -40,14 +41,22 @@ public class PostListService {
       throw new BusinessException(ErrorCode.INVALID_INPUT);
     }
     List<String> keywords = toKeywords(request.keyword());
-    return toResponse(null, null, category, keywords, page, size);
+    // 모르는 정렬 값은 400이 아니라 최신순이다 (BOARD-02 정한 것 4번)
+    boolean oldestFirst = SORT_OLDEST.equals(request.sort());
+    return toResponse(null, null, category, keywords, oldestFirst, page, size);
   }
 
   private PostListResponse toResponse(
-      String bidNo, Long memberId, String category, List<String> keywords, int page, int size) {
+      String bidNo,
+      Long memberId,
+      String category,
+      List<String> keywords,
+      boolean oldestFirst,
+      int page,
+      int size) {
     long offset = (long) (page - 1) * size;
     List<PostListItem> items =
-        postMapper.findPage(bidNo, memberId, category, keywords, size, offset).stream()
+        postMapper.findPage(bidNo, memberId, category, keywords, oldestFirst, size, offset).stream()
             .map(
                 r ->
                     new PostListItem(
@@ -77,7 +86,7 @@ public class PostListService {
 
   /** 공고에 붙은 글 한 쪽. 공고 존재 확인은 부르는 쪽이 한다. FR-BID-04.1 */
   public PostListResponse listByBid(String bidNo, int page, int size) {
-    return toResponse(bidNo, null, null, List.of(), page, size);
+    return toResponse(bidNo, null, null, List.of(), false, page, size);
   }
 
   private static List<String> toKeywords(String keyword) {
@@ -112,6 +121,6 @@ public class PostListService {
 
   /** 회원 한 명이 쓴 글 한 쪽. 값 검사·탈퇴 확인은 부르는 쪽이 한다. FR-MYPAGE-02.1 */
   public PostListResponse listByMember(long memberId, int page, int size) {
-    return toResponse(null, memberId, null, List.of(), page, size);
+    return toResponse(null, memberId, null, List.of(), false, page, size);
   }
 }

@@ -39,4 +39,17 @@ describe('FR-BOARD-02.5 postsQuery', () => {
     })
     expect(toPostsQuery({ page: 3, category: 'FREE' })).toEqual({ category: 'FREE', page: '3' })
   })
+
+  it('[02.11] 정렬은 oldest만 쓰고, 그 밖의 값은 없는 것(최신순)이며 주소에서 빠진다', () => {
+    expect(parsePostsQuery({ sort: 'oldest' }).sort).toBe('oldest')
+    for (const sort of [undefined, null, '', 'latest', 'OLDEST', ['oldest', 'latest']]) {
+      expect(parsePostsQuery({ sort }).sort).toBeUndefined()
+    }
+    expect(toPostsQuery({ category: 'FREE', sort: 'oldest', page: 2 })).toEqual({
+      category: 'FREE',
+      sort: 'oldest',
+      page: '2',
+    })
+    expect(toPostsQuery({ sort: undefined })).toEqual({})
+  })
 })

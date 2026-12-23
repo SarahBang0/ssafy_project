@@ -10,7 +10,8 @@ import org.apache.ibatis.annotations.Param;
 
 /**
  * 글 조회. FR-BOARD-01.1, 목록 FR-BOARD-02.1·02.2 (bidNo·category가 null이면 전체, FR-BID-04.1 bidNo는 공고 관련
- * 글, keywords가 비면 검색어 조건 없음, FR-MYPAGE-02.1 memberId가 있으면 그 회원의 글만)
+ * 글, keywords가 비면 검색어 조건 없음, FR-MYPAGE-02.1 memberId가 있으면 그 회원의 글만, FR-BOARD-02.11 oldestFirst가
+ * true면 오래된순, 아니면 최신순)
  */
 @Mapper
 public interface PostMapper {
@@ -22,6 +23,7 @@ public interface PostMapper {
       @Param("memberId") Long memberId,
       @Param("category") String category,
       @Param("keywords") List<String> keywords,
+      @Param("oldestFirst") boolean oldestFirst,
       @Param("limit") int limit,
       @Param("offset") long offset);
 
