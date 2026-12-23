@@ -793,15 +793,15 @@ const allTaken = computed(() => {
   }
 }
 
-/* 430 미만은 링크가 다음 줄로 내려가므로 15px 그대로 */
-@container (min-width: 430px) and (max-width: 467.98px) {
+/* 410 미만은 링크가 다음 줄로 내려가므로 15px 그대로 */
+@container (min-width: 410px) and (max-width: 467.98px) {
   .qualification__profile-btn {
     font-size: 14px;
   }
 }
 
-/* 430 미만: 배지 아래 줄 오른쪽 끝에 링크 혼자. 누르는 높이 40이고 더한 8은 위아래 여백에서 4씩 빼 글자 자리와 상자 높이는 같다 */
-@container (max-width: 429.98px) {
+/* 410 미만: 배지 아래 줄 오른쪽 끝에 링크 혼자. 누르는 높이 40이고 더한 8은 위아래 여백에서 4씩 빼 글자 자리와 상자 높이는 같다 */
+@container (max-width: 409.98px) {
   .qualification__counts,
   .qualification__profile-btn {
     grid-column: 1 / -1;
