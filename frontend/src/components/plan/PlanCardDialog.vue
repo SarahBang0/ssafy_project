@@ -274,6 +274,24 @@ function guardClick(event, itemId) {
   flex: 1 1 0;
   min-width: 0;
 }
+/* FR-MYPAGE-01.35 체크박스: Lucide SquareCheck · Square 그대로, 크기 20. 고르면 청록으로 채우고 흰 체크, 안 고르면 가는 회색 테두리 */
+.checklist__check :deep(.v-selection-control__input > .v-icon) {
+  color: var(--mute);
+  font-size: 20px;
+  opacity: 1;
+}
+.checklist__check :deep(.v-selection-control__input > .v-icon > svg) {
+  stroke-width: 1.75;
+}
+.checklist__check :deep(.v-selection-control--dirty .v-selection-control__input > .v-icon) {
+  color: var(--accent-strong);
+}
+.checklist__check :deep(.v-selection-control--dirty .v-icon > svg > rect) {
+  fill: currentColor;
+}
+.checklist__check :deep(.v-selection-control--dirty .v-icon > svg > path) {
+  stroke: var(--white);
+}
 .checklist__input {
   flex: 1 1 0;
   min-width: 0;
