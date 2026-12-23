@@ -153,7 +153,7 @@ describe('FR-BOARD-01.6 커뮤니티 틀', () => {
     await flushPromises()
     expect(testRouter.currentRoute.value.name).toBe('post-detail')
     expect(marked(lnb())).toEqual([])
-    expect(wrapper.findAll('[aria-current]')).toHaveLength(0) // 글 보기는 경로 줄에도 지금 화면 글자가 없다 (01.7)
+    expect(wrapper.findAll('[aria-current]')).toHaveLength(0)
 
     await testRouter.push('/posts/new')
     await flushPromises()
@@ -207,31 +207,23 @@ describe('FR-BOARD-01.6 커뮤니티 틀', () => {
     expect(router.currentRoute.value.name).toBe('not-found')
   })
 
-  it('[8] 경로 줄: 목록은 「게시판」만 글자, 글쓰기·고치기는 「게시판」이 링크이고 끝에 「글쓰기」·「글 수정」이 글자로 붙는다', async () => {
+  // 요구사항 바뀜(FR-BOARD-02.11): 경로 줄을 모든 커뮤니티 화면에서 없앴다. 아래 [8] 두 개는 없다는 확인으로 고쳤다.
+  it('[8] 경로 줄이 없다: 목록 · 글쓰기 · 글 수정에서 본문의 첫 요소는 안쪽 화면이다', async () => {
     await mountAt('/posts')
-    expect(crumbs().text()).toBe('홈>커뮤니티>게시판')
-    expect(
-      crumbs()
-        .findAll('a')
-        .map((a) => a.text()),
-    ).toEqual(['홈', '커뮤니티'])
-    expect(crumbs().find('[aria-current="page"]').text()).toBe('게시판')
-
-    await router.push('/posts/new')
-    await flushPromises()
-    expect(
-      crumbs()
-        .findAll('a')
-        .map((a) => a.text()),
-    ).toEqual(['홈', '커뮤니티', '게시판'])
-    expect(crumbs().find('[aria-current="page"]').text()).toBe('글쓰기')
-
-    await router.push('/posts/12/edit')
-    await flushPromises()
-    expect(crumbs().find('[aria-current="page"]').text()).toBe('글 수정')
+    for (const [path, title] of [
+      ['/posts', '게시판'],
+      ['/posts/new', '글쓰기'],
+      ['/posts/12/edit', '글 수정'],
+    ]) {
+      await router.push(path)
+      await flushPromises()
+      expect([path, crumbs().exists()]).toEqual([path, false])
+      const first = wrapper.find('.community-layout__main').element.firstElementChild
+      expect(first.querySelector('h1').textContent).toBe(title)
+    }
   })
 
-  it('[8] 경로 줄(글 보기, 01.7): 「게시판」이 /posts 링크이고 지금 화면 글자는 없다', async () => {
+  it('[8] 경로 줄이 없다(글 보기): 본문의 첫 요소는 글 화면이다', async () => {
     const page = { render: () => h('h1', '글 보기') }
     const testRouter = createRouter({
       history: createMemoryHistory(),
@@ -248,24 +240,17 @@ describe('FR-BOARD-01.6 커뮤니티 틀', () => {
     wrapper = mount(RouterView, { attachTo: document.body, global: { plugins: [testRouter] } })
     await flushPromises()
 
-    expect(
-      crumbs()
-        .findAll('a')
-        .map((a) => [a.text(), a.attributes('href')]),
-    ).toEqual([
-      ['홈', '/'],
-      ['커뮤니티', '/posts'],
-      ['게시판', '/posts'],
-    ])
-    expect(crumbs().text()).toBe('홈>커뮤니티>게시판')
-    expect(crumbs().find('[aria-current]').exists()).toBe(false)
+    expect(crumbs().exists()).toBe(false)
+    const main = wrapper.find('.community-layout__main').element
+    expect([...main.children].map((el) => el.textContent)).toEqual(['글 보기'])
   })
 
-  it('[FR-MYPAGE-01.32] 960px 미만: 경로 줄 → 탭 → 분류 칩 → 건수 줄 순서이고(제목 「게시판」은 눈에만 숨김) 칩은 글 상세 · 글쓰기 · 글 수정에는 없다', async () => {
+  it('[FR-MYPAGE-01.32] 960px 미만: 탭 → 분류 칩 → 건수 줄 순서이고(제목 「게시판」은 눈에만 숨김) 칩은 글 상세 · 글쓰기 · 글 수정에는 없다', async () => {
     await mountAt('/posts', 600)
 
-    // 요구사항 바뀜(FR-MYPAGE-01.32 2차): 경로 줄이 탭 위로 올라가고, 탭과 이름이 같은 제목은 읽기 프로그램에만 남는다
-    expect(crumbs().element.nextElementSibling).toBe(tabs().element)
+    // 요구사항 바뀜(FR-BOARD-02.11): 탭 위에 있던 경로 줄이 없어 탭이 맨 위다. 탭과 이름이 같은 제목은 읽기 프로그램에만 남는다
+    expect(crumbs().exists()).toBe(false)
+    expect(tabs().element.previousElementSibling).toBeNull()
     const nav = chips().element
     const title = nav.previousElementSibling
     expect(title.querySelector('h1').textContent).toBe('게시판')
@@ -280,10 +265,11 @@ describe('FR-BOARD-01.6 커뮤니티 틀', () => {
     }
   })
 
-  it('[FR-MYPAGE-01.32] 기관 리뷰: 960px 미만에만 경로 줄이 있고 제목은 눈에만 숨으며, 글쓰기 제목은 숨지 않는다', async () => {
+  it('[FR-MYPAGE-01.32] 기관 리뷰: 경로 줄이 없고 960px 미만에서 제목은 눈에만 숨으며, 글쓰기 제목은 숨지 않는다', async () => {
     await mountAt('/posts?tab=reviews', 600)
-    expect(crumbs().text()).toBe('홈>커뮤니티>기관 리뷰')
-    expect(crumbs().element.nextElementSibling).toBe(tabs().element)
+    // 요구사항 바뀜(FR-BOARD-02.11): 960px 미만에도 경로 줄이 없다
+    expect(crumbs().exists()).toBe(false)
+    expect(tabs().element.previousElementSibling).toBeNull()
     expect(wrapper.find('h1').text()).toBe('기관 리뷰')
     expect(wrapper.find('h1').classes()).toContain('d-sr-only')
     expect(wrapper.find('h1').attributes('tabindex')).toBe('-1')
@@ -297,6 +283,9 @@ describe('FR-BOARD-01.6 커뮤니티 틀', () => {
     await flushPromises()
     expect(crumbs().exists()).toBe(false)
     expect(wrapper.find('h1').classes()).not.toContain('d-sr-only')
+    expect(wrapper.find('.community-layout__guide').text()).toContain(
+      '한 기관에 리뷰는 1개만 쓸 수 있습니다',
+    )
   })
 
   it('[9][10] 960px 미만: LNB 없이 위쪽 탭(게시판 · 기관 리뷰)과 분류 칩이 나오고, 「글쓰기」는 건수 줄 버튼 하나뿐이고(제목 줄에는 없음) 글쓰기 화면에서는 없다', async () => {
@@ -374,5 +363,19 @@ describe('FR-BOARD-02.5 분류 링크의 검색어', () => {
     await setWidth(1280)
     await flushPromises()
     expect(hrefs(lnb())[1]).toEqual(['질문', '/posts?category=QUESTION'])
+  })
+
+  it('[FR-BOARD-02.11] 고른 정렬도 LNB · 360 칩의 분류 링크에 붙고, 모르는 정렬 값은 붙지 않는다', async () => {
+    await mountAt('/posts?keyword=abc&sort=oldest&page=2', 1280)
+    expect(hrefs(lnb())[0]).toEqual(['전체', '/posts?keyword=abc&sort=oldest'])
+    expect(hrefs(lnb())[1]).toEqual(['질문', '/posts?category=QUESTION&keyword=abc&sort=oldest'])
+
+    await setWidth(360)
+    await flushPromises()
+    expect(hrefs(chips())[4]).toEqual(['자유', '/posts?category=FREE&keyword=abc&sort=oldest'])
+
+    await router.push('/posts?sort=popular')
+    await flushPromises()
+    expect(hrefs(chips())[4]).toEqual(['자유', '/posts?category=FREE'])
   })
 })

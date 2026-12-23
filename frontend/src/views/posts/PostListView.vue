@@ -1,7 +1,7 @@
 <script setup>
-// 게시판 목록 화면 (FR-BOARD-02.4·02.5·02.6). 주소(route.query의 page·category·keyword)가 유일한 출처다.
+// 게시판 목록 화면 (FR-BOARD-02.4·02.5·02.6). 주소(route.query의 page·category·keyword·sort)가 유일한 출처다.
 // 조건이 바뀌면 getPosts로 다시 부르고, 쪽 이동은 router.push로 주소의 page만 바꾼다 (1쪽은 주소에서 뺀다).
-// 검색은 검색어를 주소에 넣고 1쪽으로 간다 (분류는 남고, 지금과 같은 조건이면 이동하지 않는다).
+// 검색은 검색어를 주소에 넣고 1쪽으로 간다 (분류·정렬은 남고, 지금과 같은 조건이면 이동하지 않는다).
 // 틀린 분류·100자 넘는 검색어는 주소를 고치지 않고 요청에서만 뺀다.
 // 화면 상태(view): loading · error · rows · empty(글 없음) · no-match(조건에 맞는 글 없음) · past-end(쪽 넘침).
 // 오류면 건수·쪽 줄 없이 「다시 시도」만 두고, 쪽 넘침은 저절로 옮기지 않고 「첫 쪽으로」를 누르게 한다.
@@ -24,8 +24,11 @@ import { parsePostsQuery, toPostsQuery } from '@/utils/postsQuery'
 
 const SKELETON_COUNT = 5
 const KEYWORD_MAX = 15 // 360에서 건수와 한 줄에 드는 글자 수
-// 서버가 최신순만 주므로 선택지는 하나다 (BOARD-02 정한 것 4번, FR-BID-01.39 5번). 고르기 칸이지만 요청은 없다
-const SORT_OPTIONS = [{ value: 'latest', label: '최신순' }]
+// FR-BOARD-02.11: 최신순은 기본이라 주소와 요청에 넣지 않는다
+const SORT_OPTIONS = [
+  { value: 'latest', label: '최신순' },
+  { value: 'oldest', label: '오래된순' },
+]
 
 const route = useRoute()
 const router = useRouter()
@@ -40,8 +43,7 @@ const size = ref(LIST_PAGE_SIZE)
 const totalCount = ref(0)
 const failed = ref(false)
 const now = ref(new Date()) // 상대 날짜 기준. 응답을 받을 때 한 번 잡는다
-// FR-MYPAGE-01.16 6번 (디자이너 3차 정리): 서버(GET /api/posts)는 keyword를 제목+본문에서만 찾고 최신순으로만 주므로
-// 고를 것이 없는 「검색 범위」 · 「정렬」 고르기 상자(FR-BOARD-02.8)를 빼고, 건수 줄 오른쪽에 「최신순」 작은 글자만 둔다.
+// FR-MYPAGE-01.16 6번 (디자이너 3차 정리): 서버(GET /api/posts)는 keyword를 제목+본문에서만 찾으므로 「검색 범위」 고르기 상자(FR-BOARD-02.8)는 두지 않는다.
 const keyword = ref('') // 검색창 글자. 주소의 검색어에서 채우고, 주소가 바뀌면 다시 맞춘다
 const retrying = ref(false) // 「다시 시도」를 누른 뒤 응답이 올 때까지 true. 이 동안 오류 안내를 두고 버튼을 막는다
 
@@ -131,16 +133,24 @@ function onRetry() {
   load(condition.value)
 }
 
-// 조건(분류·검색어·쪽)을 모두 지우고 1쪽으로 간다. 조건이 있을 때만 보이는 버튼이라 지금 주소와 같을 일은 없다.
+// 조건(분류·검색어·정렬·쪽)을 모두 지우고 1쪽으로 간다. 조건이 있을 때만 보이는 버튼이라 지금 주소와 같을 일은 없다.
 function resetSearch() {
   router.push({ name: 'posts', query: {} })
 }
 
-// 검색어(검색창이 앞뒤 공백을 지워 준다)를 넣고 1쪽으로 간다. 분류는 남기고, 비면 검색어를 뺀다.
+// 정렬을 바꾸면 1쪽으로 간다. 분류·검색어는 남는다 (FR-BOARD-02.11).
+function changeSort(value) {
+  const { category, keyword } = condition.value
+  const sort = value === 'oldest' ? value : undefined
+  router.push({ name: 'posts', query: toPostsQuery({ category, keyword, sort }) })
+}
+
+// 검색어(검색창이 앞뒤 공백을 지워 준다)를 넣고 1쪽으로 간다. 분류·정렬은 남기고, 비면 검색어를 뺀다.
 // 정리한 주소가 지금과 같으면 이동하지 않는다.
 // 검색 칸이 목록 아래에 있어, 검색하면 건수 줄이 보이게 위로 올린다 (FR-BOARD-02.10 6번).
 async function onSearch(text) {
-  const query = toPostsQuery({ category: condition.value.category, keyword: text || undefined })
+  const { category, sort } = condition.value
+  const query = toPostsQuery({ category, keyword: text || undefined, sort })
   if (JSON.stringify(query) !== JSON.stringify(toPostsQuery(condition.value))) {
     await router.push({ name: 'posts', query })
   }
@@ -187,12 +197,14 @@ async function goPage(next) {
         건
       </p>
       <div class="post-list-view__tools">
+        <!-- 불러오는 중에도 둔다: 정렬을 고른 뒤 칸이 사라지면 키보드 초점을 잃는다 (FR-BOARD-02.11) -->
         <UiSelect
-          v-if="ready"
+          v-if="view !== 'error'"
           variant="outlined"
           data-testid="post-sort"
-          model-value="latest"
+          :model-value="condition.sort ?? 'latest'"
           :options="SORT_OPTIONS"
+          @update:model-value="changeSort"
         />
         <UiButton
           variant="primary"

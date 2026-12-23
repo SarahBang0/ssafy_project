@@ -559,7 +559,7 @@ describe('FR-BOARD-02.8 검색 범위 · 정렬 고르기', () => {
     wrapper = undefined
   })
 
-  it('고르기 상자(select)는 없고, 건수 줄 오른쪽에 「최신순」 하나짜리 UiSelect가 있다 (FR-MYPAGE-01.16 6번 → FR-BID-01.39)', async () => {
+  it('고르기 상자(select)는 없고, 건수 줄 오른쪽에 「최신순」이 골라진 UiSelect가 있다 (FR-MYPAGE-01.16 6번 → FR-BID-01.39 → 선택지 두 개 FR-BOARD-02.11)', async () => {
     await mountAt('/posts')
 
     expect(wrapper.find('select').exists()).toBe(false)
@@ -568,7 +568,7 @@ describe('FR-BOARD-02.8 검색 범위 · 정렬 고르기', () => {
     const sort = wrapper.find('.post-list-view__count-row [data-testid="post-sort"]')
     expect(sort.exists()).toBe(true)
     expect(sort.text()).toBe('최신순')
-    // FR-BID-01.39: 고를 수 없는 글자(SPAN)에서 선택지 하나짜리 UiSelect로 바뀌었다
+    // FR-BID-01.39: 고를 수 없는 글자(SPAN)에서 UiSelect로 바뀌었다. 요구사항 바뀜(FR-BOARD-02.11): 선택지는 두 개다(아래 02.11 테스트)
     expect(sort.classes()).toContain('ui-select')
   })
 
@@ -582,5 +582,89 @@ describe('FR-BOARD-02.8 검색 범위 · 정렬 고르기', () => {
     expect(get).toHaveBeenLastCalledWith('/posts', {
       params: { page: 1, size: 8, keyword: '적격' },
     })
+  })
+})
+
+describe('FR-BOARD-02.11 정렬 「오래된순」', () => {
+  beforeEach(() => {
+    get.mockReset()
+    get.mockResolvedValue(body({ totalCount: 30 }))
+  })
+  afterEach(() => {
+    wrapper?.unmount()
+    wrapper = undefined
+  })
+
+  const sort = () => wrapper.find('[data-testid="post-sort"]')
+  const path = () => router.currentRoute.value.fullPath
+  const lastParams = () => get.mock.lastCall[1].params
+  async function choose(label) {
+    await sort().find('.ui-select__field').trigger('click')
+    const options = sort().findAll('[role="option"]')
+    await options.find((option) => option.text() === label).trigger('click')
+    await flushPromises()
+  }
+
+  it('선택지는 최신순 · 오래된순이고, 고르면 1쪽부터 주소와 요청이 바뀌며 건수 줄은 「전체 N 건」 그대로다', async () => {
+    await mountAt('/posts?page=3')
+    await sort().find('.ui-select__field').trigger('click')
+    expect(
+      sort()
+        .findAll('[role="option"]')
+        .map((option) => option.text()),
+    ).toEqual(['최신순', '오래된순'])
+    await sort().find('.ui-select__field').trigger('click')
+
+    const slow = deferred()
+    get.mockReturnValueOnce(slow.promise)
+    await choose('오래된순')
+    expect(path()).toBe('/posts?sort=oldest')
+    expect(lastParams()).toEqual({ page: 1, size: 8, sort: 'oldest' })
+    expect(sort().text()).toBe('오래된순') // 불러오는 중에도 칸이 남는다
+    slow.resolve(body({ totalCount: 30 }))
+    await flushPromises()
+    expect(wrapper.find('.post-list-view__count').text().replace(/\s+/g, ' ')).toBe('전체 30 건')
+
+    await choose('최신순')
+    expect(path()).toBe('/posts')
+    expect(lastParams()).toEqual({ page: 1, size: 8 })
+
+    router.back()
+    await vi.waitFor(() => expect(path()).toBe('/posts?sort=oldest'))
+    await flushPromises()
+    expect(sort().text()).toBe('오래된순')
+    expect(lastParams().sort).toBe('oldest')
+  })
+
+  it('검색하거나 쪽을 넘겨도 고른 정렬이 남는다', async () => {
+    await mountAt('/posts?category=FREE&sort=oldest')
+
+    await wrapper.find('input').setValue('abc')
+    await wrapper.find('.search-box__btn').trigger('click')
+    await flushPromises()
+    expect(path()).toBe('/posts?category=FREE&keyword=abc&sort=oldest')
+
+    wrapper.findComponent(ListPagination).vm.$emit('update:page', 2)
+    await flushPromises()
+    expect(lastParams()).toEqual({
+      page: 2,
+      size: 8,
+      category: 'FREE',
+      keyword: 'abc',
+      sort: 'oldest',
+    })
+  })
+
+  it('「검색 초기화」는 정렬까지 지운다', async () => {
+    get.mockResolvedValue(body({ items: [], totalCount: 0 }))
+    await mountAt('/posts?keyword=abc&sort=oldest')
+
+    await wrapper
+      .findAll('button')
+      .find((button) => button.text() === '검색 초기화')
+      .trigger('click')
+    await flushPromises()
+    expect(path()).toBe('/posts')
+    expect(lastParams()).toEqual({ page: 1, size: 8 })
   })
 })

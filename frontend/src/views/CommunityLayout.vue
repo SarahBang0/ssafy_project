@@ -1,5 +1,5 @@
 <script setup>
-// 커뮤니티 틀 (FR-BOARD-01.6, D-86): 경로 줄 + md 이상 왼쪽 LNB / md 미만 위쪽 탭. 안쪽 화면은 중첩 라우트(router-view)가 채운다.
+// 커뮤니티 틀 (FR-BOARD-01.6, D-86): md 이상 왼쪽 LNB / md 미만 위쪽 탭. 안쪽 화면은 중첩 라우트(router-view)가 채운다.
 // 틀은 안쪽 화면의 제목(h1)·document.title을 정하지 않는다. 제목은 안쪽 화면이 CommunityTitle로 그린다.
 // FR-REVIEW-06 `/posts?tab=reviews`면 router-view 대신 기관 리뷰 탭을 그린다 (D-84 1번: 화면 안 「게시판 · 기관 리뷰」).
 // 디자인 시안 v2 D1 377:6835 (FR-BOARD-02.7): 위에 묶음 띠(SectionShell과 같은 모양), 본문은 --page-pad 안쪽에 LNB(--lnb-width) + 사이 --lnb-gap.
@@ -11,7 +11,6 @@ import { useRoute, useRouter } from 'vue-router'
 import bandMascot from '@/assets/chaltteok/band-420.jpg'
 
 import CommunityTabs from '@/components/community/CommunityTabs.vue'
-import NavLink from '@/components/layout/NavLink.vue'
 import SideNav from '@/components/layout/SideNav.vue'
 import { useAuthStore } from '@/stores/auth'
 import { CATEGORY_CHIPS_KEY, CURRENT_POST_CATEGORY_KEY } from '@/utils/communityLayout'
@@ -49,10 +48,11 @@ const activeCategory = computed(() => {
   return null
 })
 
-// 분류 링크는 쪽을 뺀다. 목록 화면에서만 지금 검색어(정리한 값)를 붙인다 (FR-BOARD-02.5).
+// 분류 링크는 쪽을 뺀다. 목록 화면에서만 지금 검색어와 정렬(정리한 값)을 붙인다 (FR-BOARD-02.5 · 02.11).
 const postsLink = (category) => {
-  const keyword = route.name === 'posts' ? parsePostsQuery(route.query).keyword : undefined
-  return router.resolve({ path: '/posts', query: toPostsQuery({ category, keyword }) }).fullPath
+  const { keyword, sort } = parsePostsQuery(route.name === 'posts' ? route.query : {})
+  return router.resolve({ path: '/posts', query: toPostsQuery({ category, keyword, sort }) })
+    .fullPath
 }
 const categoryLinks = computed(() => [
   { key: 'ALL', label: '전체', to: postsLink(undefined) },
@@ -80,27 +80,6 @@ const groups = computed(() => [
     ? [{ key: 'mine', title: '내 활동', to: '/posts/mine', selected: myActivity.value }]
     : []),
 ])
-
-// FR-BOARD-01.15 3번: md 이상에서 글쓰기 · 글 수정은 경로 줄과 제목 사이를 12px 더 벌린다 (mb-2 8px → mb-5 20px)
-const writing = computed(() => route.name === 'post-new' || route.name === 'post-edit')
-
-// 경로 줄: 지금 화면만 글자, 나머지는 링크. 글쓰기·고치기는 끝에 한 칸이 더 붙고, 글 보기는 「게시판」이 링크이며 지금 화면 글자는 없다 (01.7).
-const crumbs = computed(() => {
-  if (myActivity.value || reviewTab.value)
-    return [
-      { label: '홈', to: '/' },
-      { label: '커뮤니티', to: '/posts' },
-      { label: myActivity.value ? '내 활동' : '기관 리뷰' },
-    ]
-  const last = { 'post-new': '글쓰기', 'post-edit': '글 수정' }[route.name] ?? null
-  const boardIsLink = last || route.name === 'post-detail'
-  return [
-    { label: '홈', to: '/' },
-    { label: '커뮤니티', to: '/posts' },
-    boardIsLink ? { label: '게시판', to: '/posts' } : { label: '게시판' },
-    ...(last ? [{ label: last }] : []),
-  ]
-})
 </script>
 
 <template>
@@ -138,7 +117,7 @@ const crumbs = computed(() => {
               <p class="community-layout__guide-title">이용 안내</p>
               <template v-if="reviewTab">
                 <p>리뷰에는 회사명이 보입니다</p>
-                <p>리뷰는 기관마다 1개입니다</p>
+                <p>한 기관에 리뷰는 1개만 쓸 수 있습니다</p>
               </template>
               <!-- FR-MYPAGE-02.4 · 02.6: 내 활동의 글 · 댓글 줄에는 수정·삭제 단추가 없어 어디서 하는지 알린다 (리뷰는 리뷰 탭에서 한다) -->
               <p v-else-if="myActivity">글과 댓글은 글 화면에서 수정·삭제할 수 있습니다</p>
@@ -149,22 +128,6 @@ const crumbs = computed(() => {
       </div>
 
       <div class="community-layout__main">
-        <!-- FR-MYPAGE-01.32 2-1: md 미만은 배너 → 경로 줄 → 탭이다. 기관 리뷰의 경로 줄도 md 미만에만 있다(탭의 세로 자리가 같게) -->
-        <nav
-          v-if="!reviewTab || !mdAndUp"
-          aria-label="경로"
-          class="community-layout__crumbs"
-          :class="writing && mdAndUp ? 'mb-5' : 'mb-2'"
-        >
-          <template v-for="(crumb, index) in crumbs" :key="index">
-            <span v-if="index > 0" class="mx-1" aria-hidden="true">&gt;</span>
-            <NavLink v-if="crumb.to" :to="crumb.to" class="community-layout__crumb">
-              {{ crumb.label }}
-            </NavLink>
-            <span v-else aria-current="page">{{ crumb.label }}</span>
-          </template>
-        </nav>
-
         <CommunityTabs
           v-if="!mdAndUp"
           :review="reviewTab"
@@ -307,15 +270,6 @@ const crumbs = computed(() => {
   min-width: 0;
 }
 
-.community-layout__crumbs {
-  font-size: var(--fs-meta);
-  color: var(--mute);
-}
-
-.community-layout__crumb {
-  color: inherit;
-}
-
 .community-layout__guide {
   padding: 17px;
   font-size: var(--fs-meta);
@@ -337,7 +291,7 @@ const crumbs = computed(() => {
     display: none;
   }
 
-  /* FR-MYPAGE-01.32 2-1: 경로 줄은 배너 아래 16px */
+  /* 위쪽 탭은 배너 아래 16px (FR-BOARD-02.11) */
   .community-layout__body {
     padding-top: 16px;
   }
