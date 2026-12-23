@@ -22,6 +22,9 @@ import {
 } from '@/utils/chatWindow'
 import { ArrowRight, CircleAlert, Send, X } from '@lucide/vue'
 
+// 제목 앞 찰떡 그림. 템플릿에 주소를 바로 적으면 Windows에서 이 파일을 쓰는 테스트가 시작하지 못해 ChatWidget처럼 변수로 둔다 (FR-BID-01.71)
+const chaltteokFace = '/hero/hero-mochi-alpha.png'
+
 const QUESTION_MAX = 500
 // FR-AI-01.18: 추천 질문은 사용자가 보내는 말이라 사용자 말투(해요체 물음)로 쓴다. 안내 문구는 하십시오체 그대로
 // FR-AI-01.19: 챗봇은 회사 정보를 받지 않으므로 공고문만으로 답할 수 있는 질문만 둔다(「우리 회사」 질문 X)
@@ -380,7 +383,7 @@ watch(
     </button>
     <header class="chat__head">
       <div class="chat__name">
-        <img src="/hero/hero-mochi-alpha.png" alt="" class="chat__face" width="24" height="24" />
+        <img :src="chaltteokFace" alt="" class="chat__face" width="24" height="24" />
         <h2 class="chat__title">AI에게 묻기</h2>
       </div>
       <UiButton small class="chat__end ml-auto" @click="chat.end()">대화 종료</UiButton>

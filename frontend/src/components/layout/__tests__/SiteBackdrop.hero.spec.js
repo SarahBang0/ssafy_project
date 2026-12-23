@@ -49,4 +49,10 @@ describe('홈 히어로 칸 궤도 선 빼기 (FR-BID-01.61)', () => {
     const first = (await mountAt('bids')).find('[data-testid="site-backdrop-tile"]')
     expect(opacities(first)).toEqual(FULL)
   })
+
+  // FR-BID-01.71: 홈이 아닌 화면만 빛 층 · 선 층에 덮개를 따로 건다 (진하기는 크롬 캡처로 본다)
+  it('[10] 빛 덩어리를 진하게 여는 클래스는 홈에는 없고 다른 화면에만 있다', async () => {
+    expect((await mountAt('home')).classes()).not.toContain('site-backdrop--open')
+    expect((await mountAt('bids')).classes()).toContain('site-backdrop--open')
+  })
 })

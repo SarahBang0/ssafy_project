@@ -6,6 +6,7 @@ import { useDisplay } from 'vuetify'
 import { getBoard } from '@/api/plans'
 import { getRecommendedBids } from '@/api/recommended'
 import { getWatches } from '@/api/watches'
+import HomeHeroDrift from '@/components/home/HomeHeroDrift.vue'
 import HomeHeroVisual from '@/components/home/HomeHeroVisual.vue'
 import HomeMatched from '@/components/home/HomeMatched.vue'
 import HomePickCards from '@/components/home/HomePickCards.vue'
@@ -42,6 +43,8 @@ const matchedTotal = ref(null)
 const closingThisWeek = ref(null)
 const matchedStatus = ref('loading')
 const picks = computed(() => matched.value.slice(0, PICK_SIZE))
+// FR-BID-01.71: 3D 찰떡이 빛과 점을 그리는 때(추천 없음 · 실패)가 아니면 장식 층을 둔다. 불러오는 동안에도 켜 카드가 나올 때 배경이 튀지 않는다
+const driftShown = computed(() => matchedStatus.value === 'loading' || picks.value.length > 0)
 const collectedAt = ref(null)
 const board = ref(null)
 // FR-AI-01.21: 찰떡으로 여는 챗봇 창이 가리지 않을 왼쪽 글 · 버튼 덩어리
@@ -143,12 +146,16 @@ function onSearch(text) {
     data-testid="home-main"
     data-home-section="첫 화면"
   >
+    <HomeHeroDrift v-if="driftShown" />
     <div class="home-main__inner">
       <div ref="leftEl" class="home-main__left">
         <p v-if="pillShown" class="home-main__pill" data-testid="home-main-pill">
           <span class="home-main__dot" aria-hidden="true" /><span class="home-main__pill-text"
-            >{{ pillTime }}{{ pillTime && pillWho ? ' · ' : ''
-            }}<span
+            >{{ pillTime
+            }}<template v-if="pillTime && pillWho"
+              ><span class="home-main__pill-sep">{{ ' ·' }}</span
+              >{{ ' ' }}</template
+            ><span
               v-if="pillWho"
               :class="{ 'home-main__pill-who--pending': titlePending }"
               data-testid="home-main-pill-who"
@@ -221,43 +228,8 @@ function onSearch(text) {
   background: transparent;
 }
 
-/* FR-BID-01.61 (7차 추가 지시 S27) · FR-BID-01.63: 이 구역에서만 뒤 배경(SiteBackdrop) 선 · 점 · 빛 덩어리를 11% 연하게 (01.61의 28%에서 줄임).
-   바탕색을 11% 덮으면 배경 그림과 바탕의 차이가 89%로 준다. 다른 화면 · 다른 구역은 그대로.
-   아래 끝 240px은 smoothstep 곡선(정지점 9개, 01.27과 같은 방식)으로 0까지 줄여 다음 구역과의 경계가 보이지 않는다 */
-.home-main::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: color-mix(in srgb, var(--page-bg) 11%, transparent);
-  pointer-events: none;
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    #000 calc(100% - 240px),
-    rgb(0 0 0 / 0.957) calc(100% - 210px),
-    rgb(0 0 0 / 0.844) calc(100% - 180px),
-    rgb(0 0 0 / 0.684) calc(100% - 150px),
-    rgb(0 0 0 / 0.5) calc(100% - 120px),
-    rgb(0 0 0 / 0.316) calc(100% - 90px),
-    rgb(0 0 0 / 0.156) calc(100% - 60px),
-    rgb(0 0 0 / 0.043) calc(100% - 30px),
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    #000 calc(100% - 240px),
-    rgb(0 0 0 / 0.957) calc(100% - 210px),
-    rgb(0 0 0 / 0.844) calc(100% - 180px),
-    rgb(0 0 0 / 0.684) calc(100% - 150px),
-    rgb(0 0 0 / 0.5) calc(100% - 120px),
-    rgb(0 0 0 / 0.316) calc(100% - 90px),
-    rgb(0 0 0 / 0.156) calc(100% - 60px),
-    rgb(0 0 0 / 0.043) calc(100% - 30px),
-    transparent 100%
-  );
-}
-
 .home-main__inner {
-  /* FR-BID-01.61: 글자 · 카드 · 그림은 배경 막 위 */
+  /* 글자 · 카드 · 그림은 장식 층(HomeHeroDrift) 위 */
   position: relative;
   z-index: 1;
   display: grid;
@@ -280,7 +252,7 @@ function onSearch(text) {
 }
 
 /* FR-BID-01.61: 왼쪽 글자 덩어리 뒤 아주 옅은 흰 빛. 글자 상자 안에 꼭 맞는 타원(closest-side)이라 상자 끝에서 이미 0이다.
-   FR-BID-01.63: 가운데 흰색 33% (01.61의 55%에서 줄임) → 바깥 0%를 smoothstep 곡선으로 줄여 빛의 둘레가 선으로 보이지 않는다. 오른쪽(그림 쪽)은 40px만 넘친다 */
+   FR-BID-01.71: 가운데 흰색 16.5% (01.63의 33%에서 절반) → 바깥 0%를 smoothstep 곡선으로 줄여 빛의 둘레가 선으로 보이지 않는다. 오른쪽(그림 쪽)은 40px만 넘친다 */
 .home-main__left::before {
   content: '';
   position: absolute;
@@ -288,14 +260,14 @@ function onSearch(text) {
   z-index: -1;
   background: radial-gradient(
     ellipse closest-side,
-    rgb(255 255 255 / 0.33) 0%,
-    rgb(255 255 255 / 0.316) 12.5%,
-    rgb(255 255 255 / 0.279) 25%,
-    rgb(255 255 255 / 0.226) 37.5%,
-    rgb(255 255 255 / 0.165) 50%,
-    rgb(255 255 255 / 0.104) 62.5%,
-    rgb(255 255 255 / 0.051) 75%,
-    rgb(255 255 255 / 0.014) 87.5%,
+    rgb(255 255 255 / 0.165) 0%,
+    rgb(255 255 255 / 0.158) 12.5%,
+    rgb(255 255 255 / 0.139) 25%,
+    rgb(255 255 255 / 0.113) 37.5%,
+    rgb(255 255 255 / 0.083) 50%,
+    rgb(255 255 255 / 0.052) 62.5%,
+    rgb(255 255 255 / 0.026) 75%,
+    rgb(255 255 255 / 0.007) 87.5%,
     transparent 100%
   );
   pointer-events: none;
@@ -317,12 +289,19 @@ function onSearch(text) {
   box-shadow: var(--shadow-card);
   color: var(--ink);
   font-size: var(--fs-meta);
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 
 /* 글자는 한 덩어리로 흐른다. 알약의 직접 자식이면 flex 칸이 나뉘어 ' · ' 끝 공백이 사라진다 (01.70) */
 .home-main__pill-text {
   min-width: 0;
+}
+
+/* 가운뎃점은 앞 글자에 붙어 두 줄로 나뉘어도 둘째 줄 맨 앞에 오지 않는다 (01.71) */
+.home-main__pill-sep {
+  margin-inline: 3px;
+  white-space: nowrap;
 }
 
 .home-main__pill-who--pending {
