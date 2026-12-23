@@ -166,6 +166,11 @@ public class AiQuestionWorker {
         mapper.markFailed(task.id(), e.code().name(), now());
       }
     } catch (Exception e) {
+      log.warn(
+          "AI 질문 처리 중 예외: id={} task={} error={}",
+          task.id(),
+          task.task(),
+          e.getClass().getSimpleName());
       fallbackFailed(task);
     } finally {
       slots.release();
