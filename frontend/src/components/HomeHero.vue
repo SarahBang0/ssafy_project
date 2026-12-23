@@ -86,14 +86,14 @@ function onSearch(text) {
   background: transparent;
 }
 
-/* FR-BID-01.61 (7차 추가 지시 S27): 이 구역에서만 뒤 배경(SiteBackdrop) 선 · 점 · 빛 덩어리를 28% 연하게.
-   바탕색을 28% 덮으면 배경 그림과 바탕의 차이가 72%로 준다. 다른 화면 · 다른 구역은 그대로.
+/* FR-BID-01.61 (7차 추가 지시 S27): 이 구역에서만 뒤 배경(SiteBackdrop) 선 · 점 · 빛 덩어리를 11% 연하게 (FR-BID-01.71, 01.61의 28%에서 줄임).
+   바탕색을 11% 덮으면 배경 그림과 바탕의 차이가 89%로 준다. 다른 화면 · 다른 구역은 그대로.
    아래 끝 240px은 smoothstep 곡선(정지점 9개, 01.27과 같은 방식)으로 0까지 줄여 다음 구역과의 경계가 보이지 않는다 */
 .home-hero::before {
   content: '';
   position: absolute;
   inset: 0;
-  background: color-mix(in srgb, var(--page-bg) 28%, transparent);
+  background: color-mix(in srgb, var(--page-bg) 11%, transparent);
   pointer-events: none;
   -webkit-mask-image: linear-gradient(
     to bottom,

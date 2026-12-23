@@ -20,49 +20,59 @@ const HEROES = [
   {
     name: '로그인 전 HomeHero',
     file: 'src/components/HomeHero.vue',
-    hero: '.home-hero',
     inner: '.home-hero__inner',
     text: '.home-hero__text',
-    veil: 28,
     glow: '0.55',
   },
   {
     name: '로그인 후 HomeMain',
     file: 'src/components/home/HomeMain.vue',
-    hero: '.home-main',
     inner: '.home-main__inner',
     text: '.home-main__left',
-    // FR-BID-01.63 (8차 지시 ② S29): 로그인 후 히어로만 덜 하얗게 (막 28% → 11%, 흰 빛 55% → 33%). 요구사항 변경으로 기대를 고침
-    veil: 11,
-    glow: '0.33',
+    // FR-BID-01.71: 흰 빛 33% → 16.5%. 요구사항 변경으로 기대를 고침
+    glow: '0.165',
   },
 ]
 
+// 흰 막은 로그인 전 홈에만 있다. FR-BID-01.71: 로그인 전 28% → 11%, 로그인 후 없음. 요구사항 변경으로 기대를 고침
+describe('첫 화면 흰 막 (FR-BID-01.61 · 01.71)', () => {
+  const hero = '.home-hero'
+  const veilPct = 11
+  const css = read('src/components/HomeHero.vue')
+
+  it(`[1] 히어로 구역 전체에 바탕색 ${veilPct}% 막을 깔아 뒤 배경 선 · 빛을 ${veilPct}% 연하게 한다`, () => {
+    const veil = rule(css, `${hero}::before`)
+    expect(veil).not.toBeNull()
+    expect(veil).toMatch(/content:\s*''/)
+    expect(veil).toMatch(/position:\s*absolute/)
+    expect(veil).toMatch(/inset:\s*0/)
+    expect(veil).toMatch(
+      new RegExp(
+        `background:\\s*color-mix\\(in srgb, var\\(--page-bg\\) ${veilPct}%, transparent\\)`,
+      ),
+    )
+    expect(veil).toMatch(/pointer-events:\s*none/)
+    expect(rule(css, hero)).toMatch(/position:\s*relative/)
+  })
+
+  it('[2] 막의 아래 끝은 경계선 없이 사라진다: 아래로 갈수록 0까지 꺾이는 곳 없는 마스크', () => {
+    const veil = rule(css, `${hero}::before`)
+    expect(veil).toMatch(/mask-image:\s*linear-gradient\(\s*to bottom/)
+    expect(veil).toMatch(/transparent 100%\s*\)/)
+  })
+
+  it('[1] 로그인 후 HomeMain에는 흰 막이 없다', () => {
+    const main = read('src/components/home/HomeMain.vue')
+    expect(main).not.toContain('.home-main::before')
+    // 장식 층(HomeHeroDrift)이 이 구역을 기준으로 깔린다
+    expect(rule(main, '.home-main')).toMatch(/position:\s*relative/)
+  })
+})
+
 describe.each(HEROES)(
   '$name 첫 화면 배경 (FR-BID-01.61 · 01.63)',
-  ({ file, hero, inner, text, veil: veilPct, glow: glowCenter }) => {
+  ({ file, inner, text, glow: glowCenter }) => {
     const css = read(file)
-
-    it(`[1] 히어로 구역 전체에 바탕색 ${veilPct}% 막을 깔아 뒤 배경 선 · 빛을 ${veilPct}% 연하게 한다`, () => {
-      const veil = rule(css, `${hero}::before`)
-      expect(veil).not.toBeNull()
-      expect(veil).toMatch(/content:\s*''/)
-      expect(veil).toMatch(/position:\s*absolute/)
-      expect(veil).toMatch(/inset:\s*0/)
-      expect(veil).toMatch(
-        new RegExp(
-          `background:\\s*color-mix\\(in srgb, var\\(--page-bg\\) ${veilPct}%, transparent\\)`,
-        ),
-      )
-      expect(veil).toMatch(/pointer-events:\s*none/)
-      expect(rule(css, hero)).toMatch(/position:\s*relative/)
-    })
-
-    it('[2] 막의 아래 끝은 경계선 없이 사라진다: 아래로 갈수록 0까지 꺾이는 곳 없는 마스크', () => {
-      const veil = rule(css, `${hero}::before`)
-      expect(veil).toMatch(/mask-image:\s*linear-gradient\(\s*to bottom/)
-      expect(veil).toMatch(/transparent 100%\s*\)/)
-    })
 
     it('[3] 글자 · 그림(3D 찰떡)은 막 위에 온다', () => {
       expect(rule(css, inner)).toMatch(/position:\s*relative/)
