@@ -292,7 +292,7 @@ const showPagination = computed(
          좁아도 탭+정렬 한 줄 아래에 회색 선 (FR-BID-01.66 2차-2, 모양은 tokens.css .ui-sort-tabs) -->
     <div class="ui-sort-tabs mt-6 mb-2">
       <div class="bid-search__tabbar ui-sort-tabs__bar">
-        <v-tabs :model-value="tab" align-tabs="start" @update:model-value="switchTab">
+        <v-tabs :model-value="tab" align-tabs="start" hide-slider @update:model-value="switchTab">
           <v-tab value="bids" class="text-none">
             <span class="bid-search__steady" data-text="입찰 공고">입찰 공고</span
             ><span
