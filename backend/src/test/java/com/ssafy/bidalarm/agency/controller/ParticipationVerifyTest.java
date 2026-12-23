@@ -429,4 +429,19 @@ class ParticipationVerifyTest {
     assertThat(body).doesNotContain(OUR_NO).doesNotContain(OTHER_NO);
     assertThat(output.getAll()).doesNotContain(OUR_NO).doesNotContain(OTHER_NO);
   }
+
+  // BUG-1820
+  @Test
+  void 참가_확인_중_조달청이_코드_22로_실패하면_로그에_공고번호와_코드가_남고_사업자번호는_없다(CapturedOutput output) throws Exception {
+    insertPickable(BID);
+    when(g2bAwardClient.fetchBidderBiznos(BID)).thenThrow(new G2bApiException("22", "한도 초과"));
+
+    callA1(BODY)
+        .andExpect(status().isServiceUnavailable())
+        .andExpect(jsonPath("$.error.code").value("G2B_UNAVAILABLE"));
+
+    assertThat(output.getAll().lines().filter(l -> l.contains("WARN") && l.contains(BID)))
+        .anySatisfy(l -> assertThat(l.substring(l.indexOf(BID) + BID.length())).contains("22"));
+    assertThat(output.getAll()).doesNotContain(OUR_NO);
+  }
 }
