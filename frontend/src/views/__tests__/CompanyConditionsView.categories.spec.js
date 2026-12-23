@@ -342,4 +342,27 @@ describe('CompanyConditionsView 관심 분류 (FR-USER-04.10)', () => {
     expect(w.find('form').exists()).toBe(true)
     w.unmount()
   })
+
+  const follows = (before, after) =>
+    Boolean(before.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING)
+  const chipRow = (w) => w.find('.v-chip').element.parentElement
+
+  it('20개면 선택 칸 → 「20개까지」 안내 → 칩 줄(위 간격 8px) 순서다 (FR-MYPAGE-01.36)', async () => {
+    const w = await mountWith({ categories: names(20) })
+
+    expect(follows(selectInput(w).element, fullNote(w).element)).toBe(true)
+    expect(follows(fullNote(w).element, chipRow(w))).toBe(true)
+    expect(chipRow(w).classList).toContain('mt-2')
+    w.unmount()
+  })
+
+  it('불러오기에 실패하면 선택 칸 → 실패 안내 → 칩 줄 순서다 (FR-MYPAGE-01.36)', async () => {
+    vi.mocked(getCategories).mockRejectedValue(new ApiError({ code: 'NETWORK_ERROR' }))
+    const w = await mountWith({ categories: ['네트워크장비'] })
+    const failNote = w.findAll('p').find((p) => p.text() === '분류를 불러오지 못했습니다')
+
+    expect(follows(selectInput(w).element, failNote.element)).toBe(true)
+    expect(follows(retryButton(w).element, chipRow(w))).toBe(true)
+    w.unmount()
+  })
 })

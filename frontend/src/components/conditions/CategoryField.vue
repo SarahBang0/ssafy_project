@@ -1,5 +1,6 @@
 <script setup>
-// FR-USER-04.10·04.11 관심 분류 칸 (라벨 → 칩 줄 → 중분류 선택 칸 → 20개·불러오기 실패 안내).
+// FR-USER-04.10·04.11 관심 분류 칸 (라벨 → 중분류 선택 칸 → 20개·불러오기 실패 안내 → 칩 줄).
+// FR-MYPAGE-01.36: 칩은 관심 키워드 칸처럼 아래에 더해진다 (위에 두면 분류를 더할 때마다 선택 칸이 밀린다).
 // 선택 칸은 값을 담지 않는 「더하기 칸」이다: 고르면 칩 목록 맨 뒤에 더하고 칸은 다시 비어 있다.
 // 선택지(items)·불러오기 상태는 부모가 넘기고, 다시 시도는 이벤트로 올린다.
 import { computed } from 'vue'
@@ -63,20 +64,6 @@ function remove(name) {
 <template>
   <div>
     <label :for="inputId" class="ui-field-label">관심 분류 (공공조달 중분류)</label>
-    <div v-if="modelValue.length > 0" class="d-flex flex-wrap ga-2 mb-2">
-      <v-chip
-        v-for="name in modelValue"
-        :key="name"
-        class="category-field__chip"
-        variant="flat"
-        closable
-        :disabled="disabled"
-        :close-label="`${name} 삭제`"
-        @click:close="remove(name)"
-      >
-        <span class="text-break">{{ name }}</span>
-      </v-chip>
-    </div>
     <!-- 값은 늘 null로 고정한다: 고르면 add로 칩만 더하고 칸은 자리표시자로 남는다 -->
     <v-select
       :id="inputId"
@@ -132,6 +119,20 @@ function remove(name) {
       >
         다시 시도
       </v-btn>
+    </div>
+    <div v-if="modelValue.length > 0" class="d-flex flex-wrap ga-2 mt-2">
+      <v-chip
+        v-for="name in modelValue"
+        :key="name"
+        class="category-field__chip"
+        variant="flat"
+        closable
+        :disabled="disabled"
+        :close-label="`${name} 삭제`"
+        @click:close="remove(name)"
+      >
+        <span class="text-break">{{ name }}</span>
+      </v-chip>
     </div>
   </div>
 </template>
