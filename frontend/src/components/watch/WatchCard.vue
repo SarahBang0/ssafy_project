@@ -265,8 +265,7 @@ const memoNumber = computed(() => (isBid.value ? target.value.bidNoticeNo : targ
         <span class="watch-card__progress-text ui-num"
           ><span class="watch-card__progress-label"
             >체크리스트 {{ checklist.done }}/{{ checklist.total }}</span
-          >
-          <span aria-hidden="true">›</span></span
+          ><span aria-hidden="true">{{ ' ›' }}</span></span
         >
         <!-- 버튼 안이라 막대는 장식이다. 진행은 위 글자 n/m이 읽힌다 -->
         <span class="watch-card__bar" aria-hidden="true">
