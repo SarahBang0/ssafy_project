@@ -1,4 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { cwd } from 'node:process'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
@@ -207,5 +210,24 @@ describe('FR-NOTI-04.8 스위치 · 줄 글자 자리', () => {
       expect(row.find('.noti-settings__name').text()).toBe(NAMES[type][0])
       expect(row.find('.noti-settings__desc').text()).toBe(NAMES[type][1])
     }
+  })
+})
+
+// 테스트는 CSS를 그리지 않아 스타일 글자를 직접 읽는다
+describe('폭 960 미만의 줄 글자 크기 (FR-NOTI-04.9)', () => {
+  it('960 미만에서만 이름 15px · 설명 14px · 묶음 제목 14px이고, 밖의 17px · 15px · var(--fs-body)는 그대로다', () => {
+    const source = readFileSync(resolve(cwd(), 'src/views/NotificationSettingsView.vue'), 'utf8')
+    const style = source.split('<style scoped>')[1]
+    const [wide, narrow] = style.split('@media (max-width: 959.98px)')
+    const size = (css, selector) =>
+      css.slice(css.indexOf(`${selector} {`)).match(/\{[^}]*?font-size:\s*([^;]+);/)[1]
+
+    expect(narrow).toBeDefined()
+    expect(size(narrow, '.noti-settings__name')).toBe('15px')
+    expect(size(narrow, '.noti-settings__desc')).toBe('14px')
+    expect(size(narrow, '.noti-settings__group-title')).toBe('14px')
+    expect(size(wide, '.noti-settings__name')).toBe('17px')
+    expect(size(wide, '.noti-settings__desc')).toBe('15px')
+    expect(size(wide, '.noti-settings__group-title')).toBe('var(--fs-body)')
   })
 })

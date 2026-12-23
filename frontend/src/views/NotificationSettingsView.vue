@@ -4,6 +4,7 @@
 // FR-NOTI-04.7 키보드로 누르면 요청 중 스위치가 disabled가 되어 초점이 body로 빠진다. 요청이 끝나면 그 스위치로 초점을 돌린다.
 // FR-USER-07.24 「구성원 합류」(MEMBER_JOINED) 줄은 기업 대표에게만 보인다. 회원 종류를 받기 전에는 자리만 잡고 가린다.
 // FR-NOTI-04.8 디자이너 검수: 얇은 스위치(트랙 36×20 · 손잡이 16 · 누르는 영역 40) · 줄 글자 17/15/14px.
+// FR-NOTI-04.9 폭 960 미만에서는 이름 15 · 설명 14 · 묶음 제목 14px.
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 
 import ApiError from '@/api/ApiError'
@@ -290,5 +291,20 @@ async function toggle(item, next) {
 .noti-settings__switch :deep(.v-selection-control--focus-visible .v-switch__track) {
   outline: 2px solid var(--accent-deep);
   outline-offset: 2px;
+}
+
+/* FR-NOTI-04.9: 폭 960 미만은 줄 글자를 줄인다 (이름 15 · 설명 14 · 묶음 제목 14) */
+@media (max-width: 959.98px) {
+  .noti-settings__name {
+    font-size: 15px;
+  }
+
+  .noti-settings__desc {
+    font-size: 14px;
+  }
+
+  .noti-settings__group-title {
+    font-size: 14px;
+  }
 }
 </style>
