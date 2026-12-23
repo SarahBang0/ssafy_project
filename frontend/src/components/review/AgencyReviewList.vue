@@ -126,6 +126,7 @@ const participationMounted = ref(false)
 const participationOpen = ref(false)
 
 async function askParticipation() {
+  editingId = null // 수정 창을 취소한 뒤의 다른 동작으로 다시 받을 때는 펼쳐 두지 않는다
   participationMounted.value = true
   await nextTick()
   participationOpen.value = true
@@ -138,6 +139,7 @@ const deleting = ref(false)
 const deleteError = ref('')
 
 async function askDelete(review) {
+  editingId = null
   target.value = review
   deleteError.value = ''
   confirmMounted.value = true
