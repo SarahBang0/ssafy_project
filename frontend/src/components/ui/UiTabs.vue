@@ -52,8 +52,8 @@ defineEmits(['update:modelValue'])
 }
 
 .ui-tabs__tab {
-  padding: 0 2px 12px;
-  border-bottom: 2px solid transparent;
+  position: relative;
+  padding: 0 2px 14px;
   color: var(--mute);
   font-size: var(--fs-tab);
   font-weight: 500;
@@ -61,7 +61,6 @@ defineEmits(['update:modelValue'])
 }
 
 .ui-tabs__tab--active {
-  border-bottom-color: var(--accent-strong);
   color: var(--ink);
   font-weight: 700;
 }
@@ -69,7 +68,37 @@ defineEmits(['update:modelValue'])
 .ui-tabs__tab:focus-visible {
   outline: 2px solid var(--accent-strong);
   outline-offset: 2px;
-  border-radius: var(--radius-sm) var(--radius-sm) 0 0; /* 아래까지 둥글면 고른 탭의 밑줄 양 끝이 말려 올라간다 */
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0; /* 아래 모서리는 각지게: 탭 줄 선에 닿는 쪽이다 */
+}
+
+/* FR-NOTI-02.12: 고른 탭의 선은 양 끝이 둥글고, 고르면 헤더 메뉴 선(AppHeader)과 같이 펼쳐진다 (동작 줄이기면 바로) */
+.ui-tabs__tab::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--accent-strong);
+  opacity: 0;
+  transform: scaleX(0.6);
+  transition:
+    opacity 160ms var(--ease-menu),
+    transform 160ms var(--ease-menu);
+  pointer-events: none;
+}
+
+.ui-tabs__tab--active::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-tabs__tab::after {
+    transition: none;
+    transform: none;
+  }
 }
 
 /* FR-MYPAGE-01.34 (FR-REVIEW-06.6 10): 정렬 칸을 탭 줄 경계선에서 12px 띄운다. 탭은 아래에 붙여 밑줄이 선에 닿게 하고,

@@ -66,7 +66,8 @@ defineEmits(['open'])
   text-align: left;
 }
 
-.noti-row--unread {
+/* 알림함(page) 줄 바탕은 아래 ::before가 그린다 (FR-NOTI-02.12) */
+.noti-row--unread:not(.noti-row--page) {
   background: var(--bg);
 }
 
@@ -118,7 +119,7 @@ defineEmits(['open'])
   align-self: flex-end;
 }
 
-/* 알림함 모양 (FR-BID-01.65 8번): 줄을 흰 판 왼쪽 · 오른쪽 여백(--noti-bleed, NotificationsView가 정함)까지 넓히고
+/* 알림함 모양 (FR-BID-01.65 8번): 줄을 목록 왼쪽 · 오른쪽 여백(--noti-bleed, NotificationsView가 정함)까지 넓히고
    종류 칩은 목록 왼쪽 끝(제목 「알림」과 같은 선)에서 시작한다. 점은 왼쪽 여백 안.
    칩 칸은 가장 긴 종류 이름 「관심 기관」 폭(5칸 = 70px), 칩 칸과 문장 사이 8px이라 문장 시작선이 모든 줄에서 같다.
    › 자리는 예전과 같게 오른쪽 padding에 여백을 더한다 */
@@ -127,6 +128,53 @@ defineEmits(['open'])
   width: calc(100% + 2 * var(--noti-bleed, 0px));
   margin-inline: calc(-1 * var(--noti-bleed, 0px));
   padding-inline: var(--noti-bleed, 0px) calc(var(--noti-bleed, 0px) + 14px);
+  /* ::before 바탕이 줄 내용 뒤, 부모 바탕 앞에 오게 */
+  isolation: isolate;
+}
+
+/* FR-NOTI-02.12: 줄 바탕은 따로 깐 층이다. 목록 폭 안은 고르고, 양옆으로 넘친 구간(--noti-bleed)은 바깥으로 갈수록 투명하다.
+   mask는 이 층에만 걸려 글자 · 칩 · 점 · › · 초점 테두리는 흐려지지 않는다 */
+.noti-row--page::before {
+  --noti-row-fade: linear-gradient(
+    to right,
+    transparent 0,
+    rgb(0 0 0 / 0.16) calc(var(--noti-bleed, 0px) * 0.3),
+    rgb(0 0 0 / 0.84) calc(var(--noti-bleed, 0px) * 0.7),
+    #000 var(--noti-bleed, 0px),
+    #000 calc(100% - var(--noti-bleed, 0px)),
+    rgb(0 0 0 / 0.84) calc(100% - var(--noti-bleed, 0px) * 0.7),
+    rgb(0 0 0 / 0.16) calc(100% - var(--noti-bleed, 0px) * 0.3),
+    transparent 100%
+  );
+
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: transparent;
+  pointer-events: none;
+  transition: background-color 120ms;
+  -webkit-mask-image: var(--noti-row-fade);
+  mask-image: var(--noti-row-fade);
+}
+
+.noti-row--page.noti-row--unread::before {
+  background: var(--bg);
+}
+
+.noti-row--page :deep(.ui-chip) {
+  transition: background-color 120ms;
+}
+
+/* 마우스를 올린 줄만 흰 바탕. 안 읽은 줄의 흰 칩은 묻히지 않게 --bg (터치에서는 누른 뒤 남지 않게 뺀다) */
+@media (hover: hover) {
+  .noti-row--page:hover::before {
+    background: var(--white);
+  }
+
+  .noti-row--page.noti-row--unread:hover :deep(.ui-chip) {
+    background: var(--bg);
+  }
 }
 
 .noti-row--page .noti-row__dot {

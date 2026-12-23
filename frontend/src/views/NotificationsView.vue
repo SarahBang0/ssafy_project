@@ -122,7 +122,8 @@ async function readAll() {
       </router-link>
     </div>
     <p v-if="readError" role="alert" class="ui-danger text-body-2">읽음 처리하지 못했습니다</p>
-    <UiTabs v-model="tab" :tabs="TABS" label="알림 구분" class="mb-3">
+    <!-- FR-NOTI-02.12: 목록은 탭 아래 선에 바로 붙고, 불러오는 중 · 실패 · 빈 화면 문구만 간격 12 -->
+    <UiTabs v-model="tab" :tabs="TABS" label="알림 구분" :class="{ 'mb-3': !items.length }">
       <!-- FR-BID-01.65 10번: 「모두 읽음」은 탭 줄 오른쪽 끝 -->
       <template #end>
         <UiButton class="noti-read-all" small :disabled="!store.unreadCount" @click="readAll">
@@ -137,12 +138,7 @@ async function readAll() {
     <template v-else>
       <div class="noti__board">
         <ul class="ui-list">
-          <!-- FR-BID-01.65 바뀜 3: 안 읽은 줄 다음도 안 읽은 줄이면 사이 구분선을 회색 바탕처럼 판 끝까지 -->
-          <li
-            v-for="(item, index) in items"
-            :key="item.id"
-            :class="{ 'noti__item--unread-pair': !item.read && items[index + 1]?.read === false }"
-          >
+          <li v-for="item in items" :key="item.id">
             <NotificationRow :item="item" :now="now" arrow page @open="openItem" />
           </li>
         </ul>
@@ -166,32 +162,20 @@ async function readAll() {
   color: var(--ink);
 }
 
-/* FR-NOTI-02.10 3번: 목록 뒤 흰 판은 목록보다 양옆 24px 넓다 (줄 자리는 그대로, 360은 화면 폭 안: 바깥 여백 16까지만) */
+/* FR-NOTI-02.10 3번 · 02.12: 줄 바탕이 목록보다 양옆 24px 넓게 깔릴 자리 (줄 안 글자 자리는 그대로, 360은 화면 폭 안: 바깥 여백 16까지만).
+   뒤의 흰 판은 02.12에서 없앴다 */
 .noti__board {
   --noti-bleed: min(24px, var(--page-gutter));
   margin-inline: calc(-1 * var(--noti-bleed));
   padding-inline: var(--noti-bleed);
-  background: var(--white);
 }
 
-/* FR-BID-01.65 바뀜 3: 회색 줄(안 읽음) 둘 사이의 구분선은 목록 폭이라 양 끝에 흰 틈이 보였다.
-   그 선만 회색 바탕과 같은 판 끝(--noti-bleed)까지 덧그린다. 읽은 줄의 선은 그대로 */
-.noti__item--unread-pair {
-  position: relative;
+/* FR-NOTI-02.12: 탭 아래 선이 있어 알림함 목록의 윗선은 없다 */
+.noti__board .ui-list {
+  border-top: 0;
 }
 
-.noti__item--unread-pair::after {
-  content: '';
-  position: absolute;
-  right: calc(-1 * var(--noti-bleed));
-  bottom: -1px;
-  left: calc(-1 * var(--noti-bleed));
-  height: 1px;
-  background: var(--line);
-  pointer-events: none;
-}
-
-/* 탭에는 아래 여백 12 + 밑줄 2가 있어 가운데 맞춤이 글자보다 7px 아래로 간다: 같은 만큼(14px) 아래 여백을 줘 글자 가운데에 맞춘다 */
+/* 탭에는 글자 아래 14px(선 자리 포함)가 있어 가운데 맞춤이 글자보다 7px 아래로 간다: 같은 만큼(14px) 아래 여백을 줘 글자 가운데에 맞춘다 */
 .noti-read-all {
   margin-bottom: 14px;
 }

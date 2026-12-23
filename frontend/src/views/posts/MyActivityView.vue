@@ -400,6 +400,11 @@ async function goPage(next) {
     letter-spacing: 0.0178571429em;
   }
 
+  /* FR-NOTI-02.12: 칩 모양에는 UiTabs의 밑줄 선을 두지 않는다 */
+  .my-activity__tabs :deep(.ui-tabs__tab)::after {
+    display: none;
+  }
+
   .my-activity__tabs :deep(.ui-tabs__tab--active) {
     background: var(--ink);
     border-color: var(--ink);

@@ -85,8 +85,8 @@ onBeforeUnmount(() => observer?.disconnect())
 }
 
 .bid-anchors > * {
-  padding: 4px 2px 16px;
-  border-bottom: 2px solid transparent;
+  position: relative;
+  padding: 4px 2px 18px;
   color: var(--mute);
   font-size: var(--fs-tab);
   font-weight: 500;
@@ -95,13 +95,42 @@ onBeforeUnmount(() => observer?.disconnect())
 }
 
 .bid-anchors > .bid-anchors__current {
-  border-bottom-color: var(--accent-strong);
   color: var(--ink);
   font-weight: 700;
 }
 
 .bid-anchors > :hover {
   color: var(--ink);
+}
+
+/* FR-NOTI-02.12: 현재 칸의 선은 밑줄 탭(UiTabs)과 같은 모양 · 펼침 효과 (동작 줄이기면 바로) */
+.bid-anchors > *::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--accent-strong);
+  opacity: 0;
+  transform: scaleX(0.6);
+  transition:
+    opacity 160ms var(--ease-menu),
+    transform 160ms var(--ease-menu);
+  pointer-events: none;
+}
+
+.bid-anchors > .bid-anchors__current::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bid-anchors > *::after {
+    transition: none;
+    transform: none;
+  }
 }
 
 /* FR-BID-01.20 D2: 360px에서 오른쪽 끝 32px가 바탕색으로 사라진다. 눌리지 않고, 끝까지 넘기면 없어진다 */
