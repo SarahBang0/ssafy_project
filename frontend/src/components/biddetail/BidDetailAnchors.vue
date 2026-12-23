@@ -79,9 +79,10 @@ onBeforeUnmount(() => observer?.disconnect())
   display: flex;
   justify-content: center;
   gap: 56px;
-  padding-top: 12px;
+  /* FR-NOTI-02.12: 회색 선은 border가 아니라 안쪽 그림자다 (아래 1px 자리). 가로 넘김 칸은 border 위를 잘라 청록 선이 덮지 못한다 */
+  padding: 12px 0 1px;
   overflow-x: auto;
-  border-bottom: 1px solid var(--line);
+  box-shadow: inset 0 -1px 0 var(--line);
 }
 
 .bid-anchors > * {
@@ -103,13 +104,13 @@ onBeforeUnmount(() => observer?.disconnect())
   color: var(--ink);
 }
 
-/* FR-NOTI-02.12: 현재 칸의 선은 밑줄 탭(UiTabs)과 같은 모양 · 펼침 효과 (동작 줄이기면 바로) */
+/* FR-NOTI-02.12: 현재 칸의 선은 밑줄 탭(UiTabs)과 같은 모양 · 펼침 효과 (동작 줄이기면 바로). 회색 선을 덮어 아래 끝이 같다 */
 .bid-anchors > *::after {
   content: '';
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: -1px;
   height: 3px;
   border-radius: 999px;
   background: var(--accent-strong);

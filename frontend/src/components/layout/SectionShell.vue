@@ -291,13 +291,15 @@ const COLLECT_NOTE = '나라장터 공공데이터를 2시간마다 수집하여
 
 .section-shell__tabs {
   gap: 4px;
-  padding-inline: var(--page-pad);
+  /* FR-NOTI-02.12: 회색 선은 안쪽 그림자로 그린다 (아래 1px 자리). 가로 넘김 칸의 border는 청록 선이 덮지 못한다 */
+  padding: 0 var(--page-pad) 1px;
   overflow-x: auto;
   background: var(--white);
-  border-bottom: 1px solid var(--line);
+  box-shadow: inset 0 -1px 0 var(--line);
 }
 
 .section-shell__tab {
+  position: relative;
   flex: 0 0 auto;
   padding: 12px 10px;
   font-size: var(--fs-tab);
@@ -308,7 +310,19 @@ const COLLECT_NOTE = '나라장터 공공데이터를 2시간마다 수집하여
 .section-shell__tab--active {
   font-weight: 700;
   color: var(--ink);
-  box-shadow: inset 0 -2px 0 var(--accent-strong);
+}
+
+/* FR-NOTI-02.12: 지금 화면 탭의 선은 밑줄 탭(UiTabs)과 같은 모양이고 회색 선을 덮는다 */
+.section-shell__tab--active::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--accent-strong);
+  pointer-events: none;
 }
 
 /* 좁은 화면: 찰떡을 빼고 글만 (360에서 글과 겹치지 않게) */

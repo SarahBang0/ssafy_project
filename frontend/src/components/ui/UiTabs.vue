@@ -43,6 +43,7 @@ defineEmits(['update:modelValue'])
 
 .ui-tabs__list {
   display: flex;
+  align-self: flex-end; /* FR-NOTI-02.12: 오른쪽 칸이 탭보다 높아도 탭은 줄 바닥에 붙는다 */
   gap: 29px;
   min-width: 0;
   overflow-x: auto;
@@ -71,13 +72,14 @@ defineEmits(['update:modelValue'])
   border-radius: var(--radius-sm) var(--radius-sm) 0 0; /* 아래 모서리는 각지게: 탭 줄 선에 닿는 쪽이다 */
 }
 
-/* FR-NOTI-02.12: 고른 탭의 선은 양 끝이 둥글고, 고르면 헤더 메뉴 선(AppHeader)과 같이 펼쳐진다 (동작 줄이기면 바로) */
+/* FR-NOTI-02.12: 고른 탭의 선은 양 끝이 둥글고, 고르면 헤더 메뉴 선(AppHeader)과 같이 펼쳐진다 (동작 줄이기면 바로).
+   탭 줄 회색 선(1px)을 덮어 두 선의 아래 끝이 같다. 목록 안쪽 여백 4 안이라 잘리지 않는다 */
 .ui-tabs__tab::after {
   content: '';
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: -1px;
   height: 3px;
   border-radius: 999px;
   background: var(--accent-strong);
@@ -101,14 +103,10 @@ defineEmits(['update:modelValue'])
   }
 }
 
-/* FR-MYPAGE-01.34 (FR-REVIEW-06.6 10): 정렬 칸을 탭 줄 경계선에서 12px 띄운다. 탭은 아래에 붙여 밑줄이 선에 닿게 하고,
+/* FR-MYPAGE-01.34 (FR-REVIEW-06.6 10): 정렬 칸을 탭 줄 경계선에서 12px 띄운다.
    정렬 칸이 없는 탭에서도 같은 높이(칸 38 + 12 + 선 1)라 탭 줄이 움직이지 않는다 */
 .ui-tabs--sort-row {
   min-height: 51px;
-}
-
-.ui-tabs--sort-row .ui-tabs__list {
-  align-self: flex-end;
 }
 
 .ui-tabs--sort-row :deep(.ui-select) {

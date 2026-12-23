@@ -83,12 +83,15 @@ describe('BidDetailAnchors 탭 이름 (FR-BID-03.19)', () => {
 
 // 테스트는 CSS를 그리지 않아 스타일 글자를 읽는다
 describe('BidDetailAnchors 탭 선 (FR-NOTI-02.12)', () => {
-  it('선은 border가 아니라 ::after의 둥근 3px이고, 현재 칸에서 펼쳐지며 동작 줄이기면 바로 보인다', () => {
+  it('선은 회색 선(안쪽 그림자)을 덮는 ::after의 둥근 3px이고, 현재 칸에서 펼쳐지며 동작 줄이기면 바로 보인다', () => {
     const style = anchorsSource.split('<style scoped>')[1]
-    expect(style).not.toMatch(/border-bottom: 2px|border-bottom-color/)
+    expect(style).not.toMatch(/border-bottom/)
+    expect(style).toMatch(
+      /\.bid-anchors \{[^}]*padding: 12px 0 1px;[^}]*box-shadow: inset 0 -1px 0 var\(--line\);/,
+    )
     expect(style).toMatch(/\.bid-anchors > \* \{\s*position: relative;\s*padding: 4px 2px 18px;/)
     expect(style).toMatch(
-      /\.bid-anchors > \*::after \{[^}]*height: 3px;\s*border-radius: 999px;\s*background: var\(--accent-strong\);\s*opacity: 0;\s*transform: scaleX\(0\.6\);\s*transition:\s*opacity 160ms var\(--ease-menu\),\s*transform 160ms var\(--ease-menu\);/,
+      /\.bid-anchors > \*::after \{[^}]*bottom: -1px;\s*height: 3px;\s*border-radius: 999px;\s*background: var\(--accent-strong\);\s*opacity: 0;\s*transform: scaleX\(0\.6\);\s*transition:\s*opacity 160ms var\(--ease-menu\),\s*transform 160ms var\(--ease-menu\);/,
     )
     expect(style).toMatch(
       /\.bid-anchors > \.bid-anchors__current::after \{\s*opacity: 1;\s*transform: scaleX\(1\);/,
