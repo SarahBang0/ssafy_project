@@ -62,7 +62,10 @@ describe('첫 화면 흰 막 (FR-BID-01.61 · 01.71)', () => {
   })
 
   it('[1] 로그인 후 HomeMain에는 흰 막이 없다', () => {
-    expect(read('src/components/home/HomeMain.vue')).not.toContain('.home-main::before')
+    const main = read('src/components/home/HomeMain.vue')
+    expect(main).not.toContain('.home-main::before')
+    // 장식 층(HomeHeroDrift)이 이 구역을 기준으로 깔린다
+    expect(rule(main, '.home-main')).toMatch(/position:\s*relative/)
   })
 })
 
