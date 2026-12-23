@@ -342,4 +342,29 @@ describe('CompanyConditionsView 관심 분류 (FR-USER-04.10)', () => {
     expect(w.find('form').exists()).toBe(true)
     w.unmount()
   })
+
+  const follows = (before, after) =>
+    Boolean(before.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING)
+  const chipRow = (w) => w.find('.v-chip').element.parentElement
+
+  it('20개면 선택 칸 → 칩 줄 → 「20개까지」 안내 순서이고 사이가 8px씩이다 (FR-MYPAGE-01.36)', async () => {
+    const w = await mountWith({ categories: names(20) })
+
+    expect(follows(selectInput(w).element, chipRow(w))).toBe(true)
+    expect(follows(chipRow(w), fullNote(w).element)).toBe(true)
+    expect(chipRow(w).classList).toContain('mt-2')
+    expect(fullNote(w).classes()).toContain('mt-2')
+    w.unmount()
+  })
+
+  it('불러오기에 실패하면 선택 칸 → 칩 줄 → 실패 안내 · 「다시 시도」 순서다 (FR-MYPAGE-01.36)', async () => {
+    vi.mocked(getCategories).mockRejectedValue(new ApiError({ code: 'NETWORK_ERROR' }))
+    const w = await mountWith({ categories: ['네트워크장비'] })
+    const failNote = w.findAll('p').find((p) => p.text() === '분류를 불러오지 못했습니다')
+
+    expect(follows(selectInput(w).element, chipRow(w))).toBe(true)
+    expect(follows(chipRow(w), failNote.element)).toBe(true)
+    expect(follows(failNote.element, retryButton(w).element)).toBe(true)
+    w.unmount()
+  })
 })
